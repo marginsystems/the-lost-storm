@@ -2,6 +2,7 @@ import type { TerrainBlend, ZoneTerrain } from '../../sim/content/terrain-types.
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { isFloorCell, tileAtCell, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import type { NoiseLattice, TerrainCell, TerrainMap } from '../../sim/nav/terrain.ts';
+import { zoneCache, type ZoneCache } from '../../sim/zone-cache.ts';
 import { latticeNoise, noiseLattice, rampAt, terrainCell, terrainMap, terrainNoise, tileHeight } from '../../sim/nav/terrain.ts';
 import type { Batch } from './ground.ts';
 import { fringeShare, spreadsOnto } from './ground-spill.ts';
@@ -91,6 +92,16 @@ export function sampleField(zone: ZoneDef): Field {
     }
   }
   return { columns, rows, heights, floor, surfaces };
+}
+
+const FIELDS: ZoneCache<Field> = zoneCache<Field>('ground field');
+
+export function groundField(zone: ZoneDef): Field {
+  const known: Field | undefined = FIELDS.get(zone);
+  if (known !== undefined) return known;
+  const made: Field = sampleField(zone);
+  FIELDS.set(zone, made);
+  return made;
 }
 
 export function shownTiles(zone: ZoneDef, reach: number): Uint8Array {
@@ -296,7 +307,7 @@ const NO_SPILL: SpillOf = (): number => 0;
 export function buildTerrainGround(zone: ZoneDef, batches: TerrainBatches, spill: SpillOf = NO_SPILL): void {
   const terrain: ZoneTerrain | null = zone.terrain;
   if (terrain === null) return;
-  const field: Field = sampleField(zone);
+  const field: Field = groundField(zone);
   const reachTiles: number = Math.ceil(zone.outside?.reach ?? 2);
   const shown: Uint8Array = shownTiles(zone, reachTiles);
   const tileColumns: number = zoneColumns(zone);

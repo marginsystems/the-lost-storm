@@ -2,7 +2,7 @@ import { PerspectiveCamera, Ray, Vector3 } from 'three';
 import { floorAt, heightAt } from '../../sim/nav/terrain.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import type { Field } from './ground-terrain.ts';
-import { GROUND_TERRAIN, sampleField, shownTiles } from './ground-terrain.ts';
+import { GROUND_TERRAIN, groundField, shownTiles } from './ground-terrain.ts';
 import { CAMERA } from './iso-camera.ts';
 import { CUTAWAY, frontWeight, highWeight, ringWeight, terrainHides, throughWindow } from './prop-cutaway.ts';
 import type { FloorTest, PassThrough } from './terrain-lift.ts';
@@ -76,7 +76,7 @@ export function createTerrainSight(zone: ZoneDef): TerrainSight | null {
   const known: MadeSight | undefined = made.get(zone);
   if (known !== undefined) return known.sight;
   const drawn: Drawn = {
-    field: sampleField(zone),
+    field: groundField(zone),
     shown: shownTiles(zone, Math.ceil(zone.outside?.reach ?? TERRAIN_SIGHT.reach)),
     columns: zone.tiles[0]?.length ?? 0,
     cellSize: zone.cellSize,
