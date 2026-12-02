@@ -546,11 +546,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       const guarded: Set<number> = new Set<number>();
       countLook.handle(events);
       strikes.handle(events, current);
+      minionViews.handle(events);
       for (const event of events) {
         switch (event.type) {
-          case 'minion_strike':
-            minionViews.strike(event.minionId);
-            break;
           case 'skill_start':
             if (event.skill.press?.type === 'travel') viewOf(event.actorId)?.standDown();
             else viewOf(event.actorId)?.startAction(event.skill.animation, event.windup, event.recovery);
@@ -562,6 +560,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             soakedFor(soaks, event.targetId, event.duration);
             break;
           case 'minion_rise':
+          case 'minion_strike':
           case 'minion_fade':
           case 'stun':
           case 'mend':

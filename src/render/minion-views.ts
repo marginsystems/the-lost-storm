@@ -7,7 +7,7 @@ import { heroBase, lookOf } from '../../sim/wear.ts';
 import { findHero } from '../../sim/world/heroes.ts';
 import { minionShown } from '../../sim/world/minions.ts';
 import type { MinionState } from '../../sim/world/minion-types.ts';
-import type { PlayerState, World } from '../../sim/world/types.ts';
+import type { PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { ActorPose, ActorView } from './actor-view.ts';
 import { ACTOR, createActorView } from './actor-view.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
@@ -37,7 +37,7 @@ export interface MinionPlace {
 
 export interface MinionViews {
   sync(dt: number, world: World, place: MinionPlace): void;
-  strike(minionId: number): void;
+  handle(events: readonly WorldEvent[]): void;
 }
 
 export function minionRig(content: Content, world: World, minion: MinionState): string {
@@ -52,6 +52,11 @@ export function striking(minion: MinionState): boolean {
 
 export function minionPose(minion: MinionState): ActorPose {
   return { pos: minion.pos, facing: minion.facing, motion: minion.moving ? 'stride' : 'still', gait: minion.moving ? minion.def.speed : 0, knockTime: 0, busy: striking(minion), held: false, beat: null, deadTime: 0 };
+}
+
+function startStrike(entry: MinionEntry): void {
+  entry.rim = MINION_VIEWS.rimStrike;
+  entry.view.startAction(entry.minion.def.look.strike, entry.minion.def.windup, entry.minion.attack.recovery);
 }
 
 export function createMinionViews(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean): MinionViews {
@@ -69,6 +74,7 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
     scene.add(view.rig.root);
     const entry: MinionEntry = { view, ghost, minion, rim: MINION_VIEWS.rimRest };
     entries.set(minion.id, entry);
+    if (striking(minion)) startStrike(entry);
     return entry;
   };
 
@@ -96,11 +102,11 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
       }
       for (const [id, entry] of entries) if (!alive.has(id)) drop(id, entry);
     },
-    strike(minionId: number): void {
-      const entry: MinionEntry | undefined = entries.get(minionId);
-      if (entry === undefined) return;
-      entry.rim = MINION_VIEWS.rimStrike;
-      entry.view.startAction(entry.minion.def.look.strike, entry.minion.def.windup, entry.minion.attack.recovery);
+    handle(events: readonly WorldEvent[]): void {
+      for (const event of events) {
+        const entry: MinionEntry | undefined = event.type === 'minion_strike' ? entries.get(event.minionId) : undefined;
+        if (entry !== undefined) startStrike(entry);
+      }
     },
   };
 }
