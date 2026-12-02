@@ -21,6 +21,7 @@ import { boss, pieceStrikes } from './parse-boss.ts';
 import { combatProblems, fieldDelivery, markDelivery, monsterMod, monsterTraits, reviveDelivery, skillMotion } from './parse-combat.ts';
 import { faction, factionProblems } from './parse-factions.ts';
 import { momentLibrary } from './parse-moments.ts';
+import { minion, minionProblems, summonDelivery } from './parse-minions.ts';
 import { rig } from './parse-rigs.ts';
 import { momentProblems } from './moments.ts';
 import { sceneProblems } from './parse-scene.ts';
@@ -111,11 +112,12 @@ export interface RawContent {
   readonly runTable: unknown;
   readonly tailwind: unknown;
   readonly markers: unknown;
+  readonly minions: unknown;
 }
 
 function delivery(value: unknown, where: string): Delivery {
   const source: Fields = fields(value, where);
-  const type: Delivery['type'] = choice(source, 'type', ['arc', 'nova', 'projectile', 'dash', 'mark', 'revive', 'field', ...SHAPE_TYPES] as const, where);
+  const type: Delivery['type'] = choice(source, 'type', ['arc', 'nova', 'projectile', 'dash', 'mark', 'revive', 'field', 'summon', ...SHAPE_TYPES] as const, where);
   if (type === 'chain' || type === 'area' || type === 'blink' || type === 'beam') return shapeDelivery(type, source, where);
   if (type === 'dash') {
     const duration: number = positive(source, 'duration', where);
@@ -126,6 +128,7 @@ function delivery(value: unknown, where: string): Delivery {
   if (type === 'mark') return markDelivery(source, where);
   if (type === 'revive') return reviveDelivery(source, where);
   if (type === 'field') return fieldDelivery(source, where);
+  if (type === 'summon') return summonDelivery(source, where);
   if (type === 'arc') return { type, reach: numeric(source, 'reach', where), arcDegrees: numeric(source, 'arcDegrees', where) };
   if (type === 'nova') return { type, radius: numeric(source, 'radius', where), side: source['side'] === undefined ? 'foes' : choice(source, 'side', NOVA_SIDES, where) };
   return {
@@ -463,6 +466,7 @@ export function parseContent(raw: RawContent): Content {
     runTable: runTable(raw.runTable, 'runTable'),
     tailwind: tailwind(raw.tailwind, 'tailwind'),
     markers: markerLibrary(raw.markers, 'markers'),
+    minions: byId(each(raw.minions, 'minions', minion), 'minions'),
   };
 }
 
@@ -535,6 +539,7 @@ export function contentProblems(content: Content): string[] {
   problems.push(...itemProblems(content));
   problems.push(...powerRuleProblems(content));
   problems.push(...auraProblems(content));
+  problems.push(...minionProblems(content));
   problems.push(...leanProblems(content));
   problems.push(...chartProblems(content));
   const setFlags: ReadonlySet<string> = storyFlagNames(content);

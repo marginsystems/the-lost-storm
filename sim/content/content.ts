@@ -10,6 +10,7 @@ import monsters from '../../data/monsters.json' with { type: 'json' };
 import packRanks from '../../data/pack-ranks.json' with { type: 'json' };
 import runTable from '../../data/run-table.json' with { type: 'json' };
 import tailwind from '../../data/tailwind.json' with { type: 'json' };
+import minions from '../../data/minions.json' with { type: 'json' };
 import npcs from '../../data/npcs.json' with { type: 'json' };
 import player from '../../data/player.json' with { type: 'json' };
 import quests from '../../data/quests.json' with { type: 'json' };
@@ -67,7 +68,7 @@ import { modelFootprints, withFootprints } from './footprints.ts';
 import type { ModelFootprint } from './footprints.ts';
 import { withMarkerFootprints } from './markers.ts';
 
-export const RAW_CONTENT: RawContent = { skills, monsters, monsterMods, factions, items, skillTree, chart, rigs, attachments, wearables, baseLayers, surfaces, props, zones: [between, nextMoment, hallOfTime, hideout, provingGround, keepersGate, underHall, ledgerHall, underHall2, underHall3, ledgerHall2, ledgerHall3, lavaDepths, lavaDepths2, lavaDepths3, ledgerCourt, stillReach, stillReach2, stillReach3, stillHeart, mendedWays, mendedWays2, mendedWays3, menderLoom, stormRim, stormRim2, stormEye, theSearch, lampbreakRoad, sluiceYard, holdingVault, crossingWorks, theThreshold, theLanding], world, npcs, lines, quests, player, flasks, trade, books, moments, packRanks, runTable, tailwind, markers };
+export const RAW_CONTENT: RawContent = { skills, monsters, monsterMods, factions, items, skillTree, chart, rigs, attachments, wearables, baseLayers, surfaces, props, zones: [between, nextMoment, hallOfTime, hideout, provingGround, keepersGate, underHall, ledgerHall, underHall2, underHall3, ledgerHall2, ledgerHall3, lavaDepths, lavaDepths2, lavaDepths3, ledgerCourt, stillReach, stillReach2, stillReach3, stillHeart, mendedWays, mendedWays2, mendedWays3, menderLoom, stormRim, stormRim2, stormEye, theSearch, lampbreakRoad, sluiceYard, holdingVault, crossingWorks, theThreshold, theLanding], world, npcs, lines, quests, player, flasks, trade, books, moments, packRanks, runTable, tailwind, markers, minions };
 
 export function loadContent(): Content {
   const parsed: Content = parseContent(RAW_CONTENT);

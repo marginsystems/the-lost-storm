@@ -110,4 +110,5 @@ export function stepHazards(world: World, dt: number): void {
 export function clearHazards(world: World): void {
   world.hazards = [];
   world.echoes = [];
+  world.minions = [];
 }

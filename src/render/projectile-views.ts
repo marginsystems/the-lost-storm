@@ -108,7 +108,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       viewOf(projectile);
       const look = projectile.skill.vfx.wave;
       const delivery = projectile.skill.delivery;
-      if (look === null || delivery.type !== 'projectile') return;
+      if (look === null || delivery.type !== 'projectile' || (projectile.echo && look.ripples.length > 0)) return;
       const water = projectile.skill.vfx.water;
       waves.launch(projectile.id, projectile.ownerId, projectile.from, projectile.direction, look, colorOf(projectile.skill.vfx.color), delivery.speed, delivery.range + SKILLS.projectileOrigin, water === null ? null : { foam: colorOf(water.foam), power: projectile.skill.spent });
     },

@@ -365,6 +365,7 @@ function worthCasting(plan: BotPlan, player: PlayerState, skill: SkillDef, targe
     case 'beam':
     case 'mark':
     case 'field':
+    case 'summon':
       return gap <= skill.engageRange;
     case 'blink':
       return plan.style === 'stand' && gap > BOT_PLAN.crowdReach && gap <= delivery.range;

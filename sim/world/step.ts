@@ -1,3 +1,4 @@
+import { stepMinions } from './minions.ts';
 import { grantPoints, learnSkills } from './learning.ts';
 import { stepBosses } from './boss.ts';
 import { stepDeath } from './death.ts';
@@ -17,7 +18,7 @@ import { handleCommand, stepPlayer } from './player.ts';
 import { stepQuests } from './quests.ts';
 import { flashHolds, stepFlash } from './flash.ts';
 import { stepVoices } from './voices.ts';
-import { stepEchoes, stepProjectiles } from './skills.ts';
+import { stepEchoes, stepProjectiles, strikeFrom } from './skills.ts';
 import { stepTrade } from './trade.ts';
 import type { ActorState, Command, MomentState, PlayerState, World, WorldEvent } from './types.ts';
 import type { Vec2 } from '../math.ts';
@@ -92,6 +93,7 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   stepProjectiles(world, dt);
   stepHazards(world, dt);
   stepEchoes(world, dt);
+  stepMinions(world, dt, strikeFrom);
   stepAreas(world, dt);
   stepHeat(world);
   stepBurns(world, dt);

@@ -35,6 +35,7 @@ export function soundProblems(content: Content, audio: AudioDef): readonly strin
     if (audio.silent.has(skill.form)) continue;
     const keys: readonly string[] = [skill.form, ...rootsOf(variants, skill.form)];
     if (!heard(starts(audio), keys)) problems.push(`${skill.form} has no sound when it starts`);
+    if (skill.delivery.type === 'summon' && !heard([audio.areaEnd], keys)) problems.push(`${skill.form} calls ${skill.delivery.minion} but has no sound when they fade`);
     const area: AreaDelivery | null = areaOf(skill);
     if (area === null) continue;
     if (area.duration >= LASTING_AREA.minDuration && area.pulse > 0 && !heard([audio.areaPulse], keys)) problems.push(`${skill.form} stands for ${area.duration} s and pulses every ${area.pulse} s but has no sound while it stands`);

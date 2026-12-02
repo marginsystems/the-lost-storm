@@ -55,6 +55,8 @@ import type { StrikeHolds } from './strike-holds.ts';
 import { strikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
 import { easedFade } from './eased-fade.ts';
+import type { MinionViews } from './minion-views.ts';
+import { createMinionViews } from './minion-views.ts';
 
 export const ACTORS = {
   monsterFlash: 1,
@@ -223,6 +225,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   };
 
   const leaving: LeavingEcho[] = [];
+  const minionViews: MinionViews = createMinionViews(scene, library, content, feather);
 
   const pool: Map<string, ActorView[]> = new Map<string, ActorView[]>();
   let bodies: ReadonlyMap<string, ZoneBody> = new Map<string, ZoneBody>();
@@ -413,6 +416,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       const draw = (view: ActorView, x: number, floor: number, z: number): void => {
         setOffView(view.rig.root, !drawnBy(sight, x, floor, z, view.height));
       };
+      minionViews.sync(dt, current, { floorAt, seen, draw });
       standChosen(current);
       countLook.update(dt, current);
       presenceLook.update(dt, current);
@@ -545,6 +549,12 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       strikes.handle(events, current);
       for (const event of events) {
         switch (event.type) {
+          case 'minion_strike':
+            minionViews.strike(event.minionId);
+            break;
+          case 'minion_rise':
+          case 'minion_fade':
+            break;
           case 'skill_start':
             if (event.skill.press?.type === 'travel') viewOf(event.actorId)?.standDown();
             else viewOf(event.actorId)?.startAction(event.skill.animation, event.windup, event.recovery);

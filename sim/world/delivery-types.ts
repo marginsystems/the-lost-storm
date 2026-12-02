@@ -19,6 +19,7 @@ export interface ProjectileState {
   distanceLeft: number;
   pierceLeft: number;
   readonly hitIds: number[];
+  readonly echo: boolean;
 }
 
 export interface HazardState {

@@ -1,5 +1,6 @@
 import type { Fields } from './read.ts';
-import { choice, ContentError, fields, flag, nullableText, numeric, positive, text, textList } from './read.ts';
+import { choice, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList } from './read.ts';
+import type { FollowUp } from './minion-types.ts';
 import type { AlarmDef, BodyCrust, DormantDef, FieldDelivery, GuardDef, MarkDelivery, MonsterElement, MonsterModDef, MonsterPoise, MonsterTrail, ReviveDelivery, ReviveKind, SkillCommit, SkillEchoing, SkillFlare, SkillLeap, SkillTrail, SummonDef, TrailFrom } from './combat-types.ts';
 import { REVIVE_KINDS, TRAIL_FROM } from './combat-types.ts';
 import type { MonsterRank } from './rank-types.ts';
@@ -54,6 +55,11 @@ export function fieldDelivery(source: Fields, where: string): FieldDelivery {
   return { type: 'field', range: zeroOrMore(source, 'range', where), radius: positive(source, 'radius', where), duration: positive(source, 'duration', where), slow: share(source, 'slow', where) };
 }
 
+function followUp(value: unknown, where: string): FollowUp {
+  const source: Fields = fields(value, where);
+  return { delay: positive(source, 'delay', where), share: share(source, 'share', where) };
+}
+
 function commit(source: Fields, where: string): SkillCommit {
   return { at: share(source, 'at', where), breakStagger: positive(source, 'breakStagger', where) };
 }
@@ -80,6 +86,7 @@ export function skillMotion(source: Fields, where: string): SkillMotion {
     echo: zeroOrMore(source, 'echo', where),
     echoTurn: source['echoTurn'] === undefined ? 0 : numeric(source, 'echoTurn', where),
     echoShare: source['echoShare'] === undefined ? 1 : share(source, 'echoShare', where),
+    followUps: source['followUps'] === undefined ? [] : each(source['followUps'], `${where}.followUps`, followUp),
     lifeOnHit: zeroOrMore(source, 'lifeOnHit', where),
     leech: source['leech'] === undefined ? 0 : share(source, 'leech', where),
     commit: optional(source['commit'], `${where}.commit`, commit),

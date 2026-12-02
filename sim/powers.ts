@@ -112,6 +112,7 @@ function cast(world: World, player: PlayerState, effect: CastEffect, at: Readonl
     damagePercent: player.stats.damagePercent,
     critChance: player.stats.critChance,
     critMultiplier: player.stats.critMultiplier,
+    follows: false,
     timeLeft: 0,
   });
 }

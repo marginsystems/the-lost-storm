@@ -219,7 +219,7 @@ void test('an echo of a strike loosed inside a ward cannot land outside it after
     raiseWard(at, WARD, owner(at), centre);
     heroIn(at, { x: centre.x + WARD.radius + 3, z: centre.z + 3 });
     const cleave: SkillDef = must(content.skills.get('cleave'), 'cleave');
-    at.echoes = [{ ownerId: at.player.id, team: 'player', faction: null, skill: cleave, origin: { x: centre.x + origin.x, z: centre.z + origin.z }, direction: { x: 1, z: 0 }, target: { ...brute.pos }, damageMin: 5, damageMax: 5, damagePercent: 0, critChance: 0, critMultiplier: 1, timeLeft: DT }];
+    at.echoes = [{ ownerId: at.player.id, team: 'player', faction: null, skill: cleave, origin: { x: centre.x + origin.x, z: centre.z + origin.z }, direction: { x: 1, z: 0 }, target: { ...brute.pos }, damageMin: 5, damageMax: 5, damagePercent: 0, critChance: 0, critMultiplier: 1, follows: false, timeLeft: DT }];
     const life: number = brute.life;
     stepEchoes(at, DT * 2);
     return life - brute.life;

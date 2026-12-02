@@ -7,7 +7,7 @@ export interface ArmedLine {
   readonly subtitle: string | null;
 }
 
-const PLACES: Readonly<Record<ArmedWhere | 'unknown', string>> = { bag: 'in your bag', ground: 'at your feet', unknown: 'for you' };
+const PLACES: Readonly<Record<ArmedWhere | 'unknown', string>> = { hand: 'in your hand', bag: 'in your bag', ground: 'at your feet', unknown: 'for you' };
 
 export function armedLine(content: Content, group: string, base: string, where: ArmedWhere | null): ArmedLine {
   const needs: string = weaponGroup(content, group)?.needs ?? 'a weapon';

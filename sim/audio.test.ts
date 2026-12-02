@@ -140,7 +140,7 @@ void test('projectiles sound when they spawn and when they run out, not when the
   const bolt: SkillDef = skill('storm_bolt');
   const spawned: readonly SoundCue[] = cuesForEvent(audio, world, {
     type: 'projectile_spawn',
-    projectile: { id: 1, ownerId: world.player.id, from: { x: 1, z: 2 }, team: 'player', faction: null, skill: bolt, damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: { x: 1, z: 2 }, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [] },
+    projectile: { id: 1, ownerId: world.player.id, from: { x: 1, z: 2 }, team: 'player', faction: null, skill: bolt, damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: { x: 1, z: 2 }, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [], echo: false },
   });
   assert.deepEqual(sounds(spawned), ['bolt_whoosh']);
   assert.deepEqual(cuesForEvent(audio, world, { type: 'projectile_end', id: 1, pos: AWAY, hit: true, skill: bolt }), []);
@@ -537,7 +537,7 @@ void test('a crossbow shot and its changes sound as shots, the heavy one weighti
   assert.deepEqual(swung(world, 'quarrel'), ['crossbow_shot']);
   assert.deepEqual(swung(world, 'quarrel_fan'), ['crossbow_shot']);
   assert.deepEqual(swung(world, 'quarrel_heave'), ['crossbow_heavy']);
-  const flies = (id: string): string[] => sounds(cuesForEvent(audio, world, { type: 'projectile_spawn', projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: skill(id), damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [] } }));
+  const flies = (id: string): string[] => sounds(cuesForEvent(audio, world, { type: 'projectile_spawn', projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: skill(id), damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [], echo: false } }));
   assert.deepEqual(flies('quarrel'), []);
   assert.deepEqual(flies('quarrel_fan'), ['bolt_flight']);
   assert.deepEqual(flies('quarrel_heave'), ['bolt_flight']);
@@ -577,7 +577,7 @@ function wave(spent: number): SkillDef {
 void test('Millrace surges as it leaves and crashes where it strikes, louder for the momentum spent into it, with the heavy crash almost silent from a cold start', (): void => {
   const world: World = fresh();
   const thrall: MonsterState = monster(world, 'mended');
-  const leaves = (spent: number): readonly SoundCue[] => cuesForEvent(audio, world, { type: 'projectile_spawn', projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: wave(spent), damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 99, hitIds: [] } });
+  const leaves = (spent: number): readonly SoundCue[] => cuesForEvent(audio, world, { type: 'projectile_spawn', projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: wave(spent), damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 99, hitIds: [], echo: false } });
   const strikes = (spent: number): readonly SoundCue[] => cuesForEvent(audio, world, { type: 'damage', targetId: thrall.id, sourceId: world.player.id, targetTeam: 'monster', amount: 5, crit: false, killed: false, pos: thrall.pos, direction: AWAY, skill: wave(spent), burn: false, shoveGraced: false }).slice(0, 2);
   assert.deepEqual(sounds(leaves(0)), ['water_surge']);
   assert.deepEqual(sounds(strikes(0)), ['water_crash', 'water_crash_heavy']);

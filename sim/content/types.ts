@@ -1,3 +1,4 @@
+import type { MinionDef, SummonDelivery } from './minion-types.ts';
 import type { MarkerLibrary } from './marker-types.ts';
 import type { MonsterRank, PackRanks } from './rank-types.ts';
 import type { TailwindDef } from './tailwind-types.ts';
@@ -119,7 +120,7 @@ export interface DashDelivery {
   readonly steady: boolean;
 }
 
-export type Delivery = ArcDelivery | NovaDelivery | ProjectileDelivery | DashDelivery | MarkDelivery | ReviveDelivery | FieldDelivery | ChainDelivery | AreaDelivery | BlinkDelivery | BeamDelivery;
+export type Delivery = ArcDelivery | NovaDelivery | ProjectileDelivery | DashDelivery | MarkDelivery | ReviveDelivery | FieldDelivery | ChainDelivery | AreaDelivery | BlinkDelivery | BeamDelivery | SummonDelivery;
 
 export const DAMAGE_TYPES = ['physical', 'storm', 'frost'] as const;
 export type DamageType = (typeof DAMAGE_TYPES)[number];
@@ -505,4 +506,5 @@ export interface Content {
   readonly runTable: RunTableDef;
   readonly tailwind: TailwindDef;
   readonly markers: MarkerLibrary;
+  readonly minions: ReadonlyMap<string, MinionDef>;
 }

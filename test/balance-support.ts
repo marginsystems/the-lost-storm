@@ -152,6 +152,8 @@ function aimFor(player: PlayerState, skill: SkillDef, foes: readonly MonsterStat
     case 'field':
     case 'revive':
       return null;
+    case 'summon':
+      return gap <= skill.engageRange ? player.pos : null;
   }
   return null;
 }

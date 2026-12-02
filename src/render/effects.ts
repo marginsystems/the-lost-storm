@@ -9,6 +9,7 @@ import { DEGREES_TO_RADIANS, facingOf } from '../../sim/math.ts';
 import { findActor } from '../../sim/world/combat.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
 import type { MonsterState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
+import type { MinionState } from '../../sim/world/minion-types.ts';
 import { disposeObject, glow, neverCulled, programKeepers, rekey, showKeepers, slashMesh } from './effect-shapes.ts';
 import { lightCensus } from './light-census.ts';
 import type { MendPulses } from './mend-pulse.ts';
@@ -60,6 +61,8 @@ import type { VolleyHit } from './volley-kick.ts';
 import { volleyKicks } from './volley-kick.ts';
 
 export const EFFECTS = {
+  minionRise: 26,
+  minionFade: 18,
   levelLight: 45,
   levelRing: 2.4,
   levelLightHeight: 1.6,
@@ -147,6 +150,8 @@ const WHITE: Color = new Color(0xffffff);
 const FLASK_GLOW: Readonly<Record<FlaskResource, Color>> = { life: new Color(0xd8402e), mana: new Color(0x4f9be0) };
 const FLASK_SPRAY: Partial<BurstOptions> = { speed: { min: 0.3, max: 1.4 }, lift: { min: 1.5, max: 4 }, life: { min: 0.5, max: 1 }, size: { min: 0.15, max: 0.35 }, gravity: 1, drag: 1.4, jitter: 0.6 };
 const FLASK_BURST = { height: 0.5, count: 22, ring: 1.6, ringTime: 0.5 } as const;
+const MINION_RISE: Partial<BurstOptions> = { speed: { min: 0.4, max: 1.8 }, lift: { min: 2.5, max: 6 }, life: { min: 0.45, max: 0.9 }, size: { min: 0.18, max: 0.42 }, gravity: 1.2, drag: 1.1, jitter: 0.7 };
+const MINION_FADE: Partial<BurstOptions> = { speed: { min: 0.2, max: 0.9 }, lift: { min: 0.8, max: 2.4 }, life: { min: 0.6, max: 1.2 }, size: { min: 0.2, max: 0.5 }, gravity: -0.6, drag: 1.6, jitter: 0.5 };
 const CHEST_SPRAY: Partial<BurstOptions> = { speed: { min: 0.4, max: 2.2 }, lift: { min: 3, max: 7 }, life: { min: 0.6, max: 1.2 }, size: { min: 0.15, max: 0.4 }, gravity: 5, drag: 0.8, jitter: 0.3 };
 const CHEST_BURST = { height: 0.8, count: 34, ring: 2.2, ringTime: 0.9, shake: 0.12 } as const;
 const SPARK: Color = new Color(0xffc070);
@@ -369,6 +374,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       case 'chain':
       case 'area':
       case 'revive':
+      case 'summon':
       case 'beam':
       case 'blink':
         break;
@@ -521,6 +527,18 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             if (monster !== undefined) spray(monster.pos.x, 0.2, monster.pos.z, colorOf(monster.def.color), 16, { speed: { min: 0.5, max: 2.5 }, lift: { min: 2, max: 8 }, life: { min: 0.4, max: 1 }, gravity: 2, jitter: 0.8 });
             break;
           }
+          case 'minion_rise': {
+            const minion: MinionState | undefined = world.minions.find((candidate: MinionState): boolean => candidate.id === event.minionId);
+            if (minion !== undefined) spray(event.pos.x, 0.1, event.pos.z, colorOf(minion.def.look.color), EFFECTS.minionRise, MINION_RISE);
+            break;
+          }
+          case 'minion_fade': {
+            const minion: MinionState | undefined = world.minions.find((candidate: MinionState): boolean => candidate.id === event.minionId);
+            if (minion !== undefined) spray(event.pos.x, 0.9, event.pos.z, colorOf(minion.def.look.color), EFFECTS.minionFade, MINION_FADE);
+            break;
+          }
+          case 'minion_strike':
+            break;
           case 'pickup':
             spray(event.ground.pos.x, 0.5, event.ground.pos.z, GOLD, event.ground.content.kind === 'gold' ? 12 : 20, { speed: { min: 0.5, max: 3 }, lift: { min: 2, max: 7 }, life: { min: 0.3, max: 0.7 }, gravity: 4 });
             break;

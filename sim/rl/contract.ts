@@ -7,8 +7,13 @@ export type Situation = (typeof SITUATIONS)[number];
 export const ENTITY_KINDS = ['monster', 'rival', 'ally', 'projectile', 'hazard', 'area', 'loot', 'exit', 'npc', 'objective'] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 
-export const DELIVERY_ORDER: Readonly<Record<Delivery['type'], number>> = { arc: 0, nova: 1, projectile: 2, dash: 3, mark: 4, revive: 5, field: 6, chain: 7, area: 8, blink: 9, beam: 10 };
-export const DELIVERY_NAMES: readonly Delivery['type'][] = ['arc', 'nova', 'projectile', 'dash', 'mark', 'revive', 'field', 'chain', 'area', 'blink', 'beam'];
+export type SeenDelivery = Exclude<Delivery['type'], 'summon'>;
+export const DELIVERY_ORDER: Readonly<Record<SeenDelivery, number>> = { arc: 0, nova: 1, projectile: 2, dash: 3, mark: 4, revive: 5, field: 6, chain: 7, area: 8, blink: 9, beam: 10 };
+export const DELIVERY_NAMES: readonly SeenDelivery[] = ['arc', 'nova', 'projectile', 'dash', 'mark', 'revive', 'field', 'chain', 'area', 'blink', 'beam'];
+
+export function seenDelivery(type: Delivery['type']): SeenDelivery {
+  return type === 'summon' ? 'area' : type;
+}
 
 export const BEHAVIOUR_ORDER: Readonly<Record<MonsterBehaviour['type'], number>> = { chaser: 0, ranged: 1, stalker: 2, swarm: 3, ambush: 4, fixed: 5 };
 export const BEHAVIOUR_NAMES: readonly MonsterBehaviour['type'][] = ['chaser', 'ranged', 'stalker', 'swarm', 'ambush', 'fixed'];

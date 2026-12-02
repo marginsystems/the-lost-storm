@@ -47,7 +47,7 @@ void test('fire projectiles are shaped as round orbs with a glowing halo', (): v
     direction: { x: 1, z: 0 },
     distanceLeft: 14,
     pierceLeft: 0,
-    hitIds: [],
+    hitIds: [], echo: false,
   };
   views.spawn(shot);
   assert.equal(scene.children.length, baseCount + 1);

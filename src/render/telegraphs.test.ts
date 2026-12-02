@@ -132,7 +132,7 @@ void test('a field glows while its hazard lasts and fades once it is gone', (): 
 
 function echoOf(world: World, monster: MonsterState, timeLeft: number): EchoState {
   const skill: SkillDef = { ...must(world.content.skills.get('test_slam'), 'test_slam'), echo: 0.6 };
-  return { ownerId: monster.id, ...offenceOf(monster), skill, origin: { x: monster.pos.x, z: monster.pos.z }, direction: { x: 1, z: 0 }, target: null, timeLeft };
+  return { ownerId: monster.id, ...offenceOf(monster), skill, origin: { x: monster.pos.x, z: monster.pos.z }, direction: { x: 1, z: 0 }, target: null, follows: false, timeLeft };
 }
 
 void test('a monster echo still to land is shown once, from the moment it is queued, and the player\'s are not', (): void => {

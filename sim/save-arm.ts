@@ -28,7 +28,7 @@ export function armedFlag(group: string): string {
 }
 
 export function armedWhere(value: string | undefined): ArmedWhere | null {
-  return value === 'bag' || value === 'ground' ? value : null;
+  return value === 'hand' || value === 'bag' || value === 'ground' ? value : null;
 }
 
 export function toldFlag(group: string): string {
@@ -39,7 +39,7 @@ export function toldValue(): string {
   return ARMING.told;
 }
 
-function ownedGroups(content: Content, owned: readonly (ItemInstance | null)[]): Set<string> {
+export function ownedGroups(content: Content, owned: readonly (ItemInstance | null)[]): Set<string> {
   const groups: Set<string> = new Set<string>();
   for (const item of owned) {
     const base: ItemBaseDef | undefined = item === null ? undefined : content.itemBases.get(item.base);
@@ -49,17 +49,24 @@ function ownedGroups(content: Content, owned: readonly (ItemInstance | null)[]):
   return groups;
 }
 
+export function wantedGroups(content: Content, allocated: readonly string[]): ReadonlySet<string> {
+  return new Set<string>(content.skillTree.filter((node: SkillTreeNodeDef): boolean => allocated.includes(node.id)).flatMap((node: SkillTreeNodeDef): string[] => (node.weapon === null ? [] : [node.weapon])));
+}
+
+export function starterFor(content: Content, group: WeaponGroup, uid: number, level: number): ItemInstance | null {
+  return generateItem(content, createRng(uid), uid, level, group.starter, content.rarities[0]?.id ?? null);
+}
+
 export function armOnce(content: Content, holding: Holding): Armed {
-  const wanted: ReadonlySet<string> = new Set<string>(content.skillTree.filter((node: SkillTreeNodeDef): boolean => holding.allocated.includes(node.id)).flatMap((node: SkillTreeNodeDef): string[] => (node.weapon === null ? [] : [node.weapon])));
+  const wanted: ReadonlySet<string> = wantedGroups(content, holding.allocated);
   const owned: ReadonlySet<string> = ownedGroups(content, holding.owned);
-  const common: string | null = content.rarities[0]?.id ?? null;
   const laid: ItemInstance[] = [];
   const flags: Record<string, string> = { ...holding.flags };
   let uid: number = holding.nextItemUid;
   for (const group of content.chart.weaponGroups) {
     const flag: string = armedFlag(group.id);
     if (!wanted.has(group.id) || owned.has(group.id) || flags[flag] !== undefined) continue;
-    const item: ItemInstance | null = generateItem(content, createRng(uid), uid, holding.level, group.starter, common);
+    const item: ItemInstance | null = starterFor(content, group, uid, holding.level);
     if (item === null) continue;
     const where: ArmedWhere = laid.length < holding.room ? 'bag' : 'ground';
     laid.push(item);

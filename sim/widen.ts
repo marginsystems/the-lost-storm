@@ -22,6 +22,7 @@ export function widened(delivery: Delivery, scale: number): Delivery {
       return { ...delivery, range: delivery.range * scale };
     case 'dash':
     case 'revive':
+    case 'summon':
       return delivery;
   }
   return delivery;
@@ -47,6 +48,7 @@ export function lengthened(delivery: Delivery, scale: number): Delivery {
       return { ...delivery, distance: delivery.distance * scale };
     case 'arc':
     case 'nova':
+    case 'summon':
       return delivery;
   }
   return delivery;

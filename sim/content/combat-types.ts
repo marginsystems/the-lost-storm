@@ -1,3 +1,4 @@
+import type { FollowUp } from './minion-types.ts';
 export interface MarkDelivery {
   readonly type: 'mark';
   readonly range: number;
@@ -55,6 +56,7 @@ export interface SkillEchoing {
   readonly echo: number;
   readonly echoTurn: number;
   readonly echoShare: number;
+  readonly followUps: readonly FollowUp[];
 }
 
 export interface SkillCommit {

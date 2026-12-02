@@ -520,6 +520,9 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'projectile_end':
           case 'death':
           case 'monster_spawn':
+          case 'minion_rise':
+          case 'minion_strike':
+          case 'minion_fade':
           case 'monster_remove':
           case 'aggro':
           case 'drop':

@@ -32,6 +32,8 @@ export function skillNumbers(skill: SkillDef): SkillNumbers {
       return { reach: delivery.range, area: delivery.radius, duration: 0, count: 1 };
     case 'beam':
       return { reach: delivery.range, area: delivery.width, duration: 0, count: 1 };
+    case 'summon':
+      return { reach: 0, area: delivery.spread, duration: delivery.lifetime, count: delivery.count };
   }
   return { reach: 0, area: 0, duration: 0, count: 0 };
 }

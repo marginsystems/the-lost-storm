@@ -5,6 +5,7 @@ import type { NpcState } from '../world/npc-types.ts';
 import type { HazardState, ProjectileState } from '../world/delivery-types.ts';
 import type { AreaState, GroundItem, MomentState, MonsterState, PlayerState, World } from '../world/types.ts';
 import type { WardState } from '../world/wards.ts';
+import type { MinionState } from '../world/minion-types.ts';
 
 export const OTHER_HERO_FIELDS: readonly string[] = [
   'id',
@@ -95,6 +96,19 @@ export const PROJECTILES: ListSpec<ProjectileState> = {
   },
   is: (value: unknown): value is ProjectileState => placed(value) && isFields(value) && isFields(value.skill),
   at: (entity: ProjectileState): Vec2 => entity.pos,
+  make: (): null => null,
+};
+
+export const MINIONS: ListSpec<MinionState> = {
+  name: 'minions',
+  fields: null,
+  always: false,
+  of: (world: World): readonly MinionState[] => world.minions,
+  set: (world: World, list: MinionState[]): void => {
+    world.minions = list;
+  },
+  is: (value: unknown): value is MinionState => placed(value) && isFields(value) && isFields(value.def) && isFields(value.attack),
+  at: (entity: MinionState): Vec2 => entity.pos,
   make: (): null => null,
 };
 

@@ -257,6 +257,7 @@ function struck(hero: PlayerState, skill: SkillDef, origin: ReadonlyVec2, direct
     }
     case 'dash':
     case 'revive':
+    case 'summon':
       return false;
   }
   return false;
