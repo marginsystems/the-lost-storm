@@ -5,7 +5,7 @@ import { RAW_CONTENT } from '../../sim/content/content.ts';
 import type { RawContent } from '../../sim/content/parse.ts';
 import { isFields } from '../../sim/content/read.ts';
 
-export const BALANCE_PARTS: readonly (keyof RawContent)[] = ['skills', 'monsters', 'monsterMods', 'factions', 'items', 'skillTree', 'chart', 'player', 'flasks', 'packRanks', 'tailwind', 'moments', 'world', 'quests', 'trade', 'minions'];
+export const BALANCE_PARTS: readonly (keyof RawContent)[] = ['skills', 'monsters', 'monsterMods', 'factions', 'items', 'skillTree', 'chart', 'player', 'flasks', 'packRanks', 'tailwind', 'moments', 'world', 'quests', 'trade'];
 
 export const ZONE_BALANCE: readonly string[] = ['id', 'kind', 'level', 'levelUpTo', 'packs', 'packReturn', 'moments', 'ranks', 'surge', 'exits'];
 
@@ -14,6 +14,11 @@ export const PRESENTATION_KEYS: ReadonlySet<string> = new Set<string>(['name', '
 function zoneBalance(zone: unknown): unknown {
   if (!isFields(zone)) return zone;
   return Object.fromEntries(ZONE_BALANCE.map((key: string): [string, unknown] => [key, zone[key] ?? null]));
+}
+
+function minionBalance(minions: unknown): unknown {
+  if (!Array.isArray(minions)) return minions;
+  return minions.map((minion: unknown): unknown => (isFields(minion) ? Object.fromEntries(Object.entries(minion).filter(([key]: [string, unknown]): boolean => key !== 'look')) : minion));
 }
 
 export function fightOnly(value: unknown): unknown {
@@ -48,6 +53,7 @@ export function startingKit(raw: RawContent): readonly StartingKit[] {
 export function balanceFingerprint(raw: RawContent, policies: unknown, builds: unknown): string {
   const hash = createHash('sha256');
   for (const part of BALANCE_PARTS) hash.update(`${part}:${JSON.stringify(fightOnly(raw[part]))}\n`);
+  hash.update(`minions:${JSON.stringify(fightOnly(minionBalance(raw.minions)))}\n`);
   hash.update(`start:${JSON.stringify(startingKit(raw))}\n`);
   hash.update(`zones:${JSON.stringify(raw.zones.map(zoneBalance))}\n`);
   hash.update(`policies:${JSON.stringify(policies)}\n`);

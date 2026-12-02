@@ -165,7 +165,7 @@ function layStarter(world: World, item: ItemInstance): ArmedWhere {
 function armForChart(world: World): void {
   const player: PlayerState = world.player;
   const wanted: ReadonlySet<string> = wantedGroups(world.content, player.allocated);
-  const owned: ReadonlySet<string> = ownedGroups(world.content, [...Object.values(player.equipped), ...player.inventory, ...world.stash, ...world.satchel]);
+  const owned: ReadonlySet<string> = ownedGroups(world.content, [...Object.values(player.equipped), ...player.inventory, ...world.stash, ...world.satchel, ...(world.setAside === null ? [] : Object.values(world.setAside))]);
   for (const group of world.content.chart.weaponGroups) {
     const flag: string = armedFlag(group.id);
     if (!wanted.has(group.id) || owned.has(group.id) || player.flags[flag] !== undefined) continue;

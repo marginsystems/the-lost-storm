@@ -28,7 +28,6 @@ import { sceneProblems } from './parse-scene.ts';
 import { chartDef, chartProblems, treeNode } from './parse-chart.ts';
 import { skillEmpowerment, statMod } from './parse-mods.ts';
 import { bookProblems, levelCooldown, shapeDelivery, shapeProblems, SHAPE_TYPES, skillPress, skillUnlock } from './parse-shapes.ts';
-import type { Fields } from './read.ts';
 import { flashProblems } from './parse-flash.ts';
 import { PICTURE_VIEWS } from './rig-types.ts';
 import { surface } from './parse-surface.ts';
@@ -39,7 +38,7 @@ import { NOVA_SIDES } from './mend-types.ts';
 import { service, trade, tradeProblems } from './parse-trade.ts';
 import { xpAfter } from './parse-xp.ts';
 import { RISE_SIDES } from './prop-types.ts';
-import { byId, choice, choiceList, colour, ContentError, each, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
+import { byId, choice, choiceList, colour, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
 import type {
   ActDef,
   AttachmentDef,
@@ -536,10 +535,7 @@ export function contentProblems(content: Content): string[] {
   }
   for (const base of content.player.startingItems) need(content.itemBases.has(base), `starting item ${base} is unknown`);
   need(content.rarities.length > 0, 'items need at least one rarity');
-  problems.push(...itemProblems(content));
-  problems.push(...powerRuleProblems(content));
-  problems.push(...auraProblems(content));
-  problems.push(...minionProblems(content));
+  problems.push(...itemProblems(content), ...powerRuleProblems(content), ...auraProblems(content), ...minionProblems(content));
   problems.push(...leanProblems(content));
   problems.push(...chartProblems(content));
   const setFlags: ReadonlySet<string> = storyFlagNames(content);

@@ -55,8 +55,7 @@ import type { StrikeHolds } from './strike-holds.ts';
 import { strikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
 import { easedFade } from './eased-fade.ts';
-import type { MinionViews } from './minion-views.ts';
-import { createMinionViews } from './minion-views.ts';
+import { createMinionViews, type MinionViews } from './minion-views.ts';
 
 export const ACTORS = {
   monsterFlash: 1,
@@ -552,9 +551,6 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           case 'minion_strike':
             minionViews.strike(event.minionId);
             break;
-          case 'minion_rise':
-          case 'minion_fade':
-            break;
           case 'skill_start':
             if (event.skill.press?.type === 'travel') viewOf(event.actorId)?.standDown();
             else viewOf(event.actorId)?.startAction(event.skill.animation, event.windup, event.recovery);
@@ -565,6 +561,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           case 'soak':
             soakedFor(soaks, event.targetId, event.duration);
             break;
+          case 'minion_rise':
+          case 'minion_fade':
           case 'stun':
           case 'mend':
           case 'heal':

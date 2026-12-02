@@ -50,7 +50,7 @@ export function callMinions(world: World, offence: Offence, skill: SkillDef, del
   if (owner === null || def === undefined || base === undefined || !owner.alive) return 0;
   const attack: SkillDef = heldForm(world.content, owner, base);
   const count: number = Math.max(1, Math.round(delivery.count));
-  const standing: MinionState[] = ownedBy(world, owner.id, def).toSorted((one: MinionState, other: MinionState): number => one.timeLeft - other.timeLeft);
+  const standing: MinionState[] = ownedBy(world, owner.id, def).toSorted((one: MinionState, other: MinionState): number => other.age - one.age);
   const over: number = standing.length + count - delivery.limit;
   for (const minion of standing.slice(0, Math.max(0, over))) sendBack(world, minion);
   const kept: MinionState[] = standing.slice(Math.max(0, over));
