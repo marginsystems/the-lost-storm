@@ -69,3 +69,16 @@ void test('a shade leaves alone a foe beyond its leash from the hero, however cl
   assert.notEqual(order.type, 'strike');
   assert.equal(order.type === 'move' ? order.targetId : null, null);
 });
+
+void test('a fading shade no longer counts against the foe it was hunting', (): void => {
+  const world: World = withShades(2);
+  const near = dummy(world, offset(4, 0));
+  dummy(world, offset(0, 5));
+  const fading: MinionState = shade(world, 0);
+  const live: MinionState = shade(world, 1);
+  fading.targetId = near.id;
+  fading.timeLeft = 0;
+  live.pos = offset(0, 0);
+  const order: MinionOrder = huntPilot(world, live);
+  assert.equal(order.type === 'hold' ? null : order.targetId, near.id);
+});

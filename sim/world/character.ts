@@ -151,12 +151,9 @@ export function slotSkill(world: World, slot: number, skill: string | null): voi
   refreshPlayer(world);
 }
 
-function layStarter(world: World, item: ItemInstance, wanted: ReadonlySet<string>): ArmedWhere {
+function layStarter(world: World, item: ItemInstance): ArmedWhere {
   const player: PlayerState = world.player;
-  const held: string | null = heldGroup(world.content, player.equipped);
-  const free: boolean = held === null || !wanted.has(held);
-  const old: ItemInstance | null = player.equipped.weapon;
-  if (free && world.setAside === null && (old === null || addToInventory(world, old))) {
+  if (player.equipped.weapon === null && world.setAside === null) {
     player.equipped.weapon = item;
     return 'hand';
   }
@@ -175,7 +172,7 @@ function armForChart(world: World): void {
     const item: ItemInstance | null = starterFor(world.content, group, world.nextItemUid, player.level);
     if (item === null) continue;
     world.nextItemUid += 1;
-    writeFlags(world, { [flag]: layStarter(world, item, wanted) });
+    writeFlags(world, { [flag]: layStarter(world, item) });
   }
 }
 

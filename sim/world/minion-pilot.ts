@@ -23,7 +23,7 @@ function owns(owner: PlayerState, minion: MinionState, target: Actor): boolean {
 }
 
 function hunted(world: World, minion: MinionState, target: Actor): number {
-  return world.minions.filter((other: MinionState): boolean => other !== minion && other.ownerId === minion.ownerId && other.targetId === target.id).length;
+  return world.minions.filter((other: MinionState): boolean => other !== minion && other.ownerId === minion.ownerId && other.timeLeft > 0 && other.targetId === target.id).length;
 }
 
 function huntable(world: World, owner: PlayerState, minion: MinionState): Actor[] {

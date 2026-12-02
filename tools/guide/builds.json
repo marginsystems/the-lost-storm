@@ -101,19 +101,7 @@
     {
       "id": "windrunner",
       "from": "windrunner",
-      "after": [
-        "stone_1",
-        "tempered_body",
-        "bedrock",
-        "stone_2",
-        "stone_3",
-        "stone_8",
-        "stone_9",
-        "old_oak",
-        "stone_10",
-        "stone_12",
-        "stone_13"
-      ]
+      "after": []
     },
     {
       "id": "echo-weaver",
