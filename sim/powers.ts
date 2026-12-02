@@ -205,6 +205,7 @@ export function firePowers(world: World, player: PlayerState, event: PowerEvent)
           return;
         case 'empower':
           empower(player.powers, key, effect);
+          world.events.push({ type: 'empowered', hero: player.id, key, duration: effect.duration, pos: { x: player.pos.x, z: player.pos.z } });
           buffed = true;
           return;
         case 'flask':

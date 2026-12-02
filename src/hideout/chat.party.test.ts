@@ -12,7 +12,7 @@ const MEMBERS: readonly PartyMember[] = [
   { name: 'Ash', leader: false, online: true, you: false, zone: null, level: null },
 ];
 
-const IN_PARTY: ChatState = receive(EVERYONE, { type: 'party', frame: { type: 'party_state', members: MEMBERS } });
+const IN_PARTY: ChatState = receive(EVERYONE, { type: 'party', frame: { type: 'party_state', members: MEMBERS, open: false } });
 
 function typed(state: ChatState, raw: string): ChatStep {
   return command(state, parseChat(raw, state.names));
@@ -43,12 +43,13 @@ void test('after /p with no text, plain lines go to the party until the party is
   assert.equal(readers(aimed.state), 'Only your party reads this.');
   assert.equal(destination(aimed.state.target), 'To Party');
   assert.deepEqual(typed(aimed.state, 'hello').action, { kind: 'party_say', text: 'hello' });
-  const left: ChatState = receive(aimed.state, { type: 'party', frame: { type: 'party_state', members: [] } });
+  const left: ChatState = receive(aimed.state, { type: 'party', frame: { type: 'party_state', members: [], open: false } });
   assert.equal(left.party, false);
   assert.deepEqual(left.target, { kind: 'general' });
 });
 
 void test('invite, kick, lead and leave become party actions', (): void => {
+  assert.deepEqual(typed(EVERYONE, '/invite wayfarer').action, { kind: 'wayfarer_invite' });
   assert.deepEqual(typed(EVERYONE, '/invite Ash').action, { kind: 'party_invite', name: 'Ash' });
   assert.deepEqual(typed(IN_PARTY, '/kick Ash').action, { kind: 'party_kick', name: 'Ash' });
   assert.deepEqual(typed(IN_PARTY, '/lead Ash').action, { kind: 'party_lead', name: 'Ash' });

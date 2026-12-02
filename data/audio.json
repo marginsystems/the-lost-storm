@@ -52,6 +52,7 @@
     "cleave_firewheel": [{ "sound": "heavy_whoosh", "volume": 0.55, "maxVoices": 2, "cooldown": 0.12, "pitch": [0.9, 1.0] }, { "sound": "fire_crack", "volume": 0.3, "maxVoices": 2, "cooldown": 0.12, "pitch": [0.95, 1.1] }],
     "cleave_millwheel": [{ "sound": "millwheel_whoosh", "volume": 0.7, "maxVoices": 2, "pitch": [0.95, 1.05] }, { "sound": "water_sweep", "volume": 0.5, "maxVoices": 2 }],
     "dodge_roll_riptide": [{ "sound": "water_cast", "volume": 0.75, "maxVoices": 2 }, { "sound": "dodge_whoosh", "volume": 0.4, "maxVoices": 2, "pitch": [0.93, 1.07], "volumeJitter": 0.16 }],
+    "dodge_roll_slip": [{ "sound": "wisp_whoosh", "volume": 0.5, "maxVoices": 2, "cooldown": 0.2, "pitch": [1.0, 1.15] }, { "sound": "shadow_cast", "volume": 0.3, "maxVoices": 2, "cooldown": 0.3, "pitch": [1.25, 1.4] }],
     "dodge_roll": [{ "sound": "dodge_whoosh", "volume": 0.8, "maxVoices": 2, "pitch": [0.93, 1.07], "volumeJitter": 0.16 }, { "sound": "footstep_stone", "volume": 0.6, "maxVoices": 2, "pitch": [0.92, 1.08], "volumeJitter": 0.2 }],
     "taker_snatch": [{ "sound": "unfinished_tell", "volume": 0.45, "maxVoices": 2, "cooldown": 1, "pitch": [1.05, 1.15] }, { "sound": "heavy_whoosh", "volume": 0.45, "maxVoices": 3 }],
     "wolf_pounce": [{ "sound": "dodge_whoosh", "volume": 0.6, "maxVoices": 3 }, { "sound": "wolf_snarl", "volume": 0.5, "maxVoices": 2, "cooldown": 1.5 }],
@@ -125,7 +126,7 @@
     "keeper_replay": [{ "sound": "sword_swing_light", "volume": 0.7, "maxVoices": 2 }],
     "gate_replay": [{ "sound": "hex_charge", "volume": 0.9, "maxVoices": 1 }],
     "forkline": [{ "sound": "bolt_zap", "volume": 0.8, "maxVoices": 3 }],
-    "mist_step": [{ "sound": "hex_charge", "volume": 0.45, "maxVoices": 2 }],
+    "mist_step": [{ "sound": "wisp_whoosh", "volume": 0.55, "maxVoices": 2, "cooldown": 0.2, "pitch": [0.85, 0.95] }, { "sound": "breath_whisper", "volume": 0.3, "maxVoices": 2, "cooldown": 0.3, "pitch": [1.05, 1.2] }],
     "downdraught": [{ "sound": "hex_charge", "volume": 0.7, "maxVoices": 2 }],
     "squall": [{ "sound": "squall_rise", "volume": 0.7, "maxVoices": 2, "pitch": [0.95, 1.05] }],
     "thunderhead": [{ "sound": "heavy_whoosh", "volume": 0.85, "maxVoices": 2 }],
@@ -135,7 +136,7 @@
     "mending_pulse": [{ "sound": "mender_thread", "volume": 0.7, "maxVoices": 1, "pitch": [1.05, 1.15] }],
     "echo_healing_pulse": [{ "sound": "mender_thread", "volume": 0.7, "maxVoices": 1, "pitch": [1.05, 1.15] }],
     "wisp_volley": [{ "sound": "wisp_whoosh", "volume": 0.85, "maxVoices": 2 }],
-    "ghost_wave": [{ "sound": "ghost_horn", "volume": 0.85, "maxVoices": 2 }],
+    "ghost_wave": [{ "sound": "ghost_wave_horn", "volume": 0.85, "maxVoices": 2 }],
     "spell_strike": [{ "sound": "spell_flick", "volume": 0.8, "maxVoices": 3 }],
     "fire_burst": [{"sound":"fire_burst_gather","volume":0.78,"maxVoices":2,"pitch":[0.95,1.06]}],
     "firewall": [{"sound":"firewall_draw","volume":0.65,"maxVoices":2,"pitch":[0.94,1.06]}],
@@ -193,6 +194,8 @@
     "gate_ring": [{ "sound": "ground_boom", "volume": 0.8, "maxVoices": 1 }],
     "mending_pulse": [{ "sound": "shimmer_faint", "volume": 0.8, "maxVoices": 1 }, { "sound": "bell_chime", "volume": 0.35, "maxVoices": 1, "pitch": [1.1, 1.2] }],
     "echo_healing_pulse": [{ "sound": "shimmer_faint", "volume": 0.8, "maxVoices": 1 }, { "sound": "bell_chime", "volume": 0.35, "maxVoices": 1, "pitch": [1.1, 1.2] }],
+    "mist_step": [{ "sound": "dodge_land", "volume": 0.5, "maxVoices": 2, "cooldown": 0.2, "pitch": [0.85, 0.95] }, { "sound": "shade_breath", "volume": 0.3, "maxVoices": 2, "cooldown": 0.2, "pitch": [1.05, 1.2] }],
+    "dodge_roll_slip": [{ "sound": "dodge_land", "volume": 0.45, "maxVoices": 2, "cooldown": 0.2, "pitch": [0.9, 1.0] }, { "sound": "shade_breath", "volume": 0.25, "maxVoices": 2, "cooldown": 0.2, "pitch": [0.9, 1.05] }],
     "thunderhead": [
       { "sound": "ground_boom", "volume": 1, "maxVoices": 2 },
       { "sound": "thunder_crack", "volume": 0.7, "maxVoices": 2 }
@@ -215,6 +218,7 @@
   "skillHit": {
     "millrace": [{ "sound": "water_crash", "volume": 0.75, "maxVoices": 3, "cooldown": 0.05, "pitch": [0.94, 1.06], "volumeJitter": 0.15, "swell": 0.3 }, { "sound": "water_crash_heavy", "volume": 0.9, "maxVoices": 1, "cooldown": 0.4, "swell": 0.9 }],
     "storm_bolt": [{ "sound": "storm_bolt_hit", "volume": 0.75, "maxVoices": 3, "pitch": [0.95, 1.05] }, { "sound": "bolt_impact", "volume": 0.4, "maxVoices": 3 }],
+    "ghost_wave": [{ "sound": "shade_breath", "volume": 0.4, "maxVoices": 2, "cooldown": 0.12, "pitch": [0.8, 0.92], "volumeJitter": 0.15 }],
     "mender_needle": [{ "sound": "hex_impact", "volume": 0.8, "maxVoices": 2 }],
     "patchwright_needles": [{ "sound": "hex_impact", "volume": 0.6, "maxVoices": 2, "cooldown": 0.05 }],
     "needle_fan": [{ "sound": "hex_impact", "volume": 0.5, "maxVoices": 3, "cooldown": 0.05, "pitch": [1.15, 1.3] }],
@@ -355,6 +359,9 @@
     "spitter_matron": [{ "sound": "hit_shell", "volume": 0.7, "maxVoices": 3, "cooldown": 0.04 }],
     "rat": [{ "sound": "hit_flesh", "volume": 0.5, "maxVoices": 3, "cooldown": 0.05 }],
     "bat": [{ "sound": "hit_flesh", "volume": 0.45, "maxVoices": 3, "cooldown": 0.05 }],
+    "stoneling": [{ "sound": "hit_shell", "volume": 0.75, "maxVoices": 3, "cooldown": 0.04 }],
+    "timekeeper_rank": [{ "sound": "hit_shell", "volume": 0.75, "maxVoices": 3, "cooldown": 0.04 }],
+    "timekeeper_marshal": [{ "sound": "hit_shell", "volume": 0.8, "maxVoices": 3, "cooldown": 0.04 }],
     "fallback": [{ "sound": "hit_flesh", "volume": 0.85, "maxVoices": 3 }],
     "player": [{ "sound": "hero_hurt", "volume": 0.85, "maxVoices": 2, "cooldown": 0.3 }]
   },
@@ -366,6 +373,9 @@
     "spitter_matron": [{ "sound": "hit_shell_crit", "volume": 0.75, "maxVoices": 2, "cooldown": 0.05 }],
     "rat": [{ "sound": "crit_hit", "volume": 0.6, "maxVoices": 2, "cooldown": 0.05 }],
     "bat": [{ "sound": "crit_hit", "volume": 0.55, "maxVoices": 2, "cooldown": 0.05 }],
+    "stoneling": [{ "sound": "hit_shell_crit", "volume": 0.75, "maxVoices": 2, "cooldown": 0.05 }],
+    "timekeeper_rank": [{ "sound": "hit_shell_crit", "volume": 0.75, "maxVoices": 2, "cooldown": 0.05 }],
+    "timekeeper_marshal": [{ "sound": "hit_shell_crit", "volume": 0.8, "maxVoices": 2, "cooldown": 0.05 }],
     "fallback": [{ "sound": "crit_hit", "volume": 0.95, "maxVoices": 3 }]
   },
   "guarded": {
@@ -456,7 +466,9 @@
     "grave_stitcher": [{"sound":"bones_collapse","volume":0.8,"maxVoices":2}],
     "master_patchwright": [{"sound":"mender_thread","volume":0.75,"maxVoices":2,"pitch":[0.76,0.88]},{"sound":"body_fall","volume":0.65,"maxVoices":2}],
     "timekeeper_reclaimer": [{"sound":"clock_strike","volume":0.88,"maxVoices":1,"pitch":[0.72,0.82]},{"sound":"death_large","volume":0.7,"maxVoices":1}],
-    "ledger_keeper": [{"sound":"clock_strike","volume":0.92,"maxVoices":1,"pitch":[0.7,0.8]},{"sound":"body_fall","volume":0.75,"maxVoices":1}]
+    "ledger_keeper": [{"sound":"clock_strike","volume":0.92,"maxVoices":1,"pitch":[0.7,0.8]},{"sound":"body_fall","volume":0.75,"maxVoices":1}],
+    "timekeeper_rank": [{"sound":"body_fall","volume":0.6,"maxVoices":2},{"sound":"hit_shell","volume":0.55,"maxVoices":2,"pitch":[0.8,0.9]}],
+    "timekeeper_marshal": [{"sound":"body_fall","volume":0.7,"maxVoices":2},{"sound":"hit_shell","volume":0.6,"maxVoices":2,"pitch":[0.72,0.82]}]
   },
   "aggro": {
     "broodmother": [{ "sound": "brood_screech", "volume": 0.55, "maxVoices": 1, "cooldown": 3, "pitch": [0.9, 1.0] }],
@@ -557,6 +569,7 @@
     "hero_burn": [{ "sound": "burn_sizzle", "volume": 0.55, "maxVoices": 1, "cooldown": 1.5 }],
     "level_up": [{ "sound": "level_up", "volume": 1, "maxVoices": 1 }],
     "item_identified": [{ "sound": "item_identified", "volume": 0.7, "maxVoices": 1, "cooldown": 0.15 }],
+    "empowered": [{ "sound": "spell_flick", "volume": 0.3, "maxVoices": 1, "cooldown": 0.3, "pitch": [1.1, 1.25] }, { "sound": "shade_breath", "volume": 0.25, "maxVoices": 1, "cooldown": 0.3, "pitch": [1.1, 1.25] }],
     "surge": [{ "sound": "wave_arrival", "volume": 0.9, "maxVoices": 1 }],
     "monster_spawn": [{ "sound": "monsters_rising", "volume": 0.7, "maxVoices": 1, "cooldown": 4 }],
     "flask_used": [{ "sound": "flask_drink", "volume": 0.8, "maxVoices": 2 }],

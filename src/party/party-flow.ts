@@ -2,7 +2,7 @@ import type { Live, LiveEvent } from '../backend/live.ts';
 import { sayable } from '../backend/live-protocol.ts';
 import type { PartyInvite, PartyState, PartyStep } from './party-model.ts';
 import { answered, expireInvites, inParty, NO_PARTY, partyStep } from './party-model.ts';
-import { partyAnswerFrame, partyInviteFrame, partyKickFrame, partyLeadFrame, partyLeaveFrame, partySayFrame, partyWhereFrame } from './party-protocol.ts';
+import { partyAnswerFrame, partyFindFrame, partyInviteFrame, partyJoinFrame, partyKickFrame, partyLeadFrame, partyLeaveFrame, partyOpenFrame, partySayFrame, partyWhereFrame } from './party-protocol.ts';
 
 export const PARTY_FLOW = {
   unsent: 'Not connected. Try again in a moment.',
@@ -10,12 +10,16 @@ export const PARTY_FLOW = {
 } as const;
 
 export interface PartyFlowOptions {
-  readonly live: Pick<Live, 'canParty' | 'party' | 'subscribe'>;
+  readonly live: Pick<Live, 'canParty' | 'canFind' | 'party' | 'subscribe'>;
 }
 
 export interface PartyFlow {
   state(): PartyState;
   available(): boolean;
+  finder(): boolean;
+  open(listed: boolean): boolean;
+  find(): boolean;
+  join(name: string): boolean;
   invite(name: string): boolean;
   answer(id: number, accept: boolean): boolean;
   leave(): boolean;
@@ -46,9 +50,7 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
   let wanted: { readonly zone: string; readonly level: number } | null = null;
   let sentWhere: string | null = null;
 
-  const set = (next: PartyState): void => {
-    if (next === state) return;
-    state = next;
+  const announce = (): void => {
     for (const listener of listeners) {
       try {
         listener();
@@ -56,6 +58,12 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
         continue;
       }
     }
+  };
+
+  const set = (next: PartyState): void => {
+    if (next === state) return;
+    state = next;
+    announce();
   };
 
   const sendWhere = (): void => {
@@ -70,10 +78,12 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
       case 'welcome':
         sentWhere = null;
         sendWhere();
+        announce();
         return;
       case 'gone':
         sentWhere = null;
         set(NO_PARTY);
+        announce();
         return;
       case 'party': {
         const step: PartyStep = partyStep(state, event.frame);
@@ -103,6 +113,10 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
   return {
     state: (): PartyState => state,
     available: (): boolean => live.canParty(),
+    finder: (): boolean => live.canFind(),
+    open: (listed: boolean): boolean => live.canFind() && send(partyOpenFrame(listed)),
+    find: (): boolean => live.canFind() && send(partyFindFrame()),
+    join: (name: string): boolean => live.canFind() && send(partyJoinFrame(name)),
     invite: (name: string): boolean => send(partyInviteFrame(name)),
     answer(id: number, accept: boolean): boolean {
       const held: PartyInvite | undefined = state.invites.find((invite: PartyInvite): boolean => invite.id === id);

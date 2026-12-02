@@ -19,6 +19,7 @@ function rig(): Rig {
   const flow: PartyFlow = createPartyFlow({
     live: {
       canParty: (): boolean => live.ready,
+      canFind: (): boolean => live.ready,
       party: (): boolean => live.ready,
       subscribe: (listener: LiveListener): (() => void) => {
         listeners.push(listener);
@@ -30,7 +31,7 @@ function rig(): Rig {
     notes.push(text);
   });
   const members = (list: readonly PartyMember[]): void => {
-    for (const listener of listeners) listener({ type: 'party', frame: { type: 'party_state', members: list } });
+    for (const listener of listeners) listener({ type: 'party', frame: { type: 'party_state', members: list, open: false } });
   };
   return { flow, notes, live, members };
 }

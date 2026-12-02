@@ -12,8 +12,8 @@ const ASH: Readonly<Record<string, unknown>> = { name: 'Ash', leader: true, onli
 const WREN: Readonly<Record<string, unknown>> = { name: 'Wren', leader: false, online: false, you: true, zone: null, level: null };
 
 void test('a party state is read member by member, and one bad member drops the frame', (): void => {
-  assert.deepEqual(read({ type: 'party_state', members: [ASH, WREN] }), { type: 'party_state', members: [ASH, WREN] });
-  assert.deepEqual(read({ type: 'party_state', members: [] }), { type: 'party_state', members: [] });
+  assert.deepEqual(read({ type: 'party_state', members: [ASH, WREN], open: false }), { type: 'party_state', members: [ASH, WREN], open: false });
+  assert.deepEqual(read({ type: 'party_state', members: [], open: false }), { type: 'party_state', members: [], open: false });
   assert.equal(read({ type: 'party_state', members: [ASH, { ...WREN, leader: 'yes' }] }), null);
   assert.equal(read({ type: 'party_state', members: [ASH, { ...WREN, level: 0 }] }), null);
   assert.equal(read({ type: 'party_state', members: Array.from({ length: PARTY_LIMITS.size + 1 }, (): unknown => ASH) }), null);

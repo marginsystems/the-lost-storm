@@ -551,6 +551,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'piece_unsealed':
           case 'flask_upgraded':
           case 'flasks_refilled':
+          case 'empowered':
             break;
         }
       }

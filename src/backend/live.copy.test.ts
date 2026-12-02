@@ -8,6 +8,7 @@ import { frameFor, freshSent } from '../../sim/copy/frame.ts';
 import { copyEnterFrame } from '../../sim/copy/protocol.ts';
 import type { World } from '../../sim/world/types.ts';
 import { createLive } from './live.ts';
+import { inviteWayfarer } from '../hideout/wayfarer-trip.ts';
 import type { Live, LiveEvent, SocketHandlers, Stand } from './live.ts';
 
 interface Opened {
@@ -74,4 +75,16 @@ void test('what the copy sends reaches listeners as copy events', (): void => {
   o.handlers.message(JSON.stringify({ type: 'copy_left', reason: 'closed' }));
   const copies: string[] = o.events.flatMap((event: LiveEvent): string[] => (event.type === 'copy' ? [event.frame.type] : []));
   assert.deepEqual(copies, ['copy_enter', 'copy_frame', 'copy_left']);
+});
+
+void test('a lost connection to a companion-capable server gives a retryable invitation result', (): void => {
+  const o: Opened = opened();
+  assert.equal(inviteWayfarer(o.live), 'unsent');
+  o.handlers.message(JSON.stringify({ type: 'welcome', you: 'c1', chat: [], party: 1, wayfarer: 1 }));
+  assert.equal(inviteWayfarer(o.live), 'sent');
+  o.handlers.closed(1006);
+  assert.equal(inviteWayfarer(o.live), 'unsent');
+  const old: Opened = opened();
+  old.handlers.message(JSON.stringify({ type: 'welcome', you: 'c2', chat: [], party: 1 }));
+  assert.equal(inviteWayfarer(old.live), 'unavailable');
 });

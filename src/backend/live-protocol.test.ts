@@ -27,12 +27,12 @@ void test('client frames carry the token only in the hello and round places to c
 });
 
 void test('every server message the protocol names is read', (): void => {
-  assert.deepEqual(read({ type: 'welcome' }), { type: 'welcome', roaming: null, trade: false, party: false, copy: false, claimed: false });
-  assert.deepEqual(read({ type: 'welcome', you: 'c1', chat: [LINE] }), { type: 'welcome', roaming: { you: 'c1', chat: [LINE] }, trade: false, party: false, copy: false, claimed: false });
-  assert.deepEqual(read({ type: 'welcome', you: 'c1', chat: [], trade: 1 }), { type: 'welcome', roaming: { you: 'c1', chat: [] }, trade: true, party: false, copy: false, claimed: false });
-  assert.deepEqual(read({ type: 'welcome', you: 'c1', chat: [], trade: 2 }), { type: 'welcome', roaming: { you: 'c1', chat: [] }, trade: false, party: false, copy: false, claimed: false });
-  assert.deepEqual(read({ type: 'welcome', you: 'c1', chat: [], claimed: true }), { type: 'welcome', roaming: { you: 'c1', chat: [] }, trade: false, party: false, copy: false, claimed: true });
-  assert.deepEqual(read({ type: 'welcome', you: 'c1', chat: [], claimed: 1 }), { type: 'welcome', roaming: { you: 'c1', chat: [] }, trade: false, party: false, copy: false, claimed: false });
+  assert.deepEqual(read({ type: 'welcome' }), { type: 'welcome', roaming: null, trade: false, party: false, finder: false, copy: false, claimed: false });
+  assert.deepEqual(read({ type: 'welcome', you: 'c1', chat: [LINE] }), { type: 'welcome', roaming: { you: 'c1', chat: [LINE] }, trade: false, party: false, finder: false, copy: false, claimed: false });
+  assert.deepEqual(read({ type: 'welcome', you: 'c1', chat: [], trade: 1 }), { type: 'welcome', roaming: { you: 'c1', chat: [] }, trade: true, party: false, finder: false, copy: false, claimed: false });
+  assert.deepEqual(read({ type: 'welcome', you: 'c1', chat: [], trade: 2 }), { type: 'welcome', roaming: { you: 'c1', chat: [] }, trade: false, party: false, finder: false, copy: false, claimed: false });
+  assert.deepEqual(read({ type: 'welcome', you: 'c1', chat: [], claimed: true }), { type: 'welcome', roaming: { you: 'c1', chat: [] }, trade: false, party: false, finder: false, copy: false, claimed: true });
+  assert.deepEqual(read({ type: 'welcome', you: 'c1', chat: [], claimed: 1 }), { type: 'welcome', roaming: { you: 'c1', chat: [] }, trade: false, party: false, finder: false, copy: false, claimed: false });
   assert.deepEqual(read({ type: 'trade_closed', reason: 'expired' }), { type: 'trade', frame: { type: 'trade_closed', reason: 'expired' } });
   assert.deepEqual(read({ type: 'whisper', dir: 'from', with: 'Bo Reed', line: LINE }), { type: 'whisper', dir: 'from', with: 'Bo Reed', line: LINE });
   assert.deepEqual(read({ type: 'whisper', dir: 'to', with: 'Bo Reed', line: LINE }), { type: 'whisper', dir: 'to', with: 'Bo Reed', line: LINE });

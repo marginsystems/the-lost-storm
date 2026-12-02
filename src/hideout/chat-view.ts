@@ -33,6 +33,7 @@ export interface ChatViewOptions {
 }
 
 export interface ChatView {
+  readonly partiesSlot: HTMLElement;
   readonly friendsSlot: HTMLElement;
   show(open: boolean): void;
   render(state: ChatState): void;
@@ -85,6 +86,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   partyButton.setAttribute('aria-label', 'Speak to your party');
   const whisperTab: HTMLDivElement = make('div', 'chat-channel-slot', channels);
   const whisperName: HTMLSpanElement = make('span', 'chat-channel chat-whisper-tab', whisperTab);
+  const partiesSlot: HTMLDivElement = make('div', 'chat-slot', head);
   const friendsSlot: HTMLDivElement = make('div', 'chat-slot', head);
   const readerLine: HTMLDivElement = make('div', 'chat-readers', panel);
   const scroller: HTMLDivElement = make('div', 'chat-scroll', panel);
@@ -258,6 +260,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     { capture: true },
   );
   return {
+    partiesSlot,
     friendsSlot,
     show(next: boolean): void {
       if (next === open) return;

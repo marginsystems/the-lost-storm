@@ -582,6 +582,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'piece_unsealed':
           case 'flask_upgraded':
           case 'flasks_refilled':
+          case 'empowered':
           case 'monster_remove':
           case 'drop':
           case 'area':

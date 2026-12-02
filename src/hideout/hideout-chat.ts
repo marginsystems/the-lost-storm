@@ -6,6 +6,8 @@ import { sayable } from '../backend/live-protocol.ts';
 import { nameProblem, NAME_MESSAGES, tidyName } from '../lobby/lobby-model.ts';
 import { createBrowserStore } from '../storage.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
+import { inviteWayfarer } from './wayfarer-trip.ts';
+import type { WayfarerInvite } from './wayfarer-trip.ts';
 import type { ChatAction, ChatState, ChatStep } from './chat.ts';
 import { addNote, CHAT_WORDS, command, EMPTY_CHAT, friendText, GENERAL, PARTY, receive, renameText, target } from './chat.ts';
 import { parseChat } from './chat-command.ts';
@@ -30,6 +32,7 @@ export interface HideoutChat {
   refreshFriends(): void;
   mutesChanged(): void;
   notice(text: string): void;
+  readonly partiesSlot: HTMLElement;
 }
 
 function signal(): AbortSignal {
@@ -40,7 +43,7 @@ export type PickName = (name: string, line: ChatLine | null, anchor: HTMLElement
 
 export type ChatParty = Pick<PartyFlow, 'available' | 'say' | 'invite' | 'kick' | 'lead' | 'leave' | 'onNote'>;
 
-type Sendable = Exclude<ChatAction, { readonly kind: 'none' }>;
+type Sendable = Exclude<ChatAction, { readonly kind: 'none' | 'wayfarer_invite' }>;
 
 function textOf(action: Sendable): string | null {
   switch (action.kind) {
@@ -103,6 +106,12 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     const step: ChatStep = command(state, parseChat(raw, state.names));
     show(step.state);
     if (step.action.kind === 'none') return { clear: true, keepOpen: step.keepOpen };
+    if (step.action.kind === 'wayfarer_invite') {
+      const result: WayfarerInvite = inviteWayfarer(server.live);
+      if (result === 'unavailable') note('The Wayfarer is unavailable for travel on this server.');
+      if (result === 'unsent') note(HIDEOUT_CHAT.unsentText);
+      return { clear: result !== 'unsent', keepOpen: result === 'unsent' };
+    }
     const words: string | null = textOf(step.action);
     if (words !== null && sayable(words) === null) {
       note(HIDEOUT_CHAT.longText);
@@ -221,5 +230,6 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
       view.render(state);
     },
     notice: note,
+    partiesSlot: view.partiesSlot,
   };
 }

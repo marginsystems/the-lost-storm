@@ -12,6 +12,8 @@ import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
 import { hasWear, instantiateRig } from './character-loader.ts';
 import type { GhostUniforms } from './ghost-material.ts';
 import { createGhostUniforms } from './ghost-material.ts';
+import { createWayfarerBlink } from './wayfarer-blink.ts';
+import type { Blink } from './wayfarer-blink.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import type { Track, TrackPose, TrackSample } from './other-track.ts';
 import { createTrack, fadeToward, placeTrack, poseAt, pushSample, TRACK } from './other-track.ts';
@@ -120,6 +122,7 @@ interface Fade {
 }
 
 interface Figure {
+  readonly blink: Blink | null;
   readonly view: ActorView;
   readonly ghost: GhostUniforms;
   readonly key: string;
@@ -177,6 +180,11 @@ function poseFrom(pose: TrackPose): ActorPose {
   return { pos: { x: pose.x, z: pose.z }, facing: pose.facing, motion: pose.speed >= TRACK.walkFrom ? 'stride' : 'still', gait: pose.speed, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
 }
 
+function disposeFigure(figure: Figure): void {
+  figure.blink?.dispose();
+  figure.view.dispose();
+}
+
 export function createOthers(options: OthersOptions): Others {
   const { content, library, scene, camera } = options;
   const sight: Sight = options.sight ?? SEES_ALL;
@@ -207,7 +215,8 @@ export function createOthers(options: OthersOptions): Others {
     view.setShadowOpacity(0);
     scene.add(view.rig.root);
     const presence: Fade = { value: 0, target: other.here ? 1 : 0 };
-    return { view, ghost, key: dressed.key, presence, loaded, cued: -1, bare: true };
+    const blink: Blink | null = other.resident && other.called === 'Wayfarer' ? createWayfarerBlink(view.rig.root) : null;
+    return { view, ghost, blink, key: dressed.key, presence, loaded, cued: -1, bare: true };
   };
 
   const request = (dressed: Dressed): void => {
@@ -334,8 +343,8 @@ export function createOthers(options: OthersOptions): Others {
 
   const forget = (other: Other): void => {
     if (lit === other.id) lit = null;
-    other.figure?.view.dispose();
-    for (const figure of other.old.splice(0, other.old.length)) figure.view.dispose();
+    if (other.figure !== null) disposeFigure(other.figure);
+    for (const figure of other.old.splice(0, other.old.length)) disposeFigure(figure);
     other.label.remove();
     others.delete(other.id);
   };
@@ -399,6 +408,7 @@ export function createOthers(options: OthersOptions): Others {
         const presence: number = figure.presence.value;
         figure.ghost.dissolve.value = 1 - presence;
         figure.view.setShadowOpacity(presence);
+        figure.blink?.update(at);
         figure.view.rig.root.visible = presence > OTHERS.hiddenBelow;
         figure.view.sync(dt, poseFrom(pose), { rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: sight.sees(pose.x, floor + figure.view.height / 2, pose.z, figure.view.height) });
         return presence;
@@ -412,7 +422,7 @@ export function createOthers(options: OthersOptions): Others {
         for (let index: number = other.old.length - 1; index >= 0; index -= 1) {
           const figure: Figure | undefined = other.old[index];
           if (figure === undefined || show(figure, pose) > OTHERS.hiddenBelow) continue;
-          figure.view.dispose();
+          disposeFigure(figure);
           other.old.splice(index, 1);
         }
         const figure: Figure | null = other.figure;

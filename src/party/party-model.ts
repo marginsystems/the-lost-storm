@@ -1,4 +1,4 @@
-import type { PartyFrame, PartyMember, PartyNoteKind, PartyRefusal } from './party-protocol.ts';
+import type { PartyFrame, PartyListing, PartyMember, PartyNoteKind, PartyRefusal } from './party-protocol.ts';
 import { PARTY_LIMITS } from './party-protocol.ts';
 
 export const PARTY_MODEL = {
@@ -15,9 +15,11 @@ export interface PartyInvite {
 export interface PartyState {
   readonly members: readonly PartyMember[];
   readonly invites: readonly PartyInvite[];
+  readonly open: boolean;
+  readonly found: readonly PartyListing[];
 }
 
-export const NO_PARTY: PartyState = { members: [], invites: [] };
+export const NO_PARTY: PartyState = { members: [], invites: [], open: false, found: [] };
 
 export type PartyStanding = 'ready' | 'unsupported' | 'member' | 'not_leader' | 'full';
 
@@ -120,6 +122,8 @@ export function refusalText(reason: PartyRefusal, name: string | null): string {
       return 'That line was not sent.';
     case 'pending':
       return `${who} already has your invite.`;
+    case 'closed':
+      return 'That party is no longer open.';
   }
   return 'That did not work.';
 }
@@ -133,16 +137,41 @@ function withInvite(state: PartyState, invite: PartyInvite): PartyState {
   return { ...state, invites: [...others, invite].slice(-PARTY_LIMITS.invites) };
 }
 
+function notOurs(found: readonly PartyListing[], members: readonly PartyMember[]): readonly PartyListing[] {
+  const ours: ReadonlySet<string> = new Set<string>(members.map((member: PartyMember): string => nameKey(member.name)));
+  const kept: readonly PartyListing[] = found.filter((listing: PartyListing): boolean => !ours.has(nameKey(listing.name)));
+  return kept.length === found.length ? found : kept;
+}
+
+function withoutListing(state: PartyState, reason: PartyRefusal, name: string | null): PartyState {
+  if (name === null || (reason !== 'closed' && reason !== 'full')) return state;
+  const found: readonly PartyListing[] = state.found.filter((listing: PartyListing): boolean => listing.name !== name);
+  return found.length === state.found.length ? state : { ...state, found };
+}
+
 export function partyStep(state: PartyState, frame: PartyFrame): PartyStep {
   switch (frame.type) {
     case 'party_state':
-      return { state: frame.members.length > 0 ? { members: frame.members, invites: [] } : { ...state, members: [] }, note: null };
+      return { state: frame.members.length > 0 ? { ...state, members: frame.members, invites: [], open: frame.open, found: notOurs(state.found, frame.members) } : { ...state, members: [], open: frame.open }, note: null };
+    case 'party_found':
+      return { state: { ...state, found: notOurs(frame.parties, state.members) }, note: null };
     case 'party_invited':
       return { state: withInvite(state, { id: frame.id, from: frame.from, level: frame.level, expiresAt: frame.expiresAt }), note: null };
     case 'party_note':
       return { state, note: noteText(state, frame.kind, frame.name) };
     case 'party_refused':
-      return { state, note: refusalText(frame.reason, frame.name) };
+      return { state: withoutListing(state, frame.reason, frame.name), note: refusalText(frame.reason, frame.name) };
+    case 'party_wayfarer': {
+      const notes = {
+        reserved: 'The Wayfarer will join you. Choose a floor at the Descent Table within two minutes.',
+        home: 'The Wayfarer is in the Hideout.',
+        left: 'The Wayfarer is staying with the rest of your party.',
+        busy: 'The Wayfarer is already travelling with another party.',
+        absent: 'Invite the Wayfarer while you are both in the Hideout.',
+      };
+      return { state, note: notes[frame.state] };
+    }
+    case 'party_wayfarer_pose':
     case 'party_said':
       return { state, note: null };
   }

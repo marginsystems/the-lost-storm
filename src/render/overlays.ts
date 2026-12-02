@@ -518,7 +518,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
           case 'count_broken':
           case 'piece_unsealed':
           case 'flask_upgraded':
-          case 'flasks_refilled':
+          case 'flasks_refilled': case 'empowered':
             break;
         }
       }

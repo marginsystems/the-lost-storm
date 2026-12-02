@@ -8,8 +8,8 @@ function member(name: string, leader: boolean, you: boolean): PartyMember {
   return { name, leader, online: true, you, zone: 'cave_1', level: 10 };
 }
 
-const LED: PartyState = { members: [member('Wren', true, true), member('Ash', false, false)], invites: [] };
-const FOLLOWING: PartyState = { members: [member('Wren', false, true), member('Ash', true, false)], invites: [] };
+const LED: PartyState = { members: [member('Wren', true, true), member('Ash', false, false)], invites: [], open: false, found: [] };
+const FOLLOWING: PartyState = { members: [member('Wren', false, true), member('Ash', true, false)], invites: [], open: false, found: [] };
 
 void test('a player outside a party or leading one with room can invite, and others are told why not', (): void => {
   assert.equal(partyStanding(NO_PARTY, true, 'Bo'), 'ready');
@@ -17,7 +17,7 @@ void test('a player outside a party or leading one with room can invite, and oth
   assert.equal(partyStanding(LED, true, 'ash'), 'member');
   assert.equal(partyStanding(FOLLOWING, true, 'Bo'), 'not_leader');
   assert.equal(partyStanding(LED, false, 'Bo'), 'unsupported');
-  const full: PartyState = { members: [...LED.members, member('Bo', false, false), member('Kit', false, false)], invites: [] };
+  const full: PartyState = { members: [...LED.members, member('Bo', false, false), member('Kit', false, false)], invites: [], open: false, found: [] };
   assert.equal(partyStanding(full, true, 'Rae'), 'full');
 });
 
@@ -48,7 +48,7 @@ void test('invites are kept one per inviter, answered or run out, and joining a 
     [3],
   );
   assert.equal(answered(state, 9), state);
-  assert.deepEqual(partyStep(state, { type: 'party_state', members: LED.members }).state.invites, []);
+  assert.deepEqual(partyStep(state, { type: 'party_state', members: LED.members, open: false }).state.invites, []);
   assert.equal(invitedText({ id: 1, from: 'Ash', level: 9, expiresAt: 0 }), 'Ash, level 9, invites you to a party');
 });
 

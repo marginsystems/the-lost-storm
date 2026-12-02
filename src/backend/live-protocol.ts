@@ -4,7 +4,7 @@ import { gestureOf } from '../../sim/content/gestures.ts';
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
 import { COPY_VERSION, readCopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
-import { PARTY_VERSION, readPartyFrame } from '../party/party-protocol.ts';
+import { FINDER_VERSION, PARTY_VERSION, readPartyFrame } from '../party/party-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
 import { LIVE_TRADE_VERSION, readTradeFrame } from '../player-trade/trade-protocol.ts';
 import type { PlayStamp } from './play.ts';
@@ -105,7 +105,7 @@ export interface Welcome {
 }
 
 export type ServerFrame =
-  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly copy: boolean; readonly claimed: boolean }
+  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true }
   | { readonly type: 'present'; readonly zone: string; readonly you: string; readonly players: readonly LivePlayer[]; readonly chat: readonly ChatLine[] | null }
   | { readonly type: 'said'; readonly line: ChatLine }
   | { readonly type: 'whisper'; readonly dir: WhisperDirection; readonly with: string; readonly line: ChatLine }
@@ -230,13 +230,18 @@ function readEach<T>(value: unknown, read: (entry: unknown) => T | null, limit: 
 function readFields(source: Fields): ServerFrame | null {
   switch (source['type']) {
     case 'welcome':
-      return { type: 'welcome', roaming: readWelcome(source), trade: source['trade'] === LIVE_TRADE_VERSION, party: source['party'] === PARTY_VERSION, copy: source['copy'] === COPY_VERSION, claimed: source['claimed'] === true };
+      return { type: 'welcome', roaming: readWelcome(source), trade: source['trade'] === LIVE_TRADE_VERSION, party: source['party'] === PARTY_VERSION, finder: source['finder'] === FINDER_VERSION, copy: source['copy'] === COPY_VERSION, claimed: source['claimed'] === true, ...(source['wayfarer'] === 1 ? { wayfarer: true } : {}) };
     case 'full':
       return { type: 'full' };
     case 'replaced':
       return { type: 'replaced' };
     case 'elsewhere':
       return { type: 'elsewhere' };
+    case 'party_wayfarer_pose': {
+      const zone: string | null = shortText(source['zone'], LIVE_LIMITS.idChars);
+      const player: LivePlayer | null = readPlayer(source['player']);
+      return zone === null || player?.resident !== true ? null : { type: 'party', frame: { type: 'party_wayfarer_pose', zone, player } };
+    }
     case 'friends':
       return { type: 'friends' };
     case 'present': {

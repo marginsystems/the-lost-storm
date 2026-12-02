@@ -1,8 +1,10 @@
 import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
-import type { ChatLine } from '../backend/live-protocol.ts';
+import type { ChatLine, LivePlayer } from '../backend/live-protocol.ts';
 
 export const PARTY_VERSION: number = 1;
+
+export const FINDER_VERSION: number = 1;
 
 export const PARTY_LIMITS: {
   readonly size: number;
@@ -11,6 +13,7 @@ export const PARTY_LIMITS: {
   readonly zoneChars: number;
   readonly level: number;
   readonly invites: number;
+  readonly found: number;
 } = {
   size: 4,
   id: Number.MAX_SAFE_INTEGER,
@@ -18,6 +21,7 @@ export const PARTY_LIMITS: {
   zoneChars: 64,
   level: 1000,
   invites: 8,
+  found: 20,
 };
 
 export interface PartyMember {
@@ -27,6 +31,14 @@ export interface PartyMember {
   readonly you: boolean;
   readonly zone: string | null;
   readonly level: number | null;
+}
+
+export interface PartyListing {
+  readonly name: string;
+  readonly level: number | null;
+  readonly zone: string | null;
+  readonly size: number;
+  readonly since: number;
 }
 
 export type PartyNoteKind = 'invited' | 'joined' | 'left' | 'kicked' | 'lead' | 'declined' | 'expired' | 'disbanded';
@@ -46,14 +58,20 @@ export type PartyRefusal =
   | 'bad_text'
   | 'name_needed'
   | 'blocked'
-  | 'pending';
+  | 'pending'
+  | 'closed';
 
 export const PARTY_NOTES: readonly PartyNoteKind[] = ['invited', 'joined', 'left', 'kicked', 'lead', 'declined', 'expired', 'disbanded'];
 
-export const PARTY_REFUSALS: readonly PartyRefusal[] = ['unsupported', 'no_such_player', 'offline', 'self', 'in_party', 'full', 'not_leader', 'not_in_party', 'ignored', 'slow_down', 'expired', 'bad_text', 'name_needed', 'blocked', 'pending'];
+export const PARTY_REFUSALS: readonly PartyRefusal[] = ['unsupported', 'no_such_player', 'offline', 'self', 'in_party', 'full', 'not_leader', 'not_in_party', 'ignored', 'slow_down', 'expired', 'bad_text', 'name_needed', 'blocked', 'pending', 'closed'];
+
+export type WayfarerState = 'reserved' | 'home' | 'busy' | 'absent' | 'left';
 
 export type PartyFrame =
-  | { readonly type: 'party_state'; readonly members: readonly PartyMember[] }
+  | { readonly type: 'party_wayfarer'; readonly state: WayfarerState }
+  | { readonly type: 'party_wayfarer_pose'; readonly zone: string; readonly player: LivePlayer }
+  | { readonly type: 'party_state'; readonly members: readonly PartyMember[]; readonly open: boolean }
+  | { readonly type: 'party_found'; readonly parties: readonly PartyListing[] }
   | { readonly type: 'party_invited'; readonly id: number; readonly from: string; readonly level: number | null; readonly expiresAt: number }
   | { readonly type: 'party_note'; readonly kind: PartyNoteKind; readonly name: string }
   | { readonly type: 'party_refused'; readonly reason: PartyRefusal; readonly name: string | null }
@@ -112,13 +130,45 @@ function readMembers(value: unknown): readonly PartyMember[] | null {
   return members;
 }
 
+export function readPartyListing(value: unknown): PartyListing | null {
+  if (!isFields(value)) return null;
+  const name: string | null = text(value['name'], PARTY_LIMITS.nameChars);
+  const level: number | null | undefined = readLevel(value['level']);
+  const zone: string | null | undefined = readZone(value['zone']);
+  const size: number | null = whole(value['size'], 1, PARTY_LIMITS.size);
+  const since: number | null = instant(value['since']);
+  if (name === null || level === undefined || zone === undefined || size === null || since === null) return null;
+  return { name, level, zone, size, since };
+}
+
+function readListings(value: unknown): readonly PartyListing[] | null {
+  if (!Array.isArray(value)) return null;
+  const list: readonly unknown[] = value;
+  if (list.length > PARTY_LIMITS.found) return null;
+  const listings: PartyListing[] = [];
+  for (const entry of list) {
+    const listing: PartyListing | null = readPartyListing(entry);
+    if (listing === null) return null;
+    listings.push(listing);
+  }
+  return listings;
+}
+
 export type LineReader = (value: unknown) => ChatLine | null;
 
 export function readPartyFrame(source: Fields, readLine: LineReader): PartyFrame | null {
   switch (source['type']) {
+    case 'party_wayfarer': {
+      const state: WayfarerState | null = known<WayfarerState>(['reserved', 'home', 'busy', 'absent', 'left'], source['state']);
+      return state === null ? null : { type: 'party_wayfarer', state };
+    }
     case 'party_state': {
       const members: readonly PartyMember[] | null = readMembers(source['members']);
-      return members === null ? null : { type: 'party_state', members };
+      return members === null ? null : { type: 'party_state', members, open: source['open'] === true };
+    }
+    case 'party_found': {
+      const parties: readonly PartyListing[] | null = readListings(source['parties']);
+      return parties === null ? null : { type: 'party_found', parties };
     }
     case 'party_invited': {
       const id: number | null = whole(source['id'], 0, PARTY_LIMITS.id);
@@ -173,4 +223,16 @@ export function partySayFrame(said: string): string {
 
 export function partyWhereFrame(zone: string, level: number): string {
   return JSON.stringify({ type: 'party_where', zone: zone.slice(0, PARTY_LIMITS.zoneChars), level: Math.min(PARTY_LIMITS.level, Math.max(1, Math.floor(level))) });
+}
+
+export function partyOpenFrame(open: boolean): string {
+  return JSON.stringify({ type: 'party_open', open });
+}
+
+export function partyFindFrame(): string {
+  return JSON.stringify({ type: 'party_find' });
+}
+
+export function partyJoinFrame(name: string): string {
+  return JSON.stringify({ type: 'party_join', name });
 }

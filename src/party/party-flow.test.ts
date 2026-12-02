@@ -22,6 +22,7 @@ function rig(): Rig {
   const flow: PartyFlow = createPartyFlow({
     live: {
       canParty: (): boolean => live.ready,
+      canFind: (): boolean => live.ready,
       party: (frame: string): boolean => {
         if (!live.ready) return false;
         sent.push(JSON.parse(frame));
@@ -80,7 +81,7 @@ void test('an invite is answered once and leaves the card, and notes reach the c
   r.flow.answer(5, true);
   assert.deepEqual(r.sent, [{ type: 'party_answer', id: 5, accept: true }]);
   assert.deepEqual(r.flow.state().invites, []);
-  r.frame({ type: 'party_state', members: MEMBERS });
+  r.frame({ type: 'party_state', members: MEMBERS, open: false });
   r.frame({ type: 'party_note', kind: 'joined', name: 'Wren' });
   assert.deepEqual(r.notes, ['You joined the party.']);
 });
@@ -105,7 +106,13 @@ void test('invites run out, and a dropped socket forgets the party until the ser
   assert.equal(r.flow.state().invites.length, 1);
   r.flow.expire(10_000);
   assert.equal(r.flow.state().invites.length, 0);
-  r.frame({ type: 'party_state', members: MEMBERS });
+  r.frame({ type: 'party_state', members: MEMBERS, open: false });
   r.emit({ type: 'gone' });
   assert.deepEqual(r.flow.state().members, []);
+});
+
+void test('an invite link with the reserved name still follows the ordinary player invitation path', (): void => {
+  const r: Rig = rig();
+  assert.equal(r.flow.invite('Wayfarer'), true);
+  assert.deepEqual(r.sent, [{ type: 'party_invite', to: 'Wayfarer' }]);
 });

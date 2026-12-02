@@ -226,6 +226,9 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
     case 'item_identified':
       found = worldCues(audio, 'item_identified', null);
       break;
+    case 'empowered':
+      if (event.hero === world.player.id) found = worldCues(audio, 'empowered', null);
+      break;
     case 'moment_strike':
       found = worldCues(audio, event.moment.combat ? 'moment_strike' : 'moment_strike_soft', { x: event.moment.pos.x, z: event.moment.pos.z });
       break;

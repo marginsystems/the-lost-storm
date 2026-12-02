@@ -18,7 +18,7 @@ export const CHAT_WORDS = {
   general: 'General',
   party: 'Party',
   hint: 'Whisper with /dm name, reply with /r, back to General with /g.',
-  help: '/dm name message whispers to one player. /r message answers the last whisper. /g goes back to General. /invite name asks a player into your party, /p message speaks to it, /leave leaves it. The leader can /kick name and /lead name. In a whisper, put a name with spaces in quotes.',
+  help: '/dm name message whispers to one player. /r message answers the last whisper. /g goes back to General. /invite Wayfarer asks him along on a Descent. /invite name asks a player into your party, /p message speaks to it, /leave leaves it. The leader can /kick name and /lead name. In a whisper, put a name with spaces in quotes.',
   noWhispers: 'Whispers are not available yet.',
   noReply: 'No one has whispered to you yet.',
   noParty: 'You are not in a party. Ask someone in with /invite name.',
@@ -59,6 +59,7 @@ export type ChatAction =
   | { readonly kind: 'say'; readonly text: string }
   | { readonly kind: 'whisper'; readonly to: string; readonly text: string }
   | { readonly kind: 'party_say'; readonly text: string }
+  | { readonly kind: 'wayfarer_invite' }
   | { readonly kind: 'party_invite'; readonly name: string }
   | { readonly kind: 'party_kick'; readonly name: string }
   | { readonly kind: 'party_lead'; readonly name: string }
@@ -301,8 +302,11 @@ function partyReceive(state: ChatState, frame: PartyFrame): ChatState {
       return { ...state, party, target: !party && state.target.kind === 'party' ? GENERAL : state.target };
     }
     case 'party_invited':
+    case 'party_wayfarer':
+    case 'party_wayfarer_pose':
     case 'party_note':
     case 'party_refused':
+    case 'party_found':
       return state;
   }
   return state;
@@ -353,6 +357,7 @@ export function command(state: ChatState, parsed: ChatCommand): ChatStep {
     case 'party':
       return toParty(state, parsed.text);
     case 'invite':
+      if (parsed.name.toLowerCase() === 'wayfarer') return { state, action: { kind: 'wayfarer_invite' }, keepOpen: false };
       return { state, action: { kind: 'party_invite', name: parsed.name }, keepOpen: false };
     case 'kick':
       return { state, action: { kind: 'party_kick', name: parsed.name }, keepOpen: false };
