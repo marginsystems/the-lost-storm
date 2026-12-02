@@ -94,7 +94,9 @@ export const STORM_EFFECTS = {
   veilLift: 0.45,
   veilWake: 1.6,
   veilCore: 0.35,
-  veilMoteRate: 6,
+  veilMoteRate: 16,
+  veilOnsetMotes: 34,
+  veilOnsetLight: 60,
   lashStagger: 0.035,
   crackleSparks: 6,
   crackleLight: 12,
@@ -514,6 +516,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
   };
 
   const readVeil = (world: World): void => {
+    const was: boolean = veil.color !== null;
     const held: EmpowerState | undefined = world.player.powers.empowers.find((entry: EmpowerState): boolean => entry.look !== null);
     veil.heroId = world.player.id;
     veil.skills.clear();
@@ -523,6 +526,10 @@ export function createStormEffects(kit: StormKit): StormEffects {
     veil.wake.copy(veil.color).multiplyScalar(STORM_EFFECTS.veilWake);
     veil.core.copy(veil.color).lerp(white, STORM_EFFECTS.veilCore);
     for (const skill of world.player.skills) if (skill !== null && heldLook(world, skill.id) !== null) veil.skills.add(skill.id);
+    if (was) return;
+    const hero = world.player;
+    kit.spray(hero.pos.x, STORM_EFFECTS.wakeHeight, hero.pos.z, veil.spark, STORM_EFFECTS.veilOnsetMotes, { speed: { min: 1.5, max: 4 }, lift: { min: 1, max: 3.5 }, life: { min: 0.5, max: 0.95 }, size: { min: 0.25, max: 0.5 }, gravity: -0.4, drag: 1.2, jitter: 0.4 });
+    kit.flashLight(hero.pos.x, STORM_EFFECTS.bodyHeight, hero.pos.z, veil.wake, STORM_EFFECTS.veilOnsetLight);
   };
 
   const onShot = (projectile: ProjectileState): void => {
@@ -552,7 +559,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
     const hero = world.player;
     for (let mote: number = dripsDue(STORM_EFFECTS.veilMoteRate, dt, Math.random()); mote > 0; mote -= 1) {
       const angle: number = Math.random() * Math.PI * 2;
-      kit.spray(hero.pos.x + Math.sin(angle) * hero.radius, STORM_EFFECTS.bodyHeight * Math.random(), hero.pos.z + Math.cos(angle) * hero.radius, veil.spark, 1, { speed: { min: 0, max: 0.2 }, lift: { min: 0.4, max: 1 }, life: { min: 0.5, max: 0.9 }, size: { min: 0.12, max: 0.25 }, gravity: -0.3, drag: 0.5, jitter: 0.1 });
+      kit.spray(hero.pos.x + Math.sin(angle) * hero.radius, STORM_EFFECTS.bodyHeight * Math.random(), hero.pos.z + Math.cos(angle) * hero.radius, veil.spark, 1, { speed: { min: 0, max: 0.2 }, lift: { min: 0.4, max: 1 }, life: { min: 0.5, max: 0.9 }, size: { min: 0.18, max: 0.36 }, gravity: -0.3, drag: 0.5, jitter: 0.1 });
     }
   };
 
