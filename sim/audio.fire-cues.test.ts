@@ -16,7 +16,7 @@ const content: Content = loadContent();
 const audio: AudioDef = loadAudio(content);
 const AWAY: Vec2 = { x: 3, z: 4 };
 const LIGHTNING: ReadonlySet<string> = new Set<string>(['electric_crackle', 'thunder_crack', 'bolt_impact']);
-const FIRE: ReadonlySet<string> = new Set<string>(['fire_ignite', 'fire_blast', 'fire_burst_blast', 'bellows_blast', 'firebird_cast', 'ember_swift_burst', 'fire_strike', 'fire_crack', 'fire_slam_crash', 'flare_crackle', 'ground_boom']);
+const FIRE: ReadonlySet<string> = new Set<string>(['fire_ignite', 'fire_blast', 'fire_burst_blast', 'bellows_blast', 'bellows_boom', 'firebird_cast', 'ember_swift_burst', 'fire_strike', 'fire_crack', 'fire_slam_crash', 'flare_crackle', 'ground_boom']);
 
 function skill(id: string): SkillDef {
   return must(content.skills.get(id), id);
@@ -76,7 +76,7 @@ void test('Bellows blasts and hits like fire, never like the Thunderclap lightni
   const burst: string[] = sounds(area(world, bellows, 'start'));
   const struck: string[] = sounds(hit(world, bellows));
   assert.ok(blast.includes('bellows_blast'));
-  assert.ok(burst.includes('fire_blast'));
+  assert.deepEqual(burst, ['bellows_boom']);
   assert.ok(struck.includes('fire_strike'));
   for (const sound of [...blast, ...burst, ...struck]) assert.ok(!LIGHTNING.has(sound), sound);
 });

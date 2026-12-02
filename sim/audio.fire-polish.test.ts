@@ -23,7 +23,30 @@ void test('fire skills use dedicated windup, wall, flare, surge and slam cues wi
   assert.deepEqual(soundsOf(audio.skillStart.get('banked_fire')), ['banked_fire_surge']);
   assert.ok(soundsOf(audio.areaStart.get('hearth_aura')).includes('banked_fire_surge'));
   const flashoverStart: WeaponCue = must(audio.skillStart.get('flashover')?.[0], 'flashover start');
-  assert.ok(flashoverStart.maxVoices >= 3);
+  const flashoverBird: WeaponCue = must(audio.projectileSpawn.get('flashover')?.[0], 'flashover bird');
+  assert.ok(flashoverStart.maxVoices >= 2);
+  assert.ok(flashoverStart.volume < flashoverBird.volume);
+});
+
+void test('spammed fire skills pile up at most a few short voices', (): void => {
+  const spammed: readonly (readonly [string, ReadonlyMap<string, readonly WeaponCue[]>])[] = [
+    ['flashover_burst', audio.skillImpact],
+    ['flashover', audio.skillHit],
+    ['ember_swift_landing', audio.skillHit],
+    ['cleave_firewheel', audio.skillHit],
+    ['cleave_firewheel', audio.skillStart],
+  ];
+  for (const [id, table] of spammed) {
+    for (const cue of must(table.get(id), id)) {
+      assert.ok(cue.maxVoices <= 4, `${id} ${cue.sound} voices`);
+      assert.ok(cue.cooldown > 0, `${id} ${cue.sound} cooldown`);
+    }
+  }
+});
+
+void test('Firewheel turns with a short fire swipe and each hit it lands sounds like fire', (): void => {
+  assert.deepEqual(soundsOf(audio.skillStart.get('cleave_firewheel')), ['heavy_whoosh', 'fire_crack']);
+  assert.deepEqual(soundsOf(audio.skillHit.get('cleave_firewheel')), ['fire_strike']);
 });
 
 void test('early Act I, cave and lava monsters have distinct aggro and death audio cues', (): void => {
