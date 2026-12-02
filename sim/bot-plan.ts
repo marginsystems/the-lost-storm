@@ -365,6 +365,7 @@ function worthCasting(plan: BotPlan, player: PlayerState, skill: SkillDef, targe
     case 'beam':
     case 'mark':
     case 'field':
+    case 'summon':
       return gap <= skill.engageRange;
     case 'blink':
       return plan.style === 'stand' && gap > BOT_PLAN.crowdReach && gap <= delivery.range;
@@ -384,7 +385,7 @@ export function planAttack(world: World, plan: BotPlan, target: MonsterState, fo
     .toSorted((a: number, b: number): number => preference(plan, player.skills[a]?.id ?? '') - preference(plan, player.skills[b]?.id ?? ''));
   for (const slot of order) {
     const skill: SkillDef | null = player.skills[slot] ?? null;
-    if (skill === null || plan.avoid.includes(skill.id) || (!deals(skill) && skill.press?.type !== 'travel') || !ready(player, skill) || (!spare && skill.manaCost > 0 && foes.length < BOT_PLAN.crowd)) continue;
+    if (skill === null || plan.avoid.includes(skill.id) || (!deals(skill) && skill.press?.type !== 'travel' && skill.delivery.type !== 'summon') || !ready(player, skill) || (!spare && skill.manaCost > 0 && foes.length < BOT_PLAN.crowd)) continue;
     if (!worthCasting(plan, player, skill, target, foes)) continue;
     const press: Command[] = skill.press === null ? [] : [{ type: 'hold', slot, down: true }];
     return [...press, { type: 'skill', slot, aim: target.pos, targetId: target.id }];

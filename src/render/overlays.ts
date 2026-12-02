@@ -9,10 +9,8 @@ import { questPins } from '../../sim/world/quest-pins.ts';
 import type { TargetSource } from '../../sim/world/objective.ts';
 import { LIVE_TARGETS } from '../../sim/world/objective.ts';
 import type { GroundItem, ItemInstance, NpcState, World, WorldEvent } from '../../sim/world/types.ts';
-import { createTargetBar } from '../hud/target-bar.ts';
-import type { TargetBar } from '../hud/target-bar.ts';
-import { createHealthBars } from './health-bars.ts';
-import type { HealthBars } from './health-bars.ts';
+import { createTargetBar, type TargetBar } from '../hud/target-bar.ts';
+import { createHealthBars, type HealthBars } from './health-bars.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import { floorUp } from './terrain-lift.ts';
 import { type LootTip, type TipCheck, createLootTip } from './loot-tip.ts';
@@ -25,14 +23,12 @@ import { lootShown, pilesFold } from './loot-shown.ts';
 import { type ItemNames, createItemNames, ITEM_NAMES, sessionFlag, watchItemNames } from './item-names.ts';
 import { type LabelGlide, createGlide, glideToward } from './label-glide.ts';
 import type { TagSize, TagSizes } from './tag-sizes.ts';
-import { createPanelCover } from './panel-cover.ts';
-import type { PanelCover } from './panel-cover.ts';
+import { createPanelCover, type PanelCover } from './panel-cover.ts';
 import { browserTagMeasure, createTagSizes } from './tag-sizes.ts';
 import { type TagBound, blockersIn, glideApart, glideAt, glidePlace, place } from './overlay-place.ts';
 import type { WorldTag } from './world-tag.ts';
-import { createFloatingNumbers } from './floating-numbers.ts';
+import { createFloatingNumbers, type FloatingNumbers } from './floating-numbers.ts';
 import { placeKey, zonePlaces } from '../../sim/content/markers.ts';
-import type { FloatingNumbers } from './floating-numbers.ts';
 import type { NumberKind } from './number-crowd.ts';
 
 export const OVERLAYS = {
@@ -464,6 +460,9 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
           case 'projectile_end':
           case 'death':
           case 'monster_spawn':
+          case 'minion_rise':
+          case 'minion_strike':
+          case 'minion_fade':
           case 'monster_remove':
           case 'aggro':
           case 'level_up':

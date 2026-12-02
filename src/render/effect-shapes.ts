@@ -219,6 +219,7 @@ function footprintOf(delivery: Delivery): number {
     case 'dash':
     case 'mark':
     case 'revive':
+    case 'summon':
     case 'field':
     case 'chain':
     case 'area':
@@ -272,6 +273,7 @@ export function telegraphFor(delivery: Delivery, color: Color, path: number): Te
       lights.push(roundTelegraph(Math.PI * 2, 0, delivery.range, color));
       break;
     case 'revive':
+    case 'summon':
       break;
   }
   for (const light of lights) object.add(light.mesh);

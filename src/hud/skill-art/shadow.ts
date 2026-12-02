@@ -223,7 +223,29 @@ ${volleyWisp(-8, 36, 2.3, 4)}
 <circle cx="16" cy="50" r="5.4" fill="#ffffff"/>
 `);
 
+function shade(x: number, y: number, size: number, opacity: number): string {
+  return `<g transform="translate(${x} ${y}) scale(${size})" opacity="${opacity}">
+<path d="M0 -14 C 5 -14 7.4 -9.4 7.4 -5 C 7.4 -2 6 0 8 4 C 10 9 10 14 9 18 L 6 15 L 4 19.4 L 1 15 L -2 19.4 L -4 15 L -7 18 C -8 14 -8 9 -6 4 C -4 0 -7.4 -2 -7.4 -5 C -7.4 -9.4 -5 -14 0 -14Z" fill="url(#shade_body)"/>
+<path d="M-3.6 -10.4 C -1.6 -12.6 3 -12.6 4.6 -9" stroke="#ffffff" stroke-width="0.8" fill="none" opacity="0.6"/>
+<ellipse cx="0" cy="-5.6" rx="3.6" ry="4" fill="#0a0414"/>
+<circle cx="-1.4" cy="-5.6" r="0.9" fill="#e8dcff" filter="url(#glow)"/>
+<circle cx="1.4" cy="-5.6" r="0.9" fill="#e8dcff" filter="url(#glow)"/>
+</g>`;
+}
+
+const callShades: string = art('shadow', `
+<defs><linearGradient id="shade_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe6ff"/><stop offset="0.35" stop-color="#a07cff"/><stop offset="0.8" stop-color="#4a2894" stop-opacity="0.7"/><stop offset="1" stop-color="#2a1250" stop-opacity="0"/></linearGradient>
+<radialGradient id="shade_pool" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#c8b0ff"/><stop offset="0.5" stop-color="#5a2fc0" stop-opacity="0.8"/><stop offset="1" stop-color="#1a0a30" stop-opacity="0"/></radialGradient></defs>
+${halo(32, 40, 22, '#7a4fe0', 0.8)}
+<ellipse cx="32" cy="54" rx="28" ry="7" fill="url(#shade_pool)"/>
+${shade(13, 34, 0.95, 0.65)}
+${shade(51, 34, 0.95, 0.65)}
+${shade(32, 28, 1.25, 1)}
+${dust([{ x: 8, y: 14 }, { x: 56, y: 12 }, { x: 22, y: 8 }, { x: 44, y: 6 }], '#e8dcff')}
+`);
+
 export const SHADOW_ART: ReadonlyMap<string, string> = new Map<string, string>([
+  ['call_shades', callShades],
   ['dodge_roll_slip', shadowStep],
   ['mist_step', mistStep],
   ['umbra', umbra],

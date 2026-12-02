@@ -11,8 +11,8 @@ import { SKILLS } from '../../sim/world/skills.ts';
 import type { MonsterState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import { disposeObject, glow, neverCulled, programKeepers, rekey, showKeepers, slashMesh } from './effect-shapes.ts';
 import { lightCensus } from './light-census.ts';
-import type { MendPulses } from './mend-pulse.ts';
-import { createMendPulses } from './mend-pulse.ts';
+import { minionBurst } from './minion-bursts.ts';
+import { createMendPulses, type MendPulses } from './mend-pulse.ts';
 import type { Shockwave } from './shockwave.ts';
 import { createShockwave } from './shockwave.ts';
 import type { Telegraphs } from './telegraphs.ts';
@@ -30,8 +30,7 @@ import type { GatherOrbs } from './gather-orb.ts';
 import { createGatherOrbs, gatherOrbKeepers } from './gather-orb.ts';
 import type { FireBursts } from './fire-burst.ts';
 import { createFireBursts } from './fire-burst.ts';
-import type { GhostWaves } from './ghost-wave.ts';
-import { createGhostWaves } from './ghost-wave.ts';
+import { createGhostWaves, type GhostWaves } from './ghost-wave.ts';
 import type { HurtWash } from './hurt-wash.ts';
 import { CALM_WASH, stepWash, washHit } from './hurt-wash.ts';
 import type { NovaLook } from './ability-cues.ts';
@@ -369,6 +368,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       case 'chain':
       case 'area':
       case 'revive':
+      case 'summon':
       case 'beam':
       case 'blink':
         break;
@@ -521,6 +521,10 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             if (monster !== undefined) spray(monster.pos.x, 0.2, monster.pos.z, colorOf(monster.def.color), 16, { speed: { min: 0.5, max: 2.5 }, lift: { min: 2, max: 8 }, life: { min: 0.4, max: 1 }, gravity: 2, jitter: 0.8 });
             break;
           }
+          case 'minion_rise':
+          case 'minion_fade':
+            minionBurst(world, event, spray, colorOf);
+            break;
           case 'pickup':
             spray(event.ground.pos.x, 0.5, event.ground.pos.z, GOLD, event.ground.content.kind === 'gold' ? 12 : 20, { speed: { min: 0.5, max: 3 }, lift: { min: 2, max: 7 }, life: { min: 0.3, max: 0.7 }, gravity: 4 });
             break;
@@ -570,6 +574,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             break;
           }
           case 'bark':
+          case 'minion_strike':
           case 'scene_lead':
           case 'scene_ward':
           case 'boss_held':

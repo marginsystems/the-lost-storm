@@ -28,6 +28,7 @@ const DELIVERY_MOTION: Readonly<Record<Delivery['type'], HeroMotion>> = {
   chain: 'still',
   area: 'still',
   beam: 'still',
+  summon: 'still',
 };
 
 export function heroMotion(skill: SkillDef): HeroMotion {

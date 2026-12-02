@@ -16,6 +16,11 @@ function zoneBalance(zone: unknown): unknown {
   return Object.fromEntries(ZONE_BALANCE.map((key: string): [string, unknown] => [key, zone[key] ?? null]));
 }
 
+function minionBalance(minions: unknown): unknown {
+  if (!Array.isArray(minions)) return minions;
+  return minions.map((minion: unknown): unknown => (isFields(minion) ? Object.fromEntries(Object.entries(minion).filter(([key]: [string, unknown]): boolean => key !== 'look')) : minion));
+}
+
 export function fightOnly(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(fightOnly);
   if (!isFields(value)) return value;
@@ -48,6 +53,7 @@ export function startingKit(raw: RawContent): readonly StartingKit[] {
 export function balanceFingerprint(raw: RawContent, policies: unknown, builds: unknown): string {
   const hash = createHash('sha256');
   for (const part of BALANCE_PARTS) hash.update(`${part}:${JSON.stringify(fightOnly(raw[part]))}\n`);
+  hash.update(`minions:${JSON.stringify(fightOnly(minionBalance(raw.minions)))}\n`);
   hash.update(`start:${JSON.stringify(startingKit(raw))}\n`);
   hash.update(`zones:${JSON.stringify(raw.zones.map(zoneBalance))}\n`);
   hash.update(`policies:${JSON.stringify(policies)}\n`);

@@ -150,6 +150,7 @@ export interface KnownIds {
   readonly skills: ReadonlySet<string>;
   readonly projectileSkills: ReadonlySet<string>;
   readonly areaSkills: ReadonlySet<string>;
+  readonly endingSkills: ReadonlySet<string>;
   readonly monsters: ReadonlySet<string>;
   readonly rarities: ReadonlySet<string>;
   readonly zones: ReadonlySet<string>;
@@ -322,7 +323,7 @@ export function parseAudio(value: unknown, known: KnownIds): AudioDef {
     areaStart: read('areaStart', known.areaSkills),
     areaPulse: read('areaPulse', known.areaSkills),
     areaStrike: read('areaStrike', known.areaSkills),
-    areaEnd: read('areaEnd', known.areaSkills),
+    areaEnd: read('areaEnd', known.endingSkills),
     brand: read('brand', known.skills),
     silent: silentSkills(source['silent'], known.skills, `${where}.silent`),
     hit: read('hit', targets),
@@ -352,6 +353,7 @@ export function knownIdsOf(content: Content): KnownIds {
     skills: new Set<string>(skills),
     projectileSkills: new Set<string>(skills.filter((id: string): boolean => content.skills.get(id)?.delivery.type === 'projectile')),
     areaSkills: new Set<string>(skills.filter((id: string): boolean => content.skills.get(id)?.delivery.type === 'area')),
+    endingSkills: new Set<string>(skills.filter((id: string): boolean => content.skills.get(id)?.delivery.type === 'area' || content.skills.get(id)?.delivery.type === 'summon')),
     monsters: new Set<string>(content.monsters.keys()),
     rarities: new Set<string>(content.rarities.map((rarity: RarityDef): string => rarity.id)),
     zones: new Set<string>(content.zones.keys()),

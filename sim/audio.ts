@@ -136,6 +136,12 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
     case 'skill_impact':
       found = bySkill(audio.skillImpact, event.skill, event.origin);
       break;
+    case 'minion_strike':
+      found = bySkill(audio.skillStart, event.skill, event.pos);
+      break;
+    case 'minion_fade':
+      found = cues(audio.areaEnd, event.calledBy, event.pos);
+      break;
     case 'projectile_spawn':
       found = bySkill(audio.projectileSpawn, event.projectile.skill, event.projectile.pos, weaponOf(world, event.projectile.ownerId), event.projectile.skill.spent);
       break;
@@ -298,6 +304,7 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
     case 'scene_lead':
     case 'scene_ward':
     case 'revive':
+    case 'minion_rise':
     case 'boss_held':
     case 'count_broken':
     case 'piece_unsealed':

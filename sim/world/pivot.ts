@@ -28,6 +28,7 @@ const FACES_AIM: Readonly<Record<Delivery['type'], boolean>> = {
   dash: false,
   revive: false,
   blink: false,
+  summon: false,
 };
 
 export function facesAim(delivery: Delivery): boolean {

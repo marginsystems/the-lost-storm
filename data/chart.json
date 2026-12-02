@@ -170,6 +170,19 @@
       ]
     },
     {
+      "id": "shadow",
+      "name": "shadow skills",
+      "skills": [
+        "ghost_wave",
+        "umbra",
+        "mist_step",
+        "dodge_roll_slip",
+        "call_shades",
+        "risen_shade",
+        "shade_strike"
+      ]
+    },
+    {
       "id": "shot",
       "name": "crossbow shots",
       "skills": [

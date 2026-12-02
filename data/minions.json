@@ -1,0 +1,18 @@
+[
+  {
+    "id": "shade",
+    "name": "Shade",
+    "rise": 0.45,
+    "fade": 0.7,
+    "speed": 7.2,
+    "radius": 0.4,
+    "sight": 13,
+    "leash": 16,
+    "reach": 1.7,
+    "attack": "shade_strike",
+    "attackEvery": 0.85,
+    "windup": 0.2,
+    "pilot": "hunt",
+    "look": {"rig": null, "color": "#7a4fe0", "mix": 0.9, "opacity": 0.72, "scale": 0.92, "strike": "attack"}
+  }
+]

@@ -10,7 +10,8 @@ import { gridFor } from './movement.ts';
 import { canReach, sameFloor } from './floors.ts';
 import type { Offence } from './combat.ts';
 import type { TargetFilter } from './combat.ts';
-import { applyHit, offenceOf, targetsWhere, teamOf } from './combat.ts';
+import { applyHit, findActor, offenceOf, targetsWhere, teamOf } from './combat.ts';
+import { callMinions } from './minions.ts';
 import { clearSpot, passesThrough, stepDash } from './dash.ts';
 import { refreshHero } from './character.ts';
 import { firePowers, leftBehind } from '../powers.ts';
@@ -102,6 +103,7 @@ function aimedRange(delivery: Delivery): number | null {
     case 'dash':
     case 'beam':
     case 'revive':
+    case 'summon':
       return null;
   }
   return null;
@@ -216,7 +218,7 @@ function launch(world: World, projectile: ProjectileState): void {
   world.events.push({ type: 'projectile_spawn', projectile });
 }
 
-function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, delivery: ProjectileDelivery, direction: ReadonlyVec2, offence: Offence): void {
+function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, delivery: ProjectileDelivery, direction: ReadonlyVec2, offence: Offence, echo: boolean): void {
   const count: number = Math.max(1, Math.round(delivery.count));
   const order: readonly number[] = volleyOrder(count, delivery.interval);
   order.forEach((index: number, rank: number): void => {
@@ -239,6 +241,7 @@ function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, d
       distanceLeft: delivery.range,
       pierceLeft: delivery.pierce,
       hitIds: [],
+      echo,
     };
     world.nextId += 1;
     const wait: number = rank * delivery.interval;
@@ -286,7 +289,7 @@ function strike(world: World, impact: Impact): number {
       return hits;
     }
     case 'projectile':
-      spawnProjectiles(world, origin, skill, delivery, direction, offence);
+      spawnProjectiles(world, origin, skill, delivery, direction, offence, impact.echo);
       return 0;
     case 'dash':
       return 0;
@@ -309,6 +312,8 @@ function strike(world: World, impact: Impact): number {
       return resolveBeam(world, origin, skill, delivery, direction, offence);
     case 'blink':
       return resolveBlink(world, impact.actor, origin, skill, delivery, impact.target, offence);
+    case 'summon':
+      return callMinions(world, offence, skill, delivery, origin);
   }
   return hits;
 }
@@ -327,16 +332,36 @@ function resolve(world: World, impact: Impact, team: Team): number {
   if (impact.skill.delivery.type !== 'area') leave(world, impact);
   const { offence, skill, origin, direction, target } = impact;
   world.events.push({ type: 'skill_impact', actorId: offence.sourceId, team, skill, origin: { x: origin.x, z: origin.z }, direction: { x: direction.x, z: direction.z }, hits, echo: impact.echo });
-  if (impact.echo || skill.echo <= 0) return hits;
+  if (impact.echo) return hits;
+  const aimed: Vec2 | null = target === null ? null : { x: target.x, z: target.z };
+  for (const follow of skill.followUps) world.echoes.push({ ownerId: offence.sourceId, ...offence, skill: followedSkill(skill, follow.share), origin: { x: origin.x, z: origin.z }, direction: { x: direction.x, z: direction.z }, target: aimed, timeLeft: follow.delay, follows: true });
+  if (skill.echo <= 0) return hits;
   const turned: Vec2 = skill.echoTurn === 0 ? { x: direction.x, z: direction.z } : rotate(direction, skill.echoTurn * DEGREES_TO_RADIANS);
-  world.echoes.push({ ownerId: offence.sourceId, ...offence, skill: echoedSkill(skill), origin: { x: origin.x, z: origin.z }, direction: turned, target: target === null ? null : { x: target.x, z: target.z }, timeLeft: skill.echo });
+  world.echoes.push({ ownerId: offence.sourceId, ...offence, skill: echoedSkill(skill), origin: { x: origin.x, z: origin.z }, direction: turned, target: aimed, timeLeft: skill.echo, follows: false });
   return hits;
 }
 
-export function echoedSkill(skill: SkillDef): SkillDef {
-  if (skill.echoShare >= 1) return skill;
-  const share: number = skill.echoShare;
+export function strikeFrom(world: World, offence: Offence, skill: SkillDef, origin: ReadonlyVec2, direction: ReadonlyVec2, target: ReadonlyVec2): number {
+  return resolve(world, { actor: null, offence, skill, origin, direction, target, echo: true }, offence.team);
+}
+
+export function sharedSkill(skill: SkillDef, share: number): SkillDef {
+  if (share >= 1) return skill;
   return { ...skill, damage: { ...skill.damage, weaponPercent: skill.damage.weaponPercent * share, flatMin: skill.damage.flatMin * share, flatMax: skill.damage.flatMax * share } };
+}
+
+export function followedSkill(skill: SkillDef, share: number): SkillDef {
+  const shared: SkillDef = sharedSkill(skill, share);
+  return { ...shared, shake: skill.shake * share, hitStop: skill.hitStop * share };
+}
+
+export function echoedSkill(skill: SkillDef): SkillDef {
+  return sharedSkill(skill, skill.echoShare);
+}
+
+function echoOrigin(world: World, echo: EchoState): Vec2 {
+  const owner: Actor | null = echo.follows ? findActor(world, echo.ownerId) : null;
+  return owner === null || !owner.alive ? { x: echo.origin.x, z: echo.origin.z } : { x: owner.pos.x, z: owner.pos.z };
 }
 
 export function spunSkill(actor: Actor, skill: SkillDef): SkillDef {
@@ -374,8 +399,9 @@ export function stepEchoes(world: World, dt: number): void {
     return false;
   });
   for (const echo of due) {
-    const offence: Offence = { sourceId: echo.ownerId, team: echo.team, faction: echo.faction, damageMin: echo.damageMin, damageMax: echo.damageMax, damagePercent: echo.damagePercent, critChance: echo.critChance, critMultiplier: echo.critMultiplier, from: { x: echo.origin.x, z: echo.origin.z } };
-    resolve(world, { actor: null, offence, skill: echo.skill, origin: echo.origin, direction: echo.direction, target: echo.target, echo: true }, echo.team);
+    const origin: Vec2 = echoOrigin(world, echo);
+    const offence: Offence = { sourceId: echo.ownerId, team: echo.team, faction: echo.faction, damageMin: echo.damageMin, damageMax: echo.damageMax, damagePercent: echo.damagePercent, critChance: echo.critChance, critMultiplier: echo.critMultiplier, from: origin };
+    resolve(world, { actor: null, offence, skill: echo.skill, origin, direction: echo.direction, target: echo.target, echo: true }, echo.team);
   }
 }
 

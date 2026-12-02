@@ -1,3 +1,4 @@
+import type { MinionState } from './minion-types.ts';
 import type { PivotState } from './pivot.ts';
 import type { FlashState } from './flash-types.ts';
 import type { TailwindEnd, TailwindState } from './tailwind-types.ts';
@@ -299,6 +300,7 @@ export interface EchoState {
   readonly damagePercent: number;
   readonly critChance: number;
   readonly critMultiplier: number;
+  readonly follows: boolean;
   timeLeft: number;
 }
 
@@ -406,7 +408,7 @@ export type RespawnPoint = StartRespawn | ExitRespawn | CheckpointRespawn | Wayp
 
 export type AreaStage = 'start' | 'pulse' | 'end';
 
-export type ArmedWhere = 'bag' | 'ground';
+export type ArmedWhere = 'hand' | 'bag' | 'ground';
 
 export type NoticeReason = 'wrong_weapon' | 'wall_full' | 'no_mana' | 'on_cooldown' | 'inventory_full' | 'flask_empty' | 'life_full' | 'mana_full' | 'no_gold' | 'stash_full' | 'legendary_limit' | 'portal_town' | 'portal_boss' | 'run_refused' | 'unidentified' | 'duel_gear';
 
@@ -435,6 +437,9 @@ export type WorldEvent =
   | { readonly type: 'hazard'; readonly hazard: HazardState; readonly burst: boolean; readonly hits: number }
   | { readonly type: 'death'; readonly actorId: number; readonly team: Team; readonly pos: Vec2; readonly direction: Vec2 }
   | { readonly type: 'monster_spawn'; readonly monsterId: number }
+  | { readonly type: 'minion_rise'; readonly minionId: number; readonly pos: Vec2 }
+  | { readonly type: 'minion_strike'; readonly minionId: number; readonly targetId: number; readonly skill: SkillDef; readonly windup: number; readonly pos: Vec2 }
+  | { readonly type: 'minion_fade'; readonly minionId: number; readonly calledBy: string; readonly pos: Vec2 }
   | { readonly type: 'monster_remove'; readonly monsterId: number }
   | { readonly type: 'aggro'; readonly monsterId: number }
   | { readonly type: 'drop'; readonly ground: GroundItem }
@@ -543,6 +548,7 @@ export interface World {
   shots: QueuedShot[];
   hazards: HazardState[];
   echoes: EchoState[];
+  minions: MinionState[];
   channels: ChannelState[];
   areas: AreaState[];
   ground: GroundItem[];

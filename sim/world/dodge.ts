@@ -12,6 +12,7 @@ export function isDodge(skill: SkillDef): boolean {
     case 'mark':
     case 'field':
     case 'revive':
+    case 'summon':
     case 'area':
     case 'chain':
     case 'beam':

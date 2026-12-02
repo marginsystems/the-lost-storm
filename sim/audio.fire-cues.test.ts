@@ -87,7 +87,7 @@ void test('Flashover launches its flock of firebirds and its birds hit like fire
   assert.equal(flashover.form, 'flashover');
   const launched: readonly SoundCue[] = cuesForEvent(audio, world, {
     type: 'projectile_spawn',
-    projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: flashover, damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [] },
+    projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: flashover, damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [], echo: false },
   });
   assert.deepEqual(sounds(launched), ['firebird_cast']);
   assert.ok(sounds(hit(world, flashover)).includes('fire_strike'));

@@ -23,7 +23,7 @@ export function flareAreas(world: World, offence: Offence, skill: SkillDef, from
   const lit: AreaState[] = world.areas.filter((area: AreaState): boolean => area.ownerId === offence.sourceId && area.skill.id === flare.areas && area.timeLeft > 0);
   for (const area of lit) {
     const at: Vec2 = middleOf(area);
-    world.echoes.push({ ownerId: offence.sourceId, ...offence, skill: burst, origin: at, direction: { x: area.toward.x, z: area.toward.z }, target: null, timeLeft: FLARE.first + distance(from, at) * FLARE.ripple });
+    world.echoes.push({ ownerId: offence.sourceId, ...offence, skill: burst, origin: at, direction: { x: area.toward.x, z: area.toward.z }, target: null, follows: false, timeLeft: FLARE.first + distance(from, at) * FLARE.ripple });
   }
   return lit.length;
 }

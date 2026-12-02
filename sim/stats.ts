@@ -111,6 +111,9 @@ function scaledDelivery(delivery: Delivery, scale: DeliveryScale): Delivery {
     case 'beam':
       scaled = { ...delivery, width: delivery.width * area, range: delivery.range * range };
       break;
+    case 'summon':
+      scaled = { ...delivery, count: delivery.count + scale.projectiles, limit: delivery.limit + scale.projectiles, lifetime: delivery.lifetime * duration, spread: delivery.spread * area };
+      break;
   }
   return scaled;
 }

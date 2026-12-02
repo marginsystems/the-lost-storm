@@ -1,0 +1,166 @@
+import type { MinionDef, SummonDelivery } from '../content/minion-types.ts';
+import type { SkillDef } from '../content/types.ts';
+import type { ReadonlyVec2, Vec2 } from '../math.ts';
+import { directionOf, distance, facingOf, normalize } from '../math.ts';
+import { isWalkable, moveWithCollision } from '../nav/grid.ts';
+import { heldForm } from './character.ts';
+import { findActor, offenceOf } from './combat.ts';
+import { findHero } from './heroes.ts';
+import { pilotFor } from './minion-pilot.ts';
+import type { MinionOrder, MinionState } from './minion-types.ts';
+import { turnToward } from './movement.ts';
+import type { Actor, Offence, PlayerState, World } from './types.ts';
+
+export const MINIONS = {
+  turnRate: 16,
+  step: 0.25,
+  minStep: 0.05,
+} as const;
+
+export type MinionStrike = (world: World, offence: Offence, skill: SkillDef, origin: ReadonlyVec2, direction: ReadonlyVec2, target: ReadonlyVec2) => number;
+
+function ownedBy(world: World, ownerId: number, def: MinionDef): MinionState[] {
+  return world.minions.filter((minion: MinionState): boolean => minion.ownerId === ownerId && minion.def.id === def.id && minion.timeLeft > 0);
+}
+
+function riseSpot(world: World, origin: ReadonlyVec2, facing: number, index: number, count: number, spread: number): Vec2 {
+  const angle: number = facing + (2 * Math.PI * index) / count;
+  const toward: Vec2 = directionOf(angle);
+  const spot: Vec2 = { x: origin.x + toward.x * spread, z: origin.z + toward.z * spread };
+  return isWalkable(world.grid, spot.x, spot.z) ? spot : { x: origin.x, z: origin.z };
+}
+
+function freeSlot(taken: readonly MinionState[]): number {
+  const used: ReadonlySet<number> = new Set<number>(taken.map((minion: MinionState): number => minion.slot));
+  let slot: number = 0;
+  while (used.has(slot)) slot += 1;
+  return slot;
+}
+
+function sendBack(world: World, minion: MinionState): void {
+  if (minion.timeLeft <= 0) return;
+  minion.timeLeft = 0;
+  world.events.push({ type: 'minion_fade', minionId: minion.id, calledBy: minion.calledBy, pos: { x: minion.pos.x, z: minion.pos.z } });
+}
+
+export function callMinions(world: World, offence: Offence, skill: SkillDef, delivery: SummonDelivery, origin: ReadonlyVec2): number {
+  const owner: PlayerState | null = findHero(world, offence.sourceId);
+  const def: MinionDef | undefined = world.content.minions.get(delivery.minion);
+  const base: SkillDef | undefined = def === undefined ? undefined : world.content.skills.get(def.attack);
+  if (owner === null || def === undefined || base === undefined || !owner.alive) return 0;
+  const attack: SkillDef = heldForm(world.content, owner, base);
+  const count: number = Math.max(1, Math.round(delivery.count));
+  const standing: MinionState[] = ownedBy(world, owner.id, def).toSorted((one: MinionState, other: MinionState): number => other.age - one.age);
+  const over: number = standing.length + count - delivery.limit;
+  for (const minion of standing.slice(0, Math.max(0, over))) sendBack(world, minion);
+  const kept: MinionState[] = standing.slice(Math.max(0, over));
+  for (let index: number = 0; index < count; index += 1) {
+    const pos: Vec2 = riseSpot(world, origin, owner.facing, index, count, count === 1 ? 0 : delivery.spread);
+    const minion: MinionState = {
+      id: world.nextId,
+      def,
+      ownerId: owner.id,
+      calledBy: skill.form,
+      attack,
+      slot: freeSlot(kept),
+      lifetime: delivery.lifetime,
+      pos,
+      facing: owner.facing,
+      moving: false,
+      age: 0,
+      timeLeft: delivery.lifetime,
+      cooldown: def.rise,
+      strikeLeft: 0,
+      targetId: null,
+    };
+    world.nextId += 1;
+    world.minions.push(minion);
+    kept.push(minion);
+    world.events.push({ type: 'minion_rise', minionId: minion.id, pos: { x: pos.x, z: pos.z } });
+  }
+  return count;
+}
+
+function walk(world: World, minion: MinionState, to: ReadonlyVec2, dt: number): void {
+  const gap: number = distance(minion.pos, to);
+  if (gap < MINIONS.minStep) {
+    minion.moving = false;
+    return;
+  }
+  const heading: Vec2 = normalize({ x: to.x - minion.pos.x, z: to.z - minion.pos.z }, directionOf(minion.facing));
+  const travel: number = Math.min(gap, minion.def.speed * dt);
+  let left: number = travel;
+  while (left > 0) {
+    const part: number = Math.min(left, MINIONS.step);
+    moveWithCollision(world.grid, minion.pos, heading.x * part, heading.z * part);
+    left -= part;
+  }
+  minion.facing = turnToward(minion.facing, facingOf(heading), MINIONS.turnRate * dt);
+  minion.moving = true;
+}
+
+function land(world: World, minion: MinionState, strike: MinionStrike): void {
+  const owner: PlayerState | null = findHero(world, minion.ownerId);
+  if (owner === null || !owner.alive) return;
+  const target: Actor | null = minion.targetId === null ? null : findActor(world, minion.targetId);
+  const aim: ReadonlyVec2 = target === null || !target.alive ? { x: minion.pos.x + directionOf(minion.facing).x, z: minion.pos.z + directionOf(minion.facing).z } : target.pos;
+  const direction: Vec2 = normalize({ x: aim.x - minion.pos.x, z: aim.z - minion.pos.z }, directionOf(minion.facing));
+  strike(world, { ...offenceOf(owner), from: { x: minion.pos.x, z: minion.pos.z } }, minion.attack, minion.pos, direction, aim);
+}
+
+function obey(world: World, minion: MinionState, order: MinionOrder, dt: number): void {
+  switch (order.type) {
+    case 'hold':
+      minion.moving = false;
+      minion.targetId = null;
+      if (order.facing !== null) minion.facing = turnToward(minion.facing, order.facing, MINIONS.turnRate * dt);
+      return;
+    case 'move':
+      minion.targetId = order.targetId;
+      walk(world, minion, order.to, dt);
+      return;
+    case 'strike': {
+      minion.targetId = order.targetId;
+      minion.moving = false;
+      const target: Actor | null = findActor(world, order.targetId);
+      if (target !== null) minion.facing = turnToward(minion.facing, facingOf({ x: target.pos.x - minion.pos.x, z: target.pos.z - minion.pos.z }), MINIONS.turnRate * dt);
+      if (minion.cooldown > 0) return;
+      minion.cooldown = minion.def.attackEvery;
+      minion.strikeLeft = minion.def.windup;
+      world.events.push({ type: 'minion_strike', minionId: minion.id, targetId: order.targetId, skill: minion.attack, windup: minion.def.windup, pos: { x: minion.pos.x, z: minion.pos.z } });
+      return;
+    }
+  }
+}
+
+function stepOne(world: World, minion: MinionState, dt: number, strike: MinionStrike): boolean {
+  const wasStanding: boolean = minion.timeLeft > 0;
+  minion.age += dt;
+  minion.timeLeft -= dt;
+  minion.cooldown = Math.max(0, minion.cooldown - dt);
+  const owner: PlayerState | null = findHero(world, minion.ownerId);
+  if (wasStanding && (owner === null || !owner.alive)) minion.timeLeft = 0;
+  if (minion.timeLeft <= 0) {
+    if (wasStanding) world.events.push({ type: 'minion_fade', minionId: minion.id, calledBy: minion.calledBy, pos: { x: minion.pos.x, z: minion.pos.z } });
+    minion.moving = false;
+    return minion.timeLeft > -minion.def.fade;
+  }
+  if (minion.age < minion.def.rise) return true;
+  if (minion.strikeLeft > 0) {
+    minion.strikeLeft -= dt;
+    if (minion.strikeLeft <= 0) land(world, minion, strike);
+    return true;
+  }
+  obey(world, minion, pilotFor(minion.def.pilot)(world, minion), dt);
+  return true;
+}
+
+export function stepMinions(world: World, dt: number, strike: MinionStrike): void {
+  world.minions = world.minions.filter((minion: MinionState): boolean => stepOne(world, minion, dt, strike));
+}
+
+export function minionShown(minion: MinionState): number {
+  const rising: number = Math.min(1, minion.age / minion.def.rise);
+  const fading: number = minion.timeLeft >= 0 ? 1 : Math.max(0, 1 + minion.timeLeft / minion.def.fade);
+  return Math.min(rising, fading);
+}

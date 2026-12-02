@@ -58,9 +58,13 @@ export function dropAura(world: World, area: AreaState): void {
   refreshHero(world, hero);
 }
 
+export function changesHolder(aura: AreaAura | null): boolean {
+  return aura !== null && aura.statMods.length + aura.skillMods.length > 0;
+}
+
 export function replacedAuras(world: World, ownerId: number, skill: SkillDef): readonly AreaState[] {
-  if (auraOf(skill) === null) return [];
-  return world.areas.filter((area: AreaState): boolean => area.ownerId === ownerId && auraOf(area.skill) !== null && area.skill.form === skill.form);
+  if (!changesHolder(auraOf(skill))) return [];
+  return world.areas.filter((area: AreaState): boolean => area.ownerId === ownerId && changesHolder(auraOf(area.skill)) && area.skill.form === skill.form);
 }
 
 function surrounds(world: World, area: AreaState, actor: Actor): boolean {

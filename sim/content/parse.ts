@@ -21,13 +21,13 @@ import { boss, pieceStrikes } from './parse-boss.ts';
 import { combatProblems, fieldDelivery, markDelivery, monsterMod, monsterTraits, reviveDelivery, skillMotion } from './parse-combat.ts';
 import { faction, factionProblems } from './parse-factions.ts';
 import { momentLibrary } from './parse-moments.ts';
+import { minion, minionProblems, summonDelivery } from './parse-minions.ts';
 import { rig } from './parse-rigs.ts';
 import { momentProblems } from './moments.ts';
 import { sceneProblems } from './parse-scene.ts';
 import { chartDef, chartProblems, treeNode } from './parse-chart.ts';
 import { skillEmpowerment, statMod } from './parse-mods.ts';
 import { bookProblems, levelCooldown, shapeDelivery, shapeProblems, SHAPE_TYPES, skillPress, skillUnlock } from './parse-shapes.ts';
-import type { Fields } from './read.ts';
 import { flashProblems } from './parse-flash.ts';
 import { PICTURE_VIEWS } from './rig-types.ts';
 import { surface } from './parse-surface.ts';
@@ -38,7 +38,7 @@ import { NOVA_SIDES } from './mend-types.ts';
 import { service, trade, tradeProblems } from './parse-trade.ts';
 import { xpAfter } from './parse-xp.ts';
 import { RISE_SIDES } from './prop-types.ts';
-import { byId, choice, choiceList, colour, ContentError, each, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
+import { byId, choice, choiceList, colour, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
 import type {
   ActDef,
   AttachmentDef,
@@ -111,11 +111,12 @@ export interface RawContent {
   readonly runTable: unknown;
   readonly tailwind: unknown;
   readonly markers: unknown;
+  readonly minions: unknown;
 }
 
 function delivery(value: unknown, where: string): Delivery {
   const source: Fields = fields(value, where);
-  const type: Delivery['type'] = choice(source, 'type', ['arc', 'nova', 'projectile', 'dash', 'mark', 'revive', 'field', ...SHAPE_TYPES] as const, where);
+  const type: Delivery['type'] = choice(source, 'type', ['arc', 'nova', 'projectile', 'dash', 'mark', 'revive', 'field', 'summon', ...SHAPE_TYPES] as const, where);
   if (type === 'chain' || type === 'area' || type === 'blink' || type === 'beam') return shapeDelivery(type, source, where);
   if (type === 'dash') {
     const duration: number = positive(source, 'duration', where);
@@ -126,6 +127,7 @@ function delivery(value: unknown, where: string): Delivery {
   if (type === 'mark') return markDelivery(source, where);
   if (type === 'revive') return reviveDelivery(source, where);
   if (type === 'field') return fieldDelivery(source, where);
+  if (type === 'summon') return summonDelivery(source, where);
   if (type === 'arc') return { type, reach: numeric(source, 'reach', where), arcDegrees: numeric(source, 'arcDegrees', where) };
   if (type === 'nova') return { type, radius: numeric(source, 'radius', where), side: source['side'] === undefined ? 'foes' : choice(source, 'side', NOVA_SIDES, where) };
   return {
@@ -463,6 +465,7 @@ export function parseContent(raw: RawContent): Content {
     runTable: runTable(raw.runTable, 'runTable'),
     tailwind: tailwind(raw.tailwind, 'tailwind'),
     markers: markerLibrary(raw.markers, 'markers'),
+    minions: byId(each(raw.minions, 'minions', minion), 'minions'),
   };
 }
 
@@ -532,9 +535,7 @@ export function contentProblems(content: Content): string[] {
   }
   for (const base of content.player.startingItems) need(content.itemBases.has(base), `starting item ${base} is unknown`);
   need(content.rarities.length > 0, 'items need at least one rarity');
-  problems.push(...itemProblems(content));
-  problems.push(...powerRuleProblems(content));
-  problems.push(...auraProblems(content));
+  problems.push(...itemProblems(content), ...powerRuleProblems(content), ...auraProblems(content), ...minionProblems(content));
   problems.push(...leanProblems(content));
   problems.push(...chartProblems(content));
   const setFlags: ReadonlySet<string> = storyFlagNames(content);

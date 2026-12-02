@@ -47,6 +47,8 @@
       { "sound": "heavy_whoosh", "volume": 0.55, "maxVoices": 3, "weapons": ["blunt", "greatsword"] }
     ],
     "umbra": [{ "sound": "shadow_cast", "volume": 0.7, "maxVoices": 2 }],
+    "call_shades": [{ "sound": "shadow_cast", "volume": 0.75, "maxVoices": 2, "pitch": [0.84, 0.92] }, { "sound": "ghost_horn", "volume": 0.3, "maxVoices": 1, "pitch": [0.7, 0.76] }],
+    "shade_strike": [{ "sound": "shade_breath", "volume": 0.32, "maxVoices": 3, "cooldown": 0.12, "pitch": [1.05, 1.25], "volumeJitter": 0.25 }],
     "cleave_firewheel": [{ "sound": "heavy_whoosh", "volume": 0.55, "maxVoices": 2, "cooldown": 0.12, "pitch": [0.9, 1.0] }, { "sound": "fire_crack", "volume": 0.3, "maxVoices": 2, "cooldown": 0.12, "pitch": [0.95, 1.1] }],
     "cleave_millwheel": [{ "sound": "millwheel_whoosh", "volume": 0.7, "maxVoices": 2, "pitch": [0.95, 1.05] }, { "sound": "water_sweep", "volume": 0.5, "maxVoices": 2 }],
     "dodge_roll_riptide": [{ "sound": "water_cast", "volume": 0.75, "maxVoices": 2 }, { "sound": "dodge_whoosh", "volume": 0.4, "maxVoices": 2, "pitch": [0.93, 1.07], "volumeJitter": 0.16 }],
@@ -146,6 +148,8 @@
     "banked_fire": [{"sound":"banked_fire_surge","volume":0.75,"maxVoices":2,"pitch":[0.92,1.04]}]
   },
   "skillImpact": {
+    "call_shades": [{ "sound": "shade_hush", "volume": 0.55, "maxVoices": 1, "pitch": [0.9, 1.0] }],
+    "risen_shade": [{ "sound": "shade_hush", "volume": 0.35, "maxVoices": 2, "cooldown": 0.2, "pitch": [1.0, 1.15], "volumeJitter": 0.2 }],
     "storm_call": [{"sound": "thunder_crack", "volume": 0.55, "maxVoices": 2, "cooldown": 0.2, "pitch": [0.95, 1.1]}, {"sound": "bolt_impact", "volume": 0.45, "maxVoices": 2, "cooldown": 0.2}],
     "storm_bound_slam": [{"sound": "ground_boom", "volume": 0.85, "maxVoices": 2}, {"sound": "thunder_crack", "volume": 0.5, "maxVoices": 1, "cooldown": 0.3, "pitch": [0.8, 0.9]}],
     "storm_bound_burst": [{"sound": "thunder_close_sharp", "volume": 0.5, "maxVoices": 1, "cooldown": 0.3}, {"sound": "bolt_impact", "volume": 0.5, "maxVoices": 2, "cooldown": 0.2}],
@@ -325,6 +329,8 @@
     "thunderclap_standing": [{ "sound": "storm_fade", "volume": 0.3, "maxVoices": 1, "pitch": [0.95, 1.05] }],
     "squall": [{ "sound": "storm_fade", "volume": 0.3, "maxVoices": 1, "pitch": [0.95, 1.05] }],
     "umbra": [{ "sound": "shadow_cast", "volume": 0.3, "maxVoices": 1, "pitch": [0.7, 0.8] }],
+    "call_shades": [{ "sound": "shadow_cast", "volume": 0.22, "maxVoices": 2, "cooldown": 0.25, "pitch": [0.66, 0.74], "volumeJitter": 0.2 }],
+    "risen_shade": [{ "sound": "shadow_cast", "volume": 0.16, "maxVoices": 2, "cooldown": 0.25, "pitch": [0.7, 0.8], "volumeJitter": 0.2 }],
     "banked_fire": [{ "sound": "fire_extinguish", "volume": 0.35, "maxVoices": 1, "pitch": [0.9, 1.05] }],
     "gathered_embers": [{ "sound": "fire_extinguish", "volume": 0.3, "maxVoices": 1, "pitch": [0.9, 1.05] }],
     "cinder_patch": [{ "sound": "fire_extinguish", "volume": 0.3, "maxVoices": 1, "pitch": [0.9, 1.05] }],

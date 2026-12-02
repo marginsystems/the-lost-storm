@@ -60,6 +60,7 @@ function reachOf(skill: SkillDef): number {
     case 'dash':
     case 'mark':
     case 'revive':
+    case 'summon':
     case 'field':
     case 'chain':
     case 'area':

@@ -1,0 +1,112 @@
+import type { Scene } from 'three';
+import { Color } from 'three';
+import type { Content } from '../../sim/content/types.ts';
+import { heroRig } from '../../sim/hero.ts';
+import type { Look } from '../../sim/wear.ts';
+import { heroBase, lookOf } from '../../sim/wear.ts';
+import { findHero } from '../../sim/world/heroes.ts';
+import { minionShown } from '../../sim/world/minions.ts';
+import type { MinionState } from '../../sim/world/minion-types.ts';
+import type { PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
+import type { ActorPose, ActorView } from './actor-view.ts';
+import { ACTOR, createActorView } from './actor-view.ts';
+import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
+import { instantiateRig } from './character-loader.ts';
+import type { GhostUniforms } from './ghost-material.ts';
+import { createGhostUniforms } from './ghost-material.ts';
+
+export const MINION_VIEWS = {
+  turnRate: 18,
+  rimRest: 1,
+  rimStrike: 1.8,
+  rimEase: 10,
+} as const;
+
+interface MinionEntry {
+  readonly view: ActorView;
+  readonly ghost: GhostUniforms;
+  readonly minion: MinionState;
+  rim: number;
+}
+
+export interface MinionPlace {
+  floorAt(x: number, z: number): number;
+  seen(view: ActorView, x: number, floor: number, z: number): boolean;
+  draw(view: ActorView, x: number, floor: number, z: number): void;
+}
+
+export interface MinionViews {
+  sync(dt: number, world: World, place: MinionPlace): void;
+  handle(events: readonly WorldEvent[]): void;
+}
+
+export function minionRig(content: Content, world: World, minion: MinionState): string {
+  if (minion.def.look.rig !== null) return minion.def.look.rig;
+  const owner: PlayerState | null = findHero(world, minion.ownerId);
+  return heroRig(content, owner?.hero ?? world.player.hero);
+}
+
+export function striking(minion: MinionState): boolean {
+  return minion.strikeLeft > 0 || minion.cooldown > minion.def.attackEvery - minion.def.windup - minion.attack.recovery;
+}
+
+export function minionPose(minion: MinionState): ActorPose {
+  return { pos: minion.pos, facing: minion.facing, motion: minion.moving ? 'stride' : 'still', gait: minion.moving ? minion.def.speed : 0, knockTime: 0, busy: striking(minion), held: false, beat: null, deadTime: 0 };
+}
+
+function startStrike(entry: MinionEntry): void {
+  entry.rim = MINION_VIEWS.rimStrike;
+  entry.view.startAction(entry.minion.def.look.strike, entry.minion.def.windup, entry.minion.attack.recovery);
+}
+
+export function createMinionViews(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean): MinionViews {
+  const entries: Map<number, MinionEntry> = new Map<number, MinionEntry>();
+
+  const make = (world: World, minion: MinionState): MinionEntry | null => {
+    const rig: LoadedRig | undefined = library.rigs.get(minionRig(content, world, minion));
+    if (rig === undefined) return null;
+    const ghost: GhostUniforms = createGhostUniforms(new Color(minion.def.look.color), minion.def.look.mix);
+    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: '#ffffff', glow: minion.def.look.color, ghost, feather }, 'together'), minion.def.look.scale, minion.facing, ACTOR.friendlyHover);
+    const look: Look = lookOf(content, rig.def.id, heroBase(content, rig.def.id), null);
+    view.rig.setGear([]);
+    view.rig.setWear(look.wearables, look.hidden);
+    view.prime();
+    scene.add(view.rig.root);
+    const entry: MinionEntry = { view, ghost, minion, rim: MINION_VIEWS.rimRest };
+    entries.set(minion.id, entry);
+    if (striking(minion)) startStrike(entry);
+    return entry;
+  };
+
+  const drop = (id: number, entry: MinionEntry): void => {
+    entry.view.dispose();
+    entries.delete(id);
+  };
+
+  return {
+    sync(dt: number, world: World, place: MinionPlace): void {
+      const alive: Set<number> = new Set<number>();
+      for (const minion of world.minions) {
+        alive.add(minion.id);
+        const entry: MinionEntry | null = entries.get(minion.id) ?? make(world, minion);
+        if (entry === null) continue;
+        const shown: number = minionShown(minion);
+        entry.ghost.dissolve.value = 1 - shown;
+        entry.rim += (MINION_VIEWS.rimRest - entry.rim) * Math.min(1, dt * MINION_VIEWS.rimEase);
+        entry.ghost.rim.value = entry.rim;
+        entry.view.rig.setOpacity(minion.def.look.opacity * shown);
+        entry.view.setShadowOpacity(minion.def.look.opacity * shown);
+        const floor: number = place.floorAt(minion.pos.x, minion.pos.z);
+        place.draw(entry.view, minion.pos.x, floor, minion.pos.z);
+        entry.view.sync(dt, minionPose(minion), { rise: 1, floor, turnRate: MINION_VIEWS.turnRate, seen: place.seen(entry.view, minion.pos.x, floor, minion.pos.z) });
+      }
+      for (const [id, entry] of entries) if (!alive.has(id)) drop(id, entry);
+    },
+    handle(events: readonly WorldEvent[]): void {
+      for (const event of events) {
+        const entry: MinionEntry | undefined = event.type === 'minion_strike' ? entries.get(event.minionId) : undefined;
+        if (entry !== undefined) startStrike(entry);
+      }
+    },
+  };
+}

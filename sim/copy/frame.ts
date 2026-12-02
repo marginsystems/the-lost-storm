@@ -7,7 +7,7 @@ import type { PlayerState, World } from '../world/types.ts';
 import type { ContentIndex } from './codec.ts';
 import { CODEC, byteRuns, contentIndex, decodeValue, encodeValue, isPlainRecord } from './codec.ts';
 import type { ListSpec } from './lists.ts';
-import { AREAS, GROUND, HAZARDS, MOMENTS, MONSTERS, NPCS, OTHER_HEROES, PROJECTILES, WARDS } from './lists.ts';
+import { AREAS, GROUND, HAZARDS, MINIONS, MOMENTS, MONSTERS, NPCS, OTHER_HEROES, PROJECTILES, WARDS } from './lists.ts';
 
 export const COPY_VIEW = {
   radius: 40,
@@ -165,6 +165,7 @@ export function frameFor(world: World, heroId: number, sent: CopySent): CopyFram
       monsters: listFrame(world, MONSTERS, hero, sent, index, (): boolean => true),
       npcs: listFrame(world, NPCS, hero, sent, index, (): boolean => true),
       projectiles: listFrame(world, PROJECTILES, hero, sent, index, (): boolean => true),
+      minions: listFrame(world, MINIONS, hero, sent, index, (): boolean => true),
       hazards: listFrame(world, HAZARDS, hero, sent, index, (): boolean => true),
       areas: listFrame(world, AREAS, hero, sent, index, (): boolean => true),
       wards: listFrame(world, WARDS, hero, sent, index, (): boolean => true),
@@ -296,6 +297,7 @@ export function applyFrame(world: World, frame: CopyFrame, hero: number): void {
   applyList(world, MONSTERS, frame.lists.monsters, []);
   applyList(world, NPCS, frame.lists.npcs, []);
   applyList(world, PROJECTILES, frame.lists.projectiles, []);
+  applyList(world, MINIONS, frame.lists.minions, []);
   applyList(world, HAZARDS, frame.lists.hazards, []);
   applyList(world, AREAS, frame.lists.areas, []);
   applyList(world, WARDS, frame.lists.wards, []);
