@@ -168,4 +168,17 @@ ${halo(32, 32, 24, p.hot, 0.35)}
 <path d="M32 6C47 7 57 20 53 33" stroke="${p.light}" stroke-width="1" opacity="0.8" transform="rotate(240 32 32)"/>
 </g>
 <circle cx="32" cy="32" r="4.4" fill="none" stroke="${p.light}" stroke-width="1.2" filter="url(#glow)"/>`],
+  ['gust', (p: Palette): string => `
+${halo(34, 32, 24, p.hot, 0.32)}
+<ellipse cx="40" cy="36" rx="14" ry="9" fill="${p.hot}" opacity="0.28" filter="url(#bloom)"/>
+<g fill="none" stroke-linecap="round">
+<path d="M4 22H34C41 22 44 16 40 12C37 9 32 11 33 15" stroke="url(#energyX)" stroke-width="3.2"/>
+<path d="M8 33H46C54 33 58 39 54 44C51 48 45 46 46 42" stroke="url(#energyX)" stroke-width="3.6"/>
+<path d="M2 44H26C31 44 33 49 30 52C28 54 25 53 25 51" stroke="url(#energyX)" stroke-width="2.6"/>
+<path d="M10 33H44C51 33 55 38 52 42" stroke="${p.light}" stroke-width="1" opacity="0.85" filter="url(#glow)"/>
+<path d="M6 22H33C39 22 41 17 38 14" stroke="${p.light}" stroke-width="0.9" opacity="0.7"/>
+</g>
+${spark(48, 22, 1.1, p.light)}
+${spark(18, 52, 0.9, p.light)}
+${spark(56, 30, 1, '#fff')}`],
 ]);
