@@ -320,12 +320,12 @@ function windrunner(data: GuideData): BuildNotes {
     forWho: 'For players who like to fight from range, step through the pack and shoot out of the shadow.',
     plays: [
       `The Nightshot walks ${pathName(data, 'wind')} with ${groupNeeds(data, 'crossbow')} in your hands, which turns ${skillName(data, 'cleave')} into ${quarrel}. Almost every place on the path answers only while you hold one. Your first point is ${skillName(data, 'ghost_wave')}: a pale wave that rolls through the whole line.`,
-      `${name(data, 'shadow_veil')} comes at level ${placeLevel(data, id, 'shadow_veil')}: after every roll your shots hit harder and pierce one more enemy for two seconds. At level ${placeLevel(data, id, 'slip_through')} ${name(data, 'slip_through')} turns your roll into a step through the shadow to where you aim, and it veils you like a roll.`,
+      `${name(data, 'shadow_veil')} comes at level ${placeLevel(data, id, 'shadow_veil')}: after every roll your shots hit harder and pierce one more enemy for three seconds. At level ${placeLevel(data, id, 'slip_through')} ${name(data, 'slip_through')} turns your roll into a step through the shadow to where you aim, and it veils you like a roll.`,
       `${skillName(data, 'umbra')} comes at level ${placeLevel(data, id, 'wind_umbra')}: a shadow around you in which enemies deal less damage. At level ${keystone} you take ${name(data, 'never_still')}: faster attacks, faster feet and shorter waits on your movement, and ${armourCut} less armour.`,
       `At level ${placeLevel(data, id, 'fanned_shot')} ${name(data, 'fanned_shot')} turns ${quarrel} into a fan of bolts across the way ahead, and at level ${placeLevel(data, id, 'heavy_shot')} ${name(data, 'heavy_shot')} gives it a second form: hold it and let go of one heavy bolt. ${quarrel} uses one at a time: choose which on that place's card on the Skill Tree, or right-click the skill on your bar (hold it on a phone).`,
     ],
     lean: [
-      `Roll, then shoot. ${skillName(data, 'quarrel')} is strongest in the two seconds after a roll or a step, so move often and fire right after.`,
+      `Roll, then shoot. ${skillName(data, 'quarrel')} is strongest in the three seconds after a roll or a step, so move often and fire right after.`,
       `Open with ${skillName(data, 'ghost_wave')} down the line of a pack, and drop ${skillName(data, 'umbra')} when they reach you.`,
     ],
     lookFor: [
