@@ -236,6 +236,13 @@ node tools/build-creature.ts <Armabee.glb from Poly Pizza> public/models/creatur
 node tools/compress-models.ts public/models/creatures/{serpent,golem,imp,beetle}.glb public/models/animations/{serpent,golem,imp,beetle}/*.glb
 ```
 
+The Drifter body goes from 3,296 to 2,602 triangles. The Beetle body goes from 2,280 to 1,966 triangles. Together they use 4,568 triangles, down from 5,576. For the mesh-only pass, start with these compressed GLBs from commit `a3ff580`. The source build above writes and compresses each body and its clips. Finish a source rebuild by applying the commands below to the two compressed bodies.
+
+```bash
+node tools/simplify-models.ts 0.78 0.0045 public/models/creatures/drifter.glb public/models/creatures/beetle.glb
+node tools/compress-models.ts public/models/creatures/drifter.glb public/models/creatures/beetle.glb
+```
+
 The skeleton monsters' rig and clips:
 
 | File | What it is | Source | Licence |
