@@ -547,6 +547,15 @@ node tools/simplify-models.ts 0.50 0.007 public/models/cave/gold_bag.glb
 node tools/compress-models.ts public/models/cave/basket_lidded.glb public/models/cave/jug_white.glb public/models/cave/gold_bag.glb
 ```
 
+The ribcage, loose bone, and giant ribs go from 3,224 to 2,368 triangles. Start with the compressed originals in commit `fdeca45`, simplify each once, then recompress. Cave, shore, and ash material assignments are defined in `data/props.json`.
+
+```bash
+node tools/simplify-models.ts 0.55 0.014 public/models/cave/ribcage.glb
+node tools/simplify-models.ts 0.60 0.009 public/models/cave/bone_a.glb
+node tools/simplify-models.ts 0.55 0.007 public/models/cave/giant_ribs.glb
+node tools/compress-models.ts public/models/cave/ribcage.glb public/models/cave/bone_a.glb public/models/cave/giant_ribs.glb
+```
+
 ### Scans from Poly Haven
 
 | File | Poly Haven asset | Authors | Licence |
