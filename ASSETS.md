@@ -139,7 +139,11 @@ node tools/build-helmets.ts <sources-folder>
 node tools/simplify-models.ts 0.25 0.01 public/models/wear/man/helms/horned_helm.glb public/models/wear/woman/helms/horned_helm.glb public/models/wear/man/helms/war_helm.glb public/models/wear/woman/helms/war_helm.glb
 node tools/simplify-models.ts 0.78 0.002 public/models/wear/man/helms/spangenhelm.glb public/models/wear/woman/helms/spangenhelm.glb public/models/wear/man/helms/visored_barbute.glb public/models/wear/woman/helms/visored_barbute.glb
 node tools/compress-models.ts public/models/wear/man/helms/*.glb public/models/wear/woman/helms/*.glb
+node tools/simplify-models.ts 0.78 0.003 public/models/wear/man/helms/gothic_bascinet.glb public/models/wear/man/helms/sallet.glb public/models/wear/woman/helms/gothic_bascinet.glb public/models/wear/woman/helms/sallet.glb
+node tools/compress-models.ts public/models/wear/man/helms/gothic_bascinet.glb public/models/wear/man/helms/sallet.glb public/models/wear/woman/helms/gothic_bascinet.glb public/models/wear/woman/helms/sallet.glb
 ```
+
+The Gothic Bascinet for the man frame goes from 4,574 to 3,566 triangles. The Sallet for the man frame goes from 4,552 to 3,550 triangles. The Gothic Bascinet for the woman frame goes from 4,944 to 3,856 triangles. The Sallet for the woman frame goes from 4,552 to 3,550 triangles. Together they use 14,522 triangles, down from 18,622. Start with the compressed files in commit `6ad3564` for a rerun of the simplification pass. The source build commands above include this pass after the first compression.
 
 Build the charms the same way, after the bodies and the chest garments:
 
