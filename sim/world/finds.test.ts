@@ -149,3 +149,34 @@ void test('a dropped stack lies whole on the ground, and a bag with room for par
   assert.equal(rest.content.kind === 'item' ? countOf(rest.content.item) : 0, 5);
   assert.ok(world.events.some((event): boolean => event.type === 'notice' && event.reason === 'inventory_full'));
 });
+
+void test('aimedItem skips items hidden by the loot filter or owned by another player and selects the nearest visible item', (): void => {
+  const world: World = worldIn(content, content.world.town, 10);
+  world.lootFilter = { common: [] };
+  const origin: Vec2 = { x: world.player.pos.x, z: world.player.pos.z };
+  const junk: ItemInstance = must(generateItem(content, createRng(10), 801, 1, 'rusted_blade', 'common'), 'junk');
+  const wanted: ItemInstance = must(generateItem(content, createRng(11), 802, 1, 'rusted_blade', 'rare'), 'wanted');
+  const other: ItemInstance = must(generateItem(content, createRng(12), 803, 1, 'rusted_blade', 'rare'), 'other');
+  const hiddenDrop: GroundItem = dropOnGround(world, origin, { kind: 'item', item: junk });
+  hiddenDrop.pos = { x: origin.x + 0.2, z: origin.z };
+  const foreign: GroundItem = dropOnGround(world, origin, { kind: 'item', item: other });
+  foreign.pos = { x: origin.x + 0.3, z: origin.z };
+  foreign.owner = world.player.id + 99;
+  const visible: GroundItem = dropOnGround(world, origin, { kind: 'item', item: wanted });
+  visible.pos = { x: origin.x + 1.2, z: origin.z };
+  assert.equal(aimedItem(world, origin)?.id, visible.id);
+});
+
+void test('a hero picks up a clicked drop from within the comfortable pickup radius without stepping onto its exact spot', (): void => {
+  const world: World = worldIn(content, content.world.town, 11);
+  const item: ItemInstance = must(generateItem(content, createRng(13), 804, 1, 'rusted_blade', 'rare'), 'rare');
+  const radius: number = content.player.pickupRadius;
+  assert.ok(radius >= 2.2);
+  const drop: GroundItem = dropOnGround(world, world.player.pos, { kind: 'item', item });
+  drop.pos = { x: world.player.pos.x + radius - 0.1, z: world.player.pos.z };
+  const startPos: Vec2 = { x: world.player.pos.x, z: world.player.pos.z };
+  stepWorld(world, [{ type: 'pickup', groundId: drop.id }], DT);
+  assert.equal(world.ground.length, 0);
+  assert.ok(world.player.inventory.some((slot): boolean => slot?.uid === item.uid));
+  assert.equal(distance(world.player.pos, startPos), 0);
+});

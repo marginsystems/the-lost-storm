@@ -20,6 +20,7 @@ const ENCOUNTER = {
   settled: 0.01,
   closeShare: 0.5,
   clearReach: 8,
+  approach: 1.6,
 } as const;
 
 function groundOf(world: World, state: EncounterState): GroundItem | null {
@@ -115,7 +116,7 @@ function stepOne(world: World, rules: ZoneVoid, met: ZoneEncounter, travelled: n
     if (groundOf(world, state) === null) return;
     if (met.find.walkPast !== undefined) {
       const away: number = distance(state.pos, world.player.pos);
-      if (away <= world.content.player.pickupRadius) state.approached = true;
+      if (away <= ENCOUNTER.approach) state.approached = true;
       if (state.approached && away >= met.ahead) {
         setFlags(world, met.find.walkPast);
         return;

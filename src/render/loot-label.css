@@ -4,6 +4,17 @@
   top: 0;
   pointer-events: none;
   will-change: transform;
+  transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.loot-label.wanted {
+  z-index: 1;
+}
+
+.loot-label:hover,
+.loot-label.aimed,
+.loot-label.picking {
+  z-index: 2;
 }
 
 .loot-label span {
@@ -11,9 +22,12 @@
   pointer-events: auto;
   cursor: pointer;
   transform: translate(-50%, -100%);
-  padding: 1px 8px 2px;
-  border-radius: 3px;
-  background: rgba(6, 8, 12, 0.6);
+  padding: 3px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(210, 220, 235, 0.2);
+  background: rgba(8, 10, 16, 0.84);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   font-family: var(--sans);
   font-weight: 500;
   font-size: 13.5px;
@@ -22,11 +36,9 @@
   animation: loot-in var(--spring-bouncy-ms) var(--spring-bouncy) both;
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
+    border-color var(--spring-snappy-ms) var(--spring-snappy),
+    box-shadow var(--spring-snappy-ms) var(--spring-snappy),
     scale var(--spring-snappy-ms) var(--spring-snappy);
-}
-
-.loot-label {
-  transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
 }
 
 .loot-label.dim {
@@ -43,19 +55,31 @@
   pointer-events: none;
 }
 
-.loot-label:hover span,
-.loot-label.aimed span {
-  background: rgba(16, 20, 28, 0.78);
-  scale: 1.06;
-}
-
 .loot-label.wanted span::before {
   content: '◆';
   margin-right: 5px;
 }
+
 .loot-label.wanted span {
   font-weight: 650;
-  background: rgba(21, 19, 14, 0.92);
+  background: rgba(21, 18, 12, 0.94);
+  border-color: color-mix(in srgb, currentColor 58%, rgba(255, 228, 160, 0.25));
+}
+
+.loot-label:hover span,
+.loot-label.aimed span {
+  background: rgba(18, 24, 34, 0.94);
+  border-color: color-mix(in srgb, currentColor 82%, #ffffff);
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.72),
+    0 0 8px color-mix(in srgb, currentColor 32%, transparent);
+  scale: 1.04;
+}
+
+.loot-label.picking span {
+  background: rgba(24, 30, 42, 0.96);
+  border-color: color-mix(in srgb, currentColor 90%, #ffffff);
+  box-shadow: 0 0 12px color-mix(in srgb, currentColor 50%, transparent);
 }
 
 .loot-label.find span {
@@ -68,7 +92,8 @@
 }
 
 .loot-label.find:hover span,
-.loot-label.find.aimed span {
+.loot-label.find.aimed span,
+.loot-label.find.picking span {
   background: rgba(22, 30, 42, 0.92);
 }
 

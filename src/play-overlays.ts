@@ -1,5 +1,4 @@
-import type { Box3 } from 'three';
-import type { Command, ItemInstance, World } from '../sim/world/types.ts';
+import type { Command, GroundItem, ItemInstance, World } from '../sim/world/types.ts';
 import { element } from './dom-element.ts';
 import { findLabel } from './hud/pickup-notes.ts';
 import type { Hud } from './hud/hud-api.ts';
@@ -19,19 +18,21 @@ export interface PlayOverlaysDeps {
   readonly actors: Actors;
   readonly hud: Hud;
   readonly send: (command: Command) => void;
+  readonly clickMarker: (x: number, z: number, hostile: boolean) => void;
 }
 
 export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
-  const { world, camera, gameSettings, actors, hud, send } = deps;
+  const { world, camera, gameSettings, actors, hud, send, clickMarker } = deps;
   const root: HTMLDivElement = element('overlays', HTMLDivElement);
   const overlays: Overlays = createOverlays(root, camera, {
     findLabel: findLabel(deps.touch),
     nameKeys: (): readonly string[] => gameSettings.keys().bindingsOf('names'),
     heightOf: (id: number): number => actors.heightOf(id),
-    boundsOf: (id: number, out: Box3): boolean => actors.boundsOf(id, out),
     labelRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt) + HEAD_TOP.gap,
     onPickup: (groundId: number): void => {
       hud.hideGroundItem();
+      const ground: GroundItem | undefined = world.ground.find((entry: GroundItem): boolean => entry.id === groundId);
+      if (ground !== undefined) clickMarker(ground.pos.x, ground.pos.z, false);
       send({ type: 'pickup', groundId });
     },
     onLootEnter: (item: ItemInstance, x: number, y: number): void => hud.showGroundItem(item, x, y),
