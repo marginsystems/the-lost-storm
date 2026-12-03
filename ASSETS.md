@@ -337,6 +337,8 @@ The weapon build plan sets the triangle ratio for the arming sword, worn crossbo
 
 The Warden Broadsword, Gale Repeater, and Longwatch Arbalest use the same attribute-aware pass. The Longwatch Arbalest runs it after its existing coarse reduction. The pre-simplification meshes for these three are also in commit `7fd29ef`.
 
+The Ashwood Stave, Rainmaker, and Warden staff use the same source-build pass. Their meshes go from 15,127 to 11,481 triangles. The compressed originals for these comparisons are in commit `33fd6aa`.
+
 ## Clothing and armour
 
 Clothes are the modular parts in `public/models/wear/<frame>/` listed in the table above. A file holds every part of an outfit; an entry in `data/wearables.json` names its model and the parts it shows in `pieces`, so one file gives several wearables. A part is bound to the wearer's skeleton by joint name when it is put on.
