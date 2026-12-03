@@ -478,6 +478,13 @@ node tools/simplify-models.ts 0.62 0.010 public/models/props/fire_pit.glb public
 node tools/compress-models.ts public/models/props/fire_pit.glb public/models/props/table.glb public/models/props/branches.glb
 ```
 
+Rock 3 goes from 854 to 742 triangles. Rock 5 goes from 854 to 742 triangles. Together they use 1,484 triangles, down from 1,708. Start with the compressed files in commit `6ad3564` for a rerun of the simplification pass. Apply one pass and recompress.
+
+```bash
+node tools/simplify-models.ts 0.64 0.010 public/models/props/rock_set_3.glb public/models/props/rock_set_5.glb
+node tools/compress-models.ts public/models/props/rock_set_3.glb public/models/props/rock_set_5.glb
+```
+
 | File | Poly Haven asset | Authors | Licence |
 |---|---|---|---|
 | `public/models/props/barrel.glb` | "Wooden Barrels 01" (`wooden_barrels_01`) | James Ray Cock | CC0 1.0 |
