@@ -434,6 +434,18 @@ Rebuild with:
 
 Add `only=<id>,<id>` to rebuild some of them.
 
+The standing, broken, and fallen hall columns go from 4,036 to 3,340 triangles. For the original meshes, use the compressed files from commit `8c4f7e3`. The commands below regenerate those originals and apply one simplification pass.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=hall_column,hall_column_broken,hall_column_fallen
+node tools/compress-models.ts public/models/world/hall_column.glb public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
+node tools/simplify-models.ts 0.60 0.005 public/models/world/hall_column.glb public/models/world/hall_column_fallen.glb
+node tools/simplify-models.ts 0.60 0.0065 public/models/world/hall_column_broken.glb
+node tools/compress-models.ts public/models/world/hall_column.glb public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
+```
+
+Keep the existing hall column entries in `data/footprints.json` so collision uses the original outlines.
+
 ## Props from Poly Haven
 
 Scanned models from polyhaven.com, all CC0. `blender/import_polyhaven.py` keeps the objects named in `blender/polyhaven.json`, reduces each to the triangle count given there, moves its origin to the middle of its base, shrinks its textures to 256 or 512 pixels and writes one `.glb` with WebP textures. Scale is unchanged; `data/props.json` sets the size in the game. The shipped chair, dead log and fifth rock in Rock Moss Set 01 omit their source images. Each use in `data/props.json` assigns a shared surface to the named material.
