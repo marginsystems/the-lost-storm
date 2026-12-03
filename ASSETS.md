@@ -352,6 +352,8 @@ node tools/compress-models.ts public/models/weapons/messer.glb public/models/wea
 node tools/simplify-models.ts 0.68 0.008 public/models/weapons/light_crossbow.glb public/models/weapons/banded_crossbow.glb public/models/weapons/pale_crossbow.glb
 node tools/compress-models.ts public/models/weapons/light_crossbow.glb public/models/weapons/banded_crossbow.glb public/models/weapons/pale_crossbow.glb
 node tools/atlas-model.ts public/models/weapons/heavy_crossbow.glb
+node tools/simplify-models.ts 0.68 0.008 public/models/weapons/walking_staff.glb public/models/weapons/skull_staff.glb
+node tools/compress-models.ts public/models/weapons/walking_staff.glb public/models/weapons/skull_staff.glb
 ```
 
 The weapon build plan sets the triangle ratio for the arming sword, worn crossbow, and keeper rod. Their simplifier locks borders and weights the normals and UVs after the builder places each grip. The original meshes for comparison are in commit `7fd29ef`.
@@ -363,6 +365,8 @@ The Ashwood Stave, Rainmaker, and Warden staff use the same source-build pass. T
 The Tidecut Sabre goes from 3,004 to 1,892 triangles, Riverbreaker from 1,852 to 1,166, and Fordbreaker from 3,066 to 1,930. Together they use 4,988 triangles, down from 7,922. The build commands above simplify the three blades after their first compression, then compress them again. For a rerun of just those two steps, start with the compressed originals in commit `724b4b5`.
 
 The Reed Crossbow goes from 1,616 to 1,138 triangles. The Warden's Arbalest goes from 1,664 to 1,230 triangles. Quietshot goes from 2,808 to 1,908 triangles. Together they use 4,276 triangles, down from 6,088. Start with the compressed files in commit `6ad3564` for a rerun of the simplification pass. The source build commands above include this pass after the first compression.
+
+The Driftwood Staff goes from 1,410 to 958 triangles. The Deepwater Staff goes from 5,126 to 4,268 triangles. Together they use 5,226 triangles, down from 6,536. The simplifier detaches a primitive’s shared index buffer before reducing it, so a Deepwater Staff part keeps its original triangles until its own pass. For the mesh-only pass, start with these compressed GLBs from commit `a3ff580`. The source build above includes the staff mesh pass after the first compression.
 
 ## Clothing and armour
 

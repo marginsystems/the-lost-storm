@@ -1,5 +1,5 @@
-import type { Accessor, Document, Mesh } from '@gltf-transform/core';
-import { Primitive } from '@gltf-transform/core';
+import type { Accessor, Document, Mesh, Property } from '@gltf-transform/core';
+import { Primitive, Root } from '@gltf-transform/core';
 import { compactPrimitive, weld } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 
@@ -91,7 +91,9 @@ function simplifyPrimitive(primitive: Primitive, options: SimplifyOptions): void
     options.error,
     ['LockBorder'],
   );
-  indices.setArray(kept);
+  const shared: boolean = indices.listParents().some((parent: Property): boolean => parent !== primitive && !(parent instanceof Root));
+  const keptIndices: Accessor = shared ? indices.clone() : indices;
+  primitive.setIndices(keptIndices.setArray(kept));
   compactPrimitive(primitive);
   const compacted: Accessor | null = primitive.getIndices();
   if (compacted !== null && position.getCount() <= UINT16_VERTEX_LIMIT) compacted.setArray(Uint16Array.from(scalarsOf(compacted)));
