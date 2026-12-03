@@ -35,24 +35,14 @@ void test('specialty skill transforms have dedicated audio instead of falling ba
   assert.ok(sounds(audio.skillStart, 'dodge_roll_shoulder').includes('slam_heavy'));
 });
 
-void test('every monster in the game has a custom death sound and Act III monsters announce themselves on aggro', (): void => {
+void test('every monster in the game has a custom death sound and every living monster announces itself on aggro', (): void => {
+  const stationary: ReadonlySet<string> = new Set<string>(['count_clock_a', 'count_clock_b', 'ledger_book']);
   for (const monster of content.monsters.values()) {
     assert.ok(sounds(audio.death, monster.id).length > 0, `${monster.id} has no custom death sound`);
+    if (!stationary.has(monster.id)) {
+      assert.ok(sounds(audio.aggro, monster.id).length > 0, `${monster.id} has no custom aggro sound`);
+    }
   }
-  for (const id of [
-    'lamp_wasp',
-    'gutter_hound',
-    'sluice_leech',
-    'sluice_spitter',
-    'sluice_warden',
-    'tally_runner',
-    'vault_bailiff',
-    'crossing_bulwark',
-    'crossing_marshal',
-    'threshold_custodian',
-    'timekeeper_tallier',
-    'timekeeper_custodian',
-  ]) {
-    assert.ok(sounds(audio.aggro, id).length > 0, `${id} has no custom aggro sound`);
-  }
+  assert.ok(sounds(audio.skillImpact, 'ledger_hour').includes('ground_boom'));
+  assert.ok(sounds(audio.skillImpact, 'ledger_hands').includes('slam_heavy'));
 });

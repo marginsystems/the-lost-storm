@@ -20,15 +20,21 @@ import type { ChangeList } from './change-list.ts';
 import { skillChanges } from './skill-changes.ts';
 import type { SkillChanges } from './skill-changes.ts';
 
-const SKILL_BAR = {
+export const SKILL_BAR = {
   pressMs: 110,
   holdMs: 480,
   holdSlop: 10,
   swapMs: 320,
+  readyMs: 560,
+  readyMinCooldown: 1.5,
   learnedMs: 1400,
   fullTurn: 360,
   coolingEpsilon: 0.001,
 } as const;
+
+export function shouldPulseReady(wasCooling: boolean | null, cooling: boolean, cooldown: number, changedSkill: boolean): boolean {
+  return !changedSkill && wasCooling === true && !cooling && cooldown >= SKILL_BAR.readyMinCooldown;
+}
 
 const KEY_GLYPHS: ReadonlyMap<string, string> = new Map<string, string>([
   ['LMB', 'mouse_left'],
@@ -225,12 +231,19 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
       slots.forEach((view: SlotView, index: number): void => {
         const held: SkillDef | null = player.skills[index] ?? null;
         const skill: SkillDef | null = held !== null && usable(player, held) ? held : null;
-        if (view.skill !== skill || view.empty === null) applySkill(view, skill);
+        const changedSkill: boolean = view.skill !== skill || view.empty === null;
+        if (changedSkill) applySkill(view, skill);
         paintFamilies(view, skill === null ? null : baseOf(index), player.wielding);
         const count: number = skill === null ? 0 : (changesOf(index)?.choices.length ?? 0);
         if (count > 0) setText(view.badge, String(count), true);
         setClass(view.root, 'changes', count > 0);
-        if (skill === null) return;
+        if (skill === null) {
+          if (view.cooling !== false) {
+            view.cooling = false;
+            view.root.classList.remove('cooling');
+          }
+          return;
+        }
         const remaining: number = player.cooldowns[skill.id] ?? 0;
         const cooling: boolean = remaining > SKILL_BAR.coolingEpsilon;
         const fraction: number = skill.cooldown > 0 ? clamp01(remaining / skill.cooldown) : 0;
@@ -240,8 +253,10 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
           view.cooldown.style.setProperty('--cd', `${angle}deg`);
         }
         if (cooling !== view.cooling) {
+          const becameReady: boolean = shouldPulseReady(view.cooling, cooling, skill.cooldown, changedSkill);
           view.cooling = cooling;
           view.root.classList.toggle('cooling', cooling);
+          if (becameReady) pulseClass(view.root, 'ready', SKILL_BAR.readyMs);
         }
         const dim: boolean = player.mana < skill.manaCost;
         if (dim !== view.dim) {
