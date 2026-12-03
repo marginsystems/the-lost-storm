@@ -604,6 +604,13 @@ node tools/compress-models.ts public/models/cave/pickaxe_old.glb public/models/c
 | `public/models/cave/pickaxe_old.glb` | "Picke Dirty 01" (`picke_dirty_01`) | Dennis Halbeck | CC0 1.0 |
 | `public/models/cave/ladder_wood.glb` | "Wooden Ladder 02" (`wooden_ladder_02`) | JN_3DPRINTINGNERD | CC0 1.0 |
 
+The rock face and exposed root bank on the opening shore use 3,702 triangles together, down from 5,698. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress. This starts with the existing 512 px textures on the rock face and retains the embedded images byte for byte.
+
+```bash
+node tools/simplify-models.ts 0.65 0.010 public/models/cave/rock_face_a.glb public/models/cave/earth_roots_a.glb
+node tools/compress-models.ts public/models/cave/rock_face_a.glb public/models/cave/earth_roots_a.glb
+```
+
 ### Models by Quaternius and Kay Lousberg from Poly Pizza
 
 Poly Pizza (https://poly.pizza) lists each model below with the licence CC0 1.0 and the author named in the row; the page of the model is the link in the row. The licence texts are in [licenses/Poly-Pizza-Quaternius-CC0.txt](licenses/Poly-Pizza-Quaternius-CC0.txt) and [licenses/Poly-Pizza-Kay-Lousberg-CC0.txt](licenses/Poly-Pizza-Kay-Lousberg-CC0.txt).
