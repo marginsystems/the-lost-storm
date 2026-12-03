@@ -568,6 +568,13 @@ node tools/simplify-models.ts 0.55 0.007 public/models/cave/giant_ribs.glb
 node tools/compress-models.ts public/models/cave/ribcage.glb public/models/cave/bone_a.glb public/models/cave/giant_ribs.glb
 ```
 
+The old pickaxe, wooden ladder, and stacked sacks use 2,988 triangles together, down from 5,186. Start with the compressed originals in commit `33fd6aa`, apply one simplification pass, then recompress. Keep their existing entries in `data/footprints.json`.
+
+```bash
+node tools/simplify-models.ts 0.55 0.008 public/models/cave/pickaxe_old.glb public/models/cave/ladder_wood.glb public/models/cave/sacks_stack.glb
+node tools/compress-models.ts public/models/cave/pickaxe_old.glb public/models/cave/ladder_wood.glb public/models/cave/sacks_stack.glb
+```
+
 ### Scans from Poly Haven
 
 | File | Poly Haven asset | Authors | Licence |
