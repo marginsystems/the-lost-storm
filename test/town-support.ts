@@ -2,7 +2,7 @@ import type { Content, LineDef, NpcDef, TalkDef, ZoneDef } from '../sim/content/
 import { HUB_ZONE, OUTPOST_ZONE, roadAct } from './road-support.ts';
 
 function talk(id: string, once: boolean, count: number): TalkDef {
-  return { id, once, when: [], lines: Array.from({ length: count }, (_: unknown, index: number): string => `${id}_${index + 1}`) };
+  return { id, once, pick: false, when: [], lines: Array.from({ length: count }, (_: unknown, index: number): string => `${id}_${index + 1}`) };
 }
 
 function person(id: string, name: string, talks: readonly TalkDef[]): NpcDef {

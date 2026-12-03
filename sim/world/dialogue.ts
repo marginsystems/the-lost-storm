@@ -1,5 +1,6 @@
 import type { LineDef, NpcDef, TalkDef, ZoneNpc } from '../content/types.ts';
 import { DEGREES_TO_RADIANS, facingOf } from '../math.ts';
+import { pickLine } from './chatter.ts';
 import { allHold } from './conditions.ts';
 import { spokenLine } from './glitch-word.ts';
 import { besideFirst } from './party.ts';
@@ -58,7 +59,13 @@ export function canReplay(world: World): boolean {
 }
 
 function retold(talks: readonly TalkDef[]): TalkDef {
-  return { id: talks.map((talk: TalkDef): string => talk.id).join(DIALOGUE.retold), once: false, when: [], lines: talks.flatMap((talk: TalkDef): readonly string[] => talk.lines) };
+  return { id: talks.map((talk: TalkDef): string => talk.id).join(DIALOGUE.retold), once: false, pick: false, when: [], lines: talks.flatMap((talk: TalkDef): readonly string[] => talk.lines) };
+}
+
+function picked(world: World, def: NpcDef, talk: TalkDef): TalkDef {
+  const pools: (readonly string[])[] = def.talks.filter((own: TalkDef): boolean => own.pick && allHold(world, own.when)).map((own: TalkDef): readonly string[] => own.lines);
+  const line: LineDef | null = pickLine(world, def.id, pools);
+  return line === null ? talk : { ...talk, lines: [line.id] };
 }
 
 function say(world: World, dialogue: DialogueState): void {
@@ -81,7 +88,8 @@ export function openDialogue(world: World, npc: NpcState): void {
   closeDialogue(world, false);
   const fresh: TalkDef | null = nextTalk(world, npc.def);
   const again: TalkDef[] = fresh === null ? replayable(world, npc.def) : [];
-  const talk: TalkDef | null = fresh ?? (again.length > 0 ? retold(again) : null);
+  const told: TalkDef | null = fresh ?? (again.length > 0 ? retold(again) : null);
+  const talk: TalkDef | null = told !== null && told.pick ? picked(world, npc.def, told) : told;
   if (talk === null) return;
   const toward = { x: world.player.pos.x - npc.pos.x, z: world.player.pos.z - npc.pos.z };
   if (Math.hypot(toward.x, toward.z) > 1e-3) {

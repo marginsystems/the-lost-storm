@@ -62,7 +62,7 @@ void test('the pin is hidden while the hero is talking to its bearer', (): void 
 
 void test('anyone with a once talk waiting carries the pin, from the data alone', (): void => {
   const trader: NpcDef = must(SHIPPED.npcs.get('warden_trader'), 'the trader');
-  const news: TalkDef = { id: 'trader_news', once: true, when: [], lines: trader.talks[0]?.lines ?? [] };
+  const news: TalkDef = { id: 'trader_news', once: true, pick: false, when: [], lines: trader.talks[0]?.lines ?? [] };
   const content: Content = { ...SHIPPED, npcs: new Map([...SHIPPED.npcs, [trader.id, { ...trader, talks: [news, ...trader.talks] }]]) };
   const world: World = atTheFire(content);
   assert.ok(pinnedPeople(world).includes('warden_trader'));

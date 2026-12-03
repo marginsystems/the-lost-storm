@@ -923,11 +923,132 @@
     ],
     "talks": [
       {
+        "id": "warden_lookout_broke_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 50,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_lookout_broke"
+        ]
+      },
+      {
+        "id": "warden_lookout_rich_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 3000
+          }
+        ],
+        "lines": [
+          "warden_lookout_rich"
+        ]
+      },
+      {
+        "id": "warden_lookout_bag_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "bag",
+            "freeAtMost": 3
+          }
+        ],
+        "lines": [
+          "warden_lookout_bag"
+        ]
+      },
+      {
+        "id": "warden_lookout_fresh_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 4,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_lookout_fresh"
+        ]
+      },
+      {
+        "id": "warden_lookout_deep_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "warden_lookout_deep"
+        ]
+      },
+      {
+        "id": "warden_lookout_keeper_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "defeated",
+            "monster": "ledger_keeper"
+          }
+        ],
+        "lines": [
+          "warden_lookout_keeper"
+        ]
+      },
+      {
+        "id": "warden_lookout_wight_man_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_lookout_wight_man"
+        ]
+      },
+      {
+        "id": "warden_lookout_wight_woman_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_lookout_wight_woman"
+        ]
+      },
+      {
         "id": "warden_lookout_talk",
         "once": false,
+        "pick": true,
         "when": [],
         "lines": [
-          "warden_lookout_ahead"
+          "warden_lookout_ahead",
+          "warden_lookout_quiet",
+          "warden_lookout_lantern",
+          "warden_lookout_edge",
+          "warden_lookout_counted",
+          "warden_lookout_awake",
+          "warden_lookout_storm"
         ]
       }
     ]

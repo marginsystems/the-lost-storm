@@ -162,7 +162,7 @@ void test('an npc, its conversations, its lines and its placement are data only'
   assert.deepEqual(contentProblems(content), []);
   const pedlar: NpcDef = must(content.npcs.get('pedlar'), 'pedlar');
   assert.equal(pedlar.title, 'The Seller');
-  assert.deepEqual(pedlar.talks, extraNpc.talks.map((entry) => ({ ...entry, when: [] })));
+  assert.deepEqual(pedlar.talks, extraNpc.talks.map((entry) => ({ ...entry, pick: false, when: [] })));
   assert.deepEqual(content.lines.get('pedlar_hello_2'), { id: 'pedlar_hello_2', speaker: 'pedlar', text: 'Or do not.' });
   assert.deepEqual(must(content.zones.get('waystation'), 'town').npcs.at(-1), { npc: 'pedlar', x: 22, z: 16, facingDegrees: 90, when: [], leave: 0 });
   const town = worldIn(content, 'waystation', 3);

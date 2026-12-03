@@ -11,6 +11,7 @@ export interface LineDef {
 export interface TalkDef {
   readonly id: string;
   readonly once: boolean;
+  readonly pick: boolean;
   readonly when: readonly Condition[];
   readonly lines: readonly string[];
 }

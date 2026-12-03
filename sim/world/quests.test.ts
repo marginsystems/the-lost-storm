@@ -50,7 +50,7 @@ function during(objective: string): Condition[] {
 }
 
 function unconditional(def: NpcDef): NpcDef {
-  return { ...def, talks: def.talks.map((talk: TalkDef): TalkDef => ({ id: talk.id, once: talk.once, when: [], lines: talk.lines })) };
+  return { ...def, talks: def.talks.map((talk: TalkDef): TalkDef => ({ id: talk.id, once: talk.once, pick: talk.pick, when: [], lines: talk.lines })) };
 }
 
 function staged(): Content {
@@ -197,8 +197,8 @@ void test('an exit with a requirement refuses travel with its hint until the con
 
 void test('a conversation with a condition is offered only while the condition holds', (): void => {
   const world: World = createWorld(staged(), { seed: 7, save: null });
-  const guide: NpcDef = { ...KEEPER, id: 'guide', talks: [{ id: 'guide_wake', once: true, when: during('ask'), lines: ['keeper_first_1'] }, { id: 'guide_idle', once: false, when: [], lines: ['keeper_idle_1'] }] };
-  const runner: NpcDef = { ...COURIER, id: 'runner', talks: [{ id: 'runner_first', once: true, when: during('go'), lines: ['courier_first_1'] }, { id: 'runner_idle', once: false, when: [], lines: ['courier_idle_1'] }] };
+  const guide: NpcDef = { ...KEEPER, id: 'guide', talks: [{ id: 'guide_wake', once: true, pick: false, when: during('ask'), lines: ['keeper_first_1'] }, { id: 'guide_idle', once: false, pick: false, when: [], lines: ['keeper_idle_1'] }] };
+  const runner: NpcDef = { ...COURIER, id: 'runner', talks: [{ id: 'runner_first', once: true, pick: false, when: during('go'), lines: ['courier_first_1'] }, { id: 'runner_idle', once: false, pick: false, when: [], lines: ['courier_idle_1'] }] };
   assert.equal(nextTalk(world, guide)?.id, 'guide_wake');
   assert.equal(nextTalk(world, runner)?.id, 'runner_idle');
   world.player.quests = { errand: 1 };

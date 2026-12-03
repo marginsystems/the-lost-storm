@@ -360,7 +360,10 @@ function talk(value: unknown, where: string): TalkDef {
   const source: Fields = fields(value, where);
   const lines: string[] = textList(source, 'lines', where);
   if (lines.length === 0) throw new ContentError(`${where}.lines`, 'a conversation needs at least one line');
-  return { id: text(source, 'id', where), once: flag(source, 'once', where), when: conditions(source, 'when', where), lines };
+  const once: boolean = flag(source, 'once', where);
+  const pick: boolean = source['pick'] === undefined ? false : flag(source, 'pick', where);
+  if (once && pick) throw new ContentError(`${where}.pick`, 'a conversation told once is told whole, not picked from');
+  return { id: text(source, 'id', where), once, pick, when: conditions(source, 'when', where), lines };
 }
 
 function npc(value: unknown, where: string): NpcDef {

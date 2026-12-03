@@ -9,6 +9,7 @@ import type { Vec2 } from '../math.ts';
 import { distance, facingOf } from '../math.ts';
 import { createRng, pickWeighted } from '../rng.ts';
 import { countOf, fits, moveStack, placeIn } from '../stacks.ts';
+import { pickLine } from './chatter.ts';
 import { allHold } from './conditions.ts';
 import { hasNews, openDialogue } from './dialogue.ts';
 import type { FlaskDef } from '../content/flasks.ts';
@@ -96,20 +97,9 @@ function open(world: World, kind: ServiceKind, owner: string, anchor: Vec2): voi
   if (kind === 'vendor') vendorStock(world, owner);
 }
 
-function freshPools(world: World, speaker: string, pools: readonly (readonly string[])[]): readonly (readonly string[])[] {
-  const last: string | undefined = world.lastSaid[speaker];
-  const kept: (readonly string[])[] = pools.map((pool: readonly string[]): readonly string[] => pool.filter((id: string): boolean => id !== last)).filter((pool: readonly string[]): boolean => pool.length > 0);
-  return kept.length > 0 ? kept : pools.filter((pool: readonly string[]): boolean => pool.length > 0);
-}
-
 function sayFrom(world: World, speaker: string, pools: readonly (readonly string[])[]): void {
-  const fresh: readonly (readonly string[])[] = freshPools(world, speaker, pools);
-  const pool: readonly string[] | undefined = fresh[fresh.length > 1 ? world.rng.int(0, fresh.length - 1) : 0];
-  const lineId: string | undefined = pool === undefined ? undefined : pool[pool.length > 1 ? world.rng.int(0, pool.length - 1) : 0];
-  const line: LineDef | undefined = lineId === undefined ? undefined : world.content.lines.get(lineId);
-  if (line === undefined) return;
-  world.lastSaid[speaker] = line.id;
-  world.events.push({ type: 'bark', speaker, line });
+  const line: LineDef | null = pickLine(world, speaker, pools);
+  if (line !== null) world.events.push({ type: 'bark', speaker, line });
 }
 
 export function greetingPools(world: World, def: NpcDef): readonly (readonly string[])[] {
