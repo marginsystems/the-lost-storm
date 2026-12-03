@@ -76,6 +76,8 @@ interface PickBox {
 
 export type LoadNeeds = (needs: CharacterNeeds) => Promise<void>;
 
+export type FloorAt = (x: number, z: number) => number;
+
 export interface OthersOptions {
   readonly scene: Scene;
   readonly library: CharacterLibrary;
@@ -91,7 +93,7 @@ export interface OthersOptions {
 
 export interface Others {
   handle(event: LiveEvent): void;
-  update(dt: number, floor: number): void;
+  update(dt: number, floorAt: FloorAt): void;
   clear(): void;
   count(): number;
   playerAt(point: ScreenPoint): string | null;
@@ -402,10 +404,10 @@ export function createOthers(options: OthersOptions): Others {
           return;
       }
     },
-    update(dt: number, floor: number): void {
+    update(dt: number, floorAt: FloorAt): void {
       sight.refresh();
       const now: number = options.clock();
-      const show = (figure: Figure, pose: TrackPose): number => {
+      const show = (figure: Figure, pose: TrackPose, floor: number): number => {
         figure.presence.value = fadeToward(figure.presence.value, figure.presence.target, dt);
         const presence: number = figure.presence.value;
         figure.ghost.dissolve.value = 1 - presence;
@@ -420,15 +422,16 @@ export function createOthers(options: OthersOptions): Others {
         if (tracked === null) continue;
         if (other.here) redress(other, tracked.facing);
         const pose: TrackPose = gesture(other, other.track.head, dt, tracked);
+        const floor: number = floorAt(pose.x, pose.z);
         other.shown.value = fadeToward(other.shown.value, other.shown.target, dt);
         for (let index: number = other.old.length - 1; index >= 0; index -= 1) {
           const figure: Figure | undefined = other.old[index];
-          if (figure === undefined || show(figure, pose) > OTHERS.hiddenBelow) continue;
+          if (figure === undefined || show(figure, pose, floor) > OTHERS.hiddenBelow) continue;
           disposeFigure(figure);
           other.old.splice(index, 1);
         }
         const figure: Figure | null = other.figure;
-        const presence: number = figure === null ? 0 : show(figure, pose);
+        const presence: number = figure === null ? 0 : show(figure, pose, floor);
         other.ground = { x: pose.x, z: pose.z };
         const shown: number = Math.min(other.shown.value, presence);
         other.pickable = false;

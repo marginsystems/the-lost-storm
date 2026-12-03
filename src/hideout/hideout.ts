@@ -6,6 +6,7 @@ import type { World } from '../../sim/world/types.ts';
 import { createBrowserHideoutServer } from '../backend/browser.ts';
 import type { HideoutServer } from '../backend/browser.ts';
 import type { Timers } from '../backend/backend.ts';
+import { othersFloor } from './hideout-floor.ts';
 import { createWayfarerTrip } from './wayfarer-trip.ts';
 import type { WayfarerTrip } from './wayfarer-trip.ts';
 import type { LiveEvent, Stand } from '../backend/live.ts';
@@ -244,7 +245,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       }
       trip.frame(stand, performance.now(), drawn !== world.zone);
       drawn = world.zone;
-      others.update(dt, world.zone.floorHeight);
+      others.update(dt, othersFloor(world));
       menu.frame(inHideout, world.player.pos);
     },
     playerAt: (x: number, y: number): string | null => (current?.zone.id === LIVE_ZONE ? others.playerAt({ x, y }) : null),
