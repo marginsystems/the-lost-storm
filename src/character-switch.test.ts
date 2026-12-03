@@ -83,11 +83,11 @@ void test('a switch takes the character the store now holds into the same world'
   assert.deepEqual(heard, ['known', 'reread', `dress ${world.player.hero}`]);
 });
 
-void test('a switch to a character not yet woken starts a fresh world with no hero chosen', async (): Promise<void> => {
+void test('a switch to a character not yet woken starts a fresh world standing as the first hero', async (): Promise<void> => {
   const { world, pick, switcher, heard } = rig();
   await switcher.switched();
   assert.equal(world.player.level, 1);
-  assert.equal(pick.chosen, content.player.heroes.length < 2 ? content.player.hero.id : null);
+  assert.equal(pick.chosen, content.player.hero.id);
   assert.equal(heard[0], 'fresh');
 });
 

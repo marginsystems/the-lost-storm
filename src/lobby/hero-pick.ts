@@ -18,7 +18,7 @@ export interface HeroPickParts {
 }
 
 export interface HeroPick {
-  readonly chosen: string | null;
+  readonly chosen: string;
   reset(chosen: string | null): void;
   choice(): HeroChoice | null;
   look(): LobbyLook;
@@ -28,30 +28,31 @@ export interface HeroPick {
 }
 
 export function createHeroPick(parts: HeroPickParts): HeroPick {
-  let chosen: string | null = parts.chosen;
+  let picked: string | null = parts.chosen;
   let previewed: string | null = null;
-  const situation = (): HeroSituation => ({ standing: parts.standing(), chosen, entered: parts.entered() });
+  const current = (): string => picked ?? parts.content.player.hero.id;
+  const situation = (): HeroSituation => ({ standing: parts.standing(), chosen: current(), entered: parts.entered() });
   const choice = (): HeroChoice | null => heroChoice(parts.content, situation());
   return {
-    get chosen(): string | null {
-      return chosen;
+    get chosen(): string {
+      return current();
     },
     reset(next: string | null): void {
-      chosen = next;
+      picked = next;
       previewed = null;
     },
     choice,
     look(): LobbyLook {
-      const shown: string | null = shownHero(choice(), previewed) ?? chosen;
-      return { equipped: parts.standing().equipped, rig: heroRig(parts.content, shown), veiled: shown === null };
+      const shown: string = shownHero(choice(), previewed) ?? current();
+      return { equipped: parts.standing().equipped, rig: heroRig(parts.content, shown) };
     },
     async choose(id: string): Promise<void> {
-      if (id === chosen || heroLocked(situation())) return;
-      chosen = id;
+      if (id === picked || heroLocked(situation())) return;
+      picked = id;
       parts.keep(id);
       parts.restage();
       await parts.load(id);
-      if (chosen !== id) return;
+      if (picked !== id) return;
       parts.restage();
       await parts.settled();
     },
@@ -64,7 +65,7 @@ export function createHeroPick(parts: HeroPickParts): HeroPick {
       if (previewed === id) parts.restage();
     },
     body(): NameBody | null {
-      return nameBodyOf(parts.content, chosen);
+      return nameBodyOf(parts.content, picked);
     },
   };
 }

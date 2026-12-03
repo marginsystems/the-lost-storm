@@ -45,7 +45,7 @@ export function createCharacterSwitch(deps: CharacterSwitchDeps): CharacterSwitc
       deps.titleBar.current = world.player.bar;
       deps.forget(next !== null);
       for (const reread of deps.rereads) reread();
-      await deps.dress(deps.pick.chosen ?? world.player.hero).catch((error: unknown): void => {
+      await deps.dress(deps.pick.chosen).catch((error: unknown): void => {
         warnInConsole(`Loading the body of the chosen character failed: ${String(error)}`);
       });
     },

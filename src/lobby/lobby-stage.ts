@@ -112,7 +112,6 @@ export function lobbyFraming(width: number, height: number): Framing {
 export interface LobbyLook {
   readonly equipped: Equipment;
   readonly rig: string;
-  readonly veiled: boolean;
 }
 
 export function coverShare(radius: number, plateau: number): number {
@@ -424,7 +423,6 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   const dress = (look: LobbyLook): void => {
     wanted = look;
     if (hero === null) {
-      if (look.veiled) presence.x = 0;
       const made: RigInstance | null = stand(look.rig);
       if (made !== null) wear(made, look);
       return;
@@ -444,7 +442,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   };
 
   const stepPresence = (dt: number): void => {
-    const shown: number = Math.min(1, Math.max(0, stepSpring(presence, wanted?.veiled === true || gate.hold === 'presence' ? 0 : 1, LOBBY_STAGE.presenceSpring.freq, LOBBY_STAGE.presenceSpring.damping, dt)));
+    const shown: number = Math.min(1, Math.max(0, stepSpring(presence, gate.hold === 'presence' ? 0 : 1, LOBBY_STAGE.presenceSpring.freq, LOBBY_STAGE.presenceSpring.damping, dt)));
     lights.shadows(shown);
     shadowMesh?.scale.setScalar(Math.max(LOBBY_STAGE.presenceGone, shown));
     if (hero === null) return;

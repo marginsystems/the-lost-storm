@@ -5,6 +5,7 @@ import type { Content } from '../../sim/content/types.ts';
 import { heroRig } from '../../sim/hero.ts';
 import type { HeroStanding } from '../../sim/hero.ts';
 import { emptyEquipment } from '../../sim/items.ts';
+import { canEnter } from './hero-choice.ts';
 import { createHeroPick } from './hero-pick.ts';
 import type { HeroPick } from './hero-pick.ts';
 
@@ -44,14 +45,18 @@ function probe(chosen: string | null): Probe {
   return made;
 }
 
-void test('a new character stands veiled until a hero is previewed or picked, and the pick is kept and shown', async (): Promise<void> => {
+void test('a new character stands as the first hero, ready to enter, and names are drawn for either until a hero is picked', async (): Promise<void> => {
   const made: Probe = probe(null);
-  assert.equal(made.pick.look().veiled, true);
+  const first: string = content.player.hero.id;
+  assert.equal(made.pick.chosen, first);
+  assert.deepEqual(made.pick.look(), { equipped: emptyEquipment(), rig: heroRig(content, first) });
+  assert.equal(canEnter(made.pick.choice()), true);
   assert.equal(made.pick.body(), null);
+  assert.deepEqual(made.kept, []);
   await made.pick.preview('woman');
-  assert.deepEqual(made.pick.look(), { equipped: emptyEquipment(), rig: heroRig(content, 'woman'), veiled: false });
+  assert.deepEqual(made.pick.look(), { equipped: emptyEquipment(), rig: heroRig(content, 'woman') });
   await made.pick.preview(null);
-  assert.equal(made.pick.look().veiled, true);
+  assert.equal(made.pick.look().rig, heroRig(content, first));
   await made.pick.choose('woman');
   assert.equal(made.pick.chosen, 'woman');
   assert.deepEqual(made.kept, ['woman']);
