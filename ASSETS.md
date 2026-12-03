@@ -493,6 +493,16 @@ node tools/simplify-models.ts 0.72 0.008 public/models/world/still_figure.glb pu
 node tools/compress-models.ts public/models/world/still_figure.glb public/models/world/still_figure_bowed.glb
 ```
 
+The great door mesh goes from 4,076 to 3,904 triangles. The large rubble heap goes from 1,904 to 1,800 triangles. The small rubble heap goes from 1,024 to 920 triangles. Together they use 6,624 triangles, down from 7,004. The road builder supplies the great door mesh and the environment builder supplies the rubble. The commands below rebuild all three from source. To reproduce the recorded counts from the compressed GLBs in commit `a3ff580`, begin with the simplify command.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_road.py -- "$PWD/public/models/world" only=great_doors
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=rubble_large,rubble_small
+node tools/compress-models.ts public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
+node tools/simplify-models.ts 0.68 0.011 public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
+node tools/compress-models.ts public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
+```
+
 ## Props from Poly Haven
 
 Scanned models from polyhaven.com, all CC0. `blender/import_polyhaven.py` keeps the objects named in `blender/polyhaven.json`, reduces each to the triangle count given there, moves its origin to the middle of its base, shrinks its textures to 256 or 512 pixels and writes one `.glb` with WebP textures. Scale is unchanged; `data/props.json` sets the size in the game. The shipped chair, dead log and fifth rock in Rock Moss Set 01 omit their source images. Each use in `data/props.json` assigns a shared surface to the named material.
