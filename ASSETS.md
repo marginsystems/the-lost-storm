@@ -234,6 +234,8 @@ node tools/build-creature.ts <Goleling.glb from Poly Pizza> public/models/creatu
 node tools/build-creature.ts <Demon.glb from Poly Pizza> public/models/creatures/imp.glb public/models/animations/imp
 node tools/build-creature.ts <Armabee.glb from Poly Pizza> public/models/creatures/beetle.glb public/models/animations/beetle
 node tools/compress-models.ts public/models/creatures/{serpent,golem,imp,beetle}.glb public/models/animations/{serpent,golem,imp,beetle}/*.glb
+node tools/simplify-models.ts 0.78 0.0045 public/models/creatures/imp.glb public/models/creatures/golem.glb
+node tools/compress-models.ts public/models/creatures/imp.glb public/models/creatures/golem.glb
 ```
 
 The Drifter body goes from 3,296 to 2,602 triangles. The Beetle body goes from 2,280 to 1,966 triangles. Together they use 4,568 triangles, down from 5,576. For the mesh-only pass, start with these compressed GLBs from commit `a3ff580`. The source build above writes and compresses each body and its clips. Finish a source rebuild by applying the commands below to the two compressed bodies.
@@ -289,6 +291,8 @@ node tools/compress-models.ts public/models/props/new_prop.glb
 ```
 
 The worn pieces were thinned once with `tools/simplify-models.ts <ratio> <error> <files>` (meshoptimizer's simplifier with the normals, texture coordinates and skin weights as weights, borders locked so the parts still meet and the UV seams stay), then compressed again with `compress-models.ts`. Triangle counts before and after, with the ratio asked for each file: `wear/{man,woman}/ranger.glb` 27,000 to 14,900 (0.55), `peasant.glb` 12,900 and 13,600 to 7,300 and 7,500 (0.55), `hair.glb` 10,200 to 6,300 (0.6), `headgear.glb` 14,700 to 7,600 (0.5), `charms.glb` 35,300 to 10,500 and 10,800 (0.4, most of it was the cord of each charm). Running it again thins the file again, so start from the originals in git history when changing a ratio.
+
+In `imp.glb`, the Demon mesh goes from 6,200 to 4,892 triangles and the Trident goes from 512 to 398. The complete Imp asset goes from 6,712 to 5,290 triangles. The Golem goes from 3,696 to 2,890 triangles. The two files use 8,180 triangles, down from 10,408. For the mesh-only pass, start with these compressed GLBs from commit `a3ff580`. The source build above includes the creature mesh pass after the first compression.
 
 `characters/skeleton.glb` was thinned the same way (15,679 to 8,373 triangles, ratio 0.5). Textures that are large for how small a model is on screen are halved with `node tools/shrink-textures.ts 512 <files>`, which resizes every embedded image whose longer edge is over 512 and writes it back as WebP: `characters/skeleton.glb` (one 1024 texture) and `cave/{earth_roots_b,boulder_large,rock_face_a,rock_face_b,scree_shards,basket_lidded,rock_chunk_a,rock_chunk_b}.glb`. `cave/earth_roots_a.glb` keeps its 1024 textures.
 
