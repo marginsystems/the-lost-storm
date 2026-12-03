@@ -117,6 +117,5 @@
     "max": 1,
     "table": [{"moment":"children_at_play","weight":2},{"moment":"market_street","weight":1}],
     "sure": []
-  },
-  "packReturn": {"after":110,"away":26}
+  }
 }

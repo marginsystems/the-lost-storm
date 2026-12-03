@@ -1202,10 +1202,6 @@
         "clear": 1.4
       }
     ],
-    "packReturn": {
-      "after": 90,
-      "away": 30
-    },
     "surge": null,
     "ambience": {
       "background": "#060505",

@@ -485,10 +485,6 @@
         }
       }
     ],
-    "packReturn": {
-      "after": 90,
-      "away": 30
-    },
     "surge": null,
     "ambience": {
       "background": "#07080b",

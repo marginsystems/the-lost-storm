@@ -13,7 +13,6 @@
     {"type":"open","props":["cave_puddle_a","cave_puddle_b","cave_moss_a","cave_moss_b","cave_pebble_bed"],"count":30,"clump":4,"spread":2.6,"size":{"least":0.8,"most":1.25},"clear":1.4},
     {"type":"open","props":["lava_ash_drift_a","lava_ash_drift_b","lava_crust_patch"],"count":34,"clump":3,"spread":2.4,"size":{"least":0.8,"most":1.3},"clear":1.4}
   ],
-  "packReturn": {"after":90,"away":30},
   "surge": null,
   "ambience": {"background":"#060505","abyss":"#020202","fogNear":38,"fogFar":90,"skyColor":"#8a8478","groundColor":"#3a2a22","skyIntensity":5,"keyColor":"#d9cfb0","keyIntensity":2.8},
   "weather": {"lightning":null,"rain":0,"wet":0.12,"mistWall":null,"embers":0.2},

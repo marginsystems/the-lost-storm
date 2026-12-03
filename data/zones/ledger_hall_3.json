@@ -7,7 +7,6 @@
   "scatter": [
     {"type":"around","props":["rubble_chip","rubble_shard"],"anchors":["hall_column_broken","hall_column_fallen","hall_rubble_large","hall_loose_blocks"],"each":10,"spread":0.8,"size":{"least":0.9,"most":1.2}}
   ],
-  "packReturn": {"after":90,"away":30},
   "surge": null,
   "ambience": {"background":"#07080b","abyss":"#030305","fogNear":36,"fogFar":96,"skyColor":"#8494b4","groundColor":"#1e2129","skyIntensity":4.6,"keyColor":"#a8b8d8","keyIntensity":1.7},
   "weather": {"lightning":null,"rain":0,"wet":0.05,"mistWall":null},

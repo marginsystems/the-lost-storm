@@ -107,6 +107,5 @@
   "markerSurfaces": {"stone":"lichen_stone"},
   "ambience": {"background":"#24383b","abyss":"#101b20","fogNear":17,"fogFar":58,"skyColor":"#8cb4b9","groundColor":"#294248","skyIntensity":4.9,"keyColor":"#d5e8c4","keyIntensity":3.2},
   "weather": {"rain":0.34,"wet":0.62,"lightning":null,"mistWall":null},
-  "heroLight": {"strength":13,"radius":20,"height":7,"falloff":1,"rim":0.42},
-  "packReturn": {"after":120,"away":26}
+  "heroLight": {"strength":13,"radius":20,"height":7,"falloff":1,"rim":0.42}
 }

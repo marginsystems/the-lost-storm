@@ -120,6 +120,5 @@
   "markerSurfaces": {"stone":"hall_marble"},
   "ambience": {"background":"#231d29","abyss":"#110e16","fogNear":12,"fogFar":46,"skyColor":"#9fa4c8","groundColor":"#4c3830","skyIntensity":2.9,"keyColor":"#f5c49a","keyIntensity":2.5},
   "weather": {"rain":0,"wet":0.14,"lightning":null,"mistWall":null},
-  "heroLight": {"strength":18,"radius":20,"height":7,"falloff":1,"rim":0.42},
-  "packReturn": {"after":115,"away":27}
+  "heroLight": {"strength":18,"radius":20,"height":7,"falloff":1,"rim":0.42}
 }

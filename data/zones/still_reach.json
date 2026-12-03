@@ -11,7 +11,6 @@
     {"type":"open","props":["still_ash_bed","still_pebble_bed"],"count":30,"clump":4,"spread":2.6,"size":{"least":0.8,"most":1.25},"clear":1.4},
     {"type":"around","props":["still_ash_bed","still_pebble_bed"],"anchors":["still_spire","still_rock_chunk_a","still_rock_chunk_b","still_boulder"],"each":1,"spread":1.4,"size":{"least":0.8,"most":1.2}}
   ],
-  "packReturn": {"after":90,"away":30},
   "surge": null,
   "ambience": {"background":"#3c4248","abyss":"#24282c","fogNear":18,"fogFar":64,"skyColor":"#a4aeb8","groundColor":"#5c636a","skyIntensity":5.6,"keyColor":"#d8dfe6","keyIntensity":3.2},
   "weather": {"lightning":null,"rain":0,"wet":0.12,"mistWall":null},

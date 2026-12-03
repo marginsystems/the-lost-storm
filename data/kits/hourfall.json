@@ -363,7 +363,6 @@
         }
       }
     ],
-    "packReturn": {"after": 90, "away": 30},
     "surge": null,
     "ambience": {"background": "#050506", "abyss": "#020203", "fogNear": 40, "fogFar": 88, "skyColor": "#5a6676", "groundColor": "#2e2620", "skyIntensity": 4.4, "keyColor": "#c4b49e", "keyIntensity": 3.4},
     "weather": {"lightning": null, "rain": 0, "wet": 0.25, "mistWall": null},

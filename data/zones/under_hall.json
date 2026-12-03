@@ -1579,7 +1579,6 @@
     {"x":74,"z":24,"members":[{"monster":"bone_sentinel","count":1},{"monster":"risen_thrall","count":3}],"level":9},
     {"x":290,"z":384,"members":[{"monster":"bone_sentinel","count":1},{"monster":"risen_thrall","count":3}],"level":11}
   ],
-  "packReturn": {"after":90,"away":30},
   "surge": null,
   "exits": [
     {"id":"lair","x":141.6,"z":18.4,"radius":2.2,"to":"keepers_gate","toExit":"under","arrival":{"x":136.6,"z":23.4},"requires":[]},

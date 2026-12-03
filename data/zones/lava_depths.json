@@ -11,7 +11,6 @@
     {"type":"open","props":["lava_chain_coil","lava_pickaxe_heads","lava_spear_down"],"count":12,"clump":1,"spread":0,"size":{"least":0.9,"most":1.1},"clear":1.5},
     {"type":"around","props":["lava_ash_drift_a","lava_ash_drift_b"],"anchors":["basalt_spire","lava_chunk_a","lava_chunk_b","lava_scree","lava_glow"],"each":1,"spread":1.4,"size":{"least":0.8,"most":1.2}}
   ],
-  "packReturn": {"after":90,"away":30},
   "surge": null,
   "ambience": {"background":"#080403","abyss":"#1e0703","fogNear":38,"fogFar":86,"skyColor":"#4e5668","groundColor":"#a8481c","skyIntensity":6.6,"keyColor":"#d8a482","keyIntensity":3.5},
   "weather": {"lightning":null,"rain":0,"wet":0,"mistWall":null,"embers":0.7},

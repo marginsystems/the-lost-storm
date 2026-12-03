@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { test } from 'node:test';
 import hourfall from '../../data/kits/hourfall.json' with { type: 'json' };
 import { loadContent } from '../content/content.ts';
@@ -38,4 +40,15 @@ void test('a kit may build rect rooms with rows of props, and rows on round cave
   assert.throws((): CaveKit => readKit({ ...hourfall, shape: { ...hourfall.shape, form: 'rect' }, rows: [{ prop: 'hall_column', step: 6, inset: -1, sides: ['long'] }] }, 'bad'), ContentError);
   assert.throws((): CaveKit => readKit({ ...hourfall, shape: { ...hourfall.shape, form: 'rect' }, rows: [{ prop: 'hall_column', step: 6, inset: 3, sides: ['wall'] }] }, 'bad'), ContentError);
   assert.throws((): CaveKit => readKit({ ...hourfall, shape: { ...hourfall.shape, form: 'oval' } }, 'bad'), ContentError);
+});
+
+void test('no shipped cave kit respawns cleared monster packs in-instance', (): void => {
+  const dir: string = resolve(import.meta.dirname, '../../data/kits');
+  const files: string[] = readdirSync(dir).filter((name: string): boolean => name.endsWith('.json'));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const parsed: CaveKit = readKit(JSON.parse(readFileSync(resolve(dir, file), 'utf8')) as unknown, file);
+    assert.equal(parsed.zone['packReturn'] ?? null, null, `${file} sets packReturn`);
+    assert.equal(parsed.zone['surge'] ?? null, null, `${file} sets surge`);
+  }
 });

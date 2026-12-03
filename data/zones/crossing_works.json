@@ -103,6 +103,5 @@
   "markerSurfaces": {"stone":"cracked_basalt"},
   "ambience": {"background":"#573f37","abyss":"#201516","fogNear":14,"fogFar":66,"skyColor":"#d5a9a5","groundColor":"#493334","skyIntensity":4.7,"keyColor":"#ffdc9e","keyIntensity":3.2},
   "weather": {"rain":0,"wet":0.03,"lightning":null,"mistWall":null,"embers":0.23},
-  "heroLight": {"strength":13,"radius":20,"height":7,"falloff":1,"rim":0.42},
-  "packReturn": {"after":125,"away":27}
+  "heroLight": {"strength":13,"radius":20,"height":7,"falloff":1,"rim":0.42}
 }

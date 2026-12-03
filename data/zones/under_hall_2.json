@@ -11,7 +11,6 @@
     {"type":"open","props":["cave_chain_coil","cave_pickaxe_heads","cave_spear_down"],"count":12,"clump":1,"spread":0,"size":{"least":0.9,"most":1.1},"clear":1.5},
     {"type":"around","props":["cave_moss_a","cave_moss_b","cave_puddle_a"],"anchors":["cave_stalagmite","cave_rock_chunk_a","cave_rock_chunk_b","cave_fire"],"each":1,"spread":1.4,"size":{"least":0.8,"most":1.2}}
   ],
-  "packReturn": {"after":90,"away":30},
   "surge": null,
   "ambience": {"background":"#050506","abyss":"#020203","fogNear":40,"fogFar":88,"skyColor":"#5a6676","groundColor":"#2e2620","skyIntensity":5.8,"keyColor":"#c4b49e","keyIntensity":3.4},
   "weather": {"lightning":null,"rain":0,"wet":0.25,"mistWall":null},

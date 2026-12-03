@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { OUTPOST_CONTENT, OUTPOST_ZONE } from '../../test/road-support.ts';
 import { must } from '../../test/support.ts';
+import { loadContent } from '../content/content.ts';
 import type { Content, ZoneDef, ZonePack } from '../content/types.ts';
 import { createWorld } from './create.ts';
 import { stepPackReturns } from './pack-return.ts';
@@ -91,4 +92,12 @@ void test('a zone without return rules keeps its dead packs dead', (): void => {
   run(world, 200);
   assert.equal(world.monsters.filter((monster: MonsterState): boolean => monster.alive).length, 0);
   assert.equal(world.monsters.length, before);
+});
+
+void test('no shipped zone respawns cleared monster packs while the player stays inside the instance', (): void => {
+  const content: Content = loadContent();
+  for (const zone of content.zones.values()) {
+    assert.equal(zone.packReturn, null, `${zone.id} still respawns cleared packs in-instance`);
+    assert.equal(zone.surge, null, `${zone.id} still spawns surge waves in-instance`);
+  }
 });
