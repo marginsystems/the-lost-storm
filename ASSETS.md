@@ -668,6 +668,13 @@ Poly Pizza (https://poly.pizza) lists each model below with the licence CC0 1.0 
 | `public/models/cave/mushroom_shelf.glb` | "Mushroom Laetiporus" (https://poly.pizza/m/mxDOl0n6zt) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/mushroom_red.glb` | "Mushroom" (https://poly.pizza/m/db1tjMhmiA) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 
+The glowing cave mushrooms go from 880 to 692 triangles, and the stone shards go from 588 to 370. Together they use 1,062 triangles, down from 1,468. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.62 0.011 public/models/cave/mushrooms_grey.glb public/models/cave/shards_grey.glb
+node tools/compress-models.ts public/models/cave/mushrooms_grey.glb public/models/cave/shards_grey.glb
+```
+
 ### Models from Kenney's Graveyard Kit
 
 | File | Source | Author | Licence | Changes |
