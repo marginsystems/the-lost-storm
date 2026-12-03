@@ -706,6 +706,13 @@ Standing stones, arches, spires and steps for the opening area, in `public/model
 
 Both standing stones keep the source material names. The game dresses them in the shared `hall_stone` surface, so their shipped models omit the source images.
 
+The two standing stones and stag statue use 4,830 triangles together, down from 8,790. Start with the compressed originals in commit `33fd6aa`, apply one simplification pass, then recompress. Keep their existing collision outlines in `data/footprints.json`.
+
+```bash
+node tools/simplify-models.ts 0.55 0.008 public/models/shore/standing_stone_slender.glb public/models/shore/standing_stone_broad.glb public/models/shore/statue_stag_plinth.glb
+node tools/compress-models.ts public/models/shore/standing_stone_slender.glb public/models/shore/standing_stone_broad.glb public/models/shore/statue_stag_plinth.glb
+```
+
 ### Scans from Poly Haven
 
 | File | Poly Haven asset | Authors | Licence |
