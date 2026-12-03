@@ -333,6 +333,8 @@ node tools/build-weapons.ts <sources-folder>
 node tools/compress-models.ts public/models/weapons/plain_crossbow.glb public/models/weapons/light_crossbow.glb public/models/weapons/pale_crossbow.glb public/models/weapons/banded_crossbow.glb public/models/weapons/stocked_crossbow.glb public/models/weapons/windlass_crossbow.glb public/models/weapons/heavy_crossbow.glb public/models/weapons/walking_staff.glb public/models/weapons/serpent_staff.glb public/models/weapons/crescent_staff.glb public/models/weapons/antler_staff.glb public/models/weapons/orb_staff.glb public/models/weapons/skull_staff.glb public/models/weapons/crystal_staff.glb public/models/weapons/rootwood_rod.glb public/models/weapons/arming_sword.glb public/models/weapons/short_sword.glb public/models/weapons/side_sword.glb public/models/weapons/silver_dagger.glb public/models/weapons/messer.glb public/models/weapons/gilded_sword.glb public/models/weapons/longsword.glb public/models/weapons/broad_greatsword.glb public/models/weapons/flamberge.glb public/models/weapons/black_longsword.glb
 node tools/simplify-models.ts 0.63 0.010 public/models/weapons/messer.glb public/models/weapons/broad_greatsword.glb public/models/weapons/flamberge.glb
 node tools/compress-models.ts public/models/weapons/messer.glb public/models/weapons/broad_greatsword.glb public/models/weapons/flamberge.glb
+node tools/simplify-models.ts 0.68 0.008 public/models/weapons/light_crossbow.glb public/models/weapons/banded_crossbow.glb public/models/weapons/pale_crossbow.glb
+node tools/compress-models.ts public/models/weapons/light_crossbow.glb public/models/weapons/banded_crossbow.glb public/models/weapons/pale_crossbow.glb
 node tools/atlas-model.ts public/models/weapons/heavy_crossbow.glb
 ```
 
@@ -343,6 +345,8 @@ The Warden Broadsword, Gale Repeater, and Longwatch Arbalest use the same attrib
 The Ashwood Stave, Rainmaker, and Warden staff use the same source-build pass. Their meshes go from 15,127 to 11,481 triangles. The compressed originals for these comparisons are in commit `33fd6aa`.
 
 The Tidecut Sabre goes from 3,004 to 1,892 triangles, Riverbreaker from 1,852 to 1,166, and Fordbreaker from 3,066 to 1,930. Together they use 4,988 triangles, down from 7,922. The build commands above simplify the three blades after their first compression, then compress them again. For a rerun of just those two steps, start with the compressed originals in commit `724b4b5`.
+
+The Reed Crossbow goes from 1,616 to 1,138 triangles. The Warden's Arbalest goes from 1,664 to 1,230 triangles. Quietshot goes from 2,808 to 1,908 triangles. Together they use 4,276 triangles, down from 6,088. Start with the compressed files in commit `6ad3564` for a rerun of the simplification pass. The source build commands above include this pass after the first compression.
 
 ## Clothing and armour
 
