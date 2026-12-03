@@ -536,6 +536,9 @@ Rebuild with each asset's 1k glTF download (`https://api.polyhaven.com/files/<as
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --python blender/import_polyhaven.py -- blender/polyhaven.json <downloads> public/models/props
+node tools/compress-models.ts public/models/props/crate_a.glb public/models/props/crate_b.glb
+node tools/simplify-models.ts 0.64 0.012 public/models/props/crate_a.glb public/models/props/crate_b.glb
+node tools/compress-models.ts public/models/props/crate_a.glb public/models/props/crate_b.glb
 ```
 
 For the shipped deadwood meshes, start with the copies in commit `320f7eb` and run one simplification pass per file before recompressing. The fallen tree, dead log, and stump go from 8,549 to 5,331 triangles together. The dead log uses the shared bark surface through `data/props.json`.
@@ -545,6 +548,15 @@ node tools/simplify-models.ts 0.55 0.006 public/models/props/dead_tree_a.glb pub
 node tools/simplify-models.ts 0.55 0.01 public/models/props/stump.glb
 node tools/compress-models.ts public/models/props/dead_tree_a.glb public/models/props/dead_log.glb public/models/props/stump.glb
 ```
+
+The wooden crate goes from 760 to 716 triangles. The tall crate goes from 760 to 646 triangles. The broken cart goes from 1,432 to 1,024 triangles. Together they use 2,386 triangles, down from 2,952. A crate source rebuild uses the Poly Haven block above. To rerun just the crate simplification and recompression commands, take the two compressed crate files from commit `6ad3564`. For the cart, start the commands below with the compressed `broken_cart.glb` from that same commit.
+
+```bash
+node tools/simplify-models.ts 0.64 0.012 public/models/cave/broken_cart.glb
+node tools/compress-models.ts public/models/cave/broken_cart.glb
+```
+
+The crate models serve `crate` and `crate_tall` in zone, moment, and lobby dressing. Their zone placements include the Hideout, Holding Vault, the Landing, and the Next Moment. The cart mesh serves `hideout_cart_wreck`, `cave_cart`, `cave_cart_wreck`, `charred_cart`, and `lava_cart_wreck` in the Hideout, the lobby, Hourfall Caves, Sluice Yard, Crossing Works, and Lava Depths. Compare the two crate shapes and the three cart finishes up close and at gameplay scale. The gameplay captures for this pass cover the Hideout and Holding Vault crates and the cart with plain iron in the Hideout, rusted iron in Hourfall Caves, and charred wood in Crossing Works. The Landing and Next Moment use the same `crate` prop as the Hideout, and the lobby uses the same `crate` and `crate_tall` props as the captures. The lobby cart shares the Hideout cart mesh, surface map, and tint. Sluice Yard uses the same `cave_cart_wreck` prop as Hourfall Caves, and Lava Depths uses the same cart mesh and charred surface map captured in Crossing Works. These captures cover each mesh and material combination used by those placements.
 
 ## Surface textures
 
