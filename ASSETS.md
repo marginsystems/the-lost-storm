@@ -460,6 +460,13 @@ node tools/simplify-models.ts 0.55 0.012 public/models/props/rock_set_1.glb publ
 node tools/compress-models.ts public/models/props/rock_set_1.glb public/models/props/rock_set_2.glb public/models/props/rock_set_4.glb
 ```
 
+The Hideout fire pit goes from 2,374 to 1,470 triangles, the kindling from 1,425 to 1,029, and the long table from 952 to 590. Together they use 3,089 triangles, down from 4,751. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.62 0.010 public/models/props/fire_pit.glb public/models/props/table.glb public/models/props/branches.glb
+node tools/compress-models.ts public/models/props/fire_pit.glb public/models/props/table.glb public/models/props/branches.glb
+```
+
 | File | Poly Haven asset | Authors | Licence |
 |---|---|---|---|
 | `public/models/props/barrel.glb` | "Wooden Barrels 01" (`wooden_barrels_01`) | James Ray Cock | CC0 1.0 |
