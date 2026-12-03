@@ -405,7 +405,7 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 | `public/models/world/standing_clock.glb` | Standing case clock | Built by `blender/build_road.py` | MIT |
 | `public/models/world/standing_clock_tilted.glb` | Leaning standing clock with a cracked face | Built by `blender/build_road.py` | MIT |
 | `public/models/world/statue_base.glb` | Statue base | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/still_figure.glb` | Still figure standing, in a hooded robe | Built from the MakeHuman base body and the "Monks Robe" and "Monks Hood" garments (Donitz, `suits02_cc0.zip`), posed, joined and decimated to about 1400 triangles with the textures dropped. The builder read the MakeHuman-era townsfolk body and wearables, which are no longer in this repository, so the two figures are kept as built and cannot be rebuilt from here | CC0 1.0 |
+| `public/models/world/still_figure.glb` | Still figure standing, in a hooded robe | Built from the MakeHuman base body and the "Monks Robe" and "Monks Hood" garments (Donitz, `suits02_cc0.zip`), posed, joined and decimated to about 1400 triangles with the textures dropped. The builder read the MakeHuman-era townsfolk body and wearables, which are no longer in this repository, so a source rebuild is unavailable. The simplification recipe below starts from the committed meshes | CC0 1.0 |
 | `public/models/world/still_figure_bowed.glb` | Still figure with bowed head, in a hooded robe | Built like `still_figure.glb` with the neck, head and spine turned forward | CC0 1.0 |
 | `public/models/world/sunken_cart.glb` | Cart sunk to its axle | Built by `blender/build_road.py` | MIT |
 | `public/models/world/table_broken.glb` | Broken trestle table | Built by `blender/build_environment.py` | MIT |
@@ -448,6 +448,13 @@ node tools/compress-models.ts public/models/world/hall_column.glb public/models/
 ```
 
 Keep the existing hall column entries in `data/footprints.json` so collision uses the original outlines.
+
+The standing figure in the Stilled Reach goes from 1,380 to 958 triangles, and the bowed figure goes from 1,378 to 954. Together they use 1,912 triangles, down from 2,758. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.72 0.008 public/models/world/still_figure.glb public/models/world/still_figure_bowed.glb
+node tools/compress-models.ts public/models/world/still_figure.glb public/models/world/still_figure_bowed.glb
+```
 
 ## Props from Poly Haven
 
