@@ -132,11 +132,12 @@ node tools/build-headgear.ts
 node tools/compress-models.ts public/models/wear/man/headgear.glb public/models/wear/woman/headgear.glb
 ```
 
-Build the modelled helmets from the Sketchfab downloads in Sources (the GLB with 1k textures of each, in one folder, named as `tools/helmets.json` names them), then thin the two dense ones and compress them all:
+Build the modelled helmets from the Sketchfab downloads in Sources (the GLB with 1k textures of each, in one folder, named as `tools/helmets.json` names them). Apply one simplification pass to each of the listed helmets before compression. The original Spangenhelm and Visored Barbute meshes are in commit `33fd6aa`. Together their four fitted meshes go from 24,606 to 19,502 triangles.
 
 ```bash
 node tools/build-helmets.ts <sources-folder>
 node tools/simplify-models.ts 0.25 0.01 public/models/wear/man/helms/horned_helm.glb public/models/wear/woman/helms/horned_helm.glb public/models/wear/man/helms/war_helm.glb public/models/wear/woman/helms/war_helm.glb
+node tools/simplify-models.ts 0.78 0.002 public/models/wear/man/helms/spangenhelm.glb public/models/wear/woman/helms/spangenhelm.glb public/models/wear/man/helms/visored_barbute.glb public/models/wear/woman/helms/visored_barbute.glb
 node tools/compress-models.ts public/models/wear/man/helms/*.glb public/models/wear/woman/helms/*.glb
 ```
 
