@@ -417,6 +417,13 @@ The walls, pillars, stairs, lamps, furniture, graves, dead trees, houses and sta
 
 The waypoint, the ways down and up and the checkpoint stone are built by `blender/build_markers.py` in the same way. Their moving parts are separate nodes (`focal`, `seal`, `veil`, and the obelisk's `drum` and `crown`, each with an empty `<piece>_fallen` node marking where it lies while the waypoint sleeps), and `data/markers.json` names the parts that light up and the stone the zone's `markerSurfaces` may redress. Rebuild with `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_markers.py -- "$PWD/public/models/world"`, then `node tools/compress-models.ts public/models/world/waypoint.glb public/models/world/waypoint_circle.glb public/models/world/waypoint_obelisk.glb public/models/world/waypoint_columns.glb public/models/world/waypoint_cairn.glb public/models/world/way_up.glb public/models/world/way_down.glb public/models/world/checkpoint_stone.glb`.
 
+The waypoint obelisk goes from 1,182 to 1,094 triangles. The checkpoint stone goes from 840 to 796 triangles. Together they use 1,890 triangles, down from 2,022. Start with the compressed GLBs from commit `420d964`, apply the listed passes once, then recompress. After the source build and compression above, finish the obelisk and checkpoint with the commands below. Twenty-one authored waypoints share the obelisk and sixty-seven checkpoints use the stele. Keep the waypoint obelisk monument entry in `data/footprints.json`. If `tools/prop-footprints.ts` regenerates that file, restore `models/world/waypoint_obelisk.glb#monument` from commit `420d964`.
+
+```bash
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/waypoint_obelisk.glb public/models/world/checkpoint_stone.glb
+node tools/compress-models.ts public/models/world/waypoint_obelisk.glb public/models/world/checkpoint_stone.glb
+```
+
 | File | What it is | Source | Licence |
 |---|---|---|---|
 | `public/models/world/banner.glb` | Hanging banner | Built by `blender/build_environment.py` | MIT |
