@@ -130,9 +130,19 @@ export function stepMeasure(world: World, monster: MonsterState): void {
   monster.beatAt = world.time + phase.beat;
 }
 
+function opening(monster: MonsterState, phase: BossPhase): boolean {
+  return phase.opener !== null && monster.nextSkill?.id === phase.opener;
+}
+
+export function stepMeasureAfter(world: World, monster: MonsterState, cast: SkillDef): void {
+  const phase: BossPhase | null = phaseOf(monster);
+  if (phase !== null && cast.id === phase.opener) return;
+  stepMeasure(world, monster);
+}
+
 export function passOver(world: World, monster: MonsterState): boolean {
   const phase: BossPhase | null = phaseOf(monster);
-  if (phase === null || phase.measure.length === 0 || world.time < monster.beatAt + phase.beat) return false;
+  if (phase === null || phase.measure.length === 0 || opening(monster, phase) || world.time < monster.beatAt + phase.beat) return false;
   stepMeasure(world, monster);
   monster.nextSkill = null;
   return true;

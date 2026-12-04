@@ -18,7 +18,7 @@ import { storyFlagNames, storyProblems } from './story.ts';
 import { bossPackProblems, conditionProblems, roadProblems } from './road.ts';
 import { parseFlasks } from './flasks.ts';
 import { boss, pieceStrikes } from './parse-boss.ts';
-import { combatProblems, fieldDelivery, markDelivery, monsterMod, monsterTraits, reviveDelivery, skillMotion } from './parse-combat.ts';
+import { combatProblems, fieldDelivery, markDelivery, monsterMod, monsterTraits, reviveDelivery, skillHarm, skillMotion } from './parse-combat.ts';
 import { faction, factionProblems } from './parse-factions.ts';
 import { momentLibrary } from './parse-moments.ts';
 import { minion, minionProblems, summonDelivery } from './parse-minions.ts';
@@ -81,7 +81,7 @@ import type {
   ZoneReturn,
   XpGap,
 } from './types.ts';
-import { BODY_MATERIALS, DAMAGE_TYPES, MANA_SHOWS, NAME_STYLES, SKILL_CATEGORIES, SKILL_MOD_FIELDS, STAT_IDS, WEAR_REGIONS } from './types.ts';
+import { BODY_MATERIALS, MANA_SHOWS, NAME_STYLES, SKILL_CATEGORIES, SKILL_MOD_FIELDS, STAT_IDS, WEAR_REGIONS } from './types.ts';
 
 export interface RawContent {
   readonly skills: unknown;
@@ -167,7 +167,6 @@ function skillCombo(value: unknown, where: string): SkillCombo | null {
 
 function skill(value: unknown, where: string): SkillDef {
   const source: Fields = fields(value, where);
-  const damage: Fields = fields(source['damage'], `${where}.damage`);
   return {
     id: text(source, 'id', where),
     form: text(source, 'id', where),
@@ -183,7 +182,7 @@ function skill(value: unknown, where: string): SkillDef {
     scalesWithAttackSpeed: flag(source, 'scalesWithAttackSpeed', where),
     engageRange: numeric(source, 'engageRange', where),
     delivery: delivery(source['delivery'], `${where}.delivery`),
-    damage: { type: damage['type'] === undefined ? 'physical' : choice(damage, 'type', DAMAGE_TYPES, `${where}.damage`), weaponPercent: numeric(damage, 'weaponPercent', where), flatMin: numeric(damage, 'flatMin', where), flatMax: numeric(damage, 'flatMax', where) },
+    ...skillHarm(source, where),
     knockback: numeric(source, 'knockback', where),
     stagger: numeric(source, 'stagger', where),
     shake: numeric(source, 'shake', where),
@@ -509,7 +508,7 @@ export function contentProblems(content: Content): string[] {
     need(content.skills.has(def.skill), `monster ${def.id} uses unknown skill ${def.skill}`);
     need(content.rigs.has(def.rig), `monster ${def.id} uses unknown rig ${def.rig}`);
     animates(`monster ${def.id}`, def.rig, def.skill);
-    for (const phase of def.boss?.phases ?? []) for (const id of [...phase.skills.map((entry: BossSkill): string => entry.skill), ...phase.measure, ...(phase.support === null ? [] : [phase.support])]) animates(`boss ${def.id}`, def.rig, id);
+    for (const phase of def.boss?.phases ?? []) for (const id of [...phase.skills.map((entry: BossSkill): string => entry.skill), ...phase.measure, ...(phase.support === null ? [] : [phase.support]), ...(phase.opener === null ? [] : [phase.opener])]) animates(`boss ${def.id}`, def.rig, id);
     for (const held of def.gear) fits(`monster ${def.id}`, def.rig, held);
     wears(`monster ${def.id}`, def.rig, def.wear);
   }
@@ -669,7 +668,7 @@ export function contentProblems(content: Content): string[] {
     const at: string = `boss ${def.id}`;
     need(content.rarities.some((entry: RarityDef): boolean => entry.id === def.boss?.drop.floor), `${at} drops unknown rarity ${def.boss.drop.floor}`);
     for (const phase of def.boss.phases) {
-      for (const id of [...phase.skills.map((entry: BossSkill): string => entry.skill), ...phase.measure]) need(content.skills.has(id), `${at} uses unknown skill ${id}`);
+      for (const id of [...phase.skills.map((entry: BossSkill): string => entry.skill), ...phase.measure, ...(phase.opener === null ? [] : [phase.opener])]) need(content.skills.has(id), `${at} uses unknown skill ${id}`);
       for (const id of [...phase.holds, ...phase.unseal, ...(phase.anchor === null ? [] : [phase.anchor.monster])]) need(content.monsters.has(id) && id !== def.id, `${at} names unknown piece ${id}`);
     }
     for (const lineId of [...def.boss.barks.aggro, ...def.boss.barks.death, ...def.boss.phases.flatMap((phase: BossPhase): readonly string[] => phase.barks)]) {

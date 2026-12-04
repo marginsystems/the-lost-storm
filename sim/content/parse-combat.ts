@@ -1,11 +1,12 @@
 import type { Fields } from './read.ts';
-import { choice, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList } from './read.ts';
+import { choice, ContentError, each, fields, flag, fraction, nullableText, numeric, positive, text, textList } from './read.ts';
 import type { FollowUp } from './minion-types.ts';
 import type { AlarmDef, BodyCrust, DormantDef, FieldDelivery, GuardDef, MarkDelivery, MonsterElement, MonsterModDef, MonsterPoise, MonsterTrail, ReviveDelivery, ReviveKind, SkillCommit, SkillEchoing, SkillFlare, SkillLeap, SkillTrail, SummonDef, TrailFrom } from './combat-types.ts';
 import { REVIVE_KINDS, TRAIL_FROM } from './combat-types.ts';
 import type { MonsterRank } from './rank-types.ts';
 import { bodyCrust } from './parse-crust.ts';
-import type { BossPhase, Content, MonsterDef, SkillDef } from './types.ts';
+import type { BossPhase, Content, DamageType, MonsterDef, SkillDamage, SkillDef, SkillElement } from './types.ts';
+import { DAMAGE_TYPES, SKILL_ELEMENTS } from './types.ts';
 
 const STEADY: MonsterPoise = { knockback: 1, stagger: 1, resolve: 0 };
 
@@ -62,6 +63,22 @@ function followUp(value: unknown, where: string): FollowUp {
 
 function commit(source: Fields, where: string): SkillCommit {
   return { at: share(source, 'at', where), breakStagger: positive(source, 'breakStagger', where) };
+}
+
+export interface SkillHarm {
+  readonly damage: SkillDamage;
+  readonly element: SkillElement;
+  readonly lifeStrike: number;
+}
+
+export function skillHarm(source: Fields, where: string): SkillHarm {
+  const damage: Fields = fields(source['damage'], `${where}.damage`);
+  const type: DamageType = damage['type'] === undefined ? 'physical' : choice(damage, 'type', DAMAGE_TYPES, `${where}.damage`);
+  return {
+    damage: { type, weaponPercent: numeric(damage, 'weaponPercent', where), flatMin: numeric(damage, 'flatMin', where), flatMax: numeric(damage, 'flatMax', where) },
+    element: source['element'] === undefined ? type : choice(source, 'element', SKILL_ELEMENTS, where),
+    lifeStrike: source['lifeStrike'] === undefined ? 0 : fraction(source, 'lifeStrike', where),
+  };
 }
 
 export interface SkillMotion extends SkillEchoing {

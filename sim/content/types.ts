@@ -24,7 +24,7 @@ import type { BossDef, PieceStrikes } from './boss-types.ts';
 import type { AtlasDef } from './atlas-types.ts';
 export type { AtlasChain, AtlasDef, AtlasFeature, AtlasFeatureKind, AtlasLabel, AtlasPoint, AtlasRoad, MapPlace } from './atlas-types.ts';
 export { ATLAS_FEATURE_KINDS } from './atlas-types.ts';
-export type { BossAnchor, BossBarks, BossDef, BossDrop, BossFirstKill, BossPhase, BossPoise, BossPresence, BossSkill, CountBreak, PieceStrikes } from './boss-types.ts';
+export type { BossAffinity, BossAnchor, BossBarks, BossDef, BossDrop, BossFirstKill, BossPhase, BossPoise, BossPresence, BossSkill, CountBreak, PieceStrikes } from './boss-types.ts';
 export type { XpAfter, XpCurve, XpGap, XpReduction } from './xp-types.ts';
 export { VFX_CUES, VFX_MAX_FORKS, VFX_STYLES } from './vfx-types.ts';
 export type { SkillVfx, VfxCue, VfxImpact, VfxLightning, VfxStyle } from './vfx-types.ts';
@@ -126,6 +126,9 @@ export const DAMAGE_TYPES = ['physical', 'storm', 'frost'] as const;
 export type DamageType = (typeof DAMAGE_TYPES)[number];
 export type ResistedType = Exclude<DamageType, 'physical'>;
 
+export const SKILL_ELEMENTS = ['physical', 'storm', 'frost', 'fire', 'shadow', 'tide'] as const;
+export type SkillElement = (typeof SKILL_ELEMENTS)[number];
+
 export interface SkillDamage {
   readonly type: DamageType;
   readonly weaponPercent: number;
@@ -166,6 +169,8 @@ export interface SkillDef extends SkillShape, SkillEchoing {
   readonly engageRange: number;
   readonly delivery: Delivery;
   readonly damage: SkillDamage;
+  readonly element: SkillElement;
+  readonly lifeStrike: number;
   readonly knockback: number;
   readonly stagger: number;
   readonly shake: number;

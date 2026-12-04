@@ -1,3 +1,5 @@
+import type { SkillElement } from './types.ts';
+
 export interface BossSkill {
   readonly skill: string;
   readonly weight: number;
@@ -18,6 +20,7 @@ export interface BossPhase {
   readonly unseal: readonly string[];
   readonly anchor: BossAnchor | null;
   readonly support: string | null;
+  readonly opener: string | null;
 }
 
 export interface PieceStrikes {
@@ -29,6 +32,13 @@ export interface CountBreak {
   readonly stagger: number;
   readonly open: number;
   readonly damageTaken: number;
+}
+
+export interface BossAffinity {
+  readonly resists: SkillElement;
+  readonly resist: number;
+  readonly weakTo: SkillElement;
+  readonly weakness: number;
 }
 
 export interface BossPoise {
@@ -58,6 +68,7 @@ export interface BossDef {
   readonly title: string;
   readonly phases: readonly BossPhase[];
   readonly poise: BossPoise;
+  readonly affinity: BossAffinity;
   readonly drop: BossDrop;
   readonly firstKill: BossFirstKill | null;
   readonly barks: BossBarks;

@@ -37,7 +37,7 @@ export function mendProblems(content: Content): string[] {
     need(!heals(content, monster.skill), `monster ${monster.id} attacks with ${monster.skill}, which only mends allies`);
     need(!heals(content, monster.deathSkill), `monster ${monster.id} bursts with ${monster.deathSkill ?? ''}, which only mends allies`);
     for (const phase of monster.boss?.phases ?? []) {
-      const cast: readonly string[] = [...phase.skills.map((pick: BossSkill): string => pick.skill), ...phase.measure];
+      const cast: readonly string[] = [...phase.skills.map((pick: BossSkill): string => pick.skill), ...phase.measure, ...(phase.opener === null ? [] : [phase.opener])];
       for (const id of cast) need(!heals(content, id), `boss ${monster.id} casts ${id} below ${phase.below}, which only mends allies`);
     }
   }

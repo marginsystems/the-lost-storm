@@ -6,9 +6,9 @@ import { clamp, directionOf, distance, facingOf, fartherThan, normalize, rotate,
 import { isWalkable, lineOfSight, lineWalkable, nearestWalkable, routedGrid } from '../nav/grid.ts';
 import type { NavGrid } from '../nav/grid.ts';
 import { findPath } from '../nav/path.ts';
-import { lifePhase, pickBossSkill } from './boss.ts';
+import { lifePhase, openerQueued, pickBossSkill } from './boss.ts';
 import { aggroPack, findActor } from './combat.ts';
-import { anchoredGoal, onBeat, passOver, stepMeasure } from './count.ts';
+import { anchoredGoal, onBeat, passOver, stepMeasureAfter } from './count.ts';
 import { allHold } from './conditions.ts';
 import type { Steering, SteerStep } from './movement.ts';
 import { beingKnocked, faceToward, steerAlong, steerToward, stepKnock, stepTimers } from './movement.ts';
@@ -118,7 +118,7 @@ function attack(world: World, monster: MonsterState, skill: SkillDef, foe: Actor
   }
   startSkill(world, monster, skill, toward);
   monster.nextSkill = null;
-  stepMeasure(world, monster);
+  stepMeasureAfter(world, monster, skill);
   return true;
 }
 
@@ -399,6 +399,7 @@ function supportSkill(monster: MonsterState): string | null {
 }
 
 function support(world: World, monster: MonsterState): boolean {
+  if (openerQueued(monster)) return false;
   const chosen: string | null = supportSkill(monster);
   const skill: SkillDef | undefined = chosen === null ? undefined : world.content.skills.get(chosen);
   if (skill === undefined || blockedReason(monster, skill) !== null) return false;

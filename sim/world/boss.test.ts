@@ -9,6 +9,7 @@ import { loadContent } from '../content/content.ts';
 import { withheldZones } from '../content/withheld.ts';
 import type { BossDef, BossPhase, Condition, Content, LineDef, MonsterDef, QuestDef, ZoneDef, ZonePack } from '../content/types.ts';
 import { distance } from '../math.ts';
+import { nearestWalkable } from '../nav/grid.ts';
 import { xpToNextLevel } from '../progression.ts';
 import { phaseAt, pickBossSkill } from './boss.ts';
 import { applyHit, offenceOf } from './combat.ts';
@@ -72,7 +73,7 @@ function sturdy(world: World): World {
 
 function phaseSkills(phase: BossPhase | undefined, name: string): Set<string> {
   const read: BossPhase = must(phase, name);
-  return new Set<string>([...read.skills.map((entry): string => entry.skill), ...read.measure]);
+  return new Set<string>([...read.skills.map((entry): string => entry.skill), ...read.measure, ...(read.opener === null ? [] : [read.opener])]);
 }
 
 function bosses(): MonsterDef[] {
@@ -87,7 +88,7 @@ function run(world: World, seconds: number): WorldEvent[] {
 }
 
 function strike(world: World, boss: MonsterState): WorldEvent[] {
-  world.player.pos = { x: boss.pos.x, z: boss.pos.z + 1.6 };
+  world.player.pos = must(nearestWalkable(world.grid, { x: boss.pos.x, z: boss.pos.z + 1.6 }, 3), 'room beside the boss');
   world.player.cooldowns = {};
   world.player.action = null;
   world.player.buffered = EMPTY_BUFFER;
@@ -157,6 +158,7 @@ void test('a skill on cooldown is not picked while another is ready, and the pic
   const world: World = armed(worldIn(room('unfinished_colossus'), ROOM, 6));
   const boss: MonsterState = bossOf(world);
   boss.cooldowns['colossus_hammer'] = 3;
+  boss.cooldowns['colossus_leap'] = 4;
   for (let attempt: number = 0; attempt < 12; attempt += 1) assert.equal(pickBossSkill(world, boss, must(boss.def.boss, 'boss'))?.id, 'colossus_stone');
   boss.cooldowns['colossus_stone'] = 5;
   assert.equal(pickBossSkill(world, boss, must(boss.def.boss, 'boss'))?.id, 'colossus_hammer');
@@ -174,7 +176,7 @@ void test('crossing a threshold fires the phase event once and the phase barks f
   assert.equal(ofType(again, 'bark').length, 0);
 });
 
-void test('a boss is not staggered, keeps its feet through its wind-up, and takes a fraction of the knockback once it stands idle', (): void => {
+void test('a boss is not staggered, keeps its feet through its wind-up, and takes none of the knockback once it stands idle', (): void => {
   const world: World = sturdy(armed(worldIn(room('unfinished_colossus'), ROOM, 8)));
   const boss: MonsterState = bossOf(world);
   const cleave = must(world.content.skills.get('cleave'), 'cleave');
@@ -191,7 +193,7 @@ void test('a boss is not staggered, keeps its feet through its wind-up, and take
   assert.deepEqual(boss.knock, { x: 0, z: 0 });
   boss.action = null;
   applyHit(world, offenceOf(world.player), boss, cleave, { x: 0, z: -1 });
-  assert.ok(Math.abs(Math.hypot(boss.knock.x, boss.knock.z) - cleave.knockback * must(boss.def.boss, 'boss').poise.knockback * world.content.world.recovery.boss) < 1e-9);
+  assert.deepEqual(boss.knock, { x: 0, z: 0 });
 
   const plain: World = armed(worldIn(OUTPOST_CONTENT, 'outpost', 8));
   const thrall: MonsterState = must(plain.monsters.find((monster: MonsterState): boolean => monster.def.id === 'mended'), 'thrall');
@@ -262,8 +264,8 @@ void test('a boss that crosses a threshold picks from the new phase at once, eve
   const split: BossDef = {
     ...block,
     phases: [
-      { below: 1, skills: [{ skill: 'colossus_hammer', weight: 1 }], barks: [], measure: [], beat: 0, holds: [], unseal: [], anchor: null, support: null },
-      { below: 0.5, skills: [{ skill: 'colossus_slam', weight: 1 }], barks: [], measure: [], beat: 0, holds: [], unseal: [], anchor: null, support: null },
+      { below: 1, skills: [{ skill: 'colossus_hammer', weight: 1 }], barks: [], measure: [], beat: 0, holds: [], unseal: [], anchor: null, support: null, opener: null },
+      { below: 0.5, skills: [{ skill: 'colossus_slam', weight: 1 }], barks: [], measure: [], beat: 0, holds: [], unseal: [], anchor: null, support: null, opener: null },
     ],
   };
   const content: Content = { ...base, monsters: new Map<string, MonsterDef>([...base.monsters, [mason.id, { ...mason, boss: split }]]) };

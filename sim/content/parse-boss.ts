@@ -1,6 +1,7 @@
 import type { Fields } from './read.ts';
-import { ContentError, colour, each, fields, flag, fraction, numeric, positive, text, textList } from './read.ts';
-import type { BossAnchor, BossDef, BossFirstKill, BossPhase, BossPresence, BossSkill, CountBreak, PieceStrikes } from './boss-types.ts';
+import { ContentError, choice, colour, each, fields, flag, fraction, numeric, positive, text, textList } from './read.ts';
+import { SKILL_ELEMENTS } from './types.ts';
+import type { BossAffinity, BossAnchor, BossDef, BossFirstKill, BossPhase, BossPresence, BossSkill, CountBreak, PieceStrikes } from './boss-types.ts';
 
 function bossSkill(value: unknown, where: string): BossSkill {
   const source: Fields = fields(value, where);
@@ -34,7 +35,15 @@ function bossPhase(value: unknown, where: string): BossPhase {
     unseal: list(source, 'unseal', where),
     anchor: anchor(source['anchor'], `${where}.anchor`),
     support: source['support'] === undefined || source['support'] === null ? null : text(source, 'support', where),
+    opener: source['opener'] === undefined || source['opener'] === null ? null : text(source, 'opener', where),
   };
+}
+
+function affinity(value: unknown, where: string): BossAffinity {
+  const source: Fields = fields(value, where);
+  const read: BossAffinity = { resists: choice(source, 'resists', SKILL_ELEMENTS, where), resist: fraction(source, 'resist', where), weakTo: choice(source, 'weakTo', SKILL_ELEMENTS, where), weakness: fraction(source, 'weakness', where) };
+  if (read.resists === read.weakTo) throw new ContentError(`${where}.weakTo`, 'a boss cannot resist and be weak to the same element');
+  return read;
 }
 
 function bossDrop(source: Fields, where: string): BossDef['drop'] {
@@ -93,6 +102,7 @@ export function boss(value: unknown, where: string): BossDef | null {
     title: text(source, 'title', where),
     phases,
     poise: { knockback },
+    affinity: affinity(source['affinity'], `${where}.affinity`),
     drop: bossDrop(drop, `${where}.drop`),
     firstKill: firstKill(source['firstKill'], `${where}.firstKill`),
     barks: { aggro: textList(barks, 'aggro', `${where}.barks`), death: textList(barks, 'death', `${where}.barks`) },

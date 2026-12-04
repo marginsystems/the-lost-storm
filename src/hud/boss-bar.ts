@@ -1,4 +1,4 @@
-import type { BossDef } from '../../sim/content/types.ts';
+import type { BossAffinity, BossDef } from '../../sim/content/types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { pickTarget } from '../../sim/world/target.ts';
 import type { Target } from '../../sim/world/target.ts';
@@ -20,6 +20,10 @@ export function plateTitle(name: string, title: string): string | null {
   return shown === '' || shown.toLocaleLowerCase() === name.trim().toLocaleLowerCase() ? null : shown;
 }
 
+export function affinityLine(affinity: BossAffinity): string {
+  return `Resists ${affinity.resists} · Weak to ${affinity.weakTo}`;
+}
+
 function fighting(world: World): MonsterState | null {
   const picked: Target | null = pickTarget(world.monsters, null, null, 0);
   return picked !== null && picked.kind === 'boss' ? picked.monster : null;
@@ -29,6 +33,7 @@ export function createBossBar(root: HTMLElement): BossBar {
   const element: HTMLDivElement = el('div', 'hud-boss', root);
   const name: HTMLDivElement = el('div', 'boss-name', element);
   const title: HTMLDivElement = el('div', 'boss-title', element);
+  const affinity: HTMLDivElement = el('div', 'boss-affinity', element);
   const track: HTMLDivElement = el('div', 'boss-track', element);
   const chip: HTMLDivElement = el('div', 'boss-chip', track);
   const fill: HTMLDivElement = el('div', 'boss-fill', track);
@@ -43,6 +48,7 @@ export function createBossBar(root: HTMLElement): BossBar {
     const shown: string | null = plateTitle(monster.def.name, boss.title);
     if (shown !== null) setText(title, shown, false);
     setClass(title, 'absent', shown === null);
+    setText(affinity, affinityLine(boss.affinity), false);
     marks.replaceChildren();
     for (const phase of boss.phases.slice(1)) {
       const mark: HTMLElement = el('i', 'boss-mark', marks);

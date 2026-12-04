@@ -7,13 +7,14 @@ import { boss, bossPresence, pieceStrikes } from './parse-boss.ts';
 const BASE = {
   title: 'Timekeeper',
   poise: { knockback: 0.1 },
+  affinity: { resists: 'storm', resist: 0.3, weakTo: 'fire', weakness: 0.3 },
   drop: { items: 1, floor: 'rare', goldMin: 1, goldMax: 2 },
   barks: { aggro: [], death: [] },
 };
 
 void test('a boss written the old way reads with no measure, no holders, no break and no yield', (): void => {
   const read: BossDef = must(boss({ ...BASE, phases: [{ below: 1, skills: [{ skill: 'a', weight: 1 }], barks: [] }] }, 'b'), 'boss');
-  assert.deepEqual(read.phases[0], { below: 1, skills: [{ skill: 'a', weight: 1 }], barks: [], measure: [], beat: 0, holds: [], unseal: [], anchor: null, support: null });
+  assert.deepEqual(read.phases[0], { below: 1, skills: [{ skill: 'a', weight: 1 }], barks: [], measure: [], beat: 0, holds: [], unseal: [], anchor: null, support: null, opener: null });
   assert.equal(read.countBreak, null);
   assert.equal(read.yields, false);
 });
@@ -38,6 +39,18 @@ void test('a phase may play a measure instead of weighted skills, held, unsealin
   assert.deepEqual(read.phases[0]?.holds, ['clock']);
   assert.deepEqual(read.countBreak, { stagger: 2.5, open: 5, damageTaken: 1.5 });
   assert.equal(read.yields, true);
+});
+
+void test('a boss reads the element it resists and the one it is weak to, and the two must differ', (): void => {
+  assert.deepEqual(must(boss({ ...BASE, phases: [{ below: 1, skills: [{ skill: 'a', weight: 1 }], barks: [] }] }, 'b'), 'boss').affinity, { resists: 'storm', resist: 0.3, weakTo: 'fire', weakness: 0.3 });
+  assert.throws(() => boss({ ...BASE, affinity: { resists: 'fire', resist: 0.3, weakTo: 'fire', weakness: 0.3 }, phases: [{ below: 1, skills: [{ skill: 'a', weight: 1 }], barks: [] }] }, 'b'), /same element/);
+  assert.throws(() => boss({ ...BASE, affinity: undefined, phases: [{ below: 1, skills: [{ skill: 'a', weight: 1 }], barks: [] }] }, 'b'), /b\.affinity/);
+});
+
+void test('a phase may open with a skill of its own', (): void => {
+  const read: BossDef = must(boss({ ...BASE, phases: [{ below: 1, skills: [{ skill: 'a', weight: 1 }], barks: [] }, { below: 0.5, opener: 'slam', skills: [{ skill: 'a', weight: 1 }], barks: [] }] }, 'b'), 'boss');
+  assert.equal(read.phases[0]?.opener, null);
+  assert.equal(read.phases[1]?.opener, 'slam');
 });
 
 void test('a phase with neither skills nor a measure, or a negative beat, is refused', (): void => {

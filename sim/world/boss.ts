@@ -89,6 +89,16 @@ function onAggro(world: World, monsterId: number): void {
   if (monster.def.barks.length > 0 && said !== undefined) bark(world, [said]);
 }
 
+export function openerQueued(monster: MonsterState): boolean {
+  const queued: string | null = monster.nextSkill?.id ?? null;
+  return queued !== null && (monster.def.boss?.phases.some((phase: BossPhase): boolean => phase.opener === queued) ?? false);
+}
+
+export function openerOf(world: World, entered: readonly BossPhase[]): SkillDef | null {
+  const opener: string | null = entered.findLast((phase: BossPhase): boolean => phase.opener !== null)?.opener ?? null;
+  return opener === null ? null : (world.content.skills.get(opener) ?? null);
+}
+
 function onHurt(world: World, monsterId: number): void {
   const monster: MonsterState | null = bossOf(world, monsterId);
   const boss: BossDef | null = monster?.def.boss ?? null;
@@ -100,8 +110,8 @@ function onHurt(world: World, monsterId: number): void {
     bark(world, boss.phases[entered]?.barks ?? []);
     unseal(world, boss, entered);
   }
+  monster.nextSkill = openerOf(world, boss.phases.slice(monster.phase + 1, phase + 1));
   monster.phase = phase;
-  monster.nextSkill = null;
   monster.measureStep = 0;
   monster.held = false;
 }

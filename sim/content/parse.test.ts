@@ -252,11 +252,12 @@ void test('a boss block parses with its phases, poise, drop and barks, and a pac
   assert.equal(boss.title.length > 0, true);
   assert.deepEqual(boss.phases.map((phase): number => phase.below), [1, 0.5]);
   assert.deepEqual(must(boss.phases[0], 'phase').skills, [
+    { skill: 'rival_leap', weight: 2 },
     { skill: 'rival_cleave', weight: 3 },
     { skill: 'rival_bolt', weight: 2 },
   ]);
   assert.deepEqual(must(boss.phases[1], 'phase').barks, []);
-  assert.deepEqual(boss.poise, { knockback: 0.2 });
+  assert.deepEqual(boss.poise, { knockback: 0 });
   assert.deepEqual(boss.drop, { items: 1, floor: 'rare', goldMin: 30, goldMax: 50 });
   assert.equal(boss.firstKill, null);
   assert.deepEqual(must(must(content.monsters.get('timekeeper_gatekeeper'), 'gatekeeper').boss, 'gatekeeper block').firstKill, { flag: 'keeper_defeated', xpShare: 0.5, goldMin: 200, goldMax: 260 });
