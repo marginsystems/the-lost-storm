@@ -534,6 +534,16 @@ node tools/simplify-models.ts 0.78 0.012 --allow-seam-collapse public/models/cav
 node tools/compress-models.ts public/models/world/wide_stair.glb public/models/cave/rubble_heap_b.glb
 ```
 
+The tablet shelf goes from 2,656 to 2,440 triangles. The tally stone goes from 2,616 to 2,366 triangles. Fifteen tally stones stand in the Columned Hall levels and Ledger Court, and one stands in The Loom. The Mended Ways and Storm Rim generation kits use both models. Together they use 4,806 triangles, down from 5,272. Start with the compressed GLBs from commit `af26c7c`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.76 0.008 --allow-seam-collapse public/models/world/hall_shelf.glb
+node tools/simplify-models.ts 0.90 0.014 --allow-seam-collapse public/models/world/tally_stone.glb
+node tools/compress-models.ts public/models/world/hall_shelf.glb public/models/world/tally_stone.glb
+```
+
+Keep the existing tablet shelves and tally stones entries in `data/footprints.json` so collision uses the original outlines.
+
 ## Props from Poly Haven
 
 Scanned models from polyhaven.com, all CC0. `blender/import_polyhaven.py` keeps the objects named in `blender/polyhaven.json`, reduces each to the triangle count given there, moves its origin to the middle of its base, shrinks its textures to 256 or 512 pixels and writes one `.glb` with WebP textures. Scale is unchanged; `data/props.json` sets the size in the game. The shipped chair, dead log and fifth rock in Rock Moss Set 01 omit their source images. Each use in `data/props.json` assigns a shared surface to the named material.
