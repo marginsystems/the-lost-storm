@@ -49,6 +49,8 @@
 .atlas-sheet circle,
 .atlas-key path,
 .atlas-key circle,
+.atlas-town path,
+.atlas-town circle,
 .atlas-frame,
 .atlas-grain-dots {
   fill: none;

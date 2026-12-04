@@ -1,0 +1,143 @@
+.atlas-rail {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.atlas-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.atlas-acts.hidden,
+.atlas-town.hidden {
+  display: none;
+}
+
+.atlas-act-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 112px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--atlas-ink-faint);
+  border-left: 2px solid var(--atlas-ink-faint);
+  border-radius: 2px;
+  background: rgba(8, 7, 6, 0.78);
+  color: var(--text-dim);
+  font-family: var(--serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition:
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    border-color var(--spring-snappy-ms) var(--spring-snappy),
+    background var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.atlas-act-tab:hover {
+  color: var(--place);
+  border-color: var(--atlas-ink-dim);
+  background: rgba(18, 15, 11, 0.9);
+}
+
+.atlas-act-tab.active {
+  color: var(--place);
+  border-color: var(--atlas-ink-dim);
+  border-left-color: var(--atlas-ink);
+  background: rgba(28, 22, 15, 0.92);
+}
+
+.atlas-act-tab.travel:not(.active) {
+  border-left-color: var(--storm);
+}
+
+.atlas-act-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: transparent;
+  border: 1px solid var(--atlas-ink-dim);
+}
+
+.atlas-act-tab.travel .atlas-act-dot {
+  background: var(--storm);
+  border-color: var(--storm);
+  box-shadow: 0 0 6px var(--storm);
+}
+
+.atlas-act-tab.here .atlas-act-dot {
+  background: var(--ember);
+  border-color: var(--ember);
+  box-shadow: 0 0 6px var(--ember);
+}
+
+.atlas-town {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 112px;
+  padding: 5px 12px 5px 8px;
+  border: 1px solid var(--atlas-ink-faint);
+  border-left: 2px solid var(--atlas-ink-dim);
+  border-radius: 2px;
+  background: rgba(8, 7, 6, 0.82);
+  color: var(--text-dim);
+  font-family: var(--serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition:
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    border-color var(--spring-snappy-ms) var(--spring-snappy),
+    background var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.atlas-town:hover {
+  color: var(--place);
+  border-color: var(--atlas-ink-dim);
+  background: rgba(18, 15, 11, 0.92);
+}
+
+.atlas-town.travel {
+  color: var(--storm);
+  border-color: rgba(122, 184, 232, 0.45);
+  border-left-color: var(--storm);
+  background: rgba(10, 17, 24, 0.88);
+}
+
+.atlas-town.travel:hover {
+  color: var(--text);
+  border-color: var(--storm);
+  background: rgba(15, 28, 40, 0.94);
+}
+
+.atlas-town svg {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+}
+
+.atlas-town .atlas-hit {
+  pointer-events: none;
+}
+
+body.touch .atlas-act-tab,
+body.touch .atlas-town {
+  min-height: 36px;
+  padding: 8px 14px 8px 10px;
+}

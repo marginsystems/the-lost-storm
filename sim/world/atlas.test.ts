@@ -5,9 +5,9 @@ import { finishQuests, must, worldIn, zoneOf } from '../../test/support.ts';
 import { actOf } from '../content/atlas.ts';
 import { loadContent } from '../content/content.ts';
 import type { ActDef, AtlasDef, AtlasRoad, Content, MapPlace, QuestDef, ZoneDef, ZoneExit, ZoneWaypoint } from '../content/types.ts';
-import { placeShown, placeState, roadState, roadWalked, shownPlaces, zoneMark } from './atlas.ts';
+import { actHasTeleport, anyTeleportTarget, placeShown, placeState, roadState, roadWalked, shownActs, shownPlaces, zoneMark } from './atlas.ts';
 import { createWorld } from './create.ts';
-import { canTeleport, onWaypoint } from './waypoints.ts';
+import { canTeleport, onWaypoint, teleport } from './waypoints.ts';
 import type { World } from './types.ts';
 
 const content: Content = loadContent();
@@ -160,4 +160,42 @@ void test('the cave under the Hall has no place on the map until the keeper of t
   travelled.player.flags['keeper_defeated'] = 'defeated';
   assert.equal(placeShown(travelled, cave), true);
   assert.equal(roadState(travelled, road), 'open');
+});
+
+void test('shownActs reveals acts as the hero reaches them and always keeps earlier acts available', (): void => {
+  const fresh: World = createWorld(content, { seed: 1, save: null });
+  assert.deepEqual(
+    shownActs(fresh).map((entry: ActDef): string => entry.id),
+    ['act_1'],
+  );
+  const actTwo: World = worldIn(content, 'still_reach', 30);
+  actTwo.player.flags['reeve_freed'] = 'freed';
+  assert.deepEqual(
+    shownActs(actTwo).map((entry: ActDef): string => entry.id),
+    ['act_1', 'act_2'],
+  );
+  const actThree: World = worldIn(content, 'lampbreak_road', 45);
+  actThree.player.flags['reeve_freed'] = 'freed';
+  actThree.player.flags['seeker_defeated'] = 'defeated';
+  assert.deepEqual(
+    shownActs(actThree).map((entry: ActDef): string => entry.id),
+    ['act_1', 'act_2', 'act_3'],
+  );
+});
+
+void test('a hero on an Act II waypoint sees Act I teleport targets and can travel back to the Hideout', (): void => {
+  const world: World = worldIn(content, 'still_reach', 30);
+  world.player.flags['reeve_freed'] = 'freed';
+  const stone: ZoneWaypoint = must(world.zone.waypoint, 'still_reach waypoint');
+  world.player.pos = { x: stone.x, z: stone.z };
+  world.player.waypoints.splice(0, world.player.waypoints.length, 'hideout', 'still_reach');
+  const first: ActDef = must(content.world.acts[0], 'act 1');
+  const second: ActDef = must(content.world.acts[1], 'act 2');
+  assert.ok(onWaypoint(world));
+  assert.equal(actHasTeleport(world, second), false);
+  assert.equal(actHasTeleport(world, first), true);
+  assert.equal(anyTeleportTarget(world), true);
+  assert.equal(canTeleport(world, 'hideout'), true);
+  teleport(world, 'hideout');
+  assert.equal(world.zone.id, 'hideout');
 });
