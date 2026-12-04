@@ -257,6 +257,14 @@ node tools/simplify-models.ts 0.78 0.0045 public/models/creatures/drifter.glb pu
 node tools/compress-models.ts public/models/creatures/drifter.glb public/models/creatures/beetle.glb
 ```
 
+The Serpent body goes from 5,156 to 4,124 triangles. The Slagback body goes from 2,282 to 2,034 triangles. Together they use 6,158 triangles, down from 7,438. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.80 0.004 public/models/creatures/serpent.glb
+node tools/simplify-models.ts 0.80 0.0025 --allow-seam-collapse public/models/creatures/stegosaurus.glb
+node tools/compress-models.ts public/models/creatures/serpent.glb public/models/creatures/stegosaurus.glb
+```
+
 The skeleton monsters' rig and clips:
 
 | File | What it is | Source | Licence |
