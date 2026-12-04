@@ -569,6 +569,23 @@ node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/wor
 node tools/compress-models.ts public/models/world/hall_niches.glb public/models/world/grate.glb
 ```
 
+The sunken cart goes from 2,168 to 1,750 triangles. The wall scaffold goes from 792 to 706 triangles. Together they use 2,456 triangles, down from 2,960. The cart appears on the shore, in Lampbreak Road, and in the Sluice Yard. Thirteen scaffolds appear across eight zones. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, restore `models/world/sunken_cart.glb` and `models/world/wall_scaffold.glb` from commit `183689f`.
+
+For a source rebuild, run both builders and the initial compression below before the simplification pass.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_road.py -- "$PWD/public/models/world" only=sunken_cart
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=wall_scaffold
+node tools/compress-models.ts public/models/world/sunken_cart.glb public/models/world/wall_scaffold.glb
+```
+
+To reproduce the reduction directly, start with the compressed GLBs in commit `183689f`. Apply one pass and recompress.
+
+```bash
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/sunken_cart.glb public/models/world/wall_scaffold.glb
+node tools/compress-models.ts public/models/world/sunken_cart.glb public/models/world/wall_scaffold.glb
+```
+
 The great door mesh goes from 4,076 to 3,904 triangles. The large rubble heap goes from 1,904 to 1,800 triangles. The small rubble heap goes from 1,024 to 920 triangles. Together they use 6,624 triangles, down from 7,004. The road builder supplies the great door mesh and the environment builder supplies the rubble. The commands below rebuild all three from source. To reproduce the recorded counts from the compressed GLBs in commit `a3ff580`, begin with the simplify command.
 
 ```bash
