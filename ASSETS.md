@@ -977,6 +977,17 @@ Standing stones, arches, spires and steps for the opening area, in `public/model
 
 Both standing stones keep the source material names. The game dresses them in the shared `hall_stone` surface, so their shipped models omit the source images.
 
+The stone steps goes from 2,061 to 1,707 triangles. The broken arch goes from 1,604 to 1,348 triangles. Together they use 3,055 triangles, down from 3,665. The opening route in the In-Between uses each mesh twice. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, retain the original shore outlines from commit `183689f`.
+
+For a source rebuild, import the source objects for these two meshes using the shore workflow above and compress the GLBs before applying the pass.
+
+To reproduce the reduction directly, start with the compressed GLBs in commit `183689f`. Apply one pass and recompress.
+
+```bash
+node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/shore/stone_steps.glb public/models/shore/arch_ruined_broken.glb
+node tools/compress-models.ts public/models/shore/stone_steps.glb public/models/shore/arch_ruined_broken.glb
+```
+
 The two standing stones and stag statue use 4,830 triangles together, down from 8,790. Start with the compressed originals in commit `33fd6aa`, apply one simplification pass, then recompress. Keep their existing collision outlines in `data/footprints.json`.
 
 ```bash
