@@ -3,6 +3,7 @@ import { DEGREES_TO_RADIANS, facingOf } from '../math.ts';
 import { pickLine } from './chatter.ts';
 import { allHold } from './conditions.ts';
 import { spokenLine } from './glitch-word.ts';
+import type { NpcRoutineState } from './npc-types.ts';
 import { besideFirst } from './party.ts';
 import type { DialogueState, NpcState, World } from './types.ts';
 
@@ -19,7 +20,8 @@ export function npcAt(world: World, placed: ZoneNpc): NpcState | null {
   const def: NpcDef | undefined = world.content.npcs.get(placed.npc);
   if (def === undefined) return null;
   const facing: number = placed.facingDegrees * DEGREES_TO_RADIANS;
-  const npc: NpcState = { id: world.nextId, def, placement: placed, pos: { x: placed.x, z: placed.z }, homeFacing: facing, facing, motion: 'still', gait: 0, route: [], pace: 0, fade: 1 };
+  const routine: NpcRoutineState | null = placed.routine === undefined ? null : { def: placed.routine, stop: 0, remaining: null, action: null };
+  const npc: NpcState = { id: world.nextId, def, placement: placed, routine, pos: { x: placed.x, z: placed.z }, homeFacing: facing, facing, motion: 'still', gait: 0, route: [], pace: 0, fade: 1 };
   world.nextId += 1;
   return npc;
 }

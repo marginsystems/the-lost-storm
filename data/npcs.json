@@ -1031,9 +1031,7 @@
     "scale": 1.0,
     "tint": "#f2e2d0",
     "color": "#f0c070",
-    "gear": [
-      "warden_lantern"
-    ],
+    "gear": [],
     "wear": [
       "warden_jerkin",
       "warden_breeches",
@@ -1166,6 +1164,36 @@
       }
     ],
     "service": "vendor"
+  },
+  {
+    "id": "camp_carpenter",
+    "name": "Camp Carpenter",
+    "title": "Camp hand",
+    "faction": null,
+    "rig": "human_man",
+    "scale": 1,
+    "tint": "#ead8bd",
+    "color": "#d7ae7d",
+    "gear": [
+      "hand_axe"
+    ],
+    "wear": [
+      "drover_smock",
+      "long_sleeves",
+      "wool_trousers",
+      "worn_boots",
+      "hair_short"
+    ],
+    "talks": [
+      {
+        "id": "camp_carpenter_talk",
+        "once": false,
+        "when": [],
+        "lines": [
+          "camp_carpenter_kindling"
+        ]
+      }
+    ]
   },
   {
     "id": "warden_lookout",
@@ -1328,9 +1356,7 @@
     "scale": 1.0,
     "tint": "#f2e2d0",
     "color": "#f0c070",
-    "gear": [
-      "warden_lantern"
-    ],
+    "gear": [],
     "wear": [
       "warden_jerkin",
       "warden_breeches",
@@ -1470,9 +1496,7 @@
     "scale": 1.0,
     "tint": "#f2e2d0",
     "color": "#f0c070",
-    "gear": [
-      "warden_lantern"
-    ],
+    "gear": [],
     "wear": [
       "appraiser_robe",
       "appraiser_skirt",

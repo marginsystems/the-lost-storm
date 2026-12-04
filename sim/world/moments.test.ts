@@ -494,7 +494,8 @@ void test('no strike ever lands near the safe ground or close enough to a living
   const field: MomentField = must(hall.moments, 'hall field');
   assert.ok(field.clearance.safe > 0);
   const keeper: ZoneNpc = must(must(shipped.zones.get('hideout'), 'hideout').npcs[0], 'a camp NPC');
-  const guarded: ZoneDef = { ...hall, npcs: [{ ...keeper, x: SAFE_PROBE.x, z: SAFE_PROBE.z, when: [] }] };
+  const guard: ZoneNpc = { npc: keeper.npc, ...SAFE_PROBE, facingDegrees: keeper.facingDegrees, when: [], leave: keeper.leave };
+  const guarded: ZoneDef = { ...hall, npcs: [guard] };
   for (let seed: number = 1; seed <= 6; seed += 1) {
     const world: World = createWorld(shipped, { seed, save: null });
     world.player.flags['first_moment'] = 'cleared';

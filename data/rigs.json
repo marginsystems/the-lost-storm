@@ -4089,6 +4089,14 @@
         "Death_Collapse"
       ],
       "actions": {
+          "tend_goods": {
+            "clip": "Interact",
+            "impactFraction": 0.5
+          },
+          "at_counter": {
+            "clip": "Idle_FoldArms_Loop",
+            "impactFraction": 0.5
+          },
         "attack": {
           "clip": "Sword_Attack",
           "impactFraction": 0.3
@@ -5229,6 +5237,14 @@
         "Death_Collapse"
       ],
       "actions": {
+          "inspect_goods": {
+            "clip": "Interact",
+            "impactFraction": 0.5
+          },
+          "at_desk": {
+            "clip": "Idle_Loop",
+            "impactFraction": 0.5
+          },
         "attack": {
           "clip": "Sword_Attack",
           "impactFraction": 0.3

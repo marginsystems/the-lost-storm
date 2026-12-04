@@ -1,6 +1,7 @@
 import type { ZoneExit } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance, facingOf, normalize } from '../math.ts';
+import { stepNpcRoutine } from './npc-routine.ts';
 import { nearestWalkable } from '../nav/grid.ts';
 import { findPath } from '../nav/path.ts';
 import { isLeaving } from './dialogue.ts';
@@ -24,11 +25,6 @@ const WICK_WALK = {
   departPace: 2.4,
   departStep: 14,
   departReach: 6,
-  campPace: 1.15,
-  campOffsetX: 2.2,
-  campOffsetZ: -0.8,
-  campPauseRange: 3.5,
-  homeEpsilon: 0.5,
   facingRest: 1e-3,
 } as const;
 
@@ -64,23 +60,7 @@ function stepWick(world: World, npc: NpcState, talking: boolean): void {
   const home: Vec2 = { x: npc.placement.x, z: npc.placement.z };
   const hero: Vec2 = world.player.pos;
   const gap: number = distance(npc.pos, hero);
-  if (world.zone.id === world.content.world.town) {
-    if (gap <= WICK_WALK.campPauseRange) {
-      npc.route = [];
-      npc.pace = 0;
-      faceToward(npc, hero);
-      return;
-    }
-    if (npc.route.length > 0) return;
-    const aside: Vec2 | null = nearestWalkable(world.grid, { x: home.x + WICK_WALK.campOffsetX, z: home.z + WICK_WALK.campOffsetZ }, NPC_WALK.reach);
-    const goal: Vec2 = distance(npc.pos, home) < WICK_WALK.homeEpsilon && aside !== null ? aside : home;
-    const path: Vec2[] = findPath(world.grid, npc.pos, goal);
-    if (path.length > 0) {
-      npc.route = path;
-      npc.pace = WICK_WALK.campPace;
-    }
-    return;
-  }
+  if (world.zone.id === world.content.world.town) return;
   if (gap <= WICK_WALK.stopRange) {
     npc.route = [];
     npc.pace = 0;
@@ -132,6 +112,15 @@ export function stepNpcs(world: World, dt: number): void {
   const staged: number | null = world.scene?.npcId ?? null;
   for (const npc of world.npcs) {
     const talking: boolean = world.dialogue?.npcId === npc.id;
+    if (npc.id !== staged && npc !== world.porter && npc.routine !== null && !isLeaving(world, npc)) {
+      const approaching: boolean = world.player.intent.type === 'talk' && world.player.intent.npcId === npc.id;
+      const serving: boolean = world.service?.owner === npc.def.id;
+      const paused: boolean = talking || approaching || serving;
+      if (serving) faceToward(npc, world.player.pos);
+      stepNpcRoutine(world.grid, npc, npc.routine, paused ? 0 : dt);
+      walkNpc(npc, paused ? 0 : dt);
+      continue;
+    }
     if (npc.def.id === WICK_WALK.id && npc.id !== staged) stepWick(world, npc, talking);
     const homing: boolean = npc !== world.porter && npc.id !== staged && npc.def.id !== WICK_WALK.id && npc.route.length > 0;
     walkNpc(npc, talking ? 0 : dt);

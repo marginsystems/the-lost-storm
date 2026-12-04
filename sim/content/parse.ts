@@ -31,7 +31,7 @@ import { bookProblems, levelCooldown, shapeDelivery, shapeProblems, SHAPE_TYPES,
 import { flashProblems } from './parse-flash.ts';
 import { PICTURE_VIEWS } from './rig-types.ts';
 import { surface } from './parse-surface.ts';
-import { line, npcs, quest, worldDef, zone } from './parse-world.ts';
+import { line, npcs, quest, worldDef, zone, zoneNpcProblems } from './parse-world.ts';
 import { skillVfx } from './parse-vfx.ts';
 import { mendProblems, skillMend } from './mend.ts';
 import { NOVA_SIDES } from './mend-types.ts';
@@ -615,10 +615,7 @@ export function contentProblems(content: Content): string[] {
     for (const met of zoneDef.void?.encounters ?? []) known(`${at} encounter ${met.id}`, met.when);
     known(`${at} flash`, zoneDef.flash?.when ?? []);
     for (const problem of flashProblems(at, zoneDef, content.zones)) need(false, problem);
-    for (const placed of zoneDef.npcs) {
-      need(content.npcs.has(placed.npc), `${at} places unknown npc ${placed.npc}`);
-      known(`${at} npc ${placed.npc}`, placed.when);
-    }
+    problems.push(...zoneNpcProblems(content, flagNames, zoneDef));
     for (const exit of zoneDef.exits) {
       known(`${at} exit ${exit.id}`, exit.requires);
       const far: ZoneExit | undefined = content.zones.get(exit.to)?.exits.find((candidate: ZoneExit): boolean => candidate.id === exit.toExit);

@@ -53,6 +53,7 @@
   {"id": "warden_auctioneer_deep", "speaker": "warden_auctioneer", "text": "You've been far. Others will pay for what you brought back."},
   {"id": "warden_auctioneer_wight_man", "speaker": "warden_auctioneer", "text": "Nobody here asks what you are. Only what you're selling."},
   {"id": "warden_auctioneer_wight_woman", "speaker": "warden_auctioneer", "text": "Bidders won't see your face. Only your price."},
+  {"id": "camp_carpenter_kindling", "speaker": "camp_carpenter", "text": "Dry wood goes by the fire. The rest is for patching the roofs."},
   {"id": "warden_lookout_ahead", "speaker": "warden_lookout", "text": "Keep your eyes open."},
   {"id": "warden_lookout_quiet", "speaker": "warden_lookout", "text": "Quiet out there. I don't trust quiet."},
   {"id": "warden_lookout_lantern", "speaker": "warden_lookout", "text": "I keep the lantern lit. You keep walking back to it."},

@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { AnimationClip, Group, LoopRepeat } from 'three';
+import { loadContent } from '../../sim/content/content.ts';
+import type { Content, RigDef } from '../../sim/content/types.ts';
+import type { NpcRoutineState, NpcState } from '../../sim/world/npc-types.ts';
+import type { World } from '../../sim/world/types.ts';
+import { must, worldIn } from '../../test/support.ts';
+import type { ActorView, SyncOptions } from './actor-view.ts';
+import { createActorView } from './actor-view.ts';
+import type { CharacterLibrary, LoadedRig, RigClipSet } from './character-loader.ts';
+import { instantiateRig } from './character-loader.ts';
+import type { NpcEntry } from './npc-view.ts';
+import { createNpcEntry, refreshNpcPose } from './npc-view.ts';
+
+const DT: number = 1 / 60;
+const SYNC: SyncOptions = { rise: 1, floor: 0, turnRate: 6, seen: true };
+
+void test('NPC work keeps looping at a stop and fades back to idle when interrupted', (): void => {
+  const content: Content = loadContent();
+  const world: World = worldIn(content, 'hideout', 1);
+  const npc: NpcState = must(world.npcs.find((person: NpcState): boolean => person.def.id === 'camp_carpenter'), 'the Carpenter');
+  const routine: NpcRoutineState = must(npc.routine, 'carpenter routine');
+  const def: RigDef = must(content.rigs.get(npc.def.rig), npc.def.rig);
+  const idle: AnimationClip = new AnimationClip('idle', 1, []);
+  const chop: AnimationClip = new AnimationClip('Chop', 1, []);
+  const clips: RigClipSet = { idle, run: idle, gaits: [], hit: [], death: [], rise: null, actions: new Map([['chop', { clip: chop, impactTime: 0.8 }]]), unarmed: null, stances: new Map() };
+  const loaded: LoadedRig = { def, template: new Group(), clips, bodyParts: [], bodyMasks: new Map(), fitted: new Map() };
+  const library: CharacterLibrary = { rigs: new Map([[def.id, loaded]]), attachments: new Map(), wearables: new Map() };
+  const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: npc.def.tint, glow: npc.def.color, ghost: null, feather: false }), npc.def.scale, npc.facing);
+  const entry: NpcEntry = createNpcEntry(npc, view, false);
+  routine.action = 'chop';
+  refreshNpcPose(npc, entry);
+  for (let elapsed: number = 0; elapsed < 2; elapsed += DT) view.sync(DT, entry.pose, SYNC);
+  const working = must(view.rig.mixer.existingAction(chop), 'work animation');
+  assert.equal(working.loop, LoopRepeat);
+  assert.ok(working.isRunning());
+  assert.equal(working.getEffectiveWeight(), 1);
+  routine.action = null;
+  refreshNpcPose(npc, entry);
+  for (let elapsed: number = 0; elapsed < 1; elapsed += DT) view.sync(DT, entry.pose, SYNC);
+  assert.equal(working.getEffectiveWeight(), 0);
+  assert.equal(view.rig.mixer.existingAction(idle)?.getEffectiveWeight(), 1);
+  view.dispose();
+});

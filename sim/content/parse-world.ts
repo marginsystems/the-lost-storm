@@ -11,9 +11,12 @@ import type {
   AtlasPoint,
   AtlasRoad,
   Condition,
+  Content,
   LineDef,
   MapPlace,
   NpcDef,
+  NpcRoutine,
+  NpcStop,
   ObjectiveDef,
   ObjectiveGift,
   PathObjective,
@@ -21,6 +24,7 @@ import type {
   QuestDef,
   PackReturn,
   RestraintMark,
+  RigClips,
   SurgeRules,
   TalkDef,
   ScalingPoint,
@@ -52,6 +56,7 @@ import { zoneScatter } from './parse-scatter.ts';
 import { zoneBarrier } from './parse-barrier.ts';
 import { encounter, storyFlags } from './parse-story.ts';
 import { conditions } from './parse-conditions.ts';
+import { conditionProblems } from './road.ts';
 import { actEnd, drifts, retiredZones, triggers } from './parse-road.ts';
 import { momentField } from './parse-moments.ts';
 import { zoneScenes } from './parse-scene.ts';
@@ -144,9 +149,44 @@ function zoneCheckpoint(value: unknown, where: string): ZoneCheckpoint {
   return { id: text(source, 'id', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), radius: positive(source, 'radius', where), marker: nullableText(source, 'marker', where) };
 }
 
+function npcRoutine(value: unknown, home: ZoneNpc, where: string): NpcRoutine {
+  const source: Fields = fields(value, where);
+  const stops: NpcStop[] = each(source['stops'], `${where}.stops`, (entry: unknown, at: string): NpcStop => {
+    const stop: Fields = fields(entry, at);
+    const place: ZonePoint = stop['at'] === undefined ? home : point(stop['at'], `${at}.at`);
+    return {
+      x: place.x,
+      z: place.z,
+      facingDegrees: stop['facingDegrees'] === undefined ? home.facingDegrees : numeric(stop, 'facingDegrees', at),
+      wait: positive(stop, 'wait', at),
+      action: nullableText(stop, 'action', at),
+    };
+  });
+  if (stops.length === 0) throw new ContentError(`${where}.stops`, 'an NPC routine needs at least one stop');
+  return { pace: positive(source, 'pace', where), idle: nullableText(source, 'idle', where), stops };
+}
+
 function zoneNpc(value: unknown, where: string): ZoneNpc {
   const source: Fields = fields(value, where);
-  return { npc: text(source, 'npc', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), facingDegrees: numeric(source, 'facingDegrees', where), when: conditions(source, 'when', where), leave: source['leave'] === undefined ? 0 : nonNegative(source, 'leave', where) };
+  const home: ZoneNpc = { npc: text(source, 'npc', where), ...point(value, where), facingDegrees: numeric(source, 'facingDegrees', where), when: conditions(source, 'when', where), leave: source['leave'] === undefined ? 0 : nonNegative(source, 'leave', where) };
+  return source['routine'] === undefined ? home : { ...home, routine: npcRoutine(source['routine'], home, `${where}.routine`) };
+}
+
+export function zoneNpcProblems(content: Content, flags: ReadonlySet<string>, zoneDef: ZoneDef): string[] {
+  const problems: string[] = [];
+  for (const placed of zoneDef.npcs) {
+    const at: string = `zone ${zoneDef.id} npc ${placed.npc}`;
+    const resident: NpcDef | undefined = content.npcs.get(placed.npc);
+    if (resident === undefined) problems.push(`zone ${zoneDef.id} places unknown npc ${placed.npc}`);
+    problems.push(...conditionProblems(content, flags, at, placed.when));
+    const routine: NpcRoutine | undefined = placed.routine;
+    if (routine === undefined || resident === undefined) continue;
+    const actions: RigClips['actions'] | undefined = content.rigs.get(resident.rig)?.clips.actions;
+    for (const action of [routine.idle, ...routine.stops.map((stop: NpcStop): string | null => stop.action)]) {
+      if (action !== null && (actions === undefined || !Object.hasOwn(actions, action))) problems.push(`${at} uses unknown routine action ${action}`);
+    }
+  }
+  return problems;
 }
 
 function zoneWaypoint(value: unknown, where: string): ZoneWaypoint | null {

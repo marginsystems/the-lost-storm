@@ -134,6 +134,18 @@ export interface ZoneCheckpoint {
   readonly marker: string | null;
 }
 
+export interface NpcStop extends ZonePoint {
+  readonly facingDegrees: number;
+  readonly wait: number;
+  readonly action: string | null;
+}
+
+export interface NpcRoutine {
+  readonly pace: number;
+  readonly idle: string | null;
+  readonly stops: readonly NpcStop[];
+}
+
 export interface ZoneNpc {
   readonly npc: string;
   readonly x: number;
@@ -141,6 +153,7 @@ export interface ZoneNpc {
   readonly facingDegrees: number;
   readonly when: readonly Condition[];
   readonly leave: number;
+  readonly routine?: NpcRoutine;
 }
 
 export interface ZoneSize {

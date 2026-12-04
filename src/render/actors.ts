@@ -55,6 +55,8 @@ import type { StrikeHolds } from './strike-holds.ts';
 import { strikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
 import { easedFade } from './eased-fade.ts';
+import type { NpcEntry } from './npc-view.ts';
+import { createNpcEntry, refreshNpcPose } from './npc-view.ts';
 import { createMinionViews, type MinionViews } from './minion-views.ts';
 
 export const ACTORS = {
@@ -99,13 +101,6 @@ interface LeavingEcho {
   age: number;
 }
 
-interface NpcEntry {
-  readonly view: ActorView;
-  pose: ActorPose;
-  shown: number;
-  fade: number;
-}
-
 export interface Actors {
   sync(dt: number, world: World, hoveredId: number | null): void;
   handle(events: readonly WorldEvent[], world: World): void;
@@ -129,10 +124,6 @@ function standDown(view: ActorView): void {
 
 function stillPose(actor: ActorState): ActorPose {
   return { pos: actor.pos, facing: actor.facing, motion: 'still', gait: 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
-}
-
-function npcPose(npc: NpcState): ActorPose {
-  return { pos: npc.pos, facing: npc.facing, motion: npc.motion, gait: npc.gait, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
 }
 
 function dress(content: Content, rigId: string, rig: RigInstance, clothes: readonly string[], equipped: Equipment | null): void {
@@ -218,7 +209,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     view.rig.setGear(npc.def.gear);
     dress(content, npc.def.rig, view.rig, npc.def.wear, null);
     scene.add(view.rig.root);
-    const entry: NpcEntry = { view, pose: npcPose(npc), shown: arriving ? 0 : 1, fade: 1 };
+    const entry: NpcEntry = createNpcEntry(npc, view, arriving);
     npcs.set(npc.id, entry);
     return entry;
   };
@@ -515,7 +506,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       for (const npc of current.npcs) {
         const entry: NpcEntry | null = npcEntry(npc, sameZone);
         if (entry === null) continue;
-        entry.pose = npcPose(npc);
+        refreshNpcPose(npc, entry);
         entry.shown += (1 - entry.shown) * ease;
         if (1 - entry.shown < ACTORS.npcSettledWithin) entry.shown = 1;
         if (npc.fade !== entry.fade) {
