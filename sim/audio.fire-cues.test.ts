@@ -17,6 +17,7 @@ const audio: AudioDef = loadAudio(content);
 const AWAY: Vec2 = { x: 3, z: 4 };
 const LIGHTNING: ReadonlySet<string> = new Set<string>(['electric_crackle', 'thunder_crack', 'bolt_impact']);
 const PUNCH: ReadonlySet<string> = new Set<string>(['ground_boom', 'bellows_boom', 'bellows_blast', 'banked_fire_surge']);
+const BLADE: ReadonlySet<string> = new Set<string>(['heavy_whoosh', 'sword_swing_light']);
 
 function skill(id: string): SkillDef {
   return must(content.skills.get(id), id);
@@ -94,6 +95,16 @@ void test('Banked Fire rises like a ring of fire and every strike burns, never t
   assert.ok(struck.includes('fire_strike'));
   assert.ok(tableSounds(audio.areaStart.get('hearth_aura')).includes('banked_fire_rise'));
   for (const sound of [...cast, ...struck, ...tableSounds(audio.areaStart.get('hearth_aura'))]) assert.ok(!PUNCH.has(sound), sound);
+});
+
+void test('Firewheel turns with a swirl of flame and hits like fire, never the blade whoosh of the Heaving Cleave it turns', (): void => {
+  const world: World = worldIn(content, 'hall_of_time', 3);
+  const firewheel: SkillDef = variantOf('cleave_heave', 'cleave_firewheel');
+  const turned: string[] = sounds(started(world, firewheel));
+  const struck: string[] = sounds(hit(world, firewheel));
+  assert.deepEqual(turned, ['firewheel_turn', 'fire_crack']);
+  assert.ok(struck.includes('fire_strike'));
+  for (const sound of [...turned, ...struck]) assert.ok(!BLADE.has(sound), sound);
 });
 
 void test('Flashover cries and launches its birds like birds, and its birds hit like fire', (): void => {

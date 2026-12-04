@@ -44,8 +44,8 @@ void test('spammed fire skills pile up at most a few short voices', (): void => 
   }
 });
 
-void test('Firewheel turns with a short fire swipe and each hit it lands sounds like fire', (): void => {
-  assert.deepEqual(soundsOf(audio.skillStart.get('cleave_firewheel')), ['heavy_whoosh', 'fire_crack']);
+void test('Firewheel turns with a swirl of flame, never the greatsword whoosh, and each hit it lands sounds like fire', (): void => {
+  assert.deepEqual(soundsOf(audio.skillStart.get('cleave_firewheel')), ['firewheel_turn', 'fire_crack']);
   assert.deepEqual(soundsOf(audio.skillHit.get('cleave_firewheel')), ['fire_strike']);
 });
 
