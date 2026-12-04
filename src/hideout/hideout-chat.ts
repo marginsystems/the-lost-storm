@@ -9,6 +9,7 @@ import type { PartyFlow } from '../party/party-flow.ts';
 import { inviteWayfarer } from './wayfarer-trip.ts';
 import type { WayfarerInvite } from './wayfarer-trip.ts';
 import type { ChatAction, ChatState, ChatStep } from './chat.ts';
+import { bringsBacklog } from './chat-fold.ts';
 import { addNote, CHAT_WORDS, command, EMPTY_CHAT, friendText, GENERAL, PARTY, receive, renameText, target } from './chat.ts';
 import { parseChat } from './chat-command.ts';
 import type { ChatView, Submitted } from './chat-view.ts';
@@ -75,9 +76,9 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
   const friendListeners: ((state: FriendsState) => void)[] = [];
   const store = createBrowserStore();
   server.live.mute(mutes.list());
-  const show = (next: ChatState): void => {
+  const show = (next: ChatState, backlog: boolean = false): void => {
     state = next;
-    view.render(state);
+    view.render(state, backlog);
   };
   const note = (text: string): void => {
     show(addNote(state, text));
@@ -215,7 +216,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
       if (event.type === 'welcome' || (event.type === 'present' && present) || event.type === 'friends') refreshFriends();
       if (event.type === 'gone' || event.type === 'away') present = false;
       const next: ChatState = receive(state, event);
-      if (next !== state) show(next);
+      if (next !== state) show(next, bringsBacklog(event));
     },
     frame(playing: boolean, inHideout: boolean): void {
       const open: boolean = playing && (state.scope === 'everyone' || (inHideout && present));

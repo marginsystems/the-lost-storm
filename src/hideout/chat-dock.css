@@ -1,0 +1,204 @@
+.chat-chip,
+.chat-fold {
+  display: none;
+}
+
+.ph-chat-dock > .hideout-chat {
+  left: var(--ph-chat-x);
+  bottom: var(--ph-chat-bottom);
+  width: var(--ph-chat-w);
+  height: var(--ph-chat-h);
+  box-sizing: border-box;
+  padding: 4px 6px 0;
+  gap: 4px;
+  font-size: 12.5px;
+}
+
+.ph-chat-dock > .hideout-chat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 4px;
+  background: rgba(10, 14, 20, 0.66);
+  opacity: 0;
+  clip-path: inset(calc(100% - var(--ph-chat-chip-h)) calc(100% - var(--ph-chat-chip-w)) 0 0 round 4px);
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    clip-path var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.ph-chat-dock > .hideout-chat.unfolded::before {
+  opacity: 1;
+  clip-path: inset(0 0 0 0 round 4px);
+}
+
+.ph-chat-dock > .hideout-chat > .chat-readers {
+  display: none;
+}
+
+.ph-chat-dock > .hideout-chat > :is(.chat-head, .chat-scroll, .chat-input) {
+  opacity: 0;
+  translate: 0 10px;
+  visibility: hidden;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    translate var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s linear var(--spring-smooth-ms);
+}
+
+.ph-chat-dock > .hideout-chat.unfolded > :is(.chat-head, .chat-scroll, .chat-input) {
+  opacity: 1;
+  translate: 0 0;
+  visibility: visible;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    translate var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s linear 0s;
+}
+
+.ph-chat-dock > .hideout-chat > .chat-scroll {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
+}
+
+.ph-chat-dock > .hideout-chat.unfolded > .chat-scroll {
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+.ph-chat-dock > .hideout-chat .chat-fold {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-dim);
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.ph-chat-dock > .hideout-chat .chat-fold:active {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hideout-chat .chat-fold svg,
+.hideout-chat .chat-chip-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ph-chat-dock > .hideout-chat > .chat-chip {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--ph-chat-chip-w);
+  height: var(--ph-chat-chip-h);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(10, 14, 20, 0.55);
+  color: var(--text);
+  font: inherit;
+  text-shadow: var(--legible-shadow);
+  pointer-events: auto;
+  cursor: pointer;
+  opacity: 1;
+  scale: 1;
+  visibility: visible;
+  transform-origin: left bottom;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    scale var(--spring-smooth-ms) var(--spring-smooth),
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    visibility 0s linear 0s;
+}
+
+.ph-chat-dock > .hideout-chat > .chat-chip:active {
+  background: rgba(10, 14, 20, 0.72);
+}
+
+.ph-chat-dock > .hideout-chat.unfolded > .chat-chip,
+body.touch:has(> :where(#app) > :where(.tc) > .tc-stick.intro) .ph-chat-dock > .hideout-chat > .chat-chip {
+  opacity: 0;
+  scale: 0.94;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    scale var(--spring-smooth-ms) var(--spring-smooth),
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    visibility 0s linear var(--spring-smooth-ms);
+}
+
+.chat-chip-icon {
+  flex: none;
+  color: var(--text-dim);
+}
+
+.chat-chip-line {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.chat-chip-line .swap {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.chat-chip-line .swap.leaving {
+  left: 0;
+}
+
+.chat-chip-count {
+  display: grid;
+  flex: none;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-columns var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.chat-chip-count.shown {
+  grid-template-columns: 1fr;
+  opacity: 1;
+}
+
+.chat-chip-number {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  color: var(--ember);
+}
+
+.chat-chip-number .swap.leaving {
+  left: 0;
+}

@@ -14,6 +14,10 @@ const MEMBERS: readonly PartyMember[] = [
 
 const IN_PARTY: ChatState = receive(EVERYONE, { type: 'party', frame: { type: 'party_state', members: MEMBERS, open: false } });
 
+function saidBy(from: string): ChatState {
+  return receive(IN_PARTY, { type: 'party', frame: { type: 'party_said', line: { id: 10, from, name: 'Wren', text: 'here', at: null, own: null } } });
+}
+
 function typed(state: ChatState, raw: string): ChatStep {
   return command(state, parseChat(raw, state.names));
 }
@@ -26,6 +30,13 @@ void test('party lines arrive once and name who spoke', (): void => {
   const entry = state.entries[0];
   assert.ok(entry !== undefined && entry.kind === 'party');
   assert.equal(speaker(entry), 'Ash');
+});
+
+void test('a party line with no own flag is yours when it comes from you', (): void => {
+  const mine = saidBy('c1').entries.at(-1);
+  assert.ok(mine !== undefined && mine.kind === 'party' && mine.own);
+  const theirs = saidBy('h1').entries.at(-1);
+  assert.ok(theirs !== undefined && theirs.kind === 'party' && !theirs.own);
 });
 
 void test('/p sends to the party when in one, and says how to start one otherwise', (): void => {

@@ -23,7 +23,9 @@ import { INPUT } from '../input.ts';
 import { createBrowserStore } from '../storage.ts';
 import type { ButtonInputs, ButtonPlan, FlaskEntry, SkillBarEntry, StickReading, TouchButton } from './touch-map.ts';
 import { aimedSkill, autoAimTarget, buttonInputsChanged, buttonKey, createButtonInputs, glideAim, clampKnob, cooldownTurn, facingVector, isTap, joinsPinch, movedIndex, pinchWheelDelta, planButtons, readStick, startsStick, stickDirection, stickMove, TOUCH, touchButtons } from './touch-map.ts';
-import type { PhoneLayout, Rect, SafeInsets } from './phone-layout.ts';
+import type { ChatDock } from '../hideout/chat-dock.ts';
+import { CHAT_DOCK, chatDock } from '../hideout/chat-dock.ts';
+import type { PhoneLayout, PhoneScreen, Rect, SafeInsets } from './phone-layout.ts';
 import { PHONE, phoneLayout } from './phone-layout.ts';
 import { startRotateHint } from './rotate-hint.ts';
 import touchCss from './touch.css?inline';
@@ -169,6 +171,18 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   set('--ph-stick-hint-rise', Math.max(0, ...layout.flasks.map((flask: Rect): number => layout.stick.y - flask.y)));
 }
 
+function applyChatDock(target: HTMLElement, hudRoot: HTMLElement, dock: ChatDock | null, height: number): void {
+  hudRoot.classList.toggle(CHAT_DOCK.className, dock !== null);
+  if (dock === null) return;
+  const set = (name: string, value: number): void => target.style.setProperty(name, `${value.toFixed(1)}px`);
+  set('--ph-chat-x', dock.sheet.x);
+  set('--ph-chat-bottom', height - dock.sheet.y - dock.sheet.h);
+  set('--ph-chat-w', dock.sheet.w);
+  set('--ph-chat-h', dock.sheet.h);
+  set('--ph-chat-chip-w', dock.chip.w);
+  set('--ph-chat-chip-h', dock.chip.h);
+}
+
 const signature = (buttons: readonly TouchButton[]): string => buttons.map((button: TouchButton): string => `${button.kind}${button.slot}${button.kind === 'flask' || button.filled ? '' : '-'}`).join('|');
 
 function retire(root: HTMLElement): void {
@@ -303,8 +317,10 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     const height: number = hudRoot.clientHeight;
     const skills: ButtonView[] = views.filter((view: ButtonView): boolean => view.spec.kind === 'skill');
     const flasks: ButtonView[] = views.filter((view: ButtonView): boolean => view.spec.kind === 'flask');
-    const layout: PhoneLayout = phoneLayout({ width, height, safe: readSafe(safeProbe) }, { skills: skills.length, flasks: flasks.length, menu: menu.childElementCount });
+    const screen: PhoneScreen = { width, height, safe: readSafe(safeProbe) };
+    const layout: PhoneLayout = phoneLayout(screen, { skills: skills.length, flasks: flasks.length, menu: menu.childElementCount });
     applyPhoneLayout(document.documentElement, hudRoot, layout, width, height);
+    applyChatDock(document.documentElement, hudRoot, chatDock(screen, layout), height);
     for (const view of views) if (view.spec.kind === 'attack') placeRect(view.root, layout.attack);
     skills.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.skills[index]));
     flasks.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.flasks[index]));

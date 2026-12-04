@@ -296,7 +296,7 @@ export function receive(state: ChatState, event: LiveEvent): ChatState {
 function partyReceive(state: ChatState, frame: PartyFrame): ChatState {
   switch (frame.type) {
     case 'party_said':
-      return withEntries(state, [{ kind: 'party', key: `party-${String(frame.line.id)}`, line: frame.line, own: frame.line.own === true }]);
+      return withEntries(state, [{ kind: 'party', key: `party-${String(frame.line.id)}`, line: frame.line, own: isOwn(frame.line, state) }]);
     case 'party_state': {
       const party: boolean = frame.members.length > 0;
       if (party === state.party) return state;
