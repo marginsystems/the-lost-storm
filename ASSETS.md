@@ -532,6 +532,23 @@ node tools/simplify-models.ts 0.72 0.008 public/models/world/still_figure.glb pu
 node tools/compress-models.ts public/models/world/still_figure.glb public/models/world/still_figure_bowed.glb
 ```
 
+The wall of tablet niches goes from 2,028 to 1,740 triangles. The iron floor grate goes from 848 to 728 triangles. Together they use 2,468 triangles, down from 2,876. For a mesh-only pass, use the compressed originals from commit `420d964` and start with the second command block. Four niche walls line the Holding Vault. The grate appears three times in the Holding Vault, twice each in the Threshold and the Landing, and once each in the Sluice Yard and Crossing Works. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, restore the two existing model entries from commit `420d964` to retain their authored outlines.
+
+For a source rebuild, generate and compress the two full-detail models first.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=hall_niches,grate
+node tools/compress-models.ts public/models/world/hall_niches.glb public/models/world/grate.glb
+```
+
+Apply one simplification pass to each compressed model, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/hall_niches.glb
+node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/world/grate.glb
+node tools/compress-models.ts public/models/world/hall_niches.glb public/models/world/grate.glb
+```
+
 The great door mesh goes from 4,076 to 3,904 triangles. The large rubble heap goes from 1,904 to 1,800 triangles. The small rubble heap goes from 1,024 to 920 triangles. Together they use 6,624 triangles, down from 7,004. The road builder supplies the great door mesh and the environment builder supplies the rubble. The commands below rebuild all three from source. To reproduce the recorded counts from the compressed GLBs in commit `a3ff580`, begin with the simplify command.
 
 ```bash
