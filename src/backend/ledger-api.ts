@@ -13,7 +13,7 @@ export interface TicketHand {
   readonly lifeMs: number;
 }
 
-export type TicketAnswer = { readonly kind: 'ok'; readonly hand: TicketHand } | { readonly kind: 'refused' } | { readonly kind: 'failed' };
+export type TicketAnswer = { readonly kind: 'ok'; readonly hand: TicketHand } | { readonly kind: 'limit' } | { readonly kind: 'refused' } | { readonly kind: 'failed' };
 
 export type MintAnswer = { readonly kind: 'minted'; readonly item: LedgerItem } | { readonly kind: 'refused' } | { readonly kind: 'failed' };
 
@@ -22,13 +22,14 @@ export interface LedgerApi {
   mint(token: string, claim: MintClaim, signal: AbortSignal): Promise<MintAnswer>;
 }
 
-export const LEDGER_API: { readonly ticketsPath: string; readonly mintPath: string; readonly maxTickets: number; readonly maxAffixes: number; readonly maxSeed: number; readonly busyCode: string } = {
+export const LEDGER_API: { readonly ticketsPath: string; readonly mintPath: string; readonly maxTickets: number; readonly maxAffixes: number; readonly maxSeed: number; readonly busyCode: string; readonly ticketLimitCode: string } = {
   ticketsPath: '/v1/items/tickets',
   mintPath: '/v1/items/mint',
   maxTickets: 64,
   maxAffixes: LEDGER_READ.maxAffixes,
   maxSeed: 4_294_967_295,
   busyCode: 'rate_limited',
+  ticketLimitCode: 'ticket_limit',
 };
 
 function whole(source: Fields, key: string, min: number, max: number): number | null {
@@ -73,6 +74,7 @@ export function createLedgerApi(baseUrl: string, fetchFn: FetchFn, content: Cont
   return {
     tickets: async (token: string, signal: AbortSignal): Promise<TicketAnswer> => {
       const answer: Answer | null = await exchange(fetchFn, `${baseUrl}${LEDGER_API.ticketsPath}`, { method: 'POST', headers: headers(token), signal });
+      if (answer !== null && answer.status === 429 && errorCode(answer.body) === LEDGER_API.ticketLimitCode) return { kind: 'limit' };
       if (answer === null || answer.status !== 200) return { kind: settledKind(answer) };
       const hand: TicketHand | null = readTicketHand(answer.body);
       return hand === null ? { kind: 'failed' } : { kind: 'ok', hand };

@@ -88,10 +88,11 @@ void test('a refused mint is refused, and a network or server failure is a failu
   assert.deepEqual(await createLedgerApi(SERVER, fake.fetch, content).tickets(token, signal()), { kind: 'refused' });
 });
 
-void test('a 429 from the general request limit is a failure to retry, while a drop or ticket limit is a refusal', async (): Promise<void> => {
+void test('a 429 from the general request limit is a failure to retry, a drop limit is a refusal, and the hourly ticket limit is its own answer', async (): Promise<void> => {
   const claim: MintClaim = { uid: 4, ticket: 1, source: { kind: 'start', base: 'x' }, level: 1, boost: 1 };
   assert.deepEqual(await createLedgerApi(SERVER, answering(LEDGER_API.busyCode), content).mint('token', claim, signal()), { kind: 'failed' });
   assert.deepEqual(await createLedgerApi(SERVER, answering(LEDGER_API.busyCode), content).tickets('token', signal()), { kind: 'failed' });
   assert.deepEqual(await createLedgerApi(SERVER, answering('mint_limit'), content).mint('token', claim, signal()), { kind: 'refused' });
-  assert.deepEqual(await createLedgerApi(SERVER, answering('ticket_limit'), content).tickets('token', signal()), { kind: 'refused' });
+  assert.deepEqual(await createLedgerApi(SERVER, answering(LEDGER_API.ticketLimitCode), content).tickets('token', signal()), { kind: 'limit' });
+  assert.deepEqual(await createLedgerApi(SERVER, answering(LEDGER_API.ticketLimitCode), content).mint('token', claim, signal()), { kind: 'refused' });
 });

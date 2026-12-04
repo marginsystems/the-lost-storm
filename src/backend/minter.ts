@@ -25,10 +25,11 @@ interface Confirmed {
   readonly item: LedgerItem;
 }
 
-export const MINTER: { readonly lowTickets: number; readonly refreshShare: number; readonly refillGapMs: number; readonly requestMs: number; readonly retryMs: number; readonly attempts: number } = {
+export const MINTER: { readonly lowTickets: number; readonly refreshShare: number; readonly refillGapMs: number; readonly limitGapMs: number; readonly requestMs: number; readonly retryMs: number; readonly attempts: number } = {
   lowTickets: 6,
   refreshShare: 0.5,
   refillGapMs: 5000,
+  limitGapMs: 180_000,
   requestMs: 6000,
   retryMs: 3000,
   attempts: 3,
@@ -50,6 +51,7 @@ export function createMinter(options: MinterOptions): Minter {
   };
   let asking: boolean = false;
   let askedAt: number = Number.NEGATIVE_INFINITY;
+  let gapMs: number = MINTER.refillGapMs;
   let round: number = 0;
 
   const token = (): string | null => {
@@ -65,6 +67,7 @@ export function createMinter(options: MinterOptions): Minter {
       const answer: TicketAnswer = await api.tickets(held, AbortSignal.timeout(MINTER.requestMs));
       if (mine !== round) return;
       asking = false;
+      gapMs = answer.kind === 'limit' ? MINTER.limitGapMs : MINTER.refillGapMs;
       if (answer.kind !== 'ok') return;
       hand = answer.hand;
       handAt = clock();
@@ -120,7 +123,7 @@ export function createMinter(options: MinterOptions): Minter {
         pending.add(claim.uid);
         send(held, claim, 1, round);
       }
-      if (!asking && now - askedAt >= MINTER.refillGapMs && stale(world, now)) ask(held);
+      if (!asking && now - askedAt >= gapMs && stale(world, now)) ask(held);
       return changed;
     },
     forget(): void {
@@ -133,6 +136,7 @@ export function createMinter(options: MinterOptions): Minter {
       seen.clear();
       asking = false;
       askedAt = Number.NEGATIVE_INFINITY;
+      gapMs = MINTER.refillGapMs;
     },
     unverified: (world: World, item: ItemInstance): boolean => item.ledger === null && !pending.has(item.uid) && (token() === null || !world.ledger.waiting.some((late): boolean => late.uid === item.uid)),
   };
