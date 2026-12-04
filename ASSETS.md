@@ -648,6 +648,14 @@ node tools/simplify-models.ts 0.60 0.007 public/models/cave/earth_roots_b.glb pu
 node tools/compress-models.ts public/models/cave/earth_roots_b.glb public/models/cave/mushroom_shelf.glb public/models/cave/stalagmites_dark.glb
 ```
 
+The coin pile goes from 3,220 to 3,118 triangles. The satchel goes from 1,232 to 1,146 triangles. Together they use 4,264 triangles, down from 4,452. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.75 0.0185 --allow-seam-collapse public/models/cave/coin_pile.glb
+node tools/simplify-models.ts 0.75 0.009 --allow-seam-collapse public/models/cave/satchel.glb
+node tools/compress-models.ts public/models/cave/coin_pile.glb public/models/cave/satchel.glb
+```
+
 The lidded basket, pale jug, and gold bag go from 7,752 to 5,964 triangles. Start with their compressed originals in commit `cfc2330`, simplify each once, then recompress. Cache rewards and opened appearances are defined in `data/props.json`.
 
 ```bash
