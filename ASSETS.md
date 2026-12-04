@@ -533,6 +533,22 @@ node tools/compress-models.ts public/models/world/house_a.glb public/models/worl
 
 Keep the existing house entries in `data/footprints.json` so collision uses the original outlines. If `tools/prop-footprints.ts` regenerates this file, restore the entries for `house_a.glb` and `house_b.glb` from commit `af26c7c`.
 
+The lit post lantern goes from 312 to 292 triangles. The brazier goes from 470 to 454 triangles. Together they use 746 triangles, down from 782. The lit post lantern mesh serves 29 authored placements. The brazier mesh serves 77. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, restore `models/world/brazier.glb`, `models/world/post_lantern_lit.glb`, and `wide/models/world/post_lantern_lit.glb` from commit `183689f`.
+
+For a source rebuild, run the builder and initial compression below before the simplification pass.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=post_lantern_lit,brazier
+node tools/compress-models.ts public/models/world/post_lantern_lit.glb public/models/world/brazier.glb
+```
+
+To reproduce the reduction directly, start with the compressed GLBs in commit `183689f`. Apply one pass and recompress.
+
+```bash
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/post_lantern_lit.glb public/models/world/brazier.glb
+node tools/compress-models.ts public/models/world/post_lantern_lit.glb public/models/world/brazier.glb
+```
+
 The standing, broken, and fallen hall columns go from 4,036 to 3,340 triangles. For the original meshes, use the compressed files from commit `8c4f7e3`. The commands below regenerate those originals and apply one simplification pass.
 
 ```bash
