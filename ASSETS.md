@@ -544,6 +544,14 @@ node tools/simplify-models.ts 0.62 0.010 public/models/props/fire_pit.glb public
 node tools/compress-models.ts public/models/props/fire_pit.glb public/models/props/table.glb public/models/props/branches.glb
 ```
 
+The Hideout stash chest goes from 3,799 to 3,681 triangles. The wooden lantern goes from 855 to 835 triangles. Together they use 4,516 triangles, down from 4,654. Start with the compressed GLBs from commit `af26c7c`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.76 0.008 --allow-seam-collapse public/models/props/chest.glb
+node tools/simplify-models.ts 0.90 0.004 --allow-seam-collapse public/models/props/lantern.glb
+node tools/compress-models.ts public/models/props/chest.glb public/models/props/lantern.glb
+```
+
 Rock 3 goes from 854 to 742 triangles. Rock 5 goes from 854 to 742 triangles. Together they use 1,484 triangles, down from 1,708. Start with the compressed files in commit `6ad3564` for a rerun of the simplification pass. Apply one pass and recompress.
 
 ```bash
