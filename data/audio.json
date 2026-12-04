@@ -124,7 +124,7 @@
     "gate_replay": [{"sound":"hex_charge","volume":0.9,"maxVoices":1}],
     "forkline": [{"sound":"bolt_zap","volume":0.8,"maxVoices":3}],
     "mist_step": [{"sound":"wisp_whoosh","volume":0.55,"maxVoices":2,"cooldown":0.2,"pitch":[0.85,0.95]},{"sound":"breath_whisper","volume":0.3,"maxVoices":2,"cooldown":0.3,"pitch":[1.05,1.2]}],
-    "downdraught": [{"sound":"hex_charge","volume":0.42,"maxVoices":1,"cooldown":4.5}],
+    "downdraught": [{"sound":"water_cast","volume":0.55,"maxVoices":1,"cooldown":1.5,"pitch":[0.94,1.06]}],
     "squall": [{"sound":"squall_rise","volume":0.7,"maxVoices":2,"pitch":[0.95,1.05]}],
     "thunderhead": [{"sound":"heavy_whoosh","volume":0.85,"maxVoices":2}],
     "static_brand": [{"sound":"brand_mark","volume":0.6,"maxVoices":3,"pitch":[0.95,1.05]}],
