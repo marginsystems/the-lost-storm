@@ -354,3 +354,21 @@ void test('someone with nothing new and no everyday line tells the step\'s talks
   lines.push(...ofType(finish(world), 'dialogue_line').map((event): string => event.line.id));
   assert.deepEqual(lines, [...FIRE.between, ...FIRE.gate]);
 });
+
+void test('jumping back to an earlier line replays it and dismissing after reaching the end still finishes the talk', (): void => {
+  const world: World = atTheFire();
+  heardFrom(world, 'warden_guide');
+  talkTo(world, 'warden_guide');
+  const talk: TalkDef = dialogueOf(world).talk;
+  assert.ok(talk.lines.length >= 2);
+  while (dialogueOf(world).index < talk.lines.length - 1) send(world, { type: 'advance' });
+  const back: EventOf<'dialogue_line'>[] = ofType(send(world, { type: 'dialogue_jump', index: 0 }), 'dialogue_line');
+  assert.equal(back.length, 1);
+  const jumped: EventOf<'dialogue_line'> = must(back[0], 'jumped line');
+  assert.equal(jumped.index, 0);
+  assert.equal(jumped.line.id, talk.lines[0]);
+  const closed: EventOf<'dialogue_closed'>[] = ofType(send(world, { type: 'dialogue_close' }), 'dialogue_closed');
+  assert.equal(closed.length, 1);
+  assert.equal(must(closed[0], 'closed talk').finished, true);
+  assert.equal(world.dialogue, null);
+});

@@ -1365,6 +1365,6 @@
   "duel": null,
   "npcs": [
     {"npc":"wick_stilled","x":195,"z":325,"facingDegrees":225,"when":[{"type":"flag","flag":"wick_waking","not":true}],"leave":2.5},
-    {"npc":"wick","x":195,"z":325,"facingDegrees":45,"when":[{"type":"flag","flag":"wick_waking"},{"type":"flag","flag":"wick_freed","not":true}],"leave":2.5}
+    {"npc":"wick","x":195,"z":325,"facingDegrees":45,"when":[{"type":"flag","flag":"wick_waking"},{"type":"flag","flag":"wick_freed","not":true}],"leave":4.5}
   ]
 }

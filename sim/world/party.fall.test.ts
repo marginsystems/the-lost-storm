@@ -274,7 +274,7 @@ void test('another member falling leaves the first hero\'s dialogue open, and th
   const world: World = shapeArena([]);
   const second: PlayerState = member(world, offset(-EDGE, 0));
   const npc = must([...world.content.npcs.values()].find((def): boolean => def.talks.length > 0), 'npc');
-  world.dialogue = { npcId: 1, npc, talk: must(npc.talks[0], 'talk'), replay: false, index: 0 };
+  world.dialogue = { npcId: 1, npc, talk: must(npc.talks[0], 'talk'), replay: false, index: 0, furthest: 0 };
   kill(world, second, FALL);
   assert.notEqual(world.dialogue, null);
   kill(world, world.player, FALL);

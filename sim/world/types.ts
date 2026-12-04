@@ -283,6 +283,7 @@ export interface DialogueState {
   readonly talk: TalkDef;
   readonly replay: boolean;
   index: number;
+  furthest: number;
 }
 
 export type Team = 'player' | 'monster';

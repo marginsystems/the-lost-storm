@@ -590,3 +590,14 @@ void test('Millrace surges as it leaves and crashes where it strikes, louder for
   assert.ok(heavyCold < heavyFull * 0.15);
   assert.ok(must(strikes(0.5)[0], 'half crash').volume < must(strikes(1)[0], 'full crash').volume);
 });
+
+void test('every zone placed on Acts I, II and III has an ambience bed with at least one loop', (): void => {
+  const missing: string[] = [];
+  for (const act of content.world.acts) {
+    for (const spot of act.atlas.places) {
+      const bed = audio.ambience.get(spot.zone);
+      if (bed === undefined || bed.loops.length === 0) missing.push(spot.zone);
+    }
+  }
+  assert.deepEqual(missing, []);
+});

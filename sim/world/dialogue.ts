@@ -96,15 +96,29 @@ export function openDialogue(world: World, npc: NpcState): void {
     npc.facing = facingOf(toward);
     world.player.facing = facingOf({ x: -toward.x, z: -toward.z });
   }
-  world.dialogue = { npcId: npc.id, npc: npc.def, talk, replay: fresh === null, index: 0 };
+  world.dialogue = { npcId: npc.id, npc: npc.def, talk, replay: fresh === null, index: 0, furthest: 0 };
   say(world, world.dialogue);
 }
 
 export function replayDialogue(world: World): void {
   const dialogue: DialogueState | null = world.dialogue;
   if (dialogue === null || !canReplay(world)) return;
-  world.dialogue = { npcId: dialogue.npcId, npc: dialogue.npc, talk: retold(replayable(world, dialogue.npc)), replay: true, index: 0 };
+  world.dialogue = { npcId: dialogue.npcId, npc: dialogue.npc, talk: retold(replayable(world, dialogue.npc)), replay: true, index: 0, furthest: 0 };
   say(world, world.dialogue);
+}
+
+export function jumpDialogue(world: World, index: number): void {
+  const dialogue: DialogueState | null = world.dialogue;
+  if (dialogue === null || !Number.isInteger(index) || index < 0 || index >= dialogue.talk.lines.length) return;
+  dialogue.index = index;
+  dialogue.furthest = Math.max(dialogue.furthest, index);
+  say(world, dialogue);
+}
+
+export function dismissDialogue(world: World): void {
+  const dialogue: DialogueState | null = world.dialogue;
+  if (dialogue === null) return;
+  closeDialogue(world, dialogue.furthest >= dialogue.talk.lines.length - 1);
 }
 
 export function advanceDialogue(world: World): void {
@@ -115,6 +129,7 @@ export function advanceDialogue(world: World): void {
     return;
   }
   dialogue.index += 1;
+  dialogue.furthest = Math.max(dialogue.furthest, dialogue.index);
   say(world, dialogue);
 }
 

@@ -46,3 +46,19 @@ void test('an npc who came with the hero arrives beside him and walks to his own
   arriveWith(world, { npc: 'nobody', pace: 3 });
   assert.deepEqual({ x: npc.pos.x, z: npc.pos.z }, { x: npc.placement.x, z: npc.placement.z });
 });
+
+void test('Wick steps toward the hero when approached in the Stilled Reach and walks away along the path once freed', (): void => {
+  const world: World = worldIn(content, 'still_reach_2', 33);
+  world.player.flags['wick_waking'] = 'woken';
+  enterZone(world, zoneOf(content, 'still_reach_2'), { type: 'exit', exit: 'up' });
+  const wick: NpcState = standing(world, 'wick');
+  const start = { x: wick.pos.x, z: wick.pos.z };
+  world.player.pos = { x: start.x + 6, z: start.z };
+  for (let step: number = 0; step < 30; step += 1) stepNpcs(world, DT);
+  assert.ok(distance(wick.pos, start) > 0.5, 'Wick should walk toward the hero');
+  world.player.flags['wick_freed'] = 'freed';
+  const beforeLeave = { x: wick.pos.x, z: wick.pos.z };
+  wick.route = [];
+  for (let step: number = 0; step < 45; step += 1) stepNpcs(world, DT);
+  assert.ok(distance(wick.pos, beforeLeave) > 1, 'Wick should walk away once freed');
+});

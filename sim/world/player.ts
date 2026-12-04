@@ -18,7 +18,7 @@ import { bufferPress, takePress } from './press-buffer.ts';
 import { respawnPlayer } from './death.ts';
 import { leaveDuel } from './duel-zone.ts';
 import { exitAllowed } from './exits.ts';
-import { advanceDialogue, closeDialogue, DIALOGUE, replayDialogue, talkable } from './dialogue.ts';
+import { advanceDialogue, closeDialogue, DIALOGUE, dismissDialogue, jumpDialogue, replayDialogue, talkable } from './dialogue.ts';
 import { pickUp, yoursToTake } from './finds.ts';
 import { useFlask } from './flasks.ts';
 import { stepKnock, stepTimers } from './movement.ts';
@@ -203,6 +203,8 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'bench':
     case 'advance':
     case 'replay':
+    case 'dialogue_jump':
+    case 'dialogue_close':
     case 'equip':
     case 'hero':
     case 'unequip':
@@ -266,6 +268,12 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       return;
     case 'replay':
       replayDialogue(world);
+      return;
+    case 'dialogue_jump':
+      jumpDialogue(world, command.index);
+      return;
+    case 'dialogue_close':
+      dismissDialogue(world);
       return;
     case 'respawn':
       respawnPlayer(world, command.choice, player);
