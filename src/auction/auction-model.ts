@@ -2,7 +2,7 @@ import { ITEM_SLOTS } from '../../sim/content/types.ts';
 import type { LedgerItem } from '../../sim/world/ledger.ts';
 import type { ListRefusal } from '../../sim/world/purse.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
-import type { AuctionFilters, AuctionRefusal, AuctionRules, AuctionSort, MyAuction, PriceBasis, PublicSale, Sale } from '../backend/auction-api.ts';
+import type { AuctionFilters, AuctionRefusal, AuctionRules, AuctionSort, Listing, MyAuction, PriceBasis, PublicSale, Sale } from '../backend/auction-api.ts';
 
 export type AuctionTab = 'browse' | 'sell' | 'mine' | 'history';
 
@@ -147,10 +147,14 @@ export function timeLeft(endsAt: string, now: number): string {
   return rest === 0 ? `${hours}h left` : `${hours}h ${rest}m left`;
 }
 
+export function listingSub(listing: Pick<Listing, 'listedAt' | 'endsAt'>, now: number): string {
+  return listing.endsAt === null ? `Listed ${agoLine(listing.listedAt, now)}` : timeLeft(listing.endsAt, now);
+}
+
 export function termsLine(rules: AuctionRules): string {
   const cut: number = Math.round(rules.cut * PERCENT);
-  const hours: string = `Listings last ${rules.lifeHours} hours.`;
-  return cut > 0 ? `The house keeps ${cut}% of a sale. ${hours}` : hours;
+  const stay: string = rules.lifeHours === null ? 'Listings stay open until sold or cancelled.' : `Listings last ${rules.lifeHours} hours.`;
+  return cut > 0 ? `The house keeps ${cut}% of a sale. ${stay}` : stay;
 }
 
 export function proceeds(price: number, rules: AuctionRules | null): number {

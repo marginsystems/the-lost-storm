@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { MyAuction, PublicSale, Sale } from '../backend/auction-api.ts';
-import { agoLine, AUCTION_WATCH, choiceFilter, collectedLine, createShownItems, listedLine, parseLevel, parsePrice, peekDue, pickLine, proceeds, refusalLine, saleLine, suggestionLine, termsLine, timeLeft, tradeLine, waitingCue } from './auction-model.ts';
+import { agoLine, AUCTION_WATCH, choiceFilter, collectedLine, createShownItems, listedLine, listingSub, parseLevel, parsePrice, peekDue, pickLine, proceeds, refusalLine, saleLine, suggestionLine, termsLine, timeLeft, tradeLine, waitingCue } from './auction-model.ts';
 
 const RULES = { minPrice: 5, maxPrice: 1000, maxListings: 10, cut: 0.1, lifeHours: 48, sellLevel: 3 };
 
@@ -23,11 +23,15 @@ void test('time left reads in hours and minutes and never goes below ending', ()
   assert.equal(timeLeft('2026-11-14T12:30:00.000Z', now), '2h 30m left');
   assert.equal(timeLeft('2026-11-14T10:20:00.000Z', now), '20m left');
   assert.equal(timeLeft('2026-11-14T09:00:00.000Z', now), 'Ending');
+  assert.equal(listingSub({ listedAt: '2026-11-14T07:00:00.000Z', endsAt: null }, now), 'Listed 3h ago');
+  assert.equal(listingSub({ listedAt: '2026-11-14T07:00:00.000Z', endsAt: '2026-11-14T12:30:00.000Z' }, now), '2h 30m left');
 });
 
 void test('the terms and the proceeds follow the cut the server sends', (): void => {
   assert.equal(termsLine(RULES), 'The house keeps 10% of a sale. Listings last 48 hours.');
   assert.equal(termsLine({ ...RULES, cut: 0 }), 'Listings last 48 hours.');
+  assert.equal(termsLine({ ...RULES, lifeHours: null }), 'The house keeps 10% of a sale. Listings stay open until sold or cancelled.');
+  assert.equal(termsLine({ ...RULES, cut: 0, lifeHours: null }), 'Listings stay open until sold or cancelled.');
   assert.equal(proceeds(105, RULES), 95);
   assert.equal(proceeds(105, null), 105);
 });

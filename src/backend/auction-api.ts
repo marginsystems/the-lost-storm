@@ -52,7 +52,7 @@ export interface Listing {
   readonly price: number;
   readonly seller: string | null;
   readonly listedAt: string;
-  readonly endsAt: string;
+  readonly endsAt: string | null;
   readonly yours: boolean;
 }
 
@@ -67,7 +67,7 @@ export interface AuctionRules {
   readonly maxPrice: number;
   readonly maxListings: number;
   readonly cut: number;
-  readonly lifeHours: number;
+  readonly lifeHours: number | null;
   readonly sellLevel: number;
 }
 
@@ -146,6 +146,12 @@ function timeOf(source: Fields, key: string): string | null {
   return typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : null;
 }
 
+function nullableTimeOf(source: Fields, key: string): string | null | undefined {
+  const value: unknown = source[key];
+  if (value === null) return null;
+  return typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : undefined;
+}
+
 function forHero(content: Content, base: string): boolean {
   const def: ItemBaseDef | undefined = content.itemBases.get(base);
   return def !== undefined && heroWears(content, def);
@@ -158,9 +164,9 @@ export function readListing(content: Content, value: unknown): Listing | null {
   const price: number | null = wholeOf(value, 'price', 1);
   const seller: unknown = value['seller'];
   const listedAt: string | null = timeOf(value, 'listedAt');
-  const endsAt: string | null = timeOf(value, 'endsAt');
+  const endsAt: string | null | undefined = nullableTimeOf(value, 'endsAt');
   const yours: unknown = value['yours'];
-  if (typeof id !== 'string' || !LISTING_ID.test(id) || item === null || price === null || listedAt === null || endsAt === null || typeof yours !== 'boolean') return null;
+  if (typeof id !== 'string' || !LISTING_ID.test(id) || item === null || price === null || listedAt === null || endsAt === undefined || typeof yours !== 'boolean') return null;
   if (seller !== null && typeof seller !== 'string') return null;
   return { id, item, price, seller, listedAt, endsAt, yours };
 }
@@ -185,11 +191,12 @@ export function readRules(value: unknown): AuctionRules | null {
   const minPrice: number | null = wholeOf(value, 'minPrice', 1);
   const maxPrice: number | null = wholeOf(value, 'maxPrice', 1);
   const maxListings: number | null = wholeOf(value, 'maxListings', 0);
-  const lifeHours: unknown = value['lifeHours'];
+  const rawLife: unknown = value['lifeHours'];
+  const lifeHours: number | null | undefined = rawLife === null ? null : typeof rawLife === 'number' && Number.isFinite(rawLife) && rawLife > 0 ? rawLife : undefined;
   const sellLevel: number | null = wholeOf(value, 'sellLevel', 0);
   const cut: unknown = value['cut'];
-  if (minPrice === null || maxPrice === null || maxPrice < minPrice || maxListings === null || sellLevel === null) return null;
-  if (typeof cut !== 'number' || !Number.isFinite(cut) || cut < 0 || cut >= 1 || typeof lifeHours !== 'number' || !Number.isFinite(lifeHours) || lifeHours <= 0) return null;
+  if (minPrice === null || maxPrice === null || maxPrice < minPrice || maxListings === null || sellLevel === null || lifeHours === undefined) return null;
+  if (typeof cut !== 'number' || !Number.isFinite(cut) || cut < 0 || cut >= 1) return null;
   return { minPrice, maxPrice, maxListings, cut, lifeHours, sellLevel };
 }
 

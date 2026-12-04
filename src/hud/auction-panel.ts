@@ -7,7 +7,7 @@ import type { ItemSpot } from '../../sim/world/purse.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import type { AuctionFlow, AuctionState } from '../auction/auction-flow.ts';
 import type { AuctionTab, SalesView, ShownItems } from '../auction/auction-model.ts';
-import { agoLine, AUCTION_TABS, choiceFilter, createShownItems, listedLine, parseLevel, parsePrice, proceeds, saleLine, SORTS, suggestionLine, TAB_NAMES, termsLine, timeLeft, tradeLine, UNSELLABLE_HINT } from '../auction/auction-model.ts';
+import { agoLine, AUCTION_TABS, choiceFilter, createShownItems, listedLine, listingSub, parseLevel, parsePrice, proceeds, saleLine, SORTS, suggestionLine, TAB_NAMES, termsLine, tradeLine, UNSELLABLE_HINT } from '../auction/auction-model.ts';
 import type { AuctionRules, AuctionSort, Listing, PriceBasis, PublicSale, Sale } from '../backend/auction-api.ts';
 import type { HudContext, PanelView } from './context.ts';
 import type { GridMetrics, HeldLine } from './auction-layout.ts';
@@ -526,7 +526,7 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
     );
     const now: number = Date.now();
     for (const row of mineKept.values()) {
-      fill(row, world, timeLeft(row.listing.endsAt, now));
+      fill(row, world, listingSub(row.listing, now));
       row.act.disabled = state.work !== null;
       row.act.classList.toggle('busy', state.work === 'cancel');
     }
@@ -615,7 +615,7 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
         for (const fade of viewFades) fade.update();
       }
       renderSell(state, world, rules);
-      if (state.tab === 'mine') for (const row of mineKept.values()) setText(row.sub, timeLeft(row.listing.endsAt, Date.now()), false);
+      if (state.tab === 'mine') for (const row of mineKept.values()) setText(row.sub, listingSub(row.listing, Date.now()), false);
       if (state.tab === 'history') for (const row of publicKept.values()) setText(row.sub, publicSub(row.sale, Date.now()), false);
     },
   };

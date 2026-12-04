@@ -43,13 +43,14 @@ const offline: FetchFn = (): Promise<Response> => Promise.reject(new Error('offl
 
 void test('a listing is read only with its id shape, a ledger roll, a whole price and real times', (): void => {
   assert.deepEqual(readListing(content, LISTING), LISTING);
-  assert.deepEqual(readListing(content, { ...LISTING, seller: null }), { ...LISTING, seller: null });
+  assert.deepEqual(readListing(content, { ...LISTING, seller: null, endsAt: null }), { ...LISTING, seller: null, endsAt: null });
   const bad: readonly unknown[] = [
     { ...LISTING, id: 'lst_short' },
     { ...LISTING, item: { ...ITEM, base: 'no_such_base' } },
     { ...LISTING, price: 0 },
     { ...LISTING, price: 1.5 },
     { ...LISTING, endsAt: 'soon' },
+    { ...LISTING, endsAt: undefined },
     { ...LISTING, yours: 'no' },
     { ...LISTING, seller: 4 },
   ];
@@ -69,10 +70,10 @@ void test('a page keeps the listings it can read and needs its page number and m
   assert.equal(readListingPage(content, { listings: [], page: 1 }), null);
 });
 
-void test('the rules are bounded prices, a fraction cut and a lifetime in hours', (): void => {
+void test('the rules are bounded prices, a fraction cut and an optional lifetime in hours', (): void => {
   assert.deepEqual(readRules(RULES), RULES);
-  assert.deepEqual(readRules({ ...RULES, cut: 0, sellLevel: 0 }), { ...RULES, cut: 0, sellLevel: 0 });
-  for (const value of [{ ...RULES, cut: 10 }, { ...RULES, maxPrice: 0 }, { ...RULES, lifeHours: 0 }, { ...RULES, minPrice: 5, maxPrice: 4 }]) assert.equal(readRules(value), null);
+  assert.deepEqual(readRules({ ...RULES, cut: 0, sellLevel: 0, lifeHours: null }), { ...RULES, cut: 0, sellLevel: 0, lifeHours: null });
+  for (const value of [{ ...RULES, cut: 10 }, { ...RULES, maxPrice: 0 }, { ...RULES, lifeHours: 0 }, { ...RULES, lifeHours: undefined }, { ...RULES, minPrice: 5, maxPrice: 4 }]) assert.equal(readRules(value), null);
 });
 
 void test('my page carries listings, what waits, the rules and unapplied entries', (): void => {
