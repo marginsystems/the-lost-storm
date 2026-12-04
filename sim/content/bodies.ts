@@ -2,6 +2,8 @@ import type { Look } from '../wear.ts';
 import { lookOf, wearModel } from '../wear.ts';
 import type { Content, RigDef, WearableDef } from './types.ts';
 
+const REQUIRED_LIMBS: readonly string[] = ['_Body', '_Arms', '_Legs', '_Feet'];
+
 export interface BodyHolder {
   readonly id: string;
   readonly rig: string;
@@ -25,6 +27,10 @@ export function bodyProblems(content: Content, holders: readonly BodyHolder[], e
     need(exists(rig.url), `${holder.id} has no body: ${rig.url} is missing`);
     const look: Look = lookOf(content, holder.rig, holder.wear, null);
     need(rig.frame === '' || look.wearables.length > 0, `${holder.id} wears nothing over the head-only body of frame ${rig.frame}`);
+    const wornPieces: readonly string[] = look.wearables.flatMap((id: string): readonly string[] => content.wearables.get(id)?.pieces ?? []);
+    if (rig.frame !== '' && look.wearables.length > 0 && wornPieces.length > 0) {
+      for (const limb of REQUIRED_LIMBS) need(wornPieces.some((piece: string): boolean => piece.endsWith(limb)), `${holder.id} is missing ${limb} over the head-only body of frame ${rig.frame}`);
+    }
     for (const id of look.wearables) {
       const worn: WearableDef | undefined = content.wearables.get(id);
       need(worn !== undefined, `${holder.id} wears unknown wearable ${id}`);

@@ -45,6 +45,12 @@ void test('a head-only body with nothing worn, an unknown rig and an unknown wea
   assert.deepEqual(problems, [`bare wears nothing over the head-only body of frame ${must(content.rigs.get(brute.rig), brute.rig).frame}`, 'bare holds unknown attachment no_such_weapon', 'lost uses unknown rig no_such_rig']);
 });
 
+void test('a head-only character wearing a sleeveless chest piece without sleeves is reported as missing arms', (): void => {
+  const armless: BodyHolder = { id: 'armless', rig: 'lamplighter', wear: ['drover_smock', 'wool_trousers', 'worn_boots'], gear: [] };
+  const problems: string[] = bodyProblems(content, [armless], (): boolean => true);
+  assert.ok(problems.some((problem: string): boolean => problem.includes('armless is missing _Arms')));
+});
+
 const GLB = { jsonLength: 12, jsonStart: 20 } as const;
 
 function clipNames(path: string): string[] {
