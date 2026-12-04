@@ -185,7 +185,7 @@ void test('towns, voids, duel grounds and flashes are safe and wild zones have s
   }
 });
 
-void test('every line has a known speaker, is spoken in exactly one conversation, boss bark or place (a speaker’s everyday talk may repeat a line of their own), and says something', (): void => {
+void test('every line has a known speaker, is spoken in exactly one conversation, boss bark or place (a speaker’s everyday talk may repeat a line of their own, and a place’s voice may repeat a talk line of the one who stands there), and says something', (): void => {
   const used: Map<string, string> = new Map<string, string>();
   for (const npc of content.npcs.values()) {
     for (const talk of npc.talks) {
@@ -223,8 +223,11 @@ void test('every line has a known speaker, is spoken in exactly one conversation
   for (const zone of content.zones.values()) {
     for (const voice of zone.voices) {
       for (const lineId of voice.lines) {
-        must(content.lines.get(lineId), `line ${lineId}`);
-        assert.equal(used.get(lineId), undefined, `${lineId} is used twice`);
+        const speaker: string = must(content.lines.get(lineId), `line ${lineId}`).speaker;
+        const before: string | undefined = used.get(lineId);
+        const standsHere: boolean = zone.npcs.some((placed: ZoneNpc): boolean => placed.npc === speaker);
+        const ownTalk: boolean = content.npcs.get(speaker)?.talks.some((talk: TalkDef): boolean => talk.id === before) ?? false;
+        assert.ok(before === undefined || (standsHere && ownTalk), `${lineId} is used twice`);
         used.set(lineId, voice.id);
       }
     }

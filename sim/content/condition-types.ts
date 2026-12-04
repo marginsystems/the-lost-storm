@@ -50,6 +50,18 @@ export interface VisitedCondition {
   readonly not: boolean;
 }
 
+export interface ZoneCondition {
+  readonly type: 'zone';
+  readonly is: string;
+  readonly not: boolean;
+}
+
+export interface HeardCondition {
+  readonly type: 'heard';
+  readonly id: string;
+  readonly not: boolean;
+}
+
 export interface DefeatedCondition {
   readonly type: 'defeated';
   readonly monster: string;
@@ -80,4 +92,4 @@ export interface UnidentifiedCondition {
   readonly not: boolean;
 }
 
-export type Condition = QuestCondition | ObjectiveCondition | FlagCondition | ShoreCondition | HeroCondition | LevelCondition | VisitedCondition | DefeatedCondition | RestraintCondition | GoldCondition | BagCondition | UnidentifiedCondition;
+export type Condition = QuestCondition | ObjectiveCondition | FlagCondition | ShoreCondition | HeroCondition | LevelCondition | VisitedCondition | ZoneCondition | HeardCondition | DefeatedCondition | RestraintCondition | GoldCondition | BagCondition | UnidentifiedCondition;

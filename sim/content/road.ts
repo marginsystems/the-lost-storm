@@ -24,6 +24,13 @@ export function roadFlagNames(content: Content): string[] {
   return names;
 }
 
+export function hearableIds(content: Content): ReadonlySet<string> {
+  const ids: Set<string> = new Set<string>();
+  for (const npc of content.npcs.values()) for (const talk of npc.talks) ids.add(talk.id);
+  for (const zone of content.zones.values()) for (const voice of zone.voices) ids.add(voice.id);
+  return ids;
+}
+
 export function conditionProblems(content: Content, flags: ReadonlySet<string>, holder: string, list: readonly Condition[]): string[] {
   const problems: string[] = [];
   for (const entry of list) {
@@ -40,6 +47,14 @@ export function conditionProblems(content: Content, flags: ReadonlySet<string>, 
     }
     if (entry.type === 'visited') {
       if (!content.zones.has(entry.zone)) problems.push(`${holder} names unknown zone ${entry.zone}`);
+      continue;
+    }
+    if (entry.type === 'zone') {
+      if (!content.zones.has(entry.is)) problems.push(`${holder} names unknown zone ${entry.is}`);
+      continue;
+    }
+    if (entry.type === 'heard') {
+      if (!hearableIds(content).has(entry.id)) problems.push(`${holder} names ${entry.id}, which no talk or voice has`);
       continue;
     }
     if (entry.type === 'hero') {

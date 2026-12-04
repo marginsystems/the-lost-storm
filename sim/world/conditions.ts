@@ -60,6 +60,12 @@ export function holds(world: World, condition: Condition, hero: PlayerState = wo
     case 'visited':
       held = hero.visited.includes(condition.zone);
       break;
+    case 'zone':
+      held = world.zone.id === condition.is;
+      break;
+    case 'heard':
+      held = hero.heard.includes(condition.id);
+      break;
     case 'defeated':
       held = defeated(world, condition.monster, hero);
       break;

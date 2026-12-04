@@ -985,12 +985,10 @@
   "deathReturn": null,
   "duel": null,
   "npcs": [
-    {"npc":"timekeeper_seeker","x":249,"z":55,"facingDegrees":180,"when":[{"type":"flag","flag":"thread_cut"},{"type":"flag","flag":"seeker_mended_seen","not":true}],"leave":2.5}
+    {"npc":"timekeeper_seeker","x":249,"z":55,"facingDegrees":180,"when":[{"type":"flag","flag":"thread_cut"},{"type":"heard","id":"seeker_mended_talk","not":true}],"leave":2.5}
   ],
   "voices": [
-    {"id":"seeker_apprentice","x":249,"z":55,"radius":15,"lines":["timekeeper_seeker_apprentice"],"when":[{"type":"flag","flag":"thread_cut"},{"type":"flag","flag":"seeker_mended_seen","not":true}]}
+    {"id":"seeker_apprentice","x":249,"z":55,"radius":15,"lines":["timekeeper_seeker_apprentice"],"when":[{"type":"flag","flag":"thread_cut"},{"type":"heard","id":"seeker_mended_talk","not":true}]}
   ],
-  "triggers": [
-    {"id":"seeker_mended_passes","x":249,"z":55,"radius":9,"when":[{"type":"flag","flag":"thread_cut"},{"type":"flag","flag":"seeker_mended_seen","not":true}],"sets":{"seeker_mended_seen":"seen"}}
-  ]
+  "triggers": []
 }

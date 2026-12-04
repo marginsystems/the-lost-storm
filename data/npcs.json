@@ -762,6 +762,39 @@
     "wear": [],
     "talks": [
       {
+        "id": "seeker_hideout_talk",
+        "once": false,
+        "when": [{"type": "zone", "is": "hideout"}],
+        "lines": [
+          "timekeeper_seeker_first_page",
+          "timekeeper_seeker_edges"
+        ]
+      },
+      {
+        "id": "seeker_storm_talk",
+        "once": true,
+        "when": [{"type": "zone", "is": "storm_rim_2"}],
+        "lines": [
+          "timekeeper_seeker_closer"
+        ]
+      },
+      {
+        "id": "seeker_reach_talk",
+        "once": true,
+        "when": [{"type": "zone", "is": "still_reach_3"}],
+        "lines": [
+          "timekeeper_seeker_face"
+        ]
+      },
+      {
+        "id": "seeker_mended_talk",
+        "once": true,
+        "when": [{"type": "zone", "is": "mended_ways_3"}],
+        "lines": [
+          "timekeeper_seeker_apprentice"
+        ]
+      },
+      {
         "id": "timekeeper_seeker_talk",
         "once": false,
         "when": [],

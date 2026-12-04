@@ -82,6 +82,8 @@ export function open(world: World, condition: Condition): boolean {
     case 'shore':
     case 'hero':
     case 'visited':
+    case 'zone':
+    case 'heard':
     case 'restraint':
     case 'gold':
     case 'bag':
