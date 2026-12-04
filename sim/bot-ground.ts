@@ -11,7 +11,7 @@ import type { AreaState, MonsterState, Offence, PlayerState, World } from './wor
 
 export const FINISH = {
   swings: 2,
-  burnShare: 0.08,
+  burnShare: 0.12,
   lifeFloor: 0.35,
   meleeReach: 4,
 } as const;
