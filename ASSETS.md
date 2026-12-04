@@ -243,6 +243,13 @@ node tools/simplify-models.ts 0.78 0.0045 public/models/creatures/imp.glb public
 node tools/compress-models.ts public/models/creatures/imp.glb public/models/creatures/golem.glb
 ```
 
+The shared Rat body goes from 4,004 to 3,310 triangles. The shared Wolf body goes from 1,962 to 1,876 triangles. Together they use 5,186 triangles, down from 5,966. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress. The optional seam pass welds identical indexed vertices and lets Meshopt simplify across attribute seams while it keeps open mesh borders locked.
+
+```bash
+node tools/simplify-models.ts 0.75 0.0025 --allow-seam-collapse public/models/creatures/rat.glb public/models/creatures/wolf.glb
+node tools/compress-models.ts public/models/creatures/rat.glb public/models/creatures/wolf.glb
+```
+
 The Drifter body goes from 3,296 to 2,602 triangles. The Beetle body goes from 2,280 to 1,966 triangles. Together they use 4,568 triangles, down from 5,576. For the mesh-only pass, start with these compressed GLBs from commit `a3ff580`. The source build above writes and compresses each body and its clips. Finish a source rebuild by applying the commands below to the two compressed bodies.
 
 ```bash
