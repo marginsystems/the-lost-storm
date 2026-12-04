@@ -2,6 +2,8 @@
 
 An isometric action RPG that runs in the browser, written in TypeScript on Three.js and Vite with no game engine on top. Free, no install, no account: **[theloststorm.com](https://theloststorm.com)**. Desktop and touch. All client code is in this repository under the MIT licence. It is in alpha and changes daily; some of it is rough.
 
+If you enjoy the game or find the code useful, please [star the repository](https://github.com/marginsystems/the-lost-storm): it helps other players and developers find it.
+
 ![Fighting in the Hall of Time](docs/images/gameplay.webp)
 
 ### What is in the game
