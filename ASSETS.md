@@ -650,6 +650,14 @@ sh tools/half-textures.sh
 
 Rocks, bones, containers, lamps and other dressing for the underground levels, in `public/models/cave/`. Every file is one `.glb` standing on its origin: the middle of its footprint at x and z and its lowest point at y = 0, scaled to the size it should have in the world. Each went through the same steps. The model was taken from the source below, its animations and skin were dropped, it was grouped under one node that carries the scale, the origin move and, for `pickaxe_old`, a turn onto its side, and `tools/compress-models.ts` compressed it. The scans from Poly Haven were first reduced to 1400 to 2850 triangles and their textures to at most 1024 pixels by `blender/import_polyhaven.py`. The models from Poly Pizza and Kenney keep the materials of their authors; where a material was metal 0.4 by default it was made non-metallic unless it is metal, gold or iron. `stalagmites_dark` had its 2048 pixel texture reduced to 1024.
 
+The barrel wreck goes from 564 to 486 triangles. The plank pile goes from 364 to 302 triangles. Together they use 788 triangles, down from 928. Start with the compressed GLBs from commit `af26c7c`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.76 0.008 --allow-seam-collapse public/models/cave/barrel_wreck.glb
+node tools/simplify-models.ts 0.74 0.015 --allow-seam-collapse public/models/cave/plank_pile.glb
+node tools/compress-models.ts public/models/cave/barrel_wreck.glb public/models/cave/plank_pile.glb
+```
+
 The pink cave mineral goes from 896 to 798 triangles. The skull and crossbones goes from 1,664 to 1,296 triangles. Together they use 2,094 triangles, down from 2,560. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
 
 ```bash
