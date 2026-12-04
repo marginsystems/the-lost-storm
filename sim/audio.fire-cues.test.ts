@@ -16,6 +16,7 @@ const content: Content = loadContent();
 const audio: AudioDef = loadAudio(content);
 const AWAY: Vec2 = { x: 3, z: 4 };
 const LIGHTNING: ReadonlySet<string> = new Set<string>(['electric_crackle', 'thunder_crack', 'bolt_impact']);
+const PUNCH: ReadonlySet<string> = new Set<string>(['ground_boom', 'bellows_boom', 'bellows_blast']);
 
 function skill(id: string): SkillDef {
   return must(content.skills.get(id), id);
@@ -68,17 +69,20 @@ void test('Fire Burst catches like a torch and blooms like a fireball, never the
   assert.ok(sounds(hit(world, burst)).includes('fire_strike'));
 });
 
-void test('Bellows blasts and hits like fire, never like the Thunderclap lightning it replaces', (): void => {
+void test('Bellows blasts and hits like fire, never like the Thunderclap lightning or ground punch it replaces', (): void => {
   const world: World = worldIn(content, 'hall_of_time', 3);
   const bellows: SkillDef = variantOf('thunderclap', 'bellows');
   assert.equal(bellows.form, 'bellows');
   const blast: string[] = sounds(impact(world, bellows));
   const burst: string[] = sounds(area(world, bellows, 'start'));
   const struck: string[] = sounds(hit(world, bellows));
-  assert.ok(blast.includes('bellows_blast'));
-  assert.deepEqual(burst, ['bellows_boom']);
+  assert.deepEqual(blast, ['bellows_gust']);
+  assert.deepEqual(burst, ['bellows_flare']);
   assert.ok(struck.includes('fire_strike'));
-  for (const sound of [...blast, ...burst, ...struck]) assert.ok(!LIGHTNING.has(sound), sound);
+  for (const sound of [...blast, ...burst, ...struck]) {
+    assert.ok(!LIGHTNING.has(sound), sound);
+    assert.ok(!PUNCH.has(sound), sound);
+  }
 });
 
 void test('Flashover cries and launches its birds like birds, and its birds hit like fire', (): void => {
