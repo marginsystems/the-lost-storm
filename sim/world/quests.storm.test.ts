@@ -7,6 +7,7 @@ import type { Content, QuestDef, ZoneExit } from '../content/types.ts';
 import { directionOf } from '../math.ts';
 import { stepBosses } from './boss.ts';
 import { kill } from './combat.ts';
+import { chatter } from './dialogue.ts';
 import { currentObjective, startQuests } from './quests.ts';
 import { stepWorld } from './step.ts';
 import { setFlags } from './story.ts';
@@ -19,6 +20,11 @@ const LEAVE: number = 3;
 
 function npcOf(world: World, id: string): NpcState {
   return must(world.npcs.find((npc: NpcState): boolean => npc.def.id === id), `npc ${id}`);
+}
+
+function chats(world: World, id: string, shown: readonly string[]): void {
+  assert.equal(shown.length, 1, id);
+  assert.ok(chatter(world, npcOf(world, id).def).flat().includes(shown[0] ?? ''), `${id} said ${shown.join(', ')}`);
 }
 
 function hasNpc(world: World, id: string): boolean {
@@ -138,7 +144,7 @@ void test('after the Seeker the Warden stands at the Hideout fire, and a hero wh
   const warden: NpcState = npcOf(world, 'warden_returned');
   stand(world, warden.pos.x + 1, warden.pos.z);
   assert.deepEqual(said(talk(world, 'warden_returned')), ['warden_returned_back', 'warden_returned_agree', 'warden_returned_no_one']);
-  assert.deepEqual(said(talk(world, 'warden_returned')), ['warden_returned_close']);
+  chats(world, 'warden_returned', said(talk(world, 'warden_returned')));
   startQuests(world);
   assert.equal(currentObjective(world, quest('the_untouched_again'))?.id, 'speak');
   const reeve: NpcState = npcOf(world, 'reeve');

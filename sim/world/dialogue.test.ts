@@ -9,7 +9,7 @@ import { toSave } from '../save.ts';
 import type { SaveData } from '../save.ts';
 import { allHold } from './conditions.ts';
 import { createWorld } from './create.ts';
-import { canReplay, DIALOGUE, hasNews, nextTalk, replayable } from './dialogue.ts';
+import { canReplay, chatter, DIALOGUE, hasNews, nextTalk, replayable } from './dialogue.ts';
 import { activeQuests, currentObjective } from './quests.ts';
 import { stepWorld } from './step.ts';
 import type { Command, DialogueState, NpcState, World, WorldEvent } from './types.ts';
@@ -224,6 +224,11 @@ function heardFrom(world: World, id: string): string[] {
   return shown;
 }
 
+function chats(world: World, id: string, shown: readonly string[]): void {
+  assert.equal(shown.length, 1, id);
+  assert.ok(chatter(world, npcOf(world, id).def).flat().includes(shown[0] ?? ''), `${id} said ${shown.join(', ')}`);
+}
+
 void test('at the fire the Guide follows his lesson with the gap, then names the Reckoner and leaves the Gate on the tracker, and says one last thing once it falls', (): void => {
   const world: World = atTheFire();
   const guide: NpcDef = npcOf(world, 'warden_guide').def;
@@ -237,11 +242,11 @@ void test('at the fire the Guide follows his lesson with the gap, then names the
   assert.ok(activeQuests(world).includes(gate));
   assert.equal(currentObjective(world, gate)?.type, 'defeat');
   assert.equal(hasNews(world, guide), false);
-  assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_road']);
+  chats(world, 'warden_guide', heardFrom(world, 'warden_guide'));
   world.player.flags['keeper_defeated'] = 'yes';
   assert.equal(hasNews(world, guide), true);
   assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_short']);
-  assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_road']);
+  chats(world, 'warden_guide', heardFrom(world, 'warden_guide'));
 });
 
 void test('a hero who beat the Reckoner before the fire talks existed hears the gap and then the last word, never the warning', (): void => {
@@ -251,13 +256,13 @@ void test('a hero who beat the Reckoner before the fire talks existed hears the 
   world.player.flags['keeper_defeated'] = 'yes';
   assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_born', 'warden_guide_far_apart', 'warden_guide_gap', 'warden_guide_counting', 'warden_guide_no_one', 'warden_guide_ledger']);
   assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_short']);
-  assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_road']);
+  chats(world, 'warden_guide', heardFrom(world, 'warden_guide'));
 });
 
 void test('before his lesson the Guide has none of the fire talks to give', (): void => {
   const world: World = atTheFire();
   world.player.quests = Object.fromEntries(Object.entries(world.player.quests).filter(([id]: [string, number]): boolean => id !== 'wardens_lesson'));
-  assert.equal(nextTalk(world, npcOf(world, 'warden_guide').def)?.id, 'warden_guide_talk');
+  assert.equal(nextTalk(world, npcOf(world, 'warden_guide').def)?.pick, true);
 });
 
 const FIRE = {
@@ -298,7 +303,7 @@ void test('at each step the Guide offers again only the talks the hero has heard
 void test('hearing it again plays the step\'s lines in order as one conversation and changes nothing in the world, the quests, the flags or the save', (): void => {
   const world: World = atTheGate();
   const opened: WorldEvent[] = talkTo(world, 'warden_guide');
-  assert.deepEqual(ofType(opened, 'dialogue_line').map((event): string => event.line.id), ['warden_guide_road']);
+  chats(world, 'warden_guide', ofType(opened, 'dialogue_line').map((event): string => event.line.id));
   assert.ok(canReplay(world));
   const before: string = settled(world);
   const lines: EventOf<'dialogue_line'>[] = ofType(send(world, { type: 'replay' }), 'dialogue_line');
@@ -339,7 +344,7 @@ void test('a first hearing offers no replay, and with nothing of the step heard 
   const quiet: World = atTheFire();
   quiet.player.quests['wardens_lesson'] = 1;
   talkTo(quiet, 'warden_guide');
-  assert.equal(dialogueOf(quiet).talk.id, 'warden_guide_talk');
+  assert.equal(dialogueOf(quiet).talk.pick, true);
   assert.equal(canReplay(quiet), false, 'a replay was offered with nothing heard');
   assert.deepEqual(ofType(send(quiet, { type: 'replay' }), 'dialogue_line'), []);
   assert.equal(dialogueOf(quiet).replay, false);

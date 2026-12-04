@@ -6,6 +6,7 @@ import type { ZoneFlash } from '../content/story-types.ts';
 import type { Content, QuestDef, ZoneDef, ZoneExit } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { questState, restraintOf } from './conditions.ts';
+import { chatter } from './dialogue.ts';
 import { flashHolds } from './flash.ts';
 import { hudHidden } from './hud.ts';
 import { currentObjective, startQuests } from './quests.ts';
@@ -33,6 +34,11 @@ function quest(id: string): QuestDef {
 
 function npcOf(world: World, id: string): NpcState {
   return must(world.npcs.find((npc: NpcState): boolean => npc.def.id === id), `npc ${id}`);
+}
+
+function chats(world: World, id: string, shown: readonly string[]): void {
+  assert.equal(shown.length, 1, id);
+  assert.ok(chatter(world, npcOf(world, id).def).flat().includes(shown[0] ?? ''), `${id} said ${shown.join(', ')}`);
 }
 
 function talk(world: World, id: string): WorldEvent[] {
@@ -220,8 +226,12 @@ void test('the light in the white leads back to the fire, Reeve tells of the nex
   assert.equal(world.player.flags['next_count'], 'told');
   assert.equal(currentObjective(world, quest('the_next_count'))?.id, 'out');
   assert.deepEqual(said(talk(world, 'reeve')), ['reeve_into_fire', 'reeve_not_lost']);
-  assert.deepEqual(said(talk(world, 'reeve')), ['reeve_next_reminder']);
-  assert.deepEqual(said(talk(world, 'reeve')), ['reeve_next_reminder']);
+  const again: string[] = said(talk(world, 'reeve'));
+  chats(world, 'reeve', again);
+  const after: string[] = said(talk(world, 'reeve'));
+  chats(world, 'reeve', after);
+  assert.notDeepEqual(after, again);
+  assert.ok(chatter(world, npcOf(world, 'reeve').def).some((pool: readonly string[]): boolean => pool.includes('reeve_next_reminder')));
   assert.ok(barked(stand(world, 24, 8)).includes('timekeeper_seeker_first_page'));
   stand(world, 29.5, 7);
   assert.equal(questState(world, 'the_next_count'), 'active');

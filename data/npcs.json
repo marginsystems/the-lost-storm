@@ -103,11 +103,89 @@
         ]
       },
       {
+        "id": "warden_guide_fresh_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 4,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_guide_fresh"
+        ]
+      },
+      {
+        "id": "warden_guide_seasoned_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 12
+          }
+        ],
+        "lines": [
+          "warden_guide_seasoned"
+        ]
+      },
+      {
+        "id": "warden_guide_keeper_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "defeated",
+            "monster": "ledger_keeper"
+          }
+        ],
+        "lines": [
+          "warden_guide_keeper"
+        ]
+      },
+      {
+        "id": "warden_guide_wight_man_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_guide_wight_man"
+        ]
+      },
+      {
+        "id": "warden_guide_wight_woman_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_guide_wight_woman"
+        ]
+      },
+      {
         "id": "warden_guide_talk",
         "once": false,
+        "pick": true,
         "when": [],
         "lines": [
-          "warden_guide_road"
+          "warden_guide_road",
+          "warden_guide_rest",
+          "warden_guide_still_lit",
+          "warden_guide_another",
+          "warden_guide_looking",
+          "warden_guide_faster",
+          "warden_guide_why"
         ]
       }
     ]
@@ -185,11 +263,45 @@
         ]
       },
       {
+        "id": "warden_below_wight_man_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_below_wight_man"
+        ]
+      },
+      {
+        "id": "warden_below_wight_woman_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_below_wight_woman"
+        ]
+      },
+      {
         "id": "warden_below_talk",
         "once": false,
+        "pick": true,
         "when": [],
         "lines": [
-          "warden_below_close"
+          "warden_below_close",
+          "warden_below_drip",
+          "warden_below_light",
+          "warden_below_footing",
+          "warden_below_warmer",
+          "warden_below_smell"
         ]
       }
     ]
@@ -265,11 +377,87 @@
         ]
       },
       {
+        "id": "warden_returned_looking_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "flag",
+            "flag": "seeker_defeated",
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_returned_looking"
+        ]
+      },
+      {
+        "id": "warden_returned_found_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "flag",
+            "flag": "seeker_defeated"
+          }
+        ],
+        "lines": [
+          "warden_returned_found_you"
+        ]
+      },
+      {
+        "id": "warden_returned_deep_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "warden_returned_deep"
+        ]
+      },
+      {
+        "id": "warden_returned_wight_man_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_returned_wight_man"
+        ]
+      },
+      {
+        "id": "warden_returned_wight_woman_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_returned_wight_woman"
+        ]
+      },
+      {
         "id": "warden_returned_talk",
         "once": false,
+        "pick": true,
         "when": [],
         "lines": [
-          "warden_returned_close"
+          "warden_returned_close",
+          "warden_returned_cold",
+          "warden_returned_lantern",
+          "warden_returned_again",
+          "warden_returned_both"
         ]
       }
     ]
@@ -377,6 +565,7 @@
       {
         "id": "reeve_out_not_down",
         "once": false,
+        "pick": true,
         "when": [
           {
             "type": "flag",
@@ -389,11 +578,87 @@
         ]
       },
       {
+        "id": "reeve_leave_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "restraint",
+            "atLeast": 15
+          }
+        ],
+        "lines": [
+          "reeve_leave"
+        ]
+      },
+      {
+        "id": "reeve_rich_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 3000
+          }
+        ],
+        "lines": [
+          "reeve_gold"
+        ]
+      },
+      {
+        "id": "reeve_deep_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "reeve_no_column"
+        ]
+      },
+      {
+        "id": "reeve_wight_man_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "reeve_wight_man"
+        ]
+      },
+      {
+        "id": "reeve_wight_woman_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "reeve_wight_woman"
+        ]
+      },
+      {
         "id": "reeve_talk",
         "once": false,
+        "pick": true,
         "when": [],
         "lines": [
-          "reeve_ask_again"
+          "reeve_ask_again",
+          "reeve_sit",
+          "reeve_habit",
+          "reeve_miss",
+          "reeve_twice",
+          "reeve_company"
         ]
       }
     ]

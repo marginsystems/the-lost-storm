@@ -6,6 +6,7 @@ import type { Content, QuestDef } from '../content/types.ts';
 import { directionOf } from '../math.ts';
 import { kill } from './combat.ts';
 import { restraintOf } from './conditions.ts';
+import { chatter } from './dialogue.ts';
 import { currentObjective, startQuests } from './quests.ts';
 import { stepWorld } from './step.ts';
 import { setFlags } from './story.ts';
@@ -17,6 +18,11 @@ const LIMIT: number = 30;
 
 function npcOf(world: World, id: string): NpcState {
   return must(world.npcs.find((npc: NpcState): boolean => npc.def.id === id), `npc ${id}`);
+}
+
+function chats(world: World, id: string, shown: readonly string[]): void {
+  assert.equal(shown.length, 1, id);
+  assert.ok(chatter(world, npcOf(world, id).def).flat().includes(shown[0] ?? ''), `${id} said ${shown.join(', ')}`);
 }
 
 function talk(world: World, id: string): WorldEvent[] {
@@ -65,7 +71,7 @@ void test('the Warden waits in the Hourfall Caves and tells the hero what lives 
   assert.equal(currentObjective(world, quest('the_bottom'))?.id, 'caves');
   assert.deepEqual(said(talk(world, 'warden_below')), ['warden_below_runs_down', 'warden_below_runoff', 'warden_below_hungry', 'warden_below_burned', 'warden_below_meet']);
   assert.equal(currentObjective(world, quest('the_bottom'))?.id, 'bottom');
-  assert.deepEqual(said(talk(world, 'warden_below')), ['warden_below_close']);
+  chats(world, 'warden_below', said(talk(world, 'warden_below')));
 });
 
 void test('at the bottom the Warden holds the way, the Reclaimer comes up for him, and once he sends the hero on he is gone and more of them stand where he was', (): void => {
@@ -106,7 +112,7 @@ void test('once the Warden has fallen he no longer stands at the Hideout fire, a
   assert.equal(world.player.flags['reeve_freed'], 'freed');
   assert.ok(freed.some((event: WorldEvent): boolean => event.type === 'act_ended' && event.act === 'act_1'));
   assert.deepEqual(said(talk(world, 'reeve')), ['reeve_into_fire', 'reeve_not_lost']);
-  assert.deepEqual(said(talk(world, 'reeve')), ['reeve_ask_again']);
+  chats(world, 'reeve', said(talk(world, 'reeve')));
 });
 
 void test('Reeve names the fight and yields in words of his own', (): void => {
@@ -137,6 +143,7 @@ void test('a freed Reeve gives a hero who left five moments untouched a legendar
     const column: string[] = said(talk(world, 'reeve'));
     const found: GroundItem[] = world.ground.slice(before).filter((ground: GroundItem): boolean => ground.content.kind === 'item' && ground.content.item.rarity === 'stormtouched');
     assert.equal(found.length, given, `left ${left}`);
-    assert.deepEqual(column, given === 1 ? ['reeve_other_column', 'reeve_kept_it'] : ['reeve_ask_again'], `left ${left}`);
+    if (given === 1) assert.deepEqual(column, ['reeve_other_column', 'reeve_kept_it'], `left ${left}`);
+    else chats(world, 'reeve', column);
   }
 });

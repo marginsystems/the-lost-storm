@@ -62,9 +62,12 @@ function retold(talks: readonly TalkDef[]): TalkDef {
   return { id: talks.map((talk: TalkDef): string => talk.id).join(DIALOGUE.retold), once: false, pick: false, when: [], lines: talks.flatMap((talk: TalkDef): readonly string[] => talk.lines) };
 }
 
+export function chatter(world: World, def: NpcDef): (readonly string[])[] {
+  return def.talks.filter((own: TalkDef): boolean => own.pick && allHold(world, own.when)).map((own: TalkDef): readonly string[] => own.lines);
+}
+
 function picked(world: World, def: NpcDef, talk: TalkDef): TalkDef {
-  const pools: (readonly string[])[] = def.talks.filter((own: TalkDef): boolean => own.pick && allHold(world, own.when)).map((own: TalkDef): readonly string[] => own.lines);
-  const line: LineDef | null = pickLine(world, def.id, pools);
+  const line: LineDef | null = pickLine(world, def.id, chatter(world, def));
   return line === null ? talk : { ...talk, lines: [line.id] };
 }
 
