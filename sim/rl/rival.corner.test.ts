@@ -20,7 +20,7 @@ import { netPilot, RIVAL, rivalCommands, rivalHeard, rivalOf, startRivalDuel } f
 
 const SHIPPED: string = 'public/models/rl/duel-pilot.bin';
 const FRAME: number = 1 / 30;
-const ESCAPE = { zone: 'proving_ground', level: 20, seconds: 12, away: 3, bar: ['cleave', null, 'storm_bolt', null, null, 'dodge_roll'] } as const;
+const ESCAPE = { zone: 'proving_ground', level: 20, seconds: 12, away: 3, casterLife: 2, bar: ['cleave', null, 'storm_bolt', null, null, 'dodge_roll'] } as const;
 const SHOOT: RivalPilot = () => ({ move: 0, skill: 1, target: 0, use: 0 });
 const BOLT_SLOT: number = ESCAPE.bar.indexOf('storm_bolt');
 const LOW = { level: 5, firstSeed: 9001, seeds: 6, seconds: 15, atLeast: 3 } as const;
@@ -53,6 +53,8 @@ function casterWorld(content: Content, corner: Corner): World {
   const world: World = worldIn(content, ESCAPE.zone, corner.seed);
   stepWorld(world, [{ type: 'bench', hero: { seed: corner.seed, level: ESCAPE.level, weapon: 'warden_broadsword', bar: [...ESCAPE.bar] } }], FRAME);
   wearDuelKit(world);
+  world.player.maxLife *= ESCAPE.casterLife;
+  world.player.life = world.player.maxLife;
   world.player.pos = { x: corner.caster.x, z: corner.caster.z };
   world.events = [];
   return world;
