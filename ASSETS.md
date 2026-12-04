@@ -257,6 +257,14 @@ node tools/simplify-models.ts 0.78 0.0045 public/models/creatures/drifter.glb pu
 node tools/compress-models.ts public/models/creatures/drifter.glb public/models/creatures/beetle.glb
 ```
 
+The shared Spider body goes from 2,712 to 2,410 triangles. The shared Spined Ooze body goes from 4,888 to 3,950 triangles. Together they use 6,360 triangles, down from 7,600. For a mesh-only pass, start with the compressed GLBs from commit `af26c7c`. For a source rebuild, build and compress the bodies and clips with the commands above, then apply the commands below once to the two compressed bodies.
+
+```bash
+node tools/simplify-models.ts 0.79 0.0045 --allow-seam-collapse public/models/creatures/spider.glb
+node tools/simplify-models.ts 0.78 0.007 public/models/creatures/spined_ooze.glb
+node tools/compress-models.ts public/models/creatures/spider.glb public/models/creatures/spined_ooze.glb
+```
+
 The Serpent body goes from 5,156 to 4,124 triangles. The Slagback body goes from 2,282 to 2,034 triangles. Together they use 6,158 triangles, down from 7,438. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
 
 ```bash
