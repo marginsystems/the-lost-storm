@@ -561,6 +561,22 @@ node tools/compress-models.ts public/models/world/hall_column.glb public/models/
 
 Keep the existing hall column entries in `data/footprints.json` so collision uses the original outlines.
 
+The ground gold pile goes from 484 to 456 triangles. Ordinary gold drops share this pile mesh.
+
+For a source rebuild, run the builder and initial compression below before the simplification pass.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=coins
+node tools/compress-models.ts public/models/world/coins.glb
+```
+
+To reproduce the reduction directly, start with the compressed GLBs in commit `183689f`. Apply one pass and recompress.
+
+```bash
+node tools/simplify-models.ts 0.92 0.012 --allow-seam-collapse public/models/world/coins.glb
+node tools/compress-models.ts public/models/world/coins.glb
+```
+
 The standing figure in the Stilled Reach goes from 1,380 to 958 triangles, and the bowed figure goes from 1,378 to 954. Together they use 1,912 triangles, down from 2,758. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress.
 
 ```bash
