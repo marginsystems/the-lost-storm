@@ -103,6 +103,8 @@
   "fire_hit",
   "fire_ignite",
   "fire_slam_crash",
+  "fire_slam_split",
+  "fire_slam_swing",
   "fire_strike",
   "firebird_cast",
   "firebird_cry",

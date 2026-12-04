@@ -15,6 +15,7 @@ const content: Content = loadContent();
 const audio: AudioDef = loadAudio(content);
 const AWAY: Vec2 = { x: 3, z: 4 };
 const LIGHTNING: ReadonlySet<string> = new Set<string>(['electric_crackle', 'thunder_crack', 'bolt_impact']);
+const PUNCH: readonly string[] = ['heavy_whoosh', 'fire_slam_crash'];
 
 function fireSlam(): SkillDef {
   const base: SkillDef = must(content.skills.get('thunderclap'), 'thunderclap');
@@ -32,4 +33,7 @@ void test('Fire Slam sounds like fire when it starts and lands, never like Thund
   ];
   assert.ok(heard.length > 0);
   assert.ok(heard.every((cue: SoundCue): boolean => !LIGHTNING.has(cue.sound)));
+  const sounds: readonly string[] = heard.map((cue: SoundCue): string => cue.sound);
+  assert.deepEqual(sounds, ['fire_slam_swing', 'fire_crack', 'fire_slam_split']);
+  for (const punch of PUNCH) assert.ok(!sounds.includes(punch), punch);
 });
