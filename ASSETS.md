@@ -497,6 +497,15 @@ Rebuild with:
 
 Add `only=<id>,<id>` to rebuild some of them.
 
+The timber-framed house goes from 2,288 to 1,956 triangles. The tall timber-framed house goes from 2,112 to 1,826 triangles. Together they use 3,782 triangles, down from 4,400. Start with the compressed GLBs from commit `af26c7c`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.76 0.008 --allow-seam-collapse public/models/world/house_a.glb public/models/world/house_b.glb
+node tools/compress-models.ts public/models/world/house_a.glb public/models/world/house_b.glb
+```
+
+Keep the existing house entries in `data/footprints.json` so collision uses the original outlines. If `tools/prop-footprints.ts` regenerates this file, restore the entries for `house_a.glb` and `house_b.glb` from commit `af26c7c`.
+
 The standing, broken, and fallen hall columns go from 4,036 to 3,340 triangles. For the original meshes, use the compressed files from commit `8c4f7e3`. The commands below regenerate those originals and apply one simplification pass.
 
 ```bash
