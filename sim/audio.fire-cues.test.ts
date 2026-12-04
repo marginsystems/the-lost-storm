@@ -16,7 +16,7 @@ const content: Content = loadContent();
 const audio: AudioDef = loadAudio(content);
 const AWAY: Vec2 = { x: 3, z: 4 };
 const LIGHTNING: ReadonlySet<string> = new Set<string>(['electric_crackle', 'thunder_crack', 'bolt_impact']);
-const PUNCH: ReadonlySet<string> = new Set<string>(['ground_boom', 'bellows_boom', 'bellows_blast']);
+const PUNCH: ReadonlySet<string> = new Set<string>(['ground_boom', 'bellows_boom', 'bellows_blast', 'banked_fire_surge']);
 
 function skill(id: string): SkillDef {
   return must(content.skills.get(id), id);
@@ -83,6 +83,17 @@ void test('Bellows blasts and hits like fire, never like the Thunderclap lightni
     assert.ok(!LIGHTNING.has(sound), sound);
     assert.ok(!PUNCH.has(sound), sound);
   }
+});
+
+void test('Banked Fire rises like a ring of fire and every strike burns, never the low thump it used to cast with', (): void => {
+  const world: World = worldIn(content, 'hall_of_time', 3);
+  const banked: SkillDef = skill('banked_fire');
+  const cast: string[] = sounds(started(world, banked));
+  const struck: string[] = sounds(hit(world, banked));
+  assert.deepEqual(cast, ['banked_fire_rise']);
+  assert.ok(struck.includes('fire_strike'));
+  assert.ok(tableSounds(audio.areaStart.get('hearth_aura')).includes('banked_fire_rise'));
+  for (const sound of [...cast, ...struck, ...tableSounds(audio.areaStart.get('hearth_aura'))]) assert.ok(!PUNCH.has(sound), sound);
 });
 
 void test('Flashover cries and launches its birds like birds, and its birds hit like fire', (): void => {

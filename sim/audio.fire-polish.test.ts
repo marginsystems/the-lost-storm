@@ -20,8 +20,8 @@ void test('fire skills use dedicated windup, wall, flare, surge and slam cues wi
   assert.deepEqual(soundsOf(audio.areaStart.get('firewall_segment')), ['firewall_rise']);
   assert.deepEqual(soundsOf(audio.skillImpact.get('flashover_burst')), ['flashover_flare']);
   assert.ok(soundsOf(audio.skillHit.get('firewall_slam')).includes('firewall_flare'));
-  assert.deepEqual(soundsOf(audio.skillStart.get('banked_fire')), ['banked_fire_surge']);
-  assert.ok(soundsOf(audio.areaStart.get('hearth_aura')).includes('banked_fire_surge'));
+  assert.deepEqual(soundsOf(audio.skillStart.get('banked_fire')), ['banked_fire_rise']);
+  assert.ok(soundsOf(audio.areaStart.get('hearth_aura')).includes('banked_fire_rise'));
   const flashoverStart: WeaponCue = must(audio.skillStart.get('flashover')?.[0], 'flashover start');
   const flashoverBird: WeaponCue = must(audio.projectileSpawn.get('flashover')?.[0], 'flashover bird');
   assert.ok(flashoverStart.maxVoices >= 2);
