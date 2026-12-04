@@ -1,0 +1,27 @@
+.cell-hold {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: linear-gradient(to top, rgba(232, 184, 102, 0.32), rgba(232, 184, 102, 0.1));
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleY(0);
+  transform-origin: center bottom;
+  transition:
+    transform var(--spring-snappy-ms) var(--spring-snappy),
+    opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.cell.holding .cell-hold {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform var(--hold-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.cell.holding .cell-item.filled {
+  transform: scale(0.92);
+  transition: transform var(--hold-ms) var(--spring-smooth);
+}
