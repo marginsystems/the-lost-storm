@@ -257,6 +257,13 @@ node tools/simplify-models.ts 0.78 0.0045 public/models/creatures/drifter.glb pu
 node tools/compress-models.ts public/models/creatures/drifter.glb public/models/creatures/beetle.glb
 ```
 
+The shared Bat body goes from 1,046 to 954 triangles. The shared Silt Ooze body goes from 1,520 to 1,356 triangles. Together they use 2,310 triangles, down from 2,566. Start with the compressed GLBs from commit `420d964`, apply the listed passes once, then recompress. For a source rebuild, build and compress the bodies and clips with the commands above, then apply the listed passes to the two compressed bodies. Authored pack member counts total 69 Bats and Crackle Bats, and 56 Silt Oozes and Sluice Leeches.
+
+```bash
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/creatures/bat.glb public/models/creatures/silt_ooze.glb
+node tools/compress-models.ts public/models/creatures/bat.glb public/models/creatures/silt_ooze.glb
+```
+
 The shared Spider body goes from 2,712 to 2,410 triangles. The shared Spined Ooze body goes from 4,888 to 3,950 triangles. Together they use 6,360 triangles, down from 7,600. For a mesh-only pass, start with the compressed GLBs from commit `af26c7c`. For a source rebuild, build and compress the bodies and clips with the commands above, then apply the commands below once to the two compressed bodies.
 
 ```bash
