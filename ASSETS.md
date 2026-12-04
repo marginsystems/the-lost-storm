@@ -693,6 +693,14 @@ node tools/simplify-models.ts 0.74 0.015 --allow-seam-collapse public/models/cav
 node tools/compress-models.ts public/models/cave/barrel_wreck.glb public/models/cave/plank_pile.glb
 ```
 
+The chain gibbet goes from 872 to 838 triangles. The debris pile goes from 424 to 350 triangles. Together they use 1,188 triangles, down from 1,296. Start with the compressed GLBs from commit `420d964`, apply the listed passes once, then recompress. For a source rebuild, generate the two meshes using `blender/build_cave_dressing.py`, then compress before applying this pass. The regular and tall gibbets share a mesh across 49 authored placements. The shared debris pile appears 126 times. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, restore the two existing model entries from commit `420d964` to retain their authored outlines.
+
+```bash
+node tools/simplify-models.ts 0.78 0.012 --allow-seam-collapse public/models/cave/chain_gibbet.glb
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/cave/debris_pile.glb
+node tools/compress-models.ts public/models/cave/chain_gibbet.glb public/models/cave/debris_pile.glb
+```
+
 The pink cave mineral goes from 896 to 798 triangles. The skull and crossbones goes from 1,664 to 1,296 triangles. Together they use 2,094 triangles, down from 2,560. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
 
 ```bash
