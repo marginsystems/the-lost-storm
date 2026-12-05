@@ -3,12 +3,13 @@ import type { KeyValueStore } from '../backend/backend.ts';
 import type { ActionDef, ActionId, Movement, Overrides, RebindResult, ResolvedKeys, SlotDefault, Shipped } from './bindings.ts';
 import { actionTable, freeMoveKeys, rebind, resolveKeys, sanitizeOverrides } from './bindings.ts';
 import type { GraphicsPreset, GraphicsSettings, HeldSkills, Quality, Settings } from './settings.ts';
-import { mergeSettings, PRESETS, readMovement, readSettings, SETTINGS_KEY } from './settings.ts';
+import { hasStoredGraphics, mergeSettings, PRESETS, readMovement, readSettings, SETTINGS_KEY } from './settings.ts';
 
 export interface SettingsStore {
   get(): Settings;
   keys(): ResolvedKeys;
   preset(): GraphicsPreset;
+  adoptGraphicsDefault(graphics: GraphicsSettings): void;
   setLoot(filter: LootFilter): void;
   setQuality(quality: Quality): void;
   setShowFps(show: boolean): void;
@@ -22,24 +23,32 @@ export interface SettingsStore {
   subscribe(listener: (settings: Settings) => void): void;
 }
 
+function sameGraphics(a: GraphicsSettings, b: GraphicsSettings): boolean {
+  return a.quality === b.quality && a.showFps === b.showFps && a.lensWater === b.lensWater && a.streakEffects === b.streakEffects;
+}
+
 export function createSettingsStore(storage: KeyValueStore, slots: readonly SlotDefault[], build: Shipped): SettingsStore {
   const stored: string | null = storage.read(SETTINGS_KEY);
   let table: readonly ActionDef[] = actionTable(slots, build, readMovement(stored));
   let settings: Settings = readSettings(stored, table);
+  let customGraphics: boolean = hasStoredGraphics(stored);
   let keys: ResolvedKeys = resolveKeys(table, settings.controls);
   let saved = true;
   const listeners: ((settings: Settings) => void)[] = [];
   const commit = (next: Settings): void => {
     settings = next;
     keys = resolveKeys(table, next.controls);
-    saved = storage.write(SETTINGS_KEY, JSON.stringify(next));
+    const persisted: Omit<Settings, 'graphics'> | Settings = customGraphics ? next : { loot: next.loot, controls: next.controls, movement: next.movement, heldSkills: next.heldSkills };
+    saved = storage.write(SETTINGS_KEY, JSON.stringify(persisted));
     for (const listener of listeners) listener(next);
   };
   const setControls = (controls: Overrides): void => {
     commit(mergeSettings(settings, { controls }));
   };
   const setGraphics = (graphics: GraphicsSettings): void => {
-    if (graphics.quality === settings.graphics.quality && graphics.showFps === settings.graphics.showFps && graphics.lensWater === settings.graphics.lensWater && graphics.streakEffects === settings.graphics.streakEffects) return;
+    const wasCustom: boolean = customGraphics;
+    customGraphics = true;
+    if (wasCustom && sameGraphics(graphics, settings.graphics)) return;
     commit(mergeSettings(settings, { graphics }));
   };
   return {
@@ -51,6 +60,11 @@ export function createSettingsStore(storage: KeyValueStore, slots: readonly Slot
     },
     preset(): GraphicsPreset {
       return PRESETS[settings.graphics.quality];
+    },
+    adoptGraphicsDefault(graphics: GraphicsSettings): void {
+      if (customGraphics || sameGraphics(graphics, settings.graphics)) return;
+      settings = mergeSettings(settings, { graphics });
+      for (const listener of listeners) listener(settings);
     },
     setLoot(loot: LootFilter): void {
       commit(mergeSettings(settings, { loot }));

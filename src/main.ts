@@ -77,6 +77,8 @@ import { createFramePace } from './frame-pace.ts';
 import type { FramePace } from './frame-pace.ts';
 import type { FrameGate } from './frame-gate.ts';
 import type { GraphicsPreset, GraphicsSettings, SettingsSection } from './settings/settings.ts';
+import { defaultGraphicsForGpu } from './settings/settings.ts';
+import { readGpu } from './perf/device-facts.ts';
 import { createHintStore } from './hints-store.ts';
 import type { ObjectiveMarker } from './objective/objective-marker.ts';
 import { createObjectiveMarker } from './objective/objective-marker.ts';
@@ -144,7 +146,7 @@ import { createParticles } from './render/particles.ts';
 import { createStage, type Stage } from './render/stage.ts';
 import { WARM_UP, waitWithin, warmUp, warmUpWithin } from './render/warm-up.ts';
 import type { FramePacer, LatestPaced, TurnGate } from './render/paced-work.ts';
-import { browserPacer, gpuPaced, heldWhile, latestPaced, turnGate } from './render/paced-work.ts';
+import { browserPacer, gpuPaced, latestPaced, turnGate } from './render/paced-work.ts';
 import type { Sky } from './render/sky-weather.ts';
 import { createSky } from './render/sky-weather.ts';
 import type { RenderScale } from './render/render-scale.ts';
@@ -198,6 +200,7 @@ async function start(): Promise<void> {
   const { content, backend, account, showSync, loadingSave, minter, lobby, gameSettings, steerPorter, titleBar, drawTitleKeys }: GameServices = startGameServices({ title, serverUrl, watching: watchAsked !== null });
   mountTitleBuildLine([title, element('lobby', HTMLDivElement)], content, mobile.touch);
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier));
+  if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
   const camera: IsoCamera = createIsoCamera(stage.camera, watchSize(canvas));
   const loader: GLTFLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const privateClips: Promise<PrivateClips> = loadPrivateClips(browserClipDeps(readAssetBase(import.meta.env['VITE_ASSET_BASE']), loader));
@@ -611,13 +614,11 @@ async function start(): Promise<void> {
   });
   const bootWarm: Promise<void> = warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), mobile.quality.tier.entryWaitMs, Promise.all([zoneView.ready, settledMarkers(markers, warnInConsole)]).then((): void => undefined), gpuPaced(browserPacer(), stage.gpu));
   void bootWarm.then((): void => (!playing && !transition.blocking && lobbyFlow?.active !== true ? stage.render() : undefined));
-  const inVisiblePlay = (): boolean => playing && !transition.blocking && lobbyFlow?.active !== true;
-  const backgroundPacer: FramePacer = mobile.quality.tier.backgroundInPlay ? browserPacer() : heldWhile(browserPacer(), inVisiblePlay);
-  const backgroundGate: TurnGate = mobile.quality.tier.backgroundInPlay ? loadGate : turnGate(backgroundPacer);
   const loadTheRest = async (): Promise<void> => {
-    await loadRemainingCharacters(loader, content, dresser, library, { timers: createBrowserTimers(), warn: warnInConsole }, backgroundGate);
+    const pacer: FramePacer = browserPacer();
+    await loadRemainingCharacters(loader, content, dresser, library, { timers: createBrowserTimers(), warn: warnInConsole }, loadGate);
     actors.refreshWear(world);
-    await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, backgroundPacer))], null, backgroundPacer);
+    await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, pacer))], null, pacer);
     hud.warm();
   };
   wantCarried();
@@ -637,13 +638,9 @@ async function start(): Promise<void> {
   };
   const keep = account === null ? null : startKeepPrompt({ account, world, hud: element('hud', HTMLDivElement), lobby: element('lobby', HTMLDivElement), store: createBrowserStore(), setBusy, save: saveNow, cloud: (): boolean => backend.state() === 'cloud', inPlay: (): boolean => playing && !pauseMenu.isOpen && !transition.blocking, toTitle: (): void => void (playing ? leavePlay() : lobbyFlow)?.toTitle() });
   enter.disabled = false;
-  window.setTimeout((): void => {
-    whenIdle((): void => {
-      loadTheRest().catch((error: unknown): void => {
-        warnInConsole(`Loading the remaining characters failed: ${String(error)}`);
-      });
-    });
-  }, GAME.titleArrivalMs);
+  if (mobile.quality.tier.backgroundInPlay) {
+    window.setTimeout((): void => whenIdle((): void => void loadTheRest().catch((error: unknown): void => warnInConsole(`Loading the remaining characters failed: ${String(error)}`))), GAME.titleArrivalMs);
+  }
   enter.textContent = save === null ? 'Enter' : 'Continue';
   reset.hidden = true;
   title.classList.add('ready');

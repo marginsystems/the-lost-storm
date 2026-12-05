@@ -49,6 +49,21 @@ export const DEFAULT_GRAPHICS: GraphicsSettings = { quality: 'high', showFps: fa
 export const DEFAULT_HELD_SKILLS: HeldSkills = 'hold';
 export const DEFAULT_SETTINGS: Settings = { loot: {}, graphics: DEFAULT_GRAPHICS, controls: {}, movement: DEFAULT_MOVEMENT, heldSkills: DEFAULT_HELD_SKILLS };
 
+const LOW_GPU_RENDERER: RegExp = /swiftshader|microsoft basic render|llvmpipe|software rasterizer|intel(?:\(r\))?\s+hd\s+graphics/i;
+const MEDIUM_GPU_RENDERER: RegExp = /intel(?:\(r\))?\s+(?:uhd|iris)|amd\s+radeon\s*\(?\s*tm\s*\)?\s+graphics\b/i;
+
+export function defaultGraphicsForGpu(renderer: string | null): GraphicsSettings {
+  if (renderer === null) return DEFAULT_GRAPHICS;
+  if (LOW_GPU_RENDERER.test(renderer)) return { ...DEFAULT_GRAPHICS, quality: 'low', lensWater: false };
+  if (MEDIUM_GPU_RENDERER.test(renderer)) return { ...DEFAULT_GRAPHICS, quality: 'medium', lensWater: false };
+  return DEFAULT_GRAPHICS;
+}
+
+export function hasStoredGraphics(text: string | null): boolean {
+  const graphics: unknown = fieldOf(parsedOf(text), 'graphics');
+  return typeof graphics === 'object' && graphics !== null && !Array.isArray(graphics);
+}
+
 function fieldOf(source: unknown, key: string): unknown {
   if (typeof source !== 'object' || source === null || Array.isArray(source)) return undefined;
   return Object.entries(source).find(([name]: [string, unknown]): boolean => name === key)?.[1];

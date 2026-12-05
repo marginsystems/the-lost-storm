@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ActionDef } from './bindings.ts';
 import { actionTable } from './bindings.ts';
-import { DEFAULT_SETTINGS, describePreset, mergeSettings, PRESETS, readMovement, readSettings } from './settings.ts';
+import { DEFAULT_GRAPHICS, DEFAULT_SETTINGS, defaultGraphicsForGpu, describePreset, hasStoredGraphics, mergeSettings, PRESETS, readMovement, readSettings } from './settings.ts';
 
 const TABLE: readonly ActionDef[] = actionTable([
   { name: 'Cleave', bindings: ['mouse_left'] },
@@ -69,5 +69,21 @@ void test('held skills read back as hold or toggle, default hold, and survive a 
   assert.equal(readSettings(JSON.stringify({ graphics: { quality: 'low' } }), TABLE).heldSkills, 'hold');
   const toggled = mergeSettings(DEFAULT_SETTINGS, { heldSkills: 'toggle' });
   assert.equal(mergeSettings(toggled, { graphics: { quality: 'low', showFps: true, lensWater: true, streakEffects: true } }).heldSkills, 'toggle');
+});
+
+void test('software and integrated laptop GPUs default to lighter graphics while discrete GPUs keep high', (): void => {
+  assert.deepEqual(defaultGraphicsForGpu(null), DEFAULT_GRAPHICS);
+  assert.deepEqual(defaultGraphicsForGpu('ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU Direct3D11)'), DEFAULT_GRAPHICS);
+  assert.deepEqual(defaultGraphicsForGpu('ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)'), DEFAULT_GRAPHICS);
+  assert.deepEqual(defaultGraphicsForGpu('ANGLE (AMD, AMD Radeon RX 6700 XT Direct3D11)'), DEFAULT_GRAPHICS);
+  assert.deepEqual(defaultGraphicsForGpu('ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)'), { ...DEFAULT_GRAPHICS, quality: 'medium', lensWater: false });
+  assert.deepEqual(defaultGraphicsForGpu('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)'), { ...DEFAULT_GRAPHICS, quality: 'medium', lensWater: false });
+  assert.deepEqual(defaultGraphicsForGpu('ANGLE (AMD, AMD Radeon (TM) Graphics (0x000015E7) Direct3D11)'), { ...DEFAULT_GRAPHICS, quality: 'medium', lensWater: false });
+  assert.deepEqual(defaultGraphicsForGpu('ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11)'), { ...DEFAULT_GRAPHICS, quality: 'low', lensWater: false });
+  assert.deepEqual(defaultGraphicsForGpu('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))'), { ...DEFAULT_GRAPHICS, quality: 'low', lensWater: false });
+  assert.deepEqual(defaultGraphicsForGpu('ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)'), { ...DEFAULT_GRAPHICS, quality: 'low', lensWater: false });
+  assert.equal(hasStoredGraphics(null), false);
+  assert.equal(hasStoredGraphics(JSON.stringify({ movement: 'keys' })), false);
+  assert.equal(hasStoredGraphics(JSON.stringify({ graphics: { quality: 'high' } })), true);
 });
 

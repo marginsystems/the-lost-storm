@@ -172,3 +172,31 @@ void test('held skills persist, read back in a new store, and a repeat is silent
   assert.equal(store.get().heldSkills, 'toggle');
   assert.equal(createSettingsStore(storage, SLOTS, { flasks: 2, ladder: true }).get().heldSkills, 'toggle');
 });
+
+void test('adoptGraphicsDefault applies only when no graphics settings were stored and does not write storage', (): void => {
+  const freshStorage = memory(null);
+  const fresh: SettingsStore = createSettingsStore(freshStorage, SLOTS, { flasks: 2, ladder: true });
+  let heard: number = 0;
+  fresh.subscribe((): void => {
+    heard += 1;
+  });
+  fresh.adoptGraphicsDefault({ quality: 'medium', showFps: false, lensWater: false, streakEffects: true });
+  assert.equal(fresh.get().graphics.quality, 'medium');
+  assert.equal(fresh.get().graphics.lensWater, false);
+  assert.equal(heard, 1);
+  assert.equal(freshStorage.read('the-lost-storm.settings.v1'), null);
+  assert.equal(fresh.rebind('inventory', 'KeyB').kind, 'ok');
+  const reopened: SettingsStore = createSettingsStore(freshStorage, SLOTS, { flasks: 2, ladder: true });
+  reopened.adoptGraphicsDefault({ quality: 'low', showFps: false, lensWater: false, streakEffects: true });
+  assert.equal(reopened.get().graphics.quality, 'low');
+  reopened.setQuality('low');
+  const pinned: SettingsStore = createSettingsStore(freshStorage, SLOTS, { flasks: 2, ladder: true });
+  pinned.adoptGraphicsDefault({ quality: 'medium', showFps: false, lensWater: false, streakEffects: true });
+  assert.equal(pinned.get().graphics.quality, 'low');
+
+  const savedStorage = memory(JSON.stringify({ graphics: { quality: 'high', showFps: false, lensWater: true, streakEffects: true } }));
+  const saved: SettingsStore = createSettingsStore(savedStorage, SLOTS, { flasks: 2, ladder: true });
+  saved.adoptGraphicsDefault({ quality: 'low', showFps: false, lensWater: false, streakEffects: true });
+  assert.equal(saved.get().graphics.quality, 'high');
+  assert.equal(saved.get().graphics.lensWater, true);
+});
