@@ -2,7 +2,7 @@ import { heightAt } from '../../sim/nav/terrain.ts';
 import type { Scene } from 'three';
 import { Color, Vector2 } from 'three';
 import type { ObjectiveTarget, TargetSource } from '../../sim/world/objective.ts';
-import { LIVE_TARGETS } from '../../sim/world/objective.ts';
+import { LIVE_TARGETS, momentEntryCue } from '../../sim/world/objective.ts';
 import { routeCorner } from '../../sim/world/route-corner.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import type { World } from '../../sim/world/types.ts';
@@ -10,9 +10,11 @@ import { el } from '../hud/dom.ts';
 import type { LightPool } from '../render/light-pool.ts';
 import { createLightPool } from '../render/light-pool.ts';
 import type { IsoCamera } from '../render/iso-camera.ts';
-import { arrowToward, bearingOf, easeBearing } from './arrow-geometry.ts';
+import { placeTag } from '../render/label-edge.ts';
+import type { TagPlace } from '../render/label-edge.ts';
+import { arrowToward, bearingOf, easeBearing, insideInset } from './arrow-geometry.ts';
 import { glowsAt } from './objective-glow.ts';
-import type { ArrowPlacement, Point, Rect } from './arrow-geometry.ts';
+import type { ArrowPlacement, ArrowView, Point, Rect } from './arrow-geometry.ts';
 import css from './objective.css?inline';
 import type { LabelGlide } from '../render/label-glide.ts';
 import { createGlide, glideToward } from '../render/label-glide.ts';
@@ -23,6 +25,8 @@ export const OBJECTIVE = {
   pulseSpeed: 2.4,
   pulseDepth: 0.25,
   lift: 0.09,
+  momentLift: 2.65,
+  momentPointer: 8,
   ease: 6,
   screenMargin: 56,
   hudGap: 14,
@@ -61,6 +65,9 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
   scene.add(glow.group);
   const arrow: HTMLDivElement = el('div', 'objective-arrow', hud);
   el('div', 'objective-arrow-head', arrow);
+  const moment: HTMLDivElement = el('div', 'objective-moment', hud);
+  moment.hidden = true;
+  moment.setAttribute('aria-hidden', 'true');
   const screen: Vector2 = new Vector2();
   const project = (x: number, y: number, z: number): Point | null => (camera.project(x, y, z, screen) ? { x: screen.x, y: screen.y } : null);
   let blockers: Rect[] = [];
@@ -72,10 +79,17 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
   let corner: Vec2 | null = null;
   let sinceRoute: number = Infinity;
   let bearing: number | null = null;
+  let cueWidth: number = 0;
+  let cueHeight: number = 0;
   const glide: LabelGlide = createGlide();
+  const measureCue = (): void => {
+    cueWidth = moment.offsetWidth;
+    cueHeight = moment.offsetHeight + OBJECTIVE.momentPointer;
+  };
   const readBoxes = (): void => {
     blockers = hudRects(document, OBJECTIVE.hudBlockers);
     hints = hudRects(hud, OBJECTIVE.hintBoxes);
+    if (moment.hidden !== true) measureCue();
     sinceRead = 0;
     read = true;
   };
@@ -95,10 +109,13 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
       previous = target;
       const goal: number = glowsAt(target) ? 1 : 0;
       level += (goal - level) * (1 - Math.exp(-OBJECTIVE.ease * dt));
-      if (target !== null) glow.place(target.pos.x, heightAt(world.zone, target.pos.x, target.pos.z) + OBJECTIVE.lift, target.pos.z, target.radius);
+      const targetFloor: number = target === null ? 0 : heightAt(world.zone, target.pos.x, target.pos.z);
+      if (target !== null) glow.place(target.pos.x, targetFloor + OBJECTIVE.lift, target.pos.z, target.radius);
       glow.group.visible = level > 0.01;
       glow.set(level * OBJECTIVE.glowStrength * (1 + Math.sin(time * OBJECTIVE.pulseSpeed) * OBJECTIVE.pulseDepth), time);
       let placement: ArrowPlacement | null = null;
+      let cuePoint: Point | null = null;
+      const cue: string | null = momentEntryCue(target);
       sinceRoute += dt;
       if (target !== null) {
         if (corner === null || sinceRoute >= OBJECTIVE.routeSeconds) {
@@ -107,8 +124,23 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
         }
         bearing = easeBearing(bearing, bearingOf(world.player.pos, corner), dt);
         if (!read) readBoxes();
-        placement = arrowToward(project, world.player.pos, target.pos, bearing, heightAt(world.zone, world.player.pos.x, world.player.pos.z), { width: window.innerWidth, height: window.innerHeight, margin: OBJECTIVE.screenMargin, gap: OBJECTIVE.hudGap, blockers, hints });
+        const view: ArrowView = { width: window.innerWidth, height: window.innerHeight, margin: OBJECTIVE.screenMargin, gap: OBJECTIVE.hudGap, blockers, hints };
+        placement = arrowToward(project, world.player.pos, target.pos, bearing, heightAt(world.zone, world.player.pos.x, world.player.pos.z), view);
+        if (cue !== null) {
+          const ground: Point | null = project(target.pos.x, targetFloor, target.pos.z);
+          const at: Point | null = project(target.pos.x, targetFloor + OBJECTIVE.momentLift, target.pos.z);
+          if (ground !== null && at !== null && insideInset(ground, view)) cuePoint = at;
+        }
       }
+      if (cuePoint !== null && cue !== null) {
+        if (moment.hidden === true || moment.textContent !== cue) {
+          moment.hidden = false;
+          moment.textContent = cue;
+          measureCue();
+        }
+        const label: TagPlace = placeTag(cuePoint.x, cuePoint.y + OBJECTIVE.momentPointer, cueWidth, cueHeight, { width: window.innerWidth, height: window.innerHeight }, blockers);
+        moment.style.transform = `translate(${label.x.toFixed(2)}px, ${(label.y - OBJECTIVE.momentPointer).toFixed(2)}px) translate(-50%, -100%)`;
+      } else if (moment.hidden !== true) moment.hidden = true;
       arrow.classList.toggle('visible', placement !== null);
       if (placement === null) glide.started = false;
       else {

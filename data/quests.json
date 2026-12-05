@@ -82,7 +82,7 @@
       {
         "id": "put_down",
         "type": "moment",
-        "text": "When lightning strikes, enter the moment and defeat its echoes.",
+        "text": "Watch for lightning. It reveals a memory caught in time.",
         "sets": {
           "first_moment": "cleared"
         }

@@ -11,7 +11,7 @@ const quest: QuestDef = must([...content.quests.values()][0], 'a quest');
 const objective: ObjectiveDef = must(quest.objectives[0], 'an objective');
 const zone: ZoneDef = must(content.zones.get('hideout'), 'hideout');
 
-function targetOf(kind: ObjectiveTargetKind): ObjectiveTarget {
+function targetOf(kind: Exclude<ObjectiveTargetKind, 'moment'>): ObjectiveTarget {
   return { kind, pos: { x: 1.6, z: 20 }, radius: 2.2, quest, objective, zone, name: 'The Hall of Time' };
 }
 

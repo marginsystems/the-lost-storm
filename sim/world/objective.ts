@@ -2,25 +2,32 @@ import type { StrikeArea } from '../content/moment-types.ts';
 import type { ObjectiveDef, PathObjective, QuestDef, ZoneDef, ZoneExit, ZoneNpc, ZonePack } from '../content/types.ts';
 import { objectivePaths } from '../content/road.ts';
 import type { Vec2 } from '../math.ts';
+import { distance } from '../math.ts';
 import { inSentence } from '../name-text.ts';
 import { allHold } from './conditions.ts';
 import { isLeaving } from './dialogue.ts';
 import { exitAllowed } from './exits.ts';
-import { fightZones, nearestFight, strikeGround } from './moments.ts';
+import { fightZones, MOMENTS, nearestFight, strikeGround } from './moments.ts';
 import { activeQuests, currentObjective } from './quests.ts';
 import type { MomentState, MonsterState, NpcState, World, WorldEvent } from './types.ts';
 
-export type ObjectiveTargetKind = 'person' | 'exit' | 'monster' | 'spot';
+export type ObjectiveTargetKind = 'person' | 'exit' | 'monster' | 'spot' | 'moment';
 
-export interface ObjectiveTarget {
-  readonly kind: ObjectiveTargetKind;
+type ObjectiveLocation =
+  | { readonly kind: Exclude<ObjectiveTargetKind, 'moment'> }
+  | { readonly kind: 'moment'; readonly phase: MomentState['phase']; readonly settling: boolean };
+
+interface TargetPosition {
   readonly pos: Vec2;
   readonly radius: number;
+  readonly name: string;
+}
+
+export type ObjectiveTarget = ObjectiveLocation & TargetPosition & {
   readonly quest: QuestDef;
   readonly objective: ObjectiveDef;
   readonly zone: ZoneDef;
-  readonly name: string;
-}
+};
 
 const MARK = {
   personRadius: 1.1,
@@ -82,13 +89,7 @@ export function exitToward(world: World, goals: readonly string[]): ZoneExit | n
   return null;
 }
 
-interface LocalTarget {
-  readonly kind: ObjectiveTargetKind;
-  readonly pos: Vec2;
-  readonly radius: number;
-  readonly name: string;
-  readonly objective: PathObjective;
-}
+type LocalTarget = ObjectiveLocation & TargetPosition & { readonly objective: PathObjective };
 
 function pathTarget(world: World, objective: PathObjective): LocalTarget | null {
   let target: LocalTarget | null = null;
@@ -111,7 +112,10 @@ function pathTarget(world: World, objective: PathObjective): LocalTarget | null 
     case 'moment': {
       const moment: MomentState | null = nearestFight(world);
       const ground: StrikeArea | null = strikeGround(world);
-      if (moment !== null) target = { kind: 'spot', pos: moment.pos, radius: moment.def.radius, name: moment.def.name, objective };
+      if (moment !== null) {
+        const settling: boolean = moment.phase === 'dormant' && !moment.armed && distance(world.player.pos, moment.pos) < moment.def.radius * MOMENTS.wakeDepth;
+        target = { kind: 'moment', phase: moment.phase, settling, pos: moment.pos, radius: moment.def.radius, name: moment.def.name, objective };
+      }
       else if (ground !== null) target = { kind: 'spot', pos: { x: ground.x, z: ground.z }, radius: ground.radius, name: world.zone.name, objective };
       break;
     }
@@ -205,15 +209,27 @@ function namedAction(target: ObjectiveTarget): string {
     case 'exit':
       line = `Go to ${name}`;
       break;
+    case 'moment':
+      line = target.phase === 'awake' ? 'Defeat the echoes' : 'Watch where the lightning strikes';
+      if (target.phase === 'dormant') line = target.settling ? 'Hold at the center until the echoes wake' : 'Move to the center of the circle to wake the echoes';
+      break;
   }
   return line;
 }
 
 export function nextAction(target: ObjectiveTarget | null, written: string): string {
   if (target === null) return written;
+  if (target.kind === 'moment') return namedAction(target);
   if (target.kind === 'exit' && target.name !== '') return namedAction(target);
   if (written !== '') return written;
   return target.name === '' ? '' : namedAction(target);
+}
+
+export function momentEntryCue(target: ObjectiveTarget | null): string | null {
+  if (target?.kind !== 'moment') return null;
+  if (target.phase === 'mark') return 'Lightning incoming';
+  if (target.phase !== 'dormant') return null;
+  return target.settling ? 'Hold at the center' : 'Move to the center';
 }
 
 export function writtenLine(world: World, objective: ObjectiveDef): string {

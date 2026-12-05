@@ -15,7 +15,7 @@ import type { Command, MomentState, MonsterState, NpcState, World, WorldEvent } 
 import { enterZone } from './zones.ts';
 import { choicesOpen } from './death.ts';
 import { questMarks } from './map-marks.ts';
-import { questTarget } from './objective.ts';
+import { momentEntryCue, nextAction, questTarget } from './objective.ts';
 import type { QuestMark } from './map-marks.ts';
 import { forceStrike, nearestFight } from './moments.ts';
 import { echoesOf, slay, standAt } from '../../test/moment-support.ts';
@@ -420,14 +420,27 @@ void test('on first arrival in the Hall the moment objective explains the lightn
   const world: World = arrivedInHall(4);
   assert.deepEqual(activeIds(world), ['the_first_taker']);
   assert.equal(questState(world, 'to_the_waystation'), 'locked');
-  assert.match(currentObjective(world, must(world.content.quests.get('the_first_taker'), 'quest'))?.text ?? '', /lightning strikes/);
+  const quest: QuestDef = must(world.content.quests.get('the_first_taker'), 'quest');
+  const written: string = must(currentObjective(world, quest), 'objective').text;
+  assert.match(written, /memory caught in time/);
   assert.deepEqual(questMarks(world), []);
+  assert.equal(momentEntryCue(questTarget(world, quest)), null);
   const moment: MomentState = struckBeside(world);
   assert.equal(nearestFight(world), moment);
   assert.equal(arrow(world).quest, 'the_first_taker');
   assert.equal(arrow(world).here, true);
   assert.deepEqual(arrow(world).pos, moment.pos);
   assert.equal(questMarks(world).length, 1);
+  assert.equal(momentEntryCue(questTarget(world, quest)), 'Move to the center');
+  assert.match(nextAction(questTarget(world, quest), written), /wake the echoes/);
+  standAt(world, moment.pos);
+  moment.armed = false;
+  assert.equal(momentEntryCue(questTarget(world, quest)), 'Hold at the center');
+  moment.armed = true;
+  stepWorld(world, [], DT);
+  assert.equal(moment.phase, 'awake');
+  assert.equal(momentEntryCue(questTarget(world, quest)), null);
+  assert.equal(nextAction(questTarget(world, quest), written), 'Defeat the echoes');
 });
 
 void test('clear a moment, then go: shelter appears only after the clear, its arrow leads east, and the fire ends it', (): void => {

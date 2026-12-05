@@ -3,6 +3,10 @@ import { EVENTS_PROTOCOL } from '../backend/api.ts';
 import type { PlayerEventBody, PlayerEventField, PlayerEventKind } from '../backend/api.ts';
 import type { OverlayId } from '../hud/overlay-table.ts';
 import type { Command } from '../../sim/world/command-types.ts';
+import type { ObjectiveDef, PathObjective, QuestDef } from '../../sim/content/types.ts';
+import { objectivePaths } from '../../sim/content/road.ts';
+import { allHold } from '../../sim/world/conditions.ts';
+import { activeQuests, currentObjective } from '../../sim/world/quests.ts';
 import type { ItemInstance, World, WorldEvent } from '../../sim/world/types.ts';
 
 export const PLAYER_EVENTS = {
@@ -24,6 +28,19 @@ export function playerEvent(kind: PlayerEventKind, world: World, at: number, fie
   return { kind, at, zone: world.zone.id, fields: kept };
 }
 
+function momentQuest(world: World): QuestDef | undefined {
+  return activeQuests(world).find((quest: QuestDef): boolean => {
+    const objective: ObjectiveDef | null = currentObjective(world, quest);
+    return objective !== null && allHold(world, objective.when) && objectivePaths(objective).some((path: PathObjective): boolean => path.type === 'moment' && allHold(world, path.when));
+  });
+}
+
+function momentEvent(event: Extract<WorldEvent, { readonly type: 'moment_strike' | 'moment_woke' }>, world: World, at: number): PlayerEventBody | null {
+  if (!event.moment.combat || (event.type === 'moment_woke' && event.turned.length === 0)) return null;
+  const quest: QuestDef | undefined = momentQuest(world);
+  return quest === undefined ? null : playerEvent('quest', world, at, { quest: quest.id, stage: event.type === 'moment_strike' ? 'moment_struck' : 'moment_entered', moment: event.moment.def.id });
+}
+
 function fromWorldEvent(event: WorldEvent, world: World, at: number): PlayerEventBody | null {
   if (event.type === 'zone_changed') return playerEvent('zone', world, at, { from: event.from, to: event.to });
   if (event.type === 'level_up') return event.hero !== world.player.id ? null : playerEvent('level', world, at, { level: event.level });
@@ -31,6 +48,7 @@ function fromWorldEvent(event: WorldEvent, world: World, at: number): PlayerEven
   if (event.type === 'boss_defeated') return !event.heroes.includes(world.player.id) ? null : playerEvent('boss', world, at, { monster: event.monster, first: event.firstFor.includes(world.player.id) });
   if (event.type === 'quest_started') return event.hero !== world.player.id ? null : playerEvent('quest', world, at, { quest: event.quest, stage: 'started' });
   if (event.type === 'quest_completed') return event.hero !== world.player.id ? null : playerEvent('quest', world, at, { quest: event.quest, stage: 'completed' });
+  if (event.type === 'moment_strike' || event.type === 'moment_woke') return momentEvent(event, world, at);
   if (event.type === 'skill_unlocked') return event.hero !== world.player.id ? null : playerEvent('skill', world, at, { skill: event.skill });
   if (event.type === 'flask_upgraded') return playerEvent('flask', world, at, { flask: event.flask, tier: event.tier });
   if (event.type === 'waypoint_unlocked') return event.hero !== world.player.id ? null : playerEvent('waypoint', world, at, { unlocked: event.zone });
@@ -66,7 +84,7 @@ export function openedPanels(before: readonly OverlayId[], after: readonly Overl
 }
 
 export function enteredEvent(world: World, at: number, source: AcquisitionSource | null = null): PlayerEventBody {
-  return playerEvent('entered', world, at, { level: world.player.level, hero: world.player.hero, source: source ?? 'untagged' });
+  return playerEvent('entered', world, at, { level: world.player.level, hero: world.player.hero, source: source ?? 'untagged', moment_tracking: true });
 }
 
 export function pulseEvent(world: World, at: number, idleMs: number): PlayerEventBody {

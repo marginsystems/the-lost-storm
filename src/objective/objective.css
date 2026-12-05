@@ -34,3 +34,31 @@
   clip-path: polygon(0 0, 100% 50%, 0 100%, 25% 50%);
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9));
 }
+
+.objective-moment {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.24em 0.7em;
+  border-radius: 0.3em;
+  background: rgba(15, 18, 24, 0.93);
+  color: var(--ember);
+  font-size: clamp(14px, 1.5vw, 18px);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.objective-moment::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 0.44em;
+  height: 0.44em;
+  background: currentColor;
+  transform: translate(-50%, 35%) rotate(45deg);
+}
+
+.hud.hud-covered-full .objective-moment {
+  visibility: hidden;
+}
