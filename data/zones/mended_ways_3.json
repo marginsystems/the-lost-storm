@@ -920,7 +920,11 @@
     {"prop":"cache_gold_bag","x":341,"z":253,"y":0,"rotationDegrees":157},
     {"prop":"cache_coin_pile","x":327,"z":153,"y":0,"rotationDegrees":295},
     {"prop":"cache_jug","x":201,"z":293,"y":0,"rotationDegrees":48},
-    {"prop":"cache_satchel","x":219,"z":181,"y":0,"rotationDegrees":194}
+    {"prop":"cache_satchel","x":219,"z":181,"y":0,"rotationDegrees":194},
+    {"prop":"lava_plank_pile","x":234.5,"z":43.4,"y":0,"rotationDegrees":78},
+    {"prop":"lava_chain_coil","x":237.2,"z":43.15,"y":0,"rotationDegrees":20},
+    {"prop":"lava_pickaxe_heads","x":239,"z":42.85,"y":0,"rotationDegrees":33},
+    {"prop":"lava_sack_split","x":240.35,"z":44.6,"y":0,"rotationDegrees":205}
   ],
   "tunnels": [],
   "falls": [],

@@ -1003,7 +1003,10 @@
     {"prop":"cache_coin_pile","x":65,"z":361,"y":0,"rotationDegrees":13},
     {"prop":"cache_satchel","x":323,"z":175,"y":0,"rotationDegrees":199},
     {"prop":"cache_jug","x":231,"z":301,"y":0,"rotationDegrees":121},
-    {"prop":"cache_jug","x":353,"z":251,"y":0,"rotationDegrees":152}
+    {"prop":"cache_jug","x":353,"z":251,"y":0,"rotationDegrees":152},
+    {"prop":"lava_float_planks","x":264.5,"z":360,"y":-0.15,"rotationDegrees":68},
+    {"prop":"mended_barrel_wreck","x":268.7,"z":360.4,"y":0,"rotationDegrees":18},
+    {"prop":"mended_shield_broken","x":269.4,"z":362.1,"y":0,"rotationDegrees":132}
   ],
   "tunnels": [],
   "falls": [],
