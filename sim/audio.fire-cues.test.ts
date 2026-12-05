@@ -62,6 +62,15 @@ void test('Ember Swift takes off like a bird, never the shared ignite a Firewall
   assert.ok(heard.every((sound: string): boolean => !segment.includes(sound)));
 });
 
+void test('Ember Swift lands in a flare of fire, never the concussive crash Fire Slam stopped using', (): void => {
+  const world: World = worldIn(content, 'hall_of_time', 3);
+  const landing: SkillDef = skill('ember_swift_landing');
+  const landed: string[] = sounds(impact(world, landing));
+  assert.deepEqual(landed, ['ember_swift_landing']);
+  assert.ok(sounds(hit(world, landing)).includes('fire_strike'));
+  for (const sound of landed) assert.ok(sound !== 'fire_slam_crash' && !PUNCH.has(sound), sound);
+});
+
 void test('Fire Burst catches like a torch and blooms like a fireball, never the punch it used to throw', (): void => {
   const world: World = worldIn(content, 'hall_of_time', 3);
   const burst: SkillDef = skill('fire_burst');
