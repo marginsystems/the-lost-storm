@@ -61,7 +61,8 @@ export const CHARACTER = {
   glowBoost: 2.4,
   metalFrom: 0.5,
   matteRoughness: 0.86,
-  rimPower: 6,
+  rimPower: 4.5,
+  rimAlbedoMix: 0.45,
   skinMaterial: 'skin',
   featherFrom: 0.2,
   featherTo: 0.8,
@@ -73,7 +74,8 @@ export const CHARACTER_SHADE: string = [
   '#include <emissivemap_fragment>',
   'float edgeFacing = clamp( 1.0 - dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );',
   ...SHADOW_BODY,
-  `totalEmissiveRadiance += ${flashEdge('edgeFacing', 'diffuseColor.rgb')} + uRim * pow( edgeFacing, ${CHARACTER.rimPower.toFixed(2)} ) + uHover * pow( edgeFacing, ${CHARACTER.hoverPower.toFixed(2)} ) + ${shadowRim('edgeFacing')} + uRankRim * smoothstep( ${CHARACTER.rankEdgeFrom.toFixed(2)}, ${CHARACTER.rankEdgeTo.toFixed(2)}, edgeFacing );`,
+  `vec3 rimTint = mix( vec3( 1.0 ), diffuseColor.rgb, ${CHARACTER.rimAlbedoMix.toFixed(2)} );`,
+  `totalEmissiveRadiance += ${flashEdge('edgeFacing', 'diffuseColor.rgb')} + uRim * rimTint * pow( edgeFacing, ${CHARACTER.rimPower.toFixed(2)} ) + uHover * pow( edgeFacing, ${CHARACTER.hoverPower.toFixed(2)} ) + ${shadowRim('edgeFacing')} + uRankRim * smoothstep( ${CHARACTER.rankEdgeFrom.toFixed(2)}, ${CHARACTER.rankEdgeTo.toFixed(2)}, edgeFacing );`,
 ].join('\n');
 
 export const CHARACTER_FEATHER: string = `diffuseColor.a = smoothstep( ${CHARACTER.featherFrom.toFixed(2)}, ${CHARACTER.featherTo.toFixed(2)}, diffuseColor.a );\nif ( diffuseColor.a <= 0.0 ) discard;`;

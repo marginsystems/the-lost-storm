@@ -58,6 +58,7 @@ export const ACTOR = {
   hostileHover: 0xff5a3c,
   friendlyHover: 0xffd9a0,
   edgeTint: 0xf2e6d2,
+  edgeStrength: 0.55,
   npcTurnRate: 6,
   minActionSpeed: 0.35,
   maxActionSpeed: 5,
@@ -660,7 +661,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       hover = hovered;
     },
     setEdge(amount: number): void {
-      springTo(edgeLevel, amount);
+      springTo(edgeLevel, amount * ACTOR.edgeStrength);
     },
     bounds(out: Box3): void {
       actorBounds(rig.root, out);

@@ -3,7 +3,6 @@ import { rayToFloor, rayToSurface } from './terrain-lift.ts';
 import type { PerspectiveCamera, Vector2 } from 'three';
 import { Plane, Raycaster, Vector3 } from 'three';
 import type { ElementSize } from './element-size.ts';
-import { watchSize } from './element-size.ts';
 import type { Shake } from './shake.ts';
 import { addPunch, addTrauma, settleShake, shakeStrength, stillShake } from './shake.ts';
 export { liftAt } from './terrain-lift.ts';
@@ -40,8 +39,10 @@ export interface CameraShot {
   readonly swayY: number;
 }
 
+type FollowSample = 'motion' | 'step' | 'framing';
+
 export interface IsoCamera {
-  update(dt: number, targetX: number, targetZ: number, targetY?: number): void;
+  update(dt: number, targetX: number, targetZ: number, targetY?: number, sample?: FollowSample): void;
   snap(targetX: number, targetZ: number, targetY?: number): void;
   shift(byX: number, byZ: number): void;
   frame(shot: CameraShot | null): void;
@@ -61,11 +62,11 @@ export function zoomTarget(wanted: number, wheelDelta: number): number {
   return Math.min(CAMERA.maxDistance, Math.max(CAMERA.minDistance, wanted * (1 + wheelDelta * CAMERA.zoomStep)));
 }
 
-export function createIsoCamera(camera: PerspectiveCamera, canvas: HTMLCanvasElement): IsoCamera {
-  const size: ElementSize = watchSize(canvas);
+export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): IsoCamera {
   const offset: Vector3 = new Vector3();
   const right: Vector3 = new Vector3();
   const focus: Vector3 = new Vector3();
+  const previousTarget: Vector3 = new Vector3();
   const ground: Plane = new Plane(new Vector3(0, 1, 0), 0);
   const raycaster: Raycaster = new Raycaster();
   const hit: Vector3 = new Vector3();
@@ -75,6 +76,7 @@ export function createIsoCamera(camera: PerspectiveCamera, canvas: HTMLCanvasEle
   let shaking: Shake = stillShake();
   let zoomRate: number = CAMERA.zoomRate;
   let time: number = 0;
+  let followingFraming: boolean = false;
   let shot: CameraShot | null = null;
   let lookHeight: number = CAMERA.lookHeight;
   let swayX: number = 0;
@@ -125,12 +127,20 @@ export function createIsoCamera(camera: PerspectiveCamera, canvas: HTMLCanvasEle
   };
 
   return {
-    update(dt: number, targetX: number, targetZ: number, targetY: number = 0): void {
+    update(dt: number, targetX: number, targetZ: number, targetY: number = 0, sample: FollowSample = 'motion'): void {
       time += dt;
-      const follow: number = 1 - Math.exp(-CAMERA.followRate * dt);
-      focus.x += (targetX - focus.x) * follow;
-      focus.y += (targetY - focus.y) * follow;
-      focus.z += (targetZ - focus.z) * follow;
+      const followSpan: number = CAMERA.followRate * dt;
+      const follow: number = -Math.expm1(-followSpan);
+      const motionWeight: number = followSpan > 0 ? 1 - follow / followSpan : 0;
+      const framed: boolean = sample === 'framing';
+      const cut: boolean = sample === 'step' || framed !== followingFraming;
+      const travelWeight: number = cut ? follow : motionWeight;
+      followingFraming = framed;
+      focus.lerp(previousTarget, follow);
+      focus.x += (targetX - previousTarget.x) * travelWeight;
+      focus.y += (targetY - previousTarget.y) * travelWeight;
+      focus.z += (targetZ - previousTarget.z) * travelWeight;
+      previousTarget.set(targetX, targetY, targetZ);
       distance += (wantedDistance - distance) * (1 - Math.exp(-zoomRate * dt));
       if (zoomRate > 0 && Math.abs(wantedDistance - distance) < CAMERA.settled) zoomRate = CAMERA.zoomRate;
       shaking = settleShake(shaking, dt);
@@ -138,11 +148,15 @@ export function createIsoCamera(camera: PerspectiveCamera, canvas: HTMLCanvasEle
     },
     snap(targetX: number, targetZ: number, targetY: number = 0): void {
       focus.set(targetX, targetY, targetZ);
+      previousTarget.copy(focus);
+      followingFraming = false;
       place();
     },
     shift(byX: number, byZ: number): void {
       focus.x += byX;
       focus.z += byZ;
+      previousTarget.x += byX;
+      previousTarget.z += byZ;
       place();
     },
     frame(next: CameraShot | null): void {

@@ -13,7 +13,7 @@ import type { Pass } from 'three/addons/postprocessing/Pass.js';
 import type { QualityTier } from '../mobile/quality.ts';
 import { pixelRatioFor } from '../mobile/quality.ts';
 import type { ScenePass } from './scene-pass.ts';
-import { postBufferTarget, scenePass } from './scene-pass.ts';
+import { postBufferTarget, scenePass, singleSampleAntialias } from './scene-pass.ts';
 import { RIM_LIGHT } from './character-loader.ts';
 import { aimCutaway } from './prop-cutaway.ts';
 import { ditheredOutputPass } from './output-dither.ts';
@@ -38,9 +38,10 @@ export const STAGE = {
   shadowFar: 90,
   heroColor: 0xe9e4dc,
   heroToward: 2.4,
-  bloomStrength: 0.62,
-  bloomRadius: 0.42,
-  bloomThreshold: 1.05,
+  bloomStrength: 0.43,
+  bloomRadius: 0.56,
+  bloomThreshold: 1.15,
+  bloomScale: 0.75,
   shadowSoftness: 3.5,
   samples: 4,
   flashSky: 7,
@@ -48,8 +49,8 @@ export const STAGE = {
   flashExposure: 0.55,
   flashFogNear: 50,
   flashFogFar: 200,
-  rimStrength: 0.4,
-  rimMost: 0.18,
+  rimStrength: 0.28,
+  rimMost: 0.15,
   rimFlash: 0.6,
   rimFalloff: 4,
   flashCool: 0xb3b6ff,
@@ -110,6 +111,7 @@ export interface Stage {
   readonly renderer: WebGLRenderer;
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
+  readonly sceneSamples: number;
   setAmbience(ambience: ZoneAmbience): void;
   setHeroLight(light: ZoneHeroLight): void;
   follow(x: number, z: number, floor: number, dt: number): void;
@@ -132,7 +134,7 @@ export interface Stage {
 
 export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): Stage {
   let tier: QualityTier = initial;
-  const renderer: WebGLRenderer = new WebGLRenderer({ canvas, antialias: tier.antialias, powerPreference: 'high-performance' });
+  const renderer: WebGLRenderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   GPU.hold((): void => renderer.forceContextLoss());
   const steadyShadows: SteadyShadows = createSteadyShadows();
   renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, canvas.clientWidth, canvas.clientHeight));
@@ -202,7 +204,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   const hero: PointLight = new PointLight(STAGE.heroColor, heroStrength.value, heroRadius.value, heroFalloff.value);
   scene.add(hero);
 
-  const msaaSamples = (): number => Math.min(STAGE.samples, tier.msaaSamples);
+  const msaaSamples = (): number => Math.min(STAGE.samples, tier.msaaSamples, renderer.capabilities.maxSamples);
   const primer: WebGLRenderTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: msaaSamples() });
   let composer: EffectComposer | null = null;
   let sceneTarget: WebGLRenderTarget | null = null;
@@ -219,9 +221,17 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
     const drawn: ScenePass = scenePass(scene, camera, samples, builtBloom);
     sceneTarget = drawn.target;
     made.addPass(drawn.pass);
-    if (builtBloom) made.addPass(new UnrealBloomPass(new Vector2(1, 1), STAGE.bloomStrength, STAGE.bloomRadius, STAGE.bloomThreshold));
+    if (builtBloom) {
+      const bloom: UnrealBloomPass = new UnrealBloomPass(new Vector2(1, 1), STAGE.bloomStrength, STAGE.bloomRadius, STAGE.bloomThreshold);
+      const sizeBloom = bloom.setSize.bind(bloom);
+      bloom.setSize = (width: number, height: number): void => {
+        sizeBloom(Math.max(2, Math.round(width * STAGE.bloomScale)), Math.max(2, Math.round(height * STAGE.bloomScale)));
+      };
+      made.addPass(bloom);
+    }
     if (builtFinish !== null) made.addPass(builtFinish);
     made.addPass(ditheredOutputPass());
+    if (samples === 0) made.addPass(singleSampleAntialias());
     if (builtTear !== null) made.addPass(builtTear);
     return made;
   };
@@ -253,7 +263,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       storm.shadow.mapSize.set(shadowSize, shadowSize);
     }
     texel = (STAGE.shadowExtent * 2) / shadowSize;
-    if (composer !== null && (bloom !== builtBloom || finish !== builtFinish || tear !== builtTear)) {
+    if (composer !== null && (bloom !== builtBloom || finish !== builtFinish || tear !== builtTear || sceneTarget?.samples !== msaaSamples())) {
       for (const pass of composer.passes) if (pass !== builtFinish && pass !== builtTear) pass.dispose();
       composer.dispose();
       composer = null;
@@ -270,6 +280,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
     renderer,
     scene,
     camera,
+    get sceneSamples(): number { return msaaSamples(); },
     setAmbience(ambience: ZoneAmbience): void {
       background.set(ambience.background);
       shownBackground.copy(background);

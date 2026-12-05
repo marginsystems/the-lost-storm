@@ -1,7 +1,8 @@
 import type { Camera, Scene, WebGLRenderer } from 'three';
-import { DepthTexture, HalfFloatType, WebGLRenderTarget } from 'three';
+import { DepthTexture, HalfFloatType, Vector2, WebGLRenderTarget } from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { CopyShader } from 'three/addons/shaders/CopyShader.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { frameGuardPass } from './frame-guard.ts';
 import type { GroundDecalPass } from './ground-decal.ts';
 import { groundDecalPass } from './ground-decal.ts';
@@ -13,6 +14,16 @@ export interface ScenePass {
 
 export function postBufferTarget(depthBuffer: boolean): WebGLRenderTarget {
   return new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer });
+}
+
+export function singleSampleAntialias(): ShaderPass {
+  const pass: ShaderPass = new ShaderPass(FXAAShader);
+  const texel: Vector2 = new Vector2(1, 1);
+  pass.uniforms['resolution'] = { value: texel };
+  pass.setSize = (width: number, height: number): void => {
+    texel.set(1 / Math.max(1, width), 1 / Math.max(1, height));
+  };
+  return pass;
 }
 
 export function scenePass(scene: Scene, camera: Camera, samples: number, guarded: boolean): ScenePass {
