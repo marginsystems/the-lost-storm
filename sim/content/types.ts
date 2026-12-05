@@ -264,6 +264,20 @@ export type ItemSlot = (typeof ITEM_SLOTS)[number];
 export const WEAR_REGIONS = ['hair', 'head', 'neck', 'shoulders', 'chest', 'arms', 'hands', 'legs', 'feet'] as const;
 export type WearRegion = (typeof WEAR_REGIONS)[number];
 
+export interface WearMark {
+  readonly u: number;
+  readonly v: number;
+  readonly halfWidth: number;
+  readonly halfHeight: number;
+}
+
+export interface WearAccent {
+  readonly material: string;
+  readonly color: string;
+  readonly strength: number;
+  readonly mark: WearMark | null;
+}
+
 export interface WearableDef {
   readonly id: string;
   readonly model: string;
@@ -277,6 +291,7 @@ export interface WearableDef {
   readonly hides: readonly string[];
   readonly wakeLamps: number;
   readonly iconWith: readonly string[];
+  readonly accent?: WearAccent;
 }
 
 export { ARMOUR_MATERIALS, CAST_ORIGINS, GROUND_KEEPS, GROUND_MODELS, ITEM_STATS, POWER_TARGETS, POWER_TRIGGERS, RARITY_MARKERS, WEAPON_KINDS } from './item-types.ts';

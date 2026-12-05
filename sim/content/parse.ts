@@ -35,7 +35,7 @@ import { mendProblems, skillMend } from './mend.ts';
 import { NOVA_SIDES } from './mend-types.ts';
 import { trade, tradeProblems } from './parse-trade.ts';
 import { xpAfter } from './parse-xp.ts';
-import { byId, choice, choiceList, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
+import { byId, choice, choiceList, colour, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
 import type {
   ActDef,
   AttachmentDef,
@@ -70,6 +70,8 @@ import type {
   SkillDef,
   StatBlock,
   TalkDef,
+  WearAccent,
+  WearMark,
   WearableDef,
   WearRegion,
   ZoneExit,
@@ -242,6 +244,21 @@ function attachment(value: unknown, where: string): AttachmentDef {
   return { id: text(source, 'id', where), model: text(source, 'model', where), socket: text(source, 'socket', where), stance: source['stance'] === undefined ? null : nullableText(source, 'stance', where), view: source['view'] === undefined ? 'side' : choice(source, 'view', PICTURE_VIEWS, where), surfaces: dressing(source['surfaces'], `${where}.surfaces`) };
 }
 
+function wearMark(value: unknown, where: string): WearMark {
+  const source: Fields = fields(value, where);
+  const u: number = share(source, 'u', where);
+  const v: number = share(source, 'v', where);
+  const halfWidth: number = positive(source, 'halfWidth', where);
+  const halfHeight: number = positive(source, 'halfHeight', where);
+  if (u - halfWidth < 0 || u + halfWidth > 1 || v - halfHeight < 0 || v + halfHeight > 1) throw new ContentError(where, 'the mark must fit inside the texture');
+  return { u, v, halfWidth, halfHeight };
+}
+
+function wearAccent(value: unknown, where: string): WearAccent {
+  const source: Fields = fields(value, where);
+  return { material: text(source, 'material', where), color: colour(source, 'color', where), strength: positive(source, 'strength', where), mark: source['mark'] === undefined ? null : wearMark(source['mark'], `${where}.mark`) };
+}
+
 function wearable(value: unknown, where: string): WearableDef {
   const source: Fields = fields(value, where);
   return {
@@ -257,6 +274,7 @@ function wearable(value: unknown, where: string): WearableDef {
     hides: textList(source, 'hides', where),
     wakeLamps: source['wakeLamps'] === undefined ? 1 : share(source, 'wakeLamps', where),
     iconWith: source['iconWith'] === undefined ? [] : textList(source, 'iconWith', where),
+    ...(source['accent'] === undefined ? {} : { accent: wearAccent(source['accent'], `${where}.accent`) }),
   };
 }
 

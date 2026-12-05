@@ -577,6 +577,30 @@
     "hides": []
   },
   {
+    "id": "wirethread_bracers",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Ranger_Bracers"
+    ],
+    "region": "hands",
+    "iconWith": [
+      "Ranger_Arms"
+    ],
+    "tint": "#ffffff",
+    "hides": [],
+    "accent": {
+      "material": "MI_Ranger",
+      "color": "#77ddff",
+      "strength": 1.25,
+      "mark": {
+        "u": 0.037,
+        "v": 0.586,
+        "halfWidth": 0.024,
+        "halfHeight": 0.011
+      }
+    }
+  },
+  {
     "id": "traveller_coat",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
@@ -1072,6 +1096,25 @@
     "hides": []
   },
   {
+    "id": "bellwether_helm",
+    "model": "models/wear/{frame}/helms/ornamented_great_helm.glb",
+    "pieces": [
+      "Ornamented_Great_Helm"
+    ],
+    "region": "head",
+    "covers": [
+      "hair"
+    ],
+    "surfaces": {},
+    "tint": "#ffffff",
+    "hides": [],
+    "accent": {
+      "material": "04___Default",
+      "color": "#ffb15c",
+      "strength": 0.65
+    }
+  },
+  {
     "id": "stormcrest_helm",
     "model": "models/wear/{frame}/helms/ornamented_great_helm.glb",
     "pieces": [
@@ -1131,6 +1174,27 @@
     },
     "tint": "#ffffff",
     "hides": []
+  },
+  {
+    "id": "struck_hour_crown",
+    "model": "models/wear/{frame}/headgear.glb",
+    "pieces": [
+      "Crown_Tines"
+    ],
+    "region": "head",
+    "covers": [],
+    "surfaces": {
+      "trim": "storm_gold",
+      "tip": "storm_tip",
+      "lining": "dark_leather"
+    },
+    "tint": "#ffffff",
+    "hides": [],
+    "accent": {
+      "material": "tip",
+      "color": "#a5d5ff",
+      "strength": 1.3
+    }
   },
   {
     "id": "gale_charm",

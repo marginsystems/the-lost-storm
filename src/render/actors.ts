@@ -419,7 +419,6 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       playerView.wake(current.wake === null ? null : wakePose(wakeStage(current.wake.plan, current.wake.elapsed), current.wake.elapsed));
       const spun: SpinPose = spin.step(dt, current.time, current.player);
       playerView.spin(spun);
-      playerView.setEdge(current.zone.heroLight.rim);
       const shadow: VfxShadow | null = shadowOf(current.player);
       const veil: EmpowerLook | null = veilOf(current.player.powers);
       if (shadow !== null) shadeColor.set(shadow.color);

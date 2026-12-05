@@ -4636,7 +4636,7 @@
       "minLevel": 1,
       "visual": null,
       "wear": [
-        "warden_gloves"
+        "wirethread_bracers"
       ],
       "implicit": [
         {
@@ -4732,7 +4732,7 @@
       "minLevel": 1,
       "visual": null,
       "wear": [
-        "crown_tines"
+        "struck_hour_crown"
       ],
       "implicit": [
         {
@@ -5238,7 +5238,7 @@
       "minLevel": 6,
       "visual": null,
       "wear": [
-        "ornamented_great_helm"
+        "bellwether_helm"
       ],
       "implicit": [
         {

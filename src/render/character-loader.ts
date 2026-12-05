@@ -4,9 +4,10 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { boundSkins, disposeSkeletons, shareSkeletons } from './skeletons.ts';
 import { poseOncePerTick } from '../three-kit/pose-once.ts';
 import { quietBones } from '../three-kit/quiet-bones.ts';
-import type { RigDef, RigSocket } from '../../sim/content/types.ts';
+import type { RigDef, RigSocket, WearAccent, WearableDef } from '../../sim/content/types.ts';
 import { wearKey } from '../../sim/wear.ts';
 import { CHARACTER_INSIDE } from './character-inside.ts';
+import { markUniforms, WEAR_MARK_HEADER, WEAR_MARK_LIGHT, wearAccentFor } from './wear-accent.ts';
 import { fitToSkeleton, maskHidden, skinnedMeshes } from './wearables.ts';
 import type { GhostUniforms, RigGlow } from './ghost-material.ts';
 import { createRigGlow, FLASH, flashEdge, flashLift, makeGhost } from './ghost-material.ts';
@@ -70,8 +71,10 @@ export const CHARACTER = {
   rankEdgeTo: 0.78,
 } as const;
 
+const EMISSIVE_MAP: string = '#include <emissivemap_fragment>';
+
 export const CHARACTER_SHADE: string = [
-  '#include <emissivemap_fragment>',
+  EMISSIVE_MAP,
   'float edgeFacing = clamp( 1.0 - dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );',
   ...SHADOW_BODY,
   `vec3 rimTint = mix( vec3( 1.0 ), diffuseColor.rgb, ${CHARACTER.rimAlbedoMix.toFixed(2)} );`,
@@ -114,7 +117,7 @@ function recolourEmissiveMap(material: MeshStandardMaterial, glow: string): void
   material.emissiveIntensity = CHARACTER.glowBoost;
 }
 
-function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string): MeshStandardMaterial {
+function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, accent?: WearAccent): MeshStandardMaterial {
   const material: MeshStandardMaterial = entry.clone();
   material.color.multiply(new Color(entry.name === CHARACTER.skinMaterial ? skinTint : look.tint));
   material.alphaToCoverage = look.feather && material.alphaTest > 0;
@@ -125,7 +128,14 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
     material.metalnessMap = null;
   }
   recolourEmissiveMap(material, look.glow);
+  if (accent?.mark === null) {
+    material.emissive.set(accent.color);
+    material.emissiveIntensity = accent.strength;
+  }
   if (look.ghost === null) {
+    const mark = material.map === null ? null : markUniforms(accent);
+    const markHeader: string = mark === null ? '' : `${WEAR_MARK_HEADER}\n`;
+    const shade: string = mark === null ? CHARACTER_SHADE : CHARACTER_SHADE.replace(EMISSIVE_MAP, `${EMISSIVE_MAP}\n${WEAR_MARK_LIGHT}`);
     material.onBeforeCompile = (shader): void => {
       shader.uniforms['uFlash'] = glow.flash;
       shader.uniforms['uFlashLift'] = glow.lift;
@@ -135,14 +145,15 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
       shader.uniforms['uRankRim'] = glow.rankRim;
       shader.uniforms['uWakeLamps'] = WAKE_LAMPS;
       shader.uniforms['uLampShare'] = { value: wakeLamps };
+      if (mark !== null) Object.assign(shader.uniforms, mark);
       shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', `uniform vec3 uFlash;\nuniform float uFlashLift;\nuniform vec3 uHover;\n${SHADOW_UNIFORMS}\nuniform vec3 uRim;\nuniform vec3 uRankRim;\nuniform float uWakeLamps;\nuniform float uLampShare;\nvoid main() {`)
+        .replace('void main() {', `${markHeader}uniform vec3 uFlash;\nuniform float uFlashLift;\nuniform vec3 uHover;\n${SHADOW_UNIFORMS}\nuniform vec3 uRim;\nuniform vec3 uRankRim;\nuniform float uWakeLamps;\nuniform float uLampShare;\nvoid main() {`)
         .replace(LAMP_HOLD, `outgoingLight *= mix( 1.0, uLampShare, uWakeLamps );\n${LAMP_HOLD}`)
         .replace('#include <lights_fragment_end>', `${CHARACTER_INSIDE}\n${SHADOW_LIGHT}`)
-        .replace('#include <emissivemap_fragment>', CHARACTER_SHADE)
+        .replace(EMISSIVE_MAP, shade)
         .replace('#include <alphatest_fragment>', material.alphaToCoverage ? CHARACTER_FEATHER : '#include <alphatest_fragment>');
     };
-    const programKey: string = material.alphaToCoverage ? `${FLASH_KEY}-feather` : FLASH_KEY;
+    const programKey: string = `${FLASH_KEY}${material.alphaToCoverage ? '-feather' : ''}${mark === null ? '' : '-wear-mark'}`;
     material.customProgramCacheKey = (): string => programKey;
     markSeeThrough(material);
   } else {
@@ -151,13 +162,15 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
   return material;
 }
 
-function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, rests: RestLooks | null): MeshStandardMaterial[] {
+function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, rests: RestLooks | null, wearable?: WearableDef): MeshStandardMaterial[] {
   const list: readonly unknown[] = Array.isArray(source) ? source : [source];
   const cloned: MeshStandardMaterial[] = [];
   for (const entry of list) {
     if (!(entry instanceof MeshStandardMaterial)) continue;
-    const material: MeshStandardMaterial = flashOne(entry, look, glow, wakeLamps, skinTint);
-    if (rests !== null && look.ghost === null) rests.set(material, restLook(entry, `flash|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}`, (): MeshStandardMaterial => flashOne(entry, look, REST_GLOW, wakeLamps, skinTint)));
+    const accent: WearAccent | undefined = look.ghost === null ? wearAccentFor(wearable, entry.name) : undefined;
+    const material: MeshStandardMaterial = flashOne(entry, look, glow, wakeLamps, skinTint, accent);
+    const accentKey: string = accent === undefined ? '' : (wearable?.id ?? '');
+    if (rests !== null && look.ghost === null) rests.set(material, restLook(entry, `flash|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${accentKey}`, (): MeshStandardMaterial => flashOne(entry, look, REST_GLOW, wakeLamps, skinTint, accent)));
     cloned.push(material);
   }
   return cloned;
@@ -330,7 +343,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     const fitted: readonly BufferGeometry[] = fittedPieces(rig, wearable, skinAnchor);
     wearable.drawn.forEach((source: SkinnedMesh, index: number): void => {
       const geometry: BufferGeometry | undefined = fitted[index];
-      const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: wearable.def.tint, glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests);
+      const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: wearable.def.tint, glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests, wearable.def);
       const first: MeshStandardMaterial | undefined = cloned[0];
       if (geometry === undefined || first === undefined) return;
       const mesh: SkinnedMesh = new SkinnedMesh(geometry, cloned.length === 1 ? first : cloned);
