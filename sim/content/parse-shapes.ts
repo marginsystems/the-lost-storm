@@ -1,7 +1,7 @@
 import { conditions } from './parse-conditions.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, flag, fraction, nonNegative, positive, share, text, textList } from './read.ts';
-import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, ChainDelivery, AreaAnchor, AreaAura, AreaDelivery, AreaExposure, AreaStoke, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
+import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, ChainDelivery, AreaAnchor, AreaAura, AreaDelivery, AreaExposure, AreaStoke, AreaWade, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
 import { AREA_ANCHORS } from './shape-types.ts';
 import { skillMod, skillTarget, statMod } from './parse-mods.ts';
 import type { Content, LevelCooldown, SkillBinding, SkillDef, SkillTreeNodeDef } from './types.ts';
@@ -29,6 +29,10 @@ function stokeOf(value: unknown, where: string): AreaStoke {
 function exposure(value: unknown, where: string): AreaExposure {
   const source: Fields = fields(value, where);
   return { target: skillTarget(source, where), value: positive(source, 'value', where) };
+}
+
+function wadeOf(value: unknown, where: string): AreaWade {
+  return { slow: share(fields(value, where), 'slow', where) };
 }
 
 function auraOf(value: unknown, where: string): AreaAura {
@@ -67,6 +71,8 @@ function area(source: Fields, where: string): AreaDelivery {
   if (slam !== null && !blocks) throw new ContentError(`${where}.slam`, 'expected only a lane that blocks the way to be slammed into');
   const aura: AreaAura | null = source['aura'] === undefined ? null : auraOf(source['aura'], `${where}.aura`);
   if (aura !== null && anchor !== 'caster') throw new ContentError(`${where}.aura`, 'expected an aura to stand around its caster');
+  const wade: AreaWade | null = source['wade'] === undefined ? null : wadeOf(source['wade'], `${where}.wade`);
+  if (wade !== null && anchor !== 'ground') throw new ContentError(`${where}.wade`, 'expected water to wade through to lie on the ground');
   return {
     type: 'area',
     range: nonNegative(source, 'range', where),
@@ -85,6 +91,7 @@ function area(source: Fields, where: string): AreaDelivery {
     blocks,
     slam,
     aura,
+    ...(wade === null ? {} : { wade }),
   };
 }
 

@@ -107,6 +107,11 @@ function covers(world: World, area: AreaState, delivery: AreaDelivery, pos: Read
   return lane !== undefined && sameFloor(world, lane.pos, pos);
 }
 
+export function standsIn(world: World, area: AreaState, actor: Actor): boolean {
+  const delivery: AreaDelivery | null = areaOf(area.skill);
+  return delivery !== null && covers(world, area, delivery, actor.pos, actor.radius);
+}
+
 export function timeScaleAt(world: World, team: Team, pos: ReadonlyVec2, radius: number): number {
   let scale: number = 1;
   for (const area of world.areas) {

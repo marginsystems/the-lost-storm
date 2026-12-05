@@ -39,4 +39,5 @@ export interface SyncOptions {
   readonly turnRate: number;
   readonly seen: boolean;
   readonly runningLean?: boolean;
+  readonly sink?: number;
 }

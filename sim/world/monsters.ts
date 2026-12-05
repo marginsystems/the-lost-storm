@@ -30,6 +30,7 @@ import { insideShell } from './shell.ts';
 import { heldInUnison, lookTogether } from './unison.ts';
 import type { Actor, MomentState, MonsterStance, MonsterState, World, WorldEvent } from './types.ts';
 import { canReach, sameFloor } from './floors.ts';
+import { wadePace } from './wade.ts';
 
 const MONSTERS = {
   anchorRest: 0.4,
@@ -80,7 +81,7 @@ function travel(world: World, monster: MonsterState, direction: Vec2, speed: num
     face(monster, foe, dt);
     return;
   }
-  const step: SteerStep = steerToward(routedGrid(world.grid), monster, facingOf(direction), speed * dt, dt, STEERING);
+  const step: SteerStep = steerToward(routedGrid(world.grid), monster, facingOf(direction), speed * wadePace(world, monster) * dt, dt, STEERING);
   monster.lastTravel = step.tried;
   monster.moving = step.moved > MONSTERS.stillStep || (step.tried > 0 && monster.stuckTime < MONSTERS.blockedGrace);
 }
@@ -102,7 +103,7 @@ function approach(world: World, monster: MonsterState, target: Vec2, dt: number)
     face(monster, target, dt);
     return;
   }
-  const step: SteerStep = steerAlong(routedGrid(world.grid), monster, monster.path, monster.def.moveSpeed * dt, dt, STEERING);
+  const step: SteerStep = steerAlong(routedGrid(world.grid), monster, monster.path, monster.def.moveSpeed * wadePace(world, monster) * dt, dt, STEERING);
   if (monster.path.length === 0) monster.repathTimer = 0;
   monster.lastTravel = step.tried;
   monster.moving = step.moved > MONSTERS.stillStep || (step.tried > 0 && monster.stuckTime < MONSTERS.blockedGrace);

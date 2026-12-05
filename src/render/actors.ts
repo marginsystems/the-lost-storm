@@ -39,6 +39,9 @@ import type { ShadeMotion } from './shadow-shade.ts';
 import { shadowOf, stepShade, veilOf } from './shadow-shade.ts';
 import type { Soaking } from './soak-look.ts';
 import { SOAK_COLOR, SOAK_LOOK, soakDried, soakedFor, stepSoak } from './soak-look.ts';
+import type { Wading } from './wade-look.ts';
+import { stepWade, waded, wadeDepth } from './wade-look.ts';
+import { wadeOf } from '../../sim/world/wade.ts';
 import type { CountLook, CountShade } from './count-look.ts';
 import { countShadeOf, createCountLook } from './count-look.ts';
 import { createPresenceLook } from './presence-look.ts';
@@ -174,6 +177,16 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const shade: ShadeMotion = { value: 0, speed: 0 };
   const shadeColor: Color = new Color();
   const soaks: Map<number, Soaking> = new Map<number, Soaking>();
+  const wades: Map<number, Wading> = new Map<number, Wading>();
+  const sinkOf = (current: World, monster: MonsterState, height: number, dt: number): number => {
+    const wanted: number = wadeOf(current, monster) === null ? 0 : 1;
+    const wading: Wading | undefined = wades.get(monster.id) ?? (wanted === 0 ? undefined : { value: 0, speed: 0 });
+    if (wading === undefined) return 0;
+    stepWade(wading, wanted, dt);
+    if (waded(wading)) wades.delete(monster.id);
+    else wades.set(monster.id, wading);
+    return wading.value * wadeDepth(height);
+  };
   const strikes: StrikeHolds = strikeHolds();
   const countLook: CountLook = createCountLook(scene);
   const presenceLook: PresenceLook = createPresenceLook(scene);
@@ -469,7 +482,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         draw(entry.view, monster.pos.x, floor, monster.pos.z);
         if (monster.alive) guard.keep(monster.id, entry.view.rig.root, scene, monster.def.id);
         const pose: ActorPose = monster.yielded ? stillPose(monster) : poseOf(monster, unisonOf(current, monster) === null ? null : current.time);
-        const placed: SyncOptions = { rise: entry.echo === null ? turning : 1, floor, turnRate: ACTOR.turnRate, seen: seen(entry.view, monster.pos.x, floor, monster.pos.z) };
+        const placed: SyncOptions = { rise: entry.echo === null ? turning : 1, floor, turnRate: ACTOR.turnRate, seen: seen(entry.view, monster.pos.x, floor, monster.pos.z), sink: entry.view.rig.def.lift > 0 ? 0 : sinkOf(current, monster, entry.view.height, dt) };
         const held: number = dt * strikes.rate(monster.id);
         entry.view.sync(held, pose, placed);
         if (entry.swap !== null) {

@@ -19,6 +19,10 @@ export interface AreaStoke {
   readonly max: number;
 }
 
+export interface AreaWade {
+  readonly slow: number;
+}
+
 export interface AreaExposure {
   readonly target: SkillTarget;
   readonly value: number;
@@ -53,6 +57,7 @@ export interface AreaDelivery {
   readonly blocks: boolean;
   readonly slam: string | null;
   readonly aura: AreaAura | null;
+  readonly wade?: AreaWade;
 }
 
 export interface BlinkDelivery {

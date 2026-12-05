@@ -454,6 +454,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         lastKind = kind;
         if (oneShot <= 0 && flinchLeft <= 0) locomote(actor);
       }
+      const sink: number = options.sink ?? 0;
+      rig.root.position.y -= sink;
       turnRoot(rig.root, turnX, turnY, turnZ);
       springTo(pace, actor.held && !dead ? ACTOR.heldPace : 1);
       stepSpring(pace, dt);
@@ -468,7 +470,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       rig.root.scale.set(scale * grow * (1 + squash), scale * grow * (1 - squash), scale * grow * (1 + squash));
       const parent: Object3D | null = rig.root.parent;
       if (parent !== null && shadow.parent !== parent) parent.add(shadow);
-      shadow.position.set(rig.root.position.x, (rig.def.lift > 0 ? options.floor : rig.root.position.y) + CONTACT_SHADOW.lift, rig.root.position.z);
+      shadow.position.set(rig.root.position.x, (rig.def.lift > 0 ? options.floor : rig.root.position.y + sink) + CONTACT_SHADOW.lift, rig.root.position.z);
       shadow.scale.setScalar(scale * grow);
       shadow.visible = rig.root.visible && (ownShadow === null || ownShadow.opacity > 0);
       springTo(hoverLevel, hover && !dead ? ACTOR.hoverGlow : 0);
