@@ -29,6 +29,7 @@ import type { ParticleSystem } from './particles.ts';
 import type { SpinPose, SpinView } from './spin-view.ts';
 import { createSpinView } from './spin-view.ts';
 import { spinStyleFrom } from './spin-style.ts';
+import { watchMotion, type MotionWatch } from './effect-kit.ts';
 import type { ActorGuard } from './actor-guard.ts';
 import { createActorGuard, readyToInspect, setOffView } from './actor-guard.ts';
 import { warnInConsole } from '../backend/console-log.ts';
@@ -154,6 +155,7 @@ function echoLook(current: World, monster: MonsterState): EchoLook | null {
 export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer()): Actors {
   const content: Content = world.content;
   const spin: SpinView = createSpinView(scene, particles, spinStyleFrom(window.location.search));
+  const motion: MotionWatch = watchMotion();
   const heroView = (loaded: LoadedRig, hero: PlayerState): ActorView => {
     const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather }, 'together'), HERO.size, hero.facing);
     holdEquipped(content, view.rig, hero.equipped);
@@ -425,7 +427,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       else if (veil !== null) shadeColor.set(veil.color);
       stepShade(shade, Math.max(shadow?.strength ?? 0, veil?.shade ?? 0), dt);
       playerView.rig.setShade(shadeColor, shade.value, true, 0);
-      playerView.sync(dt * strikes.rate(current.player.id), poseOf(current.player, null), { rise: 1, floor: floorAt(current.player.pos.x, current.player.pos.z), turnRate: ACTOR.turnRate, seen: true });
+      playerView.sync(dt * strikes.rate(current.player.id), poseOf(current.player, null), { rise: 1, floor: floorAt(current.player.pos.x, current.player.pos.z), turnRate: ACTOR.turnRate, seen: true, runningLean: !motion.reduced && current.player.action === null });
       rivals.each(current, (hero: PlayerState, view: ActorView): void => {
         holdEquipped(content, view.rig, hero.equipped);
         const floor: number = floorAt(hero.pos.x, hero.pos.z);

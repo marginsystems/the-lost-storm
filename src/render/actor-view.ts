@@ -30,6 +30,7 @@ import { centreShift, createSpinCentre, holdSpinCentre, measurePivot } from './s
 import type { SpinPose } from './spin-view.ts';
 import type { ClipSpin } from './spin-clips.ts';
 import { loopDue, SPIN_CLIPS, startClipSpin } from './spin-clips.ts';
+import { createRunningLean, RUNNING_LEAN, type RunningLean } from './running-lean.ts';
 
 const FLIGHT = { height: 0.8, lift: 0.45, takeoff: 0.16 } as const;
 
@@ -186,6 +187,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   const above: Object3D | null = head?.parent ?? null;
   const neck: Object3D | undefined = above === null || spine.includes(above) ? undefined : above;
   const chest: Object3D[] = spine.slice(-ACTOR.chestJoints);
+  const upperChest: Object3D | undefined = chest.at(-1);
+  let runningLean: RunningLean | undefined;
   const hips: Object3D | null = spine[0]?.parent ?? null;
   const centre: SpinCentre = createSpinCentre();
   const hipsAt: Vector3 = new Vector3();
@@ -279,6 +282,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     const next: AnimationAction = rig.mixer.clipAction(clip);
     const previous: AnimationAction = current;
     if (next === previous && !restart && (next.timeScale === speed || (bank.owing() && closeRate(next.timeScale, speed)))) return;
+    runningLean?.restore();
     payOwed();
     if (next === previous && !restart) {
       next.timeScale = speed;
@@ -369,6 +373,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       rig.root.rotation.y = yaw;
     },
     sync(dt: number, actor: ActorPose, options: SyncOptions): void {
+      runningLean?.restore();
+      const beforeYaw: number = yaw;
       if (actor.flightTime !== undefined && !dead) {
         bird ??= firebirdMesh();
         if (bird.parent === null) rig.root.add(bird);
@@ -479,6 +485,11 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         if (length > 0) current.time = (((actor.beat - step) % length) + length) % length;
       }
       if (step !== null) rig.mixer.update(step);
+      const canLean: boolean = options.runningLean === true && !dead && !posing && !spinning && !centring && glance === null
+        && !actor.busy && !actor.held && actor.flightTime === undefined && oneShot <= 0 && flinchLeft <= 0 && (actor.motion === 'stride' || actor.motion === 'still');
+      const running: boolean = canLean && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;
+      if (running && runningLean === undefined && upperChest !== undefined) runningLean = createRunningLean(upperChest);
+      runningLean?.apply(canLean, running, beforeYaw, yaw, dt);
       if (centring && hips !== null) {
         rig.root.updateMatrixWorld(true);
         (pivot ?? hips).getWorldPosition(hipsAt);

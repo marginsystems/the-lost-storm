@@ -3,7 +3,7 @@
   { "id": "sword_1h", "model": "models/weapons/arming_sword.glb", "socket": "hand_r", "surfaces": {} },
   { "id": "worn_crossbow", "model": "models/weapons/plain_crossbow.glb", "socket": "hand_r", "stance": "crossbow", "view": "above", "surfaces": {} },
   { "id": "hand_crossbow", "model": "models/weapons/hand_crossbow.glb", "socket": "hand_r", "stance": "crossbow", "view": "above", "surfaces": { "leather": "dark_leather", "dark_steel": "crossbow_blued_steel", "wood": "crossbow_stock", "bronze": "crossbow_bronze", "bone": "bone", "steel": "crossbow_bright_steel" } },
-  { "id": "hex_staff", "model": "models/weapons/hex_staff.glb", "socket": "hand_r", "surfaces": { "wood": "haft", "bone": "bone", "dark_steel": "dark_steel" } },
+  { "id": "hex_staff", "model": "models/weapons/hex_staff.glb", "socket": "hand_r", "surfaces": { "wood": "oiled_haft", "bone": "staff_ivory", "dark_steel": "crossbow_blued_steel" } },
   { "id": "greatsword", "model": "models/weapons/longsword.glb", "socket": "hand_r", "surfaces": {} },
   { "id": "shortsword_bronze", "model": "models/weapons/short_sword.glb", "socket": "hand_r", "surfaces": {} },
   { "id": "driftwood_staff", "model": "models/weapons/walking_staff.glb", "socket": "hand_r", "surfaces": {} },

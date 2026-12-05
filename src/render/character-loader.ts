@@ -433,6 +433,15 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       }
       for (const id of attachmentIds) {
         if (held.has(id)) continue;
+        const retiring: number = lettingGo.findIndex((piece: HeldPiece): boolean => piece.id === id);
+        const returning: HeldPiece | undefined = lettingGo[retiring];
+        if (returning !== undefined) {
+          lettingGo.splice(retiring, 1);
+          returning.target = 1;
+          plantHeld(returning.holder, returning.rest, plantedIds.includes(id) ? planting.value : 0);
+          held.set(id, returning);
+          continue;
+        }
         const attachment: LoadedAttachment | undefined = library.attachments.get(id);
         const socket: RigSocket | undefined = attachment === undefined ? undefined : def.sockets[attachment.def.socket];
         const bone: Object3D | undefined = socket === undefined ? undefined : findNode(model, socket.bone);

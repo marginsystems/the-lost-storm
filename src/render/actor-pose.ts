@@ -38,4 +38,5 @@ export interface SyncOptions {
   readonly floor: number;
   readonly turnRate: number;
   readonly seen: boolean;
+  readonly runningLean?: boolean;
 }

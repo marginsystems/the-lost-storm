@@ -179,6 +179,12 @@
     "region": "chest",
     "fit": "coat",
     "tint": "#ffffff",
+    "pieceTints": {
+      "Ranger_Body": "#eed0ba",
+      "Ranger_Belt_1": "#e4b17a",
+      "Ranger_Belt_2": "#c39872",
+      "Ranger_Pauldron": "#fff9ee"
+    },
     "hides": []
   },
   {
@@ -193,7 +199,13 @@
     ],
     "region": "chest",
     "fit": "coat",
-    "tint": "#cfe0f2",
+    "tint": "#ffffff",
+    "pieceTints": {
+      "Ranger_Body": "#a072f2",
+      "Ranger_Belt_1": "#aab2c0",
+      "Ranger_Belt_2": "#b6c1cc",
+      "Ranger_Pauldron": "#a9ceff"
+    },
     "hides": []
   },
   {
@@ -1212,6 +1224,7 @@
     "fits": {
       "coat": "gale_charm_coat"
     },
+    "surfaces": { "cord": "mask_strap_leather", "silver": "charm_silver", "pewter": "charm_pewter" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1222,6 +1235,7 @@
       "Gale_Charm_Coat"
     ],
     "region": "neck",
+    "surfaces": { "cord": "mask_strap_leather", "silver": "charm_silver", "pewter": "charm_pewter" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1235,6 +1249,7 @@
     "fits": {
       "coat": "ember_charm_coat"
     },
+    "surfaces": { "cord": "mask_strap_leather", "bronze": "burnished_headgear_bronze", "ember": "charm_carnelian" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1245,6 +1260,7 @@
       "Ember_Charm_Coat"
     ],
     "region": "neck",
+    "surfaces": { "cord": "mask_strap_leather", "bronze": "burnished_headgear_bronze", "ember": "charm_carnelian" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1281,6 +1297,7 @@
     "fits": {
       "coat": "tidestone_charm_coat"
     },
+    "surfaces": { "cord": "mask_strap_leather", "bronze": "charm_pewter", "tidestone": "charm_tideglass" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1291,6 +1308,7 @@
       "Tidestone_Charm_Coat"
     ],
     "region": "neck",
+    "surfaces": { "cord": "mask_strap_leather", "bronze": "charm_pewter", "tidestone": "charm_tideglass" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1382,8 +1400,18 @@
     ],
     "region": "neck",
     "fits": {
-      "coat": "gale_charm_coat"
+      "coat": "appraiser_charm_coat"
     },
+    "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "appraiser_charm_coat",
+    "model": "models/wear/{frame}/charms.glb",
+    "pieces": [
+      "Gale_Charm_Coat"
+    ],
+    "region": "neck",
     "tint": "#ffffff",
     "hides": []
   }
