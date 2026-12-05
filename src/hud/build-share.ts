@@ -5,12 +5,16 @@ import { INVITE_LINK, sanitizeInviteName } from '../party/invite-link.ts';
 
 export const BUILD_SHARE = {
   param: 'build',
-  prefix: 'v1.',
+  prefix: 'v2.',
+  legacyPrefix: 'v1.',
   storageKey: 'the-lost-storm.shared-build.v1',
   maxNodes: 256,
   maxSkills: 8,
   maxNameChars: 40,
   maxEncodedChars: 4096,
+  hashWidths: [3, 4],
+  maxTextBytes: 255,
+  maxLevel: 999,
 } as const;
 
 export interface SharedBuild {
@@ -39,25 +43,43 @@ interface WireBuild {
   readonly b: readonly (string | null)[];
 }
 
+interface ByteReader {
+  readonly bytes: Uint8Array;
+  offset: number;
+}
+
 const DEFAULT_TINT: string = '#8fd8ff';
 
-function toBase64Url(text: string): string {
-  const bytes: Uint8Array = new TextEncoder().encode(text);
+const FNV = {
+  offset: 0x811c9dc5,
+  prime: 0x01000193,
+} as const;
+
+function bytesToBase64Url(bytes: Uint8Array): string {
   let binary: string = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
-function fromBase64Url(encoded: string): string | null {
+function base64UrlToBytes(encoded: string): Uint8Array | null {
   try {
     const padded: string = encoded.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(encoded.length / 4) * 4, '=');
     const binary: string = atob(padded);
     const bytes: Uint8Array = new Uint8Array(binary.length);
     for (let index: number = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-    return new TextDecoder().decode(bytes);
+    return bytes;
   } catch {
     return null;
   }
+}
+
+function toBase64Url(text: string): string {
+  return bytesToBase64Url(new TextEncoder().encode(text));
+}
+
+function fromBase64Url(encoded: string): string | null {
+  const bytes: Uint8Array | null = base64UrlToBytes(encoded);
+  return bytes === null ? null : new TextDecoder().decode(bytes);
 }
 
 function cleanName(raw: unknown): string | null {
@@ -65,7 +87,41 @@ function cleanName(raw: unknown): string | null {
   return sanitizeInviteName(raw);
 }
 
-export function encodeBuild(content: Content, build: SharedBuild): string {
+function clampLevel(level: number): number {
+  return Math.max(1, Math.min(BUILD_SHARE.maxLevel, Math.round(level)));
+}
+
+export function shareHash(id: string, width: number): number {
+  let hash: number = FNV.offset;
+  for (const byte of new TextEncoder().encode(id)) {
+    hash ^= byte;
+    hash = Math.imul(hash, FNV.prime) >>> 0;
+  }
+  return hash >>> (8 * (4 - width));
+}
+
+function hashIndex(ids: Iterable<string>, width: number): Map<number, string | null> {
+  const index: Map<number, string | null> = new Map<number, string | null>();
+  for (const id of ids) {
+    const hash: number = shareHash(id, width);
+    index.set(hash, index.has(hash) && index.get(hash) !== id ? null : id);
+  }
+  return index;
+}
+
+function collisionFree(ids: readonly string[], width: number): boolean {
+  const index: Map<number, string | null> = hashIndex(ids, width);
+  for (const id of index.values()) if (id === null) return false;
+  return true;
+}
+
+export function shareHashWidth(content: Content): number | null {
+  const nodes: readonly string[] = content.skillTree.map((node: SkillTreeNodeDef): string => node.id);
+  const skills: readonly string[] = [...content.skills.keys()];
+  return BUILD_SHARE.hashWidths.find((width: number): boolean => collisionFree(nodes, width) && collisionFree(skills, width)) ?? null;
+}
+
+function normalizedBuild(content: Content, build: SharedBuild): SharedBuild {
   const validNodes: ReadonlySet<string> = new Set<string>(content.skillTree.map((node: SkillTreeNodeDef): string => node.id));
   const seen: Set<string> = new Set<string>();
   const allocated: string[] = [];
@@ -77,16 +133,115 @@ export function encodeBuild(content: Content, build: SharedBuild): string {
   }
   allocated.sort();
   const bar: (string | null)[] = build.bar.slice(0, BUILD_SHARE.maxSkills).map((id: string | null): string | null => (id !== null && content.skills.has(id) ? id : null));
-  const safeName: string | null = cleanName(build.name);
-  const wire: WireBuild = safeName === null
-    ? { h: build.hero, l: Math.max(1, Math.min(999, Math.round(build.level))), a: allocated, b: bar }
-    : { h: build.hero, l: Math.max(1, Math.min(999, Math.round(build.level))), n: safeName, a: allocated, b: bar };
-  return `${BUILD_SHARE.prefix}${toBase64Url(JSON.stringify(wire))}`;
+  return { name: cleanName(build.name), hero: build.hero, level: clampLevel(build.level), allocated, bar };
 }
 
-export function decodeBuild(content: Content, raw: string | null): SharedBuild | null {
-  if (raw === null || raw.length > BUILD_SHARE.maxEncodedChars || !raw.startsWith(BUILD_SHARE.prefix)) return null;
-  const decoded: string | null = fromBase64Url(raw.slice(BUILD_SHARE.prefix.length));
+function encodeLegacy(build: SharedBuild): string {
+  const wire: WireBuild = build.name === null
+    ? { h: build.hero, l: build.level, a: build.allocated, b: build.bar }
+    : { h: build.hero, l: build.level, n: build.name, a: build.allocated, b: build.bar };
+  return `${BUILD_SHARE.legacyPrefix}${toBase64Url(JSON.stringify(wire))}`;
+}
+
+function pushHash(out: number[], hash: number, width: number): void {
+  for (let shift: number = 8 * (width - 1); shift >= 0; shift -= 8) out.push((hash >>> shift) & 0xff);
+}
+
+function encodeCompact(build: SharedBuild, width: number): string | null {
+  const hero: Uint8Array = new TextEncoder().encode(build.hero);
+  const name: Uint8Array = new TextEncoder().encode(build.name ?? '');
+  if (hero.length === 0 || hero.length > BUILD_SHARE.maxTextBytes || name.length > BUILD_SHARE.maxTextBytes) return null;
+  const out: number[] = [width, (build.level >>> 8) & 0xff, build.level & 0xff, hero.length, ...hero, name.length, ...name, build.bar.length];
+  let mask: number = 0;
+  build.bar.forEach((id: string | null, slot: number): void => {
+    if (id !== null) mask |= 1 << slot;
+  });
+  out.push(mask);
+  for (const id of build.bar) if (id !== null) pushHash(out, shareHash(id, width), width);
+  const nodeHashes: number[] = build.allocated.map((id: string): number => shareHash(id, width)).toSorted((left: number, right: number): number => left - right);
+  for (const hash of nodeHashes) pushHash(out, hash, width);
+  return `${BUILD_SHARE.prefix}${bytesToBase64Url(Uint8Array.from(out))}`;
+}
+
+export function encodeBuild(content: Content, build: SharedBuild): string {
+  const normalized: SharedBuild = normalizedBuild(content, build);
+  const width: number | null = shareHashWidth(content);
+  const compact: string | null = width === null ? null : encodeCompact(normalized, width);
+  return compact ?? encodeLegacy(normalized);
+}
+
+function readByte(reader: ByteReader): number | null {
+  const value: number | undefined = reader.bytes[reader.offset];
+  if (value === undefined) return null;
+  reader.offset += 1;
+  return value;
+}
+
+function readHash(reader: ByteReader, width: number): number | null {
+  let hash: number = 0;
+  for (let index: number = 0; index < width; index += 1) {
+    const byte: number | null = readByte(reader);
+    if (byte === null) return null;
+    hash = hash * 256 + byte;
+  }
+  return hash;
+}
+
+function readText(reader: ByteReader): string | null {
+  const length: number | null = readByte(reader);
+  if (length === null || reader.offset + length > reader.bytes.length) return null;
+  const slice: Uint8Array = reader.bytes.subarray(reader.offset, reader.offset + length);
+  reader.offset += length;
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(slice);
+  } catch {
+    return null;
+  }
+}
+
+function decodeCompact(content: Content, encoded: string): SharedBuild | null {
+  const bytes: Uint8Array | null = base64UrlToBytes(encoded);
+  if (bytes === null) return null;
+  const reader: ByteReader = { bytes, offset: 0 };
+  const width: number | null = readByte(reader);
+  if (width === null || !BUILD_SHARE.hashWidths.some((allowed: number): boolean => allowed === width)) return null;
+  const levelHigh: number | null = readByte(reader);
+  const levelLow: number | null = readByte(reader);
+  if (levelHigh === null || levelLow === null) return null;
+  const level: number = levelHigh * 256 + levelLow;
+  const hero: string | null = readText(reader);
+  const name: string | null = readText(reader);
+  const barLength: number | null = readByte(reader);
+  const mask: number | null = readByte(reader);
+  if (level < 1 || hero === null || hero === '' || name === null || barLength === null || mask === null || barLength > BUILD_SHARE.maxSkills) return null;
+  const skillIndex: Map<number, string | null> = hashIndex(content.skills.keys(), width);
+  const bar: (string | null)[] = [];
+  for (let slot: number = 0; slot < barLength; slot += 1) {
+    if ((mask & (1 << slot)) === 0) {
+      bar.push(null);
+      continue;
+    }
+    const hash: number | null = readHash(reader, width);
+    if (hash === null) return null;
+    bar.push(skillIndex.get(hash) ?? null);
+  }
+  if ((bytes.length - reader.offset) % width !== 0) return null;
+  const nodeIndex: Map<number, string | null> = hashIndex(content.skillTree.map((node: SkillTreeNodeDef): string => node.id), width);
+  const seen: Set<string> = new Set<string>();
+  const allocated: string[] = [];
+  while (reader.offset < bytes.length && allocated.length < BUILD_SHARE.maxNodes) {
+    const hash: number | null = readHash(reader, width);
+    if (hash === null) return null;
+    const id: string | null = nodeIndex.get(hash) ?? null;
+    if (id === null || seen.has(id)) continue;
+    seen.add(id);
+    allocated.push(id);
+  }
+  return { name: cleanName(name), hero, level: clampLevel(level), allocated, bar };
+}
+
+function decodeLegacy(content: Content, encoded: string): SharedBuild | null {
+  const decoded: string | null = fromBase64Url(encoded);
   if (decoded === null) return null;
   let parsed: unknown;
   try {
@@ -112,7 +267,14 @@ export function decodeBuild(content: Content, raw: string | null): SharedBuild |
     if (typeof entry !== 'string' || !content.skills.has(entry)) return null;
     return entry;
   });
-  return { name: cleanName(parsed['n']), hero, level: Math.min(999, Math.round(level)), allocated, bar };
+  return { name: cleanName(parsed['n']), hero, level: Math.min(BUILD_SHARE.maxLevel, Math.round(level)), allocated, bar };
+}
+
+export function decodeBuild(content: Content, raw: string | null): SharedBuild | null {
+  if (raw === null || raw.length > BUILD_SHARE.maxEncodedChars) return null;
+  if (raw.startsWith(BUILD_SHARE.prefix)) return decodeCompact(content, raw.slice(BUILD_SHARE.prefix.length));
+  if (raw.startsWith(BUILD_SHARE.legacyPrefix)) return decodeLegacy(content, raw.slice(BUILD_SHARE.legacyPrefix.length));
+  return null;
 }
 
 export function buildShareUrl(site: string | null, content: Content, build: SharedBuild): string | null {
