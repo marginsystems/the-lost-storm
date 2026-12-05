@@ -672,6 +672,22 @@ node tools/simplify-models.ts 0.90 0.004 --allow-seam-collapse public/models/pro
 node tools/compress-models.ts public/models/props/chest.glb public/models/props/lantern.glb
 ```
 
+The Hideout wicker basket goes from 1,148 to 1,064 triangles, the market stall from 1,900 to 1,356, the Descent lean-to from 1,268 to 1,074, and the cask from 1,424 to 1,388. All four keep their original material slots. The basket and cask retain their embedded textures, and the stall and lean-to use shared surfaces. Start with the compressed meshes in commit `045be254`, apply one simplification pass, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.58 0.035 --allow-seam-collapse public/models/props/basket.glb
+node tools/simplify-models.ts 0.56 0.010 --allow-seam-collapse public/models/world/stall.glb public/models/world/shelter.glb
+node tools/simplify-models.ts 0.64 0.026 public/models/props/cask.glb
+node tools/compress-models.ts public/models/props/basket.glb public/models/world/stall.glb public/models/world/shelter.glb public/models/props/cask.glb
+```
+
+The chain coil goes from 1,296 to 972 triangles by joining each link into a single smooth tube. Rebuild only the coil, then recompress it. Keep the five props' existing entries in `data/footprints.json` for placement and collision. The three basket placements and the four other placements in the Hideout together go from 9,332 to 7,982 triangles.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_cave_dressing.py -- public/models/cave only=chain_coil
+node tools/compress-models.ts public/models/cave/chain_coil.glb
+```
+
 Rock 3 goes from 854 to 742 triangles. Rock 5 goes from 854 to 742 triangles. Together they use 1,484 triangles, down from 1,708. Start with the compressed files in commit `6ad3564` for a rerun of the simplification pass. Apply one pass and recompress.
 
 ```bash

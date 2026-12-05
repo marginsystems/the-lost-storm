@@ -5,6 +5,7 @@ from typing import Callable
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
+from bmesh.types import BMesh, BMVert
 from mathutils import Vector
 
 import environment_kit
@@ -18,10 +19,29 @@ LINK_LENGTH: float = 0.17
 LINK_WIDTH: float = 0.105
 LINK_WIRE: float = 0.017
 LINK_SIDES: int = 6
+LINK_SECTION_SIDES: int = 3
 LINK_PITCH: float = 0.128
 
 
-def chain_link(kit: Kit, at: Vector, along: Vector, roll: float) -> None:
+def continuous_link(kit: Kit, ring: list[Vector], normal: Vector) -> None:
+    target: BMesh = kit.mesh("iron")
+    sections: list[list[BMVert]] = []
+    for index, point in enumerate(ring):
+        tangent: Vector = (ring[(index + 1) % LINK_SIDES] - ring[index - 1]).normalized()
+        radial: Vector = tangent.cross(normal).normalized()
+        section: list[BMVert] = []
+        for side in range(LINK_SECTION_SIDES):
+            angle: float = side * math.tau / LINK_SECTION_SIDES
+            section.append(target.verts.new(point + (radial * math.cos(angle) + normal * math.sin(angle)) * LINK_WIRE))
+        sections.append(section)
+    for index, section in enumerate(sections):
+        following: list[BMVert] = sections[(index + 1) % LINK_SIDES]
+        for side in range(LINK_SECTION_SIDES):
+            next_side: int = (side + 1) % LINK_SECTION_SIDES
+            target.faces.new((section[side], following[side], following[next_side], section[next_side])).smooth = True
+
+
+def chain_link(kit: Kit, at: Vector, along: Vector, roll: float, continuous: bool) -> None:
     axis: Vector = along.normalized()
     side: Vector = axis.cross(Vector((0.0, 0.0, 1.0)))
     if side.length < 0.01:
@@ -33,13 +53,16 @@ def chain_link(kit: Kit, at: Vector, along: Vector, roll: float) -> None:
     for index in range(LINK_SIDES):
         angle: float = index * math.tau / LINK_SIDES
         ring.append(at + axis * (math.cos(angle) * LINK_LENGTH / 2.0) + across * (math.sin(angle) * LINK_WIDTH / 2.0))
+    if continuous:
+        continuous_link(kit, ring, axis.cross(across).normalized())
+        return
     for index in range(LINK_SIDES):
         start: Vector = ring[index]
         end: Vector = ring[(index + 1) % LINK_SIDES]
         kit.rod("iron", (start.x, start.y, start.z), (end.x, end.y, end.z), LINK_WIRE, segments=3)
 
 
-def chain_along(kit: Kit, points: list[Vector]) -> None:
+def chain_along(kit: Kit, points: list[Vector], continuous: bool = False) -> None:
     travelled: float = 0.0
     index: int = 0
     for first, second in zip(points, points[1:]):
@@ -48,7 +71,7 @@ def chain_along(kit: Kit, points: list[Vector]) -> None:
         position: float = travelled
         while position < length:
             at: Vector = first + run * (position / length)
-            chain_link(kit, at, run, (index % 2) * math.pi / 2.0)
+            chain_link(kit, at, run, (index % 2) * math.pi / 2.0, continuous)
             index += 1
             position += LINK_PITCH
         travelled = position - length
@@ -64,9 +87,9 @@ def chain_coil(kit: Kit) -> None:
         reach: float = 0.12 + 0.34 * share
         lift: float = LINK_WIRE * 2.0 + (0.022 if index % 5 == 0 else 0.0)
         points.append(Vector((math.cos(angle) * reach + kit.spread(0.02), math.sin(angle) * reach + kit.spread(0.02), lift)))
-    chain_along(kit, points)
+    chain_along(kit, points, continuous=True)
     tail: Vector = points[-1]
-    chain_along(kit, [tail, tail + Vector((0.6, 0.12, 0.0))])
+    chain_along(kit, [tail, tail + Vector((0.6, 0.12, 0.0))], continuous=True)
 
 
 def chain_gibbet(kit: Kit) -> None:
