@@ -314,7 +314,7 @@
     "cinder_patch": [{"sound":"fire_ignite","volume":0.45,"maxVoices":2,"cooldown":0.15}],
     "alpha_patch": [{"sound":"fire_ignite","volume":0.55,"maxVoices":2,"cooldown":0.15},{"sound":"lava_boil","volume":0.3,"maxVoices":1}],
     "umbra": [{"sound":"shade_hush","volume":0.4,"maxVoices":1}],
-    "downdraught": [{"sound":"water_swell","volume":0.78,"maxVoices":2,"pitch":[0.92,1.04]},{"sound":"water_surge","volume":0.55,"maxVoices":2,"pitch":[0.94,1.06]}]
+    "downdraught": [{"sound":"water_surge","volume":0.75,"maxVoices":2,"pitch":[0.9,1.0]},{"sound":"water_sweep","volume":0.45,"maxVoices":2,"pitch":[0.9,1.05]}]
   },
   "areaPulse": {
     "seam_draw": [{"sound":"mender_thread","volume":0.3,"maxVoices":2,"cooldown":0.3,"pitch":[1.1,1.25]}],

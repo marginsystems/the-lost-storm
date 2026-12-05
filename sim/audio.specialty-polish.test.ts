@@ -16,7 +16,7 @@ void test('Undertow, Breaker and Imp Firebolt sound like water and fire rather t
   assert.ok(!sounds(audio.skillStart, 'downdraught').includes('hex_charge'));
   assert.ok(!sounds(audio.skillStart, 'imp_firebolt').includes('hex_charge'));
   assert.deepEqual(sounds(audio.skillStart, 'downdraught'), ['water_cast']);
-  assert.ok(sounds(audio.areaStart, 'downdraught').includes('water_swell'));
+  assert.ok(sounds(audio.areaStart, 'downdraught').includes('water_surge'));
   assert.ok(sounds(audio.areaStrike, 'downdraught').includes('water_crash_heavy'));
   assert.deepEqual(sounds(audio.skillStart, 'downdraught_updraught'), ['water_surge']);
   assert.ok(sounds(audio.skillImpact, 'downdraught_updraught').includes('water_crash_heavy'));
