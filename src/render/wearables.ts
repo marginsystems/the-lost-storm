@@ -24,7 +24,7 @@ function component(attribute: Attribute, vertex: number, slot: number): number {
   return attribute.getComponent(vertex, slot);
 }
 
-function sharing(source: BufferGeometry): BufferGeometry {
+export function shareWearGeometry(source: BufferGeometry): BufferGeometry {
   const copy: BufferGeometry = new BufferGeometry();
   for (const name of Object.keys(source.attributes)) copy.setAttribute(name, source.getAttribute(name));
   copy.setIndex(source.getIndex());
@@ -50,7 +50,7 @@ export function fitToSkeleton(piece: SkinnedMesh, body: Skeleton, label: string)
       if (component(weights, vertex, slot) > 0) throw new Error(`${label} is skinned to joint "${piece.skeleton.bones[from]?.name ?? String(from)}", which the wearer's skeleton does not have`);
     }
   }
-  const geometry: BufferGeometry = sharing(piece.geometry);
+  const geometry: BufferGeometry = shareWearGeometry(piece.geometry);
   geometry.setAttribute('skinIndex', new BufferAttribute(fitted, WEARABLES.influences));
   return geometry;
 }
@@ -133,7 +133,7 @@ export function groupBodyParts(mesh: SkinnedMesh, bodyParts: Readonly<Record<str
   }
   const vertices: number = mesh.geometry.getAttribute('position').count;
   const flat: number[] = buckets.flat();
-  const geometry: BufferGeometry = sharing(mesh.geometry);
+  const geometry: BufferGeometry = shareWearGeometry(mesh.geometry);
   geometry.setIndex(new BufferAttribute(vertices >= WEARABLES.wideIndexFrom ? new Uint32Array(flat) : new Uint16Array(flat), 1));
   let start: number = 0;
   buckets.forEach((corners: number[], materialIndex: number): void => {

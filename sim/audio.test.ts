@@ -166,7 +166,7 @@ void test('level ups, surges, notices and footsteps have sounds, and bookkeeping
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'level_up', hero: 1, level: 2 })), ['level_up']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'surge', surge: 2 })), ['wave_arrival']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'notice', reason: 'no_mana' })), ['ui_error']);
-  const step: readonly SoundCue[] = cuesForEvent(audio, world, { type: 'hero_step', pos: AWAY });
+  const step: readonly SoundCue[] = cuesForEvent(audio, world, { type: 'hero_step', hero: world.player.id, pos: AWAY, stride: null });
   assert.deepEqual(sounds(step), ['footstep_stone']);
   assert.deepEqual(step[0]?.position, AWAY);
   const thrall: MonsterState = monster(world, 'mended');
@@ -199,11 +199,11 @@ void test('a step on a surface with a step sound of its own plays it, and a surf
   const world: World = fresh();
   const tile: string = must(Object.keys(world.zone.floors)[0], 'floor tile');
   world.zone = { ...world.zone, floors: { ...world.zone.floors, [tile]: 'scorched_stone' } };
-  const ash: readonly SoundCue[] = cuesForEvent(audio, world, { type: 'hero_step', pos: ARENA_CENTRE });
+  const ash: readonly SoundCue[] = cuesForEvent(audio, world, { type: 'hero_step', hero: world.player.id, pos: ARENA_CENTRE, stride: null });
   assert.deepEqual(sounds(ash), ['step_ash']);
   assert.deepEqual(ash[0]?.position, ARENA_CENTRE);
   world.zone = { ...world.zone, floors: { ...world.zone.floors, [tile]: 'cave_floor' } };
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'hero_step', pos: ARENA_CENTRE })), ['footstep_stone']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'hero_step', hero: world.player.id, pos: ARENA_CENTRE, stride: null })), ['footstep_stone']);
 });
 
 void test('every lava floor a hero can walk on steps in ash, and wading through molten lava gloops', (): void => {

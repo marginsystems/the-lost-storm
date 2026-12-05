@@ -1,5 +1,8 @@
 [
-  {"id": "plain_crossbow", "file": "sketchfab-cb-zbrojmistrz-a6f552629f53470f86be97deaddbd129.glb", "parts": [1, 2], "attributeKeep": 0.5, "hold": {"kind": "crossbow", "forward": "+z", "up": "+y", "rise": 0}, "length": 0.72, "grip": 0.3},
+  {"id": "plain_crossbow", "file": "sketchfab-cb-zbrojmistrz-a6f552629f53470f86be97deaddbd129.glb", "parts": [1, 2], "attributeKeep": 0.5, "hold": {"kind": "crossbow", "forward": "+z", "up": "+y", "rise": 0}, "length": 0.72, "grip": 0.3, "finishes": {
+    "crossbow_dynamic_parts_texture": {"tint": "#dceeff", "metallic": 0.55, "roughness": 0.76, "normalScale": 0.76},
+    "crossbow_static_parts_texture": {"tint": "#fff0d3", "metallic": 0.5, "roughness": 0.92, "normalScale": 0.78}
+  }},
   {"id": "light_crossbow", "file": "sketchfab-cb-chellewwxy01-3a2010edc90346448017be61940eedfc.glb", "parts": null, "hold": {"kind": "crossbow", "forward": "+z", "up": "+y", "rise": 0}, "length": 0.76, "grip": 0.3},
   {"id": "pale_crossbow", "file": "sketchfab-cb-makivic-697aa7fee7894ad2aa0e87ebc1b9d631.glb", "parts": null, "hold": {"kind": "crossbow", "forward": "-z", "up": "+y", "rise": 0}, "length": 0.76, "grip": 0.3},
   {"id": "banded_crossbow", "file": "sketchfab-cb-chellewwxy02-5126230f8e7e4def9bc573c6c5ba24cc.glb", "parts": null, "hold": {"kind": "crossbow", "forward": "+z", "up": "+y", "rise": 0}, "length": 0.8, "grip": 0.3},

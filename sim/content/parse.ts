@@ -260,6 +260,11 @@ function wearAccent(value: unknown, where: string): WearAccent {
   return { material: text(source, 'material', where), color: colour(source, 'color', where), strength: positive(source, 'strength', where), mark: source['mark'] === undefined ? null : wearMark(source['mark'], `${where}.mark`) };
 }
 
+function wearPieceTints(value: unknown, where: string): Readonly<Record<string, string>> {
+  const source: Fields = fields(value, where);
+  return Object.fromEntries(Object.keys(source).map((piece: string): [string, string] => [piece, colour(source, piece, where)]));
+}
+
 function wearable(value: unknown, where: string): WearableDef {
   const source: Fields = fields(value, where);
   return {
@@ -273,6 +278,7 @@ function wearable(value: unknown, where: string): WearableDef {
     surfaces: dressing(source['surfaces'], `${where}.surfaces`),
     tint: text(source, 'tint', where),
     hides: textList(source, 'hides', where),
+    ...(source['pieceTints'] === undefined ? {} : { pieceTints: wearPieceTints(source['pieceTints'], `${where}.pieceTints`) }),
     wakeLamps: source['wakeLamps'] === undefined ? 1 : share(source, 'wakeLamps', where),
     iconWith: source['iconWith'] === undefined ? [] : textList(source, 'iconWith', where),
     ...(source['accent'] === undefined ? {} : { accent: wearAccent(source['accent'], `${where}.accent`) }),

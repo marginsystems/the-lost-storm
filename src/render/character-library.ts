@@ -19,6 +19,7 @@ import { addBoxUvs } from './box-uv.ts';
 import { assetUrl } from './asset-url.ts';
 import { fitClip } from './clip-fit.ts';
 import { dressPiece } from './dress-piece.ts';
+import { tintWearPieces } from './wear-tints.ts';
 import { mergeRigidAlike, mergeSkinnedAlike } from './merge-alike.ts';
 import type { PrivateClips, PrivateClipSource } from './private-clips.ts';
 import { usePrivateActions } from './private-clips.ts';
@@ -275,7 +276,8 @@ async function loadWearable(loader: GLTFLoader, dresser: Dresser, def: WearableD
   const model: GLTF = await loadKeptModel(loader, path, gate, undefined, lane);
   const names: Set<string> = new Set<string>(def.pieces.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));
   await gate.turn();
-  const pieces: SkinnedMesh[] = skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, names)).map((mesh: SkinnedMesh): SkinnedMesh => dressPiece(mesh, dresser, def.surfaces));
+  const dressed: SkinnedMesh[] = skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, names)).map((mesh: SkinnedMesh): SkinnedMesh => dressPiece(mesh, dresser, def.surfaces));
+  const pieces: readonly SkinnedMesh[] = tintWearPieces(dressed, def.pieceTints);
   if (pieces.length === 0) throw new Error(`Wearable "${def.id}" has no skinned mesh in ${path}`);
   const beside: Set<string> = new Set<string>(def.iconWith.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));
   const iconWith: SkinnedMesh[] = beside.size === 0 ? [] : skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, beside));
@@ -290,15 +292,25 @@ interface FramedWearable {
 
 export type Dresser = (dress: Readonly<Record<string, string>>, material: Material) => Material;
 
+export function dressAttachment(source: Object3D, dresser: Dresser, surfaces: Readonly<Record<string, string>>): Object3D {
+  const template: Object3D = source.clone(true);
+  const materials: Map<Material, Material> = new Map();
+  template.traverse((object: Object3D): void => {
+    if (!(object instanceof Mesh)) return;
+    object.castShadow = true;
+    const material: unknown = object.material;
+    if (!(material instanceof MeshStandardMaterial)) return;
+    const dressed: Material = materials.get(material) ?? dresser(surfaces, material.clone());
+    materials.set(material, dressed);
+    object.material = dressed;
+  });
+  return mergeRigidAlike(template);
+}
+
 async function loadAttachment(loader: GLTFLoader, dresser: Dresser, def: AttachmentDef, gate: TurnGate = OPEN_GATE, lane: FetchLane = 'foreground'): Promise<LoadedAttachment> {
   const model: GLTF = await loadKeptModel(loader, def.model, gate, undefined, lane);
   await gate.turn();
-  model.scene.traverse((object: Object3D): void => {
-    if (!(object instanceof Mesh)) return;
-    object.castShadow = true;
-    if (object.material instanceof MeshStandardMaterial) object.material = dresser(def.surfaces, object.material);
-  });
-  return { def, template: mergeRigidAlike(model.scene) };
+  return { def, template: dressAttachment(model.scene, dresser, def.surfaces) };
 }
 
 function usedRigs(content: Content): Set<string> {

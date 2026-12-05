@@ -275,7 +275,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     if (owed > 0) rig.mixer.update(owed);
   };
 
-  const play = (clip: AnimationClip, fade: number, speed: number, once: boolean, restart: boolean): void => {
+  const play = (clip: AnimationClip, fade: number, speed: number, once: boolean, restart: boolean, keepPhase: boolean = false): void => {
     const next: AnimationAction = rig.mixer.clipAction(clip);
     const previous: AnimationAction = current;
     if (next === previous && !restart && (next.timeScale === speed || (bank.owing() && closeRate(next.timeScale, speed)))) return;
@@ -287,6 +287,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     follow = null;
     next.enabled = true;
     next.reset();
+    const previousDuration: number = previous.getClip().duration;
+    if (keepPhase && previousDuration > 0) next.time = (previous.time / previousDuration) * clip.duration;
     next.setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity);
     next.clampWhenFinished = once;
     next.timeScale = speed;
@@ -352,8 +354,10 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       play(stand ?? idleClip(rig), fade, 1, false, false);
       return;
     }
+    const keepPhase: boolean = gaitIndex !== choice.index && current.getClip() === rig.clips.gaits[gaitIndex]?.clip
+      && (rig.def.gaits[gaitIndex]?.stride ?? 0) > 0 && (rig.def.gaits[choice.index]?.stride ?? 0) > 0;
     gaitIndex = choice.index;
-    play(gait.clip, fade, choice.rate, false, false);
+    play(gait.clip, fade, choice.rate, false, false, keepPhase);
   };
 
   return {

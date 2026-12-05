@@ -611,7 +611,13 @@
     ],
     "region": "chest",
     "fit": "coat",
-    "tint": "#d6bc9a",
+    "tint": "#e0d1b9",
+    "pieceTints": {
+      "Ranger_Body": "#c5c3b5",
+      "Ranger_Arms": "#b4bdaf",
+      "Ranger_Belt_1": "#d4b6a1",
+      "Ranger_Belt_2": "#bca38d"
+    },
     "hides": []
   },
   {
@@ -621,7 +627,7 @@
       "Peasant_Legs"
     ],
     "region": "legs",
-    "tint": "#a69a88",
+    "tint": "#a7a299",
     "hides": []
   },
   {
@@ -631,7 +637,7 @@
       "Ranger_Feet"
     ],
     "region": "feet",
-    "tint": "#d8bc9c",
+    "tint": "#cdb5ab",
     "hides": []
   },
   {
@@ -886,9 +892,9 @@
     "region": "head",
     "covers": [],
     "surfaces": {
-      "plate": "lacquer",
-      "trim": "clean_bronze",
-      "strap": "dark_leather",
+      "plate": "mask_porcelain",
+      "trim": "burnished_headgear_bronze",
+      "strap": "mask_strap_leather",
       "lining": "dark_leather"
     },
     "tint": "#ffffff",
@@ -920,8 +926,8 @@
       "hair"
     ],
     "surfaces": {
-      "plate": "helm_steel",
-      "trim": "clean_bronze",
+      "plate": "wrought_helm_steel",
+      "trim": "burnished_headgear_bronze",
       "lining": "dark_leather"
     },
     "tint": "#ffffff",
@@ -1140,7 +1146,7 @@
     "region": "head",
     "covers": [],
     "surfaces": {
-      "trim": "clean_bronze"
+      "trim": "burnished_headgear_bronze"
     },
     "tint": "#ffffff",
     "hides": []

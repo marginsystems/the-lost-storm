@@ -556,7 +556,8 @@ function emitSteps(world: World, player: PlayerState, travelled: number): void {
   player.stridePhase += travelled / stride.metres;
   while (player.stridePhase >= 1) {
     player.stridePhase -= 1;
-    world.events.push({ type: 'hero_step', pos: { x: player.pos.x, z: player.pos.z } });
+    const movement: Vec2 | null = player.motion === 'stride' && player.action === null ? { ...player.walked } : null;
+    world.events.push({ type: 'hero_step', hero: player.id, pos: { x: player.pos.x, z: player.pos.z }, stride: movement });
   }
 }
 

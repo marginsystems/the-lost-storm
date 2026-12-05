@@ -456,7 +456,7 @@ export type WorldEvent =
   | { readonly type: 'zone_changed'; readonly from: string; readonly to: string }
   | { readonly type: 'flash_seam'; readonly zone: string; readonly seconds: number }
   | { readonly type: 'checkpoint'; readonly hero: number; readonly checkpoint: string; readonly pos: Vec2 }
-  | { readonly type: 'hero_step'; readonly pos: Vec2 }
+  | { readonly type: 'hero_step'; readonly hero: number; readonly pos: Vec2; readonly stride: Vec2 | null }
   | { readonly type: 'wake'; readonly beat: WakeBeat }
   | { readonly type: 'encounter_nearing'; readonly encounter: string }
   | { readonly type: 'encounter_shown'; readonly encounter: string; readonly pos: Vec2 }

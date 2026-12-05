@@ -57,7 +57,7 @@ import { createMonsterFx } from './monster-fx.ts';
 import { momentousKill } from './time-moment.ts';
 import type { VolleyHit } from './volley-kick.ts';
 import { volleyKicks } from './volley-kick.ts';
-
+import { heroFootfall } from './hero-footfall.ts';
 export const EFFECTS = {
   levelLight: 45,
   levelRing: 2.4,
@@ -621,7 +621,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'path_marked':
           case 'character_changed':
           case 'zone_changed':
-          case 'hero_step':
           case 'wake':
           case 'flash_seam':
           case 'encounter_nearing':
@@ -638,6 +637,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'waypoint_unlocked':
           case 'exit_locked':
             break;
+          case 'hero_step': heroFootfall(particles, world, event, motion.reduced); break;
         }
       }
     },
