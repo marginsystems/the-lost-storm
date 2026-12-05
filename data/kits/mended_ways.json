@@ -1083,7 +1083,7 @@
       "x": "scorched_stone",
       "g": "cave_gravel",
       "v": "vent_bed",
-      "p": "hall_border"
+      "p": "hall_vent_border"
     },
     "outside": {
       "surface": "cave_bed",

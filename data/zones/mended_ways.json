@@ -2,7 +2,7 @@
   "kind": "wild",
   "ranks": true,
   "markerSurfaces": {"stone":"hall_marble"},
-  "floors": {"c":"cave_floor","s":"cave_stone","l":"lichen_stone","f":"hall_floor","i":"hall_inlay","m":"hall_marble","b":"basalt","x":"scorched_stone","g":"cave_gravel","v":"vent_bed","p":"hall_border"},
+  "floors": {"c":"cave_floor","s":"cave_stone","l":"lichen_stone","f":"hall_floor","i":"hall_inlay","m":"hall_marble","b":"basalt","x":"scorched_stone","g":"cave_gravel","v":"vent_bed","p":"hall_vent_border"},
   "outside": {"surface":"cave_bed","reach":3,"barrier":null},
   "walls": null,
   "scatter": [
@@ -951,7 +951,11 @@
     {"prop":"cache_gold_bag","x":63,"z":363,"y":0,"rotationDegrees":283},
     {"prop":"cache_satchel","x":293,"z":165,"y":0,"rotationDegrees":133},
     {"prop":"cache_gold_bag","x":281,"z":181,"y":0,"rotationDegrees":251},
-    {"prop":"cache_satchel","x":61,"z":371,"y":0,"rotationDegrees":166}
+    {"prop":"cache_satchel","x":61,"z":371,"y":0,"rotationDegrees":166},
+    {"prop":"lava_float_skull","x":266.1,"z":30.15,"y":-0.075,"rotationDegrees":42},
+    {"prop":"lava_float_ribs","x":266.2,"z":35.68,"y":-0.28,"rotationDegrees":132},
+    {"prop":"lava_float_bone","x":264.4,"z":36.15,"y":-0.04,"rotationDegrees":18},
+    {"prop":"lava_float_bone","x":260.5,"z":34.8,"y":-0.06,"rotationDegrees":116}
   ],
   "tunnels": [],
   "falls": [],

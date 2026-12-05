@@ -46,17 +46,28 @@ export const SURFACE_GLOW = {
   hot: [1.0, 0.64, 0.26],
   hotLift: 1.05,
   poolFrom: 0.3,
-  mapWarp: 0.18,
-  mapFlow: 0.22,
-  mapSecondScale: 0.63,
-  mapSecondSpeed: 0.55,
-  mapSecondShift: 0.37,
-  mapSecondShare: 0.85,
-  mapHeatFrom: 0.06,
-  mapHeatTo: 0.26,
-  mapHotFrom: 0.7,
-  mapCrustShade: 0.2,
-  mapMoltenShade: 0.1,
+} as const;
+
+const MAPPED_LAVA = {
+  warp: 0.14,
+  advect: 0.46,
+  foldScale: 0.77,
+  foldDrift: 0.31,
+  foldShift: 0.21,
+  foldShare: 0.24,
+  meltFrom: 0.05,
+  meltTo: 0.16,
+  hotFrom: 0.19,
+  hotTo: 0.33,
+  coalLight: 0.14,
+  liquidLight: 1.95,
+  peakLight: 0.32,
+  crustShade: 0.55,
+  liquidShade: 0.22,
+  shoreFrom: 0.02,
+  shoreTo: 0.45,
+  leastCover: 0.55,
+  pulseDepth: 0.10,
 } as const;
 
 export const GLOW_CLOCK: IUniform<number> = { value: 0 };
@@ -85,25 +96,29 @@ export function glowKey(glow: SurfaceGlow | null): string {
   return glow === null ? '' : `:glow-${glow.lit}-${glow.color}-${glow.strength}-${glow.cover}-${glow.cracks}-${glow.scale}-${glow.flow}-${glow.pulse}`;
 }
 
-function tintLines(glow: SurfaceGlow): readonly string[] {
-  const g = SURFACE_GLOW;
-  if (glow.lit === 'tint') {
-    return [
-      `vec3 glowTint = mix( mix( ${glslColour(glow.color, glow.strength, g.deep)}, ${glslColour(glow.color, glow.strength)}, smoothstep( 0.0, ${glsl(g.warmTo)}, glowHeat ) ), ${glslHot(glow.color, glow.strength)}, smoothstep( ${glsl(g.hotFrom)}, 1.0, glowCore * glowShimmer ) );`,
-      `diffuseColor.rgb *= mix( 1.0, ${glsl(g.crustDarken)}, glowMolten );`,
-    ];
-  }
+function mappedLavaFragment(glow: SurfaceGlow): string {
+  const g = MAPPED_LAVA;
+  const drift = SURFACE_GLOW;
+  const pulse: string = glow.pulse === 0 ? '1.0' : `1.0 - ${glsl(g.pulseDepth)} * ( 0.5 + 0.5 * sin( uGlowTime * ${glsl(glow.pulse * Math.PI * 2)} + glowBend.x * 6.2832 ) )`;
+  const coverage: number = g.leastCover + (1 - g.leastCover) * glow.cover;
   return [
-    'float glowLavaHeat = glowHeat;',
+    `vec2 glowDrift = vec2( ${glsl(drift.driftX)}, ${glsl(drift.driftZ)} ) * uGlowTime * ${glsl(glow.flow)};`,
+    `vec2 glowAt = vGroundXZ / ${glsl(glow.scale)};`,
+    `vec2 glowBend = vec2( groundNoise( glowAt + glowDrift ), groundNoise( glowAt - glowDrift + ${glsl(drift.warpShift)} ) ) - 0.5;`,
+    `vec3 glowSample = ${glslColour(glow.color, 1)};`,
     '#ifdef USE_MAP',
-    `  vec2 glowFlowUv = vMapUv + ( vec2( glowFirst, glowSecond ) - 0.5 ) * ${glsl(g.mapWarp)} + glowDrift * ${glsl(g.mapFlow)};`,
-    `  vec2 glowSecondUv = vMapUv * ${glsl(g.mapSecondScale)} - glowDrift * ${glsl(g.mapFlow * g.mapSecondSpeed)} + ${glsl(g.mapSecondShift)};`,
-    `  vec3 glowSample = max( texture2D( map, glowFlowUv ).rgb, texture2D( map, glowSecondUv ).rgb * ${glsl(g.mapSecondShare)} );`,
-    `  glowLavaHeat = smoothstep( ${glsl(g.mapHeatFrom)}, ${glsl(g.mapHeatTo)}, dot( glowSample, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * glowShimmer;`,
+    `  vec2 glowFlowUv = vMapUv + glowBend * ${glsl(g.warp)} + glowDrift * ${glsl(g.advect)};`,
+    `  vec2 glowFoldUv = vMapUv * ${glsl(g.foldScale)} + glowBend.yx * ${glsl(g.warp)} + glowDrift * ${glsl(g.foldDrift)} + ${glsl(g.foldShift)};`,
+    `  glowSample = mix( texture2D( map, glowFlowUv ).rgb, texture2D( map, glowFoldUv ).rgb, ${glsl(g.foldShare)} );`,
     '#endif',
-    `vec3 glowTint = mix( mix( ${glslColour(glow.color, glow.strength, g.deep)}, ${glslColour(glow.color, glow.strength)}, smoothstep( 0.0, ${glsl(g.warmTo)}, glowLavaHeat ) ), ${glslHot(glow.color, glow.strength)}, smoothstep( ${glsl(g.mapHotFrom)}, 1.0, glowLavaHeat ) );`,
-    `diffuseColor.rgb *= mix( ${glsl(g.mapCrustShade)}, ${glsl(g.mapMoltenShade)}, glowMolten );`,
-  ];
+    'float glowLavaHeat = dot( glowSample, vec3( 0.2126, 0.7152, 0.0722 ) );',
+    `float glowLiquid = smoothstep( ${glsl(g.meltFrom)}, ${glsl(g.meltTo)}, glowLavaHeat );`,
+    `float glowPeak = smoothstep( ${glsl(g.hotFrom)}, ${glsl(g.hotTo)}, glowLavaHeat );`,
+    `float glowShore = smoothstep( ${glsl(g.shoreFrom)}, ${glsl(g.shoreTo)}, groundShare - groundCut );`,
+    `vec3 glowColour = glowSample * ${glsl(glow.strength)} * mix( ${glsl(g.coalLight)}, ${glsl(g.liquidLight)}, glowLiquid ) + ${glslHot(glow.color, glow.strength)} * glowPeak * ${glsl(g.peakLight)};`,
+    `diffuseColor.rgb *= mix( ${glsl(g.crustShade)}, ${glsl(g.liquidShade)}, glowLiquid * glowShore );`,
+    `totalEmissiveRadiance += glowColour * glowShore * ${glsl(coverage)} * ( ${pulse} );`,
+  ].join('\n');
 }
 
 export const GLOW_HELPERS: string = [
@@ -128,6 +143,7 @@ export const GLOW_HELPERS: string = [
 ].join('\n');
 
 export function glowFragment(glow: SurfaceGlow): string {
+  if (glow.lit === 'map') return mappedLavaFragment(glow);
   const g = SURFACE_GLOW;
   const width: number = Math.max(glow.cover * g.gapWidth, g.leastGap);
   const riverEdge: number = 1 - glow.cover;
@@ -156,7 +172,8 @@ export function glowFragment(glow: SurfaceGlow): string {
     `float glowShimmer = mix( ${glsl(g.shimmerLeast)}, 1.0, groundNoise( glowAt * ${glsl(g.shimmerScale)} - glowDrift * ${glsl(g.shimmerSpeed)} ) );`,
     `float glowCore = max( ( 1.0 - smoothstep( 0.0, glowWidth * ${glsl(g.coreReach)} + ${glsl(g.leastGap)}, glowEdge ) ) * glowOpen, smoothstep( ${glsl(riverEdge)}, ${glsl(riverEdge + g.riverCore)}, glowRiverField ) ) * glowMolten;`,
     'float glowHeat = clamp( glowMask * glowShimmer, 0.0, 1.0 );',
-    ...tintLines(glow),
+    `vec3 glowTint = mix( mix( ${glslColour(glow.color, glow.strength, g.deep)}, ${glslColour(glow.color, glow.strength)}, smoothstep( 0.0, ${glsl(g.warmTo)}, glowHeat ) ), ${glslHot(glow.color, glow.strength)}, smoothstep( ${glsl(g.hotFrom)}, 1.0, glowCore * glowShimmer ) );`,
+    `diffuseColor.rgb *= mix( 1.0, ${glsl(g.crustDarken)}, glowMolten );`,
     `totalEmissiveRadiance += glowTint * glowMask * ( ${pulse} );`,
   ].join('\n');
 }

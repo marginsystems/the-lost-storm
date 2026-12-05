@@ -48,6 +48,8 @@ void test('a fall facing east starts behind its lip to the west and spreads wide
 void test('a fall flows its lava texture downward, feathers its sides and ends, and sits in the scene fog', (): void => {
   const fragment: string = fallFragment();
   assert.match(fragment, /vFallUv\.y \* [0-9.]+ - uGlowTime \* [0-9.]+ \) \/ uMetres/);
+  assert.match(fragment, /float fallHeat = smoothstep\( 0\.06, 0\.26, dot\( fallSample, /);
+  assert.match(fragment, /smoothstep\( 0\.7, 1\.0, fallHeat \)/);
   assert.match(fragment, /float fallSide = smoothstep\( 0\.0, /);
   assert.match(fragment, /gl_FragColor = vec4\( fallColour, fallSide \* fallEnds \);/);
   assert.match(fragment, /#include <fog_fragment>/);

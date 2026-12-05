@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { TerrainBlend } from '../../sim/content/terrain-types.ts';
 import type { Content, ZoneDef } from '../../sim/content/types.ts';
+import type { FloorStack } from './floor-stack.ts';
+import { createFloorStack, FLOOR_STACK } from './floor-stack.ts';
 import type { Batch } from './ground.ts';
 import type { Field, GroundLayer, SurfaceFringe } from './ground-terrain.ts';
 import { blendShare, buildTerrainGround, fringeAt, GROUND_TERRAIN, sampleField, surfaceFringes, surfaceReach } from './ground-terrain.ts';
@@ -21,6 +23,14 @@ function spillOf(surface: string): number {
 
 function emptyBatch(): Batch {
   return { positions: [], normals: [], uvs: [], colors: [], indices: [] };
+}
+
+function opacityAt(positions: readonly number[], opacityOf: (vertex: number) => number, x: number, z: number): number {
+  let opacity: number = 0;
+  for (let vertex: number = 0; vertex < positions.length / 3; vertex += 1) {
+    if (positions[vertex * 3] === x && positions[vertex * 3 + 2] === z) opacity = Math.max(opacity, opacityOf(vertex));
+  }
+  return opacity;
 }
 
 const lavaZone: ZoneDef = zoneOf('lava_depths_2');
@@ -44,6 +54,30 @@ void test('only surfaces that spread onto a neighbour get a reach field', (): vo
   const fringes: Set<string> = new Set<string>(surfaceFringes(lavaField, spillOf).map((fringe: SurfaceFringe): string => fringe.surface));
   assert.ok(fringes.has('scorched_stone'));
   assert.ok(!fringes.has('basalt'));
+});
+
+void test('the Mended Ways vent rim fades onto paving at straight and diagonal edges', (): void => {
+  const zone: ZoneDef = zoneOf('mended_ways');
+  const rim: string = 'hall_vent_border';
+  for (const id of ['mended_ways', 'mended_ways_2', 'mended_ways_3']) assert.equal(zoneOf(id).floors['p'], rim);
+  assert.equal(spillOf('hall_border'), 0);
+  assert.ok(zone.terrain !== null);
+  const fixture: ZoneDef = { ...zone, tiles: ['iiiii', 'iiiii', 'iipvi', 'iiiii', 'iiiii'], terrain: { ...zone.terrain, blends: [], levels: Array.from({ length: 5 }, (): string => '00000') } };
+  const border: Batch = emptyBatch();
+  const rest: Batch = emptyBatch();
+  buildTerrainGround(fixture, { batchFor: (surface: string, layer: GroundLayer): Batch => (surface === rim && layer === 'fringe' ? border : rest) }, spillOf);
+  const stack: FloorStack | null = createFloorStack(['hall_inlay', rim, 'vent_bed', 'cave_bed'], [rim, 'vent_bed'], []);
+  assert.ok(stack !== null);
+  buildTerrainGround(fixture, { batchFor: (): Batch => rest, floor: (): FloorStack => stack }, spillOf);
+  const fallbackOpacity = (x: number, z: number): number => opacityAt(border.positions, (vertex: number): number => border.colors[vertex * 4 + 3] ?? 0, x, z);
+  const layeredOpacity = (x: number, z: number): number => opacityAt(stack.positions, (vertex: number): number => stack.fringeLow[vertex * FLOOR_STACK.lanes] ?? 0, x, z);
+  for (const sample of [fallbackOpacity, layeredOpacity]) {
+    assert.equal(sample(4, 5), 1);
+    for (const alpha of [sample(3, 5), sample(3.5, 3.5)]) assert.ok(alpha > 0 && alpha < 1);
+    assert.equal(sample(7, 5), 0);
+    assert.equal(sample(2, 5), 0);
+    assert.equal(sample(1.5, 5), 0);
+  }
 });
 
 void test('a fringe is whole where its surface is drawn on the warped ground, so it meets the solid seam and not the tile line', (): void => {

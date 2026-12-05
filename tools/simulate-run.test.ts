@@ -7,6 +7,7 @@ import { createWorld } from '../sim/world/create.ts';
 import { forceStrike } from '../sim/world/moments.ts';
 import { stepWorld } from '../sim/world/step.ts';
 import type { MomentState, World } from '../sim/world/types.ts';
+import type { Policies } from './simulate-policies.ts';
 import { POLICIES } from './simulate-policies.ts';
 import type { Job, RivalRun, Scenario } from './simulate-run.ts';
 import type { BossLair } from './simulate-run.ts';
@@ -33,11 +34,16 @@ const GUARD = {
   boss: { level: 8, repeats: 2, poorSeeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], poorBelowAverage: 0.12, poorAtMost: 0.88, minutes: 60, carefulSeeds: [1, 2, 3, 4], carefulLosses: 1, medianSeconds: { min: 20, max: 150 }, builds: ['mixed', 'marksman'] },
 } as const;
 
-function runs(scenario: Scenario, skill: string): RunSummary[] {
-  return GUARD.seeds.map((seed: number): RunSummary => summarize(runJob({ scenario, skill, build: 'mixed', seed, danger: 1, toughness: 1 } satisfies Job, POLICIES)));
+function runs(scenario: Scenario, skill: string, policies: Policies = POLICIES): RunSummary[] {
+  return GUARD.seeds.map((seed: number): RunSummary => summarize(runJob({ scenario, skill, build: 'mixed', seed, danger: 1, toughness: 1 } satisfies Job, policies)));
 }
 
-const slices: readonly RunSummary[] = runs({ kind: 'slice' }, 'average');
+const WARDEN_LESSON: string = 'learned_warden_lesson';
+const openingPolicies: Policies = {
+  ...POLICIES,
+  milestones: [...POLICIES.milestones, { kind: 'flag', name: WARDEN_LESSON, flag: 'fire_lesson', is: 'given' }],
+};
+const slices: readonly RunSummary[] = runs({ kind: 'slice' }, 'average', openingPolicies);
 
 void test('scenarios have readable names', (): void => {
   assert.deepEqual([scenarioName({ kind: 'slice' }), scenarioName({ kind: 'farm', minutes: 5 }), scenarioName({ kind: 'fight', moment: 'campfire', repeats: 2 }), scenarioName({ kind: 'level', level: 4, minutes: 9 }), scenarioName({ kind: 'over', hero: 9, zone: 1, minutes: 5 }), scenarioName({ kind: 'boss', levels: [8, 10], repeats: 2, minutes: 60 })], ['slice', 'farm 5m', 'fight campfire', 'level 4', 'hero 9 in level 1', 'boss at 8, 10']);
@@ -66,7 +72,8 @@ void test('an average player walks from waking to the Warden through every openi
     assert.equal(run.reason, 'done', `seed ${run.seed ?? '?'}`);
     for (const name of opening) assert.ok(run.milestones[name] !== undefined, `seed ${run.seed ?? '?'} never reached ${name}`);
     assert.equal(run.milestones[POLICIES.endCard], undefined, `seed ${run.seed ?? '?'} reached the end card before the boss`);
-    const minutes: number = Math.max(...opening.map((name: string): number => run.milestones[name] ?? Infinity)) / 60;
+    const lessonSeconds: number = must(run.milestones[WARDEN_LESSON], `seed ${run.seed ?? '?'} never learned the Warden's lesson`);
+    const minutes: number = lessonSeconds / 60;
     assert.ok(minutes >= GUARD.sliceMinutes.min && minutes <= GUARD.sliceMinutes.max, `seed ${run.seed ?? '?'} took ${minutes.toFixed(1)} minutes`);
   }
 });

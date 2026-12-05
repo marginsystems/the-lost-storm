@@ -2,7 +2,7 @@
   "kind": "wild",
   "ranks": true,
   "markerSurfaces": {"stone":"hall_marble"},
-  "floors": {"c":"cave_floor","s":"cave_stone","l":"lichen_stone","f":"hall_floor","i":"hall_inlay","m":"hall_marble","b":"basalt","x":"scorched_stone","g":"cave_gravel","v":"vent_bed","p":"hall_border"},
+  "floors": {"c":"cave_floor","s":"cave_stone","l":"lichen_stone","f":"hall_floor","i":"hall_inlay","m":"hall_marble","b":"basalt","x":"scorched_stone","g":"cave_gravel","v":"vent_bed","p":"hall_vent_border"},
   "outside": {"surface":"cave_bed","reach":3,"barrier":null},
   "walls": null,
   "scatter": [

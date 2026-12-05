@@ -42,7 +42,9 @@ import { LIFE } from './life-data.ts';
 import { placesFor } from './life-kinds.ts';
 import type { TunnelRoofs } from './tunnel-roofs.ts';
 import { createTunnelRoofs } from './tunnel-roofs.ts';
-import { tickGlow } from './surface-glow.ts';
+import type { PropFloatUpdate } from './prop-float.ts';
+import { createPropFloat } from './prop-float.ts';
+import { GLOW_CLOCK, tickGlow } from './surface-glow.ts';
 import type { LavaFalls } from './lava-falls.ts';
 import { buildLavaFalls } from './lava-falls.ts';
 import type { Embers } from './embers.ts';
@@ -232,6 +234,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const group: Group = new Group();
   const sources: Source[] = [];
   const instances: InstancedMesh[] = [];
+  const floating: PropFloatUpdate[] = [];
   const conditionals: Conditional[] = [];
   const tintedMaterials: MeshStandardMaterial[] = [];
   const occluders: Object3D[] = [];
@@ -331,7 +334,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const addBatch = (batch: Batch, gltf: GLTF): void => {
     const propId: string = batch.prop;
     const list: Placement[] = batch.list;
-    const dress: Readonly<Record<string, string>> = content.props.get(propId)?.surfaces ?? {};
+    const def: PropDef | undefined = content.props.get(propId);
+    const dress: Readonly<Record<string, string>> = def?.surfaces ?? {};
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((object: Object3D): void => {
       if (!(object instanceof Mesh)) return;
@@ -339,7 +343,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       const material: unknown = object.material;
       if (!(material instanceof MeshStandardMaterial) || !isGeometry(geometry)) return;
       const lookKey: string = `${propId}:${object.uuid}`;
-      const look: Material = looks.get(lookKey) ?? cutFor(content.props.get(propId), finish(content.props.get(propId), dressedProp(content, dress, material, scattered.has(propId) ? loose : dressing)));
+      const look: Material = looks.get(lookKey) ?? cutFor(def, finish(def, dressedProp(content, dress, material, scattered.has(propId) ? loose : dressing)));
       looks.set(lookKey, look);
       const instanced: InstancedMesh = new InstancedMesh(geometry, look, list.length);
       list.forEach((placement: Placement, index: number): void => {
@@ -349,7 +353,12 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       instanced.castShadow = batch.castShadow;
       instanced.receiveShadow = true;
       instanced.computeBoundingSphere();
-      if (isTall(content.props.get(propId)?.height ?? 0)) occluders.push(instanced);
+      if (def?.float === true) {
+        const update: PropFloatUpdate = createPropFloat(instanced, list.map((placement: Placement): Matrix4 => placement.matrix), object.matrixWorld);
+        update(GLOW_CLOCK.value);
+        floating.push(update);
+      }
+      if (isTall(def?.height ?? 0)) occluders.push(instanced);
       instances.push(instanced);
       group.add(instanced);
     });
@@ -471,6 +480,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
       ground.update(world.time);
       tickGlow(time);
+      for (const update of floating) update(GLOW_CLOCK.value);
       embers.update(time, world.player.pos.x, groundAt(world.player.pos.x, world.player.pos.z), world.player.pos.z);
       mistWall?.update(time, focus.flash);
       life.update(time, dt, world.player.pos, groundAt, fightsInto(world, fights));

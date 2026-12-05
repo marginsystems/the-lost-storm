@@ -1,11 +1,9 @@
+import { dressing, prop } from './parse-props.ts';
 import { markerLibrary } from './parse-markers.ts';
 import { markerProblems } from './markers.ts';
 import { packRanks, rankProblems } from './parse-ranks.ts';
 import { runTable, runTableProblems } from './parse-run-table.ts';
 import { tailwind, tailwindProblems } from './parse-tailwind.ts';
-import { propCache, propLid, propSeat } from './parse-cache.ts';
-import { propClimb } from './parse-climb.ts';
-import { propLight } from './parse-light.ts';
 import { atlasProblems } from './atlas.ts';
 import { affix, dropLean, family, itemBase, rarity } from './parse-items.ts';
 import { itemProblems } from './item-rules.ts';
@@ -35,10 +33,9 @@ import { line, npcs, quest, worldDef, zone, zoneNpcProblems } from './parse-worl
 import { skillVfx } from './parse-vfx.ts';
 import { mendProblems, skillMend } from './mend.ts';
 import { NOVA_SIDES } from './mend-types.ts';
-import { service, trade, tradeProblems } from './parse-trade.ts';
+import { trade, tradeProblems } from './parse-trade.ts';
 import { xpAfter } from './parse-xp.ts';
-import { RISE_SIDES } from './prop-types.ts';
-import { byId, choice, choiceList, colour, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
+import { byId, choice, choiceList, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
 import type {
   ActDef,
   AttachmentDef,
@@ -58,7 +55,6 @@ import type {
   NpcDef,
   FirstDropDef,
   HeroDef, PlayerDef,
-  PropClimb,
   ObjectiveDef,
   ObjectiveGift,
   PropDef,
@@ -274,51 +270,6 @@ function baseLayers(value: unknown, where: string): ReadonlyMap<string, readonly
     return null;
   });
   return layers;
-}
-
-function dressing(value: unknown, where: string): Record<string, string> {
-  if (value === undefined) return {};
-  const source: Fields = fields(value, where);
-  const mapped: Record<string, string> = {};
-  for (const key of Object.keys(source)) mapped[key] = text(source, key, where);
-  return mapped;
-}
-
-function prop(value: unknown, where: string): PropDef {
-  const source: Fields = fields(value, where);
-  const blockRadius: number = numeric(source, 'blockRadius', where);
-  const blockLength: number = source['blockLength'] === undefined ? 0 : numeric(source, 'blockLength', where);
-  if (blockRadius < 0 || blockLength < 0) throw new ContentError(`${where}.blockRadius`, 'a collider cannot be negative');
-  if (blockLength > 0 && blockRadius === 0) throw new ContentError(`${where}.blockRadius`, 'a collider with a length needs a radius above zero to block anything');
-  const model: string = text(source, 'model', where);
-  const walkOn: boolean = source['walkOn'] === undefined ? false : flag(source, 'walkOn', where);
-  const solid: boolean | null = source['solid'] === undefined ? null : flag(source, 'solid', where);
-  if (walkOn && solid !== null) throw new ContentError(`${where}.walkOn`, 'a prop the hero walks on never blocks, so it cannot also say whether it is solid');
-  const climb: PropClimb | null = propClimb(source['climb'], `${where}.climb`);
-  if (climb !== null && (walkOn || solid !== null)) throw new ContentError(`${where}.climb`, 'a prop the hero climbs is blocked only by its own walls, so it cannot also be walkOn or say whether it is solid');
-  return {
-    id: text(source, 'id', where),
-    model,
-    footprint: source['footprint'] === undefined ? model : text(source, 'footprint', where),
-    scale: numeric(source, 'scale', where),
-    blockRadius,
-    blockLength,
-    solid,
-    walkOn,
-    climb,
-    rises: source['rises'] === undefined ? null : choice(source, 'rises', RISE_SIDES, where),
-    shadow: source['shadow'] === undefined ? true : flag(source, 'shadow', where),
-    footprints: [],
-    height: 0,
-    light: propLight(source['light'], `${where}.light`),
-    surfaces: dressing(source['surfaces'], `${where}.surfaces`),
-    tint: source['tint'] === undefined ? null : colour(source, 'tint', where),
-    service: service(source, where),
-    label: nullableText(source, 'label', where),
-    cache: propCache(source['cache'], `${where}.cache`),
-    lid: propLid(source['lid'], `${where}.lid`),
-    seat: propSeat(source['seat'], `${where}.seat`),
-  };
 }
 
 function statBlock(value: unknown, where: string): StatBlock {
@@ -589,6 +540,7 @@ export function contentProblems(content: Content): string[] {
       need(def !== undefined, `${at} places unknown prop ${placed.prop}`);
       known(`${at} prop ${placed.prop}`, placed.when);
       if (def !== undefined && placed.when.length > 0) need(def.blockRadius === 0, `${at} places prop ${placed.prop} with a condition, but it blocks the way; a prop that comes and goes cannot block`);
+      if (def?.float === true) need(placed.when.length === 0, `${at} places floating prop ${placed.prop} with a condition; a floating prop must be ordinary scenery`);
     }
     for (const scatter of zoneDef.scatter) {
       for (const id of scatter.props) {
