@@ -96,12 +96,29 @@ void test('each rarity rolls its number of lines, and never the same stat twice'
 void test('item level scales the implicit modifiers and rarity does not', (): void => {
   const common: ItemInstance = must(generateItem(content, createRng(1), 1, 1, 'rusted_blade', 'common'), 'common');
   const levelled: ItemInstance = must(generateItem(content, createRng(1), 1, 3, 'rusted_blade', 'common'), 'levelled');
+  const deep: ItemInstance = must(generateItem(content, createRng(1), 1, 20, 'rusted_blade', 'common'), 'deep');
   assert.deepEqual(itemMods(content, common).map((mod) => mod.value), [3, 6, 0.03]);
   assert.deepEqual(itemMods(content, levelled).map((mod) => mod.value), [4, 8, 0.04]);
+  assert.deepEqual(itemMods(content, deep).map((mod) => mod.value), [11, 22, 0.07]);
   assert.deepEqual(itemMods(content, { ...common, rarity: 'rare' }).map((mod) => mod.value), [3, 6, 0.03]);
   assert.equal(baseOf(content, common)?.slot, 'weapon');
   assert.equal(baseOf(content, { ...common, base: 'gone' }), null);
   assert.equal(rarityOf(content, { ...common, rarity: 'gone' }).id, 'unknown');
+});
+
+void test('no single high-level base implicit overcaps a player stat cap on its own', (): void => {
+  const caps: ReadonlyMap<StatId, number> = new Map<StatId, number>(
+    content.player.caps.map((cap): readonly [StatId, number] => [cap.stat, cap.stat === 'moveSpeed' ? cap.max / content.player.baseStats.moveSpeed - 1 : cap.max - content.player.baseStats[cap.stat]]),
+  );
+  for (const base of content.itemBases.values()) {
+    if (base.dropWeight <= 0) continue;
+    const item: ItemInstance = { uid: 1, base: base.id, rarity: base.power === null ? 'common' : 'stormtouched', level: 50, affixes: [], ledger: null };
+    for (const mod of itemMods(content, item)) {
+      const cap: number | undefined = caps.get(mod.stat);
+      if (cap !== undefined) assert.ok(mod.value < cap, `${base.id} at level 50 gives ${mod.stat}=${mod.value} against cap headroom ${cap}`);
+      if (mod.stat === 'stormResist' || mod.stat === 'frostResist') assert.ok(mod.value < content.player.resistance.cap, `${base.id} at level 50 gives ${mod.stat}=${mod.value}`);
+    }
+  }
 });
 
 void test('item level grows what a base gives', (): void => {

@@ -166,4 +166,5 @@ export interface AffixDef {
 
 export interface ItemScaling {
   readonly implicitPerLevel: number;
+  readonly implicitRatioMax: number;
 }

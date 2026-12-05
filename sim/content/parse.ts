@@ -47,6 +47,7 @@ import type {
   Condition,
   Content,
   Delivery,
+  ItemScaling,
   ItemSlot,
   LineDef,
   MapPlace,
@@ -395,6 +396,12 @@ function xpGap(value: unknown, where: string): XpGap {
   return { band: nonNegative(source, 'band', where), widenEvery: positive(source, 'widenEvery', where), soft: positive(source, 'soft', where), power: positive(source, 'power', where), floor, above: flag(source, 'above', where) };
 }
 
+function itemScaling(source: Fields): ItemScaling {
+  const implicitRatioMax: number = positive(source, 'implicitRatioMax', 'items.scaling');
+  if (implicitRatioMax < 1) throw new ContentError('items.scaling.implicitRatioMax', 'expected at least 1');
+  return { implicitPerLevel: nonNegative(source, 'implicitPerLevel', 'items.scaling'), implicitRatioMax };
+}
+
 export function parseContent(raw: RawContent): Content {
   const itemFields: Fields = fields(raw.items, 'items');
   const scaling: Fields = fields(itemFields['scaling'], 'items.scaling');
@@ -410,7 +417,7 @@ export function parseContent(raw: RawContent): Content {
     leaning: itemFields['leaning'] === undefined ? false : flag(itemFields, 'leaning', 'items'),
     leans: [...byId(each(itemFields['leans'] ?? [], 'items.leans', dropLean), 'items.leans').values()],
     affixes: byId(each(itemFields['affixes'], 'items.affixes', affix), 'items.affixes'),
-    itemScaling: { implicitPerLevel: numeric(scaling, 'implicitPerLevel', 'items.scaling') },
+    itemScaling: itemScaling(scaling),
     skillTree: each(raw.skillTree, 'skillTree', (value: unknown, where: string): SkillTreeNodeDef => treeNode(value, where, chart.common.places)),
     chart,
     rigs: byId(each(raw.rigs, 'rigs', rig), 'rigs'),

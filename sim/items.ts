@@ -5,7 +5,7 @@ import { linesFor } from './content/item-rules.ts';
 import { isUnidentified } from './identify.ts';
 import type { Rng } from './rng.ts';
 import { pickWeighted } from './rng.ts';
-import { describeMod, roundStat } from './stat-text.ts';
+import { describeMod, isRatio, roundStat } from './stat-text.ts';
 import type { Equipment, ItemInstance, RolledAffix } from './world/types.ts';
 
 export interface ItemLine {
@@ -35,11 +35,24 @@ export function slotOf(content: Content, item: ItemInstance): ItemSlot | null {
   return baseOf(content, item)?.slot ?? null;
 }
 
+function ratioImplicitFactor(content: Content, steps: number): number {
+  const headroom: number = content.itemScaling.implicitRatioMax - 1;
+  if (headroom <= 0 || steps <= 0) return 1;
+  const linear: number = content.itemScaling.implicitPerLevel * steps;
+  return 1 + (linear * headroom) / (headroom + linear);
+}
+
 function implicitMods(content: Content, item: ItemInstance): StatMod[] {
   const base: ItemBaseDef | null = baseOf(content, item);
   if (base === null) return [];
-  const factor: number = 1 + content.itemScaling.implicitPerLevel * (item.level - 1);
-  return base.implicit.map((mod: StatMod): StatMod => ({ stat: mod.stat, op: mod.op, value: roundStat(mod.stat, mod.op, mod.value * factor) }));
+  const steps: number = item.level - 1;
+  const flatFactor: number = 1 + content.itemScaling.implicitPerLevel * steps;
+  const ratioFactor: number = ratioImplicitFactor(content, steps);
+  return base.implicit.map((mod: StatMod): StatMod => ({
+    stat: mod.stat,
+    op: mod.op,
+    value: roundStat(mod.stat, mod.op, mod.value * (isRatio(mod.stat, mod.op) ? ratioFactor : flatFactor)),
+  }));
 }
 
 function affixMods(content: Content, item: ItemInstance): StatMod[] {
@@ -106,8 +119,19 @@ export function itemLines(content: Content, item: ItemInstance): ItemLine[] {
   return lines;
 }
 
+function unlockedAffixes(content: Content, slot: ItemSlot, level: number): AffixDef[] {
+  const best: Map<string, AffixDef> = new Map<string, AffixDef>();
+  for (const affix of linesFor(content, slot)) {
+    if (affix.minLevel > level) continue;
+    const key: string = `${affix.stat}:${affix.op}`;
+    const prev: AffixDef | undefined = best.get(key);
+    if (prev === undefined || affix.minLevel > prev.minLevel) best.set(key, affix);
+  }
+  return [...best.values()];
+}
+
 function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: RarityDef, level: number): RolledAffix[] {
-  const pool: AffixDef[] = base.slot === null ? [] : linesFor(content, base.slot).filter((affix: AffixDef): boolean => affix.minLevel <= level);
+  const pool: AffixDef[] = base.slot === null ? [] : unlockedAffixes(content, base.slot, level);
   const wanted: number = rng.int(rarity.affixMin, rarity.affixMax);
   const rolled: RolledAffix[] = [];
   while (rolled.length < wanted && pool.length > 0) {

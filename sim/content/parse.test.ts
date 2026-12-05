@@ -437,3 +437,10 @@ void test('a wearable keeps all the wake light unless its data gives it a share,
   const shown: Content = parseContent({ ...shipped, wearables: [...wearables, { ...extraWearable, iconWith: ['Ranger_Arms'] }] });
   assert.deepEqual(must(shown.wearables.get('ash_shroud'), 'ash_shroud').iconWith, ['Ranger_Arms']);
 });
+
+void test('item scaling rejects a ratio cap below the level-one baseline', (): void => {
+  const broken: RawContent = { ...shipped, items: { ...items, scaling: { ...items.scaling, implicitRatioMax: 0.5 } } };
+  assert.throws((): Content => parseContent(broken), (error: unknown): boolean => problem(error, 'items.scaling.implicitRatioMax'));
+  const flat: Content = parseContent({ ...shipped, items: { ...items, scaling: { ...items.scaling, implicitRatioMax: 1 } } });
+  assert.equal(flat.itemScaling.implicitRatioMax, 1);
+});

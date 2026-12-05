@@ -38,12 +38,16 @@ void test('the stronger lines of the second act wait for their level, then turn 
   for (const id of lateIds) assert.ok(after.has(id), `${id} rolls at level ${ACT_TWO.topLevel}`);
 });
 
-void test('a stronger line rolls from a higher floor than the line it stands beside', (): void => {
+void test('a stronger line rolls from a higher floor than the line it stands beside and supersedes it at act two levels', (): void => {
+  const superseded: Set<string> = new Set<string>();
   for (const affix of lateLines()) {
     const early: AffixDef | undefined = [...content.affixes.values()].find((other: AffixDef): boolean => other.minLevel === 1 && other.stat === affix.stat && other.op === affix.op);
     assert.ok(early !== undefined, affix.id);
     assert.ok(affix.min > early.min && affix.max > early.max, `${affix.id} against ${early.id}`);
+    superseded.add(early.id);
   }
+  const atActTwo: readonly string[] = rolled(5, ACT_TWO.firstLevel, 'rare').flatMap((item: ItemInstance): string[] => item.affixes.map((line): string => line.affix));
+  assert.deepEqual(atActTwo.filter((id: string): boolean => superseded.has(id)), []);
 });
 
 void test('each build of the second act has a Legendary family of two pieces, a weapon among them, that drops only in the second act', (): void => {

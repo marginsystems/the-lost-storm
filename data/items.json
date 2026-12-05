@@ -1,6 +1,7 @@
 {
   "scaling": {
-    "implicitPerLevel": 0.14
+    "implicitPerLevel": 0.14,
+    "implicitRatioMax": 3.2
   },
   "rarities": [
     {

@@ -45,7 +45,7 @@ void test('the owner case: the Honed Warden\'s Arbalest over a Turning Tide broa
   assert.ok(switched.places > 0);
   assert.deepEqual(switched.becomes, [{ from: 'Millwheel', to: 'Fanned Quarrel' }]);
   assert.ok(switched.fresh > VERDICT.clear);
-  assert.ok(verdictParts(verdict).includes('+17% attack speed'));
+  assert.ok(verdictParts(verdict).includes('+12% attack speed'));
   assert.equal(verdictNote(verdict), `With a crossbow ${switched.places} Turning Tide places stop adding damage and Millwheel becomes Fanned Quarrel · +${Math.round(switched.fresh * 100)}% damage on an unspent tree`);
 });
 
@@ -60,9 +60,9 @@ void test('the arbalest\'s toughness loss is the broadsword\'s life regeneration
   assert.equal(compareBuilds(content, before, { ...after, stats: { ...after.stats, lifeRegen: before.stats.lifeRegen } }, threat).toughness, 0);
 });
 
-void test('on an unspent tree the arbalest\'s attack speed and crit make it better, and the note still says Cleave changes', (): void => {
+void test('on an unspent tree the arbalest\'s attack speed and crit raise damage against the broadsword\'s life regeneration, and the note still says Cleave changes', (): void => {
   const verdict: Verdict = must(itemVerdict(content, swordsman([]), threat, arbalest), 'verdict');
-  assert.equal(verdict.kind, 'better');
+  assert.equal(verdict.kind, 'trade');
   assert.ok(verdict.damage > VERDICT.clear);
   assert.equal(must(verdict.switched, 'switch').places, 0);
   assert.match(verdictNote(verdict) ?? '', /^With a crossbow Cleave becomes Quarrel/);
