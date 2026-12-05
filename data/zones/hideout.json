@@ -93,7 +93,7 @@
     {"prop": "branches", "x": 15.8, "z": 26.3, "y": 0, "rotationDegrees": 146},
     {"prop": "post_lantern_lit_wide", "x": 12.7, "z": 24.7, "y": 0, "rotationDegrees": 65},
     {"prop": "crate_tall", "x": 19.7, "z": 15, "y": 0, "rotationDegrees": 70},
-    {"prop": "pot", "x": 19.65, "z": 15, "y": 0.69, "rotationDegrees": 70},
+    {"prop": "hideout_auction_case", "x": 19.43, "z": 14.9, "y": 0.6, "rotationDegrees": 46},
     {"prop": "table_long", "x": 42.5, "z": 36.2, "y": 0, "rotationDegrees": 90},
     {"prop": "descent_table", "x": 42.6, "z": 35.8, "y": 0.88, "rotationDegrees": 30, "when": [{"type": "visited", "zone": "under_hall"}]},
     {"prop": "lantern", "x": 42.4, "z": 37.3, "y": 0.88, "rotationDegrees": 0, "when": [{"type": "visited", "zone": "under_hall"}]},
@@ -120,7 +120,9 @@
     {"prop": "crate", "x": 18.7, "z": 28.2, "y": 0, "rotationDegrees": 150},
     {"prop": "post_lantern_lit_wide", "x": 23.1, "z": 27.5, "y": 0, "rotationDegrees": 180},
     {"prop": "post_lantern_lit_wide", "x": 35.6, "z": 32.6, "y": 0, "rotationDegrees": 0},
-    {"prop": "shelter", "x": 45.5, "z": 33.8, "y": 0, "rotationDegrees": 270}
+    {"prop": "shelter", "x": 45.5, "z": 33.8, "y": 0, "rotationDegrees": 270},
+    {"prop": "bowl", "x": 19.94, "z": 15.08, "y": 0.6, "rotationDegrees": 12},
+    {"prop": "hideout_auction_sacks", "x": 16.8, "z": 14.08, "y": 0, "rotationDegrees": 38}
   ],
   "packs": [],
   "surge": null,

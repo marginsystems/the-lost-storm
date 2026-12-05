@@ -72,7 +72,8 @@
     {"prop":"hall_column_broken","x":98,"z":55,"y":0,"rotationDegrees":281},
     {"prop":"grate","x":98,"z":44,"y":0,"rotationDegrees":270},
     {"prop":"lava_chain_coil","x":85,"z":53,"y":0,"rotationDegrees":14},
-    {"prop":"gate_lantern_lit","x":91,"z":30,"y":0,"rotationDegrees":180}
+    {"prop":"gate_lantern_lit","x":91,"z":30,"y":0,"rotationDegrees":180},
+    {"prop":"crossing_fractured_deck","x":53.65,"z":55.8,"y":-0.18,"rotationDegrees":0}
   ],
   "packs": [
     {"x":31,"z":54,"members":[{"monster":"tally_runner","count":4},{"monster":"crossing_bulwark","count":2}],"when":[]},

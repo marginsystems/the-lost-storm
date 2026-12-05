@@ -1505,7 +1505,12 @@
     {"prop":"cache_coin_pile","x":267,"z":235,"y":0,"rotationDegrees":264},
     {"prop":"cache_urn_square","x":277,"z":369,"y":0,"rotationDegrees":124},
     {"prop":"cache_satchel","x":271,"z":293,"y":0,"rotationDegrees":57},
-    {"prop":"cave_pebble_bed","x":283.13,"z":275.06,"y":0,"rotationDegrees":0}
+    {"prop":"cave_pebble_bed","x":283.13,"z":275.06,"y":0,"rotationDegrees":0},
+    {"prop":"cave_plank_pile","x":129.52,"z":21.09,"y":0,"rotationDegrees":348},
+    {"prop":"hourfall_repair_bench","x":127.23,"z":22.44,"y":0,"rotationDegrees":7},
+    {"prop":"cave_pickaxe_heads","x":126.8,"z":22.53,"y":0.68,"rotationDegrees":8},
+    {"prop":"hourfall_repair_pick","x":129.05,"z":21.82,"y":0,"rotationDegrees":342},
+    {"prop":"cave_chain_coil","x":128.35,"z":23.3,"y":0,"rotationDegrees":31}
   ],
   "tunnels": [
     {"id":"den_crawl","path":[{"x":31,"z":117},{"x":41,"z":127}],"width":7.5,"roof":[{"prop":"cave_ridge_b","x":32.5,"z":118.5,"y":3,"rotationDegrees":45,"size":0.75},{"prop":"cave_ridge_a","x":36,"z":122,"y":3.2,"rotationDegrees":10,"size":0.8},{"prop":"cave_ridge_b","x":39.5,"z":125.5,"y":3,"rotationDegrees":225,"size":0.72}]}

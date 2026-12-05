@@ -76,7 +76,10 @@
     {"prop":"dry_drystone_b","x":56,"z":35,"y":0,"rotationDegrees":95},
     {"prop":"gate_lantern_lit","x":57.5,"z":20.5,"y":0,"rotationDegrees":11},
     {"prop":"house_b","x":74,"z":20.5,"y":0,"rotationDegrees":250},
-    {"prop":"still_lamp_post","x":57,"z":12.5,"y":0,"rotationDegrees":-40}
+    {"prop":"still_lamp_post","x":57,"z":12.5,"y":0,"rotationDegrees":-40},
+    {"prop":"lampbreak_barrel_wreck","x":54.1,"z":89.5,"y":0,"rotationDegrees":109},
+    {"prop":"cave_sacks","x":53,"z":91.05,"y":0,"rotationDegrees":253},
+    {"prop":"cave_sack_open","x":51.4,"z":91.6,"y":0,"rotationDegrees":155}
   ],
   "packs": [
     {"x":39,"z":86,"members":[{"monster":"lamp_wasp","count":5},{"monster":"gutter_hound","count":2}],"when":[]},
