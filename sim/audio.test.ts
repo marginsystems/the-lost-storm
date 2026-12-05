@@ -453,7 +453,7 @@ void test('the shadow, water and fire skills each have their own sound, and the 
   const starts = (id: string): string[] => sounds(cuesForEvent(audio, world, { type: 'skill_start', actorId: world.player.id, skill: skill(id), direction: AWAY, windup: 0.1, recovery: 0.1 }));
   assert.deepEqual(starts('umbra'), ['shadow_cast']);
   const formed = (id: string, form: string): string[] => sounds(cuesForEvent(audio, world, { type: 'skill_start', actorId: world.player.id, skill: { ...skill(id), form }, direction: AWAY, windup: 0.1, recovery: 0.1 }));
-  assert.deepEqual(formed('cleave', 'cleave_millwheel'), ['millwheel_whoosh', 'water_sweep']);
+  assert.deepEqual(formed('cleave', 'cleave_millwheel'), ['millwheel_whoosh', 'millwheel_gale']);
   assert.deepEqual(formed('dodge_roll', 'dodge_roll_riptide'), ['water_cast', 'dodge_whoosh']);
   assert.deepEqual(formed('cleave', 'cleave_whirl'), starts('cleave'));
   assert.deepEqual(formed('dodge_roll', 'dodge_roll'), starts('dodge_roll'));
