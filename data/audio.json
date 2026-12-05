@@ -226,7 +226,7 @@
     "keeper_field": [{"sound":"ground_boom","volume":0.8,"maxVoices":2}],
     "shoulder_flare": [{"sound":"fire_ignite","volume":0.8,"maxVoices":1},{"sound":"ground_boom","volume":0.45,"maxVoices":1}],
     "ember_swift_landing": [{"sound":"ember_swift_landing","volume":0.75,"maxVoices":3,"cooldown":0.05,"pitch":[0.95,1.06],"volumeJitter":0.1}],
-    "flashover_burst": [{"sound":"flashover_flare","volume":0.7,"maxVoices":4,"cooldown":0.05,"pitch":[0.94,1.14],"volumeJitter":0.18}],
+    "flashover_burst": [{"sound":"flashover_burst","volume":0.7,"maxVoices":4,"cooldown":0.05,"pitch":[0.94,1.1],"volumeJitter":0.15}],
     "volatile_burst": [{"sound":"ground_boom","volume":0.9,"maxVoices":2}],
     "brute_haymaker": [{"sound":"ground_boom","volume":0.7,"maxVoices":2},{"sound":"slam_heavy","volume":0.8,"maxVoices":1}],
     "breaker_fault": [{"sound":"ground_boom","volume":0.7,"maxVoices":2},{"sound":"slam_heavy","volume":0.7,"maxVoices":1}],

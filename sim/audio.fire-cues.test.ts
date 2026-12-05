@@ -116,7 +116,7 @@ void test('Firewheel turns with a swirl of flame and hits like fire, never the b
   for (const sound of [...turned, ...struck]) assert.ok(!BLADE.has(sound), sound);
 });
 
-void test('Flashover cries and launches its birds like birds, and its birds hit like fire', (): void => {
+void test('Flashover cries and launches its birds like birds, and its birds burst and hit like fire', (): void => {
   const world: World = worldIn(content, 'hall_of_time', 3);
   const flashover: SkillDef = variantOf('banked_fire', 'flashover');
   assert.equal(flashover.form, 'flashover');
@@ -127,6 +127,7 @@ void test('Flashover cries and launches its birds like birds, and its birds hit 
   assert.deepEqual(sounds(launched), ['firebird_wings']);
   assert.ok(sounds(hit(world, flashover)).includes('fire_strike'));
   assert.deepEqual(sounds(started(world, flashover)), ['firebird_cry']);
+  assert.deepEqual(sounds(impact(world, skill('flashover_burst'))), ['flashover_burst']);
 });
 
 void test('a Fire Slam line can ignite while the slam that split it is still sounding', (): void => {
