@@ -88,7 +88,7 @@ export function hiddenBodyParts(content: Content, wearableIds: readonly string[]
 
 export function heroBase(content: Content, rig: string, appearance?: HeroAppearance): readonly string[] {
   const base: readonly string[] = content.rigs.get(rig)?.base ?? [];
-  const hair: string | undefined = appearance === undefined ? undefined : CREATOR_HAIR[appearance.hairStyle - 1];
+  const hair: string | undefined = appearance === undefined ? undefined : CREATOR_HAIR[appearance.hairStyle - 1]?.id;
   return hair === undefined ? base : [...base, hair];
 }
 

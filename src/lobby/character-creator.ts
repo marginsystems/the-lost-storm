@@ -1,4 +1,4 @@
-import { APPEARANCE_LIMITS, DEFAULT_APPEARANCE } from '../../sim/appearance.ts';
+import { APPEARANCE_LIMITS, CREATOR_HAIR, DEFAULT_APPEARANCE } from '../../sim/appearance.ts';
 import type { HeroAppearance } from '../../sim/appearance.ts';
 import { el, setText, setVar } from '../hud/dom.ts';
 import { EYE_SWATCHES, HAIR_SWATCHES, SKIN_SWATCHES } from '../render/hero-appearance.ts';
@@ -33,7 +33,6 @@ export interface CharacterCreator {
 }
 
 const FRAMES: readonly FrameOption[] = [{ value: 'man', label: 'Man' }, { value: 'woman', label: 'Woman' }];
-const STYLES: readonly string[] = ['Original', 'Cropped', 'Tied Up'];
 const PALETTES: readonly Palette[] = [
   { key: 'skinTone', label: 'Skin tone', swatches: SKIN_SWATCHES },
   { key: 'hairColor', label: 'Hair color', swatches: HAIR_SWATCHES },
@@ -148,7 +147,7 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     value.value = neutral ? 'Neutral' : range.value;
     const direction: string = current.appearance.physique < DEFAULT_APPEARANCE.physique ? 'Lean' : 'Fuller';
     range.setAttribute('aria-valuetext', neutral ? `Neutral, ${range.value}` : `${direction}, ${range.value}`);
-    setText(hairStyle, STYLES[current.appearance.hairStyle] ?? 'Original', hairStyle.textContent !== '');
+    setText(hairStyle, CREATOR_HAIR[current.appearance.hairStyle - 1]?.label ?? 'Original', hairStyle.textContent !== '');
     for (const group of swatches) {
       group.inputs.forEach((input: HTMLInputElement, index: number): void => { input.checked = current.appearance[group.key] === index; });
     }

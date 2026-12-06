@@ -1,4 +1,4 @@
-import type { HeroAppearance } from '../../sim/appearance.ts';
+import type { CreatorHairStyle, HeroAppearance } from '../../sim/appearance.ts';
 import { CREATOR_HAIR, DEFAULT_APPEARANCE, plainHero } from '../../sim/appearance.ts';
 import { heroRig } from '../../sim/hero.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
@@ -36,7 +36,7 @@ export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
       const needs: CharacterNeeds = parts.needs(id);
       if (!plainHero(id)) return parts.load(needs);
       const frame: string = frameOf(parts.content, heroRig(parts.content, id));
-      const wearables: ReadonlySet<string> = new Set([...needs.wearables, ...CREATOR_HAIR.map((hair: string): string => wearKey(frame, hair))]);
+      const wearables: ReadonlySet<string> = new Set([...needs.wearables, ...CREATOR_HAIR.map((hair: CreatorHairStyle): string => wearKey(frame, hair.id))]);
       return parts.load({ ...needs, wearables });
     },
   });

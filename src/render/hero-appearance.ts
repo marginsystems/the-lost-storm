@@ -8,11 +8,17 @@ export interface AppearanceSwatch {
   readonly color: string;
 }
 
-export const SKIN_SWATCHES: readonly AppearanceSwatch[] = [
-  { label: 'Original', color: '#c39271' },
-  { label: 'Fair', color: '#e3b99a' },
-  { label: 'Bronze', color: '#b78462' },
-  { label: 'Deep', color: '#79503f' },
+interface SkinSwatch extends AppearanceSwatch {
+  readonly scale: Color;
+}
+
+export const SKIN_SWATCHES: readonly SkinSwatch[] = [
+  { label: 'Original', color: '#c39271', scale: new Color(1, 1, 1) },
+  { label: 'Fair', color: '#e3b99a', scale: new Color(1.5, 1.54, 1.65) },
+  { label: 'Bronze', color: '#b78462', scale: new Color(0.93, 0.72, 0.62) },
+  { label: 'Deep', color: '#79503f', scale: new Color(0.56, 0.44, 0.40) },
+  { label: 'Olive', color: '#b89667', scale: new Color(0.96, 0.89, 0.66) },
+  { label: 'Umber', color: '#95664d', scale: new Color(0.73, 0.57, 0.49) },
 ];
 
 export const HAIR_SWATCHES: readonly AppearanceSwatch[] = [
@@ -20,6 +26,8 @@ export const HAIR_SWATCHES: readonly AppearanceSwatch[] = [
   { label: 'Black', color: '#302b2d' },
   { label: 'Auburn', color: '#995439' },
   { label: 'Ash Blond', color: '#baa174' },
+  { label: 'Copper', color: '#bb653b' },
+  { label: 'Silver', color: '#999da7' },
 ];
 
 export const EYE_SWATCHES: readonly AppearanceSwatch[] = [
@@ -27,9 +35,10 @@ export const EYE_SWATCHES: readonly AppearanceSwatch[] = [
   { label: 'Amber', color: '#a7753e' },
   { label: 'Moss', color: '#6b8150' },
   { label: 'Slate Blue', color: '#658da7' },
+  { label: 'Hazel', color: '#8a8c51' },
+  { label: 'Gray', color: '#9898a0' },
 ];
 
-const SKIN_SCALE: readonly Color[] = [new Color(1, 1, 1), new Color(1.5, 1.54, 1.65), new Color(0.93, 0.72, 0.62), new Color(0.56, 0.44, 0.40)];
 const HAIR_DYES: readonly Color[] = HAIR_SWATCHES.map((swatch: AppearanceSwatch): Color => new Color(swatch.color).multiplyScalar(1.6));
 const IRIS_DYES: readonly Color[] = EYE_SWATCHES.map((swatch: AppearanceSwatch): Color => new Color(swatch.color));
 const EYE_MAP: string = '#include <map_fragment>';
@@ -80,7 +89,7 @@ export function createAppearanceMaterials(initial: HeroAppearance = DEFAULT_APPE
   const tint = (material: MeshStandardMaterial, target: TintTarget): void => {
     const color: Color = material.color.copy(target.base);
     if (target.kind === 'skin') {
-      const multiplier: Color | undefined = SKIN_SCALE[appearance.skinTone];
+      const multiplier: Color | undefined = SKIN_SWATCHES[appearance.skinTone]?.scale;
       if (multiplier !== undefined && appearance.skinTone !== 0) color.multiply(multiplier);
       return;
     }

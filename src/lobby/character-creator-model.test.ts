@@ -29,7 +29,7 @@ void test('existing characters and legacy frames retain the ordinary lobby', ():
   assert.equal(creatorFrame(choosing('man', OPTIONS.slice(0, 1)), false), null);
 });
 
-void test('either direction wraps through all three hairstyles without leaving the supported range', (): void => {
-  assert.deepEqual([0, 1, 2].map((value: number): number => nextHairStyle(value, 1)), [1, 2, 0]);
-  assert.deepEqual([0, 1, 2].map((value: number): number => nextHairStyle(value, -1)), [2, 0, 1]);
+void test('either direction wraps through all five hairstyles without leaving the supported range', (): void => {
+  assert.deepEqual([0, 1, 2, 3, 4].map((value: number): number => nextHairStyle(value, 1)), [1, 2, 3, 4, 0]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((value: number): number => nextHairStyle(value, -1)), [4, 0, 1, 2, 3]);
 });

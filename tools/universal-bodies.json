@@ -121,6 +121,7 @@
   },
   {
     "out": "public/models/wear/man/hair.glb",
+    "preserve": ["Hair_SidePart", "Hair_Knot"],
     "skeleton": "quaternius-outfits-fantasy-20261111/extracted/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Male_Ranger.gltf",
     "keep": [],
     "textureSize": 1024,
@@ -261,6 +262,7 @@
   },
   {
     "out": "public/models/wear/woman/hair.glb",
+    "preserve": ["Hair_SidePart", "Hair_Knot"],
     "skeleton": "quaternius-outfits-fantasy-20261111/extracted/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Female_Ranger.gltf",
     "keep": [],
     "textureSize": 1024,

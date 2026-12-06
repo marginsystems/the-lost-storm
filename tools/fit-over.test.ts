@@ -183,6 +183,7 @@ interface ShippedFit {
   readonly out: string;
   readonly body: string;
   readonly material: string;
+  readonly preserved: ReadonlySet<string>;
   readonly options: FitOptions;
 }
 
@@ -193,7 +194,8 @@ function shippedFits(): ShippedFit[] {
     if (plan['over'] === undefined) return [];
     const over: Fields = fields(plan['over'], `${where}.over`);
     const options: FitOptions = { gap: numeric(over, 'gap', where), depth: numeric(over, 'depth', where), reach: numeric(over, 'reach', where), blend: numeric(over, 'blend', where), follow: numeric(over, 'follow', where) };
-    return [{ out: text(plan, 'out', where), body: text(over, 'body', where), material: text(over, 'material', where), options }];
+    const preserved: ReadonlySet<string> = new Set(plan['preserve'] === undefined ? [] : textList(plan, 'preserve', where));
+    return [{ out: text(plan, 'out', where), body: text(over, 'body', where), material: text(over, 'material', where), preserved, options }];
   }).flat();
 }
 
@@ -215,7 +217,7 @@ function blended(matrices: readonly Matrix4[], joints: readonly number[], weight
   return new Matrix4().fromArray(sum);
 }
 
-function restSurface(document: Document, material: string | null): BodySurface {
+function restSurface(document: Document, material: string | null, fit?: ShippedFit): BodySurface {
   const positions: number[] = [];
   const indices: number[] = [];
   const point: Vector3 = new Vector3();
@@ -225,7 +227,9 @@ function restSurface(document: Document, material: string | null): BodySurface {
     const matrices: Matrix4[] = (skin?.listJoints() ?? []).map((joint: Node, index: number): Matrix4 => new Matrix4().fromArray(joint.getWorldMatrix()).multiply(new Matrix4().fromArray(inverse, index * 16)));
     const still: Matrix4 = new Matrix4().fromArray(node.getWorldMatrix());
     for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
-      if (material !== null && primitive.getMaterial()?.getName() !== material) continue;
+      const surface: string | undefined = primitive.getMaterial()?.getName();
+      if (material !== null && surface !== material) continue;
+      if (fit !== undefined && surface === fit.material && fit.preserved.has(node.getName())) continue;
       const local: number[] = elementsOf(primitive.getAttribute('POSITION'), 3);
       const joints: number[] = elementsOf(primitive.getAttribute('JOINTS_0'), 4);
       const weights: number[] = elementsOf(primitive.getAttribute('WEIGHTS_0'), 4);
@@ -265,7 +269,7 @@ function bent(document: Document, bend: Bend | null): Document {
 
 async function sunkIn(io: NodeIO, fit: ShippedFit, bend: Bend | null): Promise<string> {
   const [bodyFile, clothFile]: [Document, Document] = await Promise.all([io.read(fit.body), io.read(fit.out)]);
-  const sunk: string[] = sunkPoints(restSurface(bent(clothFile, bend), null), prepareBody(restSurface(bent(bodyFile, bend), fit.material)), fit.options);
+  const sunk: string[] = sunkPoints(restSurface(bent(clothFile, bend), null, fit), prepareBody(restSurface(bent(bodyFile, bend), fit.material)), fit.options);
   const pose: string = bend === null ? 'the rest pose' : `${bend.joint} turned ${String(bend.degrees)} degrees about (${bend.axis.join(', ')})`;
   return sunk.length === 0 ? '' : `${fit.out} in ${pose}: ${String(sunk.length)} points sit in the skin of ${fit.body}, first ${sunk.slice(0, 3).join('; ')}`;
 }

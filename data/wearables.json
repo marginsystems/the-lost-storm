@@ -867,6 +867,28 @@
     "wakeLamps": 0.45
   },
   {
+    "id": "hair_sidepart",
+    "model": "models/wear/{frame}/hair.glb",
+    "pieces": [
+      "Hair_SidePart"
+    ],
+    "region": "hair",
+    "tint": "#5c4332",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "hair_knot",
+    "model": "models/wear/{frame}/hair.glb",
+    "pieces": [
+      "Hair_Knot"
+    ],
+    "region": "hair",
+    "tint": "#4e392e",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
     "id": "hair_bob",
     "model": "models/wear/{frame}/hair.glb",
     "pieces": [

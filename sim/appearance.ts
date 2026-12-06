@@ -12,11 +12,21 @@ export const DEFAULT_APPEARANCE: HeroAppearance = {
   physique: 50, hairStyle: 0, skinTone: 0, hairColor: 0, eyeColor: 0,
 };
 
-export const APPEARANCE_LIMITS: HeroAppearance = {
-  physique: 100, hairStyle: 2, skinTone: 3, hairColor: 3, eyeColor: 3,
-};
+export interface CreatorHairStyle {
+  readonly id: string;
+  readonly label: string;
+}
 
-export const CREATOR_HAIR: readonly string[] = ['hair_cropped', 'hair_braid'];
+export const CREATOR_HAIR: readonly CreatorHairStyle[] = [
+  { id: 'hair_cropped', label: 'Cropped' },
+  { id: 'hair_braid', label: 'Tied Up' },
+  { id: 'hair_sidepart', label: 'Side Part' },
+  { id: 'hair_knot', label: 'High Knot' },
+];
+
+export const APPEARANCE_LIMITS: HeroAppearance = {
+  physique: 100, hairStyle: CREATOR_HAIR.length, skinTone: 5, hairColor: 5, eyeColor: 5,
+};
 
 export function plainHero(hero: string): boolean {
   return hero === 'man' || hero === 'woman';

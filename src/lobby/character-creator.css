@@ -199,7 +199,7 @@
 
 .creator-swatches {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
   gap: 2px;
   margin-left: 78px;
@@ -213,8 +213,8 @@
 .creator-chip {
   display: grid;
   box-sizing: border-box;
-  width: 26px;
-  height: 26px;
+  width: min(26px, calc(100% - 6px));
+  aspect-ratio: 1;
   place-items: center;
   border: 1px solid rgba(245, 227, 205, 0.32);
   border-radius: 50%;
