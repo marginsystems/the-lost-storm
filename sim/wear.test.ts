@@ -104,7 +104,7 @@ void test('every slot can dress its own region and unequipping brings the clothe
     feet: item('strider_boots'),
   };
   const worn: string[] = wornWearables(content, UNLAYERED, BASE_LAYER, equipped);
-  assert.deepEqual(worn.toSorted(), ['leather_boots', 'leather_bracers', 'leather_hood', 'leather_leggings', 'linen_shirt']);
+  assert.deepEqual(worn.toSorted(), ['leather_bracers', 'leather_hood', 'leather_leggings', 'linen_shirt', 'strider_boots']);
   const bare: string[] = wornWearables(content, UNLAYERED, BASE_LAYER, { ...equipped, chest: null, legs: null });
   assert.ok(!bare.includes('linen_shirt') && bare.includes('rag_trousers'));
 });

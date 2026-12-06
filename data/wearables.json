@@ -133,6 +133,16 @@
     "hides": []
   },
   {
+    "id": "strider_boots",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Ranger_Feet"
+    ],
+    "region": "feet",
+    "tint": "#d6bc94",
+    "hides": []
+  },
+  {
     "id": "mist_treader_boots",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
@@ -201,10 +211,11 @@
     "fit": "coat",
     "tint": "#ffffff",
     "pieceTints": {
-      "Ranger_Body": "#a072f2",
-      "Ranger_Belt_1": "#aab2c0",
-      "Ranger_Belt_2": "#b6c1cc",
-      "Ranger_Pauldron": "#a9ceff"
+      "Ranger_Body": "#a98df6",
+      "Ranger_Belt_1": "#a4b1c1",
+      "Ranger_Belt_2": "#b4c3d2",
+      "Ranger_Arms": "#b0b9cf",
+      "Ranger_Pauldron": "#d1e4ff"
     },
     "hides": []
   },
@@ -221,6 +232,28 @@
     "region": "chest",
     "fit": "coat",
     "tint": "#5d6f86",
+    "hides": []
+  },
+  {
+    "id": "stormwarden_plate",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Ranger_Body",
+      "Ranger_Belt_1",
+      "Ranger_Belt_2",
+      "Ranger_Arms",
+      "Stormwarden_Pauldron"
+    ],
+    "region": "chest",
+    "fit": "coat",
+    "tint": "#dbd7cf",
+    "pieceTints": {
+      "Ranger_Body": "#cf8291",
+      "Ranger_Belt_1": "#b1a291",
+      "Ranger_Belt_2": "#8c827a",
+      "Ranger_Arms": "#999597",
+      "Stormwarden_Pauldron": "#fff1cf"
+    },
     "hides": []
   },
   {
@@ -560,6 +593,16 @@
     ],
     "region": "feet",
     "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "warden_field_boots",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Warden_Feet"
+    ],
+    "region": "feet",
+    "tint": "#aab4be",
     "hides": []
   },
   {

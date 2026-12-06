@@ -1447,7 +1447,7 @@
       "minLevel": 2,
       "visual": null,
       "wear": [
-        "leather_boots"
+        "strider_boots"
       ],
       "implicit": [
         {
@@ -3588,7 +3588,7 @@
       "minLevel": 11,
       "visual": null,
       "wear": [
-        "stormwarden_hauberk"
+        "stormwarden_plate"
       ],
       "implicit": [
         {
@@ -3791,7 +3791,7 @@
       "minLevel": 6,
       "visual": null,
       "wear": [
-        "warden_boots"
+        "warden_field_boots"
       ],
       "implicit": [
         {
