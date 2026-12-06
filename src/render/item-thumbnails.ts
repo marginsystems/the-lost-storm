@@ -311,6 +311,7 @@ function framing(wearable: LoadedWearable): (posed: Group) => Box3 {
       frame = trunk;
       break;
     case 'hair':
+    case 'beard':
     case 'head':
       frame = boundsOf;
       break;

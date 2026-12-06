@@ -16,7 +16,8 @@ function tintGeometry(source: BufferGeometry, colour: Color): BufferGeometry {
   return shareWearGeometry(source).setAttribute('color', tint);
 }
 
-export function tintWearPieces(pieces: readonly SkinnedMesh[], tints: Readonly<Record<string, string>> | undefined): readonly SkinnedMesh[] {
+export function tintWearPieces(pieces: readonly SkinnedMesh[], baseTints: Readonly<Record<string, string>> | undefined, frameTints?: Readonly<Record<string, string>>): readonly SkinnedMesh[] {
+  const tints: Readonly<Record<string, string>> | undefined = frameTints === undefined ? baseTints : { ...baseTints, ...frameTints };
   if (tints === undefined || Object.keys(tints).length === 0) return pieces;
   const materials: Map<MeshStandardMaterial, MeshStandardMaterial> = new Map();
   return pieces.map((piece: SkinnedMesh): SkinnedMesh => {

@@ -290,6 +290,7 @@ export interface WearableDef {
   readonly tint: string;
   readonly hides: readonly string[];
   readonly pieceTints?: Readonly<Record<string, string>>;
+  readonly pieceTintsByFrame?: ReadonlyMap<string, Readonly<Record<string, string>>>;
   readonly wakeLamps: number;
   readonly iconWith: readonly string[];
   readonly accent?: WearAccent;

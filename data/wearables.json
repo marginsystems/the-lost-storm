@@ -634,6 +634,11 @@
       "Ranger_Belt_1": "#d4b6a1",
       "Ranger_Belt_2": "#bca38d"
     },
+    "pieceTintsByFrame": {
+      "woman": {
+        "Traveller_Body": "#f478ad"
+      }
+    },
     "hides": []
   },
   {

@@ -265,6 +265,11 @@ function wearPieceTints(value: unknown, where: string): Readonly<Record<string, 
   return Object.fromEntries(Object.keys(source).map((piece: string): [string, string] => [piece, colour(source, piece, where)]));
 }
 
+function wearFrameTints(value: unknown, where: string): ReadonlyMap<string, Readonly<Record<string, string>>> {
+  return new Map(Object.entries(fields(value, where)).map(([frame, tints]: [string, unknown]): [string, Readonly<Record<string, string>>] =>
+    [frame, wearPieceTints(tints, `${where}.${frame}`)]));
+}
+
 function wearable(value: unknown, where: string): WearableDef {
   const source: Fields = fields(value, where);
   return {
@@ -279,6 +284,7 @@ function wearable(value: unknown, where: string): WearableDef {
     tint: text(source, 'tint', where),
     hides: textList(source, 'hides', where),
     ...(source['pieceTints'] === undefined ? {} : { pieceTints: wearPieceTints(source['pieceTints'], `${where}.pieceTints`) }),
+    ...(source['pieceTintsByFrame'] === undefined ? {} : { pieceTintsByFrame: wearFrameTints(source['pieceTintsByFrame'], `${where}.pieceTintsByFrame`) }),
     wakeLamps: source['wakeLamps'] === undefined ? 1 : share(source, 'wakeLamps', where),
     iconWith: source['iconWith'] === undefined ? [] : textList(source, 'iconWith', where),
     ...(source['accent'] === undefined ? {} : { accent: wearAccent(source['accent'], `${where}.accent`) }),
@@ -539,7 +545,15 @@ export function contentProblems(content: Content): string[] {
     need(def.stance === null || [...content.rigs.values()].some((rigDef: RigDef): boolean => rigDef.clips.stances[def.stance ?? ''] !== undefined), `attachment ${def.id} is held in stance ${def.stance ?? ''}, which no rig has`);
     for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `attachment ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
   }
-  for (const def of content.wearables.values()) for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `wearable ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
+  const frames: ReadonlySet<string> = new Set([...content.rigs.values()].map((rigDef: RigDef): string => rigDef.frame).filter((frame: string): boolean => frame !== ''));
+  for (const def of content.wearables.values()) {
+    for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `wearable ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
+    for (const [frame, tints] of def.pieceTintsByFrame ?? []) {
+      need(frames.has(frame), `wearable ${def.id} tints unknown frame ${frame}`);
+      if (def.pieces.length === 0) continue;
+      for (const piece of Object.keys(tints)) need(def.pieces.includes(piece), `wearable ${def.id} tints unselected piece ${piece} on frame ${frame}`);
+    }
+  }
   for (const problem of fitProblems(content)) problems.push(problem);
   need(content.zones.has(content.world.start), `world starts in unknown zone ${content.world.start}`);
   need(content.world.opening === null || content.zones.get(content.world.opening)?.kind === 'void', `world opens in ${content.world.opening ?? ''}, which is not a void zone`);

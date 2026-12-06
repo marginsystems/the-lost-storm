@@ -277,7 +277,7 @@ async function loadWearable(loader: GLTFLoader, dresser: Dresser, def: WearableD
   const names: Set<string> = new Set<string>(def.pieces.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));
   await gate.turn();
   const dressed: SkinnedMesh[] = skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, names)).map((mesh: SkinnedMesh): SkinnedMesh => dressPiece(mesh, dresser, def.surfaces));
-  const pieces: readonly SkinnedMesh[] = tintWearPieces(dressed, def.pieceTints);
+  const pieces: readonly SkinnedMesh[] = tintWearPieces(dressed, def.pieceTints, def.pieceTintsByFrame?.get(frame));
   if (pieces.length === 0) throw new Error(`Wearable "${def.id}" has no skinned mesh in ${path}`);
   const beside: Set<string> = new Set<string>(def.iconWith.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));
   const iconWith: SkinnedMesh[] = beside.size === 0 ? [] : skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, beside));

@@ -149,10 +149,11 @@ export function toSave(world: World): SaveData {
 
 export function memberSave(world: World, hero: PlayerState, base: SaveData): SaveData {
   const carried: readonly (ItemInstance | null)[] = [...hero.inventory, ...Object.values(hero.equipped)];
+  const { appearance: _appearance, ...prior } = base;
   return {
-    ...base,
+    ...prior,
     hero: hero.hero,
-    appearance: hero.appearance,
+    ...(hero.appearance === undefined ? {} : { appearance: hero.appearance }),
     level: hero.level,
     xp: hero.xp,
     gold: hero.gold,
