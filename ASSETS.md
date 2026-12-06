@@ -343,6 +343,7 @@ The Crawler goes from 4,368 to 4,264 triangles. The Shade goes from 3,192 to 2,3
 | `public/models/weapons/bone_javelin.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/broadsword.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/echo_bell_staff.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
+| `public/models/weapons/field_hex_staff.glb` | Faceted crystal on the Hexwood recipe in `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/flanged_mace.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/greatsword.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/hand_axe.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
@@ -354,13 +355,13 @@ The Crawler goes from 4,368 to 4,264 triangles. The Shade goes from 3,192 to 2,3
 | `public/models/weapons/tower_shield.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/war_maul.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/plain_crossbow.glb` | "Medieval Crossbow" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Zbrojmistrz | CC BY 4.0 |
-| `public/models/weapons/light_crossbow.glb` | "Medieval crossbow 01" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Chellew | CC BY 4.0 |
+| `public/models/weapons/light_crossbow.glb` | "Medieval crossbow 01" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), with a cool metal finish over the original maps, textures resized to 512 px | Chellew | CC BY 4.0 |
 | `public/models/weapons/pale_crossbow.glb` | "Medieval Crossbow (Game Model)" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Michael Makivic | CC BY 4.0 |
 | `public/models/weapons/banded_crossbow.glb` | "Medieval crossbow 02" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Chellew | CC BY 4.0 |
 | `public/models/weapons/stocked_crossbow.glb` | "Crossbow" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Charlie Tinley | CC BY 4.0 |
 | `public/models/weapons/windlass_crossbow.glb` | "Medieval crosbow" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Cyril43 | CC BY 4.0 |
 | `public/models/weapons/heavy_crossbow.glb` | "Heavy Crossbow (Free)" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px, then its seven materials packed into one with 1024 px texture atlases by `tools/atlas-model.ts` | wolfgar74 | CC BY 4.0 |
-| `public/models/weapons/walking_staff.glb` | "Wooden staff" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Mikhail Antonov | CC BY 4.0 |
+| `public/models/weapons/walking_staff.glb` | "Wooden staff" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), with a salt-weathered finish over the original maps, textures resized to 512 px | Mikhail Antonov | CC BY 4.0 |
 | `public/models/weapons/serpent_staff.glb` | "Snakehead Staff" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | headfinger | CC BY 4.0 |
 | `public/models/weapons/crescent_staff.glb` | "Crescent Moon Staff" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | magiccc | CC BY 4.0 |
 | `public/models/weapons/antler_staff.glb` | "Dark Druid Staff" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | hellotaia | CC BY 4.0 |

@@ -51,7 +51,7 @@ void test('what the hero wears comes before what the pack holds, each picture on
   const inventory: (ItemInstance | null)[] = [item('worn_journal', 3), null, item('warden_jerkin', 4), item('plain_charm', 5), item('hexwood_staff', 6)];
   const keys: string[] = carriedPictures(content, { equipped, inventory }).map((picture: Picture): string => picture.key);
   assert.deepEqual(keys.slice(0, 2).toSorted(), ['sword_1h', 'worn:warden_jerkin']);
-  assert.deepEqual(keys.slice(2), ['book:worn_journal', 'hex_staff']);
+  assert.deepEqual(keys.slice(2), ['book:worn_journal', 'field_hex_staff']);
 });
 
 void test('items with no picture and empty slots are left out', (): void => {

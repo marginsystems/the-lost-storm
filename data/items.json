@@ -293,7 +293,7 @@
       "icon": "staff",
       "dropWeight": 6,
       "minLevel": 2,
-      "visual": "hex_staff",
+      "visual": "field_hex_staff",
       "wear": [],
       "implicit": [
         {

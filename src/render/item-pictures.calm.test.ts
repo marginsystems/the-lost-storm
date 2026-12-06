@@ -67,7 +67,7 @@ void test('a new item picked up in a fight is not painted until the fight is ove
   assert.deepEqual(made.painted, []);
   made.busy = false;
   await made.turns(3);
-  assert.deepEqual(made.painted, [['hex_staff']]);
+  assert.deepEqual(made.painted, [['field_hex_staff']]);
 });
 
 void test('a picture the player is looking at is painted at once, even in a fight', async (): Promise<void> => {
@@ -78,6 +78,6 @@ void test('a picture the player is looking at is painted at once, even in a figh
   assert.deepEqual(made.painted, []);
   assert.equal(made.pictures.image(staff), null);
   await made.turns(3);
-  assert.deepEqual(made.painted, [['hex_staff']]);
-  assert.equal(made.pictures.image(staff), 'image:man:hex_staff');
+  assert.deepEqual(made.painted, [['field_hex_staff']]);
+  assert.equal(made.pictures.image(staff), 'image:man:field_hex_staff');
 });

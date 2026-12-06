@@ -3,14 +3,16 @@
     "crossbow_dynamic_parts_texture": {"tint": "#dceeff", "metallic": 0.55, "roughness": 0.76, "normalScale": 0.76},
     "crossbow_static_parts_texture": {"tint": "#fff0d3", "metallic": 0.5, "roughness": 0.92, "normalScale": 0.78}
   }},
-  {"id": "light_crossbow", "file": "sketchfab-cb-chellewwxy01-3a2010edc90346448017be61940eedfc.glb", "parts": null, "hold": {"kind": "crossbow", "forward": "+z", "up": "+y", "rise": 0}, "length": 0.76, "grip": 0.3},
+  {"id": "light_crossbow", "file": "sketchfab-cb-chellewwxy01-3a2010edc90346448017be61940eedfc.glb", "parts": null, "hold": {"kind": "crossbow", "forward": "+z", "up": "+y", "rise": 0}, "length": 0.76, "grip": 0.3, "finishes": {
+    "lambert34": {"tint": "#c1d8e4", "metallic": 0.45, "roughness": 1, "normalScale": 0.9}
+  }},
   {"id": "pale_crossbow", "file": "sketchfab-cb-makivic-697aa7fee7894ad2aa0e87ebc1b9d631.glb", "parts": null, "hold": {"kind": "crossbow", "forward": "-z", "up": "+y", "rise": 0}, "length": 0.76, "grip": 0.3},
   {"id": "banded_crossbow", "file": "sketchfab-cb-chellewwxy02-5126230f8e7e4def9bc573c6c5ba24cc.glb", "parts": null, "hold": {"kind": "crossbow", "forward": "+z", "up": "+y", "rise": 0}, "length": 0.8, "grip": 0.3},
   {"id": "stocked_crossbow", "file": "sketchfab-cb-tnkii-34cba117b05e4fed992f5700de9bb627.glb", "parts": null, "attributeKeep": 0.5, "hold": {"kind": "crossbow", "forward": "+x", "up": "+y", "rise": 0}, "length": 0.82, "grip": 0.3},
   {"id": "windlass_crossbow", "file": "sketchfab-cb-cyril43-0368b8111f5e4731beb025cd625b48a2.glb", "parts": null, "keep": 0.12, "attributeKeep": 0.5, "hold": {"kind": "crossbow", "forward": "-z", "up": "+y", "rise": 0}, "length": 0.95, "grip": 0.38},
   {"id": "heavy_crossbow", "file": "sketchfab-cb-wolfgar74-1dc0b1e982a749c6a2fd595372b094c4.glb", "parts": null, "hold": {"kind": "crossbow", "forward": "-y", "up": "+z", "rise": 0}, "length": 0.78, "grip": 0.3},
   {"id": "walking_staff", "file": "sketchfab-st-xeofox-8ea51227d8d54b75882e856fe0bd4db7.glb", "parts": null, "hold": {"kind": "pole", "forward": "+x", "side": null}, "align": true, "length": 1.75, "grip": 0.38, "finishes": {
-    "Material.001": {"tint": "#a89a86", "metallic": 0, "roughness": 0.94, "normalScale": 0.96}
+    "Material.001": {"tint": "#cbd0d6", "metallic": 0, "roughness": 0.95, "normalScale": 0.89}
   }},
   {"id": "serpent_staff", "file": "sketchfab-st-greattug-0556e75d9d4143c59835d78280a544d6.glb", "parts": null, "attributeKeep": 0.55, "hold": {"kind": "pole", "forward": "+y", "side": null}, "length": 1.85, "grip": 0.36},
   {"id": "crescent_staff", "file": "sketchfab-st-magiccc-af4383e459654518b866d0d3e90bc928.glb", "parts": null, "attributeKeep": 0.55, "hold": {"kind": "pole", "forward": "+y", "side": "+x"}, "length": 1.9, "grip": 0.36},

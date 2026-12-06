@@ -20,6 +20,7 @@ LEATHER: Color = (0.13, 0.08, 0.05)
 WOOD: Color = (0.17, 0.11, 0.07)
 BONE: Color = (0.62, 0.58, 0.47)
 HEX: Color = (0.62, 0.3, 1.0)
+FIELD_HEX: Color = (0.34, 0.10, 0.74)
 SHIELD_OFFSET: float = 0.07
 AXE: dict[str, float] = {
     "head_z": 0.43,
@@ -101,6 +102,27 @@ def ball(name: str, radius: float, z: float, made: Material, squash: float = 1.0
     obj: Object = bpy.context.active_object
     obj.name = name
     obj.scale = (1.0, 1.0, squash)
+    return finish(obj, made)
+
+
+def cut_crystal(name: str, z: float, made: Material) -> Object:
+    sides: int = 8
+    angles: list[float] = [side * math.tau / sides for side in range(sides)]
+    points: list[Point] = [
+        (math.cos(angle) * 0.054 * radius, math.sin(angle) * 0.06 * radius, z + height)
+        for height, radius in [(-0.039, 0.86), (0.035, 1.0)]
+        for angle in angles
+    ]
+    points.extend([(-0.006, 0.0, z - 0.09), (0.009, -0.004, z + 0.09)])
+    faces: list[Sequence[int]] = []
+    for side in range(sides):
+        after: int = (side + 1) % sides
+        faces.extend([(after, side, sides * 2), (side, after, after + sides, side + sides), (side + sides, after + sides, sides * 2 + 1)])
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(points, [], faces)
+    mesh.update()
+    obj: Object = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
     return finish(obj, made)
 
 
@@ -229,6 +251,22 @@ def export(name: str, parts: list[Object], directory: str) -> None:
     bpy.data.objects.remove(joined, do_unlink=True)
 
 
+def hex_staff(name: str, crystal: Object, wood: Material, bone: Material, dark: Material, directory: str) -> None:
+    export(
+        name,
+        [
+            rod("shaft", 0.02, 0.026, 1.75, 0.2, wood, 8),
+            ball("knot", 0.04, 1.05, wood, 1.3),
+            prong("prong_a", 0.0, 1.16, bone),
+            prong("prong_b", 2.094, 1.16, bone),
+            prong("prong_c", 4.188, 1.16, bone),
+            crystal,
+            ball("ferrule", 0.028, -0.67, dark, 1.0),
+        ],
+        directory,
+    )
+
+
 def maul(name: str, head: list[Object], dark: Material, bronze: Material, leather: Material, wood: Material, directory: str) -> None:
     export(
         name,
@@ -314,19 +352,12 @@ def build(directory: str) -> None:
         ],
         directory,
     )
-    export(
-        "hex_staff",
-        [
-            rod("shaft", 0.02, 0.026, 1.75, 0.2, wood, 8),
-            ball("knot", 0.04, 1.05, wood, 1.3),
-            prong("prong_a", 0.0, 1.16, bone),
-            prong("prong_b", 2.094, 1.16, bone),
-            prong("prong_c", 4.188, 1.16, bone),
-            ball("crystal", 0.06, 1.2, hex_glow, 1.5),
-            ball("ferrule", 0.028, -0.67, dark, 1.0),
-        ],
-        directory,
-    )
+    hex_staff("hex_staff", ball("crystal", 0.06, 1.2, hex_glow, 1.5), wood, bone, dark, directory)
+    hex_shader = next(node for node in hex_glow.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+    hex_shader.inputs["Base Color"].default_value = (*FIELD_HEX, 1.0)
+    hex_shader.inputs["Emission Color"].default_value = (*FIELD_HEX, 1.0)
+    hex_shader.inputs["Emission Strength"].default_value = 0.6
+    hex_staff("field_hex_staff", cut_crystal("crystal", 1.2, hex_glow), wood, bone, dark, directory)
     maul(
         "war_maul",
         [

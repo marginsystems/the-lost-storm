@@ -96,7 +96,7 @@ void test('a round loads the models it needs before it paints', async (): Promis
   await made.pictures.settled();
   assert.equal(made.loads.length, 1);
   assert.deepEqual([...(made.loads[0]?.wearables ?? [])], ['man/warden_jerkin']);
-  assert.deepEqual([...(made.loads[0]?.attachments ?? [])], ['hex_staff']);
+  assert.deepEqual([...(made.loads[0]?.attachments ?? [])], ['field_hex_staff']);
 });
 
 void test('a picture is never made twice', async (): Promise<void> => {
@@ -131,7 +131,7 @@ void test('what the hero carries goes ahead of what was only looked at', async (
   made.pictures.image(item('hexwood_staff', 1));
   made.pictures.want(carriedPictures(content, { equipped: emptyEquipment(), inventory: [item('stormsteel_sword', 2)] }));
   await made.pictures.settled();
-  assert.deepEqual(made.paints.map((paint): readonly string[] => paint.keys), [['sword_1h'], ['hex_staff']]);
+  assert.deepEqual(made.paints.map((paint): readonly string[] => paint.keys), [['sword_1h'], ['field_hex_staff']]);
 });
 
 void test('worn pieces are made again for another hero, held models and the book are not', async (): Promise<void> => {
@@ -156,7 +156,7 @@ void test('a round that cannot load is reported and the rest still get their pic
   made.breakLoad = false;
   made.pictures.want(carriedPictures(content, { equipped: emptyEquipment(), inventory: [item('hexwood_staff', 2)] }));
   await made.pictures.settled();
-  assert.equal(made.pictures.image(item('hexwood_staff', 2)), 'image:man:hex_staff');
+  assert.equal(made.pictures.image(item('hexwood_staff', 2)), 'image:man:field_hex_staff');
 });
 
 void test('the cache key keeps the hero for worn pieces only', (): void => {
