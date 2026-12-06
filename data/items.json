@@ -636,7 +636,7 @@
       "minLevel": 10,
       "visual": null,
       "wear": [
-        "iron_helm"
+        "field_iron_helm"
       ],
       "implicit": [
         {

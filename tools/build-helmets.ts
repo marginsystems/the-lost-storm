@@ -9,7 +9,7 @@ import { mergeDocuments, prune, transformMesh, unpartition } from '@gltf-transfo
 import { MeshoptDecoder } from 'meshoptimizer';
 import { Box3, Euler, MathUtils, Matrix4, Vector3 } from 'three';
 import type { Fields } from '../sim/content/read.ts';
-import { choice, each, fields, items, numeric, text } from '../sim/content/read.ts';
+import { choice, each, fields, flag, items, numeric, text } from '../sim/content/read.ts';
 import type { Anchor, FitGoal, HeadShape, HelmetShape, Placement } from './helmet-fit.ts';
 import { fitHelmet, headShape } from './helmet-fit.ts';
 import type { BentVertex, CheekGraft, FaceMarks, Point, Warp } from './helmet-reshape.ts';
@@ -62,6 +62,7 @@ interface Finish {
   readonly colour: readonly [number, number, number];
   readonly metallic: number;
   readonly roughness: number;
+  readonly keepMaps: boolean;
 }
 
 interface PiecePlan {
@@ -94,17 +95,25 @@ function triple(part: Fields, key: string, where: string): number[] {
 
 function readFinish(finish: Fields, where: string): Finish {
   const colour: number[] = triple(finish, 'colour', where);
-  return { colour: [colour[0] ?? 0, colour[1] ?? 0, colour[2] ?? 0], metallic: numeric(finish, 'metallic', where), roughness: numeric(finish, 'roughness', where) };
+  return {
+    colour: [colour[0] ?? 0, colour[1] ?? 0, colour[2] ?? 0],
+    metallic: numeric(finish, 'metallic', where),
+    roughness: numeric(finish, 'roughness', where),
+    keepMaps: finish['keepMaps'] !== undefined && flag(finish, 'keepMaps', where),
+  };
 }
 
 function finished(document: Document, finish: Finish | null): void {
   if (finish === null) return;
   for (const material of document.getRoot().listMaterials()) {
+    if (!finish.keepMaps) {
+      material
+        .setBaseColorTexture(null)
+        .setMetallicRoughnessTexture(null)
+        .setEmissiveTexture(null)
+        .setEmissiveFactor([0, 0, 0]);
+    }
     material
-      .setBaseColorTexture(null)
-      .setMetallicRoughnessTexture(null)
-      .setEmissiveTexture(null)
-      .setEmissiveFactor([0, 0, 0])
       .setBaseColorFactor([finish.colour[0], finish.colour[1], finish.colour[2], 1])
       .setMetallicFactor(finish.metallic)
       .setRoughnessFactor(finish.roughness);

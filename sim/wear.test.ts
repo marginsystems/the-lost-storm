@@ -191,7 +191,7 @@ void test('the hero body brings its own hair, a hood or a helm covers it, and a 
   const hooded: readonly string[] = lookOf(content, content.player.hero.rig, base, { ...emptyEquipment(), head: item('wayfarer_hood') }).wearables;
   assert.ok(hooded.includes('leather_hood') && !hooded.includes('hair_short'));
   const helmed: readonly string[] = lookOf(content, content.player.hero.rig, base, { ...emptyEquipment(), head: item('iron_helm') }).wearables;
-  assert.ok(helmed.includes('iron_helm') && !helmed.includes('hair_short'));
+  assert.ok(helmed.includes('field_iron_helm') && !helmed.includes('hair_short'));
   const masked: readonly string[] = lookOf(content, content.player.hero.rig, base, { ...emptyEquipment(), head: item('lens_mask') }).wearables;
   assert.ok(masked.includes('lens_mask') && masked.includes('hair_short'));
 });

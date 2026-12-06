@@ -292,7 +292,12 @@
           0,
           0
         ],
-        "finish": null
+        "finish": {
+          "colour": [0.66, 0.75, 0.85],
+          "metallic": 0.62,
+          "roughness": 1,
+          "keepMaps": true
+        }
       }
     ]
   },

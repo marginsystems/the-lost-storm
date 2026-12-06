@@ -76,13 +76,13 @@
     "id": "leather_hood",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
-      "Ranger_Hood"
+      "Wayfarer_Hood"
     ],
     "region": "head",
     "covers": [
       "hair"
     ],
-    "tint": "#8a6648",
+    "tint": "#bd8859",
     "hides": []
   },
   {
@@ -167,13 +167,13 @@
     "id": "sackcloth_cowl",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
-      "Ranger_Hood"
+      "Penitent_Cowl"
     ],
     "region": "head",
     "covers": [
       "hair"
     ],
-    "tint": "#ffffff",
+    "tint": "#ded9d0",
     "hides": []
   },
   {
@@ -1167,6 +1167,24 @@
     ],
     "surfaces": {
       "plate": "wrought_helm_steel",
+      "trim": "burnished_headgear_bronze",
+      "lining": "dark_leather"
+    },
+    "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "field_iron_helm",
+    "model": "models/wear/{frame}/headgear.glb",
+    "pieces": [
+      "Iron_Helm"
+    ],
+    "region": "head",
+    "covers": [
+      "hair"
+    ],
+    "surfaces": {
+      "plate": "blackened_helm_iron",
       "trim": "burnished_headgear_bronze",
       "lining": "dark_leather"
     },
