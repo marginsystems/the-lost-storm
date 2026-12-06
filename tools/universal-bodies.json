@@ -46,7 +46,7 @@
   },
   {
     "out": "public/models/wear/man/ranger.glb",
-    "preserve": ["Traveller_Body", "Traveller_Arms", "Traveller_Collar_Skin", "Traveller_Arm_Skin", "Stormwarden_Pauldron", "Warden_Feet"],
+    "preserve": ["Traveller_Body", "Traveller_Arms", "Traveller_Collar_Skin", "Traveller_Arm_Skin", "Warden_Feet", "Warden_Legs", "Warden_Bracers"],
     "over": {
       "body": "public/models/characters/man.glb",
       "material": "skin",
@@ -193,7 +193,7 @@
   },
   {
     "out": "public/models/wear/woman/ranger.glb",
-    "preserve": ["Traveller_Body", "Traveller_Arms", "Traveller_Collar_Skin", "Traveller_Arm_Skin", "Stormwarden_Pauldron", "Warden_Feet"],
+    "preserve": ["Traveller_Body", "Traveller_Arms", "Traveller_Collar_Skin", "Traveller_Arm_Skin", "Warden_Feet", "Warden_Legs", "Warden_Bracers"],
     "over": {
       "body": "public/models/characters/woman.glb",
       "material": "skin",

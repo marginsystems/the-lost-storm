@@ -1240,7 +1240,7 @@
       "minLevel": 1,
       "visual": null,
       "wear": [
-        "tanned_gloves"
+        "tanner_gloves"
       ],
       "implicit": [
         {
@@ -1339,7 +1339,7 @@
       "minLevel": 2,
       "visual": null,
       "wear": [
-        "rough_breeches"
+        "gravedigger_breeches"
       ],
       "implicit": [
         {
@@ -3626,7 +3626,7 @@
       "minLevel": 6,
       "visual": null,
       "wear": [
-        "warden_gloves"
+        "warden_field_gloves"
       ],
       "implicit": [
         {
@@ -3725,7 +3725,7 @@
       "minLevel": 7,
       "visual": null,
       "wear": [
-        "warden_breeches"
+        "warden_field_breeches"
       ],
       "implicit": [
         {

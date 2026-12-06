@@ -204,8 +204,7 @@
       "Ranger_Body",
       "Ranger_Belt_1",
       "Ranger_Belt_2",
-      "Ranger_Arms",
-      "Ranger_Pauldron"
+      "Ranger_Arms"
     ],
     "region": "chest",
     "fit": "coat",
@@ -214,8 +213,7 @@
       "Ranger_Body": "#a98df6",
       "Ranger_Belt_1": "#a4b1c1",
       "Ranger_Belt_2": "#b4c3d2",
-      "Ranger_Arms": "#b0b9cf",
-      "Ranger_Pauldron": "#d1e4ff"
+      "Ranger_Arms": "#b0b9cf"
     },
     "hides": []
   },
@@ -241,8 +239,7 @@
       "Ranger_Body",
       "Ranger_Belt_1",
       "Ranger_Belt_2",
-      "Ranger_Arms",
-      "Stormwarden_Pauldron"
+      "Ranger_Arms"
     ],
     "region": "chest",
     "fit": "coat",
@@ -251,8 +248,7 @@
       "Ranger_Body": "#cf8291",
       "Ranger_Belt_1": "#b1a291",
       "Ranger_Belt_2": "#8c827a",
-      "Ranger_Arms": "#999597",
-      "Stormwarden_Pauldron": "#fff1cf"
+      "Ranger_Arms": "#999597"
     },
     "hides": []
   },
@@ -267,6 +263,16 @@
     "hides": []
   },
   {
+    "id": "gravedigger_breeches",
+    "model": "models/wear/{frame}/peasant.glb",
+    "pieces": [
+      "Peasant_Legs"
+    ],
+    "region": "legs",
+    "tint": "#bd8e69",
+    "hides": []
+  },
+  {
     "id": "tanned_gloves",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
@@ -277,6 +283,19 @@
       "Ranger_Arms"
     ],
     "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "tanner_gloves",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Ranger_Bracers"
+    ],
+    "region": "hands",
+    "iconWith": [
+      "Ranger_Arms"
+    ],
+    "tint": "#edb585",
     "hides": []
   },
   {
@@ -586,6 +605,16 @@
     "hides": []
   },
   {
+    "id": "warden_field_breeches",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Warden_Legs"
+    ],
+    "region": "legs",
+    "tint": "#b7c1bc",
+    "hides": []
+  },
+  {
     "id": "warden_boots",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
@@ -629,6 +658,19 @@
       "Ranger_Arms"
     ],
     "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "warden_field_gloves",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Warden_Bracers"
+    ],
+    "region": "hands",
+    "iconWith": [
+      "Ranger_Arms"
+    ],
+    "tint": "#bac4d0",
     "hides": []
   },
   {
