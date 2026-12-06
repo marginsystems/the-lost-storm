@@ -229,6 +229,38 @@ def export(name: str, parts: list[Object], directory: str) -> None:
     bpy.data.objects.remove(joined, do_unlink=True)
 
 
+def maul(name: str, head: list[Object], dark: Material, bronze: Material, leather: Material, wood: Material, directory: str) -> None:
+    export(
+        name,
+        [
+            rod("shaft", 0.024, 0.022, 1.25, 0.4, wood, 8),
+            *head,
+            box("band", (0.07, 0.19, 0.06), 0.98, bronze),
+            ball("cap", 0.035, 1.09, dark, 0.7),
+            rod("wrap", 0.028, 0.028, 0.28, -0.05, leather),
+            ball("butt", 0.032, -0.23, dark, 1.0),
+        ],
+        directory,
+    )
+
+
+def axe(name: str, profile: Sequence[Ring], steel: Material, edge: Material, dark: Material, leather: Material, wood: Material, directory: str) -> None:
+    head: float = AXE["head_z"]
+    export(
+        name,
+        [
+            rod("haft", 0.017, 0.014, 0.64, 0.17, wood, 8),
+            rod("wrap", 0.02, 0.019, 0.17, 0.0, leather, 8),
+            loft("head", profile[:3], steel),
+            loft("edge", profile[2:], edge),
+            box("poll", (0.05, 0.034, 0.062), head, dark, -0.03),
+            ball("cap", 0.02, 0.49, dark, 0.8),
+            ball("butt", 0.022, -0.15, dark, 0.9),
+        ],
+        directory,
+    )
+
+
 def build(directory: str) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     steel: Material = material("steel", STEEL, 0.95, 0.32)
@@ -295,18 +327,32 @@ def build(directory: str) -> None:
         ],
         directory,
     )
-    export(
+    maul(
         "war_maul",
         [
-            rod("shaft", 0.024, 0.022, 1.25, 0.4, wood, 8),
             box("head", (0.34, 0.17, 0.2), 0.98, dark),
             box("face_a", (0.03, 0.19, 0.22), 0.98, rust, 0.17),
             box("face_b", (0.03, 0.19, 0.22), 0.98, rust, -0.17),
-            box("band", (0.07, 0.19, 0.06), 0.98, bronze),
-            ball("cap", 0.035, 1.09, dark, 0.7),
-            rod("wrap", 0.028, 0.028, 0.28, -0.05, leather),
-            ball("butt", 0.032, -0.23, dark, 1.0),
         ],
+        dark,
+        bronze,
+        leather,
+        wood,
+        directory,
+    )
+    quarry_back: Ring = wedge(-0.151, 1.009, 0.12, 0.119)
+    quarry_face: Ring = wedge(0.151, 0.98, 0.164, 0.188)
+    maul(
+        "quarry_maul",
+        [
+            loft("head", [quarry_back, quarry_face], dark),
+            loft("face_a", [quarry_face, wedge(0.185, 0.981, 0.19, 0.245)], rust),
+            loft("face_b", [wedge(-0.185, 1.006, 0.106, 0.108), quarry_back], rust),
+        ],
+        dark,
+        bronze,
+        leather,
+        wood,
         directory,
     )
     export(
@@ -349,17 +395,34 @@ def build(directory: str) -> None:
     )
     head: float = AXE["head_z"]
     reach: float = AXE["reach"]
-    export(
+    axe(
         "hand_axe",
         [
-            rod("haft", 0.017, 0.014, 0.64, 0.17, wood, 8),
-            rod("wrap", 0.02, 0.019, 0.17, 0.0, leather, 8),
-            loft("head", [wedge(0.0, head, 0.036, 0.08), wedge(reach * 0.45, head - 0.004, 0.016, 0.075), wedge(reach * 0.8, head - 0.02, 0.008, 0.13)], steel),
-            loft("edge", [wedge(reach * 0.8, head - 0.02, 0.008, 0.13), wedge(reach, head - 0.03, 0.002, 0.19)], edge),
-            box("poll", (0.05, 0.034, 0.062), head, dark, -0.03),
-            ball("cap", 0.02, 0.49, dark, 0.8),
-            ball("butt", 0.022, -0.15, dark, 0.9),
+            wedge(0.0, head, 0.036, 0.08),
+            wedge(reach * 0.45, head - 0.004, 0.016, 0.075),
+            wedge(reach * 0.8, head - 0.02, 0.008, 0.13),
+            wedge(reach, head - 0.03, 0.002, 0.19),
         ],
+        steel,
+        edge,
+        dark,
+        leather,
+        wood,
+        directory,
+    )
+    axe(
+        "bearded_axe",
+        [
+            wedge(0.0, head, 0.036, 0.08),
+            wedge(reach * 0.45, head - 0.0165, 0.016, 0.101),
+            wedge(reach * 0.8, head - 0.048, 0.008, 0.186),
+            wedge(reach, head - 0.058, 0.002, 0.246),
+        ],
+        steel,
+        edge,
+        dark,
+        leather,
+        wood,
         directory,
     )
     crown: float = MACE["head_z"]

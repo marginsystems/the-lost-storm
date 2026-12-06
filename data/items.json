@@ -1966,7 +1966,7 @@
       "icon": "axe",
       "dropWeight": 5,
       "minLevel": 7,
-      "visual": "bearded_axe",
+      "visual": "field_bearded_axe",
       "wear": [],
       "implicit": [
         {
@@ -2347,7 +2347,7 @@
       "icon": "greatsword",
       "dropWeight": 4,
       "minLevel": 10,
-      "visual": "quarry_maul",
+      "visual": "field_quarry_maul",
       "wear": [],
       "implicit": [
         {

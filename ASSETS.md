@@ -339,6 +339,7 @@ The Crawler goes from 4,368 to 4,264 triangles. The Shade goes from 3,192 to 2,3
 
 | File | Source | Author | Licence |
 |---|---|---|---|
+| `public/models/weapons/bearded_axe.glb` | Dropped blade heel on the hand axe recipe in `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/bone_javelin.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/broadsword.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/echo_bell_staff.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
@@ -347,6 +348,7 @@ The Crawler goes from 4,368 to 4,264 triangles. The Shade goes from 3,192 to 2,3
 | `public/models/weapons/hand_axe.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/hand_crossbow.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/hex_staff.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
+| `public/models/weapons/quarry_maul.glb` | Squared striking head on the war maul recipe in `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/rusted_blade.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/sword_1h.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/tower_shield.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
