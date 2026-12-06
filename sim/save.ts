@@ -454,7 +454,7 @@ export function readSave(content: Content, value: unknown): SaveData | null {
   }
   const savedHero: unknown = value['hero'];
   const hero: string = heroOf(content, typeof savedHero === 'string' ? savedHero : null).id;
-  const appearance: HeroAppearance | undefined = plainHero(hero) ? readAppearance(value['appearance']) : undefined;
+  const appearance: HeroAppearance | undefined = plainHero(hero) ? readAppearance(value['appearance'], hero) : undefined;
   const tiers: Record<string, number> = readFlaskTiers(content, value['flaskTiers']);
   return retireUnworn(content, {
     version: SAVE_VERSION,

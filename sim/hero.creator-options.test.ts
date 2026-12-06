@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { must } from '../test/support.ts';
 import { DEFAULT_APPEARANCE } from './appearance.ts';
-import type { HeroAppearance } from './appearance.ts';
+import type { CreatorFrame, HeroAppearance } from './appearance.ts';
 import { loadContent } from './content/content.ts';
 import type { Content, ZoneDef } from './content/types.ts';
 import { heroRig } from './hero.ts';
@@ -14,19 +14,19 @@ import type { World } from './world/types.ts';
 
 const CONTENT: Content = loadContent();
 const OPENING: ZoneDef = must(CONTENT.zones.get(must(CONTENT.world.opening, 'opening id')), 'opening zone');
-const OPTIONS: readonly (readonly [number, number, string])[] = [
-  [1, 2, 'hair_cropped'],
-  [2, 3, 'hair_braid'],
-  [3, 4, 'hair_sidepart'],
-  [4, 5, 'hair_knot'],
-];
+const OPTIONS: Readonly<Record<CreatorFrame, readonly string[]>> = {
+  man: ['hair_cropped', 'hair_man_half_tie', 'hair_man_quiff', 'hair_man_low_tie', 'hair_man_long'],
+  woman: ['hair_bob', 'hair_braid', 'hair_sidepart', 'hair_knot', 'hair_woman_long'],
+};
+const FRAMES: readonly CreatorFrame[] = ['man', 'woman'];
 
-void test('both bodies keep authored hairstyle and color indices through saves and helmet changes', (): void => {
-  for (const hero of ['man', 'woman']) {
+void test('both bodies keep their own hairstyles and color indices through saves and helmet changes', (): void => {
+  for (const hero of FRAMES) {
     const rig: string = heroRig(CONTENT, hero);
     const frame: string = frameOf(CONTENT, rig);
-    for (const [hairStyle, color, hair] of OPTIONS) {
-      const appearance: HeroAppearance = { ...DEFAULT_APPEARANCE, hairStyle, skinTone: color, hairColor: color, eyeColor: color };
+    for (const [index, hair] of OPTIONS[hero].entries()) {
+      const hairStyle: number = index + 1;
+      const appearance: HeroAppearance = { ...DEFAULT_APPEARANCE, hairStyle, skinTone: hairStyle, hairColor: hairStyle, eyeColor: hairStyle };
       const world: World = createWorld(CONTENT, { hero, seed: 3, save: null, opening: true });
       stepWorld(world, [{ type: 'hero', hero, appearance }], 0);
       const save = must(readSave(CONTENT, structuredClone(toSave(world))), 'saved character');

@@ -900,6 +900,94 @@
     "wakeLamps": 0.45
   },
   {
+    "id": "hair_man_half_tie",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Hair_Man_TiedUp"
+    ],
+    "region": "hair",
+    "tint": "#674c39",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "hair_man_quiff",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Hair_Man_SidePart"
+    ],
+    "region": "hair",
+    "tint": "#5c4332",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "hair_man_low_tie",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Hair_Man_LowTie"
+    ],
+    "region": "hair",
+    "tint": "#5e493c",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "hair_man_long",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Hair_Man_Long"
+    ],
+    "region": "hair",
+    "tint": "#604737",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "hair_woman_long",
+    "model": "models/wear/woman/hair.glb",
+    "pieces": [
+      "Hair_Woman_Long"
+    ],
+    "region": "hair",
+    "tint": "#593e32",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "beard_stubble",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Beard_Stubble"
+    ],
+    "region": "beard",
+    "tint": "#594339",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "beard_short",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Beard_Short"
+    ],
+    "region": "beard",
+    "tint": "#614538",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "beard_full",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Hair_Beard"
+    ],
+    "region": "beard",
+    "tint": "#664b3c",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
     "id": "undertunic",
     "model": "models/wear/{frame}/peasant.glb",
     "pieces": [
@@ -948,7 +1036,9 @@
       "Lens_Mask"
     ],
     "region": "head",
-    "covers": [],
+    "covers": [
+      "beard"
+    ],
     "surfaces": {
       "plate": "mask_porcelain",
       "trim": "burnished_headgear_bronze",
@@ -965,7 +1055,9 @@
       "Slit_Mask"
     ],
     "region": "head",
-    "covers": [],
+    "covers": [
+      "beard"
+    ],
     "surfaces": {
       "plate": "mask_iron",
       "lining": "dark_leather"
@@ -1013,7 +1105,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1041,7 +1134,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1055,7 +1149,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1069,7 +1164,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1083,7 +1179,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1097,7 +1194,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1111,7 +1209,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1125,7 +1224,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1139,7 +1239,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1153,7 +1254,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1167,7 +1269,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1186,7 +1289,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {
       "01___Default": "stormcrest_steel",

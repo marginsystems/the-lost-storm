@@ -108,7 +108,7 @@ export function createAppearanceMaterials(initial: HeroAppearance = DEFAULT_APPE
       let kind: TintTarget['kind'];
       if (material.name === 'skin') kind = 'skin';
       else if (material.name === 'brows') kind = 'brow';
-      else if (region === 'hair' && (material.name === 'MI_Hair_1' || material.name === 'MI_Hair_2')) kind = 'hair';
+      else if ((region === 'hair' || region === 'beard') && (material.name === 'MI_Hair_1' || material.name === 'MI_Hair_2')) kind = 'hair';
       else return;
       const target: TintTarget = { base: material.color.clone(), kind };
       targets.set(material, target);

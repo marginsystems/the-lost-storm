@@ -9,6 +9,8 @@ void test('the added swatches tint skin, either hair material, brows and the iri
     new MeshStandardMaterial({ name, color: '#a28261' }));
   const appearance = createAppearanceMaterials();
   for (const material of materials) appearance.add(material, 'hair');
+  const beard: MeshStandardMaterial = new MeshStandardMaterial({ name: 'MI_Hair_1', color: '#a28261' });
+  appearance.add(beard, 'beard');
   const shader: AppearanceShader = { uniforms: {}, fragmentShader: ShaderLib.standard.fragmentShader };
   appearance.bindEyes(shader);
   const iris: unknown = shader.uniforms['uHeroIris']?.value;
@@ -18,6 +20,7 @@ void test('the added swatches tint skin, either hair material, brows and the iri
   const first: readonly string[] = materials.map((material: MeshStandardMaterial): string => material.color.getHexString());
   const firstIris: Vector4 = iris.clone();
   assert.ok(first.every((color: string): boolean => color !== 'a28261'));
+  assert.equal(beard.color.getHexString(), first[1]);
   assert.equal(firstIris.w, 1);
 
   appearance.set({ ...DEFAULT_APPEARANCE, skinTone: 5, hairColor: 5, eyeColor: 5 });
@@ -27,5 +30,6 @@ void test('the added swatches tint skin, either hair material, brows and the iri
 
   appearance.set(DEFAULT_APPEARANCE);
   assert.ok(materials.every((material: MeshStandardMaterial): boolean => material.color.getHexString() === 'a28261'));
+  assert.equal(beard.color.getHexString(), 'a28261');
   assert.equal(iris.w, 0);
 });

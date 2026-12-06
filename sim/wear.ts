@@ -2,7 +2,7 @@ import type { Content, ItemBaseDef, ItemSlot, MonsterDef, NpcDef, WearableDef, W
 import { ITEM_SLOTS } from './content/types.ts';
 import { heroRig } from './hero.ts';
 import type { HeroAppearance } from './appearance.ts';
-import { CREATOR_HAIR } from './appearance.ts';
+import { CREATOR_BEARD, CREATOR_HAIR, plainHero } from './appearance.ts';
 
 export interface WornBase {
   readonly base: string;
@@ -88,8 +88,13 @@ export function hiddenBodyParts(content: Content, wearableIds: readonly string[]
 
 export function heroBase(content: Content, rig: string, appearance?: HeroAppearance): readonly string[] {
   const base: readonly string[] = content.rigs.get(rig)?.base ?? [];
-  const hair: string | undefined = appearance === undefined ? undefined : CREATOR_HAIR[appearance.hairStyle - 1]?.id;
-  return hair === undefined ? base : [...base, hair];
+  if (appearance === undefined) return base;
+  const frame: string = frameOf(content, rig);
+  if (!plainHero(frame)) return base;
+  const hair: string | undefined = CREATOR_HAIR[frame][appearance.hairStyle - 1]?.id;
+  const beard: string | undefined = frame === 'man' ? CREATOR_BEARD[(appearance.beardStyle ?? 0) - 1]?.id : undefined;
+  const styled: readonly string[] = hair === undefined ? base : [...base, hair];
+  return beard === undefined ? styled : [...styled, beard];
 }
 
 export function lookOf(content: Content, rig: string, base: readonly string[], equipped: WornBases | null): Look {

@@ -1,10 +1,10 @@
 import { mountThresholdBloom } from '../dither/mount.ts';
 import { el, label, setAttr, setClass, setData, setText, setVar } from '../hud/dom.ts';
-import type { HeroAppearance } from '../../sim/appearance.ts';
+import type { CreatorFrame, HeroAppearance } from '../../sim/appearance.ts';
 import { createCharacterCreator } from './character-creator.ts';
 import type { CharacterCreator } from './character-creator.ts';
 import { creatorFrame } from './character-creator-model.ts';
-import type { CreatorDraft, CreatorFrame } from './character-creator-model.ts';
+import type { CreatorDraft } from './character-creator-model.ts';
 import { createCharacterStrip } from './character-strip.ts';
 import type { CharacterStrip } from './character-strip.ts';
 import { deleteWording, STRIP_TEXT } from './character-strip-model.ts';

@@ -1,10 +1,10 @@
-import { APPEARANCE_LIMITS, CREATOR_HAIR, DEFAULT_APPEARANCE } from '../../sim/appearance.ts';
-import type { HeroAppearance } from '../../sim/appearance.ts';
+import { APPEARANCE_LIMITS, CREATOR_BEARD, CREATOR_HAIR, DEFAULT_APPEARANCE } from '../../sim/appearance.ts';
+import type { CreatorFrame, HeroAppearance } from '../../sim/appearance.ts';
 import { el, setText, setVar } from '../hud/dom.ts';
 import { EYE_SWATCHES, HAIR_SWATCHES, SKIN_SWATCHES } from '../render/hero-appearance.ts';
 import type { AppearanceSwatch } from '../render/hero-appearance.ts';
-import { nextHairStyle } from './character-creator-model.ts';
-import type { CreatorDraft, CreatorFrame } from './character-creator-model.ts';
+import { nextStyle } from './character-creator-model.ts';
+import type { CreatorDraft } from './character-creator-model.ts';
 
 interface FrameOption {
   readonly value: CreatorFrame;
@@ -72,13 +72,26 @@ function swatchField(parent: HTMLElement, palette: Palette, onPick: (key: Swatch
   return { key: palette.key, inputs };
 }
 
-function stepButton(parent: HTMLElement, glyph: string, title: string, go: () => void): HTMLButtonElement {
+function stepButton(parent: HTMLElement, glyph: string, title: string, go: () => void): void {
   const button: HTMLButtonElement = el('button', 'creator-step', parent);
   button.type = 'button';
   button.textContent = glyph;
   button.setAttribute('aria-label', title);
   button.addEventListener('click', go);
-  return button;
+}
+
+function styleStepper(parent: HTMLElement, option: string, step: (change: -1 | 1) => void): HTMLSpanElement {
+  const stepper: HTMLDivElement = el('div', 'creator-stepper', parent);
+  stepButton(stepper, '‹', `Previous ${option}`, (): void => step(-1));
+  const label: HTMLSpanElement = el('span', 'creator-hairstyle', stepper);
+  label.setAttribute('aria-live', 'polite');
+  stepButton(stepper, '›', `Next ${option}`, (): void => step(1));
+  stepper.addEventListener('keydown', (event: KeyboardEvent): void => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    step(event.key === 'ArrowLeft' ? -1 : 1);
+  });
+  return label;
 }
 
 export function createCharacterCreator(parent: HTMLElement, preview: (draft: CreatorDraft, loadFrame: boolean) => void): CharacterCreator {
@@ -122,18 +135,12 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
   el('span', '', scale).textContent = 'Fuller';
 
   const styles: HTMLFieldSetElement = field(controls, 'Hairstyle', 'creator-styles');
-  const stepper: HTMLDivElement = el('div', 'creator-stepper', styles);
-  const step = (change: -1 | 1): void => {
-    if (draft !== null) changeAppearance({ hairStyle: nextHairStyle(draft.appearance.hairStyle, change) });
-  };
-  stepButton(stepper, '‹', 'Previous hairstyle', (): void => step(-1));
-  const hairStyle: HTMLSpanElement = el('span', 'creator-hairstyle', stepper);
-  hairStyle.setAttribute('aria-live', 'polite');
-  stepButton(stepper, '›', 'Next hairstyle', (): void => step(1));
-  stepper.addEventListener('keydown', (event: KeyboardEvent): void => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    step(event.key === 'ArrowLeft' ? -1 : 1);
+  const hairStyle: HTMLSpanElement = styleStepper(styles, 'hairstyle', (change: -1 | 1): void => {
+    if (draft !== null) changeAppearance({ hairStyle: nextStyle(draft.appearance.hairStyle, change, CREATOR_HAIR[draft.frame]) });
+  });
+  const beards: HTMLFieldSetElement = field(controls, 'Beard', 'creator-beards');
+  const beardStyle: HTMLSpanElement = styleStepper(beards, 'beard', (change: -1 | 1): void => {
+    if (draft?.frame === 'man') changeAppearance({ beardStyle: nextStyle(draft.appearance.beardStyle ?? 0, change, CREATOR_BEARD) });
   });
 
   const swatches: readonly SwatchField[] = PALETTES.map((palette: Palette): SwatchField => swatchField(controls, palette, (key: SwatchKey, index: number): void => changeAppearance({ [key]: index })));
@@ -147,7 +154,9 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     value.value = neutral ? 'Neutral' : range.value;
     const direction: string = current.appearance.physique < DEFAULT_APPEARANCE.physique ? 'Lean' : 'Fuller';
     range.setAttribute('aria-valuetext', neutral ? `Neutral, ${range.value}` : `${direction}, ${range.value}`);
-    setText(hairStyle, CREATOR_HAIR[current.appearance.hairStyle - 1]?.label ?? 'Original', hairStyle.textContent !== '');
+    setText(hairStyle, CREATOR_HAIR[current.frame][current.appearance.hairStyle - 1]?.label ?? 'Original', hairStyle.textContent !== '');
+    beards.hidden = current.frame !== 'man';
+    setText(beardStyle, CREATOR_BEARD[(current.appearance.beardStyle ?? 0) - 1]?.label ?? 'Clean Shaven', beardStyle.textContent !== '');
     for (const group of swatches) {
       group.inputs.forEach((input: HTMLInputElement, index: number): void => { input.checked = current.appearance[group.key] === index; });
     }

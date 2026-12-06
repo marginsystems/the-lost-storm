@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { creatorFrame, nextHairStyle } from './character-creator-model.ts';
+import { CREATOR_BEARD, CREATOR_HAIR, type CreatorStyle } from '../../sim/appearance.ts';
+import { creatorFrame, nextStyle } from './character-creator-model.ts';
 import type { HeroChoice, HeroOption } from './hero-choice.ts';
 
 const OPTIONS: readonly HeroOption[] = [
@@ -29,7 +30,12 @@ void test('existing characters and legacy frames retain the ordinary lobby', ():
   assert.equal(creatorFrame(choosing('man', OPTIONS.slice(0, 1)), false), null);
 });
 
-void test('either direction wraps through all five hairstyles without leaving the supported range', (): void => {
-  assert.deepEqual([0, 1, 2, 3, 4].map((value: number): number => nextHairStyle(value, 1)), [1, 2, 3, 4, 0]);
-  assert.deepEqual([0, 1, 2, 3, 4].map((value: number): number => nextHairStyle(value, -1)), [4, 0, 1, 2, 3]);
+void test('each body cycles through its hairstyles and the beard selector wraps through clean shaven', (): void => {
+  const hair: readonly (readonly CreatorStyle[])[] = [CREATOR_HAIR.man, CREATOR_HAIR.woman];
+  for (const styles of hair) {
+    assert.deepEqual([0, 1, 2, 3, 4, 5].map((value: number): number => nextStyle(value, 1, styles)), [1, 2, 3, 4, 5, 0]);
+    assert.deepEqual([0, 1, 2, 3, 4, 5].map((value: number): number => nextStyle(value, -1, styles)), [5, 0, 1, 2, 3, 4]);
+  }
+  assert.deepEqual([0, 1, 2, 3].map((value: number): number => nextStyle(value, 1, CREATOR_BEARD)), [1, 2, 3, 0]);
+  assert.deepEqual([0, 1, 2, 3].map((value: number): number => nextStyle(value, -1, CREATOR_BEARD)), [3, 0, 1, 2]);
 });

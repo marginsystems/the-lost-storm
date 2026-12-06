@@ -24,7 +24,7 @@ export function chooseHero(world: World, id: string, appearance?: HeroAppearance
   const wanted: HeroDef | undefined = world.content.player.heroes.find((hero: HeroDef): boolean => hero.id === id);
   if (wanted === undefined || !heroOpen(world.player)) return false;
   const player: PlayerState = world.player;
-  const chosen: HeroAppearance | undefined = plainHero(wanted.id) ? readAppearance(appearance) : undefined;
+  const chosen: HeroAppearance | undefined = plainHero(wanted.id) ? readAppearance(appearance, wanted.id) : undefined;
   if (player.hero === wanted.id && chosen === undefined) return true;
   if (player.hero !== wanted.id) delete player.appearance;
   player.hero = wanted.id;
