@@ -9,7 +9,7 @@ export const BALANCE_PARTS: readonly (keyof RawContent)[] = ['skills', 'monsters
 
 export const ZONE_BALANCE: readonly string[] = ['id', 'kind', 'level', 'levelUpTo', 'packs', 'packReturn', 'moments', 'ranks', 'surge', 'exits'];
 
-export const PRESENTATION_KEYS: ReadonlySet<string> = new Set<string>(['name', 'description', 'title', 'text', 'label', 'icon', 'visual', 'wear', 'wornModel', 'ground', 'marker', 'color', 'tint', 'vfx', 'voice']);
+export const PRESENTATION_KEYS: ReadonlySet<string> = new Set<string>(['name', 'description', 'title', 'text', 'label', 'icon', 'visual', 'wear', 'wearByRig', 'wornModel', 'ground', 'marker', 'color', 'tint', 'vfx', 'voice']);
 
 function zoneBalance(zone: unknown): unknown {
   if (!isFields(zone)) return zone;

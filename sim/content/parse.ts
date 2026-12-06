@@ -515,6 +515,10 @@ export function contentProblems(content: Content): string[] {
   }
   for (const base of content.itemBases.values()) {
     need((base.slot !== null && WORN_SLOTS.has(base.slot)) === (base.material !== null), `item ${base.id} in slot ${base.slot ?? 'none'} ${base.material === null ? 'needs a material' : 'cannot have a material'}`);
+    for (const [rigId, wearableIds] of base.wearByRig ?? []) {
+      need(content.rigs.has(rigId), `item ${base.id} overrides wear for unknown rig ${rigId}`);
+      wears(`item ${base.id} on ${rigId}`, rigId, wearableIds);
+    }
   }
   for (const [body, layer] of content.baseLayers) {
     const rigDef: RigDef | undefined = [...content.rigs.values()].find((candidate: RigDef): boolean => candidate.url === body);

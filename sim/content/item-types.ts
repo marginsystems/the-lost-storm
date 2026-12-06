@@ -60,6 +60,7 @@ export interface ItemBaseDef {
   readonly implicit: readonly StatMod[];
   readonly visual: string | null;
   readonly wear: readonly string[];
+  readonly wearByRig?: ReadonlyMap<string, readonly string[]>;
   readonly wornModel: boolean;
   readonly ground: GroundLook;
   readonly power: PowerDef | null;

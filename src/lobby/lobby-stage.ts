@@ -2,8 +2,9 @@ import type { AnimationClip, Group, WebGLProgramParametersWithUniforms, WebGLRen
 import { AdditiveBlending, Color, DataTexture, Fog, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RGBAFormat, Scene, Vector2, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { Content, SurfaceDef } from '../../sim/content/types.ts';
+import type { Content, HeroDef, SurfaceDef } from '../../sim/content/types.ts';
 import type { HeroAppearance } from '../../sim/appearance.ts';
+import { plainHero } from '../../sim/appearance.ts';
 import type { Look } from '../../sim/wear.ts';
 import { heroBase, lookOf } from '../../sim/wear.ts';
 import type { Equipment } from '../../sim/world/types.ts';
@@ -42,6 +43,7 @@ import { createBrowserTimers } from '../browser-timers.ts';
 import { placedWithin, unwarm, WARM_UP } from '../render/warm-up.ts';
 import { footing, lowestOf } from './foot-plant.ts';
 import type { Footing } from './foot-plant.ts';
+import { REDUCED_MOTION } from '../render/effect-kit.ts';
 
 export const LOBBY_STAGE = {
   background: 0x05070b,
@@ -238,6 +240,7 @@ function take(event: Event): void {
 }
 
 export function createLobbyStage(content: Content, library: CharacterLibrary, loader: GLTFLoader, pacer: FramePacer, random: () => number = Math.random): LobbyStage {
+  const motion: MediaQueryList = window.matchMedia(REDUCED_MOTION);
   const set: LobbySet = pickSet(LOBBY_SETS, window.location.search);
   const mounds: readonly Mound[] = setMounds(set);
   const scene: Scene = new Scene();
@@ -395,7 +398,8 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       hero.root.removeFromParent();
       hero.dispose();
     }
-    const made: RigInstance = instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather: true, ...(look.appearance === undefined ? {} : { appearance: look.appearance }) });
+    const secondaryMotion: boolean = content.player.heroes.some((entry: HeroDef): boolean => entry.rig === look.rig && plainHero(entry.id));
+    const made: RigInstance = instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather: true, secondaryMotion, ...(look.appearance === undefined ? {} : { appearance: look.appearance }) });
     made.root.rotation.y = LOBBY_STAGE.facing;
     castShadows(made.root);
     const roles: BodyRoles = bodyRoles(loaded.def.bodyParts);
@@ -487,6 +491,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       if (hero !== null) {
         hero.mixer.update(dt);
         life?.step(dt);
+        hero.stepSecondaryMotion?.(dt, 0, 0, motion.matches);
         hero.stepWear(dt);
         hero.root.rotation.y = LOBBY_STAGE.facing;
       }

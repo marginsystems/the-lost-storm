@@ -1,4 +1,4 @@
-import type { BufferGeometry, IUniform, Material, Object3D, Quaternion } from 'three';
+import type { Bone, BufferGeometry, IUniform, Material, Object3D, Quaternion } from 'three';
 import { AnimationMixer, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PropertyBinding, SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { boundSkins, disposeSkeletons, shareSkeletons } from './skeletons.ts';
@@ -6,6 +6,7 @@ import { poseOncePerTick } from '../three-kit/pose-once.ts';
 import { quietBones } from '../three-kit/quiet-bones.ts';
 import type { RigDef, RigSocket, WearAccent, WearableDef } from '../../sim/content/types.ts';
 import type { HeroAppearance } from '../../sim/appearance.ts';
+import { bodyProportions } from '../../sim/appearance.ts';
 import { wearKey } from '../../sim/wear.ts';
 import { CHARACTER_INSIDE } from './character-inside.ts';
 import { markUniforms, WEAR_MARK_HEADER, WEAR_MARK_LIGHT, wearAccentFor } from './wear-accent.ts';
@@ -26,6 +27,7 @@ import type { CasterCache, CasterPiece, CasterRange } from './shadow-caster.ts';
 import { casterGeometry, castsTogether, createCasterCache, createShadowCaster, fitCaster } from './shadow-caster.ts';
 import { createAppearanceMaterials, hasCustomIris, type AppearanceMaterials } from './hero-appearance.ts';
 import { createHeroPhysique, type HeroPhysique } from './hero-physique.ts';
+import { createHeroSecondaryMotion, type HeroSecondaryMotion } from './hero-secondary-motion.ts';
 
 export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
 export { forgetModel, hasWear, loadCharacters, loadKeptModel, loadModel, loadNeeds, loadRemainingCharacters, usePrivateClips } from './character-library.ts';
@@ -36,6 +38,7 @@ export interface RigLook {
   readonly ghost: GhostUniforms | null;
   readonly feather: boolean;
   readonly appearance?: HeroAppearance;
+  readonly secondaryMotion?: boolean;
 }
 
 export interface RigInstance {
@@ -50,7 +53,7 @@ export interface RigInstance {
   stance(): StanceClipSet | null;
   setWear(wearableIds: readonly string[], hiddenParts: readonly string[]): void;
   setAppearance(appearance: HeroAppearance): void;
-  stepPhysique?(this: void, dt: number, intensity: number, reduced?: boolean): void;
+  stepSecondaryMotion?(this: void, dt: number, gait: number, turn: number | null, reduced?: boolean): void;
   stepWear(dt: number): void;
   sharedLook(): boolean;
   setFlash(color: Color, amount: number): void;
@@ -250,7 +253,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const skinTint: string = skinOf(look.tint, def.skin);
   const selected: HeroAppearance | undefined = look.ghost === null ? look.appearance : undefined;
   const appearance: AppearanceMaterials | undefined = selected === undefined ? undefined : createAppearanceMaterials(selected);
-  const physique: HeroPhysique | null = selected === undefined ? null : createHeroPhysique(def.frame, selected.physique);
+  const physique: HeroPhysique | null = selected === undefined ? null : createHeroPhysique(def.frame, bodyProportions(selected));
   const rests: RestLooks | null = share && look.ghost === null && appearance === undefined ? new Map<Material, Material>() : null;
   const looks: MeshLooks = createMeshLooks(rests ?? new Map<Material, Material>());
   const keepMeshes = (branch: Object3D): void => {
@@ -293,6 +296,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const bodies: BodyMesh[] = skinnedMeshes(model).flatMap((mesh: SkinnedMesh): BodyMesh[] => (Array.isArray(mesh.material) ? [] : [{ mesh, skin: mesh.material }]));
   if (physique !== null) for (const body of bodies) physique.attach(body.mesh);
   const anchor: SkinnedMesh | undefined = bodies[0]?.mesh;
+  const head: Bone | undefined = anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === def.bodyParts['head']?.[0]);
+  const secondary: HeroSecondaryMotion | null = look.secondaryMotion === true && look.ghost === null ? createHeroSecondaryMotion(def.frame, head) : null;
+  const neutralGeometry = (mesh: SkinnedMesh): BufferGeometry => physique?.source(mesh) ?? mesh.geometry;
   const caster: SkinnedMesh | null = shadows === 'together' && anchor !== undefined ? createShadowCaster(anchor) : null;
   let castKey: string | null = null;
   if (caster !== null && anchor !== undefined) (anchor.parent ?? model).add(caster);
@@ -316,12 +322,12 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     castKey = key;
     const cast: BodyMesh[] = bodies.filter((body: BodyMesh): boolean => castsTogether(body.mesh.geometry) && shownWithin(body.mesh, model));
     for (const body of cast) body.mesh.castShadow = false;
-    const pieces: CasterPiece[] = cast.map((body: BodyMesh): CasterPiece => ({ geometry: body.mesh.geometry, bindMatrix: body.mesh.bindMatrix, ranges: shownRanges(body) }));
+    const pieces: CasterPiece[] = cast.map((body: BodyMesh): CasterPiece => ({ geometry: neutralGeometry(body.mesh), bindMatrix: body.mesh.bindMatrix, ranges: shownRanges(body) }));
     for (const piece of worn.values()) {
       for (const mesh of piece.meshes) {
         if (!castsTogether(mesh.geometry)) continue;
         mesh.castShadow = false;
-        pieces.push({ geometry: mesh.geometry, bindMatrix: mesh.bindMatrix, ranges: null });
+        pieces.push({ geometry: neutralGeometry(mesh), bindMatrix: mesh.bindMatrix, ranges: null });
       }
     }
     physique?.detach(caster);
@@ -347,6 +353,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const drop = (piece: WornPiece): void => {
     for (const mesh of piece.meshes) {
       looks.forget(mesh);
+      secondary?.detach(mesh);
       physique?.detach(mesh);
       mesh.removeFromParent();
     }
@@ -374,6 +381,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       mesh.bind(skinAnchor.skeleton, skinAnchor.bindMatrix);
       mesh.boundingSphere = skinAnchor.boundingSphere.clone();
       physique?.attach(mesh);
+      secondary?.attach(mesh, wearable.def.region, neutralGeometry(mesh));
       (skinAnchor.parent ?? model).add(mesh);
       if (rests !== null) looks.keep(mesh);
       piece.meshes.push(mesh);
@@ -524,9 +532,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     },
     setAppearance(next: HeroAppearance): void {
       appearance?.set(next);
-      physique?.set(next.physique);
+      physique?.set(bodyProportions(next));
     },
-    ...(physique === null ? {} : { stepPhysique: physique.step }),
+    ...(secondary === null ? {} : { stepSecondaryMotion: secondary.step }),
     stepWear(dt: number): void {
       stepWearing(dt);
       stepPlanting(dt);
@@ -564,6 +572,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       glow.rankRim.value.copy(color).multiplyScalar(amount);
     },
     dispose(): void {
+      secondary?.dispose();
       physique?.dispose();
       if (castKey !== null) castersOf(rig).leave(castKey);
       castKey = null;

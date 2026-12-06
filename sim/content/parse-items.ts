@@ -79,6 +79,7 @@ function weaponKind(source: Fields, slot: ItemSlot | null, where: string): Weapo
 export function itemBase(value: unknown, where: string): ItemBaseDef {
   const source: Fields = fields(value, where);
   const slot: ItemSlot | null = source['slot'] === null ? null : choice(source, 'slot', ITEM_SLOTS, where);
+  const rigs: Fields | undefined = source['wearByRig'] === undefined ? undefined : fields(source['wearByRig'], `${where}.wearByRig`);
   return {
     id: text(source, 'id', where),
     name: text(source, 'name', where),
@@ -94,6 +95,7 @@ export function itemBase(value: unknown, where: string): ItemBaseDef {
     implicit: each(source['implicit'], `${where}.implicit`, statMod),
     visual: nullableText(source, 'visual', where),
     wear: textList(source, 'wear', where),
+    ...(rigs === undefined ? {} : { wearByRig: new Map(Object.keys(rigs).map((rig: string): [string, readonly string[]] => [rig, textList(rigs, rig, `${where}.wearByRig`)])) }),
     wornModel: source['wornModel'] === undefined ? true : flag(source, 'wornModel', where),
     ground: source['ground'] === undefined ? genericLook(slot) : groundLook(source['ground'], `${where}.ground`),
     power: power(source['power'], `${where}.power`),

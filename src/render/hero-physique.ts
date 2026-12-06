@@ -1,35 +1,74 @@
-import type { BufferGeometry, SkinnedMesh } from 'three';
-import { BufferAttribute, Sphere } from 'three';
+import type { BufferGeometry, InterleavedBufferAttribute, SkinnedMesh } from 'three';
+import { BufferAttribute, DynamicDrawUsage, Sphere } from 'three';
+import { BODY_PARTS, NEUTRAL_PROPORTION } from '../../sim/appearance.ts';
+import type { BodyPart, BodyProportions, CreatorFrame } from '../../sim/appearance.ts';
+import { shareWearGeometry } from './wearables.ts';
 
-const PHYSIQUE = {
-  neutral: 50,
-  chestSide: [0.09, 0.19],
-  chestFront: [0.03, 0.124],
-  thighHeight: [0.68, 0.87, 1.06],
-  thighSide: [0.02, 0.07],
-  thighCentre: 0.1,
-  thighWidth: 0.065,
-  thighDepth: 0.052,
-  thighBack: 0.035,
-  motionLift: 0.009,
-  motionDepth: 0.004,
-  motionEase: 12,
-  motionStill: 0.001,
-  motionRate: 13,
-  motionPace: 9,
-  motionBase: 0.65,
-  bounds: 0.06,
-  man: { chestHeight: [1.17, 1.37, 1.53], chestDepth: 0.025, chestWidth: 0.075 },
-  woman: { chestHeight: [1.16, 1.34, 1.49], chestDepth: 0.045, chestWidth: 0.055 },
+interface FrameShape {
+  readonly shoulderY: readonly [number, number, number];
+  readonly shoulderX: readonly [number, number, number, number];
+  readonly chestY: readonly [number, number, number];
+  readonly waistY: readonly [number, number, number];
+  readonly hipY: readonly [number, number, number];
+  readonly armX: readonly [number, number, number, number];
+  readonly armZ: number;
+  readonly legX: number;
+}
+
+const FRAME: Readonly<Record<CreatorFrame, FrameShape>> = {
+  man: {
+    shoulderY: [1.30, 1.455, 1.60],
+    shoulderX: [0.10, 0.195, 0.23, 0.46],
+    chestY: [1.21, 1.365, 1.49],
+    waistY: [1.035, 1.205, 1.335],
+    hipY: [0.86, 1.03, 1.19],
+    armX: [0.205, 0.33, 0.46, 0.655],
+    armZ: -0.065,
+    legX: 0.091,
+  },
+  woman: {
+    shoulderY: [1.27, 1.418, 1.57],
+    shoulderX: [0.085, 0.155, 0.20, 0.41],
+    chestY: [1.175, 1.325, 1.465],
+    waistY: [1.005, 1.155, 1.29],
+    hipY: [0.84, 1.013, 1.15],
+    armX: [0.175, 0.29, 0.41, 0.615],
+    armZ: -0.054,
+    legX: 0.111,
+  },
+};
+
+const SHAPE = {
+  bounds: 0.065,
+  shoulderSpan: 0.029,
+  torsoX: [0.155, 0.24],
+  torsoZ: -0.045,
+  chestWidth: 0.12,
+  chestDepth: 0.065,
+  waistWidth: 0.19,
+  waistDepth: 0.17,
+  hipWidth: 0.14,
+  hipDepth: 0.11,
+  armWidth: 0.23,
+  legY: [0.30, 0.59, 0.88, 1.045],
+  legSide: [0.015, 0.071],
+  legWidth: 0.20,
+  legDepth: 0.19,
 } as const;
 
-type Frame = 'man' | 'woman';
+type Attribute = BufferAttribute | InterleavedBufferAttribute;
+
+interface ShapedMesh {
+  readonly source: BufferGeometry;
+  readonly rest: Attribute;
+  readonly position: BufferAttribute;
+}
 
 export interface HeroPhysique {
   attach(mesh: SkinnedMesh): void;
   detach(mesh: SkinnedMesh): void;
-  set(value: number): void;
-  step(this: void, dt: number, intensity: number, reduced?: boolean): void;
+  source(mesh: SkinnedMesh): BufferGeometry;
+  set(value: BodyProportions): void;
   dispose(): void;
 }
 
@@ -42,103 +81,98 @@ function band(lo: number, middle: number, hi: number, value: number): number {
   return smooth(lo, middle, value) * (1 - smooth(middle, hi, value));
 }
 
-function shapeOf(source: BufferGeometry, frame: Frame): BufferGeometry | null {
-  const position = source.attributes['position'];
-  if (position === undefined || Object.keys(source.morphAttributes).length > 0) return null;
-  const size: (typeof PHYSIQUE)[Frame] = PHYSIQUE[frame];
-  const [lowerChest, chestCentre, upperChest] = size.chestHeight;
-  const shape: Float32Array = new Float32Array(position.count * 3);
-  const sway: Float32Array = new Float32Array(position.count * 3);
-  let shaped: boolean = false;
-  for (let vertex: number = 0; vertex < position.count; vertex += 1) {
-    const x: number = position.getX(vertex);
-    const y: number = position.getY(vertex);
-    const z: number = position.getZ(vertex);
+function plateau(lo: number, start: number, end: number, hi: number, value: number): number {
+  return smooth(lo, start, value) * (1 - smooth(end, hi, value));
+}
+
+function amount(value: number): number {
+  return Math.min(1, Math.max(-1, (value - NEUTRAL_PROPORTION) / NEUTRAL_PROPORTION));
+}
+
+function weights(values: BodyProportions): BodyProportions {
+  return {
+    shoulders: amount(values.shoulders),
+    chest: amount(values.chest),
+    waist: amount(values.waist),
+    hips: amount(values.hips),
+    arms: amount(values.arms),
+    legs: amount(values.legs),
+  };
+}
+
+function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProportions): void {
+  for (let vertex: number = 0; vertex < rest.count; vertex += 1) {
+    const x: number = rest.getX(vertex);
+    const y: number = rest.getY(vertex);
+    const z: number = rest.getZ(vertex);
     const across: number = Math.abs(x);
-    const chest: number = band(lowerChest, chestCentre, upperChest, y) * (1 - smooth(...PHYSIQUE.chestSide, across)) * smooth(...PHYSIQUE.chestFront, z);
-    const thigh: number = band(...PHYSIQUE.thighHeight, y) * smooth(...PHYSIQUE.thighSide, across);
-    if (chest === 0 && thigh === 0) continue;
-    shaped = true;
-    const offset: number = vertex * 3;
-    shape[offset] = x * size.chestWidth * chest + (x - Math.sign(x) * PHYSIQUE.thighCentre) * PHYSIQUE.thighWidth * thigh;
-    shape[offset + 2] = size.chestDepth * chest + (z + PHYSIQUE.thighBack) * PHYSIQUE.thighDepth * thigh;
-    sway[offset + 1] = PHYSIQUE.motionLift * chest;
-    sway[offset + 2] = PHYSIQUE.motionDepth * chest;
+    const sign: number = Math.sign(x);
+    const torso: number = 1 - smooth(...SHAPE.torsoX, across);
+    const depth: number = z - SHAPE.torsoZ;
+    const shoulder: number = w.shoulders * band(...frame.shoulderY, y) * plateau(...frame.shoulderX, across);
+    const chest: number = w.chest * band(...frame.chestY, y) * torso;
+    const waist: number = w.waist * band(...frame.waistY, y) * torso;
+    const hip: number = w.hips * band(...frame.hipY, y) * torso;
+    const arm: number = w.arms * plateau(...frame.armX, across) * band(frame.shoulderY[0], frame.shoulderY[1], frame.shoulderY[2], y);
+    const leg: number = w.legs * plateau(...SHAPE.legY, y) * smooth(...SHAPE.legSide, across);
+    position.setXYZ(
+      vertex,
+      x + sign * SHAPE.shoulderSpan * shoulder + x * (SHAPE.chestWidth * chest + SHAPE.waistWidth * waist + SHAPE.hipWidth * hip)
+        + (x - sign * frame.legX) * SHAPE.legWidth * leg,
+      y + (y - frame.shoulderY[1]) * SHAPE.armWidth * arm,
+      z + depth * (SHAPE.chestDepth * chest + SHAPE.waistDepth * waist + SHAPE.hipDepth * hip + SHAPE.legDepth * leg)
+        + (z - frame.armZ) * SHAPE.armWidth * arm,
+    );
   }
-  if (!shaped) return null;
-  const geometry: BufferGeometry = source.clone();
-  geometry.morphAttributes.position = [new BufferAttribute(shape, 3), new BufferAttribute(sway, 3)];
-  geometry.morphTargetsRelative = true;
-  return geometry;
+  position.needsUpdate = true;
 }
 
-function buildOf(value: number): number {
-  return Math.min(1, Math.max(-1, (value - PHYSIQUE.neutral) / PHYSIQUE.neutral));
-}
-
-export function createHeroPhysique(frame: string, value: number): HeroPhysique | null {
+export function createHeroPhysique(frame: string, value: BodyProportions): HeroPhysique | null {
   if (frame !== 'man' && frame !== 'woman') return null;
-  const shaped: Map<SkinnedMesh, BufferGeometry> = new Map<SkinnedMesh, BufferGeometry>();
-  let build: number = buildOf(value);
-  let phase: number = 0;
-  let energy: number = 0;
-  let motion: number = 0;
-  const apply = (mesh: SkinnedMesh): void => {
-    const weights: number[] | undefined = mesh.morphTargetInfluences;
-    if (weights === undefined) return;
-    weights[0] = build;
-    weights[1] = motion * (PHYSIQUE.motionBase + (1 - PHYSIQUE.motionBase) * build);
-  };
+  const shape: FrameShape = FRAME[frame];
+  const meshes: Map<SkinnedMesh, ShapedMesh> = new Map();
+  let current: BodyProportions = weights(value);
   const detach = (mesh: SkinnedMesh): void => {
-    const source: BufferGeometry | undefined = shaped.get(mesh);
-    if (source === undefined) return;
-    shaped.delete(mesh);
+    const dressed: ShapedMesh | undefined = meshes.get(mesh);
+    if (dressed === undefined) return;
+    meshes.delete(mesh);
+    for (const name of Object.keys(mesh.geometry.attributes)) {
+      if (name !== 'position') mesh.geometry.deleteAttribute(name);
+    }
+    mesh.geometry.setIndex(null);
     mesh.geometry.dispose();
-    mesh.geometry = source;
-    mesh.morphTargetInfluences = undefined;
-    mesh.morphTargetDictionary = undefined;
-    const bounds: unknown = mesh.boundingSphere;
-    if (bounds instanceof Sphere) bounds.radius -= PHYSIQUE.bounds;
-  };
-  const applyAll = (): void => {
-    for (const mesh of shaped.keys()) apply(mesh);
+    mesh.geometry = dressed.source;
+    if (mesh.boundingSphere instanceof Sphere) mesh.boundingSphere.radius -= SHAPE.bounds;
   };
   return {
     attach(mesh: SkinnedMesh): void {
-      const geometry: BufferGeometry | null = shapeOf(mesh.geometry, frame);
-      if (geometry === null) return;
-      shaped.set(mesh, mesh.geometry);
+      if (meshes.has(mesh)) return;
+      const source: BufferGeometry = mesh.geometry;
+      const rest: Attribute | undefined = source.attributes['position'];
+      if (rest === undefined || Object.keys(source.morphAttributes).length > 0) return;
+      const position: BufferAttribute = new BufferAttribute(new Float32Array(rest.count * 3), 3).setUsage(DynamicDrawUsage);
+      const geometry: BufferGeometry = shareWearGeometry(source);
+      for (const group of source.groups) geometry.addGroup(group.start, group.count, group.materialIndex);
+      geometry.setDrawRange(source.drawRange.start, source.drawRange.count);
+      geometry.setAttribute('position', position);
+      const dressed: ShapedMesh = { source, rest, position };
+      apply(dressed, shape, current);
       mesh.geometry = geometry;
-      mesh.updateMorphTargets();
-      const bounds: unknown = mesh.boundingSphere;
-      if (bounds instanceof Sphere) bounds.radius += PHYSIQUE.bounds;
-      apply(mesh);
+      meshes.set(mesh, dressed);
+      if (mesh.boundingSphere instanceof Sphere) mesh.boundingSphere.radius += SHAPE.bounds;
     },
     detach,
-    set(next: number): void {
-      const changed: number = buildOf(next);
-      if (changed === build) return;
-      build = changed;
-      applyAll();
+    source(mesh: SkinnedMesh): BufferGeometry {
+      return meshes.get(mesh)?.source ?? mesh.geometry;
     },
-    step(dt: number, intensity: number, reduced: boolean = false): void {
-      if (reduced) {
-        if (energy === 0) return;
-        energy = 0;
-        motion = 0;
-        applyAll();
-        return;
-      }
-      if (dt <= 0 || (energy === 0 && intensity <= 0)) return;
-      const target: number = Math.min(1, Math.max(0, intensity));
-      energy += (target - energy) * -Math.expm1(-PHYSIQUE.motionEase * dt);
-      if (target === 0 && energy < PHYSIQUE.motionStill) energy = 0;
-      phase = (phase + dt * (PHYSIQUE.motionRate + target * PHYSIQUE.motionPace)) % (Math.PI * 2);
-      motion = Math.sin(phase) * energy;
-      applyAll();
+    set(values: BodyProportions): void {
+      const changed: BodyProportions = weights(values);
+      if (BODY_PARTS.every((part: BodyPart): boolean => changed[part] === current[part])) return;
+      current = changed;
+      for (const mesh of meshes.values()) apply(mesh, shape, current);
     },
     dispose(): void {
-      for (const mesh of shaped.keys()) detach(mesh);
+      for (const mesh of meshes.keys()) detach(mesh);
     },
   };
 }

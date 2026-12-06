@@ -66,7 +66,7 @@ export function wornWearables(content: Content, rig: string, clothes: readonly s
     for (const slot of ITEM_SLOTS) {
       const item = equipped[slot];
       const base: ItemBaseDef | undefined = item === null ? undefined : content.itemBases.get(item.base);
-      if (base !== undefined) for (const id of base.wear) put(id);
+      if (base !== undefined) for (const id of base.wearByRig?.get(rig) ?? base.wear) put(id);
     }
   }
   const covered: Set<WearRegion> = new Set<WearRegion>([...worn.values()].flatMap((id: string): readonly WearRegion[] => content.wearables.get(id)?.covers ?? []));

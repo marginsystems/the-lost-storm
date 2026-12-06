@@ -193,7 +193,7 @@
   },
   {
     "out": "public/models/wear/woman/ranger.glb",
-    "preserve": ["Traveller_Body", "Traveller_Arms", "Traveller_Collar_Skin", "Traveller_Arm_Skin", "Warden_Feet", "Warden_Legs", "Warden_Bracers", "Penitent_Cowl", "Wayfarer_Hood"],
+    "preserve": ["Traveller_Body", "Traveller_Arms", "Traveller_Collar_Skin", "Traveller_Arm_Skin", "Traveller_Cropped_Body", "Traveller_Waist_Skin", "Traveller_Shorts", "Traveller_Leg_Skin", "Warden_Feet", "Warden_Legs", "Warden_Bracers", "Penitent_Cowl", "Wayfarer_Hood"],
     "over": {
       "body": "public/models/characters/woman.glb",
       "material": "skin",

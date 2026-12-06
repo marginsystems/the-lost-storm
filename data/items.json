@@ -1481,6 +1481,9 @@
       "wear": [
         "traveller_coat"
       ],
+      "wearByRig": {
+        "hero_woman": ["traveller_cropped_coat"]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1514,6 +1517,9 @@
       "wear": [
         "traveller_trousers"
       ],
+      "wearByRig": {
+        "hero_woman": ["traveller_shorts"]
+      },
       "implicit": [
         {
           "stat": "armour",

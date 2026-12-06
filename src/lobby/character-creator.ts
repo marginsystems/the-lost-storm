@@ -1,5 +1,5 @@
-import { APPEARANCE_LIMITS, CREATOR_BEARD, CREATOR_HAIR, DEFAULT_APPEARANCE } from '../../sim/appearance.ts';
-import type { CreatorFrame, HeroAppearance } from '../../sim/appearance.ts';
+import { BODY_PARTS, bodyProportions, CREATOR_BEARD, CREATOR_HAIR, NEUTRAL_PROPORTION, PROPORTION_LIMIT } from '../../sim/appearance.ts';
+import type { BodyPart, BodyProportions, CreatorFrame, HeroAppearance } from '../../sim/appearance.ts';
 import { el, setText, setVar } from '../hud/dom.ts';
 import { EYE_SWATCHES, HAIR_SWATCHES, SKIN_SWATCHES } from '../render/hero-appearance.ts';
 import type { AppearanceSwatch } from '../render/hero-appearance.ts';
@@ -24,6 +24,12 @@ interface SwatchField {
   readonly inputs: readonly HTMLInputElement[];
 }
 
+interface ProportionField {
+  readonly part: BodyPart;
+  readonly input: HTMLInputElement;
+  readonly value: HTMLOutputElement;
+}
+
 export interface CharacterCreator {
   readonly draft: CreatorDraft | null;
   show(frame: CreatorFrame, appearance: HeroAppearance): void;
@@ -33,6 +39,14 @@ export interface CharacterCreator {
 }
 
 const FRAMES: readonly FrameOption[] = [{ value: 'man', label: 'Man' }, { value: 'woman', label: 'Woman' }];
+const PROPORTION_LABELS: Readonly<Record<BodyPart, string>> = {
+  shoulders: 'Shoulders',
+  chest: 'Torso',
+  waist: 'Waist',
+  hips: 'Hips',
+  arms: 'Arms',
+  legs: 'Legs',
+};
 const PALETTES: readonly Palette[] = [
   { key: 'skinTone', label: 'Skin tone', swatches: SKIN_SWATCHES },
   { key: 'hairColor', label: 'Hair color', swatches: HAIR_SWATCHES },
@@ -94,6 +108,25 @@ function styleStepper(parent: HTMLElement, option: string, step: (change: -1 | 1
   return label;
 }
 
+function proportionField(parent: HTMLElement, part: BodyPart, pick: (part: BodyPart, value: number) => void): ProportionField {
+  const holder: HTMLDivElement = el('div', 'creator-build', parent);
+  const head: HTMLDivElement = el('div', 'creator-build-head', holder);
+  const label: HTMLLabelElement = el('label', 'creator-label', head);
+  label.htmlFor = `creator-${part}`;
+  label.textContent = PROPORTION_LABELS[part];
+  const value: HTMLOutputElement = el('output', 'creator-proportion-value', head);
+  value.htmlFor.value = label.htmlFor;
+  value.setAttribute('aria-hidden', 'true');
+  const input: HTMLInputElement = el('input', 'creator-range', holder);
+  input.id = label.htmlFor;
+  input.type = 'range';
+  input.min = '0';
+  input.max = String(PROPORTION_LIMIT);
+  input.step = '1';
+  input.addEventListener('input', (): void => pick(part, input.valueAsNumber));
+  return { part, input, value };
+}
+
 export function createCharacterCreator(parent: HTMLElement, preview: (draft: CreatorDraft, loadFrame: boolean) => void): CharacterCreator {
   const root: HTMLElement = el('section', 'lobby-creator', parent);
   root.hidden = true;
@@ -114,25 +147,12 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     return [option.value, input];
   }));
 
-  const build: HTMLDivElement = el('div', 'creator-build', controls);
-  const buildHead: HTMLDivElement = el('div', 'creator-build-head', build);
-  const buildLabel: HTMLLabelElement = el('label', 'creator-label', buildHead);
-  buildLabel.htmlFor = 'creator-physique';
-  buildLabel.textContent = 'Physique';
-  const value: HTMLOutputElement = el('output', 'creator-physique-value', buildHead);
-  value.htmlFor.value = buildLabel.htmlFor;
-  value.setAttribute('aria-hidden', 'true');
-  const range: HTMLInputElement = el('input', 'creator-range', build);
-  range.id = buildLabel.htmlFor;
-  range.type = 'range';
-  range.min = '0';
-  range.max = String(APPEARANCE_LIMITS.physique);
-  range.step = '1';
-  range.addEventListener('input', (): void => changeAppearance({ physique: range.valueAsNumber }));
-  const scale: HTMLDivElement = el('div', 'creator-scale', build);
-  scale.setAttribute('aria-hidden', 'true');
-  el('span', '', scale).textContent = 'Lean';
-  el('span', '', scale).textContent = 'Fuller';
+  const proportions: HTMLFieldSetElement = field(controls, 'Proportions', 'creator-proportion-group');
+  const sliders: HTMLDivElement = el('div', 'creator-proportions', proportions);
+  const proportionFields: readonly ProportionField[] = BODY_PARTS.map((part: BodyPart): ProportionField =>
+    proportionField(sliders, part, (key: BodyPart, next: number): void => {
+      if (draft !== null) changeAppearance({ proportions: { ...bodyProportions(draft.appearance), [key]: next } });
+    }));
 
   const styles: HTMLFieldSetElement = field(controls, 'Hairstyle', 'creator-styles');
   const hairStyle: HTMLSpanElement = styleStepper(styles, 'hairstyle', (change: -1 | 1): void => {
@@ -148,12 +168,15 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
 
   const paint = (current: CreatorDraft): void => {
     for (const [frame, input] of frameInputs) input.checked = frame === current.frame;
-    range.value = String(current.appearance.physique);
-    setVar(range, '--creator-physique', `${current.appearance.physique}%`);
-    const neutral: boolean = current.appearance.physique === DEFAULT_APPEARANCE.physique;
-    value.value = neutral ? 'Neutral' : range.value;
-    const direction: string = current.appearance.physique < DEFAULT_APPEARANCE.physique ? 'Lean' : 'Fuller';
-    range.setAttribute('aria-valuetext', neutral ? `Neutral, ${range.value}` : `${direction}, ${range.value}`);
+    const shape: BodyProportions = bodyProportions(current.appearance);
+    for (const { part, input, value } of proportionFields) {
+      const size: number = shape[part];
+      input.value = String(size);
+      value.value = input.value;
+      setVar(input, '--creator-proportion', `${size}%`);
+      const direction: string = size === NEUTRAL_PROPORTION ? 'Neutral' : size < NEUTRAL_PROPORTION ? 'Narrower' : 'Fuller';
+      input.setAttribute('aria-valuetext', `${direction}, ${input.value}`);
+    }
     setText(hairStyle, CREATOR_HAIR[current.frame][current.appearance.hairStyle - 1]?.label ?? 'Original', hairStyle.textContent !== '');
     beards.hidden = current.frame !== 'man';
     setText(beardStyle, CREATOR_BEARD[(current.appearance.beardStyle ?? 0) - 1]?.label ?? 'Clean Shaven', beardStyle.textContent !== '');

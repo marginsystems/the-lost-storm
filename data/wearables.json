@@ -727,6 +727,28 @@
     "hides": []
   },
   {
+    "id": "traveller_cropped_coat",
+    "model": "models/wear/woman/ranger.glb",
+    "pieces": [
+      "Traveller_Cropped_Body",
+      "Traveller_Arms",
+      "Traveller_Collar_Skin",
+      "Traveller_Arm_Skin",
+      "Traveller_Waist_Skin"
+    ],
+    "region": "chest",
+    "fit": "coat",
+    "tint": "#e0d1b9",
+    "pieceTints": {
+      "Traveller_Cropped_Body": "#f478ad",
+      "Traveller_Arms": "#b4bdaf",
+      "Traveller_Collar_Skin": "#ede1d4",
+      "Traveller_Arm_Skin": "#ede1d4",
+      "Traveller_Waist_Skin": "#ede1d4"
+    },
+    "hides": []
+  },
+  {
     "id": "traveller_coat_closed",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
@@ -754,6 +776,21 @@
     ],
     "region": "legs",
     "tint": "#a7a299",
+    "hides": []
+  },
+  {
+    "id": "traveller_shorts",
+    "model": "models/wear/woman/ranger.glb",
+    "pieces": [
+      "Traveller_Shorts",
+      "Traveller_Leg_Skin"
+    ],
+    "region": "legs",
+    "tint": "#ffffff",
+    "pieceTints": {
+      "Traveller_Shorts": "#e2d1b3",
+      "Traveller_Leg_Skin": "#ede1d4"
+    },
     "hides": []
   },
   {

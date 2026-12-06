@@ -29,7 +29,10 @@ function fresh(hero: string | null): World {
 }
 
 void test('both human creators apply and save appearance even when the body was already selected', (): void => {
-  const appearance: HeroAppearance = { physique: 86, hairStyle: 2, skinTone: 3, hairColor: 1, eyeColor: 2 };
+  const appearance: HeroAppearance = {
+    physique: 50, proportions: { shoulders: 68, chest: 42, waist: 29, hips: 77, arms: 55, legs: 84 },
+    hairStyle: 2, skinTone: 3, hairColor: 1, eyeColor: 2,
+  };
   for (const hero of [first.id, second.id]) {
     const world: World = fresh(hero);
     const events = stepWorld(world, [{ type: 'hero', hero, appearance }], 0);

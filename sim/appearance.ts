@@ -2,12 +2,30 @@ import { isFields } from './content/read.ts';
 
 export interface HeroAppearance {
   readonly physique: number;
+  readonly proportions?: BodyProportions;
   readonly hairStyle: number;
   readonly beardStyle?: number;
   readonly skinTone: number;
   readonly hairColor: number;
   readonly eyeColor: number;
 }
+
+export const BODY_PARTS = ['shoulders', 'chest', 'waist', 'hips', 'arms', 'legs'] as const;
+export type BodyPart = typeof BODY_PARTS[number];
+export type BodyProportions = Readonly<Record<BodyPart, number>>;
+
+export const PROPORTION_LIMIT = 100;
+export const NEUTRAL_PROPORTION = PROPORTION_LIMIT / 2;
+export const DEFAULT_PROPORTIONS: BodyProportions = {
+  shoulders: NEUTRAL_PROPORTION,
+  chest: NEUTRAL_PROPORTION,
+  waist: NEUTRAL_PROPORTION,
+  hips: NEUTRAL_PROPORTION,
+  arms: NEUTRAL_PROPORTION,
+  legs: NEUTRAL_PROPORTION,
+};
+
+const LEGACY_SHARE: BodyProportions = { shoulders: 0.55, chest: 0.35, waist: 0.9, hips: 0.7, arms: 0.45, legs: 0.65 };
 
 export const DEFAULT_APPEARANCE: HeroAppearance = {
   physique: 50, hairStyle: 0, skinTone: 0, hairColor: 0, eyeColor: 0,
@@ -43,7 +61,7 @@ export const CREATOR_BEARD: readonly CreatorStyle[] = [
   { id: 'beard_full', label: 'Full Beard' },
 ];
 
-export const APPEARANCE_LIMITS: Omit<HeroAppearance, 'hairStyle' | 'beardStyle'> = {
+export const APPEARANCE_LIMITS: Omit<HeroAppearance, 'hairStyle' | 'beardStyle' | 'proportions'> = {
   physique: 100, skinTone: 5, hairColor: 5, eyeColor: 5,
 };
 
@@ -55,12 +73,45 @@ function choice(value: unknown, max: number): number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max ? value : 0;
 }
 
+function proportion(value: unknown, fallback: number = NEUTRAL_PROPORTION): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(PROPORTION_LIMIT, Math.max(0, Math.round(value)))
+    : fallback;
+}
+
+export function bodyProportions(appearance?: HeroAppearance): BodyProportions {
+  if (appearance?.proportions !== undefined) return appearance.proportions;
+  const offset: number = proportion(appearance?.physique) - NEUTRAL_PROPORTION;
+  if (offset === 0) return DEFAULT_PROPORTIONS;
+  return {
+    shoulders: proportion(NEUTRAL_PROPORTION + offset * LEGACY_SHARE.shoulders),
+    chest: proportion(NEUTRAL_PROPORTION + offset * LEGACY_SHARE.chest),
+    waist: proportion(NEUTRAL_PROPORTION + offset * LEGACY_SHARE.waist),
+    hips: proportion(NEUTRAL_PROPORTION + offset * LEGACY_SHARE.hips),
+    arms: proportion(NEUTRAL_PROPORTION + offset * LEGACY_SHARE.arms),
+    legs: proportion(NEUTRAL_PROPORTION + offset * LEGACY_SHARE.legs),
+  };
+}
+
+function readProportions(value: unknown): BodyProportions | undefined {
+  if (!isFields(value)) return undefined;
+  return {
+    shoulders: proportion(value['shoulders']),
+    chest: proportion(value['chest']),
+    waist: proportion(value['waist']),
+    hips: proportion(value['hips']),
+    arms: proportion(value['arms']),
+    legs: proportion(value['legs']),
+  };
+}
+
 export function readAppearance(value: unknown, frame: CreatorFrame): HeroAppearance | undefined {
   if (!isFields(value)) return undefined;
-  const size: unknown = value['physique'];
+  const proportions: BodyProportions | undefined = readProportions(value['proportions']);
   const beardStyle: number = frame === 'man' ? choice(value['beardStyle'], CREATOR_BEARD.length) : 0;
   return {
-    physique: typeof size === 'number' && Number.isFinite(size) ? Math.min(APPEARANCE_LIMITS.physique, Math.max(0, Math.round(size))) : DEFAULT_APPEARANCE.physique,
+    physique: proportion(value['physique']),
+    ...(proportions === undefined ? {} : { proportions }),
     hairStyle: choice(value['hairStyle'], CREATOR_HAIR[frame].length),
     ...(beardStyle === 0 ? {} : { beardStyle }),
     skinTone: choice(value['skinTone'], APPEARANCE_LIMITS.skinTone),

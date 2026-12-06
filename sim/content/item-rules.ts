@@ -97,9 +97,11 @@ export function itemProblems(content: Content): string[] {
   const problems: string[] = basesWithoutLook(content).map((id: string): string => `item ${id} has no look: give it a wear or a visual`);
   problems.push(...handedProblems(content));
   problems.push(...variantProblems(content));
-  for (const base of content.itemBases.values()) if (!base.wornModel && base.wear.length > 0) problems.push(`item ${base.id} has no worn model but wears ${base.wear.join(', ')}`);
   for (const base of content.itemBases.values()) {
-    for (const id of base.wear) {
+    const wear: Set<string> = new Set<string>(base.wear);
+    for (const ids of base.wearByRig?.values() ?? []) for (const id of ids) wear.add(id);
+    if (!base.wornModel && wear.size > 0) problems.push(`item ${base.id} has no worn model but wears ${[...wear].join(', ')}`);
+    for (const id of wear) {
       const region: WearRegion | undefined = content.wearables.get(id)?.region;
       if (region !== undefined && !slotCovers(base.slot, region)) problems.push(`item ${base.id} in slot ${base.slot ?? 'none'} wears ${id}, which covers ${region}`);
     }
