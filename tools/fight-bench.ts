@@ -8,6 +8,7 @@ import { fields, items, text } from '../sim/content/read.ts';
 import type { Fields } from '../sim/content/read.ts';
 import type { FightPlan } from '../src/bench/fight-bench.ts';
 import type { FightArgs, FightMeta, FightReport } from './fight-bench-report.ts';
+import { clickExpression } from './chrome-page.ts';
 import { compareLines, FIGHT_DEFAULTS, fightArgs, fightPlan, fightProfileFor, fightReport, isQuiet, planName, readRaw, readReport, reportLines } from './fight-bench-report.ts';
 
 const BENCH = {
@@ -155,10 +156,6 @@ async function evaluate(cdp: Cdp, expression: string, timeoutMs: number = BENCH.
   const reply: Fields = await cdp.call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, timeoutMs);
   if (reply['exceptionDetails'] !== undefined) throw new Error(`The page threw: ${JSON.stringify(reply['exceptionDetails'])}`);
   return fields(reply['result'], 'evaluate result')['value'];
-}
-
-function clickExpression(pattern: string): string {
-  return `(() => { const wanted = new RegExp(${JSON.stringify(pattern)}, 'i'); const button = [...document.querySelectorAll('button')].find((candidate) => !candidate.disabled && candidate.offsetParent !== null && wanted.test((candidate.textContent ?? '').trim())); if (button === undefined) return false; button.click(); return true; })()`;
 }
 
 async function clickThrough(cdp: Cdp, steps: readonly string[]): Promise<void> {

@@ -143,7 +143,7 @@ export async function evaluate(cdp: Cdp, expression: string, timeoutMs: number =
 }
 
 export function clickExpression(pattern: string): string {
-  return `(() => { const wanted = new RegExp(${JSON.stringify(pattern)}, 'i'); const button = [...document.querySelectorAll('button')].find((candidate) => !candidate.disabled && candidate.offsetParent !== null && wanted.test((candidate.textContent ?? '').trim())); if (button === undefined) return false; button.click(); return true; })()`;
+  return `(() => { const wanted = new RegExp(${JSON.stringify(pattern)}, 'i'); const button = [...document.querySelectorAll('button, label.creator-frame')].find((candidate) => !(candidate instanceof HTMLButtonElement ? candidate.disabled : candidate.querySelector('input')?.matches(':disabled') === true) && candidate.offsetParent !== null && wanted.test((candidate.textContent ?? '').trim())); if (button === undefined) return false; button.click(); return true; })()`;
 }
 
 export async function clickThrough(cdp: Cdp, steps: readonly string[], patienceMs: number): Promise<void> {
