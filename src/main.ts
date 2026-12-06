@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { cuesForLife, uiActionForCommand } from '../sim/audio.ts';
 import { type CharacterNeeds, type WornBases, zoneCharacterNeeds } from '../sim/wear.ts';
+import type { HeroAppearance } from '../sim/appearance.ts';
 import { keepZones } from '../sim/zone-cache.ts';
 import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
 import { heroRig } from '../sim/hero.ts';
@@ -91,7 +92,6 @@ import type { GameBoard } from './lobby/game-board.ts';
 import { createLobbyFlow } from './lobby/lobby-flow.ts';
 import type { LobbyFlow } from './lobby/lobby-flow.ts';
 import type { SheetView } from './lobby/lobby-screen.ts';
-import type { LobbyLook } from './lobby/lobby-stage.ts';
 import { lobbyHero } from './lobby/lobby-sheet.ts';
 import { PLAYED_KEY, readPlayed } from './launch/played.ts';
 import { spokenName } from './lobby/lobby-model.ts';
@@ -99,7 +99,8 @@ import { createNameStep, wireEnter } from './lobby/name-step.ts';
 import { createBrowserSuggester } from './lobby/name-suggester.ts';
 import { readHeroName } from './lobby/hero-name.ts';
 import { keepHero, readHero, startingHero } from './lobby/hero-choice.ts';
-import { createHeroPick } from './lobby/hero-pick.ts';
+import { createHeroSelection, wireStartOver } from './lobby/hero-selection.ts';
+import type { HeroSelection } from './lobby/hero-selection.ts';
 import type { HeroPick } from './lobby/hero-pick.ts';
 import type { Minimap } from './minimap/minimap.ts';
 import { createMinimap } from './minimap/minimap.ts';
@@ -222,20 +223,27 @@ async function start(): Promise<void> {
   const watching: Watching | null = watchAsked === null ? null : await fetchWatching(content, watchAsked);
   const world: World = watching !== null ? watchedWorld(watching) : createWorld(content, { now: Date.now(), seed: Date.now() >>> 0, save, opening: true, stash: backend.stash(), gold: backend.gold(), ...(keptHero === null ? {} : { hero: keptHero }) });
   if (watching === null) void loadShadeBrain(world, fetchShadeAsset, warnInConsole);
-  const needsFor = (gear: WornBases, hero: string | null): CharacterNeeds => zoneCharacterNeeds(content, world.zone, gear, hero, world.porterUntil > world.now ? content.trade.porter.npc : null);
+  const needsFor = (gear: WornBases, hero: string | null, appearance?: HeroAppearance): CharacterNeeds => zoneCharacterNeeds(content, world.zone, gear, hero, world.porterUntil > world.now ? content.trade.porter.npc : null, appearance);
   const tracker: Tracker = startTracking({ serverUrl, build: import.meta.env.VITE_BUILD_ID, world, touch: mobile.touch });
   overlayManager.subscribe((state: OverlayState): void => tracker.overlays(visibleOverlays(state)));
   let entered: boolean = save !== null;
-  const keepChosen = (id: string): void => {
-    keepHero(createBrowserStore(), id);
-    send({ type: 'hero', hero: id });
-  };
   const loadGate: TurnGate = turnGate(browserPacer());
-  const pick: HeroPick = createHeroPick({ content, chosen: startingHero(content, save === null ? null : world.player.hero, keptHero), standing: (): PlayerState => world.player, entered: (): boolean => entered, keep: keepChosen, restage: (): void => flow.restage(), settled: (): Promise<void> => { wantCarried(); return pictures.items.settled(); }, load: (id: string): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, id), loadGate) });
+  const { pick, creator, look, reset: resetCreator }: HeroSelection = createHeroSelection({
+    content,
+    chosen: startingHero(content, save === null ? null : world.player.hero, keptHero),
+    standing: (): PlayerState => world.player,
+    entered: (): boolean => entered,
+    keep: (id: string): void => keepHero(createBrowserStore(), id),
+    send: (command: Command): void => send(command),
+    restage: (): void => flow.restage(),
+    settled: (): Promise<void> => { wantCarried(); return pictures.items.settled(); },
+    needs: (id: string): CharacterNeeds => needsFor(world.player.equipped, id),
+    load: (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate),
+  });
   const propDresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressedProp(content, dress, material, propDressing(world.zone));
-  const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([loadCharacters(loader, content, dresser, needsFor(world.player.equipped, world.player.hero)), buildZoneView(loader, content, world.zone, stage.scene, mobile.quality.tier.name, stage.renderer)]);
+  const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([loadCharacters(loader, content, dresser, needsFor(world.player.equipped, world.player.hero, world.player.appearance)), buildZoneView(loader, content, world.zone, stage.scene, mobile.quality.tier.name, stage.renderer)]);
   void privateClips.then((clips: PrivateClips): void => usePrivateClips(library, content.player.heroes.map((hero: HeroDef): string => hero.rig), clips));
-  await Promise.all(world.heroes.filter((other: PlayerState): boolean => other.id !== world.player.id).map((other: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(other.equipped, other.hero), loadGate).catch((error: unknown): void => {
+  await Promise.all(world.heroes.filter((other: PlayerState): boolean => other.id !== world.player.id).map((other: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(other.equipped, other.hero, other.appearance), loadGate).catch((error: unknown): void => {
     warnInConsole(`Loading the body of hero ${other.id} failed: ${String(error)}`);
   })));
   const loot: LootView = await createLootView(loader, stage.scene, library);
@@ -390,7 +398,7 @@ async function start(): Promise<void> {
     return lobbyFlow;
   };
   const wearWhatIsHeld = (): void => {
-    loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, world.player.hero), loadGate)
+    loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, world.player.hero, world.player.appearance), loadGate)
       .then((): void => actors.refreshWear(world))
       .catch((error: unknown): void => {
         warnInConsole(`Loading what the hero wears failed: ${String(error)}`);
@@ -433,7 +441,7 @@ async function start(): Promise<void> {
     markers.dispose();
     zoneView.dispose();
     rivalPlay?.enter();
-    const characters = Promise.all(world.heroes.map((hero: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(hero.equipped, hero.hero), loadGate))).catch((error: unknown): void => {
+    const characters = Promise.all(world.heroes.map((hero: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(hero.equipped, hero.hero, hero.appearance), loadGate))).catch((error: unknown): void => {
       warnInConsole(`Loading the characters of ${world.zone.id} failed: ${String(error)}`);
     });
     const bodiesIn: Promise<void> = waitWithin(Promise.all([actors.raise(world), characters]), createBrowserTimers(), WARM_UP.bodiesWaitMs);
@@ -660,22 +668,14 @@ async function start(): Promise<void> {
   };
   wireTitleKeys(title, enter);
   wireHudAway(document.body, element('hud', HTMLDivElement));
-  const switcher = createCharacterSwitch({ content, world, backend, store: createBrowserStore(), pick, queue, titleBar, rereads: [drawTitleKeys, (): void => launch.rereadPlayed(), (): void => hud.rereadCharacter(), (): void => opening.rereadCharacter(), (): void => minter?.forget(), (): void => keep?.rereadLevel(), wantCarried, (): void => void lobby?.feed.refresh(true)], forget: (known: boolean): void => { entered = known; heroName = null; dirty = false; urgent = false; enter.textContent = known ? 'Continue' : 'Enter'; figureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {})); }, dress: (hero: string): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, hero), loadGate), rebuild: (): Promise<BuiltZone> => showZone([]) });
-  const startOver = async (): Promise<void> => {
-    if (watching !== null) return;
+  const switcher = createCharacterSwitch({ content, world, backend, store: createBrowserStore(), pick, queue, titleBar, rereads: [resetCreator, drawTitleKeys, (): void => launch.rereadPlayed(), (): void => hud.rereadCharacter(), (): void => opening.rereadCharacter(), (): void => minter?.forget(), (): void => keep?.rereadLevel(), wantCarried, (): void => void lobby?.feed.refresh(true)], forget: (known: boolean): void => { entered = known; heroName = null; dirty = false; urgent = false; enter.textContent = known ? 'Continue' : 'Enter'; figureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {})); }, dress: (hero: string): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, hero, world.player.appearance), loadGate), rebuild: (): Promise<BuiltZone> => showZone([]) });
+  const startOver = wireStartOver({ reset, enter, watching: watching !== null, prepare: (): void => {
     dirty = false;
-    reset.disabled = true;
-    enter.disabled = true;
     createHintStore(createBrowserStore()).clear();
     launch.forgetPlayed();
     hushBeds();
-    await Promise.all([backend.reset(), fadePageOut()]);
-    reloadPage();
-  };
-  reset.addEventListener('click', (): void => {
-    void startOver();
-  });
-  const flow: LobbyFlow = createLobbyFlow({ entered: (): boolean => entered, warmPacer: gpuPaced(browserPacer(), stage.gpu), tier: (): QualityName => mobile.quality.tier.name, restore: (): void => stage.resize(), showFps: (): boolean => gameSettings.get().graphics.showFps, qualityTier, root: element('lobby', HTMLDivElement), veil: element('lobby-veil', HTMLDivElement), title, hud: element('hud', HTMLDivElement), renderer: stage.renderer, content, library, loader, lobby, look: (): LobbyLook => pick.look(), view: (): SheetView => ({ name: heroName ?? readHeroName(createBrowserStore()), hero: lobbyHero(content, world.player, world.zone.name, readPlayed(createBrowserStore().read(PLAYED_KEY))), known: entered, heroes: pick.choice() }), enterColour: (): string => world.zone.ambience.background, begin: (): void => {
+  }, erase: (): Promise<void> => backend.reset(), fade: fadePageOut, reload: reloadPage });
+  const flow: LobbyFlow = createLobbyFlow({ entered: (): boolean => entered, warmPacer: gpuPaced(browserPacer(), stage.gpu), tier: (): QualityName => mobile.quality.tier.name, restore: (): void => stage.resize(), showFps: (): boolean => gameSettings.get().graphics.showFps, qualityTier, root: element('lobby', HTMLDivElement), veil: element('lobby-veil', HTMLDivElement), title, hud: element('hud', HTMLDivElement), renderer: stage.renderer, content, library, loader, lobby, look, creator, view: (): SheetView => ({ name: heroName ?? readHeroName(createBrowserStore()), hero: lobbyHero(content, world.player, world.zone.name, readPlayed(createBrowserStore().read(PLAYED_KEY))), known: entered, heroes: pick.choice() }), enterColour: (): string => world.zone.ambience.background, begin: (): void => {
     entered = true;
     begin();
   }, ready: (): Promise<void> => Promise.all([effects.ready, bootWarm, switcher.ready()]).then((): void => undefined), startOver: (): void => void startOver(), characters: { serverUrl, persist: (): void => { launch.keepPlayed(); persist(); }, hold: (held: boolean): void => void (saveHeld = held), flush: (): void => backend.flush(), retire: (): void => backend.retire(), switched: (): Promise<void> => switcher.switched(), level: (): number | null => (entered ? world.player.level : null), hero: (): string | null => pick.chosen }, chooseHero: (id: string): void => void pick.choose(id), previewHero: (id: string | null): void => void pick.preview(id), openSettings: (): void => pauseMenu.open('graphics'), openFeedback: launch.feedback, bed: lobbyBed });

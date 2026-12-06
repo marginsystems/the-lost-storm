@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
+import { DEFAULT_APPEARANCE, type HeroAppearance } from '../../sim/appearance.ts';
 import type { Content } from '../../sim/content/types.ts';
 import { heroRig } from '../../sim/hero.ts';
 import type { HeroStanding } from '../../sim/hero.ts';
@@ -14,6 +15,7 @@ const content: Content = loadContent();
 interface Probe {
   readonly pick: HeroPick;
   readonly kept: string[];
+  readonly appearances: (HeroAppearance | undefined)[];
   readonly loaded: string[];
   restaged: number;
   entered: boolean;
@@ -23,6 +25,7 @@ function probe(chosen: string | null): Probe {
   const standing: HeroStanding = { level: 1, xp: 0, equipped: emptyEquipment() };
   const made: Probe = {
     kept: [],
+    appearances: [],
     loaded: [],
     restaged: 0,
     entered: false,
@@ -35,7 +38,10 @@ function probe(chosen: string | null): Probe {
         made.loaded.push(id);
         return Promise.resolve();
       },
-      keep: (id: string): void => void made.kept.push(id),
+      keep(id: string, appearance?: HeroAppearance): void {
+        made.kept.push(id);
+        made.appearances.push(appearance);
+      },
       restage: (): void => {
         made.restaged += 1;
       },
@@ -77,4 +83,18 @@ void test('after the first entry neither a pick nor a preview changes who woke',
   assert.deepEqual(made.loaded, []);
   assert.equal(made.pick.look().rig, heroRig(content, 'woman'));
   assert.deepEqual(made.pick.choice(), { kind: 'fixed', id: 'woman', name: 'Woman' });
+});
+
+void test('confirming a fresh appearance keeps the body and appearance together even on the current body', async (): Promise<void> => {
+  const made: Probe = probe('woman');
+  const appearance: HeroAppearance = { ...DEFAULT_APPEARANCE, physique: 78 };
+  await made.pick.choose('woman', appearance);
+  await made.pick.choose('man', appearance);
+  assert.deepEqual(made.kept, ['woman', 'man']);
+  assert.deepEqual(made.appearances, [appearance, appearance]);
+  assert.deepEqual(made.loaded, ['man']);
+  made.entered = true;
+  await made.pick.choose('woman', appearance);
+  await made.pick.choose('man', DEFAULT_APPEARANCE);
+  assert.deepEqual(made.kept, ['woman', 'man']);
 });

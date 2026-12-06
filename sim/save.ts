@@ -1,4 +1,6 @@
 import { withheldZones } from './content/withheld.ts';
+import type { HeroAppearance } from './appearance.ts';
+import { plainHero, readAppearance } from './appearance.ts';
 import type { Fields } from './content/read.ts';
 import { isFields } from './content/read.ts';
 import type { StoryFlags } from './content/story-types.ts';
@@ -43,6 +45,7 @@ const READABLE_VERSIONS: ReadonlySet<unknown> = new Set<unknown>([1, 2, 3, 4, 5,
 export interface SaveData {
   readonly version: number;
   readonly hero: string;
+  readonly appearance?: HeroAppearance | undefined;
   readonly level: number;
   readonly xp: number;
   readonly gold: number;
@@ -102,6 +105,7 @@ export function toSave(world: World): SaveData {
   return {
     version: SAVE_VERSION,
     hero: player.hero,
+    ...(player.appearance === undefined ? {} : { appearance: player.appearance }),
     level: player.level,
     xp: player.xp,
     gold: player.gold,
@@ -148,6 +152,7 @@ export function memberSave(world: World, hero: PlayerState, base: SaveData): Sav
   return {
     ...base,
     hero: hero.hero,
+    appearance: hero.appearance,
     level: hero.level,
     xp: hero.xp,
     gold: hero.gold,
@@ -448,10 +453,13 @@ export function readSave(content: Content, value: unknown): SaveData | null {
     else slots[free] = item;
   }
   const savedHero: unknown = value['hero'];
+  const hero: string = heroOf(content, typeof savedHero === 'string' ? savedHero : null).id;
+  const appearance: HeroAppearance | undefined = plainHero(hero) ? readAppearance(value['appearance']) : undefined;
   const tiers: Record<string, number> = readFlaskTiers(content, value['flaskTiers']);
   return retireUnworn(content, {
     version: SAVE_VERSION,
-    hero: heroOf(content, typeof savedHero === 'string' ? savedHero : null).id,
+    hero,
+    ...(appearance === undefined ? {} : { appearance }),
     level: reached,
     xp,
     gold,

@@ -1,4 +1,5 @@
 import type { GlitchKind } from '../content/glitches.ts';
+import type { HeroAppearance } from '../appearance.ts';
 import type { ItemSlot } from '../content/types.ts';
 import type { CloseDialogueCommand, JumpDialogueCommand, ReplayCommand } from './dialogue-types.ts';
 import type { Vec2 } from '../math.ts';
@@ -37,6 +38,7 @@ export interface StopCommand { readonly type: 'stop' }
 export interface HeroCommand {
   readonly type: 'hero';
   readonly hero: string;
+  readonly appearance?: HeroAppearance;
 }
 
 export interface EquipCommand {

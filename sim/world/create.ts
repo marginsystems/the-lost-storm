@@ -61,6 +61,7 @@ export function freshPlayer(content: Content, save: SaveData | null, chosen: str
     kind: 'player',
     party: 0,
     hero: heroOf(content, save === null ? chosen : save.hero).id,
+    ...(save?.appearance === undefined ? {} : { appearance: save.appearance }),
     wielding: heldGroup(content, equipped),
     id: PLAYER_ID,
     pos: { x: 0, z: 0 },

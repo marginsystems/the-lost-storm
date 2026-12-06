@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Accessor, Document, Material, Mesh, Node, Primitive, Property, Scene, Skin, Texture } from '@gltf-transform/core';
 import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { copyToDocument, dedup, prune } from '@gltf-transform/functions';
+import { MeshoptDecoder } from 'meshoptimizer';
 import { Color, Matrix3, Matrix4, Vector3 } from 'three';
 import type { Fields } from '../sim/content/read.ts';
 import { each, fields, numeric, text, textList } from '../sim/content/read.ts';
@@ -44,6 +46,7 @@ interface BodyPlan {
   readonly over: OverPlan | null;
   readonly skeleton: string;
   readonly keep: readonly string[];
+  readonly preserve: readonly string[];
   readonly parts: readonly PartPlan[];
   readonly materials: readonly MaterialPlan[];
   readonly names: ReadonlyMap<string, string>;
@@ -114,6 +117,7 @@ function readPlans(path: string): BodyPlan[] {
       over: source['over'] === undefined ? null : readOver(source['over'], `${where}.over`),
       skeleton: text(source, 'skeleton', where),
       keep: textList(source, 'keep', where),
+      preserve: source['preserve'] === undefined ? [] : textList(source, 'preserve', where),
       parts: source['parts'] === undefined ? [] : each(source['parts'], `${where}.parts`, readPart),
       materials: source['materials'] === undefined ? [] : each(source['materials'], `${where}.materials`, readMaterial),
       names: readNames(source['names'], `${where}.names`),
@@ -289,14 +293,40 @@ function namedMaterial(document: Document, name: string, where: string): Materia
   return found;
 }
 
-function addPart(target: Target, part: PartPlan, source: Document, path: string): string[] {
+function materialMaps(material: Material): readonly (Texture | null)[] {
+  return [material.getBaseColorTexture(), material.getNormalTexture(), material.getMetallicRoughnessTexture(), material.getOcclusionTexture(), material.getEmissiveTexture()];
+}
+
+function matchingPalette(worn: Material, palettes: readonly Material[]): Material | undefined {
+  const name: string = worn.getName();
+  if (name === '' || worn.getBaseColorTexture() === null) return undefined;
+  const maps: readonly (Texture | null)[] = materialMaps(worn);
+  const matches: Material[] = palettes.filter((material: Material): boolean => {
+    if (material.getName() !== name) return false;
+    return materialMaps(material).every((texture: Texture | null, role: number): boolean => {
+      const authored: Texture | null | undefined = maps[role];
+      if (texture === null || authored === null || authored === undefined) return texture === authored;
+      const atlas: string = authored.getName();
+      return atlas !== '' && atlas === texture.getName() && (authored.getImage()?.length ?? 0) > 0 && (texture.getImage()?.length ?? 0) > 0;
+    });
+  });
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+function addPart(target: Target, part: PartPlan, source: Document, path: string, preserve: boolean = false): string[] {
   const refit: Refit = refitOf(target, skinOf(source, path), path);
   const copied: Map<Material, Material> = new Map<Material, Material>();
+  const palettes: readonly Material[] = preserve ? target.document.getRoot().listMaterials() : [];
   const materialFor = (worn: Material | null): Material | null => {
     if (part.material !== null) return namedMaterial(target.document, part.material, path);
     if (worn === null) return null;
     const known: Material | undefined = copied.get(worn);
     if (known !== undefined) return known;
+    const palette: Material | undefined = matchingPalette(worn, palettes);
+    if (palette !== undefined) {
+      copied.set(worn, palette);
+      return palette;
+    }
     const made: Property | undefined = copyToDocument(target.document, source, [worn]).get(worn);
     const material: Material | null = made === undefined ? null : target.document.getRoot().listMaterials().find((candidate: Material): boolean => candidate === made) ?? null;
     if (material !== null) copied.set(worn, material);
@@ -321,7 +351,9 @@ function addPart(target: Target, part: PartPlan, source: Document, path: string)
       if (built !== null) made.addPrimitive(built);
     }
     if (made.listPrimitives().length === 0) continue;
-    target.holder.addChild(target.document.createNode(name).setMesh(made).setSkin(target.skin));
+    const fitted: Node = target.document.createNode(name).setMesh(made).setSkin(target.skin);
+    if (preserve) fitted.setMatrix(node.getMatrix());
+    target.holder.addChild(fitted);
     added.push(name);
   }
   if (wanted.size > 0) throw new Error(`${path} has no mesh named ${[...wanted].join(', ')}`);
@@ -334,6 +366,7 @@ function shrinkTextures(document: Document, size: number): void {
     .getRoot()
     .listTextures()
     .forEach((texture: Texture, index: number): void => {
+      if (texture.getMimeType() === 'image/webp') return;
       const image: Uint8Array | null = texture.getImage();
       const dimensions: readonly number[] | null = texture.getSize();
       if (image === null || dimensions === null || Math.max(...dimensions) <= size) return;
@@ -394,6 +427,14 @@ async function build(io: NodeIO, plan: BodyPlan, root: string, bodies: ReadonlyM
     if (body === undefined) throw new Error(`${plan.out}: no plan builds the body ${plan.over.body}`);
     flattenRelief(fitDocument(target.document, prepareBody(bodySurface(body, plan.over.material, plan.out)), plan.over));
   }
+  if (plan.preserve.length > 0) {
+    await MeshoptDecoder.ready;
+    const shippedIO: NodeIO = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+    const shipped: Document = await shippedIO.read(plan.out).catch((error: unknown): never => {
+      throw new Error(`${plan.out}: restore the tracked outfit before rebuilding its authored pieces`, { cause: error });
+    });
+    added.push(...addPart(target, { from: plan.out, meshes: plan.preserve, held: [], share: 0, material: null }, shipped, plan.out, true));
+  }
   console.log(`${plan.out}: ${added.join(', ')}`);
   return target.document;
 }
@@ -401,6 +442,7 @@ async function build(io: NodeIO, plan: BodyPlan, root: string, bodies: ReadonlyM
 async function write(io: NodeIO, plan: BodyPlan, document: Document): Promise<void> {
   await document.transform(prune({ keepLeaves: true }), dedup());
   shrinkTextures(document, plan.textureSize);
+  if (document.getRoot().listTextures().some((texture: Texture): boolean => texture.getMimeType() === 'image/webp')) document.createExtension(EXTTextureWebP).setRequired(true);
   mkdirSync(dirname(plan.out), { recursive: true });
   await io.write(plan.out, document);
 }
@@ -408,7 +450,7 @@ async function write(io: NodeIO, plan: BodyPlan, document: Document): Promise<vo
 async function main(): Promise<void> {
   const [planPath, root, ...only] = process.argv.slice(2);
   if (planPath === undefined || root === undefined) usage();
-  const io: NodeIO = new NodeIO();
+  const io: NodeIO = new NodeIO().registerExtensions([EXTTextureWebP]);
   const all: BodyPlan[] = readPlans(planPath);
   const chosen: BodyPlan[] = all.filter((plan: BodyPlan): boolean => only.length === 0 || only.includes(plan.out));
   const under: Set<string> = new Set<string>(chosen.flatMap((plan: BodyPlan): string[] => (plan.over === null ? [] : [plan.over.body])));

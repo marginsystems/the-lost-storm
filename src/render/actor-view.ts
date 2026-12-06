@@ -74,6 +74,8 @@ export const ACTOR = {
   dropTime: 0.45,
   bobHeight: 0.07,
   bobRate: 2.3,
+  physiqueRunSpeed: 7.6,
+  physiqueAction: 0.68,
 } as const;
 
 const UP: Vector3 = new Vector3(0, 1, 0);
@@ -487,6 +489,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         if (length > 0) current.time = (((actor.beat - step) % length) + length) % length;
       }
       if (step !== null) rig.mixer.update(step);
+      rig.stepPhysique?.(dt, dead || posing || actor.held || actor.flightTime !== undefined ? 0 : Math.max(actor.gait / ACTOR.physiqueRunSpeed, actor.busy ? ACTOR.physiqueAction : 0), options.reducePhysiqueMotion);
       const canLean: boolean = options.runningLean === true && !dead && !posing && !spinning && !centring && glance === null
         && !actor.busy && !actor.held && actor.flightTime === undefined && oneShot <= 0 && flinchLeft <= 0 && (actor.motion === 'stride' || actor.motion === 'still');
       const running: boolean = canLean && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;

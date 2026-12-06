@@ -40,4 +40,5 @@ export interface SyncOptions {
   readonly seen: boolean;
   readonly runningLean?: boolean;
   readonly sink?: number;
+  readonly reducePhysiqueMotion?: boolean;
 }

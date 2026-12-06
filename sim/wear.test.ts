@@ -49,6 +49,19 @@ void test('the starting items dress the hero in the traveller clothes and the bl
   assert.ok(look.held.includes(must(must(content.itemBases.get('rusted_blade'), 'blade').visual, 'blade visual')));
 });
 
+void test('the open Traveller coat fits the human rigs and the wights keep the closed coat', (): void => {
+  const open = must(content.wearables.get('traveller_coat'), 'open coat');
+  const closed = must(content.wearables.get('traveller_coat_closed'), 'closed coat');
+  assert.deepEqual(open.pieces.filter((piece: string): boolean => piece.startsWith('Traveller_')), ['Traveller_Body', 'Traveller_Arms', 'Traveller_Collar_Skin', 'Traveller_Arm_Skin']);
+  assert.ok(closed.pieces.includes('Ranger_Body') && closed.pieces.includes('Ranger_Arms'));
+  for (const frame of ['man', 'woman']) {
+    const wear = wornWearables(content, `hero_${frame}`, [], starter());
+    const old = wornWearables(content, `hero_wight_${frame}`, [], starter());
+    assert.ok(wear.includes(open.id));
+    assert.ok(old.includes(closed.id) && !old.includes(open.id));
+  }
+});
+
 void test('taking off each slot in turn shows the base layer there and leaves the rest', (): void => {
   const dressed: Look = lookOf(content, UNLAYERED, BASE_LAYER, starter());
   for (const slot of ITEM_SLOTS) {

@@ -240,7 +240,7 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       equipFromInventory(world, command.inventoryIndex);
       return;
     case 'hero':
-      chooseHero(world, command.hero);
+      chooseHero(world, command.hero, command.appearance);
       return;
     case 'unequip':
       unequip(world, command.slot);

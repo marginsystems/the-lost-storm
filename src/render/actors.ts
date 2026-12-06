@@ -10,8 +10,7 @@ import { heroBase, lookOf, wearKey, wornWearables } from '../../sim/wear.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
 import { wakePose } from './wake-pose.ts';
 import type { ActorState, Equipment, MomentState, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
-import type { ActorPose, ActorView, SyncOptions } from './actor-view.ts';
-import { ACTOR, createActorView, poseOf } from './actor-view.ts';
+import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import type { HeroViews } from './hero-views.ts';
 import { createHeroViews } from './hero-views.ts';
 import type { CharacterLibrary, LoadedRig, RigInstance } from './character-loader.ts';
@@ -154,15 +153,16 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const spin: SpinView = createSpinView(scene, particles, spinStyleFrom(window.location.search));
   const motion: MotionWatch = watchMotion();
   const heroView = (loaded: LoadedRig, hero: PlayerState): ActorView => {
-    const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather }, 'together'), HERO.size, hero.facing);
+    const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather, ...(hero.appearance === undefined ? {} : { appearance: hero.appearance }) }, 'together'), HERO.size, hero.facing);
     holdEquipped(content, view.rig, hero.equipped);
-    dress(content, loaded.def.id, view.rig, heroBase(content, loaded.def.id), hero.equipped);
+    dress(content, loaded.def.id, view.rig, heroBase(content, loaded.def.id, hero.appearance), hero.equipped);
     scene.add(view.rig.root);
     return view;
   };
   const playerRig: LoadedRig | undefined = library.rigs.get(heroRig(content, world.player.hero));
   if (playerRig === undefined) throw new Error(`Player rig "${heroRig(content, world.player.hero)}" was not loaded`);
   let playerView: ActorView = heroView(playerRig, world.player);
+  let playerAppearance: PlayerState['appearance'] = world.player.appearance;
   const rivals: HeroViews<ActorView> = createHeroViews((hero: PlayerState): ActorView | null => {
     const loaded: LoadedRig | undefined = library.rigs.get(heroRig(content, hero.hero));
     return loaded === undefined ? null : heroView(loaded, hero);
@@ -188,19 +188,20 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const countShades: Map<number, { readonly motion: ShadeMotion; color: Color }> = new Map<number, { readonly motion: ShadeMotion; color: Color }>();
   const standChosen = (current: World): void => {
     const wanted: string = heroRig(content, current.player.hero);
-    if (playerView.rig.def.id === wanted) return;
+    if (playerView.rig.def.id === wanted && playerAppearance === current.player.appearance) return;
     const loaded: LoadedRig | undefined = library.rigs.get(wanted);
     if (loaded === undefined) return;
     playerView.dispose();
     playerView = heroView(loaded, current.player);
+    playerAppearance = current.player.appearance;
   };
   const dressHero = (current: World): void => {
     standChosen(current);
     holdEquipped(content, playerView.rig, current.player.equipped);
-    dress(content, playerView.rig.def.id, playerView.rig, heroBase(content, playerView.rig.def.id), current.player.equipped);
+    dress(content, playerView.rig.def.id, playerView.rig, heroBase(content, playerView.rig.def.id, current.player.appearance), current.player.equipped);
     rivals.each(current, (hero: PlayerState, view: ActorView): void => {
       holdEquipped(content, view.rig, hero.equipped);
-      dress(content, view.rig.def.id, view.rig, heroBase(content, view.rig.def.id), hero.equipped);
+      dress(content, view.rig.def.id, view.rig, heroBase(content, view.rig.def.id, hero.appearance), hero.equipped);
     });
   };
   const librarySize = (): number => library.rigs.size + library.wearables.size + library.attachments.size;
@@ -434,13 +435,13 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       else if (veil !== null) shadeColor.set(veil.color);
       stepShade(shade, Math.max(shadow?.strength ?? 0, veil?.shade ?? 0), dt);
       playerView.rig.setShade(shadeColor, shade.value, true, 0);
-      playerView.sync(dt * strikes.rate(current.player.id), poseOf(current.player, null), { rise: 1, floor: floorAt(current.player.pos.x, current.player.pos.z), turnRate: ACTOR.turnRate, seen: true, runningLean: !motion.reduced && current.player.action === null });
+      playerView.sync(dt * strikes.rate(current.player.id), poseOf(current.player, null), { rise: 1, floor: floorAt(current.player.pos.x, current.player.pos.z), turnRate: ACTOR.turnRate, seen: true, runningLean: !motion.reduced && current.player.action === null, reducePhysiqueMotion: motion.reduced });
       rivals.each(current, (hero: PlayerState, view: ActorView): void => {
         holdEquipped(content, view.rig, hero.equipped);
         const floor: number = floorAt(hero.pos.x, hero.pos.z);
         draw(view, hero.pos.x, floor, hero.pos.z);
         view.setHover(hero.id === hoveredId);
-        view.sync(dt * strikes.rate(hero.id), poseOf(hero, null), { rise: 1, floor, turnRate: ACTOR.turnRate, seen: seen(view, hero.pos.x, floor, hero.pos.z) });
+        view.sync(dt * strikes.rate(hero.id), poseOf(hero, null), { rise: 1, floor, turnRate: ACTOR.turnRate, seen: seen(view, hero.pos.x, floor, hero.pos.z), reducePhysiqueMotion: motion.reduced });
       });
       rivals.sweep(current);
       for (const monster of current.monsters) {

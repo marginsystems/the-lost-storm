@@ -1,4 +1,5 @@
 import type { Content } from '../../sim/content/types.ts';
+import type { HeroAppearance } from '../../sim/appearance.ts';
 import { heroRig } from '../../sim/hero.ts';
 import type { HeroStanding } from '../../sim/hero.ts';
 import { heroChoice, heroLocked, nameBodyOf, shownHero } from './hero-choice.ts';
@@ -12,7 +13,7 @@ export interface HeroPickParts {
   readonly standing: () => HeroStanding;
   readonly entered: () => boolean;
   readonly load: (id: string) => Promise<void>;
-  readonly keep: (id: string) => void;
+  readonly keep: (id: string, appearance?: HeroAppearance) => void;
   readonly restage: () => void;
   readonly settled: () => Promise<void>;
 }
@@ -22,7 +23,7 @@ export interface HeroPick {
   reset(chosen: string | null): void;
   choice(): HeroChoice | null;
   look(): LobbyLook;
-  choose(id: string): Promise<void>;
+  choose(id: string, appearance?: HeroAppearance): Promise<void>;
   preview(id: string | null): Promise<void>;
   body(): NameBody | null;
 }
@@ -46,10 +47,12 @@ export function createHeroPick(parts: HeroPickParts): HeroPick {
       const shown: string = shownHero(choice(), previewed) ?? current();
       return { equipped: parts.standing().equipped, rig: heroRig(parts.content, shown) };
     },
-    async choose(id: string): Promise<void> {
-      if (id === picked || heroLocked(situation())) return;
+    async choose(id: string, appearance?: HeroAppearance): Promise<void> {
+      const switching: boolean = id !== picked;
+      if ((!switching && appearance === undefined) || heroLocked(situation())) return;
       picked = id;
-      parts.keep(id);
+      parts.keep(id, appearance);
+      if (!switching) return;
       parts.restage();
       await parts.load(id);
       if (picked !== id) return;

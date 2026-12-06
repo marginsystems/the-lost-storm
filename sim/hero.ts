@@ -1,4 +1,6 @@
 import type { ZoneEncounter } from './content/story-types.ts';
+import type { HeroAppearance } from './appearance.ts';
+import { plainHero, readAppearance } from './appearance.ts';
 import type { Condition, Content, HeroDef } from './content/types.ts';
 import type { PlayerState, World } from './world/types.ts';
 
@@ -18,11 +20,15 @@ export function heroOpen(player: HeroStanding): boolean {
   return player.level <= 1 && player.xp <= 0 && player.equipped.weapon === null;
 }
 
-export function chooseHero(world: World, id: string): boolean {
+export function chooseHero(world: World, id: string, appearance?: HeroAppearance): boolean {
   const wanted: HeroDef | undefined = world.content.player.heroes.find((hero: HeroDef): boolean => hero.id === id);
   if (wanted === undefined || !heroOpen(world.player)) return false;
-  if (world.player.hero === wanted.id) return true;
-  world.player.hero = wanted.id;
+  const player: PlayerState = world.player;
+  const chosen: HeroAppearance | undefined = plainHero(wanted.id) ? readAppearance(appearance) : undefined;
+  if (player.hero === wanted.id && chosen === undefined) return true;
+  if (player.hero !== wanted.id) delete player.appearance;
+  player.hero = wanted.id;
+  if (chosen !== undefined) player.appearance = chosen;
   world.events.push({ type: 'character_changed' });
   return true;
 }

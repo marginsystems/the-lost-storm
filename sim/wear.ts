@@ -1,6 +1,8 @@
 import type { Content, ItemBaseDef, ItemSlot, MonsterDef, NpcDef, WearableDef, WearRegion, ZoneDef } from './content/types.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { heroRig } from './hero.ts';
+import type { HeroAppearance } from './appearance.ts';
+import { CREATOR_HAIR } from './appearance.ts';
 
 export interface WornBase {
   readonly base: string;
@@ -54,8 +56,9 @@ function fittedOver(content: Content, id: string, under: ReadonlySet<string>): s
 export function wornWearables(content: Content, rig: string, clothes: readonly string[], equipped: WornBases | null): string[] {
   const worn: Map<WearRegion, string> = new Map<WearRegion, string>();
   const put = (id: string): void => {
-    const def: WearableDef | undefined = content.wearables.get(id);
-    if (def !== undefined) worn.set(def.region, id);
+    const closed: boolean = id === 'traveller_coat' && (rig === 'hero_wight_man' || rig === 'hero_wight_woman');
+    const def: WearableDef | undefined = (closed ? content.wearables.get('traveller_coat_closed') : undefined) ?? content.wearables.get(id);
+    if (def !== undefined) worn.set(def.region, def.id);
   };
   for (const id of baseLayerOf(content, rig)) put(id);
   for (const id of clothes) put(id);
@@ -83,8 +86,10 @@ export function hiddenBodyParts(content: Content, wearableIds: readonly string[]
   return [...hidden];
 }
 
-export function heroBase(content: Content, rig: string): readonly string[] {
-  return content.rigs.get(rig)?.base ?? [];
+export function heroBase(content: Content, rig: string, appearance?: HeroAppearance): readonly string[] {
+  const base: readonly string[] = content.rigs.get(rig)?.base ?? [];
+  const hair: string | undefined = appearance === undefined ? undefined : CREATOR_HAIR[appearance.hairStyle - 1];
+  return hair === undefined ? base : [...base, hair];
 }
 
 export function lookOf(content: Content, rig: string, base: readonly string[], equipped: WornBases | null): Look {
@@ -104,10 +109,10 @@ export function heldGear(content: Content, equipped: WornBases | null): string[]
   return held === null ? [...content.player.gear] : [...content.player.gear, held];
 }
 
-export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null, follower: string | null = null): CharacterNeeds {
+export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null, follower: string | null = null, appearance?: HeroAppearance): CharacterNeeds {
   const rig: string = heroRig(content, hero);
   const rigs: Set<string> = new Set<string>([rig]);
-  const look: Look = lookOf(content, rig, heroBase(content, rig), equipped);
+  const look: Look = lookOf(content, rig, heroBase(content, rig, appearance), equipped);
   const heroFrame: string = frameOf(content, rig);
   const wearables: Set<string> = new Set<string>(look.wearables.map((id: string): string => wearKey(heroFrame, id)));
   const attachments: Set<string> = new Set<string>(look.held);

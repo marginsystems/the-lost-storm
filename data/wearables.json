@@ -616,6 +616,30 @@
     "id": "traveller_coat",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
+      "Traveller_Body",
+      "Ranger_Belt_1",
+      "Ranger_Belt_2",
+      "Traveller_Arms",
+      "Traveller_Collar_Skin",
+      "Traveller_Arm_Skin"
+    ],
+    "region": "chest",
+    "fit": "coat",
+    "tint": "#e0d1b9",
+    "pieceTints": {
+      "Traveller_Body": "#c5c3b5",
+      "Traveller_Arms": "#b4bdaf",
+      "Traveller_Collar_Skin": "#ede1d4",
+      "Traveller_Arm_Skin": "#ede1d4",
+      "Ranger_Belt_1": "#d4b6a1",
+      "Ranger_Belt_2": "#bca38d"
+    },
+    "hides": []
+  },
+  {
+    "id": "traveller_coat_closed",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
       "Ranger_Body",
       "Ranger_Belt_1",
       "Ranger_Belt_2",
