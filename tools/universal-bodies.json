@@ -121,17 +121,11 @@
   },
   {
     "out": "public/models/wear/man/hair.glb",
-    "preserve": ["Hair_SidePart", "Hair_Knot", "Hair_Man_TiedUp", "Hair_Man_SidePart", "Hair_Man_LowTie", "Hair_Man_Long", "Beard_Stubble", "Beard_Short"],
+    "preserve": ["Hair_SimpleParted", "Hair_Buzzed", "Hair_SidePart", "Hair_Knot", "Hair_Man_TiedUp", "Hair_Man_SidePart", "Hair_Man_LowTie", "Hair_Man_Long", "Beard_Stubble", "Beard_Short"],
     "skeleton": "quaternius-outfits-fantasy-20261111/extracted/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Male_Ranger.gltf",
     "keep": [],
     "textureSize": 1024,
     "parts": [
-      {
-        "from": "quaternius-base-characters-20261113/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Hair_SimpleParted.gltf"
-      },
-      {
-        "from": "quaternius-base-characters-20261113/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Hair_Buzzed.gltf"
-      },
       {
         "from": "quaternius-base-characters-20261113/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Hair_BuzzedFemale.gltf"
       },
@@ -193,7 +187,7 @@
   },
   {
     "out": "public/models/wear/woman/ranger.glb",
-    "preserve": ["Traveller_Body", "Traveller_Arms", "Traveller_Collar_Skin", "Traveller_Arm_Skin", "Traveller_Cropped_Body", "Traveller_Waist_Skin", "Traveller_Shorts", "Traveller_Leg_Skin", "Warden_Feet", "Warden_Legs", "Warden_Bracers", "Penitent_Cowl", "Wayfarer_Hood"],
+    "preserve": ["Traveller_Body", "Traveller_Arms", "Traveller_Collar_Skin", "Traveller_Arm_Skin", "Traveller_Cropped_Body", "Traveller_Waist_Skin", "Traveller_Shorts", "Traveller_Leg_Skin", "Traveller_Cuffed_Boots", "Warden_Feet", "Warden_Legs", "Warden_Bracers", "Penitent_Cowl", "Wayfarer_Hood"],
     "over": {
       "body": "public/models/characters/woman.glb",
       "material": "skin",

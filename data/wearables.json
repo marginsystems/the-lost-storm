@@ -786,6 +786,7 @@
       "Traveller_Leg_Skin"
     ],
     "region": "legs",
+    "fit": "traveller_shorts",
     "tint": "#ffffff",
     "pieceTints": {
       "Traveller_Shorts": "#e2d1b3",
@@ -798,6 +799,19 @@
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
       "Ranger_Feet"
+    ],
+    "region": "feet",
+    "tint": "#cdb5ab",
+    "fits": {
+      "traveller_shorts": "traveller_cuffed_boots"
+    },
+    "hides": []
+  },
+  {
+    "id": "traveller_cuffed_boots",
+    "model": "models/wear/woman/ranger.glb",
+    "pieces": [
+      "Traveller_Cuffed_Boots"
     ],
     "region": "feet",
     "tint": "#cdb5ab",

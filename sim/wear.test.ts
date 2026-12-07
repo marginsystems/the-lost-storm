@@ -69,28 +69,32 @@ void test('the woman uses the tailored starter pieces in game and in zone preloa
   const equipped: Equipment = starter();
   const coat: string = 'traveller_cropped_coat';
   const shorts: string = 'traveller_shorts';
+  const boots: string = 'traveller_cuffed_boots';
   const worn: readonly string[] = lookOf(content, rig, base, equipped).wearables;
-  assert.ok(worn.includes(coat) && worn.includes(shorts) && worn.includes('traveller_boots'));
+  assert.ok(worn.includes(coat) && worn.includes(shorts) && worn.includes(boots) && !worn.includes('traveller_boots'));
   assert.deepEqual(worn, lookOf(content, rig, base, wornBasesOf({ chest: 'traveller_coat', legs: 'traveller_trousers', feet: 'traveller_boots' })).wearables);
 
   const shirt: Equipment = { ...equipped, chest: item('saltworn_shirt'), feet: null };
   const changed: readonly string[] = lookOf(content, rig, base, shirt).wearables;
-  assert.ok(changed.includes('linen_shirt') && changed.includes(shorts) && changed.includes('plain_shoes'));
+  assert.ok(changed.includes('linen_shirt') && changed.includes(shorts) && changed.includes('plain_shoes') && !changed.includes(boots));
   assert.ok(!changed.includes(coat));
   const breeches: readonly string[] = lookOf(content, rig, base, { ...equipped, legs: item('gravedigger_breeches') }).wearables;
-  assert.ok(breeches.includes(coat) && breeches.includes('gravedigger_breeches') && !breeches.includes(shorts));
+  assert.ok(breeches.includes(coat) && breeches.includes('gravedigger_breeches') && breeches.includes('traveller_boots'));
+  assert.ok(!breeches.includes(shorts) && !breeches.includes(boots));
   const bare: readonly string[] = lookOf(content, rig, base, emptyEquipment()).wearables;
   assert.ok(bare.includes('undertunic_woman') && bare.includes('braies') && !bare.includes(coat) && !bare.includes(shorts));
 
   const preload: ReadonlySet<string> = zoneCharacterNeeds(content, zone, equipped, 'woman').wearables;
-  assert.ok(preload.has(wearKey('woman', coat)) && preload.has(wearKey('woman', shorts)));
+  assert.ok(preload.has(wearKey('woman', coat)) && preload.has(wearKey('woman', shorts)) && preload.has(wearKey('woman', boots)));
   const changedPreload: ReadonlySet<string> = zoneCharacterNeeds(content, zone, shirt, 'woman').wearables;
   assert.ok(changedPreload.has(wearKey('woman', 'linen_shirt')) && !changedPreload.has(wearKey('woman', coat)));
-  assert.ok(changedPreload.has(wearKey('woman', shorts)));
+  assert.ok(changedPreload.has(wearKey('woman', shorts)) && !changedPreload.has(wearKey('woman', boots)));
   const man: ReadonlySet<string> = zoneCharacterNeeds(content, zone, equipped, 'man').wearables;
   assert.ok(man.has(wearKey('man', 'traveller_coat')) && man.has(wearKey('man', 'traveller_trousers')));
+  assert.ok(man.has(wearKey('man', 'traveller_boots')) && !man.has(wearKey('woman', boots)));
   assert.ok(!man.has(wearKey('woman', coat)) && !man.has(wearKey('woman', shorts)));
-  assert.ok(wornWearables(content, 'hero_wight_woman', [], equipped).includes('traveller_trousers'));
+  const wight: readonly string[] = wornWearables(content, 'hero_wight_woman', [], equipped);
+  assert.ok(wight.includes('traveller_trousers') && wight.includes('traveller_boots') && !wight.includes(boots));
   assert.ok(wornWearables(content, 'human_woman', ['traveller_coat', 'traveller_trousers'], null).includes('traveller_coat'));
   assert.ok(wornWearables(content, rig, [], wornBasesOf({ chest: 'longsight_coat' })).includes('traveller_coat'));
 });
