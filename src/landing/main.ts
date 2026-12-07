@@ -64,7 +64,7 @@ function watch(panel: HTMLElement, serverUrl: string): void {
 const server: ServerUrl = readServerUrl(import.meta.env.VITE_SERVER_URL);
 const panel: HTMLElement | null = element('live', HTMLElement);
 if (server.kind === 'ok' && panel !== null) watch(panel, server.url);
-const source: AcquisitionSource | null = acquisitionSource(window.location.search);
+const source: AcquisitionSource | null = acquisitionSource(window.location.search, document.referrer);
 const incoming: URLSearchParams = new URLSearchParams(window.location.search);
 const hasJoin: boolean = incoming.has('join');
 const joinParam: string | null = sanitizeInviteName(incoming.get('join'));

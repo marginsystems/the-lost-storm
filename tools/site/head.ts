@@ -2,6 +2,8 @@ import links from '../../data/links.json' with { type: 'json' };
 import { esc } from '../guide/html.ts';
 import type { Links, OutboundLink } from '../../src/launch/links.ts';
 import { outboundLinks, readLinks } from '../../src/launch/links.ts';
+import type { Answer } from './answers.ts';
+import { answersFor, answersHtml, FAQ_MARK, faqPage } from './answers.ts';
 
 export type Json = string | number | boolean | null | readonly Json[] | JsonObject;
 
@@ -53,7 +55,9 @@ export interface SiteFacts {
   readonly description: string;
   readonly genres: readonly string[];
   readonly platform: string;
+  readonly devices: readonly string[];
   readonly operatingSystem: string;
+  readonly license: string;
   readonly category: string;
   readonly currency: string;
   readonly playPath: string;
@@ -73,7 +77,9 @@ export const SITE: SiteFacts = {
   description: 'The Lost Storm is a free 3D hack-and-slash action RPG that runs in your browser: three voiced acts, a deep skill tree, and loot. No download, no account required.',
   genres: ['Action role-playing game', 'Hack and slash'],
   platform: 'Web browser',
+  devices: ['Desktop computer', 'Mobile phone'],
   operatingSystem: 'Any',
+  license: 'https://opensource.org/licenses/MIT',
   category: 'GameApplication',
   currency: 'USD',
   playPath: '/play/',
@@ -203,7 +209,11 @@ export function brand(): JsonObject {
   };
 }
 
-export function videoGame(): JsonObject {
+export function playModes(hasServer: boolean): readonly string[] {
+  return hasServer ? ['SinglePlayer', 'CoOp'] : ['SinglePlayer'];
+}
+
+export function videoGame(hasServer: boolean = false): JsonObject {
   return {
     ...gameRef(),
     '@id': absolute('/#game'),
@@ -211,7 +221,10 @@ export function videoGame(): JsonObject {
     image: absolute(SITE.image.path),
     genre: [...SITE.genres],
     gamePlatform: SITE.platform,
+    availableOnDevice: [...SITE.devices],
+    playMode: [...playModes(hasServer)],
     operatingSystem: SITE.operatingSystem,
+    license: SITE.license,
     applicationCategory: SITE.category,
     inLanguage: SITE.language,
     isAccessibleForFree: true,
@@ -253,6 +266,7 @@ export function ldScript(nodes: readonly JsonObject[]): string {
   return `<script type="application/ld+json">${text}</script>`;
 }
 
-export function fillHome(html: string): string {
-  return html.replace(HOME_LD_MARK, ldScript([webSite(), brand(), videoGame()]));
+export function fillHome(html: string, hasServer: boolean = false): string {
+  const answers: readonly Answer[] = answersFor(hasServer);
+  return html.replace(HOME_LD_MARK, ldScript([webSite(), brand(), videoGame(hasServer), faqPage(answers, absolute('/'))])).replace(FAQ_MARK, answersHtml(answers));
 }

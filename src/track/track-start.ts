@@ -62,7 +62,7 @@ export function startTracking(deps: TrackDeps): Tracker {
     entered(): void {
       lastPulse = performance.now();
       lastCommand = lastPulse;
-      add([enteredEvent(deps.world, Date.now(), acquisitionSource(window.location.search))]);
+      add([enteredEvent(deps.world, Date.now(), acquisitionSource(window.location.search, document.referrer))]);
       pump(true);
     },
     world(events: readonly WorldEvent[]): void {

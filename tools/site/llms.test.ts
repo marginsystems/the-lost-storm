@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { GUIDE_PAGES } from '../guide/site.ts';
+import { ANSWERS, answersFor } from './answers.ts';
+import { absolute, SITE } from './head.ts';
+import { llmsTxt } from './llms.ts';
+
+void test('llms.txt opens with the name and a one-line summary, then links the game, the guide and the code', (): void => {
+  const text: string = llmsTxt(true);
+  const lines: readonly string[] = text.split('\n');
+  assert.equal(lines[0], `# ${SITE.name}`);
+  assert.equal(lines[2], `> ${SITE.description}`);
+  assert.ok(text.includes(`(${absolute(SITE.playPath)})`));
+  for (const page of GUIDE_PAGES) assert.ok(text.includes(`(${absolute(page.href)})`), page.href);
+  assert.match(text, /\(https:\/\/github\.com\/[^)]+\): MIT licence/);
+  for (const entry of ANSWERS) assert.ok(text.includes(entry.answer), entry.question);
+});
+
+void test('llms.txt claims co-op only when the server is there', (): void => {
+  assert.match(llmsTxt(true), /co-op/i);
+  assert.doesNotMatch(llmsTxt(false), /co-op/i);
+  for (const entry of answersFor(false)) assert.ok(llmsTxt(false).includes(entry.question));
+});
+
+void test('llms.txt links only absolute addresses', (): void => {
+  for (const match of llmsTxt(true).matchAll(/\]\(([^)]*)\)/g)) assert.match(match[1] ?? '', /^https:\/\//);
+});
