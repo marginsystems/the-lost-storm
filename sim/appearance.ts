@@ -1,4 +1,5 @@
 import { isFields } from './content/read.ts';
+import { findMageLook, type MageLookId } from './mage-looks.ts';
 
 export interface HeroAppearance {
   readonly physique: number;
@@ -8,6 +9,8 @@ export interface HeroAppearance {
   readonly skinTone: number;
   readonly hairColor: number;
   readonly eyeColor: number;
+  readonly mageLook?: MageLookId;
+  readonly mageMotion?: boolean;
 }
 
 export const BODY_PARTS = ['shoulders', 'chest', 'waist', 'hips', 'arms', 'legs'] as const;
@@ -61,7 +64,7 @@ export const CREATOR_BEARD: readonly CreatorStyle[] = [
   { id: 'beard_full', label: 'Full Beard' },
 ];
 
-export const APPEARANCE_LIMITS: Omit<HeroAppearance, 'hairStyle' | 'beardStyle' | 'proportions'> = {
+export const APPEARANCE_LIMITS: Omit<HeroAppearance, 'hairStyle' | 'beardStyle' | 'proportions' | 'mageLook' | 'mageMotion'> = {
   physique: 100, skinTone: 5, hairColor: 5, eyeColor: 5,
 };
 
@@ -109,6 +112,7 @@ export function readAppearance(value: unknown, frame: CreatorFrame): HeroAppeara
   if (!isFields(value)) return undefined;
   const proportions: BodyProportions | undefined = readProportions(value['proportions']);
   const beardStyle: number = frame === 'man' ? choice(value['beardStyle'], CREATOR_BEARD.length) : 0;
+  const mage: MageLookId | undefined = frame === 'woman' ? findMageLook(value['mageLook'])?.id : undefined;
   return {
     physique: proportion(value['physique']),
     ...(proportions === undefined ? {} : { proportions }),
@@ -117,5 +121,6 @@ export function readAppearance(value: unknown, frame: CreatorFrame): HeroAppeara
     skinTone: choice(value['skinTone'], APPEARANCE_LIMITS.skinTone),
     hairColor: choice(value['hairColor'], APPEARANCE_LIMITS.hairColor),
     eyeColor: choice(value['eyeColor'], APPEARANCE_LIMITS.eyeColor),
+    ...(mage === undefined ? {} : { mageLook: mage, ...(value['mageMotion'] === true ? { mageMotion: true } : {}) }),
   };
 }

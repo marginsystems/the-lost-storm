@@ -36,7 +36,7 @@ export const LOBBY_FLOW = {
 
 export interface LobbyCreatorParts {
   readonly appearance: () => HeroAppearance;
-  readonly preview: (appearance: HeroAppearance | null) => void;
+  readonly preview: (draft: CreatorDraft | null) => Promise<boolean> | null;
   readonly confirm: (draft: CreatorDraft) => void;
 }
 
@@ -129,7 +129,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     if (creator === undefined || !previewing) return;
     previewing = false;
     parts.previewHero(null);
-    creator.preview(null);
+    void creator.preview(null);
   };
   const holdControls = (next: boolean): void => {
     held = next;
@@ -221,11 +221,11 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
 
   const creatorActions: LobbyCreatorActions | null = creator === undefined ? null : {
     appearance: creator.appearance,
-    preview(draft: CreatorDraft, loadFrame: boolean): void {
-      if (!choiceCounts({ shown: screen.shown, held })) return;
+    preview(draft: CreatorDraft, loadFrame: boolean): Promise<boolean> | null {
+      if (!choiceCounts({ shown: screen.shown, held })) return null;
       previewing = true;
       if (loadFrame) parts.previewHero(draft.frame);
-      creator.preview(draft.appearance);
+      return creator.preview(draft);
     },
   };
 

@@ -14,6 +14,7 @@ import type { ActorState, Equipment, MomentState, MonsterState, NpcState, Player
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
 import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig, type RigInstance } from './character-loader.ts';
+import { loadedHeroRig } from './character-library.ts';
 import { holdEquipped } from './hero-gear.ts';
 import { createGhostUniforms, type GhostUniforms } from './ghost-material.ts';
 import { echoFade, momentOfEcho } from '../../sim/world/moments.ts';
@@ -159,12 +160,12 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     scene.add(view.rig.root);
     return view;
   };
-  const playerRig: LoadedRig | undefined = library.rigs.get(heroRig(content, world.player.hero));
+  const playerRig: LoadedRig | undefined = loadedHeroRig(content, library, world.player);
   if (playerRig === undefined) throw new Error(`Player rig "${heroRig(content, world.player.hero)}" was not loaded`);
   let playerView: ActorView = heroView(playerRig, world.player);
   let playerAppearance: PlayerState['appearance'] = world.player.appearance;
   const rivals: HeroViews<ActorView> = createHeroViews((hero: PlayerState): ActorView | null => {
-    const loaded: LoadedRig | undefined = library.rigs.get(heroRig(content, hero.hero));
+    const loaded: LoadedRig | undefined = loadedHeroRig(content, library, hero);
     return loaded === undefined ? null : heroView(loaded, hero);
   });
   rivals.each(world, (): void => undefined);
@@ -187,10 +188,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const rankLook: RankLookView = createRankLook();
   const countShades: Map<number, { readonly motion: ShadeMotion; color: Color }> = new Map<number, { readonly motion: ShadeMotion; color: Color }>();
   const standChosen = (current: World): void => {
-    const wanted: string = heroRig(content, current.player.hero);
-    if (playerView.rig.def.id === wanted && playerAppearance === current.player.appearance) return;
-    const loaded: LoadedRig | undefined = library.rigs.get(wanted);
-    if (loaded === undefined) return;
+    const loaded: LoadedRig | undefined = loadedHeroRig(content, library, current.player);
+    if (loaded === undefined || (playerView.rig.def.id === loaded.def.id && playerAppearance === current.player.appearance)) return;
     playerView.dispose();
     playerView = heroView(loaded, current.player);
     playerAppearance = current.player.appearance;

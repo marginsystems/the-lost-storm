@@ -5,10 +5,11 @@ import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, HeroDef, SurfaceDef } from '../../sim/content/types.ts';
 import type { HeroAppearance } from '../../sim/appearance.ts';
 import { plainHero } from '../../sim/appearance.ts';
+import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import type { Look } from '../../sim/wear.ts';
 import { heroBase, lookOf } from '../../sim/wear.ts';
 import type { Equipment } from '../../sim/world/types.ts';
-import { instantiateRig, RIM_LIGHT } from '../render/character-loader.ts';
+import { instantiateRig, RIM_LIGHT, updateRigAnimation } from '../render/character-loader.ts';
 import type { CharacterLibrary, LoadedRig, RigInstance } from '../render/character-loader.ts';
 import { contactShadow } from '../render/contact-shadow.ts';
 import { surfaceMaterial } from '../render/surfaces.ts';
@@ -344,7 +345,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     let found: Footing | null = null;
     for (let sample: number = 0; sample < LOBBY_STAGE.footSamples; sample += 1) {
       action.time = (clip.duration * sample) / LOBBY_STAGE.footSamples;
-      rig.mixer.update(0);
+      updateRigAnimation(rig, 0);
       found ??= footing(rig.root);
       const low: number = sample === 0 ? found.lowest : lowestOf(rig.root, found.low);
       if (Number.isFinite(low)) lows.push(low);
@@ -398,7 +399,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       hero.root.removeFromParent();
       hero.dispose();
     }
-    const secondaryMotion: boolean = content.player.heroes.some((entry: HeroDef): boolean => entry.rig === look.rig && plainHero(entry.id));
+    const secondaryMotion: boolean = look.rig === MAGE_RIG || content.player.heroes.some((entry: HeroDef): boolean => entry.rig === look.rig && plainHero(entry.id));
     const made: RigInstance = instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather: true, secondaryMotion, ...(look.appearance === undefined ? {} : { appearance: look.appearance }) });
     made.root.rotation.y = LOBBY_STAGE.facing;
     castShadows(made.root);
@@ -428,6 +429,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     rig.setWear(worn.wearables, worn.hidden);
     rig.setGear(worn.held);
     castShadows(rig.root);
+    rig.restoreSecondaryMotion?.();
     rig.mixer.stopAllAction();
     const clip: AnimationClip = lobbyIdle(rig, look.equipped.weapon !== null);
     rig.mixer.clipAction(clip).play();
@@ -489,7 +491,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
         mist.rotation.y = Math.atan2(camera.position.x - mist.position.x, camera.position.z - mist.position.z);
       });
       if (hero !== null) {
-        hero.mixer.update(dt);
+        updateRigAnimation(hero, dt);
         life?.step(dt);
         hero.stepSecondaryMotion?.(dt, 0, 0, motion.matches);
         hero.stepWear(dt);

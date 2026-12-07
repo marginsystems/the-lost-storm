@@ -1,6 +1,7 @@
 import type { Content, ItemBaseDef, ItemSlot, MonsterDef, NpcDef, WearableDef, WearRegion, ZoneDef } from './content/types.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { heroRig } from './hero.ts';
+import { MAGE_RIG } from './mage-looks.ts';
 import type { HeroAppearance } from './appearance.ts';
 import { CREATOR_BEARD, CREATOR_HAIR, plainHero } from './appearance.ts';
 
@@ -54,6 +55,7 @@ function fittedOver(content: Content, id: string, under: ReadonlySet<string>): s
 }
 
 export function wornWearables(content: Content, rig: string, clothes: readonly string[], equipped: WornBases | null): string[] {
+  if (rig === MAGE_RIG) return [];
   const worn: Map<WearRegion, string> = new Map<WearRegion, string>();
   const put = (id: string): void => {
     const closed: boolean = id === 'traveller_coat' && (rig === 'hero_wight_man' || rig === 'hero_wight_woman');
@@ -114,9 +116,14 @@ export function heldGear(content: Content, equipped: WornBases | null): string[]
   return held === null ? [...content.player.gear] : [...content.player.gear, held];
 }
 
+export function appearanceRig(content: Content, rig: string, appearance?: HeroAppearance): string {
+  return rig === heroRig(content, 'woman') && content.player.heroes.some((hero): boolean => hero.id === 'woman') && appearance?.mageLook !== undefined && content.rigs.has(MAGE_RIG) ? MAGE_RIG : rig;
+}
+
 export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null, follower: string | null = null, appearance?: HeroAppearance): CharacterNeeds {
   const rig: string = heroRig(content, hero);
-  const rigs: Set<string> = new Set<string>([rig]);
+  const shown: string = appearanceRig(content, rig, appearance);
+  const rigs: Set<string> = new Set<string>([rig, shown]);
   const look: Look = lookOf(content, rig, heroBase(content, rig, appearance), equipped);
   const heroFrame: string = frameOf(content, rig);
   const wearables: Set<string> = new Set<string>(look.wearables.map((id: string): string => wearKey(heroFrame, id)));

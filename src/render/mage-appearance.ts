@@ -1,0 +1,138 @@
+import type { IUniform, Object3D } from 'three';
+import { Color, Mesh, MeshStandardMaterial } from 'three';
+import type { HeroAppearance } from '../../sim/appearance.ts';
+import { mageLook, type MageLookId } from '../../sim/mage-looks.ts';
+
+type MageHair = 'MageHairSwept' | 'MageHairCollar';
+type MageMorph = MageHair | 'MageCoatShort';
+type MageDyes = readonly [hairShade: string, hairLight: string, clothShade: string, clothLight: string, trim: string];
+
+interface MageDesign {
+  readonly dye: MageDyes;
+  readonly hair: MageHair | null;
+  readonly shortCoat: boolean;
+}
+
+interface MorphControl {
+  readonly name: MageMorph;
+  readonly influences: number[];
+  readonly index: number;
+}
+
+export interface MageAppearance {
+  set(appearance?: HeroAppearance): void;
+}
+
+const DESIGNS: Readonly<Record<Exclude<MageLookId, 'ember'>, MageDesign>> = {
+  frostveil: { dye: ['#38455f', '#e6e7f5', '#221e39', '#5966ac', '#d3e7f1'], hair: 'MageHairCollar', shortCoat: false },
+  briarwatch: { dye: ['#102b32', '#74c7ab', '#172622', '#58794a', '#c59c58'], hair: 'MageHairSwept', shortCoat: false },
+  'crimson-vow': { dye: ['#421b29', '#df786b', '#310e24', '#8c3651', '#dcc278'], hair: null, shortCoat: true },
+  tideglass: { dye: ['#1c3444', '#85c9de', '#15303a', '#4f8c9c', '#c1dde5'], hair: 'MageHairSwept', shortCoat: true },
+  'ash-rose': { dye: ['#462833', '#e2b1c2', '#272331', '#756078', '#d7aaa0'], hair: 'MageHairCollar', shortCoat: true },
+  'gilded-dusk': { dye: ['#605038', '#f5d79b', '#21182e', '#66529b', '#e7c66f'], hair: null, shortCoat: false },
+  obsidian: { dye: ['#171725', '#71749b', '#222229', '#65524c', '#bc8668'], hair: 'MageHairSwept', shortCoat: false },
+};
+
+const MORPHS: readonly MageMorph[] = ['MageHairSwept', 'MageHairCollar', 'MageCoatShort'];
+const MAP: string = '#include <map_fragment>';
+const SHADER_HEADER: string = [
+  'uniform float uMageDyed;',
+  'uniform vec3 uMageHairShade;',
+  'uniform vec3 uMageHairLight;',
+  'uniform vec3 uMageClothShade;',
+  'uniform vec3 uMageClothLight;',
+  'uniform vec3 uMageTrim;',
+].join('\n');
+
+const DYE_BODY: ReadonlyMap<string, string> = new Map<string, string>([
+  ['hair', [
+    '    float tone = smoothstep(0.035, 0.40, source.g);',
+    '    diffuseColor.rgb = mix(uMageHairShade, uMageHairLight, tone);',
+  ].join('\n')],
+  ['outfit', [
+    '    float tone = clamp(sqrt(lightness) * 3.7, 0.0, 1.0);',
+    '    float dyedCloth = smoothstep(0.008, 0.044, source.r - source.b);',
+    '    float warmTrim = smoothstep(0.075, 0.24, source.g - source.b) * smoothstep(0.14, 0.40, lightness);',
+    '    vec3 cloth = mix(uMageClothShade, uMageClothLight, tone);',
+    '    vec3 trim = uMageTrim * mix(0.25, 1.0, tone);',
+    '    diffuseColor.rgb = mix(diffuseColor.rgb, cloth, max(0.20 * tone, dyedCloth));',
+    '    diffuseColor.rgb = mix(diffuseColor.rgb, trim, warmTrim);',
+  ].join('\n')],
+  ['eyes', [
+    '    float iris = smoothstep(0.025, 0.17, source.r - max(source.g, source.b));',
+    '    vec3 eyeDye = uMageTrim * mix(0.32, 0.90, sqrt(lightness));',
+    '    diffuseColor.rgb = mix(diffuseColor.rgb, eyeDye, iris * 0.86);',
+  ].join('\n')],
+]);
+
+function shadeBody(dye: string): string {
+  return [
+    MAP,
+    '#ifdef USE_MAP',
+    '  if (uMageDyed > 0.5) {',
+    '    vec3 source = sampledDiffuseColor.rgb;',
+    '    float lightness = max(0.0, dot(source, vec3(0.2126, 0.7152, 0.0722)));',
+    dye,
+    '  }',
+    '#endif',
+  ].join('\n');
+}
+
+export function createMageAppearance(model: Object3D, appearance?: HeroAppearance): MageAppearance {
+  const enabled: IUniform<number> = { value: 0 };
+  const hairShade: IUniform<Color> = { value: new Color() };
+  const hairLight: IUniform<Color> = { value: new Color() };
+  const clothShade: IUniform<Color> = { value: new Color() };
+  const clothLight: IUniform<Color> = { value: new Color() };
+  const trim: IUniform<Color> = { value: new Color() };
+  const uniforms = { uMageDyed: enabled, uMageHairShade: hairShade, uMageHairLight: hairLight, uMageClothShade: clothShade, uMageClothLight: clothLight, uMageTrim: trim };
+  const morphs: MorphControl[] = [];
+  const dyed: Set<MeshStandardMaterial> = new Set();
+  model.traverse((node: Object3D): void => {
+    if (!(node instanceof Mesh)) return;
+    const weights: number[] | undefined = node.morphTargetInfluences;
+    const targets: Record<string, number> | undefined = node.morphTargetDictionary;
+    if (weights !== undefined && targets !== undefined) {
+      for (const name of MORPHS) {
+        const index: number | undefined = targets[name];
+        if (index !== undefined) morphs.push({ name, influences: weights, index });
+      }
+    }
+    const materials: readonly unknown[] = Array.isArray(node.material) ? node.material : [node.material];
+    for (const entry of materials) {
+      if (!(entry instanceof MeshStandardMaterial) || dyed.has(entry)) continue;
+      const dye: string | undefined = DYE_BODY.get(entry.name);
+      if (dye === undefined || entry.map === null) continue;
+      dyed.add(entry);
+      const compile: MeshStandardMaterial['onBeforeCompile'] = entry.onBeforeCompile.bind(entry);
+      const key: string = entry.customProgramCacheKey();
+      const body: string = shadeBody(dye);
+      entry.onBeforeCompile = (shader, renderer): void => {
+        compile(shader, renderer);
+        Object.assign(shader.uniforms, uniforms);
+        shader.fragmentShader = shader.fragmentShader
+          .replace('void main() {', `${SHADER_HEADER}\nvoid main() {`)
+          .replace(MAP, body);
+      };
+      entry.customProgramCacheKey = (): string => `${key}-mage-${entry.name}`;
+    }
+  });
+  const set = (next?: HeroAppearance): void => {
+    const id: MageLookId = mageLook(next?.mageLook).id;
+    const design: MageDesign | undefined = id === 'ember' ? undefined : DESIGNS[id];
+    enabled.value = design === undefined ? 0 : 1;
+    if (design !== undefined) {
+      const [lowHair, highHair, lowCloth, highCloth, trimColor] = design.dye;
+      hairShade.value.set(lowHair);
+      hairLight.value.set(highHair);
+      clothShade.value.set(lowCloth);
+      clothLight.value.set(highCloth);
+      trim.value.set(trimColor);
+    }
+    for (const { name, influences, index } of morphs) {
+      influences[index] = (name === 'MageCoatShort' ? design?.shortCoat === true : design?.hair === name) ? 1 : 0;
+    }
+  };
+  set(appearance);
+  return { set };
+}

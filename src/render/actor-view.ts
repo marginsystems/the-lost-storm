@@ -13,7 +13,7 @@ import type { RigContact } from '../../sim/content/types.ts';
 import type { BodyRoles } from '../lobby/lobby-life.ts';
 import { bodyRoles, boneNamed, spineBelow } from '../lobby/lobby-life.ts';
 import type { ActionClip, GaitClip, RigInstance } from './character-loader.ts';
-import { findNode } from './character-loader.ts';
+import { findNode, updateRigAnimation } from './character-loader.ts';
 import type { BodyState, ClipKind, GaitChoice, KnockPose } from './locomotion.ts';
 import { chooseGait, clipKindOf, clipsFor, knockPose } from './locomotion.ts';
 import { CONTACT_SHADOW, contactShadow } from './contact-shadow.ts';
@@ -275,7 +275,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
 
   const payOwed = (): void => {
     const owed: number = bank.owe();
-    if (owed > 0) rig.mixer.update(owed);
+    updateRigAnimation(rig, owed > 0 ? owed : null);
   };
 
   const play = (clip: AnimationClip, fade: number, speed: number, once: boolean, restart: boolean, keepPhase: boolean = false): void => {
@@ -486,9 +486,10 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         const length: number = current.getClip().duration;
         if (length > 0) current.time = (((actor.beat - step) % length) + length) % length;
       }
-      if (step !== null) rig.mixer.update(step);
+      updateRigAnimation(rig, step);
       const movingSecondary: boolean = options.seen && !dead && !posing && !actor.held && !spinning && actor.flightTime === undefined;
-      rig.stepSecondaryMotion?.(dt, actor.gait, movingSecondary ? angleBetween(beforeYaw, yaw) : null, options.reducePhysiqueMotion);
+      const sourcePose: boolean = actor.busy || acting !== null || oneShot > 0 || flinchLeft > 0;
+      rig.stepSecondaryMotion?.(dt, actor.gait, movingSecondary ? angleBetween(beforeYaw, yaw) : null, options.reducePhysiqueMotion, sourcePose);
       const canLean: boolean = options.runningLean === true && !dead && !posing && !spinning && !centring && glance === null
         && !actor.busy && !actor.held && actor.flightTime === undefined && oneShot <= 0 && flinchLeft <= 0 && (actor.motion === 'stride' || actor.motion === 'still');
       const running: boolean = canLean && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;

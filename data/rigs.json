@@ -1070,6 +1070,341 @@
     ]
   },
   {
+    "id": "hero_mage",
+    "base": [],
+    "url": "models/characters/dawn-mage.glb",
+    "clipFolder": "",
+    "frame": "",
+    "scale": 1.32,
+    "yawOffsetDegrees": 0,
+    "height": 1.8,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "run",
+        "groundSpeed": 5.1
+      }
+    ],
+    "clips": {
+      "idle": "idle",
+      "run": "run",
+      "hit": [
+        "mage_hit_reel"
+      ],
+      "death": [
+        "combat_defeat_01"
+      ],
+      "rise": "combat_get_up_01",
+      "actions": {
+        "attack": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "attack_b": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "attack_c": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "slam": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "slam_charged": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "sweep": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_storm_bolt": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_storm_bolt_echo": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_storm_bolt_lance": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_forkline": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_static_brand": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_static_brand_burst": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_downdraught": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_downdraught_updraught": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_squall": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_held_breath": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_living_wire": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_ghost_wave": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_mocap_in": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_mocap_loop": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_mocap_out": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_skate_in": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_skate_loop": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_skate_out": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_twohand_in": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_twohand_loop": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_twohand_out": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_low_in": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_low_loop": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_low_out": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_whirlwind_in": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_whirlwind_loop": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_whirlwind_out": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_upright_in": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_upright_loop": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "spin_upright_out": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "slam_thunderclap": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "slam_charged_thunderclap_gathered": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "slam_charged_thunderhead": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "slam_charged_thunderhead_leap": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "slam_charged_cleave_heave": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "attack_cleave_whirl": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "slam_millrace": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "slam_standing_storm": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "slam_banked_fire": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "roll_dodge_roll_shoulder": {
+          "clip": "mage_dodge_roll",
+          "impactFraction": 0.85
+        },
+        "slam_umbra": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_fire_burst": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "slam_fire_slam": {
+          "clip": "combat_attack_01",
+          "impactFraction": 0.3
+        },
+        "cast_dodge_roll_slip": {
+          "clip": "mage_dodge_slip",
+          "impactFraction": 0.4
+        },
+        "roll": {
+          "clip": "mage_dodge_roll",
+          "impactFraction": 0.85
+        },
+        "hit_reel": {
+          "clip": "mage_hit_reel",
+          "impactFraction": 0.22
+        }
+      },
+      "stances": {
+        "crossbow": {
+          "idle": "idle",
+          "actions": {
+            "shoot": {
+              "clip": "combat_attack_02",
+              "impactFraction": 0.3
+            },
+            "shoot_fan": {
+              "clip": "combat_attack_02",
+              "impactFraction": 0.3
+            },
+            "shoot_heave": {
+              "clip": "combat_attack_02",
+              "impactFraction": 0.3
+            }
+          }
+        },
+        "heavy": {
+          "idle": "idle",
+          "actions": {
+            "attack_b": {
+              "clip": "combat_attack_02",
+              "impactFraction": 0.3
+            },
+            "attack_c": {
+              "clip": "combat_attack_02",
+              "impactFraction": 0.3
+            }
+          }
+        }
+      }
+    },
+    "sockets": {
+      "hand_r": {
+        "bone": "DEF-wep_hand.r",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": 0.95
+      },
+      "hand_l": {
+        "bone": "DEF-hand.L",
+        "position": [
+          0.006,
+          0.047,
+          -0.003
+        ],
+        "rotationDegrees": [
+          156,
+          90,
+          0
+        ],
+        "scale": 0.8
+      }
+    },
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "DEF-spine.006"
+      ],
+      "chest": [
+        "DEF-spine.003",
+        "DEF-spine.004"
+      ],
+      "arms": [
+        "DEF-upper_arm.L",
+        "DEF-upper_arm.R",
+        "DEF-forearm.L",
+        "DEF-forearm.R"
+      ],
+      "hands": [
+        "DEF-hand.L",
+        "DEF-hand.R"
+      ],
+      "legs": [
+        "DEF-thigh.L",
+        "DEF-thigh.R",
+        "DEF-shin.L",
+        "DEF-shin.R"
+      ],
+      "feet": [
+        "DEF-foot.L",
+        "DEF-foot.R"
+      ]
+    },
+    "contacts": []
+  },
+  {
     "id": "hero_wight_man",
     "base": [],
     "url": "models/characters/wight_man.glb",

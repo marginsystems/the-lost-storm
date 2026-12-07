@@ -1,5 +1,6 @@
 import { BODY_PARTS, bodyProportions, CREATOR_BEARD, CREATOR_HAIR, NEUTRAL_PROPORTION, PROPORTION_LIMIT } from '../../sim/appearance.ts';
 import type { BodyPart, BodyProportions, CreatorFrame, HeroAppearance } from '../../sim/appearance.ts';
+import { mageLook, stepMageLook } from '../../sim/mage-looks.ts';
 import { el, setText, setVar } from '../hud/dom.ts';
 import { EYE_SWATCHES, HAIR_SWATCHES, SKIN_SWATCHES } from '../render/hero-appearance.ts';
 import type { AppearanceSwatch } from '../render/hero-appearance.ts';
@@ -21,6 +22,7 @@ interface Palette {
 
 interface SwatchField {
   readonly key: SwatchKey;
+  readonly fieldset: HTMLFieldSetElement;
   readonly inputs: readonly HTMLInputElement[];
 }
 
@@ -35,6 +37,7 @@ export interface CharacterCreator {
   show(frame: CreatorFrame, appearance: HeroAppearance): void;
   hide(): void;
   focus(): void;
+  preview(): void;
   setBusy(busy: boolean): void;
 }
 
@@ -83,7 +86,7 @@ function swatchField(parent: HTMLElement, palette: Palette, onPick: (key: Swatch
     setVar(chip, '--creator-swatch', swatch.color);
     return input;
   });
-  return { key: palette.key, inputs };
+  return { key: palette.key, fieldset, inputs };
 }
 
 function stepButton(parent: HTMLElement, glyph: string, title: string, go: () => void): void {
@@ -127,7 +130,7 @@ function proportionField(parent: HTMLElement, part: BodyPart, pick: (part: BodyP
   return { part, input, value };
 }
 
-export function createCharacterCreator(parent: HTMLElement, preview: (draft: CreatorDraft, loadFrame: boolean) => void): CharacterCreator {
+export function createCharacterCreator(parent: HTMLElement, preview: (draft: CreatorDraft, loadFrame: boolean) => Promise<boolean> | null): CharacterCreator {
   const root: HTMLElement = el('section', 'lobby-creator', parent);
   root.hidden = true;
   const heading: HTMLHeadingElement = el('h3', 'creator-heading', root);
@@ -147,6 +150,32 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     return [option.value, input];
   }));
 
+  const mageOutfit: HTMLButtonElement = el('button', 'creator-motion', bodies);
+  mageOutfit.type = 'button';
+  mageOutfit.textContent = 'Mage appearance';
+  mageOutfit.addEventListener('click', (): void => {
+    if (draft?.frame !== 'woman') return;
+    const appearance: HeroAppearance = { ...draft.appearance };
+    if (appearance.mageLook === undefined) setDraft({ ...draft, appearance: { ...appearance, mageLook: mageLook().id } }, false);
+    else {
+      const { mageLook: _look, mageMotion: _motion, ...traveller } = appearance;
+      setDraft({ ...draft, appearance: traveller }, false);
+    }
+  });
+  const mageLooks: HTMLFieldSetElement = field(controls, 'Mage look', 'creator-styles');
+  const mageStatus: HTMLSpanElement = el('span', 'creator-label', mageLooks);
+  mageStatus.setAttribute('role', 'status');
+  mageStatus.hidden = true;
+  const mageStyle: HTMLSpanElement = styleStepper(mageLooks, 'mage look', (change: -1 | 1): void => {
+    if (draft?.frame === 'woman') changeAppearance({ mageLook: stepMageLook(draft.appearance.mageLook, change) });
+  });
+  const mageMotion: HTMLButtonElement = el('button', 'creator-motion', mageLooks);
+  mageMotion.type = 'button';
+  mageMotion.textContent = 'Spring motion';
+  mageMotion.addEventListener('click', (): void => {
+    if (draft?.frame === 'woman') changeAppearance({ mageMotion: draft.appearance.mageMotion !== true });
+  });
+  mageLooks.hidden = true;
   const proportions: HTMLFieldSetElement = field(controls, 'Proportions', 'creator-proportion-group');
   const sliders: HTMLDivElement = el('div', 'creator-proportions', proportions);
   const proportionFields: readonly ProportionField[] = BODY_PARTS.map((part: BodyPart): ProportionField =>
@@ -168,6 +197,15 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
 
   const paint = (current: CreatorDraft): void => {
     for (const [frame, input] of frameInputs) input.checked = frame === current.frame;
+    const usesImportedModel: boolean = current.frame === 'woman' && current.appearance.mageLook !== undefined;
+    mageOutfit.hidden = current.frame !== 'woman';
+    mageOutfit.setAttribute('aria-pressed', String(usesImportedModel));
+    mageLooks.hidden = !usesImportedModel;
+    setText(mageStyle, mageLook(current.appearance.mageLook).label, mageStyle.textContent !== '');
+    mageMotion.setAttribute('aria-pressed', String(current.appearance.mageMotion === true));
+    proportions.hidden = usesImportedModel;
+    styles.hidden = usesImportedModel;
+    for (const group of swatches) group.fieldset.hidden = usesImportedModel;
     const shape: BodyProportions = bodyProportions(current.appearance);
     for (const { part, input, value } of proportionFields) {
       const size: number = shape[part];
@@ -185,11 +223,19 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     }
   };
 
+  const previewDraft = async (next: CreatorDraft, loadFrame: boolean): Promise<void> => {
+    mageStatus.hidden = true;
+    const pending: Promise<boolean> | null = preview(next, loadFrame);
+    if (pending === null || await pending || draft !== next) return;
+    mageStatus.hidden = false;
+    mageStatus.textContent = 'Mage appearance unavailable. Toggle it off and on to retry.';
+  };
+
   const setDraft = (next: CreatorDraft, loadFrame: boolean): void => {
     if (controls.disabled) return;
     draft = next;
     paint(next);
-    preview(next, loadFrame);
+    void previewDraft(next, loadFrame);
   };
 
   const changeAppearance = (patch: Partial<HeroAppearance>): void => {
@@ -202,6 +248,7 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     },
     show(frame: CreatorFrame, appearance: HeroAppearance): void {
       draft = { frame, appearance };
+      mageStatus.hidden = true;
       paint(draft);
       root.hidden = false;
     },
@@ -211,6 +258,9 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     },
     focus(): void {
       if (draft !== null) frameInputs.get(draft.frame)?.focus({ preventScroll: true });
+    },
+    preview(): void {
+      if (draft !== null) void previewDraft(draft, true);
     },
     setBusy(busy: boolean): void {
       controls.disabled = busy;

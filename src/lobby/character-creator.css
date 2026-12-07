@@ -72,7 +72,8 @@
 }
 
 .creator-frame-name,
-.creator-step {
+.creator-step,
+.creator-motion {
   display: grid;
   min-height: 42px;
   box-sizing: border-box;
@@ -95,8 +96,17 @@
   cursor: pointer;
 }
 
+.creator-motion {
+  min-height: 34px;
+  margin: 8px 0 0;
+  padding: 0 10px;
+  cursor: pointer;
+}
+
 .creator-frame:hover .creator-frame-name,
 .creator-step:hover,
+.creator-motion:hover,
+.creator-motion[aria-pressed='true'],
 .creator-radio:checked + .creator-frame-name {
   border-color: rgba(229, 185, 120, 0.58);
   background: rgba(229, 185, 120, 0.13);
@@ -113,6 +123,7 @@
 }
 
 .creator-step:focus-visible,
+.creator-motion:focus-visible,
 .creator-range:focus-visible,
 .creator-radio:focus-visible + .creator-frame-name,
 .creator-radio:focus-visible + .creator-chip {

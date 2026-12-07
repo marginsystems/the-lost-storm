@@ -28,6 +28,9 @@ import { casterGeometry, castsTogether, createCasterCache, createShadowCaster, f
 import { createAppearanceMaterials, hasCustomIris, type AppearanceMaterials } from './hero-appearance.ts';
 import { createHeroPhysique, type HeroPhysique } from './hero-physique.ts';
 import { createHeroSecondaryMotion, type HeroSecondaryMotion } from './hero-secondary-motion.ts';
+import { MAGE_RIG } from '../../sim/mage-looks.ts';
+import { createMageAppearance, type MageAppearance } from './mage-appearance.ts';
+import { createMageSecondaryMotion, type MageSecondaryMotion } from './mage-secondary-motion.ts';
 
 export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
 export { forgetModel, hasWear, loadCharacters, loadKeptModel, loadModel, loadNeeds, loadRemainingCharacters, usePrivateClips } from './character-library.ts';
@@ -53,7 +56,8 @@ export interface RigInstance {
   stance(): StanceClipSet | null;
   setWear(wearableIds: readonly string[], hiddenParts: readonly string[]): void;
   setAppearance(appearance: HeroAppearance): void;
-  stepSecondaryMotion?(this: void, dt: number, gait: number, turn: number | null, reduced?: boolean): void;
+  restoreSecondaryMotion?(this: void): void;
+  stepSecondaryMotion?(this: void, dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void;
   stepWear(dt: number): void;
   sharedLook(): boolean;
   setFlash(color: Color, amount: number): void;
@@ -63,6 +67,11 @@ export interface RigInstance {
   setShade(color: Color, amount: number, see: boolean, wet: number): void;
   setRankRim(color: Color, amount: number): void;
   dispose(): void;
+}
+
+export function updateRigAnimation(rig: RigInstance, step: number | null): void {
+  rig.restoreSecondaryMotion?.();
+  if (step !== null) rig.mixer.update(step);
 }
 
 export const CHARACTER = {
@@ -279,6 +288,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     }
   };
   model.traverse((object: Object3D): void => dress(object, look, glow, materials, skinTint, rests, appearance));
+  const mage: MageAppearance | null = def.id === MAGE_RIG && look.ghost === null ? createMageAppearance(model, selected) : null;
   if (rests !== null) keepMeshes(model);
   for (const name of def.hiddenNodes) {
     const node: Object3D | undefined = findNode(model, name);
@@ -298,6 +308,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const anchor: SkinnedMesh | undefined = bodies[0]?.mesh;
   const head: Bone | undefined = anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === def.bodyParts['head']?.[0]);
   const secondary: HeroSecondaryMotion | null = look.secondaryMotion === true && look.ghost === null ? createHeroSecondaryMotion(def.frame, head) : null;
+  const mageSecondary: MageSecondaryMotion | null = mage === null || look.secondaryMotion !== true ? null : createMageSecondaryMotion(model);
+  mageSecondary?.setEnabled(selected?.mageMotion === true);
   const neutralGeometry = (mesh: SkinnedMesh): BufferGeometry => physique?.source(mesh) ?? mesh.geometry;
   const caster: SkinnedMesh | null = shadows === 'together' && anchor !== undefined ? createShadowCaster(anchor) : null;
   let castKey: string | null = null;
@@ -533,8 +545,15 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     setAppearance(next: HeroAppearance): void {
       appearance?.set(next);
       physique?.set(bodyProportions(next));
+      mage?.set(next);
+      mageSecondary?.setEnabled(next.mageMotion === true);
     },
-    ...(secondary === null ? {} : { stepSecondaryMotion: secondary.step }),
+    ...(mageSecondary === null ? (secondary === null ? {} : { stepSecondaryMotion: secondary.step }) : {
+      restoreSecondaryMotion: mageSecondary.restore,
+      stepSecondaryMotion(dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void {
+        mageSecondary.step(dt, gait, sourcePose === true ? null : turn, reduced);
+      },
+    }),
     stepWear(dt: number): void {
       stepWearing(dt);
       stepPlanting(dt);
@@ -573,6 +592,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     },
     dispose(): void {
       secondary?.dispose();
+      mageSecondary?.restore();
       physique?.dispose();
       if (castKey !== null) castersOf(rig).leave(castKey);
       castKey = null;

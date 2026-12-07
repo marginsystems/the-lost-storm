@@ -73,7 +73,7 @@ export interface LobbyActions {
 
 export interface LobbyCreatorActions {
   readonly appearance: () => HeroAppearance;
-  readonly preview: (draft: CreatorDraft, loadFrame: boolean) => void;
+  readonly preview: (draft: CreatorDraft, loadFrame: boolean) => Promise<boolean> | null;
 }
 
 export interface LobbyScreen {
@@ -354,7 +354,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
         if (!hadCreator) {
           if (window.matchMedia(LOBBY_SCREEN.creatorPortrait).matches) side.scrollTop = sheet.offsetTop;
           creator?.focus();
-          creatorActions?.preview(draft, true);
+          creator?.preview();
         }
       } else if (enterable && document.activeElement !== primary) primary.focus({ preventScroll: true });
     },
