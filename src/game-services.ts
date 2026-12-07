@@ -1,6 +1,7 @@
 import { element } from './dom-element.ts';
 import { loadContent } from '../sim/content/content.ts';
 import type { Content } from '../sim/content/types.ts';
+import { contentForMode } from './portal-content.ts';
 import type { PorterSteering } from '../sim/world/porter.ts';
 import { warnInConsole } from './backend/console-log.ts';
 import { browserPorterSteering } from './porter-model.ts';
@@ -45,7 +46,7 @@ export interface GameServices {
 
 export function startGameServices(deps: GameServicesDeps): GameServices {
   const { title, serverUrl, watching } = deps;
-  const content: Content = loadContent();
+  const content: Content = contentForMode(loadContent(), import.meta.env.MODE);
   const backend: SwitchableBackend = watching ? createSwitchableBackend((): Backend => createMemoryBackend(content)) : createBrowserBackend(content, serverUrl);
   const account: AccountService | null = createBrowserAccount(content, serverUrl);
   const showSync: (state: BackendState) => void = createTitleSync(element('title-sync', HTMLParagraphElement), createBrowserTimers());

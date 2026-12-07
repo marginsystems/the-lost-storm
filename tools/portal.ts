@@ -4,6 +4,7 @@ import type { Plugin, ResolvedConfig, Rollup } from 'vite';
 import { BRIDGE } from '../src/playgama/bridge.ts';
 import { Y8_SDK } from '../src/portal-sdk-y8.ts';
 import { GD_SDK } from '../src/portal-sdk-gamedistribution.ts';
+import { CRAZYGAMES_MODE } from '../src/portal-content.ts';
 
 export const PORTAL = {
   mode: 'portal',
@@ -81,11 +82,11 @@ export const GAMEDISTRIBUTION: PortalTarget = {
 const CRAZYGAMES_SCRIPT: string = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 
 export const CRAZYGAMES: PortalTarget = {
-  mode: 'crazygames',
+  mode: CRAZYGAMES_MODE,
   outDir: 'dist-crazygames',
   zip: 'the-lost-storm-crazygames.zip',
   sealed: true,
-  leftOut: ['landing/', 'textures/'],
+  leftOut: ['landing/', 'textures/', 'models/characters/dawn-mage.glb'],
   keptIn: ['textures/half/'],
   swaps: {
     ...GAMEPIX.swaps,

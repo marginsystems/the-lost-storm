@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { clipUrl, rigClipNames } from './clips.ts';
 import { loadContent } from './content.ts';
-import { fields, items } from './read.ts';
+import { fields, items, numeric, text } from './read.ts';
 import type { Fields } from './read.ts';
-import type { Content, RigDef } from './types.ts';
+import type { Content } from './types.ts';
 
 const content: Content = loadContent();
 
@@ -16,22 +16,39 @@ function glbJson(path: string): Fields {
   return fields(JSON.parse(file.subarray(GLB.jsonStart, GLB.jsonStart + file.readUInt32LE(GLB.jsonLength)).toString('utf8')), path);
 }
 
-function emptyTracks(path: string): number {
+function assertKeyedTracks(path: string): void {
   const json: Fields = glbJson(path);
   const accessors: readonly unknown[] = items(json['accessors'], `${path}.accessors`);
-  let empty: number = 0;
   for (const entry of items(json['animations'], `${path}.animations`)) {
-    for (const sampler of items(fields(entry, path)['samplers'], `${path}.samplers`)) {
-      const input: unknown = fields(sampler, path)['input'];
-      const count: unknown = typeof input === 'number' ? fields(accessors[input], path)['count'] : undefined;
-      if (typeof count !== 'number' || count < 1) empty += 1;
+    const animation: Fields = fields(entry, path);
+    const at: string = `${path}:${text(animation, 'name', path)}`;
+    const channels: readonly unknown[] = items(animation['channels'], `${at}.channels`);
+    const samplers: readonly unknown[] = items(animation['samplers'], `${at}.samplers`);
+    assert.ok(channels.length > 0, `${at} has no tracks`);
+    for (const channel of channels) {
+      const index: number = numeric(fields(channel, at), 'sampler', at);
+      assert.ok(samplers[index] !== undefined, `${at} has a track without a sampler`);
+    }
+    for (const sampler of samplers) {
+      const sampled: Fields = fields(sampler, at);
+      for (const key of ['input', 'output']) {
+        const index: number = numeric(sampled, key, at);
+        const count: number = numeric(fields(accessors[index], at), 'count', at);
+        assert.ok(count >= 1, `${at} has an empty ${key} track`);
+      }
     }
   }
-  return empty;
 }
 
-void test('every clip a rig plays keys each of its tracks at least once, since one empty track stops the whole game loading', (): void => {
-  const paths: Set<string> = new Set<string>([...content.rigs.values()].flatMap((rig: RigDef): string[] => rigClipNames(rig).map((clip: string): string => `public/${clipUrl(rig, clip)}`)));
+void test('every rig animation file has keyed tracks, including when the animations are embedded in a body', (): void => {
+  const paths: Set<string> = new Set<string>();
+  for (const rig of content.rigs.values()) {
+    if (rig.clipFolder === '') {
+      paths.add(`public/${rig.url}`);
+      continue;
+    }
+    for (const clip of rigClipNames(rig)) paths.add(`public/${clipUrl(rig, clip)}`);
+  }
   assert.ok(paths.size > 0);
-  for (const path of paths) assert.equal(emptyTracks(path), 0, path);
+  for (const path of paths) assertKeyedTracks(path);
 });
