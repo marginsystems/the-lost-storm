@@ -149,7 +149,7 @@ A new dropdown, menu, dialog, tooltip or picker is looked at in a real browser a
 
 ## No sound during development
 
-The game has no audio yet. When it gets audio, never play it from an agent session: run browsers muted.
+Never play the game's audio from an agent session, headed or headless, unless the task is testing audio. A dev build (`npm run dev`) is silent by default: `src/audio/dev-sound.ts` hands the audio system no asset base, so it builds no audio graph and fetches no sound. Only a page opened with `?sound=1` plays sound; do not add it unless you are testing audio. Production builds are unchanged. Never launch a desktop app (Docker Desktop or any other) from a session.
 
 ## Git
 
