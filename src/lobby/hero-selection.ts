@@ -79,7 +79,8 @@ export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
       const base: LobbyLook = pick.look();
       const appearance: HeroAppearance | undefined = draft?.appearance ?? parts.standing().appearance;
       const rig: string = appearanceRig(parts.content, base.rig, appearance);
-      return appearance === undefined ? base : { ...base, rig: parts.hasRig(rig) ? rig : base.rig, appearance };
+      const shown: string = parts.hasRig(rig) ? rig : base.rig;
+      return appearance === undefined ? { ...base, rig: shown } : { ...base, rig: shown, appearance };
     },
     ready(): Promise<void> {
       return mageReady?.then((): void => undefined) ?? Promise.resolve();

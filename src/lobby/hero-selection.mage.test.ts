@@ -44,6 +44,6 @@ void test('the creator keeps the base rig visible when the optional Mage downloa
   assert.equal(await selection.creator.preview(mage), true);
   assert.equal(selection.look().rig, MAGE_RIG);
   assert.equal(selection.creator.preview({ frame: 'woman', appearance: DEFAULT_APPEARANCE }), null);
-  assert.equal(selection.look().rig, base);
+  assert.equal(selection.look().rig, MAGE_RIG);
   assert.equal(attempts, 2);
 });

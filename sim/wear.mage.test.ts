@@ -8,19 +8,19 @@ import { appearanceRig, heroBase, lookOf, zoneCharacterNeeds } from './wear.ts';
 import { emptyEquipment } from './items.ts';
 import { must } from '../test/support.ts';
 
-void test('a selected Mage outfit takes only the render path and keeps the original Woman ready', (): void => {
+void test('the Woman is the Mage wherever the Mage model ships, with or without a chosen look', (): void => {
   const content = loadContent();
   const woman: string = heroRig(content, 'woman');
   const man: string = heroRig(content, 'man');
   const mage: HeroAppearance = { ...DEFAULT_APPEARANCE, mageLook: 'ember' };
-  assert.equal(appearanceRig(content, woman), woman);
-  assert.equal(appearanceRig(content, woman, DEFAULT_APPEARANCE), woman);
+  assert.equal(appearanceRig(content, woman), MAGE_RIG);
+  assert.equal(appearanceRig(content, woman, DEFAULT_APPEARANCE), MAGE_RIG);
   assert.equal(appearanceRig(content, man, mage), man);
   assert.equal(appearanceRig(content, woman, mage), MAGE_RIG);
   const zone = must(content.zones.get(content.world.opening ?? ''), 'opening zone');
   const ordinary = zoneCharacterNeeds(content, zone, emptyEquipment(), 'woman');
   const styled = zoneCharacterNeeds(content, zone, emptyEquipment(), 'woman', null, mage);
-  assert.equal(ordinary.rigs.has(MAGE_RIG), false);
+  assert.equal(ordinary.rigs.has(MAGE_RIG), true);
   assert.equal(styled.rigs.has(MAGE_RIG), true);
   assert.deepEqual(styled.wearables, ordinary.wearables);
   const gear = { ...emptyEquipment(), weapon: { base: 'rusted_blade' } };

@@ -150,23 +150,11 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     return [option.value, input];
   }));
 
-  const mageOutfit: HTMLButtonElement = el('button', 'creator-motion', bodies);
-  mageOutfit.type = 'button';
-  mageOutfit.textContent = 'Mage appearance';
-  mageOutfit.addEventListener('click', (): void => {
-    if (draft?.frame !== 'woman') return;
-    const appearance: HeroAppearance = { ...draft.appearance };
-    if (appearance.mageLook === undefined) setDraft({ ...draft, appearance: { ...appearance, mageLook: mageLook().id } }, false);
-    else {
-      const { mageLook: _look, mageMotion: _motion, ...traveller } = appearance;
-      setDraft({ ...draft, appearance: traveller }, false);
-    }
-  });
-  const mageLooks: HTMLFieldSetElement = field(controls, 'Mage look', 'creator-styles');
+  const mageLooks: HTMLFieldSetElement = field(controls, 'Look', 'creator-styles');
   const mageStatus: HTMLSpanElement = el('span', 'creator-label', mageLooks);
   mageStatus.setAttribute('role', 'status');
   mageStatus.hidden = true;
-  const mageStyle: HTMLSpanElement = styleStepper(mageLooks, 'mage look', (change: -1 | 1): void => {
+  const mageStyle: HTMLSpanElement = styleStepper(mageLooks, 'look', (change: -1 | 1): void => {
     if (draft?.frame === 'woman') changeAppearance({ mageLook: stepMageLook(draft.appearance.mageLook, change) });
   });
   const mageMotion: HTMLButtonElement = el('button', 'creator-motion', mageLooks);
@@ -197,9 +185,7 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
 
   const paint = (current: CreatorDraft): void => {
     for (const [frame, input] of frameInputs) input.checked = frame === current.frame;
-    const usesImportedModel: boolean = mageAvailable && current.frame === 'woman' && current.appearance.mageLook !== undefined;
-    mageOutfit.hidden = !mageAvailable || current.frame !== 'woman';
-    mageOutfit.setAttribute('aria-pressed', String(usesImportedModel));
+    const usesImportedModel: boolean = mageAvailable && current.frame === 'woman';
     mageLooks.hidden = !usesImportedModel;
     setText(mageStyle, mageLook(current.appearance.mageLook).label, mageStyle.textContent !== '');
     mageMotion.setAttribute('aria-pressed', String(current.appearance.mageMotion === true));
@@ -228,7 +214,7 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     const pending: Promise<boolean> | null = preview(next, loadFrame);
     if (pending === null || await pending || draft !== next) return;
     mageStatus.hidden = false;
-    mageStatus.textContent = 'Mage appearance unavailable. Toggle it off and on to retry.';
+    mageStatus.textContent = 'This look could not load. Change the look to retry.';
   };
 
   const setDraft = (next: CreatorDraft, loadFrame: boolean): void => {

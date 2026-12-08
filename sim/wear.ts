@@ -116,8 +116,8 @@ export function heldGear(content: Content, equipped: WornBases | null): string[]
   return held === null ? [...content.player.gear] : [...content.player.gear, held];
 }
 
-export function appearanceRig(content: Content, rig: string, appearance?: HeroAppearance): string {
-  return rig === heroRig(content, 'woman') && content.player.heroes.some((hero): boolean => hero.id === 'woman') && appearance?.mageLook !== undefined && content.rigs.has(MAGE_RIG) ? MAGE_RIG : rig;
+export function appearanceRig(content: Content, rig: string, _appearance?: HeroAppearance): string {
+  return rig === heroRig(content, 'woman') && content.player.heroes.some((hero): boolean => hero.id === 'woman') && content.rigs.has(MAGE_RIG) ? MAGE_RIG : rig;
 }
 
 export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null, follower: string | null = null, appearance?: HeroAppearance): CharacterNeeds {
