@@ -7,6 +7,7 @@ import { ContentError } from './content/read.ts';
 import type { Content, WearableDef } from './content/types.ts';
 import { emptyEquipment, generateItem } from './items.ts';
 import { createRng } from './rng.ts';
+import { MAGE_RIG } from './mage-looks.ts';
 import type { Look } from './wear.ts';
 import { baseLayerOf, frameOf, heldGear, heroBase, hiddenBodyParts, lookOf, wearKey, wornBasesOf, wornWearables, zoneCharacterNeeds } from './wear.ts';
 import { ITEM_SLOTS } from './content/types.ts';
@@ -54,59 +55,24 @@ void test('the human heroes get their own Traveller coat fit and the wights keep
   const closed = must(content.wearables.get('traveller_coat_closed'), 'closed coat');
   assert.deepEqual(open.pieces.filter((piece: string): boolean => piece.startsWith('Traveller_')), ['Traveller_Body', 'Traveller_Arms', 'Traveller_Collar_Skin', 'Traveller_Arm_Skin']);
   assert.ok(closed.pieces.includes('Ranger_Body') && closed.pieces.includes('Ranger_Arms'));
+  assert.ok(wornWearables(content, 'hero_man', [], starter()).includes(open.id));
   for (const frame of ['man', 'woman']) {
-    const wear = wornWearables(content, `hero_${frame}`, [], starter());
     const old = wornWearables(content, `hero_wight_${frame}`, [], starter());
-    assert.ok(wear.includes(frame === 'woman' ? 'traveller_cropped_coat' : open.id));
     assert.ok(old.includes(closed.id) && !old.includes(open.id));
   }
-});
-
-void test('the woman uses the tailored starter pieces in game and in zone preloads', (): void => {
-  const rig: string = 'hero_woman';
-  const zone = must(content.zones.get('the_landing'), 'the landing');
-  const base: readonly string[] = heroBase(content, rig);
-  const equipped: Equipment = starter();
-  const coat: string = 'traveller_cropped_coat';
-  const shorts: string = 'traveller_shorts';
-  const boots: string = 'traveller_cuffed_boots';
-  const worn: readonly string[] = lookOf(content, rig, base, equipped).wearables;
-  assert.ok(worn.includes(coat) && worn.includes(shorts) && worn.includes(boots) && !worn.includes('traveller_boots'));
-  assert.deepEqual(worn, lookOf(content, rig, base, wornBasesOf({ chest: 'traveller_coat', legs: 'traveller_trousers', feet: 'traveller_boots' })).wearables);
-
-  const shirt: Equipment = { ...equipped, chest: item('saltworn_shirt'), feet: null };
-  const changed: readonly string[] = lookOf(content, rig, base, shirt).wearables;
-  assert.ok(changed.includes('linen_shirt') && changed.includes(shorts) && changed.includes('plain_shoes') && !changed.includes(boots));
-  assert.ok(!changed.includes(coat));
-  const breeches: readonly string[] = lookOf(content, rig, base, { ...equipped, legs: item('gravedigger_breeches') }).wearables;
-  assert.ok(breeches.includes(coat) && breeches.includes('gravedigger_breeches') && breeches.includes('traveller_boots'));
-  assert.ok(!breeches.includes(shorts) && !breeches.includes(boots));
-  const bare: readonly string[] = lookOf(content, rig, base, emptyEquipment()).wearables;
-  assert.ok(bare.includes('undertunic_woman') && bare.includes('braies') && !bare.includes(coat) && !bare.includes(shorts));
-
-  const preload: ReadonlySet<string> = zoneCharacterNeeds(content, zone, equipped, 'woman').wearables;
-  assert.ok(preload.has(wearKey('woman', coat)) && preload.has(wearKey('woman', shorts)) && preload.has(wearKey('woman', boots)));
-  const changedPreload: ReadonlySet<string> = zoneCharacterNeeds(content, zone, shirt, 'woman').wearables;
-  assert.ok(changedPreload.has(wearKey('woman', 'linen_shirt')) && !changedPreload.has(wearKey('woman', coat)));
-  assert.ok(changedPreload.has(wearKey('woman', shorts)) && !changedPreload.has(wearKey('woman', boots)));
-  const man: ReadonlySet<string> = zoneCharacterNeeds(content, zone, equipped, 'man').wearables;
-  assert.ok(man.has(wearKey('man', 'traveller_coat')) && man.has(wearKey('man', 'traveller_trousers')));
-  assert.ok(man.has(wearKey('man', 'traveller_boots')) && !man.has(wearKey('woman', boots)));
-  assert.ok(!man.has(wearKey('woman', coat)) && !man.has(wearKey('woman', shorts)));
-  const wight: readonly string[] = wornWearables(content, 'hero_wight_woman', [], equipped);
-  assert.ok(wight.includes('traveller_trousers') && wight.includes('traveller_boots') && !wight.includes(boots));
+  const wight: readonly string[] = wornWearables(content, 'hero_wight_woman', [], starter());
+  assert.ok(wight.includes('traveller_trousers') && wight.includes('traveller_boots'));
   assert.ok(wornWearables(content, 'human_woman', ['traveller_coat', 'traveller_trousers'], null).includes('traveller_coat'));
-  assert.ok(wornWearables(content, rig, [], wornBasesOf({ chest: 'longsight_coat' })).includes('traveller_coat'));
 });
 
 void test('item wear overrides name both a known rig and a wearable for the item slot', (): void => {
   const base = must(content.itemBases.get('traveller_coat'), 'traveller_coat');
   const modified = new Map(content.itemBases);
-  modified.set(base.id, { ...base, wearByRig: new Map([['no_rig', ['no_piece']], ['hero_woman', ['traveller_shorts']]]) });
+  modified.set(base.id, { ...base, wearByRig: new Map([['no_rig', ['no_piece']], ['hero_wight_woman', ['traveller_trousers']]]) });
   const problems: readonly string[] = contentProblems({ ...content, itemBases: modified });
   assert.ok(problems.includes('item traveller_coat overrides wear for unknown rig no_rig'));
   assert.ok(problems.includes('item traveller_coat on no_rig wears unknown wearable no_piece'));
-  assert.ok(problems.includes('item traveller_coat in slot chest wears traveller_shorts, which covers legs'));
+  assert.ok(problems.includes('item traveller_coat in slot chest wears traveller_trousers, which covers legs'));
 });
 
 void test('taking off each slot in turn shows the base layer there and leaves the rest', (): void => {
@@ -302,7 +268,7 @@ void test('a wearable may only cover a wear region and dress its materials in su
 void test('a charm over a coat is drawn in its coat fit, and over a shirt or bare in its own', (): void => {
   const charms: string[] = [...content.itemBases.values()].filter((base): boolean => base.slot === 'charm' && base.wear.length > 0).map((base): string => base.id);
   assert.ok(charms.length > 0);
-  for (const rig of content.player.heroes.map((hero): string => hero.rig)) {
+  for (const rig of content.player.heroes.map((hero): string => hero.rig).filter((heroRigId: string): boolean => heroRigId !== MAGE_RIG)) {
     for (const charm of charms) {
       const own: string = must(content.itemBases.get(charm)?.wear[0], charm);
       const fitted: string = must(content.wearables.get(own)?.fits['coat'], own);

@@ -18,7 +18,7 @@ interface Headwear {
 }
 
 const CONTENT: Content = loadContent();
-const FRAMES: readonly CreatorFrame[] = ['man', 'woman'];
+const FRAMES: readonly CreatorFrame[] = ['man'];
 const HEADWEAR: readonly Headwear[] = [
   { item: 'penitent_cowl', wearable: 'sackcloth_cowl', mesh: 'Penitent_Cowl', coversBeard: false, retired: true },
   { item: 'wayfarer_hood', wearable: 'leather_hood', mesh: 'Wayfarer_Hood', coversBeard: false, retired: true },
@@ -42,7 +42,7 @@ void test('early headwear selects its own mesh for pictures and ground drops whi
   assert.ok(marshal.wear.includes('iron_helm') && !marshal.wear.includes('field_iron_helm'));
 });
 
-void test('early headwear hides long hair on both frames and restores the chosen appearance after removal', (): void => {
+void test('early headwear hides the long hair of the man and restores the chosen appearance after removal', (): void => {
   for (const frame of FRAMES) {
     const rig: string = `hero_${frame}`;
     const hair = must(CREATOR_HAIR[frame].at(-1), `${frame} long hair`);

@@ -1,7 +1,6 @@
 import type { WebGLRenderer } from 'three';
 import type { HeroAppearance } from '../../sim/appearance.ts';
 import type { Content } from '../../sim/content/types.ts';
-import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { CharacterLibrary } from '../render/character-loader.ts';
@@ -222,7 +221,6 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
 
   const creatorActions: LobbyCreatorActions | null = creator === undefined ? null : {
     appearance: creator.appearance,
-    mageAvailable: parts.content.rigs.has(MAGE_RIG),
     preview(draft: CreatorDraft, loadFrame: boolean): Promise<boolean> | null {
       if (!choiceCounts({ shown: screen.shown, held })) return null;
       previewing = true;

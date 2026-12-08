@@ -28,7 +28,7 @@ function print(raw: RawContent): string {
 const SHIPPED: string = print(RAW_CONTENT);
 
 void test('a new picture, model, name or colour for an item leaves the measured numbers standing', (): void => {
-  const restyled: RawContent = withBase('crown_of_the_struck_hour', (base: Readonly<Record<string, unknown>>): Record<string, unknown> => ({ ...base, name: 'Another Crown', icon: 'portal', visual: { kind: 'other' }, wear: ['other_piece'], wornModel: true, wearByRig: { hero_woman: ['other_woman_piece'] } }));
+  const restyled: RawContent = withBase('crown_of_the_struck_hour', (base: Readonly<Record<string, unknown>>): Record<string, unknown> => ({ ...base, name: 'Another Crown', icon: 'portal', visual: { kind: 'other' }, wear: ['other_piece'], wornModel: true, wearByRig: { hero_wight_woman: ['other_woman_piece'] } }));
   assert.equal(print(restyled), SHIPPED);
 });
 

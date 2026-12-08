@@ -30,8 +30,8 @@ void test('existing characters and legacy frames retain the ordinary lobby', ():
   assert.equal(creatorFrame(choosing('man', OPTIONS.slice(0, 1)), false), null);
 });
 
-void test('each body cycles through its hairstyles and the beard selector wraps through clean shaven', (): void => {
-  const hair: readonly (readonly CreatorStyle[])[] = [CREATOR_HAIR.man, CREATOR_HAIR.woman];
+void test('the man cycles through his hairstyles and the beard selector wraps through clean shaven', (): void => {
+  const hair: readonly (readonly CreatorStyle[])[] = [CREATOR_HAIR.man];
   for (const styles of hair) {
     assert.deepEqual([0, 1, 2, 3, 4, 5].map((value: number): number => nextStyle(value, 1, styles)), [1, 2, 3, 4, 5, 0]);
     assert.deepEqual([0, 1, 2, 3, 4, 5].map((value: number): number => nextStyle(value, -1, styles)), [5, 0, 1, 2, 3, 4]);

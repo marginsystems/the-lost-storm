@@ -50,7 +50,7 @@ interface Made {
   readonly body: SkinnedMesh;
 }
 
-function made(frame: 'man' | 'woman'): Made {
+function made(frame: 'man'): Made {
   const content = loadContent();
   const def = must(content.rigs.get(`hero_${frame}`), frame);
   const template: Group = new Group();
@@ -79,11 +79,11 @@ function close(value: number, expected: number): void {
   assert.ok(Math.abs(value - expected) < 1e-7, `${value} differs from ${expected}`);
 }
 
-void test('each slider shapes its own region on both frames and leaves the head, hands and foot planted', (): void => {
+void test('each slider shapes its own region of the man and leaves the head, hands and foot planted', (): void => {
   const samples: readonly [BodyPart, number][] = [
     ['shoulders', REST.shoulder], ['chest', REST.chest], ['waist', REST.waist], ['hips', REST.hips], ['arms', REST.arm], ['legs', REST.thigh],
   ];
-  for (const frame of ['man', 'woman'] as const) {
+  for (const frame of ['man'] as const) {
     const { body, source, rig } = made(frame);
     for (const [part, index] of samples) {
       const rest: Vector3 = vertex(source, index);
@@ -102,7 +102,7 @@ void test('each slider shapes its own region on both frames and leaves the head,
 });
 
 void test('clothes and the shared shadow get the same proportions through a wardrobe change, stride and attack', (): void => {
-  const { rig, body, source, second } = made('woman');
+  const { rig, body, source, second } = made('man');
   const view = createActorView(rig, 1, 0);
   rig.setAppearance({ ...DEFAULT_APPEARANCE, proportions: { ...DEFAULT_PROPORTIONS, chest: 65, waist: 25, arms: 82 } });
   rig.setWear(['traveller_coat'], []);

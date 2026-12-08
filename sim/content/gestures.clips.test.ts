@@ -19,10 +19,10 @@ function glbJson(path: string): Fields {
 }
 
 function heroRigs(): RigDef[] {
-  return content.player.heroes.map((hero: HeroDef): RigDef => must(content.rigs.get(hero.rig), hero.rig));
+  return content.player.heroes.map((hero: HeroDef): RigDef => must(content.rigs.get(hero.rig), hero.rig)).filter((rig: RigDef): boolean => rig.clipFolder !== '');
 }
 
-void test('every hero body can play every gesture: each clip is a file in its clip folder holding that one clip', (): void => {
+void test('every hero body with a clip folder can play every gesture: each clip is a file in its clip folder holding that one clip', (): void => {
   const paths: Set<string> = new Set<string>(heroRigs().flatMap((rig: RigDef): string[] => gestureClips().map((clip: string): string => `public/${clipUrl(rig, clip)}`)));
   assert.ok(paths.size > 0);
   for (const path of paths) {

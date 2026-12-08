@@ -25,7 +25,7 @@ void test('a body fetches each gesture clip once, and a clip is there only once 
     return new AnimationClip(name, 2, []);
   }, ['Yes', 'Sitting_Enter']);
   const man: LoadedRig = rigOf('hero_man');
-  const woman: LoadedRig = rigOf('hero_woman');
+  const woman: LoadedRig = rigOf('hero_wight_woman');
   clips.want(man);
   clips.want(man);
   assert.equal(clips.clip(man, 'Yes'), null);
@@ -36,7 +36,7 @@ void test('a body fetches each gesture clip once, and a clip is there only once 
   clips.want(woman);
   await settle();
   await settle();
-  assert.deepEqual(asked, ['hero_man/Yes', 'hero_man/Sitting_Enter', 'hero_woman/Yes', 'hero_woman/Sitting_Enter']);
+  assert.deepEqual(asked, ['hero_man/Yes', 'hero_man/Sitting_Enter', 'hero_wight_woman/Yes', 'hero_wight_woman/Sitting_Enter']);
   assert.equal(clips.clip(woman, 'Sitting_Enter')?.name, 'Sitting_Enter');
   assert.equal(clips.clip(woman, 'Nope'), null);
 });

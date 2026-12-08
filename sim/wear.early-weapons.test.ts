@@ -32,7 +32,8 @@ void test('early weapon variants select their own held, picture, and ground art 
     assert.equal(item.ground.model, 'held', art.item);
     for (const hero of CONTENT.player.heroes) {
       const rig: RigDef = must(CONTENT.rigs.get(hero.rig), hero.rig);
-      assert.equal(must(rig.sockets[updated.socket], hero.rig).bone, 'hand_r');
+      const bone: string = must(rig.sockets[updated.socket], hero.rig).bone;
+      if (rig.clipFolder !== '') assert.equal(bone, 'hand_r');
       if (updated.stance !== null) assert.notEqual(rig.clips.stances[updated.stance]?.idle ?? '', '', `${hero.rig} ${updated.stance}`);
     }
   }

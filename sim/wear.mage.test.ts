@@ -4,24 +4,22 @@ import { DEFAULT_APPEARANCE, type HeroAppearance } from './appearance.ts';
 import { loadContent } from './content/content.ts';
 import { heroRig } from './hero.ts';
 import { MAGE_RIG } from './mage-looks.ts';
-import { appearanceRig, heroBase, lookOf, zoneCharacterNeeds } from './wear.ts';
+import { heroBase, lookOf, zoneCharacterNeeds } from './wear.ts';
 import { emptyEquipment } from './items.ts';
 import { must } from '../test/support.ts';
 
-void test('the Woman is the Mage wherever the Mage model ships, with or without a chosen look', (): void => {
+void test('the Woman is the Mage and needs no other body, with or without a chosen look', (): void => {
   const content = loadContent();
   const woman: string = heroRig(content, 'woman');
-  const man: string = heroRig(content, 'man');
   const mage: HeroAppearance = { ...DEFAULT_APPEARANCE, mageLook: 'ember' };
-  assert.equal(appearanceRig(content, woman), MAGE_RIG);
-  assert.equal(appearanceRig(content, woman, DEFAULT_APPEARANCE), MAGE_RIG);
-  assert.equal(appearanceRig(content, man, mage), man);
-  assert.equal(appearanceRig(content, woman, mage), MAGE_RIG);
+  assert.equal(woman, MAGE_RIG);
+  assert.notEqual(heroRig(content, 'man'), MAGE_RIG);
   const zone = must(content.zones.get(content.world.opening ?? ''), 'opening zone');
   const ordinary = zoneCharacterNeeds(content, zone, emptyEquipment(), 'woman');
   const styled = zoneCharacterNeeds(content, zone, emptyEquipment(), 'woman', null, mage);
-  assert.equal(ordinary.rigs.has(MAGE_RIG), true);
-  assert.equal(styled.rigs.has(MAGE_RIG), true);
+  const heroBodies = (rigs: ReadonlySet<string>): string[] => [...rigs].filter((rig: string): boolean => content.player.heroes.some((hero): boolean => hero.rig === rig));
+  assert.deepEqual(heroBodies(ordinary.rigs), [MAGE_RIG]);
+  assert.deepEqual(heroBodies(styled.rigs), [MAGE_RIG]);
   assert.deepEqual(styled.wearables, ordinary.wearables);
   const gear = { ...emptyEquipment(), weapon: { base: 'rusted_blade' } };
   const ordinaryLook = lookOf(content, woman, heroBase(content, woman), gear);

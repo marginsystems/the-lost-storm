@@ -7,7 +7,7 @@ function rig(id: string, frame: string): RigLike {
   return { def: { id, frame } };
 }
 
-const HERO: RigLike = rig('hero_woman', 'woman');
+const HERO: RigLike = rig('hero_wight_woman', 'woman');
 const TAKER: RigLike = rig('unfinished_taker', 'woman');
 const SPIDER: RigLike = rig('spider', 'spider');
 

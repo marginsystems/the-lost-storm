@@ -727,28 +727,6 @@
     "hides": []
   },
   {
-    "id": "traveller_cropped_coat",
-    "model": "models/wear/woman/ranger.glb",
-    "pieces": [
-      "Traveller_Cropped_Body",
-      "Traveller_Arms",
-      "Traveller_Collar_Skin",
-      "Traveller_Arm_Skin",
-      "Traveller_Waist_Skin"
-    ],
-    "region": "chest",
-    "fit": "coat",
-    "tint": "#e0d1b9",
-    "pieceTints": {
-      "Traveller_Cropped_Body": "#f478ad",
-      "Traveller_Arms": "#b4bdaf",
-      "Traveller_Collar_Skin": "#ede1d4",
-      "Traveller_Arm_Skin": "#ede1d4",
-      "Traveller_Waist_Skin": "#ede1d4"
-    },
-    "hides": []
-  },
-  {
     "id": "traveller_coat_closed",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
@@ -779,39 +757,10 @@
     "hides": []
   },
   {
-    "id": "traveller_shorts",
-    "model": "models/wear/woman/ranger.glb",
-    "pieces": [
-      "Traveller_Shorts",
-      "Traveller_Leg_Skin"
-    ],
-    "region": "legs",
-    "fit": "traveller_shorts",
-    "tint": "#ffffff",
-    "pieceTints": {
-      "Traveller_Shorts": "#e2d1b3",
-      "Traveller_Leg_Skin": "#ede1d4"
-    },
-    "hides": []
-  },
-  {
     "id": "traveller_boots",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
       "Ranger_Feet"
-    ],
-    "region": "feet",
-    "tint": "#cdb5ab",
-    "fits": {
-      "traveller_shorts": "traveller_cuffed_boots"
-    },
-    "hides": []
-  },
-  {
-    "id": "traveller_cuffed_boots",
-    "model": "models/wear/woman/ranger.glb",
-    "pieces": [
-      "Traveller_Cuffed_Boots"
     ],
     "region": "feet",
     "tint": "#cdb5ab",
@@ -997,50 +946,6 @@
     "wakeLamps": 0.45
   },
   {
-    "id": "hair_braid",
-    "model": "models/wear/{frame}/hair.glb",
-    "pieces": [
-      "Hair_Buns"
-    ],
-    "region": "hair",
-    "tint": "#7c5c3e",
-    "hides": [],
-    "wakeLamps": 0.45
-  },
-  {
-    "id": "hair_sidepart",
-    "model": "models/wear/{frame}/hair.glb",
-    "pieces": [
-      "Hair_SidePart"
-    ],
-    "region": "hair",
-    "tint": "#5c4332",
-    "hides": [],
-    "wakeLamps": 0.45
-  },
-  {
-    "id": "hair_knot",
-    "model": "models/wear/{frame}/hair.glb",
-    "pieces": [
-      "Hair_Knot"
-    ],
-    "region": "hair",
-    "tint": "#4e392e",
-    "hides": [],
-    "wakeLamps": 0.45
-  },
-  {
-    "id": "hair_bob",
-    "model": "models/wear/{frame}/hair.glb",
-    "pieces": [
-      "Hair_BuzzedFemale"
-    ],
-    "region": "hair",
-    "tint": "#54423a",
-    "hides": [],
-    "wakeLamps": 0.45
-  },
-  {
     "id": "hair_man_half_tie",
     "model": "models/wear/man/hair.glb",
     "pieces": [
@@ -1081,17 +986,6 @@
     ],
     "region": "hair",
     "tint": "#604737",
-    "hides": [],
-    "wakeLamps": 0.45
-  },
-  {
-    "id": "hair_woman_long",
-    "model": "models/wear/woman/hair.glb",
-    "pieces": [
-      "Hair_Woman_Long"
-    ],
-    "region": "hair",
-    "tint": "#593e32",
     "hides": [],
     "wakeLamps": 0.45
   },

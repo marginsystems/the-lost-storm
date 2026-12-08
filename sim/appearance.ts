@@ -49,13 +49,7 @@ export const CREATOR_HAIR: Readonly<Record<CreatorFrame, readonly CreatorStyle[]
     { id: 'hair_man_low_tie', label: 'Low Tie' },
     { id: 'hair_man_long', label: 'Long Sweep' },
   ],
-  woman: [
-    { id: 'hair_bob', label: 'Short Bob' },
-    { id: 'hair_braid', label: 'Tied Up' },
-    { id: 'hair_sidepart', label: 'Side Part' },
-    { id: 'hair_knot', label: 'High Knot' },
-    { id: 'hair_woman_long', label: 'Long Waves' },
-  ],
+  woman: [],
 };
 
 export const CREATOR_BEARD: readonly CreatorStyle[] = [

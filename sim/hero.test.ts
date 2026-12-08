@@ -37,12 +37,13 @@ void test('both human creators apply and save appearance even when the body was 
     const world: World = fresh(hero);
     const events = stepWorld(world, [{ type: 'hero', hero, appearance }], 0);
     assert.ok(events.some((event): boolean => event.type === 'character_changed'));
+    const kept: HeroAppearance = hero === 'woman' ? { ...appearance, hairStyle: 0 } : appearance;
     const saved = must(readSave(content, JSON.parse(JSON.stringify(toSave(world)))), 'saved appearance');
-    assert.deepEqual(saved.appearance, appearance);
-    assert.deepEqual(createWorld(content, { seed: 3, save: saved }).player.appearance, appearance);
+    assert.deepEqual(saved.appearance, kept);
+    assert.deepEqual(createWorld(content, { seed: 3, save: saved }).player.appearance, kept);
     world.player.level += 1;
     assert.equal(chooseHero(world, hero, DEFAULT_APPEARANCE), false);
-    assert.deepEqual(world.player.appearance, appearance);
+    assert.deepEqual(world.player.appearance, kept);
   }
 });
 

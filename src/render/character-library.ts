@@ -4,13 +4,11 @@ import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { AttachmentDef, Content, HeroDef, RigActionClip, RigDef, RigGait, RigStanceClips, WearableDef } from '../../sim/content/types.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
-import { appearanceRig, wearFrames, wearKey, wearModel } from '../../sim/wear.ts';
+import { wearFrames, wearKey, wearModel } from '../../sim/wear.ts';
 import { heroRig } from '../../sim/hero.ts';
-import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
 import { clipUrl, rigClipNames } from '../../sim/content/clips.ts';
 import { renderBudget } from '../mobile/quality.ts';
-import { warnInConsole } from '../backend/console-log.ts';
 import { disposeMaterialTextures, shrinkModelTextures } from '../mobile/textures.ts';
 import { groupBodies, skinnedMeshes } from './wearables.ts';
 import type { BodyGroupings } from './wearables.ts';
@@ -357,25 +355,15 @@ function everyWearable(content: Content): FramedWearable[] {
   return wearFrames(content).flatMap((frame: string): FramedWearable[] => [...content.wearables.values()].map((def: WearableDef): FramedWearable => ({ def, frame })));
 }
 
-async function loadHeroRigOrFallback(loader: GLTFLoader, def: RigDef): Promise<LoadedRig | null> {
-  try {
-    return await loadRig(loader, def);
-  } catch (error: unknown) {
-    if (def.id !== MAGE_RIG) throw error;
-    warnInConsole('Loading the Mage appearance failed: ' + String(error));
-    return null;
-  }
-}
-
 export async function loadCharacters(loader: GLTFLoader, content: Content, dresser: Dresser, needs: CharacterNeeds): Promise<CharacterLibrary> {
-  const [rigs, attachments, wearables]: [(LoadedRig | null)[], LoadedAttachment[], LoadedWearable[], boolean] = await Promise.all([
-    Promise.all(rigDefs(content, needs.rigs).map((def: RigDef): Promise<LoadedRig | null> => loadHeroRigOrFallback(loader, def))),
+  const [rigs, attachments, wearables]: [LoadedRig[], LoadedAttachment[], LoadedWearable[], boolean] = await Promise.all([
+    Promise.all(rigDefs(content, needs.rigs).map((def: RigDef): Promise<LoadedRig> => loadRig(loader, def))),
     Promise.all(attachmentDefs(content, needs.attachments).map((def: AttachmentDef): Promise<LoadedAttachment> => loadAttachment(loader, dresser, def))),
     Promise.all(framedWearables(content, needs.wearables).map((worn: FramedWearable): Promise<LoadedWearable> => loadWearable(loader, dresser, worn.def, worn.frame))),
     casterSimplifierReady(),
   ]);
   return {
-    rigs: new Map<string, LoadedRig>(rigs.flatMap((rig: LoadedRig | null): [string, LoadedRig][] => rig === null ? [] : [[rig.def.id, rig]])),
+    rigs: new Map<string, LoadedRig>(rigs.map((rig: LoadedRig): [string, LoadedRig] => [rig.def.id, rig])),
     attachments: new Map<string, LoadedAttachment>(attachments.map((held: LoadedAttachment): [string, LoadedAttachment] => [held.def.id, held])),
     wearables: new Map<string, LoadedWearable>(wearables.map((worn: LoadedWearable): [string, LoadedWearable] => [wearKey(worn.frame, worn.def.id), worn])),
   };
@@ -391,8 +379,7 @@ async function loadNeedsNow(loader: GLTFLoader, content: Content, dresser: Dress
   const unworn: FramedWearable[] = framedWearables(content, needs.wearables).filter((worn: FramedWearable): boolean => !library.wearables.has(wearKey(worn.frame, worn.def.id)));
   await Promise.all([
     ...rigDefs(content, rigIds).map(async (def: RigDef): Promise<void> => {
-      const rig: LoadedRig | null = await loadHeroRigOrFallback(loader, def);
-      if (rig !== null) library.rigs.set(def.id, rig);
+      library.rigs.set(def.id, await loadRig(loader, def));
     }),
     ...unworn.map(async (worn: FramedWearable): Promise<void> => {
       library.wearables.set(wearKey(worn.frame, worn.def.id), await loadWearable(loader, dresser, worn.def, worn.frame));
@@ -423,6 +410,5 @@ export function hasWear(library: CharacterLibrary, frame: string, wearableIds: r
 }
 
 export function loadedHeroRig(content: Content, library: CharacterLibrary, hero: PlayerState): LoadedRig | undefined {
-  const base: string = heroRig(content, hero.hero);
-  return library.rigs.get(appearanceRig(content, base, hero.appearance)) ?? library.rigs.get(base);
+  return library.rigs.get(heroRig(content, hero.hero));
 }

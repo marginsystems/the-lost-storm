@@ -35,6 +35,7 @@ export function createGestureClips(fetch: FetchClip, names: readonly string[] = 
   };
   return {
     want(rig: LoadedRig): void {
+      if (rig.def.clipFolder === '') return;
       const slots: Map<string, Slot> = slotsOf(rig);
       for (const name of names) if (!slots.has(name)) void load(rig, name, slots);
     },

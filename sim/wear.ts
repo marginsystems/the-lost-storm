@@ -116,14 +116,9 @@ export function heldGear(content: Content, equipped: WornBases | null): string[]
   return held === null ? [...content.player.gear] : [...content.player.gear, held];
 }
 
-export function appearanceRig(content: Content, rig: string, _appearance?: HeroAppearance): string {
-  return rig === heroRig(content, 'woman') && content.player.heroes.some((hero): boolean => hero.id === 'woman') && content.rigs.has(MAGE_RIG) ? MAGE_RIG : rig;
-}
-
 export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null, follower: string | null = null, appearance?: HeroAppearance): CharacterNeeds {
   const rig: string = heroRig(content, hero);
-  const shown: string = appearanceRig(content, rig, appearance);
-  const rigs: Set<string> = new Set<string>([rig, shown]);
+  const rigs: Set<string> = new Set<string>([rig]);
   const look: Look = lookOf(content, rig, heroBase(content, rig, appearance), equipped);
   const heroFrame: string = frameOf(content, rig);
   const wearables: Set<string> = new Set<string>(look.wearables.map((id: string): string => wearKey(heroFrame, id)));

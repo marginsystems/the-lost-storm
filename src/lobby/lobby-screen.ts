@@ -74,7 +74,6 @@ export interface LobbyActions {
 export interface LobbyCreatorActions {
   readonly appearance: () => HeroAppearance;
   readonly preview: (draft: CreatorDraft, loadFrame: boolean) => Promise<boolean> | null;
-  readonly mageAvailable: boolean;
 }
 
 export interface LobbyScreen {
@@ -156,7 +155,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
   heroNoteLine.setAttribute('aria-live', 'polite');
   const heroFixed: HTMLDivElement = label('lobby-hero-fixed', '', heroBox);
   const creatorActions: LobbyCreatorActions | undefined = actions.creator;
-  const creator: CharacterCreator | null = creatorActions === undefined ? null : createCharacterCreator(heroBox, creatorActions.preview, creatorActions.mageAvailable);
+  const creator: CharacterCreator | null = creatorActions === undefined ? null : createCharacterCreator(heroBox, creatorActions.preview);
   const setCards = (cards: readonly CardView[]): void => {
     const editing: boolean = (creator?.draft ?? null) !== null;
     strip.render(editing ? cards.map((card: CardView): CardView => card.kind === 'character' && card.active ? { ...card, detail: STRIP_TEXT.fresh } : card) : cards);

@@ -130,7 +130,7 @@ function proportionField(parent: HTMLElement, part: BodyPart, pick: (part: BodyP
   return { part, input, value };
 }
 
-export function createCharacterCreator(parent: HTMLElement, preview: (draft: CreatorDraft, loadFrame: boolean) => Promise<boolean> | null, mageAvailable: boolean): CharacterCreator {
+export function createCharacterCreator(parent: HTMLElement, preview: (draft: CreatorDraft, loadFrame: boolean) => Promise<boolean> | null): CharacterCreator {
   const root: HTMLElement = el('section', 'lobby-creator', parent);
   root.hidden = true;
   const heading: HTMLHeadingElement = el('h3', 'creator-heading', root);
@@ -185,7 +185,7 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
 
   const paint = (current: CreatorDraft): void => {
     for (const [frame, input] of frameInputs) input.checked = frame === current.frame;
-    const usesImportedModel: boolean = mageAvailable && current.frame === 'woman';
+    const usesImportedModel: boolean = current.frame === 'woman';
     mageLooks.hidden = !usesImportedModel;
     setText(mageStyle, mageLook(current.appearance.mageLook).label, mageStyle.textContent !== '');
     mageMotion.setAttribute('aria-pressed', String(current.appearance.mageMotion === true));

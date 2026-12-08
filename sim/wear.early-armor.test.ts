@@ -28,7 +28,7 @@ const EARLY_OUTFITS: readonly { readonly legs: WearArt; readonly hands: WearArt 
 
 void test('the early chest and boot pairings select their own artwork and still fit charms over the coat', (): void => {
   const charm: string = must(CONTENT.wearables.get('gale_charm')?.fits['coat'], 'gale charm coat fit');
-  for (const rig of ['hero_man', 'hero_woman']) {
+  for (const rig of ['hero_man', 'hero_wight_woman']) {
     const base: readonly string[] = heroBase(CONTENT, rig);
     const squall: readonly string[] = lookOf(CONTENT, rig, base, wornBasesOf({ chest: 'squall_plate', feet: 'strider_boots', charm: 'gale_charm' })).wearables;
     const warden: readonly string[] = lookOf(CONTENT, rig, base, wornBasesOf({ chest: 'stormwarden_plate', feet: 'warden_boots', charm: 'gale_charm' })).wearables;
@@ -58,7 +58,7 @@ void test('the early plates leave the shoulders clear while shared armor keeps i
 
 void test('early pants and gloves wear and picture their own pieces on both body frames', (): void => {
   for (const { legs, hands } of EARLY_OUTFITS) {
-    for (const rig of ['hero_man', 'hero_woman']) {
+    for (const rig of ['hero_man', 'hero_wight_woman']) {
       const worn: readonly string[] = lookOf(CONTENT, rig, heroBase(CONTENT, rig), wornBasesOf({ legs: legs.item, hands: hands.item })).wearables;
       assert.ok(worn.includes(legs.wearable) && worn.includes(hands.wearable), rig);
     }
