@@ -38,6 +38,7 @@ void test('the files the CrazyGames build takes from public/ leave room for the 
 void test('the CrazyGames build ships only the half-size textures, and every surface has one', (): void => {
   assert.equal(shipsInPortal('textures/iron_color.webp', CRAZYGAMES.leftOut, CRAZYGAMES.keptIn ?? []), false);
   assert.equal(shipsInPortal('textures/half/iron_color.webp', CRAZYGAMES.leftOut, CRAZYGAMES.keptIn ?? []), true);
+  assert.equal(shipsInPortal('textures/light-bakes/between-wake.webp', CRAZYGAMES.leftOut, CRAZYGAMES.keptIn ?? []), true);
   assert.equal(shipsInPortal('landing/spin.mp4', CRAZYGAMES.leftOut, CRAZYGAMES.keptIn ?? []), false);
   const paths: ReadonlySet<string> = new Set<string>(shipped().map((file: PortalFile): string => file.path));
   const textures: readonly string[] = [...loadContent().surfaces.values()].flatMap((surface: SurfaceDef): string[] => [surface.color, surface.normal, surface.orm].filter((path: string | null): path is string => path !== null));

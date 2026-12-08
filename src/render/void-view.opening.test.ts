@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Group } from 'three';
+import { Group, Mesh, ShaderMaterial, Vector4 } from 'three';
+import type { Object3D } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import { makeItem } from '../../sim/world/ledger.ts';
 import { stepEncounters } from '../../sim/world/encounters.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { World } from '../../sim/world/types.ts';
 import { must } from '../../test/support.ts';
+import { WAKE_ARCH } from '../opening/wake-reveal.ts';
 import { MIST } from './mist-field.ts';
 import { glimpseUniforms } from './void-glimpse.ts';
 import type { VoidGlimpses } from './void-glimpse.ts';
@@ -75,6 +77,56 @@ void test('the first walking gust after waking frames the broken arch before the
   assert.ok(first.distance < 12);
   assert.notEqual(second.set, first.set);
   assert.ok(Math.abs(second.distance - MIST.gustReach * VOID_VIEW.glimpseShare) < 1e-6);
+});
+
+void test('the wake arch and baked shadows emerge together, keep their alignment on a world shift, and clear after standing', (): void => {
+  const world: World = createWorld(loadContent(), { seed: 3, save: null, opening: true });
+  const wake = must(world.wake, 'wake');
+  const shown: number[] = [];
+  const group: Group = new Group();
+  const glimpses: VoidGlimpses = {
+    group, uniforms: glimpseUniforms(world.zone.floorHeight), count: 3, ready: Promise.resolve(),
+    show(set: number): void { shown.push(set); },
+    dispose(): void {},
+  };
+  const view: ZoneView = buildVoidView(world.zone, 'mobile', null, glimpses);
+  const focus: ViewFocus = { look: null, figure: { height: 2, reach: 0.5, span: null }, flash: 0, wakeMist: 1 };
+  const receiver = view.group.children.find((node: Object3D): boolean => node instanceof Mesh && node.material instanceof ShaderMaterial && Object.hasOwn(node.material.uniforms, 'uWakeLightAt'));
+  assert.ok(receiver instanceof Mesh && receiver.material instanceof ShaderMaterial);
+  const baked: unknown = receiver.material.uniforms['uWakeLightAt']?.value;
+  assert.ok(baked instanceof Vector4);
+  try {
+    view.update(0, 0, world, focus);
+    assert.equal(group.visible, false);
+    assert.equal(baked.z, 0);
+    assert.equal(glimpses.uniforms.uVeilSolid.value, 0);
+    wake.elapsed = WAKE_ARCH.revealFrom + WAKE_ARCH.revealIn;
+    view.update(wake.elapsed, 0.1, world, focus);
+    assert.deepEqual(shown, [0]);
+    assert.equal(group.visible, true);
+    assert.equal(group.position.x, world.player.pos.x + WAKE_ARCH.offsetX);
+    assert.equal(group.position.z, world.player.pos.z + WAKE_ARCH.offsetZ);
+    assert.equal(baked.x, group.position.x);
+    assert.equal(baked.y, group.position.z);
+    assert.equal(baked.z, glimpses.uniforms.uVeilShow.value);
+    assert.equal(glimpses.uniforms.uVeilSolid.value, 1);
+    world.shift = { x: 8, z: -5 };
+    world.player.pos = { x: world.player.pos.x + 8, z: world.player.pos.z - 5 };
+    view.update(2, 0.1, world, focus);
+    assert.equal(baked.x, world.player.pos.x + WAKE_ARCH.offsetX);
+    assert.equal(baked.y, world.player.pos.z + WAKE_ARCH.offsetZ);
+    world.wake = null;
+    view.update(4, WAKE_ARCH.hold, world, focus);
+    assert.equal(group.visible, true);
+    view.update(5, 1, world, focus);
+    assert.equal(group.visible, false);
+    assert.equal(group.scale.x, 1);
+    assert.equal(baked.z, 0);
+    assert.equal(glimpses.uniforms.uVeilSolid.value, 0);
+    assert.deepEqual(shown, [0]);
+  } finally {
+    view.dispose();
+  }
 });
 
 void test('returning in Act II, revisiting the mist, and already owning the journal keep the original distant gusts', (): void => {

@@ -33,6 +33,9 @@ import type { VoidGlimpses } from './void-glimpse.ts';
 import { glimpseOrder, glimpseTurn, VOID_GLIMPSE } from './void-glimpse.ts';
 import { createWakeWisps } from './wake-wisps.ts';
 import { createVoidNoise, VOID_NOISE } from './void-noise.ts';
+import { surfaceColourMap } from './surfaces.ts';
+import { firstWake, WAKE_ARCH, wakeArchAt, WAKE_MIST } from '../opening/wake-reveal.ts';
+import { createWakeLightBake, type WakeLightBake } from './wake-light-bake.ts';
 
 export const VOID_VIEW = {
   groundSize: 240,
@@ -224,6 +227,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
   const body: IUniform<Vector4> = { value: new Vector4() };
   const bed: IUniform<Vector4> = { value: new Vector4(0, VOID_VIEW.bed.radius, VOID_VIEW.bed.contact, VOID_VIEW.bed.soft) };
   const wakeLights: WakeLights = createWakeLights();
+  const wakeBake: WakeLightBake = createWakeLightBake(zone.id);
   const field: MistField = createMistField(tier.cells);
   const drive: MistDrive = createMistDrive();
   const fieldTexture: DataTexture = new DataTexture(field.bytes, tier.cells, tier.cells, RedFormat);
@@ -256,8 +260,31 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
   bank.group.visible = false;
   group.add(bank.group);
   const scatter: IUniform<Vector4> = { value: new Vector4(VOID_VIEW.scatter.reach, VOID_VIEW.scatter.width, VOID_VIEW.scatter.amount, VOID_VIEW.scatter.fog) };
+  const terrainColor: IUniform<Color> = color(VOID_VIEW.groundColor);
+  const terrainShade: IUniform<Color> = color(VOID_VIEW.groundShade);
+  const wakePale: IUniform<Color> = color(VOID_VIEW.clearing.color);
+  const mistColor: IUniform<Color> = color(VOID_VIEW.mistColor);
+  const stormColor: IUniform<Color> = color(VOID_VIEW.stormColor);
+  const deepColor: IUniform<Color> = color(VOID_VIEW.deepColor);
+  const wakeTint: Color = new Color();
+  const wakeAir: IUniform<number> = { value: 0 };
+  let shownWakeMist: number = 0;
+  const tintWake = (amount: number): void => {
+    if (shownWakeMist === amount) return;
+    shownWakeMist = amount;
+    wakeAir.value = amount;
+    terrainColor.value.setHex(VOID_VIEW.groundColor).lerp(wakeTint.setHex(WAKE_MIST.ground), amount);
+    terrainShade.value.setHex(VOID_VIEW.groundShade).lerp(wakeTint.setHex(WAKE_MIST.groundShade), amount);
+    wakePale.value.setHex(VOID_VIEW.clearing.color).lerp(wakeTint.setHex(WAKE_MIST.pale), amount);
+    mistColor.value.setHex(VOID_VIEW.mistColor).lerp(wakeTint.setHex(WAKE_MIST.mist), amount);
+    stormColor.value.setHex(VOID_VIEW.stormColor).lerp(wakeTint.setHex(WAKE_MIST.storm), amount);
+    deepColor.value.setHex(VOID_VIEW.deepColor).lerp(wakeTint.setHex(WAKE_MIST.deep), amount);
+    glimpse?.uniforms.uVeilMist.value.setHex(VOID_GLIMPSE.mist).lerp(wakeTint.setHex(WAKE_MIST.ruin), amount);
+  };
   const groundUniforms: Uniforms = UniformsUtils.merge([UniformsLib.fog]);
-  Object.assign(groundUniforms, { uColor: color(VOID_VIEW.groundColor), uShade: color(VOID_VIEW.groundShade), uFlashColor: flashColor, uShift: shift, uHero: hero, uFlashPos: flashPos, uFlash: flash, uFlashReach: flashReach, uRipple: { value: VOID_VIEW.ripple }, uShadow: { value: VOID_VIEW.heroShadow }, uDither: dither, uHaze: { value: new Vector2(VOID_VIEW.haze.near, VOID_VIEW.haze.far) }, uMist: color(VOID_VIEW.mistColor), uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uRock: color(VOID_VIEW.rockColor), uRockShade: color(VOID_VIEW.rockShade), uLight: light.uniform, uLightColor: color(VOID_LIGHT.color), uWarmCore: color(VOID_VIEW.lightColor), uWarmGround: { value: new Vector3(VOID_VIEW.warmGround.base, VOID_VIEW.warmGround.glint, VOID_VIEW.warmGround.ripple) }, uScatter: scatter, uScatterHalo: { value: VOID_VIEW.scatter.halo }, uScatterColor: color(VOID_VIEW.scatter.color), uLift: { value: new Vector4(VOID_VIEW.heroPool.radius, VOID_VIEW.heroPool.strength, VOID_VIEW.firePool.sharpness, VOID_VIEW.firePool.radius) }, uLiftColor: color(VOID_VIEW.heroPool.color), uNoise: noise, uBody: body, uBed: bed, uPale: color(VOID_VIEW.clearing.color), uClear: { value: new Vector4(VOID_VIEW.clearing.radius, VOID_VIEW.clearing.amount, VOID_VIEW.clearing.grain, VOID_VIEW.clearing.sheen) } });
+  Object.assign(groundUniforms, wakeBake.uniforms);
+  Object.assign(groundUniforms, { uWakeEarth: { value: rockSurface === null ? noiseTexture : surfaceColourMap(rockSurface) }, uWakeEarthMetres: { value: rockSurface?.metres ?? 0 } });
+  Object.assign(groundUniforms, { uColor: terrainColor, uShade: terrainShade, uFlashColor: flashColor, uShift: shift, uHero: hero, uFlashPos: flashPos, uFlash: flash, uFlashReach: flashReach, uRipple: { value: VOID_VIEW.ripple }, uShadow: { value: VOID_VIEW.heroShadow }, uDither: dither, uHaze: { value: new Vector2(VOID_VIEW.haze.near, VOID_VIEW.haze.far) }, uMist: mistColor, uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uRock: color(VOID_VIEW.rockColor), uRockShade: color(VOID_VIEW.rockShade), uLight: light.uniform, uLightColor: color(VOID_LIGHT.color), uWarmCore: color(VOID_VIEW.lightColor), uWarmGround: { value: new Vector3(VOID_VIEW.warmGround.base, VOID_VIEW.warmGround.glint, VOID_VIEW.warmGround.ripple) }, uScatter: scatter, uScatterHalo: { value: VOID_VIEW.scatter.halo }, uScatterColor: color(VOID_VIEW.scatter.color), uLift: { value: new Vector4(VOID_VIEW.heroPool.radius, VOID_VIEW.heroPool.strength, VOID_VIEW.firePool.sharpness, VOID_VIEW.firePool.radius) }, uLiftColor: color(VOID_VIEW.heroPool.color), uNoise: noise, uBody: body, uBed: bed, uPale: wakePale, uClear: { value: new Vector4(VOID_VIEW.clearing.radius, VOID_VIEW.clearing.amount, VOID_VIEW.clearing.grain, VOID_VIEW.clearing.sheen) } });
   const groundMaterial: ShaderMaterial = new ShaderMaterial({ uniforms: groundUniforms, defines, vertexShader: GROUND_VERTEX, fragmentShader: GROUND_FRAGMENT, fog: true });
   const groundGeometry: PlaneGeometry = new PlaneGeometry(VOID_VIEW.groundSize, VOID_VIEW.groundSize);
   const ground: Mesh = new Mesh(groundGeometry, groundMaterial);
@@ -273,7 +300,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     const height: IUniform<number> = { value: layer.height };
     const seed: IUniform<number> = { value: which * VOID_VIEW.seedStep };
     const shadeMaterial: ShaderMaterial = new ShaderMaterial({
-      uniforms: { uMist: color(VOID_VIEW.mistColor), uStorm: color(VOID_VIEW.stormColor), uDeep: color(VOID_VIEW.deepColor), uHero: hero, uNear: { value: new Vector2(VOID_VIEW.nearClear, VOID_VIEW.farStorm) }, uFlashColor: flashColor, uShift: shift, uEyeFade: eyeFade, uRim: rim, uBodyClear: { value: new Vector4(VOID_VIEW.bodyClear.inner, VOID_VIEW.bodyClear.outer, VOID_VIEW.bodyClear.low, VOID_VIEW.bodyClear.high) }, uThick: thick, uThickness: { value: new Vector4(VOID_VIEW.thick.floor, VOID_VIEW.thick.boost, VOID_VIEW.thick.near, VOID_VIEW.thick.far) }, uBody: body, uGraze: { value: new Vector2(VOID_VIEW.graze.flat, VOID_VIEW.graze.full) }, uFlashPos: flashPos, uFlash: flash, uFlashReach: flashReach, uTime: time, uHeight: height, uOpacity: { value: layer.opacity }, uSeed: seed, uScale: { value: layer.scale }, uDrift: { value: layer.drift }, uDir: dir, uSpan: { value: MIST.span }, uNeed: { value: layer.need }, uTear: { value: layer.tear }, uWarp: { value: layer.warp }, uFeather: { value: VOID_VIEW.edgeFeather }, uFray: { value: VOID_VIEW.fray }, uFigure: figure, uRest: { value: new Vector4(VOID_VIEW.rest.tear, VOID_VIEW.rest.feather, VOID_VIEW.rest.breathe, VOID_VIEW.rest.curl) }, uMotion: motion, uRestWall: { value: VOID_VIEW.restWall }, uFieldReach: { value: (MIST.span / 2) * MIST.edgeEnd }, uStreak: { value: layer.streak }, uWall: { value: VOID_VIEW.wallLight }, uEddyRadius: { value: MIST.eddyRadius }, uEddies: eddies, uField: fieldUniform, uFieldSize: fieldSize, uLight: light.uniform, uLightColor: color(VOID_VIEW.lightColor), uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uBankSolid: bankSolid, uPoolClear: { value: new Vector2(VOID_VIEW.poolClear.inner, VOID_VIEW.poolClear.outer) }, uThinMist: { value: VOID_VIEW.thinMist }, uHalo: { value: new Vector3(VOID_VIEW.lightHalo.spare, VOID_VIEW.lightHalo.glow, VOID_VIEW.lightHalo.amount) }, uScatter: scatter, uScatterHalo: { value: VOID_VIEW.scatter.halo }, uScatterColor: color(VOID_VIEW.scatter.color), uLandGone: landGone, uNoise: noise },
+      uniforms: { uMist: mistColor, uStorm: stormColor, uDeep: deepColor, uHero: hero, uNear: { value: new Vector2(VOID_VIEW.nearClear, VOID_VIEW.farStorm) }, uFlashColor: flashColor, uShift: shift, uEyeFade: eyeFade, uRim: rim, uBodyClear: { value: new Vector4(VOID_VIEW.bodyClear.inner, VOID_VIEW.bodyClear.outer, VOID_VIEW.bodyClear.low, VOID_VIEW.bodyClear.high) }, uThick: thick, uThickness: { value: new Vector4(VOID_VIEW.thick.floor, VOID_VIEW.thick.boost, VOID_VIEW.thick.near, VOID_VIEW.thick.far) }, uBody: body, uGraze: { value: new Vector2(VOID_VIEW.graze.flat, VOID_VIEW.graze.full) }, uFlashPos: flashPos, uFlash: flash, uFlashReach: flashReach, uTime: time, uHeight: height, uOpacity: { value: layer.opacity }, uSeed: seed, uScale: { value: layer.scale }, uDrift: { value: layer.drift }, uDir: dir, uSpan: { value: MIST.span }, uNeed: { value: layer.need }, uTear: { value: layer.tear }, uWarp: { value: layer.warp }, uFeather: { value: VOID_VIEW.edgeFeather }, uFray: { value: VOID_VIEW.fray }, uFigure: figure, uRest: { value: new Vector4(VOID_VIEW.rest.tear, VOID_VIEW.rest.feather, VOID_VIEW.rest.breathe, VOID_VIEW.rest.curl) }, uMotion: motion, uRestWall: { value: VOID_VIEW.restWall }, uFieldReach: { value: (MIST.span / 2) * MIST.edgeEnd }, uStreak: { value: layer.streak }, uWall: { value: VOID_VIEW.wallLight }, uEddyRadius: { value: MIST.eddyRadius }, uEddies: eddies, uField: fieldUniform, uFieldSize: fieldSize, uLight: light.uniform, uLightColor: color(VOID_VIEW.lightColor), uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uBankSolid: bankSolid, uPoolClear: { value: new Vector2(VOID_VIEW.poolClear.inner, VOID_VIEW.poolClear.outer) }, uThinMist: { value: VOID_VIEW.thinMist }, uHalo: { value: new Vector3(VOID_VIEW.lightHalo.spare, VOID_VIEW.lightHalo.glow, VOID_VIEW.lightHalo.amount) }, uScatter: scatter, uScatterHalo: { value: VOID_VIEW.scatter.halo }, uScatterColor: color(VOID_VIEW.scatter.color), uLandGone: landGone, uNoise: noise },
       defines,
       vertexShader: MIST_VERTEX,
       fragmentShader: MIST_FRAGMENT,
@@ -281,6 +308,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
       depthTest: false,
       depthWrite: false,
     });
+    shadeMaterial.uniforms['uWakeAir'] = wakeAir;
     const target: WebGLRenderTarget = postBufferTarget(false);
     const material: ShaderMaterial = new ShaderMaterial({
       uniforms: { uShade: { value: target.texture }, uScreen: screen, uShift: shift, uEyeFade: eyeFade, uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uLandGone: landGone, uHeight: height, uSeed: seed, uDither: dither },
@@ -360,6 +388,8 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
   let glimpseRise: number = VOID_VIEW.glimpseRate;
   let glimpseFor: MistDrive['gust'] = null;
   let glimpseWhich: number = -1;
+  let wakeArch: boolean = false;
+  let wakeArchRest: number = 0;
   const firstEncounter = zone.void?.encounters[0];
   let wokeHere: boolean = false;
   const beforeFirstFind = (world: World): boolean => firstEncounter !== undefined && allHold(world, firstEncounter.when) && !world.encounters.some((met: EncounterState): boolean => met.id === firstEncounter.id && met.pos !== null);
@@ -386,7 +416,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     flashPos.value.copy(lightning.at);
   };
 
-  const stepGlimpse = (shown: VoidGlimpses, world: World, dt: number): void => {
+  const stepGustGlimpse = (shown: VoidGlimpses, world: World, dt: number): void => {
     const gust: MistDrive['gust'] = drive.gust;
     if (gust !== null && gust !== glimpseFor && !gust.aimed) {
       glimpseFor = gust;
@@ -403,7 +433,39 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     }
     const wanted: number = gust !== null && !gust.aimed ? gust.strength * VOID_VIEW.glimpseOpacity : 0;
     glimpseAlpha += (wanted - glimpseAlpha) * Math.min(1, dt * (wanted > glimpseAlpha ? glimpseRise : VOID_VIEW.glimpseRate));
+  };
+
+  const stepGlimpse = (shown: VoidGlimpses, world: World, dt: number): void => {
+    const waking: number = firstWake(world) ? wakeArchAt(world.wake?.elapsed ?? 0) : 0;
+    if (waking > 0) {
+      if (!wakeArch) {
+        const pos: Vec2 = world.player.pos;
+        shown.group.position.set(pos.x + WAKE_ARCH.offsetX, zone.floorHeight, pos.z + WAKE_ARCH.offsetZ);
+        shown.group.rotation.y = glimpseTurn(CAMERA.yawDegrees, WAKE_ARCH.turn);
+        shown.group.scale.setScalar(WAKE_ARCH.scale);
+        shown.uniforms.uVeilHaze.value.x = WAKE_ARCH.nearHaze;
+        shown.uniforms.uVeilTop.value.x = WAKE_ARCH.crest;
+        shown.uniforms.uVeilBury.value.x = WAKE_ARCH.bury;
+        glimpseWhich = 0;
+        shown.show(glimpseWhich);
+        wakeArch = true;
+      }
+      glimpseAlpha = waking * VOID_VIEW.glimpseOpacity;
+      wakeArchRest = WAKE_ARCH.hold;
+    } else if (wakeArch) {
+      wakeArchRest -= dt;
+      glimpseAlpha = Math.max(0, glimpseAlpha - Math.min(dt, Math.max(0, -wakeArchRest)) * WAKE_ARCH.fadeRate);
+      wakeArch = glimpseAlpha > 0;
+      if (!wakeArch) {
+        shown.group.scale.setScalar(1);
+        shown.uniforms.uVeilBury.value.x = VOID_GLIMPSE.bury.depth;
+      }
+    } else {
+      stepGustGlimpse(shown, world, dt);
+    }
     shown.uniforms.uVeilShow.value = glimpseAlpha;
+    shown.uniforms.uVeilSolid.value = wakeArch ? 1 : 0;
+    wakeBake.place(shown.group.position.x, shown.group.position.z, wakeArch ? glimpseAlpha : 0);
     shown.uniforms.uVeilTime.value = time.value;
     shown.uniforms.uVeilHero.value.set(world.player.pos.x, world.player.pos.z);
     shown.group.visible = shown.count > 0 && glimpseAlpha > 0.01;
@@ -471,10 +533,11 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     takeLifeEvents(): LifeEvent[] {
       return [];
     },
-    ready: glimpse === null ? Promise.resolve() : glimpse.ready,
+    ready: Promise.all([glimpse?.ready, wakeBake.prepare()]).then((): void => undefined),
     setGraphics(): void {},
     update(now: number, dt: number, world: World, focus: ViewFocus): void {
       time.value = now;
+      tintWake(focus.wakeMist ?? 0);
       shift.value.set(world.shift.x, world.shift.z);
       const stage: WakeStage | null = world.wake === null ? null : wakeStage(world.wake.plan, world.wake.elapsed);
       const open: number = stage === null ? 1 : figureOpen(stage.rise);
@@ -518,6 +581,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
       glimpse?.dispose();
       light.dispose();
       wakeLights.dispose();
+      wakeBake.dispose();
       WAKE_LAMPS.value = 0;
       wakeWisps.dispose();
       rock?.dispose();

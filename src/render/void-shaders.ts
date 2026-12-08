@@ -1,4 +1,5 @@
 import { VOID_NOISE } from './void-noise.ts';
+import { WAKE_BAKE_LIGHT } from './wake-light-bake.ts';
 
 export const MIST_SKIP = {
   shown: 0.999,
@@ -120,9 +121,12 @@ uniform vec4 uBody;
 uniform vec4 uBed;
 uniform vec3 uPale;
 uniform vec4 uClear;
+uniform sampler2D uWakeEarth;
+uniform float uWakeEarthMetres;
 varying vec3 vWorld;
 ${NOISE}
 ${LIGHT_SCATTER}
+${WAKE_BAKE_LIGHT}
 float bodyDistance(vec2 p) {
   vec2 span = uBody.xy - uBody.zw;
   float t = clamp(dot(p - uBody.zw, span) / max(dot(span, span), 0.0001), 0.0, 1.0);
@@ -146,6 +150,15 @@ void main() {
   float bed = uBed.x * (1.0 - smoothstep(uBed.y * 0.3, uBed.y, bedAway));
   vec3 bedStone = uPale * (0.95 + (fine - 0.5) * uClear.z * 1.5 - seam * uClear.z * 1.5) + glint * uClear.w * 2.0;
   color = mix(color, bedStone, bed * 0.6);
+  if (uWakeLightAt.z > 0.0 && uWakeEarthMetres > 0.0) {
+    vec2 threshold = vWorld.xz - uWakeLightAt.xy - vec2(1.65, 1.2);
+    vec2 clearingAxes = vec2(threshold.x - threshold.y, threshold.x + threshold.y) * vec2(0.065, 0.11);
+    float exposedEarth = (1.0 - smoothstep(0.33, 1.12, length(clearingAxes) + (warp - 0.5) * 0.48)) * uWakeLightAt.z;
+    vec3 soil = texture2D(uWakeEarth, vec2(q.x, -q.y) / uWakeEarthMetres, 0.65).rgb;
+    float wetHollow = smoothstep(0.3, 0.67, voidNoise(q * 0.36 + warp));
+    vec3 dampEarth = soil * mix(vec3(0.43, 0.46, 0.49), vec3(0.26, 0.31, 0.38), wetHollow) + vec3(0.026, 0.03, 0.035);
+    color = mix(color, dampEarth, exposedEarth);
+  }
   vec2 toHero = vWorld.xz - uHero - vec2(-0.25, 0.1);
   color *= 1.0 - uShadow * exp(-dot(toHero, toHero) / 0.9);
   float touch = bodyDistance(vWorld.xz);
@@ -155,6 +168,7 @@ void main() {
   float land = uShoreLook.y * smoothstep(uLand.x, uLand.y, dot(q - uShore.xy, uShore.zw));
   vec3 stone = mix(uRockShade, uRock, 0.55 + mottle * 0.45) * (0.82 + fine * 0.18 + ripple * 0.08);
   color = mix(color, stone, rock);
+  color = wakeLight(color, vWorld.xz);
   vec2 toPool = vWorld.xz - uHero;
   color += uLiftColor * rock * uLift.y * exp(-dot(toPool, toPool) / (uLift.x * uLift.x));
   vec2 toFire = vWorld.xz - uLight.xy;
@@ -186,6 +200,7 @@ uniform vec3 uMist;
 uniform vec3 uStorm;
 uniform vec3 uDeep;
 uniform vec3 uFlashColor;
+uniform float uWakeAir;
 uniform vec2 uShift;
 uniform vec3 uEyeFade;
 uniform vec2 uGraze;
@@ -331,6 +346,12 @@ void main() {
   density *= 1.0 - land;
   density *= 1.0 - uShoreLook.y * smoothstep(-1.0, 3.0, ashore) * (1.0 - smoothstep(uPoolClear.x, uPoolClear.y, away));
   density = max(density, bank * uBankSolid * (1.0 - smoothstep(uLand.x - 3.0, uLand.x, ashore)));
+  if (uWakeAir > 0.0) {
+    vec2 clearingAxes = vec2(rel.x - rel.y, rel.x + rel.y) * vec2(0.57, 0.88);
+    float atClearing = 1.0 - smoothstep(2.4, 10.5, length(clearingAxes) + (body - 0.5) * 2.8);
+    float bankAbove = smoothstep(0.65, 2.2, uHeight);
+    density *= 1.0 - uWakeAir * atClearing * mix(0.89, 0.72, bankAbove);
+  }
   float shade = clamp(0.5 + (lit - body) * 6.0, 0.0, 1.0);
   vec3 color = mix(uStorm, uMist, near * 0.8 + shade * 0.2);
   color *= 0.82 + shade * 0.28;

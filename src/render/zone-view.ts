@@ -100,6 +100,7 @@ export interface ViewFocus {
   readonly look: Vec2 | null;
   readonly figure: FigureSize;
   readonly flash: number;
+  readonly wakeMist?: number;
 }
 
 export interface ZoneView {

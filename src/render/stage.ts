@@ -17,6 +17,7 @@ import { postBufferTarget, scenePass, singleSampleAntialias } from './scene-pass
 import { RIM_LIGHT } from './character-loader.ts';
 import { aimCutaway } from './prop-cutaway.ts';
 import { ditheredOutputPass } from './output-dither.ts';
+import { createOpeningEdgeAntialias, type OpeningEdgeAntialias } from './opening-edge-aa.ts';
 import { GPU } from '../gpu-release.ts';
 import { unsorted } from './warm-up.ts';
 import { installDarkLightSkip } from '../three-kit/dark-lights.ts';
@@ -114,6 +115,7 @@ export interface Stage {
   readonly sceneSamples: number;
   setAmbience(ambience: ZoneAmbience): void;
   setHeroLight(light: ZoneHeroLight): void;
+  setOpeningEdgeAntialias(amount: number): void;
   follow(x: number, z: number, floor: number, dt: number): void;
   pushFog(by: number): void;
   setFlash(light: SkyFlash): void;
@@ -214,6 +216,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   let builtFinish: Pass | null = null;
   let tear: Pass | null = null;
   let builtTear: Pass | null = null;
+  const openingEdge: OpeningEdgeAntialias = createOpeningEdgeAntialias();
 
   const buildComposer = (): EffectComposer => {
     const samples: number = msaaSamples();
@@ -230,7 +233,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       made.addPass(bloom);
     }
     if (builtFinish !== null) made.addPass(builtFinish);
-    made.addPass(ditheredOutputPass());
+    const output = ditheredOutputPass();
+    made.addPass(samples > 0 ? openingEdge.output(output) : output);
     if (samples === 0) made.addPass(singleSampleAntialias());
     if (builtTear !== null) made.addPass(builtTear);
     return made;
@@ -306,6 +310,9 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       springTo(heroRadius, light.radius);
       springTo(heroHeight, light.height);
       springTo(heroFalloff, light.falloff);
+    },
+    setOpeningEdgeAntialias(amount: number): void {
+      openingEdge.show(amount);
     },
     follow(x: number, z: number, floor: number, dt: number): void {
       const snappedX: number = Math.round(x / texel) * texel;

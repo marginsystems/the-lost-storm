@@ -761,6 +761,16 @@ node tools/compress-models.ts public/models/cave/broken_cart.glb
 
 The crate models serve `crate` and `crate_tall` in zone, moment, and lobby dressing. Their zone placements include the Hideout, Holding Vault, the Landing, and the Next Moment. The cart mesh serves `hideout_cart_wreck`, `cave_cart`, `cave_cart_wreck`, `charred_cart`, and `lava_cart_wreck` in the Hideout, the lobby, Hourfall Caves, Sluice Yard, Crossing Works, and Lava Depths. Compare the two crate shapes and the three cart finishes up close and at gameplay scale. The gameplay captures for this pass cover the Hideout and Holding Vault crates and the cart with plain iron in the Hideout, rusted iron in Hourfall Caves, and charred wood in Crossing Works. The Landing and Next Moment use the same `crate` prop as the Hideout, and the lobby uses the same `crate` and `crate_tall` props as the captures. The lobby cart shares the Hideout cart mesh, surface map, and tint. Sluice Yard uses the same `cave_cart_wreck` prop as Hourfall Caves, and Lava Depths uses the same cart mesh and charred surface map captured in Crossing Works. These captures cover each mesh and material combination used by those placements.
 
+## The In-Between opening lightmap
+
+`public/textures/light-bakes/between-wake.webp` is an MIT-licensed Cycles bake of the placed ruins. Its 256 × 256 atlas covers a 12-metre square around the broken arch. RGB stores diffuse bounce, and alpha stores key-light visibility with contact occlusion.
+
+Rebuild from the repository root with Blender 4.4 and `cwebp`. Set `STORM_BLENDER` to the Blender executable if it is outside your path.
+
+```sh
+node tools/bake-zone-light.ts --wake
+```
+
 ## Surface textures
 
 Ground, wall, wood, metal and cloth textures from polyhaven.com, all CC0. Each is the 1k JPEG download resized with `cwebp`: colour and normal map at 1024 pixels for ground and walls and 512 for the rest, and the occlusion, roughness and metalness map at 512. `data/surfaces.json` turns them into surfaces with a tile size and a tint.

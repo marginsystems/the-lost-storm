@@ -36,6 +36,7 @@ function glsl(value: number): string {
 export interface GlimpseUniforms {
   readonly [name: string]: IUniform<unknown>;
   readonly uVeilShow: IUniform<number>;
+  readonly uVeilSolid: IUniform<number>;
   readonly uVeilTime: IUniform<number>;
   readonly uVeilHero: IUniform<Vector2>;
   readonly uVeilGround: IUniform<number>;
@@ -53,6 +54,7 @@ export interface GlimpseUniforms {
 export function glimpseUniforms(floor: number): GlimpseUniforms {
   return {
     uVeilShow: { value: 0 },
+    uVeilSolid: { value: 0 },
     uVeilTime: { value: 0 },
     uVeilHero: { value: new Vector2() },
     uVeilGround: { value: floor },
@@ -70,6 +72,7 @@ export function glimpseUniforms(floor: number): GlimpseUniforms {
 
 const VEIL_HEAD: string = [
   'uniform float uVeilShow;',
+  'uniform float uVeilSolid;',
   'uniform float uVeilTime;',
   'uniform vec2 uVeilHero;',
   'uniform float uVeilGround;',
@@ -95,14 +98,15 @@ const VEIL_BODY: string = [
   `float veilGrain = mix( propNoise( veilAt * uVeilGrain.x ), propNoise( veilAt * uVeilGrain.y + ${glsl(VOID_GLIMPSE.noise.fineOffset)} ), uVeilGrain.z );`,
   'float veilHigh = smoothstep( uVeilTop.x, uVeilTop.y, veilHeight + ( veilGrain - 0.5 ) * uVeilTop.z );',
   'float veilHaze = clamp( mix( uVeilHaze.x, uVeilHaze.y, veilFar ) + uVeilBury.y * veilLow + ( 1.0 - uVeilHaze.y ) * veilHigh, 0.0, 1.0 );',
-  'vec3 veilColour = mix( diffuseColor.rgb * veilLit, uVeilMist, veilHaze );',
+  'float ruinHaze = mix(veilHaze, mix(0.045, 0.4, veilFar), uVeilSolid);',
+  'vec3 veilColour = mix( diffuseColor.rgb * veilLit, uVeilMist, ruinHaze );',
   'float veilFacing = abs( dot( normalize( normal ), normalize( vViewPosition ) ) );',
   'float veilEdge = smoothstep( 0.0, uVeilEdge.x, veilFacing );',
   `float veilNeed = veilGrain * ( 1.0 - uVeilEdge.y ) + uVeilEdge.y * 0.5 + ${glsl(VOID_GLIMPSE.noise.highNeed)} * veilHigh;`,
   'float veilReveal = smoothstep( veilNeed - uVeilEdge.y, veilNeed + uVeilEdge.y, uVeilShow * ( 1.0 + 2.0 * uVeilEdge.y ) );',
   `float veilMottle = mix( uVeilMottle.x, 1.0, smoothstep( uVeilMottle.y, uVeilMottle.z, propNoise( veilAt * uVeilGrain.x * ${glsl(VOID_GLIMPSE.noise.mottleScale)} + ${glsl(VOID_GLIMPSE.noise.mottleOffset)} ) ) );`,
   `float veilAlpha = uVeilShow * veilReveal * veilEdge * veilMottle * ( 1.0 - veilHigh ) * mix( ${glsl(VOID_GLIMPSE.noise.lowKeep)}, 1.0, 1.0 - veilLow );`,
-  'gl_FragColor = vec4( veilColour, clamp( veilAlpha, 0.0, 1.0 ) );',
+  'gl_FragColor = vec4( veilColour, clamp( mix(veilAlpha, uVeilShow * veilReveal, uVeilSolid), 0.0, 1.0 ) );',
 ].join('\n');
 
 export function patchVeil(shader: ShaderSource, uniforms: GlimpseUniforms): void {

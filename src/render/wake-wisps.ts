@@ -18,7 +18,7 @@ export const WAKE_WISPS = {
   around: { min: 0.7, max: 4.2 },
   height: { min: 0.2, max: 1.1 },
   size: { min: 1.6, max: 3.4 },
-  opacity: { min: 0.35, max: 0.6 },
+  opacity: { min: 0.12, max: 0.24 },
   spin: 0.05,
   sway: { amount: 0.18, rate: 0.27 },
   bob: { amount: 0.06, rate: 0.41 },
@@ -35,9 +35,9 @@ export const WAKE_WISPS = {
     mobile: { edge: [0.16, 0.76], eye: [1.7, 3.8], outer: 1.6, keep: 0.2, drop: 2 },
   },
   body: { inner: 0.2, ragged: 0.5, heights: [0.15, 0.85, 1.65] },
-  shade: 0xb4bbc4,
+  shade: 0x526579,
   keySide: [-0.8, 0.6],
-  mist: 0xeef0f2,
+  mist: 0x8b9ead,
 } as const;
 
 export interface WispSoftness {

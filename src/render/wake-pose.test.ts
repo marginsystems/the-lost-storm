@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { ZoneWake } from '../../sim/content/story-types.ts';
 import { wakeLength, wakeStage } from '../../sim/world/wake.ts';
 import type { WakePose } from './wake-pose.ts';
-import { restOffset, restWeight, stirShare, throughKnots, WAKE_POSE, wakePose } from './wake-pose.ts';
+import { restOffset, restWeight, stirShare, throughKnots, wakeClipTime, WAKE_POSE, wakePose } from './wake-pose.ts';
 
 function near(actual: number, expected: number): void {
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
@@ -31,6 +31,13 @@ void test('the stir settles where the rise begins, so the push-up starts without
   assert.equal(stirShare(1), WAKE_POSE.stir.rest);
   const riseAt: number = PLAN.still + PLAN.stir;
   assert.ok(Math.abs(at(riseAt - STEP).share - at(riseAt + STEP).share) < 0.01);
+});
+
+void test('a wake reverses a reused death clip and plays a dedicated get-up clip forward', (): void => {
+  const traveller = { rise: 'Death_Collapse', death: ['Death_Knockback', 'Death_Collapse'] };
+  const mage = { rise: 'combat_get_up_01', death: ['combat_defeat_01'] };
+  assert.deepEqual([0, 0.25, 1].map((share): number => wakeClipTime(2, share, traveller)), [2, 1.5, 0]);
+  assert.deepEqual([0, 0.25, 1].map((share): number => wakeClipTime(2, share, mage)), [0, 0.5, 2]);
 });
 
 void test('the rise pauses while he sits propped on one hand: the clip barely moves through that part of the rise', (): void => {

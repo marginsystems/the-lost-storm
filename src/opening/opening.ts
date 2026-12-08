@@ -25,6 +25,8 @@ import { createReader } from './reader.ts';
 import type { OverlayManager } from '../hud/overlays.ts';
 import type { PageVoice, PageVoiceDeps } from './page-voice.ts';
 import { createPageVoice, pageLine } from './page-voice.ts';
+import { firstWake, WAKE_AMBIENCE, wakeMistAfter } from './wake-reveal.ts';
+export { firstWake, WAKE_VEIL } from './wake-reveal.ts';
 
 const LIDS = { className: 'wake-lids', hostId: WAKE_STYLE.veilId } as const;
 
@@ -63,6 +65,7 @@ export interface OpeningDeps {
 }
 
 export interface Opening {
+  readonly wakeMist: number;
   update(): void;
   readBook(item: ItemInstance): boolean;
   rereadCharacter(): void;
@@ -89,11 +92,15 @@ export function createOpening(deps: OpeningDeps): Opening {
   let lids: HTMLElement | null = null;
   const wakeStyle: WakeStyle = createWakeStyle(document.getElementById(WAKE_STYLE.veilId), document.getElementById(WAKE_STYLE.sceneId));
   let held: WakeState | null = null;
+  const motion: MediaQueryList = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reader: Reader = createReader(hud, deps.touch, deps.overlays);
   const pageVoice: PageVoice = createPageVoice(deps.pageVoice);
   const echo: NameEcho = createNameEcho({ root: hud, fetchVoice: (): Promise<SpokenName | null> => deps.fetchVoice(), play: (audio: ArrayBuffer): Promise<void> => deps.playVoice(audio), nameOf: (): string | null => deps.nameOf(), refreshName: (): Promise<void> => deps.refreshName() });
   let books: Set<number> = carriedBooks(world);
   let shownShore: number = 0;
+  let lastFirstWake: number | null = null;
+  let wakeMist: number = 0;
+  let shownMist: number = 0;
   const gateStyle: HTMLStyleElement = document.createElement('style');
   gateStyle.textContent = hudGateCss();
   hud.append(gateStyle);
@@ -128,12 +135,16 @@ export function createOpening(deps: OpeningDeps): Opening {
   };
 
   return {
+    get wakeMist(): number { return wakeMist; },
     readBook,
     rereadCharacter(): void {
       books = carriedBooks(world);
       shift = { x: world.shift.x, z: world.shift.z };
       shiftZone = world.zone.id;
       shownShore = 0;
+      lastFirstWake = null;
+      wakeMist = 0;
+      shownMist = 0;
       echo.forget();
     },
     update(): void {
@@ -149,7 +160,7 @@ export function createOpening(deps: OpeningDeps): Opening {
         held = wake;
         deps.overlays.send({ type: 'interrupt', cause: 'wake' });
       }
-      if (wake !== null) {
+      if (wake !== null && !motion.matches) {
         const frame: WakeFrame = wakeFrame(wake.plan, wake.elapsed);
         camera.frame(frame.shot);
         lids ??= mountLids();
@@ -167,9 +178,17 @@ export function createOpening(deps: OpeningDeps): Opening {
       document.body.dataset['waking'] = wake === null ? 'off' : 'on';
       const shore: VoidShore | null = world.zone.void?.shore ?? null;
       const depth: number = shore === null ? 0 : shoreEase(shoreDepth(world));
+      if (firstWake(world)) lastFirstWake = world.time;
+      else if (world.zone.void === null || (lastFirstWake !== null && world.time < lastFirstWake)) lastFirstWake = null;
+      wakeMist = lastFirstWake === null ? 0 : wakeMistAfter(world.time - lastFirstWake);
+      if (world.zone.void !== null && wakeMist !== shownMist && (wakeMist === 0 || wakeMist === 1 || Math.abs(wakeMist - shownMist) >= OPENING.ambienceStep)) {
+        shownMist = wakeMist;
+        if (depth === 0) deps.setAmbience(blendAmbience(world.zone.ambience, WAKE_AMBIENCE, wakeMist));
+      }
       if (shore !== null && (Math.abs(depth - shownShore) >= OPENING.ambienceStep || (depth !== shownShore && (depth === 0 || depth === 1)))) {
         shownShore = depth;
-        deps.setAmbience(blendAmbience(world.zone.ambience, shore.ambience, depth));
+        const inland: ZoneAmbience = wakeMist === 0 ? world.zone.ambience : blendAmbience(world.zone.ambience, WAKE_AMBIENCE, wakeMist);
+        deps.setAmbience(blendAmbience(inland, shore.ambience, depth));
         deps.setRain(shore.rain * depth);
       }
       noticeBooks();

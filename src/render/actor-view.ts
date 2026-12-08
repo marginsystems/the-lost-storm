@@ -2,24 +2,21 @@ import type { AnimationAction, AnimationClip, Box3, Mesh, Object3D } from 'three
 import { Color, LoopOnce, LoopRepeat, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import { beatWings, firebirdMesh } from './firebird.ts';
 import { turnInWorld, turnRoot } from './root-turn.ts';
-import type { Contact, WakePose } from './wake-pose.ts';
-import { restOffset, restWeight, WAKE_POSE } from './wake-pose.ts';
+import { wakeClipTime, WAKE_POSE, type WakePose } from './wake-pose.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { ActorPose, SyncOptions } from './actor-pose.ts';
 export type { ActorPose, SyncOptions } from './actor-pose.ts';
 export { poseOf } from './actor-pose.ts';
 import { angleBetween, turnToward } from '../../sim/world/movement.ts';
-import type { RigContact } from '../../sim/content/types.ts';
 import type { BodyRoles } from '../lobby/lobby-life.ts';
 import { bodyRoles, boneNamed, spineBelow } from '../lobby/lobby-life.ts';
 import type { ActionClip, GaitClip, RigInstance } from './character-loader.ts';
-import { findNode, updateRigAnimation } from './character-loader.ts';
+import { updateRigAnimation } from './character-loader.ts';
 import type { BodyState, ClipKind, GaitChoice, KnockPose } from './locomotion.ts';
 import { chooseGait, clipKindOf, clipsFor, knockPose } from './locomotion.ts';
 import { CONTACT_SHADOW, contactShadow } from './contact-shadow.ts';
 import { actorBounds } from './actor-bounds.ts';
-import type { RestShadows } from './rest-shadows.ts';
-import { createRestShadows } from './rest-shadows.ts';
+import { createWakeGrounding, type WakeGrounding } from './wake-grounding.ts';
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
 import { headReader } from './head-top.ts';
@@ -196,23 +193,14 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   let spinPose: AnimationAction | null = null;
   let clipSpin: ClipSpin | null = null;
   let pivot: Object3D | null = null;
-  const contacts: { readonly bone: Object3D; readonly radius: number }[] = rig.def.contacts.flatMap((contact: RigContact): { readonly bone: Object3D; readonly radius: number }[] => {
-    const bone: Object3D | undefined = findNode(rig.root, contact.bone);
-    return bone === undefined ? [] : [{ bone, radius: contact.radius }];
-  });
-  const grounded: RestShadows = createRestShadows(contacts);
-  const touching: Vector3 = new Vector3();
-  const rest = (pose: WakePose, floor: number): void => {
-    rig.root.updateMatrixWorld(true);
-    const reached: Contact[] = contacts.map(({ bone, radius }): Contact => ({ y: bone.getWorldPosition(touching).y, radius }));
-    rig.root.position.y += restOffset(reached, floor) * restWeight(pose.share);
-  };
+  const grounded: WakeGrounding = createWakeGrounding(rig.root, rig.def.contacts);
   const layered: Object3D[] = [...new Set([...(head === undefined ? [] : [head]), ...(neck === undefined ? [] : [neck]), ...chest])];
   const beneath: Quaternion[] = layered.map((bone: Object3D): Quaternion => bone.quaternion.clone());
   let layering: boolean = false;
   const unlayer = (): void => {
     if (!layering) return;
     layering = false;
+    grounded.restore();
     layered.forEach((bone: Object3D, index: number): void => {
       const under: Quaternion | undefined = beneath[index];
       if (under !== undefined) bone.quaternion.copy(under);
@@ -503,7 +491,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       rig.stepWear(dt);
       if (lying && woke !== null) {
         layerWake(woke);
-        if (!risen) rest(woke, options.floor);
+        if (!risen) grounded.rest(woke.share, options.floor);
         rig.root.updateMatrixWorld(true);
         grounded.place(rig.root.visible ? parent : null, options.floor, scale * grow, risen ? 1 : woke.share);
       } else {
@@ -660,11 +648,13 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         lying = true;
         risen = false;
       }
-      if (pose.standing && !risen) {
-        play(idleClip(rig), ACTOR.standFade, 1, false, true);
-        risen = true;
+      if (!risen) {
+        current.time = wakeClipTime(clip.duration, pose.share, rig.def.clips);
+        if (pose.standing) {
+          play(idleClip(rig), ACTOR.standFade, 1, false, true);
+          risen = true;
+        }
       }
-      if (!risen) current.time = clip.duration * (1 - pose.share);
     },
     setHover(hovered: boolean): void {
       hover = hovered;

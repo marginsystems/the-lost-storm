@@ -6,8 +6,8 @@ import type { ZoneWake } from '../../sim/content/story-types.ts';
 import { CAMERA } from './iso-camera.ts';
 
 export const WAKE_LIGHT = {
-  key: { color: 0xfff1e0, intensity: 3.2, turnDegrees: -55, elevationDegrees: 42, distance: 4.5, aimHeight: 0.3, angle: 0.6, penumbra: 0.85 },
-  rim: { color: 0x9fb8ff, intensity: 22, turnDegrees: 205, elevationDegrees: 30, distance: 4, aimHeight: 0.5, angle: 0.5, penumbra: 0.8 },
+  key: { color: 0xffe8cd, intensity: 3.0, turnDegrees: -55, elevationDegrees: 42, distance: 4.5, aimHeight: 0.3, angle: 0.66, penumbra: 0.9 },
+  rim: { color: 0x8796ac, intensity: 3.5, turnDegrees: 205, elevationDegrees: 42, distance: 4, aimHeight: 0.5, angle: 0.69, penumbra: 0.92 },
 } as const;
 
 interface LampSpec {

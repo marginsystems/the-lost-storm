@@ -1,11 +1,12 @@
 import type { WakeStage } from '../../sim/world/wake.ts';
+import type { RigClips } from '../../sim/content/rig-types.ts';
 
 export const WAKE_POSE = {
   stir: { reach: 0.07, rest: 0.035, pulses: 2 },
   rise: [
     { at: 0, share: 0 },
-    { at: 0.3, share: 0.25 },
-    { at: 0.56, share: 0.285 },
+    { at: 0.3, share: 0.32 },
+    { at: 0.69, share: 0.345 },
     { at: 1, share: 1 },
   ],
   look: [
@@ -76,6 +77,11 @@ export function wakePose(stage: WakeStage, elapsed: number): WakePose {
   const lifted: number = stirShare(stage.stir);
   const share: number = stage.rise > 0 ? lifted + (1 - lifted) * throughKnots(RISE, stage.rise) : lifted;
   return { share, standing: stage.rise >= 1, turn: throughKnots(LOOK, stage.settle), dip: WAKE_POSE.dip * Math.sin(Math.PI * clamp01(stage.settle / WAKE_POSE.dipShare)), breath: WAKE_POSE.breath.amount * Math.sin((elapsed / WAKE_POSE.breath.period) * Math.PI * 2) * (1 - ease(stage.rise * 2)) };
+}
+
+export function wakeClipTime(duration: number, share: number, clips: Pick<RigClips, 'rise' | 'death'>): number {
+  const reusesDeath: boolean = clips.rise !== null && clips.death.includes(clips.rise);
+  return duration * (reusesDeath ? 1 - share : share);
 }
 
 export function restOffset(contacts: readonly Contact[], floor: number): number {
