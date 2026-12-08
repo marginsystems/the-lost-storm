@@ -111,6 +111,8 @@ const scratch = {
   force: new Vector3(),
   wind: new Vector3(),
   carried: new Vector3(),
+  lag: new Vector3(),
+  ahead: new Vector3(),
 };
 
 function namedBone(model: Object3D, name: string): Bone | null {
@@ -327,8 +329,10 @@ function relax(chain: ChainState, capsules: readonly Capsule[], h: number, clock
   const root: Vector3 | undefined = chain.at[0];
   if (root === undefined) return;
   const carried: Vector3 = scratch.carried.copy(root);
+  const ahead: Vector3 = scratch.ahead.subVectors(chain.root, root);
   root.lerpVectors(chain.lastRoot, chain.root, rootShare);
   carried.subVectors(root, carried);
+  const lag: Vector3 = scratch.lag.subVectors(chain.root, root);
   const keep: number = Math.exp(-damping * h);
   const air: number = Math.exp(-chain.def.drag * h);
   const fall: number = -BONE_DYNAMICS.gravity * chain.def.gravity;
@@ -339,7 +343,7 @@ function relax(chain: ChainState, capsules: readonly Capsule[], h: number, clock
     if (point === undefined || before === undefined || target === undefined) continue;
     const velocity: Vector3 = scratch.velocity.subVectors(point, before).sub(carried).multiplyScalar(keep).add(carried).multiplyScalar(air);
     before.copy(point);
-    const force: Vector3 = scratch.force.subVectors(target, point).multiplyScalar(chain.stiffness[index] ?? 0);
+    const force: Vector3 = scratch.force.subVectors(target, ahead).sub(point).multiplyScalar(chain.stiffness[index] ?? 0);
     force.y += fall;
     if (windy && chain.def.wind > 0) force.add(blowing(chain, index, clock, scratch.wind));
     point.add(velocity).addScaledVector(force, h * h);
@@ -353,7 +357,9 @@ function relax(chain: ChainState, capsules: readonly Capsule[], h: number, clock
       for (let order: number = 0; order < capsules.length; order += 1) {
         const capsule: Capsule | undefined = capsules[order];
         const reach: number = chain.reach[index * capsules.length + order] ?? 0;
-        if (capsule !== undefined && reach > 0) pushOut(point, capsule, reach);
+        if (capsule === undefined || reach <= 0) continue;
+        pushOut(point.add(lag), capsule, reach);
+        point.sub(lag);
       }
     }
   }

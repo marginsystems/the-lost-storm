@@ -957,10 +957,10 @@
         {"bones": ["DEF-hair_strand.a.001", "DEF-hair_strand.a.002", "DEF-hair_strand.a.003", "DEF-hair_strand.a.004", "DEF-hair_strand.a.005", "DEF-hair_strand.a.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
         {"bones": ["DEF-hair_strand.b.001", "DEF-hair_strand.b.002", "DEF-hair_strand.b.003", "DEF-hair_strand.b.004", "DEF-hair_strand.b.005", "DEF-hair_strand.b.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
         {"bones": ["DEF-hair_strand.c.001", "DEF-hair_strand.c.002", "DEF-hair_strand.c.003", "DEF-hair_strand.c.004", "DEF-hair_strand.c.005", "DEF-hair_strand.c.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
-        {"bones": ["DEF-breast.L", "DEF-breast.L.001"], "stiffness": 400, "tipStiffness": 400, "damping": 10, "drag": 0, "gravity": 0.3, "wind": 0, "radius": 0, "maxAngleDegrees": 14},
-        {"bones": ["DEF-breast.R", "DEF-breast.R.001"], "stiffness": 400, "tipStiffness": 400, "damping": 10, "drag": 0, "gravity": 0.3, "wind": 0, "radius": 0, "maxAngleDegrees": 14},
-        {"bones": ["DEF-pelvis.L"], "stiffness": 450, "tipStiffness": 450, "damping": 11, "drag": 0, "gravity": 0.2, "wind": 0, "radius": 0, "maxAngleDegrees": 7},
-        {"bones": ["DEF-pelvis.R"], "stiffness": 450, "tipStiffness": 450, "damping": 11, "drag": 0, "gravity": 0.2, "wind": 0, "radius": 0, "maxAngleDegrees": 7}
+        {"bones": ["DEF-breast.L", "DEF-breast.L.001"], "stiffness": 160, "tipStiffness": 160, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 25},
+        {"bones": ["DEF-breast.R", "DEF-breast.R.001"], "stiffness": 160, "tipStiffness": 160, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 25},
+        {"bones": ["DEF-pelvis.L"], "stiffness": 170, "tipStiffness": 170, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 14},
+        {"bones": ["DEF-pelvis.R"], "stiffness": 170, "tipStiffness": 170, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 14}
       ],
       "colliders": [
         {"from": "DEF-spine.002", "to": "DEF-spine.004", "radius": 0.1},
