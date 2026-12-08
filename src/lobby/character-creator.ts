@@ -157,12 +157,6 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
   const mageStyle: HTMLSpanElement = styleStepper(mageLooks, 'look', (change: -1 | 1): void => {
     if (draft?.frame === 'woman') changeAppearance({ mageLook: stepMageLook(draft.appearance.mageLook, change) });
   });
-  const mageMotion: HTMLButtonElement = el('button', 'creator-motion', mageLooks);
-  mageMotion.type = 'button';
-  mageMotion.textContent = 'Spring motion';
-  mageMotion.addEventListener('click', (): void => {
-    if (draft?.frame === 'woman') changeAppearance({ mageMotion: draft.appearance.mageMotion !== true });
-  });
   mageLooks.hidden = true;
   const proportions: HTMLFieldSetElement = field(controls, 'Proportions', 'creator-proportion-group');
   const sliders: HTMLDivElement = el('div', 'creator-proportions', proportions);
@@ -188,7 +182,6 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     const usesImportedModel: boolean = current.frame === 'woman';
     mageLooks.hidden = !usesImportedModel;
     setText(mageStyle, mageLook(current.appearance.mageLook).label, mageStyle.textContent !== '');
-    mageMotion.setAttribute('aria-pressed', String(current.appearance.mageMotion === true));
     proportions.hidden = usesImportedModel;
     styles.hidden = usesImportedModel;
     for (const group of swatches) group.fieldset.hidden = usesImportedModel;

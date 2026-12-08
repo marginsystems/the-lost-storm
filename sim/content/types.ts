@@ -336,7 +336,7 @@ export type { ChartCommon, ChartDef, CommonPlace, SpecialtyDef, ChartGroup, Char
 
 export type { FlameLight, GlowLight, GlowLit, PropCache, PropClimb, PropDef, PropLid, PropLight, PropSeat, SurfaceDef, SurfaceGlow, SurfaceHeat } from './prop-types.ts';
 
-export type { AttachmentDef, PictureView, RigActionClip, RigClips, RigPrivateClip, RigContact, RigDef, RigGait, RigSocket, RigStanceClips, Triple } from './rig-types.ts';
+export type { AttachmentDef, PictureView, RigActionClip, RigChain, RigClips, RigCollider, RigPrivateClip, RigContact, RigDef, RigDynamics, RigGait, RigSocket, RigStanceClips, Triple } from './rig-types.ts';
 export { PICTURE_VIEWS } from './rig-types.ts';
 
 export type { AroundScatter, CliffScatter, OpenScatter, ScatterSize, ZoneScatter } from './scatter-types.ts';

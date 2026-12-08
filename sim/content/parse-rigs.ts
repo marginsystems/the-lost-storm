@@ -2,6 +2,7 @@ import type { RigActionClip, RigClips, RigPrivateClip, RigContact, RigDef, RigSo
 import type { Fields } from './read.ts';
 import { colour, ContentError, each, fields, nullableText, numeric, positive, text, textList } from './read.ts';
 import { rigGaits } from './parse-gaits.ts';
+import { rigDynamics } from './parse-rig-dynamics.ts';
 
 export const RIG_DEFAULTS = { skin: '#ffffff' } as const;
 
@@ -103,6 +104,7 @@ export function rig(value: unknown, where: string): RigDef {
     bodyParts,
     base: source['base'] === undefined ? [] : textList(source, 'base', where),
     contacts: source['contacts'] === undefined ? [] : each(source['contacts'], `${where}.contacts`, rigContact),
+    dynamics: rigDynamics(source['dynamics'], `${where}.dynamics`),
     lift: source['lift'] === undefined ? 0 : lift(source, where),
     skin: source['skin'] === undefined ? RIG_DEFAULTS.skin : colour(source, 'skin', where),
   };

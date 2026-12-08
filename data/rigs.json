@@ -949,7 +949,29 @@
         "DEF-foot.R"
       ]
     },
-    "contacts": []
+    "contacts": [],
+    "dynamics": {
+      "chains": [
+        {"bones": ["DEF-skirt_back_chain_a.l.001", "DEF-skirt_back_chain_a.l.002", "DEF-skirt_back_chain_a.l.003", "DEF-skirt_back_chain_a.l.004", "DEF-skirt_back_chain_a.l.005"], "stiffness": 40, "tipStiffness": 6, "damping": 8, "drag": 1.5, "gravity": 1, "wind": 1.2, "radius": 0.03, "maxAngleDegrees": 70},
+        {"bones": ["DEF-skirt_back_chain_a.r.001", "DEF-skirt_back_chain_a.r.002", "DEF-skirt_back_chain_a.r.003", "DEF-skirt_back_chain_a.r.004", "DEF-skirt_back_chain_a.r.005"], "stiffness": 40, "tipStiffness": 6, "damping": 8, "drag": 1.5, "gravity": 1, "wind": 1.2, "radius": 0.03, "maxAngleDegrees": 70},
+        {"bones": ["DEF-hair_strand.a.001", "DEF-hair_strand.a.002", "DEF-hair_strand.a.003", "DEF-hair_strand.a.004", "DEF-hair_strand.a.005", "DEF-hair_strand.a.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
+        {"bones": ["DEF-hair_strand.b.001", "DEF-hair_strand.b.002", "DEF-hair_strand.b.003", "DEF-hair_strand.b.004", "DEF-hair_strand.b.005", "DEF-hair_strand.b.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
+        {"bones": ["DEF-hair_strand.c.001", "DEF-hair_strand.c.002", "DEF-hair_strand.c.003", "DEF-hair_strand.c.004", "DEF-hair_strand.c.005", "DEF-hair_strand.c.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
+        {"bones": ["DEF-breast.L", "DEF-breast.L.001"], "stiffness": 400, "tipStiffness": 400, "damping": 10, "drag": 0, "gravity": 0.3, "wind": 0, "radius": 0, "maxAngleDegrees": 14},
+        {"bones": ["DEF-breast.R", "DEF-breast.R.001"], "stiffness": 400, "tipStiffness": 400, "damping": 10, "drag": 0, "gravity": 0.3, "wind": 0, "radius": 0, "maxAngleDegrees": 14},
+        {"bones": ["DEF-pelvis.L"], "stiffness": 450, "tipStiffness": 450, "damping": 11, "drag": 0, "gravity": 0.2, "wind": 0, "radius": 0, "maxAngleDegrees": 7},
+        {"bones": ["DEF-pelvis.R"], "stiffness": 450, "tipStiffness": 450, "damping": 11, "drag": 0, "gravity": 0.2, "wind": 0, "radius": 0, "maxAngleDegrees": 7}
+      ],
+      "colliders": [
+        {"from": "DEF-spine.002", "to": "DEF-spine.004", "radius": 0.1},
+        {"from": "DEF-spine.004", "to": "DEF-spine.006", "radius": 0.05},
+        {"from": "DEF-thigh.L", "to": "DEF-thigh.R", "radius": 0.09},
+        {"from": "DEF-thigh.L", "to": "DEF-shin.L", "radius": 0.075},
+        {"from": "DEF-thigh.R", "to": "DEF-shin.R", "radius": 0.075},
+        {"from": "DEF-shin.L", "to": "DEF-foot.L", "radius": 0.05},
+        {"from": "DEF-shin.R", "to": "DEF-foot.R", "radius": 0.05}
+      ]
+    }
   },
   {
     "id": "hero_wight_man",

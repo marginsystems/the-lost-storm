@@ -30,7 +30,7 @@ import { createHeroPhysique, type HeroPhysique } from './hero-physique.ts';
 import { createHeroSecondaryMotion, type HeroSecondaryMotion } from './hero-secondary-motion.ts';
 import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import { createMageAppearance, type MageAppearance } from './mage-appearance.ts';
-import { createMageSecondaryMotion, type MageSecondaryMotion } from './mage-secondary-motion.ts';
+import { createBoneDynamics, type BoneDynamics } from './bone-dynamics.ts';
 
 export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
 export { forgetModel, hasWear, loadCharacters, loadKeptModel, loadModel, loadNeeds, loadRemainingCharacters, usePrivateClips } from './character-library.ts';
@@ -308,8 +308,10 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const anchor: SkinnedMesh | undefined = bodies[0]?.mesh;
   const head: Bone | undefined = anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === def.bodyParts['head']?.[0]);
   const secondary: HeroSecondaryMotion | null = look.secondaryMotion === true && look.ghost === null ? createHeroSecondaryMotion(def.frame, head) : null;
-  const mageSecondary: MageSecondaryMotion | null = mage === null || look.secondaryMotion !== true ? null : createMageSecondaryMotion(model);
-  mageSecondary?.setEnabled(selected?.mageMotion === true);
+  const dynamics: BoneDynamics | null = look.ghost === null ? createBoneDynamics(model, def.dynamics) : null;
+  const stepMotion: RigInstance['stepSecondaryMotion'] = dynamics === null ? secondary?.step : (dt: number, _gait: number, _turn: number | null, reduced?: boolean): void => {
+    dynamics.step(dt, reduced === true);
+  };
   const neutralGeometry = (mesh: SkinnedMesh): BufferGeometry => physique?.source(mesh) ?? mesh.geometry;
   const caster: SkinnedMesh | null = shadows === 'together' && anchor !== undefined ? createShadowCaster(anchor) : null;
   let castKey: string | null = null;
@@ -442,7 +444,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     for (const piece of held.values()) stepHeldPiece(piece, step);
     for (const piece of lettingGo) stepHeldPiece(piece, step);
     const released: boolean = dropSettled(lettingGo, release);
-    if (dropSettled(leaving, drop) || released) dressedCache = null;
+    const left: boolean = dropSettled(leaving, drop);
+    if (left) dynamics?.refresh();
+    if (left || released) dressedCache = null;
     wearMoving = lettingGo.length > 0 || leaving.length > 0 || anyUnsettled(worn.values()) || anyUnsettled(held.values());
     if (!moving && partsPending) hide(finalParts);
   };
@@ -537,6 +541,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       }
       finalParts = [...hiddenParts];
       hide(instant ? finalParts : shownParts.filter((part: string): boolean => hiddenParts.includes(part)));
+      dynamics?.refresh();
     },
     setPlanted(attachmentIds: readonly string[]): void {
       if (attachmentIds.length > 0) plantedIds = attachmentIds;
@@ -546,14 +551,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       appearance?.set(next);
       physique?.set(bodyProportions(next));
       mage?.set(next);
-      mageSecondary?.setEnabled(next.mageMotion === true);
     },
-    ...(mageSecondary === null ? (secondary === null ? {} : { stepSecondaryMotion: secondary.step }) : {
-      restoreSecondaryMotion: mageSecondary.restore,
-      stepSecondaryMotion(dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void {
-        mageSecondary.step(dt, gait, sourcePose === true ? null : turn, reduced);
-      },
-    }),
+    ...(stepMotion === undefined ? {} : { stepSecondaryMotion: stepMotion }),
+    ...(dynamics === null ? {} : { restoreSecondaryMotion: dynamics.restore }),
     stepWear(dt: number): void {
       stepWearing(dt);
       stepPlanting(dt);
@@ -592,7 +592,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     },
     dispose(): void {
       secondary?.dispose();
-      mageSecondary?.restore();
+      dynamics?.restore();
       physique?.dispose();
       if (castKey !== null) castersOf(rig).leave(castKey);
       castKey = null;
