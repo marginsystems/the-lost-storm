@@ -387,9 +387,20 @@ body[data-lobby] #vignette {
 .lobby-side {
   grid-area: sheet;
   align-self: center;
+  align-content: start;
   display: grid;
   gap: 12px;
   min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  box-sizing: border-box;
+  margin-inline: -16px;
+  padding: 0 16px 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(239, 230, 214, 0.18) transparent;
 }
 
 .lobby-side .lobby-sheet {

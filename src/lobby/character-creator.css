@@ -1,5 +1,6 @@
 .lobby-hero-box[data-kind='creator'] > :not(.lobby-creator),
 .lobby-creator[hidden],
+.creator-motion[hidden],
 .lobby-screen[data-hero='creator'] .lobby-fresh,
 .lobby-screen[data-hero='creator'] .lobby-ladder {
   display: none;
