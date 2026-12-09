@@ -58,9 +58,17 @@
           <source type="image/avif" srcset="/landing/hero-man.avif" />
           <img src="/landing/hero-man.webp" width="840" height="1120" alt="The hero stands in a shaft of light on black rock, the mist drifting around him." fetchpriority="high" decoding="async" />
         </picture>
+        <picture class="hero-still" data-hero-still="woman">
+          <source type="image/avif" data-srcset="/landing/hero-woman.avif" />
+          <img data-src="/landing/hero-woman.webp" width="840" height="1120" alt="The heroine, a red-haired mage in a long dark coat, stands in a shaft of light on black rock, the mist drifting around her." decoding="async" />
+        </picture>
         <video class="hero-loop" data-hero-loop="man" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
           <source data-src="/landing/hero-man.webm" type="video/webm; codecs=av01.0.05M.08" />
           <source data-src="/landing/hero-man.mp4" type="video/mp4" />
+        </video>
+        <video class="hero-loop" data-hero-loop="woman" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
+          <source data-src="/landing/hero-woman.webm" type="video/webm; codecs=av01.0.05M.08" />
+          <source data-src="/landing/hero-woman.mp4" type="video/mp4" />
         </video>
         <script>
           (function () {
@@ -86,6 +94,10 @@
         </div>
         <p class="fine">Desktop or phone. No download, no account required<span data-server> — invite a friend with one link</span>.</p>
         <p class="live-now" id="live-now" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><b id="live-now-count">0</b> playing now</p>
+      </div>
+      <div class="hero-pick" role="group" aria-label="Who wakes">
+        <button type="button" class="hero-pick-option" data-pick="man" aria-pressed="true">Man</button>
+        <button type="button" class="hero-pick-option" data-pick="woman" aria-pressed="false">Woman</button>
       </div>
     </header>
 
