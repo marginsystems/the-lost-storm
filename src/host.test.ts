@@ -4,8 +4,8 @@ import { HOST } from './host.ts';
 import { HOST as FRAMED } from './host-framed.ts';
 import { HOST as PLAYGAMA } from './host-playgama.ts';
 
-void test('the site and the open portals run on when hidden, leave desktop touch alone and keep Esc as the only menu key', (): void => {
-  assert.deepEqual(HOST, { pauseWhenHidden: false, stillPage: false, menuKeys: [], quickStart: false });
+void test('the site and the open portals run on when hidden, leave desktop touch alone, keep Esc as the only menu key and send a first visit straight into play', (): void => {
+  assert.deepEqual(HOST, { pauseWhenHidden: false, stillPage: false, menuKeys: [], quickStart: true });
 });
 
 void test('a framed host pauses while its page is hidden and holds the page still on every device', (): void => {

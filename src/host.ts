@@ -9,5 +9,5 @@ export const HOST: HostRules = {
   pauseWhenHidden: false,
   stillPage: false,
   menuKeys: [],
-  quickStart: false,
+  quickStart: true,
 };

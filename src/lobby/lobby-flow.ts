@@ -75,6 +75,7 @@ export interface LobbyFlow {
   readonly active: boolean;
   render(dt: number): boolean;
   open(): Promise<void>;
+  straight(): boolean;
   toTitle(): Promise<void>;
   warm(): Promise<void>;
   restage(): void;
@@ -334,6 +335,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
         parts.ready,
       );
     },
+    straight,
     toTitle,
     warm(): Promise<void> {
       return straight() || wentStraight ? Promise.resolve() : warmStage();

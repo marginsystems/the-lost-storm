@@ -272,14 +272,15 @@ export function createNameStep(parts: NameStepParts): NameStep {
 
 export interface EnterWiring {
   readonly enter: HTMLButtonElement;
-  readonly step: NameStep | null;
+  readonly step: NameStep;
+  readonly straight: () => boolean;
   readonly failed: () => boolean;
   readonly begin: () => void;
 }
 
 export function wireEnter(wiring: EnterWiring): void {
   const press = async (): Promise<void> => {
-    if (wiring.step === null || (await wiring.step.enter())) wiring.begin();
+    if (wiring.straight() || (await wiring.step.enter())) wiring.begin();
   };
   wiring.enter.addEventListener('click', (): void => {
     if (wiring.failed()) reloadPage();

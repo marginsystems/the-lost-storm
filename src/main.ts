@@ -654,6 +654,7 @@ async function start(): Promise<void> {
   enter.textContent = save === null ? 'Enter' : 'Continue';
   reset.hidden = true;
   title.classList.add('ready');
+  launch.note('title_ready');
   portal.ready();
   const begin = (): void => {
     dirty = true;
@@ -689,7 +690,7 @@ async function start(): Promise<void> {
     entered = true;
     begin();
   }
-  wireEnter({ enter, begin: openLobby, failed: (): boolean => failed, step: HOST.quickStart ? null : createNameStep({ card: enter.parentElement ?? title, enter, lobby, fresh: save === null, store: createBrowserStore(), body: (): ReturnType<HeroPick['body']> => pick.body(), suggester: createBrowserSuggester(serverUrl), begin: openLobby, account: (): Promise<boolean> => backend.account() }) });
+  wireEnter({ enter, begin: openLobby, failed: (): boolean => failed, straight: (): boolean => flow.straight(), step: createNameStep({ card: enter.parentElement ?? title, enter, lobby, fresh: save === null, store: createBrowserStore(), body: (): ReturnType<HeroPick['body']> => pick.body(), suggester: createBrowserSuggester(serverUrl), begin: openLobby, account: (): Promise<boolean> => backend.account() }) });
 }
 
 document.documentElement.dataset['boot'] = RETRY.started;
