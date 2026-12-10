@@ -28,9 +28,17 @@ function actionClips(value: unknown, where: string): Record<string, RigActionCli
   return actions;
 }
 
+function socketSet(value: unknown, where: string): Record<string, RigSocket> {
+  const sockets: Record<string, RigSocket> = {};
+  if (value === undefined) return sockets;
+  const source: Fields = fields(value, where);
+  for (const key of Object.keys(source)) sockets[key] = rigSocket(source[key], `${where}.${key}`);
+  return sockets;
+}
+
 function stanceClips(value: unknown, where: string): RigStanceClips {
   const source: Fields = fields(value, where);
-  return { idle: text(source, 'idle', where), actions: actionClips(source['actions'], `${where}.actions`) };
+  return { idle: text(source, 'idle', where), actions: actionClips(source['actions'], `${where}.actions`), sockets: socketSet(source['sockets'], `${where}.sockets`) };
 }
 
 function unarmedClips(value: unknown, where: string): RigStanceClips | null {
@@ -81,9 +89,7 @@ function lift(source: Fields, where: string): number {
 
 export function rig(value: unknown, where: string): RigDef {
   const source: Fields = fields(value, where);
-  const socketFields: Fields = fields(source['sockets'], `${where}.sockets`);
-  const sockets: Record<string, RigSocket> = {};
-  for (const key of Object.keys(socketFields)) sockets[key] = rigSocket(socketFields[key], `${where}.sockets.${key}`);
+  const sockets: Record<string, RigSocket> = socketSet(fields(source['sockets'], `${where}.sockets`), `${where}.sockets`);
   const partFields: Fields = fields(source['bodyParts'], `${where}.bodyParts`);
   const bodyParts: Record<string, readonly string[]> = {};
   for (const key of Object.keys(partFields)) bodyParts[key] = textList(partFields, key, `${where}.bodyParts`);

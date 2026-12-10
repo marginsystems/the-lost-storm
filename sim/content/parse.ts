@@ -549,6 +549,11 @@ export function contentProblems(content: Content): string[] {
     need(def.stance === null || [...content.rigs.values()].some((rigDef: RigDef): boolean => rigDef.clips.stances[def.stance ?? ''] !== undefined), `attachment ${def.id} is held in stance ${def.stance ?? ''}, which no rig has`);
     for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `attachment ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
   }
+  for (const rigDef of content.rigs.values()) {
+    for (const [stance, clips] of Object.entries(rigDef.clips.stances)) {
+      for (const socket of Object.keys(clips.sockets)) need(rigDef.sockets[socket] !== undefined, `rig ${rigDef.id} stance ${stance} re-seats ${socket}, which the rig has no socket for`);
+    }
+  }
   const frames: ReadonlySet<string> = new Set([...content.rigs.values()].map((rigDef: RigDef): string => rigDef.frame).filter((frame: string): boolean => frame !== ''));
   for (const def of content.wearables.values()) {
     for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `wearable ${def.id} dresses ${material} in unknown surface ${surfaceId}`);

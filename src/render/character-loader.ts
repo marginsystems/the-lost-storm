@@ -4,6 +4,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { boundSkins, disposeSkeletons, shareSkeletons } from './skeletons.ts';
 import { poseOncePerTick } from '../three-kit/pose-once.ts';
 import { quietBones } from '../three-kit/quiet-bones.ts';
+import { seatFor } from '../../sim/content/seat.ts';
 import type { RigDef, RigSocket, WearAccent, WearableDef } from '../../sim/content/types.ts';
 import type { HeroAppearance } from '../../sim/appearance.ts';
 import { bodyProportions } from '../../sim/appearance.ts';
@@ -494,7 +495,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
           continue;
         }
         const attachment: LoadedAttachment | undefined = library.attachments.get(id);
-        const socket: RigSocket | undefined = attachment === undefined ? undefined : def.sockets[attachment.def.socket];
+        const socket: RigSocket | undefined = attachment === undefined ? undefined : seatFor(def, attachment.def);
         const bone: Object3D | undefined = socket === undefined ? undefined : findNode(model, socket.bone);
         if (attachment === undefined || socket === undefined || bone === undefined) continue;
         const holder: Group = new Group();

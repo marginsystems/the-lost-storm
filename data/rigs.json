@@ -872,6 +872,14 @@
               "clip": "combat_attack_02",
               "impactFraction": 0.3
             }
+          },
+          "sockets": {
+            "hand_r": {
+              "bone": "DEF-wep_hand.r",
+              "position": [0, 0, 0],
+              "rotationDegrees": [0, 0, 0],
+              "scale": 0.75
+            }
           }
         },
         "heavy": {
@@ -900,7 +908,7 @@
         "rotationDegrees": [
           0,
           0,
-          0
+          -90
         ],
         "scale": 0.75
       },
