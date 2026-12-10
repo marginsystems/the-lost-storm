@@ -1,6 +1,9 @@
 import { element } from './dom-element.ts';
 import { loadContent } from '../sim/content/content.ts';
 import type { Content } from '../sim/content/types.ts';
+import type { LocalePack } from './locale/locale-pack.ts';
+import { languageSwitch, startLocale } from './locale/load-locale.ts';
+import type { LanguageSwitch } from './locale/load-locale.ts';
 import { contentForMode } from './portal-content.ts';
 import type { PorterSteering } from '../sim/world/porter.ts';
 import { warnInConsole } from './backend/console-log.ts';
@@ -42,11 +45,13 @@ export interface GameServices {
   readonly steerPorter: PorterSteering;
   readonly titleBar: { current: Bar };
   readonly drawTitleKeys: () => void;
+  readonly language: (leave: () => void) => LanguageSwitch;
 }
 
-export function startGameServices(deps: GameServicesDeps): GameServices {
+export async function startGameServices(deps: GameServicesDeps): Promise<GameServices> {
   const { title, serverUrl, watching } = deps;
-  const content: Content = contentForMode(loadContent(), import.meta.env.MODE);
+  const locale: LocalePack = await startLocale(createBrowserStore(), navigator.languages, document.documentElement);
+  const content: Content = contentForMode(loadContent(locale.content), import.meta.env.MODE);
   const backend: SwitchableBackend = watching ? createSwitchableBackend((): Backend => createMemoryBackend(content)) : createBrowserBackend(content, serverUrl);
   const account: AccountService | null = createBrowserAccount(content, serverUrl);
   const showSync: (state: BackendState) => void = createTitleSync(element('title-sync', HTMLParagraphElement), createBrowserTimers());
@@ -61,5 +66,5 @@ export function startGameServices(deps: GameServicesDeps): GameServices {
   };
   drawTitleKeys();
   gameSettings.subscribe(drawTitleKeys);
-  return { content, backend, account, showSync, loadingSave, minter, lobby, gameSettings, steerPorter: browserPorterSteering(warnInConsole), titleBar, drawTitleKeys };
+  return { content, backend, account, showSync, loadingSave, minter, lobby, gameSettings, steerPorter: browserPorterSteering(warnInConsole), titleBar, drawTitleKeys, language: (leave: () => void): LanguageSwitch => languageSwitch(locale.id, createBrowserStore(), leave) };
 }

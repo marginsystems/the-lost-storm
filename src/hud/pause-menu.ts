@@ -17,6 +17,10 @@ import { mountLoot } from './settings-loot.ts';
 import lootCss from './settings-loot.css?inline';
 import largeCss from './settings-large.css?inline';
 import { mountGraphics } from './settings-graphics.ts';
+import type { GraphicsPage } from './settings-graphics.ts';
+import { t } from '../locale/translate.ts';
+import type { LocaleId } from '../locale/locales.ts';
+import type { LanguageSwitch } from '../locale/load-locale.ts';
 import pauseCss from './pause.css?inline';
 import { mountVolumeSliders } from './volume-panel.ts';
 import { mountVoicesSwitch } from './voices-switch.ts';
@@ -42,6 +46,7 @@ export interface PauseHooks {
   life(): number;
   readonly feedback: (() => void) | null;
   readonly overlays: OverlayManager;
+  readonly language: LanguageSwitch | null;
 }
 
 export interface PauseMenu {
@@ -65,7 +70,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   style.textContent = pauseCss + lootCss + largeCss;
   const overlay: HTMLDivElement = el('div', 'pause', root);
   const card: HTMLDivElement = el('div', 'pause-card', overlay);
-  const hurtLine: HTMLDivElement = label('pause-hurt', MENU_HURT.line, overlay);
+  const hurtLine: HTMLDivElement = label('pause-hurt', t(MENU_HURT.line), overlay);
   let hurt: HurtWatch = { life: 0, hold: 0 };
   let lastWatch: number = 0;
   const watch = (now: number): void => {
@@ -80,7 +85,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   let section: SettingsSection = 'graphics';
 
   const main: HTMLDivElement = el('div', 'pause-view pause-main', card);
-  label('pause-title', 'Menu', main);
+  label('pause-title', t('Menu'), main);
   const settingsView: HTMLDivElement = el('div', 'pause-view pause-settings', card);
 
   const head: HTMLDivElement = el('div', 'set-head', settingsView);
@@ -90,10 +95,10 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   for (const id of SETTINGS_SECTIONS) {
     tabButtons.set(
       id,
-      button(tabs, 'set-tab', SECTION_LABELS[id], (): void => showSection(id)),
+      button(tabs, 'set-tab', t(SECTION_LABELS[id]), (): void => showSection(id)),
     );
   }
-  button(head, 'set-text-btn', 'Back', (): void => setView('main'));
+  button(head, 'set-text-btn', t('Back'), (): void => setView('main'));
 
   const body: HTMLDivElement = el('div', 'set-body', settingsView);
   const pages: Map<SettingsSection, HTMLDivElement> = new Map<SettingsSection, HTMLDivElement>();
@@ -104,7 +109,8 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   if (graphicsPage === undefined || soundPage === undefined || controlsPage === undefined) throw new Error('Settings pages are missing');
   const lootPage = pages.get('loot');
   if (lootPage !== undefined) mountLoot(lootPage, hooks.settings, hooks.rarities);
-  mountGraphics(graphicsPage, hooks.settings, hooks.glitches);
+  const language: LanguageSwitch | null = hooks.language;
+  const graphics: GraphicsPage = mountGraphics(graphicsPage, hooks.settings, hooks.glitches, language === null ? null : { current: language.current, layer: overlay, host: overlay, choose: (id: LocaleId): boolean => language.choose(id) });
   mountVolumeSliders(soundPage, hooks.audio, hooks.soundHealth);
   mountVoicesSwitch(soundPage, createVoicesSetting(createBrowserStore()));
   const controls: ControlsPage = mountControls(controlsPage, hooks.settings);
@@ -118,6 +124,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
 
   function showSection(next: SettingsSection): void {
     controls.cancel();
+    graphics.close();
     section = next;
     const order: number = SETTINGS_SECTIONS.indexOf(next);
     for (const [id, page] of pages) {
@@ -131,6 +138,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
 
   function setView(next: View): void {
     controls.cancel();
+    graphics.close();
     view = next;
     card.dataset['view'] = next;
     main.classList.toggle('active', next === 'main');
@@ -142,8 +150,8 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
 
   const resume = (): void => api.close();
 
-  button(main, 'pause-btn', 'Back to the game', resume);
-  button(main, 'pause-btn', 'Settings', (): void => setView('settings'));
+  button(main, 'pause-btn', t('Back to the game'), resume);
+  button(main, 'pause-btn', t('Settings'), (): void => setView('settings'));
   let rows: number = PAUSE_ROWS.base;
   if (LINK_SET.share !== null) {
     rows += 1;
@@ -151,25 +159,25 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
     const copyPauseInvite = async (target: HTMLButtonElement): Promise<void> => {
       const url: string | null = buildInviteUrl(LINK_SET.share, readHeroName(createBrowserStore()));
       if (url === null || !(await copyToClipboard(url))) return;
-      target.textContent = 'Invite link copied';
+      target.textContent = t('Invite link copied');
       window.clearTimeout(inviteReset);
       inviteReset = window.setTimeout((): void => {
-        target.textContent = 'Invite a friend';
+        target.textContent = t('Invite a friend');
       }, INVITE_LINK.copiedMs);
     };
-    const inviteButton: HTMLButtonElement = button(main, 'pause-btn', 'Invite a friend', (): void => {
+    const inviteButton: HTMLButtonElement = button(main, 'pause-btn', t('Invite a friend'), (): void => {
       void copyPauseInvite(inviteButton);
     });
   }
   const feedback: (() => void) | null = hooks.feedback;
   if (feedback !== null) {
     rows += 1;
-    button(main, 'pause-btn', 'Feedback', (): void => {
+    button(main, 'pause-btn', t('Feedback'), (): void => {
       api.close();
       feedback();
     });
   }
-  button(main, 'pause-btn', 'Back to lobby', (): void => {
+  button(main, 'pause-btn', t('Back to lobby'), (): void => {
     api.close();
     hooks.onTitle();
   });

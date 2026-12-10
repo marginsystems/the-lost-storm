@@ -7,8 +7,8 @@
   --spring-bouncy-ms: 720ms;
   --drift-ease: linear;
   --drift-ms: 5200ms;
-  --serif: "Cinzel", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --sans: "Alegreya Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "Cinzel", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "AppleMyungjo", "Nanum Myeongjo", "Noto Serif CJK KR", "Noto Serif KR", "Batang", serif;
+  --sans: "Alegreya Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
   --text: #efe6d6;
   --panel-vignette: radial-gradient(ellipse at center, rgba(4, 8, 14, 0) 34%, rgba(4, 8, 14, 0.5) 100%);
   --storm: #7fd4ff;

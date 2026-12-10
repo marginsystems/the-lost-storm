@@ -67,11 +67,15 @@ import type { Content } from './types.ts';
 import { modelFootprints, withFootprints } from './footprints.ts';
 import type { ModelFootprint } from './footprints.ts';
 import { withMarkerFootprints } from './markers.ts';
+import { withContentText } from './content-text.ts';
+import type { ContentText, TextEntry } from './content-text.ts';
+
+const NO_CONTENT_TEXT: ContentText = new Map<string, TextEntry>();
 
 export const RAW_CONTENT: RawContent = { skills, monsters, monsterMods, factions, items, skillTree, chart, rigs, attachments, wearables, baseLayers, surfaces, props, zones: [between, nextMoment, hallOfTime, hideout, provingGround, keepersGate, underHall, ledgerHall, underHall2, underHall3, ledgerHall2, ledgerHall3, lavaDepths, lavaDepths2, lavaDepths3, ledgerCourt, stillReach, stillReach2, stillReach3, stillHeart, mendedWays, mendedWays2, mendedWays3, menderLoom, stormRim, stormRim2, stormEye, theSearch, lampbreakRoad, sluiceYard, holdingVault, crossingWorks, theThreshold, theLanding], world, npcs, lines, quests, player, flasks, trade, books, moments, packRanks, runTable, tailwind, markers, minions };
 
-export function loadContent(): Content {
-  const parsed: Content = parseContent(RAW_CONTENT);
+export function loadContent(text: ContentText = NO_CONTENT_TEXT): Content {
+  const parsed: Content = parseContent(withContentText(RAW_CONTENT, text));
   const measured: ReadonlyMap<string, ModelFootprint> = modelFootprints(footprints, 'footprints');
   const content: Content = { ...parsed, props: withFootprints(parsed.props, measured), markers: withMarkerFootprints(parsed.markers, measured) };
   const problems: string[] = contentProblems(content);
