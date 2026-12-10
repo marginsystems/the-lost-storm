@@ -1,12 +1,46 @@
 # The Lost Storm
 
-An isometric action RPG that runs in the browser, written in TypeScript on Three.js and Vite with no game engine on top. Free, no install, no account: **[theloststorm.com](https://theloststorm.com)**. Desktop and touch. All client code is in this repository under the MIT licence. It is in alpha and changes daily; some of it is rough.
+**[Play free in your browser](https://theloststorm.com/play/)** · [Player guide](https://theloststorm.com/guide/) · [Discord](https://discord.gg/XTRePF4HJs)
 
-If you enjoy the game or find the code useful, please [star the repository](https://github.com/marginsystems/the-lost-storm): it helps other players and developers find it.
+Fight through three acts of an isometric dark-fantasy action RPG, build around blade, crossbow, staff or heavy weapons, and bring up to three friends into co-op. It plays on desktop and touch devices without an install or account. The browser client is built with Three.js, TypeScript and Vite, and its code is [MIT-licensed](LICENSE). The game is in open alpha.
 
-![Fighting in the Hall of Time](docs/images/gameplay.webp)
+![A fight in the Hall of Time](docs/images/gameplay.webp)
 
-### What is in the game
+## Play
+
+The [official build](https://theloststorm.com/play/) has sound, voiced dialogue, cloud saves and live co-op. From the pause menu, use **Invite a friend** to copy a party link. From the Skill Tree or Character Sheet, copy a build link to share your choices.
+
+Play the offline solo build on [itch.io](https://marginsystems.itch.io/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm), [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858) or [Open Web Arcade](https://openwebarcade.com/games/the-lost-storm). Portal builds save locally and play without sound or the shared world.
+
+[![Listed on Open Web Arcade](https://openwebarcade.com/badge.svg)](https://openwebarcade.com/games/the-lost-storm)
+
+## Fork and run
+
+Use **Fork** on GitHub to make a copy to change, or clone this repository to explore it. You need Node 22.18 or later.
+
+```bash
+git clone https://github.com/marginsystems/the-lost-storm.git
+cd the-lost-storm
+npm ci
+npm run dev
+```
+
+Open [the local game](http://localhost:5193/play/). The public client runs the solo campaign with browser-local saves and no server or sound files. For your own fork, use its clone URL.
+
+- **Change the game content.** Start with [skills](data/skills.json), [monsters](data/monsters.json) or [zones](data/zones/). The [content guide](docs/content.md) explains their fields and cross-references.
+- **Translate or rewrite the text.** Dialogue and quest text live in [`data/lines.json`](data/lines.json) and [`data/quests.json`](data/quests.json). Item stat text lives in [`sim/stat-text.ts`](sim/stat-text.ts) and interface labels in [`src/hud/`](src/hud/).
+- **Change how the game works.** Combat, loot and progression live in [`sim/`](sim/). Three.js rendering lives in [`src/render/`](src/render/) and the interface in [`src/hud/`](src/hud/).
+- **Contribute upstream.** Share a reproducible bug or a focused PR. See [open issues](https://github.com/marginsystems/the-lost-storm/issues) and the [contributing guide](CONTRIBUTING.md).
+
+## Distribute a fork
+
+After installing the dependencies, run `npm run build:portal`. Upload `the-lost-storm-portal.zip` to a compatible HTML5 portal such as itch.io, or serve the contents of `dist-portal/` from a static web host. The entry page is `index.html` and the packaged assets use relative URLs. The ZIP runs the offline solo campaign and saves progress in the browser.
+
+For an independent fork, use your own name and branding and set the site and community links in [`data/links.json`](data/links.json). Keep the code licence and the credits and licence terms for the assets you ship. See [assets and licence](#assets-and-licence), the [portal build details](#portal-build-itchio-game-jolt-open-web-arcade) and the platform-specific builds below.
+
+If you enjoy the game or use the code, [star the repository](https://github.com/marginsystems/the-lost-storm) to help others find it.
+
+## What is in the game
 
 - **Three voiced acts** across 34 zones, 16 quests and 100 monster types, up to level 60: from the Hall of Time and the Hideout to the Ledger, the Storm Rim and the shuttered crossing of Act III. Four heroes; who wakes decides the first weapon you find.
 - **A 1,276-node Skill Tree** across five paths and twelve specialties. Four paths belong to a weapon (blade, crossbow, staff, heavy) and one is shared, so a character sees about 500 nodes. Many nodes reshape a skill rather than add a number: Cleave becomes a Firewheel or a Millwheel, drawn Firewalls detonate with Flashover.
@@ -14,7 +48,7 @@ If you enjoy the game or find the code useful, please [star the repository](http
 - **Live co-op and a shared Hideout** (on [theloststorm.com](https://theloststorm.com)): parties of up to four, invited with a one-click `?join=` link, play in a copy of a zone that the server steps; chat, trading, an auction house and a ladder.
 - **Offline by default:** a plain clone, and the builds on game portals, are the whole solo campaign with saves in `localStorage` and no network requests.
 
-### How it is built
+## How it is built
 
 - **`sim/` is the game**, in plain TypeScript with a seeded RNG and no Three.js or DOM imports. The same combat, pathfinding, loot and progression code runs in the browser, in the Node test suite, in worker-thread balance simulations (`tools/simulate.ts`), and on the server for party copies (`sim/copy/`).
 - **Content is data:** every monster, skill, item, affix, tree node, zone and quest is JSON in `data/`, checked by readers in `sim/content/` at start-up.
@@ -23,28 +57,17 @@ If you enjoy the game or find the code useful, please [star the repository](http
 - **The server** behind the live site is a separate repository, not public yet: Node 22 with the built-in `node:sqlite` and no runtime dependencies. This repository holds only the protocol it speaks (`src/backend/api.ts`, `src/backend/live-protocol.ts`). Without `VITE_SERVER_URL` the client never contacts it, and when the server is slow or away the game keeps playing and saving on the device.
 - **Assets:** models, textures and animations are CC0 or CC BY packs, listed file by file with their licences in [ASSETS.md](ASSETS.md). Sound and voice files are served separately (see Sound).
 
-[![Listed on Open Web Arcade](https://openwebarcade.com/badge.svg)](https://openwebarcade.com/games/the-lost-storm)
-
-Also on [CrazyGames](https://www.crazygames.com/game/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm), [itch.io](https://marginsystems.itch.io/the-lost-storm), [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858) and [Open Web Arcade](https://openwebarcade.com/games/the-lost-storm). Those carry the offline build: the whole solo campaign without sound or the shared world. For voiced dialogue, sound, live co-op, trading, the auction house and the ladder, play on [theloststorm.com](https://theloststorm.com).
-
 ![The Hideout at the fire](docs/images/town.webp)
 
 ![The Skill Tree](docs/images/skills.webp)
 
-## Run it on your own machine
+### Local landing page
 
-You only need this to change the game or to look at how it works. To play, use [theloststorm.com](https://theloststorm.com).
+[The local home page](http://localhost:5193/) is a static page with its own entry (`index.html`, `src/landing/`) that loads no Three.js. The game entry is `play/index.html`. With `VITE_SERVER_URL` set, the landing page shows online players and the top of the ladder from `GET /v1/leaderboard`.
 
-```bash
-npm install
-npm run dev
-```
+The build writes `sitemap.xml` and `robots.txt` from the page list in `tools/site/crawl.ts`. Each page's title, description, canonical address, share tags and JSON-LD come from `tools/site/head.ts` (the guide's from the same step that renders it). `privacy.html` and `terms.html` are `noindex`. A file put at the root of `public/`, such as a search engine's verification page, is served as is.
 
-You need Node 22.18 or later. Open http://localhost:5193/play/ for the game. A plain clone runs offline and silent: the shared Hideout, chat, trading, the auction house and the ladder need a server (see below), and the sounds are served separately (see Sound). http://localhost:5193/ is the landing page: a static page with its own small entry (`index.html`, `src/landing/`) that loads no Three.js. The game's page is `play/index.html`. With `VITE_SERVER_URL` set, the landing page shows how many players are online and the top of the ladder from `GET /v1/leaderboard`; without it, it makes no request and shows neither.
-
-The build writes `sitemap.xml` and `robots.txt` from the page list in `tools/site/crawl.ts`. Each page's title, description, canonical address, share tags and JSON-LD come from `tools/site/head.ts` (the guide's from the same step that renders it); `privacy.html` and `terms.html` are `noindex`. A file put at the root of `public/`, such as a search engine's verification page, is served as is.
-
-### Controls
+## Controls
 
 These are the default bindings (`src/settings/bindings.ts` and `skillBar` in `data/player.json`). On a phone the game has touch controls instead.
 
