@@ -902,7 +902,7 @@
           0,
           0
         ],
-        "scale": 0.95
+        "scale": 0.75
       },
       "hand_l": {
         "bone": "DEF-hand.L",
