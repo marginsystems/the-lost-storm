@@ -2,6 +2,7 @@ import { createPorterSteering } from '../sim/rl/porter-steering.ts';
 import { RESIDENT_MODEL_PATH } from '../sim/rl/resident-model.ts';
 import type { PorterSteering } from '../sim/world/porter.ts';
 import { assetUrl } from './render/asset-url.ts';
+import { launchPorterWorker } from './porter-worker-launch.ts';
 import type { PorterRequest } from './porter-worker.ts';
 
 const RETRY_MS: number = 30_000;
@@ -21,7 +22,7 @@ export function browserPorterSteering(warn: (message: string) => void): PorterSt
     if (pending !== null || performance.now() < readyAt) return false;
     try {
       if (worker === null) {
-        worker = new Worker(new URL('./porter-worker.ts', import.meta.url), { type: 'module' });
+        worker = launchPorterWorker();
         worker.addEventListener('error', (event: ErrorEvent): void => failed(event.message));
         worker.addEventListener('messageerror', (): void => failed('unreadable worker reply'));
         worker.addEventListener('message', (event: MessageEvent<unknown>): void => {

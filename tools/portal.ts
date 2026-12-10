@@ -119,7 +119,19 @@ export const PLAYGAMA: PortalTarget = {
   hostFiles: { [BRIDGE.config]: `${JSON.stringify(PLAYGAMA_BRIDGE_CONFIG, null, 2)}\n` },
 };
 
-export const PORTAL_TARGETS: readonly PortalTarget[] = [{ mode: PORTAL.mode, outDir: PORTAL.outDir, zip: PORTAL.zip, sealed: false, leftOut: [], swaps: {} }, GAMEPIX, Y8, YANDEX, GAMEDISTRIBUTION, CRAZYGAMES, PLAYGAMA];
+export const OFFLINE: PortalTarget = {
+  mode: 'offline',
+  outDir: 'dist-offline',
+  zip: 'the-lost-storm-double-click.zip',
+  sealed: false,
+  leftOut: ['landing/'],
+  swaps: {
+    'src/porter-worker-launch.ts': 'src/porter-worker-launch-offline.ts',
+    'src/render/asset-url.ts': 'src/render/asset-url-offline.ts',
+  },
+};
+
+export const PORTAL_TARGETS: readonly PortalTarget[] = [{ mode: PORTAL.mode, outDir: PORTAL.outDir, zip: PORTAL.zip, sealed: false, leftOut: [], swaps: {} }, OFFLINE, GAMEPIX, Y8, YANDEX, GAMEDISTRIBUTION, CRAZYGAMES, PLAYGAMA];
 
 export const INERT_ADDRESSES: Readonly<Record<string, string>> = {
   'http://www.w3.org/2000/svg': 'the SVG namespace, a name and never fetched',

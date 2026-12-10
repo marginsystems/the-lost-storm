@@ -16,11 +16,12 @@ Play the offline solo build on [itch.io](https://marginsystems.itch.io/the-lost-
 
 ## Download and play offline
 
-[Download the offline HTML5 ZIP (52 MiB)](https://github.com/marginsystems/the-lost-storm/releases/download/offline-2026-12-10/the-lost-storm-offline-html5.zip) from the [GitHub Release](https://github.com/marginsystems/the-lost-storm/releases/tag/offline-2026-12-10). You can download it and play the solo campaign without signing in. The build is silent and saves progress in your browser.
+[Download the double-click ZIP](https://github.com/marginsystems/the-lost-storm/releases/download/offline-2026-12-10/the-lost-storm-double-click.zip) from the [GitHub Release](https://github.com/marginsystems/the-lost-storm/releases/tag/offline-2026-12-10).
 
-1. Extract the ZIP and open a terminal in the folder containing `index.html`.
-2. With Python 3 installed, run `python3 -m http.server 8000 --bind 127.0.0.1` to serve the game on your computer.
-3. Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser. Use the same address and browser profile to resume your save.
+1. Extract the ZIP.
+2. Double-click **The Lost Storm.html** to open it in your browser.
+
+The silent solo campaign runs offline without an account. Resume with the same browser profile and keep the HTML file in the same location. If you already have a save from the [original static-host ZIP](https://github.com/marginsystems/the-lost-storm/releases/download/offline-2026-12-10/the-lost-storm-offline-html5.zip), open that copy at its original address to resume it.
 
 ## Fork and run
 
@@ -43,6 +44,8 @@ Open [the local game](http://localhost:5193/play/). The public client runs the s
 ## Distribute a fork
 
 After installing the dependencies, run `npm run build:portal`. Upload `the-lost-storm-portal.zip` to a compatible HTML5 portal such as itch.io, or serve the contents of `dist-portal/` from a static web host. The entry page is `index.html` and the packaged assets use relative URLs. The ZIP runs the offline solo campaign and saves progress in the browser.
+
+Run `node tools/pack-offline.ts` to make `the-lost-storm-double-click.zip` for distribution as a download. It packages the game and its assets in a single HTML file.
 
 For an independent fork, use your own name and branding and set the site and community links in [`data/links.json`](data/links.json). Keep the code licence and the credits and licence terms for the assets you ship. See [assets and licence](#assets-and-licence), the [portal build details](#portal-build-itchio-game-jolt-open-web-arcade) and the platform-specific builds below.
 
