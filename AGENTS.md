@@ -87,6 +87,12 @@ How a fight sounds is data too. A weapon base has a `weaponKind` and a monster h
 
 If new content cannot be expressed in the data, extend the schema in `sim/content/` and its handling in the engine in a general way (a new delivery type, a new modifier target), then write the content as data. Do not special-case an id in engine or render code. `sim/content/content.test.ts` checks every cross-reference between the data files.
 
+## Languages
+
+English is the source language and is never edited to translate. A language is a file in `data/locales/<id>.json` plus an entry in `LOCALES` (`src/locale/locales.ts`) and in `packFile` (`src/locale/load-locale.ts`). Its `content` entries map a content path to `[English, translation]`, and `sim/content/content-text.ts` lays them over the data at load, but only on named text fields and book page lines, and only where the English still matches. Its `ui` entries map an interface string to its translation.
+
+New interface text goes through `t()` from `src/locale/translate.ts`, with `{name}` placeholders instead of string concatenation so a language can reorder the words. Never build a sentence by joining translated pieces. Logic never reads display text: compare ids, not names.
+
 ## The guide's measured numbers
 
 `tools/guide/measured.json` holds the numbers the guide's build pages show, with the balance fingerprint they were measured at. A pull request never re-measures them and never changes that file. A sim or data change lands with the old numbers. The guide then says, on every page that shows them, that they were measured on other balance, and `tools/guide/site.test.ts` reports that without failing. One job refreshes them on main: `npm run guide:refresh` measures a fresh worktree of `origin/main` and opens a pull request that changes only that file. The fingerprint (`tools/guide/fingerprint.ts`) skips fields that cannot change a fight: names, descriptions, icons, pictures, worn models, colours and effects. The one exception: a pull request that adds a build to the guide runs `node tools/guide/measure.ts` once at its own head and commits the result, because a build with no numbers cannot be drawn. The fingerprint still keeps, for each starting item, whether it is worn and whether it has a picture, because both decide what a new character starts with.

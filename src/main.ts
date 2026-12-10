@@ -288,7 +288,7 @@ async function start(): Promise<void> {
     glitches: glitchSettings,
     audio: controls,
     soundHealth: audio.health,
-    feedback: launch.feedback, language: language((): void => { saveNow(); reloadPage(); }),
+    feedback: launch.feedback, language: language((): void => { saveNow(); void fadePageOut().then(reloadPage); }),
     onOpen: (): void => playUi('panel_open'),
     onClose: (): void => playUi('panel_close'),
     life: (): number => world.player.life,

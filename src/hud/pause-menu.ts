@@ -32,6 +32,8 @@ import type { OverlayManager } from './overlays.ts';
 
 const PAUSE_ROWS: { readonly base: number } = { base: 3 };
 
+const PICKER_SELECTOR: string = '.dropdown-button';
+
 const SECTION_LABELS: Readonly<Record<SettingsSection, string>> = { graphics: 'Graphics', sound: 'Sound', controls: 'Controls', loot: 'Loot' };
 
 export interface PauseHooks {
@@ -193,24 +195,38 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   card.style.setProperty('--pause-rows', String(rows));
   card.classList.toggle('with-links', links.length > 0);
 
+  const fromPicker = (event: KeyboardEvent): boolean => event.target instanceof Element && card.contains(event.target) && event.target.closest(PICKER_SELECTOR) !== null;
+  const isPause = (event: KeyboardEvent): boolean => hooks.settings.keys().actionOf(event.code) === 'pause';
+  const pickerOwns = (event: KeyboardEvent): boolean => fromPicker(event) && (event.code === 'Escape' || !isPause(event));
+  const menuKey = (event: KeyboardEvent): void => {
+    if (event.type === 'keyup' || event.repeat) return;
+    if (event.code === 'Escape' || isPause(event)) {
+      if (view === 'settings') setView('main');
+      else resume();
+    }
+  };
   const onKey = (event: KeyboardEvent): void => {
     if (!isOpen) return;
+    if (!controls.capturing() && pickerOwns(event)) return;
     event.stopImmediatePropagation();
-    if (event.type === 'keyup' || event.repeat) return;
     if (controls.capturing()) {
+      if (event.type === 'keyup' || event.repeat) return;
       event.preventDefault();
       if (event.code === 'Escape') controls.cancel();
       else controls.bind(event.code);
       return;
     }
-    const isPause: boolean = hooks.settings.keys().actionOf(event.code) === 'pause';
-    if (event.code === 'Escape' || isPause) {
-      if (view === 'settings') setView('main');
-      else resume();
-    }
+    menuKey(event);
+  };
+  const onPickerKey = (event: KeyboardEvent): void => {
+    if (!isOpen || !pickerOwns(event)) return;
+    event.stopPropagation();
+    menuKey(event);
   };
   window.addEventListener('keydown', onKey, true);
   window.addEventListener('keyup', onKey, true);
+  card.addEventListener('keydown', onPickerKey);
+  card.addEventListener('keyup', onPickerKey);
   window.addEventListener('contextmenu', (event: MouseEvent): void => {
     if (isOpen) event.preventDefault();
   });
