@@ -13,7 +13,7 @@ const CLOTH = {
   minimumSpan: 1e-8,
   seamPrecision: 5,
   colliders: [
-    ['DEF-thigh.L', 'DEF-thigh.R', 0.119],
+    ['DEF-thigh.L', 'DEF-thigh.R', 0.126],
     ['DEF-thigh.L', 'DEF-shin.L', 0.119],
     ['DEF-thigh.R', 'DEF-shin.R', 0.119],
     ['DEF-shin.L', 'DEF-foot.L', 0.108],
@@ -49,6 +49,7 @@ interface Influence {
 interface Particle {
   readonly index: number;
   readonly rest: Vector3;
+  readonly shaped: Vector3;
   readonly influences: readonly Influence[];
   readonly freedom: number;
   offset: number;
@@ -58,10 +59,10 @@ interface Particle {
 interface Edge {
   readonly a: Particle;
   readonly b: Particle;
-  readonly allowance: number;
+  allowance: number;
 }
 
-export interface EmberCloth {
+export interface MageCloth {
   readonly mesh: SkinnedMesh;
   readonly shadow: SkinnedMesh | null;
   step(): void;
@@ -145,14 +146,22 @@ function panelShadow(mesh: SkinnedMesh, positions: Float32Array, output: BufferA
   shadow.geometry.setAttribute('skinIndex', source.getAttribute('skinIndex'));
   shadow.geometry.setAttribute('skinWeight', source.getAttribute('skinWeight'));
   shadow.geometry.setIndex(new BufferAttribute(simplifiedIndex(indices, positions), 1));
+  const morphs = source.morphAttributes.position;
+  if (morphs !== undefined) {
+    shadow.geometry.morphAttributes.position = morphs;
+    shadow.geometry.morphTargetsRelative = source.morphTargetsRelative;
+    shadow.morphTargetInfluences = mesh.morphTargetInfluences;
+  }
   mesh.parent.add(shadow);
   return shadow;
 }
 
-export function createEmberCloth(model: Object3D, combinedShadows: boolean): EmberCloth | null {
+export function createMageCloth(model: Object3D, combinedShadows: boolean): MageCloth | null {
   const mesh: SkinnedMesh | undefined = skinnedMeshes(model).find((candidate: SkinnedMesh): boolean => candidate.name === CLOTH.mesh);
   if (mesh === undefined) return null;
   const source: BufferGeometry = mesh.geometry;
+  const morphs = source.morphAttributes.position ?? [];
+  if (morphs.length > 0 && !source.morphTargetsRelative) return null;
   const positions = source.getAttribute('position');
   const indices = source.getAttribute('skinIndex');
   const weights = source.getAttribute('skinWeight');
@@ -181,7 +190,7 @@ export function createEmberCloth(model: Object3D, combinedShadows: boolean): Emb
       joints.set(indexOfJoint, joint);
       influences.push({ joint, weight });
     }
-    particles.push({ index, rest, influences, freedom, offset: 0, previous: 0 });
+    particles.push({ index, rest, shaped: rest.clone(), influences, freedom, offset: 0, previous: 0 });
   }
   if (particles.length === 0 || capsules.length === 0) return null;
 
@@ -199,6 +208,26 @@ export function createEmberCloth(model: Object3D, combinedShadows: boolean): Emb
   const value: Vector3 = new Vector3();
   const linear: Matrix3 = new Matrix3();
   const rotation: Matrix3 = new Matrix3();
+  const morphWeights: number[] = morphs.map((): number => 0);
+  const shapeCloth = (): void => {
+    let changed: boolean = false;
+    for (let index: number = 0; index < morphs.length; index += 1) {
+      const weight: number = mesh.morphTargetInfluences?.[index] ?? 0;
+      if (weight !== morphWeights[index]) {
+        morphWeights[index] = weight;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    for (const particle of particles) {
+      particle.shaped.copy(particle.rest);
+      for (const [index, morph] of morphs.entries()) {
+        const weight: number = morphWeights[index] ?? 0;
+        if (weight !== 0) particle.shaped.addScaledVector(value.fromBufferAttribute(morph, particle.index), weight);
+      }
+    }
+    for (const edge of edges) edge.allowance = edge.a.shaped.distanceTo(edge.b.shaped) * CLOTH.offsetGradient;
+  };
   const reset = (): void => {
     mesh.geometry = source;
   };
@@ -209,6 +238,7 @@ export function createEmberCloth(model: Object3D, combinedShadows: boolean): Emb
     step(): void {
       const first: boolean = mesh.geometry !== geometry;
       mesh.geometry = geometry;
+      shapeCloth();
       intoLocal.copy(mesh.matrixWorld).invert();
       for (const capsule of capsules) {
         capsule.start.setFromMatrixPosition(capsule.from.matrixWorld).applyMatrix4(intoLocal);
@@ -222,9 +252,8 @@ export function createEmberCloth(model: Object3D, combinedShadows: boolean): Emb
       for (const { bone, bind, pose: local } of joints.values()) local.multiplyMatrices(intoLocal, bone.matrixWorld).multiply(bind);
       let contact: boolean = false;
       for (const particle of particles) {
-        const { rest } = particle;
         point.set(0, 0, 0);
-        for (const { joint, weight } of particle.influences) point.addScaledVector(value.copy(rest).applyMatrix4(joint.pose), weight);
+        for (const { joint, weight } of particle.influences) point.addScaledVector(value.copy(particle.shaped).applyMatrix4(joint.pose), weight);
         let offset: number = 0;
         for (const capsule of capsules) offset = Math.min(offset, rearContact(point, capsule));
         particle.offset = offset;
@@ -266,6 +295,7 @@ export function createEmberCloth(model: Object3D, combinedShadows: boolean): Emb
       if (shadow !== null) {
         shadow.removeFromParent();
         shadow.geometry.attributes = {};
+        shadow.geometry.morphAttributes = {};
         shadow.geometry.dispose();
       }
       geometry.attributes = { position: output };

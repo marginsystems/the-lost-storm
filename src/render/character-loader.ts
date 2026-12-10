@@ -28,10 +28,10 @@ import { casterGeometry, castsTogether, createCasterCache, createShadowCaster, f
 import { createAppearanceMaterials, hasCustomIris, type AppearanceMaterials } from './hero-appearance.ts';
 import { createHeroPhysique, type HeroPhysique } from './hero-physique.ts';
 import { createHeroSecondaryMotion, type HeroSecondaryMotion } from './hero-secondary-motion.ts';
-import { MAGE_RIG, mageLook } from '../../sim/mage-looks.ts';
+import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import { createMageAppearance, type MageAppearance } from './mage-appearance.ts';
 import { createBoneDynamics, type BoneDynamics } from './bone-dynamics.ts';
-import { createEmberCloth, type EmberCloth } from './ember-cloth.ts';
+import { createMageCloth, type MageCloth } from './mage-cloth.ts';
 
 export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
 export { forgetModel, hasWear, loadCharacters, loadKeptModel, loadModel, loadNeeds, loadRemainingCharacters, usePrivateClips } from './character-library.ts';
@@ -309,8 +309,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const anchor: SkinnedMesh | undefined = bodies[0]?.mesh;
   const head: Bone | undefined = anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === def.bodyParts['head']?.[0]);
   const secondary: HeroSecondaryMotion | null = look.secondaryMotion === true && look.ghost === null ? createHeroSecondaryMotion(def.frame, head) : null;
-  const clothRig: boolean = mage !== null && look.secondaryMotion === true;
-  let cloth: EmberCloth | null = clothRig && mageLook(selected?.mageLook).id === 'ember' ? createEmberCloth(model, shadows === 'together') : null;
+  const cloth: MageCloth | null = mage !== null && look.secondaryMotion === true ? createMageCloth(model, shadows === 'together') : null;
   const dynamics: BoneDynamics | null = look.ghost === null ? createBoneDynamics(model, def.dynamics, () => cloth?.shadow ?? null) : null;
   const refreshDynamics = (): void => {
     cloth?.reset();
@@ -559,16 +558,6 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       appearance?.set(next);
       physique?.set(bodyProportions(next));
       mage?.set(next);
-      if (!clothRig) return;
-      const enabled: boolean = mageLook(next.mageLook).id === 'ember';
-      if (enabled === (cloth !== null)) return;
-      if (enabled) {
-        cloth = createEmberCloth(model, shadows === 'together');
-      } else {
-        cloth?.dispose();
-        cloth = null;
-      }
-      castTogether();
     },
     ...(stepMotion === undefined ? {} : { stepSecondaryMotion: stepMotion }),
     ...(dynamics === null ? {} : { restoreSecondaryMotion: dynamics.restore }),
