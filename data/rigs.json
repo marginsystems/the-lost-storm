@@ -627,14 +627,18 @@
     "rootMotionBone": null,
     "gaits": [
       {
-        "clip": "run",
+        "clip": "combat_run_01",
         "groundSpeed": 7,
         "stride": 2.188
       }
     ],
     "clips": {
-      "idle": "idle",
-      "run": "run",
+      "idle": "combat_idle_01",
+      "run": "combat_run_01",
+      "unarmed": {
+        "idle": "idle",
+        "actions": {}
+      },
       "hit": [
         "mage_hit_reel"
       ],
@@ -883,7 +887,7 @@
           }
         },
         "heavy": {
-          "idle": "idle",
+          "idle": "combat_idle_01",
           "actions": {
             "attack_b": {
               "clip": "combat_attack_02",
@@ -906,9 +910,9 @@
           0
         ],
         "rotationDegrees": [
+          90,
           0,
-          0,
-          -90
+          0
         ],
         "scale": 0.75
       },
