@@ -1,6 +1,6 @@
 # The Lost Storm
 
-**[Play free in your browser](https://theloststorm.com/play/)** · [Player guide](https://theloststorm.com/guide/) · [Discord](https://discord.gg/XTRePF4HJs)
+**[Play free in your browser](https://theloststorm.com/play/)** · [Download for offline play](#download-and-play-offline) · [Player guide](https://theloststorm.com/guide/) · [Discord](https://discord.gg/XTRePF4HJs)
 
 Fight through three acts of an isometric dark-fantasy action RPG, build around blade, crossbow, staff or heavy weapons, and bring up to three friends into co-op. It plays on desktop and touch devices without an install or account. The browser client is built with Three.js, TypeScript and Vite, and its code is [MIT-licensed](LICENSE). The game is in open alpha.
 
@@ -13,6 +13,14 @@ The [official build](https://theloststorm.com/play/) has sound, voiced dialogue,
 Play the offline solo build on [itch.io](https://marginsystems.itch.io/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm), [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858) or [Open Web Arcade](https://openwebarcade.com/games/the-lost-storm). Portal builds save locally and play without sound or the shared world.
 
 [![Listed on Open Web Arcade](https://openwebarcade.com/badge.svg)](https://openwebarcade.com/games/the-lost-storm)
+
+## Download and play offline
+
+[Download the offline HTML5 ZIP (52 MiB)](https://github.com/marginsystems/the-lost-storm/releases/download/offline-2026-12-10/the-lost-storm-offline-html5.zip) from the [GitHub Release](https://github.com/marginsystems/the-lost-storm/releases/tag/offline-2026-12-10). You can download it and play the solo campaign without signing in. The build is silent and saves progress in your browser.
+
+1. Extract the ZIP and open a terminal in the folder containing `index.html`.
+2. With Python 3 installed, run `python3 -m http.server 8000 --bind 127.0.0.1` to serve the game on your computer.
+3. Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser. Use the same address and browser profile to resume your save.
 
 ## Fork and run
 
