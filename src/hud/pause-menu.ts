@@ -15,6 +15,7 @@ import type { ControlsPage } from './settings-controls.ts';
 import type { RarityDef } from '../../sim/content/types.ts';
 import { mountLoot } from './settings-loot.ts';
 import lootCss from './settings-loot.css?inline';
+import largeCss from './settings-large.css?inline';
 import { mountGraphics } from './settings-graphics.ts';
 import pauseCss from './pause.css?inline';
 import { mountVolumeSliders } from './volume-panel.ts';
@@ -61,7 +62,7 @@ function button(parent: HTMLElement, className: string, text: string, onClick: (
 
 export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu {
   const style: HTMLStyleElement = el('style', '', root);
-  style.textContent = pauseCss + lootCss;
+  style.textContent = pauseCss + lootCss + largeCss;
   const overlay: HTMLDivElement = el('div', 'pause', root);
   const card: HTMLDivElement = el('div', 'pause-card', overlay);
   const hurtLine: HTMLDivElement = label('pause-hurt', MENU_HURT.line, overlay);

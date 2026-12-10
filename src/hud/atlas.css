@@ -6,6 +6,10 @@
   --atlas-ink-faint: rgba(183, 154, 102, 0.2);
   --atlas-grey: #6f6c66;
   --atlas-water: #3f6274;
+  --atlas-label: #cdb88d;
+  --atlas-unseen: rgba(183, 154, 102, 0.68);
+  --atlas-travel: #86bfd4;
+  --atlas-travel-ring: rgba(127, 212, 255, 0.62);
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -203,7 +207,7 @@
 
 .atlas-road-line {
   stroke: var(--atlas-ink);
-  stroke-width: 2.2;
+  stroke-width: 1.8;
   stroke-dasharray: 1 7;
 }
 
@@ -212,7 +216,7 @@
 }
 
 .atlas-road.walked path {
-  opacity: 1;
+  opacity: 0.72;
 }
 
 .atlas-road.walked .atlas-road-line {
@@ -325,10 +329,10 @@
 
 .atlas-name {
   font-family: var(--serif);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  fill: var(--atlas-ink-dim);
+  fill: var(--atlas-unseen);
   stroke: #080706;
   stroke-width: 4px;
   stroke-linejoin: round;
@@ -361,14 +365,14 @@
 }
 
 .atlas-node.reachable .atlas-name {
-  fill: var(--atlas-ink-dim);
+  fill: var(--atlas-unseen);
 }
 
 .atlas-node.visited .atlas-ring,
 .atlas-node.here .atlas-ring {
   stroke: var(--atlas-ink);
-  stroke-opacity: 1;
-  stroke-width: 2;
+  stroke-opacity: 0.72;
+  stroke-width: 1.6;
   stroke-dasharray: none;
 }
 
@@ -384,7 +388,7 @@
 }
 
 .atlas-node.visited .atlas-name {
-  fill: var(--text);
+  fill: var(--atlas-label);
 }
 
 .atlas-node.visited:where(.chained) .atlas-name,
@@ -399,12 +403,14 @@
 
 .atlas-node.found .atlas-way circle,
 .atlas-node.found .atlas-way path {
-  stroke: var(--storm);
+  stroke: var(--atlas-travel-ring);
   stroke-dasharray: none;
 }
 
 .atlas-node.here .atlas-ring {
   stroke: var(--ember);
+  stroke-opacity: 1;
+  stroke-width: 2;
 }
 
 .atlas-node.here .atlas-disc {
@@ -440,11 +446,11 @@
 }
 
 .atlas-node.travel .atlas-way circle {
-  stroke-width: 2;
+  stroke-width: 1.6;
 }
 
 .atlas-node.travel .atlas-name {
-  fill: var(--storm);
+  fill: var(--atlas-travel);
 }
 
 .atlas-node:hover .atlas-node-body {
@@ -456,7 +462,11 @@
 }
 
 .atlas-node.travel:hover .atlas-ring {
-  stroke: var(--storm);
+  stroke: var(--atlas-travel);
+}
+
+.atlas-node.travel:hover .atlas-name {
+  fill: var(--storm);
 }
 
 .atlas-node.travel:active .atlas-node-body {

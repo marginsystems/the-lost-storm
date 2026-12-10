@@ -21,10 +21,10 @@ function rowFor(rows: readonly TitleKeyRow[], does: string): TitleKeyRow | undef
   return rows.find((row: TitleKeyRow): boolean => row.does.includes(does));
 }
 
-void test('without a server the list has no Ladder key, and it lists the minimap, the pause menu and the frame rate from the binding table', (): void => {
+void test('without a server the list has no Ladder key, and it lists the zone map, the pause menu and the frame rate from the binding table', (): void => {
   const rows: readonly TitleKeyRow[] = titleKeyRows(defaultKeys(content, false), names);
   assert.equal(rowFor(rows, 'Ladder'), undefined);
-  assert.equal(rowFor(rows, 'Minimap')?.keys.includes('Tab'), true);
+  assert.equal(rowFor(rows, 'Zone map')?.keys.includes('Tab'), true);
   assert.deepEqual(rowFor(rows, 'Menu'), { keys: 'Esc · F3 · Alt', does: 'Menu · Frame rate · Show item names' });
   assert.deepEqual(rows[0], TITLE_KEYS.primary);
   assert.deepEqual(rows.at(-1), TITLE_KEYS.zoom);
@@ -34,7 +34,7 @@ void test('with a server the Ladder key joins the panel row', (): void => {
   const panels: TitleKeyRow | undefined = rowFor(titleKeyRows(defaultKeys(content, true), names), 'Ladder');
   assert.ok(panels !== undefined);
   assert.equal(panels.keys, 'M · Tab · L');
-  assert.equal(panels.does, 'World map · Minimap · Ladder');
+  assert.equal(panels.does, 'Waypoint map · Zone map · Ladder');
 });
 
 void test('a skill bound to a key and the right mouse reads as one row, and flasks carry their own names', (): void => {

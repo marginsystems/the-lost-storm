@@ -1,0 +1,193 @@
+@media (min-width: 900px) and (min-height: 620px) {
+  .pause .pause-card {
+    --pause-chrome: 76px;
+    --pause-row: 46px;
+    width: 280px;
+  }
+
+  .pause .pause-card.with-links:not([data-view='settings']) {
+    height: calc(var(--pause-chrome) + var(--pause-rows, 3) * var(--pause-row) + 34px);
+  }
+
+  .pause .pause-card[data-view='settings'] {
+    width: min(720px, calc(100vw - 64px));
+    height: min(580px, calc(100dvh - 64px));
+  }
+
+  .pause .pause-view {
+    padding: 20px 24px;
+  }
+
+  .pause .pause-title {
+    margin-bottom: 14px;
+    font-size: 19px;
+  }
+
+  .pause .pause-btn {
+    height: 42px;
+    font-size: 16px;
+  }
+
+  .pause .pause-links {
+    margin-top: 14px;
+    font-size: 14px;
+  }
+
+  .pause .pause-hurt {
+    font-size: 15px;
+  }
+
+  .pause .set-head {
+    height: 40px;
+  }
+
+  .pause .set-tab {
+    height: 40px;
+    padding: 0 18px;
+    font-size: 17px;
+  }
+
+  .pause .set-text-btn {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+
+  .pause .set-body {
+    inset: 76px 24px 20px;
+  }
+
+  .pause .set-page {
+    gap: 10px;
+  }
+
+  .pause .set-row {
+    height: 42px;
+  }
+
+  .pause .set-name {
+    font-size: 17px;
+  }
+
+  .pause .set-detail {
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .pause .set-seg {
+    grid-template-columns: repeat(var(--count), 92px);
+    height: 34px;
+  }
+
+  .pause .set-seg.wide {
+    grid-template-columns: repeat(var(--count), 144px);
+  }
+
+  .pause .set-seg-btn {
+    font-size: 15px;
+  }
+
+  .pause .set-switch {
+    width: 46px;
+    height: 22px;
+  }
+
+  .pause .set-switch-knob {
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+  }
+
+  .pause .set-switch[aria-checked='true'] .set-switch-knob {
+    transform: translateX(24px);
+  }
+
+  .pause .ctl-group {
+    margin: 12px 0 4px;
+    font-size: 12px;
+  }
+
+  .pause .ctl-row {
+    height: 36px;
+    padding: 0 8px;
+    font-size: 16px;
+  }
+
+  .pause .ctl-chip {
+    min-width: 44px;
+    padding: 3px 10px;
+    font-size: 14px;
+  }
+
+  .pause .ctl-note {
+    min-height: 20px;
+    font-size: 14px;
+  }
+
+  .pause .volume-row {
+    grid-template-columns: 110px 1fr 40px;
+    gap: 14px;
+    height: 42px;
+  }
+
+  .pause .volume-label {
+    font-size: 16px;
+  }
+
+  .pause .volume-value {
+    font-size: 15px;
+  }
+
+  .pause .volume-head {
+    height: 42px;
+    font-size: 16px;
+  }
+
+  .pause .volume-slider {
+    height: 24px;
+  }
+
+  .pause .volume-track,
+  .pause .volume-fill {
+    top: 11px;
+    height: 3px;
+  }
+
+  .pause .volume-input::-webkit-slider-runnable-track {
+    height: 24px;
+  }
+
+  .pause .volume-input::-moz-range-track {
+    height: 24px;
+  }
+
+  .pause .volume-input::-webkit-slider-thumb {
+    width: 10px;
+    height: 18px;
+  }
+
+  .pause .volume-input::-moz-range-thumb {
+    width: 10px;
+    height: 18px;
+  }
+
+  .pause .volume-trouble {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .pause .volume-trouble.shown {
+    max-height: 20px;
+  }
+
+  .pause .loot-options {
+    gap: 7px;
+  }
+
+  .pause .loot-choice {
+    padding: 6px 12px;
+    font-size: 15px;
+  }
+}
