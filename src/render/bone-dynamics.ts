@@ -458,14 +458,15 @@ function carryOver(old: readonly ChainState[], next: ChainState[]): ChainState[]
   return next;
 }
 
-export function createBoneDynamics(model: Object3D, dynamics: RigDynamics): BoneDynamics | null {
+export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?: () => SkinnedMesh | null): BoneDynamics | null {
   if (dynamics.chains.length === 0) return null;
   let chains: ChainState[] | null = null;
   let stale: boolean = false;
   let capsules: Capsule[] = [];
   let clock: number = 0;
   const build = (): ChainState[] => {
-    const meshes: SkinnedMesh[] = skinnedMeshes(model);
+    const skipped: SkinnedMesh | null = skip?.() ?? null;
+    const meshes: SkinnedMesh[] = skinnedMeshes(model).filter((mesh: SkinnedMesh): boolean => mesh !== skipped);
     capsules = dynamics.colliders.map((def: RigCollider): Capsule | null => buildCapsule(model, def)).filter((capsule: Capsule | null): capsule is Capsule => capsule !== null);
     return dynamics.chains.map((def: RigChain, order: number): ChainState | null => buildChain(model, meshes, def, order, capsules.length)).filter((chain: ChainState | null): chain is ChainState => chain !== null);
   };
