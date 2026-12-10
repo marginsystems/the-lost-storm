@@ -891,16 +891,16 @@
     },
     "sockets": {
       "hand_r": {
-        "bone": "DEF-hand.R",
+        "bone": "DEF-wep_hand.r",
         "position": [
-          -0.02,
-          0.037,
-          -0.004
+          0,
+          0,
+          0
         ],
         "rotationDegrees": [
-          0.5,
-          -20,
-          76
+          0,
+          0,
+          0
         ],
         "scale": 0.95
       },
