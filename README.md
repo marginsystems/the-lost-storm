@@ -48,6 +48,12 @@ For an independent fork, use your own name and branding and set the site and com
 
 If you enjoy the game or use the code, [star the repository](https://github.com/marginsystems/the-lost-storm) to help others find it.
 
+## Self-host with Docker
+
+`docker compose up --build` builds the game and serves it at [localhost:8080](http://localhost:8080/), with the game at `/play/` and a health check at `/health`. Without Docker, `docker build -t the-lost-storm .` and `docker run -p 8080:8080 the-lost-storm` do the same. The image is the static site behind nginx: the solo campaign with browser-local saves. To point the client at a server of your own, build with `VITE_SERVER_URL=https://your.server docker compose up --build`; the address is baked in at build time.
+
+To work on the game without installing Node, open the repository in a dev container or GitHub Codespaces. `.devcontainer/` installs the dependencies and starts the dev server on port 5193 each time the container starts; its log is `/tmp/the-lost-storm-dev.log`.
+
 ## What is in the game
 
 - **Three voiced acts** across 34 zones, 16 quests and 100 monster types, up to level 60: from the Hall of Time and the Hideout to the Ledger, the Storm Rim and the shuttered crossing of Act III. Four heroes; who wakes decides the first weapon you find.

@@ -1,0 +1,18 @@
+{
+  "name": "The Lost Storm",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [
+    5193
+  ],
+  "portsAttributes": {
+    "5193": {
+      "label": "The Lost Storm",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "npm ci --no-audit --no-fund",
+  "containerEnv": {
+    "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS": ".app.github.dev"
+  },
+  "postStartCommand": "nohup npm run dev -- --host 0.0.0.0 --strictPort > /tmp/the-lost-storm-dev.log 2>&1 &"
+}

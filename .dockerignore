@@ -1,0 +1,14 @@
+node_modules
+.git
+.claude
+dist
+dist-*
+*.zip
+.env.local
+.env.*.local
+public/models/local
+public/audio/local
+rl/.venv
+rl/runs
+simulate-out
+blender

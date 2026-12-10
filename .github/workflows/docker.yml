@@ -1,0 +1,45 @@
+name: Docker image
+
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - compose.yaml
+      - tools/docker/**
+      - package.json
+      - package-lock.json
+      - .github/workflows/docker.yml
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - compose.yaml
+      - tools/docker/**
+      - package.json
+      - package-lock.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Build and serve the image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t the-lost-storm .
+      - run: docker run -d --name game -p 8080:8080 the-lost-storm
+      - run: |
+          for attempt in $(seq 1 30); do curl -sf http://127.0.0.1:8080/health && break; sleep 1; done
+          for path in /health / /play/ /play /guide/ /LICENSE /ASSETS.md; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -L "http://127.0.0.1:8080$path")
+            echo "$path $code"
+            test "$code" = 200
+          done
+          curl -s http://127.0.0.1:8080/play/ | grep -q '<script'
+      - if: always()
+        run: docker logs game
