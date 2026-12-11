@@ -3,13 +3,17 @@ import { el } from '../hud/dom.ts';
 import { createBrowserStore } from '../storage.ts';
 import { TITLE_SCREEN } from '../title-screen.ts';
 import { rotateHintShows, TOUCH } from './touch-map.ts';
+import { t } from '../../sim/text/translate.ts';
 
-const ROTATE_HTML: string = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="2"/><path d="M14.5 24.5h3"/></svg><div><b>Turn your phone sideways</b><span>The storm needs room.</span></div>';
+const ROTATE_ICON: string = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="2"/><path d="M14.5 24.5h3"/></svg>';
 
 export function startRotateHint(): void {
   const rotate: HTMLDivElement = el('div', 'tc-rotate', document.body);
   rotate.setAttribute('role', 'status');
-  rotate.innerHTML = ROTATE_HTML;
+  rotate.innerHTML = ROTATE_ICON;
+  const words: HTMLDivElement = el('div', '', rotate);
+  el('b', '', words).textContent = t('Turn your phone sideways');
+  el('span', '', words).textContent = t('The storm needs room.');
   const portrait: MediaQueryList = window.matchMedia('(orientation: portrait)');
   let portraitSince: number = performance.now();
   const seenStore: KeyValueStore = createBrowserStore();

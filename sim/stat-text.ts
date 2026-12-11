@@ -1,28 +1,29 @@
+import { key, t } from './text/translate.ts';
 import type { ChartGroup, Content, EmpoweredMod, ModOp, SkillMod, SkillModField, SkillTarget, StatId, StatMod } from './content/types.ts';
 
 const RATIO_STATS: ReadonlySet<StatId> = new Set<StatId>(['damagePercent', 'attackSpeed', 'critChance', 'critMultiplier', 'goldFind', 'stormResist', 'frostResist']);
 const DECIMAL_STATS: ReadonlySet<StatId> = new Set<StatId>(['lifeRegen', 'manaRegen']);
 
 const STAT_LABELS: Readonly<Record<StatId, string>> = {
-  maxLife: 'Maximum Life',
-  maxMana: 'Maximum Mana',
-  lifeRegen: 'Life Regenerated per Second',
-  manaRegen: 'Mana Regenerated per Second',
-  damageMin: 'Minimum Damage',
-  damageMax: 'Maximum Damage',
-  damagePercent: 'Damage',
-  attackSpeed: 'Attack Speed',
-  critChance: 'Critical Strike Chance',
-  critMultiplier: 'Critical Strike Damage',
-  moveSpeed: 'Movement Speed',
-  armour: 'Armour',
-  goldFind: 'Gold Found',
-  stormResist: 'Storm Resistance',
-  frostResist: 'Frost Resistance',
+  maxLife: key('Maximum Life'),
+  maxMana: key('Maximum Mana'),
+  lifeRegen: key('Life Regenerated per Second'),
+  manaRegen: key('Mana Regenerated per Second'),
+  damageMin: key('Minimum Damage'),
+  damageMax: key('Maximum Damage'),
+  damagePercent: key('Damage'),
+  attackSpeed: key('Attack Speed'),
+  critChance: key('Critical Strike Chance'),
+  critMultiplier: key('Critical Strike Damage'),
+  moveSpeed: key('Movement Speed'),
+  armour: key('Armour'),
+  goldFind: key('Gold Found'),
+  stormResist: key('Storm Resistance'),
+  frostResist: key('Frost Resistance'),
 };
 
 export function statLabel(stat: StatId): string {
-  return STAT_LABELS[stat];
+  return t(STAT_LABELS[stat]);
 }
 
 export function isRatio(stat: StatId, op: ModOp): boolean {
@@ -38,14 +39,14 @@ export function roundStat(stat: StatId, op: ModOp, value: number): number {
 export function describeMod(mod: StatMod): string {
   const sign: string = mod.value < 0 ? '−' : '+';
   const size: number = Math.abs(mod.value);
-  if (isRatio(mod.stat, mod.op)) return `${sign}${Math.round(size * 100)}% ${statLabel(mod.stat)}`;
-  return `${sign}${size} ${statLabel(mod.stat)}`;
+  if (isRatio(mod.stat, mod.op)) return t('{sign}{amount}% {stat}', { sign, amount: Math.round(size * 100), stat: statLabel(mod.stat) });
+  return t('{sign}{amount} {stat}', { sign, amount: size, stat: statLabel(mod.stat) });
 }
 
 export function describeExactMod(mod: StatMod): string {
   if (!isRatio(mod.stat, mod.op)) return describeMod(mod);
   const sign: string = mod.value < 0 ? '−' : '+';
-  return `${sign}${Number((Math.abs(mod.value) * 100).toFixed(1))}% ${statLabel(mod.stat)}`;
+  return t('{sign}{amount}% {stat}', { sign, amount: Number((Math.abs(mod.value) * 100).toFixed(1)), stat: statLabel(mod.stat) });
 }
 
 function targetName(content: Content, target: SkillTarget): string {
@@ -59,38 +60,38 @@ interface FieldWords {
 }
 
 const FIELD_WORDS: Readonly<Record<SkillModField, FieldWords>> = {
-  damagePercent: { word: 'damage', count: false },
-  areaPercent: { word: 'area', count: false },
-  rangePercent: { word: 'range', count: false },
-  durationPercent: { word: 'duration', count: false },
-  cooldownPercent: { word: 'cooldown', count: false },
-  manaCostPercent: { word: 'mana cost', count: false },
-  knockbackPercent: { word: 'knockback', count: false },
-  staggerPercent: { word: 'stagger', count: false },
-  projectiles: { word: 'projectiles', count: true },
-  pierce: { word: 'pierce', count: true },
-  chains: { word: 'chains', count: true },
-  chainFalloff: { word: 'chain falloff', count: false },
-  momentumCapPercent: { word: 'momentum cap', count: false },
-  momentumGracePercent: { word: 'momentum grace', count: false },
-  momentumSteadyPercent: { word: 'momentum to stand steady', count: false },
-  lifePerHit: { word: 'life per hit', count: true },
-  lifeOnHit: { word: 'life on hit', count: true },
-  leech: { word: 'life leech', count: false },
-  echo: { word: 'echo', count: false },
-  pull: { word: 'pull', count: true },
-  spread: { word: 'degrees of spread', count: true },
-  forkLength: { word: 'metres of forked seam', count: true },
+  damagePercent: { word: key('damage'), count: false },
+  areaPercent: { word: key('area'), count: false },
+  rangePercent: { word: key('range'), count: false },
+  durationPercent: { word: key('duration'), count: false },
+  cooldownPercent: { word: key('cooldown'), count: false },
+  manaCostPercent: { word: key('mana cost'), count: false },
+  knockbackPercent: { word: key('knockback'), count: false },
+  staggerPercent: { word: key('stagger'), count: false },
+  projectiles: { word: key('projectiles'), count: true },
+  pierce: { word: key('pierce'), count: true },
+  chains: { word: key('chains'), count: true },
+  chainFalloff: { word: key('chain falloff'), count: false },
+  momentumCapPercent: { word: key('momentum cap'), count: false },
+  momentumGracePercent: { word: key('momentum grace'), count: false },
+  momentumSteadyPercent: { word: key('momentum to stand steady'), count: false },
+  lifePerHit: { word: key('life per hit'), count: true },
+  lifeOnHit: { word: key('life on hit'), count: true },
+  leech: { word: key('life leech'), count: false },
+  echo: { word: key('echo'), count: false },
+  pull: { word: key('pull'), count: true },
+  spread: { word: key('degrees of spread'), count: true },
+  forkLength: { word: key('metres of forked seam'), count: true },
 };
 
 export function describeEmpoweredMod(mod: EmpoweredMod): string {
   const sign: string = mod.value < 0 ? '-' : '+';
   const size: number = Math.abs(mod.value);
   const words: FieldWords = FIELD_WORDS[mod.field];
-  const amount: string = words.count ? String(size) : `${Math.round(size * 100)}%`;
-  return `${sign}${amount} ${words.word}`;
+  if (words.count) return t('{sign}{amount} {field}', { sign, amount: size, field: t(words.word) });
+  return t('{sign}{amount}% {field}', { sign, amount: Math.round(size * 100), field: t(words.word) });
 }
 
 export function describeSkillMod(content: Content, mod: SkillMod): string {
-  return `${describeEmpoweredMod(mod)} (${targetName(content, mod.target)})`;
+  return t('{mod} ({target})', { mod: describeEmpoweredMod(mod), target: targetName(content, mod.target) });
 }

@@ -1,3 +1,5 @@
+import { key, t } from '../../sim/text/translate.ts';
+
 export type Gesture = 'use' | 'alternate';
 
 export interface Prompt {
@@ -6,18 +8,29 @@ export interface Prompt {
   readonly key: string | null;
 }
 
+export interface GestureWords {
+  readonly plain: string;
+  readonly keyed: string;
+}
+
 export interface DeviceWords {
-  readonly gestures: Readonly<Record<Gesture, string | null>>;
+  readonly gestures: Readonly<Record<Gesture, GestureWords | null>>;
   readonly join: string;
 }
 
 export const PROMPT_WORDS: Readonly<Record<'desk' | 'touch', DeviceWords>> = {
-  desk: { gestures: { use: 'Click', alternate: 'Right click' }, join: ' · ' },
-  touch: { gestures: { use: 'Tap', alternate: null }, join: ' · ' },
+  desk: {
+    gestures: {
+      use: { plain: key('Click to {action}'), keyed: key('Click or press {key} to {action}') },
+      alternate: { plain: key('Right click to {action}'), keyed: key('Right click or press {key} to {action}') },
+    },
+    join: ' · ',
+  },
+  touch: { gestures: { use: { plain: key('Tap to {action}'), keyed: key('Tap to {action}') }, alternate: null }, join: ' · ' },
 };
 
-export function use(does: string, key: string | null = null): Prompt {
-  return { gesture: 'use', does, key };
+export function use(does: string, keyName: string | null = null): Prompt {
+  return { gesture: 'use', does, key: keyName };
 }
 
 export function alternate(does: string): Prompt {
@@ -32,13 +45,13 @@ export function promptText(touch: boolean, ...prompts: readonly Prompt[]): strin
   const words: DeviceWords = deviceWords(touch);
   return prompts
     .flatMap((prompt: Prompt): string[] => {
-      const verb: string | null = words.gestures[prompt.gesture];
-      if (verb === null) return [];
-      return [touch || prompt.key === null ? `${verb} to ${prompt.does}` : `${verb} or press ${prompt.key} to ${prompt.does}`];
+      const gesture: GestureWords | null = words.gestures[prompt.gesture];
+      if (gesture === null) return [];
+      return [touch || prompt.key === null ? t(gesture.plain, { action: prompt.does }) : t(gesture.keyed, { action: prompt.does, key: prompt.key })];
     })
     .join(words.join);
 }
 
-export function openWith(touch: boolean, panel: string, key: string): string {
-  return touch ? `Open the ${panel} from the top bar` : `Open the ${panel} with ${key}`;
+export function openWith(touch: boolean, panel: string, keyName: string): string {
+  return touch ? t('Open the {panel} from the top bar', { panel }) : t('Open the {panel} with {key}', { panel, key: keyName });
 }

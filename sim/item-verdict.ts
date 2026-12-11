@@ -8,6 +8,7 @@ import { computeStats, damagePerSecond, damageTakenScale, effectiveAttackSpeed, 
 import type { Threat, ThreatZone } from './threat.ts';
 import { partOf, shareOf } from './threat.ts';
 import { heldGroup, placeBound, placeLive, weaponGroup } from './weapons.ts';
+import { key, t, tn } from './text/translate.ts';
 import type { Equipment, ItemInstance, PlayerState } from './world/types.ts';
 
 export const VERDICT = {
@@ -29,6 +30,11 @@ export const RESISTED_STATS: Readonly<Record<ResistedType, StatId>> = {
 export const OUTSIDE_VERDICT: readonly StatId[] = ['goldFind'];
 
 const RESISTED: readonly ResistedType[] = ['storm', 'frost'];
+
+const RESISTED_WORDS: Readonly<Record<ResistedType, string>> = {
+  storm: key('storm'),
+  frost: key('frost'),
+};
 
 export type VerdictKind = 'better' | 'worse' | 'trade' | 'same' | 'switch';
 
@@ -322,12 +328,19 @@ function percent(value: number): number {
 
 function signedPercent(value: number): string {
   const rounded: number = percent(value);
-  return `${rounded < 0 ? '−' : '+'}${Math.abs(rounded)}%`;
+  return t('{sign}{amount}%', { sign: rounded < 0 ? '−' : '+', amount: Math.abs(rounded) });
 }
 
-function listed(types: readonly string[]): string {
-  if (types.length <= 1) return types.join('');
-  return `${types.slice(0, -1).join(', ')} and ${types[types.length - 1] ?? ''}`;
+function listed(entries: readonly string[]): string {
+  const last: string | undefined = entries.at(-1);
+  if (last === undefined) return '';
+  if (entries.length === 1) return last;
+  const head: string = entries.slice(1, -1).reduce((list: string, item: string): string => t('{list}, {item}', { list, item }), entries[0] ?? '');
+  return t('{list} and {last}', { list: head, last });
+}
+
+function typesListed(types: readonly ResistedType[]): string {
+  return listed(types.map((type: ResistedType): string => t(RESISTED_WORDS[type])));
 }
 
 interface Part {
@@ -341,47 +354,51 @@ function split(verdict: Verdict): Part | null {
   const ahead: number = percent(verdict.ahead);
   if (here === 0 || ahead === 0 || Math.sign(here) === Math.sign(ahead)) return null;
   const gainAhead: boolean = ahead > 0;
-  const gain: string = gainAhead ? `${signedPercent(verdict.ahead)} ahead` : `${signedPercent(verdict.here)} here`;
-  const loss: string = gainAhead ? `${signedPercent(verdict.here)} here` : `${signedPercent(verdict.ahead)} ahead`;
-  return { value: Math.max(verdict.here, verdict.ahead), text: `toughness ${gain}, ${loss}` };
+  const aheadText: string = t('{percent} ahead', { percent: signedPercent(verdict.ahead) });
+  const hereText: string = t('{percent} here', { percent: signedPercent(verdict.here) });
+  const text: string = gainAhead ? t('toughness {gain}, {loss}', { gain: aheadText, loss: hereText }) : t('toughness {gain}, {loss}', { gain: hereText, loss: aheadText });
+  return { value: Math.max(verdict.here, verdict.ahead), text };
 }
 
 export function verdictParts(verdict: Verdict): readonly string[] {
   const parts: Part[] = [];
-  if (percent(verdict.damage) !== 0) parts.push({ value: verdict.damage, text: `${signedPercent(verdict.damage)} damage` });
+  if (percent(verdict.damage) !== 0) parts.push({ value: verdict.damage, text: t('{percent} damage', { percent: signedPercent(verdict.damage) }) });
   const divided: Part | null = split(verdict);
   if (divided !== null) parts.push(divided);
   else if (percent(verdict.toughness) !== 0) {
-    const against: string = verdict.against.length === 0 ? '' : ` against ${listed(verdict.against)}`;
-    parts.push({ value: verdict.toughness, text: `${signedPercent(verdict.toughness)} toughness${against}` });
+    const toughness: string = signedPercent(verdict.toughness);
+    const text: string = verdict.against.length === 0 ? t('{percent} toughness', { percent: toughness }) : t('{percent} toughness against {types}', { percent: toughness, types: typesListed(verdict.against) });
+    parts.push({ value: verdict.toughness, text });
   }
-  if (Math.abs(verdict.speed) >= VERDICT.sharpSpeed && percent(verdict.speed) !== 0) parts.push({ value: verdict.speed, text: `${signedPercent(verdict.speed)} attack speed` });
-  if (Math.abs(verdict.move) >= VERDICT.move && percent(verdict.move) !== 0) parts.push({ value: verdict.move, text: `${signedPercent(verdict.move)} movement speed` });
+  if (Math.abs(verdict.speed) >= VERDICT.sharpSpeed && percent(verdict.speed) !== 0) parts.push({ value: verdict.speed, text: t('{percent} attack speed', { percent: signedPercent(verdict.speed) }) });
+  if (Math.abs(verdict.move) >= VERDICT.move && percent(verdict.move) !== 0) parts.push({ value: verdict.move, text: t('{percent} movement speed', { percent: signedPercent(verdict.move) }) });
   const gained: PowerGain | null = verdict.gained;
   const powers: string[] = [];
-  if (gained !== null) powers.push(gained.of > 1 ? `${gained.name} power, ${gained.count}/${gained.of} worn` : `${gained.name} power`);
-  if (verdict.lost !== null) powers.push(`loses the ${verdict.lost} power`);
+  if (gained !== null) powers.push(gained.of > 1 ? t('{power} power, {count}/{of} worn', { power: gained.name, count: gained.count, of: gained.of }) : t('{power} power', { power: gained.name }));
+  if (verdict.lost !== null) powers.push(t('loses the {power} power', { power: verdict.lost }));
   return [...parts.toSorted((a: Part, b: Part): number => b.value - a.value).map((part: Part): string => part.text), ...powers];
 }
 
 export function placeName(zone: string): string {
   const head: string = zone.split(',')[0]?.trim() ?? zone;
-  return `the ${head.replace(/^the\s+/i, '')}`;
+  return t('the {place}', { place: head.replace(/^the\s+/i, '') });
 }
 
 function peakText(peak: Peak): string {
-  const verb: string = peak.types.length > 1 ? 'hit' : 'hits';
-  if (!peak.ahead) return `${listed(peak.types)} ${verb} hardest here`;
-  const there: string = percent(peak.toughness) === 0 ? '' : `: ${signedPercent(peak.toughness)} toughness there`;
-  return `${listed(peak.types)} ${verb} hardest in ${placeName(peak.zone)}${there}`;
+  const many: number = peak.types.length > 1 ? 2 : 1;
+  const types: string = typesListed(peak.types);
+  if (!peak.ahead) return tn('{types} hits hardest here', '{types} hit hardest here', many, { types });
+  const place: string = placeName(peak.zone);
+  if (percent(peak.toughness) === 0) return tn('{types} hits hardest in {place}', '{types} hit hardest in {place}', many, { types, place });
+  return tn('{types} hits hardest in {place}: {percent} toughness there', '{types} hit hardest in {place}: {percent} toughness there', many, { types, place, percent: signedPercent(peak.toughness) });
 }
 
 function switchText(switched: WeaponSwitch): string {
   const losses: string[] = [];
-  if (switched.places > 0) losses.push(`${switched.places} ${switched.path} ${switched.places === 1 ? 'place stops' : 'places stop'} adding damage`);
-  for (const skill of switched.becomes) losses.push(`${skill.from} becomes ${skill.to}`);
-  const fresh: string = percent(switched.fresh) === 0 ? '' : ` · ${signedPercent(switched.fresh)} damage on an unspent tree`;
-  return `with ${switched.needs} ${listed(losses)}${fresh}`;
+  if (switched.places > 0) losses.push(tn('{count} {path} place stops adding damage', '{count} {path} places stop adding damage', switched.places, { path: switched.path }));
+  for (const skill of switched.becomes) losses.push(t('{from} becomes {to}', { from: skill.from, to: skill.to }));
+  const lost: string = t('with {needs} {losses}', { needs: switched.needs, losses: listed(losses) });
+  return percent(switched.fresh) === 0 ? lost : t('{lost} · {percent} damage on an unspent tree', { lost, percent: signedPercent(switched.fresh) });
 }
 
 export function verdictNote(verdict: Verdict): string | null {
@@ -389,8 +406,8 @@ export function verdictNote(verdict: Verdict): string | null {
   if (verdict.switched !== null) notes.push(switchText(verdict.switched));
   const peak: Peak | undefined = verdict.peaks[0];
   if (peak !== undefined) notes.push(peakText(peak));
-  if (verdict.absent.length > 0) notes.push(`no ${listed(verdict.absent)} ${verdict.looksAhead ? 'here or ahead' : 'nearby'}`);
-  if (verdict.capped.length > 0) notes.push(`${listed(verdict.capped)} resistance already capped`);
+  if (verdict.absent.length > 0) notes.push(verdict.looksAhead ? t('no {types} here or ahead', { types: typesListed(verdict.absent) }) : t('no {types} nearby', { types: typesListed(verdict.absent) }));
+  if (verdict.capped.length > 0) notes.push(t('{types} resistance already capped', { types: typesListed(verdict.capped) }));
   if (notes.length === 0) return null;
   const text: string = notes.join(' · ');
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;

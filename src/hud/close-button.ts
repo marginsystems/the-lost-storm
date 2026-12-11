@@ -1,5 +1,6 @@
 import { el } from './dom.ts';
 import { svg } from './svg.ts';
+import { t } from '../../sim/text/translate.ts';
 
 const CLOSE_GLYPH = {
   box: '0 0 16 16',
@@ -10,7 +11,7 @@ const CLOSE_GLYPH = {
 export function createCloseButton(parent: HTMLElement, name: string, onClose: () => void): HTMLButtonElement {
   const button: HTMLButtonElement = el('button', 'panel-close', parent);
   button.type = 'button';
-  button.setAttribute('aria-label', `Close ${name}`);
+  button.setAttribute('aria-label', t('Close {name}', { name }));
   const glyph: SVGSVGElement = svg('svg', 'panel-close-glyph', button, { viewBox: CLOSE_GLYPH.box, 'aria-hidden': 'true' });
   for (const line of CLOSE_GLYPH.lines) svg('path', '', glyph, { d: line, 'stroke-width': CLOSE_GLYPH.stroke });
   button.addEventListener('click', (event: MouseEvent): void => {

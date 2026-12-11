@@ -2,6 +2,7 @@ import type { IUniform, MeshStandardMaterial } from 'three';
 import { Color, Vector4 } from 'three';
 import { DEFAULT_APPEARANCE, type HeroAppearance } from '../../sim/appearance.ts';
 import type { WearRegion } from '../../sim/content/types.ts';
+import { key } from '../../sim/text/translate.ts';
 
 export interface AppearanceSwatch {
   readonly label: string;
@@ -13,30 +14,30 @@ interface SkinSwatch extends AppearanceSwatch {
 }
 
 export const SKIN_SWATCHES: readonly SkinSwatch[] = [
-  { label: 'Original', color: '#c39271', scale: new Color(1, 1, 1) },
-  { label: 'Fair', color: '#e3b99a', scale: new Color(1.5, 1.54, 1.65) },
-  { label: 'Bronze', color: '#b78462', scale: new Color(0.93, 0.72, 0.62) },
-  { label: 'Deep', color: '#79503f', scale: new Color(0.56, 0.44, 0.40) },
-  { label: 'Olive', color: '#b89667', scale: new Color(0.96, 0.89, 0.66) },
-  { label: 'Umber', color: '#95664d', scale: new Color(0.73, 0.57, 0.49) },
+  { label: key('Original'), color: '#c39271', scale: new Color(1, 1, 1) },
+  { label: key('Fair'), color: '#e3b99a', scale: new Color(1.5, 1.54, 1.65) },
+  { label: key('Bronze'), color: '#b78462', scale: new Color(0.93, 0.72, 0.62) },
+  { label: key('Deep'), color: '#79503f', scale: new Color(0.56, 0.44, 0.40) },
+  { label: key('Olive'), color: '#b89667', scale: new Color(0.96, 0.89, 0.66) },
+  { label: key('Umber'), color: '#95664d', scale: new Color(0.73, 0.57, 0.49) },
 ];
 
 export const HAIR_SWATCHES: readonly AppearanceSwatch[] = [
-  { label: 'Original', color: '#66503d' },
-  { label: 'Black', color: '#302b2d' },
-  { label: 'Auburn', color: '#995439' },
-  { label: 'Ash Blond', color: '#baa174' },
-  { label: 'Copper', color: '#bb653b' },
-  { label: 'Silver', color: '#999da7' },
+  { label: key('Original'), color: '#66503d' },
+  { label: key('Black'), color: '#302b2d' },
+  { label: key('Auburn'), color: '#995439' },
+  { label: key('Ash Blond'), color: '#baa174' },
+  { label: key('Copper'), color: '#bb653b' },
+  { label: key('Silver'), color: '#999da7' },
 ];
 
 export const EYE_SWATCHES: readonly AppearanceSwatch[] = [
-  { label: 'Original', color: '#6f4a2c' },
-  { label: 'Amber', color: '#a7753e' },
-  { label: 'Moss', color: '#6b8150' },
-  { label: 'Slate Blue', color: '#658da7' },
-  { label: 'Hazel', color: '#8a8c51' },
-  { label: 'Gray', color: '#9898a0' },
+  { label: key('Original'), color: '#6f4a2c' },
+  { label: key('Amber'), color: '#a7753e' },
+  { label: key('Moss'), color: '#6b8150' },
+  { label: key('Slate Blue'), color: '#658da7' },
+  { label: key('Hazel'), color: '#8a8c51' },
+  { label: key('Gray'), color: '#9898a0' },
 ];
 
 const HAIR_DYES: readonly Color[] = HAIR_SWATCHES.map((swatch: AppearanceSwatch): Color => new Color(swatch.color).multiplyScalar(1.6));

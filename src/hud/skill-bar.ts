@@ -19,6 +19,7 @@ import { createChangeList } from './change-list.ts';
 import type { ChangeList } from './change-list.ts';
 import { skillChanges } from './skill-changes.ts';
 import type { SkillChanges } from './skill-changes.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export const SKILL_BAR = {
   pressMs: 110,
@@ -75,9 +76,9 @@ export interface SkillBar {
   closePicker(): boolean;
 }
 
-function emptyTooltip(context: HudContext, index: number, key: string): HTMLElement {
-  const root: HTMLElement = clearDetails(pointerSlotOf(context, index), key === '' ? 'Empty slot' : `Empty slot · ${key}`);
-  label('tip-line', `${promptText(context.api.touch, use('choose a skill for this slot'))}.`, root);
+function emptyTooltip(context: HudContext, index: number, keyName: string): HTMLElement {
+  const root: HTMLElement = clearDetails(pointerSlotOf(context, index), keyName === '' ? t('Empty slot') : t('Empty slot · {key}', { key: keyName }));
+  label('tip-line', t('{prompt}.', { prompt: promptText(context.api.touch, use(t('choose a skill for this slot'))) }), root);
   return root;
 }
 
@@ -174,7 +175,7 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
     attachTooltip(context.tooltip, root, (): HTMLElement | null => {
       if (picker.slot !== null) return null;
       if (view.skill === null) return emptyTooltip(context, index, keyOf(index));
-      const details: HTMLElement = skillDetails(view.skill, `Skill · ${keyOf(index)} · click to change`, null, strongerLine(context.api.world.content, empoweredBy(view.skill, context.api.world.content.skills.get(baseOf(index) ?? '') ?? view.skill)));
+      const details: HTMLElement = skillDetails(view.skill, t('Skill · {key} · click to change', { key: keyOf(index) }), null, strongerLine(context.api.world.content, empoweredBy(view.skill, context.api.world.content.skills.get(baseOf(index) ?? '') ?? view.skill)));
       appendForms(details, context.api.world.content, context.api.world.content.skills.get(baseOf(index) ?? '') ?? null, context.api.world.player.wielding);
       return details;
     });

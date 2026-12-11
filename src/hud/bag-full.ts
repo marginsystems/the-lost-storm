@@ -1,11 +1,12 @@
 import { el, label, retrigger } from './dom.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const BAG_FULL = {
   shownMs: 1900,
   rootClass: 'bag-full',
   shakeClass: 'shake',
-  title: 'Inventory full',
-  line: 'Make room to pick this up',
+  title: key('Inventory full'),
+  line: key('Make room to pick this up'),
 } as const;
 
 export interface BagFull {
@@ -16,8 +17,8 @@ export interface BagFull {
 export function createBagFull(root: HTMLElement): BagFull {
   const element: HTMLDivElement = el('div', 'bag-full-warning', root);
   element.setAttribute('role', 'status');
-  label('bag-full-title', BAG_FULL.title, element);
-  label('bag-full-line', BAG_FULL.line, element);
+  label('bag-full-title', t(BAG_FULL.title), element);
+  label('bag-full-line', t(BAG_FULL.line), element);
   let timer: number | null = null;
   return {
     element,

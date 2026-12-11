@@ -2,12 +2,13 @@ import type { ContextPhase, ContextSignal } from './context-phase.ts';
 import { contextNoticeShown, contextPolls, contextReloadOffered, contextWaits, nextContextPhase } from './context-phase.ts';
 import { el, label } from './dom.ts';
 import { GPU, reloadPage } from '../gpu-release.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const CONTEXT_NOTICE = {
   reloadOfferMs: 6000,
-  restoring: 'Restoring graphics…',
-  failed: 'Graphics stopped.',
-  faulted: 'Something went wrong.',
+  restoring: key('Restoring graphics…'),
+  failed: key('Graphics stopped.'),
+  faulted: key('Something went wrong.'),
 } as const;
 
 export interface ContextWatch {
@@ -16,8 +17,8 @@ export interface ContextWatch {
 }
 
 function noticeText(phase: ContextPhase): string {
-  if (phase === 'faulted') return CONTEXT_NOTICE.faulted;
-  return phase === 'failed' ? CONTEXT_NOTICE.failed : CONTEXT_NOTICE.restoring;
+  if (phase === 'faulted') return t(CONTEXT_NOTICE.faulted);
+  return t(phase === 'failed' ? CONTEXT_NOTICE.failed : CONTEXT_NOTICE.restoring);
 }
 
 export function watchContext(canvas: HTMLCanvasElement, parent: HTMLElement, isLost: () => boolean, onRestored: () => void): ContextWatch {
@@ -26,10 +27,10 @@ export function watchContext(canvas: HTMLCanvasElement, parent: HTMLElement, isL
   let polling: boolean = false;
   const note: HTMLDivElement = el('div', 'ctx-notice', parent);
   note.setAttribute('role', 'status');
-  const text: HTMLDivElement = label('ctx-text', CONTEXT_NOTICE.restoring, note);
+  const text: HTMLDivElement = label('ctx-text', t(CONTEXT_NOTICE.restoring), note);
   const reload: HTMLButtonElement = el('button', 'ctx-reload', note);
   reload.type = 'button';
-  reload.textContent = 'Reload';
+  reload.textContent = t('Reload');
   reload.tabIndex = -1;
   reload.addEventListener('click', reloadPage);
 

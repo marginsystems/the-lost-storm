@@ -1,6 +1,7 @@
 import type { DeathPenalty, XpCurve, ZoneCheckpoint, ZoneDef, ZoneReturn } from '../content/types.ts';
 import { distance } from '../math.ts';
 import { xpToNextLevel } from '../progression.ts';
+import { key } from '../text/translate.ts';
 import { clearAreas } from './areas.ts';
 import { clearHazards } from './hazards.ts';
 import { othersStand, partyMembers } from './party.ts';
@@ -8,6 +9,8 @@ import { clearProjectiles } from './skills.ts';
 import type { MonsterState, PlayerState, RespawnChoice, RespawnPoint, World, WorldEvent } from './types.ts';
 import { enterZone, placePlayer, townZone } from './zones.ts';
 import { restEchoes } from './moments.ts';
+
+export const STORM_KILLER: string = key('The storm');
 
 export interface DeathState {
   readonly killer: string;
@@ -135,7 +138,7 @@ function recordDeath(world: World, player: PlayerState, event: Extract<WorldEven
   const source: MonsterState | undefined = world.monsters.find((monster: MonsterState): boolean => monster.id === event.sourceId);
   const xpLost: number = world.zone.duel === null ? penaltyFor(world.content.player.deathPenalty, world.content.player.xp, player.level, player.xp) : 0;
   player.xp -= xpLost;
-  player.death = { killer: source?.def.name ?? 'The storm', skill: event.skill.name, elapsed: 0, xpLost };
+  player.death = { killer: source?.def.name ?? STORM_KILLER, skill: event.skill.name, elapsed: 0, xpLost };
   if (othersStand(world, player)) return;
   for (const monster of world.monsters) monster.aggro = false;
 }

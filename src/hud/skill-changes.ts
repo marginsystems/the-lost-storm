@@ -1,6 +1,7 @@
 import type { Content, SkillTreeNodeDef } from '../../sim/content/types.ts';
 import { activeChange, changesHeld } from '../../sim/progression.ts';
 import type { HeldChange } from '../../sim/progression.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export interface ChangeChoice {
   readonly becomes: string;
@@ -29,7 +30,7 @@ export function skillChanges(content: Content, owner: ChangeOwner, skill: string
   const active: string | null = activeChange(content, owner.allocated, owner.changes, skill);
   return {
     skill,
-    title: `${nameOf(content, skill)} uses`,
+    title: t('{skill} uses', { skill: nameOf(content, skill) }),
     choices: held.map((entry: HeldChange): ChangeChoice => ({ becomes: entry.becomes, name: entry.place.name, lit: entry.becomes === active })),
   };
 }

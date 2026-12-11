@@ -3,6 +3,7 @@ import { itemName } from '../../sim/items.ts';
 import { describeExactMod } from '../../sim/stat-text.ts';
 import { heldGroup, liveStatMod, placeLive, weaponGroup } from '../../sim/weapons.ts';
 import type { Equipment, ItemInstance } from '../../sim/world/types.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export interface PlaceOff {
   readonly lines: readonly string[];
@@ -12,9 +13,9 @@ export interface PlaceOff {
 
 export function holdingLine(content: Content, equipped: Equipment): string {
   const weapon: ItemInstance | null = equipped.weapon;
-  if (weapon === null) return 'Your hands are empty.';
+  if (weapon === null) return t('Your hands are empty.');
   const group: WeaponGroup | null = weaponGroup(content, heldGroup(content, equipped) ?? '');
-  return group === null ? `You hold ${itemName(content, weapon)}.` : `You hold ${group.needs}: ${itemName(content, weapon)}.`;
+  return group === null ? t('You hold {item}.', { item: itemName(content, weapon) }) : t('You hold {needs}: {item}.', { needs: group.needs, item: itemName(content, weapon) });
 }
 
 export function placeOff(content: Content, node: SkillTreeNodeDef, equipped: Equipment): PlaceOff | null {
@@ -22,5 +23,5 @@ export function placeOff(content: Content, node: SkillTreeNodeDef, equipped: Equ
   if (group === null || placeLive(node, heldGroup(content, equipped))) return null;
   const lines: string[] = node.statMods.filter((mod: StatMod): boolean => !liveStatMod(mod)).map(describeExactMod);
   if (lines.length === 0) return null;
-  return { lines, need: `Inactive: needs ${group.needs}.`, holding: holdingLine(content, equipped) };
+  return { lines, need: t('Inactive: needs {needs}.', { needs: group.needs }), holding: holdingLine(content, equipped) };
 }

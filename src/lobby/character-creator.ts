@@ -77,7 +77,7 @@ function swatchField(parent: HTMLElement, palette: Palette, onPick: (key: Swatch
   const inputs: HTMLInputElement[] = palette.swatches.map((swatch: AppearanceSwatch, index: number): HTMLInputElement => {
     const label: HTMLLabelElement = el('label', 'creator-swatch', row);
     const input: HTMLInputElement = radio(label, `creator-${palette.key}`, String(index));
-    input.setAttribute('aria-label', swatch.label);
+    input.setAttribute('aria-label', t(swatch.label));
     input.addEventListener('change', (): void => {
       if (input.checked) onPick(palette.key, index);
     });
@@ -187,7 +187,7 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     for (const [frame, input] of frameInputs) input.checked = frame === current.frame;
     const usesImportedModel: boolean = current.frame === 'woman';
     mageLooks.hidden = !usesImportedModel;
-    setText(mageStyle, mageLook(current.appearance.mageLook).label, mageStyle.textContent !== '');
+    setText(mageStyle, t(mageLook(current.appearance.mageLook).label), mageStyle.textContent !== '');
     proportions.hidden = usesImportedModel;
     styles.hidden = usesImportedModel;
     for (const group of swatches) group.fieldset.hidden = usesImportedModel;
@@ -200,9 +200,9 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
       const spoken: string = size === NEUTRAL_PROPORTION ? t('Neutral, {value}', { value: input.value }) : size < NEUTRAL_PROPORTION ? t('Narrower, {value}', { value: input.value }) : t('Fuller, {value}', { value: input.value });
       input.setAttribute('aria-valuetext', spoken);
     }
-    setText(hairStyle, CREATOR_HAIR[current.frame][current.appearance.hairStyle - 1]?.label ?? t('Original'), hairStyle.textContent !== '');
+    setText(hairStyle, t(CREATOR_HAIR[current.frame][current.appearance.hairStyle - 1]?.label ?? 'Original'), hairStyle.textContent !== '');
     beards.hidden = current.frame !== 'man';
-    setText(beardStyle, CREATOR_BEARD[(current.appearance.beardStyle ?? 0) - 1]?.label ?? t('Clean Shaven'), beardStyle.textContent !== '');
+    setText(beardStyle, t(CREATOR_BEARD[(current.appearance.beardStyle ?? 0) - 1]?.label ?? key('Clean Shaven')), beardStyle.textContent !== '');
     for (const group of swatches) {
       group.inputs.forEach((input: HTMLInputElement, index: number): void => { input.checked = current.appearance[group.key] === index; });
     }

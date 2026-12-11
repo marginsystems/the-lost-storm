@@ -2,6 +2,7 @@ import type { SkillDef } from '../../sim/content/types.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { ActionId, ResolvedKeys } from '../settings/bindings.ts';
 import { slotAction } from '../settings/bindings.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const NAMED: Readonly<Record<string, ActionId>> = {
   inventory: 'inventory',
@@ -20,12 +21,12 @@ export function keyLabel(keys: ResolvedKeys, name: string): string {
 
 export const TOUCH_NAMES = {
   icon: 'tag',
-  name: 'Show item names',
+  name: key('Show item names'),
 } as const;
 
 export const TOUCH_FLASK = {
   icon: 'flask',
-  name: 'Life flask',
+  name: key('Life flask'),
 } as const;
 
 export const PANEL_ICONS = {
@@ -45,15 +46,15 @@ export function touchLabel(world: World, name: string): TouchLabel {
   }
   switch (name) {
     case 'inventory':
-      return { kind: 'icon', icon: PANEL_ICONS.inventory, name: 'Inventory' };
+      return { kind: 'icon', icon: PANEL_ICONS.inventory, name: t('Inventory') };
     case 'tree':
-      return { kind: 'icon', icon: PANEL_ICONS.tree, name: 'Skill Tree' };
+      return { kind: 'icon', icon: PANEL_ICONS.tree, name: t('Skill Tree') };
     case 'map':
-      return { kind: 'icon', icon: PANEL_ICONS.map, name: 'Map' };
+      return { kind: 'icon', icon: PANEL_ICONS.map, name: t('Map') };
     case 'flask':
-      return { kind: 'icon', icon: TOUCH_FLASK.icon, name: TOUCH_FLASK.name };
+      return { kind: 'icon', icon: TOUCH_FLASK.icon, name: t(TOUCH_FLASK.name) };
     case 'names':
-      return { kind: 'icon', icon: TOUCH_NAMES.icon, name: TOUCH_NAMES.name };
+      return { kind: 'icon', icon: TOUCH_NAMES.icon, name: t(TOUCH_NAMES.name) };
     default:
       return { kind: 'words', text: '' };
   }

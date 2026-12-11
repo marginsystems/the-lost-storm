@@ -21,6 +21,7 @@ import type { MapMatrix } from './projection.ts';
 import { mapMatrix, toWorld } from './projection.ts';
 import type { ElementSize } from '../render/element-size.ts';
 import { watchSize } from '../render/element-size.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export const MINIMAP = {
   zoomStart: 3.6,
@@ -110,7 +111,7 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   const close: HTMLButtonElement = el('button', 'minimap-close', holder);
   tagPart(close, 'minimap');
   close.type = 'button';
-  close.setAttribute('aria-label', 'Close map');
+  close.setAttribute('aria-label', t('Close map'));
   close.innerHTML = CLOSE_ICON;
   const layer: MapLayer = createMapLayer(hooks.touch ? TOUCH_LOOK : LAYER);
   let seenKey: string = '';

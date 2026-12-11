@@ -1,7 +1,7 @@
 import { characterSheet } from '../../sim/character-sheet.ts';
 import type { CharacterSheet, SheetBonus, SkillOffence } from '../../sim/character-sheet.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { DEFENCE_ROWS, OFFENCE_ROWS, SOURCES } from './character-rows.ts';
+import { DEFENCE_ROWS, OFFENCE_ROWS, rowNote, SOURCES } from './character-rows.ts';
 import type { SheetRow } from './character-rows.ts';
 import { springTo, stepSpring } from './character-spring.ts';
 import type { Spring } from './character-spring.ts';
@@ -13,6 +13,7 @@ import type { World } from '../../sim/world/types.ts';
 import { countText, foundLines, ownFigures, playedText, recordLines } from './record-lines.ts';
 import type { FoundLine, RecordFigures, RecordLine } from './record-lines.ts';
 import { attachBuildShareButtons } from './tree-share.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const CHARACTER = {
   refreshInterval: 0.2,
@@ -26,8 +27,8 @@ interface Column {
 }
 
 const COLUMNS: readonly Column[] = [
-  { title: 'Defence', rows: DEFENCE_ROWS },
-  { title: 'Offence', rows: OFFENCE_ROWS },
+  { title: key('Defence'), rows: DEFENCE_ROWS },
+  { title: key('Offence'), rows: OFFENCE_ROWS },
 ];
 
 export interface CharacterPanel extends PanelView {
@@ -86,21 +87,22 @@ function signed(row: SheetRow, values: readonly number[]): string {
 
 function rowTip(row: SheetRow, sheet: CharacterSheet): HTMLElement {
   const tip: HTMLDivElement = el('div', 'tip cs-tip', null);
-  label('cs-tip-title', row.name, tip);
+  label('cs-tip-title', t(row.name), tip);
   for (const entry of SOURCES) {
     const values: readonly number[] = row.read(sheet, entry.source);
     if (values.every((value: number): boolean => Math.abs(value) < 1e-9)) continue;
-    line(tip, entry.title, entry.source === 'base' ? row.format(values) : signed(row, values));
+    line(tip, t(entry.title), entry.source === 'base' ? row.format(values) : signed(row, values));
   }
-  line(tip, 'Total', row.format(row.read(sheet, 'total')));
-  if (row.note !== null) label('cs-tip-note', row.note, tip);
+  line(tip, t('Total'), row.format(row.read(sheet, 'total')));
+  const note: string | null = rowNote(row);
+  if (note !== null) label('cs-tip-note', note, tip);
   return tip;
 }
 
 export function foundTip(found: readonly FoundLine[]): HTMLElement {
   const tip: HTMLDivElement = el('div', 'tip cs-tip', null);
-  label('cs-tip-title', 'Items found', tip);
-  if (found.length === 0) label('cs-tip-note', 'None yet', tip);
+  label('cs-tip-title', t('Items found'), tip);
+  if (found.length === 0) label('cs-tip-note', t('None yet'), tip);
   for (const entry of found) line(tip, entry.name, countText(entry.count));
   return tip;
 }
@@ -119,9 +121,9 @@ interface RecordView {
 function skillTip(skill: SkillOffence): HTMLElement {
   const tip: HTMLDivElement = el('div', 'tip cs-tip', null);
   label('cs-tip-title', skill.name, tip);
-  line(tip, 'Weapon damage', `${Math.round(skill.weaponPercent * 100)}%`);
-  line(tip, 'Time per use', `${skill.cycle.toFixed(2)}s`);
-  if (skill.manaCost > 0) line(tip, 'Mana cost', String(skill.manaCost));
+  line(tip, t('Weapon damage'), t('{value}%', { value: Math.round(skill.weaponPercent * 100) }));
+  line(tip, t('Time per use'), t('{seconds}s', { seconds: skill.cycle.toFixed(2) }));
+  if (skill.manaCost > 0) line(tip, t('Mana cost'), String(skill.manaCost));
   return tip;
 }
 
@@ -131,8 +133,8 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
   const views: Animated[] = [];
 
   const head: HTMLDivElement = el('div', 'cs-head', element);
-  const levelView: Animated = animated(label('cs-level', '', head), (values: readonly number[]): string => `Level ${Math.round(values[0] ?? 0)}`);
-  const xpView: Animated = animated(label('cs-xp', '', head), (values: readonly number[]): string => (sheet.atMaxLevel ? 'Max level' : `${Math.round(values[0] ?? 0)} / ${Math.round(values[1] ?? 0)} XP`));
+  const levelView: Animated = animated(label('cs-level', '', head), (values: readonly number[]): string => t('Level {level}', { level: Math.round(values[0] ?? 0) }));
+  const xpView: Animated = animated(label('cs-xp', '', head), (values: readonly number[]): string => (sheet.atMaxLevel ? t('Max level') : t('{xp} / {next} XP', { xp: Math.round(values[0] ?? 0), next: Math.round(values[1] ?? 0) })));
   const track: HTMLDivElement = el('div', 'cs-track', element);
   const fill: HTMLDivElement = el('div', 'cs-fill', track);
   views.push(levelView, xpView);
@@ -141,10 +143,10 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
   const bound: { readonly row: SheetRow; readonly view: Animated }[] = [];
   for (const group of COLUMNS) {
     const column: HTMLDivElement = el('div', 'cs-col', columns);
-    label('cs-heading', group.title, column);
+    label('cs-heading', t(group.title), column);
     for (const row of group.rows) {
       const holder: HTMLDivElement = el('div', 'cs-row', column);
-      label('cs-name', row.name, holder);
+      label('cs-name', t(row.name), holder);
       const view: Animated = animated(el('div', 'cs-value', holder), row.format);
       views.push(view);
       bound.push({ row, view });
@@ -152,16 +154,16 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
     }
   }
 
-  label('cs-heading wide', 'Skills', element);
+  label('cs-heading wide', t('Skills'), element);
   const skillTable: HTMLDivElement = el('div', 'cs-skills', element);
   let skillKey: string = '';
   let skillViews: { readonly hit: Animated; readonly rate: Animated }[] = [];
 
-  label('cs-heading wide', 'Bonuses', element);
+  label('cs-heading wide', t('Bonuses'), element);
   const bonusList: HTMLDivElement = el('div', 'cs-bonuses', element);
   let bonusKey: string = '';
 
-  label('cs-heading wide', 'Record', element);
+  label('cs-heading wide', t('Record'), element);
   const recordList: HTMLDivElement = el('div', 'cs-record', element);
   const shareRow: HTMLDivElement = el('div', 'cs-row', element);
   attachBuildShareButtons(shareRow, (): World => context.api.world);
@@ -218,7 +220,7 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
       const holder: HTMLDivElement = el('div', 'cs-skill', skillTable);
       label('cs-name', skill.name, holder);
       const hit: Animated = animated(el('div', 'cs-value', holder), (values: readonly number[]): string => `${Math.round(values[0] ?? 0)}–${Math.round(values[1] ?? 0)}`);
-      const rate: Animated = animated(el('div', 'cs-value cs-rate', holder), (values: readonly number[]): string => `${(values[0] ?? 0).toFixed(1)}/s`);
+      const rate: Animated = animated(el('div', 'cs-value cs-rate', holder), (values: readonly number[]): string => t('{value}/s', { value: (values[0] ?? 0).toFixed(1) }));
       views.push(hit, rate);
       attachTooltip(context.tooltip, holder, (): HTMLElement | null => {
         const current: SkillOffence | undefined = sheet.skills.find((entry: SkillOffence): boolean => entry.id === skill.id);
@@ -230,7 +232,7 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
 
   const rebuildBonuses = (): void => {
     bonusList.replaceChildren();
-    if (sheet.bonuses.length === 0) label('cs-none', 'No bonuses yet', bonusList);
+    if (sheet.bonuses.length === 0) label('cs-none', t('No bonuses yet'), bonusList);
     for (const bonus of sheet.bonuses) label(`cs-bonus ${bonus.source}`, bonus.text, bonusList);
   };
 

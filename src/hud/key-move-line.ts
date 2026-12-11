@@ -2,6 +2,7 @@ import type { Timers } from '../backend/backend.ts';
 import { KEY_MOVE_HINT } from '../key-move-hint.ts';
 import { el } from './dom.ts';
 import keyMoveCss from './key-move-line.css?inline';
+import { t } from '../../sim/text/translate.ts';
 
 export const KEY_MOVE_LINE = {
   lineClass: 'key-move-line',
@@ -18,7 +19,7 @@ export function createKeyMoveLine(parent: HTMLElement, hud: HTMLElement, timers:
   el('style', '', parent).textContent = keyMoveCss;
   const line: HTMLDivElement = el('div', KEY_MOVE_LINE.lineClass, parent);
   line.setAttribute('role', 'status');
-  line.textContent = KEY_MOVE_HINT.text;
+  line.textContent = t(KEY_MOVE_HINT.text);
   let cancel: (() => void) | null = null;
   const set = (on: boolean): void => {
     line.classList.toggle(KEY_MOVE_LINE.shownClass, on);

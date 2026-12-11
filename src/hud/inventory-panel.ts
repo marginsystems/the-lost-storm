@@ -18,10 +18,11 @@ import type { PressTimers, PressTracker } from './press-gesture.ts';
 import { promptText, use } from './prompts.ts';
 import type { BagAction } from './trade-actions.ts';
 import { bagAction, inventoryHint } from './trade-actions.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const INVENTORY = {
-  hintEquipped: 'unequip',
-  dropAsk: 'Drop?',
+  hintEquipped: key('unequip'),
+  dropAsk: key('Drop?'),
   dropConfirmMs: 2600,
 } as const;
 
@@ -35,13 +36,13 @@ const WINDOW_TIMERS: PressTimers = {
 };
 
 const SLOT_TITLES: Readonly<Record<ItemSlot, string>> = {
-  weapon: 'Weapon',
-  head: 'Head',
-  chest: 'Chest',
-  hands: 'Hands',
-  legs: 'Legs',
-  feet: 'Feet',
-  charm: 'Charm',
+  weapon: key('Weapon'),
+  head: key('Head'),
+  chest: key('Chest'),
+  hands: key('Hands'),
+  legs: key('Legs'),
+  feet: key('Feet'),
+  charm: key('Charm'),
 };
 
 interface CellView {
@@ -62,7 +63,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();
   });
-  label('panel-title', 'Inventory', element);
+  label('panel-title', t('Inventory'), element);
 
   const equipRow: HTMLDivElement = el('div', 'equip-row', element);
   const grid: HTMLDivElement = el('div', 'inv-grid', element);
@@ -95,10 +96,10 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     const holder: HTMLDivElement = el('div', 'equip', equipRow);
     holder.style.gridArea = slot;
     const view: CellView = buildCell(holder, 'cell big');
-    label('equip-name', SLOT_TITLES[slot], holder);
+    label('equip-name', t(SLOT_TITLES[slot]), holder);
     equipCells.set(slot, view);
     attachTooltip(context.tooltip, view.cell, (): HTMLElement | null =>
-      view.current === null ? null : itemTooltip(context.api, view.current, null, promptText(context.api.touch, use(INVENTORY.hintEquipped))),
+      view.current === null ? null : itemTooltip(context.api, view.current, null, promptText(context.api.touch, use(t(INVENTORY.hintEquipped)))),
     );
     view.cell.addEventListener('click', (): void => {
       if (view.current === null) return;
@@ -152,7 +153,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   };
   for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {
     const view: CellView = buildCell(grid, 'cell');
-    label('cell-drop', INVENTORY.dropAsk, view.cell);
+    label('cell-drop', t(INVENTORY.dropAsk), view.cell);
     inventoryCells.push(view);
     inventoryPlaces.push(view.cell);
     attachTooltip(context.tooltip, view.cell, (): HTMLElement | null => {

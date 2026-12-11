@@ -6,6 +6,7 @@ import { isUnidentified } from './identify.ts';
 import type { Rng } from './rng.ts';
 import { pickWeighted } from './rng.ts';
 import { describeMod, isRatio, roundStat } from './stat-text.ts';
+import { key, t } from './text/translate.ts';
 import type { Equipment, ItemInstance, RolledAffix } from './world/types.ts';
 
 export interface ItemLine {
@@ -13,14 +14,14 @@ export interface ItemLine {
   readonly source: 'implicit' | 'affix';
 }
 
-const FALLBACK_RARITY: RarityDef = { id: 'unknown', name: 'Unknown', color: '#9aa3ad', marker: 'none', weight: 0, affixMin: 0, affixMax: 0, powers: false, wornLimit: null };
+const FALLBACK_RARITY: RarityDef = { id: 'unknown', name: key('Unknown'), color: '#9aa3ad', marker: 'none', weight: 0, affixMin: 0, affixMax: 0, powers: false, wornLimit: null };
 
 export function emptyEquipment(): Equipment {
   return { weapon: null, head: null, chest: null, hands: null, legs: null, feet: null, charm: null };
 }
 
 export function rarityOf(content: Content, item: ItemInstance): RarityDef {
-  return content.rarities.find((rarity: RarityDef): boolean => rarity.id === item.rarity) ?? FALLBACK_RARITY;
+  return content.rarities.find((rarity: RarityDef): boolean => rarity.id === item.rarity) ?? { ...FALLBACK_RARITY, name: t(FALLBACK_RARITY.name) };
 }
 
 export function baseOf(content: Content, item: ItemInstance): ItemBaseDef | null {
@@ -83,19 +84,23 @@ function rolledLines(content: Content, item: ItemInstance): { readonly affix: Af
 }
 
 export const SLOT_NAMES: Readonly<Record<ItemSlot, string>> = {
-  weapon: 'Weapon',
-  head: 'Headgear',
-  chest: 'Body Armour',
-  hands: 'Gloves',
-  legs: 'Leggings',
-  feet: 'Boots',
-  charm: 'Charm',
+  weapon: key('Weapon'),
+  head: key('Headgear'),
+  chest: key('Body Armour'),
+  hands: key('Gloves'),
+  legs: key('Leggings'),
+  feet: key('Boots'),
+  charm: key('Charm'),
 };
+
+export function slotName(slot: ItemSlot): string {
+  return t(SLOT_NAMES[slot]);
+}
 
 function veiledName(content: Content, item: ItemInstance, def: ItemBaseDef | null): string {
   if (def === null) return item.base;
   if (def.power === null || def.slot === null) return def.name;
-  return `${rarityOf(content, item).name} ${SLOT_NAMES[def.slot]}`;
+  return t('{rarity} {slot}', { rarity: rarityOf(content, item).name, slot: slotName(def.slot) });
 }
 
 export function itemName(content: Content, item: ItemInstance): string {
@@ -103,7 +108,7 @@ export function itemName(content: Content, item: ItemInstance): string {
   if (isUnidentified(item)) return veiledName(content, item, def);
   const base: string = def?.name ?? item.base;
   const top: AffixDef | undefined = rolledLines(content, item)[0]?.affix;
-  return top === undefined || (def?.power ?? null) !== null ? base : `${top.label} ${base}`;
+  return top === undefined || (def?.power ?? null) !== null ? base : t('{prefix} {base}', { prefix: top.label, base });
 }
 
 export function itemLines(content: Content, item: ItemInstance): ItemLine[] {
@@ -112,7 +117,7 @@ export function itemLines(content: Content, item: ItemInstance): ItemLine[] {
   const implicit: StatMod[] = implicitMods(content, item);
   const min: StatMod | undefined = implicit.find((mod: StatMod): boolean => mod.stat === 'damageMin' && mod.op === 'add');
   const max: StatMod | undefined = implicit.find((mod: StatMod): boolean => mod.stat === 'damageMax' && mod.op === 'add');
-  if (min !== undefined && max !== undefined) lines.push({ text: `${min.value}–${max.value} Damage`, source: 'implicit' });
+  if (min !== undefined && max !== undefined) lines.push({ text: t('{min}–{max} Damage', { min: min.value, max: max.value }), source: 'implicit' });
   const rest: StatMod[] = implicit.filter((mod: StatMod): boolean => !(min !== undefined && max !== undefined && (mod === min || mod === max)));
   for (const mod of rest.toSorted((a: StatMod, b: StatMod): number => orderOf(a.stat) - orderOf(b.stat))) lines.push({ text: describeMod(mod), source: 'implicit' });
   for (const line of rolledLines(content, item)) lines.push({ text: describeMod({ stat: line.affix.stat, op: line.affix.op, value: line.value }), source: 'affix' });
@@ -123,9 +128,9 @@ function unlockedAffixes(content: Content, slot: ItemSlot, level: number): Affix
   const best: Map<string, AffixDef> = new Map<string, AffixDef>();
   for (const affix of linesFor(content, slot)) {
     if (affix.minLevel > level) continue;
-    const key: string = `${affix.stat}:${affix.op}`;
-    const prev: AffixDef | undefined = best.get(key);
-    if (prev === undefined || affix.minLevel > prev.minLevel) best.set(key, affix);
+    const id: string = `${affix.stat}:${affix.op}`;
+    const prev: AffixDef | undefined = best.get(id);
+    if (prev === undefined || affix.minLevel > prev.minLevel) best.set(id, affix);
   }
   return [...best.values()];
 }

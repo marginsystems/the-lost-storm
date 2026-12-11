@@ -1,4 +1,5 @@
 import { el, retrigger } from './dom.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export type CountChange = 'none' | 'show' | 'hide' | 'tick';
 
@@ -9,7 +10,7 @@ export function countChange(shown: number, next: number): CountChange {
 }
 
 export function heldText(count: number, size: number): string {
-  return `${count} held · stacks to ${size}`;
+  return t('{count} held · stacks to {size}', { count, size });
 }
 
 const shownCounts: WeakMap<HTMLElement, number> = new WeakMap<HTMLElement, number>();

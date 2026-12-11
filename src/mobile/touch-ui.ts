@@ -32,6 +32,7 @@ import touchCss from './touch.css?inline';
 import touchSheetCss from './touch-sheet.css?inline';
 import touchHeldCss from './touch-held.css?inline';
 import touchCornerCss from './touch-corner.css?inline';
+import { key, t } from '../../sim/text/translate.ts';
 
 export interface TouchSetup {
   readonly canvas: HTMLCanvasElement;
@@ -68,10 +69,10 @@ interface ButtonView {
 }
 
 const MENU: readonly { readonly panel: HudPanel; readonly label: string; readonly icon: string }[] = [
-  { panel: 'inventory', label: 'Inventory', icon: PANEL_ICONS.inventory },
-  { panel: 'character', label: 'Character', icon: PANEL_ICONS.character },
-  { panel: 'tree', label: 'Skill Tree', icon: PANEL_ICONS.tree },
-  { panel: 'map', label: 'Map', icon: PANEL_ICONS.map },
+  { panel: 'inventory', label: key('Inventory'), icon: PANEL_ICONS.inventory },
+  { panel: 'character', label: key('Character'), icon: PANEL_ICONS.character },
+  { panel: 'tree', label: key('Skill Tree'), icon: PANEL_ICONS.tree },
+  { panel: 'map', label: key('Map'), icon: PANEL_ICONS.map },
 ];
 
 const MENU_HTML: string = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
@@ -207,7 +208,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   const stick: HTMLDivElement = el('div', 'tc-stick', layer);
   const knob: HTMLElement = el('i', 'tc-knob', stick);
   const moveHint: HTMLElement = el('span', 'tc-stick-hint', stick);
-  moveHint.textContent = TOUCH.moveHint;
+  moveHint.textContent = t(TOUCH.moveHint);
   const learnStore: KeyValueStore = createBrowserStore();
   stick.classList.toggle('intro', learnStore.read(TOUCH.moveLearnedKey) === null);
   const learnedMove = (): void => {
@@ -222,7 +223,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     const button: HTMLButtonElement = el('button', 'tc-menu-btn', menu);
     tagPart(button, panelPart(item.panel));
     button.type = 'button';
-    button.setAttribute('aria-label', item.label);
+    button.setAttribute('aria-label', t(item.label));
     button.innerHTML = iconSvg(item.icon);
     button.addEventListener('click', (): void => hud.togglePanel(item.panel));
   }
@@ -230,7 +231,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   if (feedback !== null) {
     const send: HTMLButtonElement = el('button', 'tc-menu-btn tc-feedback', menu);
     send.type = 'button';
-    send.setAttribute('aria-label', 'Send feedback');
+    send.setAttribute('aria-label', t('Send feedback'));
     send.innerHTML = FEEDBACK_HTML;
     send.addEventListener('click', (): void => {
       reset();
@@ -239,7 +240,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   }
   const names: HTMLButtonElement = el('button', 'tc-menu-btn tc-names', menu);
   names.type = 'button';
-  names.setAttribute('aria-label', TOUCH_NAMES.name);
+  names.setAttribute('aria-label', t(TOUCH_NAMES.name));
   names.innerHTML = iconSvg(TOUCH_NAMES.icon);
   const showNames = (): void => {
     const on: boolean = setup.itemNames.toggled();
@@ -253,7 +254,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   });
   const pause: HTMLButtonElement = el('button', 'tc-menu-btn tc-pause', menu);
   pause.type = 'button';
-  pause.setAttribute('aria-label', 'Menu');
+  pause.setAttribute('aria-label', t('Menu'));
   pause.innerHTML = MENU_HTML;
   pause.addEventListener('click', (): void => {
     reset();
@@ -261,7 +262,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   });
   const close: HTMLButtonElement = el('button', 'tc-close', hudRoot);
   close.type = 'button';
-  close.setAttribute('aria-label', 'Close');
+  close.setAttribute('aria-label', t('Close'));
   close.innerHTML = CLOSE_HTML;
   close.addEventListener('click', (): void => {
     hud.closePanels();
@@ -271,7 +272,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   tradeTab.type = 'button';
   const bagTab: HTMLButtonElement = el('button', 'tc-tab', tabs);
   bagTab.type = 'button';
-  bagTab.textContent = TOUCH.bagTab;
+  bagTab.textContent = t(TOUCH.bagTab);
   let bagShown: boolean = false;
   const syncTabs = (): void => {
     const trade: HTMLElement | null = hudRoot.querySelector<HTMLElement>('.hud-panel.trade-panel.open');
@@ -340,7 +341,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       icon.replaceWith(next);
     }
     view.root.classList.toggle('empty', skill === undefined);
-    view.root.setAttribute('aria-label', skill?.name ?? 'Empty skill slot');
+    view.root.setAttribute('aria-label', skill?.name ?? t('Empty skill slot'));
   };
 
   const createButton = (spec: TouchButton): ButtonView => {
@@ -363,8 +364,8 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     const shown: Map<string, ButtonView> = new Map<string, ButtonView>(views.map((view: ButtonView): [string, ButtonView] => [buttonKey(view.spec), view]));
     const before: string[] = [...shown.keys()];
     const plan: ButtonPlan = planButtons(before, specs);
-    for (const key of plan.dropped) {
-      const gone: ButtonView | undefined = shown.get(key);
+    for (const dropped of plan.dropped) {
+      const gone: ButtonView | undefined = shown.get(dropped);
       if (gone !== undefined) retire(gone.root);
     }
     views = specs.map((spec: TouchButton, index: number): ButtonView => {

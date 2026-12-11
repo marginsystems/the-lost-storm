@@ -1,5 +1,6 @@
 import { isFields } from './content/read.ts';
 import { findMageLook, type MageLookId } from './mage-looks.ts';
+import { key } from './text/translate.ts';
 
 export interface HeroAppearance {
   readonly physique: number;
@@ -43,19 +44,19 @@ export interface CreatorStyle {
 
 export const CREATOR_HAIR: Readonly<Record<CreatorFrame, readonly CreatorStyle[]>> = {
   man: [
-    { id: 'hair_cropped', label: 'Cropped' },
-    { id: 'hair_man_half_tie', label: 'Half Tie' },
-    { id: 'hair_man_quiff', label: 'Swept Quiff' },
-    { id: 'hair_man_low_tie', label: 'Low Tie' },
-    { id: 'hair_man_long', label: 'Long Sweep' },
+    { id: 'hair_cropped', label: key('Cropped') },
+    { id: 'hair_man_half_tie', label: key('Half Tie') },
+    { id: 'hair_man_quiff', label: key('Swept Quiff') },
+    { id: 'hair_man_low_tie', label: key('Low Tie') },
+    { id: 'hair_man_long', label: key('Long Sweep') },
   ],
   woman: [],
 };
 
 export const CREATOR_BEARD: readonly CreatorStyle[] = [
-  { id: 'beard_stubble', label: 'Stubble' },
-  { id: 'beard_short', label: 'Short Beard' },
-  { id: 'beard_full', label: 'Full Beard' },
+  { id: 'beard_stubble', label: key('Stubble') },
+  { id: 'beard_short', label: key('Short Beard') },
+  { id: 'beard_full', label: key('Full Beard') },
 ];
 
 export const APPEARANCE_LIMITS: Omit<HeroAppearance, 'hairStyle' | 'beardStyle' | 'proportions' | 'mageLook' | 'mageMotion'> = {

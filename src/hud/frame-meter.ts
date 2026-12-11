@@ -1,3 +1,5 @@
+import { t } from '../../sim/text/translate.ts';
+
 export const FRAME_METER = {
   windowMs: 1000,
   longWindowMs: 10000,
@@ -72,5 +74,5 @@ export function createFrameMeter(): FrameMeter {
 }
 
 export function describeFrames(reading: FrameReading): string {
-  return `${Math.round(reading.fps)} fps · ${Math.round(reading.worstMs)} ms worst · ${reading.longFrames} long`;
+  return t('{fps} fps · {worst} ms worst · {long} long', { fps: Math.round(reading.fps), worst: Math.round(reading.worstMs), long: reading.longFrames });
 }

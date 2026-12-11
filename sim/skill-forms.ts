@@ -1,4 +1,5 @@
 import type { Content, ItemBaseDef, SkillTreeNodeDef, SkillVariant, WeaponGroup } from './content/types.ts';
+import { listText, t } from './text/translate.ts';
 
 export const SKILL_FORMS = {
   depth: 4,
@@ -54,7 +55,15 @@ export function skillForms(content: Content, skill: string): SkillForms[] {
   return loose.length === 0 ? families : [{ family: null, steps: loose }, ...families];
 }
 
+function followedBy(before: string, after: string): string {
+  return t('{before}, then {after}', { before, after });
+}
+
+function joined(parts: readonly string[], join: (left: string, right: string) => string): string {
+  return parts.slice(1).reduce(join, parts[0] ?? '');
+}
+
 export function formsText(content: Content, forms: SkillForms): string {
   const name = (id: string): string => content.skills.get(id)?.name ?? id;
-  return forms.steps.map((step: readonly string[]): string => step.map(name).join(' or ')).join(', then ');
+  return joined(forms.steps.map((step: readonly string[]): string => listText(step.map(name), 'or')), followedBy);
 }

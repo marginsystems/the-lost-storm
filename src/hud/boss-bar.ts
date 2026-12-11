@@ -1,14 +1,24 @@
-import type { BossAffinity, BossDef } from '../../sim/content/types.ts';
+import type { BossAffinity, BossDef, SkillElement } from '../../sim/content/types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { pickTarget } from '../../sim/world/target.ts';
 import type { Target } from '../../sim/world/target.ts';
 import { createBossPieces } from './boss-pieces.ts';
 import type { BossPieces } from './boss-pieces.ts';
 import { clamp01, el, setClass, setText } from './dom.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const BOSS_BAR = {
   step: 0.002,
 } as const;
+
+const ELEMENT_WORDS: Readonly<Record<SkillElement, string>> = {
+  physical: key('physical'),
+  storm: key('storm'),
+  frost: key('frost'),
+  fire: key('fire'),
+  shadow: key('shadow'),
+  tide: key('tide'),
+};
 
 export interface BossBar {
   readonly element: HTMLElement;
@@ -21,7 +31,7 @@ export function plateTitle(name: string, title: string): string | null {
 }
 
 export function affinityLine(affinity: BossAffinity): string {
-  return `Resists ${affinity.resists} · Weak to ${affinity.weakTo}`;
+  return t('Resists {resists} · Weak to {weakTo}', { resists: t(ELEMENT_WORDS[affinity.resists]), weakTo: t(ELEMENT_WORDS[affinity.weakTo]) });
 }
 
 function fighting(world: World): MonsterState | null {

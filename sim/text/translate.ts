@@ -11,15 +11,27 @@ export type UiText = ReadonlyMap<string, UiEntry>;
 
 const PARAM: RegExp = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
+export type ListKind = 'and' | 'or';
+
 interface Catalog {
   readonly text: UiText;
   readonly plurals: Intl.PluralRules;
+  readonly lists: Readonly<Record<ListKind, Intl.ListFormat>> | null;
 }
 
-let catalog: Catalog = { text: new Map<string, UiEntry>(), plurals: new Intl.PluralRules('en') };
+const ENGLISH_LIST_JOIN: Readonly<Record<ListKind, string>> = { and: ', ', or: ' or ' };
+
+let catalog: Catalog = { text: new Map<string, UiEntry>(), plurals: new Intl.PluralRules('en'), lists: null };
 
 export function setUiText(next: UiText, locale: string = 'en'): void {
-  catalog = { text: next, plurals: new Intl.PluralRules(locale) };
+  const lists: Catalog['lists'] =
+    locale === 'en' ? null : { and: new Intl.ListFormat(locale, { type: 'conjunction' }), or: new Intl.ListFormat(locale, { type: 'disjunction' }) };
+  catalog = { text: next, plurals: new Intl.PluralRules(locale), lists };
+}
+
+export function listText(items: readonly string[], kind: ListKind = 'and'): string {
+  if (catalog.lists === null) return items.join(ENGLISH_LIST_JOIN[kind]);
+  return catalog.lists[kind].format(items);
 }
 
 export function fill(template: string, params: TextParams): string {

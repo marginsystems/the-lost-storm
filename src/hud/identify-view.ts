@@ -1,11 +1,12 @@
 import type { AffixDef, Content, ItemBaseDef, ItemSlot, RarityDef } from '../../sim/content/types.ts';
 import type { HeldUnidentified } from '../../sim/identify.ts';
 import { heldUnidentified, isUnidentified, revealed, totalCost } from '../../sim/identify.ts';
-import { baseOf, itemLines, itemName, rarityOf, SLOT_NAMES } from '../../sim/items.ts';
+import { baseOf, itemLines, itemName, rarityOf, slotName } from '../../sim/items.ts';
 import type { ItemLine } from '../../sim/items.ts';
 import { describeMod } from '../../sim/stat-text.ts';
 import type { ItemPlace } from '../../sim/world/service-types.ts';
 import type { ItemInstance, RolledAffix, World } from '../../sim/world/types.ts';
+import { key, t, tn } from '../../sim/text/translate.ts';
 
 export interface IdentifyRow {
   readonly place: ItemPlace;
@@ -30,21 +31,21 @@ export interface RevealLine {
 }
 
 export const IDENTIFY_TEXT = {
-  button: (cost: number): string => `Identify · ${cost}`,
-  all: (total: number): string => `Identify all · ${total}`,
-  allIdle: 'Identify all',
-  short: (missing: number): string => `${missing} gold short`,
-  kind: (rarity: string, slot: string, level: number): string => `${rarity} ${slot} · item level ${level}`,
-  empty: 'Nothing to identify. Rare and Legendary finds arrive unidentified.',
-  done: 'Identified',
-  stash: 'In your stash',
+  button: (cost: number): string => t('Identify · {cost}', { cost }),
+  all: (total: number): string => t('Identify all · {total}', { total }),
+  allIdle: key('Identify all'),
+  short: (missing: number): string => tn('{count} gold short', '{count} gold short', missing),
+  kind: (rarity: string, slot: string, level: number): string => t('{rarity} {slot} · item level {level}', { rarity, slot, level }),
+  empty: key('Nothing to identify. Rare and Legendary finds arrive unidentified.'),
+  done: key('Identified'),
+  stash: (kind: string): string => t('{kind} · In your stash', { kind }),
 } as const;
 
 function kindOf(content: Content, item: ItemInstance): string {
   const rarity: RarityDef = rarityOf(content, item);
   const base: ItemBaseDef | null = baseOf(content, item);
   const slot: ItemSlot | null = base?.slot ?? null;
-  return IDENTIFY_TEXT.kind(rarity.name, slot === null ? '' : SLOT_NAMES[slot], item.level);
+  return IDENTIFY_TEXT.kind(rarity.name, slot === null ? '' : slotName(slot), item.level);
 }
 
 function rowOf(content: Content, gold: number, entry: HeldUnidentified): IdentifyRow {

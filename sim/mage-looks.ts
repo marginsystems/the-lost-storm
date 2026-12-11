@@ -1,14 +1,16 @@
+import { key } from './text/translate.ts';
+
 export const MAGE_RIG: string = 'hero_mage';
 
 export const MAGE_LOOKS = [
-  { id: 'ember', label: 'Ember' },
-  { id: 'frostveil', label: 'Frostveil' },
-  { id: 'briarwatch', label: 'Briarwatch' },
-  { id: 'crimson-vow', label: 'Crimson Vow' },
-  { id: 'tideglass', label: 'Tideglass' },
-  { id: 'ash-rose', label: 'Ash Rose' },
-  { id: 'gilded-dusk', label: 'Gilded Dusk' },
-  { id: 'obsidian', label: 'Obsidian' },
+  { id: 'ember', label: key('Ember') },
+  { id: 'frostveil', label: key('Frostveil') },
+  { id: 'briarwatch', label: key('Briarwatch') },
+  { id: 'crimson-vow', label: key('Crimson Vow') },
+  { id: 'tideglass', label: key('Tideglass') },
+  { id: 'ash-rose', label: key('Ash Rose') },
+  { id: 'gilded-dusk', label: key('Gilded Dusk') },
+  { id: 'obsidian', label: key('Obsidian') },
 ] as const;
 
 export type MageLookId = (typeof MAGE_LOOKS)[number]['id'];

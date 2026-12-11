@@ -4,6 +4,7 @@ import { objectivePaths } from '../content/road.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import { inSentence } from '../name-text.ts';
+import { t } from '../text/translate.ts';
 import { allHold } from './conditions.ts';
 import { isLeaving } from './dialogue.ts';
 import { exitAllowed } from './exits.ts';
@@ -198,20 +199,20 @@ function namedAction(target: ObjectiveTarget): string {
   let line: string;
   switch (target.kind) {
     case 'person':
-      line = `Talk to ${name}`;
+      line = t('Talk to {name}', { name });
       break;
     case 'monster':
-      line = `Defeat ${name}`;
+      line = t('Defeat {name}', { name });
       break;
     case 'spot':
-      line = target.objective.type === 'defeat' ? `Find ${name}` : `Go to ${name}`;
+      line = target.objective.type === 'defeat' ? t('Find {name}', { name }) : t('Go to {name}', { name });
       break;
     case 'exit':
-      line = `Go to ${name}`;
+      line = t('Go to {name}', { name });
       break;
     case 'moment':
-      line = target.phase === 'awake' ? 'Defeat the echoes' : 'Watch where the lightning strikes';
-      if (target.phase === 'dormant') line = target.settling ? 'Hold at the center until the echoes wake' : 'Move to the center of the circle to wake the echoes';
+      line = target.phase === 'awake' ? t('Defeat the echoes') : t('Watch where the lightning strikes');
+      if (target.phase === 'dormant') line = target.settling ? t('Hold at the center until the echoes wake') : t('Move to the center of the circle to wake the echoes');
       break;
   }
   return line;
@@ -227,9 +228,9 @@ export function nextAction(target: ObjectiveTarget | null, written: string): str
 
 export function momentEntryCue(target: ObjectiveTarget | null): string | null {
   if (target?.kind !== 'moment') return null;
-  if (target.phase === 'mark') return 'Lightning incoming';
+  if (target.phase === 'mark') return t('Lightning incoming');
   if (target.phase !== 'dormant') return null;
-  return target.settling ? 'Hold at the center' : 'Move to the center';
+  return target.settling ? t('Hold at the center') : t('Move to the center');
 }
 
 export function writtenLine(world: World, objective: ObjectiveDef): string {

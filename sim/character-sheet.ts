@@ -3,6 +3,7 @@ import { ITEM_SLOTS } from './content/types.ts';
 import { emptyEquipment, itemMods } from './items.ts';
 import { describeMod, describeSkillMod } from './stat-text.ts';
 import { armourReduction, computeStats, damagePerSecond, skillCycle } from './stats.ts';
+import { listText, t } from './text/translate.ts';
 import { xpToNextLevel } from './progression.ts';
 import { heldGroup, heldPlace } from './weapons.ts';
 import type { Equipment, PlayerState } from './world/types.ts';
@@ -86,7 +87,7 @@ function treeBonuses(content: Content, allocated: readonly string[], held: strin
     if (!allocated.includes(place.id)) continue;
     const node: SkillTreeNodeDef = heldPlace(place, held);
     const parts: string[] = [...node.statMods.map(describeMod), ...node.skillMods.map((mod: SkillMod): string => describeSkillMod(content, mod))];
-    bonuses.push({ source: 'tree', text: parts.length === 0 ? node.name : `${node.name}: ${parts.join(', ')}` });
+    bonuses.push({ source: 'tree', text: parts.length === 0 ? node.name : t('{name}: {bonuses}', { name: node.name, bonuses: listText(parts) }) });
   }
   return bonuses;
 }

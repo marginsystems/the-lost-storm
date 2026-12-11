@@ -7,6 +7,7 @@ import type { Command, ItemInstance, World } from '../../sim/world/types.ts';
 import { UNSELLABLE_HINT } from '../auction/auction-model.ts';
 import type { Prompt } from './prompts.ts';
 import { alternate, promptText, use } from './prompts.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export type InventoryClick = 'click' | 'ctrl' | 'right';
 
@@ -16,29 +17,38 @@ export type BagAction =
   | { readonly kind: 'pick' }
   | { readonly kind: 'deny' };
 
-export const INVENTORY_HINTS: Readonly<Record<'equip' | 'stash' | 'read' | 'use', readonly Prompt[]>> = {
-  equip: [use('equip'), alternate('drop')],
-  use: [use('use'), alternate('drop')],
-  stash: [use('stash')],
-  read: [use('read')],
-};
+export type InventoryHints = 'equip' | 'stash' | 'read' | 'use';
+
+export function inventoryHints(kind: InventoryHints): readonly Prompt[] {
+  switch (kind) {
+    case 'equip':
+      return [use(t('equip')), alternate(t('drop'))];
+    case 'use':
+      return [use(t('use')), alternate(t('drop'))];
+    case 'stash':
+      return [use(t('stash'))];
+    case 'read':
+      return [use(t('read'))];
+  }
+  return [];
+}
 
 export const IDENTIFY_WORDS = {
-  prompt: (price: number): string => `identify for ${price} gold`,
-  unworn: 'drop',
+  prompt: (price: number): string => t('identify for {price} gold', { price }),
+  unworn: key('drop'),
 } as const;
 
 export const SALE_WORDS = {
-  offer: (price: number): string => `offer for ${price} gold`,
-  button: (price: number): string => `Sell · ${price} gold`,
-  touchEmpty: 'Hold each bag item to select it for sale',
+  offer: (price: number): string => t('offer for {price} gold', { price }),
+  button: (price: number): string => t('Sell · {price} gold', { price }),
+  touchEmpty: key('Hold each bag item to select it for sale'),
 } as const;
 
 export function saleEmptyText(touch: boolean): string {
-  return touch ? SALE_WORDS.touchEmpty : 'Shift-click or right-click bag items to select them';
+  return touch ? t(SALE_WORDS.touchEmpty) : t('Shift-click or right-click bag items to select them');
 }
 
-const AUCTION_PICK: string = 'pick to sell';
+const AUCTION_PICK: string = key('pick to sell');
 
 function serviceOf(world: World): ServiceKind | null {
   return world.service === null ? null : world.service.kind;
@@ -85,12 +95,12 @@ export function saleCommand(world: World, selected: readonly number[]): Command 
 }
 
 function wearPrompts(world: World, item: ItemInstance): readonly Prompt[] {
-  if (usable(world, item)) return INVENTORY_HINTS.use;
-  return isUnidentified(item) ? [alternate(IDENTIFY_WORDS.unworn)] : INVENTORY_HINTS.equip;
+  if (usable(world, item)) return inventoryHints('use');
+  return isUnidentified(item) ? [alternate(t(IDENTIFY_WORDS.unworn))] : inventoryHints('equip');
 }
 
 function vendorPrompts(world: World, item: ItemInstance): readonly Prompt[] {
-  const verbs: readonly Prompt[] = usable(world, item) ? [use('use')] : isUnidentified(item) ? [] : [use('equip')];
+  const verbs: readonly Prompt[] = usable(world, item) ? [use(t('use'))] : isUnidentified(item) ? [] : [use(t('equip'))];
   return sellable(world, item) ? [...verbs, alternate(SALE_WORDS.offer(sellPrice(world.content, item)))] : verbs;
 }
 
@@ -100,15 +110,15 @@ function identifyPrompts(world: World, item: ItemInstance): readonly Prompt[] {
 
 const SERVICE_HINTS: Readonly<Record<ServiceKind, (world: World, item: ItemInstance) => readonly Prompt[]>> = {
   vendor: vendorPrompts,
-  stash: (): readonly Prompt[] => INVENTORY_HINTS.stash,
-  auction: (world: World, item: ItemInstance): readonly Prompt[] => (item.ledger === null || isStoryItem(world.content, item) || isUnidentified(item) ? [] : [use(AUCTION_PICK)]),
+  stash: (): readonly Prompt[] => inventoryHints('stash'),
+  auction: (world: World, item: ItemInstance): readonly Prompt[] => (item.ledger === null || isStoryItem(world.content, item) || isUnidentified(item) ? [] : [use(t(AUCTION_PICK))]),
   identify: identifyPrompts,
   porter: wearPrompts,
-  descent: (world: World, item: ItemInstance): readonly Prompt[] => (usable(world, item) ? INVENTORY_HINTS.use : isUnidentified(item) ? [] : INVENTORY_HINTS.equip),
+  descent: (world: World, item: ItemInstance): readonly Prompt[] => (usable(world, item) ? inventoryHints('use') : isUnidentified(item) ? [] : inventoryHints('equip')),
 };
 
 function inventoryPrompts(world: World, item: ItemInstance): readonly Prompt[] {
-  if (bookOf(world.content, baseOf(world.content, item)) !== null) return INVENTORY_HINTS.read;
+  if (bookOf(world.content, baseOf(world.content, item)) !== null) return inventoryHints('read');
   const kind: ServiceKind | null = serviceOf(world);
   if (kind === null) return wearPrompts(world, item);
   return SERVICE_HINTS[kind](world, item);
@@ -119,6 +129,6 @@ export function unsellable(world: World, item: ItemInstance, unverified: boolean
 }
 
 export function inventoryHint(world: World, item: ItemInstance, touch: boolean, unverified: boolean): string {
-  if (serviceOf(world) === 'auction' && unsellable(world, item, unverified)) return UNSELLABLE_HINT;
+  if (serviceOf(world) === 'auction' && unsellable(world, item, unverified)) return t(UNSELLABLE_HINT);
   return promptText(touch, ...inventoryPrompts(world, item));
 }

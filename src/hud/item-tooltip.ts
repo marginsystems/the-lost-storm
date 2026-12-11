@@ -4,7 +4,7 @@ import { readItem, readingLines } from '../../sim/item-reading.ts';
 import type { Headline, ItemReading, ReadingRow } from '../../sim/item-reading.ts';
 import { itemVerdict, verdictNote, verdictParts } from '../../sim/item-verdict.ts';
 import type { Verdict, VerdictKind } from '../../sim/item-verdict.ts';
-import { baseOf, itemName, rarityOf, SLOT_NAMES, slotOf } from '../../sim/items.ts';
+import { baseOf, itemName, rarityOf, slotName, slotOf } from '../../sim/items.ts';
 import { familyReading } from '../../sim/powers.ts';
 import type { FamilyPiece, FamilyReading } from '../../sim/powers.ts';
 import { countOf } from '../../sim/stacks.ts';
@@ -17,6 +17,7 @@ import type { HudApi } from './hud-api.ts';
 import { setPlate } from './item-art/plate.ts';
 import { setPicture } from './item-picture.ts';
 import { baseFamily, familyLine, familyRow } from './weapon-family.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 interface KnownThreat {
   readonly content: Content;
@@ -38,28 +39,28 @@ export function threatFor(content: Content, visited: readonly string[], zone: Zo
 }
 
 export const TOOLTIP_WORDS: { readonly unverified: string; readonly unidentified: string; readonly unread: string } = {
-  unverified: 'Unverified',
-  unidentified: 'Unidentified',
-  unread: 'Its lines are hidden until the Appraiser in the Hideout reads it.',
+  unverified: key('Unverified'),
+  unidentified: key('Unidentified'),
+  unread: key('Its lines are hidden until the Appraiser in the Hideout reads it.'),
 };
 
 const MATERIAL_NAMES: Readonly<Record<ArmourMaterial, string>> = {
-  cloth: 'Cloth',
-  leather: 'Leather',
-  mail: 'Mail',
-  plate: 'Plate',
+  cloth: key('Cloth'),
+  leather: key('Leather'),
+  mail: key('Mail'),
+  plate: key('Plate'),
 };
 
 export const USE_WORDS: Readonly<Record<ItemUse['type'], string>> = {
-  portal: 'Opens a way to the Hideout. Step through it again to come back here.',
+  portal: key('Opens a way to the Hideout. Step through it again to come back here.'),
 };
 
 const VERDICT_WORDS: Readonly<Record<VerdictKind, string>> = {
-  better: 'Better',
-  worse: 'Worse',
-  trade: 'Trade',
-  same: 'Same',
-  switch: 'Other weapon',
+  better: key('Better'),
+  worse: key('Worse'),
+  trade: key('Trade'),
+  same: key('Same'),
+  switch: key('Other weapon'),
 };
 
 function deltaClass(delta: number | null): string {
@@ -78,8 +79,8 @@ function appendHeadline(parent: HTMLElement, headline: Headline): void {
   const block: HTMLDivElement = el('div', 'tip-headline', parent);
   if (headline.kind === 'damage') {
     label('tip-headline-value', `${Math.round(headline.min)}–${Math.round(headline.max)}`, block);
-    label('tip-headline-name', 'Damage', block);
-    if (headline.delta !== null && headline.delta !== 0) label(`tip-delta${deltaClass(headline.delta)}`, `${headline.delta > 0 ? '+' : '−'}${Math.abs(headline.delta)} base hit`, block);
+    label('tip-headline-name', t('Damage'), block);
+    if (headline.delta !== null && headline.delta !== 0) label(`tip-delta${deltaClass(headline.delta)}`, t('{sign}{amount} base hit', { sign: headline.delta > 0 ? '+' : '−', amount: Math.abs(headline.delta) }), block);
     return;
   }
   label('tip-headline-value', headline.row.text, block);
@@ -88,7 +89,7 @@ function appendHeadline(parent: HTMLElement, headline: Headline): void {
 
 function appendVerdict(parent: HTMLElement, verdict: Verdict): void {
   const line: HTMLDivElement = el('div', `tip-verdict ${verdict.kind}`, parent);
-  label('tip-verdict-word', VERDICT_WORDS[verdict.kind], line);
+  label('tip-verdict-word', t(VERDICT_WORDS[verdict.kind]), line);
   const parts: readonly string[] = verdictParts(verdict);
   if (parts.length > 0) label('tip-verdict-detail', parts.join(' · '), line);
   const note: string | null = verdictNote(verdict);
@@ -106,7 +107,7 @@ function appendPower(parent: HTMLElement, family: FamilyReading): void {
   const block: HTMLDivElement = el('div', 'tip-power', parent);
   label('tip-power-text', family.text, block);
   const line: HTMLDivElement = el('div', 'tip-family', parent);
-  label('tip-family-name', `${family.name} ${family.count}/${family.pieces.length}`, line);
+  label('tip-family-name', t('{name} {count}/{total}', { name: family.name, count: family.count, total: family.pieces.length }), line);
   family.pieces.forEach((piece: FamilyPiece): void => {
     label(piece.worn ? 'tip-family-piece worn' : 'tip-family-piece', piece.name, line);
   });
@@ -126,15 +127,15 @@ function itemCard(api: HudApi, item: ItemInstance, equipped: ItemInstance | null
   const title: HTMLDivElement = label('tip-title', itemName(content, item), heading);
   title.style.color = rarity.color;
   const material: ArmourMaterial | null = base?.material ?? null;
-  const kind: string = slot === null ? '' : material === null ? SLOT_NAMES[slot] : `${MATERIAL_NAMES[material]} ${SLOT_NAMES[slot]}`;
-  label('tip-sub', slot === null ? rarity.name : `${rarity.name} ${kind}`, heading);
-  label('tip-sub', `Item level ${item.level}`, heading);
+  const kind: string = slot === null ? '' : material === null ? slotName(slot) : t('{material} {slot}', { material: t(MATERIAL_NAMES[material]), slot: slotName(slot) });
+  label('tip-sub', slot === null ? rarity.name : t('{rarity} {kind}', { rarity: rarity.name, kind }), heading);
+  label('tip-sub', t('Item level {level}', { level: item.level }), heading);
   if (base !== null && base.stack > 1) label('tip-sub', heldText(countOf(item), base.stack), heading);
-  if (api.unverified(item)) label('tip-sub tip-unverified', TOOLTIP_WORDS.unverified, heading);
+  if (api.unverified(item)) label('tip-sub tip-unverified', t(TOOLTIP_WORDS.unverified), heading);
   if (isUnidentified(item)) {
-    label('tip-sub tip-unidentified', TOOLTIP_WORDS.unidentified, heading);
+    label('tip-sub tip-unidentified', t(TOOLTIP_WORDS.unidentified), heading);
     el('div', 'tip-sep', root);
-    label('tip-line unread', TOOLTIP_WORDS.unread, root);
+    label('tip-line unread', t(TOOLTIP_WORDS.unread), root);
     if (hint !== null) label('tip-hint', hint, root);
     return root;
   }
@@ -143,7 +144,7 @@ function itemCard(api: HudApi, item: ItemInstance, equipped: ItemInstance | null
   if (weaponFamily !== null) familyRow(weaponFamily, 'tip-weapon-family', familyLine(content, weaponFamily), root);
   appendReading(root, readItem(content, item, equipped));
   const use: ItemUse | null = base?.use ?? null;
-  if (use !== null) label('tip-line use', USE_WORDS[use.type], root);
+  if (use !== null) label('tip-line use', t(USE_WORDS[use.type]), root);
   const family: FamilyReading | null = familyReading(content, item, api.world.player.equipped);
   if (family !== null) appendPower(root, family);
   if (compare) {
@@ -160,7 +161,7 @@ export function itemTooltip(api: HudApi, item: ItemInstance, equipped: ItemInsta
   pair.append(itemCard(api, item, equipped, !worn, hint, 'tip'));
   if (equipped !== null && !isUnidentified(item)) {
     const side: HTMLElement = itemCard(api, equipped, null, false, null, 'tip tip-equipped');
-    label('tip-sub', 'Equipped', side);
+    label('tip-sub', t('Equipped'), side);
     pair.append(side);
   }
   return pair;

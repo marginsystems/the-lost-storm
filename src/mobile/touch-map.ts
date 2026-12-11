@@ -3,6 +3,7 @@ import type { FlaskDef } from '../../sim/content/flasks.ts';
 import type { ManaShows, SkillDef } from '../../sim/content/types.ts';
 import { usable } from '../../sim/world/hud.ts';
 import type { PlayerState, SkillCommand, WalkCommand } from '../../sim/world/types.ts';
+import { key } from '../../sim/text/translate.ts';
 
 export const TOUCH = {
   stickRadius: 52,
@@ -18,10 +19,10 @@ export const TOUCH = {
   phoneLongSide: 932,
   talkingClass: 'ph-talking',
   heldClass: 'held',
-  bagTab: 'Bag',
+  bagTab: key('Bag'),
   rotateSeenKey: 'the-lost-storm.rotate-hint.v1',
   moveLearnedKey: 'the-lost-storm.move-learned.v1',
-  moveHint: 'Drag here to move, or tap the ground',
+  moveHint: key('Drag here to move, or tap the ground'),
   fullTurn: 360,
   tapSlopPx: 12,
   tapMs: 320,
@@ -139,8 +140,8 @@ export function buttonKey(button: TouchButton): string {
 }
 
 export function movedIndex(before: readonly string[], after: readonly string[], index: number): number {
-  const key: string | undefined = before[index];
-  return key === undefined ? -1 : after.indexOf(key);
+  const id: string | undefined = before[index];
+  return id === undefined ? -1 : after.indexOf(id);
 }
 
 export interface ButtonPlan {
@@ -152,9 +153,9 @@ export interface ButtonPlan {
 export function planButtons(shown: readonly string[], next: readonly TouchButton[]): ButtonPlan {
   const wanted: string[] = next.map(buttonKey);
   return {
-    kept: wanted.filter((key: string): boolean => shown.includes(key)),
-    added: wanted.filter((key: string): boolean => !shown.includes(key)),
-    dropped: shown.filter((key: string): boolean => !wanted.includes(key)),
+    kept: wanted.filter((id: string): boolean => shown.includes(id)),
+    added: wanted.filter((id: string): boolean => !shown.includes(id)),
+    dropped: shown.filter((id: string): boolean => !wanted.includes(id)),
   };
 }
 

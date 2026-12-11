@@ -1,9 +1,10 @@
 import type { Play } from '../backend/play.ts';
 import { el, label } from './dom.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const ELSEWHERE_CARD = {
-  text: 'This character was opened in another tab or on another device.',
-  action: 'Play here instead',
+  text: key('This character was opened in another tab or on another device.'),
+  action: key('Play here instead'),
   shownClass: 'on',
 } as const;
 
@@ -17,10 +18,10 @@ export function watchElsewhere(hud: HTMLElement, play: Play, playHere: () => voi
   card.setAttribute('role', 'alertdialog');
   card.setAttribute('aria-hidden', 'true');
   const panel: HTMLDivElement = el('div', 'elsewhere-panel', card);
-  label('elsewhere-text', ELSEWHERE_CARD.text, panel);
+  label('elsewhere-text', t(ELSEWHERE_CARD.text), panel);
   const button: HTMLButtonElement = el('button', 'elsewhere-here', panel);
   button.type = 'button';
-  button.textContent = ELSEWHERE_CARD.action;
+  button.textContent = t(ELSEWHERE_CARD.action);
   button.tabIndex = -1;
   button.addEventListener('click', (): void => {
     button.disabled = true;

@@ -1,6 +1,7 @@
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { piecesHolding } from '../../sim/world/count.ts';
 import { clamp01, el, setClass, setText } from './dom.ts';
+import { tn } from '../../sim/text/translate.ts';
 
 const BOSS_PIECES = {
   step: 0.004,
@@ -42,7 +43,7 @@ export function piecesCaption(readings: readonly PieceReading[]): string {
   const names: string[] = [];
   for (const reading of readings) if (!names.includes(reading.name)) names.push(reading.name);
   const standing: number = readings.filter((reading: PieceReading): boolean => reading.standing).length;
-  return names.length === 0 ? '' : `${names.join(' · ')} · ${standing} left`;
+  return names.length === 0 ? '' : tn('{names} · {count} left', '{names} · {count} left', standing, { names: names.join(' · ') });
 }
 
 export function createBossPieces(parent: HTMLElement): BossPieces {

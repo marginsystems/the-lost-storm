@@ -4,11 +4,12 @@ import type { WorldEvent } from '../../sim/world/types.ts';
 import type { HudContext } from './context.ts';
 import { el, retrigger, setAttr, setText } from './dom.ts';
 import { promptText, use } from './prompts.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const DIALOGUE_BOX = {
-  next: 'continue',
-  last: 'close',
-  again: 'Hear it again',
+  next: key('continue'),
+  last: key('close'),
+  again: key('Hear it again'),
   swapMs: 260,
   voicedFloorMs: 300,
   voiceBeatMs: 450,
@@ -18,7 +19,7 @@ const DIALOGUE_BOX = {
 } as const;
 
 export function dialogueHint(last: boolean, touch: boolean): string {
-  return promptText(touch, use(last ? DIALOGUE_BOX.last : DIALOGUE_BOX.next));
+  return promptText(touch, use(t(last ? DIALOGUE_BOX.last : DIALOGUE_BOX.next)));
 }
 
 export function autoAdvanceDelayMs(line: string, voicedMs: number): number {
@@ -50,7 +51,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
   dismiss.type = 'button';
   dismiss.tabIndex = -1;
   dismiss.textContent = '\u00d7';
-  dismiss.setAttribute('aria-label', 'Close dialogue');
+  dismiss.setAttribute('aria-label', t('Close dialogue'));
   const text: HTMLDivElement = el('div', 'dialogue-text', element);
   const foot: HTMLDivElement = el('div', 'dialogue-foot', element);
   const nav: HTMLDivElement = el('div', 'dialogue-nav', foot);
@@ -60,7 +61,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
   const hint: HTMLDivElement = el('div', 'dialogue-hint', foot);
   again.type = 'button';
   again.tabIndex = -1;
-  again.textContent = DIALOGUE_BOX.again;
+  again.textContent = t(DIALOGUE_BOX.again);
   let open: boolean = false;
   let swap: number | null = null;
   let auto: number | null = null;
@@ -90,7 +91,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
         button.type = 'button';
         button.tabIndex = -1;
         button.textContent = String(index + 1);
-        button.setAttribute('aria-label', `Line ${index + 1}`);
+        button.setAttribute('aria-label', t('Line {number}', { number: index + 1 }));
         button.addEventListener('pointerdown', (event: PointerEvent): void => {
           event.stopPropagation();
           event.preventDefault();

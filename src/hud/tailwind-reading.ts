@@ -3,6 +3,7 @@ import type { TailwindState } from '../../sim/world/tailwind-types.ts';
 import type { Spring } from './character-spring.ts';
 import { springTo, stepSpring } from './character-spring.ts';
 import { clamp01 } from './dom.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export const TAILWIND_METER = {
   endHold: 2.8,
@@ -53,8 +54,8 @@ export function createTailwindMeter(): TailwindMeterState {
 
 export function windfallText(xp: number, gold: number): string {
   const parts: string[] = [];
-  if (gold > 0) parts.push(`+${gold} gold`);
-  if (xp > 0) parts.push(`+${xp} experience`);
+  if (gold > 0) parts.push(t('+{gold} gold', { gold }));
+  if (xp > 0) parts.push(t('+{xp} experience', { xp }));
   return parts.join('  ');
 }
 

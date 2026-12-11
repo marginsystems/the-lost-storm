@@ -3,6 +3,7 @@ import { describeEmpoweredMod } from '../../sim/stat-text.ts';
 import { groupOfKind, placeBound, weaponGroup } from '../../sim/weapons.ts';
 import { el, label } from './dom.ts';
 import { iconSvg } from './icons.ts';
+import { key, listText, t } from '../../sim/text/translate.ts';
 
 export function baseFamily(content: Content, base: ItemBaseDef | null): WeaponGroup | null {
   return base === null || base.weaponKind === null ? null : groupOfKind(content, base.weaponKind);
@@ -12,12 +13,14 @@ export function placeFamily(content: Content, node: SkillTreeNodeDef): WeaponGro
   return node.weapon === null || !placeBound(node) ? null : weaponGroup(content, node.weapon);
 }
 
-export const ANY_WEAPON_LINE: string = 'Works with any weapon';
+export const ANY_WEAPON_LINE: string = key('Works with any weapon');
 
 export function strongerLine(content: Content, empowerment: SkillEmpowerment | null): string | null {
   if (empowerment === null) return null;
   const group: WeaponGroup | null = weaponGroup(content, empowerment.weapon);
-  return group === null ? null : `Stronger with ${group.needs}: ${empowerment.mods.map(describeEmpoweredMod).join(', ')}`;
+  if (group === null) return null;
+  const mods: readonly string[] = empowerment.mods.map(describeEmpoweredMod);
+  return t('Stronger with {needs}: {mods}', { needs: group.needs, mods: listText(mods) });
 }
 
 function placeSkills(content: Content, node: SkillTreeNodeDef): SkillDef[] {
@@ -31,7 +34,7 @@ function placeSkills(content: Content, node: SkillTreeNodeDef): SkillDef[] {
 export function placeWeaponLine(content: Content, node: SkillTreeNodeDef): string {
   const empowerment: SkillEmpowerment | null = placeSkills(content, node).find((skill: SkillDef): boolean => skill.empowered !== null)?.empowered ?? null;
   const group: WeaponGroup | null = empowerment === null ? null : weaponGroup(content, empowerment.weapon);
-  return group === null ? ANY_WEAPON_LINE : `${ANY_WEAPON_LINE} · stronger with ${group.needs}`;
+  return group === null ? t(ANY_WEAPON_LINE) : t('Works with any weapon · stronger with {needs}', { needs: group.needs });
 }
 
 export function familyArm(content: Content, group: WeaponGroup): string {
@@ -39,11 +42,11 @@ export function familyArm(content: Content, group: WeaponGroup): string {
 }
 
 export function familyLine(content: Content, group: WeaponGroup): string {
-  return `${group.name} · ${familyArm(content, group)} skills are stronger with it`;
+  return t('{family} · {path} skills are stronger with it', { family: group.name, path: familyArm(content, group) });
 }
 
 export function needLine(group: WeaponGroup): string {
-  return `Needs ${group.needs}: ${group.holds}`;
+  return t('Needs {needs}: {holds}', { needs: group.needs, holds: group.holds });
 }
 
 export function pathFamily(content: Content, path: string): WeaponGroup | null {

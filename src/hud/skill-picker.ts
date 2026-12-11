@@ -12,6 +12,7 @@ import { iconSvg } from './icons.ts';
 import { promptText, use } from './prompts.ts';
 import { attachTooltip } from './tooltip.ts';
 import { slotAction } from '../settings/bindings.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export interface SkillPicker {
   readonly element: HTMLElement;
@@ -23,10 +24,10 @@ export interface SkillPicker {
 
 const CLEAR = {
   pointerBinding: 'mouse_left',
-  pointerName: 'Move only',
-  keyName: 'Empty',
-  pointerLine: 'A left click only moves, talks, opens and picks up. It never attacks.',
-  keyLine: 'The key does nothing until you choose a skill for it.',
+  pointerName: key('Move only'),
+  keyName: key('Empty'),
+  pointerLine: key('A left click only moves, talks, opens and picks up. It never attacks.'),
+  keyLine: key('The key does nothing until you choose a skill for it.'),
 } as const;
 
 interface Choice {
@@ -43,14 +44,14 @@ export function skillDetails(skill: SkillDef, sub: string, unlock: number | null
   label('tip-title', skill.name, root);
   label('tip-sub', sub, root);
   label('tip-line', skill.description, root);
-  if (skill.delivery.type === 'area' && skill.delivery.fork !== undefined && skill.delivery.fork.length > 0) label('tip-line', `Splits on the first enemy hit into two ${skill.delivery.fork.length} m burning seams.`, root);
+  if (skill.delivery.type === 'area' && skill.delivery.fork !== undefined && skill.delivery.fork.length > 0) label('tip-line', t('Splits on the first enemy hit into two {length} m burning seams.', { length: skill.delivery.fork.length }), root);
   el('div', 'tip-sep', root);
   const press: string | null = pressLine(skill.press);
   if (press !== null) label('tip-line tip-press', press, root);
-  if (skill.manaCost > 0) label('tip-line cost', skill.press?.type === 'channel' ? `Mana cost: ${skill.manaCost} per pulse` : `Mana cost: ${skill.manaCost}`, root);
-  if (skill.delivery.type === 'area' && skill.delivery.aura !== null) label('tip-line', `Aura duration: ${skill.delivery.duration.toFixed(1)}s`, root);
-  if (skill.cooldown > 0) label('tip-line', `Cooldown: ${skill.cooldown.toFixed(1)}s`, root);
-  if (unlock !== null) label('tip-line locked', `Learned at level ${unlock}`, root);
+  if (skill.manaCost > 0) label('tip-line cost', skill.press?.type === 'channel' ? t('Mana cost: {cost} per pulse', { cost: skill.manaCost }) : t('Mana cost: {cost}', { cost: skill.manaCost }), root);
+  if (skill.delivery.type === 'area' && skill.delivery.aura !== null) label('tip-line', t('Aura duration: {seconds}s', { seconds: skill.delivery.duration.toFixed(1) }), root);
+  if (skill.cooldown > 0) label('tip-line', t('Cooldown: {seconds}s', { seconds: skill.cooldown.toFixed(1) }), root);
+  if (unlock !== null) label('tip-line locked', t('Learned at level {level}', { level: unlock }), root);
   if (stronger !== null) label('tip-line stronger', stronger, root);
   return root;
 }
@@ -61,16 +62,16 @@ export function pointerSlotOf(context: HudContext, slot: number): boolean {
 
 export function clearDetails(pointer: boolean, sub: string): HTMLElement {
   const root: HTMLDivElement = el('div', 'tip', null);
-  label('tip-title', pointer ? CLEAR.pointerName : CLEAR.keyName, root);
+  label('tip-title', t(pointer ? CLEAR.pointerName : CLEAR.keyName), root);
   label('tip-sub', sub, root);
-  label('tip-line', pointer ? CLEAR.pointerLine : CLEAR.keyLine, root);
+  label('tip-line', t(pointer ? CLEAR.pointerLine : CLEAR.keyLine), root);
   return root;
 }
 
 export function createSkillPicker(parent: HTMLElement, context: HudContext, track: (element: HTMLElement) => void): SkillPicker {
   const element: HTMLDivElement = el('div', 'skill-picker', parent);
   track(element);
-  label('skill-picker-title', 'Choose a skill', element);
+  label('skill-picker-title', t('Choose a skill'), element);
   const grid: HTMLDivElement = el('div', 'skill-picker-grid', element);
   const choices: Choice[] = [];
   let slot: number | null = null;
@@ -79,8 +80,8 @@ export function createSkillPicker(parent: HTMLElement, context: HudContext, trac
   const clear: HTMLButtonElement = el('button', 'skill-choice skill-clear', grid);
   clear.type = 'button';
   el('span', 'skill-clear-mark', clear);
-  const clearName: HTMLDivElement = label('skill-clear-name', CLEAR.keyName, clear);
-  attachTooltip(context.tooltip, clear, (): HTMLElement | null => (slot === null ? null : clearDetails(pointerSlotOf(context, slot), promptText(context.api.touch, use('empty this slot')))));
+  const clearName: HTMLDivElement = label('skill-clear-name', t(CLEAR.keyName), clear);
+  attachTooltip(context.tooltip, clear, (): HTMLElement | null => (slot === null ? null : clearDetails(pointerSlotOf(context, slot), promptText(context.api.touch, use(t('empty this slot'))))));
   clear.addEventListener('click', (event: MouseEvent): void => {
     event.stopPropagation();
     if (slot === null) return;
@@ -97,7 +98,7 @@ export function createSkillPicker(parent: HTMLElement, context: HudContext, trac
     label('skill-choice-level', `${entry.level}`, root);
     const choice: Choice = { root, icon, entry, skill, shown: skill, state: '' };
     attachTooltip(context.tooltip, root, (): HTMLElement => {
-      const details: HTMLElement = skillDetails(choice.shown, choice.state === 'locked' ? 'Not yet learned' : promptText(context.api.touch, use('place it in this slot')), choice.state === 'locked' ? entry.level : null, strongerLine(content, empoweredBy(choice.shown, skill)));
+      const details: HTMLElement = skillDetails(choice.shown, choice.state === 'locked' ? t('Not yet learned') : promptText(context.api.touch, use(t('place it in this slot'))), choice.state === 'locked' ? entry.level : null, strongerLine(content, empoweredBy(choice.shown, skill)));
       appendForms(details, content, skill, context.api.world.player.wielding);
       return details;
     });
@@ -139,7 +140,7 @@ export function createSkillPicker(parent: HTMLElement, context: HudContext, trac
     refresh(player: PlayerState): void {
       if (slot === null) return;
       const current: string | null = player.bar[slot] ?? null;
-      setText(clearName, pointerSlotOf(context, slot) ? CLEAR.pointerName : CLEAR.keyName, true);
+      setText(clearName, t(pointerSlotOf(context, slot) ? CLEAR.pointerName : CLEAR.keyName), true);
       setClass(clear, 'current', current === null);
       const reform: boolean = formsOf !== player.skills;
       formsOf = player.skills;

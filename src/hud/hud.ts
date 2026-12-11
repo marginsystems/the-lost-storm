@@ -104,7 +104,8 @@ import { chromeHidden } from './overlay-core.ts';
 import { createCloseButton } from './close-button.ts';
 import type { OverlayId } from './overlay-table.ts';
 import type { OverlayManager } from './overlays.ts';
-import { openWith, promptText, use } from './prompts.ts';
+import { promptText, use } from './prompts.ts';
+import { key, t } from '../../sim/text/translate.ts';
 import tradeCss from './trade.css?inline';
 import runTableCss from './run-table.css?inline';
 import auctionCss from './auction.css?inline';
@@ -127,7 +128,7 @@ import volumeCss from './volume.css?inline';
 import { createFeedbackButton } from './feedback-button.ts';
 import { createVolumeButton } from './volume-panel.ts';
 
-const GROUND_HINT: string = 'pick up';
+const GROUND_HINT: string = key('pick up');
 
 const HUD_WARM = {
   retryFrames: 45,
@@ -141,10 +142,10 @@ const PANEL_OVERLAY: Readonly<Record<HudPanel, OverlayId>> = {
 };
 
 const PANEL_NAME: Readonly<Record<HudPanel, string>> = {
-  inventory: 'Inventory',
-  character: 'Character',
-  tree: 'Skill Tree',
-  map: 'Map',
+  inventory: key('Inventory'),
+  character: key('Character'),
+  tree: key('Skill Tree'),
+  map: key('Map'),
 };
 
 
@@ -232,7 +233,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     const view: PanelView = panels[panel];
     const id: OverlayId = PANEL_OVERLAY[panel];
     if (panel !== 'tree') {
-      createCloseButton(view.element, PANEL_NAME[panel], (): void => {
+      createCloseButton(view.element, t(PANEL_NAME[panel]), (): void => {
         overlays.send({ type: 'close', id });
       });
     }
@@ -277,17 +278,17 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   let playerTrade: PlayerTradeMount | null = null;
   let party: PartyMount | null = null;
   for (const view of trade.panels) {
-    createCloseButton(view.element, 'Trade', (): void => {
+    createCloseButton(view.element, t('Trade'), (): void => {
       overlays.send({ type: 'close', id: 'trade' });
     });
   }
 
   const keyOf = (action: ActionId): string => api.settings.keys().labelOf(action);
-  buttons.inventory = createMenuButton(row, 'inventory', 'Inventory', keyOf('inventory'), (): void => fromRow((): void => toggle('inventory')), track);
-  buttons.character = createMenuButton(row, 'character', 'Character', keyOf('character'), (): void => fromRow((): void => toggle('character')), track);
+  buttons.inventory = createMenuButton(row, 'inventory', t(PANEL_NAME.inventory), keyOf('inventory'), (): void => fromRow((): void => toggle('inventory')), track);
+  buttons.character = createMenuButton(row, 'character', t(PANEL_NAME.character), keyOf('character'), (): void => fromRow((): void => toggle('character')), track);
   const skillBar: SkillBar = createSkillBar(row, context, track);
-  buttons.tree = createMenuButton(row, 'tree', 'Skill Tree', keyOf('tree'), (): void => fromRow((): void => toggle('tree')), track);
-  buttons.map = createMenuButton(row, 'map', 'Map', keyOf('map'), (): void => fromRow((): void => toggle('map')), track);
+  buttons.tree = createMenuButton(row, 'tree', t(PANEL_NAME.tree), keyOf('tree'), (): void => fromRow((): void => toggle('tree')), track);
+  buttons.map = createMenuButton(row, 'map', t(PANEL_NAME.map), keyOf('map'), (): void => fromRow((): void => toggle('map')), track);
   const corner: HTMLDivElement = createVolumeButton(row, api.audio, track, (): void => fromRow((): void => api.openSettings('sound')));
   const feedback: (() => void) | null = api.feedback;
   if (feedback !== null) createFeedbackButton(corner, track, (): void => fromRow(feedback));
@@ -410,7 +411,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             barks.clear();
             break;
           case 'checkpoint':
-            if (event.hero === api.world.player.id) banners.show('Checkpoint', null, 'checkpoint');
+            if (event.hero === api.world.player.id) banners.show(t('Checkpoint'), null, 'checkpoint');
             break;
           case 'armed': {
             const armed: ArmedLine = armedLine(api.world.content, event.group, event.base, event.where);
@@ -433,21 +434,21 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'act_ended': {
             if (event.hero !== api.world.player.id) break;
             const act: ActDef | undefined = api.world.content.world.acts.find((candidate: ActDef): boolean => candidate.id === event.act);
-            if (act !== undefined) banners.show(`${act.title} complete`, act.end?.line ?? null, 'act');
+            if (act !== undefined) banners.show(t('{act} complete', { act: act.title }), act.end?.line ?? null, 'act');
             break;
           }
           case 'flags_changed':
           case 'triggered':
             break;
           case 'waypoint_unlocked':
-            if (event.hero === api.world.player.id) banners.show('Waypoint', `${openWith(api.touch, 'map', keyOf('map'))} to travel between waypoints`, 'checkpoint');
+            if (event.hero === api.world.player.id) banners.show(t('Waypoint'), api.touch ? t('Open the map from the top bar to travel between waypoints') : t('Open the map with {key} to travel between waypoints', { key: keyOf('map') }), 'checkpoint');
             break;
           case 'exit_locked':
             notices.say(event.hint);
             break;
           case 'boss_defeated': {
             const def: MonsterDef | undefined = api.world.content.monsters.get(event.monster);
-            if (def !== undefined && event.heroes.includes(api.world.player.id)) banners.show(`${def.name} defeated`, event.firstFor.includes(api.world.player.id) ? 'First victory' : def.boss === null ? null : plateTitle(def.name, def.boss.title), 'boss');
+            if (def !== undefined && event.heroes.includes(api.world.player.id)) banners.show(t('{boss} defeated', { boss: def.name }), event.firstFor.includes(api.world.player.id) ? t('First victory') : def.boss === null ? null : plateTitle(def.name, def.boss.title), 'boss');
             break;
           }
           case 'bark':
@@ -460,16 +461,16 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'skill_unlocked':
             if (event.hero !== api.world.player.id) break;
             if (event.slot !== null) skillBar.learned(event.slot);
-            banners.show(api.world.content.skills.get(event.skill)?.name ?? event.skill, event.slot === null ? 'New skill · bar full' : 'New skill', 'quest');
+            banners.show(api.world.content.skills.get(event.skill)?.name ?? event.skill, event.slot === null ? t('New skill · bar full') : t('New skill'), 'quest');
             break;
           case 'level_up':
             if (event.hero !== api.world.player.id) break;
-            banners.show(`LEVEL ${event.level}`, 'Skill point gained', 'level');
+            banners.show(t('LEVEL {level}', { level: event.level }), t('Skill point gained'), 'level');
             refreshOpen('character');
             break;
           case 'chart_point':
             if (event.hero !== api.world.player.id) break;
-            if (event.source !== 'level' && !hints.teaches('skill_point')) notices.say(`${openWith(api.touch, 'skill tree', keyOf('tree'))} to choose a place`);
+            if (event.source !== 'level' && !hints.teaches('skill_point')) notices.say(api.touch ? t('Open the skill tree from the top bar to choose a place') : t('Open the skill tree with {key} to choose a place', { key: keyOf('tree') }));
             refreshOpen('tree');
             break;
           case 'notice':
@@ -566,7 +567,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     showGroundItem(item: ItemInstance, x: number, y: number): void {
       const slot: ItemSlot | null = slotOf(api.world.content, item);
       const equipped: ItemInstance | null = slot === null ? null : api.world.player.equipped[slot];
-      tooltip.show(itemTooltip(api, item, equipped, promptText(api.touch, use(GROUND_HINT))), x, y, null);
+      tooltip.show(itemTooltip(api, item, equipped, promptText(api.touch, use(t(GROUND_HINT)))), x, y, null);
     },
     moveGroundItem(x: number, y: number): void {
       tooltip.move(x, y);

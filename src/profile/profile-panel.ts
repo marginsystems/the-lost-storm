@@ -222,7 +222,7 @@ export function createProfilePanel(deps: ProfilePanelDeps): ProfilePanel {
     return true;
   };
 
-  createCloseButton(sheet, 'profile', (): void => {
+  createCloseButton(sheet, t('profile'), (): void => {
     close();
   });
 

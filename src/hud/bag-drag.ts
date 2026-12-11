@@ -1,8 +1,10 @@
+import { key, t } from '../../sim/text/translate.ts';
+
 export const BAG_DRAG = {
   slop: 6,
   reach: 6,
   settleMs: 520,
-  dropWord: 'Drop',
+  dropWord: key('Drop'),
 } as const;
 
 export interface Box {
@@ -106,7 +108,7 @@ export function attachBagDrag(options: BagDragOptions): BagDragHandle {
     ghost.appendChild(copy);
     const word: HTMLDivElement = document.createElement('div');
     word.className = 'bag-drag-word';
-    word.textContent = BAG_DRAG.dropWord;
+    word.textContent = t(BAG_DRAG.dropWord);
     ghost.appendChild(word);
     root.appendChild(ghost);
     dragging = { pointer: from.pointer, ghost, grabX: from.x - box.left, grabY: from.y - box.top };

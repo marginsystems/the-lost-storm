@@ -9,6 +9,7 @@ import type { QuestPin } from '../../sim/world/quest-pins.ts';
 import type { GroundItem, MomentState, World } from '../../sim/world/types.ts';
 import type { MapMatrix, MapPoint, MapRadii } from './projection.ts';
 import { edgeMark, headingOnMap, mapRadii, toMap } from './projection.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const MARKS = {
   hero: 7,
@@ -49,7 +50,7 @@ export const MARKS = {
   placeLabelSize: 6,
   placeLabelGap: 1.6,
   placeLabelColour: '#efe6d6',
-  waypointLabel: 'Waypoint',
+  waypointLabel: key('Waypoint'),
 } as const;
 
 export interface MarkOptions {
@@ -243,7 +244,7 @@ export function drawMarks(context: CanvasRenderingContext2D, matrix: MapMatrix, 
     const at: MapPoint = toMap(matrix, waypoint.x, waypoint.z);
     if (placeShown(at, options, MARKS.waypoint * unit)) {
       diamond(context, at, MARKS.waypoint * unit, MARKS.waypointColour);
-      if (options.labels) placeLabel(context, at, MARKS.waypoint * unit, 'above', MARKS.waypointLabel, options);
+      if (options.labels) placeLabel(context, at, MARKS.waypoint * unit, 'above', t(MARKS.waypointLabel), options);
     } else if (options.labels) pointTo(context, at, options, MARKS.waypointColour);
   }
   for (const moment of world.moments) drawMoment(context, matrix, world, moment);

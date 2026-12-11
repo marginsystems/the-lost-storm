@@ -7,6 +7,7 @@ import { monsterInfo, rankPlate, reusedPhrases } from './monster-info.ts';
 import type { MonsterInfo, MonsterLine, RankPlate } from './monster-info.ts';
 import { NO_INFO, stepInfo } from './target-info.ts';
 import type { InfoState, InfoStep } from './target-info.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export const TARGET_BAR = {
   step: 0.002,
@@ -136,7 +137,7 @@ export function createTargetBar(root: HTMLElement): TargetBar {
         shownSummary = current.said;
         showPhrases(summary, current.parts, sizes);
       }
-      setText(level, `Level ${target.level}`, false);
+      setText(level, t('Level {level}', { level: target.level }), false);
       const ratio: number = Math.round(clamp01(target.life / target.maxLife) / TARGET_BAR.step) * TARGET_BAR.step;
       if (ratio === shownRatio) return;
       shownRatio = ratio;

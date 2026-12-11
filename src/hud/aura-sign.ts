@@ -5,6 +5,7 @@ import type { Spring } from './character-spring.ts';
 import { springTo, stepSpring } from './character-spring.ts';
 import { clamp01, el, setClass, setText, setVar } from './dom.ts';
 import { iconSvg } from './icons.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export const AURA_SIGN = {
   longestFrame: 0.1,
@@ -39,7 +40,7 @@ export function createAuraSignState(): AuraSignState {
 }
 
 function secondsLeft(timeLeft: number): string {
-  return `${Math.max(0, Math.ceil(timeLeft))}s`;
+  return t('{seconds}s', { seconds: Math.max(0, Math.ceil(timeLeft)) });
 }
 
 function fuseOf(reading: AuraReading): number {

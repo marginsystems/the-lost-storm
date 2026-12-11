@@ -2,6 +2,7 @@ import type { Content, ItemSlot, ModOp, StatId } from './content/types.ts';
 import { ITEM_STATS } from './content/types.ts';
 import { itemMods, slotOf } from './items.ts';
 import { describeMod, isRatio, roundStat, statLabel } from './stat-text.ts';
+import { t } from './text/translate.ts';
 import type { ItemInstance } from './world/types.ts';
 
 export interface ReadingRow {
@@ -60,7 +61,7 @@ function totals(content: Content, item: ItemInstance | null): Map<string, Total>
 function signed(stat: StatId, op: ModOp, value: number): string {
   const sign: string = value < 0 ? '−' : '+';
   const size: number = Math.abs(value);
-  return isRatio(stat, op) ? `${sign}${Math.round(size * 100)}%` : `${sign}${size}`;
+  return isRatio(stat, op) ? t('{sign}{amount}%', { sign, amount: Math.round(size * 100) }) : t('{sign}{amount}', { sign, amount: size });
 }
 
 function row(stat: StatId, op: ModOp, value: number, other: number | null, named: boolean): ReadingRow {

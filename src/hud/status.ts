@@ -5,6 +5,7 @@ import type { XpReduction } from '../../sim/content/types.ts';
 import type { NoticeReason, PlayerState, World } from '../../sim/world/types.ts';
 import { clamp01, el, setText } from './dom.ts';
 import { reducedLine } from './xp-note.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const STATUS = {
   noticeMs: 1800,
@@ -13,22 +14,22 @@ const STATUS = {
 } as const;
 
 const NOTICE_TEXT: Readonly<Record<NoticeReason, string>> = {
-  wrong_weapon: 'Needs another weapon',
-  wall_full: 'Wall at maximum length',
-  no_mana: 'Not enough mana',
-  on_cooldown: 'Not ready yet',
-  inventory_full: 'Inventory is full',
-  flask_empty: 'The flask is empty',
-  life_full: 'Life is already full',
-  mana_full: 'Mana is already full',
-  no_gold: 'Not enough gold',
-  stash_full: 'Stash is full',
-  legendary_limit: 'Three Legendary items are already worn',
-  portal_town: 'No way opens from here',
-  portal_boss: 'The fight holds the way shut',
-  unidentified: 'It has to be identified before it can be worn',
-  run_refused: 'That descent cannot be set',
-  duel_gear: 'Your gear is set aside for the duel',
+  wrong_weapon: key('Needs another weapon'),
+  wall_full: key('Wall at maximum length'),
+  no_mana: key('Not enough mana'),
+  on_cooldown: key('Not ready yet'),
+  inventory_full: key('Inventory is full'),
+  flask_empty: key('The flask is empty'),
+  life_full: key('Life is already full'),
+  mana_full: key('Mana is already full'),
+  no_gold: key('Not enough gold'),
+  stash_full: key('Stash is full'),
+  legendary_limit: key('Three Legendary items are already worn'),
+  portal_town: key('No way opens from here'),
+  portal_boss: key('The fight holds the way shut'),
+  unidentified: key('It has to be identified before it can be worn'),
+  run_refused: key('That descent cannot be set'),
+  duel_gear: key('Your gear is set aside for the duel'),
 };
 
 export interface Notices {
@@ -63,7 +64,7 @@ export function createNotices(parent: HTMLElement): Notices {
     element,
     say,
     show(reason: NoticeReason): void {
-      say(NOTICE_TEXT[reason]);
+      say(t(NOTICE_TEXT[reason]));
     },
   };
 }
@@ -115,10 +116,10 @@ export function createSurgeStatus(parent: HTMLElement): WorldStatus {
         surging = inSurgeZone;
         element.classList.toggle('visible', inSurgeZone);
       }
-      if (inSurgeZone) setText(surge, `Surge ${world.surge}`, true);
+      if (inSurgeZone) setText(surge, t('Surge {surge}', { surge: world.surge }), true);
       const timer: number | null = world.surgeTimer;
       const active: boolean = timer !== null;
-      if (timer !== null) setText(gather, `The storm gathers… ${Math.max(0, Math.ceil(timer))}`, true);
+      if (timer !== null) setText(gather, t('The storm gathers… {seconds}', { seconds: Math.max(0, Math.ceil(timer)) }), true);
       if (active !== gathering) {
         gathering = active;
         gather.classList.toggle('visible', active);

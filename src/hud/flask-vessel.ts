@@ -4,14 +4,24 @@ import type { FlaskCue, FlaskGauge, FlaskReading } from './flask-gauge.ts';
 import { flaskCue, flaskGauge, flaskTicks, sameGauge } from './flask-gauge.ts';
 import type { FlaskArt, FlaskLayer } from './flask-glass.ts';
 import { buildFlaskArt, liquidTop } from './flask-glass.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const VESSEL = {
   scale: 6,
   refusedMs: 220,
   percent: 100,
   markGlyph: '!',
-  markWords: ', upgrade ready at the Warden Trader',
 } as const;
+
+interface VesselLines {
+  readonly plain: string;
+  readonly marked: string;
+}
+
+const VESSEL_LINES: Readonly<Record<FlaskResource, VesselLines>> = {
+  life: { plain: key('Life flask, {uses} of {max} uses'), marked: key('Life flask, {uses} of {max} uses, upgrade ready at the Warden Trader') },
+  mana: { plain: key('Mana flask, {uses} of {max} uses'), marked: key('Mana flask, {uses} of {max} uses, upgrade ready at the Warden Trader') },
+};
 
 interface PreparedArt {
   readonly art: FlaskArt;
@@ -51,17 +61,18 @@ function artKey(resource: FlaskResource, reading: FlaskReading): string {
 
 function artFor(resource: FlaskResource, reading: FlaskReading): PreparedArt {
   const ticks: readonly number[] = flaskTicks(reading.maxCharges, reading.chargesPerUse);
-  const key: string = artKey(resource, reading);
-  const known: PreparedArt | undefined = prepared.get(key);
+  const artId: string = artKey(resource, reading);
+  const known: PreparedArt | undefined = prepared.get(artId);
   if (known !== undefined) return known;
   const art: FlaskArt = buildFlaskArt(resource, ticks, VESSEL.scale);
   const made: PreparedArt = { art, mask: maskOf(art.inner) };
-  prepared.set(key, made);
+  prepared.set(artId, made);
   return made;
 }
 
 function describe(resource: FlaskResource, gauge: FlaskGauge, marked: boolean): string {
-  return `${resource === 'life' ? 'Life' : 'Mana'} flask, ${gauge.uses} of ${gauge.maxUses} uses${marked ? VESSEL.markWords : ''}`;
+  const lines: VesselLines = VESSEL_LINES[resource];
+  return t(marked ? lines.marked : lines.plain, { uses: gauge.uses, max: gauge.maxUses });
 }
 
 interface Drawn {
@@ -94,7 +105,7 @@ export function createVessel(parent: HTMLElement, resource: FlaskResource, keyed
   const mark: HTMLElement = el('em', 'fv-mark', root);
   mark.textContent = VESSEL.markGlyph;
   mark.setAttribute('aria-hidden', 'true');
-  const key: HTMLSpanElement | null = keyed ? el('span', 'fv-key', root) : null;
+  const keyNode: HTMLSpanElement | null = keyed ? el('span', 'fv-key', root) : null;
   el('i', 'fv-bar', root);
   root.classList.toggle('fv-keyed', keyed);
   let shown: FlaskGauge | null = null;
@@ -126,7 +137,7 @@ export function createVessel(parent: HTMLElement, resource: FlaskResource, keyed
       return cue;
     },
     setKey(text: string, animate: boolean): void {
-      if (key !== null) setText(key, text, animate);
+      if (keyNode !== null) setText(keyNode, text, animate);
     },
     setMark(on: boolean): void {
       if (on === marked) return;
