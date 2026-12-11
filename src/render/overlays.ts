@@ -29,6 +29,7 @@ import type { WorldTag } from './world-tag.ts';
 import { createFloatingNumbers, type FloatingNumbers } from './floating-numbers.ts';
 import { placeKey, zonePlaces } from '../../sim/content/markers.ts';
 import type { NumberKind } from './number-crowd.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const OVERLAYS = {
   pinGlyph: '!',
@@ -54,7 +55,7 @@ export const OVERLAYS = {
   hudReadSeconds: 0.25,
   waypointId: 'waypoint',
   station: { prefix: 'station:', lift: 1.65 },
-  waypointName: 'Waypoint',
+  waypointName: key('Waypoint'),
 } as const;
 
 interface LootLabel {
@@ -325,7 +326,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     const element: HTMLDivElement = document.createElement('div');
     element.className = 'exit-label waypoint';
     const inner: HTMLSpanElement = document.createElement('span');
-    inner.textContent = OVERLAYS.waypointName;
+    inner.textContent = t(OVERLAYS.waypointName);
     element.append(inner);
     element.addEventListener('pointerdown', (event: PointerEvent): void => {
       event.preventDefault();

@@ -42,7 +42,7 @@ void test('the end names the winner, both falling, or the clock', (): void => {
   assert.equal(duelVerdict(duelLives('match-first0', [seat(0, 100, 'died'), seat(0, 100, 'died')])), 'Both fell');
   assert.equal(duelVerdict(duelLives('match-first0', [seat(40, 100, 'timeout'), seat(70, 100, 'timeout')])), 'No winner, time ran out');
   const ended: LifeRow[] = duelLives('match-first0', [seat(60, 100, 'won'), seat(0, 100, 'died')]);
-  assert.deepEqual(ended.map((row: LifeRow): string => row.result), ['Wins', 'Down']);
+  assert.deepEqual(ended.map((row: LifeRow): string => row.result), ['Wins', 'Fallen']);
   assert.deepEqual(ended.map((row: LifeRow): string => row.standing), ['won', 'down']);
   assert.equal(duelVerdict([]), null);
 });

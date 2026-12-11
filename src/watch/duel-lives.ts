@@ -42,7 +42,7 @@ function sideOf(seat: number, first: number): number {
 
 const STANDING_OF: Readonly<Record<ArenaOutcome, LifeStanding>> = { running: 'fighting', won: 'won', died: 'down', timeout: 'time' };
 
-const RESULT_OF: Readonly<Record<LifeStanding, string>> = { fighting: '', won: key('Wins'), down: key('Down'), time: key('Time') };
+const RESULT_OF: Readonly<Record<LifeStanding, string>> = { fighting: '', won: key('Wins'), down: key('Fallen'), time: key('Out of time') };
 
 function fractionOf(seat: SeatLife): number {
   if (!(seat.maxLife > 0) || !Number.isFinite(seat.life)) return 0;

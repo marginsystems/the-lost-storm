@@ -61,7 +61,7 @@
 
 .cs-cols {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0 14px;
 }
 
@@ -91,11 +91,14 @@
 }
 
 .cs-name {
+  min-width: 0;
   color: var(--text-dim);
-  white-space: nowrap;
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 
 .cs-value {
+  flex-shrink: 0;
   white-space: nowrap;
 }
 

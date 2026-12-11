@@ -2,7 +2,7 @@ import type { SkillDef } from '../../sim/content/types.ts';
 import { usable } from '../../sim/world/hud.ts';
 import type { Command, PlayerState } from '../../sim/world/types.ts';
 import { rowPress } from './row-press.ts';
-import { slotAction } from '../settings/bindings.ts';
+import { BINDING, slotAction } from '../settings/bindings.ts';
 import type { HudContext } from './context.ts';
 import { clamp01, el, label, pulseClass, setClass, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
@@ -38,8 +38,8 @@ export function shouldPulseReady(wasCooling: boolean | null, cooling: boolean, c
 }
 
 const KEY_GLYPHS: ReadonlyMap<string, string> = new Map<string, string>([
-  ['LMB', 'mouse_left'],
-  ['RMB', 'mouse_right'],
+  [BINDING.leftMouse, 'mouse_left'],
+  [BINDING.rightMouse, 'mouse_right'],
 ]);
 
 interface SlotView {
@@ -112,12 +112,14 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
     return true;
   };
 
-  const paintKey = (view: SlotView, key: string): void => {
+  const paintKey = (view: SlotView, index: number): void => {
+    const code: string = context.api.settings.keys().bindingsOf(slotAction(index))[0] ?? '';
+    const key: string = `${code} ${keyOf(index)}`;
     if (view.key === key) return;
     view.key = key;
-    const glyph: string | undefined = KEY_GLYPHS.get(key);
+    const glyph: string | undefined = KEY_GLYPHS.get(code);
     view.keyNode.classList.toggle('glyph', glyph !== undefined);
-    if (glyph === undefined) setText(view.keyNode, key, true);
+    if (glyph === undefined) setText(view.keyNode, keyOf(index), true);
     else view.keyNode.innerHTML = iconSvg(glyph);
   };
 
@@ -171,7 +173,7 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
     const badge: HTMLDivElement = el('div', 'slot-changes', root);
     const families: HTMLDivElement = el('div', 'slot-families', root);
     const view: SlotView = { root, icon, cost, cooldown, keyNode, badge, families, familyKey: '', key: null, skill: null, empty: null, iconId: '', angle: -1, cooling: null, dim: null };
-    paintKey(view, keyOf(index));
+    paintKey(view, index);
     attachTooltip(context.tooltip, root, (): HTMLElement | null => {
       if (picker.slot !== null) return null;
       if (view.skill === null) return emptyTooltip(context, index, keyOf(index));
@@ -214,7 +216,7 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
       if (view !== undefined) pulseClass(view.root, 'learned', SKILL_BAR.learnedMs);
     },
     refreshKeys(): void {
-      slots.forEach((view: SlotView, index: number): void => paintKey(view, keyOf(index)));
+      slots.forEach((view: SlotView, index: number): void => paintKey(view, index));
     },
     update(player: PlayerState): void {
       if (slots.length !== player.skills.length) {

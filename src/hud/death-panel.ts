@@ -4,6 +4,7 @@ import type { RespawnChoice, World } from '../../sim/world/types.ts';
 import { BACKDROPS } from '../dither/backdrops.ts';
 import type { DitherLayer } from '../dither/layer.ts';
 import { mountDither } from '../dither/layer.ts';
+import { keyLabel } from '../settings/bindings.ts';
 import { el, label, setText } from './dom.ts';
 import type { HudApi } from './hud-api.ts';
 import type { WorldStatus } from './status.ts';
@@ -21,7 +22,7 @@ interface ChoiceButton {
 }
 
 const CHOICES: readonly ChoiceButton[] = [
-  { choice: 'checkpoint', text: key('Return to checkpoint'), hint: key('Enter') },
+  { choice: 'checkpoint', text: key('Return to checkpoint'), hint: 'Enter' },
   { choice: 'town', text: key('Return to the fire'), hint: '' },
 ];
 
@@ -71,7 +72,7 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
     const button: HTMLButtonElement = el('button', 'death-button', actions);
     button.type = 'button';
     el('span', 'death-button-text', button).textContent = t(entry.text);
-    if (entry.hint !== '') el('span', 'death-button-hint', button).textContent = t(entry.hint);
+    if (entry.hint !== '') el('span', 'death-button-hint', button).textContent = keyLabel(entry.hint);
     button.addEventListener('click', (): void => {
       choose(entry.choice);
     });

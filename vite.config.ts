@@ -4,6 +4,7 @@ import type { ConfigEnv, Plugin, ResolvedConfig, ServerOptions, UserConfig } fro
 import { PORTAL, portalPage, portalTarget, swapModules } from './tools/portal.ts';
 import type { PortalTarget } from './tools/portal.ts';
 import { assetVersionDefine } from './tools/asset-versions.ts';
+import { devJsonImports } from './tools/dev-json-imports.ts';
 import links from './data/links.json' with { type: 'json' };
 import { readServerUrl } from './src/backend/server-url.ts';
 import { readLinks } from './src/launch/links.ts';
@@ -78,7 +79,7 @@ const PORTAL_PAGE: string = PORTAL.page.from;
 function siteConfig(): UserConfig {
   return {
     server: SERVER,
-    plugins: [guidePages(), siteFiles(), pageLinks(true), assetVersions()],
+    plugins: [guidePages(), siteFiles(), pageLinks(true), assetVersions(), devJsonImports()],
     build: {
       target: BUILD_TARGET,
       chunkSizeWarningLimit: CHUNK_WARNING_KB,

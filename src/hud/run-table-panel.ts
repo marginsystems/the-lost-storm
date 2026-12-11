@@ -10,7 +10,7 @@ import { key, t, tn } from '../../sim/text/translate.ts';
 const RUN_TABLE = {
   title: key('Descent Table'),
   role: key('Shape your next descent'),
-  levels: key('Level'),
+  levels: key('Depth'),
   conditions: key('Conditions'),
 } as const;
 

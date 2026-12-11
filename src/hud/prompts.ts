@@ -51,7 +51,3 @@ export function promptText(touch: boolean, ...prompts: readonly Prompt[]): strin
     })
     .join(words.join);
 }
-
-export function openWith(touch: boolean, panel: string, keyName: string): string {
-  return touch ? t('Open the {panel} from the top bar', { panel }) : t('Open the {panel} with {key}', { panel, key: keyName });
-}

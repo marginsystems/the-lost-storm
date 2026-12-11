@@ -5,6 +5,8 @@ export const HUD_FIT = {
   rowMinScale: 0.7,
   rowLabelled: 746,
   rowKeys: 534,
+  nameFits: 120,
+  nameCap: 180,
   rowSpill: 112,
   volumeInline: 58,
   barHeight: 108,
@@ -67,11 +69,16 @@ function corner(gauge: HudGauge): number {
   return HUD_FIT.edge + gauge.width + HUD_FIT.cornerGap;
 }
 
-function arrangements(gauge: HudGauge): readonly Arrangement[] {
+export function labelledRow(nameWidths: readonly number[]): number {
+  const spill: number = nameWidths.reduce((sum: number, width: number): number => sum + Math.max(0, Math.min(width, HUD_FIT.nameCap) - HUD_FIT.nameFits), 0);
+  return HUD_FIT.rowLabelled + spill;
+}
+
+function arrangements(gauge: HudGauge, rowLabelled: number): readonly Arrangement[] {
   const ends: number = corner(gauge) * 2;
   const low: number = Math.max(gauge.height, HUD_FIT.barHeight) + HUD_FIT.margin;
   return [
-    { labels: 'names', stacked: false, width: ends + HUD_FIT.rowLabelled + HUD_FIT.rowSpill, height: low },
+    { labels: 'names', stacked: false, width: ends + rowLabelled + HUD_FIT.rowSpill, height: low },
     { labels: 'keys', stacked: false, width: ends + HUD_FIT.rowKeys + HUD_FIT.rowSpill, height: low },
     { labels: 'keys', stacked: true, width: Math.max(ends, HUD_FIT.rowKeys + HUD_FIT.volumeInline), height: gauge.height + HUD_FIT.margin + HUD_FIT.stackGap + HUD_FIT.barHeight },
   ];
@@ -90,8 +97,8 @@ interface Choice {
   readonly scale: number;
 }
 
-function choose(width: number, height: number, gauge: HudGauge): Choice {
-  const options: Choice[] = arrangements(gauge).map((arrangement: Arrangement): Choice => ({ arrangement, scale: Math.min(1, scaleFor(arrangement, width, height)) }));
+function choose(width: number, height: number, gauge: HudGauge, rowLabelled: number): Choice {
+  const options: Choice[] = arrangements(gauge, rowLabelled).map((arrangement: Arrangement): Choice => ({ arrangement, scale: Math.min(1, scaleFor(arrangement, width, height)) }));
   const rows: Choice[] = options.filter((option: Choice): boolean => !option.arrangement.stacked);
   const whole: Choice | undefined = rows.find((option: Choice): boolean => option.scale >= 1);
   if (whole !== undefined) return whole;
@@ -120,8 +127,8 @@ export function hudBand(fit: HudFit, width: number, height: number, gauge: HudGa
   };
 }
 
-export function hudFit(width: number, height: number, gauge: HudGauge = GLOBE_GAUGE): HudFit {
-  const { arrangement, scale } = choose(width, height, gauge);
+export function hudFit(width: number, height: number, gauge: HudGauge = GLOBE_GAUGE, rowLabelled: number = HUD_FIT.rowLabelled): HudFit {
+  const { arrangement, scale } = choose(width, height, gauge, rowLabelled);
   const rounded: number = Math.floor(scale * 1000) / 1000;
   return {
     labels: arrangement.labels,
