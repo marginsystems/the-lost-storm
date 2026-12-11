@@ -157,18 +157,38 @@ body.touch #title:has(input:focus) .title-foot {
 
 @media (max-width: 600px) {
   :root {
-    --title-foot-h: 40px;
+    --title-foot-h: 62px;
     --title-foot-gap: 8px;
   }
 
   .title-foot {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'start icons'
+      'legal legal';
+    align-content: center;
+    row-gap: 0;
     padding-left: calc(12px + env(safe-area-inset-left, 0px));
     padding-right: calc(8px + env(safe-area-inset-right, 0px));
     font-size: 11px;
   }
 
+  .title-foot-start {
+    grid-area: start;
+  }
+
+  .title-foot-icons {
+    grid-area: icons;
+  }
+
   .title-foot-legal {
+    grid-area: legal;
+    justify-self: center;
     font-size: 10px;
+  }
+
+  .title-foot-legal a {
+    padding: 2px 0 6px;
   }
 
   .title-icon-link {

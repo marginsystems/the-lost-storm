@@ -1222,7 +1222,21 @@
   "Move to the center of the circle to wake the echoes": "Встань в центр круга, чтобы разбудить эхо",
   "Lightning incoming": "Молния близко",
   "Hold at the center": "Стой в центре",
-  "Move to the center": "Иди в центр"
+  "Move to the center": "Иди в центр",
+  "Alpha": "Альфа",
+  "Start over": "Начать заново",
+  "Credits": "Авторы",
+  "Guide": "Руководство",
+  "Privacy": "Конфиденциальность",
+  "Terms": "Условия",
+  "Left thumb": "Левый большой палец",
+  "Tap": "Касание",
+  "Right buttons": "Кнопки справа",
+  "Top buttons": "Кнопки сверху",
+  "Pinch": "Щипок",
+  "Attack, talk, pick up, travel": "Атака, разговор, подбор, путешествие",
+  "Attack, skills, dodge, flasks": "Атака, навыки, уклонение, фляги",
+  "Inventory · Character · Skills · Map · Menu": "Инвентарь · Персонаж · Навыки · Карта · Меню"
  },
  "content": {
   "skills/cleave/name": ["Cleave", "Рассечение"],

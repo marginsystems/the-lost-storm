@@ -1222,7 +1222,21 @@
   "Move to the center of the circle to wake the echoes": "메아리를 깨우려면 원의 중앙으로 이동하세요.",
   "Lightning incoming": "번개가 곧 내리칩니다.",
   "Hold at the center": "중앙에서 기다리세요.",
-  "Move to the center": "중앙으로 이동하세요."
+  "Move to the center": "중앙으로 이동하세요.",
+  "Alpha": "알파",
+  "Start over": "처음부터 다시",
+  "Credits": "크레딧",
+  "Guide": "가이드",
+  "Privacy": "개인정보",
+  "Terms": "약관",
+  "Left thumb": "왼손 엄지",
+  "Tap": "탭",
+  "Right buttons": "오른쪽 버튼",
+  "Top buttons": "위쪽 버튼",
+  "Pinch": "핀치",
+  "Attack, talk, pick up, travel": "공격, 대화, 줍기, 이동",
+  "Attack, skills, dodge, flasks": "공격, 스킬, 회피, 물약",
+  "Inventory · Character · Skills · Map · Menu": "인벤토리 · 캐릭터 · 스킬 · 지도 · 메뉴"
  },
  "content": {
   "books/journal/title": ["A worn journal", "낡은 일지"],

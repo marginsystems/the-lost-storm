@@ -1222,7 +1222,21 @@
   "Move to the center of the circle to wake the echoes": "円の中央へ移動して残響を目覚めさせる",
   "Lightning incoming": "雷が来る",
   "Hold at the center": "中央で待つ",
-  "Move to the center": "中央へ移動"
+  "Move to the center": "中央へ移動",
+  "Alpha": "アルファ",
+  "Start over": "最初からやり直す",
+  "Credits": "クレジット",
+  "Guide": "ガイド",
+  "Privacy": "プライバシー",
+  "Terms": "利用規約",
+  "Left thumb": "左手の親指",
+  "Tap": "タップ",
+  "Right buttons": "右側のボタン",
+  "Top buttons": "上部のボタン",
+  "Pinch": "ピンチ",
+  "Attack, talk, pick up, travel": "攻撃・会話・拾う・移動",
+  "Attack, skills, dodge, flasks": "攻撃・スキル・回避・小瓶",
+  "Inventory · Character · Skills · Map · Menu": "所持品 · キャラクター · スキル · マップ · メニュー"
  },
  "content": {
   "skills/cleave/name": ["Cleave", "薙ぎ払い"],

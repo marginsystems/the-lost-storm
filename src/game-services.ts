@@ -26,6 +26,7 @@ import { createTitleSync } from './title-sync.ts';
 import { defaultBar } from '../sim/skill-book.ts';
 import type { Bar } from '../sim/skill-book.ts';
 import { shippedKeys, showTitleKeys, skillSlots, TITLE_KEYS, titleKeyRows, titleNames } from './title-keys.ts';
+import { translateStatic } from './title-static.ts';
 
 export interface GameServicesDeps {
   readonly title: HTMLDivElement;
@@ -51,6 +52,7 @@ export interface GameServices {
 export async function startGameServices(deps: GameServicesDeps): Promise<GameServices> {
   const { title, serverUrl, watching } = deps;
   const locale: LocalePack = await startLocale(createBrowserStore(), navigator.languages, document.documentElement);
+  translateStatic(document);
   const content: Content = contentForMode(loadContent(locale.content), import.meta.env.MODE);
   const backend: SwitchableBackend = watching ? createSwitchableBackend((): Backend => createMemoryBackend(content)) : createBrowserBackend(content, serverUrl);
   const account: AccountService | null = createBrowserAccount(content, serverUrl);

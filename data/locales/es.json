@@ -1222,7 +1222,21 @@
   "Move to the center of the circle to wake the echoes": "Muévete al centro del círculo para despertar a los ecos",
   "Lightning incoming": "Rayo inminente",
   "Hold at the center": "Mantente en el centro",
-  "Move to the center": "Muévete al centro"
+  "Move to the center": "Muévete al centro",
+  "Alpha": "Alfa",
+  "Start over": "Empezar de nuevo",
+  "Credits": "Créditos",
+  "Guide": "Guía",
+  "Privacy": "Privacidad",
+  "Terms": "Términos",
+  "Left thumb": "Pulgar izquierdo",
+  "Tap": "Tocar",
+  "Right buttons": "Botones derechos",
+  "Top buttons": "Botones superiores",
+  "Pinch": "Pellizcar",
+  "Attack, talk, pick up, travel": "Atacar, hablar, recoger, viajar",
+  "Attack, skills, dodge, flasks": "Atacar, habilidades, esquivar, frascos",
+  "Inventory · Character · Skills · Map · Menu": "Inventario · Personaje · Habilidades · Mapa · Menú"
  },
  "content": {
   "skills/cleave/name": ["Cleave", "Hendedura"],

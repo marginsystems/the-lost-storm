@@ -1222,7 +1222,21 @@
   "Move to the center of the circle to wake the echoes": "前往圆圈中心，唤醒回响",
   "Lightning incoming": "闪电将至",
   "Hold at the center": "在中心坚守",
-  "Move to the center": "前往中心"
+  "Move to the center": "前往中心",
+  "Alpha": "测试版",
+  "Start over": "重新开始",
+  "Credits": "鸣谢",
+  "Guide": "指南",
+  "Privacy": "隐私",
+  "Terms": "条款",
+  "Left thumb": "左手拇指",
+  "Tap": "点按",
+  "Right buttons": "右侧按钮",
+  "Top buttons": "顶部按钮",
+  "Pinch": "双指缩放",
+  "Attack, talk, pick up, travel": "攻击、交谈、拾取、传送",
+  "Attack, skills, dodge, flasks": "攻击、技能、闪避、药瓶",
+  "Inventory · Character · Skills · Map · Menu": "背包 · 角色 · 技能 · 地图 · 菜单"
  },
  "content": {
   "skills/cleave/name": ["Cleave", "劈斩"],

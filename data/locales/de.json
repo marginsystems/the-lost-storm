@@ -1222,7 +1222,21 @@
   "Move to the center of the circle to wake the echoes": "Geh in die Mitte des Kreises, um die Echos zu wecken",
   "Lightning incoming": "Blitz im Anflug",
   "Hold at the center": "Halte dich in der Mitte",
-  "Move to the center": "Geh in die Mitte"
+  "Move to the center": "Geh in die Mitte",
+  "Alpha": "Alpha",
+  "Start over": "Neu beginnen",
+  "Credits": "Mitwirkende",
+  "Guide": "Leitfaden",
+  "Privacy": "Datenschutz",
+  "Terms": "Nutzungsbedingungen",
+  "Left thumb": "Linker Daumen",
+  "Tap": "Tippen",
+  "Right buttons": "Rechte Tasten",
+  "Top buttons": "Obere Tasten",
+  "Pinch": "Zwei Finger",
+  "Attack, talk, pick up, travel": "Angreifen, sprechen, aufheben, reisen",
+  "Attack, skills, dodge, flasks": "Angreifen, Fertigkeiten, ausweichen, Flaschen",
+  "Inventory · Character · Skills · Map · Menu": "Inventar · Charakter · Fertigkeiten · Karte · Menü"
  },
  "content": {
   "skills/cleave/name": ["Cleave", "Spaltschlag"],

@@ -29,7 +29,7 @@
     { "kind": "importers", "paths": ["src/**/*.css"], "alsoRun": ["src/title-screen.test.ts", "src/landing/leave.test.ts", "src/hud/panel-cover.test.ts", "src/opening/opening.test.ts", "src/opening/opening.legible.test.ts", "src/title-account.test.ts", "src/veil.test.ts", "src/veil.faded.test.ts", "src/hud/tree-panel.pause.test.ts"] },
     { "kind": "importers", "paths": ["src/input.ts"], "alsoRun": ["src/input.test.ts"] },
     { "kind": "importers", "paths": ["src/three-kit/**"], "alsoRun": ["src/three-kit/**/*.test.ts"] },
-    { "kind": "only", "paths": ["index.html", "play/**"], "run": ["src/launch/data.test.ts", "tools/site/head.test.ts", "tools/site/head.answers.test.ts"] },
+    { "kind": "only", "paths": ["index.html", "play/**"], "run": ["src/launch/data.test.ts", "src/title-static.test.ts", "tools/site/head.test.ts", "tools/site/head.answers.test.ts"] },
     { "kind": "only", "paths": ["public/**"], "run": ["sim/content/content.test.ts", "sim/content/bodies.test.ts", "sim/content/bodies.clips.test.ts", "tools/portal.crazygames.test.ts"] },
     { "kind": "only", "paths": ["public/*.html", "public/landing/**"], "run": ["tools/site/head.test.ts"] },
     { "kind": "only", "paths": ["public/*.txt"], "run": ["tools/site/indexnow.test.ts"] },

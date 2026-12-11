@@ -33,8 +33,8 @@ function results(outcome: RivalOutcome): string[] {
 }
 
 void test('each ending marks both bars and says who won', (): void => {
-  assert.deepEqual(results('won'), ['Wins', 'Down']);
-  assert.deepEqual(results('lost'), ['Down', 'Wins']);
+  assert.deepEqual(results('won'), ['Wins', 'Fallen']);
+  assert.deepEqual(results('lost'), ['Fallen', 'Wins']);
   assert.deepEqual(results('resigned'), ['', 'Wins']);
   assert.equal(rivalVerdict('won'), 'You win');
   assert.equal(rivalVerdict('lost'), 'The rival wins');

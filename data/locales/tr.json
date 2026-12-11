@@ -1222,7 +1222,21 @@
   "Move to the center of the circle to wake the echoes": "Yankıları uyandırmak için çemberin merkezine git",
   "Lightning incoming": "Yıldırım geliyor",
   "Hold at the center": "Merkezde dur",
-  "Move to the center": "Merkeze git"
+  "Move to the center": "Merkeze git",
+  "Alpha": "Alfa",
+  "Start over": "Baştan başla",
+  "Credits": "Emeği geçenler",
+  "Guide": "Rehber",
+  "Privacy": "Gizlilik",
+  "Terms": "Koşullar",
+  "Left thumb": "Sol başparmak",
+  "Tap": "Dokun",
+  "Right buttons": "Sağ düğmeler",
+  "Top buttons": "Üst düğmeler",
+  "Pinch": "İki parmakla sıkıştır",
+  "Attack, talk, pick up, travel": "Saldır, konuş, al, yolculuk et",
+  "Attack, skills, dodge, flasks": "Saldır, yetenekler, kaç, şişeler",
+  "Inventory · Character · Skills · Map · Menu": "Envanter · Karakter · Yetenekler · Harita · Menü"
  },
  "content": {
   "skills/cleave/name": ["Cleave", "Yarma"],
