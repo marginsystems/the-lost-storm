@@ -790,8 +790,8 @@
       },
       "stances": {
         "crossbow": {
-          "idle": "mage_crossbow_idle",
-          "run": "mage_crossbow_run",
+          "idle": "mage_crossbow_rest",
+          "run": "mage_crossbow_carry_run",
           "actionClipOverrides": {
             "combat_attack_01": "mage_crossbow_cast"
           },
