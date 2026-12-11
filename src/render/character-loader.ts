@@ -316,9 +316,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     cloth?.reset();
     dynamics?.refresh();
   };
-  const stepMotion: RigInstance['stepSecondaryMotion'] = dynamics === null ? secondary?.step : (dt: number, _gait: number, _turn: number | null, reduced?: boolean): void => {
+  const stepMotion: RigInstance['stepSecondaryMotion'] = dynamics === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void => {
     dynamics.step(dt, reduced === true);
-    if (root.visible) cloth?.step();
+    if (root.visible) cloth?.step(dt, gait, turn, sourcePose);
   };
   const neutralGeometry = (mesh: SkinnedMesh): BufferGeometry => physique?.source(mesh) ?? mesh.geometry;
   const caster: SkinnedMesh | null = shadows === 'together' && anchor !== undefined ? createShadowCaster(anchor) : null;

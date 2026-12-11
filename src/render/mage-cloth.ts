@@ -1,7 +1,8 @@
 import type { Bone, BufferGeometry, Object3D, SkinnedMesh } from 'three';
-import { BufferAttribute, DynamicDrawUsage, Matrix3, Matrix4, PropertyBinding, Vector3 } from 'three';
+import { BufferAttribute, DynamicDrawUsage, MathUtils, Matrix3, Matrix4, PropertyBinding, Vector3 } from 'three';
 import { createShadowCaster, simplifiedIndex } from './shadow-caster.ts';
 import { shareWearGeometry, skinnedMeshes } from './wearables.ts';
+import { createMageHipContact, type MageHipContact } from './mage-hip-contact.ts';
 
 const CLOTH = {
   mesh: 'outfit',
@@ -12,6 +13,10 @@ const CLOTH = {
   contactPasses: 3,
   minimumSpan: 1e-8,
   seamPrecision: 5,
+  drapeGait: 0.9,
+  drapeTurnRate: 3.8,
+  drapeRelease: 0.06,
+  drapeSettle: 0.16,
   colliders: [
     ['DEF-thigh.L', 'DEF-thigh.R', 0.126],
     ['DEF-thigh.L', 'DEF-shin.L', 0.119],
@@ -65,7 +70,7 @@ interface Edge {
 export interface MageCloth {
   readonly mesh: SkinnedMesh;
   readonly shadow: SkinnedMesh | null;
-  step(): void;
+  step(dt?: number, gait?: number, turn?: number | null, sourcePose?: boolean): void;
   reset(): void;
   dispose(): void;
 }
@@ -195,6 +200,7 @@ export function createMageCloth(model: Object3D, combinedShadows: boolean): Mage
   if (particles.length === 0 || capsules.length === 0) return null;
 
   const edges: Edge[] = fabricEdges(source, particles);
+  const hips: MageHipContact | null = createMageHipContact(mesh, new Set<number>(particles.map((particle: Particle): number => particle.index)));
   const geometry: BufferGeometry = shareWearGeometry(source);
   for (const group of source.groups) geometry.addGroup(group.start, group.count, group.materialIndex);
   geometry.setDrawRange(source.drawRange.start, source.drawRange.count);
@@ -231,14 +237,23 @@ export function createMageCloth(model: Object3D, combinedShadows: boolean): Mage
   const reset = (): void => {
     mesh.geometry = source;
   };
+  let drape: number = 1;
   return {
     mesh,
     shadow,
     reset,
-    step(): void {
+    step(dt: number = 0, gait: number = 0, turn: number | null = 0, sourcePose: boolean = false): void {
       const first: boolean = mesh.geometry !== geometry;
       mesh.geometry = geometry;
       shapeCloth();
+      const turnRate: number = turn !== null && dt > 0 ? Math.abs(turn) / dt : 0;
+      const moving: number = turn === null || sourcePose ? 1 : Math.max(gait / CLOTH.drapeGait, turnRate / CLOTH.drapeTurnRate);
+      const elapsed: number = Math.max(0, dt);
+      const target: number = 1 - MathUtils.clamp(moving, 0, 1);
+      drape += MathUtils.clamp(target - drape, -elapsed / CLOTH.drapeRelease, elapsed / CLOTH.drapeSettle);
+      const hipFit: number = MathUtils.smoothstep(drape, 0, 1);
+      const fitted: MageHipContact | null = hipFit > 0 ? hips : null;
+      fitted?.pose();
       intoLocal.copy(mesh.matrixWorld).invert();
       for (const capsule of capsules) {
         capsule.start.setFromMatrixPosition(capsule.from.matrixWorld).applyMatrix4(intoLocal);
@@ -256,6 +271,10 @@ export function createMageCloth(model: Object3D, combinedShadows: boolean): Mage
         for (const { joint, weight } of particle.influences) point.addScaledVector(value.copy(particle.shaped).applyMatrix4(joint.pose), weight);
         let offset: number = 0;
         for (const capsule of capsules) offset = Math.min(offset, rearContact(point, capsule));
+        if (fitted !== null) {
+          offset *= particle.freedom;
+          offset = MathUtils.lerp(offset, fitted.limit(point, particle.shaped.y, offset), hipFit);
+        }
         particle.offset = offset;
         contact ||= offset < 0;
       }
@@ -270,7 +289,7 @@ export function createMageCloth(model: Object3D, combinedShadows: boolean): Mage
       let changed: boolean = false;
       for (const particle of particles) {
         const { rest, index } = particle;
-        const offset: number = particle.offset * particle.freedom;
+        const offset: number = fitted === null ? particle.offset * particle.freedom : particle.offset;
         if (!first && offset === 0 && particle.previous === 0) continue;
         particle.previous = offset;
         changed = true;
