@@ -36,7 +36,7 @@
   font-family: var(--sans);
   font-size: 15px;
   letter-spacing: 0.02em;
-  white-space: nowrap;
+  text-wrap: balance;
   color: rgba(239, 230, 214, 0.66);
   transition: color var(--spring-snappy-ms) var(--spring-snappy);
 }
