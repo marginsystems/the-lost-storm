@@ -154,8 +154,12 @@ function idleClip(rig: RigInstance): AnimationClip {
   return rig.stance()?.idle ?? rig.clips.idle;
 }
 
+function gaitClip(rig: RigInstance, gait: GaitClip): AnimationClip {
+  return gait.clip === rig.clips.run ? rig.stance()?.run ?? gait.clip : gait.clip;
+}
+
 function bodyClip(rig: RigInstance, state: BodyState, chance: Chance): AnimationClip {
-  const choices: readonly AnimationClip[] = clipsFor(state, { idle: idleClip(rig), gaits: rig.clips.gaits.map((gait: GaitClip): AnimationClip => gait.clip), hit: rig.clips.hit, death: rig.clips.death, rise: rig.clips.rise, action: null });
+  const choices: readonly AnimationClip[] = clipsFor(state, { idle: idleClip(rig), gaits: rig.clips.gaits.map((gait: GaitClip): AnimationClip => gaitClip(rig, gait)), hit: rig.clips.hit, death: rig.clips.death, rise: rig.clips.rise, action: null });
   return oneOf(choices, chance) ?? idleClip(rig);
 }
 
@@ -228,6 +232,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   const leanX: Spring = { value: 0, velocity: 0, target: 0 };
   const leanZ: Spring = { value: 0, velocity: 0, target: 0 };
   let gaitIndex: number = -1;
+  let playedGait: AnimationClip | null = null;
   let lastKind: ClipKind = 'idle';
   let knockSpan: number = 0;
   let knockLeft: number = 0;
@@ -346,10 +351,12 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       play(stand ?? idleClip(rig), fade, 1, false, false);
       return;
     }
-    const keepPhase: boolean = gaitIndex !== choice.index && current.getClip() === rig.clips.gaits[gaitIndex]?.clip
+    const next: AnimationClip = gaitClip(rig, gait);
+    const keepPhase: boolean = next !== playedGait && current.getClip() === playedGait
       && (rig.def.gaits[gaitIndex]?.stride ?? 0) > 0 && (rig.def.gaits[choice.index]?.stride ?? 0) > 0;
     gaitIndex = choice.index;
-    play(gait.clip, fade, choice.rate, false, false, keepPhase);
+    playedGait = next;
+    play(next, fade, choice.rate, false, false, keepPhase);
   };
 
   return {

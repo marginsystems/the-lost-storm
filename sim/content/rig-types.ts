@@ -11,7 +11,9 @@ export interface RigActionClip {
 
 export interface RigStanceClips {
   readonly idle: string;
+  readonly run?: string;
   readonly actions: Readonly<Record<string, RigActionClip>>;
+  readonly actionClipOverrides?: Readonly<Record<string, string>>;
   readonly sockets: Readonly<Record<string, RigSocket>>;
 }
 

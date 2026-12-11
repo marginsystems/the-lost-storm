@@ -862,26 +862,30 @@
       },
       "stances": {
         "crossbow": {
-          "idle": "idle",
+          "idle": "mage_crossbow_idle",
+          "run": "mage_crossbow_run",
+          "actionClipOverrides": {
+            "combat_attack_01": "mage_crossbow_cast"
+          },
           "actions": {
             "shoot": {
-              "clip": "combat_attack_02",
-              "impactFraction": 0.3
+              "clip": "mage_crossbow_shoot",
+              "impactFraction": 0.1
             },
             "shoot_fan": {
-              "clip": "combat_attack_02",
-              "impactFraction": 0.3
+              "clip": "mage_crossbow_shoot",
+              "impactFraction": 0.1
             },
             "shoot_heave": {
-              "clip": "combat_attack_02",
-              "impactFraction": 0.3
+              "clip": "mage_crossbow_shoot",
+              "impactFraction": 0.1
             }
           },
           "sockets": {
             "hand_r": {
-              "bone": "DEF-wep_hand.r",
-              "position": [0, 0, 0],
-              "rotationDegrees": [0, 0, 0],
+              "bone": "DEF-hand.R",
+              "position": [-0.006, 0.042, 0.002],
+              "rotationDegrees": [14, 78, 57],
               "scale": 0.75
             }
           }
@@ -897,22 +901,30 @@
               "clip": "combat_attack_02",
               "impactFraction": 0.3
             }
+          },
+          "sockets": {
+            "hand_r": {
+              "bone": "DEF-hand.R",
+              "position": [-0.007, 0.037, -0.009],
+              "rotationDegrees": [68.9, 41.4, 29.9],
+              "scale": 0.75
+            }
           }
         }
       }
     },
     "sockets": {
       "hand_r": {
-        "bone": "DEF-wep_hand.r",
+        "bone": "DEF-hand.R",
         "position": [
-          0,
-          0,
-          0
+          -0.007,
+          0.037,
+          -0.009
         ],
         "rotationDegrees": [
-          90,
-          0,
-          0
+          34.4,
+          63.9,
+          58.2
         ],
         "scale": 0.75
       },

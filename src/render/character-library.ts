@@ -43,6 +43,7 @@ export interface GaitClip {
 
 export interface StanceClipSet {
   readonly idle: AnimationClip;
+  readonly run?: AnimationClip;
   readonly actions: Map<string, ActionClip>;
 }
 
@@ -245,6 +246,19 @@ async function loadRig(loader: GLTFLoader, def: RigDef, backgroundGate?: TurnGat
     return actions;
   };
   const actions: Map<string, ActionClip> = actionSet(def.clips.actions);
+  const stanceSet = (key: string, stance: RigStanceClips): StanceClipSet => {
+    const run: Pick<StanceClipSet, 'run'> = stance.run === undefined ? {} : { run: clip(`${key}.run`, stance.run) };
+    const stanceActions: Map<string, ActionClip> = actionSet(stance.actions);
+    if (stance.actionClipOverrides !== undefined) {
+      for (const [name, entry] of Object.entries(def.clips.actions)) {
+        const replacement: string | undefined = stance.actionClipOverrides[entry.clip];
+        if (replacement === undefined || stanceActions.has(name)) continue;
+        const adapted: AnimationClip = clip(`${key}.${name}`, replacement);
+        stanceActions.set(name, { clip: adapted, impactTime: adapted.duration * entry.impactFraction });
+      }
+    }
+    return { idle: clip(`${key}.idle`, stance.idle), ...run, actions: stanceActions };
+  };
   const bare: RigStanceClips | null = def.clips.unarmed;
   await gate.turn();
   const template: Object3D = cloneSkinned(main.scene);
@@ -261,8 +275,8 @@ async function loadRig(loader: GLTFLoader, def: RigDef, backgroundGate?: TurnGat
       death: def.clips.death.map((wanted: string): AnimationClip => clip('death', wanted)),
       rise: def.clips.rise === null ? null : clip('rise', def.clips.rise),
       actions,
-      unarmed: bare === null ? null : { idle: clip('unarmed.idle', bare.idle), actions: actionSet(bare.actions) },
-      stances: new Map<string, StanceClipSet>(Object.entries(def.clips.stances).map(([name, stance]: [string, RigStanceClips]): [string, StanceClipSet] => [name, { idle: clip(`stances.${name}.idle`, stance.idle), actions: actionSet(stance.actions) }])),
+      unarmed: bare === null ? null : stanceSet('unarmed', bare),
+      stances: new Map<string, StanceClipSet>(Object.entries(def.clips.stances).map(([name, stance]: [string, RigStanceClips]): [string, StanceClipSet] => [name, stanceSet(`stances.${name}`, stance)])),
     },
     bodyParts: grouping.names,
     bodyMasks: grouping.masks,

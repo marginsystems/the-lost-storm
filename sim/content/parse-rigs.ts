@@ -38,7 +38,16 @@ function socketSet(value: unknown, where: string): Record<string, RigSocket> {
 
 function stanceClips(value: unknown, where: string): RigStanceClips {
   const source: Fields = fields(value, where);
-  return { idle: text(source, 'idle', where), actions: actionClips(source['actions'], `${where}.actions`), sockets: socketSet(source['sockets'], `${where}.sockets`) };
+  const run: Pick<RigStanceClips, 'run'> = source['run'] === undefined ? {} : { run: text(source, 'run', where) };
+  const overrides: Pick<RigStanceClips, 'actionClipOverrides'> = source['actionClipOverrides'] === undefined ? {} : {
+    actionClipOverrides: clipOverrides(source['actionClipOverrides'], `${where}.actionClipOverrides`),
+  };
+  return { idle: text(source, 'idle', where), ...run, ...overrides, actions: actionClips(source['actions'], `${where}.actions`), sockets: socketSet(source['sockets'], `${where}.sockets`) };
+}
+
+function clipOverrides(value: unknown, where: string): Record<string, string> {
+  const source: Fields = fields(value, where);
+  return Object.fromEntries(Object.keys(source).map((key: string): [string, string] => [key, text(source, key, where)]));
 }
 
 function unarmedClips(value: unknown, where: string): RigStanceClips | null {

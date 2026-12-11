@@ -5,7 +5,7 @@ function actionClipNames(actions: Readonly<Record<string, RigActionClip>>): stri
 }
 
 function stanceClipNames(stances: readonly RigStanceClips[]): string[] {
-  return stances.flatMap((stance: RigStanceClips): string[] => [stance.idle, ...actionClipNames(stance.actions)]);
+  return stances.flatMap((stance: RigStanceClips): string[] => [stance.idle, ...(stance.run === undefined ? [] : [stance.run]), ...actionClipNames(stance.actions), ...Object.values(stance.actionClipOverrides ?? {})]);
 }
 
 export function rigClipNames(rig: RigDef): string[] {
