@@ -3,6 +3,7 @@ import { copyToClipboard, INVITE_LINK } from '../party/invite-link.ts';
 import { COMMUNITY_NUDGE, NUDGE_COPY } from './community-nudge.ts';
 import type { NudgeId } from './community-nudge.ts';
 import nudgeCss from './community-nudge.css?inline';
+import { t } from '../../sim/text/translate.ts';
 
 export interface CommunityNudgeHooks {
   readonly inviteUrl: () => string | null;
@@ -21,6 +22,14 @@ function ensureStyles(): void {
   style.textContent = nudgeCss;
 }
 
+function discordLink(actions: HTMLElement, href: string): HTMLAnchorElement {
+  const discord: HTMLAnchorElement = el('a', 'community-nudge-btn secondary', actions);
+  discord.href = href;
+  discord.target = '_blank';
+  discord.rel = 'noopener';
+  return discord;
+}
+
 export function createCommunityNudgeView(hud: HTMLElement, hooks: CommunityNudgeHooks): CommunityNudgeView {
   ensureStyles();
   const root: HTMLElement = el('aside', 'community-nudge', hud);
@@ -33,7 +42,6 @@ export function createCommunityNudgeView(hud: HTMLElement, hooks: CommunityNudge
   const close: HTMLButtonElement = el('button', 'community-nudge-close', head);
   close.type = 'button';
   close.textContent = '×';
-  close.setAttribute('aria-label', 'Dismiss');
   close.addEventListener('click', (): void => hooks.onDismiss());
 
   const body: HTMLParagraphElement = el('p', 'community-nudge-body', root);
@@ -41,16 +49,15 @@ export function createCommunityNudgeView(hud: HTMLElement, hooks: CommunityNudge
 
   const inviteBtn: HTMLButtonElement = el('button', 'community-nudge-btn', actions);
   inviteBtn.type = 'button';
-  inviteBtn.textContent = 'Invite a friend';
   let resetTimer: number = 0;
   const copyInvite = async (): Promise<void> => {
     const url: string | null = hooks.inviteUrl();
     if (url === null || !(await copyToClipboard(url))) return;
-    inviteBtn.textContent = 'Invite link copied';
+    inviteBtn.textContent = t('Invite link copied');
     inviteBtn.classList.add('copied');
     window.clearTimeout(resetTimer);
     resetTimer = window.setTimeout((): void => {
-      inviteBtn.textContent = 'Invite a friend';
+      inviteBtn.textContent = t('Invite a friend');
       inviteBtn.classList.remove('copied');
     }, INVITE_LINK.copiedMs);
   };
@@ -58,13 +65,7 @@ export function createCommunityNudgeView(hud: HTMLElement, hooks: CommunityNudge
     void copyInvite();
   });
 
-  if (hooks.discordHref !== null) {
-    const discord: HTMLAnchorElement = el('a', 'community-nudge-btn secondary', actions);
-    discord.href = hooks.discordHref;
-    discord.target = '_blank';
-    discord.rel = 'noopener';
-    discord.textContent = 'Join Discord';
-  }
+  const discord: HTMLAnchorElement | null = hooks.discordHref === null ? null : discordLink(actions, hooks.discordHref);
 
   let current: NudgeId | null = null;
   return {
@@ -78,9 +79,11 @@ export function createCommunityNudgeView(hud: HTMLElement, hooks: CommunityNudge
         root.inert = true;
         return;
       }
-      title.textContent = NUDGE_COPY[id].title;
-      body.textContent = NUDGE_COPY[id].body;
-      inviteBtn.textContent = 'Invite a friend';
+      close.setAttribute('aria-label', t('Dismiss'));
+      if (discord !== null) discord.textContent = t('Join Discord');
+      title.textContent = t(NUDGE_COPY[id].title);
+      body.textContent = t(NUDGE_COPY[id].body);
+      inviteBtn.textContent = t('Invite a friend');
       inviteBtn.classList.remove('copied');
       root.dataset['shown'] = COMMUNITY_NUDGE.on;
       root.inert = false;

@@ -2,6 +2,7 @@ import type { AccountService, AccountState, EmailOffer, EmailStartResult, EmailV
 import type { Timers } from './backend/backend.ts';
 import type { AskEnd } from './google-identity.ts';
 import type { AccountView, TitleAccount } from './title-account.ts';
+import { key } from '../sim/text/translate.ts';
 
 export interface GoogleAnswer {
   readonly onToken: (accessToken: string) => void;
@@ -30,9 +31,9 @@ export interface AccountFlow {
 
 export const ACCOUNT_NOTES: { readonly none: string; readonly failed: string; readonly blocked: string; readonly unsynced: string } = {
   none: '',
-  failed: 'Sign-in did not work. Try again.',
-  blocked: 'Your browser blocked the Google window. Allow pop-ups for this site and try again.',
-  unsynced: 'Your latest progress has not reached the cloud yet. Try again in a moment.',
+  failed: key('Sign-in did not work. Try again.'),
+  blocked: key('Your browser blocked the Google window. Allow pop-ups for this site and try again.'),
+  unsynced: key('Your latest progress has not reached the cloud yet. Try again in a moment.'),
 };
 
 export const ACCOUNT_RETRY: { readonly delaysMs: readonly number[] } = { delaysMs: [1500, 3000, 6000, 12_000, 24_000, 48_000] };

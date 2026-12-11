@@ -1,5 +1,6 @@
 import type { SignInMethod } from './backend/api.ts';
 import type { Timers } from './backend/backend.ts';
+import { key, t } from '../sim/text/translate.ts';
 
 export type AccountView =
   | { readonly kind: 'hidden' }
@@ -37,8 +38,8 @@ export interface TitleAccount {
 export const TITLE_ACCOUNT: { readonly swapMs: number; readonly busyAttribute: string; readonly fallbackName: string; readonly methods: Readonly<Record<SignInMethod, string>> } = {
   swapMs: 280,
   busyAttribute: 'data-busy',
-  fallbackName: 'Signed in',
-  methods: { google: 'Google', email: 'Email' },
+  fallbackName: key('Signed in'),
+  methods: { google: key('Google'), email: key('Email') },
 };
 
 export function offersSignIn(view: AccountView): boolean {
@@ -59,9 +60,9 @@ export function createTitleAccount(parts: TitleAccountParts, timers: Timers): Ti
     parts.button.toggleAttribute('hidden', view.kind !== 'guest' || !view.google);
     parts.email.toggleAttribute('hidden', view.kind !== 'guest' || !view.email);
     parts.line.toggleAttribute('hidden', view.kind !== 'signed-in');
-    parts.method.textContent = view.kind === 'signed-in' ? TITLE_ACCOUNT.methods[view.method] : '';
-    parts.name.textContent = view.kind === 'signed-in' ? (view.name ?? TITLE_ACCOUNT.fallbackName) : '';
-    parts.note.textContent = note;
+    parts.method.textContent = view.kind === 'signed-in' ? t(TITLE_ACCOUNT.methods[view.method]) : '';
+    parts.name.textContent = view.kind === 'signed-in' ? (view.name ?? t(TITLE_ACCOUNT.fallbackName)) : '';
+    parts.note.textContent = t(note);
     parts.note.toggleAttribute('hidden', note === '');
     parts.root.dataset['state'] = view.kind;
     if (view.kind !== 'hidden' || note !== '') parts.root.classList.add('shown');

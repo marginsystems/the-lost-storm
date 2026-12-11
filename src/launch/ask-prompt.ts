@@ -1,4 +1,5 @@
 import type { KeyValueStore } from '../backend/backend.ts';
+import { key } from '../../sim/text/translate.ts';
 
 export const ASK_PROMPT = {
   key: 'the-lost-storm.feedback-ask.v1',
@@ -9,8 +10,8 @@ export const ASK_PROMPT = {
   campFlag: 'camp',
   campValue: 'reached',
   showSeconds: 45,
-  line: 'How is the alpha so far?',
-  later: 'Not now',
+  line: key('How is the alpha so far?'),
+  later: key('Not now'),
 } as const;
 
 export interface AskFacts {

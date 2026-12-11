@@ -6,9 +6,10 @@ import type { LadderSubject } from '../../sim/ladder.ts';
 import { DEFENCE_ROWS, OFFENCE_ROWS } from '../hud/character-rows.ts';
 import type { SheetRow } from '../hud/character-rows.ts';
 import { wholeText } from './lobby-model.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const LOBBY_SHEET = {
-  shown: ['Life', 'Mana', 'Armour', 'Weapon damage', DAMAGE_NAME, 'Attack speed', 'Critical chance'],
+  shown: [key('Life'), key('Mana'), key('Armour'), key('Weapon damage'), DAMAGE_NAME, key('Attack speed'), key('Critical chance')],
   secondsPerMinute: 60,
   minutesPerHour: 60,
 } as const;
@@ -41,8 +42,8 @@ export function playedText(seconds: number): string | null {
   if (minutes < 1) return null;
   const hours: number = Math.floor(minutes / LOBBY_SHEET.minutesPerHour);
   const rest: number = minutes % LOBBY_SHEET.minutesPerHour;
-  if (hours === 0) return `${minutes} min`;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+  if (hours === 0) return t('{minutes} min', { minutes });
+  return rest === 0 ? t('{hours} h', { hours }) : t('{hours} h {minutes} min', { hours, minutes: rest });
 }
 
 export type LobbySubject = SheetSubject & LadderSubject;

@@ -3,14 +3,15 @@ import type { HeroStanding } from '../../sim/hero.ts';
 import { heroFind, heroOf, heroOpen } from '../../sim/hero.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
 import type { NameBody } from './name-pool.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const HERO_KEY: string = 'lost-storm.hero';
 
 export const HERO_TEXT = {
-  heading: 'Who wakes',
-  fixedHeading: 'Who woke',
-  pick: 'Choose who wakes to enter the storm.',
-  change: 'You can change this until you enter.',
+  heading: key('Who wakes'),
+  fixedHeading: key('Who woke'),
+  pick: key('Choose who wakes to enter the storm.'),
+  change: key('You can change this until you enter.'),
 } as const;
 
 export interface HeroOption {
@@ -90,7 +91,7 @@ export function canEnter(choice: HeroChoice | null): boolean {
 
 export function heroNote(choice: HeroChoice | null): string | null {
   if (choice === null || choice.kind === 'fixed') return null;
-  return choice.chosen === null ? HERO_TEXT.pick : HERO_TEXT.change;
+  return t(choice.chosen === null ? HERO_TEXT.pick : HERO_TEXT.change);
 }
 
 export function shownHero(choice: HeroChoice | null, previewed: string | null): string | null {

@@ -2,29 +2,27 @@ import type { CreateRefusal } from '../backend/characters-api.ts';
 import type { RemoveOutcome } from '../backend/roster-store.ts';
 import { ROSTER } from '../backend/roster.ts';
 import type { Roster, Slot } from '../backend/roster.ts';
-import { NAME_MESSAGES } from './lobby-model.ts';
+import { nameMessage } from './lobby-model.ts';
+import { key, t, tn } from '../../sim/text/translate.ts';
 
 export const STRIP_TEXT = {
-  heading: 'Characters',
-  unnamed: 'The one who woke',
-  fresh: 'Not yet woken',
-  levelLabel: 'Level',
-  newCharacter: 'New character',
-  newDetail: 'A name, then who wakes',
-  firstFirst: 'Play or name your first character first.',
-  offAccount: 'Not on your account: no free slot',
-  create: 'Create',
-  cancel: 'Cancel',
-  choose: 'Choose for me',
-  placeholder: 'Their name',
-  full: `This account already has ${String(ROSTER.max)} characters.`,
-  unreachable: 'The server could not be reached. Try again in a moment.',
-  deleteLabel: 'Delete character',
-  deleteYes: 'Delete for good',
-  startOverYes: 'Erase and start over',
-  keep: 'Keep this character',
-  listed: 'still has auction house business. Cancel its listings and collect what is waiting first.',
-  offline: 'The server could not be reached, so nothing was deleted. Try again in a moment.',
+  heading: key('Characters'),
+  unnamed: key('The one who woke'),
+  fresh: key('Not yet woken'),
+  newCharacter: key('New character'),
+  newDetail: key('A name, then who wakes'),
+  firstFirst: key('Play or name your first character first.'),
+  offAccount: key('Not on your account: no free slot'),
+  create: key('Create'),
+  cancel: key('Cancel'),
+  choose: key('Choose for me'),
+  placeholder: key('Their name'),
+  unreachable: key('The server could not be reached. Try again in a moment.'),
+  deleteLabel: key('Delete character'),
+  deleteYes: key('Delete for good'),
+  startOverYes: key('Erase and start over'),
+  keep: key('Keep this character'),
+  offline: key('The server could not be reached, so nothing was deleted. Try again in a moment.'),
 } as const;
 
 export interface HeroNames {
@@ -58,8 +56,8 @@ function shownSlot(slot: Slot, facts: StripFacts): Slot {
 
 function detailOf(slot: Slot, heroes: HeroNames): string {
   const hero: string | null = slot.hero === null ? null : heroes.name(slot.hero);
-  if (slot.level === null) return hero === null ? STRIP_TEXT.fresh : `${STRIP_TEXT.fresh} · ${hero}`;
-  return hero === null ? `${STRIP_TEXT.levelLabel} ${slot.level}` : `${STRIP_TEXT.levelLabel} ${slot.level} · ${hero}`;
+  if (slot.level === null) return hero === null ? t(STRIP_TEXT.fresh) : t('Not yet woken · {hero}', { hero });
+  return hero === null ? t('Level {level}', { level: slot.level }) : t('Level {level} · {hero}', { level: slot.level, hero });
 }
 
 export function canCreate(facts: StripFacts): boolean {
@@ -72,15 +70,15 @@ export function stripCards(facts: StripFacts): readonly CardView[] {
     return {
       kind: 'character',
       key: slot.key,
-      name: slot.name ?? STRIP_TEXT.unnamed,
+      name: slot.name ?? t(STRIP_TEXT.unnamed),
       detail: detailOf(slot, facts.heroes),
       active: slot.key === facts.roster.active,
-      note: slot.id === null && !slot.legacy && facts.accountFull ? STRIP_TEXT.offAccount : null,
+      note: slot.id === null && !slot.legacy && facts.accountFull ? t(STRIP_TEXT.offAccount) : null,
     };
   });
   if (facts.roster.slots.length < ROSTER.max) {
     const open: boolean = canCreate(facts);
-    cards.push({ kind: 'empty', key: EMPTY_KEY, name: STRIP_TEXT.newCharacter, detail: STRIP_TEXT.newDetail, open, note: open ? null : STRIP_TEXT.firstFirst });
+    cards.push({ kind: 'empty', key: EMPTY_KEY, name: t(STRIP_TEXT.newCharacter), detail: t(STRIP_TEXT.newDetail), open, note: open ? null : t(STRIP_TEXT.firstFirst) });
   }
   return cards;
 }
@@ -97,8 +95,12 @@ export function sameCards(left: readonly CardView[] | null, right: readonly Card
   });
 }
 
+export function fullText(): string {
+  return tn('This account already has {count} character.', 'This account already has {count} characters.', ROSTER.max);
+}
+
 export function createRefusalText(reason: CreateRefusal): string {
-  return reason === 'character_limit' ? STRIP_TEXT.full : NAME_MESSAGES[reason];
+  return reason === 'character_limit' ? fullText() : nameMessage(reason);
 }
 
 export interface DeleteWording {
@@ -107,11 +109,11 @@ export interface DeleteWording {
 }
 
 export function deleteWording(name: string, only: boolean): DeleteWording {
-  if (only) return { ask: `Start over? ${name} and everything they carry is gone for good.`, yes: STRIP_TEXT.startOverYes };
-  return { ask: `Delete ${name}? This character and everything they carry is gone for good.`, yes: STRIP_TEXT.deleteYes };
+  if (only) return { ask: t('Start over? {name} and everything they carry is gone for good.', { name }), yes: t(STRIP_TEXT.startOverYes) };
+  return { ask: t('Delete {name}? This character and everything they carry is gone for good.', { name }), yes: t(STRIP_TEXT.deleteYes) };
 }
 
 export function removeRefusalText(outcome: RemoveOutcome, name: string): string | null {
   if (outcome === 'removed') return null;
-  return outcome === 'listed' ? `${name} ${STRIP_TEXT.listed}` : STRIP_TEXT.offline;
+  return outcome === 'listed' ? t('{name} still has auction house business. Cancel its listings and collect what is waiting first.', { name }) : t(STRIP_TEXT.offline);
 }

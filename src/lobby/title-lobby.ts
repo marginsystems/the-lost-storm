@@ -8,6 +8,7 @@ import { createLobbyPanel } from './lobby-panel.ts';
 import type { LobbyPanel } from './lobby-panel.ts';
 import { RANKING_TABS, rankText, rankValueText, tabOf } from './lobby-model.ts';
 import type { RankingTab } from './lobby-model.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export interface TitleLobby {
   stop(): void;
@@ -22,7 +23,7 @@ export function mountTitleLobby(root: HTMLElement, lobby: Lobby): TitleLobby {
   const panel: LobbyPanel = createLobbyPanel(root, { title: COMPACT.title, rows: COMPACT.rows, ticker: true, pick: (name: string): void => lobby.profiles.open(name) });
   const tabs: HTMLDivElement = el('div', 'lobby-tabs', null);
   tabs.setAttribute('role', 'tablist');
-  tabs.setAttribute('aria-label', 'Rank by');
+  tabs.setAttribute('aria-label', t('Rank by'));
   el('i', 'lobby-tab-glide', tabs);
   const caption: HTMLDivElement = label('lobby-caption', '', null);
   panel.head.after(tabs, caption);
@@ -71,7 +72,7 @@ export function mountTitleLobby(root: HTMLElement, lobby: Lobby): TitleLobby {
       const tabIndex: number = ranking === by ? 0 : -1;
       if (made.tabIndex !== tabIndex) made.tabIndex = tabIndex;
     }
-    setText(caption, tab.caption, true);
+    setText(caption, t(tab.caption), true);
     for (const ranking of RANKINGS) if (ranking !== 'level') lobby.boards[ranking].every(ranking === by ? COMPACT.refreshMs : 0);
     const feed: LobbyFeed = lobby.boards[by];
     const held: Leaderboard | null = feed.current();
@@ -83,7 +84,7 @@ export function mountTitleLobby(root: HTMLElement, lobby: Lobby): TitleLobby {
     const made: HTMLButtonElement = el('button', 'lobby-tab', tabs);
     made.type = 'button';
     made.setAttribute('role', 'tab');
-    made.textContent = tab.label;
+    made.textContent = t(tab.label);
     made.addEventListener('click', (): void => select(tab.by, true));
     made.addEventListener('keydown', (event: KeyboardEvent): void => {
       const step: number = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;

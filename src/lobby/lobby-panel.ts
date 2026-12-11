@@ -6,6 +6,7 @@ import { ensureLobbyStyles } from './styles.ts';
 import { agoText, levelUpText, onlineTotal, presentView, shownKey } from './lobby-model.ts';
 import { createOnlineList } from './online-list.ts';
 import type { OnlineList } from './online-list.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export type PanelState = 'loading' | 'ready' | 'unreachable';
 
@@ -28,8 +29,8 @@ export const LOBBY_PANEL: { readonly tickerMs: number; readonly tickerLines: num
   tickerMs: 4200,
   tickerLines: 5,
   swapMs: 260,
-  empty: 'No one has woken yet.',
-  unreachable: 'The ladder is out of reach right now.',
+  empty: key('No one has woken yet.'),
+  unreachable: key('The ladder is out of reach right now.'),
 };
 
 interface Ticker {
@@ -96,7 +97,7 @@ export function createLobbyPanel(parent: HTMLElement, options: LobbyPanelOptions
   root.dataset['state'] = 'loading';
   let drawn: string | null = null;
   const head: HTMLDivElement = el('div', 'lobby-head', root);
-  label('lobby-title', options.title, head);
+  label('lobby-title', t(options.title), head);
   const online: OnlineList = createOnlineList(head, root, options.pick);
   const list: HTMLOListElement = el('ol', 'lobby-board', root);
   const board: BoardView = createBoardView(list, options.rows, options.pick);
@@ -110,16 +111,16 @@ export function createLobbyPanel(parent: HTMLElement, options: LobbyPanelOptions
       if (next === null) {
         if (root.dataset['state'] !== 'ready') {
           setData(root, 'state', 'unreachable');
-          setText(note, LOBBY_PANEL.unreachable, false);
+          setText(note, t(LOBBY_PANEL.unreachable), false);
         }
         return;
       }
-      const key: string = shownKey(next, options.rows);
-      if (key === drawn && root.dataset['state'] === 'ready') return;
-      drawn = key;
+      const shown: string = shownKey(next, options.rows);
+      if (shown === drawn && root.dataset['state'] === 'ready') return;
+      drawn = shown;
       setData(root, 'state', 'ready');
       setClass(root, 'empty', next.top.length === 0);
-      setText(note, LOBBY_PANEL.empty, false);
+      setText(note, t(LOBBY_PANEL.empty), false);
       online.show(onlineTotal(next), presentView(next));
       board.render(next.top, next.you === null ? null : next.you.name, next.by);
       ticker?.show(next.levelUps);

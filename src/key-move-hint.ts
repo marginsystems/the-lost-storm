@@ -1,12 +1,13 @@
 import type { ClickFacts } from './click-reading.ts';
 import { resolveClick } from './click-reading.ts';
 import type { Movement } from './settings/bindings.ts';
+import { key } from '../sim/text/translate.ts';
 
 export const KEY_MOVE_HINT = {
   clicks: 2,
   windowSeconds: 4,
   quietSeconds: 60,
-  text: 'Keys move the hero · Settings → Controls → Movement',
+  text: key('Keys move the hero · Settings → Controls → Movement'),
 } as const;
 
 export interface KeyMoveHintState {

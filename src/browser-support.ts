@@ -1,8 +1,10 @@
+import { key } from '../sim/text/translate.ts';
+
 export const BROWSER_NOTICES = {
-  webgl: 'This browser cannot draw the game: it needs WebGL 2. Try an up-to-date Chrome, Edge, Firefox or Safari, or turn on hardware acceleration.',
-  old: 'This browser is too old to run the game. Update it, or try an up-to-date Chrome, Edge, Firefox or Safari.',
-  stopped: 'The storm could not finish loading. Reloading usually helps.',
-  reload: 'Reload',
+  webgl: key('This browser cannot draw the game: it needs WebGL 2. Try an up-to-date Chrome, Edge, Firefox or Safari, or turn on hardware acceleration.'),
+  old: key('This browser is too old to run the game. Update it, or try an up-to-date Chrome, Edge, Firefox or Safari.'),
+  stopped: key('The storm could not finish loading. Reloading usually helps.'),
+  reload: key('Reload'),
 } as const;
 
 export const RETRY = {

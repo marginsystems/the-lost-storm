@@ -1,5 +1,6 @@
 import type { KeyValueStore } from '../backend/backend.ts';
 import type { OutboundLink } from './links.ts';
+import { key } from '../../sim/text/translate.ts';
 
 export type NudgeId = 'hideout' | 'act_clear';
 
@@ -21,12 +22,12 @@ export const COMMUNITY_NUDGE = {
 
 export const NUDGE_COPY: Readonly<Record<NudgeId, NudgeCopy>> = {
   hideout: {
-    title: 'Welcome to the Hideout',
-    body: 'Bring a friend straight into co-op with one link, or find party mates and builds on Discord.',
+    title: key('Welcome to the Hideout'),
+    body: key('Bring a friend straight into co-op with one link, or find party mates and builds on Discord.'),
   },
   act_clear: {
-    title: 'Act cleared',
-    body: 'Nice work. Share your build from the Skill Tree or invite a friend for the next act.',
+    title: key('Act cleared'),
+    body: key('Nice work. Share your build from the Skill Tree or invite a friend for the next act.'),
   },
 };
 

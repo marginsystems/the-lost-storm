@@ -1,4 +1,5 @@
 import type { Timers } from './backend/backend.ts';
+import { key, t } from '../sim/text/translate.ts';
 
 export const STATUS_LINE = {
   textClass: 'title-line',
@@ -10,9 +11,27 @@ export const STATUS_LINE = {
 } as const;
 
 export const TITLE_NOTICES = {
-  freshStart: 'A new storm has begun.',
-  setAside: 'Your earlier save could not be read and was set aside. A new journey starts here.',
+  freshStart: key('A new storm has begun.'),
+  setAside: key('Your earlier save could not be read and was set aside. A new journey starts here.'),
 } as const;
+
+export type TitleNotice = keyof typeof TITLE_NOTICES;
+
+export function titleNotice(notice: TitleNotice): string {
+  return t(TITLE_NOTICES[notice]);
+}
+
+export function enterLabel(known: boolean): string {
+  return known ? t('Continue') : t('Enter');
+}
+
+export function reloadLabel(): string {
+  return t('Reload');
+}
+
+export function unbuiltZoneLine(zone: string, error: unknown): string {
+  return error instanceof Error ? t('{zone} could not be built: {reason}', { zone, reason: error.message }) : t('{zone} could not be built.', { zone });
+}
 
 export interface LineEnd {
   readonly animationName: string;

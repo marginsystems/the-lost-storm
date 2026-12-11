@@ -20,6 +20,7 @@ import { choiceCounts } from './hero-choice.ts';
 import { createLobbyFps } from './lobby-fps.ts';
 import type { LobbyFps } from './lobby-fps.ts';
 import { createLobbyScreen, LOBBY_SCREEN } from './lobby-screen.ts';
+import { t } from '../../sim/text/translate.ts';
 import type { LobbyCreatorActions, LobbyScreen, LobbyView, SheetView } from './lobby-screen.ts';
 import { createLobbyStage } from './lobby-stage.ts';
 import type { LobbyLook, LobbyStage } from './lobby-stage.ts';
@@ -276,7 +277,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
   });
 
   const remove = async (): Promise<void> => {
-    const refusal: string | null = await characters.remove(view().name ?? LOBBY_SCREEN.unnamed);
+    const refusal: string | null = await characters.remove(view().name ?? t(LOBBY_SCREEN.unnamed));
     if (refusal !== null) {
       screen.refuse(refusal);
       holdControls(false);

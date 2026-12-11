@@ -3,13 +3,14 @@ import { promptText, use } from '../hud/prompts.ts';
 import { whenDropped } from '../hud/overlays.ts';
 import type { OverlayManager, OverlaySurface } from '../hud/overlays.ts';
 import readerCss from './reader.css?inline';
+import { key } from '../../sim/text/translate.ts';
 
 export const READER = {
   addressDelayMs: 1600,
   hintDelayMs: 2800,
   leaveMs: 520,
   nameSlot: '{name}',
-  hint: 'close',
+  hint: key('close'),
   hintKey: 'Enter',
 } as const;
 

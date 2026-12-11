@@ -1,4 +1,5 @@
 import type { EmailStartResult, EmailVerifyResult } from './backend/account.ts';
+import { key, t, tn } from '../sim/text/translate.ts';
 
 export type EmailStep =
   | { readonly kind: 'closed' }
@@ -26,15 +27,15 @@ export const EMAIL_NOTES: {
   readonly lastWrong: string;
 } = {
   none: '',
-  invalid: 'That does not look like an email address.',
-  checking: 'Checking you are not a bot…',
-  botFailed: 'The bot check did not pass. Try again.',
-  sent: 'Check your email for a 6-digit code.',
-  wait: 'Too many codes asked for. Wait a little and try again.',
-  unavailable: 'Email sign-in is not available right now. Try again later.',
-  expired: 'That code has expired. Ask for a new one.',
-  locked: 'Too many wrong codes. Ask for a new one.',
-  lastWrong: 'That code is not right. Ask for a new one.',
+  invalid: key('That does not look like an email address.'),
+  checking: key('Checking you are not a bot…'),
+  botFailed: key('The bot check did not pass. Try again.'),
+  sent: key('Check your email for a 6-digit code.'),
+  wait: key('Too many codes asked for. Wait a little and try again.'),
+  unavailable: key('Email sign-in is not available right now. Try again later.'),
+  expired: key('That code has expired. Ask for a new one.'),
+  locked: key('Too many wrong codes. Ask for a new one.'),
+  lastWrong: key('That code is not right. Ask for a new one.'),
 };
 
 const ADDRESS: RegExp = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -42,16 +43,16 @@ const DIGIT: RegExp = /\d/g;
 const CLOSED: EmailEntry = { step: { kind: 'closed' }, note: EMAIL_NOTES.none, tone: 'info' };
 
 function info(step: EmailStep, note: string): EmailEntry {
-  return { step, note, tone: 'info' };
+  return { step, note: t(note), tone: 'info' };
 }
 
 function problem(step: EmailStep, note: string): EmailEntry {
-  return { step, note, tone: 'problem' };
+  return { step, note: t(note), tone: 'problem' };
 }
 
 export function wrongNote(attemptsLeft: number): string {
-  if (attemptsLeft <= 0) return EMAIL_NOTES.lastWrong;
-  return `That code is not right. ${attemptsLeft} ${attemptsLeft === 1 ? 'try' : 'tries'} left.`;
+  if (attemptsLeft <= 0) return t(EMAIL_NOTES.lastWrong);
+  return tn('That code is not right. {count} try left.', 'That code is not right. {count} tries left.', attemptsLeft);
 }
 
 export function closedEntry(): EmailEntry {
@@ -98,7 +99,7 @@ export function afterVerify(entry: EmailEntry, result: EmailVerifyResult): Email
   const step: EmailStep = { ...entry.step, checking: false };
   if (result.kind === 'reload') return info({ ...entry.step, checking: true }, EMAIL_NOTES.none);
   if (result.kind === 'failed') return CLOSED;
-  if (result.kind === 'wrong') return problem({ ...step, spent: result.attemptsLeft <= 0 }, wrongNote(result.attemptsLeft));
+  if (result.kind === 'wrong') return { step: { ...step, spent: result.attemptsLeft <= 0 }, note: wrongNote(result.attemptsLeft), tone: 'problem' };
   if (result.kind === 'expired') return problem({ ...step, spent: true }, EMAIL_NOTES.expired);
   if (result.kind === 'locked') return problem({ ...step, spent: true }, EMAIL_NOTES.locked);
   return problem(step, EMAIL_NOTES.wait);

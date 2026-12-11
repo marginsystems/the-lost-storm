@@ -1,10 +1,11 @@
 import type { Backend, BackendState, Timers } from './backend/backend.ts';
+import { key, t } from '../sim/text/translate.ts';
 
 const TITLE_SYNC: { readonly swapMs: number } = { swapMs: 280 };
 
 const LABELS: Readonly<Record<BackendState, string>> = {
-  offline: 'Offline',
-  cloud: 'Cloud save on',
+  offline: key('Offline'),
+  cloud: key('Cloud save on'),
 };
 
 export interface TitleLine {
@@ -24,7 +25,7 @@ export function createTitleSync(line: TitleLine, timers: Timers): (state: Backen
     cancelSwap = null;
     const apply = (): void => {
       cancelSwap = null;
-      line.textContent = LABELS[state];
+      line.textContent = t(LABELS[state]);
       line.dataset['state'] = state;
       line.classList.add('shown');
     };

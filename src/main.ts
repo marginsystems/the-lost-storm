@@ -164,7 +164,7 @@ import { keptZonesOf, nearZonesOf } from './render/zone-assets.ts';
 import { createBrowserTimers } from './browser-timers.ts';
 import { readServerUrl } from './backend/server-url.ts';
 import { followSync } from './title-sync.ts';
-import { TITLE_NOTICES } from './title-status.ts';
+import { enterLabel, reloadLabel, titleNotice, unbuiltZoneLine } from './title-status.ts';
 import { createdOrUnsupported, probeBrowser, RETRY, UnsupportedBrowser, unsupportedReason } from './browser-support.ts';
 import { runStart } from './start-failure.ts';
 import type { StatusLine } from './title-status.ts';
@@ -392,7 +392,7 @@ async function start(): Promise<void> {
     markPlaying(document.body, false);
     quietBeds();
     releaseHeld();
-    enter.textContent = 'Continue';
+    enter.textContent = enterLabel(true);
     titleBar.current = world.player.bar;
     drawTitleKeys();
     return lobbyFlow;
@@ -485,10 +485,10 @@ async function start(): Promise<void> {
     failed = true;
     playing = false;
     markPlaying(document.body, false);
-    statusLine.show(error instanceof Error ? `${world.zone.name} could not be built: ${error.message}` : `${world.zone.name} could not be built.`);
+    statusLine.show(unbuiltZoneLine(world.zone.name, error));
     status.classList.remove('quiet');
     placeLine.show(world.zone.name);
-    enter.textContent = 'Reload';
+    enter.textContent = reloadLabel();
     reset.hidden = true;
     ladder?.setPlaying(false);
     title.classList.remove('gone');
@@ -634,8 +634,8 @@ async function start(): Promise<void> {
   wantCarried();
 
   status.classList.remove('failed');
-  if (backend.freshStart()) statusLine.show(TITLE_NOTICES.freshStart);
-  else if (backend.setAside()) statusLine.show(TITLE_NOTICES.setAside);
+  if (backend.freshStart()) statusLine.show(titleNotice('freshStart'));
+  else if (backend.setAside()) statusLine.show(titleNotice('setAside'));
   else status.classList.add('quiet');
   const titleLoader: HTMLDivElement = element('title-loader', HTMLDivElement);
   prepareNearZones();
@@ -651,7 +651,7 @@ async function start(): Promise<void> {
   if (mobile.quality.tier.backgroundInPlay) {
     window.setTimeout((): void => whenIdle((): void => void loadTheRest().catch((error: unknown): void => warnInConsole(`Loading the remaining characters failed: ${String(error)}`))), GAME.titleArrivalMs);
   }
-  enter.textContent = save === null ? 'Enter' : 'Continue';
+  enter.textContent = enterLabel(save !== null);
   reset.hidden = true;
   title.classList.add('ready');
   launch.note('title_ready');
@@ -671,7 +671,7 @@ async function start(): Promise<void> {
   };
   wireTitleKeys(title, enter);
   wireHudAway(document.body, element('hud', HTMLDivElement));
-  const switcher = createCharacterSwitch({ content, world, backend, store: createBrowserStore(), pick, queue, titleBar, rereads: [resetCreator, drawTitleKeys, (): void => launch.rereadPlayed(), (): void => hud.rereadCharacter(), (): void => opening.rereadCharacter(), (): void => minter?.forget(), (): void => keep?.rereadLevel(), wantCarried, (): void => void lobby?.feed.refresh(true)], forget: (known: boolean): void => { entered = known; heroName = null; dirty = false; urgent = false; enter.textContent = known ? 'Continue' : 'Enter'; figureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {})); }, dress: (hero: string): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, hero, world.player.appearance), loadGate), rebuild: (): Promise<BuiltZone> => showZone([]) });
+  const switcher = createCharacterSwitch({ content, world, backend, store: createBrowserStore(), pick, queue, titleBar, rereads: [resetCreator, drawTitleKeys, (): void => launch.rereadPlayed(), (): void => hud.rereadCharacter(), (): void => opening.rereadCharacter(), (): void => minter?.forget(), (): void => keep?.rereadLevel(), wantCarried, (): void => void lobby?.feed.refresh(true)], forget: (known: boolean): void => { entered = known; heroName = null; dirty = false; urgent = false; enter.textContent = enterLabel(known); figureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {})); }, dress: (hero: string): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, hero, world.player.appearance), loadGate), rebuild: (): Promise<BuiltZone> => showZone([]) });
   const startOver = wireStartOver({ reset, enter, watching: watching !== null, prepare: (): void => {
     dirty = false;
     createHintStore(createBrowserStore()).clear();

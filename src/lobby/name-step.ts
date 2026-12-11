@@ -4,7 +4,7 @@ import { el, label, retrigger, setText } from '../hud/dom.ts';
 import type { Lobby } from './compact.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
 import { keepHeroName, pendingRename, readHeroName, stepWanted } from './hero-name.ts';
-import { NAME_MESSAGES, NAME_RULES, nameProblem, tidyName } from './lobby-model.ts';
+import { NAME_RULES, nameMessage, nameProblem, tidyName } from './lobby-model.ts';
 import type { NameProblem } from './lobby-model.ts';
 import { MOOD_LINES } from './name-pool.ts';
 import type { NameBody, PickedName } from './name-pool.ts';
@@ -13,24 +13,24 @@ import { openFill, pressAction, unreachedStep } from './name-press.ts';
 import type { OpenFill, PressAction, StepState } from './name-press.ts';
 import { reloadPage } from '../gpu-release.ts';
 import stepCss from './name-step.css?inline';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const NAME_STEP = {
-  ask: 'What is your name?',
-  placeholder: 'Your name',
-  choose: 'Choose for me',
-  take: 'Take',
-  suggested: 'Enter to keep it, or type your own.',
+  ask: key('What is your name?'),
+  placeholder: key('Your name'),
+  choose: key('Choose for me'),
+  suggested: key('Enter to keep it, or type your own.'),
   nudgeClass: 'nudge',
   tickClass: 'tick',
   retries: 3,
 } as const;
 
 export function pickedLine(picked: PickedName): string {
-  return picked.mood === null ? NAME_STEP.suggested : MOOD_LINES[picked.mood];
+  return t(picked.mood === null ? NAME_STEP.suggested : MOOD_LINES[picked.mood]);
 }
 
 export function offerLabel(name: string | null): string {
-  return name === null ? NAME_STEP.choose : `${NAME_STEP.take} ${name}`;
+  return name === null ? t(NAME_STEP.choose) : t('Take {name}', { name });
 }
 
 export interface NameStep {
@@ -64,21 +64,21 @@ export function createNameStep(parts: NameStepParts): NameStep {
   step.dataset['state'] = 'closed';
   step.noValidate = true;
   const inner: HTMLDivElement = el('div', 'name-step-inner', step);
-  const note: HTMLDivElement = label('name-step-note', NAME_STEP.ask, inner);
+  const note: HTMLDivElement = label('name-step-note', t(NAME_STEP.ask), inner);
   note.setAttribute('aria-live', 'polite');
   const row: HTMLDivElement = el('div', 'name-step-row', inner);
   const field: HTMLInputElement = el('input', 'name-step-field', row);
   field.type = 'text';
   field.maxLength = NAME_RULES.max;
-  field.placeholder = NAME_STEP.placeholder;
+  field.placeholder = t(NAME_STEP.placeholder);
   field.autocomplete = 'off';
   field.spellcheck = false;
   field.enterKeyHint = 'go';
   field.tabIndex = -1;
-  field.setAttribute('aria-label', NAME_STEP.ask);
+  field.setAttribute('aria-label', t(NAME_STEP.ask));
   const choose: HTMLButtonElement = el('button', 'name-step-choose', row);
   choose.type = 'button';
-  choose.textContent = NAME_STEP.choose;
+  choose.textContent = t(NAME_STEP.choose);
   choose.tabIndex = -1;
   enter.before(step);
   const { suggester } = parts;
@@ -119,7 +119,7 @@ export function createNameStep(parts: NameStepParts): NameStep {
 
   const refuse = (problem: NameProblem): boolean => {
     setState('open');
-    tell(NAME_MESSAGES[problem], true);
+    tell(nameMessage(problem), true);
     hold();
     return false;
   };
@@ -236,7 +236,7 @@ export function createNameStep(parts: NameStepParts): NameStep {
   field.addEventListener('input', (): void => {
     warned = false;
     if (offer !== null) showOffer(null);
-    if (note.textContent !== NAME_STEP.ask) tell(NAME_STEP.ask, false);
+    if (note.textContent !== t(NAME_STEP.ask)) tell(t(NAME_STEP.ask), false);
   });
 
   return {

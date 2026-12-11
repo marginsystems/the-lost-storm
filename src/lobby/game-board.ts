@@ -6,6 +6,7 @@ import { createLobbyPanel } from './lobby-panel.ts';
 import type { LobbyPanel } from './lobby-panel.ts';
 import { passedNames, rankText } from './lobby-model.ts';
 import type { OverlayManager } from '../hud/overlays.ts';
+import { key, t, tn } from '../../sim/text/translate.ts';
 
 export interface GameBoard {
   setPlaying(playing: boolean): void;
@@ -34,13 +35,14 @@ export const GAME_BOARD: {
   afterLevelMs: 8000,
   toastMs: 2800,
   toastLeaveMs: 520,
-  unnamed: 'Save once to join the ladder',
+  unnamed: key('Save once to join the ladder'),
 };
 
 function passedText(names: readonly string[], you: YourRow): string {
   const [first] = names;
-  const who: string = names.length === 1 && first !== undefined ? first : `${names.length} players`;
-  return `You passed ${who} · now ${rankText(you.rank)}`;
+  const rank: string = rankText(you.rank);
+  if (names.length === 1 && first !== undefined) return t('You passed {name} · now {rank}', { name: first, rank });
+  return tn('You passed {count} player · now {rank}', 'You passed {count} players · now {rank}', names.length, { rank });
 }
 
 function typing(target: EventTarget | null): boolean {
@@ -49,7 +51,7 @@ function typing(target: EventTarget | null): boolean {
 
 export function mountGameBoard(hud: HTMLElement, lobby: Lobby, options: GameBoardOptions): GameBoard {
   const root: HTMLDivElement = el('div', 'lobby game-lobby', hud);
-  const panel: LobbyPanel = createLobbyPanel(root, { title: 'Ladder', rows: GAME_BOARD.rows, ticker: false, pick: (name: string): void => lobby.profiles.open(name) });
+  const panel: LobbyPanel = createLobbyPanel(root, { title: COMPACT.title, rows: GAME_BOARD.rows, ticker: false, pick: (name: string): void => lobby.profiles.open(name) });
   const pinned: HTMLDivElement = el('div', 'lobby-pinned board-row you', panel.root);
   const pinRank: HTMLSpanElement = el('span', 'board-rank', pinned);
   el('span', 'board-dot on', pinned);
@@ -75,7 +77,7 @@ export function mountGameBoard(hud: HTMLElement, lobby: Lobby, options: GameBoar
   const pin = (board: Leaderboard): void => {
     const mine: YourRow | null = board.you;
     setText(pinRank, mine === null ? '' : rankText(mine.rank), true);
-    setText(pinName, mine === null ? GAME_BOARD.unnamed : mine.name, false);
+    setText(pinName, mine === null ? t(GAME_BOARD.unnamed) : mine.name, false);
     setText(pinPlace, mine === null ? '' : mine.furthest, true);
     setText(pinLevel, mine === null ? '' : String(mine.level), true);
   };

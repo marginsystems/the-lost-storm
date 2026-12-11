@@ -9,7 +9,7 @@ import type { SyncRecord } from '../backend/sync-record.ts';
 import { createRefusalText } from './character-strip-model.ts';
 import type { HeroNames, LiveCharacter, StripFacts } from './character-strip-model.ts';
 import { keepHeroName } from './hero-name.ts';
-import { NAME_MESSAGES, nameProblem, tidyName } from './lobby-model.ts';
+import { nameMessage, nameProblem, tidyName } from './lobby-model.ts';
 import type { NameRefusal } from '../backend/api.ts';
 
 export const CHARACTER_DESK: { readonly requestMs: number } = { requestMs: 4000 };
@@ -65,7 +65,7 @@ export function createCharacterDesk(parts: DeskParts): CharacterDesk {
     async check(raw: string): Promise<CreateCheck> {
       const name: string = tidyName(raw);
       const problem: NameRefusal | null = nameProblem(name);
-      if (problem !== null) return { kind: 'refused', text: NAME_MESSAGES[problem] };
+      if (problem !== null) return { kind: 'refused', text: nameMessage(problem) };
       if (loadRoster(place.store).slots.length >= ROSTER.max) return { kind: 'refused', text: createRefusalText('character_limit') };
       const held: SyncRecord | null = record();
       if (api === null || held === null) return { kind: 'ready', name, id: null };

@@ -2,6 +2,7 @@ import type { Content } from '../sim/content/types.ts';
 import type { Bar } from '../sim/skill-book.ts';
 import type { ActionDef, ResolvedKeys, Shipped, SlotDefault } from './settings/bindings.ts';
 import { actionTable, BINDING, isSkillAction, keyLabel, resolveKeys, slotName } from './settings/bindings.ts';
+import { key, t } from '../sim/text/translate.ts';
 
 export interface TitleNames {
   readonly flasks: readonly string[];
@@ -14,18 +15,17 @@ export interface TitleKeyRow {
 }
 
 export const TITLE_KEYS = {
-  primary: { keys: 'Left mouse', does: 'Move, attack, pick up' },
-  inPlace: { keys: 'Shift + left mouse', does: 'Attack in place' },
-  primaryByKeys: { keys: 'Left mouse', does: 'Attack, pick up' },
-  moves: 'Move',
+  primary: { keys: key('Left mouse'), does: key('Move, attack, pick up') },
+  inPlace: { keys: key('Shift + left mouse'), does: key('Attack in place') },
+  primaryByKeys: { keys: key('Left mouse'), does: key('Attack, pick up') },
+  moves: key('Move'),
   movesJoiner: ' ',
-  zoom: { keys: 'Mouse wheel', does: 'Zoom' },
+  zoom: { keys: key('Mouse wheel'), does: key('Zoom') },
   panelsPerRow: 3,
-  or: ' or ',
   joiner: ' · ',
   listClass: 'title-keys-desk',
   reboundClass: 'rebound',
-  mouse: { [BINDING.leftMouse]: 'left mouse', [BINDING.rightMouse]: 'right mouse', mouse_middle: 'middle mouse' } as Readonly<Record<string, string>>,
+  mouse: { [BINDING.leftMouse]: key('left mouse'), [BINDING.rightMouse]: key('right mouse'), mouse_middle: key('middle mouse') } as Readonly<Record<string, string>>,
 } as const;
 
 export function skillSlots(content: Content): readonly SlotDefault[] {
@@ -52,15 +52,24 @@ export function defaultKeys(content: Content, ladder: boolean): ResolvedKeys {
 }
 
 function keyName(code: string): string {
-  return TITLE_KEYS.mouse[code] ?? keyLabel(code);
+  const mouse: string | undefined = TITLE_KEYS.mouse[code];
+  return mouse === undefined ? keyLabel(code) : t(mouse);
+}
+
+function either(first: string, second: string): string {
+  return t('{first} or {second}', { first, second });
+}
+
+function shownRow(row: TitleKeyRow): TitleKeyRow {
+  return { keys: t(row.keys), does: t(row.does) };
 }
 
 function capital(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function keysOf(keys: ResolvedKeys, def: ActionDef, joiner: string): string {
-  return [...new Set<string>(keys.bindingsOf(def.id).map(keyName))].join(joiner);
+function keysOf(keys: ResolvedKeys, def: ActionDef): string {
+  return [...new Set<string>(keys.bindingsOf(def.id).map(keyName))].reduce(either);
 }
 
 function labelOf(def: ActionDef): string {
@@ -70,7 +79,7 @@ function labelOf(def: ActionDef): string {
 function joined(keys: ResolvedKeys, defs: readonly ActionDef[], label: (def: ActionDef, index: number) => string): TitleKeyRow | null {
   const bound: readonly ActionDef[] = defs.filter((def: ActionDef): boolean => keys.bindingsOf(def.id).length > 0);
   if (bound.length === 0) return null;
-  return { keys: capital(bound.map((def: ActionDef): string => keysOf(keys, def, TITLE_KEYS.or)).join(TITLE_KEYS.joiner)), does: bound.map(label).join(TITLE_KEYS.joiner) };
+  return { keys: capital(bound.map((def: ActionDef): string => keysOf(keys, def)).join(TITLE_KEYS.joiner)), does: bound.map(label).join(TITLE_KEYS.joiner) };
 }
 
 function slotIndex(def: ActionDef, skills: readonly ActionDef[]): number {
@@ -93,8 +102,8 @@ export function titleKeyRows(keys: ResolvedKeys, names: TitleNames): readonly Ti
   const panelRows: readonly (TitleKeyRow | null)[] = Array.from({ length: Math.ceil(bound.length / TITLE_KEYS.panelsPerRow) }, (_unused: unknown, row: number): TitleKeyRow | null => joined(keys, bound.slice(row * TITLE_KEYS.panelsPerRow, (row + 1) * TITLE_KEYS.panelsPerRow), labelOf));
   const grouped: readonly (TitleKeyRow | null)[] = [flaskRow, ...panelRows, joined(keys, system, labelOf)];
   const moveKeys: readonly string[] = keys.table.filter((def: ActionDef): boolean => def.group === 'Movement').flatMap((def: ActionDef): readonly string[] => keys.bindingsOf(def.id).slice(0, 1).map(keyName));
-  const lead: readonly TitleKeyRow[] = moveKeys.length === 0 ? [TITLE_KEYS.primary, TITLE_KEYS.inPlace] : [{ keys: moveKeys.join(TITLE_KEYS.movesJoiner), does: TITLE_KEYS.moves }, TITLE_KEYS.primaryByKeys, TITLE_KEYS.inPlace];
-  return [...lead, ...skillRows, ...grouped.filter((row: TitleKeyRow | null): row is TitleKeyRow => row !== null), TITLE_KEYS.zoom];
+  const lead: readonly TitleKeyRow[] = moveKeys.length === 0 ? [shownRow(TITLE_KEYS.primary), shownRow(TITLE_KEYS.inPlace)] : [{ keys: moveKeys.join(TITLE_KEYS.movesJoiner), does: t(TITLE_KEYS.moves) }, shownRow(TITLE_KEYS.primaryByKeys), shownRow(TITLE_KEYS.inPlace)];
+  return [...lead, ...skillRows, ...grouped.filter((row: TitleKeyRow | null): row is TitleKeyRow => row !== null), shownRow(TITLE_KEYS.zoom)];
 }
 
 function escaped(text: string): string {

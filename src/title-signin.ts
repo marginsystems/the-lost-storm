@@ -12,6 +12,7 @@ import type { GoogleAsk, GoogleIdentity } from './google-identity.ts';
 import { createTitleAccount, offersSignIn } from './title-account.ts';
 import type { AccountView, SigningIn, TitleAccount } from './title-account.ts';
 import { element } from './dom-element.ts';
+import { t } from '../sim/text/translate.ts';
 
 export const GOOGLE_BUTTON = {
   drawnWithinMs: 1500,
@@ -22,6 +23,29 @@ function within(ms: number, work: Promise<void>): Promise<void> {
     window.setTimeout(resolve, ms);
     void work.then(resolve);
   });
+}
+
+function writeInside(root: Element, selector: string, text: string): void {
+  const found: Element | null = root.querySelector(selector);
+  if (found !== null) found.textContent = text;
+}
+
+function labelAccount(): void {
+  const google: HTMLButtonElement = element('title-google', HTMLButtonElement);
+  writeInside(google, '.title-signin-idle', t('Sign in with Google'));
+  writeInside(google, '.title-signin-busy', t('Signing in…'));
+  writeInside(element('title-email-open', HTMLButtonElement), '.title-signin-text', t('Sign in with email'));
+  const input: HTMLInputElement = element('title-email-input', HTMLInputElement);
+  input.placeholder = t('Email address');
+  input.setAttribute('aria-label', t('Email address'));
+  element('title-email-send', HTMLButtonElement).textContent = t('Send code');
+  element('title-email-code', HTMLDivElement).setAttribute('aria-label', t('Six-digit code from the email'));
+  digitInputs(element('title-email-digits', HTMLSpanElement)).forEach((digit: HTMLInputElement, index: number): void => {
+    digit.setAttribute('aria-label', t('Digit {number}', { number: index + 1 }));
+  });
+  element('title-email-resend', HTMLButtonElement).textContent = t('Resend');
+  element('title-email-back', HTMLButtonElement).setAttribute('aria-label', t('Back'));
+  element('title-signout', HTMLButtonElement).textContent = t('Sign out');
 }
 
 function startTitleEmail(flow: AccountFlow): TitleEmail {
@@ -62,6 +86,7 @@ export interface TitleSignInOptions {
 }
 
 export function startTitleAccount(account: AccountService, options: TitleSignInOptions): TitleSignIn {
+  labelAccount();
   const mount: HTMLButtonElement = element('title-google', HTMLButtonElement);
   const marked: Promise<void> = within(GOOGLE_BUTTON.drawnWithinMs, showGoogleMark(element('title-google-mark', HTMLImageElement)));
   const google: { ask: GoogleAsk | null } = { ask: null };

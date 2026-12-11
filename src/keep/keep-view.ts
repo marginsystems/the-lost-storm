@@ -2,6 +2,7 @@ import { hudHidden } from '../../sim/world/hud.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { Clock, KeyValueStore } from '../backend/backend.ts';
 import { el, label } from '../hud/dom.ts';
+import { t } from '../../sim/text/translate.ts';
 import { armPlay, calm, closePlay, IDLE_PLAY, KEEP_PROMPT, keepDismissed, levelGained, readDismissed, stepPlay, worthAsking } from './keep-prompt.ts';
 import type { PlayPrompt } from './keep-prompt.ts';
 import keepCss from './keep.css?inline';
@@ -55,11 +56,11 @@ function ask(parent: HTMLElement, className: string, title: string | null, line:
   root.dataset['shown'] = KEEP_VIEW.off;
   root.inert = true;
   const inner: HTMLDivElement = el('div', 'keep-inner', root);
-  if (title !== null) label('keep-title', title, inner);
-  label('keep-line', line, inner);
+  if (title !== null) label('keep-title', t(title), inner);
+  label('keep-line', t(line), inner);
   const row: HTMLDivElement = el('div', 'keep-row', inner);
-  button(row, 'keep-go', KEEP_PROMPT.signIn, signIn);
-  button(row, 'keep-later', KEEP_PROMPT.later, later);
+  button(row, 'keep-go', t(KEEP_PROMPT.signIn), signIn);
+  button(row, 'keep-later', t(KEEP_PROMPT.later), later);
   return { root };
 }
 

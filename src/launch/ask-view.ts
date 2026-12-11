@@ -3,6 +3,7 @@ import { thumbIcon } from './feedback-card.ts';
 import type { Rating } from './alpha.ts';
 import { ASK_PROMPT } from './ask-prompt.ts';
 import askCss from './ask.css?inline';
+import { t } from '../../sim/text/translate.ts';
 
 export const ASK_VIEW = {
   styleId: 'ask-styles',
@@ -26,12 +27,12 @@ function ensureStyles(): void {
   style.textContent = askCss;
 }
 
-function thumb(parent: HTMLElement, rating: Rating, hooks: AskHooks): void {
+function thumb(parent: HTMLElement, rating: Rating, hooks: AskHooks): HTMLButtonElement {
   const button: HTMLButtonElement = el('button', `ask-thumb ask-${rating}`, parent);
   button.type = 'button';
-  button.setAttribute('aria-label', rating === 'up' ? 'Thumbs up' : 'Thumbs down');
   button.appendChild(thumbIcon());
   button.addEventListener('click', (): void => hooks.rate(rating));
+  return button;
 }
 
 export function createAskView(hud: HTMLElement, hooks: AskHooks): AskView {
@@ -40,18 +41,24 @@ export function createAskView(hud: HTMLElement, hooks: AskHooks): AskView {
   root.setAttribute('role', 'status');
   root.dataset['shown'] = ASK_VIEW.off;
   root.inert = true;
-  label('ask-text', ASK_PROMPT.line, root);
+  const text: HTMLDivElement = label('ask-text', '', root);
   const row: HTMLDivElement = el('div', 'ask-row', root);
-  thumb(row, 'up', hooks);
-  thumb(row, 'down', hooks);
+  const up: HTMLButtonElement = thumb(row, 'up', hooks);
+  const down: HTMLButtonElement = thumb(row, 'down', hooks);
   const later: HTMLButtonElement = el('button', 'ask-later', row);
   later.type = 'button';
-  later.textContent = ASK_PROMPT.later;
   later.addEventListener('click', (): void => hooks.later());
+  const writeWords = (): void => {
+    text.textContent = t(ASK_PROMPT.line);
+    up.setAttribute('aria-label', t('Thumbs up'));
+    down.setAttribute('aria-label', t('Thumbs down'));
+    later.textContent = t(ASK_PROMPT.later);
+  };
   return {
     setShown(shown: boolean): void {
       const next: string = shown ? ASK_VIEW.on : ASK_VIEW.off;
       if (root.dataset['shown'] === next) return;
+      if (shown) writeWords();
       root.dataset['shown'] = next;
       root.inert = !shown;
     },

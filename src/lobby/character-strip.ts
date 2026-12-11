@@ -2,6 +2,7 @@ import { arrange, el, label, retrigger, setAttr, setClass, setText } from '../hu
 import { EMPTY_KEY, sameCards, STRIP_TEXT } from './character-strip-model.ts';
 import type { CardView } from './character-strip-model.ts';
 import { NAME_RULES } from './lobby-model.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export const STRIP = {
   litClass: 'lit',
@@ -50,7 +51,7 @@ function cardParts(made: HTMLButtonElement): CardParts {
 
 export function createCharacterStrip(parent: HTMLElement, actions: StripActions): CharacterStrip {
   const root: HTMLElement = el('nav', 'lobby-strip', parent);
-  root.setAttribute('aria-label', STRIP_TEXT.heading);
+  root.setAttribute('aria-label', t(STRIP_TEXT.heading));
   const list: HTMLDivElement = el('div', 'strip-list', root);
   const cards: Map<string, CardParts> = new Map<string, CardParts>();
   let busy: boolean = false;
@@ -70,17 +71,17 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
   const field: HTMLInputElement = el('input', 'strip-field', formInner);
   field.type = 'text';
   field.maxLength = NAME_RULES.max;
-  field.placeholder = STRIP_TEXT.placeholder;
+  field.placeholder = t(STRIP_TEXT.placeholder);
   field.autocomplete = 'off';
   field.spellcheck = false;
-  field.setAttribute('aria-label', STRIP_TEXT.placeholder);
+  field.setAttribute('aria-label', t(STRIP_TEXT.placeholder));
   const error: HTMLDivElement = label('strip-error', '', formInner);
   error.setAttribute('aria-live', 'polite');
   const row: HTMLDivElement = el('div', 'strip-form-row', formInner);
   const submit: HTMLButtonElement = el('button', 'lobby-link strip-create', row);
   submit.type = 'submit';
-  submit.textContent = STRIP_TEXT.create;
-  const choose: HTMLButtonElement = button(row, 'lobby-link', STRIP_TEXT.choose, (): void => {
+  submit.textContent = t(STRIP_TEXT.create);
+  const choose: HTMLButtonElement = button(row, 'lobby-link', t(STRIP_TEXT.choose), (): void => {
     const picked: string | null = actions.suggest();
     if (picked === null) return;
     field.value = picked;
@@ -88,7 +89,7 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
     showError(null);
     field.focus();
   });
-  const cancel: HTMLButtonElement = button(row, 'lobby-link', STRIP_TEXT.cancel, (): void => close());
+  const cancel: HTMLButtonElement = button(row, 'lobby-link', t(STRIP_TEXT.cancel), (): void => close());
 
   const showError = (text: string | null): void => {
     if (text !== null) setText(error, text, false);

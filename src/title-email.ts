@@ -3,6 +3,7 @@ import type { Clock, Timers } from './backend/backend.ts';
 import { afterStart, afterVerify, canCheck, canResend, checkingEntry, cleanAddress, closedEntry, completeCode, EMAIL_ENTRY, EMAIL_NOTES, invalidEntry, openEntry, placeDigits, sendingEntry, typedText } from './email-entry.ts';
 import type { EmailEntry, Placed, Typed } from './email-entry.ts';
 import type { TurnstileGate } from './turnstile.ts';
+import { t } from '../sim/text/translate.ts';
 
 export interface TitleEmailParts {
   readonly account: HTMLElement;
@@ -130,7 +131,7 @@ export function createTitleEmail(options: TitleEmailOptions): TitleEmail {
       return;
     }
     const waitNote: () => void = timers.after(TITLE_EMAIL.noteSwapMs * 4, (): void => {
-      if (entry === sending) showNote(EMAIL_NOTES.checking, false);
+      if (entry === sending) showNote(t(EMAIL_NOTES.checking), false);
     });
     const token: string | null = await ready.token();
     waitNote();

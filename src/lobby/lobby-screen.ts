@@ -17,25 +17,22 @@ import creatorCss from './character-creator.css?inline';
 import heroCss from './hero-choice.css?inline';
 import screenCss from './lobby-screen.css?inline';
 import { mountTitleLobby } from './title-lobby.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const LOBBY_SCREEN = {
   shownClass: 'shown',
   confirmClass: 'confirming',
-  unnamed: 'The one who woke',
-  fresh: 'Not yet woken. Everything starts in the storm.',
-  offlineTitle: 'Ladder',
-  offline: 'Offline. The ladder needs a connection; your character is kept on this device.',
-  enterNew: 'Enter the storm',
-  enterKnown: 'Continue',
+  unnamed: key('The one who woke'),
+  fresh: key('Not yet woken. Everything starts in the storm.'),
+  offlineTitle: key('Ladder'),
+  offline: key('Offline. The ladder needs a connection; your character is kept on this device.'),
+  enterNew: key('Enter the storm'),
+  enterKnown: key('Continue'),
   startOver: STRIP_TEXT.deleteLabel,
-  settings: 'Settings',
-  feedback: 'Feedback',
-  back: 'Back to title',
+  settings: key('Settings'),
+  feedback: key('Feedback'),
+  back: key('Back to title'),
   confirmNo: STRIP_TEXT.keep,
-  playedLabel: 'Played',
-  seenLabel: 'Last seen',
-  levelLabel: 'Level',
-  findsLabel: 'Finds the',
   chosenColumnProperty: '--chosen-column',
   chosenRowProperty: '--chosen-row',
   columnsProperty: '--hero-columns',
@@ -116,7 +113,7 @@ function fillStats(list: HTMLElement, stats: readonly LobbyStat[]): void {
     const row: HTMLElement = rows[index] ?? el('div', 'lobby-stat', list);
     const name: HTMLElement = row.querySelector('.lobby-stat-name') ?? label('lobby-stat-name', '', row);
     const value: HTMLElement = row.querySelector('.lobby-stat-value') ?? label('lobby-stat-value', '', row);
-    setText(name, stat.name, false);
+    setText(name, t(stat.name), false);
     setText(value, stat.value, true);
   });
   for (const extra of rows.slice(stats.length)) extra.remove();
@@ -126,13 +123,13 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
   ensureStyles();
   root.classList.add('lobby-screen');
   root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-label', 'Lobby');
+  root.setAttribute('aria-label', t('Lobby'));
   root.inert = true;
 
   const side: HTMLDivElement = el('div', 'lobby-side', root);
-  const strip: CharacterStrip = createCharacterStrip(side, { pick: (key: string): void => actions.pick(key), create: (text: string): Promise<string | null> => actions.create(text), suggest: (): string | null => actions.suggest() });
+  const strip: CharacterStrip = createCharacterStrip(side, { pick: (slot: string): void => actions.pick(slot), create: (text: string): Promise<string | null> => actions.create(text), suggest: (): string | null => actions.suggest() });
   const sheet: HTMLElement = el('section', 'lobby-sheet', side);
-  sheet.setAttribute('aria-label', 'Your character');
+  sheet.setAttribute('aria-label', t('Your character'));
   const name: HTMLHeadingElement = el('h2', 'lobby-name', sheet);
   const account: HTMLDivElement = label('lobby-account', '', sheet);
   const setUsername = (username: string | null): void => {
@@ -143,13 +140,13 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
   const levelText: HTMLSpanElement = el('span', 'lobby-level-text', level);
   const bar: HTMLDivElement = el('div', 'lobby-xp', level);
   const fill: HTMLDivElement = el('div', 'lobby-xp-fill', bar);
-  const empty: HTMLDivElement = label('lobby-fresh', LOBBY_SCREEN.fresh, sheet);
+  const empty: HTMLDivElement = label('lobby-fresh', t(LOBBY_SCREEN.fresh), sheet);
   const heroBox: HTMLDivElement = el('div', 'lobby-hero-box', sheet);
   heroBox.dataset['kind'] = 'none';
-  const heroHead: HTMLDivElement = label('lobby-hero-head', HERO_TEXT.heading, heroBox);
+  const heroHead: HTMLDivElement = label('lobby-hero-head', t(HERO_TEXT.heading), heroBox);
   const heroes: HTMLDivElement = el('div', 'lobby-heroes', heroBox);
   heroes.setAttribute('role', 'radiogroup');
-  heroes.setAttribute('aria-label', HERO_TEXT.heading);
+  heroes.setAttribute('aria-label', t(HERO_TEXT.heading));
   el('span', 'lobby-hero-mark', heroes);
   const heroNoteLine: HTMLDivElement = label('lobby-hero-note', '', heroBox);
   heroNoteLine.setAttribute('aria-live', 'polite');
@@ -158,7 +155,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
   const creator: CharacterCreator | null = creatorActions === undefined ? null : createCharacterCreator(heroBox, creatorActions.preview);
   const setCards = (cards: readonly CardView[]): void => {
     const editing: boolean = (creator?.draft ?? null) !== null;
-    strip.render(editing ? cards.map((card: CardView): CardView => card.kind === 'character' && card.active ? { ...card, detail: STRIP_TEXT.fresh } : card) : cards);
+    strip.render(editing ? cards.map((card: CardView): CardView => card.kind === 'character' && card.active ? { ...card, detail: t(STRIP_TEXT.fresh) } : card) : cards);
   };
   const heroButtons: Map<string, HTMLButtonElement> = new Map<string, HTMLButtonElement>();
   let enterable: boolean = true;
@@ -174,7 +171,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
     made.addEventListener('focus', (): void => actions.previewHero(option.id));
     made.addEventListener('blur', (): void => actions.previewHero(null));
     label('lobby-hero-name', option.name, made);
-    if (option.finds !== null) label('lobby-hero-finds', `${LOBBY_SCREEN.findsLabel} ${option.finds}`, made);
+    if (option.finds !== null) label('lobby-hero-finds', t('Finds the {weapon}', { weapon: option.finds }), made);
     return made;
   };
   const setEnterable = (next: boolean): void => {
@@ -215,13 +212,13 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
     if (choice === null) return;
     switch (choice.kind) {
       case 'fixed':
-        setText(heroHead, HERO_TEXT.fixedHeading, false);
+        setText(heroHead, t(HERO_TEXT.fixedHeading), false);
         setText(heroFixed, choice.name, false);
         return;
       case 'choose':
         break;
     }
-    setText(heroHead, HERO_TEXT.heading, false);
+    setText(heroHead, t(HERO_TEXT.heading), false);
     if (choice.options.map((option: HeroOption): string => option.id).join('|') !== [...heroButtons.keys()].join('|')) {
       for (const stale of heroButtons.values()) stale.remove();
       heroButtons.clear();
@@ -251,42 +248,42 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
   const seen: HTMLDivElement = label('lobby-fact', '', facts);
 
   const ladder: HTMLElement = el('aside', 'lobby-ladder lobby', root);
-  ladder.setAttribute('aria-label', 'Ladder');
+  ladder.setAttribute('aria-label', t('Ladder'));
   if (lobby === null) {
     ladder.classList.add('offline');
-    label('lobby-ladder-title', LOBBY_SCREEN.offlineTitle, ladder);
-    label('lobby-ladder-note', LOBBY_SCREEN.offline, ladder);
+    label('lobby-ladder-title', t(LOBBY_SCREEN.offlineTitle), ladder);
+    label('lobby-ladder-note', t(LOBBY_SCREEN.offline), ladder);
   } else {
     mountTitleLobby(ladder, lobby);
   }
 
   const dock: HTMLDivElement = el('div', 'lobby-dock', root);
-  const primary: HTMLButtonElement = button(dock, 'lobby-primary threshold-button', LOBBY_SCREEN.enterNew, (): void => {
+  const primary: HTMLButtonElement = button(dock, 'lobby-primary threshold-button', t(LOBBY_SCREEN.enterNew), (): void => {
     if (!enterable || busyNow) return;
     actions.primary(creator?.draft ?? null);
   });
   mountThresholdBloom(primary);
   const quiet: HTMLDivElement = el('div', 'lobby-quiet', dock);
-  const reset: HTMLButtonElement = button(quiet, 'lobby-link', LOBBY_SCREEN.startOver, (): void => {
+  const reset: HTMLButtonElement = button(quiet, 'lobby-link', t(LOBBY_SCREEN.startOver), (): void => {
     strip.close();
     setText(ask, wording.ask, false);
     dock.classList.add(LOBBY_SCREEN.confirmClass);
     confirm.inert = false;
     no.focus();
   });
-  const settings: HTMLButtonElement = button(quiet, 'lobby-link', LOBBY_SCREEN.settings, (): void => actions.settings());
+  const settings: HTMLButtonElement = button(quiet, 'lobby-link', t(LOBBY_SCREEN.settings), (): void => actions.settings());
   const feedback: (() => void) | null = actions.feedback;
-  const feedbackLink: HTMLButtonElement | null = feedback === null ? null : button(quiet, 'lobby-link', LOBBY_SCREEN.feedback, feedback);
-  const back: HTMLButtonElement = button(quiet, 'lobby-link', LOBBY_SCREEN.back, (): void => actions.back());
+  const feedbackLink: HTMLButtonElement | null = feedback === null ? null : button(quiet, 'lobby-link', t(LOBBY_SCREEN.feedback), feedback);
+  const back: HTMLButtonElement = button(quiet, 'lobby-link', t(LOBBY_SCREEN.back), (): void => actions.back());
   const confirm: HTMLDivElement = el('div', 'lobby-confirm', dock);
   confirm.inert = true;
   const confirmInner: HTMLDivElement = el('div', 'lobby-confirm-inner', confirm);
-  let wording: DeleteWording = deleteWording(LOBBY_SCREEN.unnamed, true);
+  let wording: DeleteWording = deleteWording(t(LOBBY_SCREEN.unnamed), true);
   const ask: HTMLDivElement = label('lobby-confirm-ask', wording.ask, confirmInner);
   ask.setAttribute('aria-live', 'polite');
   const confirmRow: HTMLDivElement = el('div', 'lobby-confirm-row', confirmInner);
   const yes: HTMLButtonElement = button(confirmRow, 'lobby-link danger', wording.yes, (): void => actions.startOver());
-  const no: HTMLButtonElement = button(confirmRow, 'lobby-link', LOBBY_SCREEN.confirmNo, (): void => closeConfirm());
+  const no: HTMLButtonElement = button(confirmRow, 'lobby-link', t(LOBBY_SCREEN.confirmNo), (): void => closeConfirm());
 
   const closeConfirm = (): void => {
     if (!dock.classList.contains(LOBBY_SCREEN.confirmClass)) return;
@@ -317,12 +314,12 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
     show(view: LobbyView): void {
       known = view.known;
       const hadCreator: boolean = (creator?.draft ?? null) !== null;
-      setText(name, view.name ?? LOBBY_SCREEN.unnamed, false);
+      setText(name, view.name ?? t(LOBBY_SCREEN.unnamed), false);
       setUsername(view.username);
-      wording = deleteWording(view.name ?? LOBBY_SCREEN.unnamed, view.only);
+      wording = deleteWording(view.name ?? t(LOBBY_SCREEN.unnamed), view.only);
       setText(ask, wording.ask, false);
       setText(yes, wording.yes, false);
-      setText(primary, view.known ? LOBBY_SCREEN.enterKnown : LOBBY_SCREEN.enterNew, false);
+      setText(primary, t(view.known ? LOBBY_SCREEN.enterKnown : LOBBY_SCREEN.enterNew), false);
       const hideReset: boolean = !view.known && view.only;
       if (reset.hidden !== hideReset) reset.hidden = hideReset;
       const hero: LobbyHero = view.hero;
@@ -332,11 +329,11 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
           fillStats(stats, []);
           break;
         case 'known':
-          setText(levelText, `${LOBBY_SCREEN.levelLabel} ${hero.level}`, true);
+          setText(levelText, t('Level {level}', { level: hero.level }), true);
           setFillScale(`scaleX(${hero.progress.toFixed(3)})`);
           fillStats(stats, hero.stats);
-          setText(played, hero.played === null ? '' : `${LOBBY_SCREEN.playedLabel} ${hero.played}`, false);
-          setText(seen, `${LOBBY_SCREEN.seenLabel} in ${hero.seen}`, false);
+          setText(played, hero.played === null ? '' : t('Played {time}', { time: hero.played }), false);
+          setText(seen, t('Last seen in {place}', { place: hero.seen }), false);
           if (played.hidden !== (hero.played === null)) played.hidden = hero.played === null;
           break;
       }

@@ -2,6 +2,7 @@ import { arrange, el, setAttr, setClass, setText } from '../hud/dom.ts';
 import { listenForPicks, PICK } from './board-view.ts';
 import { arrivalsText, moreText, onlineText, presentLevelText } from './lobby-model.ts';
 import type { PresentRow, PresentView } from './lobby-model.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export interface OnlineList {
   show(count: number, view: PresentView | null): void;
@@ -12,7 +13,7 @@ export interface OnlineList {
 export const ONLINE_LIST: { readonly leaveMs: number; readonly closeKey: string; readonly label: string } = {
   leaveMs: 520,
   closeKey: 'Escape',
-  label: 'Who is online',
+  label: key('Who is online'),
 };
 
 interface RowParts {
@@ -51,7 +52,7 @@ export function createOnlineList(head: HTMLElement, panel: HTMLElement, pick: ((
   const count: HTMLSpanElement = el('span', 'lobby-online-count', button);
   const sheet: HTMLDivElement = el('div', 'lobby-present', panel);
   sheet.setAttribute('role', 'region');
-  sheet.setAttribute('aria-label', ONLINE_LIST.label);
+  sheet.setAttribute('aria-label', t(ONLINE_LIST.label));
   const body: HTMLDivElement = el('div', 'present-body', sheet);
   const list: HTMLOListElement = el('ol', 'present-list', body);
   const more: HTMLDivElement = el('div', 'present-note', body);
