@@ -10,6 +10,7 @@ import type { FightPlan } from '../src/bench/fight-bench.ts';
 import type { FightArgs, FightMeta, FightReport } from './fight-bench-report.ts';
 import { clickExpression } from './chrome-page.ts';
 import { compareLines, FIGHT_DEFAULTS, fightArgs, fightPlan, fightProfileFor, fightReport, isQuiet, planName, readRaw, readReport, reportLines } from './fight-bench-report.ts';
+import { HERO_KEY } from '../src/lobby/hero-choice.ts';
 
 const BENCH = {
   serverWaitMs: 60000,
@@ -27,8 +28,7 @@ const BENCH = {
     { key: 'the-lost-storm.settings.v1', value: { graphics: { quality: 'high', showFps: false, lensWater: true }, controls: {} } },
     { key: 'the-lost-storm.glitches.v1', value: { glitches: false, reduceFlashes: false } },
   ],
-  steps: ['^enter$', '^(choose for me|take .+)$', '^enter$'],
-  begin: '^(enter the storm|continue)$',
+  steps: ['^enter$'],
   uncappedFlags: ['--disable-gpu-vsync', '--disable-frame-rate-limit'],
 } as const;
 
@@ -169,8 +169,8 @@ async function clickThrough(cdp: Cdp, steps: readonly string[]): Promise<void> {
   await clickThrough(cdp, later);
 }
 
-function storeExpression(): string {
-  return `${BENCH.stored.map((entry: { readonly key: string; readonly value: unknown }): string => `localStorage.setItem(${JSON.stringify(entry.key)}, ${JSON.stringify(JSON.stringify(entry.value))})`).join('; ')}; true`;
+function storeExpression(hero: string): string {
+  return `${BENCH.stored.map((entry: { readonly key: string; readonly value: unknown }): string => `localStorage.setItem(${JSON.stringify(entry.key)}, ${JSON.stringify(JSON.stringify(entry.value))})`).join('; ')}; localStorage.setItem(${JSON.stringify(HERO_KEY)}, ${JSON.stringify(hero)}); true`;
 }
 
 async function enterPlay(cdp: Cdp, url: string, hero: string): Promise<void> {
@@ -178,15 +178,17 @@ async function enterPlay(cdp: Cdp, url: string, hero: string): Promise<void> {
   await cdp.call('Storage.clearDataForOrigin', { origin: url, storageTypes: 'all' });
   await cdp.call('Page.navigate', { url: `${url}/` });
   await pause(BENCH.settleMs);
-  await evaluate(cdp, storeExpression());
+  await evaluate(cdp, storeExpression(hero));
   await cdp.call('Page.navigate', { url: `${url}/play/` });
-  await clickThrough(cdp, [...BENCH.steps, `^${hero}`, BENCH.begin]);
+  await clickThrough(cdp, BENCH.steps);
   await until('the world to run', BENCH.stepWaitMs, async (): Promise<boolean | null> => {
     const before: unknown = await evaluate(cdp, 'window.storm?.world.time ?? null');
     await pause(BENCH.settleMs);
     const after: unknown = await evaluate(cdp, 'window.storm?.world.time ?? null');
     return typeof before === 'number' && typeof after === 'number' && after > before ? true : null;
   });
+  const woke: unknown = await evaluate(cdp, 'window.storm?.world.player.hero ?? null');
+  if (woke !== hero) throw new Error(`Asked to wake as ${hero}, but the page woke as ${String(woke)}`);
 }
 
 function listenForErrors(cdp: Cdp, into: string[]): Promise<Fields> {

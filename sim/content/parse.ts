@@ -21,6 +21,7 @@ import { faction, factionProblems } from './parse-factions.ts';
 import { momentLibrary } from './parse-moments.ts';
 import { minion, minionProblems, summonDelivery } from './parse-minions.ts';
 import { rig } from './parse-rigs.ts';
+import { seatProblems } from './seat.ts';
 import { momentProblems } from './moments.ts';
 import { sceneProblems } from './parse-scene.ts';
 import { chartDef, chartProblems, treeNode } from './parse-chart.ts';
@@ -549,11 +550,6 @@ export function contentProblems(content: Content): string[] {
     need(def.stance === null || [...content.rigs.values()].some((rigDef: RigDef): boolean => rigDef.clips.stances[def.stance ?? ''] !== undefined), `attachment ${def.id} is held in stance ${def.stance ?? ''}, which no rig has`);
     for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `attachment ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
   }
-  for (const rigDef of content.rigs.values()) {
-    for (const [stance, clips] of Object.entries(rigDef.clips.stances)) {
-      for (const socket of Object.keys(clips.sockets)) need(rigDef.sockets[socket] !== undefined, `rig ${rigDef.id} stance ${stance} re-seats ${socket}, which the rig has no socket for`);
-    }
-  }
   const frames: ReadonlySet<string> = new Set([...content.rigs.values()].map((rigDef: RigDef): string => rigDef.frame).filter((frame: string): boolean => frame !== ''));
   for (const def of content.wearables.values()) {
     for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `wearable ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
@@ -569,7 +565,7 @@ export function contentProblems(content: Content): string[] {
   need(content.zones.get(content.world.town)?.kind === 'town', `world names ${content.world.town} as its town, which is not a town zone`);
   need(content.world.acts.length > 0, 'world has no act');
   for (const problem of atlasProblems(content)) problems.push(problem);
-  for (const problem of [...combatProblems(content), ...rankProblems(content), ...tailwindProblems(content), ...markerProblems(content), ...factionProblems(content), ...shapeProblems(content), ...mendProblems(content), ...bookProblems(content)]) problems.push(problem);
+  for (const problem of [...combatProblems(content), ...rankProblems(content), ...tailwindProblems(content), ...markerProblems(content), ...factionProblems(content), ...shapeProblems(content), ...mendProblems(content), ...bookProblems(content), ...seatProblems(content.rigs.values())]) problems.push(problem);
   for (const problem of storyProblems(content)) problems.push(problem);
   for (const zoneDef of content.zones.values()) {
     const at: string = `zone ${zoneDef.id}`;
