@@ -1,6 +1,7 @@
 import type { ReportReason } from '../backend/api.ts';
 import type { CloseReason, EntryId, MenuAction, MenuAnchor, MenuEntry, MenuFacts, MenuStep, Placed } from './player-menu.ts';
 import { actionOf, cycle, menuEntries, placeMenu } from './player-menu.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const PLAYER_MENU_VIEW = {
   gap: 10,
@@ -14,9 +15,9 @@ export const PLAYER_MENU_VIEW = {
 } as const;
 
 const REASONS: readonly { readonly reason: ReportReason; readonly label: string }[] = [
-  { reason: 'abuse', label: 'Abuse' },
-  { reason: 'spam', label: 'Spam' },
-  { reason: 'other', label: 'Other' },
+  { reason: 'abuse', label: key('Abuse') },
+  { reason: 'spam', label: key('Spam') },
+  { reason: 'other', label: key('Other') },
 ];
 
 export interface MenuTarget {
@@ -68,7 +69,7 @@ function button(className: string, parent: HTMLElement): HTMLButtonElement {
 }
 
 function owns(event: KeyboardEvent): boolean {
-  return PLAYER_MENU_VIEW.ownKeys.some((key: string): boolean => key === event.key);
+  return PLAYER_MENU_VIEW.ownKeys.some((pressed: string): boolean => pressed === event.key);
 }
 
 export function swapText(holder: HTMLElement, text: string): void {
@@ -98,16 +99,16 @@ export function createPlayerMenuView(options: PlayerMenuViewOptions): PlayerMenu
   const confirmText: HTMLSpanElement = make('span', 'player-menu-ask', confirmBody);
   const confirmRow: HTMLDivElement = make('div', 'player-menu-choices', confirmBody);
   const blockButton: HTMLButtonElement = button('player-menu-choice', confirmRow);
-  blockButton.textContent = 'Block';
+  blockButton.textContent = t('Block');
   const keepButton: HTMLButtonElement = button('player-menu-choice', confirmRow);
-  keepButton.textContent = 'Cancel';
+  keepButton.textContent = t('Cancel');
   const report: HTMLDivElement = make('div', 'player-menu-step report', inner);
   const reportBody: HTMLDivElement = make('div', 'player-menu-step-body', report);
-  make('span', 'player-menu-ask', reportBody).textContent = 'What is wrong?';
+  make('span', 'player-menu-ask', reportBody).textContent = t('What is wrong?');
   const reportRow: HTMLDivElement = make('div', 'player-menu-choices', reportBody);
   const reasonButtons: HTMLButtonElement[] = REASONS.map(({ reason, label }): HTMLButtonElement => {
     const made: HTMLButtonElement = button('player-menu-choice', reportRow);
-    made.textContent = label;
+    made.textContent = t(label);
     made.addEventListener('click', (): void => options.choose({ type: 'report', reason }));
     return made;
   });
@@ -167,8 +168,8 @@ export function createPlayerMenuView(options: PlayerMenuViewOptions): PlayerMenu
       else view.step('entries');
       return;
     }
-    const forward: boolean = PLAYER_MENU_VIEW.nextKeys.some((key: string): boolean => key === event.key);
-    const back: boolean = PLAYER_MENU_VIEW.previousKeys.some((key: string): boolean => key === event.key);
+    const forward: boolean = PLAYER_MENU_VIEW.nextKeys.some((pressed: string): boolean => pressed === event.key);
+    const back: boolean = PLAYER_MENU_VIEW.previousKeys.some((pressed: string): boolean => pressed === event.key);
     if (!forward && !back) return;
     event.preventDefault();
     const buttons: readonly HTMLButtonElement[] = focusables();
@@ -209,7 +210,7 @@ export function createPlayerMenuView(options: PlayerMenuViewOptions): PlayerMenu
       swapText(user, target.username ?? '');
       current = 'confirm_block';
       view.step('entries');
-      confirmText.textContent = `Block ${target.name}?`;
+      confirmText.textContent = t('Block {name}?', { name: target.name });
       view.note(null);
       view.render(next);
       open = true;

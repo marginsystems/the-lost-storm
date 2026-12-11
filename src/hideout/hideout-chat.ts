@@ -21,8 +21,9 @@ import { createFriendsView } from './friends-view.ts';
 import type { OneOpen } from '../hud/one-open.ts';
 import { createOneOpen } from '../hud/one-open.ts';
 import type { Mutes } from './mute.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
-export const HIDEOUT_CHAT = { requestMs: 6000, hintKey: 'the-lost-storm.chat-hint.v1', unsentText: 'Not connected. Try again in a moment.', longText: 'That is too long to send.', noParties: 'Parties are not available here.' } as const;
+export const HIDEOUT_CHAT = { requestMs: 6000, hintKey: 'the-lost-storm.chat-hint.v1', unsentText: key('Not connected. Try again in a moment.'), longText: key('That is too long to send.'), noParties: key('Parties are not available here.') } as const;
 
 export interface HideoutChat {
   handle(event: LiveEvent): void;
@@ -85,7 +86,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
   };
   const message = (name: string): void => {
     if (state.scope !== 'everyone') {
-      note(CHAT_WORDS.noWhispers);
+      note(t(CHAT_WORDS.noWhispers));
       return;
     }
     show(target(state, { kind: 'whisper', name }));
@@ -116,21 +117,21 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     if (step.action.kind === 'none') return { clear: true, keepOpen: step.keepOpen };
     if (step.action.kind === 'wayfarer_invite') {
       const result: WayfarerInvite = inviteWayfarer(server.live);
-      if (result === 'unavailable') note('The Wayfarer is unavailable for travel on this server.');
-      if (result === 'unsent') note(HIDEOUT_CHAT.unsentText);
+      if (result === 'unavailable') note(t('The Wayfarer is unavailable for travel on this server.'));
+      if (result === 'unsent') note(t(HIDEOUT_CHAT.unsentText));
       return { clear: result !== 'unsent', keepOpen: result === 'unsent' };
     }
     const words: string | null = textOf(step.action);
     if (words !== null && sayable(words) === null) {
-      note(HIDEOUT_CHAT.longText);
+      note(t(HIDEOUT_CHAT.longText));
       return { clear: false, keepOpen: true };
     }
     if (dispatch(step.action)) return { clear: true, keepOpen: false };
     if (step.action.kind.startsWith('party_') && !party.available()) {
-      note(HIDEOUT_CHAT.noParties);
+      note(t(HIDEOUT_CHAT.noParties));
       return { clear: true, keepOpen: false };
     }
-    note(HIDEOUT_CHAT.unsentText);
+    note(t(HIDEOUT_CHAT.unsentText));
     return { clear: false, keepOpen: true };
   };
   const showFriends = (next: FriendsState): void => {
@@ -175,7 +176,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     const name: string = tidyName(raw);
     const problem: NameRefusal | null = nameProblem(name);
     if (problem !== null) {
-      note(NAME_MESSAGES[problem]);
+      note(t(NAME_MESSAGES[problem]));
       return;
     }
     const token: string | null = server.token();
@@ -226,7 +227,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
       shown = true;
       if (store.read(HIDEOUT_CHAT.hintKey) !== null) return;
       store.write(HIDEOUT_CHAT.hintKey, '1');
-      show(addNote(state, CHAT_WORDS.hint, 'hint'));
+      show(addNote(state, t(CHAT_WORDS.hint), 'hint'));
     },
     openDirect: message,
     friends: (): FriendsState => friends,

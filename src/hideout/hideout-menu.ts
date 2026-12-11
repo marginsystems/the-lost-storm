@@ -14,6 +14,7 @@ import type { CloseReason, EntryId, MenuFacts, TradeStanding } from './player-me
 import { closeReason, friendStanding, tradeStanding } from './player-menu.ts';
 import type { MenuChoice, PlayerMenuView } from './player-menu-view.ts';
 import { createPlayerMenuView } from './player-menu-view.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export const HIDEOUT_MENU = { requestMs: 6000 } as const;
 
@@ -117,19 +118,19 @@ function signal(): AbortSignal {
 export function reportNote(result: ReportResult): string {
   switch (result) {
     case 'reported':
-      return 'Reported. Thank you.';
+      return t('Reported. Thank you.');
     case 'gone':
-      return 'That player is gone.';
+      return t('That player is gone.');
     case 'own':
-      return 'That is one of your own characters.';
+      return t('That is one of your own characters.');
     case 'slow':
-      return 'Too many reports. Try again later.';
+      return t('Too many reports. Try again later.');
     case 'unsupported':
-      return 'Reports are not available here.';
+      return t('Reports are not available here.');
     case 'failed':
-      return 'The report could not be sent.';
+      return t('The report could not be sent.');
   }
-  return 'The report could not be sent.';
+  return t('The report could not be sent.');
 }
 
 export function startHideoutMenu(options: HideoutMenuOptions): HideoutMenu {
@@ -209,10 +210,10 @@ export function startHideoutMenu(options: HideoutMenuOptions): HideoutMenu {
       blocks = blockSettled(blocks, name, result);
       if (result.kind !== 'ok') return blockText(result, name, blocking);
       chat.refreshFriends();
-      if (!blocking) return mutes.has(name) ? `${name} is unblocked. Their chat stays hidden until you unmute them.` : `${name} is unblocked.`;
+      if (!blocking) return mutes.has(name) ? t('{name} is unblocked. Their chat stays hidden until you unmute them.', { name }) : t('{name} is unblocked.', { name });
       if (!mutes.has(name)) mutes.toggle(name);
       chat.mutesChanged();
-      return `${name} is blocked.`;
+      return t('{name} is blocked.', { name });
     });
   };
 
@@ -260,7 +261,7 @@ export function startHideoutMenu(options: HideoutMenuOptions): HideoutMenu {
       case 'unmute':
         mutes.toggle(name);
         chat.mutesChanged();
-        view.note(mutes.has(name) ? `${name}'s chat is hidden.` : `${name}'s chat is shown.`);
+        view.note(mutes.has(name) ? t("{name}'s chat is hidden.", { name }) : t("{name}'s chat is shown.", { name }));
         rerender();
         return;
       case 'ask_block':

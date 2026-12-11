@@ -1,3 +1,4 @@
+import { key, t } from '../../sim/text/translate.ts';
 import type { DuelLivesView } from '../watch/duel-lives-view.ts';
 import { createDuelLivesView } from '../watch/duel-lives-view.ts';
 import type { ScreenBox } from '../watch/duel-frame.ts';
@@ -9,7 +10,7 @@ import resignCss from './rival-resign.css?inline';
 
 export const RIVAL_HUD = {
   shownClass: 'on',
-  label: 'Resign',
+  label: key('Resign'),
   touchLayerClass: 'tc',
   labelLayer: '#overlays',
 } as const;
@@ -33,7 +34,7 @@ export function openRivalHud(panel: HTMLElement, canvas: HTMLElement, resign: ()
   const button: HTMLButtonElement = document.createElement('button');
   button.type = 'button';
   button.className = 'rival-resign';
-  button.textContent = RIVAL_HUD.label;
+  button.textContent = t(RIVAL_HUD.label);
   button.tabIndex = -1;
   button.addEventListener('click', (event: MouseEvent): void => {
     event.stopPropagation();

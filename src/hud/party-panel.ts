@@ -1,3 +1,4 @@
+import { key, t } from '../../sim/text/translate.ts';
 import type { CopyPhase, PartyCopy } from '../copy/copy-flow.ts';
 import { joinShown, returnShown } from '../copy/copy-flow.ts';
 import { LINK_SET } from '../launch/link-set.ts';
@@ -14,12 +15,12 @@ import { el, label, setText } from './dom.ts';
 
 export const PARTY_PANEL = {
   leaveMs: 520,
-  offline: 'Offline',
-  leader: 'Leader',
-  title: 'Party',
-  inCopy: 'Party copy',
-  join: 'Join',
-  back: 'Return',
+  offline: key('Offline'),
+  leader: key('Leader'),
+  title: key('Party'),
+  inCopy: key('Party copy'),
+  join: key('Join'),
+  back: key('Return'),
 } as const;
 
 export interface PartyMount {
@@ -53,42 +54,42 @@ function shownButton(button: HTMLButtonElement, shown: boolean): void {
 }
 
 export function placeText(context: HudContext, member: PartyMember): string {
-  if (!member.online) return PARTY_PANEL.offline;
+  if (!member.online) return t(PARTY_PANEL.offline);
   if (member.zone === null) return '';
   return context.api.world.content.zones.get(member.zone)?.name ?? '';
 }
 
 export function levelText(member: PartyMember): string {
-  return member.level === null ? '' : `Level ${String(member.level)}`;
+  return member.level === null ? '' : t('Level {level}', { level: member.level });
 }
 
 export function mountParty(parent: HTMLElement, context: HudContext, flow: PartyFlow, copy: PartyCopy | null, track: (element: HTMLElement) => void): PartyMount {
   const frame: HTMLDivElement = el('div', 'party-frame', parent);
   const head: HTMLDivElement = el('div', 'party-head', frame);
-  const title: HTMLDivElement = label('party-title', PARTY_PANEL.title, head);
+  const title: HTMLDivElement = label('party-title', t(PARTY_PANEL.title), head);
   const acts: HTMLDivElement = el('div', 'party-acts', head);
   let copyReset: number = 0;
-  const inviteBtn: HTMLButtonElement | null = LINK_SET.share === null ? null : actButton(acts, 'Invite', 'party-copy-link');
+  const inviteBtn: HTMLButtonElement | null = LINK_SET.share === null ? null : actButton(acts, t('Invite'), 'party-copy-link');
   const copyPartyInvite = async (): Promise<void> => {
     if (inviteBtn === null) return;
     const url: string | null = buildInviteUrl(LINK_SET.share, readHeroName(createBrowserStore()));
     if (url === null || !(await copyToClipboard(url))) return;
-    inviteBtn.textContent = 'Copied';
+    inviteBtn.textContent = t('Copied');
     window.clearTimeout(copyReset);
     copyReset = window.setTimeout((): void => {
-      inviteBtn.textContent = 'Invite';
+      inviteBtn.textContent = t('Invite');
     }, INVITE_LINK.copiedMs);
   };
   inviteBtn?.addEventListener('click', (): void => {
     void copyPartyInvite();
   });
-  const back: HTMLButtonElement = actButton(acts, PARTY_PANEL.back, 'party-return');
+  const back: HTMLButtonElement = actButton(acts, t(PARTY_PANEL.back), 'party-return');
   back.setAttribute('aria-hidden', 'true');
   back.tabIndex = -1;
   back.addEventListener('click', (): void => {
     copy?.leave();
   });
-  const leave: HTMLButtonElement = actButton(acts, 'Leave', 'party-leave');
+  const leave: HTMLButtonElement = actButton(acts, t('Leave'), 'party-leave');
   leave.addEventListener('click', (): void => {
     flow.leave();
   });
@@ -100,8 +101,8 @@ export function mountParty(parent: HTMLElement, context: HudContext, flow: Party
   const time: HTMLDivElement = el('div', 'party-invite-time', card);
   const fill: HTMLDivElement = el('div', 'party-invite-fill', time);
   const actions: HTMLDivElement = el('div', 'party-invite-actions', card);
-  const accept: HTMLButtonElement = actButton(actions, 'Join', 'party-accept');
-  const decline: HTMLButtonElement = actButton(actions, 'Decline', 'party-decline');
+  const accept: HTMLButtonElement = actButton(actions, t('Join'), 'party-accept');
+  const decline: HTMLButtonElement = actButton(actions, t('Decline'), 'party-decline');
   track(card);
 
   const rows: Map<string, MemberRow> = new Map<string, MemberRow>();
@@ -120,12 +121,12 @@ export function mountParty(parent: HTMLElement, context: HudContext, flow: Party
     const inner: HTMLDivElement = el('div', 'party-member-inner', element);
     const top: HTMLDivElement = el('div', 'party-member-top', inner);
     const name: HTMLDivElement = label('party-name', member.name, top);
-    const mark: HTMLDivElement = label('party-mark', PARTY_PANEL.leader, top);
-    const away: HTMLDivElement = label('party-away', PARTY_PANEL.offline, top);
+    const mark: HTMLDivElement = label('party-mark', t(PARTY_PANEL.leader), top);
+    const away: HTMLDivElement = label('party-away', t(PARTY_PANEL.offline), top);
     const bottom: HTMLDivElement = el('div', 'party-member-bottom', inner);
     const level: HTMLDivElement = label('party-level', '', bottom);
     const place: HTMLDivElement = label('party-place', '', bottom);
-    const join: HTMLButtonElement = actButton(top, PARTY_PANEL.join, 'party-join');
+    const join: HTMLButtonElement = actButton(top, t(PARTY_PANEL.join), 'party-join');
     join.setAttribute('aria-hidden', 'true');
     join.tabIndex = -1;
     join.addEventListener('click', (): void => {
@@ -175,7 +176,7 @@ export function mountParty(parent: HTMLElement, context: HudContext, flow: Party
     const available: boolean = copy?.available() ?? false;
     for (const row of rows.values()) shownButton(row.join, joinShown(phase, available, row.online));
     shownButton(back, returnShown(phase));
-    setText(title, phase.kind === 'in' ? PARTY_PANEL.inCopy : PARTY_PANEL.title, true);
+    setText(title, phase.kind === 'in' ? t(PARTY_PANEL.inCopy) : t(PARTY_PANEL.title), true);
   };
   copy?.subscribe(showCopy);
 

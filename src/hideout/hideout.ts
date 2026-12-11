@@ -66,6 +66,7 @@ import type { Speaker, SpeechState, SpokenLine } from './speech.ts';
 import { expire, heard, NO_SPEECH, say, shownBubbles, spokenOf, voiceEnded, voiceFailed, voiceStarted } from './speech.ts';
 import type { BubbleHome, SpeechBubbles } from './speech-bubbles.ts';
 import { createSpeechBubbles } from './speech-bubbles.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export interface HideoutParts {
   readonly scene: Scene;
@@ -144,7 +145,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   const trade: PlayerTrade = createTradeFlow({ live: server.live, world: (): World | null => current, sync: parts.sync, clock: (): number => Date.now(), timers: WINDOW_TIMERS });
   parts.screen.attachPlayerTrade(trade);
   const menu: HideoutMenu = startHideoutMenu({ server, chat, mutes, others, root: parts.hud, frame: parts.labels, events: window, openDirect: (name: string): void => chat.openDirect(name), openProfile: parts.openProfile, trade: { ready: (): boolean => trade.ready(), busy: (): boolean => tradeBusy(trade.state()), start: (target: OtherTarget): void => trade.ask(target.id, target.name) }, party: { standing: (name: string): PartyStanding => partyStanding(party.state(), party.available(), name), invite: (name: string): void => {
-        if (!party.invite(name)) chat.notice(HIDEOUT_CHAT.unsentText);
+        if (!party.invite(name)) chat.notice(t(HIDEOUT_CHAT.unsentText));
       } } });
   const standsAt = (line: ChatLine): Ground | null => {
     if (current?.zone.id !== LIVE_ZONE) return null;

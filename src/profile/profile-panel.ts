@@ -1,6 +1,7 @@
 import type { Content, ItemSlot } from '../../sim/content/types.ts';
 import { heroRig } from '../../sim/hero.ts';
 import { frameOf } from '../../sim/wear.ts';
+import { key, t } from '../../sim/text/translate.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
 import type { CharacterProfile, ProfileBuild, ProfileLookup } from '../backend/api.ts';
 import type { ProfileApi } from '../backend/profile-api.ts';
@@ -50,28 +51,28 @@ export type ProfileState = 'loading' | ProfileLookup['kind'];
 
 export const PROFILE_PANEL = {
   closeKey: 'Escape',
-  label: 'Player profile',
+  label: key('Player profile'),
   blank: '–',
-  noSkills: 'No skills on the bar',
+  noSkills: key('No skills on the bar'),
   keepOpenWithin: ['.profile-pick', '.player-menu'],
 } as const;
 
 export const BLANK_PROFILE: CharacterProfile = { name: '', hero: null, level: 0, furthest: '', online: false, stats: { playedMs: 0, kills: 0, bosses: 0, deaths: 0, bestLevel: 0, biggestHit: 0, goldLooted: 0, moments: 0, quests: 0, found: {} }, worn: [], build: null };
 
-const SLOT_NAMES: Readonly<Record<ItemSlot, string>> = { weapon: 'Weapon', head: 'Head', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet', charm: 'Charm' };
+const SLOT_NAMES: Readonly<Record<ItemSlot, string>> = { weapon: key('Weapon'), head: key('Head'), chest: key('Chest'), hands: key('Hands'), legs: key('Legs'), feet: key('Feet'), charm: key('Charm') };
 
 export function stateNote(state: ProfileState, name: string): string {
   switch (state) {
     case 'loading':
-      return `Looking for ${name}…`;
+      return t('Looking for {name}…', { name });
     case 'ok':
       return '';
     case 'missing':
-      return `No one is called ${name}.`;
+      return t('No one is called {name}.', { name });
     case 'unsupported':
-      return 'Profiles are not open on this server yet.';
+      return t('Profiles are not open on this server yet.');
     case 'failed':
-      return 'The profile is out of reach right now.';
+      return t('The profile is out of reach right now.');
   }
   return '';
 }
@@ -98,7 +99,7 @@ export function createProfilePanel(deps: ProfilePanelDeps): ProfilePanel {
 
   const sheet: HTMLElement = el('section', 'profile-sheet', layer);
   sheet.setAttribute('role', 'dialog');
-  sheet.setAttribute('aria-label', PROFILE_PANEL.label);
+  sheet.setAttribute('aria-label', t(PROFILE_PANEL.label));
   setData(sheet, 'state', 'loading');
   const head: HTMLDivElement = el('div', 'profile-head', sheet);
   const nameRow: HTMLDivElement = el('div', 'profile-name-row', head);
@@ -110,19 +111,19 @@ export function createProfilePanel(deps: ProfilePanelDeps): ProfilePanel {
   const figure: HTMLDivElement = el('div', 'profile-figure', body);
   const turning: FigureView = createFigureView(figure);
   const side: HTMLDivElement = el('div', 'profile-side', body);
-  label('cs-heading', 'Worn', side);
+  label('cs-heading', t('Worn'), side);
   const worn: HTMLDivElement = el('div', 'profile-worn', side);
   const slots: SlotView[] = profileSlots(BLANK_PROFILE, 0).map((entry: ProfileSlot): SlotView => {
     const holder: HTMLDivElement = el('div', 'profile-slot', worn);
-    const cell: ItemCell = createItemCell(context, holder, (): string => (shown === null ? '' : `Worn by ${shown.name}`));
-    label('profile-slot-name', SLOT_NAMES[entry.slot], holder);
+    const cell: ItemCell = createItemCell(context, holder, (): string => (shown === null ? '' : t('Worn by {name}', { name: shown.name })));
+    label('profile-slot-name', t(SLOT_NAMES[entry.slot]), holder);
     return { slot: entry.slot, cell };
   });
-  label('cs-heading wide', 'Build', side);
+  label('cs-heading wide', t('Build'), side);
   const skills: HTMLDivElement = label('profile-skills', PROFILE_PANEL.blank, side);
   const places: HTMLDivElement = label('profile-places', '', side);
 
-  label('cs-heading wide', 'Record', sheet);
+  label('cs-heading wide', t('Record'), sheet);
   const recordList: HTMLDivElement = el('div', 'cs-record profile-record', sheet);
   let figures: RecordFigures | null = null;
   const rows: RecordRow[] = recordLines(profileFigures(BLANK_PROFILE)).map((line: RecordLine): RecordRow => {
@@ -199,7 +200,7 @@ export function createProfilePanel(deps: ProfilePanelDeps): ProfilePanel {
     showRecord(profile);
     const build: ProfileBuild | null = profile?.build ?? null;
     const names: readonly string[] = buildSkills(content, build);
-    setText(skills, profile === null ? PROFILE_PANEL.blank : names.length === 0 ? PROFILE_PANEL.noSkills : names.join(', '), open);
+    setText(skills, profile === null ? PROFILE_PANEL.blank : names.length === 0 ? t(PROFILE_PANEL.noSkills) : names.join(', '), open);
     setText(places, build === null ? '' : placesText(build.places), open);
     showPortrait(profile, asked);
   };

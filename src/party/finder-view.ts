@@ -1,3 +1,4 @@
+import { t } from '../../sim/text/translate.ts';
 import { setText } from '../hud/dom.ts';
 import type { OneOpen } from '../hud/one-open.ts';
 import type { PartyFlow } from './party-flow.ts';
@@ -48,7 +49,7 @@ export function startFinderView(options: FinderViewOptions): () => void {
   const inner: HTMLDivElement = make('div', 'finder-inner', box);
   const header: HTMLButtonElement = make('button', 'finder-header', inner);
   header.type = 'button';
-  make('span', 'finder-title', header).textContent = FINDER.title;
+  make('span', 'finder-title', header).textContent = t(FINDER.title);
   const summary: HTMLSpanElement = make('span', 'finder-summary', header);
   const body: HTMLDivElement = make('div', 'finder-body', inner);
   const bodyInner: HTMLDivElement = make('div', 'finder-body-inner', body);
@@ -56,11 +57,11 @@ export function startFinderView(options: FinderViewOptions): () => void {
   const selfInner: HTMLDivElement = make('div', 'finder-self-inner', self);
   make('span', 'finder-dot', selfInner);
   const selfText: HTMLSpanElement = make('span', 'finder-self-text', selfInner);
-  const selfButton: HTMLButtonElement = button(selfInner, FINDER.list);
+  const selfButton: HTMLButtonElement = button(selfInner, t(FINDER.list));
   const list: HTMLUListElement = make('ul', 'finder-list', bodyInner);
   const empty: HTMLDivElement = make('div', 'finder-empty', bodyInner);
   const emptyLine: HTMLSpanElement = make('span', 'finder-empty-text', empty);
-  emptyLine.textContent = FINDER.empty;
+  emptyLine.textContent = t(FINDER.empty);
   const rows: Map<string, Row> = new Map<string, Row>();
   let askedAt: number | null = null;
   let heard: readonly PartyListing[] = flow.state().found;
@@ -118,7 +119,7 @@ export function startFinderView(options: FinderViewOptions): () => void {
     make('span', 'finder-name', text).textContent = listing.name;
     const place: HTMLSpanElement = make('span', 'finder-place', text);
     const size: HTMLSpanElement = make('span', 'finder-size', line);
-    const join: HTMLButtonElement = button(line, FINDER.join);
+    const join: HTMLButtonElement = button(line, t(FINDER.join));
     join.addEventListener('click', (): void => {
       if (!flow.join(listing.name)) return;
       join.disabled = true;
@@ -139,8 +140,8 @@ export function startFinderView(options: FinderViewOptions): () => void {
     self.classList.toggle('shown', row !== 'none');
     self.classList.toggle('listed', row === 'stop');
     if (row === 'none') return;
-    setText(selfText, row === 'stop' ? FINDER.listed : FINDER.unlisted, true);
-    setText(selfButton, row === 'stop' ? FINDER.stop : FINDER.list, true);
+    setText(selfText, row === 'stop' ? t(FINDER.listed) : t(FINDER.unlisted), true);
+    setText(selfButton, row === 'stop' ? t(FINDER.stop) : t(FINDER.list), true);
   };
 
   const showList = (state: PartyState): void => {

@@ -1,8 +1,9 @@
+import { key, t } from '../../sim/text/translate.ts';
 import type { PartyFrame, PartyListing, PartyMember, PartyNoteKind, PartyRefusal } from './party-protocol.ts';
 import { PARTY_LIMITS } from './party-protocol.ts';
 
 export const PARTY_MODEL = {
-  someone: 'They',
+  someone: key('They'),
 } as const;
 
 export interface PartyInvite {
@@ -49,8 +50,8 @@ export function leads(state: PartyState): boolean {
 }
 
 export function memberNamed(state: PartyState, name: string): PartyMember | null {
-  const key: string = nameKey(name);
-  return state.members.find((member: PartyMember): boolean => nameKey(member.name) === key) ?? null;
+  const wanted: string = nameKey(name);
+  return state.members.find((member: PartyMember): boolean => nameKey(member.name) === wanted) ?? null;
 }
 
 export function partyStanding(state: PartyState, available: boolean, name: string): PartyStanding {
@@ -70,66 +71,66 @@ export function noteText(state: PartyState, kind: PartyNoteKind, name: string): 
   const self: boolean = isSelf(state, name);
   switch (kind) {
     case 'invited':
-      return `Party invite sent to ${name}.`;
+      return t('Party invite sent to {name}.', { name });
     case 'joined':
-      return self ? 'You joined the party.' : `${name} joined the party.`;
+      return self ? t('You joined the party.') : t('{name} joined the party.', { name });
     case 'left':
-      return `${name} left the party.`;
+      return t('{name} left the party.', { name });
     case 'kicked':
-      return self || !inParty(state) ? 'You were removed from the party.' : `${name} was removed from the party.`;
+      return self || !inParty(state) ? t('You were removed from the party.') : t('{name} was removed from the party.', { name });
     case 'lead':
-      return self ? 'You lead the party now.' : `${name} leads the party now.`;
+      return self ? t('You lead the party now.') : t('{name} leads the party now.', { name });
     case 'declined':
-      return `${name} declined your party invite.`;
+      return t('{name} declined your party invite.', { name });
     case 'expired':
-      return `Your party invite to ${name} ran out.`;
+      return t('Your party invite to {name} ran out.', { name });
     case 'disbanded':
-      return name === '' ? 'The party disbanded.' : `${name} left, so the party disbanded.`;
+      return name === '' ? t('The party disbanded.') : t('{name} left, so the party disbanded.', { name });
   }
-  return `${name} changed the party.`;
+  return t('{name} changed the party.', { name });
 }
 
 export function refusalText(reason: PartyRefusal, name: string | null): string {
-  const who: string = name ?? PARTY_MODEL.someone;
+  const who: string = name ?? t(PARTY_MODEL.someone);
   switch (reason) {
     case 'unsupported':
-      return name === null ? 'Parties are not available here.' : `${name} cannot join parties yet.`;
+      return name === null ? t('Parties are not available here.') : t('{name} cannot join parties yet.', { name });
     case 'no_such_player':
-      return `No one is called ${who}.`;
+      return t('No one is called {name}.', { name: who });
     case 'offline':
-      return `${who} is not online.`;
+      return t('{name} is not online.', { name: who });
     case 'self':
-      return 'That is you.';
+      return t('That is you.');
     case 'in_party':
-      return name === null ? 'You are already in a party.' : `${name} is already in a party.`;
+      return name === null ? t('You are already in a party.') : t('{name} is already in a party.', { name });
     case 'full':
-      return 'The party is full.';
+      return t('The party is full.');
     case 'not_leader':
-      return 'Only the party leader can do that.';
+      return t('Only the party leader can do that.');
     case 'not_in_party':
-      return name === null ? 'You are not in a party.' : `${name} is not in your party.`;
+      return name === null ? t('You are not in a party.') : t('{name} is not in your party.', { name });
     case 'ignored':
-      return `${who} is not taking your invites.`;
+      return t('{name} is not taking your invites.', { name: who });
     case 'slow_down':
-      return 'Too fast. Wait a moment.';
+      return t('Too fast. Wait a moment.');
     case 'expired':
-      return 'That invite is gone.';
+      return t('That invite is gone.');
     case 'bad_text':
-      return 'That line cannot be sent.';
+      return t('That line cannot be sent.');
     case 'name_needed':
-      return 'Choose a name first.';
+      return t('Choose a name first.');
     case 'blocked':
-      return 'That line was not sent.';
+      return t('That line was not sent.');
     case 'pending':
-      return `${who} already has your invite.`;
+      return t('{name} already has your invite.', { name: who });
     case 'closed':
-      return name === null ? 'That party is no longer open.' : `${name}'s party is no longer open.`;
+      return name === null ? t('That party is no longer open.') : t("{name}'s party is no longer open.", { name });
   }
-  return 'That did not work.';
+  return t('That did not work.');
 }
 
 export function invitedText(invite: PartyInvite): string {
-  return invite.level === null ? `${invite.from} invites you to a party` : `${invite.from}, level ${String(invite.level)}, invites you to a party`;
+  return invite.level === null ? t('{name} invites you to a party', { name: invite.from }) : t('{name}, level {level}, invites you to a party', { name: invite.from, level: invite.level });
 }
 
 function withInvite(state: PartyState, invite: PartyInvite): PartyState {
@@ -163,11 +164,11 @@ export function partyStep(state: PartyState, frame: PartyFrame): PartyStep {
       return { state: withoutListing(state, frame.reason, frame.name), note: refusalText(frame.reason, frame.name) };
     case 'party_wayfarer': {
       const notes = {
-        reserved: 'The Wayfarer will join you. Choose a floor at the Descent Table within two minutes.',
-        home: 'The Wayfarer is in the Hideout.',
-        left: 'The Wayfarer is staying with the rest of your party.',
-        busy: 'The Wayfarer is already travelling with another party.',
-        absent: 'Invite the Wayfarer while you are both in the Hideout.',
+        reserved: t('The Wayfarer will join you. Choose a floor at the Descent Table within two minutes.'),
+        home: t('The Wayfarer is in the Hideout.'),
+        left: t('The Wayfarer is staying with the rest of your party.'),
+        busy: t('The Wayfarer is already travelling with another party.'),
+        absent: t('Invite the Wayfarer while you are both in the Hideout.'),
       };
       return { state, note: notes[frame.state] };
     }

@@ -1,10 +1,11 @@
 import type { PushToTalk, TalkKey, TalkOutcome, TalkState } from './push-to-talk.ts';
 import { talkKey } from './push-to-talk.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const TALK_VIEW = {
-  label: 'Hold V to speak your line',
-  failed: 'Your words could not be heard. Try again.',
-  blocked: 'This page may not use the microphone, so speaking a line is off here.',
+  label: key('Hold V to speak your line'),
+  failed: key('Your words could not be heard. Try again.'),
+  blocked: key('This page may not use the microphone, so speaking a line is off here.'),
   mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M6 11.5a6 6 0 0 0 12 0"/><path d="M12 17.5v3"/></svg>',
 } as const;
 
@@ -29,7 +30,7 @@ export function createTalkView(options: TalkViewOptions): TalkView {
   const button: HTMLButtonElement = document.createElement('button');
   button.type = 'button';
   button.className = 'chat-talk';
-  button.setAttribute('aria-label', TALK_VIEW.label);
+  button.setAttribute('aria-label', t(TALK_VIEW.label));
   button.innerHTML = TALK_VIEW.mic;
   button.inert = true;
   button.setAttribute('aria-hidden', 'true');
@@ -43,8 +44,8 @@ export function createTalkView(options: TalkViewOptions): TalkView {
     button.setAttribute('aria-hidden', String(!visible));
   };
 
-  const act = (key: TalkKey): void => {
-    switch (key) {
+  const act = (pressed: TalkKey): void => {
+    switch (pressed) {
       case 'press':
         options.talk.press();
         return;
@@ -57,11 +58,11 @@ export function createTalkView(options: TalkViewOptions): TalkView {
   };
 
   const onKey = (event: KeyboardEvent): void => {
-    const key: TalkKey = talkKey({ code: event.code, down: event.type === 'keydown', repeat: event.repeat, typing: typingIn(event.target) }, shown && options.usable(), options.talk.state());
-    if (key === null) return;
+    const pressed: TalkKey = talkKey({ code: event.code, down: event.type === 'keydown', repeat: event.repeat, typing: typingIn(event.target) }, shown && options.usable(), options.talk.state());
+    if (pressed === null) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    act(key);
+    act(pressed);
   };
   options.events.addEventListener('keydown', onKey, true);
   options.events.addEventListener('keyup', onKey, true);
@@ -99,10 +100,10 @@ export function createTalkView(options: TalkViewOptions): TalkView {
         case 'nothing':
           return null;
         case 'failed':
-          return TALK_VIEW.failed;
+          return t(TALK_VIEW.failed);
         case 'blocked':
           expose(false);
-          return TALK_VIEW.blocked;
+          return t(TALK_VIEW.blocked);
       }
       return null;
     },

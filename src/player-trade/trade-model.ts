@@ -1,3 +1,4 @@
+import { key, t, tn } from '../../sim/text/translate.ts';
 import type { TradeClose, TradeFrame, TradeGoods, TradeItem, TradeRefusal, TradeSide } from './trade-protocol.ts';
 import { TRADE_LIMITS } from './trade-protocol.ts';
 
@@ -54,47 +55,47 @@ export function tradeBusy(state: TradeState): boolean {
 }
 
 export function askingText(name: string): string {
-  return `Waiting for ${name} to answer.`;
+  return t('Waiting for {name} to answer.', { name });
 }
 
 const EMPTY_SIDE: TradeSide = { items: [], gold: 0, confirmed: false };
 
-const REFUSAL_TEXT: Readonly<Record<TradeRefusal, string>> = {
-  unsupported: 'They cannot trade yet: their game needs to reload.',
-  not_here: 'Trading happens in the Hideout.',
-  no_such_player: 'That player has left.',
-  self: 'You cannot trade with yourself.',
-  not_accepting: 'They are not taking trades from you.',
-  busy: 'One of you is already trading.',
-  too_far: 'Walk closer to trade.',
-  slow_down: 'Too fast. Wait a moment.',
-  changed: 'The offer changed. Check it again before you confirm.',
-  no_trade: 'That trade has ended.',
-  no_room: 'Your bags are full. Make room before you confirm.',
-  no_character: 'You need a character to trade.',
-  too_many: `At most ${String(TRADE_LIMITS.items)} items in one trade.`,
-  repeated: 'That item is already in the offer.',
-  not_yours: 'That item is no longer yours to trade.',
-  story: 'Items the story gives cannot be traded.',
-  not_enough_gold: 'You do not have that much gold.',
+const REFUSAL_TEXT: Readonly<Record<Exclude<TradeRefusal, 'too_many'>, string>> = {
+  unsupported: key('They cannot trade yet: their game needs to reload.'),
+  not_here: key('Trading happens in the Hideout.'),
+  no_such_player: key('That player has left.'),
+  self: key('You cannot trade with yourself.'),
+  not_accepting: key('They are not taking trades from you.'),
+  busy: key('One of you is already trading.'),
+  too_far: key('Walk closer to trade.'),
+  slow_down: key('Too fast. Wait a moment.'),
+  changed: key('The offer changed. Check it again before you confirm.'),
+  no_trade: key('That trade has ended.'),
+  no_room: key('Your bags are full. Make room before you confirm.'),
+  no_character: key('You need a character to trade.'),
+  repeated: key('That item is already in the offer.'),
+  not_yours: key('That item is no longer yours to trade.'),
+  story: key('Items the story gives cannot be traded.'),
+  not_enough_gold: key('You do not have that much gold.'),
 };
 
 const CLOSE_TEXT: Readonly<Record<TradeClose, string>> = {
-  cancelled: 'The trade was cancelled.',
-  declined: 'They declined the trade.',
-  expired: 'The trade request expired.',
-  walked_away: 'You walked too far apart. The trade was cancelled.',
-  left: 'They left. The trade was cancelled.',
-  disconnected: 'The connection dropped. The trade was cancelled.',
-  failed: 'The trade could not finish. Nothing changed hands.',
+  cancelled: key('The trade was cancelled.'),
+  declined: key('They declined the trade.'),
+  expired: key('The trade request expired.'),
+  walked_away: key('You walked too far apart. The trade was cancelled.'),
+  left: key('They left. The trade was cancelled.'),
+  disconnected: key('The connection dropped. The trade was cancelled.'),
+  failed: key('The trade could not finish. Nothing changed hands.'),
 };
 
 export function refusalText(reason: TradeRefusal): string {
-  return REFUSAL_TEXT[reason];
+  if (reason === 'too_many') return tn('At most {count} items in one trade.', 'At most {count} items in one trade.', TRADE_LIMITS.items);
+  return t(REFUSAL_TEXT[reason]);
 }
 
 export function closeText(reason: TradeClose): string {
-  return CLOSE_TEXT[reason];
+  return t(CLOSE_TEXT[reason]);
 }
 
 function sameGoods(a: TradeGoods, b: TradeGoods): boolean {
@@ -102,14 +103,15 @@ function sameGoods(a: TradeGoods, b: TradeGoods): boolean {
 }
 
 function goodsLine(goods: TradeGoods): string {
-  const parts: string[] = [];
-  if (goods.items.length > 0) parts.push(goods.items.length === 1 ? '1 item' : `${String(goods.items.length)} items`);
-  if (goods.gold > 0) parts.push(`${String(goods.gold)} gold`);
-  return parts.length === 0 ? 'nothing' : parts.join(' and ');
+  const count: number = goods.items.length;
+  if (count > 0 && goods.gold > 0) return tn('{count} item and {gold} gold', '{count} items and {gold} gold', count, { gold: goods.gold });
+  if (count > 0) return tn('{count} item', '{count} items', count);
+  if (goods.gold > 0) return t('{gold} gold', { gold: goods.gold });
+  return t('nothing');
 }
 
 export function doneText(gave: TradeGoods, got: TradeGoods): string {
-  return `Trade done. You gave ${goodsLine(gave)} and got ${goodsLine(got)}.`;
+  return t('Trade done. You gave {gave} and got {got}.', { gave: goodsLine(gave), got: goodsLine(got) });
 }
 
 function withSides(state: TradeState, frame: Extract<TradeFrame, { type: 'trade_state' }>, now: number): TradeState {
@@ -118,7 +120,7 @@ function withSides(state: TradeState, frame: Extract<TradeFrame, { type: 'trade_
   return {
     ...state,
     open: { ...state.open, revision: frame.revision, mine: frame.mine, theirs: frame.theirs, countdownEndsAt: frame.countdownEndsAt, changedAt: changed ? now : state.open.changedAt },
-    note: changed ? { text: `${state.open.name} changed their offer. Check it before you confirm.`, tone: 'note' } : state.note,
+    note: changed ? { text: t('{name} changed their offer. Check it before you confirm.', { name: state.open.name }), tone: 'note' } : state.note,
   };
 }
 
@@ -141,7 +143,7 @@ export function tradeStep(state: TradeState, frame: TradeFrame, now: number): Tr
 }
 
 export function asked(state: TradeState, name: string): TradeState {
-  return { ...state, asking: name, note: { text: `Asked ${name} to trade.`, tone: 'note' } };
+  return { ...state, asking: name, note: { text: t('Asked {name} to trade.', { name }), tone: 'note' } };
 }
 
 export function expire(state: TradeState, now: number): TradeState {
@@ -173,7 +175,7 @@ export function confirmBlock(open: OpenTrade, freeSlots: number, now: number): C
 }
 
 function roomText(short: number): string {
-  return `Your bags are full: make room for ${short === 1 ? '1 more item' : `${String(short)} more items`}.`;
+  return tn('Your bags are full: make room for {count} more item.', 'Your bags are full: make room for {count} more items.', short);
 }
 
 export function blockText(block: ConfirmBlock, open: OpenTrade, freeSlots: number): string | null {
@@ -181,11 +183,11 @@ export function blockText(block: ConfirmBlock, open: OpenTrade, freeSlots: numbe
     case 'none':
       return null;
     case 'confirmed':
-      return open.theirs.confirmed ? 'Both confirmed.' : `Waiting for ${open.name} to confirm.`;
+      return open.theirs.confirmed ? t('Both confirmed.') : t('Waiting for {name} to confirm.', { name: open.name });
     case 'changed':
-      return 'The offer just changed.';
+      return t('The offer just changed.');
     case 'empty':
-      return 'Add items or gold to trade.';
+      return t('Add items or gold to trade.');
     case 'no_room':
       return roomText(open.theirs.items.length - open.mine.items.length - freeSlots);
   }  return null;

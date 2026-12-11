@@ -1,3 +1,4 @@
+import { key, t, tn } from '../../sim/text/translate.ts';
 import type { PartyState } from './party-model.ts';
 import { inParty, leads } from './party-model.ts';
 import type { PartyListing } from './party-protocol.ts';
@@ -5,15 +6,15 @@ import { PARTY_LIMITS } from './party-protocol.ts';
 
 export const FINDER = {
   refreshMs: 8000,
-  title: 'Parties',
-  list: 'List my party',
-  listed: 'Listed',
-  unlisted: 'Not listed',
-  stop: 'Stop',
-  join: 'Join',
-  empty: 'No open parties. List yours so others can join.',
-  emptyListed: 'No other open parties yet. Yours is listed.',
-  emptyQuiet: 'No open parties right now.',
+  title: key('Parties'),
+  list: key('List my party'),
+  listed: key('Listed'),
+  unlisted: key('Not listed'),
+  stop: key('Stop'),
+  join: key('Join'),
+  empty: key('No open parties. List yours so others can join.'),
+  emptyListed: key('No other open parties yet. Yours is listed.'),
+  emptyQuiet: key('No open parties right now.'),
 } as const;
 
 export type SelfRow = 'none' | 'list' | 'stop';
@@ -27,13 +28,13 @@ export function selfRow(state: PartyState): SelfRow {
 export function emptyText(row: SelfRow): string {
   switch (row) {
     case 'list':
-      return FINDER.empty;
+      return t(FINDER.empty);
     case 'stop':
-      return FINDER.emptyListed;
+      return t(FINDER.emptyListed);
     case 'none':
-      return FINDER.emptyQuiet;
+      return t(FINDER.emptyQuiet);
   }
-  return FINDER.emptyQuiet;
+  return t(FINDER.emptyQuiet);
 }
 
 export function dueFind(expanded: boolean, askedAt: number | null, now: number): boolean {
@@ -41,13 +42,13 @@ export function dueFind(expanded: boolean, askedAt: number | null, now: number):
 }
 
 export function summaryText(listings: readonly PartyListing[]): string {
-  return listings.length === 0 ? '' : `${String(listings.length)} open`;
+  return listings.length === 0 ? '' : tn('{count} open', '{count} open', listings.length);
 }
 
 export function placeText(listing: PartyListing, zoneName: (zone: string) => string | null): string {
-  const level: string = listing.level === null ? '' : `Level ${String(listing.level)}`;
   const zone: string = listing.zone === null ? '' : (zoneName(listing.zone) ?? '');
-  return [level, zone].filter((part: string): boolean => part !== '').join(' · ');
+  if (listing.level === null) return zone;
+  return zone === '' ? t('Level {level}', { level: listing.level }) : t('Level {level} · {zone}', { level: listing.level, zone });
 }
 
 export function sizeText(listing: PartyListing): string {

@@ -3,10 +3,11 @@ import { ITEM_SLOTS } from '../../sim/content/types.ts';
 import { heroOf, heroRig } from '../../sim/hero.ts';
 import { heroBase, lookOf, wornBasesOf } from '../../sim/wear.ts';
 import type { Look } from '../../sim/wear.ts';
+import { t, tn } from '../../sim/text/translate.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
 import type { CharacterProfile, ProfileBuild, WornItem } from '../backend/api.ts';
 
-export const PROFILE_MODEL: { readonly firstUid: number; readonly separator: string } = { firstUid: -1_000_000, separator: ' · ' };
+export const PROFILE_MODEL: { readonly firstUid: number } = { firstUid: -1_000_000 };
 
 export interface ProfileSlot {
   readonly slot: ItemSlot;
@@ -27,9 +28,9 @@ export function profileSlots(profile: CharacterProfile, batch: number): readonly
 }
 
 export function profileHeadline(content: Content, profile: CharacterProfile): string {
-  const parts: string[] = [`Level ${String(profile.level)}`, heroOf(content, profile.hero).name];
-  if (profile.furthest !== '') parts.push(profile.furthest);
-  return parts.join(PROFILE_MODEL.separator);
+  const hero: string = heroOf(content, profile.hero).name;
+  if (profile.furthest === '') return t('Level {level} · {hero}', { level: profile.level, hero });
+  return t('Level {level} · {hero} · {furthest}', { level: profile.level, hero, furthest: profile.furthest });
 }
 
 export function buildSkills(content: Content, build: ProfileBuild | null): readonly string[] {
@@ -43,7 +44,7 @@ export function buildSkills(content: Content, build: ProfileBuild | null): reado
 }
 
 export function placesText(places: number): string {
-  return places === 1 ? '1 Skill Tree point spent' : `${String(places)} Skill Tree points spent`;
+  return tn('{count} Skill Tree point spent', '{count} Skill Tree points spent', places);
 }
 
 export function profileFigure(content: Content, profile: CharacterProfile): ProfileFigure {

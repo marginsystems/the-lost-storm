@@ -1,3 +1,4 @@
+import { key, t } from '../../sim/text/translate.ts';
 import type { Live, LiveEvent } from '../backend/live.ts';
 import { sayable } from '../backend/live-protocol.ts';
 import type { PartyInvite, PartyState, PartyStep } from './party-model.ts';
@@ -5,8 +6,8 @@ import { answered, expireInvites, inParty, NO_PARTY, partyStep } from './party-m
 import { partyAnswerFrame, partyFindFrame, partyInviteFrame, partyJoinFrame, partyKickFrame, partyLeadFrame, partyLeaveFrame, partyOpenFrame, partySayFrame, partyWhereFrame } from './party-protocol.ts';
 
 export const PARTY_FLOW = {
-  unsent: 'Not connected. Try again in a moment.',
-  left: 'You left the party.',
+  unsent: key('Not connected. Try again in a moment.'),
+  left: key('You left the party.'),
 } as const;
 
 export interface PartyFlowOptions {
@@ -68,9 +69,9 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
 
   const sendWhere = (): void => {
     if (wanted === null || !live.canParty()) return;
-    const key: string = `${wanted.zone}|${String(wanted.level)}`;
-    if (key === sentWhere) return;
-    if (live.party(partyWhereFrame(wanted.zone, wanted.level))) sentWhere = key;
+    const whereKey: string = `${wanted.zone}|${String(wanted.level)}`;
+    if (whereKey === sentWhere) return;
+    if (live.party(partyWhereFrame(wanted.zone, wanted.level))) sentWhere = whereKey;
   };
 
   live.subscribe((event: LiveEvent): void => {
@@ -123,7 +124,7 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
       const held: PartyInvite | undefined = state.invites.find((invite: PartyInvite): boolean => invite.id === id);
       if (held === undefined) return false;
       if (!send(partyAnswerFrame(id, accept))) {
-        tell(noteListeners, PARTY_FLOW.unsent);
+        tell(noteListeners, t(PARTY_FLOW.unsent));
         return false;
       }
       set(answered(state, id));
@@ -132,7 +133,7 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
     leave(): boolean {
       const leaving: boolean = inParty(state);
       if (!send(partyLeaveFrame())) return false;
-      if (leaving) tell(noteListeners, PARTY_FLOW.left);
+      if (leaving) tell(noteListeners, t(PARTY_FLOW.left));
       return true;
     },
     kick: (name: string): boolean => send(partyKickFrame(name)),

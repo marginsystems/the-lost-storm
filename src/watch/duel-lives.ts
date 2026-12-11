@@ -1,8 +1,9 @@
 import type { ArenaOutcome } from '../../sim/rl/arena.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const DUEL_LIVES = {
-  names: ['First model', 'Second model'],
-  tags: ['First', 'Second'],
+  names: [key('First model'), key('Second model')],
+  tags: [key('First'), key('Second')],
   firstSeat: /(?:^|[^a-z])first([0-9]+)(?:[^0-9]|$)/i,
 } as const;
 
@@ -41,7 +42,7 @@ function sideOf(seat: number, first: number): number {
 
 const STANDING_OF: Readonly<Record<ArenaOutcome, LifeStanding>> = { running: 'fighting', won: 'won', died: 'down', timeout: 'time' };
 
-const RESULT_OF: Readonly<Record<LifeStanding, string>> = { fighting: '', won: 'Wins', down: 'Down', time: 'Time' };
+const RESULT_OF: Readonly<Record<LifeStanding, string>> = { fighting: '', won: key('Wins'), down: key('Down'), time: key('Time') };
 
 function fractionOf(seat: SeatLife): number {
   if (!(seat.maxLife > 0) || !Number.isFinite(seat.life)) return 0;
@@ -49,7 +50,8 @@ function fractionOf(seat: SeatLife): number {
 }
 
 function nameOf(side: number, names: readonly string[]): string {
-  return names[side] ?? `Model ${side + 1}`;
+  const named: string | undefined = names[side];
+  return named === undefined ? t('Model {number}', { number: side + 1 }) : t(named);
 }
 
 export function duelLives(label: string, seats: readonly SeatLife[], named: SeatNames = DUEL_LIVES): LifeRow[] {
@@ -57,7 +59,7 @@ export function duelLives(label: string, seats: readonly SeatLife[], named: Seat
   return seats.map((seat: SeatLife, index: number): LifeRow => {
     const side: number = sideOf(index, first);
     const standing: LifeStanding = STANDING_OF[seat.outcome];
-    return { name: nameOf(side, named.names), tag: nameOf(side, named.tags), side, fraction: fractionOf(seat), standing, result: RESULT_OF[standing] };
+    return { name: nameOf(side, named.names), tag: nameOf(side, named.tags), side, fraction: fractionOf(seat), standing, result: standing === 'fighting' ? '' : t(RESULT_OF[standing]) };
   });
 }
 
@@ -65,7 +67,7 @@ export function duelVerdict(rows: readonly LifeRow[]): string | null {
   if (rows.length === 0 || rows.some((row: LifeRow): boolean => row.standing === 'fighting')) return null;
   const winners: LifeRow[] = rows.filter((row: LifeRow): boolean => row.standing === 'won');
   const winner: LifeRow | undefined = winners[0];
-  if (winners.length === 1 && winner !== undefined) return `${winner.name} wins`;
-  if (rows.every((row: LifeRow): boolean => row.standing === 'down')) return 'Both fell';
-  return 'No winner, time ran out';
+  if (winners.length === 1 && winner !== undefined) return t('{name} wins', { name: winner.name });
+  if (rows.every((row: LifeRow): boolean => row.standing === 'down')) return t('Both fell');
+  return t('No winner, time ran out');
 }

@@ -5,7 +5,7 @@ import type { Command, ItemInstance, World } from '../../sim/world/types.ts';
 import type { AuctionAnswer, AuctionFilters, AuctionRules, Listed, Listing, ListingPage, MyAuction, PriceBasis, PriceSuggestion, PublicSale, Sale } from '../backend/auction-api.ts';
 import type { AuctionHouse } from '../backend/auction.ts';
 import type { AuctionLine, AuctionTab, SalesView } from './auction-model.ts';
-import { AUCTION_LINES, collectedLine, FIRST_PAGE, parsePrice, peekDue, pickLine, priceLine, RECORDING_LINE, refusalLine } from './auction-model.ts';
+import { auctionLine, collectedLine, FIRST_PAGE, parsePrice, peekDue, pickLine, priceLine, recordingLine, refusalLine } from './auction-model.ts';
 
 export type AuctionWork = 'list' | 'buy' | 'cancel' | 'collect';
 
@@ -79,7 +79,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
   const { house } = options;
   const refusedLine = (reason: ListRefusal, spot: ItemSpot): AuctionLine => {
     const item: ItemInstance | null = itemAt(options.world(), spot);
-    return reason === 'unverified' && item !== null && !options.unverified(item) ? RECORDING_LINE : pickLine(reason);
+    return reason === 'unverified' && item !== null && !options.unverified(item) ? recordingLine() : pickLine(reason);
   };
   const state: FlowState = { tab: 'browse', filters: FIRST_PAGE, page: null, mine: null, history: null, sales: { kind: 'loading' }, picked: null, price: '', suggested: null, confirm: null, work: null, loading: false, line: null, closed: false };
   let changes: number = 0;
@@ -108,10 +108,10 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
     switch (answer.kind) {
       case 'closed':
         state.closed = true;
-        say(AUCTION_LINES.closed);
+        say(auctionLine('closed'));
         return;
       case 'failed':
-        say(AUCTION_LINES.failed);
+        say(auctionLine('failed'));
         return;
       case 'refused':
         say(refusalLine(answer.code, rules()));
@@ -241,7 +241,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
       if (state.tab === tab) return;
       state.tab = tab;
       state.confirm = null;
-      say(tab === 'sell' && state.picked === null ? AUCTION_LINES.pick : null);
+      say(tab === 'sell' && state.picked === null ? auctionLine('pick') : null);
       if (tab === 'mine') void refreshMine();
       if (tab === 'history') void refreshSales();
     },
@@ -294,7 +294,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
       const spot: ItemSpot | null = state.picked === null ? null : findLedger(world, state.picked);
       if (spot === null) {
         state.picked = null;
-        say(AUCTION_LINES.pick);
+        say(auctionLine('pick'));
         return;
       }
       const found: Listable = listable(world, spot);
@@ -324,7 +324,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
           state.price = '';
           state.suggested = null;
           typed = false;
-          state.line = AUCTION_LINES.listed;
+          state.line = auctionLine('listed');
           void refreshMine();
           void browse();
         },
@@ -340,7 +340,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
       if (listing === null || state.confirm !== id) return;
       if (!hasRoom(options.world())) {
         state.confirm = null;
-        say(AUCTION_LINES.noRoom);
+        say(auctionLine('noRoom'));
         return;
       }
       await working(
@@ -351,7 +351,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
         },
         (entries: readonly PurseEntry[]): void => {
           apply(entries);
-          state.line = AUCTION_LINES.bought;
+          state.line = auctionLine('bought');
           void refreshMine();
           void refreshSales();
         },
@@ -360,7 +360,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
     },
     async cancel(id: string): Promise<void> {
       if (!hasRoom(options.world())) {
-        say(AUCTION_LINES.noRoom);
+        say(auctionLine('noRoom'));
         return;
       }
       await working(
@@ -368,7 +368,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
         (): Promise<AuctionAnswer<readonly PurseEntry[]>> => house.cancel(id, purse()),
         (entries: readonly PurseEntry[]): void => {
           apply(entries);
-          state.line = AUCTION_LINES.cancelled;
+          state.line = auctionLine('cancelled');
           void browse();
         },
       );
@@ -377,11 +377,11 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
     async collect(): Promise<void> {
       const waiting = state.mine?.waiting ?? null;
       if (waiting === null || (waiting.gold === 0 && waiting.items.length === 0)) {
-        say(AUCTION_LINES.nothing);
+        say(auctionLine('nothing'));
         return;
       }
       if (waiting.items.length > freeSlots(options.world())) {
-        say(AUCTION_LINES.noRoom);
+        say(auctionLine('noRoom'));
         return;
       }
       await working(

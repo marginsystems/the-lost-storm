@@ -1,4 +1,5 @@
 import type { FriendEntry, FriendsList, FriendsResult } from '../backend/api.ts';
+import { tn } from '../../sim/text/translate.ts';
 
 export interface FriendsState {
   readonly list: FriendsList | null;
@@ -69,8 +70,9 @@ export function friendRows(list: FriendsList | null): readonly FriendRow[] {
 export function friendsSummary(list: FriendsList | null): string {
   if (list === null) return '';
   const here: number = list.friends.filter((entry: FriendEntry): boolean => entry.here).length;
-  const parts: string[] = [];
-  if (here > 0) parts.push(`${String(here)} here`);
-  if (list.incoming.length > 0) parts.push(list.incoming.length === 1 ? '1 request' : `${String(list.incoming.length)} requests`);
-  return parts.join(' · ');
+  const asking: number = list.incoming.length;
+  if (here > 0 && asking > 0) return tn('{here} here · {count} request', '{here} here · {count} requests', asking, { here });
+  if (here > 0) return tn('{count} here', '{count} here', here);
+  if (asking > 0) return tn('{count} request', '{count} requests', asking);
+  return '';
 }

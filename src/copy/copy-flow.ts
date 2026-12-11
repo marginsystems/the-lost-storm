@@ -1,15 +1,16 @@
 import type { CopyLeft, CopyServerFrame } from '../../sim/copy/protocol.ts';
 import { copyCommandFrame, copyEnterFrame, copyLeaveFrame } from '../../sim/copy/protocol.ts';
 import type { Command } from '../../sim/world/command-types.ts';
+import { key, t } from '../../sim/text/translate.ts';
 import type { Live, LiveEvent } from '../backend/live.ts';
 
 export const COPY_FLOW = {
-  unsent: 'Not connected. Try again in a moment.',
-  noParty: 'Join a party first.',
-  unsaved: 'Your progress has not reached the server yet. Try again in a moment.',
-  refused: 'The party copy could not be opened.',
-  closed: 'The party copy closed.',
-  returning: 'Returning to your own world.',
+  unsent: key('Not connected. Try again in a moment.'),
+  noParty: key('Join a party first.'),
+  unsaved: key('Your progress has not reached the server yet. Try again in a moment.'),
+  refused: key('The party copy could not be opened.'),
+  closed: key('The party copy closed.'),
+  returning: key('Returning to your own world.'),
   heldFrames: 600,
 } as const;
 
@@ -85,7 +86,7 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
   };
 
   const note = (text: string | null): void => {
-    if (text !== null) tell(noteListeners, text);
+    if (text !== null) tell(noteListeners, t(text));
   };
 
   const goHome = (): void => {

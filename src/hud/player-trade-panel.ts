@@ -1,3 +1,4 @@
+import { t } from '../../sim/text/translate.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
 import type { BagEntry, PlayerTrade } from '../player-trade/trade-flow.ts';
 import type { ConfirmBlock, Incoming, OpenTrade, TradeCard, TradeNote, TradeState } from '../player-trade/trade-model.ts';
@@ -39,7 +40,7 @@ function sideView(context: HudContext, parent: HTMLElement, title: string, hint:
   const root: HTMLDivElement = el('div', 'swap-side', parent);
   const head: HTMLDivElement = el('div', 'swap-side-head', root);
   label('swap-side-title', title, head);
-  const mark: HTMLDivElement = label('swap-mark', 'Confirmed', head);
+  const mark: HTMLDivElement = label('swap-mark', t('Confirmed'), head);
   const grid: HTMLDivElement = el('div', 'inv-grid swap-grid', root);
   const cells: ItemCell[] = Array.from({ length: TRADE_LIMITS.items }, (): ItemCell => createItemCell(context, grid, (): string => hint));
   const holder: HTMLDivElement = el('div', 'swap-gold', root);
@@ -72,17 +73,17 @@ export function createPlayerTradePanel(parent: HTMLElement, context: HudContext,
     event.preventDefault();
   });
   const head: HTMLDivElement = el('div', 'trade-head', element);
-  const title: HTMLDivElement = label('panel-title', 'Trade', head);
+  const title: HTMLDivElement = label('panel-title', t('Trade'), head);
   const status: HTMLDivElement = label('trade-role swap-status', '', head);
   const body: HTMLDivElement = el('div', 'swap-body', element);
   const line: HTMLDivElement = label('auction-line', '', body);
   const columns: HTMLDivElement = el('div', 'swap-columns', body);
   let goldInput: HTMLInputElement | null = null;
-  const give: SideView = sideView(context, columns, 'You give', 'Take it back from your bag below', (holder: HTMLElement): HTMLElement => {
+  const give: SideView = sideView(context, columns, t('You give'), t('Take it back from your bag below'), (holder: HTMLElement): HTMLElement => {
     const input: HTMLInputElement = el('input', 'auction-input swap-gold-input', holder);
     input.inputMode = 'numeric';
     input.placeholder = '0';
-    input.setAttribute('aria-label', 'Gold you give');
+    input.setAttribute('aria-label', t('Gold you give'));
     input.addEventListener('keydown', (event: KeyboardEvent): void => {
       if (event.code !== 'Escape') event.stopPropagation();
     });
@@ -90,16 +91,16 @@ export function createPlayerTradePanel(parent: HTMLElement, context: HudContext,
     goldInput = input;
     return input;
   });
-  const get: SideView = sideView(context, columns, 'You get', 'What they give you', (holder: HTMLElement): HTMLElement => label('swap-gold-amount', '0', holder));
+  const get: SideView = sideView(context, columns, t('You get'), t('What they give you'), (holder: HTMLElement): HTMLElement => label('swap-gold-amount', '0', holder));
   const countdown: HTMLDivElement = el('div', 'swap-countdown', body);
   const fill: HTMLDivElement = el('div', 'swap-countdown-fill', countdown);
-  const bagHead: HTMLDivElement = label('swap-bag-title', `Your bag: ${promptText(context.api.touch, use('offer an item'))}`, body);
+  const bagHead: HTMLDivElement = label('swap-bag-title', t('Your bag: {prompt}', { prompt: promptText(context.api.touch, use(t('offer an item'))) }), body);
   const bagGrid: HTMLDivElement = el('div', 'inv-grid swap-bag', body);
   watchScrollFade(body);
   const actions: HTMLDivElement = el('div', 'swap-actions', element);
   const reason: HTMLDivElement = label('swap-reason', '', actions);
-  const confirm: HTMLButtonElement = actButton(actions, 'Confirm', 'Confirmed');
-  const cancel: HTMLButtonElement = actButton(actions, 'Cancel', 'Cancel');
+  const confirm: HTMLButtonElement = actButton(actions, t('Confirm'), t('Confirmed'));
+  const cancel: HTMLButtonElement = actButton(actions, t('Cancel'), t('Cancel'));
   confirm.addEventListener('click', (): void => flow.confirmOffer());
   cancel.addEventListener('click', (): void => flow.cancel());
 
@@ -107,10 +108,10 @@ export function createPlayerTradePanel(parent: HTMLElement, context: HudContext,
     const view: ItemCell = createItemCell(context, bagGrid, (): string => {
       const entry: BagEntry | undefined = bagEntries.find((each: BagEntry): boolean => each.index === index);
       if (entry === undefined) return '';
-      if (entry.block === 'story') return 'Story items cannot be traded';
-      if (entry.block === 'unverified') return 'Only items in the ledger can be traded';
-      if (entry.block === 'unidentified') return 'Unidentified items cannot be traded. Have it identified first.';
-      return promptText(context.api.touch, use(entry.offered ? 'take it back' : 'offer it'));
+      if (entry.block === 'story') return t('Story items cannot be traded');
+      if (entry.block === 'unverified') return t('Only items in the ledger can be traded');
+      if (entry.block === 'unidentified') return t('Unidentified items cannot be traded. Have it identified first.');
+      return promptText(context.api.touch, use(entry.offered ? t('take it back') : t('offer it')));
     });
     view.cell.addEventListener('click', (): void => {
       const entry: BagEntry | undefined = bagEntries.find((each: BagEntry): boolean => each.index === index);
@@ -129,13 +130,13 @@ export function createPlayerTradePanel(parent: HTMLElement, context: HudContext,
   const askTime: HTMLDivElement = el('div', 'swap-ask-time', askInner);
   const askFill: HTMLDivElement = el('div', 'swap-ask-fill', askTime);
   const askActions: HTMLDivElement = el('div', 'swap-actions', askInner);
-  const accept: HTMLButtonElement = actButton(askActions, 'Accept', 'Accept');
-  const decline: HTMLButtonElement = actButton(askActions, 'Decline', 'Decline');
+  const accept: HTMLButtonElement = actButton(askActions, t('Accept'), t('Accept'));
+  const decline: HTMLButtonElement = actButton(askActions, t('Decline'), t('Decline'));
   accept.addEventListener('click', (): void => flow.accept());
   decline.addEventListener('click', (): void => flow.decline());
   const waitRow: HTMLDivElement = el('div', 'swap-ask-row', ask);
   const waitActions: HTMLDivElement = el('div', 'swap-actions', el('div', 'swap-ask-inner', waitRow));
-  const stopAsking: HTMLButtonElement = actButton(waitActions, 'Cancel', 'Cancel');
+  const stopAsking: HTMLButtonElement = actButton(waitActions, t('Cancel'), t('Cancel'));
   stopAsking.addEventListener('click', (): void => flow.cancel());
   let askedAt: { readonly from: string; readonly at: number } | null = null;
   let seenNote: TradeNote | null = null;
@@ -157,7 +158,7 @@ export function createPlayerTradePanel(parent: HTMLElement, context: HudContext,
 
   const showIncoming = (incoming: Incoming, now: number): void => {
     if (askedAt?.from !== incoming.from) askedAt = { from: incoming.from, at: now };
-    setText(askText, `${incoming.name} wants to trade`, true);
+    setText(askText, t('{name} wants to trade', { name: incoming.name }), true);
     const total: number = Math.max(1, incoming.expiresAt - askedAt.at);
     askFill.style.transform = `scaleX(${String(Math.max(0, Math.min(1, (incoming.expiresAt - now) / total)))})`;
   };
@@ -184,7 +185,7 @@ export function createPlayerTradePanel(parent: HTMLElement, context: HudContext,
   };
 
   const showOpen = (open: OpenTrade, now: number): void => {
-    setText(title, `Trade with ${open.name}`, false);
+    setText(title, t('Trade with {name}', { name: open.name }), false);
     showSide(give, open.mine);
     if (showSide(get, open.theirs) || (lastTheirs !== null && lastTheirs.gold !== open.theirs.gold)) context.tooltip.hide();
     lastTheirs = open.theirs;
@@ -199,7 +200,7 @@ export function createPlayerTradePanel(parent: HTMLElement, context: HudContext,
     if (open.countdownEndsAt === null) counting = null;
     else if (counting?.ends !== open.countdownEndsAt) counting = { ends: open.countdownEndsAt, at: now };
     fill.style.transform = `scaleX(${counting === null ? '1' : String(Math.max(0, Math.min(1, (counting.ends - now) / Math.max(1, counting.ends - counting.at))))})`;
-    setText(status, open.countdownEndsAt === null ? '' : `Trading in ${String(secondsLeft(open.countdownEndsAt, now))}`, true);
+    setText(status, open.countdownEndsAt === null ? '' : t('Trading in {seconds}', { seconds: secondsLeft(open.countdownEndsAt, now) }), true);
     const free: number = flow.freeSlots();
     const block: ConfirmBlock = confirmBlock(open, free, now);
     confirm.disabled = block !== 'none' && block !== 'confirmed';
@@ -251,7 +252,7 @@ export function mountPlayerTrade(parent: HTMLElement, context: HudContext, flow:
   const panel: PlayerTradePanel = createPlayerTradePanel(parent, context, flow);
   track(panel.element);
   track(panel.ask);
-  createCloseButton(panel.element, 'Trade', (): void => flow.cancel());
+  createCloseButton(panel.element, t('Trade'), (): void => flow.cancel());
   let open: boolean = false;
   window.addEventListener(
     'keydown',

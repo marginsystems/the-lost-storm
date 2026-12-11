@@ -1,5 +1,7 @@
 import type { Content } from '../../sim/content/types.ts';
 import { RL } from '../../sim/rl/contract.ts';
+import type { ArenaOutcome } from '../../sim/rl/arena.ts';
+import { key, t, tn } from '../../sim/text/translate.ts';
 import { DUEL } from '../../sim/rl/duel.ts';
 import type { DuelReplayer, KeptReplay } from '../../sim/rl/duel-replay.ts';
 import { createDuelReplayer, duelReplayerDone, duelReplayTick, readKeptReplay } from '../../sim/rl/duel-replay.ts';
@@ -95,8 +97,10 @@ export function watchTicks(watching: Watching, dt: number): WorldEvent[] {
   return events;
 }
 
+const OUTCOME_WORDS: Readonly<Record<ArenaOutcome, string>> = { running: key('running'), won: key('won'), died: key('died'), timeout: key('timeout') };
+
 function labelOf(label: string): string {
-  return label === '' ? 'replay' : label;
+  return label === '' ? t('replay') : label;
 }
 
 export function duelRows(replayer: DuelReplayer): LifeRow[] {
@@ -115,9 +119,9 @@ export function watchLives(watching: Watching): LifeRow[] | null {
 
 function duelCaption(replayer: DuelReplayer, done: boolean): string {
   const label: string = labelOf(replayer.replay.label);
-  if (!done) return `Model duel ${label} · seed ${replayer.replay.options.seed} · ${Math.ceil(Math.max(0, DUEL.timeLimit - (replayer.duel.world.time - replayer.duel.start)))} s left`;
+  if (!done) return t('Model duel {label} · seed {seed} · {seconds} s left', { label, seed: replayer.replay.options.seed, seconds: Math.ceil(Math.max(0, DUEL.timeLimit - (replayer.duel.world.time - replayer.duel.start))) });
   const verdict: string | null = duelVerdict(duelRows(replayer));
-  return `Model duel ${label} · ${verdict ?? replayer.duel.seats.map((seat: DuelSeat): string => seat.outcome).join(' · ')}`;
+  return t('Model duel {label} · {verdict}', { label, verdict: verdict ?? replayer.duel.seats.map((seat: DuelSeat): string => t(OUTCOME_WORDS[seat.outcome])).join(' · ') });
 }
 
 export function watchCaption(watching: Watching): string {
@@ -126,6 +130,6 @@ export function watchCaption(watching: Watching): string {
   const replay = watched.replayer.replay;
   const arena = watched.replayer.arena;
   const label: string = labelOf(replay.label);
-  if (!replayerDone(watched.replayer)) return `Model replay ${label} · seed ${replay.options.seed} · wave ${arena.wave} of ${replay.options.waves}`;
-  return `Model replay ${label} · ${arena.outcome} · ${arena.tally.waves} of ${replay.options.waves} waves cleared`;
+  if (!replayerDone(watched.replayer)) return t('Model replay {label} · seed {seed} · wave {wave} of {waves}', { label, seed: replay.options.seed, wave: arena.wave, waves: replay.options.waves });
+  return tn('Model replay {label} · {outcome} · {cleared} of {count} waves cleared', 'Model replay {label} · {outcome} · {cleared} of {count} waves cleared', replay.options.waves, { label, outcome: t(OUTCOME_WORDS[arena.outcome]), cleared: arena.tally.waves });
 }

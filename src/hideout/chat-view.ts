@@ -8,18 +8,19 @@ import { chipText, FOLDED, foldStep, freshLines, unreadLabel } from './chat-fold
 import { CHAT_KEYS, takesEnter } from './chat-keys.ts';
 import type { Mutes } from './mute.ts';
 import { draftWithSpoken } from './push-to-talk.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const CHAT_VIEW = {
-  placeholder: 'Press Enter to talk',
-  typingPlaceholder: 'Type a message, or /dm name',
-  namePlaceholder: 'Your name',
+  placeholder: key('Press Enter to talk'),
+  typingPlaceholder: key('Type a message, or /dm name'),
+  namePlaceholder: key('Your name'),
   nameChars: 32,
   closeKey: 'Escape',
   swapMs: 320,
   addressed: '→',
   stays: '.player-menu',
-  chipLabel: 'Open chat',
-  foldLabel: 'Fold chat',
+  chipLabel: key('Open chat'),
+  foldLabel: key('Fold chat'),
 } as const;
 
 const CHIP_ICON: string = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8.2L7 20v-3.5H4.5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z"/></svg>';
@@ -89,20 +90,20 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const channels: HTMLDivElement = make('div', 'chat-channels', head);
   const general: HTMLButtonElement = make('button', 'chat-channel chat-general active', channels);
   general.type = 'button';
-  general.textContent = CHAT_WORDS.general;
-  general.setAttribute('aria-label', 'Back to General');
+  general.textContent = t(CHAT_WORDS.general);
+  general.setAttribute('aria-label', t('Back to General'));
   const partyTab: HTMLDivElement = make('div', 'chat-channel-slot', channels);
   const partyButton: HTMLButtonElement = make('button', 'chat-channel chat-party-tab', partyTab);
   partyButton.type = 'button';
-  partyButton.textContent = CHAT_WORDS.party;
-  partyButton.setAttribute('aria-label', 'Speak to your party');
+  partyButton.textContent = t(CHAT_WORDS.party);
+  partyButton.setAttribute('aria-label', t('Speak to your party'));
   const whisperTab: HTMLDivElement = make('div', 'chat-channel-slot', channels);
   const whisperName: HTMLSpanElement = make('span', 'chat-channel chat-whisper-tab', whisperTab);
   const partiesSlot: HTMLDivElement = make('div', 'chat-slot', head);
   const friendsSlot: HTMLDivElement = make('div', 'chat-slot', head);
   const foldButton: HTMLButtonElement = make('button', 'chat-fold', head);
   foldButton.type = 'button';
-  foldButton.setAttribute('aria-label', CHAT_VIEW.foldLabel);
+  foldButton.setAttribute('aria-label', t(CHAT_VIEW.foldLabel));
   foldButton.innerHTML = FOLD_ICON;
   const readerLine: HTMLDivElement = make('div', 'chat-readers', panel);
   const scroller: HTMLDivElement = make('div', 'chat-scroll', panel);
@@ -112,13 +113,13 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const field: HTMLInputElement = make('input', 'chat-field', inputRow);
   field.type = 'text';
   field.maxLength = LIVE_LIMITS.sayChars + LIVE_LIMITS.nameChars + 8;
-  field.placeholder = CHAT_VIEW.placeholder;
+  field.placeholder = t(CHAT_VIEW.placeholder);
   field.autocomplete = 'off';
   field.spellcheck = false;
   const talkSlot: HTMLSpanElement = make('span', 'chat-talk-slot', inputRow);
   const chip: HTMLButtonElement = make('button', 'chat-chip', panel);
   chip.type = 'button';
-  chip.setAttribute('aria-label', CHAT_VIEW.chipLabel);
+  chip.setAttribute('aria-label', t(CHAT_VIEW.chipLabel));
   make('span', 'chat-chip-icon', chip).innerHTML = CHIP_ICON;
   const chipLine: HTMLSpanElement = make('span', 'chat-chip-line', chip);
   const chipCount: HTMLSpanElement = make('span', 'chat-chip-count', chip);
@@ -130,7 +131,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   let open: boolean = false;
   let lastSaid: string | null = null;
   swapText(to, destination({ kind: 'general' }));
-  swapText(readerLine, 'Everyone online reads this.');
+  swapText(readerLine, t('Everyone online reads this.'));
   swapText(chipLine, chipText([], (): boolean => false));
 
   const muted = (name: string): boolean => options.mutes.has(name);
@@ -184,11 +185,11 @@ export function createChatView(options: ChatViewOptions): ChatView {
     const input: HTMLInputElement = make('input', 'chat-field chat-name-field', form);
     input.type = 'text';
     input.maxLength = CHAT_VIEW.nameChars;
-    input.placeholder = CHAT_VIEW.namePlaceholder;
+    input.placeholder = t(CHAT_VIEW.namePlaceholder);
     input.autocomplete = 'off';
     const save: HTMLButtonElement = make('button', 'chat-reason', form);
     save.type = 'submit';
-    save.textContent = 'Save';
+    save.textContent = t('Save');
     const stop = (event: KeyboardEvent): void => {
       event.stopPropagation();
       if (event.type === 'keydown' && event.code === CHAT_VIEW.closeKey) input.blur();
@@ -239,7 +240,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       case 'whisper': {
         const element: HTMLLIElement = make('li', `chat-row chat-whisper ${entry.dir}`);
         const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
-        make('span', 'chat-dir', inner).textContent = entry.dir === 'from' ? 'From' : 'To';
+        make('span', 'chat-dir', inner).textContent = entry.dir === 'from' ? t('From') : t('To');
         nameButton(inner, entry.with, entry.dir === 'from' ? entry.line : null);
         make('span', 'chat-text', inner).textContent = entry.line.text;
         return element;
@@ -247,7 +248,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       case 'party': {
         const element: HTMLLIElement = make('li', 'chat-row chat-party');
         const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
-        make('span', 'chat-dir', inner).textContent = CHAT_WORDS.party;
+        make('span', 'chat-dir', inner).textContent = t(CHAT_WORDS.party);
         if (entry.own) make('span', 'chat-name own', inner).textContent = entry.line.name;
         else nameButton(inner, entry.line.name, entry.line);
         make('span', 'chat-text', inner).textContent = entry.line.text;
@@ -292,7 +293,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       giveBack();
       return;
     }
-    if (!CHAT_KEYS.enter.some((key: string): boolean => key === event.code)) return;
+    if (!CHAT_KEYS.enter.some((code: string): boolean => code === event.code)) return;
     event.preventDefault();
     typedBeforeSpeech = null;
     send();
@@ -305,11 +306,11 @@ export function createChatView(options: ChatViewOptions): ChatView {
   field.addEventListener('focus', (): void => {
     foldTo({ kind: 'unfold' });
     panel.classList.add('typing');
-    field.placeholder = CHAT_VIEW.typingPlaceholder;
+    field.placeholder = t(CHAT_VIEW.typingPlaceholder);
   });
   field.addEventListener('blur', (): void => {
     panel.classList.remove('typing');
-    field.placeholder = CHAT_VIEW.placeholder;
+    field.placeholder = t(CHAT_VIEW.placeholder);
     scroller.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
@@ -338,11 +339,11 @@ export function createChatView(options: ChatViewOptions): ChatView {
     },
     render(state: ChatState, backlog: boolean = false): void {
       const keys: ReadonlySet<string> = new Set<string>(state.entries.map((entry: ChatEntry): string => entry.key));
-      for (const [key, row] of rows) {
-        if (keys.has(key)) continue;
+      for (const [rowKey, row] of rows) {
+        if (keys.has(rowKey)) continue;
         row.divider?.remove();
         row.element.remove();
-        rows.delete(key);
+        rows.delete(rowKey);
       }
       const added: ChatEntry[] = [];
       for (const entry of state.entries) {

@@ -1,3 +1,4 @@
+import { t } from '../../sim/text/translate.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
 import type { Live, LiveEvent } from '../backend/live.ts';
 import type { PartyFlow } from './party-flow.ts';
@@ -24,7 +25,7 @@ function sameName(left: string, right: string): boolean {
 }
 
 export function inviteBannerText(inviter: string): string {
-  return `${inviter} invited you to play together`;
+  return t('{name} invited you to play together', { name: inviter });
 }
 
 export function startInviteJoin(options: InviteJoinOptions): () => void {
@@ -53,7 +54,7 @@ export function startInviteJoin(options: InviteJoinOptions): () => void {
     if (party.invite(target)) {
       sentTo = target;
       clearStoredInvite(store);
-      notify(`Party invite sent to ${target}.`);
+      notify(t('Party invite sent to {name}.', { name: target }));
     }
   };
 

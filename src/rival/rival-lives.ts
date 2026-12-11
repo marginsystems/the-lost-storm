@@ -1,12 +1,13 @@
 import type { ArenaOutcome } from '../../sim/rl/arena.ts';
 import type { RivalOutcome } from '../../sim/rl/rival.ts';
+import { key, t } from '../../sim/text/translate.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
 import type { LifeRow, SeatLife, SeatNames } from '../watch/duel-lives.ts';
 import { duelLives } from '../watch/duel-lives.ts';
 
 export const RIVAL_LIVES: SeatNames = {
-  names: ['You', 'Rival'],
-  tags: ['You', 'Rival'],
+  names: [key('You'), key('Rival')],
+  tags: [key('You'), key('Rival')],
 };
 
 interface Ending {
@@ -17,9 +18,9 @@ interface Ending {
 
 const ENDINGS: Readonly<Record<RivalOutcome, Ending>> = {
   fighting: { you: 'running', rival: 'running', verdict: null },
-  won: { you: 'won', rival: 'died', verdict: 'You win' },
-  lost: { you: 'died', rival: 'won', verdict: 'The rival wins' },
-  resigned: { you: 'running', rival: 'won', verdict: 'You resigned' },
+  won: { you: 'won', rival: 'died', verdict: key('You win') },
+  lost: { you: 'died', rival: 'won', verdict: key('The rival wins') },
+  resigned: { you: 'running', rival: 'won', verdict: key('You resigned') },
   left: { you: 'running', rival: 'running', verdict: null },
 };
 
@@ -34,5 +35,6 @@ export function rivalLives(outcome: RivalOutcome, you: PlayerState, rival: Playe
 }
 
 export function rivalVerdict(outcome: RivalOutcome): string | null {
-  return ENDINGS[outcome].verdict;
+  const verdict: string | null = ENDINGS[outcome].verdict;
+  return verdict === null ? null : t(verdict);
 }

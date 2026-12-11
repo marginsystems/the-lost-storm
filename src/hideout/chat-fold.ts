@@ -1,11 +1,10 @@
 import type { LiveEvent } from '../backend/live.ts';
+import { key, t } from '../../sim/text/translate.ts';
 import type { ChatEntry } from './chat.ts';
-import { CHAT_WORDS } from './chat.ts';
 
 export const CHAT_FOLD = {
-  empty: 'Chat',
+  empty: key('Chat'),
   most: 9,
-  joiner: ': ',
 } as const;
 
 export interface FoldState {
@@ -68,17 +67,17 @@ export function chipText(entries: readonly ChatEntry[], muted: (name: string) =>
     if (entry === undefined) continue;
     switch (entry.kind) {
       case 'line':
-        if (entry.own || !muted(entry.line.name)) return `${entry.line.name}${CHAT_FOLD.joiner}${entry.line.text}`;
+        if (entry.own || !muted(entry.line.name)) return t('{name}: {text}', { name: entry.line.name, text: entry.line.text });
         break;
       case 'party':
-        if (entry.own || !muted(entry.line.name)) return `${CHAT_WORDS.party} · ${entry.line.name}${CHAT_FOLD.joiner}${entry.line.text}`;
+        if (entry.own || !muted(entry.line.name)) return t('Party · {name}: {text}', { name: entry.line.name, text: entry.line.text });
         break;
       case 'whisper':
-        if (entry.dir === 'to' || !muted(entry.with)) return `${entry.dir === 'from' ? 'From' : 'To'} ${entry.with}${CHAT_FOLD.joiner}${entry.line.text}`;
+        if (entry.dir === 'to' || !muted(entry.with)) return entry.dir === 'from' ? t('From {name}: {text}', { name: entry.with, text: entry.line.text }) : t('To {name}: {text}', { name: entry.with, text: entry.line.text });
         break;
       case 'note':
         break;
     }
   }
-  return CHAT_FOLD.empty;
+  return t(CHAT_FOLD.empty);
 }
