@@ -18,7 +18,7 @@ import lootCss from './settings-loot.css?inline';
 import largeCss from './settings-large.css?inline';
 import { mountGraphics } from './settings-graphics.ts';
 import type { GraphicsPage } from './settings-graphics.ts';
-import { t } from '../locale/translate.ts';
+import { key, t } from '../../sim/text/translate.ts';
 import type { LocaleId } from '../locale/locales.ts';
 import type { LanguageSwitch } from '../locale/load-locale.ts';
 import pauseCss from './pause.css?inline';
@@ -34,7 +34,7 @@ const PAUSE_ROWS: { readonly base: number } = { base: 3 };
 
 const PICKER_SELECTOR: string = '.dropdown-button';
 
-const SECTION_LABELS: Readonly<Record<SettingsSection, string>> = { graphics: 'Graphics', sound: 'Sound', controls: 'Controls', loot: 'Loot' };
+const SECTION_LABELS: Readonly<Record<SettingsSection, string>> = { graphics: key('Graphics'), sound: key('Sound'), controls: key('Controls'), loot: key('Loot') };
 
 export interface PauseHooks {
   readonly settings: SettingsStore;

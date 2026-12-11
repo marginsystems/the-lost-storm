@@ -6,7 +6,8 @@ import type { Content } from '../../sim/content/types.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
 import { chooseLocale, chosenLocale, languageSwitch, loadLocale, startLocale } from './load-locale.ts';
 import type { LanguageSwitch } from './load-locale.ts';
-import { t } from './translate.ts';
+import { t } from '../../sim/text/translate.ts';
+import { uiEntryFits } from './locale-pack.ts';
 import type { LocalePack } from './locale-pack.ts';
 import { LANGUAGE_KEY, LOCALE_IDS } from './locales.ts';
 import type { LocaleId } from './locales.ts';
@@ -50,7 +51,7 @@ void test('every shipped language loads into content that still checks out', asy
       if (english.get(path) !== entry.source) continue;
       assert.deepEqual(placeholders(entry.text), placeholders(entry.source), `${id} ${path}`);
     }
-    for (const [source, text] of pack.ui) assert.deepEqual(placeholders(text), placeholders(source), `${id} ${source}`);
+    for (const [source, entry] of pack.ui) assert.ok(uiEntryFits(entry, source), `${id} ${source}`);
   }
 });
 

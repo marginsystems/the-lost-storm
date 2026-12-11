@@ -1,6 +1,8 @@
+import { key } from '../../sim/text/translate.ts';
+
 export const MENU_HURT = {
   holdSeconds: 1.6,
-  line: 'You are being hit.',
+  line: key('You are being hit.'),
 } as const;
 
 export interface HurtWatch {

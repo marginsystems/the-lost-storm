@@ -89,9 +89,11 @@ If new content cannot be expressed in the data, extend the schema in `sim/conten
 
 ## Languages
 
-English is the source language and is never edited to translate. A language is a file in `data/locales/<id>.json` plus an entry in `LOCALES` (`src/locale/locales.ts`) and in `packFile` (`src/locale/load-locale.ts`). Its `content` entries map a content path to `[English, translation]`, and `sim/content/content-text.ts` lays them over the data at load, but only on named text fields and book page lines, and only where the English still matches. Its `ui` entries map an interface string to its translation.
+English is the source language and is never edited to translate. A language is a file in `data/locales/<id>.json` plus an entry in `LOCALES` (`src/locale/locales.ts`) and in `PACK_FILES` (`src/locale/load-locale.ts`). Its `content` entries map a content path to `[English, translation]`, and `sim/content/content-text.ts` lays them over the data at load, but only on named text fields and book page lines, and only where the English still matches. Its `ui` entries map an interface string to its translation, or to its plural forms (`{"one": ..., "few": ..., "other": ...}`, picked by `Intl.PluralRules`).
 
-New interface text goes through `t()` from `src/locale/translate.ts`, with `{name}` placeholders instead of string concatenation so a language can reorder the words. Never build a sentence by joining translated pieces. Logic never reads display text: compare ids, not names.
+Interface text goes through `sim/text/translate.ts`, which `sim/` and `src/` both use: `t('Level {level}', { level })` at the moment the text is drawn, `tn('{count} item', '{count} items', n)` for a count, and `key('Inventory')` to mark an English string kept in a constant and translated later with `t(label)`. Never call `t()` while a module loads: the language is chosen after every module has evaluated. Use `{name}` placeholders instead of string concatenation so a language can reorder the words, and never build a sentence by joining translated pieces. Logic never reads display text: compare ids, not names.
+
+`node tools/locale/locale.ts report` prints each language's coverage. `missing <id> <out.json>` writes what a language lacks (new or changed English) for a translator, `merge <id> <in.json>` lays translations back into the file with the English they were written for, and `pseudo <id> <out.json>` writes a stretched, bracketed test language that shows unrouted text and tight layouts. The tool finds interface strings only in literal `t`, `tn` and `key` calls.
 
 ## The guide's measured numbers
 

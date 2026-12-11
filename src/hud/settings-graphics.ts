@@ -5,11 +5,11 @@ import type { SettingsStore } from '../settings/store.ts';
 import { el, label, setText } from './dom.ts';
 import { createDropdown } from './dropdown.ts';
 import type { Dropdown, DropdownChoice } from './dropdown.ts';
-import { t } from '../locale/translate.ts';
+import { key, t } from '../../sim/text/translate.ts';
 import { LOCALES, readLocaleId } from '../locale/locales.ts';
 import type { LocaleId, LocaleInfo } from '../locale/locales.ts';
 
-const QUALITY_LABELS: Readonly<Record<Quality, string>> = { low: 'Low', medium: 'Medium', high: 'High' };
+const QUALITY_LABELS: Readonly<Record<Quality, string>> = { low: key('Low'), medium: key('Medium'), high: key('High') };
 
 export interface LanguageChoice {
   readonly current: LocaleId;
