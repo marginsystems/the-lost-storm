@@ -17,6 +17,7 @@ import { ATLAS_VIEW } from './atlas-view.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, setAttr, setText } from './dom.ts';
 import { svg } from './svg.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const MAP = {
   fogRadius: 235,
@@ -30,24 +31,24 @@ const MAP = {
   labelMargin: 3,
   labelClear: 24,
   labelKeep: { here: 4, landmark: 3, named: 2, level: 1 },
-  hintAway: 'Stand on a waypoint to travel',
-  hintReady: 'Choose a lit waypoint to travel',
-  hintNone: 'No other waypoint found yet',
+  hintAway: key('Stand on a waypoint to travel'),
+  hintReady: key('Choose a lit waypoint to travel'),
+  hintNone: key('No other waypoint found yet'),
   ids: { fog: 'atlas-fog-mask', clear: 'atlas-fog-clear', grain: 'atlas-grain' },
-  markNames: { town: 'Town', wild: 'Wilds', boss: 'Boss lair', void: 'Void' },
-  stateNames: { here: 'You are here', travel: 'Travel here', found: 'Waypoint found', unfound: 'Waypoint not yet found', none: 'No waypoint: reached on foot', reachable: 'Unexplored', locked: 'The way is barred', unknown: 'Undiscovered' },
+  markNames: { town: key('Town'), wild: key('Wilds'), boss: key('Boss lair'), void: key('Void') },
+  stateNames: { here: key('You are here'), travel: key('Travel here'), found: key('Waypoint found'), unfound: key('Waypoint not yet found'), none: key('No waypoint: reached on foot'), reachable: key('Unexplored'), locked: key('The way is barred'), unknown: key('Undiscovered') },
 } as const;
 
 const PLACE_STATES: readonly PlaceState[] = ['here', 'visited', 'reachable', 'locked', 'unknown'];
 const ROAD_STATES: readonly RoadState[] = ['open', 'locked', 'hidden'];
 const LEGEND: readonly { readonly mark: ZoneMark; readonly waypoint: boolean; readonly state: string; readonly text: string }[] = [
-  { mark: 'town', waypoint: false, state: 'visited', text: 'Town' },
-  { mark: 'wild', waypoint: false, state: 'visited', text: 'Wilds' },
-  { mark: 'boss', waypoint: false, state: 'visited', text: 'Boss lair' },
-  { mark: 'void', waypoint: false, state: 'visited', text: 'Void' },
-  { mark: 'wild', waypoint: true, state: 'visited found', text: 'Waypoint' },
-  { mark: 'wild', waypoint: false, state: 'here', text: 'You are here' },
-  { mark: 'wild', waypoint: false, state: 'reachable', text: 'Unexplored' },
+  { mark: 'town', waypoint: false, state: 'visited', text: key('Town') },
+  { mark: 'wild', waypoint: false, state: 'visited', text: key('Wilds') },
+  { mark: 'boss', waypoint: false, state: 'visited', text: key('Boss lair') },
+  { mark: 'void', waypoint: false, state: 'visited', text: key('Void') },
+  { mark: 'wild', waypoint: true, state: 'visited found', text: key('Waypoint') },
+  { mark: 'wild', waypoint: false, state: 'here', text: key('You are here') },
+  { mark: 'wild', waypoint: false, state: 'reachable', text: key('Unexplored') },
 ];
 
 interface NodeView {
@@ -132,6 +133,10 @@ function tint(node: Element, colour: string | null): void {
   node.style.setProperty('--chain-tint', colour);
 }
 
+function metaLine(mark: string, level: number, shaped: string | null): string {
+  return shaped === null ? t('{mark} · Level {level}', { mark, level }) : t('{mark} · Level {level} · {shaped}', { mark, level, shaped });
+}
+
 function setState<T extends string>(node: Element, states: readonly T[], state: T): void {
   for (const each of states) node.classList.toggle(each, each === state);
 }
@@ -150,7 +155,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
   const rail: HTMLDivElement = el('div', 'atlas-rail', head);
   const actList: HTMLDivElement = el('div', 'atlas-acts hidden', rail);
   actList.setAttribute('role', 'tablist');
-  actList.setAttribute('aria-label', 'Acts');
+  actList.setAttribute('aria-label', t('Acts'));
   const townZone: ZoneDef | undefined = world.content.zones.get(world.content.world.town);
   const townButton: HTMLButtonElement = el('button', 'atlas-town hidden', rail);
   townButton.type = 'button';
@@ -158,14 +163,14 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
   const townNode: NodeParts = drawNode(townIcon, 'town', true, 0, 0);
   townNode.group.setAttribute('class', 'atlas-node town visited found');
   const townLabel: HTMLSpanElement = el('span', '', townButton);
-  townLabel.textContent = townZone?.name ?? 'Hideout';
+  townLabel.textContent = townZone?.name ?? t('Hideout');
   rail.addEventListener('pointerdown', (event: PointerEvent): void => event.stopPropagation());
   const legend: HTMLDivElement = el('div', 'atlas-legend', element);
   for (const entry of LEGEND) {
     const row: HTMLDivElement = el('div', 'atlas-key', legend);
     const icon: SVGSVGElement = svg('svg', '', row, { viewBox: `${-MAP.legendSize / 2} ${-MAP.legendSize / 2} ${MAP.legendSize} ${MAP.legendSize}` });
     drawNode(icon, entry.mark, entry.waypoint, 0, 0).group.setAttribute('class', `atlas-node ${entry.mark} ${entry.state}`);
-    label('', entry.text, row);
+    label('', t(entry.text), row);
   }
   const tip: HTMLDivElement = el('div', 'atlas-tip', element);
   const tipName: HTMLDivElement = el('div', 'atlas-tip-name', tip);
@@ -238,7 +243,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     const known: boolean = state === 'here' || state === 'visited';
     setText(tipName, node.zone.name, false);
     const shaped: string | null = shapedLine(world, node.zone.id);
-    setText(tipMeta, known ? `${MAP.markNames[node.mark]} · Level ${node.zone.level}${shaped === null ? '' : ` · ${shaped}`}` : '', false);
+    setText(tipMeta, known ? metaLine(t(MAP.markNames[node.mark]), node.zone.level, shaped) : '', false);
     tipMeta.classList.toggle('empty', !known);
     let line: string = MAP.stateNames.unknown;
     if (state === 'here') line = MAP.stateNames.here;
@@ -249,7 +254,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
       else if (node.zone.waypoint === null) line = MAP.stateNames.none;
       else line = world.player.waypoints.includes(node.zone.id) ? MAP.stateNames.found : MAP.stateNames.unfound;
     }
-    setText(tipState, line, false);
+    setText(tipState, t(line), false);
   };
 
   const placeTip = (): void => {
@@ -323,9 +328,9 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
 
   const syncActs = (): void => {
     const acts: ActDef[] = shownActs(world);
-    const key: string = actsKey(acts);
-    if (key !== actsShown) {
-      actsShown = key;
+    const actIds: string = actsKey(acts);
+    if (actIds !== actsShown) {
+      actsShown = actIds;
       actList.replaceChildren();
       actTabs = acts.map((act: ActDef): ActTab => {
         const button: HTMLButtonElement = el('button', 'atlas-act-tab', actList);
@@ -365,7 +370,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     townNode.group.classList.toggle('found', townZone !== undefined && world.player.waypoints.includes(townZone.id));
     if (townZone !== undefined) {
       const homeAct: ActDef | undefined = actOf(world.content, townZone.id);
-      setAttr(townButton, 'aria-label', travelTown ? `Travel to ${townZone.name}` : `View ${homeAct?.title ?? townZone.name}`);
+      setAttr(townButton, 'aria-label', travelTown ? t('Travel to {place}', { place: townZone.name }) : t('View {place}', { place: homeAct?.title ?? townZone.name }));
     }
   };
 
@@ -399,7 +404,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     syncActs();
     const anyReachable: boolean = anyTeleportTarget(world);
     element.classList.toggle('travel', standing);
-    setText(hint, !standing ? MAP.hintAway : anyReachable ? MAP.hintReady : MAP.hintNone, true);
+    setText(hint, t(!standing ? MAP.hintAway : anyReachable ? MAP.hintReady : MAP.hintNone), true);
     if (hovered !== null) describe(hovered);
   };
 

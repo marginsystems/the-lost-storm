@@ -8,6 +8,7 @@ import type { PinnedCondition } from '../../sim/world/run-state.ts';
 import type { RunPin, RunSetup } from '../../sim/world/run-types.ts';
 import type { Command, World } from '../../sim/world/types.ts';
 import { goldShortText, isShort } from './gold-short.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export interface TablePick {
   readonly zone: string | null;
@@ -59,15 +60,11 @@ export interface TableView {
 }
 
 const TABLE_WORDS = {
-  noLevels: 'No level to set out to yet',
-  pickFor: 'Pick one for',
-  nothingHere: 'Nothing to pick on this level',
-  from: 'From level',
-  plain: 'No conditions: an ordinary descent',
-  noLast: 'Nothing set out from here yet',
-  clash: 'Cannot be pinned with',
-  lean: "lean toward this level's gear",
-  lastGone: 'That level cannot be reached',
+  noLevels: key('No level to set out to yet'),
+  nothingHere: key('Nothing to pick on this level'),
+  plain: key('No conditions: an ordinary descent'),
+  noLast: key('Nothing set out from here yet'),
+  lastGone: key('That level cannot be reached'),
 } as const;
 
 function percent(share: number): string {
@@ -77,25 +74,26 @@ function percent(share: number): string {
 function gainsText(reward: RunReward): string | null {
   if (reward.xp === 0 && reward.gold === 0 && reward.items === 0 && reward.rarity === 0) return null;
   const same: boolean = reward.xp === reward.gold && reward.gold === reward.items;
-  const gains: string = same ? `${percent(reward.xp)} experience, gold and items` : `${percent(reward.xp)} experience, ${percent(reward.gold)} gold, ${percent(reward.items)} items`;
-  return reward.rarity > 0 ? `${gains}, ${Math.round(reward.rarity * 100)}% of drops at least magic` : gains;
+  const gains: string = same ? t('{xp} experience, gold and items', { xp: percent(reward.xp) }) : t('{xp} experience, {gold} gold, {items} items', { xp: percent(reward.xp), gold: percent(reward.gold), items: percent(reward.items) });
+  return reward.rarity > 0 ? t('{gains}, {rarity}% of drops at least magic', { gains, rarity: Math.round(reward.rarity * 100) }) : gains;
 }
 
 export function rewardText(reward: RunReward, lean: number = 0): string {
   const gains: string | null = gainsText(reward);
-  const leaning: string | null = lean > 0 ? `${percent(lean)} ${TABLE_WORDS.lean}` : null;
-  return [gains, leaning].filter((part: string | null): part is string => part !== null).join(', ');
+  if (lean <= 0) return gains ?? '';
+  if (gains === null) return t("{percent} lean toward this level's gear", { percent: percent(lean) });
+  return t("{gains}, {percent} lean toward this level's gear", { gains, percent: percent(lean) });
 }
 
 export function dangerText(danger: number): string {
-  return danger <= 0 ? 'No added danger' : `Danger ${percent(danger)}`;
+  return danger <= 0 ? t('No added danger') : t('Danger {percent}', { percent: percent(danger) });
 }
 
 function rangeText(zone: ZoneDef): string {
   const levels: number[] = zone.packs.map((pack): number => pack.level ?? zone.level);
   const least: number = Math.min(zone.level, ...levels);
   const most: number = Math.max(zone.levelUpTo, ...levels);
-  return least === most ? `Level ${least}` : `Level ${least}–${most}`;
+  return least === most ? t('Level {level}', { level: least }) : t('Level {least}–{most}', { least, most });
 }
 
 function holdsText(kinds: readonly MonsterDef[]): string {
@@ -111,9 +109,9 @@ export function shapedLine(world: World, zoneId: string): string | null {
   if (active === null || active.zone !== zoneId || active.pins.length === 0) return null;
   const names: string[] = pinned(world.content, active.pins).map((entry: PinnedCondition): string => {
     const choice: string | null = pickName(world.content, entry.condition.pick, entry.pick);
-    return choice === null ? entry.condition.name : `${entry.condition.name}: ${choice}`;
+    return choice === null ? entry.condition.name : t('{condition}: {choice}', { condition: entry.condition.name, choice });
   });
-  return `Shaped · ${names.join(' · ')}`;
+  return t('Shaped · {conditions}', { conditions: names.join(' · ') });
 }
 
 export function firstPick(world: World): TablePick {
@@ -153,26 +151,26 @@ function unready(content: Content, pins: readonly RunPin[]): PinnedCondition | u
 }
 
 function setOutAction(world: World, zone: ZoneDef | null, pins: readonly RunPin[]): TableAction {
-  if (zone === null) return { command: null, label: 'Set out', note: TABLE_WORDS.noLevels, short: false };
+  if (zone === null) return { command: null, label: t('Set out'), note: t(TABLE_WORDS.noLevels), short: false };
   const price: number = runPrice(world.content, zone, pins);
   const short: boolean = isShort(price, world.player.gold);
-  const label: string = price > 0 ? `Set out · ${price} gold` : 'Set out';
+  const label: string = price > 0 ? t('Set out · {gold} gold', { gold: price }) : t('Set out');
   const waiting: PinnedCondition | undefined = unready(world.content, pins);
-  if (waiting !== undefined) return { command: null, label, note: `${TABLE_WORDS.pickFor} ${waiting.condition.name}`, short: false };
-  const note: string = short ? goldShortText(price, world.player.gold) : pins.length === 0 ? TABLE_WORDS.plain : '';
+  if (waiting !== undefined) return { command: null, label, note: t('Pick one for {condition}', { condition: waiting.condition.name }), short: false };
+  const note: string = short ? goldShortText(price, world.player.gold) : pins.length === 0 ? t(TABLE_WORDS.plain) : '';
   return { command: short ? null : { type: 'set_out', setup: { zone: zone.id, pins } }, label, note, short };
 }
 
 function againAction(world: World): TableAction {
   const last: RunSetup | null = world.run.last;
-  if (last === null) return { command: null, label: 'Again', note: TABLE_WORDS.noLast, short: false };
+  if (last === null) return { command: null, label: t('Again'), note: t(TABLE_WORDS.noLast), short: false };
   const zone: ZoneDef | undefined = reachedLevels(world).find((entry: ZoneDef): boolean => entry.id === last.zone);
-  if (zone === undefined) return { command: null, label: 'Again', note: TABLE_WORDS.lastGone, short: false };
+  if (zone === undefined) return { command: null, label: t('Again'), note: t(TABLE_WORDS.lastGone), short: false };
   const price: number = runPrice(world.content, zone, last.pins);
   const short: boolean = isShort(price, world.player.gold);
   const names: string = pinned(world.content, last.pins).map((entry: PinnedCondition): string => entry.condition.name).join(', ');
-  const note: string = short ? goldShortText(price, world.player.gold) : names === '' ? zone.name : `${zone.name}: ${names}`;
-  return { command: short ? null : { type: 'set_out', setup: last }, label: price > 0 ? `Again · ${price} gold` : 'Again', note, short };
+  const note: string = short ? goldShortText(price, world.player.gold) : names === '' ? zone.name : t('{zone}: {conditions}', { zone: zone.name, conditions: names });
+  return { command: short ? null : { type: 'set_out', setup: last }, label: price > 0 ? t('Again · {gold} gold', { gold: price }) : t('Again'), note, short };
 }
 
 export function tableView(world: World, pick: TablePick): TableView {
@@ -198,7 +196,7 @@ export function tableView(world: World, pick: TablePick): TableView {
       text: condition.text,
       price,
       reward: rewardText(condition.reward, condition.shape.lean),
-      danger: clash !== null ? `${TABLE_WORDS.clash} ${clashName}` : early ? `${TABLE_WORDS.from} ${from}` : empty ? TABLE_WORDS.nothingHere : dangerText(condition.danger),
+      danger: clash !== null ? t('Cannot be pinned with {condition}', { condition: clashName }) : early ? t('From level {level}', { level: from }) : empty ? t(TABLE_WORDS.nothingHere) : dangerText(condition.danger),
       pinned: at >= 0,
       open: at >= 0 || (!full && zone !== null && clash === null && !empty && !early),
       kinds: at >= 0 ? choices.map((choice: PickChoice): KindChip => ({ id: choice.id, name: choice.name, chosen: choice.id === chosen })) : [],

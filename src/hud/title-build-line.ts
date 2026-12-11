@@ -5,6 +5,7 @@ import type { SharedBuild } from './build-share.ts';
 import { BUILD_SHARE, captureSharedBuild, clearStoredBuild, sharedBuildLine } from './build-share.ts';
 import { el, label } from './dom.ts';
 import lineCss from './title-build-line.css?inline';
+import { t } from '../../sim/text/translate.ts';
 
 export const TITLE_BUILD_LINE = {
   styleId: 'title-build-line-style',
@@ -25,7 +26,7 @@ function mountLine(host: HTMLElement, text: string, onDismiss: () => void): HTML
   label('title-build-text', text, line);
   const dismiss: HTMLButtonElement = el('button', 'title-build-dismiss', line);
   dismiss.type = 'button';
-  dismiss.setAttribute('aria-label', 'Dismiss shared build');
+  dismiss.setAttribute('aria-label', t('Dismiss shared build'));
   dismiss.textContent = '×';
   dismiss.addEventListener('click', (event: MouseEvent): void => {
     event.stopPropagation();

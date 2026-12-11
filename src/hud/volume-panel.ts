@@ -2,19 +2,27 @@ import type { LoadHealth } from '../audio/load-health.ts';
 import type { AudioCategory, AudioControls, AudioSettings } from '../audio/settings.ts';
 import { AUDIO_CATEGORIES } from '../audio/settings.ts';
 import { el, label, setText } from './dom.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const VOLUME = {
   step: 0.01,
   percent: 100,
   svgNamespace: 'http://www.w3.org/2000/svg',
-  troubleText: 'Sound files could not be loaded',
+  troubleText: key('Sound files could not be loaded'),
 } as const;
 
 const LABELS: Readonly<Record<AudioCategory, string>> = {
-  master: 'Master',
-  effects: 'Effects',
-  voice: 'Voice',
-  ambience: 'Ambience',
+  master: key('Master'),
+  effects: key('Effects'),
+  voice: key('Voice'),
+  ambience: key('Ambience'),
+};
+
+const SLIDER_LABELS: Readonly<Record<AudioCategory, string>> = {
+  master: key('Master volume'),
+  effects: key('Effects volume'),
+  voice: key('Voice volume'),
+  ambience: key('Ambience volume'),
 };
 
 const SPEAKER: string =
@@ -29,7 +37,7 @@ interface SliderView {
 
 function sliderRow(parent: HTMLElement, category: AudioCategory, controls: AudioControls): SliderView {
   const row: HTMLDivElement = el('div', 'volume-row', parent);
-  label('volume-label', LABELS[category], row);
+  label('volume-label', t(LABELS[category]), row);
   const slider: HTMLDivElement = el('div', 'volume-slider', row);
   el('div', 'volume-track', slider);
   const fill: HTMLDivElement = el('div', 'volume-fill', slider);
@@ -38,7 +46,7 @@ function sliderRow(parent: HTMLElement, category: AudioCategory, controls: Audio
   input.min = '0';
   input.max = '1';
   input.step = String(VOLUME.step);
-  input.setAttribute('aria-label', `${LABELS[category]} volume`);
+  input.setAttribute('aria-label', t(SLIDER_LABELS[category]));
   const value: HTMLDivElement = label('volume-value', '', row);
   input.addEventListener('input', (): void => {
     controls.setVolume(category, input.valueAsNumber);
@@ -48,13 +56,13 @@ function sliderRow(parent: HTMLElement, category: AudioCategory, controls: Audio
 
 export function mountVolumeSliders(parent: HTMLElement, controls: AudioControls, health: LoadHealth): void {
   const head: HTMLDivElement = el('div', 'volume-head', parent);
-  label('volume-mute-label', 'Mute all sound', head);
+  label('volume-mute-label', t('Mute all sound'), head);
   const mute: HTMLButtonElement = el('button', 'set-switch', head);
   mute.type = 'button';
   mute.setAttribute('role', 'switch');
-  mute.setAttribute('aria-label', 'Mute all sound');
+  mute.setAttribute('aria-label', t('Mute all sound'));
   el('span', 'set-switch-knob', mute);
-  const trouble: HTMLDivElement = label('volume-trouble', VOLUME.troubleText, parent);
+  const trouble: HTMLDivElement = label('volume-trouble', t(VOLUME.troubleText), parent);
   const showTrouble = (failing: boolean): void => {
     trouble.classList.toggle('shown', failing);
     trouble.setAttribute('aria-hidden', String(!failing));
@@ -82,7 +90,7 @@ export function createVolumeButton(parent: HTMLElement, controls: AudioControls,
   const element: HTMLDivElement = el('div', 'hud-volume-wrap', parent);
   const button: HTMLButtonElement = el('button', 'hud-menu-btn hud-volume-btn', element);
   button.type = 'button';
-  button.setAttribute('aria-label', 'Sound settings');
+  button.setAttribute('aria-label', t('Sound settings'));
   button.innerHTML = SPEAKER;
   track(button);
   controls.subscribe((settings: AudioSettings): void => {

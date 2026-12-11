@@ -2,8 +2,9 @@ import { ITEM_SLOTS } from '../../sim/content/types.ts';
 import type { ItemSlot, RarityDef } from '../../sim/content/types.ts';
 import type { SettingsStore } from '../settings/store.ts';
 import { el, label } from './dom.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
-const SLOT_NAMES: Readonly<Record<ItemSlot, string>> = { head: 'Helmets', chest: 'Chest', hands: 'Gloves', legs: 'Legs', feet: 'Boots', weapon: 'Weapons', charm: 'Charms' };
+const SLOT_NAMES: Readonly<Record<ItemSlot, string>> = { head: key('Helmets'), chest: key('Chest'), hands: key('Gloves'), legs: key('Legs'), feet: key('Boots'), weapon: key('Weapons'), charm: key('Charms') };
 
 function control(parent: HTMLElement, name: string, act: () => void): HTMLButtonElement {
   const button: HTMLButtonElement = el('button', 'loot-choice', parent);
@@ -14,13 +15,13 @@ function control(parent: HTMLElement, name: string, act: () => void): HTMLButton
 }
 
 export function mountLoot(page: HTMLElement, settings: SettingsStore, rarities: readonly RarityDef[]): void {
-  label('set-name', 'Ground loot', page);
-  label('set-detail', 'Choose which equipment names appear. Your hired follower collects the same pieces.', page);
+  label('set-name', t('Ground loot'), page);
+  label('set-detail', t('Choose which equipment names appear. Your hired follower collects the same pieces.'), page);
   const presets: HTMLDivElement = el('div', 'loot-options', page);
-  control(presets, 'Show everything', (): void => settings.setLoot({}));
+  control(presets, t('Show everything'), (): void => settings.setLoot({}));
   for (const rarity of rarities.slice(-2)) {
     const minimum: number = rarities.indexOf(rarity);
-    control(presets, minimum === rarities.length - 1 ? rarity.name + ' only' : rarity.name + ' and above', (): void => {
+    control(presets, minimum === rarities.length - 1 ? t('{rarity} only', { rarity: rarity.name }) : t('{rarity} and above', { rarity: rarity.name }), (): void => {
       settings.setLoot(Object.fromEntries(rarities.slice(0, minimum).map((lower: RarityDef): [string, ItemSlot[]] => [lower.id, []])));
     });
   }
@@ -36,9 +37,9 @@ export function mountLoot(page: HTMLElement, settings: SettingsStore, rarities: 
       else filter[rarity.id] = slots;
       settings.setLoot(filter);
     };
-    const none: HTMLButtonElement = control(options, 'None', (): void => change([]));
-    const all: HTMLButtonElement = control(options, 'All', (): void => change(undefined));
-    const slots = ITEM_SLOTS.map((slot: ItemSlot): HTMLButtonElement => control(options, SLOT_NAMES[slot], (): void => {
+    const none: HTMLButtonElement = control(options, t('None'), (): void => change([]));
+    const all: HTMLButtonElement = control(options, t('All'), (): void => change(undefined));
+    const slots = ITEM_SLOTS.map((slot: ItemSlot): HTMLButtonElement => control(options, t(SLOT_NAMES[slot]), (): void => {
       const current = settings.get().loot[rarity.id];
       change(current === undefined ? [slot] : current.includes(slot) ? current.filter((value: ItemSlot): boolean => value !== slot) : [...current, slot]);
     }));

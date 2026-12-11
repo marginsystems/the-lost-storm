@@ -5,12 +5,13 @@ import { isShort } from './gold-short.ts';
 import { iconSvg } from './icons.ts';
 import type { ConditionRow, KindChip, LevelRow, TableAction, TablePick, TableView } from './run-table-model.ts';
 import { choosePick, chooseLevel, firstPick, tableView, togglePin } from './run-table-model.ts';
+import { key, t, tn } from '../../sim/text/translate.ts';
 
 const RUN_TABLE = {
-  title: 'Descent Table',
-  role: 'Shape your next descent',
-  levels: 'Level',
-  conditions: 'Conditions',
+  title: key('Descent Table'),
+  role: key('Shape your next descent'),
+  levels: key('Level'),
+  conditions: key('Conditions'),
 } as const;
 
 interface LevelView {
@@ -48,26 +49,26 @@ function showAction(view: ActionView, action: TableAction): void {
 }
 
 function pinsHint(count: number): string {
-  return count === 1 ? '1 pin left' : `${count} pins left`;
+  return tn('{count} pin left', '{count} pins left', count);
 }
 
 export function createRunTablePanel(parent: HTMLElement, context: HudContext): PanelView {
   const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel run-table-panel', parent);
-  element.dataset['tab'] = 'Descent';
+  element.dataset['tab'] = t('Descent');
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();
   });
   const head: HTMLDivElement = el('div', 'trade-head', element);
   const naming: HTMLDivElement = el('div', 'trade-naming', head);
-  label('panel-title', RUN_TABLE.title, naming);
-  label('trade-role', RUN_TABLE.role, naming);
+  label('panel-title', t(RUN_TABLE.title), naming);
+  label('trade-role', t(RUN_TABLE.role), naming);
   const purse: HTMLDivElement = el('div', 'trade-gold', head);
   el('span', 'gold-icon', purse).innerHTML = iconSvg('coin');
   const gold: HTMLSpanElement = el('span', 'gold-text', purse);
-  label('panel-subtitle', RUN_TABLE.levels, element);
+  label('panel-subtitle', t(RUN_TABLE.levels), element);
   const levelList: HTMLDivElement = el('div', 'rt-levels', element);
   const condHead: HTMLDivElement = el('div', 'rt-subhead', element);
-  label('panel-subtitle', RUN_TABLE.conditions, condHead);
+  label('panel-subtitle', t(RUN_TABLE.conditions), condHead);
   const left: HTMLDivElement = label('rt-left', '', condHead);
   const condList: HTMLDivElement = el('div', 'rt-conditions', element);
   const foot: HTMLDivElement = el('div', 'rt-foot', element);
@@ -134,9 +135,9 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
   };
 
   const showKinds = (holder: ConditionView, id: string, chips: readonly KindChip[]): void => {
-    const key: string = chips.map((chip: KindChip): string => chip.id).join('|');
-    if (key !== holder.key) {
-      holder.key = key;
+    const chipIds: string = chips.map((chip: KindChip): string => chip.id).join('|');
+    if (chipIds !== holder.key) {
+      holder.key = chipIds;
       holder.kinds.replaceChildren(
         ...chips.map((chip: KindChip): HTMLElement => {
           const button: HTMLButtonElement = el('button', 'rt-kind', null);
@@ -156,9 +157,9 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
 
   const render = (shown: TableView): void => {
     setText(gold, String(context.api.world.player.gold), true);
-    const key: string = shown.levels.map((row: LevelRow): string => row.id).join('|');
-    if (key !== levelKey) {
-      levelKey = key;
+    const levelIds: string = shown.levels.map((row: LevelRow): string => row.id).join('|');
+    if (levelIds !== levelKey) {
+      levelKey = levelIds;
       const next: Map<string, LevelView> = new Map<string, LevelView>();
       for (const row of shown.levels) next.set(row.id, levels.get(row.id) ?? levelRow(row));
       levels = next;
@@ -176,13 +177,13 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
       conditions.set(row.id, entry);
       setClass(entry.row, 'pinned', row.pinned);
       setClass(entry.row, 'closed', !row.open);
-      setText(entry.price, `${row.price} gold`, true);
+      setText(entry.price, t('{gold} gold', { gold: row.price }), true);
       setText(entry.danger, row.danger, true);
       setClass(entry.price, 'short', !row.pinned && isShort(row.price, context.api.world.player.gold));
       showKinds(entry, row.id, row.kinds);
     }
     setText(totalDanger, shown.danger, true);
-    setText(totalReward, shown.reward === '' ? 'No added reward' : shown.reward, true);
+    setText(totalReward, shown.reward === '' ? t('No added reward') : shown.reward, true);
     showAction(setOut, shown.setOut);
     showAction(again, shown.again);
   };

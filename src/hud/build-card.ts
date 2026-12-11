@@ -3,6 +3,7 @@ import type { ChartBounds } from './chart-model.ts';
 import { chartBounds, placeTint } from './chart-model.ts';
 import type { BuildSummary, SharedBuild } from './build-share.ts';
 import { summarizeBuild } from './build-share.ts';
+import { t, tn } from '../../sim/text/translate.ts';
 
 export const BUILD_CARD = {
   width: 1200,
@@ -184,25 +185,24 @@ export function drawBuildCard(canvas: HTMLCanvasElement, content: Content, build
   const x: number = BUILD_CARD.padding;
   ctx.fillStyle = BUILD_CARD.gold;
   ctx.font = BUILD_CARD.fontKicker;
-  ctx.fillText('THE LOST STORM · BUILD CARD', x, BUILD_CARD.kickerY, leftMaxWidth);
+  ctx.fillText(t('THE LOST STORM · BUILD CARD'), x, BUILD_CARD.kickerY, leftMaxWidth);
 
   ctx.fillStyle = BUILD_CARD.text;
   ctx.font = BUILD_CARD.fontName;
-  ctx.fillText(build.name ?? 'Wanderer', x, BUILD_CARD.nameY, leftMaxWidth);
+  ctx.fillText(build.name ?? t('Wanderer'), x, BUILD_CARD.nameY, leftMaxWidth);
 
-  const subtitle: string = [
-    `Level ${String(build.level)}`,
-    summary.specialtyName ?? summary.pathName ?? 'Wanderer',
-    `${String(summary.points)} tree points`,
-  ].join('  ·  ');
+  const subtitle: string = tn('Level {level}  ·  {path}  ·  {count} tree point', 'Level {level}  ·  {path}  ·  {count} tree points', summary.points, {
+    level: build.level,
+    path: summary.specialtyName ?? summary.pathName ?? t('Wanderer'),
+  });
   ctx.fillStyle = summary.pathTint;
   ctx.font = BUILD_CARD.fontSubtitle;
   ctx.fillText(subtitle, x, BUILD_CARD.subtitleY, leftMaxWidth);
 
   const statItems: readonly (readonly [string, string])[] = [
-    ['LIFE', String(Math.round(stats.life))],
-    ['DPS', String(Math.round(stats.dps))],
-    ['ARMOUR', String(Math.round(stats.armour))],
+    [t('LIFE'), String(Math.round(stats.life))],
+    [t('DPS'), String(Math.round(stats.dps))],
+    [t('ARMOUR'), String(Math.round(stats.armour))],
   ];
   let statX: number = x;
   for (const [labelText, valueText] of statItems) {
@@ -225,14 +225,14 @@ export function drawBuildCard(canvas: HTMLCanvasElement, content: Content, build
   if (stats.weaponName !== null) {
     ctx.fillStyle = BUILD_CARD.dim;
     ctx.font = BUILD_CARD.fontWeapon;
-    ctx.fillText(`WEAPON · ${stats.weaponName}`, x, cursorY, leftMaxWidth);
+    ctx.fillText(t('WEAPON · {weapon}', { weapon: stats.weaponName }), x, cursorY, leftMaxWidth);
     cursorY += BUILD_CARD.weaponStep;
   }
 
   if (summary.skills.length > 0) {
     ctx.fillStyle = BUILD_CARD.gold;
     ctx.font = BUILD_CARD.fontSection;
-    ctx.fillText('SKILLS', x, cursorY);
+    ctx.fillText(t('SKILLS'), x, cursorY);
     cursorY += BUILD_CARD.skillsLabelStep;
     let pillX: number = x;
     ctx.font = BUILD_CARD.fontPill;
@@ -258,7 +258,7 @@ export function drawBuildCard(canvas: HTMLCanvasElement, content: Content, build
   if (summary.notables.length > 0) {
     ctx.fillStyle = BUILD_CARD.gold;
     ctx.font = BUILD_CARD.fontSection;
-    ctx.fillText('KEYSTONES & NOTABLES', x, cursorY);
+    ctx.fillText(t('KEYSTONES & NOTABLES'), x, cursorY);
     cursorY += BUILD_CARD.notablesLabelStep;
     ctx.fillStyle = BUILD_CARD.dim;
     ctx.font = BUILD_CARD.fontNotables;
@@ -269,7 +269,7 @@ export function drawBuildCard(canvas: HTMLCanvasElement, content: Content, build
 
   ctx.fillStyle = BUILD_CARD.dim;
   ctx.font = BUILD_CARD.fontFooter;
-  ctx.fillText(`${siteLabel}  ·  Free browser ARPG`, x, BUILD_CARD.height - BUILD_CARD.footerOffsetBottom, leftMaxWidth);
+  ctx.fillText(t('{site}  ·  Free browser ARPG', { site: siteLabel }), x, BUILD_CARD.height - BUILD_CARD.footerOffsetBottom, leftMaxWidth);
 }
 
 export function downloadBuildCard(content: Content, build: SharedBuild, stats: BuildCardStats, siteLabel: string): boolean {

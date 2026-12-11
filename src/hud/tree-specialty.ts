@@ -4,6 +4,7 @@ import { createNameView } from './chart-label.ts';
 import type { NameView } from './chart-label.ts';
 import { specialtyLabels } from './chart-model.ts';
 import type { ChartPoint, SpecialtyLabel } from './chart-model.ts';
+import { key, t, tn } from '../../sim/text/translate.ts';
 
 export const TREE_SPECIALTY = {
   nameClass: 'chart-path-name specialty',
@@ -29,16 +30,17 @@ export function placeHome(content: Content, node: SkillTreeNodeDef): string {
   return pathOf(content, node)?.name ?? node.kind;
 }
 
-const COUNT_WORDS: readonly string[] = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+const COUNT_WORDS: readonly string[] = [key('no'), key('one'), key('two'), key('three'), key('four'), key('five'), key('six')];
 
 function countWord(count: number): string {
-  return COUNT_WORDS[count] ?? String(count);
+  const word: string | undefined = COUNT_WORDS[count];
+  return word === undefined ? String(count) : t(word);
 }
 
 export function specialtyLine(content: Content, node: SkillTreeNodeDef): string | null {
   const path: ChartPath | undefined = pathOf(content, node);
   if (specialtyFor(content, node) === null || path === undefined) return null;
-  return `A specialty of ${path.name}. Up to ${countWord(content.chart.specialtyLimit)} specialties can be followed across the whole tree.`;
+  return tn('A specialty of {path}. Up to {limit} specialty can be followed across the whole tree.', 'A specialty of {path}. Up to {limit} specialties can be followed across the whole tree.', content.chart.specialtyLimit, { path: path.name, limit: countWord(content.chart.specialtyLimit) });
 }
 
 export function createSpecialtyNames(content: Content, host: HTMLElement, place: (point: ChartPoint) => ChartPoint): SpecialtyName[] {

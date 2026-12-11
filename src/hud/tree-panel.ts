@@ -48,9 +48,9 @@ import { lockedLine, pointsPrompt, statusLine, takenLine, TREE_NODE_COST, treeNo
 import type { TreeNodeStatus } from './tree-status.ts';
 import { cardNode, CLOSED_CARD, glidesFrom, HIDDEN_PRESENCE, stepCard, stepPresence, viewIsMoving } from './tree-card.ts';
 import type { CardEvent, CardPresence, CardState, CardWish } from './tree-card.ts';
-import { createTreeHead } from './tree-head.ts';
-import type { TreeHead } from './tree-head.ts';
+import { createTreeHead, type TreeHead } from './tree-head.ts';
 import { attachTreeShare } from './tree-share.ts';
+import { key, t, tn } from '../../sim/text/translate.ts';
 
 const CHART = {
   unit: TREE_NODES.unit,
@@ -68,7 +68,7 @@ const CHART = {
   svgNamespace: 'http://www.w3.org/2000/svg',
   overlaysId: 'overlays',
   overlaysPaused: 'chart-paused',
-  emptyLine: 'No points yet. Moments in the storm and each new level bring them.',
+  emptyLine: key('No points yet. Moments in the storm and each new level bring them.'),
 } as const;
 
 const STATUS_CLASSES: readonly TreeNodeStatus['kind'][] = ['allocated', 'available', 'no_points', 'locked', 'closed'];
@@ -152,8 +152,8 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const costLine = (node: SkillTreeNodeDef, status: TreeNodeStatus): string => {
     if (status.kind === 'allocated') return takenLine(refundBlock(content, player().allocated, node.id));
     const steps: number = chartRoute(content, player().allocated, node.id).length;
-    if (status.kind === 'available') return `${statusLine(status, context.api.touch)} · ${TREE_NODE_COST} point`;
-    if (status.kind === 'no_points') return `Needs ${TREE_NODE_COST} point · you have none`;
+    if (status.kind === 'available') return tn('{line} · {count} point', '{line} · {count} points', TREE_NODE_COST, { line: statusLine(status, context.api.touch) });
+    if (status.kind === 'no_points') return tn('Needs {count} point · you have none', 'Needs {count} points · you have none', TREE_NODE_COST);
     return lockedLine(status, steps, context.api.touch);
   };
 
@@ -189,21 +189,21 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     const ability: AbilityCard | null = abilityCard(content, node, player().bar, player());
     const off: PlaceOff | null = placeOff(content, node, player().equipped);
     const changes: readonly SkillChanges[] = placeChanges(content, player(), node);
-    const key: string = `${node.id}:${status.kind}:${refundable ? goldFor(1) : -1}:${player().skillPoints}:${ability?.slot ?? -1}:${ability?.cost ?? ''}:${off?.holding ?? ''}:${changesShape(changes)}`;
+    const cardKey: string = `${node.id}:${status.kind}:${refundable ? goldFor(1) : -1}:${player().skillPoints}:${ability?.slot ?? -1}:${ability?.cost ?? ''}:${off?.holding ?? ''}:${changesShape(changes)}`;
     showRoute(node.id);
     card.style.setProperty('--tint', placeTint(content, node));
     action.classList.toggle('shown', refundable);
-    if (refundable) setText(action, `${context.api.touch ? 'Give back' : 'Right-click to give back'} · ${goldFor(1)} gold`, false);
+    if (refundable) setText(action, context.api.touch ? t('Give back · {gold} gold', { gold: goldFor(1) }) : t('Right-click to give back · {gold} gold', { gold: goldFor(1) }), false);
     action.classList.toggle('short', refundable && refund === 'no_gold');
-    if (key === shownCard) {
+    if (cardKey === shownCard) {
       changes.forEach((entry: SkillChanges, index: number): void => segments[index]?.refresh(entry));
       measureCard();
       placeCard();
       return;
     }
-    shownCard = key;
+    shownCard = cardKey;
     const body: HTMLDivElement = el('div', before.visible ? 'chart-card-inner refill' : 'chart-card-inner', null);
-    label('chart-card-path', `${placeHome(content, node)} · ${kindWord(node)}`, body);
+    label('chart-card-path', t('{home} · {kind}', { home: placeHome(content, node), kind: kindWord(node) }), body);
     const specialtyNote: string | null = specialtyLine(content, node);
     if (specialtyNote !== null) label('tree-tip-specialty', specialtyNote, body);
     const family: WeaponGroup | null = placeFamily(content, node);
@@ -213,7 +213,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     if (ability !== null) label('chart-card-tags', ability.tags, body);
     label('tree-tip-effect', node.description, body);
     for (const dropped of off?.lines ?? []) label('tree-tip-off', dropped, body);
-    if (ability !== null) label('chart-card-cost', `${ability.cost}${slotWords(ability.slot)}`, body);
+    if (ability !== null) label('chart-card-cost', slotWords(ability.cost, ability.slot), body);
     segments = changes.map((entry: SkillChanges): ChangeSegment => createChangeSegment(body, entry, (skill: string, becomes: string): void => context.api.send({ type: 'choose_change', skill, becomes })));
     label(`tree-tip-status ${status.kind}`, costLine(node, status), body);
     if (off !== null) label('tree-tip-off-need', off.need, body);
@@ -223,9 +223,9 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     placeCard();
   };
 
-  const slotWords = (slot: number | null): string => {
-    if (slot === null) return ' · bar full';
-    return context.api.touch ? ` · slot ${slot + 1}` : ` · on ${context.api.settings.keys().labelOf(slotAction(slot))}`;
+  const slotWords = (cost: string, slot: number | null): string => {
+    if (slot === null) return t('{cost} · bar full', { cost });
+    return context.api.touch ? t('{cost} · slot {slot}', { cost, slot: slot + 1 }) : t('{cost} · on {key}', { cost, key: context.api.settings.keys().labelOf(slotAction(slot)) });
   };
 
   const tickCard = (): void => {
@@ -267,8 +267,8 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   let confirmUntil: number = 0;
   const restartLabel = (): string => {
     const price: number = respecCost(content, player());
-    const cost: string = price === 0 ? 'free' : `${price} gold`;
-    return performance.now() < confirmUntil ? `Again to start over · ${cost}` : `Start over · ${cost}`;
+    const cost: string = price === 0 ? t('free') : t('{gold} gold', { gold: price });
+    return performance.now() < confirmUntil ? t('Again to start over · {cost}', { cost }) : t('Start over · {cost}', { cost });
   };
   restart.addEventListener('click', (): void => {
     const count: number = player().allocated.length;
@@ -583,14 +583,14 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const sync = (): void => {
     const you = player();
     setText(pointCount, String(you.skillPoints), true);
-    setText(pointWord, you.skillPoints === 1 ? 'point' : 'points', false);
+    setText(pointWord, tn('point', 'points', you.skillPoints), false);
     points.classList.toggle('spendable', you.skillPoints > 0);
     viewport.classList.toggle('choosing', you.skillPoints > 0);
     const fresh: boolean = you.skillPoints === 0 && you.allocated.length === 0;
     prompt.classList.toggle('shown', you.skillPoints > 0 || fresh);
     prompt.classList.toggle('empty', fresh);
     if (you.skillPoints > 0) setText(prompt, pointsPrompt(you.skillPoints, you.allocated.length), true);
-    else if (fresh) setText(prompt, CHART.emptyLine, false);
+    else if (fresh) setText(prompt, t(CHART.emptyLine), false);
     restart.classList.toggle('shown', you.allocated.length > 0);
     restart.classList.toggle('free', you.freeReset);
     if (performance.now() >= confirmUntil) restart.classList.remove('confirm');

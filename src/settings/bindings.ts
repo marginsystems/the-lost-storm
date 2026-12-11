@@ -1,3 +1,4 @@
+import { key, t } from '../../sim/text/translate.ts';
 import { HOST } from '../host.ts';
 
 export const FIXED_ACTIONS = ['inventory', 'character', 'tree', 'map', 'minimap', 'ladder', 'flask1', 'flask2', 'flask3', 'flask4', 'flask5', 'pause', 'frameRate', 'names'] as const;
@@ -49,7 +50,9 @@ export const BINDING = {
   maxLength: 24,
 } as const;
 
-export const PRIMARY_LABELS: Readonly<Record<Movement, string>> = { click: 'Move / attack', keys: 'Attack' };
+export const PRIMARY_LABELS: Readonly<Record<Movement, string>> = { click: key('Move / attack'), keys: key('Attack') };
+
+export const GROUP_LABELS: Readonly<Record<ActionGroup, string>> = { Movement: key('Movement'), Combat: key('Combat'), Flasks: key('Flasks'), Panels: key('Panels'), System: key('System') };
 
 interface MoveDef {
   readonly id: MoveAction;
@@ -58,10 +61,10 @@ interface MoveDef {
 }
 
 const MOVE_DEFS: readonly MoveDef[] = [
-  { id: 'moveUp', label: 'Move up', code: 'KeyW' },
-  { id: 'moveLeft', label: 'Move left', code: 'KeyA' },
-  { id: 'moveDown', label: 'Move down', code: 'KeyS' },
-  { id: 'moveRight', label: 'Move right', code: 'KeyD' },
+  { id: 'moveUp', label: key('Move up'), code: 'KeyW' },
+  { id: 'moveLeft', label: key('Move left'), code: 'KeyA' },
+  { id: 'moveDown', label: key('Move down'), code: 'KeyS' },
+  { id: 'moveRight', label: key('Move right'), code: 'KeyD' },
 ];
 
 const MOVE_CODES: ReadonlySet<string> = new Set<string>(MOVE_DEFS.map((def: MoveDef): string => def.code));
@@ -69,20 +72,20 @@ const MOVE_CODES: ReadonlySet<string> = new Set<string>(MOVE_DEFS.map((def: Move
 const RESERVED: ReadonlySet<string> = new Set<string>([BINDING.leftMouse, 'ShiftLeft', 'ShiftRight', 'Enter', 'NumpadEnter']);
 
 const FIXED_DEFS: readonly (Omit<ActionDef, 'locked'> & { readonly group: ActionGroup })[] = [
-  { id: 'flask1', label: 'Flask 1', group: 'Flasks', defaults: ['Digit1'] },
-  { id: 'flask2', label: 'Flask 2', group: 'Flasks', defaults: ['Digit2'] },
-  { id: 'flask3', label: 'Flask 3', group: 'Flasks', defaults: ['Digit3'] },
-  { id: 'flask4', label: 'Flask 4', group: 'Flasks', defaults: ['Digit4'] },
-  { id: 'flask5', label: 'Flask 5', group: 'Flasks', defaults: ['Digit5'] },
-  { id: 'inventory', label: 'Inventory', group: 'Panels', defaults: ['KeyI'] },
-  { id: 'character', label: 'Character', group: 'Panels', defaults: ['KeyC'] },
-  { id: 'tree', label: 'Skill Tree', group: 'Panels', defaults: ['KeyT'] },
-  { id: 'map', label: 'Waypoint map', group: 'Panels', defaults: ['KeyM'] },
-  { id: 'minimap', label: 'Zone map', group: 'Panels', defaults: ['Tab'] },
-  { id: 'ladder', label: 'Ladder', group: 'Panels', defaults: ['KeyL'] },
-  { id: 'pause', label: 'Menu', group: 'System', defaults: [BINDING.escape, ...HOST.menuKeys] },
-  { id: 'frameRate', label: 'Frame rate', group: 'System', defaults: ['F3'] },
-  { id: 'names', label: 'Show item names', group: 'System', defaults: ['AltLeft', 'AltRight'] },
+  { id: 'flask1', label: key('Flask 1'), group: 'Flasks', defaults: ['Digit1'] },
+  { id: 'flask2', label: key('Flask 2'), group: 'Flasks', defaults: ['Digit2'] },
+  { id: 'flask3', label: key('Flask 3'), group: 'Flasks', defaults: ['Digit3'] },
+  { id: 'flask4', label: key('Flask 4'), group: 'Flasks', defaults: ['Digit4'] },
+  { id: 'flask5', label: key('Flask 5'), group: 'Flasks', defaults: ['Digit5'] },
+  { id: 'inventory', label: key('Inventory'), group: 'Panels', defaults: ['KeyI'] },
+  { id: 'character', label: key('Character'), group: 'Panels', defaults: ['KeyC'] },
+  { id: 'tree', label: key('Skill Tree'), group: 'Panels', defaults: ['KeyT'] },
+  { id: 'map', label: key('Waypoint map'), group: 'Panels', defaults: ['KeyM'] },
+  { id: 'minimap', label: key('Zone map'), group: 'Panels', defaults: ['Tab'] },
+  { id: 'ladder', label: key('Ladder'), group: 'Panels', defaults: ['KeyL'] },
+  { id: 'pause', label: key('Menu'), group: 'System', defaults: [BINDING.escape, ...HOST.menuKeys] },
+  { id: 'frameRate', label: key('Frame rate'), group: 'System', defaults: ['F3'] },
+  { id: 'names', label: key('Show item names'), group: 'System', defaults: ['AltLeft', 'AltRight'] },
 ];
 
 export function isSkillAction(action: ActionId): boolean {
@@ -110,14 +113,14 @@ function shipped(def: ActionDef, build: Shipped): boolean {
 
 export function actionTable(slots: readonly SlotDefault[], build: Shipped, movement: Movement = DEFAULT_MOVEMENT): readonly ActionDef[] {
   const byKeys: boolean = movement === 'keys';
-  const moves: ActionDef[] = MOVE_DEFS.map((def: MoveDef): ActionDef => ({ id: def.id, label: def.label, group: 'Movement', defaults: byKeys ? [def.code] : [], locked: !byKeys }));
+  const moves: ActionDef[] = MOVE_DEFS.map((def: MoveDef): ActionDef => ({ id: def.id, label: t(def.label), group: 'Movement', defaults: byKeys ? [def.code] : [], locked: !byKeys }));
   const skills: ActionDef[] = slots.map(
     (slot: SlotDefault, index: number): ActionDef =>
       index === 0
-        ? { id: 'primary', label: PRIMARY_LABELS[movement], group: 'Combat', defaults: [BINDING.leftMouse], locked: true }
+        ? { id: 'primary', label: t(PRIMARY_LABELS[movement]), group: 'Combat', defaults: [BINDING.leftMouse], locked: true }
         : { id: slotAction(index), label: slot.name, group: 'Combat', defaults: byKeys ? slot.bindings.filter((code: string): boolean => !MOVE_CODES.has(code)) : slot.bindings, locked: false },
   );
-  const fixed: ActionDef[] = FIXED_DEFS.map((def): ActionDef => Object.assign({ locked: false }, def)).filter((def: ActionDef): boolean => shipped(def, build));
+  const fixed: ActionDef[] = FIXED_DEFS.map((def): ActionDef => Object.assign({ locked: false }, def, { label: t(def.label) })).filter((def: ActionDef): boolean => shipped(def, build));
   const combat: ActionDef[] = [...skills, ...fixed.filter((def: ActionDef): boolean => def.group === 'Combat')];
   return [...moves, ...combat, ...fixed.filter((def: ActionDef): boolean => def.group !== 'Combat')];
 }
@@ -189,12 +192,21 @@ export function resolveKeys(table: readonly ActionDef[], overrides: Overrides): 
   };
 }
 
-const NAMED: ReadonlyMap<string, string> = new Map<string, string>([
-  [BINDING.leftMouse, 'LMB'],
-  [BINDING.rightMouse, 'RMB'],
-  ['mouse_middle', 'MMB'],
-  ['Escape', 'Esc'],
-  ['Space', 'Space'],
+const SPOKEN: ReadonlyMap<string, string> = new Map<string, string>([
+  [BINDING.leftMouse, key('LMB')],
+  [BINDING.rightMouse, key('RMB')],
+  ['mouse_middle', key('MMB')],
+  ['Escape', key('Esc')],
+  ['Space', key('Space')],
+  ['ArrowUp', key('Up')],
+  ['ArrowDown', key('Down')],
+  ['ArrowLeft', key('Left')],
+  ['ArrowRight', key('Right')],
+  ['AltLeft', key('Alt')],
+  ['AltRight', key('Alt')],
+]);
+
+const SYMBOLS: ReadonlyMap<string, string> = new Map<string, string>([
   ['Backquote', '`'],
   ['Minus', '-'],
   ['Equal', '='],
@@ -206,34 +218,30 @@ const NAMED: ReadonlyMap<string, string> = new Map<string, string>([
   ['Period', '.'],
   ['Slash', '/'],
   ['Backslash', '\\'],
-  ['ArrowUp', 'Up'],
-  ['ArrowDown', 'Down'],
-  ['ArrowLeft', 'Left'],
-  ['ArrowRight', 'Right'],
-  ['AltLeft', 'Alt'],
-  ['AltRight', 'Alt'],
 ]);
 
 export function keyLabel(code: string): string {
-  const named: string | undefined = NAMED.get(code);
-  if (named !== undefined) return named;
+  const spoken: string | undefined = SPOKEN.get(code);
+  if (spoken !== undefined) return t(spoken);
+  const symbol: string | undefined = SYMBOLS.get(code);
+  if (symbol !== undefined) return symbol;
   if (code.startsWith('Key') || code.startsWith('Digit')) return code.replace(/^(Key|Digit)/, '');
-  if (code.startsWith('Numpad')) return `Num ${code.slice('Numpad'.length)}`;
+  if (code.startsWith('Numpad')) return t('Num {key}', { key: code.slice('Numpad'.length) });
   return code;
 }
 
 export function rebind(table: readonly ActionDef[], overrides: Overrides, action: ActionId, code: string): RebindResult {
   const target: ActionDef | undefined = table.find((def: ActionDef): boolean => def.id === action);
-  if (target === undefined || target.locked) return { kind: 'refused', reason: 'That action cannot be rebound.' };
-  if (!isBindingCode(code)) return { kind: 'refused', reason: 'That key cannot be used.' };
-  if (RESERVED.has(code)) return { kind: 'refused', reason: `${keyLabel(code)} is reserved.` };
-  if (code === BINDING.rightMouse && !isSkillAction(action)) return { kind: 'refused', reason: 'Only skills can use the right mouse button.' };
-  if (code === BINDING.escape && action !== 'pause') return { kind: 'refused', reason: 'Esc is reserved for closing panels and the menu.' };
+  if (target === undefined || target.locked) return { kind: 'refused', reason: t('That action cannot be rebound.') };
+  if (!isBindingCode(code)) return { kind: 'refused', reason: t('That key cannot be used.') };
+  if (RESERVED.has(code)) return { kind: 'refused', reason: t('{key} is reserved.', { key: keyLabel(code) }) };
+  if (code === BINDING.rightMouse && !isSkillAction(action)) return { kind: 'refused', reason: t('Only skills can use the right mouse button.') };
+  if (code === BINDING.escape && action !== 'pause') return { kind: 'refused', reason: t('Esc is reserved for closing panels and the menu.') };
   const owner: ActionDef | undefined = table.find((def: ActionDef): boolean => def.id !== action && bindingsFrom(def, overrides).includes(code));
   if (owner !== undefined) return { kind: 'conflict', with: owner };
   return { kind: 'ok', overrides: { ...overrides, [action]: [code] } };
 }
 
 export function slotName(slot: number): string {
-  return slot === 0 ? 'Move / attack' : `Skill slot ${slot}`;
+  return slot === 0 ? t('Move / attack') : t('Skill slot {slot}', { slot });
 }

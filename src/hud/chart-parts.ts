@@ -2,6 +2,7 @@ import type { SkillTreeNodeDef } from '../../sim/content/types.ts';
 import type { ChartPoint } from './chart-model.ts';
 import { polyline } from './chart-storm.ts';
 import type { TreeNodeStatus } from './tree-status.ts';
+import { t } from '../../sim/text/translate.ts';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg' as const;
 
@@ -20,10 +21,10 @@ export function reachable(status: TreeNodeStatus): boolean {
 }
 
 export function kindWord(node: SkillTreeNodeDef): string {
-  if (node.unlock !== null) return 'ability';
-  if (node.kind === 'keystone') return 'keystone';
-  if (node.variants.length > 0) return 'changes a skill';
-  return node.kind === 'notable' ? 'named place' : 'place';
+  if (node.unlock !== null) return t('ability');
+  if (node.kind === 'keystone') return t('keystone');
+  if (node.variants.length > 0) return t('changes a skill');
+  return node.kind === 'notable' ? t('named place') : t('place');
 }
 
 export function line(svg: SVGElement, points: readonly ChartPoint[], className: string, tint: string): SVGPolylineElement {

@@ -1,36 +1,36 @@
 import type { ActionDef, ActionId, Movement, RebindResult, ResolvedKeys } from '../settings/bindings.ts';
-import { ACTION_GROUPS, BINDING, keyLabel, MOVEMENTS } from '../settings/bindings.ts';
+import { ACTION_GROUPS, BINDING, GROUP_LABELS, keyLabel, MOVEMENTS } from '../settings/bindings.ts';
 import type { HeldSkills } from '../settings/settings.ts';
 import { HELD_SKILLS } from '../settings/settings.ts';
 import type { SettingsStore } from '../settings/store.ts';
 import { el, label, setText } from './dom.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const MOUSE_BUTTONS: ReadonlyMap<number, string> = new Map<number, string>([[2, BINDING.rightMouse]]);
 
 const COPY = {
-  idle: 'Pick an action, then press the new key. Esc cancels.',
-  waiting: 'Press a key for',
-  movement: 'Movement',
-  moved: { click: 'A left click moves the hero again.', keys: 'The keys move the hero. A left click attacks where you point.' },
+  idle: key('Pick an action, then press the new key. Esc cancels.'),
+  movement: key('Movement'),
+  moved: { click: key('A left click moves the hero again.'), keys: key('The keys move the hero. A left click attacks where you point.') },
 } as const;
 
-const MOVEMENT_LABELS: Readonly<Record<Movement, string>> = { click: 'Click', keys: 'WASD' };
+const MOVEMENT_LABELS: Readonly<Record<Movement, string>> = { click: key('Click'), keys: key('WASD') };
 
-const HELD_LABELS: Readonly<Record<HeldSkills, string>> = { hold: 'Hold', toggle: 'Press to toggle' };
+const HELD_LABELS: Readonly<Record<HeldSkills, string>> = { hold: key('Hold'), toggle: key('Press to toggle') };
 
 function mountHeldSkills(page: HTMLElement, settings: SettingsStore): () => void {
   const row: HTMLDivElement = el('div', 'set-row', page);
-  label('set-name', 'Held skills', row);
+  label('set-name', t('Held skills'), row);
   const segment: HTMLDivElement = el('div', 'set-seg wide', row);
   segment.setAttribute('role', 'radiogroup');
-  segment.setAttribute('aria-label', 'Held skills');
+  segment.setAttribute('aria-label', t('Held skills'));
   segment.style.setProperty('--count', String(HELD_SKILLS.length));
   el('div', 'set-seg-thumb', segment);
   const buttons: Map<HeldSkills, HTMLButtonElement> = new Map<HeldSkills, HTMLButtonElement>();
   for (const mode of HELD_SKILLS) {
     const button: HTMLButtonElement = el('button', 'set-seg-btn', segment);
     button.type = 'button';
-    button.textContent = HELD_LABELS[mode];
+    button.textContent = t(HELD_LABELS[mode]);
     button.setAttribute('role', 'radio');
     button.addEventListener('click', (): void => settings.setHeldSkills(mode));
     buttons.set(mode, button);
@@ -55,17 +55,17 @@ interface MovementPick {
 
 function mountMovement(page: HTMLElement, settings: SettingsStore, changed: (movement: Movement) => void): MovementPick {
   const row: HTMLDivElement = el('div', 'set-row', page);
-  label('set-name', COPY.movement, row);
+  label('set-name', t(COPY.movement), row);
   const segment: HTMLDivElement = el('div', 'set-seg', row);
   segment.setAttribute('role', 'radiogroup');
-  segment.setAttribute('aria-label', COPY.movement);
+  segment.setAttribute('aria-label', t(COPY.movement));
   segment.style.setProperty('--count', String(MOVEMENTS.length));
   el('div', 'set-seg-thumb', segment);
   const buttons: Map<Movement, HTMLButtonElement> = new Map<Movement, HTMLButtonElement>();
   for (const movement of MOVEMENTS) {
     const button: HTMLButtonElement = el('button', 'set-seg-btn', segment);
     button.type = 'button';
-    button.textContent = MOVEMENT_LABELS[movement];
+    button.textContent = t(MOVEMENT_LABELS[movement]);
     button.setAttribute('role', 'radio');
     button.addEventListener('click', (): void => {
       if (settings.get().movement === movement) return;
@@ -92,15 +92,15 @@ export interface ControlsPage {
 export function mountControls(page: HTMLElement, settings: SettingsStore): ControlsPage {
   const movement: MovementPick = mountMovement(page, settings, (next: Movement): void => {
     select(null);
-    say(COPY.moved[next], false);
+    say(t(COPY.moved[next]), false);
   });
   const showHeld: () => void = mountHeldSkills(page, settings);
   const list: HTMLDivElement = el('div', 'ctl-list', page);
-  const note: HTMLDivElement = label('ctl-note', COPY.idle, page);
+  const note: HTMLDivElement = label('ctl-note', t(COPY.idle), page);
   const footer: HTMLDivElement = el('div', 'ctl-foot', page);
   const reset: HTMLButtonElement = el('button', 'set-text-btn', footer);
   reset.type = 'button';
-  reset.textContent = 'Reset to defaults';
+  reset.textContent = t('Reset to defaults');
   const rows: RowView[] = [];
   const folds: HTMLElement[] = [];
   let pending: ActionDef | null = null;
@@ -129,7 +129,7 @@ export function mountControls(page: HTMLElement, settings: SettingsStore): Contr
   const select = (def: ActionDef | null): void => {
     pending = def;
     refresh();
-    say(def === null ? COPY.idle : `${COPY.waiting} ${def.label}`, false);
+    say(def === null ? t(COPY.idle) : t('Press a key for {action}', { action: def.label }), false);
   };
 
   const build = (): void => {
@@ -139,7 +139,7 @@ export function mountControls(page: HTMLElement, settings: SettingsStore): Contr
       const fold: HTMLElement | null = group === 'Movement' ? el('div', 'ctl-fold', list) : null;
       const parent: HTMLElement = fold === null ? list : el('div', 'ctl-fold-in', fold);
       if (fold !== null) folds.push(fold);
-      label('ctl-group', group, parent);
+      label('ctl-group', t(GROUP_LABELS[group]), parent);
       for (const { id, label: text } of defs) {
         const row: HTMLButtonElement = el('button', 'ctl-row', parent);
         row.type = 'button';
@@ -163,13 +163,13 @@ export function mountControls(page: HTMLElement, settings: SettingsStore): Contr
     switch (result.kind) {
       case 'ok':
         select(null);
-        say(`${target.label} is now ${keyLabel(code)}.`, false);
+        say(t('{action} is now {key}.', { action: target.label, key: keyLabel(code) }), false);
         return;
       case 'conflict':
-        say(`${keyLabel(code)} is already used by ${result.with.label}. Press another key.`, true);
+        say(t('{key} is already used by {action}. Press another key.', { key: keyLabel(code), action: result.with.label }), true);
         return;
       case 'refused':
-        say(`${result.reason} Press another key.`, true);
+        say(t('{reason} Press another key.', { reason: result.reason }), true);
         return;
     }
   };
@@ -177,7 +177,7 @@ export function mountControls(page: HTMLElement, settings: SettingsStore): Contr
   reset.addEventListener('click', (): void => {
     settings.resetControls();
     select(null);
-    say('Controls are back to their defaults.', false);
+    say(t('Controls are back to their defaults.'), false);
   });
   settings.subscribe(refresh);
   window.addEventListener(

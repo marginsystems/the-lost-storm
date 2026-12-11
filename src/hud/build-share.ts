@@ -2,6 +2,7 @@ import type { ChartPath, Content, SkillDef, SkillTreeNodeDef, SpecialtyDef } fro
 import { isFields } from '../../sim/content/read.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
 import { INVITE_LINK, sanitizeInviteName } from '../party/invite-link.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export const BUILD_SHARE = {
   param: 'build',
@@ -311,8 +312,8 @@ export function clearStoredBuild(store: KeyValueStore): void {
 
 export function sharedBuildLine(content: Content, build: SharedBuild, touch: boolean): string | null {
   if (build.allocated.length === 0) return null;
-  const where: string = touch ? 'Open Skills in game to follow it' : 'Open the Skill Tree (T) in game to follow it';
-  return `Shared build: ${summarizeBuild(content, build).title}. ${where}`;
+  const title: string = summarizeBuild(content, build).title;
+  return touch ? t('Shared build: {title}. Open Skills in game to follow it', { title }) : t('Shared build: {title}. Open the Skill Tree (T) in game to follow it', { title });
 }
 
 export function summarizeBuild(content: Content, build: SharedBuild): BuildSummary {
@@ -349,8 +350,8 @@ export function summarizeBuild(content: Content, build: SharedBuild): BuildSumma
     const skill: SkillDef | undefined = content.skills.get(id);
     if (skill !== undefined && !skills.includes(skill.name)) skills.push(skill.name);
   }
-  const labelText: string = topSpecialty?.name ?? topPath?.name ?? 'Wanderer';
-  const title: string = build.name === null ? `Level ${String(build.level)} ${labelText}` : `${build.name} · Level ${String(build.level)} ${labelText}`;
+  const labelText: string = topSpecialty?.name ?? topPath?.name ?? t('Wanderer');
+  const title: string = build.name === null ? t('Level {level} {build}', { level: build.level, build: labelText }) : t('{name} · Level {level} {build}', { name: build.name, level: build.level, build: labelText });
   return {
     title,
     pathName: topPath?.name ?? null,

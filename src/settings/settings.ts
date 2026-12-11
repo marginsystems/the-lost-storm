@@ -1,3 +1,4 @@
+import { t, tn } from '../../sim/text/translate.ts';
 import { readLootFilter } from '../../sim/loot-filter.ts';
 import type { LootFilter } from '../../sim/loot-filter.ts';
 import type { ActionDef, Movement, Overrides } from './bindings.ts';
@@ -132,6 +133,7 @@ export function mergeSettings(current: Settings, change: Partial<Settings>): Set
 }
 
 export function describePreset(preset: GraphicsPreset): string {
-  const shadows: string = preset.shadows ? `shadows ${preset.shadowSize}` : 'no shadows';
-  return `pixels x${preset.pixelRatioCap} · ${shadows} · bloom ${preset.bloom ? 'on' : 'off'} · ${preset.lights} lights · effects ${Math.round(preset.effectsDensity * 100)}%`;
+  const shadows: string = preset.shadows ? t('shadows {size}', { size: preset.shadowSize }) : t('no shadows');
+  const bloom: string = preset.bloom ? t('bloom on') : t('bloom off');
+  return [t('pixels x{ratio}', { ratio: preset.pixelRatioCap }), shadows, bloom, tn('{count} light', '{count} lights', preset.lights), t('effects {percent}%', { percent: Math.round(preset.effectsDensity * 100) })].join(' · ');
 }
