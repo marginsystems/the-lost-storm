@@ -3771,6 +3771,13 @@
   "zones/the_threshold/exits/release/label": ["Open the crossing", "통로 열기"],
   "zones/the_threshold/exits/seal/lockedHint": ["Everyone in the party must be able to take this crossing.", "모든 파티원이 이 통로를 이용할 수 있어야 합니다."],
   "zones/the_threshold/exits/seal/label": ["Seal the crossing", "통로 봉인하기"],
-  "zones/the_landing/name": ["The Landing", "도착지"]
+  "zones/the_landing/name": ["The Landing", "도착지"],
+  "player/skillBar/0/label": ["LMB", "좌클릭"],
+  "player/skillBar/1/label": ["Q", "Q"],
+  "player/skillBar/2/label": ["W", "W"],
+  "player/skillBar/3/label": ["E", "E"],
+  "player/skillBar/4/label": ["R", "R"],
+  "player/skillBar/5/label": ["Space", "스페이스"],
+  "player/skillBar/6/label": ["G", "G"]
  }
 }

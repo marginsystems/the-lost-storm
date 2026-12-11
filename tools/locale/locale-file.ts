@@ -116,7 +116,7 @@ export function writeLocaleFile(file: LocaleFile): string {
   const head: string[] = [` "id": ${JSON.stringify(file.id)}`, ` "name": ${JSON.stringify(file.name)}`];
   if (file.credit !== null) head.push(` "credit": ${JSON.stringify(file.credit)}`);
   const ui: string[] = [...file.ui].map(([source, entry]: [string, UiEntry]): string => `  ${JSON.stringify(source)}: ${JSON.stringify(entry)}`);
-  const content: string[] = [...file.content].map(([path, pair]: [string, ContentPair]): string => `  ${JSON.stringify(path)}: ${JSON.stringify(pair)}`);
+  const content: string[] = [...file.content].map(([path, pair]: [string, ContentPair]): string => `  ${JSON.stringify(path)}: [${JSON.stringify(pair[0])}, ${JSON.stringify(pair[1])}]`);
   return `{\n${head.join(',\n')},\n "ui": {${lines(ui)}},\n "content": {${lines(content)}}\n}\n`;
 }
 
@@ -125,6 +125,7 @@ export function coverage(file: LocaleFile, english: ReadonlyMap<string, string>,
   const contentStale: string[] = [];
   let contentOk: number = 0;
   for (const [path, source] of english) {
+    if (source.length === 0) continue;
     const pair: ContentPair | undefined = file.content.get(path);
     if (pair === undefined) contentMissing.push(path);
     else if (pair[0] !== source) contentStale.push(path);
@@ -153,9 +154,10 @@ export function mergeTranslations(file: LocaleFile, english: ReadonlyMap<string,
     else ui.set(source, entry);
   }
   const ordered: Map<string, ContentPair> = new Map<string, ContentPair>();
+  for (const [path, pair] of content) if (file.content.has(path)) ordered.set(path, pair);
   for (const path of english.keys()) {
     const pair: ContentPair | undefined = content.get(path);
-    if (pair !== undefined) ordered.set(path, pair);
+    if (pair !== undefined && !ordered.has(path)) ordered.set(path, pair);
   }
   return { file: { ...file, ui, content: ordered }, rejected };
 }

@@ -1,4 +1,4 @@
-export const LOCALE_IDS = ['en', 'ko'] as const;
+export const LOCALE_IDS = ['en', 'de', 'es', 'fr', 'pt', 'ru', 'tr', 'ja', 'ko', 'zh'] as const;
 export type LocaleId = (typeof LOCALE_IDS)[number];
 
 export interface LocaleInfo {
@@ -8,7 +8,15 @@ export interface LocaleInfo {
 
 export const LOCALES: readonly LocaleInfo[] = [
   { id: 'en', name: 'English' },
+  { id: 'de', name: 'Deutsch' },
+  { id: 'es', name: 'Español' },
+  { id: 'fr', name: 'Français' },
+  { id: 'pt', name: 'Português (Brasil)' },
+  { id: 'ru', name: 'Русский' },
+  { id: 'tr', name: 'Türkçe' },
+  { id: 'ja', name: '日本語' },
   { id: 'ko', name: '한국어' },
+  { id: 'zh', name: '简体中文' },
 ];
 
 export const LANGUAGE_KEY: string = 'the-lost-storm.language.v1';

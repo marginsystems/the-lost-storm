@@ -17,6 +17,7 @@ const SOURCE: string = [
 
 const ENGLISH: ReadonlyMap<string, string> = new Map<string, string>([
   ['skills/cleave/name', 'Cleave'],
+  ['zones/gate/exits/down/lockedHint', ''],
   ['npcs/guide/lines/0/text', 'Hello, {name}.'],
 ]);
 
@@ -38,6 +39,7 @@ void test('coverage counts missing, stale and unused text', (): void => {
   const found: Coverage = coverage(file(), ENGLISH, keyTable([SOURCE]));
   assert.equal(found.contentOk, 1);
   assert.deepEqual(found.contentStale, ['npcs/guide/lines/0/text']);
+  assert.deepEqual(found.contentMissing, []);
   assert.deepEqual(found.uiUnused, ['Old']);
   assert.equal(found.uiOk, 1);
   assert.equal(found.uiMissing.length, 5);
@@ -57,6 +59,7 @@ void test('a written file reads back the same, one entry per line', (): void => 
   const text: string = writeLocaleFile(file());
   assert.deepEqual(readLocaleFile(JSON.parse(text)), file());
   assert.ok(text.includes('\n  "Inventory": "Inventar",\n'));
+  assert.ok(text.includes('\n  "skills/cleave/name": ["Cleave", "Spalten"],\n'));
 });
 
 void test('pseudo text is marked, longer and keeps its placeholders', (): void => {
@@ -65,6 +68,6 @@ void test('pseudo text is marked, longer and keeps its placeholders', (): void =
   assert.ok(text.includes('{name}'));
   assert.ok(text.length > 'Hello, {name}.'.length * 1.3);
   const pseudo: LocaleFile = pseudoLocale('ko', ENGLISH, keyTable([SOURCE]));
-  assert.equal(pseudo.content.size, 2);
+  assert.equal(pseudo.content.size, 3);
   assert.ok(pseudo.ui.has('{count} items'));
 });
