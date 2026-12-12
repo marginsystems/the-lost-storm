@@ -172,3 +172,25 @@ void test('Ember Swift replaces the dressed rig with a beating firebird, then re
   assert.equal(bird.parent, null);
   view.dispose();
 });
+
+void test('the impact pose lands at the same instant across frame rates', (): void => {
+  const windup: number = 0.15;
+  for (const steps of [[0.05, 0.05, 0.05], [0.1, 0.05], [0.08, 0.07]]) {
+    const { view, roll } = rigged(must(content.rigs.get('hero_mage'), 'Mage'));
+    assert.ok(view.startAction('roll', windup, ROLL.recovery));
+    for (const dt of steps) view.sync(dt, HELD, OPTIONS);
+    const action = must(view.rig.mixer.existingAction(roll), 'roll');
+    assert.ok(Math.abs(action.time - ROLL.impact) < 1e-8);
+    view.dispose();
+  }
+});
+
+void test('catching up a hidden Mage splits the frame between windup and recovery', (): void => {
+  const { view, roll } = rigged(must(content.rigs.get('hero_mage'), 'Mage'));
+  assert.ok(view.startAction('roll', 0.15, ROLL.recovery));
+  view.sync(0.1, HELD, { ...OPTIONS, seen: false });
+  view.sync(0.1, HELD, OPTIONS);
+  const action = must(view.rig.mixer.existingAction(roll), 'roll');
+  assert.ok(Math.abs(action.time - (ROLL.impact + 0.05 * action.timeScale)) < 1e-8);
+  view.dispose();
+});

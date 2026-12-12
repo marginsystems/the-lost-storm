@@ -153,8 +153,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const spin: SpinView = createSpinView(scene, particles, spinStyleFrom(window.location.search));
   const motion: MotionWatch = watchMotion();
   const heroView = (loaded: LoadedRig, hero: PlayerState): ActorView => {
-    const secondaryMotion: boolean = plainHero(heroOf(content, hero.hero).id);
-    const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather, secondaryMotion, ...(hero.appearance === undefined ? {} : { appearance: hero.appearance }) }, 'together'), HERO.size, hero.facing);
+    const plain: boolean = plainHero(heroOf(content, hero.hero).id);
+    const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather, secondaryMotion: plain, ...(hero.appearance === undefined ? {} : { appearance: hero.appearance }) }, 'together'), HERO.size, hero.facing, undefined, undefined, plain);
     holdEquipped(content, view.rig, hero.equipped);
     dress(content, loaded.def.id, view.rig, heroBase(content, loaded.def.id, hero.appearance), hero.equipped);
     scene.add(view.rig.root);

@@ -100,3 +100,19 @@ void test('a held piece takes the shadow through its own shader without touching
   assert.equal(kept.material, shared);
   assert.equal(sink[0]?.customProgramCacheKey(), SHADOW_SHADE.programKey);
 });
+
+void test('a dodge fades once and stays clear at low and uneven frame rates', (): void => {
+  for (const cadence of [[1 / 20], [1 / 30], [0.1], [STEP, 0.1, 1 / 24, 1 / 120]]) {
+    const motion: ShadeMotion = { value: 0, speed: 0 };
+    for (const target of [1, 0, 1, 0]) {
+      for (let frame: number = 0; frame < 24; frame += 1) {
+        for (const dt of cadence) {
+          const before: number = Math.abs(target - motion.value);
+          stepShade(motion, target, dt);
+          assert.ok(Math.abs(target - motion.value) <= before);
+        }
+      }
+      assert.deepEqual(motion, { value: target, speed: 0 });
+    }
+  }
+});

@@ -13,6 +13,7 @@ export const SHADOW_SHADE = {
   see: 0.45,
   rim: 1,
   rimPower: 2,
+  maxStep: 1 / 60,
   stiffness: 600,
   damping: 46,
   settle: 0.002,
@@ -52,9 +53,13 @@ export interface ShadeMotion {
 }
 
 export function stepShade(motion: ShadeMotion, target: number, dt: number): void {
-  const pull: number = SHADOW_SHADE.stiffness * (target - motion.value) - SHADOW_SHADE.damping * motion.speed;
-  motion.speed += pull * dt;
-  motion.value += motion.speed * dt;
+  const count: number = Math.max(1, Math.ceil(dt / SHADOW_SHADE.maxStep));
+  const step: number = dt / count;
+  for (let index: number = 0; index < count; index += 1) {
+    const pull: number = SHADOW_SHADE.stiffness * (target - motion.value) - SHADOW_SHADE.damping * motion.speed;
+    motion.speed += pull * step;
+    motion.value += motion.speed * step;
+  }
   if (Math.abs(target - motion.value) < SHADOW_SHADE.settle && Math.abs(motion.speed) < SHADOW_SHADE.settle) {
     motion.value = target;
     motion.speed = 0;

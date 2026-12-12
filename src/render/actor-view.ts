@@ -39,8 +39,8 @@ export const ACTOR = {
   locomotionFade: 0.14,
   actionFade: 0.05,
   actionTail: 0.22,
-  mageBlend: 0.1,
-  mageTail: 0.04,
+  heroBlend: 0.1,
+  heroTail: 0.04,
   hitFade: 0.05,
   hitSpeed: 1.7,
   hitTime: 0.28,
@@ -170,9 +170,10 @@ function actionClip(rig: RigInstance, animation: string): ActionClip | undefined
   return rig.stance()?.actions.get(animation) ?? rig.clips.actions.get(animation);
 }
 
-export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random): ActorView {
+export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG): ActorView {
   let current: AnimationAction = rig.mixer.clipAction(idleClip(rig));
   let follow: FollowThrough | null = null;
+  let strideFadeLeft: number = 0;
   let oneShot: number = 0;
   let dead: boolean = false;
   let fading: boolean = false;
@@ -269,9 +270,28 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     shadow.visible = rig.root.visible && ownShadow.opacity > 0;
   };
 
+  const advancePose = (step: number | null): void => {
+    if (strideFadeLeft > 0 && step !== null) {
+      strideFadeLeft = Math.max(0, strideFadeLeft - step);
+      current.setEffectiveWeight(1 - strideFadeLeft / ACTOR.locomotionFade);
+    }
+    if (follow !== null && step !== null) {
+      if (step >= follow.left) {
+        updateRigAnimation(rig, follow.left);
+        const remaining: number = step - follow.left;
+        current.timeScale = follow.speed;
+        follow = null;
+        if (remaining > 0) updateRigAnimation(rig, remaining);
+        return;
+      }
+      follow.left -= step;
+    }
+    updateRigAnimation(rig, step);
+  };
+
   const payOwed = (): void => {
     const owed: number = bank.owe();
-    updateRigAnimation(rig, owed > 0 ? owed : null);
+    advancePose(owed > 0 ? owed : null);
   };
 
   const play = (clip: AnimationClip, fade: number, speed: number, once: boolean, restart: boolean, keepPhase: boolean = false): void => {
@@ -285,15 +305,23 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       return;
     }
     follow = null;
+    const resumeStride: boolean = !restart && !keepPhase && clip === playedGait && previous.getClip() === idleClip(rig) && next.isRunning() && next.getEffectiveWeight() > 0;
+    const strideTime: number = resumeStride ? next.time : 0;
+    strideFadeLeft = resumeStride ? ACTOR.locomotionFade * (1 - next.getEffectiveWeight()) : 0;
     next.enabled = true;
     next.reset();
+    next.time = strideTime;
     const previousDuration: number = previous.getClip().duration;
     if (keepPhase && previousDuration > 0) next.time = (previous.time / previousDuration) * clip.duration;
     next.setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity);
     next.clampWhenFinished = once;
     next.timeScale = speed;
     next.setEffectiveWeight(1);
-    if (previous !== next && fade > 0) next.crossFadeFrom(previous, fade, false);
+    if (strideFadeLeft > 0) {
+      const idleWeight: number = strideFadeLeft / ACTOR.locomotionFade;
+      previous.setEffectiveWeight(idleWeight).fadeOut(strideFadeLeft);
+      next.setEffectiveWeight(1 - idleWeight);
+    } else if (previous !== next && fade > 0) next.crossFadeFrom(previous, fade, false);
     else if (previous !== next) previous.stop();
     next.play();
     current = next;
@@ -318,6 +346,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     if (back === null || dead) return;
     payOwed();
     const previous: AnimationAction = current;
+    strideFadeLeft = 0;
     const next: AnimationAction = back.action;
     next.reset();
     next.setLoop(LoopOnce, 1);
@@ -430,14 +459,6 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
           oneShot -= dt * pace.value;
           if (!actor.busy && kind === 'gait') oneShot = 0;
         }
-        if (follow !== null) {
-          follow.left -= dt * pace.value;
-          if (follow.left <= 0) {
-            payOwed();
-            current.timeScale = follow.speed;
-            follow = null;
-          }
-        }
         if (flinchLeft > 0) knockSpan = 0;
         else if (kind === 'knock') reel(actor);
         else knockSpan = 0;
@@ -484,7 +505,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         const length: number = current.getClip().duration;
         if (length > 0) current.time = (((actor.beat - step) % length) + length) % length;
       }
-      updateRigAnimation(rig, step);
+      advancePose(step);
       const movingSecondary: boolean = options.seen && !dead && !posing && !actor.held && !spinning && actor.flightTime === undefined;
       const sourcePose: boolean = actor.busy || acting !== null || oneShot > 0 || flinchLeft > 0;
       rig.stepSecondaryMotion?.(dt, actor.gait, movingSecondary ? angleBetween(beforeYaw, yaw) : null, options.reducePhysiqueMotion, sourcePose);
@@ -569,9 +590,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const entry: ActionClip | undefined = actionClip(rig, animation);
       if (dead || entry === undefined) return false;
       const timed: boolean = entry.impactTime > 0 && windup > 0;
-      const mage: boolean = rig.def.id === MAGE_RIG;
-      const tail: number = mage ? ACTOR.mageTail : ACTOR.actionTail;
-      const fade: number = mage && timed ? Math.min(ACTOR.mageBlend, windup) : ACTOR.actionFade;
+      const tail: number = heroTiming ? ACTOR.heroTail : ACTOR.actionTail;
+      const fade: number = heroTiming && timed ? Math.min(ACTOR.heroBlend, windup) : ACTOR.actionFade;
       play(entry.clip, fade, timed ? clamped(entry.impactTime / windup, ACTOR.minActionSpeed, ACTOR.maxActionSpeed) : 1, true, true);
       oneShot = windup + recovery + tail;
       acting = current;

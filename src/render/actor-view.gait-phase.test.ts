@@ -30,6 +30,16 @@ void test('hero walk and jog keep the same foot cycle when switching at speed', 
   view.sync(0, { ...stride, gait: 7 }, SYNC);
   const jogging: AnimationAction = must(view.rig.mixer.existingAction(jog), 'jogging');
   assert.ok(Math.abs(jogging.time / jog.duration - walked) < 1e-8);
+  view.sync(0.28, { ...stride, gait: 7 }, SYNC);
+  view.sync(0.05, { ...stride, motion: 'still', gait: 0 }, SYNC);
+  const weight: number = jogging.getEffectiveWeight();
+  const interrupted: number = jogging.time;
+  assert.ok(interrupted > 0 && jogging.getEffectiveWeight() > 0);
+  view.sync(0, { ...stride, gait: 7 }, SYNC);
+  assert.equal(jogging.time, interrupted);
+  assert.ok(Math.abs(jogging.getEffectiveWeight() - weight) < 1e-6);
+  view.sync(0.06, { ...stride, gait: 7 }, SYNC);
+  assert.equal(jogging.getEffectiveWeight(), 1);
   view.sync(0.16, { ...stride, motion: 'still', gait: 0 }, SYNC);
   view.sync(0, { ...stride, gait: 7 }, SYNC);
   assert.equal(jogging.time, 0);

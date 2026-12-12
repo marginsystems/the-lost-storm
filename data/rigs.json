@@ -456,7 +456,11 @@
       },
       "stances": {
         "crossbow": {
-          "idle": "Pistol_Idle_Loop",
+          "idle": "Idle_Loop",
+          "actionClipOverrides": {
+            "Sword_Slam": "Spell_Simple_Shoot",
+            "Sword_Slam_Charged": "Spell_Simple_Shoot"
+          },
           "actions": {
             "shoot": {
               "clip": "Pistol_Shoot",
