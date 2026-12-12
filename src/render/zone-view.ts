@@ -1,3 +1,4 @@
+import { createVerges } from './verges.ts';
 import { liftAt, useTerrain } from './terrain-lift.ts';
 import type { FigureSize } from './figure-gauge.ts';
 import { propCell } from './prop-cells.ts';
@@ -272,6 +273,11 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   };
 
   useTerrain(zone, content.props);
+  const verges = createVerges(zone, quality === 'mobile');
+  for (const patch of verges?.patches ?? []) {
+    group.add(patch.mesh);
+    if (patch.roots !== null) group.add(patch.roots);
+  }
   const ground: Ground = buildGround(content, zone);
   for (const mesh of ground.meshes) group.add(mesh);
   if (renderer !== null) await ground.prepare(renderer);
@@ -447,6 +453,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     ready: Promise.resolve(),
     setGraphics(preset: GraphicsPreset): void {
       activeLights = Math.min(pool.length, Math.max(0, preset.lights));
+      verges?.setDensity(preset.effectsDensity);
       life.setDensity(lifeDensity(preset.effectsDensity, quality === 'mobile'));
     },
     get torches(): readonly Vector3[] {
@@ -465,6 +472,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       roofs.dispose();
       life.dispose();
       group.removeFromParent();
+      verges?.dispose();
       ground.dispose();
       falls.dispose();
       for (const instanced of instances) instanced.dispose();
@@ -479,6 +487,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       embers.dispose();
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
+      verges?.update(time);
       ground.update(world.time);
       tickGlow(time);
       for (const update of floating) update(GLOW_CLOCK.value);
