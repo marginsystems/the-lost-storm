@@ -15,13 +15,12 @@ export const CAMERA = {
   minDistance: 9,
   maxDistance: 32,
   zoomStep: 0.0016,
-  zoomRate: 9,
+  zoomRate: 16,
   followRate: 11,
   lookHeight: 1.1,
   shakeDistance: 0.85,
   shakeRoll: 0.018,
   shakeFrequency: 31,
-  settled: 0.05,
 } as const;
 
 export interface ShotPose {
@@ -74,7 +73,7 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): I
   let distance: number = CAMERA.distance;
   let wantedDistance: number = CAMERA.distance;
   let shaking: Shake = stillShake();
-  let zoomRate: number = CAMERA.zoomRate;
+  let zoomVelocity: number = 0;
   let time: number = 0;
   let followingFraming: boolean = false;
   let shot: CameraShot | null = null;
@@ -141,8 +140,11 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): I
       focus.y += (targetY - previousTarget.y) * travelWeight;
       focus.z += (targetZ - previousTarget.z) * travelWeight;
       previousTarget.set(targetX, targetY, targetZ);
-      distance += (wantedDistance - distance) * (1 - Math.exp(-zoomRate * dt));
-      if (zoomRate > 0 && Math.abs(wantedDistance - distance) < CAMERA.settled) zoomRate = CAMERA.zoomRate;
+      const offsetDistance: number = distance - wantedDistance;
+      const speed: number = zoomVelocity + CAMERA.zoomRate * offsetDistance;
+      const decay: number = Math.exp(-CAMERA.zoomRate * dt);
+      distance = wantedDistance + (offsetDistance + speed * dt) * decay;
+      zoomVelocity = (zoomVelocity - CAMERA.zoomRate * speed * dt) * decay;
       shaking = settleShake(shaking, dt);
       place();
     },
@@ -160,17 +162,20 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): I
       place();
     },
     frame(next: CameraShot | null): void {
-      if (next === null && shot !== null) distance = wantedDistance;
+      if (next === null && shot !== null) {
+        distance = wantedDistance;
+        zoomVelocity = 0;
+      }
       shot = next;
       place();
     },
     zoomBy(wheelDelta: number): void {
-      zoomRate = CAMERA.zoomRate;
       wantedDistance = zoomTarget(wantedDistance, wheelDelta);
     },
     holdDistance(reach: number): void {
       wantedDistance = reach;
       distance = reach;
+      zoomVelocity = 0;
     },
     addTrauma(amount: number): void {
       shaking = addTrauma(shaking, amount);

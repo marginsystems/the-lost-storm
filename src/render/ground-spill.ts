@@ -11,6 +11,7 @@ export function spreadsOnto(other: SpillSide, own: SpillSide): boolean {
 
 export function fringeShare(distance: number, reach: number, ragged: number): number {
   if (distance <= 0) return 1;
-  const t: number = Math.min(1, Math.max(0, 1 - distance / reach + ragged));
+  const blend: number = Math.max(0, 1 - distance / reach);
+  const t: number = Math.min(1, Math.max(0, blend + ragged * 4 * blend * (1 - blend)));
   return t * t * (3 - 2 * t);
 }

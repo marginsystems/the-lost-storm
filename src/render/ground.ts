@@ -25,7 +25,7 @@ import { zoneCache, type ZoneCache } from '../../sim/zone-cache.ts';
 export const GROUND = {
   divisions: 8,
   macroScale: 0.085,
-  macroDepth: 0.34,
+  macroDepth: 0.48,
   detailScale: 0.42,
   detailDepth: 0.12,
   wallShade: 0.42,
@@ -40,8 +40,8 @@ export const GROUND = {
   driftBedDepth: 0.03,
   openEdgeOverlap: 0.08,
   driftBedShade: 0.7,
-  propShade: 0.45,
-  propReach: 1.6,
+  propShade: 0.36,
+  propReach: 1.9,
 } as const;
 
 const GROUND_GRID = { spillMargin: 2 } as const;
@@ -122,6 +122,7 @@ export function growAt(zone: ZoneDef, column: number, row: number): Grow {
 }
 
 interface Corner {
+  index: number | null;
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -234,15 +235,14 @@ function shadeAt(shading: Shading, x: number, z: number): number {
   return macro * detail * wall * occluded;
 }
 
-function emit(batch: Batch, corners: readonly [Corner, Corner, Corner, Corner]): void {
-  const base: number = batch.positions.length / 3;
-  for (const corner of corners) {
-    batch.positions.push(corner.x, corner.y, corner.z);
-    batch.normals.push(0, 1, 0);
-    batch.uvs.push(corner.x, corner.z);
-    batch.colors.push(corner.shade, corner.shade, corner.shade, corner.alpha);
-  }
-  batch.indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+function cornerIndex(batch: Batch, corner: Corner): number {
+  if (corner.index !== null) return corner.index;
+  corner.index = batch.positions.length / 3;
+  batch.positions.push(corner.x, corner.y, corner.z);
+  batch.normals.push(0, 1, 0);
+  batch.uvs.push(corner.x, corner.z);
+  batch.colors.push(corner.shade, corner.shade, corner.shade, corner.alpha);
+  return corner.index;
 }
 
 export function coverLines(origin: number, cellSize: number, before: number, after: number): number[] {
@@ -262,7 +262,7 @@ function cover(shading: Shading, batch: Batch, column: number, row: number, y: n
   const size: number = GROUND.divisions + 1;
   const grid: Corner[] = [];
   for (const z of zs) {
-    for (const x of xs) grid.push({ x, y: y + tileLift(zone, column, row, x, z), z, shade: shadeAt(shading, x, z) * tone, alpha: alphaAt === null ? 1 : alphaAt(x, z) });
+    for (const x of xs) grid.push({ index: null, x, y: y + tileLift(zone, column, row, x, z), z, shade: shadeAt(shading, x, z) * tone, alpha: alphaAt === null ? 1 : alphaAt(x, z) });
   }
   const at = (i: number, j: number): Corner => {
     const found: Corner | undefined = grid[j * size + i];
@@ -273,7 +273,11 @@ function cover(shading: Shading, batch: Batch, column: number, row: number, y: n
     for (let i: number = 0; i < GROUND.divisions; i += 1) {
       const corners: [Corner, Corner, Corner, Corner] = [at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)];
       if (corners.every((entry: Corner): boolean => entry.alpha <= 0)) continue;
-      emit(batch, corners);
+      const a: number = cornerIndex(batch, corners[0]);
+      const b: number = cornerIndex(batch, corners[1]);
+      const c: number = cornerIndex(batch, corners[2]);
+      const d: number = cornerIndex(batch, corners[3]);
+      batch.indices.push(a, c, b, b, c, d);
     }
   }
 }
@@ -455,6 +459,11 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
   return { solid, fringe, overlay, drifting, floor: null };
 }
 
+function compareFringes(content: Content, a: string, b: string): number {
+  const difference: number = (content.surfaces.get(a)?.spill ?? 0) - (content.surfaces.get(b)?.spill ?? 0);
+  return difference !== 0 ? difference : a < b ? -1 : a > b ? 1 : 0;
+}
+
 function floorLayout(content: Content, zone: ZoneDef, floor: ShapedFloor): FloorLayout | null {
   const layers: FloorLayerLook[] = [];
   for (const id of floor.surfaces) {
@@ -463,7 +472,8 @@ function floorLayout(content: Content, zone: ZoneDef, floor: ShapedFloor): Floor
     layers.push({ tint: def.tint, roughness: floorRoughness(def, zone.weather.wet), normalScale: def.normalScale, scale: 1 / def.metres, glow: def.glow });
   }
   const layerOf = (id: string): number => surfaceLayer(floor, id) ?? 0;
-  return { layers, fringes: floor.fringes.map(layerOf), blends: floor.blends.map(layerOf), fringeOrder: floor.fringeOrder, blendOrder: floor.blendOrder, wet: zone.weather.wet };
+  const fringeOrder: number[] = floor.fringeOrder.toSorted((a: number, b: number): number => compareFringes(content, floor.fringes[a] ?? '', floor.fringes[b] ?? ''));
+  return { layers, fringes: floor.fringes.map(layerOf), blends: floor.blends.map(layerOf), fringeOrder, blendOrder: floor.blendOrder, wet: zone.weather.wet };
 }
 
 function floorGeometry(floor: ShapedFloor): BufferGeometry {
@@ -537,8 +547,12 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
     const mesh: Mesh | null = toMesh(content, surfaceId, 'ground', batch, zoneWet);
     if (mesh !== null) meshes.push(mesh);
   }
-  for (const [surfaceId, batch] of fringe) {
-    const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet, GROUND_ORDER.fringe);
+  const edges: string[] = [...fringe.keys()].toSorted((a: string, b: string): number => compareFringes(content, a, b));
+  for (const [index, surfaceId] of edges.entries()) {
+    const batch: ShapedBatch | undefined = fringe.get(surfaceId);
+    if (batch === undefined) continue;
+    const order: number = GROUND_ORDER.fringe + (GROUND_ORDER.overlay - GROUND_ORDER.fringe) * (index / edges.length);
+    const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet, order);
     if (mesh !== null) meshes.push(mesh);
   }
   for (const [surfaceId, batch] of overlay) {

@@ -7,6 +7,11 @@
     {"id": "bat", "form": "bat", "size": 1.05, "colour": "#140e0c", "membrane": "#46302a", "glow": 0.08, "beat": 0.45, "bob": 0.07, "wake": 7, "stir": 9, "speed": 5.5, "flapRate": 6.5, "jitter": 1.1, "jitterRate": 3.2, "arc": 1.2, "hop": 0.6, "most": 4, "cross": 20, "reach": 45, "shuffle": 6, "rest": 12}
   ],
   "places": [
+    {"zone": "the_landing", "frame": "zone", "groups": [
+      {"kind": "moth", "x": 26.8, "z": 46, "count": 3, "spread": 0.45},
+      {"kind": "moth", "x": 42.2, "z": 46, "count": 4, "spread": 0.55},
+      {"kind": "crow", "x": 28, "z": 32, "count": 2, "spread": 1.1}
+    ]},
     {"zone": "between", "frame": "shore", "groups": [
       {"kind": "crow", "x": -6, "z": 12, "count": 3, "spread": 1.6},
       {"kind": "crow", "x": 0, "z": 56, "y": 0, "count": 3, "spread": 0, "habit": "circle"},

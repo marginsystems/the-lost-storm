@@ -11,6 +11,7 @@ export const FLOOR_MATERIAL = {
   solidFrom: 0.999,
   greyWeight: 0.333,
   greyLeast: 0.02,
+  occlusion: 1.12,
 } as const;
 
 export interface FloorLayerLook {
@@ -225,7 +226,7 @@ export function createFloorMaterial(layout: FloorLayout): FloorMaterial {
     uBlendOrder: { value: padded(layout.blendOrder, FLOOR_STACK.slots) },
     uGlowTime: GLOW_CLOCK,
   };
-  const material: MeshStandardMaterial = new MeshStandardMaterial({ name: 'floor:layered', color: 0xffffff, roughness: 1, metalness: 0, normalMap: FLAT_NORMAL, aoMap: FULL_LIGHT });
+  const material: MeshStandardMaterial = new MeshStandardMaterial({ name: 'floor:layered', color: 0xffffff, roughness: 1, metalness: 0, normalMap: FLAT_NORMAL, aoMap: FULL_LIGHT, aoMapIntensity: FLOOR_MATERIAL.occlusion });
   const key: string = floorProgramKey(layout);
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     Object.assign(shader.uniforms, uniforms);

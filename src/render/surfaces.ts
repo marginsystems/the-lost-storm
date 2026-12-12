@@ -19,6 +19,8 @@ export const SURFACES = {
   overlayOffset: -2,
   metalFrom: 0.5,
   matteRoughness: 1,
+  groundRoughness: 0.76,
+  groundOcclusion: 1.12,
   wetGloss: 0.62,
 } as const;
 
@@ -94,7 +96,7 @@ export function floorArraySizeNow(): number {
 }
 
 export function floorRoughness(def: SurfaceDef, wet: number): number {
-  return wetRoughness(Math.max(def.roughness, SURFACES.matteRoughness), wet);
+  return wetRoughness(Math.max(def.roughness, SURFACES.groundRoughness), wet);
 }
 
 export function metalSurface(def: SurfaceDef): boolean {
@@ -118,9 +120,10 @@ export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 
     normalMap: def.normal === null ? null : surfaceTexture(def, def.normal, false),
     normalScale: new Vector2(def.normalScale, def.normalScale),
     aoMap: orm,
+    aoMapIntensity: use === 'solid' ? 1 : SURFACES.groundOcclusion,
     roughnessMap: metal ? orm : null,
     metalnessMap: metal ? orm : null,
-    roughness: wetRoughness(metal ? def.roughness : Math.max(def.roughness, SURFACES.matteRoughness), wet),
+    roughness: use !== 'solid' && !metal ? floorRoughness(def, wet) : wetRoughness(metal ? def.roughness : Math.max(def.roughness, SURFACES.matteRoughness), wet),
     metalness: metal ? def.metalness : 0,
     vertexColors: use !== 'solid',
   });

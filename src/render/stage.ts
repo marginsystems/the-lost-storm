@@ -32,18 +32,18 @@ export const STAGE = {
   exposure: 1.22,
   flashBackground: 0x4a5f82,
   stormOffsetX: -16,
-  stormOffsetY: 30,
+  stormOffsetY: 24,
   stormOffsetZ: 10,
   shadowSize: 2048,
   shadowExtent: 30,
   shadowFar: 90,
   heroColor: 0xe9e4dc,
   heroToward: 2.4,
-  bloomStrength: 0.43,
+  bloomStrength: 0.36,
   bloomRadius: 0.56,
-  bloomThreshold: 1.15,
+  bloomThreshold: 1.25,
   bloomScale: 0.75,
-  shadowSoftness: 3.5,
+  shadowSoftness: 2.25,
   samples: 4,
   flashSky: 7,
   flashStorm: 6,
@@ -63,12 +63,13 @@ export const STAGE = {
 } as const;
 
 export const GRADE = {
-  coolTint: [0.82, 0.9, 1.08],
+  coolTint: [0.86, 0.95, 1.06],
   coolReach: 0.32,
   coolAmount: 0.55,
-  floor: 0.0035,
-  contrast: 1.06,
+  floor: 0.0048,
+  contrast: 1.09,
   pivot: 0.18,
+  shoulder: 0.045,
 } as const;
 
 function glsl(value: number): string {
@@ -79,7 +80,8 @@ export function gradeShader(): string {
   const [r, g, b] = GRADE.coolTint;
   return [
     'vec3 CustomToneMapping( vec3 color ) {',
-    '  vec3 mapped = ACESFilmicToneMapping( color );',
+    '  float peak = max( 0.0, max( color.r, max( color.g, color.b ) ) );',
+    `  vec3 mapped = ACESFilmicToneMapping( color / ( 1.0 + ${glsl(GRADE.shoulder)} * peak ) );`,
     '  float light = dot( mapped, vec3( 0.2126, 0.7152, 0.0722 ) );',
     `  float shade = 1.0 - smoothstep( 0.0, ${glsl(GRADE.coolReach)}, light );`,
     `  mapped = mix( mapped, mapped * vec3( ${glsl(r)}, ${glsl(g)}, ${glsl(b)} ), shade * ${glsl(GRADE.coolAmount)} );`,

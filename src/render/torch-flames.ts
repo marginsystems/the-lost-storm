@@ -1,5 +1,5 @@
 import type { Color, Scene, Vector3 } from 'three';
-import { Mesh, MeshBasicMaterial, SphereGeometry } from 'three';
+import { Float32BufferAttribute, Mesh, MeshBasicMaterial, SphereGeometry } from 'three';
 import { glow } from './effect-shapes.ts';
 import type { BurstOptions } from './particles.ts';
 import { liftHere } from './terrain-lift.ts';
@@ -12,10 +12,14 @@ export const TORCH_FLAMES = {
   emberEvery: 0.07,
   emberRise: 0.1,
   rest: 0.85,
-  swing: 0.25,
+  swing: 0.16,
+  taper: 0.58,
+  height: 1.6,
+  lean: 0.23,
+  breeze: 5.2,
   swingRate: 17,
   swingStep: 2.1,
-  flutter: 0.12,
+  flutter: 0.065,
   flutterRate: 41,
 } as const;
 
@@ -31,8 +35,18 @@ export interface TorchFlames {
 }
 
 export function createTorchFlames(scene: Scene, ember: Color, spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void): TorchFlames {
-  const material: MeshBasicMaterial = new MeshBasicMaterial({ color: glow(ember, TORCH_FLAMES.glow) });
+  const material: MeshBasicMaterial = new MeshBasicMaterial({ color: glow(ember, TORCH_FLAMES.glow), vertexColors: true });
   const geometry: SphereGeometry = new SphereGeometry(TORCH_FLAMES.size, TORCH_FLAMES.widthSegments, TORCH_FLAMES.heightSegments);
+  const colors: number[] = [];
+  const vertices = geometry.getAttribute('position');
+  for (let i: number = 0; i < vertices.count; i += 1) {
+    const y: number = vertices.getY(i);
+    const width: number = 1 - TORCH_FLAMES.taper * (y / TORCH_FLAMES.size);
+    const heat: number = (1 - y / TORCH_FLAMES.size) / 2;
+    colors.push(1, heat, heat * heat);
+    vertices.setXYZ(i, vertices.getX(i) * width, y, vertices.getZ(i) * width);
+  }
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   let torches: readonly Vector3[] = [];
   let flames: Mesh[] = [];
   let emberTimer: number = 0;
@@ -56,7 +70,10 @@ export function createTorchFlames(scene: Scene, ember: Color, spray: (x: number,
         if (torch !== undefined) spray(torch.x, torch.y + TORCH_FLAMES.emberRise - liftHere(torch.x, torch.z), torch.z, ember, 1, EMBER_SPRAY);
       }
       flames.forEach((flame: Mesh, index: number): void => {
-        flame.scale.setScalar(flicker(time, index));
+        const pulse: number = flicker(time, index);
+        const width: number = Math.sqrt(pulse);
+        flame.scale.set(width, pulse * TORCH_FLAMES.height, width);
+        flame.rotation.z = TORCH_FLAMES.lean * Math.sin(time * TORCH_FLAMES.breeze + index * TORCH_FLAMES.swingStep);
       });
     },
   };
