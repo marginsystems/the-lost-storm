@@ -1,3 +1,4 @@
+import { horizons } from './horizons.ts';
 import type { Content, PropDef, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
 import { zoneMarkerModels, zoneMarkerSurfaces } from '../../sim/content/markers.ts';
 import { waitingFlash } from '../../sim/world/flash.ts';
@@ -22,12 +23,14 @@ export function zoneModels(content: Content, zone: ZoneDef): Set<string> {
     const def: PropDef | undefined = content.props.get(propId);
     if (def !== undefined) models.add(def.model);
   }
+  for (const horizon of horizons(zone)) models.add(horizon.model);
   for (const model of zoneMarkerModels(content, zone)) models.add(model);
   return models;
 }
 
 export function zoneSurfaces(content: Content, zone: ZoneDef): Set<string> {
   const ids: Set<string> = new Set<string>(Object.values(zone.floors));
+  for (const horizon of horizons(zone)) for (const id of Object.values(horizon.surfaces)) ids.add(id);
   if (zone.outside !== null) ids.add(zone.outside.surface);
   if (zone.terrain !== null) {
     ids.add(zone.terrain.cliff);

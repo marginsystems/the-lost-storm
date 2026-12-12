@@ -1,3 +1,4 @@
+import { horizonHeight, horizons, type Horizon } from './horizons.ts';
 import { createVerges } from './verges.ts';
 import { liftAt, useTerrain } from './terrain-lift.ts';
 import type { FigureSize } from './figure-gauge.ts';
@@ -70,6 +71,7 @@ interface Placement {
 
 interface Batch {
   readonly prop: string;
+  readonly horizon?: Horizon;
   readonly castShadow: boolean;
   readonly list: Placement[];
 }
@@ -330,10 +332,16 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const ranked: Source[] = [...sources];
   let activeLights: number = pool.length;
 
+  for (const horizon of horizons(zone)) {
+    const key: string = horizon.model;
+    const batch: Batch = placements.get(key) ?? { prop: key, horizon, castShadow: horizon.foreground, list: [] };
+    batch.list.push({ matrix: transform(horizon.x, horizonHeight(zone, horizon), horizon.z, horizon.yaw, horizon.scale) });
+    placements.set(key, batch);
+  }
   const loaded: [Batch, GLTF][] = await Promise.all(
     [...placements.values()].map(async (batch: Batch): Promise<[Batch, GLTF]> => {
       const def: PropDef | undefined = content.props.get(batch.prop);
-      return [batch, await loadModel(loader, def?.model ?? '')];
+      return [batch, await loadModel(loader, batch.horizon?.model ?? def?.model ?? '')];
     }),
   );
 
@@ -342,7 +350,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     const propId: string = batch.prop;
     const list: Placement[] = batch.list;
     const def: PropDef | undefined = content.props.get(propId);
-    const dress: Readonly<Record<string, string>> = def?.surfaces ?? {};
+    const dress: Readonly<Record<string, string>> = batch.horizon?.surfaces ?? def?.surfaces ?? {};
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((object: Object3D): void => {
       if (!(object instanceof Mesh)) return;
@@ -350,7 +358,17 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       const material: unknown = object.material;
       if (!(material instanceof MeshStandardMaterial) || !isGeometry(geometry)) return;
       const lookKey: string = `${propId}:${object.uuid}`;
-      const look: Material = looks.get(lookKey) ?? cutFor(def, finish(def, dressedProp(content, dress, material, scattered.has(propId) ? loose : dressing)));
+      let look: Material | undefined = looks.get(lookKey);
+      if (look === undefined) {
+        const surface: Material = dressedProp(content, dress, material, scattered.has(propId) ? loose : dressing);
+        if (batch.horizon?.foreground === true && surface instanceof MeshStandardMaterial) {
+          const own: MeshStandardMaterial = carryLook(surface, surface.clone());
+          tintedMaterials.push(own);
+          look = withCutaway(own);
+        } else {
+          look = cutFor(def, finish(def, surface));
+        }
+      }
       looks.set(lookKey, look);
       const instanced: InstancedMesh = new InstancedMesh(geometry, look, list.length);
       list.forEach((placement: Placement, index: number): void => {
@@ -365,7 +383,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         update(GLOW_CLOCK.value);
         floating.push(update);
       }
-      if (isTall(def?.height ?? 0)) occluders.push(instanced);
+      if (batch.horizon?.foreground === true || isTall(def?.height ?? 0)) occluders.push(instanced);
       instances.push(instanced);
       group.add(instanced);
     });

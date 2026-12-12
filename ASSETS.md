@@ -425,6 +425,30 @@ Clothes are the modular parts in `public/models/wear/<frame>/` listed in the tab
 
 ## World
 
+### Arrival landmarks
+
+These original Blender models use the shared environment kit. The render-only placements in `src/render/horizons.ts` do not add navigation blockers. The gate rests on the existing pair of cairns. The other models stand beyond the walkable boundary.
+
+| File | Landmark | Source | Licence |
+|---|---|---|---|
+| `public/models/world/meridian_gate.glb` | Broken ceremonial arch, bronze meridian and pennants | `blender/build_horizons.py` | MIT |
+| `public/models/world/storm_crown.glb` | Terraced citadel with five lantern towers | `blender/build_horizons.py` | MIT |
+| `public/models/world/broken_viaduct.glb` | Still Reach aqueduct and watchtower | `blender/build_horizons.py` | MIT |
+| `public/models/world/caldera_forge.glb` | Lava Depths furnace bank on a basalt shelf | `blender/build_horizons.py` | MIT |
+
+Run from the repository root with Blender 4.4.3 and Node.
+
+```bash
+(
+set -euo pipefail
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+blender -b --factory-startup --python-exit-code 1 --python blender/build_horizons.py -- "$out"
+node tools/compress-models.ts "$out"/*.glb
+cp "$out"/*.glb public/models/world/
+)
+```
+
 ### The Landing and regional stonework
 
 The current models below use original geometry from `blender/stonework.py` and the two Blender builders, under the same MIT licence as the base models. The cairn waypoint has a double ring with luminous studs, flanked by tapered piers. Broken radial paving continues at the obelisk and column waypoints. The upward arch has a ribbed archivolt with a gap over the damaged stone. The downward well has brackets and paired stone finials. Houses have overlapping slate courses, chimney caps, eaves and window frames.

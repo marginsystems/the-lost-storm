@@ -1,7 +1,7 @@
 import type { FloorTest, PassThrough } from './terrain-lift.ts';
 import { rayToFloor, rayToSurface } from './terrain-lift.ts';
 import type { PerspectiveCamera, Vector2 } from 'three';
-import { Plane, Raycaster, Vector3 } from 'three';
+import { MathUtils, Plane, Raycaster, Vector3 } from 'three';
 import type { ElementSize } from './element-size.ts';
 import type { Shake } from './shake.ts';
 import { addPunch, addTrauma, settleShake, shakeStrength, stillShake } from './shake.ts';
@@ -11,6 +11,8 @@ export const CAMERA = {
   fov: 30,
   yawDegrees: 45,
   pitchDegrees: 50,
+  vistaPitch: 31,
+  vistaHeight: 3.1,
   distance: 28,
   minDistance: 9,
   maxDistance: 32,
@@ -41,7 +43,7 @@ export interface CameraShot {
 type FollowSample = 'motion' | 'step' | 'framing';
 
 export interface IsoCamera {
-  update(dt: number, targetX: number, targetZ: number, targetY?: number, sample?: FollowSample): void;
+  update(dt: number, targetX: number, targetZ: number, targetY?: number, sample?: FollowSample, vista?: boolean): void;
   snap(targetX: number, targetZ: number, targetY?: number): void;
   shift(byX: number, byZ: number): void;
   frame(shot: CameraShot | null): void;
@@ -88,17 +90,21 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): I
     right.set(Math.cos(yaw), 0, -Math.sin(yaw));
   };
 
+  let scenic: boolean = false;
   const pose = (): number => {
+    const blend: number = scenic ? MathUtils.smoothstep(shot === null ? distance : wantedDistance, CAMERA.distance, CAMERA.maxDistance) : 0;
+    const pitch: number = MathUtils.lerp(CAMERA.pitchDegrees, CAMERA.vistaPitch, blend);
+    const height: number = MathUtils.lerp(CAMERA.lookHeight, CAMERA.vistaHeight, blend);
     if (shot === null) {
-      aim(CAMERA.yawDegrees, CAMERA.pitchDegrees);
-      lookHeight = CAMERA.lookHeight;
+      aim(CAMERA.yawDegrees, pitch);
+      lookHeight = height;
       swayX = 0;
       swayY = 0;
       return distance;
     }
     const t: number = shot.blend;
-    aim(shot.pose.yawDegrees + (CAMERA.yawDegrees - shot.pose.yawDegrees) * t, shot.pose.pitchDegrees + (CAMERA.pitchDegrees - shot.pose.pitchDegrees) * t);
-    lookHeight = shot.pose.lookHeight + (CAMERA.lookHeight - shot.pose.lookHeight) * t;
+    aim(shot.pose.yawDegrees + (CAMERA.yawDegrees - shot.pose.yawDegrees) * t, shot.pose.pitchDegrees + (pitch - shot.pose.pitchDegrees) * t);
+    lookHeight = shot.pose.lookHeight + (height - shot.pose.lookHeight) * t;
     swayX = shot.swayX;
     swayY = shot.swayY;
     const halfWide: number = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
@@ -126,7 +132,8 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): I
   };
 
   return {
-    update(dt: number, targetX: number, targetZ: number, targetY: number = 0, sample: FollowSample = 'motion'): void {
+    update(dt: number, targetX: number, targetZ: number, targetY: number = 0, sample: FollowSample = 'motion', vista: boolean = false): void {
+      scenic = vista;
       time += dt;
       const followSpan: number = CAMERA.followRate * dt;
       const follow: number = -Math.expm1(-followSpan);
