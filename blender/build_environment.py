@@ -9,6 +9,7 @@ from bmesh.types import BMVert
 from mathutils import Vector
 
 from environment_kit import Kit, export
+from stonework import gate, lantern_mount, slate_roof, votive
 
 WALL_LENGTH: float = 4.0
 WALL_HALF: float = WALL_LENGTH / 2.0
@@ -143,10 +144,7 @@ def drystone_low(kit: Kit) -> None:
 
 
 def cairn(kit: Kit) -> None:
-    kit.box("stone", 0.0, 0.0, 0.0, 1.0, 1.0, 0.7, yaw=0.1, jitter=0.05)
-    kit.box("stone", 0.02, -0.02, 0.7, 0.85, 0.85, 0.6, yaw=-0.2, jitter=0.05)
-    kit.box("stone", -0.02, 0.03, 1.3, 0.66, 0.66, 0.45, yaw=0.3, jitter=0.04)
-    kit.box("stone", 0.0, 0.0, 1.75, 0.42, 0.42, 0.22, yaw=0.7, jitter=0.03)
+    votive(kit)
 
 
 def pillar(kit: Kit) -> None:
@@ -157,6 +155,12 @@ def pillar(kit: Kit) -> None:
 
 
 def column(kit: Kit) -> None:
+    for index in range(10):
+        a = index * math.tau / 10
+        x, y = math.cos(a), math.sin(a)
+        kit.rod("stone", (0.36*x, 0.36*y, 0.5), (0.32*x, 0.32*y, 2.99), 0.046, 5)
+    for z in (0.46, 2.94):
+        kit.cylinder("stone", 0, 0, z, 0.416, 0.085, 12)
     kit.box("stone", 0.0, 0.0, 0.0, 1.0, 1.0, 0.3)
     kit.cylinder("stone", 0.0, 0.0, 0.3, 0.44, 0.14, segments=14)
     kit.cylinder("stone", 0.0, 0.0, 0.44, 0.37, 2.6, segments=14, top=0.33)
@@ -195,6 +199,7 @@ def stairs(kit: Kit) -> None:
 
 
 def doorway(kit: Kit) -> None:
+    gate(kit, FRONT)
     for x in (-1.55, 1.55):
         kit.box("stone", x, 0.0, 0.0, 0.9, WALL_THICKNESS, 3.6, jitter=0.015)
         kit.box("stone", x, 0.0, 0.0, 1.0, WALL_THICKNESS + 0.14, 0.5)
@@ -253,6 +258,7 @@ def torch(kit: Kit) -> None:
 
 
 def post(kit: Kit) -> None:
+    lantern_mount(kit, FRONT)
     kit.box("wood", 0.0, 0.0, 0.0, 0.22, 0.22, 3.3, jitter=0.008)
     kit.beam("wood", (0.0, 0.05, 3.0), (0.0, FRONT * 1.25, 3.0), 0.13, 0.13)
     kit.beam("wood", (0.0, 0.0, 2.35), (0.0, FRONT * 0.62, 2.98), 0.09, 0.09)
@@ -463,6 +469,7 @@ def house(kit: Kit, width: float, depth: float, height: float, roof: float, wind
         kit.box("wood", x, front - 0.06, 1.15, 0.8, 0.08, 0.1)
         kit.box("wood", x, front - 0.06, 2.0, 0.8, 0.08, 0.1)
         kit.box("wood", x, front - 0.07, 1.25, 0.05, 0.05, 0.75)
+    slate_roof(kit, hw, hd, height, roof, windows)
     if door is not None:
         kit.box("wood", door, front - 0.04, 0.3, 1.0, 0.1, 2.0, jitter=0.005)
         kit.box("stone", door, front - 0.4, 0.0, 1.4, 0.7, 0.3)
@@ -568,6 +575,10 @@ def hall_column(kit: Kit) -> None:
     top: float = hall_drums(kit, bottom, HALL_SHAFT_DRUMS)
     hall_flutes(kit, bottom, top)
     kit.cylinder("stone", 0.0, 0.0, top, 0.48, 0.36, segments=20, top=0.74)
+    for index in range(12):
+        a = index * math.tau / 12
+        x, y = math.cos(a), math.sin(a)
+        kit.rod("stone", (0.456*x, 0.456*y, top-0.17), (0.715*x, 0.715*y, top+0.36), 0.046, 5, top=0.124)
     kit.box("stone", 0.0, 0.0, top + 0.36, 1.6, 1.6, 0.3)
     kit.box("stone", 0.0, 0.0, top + 0.66, 1.34, 1.34, 0.24)
 

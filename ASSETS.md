@@ -425,22 +425,53 @@ Clothes are the modular parts in `public/models/wear/<frame>/` listed in the tab
 
 ## World
 
-The walls, pillars, stairs, lamps, furniture, graves, dead trees, houses and stalls are built from boxes, cylinders and noise by `blender/build_environment.py` (helpers in `blender/environment_kit.py`). They carry no textures of their own: each material in a file has a plain name (`stone`, `wood`, `iron`, `cloth`, `bark`), and `data/props.json` dresses that name in a surface from `data/surfaces.json`, so one wall model serves the town in one stone and the bastion in another.
+### The Landing and regional stonework
 
-The upward exit arch goes from 2,986 to 2,804 triangles. The downward exit well goes from 2,332 to 2,078 triangles. Together they use 4,882 triangles, down from 5,318. Start with the compressed GLBs from commit `420d964`, apply the listed passes once, then recompress. For a source rebuild, run the marker builder and compression commands in the next paragraph, then return here and apply this pass to the two freshly compressed markers. The shared upward arch and downward well cover 35 and 29 authored exit placements. The upward arch also supplies the duel marker skin. The arch frame goes from 2,848 to 2,666 triangles. Its seal retains 112 stone and 24 glyph triangles, and its veil retains 2 triangles. The well frame goes from 2,260 to 2,006 triangles. Its seal retains 44 stone and 24 glyph triangles, and its veil retains 4 triangles. The seal and veil geometry and transforms match the originals.
+The current models below use original geometry from `blender/stonework.py` and the two Blender builders, under the same MIT licence as the base models. The cairn waypoint has a double ring with luminous studs, flanked by tapered piers. Broken radial paving continues at the obelisk and column waypoints. The upward arch has a ribbed archivolt with a gap over the damaged stone. The downward well has brackets and paired stone finials. Houses have overlapping slate courses, chimney caps, eaves and window frames.
+
+Rebuild these thirteen files with Blender 4.4.3 and Node. Use a temporary output directory because the marker builder also generates other landmarks. This recipe supersedes earlier simplification passes for these files. The decorative additions do not change navigation or the interactive marker nodes. If regenerating `data/footprints.json`, preserve the following keys from `07690f70`, including the wide lantern variant and the monument nodes.
+
+- `models/world/cairn.glb`
+- `models/world/column.glb`
+- `models/world/doorway.glb`
+- `models/world/hall_column.glb`
+- `models/world/house_a.glb`
+- `models/world/house_b.glb`
+- `models/world/post_lantern.glb`
+- `models/world/post_lantern_lit.glb`
+- `models/world/waypoint_obelisk.glb#monument`
+- `models/world/waypoint_columns.glb#monument`
+- `models/world/waypoint_cairn.glb#monument`
+- `wide/models/world/post_lantern_lit.glb`
 
 ```bash
-node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/world/way_up.glb public/models/world/way_down.glb
-node tools/compress-models.ts public/models/world/way_up.glb public/models/world/way_down.glb
+(
+set -euo pipefail
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+blender -b --factory-startup --python-exit-code 1 --python blender/build_environment.py -- "$out" only=cairn,column,doorway,hall_column,house_a,house_b,post_lantern,post_lantern_lit
+blender -b --factory-startup --python-exit-code 1 --python blender/build_markers.py -- "$out"
+models=(cairn column doorway hall_column house_a house_b post_lantern post_lantern_lit way_down way_up waypoint_cairn waypoint_columns waypoint_obelisk)
+for model in "${models[@]}"; do
+  node tools/compress-models.ts "$out/$model.glb"
+done
+for model in "${models[@]}"; do
+  cp "$out/$model.glb" public/models/world/
+done
+)
 ```
 
-The waypoint, the ways down and up and the checkpoint stone are built by `blender/build_markers.py` in the same way. Their moving parts are separate nodes (`focal`, `seal`, `veil`, and the obelisk's `drum` and `crown`, each with an empty `<piece>_fallen` node marking where it lies while the waypoint sleeps), and `data/markers.json` names the parts that light up and the stone the zone's `markerSurfaces` may redress. Rebuild with `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_markers.py -- "$PWD/public/models/world"`, then `node tools/compress-models.ts public/models/world/waypoint.glb public/models/world/waypoint_circle.glb public/models/world/waypoint_obelisk.glb public/models/world/waypoint_columns.glb public/models/world/waypoint_cairn.glb public/models/world/way_up.glb public/models/world/way_down.glb public/models/world/checkpoint_stone.glb`.
+### World model sources and other rebuilds
 
-The waypoint obelisk goes from 1,182 to 1,094 triangles. The checkpoint stone goes from 840 to 796 triangles. Together they use 1,890 triangles, down from 2,022. Start with the compressed GLBs from commit `420d964`, apply the listed passes once, then recompress. After the source build and compression above, finish the obelisk and checkpoint with the commands below. Twenty-one authored waypoints share the obelisk and sixty-seven checkpoints use the stele. Keep the waypoint obelisk monument entry in `data/footprints.json`. If `tools/prop-footprints.ts` regenerates that file, restore `models/world/waypoint_obelisk.glb#monument` from commit `420d964`.
+The walls, pillars, stairs, lamps, furniture, graves, dead trees, houses and stalls are built from boxes, cylinders and noise by `blender/build_environment.py` (helpers in `blender/environment_kit.py`). They carry no textures of their own: each material in a file has a plain name (`stone`, `wood`, `iron`, `cloth`, `bark`), and `data/props.json` dresses that name in a surface from `data/surfaces.json`, so one wall model serves the town in one stone and the bastion in another.
+
+The waypoint, the ways down and up and the checkpoint stone are built by `blender/build_markers.py` in the same way. Their moving parts are separate nodes (`focal`, `seal`, `veil`, and the obelisk's `drum` and `crown`, each with an empty `<piece>_fallen` node marking where it lies while the waypoint sleeps), and `data/markers.json` names the parts that light up and the stone the zone's `markerSurfaces` may redress. Run the temporary build above with the desired marker names in the models array. The remaining marker names are `waypoint`, `waypoint_circle` and `checkpoint_stone`.
+
+When rebuilding the checkpoint stone, run this additional pass after its first compression to reach 796 triangles.
 
 ```bash
-node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/waypoint_obelisk.glb public/models/world/checkpoint_stone.glb
-node tools/compress-models.ts public/models/world/waypoint_obelisk.glb public/models/world/checkpoint_stone.glb
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/checkpoint_stone.glb
+node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 ```
 
 | File | What it is | Source | Licence |
@@ -450,7 +481,7 @@ node tools/compress-models.ts public/models/world/waypoint_obelisk.glb public/mo
 | `public/models/world/bench.glb` | Bench | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/brazier.glb` | Iron brazier with a flared basin, splayed legs and three curled flames | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/bridge_broken.glb` | Broken timber bridge | Built by `blender/build_road.py` | MIT |
-| `public/models/world/cairn.glb` | Stacked stone post | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/cairn.glb` | Octagonal stone votive with iron bands | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle sunk among cracked flagstones, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/candles.glb` | Three candles | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/coins.glb` | Pile of coins (gold drops) | Built by `blender/build_environment.py` | MIT |
@@ -522,47 +553,32 @@ node tools/compress-models.ts public/models/world/waypoint_obelisk.glb public/mo
 | `public/models/world/warden_stone.glb` | Road marker stone with a lantern hook | Built by `blender/build_road.py` | MIT |
 | `public/models/world/wide_stair.glb` | Broad flight of worn steps | Built by `blender/build_road.py` | MIT |
 
-Rebuild with:
+For other environment models, use the temporary directory and copy and compression steps above with `only=<id>,<id>` for the selected models. Apply any additional per-model steps below.
 
-```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --python blender/build_environment.py -- "$PWD/public/models/world"
-```
-
-Add `only=<id>,<id>` to rebuild some of them.
-
-The timber-framed house goes from 2,288 to 1,956 triangles. The tall timber-framed house goes from 2,112 to 1,826 triangles. Together they use 3,782 triangles, down from 4,400. Start with the compressed GLBs from commit `af26c7c`, apply the listed passes once, then recompress.
-
-```bash
-node tools/simplify-models.ts 0.76 0.008 --allow-seam-collapse public/models/world/house_a.glb public/models/world/house_b.glb
-node tools/compress-models.ts public/models/world/house_a.glb public/models/world/house_b.glb
-```
-
-Keep the existing house entries in `data/footprints.json` so collision uses the original outlines. If `tools/prop-footprints.ts` regenerates this file, restore the entries for `house_a.glb` and `house_b.glb` from commit `af26c7c`.
-
-The lit post lantern goes from 312 to 292 triangles. The brazier goes from 470 to 454 triangles. Together they use 746 triangles, down from 782. The lit post lantern mesh serves 29 authored placements. The brazier mesh serves 77. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, restore `models/world/brazier.glb`, `models/world/post_lantern_lit.glb`, and `wide/models/world/post_lantern_lit.glb` from commit `183689f`.
+The brazier goes from 470 to 454 triangles. Keep its original outline in `data/footprints.json` from commit `183689f`.
 
 For a source rebuild, run the builder and initial compression below before the simplification pass.
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=post_lantern_lit,brazier
-node tools/compress-models.ts public/models/world/post_lantern_lit.glb public/models/world/brazier.glb
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=brazier
+node tools/compress-models.ts public/models/world/brazier.glb
 ```
 
-To reproduce the reduction directly, start with the compressed GLBs in commit `183689f`. Apply one pass and recompress.
+To reproduce the reduction directly, start with the compressed brazier in commit `183689f`. Apply one pass and recompress.
 
 ```bash
-node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/post_lantern_lit.glb public/models/world/brazier.glb
-node tools/compress-models.ts public/models/world/post_lantern_lit.glb public/models/world/brazier.glb
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/brazier.glb
+node tools/compress-models.ts public/models/world/brazier.glb
 ```
 
-The standing, broken, and fallen hall columns go from 4,036 to 3,340 triangles. For the original meshes, use the compressed files from commit `8c4f7e3`. The commands below regenerate those originals and apply one simplification pass.
+Only the broken and fallen hall columns still use the following simplification passes.
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=hall_column,hall_column_broken,hall_column_fallen
-node tools/compress-models.ts public/models/world/hall_column.glb public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
-node tools/simplify-models.ts 0.60 0.005 public/models/world/hall_column.glb public/models/world/hall_column_fallen.glb
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=hall_column_broken,hall_column_fallen
+node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
+node tools/simplify-models.ts 0.60 0.005 public/models/world/hall_column_fallen.glb
 node tools/simplify-models.ts 0.60 0.0065 public/models/world/hall_column_broken.glb
-node tools/compress-models.ts public/models/world/hall_column.glb public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
+node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
 ```
 
 Keep the existing hall column entries in `data/footprints.json` so collision uses the original outlines.

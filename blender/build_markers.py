@@ -12,6 +12,7 @@ from bpy.types import Object
 from mathutils import Matrix, Vector
 
 import environment_kit
+from stonework import archivolt, coping_brackets, meridian
 from environment_kit import Kit, clear_scene, material, sharpen, unwrap
 
 FRONT: float = -1.0
@@ -215,6 +216,21 @@ def menhir(kit: Kit, x: float, y: float, width: float, depth: float, height: flo
         face_mark(kit, shape, -0.12 * scale, 0.12 * scale, z + 0.2, z + 0.24, lean_in)
 
 
+def paving(base: Kit, inner: float, omitted: set[int]) -> None:
+    for index in range(20):
+        if index in omitted:
+            continue
+        a = index * math.tau / 20
+        b = (index + 1) * math.tau / 20
+        r = 2.13 if index % 3 == 0 else 1.95
+        top = 0.048 + base.spread(0.014)
+        prism(base, "stone", sector(base, inner, r, a + 0.008, b - 0.008, 0.014), -0.12, top, Matrix.Identity(4), bevel=0.018)
+        prism(base, "gold", sector(base, 1.55, 1.59, a + 0.012, b - 0.012, 0), top-0.008, top+0.009, Matrix.Identity(4))
+        if index % 3 == 0:
+            middle = (a + b) / 2
+            base.box("gold", math.cos(middle)*1.8, math.sin(middle)*1.8, top-0.008, 0.36, 0.066, 0.022, yaw=middle)
+
+
 def waypoint_circle() -> list[Node]:
     base: Kit = Kit(81)
     pad(base, 0.62, 1.45, 9, {6}, {2, 7})
@@ -309,6 +325,7 @@ def waypoint_obelisk() -> list[Node]:
     shaft_segment(crown, crown_shape, half, top_half, height, [z + seam for z in second], rim, height - 0.2)
     obelisk_mark(crown, crown_shape, half, top_half, height, 1.92, 2.02, -0.07, 0.07)
     rubble(base, 10, 1.4, 2.15, 0.07, 0.19)
+    paving(base, 1.44, {2, 3, 4, 5, 6, 7, 14, 18})
     focal: Kit = Kit(92)
     shard(focal, 0.7, 0.2)
     return [
@@ -344,6 +361,7 @@ def waypoint_columns() -> list[Node]:
     prism(base, "glyph", [(x * 1.05, y * 1.05) for x, y in circle], -0.03, 0.03, drum)
     prism(base, "monument", ngon(base, 5, 0.22, 0.16, 0.2), -0.1, 0.13, settled(1.1, 1.35, 0.0, 0.2, 0.4, -0.7), bevel=0.02)
     rubble(base, 10, 1.35, 2.15, 0.07, 0.19)
+    paving(base, 1.4, {0, 1, 2, 7, 8, 9, 15, 19})
     focal: Kit = Kit(102)
     shard(focal, 0.85, 0.22)
     return [Node("dais", base), Node("focal", focal, (0.0, 0.75, 1.75))]
@@ -367,6 +385,8 @@ def waypoint_cairn() -> list[Node]:
         prism(base, "glyph", [(-width, -0.08 - INLAY * 2.0), (width, -0.08 - INLAY * 2.0), (width, -0.08 + INLAY), (-width, -0.08 + INLAY)], z, z + 0.045, face)
     prism(base, "glyph", [(-0.03, -0.08 - INLAY * 2.0), (0.03, -0.08 - INLAY * 2.0), (0.03, -0.08 + INLAY), (-0.03, -0.08 + INLAY)], 0.42, 1.07, face)
     rubble(base, 14, 1.3, 2.2, 0.08, 0.24)
+    meridian(base, back)
+    paving(base, 1.33, {3, 4, 5, 6, 12, 19})
     focal: Kit = Kit(112)
     shard(focal, 0.75, 0.22)
     return [Node("dais", base), Node("focal", focal, (0.0, back, 1.6))]
@@ -471,6 +491,7 @@ def way_up() -> list[Node]:
     chips(frame, (1.9, -0.6), 4, 0.5, 0.07, 0.15)
     rubble(frame, 12, 2.3, 3.2, 0.07, 0.2)
     top: float = ARCH_SPRING + ARCH_HALF
+    archivolt(frame, ARCH_SPRING, ARCH_HALF)
     veil: Kit = Kit(52)
     quad(veil, "veil", [(-ARCH_HALF, 0.0, ARCH_PLINTH), (ARCH_HALF, 0.0, ARCH_PLINTH), (ARCH_HALF, 0.0, top), (-ARCH_HALF, 0.0, top)], [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)])
     seal: Kit = Kit(53)
@@ -528,6 +549,7 @@ def way_down() -> list[Node]:
     for x0, x1 in ((-1.22, -0.35), (-0.32, 0.48)):
         block(frame, "monument", (x0 + x1) / 2.0, WELL_FRONT - 0.12, x1 - x0, 0.26, -PAD_SINK, 0.1 - frame.rng.random() * 0.02, yaw=frame.spread(0.03), jag=0.01, bevel=0.015)
     chips(frame, (0.85, WELL_FRONT - 0.3), 3, 0.3, 0.06, 0.12)
+    coping_brackets(frame, WELL_HALF, back, top)
     corner_x: float = WELL_HALF + 0.32
     well_post(frame, -corner_x, WELL_FRONT - 0.2, WELL_CORNER, False, True)
     well_post(frame, corner_x, WELL_FRONT - 0.2, 0.42, True, False)
