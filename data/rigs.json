@@ -652,7 +652,7 @@
           "impactFraction": 0.3
         },
         "attack_b": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "attack_c": {
@@ -660,120 +660,120 @@
           "impactFraction": 0.3
         },
         "slam": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_03",
+          "impactFraction": 0.44
         },
         "slam_charged": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_03",
+          "impactFraction": 0.44
         },
         "sweep": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_storm_bolt": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_storm_bolt_echo": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_storm_bolt_lance": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_forkline": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_static_brand": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_static_brand_burst": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_downdraught": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_downdraught_updraught": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_squall": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_held_breath": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_living_wire": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "cast_ghost_wave": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "slam_thunderclap": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_03",
+          "impactFraction": 0.44
         },
         "slam_charged_thunderclap_gathered": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_03",
+          "impactFraction": 0.44
         },
         "slam_charged_thunderhead": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_03",
+          "impactFraction": 0.44
         },
         "slam_charged_thunderhead_leap": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_04",
+          "impactFraction": 0.56
         },
         "slam_charged_cleave_heave": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_03",
+          "impactFraction": 0.44
         },
         "attack_cleave_whirl": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "slam_millrace": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_03",
+          "impactFraction": 0.44
         },
         "slam_standing_storm": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_03",
+          "impactFraction": 0.44
         },
         "slam_banked_fire": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_03",
+          "impactFraction": 0.44
         },
         "roll_dodge_roll_shoulder": {
           "clip": "mage_dodge_roll",
           "impactFraction": 0.85
         },
         "slam_umbra": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_03",
+          "impactFraction": 0.44
         },
         "cast_fire_burst": {
-          "clip": "combat_attack_01",
+          "clip": "combat_attack_02",
           "impactFraction": 0.3
         },
         "slam_fire_slam": {
-          "clip": "combat_attack_01",
-          "impactFraction": 0.3
+          "clip": "combat_attack_03",
+          "impactFraction": 0.44
         },
         "cast_dodge_roll_slip": {
           "clip": "mage_dodge_slip",
@@ -793,7 +793,10 @@
           "idle": "mage_crossbow_rest",
           "run": "mage_crossbow_carry_run",
           "actionClipOverrides": {
-            "combat_attack_01": "mage_crossbow_cast"
+            "combat_attack_01": "mage_crossbow_cast",
+            "combat_attack_02": "mage_crossbow_cast",
+            "combat_attack_03": "mage_crossbow_cast",
+            "combat_attack_04": "mage_crossbow_cast"
           },
           "actions": {
             "shoot": {
@@ -904,8 +907,8 @@
     "contacts": [],
     "dynamics": {
       "chains": [
-        {"bones": ["DEF-skirt_back_chain_a.l.001", "DEF-skirt_back_chain_a.l.002", "DEF-skirt_back_chain_a.l.003", "DEF-skirt_back_chain_a.l.004", "DEF-skirt_back_chain_a.l.005"], "stiffness": 40, "tipStiffness": 6, "damping": 8, "drag": 1.5, "gravity": 1, "wind": 1.2, "radius": 0.03, "maxAngleDegrees": 70},
-        {"bones": ["DEF-skirt_back_chain_a.r.001", "DEF-skirt_back_chain_a.r.002", "DEF-skirt_back_chain_a.r.003", "DEF-skirt_back_chain_a.r.004", "DEF-skirt_back_chain_a.r.005"], "stiffness": 40, "tipStiffness": 6, "damping": 8, "drag": 1.5, "gravity": 1, "wind": 1.2, "radius": 0.03, "maxAngleDegrees": 70},
+        {"bones": ["DEF-skirt_back_chain_a.l.001", "DEF-skirt_back_chain_a.l.002", "DEF-skirt_back_chain_a.l.003", "DEF-skirt_back_chain_a.l.004", "DEF-skirt_back_chain_a.l.005"], "stiffness": 145, "tipStiffness": 52, "damping": 18, "drag": 0.16, "gravity": 1.4, "wind": 0.35, "radius": 0.02, "maxAngleDegrees": 24},
+        {"bones": ["DEF-skirt_back_chain_a.r.001", "DEF-skirt_back_chain_a.r.002", "DEF-skirt_back_chain_a.r.003", "DEF-skirt_back_chain_a.r.004", "DEF-skirt_back_chain_a.r.005"], "stiffness": 145, "tipStiffness": 52, "damping": 18, "drag": 0.16, "gravity": 1.4, "wind": 0.35, "radius": 0.02, "maxAngleDegrees": 24},
         {"bones": ["DEF-hair_strand.a.001", "DEF-hair_strand.a.002", "DEF-hair_strand.a.003", "DEF-hair_strand.a.004", "DEF-hair_strand.a.005", "DEF-hair_strand.a.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
         {"bones": ["DEF-hair_strand.b.001", "DEF-hair_strand.b.002", "DEF-hair_strand.b.003", "DEF-hair_strand.b.004", "DEF-hair_strand.b.005", "DEF-hair_strand.b.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
         {"bones": ["DEF-hair_strand.c.001", "DEF-hair_strand.c.002", "DEF-hair_strand.c.003", "DEF-hair_strand.c.004", "DEF-hair_strand.c.005", "DEF-hair_strand.c.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},

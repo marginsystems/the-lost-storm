@@ -96,3 +96,28 @@ void test('a changed coat morph updates the collision surface and its shared sha
   assert.ok(cloth.shadow.getVertexPosition(0, shadow).distanceTo(surface) < FIXTURE.tolerance);
   cloth.dispose();
 });
+
+void test('during a roll the rear contact follows the pelvis through inversion', (): void => {
+  const { root, mesh, shin } = coatFixture();
+  const pelvis: Bone = new Bone();
+  pelvis.name = 'DEF-spine';
+  const panel: Bone | undefined = mesh.skeleton.bones[0];
+  assert.ok(panel !== undefined);
+  root.add(pelvis);
+  pelvis.add(panel, shin);
+  root.updateMatrixWorld(true);
+  mesh.bind(new Skeleton([...mesh.skeleton.bones, pelvis]));
+  const cloth = createMageCloth(root, false);
+  assert.ok(cloth !== null);
+  shin.position.z = FIXTURE.legBackZ;
+  const point: Vector3 = new Vector3();
+  for (const angle of [0, Math.PI / 2, Math.PI, Math.PI * 1.5, Math.PI * 2]) {
+    pelvis.rotation.x = angle;
+    root.updateMatrixWorld(true);
+    cloth.step(1 / 60, 0, null, true);
+    mesh.getVertexPosition(0, point).applyAxisAngle(new Vector3(1, 0, 0), -angle);
+    assert.ok(point.z < FIXTURE.legBackZ);
+    assert.ok(Math.abs(point.y - 0.4) < FIXTURE.tolerance);
+  }
+  cloth.dispose();
+});

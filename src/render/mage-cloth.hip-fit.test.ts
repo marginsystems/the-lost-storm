@@ -67,7 +67,7 @@ void test('the upper panel follows the posed hips without inheriting the wider l
     const releasing: number = mesh.getVertexPosition(0, point).z;
     cloth.step(0.06, gait, turn);
     const running: number = mesh.getVertexPosition(0, point).z;
-    assert.ok(running < -0.1);
+    assert.ok(running < resting && running > -0.1);
     assert.ok(releasing < resting && releasing > running);
     cloth.step(0.08);
     const settling: number = mesh.getVertexPosition(0, point).z;

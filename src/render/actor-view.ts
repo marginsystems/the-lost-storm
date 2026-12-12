@@ -3,6 +3,7 @@ import { Color, LoopOnce, LoopRepeat, MeshBasicMaterial, Quaternion, Vector3 } f
 import { beatWings, firebirdMesh } from './firebird.ts';
 import { turnInWorld, turnRoot } from './root-turn.ts';
 import { wakeClipTime, WAKE_POSE, type WakePose } from './wake-pose.ts';
+import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { ActorPose, SyncOptions } from './actor-pose.ts';
 export type { ActorPose, SyncOptions } from './actor-pose.ts';
@@ -38,6 +39,8 @@ export const ACTOR = {
   locomotionFade: 0.14,
   actionFade: 0.05,
   actionTail: 0.22,
+  mageBlend: 0.1,
+  mageTail: 0.04,
   hitFade: 0.05,
   hitSpeed: 1.7,
   hitTime: 0.28,
@@ -566,12 +569,15 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const entry: ActionClip | undefined = actionClip(rig, animation);
       if (dead || entry === undefined) return false;
       const timed: boolean = entry.impactTime > 0 && windup > 0;
-      play(entry.clip, ACTOR.actionFade, timed ? clamped(entry.impactTime / windup, ACTOR.minActionSpeed, ACTOR.maxActionSpeed) : 1, true, true);
-      oneShot = windup + recovery + ACTOR.actionTail;
+      const mage: boolean = rig.def.id === MAGE_RIG;
+      const tail: number = mage ? ACTOR.mageTail : ACTOR.actionTail;
+      const fade: number = mage && timed ? Math.min(ACTOR.mageBlend, windup) : ACTOR.actionFade;
+      play(entry.clip, fade, timed ? clamped(entry.impactTime / windup, ACTOR.minActionSpeed, ACTOR.maxActionSpeed) : 1, true, true);
+      oneShot = windup + recovery + tail;
       acting = current;
       flinchLeft = 0;
       resume = null;
-      if (timed) follow = { left: windup, speed: clamped((entry.clip.duration - entry.impactTime) / (recovery + ACTOR.actionTail), ACTOR.minFollowSpeed, ACTOR.maxActionSpeed) };
+      if (timed) follow = { left: windup, speed: clamped((entry.clip.duration - entry.impactTime) / (recovery + tail), ACTOR.minFollowSpeed, ACTOR.maxActionSpeed) };
       return true;
     },
     gesture(clip: AnimationClip | null, hold: AnimationClip | null): void {

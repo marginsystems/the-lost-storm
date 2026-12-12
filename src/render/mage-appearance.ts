@@ -33,6 +33,7 @@ const DESIGNS: Readonly<Record<Exclude<MageLookId, 'ember'>, MageDesign>> = {
   obsidian: { dye: ['#171725', '#71749b', '#222229', '#65524c', '#bc8668'], hair: 'MageHairSwept', shortCoat: false },
 };
 
+const COAT_LENGTH = { riding: 0.78, short: 1 } as const;
 const MORPHS: readonly MageMorph[] = ['MageHairSwept', 'MageHairCollar', 'MageCoatShort'];
 const MAP: string = '#include <map_fragment>';
 const SHADER_HEADER: string = [
@@ -130,7 +131,8 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
       trim.value.set(trimColor);
     }
     for (const { name, influences, index } of morphs) {
-      influences[index] = (name === 'MageCoatShort' ? design?.shortCoat === true : design?.hair === name) ? 1 : 0;
+      if (name === 'MageCoatShort') influences[index] = design?.shortCoat === true ? COAT_LENGTH.short : COAT_LENGTH.riding;
+      else influences[index] = Number(design?.hair === name);
     }
   };
   set(appearance);

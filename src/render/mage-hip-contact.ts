@@ -1,4 +1,4 @@
-import type { SkinnedMesh } from 'three';
+import type { Matrix4, SkinnedMesh } from 'three';
 import { MathUtils, Vector3 } from 'three';
 
 const HIP = {
@@ -32,7 +32,7 @@ interface Face {
 }
 
 export interface MageHipContact {
-  pose(): void;
+  pose(intoPelvis: Matrix4): void;
   limit(point: Vector3, height: number, capsule: number): number;
 }
 
@@ -100,8 +100,8 @@ export function createMageHipContact(mesh: SkinnedMesh, panels: ReadonlySet<numb
   const cells: Face[][] = Array.from({ length: HIP.rows * HIP.columns }, (): Face[] => []);
   const occupied: Face[][] = [];
   return {
-    pose(): void {
-      for (const [at, position] of vertices) mesh.getVertexPosition(at, position);
+    pose(intoPelvis: Matrix4): void {
+      for (const [at, position] of vertices) mesh.getVertexPosition(at, position).applyMatrix4(intoPelvis);
       for (const cell of occupied) cell.length = 0;
       occupied.length = 0;
       for (const face of faces) {

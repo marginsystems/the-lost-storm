@@ -6,6 +6,7 @@ import { createMageHipContact, type MageHipContact } from './mage-hip-contact.ts
 
 const CLOTH = {
   mesh: 'outfit',
+  pelvis: 'DEF-spine',
   jointPrefix: 'DEF-skirt_back_chain_',
   influences: 4,
   falloff: 0.021,
@@ -13,6 +14,7 @@ const CLOTH = {
   contactPasses: 3,
   minimumSpan: 1e-8,
   seamPrecision: 5,
+  movingHipFit: 0.8,
   drapeGait: 0.9,
   drapeTurnRate: 3.8,
   drapeRelease: 0.06,
@@ -209,7 +211,11 @@ export function createMageCloth(model: Object3D, combinedShadows: boolean): Mage
   geometry.setAttribute('position', output);
   const shadow: SkinnedMesh | null = combinedShadows ? panelShadow(mesh, coordinates, output) : null;
   if (combinedShadows) mesh.castShadow = shadow === null;
+  const pelvisIndex: number = bones.findIndex((bone: Bone): boolean => bone.name === CLOTH.pelvis);
+  const pelvis: Bone | undefined = bones[pelvisIndex];
+  const pelvisBind: Matrix4 | undefined = boneInverses[pelvisIndex]?.clone().multiply(mesh.bindMatrix);
   const intoLocal: Matrix4 = new Matrix4();
+  const intoPelvis: Matrix4 = new Matrix4();
   const point: Vector3 = new Vector3();
   const value: Vector3 = new Vector3();
   const linear: Matrix3 = new Matrix3();
@@ -251,10 +257,14 @@ export function createMageCloth(model: Object3D, combinedShadows: boolean): Mage
       const elapsed: number = Math.max(0, dt);
       const target: number = 1 - MathUtils.clamp(moving, 0, 1);
       drape += MathUtils.clamp(target - drape, -elapsed / CLOTH.drapeRelease, elapsed / CLOTH.drapeSettle);
-      const hipFit: number = MathUtils.smoothstep(drape, 0, 1);
-      const fitted: MageHipContact | null = hipFit > 0 ? hips : null;
-      fitted?.pose();
+      const hipFit: number = MathUtils.lerp(CLOTH.movingHipFit, 1, MathUtils.smoothstep(drape, 0, 1));
+      mesh.updateMatrixWorld(true);
       intoLocal.copy(mesh.matrixWorld).invert();
+      if (pelvis !== undefined && pelvisBind !== undefined) {
+        intoPelvis.multiplyMatrices(intoLocal, pelvis.matrixWorld).multiply(pelvisBind).invert();
+        intoLocal.premultiply(intoPelvis);
+      }
+      hips?.pose(intoPelvis);
       for (const capsule of capsules) {
         capsule.start.setFromMatrixPosition(capsule.from.matrixWorld).applyMatrix4(intoLocal);
         const end: Vector3 = value.setFromMatrixPosition(capsule.to.matrixWorld).applyMatrix4(intoLocal);
@@ -271,9 +281,9 @@ export function createMageCloth(model: Object3D, combinedShadows: boolean): Mage
         for (const { joint, weight } of particle.influences) point.addScaledVector(value.copy(particle.shaped).applyMatrix4(joint.pose), weight);
         let offset: number = 0;
         for (const capsule of capsules) offset = Math.min(offset, rearContact(point, capsule));
-        if (fitted !== null) {
+        if (hips !== null) {
           offset *= particle.freedom;
-          offset = MathUtils.lerp(offset, fitted.limit(point, particle.shaped.y, offset), hipFit);
+          offset = MathUtils.lerp(offset, hips.limit(point, particle.shaped.y, offset), hipFit);
         }
         particle.offset = offset;
         contact ||= offset < 0;
@@ -289,7 +299,7 @@ export function createMageCloth(model: Object3D, combinedShadows: boolean): Mage
       let changed: boolean = false;
       for (const particle of particles) {
         const { rest, index } = particle;
-        const offset: number = fitted === null ? particle.offset * particle.freedom : particle.offset;
+        const offset: number = hips === null ? particle.offset * particle.freedom : particle.offset;
         if (!first && offset === 0 && particle.previous === 0) continue;
         particle.previous = offset;
         changed = true;
