@@ -3,6 +3,9 @@ import { createBrowserTimers } from '../browser-timers.ts';
 import { CHARACTER_KEYS } from '../character-keys.ts';
 import { createBrowserStore } from '../storage.ts';
 import { createAccountService } from './account.ts';
+import { createDeviceApi } from './device-api.ts';
+import { createDeviceSignIn } from './device-sign-in.ts';
+import type { DeviceSignIn } from './device-sign-in.ts';
 import type { AccountService } from './account.ts';
 import { createApi } from './api.ts';
 import type { FetchFn } from './api.ts';
@@ -63,6 +66,12 @@ export function createBrowserAccount(content: Content, rawUrl: string | undefine
   if (server.kind !== 'ok') return null;
   const api = createApi(server.url, (url: string, init: RequestInit): Promise<Response> => fetch(url, init), content);
   return createAccountService({ serverUrl: server.url, api, store: createBrowserStore() });
+}
+
+export function createBrowserDeviceSignIn(rawUrl: string | undefined): DeviceSignIn | null {
+  const server: ServerUrl = readServerUrl(rawUrl);
+  if (server.kind !== 'ok') return null;
+  return createDeviceSignIn({ serverUrl: server.url, api: createDeviceApi(server.url, (url: string, init: RequestInit): Promise<Response> => fetch(url, init)), store: createBrowserStore() });
 }
 
 export function createBrowserMinter(content: Content, rawUrl: string | undefined): Minter | null {

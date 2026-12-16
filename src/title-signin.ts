@@ -2,7 +2,10 @@ import type { AccountService, EmailOffer, EmailStartResult, EmailVerifyResult } 
 import { createBrowserTimers } from './browser-timers.ts';
 import { reloadPage } from './gpu-release.ts';
 import { createAccountFlow } from './account-flow.ts';
-import type { AccountFlow, GoogleAnswer } from './account-flow.ts';
+import type { AccountFlow, BrowserLink, GoogleAnswer } from './account-flow.ts';
+import { createBrowserDeviceSignIn } from './backend/browser.ts';
+import type { DeviceSignIn } from './backend/device-sign-in.ts';
+import { approveUrl, inDesktopApp } from './desktop-app.ts';
 import { loadGoogleIdentity, showGoogleMark } from './google-identity.ts';
 import { createTitleEmail, digitInputs } from './title-email.ts';
 import type { TitleEmail } from './title-email.ts';
@@ -35,6 +38,9 @@ function labelAccount(): void {
   writeInside(google, '.title-signin-idle', t('Sign in with Google'));
   writeInside(google, '.title-signin-busy', t('Signing in…'));
   writeInside(element('title-email-open', HTMLButtonElement), '.title-signin-text', t('Sign in with email'));
+  const browser: HTMLButtonElement = element('title-browser', HTMLButtonElement);
+  writeInside(browser, '.title-signin-idle', t('Sign in with your browser'));
+  writeInside(browser, '.title-signin-busy', t('Cancel sign-in'));
   const input: HTMLInputElement = element('title-email-input', HTMLInputElement);
   input.placeholder = t('Email address');
   input.setAttribute('aria-label', t('Email address'));
@@ -75,6 +81,18 @@ function startTitleEmail(flow: AccountFlow): TitleEmail {
   });
 }
 
+function browserLink(): BrowserLink | null {
+  if (!inDesktopApp(window.navigator.userAgent)) return null;
+  const device: DeviceSignIn | null = createBrowserDeviceSignIn(import.meta.env.VITE_SERVER_URL);
+  if (device === null) return null;
+  return {
+    device,
+    open: (code: string): void => {
+      window.open(approveUrl(window.location.origin, code), '_blank', 'noopener');
+    },
+  };
+}
+
 export interface TitleSignIn {
   offered(): boolean;
   ask(note: string): void;
@@ -95,6 +113,7 @@ export function startTitleAccount(account: AccountService, options: TitleSignInO
     {
       root: element('title-account', HTMLDivElement),
       button: mount,
+      browser: element('title-browser', HTMLButtonElement),
       email: element('title-email-open', HTMLButtonElement),
       line: element('title-account-line', HTMLParagraphElement),
       method: element('title-account-method', HTMLSpanElement),
@@ -113,7 +132,9 @@ export function startTitleAccount(account: AccountService, options: TitleSignInO
     },
   };
   const email: { current: TitleEmail | null } = { current: null };
+  const browser: BrowserLink | null = browserLink();
   const flow: AccountFlow = createAccountFlow({
+    ...(browser === null ? {} : { browser }),
     account,
     view,
     timers: createBrowserTimers(),
@@ -134,6 +155,9 @@ export function startTitleAccount(account: AccountService, options: TitleSignInO
   email.current = startTitleEmail(flow);
   mount.addEventListener('click', (): void => {
     if (google.ask !== null && flow.ask()) google.ask.ask();
+  });
+  element('title-browser', HTMLButtonElement).addEventListener('click', (): void => {
+    void flow.askBrowser();
   });
   element('title-signout', HTMLButtonElement).addEventListener('click', (): void => {
     void flow.signOut();

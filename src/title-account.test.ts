@@ -16,6 +16,7 @@ interface Screen {
   readonly classes: Set<string>;
   readonly dataset: Record<string, string | undefined>;
   readonly button: Part;
+  readonly browser: Part;
   readonly email: Part;
   readonly line: Part;
   readonly method: Part;
@@ -46,7 +47,7 @@ function part(): Part {
 function screen(): Screen {
   const classes: Set<string> = new Set<string>();
   const dataset: Record<string, string | undefined> = {};
-  const [button, email, line, method, name, note]: readonly [Part, Part, Part, Part, Part, Part] = [part(), part(), part(), part(), part(), part()];
+  const [button, browser, email, line, method, name, note]: readonly [Part, Part, Part, Part, Part, Part, Part] = [part(), part(), part(), part(), part(), part(), part()];
   const parts: TitleAccountParts = {
     root: {
       dataset,
@@ -60,6 +61,7 @@ function screen(): Screen {
       },
     },
     button,
+    browser,
     email,
     line,
     method,
@@ -67,7 +69,7 @@ function screen(): Screen {
     note,
   };
   const timers: FakeTimers = createFakeTimers(createFakeClock());
-  return { parts, classes, dataset, button, email, line, method, name, note, timers, view: createTitleAccount(parts, timers.timers) };
+  return { parts, classes, dataset, button, browser, email, line, method, name, note, timers, view: createTitleAccount(parts, timers.timers) };
 }
 
 function visible(target: Part): boolean {

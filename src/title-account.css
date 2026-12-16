@@ -75,6 +75,7 @@
 }
 
 .title-card .title-google.title-signin,
+.title-card .title-browser.title-signin,
 .title-card .title-email-open.title-signin {
   --signin-text: rgba(239, 230, 214, 0.78);
   background: rgba(8, 13, 22, 0.66);
@@ -88,6 +89,9 @@
 .title-card .title-google.title-signin:not(:disabled):hover,
 .title-card .title-google.title-signin:focus-visible,
 .title-card .title-google.title-signin[data-busy],
+.title-card .title-browser.title-signin:not(:disabled):hover,
+.title-card .title-browser.title-signin:focus-visible,
+.title-card .title-browser.title-signin[data-busy],
 .title-card .title-email-open.title-signin:not(:disabled):hover,
 .title-card .title-email-open.title-signin:focus-visible,
 .title-card .title-account.emailing .title-email-open.title-signin {
@@ -144,7 +148,8 @@
 }
 
 .title-signin-busy,
-.title-google[data-busy] .title-signin-idle {
+.title-google[data-busy] .title-signin-idle,
+.title-browser[data-busy] .title-signin-idle {
   opacity: 0;
 }
 
@@ -152,11 +157,13 @@
   transform: translateY(5px);
 }
 
-.title-google[data-busy] .title-signin-idle {
+.title-google[data-busy] .title-signin-idle,
+.title-browser[data-busy] .title-signin-idle {
   transform: translateY(-5px);
 }
 
-.title-google[data-busy] .title-signin-busy {
+.title-google[data-busy] .title-signin-busy,
+.title-browser[data-busy] .title-signin-busy {
   opacity: 1;
   transform: translateY(0);
 }
