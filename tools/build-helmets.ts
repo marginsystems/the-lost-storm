@@ -55,6 +55,8 @@ interface FrameOverride {
   readonly cut?: number;
   readonly floor?: number | null;
   readonly preCut?: number;
+  readonly minRoughness?: number;
+  readonly maxMetallic?: number;
   readonly stretch?: readonly [number, number, number];
   readonly shift?: readonly [number, number, number];
 }
@@ -168,6 +170,8 @@ function readOverride(raw: Fields, where: string): FrameOverride {
     ...(raw['cut'] === undefined ? {} : { cut: numeric(raw, 'cut', where) }),
     ...(raw['floor'] === undefined ? {} : { floor: raw['floor'] === null ? null : numeric(raw, 'floor', where) }),
     ...(raw['preCut'] === undefined ? {} : { preCut: numeric(raw, 'preCut', where) }),
+    ...(raw['minRoughness'] === undefined ? {} : { minRoughness: numeric(raw, 'minRoughness', where) }),
+    ...(raw['maxMetallic'] === undefined ? {} : { maxMetallic: numeric(raw, 'maxMetallic', where) }),
     ...(stretch === undefined ? {} : { stretch: [stretch[0] ?? 1, stretch[1] ?? 1, stretch[2] ?? 1] as const }),
     ...(shift === undefined ? {} : { shift: [shift[0] ?? 0, shift[1] ?? 0, shift[2] ?? 0] as const }),
   };
@@ -422,6 +426,51 @@ function desaturate(document: Document, saturation: number): void {
     });
 }
 
+function clampReflectance(document: Document, minRoughness: number | undefined, maxMetallic: number | undefined): void {
+  if (minRoughness === undefined && maxMetallic === undefined) return;
+  const folder: string = mkdtempSync(join(tmpdir(), 'helmet-rough-'));
+  const byTexture: Map<Texture, Map<number, Material[]>> = new Map<Texture, Map<number, Material[]>>();
+  for (const material of document.getRoot().listMaterials()) {
+    if (maxMetallic !== undefined) material.setMetallicFactor(Math.min(material.getMetallicFactor(), maxMetallic));
+    if (minRoughness === undefined || minRoughness <= 0) continue;
+    const effectiveFactor: number = Math.max(material.getRoughnessFactor(), minRoughness);
+    material.setRoughnessFactor(effectiveFactor);
+    const mr: Texture | null = material.getMetallicRoughnessTexture();
+    if (mr === null || mr.getImage() === null) continue;
+    const requiredGreen: number = Math.min(255, Math.max(0, Math.ceil((minRoughness / effectiveFactor) * 255)));
+    if (requiredGreen <= 0) continue;
+    let groups: Map<number, Material[]> | undefined = byTexture.get(mr);
+    if (groups === undefined) {
+      groups = new Map<number, Material[]>();
+      byTexture.set(mr, groups);
+    }
+    const bucket: Material[] = groups.get(requiredGreen) ?? [];
+    bucket.push(material);
+    groups.set(requiredGreen, bucket);
+  }
+  let index: number = 0;
+  for (const [mr, groups] of byTexture) {
+    const image: Uint8Array | null = mr.getImage();
+    if (image === null) continue;
+    const split: boolean = groups.size > 1;
+    for (const [floorByte, materials] of groups) {
+      const source: string = join(folder, `${index}.src`);
+      const target: string = join(folder, `${index}.png`);
+      index += 1;
+      writeFileSync(source, image);
+      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', source, '-vf', `lutrgb=g='max(val,${floorByte})'`, target]);
+      const clamped: Uint8Array = new Uint8Array(readFileSync(target));
+      if (!split) {
+        mr.setImage(clamped);
+        mr.setMimeType('image/png');
+      } else {
+        const copy: Texture = document.createTexture(mr.getName()).setImage(clamped).setMimeType('image/png');
+        for (const material of materials) material.setMetallicRoughnessTexture(copy);
+      }
+    }
+  }
+}
+
 function reshapeFace(document: Document, face: FacePlan, body: Body): void {
   const primitives: Primitive[] = meshNodesOf(document).flatMap((node: Node): Primitive[] => node.getMesh()?.listPrimitives() ?? []);
   const box: Box3 = new Box3().setFromPoints(primitives.flatMap(positionsOf));
@@ -506,12 +555,14 @@ async function partFor(io: NodeIO, folder: string, part: PartPlan, body: Body, j
   bakeInto(document, new Matrix4().makeScale(stretch[0], stretch[1], stretch[2]).multiply(turn));
   desaturate(document, part.saturation);
   finished(document, part.finish);
+  clampReflectance(document, over.minRoughness, over.maxMetallic);
   for (const node of meshNodesOf(document)) node.setMatrix(new Matrix4().toArray());
   if (over.preCut !== undefined) preTrimDocument(document, over.preCut);
   const goal: FitGoal = { anchor: part.anchor, clearance, crown, forward: forward * body.facing, lift, lowest: BUILD.lowest, highest: BUILD.highest * widen, steps: BUILD.steps };
   const stride: number = Math.max(BUILD.every, Math.ceil(body.points.length / BUILD.maxHeadSamples));
   const head: HeadShape = headShape(body.points, body.joint + cut, stride);
-  const placed: Placement = fitHelmet(over.preCut !== undefined ? indexedShapeOf(document) : shapeOf(document), head, goal);
+  const shape: HelmetShape = over.preCut !== undefined ? indexedShapeOf(document) : shapeOf(document);
+  const placed: Placement = fitHelmet(shape, head, goal);
   report.push(`  ${label}: scale ${placed.scale.toFixed(4)}, ${(placed.clearance * 1000).toFixed(1)} mm clear over ${placed.covered} of ${head.points.length} head points`);
   if (placed.covered > 0 && placed.clearance < BUILD.leastClearance) throw new Error(`${label} is only ${(placed.clearance * 1000).toFixed(1)} mm off the head`);
   const place: Matrix4 = new Matrix4().makeTranslation(placed.offset.x + shift[0], placed.offset.y + shift[1], placed.offset.z + shift[2] * body.facing).multiply(new Matrix4().makeScale(placed.scale, placed.scale, placed.scale));

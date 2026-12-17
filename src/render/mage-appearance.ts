@@ -34,6 +34,7 @@ const DESIGNS: Readonly<Record<Exclude<MageLookId, 'ember'>, MageDesign>> = {
 };
 
 const MORPHS: readonly MageHair[] = ['MageHairSwept', 'MageHairCollar'];
+const HELM_MORPH: string = 'MageHairHelm';
 const MAP: string = '#include <map_fragment>';
 const SHADER_HEADER: string = [
   'uniform float uMageDyed;',
@@ -87,6 +88,7 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
   const trim: IUniform<Color> = { value: new Color() };
   const uniforms = { uMageDyed: enabled, uMageHairShade: hairShade, uMageHairLight: hairLight, uMageClothShade: clothShade, uMageClothLight: clothLight, uMageTrim: trim };
   const morphs: MorphControl[] = [];
+  const helmMorphs: { readonly influences: number[]; readonly index: number }[] = [];
   const dyed: WeakSet<MeshStandardMaterial> = new WeakSet();
   const dye = (entry: MeshStandardMaterial): void => {
     if (dyed.has(entry)) return;
@@ -115,10 +117,24 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
         const index: number | undefined = targets[name];
         if (index !== undefined) morphs.push({ name, influences: weights, index });
       }
+      const helmIndex: number | undefined = targets[HELM_MORPH];
+      if (helmIndex !== undefined) helmMorphs.push({ influences: weights, index: helmIndex });
     }
     const materials: readonly unknown[] = Array.isArray(node.material) ? node.material : [node.material];
     for (const entry of materials) if (entry instanceof MeshStandardMaterial) dye(entry);
   });
+  let activeHair: MageHair | null = null;
+  let hairCovered: boolean = false;
+  const syncHair = (): void => {
+    if (helmMorphs.length > 0) {
+      if (hair !== undefined) hair.visible = true;
+      for (const { influences, index } of helmMorphs) influences[index] = Number(hairCovered);
+      for (const { name, influences, index } of morphs) influences[index] = hairCovered ? 0 : Number(activeHair === name);
+    } else {
+      if (hair !== undefined) hair.visible = !hairCovered;
+      for (const { name, influences, index } of morphs) influences[index] = Number(activeHair === name);
+    }
+  };
   const set = (next?: HeroAppearance): void => {
     const id: MageLookId = mageLook(next?.mageLook).id;
     const design: MageDesign | undefined = id === 'ember' ? undefined : DESIGNS[id];
@@ -131,16 +147,16 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
       clothLight.value.set(highCloth);
       trim.value.set(trimColor);
     }
-    for (const { name, influences, index } of morphs) {
-      influences[index] = Number(design?.hair === name);
-    }
+    activeHair = design?.hair ?? null;
+    syncHair();
   };
   set(appearance);
   return {
     dye,
     set,
     setHairCovered(covered: boolean): void {
-      if (hair !== undefined) hair.visible = !covered;
+      hairCovered = covered;
+      syncHair();
     },
   };
 }

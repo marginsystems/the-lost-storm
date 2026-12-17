@@ -19,7 +19,7 @@
         "cut": -0.06,
         "floor": null,
         "stretch": [
-          1.0,
+          1,
           0.7,
           1.25
         ],
@@ -30,18 +30,21 @@
         ],
         "frames": {
           "mage": {
-            "clearance": 0.002,
-            "crown": 0.002,
+            "clearance": 0.0015,
+            "crown": 0.0015,
+            "forward": 0.012,
             "stretch": [
-              1.0,
+              1.02,
               0.72,
-              1.06
+              1.04
             ],
             "shift": [
               0,
-              -0.004,
-              0.002
-            ]
+              0,
+              0
+            ],
+            "minRoughness": 0.58,
+            "maxMetallic": 0.78
           }
         },
         "finish": null
@@ -79,19 +82,17 @@
         ],
         "frames": {
           "mage": {
-            "clearance": 0.0025,
-            "crown": 0.005,
+            "clearance": 0.002,
+            "crown": 0.002,
+            "forward": -0.01,
             "floor": -0.032,
             "stretch": [
-              1.0,
-              0.80,
-              0.92
+              1.04,
+              0.76,
+              0.96
             ],
-            "shift": [
-              0,
-              -0.002,
-              0.005
-            ]
+            "minRoughness": 0.58,
+            "maxMetallic": 0.78
           }
         },
         "finish": null
@@ -129,19 +130,16 @@
         ],
         "frames": {
           "mage": {
-            "clearance": 0.0025,
-            "crown": 0.0025,
+            "clearance": 0.002,
+            "crown": 0.002,
             "floor": -0.032,
             "stretch": [
-              1.0,
-              0.72,
-              0.90
+              1.05,
+              0.75,
+              0.96
             ],
-            "shift": [
-              0,
-              -0.004,
-              0.004
-            ]
+            "minRoughness": 0.58,
+            "maxMetallic": 0.78
           }
         },
         "finish": null
@@ -181,19 +179,16 @@
           "mage": {
             "clearance": 0.002,
             "crown": 0.002,
-            "forward": 0.002,
+            "forward": -0.005,
             "cut": 0.045,
             "floor": -0.032,
             "stretch": [
-              0.92,
-              0.72,
-              0.84
+              1.04,
+              0.68,
+              0.88
             ],
-            "shift": [
-              0,
-              -0.006,
-              0.002
-            ]
+            "minRoughness": 0.58,
+            "maxMetallic": 0.78
           }
         },
         "finish": null
@@ -231,22 +226,19 @@
         ],
         "frames": {
           "mage": {
-            "clearance": 0.0025,
-            "crown": 0.005,
-            "forward": -0.008,
+            "clearance": 0.002,
+            "crown": 0.002,
+            "forward": 0.008,
             "cut": 0.068,
             "preCut": 0.39,
             "floor": -0.005,
             "stretch": [
-              1.0,
-              0.78,
-              0.90
+              1.04,
+              0.7,
+              0.9
             ],
-            "shift": [
-              0,
-              -0.018,
-              0.018
-            ]
+            "minRoughness": 0.64,
+            "maxMetallic": 0.7
           }
         },
         "finish": null
@@ -284,19 +276,17 @@
         ],
         "frames": {
           "mage": {
-            "clearance": 0.0025,
-            "crown": 0.005,
+            "clearance": 0.002,
+            "crown": 0.012,
+            "forward": 0.004,
             "floor": -0.032,
             "stretch": [
-              1.0,
-              0.76,
-              0.96
+              1.08,
+              0.78,
+              1
             ],
-            "shift": [
-              0,
-              0.004,
-              0.004
-            ]
+            "minRoughness": 0.58,
+            "maxMetallic": 0.78
           }
         },
         "finish": null
@@ -334,22 +324,19 @@
         ],
         "frames": {
           "mage": {
-            "clearance": 0.0025,
-            "crown": 0.004,
+            "clearance": 0.002,
+            "crown": 0.002,
             "forward": 0.038,
             "cut": 0.045,
             "preCut": 0.41,
             "floor": -0.008,
             "stretch": [
-              1.0,
-              0.84,
-              0.84
+              0.88,
+              0.72,
+              0.92
             ],
-            "shift": [
-              0,
-              -0.023,
-              0.012
-            ]
+            "minRoughness": 0.58,
+            "maxMetallic": 0.78
           }
         },
         "finish": null
@@ -387,18 +374,15 @@
         ],
         "frames": {
           "mage": {
-            "clearance": 0.002,
-            "crown": 0.002,
+            "clearance": 0.0015,
+            "crown": 0.0015,
             "stretch": [
-              0.96,
-              0.84,
-              0.94
+              1.02,
+              0.8,
+              0.98
             ],
-            "shift": [
-              0,
-              0.002,
-              0.001
-            ]
+            "minRoughness": 0.58,
+            "maxMetallic": 0.78
           }
         },
         "finish": null
@@ -436,23 +420,25 @@
         ],
         "frames": {
           "mage": {
-            "clearance": 0.0025,
-            "crown": 0.005,
+            "clearance": 0.002,
+            "crown": 0.002,
+            "forward": 0.004,
             "floor": -0.032,
             "stretch": [
-              1.0,
+              1.04,
               0.76,
-              0.96
+              0.98
             ],
-            "shift": [
-              0,
-              0.002,
-              0.005
-            ]
+            "minRoughness": 0.58,
+            "maxMetallic": 0.78
           }
         },
         "finish": {
-          "colour": [0.66, 0.75, 0.85],
+          "colour": [
+            0.66,
+            0.75,
+            0.85
+          ],
           "metallic": 0.62,
           "roughness": 1,
           "keepMaps": true
@@ -494,15 +480,12 @@
             "clearance": 0.002,
             "crown": 0.002,
             "stretch": [
-              1.0,
-              0.84,
-              0.95
+              1.05,
+              0.78,
+              0.98
             ],
-            "shift": [
-              0,
-              -0.004,
-              0.002
-            ]
+            "minRoughness": 0.58,
+            "maxMetallic": 0.78
           }
         },
         "finish": null
@@ -542,16 +525,19 @@
           "mage": {
             "clearance": 0.002,
             "crown": 0.002,
+            "forward": -0.01,
             "stretch": [
-              0.94,
-              0.78,
-              0.94
+              0.98,
+              0.74,
+              0.96
             ],
             "shift": [
               0,
-              -0.006,
-              -0.004
-            ]
+              0,
+              0
+            ],
+            "minRoughness": 0.6,
+            "maxMetallic": 0.78
           }
         },
         "finish": null
@@ -600,16 +586,14 @@
           "mage": {
             "clearance": 0.002,
             "crown": 0.002,
+            "forward": 0.016,
             "stretch": [
-              0.96,
-              0.78,
-              0.96
+              1.04,
+              0.77,
+              0.98
             ],
-            "shift": [
-              0,
-              -0.012,
-              0.003
-            ]
+            "minRoughness": 0.58,
+            "maxMetallic": 0.78
           }
         },
         "finish": {
@@ -651,16 +635,19 @@
         "frames": {
           "mage": {
             "clearance": 0.004,
+            "forward": 0.008,
             "stretch": [
-              0.90,
-              0.78,
-              0.90
+              0.94,
+              0.76,
+              0.94
             ],
             "shift": [
               0,
-              -0.002,
-              0.003
-            ]
+              0,
+              0
+            ],
+            "minRoughness": 0.58,
+            "maxMetallic": 0.78
           }
         },
         "finish": {

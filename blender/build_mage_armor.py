@@ -804,56 +804,56 @@ def build_pauldron(bm: bmesh.types.BMesh, side: float, lames: int, scale: float 
             add_shell_grid(bm, grid, 0.0045 if not rim_only else 0.004)
 
 
-def build_tasset(bm: bmesh.types.BMesh, side: float, front_angle: float, width_deg: float, z_top: float, z_bot: float, rx_top: float, rx_bot: float, ry_top: float, ry_bot: float, thick: float, cy: float = 0.006, rim_only: bool = False) -> None:
-    nr, nc = 8, 12
+def smooth_region(obj: Object, z_min: float, z_max: float, passes: int = 2, factor: float = 0.45) -> None:
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.verts.ensure_lookup_table()
+    for _ in range(passes):
+        next_pos: dict[int, Vector] = {}
+        for v in bm.verts:
+            if not (z_min <= v.co.z <= z_max):
+                continue
+            neighbors = [e.other_vert(v).co for e in v.link_edges if (z_min - 0.02) <= e.other_vert(v).co.z <= (z_max + 0.02)]
+            if len(neighbors) < 3:
+                continue
+            avg = Vector((0.0, 0.0, 0.0))
+            for n in neighbors:
+                avg += n
+            avg /= len(neighbors)
+            next_pos[v.index] = v.co.lerp(avg, factor)
+        for idx, co in next_pos.items():
+            bm.verts[idx].co = co
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
+def build_split_robe_skirt(bm: bmesh.types.BMesh, z_top: float, z_bot: float, open_front_rad: float, flare: float, thick: float, trim_band: bool = False, pleats: int = 10, pleat_amp: float = 0.0032) -> None:
+    nr, nc = 16, 48
     grid: list[list[Vector]] = []
     for ir in range(nr):
         vr = ir / (nr - 1)
-        if rim_only and vr < 0.82:
+        if trim_band and vr < 0.90:
             continue
         z = z_top + (z_bot - z_top) * vr
-        swell = math.sin(min(1.0, vr * 1.9) * math.pi * 0.5)
-        rx = rx_top + (rx_bot - rx_top) * swell + 0.004 * math.sin(vr * math.pi)
-        ry = ry_top + (ry_bot - ry_top) * swell + 0.005 * math.sin(vr * math.pi)
-        if rim_only:
-            rx += 0.0035
-            ry += 0.0035
-        row: list[Vector] = []
-        for ic in range(nc):
-            vc = ic / (nc - 1)
-            ang = math.radians(side * (front_angle + (vc - 0.5) * width_deg))
-            x = rx * math.sin(ang)
-            y = cy - ry * math.cos(ang)
-            row.append(Vector((x, y, z)))
-        grid.append(row)
-    if len(grid) >= 2:
-        add_shell_grid(bm, grid, thick)
-
-
-def build_split_robe_skirt(bm: bmesh.types.BMesh, z_top: float, z_bot: float, open_front_rad: float, flare: float, thick: float, trim_band: bool = False) -> None:
-    nr, nc = 12, 34
-    grid: list[list[Vector]] = []
-    for ir in range(nr):
-        vr = ir / (nr - 1)
-        if trim_band and vr < 0.87:
-            continue
-        z = z_top + (z_bot - z_top) * vr
-        hip_swell = math.sin(min(1.0, vr * 2.8) * math.pi * 0.5)
-        rx = 0.128 + 0.036 * hip_swell + flare * vr
-        ryf = 0.098 + 0.016 * hip_swell + flare * 0.45 * vr
-        ryb = 0.094 + 0.032 * hip_swell + flare * 0.78 * vr
+        hip_swell = math.sin(min(1.0, vr * 2.4) * math.pi * 0.5)
+        rx = 0.120 + 0.036 * hip_swell + flare * (vr ** 1.15)
+        ryf = 0.090 + 0.016 * hip_swell + flare * 0.42 * (vr ** 1.15)
+        ryb = 0.088 + 0.034 * hip_swell + flare * 0.72 * (vr ** 1.15)
         if trim_band:
-            rx += 0.003
-            ryf += 0.003
-            ryb += 0.003
-        cy = 0.006 + 0.008 * vr
-        a0 = open_front_rad * (0.72 + 0.48 * vr)
+            rx += 0.0024
+            ryf += 0.0024
+            ryb += 0.0024
+        cy = 0.005 + 0.007 * vr
+        a0 = open_front_rad * (0.45 + 0.75 * vr)
         a1 = math.tau - a0
         row: list[Vector] = []
         for ic in range(nc):
             vc = ic / (nc - 1)
             a = a0 + (a1 - a0) * vc
-            pleat = 0.004 * math.sin(vc * math.pi * 8.0) * vr
+            edge_fade = math.sin(min(1.0, vc * 6.0) * math.pi * 0.5) * math.sin(min(1.0, (1.0 - vc) * 6.0) * math.pi * 0.5)
+            pleat = pleat_amp * math.sin(vc * math.pi * float(pleats)) * (vr ** 0.85) * edge_fade
             s = math.sin(a)
             c = math.cos(a)
             ry = ryf if c >= 0.0 else ryb
@@ -1110,20 +1110,24 @@ def main() -> None:
         body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0040, armhole_dip=0.026,
     )
     build_halter_straps(bm_rb, body_bvh)
-    build_split_robe_skirt(bm_rb, 0.945, 0.56, 0.44, 0.088, 0.0045, trim_band=False)
+    build_split_robe_skirt(bm_rb, 0.942, 0.56, 0.40, 0.072, 0.0024, trim_band=False, pleats=12, pleat_amp=0.0034)
     robe_body = create_object("Mage_Robe_Body", bm_rb, mat_cloth, arm)
-    push_outside_obstacles(robe_body, leg_obstacles, 0.014, 0.54, 1.04)
+    push_outside_obstacles(robe_body, leg_obstacles, 0.009, 0.54, 0.96)
+    smooth_region(robe_body, 0.55, 0.93, passes=2, factor=0.4)
+    push_outside_obstacles(robe_body, leg_obstacles, 0.008, 0.54, 0.96)
     transfer_weights(robe_body, all_torso_srcs, arm)
     exported.append(robe_body)
 
     bm_rt = bmesh.new()
     build_cutout_trim(bm_rt, robe_rim, robe_top, radius=0.0038, extra_out=0.0008, wrap_top=True)
-    build_waist_stole_tails(bm_rt, z_top=0.945, z_bot=0.60, flare=0.072)
+    build_waist_stole_tails(bm_rt, z_top=0.945, z_bot=0.60, flare=0.064)
     build_belt(bm_rt, 0.918, 0.960, 0.118, 0.098, 0.088, 0.0065, cy=0.002)
     build_box(bm_rt, Vector((0.0, -0.104, 0.939)), (0.032, 0.012, 0.038))
-    build_split_robe_skirt(bm_rt, 0.945, 0.56, 0.44, 0.088, 0.005, trim_band=True)
+    build_split_robe_skirt(bm_rt, 0.942, 0.56, 0.40, 0.072, 0.0022, trim_band=True, pleats=12, pleat_amp=0.0034)
     robe_trim = create_object("Mage_Robe_Trim", bm_rt, mat_trim, arm)
     push_outside_obstacles(robe_trim, [robe_body, ml_obj], 0.0032, 0.54, 1.04)
+    smooth_region(robe_trim, 0.55, 0.64, passes=2, factor=0.35)
+    push_outside_obstacles(robe_trim, [robe_body], 0.0028, 0.54, 0.65)
     transfer_weights(robe_trim, all_torso_srcs, arm)
     exported.append(robe_trim)
 
@@ -1133,21 +1137,25 @@ def main() -> None:
         cutout=("sweetheart", 1.095, 0.30, 0.96), shell_thick=0.0038,
         body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0038, armhole_dip=0.024,
     )
-    build_split_robe_skirt(bm_rgb, 0.945, 0.56, 0.50, 0.094, 0.0045, trim_band=False)
+    build_split_robe_skirt(bm_rgb, 0.942, 0.56, 0.44, 0.078, 0.0024, trim_band=False, pleats=12, pleat_amp=0.0034)
     gala_body = create_object("Mage_Robe_Gala_Body", bm_rgb, mat_cloth, arm)
-    push_outside_obstacles(gala_body, leg_obstacles, 0.014, 0.54, 1.04)
+    push_outside_obstacles(gala_body, leg_obstacles, 0.009, 0.54, 0.96)
+    smooth_region(gala_body, 0.55, 0.93, passes=2, factor=0.4)
+    push_outside_obstacles(gala_body, leg_obstacles, 0.008, 0.54, 0.96)
     transfer_weights(gala_body, all_torso_srcs, arm)
     exported.append(gala_body)
 
     bm_rgt = bmesh.new()
     build_cutout_trim(bm_rgt, gala_rim, gala_top, radius=0.0040, extra_out=0.0010, wrap_top=True)
     build_choker(bm_rgt, z_mid=1.284, half_h=0.0052, rx=0.0275, ry=0.0255, cy=0.024, thick=0.0032, pendant=True)
-    build_waist_stole_tails(bm_rgt, z_top=0.945, z_bot=0.58, flare=0.080)
+    build_waist_stole_tails(bm_rgt, z_top=0.945, z_bot=0.58, flare=0.072)
     build_belt(bm_rgt, 0.918, 0.960, 0.118, 0.098, 0.088, 0.0065, cy=0.002)
     build_box(bm_rgt, Vector((0.0, -0.104, 0.939)), (0.032, 0.012, 0.038))
-    build_split_robe_skirt(bm_rgt, 0.945, 0.56, 0.50, 0.094, 0.005, trim_band=True)
+    build_split_robe_skirt(bm_rgt, 0.942, 0.56, 0.44, 0.078, 0.0022, trim_band=True, pleats=12, pleat_amp=0.0034)
     gala_trim = create_object("Mage_Robe_Gala_Trim", bm_rgt, mat_trim, arm)
     push_outside_obstacles(gala_trim, [gala_body, ml_obj], 0.0032, 0.54, 1.04)
+    smooth_region(gala_trim, 0.55, 0.64, passes=2, factor=0.35)
+    push_outside_obstacles(gala_trim, [gala_body], 0.0028, 0.54, 0.65)
     transfer_weights(gala_trim, all_torso_srcs, arm)
     exported.append(gala_trim)
 
@@ -1157,11 +1165,13 @@ def main() -> None:
         cutout=("sweetheart", 1.102, 0.25, 0.78), shell_thick=0.0040,
         body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0030, armhole_dip=0.024,
     )
-    build_split_robe_skirt(bm_lb, 0.940, 0.74, 0.52, 0.048, 0.005, trim_band=False)
+    build_split_robe_skirt(bm_lb, 0.938, 0.72, 0.46, 0.044, 0.0028, trim_band=False, pleats=10, pleat_amp=0.0026)
     for side in (1.0, -1.0):
         build_pauldron(bm_lb, side, lames=1, scale=0.88, rim_only=False)
     lth_body = create_object("Mage_Leather_Body", bm_lb, mat_leather, arm)
-    push_outside_obstacles(lth_body, leg_obstacles, 0.014, 0.70, 1.04)
+    push_outside_obstacles(lth_body, leg_obstacles, 0.009, 0.70, 0.96)
+    smooth_region(lth_body, 0.71, 0.92, passes=2, factor=0.4)
+    push_outside_obstacles(lth_body, leg_obstacles, 0.008, 0.70, 0.96)
     transfer_weights(lth_body, all_torso_srcs, arm)
     exported.append(lth_body)
 
@@ -1183,9 +1193,11 @@ def main() -> None:
         cutout=("plunge_v", 1.094, 0.31, 0.92), shell_thick=0.0040,
         body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0028, armhole_dip=0.026,
     )
-    build_split_robe_skirt(bm_lob, 0.940, 0.74, 0.56, 0.052, 0.005, trim_band=False)
+    build_split_robe_skirt(bm_lob, 0.938, 0.72, 0.50, 0.046, 0.0028, trim_band=False, pleats=10, pleat_amp=0.0026)
     lopen_body = create_object("Mage_Leather_Open_Body", bm_lob, mat_leather, arm)
-    push_outside_obstacles(lopen_body, leg_obstacles, 0.014, 0.70, 1.04)
+    push_outside_obstacles(lopen_body, leg_obstacles, 0.009, 0.70, 0.96)
+    smooth_region(lopen_body, 0.71, 0.92, passes=2, factor=0.4)
+    push_outside_obstacles(lopen_body, leg_obstacles, 0.008, 0.70, 0.96)
     transfer_weights(lopen_body, all_torso_srcs, arm)
     exported.append(lopen_body)
 
@@ -1209,9 +1221,11 @@ def main() -> None:
         body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0032, armhole_dip=0.016, keyhole_bridge_h=0.014,
     )
     build_shoulder_sleeves(bm_mb, 0.0045, bare_collar=True)
-    build_split_robe_skirt(bm_mb, 0.938, 0.72, 0.36, 0.052, 0.0055, trim_band=False)
+    build_split_robe_skirt(bm_mb, 0.936, 0.70, 0.34, 0.048, 0.0030, trim_band=False, pleats=10, pleat_amp=0.0028)
     mail_body = create_object("Mage_Mail_Body", bm_mb, mat_mail, arm)
-    push_outside_obstacles(mail_body, leg_obstacles, 0.014, 0.68, 1.04)
+    push_outside_obstacles(mail_body, leg_obstacles, 0.009, 0.68, 0.96)
+    smooth_region(mail_body, 0.69, 0.92, passes=2, factor=0.4)
+    push_outside_obstacles(mail_body, leg_obstacles, 0.008, 0.68, 0.96)
     transfer_weights(mail_body, all_torso_srcs, arm)
     exported.append(mail_body)
 
@@ -1261,7 +1275,6 @@ def main() -> None:
     transfer_weights(plate_cuirass, all_torso_srcs, arm)
 
     plate_parts: list[Object] = [plate_cuirass]
-    plate_tassets: list[Object] = []
     for side, sfx in ((1.0, "L"), (-1.0, "R")):
         bm_pp = bmesh.new()
         build_pauldron(bm_pp, side, lames=3, scale=1.04, rim_only=False)
@@ -1269,21 +1282,14 @@ def main() -> None:
         bind_bone_blend(pp, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.72 if abs(co.x) > 0.135 else 0.38), (f"DEF-shoulder.{s}", 0.28 if abs(co.x) > 0.135 else 0.62)])
         plate_parts.append(pp)
 
-        bm_pt = bmesh.new()
-        build_tasset(bm_pt, side, front_angle=44.0, width_deg=66.0, z_top=0.930, z_bot=0.755, rx_top=0.132, rx_bot=0.160, ry_top=0.098, ry_bot=0.116, thick=0.0055, cy=0.006, rim_only=False)
-        pt = create_object(f"Plate_Tasset_{sfx}", bm_pt, mat_plate, arm)
-        push_outside_obstacles(pt, leg_obstacles, 0.013, 0.72, 0.96)
-        transfer_weights(pt, hip_weight_srcs, arm)
-        plate_parts.append(pt)
-        plate_tassets.append(pt)
-
-        bm_rtas = bmesh.new()
-        build_tasset(bm_rtas, side, front_angle=146.0, width_deg=62.0, z_top=0.930, z_bot=0.775, rx_top=0.130, rx_bot=0.156, ry_top=0.100, ry_bot=0.122, thick=0.0055, cy=0.006, rim_only=False)
-        rtas = create_object(f"Plate_Rear_Tasset_{sfx}", bm_rtas, mat_plate, arm)
-        push_outside_obstacles(rtas, leg_obstacles, 0.013, 0.74, 0.96)
-        transfer_weights(rtas, hip_weight_srcs, arm)
-        plate_parts.append(rtas)
-        plate_tassets.append(rtas)
+    bm_psk = bmesh.new()
+    build_split_robe_skirt(bm_psk, 0.934, 0.65, 0.30, 0.060, 0.0024, trim_band=False, pleats=12, pleat_amp=0.0036)
+    plate_skirt = create_object("Mage_Plate_Skirt", bm_psk, mat_cloth, arm)
+    push_outside_obstacles(plate_skirt, leg_obstacles, 0.009, 0.63, 0.95)
+    smooth_region(plate_skirt, 0.64, 0.92, passes=2, factor=0.4)
+    push_outside_obstacles(plate_skirt, leg_obstacles, 0.008, 0.63, 0.95)
+    transfer_weights(plate_skirt, hip_weight_srcs, arm)
+    exported.append(plate_skirt)
 
     trim_parts: list[Object] = []
     bm_tc = bmesh.new()
@@ -1300,19 +1306,14 @@ def main() -> None:
         bind_bone_blend(pr, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.72 if abs(co.x) > 0.135 else 0.38), (f"DEF-shoulder.{s}", 0.28 if abs(co.x) > 0.135 else 0.62)])
         trim_parts.append(pr)
 
-        bm_tr = bmesh.new()
-        build_tasset(bm_tr, side, front_angle=44.0, width_deg=66.0, z_top=0.930, z_bot=0.755, rx_top=0.132, rx_bot=0.160, ry_top=0.098, ry_bot=0.116, thick=0.0045, cy=0.006, rim_only=True)
-        tr = create_object(f"Plate_Tasset_Rim_{sfx}", bm_tr, mat_trim, arm)
-        push_outside_obstacles(tr, plate_tassets, 0.003, 0.72, 0.96)
-        transfer_weights(tr, hip_weight_srcs, arm)
-        trim_parts.append(tr)
-
-        bm_rtr = bmesh.new()
-        build_tasset(bm_rtr, side, front_angle=146.0, width_deg=62.0, z_top=0.930, z_bot=0.775, rx_top=0.130, rx_bot=0.156, ry_top=0.100, ry_bot=0.122, thick=0.0045, cy=0.006, rim_only=True)
-        rtr = create_object(f"Plate_Rear_Tasset_Rim_{sfx}", bm_rtr, mat_trim, arm)
-        push_outside_obstacles(rtr, plate_tassets, 0.003, 0.74, 0.96)
-        transfer_weights(rtr, hip_weight_srcs, arm)
-        trim_parts.append(rtr)
+    bm_ptr = bmesh.new()
+    build_split_robe_skirt(bm_ptr, 0.934, 0.65, 0.30, 0.060, 0.0024, trim_band=True, pleats=12, pleat_amp=0.0036)
+    ptr_obj = create_object("Plate_Skirt_Trim", bm_ptr, mat_trim, arm)
+    push_outside_obstacles(ptr_obj, [plate_skirt, ml_obj], 0.0032, 0.63, 0.95)
+    smooth_region(ptr_obj, 0.64, 0.72, passes=2, factor=0.35)
+    push_outside_obstacles(ptr_obj, [plate_skirt], 0.0028, 0.63, 0.73)
+    transfer_weights(ptr_obj, hip_weight_srcs, arm)
+    trim_parts.append(ptr_obj)
 
     exported.append(join_objects(plate_parts, "Mage_Plate_Armor", arm))
     exported.append(join_objects(trim_parts, "Mage_Plate_Trim", arm))
@@ -1340,7 +1341,6 @@ def main() -> None:
     transfer_weights(royal_cuirass, all_torso_srcs, arm)
 
     royal_parts: list[Object] = [royal_cuirass]
-    royal_tassets: list[Object] = []
     for side, sfx in ((1.0, "L"), (-1.0, "R")):
         bm_rpp = bmesh.new()
         build_pauldron(bm_rpp, side, lames=3, scale=1.04, rim_only=False)
@@ -1348,21 +1348,14 @@ def main() -> None:
         bind_bone_blend(rpp, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.72 if abs(co.x) > 0.135 else 0.38), (f"DEF-shoulder.{s}", 0.28 if abs(co.x) > 0.135 else 0.62)])
         royal_parts.append(rpp)
 
-        bm_rpt = bmesh.new()
-        build_tasset(bm_rpt, side, front_angle=44.0, width_deg=66.0, z_top=0.930, z_bot=0.755, rx_top=0.132, rx_bot=0.160, ry_top=0.098, ry_bot=0.116, thick=0.0055, cy=0.006, rim_only=False)
-        rpt = create_object(f"Royal_Plate_Tasset_{sfx}", bm_rpt, mat_plate, arm)
-        push_outside_obstacles(rpt, leg_obstacles, 0.013, 0.72, 0.96)
-        transfer_weights(rpt, hip_weight_srcs, arm)
-        royal_parts.append(rpt)
-        royal_tassets.append(rpt)
-
-        bm_rrtas = bmesh.new()
-        build_tasset(bm_rrtas, side, front_angle=146.0, width_deg=62.0, z_top=0.930, z_bot=0.775, rx_top=0.130, rx_bot=0.156, ry_top=0.100, ry_bot=0.122, thick=0.0055, cy=0.006, rim_only=False)
-        rrtas = create_object(f"Royal_Plate_Rear_Tasset_{sfx}", bm_rrtas, mat_plate, arm)
-        push_outside_obstacles(rrtas, leg_obstacles, 0.013, 0.74, 0.96)
-        transfer_weights(rrtas, hip_weight_srcs, arm)
-        royal_parts.append(rrtas)
-        royal_tassets.append(rrtas)
+    bm_rpsk = bmesh.new()
+    build_split_robe_skirt(bm_rpsk, 0.934, 0.63, 0.32, 0.066, 0.0024, trim_band=False, pleats=14, pleat_amp=0.0038)
+    royal_skirt = create_object("Mage_Plate_Royal_Skirt", bm_rpsk, mat_cloth, arm)
+    push_outside_obstacles(royal_skirt, leg_obstacles, 0.009, 0.61, 0.95)
+    smooth_region(royal_skirt, 0.62, 0.92, passes=2, factor=0.4)
+    push_outside_obstacles(royal_skirt, leg_obstacles, 0.008, 0.61, 0.95)
+    transfer_weights(royal_skirt, hip_weight_srcs, arm)
+    exported.append(royal_skirt)
 
     royal_trims: list[Object] = []
     bm_rtc = bmesh.new()
@@ -1380,19 +1373,14 @@ def main() -> None:
         bind_bone_blend(rpr, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.72 if abs(co.x) > 0.135 else 0.38), (f"DEF-shoulder.{s}", 0.28 if abs(co.x) > 0.135 else 0.62)])
         royal_trims.append(rpr)
 
-        bm_rtr_f = bmesh.new()
-        build_tasset(bm_rtr_f, side, front_angle=44.0, width_deg=66.0, z_top=0.930, z_bot=0.755, rx_top=0.132, rx_bot=0.160, ry_top=0.098, ry_bot=0.116, thick=0.0045, cy=0.006, rim_only=True)
-        rtr_f = create_object(f"Royal_Plate_Tasset_Rim_{sfx}", bm_rtr_f, mat_trim, arm)
-        push_outside_obstacles(rtr_f, royal_tassets, 0.003, 0.72, 0.96)
-        transfer_weights(rtr_f, hip_weight_srcs, arm)
-        royal_trims.append(rtr_f)
-
-        bm_rtr_b = bmesh.new()
-        build_tasset(bm_rtr_b, side, front_angle=146.0, width_deg=62.0, z_top=0.930, z_bot=0.775, rx_top=0.130, rx_bot=0.156, ry_top=0.100, ry_bot=0.122, thick=0.0045, cy=0.006, rim_only=True)
-        rtr_b = create_object(f"Royal_Plate_Rear_Tasset_Rim_{sfx}", bm_rtr_b, mat_trim, arm)
-        push_outside_obstacles(rtr_b, royal_tassets, 0.003, 0.74, 0.96)
-        transfer_weights(rtr_b, hip_weight_srcs, arm)
-        royal_trims.append(rtr_b)
+    bm_rptr = bmesh.new()
+    build_split_robe_skirt(bm_rptr, 0.934, 0.63, 0.32, 0.066, 0.0024, trim_band=True, pleats=14, pleat_amp=0.0038)
+    rptr_obj = create_object("Royal_Plate_Skirt_Trim", bm_rptr, mat_trim, arm)
+    push_outside_obstacles(rptr_obj, [royal_skirt, ml_obj], 0.0032, 0.61, 0.95)
+    smooth_region(rptr_obj, 0.62, 0.70, passes=2, factor=0.35)
+    push_outside_obstacles(rptr_obj, [royal_skirt], 0.0028, 0.61, 0.71)
+    transfer_weights(rptr_obj, hip_weight_srcs, arm)
+    royal_trims.append(rptr_obj)
 
     exported.append(join_objects(royal_parts, "Mage_Plate_Royal_Armor", arm))
     exported.append(join_objects(royal_trims, "Mage_Plate_Royal_Trim", arm))
