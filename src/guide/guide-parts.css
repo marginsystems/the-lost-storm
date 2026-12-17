@@ -65,12 +65,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 11px 20px;
+  padding: 7px 14px;
+  min-height: 42px;
   border-radius: var(--r-md);
   background: var(--site-accent);
   color: var(--site-accent-fg);
   font-family: var(--ui-heading);
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 700;
   text-decoration: none;
   transition:
@@ -291,7 +292,8 @@
   }
 
   .guide-showcase-stage {
-    min-height: 280px;
+    width: 100%;
+    min-height: 0;
     aspect-ratio: 4 / 3;
   }
 }

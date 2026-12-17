@@ -74,7 +74,7 @@ export const SITE: SiteFacts = {
   name: 'The Lost Storm',
   alternateNames: ['Lost Storm', 'theloststorm.com'],
   language: 'en',
-  description: 'The Lost Storm is a free 3D hack-and-slash action RPG that runs in your browser: three voiced acts, a deep skill tree, and loot. No download, no account required.',
+  description: 'Play The Lost Storm, a free open-source 3D action RPG in your browser. Battle through three voiced acts, hunt legendary loot and build a hero. No download required.',
   genres: ['Action role-playing game', 'Hack and slash'],
   platform: 'Web browser',
   devices: ['Desktop computer', 'Mobile phone'],
@@ -88,7 +88,7 @@ export const SITE: SiteFacts = {
   manifestPath: '/site.webmanifest',
   publisher: { name: 'Mergestorm', url: 'https://mergestorm.ai' },
   screenshots: [
-    { path: '/landing/tree-1200.webp', width: 1200, height: 675, caption: 'The 1,280-place Skill Tree: five weapon paths spiral outward with an allocated build glowing across the Gathering Storm.' },
+    { path: '/landing/tree-1200.webp', width: 1200, height: 675, caption: 'The 1,283-place Skill Tree: five weapon paths spiral outward with an allocated build glowing across the Gathering Storm.' },
     { path: '/landing/hideout-1200.webp', width: 1200, height: 675, caption: 'The Hideout at night: roaring campfire flames, warm lanterns, wet reflective stone, the solid waypoint, and the Wardens.' },
   ],
   trailer: {

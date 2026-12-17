@@ -42,7 +42,7 @@ export const ANSWERS: readonly Answer[] = [
   },
   {
     question: 'Can I inspect my character and plan Skill Tree builds outside the game?',
-    answer: 'Yes. Open the Heroes & Skill Tree page on theloststorm.com/heroes/ to inspect your characters, equipped gear, and lifetime stats, look up any player on the live ladder, or plan and share routes across all 1,280 places on the Skill Tree.',
+    answer: 'Yes. Open the Heroes & Skill Tree page on theloststorm.com/heroes/ to inspect your characters, equipped gear, and lifetime stats, look up any player on the live ladder, or plan and share routes across all 1,283 places on the Skill Tree.',
     needsServer: true,
   },
   {

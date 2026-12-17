@@ -19,8 +19,8 @@
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>The Lost Storm · Free 3D action RPG in your browser</title>
-    <meta name="description" content="The Lost Storm is a free 3D hack-and-slash action RPG that runs in your browser: three voiced acts, a deep skill tree, and loot. No download, no account required." />
+    <title>The Lost Storm · Free open-source action RPG for your browser</title>
+    <meta name="description" content="Play The Lost Storm, a free open-source 3D action RPG in your browser. Battle through three voiced acts, hunt legendary loot and build a hero. No download required." />
     <meta name="theme-color" content="#171411" />
     <meta name="color-scheme" content="dark" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -35,21 +35,21 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="The Lost Storm" />
     <meta property="og:url" content="https://theloststorm.com/" />
-    <meta property="og:title" content="The Lost Storm · Free 3D action RPG in your browser" />
-    <meta property="og:description" content="The Lost Storm is a free 3D hack-and-slash action RPG that runs in your browser: three voiced acts, a deep skill tree, and loot. No download, no account required." />
+    <meta property="og:title" content="The Lost Storm · Free open-source action RPG for your browser" />
+    <meta property="og:description" content="Play The Lost Storm, a free open-source 3D action RPG in your browser. Battle through three voiced acts, hunt legendary loot and build a hero. No download required." />
     <meta property="og:image" content="https://theloststorm.com/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="The hero stands with a sword in a shaft of pale light in the mist, beside the words The Lost Storm." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="The Lost Storm · Free 3D action RPG in your browser" />
-    <meta name="twitter:description" content="The Lost Storm is a free 3D hack-and-slash action RPG that runs in your browser: three voiced acts, a deep skill tree, and loot. No download, no account required." />
+    <meta name="twitter:title" content="The Lost Storm · Free open-source action RPG for your browser" />
+    <meta name="twitter:description" content="Play The Lost Storm, a free open-source 3D action RPG in your browser. Battle through three voiced acts, hunt legendary loot and build a hero. No download required." />
     <meta name="twitter:image" content="https://theloststorm.com/og.jpg" />
     <meta name="twitter:image:alt" content="The hero stands with a sword in a shaft of pale light in the mist, beside the words The Lost Storm." />
     <script type="application/ld+json" data-ld="home"></script>
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2" />
-    <link rel="preload" as="image" type="image/avif" href="/landing/hero-man.avif" fetchpriority="high" />
+    <link rel="preload" as="image" type="image/webp" href="/landing/timekeepers.webp" fetchpriority="high" />
     <link rel="stylesheet" href="/src/landing/landing.css" />
     <link rel="stylesheet" href="/src/landing/socials.css" />
     <link rel="stylesheet" href="/src/landing/faq.css" />
@@ -62,25 +62,63 @@
         <div class="hero-body">
           <p class="kicker home-rise home-rise-1">
             <span class="kicker-dot" aria-hidden="true"></span>
-            Free in your browser<span class="alpha-tag">3 voiced acts<span data-server> · Co-op</span></span>
+            Open-source action RPG
           </p>
           <h1 class="home-rise home-rise-2">The Lost Storm</h1>
-          <p class="lede home-rise home-rise-3">A 3D hack-and-slash action RPG in your browser. Cut through storms<span data-server> solo or in live co-op</span>, chart a 1,280-place skill tree, and hunt loot across three voiced acts.</p>
+          <p class="lede home-rise home-rise-3">Fight through three voiced acts<span data-server> solo or in co-op</span>. Hunt legendary gear and carve your own path through a 1,283-node skill tree.</p>
           <div class="actions home-rise home-rise-4">
-            <a class="play" href="/play/">Play free</a>
-            <a class="play quiet" href="/heroes/">Heroes &amp; Skill Tree</a>
-            <a class="play quiet" data-link="discord">Join the Discord</a>
+            <a class="play" href="/play/">Play free <span aria-hidden="true">→</span></a>
+            <a class="watch" href="#gameplay"><span aria-hidden="true">▷</span> Watch gameplay</a>
           </div>
           <div class="hero-meta home-rise home-rise-5">
-            <p class="fine">Desktop or phone · No download · No account required<span data-server> · Invite a friend with one link</span></p>
+            <p class="fine">Play in your browser · No download or account needed</p>
             <p class="live-now" id="live-now" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><b id="live-now-count">0</b> playing now</p>
           </div>
         </div>
-        <div class="hero-stage home-rise home-rise-3" id="hero-stage" data-hero="man">
+
+      </div>
+    </header>
+
+    <main>
+      <section id="gameplay" class="played" aria-labelledby="played-title" data-reveal>
+        <h2 id="played-title" class="section-title">Gameplay</h2>
+        <div class="clips home-card-stagger">
+          <figure class="clip home-card">
+            <div class="clip-frame">
+              <video class="clip-video" muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-poster="/landing/fight-poster.webp" aria-label="In the rain-slicked Hall of Time, the Mage unleashes Standing Storm and Storm Bolt through a pack of echoes as crits rise.">
+                <source data-src="/landing/fight.webm" type="video/webm; codecs=av01.0.08M.08" />
+                <source data-src="/landing/fight.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <figcaption><b>The Hall of Time</b> Wet black stone, lantern fire, and storm lightning waking packs out of the mist.</figcaption>
+          </figure>
+          <figure class="clip home-card">
+            <div class="clip-frame">
+              <video class="clip-video" muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-poster="/landing/spin-poster.webp" aria-label="In the Lava Depths, a Wayfarer spins Firewheel through molten caverns, setting enemies and the floor ablaze.">
+                <source data-src="/landing/spin.webm" type="video/webm; codecs=av01.0.08M.08" />
+                <source data-src="/landing/spin.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <figcaption><b>The Lava Depths</b> Cleave reshaped into Firewheel: spin through glowing magma chambers and leave burning trails behind.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="meet" data-reveal>
+        <div>
+          <p class="kicker">Choose your hero</p>
+          <h2>Steel or lightning?</h2>
+          <p>Spin through a pack with the Wayfarer’s Firewheel or cast Standing Storm as the Mage. Switch heroes here to see who you’ll take into the Hall of Time.</p>
+          <div class="actions">
+            <a class="play" href="/heroes/">Heroes &amp; Skill Tree</a>
+            <a class="play quiet" data-link="discord">Join the Discord</a>
+          </div>
+        </div>
+        <div class="hero-stage" id="hero-stage" data-hero="man">
           <div class="hero-portrait">
             <picture class="hero-still" data-hero-still="man">
               <source type="image/avif" srcset="/landing/hero-man.avif" />
-              <img src="/landing/hero-man.webp" width="840" height="1120" alt="The hero stands in a shaft of light on black rock, the mist drifting around him." fetchpriority="high" decoding="async" />
+              <img src="/landing/hero-man.webp" width="840" height="1120" alt="The hero stands in a shaft of light on black rock, the mist drifting around him." loading="lazy" decoding="async" />
             </picture>
             <picture class="hero-still" data-hero-still="woman">
               <source type="image/avif" data-srcset="/landing/hero-woman.avif" />
@@ -100,48 +138,9 @@
                 <button type="button" class="hero-pick-option" data-pick="woman" aria-pressed="false">Mage</button>
               </div>
             </div>
-            <script>
-              (function () {
-                var art = document.querySelector('.hero-still img[src]');
-                if (!art || art.complete) return;
-                art.classList.add('waiting');
-                var show = function () {
-                  art.classList.remove('waiting');
-                };
-                art.addEventListener('load', show);
-                art.addEventListener('error', show);
-              })();
-            </script>
           </div>
         </div>
-      </div>
-    </header>
-
-    <main>
-      <section class="played" aria-labelledby="played-title" data-reveal>
-        <h2 id="played-title" class="section-title">See it played</h2>
-        <div class="clips home-card-stagger">
-          <figure class="clip home-card">
-            <div class="clip-frame">
-              <video class="clip-video" muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-poster="/landing/fight-poster.webp" aria-label="In the rain-slicked Hall of Time, the Mage unleashes Standing Storm and Storm Bolt through a pack of echoes as crits rise.">
-                <source data-src="/landing/fight.webm" type="video/webm; codecs=av01.0.05M.08" />
-                <source data-src="/landing/fight.mp4" type="video/mp4" />
-              </video>
-            </div>
-            <figcaption><b>The Hall of Time</b> Wet black stone, lantern fire, and storm lightning waking packs out of the mist.</figcaption>
-          </figure>
-          <figure class="clip home-card">
-            <div class="clip-frame">
-              <video class="clip-video" muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-poster="/landing/spin-poster.webp" aria-label="In the Lava Depths, a Wayfarer spins Firewheel through molten caverns, setting enemies and the floor ablaze.">
-                <source data-src="/landing/spin.webm" type="video/webm; codecs=av01.0.05M.08" />
-                <source data-src="/landing/spin.mp4" type="video/mp4" />
-              </video>
-            </div>
-            <figcaption><b>The Lava Depths</b> Cleave reshaped into Firewheel: spin through glowing magma chambers and leave burning trails behind.</figcaption>
-          </figure>
-        </div>
       </section>
-
       <section class="blocks" aria-label="What you do">
         <article class="block" data-reveal>
           <picture>
@@ -158,11 +157,11 @@
           <picture>
             <source type="image/avif" srcset="/landing/tree-640.avif 640w, /landing/tree-1200.avif 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
             <source type="image/webp" srcset="/landing/tree-640.webp 640w, /landing/tree-1200.webp 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
-            <img src="/landing/tree-640.webp" width="1200" height="675" loading="lazy" decoding="async" alt="The 1,280-place Skill Tree: five weapon paths spiral outward with an allocated build glowing across the Gathering Storm." />
+            <img src="/landing/tree-640.webp" width="1200" height="675" loading="lazy" decoding="async" alt="The 1,283-place Skill Tree: five weapon paths spiral outward with an allocated build glowing across the Gathering Storm." />
           </picture>
           <div class="block-text">
             <h2>Build and share your hero</h2>
-            <p>Chart five paths across 1,280 places to reshape Cleave into Firewheel or chain forked lightning. Plan routes on <a href="/heroes/">Heroes &amp; Skill Tree</a> or read the <a href="/guide/">player's guide</a>.</p>
+            <p>Chart five paths across 1,283 places to reshape Cleave into Firewheel or chain forked lightning. Plan routes on <a href="/heroes/">Heroes &amp; Skill Tree</a> or read the <a href="/guide/">player's guide</a>.</p>
           </div>
         </article>
         <article class="block" data-reveal>
@@ -211,7 +210,7 @@
           </article>
           <article class="quickstart-card home-card">
             <p class="quickstart-step">03 · Builds</p>
-            <h3>1,280-place tree</h3>
+            <h3>1,283-place tree</h3>
             <p>Unlock keystones that reshape skills, then inspect builds and gear on <a href="/heroes/">Heroes</a>.</p>
           </article>
           <article class="quickstart-card home-card">

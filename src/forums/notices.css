@@ -1,0 +1,33 @@
+.notices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+  align-items: start;
+}
+
+.notices details {
+  border-block: 1px solid var(--site-accent-line);
+  padding: 0 18px;
+  background: linear-gradient(110deg, #203345ed, #0b151edb);
+  color: var(--site-muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.notices details[open] {
+  padding-bottom: 18px;
+}
+
+.notices summary {
+  color: var(--site-accent);
+  padding-block: 14px;
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notices p {
+  max-width: 62ch;
+  margin: 0 0 12px;
+}

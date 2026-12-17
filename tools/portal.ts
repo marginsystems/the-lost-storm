@@ -86,7 +86,7 @@ export const CRAZYGAMES: PortalTarget = {
   outDir: 'dist-crazygames',
   zip: 'the-lost-storm-crazygames.zip',
   sealed: true,
-  leftOut: ['landing/', 'textures/', 'models/characters/dawn-mage.glb', 'models/wear/mage/'],
+  leftOut: ['landing/', 'textures/', 'models/characters/dawn-mage.glb', 'models/wear/mage/', 'models/animations/combat.glb', 'models/animations/humanoid.glb'],
   keptIn: ['textures/half/', 'textures/light-bakes/'],
   swaps: {
     ...GAMEPIX.swaps,

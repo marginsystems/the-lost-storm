@@ -39,7 +39,7 @@ function afterLoad(start: () => void): void {
 export function mountHero(stage: HTMLElement, picks: readonly HTMLButtonElement[]): void {
   const stream: boolean = shouldStream(reducedMotion(), saveData(), connectionType());
   let pick: HeroPick = readPick(stage.dataset['hero']);
-  let onScreen: boolean = true;
+  let onScreen: boolean = false;
   let started: boolean = false;
 
   const sync = (): void => {
@@ -51,7 +51,7 @@ export function mountHero(stage: HTMLElement, picks: readonly HTMLButtonElement[
 
   const startLoop = (choice: HeroPick): void => {
     const video: HTMLVideoElement | null = loopOf(stage, choice);
-    if (video === null || !stream || !started) return;
+    if (video === null || !stream || !started || !onScreen) return;
     if (fillSources(video)) video.addEventListener('playing', (): void => video.classList.add(MEDIA.onClass), { once: true });
     sync();
   };
@@ -74,7 +74,8 @@ export function mountHero(stage: HTMLElement, picks: readonly HTMLButtonElement[
 
   new IntersectionObserver((entries: IntersectionObserverEntry[]): void => {
     onScreen = entries.some((entry: IntersectionObserverEntry): boolean => entry.isIntersecting);
-    sync();
+    if (onScreen) startLoop(pick);
+    else sync();
   }).observe(stage);
   document.addEventListener('visibilitychange', sync);
 

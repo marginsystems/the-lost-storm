@@ -211,7 +211,13 @@ function drawFrame(ctx: CanvasRenderingContext2D, field: EmberField, dotLayer: H
     const side: number = Math.max(1.5, Math.round(p.size * 1.15));
 
     ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
-    ctx.fillRect(Math.round(drawX), Math.round(drawY), side, side);
+    const ray: number = side * (1.6 + Math.sin(time + p.phase));
+    ctx.beginPath();
+    ctx.moveTo(drawX - ray, drawY + side);
+    ctx.lineTo(drawX, drawY - side * 0.6);
+    ctx.lineTo(drawX + ray, drawY - side);
+    ctx.lineTo(drawX, drawY + side * 0.6);
+    ctx.fill();
   }
 }
 

@@ -6,7 +6,7 @@
   font-family: "Cinzel";
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url("@fontsource/cinzel/files/cinzel-latin-700-normal.woff2") format("woff2");
 }
 
@@ -14,7 +14,7 @@
   font-family: "Alegreya Sans";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url("@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2") format("woff2");
 }
 
@@ -22,7 +22,7 @@
   font-family: "Alegreya Sans";
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url("@fontsource/alegreya-sans/files/alegreya-sans-latin-700-normal.woff2") format("woff2");
 }
 
@@ -34,7 +34,7 @@
   --faint: var(--site-faint);
   --line: var(--site-border);
   --gutter: clamp(16px, 4.4vw, 88px);
-  --shell: 1480px;
+  --shell: 100%;
   --edge: max(var(--gutter), calc((100vw - var(--shell)) / 2));
 }
 

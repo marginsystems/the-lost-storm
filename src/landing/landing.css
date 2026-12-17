@@ -34,7 +34,7 @@
   --faint: var(--site-faint);
   --line: var(--site-border);
   --gutter: clamp(18px, 4vw, 56px);
-  --shell: 1240px;
+  --shell: 100%;
   --edge: max(var(--gutter), calc((100vw - var(--shell)) / 2));
 }
 
@@ -93,7 +93,7 @@ h3 {
 
 .hero {
   position: relative;
-  min-height: clamp(600px, 88svh, 860px);
+  min-height: max(78svh, 42vw);
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -119,7 +119,7 @@ h3 {
   margin-inline: auto;
   padding: calc(var(--site-header-h, 58px) + 28px) var(--gutter) 44px;
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 48%);
   gap: clamp(32px, 5vw, 80px);
   align-items: center;
 }
@@ -165,7 +165,7 @@ h3 {
 h1 {
   margin: 0;
   color: var(--site-text);
-  font-size: clamp(46px, 5.6vw, 88px);
+  font-size: clamp(64px, 7.5vw, 156px);
   line-height: 1;
   text-wrap: balance;
 }
@@ -189,13 +189,13 @@ h1 {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 22px;
+  padding: 0 17px;
   border-radius: var(--r-lg);
   border: 1px solid transparent;
   background: var(--site-accent);
   color: var(--site-accent-fg);
   font-family: var(--ui-sans);
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: 0;
   text-align: center;
@@ -495,12 +495,10 @@ h1 {
 
   .actions {
     width: 100%;
-    flex-direction: column;
+    flex-wrap: wrap;
   }
 
-  .play {
-    width: 100%;
-  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -513,5 +511,177 @@ h1 {
     opacity: 1;
     transform: none;
     translate: none;
+  }
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, var(--ink), transparent 25%), linear-gradient(90deg, #050d17cd, #050d177a 39%, transparent 65%), url("/landing/timekeepers.webp") 70% center / cover;
+}
+
+@keyframes storm-drift {
+  to { transform: translateY(12%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .hero::before {
+      animation: storm-drift linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+.hero-body {
+  text-shadow: 0 2px 16px #0009;
+}
+
+.hero-body h1 {
+  max-width: 6em;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+}
+
+.kicker {
+  font-size: 15px;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  gap: 14px;
+}
+
+.kicker-dot {
+  border-radius: 0;
+  transform: rotate(45deg);
+  box-shadow: 0 0 12px var(--site-accent);
+}
+
+.hero .lede {
+  color: #e0ebf2;
+  max-width: 39ch;
+  text-wrap: pretty;
+}
+
+.hero .actions {
+  flex-direction: row;
+  gap: 18px;
+  align-items: center;
+}
+
+.hero .play,
+.watch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 21px;
+  font-weight: 700;
+  min-height: 48px;
+  text-decoration: none;
+}
+
+.hero .play {
+  border-radius: 4px;
+  text-shadow: none;
+  padding-inline: 21px;
+  background: linear-gradient(110deg, #ffdda0, #ffa756);
+  box-shadow: inset 0 0 0 1px #ffdfb5, 0 4px 28px #e98c3f33;
+}
+
+.hero .play:hover {
+  filter: brightness(1.1);
+}
+
+.watch span {
+  color: var(--site-accent);
+}
+
+.hero-meta .fine {
+  color: var(--site-muted);
+  font-size: 16px;
+}
+
+.section-title,
+.meet h2 {
+  font: 700 clamp(28px, 3vw, 54px)/1.16 var(--serif);
+  color: var(--site-text);
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.section-title::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, var(--site-accent-line), transparent);
+}
+
+.meet {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 32px;
+  padding-block: 42px;
+  background: linear-gradient(120deg, #122536, var(--ink));
+}
+
+.meet h2 {
+  margin: 0;
+}
+
+.meet p:not(.kicker) {
+  color: var(--site-muted);
+  font-size: 21px;
+  max-width: 42ch;
+}
+
+.meet .hero-stage {
+  justify-content: center;
+}
+
+.meet .hero-portrait {
+  max-height: 540px;
+}
+
+.meet .hero-pick-option {
+  font-size: 17px;
+}
+
+@media (max-width: 860px) {
+  .hero::before {
+    background: linear-gradient(transparent 20%, var(--ink) 52%), url("/landing/timekeepers.webp") 85% top / auto 55% no-repeat;
+  }
+
+  .hero-inner {
+    padding-top: clamp(245px, 55vw, 375px);
+    padding-bottom: 12px;
+  }
+
+  .hero-body h1 {
+    max-width: none;
+    font-size: 10vw;
+  }
+
+  .hero .play,
+  .watch {
+    gap: 6px;
+    font-size: 18px;
+  }
+
+  .hero .play {
+    padding-inline: 13px;
+  }
+
+  .meet {
+    grid-template-columns: 1fr;
   }
 }

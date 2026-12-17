@@ -1,11 +1,12 @@
 @import "../tokens.css";
+@import "../page-transition.css";
 @import "../site/header.css";
 
 @font-face {
   font-family: "Cinzel";
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url("@fontsource/cinzel/files/cinzel-latin-700-normal.woff2") format("woff2");
 }
 
@@ -13,7 +14,7 @@
   font-family: "Alegreya Sans";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url("@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2") format("woff2");
 }
 
@@ -21,7 +22,7 @@
   font-family: "Alegreya Sans";
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url("@fontsource/alegreya-sans/files/alegreya-sans-latin-700-normal.woff2") format("woff2");
 }
 
@@ -34,7 +35,7 @@
   --line: var(--site-border);
   --gutter: clamp(16px, 4.4vw, 64px);
   --measure: 72ch;
-  --wide: 1280px;
+  --wide: 100%;
   --radius: var(--r-md);
 }
 

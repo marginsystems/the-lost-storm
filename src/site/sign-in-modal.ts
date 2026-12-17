@@ -17,7 +17,7 @@ function createEl<K extends keyof HTMLElementTagNameMap>(tag: K, className: stri
   return el;
 }
 
-export function createSiteSignInModal(auth: SiteAuthController): SignInModalHandle {
+export function createSiteSignInModal(auth: SiteAuthController, mount: Element): SignInModalHandle {
   const backdrop: HTMLDivElement = createEl('div', 'site-auth-backdrop');
   backdrop.hidden = true;
   backdrop.setAttribute('role', 'dialog');
@@ -78,7 +78,7 @@ export function createSiteSignInModal(auth: SiteAuthController): SignInModalHand
 
   card.append(top, lead, googleBtn, divider, emailForm, codeForm, note);
   backdrop.append(card);
-  document.body.append(backdrop);
+  mount.append(backdrop);
 
   let busy: boolean = false;
   let pendingEmail: string = '';

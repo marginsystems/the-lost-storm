@@ -27,3 +27,10 @@ void test('icon links keep their drawing, and an icon button that needs a server
   const html: string = `<p><button id="title-feedback" type="button" data-server>${icon}</button><a class="i" data-link="discord" aria-label="Discord">${icon}</a><a class="i" data-link="x" aria-label="X">${icon}</a></p>`;
   assert.equal(buildPage(html, links, false, ''), `<p><a class="i" href="https://discord.gg/abc" target="_blank" rel="noopener" aria-label="Discord">${icon}</a></p>`);
 });
+
+void test('secondary pages opt in and handle cancelled transitions before first render', (): void => {
+  const shell: string = '<title>Guide</title><link rel="stylesheet"><div data-site-header></div>';
+  const page: string = buildPage(shell, null, true, '');
+  assert.match(page, /@view-transition[\s\S]*pagereveal[\s\S]*stylesheet/);
+  assert.equal(buildPage(page, null, true, ''), page);
+});

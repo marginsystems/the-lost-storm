@@ -109,7 +109,7 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   target.setAttribute('data-mounted', '1');
 
   const pathname: string = window.location.pathname;
-  const modal: SignInModalHandle = createSiteSignInModal(auth);
+
 
   const header: HTMLElement = document.createElement('header');
   header.className = 'site-nav';
@@ -175,6 +175,7 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   row.append(brand, nav, right);
   header.append(row);
   target.replaceChildren(header, scrim);
+  const modal: SignInModalHandle = createSiteSignInModal(auth, target);
 
   let open: boolean = false;
   let lastAvatarSeed: string = '';
