@@ -181,6 +181,14 @@ void test('shownActs reveals acts as the hero reaches them and always keeps earl
     shownActs(actThree).map((entry: ActDef): string => entry.id),
     ['act_1', 'act_2', 'act_3'],
   );
+  const actFour: World = worldIn(content, 'the_landing', 60);
+  actFour.player.flags['reeve_freed'] = 'freed';
+  actFour.player.flags['seeker_defeated'] = 'defeated';
+  actFour.player.flags['threshold_choice'] = 'released';
+  assert.deepEqual(
+    shownActs(actFour).map((entry: ActDef): string => entry.id),
+    ['act_1', 'act_2', 'act_3', 'act_4'],
+  );
 });
 
 void test('a hero on an Act II waypoint sees Act I teleport targets and can travel back to the Hideout', (): void => {

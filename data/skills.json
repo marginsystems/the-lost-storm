@@ -2881,5 +2881,622 @@
         "flash": 0.5
       }
     }
+  },
+  {
+    "id": "shore_slash",
+    "category": "melee",
+    "name": "Shore Slash",
+    "description": "A cold, lunging slash carried in from a wet tide.",
+    "icon": "cleave",
+    "animation": "lunge",
+    "manaCost": 0,
+    "cooldown": 1.7,
+    "windup": 0.48,
+    "recovery": 0.36,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 2.4,
+    "delivery": {
+      "type": "arc",
+      "reach": 2.8,
+      "arcDegrees": 115
+    },
+    "damage": {
+      "type": "frost",
+      "weaponPercent": 1.15,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "knockback": 5,
+    "stagger": 0.28,
+    "shake": 0.32,
+    "hitStop": 0.05,
+    "vfx": {
+      "style": "slash",
+      "color": "#a8cde4",
+      "light": 0.4,
+      "impact": {
+        "sparks": 6,
+        "flash": 0.25
+      }
+    }
+  },
+  {
+    "id": "breaker_crag",
+    "category": "area",
+    "name": "Breaker Crag",
+    "description": "A heavy maul blow that cracks the wet ground with storm.",
+    "icon": "thunderclap",
+    "animation": "slam_charged",
+    "manaCost": 0,
+    "cooldown": 4.2,
+    "windup": 1.05,
+    "recovery": 0.65,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 3.4,
+    "delivery": {
+      "type": "nova",
+      "radius": 3.8
+    },
+    "damage": {
+      "type": "storm",
+      "weaponPercent": 1.35,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "commit": {
+      "at": 0.4,
+      "breakStagger": 0.55
+    },
+    "knockback": 11,
+    "stagger": 0.4,
+    "shake": 0.55,
+    "hitStop": 0.08,
+    "vfx": {
+      "style": "shockwave",
+      "color": "#8fdcff",
+      "light": 0.52,
+      "lightning": {
+        "forks": 2,
+        "glow": 0.45,
+        "afterglow": 0.16,
+        "jitter": 0.85,
+        "width": 1.1,
+        "core": 0.5
+      },
+      "impact": {
+        "sparks": 10,
+        "flash": 0.4
+      }
+    }
+  },
+  {
+    "id": "seam_lance",
+    "category": "single",
+    "name": "Seam Lance",
+    "description": "Twin cold threads flung straight across an unguarded gap.",
+    "icon": "storm_bolt",
+    "animation": "cast",
+    "manaCost": 0,
+    "cooldown": 2.9,
+    "windup": 0.68,
+    "recovery": 0.45,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 12,
+    "delivery": {
+      "type": "projectile",
+      "speed": 15,
+      "radius": 0.36,
+      "range": 17,
+      "pierce": 0,
+      "count": 2,
+      "spreadDegrees": 14
+    },
+    "damage": {
+      "type": "frost",
+      "weaponPercent": 0.95,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "knockback": 3,
+    "stagger": 0.2,
+    "shake": 0.25,
+    "hitStop": 0.04,
+    "vfx": {
+      "style": "bolt",
+      "color": "#b4d2ec",
+      "light": 0.44,
+      "trail": 0.7,
+      "impact": {
+        "sparks": 7,
+        "flash": 0.32
+      }
+    }
+  },
+  {
+    "id": "tide_crash",
+    "category": "area",
+    "name": "Tide Crash",
+    "description": "A heavy iron swing that brings down a freezing ring of spray.",
+    "icon": "thunderclap",
+    "animation": "slam_charged",
+    "manaCost": 0,
+    "cooldown": 4.4,
+    "windup": 1.1,
+    "recovery": 0.68,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 3.4,
+    "delivery": {
+      "type": "nova",
+      "radius": 4.0
+    },
+    "damage": {
+      "type": "frost",
+      "weaponPercent": 1.4,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "commit": {
+      "at": 0.45,
+      "breakStagger": 0.6
+    },
+    "knockback": 11,
+    "stagger": 0.42,
+    "shake": 0.52,
+    "hitStop": 0.08,
+    "vfx": {
+      "style": "shockwave",
+      "color": "#a8d2ec",
+      "light": 0.46,
+      "impact": {
+        "sparks": 9,
+        "flash": 0.35
+      }
+    }
+  },
+  {
+    "id": "margin_cleave",
+    "category": "melee",
+    "name": "Margin Cleave",
+    "description": "A wide storm-edged sweep meant to keep trespassers behind the line.",
+    "icon": "cleave",
+    "animation": "sweep",
+    "manaCost": 0,
+    "cooldown": 2.4,
+    "windup": 0.82,
+    "recovery": 0.6,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 3.1,
+    "delivery": {
+      "type": "arc",
+      "reach": 3.5,
+      "arcDegrees": 155
+    },
+    "damage": {
+      "type": "storm",
+      "weaponPercent": 1.45,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "commit": {
+      "at": 0.2,
+      "breakStagger": 0.7
+    },
+    "knockback": 9,
+    "stagger": 0.45,
+    "shake": 0.58,
+    "hitStop": 0.09,
+    "vfx": {
+      "style": "slash",
+      "color": "#a8c2f8",
+      "light": 0.5,
+      "impact": {
+        "sparks": 8,
+        "flash": 0.35
+      }
+    }
+  },
+  {
+    "id": "censor_verdict",
+    "category": "area",
+    "name": "Censor's Verdict",
+    "description": "Two lightning marks fall in sequence along the step ahead.",
+    "icon": "storm_bolt",
+    "animation": "cast",
+    "manaCost": 0,
+    "cooldown": 3.9,
+    "windup": 0.78,
+    "recovery": 0.5,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 12.5,
+    "delivery": {
+      "type": "mark",
+      "range": 13,
+      "radius": 1.65,
+      "delay": 0.95,
+      "count": 2,
+      "spacing": 2.4,
+      "step": 0.28
+    },
+    "damage": {
+      "type": "storm",
+      "weaponPercent": 1.05,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "knockback": 5,
+    "stagger": 0.26,
+    "shake": 0.38,
+    "hitStop": 0.05,
+    "vfx": {
+      "style": "shockwave",
+      "color": "#a8c6ff",
+      "light": 0.5,
+      "lightning": {
+        "forks": 2,
+        "glow": 0.42,
+        "afterglow": 0.16,
+        "jitter": 0.85,
+        "width": 1.1,
+        "core": 0.5
+      },
+      "impact": {
+        "sparks": 9,
+        "flash": 0.4
+      }
+    }
+  },
+  {
+    "id": "usurper_cleave",
+    "category": "melee",
+    "name": "Stolen Turn",
+    "description": "A ferocious broad chop meant to drive everyone else out of the square.",
+    "icon": "cleave",
+    "animation": "chop",
+    "manaCost": 0,
+    "cooldown": 2.4,
+    "windup": 0.82,
+    "recovery": 0.62,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 3.3,
+    "delivery": {
+      "type": "arc",
+      "reach": 3.8,
+      "arcDegrees": 150
+    },
+    "damage": {
+      "type": "physical",
+      "weaponPercent": 1.55,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "commit": {
+      "at": 0.25,
+      "breakStagger": 0.75
+    },
+    "knockback": 10,
+    "stagger": 0.48,
+    "shake": 0.65,
+    "hitStop": 0.1,
+    "vfx": {
+      "style": "slash",
+      "color": "#e2a26c",
+      "light": 0.52,
+      "impact": {
+        "sparks": 10,
+        "flash": 0.38
+      }
+    }
+  },
+  {
+    "id": "usurper_charge",
+    "category": "area",
+    "name": "Seize the Square",
+    "description": "Leaps straight across the cobblestones to crush whoever stands in the middle.",
+    "icon": "thunderclap",
+    "animation": "slam",
+    "manaCost": 0,
+    "cooldown": 6.4,
+    "windup": 1.05,
+    "recovery": 0.82,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 11,
+    "delivery": {
+      "type": "nova",
+      "radius": 3.0
+    },
+    "damage": {
+      "type": "physical",
+      "weaponPercent": 1.75,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "knockback": 13,
+    "stagger": 0.5,
+    "shake": 0.72,
+    "hitStop": 0.12,
+    "vfx": {
+      "style": "shockwave",
+      "color": "#e29c64",
+      "light": 0.6,
+      "impact": {
+        "sparks": 16,
+        "flash": 0.55
+      }
+    },
+    "leap": {
+      "distance": 9.5,
+      "stopShort": 1.2,
+      "airTime": 0.65
+    }
+  },
+  {
+    "id": "usurper_claim",
+    "category": "area",
+    "name": "Claim the Hour",
+    "description": "Drives the maul into the cobbles so nobody else can keep their footing.",
+    "icon": "thunderclap",
+    "animation": "slam_charged",
+    "manaCost": 0,
+    "cooldown": 0,
+    "windup": 2.4,
+    "recovery": 1.3,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 30,
+    "delivery": {
+      "type": "nova",
+      "radius": 8.8
+    },
+    "damage": {
+      "type": "physical",
+      "weaponPercent": 1,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "lifeStrike": 0.75,
+    "knockback": 17,
+    "stagger": 0.6,
+    "shake": 0.95,
+    "hitStop": 0.18,
+    "vfx": {
+      "style": "shockwave",
+      "color": "#e29864",
+      "light": 0.9,
+      "impact": {
+        "sparks": 28,
+        "flash": 0.9
+      }
+    }
+  },
+  {
+    "id": "auditor_seal",
+    "category": "area",
+    "name": "Cold Stitch",
+    "description": "Draws a freezing bar down the open doorway to shut it again.",
+    "icon": "thunderclap",
+    "animation": "cast",
+    "manaCost": 0,
+    "cooldown": 4.4,
+    "windup": 1.2,
+    "recovery": 0.56,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 11,
+    "delivery": {
+      "type": "area",
+      "range": 0.5,
+      "radius": 1.2,
+      "length": 13.5,
+      "duration": 0.28,
+      "pulse": 0,
+      "pull": 0,
+      "slow": 1,
+      "anchor": "ground",
+      "opening": true
+    },
+    "damage": {
+      "type": "frost",
+      "weaponPercent": 1.5,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "commit": {
+      "at": 0.4,
+      "breakStagger": 0.6
+    },
+    "knockback": 8,
+    "stagger": 0.36,
+    "shake": 0.54,
+    "hitStop": 0.08,
+    "vfx": {
+      "style": "shockwave",
+      "color": "#a8d2f4",
+      "light": 0.5,
+      "impact": {
+        "sparks": 10,
+        "flash": 0.4
+      }
+    }
+  },
+  {
+    "id": "auditor_closure",
+    "category": "area",
+    "name": "Sealed Threshold",
+    "description": "Every open latch freezes shut in a single blinding ring.",
+    "icon": "thunderclap",
+    "animation": "slam_charged",
+    "manaCost": 0,
+    "cooldown": 0,
+    "windup": 2.4,
+    "recovery": 1.3,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 30,
+    "delivery": {
+      "type": "nova",
+      "radius": 9.0
+    },
+    "damage": {
+      "type": "frost",
+      "weaponPercent": 1,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "lifeStrike": 0.75,
+    "knockback": 17,
+    "stagger": 0.6,
+    "shake": 0.95,
+    "hitStop": 0.18,
+    "vfx": {
+      "style": "shockwave",
+      "color": "#b4dcff",
+      "light": 0.9,
+      "impact": {
+        "sparks": 26,
+        "flash": 0.88
+      }
+    }
+  },
+  {
+    "id": "archivist_surge",
+    "category": "area",
+    "name": "Dam Break",
+    "description": "Crosses the causeway in a storm-lit leap to throw you back down the steps.",
+    "icon": "thunderclap",
+    "animation": "slam_charged",
+    "manaCost": 0,
+    "cooldown": 6.2,
+    "windup": 1.05,
+    "recovery": 0.8,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 11.5,
+    "delivery": {
+      "type": "nova",
+      "radius": 3.2
+    },
+    "damage": {
+      "type": "storm",
+      "weaponPercent": 1.75,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "knockback": 13,
+    "stagger": 0.5,
+    "shake": 0.74,
+    "hitStop": 0.12,
+    "vfx": {
+      "style": "shockwave",
+      "color": "#98beff",
+      "light": 0.62,
+      "lightning": {
+        "forks": 2,
+        "glow": 0.5,
+        "afterglow": 0.18,
+        "jitter": 0.9,
+        "width": 1.15,
+        "core": 0.55
+      },
+      "impact": {
+        "sparks": 16,
+        "flash": 0.6
+      }
+    },
+    "leap": {
+      "distance": 10,
+      "stopShort": 1.2,
+      "airTime": 0.68
+    }
+  },
+  {
+    "id": "archivist_wall",
+    "category": "area",
+    "name": "First Barrier",
+    "description": "Calls down a crackling line of dammed lightning across the stones.",
+    "icon": "thunderclap",
+    "animation": "cast",
+    "manaCost": 0,
+    "cooldown": 4.2,
+    "windup": 1.18,
+    "recovery": 0.56,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 11.5,
+    "delivery": {
+      "type": "area",
+      "range": 0.5,
+      "radius": 1.25,
+      "length": 14,
+      "duration": 0.28,
+      "pulse": 0,
+      "pull": 0,
+      "slow": 1,
+      "anchor": "ground",
+      "opening": true
+    },
+    "damage": {
+      "type": "storm",
+      "weaponPercent": 1.55,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "commit": {
+      "at": 0.4,
+      "breakStagger": 0.6
+    },
+    "knockback": 9,
+    "stagger": 0.38,
+    "shake": 0.58,
+    "hitStop": 0.08,
+    "vfx": {
+      "style": "shockwave",
+      "color": "#9ec2ff",
+      "light": 0.55,
+      "lightning": {
+        "forks": 2,
+        "glow": 0.45,
+        "afterglow": 0.18,
+        "jitter": 0.9,
+        "width": 1.15,
+        "core": 0.5
+      },
+      "impact": {
+        "sparks": 12,
+        "flash": 0.45
+      }
+    }
+  },
+  {
+    "id": "archivist_reckoning",
+    "category": "area",
+    "name": "Hold the Dam",
+    "description": "Every storm held behind the wall breaks outward in one ring.",
+    "icon": "thunderclap",
+    "animation": "slam_charged",
+    "manaCost": 0,
+    "cooldown": 0,
+    "windup": 2.5,
+    "recovery": 1.35,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 30,
+    "delivery": {
+      "type": "nova",
+      "radius": 9.5
+    },
+    "damage": {
+      "type": "storm",
+      "weaponPercent": 1,
+      "flatMin": 0,
+      "flatMax": 0
+    },
+    "lifeStrike": 0.8,
+    "knockback": 18,
+    "stagger": 0.6,
+    "shake": 1.0,
+    "hitStop": 0.2,
+    "vfx": {
+      "style": "gale",
+      "color": "#a8c8ff",
+      "light": 0.92,
+      "impact": {
+        "sparks": 30,
+        "flash": 0.92
+      }
+    }
   }
 ]

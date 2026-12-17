@@ -419,9 +419,10 @@ void test('a skill hits for physical damage unless its data names storm or frost
   assert.throws((): Content => parseContent(broken), (error: unknown): boolean => problem(error, 'skills[0].damage.type'));
 });
 
-void test('a zone with no storm tier is tier 0, and the hero resists up to a cap from data', (): void => {
+void test('a zone with no storm tier is tier 0, deep Act IV zones declare tier 1, and the hero resists up to a cap from data', (): void => {
   const content: Content = parseContent(shipped);
-  assert.ok([...content.zones.values()].every((zone): boolean => zone.stormTier === 0));
+  const tiered: ReadonlySet<string> = new Set<string>(['first_margin', 'dam_of_hours']);
+  for (const zone of content.zones.values()) assert.equal(zone.stormTier, tiered.has(zone.id) ? 1 : 0, zone.id);
   const armourScale = { at: 100, from: 15, perLevel: 9 };
   assert.deepEqual(content.player.resistance, { armourKnee: 0.75, armourCap: 0.85, armourScale, cap: 0.75, floor: -1, tierPenalty: 0.2 });
   const broken: RawContent = { ...shipped, player: { ...player, resistance: { armourKnee: 0.75, armourCap: 0.85, armourScale, cap: 0.75, floor: 0.5, tierPenalty: 0.2 } } };

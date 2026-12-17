@@ -636,5 +636,82 @@
         "text": "Find Wick at the Hideout"
       }
     ]
+  },
+  {
+    "id": "the_uncounted_shore",
+    "name": "The Uncounted Shore",
+    "requires": [],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "threshold_choice"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "crossing",
+        "type": "reach",
+        "zone": "open_crossing",
+        "x": 46.5,
+        "z": 100.5,
+        "radius": 12,
+        "text": "Step beyond the Landing onto the Uncounted Shore"
+      },
+      {
+        "id": "usurper",
+        "type": "defeat",
+        "monster": "the_usurper",
+        "text": "Defeat the Usurper in the Bleeding Street"
+      },
+      {
+        "id": "auditor",
+        "type": "defeat",
+        "monster": "seam_auditor",
+        "text": "Defeat the Seam Auditor at the Torn Hearth"
+      },
+      {
+        "id": "margin",
+        "type": "reach",
+        "zone": "first_margin",
+        "x": 52.5,
+        "z": 22.5,
+        "radius": 12,
+        "text": "Reach the far wall of the First Margin",
+        "sets": {
+          "margin_seen": "seen"
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_first_dam",
+    "name": "The First Dam",
+    "requires": [
+      "the_uncounted_shore"
+    ],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "margin_seen",
+        "is": "seen"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "dam",
+        "type": "reach",
+        "zone": "dam_of_hours",
+        "x": 52.5,
+        "z": 112.5,
+        "radius": 12,
+        "text": "Climb to the Dam of Hours"
+      },
+      {
+        "id": "archivist",
+        "type": "defeat",
+        "monster": "dam_archivist",
+        "text": "Defeat the Dam Archivist guarding the First Book"
+      }
+    ]
   }
 ]

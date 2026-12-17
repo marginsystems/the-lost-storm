@@ -10,7 +10,7 @@ const content: Content = loadContent();
 void test('the second act follows the first and keeps its own map', (): void => {
   assert.deepEqual(
     content.world.acts.map((act: ActDef): string => act.id),
-    ['act_1', 'act_2', 'act_3'],
+    ['act_1', 'act_2', 'act_3', 'act_4'],
   );
   const second: ActDef = must(content.world.acts[1], 'second act');
   assert.equal(second.title, 'Act II');

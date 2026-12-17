@@ -189,7 +189,21 @@
     "storm_bolt_echo": [{"sound":"storm_bolt_cast","volume":0.78,"maxVoices":3,"pitch":[1.02,1.12]},{"sound":"spark_snap","volume":0.5,"maxVoices":3,"cooldown":0.06,"pitch":[1.06,1.18]}],
     "thunderhead_leap": [{"sound":"bolt_whoosh","volume":0.72,"maxVoices":2,"pitch":[0.96,1.08]},{"sound":"heavy_whoosh","volume":0.7,"maxVoices":2,"pitch":[0.94,1.04]}],
     "cleave_heave": [{"sound":"sword_swing_heavy","volume":0.88,"maxVoices":2,"pitch":[0.88,0.98]},{"sound":"fire_crack","volume":0.55,"maxVoices":2,"pitch":[0.92,1.04]}],
-    "dodge_roll_shoulder": [{"sound":"heavy_whoosh","volume":0.82,"maxVoices":2,"pitch":[0.86,0.96]},{"sound":"slam_heavy","volume":0.62,"maxVoices":2,"pitch":[0.9,1.02]}]
+    "dodge_roll_shoulder": [{"sound":"heavy_whoosh","volume":0.82,"maxVoices":2,"pitch":[0.86,0.96]},{"sound":"slam_heavy","volume":0.62,"maxVoices":2,"pitch":[0.9,1.02]}],
+    "shore_slash": [{"sound":"sword_swing_light","volume":0.68,"maxVoices":3,"pitch":[0.95,1.08]},{"sound":"water_cast","volume":0.35,"maxVoices":2,"cooldown":0.25,"pitch":[0.95,1.1]}],
+    "breaker_crag": [{"sound":"storm_rumble","volume":0.6,"maxVoices":2,"cooldown":0.7,"pitch":[0.82,0.94]},{"sound":"heavy_whoosh","volume":0.8,"maxVoices":2}],
+    "seam_lance": [{"sound":"hex_charge","volume":0.65,"maxVoices":2,"pitch":[0.96,1.1]}],
+    "tide_crash": [{"sound":"still_exhale","volume":0.52,"maxVoices":2,"cooldown":0.6,"pitch":[0.76,0.88]},{"sound":"heavy_whoosh","volume":0.82,"maxVoices":2}],
+    "margin_cleave": [{"sound":"clock_strike","volume":0.65,"maxVoices":1,"cooldown":0.8,"pitch":[0.88,0.98]},{"sound":"sword_swing_heavy","volume":0.75,"maxVoices":2}],
+    "censor_verdict": [{"sound":"tally_scratch","volume":0.62,"maxVoices":2,"cooldown":0.35,"pitch":[0.84,0.96]},{"sound":"storm_hum","volume":0.42,"maxVoices":2,"pitch":[0.9,1.04]}],
+    "usurper_cleave": [{"sound":"unfinished_tell","volume":0.6,"maxVoices":1,"cooldown":0.8,"pitch":[0.85,0.95]},{"sound":"sword_swing_heavy","volume":0.85,"maxVoices":2}],
+    "usurper_charge": [{"sound":"heavy_whoosh","volume":0.88,"maxVoices":1,"pitch":[0.66,0.76]}],
+    "usurper_claim": [{"sound":"unfinished_tell","volume":0.8,"maxVoices":1,"pitch":[0.68,0.78]},{"sound":"time_slow","volume":0.6,"maxVoices":1}],
+    "auditor_seal": [{"sound":"clock_strike","volume":0.58,"maxVoices":2,"pitch":[0.8,0.92]},{"sound":"still_exhale","volume":0.5,"maxVoices":2}],
+    "auditor_closure": [{"sound":"bell_chime","volume":0.85,"maxVoices":1,"pitch":[0.55,0.62]},{"sound":"time_slow","volume":0.65,"maxVoices":1}],
+    "archivist_surge": [{"sound":"heavy_whoosh","volume":0.88,"maxVoices":1,"pitch":[0.68,0.78]},{"sound":"storm_snap","volume":0.52,"maxVoices":1}],
+    "archivist_wall": [{"sound":"clock_strike","volume":0.65,"maxVoices":2,"pitch":[0.74,0.84]},{"sound":"storm_crackle","volume":0.58,"maxVoices":2}],
+    "archivist_reckoning": [{"sound":"clock_strike","volume":0.92,"maxVoices":1,"pitch":[0.52,0.6]},{"sound":"time_slow","volume":0.68,"maxVoices":1}]
   },
   "skillImpact": {
     "call_shades": [{"sound":"shade_hush","volume":0.55,"maxVoices":1,"pitch":[0.9,1]}],
@@ -279,7 +293,15 @@
     "storm_bolt_lance": [{"sound":"thunder_crack","volume":0.72,"maxVoices":2,"cooldown":0.08,"pitch":[1.04,1.16]}],
     "thunderhead_leap": [{"sound":"ground_boom","volume":1,"maxVoices":2},{"sound":"thunder_crack","volume":0.8,"maxVoices":2,"pitch":[0.94,1.06]}],
     "ledger_hour": [{"sound":"ground_boom","volume":0.95,"maxVoices":1,"pitch":[0.82,0.9]},{"sound":"bell_chime","volume":0.78,"maxVoices":1,"pitch":[0.72,0.8]}],
-    "ledger_hands": [{"sound":"ground_slam","volume":0.88,"maxVoices":1,"pitch":[0.85,0.94]},{"sound":"clock_strike","volume":0.72,"maxVoices":1,"pitch":[0.82,0.9]}]
+    "ledger_hands": [{"sound":"ground_slam","volume":0.88,"maxVoices":1,"pitch":[0.85,0.94]},{"sound":"clock_strike","volume":0.72,"maxVoices":1,"pitch":[0.82,0.9]}],
+    "breaker_crag": [{"sound":"ground_boom","volume":0.85,"maxVoices":2},{"sound":"thunder_crack","volume":0.5,"maxVoices":1,"cooldown":0.25,"pitch":[0.82,0.94]}],
+    "tide_crash": [{"sound":"ground_boom","volume":0.82,"maxVoices":2},{"sound":"water_crash_heavy","volume":0.62,"maxVoices":2,"cooldown":0.25,"pitch":[0.82,0.94]}],
+    "censor_verdict": [{"sound":"thunder_crack","volume":0.58,"maxVoices":2,"cooldown":0.2,"pitch":[0.94,1.08]},{"sound":"bolt_impact","volume":0.45,"maxVoices":2,"cooldown":0.2}],
+    "usurper_charge": [{"sound":"slam_heavy","volume":0.88,"maxVoices":1,"pitch":[0.74,0.84]},{"sound":"ground_boom","volume":0.75,"maxVoices":1}],
+    "usurper_claim": [{"sound":"slam_heavy","volume":0.95,"maxVoices":1,"pitch":[0.64,0.72]},{"sound":"ground_boom","volume":1,"maxVoices":1,"pitch":[0.7,0.78]}],
+    "auditor_closure": [{"sound":"clock_strike","volume":0.9,"maxVoices":1,"pitch":[0.54,0.62]},{"sound":"ground_boom","volume":0.92,"maxVoices":1,"pitch":[0.68,0.76]}],
+    "archivist_surge": [{"sound":"slam_heavy","volume":0.88,"maxVoices":1,"pitch":[0.72,0.82]},{"sound":"thunder_crack","volume":0.62,"maxVoices":1}],
+    "archivist_reckoning": [{"sound":"thunder_crack","volume":0.98,"maxVoices":1,"pitch":[0.58,0.66]},{"sound":"ground_boom","volume":1,"maxVoices":1,"pitch":[0.68,0.76]}]
   },
   "projectileSpawn": {
     "millrace": [{"sound":"water_surge","volume":0.62,"maxVoices":1,"cooldown":1.8,"swell":0.45}],
@@ -294,7 +316,8 @@
     "quarrel_heave": [{"sound":"bolt_flight","volume":0.3,"maxVoices":1,"pitch":[0.75,0.85]}],
     "storm_bolt_echo": [{"sound":"bolt_whoosh","volume":0.58,"maxVoices":3,"pitch":[1.04,1.14]},{"sound":"spark_tick","volume":0.42,"maxVoices":3,"cooldown":0.05,"pitch":[1.05,1.18]}],
     "seeker_shackle": [{"sound":"bolt_whoosh","volume":0.52,"maxVoices":3,"cooldown":0.06,"pitch":[0.9,1.02]},{"sound":"spark_tick","volume":0.38,"maxVoices":2,"cooldown":0.06,"pitch":[0.88,1.0]}],
-    "seeker_storm_volley": [{"sound":"bolt_whoosh","volume":0.55,"maxVoices":3,"cooldown":0.05,"pitch":[1.04,1.18]},{"sound":"spark_tick","volume":0.44,"maxVoices":3,"cooldown":0.05,"pitch":[1.08,1.22]}]
+    "seeker_storm_volley": [{"sound":"bolt_whoosh","volume":0.55,"maxVoices":3,"cooldown":0.05,"pitch":[1.04,1.18]},{"sound":"spark_tick","volume":0.44,"maxVoices":3,"cooldown":0.05,"pitch":[1.08,1.22]}],
+    "seam_lance": [{"sound":"hex_orb_launch","volume":0.52,"maxVoices":2,"pitch":[1.06,1.18]}]
   },
   "projectileExpire": {
     "storm_bolt": [{"sound":"electric_crackle","volume":0.45,"maxVoices":2,"cooldown":0.1}]
@@ -324,12 +347,15 @@
     "thunderhead_leap": [{"sound":"bolt_impact","volume":0.68,"maxVoices":3,"cooldown":0.04,"pitch":[0.94,1.08]}],
     "cleave_heave": [{"sound":"fire_strike","volume":0.76,"maxVoices":3,"cooldown":0.04,"pitch":[0.9,1.02],"volumeJitter":0.12}],
     "seeker_shackle": [{"sound":"storm_bolt_hit","volume":0.62,"maxVoices":3,"cooldown":0.06,"pitch":[0.88,1.0]}],
-    "seeker_storm_volley": [{"sound":"storm_bolt_hit","volume":0.68,"maxVoices":3,"cooldown":0.05,"pitch":[1.0,1.14]},{"sound":"bolt_impact","volume":0.45,"maxVoices":3,"cooldown":0.05}]
+    "seeker_storm_volley": [{"sound":"storm_bolt_hit","volume":0.68,"maxVoices":3,"cooldown":0.05,"pitch":[1.0,1.14]},{"sound":"bolt_impact","volume":0.45,"maxVoices":3,"cooldown":0.05}],
+    "seam_lance": [{"sound":"hex_impact","volume":0.6,"maxVoices":3,"cooldown":0.05,"pitch":[1.05,1.2]}]
   },
   "areaStart": {
     "seam_draw": [{"sound":"shade_hush","volume":0.35,"maxVoices":2,"cooldown":0.4,"pitch":[1.05,1.2]}],
     "thread_snare": [{"sound":"stitch_hum","volume":0.55,"maxVoices":2,"cooldown":0.3,"pitch":[0.92,1.08]}],
     "threshold_shutter": [{"sound":"ground_boom","volume":0.72,"maxVoices":2,"pitch":[0.82,0.95]}],
+    "auditor_seal": [{"sound":"ground_boom","volume":0.68,"maxVoices":2,"pitch":[0.92,1.04]}],
+    "archivist_wall": [{"sound":"thunder_crack","volume":0.74,"maxVoices":2,"pitch":[0.84,0.96]}],
     "loom_thread": [{"sound":"ground_boom","volume":0.6,"maxVoices":1,"pitch":[1.1,1.2]}],
     "loom_seam": [{"sound":"shade_hush","volume":0.5,"maxVoices":1,"pitch":[0.8,0.9]}],
     "fire_slam_line": [{"sound":"fire_ignite","volume":0.28,"maxVoices":1,"pitch":[0.95,1.08]}],
@@ -408,7 +434,9 @@
     "alpha_patch": [{"sound":"flare_crackle","volume":0.3,"maxVoices":2,"cooldown":0.25,"pitch":[0.95,1.1],"volumeJitter":0.25}],
     "downdraught": [{"sound":"water_crash_heavy","volume":0.75,"maxVoices":2,"cooldown":0.15,"pitch":[0.92,1.04]}],
     "seeker_rift": [{"sound":"spark_snap","volume":0.42,"maxVoices":2,"cooldown":0.25,"pitch":[0.88,1.05]}],
-    "seeker_dial_beam": [{"sound":"thunder_crack","volume":0.68,"maxVoices":2,"cooldown":0.2,"pitch":[0.95,1.08]}]
+    "seeker_dial_beam": [{"sound":"thunder_crack","volume":0.68,"maxVoices":2,"cooldown":0.2,"pitch":[0.95,1.08]}],
+    "auditor_seal": [{"sound":"rock_slam","volume":0.54,"maxVoices":2,"pitch":[0.95,1.08]}],
+    "archivist_wall": [{"sound":"spark_snap","volume":0.6,"maxVoices":2,"pitch":[0.9,1.06]}]
   },
   "areaEnd": {
     "seam_draw": [{"sound":"shade_hush","volume":0.25,"maxVoices":2,"cooldown":0.4,"pitch":[1.2,1.3]}],
@@ -609,7 +637,16 @@
     "timekeeper_custodian": [{"sound":"body_fall","volume":0.8,"maxVoices":2},{"sound":"hit_shell","volume":0.55,"maxVoices":2,"pitch":[0.78,0.88]}],
     "count_clock_a": [{"sound":"clock_strike","volume":0.88,"maxVoices":2,"pitch":[0.88,0.96]},{"sound":"clockwork_wind_down","volume":0.6,"maxVoices":2,"pitch":[0.82,0.94]}],
     "count_clock_b": [{"sound":"clock_strike","volume":0.88,"maxVoices":2,"pitch":[0.82,0.9]},{"sound":"clockwork_wind_down","volume":0.6,"maxVoices":2,"pitch":[0.78,0.9]}],
-    "ledger_book": [{"sound":"tally_due","volume":0.92,"maxVoices":1},{"sound":"clock_strike","volume":0.85,"maxVoices":1,"pitch":[0.72,0.8]},{"sound":"page_turn","volume":0.7,"maxVoices":1,"pitch":[0.85,0.95]}]
+    "ledger_book": [{"sound":"tally_due","volume":0.92,"maxVoices":1},{"sound":"clock_strike","volume":0.85,"maxVoices":1,"pitch":[0.72,0.8]},{"sound":"page_turn","volume":0.7,"maxVoices":1,"pitch":[0.85,0.95]}],
+    "uncounted_drifter": [{"sound":"unfinished_death","volume":0.62,"maxVoices":2},{"sound":"body_fall","volume":0.48,"maxVoices":2}],
+    "shore_reaver": [{"sound":"storm_crackle","volume":0.6,"maxVoices":2,"pitch":[0.72,0.84]},{"sound":"body_fall","volume":0.82,"maxVoices":2}],
+    "seam_weaver": [{"sound":"bones_collapse","volume":0.75,"maxVoices":2},{"sound":"body_fall","volume":0.5,"maxVoices":2}],
+    "tide_breaker": [{"sound":"still_exhale","volume":0.68,"maxVoices":2,"pitch":[0.74,0.86]},{"sound":"death_large","volume":0.72,"maxVoices":2}],
+    "margin_warden": [{"sound":"body_fall","volume":0.74,"maxVoices":2},{"sound":"hit_shell","volume":0.64,"maxVoices":2,"pitch":[0.74,0.84]}],
+    "count_censor": [{"sound":"body_fall","volume":0.78,"maxVoices":2},{"sound":"tally_scratch","volume":0.52,"maxVoices":2,"pitch":[0.86,0.98]}],
+    "the_usurper": [{"sound":"unfinished_death","volume":0.88,"maxVoices":1,"pitch":[0.72,0.82]},{"sound":"death_large","volume":0.85,"maxVoices":1}],
+    "seam_auditor": [{"sound":"clock_strike","volume":0.9,"maxVoices":1,"pitch":[0.68,0.78]},{"sound":"death_large","volume":0.78,"maxVoices":1}],
+    "dam_archivist": [{"sound":"clock_strike","volume":0.95,"maxVoices":1,"pitch":[0.62,0.72]},{"sound":"thunder_distant","volume":0.7,"maxVoices":1},{"sound":"death_large","volume":0.84,"maxVoices":1}]
   },
   "aggro": {
     "broodmother": [{"sound":"brood_screech","volume":0.55,"maxVoices":1,"cooldown":3,"pitch":[0.9,1]}],
@@ -718,7 +755,16 @@
     "grave_hexer": [{"sound":"bones_rattle","volume":0.56,"maxVoices":2,"cooldown":0.9,"pitch":[0.9,1.02]},{"sound":"shade_hush","volume":0.42,"maxVoices":2,"cooldown":0.9,"pitch":[0.95,1.08]}],
     "ossuary_brute": [{"sound":"bones_rattle","volume":0.78,"maxVoices":2,"cooldown":1.2,"pitch":[0.72,0.82]},{"sound":"growl_brute","volume":0.65,"maxVoices":1,"cooldown":1.2,"pitch":[0.8,0.9]}],
     "charred_thrall": [{"sound":"bones_rattle","volume":0.6,"maxVoices":2,"cooldown":0.8,"pitch":[0.92,1.06]},{"sound":"fire_crack","volume":0.45,"maxVoices":2,"cooldown":0.8,"pitch":[0.95,1.1]}],
-    "cinder_mite": [{"sound":"mite_skitter","volume":0.52,"maxVoices":3,"cooldown":0.5,"pitch":[1.1,1.25]}]
+    "cinder_mite": [{"sound":"mite_skitter","volume":0.52,"maxVoices":3,"cooldown":0.5,"pitch":[1.1,1.25]}],
+    "uncounted_drifter": [{"sound":"unfinished_snarl","volume":0.68,"maxVoices":2,"cooldown":0.8,"pitch":[0.96,1.1]}],
+    "shore_reaver": [{"sound":"storm_rumble","volume":0.78,"maxVoices":2,"cooldown":1,"pitch":[0.84,0.96]}],
+    "seam_weaver": [{"sound":"still_exhale","volume":0.62,"maxVoices":2,"cooldown":0.9,"pitch":[0.94,1.08]}],
+    "tide_breaker": [{"sound":"still_creak","volume":0.72,"maxVoices":2,"cooldown":1.1,"pitch":[0.78,0.9]}],
+    "margin_warden": [{"sound":"rank_step","volume":0.8,"maxVoices":2,"cooldown":1.1,"pitch":[0.8,0.92]}],
+    "count_censor": [{"sound":"masked_voice","volume":0.72,"maxVoices":2,"cooldown":0.9,"pitch":[0.86,0.98]}],
+    "the_usurper": [{"sound":"unfinished_growl","volume":0.9,"maxVoices":1,"cooldown":1.4,"pitch":[0.76,0.86]}],
+    "seam_auditor": [{"sound":"clock_strike","volume":0.88,"maxVoices":1,"cooldown":1.4,"pitch":[0.8,0.9]},{"sound":"masked_voice","volume":0.55,"maxVoices":1,"cooldown":1.4,"pitch":[0.84,0.94]}],
+    "dam_archivist": [{"sound":"clock_strike","volume":0.92,"maxVoices":1,"cooldown":1.5,"pitch":[0.72,0.82]},{"sound":"rank_step","volume":0.84,"maxVoices":1,"cooldown":1.5,"pitch":[0.8,0.9]}]
   },
   "drop": {
     "gold": [{"sound":"coin_drop","volume":0.7,"maxVoices":3,"cooldown":0.05}],
@@ -849,7 +895,12 @@
     "holding_vault": {"loops":[{"sound":"ambience_mended_loom","volume":0.38},{"sound":"ambience_hall_air","volume":0.26}],"stingers":[{"sound":"far_horn","volume":0.34,"minDelay":55,"maxDelay":120},{"sound":"rock_settle","volume":0.25,"minDelay":24,"maxDelay":55,"pitch":[0.85,1.1]},{"sound":"cave_moan","volume":0.22,"minDelay":35,"maxDelay":80,"pitch":[0.85,1.05]}]},
     "crossing_works": {"loops":[{"sound":"ambience_storm_ridge","volume":0.38},{"sound":"ambience_hall_wind","volume":0.26}],"stingers":[{"sound":"far_horn","volume":0.33,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.42,"minDelay":18,"maxDelay":42},{"sound":"ambience_mist_gust","volume":0.28,"minDelay":14,"maxDelay":32,"pitch":[0.85,1.1]}]},
     "the_threshold": {"loops":[{"sound":"ambience_storm_ridge","volume":0.42},{"sound":"ambience_drone_dark","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.36,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.42,"minDelay":16,"maxDelay":38},{"sound":"still_chime_far","volume":0.26,"minDelay":24,"maxDelay":55,"pitch":[0.8,0.95]}]},
-    "the_landing": {"loops":[{"sound":"ambience_shore","volume":0.28},{"sound":"ambience_mist_air","volume":0.18}],"stingers":[{"sound":"far_horn","volume":0.31,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.22,"minDelay":30,"maxDelay":70,"pitch":[0.95,1.1]}]}
+    "the_landing": {"loops":[{"sound":"ambience_shore","volume":0.28},{"sound":"ambience_mist_air","volume":0.18}],"stingers":[{"sound":"far_horn","volume":0.31,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.22,"minDelay":30,"maxDelay":70,"pitch":[0.95,1.1]}]},
+    "open_crossing": {"loops":[{"sound":"ambience_shore","volume":0.34},{"sound":"ambience_mist_air","volume":0.22},{"sound":"ambience_wind_low","volume":0.2}],"stingers":[{"sound":"far_horn","volume":0.32,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.24,"minDelay":24,"maxDelay":55,"pitch":[0.92,1.06]},{"sound":"thunder_far","volume":0.34,"minDelay":26,"maxDelay":60}]},
+    "bleeding_street": {"loops":[{"sound":"ambience_still_mist","volume":0.36},{"sound":"ambience_wind_low","volume":0.24},{"sound":"ambience_drone_dark","volume":0.16}],"stingers":[{"sound":"far_horn","volume":0.33,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.38,"minDelay":22,"maxDelay":52},{"sound":"ambience_mist_gust","volume":0.28,"minDelay":18,"maxDelay":42,"pitch":[0.85,1.08]}]},
+    "torn_hearth": {"loops":[{"sound":"ambience_hideout_fire","volume":0.26},{"sound":"ambience_mist_air","volume":0.24},{"sound":"ambience_wind_low","volume":0.18}],"stingers":[{"sound":"far_horn","volume":0.32,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.26,"minDelay":22,"maxDelay":50,"pitch":[0.94,1.08]}]},
+    "first_margin": {"loops":[{"sound":"ambience_hall_air","volume":0.32},{"sound":"ambience_storm_ridge","volume":0.34},{"sound":"ambience_drone_dark","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.35,"minDelay":55,"maxDelay":120},{"sound":"clock_tick_great","volume":0.3,"minDelay":18,"maxDelay":38},{"sound":"thunder_far","volume":0.42,"minDelay":16,"maxDelay":38},{"sound":"thunder_close","volume":0.36,"minDelay":28,"maxDelay":62}]},
+    "dam_of_hours": {"loops":[{"sound":"ambience_storm_ridge","volume":0.46},{"sound":"ambience_wind_storm","volume":0.44},{"sound":"ambience_drone_dark","volume":0.24}],"stingers":[{"sound":"far_horn","volume":0.38,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.46,"minDelay":12,"maxDelay":30},{"sound":"thunder_close","volume":0.44,"minDelay":18,"maxDelay":44},{"sound":"thunder_close_sharp","volume":0.34,"minDelay":40,"maxDelay":96},{"sound":"ambience_mist_gust","volume":0.32,"minDelay":10,"maxDelay":24,"pitch":[0.85,1.15]}]}
   },
   "lobby": {"loops":[{"sound":"ambience_lobby_wind","volume":0.5},{"sound":"ambience_lobby_drone","volume":0.35},{"sound":"ambience_mist_air","volume":0.08}],"stingers":[],"score":{"length":192,"notes":[{"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.9,"pan":-0.15},{"sound":"music_pad_high","at":12,"rate":1,"volume":0.35,"pan":0.55},{"sound":"music_pad_f","at":24,"rate":0.5,"volume":0.85,"pan":0.2},{"sound":"music_pad_em","at":48,"rate":0.5,"volume":0.9,"pan":-0.25},{"sound":"music_pad_g","at":58,"rate":1,"volume":0.4,"pan":0.45},{"sound":"music_pad_fmaj7","at":72,"rate":0.5,"volume":0.9,"pan":0.1},{"sound":"music_pad_high","at":84,"rate":1,"volume":0.3,"pan":-0.5},{"sound":"music_pad_c","at":96,"rate":0.5,"volume":0.85,"pan":-0.2},{"sound":"music_pad_am","at":108,"rate":1,"volume":0.4,"pan":0.4},{"sound":"music_pad_am","at":120,"rate":0.5,"volume":0.9,"pan":0.15},{"sound":"music_pad_em","at":144,"rate":0.5,"volume":0.9,"pan":-0.1},{"sound":"music_pad_f","at":168,"rate":0.5,"volume":0.85,"pan":0.25}]}}
 }

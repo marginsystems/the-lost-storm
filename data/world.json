@@ -588,6 +588,45 @@
           {"text":"The Far Bank","x":1070,"y":339,"size":22,"tilt":-8}
         ]
       }
+    },
+    {
+      "id": "act_4",
+      "title": "Act IV",
+      "name": "The Uncounted Shore",
+      "end": null,
+      "atlas": {
+        "width": 1280,
+        "height": 800,
+        "compass": {"x":1110,"y":660},
+        "chains": [
+          {"id":"shore_seam","tint":"#86a8b8"},
+          {"id":"broken_hearth","tint":"#b8886e"},
+          {"id":"first_dam","tint":"#6d7a96"}
+        ],
+        "places": [
+          {"zone":"open_crossing","x":220,"y":560,"chain":"shore_seam","when":[{"type":"flag","flag":"threshold_choice"}]},
+          {"zone":"bleeding_street","x":420,"y":490,"chain":"shore_seam","when":[{"type":"visited","zone":"open_crossing"}]},
+          {"zone":"torn_hearth","x":620,"y":430,"chain":"broken_hearth","when":[{"type":"visited","zone":"bleeding_street"}]},
+          {"zone":"first_margin","x":820,"y":340,"chain":"first_dam","when":[{"type":"visited","zone":"torn_hearth"}]},
+          {"zone":"dam_of_hours","x":1000,"y":230,"chain":"first_dam","when":[{"type":"visited","zone":"first_margin"}]}
+        ],
+        "roads": [
+          {"from":"open_crossing","to":"bleeding_street","via":[{"x":315,"y":532}]},
+          {"from":"bleeding_street","to":"torn_hearth","via":[{"x":520,"y":465}]},
+          {"from":"torn_hearth","to":"first_margin","via":[{"x":725,"y":390}]},
+          {"from":"first_margin","to":"dam_of_hours","via":[{"x":915,"y":285}]}
+        ],
+        "features": [
+          {"kind":"coast","points":[{"x":72,"y":612},{"x":128,"y":508},{"x":214,"y":438},{"x":346,"y":398},{"x":466,"y":336},{"x":608,"y":286},{"x":746,"y":204},{"x":892,"y":124},{"x":1064,"y":108},{"x":1188,"y":182},{"x":1204,"y":312},{"x":1144,"y":454},{"x":1038,"y":564},{"x":884,"y":618},{"x":706,"y":654},{"x":520,"y":676},{"x":318,"y":688},{"x":156,"y":706}]},
+          {"kind":"river","points":[{"x":498,"y":344},{"x":518,"y":428},{"x":504,"y":518},{"x":532,"y":602},{"x":514,"y":668}]},
+          {"kind":"ridge","points":[{"x":734,"y":256},{"x":818,"y":220},{"x":912,"y":176},{"x":1016,"y":154}]},
+          {"kind":"ridge","points":[{"x":836,"y":448},{"x":934,"y":392},{"x":1032,"y":332},{"x":1118,"y":274}]}
+        ],
+        "labels": [
+          {"text":"The Uncounted Shore","x":420,"y":620,"size":20,"tilt":-4},
+          {"text":"The First Dam","x":980,"y":365,"size":22,"tilt":-9}
+        ]
+      }
     }
   ],
   "retired": {

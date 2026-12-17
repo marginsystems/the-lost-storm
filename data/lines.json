@@ -252,5 +252,10 @@
   {"id": "thread_landing_1", "speaker": "thread", "text": "Out past these stones, I can feel raw edges everywhere. Rooms touching streets, yesterday leaning straight into tomorrow."},
   {"id": "thread_landing_2", "speaker": "thread", "text": "The Loom would have gone mad trying to stitch it all flat. My hands are quiet for the first time."},
   {"id": "thread_landing_3", "speaker": "thread", "text": "Maybe nothing out there is broken at all. Maybe this is just what a world looks like when nobody pins it down."},
-  {"id": "thread_landing_idle", "speaker": "thread", "text": "Listen to the three by the fire. None of them asked to be mended. They only asked to walk out."}
+  {"id": "thread_landing_idle", "speaker": "thread", "text": "Listen to the three by the fire. None of them asked to be mended. They only asked to walk out."},
+  {"id": "moment_voice_crossing_pier", "speaker": "moment_voice", "text": "Leave the kettle on the hob. Wait, why is salt rain running under the kitchen table?"},
+  {"id": "moment_voice_street_taken", "speaker": "moment_voice", "text": "That was my turn at the scale! Who let you into this hour? Give it back!"},
+  {"id": "moment_voice_hearth_saved", "speaker": "moment_voice", "text": "I do not know your name, stranger, only that the latch was open and you caught the lamp before the room took fire."},
+  {"id": "moment_voice_margin_echo", "speaker": "moment_voice", "text": "Do not open that door again. Nobody else gets to walk in here. I will count every hour myself if I have to."},
+  {"id": "moment_voice_dam_press", "speaker": "moment_voice", "text": "Listen to the wall groan. Every hour locked behind this stone is still looking for the table it belonged to."}
 ]

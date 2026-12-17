@@ -74,6 +74,8 @@
     {"prop":"held_porter_figure","x":30,"z":32,"y":0,"rotationDegrees":96,"when":[{"type":"flag","flag":"threshold_choice"}]},
     {"prop":"held_weaver_figure","x":39,"z":31,"y":0,"rotationDegrees":270,"when":[{"type":"flag","flag":"threshold_choice"}]},
     {"prop":"held_traveler_figure","x":35,"z":28,"y":0,"rotationDegrees":0,"when":[{"type":"flag","flag":"threshold_choice"}]},
+    {"prop":"gate_lantern_lit","x":39.5,"z":8.5,"y":0,"rotationDegrees":0,"when":[{"type":"flag","flag":"threshold_choice"}]},
+    {"prop":"gate_lantern_lit","x":44.5,"z":8.5,"y":0,"rotationDegrees":0,"when":[{"type":"flag","flag":"threshold_choice"}]},
     {"prop":"wick_lantern_lit","x":34.5,"z":6.84,"y":0,"rotationDegrees":22},
     {"prop":"wick_lantern_lit","x":62.16,"z":43.5,"y":0,"rotationDegrees":243},
     {"prop":"still_tree","x":55.5,"z":15.6,"y":0,"rotationDegrees":359},
@@ -90,7 +92,8 @@
   "surge": null,
   "exits": [
     {"id":"from_open_crossing","x":19.5,"z":51.5,"radius":2.2,"to":"the_threshold","toExit":"release","arrival":{"x":19.5,"z":44.5},"requires":[{"type":"flag","flag":"threshold_choice","is":"released"}],"lockedHint":"","hiddenWhenLocked":true},
-    {"id":"from_sheltered_passage","x":49.5,"z":51.5,"radius":2.2,"to":"the_threshold","toExit":"seal","arrival":{"x":49.5,"z":44.5},"requires":[{"type":"flag","flag":"threshold_choice","is":"sealed"}],"lockedHint":"","hiddenWhenLocked":true}
+    {"id":"from_sheltered_passage","x":49.5,"z":51.5,"radius":2.2,"to":"the_threshold","toExit":"seal","arrival":{"x":49.5,"z":44.5},"requires":[{"type":"flag","flag":"threshold_choice","is":"sealed"}],"lockedHint":"","hiddenWhenLocked":true},
+    {"id":"onward","x":42,"z":7.5,"radius":2.2,"to":"open_crossing","toExit":"up","arrival":{"x":42,"z":13.5},"requires":[{"type":"flag","flag":"threshold_choice"}],"lockedHint":"","hiddenWhenLocked":true,"label":"Out onto the Shore"}
   ],
   "checkpoints": [],
   "waypoint": {"x":35.5,"z":44.5,"radius":1.8,"marker":"waypoint_cairn"},

@@ -60,6 +60,11 @@ import holdingVault from '../../data/zones/holding_vault.json' with { type: 'jso
 import crossingWorks from '../../data/zones/crossing_works.json' with { type: 'json' };
 import theThreshold from '../../data/zones/the_threshold.json' with { type: 'json' };
 import theLanding from '../../data/zones/the_landing.json' with { type: 'json' };
+import openCrossing from '../../data/zones/open_crossing.json' with { type: 'json' };
+import bleedingStreet from '../../data/zones/bleeding_street.json' with { type: 'json' };
+import tornHearth from '../../data/zones/torn_hearth.json' with { type: 'json' };
+import firstMargin from '../../data/zones/first_margin.json' with { type: 'json' };
+import damOfHours from '../../data/zones/dam_of_hours.json' with { type: 'json' };
 import { contentProblems, parseContent } from './parse.ts';
 import type { RawContent } from './parse.ts';
 import { ContentError } from './read.ts';
@@ -72,7 +77,7 @@ import type { ContentText, TextEntry } from './content-text.ts';
 
 const NO_CONTENT_TEXT: ContentText = new Map<string, TextEntry>();
 
-export const RAW_CONTENT: RawContent = { skills, monsters, monsterMods, factions, items, skillTree, chart, rigs, attachments, wearables, baseLayers, surfaces, props, zones: [between, nextMoment, hallOfTime, hideout, provingGround, keepersGate, underHall, ledgerHall, underHall2, underHall3, ledgerHall2, ledgerHall3, lavaDepths, lavaDepths2, lavaDepths3, ledgerCourt, stillReach, stillReach2, stillReach3, stillHeart, mendedWays, mendedWays2, mendedWays3, menderLoom, stormRim, stormRim2, stormEye, theSearch, lampbreakRoad, sluiceYard, holdingVault, crossingWorks, theThreshold, theLanding], world, npcs, lines, quests, player, flasks, trade, books, moments, packRanks, runTable, tailwind, markers, minions };
+export const RAW_CONTENT: RawContent = { skills, monsters, monsterMods, factions, items, skillTree, chart, rigs, attachments, wearables, baseLayers, surfaces, props, zones: [between, nextMoment, hallOfTime, hideout, provingGround, keepersGate, underHall, ledgerHall, underHall2, underHall3, ledgerHall2, ledgerHall3, lavaDepths, lavaDepths2, lavaDepths3, ledgerCourt, stillReach, stillReach2, stillReach3, stillHeart, mendedWays, mendedWays2, mendedWays3, menderLoom, stormRim, stormRim2, stormEye, theSearch, lampbreakRoad, sluiceYard, holdingVault, crossingWorks, theThreshold, theLanding, openCrossing, bleedingStreet, tornHearth, firstMargin, damOfHours], world, npcs, lines, quests, player, flasks, trade, books, moments, packRanks, runTable, tailwind, markers, minions };
 
 export function loadContent(text: ContentText = NO_CONTENT_TEXT): Content {
   const parsed: Content = parseContent(withContentText(RAW_CONTENT, text));
