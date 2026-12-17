@@ -47,7 +47,7 @@ export function dropLean(value: unknown, where: string): DropLean {
 
 export function family(value: unknown, where: string): FamilyDef {
   const source: Fields = fields(value, where);
-  return { id: text(source, 'id', where), name: text(source, 'name', where) };
+  return { id: text(source, 'id', where), name: text(source, 'name', where), complete: source['complete'] === undefined ? null : positive(source, 'complete', where) };
 }
 
 function skillVariant(value: unknown, where: string): SkillVariant {

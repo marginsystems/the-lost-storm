@@ -7,12 +7,12 @@ import type { Content, ItemBaseDef, PowerDef, SkillTreeNodeDef } from './types.t
 
 const content: Content = loadContent();
 
-void test('the shipped powers check out, and each alpha family has three pieces, and every build has a Legendary of its own', (): void => {
+void test('the shipped powers check out, each alpha family has four pieces, and every build has a Legendary of its own', (): void => {
   assert.deepEqual(powerRuleProblems(content), []);
-  assert.deepEqual(familyPieces(content, 'forkweather').map((base: ItemBaseDef): string => base.id), ['wirethread_gloves', 'lantern_of_second_sounds', 'crown_of_the_struck_hour']);
-  assert.deepEqual(familyPieces(content, 'millwheel').map((base: ItemBaseDef): string => base.id), ['the_millwheel', 'grinders_bracers', 'gyre_stitched_breeches']);
-  assert.deepEqual(familyPieces(content, 'groundbreaker').map((base: ItemBaseDef): string => base.id), ['groundbreaker', 'bellwether_helm', 'anvilback_hauberk']);
-  assert.deepEqual(familyPieces(content, 'quietshot').map((base: ItemBaseDef): string => base.id), ['quietshot', 'nightjar_gloves', 'longsight_coat']);
+  assert.deepEqual(familyPieces(content, 'forkweather').map((base: ItemBaseDef): string => base.id), ['wirethread_gloves', 'lantern_of_second_sounds', 'crown_of_the_struck_hour', 'forkstep_boots']);
+  assert.deepEqual(familyPieces(content, 'millwheel').map((base: ItemBaseDef): string => base.id), ['the_millwheel', 'grinders_bracers', 'gyre_stitched_breeches', 'grindstone_token']);
+  assert.deepEqual(familyPieces(content, 'groundbreaker').map((base: ItemBaseDef): string => base.id), ['groundbreaker', 'bellwether_helm', 'anvilback_hauberk', 'faultline_idol']);
+  assert.deepEqual(familyPieces(content, 'quietshot').map((base: ItemBaseDef): string => base.id), ['quietshot', 'nightjar_gloves', 'longsight_coat', 'hushfoot_boots']);
   for (const [family, piece] of [['rainmaker', 'rainmaker'], ['mist_treader', 'mist_treader_boots']] as const) {
     assert.deepEqual(familyPieces(content, family).map((base: ItemBaseDef): string => base.id), [piece]);
   }
@@ -35,8 +35,10 @@ void test('a power naming things that do not exist is reported', (): void => {
   for (const expected of ['unknown family nowhere', 'unknown skill group missing', 'unknown skill no_such_form', 'pulses without naming', 'every 2.5', 'casts unknown skill no_such_skill', 'unknown skill ghost', 'stacks 1.5', 'no slot']) {
     assert.ok(problems.some((problem: string): boolean => problem.includes(expected)), expected);
   }
-  const lonely: Content = { ...content, families: new Map([...content.families, ['empty', { id: 'empty', name: 'Empty' }]]) };
+  const lonely: Content = { ...content, families: new Map([...content.families, ['empty', { id: 'empty', name: 'Empty', complete: null }]]) };
   assert.ok(powerRuleProblems(lonely).some((problem: string): boolean => problem.includes('family empty has no pieces')));
+  const greedy: Content = { ...content, families: new Map([...content.families, ['forkweather', { id: 'forkweather', name: 'Forkweather', complete: 5 }]]) };
+  assert.ok(powerRuleProblems(greedy).some((problem: string): boolean => problem.includes('family forkweather is complete at 5 pieces but has 4')));
   const unnamed: Content = { ...content, rarities: content.rarities.filter((rarity): boolean => !rarity.powers) };
   assert.ok(powerRuleProblems(unnamed).some((problem: string): boolean => problem.includes('no rarity carries powers')));
 });

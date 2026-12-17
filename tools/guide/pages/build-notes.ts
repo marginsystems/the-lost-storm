@@ -345,7 +345,7 @@ function windrunner(data: GuideData): BuildNotes {
       { item: 'longsight_coat', changes: 'You shoot from much further back, and whatever reaches you is thrown away again.' },
       { item: 'mist_treader_boots', changes: `You roll more often, and each roll leaves an ${skillName(data, 'downdraught')} behind. Any build can wear them; this one rolls most.` },
     ],
-    chase: 'It is a weapon, and the other pieces all build on the roll it rewards. You can wear six legendaries at once, so all three Quietshot pieces still leave room for the boots.',
+    chase: 'It is a weapon, and the other pieces all build on the roll it rewards. You can wear six legendaries at once, so a full Quietshot set still leaves room for the boots.',
     strengths: [
       `Getting going. It was ${speedRank(data, id, first)} build to reach level ${first}.`,
       'Getting out of trouble. No build moves as much or as often.',

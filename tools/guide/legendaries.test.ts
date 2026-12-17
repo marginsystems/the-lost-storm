@@ -12,9 +12,9 @@ function leanIds(leans: readonly DropLean[]): string[] {
   return leans.map((lean: DropLean): string => lean.id);
 }
 
-void test('every legendary that drops belongs to a family, and the four build families have three pieces each', (): void => {
+void test('every legendary that drops belongs to a family, and the four build families have four pieces each', (): void => {
   for (const base of legendaryBases(content)) assert.ok(content.families.has(base.power?.family ?? ''), `${base.id} has no family`);
-  for (const family of ['forkweather', 'millwheel', 'quietshot', 'groundbreaker']) assert.equal(familyPieces(content, family).length, 3, family);
+  for (const family of ['forkweather', 'millwheel', 'quietshot', 'groundbreaker']) assert.equal(familyPieces(content, family).length, 4, family);
   assert.throws((): ItemBaseDef => legendary(content, 'rusted_blade'));
 });
 
