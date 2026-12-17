@@ -22,6 +22,7 @@ import type { EchoState, ItemInstance, MomentFigure, MomentOutcome, MomentState,
 export const MOMENTS = {
   placementTries: 100,
   aimedTries: 60,
+  firstAreaTries: 400,
   retry: 2,
   startLifeMin: 0.35,
   startLifeMax: 1,
@@ -171,7 +172,8 @@ function place(world: World, field: MomentField, mark: boolean): MomentState | n
       if (clearNear(world, field, def, pos)) return begin(world, def, pos, field.combat, mark);
     }
   }
-  for (let attempt: number = 0; attempt < MOMENTS.placementTries; attempt += 1) {
+  const areaTries: number = near === null ? MOMENTS.placementTries : MOMENTS.firstAreaTries;
+  for (let attempt: number = 0; attempt < areaTries; attempt += 1) {
     const area: StrikeArea | null = pickArea(world, field.areas);
     if (area === null) return null;
     const pos: Vec2 = pointIn(world, area);

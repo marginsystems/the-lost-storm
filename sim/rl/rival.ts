@@ -3,6 +3,9 @@ import { createRng } from '../rng.ts';
 import type { Rng } from '../rng.ts';
 import { findHero } from '../world/heroes.ts';
 import type { Command, PlayerState, World, WorldEvent } from '../world/types.ts';
+import { CORNER, isCorner, openDirection } from './corner.ts';
+import { moveBucket } from './moves.ts';
+import type { Vec2 } from '../math.ts';
 import { commandsFor } from './act.ts';
 import type { Build } from './build.ts';
 import type { Action } from './contract.ts';
@@ -39,6 +42,7 @@ export interface RivalDuel {
   endedAt: number | null;
   clock: number;
   left: boolean;
+  escapeUntil: number;
 }
 
 export function netPilot(net: PolicyNet): RivalPilot {
@@ -55,7 +59,7 @@ export function startRivalDuel(world: World, seed: number): RivalDuel | null {
   const rival: PlayerState = { ...benched, id: world.nextId, party: DUEL.rivalParty, pos: { x: duel.rival.x, z: duel.rival.z }, facing: Math.atan2(world.player.pos.x - duel.rival.x, world.player.pos.z - duel.rival.z) };
   world.nextId += 1;
   world.heroes.push(rival);
-  return { rivalId: rival.id, build, level, start: world.time + RIVAL.startIn, recall: createRecall(), outcome: 'fighting', endedAt: null, clock: RIVAL.decisionTime, left: false };
+  return { rivalId: rival.id, build, level, start: world.time + RIVAL.startIn, recall: createRecall(), outcome: 'fighting', endedAt: null, clock: RIVAL.decisionTime, left: false, escapeUntil: 0 };
 }
 
 export function beginRivalDuel(duel: RivalDuel, world: World): void {
@@ -81,7 +85,8 @@ export function rivalContext(duel: RivalDuel, world: World): ObserveContext {
 function decide(duel: RivalDuel, world: World, rival: PlayerState, pilot: RivalPilot): Command[] {
   const seen: Observation = observe(world, rivalContext(duel, world), rival);
   noteSeen(duel.recall, world, seenMonsters(seen.view));
-  const action: Action = pilot(seen.obs, seen.mask);
+  const escape: Vec2 | null = duel.escapeUntil > world.time ? openDirection(world.grid, rival.pos) : null;
+  const action: Action = escape === null ? pilot(seen.obs, seen.mask) : { move: moveBucket(escape), skill: 0, target: 0, use: 0 };
   rememberDecision(duel.recall, action);
   return commandsFor(world, action, seen.view, true);
 }
@@ -111,6 +116,9 @@ export function rivalHeard(duel: RivalDuel, world: World, events: readonly World
   const rival: PlayerState | null = rivalOf(duel, world);
   if (rival !== null) recallEvents(duel.recall, world, rival, events);
   if (duel.outcome !== 'fighting') return;
+  if (rival !== null && duel.escapeUntil <= world.time && events.some((event: WorldEvent): boolean => event.type === 'damage' && event.targetId === rival.id && event.sourceId === world.player.id && event.amount > 0) && isCorner(world.grid, rival.pos)) {
+    duel.escapeUntil = world.time + CORNER.escape / Math.max(1, rival.stats.moveSpeed);
+  }
   duel.outcome = settle(duel, world, rival);
   if (duel.outcome !== 'fighting') duel.endedAt = world.time;
 }

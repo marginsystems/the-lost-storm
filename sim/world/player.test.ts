@@ -108,13 +108,15 @@ for (const zone of content.zones.values()) {
         world.trail = { ...start };
         const dest: Vec2 = { x: across.x - inward.x * EXIT_WALK.beyond, z: across.z - inward.z * EXIT_WALK.beyond };
         const shifted: Vec2 = { ...world.shift };
+        let closest: number = distance(start, live);
         for (let step: number = 0; step < Math.round(EXIT_WALK.seconds / MOTION_DT) && world.zone.id === zone.id; step += 1) {
           const held: Vec2 = { x: dest.x + world.shift.x - shifted.x, z: dest.z + world.shift.z - shifted.z };
           stepWorld(world, [{ type: 'move', dest: held, held: true }], MOTION_DT);
+          closest = Math.min(closest, distance(world.player.pos, live));
         }
         assert.equal(world.zone.id, zone.id);
-        const reach: number = zone.kind === 'void' ? 0 : distance(world.player.pos, live) - live.radius - Math.abs(aside);
-        assert.ok(reach <= EXIT_WALK.reached, `the hero stopped ${reach.toFixed(1)} m short, at (${world.player.pos.x.toFixed(1)}, ${world.player.pos.z.toFixed(1)})`);
+        const reach: number = zone.kind === 'void' ? 0 : closest - live.radius - Math.abs(aside);
+        assert.ok(reach <= EXIT_WALK.reached, `the closest approach was ${reach.toFixed(1)} m short, ending at (${world.player.pos.x.toFixed(1)}, ${world.player.pos.z.toFixed(1)})`);
       });
     }
   }

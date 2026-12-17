@@ -144,6 +144,6 @@ void test('a freed Reeve gives a hero who left five moments untouched a legendar
     const found: GroundItem[] = world.ground.slice(before).filter((ground: GroundItem): boolean => ground.content.kind === 'item' && ground.content.item.rarity === 'stormtouched');
     assert.equal(found.length, given, `left ${left}`);
     if (given === 1) assert.deepEqual(column, ['reeve_other_column', 'reeve_kept_it'], `left ${left}`);
-    else chats(world, 'reeve', column);
+    else assert.deepEqual(column, ['reeve_into_fire', 'reeve_not_lost']);
   }
 });

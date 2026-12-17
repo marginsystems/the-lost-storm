@@ -64,6 +64,7 @@ void test('holding opens one fire that follows the hero and reaches its widest o
 
 void test('the fire strikes harder once it is hot than when it catches', (): void => {
   const world: World = holder();
+  world.player.stats = { ...world.player.stats, damageMin: 100, damageMax: 100, critChance: 0 };
   const foe: MonsterState = dummy(world, offset(1.5, 0));
   press(world);
   run(world, INFERNO.windup + 0.05);

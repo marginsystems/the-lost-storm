@@ -6,7 +6,7 @@
       "width": 108,
       "depth": 120,
       "texel": 0.5,
-      "fingerprint": "5a16969d5f2c76b3"
+      "fingerprint": "daccda91713f06ef"
     },
     "crossing_works": {
       "x": 0,
@@ -30,7 +30,7 @@
       "width": 108,
       "depth": 120,
       "texel": 0.5,
-      "fingerprint": "076350825fcd38f4"
+      "fingerprint": "5229cf194783dee3"
     },
     "hall_of_time": {
       "x": 0,
@@ -38,7 +38,7 @@
       "width": 80,
       "depth": 60,
       "texel": 0.5,
-      "fingerprint": "91e6ba975725a1b9"
+      "fingerprint": "75d8588544e0a427"
     },
     "hideout": {
       "x": 0,
@@ -319,7 +319,7 @@
       "width": 340,
       "depth": 340,
       "texel": 0.5,
-      "fingerprint": "a99582942d9f9ada"
+      "fingerprint": "9c251a9f348d80d9"
     },
     "under_hall_3": {
       "x": 0,

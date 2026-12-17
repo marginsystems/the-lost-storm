@@ -14,6 +14,7 @@ import { xpToNextLevel } from '../progression.ts';
 import { createRng } from '../rng.ts';
 import { toSave } from '../save.ts';
 import { createWorld } from './create.ts';
+import { choicesOpen } from './death.ts';
 import { heroRig } from '../hero.ts';
 import { stepStride } from './player.ts';
 import { stepWorld } from './step.ts';
@@ -569,7 +570,7 @@ function finite(pos: Vec2): boolean {
 
 function botCommand(world: World): Command | null {
   const player = world.player;
-  if (!player.alive) return null;
+  if (!player.alive) return choicesOpen(world) ? { type: 'respawn', choice: 'checkpoint' } : null;
   let nearest: MonsterState | null = null;
   let nearestGap: number = Infinity;
   let crowd: number = 0;

@@ -70,7 +70,7 @@
     {"prop": "post_lantern_lit", "x": 45, "z": 98, "y": 0, "rotationDegrees": 20},
     {"prop": "still_lamp_post", "x": 60, "z": 98, "y": 0, "rotationDegrees": 200},
     {"prop": "house_a", "x": 24, "z": 80, "y": 0, "rotationDegrees": 90},
-    {"prop": "house_b", "x": 81, "z": 80, "y": 0, "rotationDegrees": 270},
+    {"prop": "house_b", "x": 76, "z": 80, "y": 0, "rotationDegrees": 270},
     {"prop": "stall_pale", "x": 38, "z": 76, "y": 0, "rotationDegrees": 15},
     {"prop": "stall_pale", "x": 67, "z": 76, "y": 0, "rotationDegrees": 195},
     {"prop": "still_cart", "x": 43, "z": 71, "y": 0, "rotationDegrees": 42},

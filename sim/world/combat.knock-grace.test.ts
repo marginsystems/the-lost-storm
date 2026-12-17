@@ -34,6 +34,10 @@ function pair(seed: number): Pair {
   return { world, hero: world.player, rival };
 }
 
+function boltOffence(rival: PlayerState): Offence {
+  return { ...offenceOf(rival), damageMin: 1, damageMax: 1, critChance: 0 };
+}
+
 function speed(hero: PlayerState): number {
   return Math.hypot(hero.knock.x, hero.knock.z);
 }
@@ -48,20 +52,20 @@ function wait(world: World, seconds: number): void {
 
 void test('a hero shoved once cannot be shoved again until the knock grace runs out, though the hits still land', (): void => {
   const { world, hero, rival }: Pair = pair(31);
-  assert.ok(applyHit(world, offenceOf(rival), hero, BOLT, AWAY));
+  assert.ok(applyHit(world, boltOffence(rival), hero, BOLT, AWAY));
   const first: number = speed(hero);
   assert.ok(first > 0, 'the first bolt shoves the hero');
   assert.equal(hero.knockGrace, CONTENT.player.knockGrace);
   wait(world, BOLT.cooldown);
   const sliding: number = speed(hero);
   const life: number = hero.life;
-  assert.ok(applyHit(world, offenceOf(rival), hero, BOLT, AWAY));
+  assert.ok(applyHit(world, boltOffence(rival), hero, BOLT, AWAY));
   assert.ok(hero.life < life, 'the second bolt still hurts');
   assert.ok(speed(hero) <= sliding, 'the second bolt adds no push inside the grace');
   wait(world, CONTENT.player.knockGrace);
   assert.equal(hero.knockGrace, 0);
   assert.equal(speed(hero), 0);
-  assert.ok(applyHit(world, offenceOf(rival), hero, BOLT, AWAY));
+  assert.ok(applyHit(world, boltOffence(rival), hero, BOLT, AWAY));
   assert.ok(speed(hero) > 0, 'once the grace is over a bolt shoves the hero again');
 });
 
@@ -94,9 +98,9 @@ function graced(world: World, hero: PlayerState): boolean | null {
 void test('the hit says when the grace turned its shove away, so the hero does not reel from a shove that never moved it', (): void => {
   const { world, hero, rival }: Pair = pair(33);
   world.events = [];
-  applyHit(world, offenceOf(rival), hero, BOLT, AWAY);
+  applyHit(world, boltOffence(rival), hero, BOLT, AWAY);
   assert.equal(graced(world, hero), false);
-  applyHit(world, offenceOf(rival), hero, BOLT, { x: -1, z: 0 });
+  applyHit(world, boltOffence(rival), hero, BOLT, { x: -1, z: 0 });
   assert.equal(graced(world, hero), true);
 });
 
@@ -110,7 +114,7 @@ void test('a hero hit that carries no push starts no grace, even while the hero 
   assert.equal(graceOf(hero), 0);
   assert.equal(graced(world, hero), false);
   hero.life = hero.maxLife;
-  assert.ok(applyHit(world, offenceOf(rival), hero, BOLT, AWAY));
+  assert.ok(applyHit(world, boltOffence(rival), hero, BOLT, AWAY));
   assert.ok(graceOf(hero) > 0, 'the real bolt after the tap still shoves and starts the grace');
 });
 

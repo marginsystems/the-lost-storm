@@ -37,7 +37,7 @@ const SKILL_BOOK: { readonly fewestSkills: number; readonly mostPerPath: number 
 function shapeOf(id: string): string {
   const skill = must(content.skills.get(id), id);
   const area: string = skill.delivery.type === 'area' ? `${skill.delivery.anchor}:${skill.delivery.pull > 0 ? 'pull' : ''}:${skill.delivery.pulse > 0 ? 'pulse' : ''}:${skill.delivery.slow < 1 ? 'slow' : ''}` : '';
-  return `${skill.delivery.type}:${area}:${skill.press?.type ?? ''}:${skill.brand === null ? '' : 'brand'}`;
+  return `${skill.delivery.type}:${skill.trail === null ? '' : 'trail'}:${area}:${skill.press?.type ?? ''}:${skill.brand === null ? '' : 'brand'}`;
 }
 
 void test('the chart unlocks at least eight active skills beyond the basic attack and the roll, one place each, and at most four per path on the shared bar, each a different shape', (): void => {

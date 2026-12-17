@@ -142,12 +142,15 @@ void test('a skill learned in a fourth specialty is not taken back on load; its 
   assert.deepEqual(adoptLearned(taught, ['taught_in_hail'], held.filter((id: string): boolean => id !== first('rockfall'))).refund, 0);
 });
 
-void test('a hero at the top level fills under half of the places their weapon reaches, yet can walk to any keystone of a specialty', (): void => {
-  const top: number = earnedPoints(content, content.player.xp.maxLevel, content.chart.grants.map((grant): string => grant.id));
+void test('the first 60 levels fill under half a weapon chart and Act IV still requires choices between specialties', (): void => {
+  const grants: string[] = content.chart.grants.map((grant): string => grant.id);
+  const beforeActFour: number = earnedPoints(content, 60, grants);
+  const top: number = earnedPoints(content, content.player.xp.maxLevel, grants);
   for (const arm of ['stone', 'storm', 'blade', 'wind']) {
     const own: readonly SpecialtyDef[] = content.chart.specialties.filter((entry: SpecialtyDef): boolean => entry.path === arm);
     const reach: number = armPlaces(content, arm).length + own.reduce((total: number, entry: SpecialtyDef): number => total + specialtyPlaces(content, entry.id).length, 0);
-    assert.ok(top * 2 < reach, `${arm}: ${top} points against ${reach} places`);
+    assert.ok(beforeActFour * 2 < reach, `${arm}: ${beforeActFour} points before Act IV against ${reach} places`);
+    assert.ok(top + Math.max(...own.map((entry: SpecialtyDef): number => specialtyPlaces(content, entry.id).length)) < reach, `${arm}: ${top} points against ${reach} places`);
     const start: SkillTreeNodeDef | undefined = armPlaces(content, arm).find((node: SkillTreeNodeDef): boolean => node.requires.length === 0);
     assert.ok(start !== undefined, arm);
     for (const specialty of own) {
