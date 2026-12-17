@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { must } from '../../test/support.ts';
 import { clipUrl } from './clips.ts';
 import { loadContent } from './content.ts';
-import { gestureClips, MAGE_GESTURES } from './gestures.ts';
+import { gestureClips } from './gestures.ts';
 import { fields, items, text } from './read.ts';
 import type { Fields } from './read.ts';
 import type { Content, HeroDef, RigDef } from './types.ts';
@@ -34,8 +34,10 @@ void test('every hero body with a clip folder can play every gesture: each clip 
 });
 
 void test('every mage emote has a matching animation for her skeleton', (): void => {
-  for (const name of MAGE_GESTURES) {
-    const path: string = `public/models/animations/mage/${name}.glb`;
+  const set = must(content.rigs.get('hero_mage')?.gestureSet, 'mage gesture set');
+  for (const name of set.clips) {
+    assert.ok(gestureClips().includes(name));
+    const path: string = `public/${set.folder}/${name}.glb`;
     const json: Fields = glbJson(path);
     const animations = items(json['animations'], path);
     assert.equal(animations.length, 1);

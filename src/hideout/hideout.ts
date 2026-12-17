@@ -1,5 +1,4 @@
 import { localEmote, type PlayEmote } from './local-emote.ts';
-import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import { loadedHeroRig } from '../render/character-library.ts';
 import type { Scene } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -391,7 +390,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       lastPos = { x: world.player.pos.x, z: world.player.pos.z };
       const moving: boolean = movedPos || world.player.intent.type === 'move';
       const rig = loadedHeroRig(parts.content, parts.library, world.player);
-      emoteBar.frame(inLiveHideout && presenting, Date.now(), moving, world.player.action !== null, rig?.def.id === MAGE_RIG);
+      emoteBar.frame(inLiveHideout && presenting, Date.now(), moving, world.player.action !== null, rig?.def.gestureSet?.clips);
       const activeEmote = emoteBar.active();
       perform(rig, activeEmote);
       const stand: Stand = {

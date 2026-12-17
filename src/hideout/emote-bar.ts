@@ -1,4 +1,4 @@
-import { gestureOf, MAGE_GESTURES } from '../../sim/content/gestures.ts';
+import { gestureOf } from '../../sim/content/gestures.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 export interface EmoteDef {
@@ -60,7 +60,7 @@ export interface EmoteBarOptions {
 export interface EmoteBar {
   readonly element: HTMLDivElement;
   active(): ActiveEmote | null;
-  frame(visible: boolean, now: number, moving: boolean, acting: boolean, mage?: boolean): void;
+  frame(visible: boolean, now: number, moving: boolean, acting: boolean, clips?: readonly string[]): void;
 }
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement): HTMLElementTagNameMap[K] {
@@ -81,7 +81,7 @@ export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
 
   let state: EmoteState = NO_EMOTE;
   let open: boolean = false;
-  let mageShown: boolean = false;
+  let shownClips: readonly string[] | undefined;
   let shown: boolean = false;
   const buttons: Map<string, HTMLButtonElement> = new Map<string, HTMLButtonElement>();
 
@@ -128,10 +128,10 @@ export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
   return {
     element,
     active: (): ActiveEmote | null => state.active,
-    frame(visible: boolean, now: number, moving: boolean, acting: boolean, mage: boolean = false): void {
-      if (mageShown !== mage) {
-        mageShown = mage;
-        for (const [id, button] of buttons) button.hidden = mage && !MAGE_GESTURES.has(gestureOf(id)?.clip ?? '');
+    frame(visible: boolean, now: number, moving: boolean, acting: boolean, clips?: readonly string[]): void {
+      if (shownClips !== clips) {
+        shownClips = clips;
+        for (const [id, button] of buttons) button.hidden = clips !== undefined && !clips.includes(gestureOf(id)?.clip ?? '');
         state = NO_EMOTE;
         renderState();
       }

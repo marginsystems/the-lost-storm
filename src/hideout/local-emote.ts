@@ -22,7 +22,11 @@ export function localEmote(gestures: GestureClips, play: PlayEmote): LocalEmote 
     if (gesture === null) return;
     gestures.want(rig);
     const clip: AnimationClip | null = gestures.clip(rig, gesture.clip);
-    if (clip === null) return;
+    if (clip === null) {
+      if (performed !== null) play(null, null);
+      performed = null;
+      return;
+    }
     const once: boolean = gesture.plays === 'once';
     play(once ? clip : null, once ? null : clip);
     performed = active;

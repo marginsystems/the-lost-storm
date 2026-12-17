@@ -58,3 +58,26 @@ void test('the local actor starts once when a clip arrives and stops when the ge
   perform(rig, null);
   assert.deepEqual(events, ['Festival_Step', 'High_Wave', 'stop']);
 });
+
+void test('switching to an unavailable clip stops the previous dance once and retries on arrival', (): void => {
+  const rig: LoadedRig = rigOf('hero_mage');
+  const events: string[] = [];
+  let ready: boolean = false;
+  const perform = localEmote({
+    want(): void {},
+    clip(_rig: LoadedRig, name: string): AnimationClip | null {
+      return ready || name === 'Festival_Step' ? new AnimationClip(name, 1, []) : null;
+    },
+  }, (once: AnimationClip | null, hold: AnimationClip | null): void => {
+    events.push(once?.name ?? hold?.name ?? 'stop');
+  });
+  const dance = pickEmote(NO_EMOTE, 'festival_step', 0);
+  const wave = pickEmote(dance, 'high_wave', 4000);
+  perform(rig, dance.active);
+  perform(rig, wave.active);
+  perform(rig, wave.active);
+  assert.deepEqual(events, ['Festival_Step', 'stop']);
+  ready = true;
+  perform(rig, wave.active);
+  assert.deepEqual(events, ['Festival_Step', 'stop', 'High_Wave']);
+});
