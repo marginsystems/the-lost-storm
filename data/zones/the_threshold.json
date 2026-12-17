@@ -88,7 +88,12 @@
   ],
   "checkpoints": [],
   "waypoint": {"x":33.75,"z":46,"radius":1.8,"marker":"waypoint_columns"},
-  "npcs": [],
+  "npcs": [
+    {"npc":"reeve","x":33.75,"z":19.5,"facingDegrees":0,"when":[{"type":"flag","flag":"threshold_custodian_defeated","is":"defeated"},{"type":"flag","flag":"threshold_choice","not":true}]}
+  ],
+  "voices": [
+    {"id":"threshold_reeve_call","x":33.75,"z":19.5,"radius":14,"lines":["reeve_threshold_call"],"when":[{"type":"flag","flag":"threshold_custodian_defeated","is":"defeated"},{"type":"flag","flag":"threshold_choice","not":true}]}
+  ],
   "markerSurfaces": {"stone":"pale_ashlar"},
   "ambience": {"background":"#3b3c58","abyss":"#0e111d","fogNear":0,"fogFar":45,"skyColor":"#a4aad4","groundColor":"#403c52","skyIntensity":4.6,"keyColor":"#e8d6b8","keyIntensity":3.0},
   "weather": {"rain":0,"wet":0.3,"lightning":null,"mistWall":null},

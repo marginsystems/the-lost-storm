@@ -10,6 +10,7 @@ import { stepBosses } from './boss.ts';
 import { kill } from './combat.ts';
 import { allHold, questState } from './conditions.ts';
 import { createWorld } from './create.ts';
+import { nextTalk } from './dialogue.ts';
 import { exitShown } from './exits.ts';
 import { joinParty } from './party-join.ts';
 import { stepWorld } from './step.ts';
@@ -183,4 +184,48 @@ void test('a party cannot grant a newcomer a choice or overwrite someone’s com
   assert.equal(finished(travel(world, 'seal')), 1);
   assert.equal(world.player.flags['threshold_choice'], 'sealed');
   assert.equal(newcomer.flags['threshold_choice'], 'sealed');
+});
+
+void test('defeating the Custodian brings Reeve to the Threshold to explain the two shutters, and the Landing gathers the same four companions with choice-aware dialogue', (): void => {
+  for (const choice of CHOICES) {
+    const world: World = partsOfActThree();
+    assert.equal(world.npcs.some((npc): boolean => npc.def.id === 'reeve'), false);
+    const defeated: WorldEvent[] = victory(world, 'threshold_custodian');
+    const reeveAtGate = world.npcs.find((npc): boolean => npc.def.id === 'reeve');
+    assert.ok(reeveAtGate !== undefined);
+    assert.equal(nextTalk(world, reeveAtGate.def)?.id, 'reeve_threshold_choice');
+    stand(world, reeveAtGate.pos.x, reeveAtGate.pos.z + 2);
+    const nearGate: WorldEvent[] = [...defeated, ...stepWorld(world, [], DT)];
+    assert.ok(nearGate.some((event: WorldEvent): boolean => event.type === 'bark' && event.line.id === 'reeve_threshold_call'));
+    assert.ok(world.player.heard.includes('threshold_reeve_call'));
+    world.player.heard.push('reeve_threshold_choice');
+    assert.equal(nextTalk(world, reeveAtGate.def)?.id, 'reeve_threshold_wait');
+
+    travel(world, choice.exit);
+    assert.equal(world.zone.id, 'the_landing');
+    assert.deepEqual(
+      world.npcs.map((npc): string => npc.def.id).toSorted(),
+      ['reeve', 'thread', 'warden_returned', 'wick'],
+    );
+
+    const reeve = must(world.npcs.find((npc): boolean => npc.def.id === 'reeve'), 'reeve at landing');
+    const warden = must(world.npcs.find((npc): boolean => npc.def.id === 'warden_returned'), 'warden at landing');
+    const wick = must(world.npcs.find((npc): boolean => npc.def.id === 'wick'), 'wick at landing');
+    const thread = must(world.npcs.find((npc): boolean => npc.def.id === 'thread'), 'thread at landing');
+
+    const reeveFirst: string = `reeve_landing_${choice.flag}`;
+    const wardenFirst: string = `warden_returned_landing_${choice.flag}`;
+    assert.equal(nextTalk(world, reeve.def)?.id, reeveFirst);
+    assert.equal(nextTalk(world, warden.def)?.id, wardenFirst);
+    assert.equal(nextTalk(world, wick.def)?.id, 'wick_landing_first');
+    assert.equal(nextTalk(world, thread.def)?.id, 'thread_landing_first');
+
+    world.player.heard.push(reeveFirst, wardenFirst, 'wick_landing_first', 'thread_landing_first');
+    assert.equal(nextTalk(world, warden.def)?.id, 'warden_returned_home');
+    world.player.heard.push('warden_returned_home');
+    assert.equal(nextTalk(world, reeve.def)?.id, 'reeve_landing_talk');
+    assert.equal(nextTalk(world, warden.def)?.id, 'warden_returned_landing_talk');
+    assert.equal(nextTalk(world, wick.def)?.id, 'wick_landing_talk');
+    assert.equal(nextTalk(world, thread.def)?.id, 'thread_landing_talk');
+  }
 });

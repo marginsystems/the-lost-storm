@@ -326,6 +326,46 @@
     ],
     "talks": [
       {
+        "id": "warden_returned_landing_released",
+        "once": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          },
+          {
+            "type": "flag",
+            "flag": "threshold_choice",
+            "is": "released"
+          }
+        ],
+        "lines": [
+          "warden_returned_open_1",
+          "warden_returned_open_2",
+          "warden_returned_open_3"
+        ]
+      },
+      {
+        "id": "warden_returned_landing_sealed",
+        "once": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          },
+          {
+            "type": "flag",
+            "flag": "threshold_choice",
+            "is": "sealed"
+          }
+        ],
+        "lines": [
+          "warden_returned_seal_1",
+          "warden_returned_seal_2",
+          "warden_returned_seal_3"
+        ]
+      },
+      {
         "id": "warden_returned_found",
         "once": true,
         "when": [
@@ -374,6 +414,21 @@
           "warden_returned_back",
           "warden_returned_agree",
           "warden_returned_no_one"
+        ]
+      },
+      {
+        "id": "warden_returned_landing_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          }
+        ],
+        "lines": [
+          "warden_returned_landing_idle_1",
+          "warden_returned_landing_idle_2"
         ]
       },
       {
@@ -478,6 +533,72 @@
     ],
     "talks": [
       {
+        "id": "reeve_threshold_choice",
+        "once": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_threshold"
+          },
+          {
+            "type": "flag",
+            "flag": "threshold_custodian_defeated",
+            "is": "defeated"
+          },
+          {
+            "type": "flag",
+            "flag": "threshold_choice",
+            "not": true
+          }
+        ],
+        "lines": [
+          "reeve_threshold_both",
+          "reeve_threshold_open",
+          "reeve_threshold_seal",
+          "reeve_threshold_ask"
+        ]
+      },
+      {
+        "id": "reeve_landing_released",
+        "once": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          },
+          {
+            "type": "flag",
+            "flag": "threshold_choice",
+            "is": "released"
+          }
+        ],
+        "lines": [
+          "reeve_landing_open_1",
+          "reeve_landing_open_2",
+          "reeve_landing_open_3"
+        ]
+      },
+      {
+        "id": "reeve_landing_sealed",
+        "once": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          },
+          {
+            "type": "flag",
+            "flag": "threshold_choice",
+            "is": "sealed"
+          }
+        ],
+        "lines": [
+          "reeve_landing_seal_1",
+          "reeve_landing_seal_2",
+          "reeve_landing_seal_3"
+        ]
+      },
+      {
         "id": "reeve_first",
         "once": true,
         "when": [
@@ -546,6 +667,39 @@
           "reeve_next_out",
           "reeve_next_touch",
           "reeve_next_wait"
+        ]
+      },
+      {
+        "id": "reeve_threshold_wait",
+        "once": false,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_threshold"
+          },
+          {
+            "type": "flag",
+            "flag": "threshold_choice",
+            "not": true
+          }
+        ],
+        "lines": [
+          "reeve_threshold_either"
+        ]
+      },
+      {
+        "id": "reeve_landing_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          }
+        ],
+        "lines": [
+          "reeve_landing_idle_1",
+          "reeve_landing_idle_2"
         ]
       },
       {
@@ -681,6 +835,21 @@
     ],
     "talks": [
       {
+        "id": "thread_landing_first",
+        "once": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          }
+        ],
+        "lines": [
+          "thread_landing_1",
+          "thread_landing_2",
+          "thread_landing_3"
+        ]
+      },
+      {
         "id": "thread_stopped",
         "once": false,
         "when": [
@@ -694,6 +863,19 @@
         "lines": [
           "thread_they_stopped",
           "thread_fire_near"
+        ]
+      },
+      {
+        "id": "thread_landing_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          }
+        ],
+        "lines": [
+          "thread_landing_idle"
         ]
       },
       {
@@ -877,6 +1059,21 @@
     ],
     "talks": [
       {
+        "id": "wick_landing_first",
+        "once": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          }
+        ],
+        "lines": [
+          "wick_landing_1",
+          "wick_landing_2",
+          "wick_landing_3"
+        ]
+      },
+      {
         "id": "wick_woken",
         "once": true,
         "when": [
@@ -907,6 +1104,19 @@
         "lines": [
           "wick_never_lit",
           "wick_harbour_road"
+        ]
+      },
+      {
+        "id": "wick_landing_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          }
+        ],
+        "lines": [
+          "wick_landing_idle"
         ]
       },
       {

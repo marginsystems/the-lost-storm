@@ -94,7 +94,12 @@
   ],
   "checkpoints": [],
   "waypoint": {"x":35.5,"z":44.5,"radius":1.8,"marker":"waypoint_cairn"},
-  "npcs": [],
+  "npcs": [
+    {"npc":"warden_returned","x":26,"z":29,"facingDegrees":65,"when":[{"type":"flag","flag":"threshold_choice"}]},
+    {"npc":"reeve","x":24,"z":35,"facingDegrees":101,"when":[{"type":"flag","flag":"threshold_choice"}]},
+    {"npc":"wick","x":44,"z":28,"facingDegrees":298,"when":[{"type":"flag","flag":"threshold_choice"}]},
+    {"npc":"thread","x":42,"z":37,"facingDegrees":242,"when":[{"type":"flag","flag":"threshold_choice"}]}
+  ],
   "restoresOnEntry": true,
   "markerSurfaces": {"stone":"cobble"},
   "ambience": {"background":"#3a4d66","abyss":"#101929","fogNear":-1,"fogFar":39,"skyColor":"#8eb0e4","groundColor":"#3e3e4e","skyIntensity":2.9,"keyColor":"#ffd8a4","keyIntensity":2.2},
