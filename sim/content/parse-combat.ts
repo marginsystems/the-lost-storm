@@ -156,7 +156,8 @@ function skillTrail(source: Fields, where: string): SkillTrail {
   const from: TrailFrom = source['from'] === undefined ? 'feet' : choice(source, 'from', TRAIL_FROM, where);
   const stopAtLimit: boolean = source['stopAtLimit'] === undefined ? false : flag(source, 'stopAtLimit', where);
   if (stopAtLimit && from !== 'aim') throw new ContentError(`${where}.stopAtLimit`, 'expected a drawn trail');
-  return { skill: text(source, 'skill', where), every: positive(source, 'every', where), limit, stopAtLimit, from, range: from === 'aim' ? positive(source, 'range', where) : 0 };
+  const aimed: boolean = from === 'aim' || from === 'across';
+  return { skill: text(source, 'skill', where), every: positive(source, 'every', where), limit, stopAtLimit, from, range: aimed ? positive(source, 'range', where) : 0, span: from === 'across' ? positive(source, 'span', where) : 0 };
 }
 
 function skillFlare(source: Fields, where: string): SkillFlare {
@@ -319,10 +320,11 @@ export function combatProblems(content: Content): string[] {
     }
     if (used.trail !== null) {
       const left: SkillDef | undefined = content.skills.get(used.trail.skill);
-      need(used.press?.type === 'channel' || used.press?.type === 'travel', `skill ${used.id} leaves a trail, but only a held channel or travel skill lays one`);
+      if (used.trail.from === 'across') need(used.press === null, `skill ${used.id} lays ${used.trail.skill} across its aim, which is one press, not a held one`);
+      else need(used.press?.type === 'channel' || used.press?.type === 'travel', `skill ${used.id} leaves a trail, but only a held channel or travel skill lays one`);
       need(left !== undefined, `skill ${used.id} leaves a trail of unknown skill ${used.trail.skill}`);
       if (left !== undefined) need(left.delivery.type === 'area' && left.delivery.anchor === 'ground' && left.leaves === null && left.trail === null, `skill ${used.id} leaves a trail of ${used.trail.skill}, which is not a lasting area on the ground that leaves nothing itself`);
-      if (left !== undefined && used.trail.from === 'aim') need(left.delivery.type === 'area' && left.delivery.length > 0, `skill ${used.id} draws a trail of ${used.trail.skill} where it aims, which is not a lane`);
+      if (left !== undefined && used.trail.from !== 'feet') need(left.delivery.type === 'area' && left.delivery.length > 0, `skill ${used.id} draws a trail of ${used.trail.skill} where it aims, which is not a lane`);
     }
     if (used.flare !== null) {
       const areas: SkillDef | undefined = content.skills.get(used.flare.areas);
@@ -331,6 +333,10 @@ export function combatProblems(content: Content): string[] {
       need(burst !== undefined && burst.delivery.type === 'nova', `skill ${used.id} flares with ${used.flare.burst}, which is not a nova`);
     }
     if (used.delivery.type === 'area' && used.delivery.slam !== null) need(content.skills.has(used.delivery.slam), `skill ${used.id} slams with unknown skill ${used.delivery.slam}`);
+    if (used.delivery.type === 'area' && used.delivery.kindle !== undefined) {
+      const burst: SkillDef | undefined = content.skills.get(used.delivery.kindle.burst);
+      need(burst !== undefined && burst.delivery.type === 'nova', `skill ${used.id} kindles with ${used.delivery.kindle.burst}, which is not a nova`);
+    }
   }
   return problems;
 }

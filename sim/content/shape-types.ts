@@ -23,6 +23,11 @@ export interface AreaWade {
   readonly slow: number;
 }
 
+export interface AreaKindle {
+  readonly burst: string;
+  readonly damagePercent: number;
+}
+
 export interface AreaExposure {
   readonly target: SkillTarget;
   readonly value: number;
@@ -58,6 +63,7 @@ export interface AreaDelivery {
   readonly slam: string | null;
   readonly aura: AreaAura | null;
   readonly wade?: AreaWade;
+  readonly kindle?: AreaKindle;
 }
 
 export interface BlinkDelivery {

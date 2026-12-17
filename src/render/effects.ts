@@ -30,6 +30,8 @@ import { createGatherOrbs, gatherOrbKeepers } from './gather-orb.ts';
 import { lightPoolKeeper } from './light-pool.ts';
 import type { FireBursts } from './fire-burst.ts';
 import { createFireBursts } from './fire-burst.ts';
+import type { FireCurtains } from './fire-curtain.ts';
+import { createFireCurtains, fireCurtainKeeper } from './fire-curtain.ts';
 import { fireAuraKeeper } from './fire-aura.ts';
 import { firebirdMesh } from './firebird.ts';
 import { clearSkillLights, SKILL_LIGHTS, syncSkillLights } from './skill-lights.ts';
@@ -179,7 +181,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
 
-  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), fireAuraKeeper(WHITE)];
+  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), fireAuraKeeper(WHITE), fireCurtainKeeper(WHITE)];
   let warmFrames: number = EFFECTS.warmFrames;
   let warming: Mesh[] = keepers;
   for (const keeper of keepers) {
@@ -285,6 +287,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const orbs: GatherOrbs = createGatherOrbs({ add, spray, gather: riseLight, flashLight });
   const waves: GhostWaves = createGhostWaves({ parent: scene, spray });
   const fires: FireBursts = createFireBursts({ parent: scene, kit, spray, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount) });
+  const curtains: FireCurtains = createFireCurtains(scene);
   const flightFx: FlightFx = createFlightFx({ spray, ring, flashLight, colorOf, parent: scene });
   const monsterFx: MonsterFx = createMonsterFx({ spray, ring, flashLight, colorOf });
   const mends: MendPulses = createMendPulses({ add, spray, flashLight });
@@ -628,6 +631,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       storm.clear();
       waves.clear();
       fires.clear();
+      curtains.clear();
       flightFx.clear();
       monsterFx.clear();
       fightLight.clear();
@@ -644,6 +648,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       dashTrails.update(dt, world);
       waves.update(dt, (owner: number): Vec2 | null => findActor(world, owner)?.pos ?? null);
       fires.update(dt, world);
+      curtains.update(dt, world);
       flightFx.update(dt, world);
       monsterFx.update(dt, world);
       fightLight.update(dt, world);

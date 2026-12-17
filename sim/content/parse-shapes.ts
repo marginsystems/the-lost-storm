@@ -1,7 +1,7 @@
 import { conditions } from './parse-conditions.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, flag, fraction, nonNegative, positive, share, text, textList } from './read.ts';
-import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, BurnKind, ChainDelivery, AreaAnchor, AreaAura, AreaDelivery, AreaExposure, AreaStoke, AreaWade, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
+import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, BurnKind, ChainDelivery, AreaAnchor, AreaAura, AreaDelivery, AreaExposure, AreaKindle, AreaStoke, AreaWade, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
 import { AREA_ANCHORS, BURN_KINDS } from './shape-types.ts';
 import { skillMod, skillTarget, statMod } from './parse-mods.ts';
 import type { Content, LevelCooldown, SkillBinding, SkillDef, SkillTreeNodeDef } from './types.ts';
@@ -33,6 +33,11 @@ function exposure(value: unknown, where: string): AreaExposure {
 
 function wadeOf(value: unknown, where: string): AreaWade {
   return { slow: share(fields(value, where), 'slow', where) };
+}
+
+function kindleOf(value: unknown, where: string): AreaKindle {
+  const source: Fields = fields(value, where);
+  return { burst: text(source, 'burst', where), damagePercent: nonNegative(source, 'damagePercent', where) };
 }
 
 function auraOf(value: unknown, where: string): AreaAura {
@@ -69,6 +74,8 @@ function area(source: Fields, where: string): AreaDelivery {
   if (blocks && length === 0) throw new ContentError(`${where}.blocks`, 'expected only a lane to block the way');
   const slam: string | null = source['slam'] === undefined ? null : text(source, 'slam', where);
   if (slam !== null && !blocks) throw new ContentError(`${where}.slam`, 'expected only a lane that blocks the way to be slammed into');
+  const kindle: AreaKindle | null = source['kindle'] === undefined ? null : kindleOf(source['kindle'], `${where}.kindle`);
+  if (kindle !== null && !blocks) throw new ContentError(`${where}.kindle`, 'expected only a lane that blocks the way to kindle what crosses it');
   const aura: AreaAura | null = source['aura'] === undefined ? null : auraOf(source['aura'], `${where}.aura`);
   if (aura !== null && anchor !== 'caster') throw new ContentError(`${where}.aura`, 'expected an aura to stand around its caster');
   const wade: AreaWade | null = source['wade'] === undefined ? null : wadeOf(source['wade'], `${where}.wade`);
@@ -92,6 +99,7 @@ function area(source: Fields, where: string): AreaDelivery {
     slam,
     aura,
     ...(wade === null ? {} : { wade }),
+    ...(kindle === null ? {} : { kindle }),
   };
 }
 

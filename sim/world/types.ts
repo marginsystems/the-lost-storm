@@ -325,6 +325,7 @@ export interface AreaState extends GroundLane {
   readonly skill: SkillDef;
   readonly offence: Offence;
   readonly fork?: ForkedLane;
+  laidBy?: string;
   timeLeft: number;
   pulseLeft: number;
   pulses: number;

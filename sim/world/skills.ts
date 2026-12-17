@@ -28,6 +28,8 @@ import type { MomentumStep } from './momentum.ts';
 import { resolveBeam, resolveBlink, resolveChain } from './shapes.ts';
 import { aimChannel, beginChannel, drawCapacity, endChannels } from './channels.ts';
 import { flareAreas } from './flare.ts';
+import { kindleCrossing, kindleUnder } from './kindle.ts';
+import { layWallAcross } from './laid-wall.ts';
 import { needsPivot, turnInPlace, turnRateOf } from './pivot.ts';
 import type { PivotState } from './pivot.ts';
 import { turnToward } from './movement.ts';
@@ -109,9 +111,13 @@ function aimedRange(delivery: Delivery): number | null {
   return null;
 }
 
+function aimedReach(skill: SkillDef): number | null {
+  return skill.trail?.from === 'across' ? skill.trail.range : aimedRange(skill.delivery);
+}
+
 function reachOf(skill: SkillDef, leap: SkillLeap | null, wanted: number): number {
   if (leap !== null) return Math.min(leap.distance, Math.max(0, wanted - leap.stopShort));
-  return Math.min(aimedRange(skill.delivery) ?? 0, wanted);
+  return Math.min(aimedReach(skill) ?? 0, wanted);
 }
 
 function walksTo(skill: SkillDef): boolean {
@@ -189,7 +195,7 @@ export function startSkill(world: World, actor: Actor, requested: SkillDef, dire
   actor.moving = false;
   const planned: number = reachOf(skill, skill.leap, Math.hypot(direction.x, direction.z));
   const reach: number = walksTo(skill) ? clearReach(world, actor, aim, planned) : planned;
-  const aimsAhead: boolean = skill.leap !== null || aimedRange(skill.delivery) !== null;
+  const aimsAhead: boolean = skill.leap !== null || aimedReach(skill) !== null;
   const target: Vec2 | null = aimsAhead ? { x: actor.pos.x + aim.x * reach, z: actor.pos.z + aim.z * reach } : null;
   const travelSpeed: number = skill.leap === null ? 0 : reach / Math.min(windup, skill.leap.airTime);
   const goal: Vec2 | null = glidesWith(skill.press) ? { x: actor.pos.x + direction.x, z: actor.pos.z + direction.z } : null;
@@ -303,6 +309,7 @@ function strike(world: World, impact: Impact): number {
       return offence.faction === null ? 0 : raiseFallen(world, offence.sourceId, offence.faction, delivery, origin);
     case 'area': {
       const opened = openArea(world, offence, skill, areaStart(delivery, origin, direction, impact.target), direction);
+      if (opened !== null && delivery.opening) kindleUnder(world, opened.area);
       leave(world, impact, opened?.area.fork);
       return delivery.pushForward ? (opened?.hits ?? 0) : 0;
     }
@@ -386,6 +393,7 @@ export function turnRate(actor: Actor, action: ActionState): number {
 
 function resolveImpact(world: World, actor: Actor, action: ActionState, skill: SkillDef): void {
   const hits: number = resolve(world, { actor, offence: offenceOf(actor), skill: spendMomentum(actor, spunSkill(actor, skill)), origin: actor.pos, direction: action.direction, target: action.target, echo: false }, teamOf(actor));
+  layWallAcross(world, actor, skill, action.target ?? actor.pos, action.direction);
   flareAreas(world, offenceOf(actor), skill, actor.pos);
   feedMomentum(world, actor, skill, hits);
 }
@@ -563,6 +571,7 @@ function stepProjectile(world: World, projectile: ProjectileState, dt: number): 
     projectile.pos.x += projectile.direction.x * step;
     projectile.pos.z += projectile.direction.z * step;
     projectile.distanceLeft -= step;
+    kindleCrossing(world, projectile, was);
     if (isSolid(world.grid, projectile.pos.x, projectile.pos.z) || !sameFloor(world, was, projectile.pos)) {
       world.events.push({ type: 'projectile_end', id: projectile.id, pos: { ...projectile.pos }, hit: true, skill: projectile.skill });
       return false;

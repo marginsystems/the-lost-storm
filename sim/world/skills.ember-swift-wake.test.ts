@@ -7,6 +7,8 @@ import { loadContent } from '../content/content.ts';
 import type { Content, SkillDef } from '../content/types.ts';
 import { distance } from '../math.ts';
 import { resolveSkill } from '../stats.ts';
+import { placeArea } from './areas.ts';
+import { offenceOf } from './combat.ts';
 import { stepWorld } from './step.ts';
 import type { AreaState, World, WorldEvent } from './types.ts';
 
@@ -41,30 +43,10 @@ void test('Ember Swift lays connected blocking Firewall segments in its wake tha
 });
 
 void test('Ember Swift still takes off when 20 wall segments are already standing and burns out the oldest', (): void => {
-  const world: World = shapeArena(['ember_swift', 'firewall']);
+  const world: World = shapeArena(['ember_swift']);
   const start = { ...world.player.pos };
-  const zigzag: readonly { readonly x: number; readonly z: number }[] = [
-    { x: start.x + 2, z: start.z - 4 },
-    { x: start.x + 4, z: start.z + 4 },
-    { x: start.x + 6, z: start.z - 4 },
-    { x: start.x + 8, z: start.z + 4 },
-    { x: start.x + 9, z: start.z - 4 },
-    { x: start.x + 10, z: start.z + 4 },
-  ];
-  const first = must(zigzag[0], 'start');
-  stepWorld(world, [{ type: 'hold', slot: 1, down: true }, { type: 'skill', slot: 1, aim: first, targetId: null }], SHAPE_DT);
-  const steps: number = Math.round(1.8 / SHAPE_DT);
-  for (let step: number = 1; step <= steps; step += 1) {
-    const share: number = (step / steps) * (zigzag.length - 1);
-    const index: number = Math.min(zigzag.length - 2, Math.floor(share));
-    const from = must(zigzag[index], 'from');
-    const to = must(zigzag[index + 1], 'to');
-    const part: number = share - index;
-    world.player.mana = world.player.stats.maxMana;
-    stepWorld(world, [{ type: 'steer', aim: { x: from.x + (to.x - from.x) * part, z: from.z + (to.z - from.z) * part } }], SHAPE_DT);
-  }
-  stepWorld(world, [{ type: 'hold', slot: 1, down: false }], SHAPE_DT);
-  run(world, 0.25);
+  const piece: SkillDef = must(content.skills.get('firewall_segment'), 'firewall_segment');
+  for (let index: number = 0; index < 20; index += 1) placeArea(world, offenceOf(world.player), piece, { x: start.x + 2 + index * 0.4, z: start.z - 4 }, { x: 0, z: 1 });
   assert.equal(walls(world).length, 20);
   world.player.mana = world.player.stats.maxMana;
   const aim = offset(30, 0);

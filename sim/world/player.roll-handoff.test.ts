@@ -97,7 +97,7 @@ void test('a buffered Cleave chases an out-of-reach target from the roll landing
   assert.fail('never chased the target');
 });
 
-for (const id of ['firewall', 'living_wire']) {
+for (const id of ['living_wire']) {
   void test(`${id} can move sideways, steer its aim and stop walking while still attacking`, (): void => {
     const world: World = shapeArena([id]);
     const from: Vec2 = { ...world.player.pos };
@@ -112,7 +112,6 @@ for (const id of ['firewall', 'living_wire']) {
     assert.ok(world.player.pos.z > from.z + 1);
     assert.equal(world.player.pos.x, from.x);
     assert.ok(pulses >= 2);
-    if (id === 'firewall') assert.ok(world.areas.some((area): boolean => area.skill.id === 'firewall_segment' && area.pos.x > from.x + 3));
     const stopped: Vec2 = { ...world.player.pos };
     stepWorld(world, [{ type: 'stop' }, { type: 'steer', aim: aimAhead(world, 5) }], DT);
     assert.deepEqual(world.player.pos, stopped);

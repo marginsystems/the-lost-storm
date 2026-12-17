@@ -45,7 +45,7 @@ void test('an empty bar warms nothing, and one skill never pulls in the sounds o
 
 void test('a variant on the bar warms what its own data names, even where its base entry names something else', (): void => {
   const base: SkillDef = skill('fire_burst');
-  const variant: SkillDef = { ...base, trail: { skill: 'firewall_segment', every: 1, limit: 1, stopAtLimit: true, from: 'aim', range: 1 } };
+  const variant: SkillDef = { ...base, trail: { skill: 'firewall_segment', every: 1, limit: 1, stopAtLimit: true, from: 'aim', range: 1, span: 0 } };
   const ids: readonly string[] = skillSoundIds(audio, content.skills, [variant]);
   for (const sound of soundsOf(audio.areaStart, 'firewall_segment')) assert.ok(ids.includes(sound), sound);
 });

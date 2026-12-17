@@ -109,9 +109,11 @@ for (const hero of content.player.heroes) {
 }
 
 for (const walking of [false, true]) {
-  void test(`a roll into Firewall ${walking ? 'takes a visible stride as soon as walking resumes' : 'plants the hero while the wall is aimed ahead'}`, (): void => {
-    const world: World = shapeArena(['firewall', 'dodge_roll']);
+  void test(`a roll into Living Wire ${walking ? 'takes a visible stride as soon as walking resumes' : 'plants the hero while the wire is aimed ahead'}`, (): void => {
+    const world: World = shapeArena(['living_wire', 'dodge_roll']);
     const player = world.player;
+    const wire = must(player.skills[0], 'living wire');
+    player.skills[0] = { ...wire, animation: 'cast' };
     const def: RigDef = must(content.rigs.get(content.player.hero.rig), 'hero rig');
     const { view } = rigged(def);
     const aim: Vec2 = { x: player.pos.x + 10, z: player.pos.z };
@@ -123,7 +125,7 @@ for (const walking of [false, true]) {
       const commands: Command[] = [];
       if (frame === 0) commands.push({ type: 'skill', slot: 1, aim, targetId: null });
       if (frame === 1) commands.push({ type: 'hold', slot: 0, down: true }, { type: 'skill', slot: 0, aim, targetId: null });
-      if (player.action?.skill.id === 'firewall') {
+      if (player.action?.skill.id === 'living_wire') {
         commands.push({ type: 'steer', aim });
         if (walking) commands.push({ type: 'walk', held: true, dest: { x: player.pos.x, z: start.z + 8 } });
       }
@@ -134,7 +136,7 @@ for (const walking of [false, true]) {
       }
       const pose: ActorPose = poseOf(player, null);
       view.sync(DT, pose, OPTIONS);
-      if (player.action?.skill.id !== 'firewall') continue;
+      if (player.action?.skill.id !== 'living_wire') continue;
       assert.ok(Math.abs(player.pos.x - start.x - dash.distance) < 1e-6, 'aiming must never carry the roll farther');
       if (!walking) {
         assert.equal(player.pos.z, start.z);

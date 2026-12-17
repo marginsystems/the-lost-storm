@@ -118,6 +118,8 @@ export function stepChannelTrails(world: World): void {
       case 'aim':
         drawAlong(world, actor, channel, trail, left, drawnPoint(world, actor, channel.aim, trail.range));
         break;
+      case 'across':
+        break;
     }
   }
 }

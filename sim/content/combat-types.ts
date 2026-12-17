@@ -85,7 +85,7 @@ export interface MonsterElement {
   readonly resist: number;
 }
 
-export const TRAIL_FROM = ['feet', 'aim'] as const;
+export const TRAIL_FROM = ['feet', 'aim', 'across'] as const;
 export type TrailFrom = (typeof TRAIL_FROM)[number];
 
 export interface SkillFlare {
@@ -100,6 +100,7 @@ export interface SkillTrail {
   readonly stopAtLimit: boolean;
   readonly from: TrailFrom;
   readonly range: number;
+  readonly span: number;
 }
 
 export interface MonsterTrail {

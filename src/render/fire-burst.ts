@@ -72,6 +72,11 @@ export const FIRE = {
   actorFlareLift: 3.5,
   laneRun: 0.22,
   laneSpread: 0.75,
+  wallSparkRate: 5,
+  wallBlastSparks: 4,
+  wallFlareSparks: 3,
+  wallSparkHeight: 0.6,
+  wallSparkSpread: 0.4,
 } as const;
 
 export interface FireBed {
@@ -90,6 +95,11 @@ export function bedPoint(bed: FireBed, spread: number, along: number, across: nu
   const forward: number = along * bed.reach;
   const side: number = (across * 2 - 1) * bed.radius * spread;
   return { x: bed.x + bed.toward.x * forward + bed.toward.z * side, z: bed.z + bed.toward.z * forward - bed.toward.x * side };
+}
+
+export function walled(skill: SkillDef): boolean {
+  const delivery: AreaDelivery | null = areaOf(skill);
+  return skill.vfx.style === 'fire' && delivery !== null && delivery.blocks && delivery.length > 0;
 }
 
 function spot(x: number, z: number, radius: number): FireBed {
@@ -155,6 +165,7 @@ interface Patch {
   readonly color: Color;
   readonly bed: FireBed;
   readonly forward: boolean;
+  readonly wall: boolean;
   readonly duration: number;
   age: number;
   owed: number;
@@ -221,6 +232,13 @@ export function createFireBursts(kit: FireKit): FireBursts {
     kit.spray(x, y, z, color, count, { speed: { min: 0.2, max: 1.4 }, lift: { min: 1, max: 3 }, life: { min: FIRE.emberLifeMin, max: FIRE.emberLifeMax }, size: { min: FIRE.emberSizeMin, max: FIRE.emberSizeMax }, gravity: -0.6, drag: 0.8, jitter: 0.6 });
   };
 
+  const sparks = (bed: FireBed, color: Color, count: number): void => {
+    for (let index: number = 0; index < count; index += 1) {
+      const at: ReadonlyVec2 = bedPoint(bed, FIRE.wallSparkSpread, Math.random(), Math.random(), Math.random() * Math.PI * 2);
+      embers(at.x, FIRE.wallSparkHeight, at.z, 1, Math.random() < FIRE.hotShare ? FLAME : color);
+    }
+  };
+
   const dropPatch = (patch: Patch): void => {
     patch.ground.mesh.removeFromParent();
     patch.ground.dispose();
@@ -245,7 +263,7 @@ export function createFireBursts(kit: FireKit): FireBursts {
       light.color.copy(color);
       light.position.set(middle.x, floorUp(middle.x, FIRE.lightHeight, middle.z), middle.z);
     }
-    patches.push({ areaId: area.id, ground, light, look, color, bed, forward: delivery.pushForward, duration: delivery.duration, age: -delay, owed: 0 });
+    patches.push({ areaId: area.id, ground, light, look, color, bed, forward: delivery.pushForward, wall: bed.reach > 0 && walled(area.skill), duration: delivery.duration, age: -delay, owed: 0 });
   };
 
   const bursts: FireBursts = {
@@ -262,7 +280,8 @@ export function createFireBursts(kit: FireKit): FireBursts {
       if (impact !== null) {
         const contact: ReadonlyVec2 = delivery.pushForward ? area.pos : middle;
         kit.flashLight(contact.x, FIRE.lightHeight, contact.z, FLASH, FIRE.blastLight * area.skill.vfx.light);
-        flames(delivery.pushForward ? spot(x, z, delivery.radius) : bed, bed.reach > 0 ? FIRE.laneSpread : FIRE.blastSpread, color, FIRE.blastFlames, FIRE.blastLift);
+        if (bed.reach > 0 && walled(area.skill)) sparks(bed, color, FIRE.wallBlastSparks);
+        else flames(delivery.pushForward ? spot(x, z, delivery.radius) : bed, bed.reach > 0 ? FIRE.laneSpread : FIRE.blastSpread, color, FIRE.blastFlames, FIRE.blastLift);
       }
       if (!delivery.pushForward && area.ownerId >= 0) kit.trauma(area.skill.shake);
       const punch = area.skill.vfx.punch;
@@ -319,11 +338,16 @@ export function createFireBursts(kit: FireKit): FireBursts {
         patch.ground.pose(level, world.time);
         if (patch.bed.reach > 0) patch.ground.front(laneFront(patch.age));
         if (patch.light !== null) patch.light.intensity = patch.look.light * fade * (1 + flare * FIRE.lightFlare);
-        patch.owed += FIRE.flameRate * fade * (FIRE.idleFlames + flare) * dt;
+        patch.owed += (patch.wall ? FIRE.wallSparkRate : FIRE.flameRate * (FIRE.idleFlames + flare)) * fade * dt;
         const due: number = Math.min(FIRE.flameCap, Math.floor(patch.owed));
         patch.owed -= due;
-        if (due > 0) flames(patch.bed, 1, patch.color, due, FIRE.burnLift);
+        if (due > 0 && patch.wall) sparks(patch.bed, patch.color, due);
+        else if (due > 0) flames(patch.bed, 1, patch.color, due, FIRE.burnLift);
         for (const crossed of flaresCrossed(patch.look.flares, before, patch.age)) {
+          if (patch.wall) {
+            sparks(patch.bed, patch.color, Math.round(FIRE.wallFlareSparks * crossed.strength));
+            continue;
+          }
           const front: ReadonlyVec2 = bedPoint(patch.bed, 0, laneFront(crossed.at), 0.5, 0);
           const flaring: FireBed = patch.forward ? spot(front.x, front.z, patch.bed.radius) : patch.bed;
           flames(flaring, FIRE.flareSpread, patch.color, Math.round(FIRE.flareFlames * crossed.strength), FIRE.flareLift);

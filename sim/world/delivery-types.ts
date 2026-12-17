@@ -11,9 +11,10 @@ export interface ProjectileState {
   readonly skill: SkillDef;
   readonly damageMin: number;
   readonly damageMax: number;
-  readonly damagePercent: number;
+  damagePercent: number;
   readonly critChance: number;
   readonly critMultiplier: number;
+  kindledBy?: number[];
   pos: Vec2;
   readonly direction: Vec2;
   distanceLeft: number;
