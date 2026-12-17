@@ -423,7 +423,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     if (loaded === undefined) return;
     const worn: Look = lookOf(content, look.rig, heroBase(content, look.rig, look.appearance), look.equipped);
     const key: string = `${look.rig}#${worn.wearables.join('|')}#${worn.held.join('|')}`;
-    if (warmedOthers.has(key) || !hasWear(library, loaded.def.frame, worn.wearables, [])) return;
+    if (warmedOthers.has(key) || !hasWear(library, loaded.def.frame, worn.wearables, worn.held)) return;
     warmedOthers.add(key);
     const rig: RigInstance = rigFor(loaded, look);
     rig.setWear(worn.wearables, worn.hidden);
