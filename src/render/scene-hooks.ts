@@ -10,6 +10,10 @@ function runAll(scene: Scene, renderer: WebGLRenderer, camera: Camera): void {
   if (hooks !== undefined) for (const hook of hooks) hook(renderer, camera);
 }
 
+export function runSceneHooks(scene: Scene, renderer: WebGLRenderer, camera: Camera): void {
+  runAll(scene, renderer, camera);
+}
+
 export function beforeScene(scene: Scene, hook: SceneHook): () => void {
   let hooks: Set<SceneHook> | undefined = hooked.get(scene);
   if (hooks === undefined) {

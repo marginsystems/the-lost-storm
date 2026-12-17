@@ -31,6 +31,7 @@ import { primeNextProgram } from '../three-kit/program-prime.ts';
 import type { GpuQueue } from './gpu-fence.ts';
 import { createGpuQueue } from './gpu-fence.ts';
 import { compileWhatDraws } from '../three-kit/dry-draw.ts';
+import { runSceneHooks } from './scene-hooks.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
 import type { SteadyShadows } from '../three-kit/steady-shadows.ts';
 import { createSteadyShadows } from '../three-kit/steady-shadows.ts';
@@ -443,7 +444,15 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       const read: WebGLRenderTarget = built.readBuffer;
       const write: WebGLRenderTarget = built.writeBuffer;
       try {
-        return compileWhatDraws(renderer, (drawn: Object3D): boolean => drawn === scene, (): void => built.render(0));
+        return compileWhatDraws(
+          renderer,
+          (drawn: Object3D): boolean => {
+            if (drawn !== scene) return false;
+            runSceneHooks(scene, renderer, camera);
+            return true;
+          },
+          (): void => built.render(0),
+        );
       } finally {
         built.readBuffer = read;
         built.writeBuffer = write;
