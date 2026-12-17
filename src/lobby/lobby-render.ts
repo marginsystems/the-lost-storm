@@ -10,7 +10,7 @@ import { frameGuardPass } from '../render/frame-guard.ts';
 import { createGradeUniforms, gradedOutputPass } from '../render/grade.ts';
 import type { FramePacer } from '../render/paced-work.ts';
 import { postBufferTarget } from '../render/scene-pass.ts';
-import { shadowLights, withShadowStandIns } from '../render/shadow-warm.ts';
+import { shadowLights, withoutFog, withShadowStandIns } from '../render/shadow-warm.ts';
 import type { ShadowLights } from '../render/shadow-warm.ts';
 import { STAGE } from '../render/stage.ts';
 import { unsorted, warmUp } from '../render/warm-up.ts';
@@ -319,8 +319,8 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
     return compileWith(renderer, active.target, (): Promise<unknown> =>
       Promise.all([
         renderer.compileAsync(root, camera, root instanceof Scene ? root : scene),
-        ...(casting.depth ? [withShadowStandIns(root, false, variance, (): Promise<Object3D> => renderer.compileAsync(root, camera, root instanceof Scene ? root : scene))] : []),
-        ...(casting.distance ? [withShadowStandIns(root, true, variance, (): Promise<Object3D> => renderer.compileAsync(root, camera, root instanceof Scene ? root : scene))] : []),
+        ...(casting.depth ? [withShadowStandIns(root, false, variance, (): Promise<Object3D> => withoutFog(root instanceof Scene ? root : scene, (): Promise<Object3D> => renderer.compileAsync(root, camera, root instanceof Scene ? root : scene)))] : []),
+        ...(casting.distance ? [withShadowStandIns(root, true, variance, (): Promise<Object3D> => withoutFog(root instanceof Scene ? root : scene, (): Promise<Object3D> => renderer.compileAsync(root, camera, root instanceof Scene ? root : scene)))] : []),
       ]),
     );
   };

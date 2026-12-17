@@ -1,5 +1,5 @@
-import type { Object3D, Side } from 'three';
-import { BackSide, DoubleSide, FrontSide, Light, Material, Mesh, MeshDepthMaterial, MeshDistanceMaterial, PointLight, Texture } from 'three';
+import type { Fog, FogExp2, Object3D, Side } from 'three';
+import { BackSide, DoubleSide, FrontSide, Light, Material, Mesh, MeshDepthMaterial, MeshDistanceMaterial, PointLight, Scene, Texture } from 'three';
 
 export const SHADOW_WARM = {
   coverageAlphaTest: 0.5,
@@ -72,6 +72,17 @@ function isMaterialList(value: unknown): value is Material[] {
 function standInsFor(held: Material | Material[], custom: Material | undefined, point: boolean, variance: boolean): Material | Material[] {
   if (custom !== undefined) return custom;
   return Array.isArray(held) ? held.map((material: Material): Material => shadowStandIn(material, point, variance)) : shadowStandIn(held, point, variance);
+}
+
+export function withoutFog<T>(scene: Object3D, work: () => T): T {
+  if (!(scene instanceof Scene)) return work();
+  const fog: Fog | FogExp2 | null = scene.fog;
+  scene.fog = null;
+  try {
+    return work();
+  } finally {
+    scene.fog = fog;
+  }
 }
 
 export function withShadowStandIns<T>(root: Object3D, point: boolean, variance: boolean, work: () => T): T {
