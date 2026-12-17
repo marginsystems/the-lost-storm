@@ -36,17 +36,17 @@ figure {
 .clip-frame {
   position: relative;
   overflow: hidden;
-  border-radius: var(--r-md);
+  border-radius: 8px;
   border: 1px solid var(--line);
-  background: #14110f;
+  background: #0c0e13;
   aspect-ratio: 16 / 9;
-  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9);
   transition: transform var(--spring-ios-interactive-ms) var(--spring-ios-interactive), border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 
 .clip:hover .clip-frame {
   transform: translateY(-2px);
-  border-color: rgba(245, 158, 61, 0.42);
+  border-color: var(--site-border-strong);
 }
 
 .clip-video {
@@ -81,33 +81,32 @@ figcaption b {
 
 main > section.blocks {
   display: grid;
-  gap: clamp(32px, 4vw, 72px);
-  padding: clamp(40px, 4vw, 72px) 0;
+  gap: clamp(44px, 5vw, 84px);
+  padding: clamp(52px, 5vw, 88px) var(--edge);
 }
 
 .block {
   display: grid;
-  grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+  gap: clamp(24px, 4vw, 56px);
   align-items: center;
 }
 
 .block picture {
   display: block;
-  background: #14110f;
-  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 82%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, #000 0%, #000 82%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
-  mask-composite: intersect;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #0c0e13;
+  box-shadow: 0 24px 64px -26px rgba(0, 0, 0, 0.88);
 }
 
 .block:nth-child(even) {
-  grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
 }
 
 .block:nth-child(even) picture {
   order: 2;
-  -webkit-mask-image: linear-gradient(270deg, #000 0%, #000 82%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
-  mask-image: linear-gradient(270deg, #000 0%, #000 82%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
 }
 
 .block img {
@@ -119,11 +118,11 @@ main > section.blocks {
 }
 
 .block-text {
-  padding: 24px var(--edge) 24px clamp(28px, 3.6vw, 72px);
+  padding: 0;
 }
 
 .block:nth-child(even) .block-text {
-  padding: 24px clamp(28px, 3.6vw, 72px) 24px var(--edge);
+  padding: 0;
 }
 
 .block h2 {
@@ -176,7 +175,8 @@ main > section.blocks {
 
 .live-card {
   padding: 14px 16px 12px;
-  border-radius: 4px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
   background: var(--panel);
 }
 
@@ -316,7 +316,7 @@ a.live-name-text:focus-visible {
   align-content: start;
   gap: 8px;
   padding: 20px 22px;
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   border: 1px solid var(--line);
   background: var(--panel);
   transition: border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive), background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
@@ -324,7 +324,7 @@ a.live-name-text:focus-visible {
 
 .quickstart-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(245, 158, 61, 0.42);
+  border-color: var(--site-border-strong);
   background: var(--site-surface-hi);
 }
 
@@ -351,7 +351,6 @@ a.live-name-text:focus-visible {
 
 .opensource {
   padding-block: clamp(48px, 5vw, 84px);
-  background: radial-gradient(ellipse 68% 85% at 80% 40%, rgba(245, 158, 61, 0.14) 0%, rgba(16, 14, 13, 0) 72%);
 }
 
 .opensource-layout {
@@ -386,8 +385,8 @@ a.live-name-text:focus-visible {
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: var(--r-md);
-  border: 1px solid rgba(255, 224, 184, 0.14);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
   background: var(--panel);
   text-decoration: none;
   color: var(--text);
@@ -395,7 +394,7 @@ a.live-name-text:focus-visible {
 }
 
 .opensource-metric:hover {
-  border-color: rgba(245, 158, 61, 0.56);
+  border-color: var(--site-border-strong);
   background: var(--site-surface-hi);
   color: var(--text);
 }
@@ -433,7 +432,7 @@ a.live-name-text:focus-visible {
   display: grid;
   gap: 6px;
   padding: 18px 20px;
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   border: 1px solid var(--line);
   background: var(--panel);
   text-decoration: none;
@@ -443,7 +442,7 @@ a.live-name-text:focus-visible {
 .opensource-card:hover,
 .opensource-card:focus-visible {
   transform: translateY(-2px);
-  border-color: rgba(245, 158, 61, 0.52);
+  border-color: var(--site-border-strong);
   background: var(--site-surface-hi);
   outline: none;
 }
@@ -473,7 +472,6 @@ a.live-name-text:focus-visible {
   gap: 24px clamp(32px, 5vw, 96px);
   align-items: start;
   padding-block: clamp(48px, 5vw, 88px);
-  background: radial-gradient(ellipse 65% 90% at 18% 40%, rgba(245, 158, 61, 0.14) 0%, rgba(16, 14, 13, 0) 70%);
 }
 
 .alpha h2 {
@@ -540,13 +538,11 @@ footer a {
   .block picture,
   .block:nth-child(even) picture {
     order: 0;
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
   }
 
   .block-text,
   .block:nth-child(even) .block-text {
-    padding: 4px var(--gutter) 0;
+    padding: 0;
   }
 
   .live-top li:nth-child(n + 6) {

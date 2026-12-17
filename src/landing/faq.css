@@ -46,7 +46,7 @@
 }
 
 .faq-item {
-  border-radius: var(--r-md, 4px);
+  border-radius: var(--r-lg, 6px);
   border: 1px solid var(--line);
   background: var(--panel);
   transition:
@@ -55,13 +55,13 @@
 }
 
 .faq-item:hover {
-  border-color: rgba(245, 158, 61, 0.34);
-  background: var(--site-surface-hi, #211c18);
+  border-color: var(--site-border-strong, rgba(255, 255, 255, 0.18));
+  background: var(--site-surface-hi, #161922);
 }
 
 .faq-item[open] {
-  border-color: rgba(245, 158, 61, 0.44);
-  background: var(--site-surface-hi, #211c18);
+  border-color: var(--site-border-strong, rgba(255, 255, 255, 0.18));
+  background: var(--site-surface-hi, #161922);
 }
 
 .faq-trigger {

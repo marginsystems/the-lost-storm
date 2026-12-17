@@ -5,11 +5,9 @@
   align-items: center;
   padding: clamp(22px, 3vw, 36px);
   margin-bottom: 12px;
-  border-radius: var(--r-lg);
-  border: 1px solid rgba(245, 158, 61, 0.24);
-  background:
-    radial-gradient(ellipse 72% 85% at 80% 35%, rgba(245, 158, 61, 0.24), rgba(26, 20, 16, 0) 70%),
-    linear-gradient(135deg, rgba(32, 24, 19, 0.94) 0%, rgba(20, 16, 14, 0.96) 100%);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
   overflow: hidden;
 }
 
@@ -104,29 +102,14 @@
   position: relative;
   min-height: 360px;
   aspect-ratio: 4 / 3.4;
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
   overflow: hidden;
-  background: radial-gradient(ellipse 75% 75% at 50% 42%, rgba(245, 158, 61, 0.2), rgba(16, 13, 11, 0.92) 72%);
-}
-
-@keyframes guide-ember-pulse {
-  0%,
-  100% {
-    opacity: 0.72;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.06);
-  }
+  background: #06090e;
 }
 
 .guide-showcase-glow {
-  position: absolute;
-  inset: -12%;
-  background: radial-gradient(circle at 50% 44%, rgba(255, 156, 58, 0.34), rgba(245, 158, 61, 0.06) 46%, transparent 72%);
-  animation: guide-ember-pulse 5.6s ease-in-out infinite;
-  pointer-events: none;
+  display: none;
 }
 
 .guide-stage-still img,
@@ -136,7 +119,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 18%;
+  object-position: 50% 8%;
   opacity: 0;
   transition: opacity var(--spring-ios-smooth-ms) var(--spring-ios-smooth);
 }

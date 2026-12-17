@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(10, 8, 7, 0.74);
+  background: rgba(6, 7, 10, 0.76);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -17,11 +17,11 @@
 .site-auth-card {
   width: min(420px, 100%);
   padding: 24px;
-  border-radius: var(--r-lg, 6px);
-  border: 1px solid rgba(255, 224, 184, 0.16);
-  background: #181412;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #111318;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
-  color: var(--text, #f6efe4);
+  color: var(--text, #f3f4f6);
 }
 
 .site-auth-top {
@@ -44,10 +44,10 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border: 1px solid rgba(255, 224, 184, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--r-md, 4px);
   background: transparent;
-  color: rgba(246, 239, 228, 0.7);
+  color: rgba(243, 244, 246, 0.7);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;

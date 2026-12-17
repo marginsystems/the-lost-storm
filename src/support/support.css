@@ -29,8 +29,8 @@
 :root {
   --ink: var(--site-bg);
   --panel: var(--site-surface);
-  --muted: rgba(246, 239, 228, 0.74);
-  --faint: rgba(246, 239, 228, 0.48);
+  --muted: #9ca3af;
+  --faint: #788292;
   --line: var(--site-border);
   --gutter: clamp(16px, 4.4vw, 80px);
   --shell: 1240px;
@@ -45,9 +45,7 @@ html,
 body {
   margin: 0;
   overflow-x: clip;
-  background:
-    radial-gradient(ellipse 85% 44% at 72% -2%, rgba(245, 158, 61, 0.18), rgba(16, 14, 13, 0) 64%),
-    var(--ink);
+  background: var(--ink);
   color: var(--text);
   font-family: var(--ui-sans);
   font-size: 15px;
@@ -91,9 +89,9 @@ h3 {
   gap: 24px 36px;
   align-items: center;
   padding: clamp(24px, 3vw, 36px);
-  border-radius: var(--r-lg);
-  border: 1px solid rgba(245, 158, 61, 0.24);
-  background: radial-gradient(ellipse 75% 95% at 85% 20%, rgba(245, 158, 61, 0.18) 0%, rgba(24, 19, 16, 0.94) 70%);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
 }
 
 .support-kicker {

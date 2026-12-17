@@ -43,10 +43,9 @@
 
 .tree-stage-wrap {
   position: relative;
-  border-radius: var(--r-lg);
+  border-radius: 8px;
   border: 1px solid var(--line);
-  background:
-    radial-gradient(circle at 50% 48%, rgba(245, 158, 61, 0.1) 0%, rgba(22, 17, 15, 0.94) 48%, #0d0b0a 85%);
+  background: #07090d;
   overflow: hidden;
   min-height: 580px;
   height: min(76vh, 780px);

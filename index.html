@@ -21,7 +21,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>The Lost Storm · Free 3D action RPG in your browser</title>
     <meta name="description" content="The Lost Storm is a free 3D hack-and-slash action RPG that runs in your browser: three voiced acts, a deep skill tree, and loot. No download, no account required." />
-    <meta name="theme-color" content="#100e0d" />
+    <meta name="theme-color" content="#090a0d" />
     <meta name="color-scheme" content="dark" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -58,54 +58,62 @@
     <div class="site-header-mount" data-site-header></div>
     <header class="hero" id="top">
       <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
-      <div class="hero-stage" id="hero-stage" data-hero="man">
-        <div class="hero-portrait">
-          <picture class="hero-still" data-hero-still="man">
-            <source type="image/avif" srcset="/landing/hero-man.avif" />
-            <img src="/landing/hero-man.webp" width="840" height="1120" alt="The hero stands in a shaft of light on black rock, the mist drifting around him." fetchpriority="high" decoding="async" />
-          </picture>
-          <picture class="hero-still" data-hero-still="woman">
-            <source type="image/avif" data-srcset="/landing/hero-woman.avif" />
-            <img data-src="/landing/hero-woman.webp" width="840" height="1120" alt="The heroine, a red-haired mage in a long dark coat, stands in a shaft of light on black rock, the mist drifting around her." decoding="async" />
-          </picture>
-          <video class="hero-loop" data-hero-loop="man" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
-            <source data-src="/landing/hero-man.webm" type="video/webm; codecs=av01.0.05M.08" />
-            <source data-src="/landing/hero-man.mp4" type="video/mp4" />
-          </video>
-          <video class="hero-loop" data-hero-loop="woman" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
-            <source data-src="/landing/hero-woman.webm" type="video/webm; codecs=av01.0.05M.08" />
-            <source data-src="/landing/hero-woman.mp4" type="video/mp4" />
-          </video>
-          <script>
-            (function () {
-              var art = document.querySelector('.hero-still img[src]');
-              if (!art || art.complete) return;
-              art.classList.add('waiting');
-              var show = function () {
-                art.classList.remove('waiting');
-              };
-              art.addEventListener('load', show);
-              art.addEventListener('error', show);
-            })();
-          </script>
+      <div class="hero-inner">
+        <div class="hero-body">
+          <p class="kicker home-rise home-rise-1">
+            <span class="kicker-dot" aria-hidden="true"></span>
+            Free in your browser<span class="alpha-tag">3 voiced acts<span data-server> · Co-op</span></span>
+          </p>
+          <h1 class="home-rise home-rise-2">The Lost Storm</h1>
+          <p class="lede home-rise home-rise-3">A 3D hack-and-slash action RPG in your browser. Cut through storms<span data-server> solo or in live co-op</span>, chart a 1,280-place skill tree, and hunt loot across three voiced acts.</p>
+          <div class="actions home-rise home-rise-4">
+            <a class="play" href="/play/">Play free</a>
+            <a class="play quiet" href="/heroes/">Heroes &amp; Skill Tree</a>
+            <a class="play quiet" data-link="discord">Join the Discord</a>
+          </div>
+          <div class="hero-meta home-rise home-rise-5">
+            <p class="fine">Desktop or phone · No download · No account required<span data-server> · Invite a friend with one link</span></p>
+            <p class="live-now" id="live-now" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><b id="live-now-count">0</b> playing now</p>
+          </div>
         </div>
-      </div>
-      <div class="hero-shade" aria-hidden="true"></div>
-      <div class="hero-body">
-        <p class="kicker home-rise home-rise-1">Free in your browser <span class="alpha-tag">3 voiced acts<span data-server> · Co-op</span></span></p>
-        <h1 class="home-rise home-rise-2">The Lost Storm</h1>
-        <p class="lede home-rise home-rise-3">A 3D hack-and-slash action RPG in your browser. Cut through storms<span data-server> solo or in live co-op</span>, chart a 1,280-place skill tree, and hunt loot across three voiced acts.</p>
-        <div class="actions home-rise home-rise-4">
-          <a class="play" href="/play/">Play free</a>
-          <a class="play quiet" href="/heroes/">Heroes &amp; Skill Tree</a>
-          <a class="play quiet" data-link="discord">Join the Discord</a>
+        <div class="hero-stage home-rise home-rise-3" id="hero-stage" data-hero="man">
+          <div class="hero-portrait">
+            <picture class="hero-still" data-hero-still="man">
+              <source type="image/avif" srcset="/landing/hero-man.avif" />
+              <img src="/landing/hero-man.webp" width="840" height="1120" alt="The hero stands in a shaft of light on black rock, the mist drifting around him." fetchpriority="high" decoding="async" />
+            </picture>
+            <picture class="hero-still" data-hero-still="woman">
+              <source type="image/avif" data-srcset="/landing/hero-woman.avif" />
+              <img data-src="/landing/hero-woman.webp" width="840" height="1120" alt="The heroine, a red-haired mage in a long dark coat, stands in a shaft of light on black rock, the mist drifting around her." decoding="async" />
+            </picture>
+            <video class="hero-loop" data-hero-loop="man" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
+              <source data-src="/landing/hero-man.webm" type="video/webm; codecs=av01.0.05M.08" />
+              <source data-src="/landing/hero-man.mp4" type="video/mp4" />
+            </video>
+            <video class="hero-loop" data-hero-loop="woman" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
+              <source data-src="/landing/hero-woman.webm" type="video/webm; codecs=av01.0.05M.08" />
+              <source data-src="/landing/hero-woman.mp4" type="video/mp4" />
+            </video>
+            <div class="hero-portrait-bar">
+              <div class="hero-pick" role="group" aria-label="Who wakes">
+                <button type="button" class="hero-pick-option" data-pick="man" aria-pressed="true">Wayfarer</button>
+                <button type="button" class="hero-pick-option" data-pick="woman" aria-pressed="false">Mage</button>
+              </div>
+            </div>
+            <script>
+              (function () {
+                var art = document.querySelector('.hero-still img[src]');
+                if (!art || art.complete) return;
+                art.classList.add('waiting');
+                var show = function () {
+                  art.classList.remove('waiting');
+                };
+                art.addEventListener('load', show);
+                art.addEventListener('error', show);
+              })();
+            </script>
+          </div>
         </div>
-        <p class="fine home-rise home-rise-5">Desktop or phone. No download, no account required<span data-server>. Invite a friend with one link</span>.</p>
-        <p class="live-now" id="live-now" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><b id="live-now-count">0</b> playing now</p>
-      </div>
-      <div class="hero-pick home-rise home-rise-5" role="group" aria-label="Who wakes">
-        <button type="button" class="hero-pick-option" data-pick="man" aria-pressed="true">Wayfarer</button>
-        <button type="button" class="hero-pick-option" data-pick="woman" aria-pressed="false">Mage</button>
       </div>
     </header>
 

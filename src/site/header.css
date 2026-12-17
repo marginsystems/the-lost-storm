@@ -2,6 +2,7 @@
 
 :root {
   --site-header-h: 58px;
+  --text: var(--site-text, #f3f4f6);
 }
 
 [hidden] {
@@ -224,8 +225,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   border-radius: var(--r-lg, 6px);
-  border: 1px solid rgba(255, 224, 184, 0.16);
-  background: rgba(24, 20, 18, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 17, 23, 0.96);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   box-shadow: 0 20px 54px rgba(0, 0, 0, 0.72), 0 1px 4px rgba(0, 0, 0, 0.45);
@@ -330,7 +331,7 @@
 
 .site-menu-divider {
   height: 1px;
-  background: rgba(255, 224, 184, 0.1);
+  background: rgba(255, 255, 255, 0.08);
   margin: 4px 0;
 }
 
@@ -363,8 +364,8 @@
 .site-menu-item:hover,
 .site-menu-item:focus-visible,
 .site-menu-item.active {
-  background: rgba(245, 158, 61, 0.12);
-  color: var(--text, #f6efe4);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text, #f3f4f6);
   outline: none;
 }
 

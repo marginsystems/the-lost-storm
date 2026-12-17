@@ -1,12 +1,12 @@
 .kicker .alpha-tag {
   display: inline-block;
-  margin-left: 6px;
-  padding: 1px 6px 0;
-  border-radius: 2px;
-  background: rgba(232, 184, 102, 0.16);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  vertical-align: 1px;
+  margin-left: 0;
+  padding: 0 0 0 8px;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+  letter-spacing: inherit;
+  vertical-align: baseline;
 }
 
 .actions {
@@ -16,7 +16,8 @@
 }
 
 .actions .play.quiet {
-  background: rgba(239, 230, 214, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
   color: var(--text);
   box-shadow: none;
   -webkit-backdrop-filter: blur(8px);
@@ -25,8 +26,9 @@
 
 .actions .play.quiet:hover,
 .actions .play.quiet:focus-visible {
-  background: rgba(239, 230, 214, 0.14);
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
   box-shadow: none;
 }
 
@@ -47,11 +49,11 @@ footer nav {
 footer .legal {
   gap: 6px 8px;
   font-size: 13px;
-  color: rgba(246, 239, 228, 0.34);
+  color: rgba(255, 255, 255, 0.34);
 }
 
 footer .legal a {
-  color: rgba(246, 239, 228, 0.56);
+  color: rgba(255, 255, 255, 0.56);
 }
 
 footer .socials {

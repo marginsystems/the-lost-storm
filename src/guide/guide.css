@@ -29,8 +29,8 @@
   --ink: var(--site-bg);
   --panel: var(--site-surface);
   --panel-soft: var(--site-surface-soft);
-  --muted: rgba(246, 239, 228, 0.74);
-  --faint: rgba(246, 239, 228, 0.5);
+  --muted: #9ca3af;
+  --faint: #788292;
   --line: var(--site-border);
   --gutter: clamp(16px, 4.4vw, 64px);
   --measure: 72ch;
@@ -52,10 +52,7 @@ html {
 
 body {
   margin: 0;
-  background:
-    radial-gradient(ellipse 85% 46% at 72% -2%, rgba(245, 158, 61, 0.19), rgba(16, 14, 13, 0) 64%),
-    radial-gradient(ellipse 65% 42% at 12% 28%, rgba(255, 126, 46, 0.09), rgba(16, 14, 13, 0) 68%),
-    var(--ink);
+  background: var(--ink);
   color: var(--text);
   font-family: var(--ui-sans);
   font-size: 16px;
@@ -383,7 +380,7 @@ th.num {
 }
 
 .tree-picture .number {
-  fill: #100e0d;
+  fill: #090a0d;
   font-family: var(--ui-sans);
   font-weight: 700;
   text-anchor: middle;

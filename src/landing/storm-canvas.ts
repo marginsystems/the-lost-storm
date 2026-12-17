@@ -24,41 +24,41 @@ export interface EmberField {
 }
 
 export const STORM_CANVAS = {
-  desktopCount: 64,
-  mobileCount: 30,
-  maxParticles: 110,
+  desktopCount: 54,
+  mobileCount: 24,
+  maxParticles: 96,
   mobileBreakpoint: 760,
   maxDpr: 2,
-  pointerTrailCooldownMs: 36,
+  pointerTrailCooldownMs: 40,
+  gridStep: 32,
 } as const;
 
 const HUE_RGB: Readonly<Record<EmberParticle['hue'], readonly [number, number, number]>> = {
+  storm: [168, 214, 255],
+  gold: [232, 238, 248],
   ember: [245, 158, 61],
-  gold: [255, 198, 108],
-  spark: [255, 124, 46],
-  storm: [148, 212, 255],
+  spark: [255, 188, 98],
 };
 
 function pickHue(rng: () => number): EmberParticle['hue'] {
   const roll: number = rng();
-  if (roll < 0.48) return 'ember';
-  if (roll < 0.78) return 'gold';
-  if (roll < 0.93) return 'spark';
-  return 'storm';
+  if (roll < 0.52) return 'storm';
+  if (roll < 0.82) return 'gold';
+  if (roll < 0.94) return 'ember';
+  return 'spark';
 }
 
 export function spawnParticle(width: number, height: number, rng: () => number, scattered: boolean): EmberParticle {
-  const biasRight: boolean = rng() < 0.62;
-  const x: number = biasRight ? width * (0.34 + rng() * 0.64) : width * rng();
+  const x: number = width * rng();
   const y: number = scattered ? height * rng() : height + 8 + rng() * 64;
-  const maxLife: number = 4.2 + rng() * 5.8;
+  const maxLife: number = 4.6 + rng() * 6.2;
   return {
     x,
     y,
-    vx: (rng() - 0.42) * 14,
-    vy: -(14 + rng() * 28),
-    size: 1.1 + rng() * 2.4,
-    alpha: 0.25 + rng() * 0.65,
+    vx: (rng() - 0.5) * 10,
+    vy: -(10 + rng() * 20),
+    size: 1.4 + rng() * 1.6,
+    alpha: 0.16 + rng() * 0.42,
     life: scattered ? rng() * maxLife : 0,
     maxLife,
     phase: rng() * Math.PI * 2,
@@ -77,10 +77,10 @@ export function createEmberField(width: number, height: number, count: number, r
     width: safeW,
     height: safeH,
     particles,
-    pointerX: 0.66,
-    pointerY: 0.48,
-    targetPointerX: 0.66,
-    targetPointerY: 0.48,
+    pointerX: 0.58,
+    pointerY: 0.44,
+    targetPointerX: 0.58,
+    targetPointerY: 0.44,
     pointerActive: false,
     time: 0,
   };
@@ -92,16 +92,16 @@ export function seedPointerEmbers(field: EmberField, clientNormX: number, client
   for (let i: number = 0; i < 2; i += 1) {
     if (field.particles.length >= STORM_CANVAS.maxParticles) break;
     field.particles.push({
-      x: x + (rng() - 0.5) * 18,
-      y: y + (rng() - 0.5) * 14,
-      vx: (rng() - 0.5) * 26,
-      vy: -(22 + rng() * 34),
-      size: 1.2 + rng() * 1.9,
-      alpha: 0.55 + rng() * 0.35,
+      x: x + (rng() - 0.5) * 16,
+      y: y + (rng() - 0.5) * 12,
+      vx: (rng() - 0.5) * 20,
+      vy: -(16 + rng() * 26),
+      size: 1.5 + rng() * 1.4,
+      alpha: 0.36 + rng() * 0.32,
       life: 0,
-      maxLife: 1.4 + rng() * 1.4,
+      maxLife: 1.2 + rng() * 1.2,
       phase: rng() * Math.PI * 2,
-      hue: rng() < 0.7 ? 'gold' : 'spark',
+      hue: rng() < 0.65 ? 'storm' : 'spark',
     });
   }
 }
@@ -118,10 +118,10 @@ export function stepEmberField(field: EmberField, dtSec: number, baseCount: numb
     const p: EmberParticle | undefined = field.particles[i];
     if (p === undefined) continue;
     p.life += dt;
-    const sway: number = Math.sin(field.time * 1.15 + p.phase) * 12;
+    const sway: number = Math.sin(field.time * 0.95 + p.phase) * 8;
     p.x += (p.vx + sway) * dt;
     p.y += p.vy * dt;
-    const expired: boolean = p.life >= p.maxLife || p.y < -28 || p.x < -40 || p.x > field.width + 40;
+    const expired: boolean = p.life >= p.maxLife || p.y < -20 || p.x < -30 || p.x > field.width + 30;
     if (expired) {
       if (write < baseCount) {
         field.particles[write] = spawnParticle(field.width, field.height, rng, false);
@@ -138,68 +138,80 @@ export function stepEmberField(field: EmberField, dtSec: number, baseCount: numb
   }
 }
 
-function drawFrame(ctx: CanvasRenderingContext2D, field: EmberField): void {
+function buildDotGridLayer(width: number, height: number, dpr: number): HTMLCanvasElement | null {
+  const layer: HTMLCanvasElement = document.createElement('canvas');
+  layer.width = Math.round(width * dpr);
+  layer.height = Math.round(height * dpr);
+  const gctx: CanvasRenderingContext2D | null = layer.getContext('2d');
+  if (gctx === null) return null;
+  gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const step: number = STORM_CANVAS.gridStep;
+  const cx: number = width * 0.56;
+  const cy: number = height * 0.48;
+  const maxDist: number = Math.hypot(width * 0.62, height * 0.62);
+  for (let y: number = step * 0.5; y < height; y += step) {
+    for (let x: number = step * 0.5; x < width; x += step) {
+      const dist: number = Math.hypot(x - cx, y - cy);
+      const falloff: number = Math.max(0, 1 - dist / maxDist);
+      if (falloff <= 0.08) continue;
+      const dotAlpha: number = 0.042 * falloff * falloff;
+      gctx.fillStyle = `rgba(218, 226, 240, ${dotAlpha.toFixed(3)})`;
+      gctx.fillRect(Math.round(x), Math.round(y), 1.5, 1.5);
+    }
+  }
+  return layer;
+}
+
+function drawFrame(ctx: CanvasRenderingContext2D, field: EmberField, dotLayer: HTMLCanvasElement | null): void {
   const { width: w, height: h, time } = field;
   ctx.clearRect(0, 0, w, h);
 
-  const px: number = (field.pointerX - 0.5) * 34;
-  const py: number = (field.pointerY - 0.5) * 24;
-  const breathe: number = 0.88 + Math.sin(time * 0.65) * 0.12;
+  const px: number = (field.pointerX - 0.5) * 18;
+  const py: number = (field.pointerY - 0.5) * 12;
 
-  const hearthX: number = w * 0.72 + px;
-  const hearthY: number = h * 0.58 + py;
-  const hearthR: number = Math.max(w, h) * 0.52;
-  const hearth: CanvasGradient = ctx.createRadialGradient(hearthX, hearthY, 0, hearthX, hearthY, hearthR);
-  hearth.addColorStop(0, `rgba(245, 158, 61, ${(0.22 * breathe).toFixed(3)})`);
-  hearth.addColorStop(0.38, `rgba(210, 102, 34, ${(0.1 * breathe).toFixed(3)})`);
-  hearth.addColorStop(0.76, 'rgba(34, 22, 16, 0.04)');
-  hearth.addColorStop(1, 'rgba(16, 14, 13, 0)');
-  ctx.fillStyle = hearth;
-  ctx.fillRect(0, 0, w, h);
+  if (dotLayer !== null) {
+    ctx.drawImage(dotLayer, px * 0.14, py * 0.14, w, h);
+  }
 
-  const stormX: number = w * 0.64 - px * 0.6;
-  const stormY: number = h * 0.22 - py * 0.4;
-  const stormR: number = Math.max(w, h) * 0.42;
-  const stormGlow: CanvasGradient = ctx.createRadialGradient(stormX, stormY, 0, stormX, stormY, stormR);
-  stormGlow.addColorStop(0, 'rgba(136, 188, 240, 0.09)');
-  stormGlow.addColorStop(0.5, 'rgba(72, 104, 148, 0.035)');
-  stormGlow.addColorStop(1, 'rgba(16, 14, 13, 0)');
-  ctx.fillStyle = stormGlow;
-  ctx.fillRect(0, 0, w, h);
+  if (field.pointerActive) {
+    const step: number = STORM_CANVAS.gridStep;
+    const mx: number = field.pointerX * w;
+    const my: number = field.pointerY * h;
+    const radius: number = 148;
+    const startX: number = Math.max(step * 0.5, Math.floor((mx - radius) / step) * step + step * 0.5);
+    const endX: number = Math.min(w, mx + radius);
+    const startY: number = Math.max(step * 0.5, Math.floor((my - radius) / step) * step + step * 0.5);
+    const endY: number = Math.min(h, my + radius);
+    for (let y: number = startY; y <= endY; y += step) {
+      for (let x: number = startX; x <= endX; x += step) {
+        const gx: number = x + px * 0.14;
+        const gy: number = y + py * 0.14;
+        const pd: number = Math.hypot(gx - mx, gy - my);
+        if (pd >= radius) continue;
+        const glow: number = (1 - pd / radius) * 0.13;
+        ctx.fillStyle = `rgba(218, 226, 240, ${glow.toFixed(3)})`;
+        ctx.fillRect(Math.round(gx), Math.round(gy), 1.5, 1.5);
+      }
+    }
+  }
 
-  const floorGlow: CanvasGradient = ctx.createLinearGradient(0, h * 0.72, 0, h);
-  floorGlow.addColorStop(0, 'rgba(245, 158, 61, 0)');
-  floorGlow.addColorStop(0.65, 'rgba(245, 134, 46, 0.06)');
-  floorGlow.addColorStop(1, 'rgba(16, 14, 13, 0)');
-  ctx.fillStyle = floorGlow;
-  ctx.fillRect(0, h * 0.72, w, h * 0.28);
-
-  for (const p of field.particles) {
+  for (let i: number = 0; i < field.particles.length; i += 1) {
+    const p: EmberParticle | undefined = field.particles[i];
+    if (p === undefined) continue;
     const progress: number = p.life / p.maxLife;
-    const fadeIn: number = Math.min(1, progress / 0.14);
-    const fadeOut: number = Math.min(1, (1 - progress) / 0.26);
-    const twinkle: number = 0.74 + Math.sin(time * 3.1 + p.phase) * 0.26;
+    const fadeIn: number = Math.min(1, progress * 5);
+    const fadeOut: number = Math.max(0, 1 - Math.pow(progress, 2.2));
+    const twinkle: number = 0.72 + Math.sin(time * 2.2 + p.phase) * 0.28;
     const alpha: number = p.alpha * fadeIn * fadeOut * twinkle;
-    if (alpha <= 0.01) continue;
+    if (alpha <= 0.015) continue;
 
     const [r, g, b] = HUE_RGB[p.hue];
-    const drawX: number = p.x + px * (0.18 + p.size * 0.09);
-    const drawY: number = p.y + py * (0.14 + p.size * 0.07);
+    const drawX: number = p.x + px * (0.2 + p.size * 0.08);
+    const drawY: number = p.y + py * (0.16 + p.size * 0.06);
+    const side: number = Math.max(1.5, Math.round(p.size * 1.15));
 
-    const haloR: number = p.size * 4.4;
-    const halo: CanvasGradient = ctx.createRadialGradient(drawX, drawY, 0, drawX, drawY, haloR);
-    halo.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(alpha * 0.78).toFixed(3)})`);
-    halo.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, ${(alpha * 0.22).toFixed(3)})`);
-    halo.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(drawX, drawY, haloR, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = `rgba(255, 244, 224, ${(alpha * 0.85).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.arc(drawX, drawY, Math.max(0.7, p.size * 0.52), 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+    ctx.fillRect(Math.round(drawX), Math.round(drawY), side, side);
   }
 }
 
@@ -213,6 +225,7 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
   let width: number = Math.max(1, host.clientWidth);
   let height: number = Math.max(1, host.clientHeight);
   let baseCount: number = width <= STORM_CANVAS.mobileBreakpoint ? STORM_CANVAS.mobileCount : STORM_CANVAS.desktopCount;
+  let dotLayer: HTMLCanvasElement | null = null;
   const field: EmberField = createEmberField(width, height, baseCount);
 
   const resize = (): void => {
@@ -228,11 +241,12 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (reducedMotion) drawFrame(ctx, field);
+    dotLayer = buildDotGridLayer(width, height, dpr);
+    if (reducedMotion) drawFrame(ctx, field, dotLayer);
   };
 
   resize();
-  drawFrame(ctx, field);
+  drawFrame(ctx, field, dotLayer);
   if (reducedMotion) {
     const ro: ResizeObserver = new ResizeObserver(resize);
     ro.observe(host);
@@ -250,7 +264,7 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
     const dt: number = lastTime > 0 ? (now - lastTime) / 1000 : 1 / 60;
     lastTime = now;
     stepEmberField(field, dt, baseCount);
-    drawFrame(ctx, field);
+    drawFrame(ctx, field, dotLayer);
     rafId = window.requestAnimationFrame(tick);
   };
 
@@ -284,8 +298,8 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
 
   const onPointerLeave = (): void => {
     field.pointerActive = false;
-    field.targetPointerX = 0.66;
-    field.targetPointerY = 0.48;
+    field.targetPointerX = 0.58;
+    field.targetPointerY = 0.44;
   };
 
   const ro: ResizeObserver = new ResizeObserver(resize);

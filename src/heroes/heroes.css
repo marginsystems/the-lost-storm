@@ -30,8 +30,8 @@
   --ink: var(--site-bg);
   --panel: var(--site-surface);
   --panel-soft: var(--site-surface-soft);
-  --muted: rgba(246, 239, 228, 0.74);
-  --faint: rgba(246, 239, 228, 0.48);
+  --muted: #9ca3af;
+  --faint: #788292;
   --line: var(--site-border);
   --gutter: clamp(16px, 4.4vw, 88px);
   --shell: 1480px;
@@ -51,10 +51,7 @@ html {
 body {
   margin: 0;
   overflow-x: clip;
-  background:
-    radial-gradient(ellipse 85% 42% at 68% -4%, rgba(245, 158, 61, 0.16), rgba(16, 14, 13, 0) 64%),
-    radial-gradient(ellipse 60% 38% at 14% 26%, rgba(255, 132, 46, 0.08), rgba(16, 14, 13, 0) 70%),
-    var(--ink);
+  background: var(--ink);
   color: var(--text);
   font-family: var(--ui-sans);
   font-size: 15px;

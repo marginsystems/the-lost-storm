@@ -85,4 +85,10 @@ void test('website stylesheets keep crisp border-radius and wrap mobile footers 
   const navBlock: RegExpMatchArray | null = socials.match(/footer nav\s*\{([\s\S]*?)\}/);
   if (navBlock === null) assert.fail('missing footer nav rule in src/landing/socials.css');
   assert.match(navBlock[1] ?? '', /flex-wrap:\s*wrap;/);
+  const landingCss: string = readFileSync('src/landing/landing.css', 'utf8');
+  const sectionsCss: string = readFileSync('src/landing/sections.css', 'utf8');
+  const canvasTs: string = readFileSync('src/landing/storm-canvas.ts', 'utf8');
+  assert.ok(!landingCss.includes('radial-gradient('), 'src/landing/landing.css must not use muddy radial background fades');
+  assert.ok(!sectionsCss.includes('radial-gradient('), 'src/landing/sections.css must not use muddy radial background fades');
+  assert.ok(!canvasTs.includes('createRadialGradient'), 'src/landing/storm-canvas.ts must render crisp pixel motes without radial fog blobs');
 });
