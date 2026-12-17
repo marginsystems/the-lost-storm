@@ -46,7 +46,12 @@ interface Guard {
 }
 
 const guards: WeakMap<StripRenderer, Guard> = new WeakMap<StripRenderer, Guard>();
-const writes: WeakMap<TextureStrips, ImageBitmap> = new WeakMap<TextureStrips, ImageBitmap>();
+interface Job {
+  readonly image: ImageBitmap;
+  readonly live: () => boolean;
+}
+
+const jobs: WeakMap<TextureStrips, Job> = new WeakMap<TextureStrips, Job>();
 
 export const BROWSER_STRIPS: StripPlatform = {
   bitmap(image: unknown): image is ImageBitmap {
@@ -108,7 +113,8 @@ function hold(renderer: StripRenderer, guard: Guard, target: WebGLTexture, strip
   if (renderer.state.bindTexture === guard.bind) renderer.state.bindTexture = guard.guarded;
 }
 
-function release(renderer: StripRenderer, guard: Guard, target: WebGLTexture): void {
+function release(renderer: StripRenderer, guard: Guard, target: WebGLTexture, owner: TextureStrips): void {
+  if (guard.pending.get(target) !== owner) return;
   guard.pending.delete(target);
   if (guard.pending.size === 0 && renderer.state.bindTexture === guard.guarded) renderer.state.bindTexture = guard.bind;
 }
@@ -118,6 +124,11 @@ function glTextureOf(renderer: StripRenderer, texture: Texture, platform: StripP
   if (held === null || typeof held !== 'object') return null;
   const gl: unknown = Reflect.get(held, '__webglTexture');
   return platform.glTexture(gl) ? gl : null;
+}
+
+function activeUnitOf(renderer: StripRenderer, gl: WebGL2RenderingContext): number {
+  const value: unknown = renderer.state.getParameter(gl.ACTIVE_TEXTURE);
+  return typeof value === 'number' ? value : gl.TEXTURE0;
 }
 
 function skipRowsOf(renderer: StripRenderer, gl: WebGL2RenderingContext): number {
@@ -146,19 +157,22 @@ export function stripUpload(renderer: StripRenderer, texture: Texture, platform:
     return null;
   }
   const running: TextureStrips | undefined = guard.pending.get(target);
-  if (running !== undefined && writes.get(running) === image) return running;
+  const job: Job | undefined = running === undefined ? undefined : jobs.get(running);
+  if (running !== undefined && job !== undefined && job.image === image && job.live()) return running;
   const version: number = texture.version;
   let next: number = 0;
   let gone: boolean = false;
+  const owner: { strips: TextureStrips | null } = { strips: null };
   const stop = (): void => {
     gone = true;
-    release(renderer, guard, target);
+    if (owner.strips !== null) release(renderer, guard, target, owner.strips);
     texture.removeEventListener('dispose', stop);
   };
   texture.addEventListener('dispose', stop);
   const write = (strip: StripRows, last: boolean): void => {
     const { state } = renderer;
     const skipRows: number = skipRowsOf(renderer, gl);
+    const unit: number = activeUnitOf(renderer, gl);
     guard.writing = true;
     try {
       state.activeTexture(gl.TEXTURE0);
@@ -170,6 +184,7 @@ export function stripUpload(renderer: StripRenderer, texture: Texture, platform:
     } finally {
       state.pixelStorei(gl.UNPACK_SKIP_ROWS, skipRows);
       state.unbindTexture();
+      state.activeTexture(unit);
       guard.writing = false;
     }
   };
@@ -201,7 +216,8 @@ export function stripUpload(renderer: StripRenderer, texture: Texture, platform:
       stop();
     },
   };
+  owner.strips = strips;
   hold(renderer, guard, target, strips);
-  writes.set(strips, image);
+  jobs.set(strips, { image, live: (): boolean => !gone && texture.version === version });
   return strips;
 }

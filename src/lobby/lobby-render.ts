@@ -349,6 +349,7 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
     strips(texture: Texture): TextureStrips | null {
       return stripUpload(renderer, texture);
     },
+    maxTextureSize: renderer.capabilities.maxTextureSize,
   };
 
   const compile = (name: QualityName): Promise<void> => {

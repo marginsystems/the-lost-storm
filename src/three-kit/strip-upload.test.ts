@@ -13,6 +13,7 @@ interface Write {
 
 interface FakeGl {
   readonly TEXTURE0: number;
+  readonly ACTIVE_TEXTURE: number;
   readonly TEXTURE_2D: number;
   readonly UNPACK_ALIGNMENT: number;
   readonly UNPACK_SKIP_ROWS: number;
@@ -24,6 +25,11 @@ interface FakeGl {
   generateMipmap(target: number): void;
 }
 
+interface Bind {
+  readonly texture: WebGLTexture;
+  readonly unit: number;
+}
+
 interface Bench {
   readonly renderer: StripRenderer;
   readonly gl: FakeGl;
@@ -31,9 +37,10 @@ interface Bench {
   readonly platform: StripPlatform;
   readonly readyAtInit: boolean[];
   readonly store: Map<number, number | boolean>;
+  readonly binds: Bind[];
 }
 
-const GL = { TEXTURE0: 0x84c0, TEXTURE_2D: 0x0de1, UNPACK_ALIGNMENT: 0x0cf5, UNPACK_SKIP_ROWS: 0x0cf3, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401 } as const;
+const GL = { TEXTURE0: 0x84c0, ACTIVE_TEXTURE: 0x84e0, TEXTURE_2D: 0x0de1, UNPACK_ALIGNMENT: 0x0cf5, UNPACK_SKIP_ROWS: 0x0cf3, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401 } as const;
 
 function bitmapOf(width: number, height: number): ImageBitmap {
   return { width, height, close(): void {} };
@@ -61,15 +68,25 @@ function bench(bitmap: ImageBitmap): Bench {
       gl.mipmaps.push(kind);
     },
   };
+  const binds: Bind[] = [];
+  const active = (): number => {
+    const unit: number | boolean | undefined = store.get(GL.ACTIVE_TEXTURE);
+    return typeof unit === 'number' ? unit : GL.TEXTURE0;
+  };
   const state: StripState = {
-    activeTexture(): void {},
-    bindTexture: (): void => undefined,
+    activeTexture(slot: number): void {
+      store.set(GL.ACTIVE_TEXTURE, slot);
+    },
+    bindTexture: (_type: number, texture: WebGLTexture, slot?: number): void => {
+      if (slot !== undefined) store.set(GL.ACTIVE_TEXTURE, slot);
+      binds.push({ texture, unit: active() });
+    },
     unbindTexture(): void {},
     pixelStorei(name: number, value: number | boolean): void {
       store.set(name, value);
     },
     getParameter(name: number): unknown {
-      return store.get(name) ?? 0;
+      return name === GL.ACTIVE_TEXTURE ? active() : (store.get(name) ?? 0);
     },
   };
   const renderer: StripRenderer = {
@@ -91,7 +108,7 @@ function bench(bitmap: ImageBitmap): Bench {
     webgl2: (context: unknown): context is WebGL2RenderingContext => context === gl,
     glTexture: (value: unknown): value is WebGLTexture => [...created].some((made: WebGLTexture): boolean => made === value),
   };
-  return { renderer, gl, target, platform, readyAtInit, store };
+  return { renderer, gl, target, platform, readyAtInit, store, binds };
 }
 
 function loaded(bitmap: ImageBitmap): Texture {
@@ -208,6 +225,8 @@ void test('three still skips the pixels of a texture whose data is not ready, an
   assert.deepEqual(missingLines(upload, ['const dataReady = source.dataReady;', 'state.texStorage2D( _gl.TEXTURE_2D, levels, glInternalFormat, dimensions.width, dimensions.height );', 'if ( dataReady ) {', 'state.texSubImage2D( _gl.TEXTURE_2D, 0, 0, 0, glFormat, glType, image );', 'sourceProperties.__version = source.version;']), []);
   assert.deepEqual(missingLines(threeFunction(textures, 'function setTexture2D( texture, slot )'), ['state.bindTexture( _gl.TEXTURE_2D, textureProperties.__webglTexture, _gl.TEXTURE0 + slot );']), []);
   assert.deepEqual(missingLines(threeFunction(textures, 'function initTexture( textureProperties, texture )'), ['textureProperties.__webglTexture = webglTextures[ textureCacheKey ].texture;']), []);
+  assert.deepEqual(missingLines(upload.slice(upload.lastIndexOf('sourceProperties.__version = source.version;')), ['textureProperties.__version = texture.version;']), []);
+  assert.deepEqual(missingLines(threeFunction(textures, 'function setTexture2D( texture, slot )'), ['if ( texture.isRenderTargetTexture === false && texture.isExternalTexture !== true && texture.version > 0 && textureProperties.__version !== texture.version ) {']), []);
   const state: string = threeSource('renderers', 'webgl', 'WebGLState.js');
   assert.deepEqual(missingLines(state, ['function pixelStorei( name, value ) {', 'function getParameter( name ) {', 'pixelStorei: pixelStorei,', 'getParameter: getParameter,']), []);
 });
@@ -237,4 +256,32 @@ void test('a second texture on the same image starts no second job and writes no
   assert.equal(gl.writes.length, 1);
   while (!strips.next());
   assert.equal(gl.writes.length, 4);
+});
+
+void test('a texture bound while it is being striped still lands on the unit the caller made active', (): void => {
+  const bitmap: ImageBitmap = bitmapOf(2048, 2048);
+  const { renderer, target, platform, binds } = bench(bitmap);
+  const strips: TextureStrips = started(stripUpload(renderer, loaded(bitmap), platform));
+  strips.next();
+  renderer.state.activeTexture(GL.TEXTURE0 + 3);
+  renderer.state.bindTexture(GL.TEXTURE_2D, target);
+  assert.deepEqual(binds.at(-1), { texture: target, unit: GL.TEXTURE0 + 3 });
+  assert.equal(renderer.state.getParameter(GL.ACTIVE_TEXTURE), GL.TEXTURE0 + 3);
+});
+
+void test('a texture changed while it is being striped starts a fresh job, and the stale one never lets the fresh one be bound half written', (): void => {
+  const bitmap: ImageBitmap = bitmapOf(2048, 2048);
+  const { renderer, gl, target, platform } = bench(bitmap);
+  const texture: Texture = loaded(bitmap);
+  const stale: TextureStrips = started(stripUpload(renderer, texture, platform));
+  stale.next();
+  texture.needsUpdate = true;
+  const fresh: TextureStrips = started(stripUpload(renderer, texture, platform));
+  assert.notEqual(fresh, stale);
+  assert.equal(stale.next(), true);
+  renderer.state.bindTexture(GL.TEXTURE_2D, target, GL.TEXTURE0);
+  assert.deepEqual(gl.writes, [
+    { from: 0, rows: 512, skipRows: 0 },
+    { from: 0, rows: 2048, skipRows: 0 },
+  ]);
 });

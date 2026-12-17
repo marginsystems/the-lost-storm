@@ -130,6 +130,7 @@ export interface Stage {
   initTexture(texture: Texture): void;
   readonly primeNext: () => boolean;
   strips(texture: Texture): TextureStrips | null;
+  readonly maxTextureSize: number;
   setFinish(pass: Pass | null): void;
   setTear(pass: Pass | null): void;
 }
@@ -440,5 +441,6 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
     strips(texture: Texture): TextureStrips | null {
       return stripUpload(renderer, texture);
     },
+    maxTextureSize: renderer.capabilities.maxTextureSize,
   };
 }

@@ -84,22 +84,24 @@ void test('a warm-up that finds a texture another warm-up is still striping draw
     return made;
   };
   let left: number = 4;
+  const job: TextureStrips = {
+    next(): boolean {
+      if (left === 0) return true;
+      left -= 1;
+      log.push('strip');
+      return left === 0;
+    },
+    finish(): void {
+      assert.fail('drawn before its strips were written');
+    },
+  };
   const compiler: ShaderCompiler = {
     compileAsync: (target: Object3D): Promise<Object3D> => Promise.resolve(target),
     drawOnce: (): void => {
       log.push('draw');
     },
     initTexture: (): void => undefined,
-    strips: (): TextureStrips => ({
-      next(): boolean {
-        left -= 1;
-        log.push('strip');
-        return left === 0;
-      },
-      finish(): void {
-        assert.fail('drawn before its strips were written');
-      },
-    }),
+    strips: (): TextureStrips => job,
   };
   await Promise.all([warmUp(compiler, scene(), new PerspectiveCamera(), [], null, pacer), warmUp(compiler, scene(), new PerspectiveCamera(), [], null, pacer)]);
   assert.equal(log.filter((line: string): boolean => line === 'strip').length, 4);

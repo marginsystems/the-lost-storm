@@ -182,14 +182,15 @@ export function drawCost(object: Object3D): number {
   return WARM_UP.drawFixedCost + bytes;
 }
 
-function wholeBytes(texture: Texture): number {
-  return stripPlan(texture, Number.MAX_SAFE_INTEGER) === null ? textureBytes(texture) : 0;
-}
-
-const TEXTURE_LIMIT: CostLimit<Texture> = { perFrame: WARM_UP.textureBytesPerFrame, cost: wholeBytes };
 export interface TextureUploader {
   initTexture(texture: Texture): void;
   strips(texture: Texture): TextureStrips | null;
+  readonly maxTextureSize?: number;
+}
+
+export function textureLimit(uploader: TextureUploader): CostLimit<Texture> {
+  const maxSize: number = uploader.maxTextureSize ?? 0;
+  return { perFrame: WARM_UP.textureBytesPerFrame, cost: (texture: Texture): number => (stripPlan(texture, maxSize) === null ? textureBytes(texture) : 0) };
 }
 
 const stripsInFlight: Set<Promise<void>> = new Set<Promise<void>>();
@@ -214,7 +215,7 @@ async function uploadAll(uploader: TextureUploader, textures: readonly Texture[]
     },
     pacer,
     PACED_WORK.frameBudgetMs,
-    TEXTURE_LIMIT,
+    textureLimit(uploader),
   );
   await stripPaced(striping, pacer);
 }
