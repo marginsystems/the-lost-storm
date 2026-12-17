@@ -1,5 +1,5 @@
 import type { SkillTarget } from './chart-types.ts';
-import type { ItemBaseDef, PowerDef, PowerTriggerDef } from './item-types.ts';
+import type { FamilyDef, ItemBaseDef, PowerDef, PowerTriggerDef } from './item-types.ts';
 import type { Content } from './types.ts';
 
 export function targetProblem(content: Content, owner: string, target: SkillTarget): string | null {
@@ -68,10 +68,22 @@ export function powerRuleProblems(content: Content): string[] {
   }
   for (const family of content.families.values()) {
     if (![...content.itemBases.values()].some((base: ItemBaseDef): boolean => base.power?.family === family.id)) problems.push(`family ${family.id} has no pieces`);
+    const pieces: number = familyPieces(content, family.id).length;
+    if (family.complete !== null && (!Number.isInteger(family.complete) || family.complete > pieces)) problems.push(`family ${family.id} is complete at ${family.complete} pieces but has ${pieces}`);
   }
   return problems;
 }
 
 export function familyPieces(content: Content, family: string): readonly ItemBaseDef[] {
   return [...content.itemBases.values()].filter((base: ItemBaseDef): boolean => base.power?.family === family && base.dropWeight > 0);
+}
+
+export function familyComplete(content: Content, family: FamilyDef): number {
+  return family.complete ?? familyPieces(content, family.id).length;
+}
+
+export function coreFamilyPieces(content: Content, family: string): readonly ItemBaseDef[] {
+  const def: FamilyDef | undefined = content.families.get(family);
+  const pieces: readonly ItemBaseDef[] = familyPieces(content, family);
+  return def === undefined ? pieces : pieces.slice(0, familyComplete(content, def));
 }

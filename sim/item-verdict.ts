@@ -316,7 +316,7 @@ function readingOf(content: Content, subject: VerdictSubject, equipped: Equipmen
 
 function powerGain(content: Content, item: ItemInstance, base: ItemBaseDef, swapped: Equipment): PowerGain {
   const family: FamilyReading | null = familyReading(content, item, swapped);
-  return family === null ? { name: base.name, count: 1, of: 1 } : { name: family.name, count: family.count, of: family.pieces.length };
+  return family === null ? { name: base.name, count: 1, of: 1 } : { name: family.name, count: Math.min(family.count, family.complete), of: family.complete };
 }
 
 function powerName(content: Content, base: ItemBaseDef | null): string | null {

@@ -138,6 +138,7 @@ export interface PowerDef {
 export interface FamilyDef {
   readonly id: string;
   readonly name: string;
+  readonly complete: number | null;
 }
 
 export interface DropLean {

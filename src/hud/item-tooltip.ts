@@ -107,7 +107,7 @@ function appendPower(parent: HTMLElement, family: FamilyReading): void {
   const block: HTMLDivElement = el('div', 'tip-power', parent);
   label('tip-power-text', family.text, block);
   const line: HTMLDivElement = el('div', 'tip-family', parent);
-  label('tip-family-name', t('{name} {count}/{total}', { name: family.name, count: family.count, total: family.pieces.length }), line);
+  label('tip-family-name', t('{name} {count}/{total}', { name: family.name, count: Math.min(family.count, family.complete), total: family.complete }), line);
   family.pieces.forEach((piece: FamilyPiece): void => {
     label(piece.worn ? 'tip-family-piece worn' : 'tip-family-piece', piece.name, line);
   });

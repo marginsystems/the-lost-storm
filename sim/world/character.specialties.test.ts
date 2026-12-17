@@ -8,7 +8,8 @@ import { heldSpecialties, specialtyPlaces } from '../specialty.ts';
 import { stepWorld } from './step.ts';
 import type { Command, World } from './types.ts';
 
-const content: Content = loadContent();
+const shipped: Content = loadContent();
+const content: Content = { ...shipped, chart: { ...shipped.chart, specialtyLimit: 3 } };
 
 function send(world: World, command: Command): void {
   stepWorld(world, [command], 1 / 60);
@@ -43,7 +44,7 @@ function entryOf(id: string): string {
   return entry.id;
 }
 
-void test('a hero follows three specialties of one arm, cannot open a fourth, and starting over opens all of them again', (): void => {
+void test('under a limit of three, a hero follows three specialties of one arm, cannot open a fourth, and starting over opens all of them again', (): void => {
   const world: World = armed(worldIn(content, 'hall_of_time', 1));
   const route: readonly string[] = routeTo(entryOf('maelstrom'), 'blade_thunderhead');
   const fourth: readonly string[] = routeTo(entryOf('hailfall'), 'blade_thunderhead').filter((id: string): boolean => !route.includes(id));

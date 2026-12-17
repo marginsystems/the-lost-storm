@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../content/content.ts';
+import { coreFamilyPieces } from '../content/power-rules.ts';
 import type { Content, ItemBaseDef } from '../content/types.ts';
 import { must } from '../../test/support.ts';
 import type { ItemInstance, PlayerState } from '../world/types.ts';
@@ -73,7 +74,7 @@ void test('all four duel families wear three legendary pieces and seeded rares i
       const reroll: Duel = createDuel(CONTENT, { ...duel.options, seed: 82 });
       for (const seat of duel.seats) {
         const items: ItemInstance[] = Object.values(seat.hero.equipped).map((item: ItemInstance | null): ItemInstance => must(item, 'equipped'));
-        const expected: string[] = [...CONTENT.itemBases.values()].filter((base: ItemBaseDef): boolean => base.power?.family === family).map((base: ItemBaseDef): string => base.id);
+        const expected: string[] = coreFamilyPieces(CONTENT, family).map((base: ItemBaseDef): string => base.id);
         assert.equal(expected.length, 3);
         assert.deepEqual(items.filter((item: ItemInstance): boolean => item.rarity === 'stormtouched').map((item: ItemInstance): string => item.base).toSorted(), expected.toSorted());
         assert.equal(items.filter((item: ItemInstance): boolean => item.rarity === 'rare' && item.affixes.length > 0).length, 4);

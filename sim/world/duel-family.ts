@@ -1,5 +1,6 @@
 import type { ItemBaseDef, ItemSlot, WeaponGroup } from '../content/types.ts';
 import { ITEM_SLOTS } from '../content/types.ts';
+import { coreFamilyPieces } from '../content/power-rules.ts';
 import { generateItem } from '../items.ts';
 import type { DuelKit } from '../rl/kit.ts';
 import { DUEL_KIT, weaponGroupOf } from '../rl/kit.ts';
@@ -23,7 +24,7 @@ export function equipDuelFamily(world: World, rng: Rng, kit: DuelKit = DUEL_KIT)
   const family: string | undefined = kit.families[group.id];
   if (family === undefined) throw new Error(`no duel family for ${group.name}`);
   const bases: ItemBaseDef[] = [...world.content.itemBases.values()];
-  const pieces: ItemBaseDef[] = bases.filter((base: ItemBaseDef): boolean => base.power?.family === family);
+  const pieces: readonly ItemBaseDef[] = coreFamilyPieces(world.content, family);
   const level: number = world.player.level;
   const rares: ItemBaseDef[] = bases.filter((base: ItemBaseDef): boolean => base.power === null && base.dropWeight > 0 && base.minLevel <= level);
   for (const slot of ITEM_SLOTS) {
