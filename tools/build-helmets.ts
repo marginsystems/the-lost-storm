@@ -26,10 +26,10 @@ const BUILD = {
   mageHeadJoint: 'DEF-spine.006',
   mageEyeMaterial: 'eyes',
   mageHeadWeight: 0.5,
-  mageHeadScale: 0.74,
-  mageDomeCenter: [0, 1.384, -0.004],
-  mageDomeRadii: [0.077, 0.088, 0.078],
-  mageDomeMinY: 1.39,
+  mageHeadScale: 0.72,
+  mageDomeCenter: [0, 1.382, -0.005],
+  mageDomeRadii: [0.068, 0.071, 0.073],
+  mageDomeMinY: 1.388,
   mageDomeMaxZ: 0.015,
   mageDomeRings: 10,
   mageDomeSegments: 24,
@@ -54,6 +54,7 @@ interface FrameOverride {
   readonly widen?: number;
   readonly cut?: number;
   readonly floor?: number | null;
+  readonly preCut?: number;
   readonly stretch?: readonly [number, number, number];
   readonly shift?: readonly [number, number, number];
 }
@@ -166,6 +167,7 @@ function readOverride(raw: Fields, where: string): FrameOverride {
     ...(raw['widen'] === undefined ? {} : { widen: numeric(raw, 'widen', where) }),
     ...(raw['cut'] === undefined ? {} : { cut: numeric(raw, 'cut', where) }),
     ...(raw['floor'] === undefined ? {} : { floor: raw['floor'] === null ? null : numeric(raw, 'floor', where) }),
+    ...(raw['preCut'] === undefined ? {} : { preCut: numeric(raw, 'preCut', where) }),
     ...(stretch === undefined ? {} : { stretch: [stretch[0] ?? 1, stretch[1] ?? 1, stretch[2] ?? 1] as const }),
     ...(shift === undefined ? {} : { shift: [shift[0] ?? 0, shift[1] ?? 0, shift[2] ?? 0] as const }),
   };
@@ -343,6 +345,40 @@ function trimBelow(document: Document, primitive: Primitive, floor: number): voi
   primitive.setIndices(document.createAccessor().setArray(new Uint32Array(kept)).setType('SCALAR'));
 }
 
+function preTrimDocument(document: Document, ratio: number): void {
+  const all: Vector3[] = meshNodesOf(document).flatMap((node: Node): Vector3[] => (node.getMesh()?.listPrimitives() ?? []).flatMap(positionsOf));
+  if (all.length === 0) return;
+  const box: Box3 = new Box3().setFromPoints(all);
+  const cutY: number = box.min.y + (box.max.y - box.min.y) * ratio;
+  for (const node of meshNodesOf(document)) {
+    for (const primitive of node.getMesh()?.listPrimitives() ?? []) trimBelow(document, primitive, cutY);
+  }
+}
+
+function indexedShapeOf(document: Document): HelmetShape {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const node of meshNodesOf(document)) {
+    for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
+      const points: Vector3[] = positionsOf(primitive);
+      const order: Accessor | null = primitive.getIndices();
+      const raw: number[] = order === null ? points.map((_: Vector3, index: number): number => index) : Array.from({ length: order.getCount() }, (_: unknown, index: number): number => order.getScalar(index));
+      const remap: Map<number, number> = new Map<number, number>();
+      for (const oldIndex of raw) {
+        let nextIndex: number | undefined = remap.get(oldIndex);
+        if (nextIndex === undefined) {
+          nextIndex = positions.length / 3;
+          remap.set(oldIndex, nextIndex);
+          const point: Vector3 | undefined = points[oldIndex];
+          positions.push(point?.x ?? 0, point?.y ?? 0, point?.z ?? 0);
+        }
+        indices.push(nextIndex);
+      }
+    }
+  }
+  return { positions, indices };
+}
+
 function rigid(document: Document, primitive: Primitive, joint: number): void {
   const count: number = primitive.getAttribute('POSITION')?.getCount() ?? 0;
   const joints: Uint16Array = new Uint16Array(count * BUILD.influences);
@@ -471,10 +507,11 @@ async function partFor(io: NodeIO, folder: string, part: PartPlan, body: Body, j
   desaturate(document, part.saturation);
   finished(document, part.finish);
   for (const node of meshNodesOf(document)) node.setMatrix(new Matrix4().toArray());
+  if (over.preCut !== undefined) preTrimDocument(document, over.preCut);
   const goal: FitGoal = { anchor: part.anchor, clearance, crown, forward: forward * body.facing, lift, lowest: BUILD.lowest, highest: BUILD.highest * widen, steps: BUILD.steps };
   const stride: number = Math.max(BUILD.every, Math.ceil(body.points.length / BUILD.maxHeadSamples));
   const head: HeadShape = headShape(body.points, body.joint + cut, stride);
-  const placed: Placement = fitHelmet(shapeOf(document), head, goal);
+  const placed: Placement = fitHelmet(over.preCut !== undefined ? indexedShapeOf(document) : shapeOf(document), head, goal);
   report.push(`  ${label}: scale ${placed.scale.toFixed(4)}, ${(placed.clearance * 1000).toFixed(1)} mm clear over ${placed.covered} of ${head.points.length} head points`);
   if (placed.covered > 0 && placed.clearance < BUILD.leastClearance) throw new Error(`${label} is only ${(placed.clearance * 1000).toFixed(1)} mm off the head`);
   const place: Matrix4 = new Matrix4().makeTranslation(placed.offset.x + shift[0], placed.offset.y + shift[1], placed.offset.z + shift[2] * body.facing).multiply(new Matrix4().makeScale(placed.scale, placed.scale, placed.scale));

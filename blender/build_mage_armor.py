@@ -157,23 +157,6 @@ def transfer_weights(target: Object, sources: Sequence[Object], arm: Object) -> 
             m.object = arm
 
 
-def strip_breast_weights(obj: Object) -> None:
-    spine3 = obj.vertex_groups.get("DEF-spine.003") or obj.vertex_groups.new(name="DEF-spine.003")
-    breast_ids = {vg.index for vg in obj.vertex_groups if "breast" in vg.name}
-    if not breast_ids:
-        return
-    for v in obj.data.vertices:
-        moved = sum(g.weight for g in v.groups if g.group in breast_ids)
-        if moved > 1e-5:
-            for bid in breast_ids:
-                obj.vertex_groups[bid].remove([v.index])
-            spine3.add([v.index], moved, "ADD")
-    bpy.ops.object.select_all(action="DESELECT")
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.vertex_group_limit_total(limit=4)
-    bpy.ops.object.vertex_group_normalize_all(lock_active=False)
-
 
 def inflate_mesh(obj: Object, offset: float, filter_fn=None) -> None:
     bm = bmesh.new()
@@ -271,31 +254,33 @@ def torso_ring(z: float, rx: float, ry_front: float, ry_back: float, cy: float, 
     return pts
 
 
-def push_outside_surface(target: Object, obstacle: Object, offset: float, z_min: float = 1.06, z_max: float = 1.275) -> None:
+def push_outside_obstacles(target: Object, obstacles: Sequence[Object], offset: float, z_min: float = 1.06, z_max: float = 1.275) -> None:
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    bvh = BVHTree.FromObject(obstacle, depsgraph)
+    bvhs = [BVHTree.FromObject(obs, depsgraph) for obs in obstacles]
     bm = bmesh.new()
     bm.from_mesh(target.data)
     for v in bm.verts:
         if not (z_min <= v.co.z <= z_max):
             continue
-        origin = Vector((0.0, 0.015, v.co.z))
+        cy = 0.006 if v.co.z < 1.02 else 0.015
+        origin = Vector((0.0, cy, v.co.z))
         radial = v.co - origin
         r_cur = radial.length
         if r_cur < 1e-4:
             continue
         direction = radial / r_cur
         max_hit = 0.0
-        for dz in (-0.008, 0.0, 0.008):
-            orig = Vector((0.0, 0.015, v.co.z + dz))
-            hit, _, _, dist = bvh.ray_cast(orig, direction, 0.35)
-            if hit is not None and dist > max_hit:
-                max_hit = dist
-            hit2, _, _, dist2 = bvh.ray_cast(orig + direction * 0.35, -direction, 0.35)
-            if hit2 is not None:
-                outer_d = 0.35 - dist2
-                if outer_d > max_hit:
-                    max_hit = outer_d
+        for bvh in bvhs:
+            for dz in (-0.012, 0.0, 0.012):
+                orig = Vector((0.0, cy, v.co.z + dz))
+                hit, _, _, dist = bvh.ray_cast(orig, direction, 0.40)
+                if hit is not None and dist > max_hit:
+                    max_hit = dist
+                hit2, _, _, dist2 = bvh.ray_cast(orig + direction * 0.40, -direction, 0.40)
+                if hit2 is not None:
+                    outer_d = 0.40 - dist2
+                    if outer_d > max_hit:
+                        max_hit = outer_d
         if max_hit > 0.0 and r_cur < max_hit + offset:
             v.co = origin + direction * (max_hit + offset)
     bm.normal_update()
@@ -303,7 +288,11 @@ def push_outside_surface(target: Object, obstacle: Object, offset: float, z_min:
     bm.free()
 
 
-def build_bodice(bm: bmesh.types.BMesh, z_bot: float, z_top: float, margin: float, ridge: float = 0.0, bust_shape: float = 0.012, faulds: bool = False) -> None:
+def push_outside_surface(target: Object, obstacle: Object, offset: float, z_min: float = 1.06, z_max: float = 1.275) -> None:
+    push_outside_obstacles(target, [obstacle], offset, z_min, z_max)
+
+
+def bodice_profile_at(z: float) -> tuple[float, float, float, float, float]:
     profile = [
         (0.895, 0.126, 0.092, 0.088, 0.002, 0.0),
         (0.930, 0.112, 0.090, 0.072, -0.004, 0.0),
@@ -317,25 +306,373 @@ def build_bodice(bm: bmesh.types.BMesh, z_bot: float, z_top: float, margin: floa
         (1.258, 0.096, 0.054, 0.062, 0.015, 0.0),
         (1.272, 0.064, 0.044, 0.050, 0.018, 0.0),
     ]
+    if z <= profile[0][0]:
+        _, rx, ryf, ryb, cy, bf = profile[0]
+        return rx, ryf, ryb, cy, bf
+    for idx in range(len(profile) - 1):
+        z0, rx0, ryf0, ryb0, cy0, bf0 = profile[idx]
+        z1, rx1, ryf1, ryb1, cy1, bf1 = profile[idx + 1]
+        if z <= z1:
+            t = (z - z0) / max(1e-6, z1 - z0)
+            return (
+                rx0 + (rx1 - rx0) * t,
+                ryf0 + (ryf1 - ryf0) * t,
+                ryb0 + (ryb1 - ryb0) * t,
+                cy0 + (cy1 - cy0) * t,
+                bf0 + (bf1 - bf0) * t,
+            )
+    _, rx, ryf, ryb, cy, bf = profile[-1]
+    return rx, ryf, ryb, cy, bf
+
+
+def cutout_open_angle(z: float, style: str, z_dip: float, bust_open: float, top_open: float, z_top: float) -> float:
+    if z <= z_dip:
+        return 0.0
+    if style == "keyhole":
+        t = max(0.0, min(1.0, (z - z_dip) / max(1e-6, z_top - z_dip)))
+        return bust_open * (math.sin(t * math.pi) ** 0.72) * (1.0 - 0.05 * t)
+    if style == "sweetheart":
+        if z <= 1.178:
+            t = (z - z_dip) / max(1e-6, 1.178 - z_dip)
+            return bust_open * (t ** 0.54)
+        u = min(1.0, (z - 1.178) / max(1e-6, z_top - 1.178))
+        return bust_open + (top_open - bust_open) * (u ** 0.80)
+    if z <= 1.182:
+        t = (z - z_dip) / max(1e-6, 1.182 - z_dip)
+        return bust_open * (t ** 0.76)
+    u = min(1.0, (z - 1.182) / max(1e-6, z_top - 1.182))
+    return bust_open + (top_open - bust_open) * (u ** 0.90)
+
+
+def conform_point_to_torso(
+    p: Vector,
+    z: float,
+    body_bvh: BVHTree | None,
+    top_bvh: BVHTree | None,
+    clearance: float,
+    shell_thick: float,
+) -> Vector:
+    if body_bvh is None and top_bvh is None:
+        return p
+    cy = 0.008 if z < 1.18 else 0.016
+    origin = Vector((0.0, cy, z))
+    radial = p - origin
+    r_base = radial.length
+    if r_base < 1e-4:
+        return p
+    d = radial / r_base
+    max_hit = 0.0
+    bvhs: list[BVHTree] = []
+    if body_bvh is not None and z >= 1.088:
+        bvhs.append(body_bvh)
+    if top_bvh is not None and (z < 1.105 or d.y > 0.25):
+        bvhs.append(top_bvh)
+    is_side = z >= 1.165 and abs(d.x) > 0.76
+    rx_cap = 0.124 if z < 1.185 else max(0.092, 0.124 - (z - 1.185) * 0.45)
+    dist_cap = rx_cap if is_side else 0.22
+    for bvh in bvhs:
+        for dz in (-0.004, 0.0, 0.004):
+            o = Vector((0.0, cy, z + dz))
+            hit, _, _, dist = bvh.ray_cast(o, d, dist_cap)
+            if hit is not None and dist <= dist_cap and dist > max_hit:
+                max_hit = dist
+            hit2, _, _, dist2 = bvh.ray_cast(o + d * dist_cap, -d, dist_cap)
+            if hit2 is not None:
+                outer_d = dist_cap - dist2
+                if 0.02 < outer_d <= dist_cap and outer_d > max_hit:
+                    max_hit = outer_d
+    if max_hit > 0.025:
+        side_pad = 0.0026 if (abs(d.x) > 0.62 and 1.09 <= z <= 1.185 and clearance >= 0.0025) else 0.0
+        target_r = max_hit + clearance + side_pad + shell_thick
+        r_final = max(r_base, target_r) if z < 1.088 else target_r
+        return origin + d * r_final
+    return p
+
+
+def bodice_top_contour_z(z_top: float, angle: float, style: str, armhole_dip: float) -> float:
+    s = abs(math.sin(angle))
+    c = math.cos(angle)
+    side_dip = armhole_dip * (s ** 2.6)
+    back_dip = (armhole_dip * 0.55) * (max(0.0, -c) ** 1.5)
+    if style == "sweetheart":
+        cup_arch = 0.010 * math.exp(-((s - 0.46) / 0.26) ** 2) * max(0.0, c)
+        return z_top + cup_arch - side_dip - back_dip
+    return z_top - side_dip - back_dip
+
+
+def build_bodice(
+    bm: bmesh.types.BMesh,
+    z_bot: float,
+    z_top: float,
+    margin: float,
+    ridge: float = 0.0,
+    bust_shape: float = 0.012,
+    faulds: bool = False,
+    cutout: tuple[str, float, float, float] | None = None,
+    shell_thick: float = 0.0042,
+    body_bvh: BVHTree | None = None,
+    top_bvh: BVHTree | None = None,
+    clearance: float = 0.0035,
+    armhole_dip: float = 0.022,
+    keyhole_bridge_h: float = 0.015,
+) -> tuple[list[tuple[Vector, Vector]], list[Vector]]:
+    if cutout is None:
+        style, z_dip, bust_open, top_open = "none", z_top + 1.0, 0.0, 0.0
+    else:
+        style, z_dip, bust_open, top_open = cutout
+
+    nc = 46
+    n_low = 8
+    n_hi = 16
+    n_bridge = 3 if style == "keyhole" else 0
+    z_window_top = (z_top - keyhole_bridge_h) if style == "keyhole" else z_top
+
+    row_specs: list[tuple[float, bool, float]] = []
+    for i in range(n_low):
+        frac = i / n_low
+        row_specs.append((z_bot + (z_dip - z_bot) * frac, False, 0.0))
+    for i in range(n_hi + 1):
+        frac = i / n_hi
+        zc = z_dip + (z_window_top - z_dip) * frac
+        if cutout is None:
+            row_specs.append((zc, False, 0.0))
+        elif i == 0:
+            row_specs.append((zc, False, 0.0))
+        elif style == "keyhole" and i == n_hi:
+            row_specs.append((zc, False, 0.0))
+        else:
+            oa = max(0.022, cutout_open_angle(zc, style, z_dip, bust_open, top_open, z_window_top))
+            row_specs.append((zc, True, oa))
+    for i in range(1, n_bridge + 1):
+        zc = z_window_top + keyhole_bridge_h * (i / n_bridge)
+        row_specs.append((zc, False, 0.0))
+
+    nr = len(row_specs)
+    grid: list[list[Vector]] = []
+    rim_pairs: list[tuple[Vector, Vector]] = []
+    for r_idx, (zc_base, is_open, open_a) in enumerate(row_specs):
+        contour_w = max(0.0, min(1.0, (zc_base - 1.11) / max(1e-6, z_top - 1.11))) ** 1.4
+        if is_open:
+            a0 = open_a
+            a1 = math.tau - open_a
+            angles = [a0 + (a1 - a0) * c / (nc - 1) for c in range(nc)]
+        else:
+            step_a = math.tau / nc
+            angles = [step_a * (c + 0.5) for c in range(nc)]
+        row: list[Vector] = []
+        for a in angles:
+            z_target_top = bodice_top_contour_z(z_top, a, style, armhole_dip)
+            zc = zc_base + (z_target_top - z_top) * contour_w
+            rx, ryf, ryb, cy, bf = bodice_profile_at(zc)
+            r_amt = ridge * (0.35 if zc >= 1.00 else 0.15)
+            step = 0.004 * math.sin((zc - 0.90) * 90.0) if faulds and zc < 0.99 else 0.0
+            s = math.sin(a)
+            co = math.cos(a)
+            ry = (ryf if co >= 0.0 else ryb) + margin + step
+            extra = (r_amt * (co ** 3) + bust_shape * bf * math.exp(-((abs(s) - 0.42) / 0.28) ** 2) * (co ** 1.5)) if co > 0.0 else 0.0
+            p = Vector(((rx + margin + step) * s, cy - (ry + extra) * co, zc))
+            row.append(conform_point_to_torso(p, zc, body_bvh, top_bvh, clearance, shell_thick))
+        grid.append(row)
+        if is_open:
+            rim_pairs.append((row[0].copy(), row[-1].copy()))
+        elif cutout is not None and r_idx == n_low:
+            mid_bot = (row[0] + row[-1]) * 0.5
+            rim_pairs.insert(0, (mid_bot.copy(), mid_bot.copy()))
+        elif style == "keyhole" and r_idx == n_low + n_hi:
+            mid_top = (row[0] + row[-1]) * 0.5
+            rim_pairs.append((mid_top.copy(), mid_top.copy()))
+
+    outer = [[bm.verts.new(p) for p in row] for row in grid]
+    normals = [[Vector((0.0, 0.0, 0.0)) for _ in range(nc)] for _ in range(nr)]
+    for r in range(nr):
+        is_open = row_specs[r][1]
+        for c in range(nc):
+            if not is_open:
+                p_prev = grid[r][(c - 1) % nc]
+                p_next = grid[r][(c + 1) % nc]
+            else:
+                p_prev = grid[r][max(0, c - 1)]
+                p_next = grid[r][min(nc - 1, c + 1)]
+            du = p_next - p_prev
+            dv = grid[min(nr - 1, r + 1)][c] - grid[max(0, r - 1)][c]
+            n = du.cross(dv)
+            if n.length > 1e-6:
+                n.normalize()
+            normals[r][c] = n
+    inner = [[bm.verts.new(grid[r][c] - normals[r][c] * shell_thick) for c in range(nc)] for r in range(nr)]
+
+    for r in range(nr - 1):
+        for c in range(nc - 1):
+            bm.faces.new((outer[r][c], outer[r][c + 1], outer[r + 1][c + 1], outer[r + 1][c]))
+            bm.faces.new((inner[r][c], inner[r + 1][c], inner[r + 1][c + 1], inner[r][c + 1]))
+        if not row_specs[r][1] and not row_specs[r + 1][1]:
+            bm.faces.new((outer[r][nc - 1], outer[r][0], outer[r + 1][0], outer[r + 1][nc - 1]))
+            bm.faces.new((inner[r][nc - 1], inner[r + 1][nc - 1], inner[r + 1][0], inner[r][0]))
+        elif not row_specs[r][1] and row_specs[r + 1][1]:
+            bm.faces.new((outer[r][nc - 1], inner[r][nc - 1], inner[r][0], outer[r][0]))
+            bm.faces.new((outer[r][0], outer[r + 1][0], inner[r + 1][0], inner[r][0]))
+            bm.faces.new((outer[r][nc - 1], inner[r][nc - 1], inner[r + 1][nc - 1], outer[r + 1][nc - 1]))
+        elif row_specs[r][1] and not row_specs[r + 1][1]:
+            bm.faces.new((outer[r + 1][0], inner[r + 1][0], inner[r + 1][nc - 1], outer[r + 1][nc - 1]))
+            bm.faces.new((outer[r][0], outer[r + 1][0], inner[r + 1][0], inner[r][0]))
+            bm.faces.new((outer[r][nc - 1], inner[r][nc - 1], inner[r + 1][nc - 1], outer[r + 1][nc - 1]))
+        else:
+            bm.faces.new((outer[r][0], outer[r + 1][0], inner[r + 1][0], inner[r][0]))
+            bm.faces.new((outer[r][nc - 1], inner[r][nc - 1], inner[r + 1][nc - 1], outer[r + 1][nc - 1]))
+
+    for c in range(nc - 1):
+        bm.faces.new((outer[0][c], inner[0][c], inner[0][c + 1], outer[0][c + 1]))
+        bm.faces.new((outer[nr - 1][c], outer[nr - 1][c + 1], inner[nr - 1][c + 1], inner[nr - 1][c]))
+    if not row_specs[0][1]:
+        bm.faces.new((outer[0][nc - 1], inner[0][nc - 1], inner[0][0], outer[0][0]))
+    if not row_specs[nr - 1][1]:
+        bm.faces.new((outer[nr - 1][nc - 1], outer[nr - 1][0], inner[nr - 1][0], inner[nr - 1][nc - 1]))
+
+    top_rim = [p.copy() for p in grid[nr - 1]]
+    return rim_pairs, top_rim
+
+
+def build_tube_along_path(bm: bmesh.types.BMesh, path: Sequence[Vector], radius: float = 0.0040, extra_out: float = 0.0010, closed: bool = False) -> None:
+    if len(path) < 2:
+        return
     rings: list[list[Vector]] = []
-    for z, rx, ryf, ryb, cy, bf in profile:
-        if z < z_bot - 0.008 or z > z_top + 0.008:
+    n = len(path)
+    for idx, p in enumerate(path):
+        nxt = path[(idx + 1) % n] if closed else path[min(n - 1, idx + 1)]
+        prv = path[(idx - 1) % n] if closed else path[max(0, idx - 1)]
+        tang = nxt - prv
+        if tang.length < 1e-6:
+            tang = Vector((0.0, 0.0, 1.0))
+        else:
+            tang.normalize()
+        out = Vector((p.x, p.y - 0.012, 0.0))
+        if out.length < 1e-5:
+            out = Vector((0.0, -1.0, 0.0))
+        else:
+            out.normalize()
+        u = out - tang * out.dot(tang)
+        if u.length < 1e-5:
+            u = Vector((0.0, -1.0, 0.0))
+        else:
+            u.normalize()
+        v = tang.cross(u).normalized()
+        c = p + out * extra_out
+        rings.append([c + (u * math.cos(math.tau * k / 10) + v * math.sin(math.tau * k / 10)) * radius for k in range(10)])
+    if closed:
+        rings.append(rings[0])
+    add_loft(bm, rings, closed_u=True)
+
+
+def build_cutout_trim(
+    bm: bmesh.types.BMesh,
+    rim_pairs: Sequence[tuple[Vector, Vector]],
+    top_rim: Sequence[Vector] | None = None,
+    radius: float = 0.0040,
+    extra_out: float = 0.0010,
+    wrap_top: bool = False,
+    closed_loop: bool = False,
+) -> None:
+    if len(rim_pairs) < 2:
+        return
+    left_pts = [p[0] for p in rim_pairs]
+    right_pts = [p[1] for p in rim_pairs]
+    if closed_loop:
+        path = list(reversed(left_pts)) + right_pts[1:-1]
+        build_tube_along_path(bm, path, radius=radius, extra_out=extra_out, closed=True)
+    elif wrap_top and top_rim is not None and len(top_rim) > 4:
+        path = list(reversed(left_pts)) + right_pts[1:] + list(reversed(top_rim[1:-1]))
+        build_tube_along_path(bm, path, radius=radius, extra_out=extra_out, closed=True)
+    else:
+        path = list(reversed(left_pts)) + right_pts[1:]
+        build_tube_along_path(bm, path, radius=radius, extra_out=extra_out, closed=False)
+
+
+def build_choker(bm: bmesh.types.BMesh, z_mid: float = 1.284, half_h: float = 0.0055, rx: float = 0.028, ry: float = 0.026, cy: float = 0.024, thick: float = 0.0032, pendant: bool = True) -> None:
+    segs = 28
+    o0 = torso_ring(z_mid - half_h, rx + thick, ry + thick, ry + thick, cy, segs)
+    o1 = torso_ring(z_mid + half_h, rx + thick, ry + thick, ry + thick, cy, segs)
+    i0 = torso_ring(z_mid - half_h, rx, ry, ry, cy, segs)
+    i1 = torso_ring(z_mid + half_h, rx, ry, ry, cy, segs)
+    add_loft(bm, [o0, o1], closed_u=True)
+    add_loft(bm, [list(reversed(i0)), list(reversed(i1))], closed_u=True)
+    add_loft(bm, [o1, i1], closed_u=True)
+    add_loft(bm, [i0, o0], closed_u=True)
+    if pendant:
+        py = cy - ry - thick - 0.001
+        build_box(bm, Vector((0.0, py, z_mid - 0.009)), (0.009, 0.005, 0.013))
+
+
+def build_waist_stole_tails(bm: bmesh.types.BMesh, z_top: float = 0.945, z_bot: float = 0.60, flare: float = 0.072) -> None:
+    for side in (1.0, -1.0):
+        grid: list[list[Vector]] = []
+        nr = 10
+        for ir in range(nr):
+            vr = ir / (nr - 1)
+            z = z_top + (z_bot - z_top) * vr
+            hip_swell = math.sin(min(1.0, vr * 2.5) * math.pi * 0.5)
+            rx = 0.132 + 0.036 * hip_swell + flare * vr
+            ryf = 0.103 + 0.018 * hip_swell + flare * 0.45 * vr
+            cy = 0.006 + 0.008 * vr
+            a_center = side * (0.34 + 0.24 * vr)
+            row: list[Vector] = []
+            for da in (-0.09, 0.0, 0.09):
+                a = a_center + da
+                row.append(Vector((rx * math.sin(a), cy - ryf * math.cos(a), z)))
+            grid.append(row)
+        add_shell_grid(bm, grid, 0.0040)
+
+
+def build_halter_straps(bm: bmesh.types.BMesh, body_bvh: BVHTree | None) -> None:
+    for side in (1.0, -1.0):
+        grid: list[list[Vector]] = []
+        pts = [
+            (0.056, -0.095, 1.182),
+            (0.058, -0.072, 1.206),
+            (0.060, -0.040, 1.236),
+            (0.064, -0.002, 1.258),
+            (0.064, 0.036, 1.248),
+            (0.058, 0.060, 1.216),
+            (0.054, 0.068, 1.182),
+        ]
+        for px, py, pz in pts:
+            row: list[Vector] = []
+            for w in (-0.0085, 0.0, 0.0085):
+                p = Vector((side * (px + w), py, pz))
+                p = conform_point_to_torso(p, pz, body_bvh, None, 0.0038, 0.0032)
+                row.append(p)
+            grid.append(row)
+        add_shell_grid(bm, grid, 0.0032)
+
+
+def build_corset_laces(bm: bmesh.types.BMesh, rim_pairs: Sequence[tuple[Vector, Vector]], indices: Sequence[int], radius: float = 0.0023) -> None:
+    for idx in indices:
+        if idx < 0 or idx >= len(rim_pairs):
             continue
-        zc = max(z_bot, min(z_top, z))
-        r_amt = ridge if 1.00 <= zc <= 1.23 else ridge * 0.25
-        step = 0.005 * math.sin((zc - 0.90) * 90.0) if faulds and zc < 0.99 else 0.0
-        rings.append(torso_ring(zc, rx + margin + step, ryf + margin + step, ryb + margin + step, cy, 36, r_amt, bust_shape * bf))
-    if len(rings) >= 2:
+        p0, p1 = rim_pairs[idx]
+        axis = p1 - p0
+        if axis.length < 0.006:
+            continue
+        axis.normalize()
+        up = Vector((0.0, 0.0, 1.0))
+        u = up - axis * up.dot(axis)
+        u.normalize()
+        v = axis.cross(u).normalized()
+        rings: list[list[Vector]] = []
+        for s in range(7):
+            t = s / 6.0
+            arch = math.sin(t * math.pi) * 0.005
+            c = p0.lerp(p1, t) + Vector((0.0, -arch, 0.0))
+            rings.append([c + (u * math.cos(math.tau * k / 8) + v * math.sin(math.tau * k / 8)) * radius for k in range(8)])
         add_loft(bm, rings, closed_u=True)
 
 
-def build_shoulder_sleeves(bm: bmesh.types.BMesh, margin: float) -> None:
+def build_shoulder_sleeves(bm: bmesh.types.BMesh, margin: float, bare_collar: bool = False) -> None:
     for side in (1.0, -1.0):
         pts = [
-            (Vector((side * 0.078, 0.016, 1.236)), 0.048 + margin),
-            (Vector((side * 0.118, 0.022, 1.226)), 0.044 + margin),
-            (Vector((side * 0.165, 0.028, 1.194)), 0.040 + margin),
-            (Vector((side * 0.210, 0.033, 1.162)), 0.036 + margin),
+            (Vector((side * (0.114 if bare_collar else 0.088), 0.020, 1.224 if bare_collar else 1.234)), (0.042 if bare_collar else 0.046) + margin),
+            (Vector((side * 0.145, 0.025, 1.208)), 0.041 + margin),
+            (Vector((side * 0.180, 0.029, 1.184)), 0.038 + margin),
+            (Vector((side * 0.212, 0.032, 1.160)), 0.035 + margin),
         ]
         rings: list[list[Vector]] = []
         for idx, (c, r) in enumerate(pts):
@@ -374,10 +711,11 @@ def build_collar(bm: bmesh.types.BMesh, z0: float, z1: float, r0: float, r1: flo
 
 def build_belt(bm: bmesh.types.BMesh, z0: float, z1: float, rx: float, ryf: float, ryb: float, thick: float, cy: float = -0.005) -> None:
     segs = 32
+    rx1, ryf1, ryb1 = rx * 0.94, ryf * 0.95, ryb * 0.92
     o0 = torso_ring(z0, rx + thick, ryf + thick, ryb + thick, cy, segs)
-    o1 = torso_ring(z1, rx + thick, ryf + thick, ryb + thick, cy, segs)
+    o1 = torso_ring(z1, rx1 + thick, ryf1 + thick, ryb1 + thick, cy, segs)
     i0 = torso_ring(z0, rx, ryf, ryb, cy, segs)
-    i1 = torso_ring(z1, rx, ryf, ryb, cy, segs)
+    i1 = torso_ring(z1, rx1, ryf1, ryb1, cy, segs)
     add_loft(bm, [o0, o1], closed_u=True)
     add_loft(bm, [list(reversed(i0)), list(reversed(i1))], closed_u=True)
     add_loft(bm, [o1, i1], closed_u=True)
@@ -394,37 +732,37 @@ def build_baldric(bm: bmesh.types.BMesh) -> None:
     grid: list[list[Vector]] = []
     for i in range(steps):
         t = i / (steps - 1)
-        x = -0.095 + 0.210 * t
-        z = 1.245 - 0.310 * t
-        if z > 1.18:
-            y = -0.092 - 0.050 * (1.245 - z) / 0.065
+        x = -0.102 + 0.214 * t
+        z = 1.235 - 0.300 * t
+        if z > 1.17:
+            y = -0.078 - 0.056 * (1.235 - z) / 0.065
         elif z > 1.04:
-            y = -0.156 + 0.036 * ((z - 1.125) / 0.085) ** 2
+            y = -0.152 + 0.034 * ((z - 1.125) / 0.085) ** 2
         else:
             y = -0.104 - 0.018 * (z - 0.935) / 0.105
         row: list[Vector] = []
         for s in (-1.0, 0.0, 1.0):
-            row.append(Vector((x + s * 0.014, y - 0.004 * (1.0 - abs(s)), z + s * 0.008)))
+            row.append(Vector((x + s * 0.011, y - 0.004 * (1.0 - abs(s)), z + s * 0.006)))
         grid.append(row)
-    add_shell_grid(bm, grid, 0.0035)
+    add_shell_grid(bm, grid, 0.0032)
 
 
-def build_stole(bm: bmesh.types.BMesh) -> None:
+def build_stole(bm: bmesh.types.BMesh, wide: float = 0.0) -> None:
     for side in (1.0, -1.0):
         grid: list[list[Vector]] = []
         pts = [
-            (0.056, -0.052, 1.258),
-            (0.060, -0.118, 1.195),
-            (0.048, -0.158, 1.120),
-            (0.034, -0.116, 1.015),
-            (0.026, -0.104, 0.930),
+            (0.066 + wide, -0.048, 1.248),
+            (0.072 + wide, -0.114, 1.188),
+            (0.058 + wide * 0.6, -0.156, 1.120),
+            (0.036, -0.116, 1.015),
+            (0.028, -0.104, 0.930),
         ]
         for px, py, pz in pts:
             row: list[Vector] = []
-            for w in (-0.014, 0.0, 0.014):
+            for w in (-0.012, 0.0, 0.012):
                 row.append(Vector((side * (px + w), py - 0.003, pz)))
             grid.append(row)
-        add_shell_grid(bm, grid, 0.004)
+        add_shell_grid(bm, grid, 0.0038)
 
 
 def build_pauldron(bm: bmesh.types.BMesh, side: float, lames: int, scale: float = 1.0, rim_only: bool = False) -> None:
@@ -466,23 +804,26 @@ def build_pauldron(bm: bmesh.types.BMesh, side: float, lames: int, scale: float 
             add_shell_grid(bm, grid, 0.0045 if not rim_only else 0.004)
 
 
-def build_tasset(bm: bmesh.types.BMesh, side: float, front_angle: float, width_deg: float, z_top: float, z_bot: float, r_top: float, r_bot: float, thick: float, rim_only: bool = False) -> None:
-    nr, nc = 7, 10
+def build_tasset(bm: bmesh.types.BMesh, side: float, front_angle: float, width_deg: float, z_top: float, z_bot: float, rx_top: float, rx_bot: float, ry_top: float, ry_bot: float, thick: float, cy: float = 0.006, rim_only: bool = False) -> None:
+    nr, nc = 8, 12
     grid: list[list[Vector]] = []
     for ir in range(nr):
         vr = ir / (nr - 1)
         if rim_only and vr < 0.82:
             continue
         z = z_top + (z_bot - z_top) * vr
-        r = r_top + (r_bot - r_top) * vr + 0.004 * math.sin(vr * math.pi)
+        swell = math.sin(min(1.0, vr * 1.9) * math.pi * 0.5)
+        rx = rx_top + (rx_bot - rx_top) * swell + 0.004 * math.sin(vr * math.pi)
+        ry = ry_top + (ry_bot - ry_top) * swell + 0.005 * math.sin(vr * math.pi)
         if rim_only:
-            r += 0.003
+            rx += 0.0035
+            ry += 0.0035
         row: list[Vector] = []
         for ic in range(nc):
             vc = ic / (nc - 1)
             ang = math.radians(side * (front_angle + (vc - 0.5) * width_deg))
-            x = r * math.sin(ang)
-            y = 0.004 - r * 0.78 * math.cos(ang)
+            x = rx * math.sin(ang)
+            y = cy - ry * math.cos(ang)
             row.append(Vector((x, y, z)))
         grid.append(row)
     if len(grid) >= 2:
@@ -490,21 +831,22 @@ def build_tasset(bm: bmesh.types.BMesh, side: float, front_angle: float, width_d
 
 
 def build_split_robe_skirt(bm: bmesh.types.BMesh, z_top: float, z_bot: float, open_front_rad: float, flare: float, thick: float, trim_band: bool = False) -> None:
-    nr, nc = 10, 30
+    nr, nc = 12, 34
     grid: list[list[Vector]] = []
     for ir in range(nr):
         vr = ir / (nr - 1)
         if trim_band and vr < 0.87:
             continue
         z = z_top + (z_bot - z_top) * vr
-        rx = 0.120 + 0.032 * math.sin(vr * math.pi * 0.75) + flare * vr
-        ryf = 0.090 + 0.014 * vr + flare * 0.45 * vr
-        ryb = 0.088 + 0.030 * vr + flare * 0.80 * vr
+        hip_swell = math.sin(min(1.0, vr * 2.8) * math.pi * 0.5)
+        rx = 0.128 + 0.036 * hip_swell + flare * vr
+        ryf = 0.098 + 0.016 * hip_swell + flare * 0.45 * vr
+        ryb = 0.094 + 0.032 * hip_swell + flare * 0.78 * vr
         if trim_band:
-            rx += 0.0025
-            ryf += 0.0025
-            ryb += 0.0025
-        cy = 0.008 + 0.008 * vr
+            rx += 0.003
+            ryf += 0.003
+            ryb += 0.003
+        cy = 0.006 + 0.008 * vr
         a0 = open_front_rad * (0.72 + 0.48 * vr)
         a1 = math.tau - a0
         row: list[Vector] = []
@@ -567,50 +909,50 @@ def build_limb_cuff(bm: bmesh.types.BMesh, p0: Vector, p1: Vector, r0: float, r1
 
 
 def build_knee_poleyn(bm: bmesh.types.BMesh, side: float, winged: bool, trim_only: bool = False) -> None:
-    center = Vector((side * 0.064, -0.025, 0.512))
+    center = Vector((side * 0.063, -0.002, 0.510))
     nr, nc = 7, 12
     grid: list[list[Vector]] = []
     for ir in range(nr):
         vr = ir / (nr - 1)
         if trim_only and vr < 0.78:
             continue
-        phi = (vr - 0.5) * math.radians(96.0)
+        phi = (vr - 0.5) * math.radians(84.0)
         row: list[Vector] = []
         for ic in range(nc):
             vc = ic / (nc - 1)
-            th = (vc - 0.5) * math.radians(140.0)
-            rx = 0.047 + (0.010 if winged and side * math.sin(th) > 0.35 else 0.0)
-            ry = 0.050 + 0.006 * max(0.0, math.cos(th)) ** 2
-            rz = 0.046
+            th = (vc - 0.5) * math.radians(132.0)
+            rx = 0.042 + (0.006 if winged and side * math.sin(th) > 0.35 else 0.0)
+            ry = 0.054 + 0.003 * max(0.0, math.cos(th)) ** 2
+            rz = 0.038
             if trim_only:
-                rx += 0.0025
-                ry += 0.0025
+                rx += 0.0022
+                ry += 0.0022
             x = center.x + rx * math.cos(phi) * math.sin(th)
             y = center.y - ry * math.cos(phi) * math.cos(th)
             z = center.z + rz * math.sin(phi)
             row.append(Vector((x, y, z)))
         grid.append(row)
     if len(grid) >= 2:
-        add_shell_grid(bm, grid, 0.0038)
+        add_shell_grid(bm, grid, 0.0034)
 
 
 def build_elbow_couter(bm: bmesh.types.BMesh, side: float) -> None:
-    el = Vector((side * 0.289, 0.041, 1.107))
+    el = Vector((side * 0.280, 0.024, 1.113))
     nr, nc = 6, 10
     grid: list[list[Vector]] = []
     for ir in range(nr):
         vr = ir / (nr - 1)
-        phi = (vr - 0.5) * math.radians(95.0)
+        phi = (vr - 0.5) * math.radians(88.0)
         row: list[Vector] = []
         for ic in range(nc):
             vc = ic / (nc - 1)
-            th = (vc - 0.5) * math.radians(135.0)
-            x = el.x + 0.032 * math.cos(phi) * math.sin(th)
-            y = el.y + 0.035 * math.cos(phi) * math.cos(th)
-            z = el.z + 0.032 * math.sin(phi) - 0.004
+            th = (vc - 0.5) * math.radians(130.0)
+            x = el.x + 0.027 * math.cos(phi) * math.sin(th)
+            y = el.y + 0.028 * math.cos(phi) * math.cos(th)
+            z = el.z + 0.028 * math.sin(phi) - 0.002
             row.append(Vector((x, y, z)))
         grid.append(row)
-    add_shell_grid(bm, grid, 0.0035)
+    add_shell_grid(bm, grid, 0.0032)
 
 
 def fit_hood(src_obj: Object, name: str, mat: Material, arm: Object, transfer_srcs: Sequence[Object]) -> Object:
@@ -683,211 +1025,10 @@ def main() -> None:
 
     arm = def_arm
     all_torso_srcs = [mage_body, def_top, def_sleeves, def_leggings]
+    hip_weight_srcs = [def_leggings, def_top]
+    leg_weight_srcs = [def_leggings, def_boots]
+    arm_weight_srcs = [def_sleeves, def_gloves]
     exported: list[Object] = []
-
-    exported.append(fit_hood(src_cowl, "Mage_Penitent_Cowl", mat_cloth, arm, [mage_body, def_top]))
-    exported.append(fit_hood(src_hood, "Mage_Wayfarer_Hood", mat_leather, arm, [mage_body, def_top]))
-
-    bm_rb = bmesh.new()
-    build_bodice(bm_rb, 0.895, 1.262, 0.006, ridge=0.0, bust_shape=0.006)
-    build_shoulder_sleeves(bm_rb, 0.0045)
-    build_collar(bm_rb, 1.236, 1.260, 0.064, 0.072, 0.004, open_front=0.65)
-    build_split_robe_skirt(bm_rb, 0.94, 0.56, 0.44, 0.082, 0.0045, trim_band=False)
-    robe_body = create_object("Mage_Robe_Body", bm_rb, mat_cloth, arm)
-    push_outside_surface(robe_body, mage_body, 0.0065)
-    transfer_weights(robe_body, all_torso_srcs, arm)
-    exported.append(robe_body)
-
-    bm_rt = bmesh.new()
-    build_stole(bm_rt)
-    build_belt(bm_rt, 0.915, 0.958, 0.106, 0.090, 0.072, 0.006)
-    build_box(bm_rt, Vector((0.0, -0.098, 0.936)), (0.032, 0.012, 0.038))
-    build_split_robe_skirt(bm_rt, 0.94, 0.56, 0.44, 0.082, 0.005, trim_band=True)
-    robe_trim = create_object("Mage_Robe_Trim", bm_rt, mat_trim, arm)
-    push_outside_surface(robe_trim, robe_body, 0.003, 0.90, 1.265)
-    transfer_weights(robe_trim, all_torso_srcs, arm)
-    exported.append(robe_trim)
-
-    bm_lb = bmesh.new()
-    build_bodice(bm_lb, 0.90, 1.262, 0.0065, ridge=0.002, bust_shape=0.007)
-    build_shoulder_sleeves(bm_lb, 0.0045)
-    build_collar(bm_lb, 1.238, 1.260, 0.065, 0.073, 0.0045, open_front=0.65)
-    build_split_robe_skirt(bm_lb, 0.935, 0.74, 0.52, 0.040, 0.005, trim_band=False)
-    for side in (1.0, -1.0):
-        build_pauldron(bm_lb, side, lames=1, scale=0.90, rim_only=False)
-    lth_body = create_object("Mage_Leather_Body", bm_lb, mat_leather, arm)
-    push_outside_surface(lth_body, mage_body, 0.007)
-    transfer_weights(lth_body, all_torso_srcs, arm)
-    exported.append(lth_body)
-
-    bm_lt = bmesh.new()
-    build_baldric(bm_lt)
-    build_belt(bm_lt, 0.905, 0.938, 0.114, 0.094, 0.078, 0.0065)
-    build_belt(bm_lt, 0.946, 0.972, 0.104, 0.092, 0.070, 0.0055)
-    build_box(bm_lt, Vector((0.0, -0.102, 0.922)), (0.034, 0.012, 0.036))
-    build_box(bm_lt, Vector((0.124, -0.018, 0.878)), (0.026, 0.046, 0.052), 0.12)
-    build_box(bm_lt, Vector((-0.124, -0.018, 0.878)), (0.026, 0.046, 0.052), -0.12)
-    lth_trim = create_object("Mage_Leather_Trim", bm_lt, mat_leather, arm)
-    push_outside_surface(lth_trim, lth_body, 0.0045, 0.90, 1.265)
-    transfer_weights(lth_trim, all_torso_srcs, arm)
-    exported.append(lth_trim)
-
-    bm_mb = bmesh.new()
-    build_bodice(bm_mb, 0.90, 1.265, 0.007, ridge=0.002, bust_shape=0.004)
-    build_shoulder_sleeves(bm_mb, 0.005)
-    build_collar(bm_mb, 1.238, 1.260, 0.066, 0.072, 0.0045, open_front=0.55)
-    build_split_robe_skirt(bm_mb, 0.93, 0.72, 0.36, 0.044, 0.0055, trim_band=False)
-    mail_body = create_object("Mage_Mail_Body", bm_mb, mat_mail, arm)
-    push_outside_surface(mail_body, mage_body, 0.0065)
-    transfer_weights(mail_body, all_torso_srcs, arm)
-    exported.append(mail_body)
-
-    mail_paulds: list[Object] = []
-    for side, sfx in ((1.0, "L"), (-1.0, "R")):
-        bm_mp = bmesh.new()
-        build_pauldron(bm_mp, side, lames=2, scale=0.96, rim_only=False)
-        mp = create_object(f"Mail_Pauldron_{sfx}", bm_mp, mat_plate, arm)
-        bind_bone_blend(mp, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.70 if abs(co.x) > 0.13 else 0.40), (f"DEF-shoulder.{s}", 0.30 if abs(co.x) > 0.13 else 0.60)])
-        mail_paulds.append(mp)
-    exported.append(join_objects(mail_paulds, "Mage_Mail_Armor", arm))
-
-    bm_mt = bmesh.new()
-    build_belt(bm_mt, 0.91, 0.954, 0.114, 0.095, 0.080, 0.0075)
-    build_box(bm_mt, Vector((0.0, -0.106, 0.932)), (0.038, 0.014, 0.044))
-    mail_trim = create_object("Mage_Mail_Trim", bm_mt, mat_leather, arm)
-    push_outside_surface(mail_trim, mail_body, 0.003, 0.90, 1.265)
-    transfer_weights(mail_trim, all_torso_srcs, arm)
-    exported.append(mail_trim)
-
-    bm_pu = bmesh.new()
-    build_bodice(bm_pu, 0.895, 1.264, 0.0035, ridge=0.0, bust_shape=0.003)
-    build_shoulder_sleeves(bm_pu, 0.0035)
-    plate_under = create_object("Mage_Plate_Under", bm_pu, mat_under, arm)
-    push_outside_surface(plate_under, mage_body, 0.0035)
-    transfer_weights(plate_under, all_torso_srcs, arm)
-    exported.append(plate_under)
-
-    bm_pc = bmesh.new()
-    build_bodice(bm_pc, 0.915, 1.256, 0.008, ridge=0.008, bust_shape=0.005, faulds=True)
-    build_collar(bm_pc, 1.236, 1.260, 0.066, 0.074, 0.005, open_front=0.55)
-    build_belt(bm_pc, 0.912, 0.952, 0.116, 0.098, 0.082, 0.0085)
-    build_tasset(bm_pc, 1.0, front_angle=160.0, width_deg=54.0, z_top=0.92, z_bot=0.78, r_top=0.116, r_bot=0.132, thick=0.0055, rim_only=False)
-    build_tasset(bm_pc, -1.0, front_angle=160.0, width_deg=54.0, z_top=0.92, z_bot=0.78, r_top=0.116, r_bot=0.132, thick=0.0055, rim_only=False)
-    plate_cuirass = create_object("Plate_Cuirass", bm_pc, mat_plate, arm)
-    push_outside_surface(plate_cuirass, mage_body, 0.0075)
-    transfer_weights(plate_cuirass, all_torso_srcs, arm)
-    strip_breast_weights(plate_cuirass)
-
-    plate_parts: list[Object] = [plate_cuirass]
-    for side, sfx in ((1.0, "L"), (-1.0, "R")):
-        bm_pp = bmesh.new()
-        build_pauldron(bm_pp, side, lames=3, scale=1.04, rim_only=False)
-        pp = create_object(f"Plate_Pauldron_{sfx}", bm_pp, mat_plate, arm)
-        bind_bone_blend(pp, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.72 if abs(co.x) > 0.135 else 0.38), (f"DEF-shoulder.{s}", 0.28 if abs(co.x) > 0.135 else 0.62)])
-        plate_parts.append(pp)
-
-        bm_pt = bmesh.new()
-        build_tasset(bm_pt, side, front_angle=48.0, width_deg=64.0, z_top=0.925, z_bot=0.75, r_top=0.124, r_bot=0.144, thick=0.0055, rim_only=False)
-        pt = create_object(f"Plate_Tasset_{sfx}", bm_pt, mat_plate, arm)
-        bind_bone_blend(pt, lambda co, s=sfx: [(f"DEF-thigh.{s}", 0.55 if co.z < 0.84 else 0.25), ("DEF-spine", 0.45 if co.z < 0.84 else 0.75)])
-        plate_parts.append(pt)
-    exported.append(join_objects(plate_parts, "Mage_Plate_Armor", arm))
-
-    trim_parts: list[Object] = []
-    bm_tc = bmesh.new()
-    build_collar(bm_tc, 1.254, 1.264, 0.073, 0.076, 0.0045, open_front=0.55)
-    build_box(bm_tc, Vector((0.0, -0.109, 0.932)), (0.040, 0.016, 0.046))
-    build_box(bm_tc, Vector((0.0, -0.150, 1.150)), (0.026, 0.010, 0.042))
-    tc_obj = create_object("Plate_Trim_Core", bm_tc, mat_trim, arm)
-    push_outside_surface(tc_obj, plate_cuirass, 0.002, 1.08, 1.24)
-    transfer_weights(tc_obj, all_torso_srcs, arm)
-    strip_breast_weights(tc_obj)
-    trim_parts.append(tc_obj)
-    for side, sfx in ((1.0, "L"), (-1.0, "R")):
-        bm_pr = bmesh.new()
-        build_pauldron(bm_pr, side, lames=1, scale=1.04, rim_only=True)
-        pr = create_object(f"Plate_Pauldron_Rim_{sfx}", bm_pr, mat_trim, arm)
-        bind_bone_blend(pr, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.72 if abs(co.x) > 0.135 else 0.38), (f"DEF-shoulder.{s}", 0.28 if abs(co.x) > 0.135 else 0.62)])
-        trim_parts.append(pr)
-        bm_tr = bmesh.new()
-        build_tasset(bm_tr, side, front_angle=48.0, width_deg=64.0, z_top=0.925, z_bot=0.75, r_top=0.124, r_bot=0.144, thick=0.0045, rim_only=True)
-        tr = create_object(f"Plate_Tasset_Rim_{sfx}", bm_tr, mat_trim, arm)
-        bind_bone_blend(tr, lambda co, s=sfx: [(f"DEF-thigh.{s}", 0.55 if co.z < 0.84 else 0.25), ("DEF-spine", 0.45 if co.z < 0.84 else 0.75)])
-        trim_parts.append(tr)
-    exported.append(join_objects(trim_parts, "Mage_Plate_Trim", arm))
-
-    def arm_pair(name_base: str, base_mat: Material, mode: str) -> None:
-        sl = duplicate_mesh(def_sleeves, f"{name_base}_Sl", base_mat)
-        gl = duplicate_mesh(def_gloves, f"{name_base}_Gl", base_mat)
-        inflate_mesh(sl, 0.003)
-        inflate_mesh(gl, 0.003)
-        if mode == "woven":
-            base = join_objects([sl, gl], "Mage_Woven_Hands", arm)
-            limb_uv(base, "arm", 4.0)
-            exported.append(base)
-            cuffs: list[Object] = []
-            for side, sfx in ((1.0, "L"), (-1.0, "R")):
-                bm = bmesh.new()
-                build_limb_cuff(bm, Vector((side * 0.405, 0.026, 1.032)), Vector((side * 0.468, 0.019, 0.991)), 0.026, 0.032, 0.003, segs=14, flare=0.004)
-                c = create_object(f"Woven_Cuff_{sfx}", bm, mat_trim, arm)
-                bind_single_bone(c, f"DEF-forearm.{sfx}.001")
-                cuffs.append(c)
-            exported.append(join_objects(cuffs, "Mage_Woven_Hands_Trim", arm))
-        elif mode == "leather":
-            base = join_objects([sl, gl], "Mage_Leather_Hands", arm)
-            limb_uv(base, "arm", 4.0)
-            exported.append(base)
-            bracers: list[Object] = []
-            for side, sfx in ((1.0, "L"), (-1.0, "R")):
-                bm = bmesh.new()
-                build_limb_cuff(bm, Vector((side * 0.345, 0.033, 1.070)), Vector((side * 0.468, 0.019, 0.991)), 0.030, 0.024, 0.004, segs=14)
-                c = create_object(f"Leather_Bracer_{sfx}", bm, mat_leather, arm)
-                bind_single_bone(c, f"DEF-forearm.{sfx}.001")
-                bracers.append(c)
-            exported.append(join_objects(bracers, "Mage_Leather_Hands_Trim", arm))
-        elif mode == "mail":
-            base = join_objects([sl, gl], "Mage_Mail_Hands", arm)
-            limb_uv(base, "arm", 4.0)
-            exported.append(base)
-            vams: list[Object] = []
-            for side, sfx in ((1.0, "L"), (-1.0, "R")):
-                bm = bmesh.new()
-                build_limb_cuff(bm, Vector((side * 0.325, 0.036, 1.082)), Vector((side * 0.468, 0.019, 0.991)), 0.032, 0.025, 0.0045, segs=14)
-                c = create_object(f"Mail_Vam_{sfx}", bm, mat_plate, arm)
-                bind_single_bone(c, f"DEF-forearm.{sfx}.001")
-                vams.append(c)
-            exported.append(join_objects(vams, "Mage_Mail_Hands_Armor", arm))
-        else:
-            base = join_objects([sl, gl], "Mage_Plate_Hands", arm)
-            limb_uv(base, "arm", 4.0)
-            exported.append(base)
-            armors: list[Object] = []
-            trims: list[Object] = []
-            for side, sfx in ((1.0, "L"), (-1.0, "R")):
-                bm_v = bmesh.new()
-                build_limb_cuff(bm_v, Vector((side * 0.315, 0.037, 1.088)), Vector((side * 0.474, 0.018, 0.987)), 0.034, 0.026, 0.0055, segs=14, flare=0.004)
-                v = create_object(f"Plate_Vam_{sfx}", bm_v, mat_plate, arm)
-                bind_single_bone(v, f"DEF-forearm.{sfx}.001")
-                armors.append(v)
-
-                bm_e = bmesh.new()
-                build_elbow_couter(bm_e, side)
-                e = create_object(f"Plate_Elbow_{sfx}", bm_e, mat_plate, arm)
-                bind_single_bone(e, f"DEF-forearm.{sfx}")
-                armors.append(e)
-
-                bm_t = bmesh.new()
-                build_limb_cuff(bm_t, Vector((side * 0.448, 0.021, 1.003)), Vector((side * 0.476, 0.018, 0.986)), 0.031, 0.030, 0.0035, segs=14)
-                t = create_object(f"Plate_CuffTrim_{sfx}", bm_t, mat_trim, arm)
-                bind_single_bone(t, f"DEF-forearm.{sfx}.001")
-                trims.append(t)
-            exported.append(join_objects(armors, "Mage_Plate_Hands_Armor", arm))
-            exported.append(join_objects(trims, "Mage_Plate_Hands_Trim", arm))
-
-    arm_pair("Woven", mat_cloth, "woven")
-    arm_pair("Leather", mat_leather, "leather")
-    arm_pair("Mail", mat_mail, "mail")
-    arm_pair("Plate", mat_under, "plate")
 
     wl_base = duplicate_mesh(def_leggings, "Woven_Legs_Base", mat_cloth)
     inflate_mesh(wl_base, 0.0035)
@@ -903,8 +1044,8 @@ def main() -> None:
     lth_straps: list[Object] = []
     for side, sfx in ((1.0, "L"), (-1.0, "R")):
         bm = bmesh.new()
-        build_limb_cuff(bm, Vector((side * 0.072, -0.004, 0.72)), Vector((side * 0.070, -0.008, 0.69)), 0.068, 0.066, 0.004, segs=14)
-        build_box(bm, Vector((side * 0.140, -0.004, 0.705)), (0.012, 0.022, 0.028))
+        build_limb_cuff(bm, Vector((side * 0.072, -0.002, 0.72)), Vector((side * 0.071, -0.002, 0.69)), 0.072, 0.068, 0.004, segs=14)
+        build_box(bm, Vector((side * 0.144, -0.002, 0.705)), (0.012, 0.022, 0.028))
         s = create_object(f"Leather_ThighStrap_{sfx}", bm, mat_leather, arm)
         bind_single_bone(s, f"DEF-thigh.{sfx}.001")
         lth_straps.append(s)
@@ -920,7 +1061,7 @@ def main() -> None:
         bm = bmesh.new()
         build_knee_poleyn(bm, side, winged=False)
         k = create_object(f"Mail_Knee_{sfx}", bm, mat_plate, arm)
-        bind_single_bone(k, f"DEF-shin.{sfx}")
+        transfer_weights(k, leg_weight_srcs, arm)
         ml_knees.append(k)
     exported.append(join_objects(ml_knees, "Mage_Mail_Legs_Armor", arm))
 
@@ -933,24 +1074,401 @@ def main() -> None:
     pl_trims: list[Object] = []
     for side, sfx in ((1.0, "L"), (-1.0, "R")):
         bm_c = bmesh.new()
-        build_limb_cuff(bm_c, Vector((side * 0.074, 0.000, 0.76)), Vector((side * 0.066, -0.022, 0.555)), 0.074, 0.052, 0.0055, segs=12, arc_deg=195.0)
+        build_limb_cuff(bm_c, Vector((side * 0.072, -0.002, 0.735)), Vector((side * 0.064, -0.006, 0.555)), 0.072, 0.048, 0.005, segs=14, arc_deg=185.0)
         c = create_object(f"Plate_Cuisse_{sfx}", bm_c, mat_plate, arm)
-        bind_single_bone(c, f"DEF-thigh.{sfx}.001")
+        transfer_weights(c, leg_weight_srcs, arm)
         pl_armors.append(c)
 
         bm_k = bmesh.new()
         build_knee_poleyn(bm_k, side, winged=True)
         k = create_object(f"Plate_Knee_{sfx}", bm_k, mat_plate, arm)
-        bind_single_bone(k, f"DEF-shin.{sfx}")
+        transfer_weights(k, leg_weight_srcs, arm)
         pl_armors.append(k)
 
         bm_kt = bmesh.new()
         build_knee_poleyn(bm_kt, side, winged=True, trim_only=True)
         kt = create_object(f"Plate_KneeTrim_{sfx}", bm_kt, mat_trim, arm)
-        bind_single_bone(kt, f"DEF-shin.{sfx}")
+        transfer_weights(kt, leg_weight_srcs, arm)
         pl_trims.append(kt)
-    exported.append(join_objects(pl_armors, "Mage_Plate_Legs_Armor", arm))
+    pl_armor_obj = join_objects(pl_armors, "Mage_Plate_Legs_Armor", arm)
+    exported.append(pl_armor_obj)
     exported.append(join_objects(pl_trims, "Mage_Plate_Legs_Trim", arm))
+
+    leg_obstacles = [ml_obj, pl_armor_obj]
+    body_and_legs = [mage_body, ml_obj, pl_armor_obj]
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    body_bvh = BVHTree.FromObject(mage_body, depsgraph)
+    top_bvh = BVHTree.FromObject(def_top, depsgraph)
+
+    exported.append(fit_hood(src_cowl, "Mage_Penitent_Cowl", mat_cloth, arm, [mage_body, def_top]))
+    exported.append(fit_hood(src_hood, "Mage_Wayfarer_Hood", mat_leather, arm, [mage_body, def_top]))
+
+    bm_rb = bmesh.new()
+    robe_rim, robe_top = build_bodice(
+        bm_rb, 0.895, 1.216, 0.006, ridge=0.0, bust_shape=0.005,
+        cutout=("plunge_v", 1.104, 0.23, 0.72), shell_thick=0.0038,
+        body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0040, armhole_dip=0.026,
+    )
+    build_halter_straps(bm_rb, body_bvh)
+    build_split_robe_skirt(bm_rb, 0.945, 0.56, 0.44, 0.088, 0.0045, trim_band=False)
+    robe_body = create_object("Mage_Robe_Body", bm_rb, mat_cloth, arm)
+    push_outside_obstacles(robe_body, leg_obstacles, 0.014, 0.54, 1.04)
+    transfer_weights(robe_body, all_torso_srcs, arm)
+    exported.append(robe_body)
+
+    bm_rt = bmesh.new()
+    build_cutout_trim(bm_rt, robe_rim, robe_top, radius=0.0038, extra_out=0.0008, wrap_top=True)
+    build_waist_stole_tails(bm_rt, z_top=0.945, z_bot=0.60, flare=0.072)
+    build_belt(bm_rt, 0.918, 0.960, 0.118, 0.098, 0.088, 0.0065, cy=0.002)
+    build_box(bm_rt, Vector((0.0, -0.104, 0.939)), (0.032, 0.012, 0.038))
+    build_split_robe_skirt(bm_rt, 0.945, 0.56, 0.44, 0.088, 0.005, trim_band=True)
+    robe_trim = create_object("Mage_Robe_Trim", bm_rt, mat_trim, arm)
+    push_outside_obstacles(robe_trim, [robe_body, ml_obj], 0.0032, 0.54, 1.04)
+    transfer_weights(robe_trim, all_torso_srcs, arm)
+    exported.append(robe_trim)
+
+    bm_rgb = bmesh.new()
+    gala_rim, gala_top = build_bodice(
+        bm_rgb, 0.895, 1.202, 0.006, ridge=0.0, bust_shape=0.005,
+        cutout=("sweetheart", 1.095, 0.30, 0.96), shell_thick=0.0038,
+        body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0038, armhole_dip=0.024,
+    )
+    build_split_robe_skirt(bm_rgb, 0.945, 0.56, 0.50, 0.094, 0.0045, trim_band=False)
+    gala_body = create_object("Mage_Robe_Gala_Body", bm_rgb, mat_cloth, arm)
+    push_outside_obstacles(gala_body, leg_obstacles, 0.014, 0.54, 1.04)
+    transfer_weights(gala_body, all_torso_srcs, arm)
+    exported.append(gala_body)
+
+    bm_rgt = bmesh.new()
+    build_cutout_trim(bm_rgt, gala_rim, gala_top, radius=0.0040, extra_out=0.0010, wrap_top=True)
+    build_choker(bm_rgt, z_mid=1.284, half_h=0.0052, rx=0.0275, ry=0.0255, cy=0.024, thick=0.0032, pendant=True)
+    build_waist_stole_tails(bm_rgt, z_top=0.945, z_bot=0.58, flare=0.080)
+    build_belt(bm_rgt, 0.918, 0.960, 0.118, 0.098, 0.088, 0.0065, cy=0.002)
+    build_box(bm_rgt, Vector((0.0, -0.104, 0.939)), (0.032, 0.012, 0.038))
+    build_split_robe_skirt(bm_rgt, 0.945, 0.56, 0.50, 0.094, 0.005, trim_band=True)
+    gala_trim = create_object("Mage_Robe_Gala_Trim", bm_rgt, mat_trim, arm)
+    push_outside_obstacles(gala_trim, [gala_body, ml_obj], 0.0032, 0.54, 1.04)
+    transfer_weights(gala_trim, all_torso_srcs, arm)
+    exported.append(gala_trim)
+
+    bm_lb = bmesh.new()
+    lth_rim, lth_top = build_bodice(
+        bm_lb, 0.90, 1.206, 0.0065, ridge=0.001, bust_shape=0.006,
+        cutout=("sweetheart", 1.102, 0.25, 0.78), shell_thick=0.0040,
+        body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0030, armhole_dip=0.024,
+    )
+    build_split_robe_skirt(bm_lb, 0.940, 0.74, 0.52, 0.048, 0.005, trim_band=False)
+    for side in (1.0, -1.0):
+        build_pauldron(bm_lb, side, lames=1, scale=0.88, rim_only=False)
+    lth_body = create_object("Mage_Leather_Body", bm_lb, mat_leather, arm)
+    push_outside_obstacles(lth_body, leg_obstacles, 0.014, 0.70, 1.04)
+    transfer_weights(lth_body, all_torso_srcs, arm)
+    exported.append(lth_body)
+
+    bm_lt = bmesh.new()
+    build_cutout_trim(bm_lt, lth_rim, lth_top, radius=0.0042, extra_out=0.0010, wrap_top=True)
+    build_belt(bm_lt, 0.908, 0.940, 0.124, 0.100, 0.092, 0.0065, cy=0.002)
+    build_belt(bm_lt, 0.948, 0.974, 0.114, 0.096, 0.084, 0.0055, cy=0.000)
+    build_box(bm_lt, Vector((0.0, -0.108, 0.924)), (0.034, 0.012, 0.036))
+    build_box(bm_lt, Vector((0.158, -0.016, 0.878)), (0.026, 0.046, 0.052), 0.12)
+    build_box(bm_lt, Vector((-0.158, -0.016, 0.878)), (0.026, 0.046, 0.052), -0.12)
+    lth_trim = create_object("Mage_Leather_Trim", bm_lt, mat_leather, arm)
+    push_outside_obstacles(lth_trim, [lth_body, ml_obj], 0.0042, 0.82, 1.04)
+    transfer_weights(lth_trim, all_torso_srcs, arm)
+    exported.append(lth_trim)
+
+    bm_lob = bmesh.new()
+    lopen_rim, lopen_top = build_bodice(
+        bm_lob, 0.90, 1.202, 0.0065, ridge=0.001, bust_shape=0.006,
+        cutout=("plunge_v", 1.094, 0.31, 0.92), shell_thick=0.0040,
+        body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0028, armhole_dip=0.026,
+    )
+    build_split_robe_skirt(bm_lob, 0.940, 0.74, 0.56, 0.052, 0.005, trim_band=False)
+    lopen_body = create_object("Mage_Leather_Open_Body", bm_lob, mat_leather, arm)
+    push_outside_obstacles(lopen_body, leg_obstacles, 0.014, 0.70, 1.04)
+    transfer_weights(lopen_body, all_torso_srcs, arm)
+    exported.append(lopen_body)
+
+    bm_lot = bmesh.new()
+    build_cutout_trim(bm_lot, lopen_rim, lopen_top, radius=0.0044, extra_out=0.0012, wrap_top=True)
+    build_corset_laces(bm_lot, lopen_rim, indices=(2, 4, 6), radius=0.0023)
+    build_belt(bm_lot, 0.908, 0.940, 0.124, 0.100, 0.092, 0.0065, cy=0.002)
+    build_belt(bm_lot, 0.948, 0.974, 0.114, 0.096, 0.084, 0.0055, cy=0.000)
+    build_box(bm_lot, Vector((0.0, -0.108, 0.924)), (0.034, 0.012, 0.036))
+    build_box(bm_lot, Vector((0.158, -0.016, 0.878)), (0.026, 0.046, 0.052), 0.12)
+    build_box(bm_lot, Vector((-0.158, -0.016, 0.878)), (0.026, 0.046, 0.052), -0.12)
+    lopen_trim = create_object("Mage_Leather_Open_Trim", bm_lot, mat_leather, arm)
+    push_outside_obstacles(lopen_trim, [lopen_body, ml_obj], 0.0042, 0.82, 1.04)
+    transfer_weights(lopen_trim, all_torso_srcs, arm)
+    exported.append(lopen_trim)
+
+    bm_mb = bmesh.new()
+    mail_rim, _ = build_bodice(
+        bm_mb, 0.90, 1.236, 0.007, ridge=0.001, bust_shape=0.004,
+        cutout=("keyhole", 1.104, 0.25, 0.0), shell_thick=0.0042,
+        body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0032, armhole_dip=0.016, keyhole_bridge_h=0.014,
+    )
+    build_shoulder_sleeves(bm_mb, 0.0045, bare_collar=True)
+    build_split_robe_skirt(bm_mb, 0.938, 0.72, 0.36, 0.052, 0.0055, trim_band=False)
+    mail_body = create_object("Mage_Mail_Body", bm_mb, mat_mail, arm)
+    push_outside_obstacles(mail_body, leg_obstacles, 0.014, 0.68, 1.04)
+    transfer_weights(mail_body, all_torso_srcs, arm)
+    exported.append(mail_body)
+
+    mail_paulds: list[Object] = []
+    bm_mrim = bmesh.new()
+    build_cutout_trim(bm_mrim, mail_rim, radius=0.0042, extra_out=0.0012, closed_loop=True)
+    mrim_obj = create_object("Mail_Keyhole_Bezel", bm_mrim, mat_plate, arm)
+    transfer_weights(mrim_obj, all_torso_srcs, arm)
+    mail_paulds.append(mrim_obj)
+    for side, sfx in ((1.0, "L"), (-1.0, "R")):
+        bm_mp = bmesh.new()
+        build_pauldron(bm_mp, side, lames=2, scale=0.96, rim_only=False)
+        mp = create_object(f"Mail_Pauldron_{sfx}", bm_mp, mat_plate, arm)
+        bind_bone_blend(mp, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.70 if abs(co.x) > 0.13 else 0.40), (f"DEF-shoulder.{s}", 0.30 if abs(co.x) > 0.13 else 0.60)])
+        mail_paulds.append(mp)
+    exported.append(join_objects(mail_paulds, "Mage_Mail_Armor", arm))
+
+    bm_mt = bmesh.new()
+    build_belt(bm_mt, 0.912, 0.956, 0.124, 0.102, 0.092, 0.0075, cy=0.002)
+    build_box(bm_mt, Vector((0.0, -0.112, 0.934)), (0.038, 0.014, 0.044))
+    mail_trim = create_object("Mage_Mail_Trim", bm_mt, mat_leather, arm)
+    push_outside_obstacles(mail_trim, [mail_body, ml_obj], 0.0035, 0.88, 1.04)
+    transfer_weights(mail_trim, all_torso_srcs, arm)
+    exported.append(mail_trim)
+
+    bm_pu = bmesh.new()
+    build_bodice(
+        bm_pu, 0.895, 1.228, 0.002, ridge=0.0, bust_shape=0.002,
+        cutout=("keyhole", 1.096, 0.32, 0.0), shell_thick=0.0014,
+        body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0008, armhole_dip=0.020, keyhole_bridge_h=0.010,
+    )
+    build_shoulder_sleeves(bm_pu, 0.0032, bare_collar=True)
+    plate_under = create_object("Mage_Plate_Under", bm_pu, mat_under, arm)
+    push_outside_obstacles(plate_under, [ml_obj], 0.004, 0.88, 1.04)
+    transfer_weights(plate_under, all_torso_srcs, arm)
+    exported.append(plate_under)
+
+    bm_pc = bmesh.new()
+    plate_rim, _ = build_bodice(
+        bm_pc, 0.915, 1.238, 0.008, ridge=0.004, bust_shape=0.005, faulds=True,
+        cutout=("keyhole", 1.098, 0.26, 0.0), shell_thick=0.0046,
+        body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0046, armhole_dip=0.016, keyhole_bridge_h=0.015,
+    )
+    build_belt(bm_pc, 0.914, 0.954, 0.128, 0.104, 0.098, 0.0085, cy=0.002)
+    plate_cuirass = create_object("Plate_Cuirass", bm_pc, mat_plate, arm)
+    push_outside_obstacles(plate_cuirass, body_and_legs, 0.010, 0.89, 1.04)
+    transfer_weights(plate_cuirass, all_torso_srcs, arm)
+
+    plate_parts: list[Object] = [plate_cuirass]
+    plate_tassets: list[Object] = []
+    for side, sfx in ((1.0, "L"), (-1.0, "R")):
+        bm_pp = bmesh.new()
+        build_pauldron(bm_pp, side, lames=3, scale=1.04, rim_only=False)
+        pp = create_object(f"Plate_Pauldron_{sfx}", bm_pp, mat_plate, arm)
+        bind_bone_blend(pp, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.72 if abs(co.x) > 0.135 else 0.38), (f"DEF-shoulder.{s}", 0.28 if abs(co.x) > 0.135 else 0.62)])
+        plate_parts.append(pp)
+
+        bm_pt = bmesh.new()
+        build_tasset(bm_pt, side, front_angle=44.0, width_deg=66.0, z_top=0.930, z_bot=0.755, rx_top=0.132, rx_bot=0.160, ry_top=0.098, ry_bot=0.116, thick=0.0055, cy=0.006, rim_only=False)
+        pt = create_object(f"Plate_Tasset_{sfx}", bm_pt, mat_plate, arm)
+        push_outside_obstacles(pt, leg_obstacles, 0.013, 0.72, 0.96)
+        transfer_weights(pt, hip_weight_srcs, arm)
+        plate_parts.append(pt)
+        plate_tassets.append(pt)
+
+        bm_rtas = bmesh.new()
+        build_tasset(bm_rtas, side, front_angle=146.0, width_deg=62.0, z_top=0.930, z_bot=0.775, rx_top=0.130, rx_bot=0.156, ry_top=0.100, ry_bot=0.122, thick=0.0055, cy=0.006, rim_only=False)
+        rtas = create_object(f"Plate_Rear_Tasset_{sfx}", bm_rtas, mat_plate, arm)
+        push_outside_obstacles(rtas, leg_obstacles, 0.013, 0.74, 0.96)
+        transfer_weights(rtas, hip_weight_srcs, arm)
+        plate_parts.append(rtas)
+        plate_tassets.append(rtas)
+
+    trim_parts: list[Object] = []
+    bm_tc = bmesh.new()
+    build_cutout_trim(bm_tc, plate_rim, radius=0.0044, extra_out=0.0012, closed_loop=True)
+    build_box(bm_tc, Vector((0.0, -0.114, 0.934)), (0.040, 0.016, 0.046))
+    tc_obj = create_object("Plate_Trim_Core", bm_tc, mat_trim, arm)
+    push_outside_surface(tc_obj, plate_cuirass, 0.0025, 0.90, 1.02)
+    transfer_weights(tc_obj, all_torso_srcs, arm)
+    trim_parts.append(tc_obj)
+    for side, sfx in ((1.0, "L"), (-1.0, "R")):
+        bm_pr = bmesh.new()
+        build_pauldron(bm_pr, side, lames=1, scale=1.04, rim_only=True)
+        pr = create_object(f"Plate_Pauldron_Rim_{sfx}", bm_pr, mat_trim, arm)
+        bind_bone_blend(pr, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.72 if abs(co.x) > 0.135 else 0.38), (f"DEF-shoulder.{s}", 0.28 if abs(co.x) > 0.135 else 0.62)])
+        trim_parts.append(pr)
+
+        bm_tr = bmesh.new()
+        build_tasset(bm_tr, side, front_angle=44.0, width_deg=66.0, z_top=0.930, z_bot=0.755, rx_top=0.132, rx_bot=0.160, ry_top=0.098, ry_bot=0.116, thick=0.0045, cy=0.006, rim_only=True)
+        tr = create_object(f"Plate_Tasset_Rim_{sfx}", bm_tr, mat_trim, arm)
+        push_outside_obstacles(tr, plate_tassets, 0.003, 0.72, 0.96)
+        transfer_weights(tr, hip_weight_srcs, arm)
+        trim_parts.append(tr)
+
+        bm_rtr = bmesh.new()
+        build_tasset(bm_rtr, side, front_angle=146.0, width_deg=62.0, z_top=0.930, z_bot=0.775, rx_top=0.130, rx_bot=0.156, ry_top=0.100, ry_bot=0.122, thick=0.0045, cy=0.006, rim_only=True)
+        rtr = create_object(f"Plate_Rear_Tasset_Rim_{sfx}", bm_rtr, mat_trim, arm)
+        push_outside_obstacles(rtr, plate_tassets, 0.003, 0.74, 0.96)
+        transfer_weights(rtr, hip_weight_srcs, arm)
+        trim_parts.append(rtr)
+
+    exported.append(join_objects(plate_parts, "Mage_Plate_Armor", arm))
+    exported.append(join_objects(trim_parts, "Mage_Plate_Trim", arm))
+
+    bm_rpu = bmesh.new()
+    build_bodice(
+        bm_rpu, 0.895, 1.192, 0.002, ridge=0.0, bust_shape=0.002,
+        cutout=("sweetheart", 1.094, 0.38, 1.08), shell_thick=0.0014,
+        body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0008, armhole_dip=0.028,
+    )
+    royal_under = create_object("Mage_Plate_Royal_Under", bm_rpu, mat_under, arm)
+    push_outside_obstacles(royal_under, [ml_obj], 0.004, 0.88, 1.04)
+    transfer_weights(royal_under, all_torso_srcs, arm)
+    exported.append(royal_under)
+
+    bm_rpc = bmesh.new()
+    royal_rim, royal_top = build_bodice(
+        bm_rpc, 0.915, 1.202, 0.008, ridge=0.004, bust_shape=0.005, faulds=True,
+        cutout=("sweetheart", 1.094, 0.31, 0.96), shell_thick=0.0046,
+        body_bvh=body_bvh, top_bvh=top_bvh, clearance=0.0046, armhole_dip=0.024,
+    )
+    build_belt(bm_rpc, 0.914, 0.954, 0.128, 0.104, 0.098, 0.0085, cy=0.002)
+    royal_cuirass = create_object("Royal_Plate_Cuirass", bm_rpc, mat_plate, arm)
+    push_outside_obstacles(royal_cuirass, body_and_legs, 0.010, 0.89, 1.04)
+    transfer_weights(royal_cuirass, all_torso_srcs, arm)
+
+    royal_parts: list[Object] = [royal_cuirass]
+    royal_tassets: list[Object] = []
+    for side, sfx in ((1.0, "L"), (-1.0, "R")):
+        bm_rpp = bmesh.new()
+        build_pauldron(bm_rpp, side, lames=3, scale=1.04, rim_only=False)
+        rpp = create_object(f"Royal_Plate_Pauldron_{sfx}", bm_rpp, mat_plate, arm)
+        bind_bone_blend(rpp, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.72 if abs(co.x) > 0.135 else 0.38), (f"DEF-shoulder.{s}", 0.28 if abs(co.x) > 0.135 else 0.62)])
+        royal_parts.append(rpp)
+
+        bm_rpt = bmesh.new()
+        build_tasset(bm_rpt, side, front_angle=44.0, width_deg=66.0, z_top=0.930, z_bot=0.755, rx_top=0.132, rx_bot=0.160, ry_top=0.098, ry_bot=0.116, thick=0.0055, cy=0.006, rim_only=False)
+        rpt = create_object(f"Royal_Plate_Tasset_{sfx}", bm_rpt, mat_plate, arm)
+        push_outside_obstacles(rpt, leg_obstacles, 0.013, 0.72, 0.96)
+        transfer_weights(rpt, hip_weight_srcs, arm)
+        royal_parts.append(rpt)
+        royal_tassets.append(rpt)
+
+        bm_rrtas = bmesh.new()
+        build_tasset(bm_rrtas, side, front_angle=146.0, width_deg=62.0, z_top=0.930, z_bot=0.775, rx_top=0.130, rx_bot=0.156, ry_top=0.100, ry_bot=0.122, thick=0.0055, cy=0.006, rim_only=False)
+        rrtas = create_object(f"Royal_Plate_Rear_Tasset_{sfx}", bm_rrtas, mat_plate, arm)
+        push_outside_obstacles(rrtas, leg_obstacles, 0.013, 0.74, 0.96)
+        transfer_weights(rrtas, hip_weight_srcs, arm)
+        royal_parts.append(rrtas)
+        royal_tassets.append(rrtas)
+
+    royal_trims: list[Object] = []
+    bm_rtc = bmesh.new()
+    build_cutout_trim(bm_rtc, royal_rim, royal_top, radius=0.0046, extra_out=0.0012, wrap_top=True)
+    build_choker(bm_rtc, z_mid=1.284, half_h=0.0060, rx=0.028, ry=0.026, cy=0.024, thick=0.0036, pendant=True)
+    build_box(bm_rtc, Vector((0.0, -0.114, 0.934)), (0.040, 0.016, 0.046))
+    rtc_obj = create_object("Royal_Plate_Trim_Core", bm_rtc, mat_trim, arm)
+    push_outside_surface(rtc_obj, royal_cuirass, 0.0025, 0.90, 1.02)
+    transfer_weights(rtc_obj, all_torso_srcs, arm)
+    royal_trims.append(rtc_obj)
+    for side, sfx in ((1.0, "L"), (-1.0, "R")):
+        bm_rpr = bmesh.new()
+        build_pauldron(bm_rpr, side, lames=1, scale=1.04, rim_only=True)
+        rpr = create_object(f"Royal_Plate_Pauldron_Rim_{sfx}", bm_rpr, mat_trim, arm)
+        bind_bone_blend(rpr, lambda co, s=sfx: [(f"DEF-upper_arm.{s}", 0.72 if abs(co.x) > 0.135 else 0.38), (f"DEF-shoulder.{s}", 0.28 if abs(co.x) > 0.135 else 0.62)])
+        royal_trims.append(rpr)
+
+        bm_rtr_f = bmesh.new()
+        build_tasset(bm_rtr_f, side, front_angle=44.0, width_deg=66.0, z_top=0.930, z_bot=0.755, rx_top=0.132, rx_bot=0.160, ry_top=0.098, ry_bot=0.116, thick=0.0045, cy=0.006, rim_only=True)
+        rtr_f = create_object(f"Royal_Plate_Tasset_Rim_{sfx}", bm_rtr_f, mat_trim, arm)
+        push_outside_obstacles(rtr_f, royal_tassets, 0.003, 0.72, 0.96)
+        transfer_weights(rtr_f, hip_weight_srcs, arm)
+        royal_trims.append(rtr_f)
+
+        bm_rtr_b = bmesh.new()
+        build_tasset(bm_rtr_b, side, front_angle=146.0, width_deg=62.0, z_top=0.930, z_bot=0.775, rx_top=0.130, rx_bot=0.156, ry_top=0.100, ry_bot=0.122, thick=0.0045, cy=0.006, rim_only=True)
+        rtr_b = create_object(f"Royal_Plate_Rear_Tasset_Rim_{sfx}", bm_rtr_b, mat_trim, arm)
+        push_outside_obstacles(rtr_b, royal_tassets, 0.003, 0.74, 0.96)
+        transfer_weights(rtr_b, hip_weight_srcs, arm)
+        royal_trims.append(rtr_b)
+
+    exported.append(join_objects(royal_parts, "Mage_Plate_Royal_Armor", arm))
+    exported.append(join_objects(royal_trims, "Mage_Plate_Royal_Trim", arm))
+
+    def arm_pair(name_base: str, base_mat: Material, mode: str) -> None:
+        sl = duplicate_mesh(def_sleeves, f"{name_base}_Sl", base_mat)
+        gl = duplicate_mesh(def_gloves, f"{name_base}_Gl", base_mat)
+        inflate_mesh(sl, 0.003)
+        inflate_mesh(gl, 0.003)
+        if mode == "woven":
+            base = join_objects([sl, gl], "Mage_Woven_Hands", arm)
+            limb_uv(base, "arm", 4.0)
+            exported.append(base)
+            cuffs: list[Object] = []
+            for side, sfx in ((1.0, "L"), (-1.0, "R")):
+                bm = bmesh.new()
+                build_limb_cuff(bm, Vector((side * 0.405, 0.019, 1.028)), Vector((side * 0.468, 0.018, 0.992)), 0.022, 0.024, 0.003, segs=14, flare=0.0025)
+                c = create_object(f"Woven_Cuff_{sfx}", bm, mat_trim, arm)
+                transfer_weights(c, arm_weight_srcs, arm)
+                cuffs.append(c)
+            exported.append(join_objects(cuffs, "Mage_Woven_Hands_Trim", arm))
+        elif mode == "leather":
+            base = join_objects([sl, gl], "Mage_Leather_Hands", arm)
+            limb_uv(base, "arm", 4.0)
+            exported.append(base)
+            bracers: list[Object] = []
+            for side, sfx in ((1.0, "L"), (-1.0, "R")):
+                bm = bmesh.new()
+                build_limb_cuff(bm, Vector((side * 0.345, 0.020, 1.066)), Vector((side * 0.468, 0.018, 0.992)), 0.025, 0.021, 0.0035, segs=14)
+                c = create_object(f"Leather_Bracer_{sfx}", bm, mat_leather, arm)
+                transfer_weights(c, arm_weight_srcs, arm)
+                bracers.append(c)
+            exported.append(join_objects(bracers, "Mage_Leather_Hands_Trim", arm))
+        elif mode == "mail":
+            base = join_objects([sl, gl], "Mage_Mail_Hands", arm)
+            limb_uv(base, "arm", 4.0)
+            exported.append(base)
+            vams: list[Object] = []
+            for side, sfx in ((1.0, "L"), (-1.0, "R")):
+                bm = bmesh.new()
+                build_limb_cuff(bm, Vector((side * 0.325, 0.020, 1.080)), Vector((side * 0.468, 0.018, 0.992)), 0.026, 0.022, 0.004, segs=14)
+                c = create_object(f"Mail_Vam_{sfx}", bm, mat_plate, arm)
+                transfer_weights(c, arm_weight_srcs, arm)
+                vams.append(c)
+            exported.append(join_objects(vams, "Mage_Mail_Hands_Armor", arm))
+        else:
+            base = join_objects([sl, gl], "Mage_Plate_Hands", arm)
+            limb_uv(base, "arm", 4.0)
+            exported.append(base)
+            armors: list[Object] = []
+            trims: list[Object] = []
+            for side, sfx in ((1.0, "L"), (-1.0, "R")):
+                bm_v = bmesh.new()
+                build_limb_cuff(bm_v, Vector((side * 0.318, 0.020, 1.084)), Vector((side * 0.472, 0.018, 0.990)), 0.027, 0.023, 0.0045, segs=14, flare=0.0025)
+                v = create_object(f"Plate_Vam_{sfx}", bm_v, mat_plate, arm)
+                transfer_weights(v, arm_weight_srcs, arm)
+                armors.append(v)
+
+                bm_e = bmesh.new()
+                build_elbow_couter(bm_e, side)
+                e = create_object(f"Plate_Elbow_{sfx}", bm_e, mat_plate, arm)
+                transfer_weights(e, arm_weight_srcs, arm)
+                armors.append(e)
+
+                bm_t = bmesh.new()
+                build_limb_cuff(bm_t, Vector((side * 0.448, 0.018, 1.003)), Vector((side * 0.474, 0.018, 0.989)), 0.026, 0.025, 0.003, segs=14)
+                t = create_object(f"Plate_CuffTrim_{sfx}", bm_t, mat_trim, arm)
+                transfer_weights(t, arm_weight_srcs, arm)
+                trims.append(t)
+            exported.append(join_objects(armors, "Mage_Plate_Hands_Armor", arm))
+            exported.append(join_objects(trims, "Mage_Plate_Hands_Trim", arm))
+
+    arm_pair("Woven", mat_cloth, "woven")
+    arm_pair("Leather", mat_leather, "leather")
+    arm_pair("Mail", mat_mail, "mail")
+    arm_pair("Plate", mat_under, "plate")
 
     wb_base = duplicate_mesh(def_boots, "Woven_Boots_Base", mat_cloth)
     inflate_mesh(wb_base, 0.003)
@@ -960,9 +1478,9 @@ def main() -> None:
     wb_cuffs: list[Object] = []
     for side, sfx in ((1.0, "L"), (-1.0, "R")):
         bm = bmesh.new()
-        build_limb_cuff(bm, Vector((side * 0.062, -0.010, 0.455)), Vector((side * 0.060, -0.004, 0.395)), 0.048, 0.044, 0.004, segs=14, flare=0.004)
+        build_limb_cuff(bm, Vector((side * 0.061, 0.010, 0.462)), Vector((side * 0.060, 0.014, 0.402)), 0.049, 0.045, 0.0035, segs=14, flare=0.002)
         c = create_object(f"Woven_BootCuff_{sfx}", bm, mat_trim, arm)
-        bind_single_bone(c, f"DEF-shin.{sfx}.001")
+        transfer_weights(c, leg_weight_srcs, arm)
         wb_cuffs.append(c)
     exported.append(join_objects(wb_cuffs, "Mage_Woven_Boots_Trim", arm))
 
@@ -974,10 +1492,10 @@ def main() -> None:
     lb_cuffs: list[Object] = []
     for side, sfx in ((1.0, "L"), (-1.0, "R")):
         bm = bmesh.new()
-        build_limb_cuff(bm, Vector((side * 0.063, -0.012, 0.475)), Vector((side * 0.060, -0.002, 0.390)), 0.052, 0.045, 0.0045, segs=14, flare=0.006)
-        build_limb_cuff(bm, Vector((side * 0.057, 0.014, 0.145)), Vector((side * 0.056, 0.018, 0.120)), 0.032, 0.031, 0.0035, segs=14)
+        build_limb_cuff(bm, Vector((side * 0.061, 0.010, 0.468)), Vector((side * 0.059, 0.015, 0.395)), 0.050, 0.045, 0.004, segs=14, flare=0.0025)
+        build_limb_cuff(bm, Vector((side * 0.054, 0.024, 0.145)), Vector((side * 0.054, 0.024, 0.120)), 0.028, 0.027, 0.003, segs=14)
         c = create_object(f"Leather_BootCuff_{sfx}", bm, mat_leather, arm)
-        bind_single_bone(c, f"DEF-shin.{sfx}.001")
+        transfer_weights(c, leg_weight_srcs, arm)
         lb_cuffs.append(c)
     exported.append(join_objects(lb_cuffs, "Mage_Leather_Boots_Trim", arm))
 
@@ -989,9 +1507,9 @@ def main() -> None:
     mb_armors: list[Object] = []
     for side, sfx in ((1.0, "L"), (-1.0, "R")):
         bm = bmesh.new()
-        build_limb_cuff(bm, Vector((side * 0.063, -0.011, 0.455)), Vector((side * 0.057, 0.012, 0.125)), 0.050, 0.034, 0.005, segs=12, arc_deg=185.0)
+        build_limb_cuff(bm, Vector((side * 0.061, 0.010, 0.455)), Vector((side * 0.054, 0.024, 0.125)), 0.049, 0.029, 0.0045, segs=14, arc_deg=175.0)
         s = create_object(f"Mail_Shin_{sfx}", bm, mat_plate, arm)
-        bind_single_bone(s, f"DEF-shin.{sfx}.001")
+        transfer_weights(s, leg_weight_srcs, arm)
         mb_armors.append(s)
     exported.append(join_objects(mb_armors, "Mage_Mail_Boots_Armor", arm))
 
@@ -1004,21 +1522,21 @@ def main() -> None:
     pb_trims: list[Object] = []
     for side, sfx in ((1.0, "L"), (-1.0, "R")):
         bm_g = bmesh.new()
-        build_limb_cuff(bm_g, Vector((side * 0.064, -0.014, 0.472)), Vector((side * 0.057, 0.014, 0.095)), 0.053, 0.035, 0.006, segs=14, arc_deg=235.0, flare=0.004)
+        build_limb_cuff(bm_g, Vector((side * 0.061, 0.010, 0.464)), Vector((side * 0.054, 0.024, 0.105)), 0.051, 0.030, 0.005, segs=14, arc_deg=225.0, flare=0.002)
         g = create_object(f"Plate_Greave_{sfx}", bm_g, mat_plate, arm)
-        bind_single_bone(g, f"DEF-shin.{sfx}.001")
+        transfer_weights(g, leg_weight_srcs, arm)
         pb_armors.append(g)
 
         bm_s = bmesh.new()
-        build_limb_cuff(bm_s, Vector((side * 0.057, 0.006, 0.075)), Vector((side * 0.059, -0.106, 0.025)), 0.036, 0.031, 0.005, segs=10, arc_deg=210.0, front_dir=Vector((0.0, 0.0, 1.0)))
+        build_limb_cuff(bm_s, Vector((side * 0.053, 0.006, 0.068)), Vector((side * 0.054, -0.098, 0.024)), 0.030, 0.026, 0.0045, segs=10, arc_deg=210.0, front_dir=Vector((0.0, 0.0, 1.0)))
         s = create_object(f"Plate_Sabaton_{sfx}", bm_s, mat_plate, arm)
-        bind_single_bone(s, f"DEF-foot.{sfx}")
+        transfer_weights(s, leg_weight_srcs, arm)
         pb_armors.append(s)
 
         bm_t = bmesh.new()
-        build_limb_cuff(bm_t, Vector((side * 0.064, -0.014, 0.474)), Vector((side * 0.063, -0.012, 0.450)), 0.058, 0.056, 0.004, segs=14, arc_deg=235.0)
+        build_limb_cuff(bm_t, Vector((side * 0.061, 0.010, 0.467)), Vector((side * 0.061, 0.011, 0.445)), 0.055, 0.053, 0.0035, segs=14, arc_deg=225.0)
         t = create_object(f"Plate_GreaveTrim_{sfx}", bm_t, mat_trim, arm)
-        bind_single_bone(t, f"DEF-shin.{sfx}.001")
+        transfer_weights(t, leg_weight_srcs, arm)
         pb_trims.append(t)
     exported.append(join_objects(pb_armors, "Mage_Plate_Boots_Armor", arm))
     exported.append(join_objects(pb_trims, "Mage_Plate_Boots_Trim", arm))
