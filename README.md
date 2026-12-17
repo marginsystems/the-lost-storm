@@ -4,7 +4,7 @@
 
 Fight through three acts of an isometric dark-fantasy action RPG, build around blade, crossbow, staff or heavy weapons, and bring up to three friends into co-op. It plays on desktop and touch devices without an install or account. The browser client is built with Three.js, TypeScript and Vite, and its code is [MIT-licensed](LICENSE). The game is in open beta.
 
-![A fight in the Hall of Time](docs/images/gameplay.webp)
+![A level 60 Millwheel build fighting a cinder pack in the Lava Depths](docs/images/gameplay.webp)
 
 ## Play
 
@@ -62,8 +62,13 @@ To work on the game without installing Node, open the repository in a dev contai
 - **Three voiced acts** across 34 zones, 16 quests and 100 monster types, up to level 60: from the Hall of Time and the Hideout to the Ledger, the Storm Rim and the shuttered crossing of Act III. Four heroes; who wakes decides the first weapon you find.
 - **A 1,276-node Skill Tree** across five paths and twelve specialties. Four paths belong to a weapon (blade, crossbow, staff, heavy) and one is shared, so a character sees about 500 nodes. Many nodes reshape a skill rather than add a number: Cleave becomes a Firewheel or a Millwheel, drawn Firewalls detonate with Flashover.
 - **Shareable builds:** the Skill Tree and the Character Sheet copy a `?build=` link or save a 1200×630 PNG build card. Opening someone's link lays their nodes over your own tree as a guide.
-- **Live co-op and a shared Hideout** (on [theloststorm.com](https://theloststorm.com)): parties of up to four, invited with a one-click `?join=` link, play in a copy of a zone that the server steps; chat, trading, an auction house and a ladder.
+- **The Descent at level 60:** chart a run into any of the twenty dungeons and beat the Depth Warden to go one Depth deeper, up to Depth X at monster level 78. Clears earn Storm Marks for Storm Temper (Edge, Ward, Pace and Fortune), free to respec.
+- **Live co-op and a shared Hideout** (on [theloststorm.com](https://theloststorm.com)): parties of up to four, invited with a one-click `?join=` link, play in a copy of a zone that the server steps. Between runs every player meets at the same fire, with chat, trading, an auction house and a ladder. The site has [community forums](https://theloststorm.com/forums/) and a [Heroes page](https://theloststorm.com/heroes/) with every hero's Skill Tree, and the [Updates page](https://theloststorm.com/changelog/) has the patch notes.
 - **Offline by default:** a plain clone, and the builds on game portals, are the whole solo campaign with saves in `localStorage` and no network requests.
+
+![Walking around the fire in the Hideout](docs/images/hideout.webp)
+
+![The Skill Tree](docs/images/skills.webp)
 
 ## How it is built
 
@@ -73,10 +78,6 @@ To work on the game without installing Node, open the repository in a dev contai
 - **Checks:** a TLA+ specification of the HUD overlay state machine (`spec/Overlays.tla`), a multi-build endgame balance band (`tools/endgame-band.test.ts`), a hidden-geometry sweep (`tools/hidden-sweep-cli.ts`), a headless walk of every body in every zone (`tools/walk-bodies.ts`), and `test/rules.test.ts`, which enforces the repository rules (no comments, no type escape hatches, every model credited).
 - **The server** behind the live site is a separate repository, not public yet: Node 22 with the built-in `node:sqlite` and no runtime dependencies. This repository holds only the protocol it speaks (`src/backend/api.ts`, `src/backend/live-protocol.ts`). Without `VITE_SERVER_URL` the client never contacts it, and when the server is slow or away the game keeps playing and saving on the device.
 - **Assets:** models, textures and animations are CC0 or CC BY packs, listed file by file with their licences in [ASSETS.md](ASSETS.md). Sound and voice files are served separately (see Sound).
-
-![The Hideout at the fire](docs/images/town.webp)
-
-![The Skill Tree](docs/images/skills.webp)
 
 ### Local landing page
 
