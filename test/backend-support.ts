@@ -380,6 +380,7 @@ export function createFakeServer(clock: FakeClock): FakeServer {
     return failed(404, 'not_found');
   };
   const tallied: Set<string> = new Set<string>();
+  const signedOutTokens: Set<string> = new Set<string>();
   const tally = (owner: ServerAccount | undefined): Response => json(200, { count: tallied.size, others: tallied.size - (owner !== undefined && tallied.has(owner.accountId) ? 1 : 0) });
   const handle = (url: string, init: RequestInit): Response => {
     const method: string = init.method ?? 'GET';
@@ -409,7 +410,7 @@ export function createFakeServer(clock: FakeClock): FakeServer {
       return json(201, { accountId: account.accountId, token: account.token });
     }
     if (method === 'GET' && path === '/v1/auth/providers') {
-      return json(200, { google: googleClientId === null ? null : { clientId: googleClientId }, email: emailSiteKey === null ? null : { turnstileSiteKey: emailSiteKey } });
+      return json(200, { google: googleClientId === null ? null : { clientId: googleClientId }, email: emailSiteKey === null ? null : { turnstileSiteKey: emailSiteKey }, signOutEverywhere: true });
     }
     const dot: number = token === null ? -1 : token.indexOf('.');
     const session: string | null = token === null || dot < 0 ? token : token.slice(0, dot);
@@ -421,7 +422,7 @@ export function createFakeServer(clock: FakeClock): FakeServer {
     const owner: ServerAccount | undefined = character;
     if (method === 'GET' && path === '/v1/leaderboard') return json(200, ladder(accounts, owner, new URL(url).searchParams.get('by')));
     if (method === 'GET' && path === '/v1/tallies/journal') return tally(owner);
-    if (owner === undefined) return json(401, { error: { code: 'unauthorized', message: 'no' } });
+    if (owner === undefined) return json(401, { error: { code: session !== null && signedOutTokens.has(session) ? 'signed_out' : 'unauthorized', message: 'no' } });
     const ledgerAnswer: FakeLedgerAnswer | null = ledger.answer(owner.accountId, method, path, body, clock.now);
     if (ledgerAnswer !== null) return json(ledgerAnswer.status, ledgerAnswer.body);
     if (method === 'POST' && path === '/v1/tallies/journal') {
@@ -443,6 +444,15 @@ export function createFakeServer(clock: FakeClock): FakeServer {
     if (path.startsWith('/v1/auth/email') && emailSiteKey === null) return failed(503, 'sign_in_unavailable');
     if (method === 'POST' && path === '/v1/auth/email/start') return startEmail(owner, body);
     if (method === 'POST' && path === '/v1/auth/email/verify') return verifyEmail(owner, body);
+    if (method === 'POST' && path === '/v1/signout/everywhere') {
+      if (owner.method === null) return failed(403, 'sign_in_first');
+      for (const ended of [...owner.sessions, ...(owner.guestRetired ? [] : [owner.token])]) signedOutTokens.add(ended);
+      owner.guestRetired = true;
+      issued += 1;
+      const fresh: string = `session-${issued}`;
+      owner.sessions.splice(0, owner.sessions.length, fresh);
+      return json(200, { token: fresh });
+    }
     if (method === 'POST' && path === '/v1/signout') {
       const index: number = session === null ? -1 : owner.sessions.indexOf(session);
       if (index >= 0) owner.sessions.splice(index, 1);

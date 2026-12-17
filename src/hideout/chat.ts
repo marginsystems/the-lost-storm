@@ -153,6 +153,7 @@ export function renameText(result: NameResult): string {
     case 'limited':
       return t(NAME_MESSAGES.limited);
     case 'unauthorized':
+    case 'signed-out':
     case 'refused':
     case 'retry':
       return t(NAME_MESSAGES.unavailable);

@@ -7,7 +7,7 @@ export type AccountView =
   | { readonly kind: 'hidden' }
   | { readonly kind: 'guest'; readonly google: boolean; readonly email: boolean }
   | { readonly kind: 'browser' }
-  | { readonly kind: 'signed-in'; readonly method: SignInMethod; readonly name: string | null };
+  | { readonly kind: 'signed-in'; readonly method: SignInMethod; readonly name: string | null; readonly everywhere: boolean };
 
 export interface AccountPart {
   textContent: string | null;
@@ -28,6 +28,7 @@ export interface TitleAccountParts {
   readonly line: AccountPart;
   readonly method: AccountPart;
   readonly name: AccountPart;
+  readonly everywhere: AccountPart;
   readonly note: AccountPart;
 }
 
@@ -65,6 +66,9 @@ export function createTitleAccount(parts: TitleAccountParts, timers: Timers): Ti
     parts.browser.toggleAttribute('hidden', view.kind !== 'browser');
     parts.email.toggleAttribute('hidden', view.kind !== 'guest' || !view.email);
     parts.line.toggleAttribute('hidden', view.kind !== 'signed-in');
+    const everywhere: boolean = view.kind === 'signed-in' && view.everywhere;
+    parts.everywhere.toggleAttribute('hidden', !everywhere);
+    parts.root.dataset['everywhere'] = everywhere ? 'on' : 'off';
     parts.method.textContent = view.kind === 'signed-in' ? t(TITLE_ACCOUNT.methods[view.method]) : '';
     parts.name.textContent = view.kind === 'signed-in' ? (view.name ?? t(TITLE_ACCOUNT.fallbackName)) : '';
     parts.note.textContent = t(note, values);

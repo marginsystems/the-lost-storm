@@ -7,6 +7,7 @@ const LABELS: Readonly<Record<BackendState, string>> = {
   offline: key('Offline'),
   cloud: key('Cloud save on'),
   stopped: key('Cloud save paused'),
+  'signed-out': key('Signed out on this device'),
 };
 
 export interface TitleLine {

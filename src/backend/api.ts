@@ -42,8 +42,11 @@ export interface CloudStash {
   readonly revision: number;
 }
 
+export const SIGNED_OUT: string = 'signed_out';
+
 export type Failure =
   | { readonly kind: 'unauthorized' }
+  | { readonly kind: 'signed-out' }
   | { readonly kind: 'refused'; readonly status: number }
   | { readonly kind: 'retry'; readonly afterMs: number | null };
 
@@ -53,6 +56,7 @@ export type AccountKind = 'guest' | SignInMethod;
 export interface Providers {
   readonly googleClientId: string | null;
   readonly emailSiteKey: string | null;
+  readonly signOutEverywhere: boolean;
 }
 
 export type EmailStartAnswer =
@@ -92,6 +96,7 @@ export type ProvidersResult = { readonly kind: 'ok'; readonly providers: Provide
 export type ProfileResult = { readonly kind: 'ok'; readonly profile: Profile } | Failure;
 export type SessionResult = { readonly kind: 'ok'; readonly session: Session } | Failure;
 export type SignOutResult = { readonly kind: 'ok' } | Failure;
+export type EverywhereResult = { readonly kind: 'ok'; readonly token: string } | Failure;
 
 export type GuestResult = { readonly kind: 'ok'; readonly account: GuestAccount } | Failure;
 export type ReadResult = { readonly kind: 'ok'; readonly state: CloudState; readonly stash: CloudStash | null } | { readonly kind: 'unreadable' } | Failure;
@@ -322,6 +327,7 @@ export interface Api {
   profile(token: string, signal: AbortSignal): Promise<ProfileResult>;
   googleSignIn(token: string, accessToken: string, signal: AbortSignal): Promise<SessionResult>;
   signOut(token: string, signal: AbortSignal): Promise<SignOutResult>;
+  signOutEverywhere(token: string, signal: AbortSignal): Promise<EverywhereResult>;
   emailStart(token: string, email: string, turnstileToken: string, signal: AbortSignal): Promise<EmailStartAnswer>;
   emailVerify(token: string, email: string, code: string, signal: AbortSignal): Promise<EmailVerifyAnswer>;
 }
@@ -407,7 +413,13 @@ export function readProviders(value: unknown): Providers | null {
   const googleClientId: string | null | undefined = offered(value['google'], 'clientId');
   const emailSiteKey: string | null | undefined = offered(value['email'], 'turnstileSiteKey');
   if (googleClientId === undefined || emailSiteKey === undefined || !('google' in value)) return null;
-  return { googleClientId, emailSiteKey };
+  return { googleClientId, emailSiteKey, signOutEverywhere: value['signOutEverywhere'] === true };
+}
+
+export function readEverywhereToken(value: unknown): string | null {
+  if (!isFields(value)) return null;
+  const token: unknown = value['token'];
+  return typeof token === 'string' && token !== '' ? token : null;
 }
 
 const MS_PER_SECOND: number = 1000;
@@ -470,7 +482,7 @@ export async function exchange(fetchFn: FetchFn, url: string, init: RequestInit)
 
 export function failureOf(answer: Answer | null): Failure {
   if (answer === null) return { kind: 'retry', afterMs: null };
-  if (answer.status === 401) return { kind: 'unauthorized' };
+  if (answer.status === 401) return errorCodeOf(answer.body) === SIGNED_OUT ? { kind: 'signed-out' } : { kind: 'unauthorized' };
   if (answer.status === 429) return { kind: 'retry', afterMs: retryAfterMs(answer.retryAfter) };
   if (answer.status === 408 || answer.status >= 500) return { kind: 'retry', afterMs: null };
   return { kind: 'refused', status: answer.status };
@@ -590,6 +602,12 @@ export function createApi(baseUrl: string, fetchFn: FetchFn, content: Content): 
     async signOut(token: string, signal: AbortSignal): Promise<SignOutResult> {
       const answer: Answer | null = await exchange(fetchFn, `${baseUrl}/v1/signout`, { method: 'POST', headers: headers(token), signal });
       return succeeded(answer) ? { kind: 'ok' } : failureOf(answer);
+    },
+    async signOutEverywhere(token: string, signal: AbortSignal): Promise<EverywhereResult> {
+      const answer: Answer | null = await exchange(fetchFn, `${baseUrl}/v1/signout/everywhere`, { method: 'POST', headers: headers(token), signal });
+      if (!succeeded(answer)) return failureOf(answer);
+      const next: string | null = readEverywhereToken(answer.body);
+      return next === null ? { kind: 'refused', status: answer.status } : { kind: 'ok', token: next };
     },
     async emailStart(token: string, email: string, turnstileToken: string, signal: AbortSignal): Promise<EmailStartAnswer> {
       const answer: Answer | null = await exchange(fetchFn, `${baseUrl}/v1/auth/email/start`, { method: 'POST', headers: headers(token), body: JSON.stringify({ email, turnstileToken }), signal });

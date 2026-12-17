@@ -17,6 +17,7 @@ import { chooseOnConflict, chooseOnLoad, describe } from './merge.ts';
 import type { Decision, LoadDecision } from './merge.ts';
 import { heldStash, sharedStash } from './shared-stash.ts';
 import type { DeviceStash, HeldStash, StashOwner, StashRecord } from './shared-stash.ts';
+import { SAVE_KEY } from './local.ts';
 import { parseSyncRecord, serializeSyncRecord, SYNC_KEY } from './sync-record.ts';
 import type { SyncRecord } from './sync-record.ts';
 
@@ -99,6 +100,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
   let quickRetries: number = 0;
   let blocked: boolean = false;
   let frozen: boolean = false;
+  let revoked: boolean = false;
   let latched: boolean = false;
   let lostSendings: readonly SaveData[] = [];
   let keptStash: readonly (ItemInstance | null)[] | null = null;
@@ -132,7 +134,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
 
   const now = (): string => new Date(clock()).toISOString();
   const setState = (next: BackendState): void => {
-    if (state === next || (latched && next !== 'stopped')) return;
+    if (state === next || state === 'signed-out' || (latched && next !== 'stopped' && next !== 'signed-out')) return;
     state = next;
     for (const listener of listeners) listener(next);
   };
@@ -172,6 +174,19 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     cancelTimer = null;
     const stored: SyncRecord | null = parseSyncRecord(store.read(SYNC_KEY), serverUrl) ?? record;
     if (stored !== null) keep({ ...stored, pending: false, overwriteCloud: false });
+  };
+  const signedOut = (): void => {
+    const unsynced: boolean = latest !== null || record?.pending === true || record?.overwriteCloud === true;
+    revoked = true;
+    frozen = true;
+    latest = null;
+    cancelTimer?.();
+    cancelTimer = null;
+    record = null;
+    store.remove(SYNC_KEY);
+    if (!unsynced) store.remove(SAVE_KEY);
+    log.warn(unsynced ? 'this device was signed out of its account with progress the cloud does not have yet; it is kept here until you sign in again' : 'this device was signed out of its account, so it stopped saving here; the character stays in the account');
+    setState('signed-out');
   };
   const playedElsewhere = (): void => {
     log.warn('this character was opened in another tab or on another device, so this one stopped saving');
@@ -339,6 +354,9 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
         setState('cloud');
         settle(sending, held, result.current);
         return;
+      case 'signed-out':
+        signedOut();
+        return;
       case 'unauthorized':
         keep(null);
         failures += 1;
@@ -478,6 +496,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       cloudUnreadable = true;
       log.warn('the cloud save was written by a newer or different version of the game and cannot be read here, so it is left as it is and this device saves locally only until a reload');
     }
+    if (read.kind === 'signed-out') signedOut();
     if (read.kind !== 'unauthorized') return null;
     keep(null);
     return retried ? null : reachCloud(signal, true);
@@ -599,7 +618,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       cancelTimer?.();
       cancelTimer = null;
       latest = null;
-      frozen = options.play?.replaced() === true;
+      frozen = revoked || options.play?.replaced() === true;
       blocked = false;
       failures = 0;
       pushing = false;
@@ -608,6 +627,10 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       if (held === null) return;
       const signal: AbortSignal = timeout(TIMING.resetMs);
       const read: ReadResult = await api.readSave(held.token, signal);
+      if (read.kind === 'signed-out') {
+        signedOut();
+        return;
+      }
       if (read.kind === 'unauthorized') {
         keep(null);
         return;

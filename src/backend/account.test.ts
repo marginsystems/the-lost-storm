@@ -89,7 +89,7 @@ void test('signing in as a guest keeps the account and the save and swaps only t
   assert.deepEqual(after, { ...before, token: 'session-1' });
   assert.equal(owner(harness, 0).google, 'ada');
   assert.notEqual(harness.store.read(SAVE_KEY), null);
-  assert.deepEqual(await service.load(), { kind: 'signed-in', method: 'google', name: 'Ada' });
+  assert.deepEqual(await service.load(), { kind: 'signed-in', method: 'google', name: 'Ada', everywhere: true });
   const reloaded: SaveData | null = await harness.open().load();
   assert.equal(reloaded?.level, 4);
   assert.equal(harness.server.accounts.length, 1);
@@ -134,7 +134,7 @@ void test('a browser that switches to an account with a cloud save loads that sa
   await settle();
   assert.equal(owner(harness, 0).save?.level, 9);
   assert.equal(owner(harness, 1).save?.level, 2);
-  assert.deepEqual(await secondService.load(), { kind: 'signed-in', method: 'google', name: 'Ada' });
+  assert.deepEqual(await secondService.load(), { kind: 'signed-in', method: 'google', name: 'Ada', everywhere: true });
 });
 
 void test('a browser that switches to an account with no cloud save uploads its own save to it', async (): Promise<void> => {
@@ -181,7 +181,7 @@ void test('a sign-in whose answer never arrives still signs this browser in, bec
   assert.deepEqual(await service.signIn(credential(state, 'ada')), { kind: 'reload' });
   assert.deepEqual(record(harness), before);
   assert.equal(owner(harness, 0).google, 'ada');
-  assert.deepEqual(await service.load(), { kind: 'signed-in', method: 'google', name: 'Ada' });
+  assert.deepEqual(await service.load(), { kind: 'signed-in', method: 'google', name: 'Ada', everywhere: true });
   const reloaded: SaveData | null = await harness.open().load();
   assert.equal(reloaded?.level, 4);
   assert.equal(harness.server.accounts.length, 1);
@@ -193,7 +193,7 @@ void test('a sign-in whose answer is lost while the server stays out of reach is
   harness.server.loseNextAnswer('POST', '/v1/auth/google');
   harness.server.plan(503, {}, 'GET');
   assert.deepEqual(await service.signIn(credential(state, 'ada')), { kind: 'failed', state: { kind: 'unreachable' } });
-  assert.deepEqual(await service.load(), { kind: 'signed-in', method: 'google', name: 'Ada' });
+  assert.deepEqual(await service.load(), { kind: 'signed-in', method: 'google', name: 'Ada', everywhere: true });
 });
 
 void test('a lost answer for a sign-in to another account leaves this browser a guest who can try again', async (): Promise<void> => {
@@ -207,7 +207,7 @@ void test('a lost answer for a sign-in to another account leaves this browser a 
   const result: SignInResult = await service.signIn(credential(state, 'ada'));
   assert.ok(result.kind === 'failed' && result.state.kind === 'guest');
   assert.deepEqual(await service.signIn(credential(result.state, 'ada')), { kind: 'reload' });
-  assert.deepEqual(await service.load(), { kind: 'signed-in', method: 'google', name: 'Ada' });
+  assert.deepEqual(await service.load(), { kind: 'signed-in', method: 'google', name: 'Ada', everywhere: true });
 });
 
 void test('a browser left on its guest token after a lost answer can sign out, and that token stops working', async (): Promise<void> => {
@@ -371,7 +371,7 @@ void test('a right email code keeps the account and the save and swaps only the 
   assert.equal(after.accountId, before.accountId);
   assert.notEqual(after.token, before.token);
   assert.equal(after.revision, before.revision);
-  assert.deepEqual(await made.service.load(), { kind: 'signed-in', method: 'email', name: 'a•••@example.com' });
+  assert.deepEqual(await made.service.load(), { kind: 'signed-in', method: 'email', name: 'a•••@example.com', everywhere: true });
 });
 
 void test('an email that already has an account switches this browser to it with a clean record', async (): Promise<void> => {

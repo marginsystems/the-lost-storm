@@ -198,12 +198,12 @@ void test('a copy is read through readSave, so the game rules repair what they r
 
 void test('the providers call needs no token and reads the Google client id or its absence', async (): Promise<void> => {
   const offered = api((): Response => reply(200, { google: { clientId: 'c.apps.googleusercontent.com' } }));
-  assert.deepEqual(await offered.client.providers(SIGNAL), { kind: 'ok', providers: { googleClientId: 'c.apps.googleusercontent.com', emailSiteKey: null } });
+  assert.deepEqual(await offered.client.providers(SIGNAL), { kind: 'ok', providers: { googleClientId: 'c.apps.googleusercontent.com', emailSiteKey: null, signOutEverywhere: false } });
   assert.equal(sent(offered.seen).url, 'http://localhost:8787/v1/auth/providers');
   assert.equal(new Headers(sent(offered.seen).init.headers).get('authorization'), null);
   const none = api((): Response => reply(200, { google: null }));
-  assert.deepEqual(await none.client.providers(SIGNAL), { kind: 'ok', providers: { googleClientId: null, emailSiteKey: null } });
-  assert.deepEqual(readProviders({ google: null, email: { turnstileSiteKey: '0x4AAA' } }), { googleClientId: null, emailSiteKey: '0x4AAA' });
+  assert.deepEqual(await none.client.providers(SIGNAL), { kind: 'ok', providers: { googleClientId: null, emailSiteKey: null, signOutEverywhere: false } });
+  assert.deepEqual(readProviders({ google: null, email: { turnstileSiteKey: '0x4AAA' } }), { googleClientId: null, emailSiteKey: '0x4AAA', signOutEverywhere: false });
   for (const body of [{}, { google: {} }, { google: { clientId: 7 } }, { google: 'yes' }, 'text', { google: null, email: {} }, { google: null, email: 'yes' }]) {
     assert.deepEqual(readProviders(body), null);
   }

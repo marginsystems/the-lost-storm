@@ -70,7 +70,7 @@ void test('the window is asked for with the client id, the identity scopes and a
   const asker = identity.start({ clientId: 'client-1', onToken: (token: string): number => tokens.push(token), onEnd: (end: AskEnd): number => ends.push(end) });
   const options: Record<string, unknown> = must(google.made[0], 'the token client options');
   assert.equal(options['client_id'], 'client-1');
-  assert.equal(options['scope'], 'openid profile');
+  assert.equal(options['scope'], 'openid profile email');
   assert.equal(options['prompt'], 'select_account');
   assert.equal(google.requests(), 0);
   asker.ask();

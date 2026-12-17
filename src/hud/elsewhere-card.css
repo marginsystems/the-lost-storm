@@ -69,3 +69,55 @@
   cursor: default;
   opacity: 0.6;
 }
+
+.elsewhere-not-you {
+  display: grid;
+  grid-template-rows: 0fr;
+  min-height: 0;
+  margin: -16px 0 0;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--spring-smooth-ms) var(--spring-smooth),
+    margin var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.elsewhere-card.not-you .elsewhere-not-you {
+  grid-template-rows: 1fr;
+  margin: 0;
+  opacity: 1;
+}
+
+.elsewhere-not-you-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: rgba(239, 230, 214, 0.6);
+}
+
+.elsewhere-everywhere {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: 500 13px/28px var(--sans);
+  cursor: pointer;
+  outline: none;
+  transition: background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.elsewhere-everywhere:hover,
+.elsewhere-everywhere:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.elsewhere-everywhere:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

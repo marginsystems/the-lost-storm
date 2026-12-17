@@ -52,6 +52,7 @@ function labelAccount(): void {
   element('title-email-resend', HTMLButtonElement).textContent = t('Resend');
   element('title-email-back', HTMLButtonElement).setAttribute('aria-label', t('Back'));
   element('title-signout', HTMLButtonElement).textContent = t('Sign out');
+  element('title-signout-everywhere', HTMLButtonElement).textContent = t('Sign out everywhere');
 }
 
 function startTitleEmail(flow: AccountFlow): TitleEmail {
@@ -118,6 +119,7 @@ export function startTitleAccount(account: AccountService, options: TitleSignInO
       line: element('title-account-line', HTMLParagraphElement),
       method: element('title-account-method', HTMLSpanElement),
       name: element('title-account-name', HTMLSpanElement),
+      everywhere: element('title-signout-everywhere', HTMLButtonElement),
       note: element('title-account-note', HTMLParagraphElement),
     },
     createBrowserTimers(),
@@ -161,6 +163,9 @@ export function startTitleAccount(account: AccountService, options: TitleSignInO
   });
   element('title-signout', HTMLButtonElement).addEventListener('click', (): void => {
     void flow.signOut();
+  });
+  element('title-signout-everywhere', HTMLButtonElement).addEventListener('click', (): void => {
+    void flow.signOutEverywhere();
   });
   void flow.start();
   return {

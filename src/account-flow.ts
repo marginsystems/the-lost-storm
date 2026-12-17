@@ -1,4 +1,4 @@
-import type { AccountService, AccountState, EmailOffer, EmailStartResult, EmailVerifyResult, SignInResult, SignOutResult } from './backend/account.ts';
+import type { AccountService, AccountState, EmailOffer, EmailStartResult, EmailVerifyResult, EverywhereOutcome, SignInResult, SignOutResult } from './backend/account.ts';
 import type { Timers } from './backend/backend.ts';
 import type { DeviceClaim, DeviceSignIn, DeviceStart } from './backend/device-sign-in.ts';
 import type { AskEnd } from './google-identity.ts';
@@ -37,23 +37,25 @@ export interface AccountFlow {
   ask(): boolean;
   askBrowser(): Promise<void>;
   signOut(): Promise<void>;
+  signOutEverywhere(): Promise<void>;
   sendEmailCode(email: string, turnstileToken: string): Promise<EmailStartResult>;
   verifyEmailCode(email: string, code: string): Promise<EmailVerifyResult>;
 }
 
-export const ACCOUNT_NOTES: { readonly none: string; readonly failed: string; readonly blocked: string; readonly unsynced: string; readonly browserWaiting: string; readonly browserExpired: string } = {
+export const ACCOUNT_NOTES: { readonly none: string; readonly failed: string; readonly blocked: string; readonly unsynced: string; readonly browserWaiting: string; readonly browserExpired: string; readonly everywhereFailed: string } = {
   none: '',
   browserWaiting: key('Approve code {code} in your browser.'),
   browserExpired: key('The code expired. Try again.'),
   failed: key('Sign-in did not work. Try again.'),
   blocked: key('Your browser blocked the Google window. Allow pop-ups for this site and try again.'),
   unsynced: key('Your latest progress has not reached the cloud yet. Try again in a moment.'),
+  everywhereFailed: key('Signing out everywhere did not work. Try again.'),
 };
 
 export const ACCOUNT_RETRY: { readonly delaysMs: readonly number[] } = { delaysMs: [1500, 3000, 6000, 12_000, 24_000, 48_000] };
 
 function viewOf(state: AccountState, google: boolean, browser: boolean = false): AccountView {
-  if (state.kind === 'signed-in') return { kind: 'signed-in', method: state.method, name: state.name };
+  if (state.kind === 'signed-in') return { kind: 'signed-in', method: state.method, name: state.name, everywhere: state.everywhere };
   if (state.kind === 'guest' && browser) return { kind: 'browser' };
   if (state.kind === 'guest') return { kind: 'guest', google, email: state.email !== null };
   return { kind: 'hidden' };
@@ -238,6 +240,17 @@ export function createAccountFlow(options: AccountFlowOptions): AccountFlow {
       }
       hold(false);
       view.show(viewOf(current, false), ACCOUNT_NOTES.unsynced);
+    },
+    async signOutEverywhere(): Promise<void> {
+      if (busy || current.kind !== 'signed-in' || !current.everywhere) return;
+      hold(true);
+      const result: EverywhereOutcome = await account.signOutEverywhere();
+      if (result === 'reload') {
+        reload();
+        return;
+      }
+      hold(false);
+      view.show(viewOf(current, false), ACCOUNT_NOTES.everywhereFailed);
     },
   };
 }

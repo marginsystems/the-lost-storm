@@ -5,7 +5,7 @@ import type { FakeTimers, Harness, RecordedRequest } from '../test/backend-suppo
 import { ACCOUNT_NOTES, ACCOUNT_RETRY, createAccountFlow } from './account-flow.ts';
 import type { AccountFlow, GoogleAnswer } from './account-flow.ts';
 import { createAccountService } from './backend/account.ts';
-import type { AccountService, AccountState, EmailOffer, EmailStartResult, EmailVerifyResult, SignInResult, SignOutResult } from './backend/account.ts';
+import type { AccountService, AccountState, EmailOffer, EmailStartResult, EmailVerifyResult, EverywhereOutcome, SignInResult, SignOutResult } from './backend/account.ts';
 import { createApi } from './backend/api.ts';
 import type { Backend } from './backend/backend.ts';
 import type { SaveData } from '../sim/save.ts';
@@ -32,6 +32,7 @@ interface Stage {
   readonly credentials: string[];
   readonly reloads: () => number;
   readonly signOuts: () => number;
+  readonly everywheres: () => number;
   readonly busy: boolean[];
   readonly timers: FakeTimers;
   readonly loads: () => number;
@@ -44,6 +45,7 @@ interface Script {
   readonly initial: AccountState;
   readonly signIn?: SignInResult;
   readonly signOut?: SignOutResult;
+  readonly everywhere?: EverywhereOutcome;
   readonly scriptLoads?: boolean;
   readonly later?: readonly AccountState[];
   readonly renders?: readonly boolean[];
@@ -76,6 +78,7 @@ function stage(script: Script): Stage {
   const order: string[] = [];
   let reloads: number = 0;
   let signOuts: number = 0;
+  let everywheres: number = 0;
   let loads: number = 0;
   let asked: number = 0;
   const timers: FakeTimers = createFakeTimers(createFakeClock());
@@ -92,6 +95,10 @@ function stage(script: Script): Stage {
     signOut: (): Promise<SignOutResult> => {
       signOuts += 1;
       return Promise.resolve(script.signOut ?? 'reload');
+    },
+    signOutEverywhere: (): Promise<EverywhereOutcome> => {
+      everywheres += 1;
+      return Promise.resolve(script.everywhere ?? 'reload');
     },
     startEmail: (email: string): Promise<EmailStartResult> => Promise.resolve(email === 'bad' ? { kind: 'invalid-email' } : { kind: 'sent', resendAfterMs: 60_000 }),
     verifyEmail: (email: string, code: string): Promise<EmailVerifyResult> => {
@@ -130,7 +137,7 @@ function stage(script: Script): Stage {
       offers.push(offer);
     },
   });
-  return { flow, shown, buttons, signing, credentials, reloads: (): number => reloads, signOuts: (): number => signOuts, busy, timers, loads: (): number => loads, offers, verifies, order };
+  return { flow, shown, buttons, signing, credentials, reloads: (): number => reloads, signOuts: (): number => signOuts, everywheres: (): number => everywheres, busy, timers, loads: (): number => loads, offers, verifies, order };
 }
 
 void test('a guest gets a button made with the client id from the server', async (): Promise<void> => {
@@ -303,7 +310,7 @@ void test('a window that reports closing after its token was taken does not undo
 });
 
 void test('a signed-in player or a hidden control has no button to press', async (): Promise<void> => {
-  const signedIn = stage({ initial: { kind: 'signed-in', method: 'google', name: 'Ada' } });
+  const signedIn = stage({ initial: { kind: 'signed-in', method: 'google', name: 'Ada', everywhere: false } });
   await signedIn.flow.start();
   assert.equal(signedIn.flow.ask(), false);
   const hidden = stage({ initial: { kind: 'hidden' } });
@@ -312,20 +319,20 @@ void test('a signed-in player or a hidden control has no button to press', async
 });
 
 void test('a signed-in player sees their name, and sign-out reloads', async (): Promise<void> => {
-  const { flow, shown, reloads, signOuts } = stage({ initial: { kind: 'signed-in', method: 'google', name: 'Ada' } });
+  const { flow, shown, reloads, signOuts } = stage({ initial: { kind: 'signed-in', method: 'google', name: 'Ada', everywhere: false } });
   await flow.start();
-  assert.deepEqual(shown, [{ view: { kind: 'signed-in', method: 'google', name: 'Ada' }, note: '' }]);
+  assert.deepEqual(shown, [{ view: { kind: 'signed-in', method: 'google', name: 'Ada', everywhere: false }, note: '' }]);
   await flow.signOut();
   assert.equal(signOuts(), 1);
   assert.equal(reloads(), 1);
 });
 
 void test('a sign-out with unsynced progress stays signed in and explains why', async (): Promise<void> => {
-  const { flow, shown, reloads } = stage({ initial: { kind: 'signed-in', method: 'google', name: 'Ada' }, signOut: 'unsynced' });
+  const { flow, shown, reloads } = stage({ initial: { kind: 'signed-in', method: 'google', name: 'Ada', everywhere: false }, signOut: 'unsynced' });
   await flow.start();
   await flow.signOut();
   assert.equal(reloads(), 0);
-  assert.deepEqual(shown.at(-1), { view: { kind: 'signed-in', method: 'google', name: 'Ada' }, note: ACCOUNT_NOTES.unsynced });
+  assert.deepEqual(shown.at(-1), { view: { kind: 'signed-in', method: 'google', name: 'Ada', everywhere: false }, note: ACCOUNT_NOTES.unsynced });
 });
 
 void test('sign-out does nothing for a guest', async (): Promise<void> => {
@@ -350,7 +357,7 @@ void test('the title is held while a sign-in or a sign-out is in flight, and rel
   await settle();
   assert.deepEqual(refused.busy, [true, false]);
 
-  const unsynced: Stage = stage({ initial: { kind: 'signed-in', method: 'google', name: 'Ada' }, signOut: 'unsynced' });
+  const unsynced: Stage = stage({ initial: { kind: 'signed-in', method: 'google', name: 'Ada', everywhere: false }, signOut: 'unsynced' });
   await unsynced.flow.start();
   await unsynced.flow.signOut();
   assert.deepEqual(unsynced.busy, [true, false]);
@@ -375,7 +382,7 @@ void test('email stays offered when the Google script does not load', async (): 
 });
 
 void test('a signed-in player is offered no email entry', async (): Promise<void> => {
-  const { flow, offers } = stage({ initial: { kind: 'signed-in', method: 'email', name: 'a•••@example.com' } });
+  const { flow, offers } = stage({ initial: { kind: 'signed-in', method: 'email', name: 'a•••@example.com', everywhere: false } });
   await flow.start();
   assert.deepEqual(offers, [null]);
 });

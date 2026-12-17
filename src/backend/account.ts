@@ -1,4 +1,4 @@
-import type { Api, EmailStartAnswer, EmailVerifyAnswer, ProfileResult, Providers, ProvidersResult, Session, SessionResult, SignInMethod } from './api.ts';
+import type { Api, EverywhereResult, EmailStartAnswer, EmailVerifyAnswer, ProfileResult, Providers, ProvidersResult, Session, SessionResult, SignInMethod } from './api.ts';
 import type { KeyValueStore } from './backend.ts';
 import { SAVE_KEY } from './local.ts';
 import { parseSyncRecord, serializeSyncRecord, SYNC_KEY } from './sync-record.ts';
@@ -16,7 +16,7 @@ export type AccountState =
   | { readonly kind: 'hidden' }
   | { readonly kind: 'unreachable' }
   | { readonly kind: 'guest'; readonly google: GoogleOffer | null; readonly email: EmailOffer | null }
-  | { readonly kind: 'signed-in'; readonly method: SignInMethod; readonly name: string | null };
+  | { readonly kind: 'signed-in'; readonly method: SignInMethod; readonly name: string | null; readonly everywhere: boolean };
 
 export type SignInResult = { readonly kind: 'reload' } | { readonly kind: 'failed'; readonly state: AccountState };
 
@@ -35,6 +35,7 @@ export type EmailVerifyResult =
   | { readonly kind: 'wait'; readonly afterMs: number | null };
 
 export type SignOutResult = 'reload' | 'unsynced';
+export type EverywhereOutcome = 'reload' | 'failed';
 
 export interface AccountService {
   load(): Promise<AccountState>;
@@ -42,6 +43,7 @@ export interface AccountService {
   startEmail(email: string, turnstileToken: string): Promise<EmailStartResult>;
   verifyEmail(email: string, code: string): Promise<EmailVerifyResult>;
   signOut(): Promise<SignOutResult>;
+  signOutEverywhere(): Promise<EverywhereOutcome>;
 }
 
 export interface AccountOptions {
@@ -89,7 +91,7 @@ export function createAccountService(options: AccountOptions): AccountService {
     if (!hasOffer(offered.providers)) return HIDDEN;
     const who: ProfileResult = await api.profile(record.token, timeout());
     if (who.kind !== 'ok') return UNREACHABLE;
-    if (who.profile.kind !== 'guest') return { kind: 'signed-in', method: who.profile.kind, name: who.profile.name };
+    if (who.profile.kind !== 'guest') return { kind: 'signed-in', method: who.profile.kind, name: who.profile.name, everywhere: offered.providers.signOutEverywhere };
     const email: EmailOffer | null = offered.providers.emailSiteKey === null ? null : { siteKey: offered.providers.emailSiteKey };
     const clientId: string | null = offered.providers.googleClientId;
     return { kind: 'guest', google: clientId === null ? null : { clientId }, email };
@@ -135,6 +137,16 @@ export function createAccountService(options: AccountOptions): AccountService {
       const arrived: boolean = current !== null && (current.pending || current.overwriteCloud);
       store.remove(SYNC_KEY);
       if (!arrived) store.remove(SAVE_KEY);
+      return 'reload';
+    },
+    async signOutEverywhere(): Promise<EverywhereOutcome> {
+      const asked: SyncRecord | null = held();
+      if (asked === null) return 'failed';
+      const result: EverywhereResult = await api.signOutEverywhere(asked.token, timeout());
+      if (result.kind !== 'ok') return 'failed';
+      const current: SyncRecord | null = held();
+      if (current === null || current.accountId !== asked.accountId) return 'failed';
+      store.write(SYNC_KEY, serializeSyncRecord({ ...current, token: result.token }));
       return 'reload';
     },
   };
