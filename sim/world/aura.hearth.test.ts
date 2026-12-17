@@ -22,8 +22,8 @@ function underHearth(): World {
 void test('the wall drawn while Hearth Aura stands burns half again as long', (): void => {
   const plain: World = shapeArena([]);
   const warmed: World = underHearth();
-  const before: number = lasting(leftBehind(plain, plain.player.id, shapeSkill('firewall'), shapeSkill('firewall_segment')));
-  const after: number = lasting(leftBehind(warmed, warmed.player.id, shapeSkill('firewall'), shapeSkill('firewall_segment')));
+  const before: number = lasting(leftBehind(plain, plain.player.id, shapeSkill('ember_swift'), shapeSkill('firewall_segment')));
+  const after: number = lasting(leftBehind(warmed, warmed.player.id, shapeSkill('ember_swift'), shapeSkill('firewall_segment')));
   assert.ok(Math.abs(after - before * 1.5) < 1e-6, `${before} became ${after}`);
 });
 

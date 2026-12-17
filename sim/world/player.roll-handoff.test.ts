@@ -17,7 +17,7 @@ function started(events: readonly WorldEvent[], id: string): boolean {
   return events.some((event: WorldEvent): boolean => event.type === 'skill_start' && event.skill.id === id);
 }
 
-for (const next of ['cleave_millwheel', 'firewall', 'cleave', 'storm_bolt', 'living_wire', 'cleave_heave']) {
+for (const next of ['cleave_millwheel', 'inferno', 'cleave', 'storm_bolt', 'living_wire', 'cleave_heave']) {
   void test(`a buffered ${next} starts once on the Dodge Roll landing step, even when aimed back`, (): void => {
     const world: World = shapeArena([next, 'dodge_roll']);
     const aim: Vec2 = aimAhead(world, -5);

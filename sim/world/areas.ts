@@ -11,12 +11,15 @@ import { sparedPull, steadiness } from './poise.ts';
 import { sameFloor } from './floors.ts';
 import { beamEnd } from './shapes.ts';
 import { dropAura, raiseAura, replacedAuras } from './aura.ts';
+import { leftBehind } from '../powers.ts';
+import { widenedSkill } from '../widen.ts';
 import type { Actor, AreaState, ForkedLane, GroundLane, Offence, Team, World } from './types.ts';
 
 export const AREAS = {
   pullStop: 0.6,
   settle: 1e-6,
   facing: { x: 0, z: 1 },
+  releaseDelay: 0,
 } as const;
 
 interface ForkContact {
@@ -96,8 +99,12 @@ function struckLane(area: AreaState, delivery: AreaDelivery, pos: ReadonlyVec2, 
   return area.fork?.arms.find((lane: GroundLane): boolean => laneCovers(lane, delivery.radius, pos, radius));
 }
 
+export function areaReach(area: AreaState, delivery: AreaDelivery): number {
+  return delivery.radius * grownBy(delivery, area.pulses);
+}
+
 export function areaCovers(area: AreaState, delivery: AreaDelivery, pos: ReadonlyVec2, radius: number): boolean {
-  if (delivery.length === 0) return Math.hypot(pos.x - area.pos.x, pos.z - area.pos.z) <= delivery.radius + radius;
+  if (delivery.length === 0) return Math.hypot(pos.x - area.pos.x, pos.z - area.pos.z) <= areaReach(area, delivery) + radius;
   return struckLane(area, delivery, pos, radius) !== undefined;
 }
 
@@ -144,6 +151,16 @@ export function stokeHeat(delivery: AreaDelivery, pulses: number): number {
   return Math.min(delivery.stoke.max, delivery.stoke.perPulse * pulses);
 }
 
+export function stokeShare(delivery: AreaDelivery, pulses: number): number {
+  if (delivery.stoke === null) return 0;
+  return stokeHeat(delivery, pulses) / delivery.stoke.max;
+}
+
+export function grownBy(delivery: AreaDelivery, pulses: number): number {
+  if (delivery.stoke === null || delivery.length > 0) return 1;
+  return 1 + delivery.stoke.grow * stokeShare(delivery, pulses);
+}
+
 export function stokedOffence(area: AreaState, delivery: AreaDelivery): Offence {
   if (delivery.stoke === null || area.pulses === 0) return area.offence;
   const heat: number = stokeHeat(delivery, area.pulses);
@@ -179,6 +196,27 @@ function pulse(world: World, area: AreaState, delivery: AreaDelivery, first?: Ac
   return hits;
 }
 
+export function holdsOpen(owner: Actor, area: AreaState): boolean {
+  const action = owner.action;
+  return action !== null && action.phase === 'channel' && action.skill.id === area.skill.id;
+}
+
+export function holdsArea(world: World, owner: Actor, skill: SkillDef): boolean {
+  const delivery: AreaDelivery | null = areaOf(skill);
+  if (delivery?.hold === undefined) return false;
+  return world.areas.some((area: AreaState): boolean => area.ownerId === owner.id && area.skill.id === skill.id && holdsOpen(owner, area));
+}
+
+function releaseArea(world: World, area: AreaState, delivery: AreaDelivery): void {
+  const hold = delivery.hold;
+  if (hold === undefined || hold.release === null || stokeShare(delivery, area.pulses) < hold.least) return;
+  const left: SkillDef | undefined = world.content.skills.get(hold.release);
+  if (left === undefined) return;
+  const burst: SkillDef = widenedSkill(leftBehind(world, area.ownerId, area.skill, left), grownBy(delivery, area.pulses));
+  const offence: Offence = stokedOffence(area, delivery);
+  world.echoes.push({ ownerId: area.ownerId, ...offence, skill: burst, origin: { x: area.pos.x, z: area.pos.z }, direction: { x: area.toward.x, z: area.toward.z }, target: null, follows: false, timeLeft: AREAS.releaseDelay });
+}
+
 function stepArea(world: World, area: AreaState, dt: number): boolean {
   const delivery: AreaDelivery | null = areaOf(area.skill);
   if (delivery === null) return false;
@@ -191,6 +229,12 @@ function stepArea(world: World, area: AreaState, dt: number): boolean {
     }
     area.pos.x = owner.pos.x;
     area.pos.z = owner.pos.z;
+    if (delivery.hold !== undefined && !holdsOpen(owner, area)) {
+      world.events.push({ type: 'area', area, stage: 'end', hits: 0 });
+      dropAura(world, area);
+      releaseArea(world, area, delivery);
+      return false;
+    }
   }
   area.timeLeft -= dt;
   pull(world, area, delivery, dt);

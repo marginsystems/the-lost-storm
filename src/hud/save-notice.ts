@@ -4,6 +4,7 @@ import { key, t } from '../../sim/text/translate.ts';
 
 export const SAVE_NOTICE = {
   stopped: key('Saving stopped on this page. Reload to carry on from your last save.'),
+  signedOut: key('This device was signed out of your account. Reload and sign in again to keep playing.'),
   action: key('Reload'),
   shownClass: 'on',
 } as const;
@@ -17,6 +18,7 @@ const NOTICE_TEXT: Readonly<Record<BackendState, string | null>> = {
   offline: null,
   cloud: null,
   stopped: SAVE_NOTICE.stopped,
+  'signed-out': SAVE_NOTICE.signedOut,
 };
 
 export function createSaveNotice(parent: HTMLElement, reload: () => void): SaveNotice {

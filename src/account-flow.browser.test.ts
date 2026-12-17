@@ -54,6 +54,7 @@ function stage(claims: readonly DeviceClaim[], started: DeviceStart = { kind: 's
     load: (): Promise<AccountState> => Promise.resolve(GUEST),
     signIn: (): Promise<{ readonly kind: 'reload' }> => Promise.resolve({ kind: 'reload' }),
     signOut: (): Promise<'reload'> => Promise.resolve('reload'),
+    signOutEverywhere: (): Promise<'reload'> => Promise.resolve('reload'),
     startEmail: (): Promise<{ readonly kind: 'unavailable' }> => Promise.resolve({ kind: 'unavailable' }),
     verifyEmail: (): Promise<{ readonly kind: 'reload' }> => Promise.resolve({ kind: 'reload' }),
   };

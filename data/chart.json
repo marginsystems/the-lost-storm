@@ -148,7 +148,8 @@
         "thunderclap",
         "fire_burst",
         "thunderclap_gathered",
-        "firewall",
+        "inferno",
+        "inferno_flare",
         "firewall_segment",
         "firewall_slam",
         "bellows",
@@ -163,7 +164,6 @@
       "id": "wall",
       "name": "wall skills",
       "skills": [
-        "firewall",
         "firewall_segment",
         "firewall_slam",
         "storm_fence",
@@ -225,6 +225,6 @@
   ],
   "retired": {
     "places": {"blade_still_water": "blade_millrace", "skirmisher_5": "wind_restless_mist"},
-    "skills": {"still_water": "millrace", "forkline": "static_field", "fire_slam": "firewall"}
+    "skills": {"still_water": "millrace", "forkline": "static_field", "fire_slam": "inferno", "firewall": "inferno"}
   }
 }

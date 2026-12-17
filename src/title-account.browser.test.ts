@@ -31,7 +31,7 @@ function part(): Part {
 
 function screen(): Screen {
   const named = { button: part(), browser: part(), email: part(), line: part(), note: part() };
-  const parts: TitleAccountParts = { root: { dataset: {}, classList: { add: (): void => undefined, remove: (): void => undefined } }, method: part(), name: part(), ...named };
+  const parts: TitleAccountParts = { root: { dataset: {}, classList: { add: (): void => undefined, remove: (): void => undefined } }, method: part(), name: part(), everywhere: part(), ...named };
   const timers: FakeTimers = createFakeTimers(createFakeClock());
   return { parts: named, timers, view: createTitleAccount(parts, timers.timers) };
 }

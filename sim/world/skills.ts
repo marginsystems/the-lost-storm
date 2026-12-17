@@ -17,7 +17,7 @@ import { refreshHero } from './character.ts';
 import { firePowers, leftBehind } from '../powers.ts';
 import { effectiveAttackSpeed } from '../stats.ts';
 import { widenedSkill } from '../widen.ts';
-import { openArea, placeArea, timeScaleAt } from './areas.ts';
+import { holdsArea, openArea, placeArea, timeScaleAt } from './areas.ts';
 import { placeHazard, placeMarks } from './hazards.ts';
 import { raiseFallen } from './revive.ts';
 import { mendAllies } from './heal.ts';
@@ -456,7 +456,7 @@ function stepChannel(world: World, actor: Actor, action: ActionState): void {
       return;
     }
     action.timeLeft += channelInterval(actor, action.skill, hold.interval);
-    resolveImpact(world, actor, action, action.skill);
+    if (!holdsArea(world, actor, action.skill)) resolveImpact(world, actor, action, action.skill);
     if (actor.kind === 'player' && firePowers(world, actor, { on: 'pulse', skill: action.skill, target: null, at: actor.pos })) refreshHero(world, actor);
   }
 }

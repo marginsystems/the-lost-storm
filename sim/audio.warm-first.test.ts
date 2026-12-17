@@ -18,15 +18,15 @@ function soundsOf(table: CueTable, key: string): readonly string[] {
   return (table.get(key) ?? []).map((cue: { readonly sound: string }): string => cue.sound);
 }
 
-void test('a held Firewall warms its own cast and every sound of the wall it lays', (): void => {
-  const ids: readonly string[] = skillSoundIds(audio, content.skills, [skill('firewall')]);
-  const wanted: readonly string[] = [...soundsOf(audio.skillStart, 'firewall'), ...soundsOf(audio.areaStart, 'firewall_segment'), ...soundsOf(audio.areaPulse, 'firewall_segment'), ...soundsOf(audio.areaEnd, 'firewall_segment')];
+void test('Ember Swift warms its own cast and every sound of the wall it lays', (): void => {
+  const ids: readonly string[] = skillSoundIds(audio, content.skills, [skill('ember_swift')]);
+  const wanted: readonly string[] = [...soundsOf(audio.skillStart, 'ember_swift'), ...soundsOf(audio.areaStart, 'firewall_segment'), ...soundsOf(audio.areaPulse, 'firewall_segment'), ...soundsOf(audio.areaEnd, 'firewall_segment')];
   assert.ok(wanted.length > 0);
   for (const sound of wanted) assert.ok(ids.includes(sound), sound);
 });
 
 void test('every skill on a fire bar has its start sound warmed', (): void => {
-  const bar: readonly SkillDef[] = ['ember_swift', 'fire_burst', 'firewall', 'flashover'].map(skill);
+  const bar: readonly SkillDef[] = ['ember_swift', 'fire_burst', 'inferno', 'flashover'].map(skill);
   const ids: readonly string[] = skillSoundIds(audio, content.skills, bar);
   for (const held of bar) {
     for (const sound of soundsOf(audio.skillStart, held.id)) assert.ok(ids.includes(sound), `${held.id} ${sound}`);
@@ -35,7 +35,7 @@ void test('every skill on a fire bar has its start sound warmed', (): void => {
 
 void test('an empty bar warms nothing, and one skill never pulls in the sounds of every skill', (): void => {
   assert.deepEqual(skillSoundIds(audio, content.skills, []), []);
-  const one: readonly string[] = skillSoundIds(audio, content.skills, [skill('firewall')]);
+  const one: readonly string[] = skillSoundIds(audio, content.skills, [skill('inferno')]);
   const everything: Set<string> = new Set<string>();
   for (const table of [audio.skillStart, audio.skillHit, audio.skillImpact, audio.areaStart, audio.areaPulse, audio.areaEnd]) {
     for (const list of table.values()) for (const cue of list) everything.add(cue.sound);

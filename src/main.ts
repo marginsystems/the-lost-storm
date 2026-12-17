@@ -63,7 +63,7 @@ import type { Command, GroundItem, ItemInstance, PlayerState, World, WorldEvent 
 import { voiceAudible } from './audio/settings.ts';
 import { audibleAssetBase } from './audio/dev-sound.ts';
 import { pagePlay } from './backend/browser.ts';
-import { watchElsewhere } from './hud/elsewhere-card.ts';
+import { notYouFor, watchElsewhere } from './hud/elsewhere-card.ts';
 import type { Elsewhere } from './hud/elsewhere-card.ts';
 import { type Hideout, playerHooks, startHideout } from './hideout/hideout.ts';
 import type { MapCharacter } from './minimap/marks.ts';
@@ -604,7 +604,7 @@ async function start(): Promise<void> {
   };
   window.addEventListener('resize', (): void => stage.resize());
   window.addEventListener('beforeunload', saveNow);
-  const elsewhere: Elsewhere = watchElsewhere(element('hud', HTMLDivElement), pagePlay(), reloadPage, backend);
+  const elsewhere: Elsewhere = watchElsewhere(element('hud', HTMLDivElement), pagePlay(), reloadPage, backend, notYouFor(account));
   const firstAim: GroundSpot = duelWatch?.aim(0) ?? world.player.pos;
   camera.snap(firstAim.x, firstAim.z, standLift(world.zone, world.content.props, firstAim.x, firstAim.z));
   const keeper: FrameKeeper = keepFrames({

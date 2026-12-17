@@ -333,6 +333,12 @@ export function combatProblems(content: Content): string[] {
       need(burst !== undefined && burst.delivery.type === 'nova', `skill ${used.id} flares with ${used.flare.burst}, which is not a nova`);
     }
     if (used.delivery.type === 'area' && used.delivery.slam !== null) need(content.skills.has(used.delivery.slam), `skill ${used.id} slams with unknown skill ${used.delivery.slam}`);
+    if (used.delivery.type === 'area' && used.delivery.hold !== undefined) {
+      need(used.press?.type === 'channel', `skill ${used.id} holds its area open, so it must be channelled`);
+      const release: string | null = used.delivery.hold.release;
+      const burst: SkillDef | undefined = release === null ? undefined : content.skills.get(release);
+      if (release !== null) need(burst !== undefined && burst.delivery.type === 'nova', `skill ${used.id} releases with ${release}, which is not a nova`);
+    }
     if (used.delivery.type === 'area' && used.delivery.kindle !== undefined) {
       const burst: SkillDef | undefined = content.skills.get(used.delivery.kindle.burst);
       need(burst !== undefined && burst.delivery.type === 'nova', `skill ${used.id} kindles with ${used.delivery.kindle.burst}, which is not a nova`);

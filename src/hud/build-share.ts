@@ -200,6 +200,15 @@ function readText(reader: ByteReader): string | null {
   }
 }
 
+function skillHashIndex(content: Content, width: number): Map<number, string | null> {
+  const index: Map<number, string | null> = hashIndex(content.skills.keys(), width);
+  for (const [old, now] of content.chart.retired.skills) {
+    const hash: number = shareHash(old, width);
+    if (!index.has(hash) && content.skills.has(now)) index.set(hash, now);
+  }
+  return index;
+}
+
 function decodeCompact(content: Content, encoded: string): SharedBuild | null {
   const bytes: Uint8Array | null = base64UrlToBytes(encoded);
   if (bytes === null) return null;
@@ -215,7 +224,7 @@ function decodeCompact(content: Content, encoded: string): SharedBuild | null {
   const barLength: number | null = readByte(reader);
   const mask: number | null = readByte(reader);
   if (level < 1 || hero === null || hero === '' || name === null || barLength === null || mask === null || barLength > BUILD_SHARE.maxSkills) return null;
-  const skillIndex: Map<number, string | null> = hashIndex(content.skills.keys(), width);
+  const skillIndex: Map<number, string | null> = skillHashIndex(content, width);
   const bar: (string | null)[] = [];
   for (let slot: number = 0; slot < barLength; slot += 1) {
     if ((mask & (1 << slot)) === 0) {
@@ -265,8 +274,9 @@ function decodeLegacy(content: Content, encoded: string): SharedBuild | null {
     allocated.push(entry);
   }
   const bar: (string | null)[] = rawBar.slice(0, BUILD_SHARE.maxSkills).map((entry: unknown): string | null => {
-    if (typeof entry !== 'string' || !content.skills.has(entry)) return null;
-    return entry;
+    if (typeof entry !== 'string') return null;
+    const id: string = content.chart.retired.skills.get(entry) ?? entry;
+    return content.skills.has(id) ? id : null;
   });
   return { name: cleanName(parsed['n']), hero, level: Math.min(BUILD_SHARE.maxLevel, Math.round(level)), allocated, bar };
 }

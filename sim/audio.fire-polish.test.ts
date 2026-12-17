@@ -16,7 +16,7 @@ function soundsOf(list: readonly WeaponCue[] | undefined): string[] {
 void test('fire skills use dedicated windup, wall, flare, surge and slam cues without starving each other on fire_ignite', (): void => {
   assert.deepEqual(soundsOf(audio.skillStart.get('fire_burst')), ['fire_burst_ignite']);
   assert.deepEqual(soundsOf(audio.skillStart.get('bellows')), ['bellows_inhale']);
-  assert.deepEqual(soundsOf(audio.skillStart.get('firewall')), ['firewall_rise']);
+  assert.ok(soundsOf(audio.skillStart.get('inferno')).includes('banked_fire_rise'));
   assert.deepEqual(soundsOf(audio.areaStart.get('firewall_segment')), ['firewall_rise']);
   assert.deepEqual(soundsOf(audio.skillImpact.get('flashover_burst')), ['flashover_burst']);
   assert.ok(soundsOf(audio.skillHit.get('firewall_slam')).includes('firewall_flare'));

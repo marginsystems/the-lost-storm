@@ -67,7 +67,7 @@
   "levelCooldown": {
     "recoveryPerLevel": 0.025,
     "requiresAny": ["stone_thunderclap", "stone_banked_fire", "stone_fire_burst"],
-    "skills": ["thunderclap", "thunderclap_gathered", "thunderclap_standing", "bellows", "held_breath", "banked_fire", "flashover", "fire_burst", "firewall", "ember_swift", "dodge_roll_flicker"]
+    "skills": ["thunderclap", "thunderclap_gathered", "thunderclap_standing", "bellows", "held_breath", "banked_fire", "flashover", "fire_burst", "inferno", "ember_swift", "dodge_roll_flicker"]
   },
   "skillBook": [
     {"skill": "cleave", "level": 1},

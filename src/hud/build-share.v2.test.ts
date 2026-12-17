@@ -13,7 +13,7 @@ function fullBuild(content: Content): SharedBuild {
     hero: 'wight_woman',
     level: 60,
     allocated: content.skillTree.slice(0, 119).map((node: SkillTreeNodeDef): string => node.id),
-    bar: ['fire_burst', null, 'flashover', 'firewall', null, 'bellows', null, null],
+    bar: ['fire_burst', null, 'flashover', 'inferno', null, 'bellows', null, null],
   };
 }
 

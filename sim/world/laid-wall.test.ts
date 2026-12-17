@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { faceAt } from '../../test/facing-support.ts';
 import { must } from '../../test/support.ts';
-import { run, shapeArena } from '../../test/shape-support.ts';
+import { run, shapeArena, shapeSkill } from '../../test/shape-support.ts';
 import { loadContent } from '../content/content.ts';
 import type { SkillTrail } from '../content/combat-types.ts';
 import type { Content, SkillDef } from '../content/types.ts';
@@ -17,13 +17,13 @@ import type { AreaState, World } from './types.ts';
 
 const content: Content = loadContent();
 const DT: number = 1 / 60;
-const FIREWALL: SkillDef = must(content.skills.get('firewall'), 'firewall');
-const TRAIL: SkillTrail = must(FIREWALL.trail ?? undefined, 'firewall trail');
+const WALL: SkillDef = shapeSkill('test_wall');
+const TRAIL: SkillTrail = must(WALL.trail ?? undefined, 'wall trail');
 
 function caster(): World {
   const world: World = shapeArena([]);
-  world.player.learned.push('firewall');
-  world.player.bar = ['firewall', null, null, null, null, null];
+  world.player.learned.push(WALL.id);
+  world.player.bar = [WALL.id, null, null, null, null, null];
   refreshPlayer(world);
   world.player.mana = world.player.stats.maxMana;
   faceAt(world.player, ahead(world, 4, 0));
@@ -36,7 +36,7 @@ function ahead(world: World, forward: number, side: number): Vec2 {
 
 function tap(world: World, aim: Vec2): void {
   world.player.mana = world.player.stats.maxMana;
-  world.player.cooldowns['firewall'] = 0;
+  world.player.cooldowns[WALL.id] = 0;
   stepWorld(world, [{ type: 'skill', slot: 0, aim, targetId: null }], DT);
   run(world, 0.3);
 }
@@ -46,15 +46,15 @@ function pieces(world: World): AreaState[] {
 }
 
 function walls(world: World): AreaState[] {
-  return pieces(world).filter((area: AreaState): boolean => area.laidBy === FIREWALL.id);
+  return pieces(world).filter((area: AreaState): boolean => area.laidBy === WALL.id);
 }
 
 function ends(area: AreaState): readonly Vec2[] {
   return [area.pos, { x: area.pos.x + area.toward.x * area.reach, z: area.pos.z + area.toward.z * area.reach }];
 }
 
-void test('Firewall is one press that lays its wall across the aim, not a held stroke', (): void => {
-  assert.equal(FIREWALL.press, null);
+void test('a wall laid across the aim is one press, not a held stroke', (): void => {
+  assert.equal(WALL.press, null);
   assert.equal(TRAIL.from, 'across');
   const segment: SkillDef = must(content.skills.get(TRAIL.skill), TRAIL.skill);
   assert.ok(segment.delivery.type === 'area' && segment.delivery.blocks);
@@ -90,7 +90,7 @@ void test('an aim past the reach or past solid ground raises the wall at the las
 void test('the caster is free again almost at once', (): void => {
   const world: World = caster();
   stepWorld(world, [{ type: 'skill', slot: 0, aim: ahead(world, 4, 0), targetId: null }], DT);
-  run(world, FIREWALL.windup + FIREWALL.recovery + 0.05);
+  run(world, WALL.windup + WALL.recovery + 0.05);
   assert.equal(world.player.action, null);
 });
 
@@ -119,10 +119,10 @@ void test('a wall goes up within a moment of the press even while running the ot
     steps += 1;
   }
   assert.ok(pieces(world).length > 0);
-  assert.ok(steps * DT <= FIREWALL.windup + 0.25, `${steps * DT} s`);
+  assert.ok(steps * DT <= WALL.windup + 0.25, `${steps * DT} s`);
 });
 
-void test('a Firewall press never puts out the wall Ember Swift left behind', (): void => {
+void test('a wall laid across the aim never puts out the wall Ember Swift left behind', (): void => {
   const world: World = caster();
   const piece: SkillDef = must(content.skills.get(TRAIL.skill), TRAIL.skill);
   for (let index: number = 0; index < 10; index += 1) placeArea(world, offenceOf(world.player), piece, ahead(world, -2 - index, -6), { x: -1, z: 0 }, 1);

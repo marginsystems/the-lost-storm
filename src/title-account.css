@@ -429,6 +429,29 @@
   transform: none;
 }
 
+.title-account[data-everywhere='on'] .title-account-line {
+  align-self: start;
+}
+
+.title-card .title-account button.title-everywhere {
+  grid-area: 1 / 1;
+  align-self: end;
+  height: 28px;
+  margin: 0;
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 28px;
+  border-radius: 4px;
+  transform: none;
+}
+
+.title-card .title-account button.title-everywhere:not(:disabled):hover,
+.title-card .title-account button.title-everywhere:focus-visible {
+  color: rgba(239, 230, 214, 0.9);
+  background: rgba(255, 255, 255, 0.06);
+  transform: none;
+}
+
 .title-account-note {
   grid-area: 3 / 1;
   display: block;

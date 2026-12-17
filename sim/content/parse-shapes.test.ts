@@ -17,7 +17,7 @@ void test('each new delivery reads from data with its own fields', (): void => {
 void test('an area may burn hotter with every pulse, up to a cap, and only an area that pulses may', (): void => {
   const banked = shapeDelivery('area', { range: 0, radius: 4, duration: 6, pulse: 1, pull: 0, slow: 1, anchor: 'caster', stoke: { perPulse: 0.2, max: 1 } }, 'x');
   assert.ok(banked.type === 'area');
-  assert.deepEqual(banked.stoke, { perPulse: 0.2, max: 1 });
+  assert.deepEqual(banked.stoke, { perPulse: 0.2, max: 1, grow: 0 });
   assert.throws((): unknown => shapeDelivery('area', { range: 0, radius: 4, duration: 6, pulse: 0, pull: 0, slow: 1, anchor: 'caster', stoke: { perPulse: 0.2, max: 1 } }, 'x'), ContentError);
   assert.throws((): unknown => shapeDelivery('area', { range: 0, radius: 4, duration: 6, pulse: 1, pull: 0, slow: 1, anchor: 'caster', stoke: { perPulse: 0, max: 1 } }, 'x'), ContentError);
 });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { faceAt } from '../../test/facing-support.ts';
 import { must } from '../../test/support.ts';
-import { run, shapeArena } from '../../test/shape-support.ts';
+import { run, shapeArena, shapeSkill } from '../../test/shape-support.ts';
 import { loadContent } from '../content/content.ts';
 import type { AreaKindle } from '../content/shape-types.ts';
 import type { Content, SkillDef } from '../content/types.ts';
@@ -14,8 +14,8 @@ import type { World, WorldEvent } from './types.ts';
 
 const content: Content = loadContent();
 const DT: number = 1 / 60;
-const FIREWALL: SkillDef = must(content.skills.get('firewall'), 'firewall');
-const PIECE: SkillDef = must(content.skills.get(must(FIREWALL.trail ?? undefined, 'trail').skill), 'wall piece');
+const WALL: SkillDef = shapeSkill('test_wall');
+const PIECE: SkillDef = must(content.skills.get(must(WALL.trail ?? undefined, 'trail').skill), 'wall piece');
 const KINDLE: AreaKindle = must(PIECE.delivery.type === 'area' ? PIECE.delivery.kindle : undefined, 'kindle');
 
 function caster(skills: readonly string[]): World {
@@ -48,7 +48,7 @@ void test('a Firewall piece kindles what crosses it', (): void => {
 });
 
 void test('a projectile you send through your wall burns hotter and the wall erupts where it crossed', (): void => {
-  const world: World = caster(['firewall', 'flashover']);
+  const world: World = caster([WALL.id, 'flashover']);
   const wallAt: Vec2 = ahead(world, 4, 0);
   press(world, 0, wallAt, 0.3);
   const events: WorldEvent[] = [];
@@ -68,16 +68,16 @@ void test('a projectile you send through your wall burns hotter and the wall eru
 });
 
 void test('a slam that lands on your wall makes it erupt, one that lands away does not', (): void => {
-  const on: World = caster(['firewall', 'bellows']);
+  const on: World = caster([WALL.id, 'bellows']);
   press(on, 0, ahead(on, 5, 0), 0.3);
   assert.ok(bursts(press(on, 1, ahead(on, 5, 0), 0.4)).length > 0);
-  const away: World = caster(['firewall', 'bellows']);
+  const away: World = caster([WALL.id, 'bellows']);
   press(away, 0, ahead(away, 0, -6), 0.3);
   assert.equal(bursts(press(away, 1, ahead(away, 0, 6), 0.4)).length, 0);
 });
 
 void test('a projectile kindles once however many walls it flies through', (): void => {
-  const world: World = caster(['firewall', 'flashover']);
+  const world: World = caster([WALL.id, 'flashover']);
   press(world, 0, ahead(world, 3, 0), 0.3);
   press(world, 0, ahead(world, 5, 0), 0.3);
   press(world, 0, ahead(world, 7, 0), 0.3);
@@ -93,7 +93,7 @@ void test('a projectile kindles once however many walls it flies through', (): v
 });
 
 void test('a slam over a whole wall erupts it in a few places, not under every piece', (): void => {
-  const world: World = caster(['firewall', 'bellows']);
+  const world: World = caster([WALL.id, 'bellows']);
   press(world, 0, ahead(world, 5, 0), 0.3);
   const erupted: Vec2[] = bursts(press(world, 1, ahead(world, 5, 0), 0.4));
   assert.ok(erupted.length > 0 && erupted.length <= 3, `${erupted.length}`);

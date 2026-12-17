@@ -1,7 +1,7 @@
 import { conditions } from './parse-conditions.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, flag, fraction, nonNegative, positive, share, text, textList } from './read.ts';
-import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, BurnKind, ChainDelivery, AreaAnchor, AreaAura, AreaDelivery, AreaExposure, AreaKindle, AreaStoke, AreaWade, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
+import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, BurnKind, ChainDelivery, AreaAnchor, AreaAura, AreaDelivery, AreaExposure, AreaHold, AreaKindle, AreaStoke, AreaWade, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
 import { AREA_ANCHORS, BURN_KINDS } from './shape-types.ts';
 import { skillMod, skillTarget, statMod } from './parse-mods.ts';
 import type { Content, LevelCooldown, SkillBinding, SkillDef, SkillTreeNodeDef } from './types.ts';
@@ -23,7 +23,12 @@ function whole(source: Fields, key: string, where: string): number {
 
 function stokeOf(value: unknown, where: string): AreaStoke {
   const source: Fields = fields(value, where);
-  return { perPulse: positive(source, 'perPulse', where), max: positive(source, 'max', where) };
+  return { perPulse: positive(source, 'perPulse', where), max: positive(source, 'max', where), grow: source['grow'] === undefined ? 0 : nonNegative(source, 'grow', where) };
+}
+
+function holdOf(value: unknown, where: string): AreaHold {
+  const source: Fields = fields(value, where);
+  return { release: source['release'] === undefined ? null : text(source, 'release', where), least: source['least'] === undefined ? 0 : share(source, 'least', where) };
 }
 
 function exposure(value: unknown, where: string): AreaExposure {
@@ -80,6 +85,9 @@ function area(source: Fields, where: string): AreaDelivery {
   if (aura !== null && anchor !== 'caster') throw new ContentError(`${where}.aura`, 'expected an aura to stand around its caster');
   const wade: AreaWade | null = source['wade'] === undefined ? null : wadeOf(source['wade'], `${where}.wade`);
   if (wade !== null && anchor !== 'ground') throw new ContentError(`${where}.wade`, 'expected water to wade through to lie on the ground');
+  const hold: AreaHold | null = source['hold'] === undefined ? null : holdOf(source['hold'], `${where}.hold`);
+  if (hold !== null && anchor !== 'caster') throw new ContentError(`${where}.hold`, 'expected a held area to stand around its caster');
+  if (stoke !== null && stoke.grow > 0 && length > 0) throw new ContentError(`${where}.stoke.grow`, 'expected only a round area to grow');
   return {
     type: 'area',
     range: nonNegative(source, 'range', where),
@@ -100,6 +108,7 @@ function area(source: Fields, where: string): AreaDelivery {
     aura,
     ...(wade === null ? {} : { wade }),
     ...(kindle === null ? {} : { kindle }),
+    ...(hold === null ? {} : { hold }),
   };
 }
 

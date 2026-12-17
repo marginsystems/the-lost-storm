@@ -34,7 +34,7 @@ export const GOOGLE_IDENTITY: { readonly script: string; readonly mark: string; 
   markLoaded: 'loaded',
   attempts: 4,
   retryMs: 1500,
-  scope: 'openid profile',
+  scope: 'openid profile email',
   prompt: 'select_account',
 };
 

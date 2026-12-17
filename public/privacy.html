@@ -78,10 +78,10 @@
   <body>
     <main>
       <h1>Privacy</h1>
-      <p class="dated">The Lost Storm, as served at theloststorm.com. Last updated 19 November 2026.</p>
+      <p class="dated">The Lost Storm, as served at theloststorm.com. Last updated 17 December 2026.</p>
 
       <h2>In short</h2>
-      <p>The game keeps your progress so you can come back to it. It has no ads and no third-party analytics or trackers, and nothing about you is sold or shared for marketing. A few services handle data for the parts of the game that need them: Cloudflare delivers the site and runs the bot check for email sign-in, Google handles Google sign-in, Resend delivers sign-in codes by email, and ElevenLabs makes the voice that speaks your character's name. Each is described below. The game also counts a few anonymous milestones, records what happens in your own play so we can see where players get stuck and keep the game fair, and keeps the feedback you choose to send.</p>
+      <p>The game keeps your progress so you can come back to it. It has no ads and no third-party analytics or trackers, and nothing about you is sold or shared for marketing. A few services handle data for the parts of the game that need them: Cloudflare delivers the site and runs the bot check for email sign-in, Google handles Google sign-in, Resend delivers sign-in codes and sign-in notices by email, and ElevenLabs makes the voice that speaks your character's name. Each is described below. The game also counts a few anonymous milestones, records what happens in your own play so we can see where players get stuck and keep the game fair, and keeps the feedback you choose to send.</p>
 
       <h2>If you just play</h2>
       <p>Your progress is saved in your browser's local storage. The first time the game reaches the server it also creates a guest account so the save can be kept there. For a guest account the server stores:</p>
@@ -113,9 +113,10 @@
       <ul>
         <li>your Google account id (a number Google assigns to your account);</li>
         <li>the display name on your Google account, to show who is signed in;</li>
-        <li>a one-way hash of each sign-in session, and the time it started.</li>
+        <li>a one-way hash of each sign-in session, and the time it started;</li>
+        <li>the email address Google confirms for your account, used only to tell you about new sign-ins (see below).</li>
       </ul>
-      <p>The sign-in token Google sends also contains your email address. The server checks the token and does not store the email address, your profile picture or anything else from your Google account. The game asks Google for nothing beyond that basic sign-in.</p>
+      <p>The server does not store your profile picture or anything else from your Google account. The game asks Google for your basic profile and your email address, nothing more.</p>
       <p>When sign-in is offered, the page loads Google's sign-in script from accounts.google.com, and Google handles the sign-in window under its own privacy policy.</p>
 
       <h2>If you sign in with email</h2>
@@ -123,10 +124,13 @@
       <ul>
         <li>Before a code is sent, the page runs Cloudflare Turnstile, a bot check. It loads from challenges.cloudflare.com, and Cloudflare sees your IP address and browser details. The server sends Cloudflare the check's result and your IP address to confirm it.</li>
         <li>The code is sent through Resend, an email delivery service. Resend receives your email address and the code.</li>
-        <li>The server stores a one-way hash of your address as your sign-in identity, and a masked form such as a•••@example.com to show who is signed in. It never stores the full address.</li>
+        <li>The server stores a one-way hash of your address as your sign-in identity, and a masked form such as a•••@example.com to show who is signed in. It also keeps the full address, used only to tell you about new sign-ins (see below).</li>
         <li>The code is stored only as a salted hash, lasts 10 minutes and works once. To limit how many codes one address gets, the server keeps a hash of the address with a count for up to 24 hours.</li>
         <li>The server's logs record your account id and the part of your address after the @, never the full address or the code.</li>
       </ul>
+
+      <h2>New sign-ins and signing out everywhere</h2>
+      <p>When your account is signed in with Google, or in the desktop app approved from a browser, the server emails the address it keeps for you, through Resend, to say how and when. If it was not you, Sign out everywhere under your name on the title screen ends every sign-in of your account on every device except the one you use, and a device that was signed out stops saving and asks to sign in again. The server keeps a one-way hash of each sign-in it ended this way for 90 days, so that device is told why it was signed out.</p>
 
       <h2>Feedback you send</h2>
       <p>The game asks what you think at the end of the beta, and Feedback in the pause menu and on the title screen asks any time. Sending it is optional. The server stores:</p>
@@ -157,7 +161,7 @@
         <li>"Start over" on the title screen clears your progress, here and in the cloud copy.</li>
         <li>"Sign out" ends your session on the server and returns this browser to a new guest account.</li>
         <li>Clearing this site's data in your browser removes everything kept on your device. Your account, save and character stay on the server until you ask for them to be deleted, as below.</li>
-        <li>To have your account deleted from the server, email <a href="mailto:contact@mergestorm.ai">contact@mergestorm.ai</a> with your character name, and the address you signed in with if you used email. The operator deletes it by hand: the account, its sign-in identities and sessions, its save, its character and ladder entries, its items in the ledger with their history, seeds and refusal notes, the records of its play, and the feedback tied to it. You get a reply when it is done.</li>
+        <li>To have your account deleted from the server, email <a href="mailto:contact@mergestorm.ai">contact@mergestorm.ai</a> with your character name, and the address you signed in with if you used email. The operator deletes it by hand: the account, its sign-in identities and sessions, the email address kept for sign-in notices, its save, its character and ladder entries, its items in the ledger with their history, seeds and refusal notes, the records of its play, and the feedback tied to it. You get a reply when it is done.</li>
       </ul>
       <p>The beta may reset every player's progress. A reset deletes every save and every character on the ladder, and keeps accounts, sign-ins and the item ledger's record of items found before it.</p>
 
