@@ -481,15 +481,14 @@ export function createStormEffects(kit: StormKit): StormEffects {
       view.age += dt;
       view.center.x = area.pos.x;
       view.center.z = area.pos.z;
-      const groundY: number = floorUp(area.pos.x, GROUND_LIGHT.height, area.pos.z);
       if (view.light !== null) {
         view.light.show(area.timeLeft > STORM_EFFECTS.areaFadeOut ? heatGlow(view.glow, view.heat) : 0);
-        view.light.mesh.position.set(area.pos.x, groundY, area.pos.z);
+        view.light.mesh.position.set(area.pos.x, floorUp(area.pos.x, GROUND_LIGHT.height, area.pos.z), area.pos.z);
         view.light.step(dt, world.time);
       }
       if (view.pool !== null) {
         view.pool.show(area.timeLeft > STORM_EFFECTS.areaFadeOut ? view.depth : 0);
-        view.pool.mesh.position.set(area.pos.x, groundY, area.pos.z);
+        view.pool.mesh.position.set(area.pos.x, floorUp(area.pos.x, GROUND_LIGHT.height, area.pos.z), area.pos.z);
         view.pool.step(dt, world.time);
       }
       motes(view, area, dt);

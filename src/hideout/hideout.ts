@@ -1,3 +1,6 @@
+import { localEmote, type PlayEmote } from './local-emote.ts';
+import { MAGE_RIG } from '../../sim/mage-looks.ts';
+import { loadedHeroRig } from '../render/character-library.ts';
 import type { Scene } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content } from '../../sim/content/types.ts';
@@ -91,6 +94,7 @@ import { createSpeechBubbles } from './speech-bubbles.ts';
 import { t } from '../../sim/text/translate.ts';
 
 export interface HideoutParts {
+  readonly emote: PlayEmote;
   readonly scene: Scene;
   readonly library: CharacterLibrary;
   readonly content: Content;
@@ -243,6 +247,8 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   const motion: MotionWatch = watchMotion();
   const otherFx: OtherFx = createOtherFx({ scene: parts.scene, content: parts.content, effects: parts.effects, particles: parts.particles, reducedMotion: (): boolean => motion.reduced });
   const fxCapture: FxCaptureState = createFxCaptureState();
+  const gestures = createGestureClips(fetchGestureClip(parts.loader, parts.gate));
+  const perform = localEmote(gestures, parts.emote);
   const others: Others = createOthers({
     scene: parts.scene,
     library: parts.library,
@@ -253,7 +259,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     load: (needs: CharacterNeeds): Promise<void> => loadNeeds(parts.loader, parts.content, parts.dresser, parts.library, needs, parts.gate),
     clock: (): number => performance.now(),
     sight: parts.sight,
-    gestures: createGestureClips(fetchGestureClip(parts.loader, parts.gate)),
+    gestures,
     fx: otherFx,
     particles: parts.particles,
     reducedMotion: (): boolean => motion.reduced,
@@ -384,8 +390,10 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       const movedPos: boolean = lastPos !== null && Math.hypot(world.player.pos.x - lastPos.x, world.player.pos.z - lastPos.z) > EMOTE_BAR.moveThreshold;
       lastPos = { x: world.player.pos.x, z: world.player.pos.z };
       const moving: boolean = movedPos || world.player.intent.type === 'move';
-      emoteBar.frame(inLiveHideout && presenting, Date.now(), moving, world.player.action !== null);
+      const rig = loadedHeroRig(parts.content, parts.library, world.player);
+      emoteBar.frame(inLiveHideout && presenting, Date.now(), moving, world.player.action !== null, rig?.def.id === MAGE_RIG);
       const activeEmote = emoteBar.active();
+      perform(rig, activeEmote);
       const stand: Stand = {
         zone: playing ? world.zone.id : null,
         x: world.player.pos.x,

@@ -1,7 +1,8 @@
 import type { AnimationClip } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clipUrl } from '../../sim/content/clips.ts';
-import { gestureClips } from '../../sim/content/gestures.ts';
+import { MAGE_RIG } from '../../sim/mage-looks.ts';
+import { gestureClips, MAGE_GESTURES } from '../../sim/content/gestures.ts';
 import type { LoadedRig } from './character-library.ts';
 import { loadKeptModel } from './character-library.ts';
 import { fitClip } from './clip-fit.ts';
@@ -35,9 +36,10 @@ export function createGestureClips(fetch: FetchClip, names: readonly string[] = 
   };
   return {
     want(rig: LoadedRig): void {
-      if (rig.def.clipFolder === '') return;
+      const mage: boolean = rig.def.id === MAGE_RIG;
+      if (!mage && rig.def.clipFolder === '') return;
       const slots: Map<string, Slot> = slotsOf(rig);
-      for (const name of names) if (!slots.has(name)) void load(rig, name, slots);
+      for (const name of names) if ((!mage || MAGE_GESTURES.has(name)) && !slots.has(name)) void load(rig, name, slots);
     },
     clip(rig: LoadedRig, name: string): AnimationClip | null {
       const slot: Slot | undefined = byRig.get(rig)?.get(name);
@@ -48,9 +50,10 @@ export function createGestureClips(fetch: FetchClip, names: readonly string[] = 
 
 export function fetchGestureClip(loader: GLTFLoader, gate: TurnGate): FetchClip {
   return async (rig: LoadedRig, name: string): Promise<AnimationClip> => {
-    const gltf: GLTF = await loadKeptModel(loader, clipUrl(rig.def, name), gate);
+    const path: string = rig.def.id === MAGE_RIG ? `models/animations/mage/${name}.glb` : clipUrl(rig.def, name);
+    const gltf: GLTF = await loadKeptModel(loader, path, gate);
     const clip: AnimationClip | undefined = gltf.animations.find((entry: AnimationClip): boolean => entry.name === name);
-    if (clip === undefined) throw new Error(`Gesture clip "${name}" is not in ${clipUrl(rig.def, name)}`);
+    if (clip === undefined) throw new Error(`Gesture clip "${name}" is not in ${path}`);
     return fitClip(clip, gltf.scene, rig.template);
   };
 }

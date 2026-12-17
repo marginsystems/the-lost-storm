@@ -3,6 +3,9 @@
  "name": "Português (Brasil)",
  "credit": "Machine translation, not yet reviewed by a native speaker",
  "ui": {
+  "Wave": "Acenar",
+  "Take a bow": "Reverência",
+  "Dance": "Dançar",
   "Menu": "Menu",
   "Back to the game": "Voltar ao jogo",
   "Settings": "Configurações",

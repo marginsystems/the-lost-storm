@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { must } from '../../test/support.ts';
 import { clipUrl } from './clips.ts';
 import { loadContent } from './content.ts';
-import { gestureClips } from './gestures.ts';
+import { gestureClips, MAGE_GESTURES } from './gestures.ts';
 import { fields, items, text } from './read.ts';
 import type { Fields } from './read.ts';
 import type { Content, HeroDef, RigDef } from './types.ts';
@@ -30,6 +30,19 @@ void test('every hero body with a clip folder can play every gesture: each clip 
     const animations: readonly unknown[] = items(glbJson(path)['animations'], path);
     assert.equal(animations.length, 1, path);
     assert.ok(path.endsWith(`/${text(fields(animations[0], path), 'name', path)}.glb`), path);
+  }
+});
+
+void test('every mage emote has a matching animation for her skeleton', (): void => {
+  for (const name of MAGE_GESTURES) {
+    const path: string = `public/models/animations/mage/${name}.glb`;
+    const json: Fields = glbJson(path);
+    const animations = items(json['animations'], path);
+    assert.equal(animations.length, 1);
+    const clip: Fields = fields(animations[0], path);
+    assert.equal(clip['name'], name);
+    assert.ok(items(clip['channels'], path).length > 0);
+    assert.ok(items(json['nodes'], path).some((entry: unknown): boolean => fields(entry, path)['name'] === 'DEF-spine'));
   }
 });
 

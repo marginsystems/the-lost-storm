@@ -3,6 +3,9 @@
  "name": "Русский",
  "credit": "Machine translation, not yet reviewed by a native speaker",
  "ui": {
+  "Wave": "Помахать",
+  "Take a bow": "Поклон",
+  "Dance": "Танец",
   "Menu": "Меню",
   "Back to the game": "Вернуться в игру",
   "Settings": "Настройки",

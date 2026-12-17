@@ -1,6 +1,6 @@
 import { standHeight } from '../../sim/nav/climb.ts';
 import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
-import type { Box3, Object3D, Scene } from 'three';
+import type { AnimationClip, Box3, Object3D, Scene } from 'three';
 import { Color } from 'three';
 import type { Content, EmpowerLook, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
 import { browserPacer, PACED_WORK, workPaced, type CostLimit, type FramePacer } from './paced-work.ts';
@@ -104,6 +104,7 @@ export interface Actors {
   heightOf(actorId: number): number;
   headRiseOf(actorId: number, dt: number): number;
   boundsOf(actorId: number, out: Box3): boolean;
+  emote(this: void, once: AnimationClip | null, hold: AnimationClip | null): void;
   hero(): Object3D;
   standIns(zone: ZoneDef): Object3D[];
   raise(world: World): Promise<void>;
@@ -357,9 +358,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   };
 
   return {
-    hero(): Object3D {
-      return playerView.rig.root;
-    },
+    emote: (once: AnimationClip | null, hold: AnimationClip | null): void => playerView.gesture(once, hold),
+    hero: (): Object3D => playerView.rig.root,
     standIns(zone: ZoneDef): Object3D[] {
       bodies = zoneBodies(content, zone);
       spareRound += 1;

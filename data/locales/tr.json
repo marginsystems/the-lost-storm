@@ -3,6 +3,9 @@
  "name": "Türkçe",
  "credit": "Machine translation, not yet reviewed by a native speaker",
  "ui": {
+  "Wave": "El salla",
+  "Take a bow": "Selam ver",
+  "Dance": "Dans et",
   "Menu": "Menü",
   "Back to the game": "Oyuna dön",
   "Settings": "Ayarlar",

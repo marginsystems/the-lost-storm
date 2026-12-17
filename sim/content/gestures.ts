@@ -65,6 +65,8 @@ export function gestureOf(id: unknown, gestures: Gestures = GESTURES): GestureDe
   return typeof id === 'string' ? (gestures.gestures.get(id) ?? null) : null;
 }
 
+export const MAGE_GESTURES: ReadonlySet<string> = new Set<string>(['High_Wave', 'Court_Bow', 'Festival_Step', 'Yes', 'Idle_No_Loop', 'Idle_Rail_Call']);
+
 export function gestureClips(gestures: Gestures = GESTURES): string[] {
   const named: string[] = [...gestures.gestures.values()].map((gesture: GestureDef): string => gesture.clip);
   for (const posture of gestures.postures.values()) named.push(posture.enter, posture.exit);
