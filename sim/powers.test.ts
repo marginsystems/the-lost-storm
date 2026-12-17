@@ -55,12 +55,12 @@ void test('worn powers come from equipped items only', (): void => {
   );
 });
 
-void test('a fourth Legendary would pass the limit, but swapping one in its own slot would not', (): void => {
+void test('three Legendaries leave room for a fourth, and swapping one in its own slot never passes the limit', (): void => {
   const world: World = hero();
   wear(world, 'wirethread_gloves');
   wear(world, 'lantern_of_second_sounds');
   wear(world, 'crown_of_the_struck_hour');
-  assert.ok(wouldPassLimit(content, world.player.equipped, item('the_millwheel', 90)));
+  assert.ok(!wouldPassLimit(content, world.player.equipped, item('the_millwheel', 90)));
   assert.ok(!wouldPassLimit(content, world.player.equipped, item('grinders_bracers', 91)));
   assert.ok(!wouldPassLimit(content, world.player.equipped, must(generateItem(content, createRng(3), 92, 5, 'stormsteel_sword', 'rare'), 'sword')));
 });

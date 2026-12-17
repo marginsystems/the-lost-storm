@@ -76,7 +76,7 @@ void test('a banked free start over returns every point for no gold once, and th
   assert.equal(world.player.allocated.length, 2);
 });
 
-void test('a fourth Legendary stays in the bag with a notice, and the three worn stay on', (): void => {
+void test('a seventh Legendary stays in the bag with a notice, and the six worn stay on', (): void => {
   const world: World = armed(worldIn(content, 'hall_of_time', 1));
   const roll = (base: string): ItemInstance => {
     const made: ItemInstance | null = generateItem(content, createRng(world.nextItemUid), world.nextItemUid, 5, base, null);
@@ -85,14 +85,16 @@ void test('a fourth Legendary stays in the bag with a notice, and the three worn
     return made;
   };
   world.player.inventory = world.player.inventory.map((): null => null);
-  ['wirethread_gloves', 'lantern_of_second_sounds', 'crown_of_the_struck_hour', 'the_millwheel'].forEach((base: string, index: number): void => {
+  const worn: readonly string[] = ['wirethread_gloves', 'lantern_of_second_sounds', 'crown_of_the_struck_hour', 'hillfall', 'cairnheart_plate', 'mist_treader_boots'];
+  [...worn, 'gyre_stitched_breeches'].forEach((base: string, index: number): void => {
     world.player.inventory[index] = roll(base);
   });
-  for (const index of [0, 1, 2]) send(world, { type: 'equip', inventoryIndex: index });
-  const events: WorldEvent[] = send(world, { type: 'equip', inventoryIndex: 3 });
+  for (const index of worn.keys()) send(world, { type: 'equip', inventoryIndex: index });
+  const events: WorldEvent[] = send(world, { type: 'equip', inventoryIndex: worn.length });
   assert.ok(events.some((event: WorldEvent): boolean => event.type === 'notice' && event.reason === 'legendary_limit'));
-  assert.equal(world.player.inventory[3]?.base, 'the_millwheel');
-  assert.deepEqual([world.player.equipped.hands?.base, world.player.equipped.charm?.base, world.player.equipped.head?.base], ['wirethread_gloves', 'lantern_of_second_sounds', 'crown_of_the_struck_hour']);
+  assert.equal(world.player.inventory[worn.length]?.base, 'gyre_stitched_breeches');
+  assert.deepEqual([world.player.equipped.hands?.base, world.player.equipped.charm?.base, world.player.equipped.head?.base, world.player.equipped.weapon?.base, world.player.equipped.chest?.base, world.player.equipped.feet?.base], worn);
+  assert.equal(world.player.equipped.legs?.rarity === 'stormtouched', false);
 });
 
 void test('a dropped item lies at the hero feet and a pickup puts it back in the bag', (): void => {

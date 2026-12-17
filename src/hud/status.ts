@@ -24,7 +24,7 @@ const NOTICE_TEXT: Readonly<Record<NoticeReason, string>> = {
   mana_full: key('Mana is already full'),
   no_gold: key('Not enough gold'),
   stash_full: key('Stash is full'),
-  legendary_limit: key('Three Legendary items are already worn'),
+  legendary_limit: key('No more Legendary items can be worn at once'),
   portal_town: key('No way opens from here'),
   portal_boss: key('The fight holds the way shut'),
   unidentified: key('It has to be identified before it can be worn'),
