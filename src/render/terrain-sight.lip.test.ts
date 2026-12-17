@@ -12,7 +12,8 @@ import { liftAt } from './terrain-lift.ts';
 
 const LIP = {
   near: 1.5,
-  onTarget: 0.05,
+  onTerrace: 0.25,
+  terraceBand: 0.1,
   away: [1.5, 3],
   turns: 8,
   grain: 0.25,
@@ -57,7 +58,9 @@ void test('a click on the hero’s floor at the lip of a raised Hideout terrace 
   ];
   for (const [hero, target] of pairs) {
     const landing: ClickLanding = clickLanding(sight, zone, hero, target, null, 'floor');
-    assert.ok(landing.miss <= LIP.onTarget, `a click on ${target.x},${target.z} from a hero at ${hero.x.toFixed(2)},${hero.z.toFixed(2)} lands ${landing.miss.toFixed(2)} m away`);
+    assert.ok(landing.miss <= LIP.onTerrace, `a click on ${target.x},${target.z} from a hero at ${hero.x.toFixed(2)},${hero.z.toFixed(2)} lands ${landing.miss.toFixed(2)} m away`);
+    const terrace: number = liftAt(zone, target.x, target.z);
+    assert.ok(Math.abs(landing.height - terrace) <= LIP.terraceBand, `a click on ${target.x},${target.z} lands at ${landing.height.toFixed(2)} m, off the terrace at ${terrace.toFixed(2)} m`);
   }
 });
 

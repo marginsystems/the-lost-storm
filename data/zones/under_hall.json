@@ -491,7 +491,6 @@
     {"prop":"wide_stair","x":30,"z":112,"y":-0.9,"rotationDegrees":0},
     {"prop":"wide_stair","x":70,"z":131,"y":-0.9,"rotationDegrees":90},
     {"prop":"wide_stair","x":74,"z":131,"y":-0.9,"rotationDegrees":90},
-    {"prop":"cave_boulder_moss_c","x":72.6,"z":134.9,"y":0,"rotationDegrees":40},
     {"prop":"wide_stair","x":108,"z":128,"y":-0.9,"rotationDegrees":90},
     {"prop":"wide_stair","x":112,"z":128,"y":-0.9,"rotationDegrees":90},
     {"prop":"wide_stair","x":140,"z":132,"y":-0.9,"rotationDegrees":0},

@@ -202,6 +202,7 @@ export interface FloorSpot {
 
 export interface ClickLanding {
   readonly miss: number;
+  readonly height: number;
   readonly windowed: boolean;
   readonly nearer: boolean;
 }
@@ -230,7 +231,7 @@ export function clickLanding(sight: TerrainSight, zone: ZoneDef, hero: FloorSpot
   const isFloor: FloorTest = clickFloor(zone);
   const hit: Vector3 | null = rule === 'floor' ? rayToFloor(clickRay, heightOf, isFloor, landed, through) : rayToSurface(clickRay, heightOf, landed, through);
   const nearer: boolean = hit !== null && isFloor(hit.x, hit.y, hit.z) && hit.distanceTo(eye) < Math.hypot(target.x - eye.x, floor - eye.y, target.z - eye.z);
-  return { miss: hit === null ? Number.POSITIVE_INFINITY : Math.hypot(hit.x - target.x, hit.z - target.z), windowed: through !== null, nearer };
+  return { miss: hit === null ? Number.POSITIVE_INFINITY : Math.hypot(hit.x - target.x, hit.z - target.z), height: hit === null ? Number.NaN : hit.y, windowed: through !== null, nearer };
 }
 
 export function clickMiss(sight: TerrainSight, zone: ZoneDef, x: number, z: number, window: boolean, rule: ClickRule = 'floor'): number {
