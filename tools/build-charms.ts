@@ -24,26 +24,27 @@ const BUILD = {
   hairRegion: 'hair',
   near: 0.32,
   side: 0.2,
-  mageSide: 0.092,
+  mageSide: 0.068,
+  mageGarmentCeiling: 0.068,
   forward: 0.012,
-  mageForward: 0.004,
+  mageForward: 0.001,
   frontBelow: 0.07,
   frontBelowMan: 0.045,
-  frontBelowMage: 0.062,
-  magePendantScale: 0.56,
-  mageCordRadius: 0.0012,
-  mageBailClearance: 0.009,
+  frontBelowMage: 0.052,
+  magePendantScale: 0.5,
+  mageCordRadius: 0.001,
+  mageBailClearance: 0.0085,
   ceiling: 0.12,
   collarReach: 0.15,
-  mageCollarReach: 0.082,
+  mageCollarReach: 0.046,
   collarWindow: 10,
   collarBand: 0.01,
   skinMargin: 0.012,
-  mageSkinMargin: 0.006,
+  mageSkinMargin: 0.002,
   headCeiling: 0.05,
   neckTo: 0.03,
   outside: 0.006,
-  mageOutside: 0.003,
+  mageOutside: 0.0012,
   frontFrom: 80,
   samples: 120,
   smoothing: 7,
@@ -215,6 +216,7 @@ async function fittings(io: NodeIO, data: FrameData, neck: Vector3, headNode: No
   const skin: Weighted[] = weightedOf(headNode);
   const side: number = data.frame === 'mage' ? BUILD.mageSide : BUILD.side;
   const near = (point: Vector3): boolean => point.y > neck.y - BUILD.near && Math.abs(point.x - neck.x) < side;
+  const garmentNear = (point: Vector3): boolean => near(point) && (data.frame !== 'mage' || point.y < neck.y - BUILD.mageGarmentCeiling);
   const models: string[] = [...new Set<string>(data.garments.map((garment: Garment): string => garment.model))];
   const read: Document[] = await Promise.all(models.map((model: string): Promise<Document> => io.read(model)));
   const documents: Map<string, Document> = new Map<string, Document>(models.flatMap((model: string, index: number): [string, Document][] => {
@@ -235,8 +237,8 @@ async function fittings(io: NodeIO, data: FrameData, neck: Vector3, headNode: No
       if (seen.has(key)) continue;
       seen.add(key);
       for (const node of meshNodes(document, piece)) {
-        points.push(...weightedOf(node).filter((point: Weighted): boolean => near(point.at)));
-        for (const point of surfaceOf(node, near)) surface.push(point);
+        points.push(...weightedOf(node).filter((point: Weighted): boolean => garmentNear(point.at)));
+        for (const point of surfaceOf(node, garmentNear)) surface.push(point);
       }
     }
     groups.set(garment.fit, points);

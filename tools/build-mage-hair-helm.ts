@@ -8,13 +8,23 @@ const HAIR_HELM = {
   mesh: 'hair',
   target: 'MageHairHelm',
   longThresholdY: 1.15,
+  backLockMaxZ: -0.068,
   core: [0, 1.375, -0.015] as const,
-  blendStartY: 1.24,
-  blendEndY: 1.42,
-  xPull: 0.44,
-  yDrop: 0.056,
-  napeZ: -0.058,
-  zPull: 0.64,
+  blendStartY: 1.16,
+  blendEndY: 1.40,
+  xPull: 0.3,
+  yDrop: 0.012,
+  napeZ: -0.068,
+  sideCurveZ: 0.008,
+  sideRefX: 0.06,
+  zPull: 1.0,
+  skullCenterY: 1.388,
+  skullCenterZ: -0.008,
+  skullRadiusX: 0.062,
+  skullRadiusY: 0.064,
+  skullRadiusZ: 0.065,
+  skullClearance: 0.002,
+  neckBackZ: -0.056,
 } as const;
 
 function smoothstep(value: number): number {
@@ -22,7 +32,12 @@ function smoothstep(value: number): number {
   return clamped * clamped * (3 - 2 * clamped);
 }
 
-function componentMinY(positions: Accessor, indices: Accessor | null): Float32Array {
+interface ComponentBounds {
+  readonly minY: Float32Array;
+  readonly maxZ: Float32Array;
+}
+
+function componentBounds(positions: Accessor, indices: Accessor | null): ComponentBounds {
   const count: number = positions.getCount();
   const parent: Int32Array = new Int32Array(count);
   for (let i: number = 0; i < count; i += 1) parent[i] = i;
@@ -49,23 +64,32 @@ function componentMinY(positions: Accessor, indices: Accessor | null): Float32Ar
       union(b, c);
     }
   }
-  const minByRoot: Map<number, number> = new Map<number, number>();
+  const minYByRoot: Map<number, number> = new Map<number, number>();
+  const maxZByRoot: Map<number, number> = new Map<number, number>();
   const point: number[] = [0, 0, 0];
   for (let i: number = 0; i < count; i += 1) {
     positions.getElement(i, point);
     const root: number = find(i);
-    const prev: number | undefined = minByRoot.get(root);
     const y: number = point[1] ?? 0;
-    if (prev === undefined || y < prev) minByRoot.set(root, y);
+    const z: number = point[2] ?? 0;
+    const prevY: number | undefined = minYByRoot.get(root);
+    if (prevY === undefined || y < prevY) minYByRoot.set(root, y);
+    const prevZ: number | undefined = maxZByRoot.get(root);
+    if (prevZ === undefined || z > prevZ) maxZByRoot.set(root, z);
   }
-  const result: Float32Array = new Float32Array(count);
-  for (let i: number = 0; i < count; i += 1) result[i] = minByRoot.get(find(i)) ?? 0;
-  return result;
+  const minY: Float32Array = new Float32Array(count);
+  const maxZ: Float32Array = new Float32Array(count);
+  for (let i: number = 0; i < count; i += 1) {
+    const root: number = find(i);
+    minY[i] = minYByRoot.get(root) ?? 0;
+    maxZ[i] = maxZByRoot.get(root) ?? 0;
+  }
+  return { minY, maxZ };
 }
 
 function buildHelmDelta(positions: Accessor, indices: Accessor | null): Float32Array {
   const count: number = positions.getCount();
-  const minYs: Float32Array = componentMinY(positions, indices);
+  const bounds: ComponentBounds = componentBounds(positions, indices);
   const delta: Float32Array = new Float32Array(count * 3);
   const point: number[] = [0, 0, 0];
   for (let i: number = 0; i < count; i += 1) {
@@ -73,8 +97,10 @@ function buildHelmDelta(positions: Accessor, indices: Accessor | null): Float32A
     const x: number = point[0] ?? 0;
     const y: number = point[1] ?? 0;
     const z: number = point[2] ?? 0;
-    const compMinY: number = minYs[i] ?? 0;
-    if (compMinY >= HAIR_HELM.longThresholdY) {
+    const compMinY: number = bounds.minY[i] ?? 0;
+    const compMaxZ: number = bounds.maxZ[i] ?? 0;
+    const isLongBack: boolean = compMinY < HAIR_HELM.longThresholdY && compMaxZ <= HAIR_HELM.backLockMaxZ;
+    if (!isLongBack) {
       delta[i * 3] = HAIR_HELM.core[0] - x;
       delta[i * 3 + 1] = HAIR_HELM.core[1] - y;
       delta[i * 3 + 2] = HAIR_HELM.core[2] - z;
@@ -82,7 +108,18 @@ function buildHelmDelta(positions: Accessor, indices: Accessor | null): Float32A
       const t: number = smoothstep((y - HAIR_HELM.blendStartY) / (HAIR_HELM.blendEndY - HAIR_HELM.blendStartY));
       const nx: number = x * (1 - HAIR_HELM.xPull * t);
       const ny: number = y - HAIR_HELM.yDrop * t * t;
-      const nz: number = z + (HAIR_HELM.napeZ - z) * (HAIR_HELM.zPull * t);
+      const sideRatio: number = Math.min(1, Math.abs(nx) / HAIR_HELM.sideRefX);
+      const targetZ: number = HAIR_HELM.napeZ + HAIR_HELM.sideCurveZ * sideRatio * sideRatio;
+      let nz: number = z + (targetZ - z) * (HAIR_HELM.zPull * t);
+      const ex: number = nx / HAIR_HELM.skullRadiusX;
+      const ey: number = (ny - HAIR_HELM.skullCenterY) / HAIR_HELM.skullRadiusY;
+      const under: number = 1 - ex * ex - ey * ey;
+      if (under > 0) {
+        const skullBackZ: number = HAIR_HELM.skullCenterZ - HAIR_HELM.skullRadiusZ * Math.sqrt(under) - HAIR_HELM.skullClearance;
+        if (nz > skullBackZ) nz = skullBackZ;
+      } else if (Math.abs(nx) < 0.045 && nz > HAIR_HELM.neckBackZ) {
+        nz = HAIR_HELM.neckBackZ;
+      }
       delta[i * 3] = nx - x;
       delta[i * 3 + 1] = ny - y;
       delta[i * 3 + 2] = nz - z;

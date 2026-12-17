@@ -29,12 +29,12 @@ interface MaterialRecipe {
 }
 
 const RECIPES: Readonly<Record<MaterialKind, MaterialRecipe>> = {
-  cloth: { metalness: 0, roughness: 0.92, normalStrength: 0.65 },
-  leather: { metalness: 0, roughness: 0.8, normalStrength: 1.15 },
-  mail: { metalness: 0.78, roughness: 0.42, normalStrength: 3.0 },
-  plate: { metalness: 0.86, roughness: 0.34, normalStrength: 1.0 },
-  trim: { metalness: 0.76, roughness: 0.44, normalStrength: 0.75 },
-  under: { metalness: 0, roughness: 0.9, normalStrength: 1.25 },
+  cloth: { metalness: 0, roughness: 0.9, normalStrength: 0.45 },
+  leather: { metalness: 0, roughness: 0.72, normalStrength: 0.7 },
+  mail: { metalness: 0.48, roughness: 0.56, normalStrength: 1.2 },
+  plate: { metalness: 0.56, roughness: 0.54, normalStrength: 0.55 },
+  trim: { metalness: 0.7, roughness: 0.44, normalStrength: 0.45 },
+  under: { metalness: 0, roughness: 0.86, normalStrength: 0.2 },
 };
 
 const MATERIAL_KINDS: readonly MaterialKind[] = ['cloth', 'leather', 'mail', 'plate', 'trim', 'under'];
@@ -48,7 +48,7 @@ const TEXTURES = {
   mail: { glintCells: 32, glintSeed: 41, glintWeight: 0.08, ringWeight: 0.92, shadeBase: 0.34, shadeRing: 0.62, shadeGlint: 0.4 },
   plate: { brushCellsX: 32, brushCellsY: 8, brushSeed: 53, brushWeight: 0.55, midCells: 16, midSeed: 59, midWeight: 0.25, hammerCells: 6, hammerSeed: 61, hammerWeight: 0.2, shadeBase: 0.8, shadeSpan: 0.16 },
   trim: { sheenCellsX: 12, sheenCellsY: 24, sheenSeed: 71, sheenWeight: 0.6, fineCells: 12, fineSeed: 79, fineWeight: 0.4, shadeBase: 0.86, shadeSpan: 0.12 },
-  under: { quiltCells: 8, puffScale: 1.45, puffWeight: 0.82, weaveCells: 28, weaveSeed: 83, weaveWeight: 0.16, shadeBase: 0.64, shadeSpan: 0.24 },
+  under: { freq: 72, ribAmp: 0.12, weaveCells: 32, weaveSeed: 83, weaveWeight: 0.25, ribWeight: 0.75, shadeBase: 0.82, shadeSpan: 0.08 },
   png: { wideIndexFrom: 65535, maxByte: 255, crcPoly: 0xedb88320, crcInit: 0xffffffff, deflateLevel: 9 },
 } as const;
 
@@ -183,12 +183,9 @@ function sampleSurface(kind: MaterialKind, u: number, v: number): Sample {
     }
     case 'under': {
       const cfg = TEXTURES.under;
-      const d1: number = Math.abs((((u + v) * cfg.quiltCells) % 1 + 1) % 1 - 0.5) * 2;
-      const d2: number = Math.abs((((u - v) * cfg.quiltCells) % 1 + 1) % 1 - 0.5) * 2;
-      const seam: number = Math.min(d1, d2);
-      const puff: number = Math.sqrt(clamp01(seam * cfg.puffScale));
+      const rib: number = 0.5 + cfg.ribAmp * Math.sin(u * Math.PI * cfg.freq) * Math.sin(v * Math.PI * cfg.freq);
       const weave: number = tileNoise(u, v, cfg.weaveCells, cfg.weaveCells, cfg.weaveSeed) * cfg.weaveWeight;
-      const height: number = clamp01(puff * cfg.puffWeight + weave);
+      const height: number = clamp01(rib * cfg.ribWeight + weave);
       return { height, shade: cfg.shadeBase + cfg.shadeSpan * height };
     }
   }
