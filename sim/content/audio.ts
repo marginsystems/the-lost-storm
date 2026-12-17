@@ -39,6 +39,8 @@ const LIMITS = {
   pitchMin: 0.5,
   pitchMax: 2,
   jitterMax: 0.5,
+  startOffsetMax: 0.25,
+  repeatWithinMax: 30,
   brightenMax: 0.5,
   scoreMin: 10,
   scoreMax: 900,
@@ -56,6 +58,12 @@ export interface PitchRange {
   readonly max: number;
 }
 
+export interface RepeatSoften {
+  readonly within: number;
+  readonly gain: number;
+  readonly floor: number;
+}
+
 export interface CueDef {
   readonly sound: string;
   readonly volume: number;
@@ -65,6 +73,8 @@ export interface CueDef {
   readonly holdForVoice: number;
   readonly pitch: PitchRange | null;
   readonly volumeJitter: number | null;
+  readonly startOffset: number;
+  readonly repeat: RepeatSoften | null;
 }
 
 export interface WeaponCue extends CueDef {
@@ -189,6 +199,15 @@ function pitchRange(source: Fields, where: string): PitchRange | null {
   return { min, max };
 }
 
+function repeatSoften(source: Fields, where: string): RepeatSoften | null {
+  const given: unknown = source['repeat'];
+  if (given === undefined) return null;
+  const rule: Fields = fields(given, `${where}.repeat`);
+  const gain: number = required(rule, 'gain', 0.05, 1, `${where}.repeat`);
+  const floor: number = required(rule, 'floor', 0.05, 1, `${where}.repeat`);
+  return { within: required(rule, 'within', 0.05, LIMITS.repeatWithinMax, `${where}.repeat`), gain, floor };
+}
+
 function weaponCue(value: unknown, defaults: CueDefaults, where: string): WeaponCue {
   const source: Fields = fields(value, where);
   const weapons: readonly WeaponKind[] = source['weapons'] === undefined ? [] : choiceList(source, 'weapons', WEAPON_KINDS, where);
@@ -207,6 +226,8 @@ function cueFields(source: Fields, defaults: CueDefaults, where: string): CueDef
     holdForVoice: ranged(source, 'holdForVoice', 0, 0, LIMITS.holdMax, where),
     pitch: pitchRange(source, where),
     volumeJitter: source['volumeJitter'] === undefined ? null : required(source, 'volumeJitter', 0, LIMITS.jitterMax, where),
+    startOffset: ranged(source, 'startOffset', 0, 0, LIMITS.startOffsetMax, where),
+    repeat: repeatSoften(source, where),
   };
 }
 

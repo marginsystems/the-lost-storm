@@ -13,7 +13,7 @@ import { playPlaced } from './spoken.ts';
 import { CENTRE, MIX, type Placement } from './mix.ts';
 import type { AudioControls, AudioSettings } from './settings.ts';
 import { notesBetween, scoreSounds, type DueNote } from './score.ts';
-import { createVariantBag, delayBetween, pickReadyPath, pitchRate, volumeScale, type ReadyPath, type VariantBag } from './variation.ts';
+import { createRepeatSoftener, createVariantBag, delayBetween, pickReadyPath, pitchRate, startOffset, volumeScale, type ReadyPath, type RepeatSoftener, type VariantBag } from './variation.ts';
 import { createVoiceLines, type SpokenClip, type VoiceKind, type VoiceLines } from './voice-lines.ts';
 import { createVoiceHold, type VoiceHold } from './voice-hold.ts';
 import { createVoiceLimiter, type VoiceLimiter } from './voices.ts';
@@ -164,6 +164,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   const limiter: VoiceLimiter = createVoiceLimiter(clock);
   const cache: BufferCache<AudioBuffer> = createBufferCache<AudioBuffer>(SYSTEM.cacheBytes, (buffer: AudioBuffer): number => buffer.length * buffer.numberOfChannels * SYSTEM.bytesPerSample);
   const variants: VariantBag = createVariantBag(random);
+  const repeats: RepeatSoftener = createRepeatSoftener();
   const listeners: ((trigger: Trigger) => void)[] = [];
   const health: LoadHealth = createLoadHealth();
   const hold: VoiceHold = createVoiceHold();
@@ -281,9 +282,9 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     const source: AudioBufferSourceNode = current.context.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = pitchRate(random, cue.pitch);
-    const level: number = cue.volume * place.gain * volumeScale(random, cue.volumeJitter);
+    const level: number = cue.volume * place.gain * repeats.scale(cue.sound, clock(), cue.repeat) * volumeScale(random, cue.volumeJitter);
     const gain: GainNode = connect(source, level, place.pan, current[bus], current, drop);
-    source.start();
+    source.start(0, startOffset(random, cue.startOffset, buffer.duration));
     ticket?.begin((seconds: number): void => fadeHeld(current.context, source, gain, seconds));
   };
 
@@ -686,7 +687,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
         const near: StingerNear | null = timer.stinger.near;
         const place: Placement | null = near === null ? { gain: CENTRE.gain, pan: (random() * 2 - 1) * SYSTEM.stingerPan } : locateStinger(near);
         if (place === null) continue;
-        const cue: SoundCue = { sound: timer.stinger.sound, volume: timer.stinger.volume, maxVoices: 1, cooldown: 0, reach: near?.reach ?? MIX.farDistance, holdForVoice: 0, pitch: timer.stinger.pitch, volumeJitter: null, position: null };
+        const cue: SoundCue = { sound: timer.stinger.sound, volume: timer.stinger.volume, maxVoices: 1, cooldown: 0, reach: near?.reach ?? MIX.farDistance, holdForVoice: 0, pitch: timer.stinger.pitch, volumeJitter: null, startOffset: 0, repeat: null, position: null };
         trigger('ambience', cue, place);
       }
     },

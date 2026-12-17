@@ -6,7 +6,7 @@ import { zoneDirectionPath } from './zone-light-direction.ts';
 import type { LightBakeEntry, LightBakes } from './zone-light-bakes.ts';
 import { readLightBakes } from './zone-light-bakes.ts';
 import { assetUrl } from './asset-url.ts';
-import { SKILL_LIGHT_FRAGMENT_BODY, SKILL_LIGHT_FRAGMENT_HEAD, SKILL_LIGHT_UNIFORMS } from './skill-lights.ts';
+import { SKILL_LIGHT_FRAGMENT_BODY, SKILL_LIGHT_FRAGMENT_HEAD, SKILL_LIGHT_SHADE, SKILL_LIGHT_UNIFORMS } from './skill-lights.ts';
 
 export const ZONE_LIGHT = {
   programKey: 'zone-light-bake-v1',
@@ -75,6 +75,7 @@ const FRAGMENT_HEAD: string = [
 ].join('\n');
 
 const FRAGMENT_BODY: string = [
+  `float ${SKILL_LIGHT_SHADE} = 1.0;`,
   'if ( uZoneLightOn > 0.0 ) {',
   '  vec2 zoneLightUv = ( vZoneLightWorld.xz - uZoneLightArea.xy ) * uZoneLightArea.zw;',
   '  vec2 zoneLightEdge = min( zoneLightUv, 1.0 - zoneLightUv ) / ( uZoneLightArea.zw * float( ' + ZONE_LIGHT.edgeTexels.toFixed(1) + ' ) * ' + ZONE_BAKE.texel.toFixed(2) + ' );',
@@ -82,6 +83,7 @@ const FRAGMENT_BODY: string = [
   '  if ( zoneLightWeight > 0.0 ) {',
   '    vec4 zoneLightTap = texture2D( uZoneLightMap, zoneLightUv );',
   '    float zoneLightShade = mix( 1.0, zoneLightTap.a * zoneLightTap.a, zoneLightWeight * uZoneLightGains.x );',
+  `    ${SKILL_LIGHT_SHADE} = zoneLightShade;`,
   '    reflectedLight.indirectDiffuse *= zoneLightShade;',
   '    reflectedLight.indirectSpecular *= zoneLightShade;',
   '    reflectedLight.directDiffuse *= mix( 1.0, zoneLightShade, uZoneLightGains.y );',

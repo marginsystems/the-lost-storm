@@ -8,7 +8,7 @@ const HERO: number = 1;
 const OTHER: number = 7;
 
 function cue(sound: string): SoundCue {
-  return { sound, volume: 1, maxVoices: 2, cooldown: 0, reach: 30, holdForVoice: 0, pitch: null, volumeJitter: null, position: null };
+  return { sound, volume: 1, maxVoices: 2, cooldown: 0, reach: 30, holdForVoice: 0, pitch: null, volumeJitter: null, startOffset: 0, repeat: null, position: null };
 }
 
 interface Played {

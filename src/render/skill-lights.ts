@@ -22,8 +22,19 @@ export const SKILL_LIGHTS = {
   flightGain: 4.4,
   birdRadius: 5.2,
   birdHeight: 1.25,
-  birdGain: 3.2,
+  birdGain: 14,
   maxProjectiles: 3,
+  birdWake: 5.5,
+  birdWakeShare: 0.4,
+  birdFadeOut: 1.6,
+  birdFlickerRate: 17.0,
+  birdFlutterRate: 7.3,
+  birdFlickerDepth: 0.16,
+  emberSeconds: 0.4,
+  emberRadiusShare: 0.75,
+  emberGain: 0.8,
+  emberKeep: 6,
+  bakeShade: 0.25,
   patchRadiusMin: 4.2,
   patchRadiusScale: 3.6,
   patchHeight: 1.0,
@@ -32,6 +43,13 @@ export const SKILL_LIGHTS = {
   patchFlickerDepth: 0.14,
 } as const;
 
+export interface SkillLightTail {
+  readonly dx: number;
+  readonly dy: number;
+  readonly dz: number;
+  readonly share: number;
+}
+
 export interface SkillBounceLight {
   readonly x: number;
   readonly y: number;
@@ -39,12 +57,35 @@ export interface SkillBounceLight {
   readonly radius: number;
   readonly color: string;
   readonly strength: number;
+  readonly tail?: SkillLightTail;
 }
+
+export interface LitShot {
+  readonly id: number;
+  readonly light: SkillBounceLight;
+}
+
+export interface SkillLightEmbers {
+  observe(time: number, shots: readonly LitShot[], alive: (id: number) => boolean): void;
+  lights(time: number): SkillBounceLight[];
+  clear(): void;
+}
+
+interface Ember {
+  readonly light: SkillBounceLight;
+  readonly seed: number;
+  readonly at: number;
+}
+
+const NO_TAIL: SkillLightTail = { dx: 0, dy: 0, dz: 0, share: 1 };
+
+export const SKILL_LIGHT_SHADE: string = 'zoneLightSkillShade';
 
 export interface SkillLightUniforms {
   readonly uSkillLightLut: IUniform<DataTexture>;
   readonly uSkillLightPos: IUniform<Vector4[]>;
   readonly uSkillLightCol: IUniform<Vector4[]>;
+  readonly uSkillLightAxis: IUniform<Vector4[]>;
   readonly uSkillLightCount: IUniform<number>;
 }
 
@@ -78,11 +119,13 @@ export function buildSkillLightLut(size: number = SKILL_LIGHTS.lutSize): DataTex
 
 const POSITIONS: Vector4[] = Array.from({ length: SKILL_LIGHTS.slots }, (): Vector4 => new Vector4(0, 0, 0, 1));
 const COLORS: Vector4[] = Array.from({ length: SKILL_LIGHTS.slots }, (): Vector4 => new Vector4(0, 0, 0, 0));
+const AXES: Vector4[] = Array.from({ length: SKILL_LIGHTS.slots }, (): Vector4 => new Vector4(0, 0, 0, 1));
 
 export const SKILL_LIGHT_UNIFORMS: SkillLightUniforms = {
   uSkillLightLut: { value: buildSkillLightLut() },
   uSkillLightPos: { value: POSITIONS },
   uSkillLightCol: { value: COLORS },
+  uSkillLightAxis: { value: AXES },
   uSkillLightCount: { value: 0 },
 };
 
@@ -90,6 +133,7 @@ export const SKILL_LIGHT_FRAGMENT_HEAD: string = [
   'uniform sampler2D uSkillLightLut;',
   `uniform vec4 uSkillLightPos[${SKILL_LIGHTS.slots}];`,
   `uniform vec4 uSkillLightCol[${SKILL_LIGHTS.slots}];`,
+  `uniform vec4 uSkillLightAxis[${SKILL_LIGHTS.slots}];`,
   'uniform float uSkillLightCount;',
 ].join('\n');
 
@@ -99,14 +143,18 @@ export const SKILL_LIGHT_FRAGMENT_BODY: string = [
   `  for ( int slIndex = 0; slIndex < ${SKILL_LIGHTS.slots}; slIndex++ ) {`,
   '    if ( float( slIndex ) >= uSkillLightCount ) break;',
   '    vec4 slPos = uSkillLightPos[ slIndex ];',
-  '    vec3 slDelta = vZoneLightWorld - slPos.xyz;',
+  '    vec4 slAxis = uSkillLightAxis[ slIndex ];',
+  '    vec3 slRel = vZoneLightWorld - slPos.xyz;',
+  '    float slAlong = clamp( dot( slRel, slAxis.xyz ) / max( dot( slAxis.xyz, slAxis.xyz ), 0.0001 ), 0.0, 1.0 );',
+  '    vec3 slDelta = slRel - slAxis.xyz * slAlong;',
   `    slDelta.y *= ${SKILL_LIGHTS.verticalScale.toFixed(2)};`,
   '    float slDist = length( slDelta ) * slPos.w;',
   '    if ( slDist < 1.0 ) {',
   '      float slTap = texture2D( uSkillLightLut, vec2( slDist, 0.5 ) ).r;',
-  '      skillBounce += uSkillLightCol[ slIndex ].rgb * ( slTap * slTap * uSkillLightCol[ slIndex ].a );',
+  '      skillBounce += uSkillLightCol[ slIndex ].rgb * ( slTap * slTap * uSkillLightCol[ slIndex ].a * mix( 1.0, slAxis.w, slAlong ) );',
   '    }',
   '  }',
+  `  skillBounce *= mix( 1.0, ${SKILL_LIGHT_SHADE}, ${SKILL_LIGHTS.bakeShade.toFixed(2)} );`,
   '  reflectedLight.directDiffuse += skillBounce * material.diffuseContribution * RECIPROCAL_PI;',
   '}',
 ].join('\n');
@@ -147,7 +195,82 @@ function spreadPick<T>(items: readonly T[], count: number, posOf: (item: T) => {
   return chosen;
 }
 
-export function collectSkillLights(world: World, maxSlots: number = SKILL_LIGHTS.slots): SkillBounceLight[] {
+function birdFlicker(time: number, id: number): number {
+  const wave: number = 0.6 * Math.sin(time * SKILL_LIGHTS.birdFlickerRate + id * 2.3) + 0.4 * Math.sin(time * SKILL_LIGHTS.birdFlutterRate + id * 0.9);
+  return 1 + SKILL_LIGHTS.birdFlickerDepth * wave;
+}
+
+function smoothShare(value: number): number {
+  const t: number = Math.min(1, Math.max(0, value));
+  return t * t * (3 - 2 * t);
+}
+
+export function birdLight(shot: ProjectileState, time: number): SkillBounceLight {
+  const travelled: number = Math.hypot(shot.pos.x - shot.from.x, shot.pos.z - shot.from.z);
+  const wake: number = Math.min(travelled, SKILL_LIGHTS.birdWake);
+  const y: number = floorUp(shot.pos.x, SKILL_LIGHTS.birdHeight, shot.pos.z);
+  const tailX: number = shot.pos.x - shot.direction.x * wake;
+  const tailZ: number = shot.pos.z - shot.direction.z * wake;
+  const fade: number = smoothShare(shot.distanceLeft / SKILL_LIGHTS.birdFadeOut);
+  return {
+    x: shot.pos.x,
+    y,
+    z: shot.pos.z,
+    radius: SKILL_LIGHTS.birdRadius,
+    color: shot.skill.vfx.color,
+    strength: SKILL_LIGHTS.birdGain * shot.skill.vfx.light * fade * birdFlicker(time, shot.id),
+    tail: { dx: tailX - shot.pos.x, dy: floorUp(tailX, SKILL_LIGHTS.birdHeight, tailZ) - y, dz: tailZ - shot.pos.z, share: SKILL_LIGHTS.birdWakeShare },
+  };
+}
+
+export function createSkillLightEmbers(): SkillLightEmbers {
+  let seen: Map<number, SkillBounceLight> = new Map<number, SkillBounceLight>();
+  let embers: Ember[] = [];
+  let last: number = -Infinity;
+  return {
+    observe(time: number, shots: readonly LitShot[], alive: (id: number) => boolean): void {
+      if (time < last) {
+        seen = new Map<number, SkillBounceLight>();
+        embers = [];
+      }
+      last = time;
+      const now: Map<number, SkillBounceLight> = new Map<number, SkillBounceLight>();
+      for (const shot of shots) now.set(shot.id, shot.light);
+      for (const [id, light] of seen) {
+        if (!now.has(id) && !alive(id) && light.strength > 0) embers.push({ light, seed: id, at: time });
+      }
+      seen = now;
+      embers = embers.filter((ember: Ember): boolean => time - ember.at < SKILL_LIGHTS.emberSeconds).slice(-SKILL_LIGHTS.emberKeep);
+    },
+    lights(time: number): SkillBounceLight[] {
+      const out: SkillBounceLight[] = [];
+      for (let index: number = embers.length - 1; index >= 0; index -= 1) {
+        const ember: Ember | undefined = embers[index];
+        if (ember === undefined) continue;
+        const left: number = 1 - (time - ember.at) / SKILL_LIGHTS.emberSeconds;
+        if (left <= 0 || left > 1) continue;
+        out.push({
+          x: ember.light.x,
+          y: ember.light.y,
+          z: ember.light.z,
+          radius: ember.light.radius * SKILL_LIGHTS.emberRadiusShare,
+          color: ember.light.color,
+          strength: ember.light.strength * SKILL_LIGHTS.emberGain * left * left * birdFlicker(time, ember.seed),
+        });
+      }
+      return out;
+    },
+    clear(): void {
+      seen = new Map<number, SkillBounceLight>();
+      embers = [];
+      last = -Infinity;
+    },
+  };
+}
+
+const EMBERS: SkillLightEmbers = createSkillLightEmbers();
+
+export function collectSkillLights(world: World, maxSlots: number = SKILL_LIGHTS.slots, embers: SkillLightEmbers | null = null): SkillBounceLight[] {
   const limit: number = Math.max(0, Math.min(SKILL_LIGHTS.slots, maxSlots));
   const out: SkillBounceLight[] = [];
   if (limit === 0) return out;
@@ -187,16 +310,9 @@ export function collectSkillLights(world: World, maxSlots: number = SKILL_LIGHTS
 
   const glowingShots: ProjectileState[] = world.projectiles.filter((projectile: ProjectileState): boolean => (projectile.skill.vfx.style === 'firebird' || projectile.skill.vfx.style === 'fire') && projectile.skill.vfx.light > 0);
   const shotBudget: number = Math.min(SKILL_LIGHTS.maxProjectiles, limit - out.length);
-  for (const shot of spreadPick(glowingShots, shotBudget, (projectile: ProjectileState) => projectile.pos)) {
-    out.push({
-      x: shot.pos.x,
-      y: floorUp(shot.pos.x, SKILL_LIGHTS.birdHeight, shot.pos.z),
-      z: shot.pos.z,
-      radius: SKILL_LIGHTS.birdRadius,
-      color: shot.skill.vfx.color,
-      strength: SKILL_LIGHTS.birdGain * shot.skill.vfx.light,
-    });
-  }
+  const litShots: LitShot[] = spreadPick(glowingShots, shotBudget, (projectile: ProjectileState) => projectile.pos).map((shot: ProjectileState): LitShot => ({ id: shot.id, light: birdLight(shot, world.time) }));
+  for (const shot of litShots) out.push(shot.light);
+  embers?.observe(world.time, litShots, (id: number): boolean => world.projectiles.some((projectile: ProjectileState): boolean => projectile.id === id));
 
   const burnPatches: AreaState[] = world.areas.filter((area: AreaState): boolean => {
     const delivery = areaOf(area.skill);
@@ -219,20 +335,30 @@ export function collectSkillLights(world: World, maxSlots: number = SKILL_LIGHTS
     });
   }
 
+  if (embers !== null) {
+    for (const ember of embers.lights(world.time)) {
+      if (out.length >= limit) break;
+      out.push(ember);
+    }
+  }
+
   return out;
 }
 
 export function syncSkillLights(world: World, colorOf: (hex: string) => Color, maxSlots: number = SKILL_LIGHTS.slots): number {
-  const lights: readonly SkillBounceLight[] = collectSkillLights(world, maxSlots);
+  const lights: readonly SkillBounceLight[] = collectSkillLights(world, maxSlots, EMBERS);
   const count: number = Math.min(SKILL_LIGHTS.slots, lights.length);
   for (let index: number = 0; index < count; index += 1) {
     const light: SkillBounceLight | undefined = lights[index];
     const pos: Vector4 | undefined = POSITIONS[index];
     const col: Vector4 | undefined = COLORS[index];
-    if (light === undefined || pos === undefined || col === undefined) continue;
+    const axis: Vector4 | undefined = AXES[index];
+    if (light === undefined || pos === undefined || col === undefined || axis === undefined) continue;
     const tint: Color = colorOf(light.color);
+    const tail: SkillLightTail = light.tail ?? NO_TAIL;
     pos.set(light.x, light.y, light.z, 1 / Math.max(0.25, light.radius));
     col.set(tint.r, tint.g, tint.b, light.strength);
+    axis.set(tail.dx, tail.dy, tail.dz, tail.share);
   }
   SKILL_LIGHT_UNIFORMS.uSkillLightCount.value = count;
   return count;
@@ -240,4 +366,5 @@ export function syncSkillLights(world: World, colorOf: (hex: string) => Color, m
 
 export function clearSkillLights(): void {
   SKILL_LIGHT_UNIFORMS.uSkillLightCount.value = 0;
+  EMBERS.clear();
 }

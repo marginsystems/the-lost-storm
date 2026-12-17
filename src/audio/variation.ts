@@ -1,11 +1,17 @@
-import type { PitchRange } from '../../sim/content/audio.ts';
+import type { PitchRange, RepeatSoften } from '../../sim/content/audio.ts';
 
 export const VARIATION = {
   pitchCents: 70,
   volumeSpread: 0.12,
   centsPerOctave: 1200,
   recentBarred: 2,
+  offsetShareMax: 0.25,
 } as const;
+
+export interface RepeatState {
+  readonly at: number;
+  readonly scale: number;
+}
 
 export interface VariantBag {
   next(sound: string, count: number): number;
@@ -72,6 +78,31 @@ export function pitchRate(random: () => number, range: PitchRange | null = null)
 
 export function volumeScale(random: () => number, jitter: number | null = null): number {
   return 1 + (random() * 2 - 1) * (jitter ?? VARIATION.volumeSpread);
+}
+
+export function startOffset(random: () => number, most: number, duration: number): number {
+  if (most <= 0 || duration <= 0) return 0;
+  return random() * Math.min(most, duration * VARIATION.offsetShareMax);
+}
+
+export function repeatScale(previous: RepeatState | undefined, now: number, rule: RepeatSoften | null): RepeatState {
+  if (rule === null || previous === undefined || now - previous.at >= rule.within) return { at: now, scale: 1 };
+  return { at: now, scale: Math.max(rule.floor, previous.scale * rule.gain) };
+}
+
+export interface RepeatSoftener {
+  scale(sound: string, now: number, rule: RepeatSoften | null): number;
+}
+
+export function createRepeatSoftener(): RepeatSoftener {
+  const last: Map<string, RepeatState> = new Map<string, RepeatState>();
+  return {
+    scale(sound: string, now: number, rule: RepeatSoften | null): number {
+      const next: RepeatState = repeatScale(last.get(sound), now, rule);
+      last.set(sound, next);
+      return next.scale;
+    },
+  };
 }
 
 export interface ReadyPath {
