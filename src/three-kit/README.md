@@ -33,6 +33,10 @@ Counts the draws for which three re-derives a shader program. Its `setProgram` d
 
 The fix is nearly always to stop sharing: give each kind of draw its own material, so each keeps its own program.
 
+### dry-draw.ts
+
+Compiles what a draw would draw, without drawing it. `compileWhatDraws(renderer, skip, draw)` runs `draw` with the renderer instance's `render` field swapped for `compileAsync` and its `clear` field made a no-op, then puts both back. A post-processing chain run this way compiles each pass's program in the background, for the render target that pass really draws into and with the defines the pass sets on its first render, so nothing reaches the screen and nothing links on the main thread later. The stage uses it before the title's one real draw (`compileFrame`), skipping the world scene, which its warm-up already compiled. The anchor test checks that `render`, `clear` and `compileAsync` are still fields of the renderer and that a full-screen pass still draws through `render`.
+
 ### shadow-pass.ts
 
 Counts what the shadow map costs each frame. `watchShadowPass(renderer)` wraps the shadow map's `render` (an instance field) to mark the pass, and `renderBufferDirect` to read `renderer.info.render` around every draw, so its numbers are three's own. It reports shadow passes, draws and triangles per frame beside every draw of the frame, how often a light's shadow view moved between passes (a cached map would have to be redrawn that often), and the split by caster:

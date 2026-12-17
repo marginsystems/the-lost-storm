@@ -30,6 +30,7 @@ import { holdPrograms } from '../three-kit/held-programs.ts';
 import { primeNextProgram } from '../three-kit/program-prime.ts';
 import type { GpuQueue } from './gpu-fence.ts';
 import { createGpuQueue } from './gpu-fence.ts';
+import { compileWhatDraws } from '../three-kit/dry-draw.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
 import type { SteadyShadows } from '../three-kit/steady-shadows.ts';
 import { createSteadyShadows } from '../three-kit/steady-shadows.ts';
@@ -127,6 +128,7 @@ export interface Stage {
   drawOnce(target: Object3D, viewer: Camera): void;
   initTexture(texture: Texture): void;
   readonly primeNext: () => boolean;
+  compileFrame(): Promise<void>;
   setFinish(pass: Pass | null): void;
   setTear(pass: Pass | null): void;
 }
@@ -434,5 +436,19 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       renderer.initTexture(texture);
     },
     primeNext: (): boolean => primeNextProgram(renderer),
+    compileFrame(): Promise<void> {
+      const built: EffectComposer | null = composer;
+      if (built === null) return Promise.resolve();
+      const previous: WebGLRenderTarget | null = renderer.getRenderTarget();
+      const read: WebGLRenderTarget = built.readBuffer;
+      const write: WebGLRenderTarget = built.writeBuffer;
+      try {
+        return compileWhatDraws(renderer, (drawn: Object3D): boolean => drawn === scene, (): void => built.render(0));
+      } finally {
+        built.readBuffer = read;
+        built.writeBuffer = write;
+        renderer.setRenderTarget(previous);
+      }
+    },
   };
 }
