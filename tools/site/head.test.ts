@@ -50,6 +50,7 @@ function crawledPages(): readonly CrawledPage[] {
     { path: '/heroes/', html: readFileSync('heroes/index.html', 'utf8') },
     { path: '/forums/', html: readFileSync('forums/index.html', 'utf8') },
     { path: '/support/', html: readFileSync('support/index.html', 'utf8') },
+    { path: '/story/', html: readFileSync('story/index.html', 'utf8') },
     ...GUIDE_PAGES.map((page: GuidePage): CrawledPage => ({ path: page.href, html: fillShell(shellHtml(page.key)) })),
     ...HIDDEN_PAGES.map((path: string): CrawledPage => ({ path, html: readFileSync(`public${path}`, 'utf8') })),
   ];

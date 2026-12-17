@@ -16,9 +16,9 @@
 }
 
 .actions .play.quiet {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: var(--text);
+  background: rgba(245, 232, 214, 0.04);
+  border-color: rgba(245, 232, 214, 0.12);
+  color: var(--site-text);
   box-shadow: none;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -26,8 +26,8 @@
 
 .actions .play.quiet:hover,
 .actions .play.quiet:focus-visible {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(245, 232, 214, 0.09);
+  border-color: rgba(245, 232, 214, 0.22);
   color: #ffffff;
   box-shadow: none;
 }
@@ -49,11 +49,11 @@ footer nav {
 footer .legal {
   gap: 6px 8px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.34);
+  color: rgba(245, 232, 214, 0.34);
 }
 
 footer .legal a {
-  color: rgba(255, 255, 255, 0.56);
+  color: rgba(245, 232, 214, 0.56);
 }
 
 footer .socials {
@@ -70,7 +70,7 @@ footer a:focus-visible,
 .copy:hover,
 .copy:focus-visible {
   outline: none;
-  color: var(--text);
+  color: var(--site-text);
 }
 
 footer a {
@@ -90,7 +90,7 @@ footer a {
 
 .icon-link:hover,
 .icon-link:focus-visible {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(245, 232, 214, 0.05);
 }
 
 .icon-link .icon {
@@ -120,7 +120,7 @@ footer a {
 .copy .copy-done {
   opacity: 0;
   transform: translateY(6px);
-  color: var(--ember);
+  color: var(--site-accent);
 }
 
 .copy.copied .copy-idle {

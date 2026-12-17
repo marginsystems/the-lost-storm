@@ -1,5 +1,5 @@
 .changelog {
-  --changelog-band: rgba(255, 255, 255, 0.015);
+  --changelog-band: rgba(245, 232, 214, 0.015);
   position: relative;
   padding-block: 56px 64px;
   background: var(--changelog-band);
@@ -26,14 +26,14 @@
   gap: 4px 12px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .changelog-version {
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
 }
 
 .changelog-name {
@@ -46,22 +46,22 @@
 }
 
 .changelog-name a {
-  color: var(--text);
+  color: var(--site-text);
   text-decoration: none;
 }
 
 .changelog-name a:hover,
 .changelog-name a:focus-visible {
-  color: var(--ember);
+  color: var(--site-accent);
 }
 
 .changelog-more {
   margin-top: 8px;
   padding: 6px 12px;
   border-radius: var(--r-md);
-  border: 1px solid rgba(245, 158, 61, 0.3);
-  background: rgba(245, 158, 61, 0.14);
-  color: var(--ember-bright);
+  border: 1px solid rgba(232, 171, 127, 0.3);
+  background: rgba(232, 171, 127, 0.14);
+  color: var(--site-accent-hi);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -78,7 +78,7 @@
 .changelog-more:hover,
 .changelog-more:focus-visible {
   background: rgba(232, 184, 102, 0.22);
-  color: var(--ember);
+  color: var(--site-accent);
   outline: none;
 }
 
@@ -118,7 +118,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ember);
+  background: var(--site-accent);
   opacity: 0.7;
 }
 

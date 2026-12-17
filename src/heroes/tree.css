@@ -26,9 +26,9 @@
 .tree-count-badge {
   padding: 6px 10px;
   border-radius: var(--r-sm);
-  background: rgba(245, 158, 61, 0.14);
-  border: 1px solid rgba(245, 158, 61, 0.3);
-  color: var(--ember-bright);
+  background: rgba(232, 171, 127, 0.14);
+  border: 1px solid rgba(232, 171, 127, 0.3);
+  color: var(--site-accent-hi);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -45,7 +45,7 @@
   position: relative;
   border-radius: 8px;
   border: 1px solid var(--line);
-  background: #07090d;
+  background: var(--site-bg-deep);
   overflow: hidden;
   min-height: 580px;
   height: min(76vh, 780px);
@@ -71,23 +71,23 @@
 }
 
 .tree-edge {
-  stroke: rgba(246, 239, 228, 0.16);
+  stroke: rgba(245, 240, 233, 0.16);
   stroke-width: 1.1;
 }
 
 .tree-edge.near {
-  stroke: rgba(255, 184, 92, 0.52);
+  stroke: rgba(255, 193, 146, 0.52);
   stroke-width: 1.5;
 }
 
 .tree-edge.lit {
-  stroke: var(--ember);
+  stroke: var(--site-accent);
   stroke-width: 2.3;
 }
 
 .tree-node {
   fill: #171311;
-  stroke: color-mix(in srgb, var(--node-tint, #f59e3d) 62%, #ffffff 10%);
+  stroke: color-mix(in srgb, var(--node-tint, #e8ab7f) 62%, #ffffff 10%);
   stroke-width: 1;
   cursor: pointer;
   transition: opacity var(--spring-ios-interactive-ms) var(--ease-ios);
@@ -98,13 +98,13 @@
 }
 
 .tree-node.reach {
-  fill: color-mix(in srgb, var(--node-tint, #f59e3d) 30%, #171311);
-  stroke: var(--ember-bright);
+  fill: color-mix(in srgb, var(--node-tint, #e8ab7f) 30%, #171311);
+  stroke: var(--site-accent-hi);
   stroke-width: 1.6;
 }
 
 .tree-node.held {
-  fill: var(--ember);
+  fill: var(--site-accent);
   stroke: #fff4da;
   stroke-width: 1.8;
 }
@@ -123,8 +123,8 @@
   font-family: var(--ui-heading);
   font-size: 8.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   pointer-events: none;
   opacity: 0.9;
 }
@@ -137,7 +137,7 @@
   width: min(300px, calc(100% - 24px));
   padding: 12px 14px;
   border-radius: var(--r-md);
-  border: 1px solid rgba(245, 158, 61, 0.36);
+  border: 1px solid rgba(232, 171, 127, 0.36);
   background: rgba(22, 18, 16, 0.96);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
@@ -161,10 +161,10 @@
   align-items: center;
   gap: 6px;
   margin-bottom: 4px;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .tree-hover-kind {
@@ -174,8 +174,8 @@
 .tree-hover-held {
   padding: 1px 6px;
   border-radius: var(--r-xs);
-  background: rgba(245, 158, 61, 0.18);
-  color: var(--ember-bright);
+  background: rgba(232, 171, 127, 0.18);
+  color: var(--site-accent-hi);
 }
 
 .tree-hover-name {
@@ -183,14 +183,14 @@
   font-family: var(--ui-heading);
   font-size: 15px;
   font-weight: 700;
-  color: var(--text);
+  color: var(--site-text);
 }
 
 .tree-hover-desc {
   margin: 0;
   font-size: 13px;
   line-height: 1.45;
-  color: rgba(246, 239, 228, 0.88);
+  color: rgba(245, 240, 233, 0.88);
 }
 
 .tree-hover-bonuses {
@@ -201,14 +201,14 @@
   gap: 3px;
   font-size: 12px;
   line-height: 1.4;
-  color: rgba(255, 200, 134, 0.9);
+  color: rgba(255, 193, 146, 0.9);
 }
 
 .tree-hover-req {
   margin: 6px 0 0;
   font-size: 12px;
   font-weight: 600;
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
 }
 
 .tree-zoom-bar {
@@ -227,7 +227,7 @@
   border: 1px solid rgba(255, 224, 184, 0.2);
   border-radius: var(--r-md);
   background: rgba(18, 15, 13, 0.9);
-  color: var(--text);
+  color: var(--site-text);
   font-family: var(--ui-heading);
   font-size: 13px;
   font-weight: 700;
@@ -237,8 +237,8 @@
 
 .tree-zoom-btn:hover,
 .tree-zoom-btn:focus-visible {
-  border-color: var(--ember);
-  color: var(--ember-bright);
+  border-color: var(--site-accent);
+  color: var(--site-accent-hi);
   outline: none;
 }
 
@@ -258,11 +258,11 @@
 
 .tree-inspector-kicker {
   margin: 0;
-  color: var(--ember-bright);
-  font-size: 11px;
+  color: var(--site-accent-hi);
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .tree-panel h3 {
@@ -272,7 +272,7 @@
 
 .tree-inspector-desc {
   margin: 0;
-  color: rgba(246, 239, 228, 0.9);
+  color: rgba(245, 240, 233, 0.9);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -286,12 +286,12 @@
 .tree-badge {
   padding: 2px 7px;
   border-radius: var(--r-sm);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  background: color-mix(in srgb, var(--badge-tint, #f59e3d) 18%, transparent);
-  color: var(--badge-tint, #f59e3d);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  background: color-mix(in srgb, var(--badge-tint, #e8ab7f) 18%, transparent);
+  color: var(--badge-tint, #e8ab7f);
 }
 
 .tree-badge.muted {
@@ -305,8 +305,8 @@
 }
 
 .tree-badge.held {
-  background: rgba(245, 158, 61, 0.22);
-  color: var(--ember-bright);
+  background: rgba(232, 171, 127, 0.22);
+  color: var(--site-accent-hi);
 }
 
 .tree-inspector-bonuses {
@@ -333,7 +333,7 @@
 }
 
 .tree-summary-count {
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
   font-size: 12px;
   font-weight: 700;
 }
@@ -345,10 +345,10 @@
 
 .tree-summary-block h4 {
   margin: 0;
-  font-size: 11px;
+  font-size: 14px;
   color: var(--faint);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .tree-summary-tags {
@@ -365,18 +365,18 @@
 }
 
 .tree-tag.keystone {
-  background: rgba(245, 158, 61, 0.16);
-  color: var(--ember-bright);
+  background: rgba(232, 171, 127, 0.16);
+  color: var(--site-accent-hi);
 }
 
 .tree-tag.skill {
-  background: rgba(136, 216, 255, 0.14);
-  color: var(--storm);
+  background: rgba(232, 171, 127, 0.14);
+  color: var(--site-accent-hi);
 }
 
 .tree-tag.transform {
-  background: rgba(255, 132, 46, 0.16);
-  color: #ffb074;
+  background: rgba(232, 171, 127, 0.16);
+  color: #ffc192;
 }
 
 .tree-summary-stats {
@@ -400,7 +400,7 @@
 
 .tree-summary-stat dd {
   margin: 0;
-  color: var(--text);
+  color: var(--site-text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

@@ -57,7 +57,7 @@ void test('site header stays transparent, borderless, fixed, and renders a bare 
 void test('every website HTML shell loads Google Fonts, viewport-fit=cover, and reserves zero-CLS markup', (): void => {
   for (const path of SITE_HTML) {
     const html: string = readFileSync(path, 'utf8');
-    assert.ok(html.includes('fonts.googleapis.com/css2?family=Inter'), `${path} missing Google Fonts stylesheet`);
+    assert.ok(html.includes('fonts.googleapis.com/css2?family=Alegreya'), `${path} missing Google Fonts stylesheet`);
     assert.ok(html.includes('viewport-fit=cover'), `${path} missing viewport-fit=cover`);
   }
   const heroes: string = readFileSync('heroes/index.html', 'utf8');

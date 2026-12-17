@@ -29,8 +29,8 @@
   --ink: var(--site-bg);
   --panel: var(--site-surface);
   --panel-soft: var(--site-surface-soft);
-  --muted: #9ca3af;
-  --faint: #788292;
+  --muted: var(--site-muted);
+  --faint: var(--site-faint);
   --line: var(--site-border);
   --gutter: clamp(16px, 4.4vw, 64px);
   --measure: 72ch;
@@ -53,7 +53,7 @@ html {
 body {
   margin: 0;
   background: var(--ink);
-  color: var(--text);
+  color: var(--site-text);
   font-family: var(--ui-sans);
   font-size: 16px;
   line-height: 1.6;
@@ -63,8 +63,8 @@ body {
 }
 
 a {
-  color: var(--text);
-  text-decoration-color: rgba(245, 158, 61, 0.48);
+  color: var(--site-text);
+  text-decoration-color: rgba(232, 171, 127, 0.48);
   text-underline-offset: 3px;
   transition:
     color var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
@@ -75,8 +75,8 @@ a {
 
 a:hover,
 a:focus-visible {
-  color: var(--ember-bright);
-  text-decoration-color: var(--ember-bright);
+  color: var(--site-accent-hi);
+  text-decoration-color: var(--site-accent-hi);
   outline: none;
 }
 
@@ -105,7 +105,7 @@ h2 {
 h3 {
   margin: 26px 0 10px;
   font-size: 17px;
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
 }
 
 p {
@@ -153,13 +153,13 @@ kbd {
 .pages a:hover,
 .pages a:focus-visible {
   background: rgba(255, 224, 184, 0.06);
-  color: var(--text);
+  color: var(--site-text);
 }
 
 .pages a[aria-current="page"] {
-  color: var(--ember-bright);
-  border-color: rgba(245, 158, 61, 0.4);
-  background: rgba(245, 158, 61, 0.13);
+  color: var(--site-accent-hi);
+  border-color: rgba(232, 171, 127, 0.4);
+  background: rgba(232, 171, 127, 0.13);
 }
 
 .page {
@@ -187,12 +187,12 @@ kbd {
 
 .kicker {
   margin: 0 0 8px;
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
   font-family: var(--ui-heading);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .intro h1 {
@@ -224,8 +224,8 @@ section + section {
   margin: 18px 0;
   padding: 14px 16px;
   border-radius: var(--r-md);
-  border: 1px solid rgba(245, 158, 61, 0.24);
-  background: rgba(245, 158, 61, 0.08);
+  border: 1px solid rgba(232, 171, 127, 0.24);
+  background: rgba(232, 171, 127, 0.08);
   color: var(--muted);
   font-size: 15px;
 }
@@ -284,10 +284,10 @@ td {
 
 thead th {
   color: var(--faint);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   white-space: nowrap;
 }
 
@@ -320,10 +320,10 @@ th.num {
 
 .glance dt {
   color: var(--faint);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .glance dd {
@@ -361,7 +361,7 @@ th.num {
 }
 
 .tree-picture .link {
-  stroke: rgba(246, 239, 228, 0.16);
+  stroke: rgba(245, 240, 233, 0.16);
   stroke-width: 1;
 }
 
@@ -380,7 +380,7 @@ th.num {
 }
 
 .tree-picture .number {
-  fill: #090a0d;
+  fill: var(--site-bg);
   font-family: var(--ui-sans);
   font-weight: 700;
   text-anchor: middle;
@@ -412,11 +412,11 @@ th.num {
 .route .at-level {
   grid-column: 1 / -1;
   margin: 10px 0 4px;
-  color: var(--ember-bright);
-  font-size: 12px;
+  color: var(--site-accent-hi);
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .route .step {
@@ -439,7 +439,7 @@ th.num {
 .route .why {
   display: block;
   margin-top: 4px;
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
   font-size: 15px;
 }
 
@@ -452,21 +452,21 @@ th.num {
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: var(--r-sm);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   vertical-align: 1px;
 }
 
 .tag.notable {
-  background: rgba(136, 216, 255, 0.14);
-  color: var(--storm);
+  background: rgba(232, 171, 127, 0.14);
+  color: var(--site-accent-hi);
 }
 
 .tag.keystone {
-  background: rgba(245, 158, 61, 0.18);
-  color: var(--ember-bright);
+  background: rgba(232, 171, 127, 0.18);
+  color: var(--site-accent-hi);
 }
 
 .two {
@@ -508,18 +508,18 @@ th.num {
 
 .cards a:hover,
 .cards a:focus-visible {
-  border-color: rgba(245, 158, 61, 0.5);
+  border-color: rgba(232, 171, 127, 0.5);
   background: var(--site-surface-hi);
   transform: translateY(-2px);
 }
 
 .cards .card-kind {
   display: block;
-  color: var(--ember-bright);
-  font-size: 11px;
+  color: var(--site-accent-hi);
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .cards .card-name {
@@ -528,7 +528,7 @@ th.num {
   font-family: var(--ui-heading);
   font-size: 18px;
   font-weight: 700;
-  color: var(--text);
+  color: var(--site-text);
 }
 
 .cards .card-line {
@@ -557,17 +557,17 @@ th.num {
 
 .next a:hover,
 .next a:focus-visible {
-  border-color: rgba(245, 158, 61, 0.52);
+  border-color: rgba(232, 171, 127, 0.52);
   background: var(--site-surface-hi);
 }
 
 .next a span {
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
   font-family: var(--ui-sans);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .foot {

@@ -14,6 +14,7 @@ export interface SiteNavLink {
 export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
   { href: '/play/', label: 'Play' },
   { href: '/guide/', label: 'Guide', matchPrefix: '/guide/' },
+  { href: '/story/', label: 'Story', matchPrefix: '/story/' },
   { href: '/heroes/', label: 'Heroes', matchPrefix: '/heroes/' },
   { href: '/forums/', label: 'Forums', matchPrefix: '/forums/' },
   { href: '/changelog/', label: 'Updates', matchPrefix: '/changelog/' },

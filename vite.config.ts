@@ -104,6 +104,7 @@ function siteConfig(): UserConfig {
           landing: resolve(ROOT, 'index.html'),
           play: resolve(ROOT, 'play/index.html'),
           changelog: resolve(ROOT, 'changelog/index.html'),
+          story: resolve(ROOT, 'story/index.html'),
           heroes: resolve(ROOT, 'heroes/index.html'),
           forums: resolve(ROOT, 'forums/index.html'),
           support: resolve(ROOT, 'support/index.html'),

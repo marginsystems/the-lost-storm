@@ -29,7 +29,7 @@
 }
 
 .update:hover {
-  border-color: rgba(245, 158, 61, 0.34);
+  border-color: rgba(232, 171, 127, 0.34);
 }
 
 .update-date {
@@ -39,14 +39,14 @@
   align-content: start;
   margin: 2px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .update-version {
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
   font-family: var(--ui-heading);
   font-size: 14px;
   font-weight: 700;
@@ -56,9 +56,9 @@
 .update-latest {
   padding: 2px 7px;
   border-radius: var(--r-sm);
-  border: 1px solid rgba(245, 158, 61, 0.36);
-  background: rgba(245, 158, 61, 0.16);
-  color: var(--ember-bright);
+  border: 1px solid rgba(232, 171, 127, 0.36);
+  background: rgba(232, 171, 127, 0.16);
+  color: var(--site-accent-hi);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -100,15 +100,15 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--ember);
+  background: var(--site-accent);
 }
 
 .update:target {
-  border-color: rgba(245, 158, 61, 0.6);
+  border-color: rgba(232, 171, 127, 0.6);
 }
 
 .update:target h2 a {
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
 }
 
 @media (max-width: 760px) {

@@ -34,10 +34,10 @@ export const STORM_CANVAS = {
 } as const;
 
 const HUE_RGB: Readonly<Record<EmberParticle['hue'], readonly [number, number, number]>> = {
-  storm: [168, 214, 255],
-  gold: [232, 238, 248],
-  ember: [245, 158, 61],
-  spark: [255, 188, 98],
+  storm: [245, 226, 200],
+  gold: [255, 214, 170],
+  ember: [232, 171, 127],
+  spark: [255, 193, 146],
 };
 
 function pickHue(rng: () => number): EmberParticle['hue'] {
@@ -155,7 +155,7 @@ function buildDotGridLayer(width: number, height: number, dpr: number): HTMLCanv
       const falloff: number = Math.max(0, 1 - dist / maxDist);
       if (falloff <= 0.08) continue;
       const dotAlpha: number = 0.042 * falloff * falloff;
-      gctx.fillStyle = `rgba(218, 226, 240, ${dotAlpha.toFixed(3)})`;
+      gctx.fillStyle = `rgba(232, 214, 190, ${dotAlpha.toFixed(3)})`;
       gctx.fillRect(Math.round(x), Math.round(y), 1.5, 1.5);
     }
   }
@@ -189,7 +189,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, field: EmberField, dotLayer: H
         const pd: number = Math.hypot(gx - mx, gy - my);
         if (pd >= radius) continue;
         const glow: number = (1 - pd / radius) * 0.13;
-        ctx.fillStyle = `rgba(218, 226, 240, ${glow.toFixed(3)})`;
+        ctx.fillStyle = `rgba(232, 214, 190, ${glow.toFixed(3)})`;
         ctx.fillRect(Math.round(gx), Math.round(gy), 1.5, 1.5);
       }
     }

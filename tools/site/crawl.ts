@@ -11,9 +11,10 @@ export const SITEMAP_PATH: string = '/sitemap.xml';
 export const HEROES_PATH: string = '/heroes/';
 export const FORUMS_PATH: string = '/forums/';
 export const SUPPORT_PATH: string = '/support/';
+export const STORY_PATH: string = '/story/';
 
 export function indexedPages(): readonly string[] {
-  return ['/', SITE.playPath, HEROES_PATH, FORUMS_PATH, SUPPORT_PATH, CHANGELOG_PATH, ...GUIDE_PAGES.map((page: GuidePage): string => page.href)];
+  return ['/', SITE.playPath, HEROES_PATH, FORUMS_PATH, SUPPORT_PATH, STORY_PATH, CHANGELOG_PATH, ...GUIDE_PAGES.map((page: GuidePage): string => page.href)];
 }
 
 export function sitemapXml(paths: readonly string[] = indexedPages()): string {

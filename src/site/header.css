@@ -2,7 +2,7 @@
 
 :root {
   --site-header-h: 58px;
-  --text: var(--site-text, #f3f4f6);
+  --text: var(--site-text);
 }
 
 [hidden] {
@@ -42,7 +42,7 @@
   gap: 10px;
   flex-shrink: 0;
   min-height: 36px;
-  color: var(--text, #f6efe4);
+  color: var(--site-text);
   font-family: var(--serif, "Cinzel", Georgia, serif);
   font-size: 16px;
   font-weight: 700;
@@ -55,7 +55,7 @@
 
 .site-nav-brand:hover,
 .site-nav-brand:focus-visible {
-  color: var(--ember-bright, #ffb85c);
+  color: var(--site-accent-hi);
   outline: none;
 }
 
@@ -81,8 +81,8 @@
   align-items: center;
   min-height: 34px;
   padding: 0 4px;
-  color: rgba(246, 239, 228, 0.76);
-  font-family: var(--ui-sans, "Inter", system-ui, sans-serif);
+  color: rgba(245, 240, 233, 0.76);
+  font-family: var(--ui-sans, "Alegreya Sans", system-ui, sans-serif);
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -100,7 +100,7 @@
 .site-nav-link:hover,
 .site-nav-link:focus-visible,
 .site-nav-link[aria-current="page"] {
-  color: var(--text, #f6efe4);
+  color: var(--site-text);
   outline: none;
 }
 
@@ -114,7 +114,7 @@
   inset: auto 0 -6px;
   height: 2px;
   border-radius: 1px;
-  background: var(--ember, #f59e3d);
+  background: var(--site-accent);
   transform: scaleX(0);
   transform-origin: center;
   transition: transform var(--spring-ios-smooth-ms, 680ms) var(--spring-ios-smooth, ease);
@@ -154,7 +154,7 @@
   border-radius: 999px;
   background: transparent;
   cursor: pointer;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 1px rgba(245, 232, 214, 0.14);
   transition:
     box-shadow var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease),
     transform var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease);
@@ -167,16 +167,16 @@
 }
 
 .site-avatar-trigger:hover {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+  box-shadow: 0 0 0 1px rgba(245, 232, 214, 0.28);
 }
 
 .site-avatar-trigger[aria-expanded="true"] {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.34);
+  box-shadow: 0 0 0 1px rgba(245, 232, 214, 0.34);
 }
 
 .site-avatar-trigger:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.44);
+  box-shadow: 0 0 0 2px rgba(245, 232, 214, 0.44);
 }
 
 .site-avatar-trigger:active {
@@ -225,8 +225,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   border-radius: var(--r-lg, 6px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(15, 17, 23, 0.96);
+  border: 1px solid rgba(245, 232, 214, 0.1);
+  background: rgba(18, 15, 13, 0.96);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   box-shadow: 0 20px 54px rgba(0, 0, 0, 0.72), 0 1px 4px rgba(0, 0, 0, 0.45);
@@ -284,8 +284,8 @@
 
 .site-menu-name {
   margin: 0;
-  color: var(--text, #f6efe4);
-  font-family: var(--ui-heading, "Plus Jakarta Sans", sans-serif);
+  color: var(--site-text);
+  font-family: var(--ui-heading, "Alegreya", Georgia, serif);
   font-size: 14px;
   font-weight: 700;
   overflow: hidden;
@@ -295,12 +295,12 @@
 
 .site-menu-sub {
   margin: 2px 0 0;
-  color: rgba(246, 239, 228, 0.56);
-  font-family: var(--ui-sans, "Inter", sans-serif);
-  font-size: 11px;
+  color: rgba(245, 240, 233, 0.56);
+  font-family: var(--ui-sans, "Alegreya Sans", sans-serif);
+  font-size: 14px;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .site-menu-cta {
@@ -309,9 +309,9 @@
   padding: 9px 14px;
   border: 0;
   border-radius: var(--r-md, 4px);
-  background: var(--ember, #f59e3d);
-  color: #160f07;
-  font-family: var(--ui-heading, "Plus Jakarta Sans", sans-serif);
+  background: var(--site-accent);
+  color: var(--site-accent-fg);
+  font-family: var(--ui-heading, "Alegreya", Georgia, serif);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -321,7 +321,7 @@
 
 .site-menu-cta:hover,
 .site-menu-cta:focus-visible {
-  background: var(--ember-bright, #ffb85c);
+  background: var(--site-accent-hi);
   outline: none;
 }
 
@@ -331,7 +331,7 @@
 
 .site-menu-divider {
   height: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(245, 232, 214, 0.08);
   margin: 4px 0;
 }
 
@@ -351,8 +351,8 @@
   border: 0;
   border-radius: var(--r-md, 4px);
   background: transparent;
-  color: rgba(246, 239, 228, 0.84);
-  font-family: var(--ui-sans, "Inter", system-ui, sans-serif);
+  color: rgba(245, 240, 233, 0.84);
+  font-family: var(--ui-sans, "Alegreya Sans", system-ui, sans-serif);
   font-size: 14px;
   font-weight: 500;
   text-align: left;
@@ -364,13 +364,13 @@
 .site-menu-item:hover,
 .site-menu-item:focus-visible,
 .site-menu-item.active {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text, #f3f4f6);
+  background: rgba(245, 232, 214, 0.06);
+  color: var(--site-text);
   outline: none;
 }
 
 .site-menu-item.active {
-  color: var(--ember-bright, #ffb85c);
+  color: var(--site-accent-hi);
 }
 
 .site-menu-item.danger {
@@ -384,7 +384,7 @@
 }
 
 .site-menu-meta {
-  color: rgba(246, 239, 228, 0.48);
+  color: rgba(245, 240, 233, 0.48);
   font-size: 12px;
   font-weight: 600;
 }
@@ -394,18 +394,18 @@
   flex-wrap: wrap;
   gap: 6px 12px;
   padding: 10px 14px 12px;
-  font-family: var(--ui-sans, "Inter", sans-serif);
+  font-family: var(--ui-sans, "Alegreya Sans", sans-serif);
   font-size: 12px;
 }
 
 .site-menu-foot a {
-  color: rgba(246, 239, 228, 0.5);
+  color: rgba(245, 240, 233, 0.5);
   text-decoration: none;
 }
 
 .site-menu-foot a:hover,
 .site-menu-foot a:focus-visible {
-  color: var(--ember-bright, #ffb85c);
+  color: var(--site-accent-hi);
   outline: none;
 }
 

@@ -30,8 +30,8 @@
   --ink: var(--site-bg);
   --panel: var(--site-surface);
   --panel-soft: var(--site-surface-soft);
-  --muted: #9ca3af;
-  --faint: #788292;
+  --muted: var(--site-muted);
+  --faint: var(--site-faint);
   --line: var(--site-border);
   --gutter: clamp(16px, 4.4vw, 88px);
   --shell: 1480px;
@@ -52,7 +52,7 @@ body {
   margin: 0;
   overflow-x: clip;
   background: var(--ink);
-  color: var(--text);
+  color: var(--site-text);
   font-family: var(--ui-sans);
   font-size: 15px;
   line-height: 1.55;
@@ -85,7 +85,7 @@ h4 {
 
 .ui-skeleton {
   border-radius: var(--r-md);
-  background: linear-gradient(90deg, rgba(255, 224, 184, 0.05) 25%, rgba(245, 158, 61, 0.13) 50%, rgba(255, 224, 184, 0.05) 75%);
+  background: linear-gradient(90deg, rgba(255, 224, 184, 0.05) 25%, rgba(232, 171, 127, 0.13) 50%, rgba(255, 224, 184, 0.05) 75%);
   background-size: 200% 100%;
   animation: ui-shimmer 1.6s linear infinite;
 }
@@ -104,12 +104,12 @@ h4 {
 
 .heroes-kicker {
   margin: 0;
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
   font-family: var(--ui-heading);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .heroes-intro h1 {
@@ -156,7 +156,7 @@ h4 {
   border: 1px solid rgba(255, 224, 184, 0.18);
   border-radius: var(--r-md);
   background: #120f0d;
-  color: var(--text);
+  color: var(--site-text);
   font-family: var(--ui-sans);
   font-size: 14px;
   transition: border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
@@ -164,7 +164,7 @@ h4 {
 
 .heroes-input:focus {
   outline: none;
-  border-color: var(--ember);
+  border-color: var(--site-accent);
 }
 
 .heroes-btn {
@@ -175,8 +175,8 @@ h4 {
   padding: 9px 16px;
   border: 0;
   border-radius: var(--r-md);
-  background: var(--ember);
-  color: #160f07;
+  background: var(--site-accent);
+  color: var(--site-accent-fg);
   font-family: var(--ui-heading);
   font-size: 13px;
   font-weight: 700;
@@ -192,8 +192,8 @@ h4 {
 
 .heroes-btn:hover,
 .heroes-btn:focus-visible {
-  background: var(--ember-bright);
-  color: #160f07;
+  background: var(--site-accent-hi);
+  color: var(--site-accent-fg);
   outline: none;
 }
 
@@ -203,16 +203,16 @@ h4 {
 
 .heroes-btn.quiet {
   background: rgba(255, 224, 184, 0.07);
-  color: var(--text);
+  color: var(--site-text);
   border: 1px solid rgba(255, 224, 184, 0.15);
 }
 
 .heroes-btn.quiet:hover,
 .heroes-btn.quiet:focus-visible,
 .heroes-btn.quiet[aria-pressed="true"] {
-  background: rgba(245, 158, 61, 0.18);
-  border-color: rgba(245, 158, 61, 0.55);
-  color: var(--ember-bright);
+  background: rgba(232, 171, 127, 0.18);
+  border-color: rgba(232, 171, 127, 0.55);
+  color: var(--site-accent-hi);
 }
 
 .heroes-roster-guest {
@@ -247,7 +247,7 @@ h4 {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--panel);
-  color: var(--text);
+  color: var(--site-text);
   font-family: var(--ui-sans);
   text-align: left;
   cursor: pointer;
@@ -270,8 +270,8 @@ h4 {
 
 .hero-roster-card:hover,
 .hero-roster-card.active {
-  border-color: rgba(245, 158, 61, 0.65);
-  background: rgba(245, 158, 61, 0.12);
+  border-color: rgba(232, 171, 127, 0.65);
+  background: rgba(232, 171, 127, 0.12);
 }
 
 .hero-roster-card:active {
@@ -288,10 +288,10 @@ h4 {
 
 .heroes-ladder-label {
   color: var(--faint);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   margin-right: 2px;
 }
 
@@ -318,9 +318,9 @@ h4 {
 
 .heroes-ladder-chip:hover,
 .heroes-ladder-chip:focus-visible {
-  color: var(--ember-bright);
-  border-color: rgba(245, 158, 61, 0.55);
-  background: rgba(245, 158, 61, 0.12);
+  color: var(--site-accent-hi);
+  border-color: rgba(232, 171, 127, 0.55);
+  background: rgba(232, 171, 127, 0.12);
   outline: none;
 }
 
@@ -328,9 +328,9 @@ h4 {
   margin: 0;
   padding: 10px 14px;
   border-radius: var(--r-md);
-  border: 1px solid rgba(245, 158, 61, 0.3);
-  background: rgba(245, 158, 61, 0.1);
-  color: var(--ember-bright);
+  border: 1px solid rgba(232, 171, 127, 0.3);
+  background: rgba(232, 171, 127, 0.1);
+  color: var(--site-accent-hi);
   font-size: 14px;
 }
 
@@ -382,10 +382,10 @@ h4 {
   border-radius: var(--r-sm);
   background: rgba(125, 220, 138, 0.15);
   color: #8ee59b;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .hero-sheet-meta {
@@ -411,17 +411,17 @@ h4 {
 
 .hero-stat-label {
   color: var(--faint);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .hero-stat-value {
   font-family: var(--ui-heading);
   font-size: 19px;
   font-weight: 700;
-  color: var(--text);
+  color: var(--site-text);
 }
 
 .hero-section {
@@ -432,10 +432,10 @@ h4 {
 .hero-section-title {
   margin: 0;
   color: var(--faint);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .hero-skill-bar {
@@ -447,9 +447,9 @@ h4 {
 .hero-skill-chip {
   padding: 5px 11px;
   border-radius: var(--r-sm);
-  border: 1px solid rgba(245, 158, 61, 0.28);
-  background: rgba(245, 158, 61, 0.1);
-  color: var(--text);
+  border: 1px solid rgba(232, 171, 127, 0.28);
+  background: rgba(232, 171, 127, 0.1);
+  color: var(--site-text);
   font-size: 13px;
   font-weight: 600;
 }
@@ -485,8 +485,8 @@ h4 {
 
 .hero-gear-slot {
   color: var(--faint);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   font-weight: 700;
 }
 
@@ -505,9 +505,9 @@ h4 {
 .hero-gear-rarity {
   margin: 0;
   color: var(--faint);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: 0.01em;
 }
 
 .hero-gear-empty {
@@ -527,7 +527,7 @@ h4 {
 }
 
 .hero-gear-power {
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
   font-weight: 600;
 }
 
@@ -562,7 +562,7 @@ h4 {
 }
 
 .site-footer a:hover {
-  color: var(--ember-bright);
+  color: var(--site-accent-hi);
 }
 
 @media (prefers-reduced-motion: reduce) {
