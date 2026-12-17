@@ -307,6 +307,8 @@
   {"id": "cave_stalagmite_mass_a", "model": "models/cave/stalagmite_cluster_a.glb", "scale": 1.0, "blockRadius": 0, "shadow": false, "light": null, "surfaces": {"stone": "cave_wet_rock"}},
   {"id": "cave_stalagmite_mass_b", "model": "models/cave/stalagmite_cluster_b.glb", "scale": 1.0, "blockRadius": 0, "shadow": false, "light": null, "surfaces": {"stone": "cave_rock"}, "tint": "#b4a898"},
   {"id": "cave_stalagmite_mass_moss", "model": "models/cave/stalagmite_cluster_a.glb", "scale": 1.25, "blockRadius": 0, "shadow": false, "light": null, "surfaces": {"stone": "cave_moss"}},
+  {"id": "cave_stalagmite_near", "model": "models/cave/stalagmite_cluster_a.glb", "scale": 1.9, "blockRadius": 0, "occluder": true, "light": null, "surfaces": {"stone": "cave_wet_rock"}},
+  {"id": "cave_stalagmite_near_b", "model": "models/cave/stalagmite_cluster_b.glb", "scale": 2.3, "blockRadius": 0, "occluder": true, "light": null, "surfaces": {"stone": "cave_rock"}, "tint": "#b4a898"},
   {"id": "cave_root_mass_a", "model": "models/cave/root_mass_a.glb", "scale": 1.0, "blockRadius": 0, "shadow": false, "light": null, "surfaces": {"bark": "bark"}, "tint": "#7a6a5a"},
   {"id": "cave_root_mass_b", "model": "models/cave/root_mass_b.glb", "scale": 1.0, "blockRadius": 0, "shadow": false, "light": null, "surfaces": {"bark": "bark"}, "tint": "#6a5a4c"},
   {"id": "cave_bone_pile", "model": "models/cave/bone_pile.glb", "scale": 1.0, "blockRadius": 0, "shadow": false, "light": null, "surfaces": {"bone": "bone"}},

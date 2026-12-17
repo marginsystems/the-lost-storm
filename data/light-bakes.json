@@ -247,7 +247,7 @@
       "width": 352,
       "depth": 456,
       "texel": 0.5,
-      "fingerprint": "01e3c5f7db478b15"
+      "fingerprint": "441d6e7a92357168"
     },
     "under_hall_2": {
       "x": 0,
@@ -255,7 +255,7 @@
       "width": 340,
       "depth": 340,
       "texel": 0.5,
-      "fingerprint": "9ec2c7b1fe81ac77"
+      "fingerprint": "a99582942d9f9ada"
     },
     "under_hall_3": {
       "x": 0,
@@ -263,7 +263,7 @@
       "width": 340,
       "depth": 340,
       "texel": 0.5,
-      "fingerprint": "823d970127acb30b"
+      "fingerprint": "8346f4d049de5c5e"
     }
   }
 }
