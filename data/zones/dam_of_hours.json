@@ -91,7 +91,7 @@
     {"prop": "hall_clock_tilted", "x": 63, "z": 16, "y": 0, "rotationDegrees": 10},
     {"prop": "hall_column_dark", "x": 44, "z": 11, "y": 0, "rotationDegrees": 0},
     {"prop": "hall_column_dark", "x": 61, "z": 11, "y": 0, "rotationDegrees": 0},
-    {"prop": "hall_doors", "x": 52.5, "z": 7.5, "y": 0, "rotationDegrees": 0},
+    {"prop": "hall_doors", "x": 52.5, "z": 6.2, "y": 0, "rotationDegrees": 0},
     {"prop": "gate_lantern_lit", "x": 48, "z": 10, "y": 0, "rotationDegrees": 0},
     {"prop": "gate_lantern_lit", "x": 57, "z": 10, "y": 0, "rotationDegrees": 180}
   ],
@@ -109,13 +109,14 @@
     {"x": 61, "z": 58, "members": [{"monster": "margin_warden", "count": 2}, {"monster": "shore_reaver", "count": 1}], "when": []},
     {"x": 28, "z": 48, "members": [{"monster": "still_monolith", "count": 1}, {"monster": "seam_weaver", "count": 2}], "when": []},
     {"x": 76, "z": 48, "members": [{"monster": "thunder_horn", "count": 1}, {"monster": "margin_warden", "count": 2}], "when": []},
-    {"x": 45, "z": 46, "members": [{"monster": "margin_warden", "count": 2}, {"monster": "count_censor", "count": 2}], "when": []},
-    {"x": 60, "z": 46, "members": [{"monster": "tide_breaker", "count": 2}, {"monster": "shore_reaver", "count": 1}], "when": []},
-    {"x": 52.5, "z": 30, "members": [{"monster": "dam_archivist", "count": 1}], "when": [{"type": "defeated", "monster": "dam_archivist", "not": true}], "level": 69}
+    {"x": 45, "z": 48, "members": [{"monster": "margin_warden", "count": 2}, {"monster": "count_censor", "count": 2}], "when": []},
+    {"x": 60, "z": 48, "members": [{"monster": "tide_breaker", "count": 2}, {"monster": "shore_reaver", "count": 1}], "when": []},
+    {"x": 52.5, "z": 34, "members": [{"monster": "dam_archivist", "count": 1}], "when": [{"type": "defeated", "monster": "dam_archivist", "not": true}], "level": 69}
   ],
   "surge": null,
   "exits": [
-    {"id": "up", "x": 52.5, "z": 118.5, "radius": 2.2, "to": "first_margin", "toExit": "down", "arrival": {"x": 52.5, "z": 112.5}, "requires": []}
+    {"id": "up", "x": 52.5, "z": 118.5, "radius": 2.2, "to": "first_margin", "toExit": "down", "arrival": {"x": 52.5, "z": 112.5}, "requires": []},
+    {"id": "down", "x": 52.5, "z": 10.5, "radius": 2.2, "to": "the_first_book", "toExit": "up", "arrival": {"x": 52.5, "z": 16.5}, "requires": [{"type": "flag", "flag": "dam_archivist_defeated", "is": "defeated"}], "lockedHint": "Defeat the Dam Archivist", "hiddenWhenLocked": false, "label": "Enter the First Book"}
   ],
   "checkpoints": [],
   "waypoint": {"x": 46.5, "z": 109.5, "radius": 1.8, "marker": "waypoint_columns"},

@@ -366,6 +366,46 @@
         ]
       },
       {
+        "id": "warden_returned_act4_end",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_first_book",
+            "objective": "epilogue",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "warden_returned_act4_1",
+          "warden_returned_act4_2",
+          "warden_returned_act4_3"
+        ]
+      },
+      {
+        "id": "warden_returned_act4_restraint",
+        "once": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          },
+          {
+            "type": "flag",
+            "flag": "act4_complete",
+            "is": "done"
+          },
+          {
+            "type": "restraint",
+            "atLeast": 15
+          }
+        ],
+        "lines": [
+          "warden_returned_act4_restraint_1",
+          "warden_returned_act4_restraint_2"
+        ]
+      },
+      {
         "id": "warden_returned_found",
         "once": true,
         "when": [
@@ -613,6 +653,25 @@
           "reeve_margin_1",
           "reeve_margin_2",
           "reeve_margin_3"
+        ]
+      },
+      {
+        "id": "reeve_act4_epilogue",
+        "once": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          },
+          {
+            "type": "flag",
+            "flag": "first_author_defeated",
+            "is": "defeated"
+          }
+        ],
+        "lines": [
+          "reeve_act4_1",
+          "reeve_act4_2"
         ]
       },
       {
@@ -884,6 +943,25 @@
         ]
       },
       {
+        "id": "thread_act4_epilogue",
+        "once": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          },
+          {
+            "type": "flag",
+            "flag": "first_author_defeated",
+            "is": "defeated"
+          }
+        ],
+        "lines": [
+          "thread_act4_1",
+          "thread_act4_2"
+        ]
+      },
+      {
         "id": "thread_stopped",
         "once": false,
         "when": [
@@ -1122,6 +1200,25 @@
           "wick_harbour_1",
           "wick_harbour_2",
           "wick_harbour_3"
+        ]
+      },
+      {
+        "id": "wick_act4_epilogue",
+        "once": true,
+        "when": [
+          {
+            "type": "zone",
+            "is": "the_landing"
+          },
+          {
+            "type": "flag",
+            "flag": "first_author_defeated",
+            "is": "defeated"
+          }
+        ],
+        "lines": [
+          "wick_act4_1",
+          "wick_act4_2"
         ]
       },
       {

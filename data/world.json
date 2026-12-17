@@ -593,7 +593,7 @@
       "id": "act_4",
       "title": "Act IV",
       "name": "The Uncounted Shore",
-      "end": null,
+      "end": {"when":[{"type":"flag","flag":"first_author_defeated","is":"defeated"}],"line":"The dam breaks open, and the Storm goes home."},
       "atlas": {
         "width": 1280,
         "height": 800,
@@ -611,7 +611,8 @@
           {"zone":"threads_seam","x":700,"y":560,"chain":"broken_hearth","when":[{"type":"visited","zone":"torn_hearth"}]},
           {"zone":"first_margin","x":820,"y":340,"chain":"first_dam","when":[{"type":"visited","zone":"torn_hearth"}]},
           {"zone":"reeves_archive","x":720,"y":210,"chain":"first_dam","when":[{"type":"visited","zone":"first_margin"}]},
-          {"zone":"dam_of_hours","x":1000,"y":230,"chain":"first_dam","when":[{"type":"visited","zone":"first_margin"}]}
+          {"zone":"dam_of_hours","x":1000,"y":230,"chain":"first_dam","when":[{"type":"visited","zone":"first_margin"}]},
+          {"zone":"the_first_book","x":1140,"y":140,"chain":"first_dam","when":[{"type":"visited","zone":"dam_of_hours"}]}
         ],
         "roads": [
           {"from":"open_crossing","to":"bleeding_street","via":[{"x":315,"y":532}]},
@@ -620,7 +621,8 @@
           {"from":"torn_hearth","to":"threads_seam","via":[{"x":665,"y":500}]},
           {"from":"torn_hearth","to":"first_margin","via":[{"x":725,"y":390}]},
           {"from":"first_margin","to":"reeves_archive","via":[{"x":770,"y":275}]},
-          {"from":"first_margin","to":"dam_of_hours","via":[{"x":915,"y":285}]}
+          {"from":"first_margin","to":"dam_of_hours","via":[{"x":915,"y":285}]},
+          {"from":"dam_of_hours","to":"the_first_book","via":[{"x":1075,"y":182}]}
         ],
         "features": [
           {"kind":"coast","points":[{"x":72,"y":612},{"x":128,"y":508},{"x":214,"y":438},{"x":346,"y":398},{"x":466,"y":336},{"x":608,"y":286},{"x":746,"y":204},{"x":892,"y":124},{"x":1064,"y":108},{"x":1188,"y":182},{"x":1204,"y":312},{"x":1144,"y":454},{"x":1038,"y":564},{"x":884,"y":618},{"x":706,"y":654},{"x":520,"y":676},{"x":318,"y":688},{"x":156,"y":706}]},

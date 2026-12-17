@@ -82,6 +82,10 @@
     {
       "id": "fencewright",
       "name": "Fencewright"
+    },
+    {
+      "id": "uncounted",
+      "name": "The Uncounted"
     }
   ],
   "leaning": true,
@@ -6510,6 +6514,76 @@
               "type": "cast",
               "skill": "forkline",
               "at": "target"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "uncounted_signet",
+      "name": "The Uncounted Signet",
+      "slot": "charm",
+      "material": null,
+      "icon": "charm",
+      "dropWeight": 1,
+      "minLevel": 60,
+      "visual": null,
+      "wear": [
+        "gilded_token"
+      ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_gilded_token"
+        ]
+      },
+      "implicit": [
+        {
+          "stat": "maxLife",
+          "op": "add",
+          "value": 24
+        },
+        {
+          "stat": "stormResist",
+          "op": "add",
+          "value": 0.08
+        },
+        {
+          "stat": "frostResist",
+          "op": "add",
+          "value": 0.08
+        }
+      ],
+      "ground": {
+        "model": "worn",
+        "scale": 1.6,
+        "pitch": -90,
+        "roll": 0,
+        "yawJitter": 180
+      },
+      "power": {
+        "family": "uncounted",
+        "text": "Dodge Roll recovers 20% faster, and every roll grants +14% Movement Speed for 3 seconds.",
+        "skillMods": [
+          {
+            "group": "roll",
+            "field": "cooldownPercent",
+            "value": -0.2
+          }
+        ],
+        "triggers": [
+          {
+            "on": "use",
+            "skill": {
+              "group": "roll"
+            },
+            "cooldown": 0.5,
+            "effect": {
+              "type": "buff",
+              "stat": "moveSpeed",
+              "op": "percent",
+              "value": 0.14,
+              "duration": 3,
+              "stacks": 1
             }
           }
         ]

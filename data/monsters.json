@@ -2886,7 +2886,7 @@
           "below": 1,
           "skills": [
             {"skill": "stitcher_snare", "weight": 3},
-            {"skill": "patchwright_needles", "weight": 2},
+            {"skill": "loom_needles", "weight": 2},
             {"skill": "seam_lance", "weight": 2}
           ],
           "barks": []
@@ -2896,8 +2896,9 @@
           "below": 0.52,
           "skills": [
             {"skill": "stitcher_snare", "weight": 3},
-            {"skill": "patchwright_needles", "weight": 3},
-            {"skill": "seam_lance", "weight": 2}
+            {"skill": "loom_needles", "weight": 2},
+            {"skill": "seam_lance", "weight": 2},
+            {"skill": "loom_thread", "weight": 2}
           ],
           "barks": []
         }
@@ -3015,6 +3016,101 @@
       "barks": {
         "aggro": [],
         "death": []
+      }
+    }
+  },
+  {
+    "id": "first_author",
+    "name": "Your First Self",
+    "rig": "human_man",
+    "bodyMaterial": "flesh",
+    "faction": "stormcallers",
+    "scale": 1.48,
+    "radius": 0.72,
+    "life": 2550,
+    "damageMin": 13,
+    "damageMax": 18,
+    "moveSpeed": 3.15,
+    "xp": 750,
+    "aggroRadius": 16,
+    "poise": {
+      "knockback": 0.05,
+      "stagger": 0.15
+    },
+    "behaviour": {
+      "type": "chaser"
+    },
+    "skill": "author_stroke",
+    "loot": {
+      "goldChance": 0,
+      "goldMin": 0,
+      "goldMax": 0,
+      "itemChance": 0
+    },
+    "color": "#8fdcff",
+    "tint": "#dce8f4",
+    "gear": [
+      "sword_1h"
+    ],
+    "wear": [
+      "traveller_coat",
+      "traveller_trousers",
+      "traveller_boots",
+      "circlet"
+    ],
+    "boss": {
+      "title": "The First Author of the Count",
+      "phases": [
+        {
+          "below": 1,
+          "measure": ["author_stroke", "author_verdict", "author_leap", "author_bind"],
+          "beat": 1.85,
+          "barks": []
+        },
+        {
+          "opener": "author_first_lock",
+          "below": 0.66,
+          "measure": ["author_seam_bar", "author_stroke", "author_verdict", "author_leap", "author_bind"],
+          "beat": 1.55,
+          "barks": ["first_author_memory"]
+        },
+        {
+          "opener": "author_break_dam",
+          "below": 0.33,
+          "measure": ["author_seam_bar", "author_leap", "author_verdict", "author_stroke", "author_bind"],
+          "beat": 1.35,
+          "barks": ["first_author_do_not"]
+        }
+      ],
+      "affinity": {
+        "resists": "storm",
+        "resist": 0.25,
+        "weakTo": "fire",
+        "weakness": 0.25
+      },
+      "poise": {
+        "knockback": 0
+      },
+      "drop": {
+        "items": 3,
+        "floor": "rare",
+        "goldMin": 280,
+        "goldMax": 380
+      },
+      "firstKill": {
+        "flag": "first_author_defeated",
+        "xpShare": 0.45,
+        "goldMin": 520,
+        "goldMax": 680
+      },
+      "barks": {
+        "aggro": ["first_author_aggro"],
+        "death": ["first_author_death"]
+      },
+      "presence": {
+        "color": "#e8c878",
+        "radius": 5.5,
+        "glow": 0.48
       }
     }
   }

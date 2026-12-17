@@ -827,5 +827,50 @@
         }
       }
     ]
+  },
+  {
+    "id": "the_first_book",
+    "name": "The First Book",
+    "requires": [
+      "the_first_dam"
+    ],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "dam_archivist_defeated",
+        "is": "defeated"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "enter",
+        "type": "reach",
+        "zone": "the_first_book",
+        "x": 40.5,
+        "z": 73.5,
+        "radius": 12,
+        "text": "Step through the northern doors into the First Book"
+      },
+      {
+        "id": "shatter",
+        "type": "defeat",
+        "monster": "first_author",
+        "text": "Confront your First Self and shatter the First Book",
+        "gift": {
+          "rarity": "stormtouched",
+          "items": 1
+        }
+      },
+      {
+        "id": "epilogue",
+        "type": "talk",
+        "npc": "warden_returned",
+        "talk": "warden_returned_act4_end",
+        "text": "Return to the Warden at the Landing",
+        "sets": {
+          "act4_complete": "done"
+        }
+      }
+    ]
   }
 ]
