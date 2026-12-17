@@ -1,5 +1,7 @@
 import { PerspectiveCamera, Ray, Vector3 } from 'three';
-import { floorAt, heightAt } from '../../sim/nav/terrain.ts';
+import type { TerrainCell } from '../../sim/nav/terrain.ts';
+import { floorAt, heightAt, terrainCell, tileHeight } from '../../sim/nav/terrain.ts';
+import { isFloorCell } from '../../sim/nav/layout.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import type { Field } from './ground-terrain.ts';
 import { GROUND_TERRAIN, groundField, shownTiles } from './ground-terrain.ts';
@@ -151,7 +153,15 @@ function withClimb(zone: ZoneDef, below: number, x: number, z: number, lifted: b
 export function clickHeight(zone: ZoneDef): (x: number, z: number) => number {
   const sight: TerrainSight | null = createTerrainSight(zone);
   if (sight === null) return (x: number, z: number): number => withClimb(zone, heightAt(zone, x, z), x, z, false);
-  return (x: number, z: number): number => withClimb(zone, sight.drawnHeight(x, z) ?? Number.NaN, x, z, true);
+  return (x: number, z: number): number => withClimb(zone, clickGround(zone, sight, x, z), x, z, true);
+}
+
+function clickGround(zone: ZoneDef, sight: TerrainSight, x: number, z: number): number {
+  const drawn: number | null = sight.drawnHeight(x, z);
+  if (drawn === null) return Number.NaN;
+  const cell: TerrainCell = terrainCell(zone, x, z);
+  if (!isFloorCell(zone, cell.column, cell.row)) return drawn;
+  return Math.max(drawn, tileHeight(zone, cell.column, cell.row, x, z) - zone.floorHeight);
 }
 
 const CELL_CORNERS: readonly (readonly [number, number])[] = [

@@ -37,7 +37,7 @@ void test('a click on the drawn step between a cave ramp and the terrace above i
   const floor: FloorTest = clickFloor(zone);
   const sight: TerrainSight | null = createTerrainSight(zone);
   assert.ok(sight !== null);
-  const stepX: number = 72;
+  const stepX: number = 71.5;
   const stepZ: number = 133.7;
   const stepY: number | null = sight.drawnHeight(stepX, stepZ);
   assert.ok(stepY !== null && stepY - liftAt(zone, stepX, stepZ) > 0.5, `the step is drawn ${stepY} over a floor at ${liftAt(zone, stepX, stepZ)}`);
