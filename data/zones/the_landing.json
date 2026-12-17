@@ -64,7 +64,11 @@
     {"prop":"table_long","x":34.5,"z":18.5,"y":0,"rotationDegrees":90},
     {"prop":"basket","x":36,"z":18,"y":0,"rotationDegrees":22},
     {"prop":"crate","x":30.5,"z":18.5,"y":0,"rotationDegrees":49},
-    {"prop":"door_candles","x":37,"z":21,"y":0,"rotationDegrees":0},
+    {"prop":"candles","x":37,"z":20.4,"y":0,"rotationDegrees":0},
+    {"prop":"brazier","x":21.5,"z":30.5,"y":0,"rotationDegrees":0},
+    {"prop":"brazier","x":47.5,"z":31.5,"y":0,"rotationDegrees":0},
+    {"prop":"post_lantern_lit","x":38.6,"z":15.2,"y":0,"rotationDegrees":200},
+    {"prop":"post_lantern_lit","x":45.4,"z":15.2,"y":0,"rotationDegrees":340},
     {"prop":"post_lantern_lit","x":26,"z":25,"y":0,"rotationDegrees":11},
     {"prop":"post_lantern_lit","x":42.5,"z":25,"y":0,"rotationDegrees":104},
     {"prop":"still_tree","x":18.5,"z":31,"y":0,"rotationDegrees":20},
@@ -105,7 +109,7 @@
   ],
   "restoresOnEntry": true,
   "markerSurfaces": {"stone":"cobble"},
-  "ambience": {"background":"#3a4d66","abyss":"#101929","fogNear":-1,"fogFar":39,"skyColor":"#8eb0e4","groundColor":"#3e3e4e","skyIntensity":2.9,"keyColor":"#ffd8a4","keyIntensity":2.2},
-  "weather": {"rain":0,"wet":0.55,"lightning":null,"mistWall":null,"embers":0.1},
+  "ambience": {"background":"#1d2636","abyss":"#070a11","fogNear":14,"fogFar":64,"skyColor":"#6a82ab","groundColor":"#2e2b30","skyIntensity":3.4,"keyColor":"#b9cbef","keyIntensity":3.1,"grade":{"contrast":1.2,"saturation":0.88,"warmSaturation":1.24,"shadowAmount":0.34,"highlightAmount":0.24},"haze":{"color":"#2a3447","density":0.16,"height":0.25,"clear":10,"glow":1.1}},
+  "weather": {"rain":0,"wet":0.55,"lightning":null,"mistWall":null,"embers":0.18},
   "heroLight": {"strength":17,"radius":11.5,"height":2.4,"falloff":1.4,"rim":0.32}
 }

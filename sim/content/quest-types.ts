@@ -67,6 +67,7 @@ export interface QuestDef {
   readonly name: string;
   readonly requires: readonly string[];
   readonly when: readonly Condition[];
+  readonly closes?: readonly Condition[];
   readonly objectives: readonly ObjectiveDef[];
 }
 

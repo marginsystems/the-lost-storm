@@ -1,5 +1,5 @@
 import { boonTouches } from '../boons.ts';
-import type { ObjectiveDef, ObjectiveGift, PathObjective, QuestDef } from '../content/types.ts';
+import type { Condition, ObjectiveDef, ObjectiveGift, PathObjective, QuestDef } from '../content/types.ts';
 import { refreshHero } from './character.ts';
 import { dropOnGround } from './ground.ts';
 import { rollDrop } from './loot.ts';
@@ -30,18 +30,45 @@ export function settleQuests(world: World, hero: PlayerState = world.player): vo
   hero.quests = Object.fromEntries(Object.entries(hero.quests).filter(([id]: [string, number]): boolean => !unready.has(id)));
 }
 
+function closes(world: World, quest: QuestDef, hero: PlayerState): boolean {
+  const when: readonly Condition[] = quest.closes ?? [];
+  return when.length > 0 && allHold(world, when, hero);
+}
+
+function close(world: World, quest: QuestDef, hero: PlayerState, from: number): void {
+  hero.quests[quest.id] = quest.objectives.length;
+  const skipped: Record<string, string> = {};
+  for (const objective of quest.objectives.slice(from)) Object.assign(skipped, objective.sets);
+  writeFlags(world, skipped, hero);
+}
+
+function closeQuests(world: World, hero: PlayerState): boolean {
+  let closed: boolean = false;
+  for (const quest of world.content.quests.values()) {
+    const from: number | undefined = hero.quests[quest.id];
+    if (from === undefined || from >= quest.objectives.length || !closes(world, quest, hero)) continue;
+    close(world, quest, hero, from);
+    closed = true;
+  }
+  return closed;
+}
+
 export function startQuests(world: World, hero: PlayerState = world.player): boolean {
-  let any: boolean = false;
+  let any: boolean = closeQuests(world, hero);
   let started: boolean = true;
   while (started) {
     started = false;
     for (const quest of world.content.quests.values()) {
       if (hero.quests[quest.id] !== undefined) continue;
       if (!ready(world, quest, hero) || !allHold(world, quest.when, hero)) continue;
-      hero.quests[quest.id] = 0;
-      world.events.push({ type: 'quest_started', hero: hero.id, quest: quest.id });
       started = true;
       any = true;
+      if (closes(world, quest, hero)) {
+        close(world, quest, hero, 0);
+        continue;
+      }
+      hero.quests[quest.id] = 0;
+      world.events.push({ type: 'quest_started', hero: hero.id, quest: quest.id });
     }
   }
   return any;

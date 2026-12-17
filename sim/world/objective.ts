@@ -1,5 +1,5 @@
 import type { StrikeArea } from '../content/moment-types.ts';
-import type { ObjectiveDef, PathObjective, QuestDef, ZoneDef, ZoneExit, ZoneNpc, ZonePack } from '../content/types.ts';
+import type { ObjectiveDef, PathObjective, QuestDef, ZoneDef, ZoneExit, ZoneNpc, ZonePack, ZoneWaypoint } from '../content/types.ts';
 import { objectivePaths } from '../content/road.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
@@ -12,7 +12,7 @@ import { fightZones, MOMENTS, nearestFight, strikeGround } from './moments.ts';
 import { activeQuests, currentObjective } from './quests.ts';
 import type { MomentState, MonsterState, NpcState, World, WorldEvent } from './types.ts';
 
-export type ObjectiveTargetKind = 'person' | 'exit' | 'monster' | 'spot' | 'moment';
+export type ObjectiveTargetKind = 'person' | 'exit' | 'waypoint' | 'monster' | 'spot' | 'moment';
 
 type ObjectiveLocation =
   | { readonly kind: Exclude<ObjectiveTargetKind, 'moment'> }
@@ -33,6 +33,10 @@ export type ObjectiveTarget = ObjectiveLocation & TargetPosition & {
 const MARK = {
   personRadius: 1.1,
   monsterRadius: 1.4,
+} as const;
+
+export const WAYPOINT_ROUTE = {
+  savedZones: 2,
 } as const;
 
 function zonesWhere(world: World, has: (zone: ZoneDef) => boolean): string[] {
@@ -66,28 +70,59 @@ function destinations(world: World, objective: ObjectiveDef): readonly string[] 
   return openPaths(world, objective).flatMap((path: PathObjective): readonly string[] => pathDestinations(world, path));
 }
 
-export function exitToward(world: World, goals: readonly string[]): ZoneExit | null {
+interface Route {
+  readonly exit: ZoneExit;
+  readonly zones: number;
+}
+
+function routeFrom(world: World, start: string, goals: readonly string[]): Route | null {
   if (goals.length === 0) return null;
   const first: Map<string, ZoneExit> = new Map<string, ZoneExit>();
-  const queue: string[] = [world.zone.id];
-  const reached: Set<string> = new Set<string>(queue);
+  const steps: Map<string, number> = new Map<string, number>([[start, 0]]);
+  const queue: string[] = [start];
   for (let index: number = 0; index < queue.length; index += 1) {
     const id: string = queue[index] ?? '';
     const zone: ZoneDef | undefined = id === world.zone.id ? world.zone : world.content.zones.get(id);
     if (zone === undefined) continue;
+    const step: number = (steps.get(id) ?? 0) + 1;
     for (const exit of zone.exits) {
-      if (reached.has(exit.to) || !exitAllowed(world, exit)) continue;
-      reached.add(exit.to);
-      const via: ZoneExit | undefined = first.get(zone.id) ?? exit;
-      first.set(exit.to, via);
+      if (steps.has(exit.to) || !exitAllowed(world, exit)) continue;
+      steps.set(exit.to, step);
+      first.set(exit.to, first.get(zone.id) ?? exit);
       queue.push(exit.to);
     }
   }
   for (const goal of goals) {
-    const via: ZoneExit | undefined = first.get(goal);
-    if (via !== undefined) return via;
+    const via: ZoneExit | undefined = goal === start ? undefined : first.get(goal);
+    if (via !== undefined) return { exit: via, zones: steps.get(goal) ?? 0 };
   }
   return null;
+}
+
+function zonesFrom(world: World, start: string, goals: readonly string[]): number | null {
+  if (goals.includes(start)) return 0;
+  return routeFrom(world, start, goals)?.zones ?? null;
+}
+
+export function exitToward(world: World, goals: readonly string[]): ZoneExit | null {
+  return routeFrom(world, world.zone.id, goals)?.exit ?? null;
+}
+
+export function waypointToward(world: World, goals: readonly string[]): ZoneDef | null {
+  if (world.zone.waypoint === null) return null;
+  const walk: number | null = zonesFrom(world, world.zone.id, goals);
+  let best: ZoneDef | null = null;
+  let bestZones: number = Number.POSITIVE_INFINITY;
+  for (const id of world.player.waypoints) {
+    const zone: ZoneDef | undefined = world.content.zones.get(id);
+    if (zone === undefined || zone.id === world.zone.id || zone.waypoint === null) continue;
+    const zones: number | null = zonesFrom(world, zone.id, goals);
+    if (zones === null || zones >= bestZones) continue;
+    best = zone;
+    bestZones = zones;
+  }
+  if (best === null) return null;
+  return walk === null || bestZones + WAYPOINT_ROUTE.savedZones <= walk ? best : null;
 }
 
 type LocalTarget = ObjectiveLocation & TargetPosition & { readonly objective: PathObjective };
@@ -137,7 +172,11 @@ export function questTarget(world: World, quest: QuestDef): ObjectiveTarget | nu
   if (objective === null) return null;
   const here = localTarget(world, objective);
   if (here !== null) return { ...here, quest, zone: world.zone };
-  const exit: ZoneExit | null = exitToward(world, destinations(world, objective));
+  const goals: readonly string[] = destinations(world, objective);
+  const travel: ZoneDef | null = waypointToward(world, goals);
+  const waypoint: ZoneWaypoint | null = world.zone.waypoint;
+  if (travel !== null && waypoint !== null) return { kind: 'waypoint', pos: { x: waypoint.x, z: waypoint.z }, radius: waypoint.radius, quest, objective: openPaths(world, objective)[0] ?? objective, zone: world.zone, name: travel.name };
+  const exit: ZoneExit | null = exitToward(world, goals);
   if (exit === null) return null;
   const to: string = world.content.zones.get(exit.to)?.name ?? '';
   return { kind: 'exit', pos: { x: exit.x, z: exit.z }, radius: exit.radius, quest, objective: openPaths(world, objective)[0] ?? objective, zone: world.zone, name: to };
@@ -210,6 +249,9 @@ function namedAction(target: ObjectiveTarget): string {
     case 'exit':
       line = t('Go to {name}', { name });
       break;
+    case 'waypoint':
+      line = t('Take the waypoint to {name}', { name });
+      break;
     case 'moment':
       line = target.phase === 'awake' ? t('Defeat the echoes') : t('Watch where the lightning strikes');
       if (target.phase === 'dormant') line = target.settling ? t('Hold at the center until the echoes wake') : t('Move to the center of the circle to wake the echoes');
@@ -221,7 +263,7 @@ function namedAction(target: ObjectiveTarget): string {
 export function nextAction(target: ObjectiveTarget | null, written: string): string {
   if (target === null) return written;
   if (target.kind === 'moment') return namedAction(target);
-  if (target.kind === 'exit' && target.name !== '') return namedAction(target);
+  if ((target.kind === 'exit' || target.kind === 'waypoint') && target.name !== '') return namedAction(target);
   if (written !== '') return written;
   return target.name === '' ? '' : namedAction(target);
 }

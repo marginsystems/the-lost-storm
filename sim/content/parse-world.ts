@@ -549,7 +549,7 @@ export function quest(value: unknown, where: string): QuestDef {
   const source: Fields = fields(value, where);
   const objectives: ObjectiveDef[] = [...byId(each(source['objectives'], `${where}.objectives`, objective), `${where}.objectives`).values()];
   if (objectives.length === 0) throw new ContentError(`${where}.objectives`, 'a quest needs at least one objective');
-  return { id: text(source, 'id', where), name: text(source, 'name', where), requires: textList(source, 'requires', where), when: conditions(source, 'when', where), objectives };
+  return { id: text(source, 'id', where), name: text(source, 'name', where), requires: textList(source, 'requires', where), when: conditions(source, 'when', where), closes: conditions(source, 'closes', where), objectives };
 }
 
 function scalingRamp(value: unknown, where: string): ScalingRamp | null {

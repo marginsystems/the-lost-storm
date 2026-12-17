@@ -93,7 +93,7 @@ import { createNotices, createSurgeStatus, createXpBar } from './status.ts';
 import type { Notices, WorldStatus, XpBar } from './status.ts';
 import { createDescentStatus, descentClearSubtitle, descentWardenSubtitle } from './descent-status.ts';
 import descentStatusCss from './descent-status.css?inline';
-import { shapedLine } from './run-table-model.ts';
+import { zoneBannerLine } from './zone-banner-line.ts';
 import { createSaleOffer } from './sale-offer.ts';
 import { createTooltip } from './tooltip.ts';
 import type { Tooltip } from './tooltip.ts';
@@ -429,7 +429,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             banners.show(`SURGE ${event.surge}`, null, 'surge');
             break;
           case 'zone_changed':
-            banners.show(api.world.zone.name, shapedLine(api.world, api.world.zone.id), 'zone');
+            banners.show(api.world.zone.name, zoneBannerLine(api.world), 'zone');
             overlays.send({ type: 'interrupt', cause: 'zone' });
             mapWanted = false;
             barks.clear();

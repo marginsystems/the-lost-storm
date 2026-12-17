@@ -2,6 +2,7 @@ import bakes from '../../data/light-bakes.json' with { type: 'json' };
 import type { IUniform, MeshStandardMaterial, Texture, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, TextureLoader, Vector4 } from 'three';
 import { ZONE_BAKE, zoneBakePath } from './zone-bake-scene.ts';
+import { zoneDirectionPath } from './zone-light-direction.ts';
 import type { LightBakeEntry, LightBakes } from './zone-light-bakes.ts';
 import { readLightBakes } from './zone-light-bakes.ts';
 import { assetUrl } from './asset-url.ts';
@@ -15,6 +16,8 @@ export const ZONE_LIGHT = {
   poolGain: 0.45,
   edgeTexels: 3,
   poolCeiling: 0.98,
+  leanFloor: 0.3,
+  leanCeiling: 2,
   vertexAnchor: '#include <fog_vertex>',
   fragmentAnchor: 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;',
 } as const;
@@ -26,6 +29,8 @@ interface ZoneLightUniforms {
   readonly uZoneLightArea: IUniform<Vector4>;
   readonly uZoneLightGains: IUniform<Vector4>;
   readonly uZoneLightOn: IUniform<number>;
+  readonly uZoneLightAimMap: IUniform<Texture>;
+  readonly uZoneLightAimOn: IUniform<number>;
 }
 
 function neutralMap(): DataTexture {
@@ -35,12 +40,15 @@ function neutralMap(): DataTexture {
 }
 
 const NEUTRAL: DataTexture = neutralMap();
+const LEVEL: DataTexture = neutralMap();
 
 export const ZONE_LIGHT_UNIFORMS: ZoneLightUniforms = {
   uZoneLightMap: { value: NEUTRAL },
   uZoneLightArea: { value: new Vector4(0, 0, 1, 1) },
   uZoneLightGains: { value: new Vector4(ZONE_LIGHT.occlusion, ZONE_LIGHT.directOcclusion, ZONE_LIGHT.poolGain, ZONE_BAKE.poolKnee) },
   uZoneLightOn: { value: 0 },
+  uZoneLightAimMap: { value: LEVEL },
+  uZoneLightAimOn: { value: 0 },
 };
 
 const VERTEX_HEAD: string = 'varying vec3 vZoneLightWorld;';
@@ -62,6 +70,8 @@ const FRAGMENT_HEAD: string = [
   'uniform vec4 uZoneLightArea;',
   'uniform vec4 uZoneLightGains;',
   'uniform float uZoneLightOn;',
+  'uniform sampler2D uZoneLightAimMap;',
+  'uniform float uZoneLightAimOn;',
 ].join('\n');
 
 const FRAGMENT_BODY: string = [
@@ -77,6 +87,13 @@ const FRAGMENT_BODY: string = [
   '    reflectedLight.directDiffuse *= mix( 1.0, zoneLightShade, uZoneLightGains.y );',
   '    vec3 zoneLightCode = min( zoneLightTap.rgb * zoneLightTap.rgb, vec3( ' + ZONE_LIGHT.poolCeiling.toFixed(2) + ' ) );',
   '    vec3 zoneLightPool = uZoneLightGains.w * zoneLightCode / ( 1.0 - zoneLightCode );',
+  '    if ( uZoneLightAimOn > 0.0 ) {',
+  '      vec4 zoneLightAim = texture2D( uZoneLightAimMap, zoneLightUv );',
+  '      vec3 zoneLightTo = normalize( zoneLightAim.xyz * 2.0 - 1.0 );',
+  '      vec3 zoneLightFacing = inverseTransformDirection( normal, viewMatrix );',
+  '      float zoneLightLean = clamp( dot( zoneLightFacing, zoneLightTo ) / max( zoneLightTo.y, ' + ZONE_LIGHT.leanFloor.toFixed(2) + ' ), 0.0, ' + ZONE_LIGHT.leanCeiling.toFixed(1) + ' );',
+  '      zoneLightPool *= mix( 1.0, zoneLightLean, zoneLightAim.a * uZoneLightAimOn * zoneLightWeight );',
+  '    }',
   '    reflectedLight.directDiffuse += zoneLightPool * material.diffuseContribution * ( RECIPROCAL_PI * uZoneLightGains.z * zoneLightWeight );',
   '  }',
   '}',
@@ -142,9 +159,22 @@ let owner: symbol | null = null;
 
 function release(): void {
   const held: Texture = ZONE_LIGHT_UNIFORMS.uZoneLightMap.value;
+  const aimed: Texture = ZONE_LIGHT_UNIFORMS.uZoneLightAimMap.value;
   ZONE_LIGHT_UNIFORMS.uZoneLightOn.value = 0;
+  ZONE_LIGHT_UNIFORMS.uZoneLightAimOn.value = 0;
   ZONE_LIGHT_UNIFORMS.uZoneLightMap.value = NEUTRAL;
+  ZONE_LIGHT_UNIFORMS.uZoneLightAimMap.value = LEVEL;
   if (held !== NEUTRAL) held.dispose();
+  if (aimed !== LEVEL) aimed.dispose();
+}
+
+function readyTexture(texture: Texture): Texture {
+  texture.flipY = false;
+  texture.colorSpace = NoColorSpace;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 export function createZoneLightBake(zone: string, loader: ZoneLightLoader = TEXTURES, bakesIn: LightBakes = ZONE_LIGHT_BAKES): ZoneLightBake {
@@ -164,6 +194,7 @@ export function createZoneLightBake(zone: string, loader: ZoneLightLoader = TEXT
   let disposed: boolean = false;
   let readyAt: number | null = null;
   let arrived: boolean = false;
+  let aimed: boolean = false;
   const ready: Promise<boolean> = loader
     .load(zoneBakePath(zone))
     .then((texture: Texture): boolean => {
@@ -171,23 +202,33 @@ export function createZoneLightBake(zone: string, loader: ZoneLightLoader = TEXT
         texture.dispose();
         return false;
       }
-      texture.flipY = false;
-      texture.colorSpace = NoColorSpace;
-      texture.magFilter = LinearFilter;
-      texture.minFilter = LinearMipmapLinearFilter;
-      texture.needsUpdate = true;
-      ZONE_LIGHT_UNIFORMS.uZoneLightMap.value = texture;
+      ZONE_LIGHT_UNIFORMS.uZoneLightMap.value = readyTexture(texture);
       ZONE_LIGHT_UNIFORMS.uZoneLightArea.value.set(entry.x, entry.z, 1 / entry.width, 1 / entry.depth);
       arrived = true;
       return true;
     })
     .catch((): boolean => false);
+  if (entry.directions === true) {
+    loader
+      .load(zoneDirectionPath(zone))
+      .then((texture: Texture): boolean => {
+        if (disposed || owner !== mine) {
+          texture.dispose();
+          return false;
+        }
+        ZONE_LIGHT_UNIFORMS.uZoneLightAimMap.value = readyTexture(texture);
+        aimed = true;
+        return true;
+      })
+      .catch((): boolean => false);
+  }
   return {
     ready,
     update(time: number): void {
       if (disposed || owner !== mine || !arrived) return;
       readyAt ??= time;
       ZONE_LIGHT_UNIFORMS.uZoneLightOn.value = zoneLightStrength(time - readyAt);
+      ZONE_LIGHT_UNIFORMS.uZoneLightAimOn.value = aimed ? 1 : 0;
     },
     dispose(): void {
       if (disposed) return;

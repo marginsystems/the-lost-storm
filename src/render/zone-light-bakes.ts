@@ -1,5 +1,5 @@
 import type { Fields } from '../../sim/content/read.ts';
-import { fields, numeric, positive, text } from '../../sim/content/read.ts';
+import { fields, flag, numeric, positive, text } from '../../sim/content/read.ts';
 
 export const LIGHT_BAKES_FILE: string = 'data/light-bakes.json';
 
@@ -10,6 +10,7 @@ export interface LightBakeEntry {
   readonly depth: number;
   readonly texel: number;
   readonly fingerprint: string;
+  readonly directions?: boolean;
 }
 
 export interface LightBakes {
@@ -25,6 +26,7 @@ function readEntry(value: unknown, where: string): LightBakeEntry {
     depth: positive(source, 'depth', where),
     texel: positive(source, 'texel', where),
     fingerprint: text(source, 'fingerprint', where),
+    ...(source['directions'] === undefined ? {} : { directions: flag(source, 'directions', where) }),
   };
 }
 

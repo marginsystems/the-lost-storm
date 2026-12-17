@@ -868,10 +868,13 @@ node tools/bake-zone-light.ts --wake
 
 The files in `public/textures/light-bakes/` named after a zone are MIT-licensed Cycles bakes of that zone's own placed walls, rocks, props and prop lights, made by this repository's tools from this repository's models. Each covers the zone's whole tile grid at 0.5 m a texel. RGB stores the warm pools of the zone's static prop lights, shadowed by the props, and alpha stores contact occlusion. `data/light-bakes.json` holds each bake's span and the fingerprint of the layout it was baked from.
 
+A zone whose entry has `directions: true` also has a `<zone>-direction.webp` beside its lightmap, computed in TypeScript from the same prop lights. RGB stores the unit direction toward the light that reaches each texel most, and alpha stores how much of that light comes from one side, so normal-mapped floors and props facing a lamp take its pool and those facing away do not. `--directions <zone>` writes it for a zone whose lightmap is current, and every later `--zone` bake of that zone keeps it.
+
 Rebuild one zone, every zone, or list the zones whose layout changed since their bake, from the repository root with Blender 4.4 and `cwebp`. Set `STORM_BLENDER` to the Blender executable if it is outside your path.
 
 ```sh
 node tools/bake-zone-light.ts --zone under_hall
+node tools/bake-zone-light.ts --directions the_landing
 node tools/bake-zone-light.ts --all
 node tools/bake-zone-light.ts --stale
 ```
@@ -906,6 +909,7 @@ node tools/bake-zone-light.ts --stale
 | `public/textures/light-bakes/storm_rim.webp` | storm_rim | 800 x 800 | 46 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/storm_rim_2.webp` | storm_rim_2 | 800 x 800 | 46 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_landing.webp` | the_landing | 138 x 126 | 4 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/the_landing-direction.webp` | the_landing | 138 x 126 | 15 KB | Computed by `tools/bake-zone-light.ts --directions` | MIT |
 | `public/textures/light-bakes/the_search.webp` | the_search | 100 x 100 | 2 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_threshold.webp` | the_threshold | 135 x 125 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall.webp` | under_hall | 704 x 912 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |

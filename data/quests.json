@@ -144,6 +144,12 @@
         "flag": "keeper_defeated"
       }
     ],
+    "closes": [
+      {
+        "type": "flag",
+        "flag": "reeve_freed"
+      }
+    ],
     "objectives": [
       {
         "id": "caves",

@@ -222,7 +222,8 @@
       "width": 69,
       "depth": 63,
       "texel": 0.5,
-      "fingerprint": "cee0791677ec01ec"
+      "fingerprint": "8031447eee4bb368",
+      "directions": true
     },
     "the_search": {
       "x": 0,
