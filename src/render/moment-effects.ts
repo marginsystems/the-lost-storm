@@ -1,8 +1,9 @@
-import type { Camera, Ray, WebGLRenderer } from 'three';
+import type { Camera, Ray } from 'three';
 import type { WorldEvent, World } from '../../sim/world/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Effects } from './effects.ts';
 import type { FlameSite } from './torch-flames.ts';
+import type { MomentCompiler } from './moment-warm.ts';
 import type { MomentView, MomentViewDeps } from './moment-view.ts';
 import { createMomentView } from './moment-view.ts';
 import type { PortalView } from './portal-view.ts';
@@ -20,11 +21,11 @@ export interface MomentEffects extends Effects {
   readonly ready: Promise<void>;
 }
 
-export function momentEffects(effects: Effects, deps: MomentViewDeps, renderer: WebGLRenderer, camera: Camera): MomentEffects {
+export function momentEffects(effects: Effects, deps: MomentViewDeps, compiler: MomentCompiler, camera: Camera): MomentEffects {
   const moments: MomentView = createMomentView(deps);
   const wards: WardView = createWardView(deps.scene, deps.tier.name === 'mobile');
   const portals: PortalView = createPortalView(deps.scene, deps.particles);
-  const ready: Promise<void> = moments.warm(renderer, camera);
+  const ready: Promise<void> = moments.warm(compiler, camera);
   let warned: number = 0;
   return {
     handle(events: readonly WorldEvent[], world: World): void {
