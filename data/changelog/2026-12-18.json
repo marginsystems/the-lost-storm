@@ -14,12 +14,18 @@
       "title": "Fresh from the smith",
       "text": "Mauls have stepped striking faces and a maker's mark. The Flanged Mace has sharper ridges and a wrapped grip.",
       "image": null
+    },
+    {
+      "title": "A trail of mist",
+      "text": "Pale mist curls behind your hero as you move. When you gain a level, golden ribbons spiral up around you.",
+      "image": null
     }
   ],
   "sections": [
     {
       "heading": "New",
       "lines": [
+        "Trees frame the paths through the Hideout, the Hall of Time, the Last Gate and the first two levels of the Stilled Reach.",
         "Both heroes can wave, bow, dance, salute and cheer.",
         "The Mage has slimmer heels, new outfit details and hair that follows her turns.",
         "The male hero has a new finish on his hair and face, with bronze trim on his starter bracers and boots."
