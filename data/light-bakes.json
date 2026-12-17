@@ -38,7 +38,7 @@
       "width": 80,
       "depth": 60,
       "texel": 0.5,
-      "fingerprint": "75d8588544e0a427"
+      "fingerprint": "40b74f3642b93be8"
     },
     "hideout": {
       "x": 0,
@@ -46,7 +46,7 @@
       "width": 56,
       "depth": 44,
       "texel": 0.5,
-      "fingerprint": "30fe27f92e5031eb"
+      "fingerprint": "c56f96bf79d55085"
     },
     "holding_vault": {
       "x": 0,
@@ -62,7 +62,7 @@
       "width": 48,
       "depth": 44,
       "texel": 0.5,
-      "fingerprint": "8f0a069d96b293c3"
+      "fingerprint": "e747f3bb8d71ee29"
     },
     "lampbreak_road": {
       "x": 0,
@@ -214,7 +214,7 @@
       "width": 400,
       "depth": 400,
       "texel": 0.5,
-      "fingerprint": "33a462ee01b4add8"
+      "fingerprint": "61920d0210c2b030"
     },
     "still_reach_2": {
       "x": 0,
@@ -222,7 +222,7 @@
       "width": 400,
       "depth": 400,
       "texel": 0.5,
-      "fingerprint": "84cda4fb4c4e109d"
+      "fingerprint": "4432aed17d3007ef"
     },
     "still_reach_3": {
       "x": 0,

@@ -76,6 +76,7 @@
   {"id": "chest", "model": "models/props/chest.glb", "scale": 1.4, "blockRadius": 0.7, "light": null, "surfaces": {}, "lid": {"seam": 0.4, "hinge": -0.22, "degrees": 100}},
   {"id": "great_doors", "model": "models/world/great_doors.glb", "scale": 1, "blockRadius": 0, "light": null, "surfaces": {"stone": "ashlar", "wood": "planks", "iron": "iron"}},
   {"id": "hut_patched", "model": "models/world/hut_patched.glb", "scale": 1, "blockRadius": 1.8, "light": null, "surfaces": {"wood": "planks", "cloth": "burlap_pale", "plaster": "plaster", "stone": "drystone"}},
+  {"id": "withered_sedge", "model": "models/world/reeds.glb", "scale": 0.37, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"reed": "bark"}, "tint": "#d7bb85"},
   {"id": "reeds", "model": "models/world/reeds.glb", "scale": 1, "blockRadius": 0, "light": null, "surfaces": {"reed": "bark"}},
   {"id": "shelter", "model": "models/world/shelter.glb", "scale": 1, "blockRadius": 1.2, "light": null, "surfaces": {"wood": "wet_planks", "cloth": "camp_canvas", "plaster": "camp_daub", "stone": "hall_stone"}},
   {"id": "standing_clock", "model": "models/world/standing_clock.glb", "scale": 1, "blockRadius": 0.5, "light": null, "surfaces": {"wood": "planks", "iron": "bronze", "stone": "ashlar", "plaster": "plaster"}},

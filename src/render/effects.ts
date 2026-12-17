@@ -1,3 +1,4 @@
+import { createHeroWake, type HeroWake } from './hero-wake.ts';
 import { floorUp } from './terrain-lift.ts';
 import type { Group, Mesh, Object3D, Scene } from 'three';
 import { Color } from 'three';
@@ -179,6 +180,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   let momentous: boolean = false;
   let wash: HurtWash = CALM_WASH;
   const dashTrails: DashTrails = createDashTrails(scene, particles);
+  const wake: HeroWake = createHeroWake(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
 
@@ -402,6 +404,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         break;
     }
     if (event.actorId !== world.player.id) return;
+    if (!event.echo && (delivery.type === 'nova' || delivery.type === 'dash' || delivery.type === 'blink' || delivery.type === 'field')) wake.cast(color);
     const landed: boolean = event.hits > 0 || delivery.type === 'nova';
     camera.addTrauma(event.skill.shake * (landed ? 1 : 0.2));
   };
@@ -527,7 +530,10 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             camera.addTrauma(0.35);
             break;
           case 'level_up':
-            if (event.hero === world.player.id) camera.levelUp();
+            if (event.hero === world.player.id) {
+              camera.levelUp();
+              wake.ascend();
+            }
             handleWorldBurst(burstKit, event, world);
             break;
           case 'monster_spawn':
@@ -628,6 +634,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       flashes.clear();
       kit.clear();
       dashTrails.clear();
+      wake.clear();
       falls.clear();
       storm.clear();
       waves.clear();
@@ -647,6 +654,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     },
     update(dt: number, world: World): void {
       dashTrails.update(dt, world);
+      if (motion.reduced) wake.clear();
+      else wake.update(dt, world);
       waves.update(dt, (owner: number): Vec2 | null => findActor(world, owner)?.pos ?? null);
       fires.update(dt, world);
       curtains.update(dt, world);

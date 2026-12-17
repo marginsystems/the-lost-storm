@@ -183,7 +183,9 @@
         "least": 0.55,
         "most": 0.85
       }
-    }
+    },
+    {"type": "around", "props": ["rubble_chip", "rubble_shard", "hideout_moss_a", "hideout_moss_b"], "anchors": ["castle_column", "castle_pillar", "castle_column_broken", "castle_rubble_small", "castle_loose_blocks_wide", "brazier"], "each": 13, "spread": 1.55, "size": {"least": 0.24, "most": 0.56}},
+    {"type": "around", "props": ["rubble_chip", "hideout_moss_a", "rubble_shard"], "anchors": ["mended_dead_tree_near", "mended_dead_tree_near_small"], "each": 12, "spread": 2.3, "size": {"least": 0.32, "most": 0.55}}
   ],
   "playerStart": {
     "x": 24,
@@ -287,7 +289,23 @@
       "z": 24.5,
       "y": 0,
       "rotationDegrees": 150
-    }
+    },
+    {"prop": "mended_dead_tree_near_small", "x": 15, "z": 34.4, "y": -0.13, "rotationDegrees": 217},
+    {"prop": "mended_dead_tree_near", "x": 34.9, "z": 30.2, "y": -0.13, "rotationDegrees": 159},
+    {"prop": "mended_dead_tree_near_small", "x": 10.3, "z": 16, "y": -0.13, "rotationDegrees": 251},
+    {"prop": "mended_dead_tree_near", "x": 36.4, "z": 13, "y": -0.13, "rotationDegrees": 203},
+    {"prop": "withered_sedge", "x": 14.09, "z": 33.71, "y": -0.13, "rotationDegrees": 109},
+    {"prop": "withered_sedge", "x": 14.82, "z": 33.53, "y": -0.03, "rotationDegrees": 170},
+    {"prop": "withered_sedge", "x": 15.77, "z": 34.73, "y": -0.03, "rotationDegrees": 109},
+    {"prop": "withered_sedge", "x": 33.84, "z": 30.61, "y": -0.13, "rotationDegrees": 344},
+    {"prop": "withered_sedge", "x": 34.24, "z": 29.99, "y": -0.03, "rotationDegrees": 44},
+    {"prop": "withered_sedge", "x": 35.59, "z": 29.72, "y": -0.03, "rotationDegrees": 343},
+    {"prop": "withered_sedge", "x": 9.93, "z": 14.92, "y": -0.13, "rotationDegrees": 183},
+    {"prop": "withered_sedge", "x": 10.6, "z": 15.06, "y": -0.03, "rotationDegrees": 243},
+    {"prop": "withered_sedge", "x": 10.76, "z": 16.71, "y": -0.03, "rotationDegrees": 182},
+    {"prop": "withered_sedge", "x": 35.35, "z": 12.55, "y": -0.13, "rotationDegrees": 79},
+    {"prop": "withered_sedge", "x": 36.04, "z": 12.24, "y": -0.03, "rotationDegrees": 140},
+    {"prop": "withered_sedge", "x": 37.23, "z": 13.13, "y": -0.03, "rotationDegrees": 78}
   ],
   "packs": [
     {
@@ -364,15 +382,15 @@
       "min": 4,
       "max": 8
     },
-    "rain": 0.85,
+    "rain": 0.6,
     "wet": 0.75,
     "mistWall": null
   },
   "heroLight": {
-    "strength": 17,
-    "radius": 11,
+    "strength": 24,
+    "radius": 9,
     "height": 2.4,
     "falloff": 1.4,
-    "rim": 0.3
+    "rim": 0.5
   }
 }

@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Color, Group, InstancedMesh, ShaderMaterial, Vector2 } from 'three';
+import type { World } from '../../sim/world/types.ts';
+import { arena } from '../../test/arena-support.ts';
+import { createHeroWake, type HeroWake } from './hero-wake.ts';
+
+void test('gold takes priority over overlapping skill casts and dissolves back into mist', (): void => {
+  const world: World = arena(3);
+  const parent: Group = new Group();
+  const wake: HeroWake = createHeroWake(parent);
+  const mesh = parent.children[0];
+  assert.ok(mesh instanceof InstancedMesh && mesh.material instanceof ShaderMaterial);
+  const tint: unknown = mesh.material.uniforms['tint']?.value;
+  assert.ok(tint instanceof Color);
+  const blue: Color = new Color(0x99ccff);
+  wake.cast(blue);
+  wake.update(0.15, world);
+  assert.ok(tint.equals(blue));
+  wake.ascend();
+  wake.update(0.35, world);
+  const gold: Color = tint.clone();
+  assert.ok(gold.r > gold.g && gold.g > gold.b);
+  wake.cast(blue);
+  assert.ok(tint.equals(gold));
+  wake.update(3, world);
+  assert.equal(mesh.material.uniforms['pulse']?.value, 0);
+  wake.cast(blue);
+  assert.ok(tint.equals(blue));
+  wake.clear();
+  assert.equal(mesh.visible, false);
+  wake.update(0.1, world);
+  assert.equal(mesh.material.uniforms['pulse'].value, 0);
+});
+
+void test('wisps trail a moving hero, snap on teleport and disappear on death', (): void => {
+  const world: World = arena(3);
+  const parent: Group = new Group();
+  const wake: HeroWake = createHeroWake(parent);
+  const mesh = parent.children[0];
+  assert.ok(mesh instanceof InstancedMesh && mesh.material instanceof ShaderMaterial);
+  const trail: unknown = mesh.material.uniforms['trail']?.value;
+  assert.ok(trail instanceof Vector2);
+  wake.update(0.02, world);
+  world.player.pos.x += 1;
+  wake.update(0.02, world);
+  assert.ok(trail.x < 0);
+  assert.equal(mesh.position.x, world.player.pos.x);
+  world.player.pos.z += 30;
+  wake.update(0.02, world);
+  assert.equal(trail.length(), 0);
+  world.player.alive = false;
+  wake.update(0.02, world);
+  assert.equal(mesh.visible, false);
+});

@@ -47,7 +47,7 @@ function playOut(gather: Gather, commands: (played: Gather) => Command[]): numbe
 function stillOne(goal: GatherGoalKind, crowd: number, wanted: (bystanders: readonly Bystander[]) => boolean): Gather {
   for (const seed of Array.from({ length: 80 }, (_unused: unknown, index: number): number => index + 100)) {
     const gather: Gather = lone(goal, seed, crowd);
-    if (wanted(gather.crowd)) return gather;
+    if (gather.crowd.length === crowd && wanted(gather.crowd)) return gather;
   }
   throw new Error('no seed gave the wanted crowd');
 }

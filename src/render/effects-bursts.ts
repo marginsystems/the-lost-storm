@@ -7,7 +7,7 @@ import type { Telegraphs } from './telegraphs.ts';
 
 export const EFFECT_BURSTS = {
   levelLight: 45,
-  levelRing: 2.4,
+  levelRing: 1.28,
   levelLightHeight: 1.6,
   spiralMotes: 16,
   spiralTurns: 1.75,
@@ -51,6 +51,7 @@ export const EFFECT_BURSTS = {
 } as const;
 
 const GOLD: Color = new Color(0xffc94d);
+const LEVEL_HALO: Color = new Color(0xffbd54).multiplyScalar(0.32);
 const EMBER: Color = new Color(0xff8a2e);
 const MOVE_MARK: Color = new Color(0xb9c6d6);
 const TELEGRAPH: Color = new Color(0xc65a4a);
@@ -174,7 +175,7 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
     case 'level_up': {
       const hero: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
       if (hero !== undefined) {
-        kit.ring(hero.pos.x, hero.pos.z, EFFECT_BURSTS.levelRing, GOLD, 0.7);
+        kit.ring(hero.pos.x, hero.pos.z, EFFECT_BURSTS.levelRing, LEVEL_HALO, 0.7);
         kit.spray(hero.pos.x, 0.3, hero.pos.z, GOLD, 60, { speed: { min: 0.5, max: 3.5 }, lift: { min: 3, max: 8 }, life: { min: 0.6, max: 1.3 }, size: { min: 0.25, max: 0.6 }, gravity: 3, drag: 1.2, jitter: 1.4 });
         kit.flashLight(hero.pos.x, EFFECT_BURSTS.levelLightHeight, hero.pos.z, GOLD, EFFECT_BURSTS.levelLight);
         for (const mote of levelSpiral(hero.pos.x, hero.pos.z)) kit.spray(mote.x, mote.y, mote.z, GOLD, EFFECT_BURSTS.spiralPerMote, { ...SPIRAL_SPRAY, dirX: mote.dirX, dirZ: mote.dirZ });
