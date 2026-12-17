@@ -60,6 +60,9 @@ function fakeCompiler(): FakeCompiler {
     initTexture(texture: Texture): void {
       uploads.push(texture);
     },
+    strips(): null {
+      return null;
+    },
   };
 }
 

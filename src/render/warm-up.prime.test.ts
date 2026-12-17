@@ -20,6 +20,7 @@ void test('once its compiles finish the warm-up uses each new program for the fi
       events.push('draw');
     },
     initTexture: (): void => undefined,
+    strips: (): null => null,
     primeNext: (): boolean => {
       if (unprimed === 0) return false;
       unprimed -= 1;

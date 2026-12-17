@@ -54,6 +54,7 @@ function held(): Held {
       drawn.push(...target.children);
     },
     initTexture(): void {},
+    strips: (): null => null,
   };
 }
 
@@ -67,6 +68,7 @@ function ready(): Held {
       drawn.push(...target.children);
     },
     initTexture(): void {},
+    strips: (): null => null,
   };
 }
 

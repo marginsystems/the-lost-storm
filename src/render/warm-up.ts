@@ -6,6 +6,8 @@ import { within } from '../bounded-wait.ts';
 import type { CostLimit, FramePacer } from './paced-work.ts';
 import { browserPacer, framesOf, PACED_WORK, workPaced } from './paced-work.ts';
 import { asSeeThrough, opaqueSwitchables } from './see-through.ts';
+import type { TextureStrips } from '../three-kit/strip-upload.ts';
+import { stripPlan } from '../three-kit/strip-upload.ts';
 
 export const WARM_UP = {
   bodiesWaitMs: 6000,
@@ -18,10 +20,9 @@ export const WARM_UP = {
   unknownTextureBytes: 1024 * 1024,
 } as const;
 
-export interface ShaderCompiler {
+export interface ShaderCompiler extends TextureUploader {
   compileAsync(target: Object3D, viewer: Camera): Promise<Object3D>;
   drawOnce(target: Object3D, viewer: Camera): void;
-  initTexture(texture: Texture): void;
   readonly primeNext?: () => boolean;
 }
 
@@ -181,23 +182,43 @@ export function drawCost(object: Object3D): number {
   return WARM_UP.drawFixedCost + bytes;
 }
 
-const TEXTURE_LIMIT: CostLimit<Texture> = { perFrame: WARM_UP.textureBytesPerFrame, cost: textureBytes };
-export interface TextureUploader {
-  initTexture(texture: Texture): void;
+function wholeBytes(texture: Texture): number {
+  return stripPlan(texture, Number.MAX_SAFE_INTEGER) === null ? textureBytes(texture) : 0;
 }
 
-export function uploadPaced(uploader: TextureUploader, textures: readonly Texture[], uploaded: WeakMap<Texture, number>, pacer: FramePacer): Promise<void> {
-  const fresh: Texture[] = textures.filter((texture: Texture): boolean => uploaded.get(texture) !== texture.version);
-  return workPaced(
-    fresh,
+const TEXTURE_LIMIT: CostLimit<Texture> = { perFrame: WARM_UP.textureBytesPerFrame, cost: wholeBytes };
+export interface TextureUploader {
+  initTexture(texture: Texture): void;
+  strips(texture: Texture): TextureStrips | null;
+}
+
+async function uploadTextures(uploader: TextureUploader, textures: readonly Texture[], uploaded: (texture: Texture) => void, pacer: FramePacer): Promise<void> {
+  const striping: TextureStrips[] = [];
+  await workPaced(
+    textures,
     (texture: Texture): void => {
-      uploader.initTexture(texture);
-      uploaded.set(texture, texture.version);
+      const strips: TextureStrips | null = uploader.strips(texture);
+      if (strips === null) uploader.initTexture(texture);
+      else striping.push(strips);
+      uploaded(texture);
     },
     pacer,
     PACED_WORK.frameBudgetMs,
     TEXTURE_LIMIT,
   );
+  await stripPaced(striping, pacer);
+}
+
+async function stripPaced(striping: readonly TextureStrips[], pacer: FramePacer, from: number = 0): Promise<void> {
+  const strips: TextureStrips | undefined = striping[from];
+  if (strips === undefined) return;
+  await pacer.next();
+  await stripPaced(striping, pacer, strips.next() ? from + 1 : from);
+}
+
+export function uploadPaced(uploader: TextureUploader, textures: readonly Texture[], uploaded: WeakMap<Texture, number>, pacer: FramePacer): Promise<void> {
+  const fresh: Texture[] = textures.filter((texture: Texture): boolean => uploaded.get(texture) !== texture.version);
+  return uploadTextures(uploader, fresh, (texture: Texture): void => void uploaded.set(texture, texture.version), pacer);
 }
 
 const DRAW_LIMIT: CostLimit<Object3D> = { perFrame: WARM_UP.drawCostPerFrame, cost: drawCost };
@@ -343,16 +364,7 @@ async function primePaced(compiler: ShaderCompiler, pacer: FramePacer): Promise<
 }
 
 async function drawPaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer): Promise<void> {
-  await workPaced(
-    found.textures.filter(uploadable),
-    (texture: Texture): void => {
-      compiler.initTexture(texture);
-      warmedTextures.set(texture, texture.version);
-    },
-    pacer,
-    PACED_WORK.frameBudgetMs,
-    TEXTURE_LIMIT,
-  );
+  await uploadTextures(compiler, found.textures.filter(uploadable), (texture: Texture): void => void warmedTextures.set(texture, texture.version), pacer);
   await pacer.next();
   const fresh: readonly Object3D[] = found.drawables.filter((object: Object3D): boolean => !warmedDrawables.has(object));
   await workPaced(framesOf(fresh, DRAW_LIMIT), (slice: readonly Object3D[]): void => drawSlice(compiler, stage, camera, slice), pacer, 0);

@@ -28,6 +28,8 @@ import { installDarkLightSkip } from '../three-kit/dark-lights.ts';
 import { installSafeNormals } from '../three-kit/safe-normals.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import { primeNextProgram } from '../three-kit/program-prime.ts';
+import type { TextureStrips } from '../three-kit/strip-upload.ts';
+import { stripUpload } from '../three-kit/strip-upload.ts';
 import type { GpuQueue } from './gpu-fence.ts';
 import { createGpuQueue } from './gpu-fence.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
@@ -127,6 +129,7 @@ export interface Stage {
   drawOnce(target: Object3D, viewer: Camera): void;
   initTexture(texture: Texture): void;
   readonly primeNext: () => boolean;
+  strips(texture: Texture): TextureStrips | null;
   setFinish(pass: Pass | null): void;
   setTear(pass: Pass | null): void;
 }
@@ -434,5 +437,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       renderer.initTexture(texture);
     },
     primeNext: (): boolean => primeNextProgram(renderer),
+    strips(texture: Texture): TextureStrips | null {
+      return stripUpload(renderer, texture);
+    },
   };
 }

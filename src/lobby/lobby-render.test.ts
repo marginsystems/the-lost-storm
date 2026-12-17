@@ -121,6 +121,7 @@ void test('the lobby pipeline compiles frame guard, sanitizes before bloom and o
       },
       clear: (): void => undefined,
       initTexture: (): void => undefined,
+      strips: (): null => null,
       compileAsync: (root: Object3D): Promise<Object3D> => {
         compiledTargets.push(currentTarget);
         root.traverse((node: Object3D): void => {

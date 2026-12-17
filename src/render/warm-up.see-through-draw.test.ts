@@ -24,6 +24,7 @@ function watchingDraws(material: MeshStandardMaterial): DrawWatcher {
       drawn.push(material.transparent);
     },
     initTexture(): void {},
+    strips: (): null => null,
   };
 }
 

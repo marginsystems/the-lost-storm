@@ -15,6 +15,9 @@ import { KEEPSAKE_MODELS } from './keepsake-models.ts';
 import type { FramePacer } from './paced-work.ts';
 import { browserPacer } from './paced-work.ts';
 import { texturesOf, uploadPaced } from './warm-up.ts';
+import type { TextureUploader } from './warm-up.ts';
+import type { TextureStrips } from '../three-kit/strip-upload.ts';
+import { stripUpload } from '../three-kit/strip-upload.ts';
 import { readPixelsLater, straightRows } from './pixel-readback.ts';
 import { encodePng } from './png.ts';
 import { withZoneBounceSuspended } from './zone-bounce.ts';
@@ -424,6 +427,17 @@ function studioCamera(): OrthographicCamera {
   return camera;
 }
 
+function studioUploader(renderer: WebGLRenderer): TextureUploader {
+  return {
+    initTexture(texture: Texture): void {
+      renderer.initTexture(texture);
+    },
+    strips(texture: Texture): TextureStrips | null {
+      return stripUpload(renderer, texture);
+    },
+  };
+}
+
 function openStudio(): Studio {
   const renderer: WebGLRenderer = new WebGLRenderer({ alpha: true, antialias: true });
   const letGo: () => void = GPU.hold((): void => renderer.forceContextLoss());
@@ -516,7 +530,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     fit(camera, new Vector3(turnWidth(size), size.y, size.z), PORTRAIT.width, PORTRAIT.height, PORTRAIT.padding);
     const open: Studio = studio;
     await open.renderer.compileAsync(stage, camera).catch((): Object3D => stage);
-    await uploadPaced(open.renderer, texturesOf(stage), open.uploaded, pacer);
+    await uploadPaced(studioUploader(open.renderer), texturesOf(stage), open.uploaded, pacer);
     let gone: boolean = false;
     return {
       draw(angle: number, target: HTMLCanvasElement): boolean {
@@ -552,7 +566,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     await renderer.compileAsync(scene, camera).catch((): Object3D => scene);
     const textures: Texture[] = texturesOf(scene);
     for (const shot of shots) shot.posed.removeFromParent();
-    await uploadPaced(renderer, textures, uploaded, pacer);
+    await uploadPaced(studioUploader(renderer), textures, uploaded, pacer);
 
     await oneAtATime(shots, timers, THUMBNAIL.gapMs, async (shot: Shot): Promise<void> => {
       const { posed } = shot;

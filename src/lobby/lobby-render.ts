@@ -19,6 +19,8 @@ import { withZoneBounceSuspended } from '../render/zone-bounce.ts';
 import { withZoneLightSuspended } from '../render/zone-light-bake.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import { primeNextProgram } from '../three-kit/program-prime.ts';
+import type { TextureStrips } from '../three-kit/strip-upload.ts';
+import { stripUpload } from '../three-kit/strip-upload.ts';
 
 export interface LobbyBloom {
   readonly strength: number;
@@ -344,6 +346,9 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
       renderer.initTexture(texture);
     },
     primeNext: (): boolean => primeNextProgram(renderer),
+    strips(texture: Texture): TextureStrips | null {
+      return stripUpload(renderer, texture);
+    },
   };
 
   const compile = (name: QualityName): Promise<void> => {
