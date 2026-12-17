@@ -33,8 +33,13 @@ void test('the table opens on the deepest reached level at Depth I (Level 60) wi
   assert.equal(view.depth.depth, 1);
   assert.equal(view.depth.level, 60);
   assert.equal(view.destination, 'Holding Vault · Depth I · Level 60');
-  assert.equal(view.acts.length, 3);
+  assert.equal(view.acts.length, 4);
   assert.ok(leanLabel(content, 'storm_eye').length > 0);
+  assert.ok(leanLabel(content, 'open_crossing').length > 0);
+  assert.ok(leanLabel(content, 'dam_of_hours').length > 0);
+  const shore: World = table(1000, ['open_crossing', 'dam_of_hours']);
+  assert.equal(firstPick(shore).zone, 'dam_of_hours');
+  assert.equal(tableView(shore, firstPick(shore)).destination, 'The Dam of Hours · Depth I · Level 60');
   assert.equal(view.price, 0);
   assert.equal(view.setOut.note, 'Plain trial · 0 gold');
   assert.notEqual(view.setOut.command, null);

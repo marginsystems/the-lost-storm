@@ -20,7 +20,11 @@
     "storm_rim_2",
     "storm_eye",
     "lampbreak_road",
-    "holding_vault"
+    "holding_vault",
+    "open_crossing",
+    "torn_hearth",
+    "first_margin",
+    "dam_of_hours"
   ],
   "pins": 3,
   "depths": {
@@ -98,7 +102,8 @@
     { "id": "imps_and_embers", "name": "Imps and embers", "monsters": ["cinder_imp", "imp_firebrand", "magma_stoneling", "charred_thrall"] },
     { "id": "the_still", "name": "The stilled", "monsters": ["still_hushed", "still_waking", "still_standing", "hush_wraith", "rime_hart", "mist_taken", "still_monolith", "bell_ringer"] },
     { "id": "the_stitched", "name": "The mended", "monsters": ["mender", "mended", "loom_frame", "seam_wraith", "needle_wasp", "needle_thrower", "patchwright", "stitched_brute", "loose_seam"] },
-    { "id": "storm_kin", "name": "Storm kin", "monsters": ["storm_bound", "gale_stalker", "storm_drake", "frayed", "gust", "thunder_horn", "stormcaller", "eye_wyvern", "lamp_wasp", "gutter_hound", "rift_shade"] }
+    { "id": "storm_kin", "name": "Storm kin", "monsters": ["storm_bound", "gale_stalker", "storm_drake", "frayed", "gust", "thunder_horn", "stormcaller", "eye_wyvern", "lamp_wasp", "gutter_hound", "rift_shade"] },
+    { "id": "the_uncounted", "name": "The uncounted", "monsters": ["uncounted_drifter", "shore_reaver", "seam_weaver", "tide_breaker", "margin_warden", "count_censor"] }
   ],
   "conditions": [
     {

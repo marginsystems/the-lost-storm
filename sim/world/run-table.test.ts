@@ -24,6 +24,7 @@ const CAVE: string = 'under_hall';
 const DEEPER: string = 'under_hall_2';
 const ACT2: string = 'storm_eye';
 const ACT3: string = 'holding_vault';
+const ACT4: string = 'dam_of_hours';
 
 function pin(condition: string, pick: string | null = null): RunPin {
   return { condition, pick };
@@ -32,8 +33,8 @@ function pin(condition: string, pick: string | null = null): RunPin {
 function atTable(gold: number, seed: number = 4, level: number = content.runTable.minLevel): World {
   const world: World = worldIn(content, content.world.town, seed);
   world.player.level = level;
-  world.player.waypoints.push(CAVE, DEEPER, ACT2, ACT3);
-  world.player.visited.push(CAVE, DEEPER, ACT2, ACT3);
+  world.player.waypoints.push(CAVE, DEEPER, ACT2, ACT3, ACT4);
+  world.player.visited.push(CAVE, DEEPER, ACT2, ACT3, ACT4);
   world.player.gold = gold;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
   return world;
@@ -51,14 +52,16 @@ function ofType(events: readonly WorldEvent[], type: WorldEvent['type']): WorldE
   return events.filter((event: WorldEvent): boolean => event.type === type);
 }
 
-void test('the run table covers all three acts, starts at level 60, and excludes boss arenas', (): void => {
+void test('the run table covers all four acts, starts at level 60, and excludes boss arenas', (): void => {
   assert.equal(content.runTable.minLevel, 60);
   assert.equal(content.runTable.depths.baseLevel, 60);
   assert.ok(content.runTable.conditions.length >= 5);
   for (const id of content.runTable.levels) assert.ok(content.zones.has(id), id);
   assert.ok(content.runTable.levels.includes(ACT2));
   assert.ok(content.runTable.levels.includes(ACT3));
+  for (const id of ['open_crossing', 'torn_hearth', 'first_margin', ACT4]) assert.ok(content.runTable.levels.includes(id), id);
   assert.ok(!content.runTable.levels.includes('ledger_court'));
+  assert.ok(!content.runTable.levels.includes('the_first_book'));
 });
 
 void test('only levels whose waypoint the character holds can be shaped', (): void => {
@@ -168,6 +171,12 @@ void test('a family pin fills every pack with a mix of that family across acts',
   assert.ok(new Set<string>(plain.map((monster: MonsterState): string => monster.def.id)).size >= 2);
   const eye: World = atTable(100000, 7);
   assert.equal(setupProblem(eye, { zone: ACT2, depth: 1, pins: [pin('one_family', 'storm_kin')] }), null);
+  assert.equal(setupProblem(eye, { zone: ACT4, depth: 1, pins: [pin('one_family', 'the_uncounted'), pin('favoured')] }), null);
+  setOut(eye, { zone: ACT4, depth: 1, pins: [pin('one_family', 'the_uncounted')] });
+  const uncounted: ReadonlySet<string> = new Set<string>(['uncounted_drifter', 'shore_reaver', 'seam_weaver', 'tide_breaker', 'margin_warden', 'count_censor']);
+  const act4Plain: MonsterState[] = eye.monsters.filter((monster: MonsterState): boolean => monster.def.boss === null && monster.def.rank === null);
+  assert.ok(act4Plain.length > 0);
+  for (const monster of act4Plain) assert.ok(uncounted.has(monster.def.id), monster.def.id);
 });
 
 void test('a family pin needs a family that lives on the level and does not stack with one kind', (): void => {

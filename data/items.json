@@ -250,6 +250,56 @@
         "hillfall"
       ],
       "legendary": 1
+    },
+    {
+      "id": "uncounted_shore",
+      "name": "the Uncounted Shore",
+      "zones": [
+        "open_crossing",
+        "bleeding_street",
+        "torn_hearth",
+        "wicks_harbour",
+        "threads_seam"
+      ],
+      "share": 2.5,
+      "weapons": [
+        "blade",
+        "crossbow"
+      ],
+      "slots": [
+        "charm"
+      ],
+      "families": [
+        "uncounted",
+        "fencewright",
+        "unbroken_wheel"
+      ],
+      "legendary": 1
+    },
+    {
+      "id": "first_margin_dam",
+      "name": "the First Margin",
+      "zones": [
+        "first_margin",
+        "dam_of_hours",
+        "reeves_archive"
+      ],
+      "share": 2.5,
+      "weapons": [
+        "staff",
+        "heavy"
+      ],
+      "slots": [
+        "head",
+        "hands",
+        "charm"
+      ],
+      "families": [
+        "uncounted",
+        "tumbler",
+        "hillfall"
+      ],
+      "legendary": 1
     }
   ],
   "bases": [
