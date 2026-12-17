@@ -36,6 +36,10 @@
   grid-template-rows: calc(var(--signin-height) * 2 + var(--signin-gap)) calc(var(--signin-height) + var(--signin-gap)) 24px;
 }
 
+.title-account[data-state='browser'] {
+  grid-template-rows: var(--signin-height) 0px 24px;
+}
+
 .title-methods {
   grid-area: 1 / 1;
   display: flex;
