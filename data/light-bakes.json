@@ -1,5 +1,13 @@
 {
   "zones": {
+    "bleeding_street": {
+      "x": 0,
+      "z": 0,
+      "width": 108,
+      "depth": 120,
+      "texel": 0.5,
+      "fingerprint": "5a16969d5f2c76b3"
+    },
     "crossing_works": {
       "x": 0,
       "z": 0,
@@ -7,6 +15,22 @@
       "depth": 99,
       "texel": 0.5,
       "fingerprint": "543681ecdf17f54a"
+    },
+    "dam_of_hours": {
+      "x": 0,
+      "z": 0,
+      "width": 108,
+      "depth": 126,
+      "texel": 0.5,
+      "fingerprint": "cb865417db5e14e5"
+    },
+    "first_margin": {
+      "x": 0,
+      "z": 0,
+      "width": 108,
+      "depth": 120,
+      "texel": 0.5,
+      "fingerprint": "076350825fcd38f4"
     },
     "hall_of_time": {
       "x": 0,
@@ -144,6 +168,14 @@
       "texel": 0.5,
       "fingerprint": "8324977f57d5c045"
     },
+    "open_crossing": {
+      "x": 0,
+      "z": 0,
+      "width": 96,
+      "depth": 120,
+      "texel": 0.5,
+      "fingerprint": "e7b30e23551d1b41"
+    },
     "proving_ground": {
       "x": 0,
       "z": 0,
@@ -152,13 +184,21 @@
       "texel": 0.5,
       "fingerprint": "332724d87acdc972"
     },
+    "reeves_archive": {
+      "x": 0,
+      "z": 0,
+      "width": 84,
+      "depth": 102,
+      "texel": 0.5,
+      "fingerprint": "107a0d412bb966f7"
+    },
     "sluice_yard": {
       "x": 0,
       "z": 0,
       "width": 108,
       "depth": 102,
       "texel": 0.5,
-      "fingerprint": "d37b5a59af6cdf27"
+      "fingerprint": "c8ad7589de6f358b"
     },
     "still_heart": {
       "x": 0,
@@ -216,6 +256,14 @@
       "texel": 0.5,
       "fingerprint": "ce056d2f7800842d"
     },
+    "the_first_book": {
+      "x": 0,
+      "z": 0,
+      "width": 84,
+      "depth": 90,
+      "texel": 0.5,
+      "fingerprint": "2c016c085060daa6"
+    },
     "the_landing": {
       "x": 0,
       "z": 0,
@@ -241,6 +289,22 @@
       "texel": 0.5,
       "fingerprint": "dc56d38f07d80071"
     },
+    "threads_seam": {
+      "x": 0,
+      "z": 0,
+      "width": 84,
+      "depth": 102,
+      "texel": 0.5,
+      "fingerprint": "dc3087c30f5894a5"
+    },
+    "torn_hearth": {
+      "x": 0,
+      "z": 0,
+      "width": 108,
+      "depth": 120,
+      "texel": 0.5,
+      "fingerprint": "4019f336212768c8"
+    },
     "under_hall": {
       "x": 0,
       "z": 0,
@@ -264,6 +328,14 @@
       "depth": 340,
       "texel": 0.5,
       "fingerprint": "8346f4d049de5c5e"
+    },
+    "wicks_harbour": {
+      "x": 0,
+      "z": 0,
+      "width": 84,
+      "depth": 102,
+      "texel": 0.5,
+      "fingerprint": "4fc20a3f15e0338d"
     }
   }
 }

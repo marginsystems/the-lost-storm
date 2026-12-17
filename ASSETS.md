@@ -883,7 +883,10 @@ node tools/bake-zone-light.ts --stale
 
 | File | Zone | Pixels | Size | Source | Licence |
 | --- | --- | --- | --- | --- | --- |
+| `public/textures/light-bakes/bleeding_street.webp` | bleeding_street | 216 x 240 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/crossing_works.webp` | crossing_works | 216 x 198 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/dam_of_hours.webp` | dam_of_hours | 216 x 252 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/first_margin.webp` | first_margin | 216 x 240 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/hall_of_time.webp` | hall_of_time | 160 x 120 | 7 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/hideout.webp` | hideout | 112 x 88 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/holding_vault.webp` | holding_vault | 186 x 222 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
@@ -901,7 +904,9 @@ node tools/bake-zone-light.ts --stale
 | `public/textures/light-bakes/mended_ways_3.webp` | mended_ways_3 | 720 x 720 | 41 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/mender_loom.webp` | mender_loom | 96 x 96 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/next_moment.webp` | next_moment | 56 x 88 | 2 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/open_crossing.webp` | open_crossing | 192 x 240 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/proving_ground.webp` | proving_ground | 72 x 72 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/reeves_archive.webp` | reeves_archive | 168 x 204 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/sluice_yard.webp` | sluice_yard | 216 x 204 | 7 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/still_heart.webp` | still_heart | 100 x 100 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/still_reach.webp` | still_reach | 800 x 800 | 55 KB | Baked by `tools/bake-zone-light.ts` | MIT |
@@ -910,13 +915,17 @@ node tools/bake-zone-light.ts --stale
 | `public/textures/light-bakes/storm_eye.webp` | storm_eye | 800 x 800 | 47 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/storm_rim.webp` | storm_rim | 800 x 800 | 46 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/storm_rim_2.webp` | storm_rim_2 | 800 x 800 | 46 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/the_first_book.webp` | the_first_book | 168 x 180 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_landing.webp` | the_landing | 138 x 126 | 4 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_landing-direction.webp` | the_landing | 138 x 126 | 15 KB | Computed by `tools/bake-zone-light.ts --directions` | MIT |
 | `public/textures/light-bakes/the_search.webp` | the_search | 100 x 100 | 2 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_threshold.webp` | the_threshold | 135 x 125 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/threads_seam.webp` | threads_seam | 168 x 204 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/torn_hearth.webp` | torn_hearth | 216 x 240 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall.webp` | under_hall | 704 x 912 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall_2.webp` | under_hall_2 | 680 x 680 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall_3.webp` | under_hall_3 | 680 x 680 | 54 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/wicks_harbour.webp` | wicks_harbour | 168 x 204 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 
 ## Surface textures
 
