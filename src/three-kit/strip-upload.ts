@@ -46,6 +46,7 @@ interface Guard {
 }
 
 const guards: WeakMap<StripRenderer, Guard> = new WeakMap<StripRenderer, Guard>();
+const writes: WeakMap<TextureStrips, ImageBitmap> = new WeakMap<TextureStrips, ImageBitmap>();
 
 export const BROWSER_STRIPS: StripPlatform = {
   bitmap(image: unknown): image is ImageBitmap {
@@ -132,16 +133,20 @@ export function stripUpload(renderer: StripRenderer, texture: Texture, platform:
   if (plan === null) return null;
   const guard: Guard = guardOf(renderer);
   texture.source.dataReady = false;
+  guard.writing = true;
   try {
     renderer.initTexture(texture);
   } finally {
     texture.source.dataReady = true;
+    guard.writing = false;
   }
   const target: WebGLTexture | null = glTextureOf(renderer, texture, platform);
   if (target === null) {
     texture.needsUpdate = true;
     return null;
   }
+  const running: TextureStrips | undefined = guard.pending.get(target);
+  if (running !== undefined && writes.get(running) === image) return running;
   const version: number = texture.version;
   let next: number = 0;
   let gone: boolean = false;
@@ -197,5 +202,6 @@ export function stripUpload(renderer: StripRenderer, texture: Texture, platform:
     },
   };
   hold(renderer, guard, target, strips);
+  writes.set(strips, image);
   return strips;
 }

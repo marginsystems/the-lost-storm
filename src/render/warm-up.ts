@@ -192,7 +192,17 @@ export interface TextureUploader {
   strips(texture: Texture): TextureStrips | null;
 }
 
-async function uploadTextures(uploader: TextureUploader, textures: readonly Texture[], uploaded: (texture: Texture) => void, pacer: FramePacer): Promise<void> {
+const stripsInFlight: Set<Promise<void>> = new Set<Promise<void>>();
+
+function uploadTextures(uploader: TextureUploader, textures: readonly Texture[], uploaded: (texture: Texture) => void, pacer: FramePacer): Promise<void> {
+  const writing: Promise<void> = uploadAll(uploader, textures, uploaded, pacer).finally((): void => {
+    stripsInFlight.delete(writing);
+  });
+  stripsInFlight.add(writing);
+  return writing;
+}
+
+async function uploadAll(uploader: TextureUploader, textures: readonly Texture[], uploaded: (texture: Texture) => void, pacer: FramePacer): Promise<void> {
   const striping: TextureStrips[] = [];
   await workPaced(
     textures,
@@ -365,6 +375,7 @@ async function primePaced(compiler: ShaderCompiler, pacer: FramePacer): Promise<
 
 async function drawPaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer): Promise<void> {
   await uploadTextures(compiler, found.textures.filter(uploadable), (texture: Texture): void => void warmedTextures.set(texture, texture.version), pacer);
+  await Promise.allSettled(stripsInFlight);
   await pacer.next();
   const fresh: readonly Object3D[] = found.drawables.filter((object: Object3D): boolean => !warmedDrawables.has(object));
   await workPaced(framesOf(fresh, DRAW_LIMIT), (slice: readonly Object3D[]): void => drawSlice(compiler, stage, camera, slice), pacer, 0);

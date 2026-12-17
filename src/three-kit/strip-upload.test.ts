@@ -45,6 +45,7 @@ function bench(bitmap: ImageBitmap): Bench {
   const held: Map<unknown, { __webglTexture: WebGLTexture }> = new Map<unknown, { __webglTexture: WebGLTexture }>();
   const readyAtInit: boolean[] = [];
   const created: Set<WebGLTexture> = new Set<WebGLTexture>();
+  const bySource: Map<unknown, WebGLTexture> = new Map<unknown, WebGLTexture>();
   const gl: FakeGl = {
     ...GL,
     writes: [],
@@ -77,9 +78,11 @@ function bench(bitmap: ImageBitmap): Bench {
     capabilities: { maxTextureSize: 4096 },
     initTexture(texture: Texture): void {
       readyAtInit.push(texture.source.dataReady);
-      const made: WebGLTexture = created.size === 0 ? target : {};
+      const made: WebGLTexture = bySource.get(texture.source) ?? (created.size === 0 ? target : {});
       created.add(made);
+      bySource.set(texture.source, made);
       held.set(texture, { __webglTexture: made });
+      renderer.state.bindTexture(GL.TEXTURE_2D, made);
     },
     getContext: (): unknown => gl,
   };
@@ -220,4 +223,18 @@ void test('the renderer binds through its own method again once no texture is be
   assert.notEqual(renderer.state.bindTexture, own);
   second.finish();
   assert.equal(renderer.state.bindTexture, own);
+});
+
+void test('a second texture on the same image starts no second job and writes nothing at once, so a shared image is striped once', (): void => {
+  const bitmap: ImageBitmap = bitmapOf(2048, 2048);
+  const { renderer, gl, platform } = bench(bitmap);
+  const first: Texture = loaded(bitmap);
+  const strips: TextureStrips = started(stripUpload(renderer, first, platform));
+  strips.next();
+  const twin: Texture = first.clone();
+  twin.needsUpdate = true;
+  assert.equal(stripUpload(renderer, twin, platform), strips);
+  assert.equal(gl.writes.length, 1);
+  while (!strips.next());
+  assert.equal(gl.writes.length, 4);
 });

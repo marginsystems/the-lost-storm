@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Texture } from 'three';
+import type { Object3D } from 'three';
+import { BoxGeometry, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Texture } from 'three';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import type { FramePacer } from './paced-work.ts';
-import type { TextureUploader } from './warm-up.ts';
-import { uploadPaced } from './warm-up.ts';
+import type { ShaderCompiler, TextureUploader } from './warm-up.ts';
+import { uploadPaced, warmUp } from './warm-up.ts';
 
 interface CountingPacer extends FramePacer {
   frame(): number;
@@ -71,4 +72,36 @@ void test('a striped texture writes one strip a frame after the textures that up
   assert.equal(uploaded.get(big), big.version);
   await uploadPaced(uploader, [big, small], uploaded, pacer);
   assert.equal(log.length, 4);
+});
+
+void test('a warm-up that finds a texture another warm-up is still striping draws only once its strips are all written', async (): Promise<void> => {
+  const pacer: CountingPacer = countingPacer();
+  const log: string[] = [];
+  const map: Texture = sizedTexture('map', 2048, 2048);
+  const scene = (): Scene => {
+    const made: Scene = new Scene();
+    made.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial({ map })));
+    return made;
+  };
+  let left: number = 4;
+  const compiler: ShaderCompiler = {
+    compileAsync: (target: Object3D): Promise<Object3D> => Promise.resolve(target),
+    drawOnce: (): void => {
+      log.push('draw');
+    },
+    initTexture: (): void => undefined,
+    strips: (): TextureStrips => ({
+      next(): boolean {
+        left -= 1;
+        log.push('strip');
+        return left === 0;
+      },
+      finish(): void {
+        assert.fail('drawn before its strips were written');
+      },
+    }),
+  };
+  await Promise.all([warmUp(compiler, scene(), new PerspectiveCamera(), [], null, pacer), warmUp(compiler, scene(), new PerspectiveCamera(), [], null, pacer)]);
+  assert.equal(log.filter((line: string): boolean => line === 'strip').length, 4);
+  assert.ok(log.lastIndexOf('strip') < log.indexOf('draw'));
 });
