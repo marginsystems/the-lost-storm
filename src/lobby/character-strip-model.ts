@@ -64,6 +64,10 @@ export function canCreate(facts: StripFacts): boolean {
   return facts.roster.slots.length < ROSTER.max && facts.firstOnServer;
 }
 
+export function rosterHeroes(slots: readonly Slot[]): readonly string[] {
+  return [...new Set(slots.map((slot: Slot): string | null => slot.hero).filter((hero: string | null): hero is string => hero !== null))];
+}
+
 export function stripCards(facts: StripFacts): readonly CardView[] {
   const cards: CardView[] = facts.roster.slots.map((stored: Slot): CardView => {
     const slot: Slot = shownSlot(stored, facts);

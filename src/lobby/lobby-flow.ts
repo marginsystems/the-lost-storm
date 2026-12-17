@@ -1,6 +1,8 @@
 import type { WebGLRenderer } from 'three';
 import type { HeroAppearance } from '../../sim/appearance.ts';
+import { DEFAULT_APPEARANCE, plainHero } from '../../sim/appearance.ts';
 import type { Content } from '../../sim/content/types.ts';
+import { heroRig } from '../../sim/hero.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { CharacterLibrary } from '../render/character-loader.ts';
@@ -146,6 +148,16 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     return next;
   };
 
+  const warmOthers = (): void => {
+    const shown: LobbyLook = parts.look();
+    const lookFor = (id: string): LobbyLook => {
+      const rig: string = heroRig(parts.content, id);
+      return plainHero(id) ? { equipped: shown.equipped, rig, appearance: DEFAULT_APPEARANCE } : { equipped: shown.equipped, rig };
+    };
+    const looks: readonly LobbyLook[] = characters.heroes().map(lookFor);
+    void (warming ?? Promise.resolve()).then((): Promise<void> => stage.warmOthers(parts.renderer, parts.tier(), looks)).catch((): void => undefined);
+  };
+
   const swap = async (into: boolean, middle: () => void, colour: string | null, hold: () => Promise<void> = (): Promise<void> => Promise.resolve(), covered: boolean = false): Promise<void> => {
     if (busy) return;
     busy = true;
@@ -172,6 +184,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     holdControls(false);
     if (into) parts.bed(true);
     await veil.lift();
+    if (into) warmOthers();
   };
 
   const refresh = async (): Promise<void> => {
