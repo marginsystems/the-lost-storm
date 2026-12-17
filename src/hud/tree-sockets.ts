@@ -3,6 +3,8 @@ import type { ChartPoint } from './chart-model.ts';
 import { placeTint } from './chart-model.ts';
 import { el } from './dom.ts';
 import { placeArt } from './tree-art/index.ts';
+import { placeShape } from './tree-shape.ts';
+import type { PlaceShape } from './tree-shape.ts';
 import { familyMark, placeFamily } from './weapon-family.ts';
 import { artSource, bakeArt, cssImage } from './tree-art/bake.ts';
 import type { BakedArt } from './tree-art/bake.ts';
@@ -63,6 +65,8 @@ export function createSocket(board: HTMLElement, content: Content, node: SkillTr
   if (node.specialty !== null) button.classList.add('specialty');
   if (node.variants.length > 0) button.classList.add('variant');
   if (node.unlock !== null) button.classList.add('ability');
+  const shape: PlaceShape | null = placeShape(content, node);
+  if (shape !== null) button.classList.add('shaped', `shape-${shape}`);
   el('span', 'tree-socket-rim', button);
   el('span', 'tree-socket-well', button);
   el('span', 'tree-socket-fill', button);

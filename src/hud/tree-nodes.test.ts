@@ -21,8 +21,17 @@ void test('no two places on the tree touch: every pair sits further apart than t
   }
 });
 
-void test('a taken place, a named place and an ability are no more than slightly larger than a plain place', (): void => {
-  for (const node of content.skillTree) assert.ok(nodeDiameter(node) <= TREE_NODES.minor * 1.35, `${node.id} is ${nodeDiameter(node)} across`);
+void test('a named place stays close to a plain place, and a skill square stands clearly larger than both', (): void => {
+  for (const node of content.skillTree) {
+    if (node.unlock !== null) continue;
+    assert.ok(nodeDiameter(node) <= TREE_NODES.minor * 1.35, `${node.id} is ${nodeDiameter(node)} across`);
+  }
+  const largest: number = Math.max(...content.skillTree.filter((node: SkillTreeNodeDef): boolean => node.unlock === null).map(nodeDiameter));
+  for (const node of content.skillTree.filter((place: SkillTreeNodeDef): boolean => place.unlock !== null)) {
+    assert.ok(nodeFace(node) > TREE_NODES.notable * 1.15, `${node.id} face is ${nodeFace(node)}`);
+    assert.ok(nodeDiameter(node) > largest, `${node.id} is ${nodeDiameter(node)} across`);
+    assert.ok(nodeDiameter(node) <= TREE_NODES.minor * 1.6, `${node.id} is ${nodeDiameter(node)} across`);
+  }
   assert.ok(content.skillTree.every((node: SkillTreeNodeDef): boolean => nodeFace(node) <= nodeDiameter(node)));
 });
 

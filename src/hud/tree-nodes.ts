@@ -6,7 +6,7 @@ export const TREE_NODES = {
   minor: 26,
   notable: 28,
   keystone: 30,
-  ability: 28,
+  ability: 34,
   abilityRim: 3,
   variantRim: 2,
   keystoneInset: 3,
