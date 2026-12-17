@@ -606,14 +606,20 @@
         "places": [
           {"zone":"open_crossing","x":220,"y":560,"chain":"shore_seam","when":[{"type":"flag","flag":"threshold_choice"}]},
           {"zone":"bleeding_street","x":420,"y":490,"chain":"shore_seam","when":[{"type":"visited","zone":"open_crossing"}]},
+          {"zone":"wicks_harbour","x":340,"y":620,"chain":"shore_seam","when":[{"type":"visited","zone":"bleeding_street"}]},
           {"zone":"torn_hearth","x":620,"y":430,"chain":"broken_hearth","when":[{"type":"visited","zone":"bleeding_street"}]},
+          {"zone":"threads_seam","x":700,"y":560,"chain":"broken_hearth","when":[{"type":"visited","zone":"torn_hearth"}]},
           {"zone":"first_margin","x":820,"y":340,"chain":"first_dam","when":[{"type":"visited","zone":"torn_hearth"}]},
+          {"zone":"reeves_archive","x":720,"y":210,"chain":"first_dam","when":[{"type":"visited","zone":"first_margin"}]},
           {"zone":"dam_of_hours","x":1000,"y":230,"chain":"first_dam","when":[{"type":"visited","zone":"first_margin"}]}
         ],
         "roads": [
           {"from":"open_crossing","to":"bleeding_street","via":[{"x":315,"y":532}]},
+          {"from":"bleeding_street","to":"wicks_harbour","via":[{"x":375,"y":560}]},
           {"from":"bleeding_street","to":"torn_hearth","via":[{"x":520,"y":465}]},
+          {"from":"torn_hearth","to":"threads_seam","via":[{"x":665,"y":500}]},
           {"from":"torn_hearth","to":"first_margin","via":[{"x":725,"y":390}]},
+          {"from":"first_margin","to":"reeves_archive","via":[{"x":770,"y":275}]},
           {"from":"first_margin","to":"dam_of_hours","via":[{"x":915,"y":285}]}
         ],
         "features": [

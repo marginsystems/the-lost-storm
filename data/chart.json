@@ -220,7 +220,8 @@
   ],
   "grants": [
     {"id": "first_moment", "when": [{"type": "flag", "flag": "first_moment", "is": "cleared"}], "points": 1},
-    {"id": "fire_lesson", "when": [{"type": "flag", "flag": "fire_lesson", "is": "given"}], "points": 1}
+    {"id": "fire_lesson", "when": [{"type": "flag", "flag": "fire_lesson", "is": "given"}], "points": 1},
+    {"id": "act4_thread_seam", "when": [{"type": "flag", "flag": "act4_thread_seam", "is": "done"}, {"type": "level", "atLeast": 61}], "points": 2}
   ],
   "retired": {
     "places": {"blade_still_water": "blade_millrace", "skirmisher_5": "wind_restless_mist"},

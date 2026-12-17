@@ -599,6 +599,23 @@
         ]
       },
       {
+        "id": "reeve_margin_done",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_torn_margin",
+            "objective": "report",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "reeve_margin_1",
+          "reeve_margin_2",
+          "reeve_margin_3"
+        ]
+      },
+      {
         "id": "reeve_first",
         "once": true,
         "when": [
@@ -850,6 +867,23 @@
         ]
       },
       {
+        "id": "thread_seam_done",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_unmended_room",
+            "objective": "report",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "thread_seam_1",
+          "thread_seam_2",
+          "thread_seam_3"
+        ]
+      },
+      {
         "id": "thread_stopped",
         "once": false,
         "when": [
@@ -1071,6 +1105,23 @@
           "wick_landing_1",
           "wick_landing_2",
           "wick_landing_3"
+        ]
+      },
+      {
+        "id": "wick_harbour_done",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_unlit_harbour",
+            "objective": "report",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "wick_harbour_1",
+          "wick_harbour_2",
+          "wick_harbour_3"
         ]
       },
       {

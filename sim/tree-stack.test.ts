@@ -21,8 +21,10 @@ function placeOf(id: string): SkillTreeNodeDef {
 }
 
 void test('a level-30 hero spends every point a level gives plus every point a quest grants', (): void => {
-  const granted: number = content.chart.grants.reduce((sum: number, grant): number => sum + grant.points, 0);
-  assert.equal(heroPoints(content, 1), granted);
+  const levelOneGrants: number = content.chart.grants
+    .filter((grant): boolean => grant.when.every((condition): boolean => condition.type !== 'level' || (condition.not ? condition.atLeast > 1 : 1 >= condition.atLeast)))
+    .reduce((sum: number, grant): number => sum + grant.points, 0);
+  assert.equal(heroPoints(content, 1), levelOneGrants);
   assert.equal(heroPoints(content, 30) - heroPoints(content, 29), content.chart.pointsPerLevel);
 });
 

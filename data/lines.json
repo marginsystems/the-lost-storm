@@ -257,5 +257,17 @@
   {"id": "moment_voice_street_taken", "speaker": "moment_voice", "text": "That was my turn at the scale! Who let you into this hour? Give it back!"},
   {"id": "moment_voice_hearth_saved", "speaker": "moment_voice", "text": "I do not know your name, stranger, only that the latch was open and you caught the lamp before the room took fire."},
   {"id": "moment_voice_margin_echo", "speaker": "moment_voice", "text": "Do not open that door again. Nobody else gets to walk in here. I will count every hour myself if I have to."},
-  {"id": "moment_voice_dam_press", "speaker": "moment_voice", "text": "Listen to the wall groan. Every hour locked behind this stone is still looking for the table it belonged to."}
+  {"id": "moment_voice_dam_press", "speaker": "moment_voice", "text": "Listen to the wall groan. Every hour locked behind this stone is still looking for the table it belonged to."},
+  {"id": "moment_voice_harbour_lamp", "speaker": "moment_voice", "text": "We were lost past the breakwater until someone stepped onto a pier that was not theirs and left a lantern burning on the post."},
+  {"id": "moment_voice_unmended_room", "speaker": "moment_voice", "text": "Leave the cracked boards alone! That scar is where the morning light finally came through."},
+  {"id": "moment_voice_first_rule", "speaker": "moment_voice", "text": "Rule one, written in a shaking hand: no stranger enters another hour. Not once. Never again."},
+  {"id": "wick_harbour_1", "speaker": "wick", "text": "So that outer lamp was never part of any timetable. Someone stumbled into a dark hour and left their oil behind for strangers."},
+  {"id": "wick_harbour_2", "speaker": "wick", "text": "And the Still tried to snuff it because no book had asked for it. Good on you for keeping it lit."},
+  {"id": "wick_harbour_3", "speaker": "wick", "text": "Take a pinch of my harbour tallow for your cloak. Storm and frost will have a harder time getting through your sleeves from here on."},
+  {"id": "thread_seam_1", "speaker": "thread", "text": "The Loom taught us that every tear is a fault to be pulled flat until you cannot tell where anything ever hurt."},
+  {"id": "thread_seam_2", "speaker": "thread", "text": "You left that room open instead. A scar you can still breathe inside is worth more than a smooth lie."},
+  {"id": "thread_seam_3", "speaker": "thread", "text": "Here, take the two spare threads I pulled loose from my own frame. Spend them wherever your skill wants room to grow."},
+  {"id": "reeve_margin_1", "speaker": "reeve", "text": "Let me look at that margin page... I spent a lifetime believing the Count began as wisdom. Look at the ink. That hand was terrified."},
+  {"id": "reeve_margin_2", "speaker": "reeve", "text": "Rule one was never about order. Someone lost something precious to an open door and swore to lock every other door after it."},
+  {"id": "reeve_margin_3", "speaker": "reeve", "text": "Keep the torn margin. Nothing good out here was ever meant to sit sealed in a vault, and from now on the rare things along this road will find your hand more often."}
 ]

@@ -80,9 +80,9 @@ void test('boon and further-xp parsers validate constraints and contentProblems 
 
   const duped: Content = withBoons([LIFE_BOON, { ...LIFE_BOON }]);
   assert.ok(boonProblems(duped, new Set<string>(['keeper_defeated'])).some((problem: string): boolean => problem.includes('duplicate boon')));
-  const unknownFlag: Content = withBoons([WICK_BOON]);
-  assert.ok(contentProblems(unknownFlag).some((problem: string): boolean => problem.includes('act4_wick_harbour')));
-  assert.deepEqual(contentProblems(withBoons([LIFE_BOON])), []);
+  const unknownBoon: PlayerBoonDef = { ...WICK_BOON, id: 'unknown_flag_boon', when: [{ type: 'flag', flag: 'no_such_boon_flag', is: 'done', not: false }] };
+  assert.ok(contentProblems(withBoons([unknownBoon])).some((problem: string): boolean => problem.includes('no_such_boon_flag')));
+  assert.deepEqual(contentProblems(withBoons([WICK_BOON, REEVE_BOON, LIFE_BOON])), []);
 });
 
 void test('setFlags applies permanent boons live, preserves them across save load, and suppresses them in standard-gear duels', (): void => {
@@ -257,22 +257,14 @@ void test('legendary-weight boon applies across leaned and unleaned zones, recor
 });
 
 void test('heroPoints filters level-gated point grants so Lv 61+ grants do not inflate earlier budgets', (): void => {
-  const grant: PointGrant = {
-    id: 'act4_thread_seam',
-    when: [
-      { type: 'flag', flag: 'act4_thread_seam', is: 'done', not: false },
-      { type: 'level', atLeast: 61, not: false },
-    ],
-    points: 2,
-  };
-  const content: Content = { ...base, chart: { ...base.chart, grants: [...base.chart.grants, grant] } };
-  assert.equal(heroPoints(content, 30), heroPoints(base, 30));
-  assert.equal(heroPoints(content, 50), heroPoints(base, 50));
-  assert.equal(heroPoints(content, 60), heroPoints(base, 60));
-  assert.equal(heroPoints(content, 61), heroPoints(base, 61) + 2);
-  assert.equal(heroPoints(content, 70), heroPoints(base, 70) + 2);
+  const withoutActFourGrant: Content = { ...base, chart: { ...base.chart, grants: base.chart.grants.filter((grant: PointGrant): boolean => grant.id !== 'act4_thread_seam') } };
+  assert.equal(heroPoints(base, 30), heroPoints(withoutActFourGrant, 30));
+  assert.equal(heroPoints(base, 50), heroPoints(withoutActFourGrant, 50));
+  assert.equal(heroPoints(base, 60), heroPoints(withoutActFourGrant, 60));
+  assert.equal(heroPoints(base, 61), heroPoints(withoutActFourGrant, 61) + 2);
+  assert.equal(heroPoints(base, 70), heroPoints(withoutActFourGrant, 70) + 2);
 
-  const world: World = worldIn(content, content.world.town, 4);
+  const world: World = worldIn(base, base.world.town, 4);
   world.player.level = 60;
   world.player.flags['act4_thread_seam'] = 'done';
   const before: number = world.player.skillPoints;

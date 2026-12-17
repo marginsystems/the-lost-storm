@@ -2752,5 +2752,270 @@
         "death": []
       }
     }
+  },
+  {
+    "id": "harbour_extinguisher",
+    "name": "Harbour Snuffer",
+    "rig": "still_heavy",
+    "bodyMaterial": "armour",
+    "faction": "still",
+    "scale": 1.34,
+    "radius": 0.72,
+    "life": 1420,
+    "damageMin": 13,
+    "damageMax": 18,
+    "moveSpeed": 2.65,
+    "xp": 250,
+    "aggroRadius": 13,
+    "poise": {
+      "knockback": 0.05,
+      "stagger": 0.15
+    },
+    "behaviour": {
+      "type": "chaser"
+    },
+    "skill": "snuffer_douse",
+    "loot": {
+      "goldChance": 0,
+      "goldMin": 0,
+      "goldMax": 0,
+      "itemChance": 0
+    },
+    "color": "#c8d4dc",
+    "tint": "#6e7b86",
+    "gear": [
+      "iron_maul"
+    ],
+    "wear": [
+      "still_tunic",
+      "still_trousers",
+      "great_helm"
+    ],
+    "boss": {
+      "title": "Snuffer of Uncounted Lamps",
+      "phases": [
+        {
+          "below": 1,
+          "skills": [
+            {"skill": "snuffer_douse", "weight": 3},
+            {"skill": "tide_crash", "weight": 2}
+          ],
+          "barks": []
+        },
+        {
+          "opener": "snuffer_blackout",
+          "below": 0.55,
+          "skills": [
+            {"skill": "snuffer_douse", "weight": 2},
+            {"skill": "tide_crash", "weight": 3}
+          ],
+          "barks": []
+        }
+      ],
+      "affinity": {
+        "resists": "tide",
+        "resist": 0.3,
+        "weakTo": "fire",
+        "weakness": 0.3
+      },
+      "poise": {
+        "knockback": 0
+      },
+      "drop": {
+        "items": 2,
+        "floor": "rare",
+        "goldMin": 135,
+        "goldMax": 185
+      },
+      "firstKill": {
+        "flag": "harbour_extinguisher_defeated",
+        "xpShare": 0.24,
+        "goldMin": 250,
+        "goldMax": 325
+      },
+      "barks": {
+        "aggro": [],
+        "death": []
+      }
+    }
+  },
+  {
+    "id": "remnant_stitcher",
+    "name": "Remnant Stitcher",
+    "rig": "human_elder",
+    "bodyMaterial": "flesh",
+    "faction": "menders",
+    "scale": 1.32,
+    "radius": 0.64,
+    "life": 1760,
+    "damageMin": 14,
+    "damageMax": 19,
+    "moveSpeed": 2.9,
+    "xp": 310,
+    "aggroRadius": 13,
+    "poise": {
+      "knockback": 0.05,
+      "stagger": 0.15
+    },
+    "behaviour": {
+      "type": "chaser"
+    },
+    "skill": "stitcher_snare",
+    "loot": {
+      "goldChance": 0,
+      "goldMin": 0,
+      "goldMax": 0,
+      "itemChance": 0
+    },
+    "color": "#d9cfb0",
+    "tint": "#b8aa98",
+    "gear": [
+      "mender_knife"
+    ],
+    "wear": [
+      "mender_coat",
+      "stitched_trousers",
+      "mender_gloves",
+      "keeper_loupe",
+      "cast_off_boots"
+    ],
+    "boss": {
+      "title": "Last Hand of the Loom",
+      "phases": [
+        {
+          "below": 1,
+          "skills": [
+            {"skill": "stitcher_snare", "weight": 3},
+            {"skill": "patchwright_needles", "weight": 2},
+            {"skill": "seam_lance", "weight": 2}
+          ],
+          "barks": []
+        },
+        {
+          "opener": "stitcher_bind_room",
+          "below": 0.52,
+          "skills": [
+            {"skill": "stitcher_snare", "weight": 3},
+            {"skill": "patchwright_needles", "weight": 3},
+            {"skill": "seam_lance", "weight": 2}
+          ],
+          "barks": []
+        }
+      ],
+      "affinity": {
+        "resists": "shadow",
+        "resist": 0.3,
+        "weakTo": "storm",
+        "weakness": 0.3
+      },
+      "poise": {
+        "knockback": 0
+      },
+      "drop": {
+        "items": 2,
+        "floor": "rare",
+        "goldMin": 155,
+        "goldMax": 215
+      },
+      "firstKill": {
+        "flag": "remnant_stitcher_defeated",
+        "xpShare": 0.26,
+        "goldMin": 285,
+        "goldMax": 370
+      },
+      "barks": {
+        "aggro": [],
+        "death": []
+      }
+    }
+  },
+  {
+    "id": "margin_clerk",
+    "name": "First Margin Clerk",
+    "rig": "timekeeper",
+    "bodyMaterial": "flesh",
+    "faction": "timekeepers",
+    "scale": 1.46,
+    "radius": 0.68,
+    "life": 2250,
+    "damageMin": 14,
+    "damageMax": 21,
+    "moveSpeed": 3.0,
+    "xp": 380,
+    "aggroRadius": 14,
+    "poise": {
+      "knockback": 0.05,
+      "stagger": 0.15
+    },
+    "behaviour": {
+      "type": "chaser"
+    },
+    "skill": "clerk_decree",
+    "loot": {
+      "goldChance": 0,
+      "goldMin": 0,
+      "goldMax": 0,
+      "itemChance": 0
+    },
+    "color": "#d8b46a",
+    "tint": "#fff4e6",
+    "gear": [
+      "keeper_rod"
+    ],
+    "wear": [
+      "custodian_robe",
+      "keeper_gloves",
+      "lens_mask"
+    ],
+    "boss": {
+      "title": "Keeper of Rule One",
+      "phases": [
+        {
+          "below": 1,
+          "skills": [
+            {"skill": "clerk_decree", "weight": 3},
+            {"skill": "censor_verdict", "weight": 2},
+            {"skill": "keeper_bind", "weight": 2}
+          ],
+          "barks": []
+        },
+        {
+          "opener": "clerk_redact",
+          "below": 0.5,
+          "skills": [
+            {"skill": "clerk_decree", "weight": 3},
+            {"skill": "censor_verdict", "weight": 3},
+            {"skill": "keeper_bind", "weight": 2},
+            {"skill": "keepers_turn", "weight": 2}
+          ],
+          "barks": []
+        }
+      ],
+      "affinity": {
+        "resists": "storm",
+        "resist": 0.3,
+        "weakTo": "physical",
+        "weakness": 0.3
+      },
+      "poise": {
+        "knockback": 0
+      },
+      "drop": {
+        "items": 2,
+        "floor": "rare",
+        "goldMin": 185,
+        "goldMax": 250
+      },
+      "firstKill": {
+        "flag": "margin_clerk_defeated",
+        "xpShare": 0.3,
+        "goldMin": 330,
+        "goldMax": 420
+      },
+      "barks": {
+        "aggro": [],
+        "death": []
+      }
+    }
   }
 ]

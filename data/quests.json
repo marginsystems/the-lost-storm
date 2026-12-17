@@ -713,5 +713,119 @@
         "text": "Defeat the Dam Archivist guarding the First Book"
       }
     ]
+  },
+  {
+    "id": "the_unlit_harbour",
+    "name": "The Unlit Harbour",
+    "requires": [],
+    "when": [
+      {
+        "type": "visited",
+        "zone": "bleeding_street"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "enter",
+        "type": "reach",
+        "zone": "wicks_harbour",
+        "x": 40.5,
+        "z": 85.5,
+        "radius": 12,
+        "text": "Follow the west pier off the Bleeding Street into the Unlit Harbour"
+      },
+      {
+        "id": "snuffer",
+        "type": "defeat",
+        "monster": "harbour_extinguisher",
+        "text": "Defeat the Harbour Snuffer guarding the outer lantern"
+      },
+      {
+        "id": "report",
+        "type": "talk",
+        "npc": "wick",
+        "talk": "wick_harbour_done",
+        "text": "Return to Wick at the fire",
+        "sets": {
+          "act4_wick_harbour": "done"
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_unmended_room",
+    "name": "The Unmended Room",
+    "requires": [],
+    "when": [
+      {
+        "type": "visited",
+        "zone": "torn_hearth"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "enter",
+        "type": "reach",
+        "zone": "threads_seam",
+        "x": 40.5,
+        "z": 85.5,
+        "radius": 12,
+        "text": "Step through the east terrace off the Torn Hearth into the Unmended Room"
+      },
+      {
+        "id": "stitcher",
+        "type": "defeat",
+        "monster": "remnant_stitcher",
+        "text": "Defeat the Remnant Stitcher trying to sew the room shut"
+      },
+      {
+        "id": "report",
+        "type": "talk",
+        "npc": "thread",
+        "talk": "thread_seam_done",
+        "text": "Return to Thread at the fire",
+        "sets": {
+          "act4_thread_seam": "done"
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_torn_margin",
+    "name": "The First Margin",
+    "requires": [],
+    "when": [
+      {
+        "type": "visited",
+        "zone": "first_margin"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "enter",
+        "type": "reach",
+        "zone": "reeves_archive",
+        "x": 40.5,
+        "z": 85.5,
+        "radius": 12,
+        "text": "Enter the western archive off the First Margin"
+      },
+      {
+        "id": "clerk",
+        "type": "defeat",
+        "monster": "margin_clerk",
+        "text": "Defeat the First Margin Clerk guarding the torn page"
+      },
+      {
+        "id": "report",
+        "type": "talk",
+        "npc": "reeve",
+        "talk": "reeve_margin_done",
+        "text": "Bring the torn margin page to Reeve",
+        "sets": {
+          "act4_reeve_margin": "done"
+        }
+      }
+    ]
   }
 ]

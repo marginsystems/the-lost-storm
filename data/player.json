@@ -45,7 +45,25 @@
       "value": 1
     }
   ],
-  "boons": [],
+  "boons": [
+    {
+      "id": "wick_harbour",
+      "name": "Wick's Harbour Flame",
+      "when": [{"type": "flag", "flag": "act4_wick_harbour", "is": "done"}],
+      "statMods": [
+        {"stat": "stormResist", "op": "add", "value": 0.1},
+        {"stat": "frostResist", "op": "add", "value": 0.1}
+      ],
+      "legendaryWeight": 1
+    },
+    {
+      "id": "reeve_margin",
+      "name": "Reeve's First Margin",
+      "when": [{"type": "flag", "flag": "act4_reeve_margin", "is": "done"}],
+      "statMods": [],
+      "legendaryWeight": 1.25
+    }
+  ],
   "levelCooldown": {
     "recoveryPerLevel": 0.025,
     "requiresAny": ["stone_thunderclap", "stone_banked_fire", "stone_fire_burst"],

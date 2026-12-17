@@ -421,7 +421,7 @@ void test('a skill hits for physical damage unless its data names storm or frost
 
 void test('a zone with no storm tier is tier 0, deep Act IV zones declare tier 1, and the hero resists up to a cap from data', (): void => {
   const content: Content = parseContent(shipped);
-  const tiered: ReadonlySet<string> = new Set<string>(['first_margin', 'dam_of_hours']);
+  const tiered: ReadonlySet<string> = new Set<string>(['first_margin', 'dam_of_hours', 'reeves_archive']);
   for (const zone of content.zones.values()) assert.equal(zone.stormTier, tiered.has(zone.id) ? 1 : 0, zone.id);
   const armourScale = { at: 100, from: 15, perLevel: 9 };
   assert.deepEqual(content.player.resistance, { armourKnee: 0.75, armourCap: 0.85, armourScale, cap: 0.75, floor: -1, tierPenalty: 0.2 });
