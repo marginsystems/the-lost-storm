@@ -106,6 +106,7 @@ export interface RigDef {
   readonly id: string;
   readonly url: string;
   readonly clipFolder: string;
+  readonly gestureSet?: { readonly folder: string; readonly clips: readonly string[] };
   readonly frame: string;
   readonly pictureFrame?: string;
   readonly preloadWear?: boolean;

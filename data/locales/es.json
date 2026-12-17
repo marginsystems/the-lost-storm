@@ -3,6 +3,9 @@
  "name": "Español",
  "credit": "Machine translation, not yet reviewed by a native speaker",
  "ui": {
+  "Wave": "Saludar",
+  "Take a bow": "Reverencia",
+  "Dance": "Bailar",
   "Menu": "Menú",
   "Back to the game": "Volver al juego",
   "Settings": "Ajustes",

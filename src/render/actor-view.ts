@@ -208,6 +208,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   let glance: Glance | null = null;
   let flinchLeft: number = 0;
   let resume: Resume | null = null;
+  let gestureClip: AnimationClip | null = null;
   let stand: AnimationClip | null = null;
   const pace: Spring = { value: 1, velocity: 0, target: 1 };
   const heldLevel: Spring = { value: 0, velocity: 0, target: 0 };
@@ -475,6 +476,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         measurePivot(centre, { x: hipsAt.x, z: hipsAt.z }, { x: rig.root.position.x, z: rig.root.position.z }, rig.root.rotation.y);
       }
       rig.stepWear(dt);
+      rig.showWeapon?.(current.getClip() !== gestureClip && current.getClip() !== stand);
       if (lying && woke !== null) {
         layerWake(woke);
         if (!risen) grounded.rest(woke.share, options.floor);
@@ -557,6 +559,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     },
     gesture(clip: AnimationClip | null, hold: AnimationClip | null): void {
       stand = hold;
+      gestureClip = clip;
+      if (clip === null && hold === null && acting !== null) return;
       acting = null;
       recovering = true;
       oneShot = clip === null || dead ? 0 : Math.max(0, clip.duration - ACTOR.recoverFade);

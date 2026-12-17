@@ -3,6 +3,9 @@
  "name": "Deutsch",
  "credit": "Machine translation, not yet reviewed by a native speaker",
  "ui": {
+  "Wave": "Winken",
+  "Take a bow": "Verbeugen",
+  "Dance": "Tanzen",
   "Menu": "Menü",
   "Back to the game": "Zurück zum Spiel",
   "Settings": "Einstellungen",

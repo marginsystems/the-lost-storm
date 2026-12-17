@@ -9,7 +9,7 @@ import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import type { LoadedRig } from './character-library.ts';
 import { createGestureClips } from './gesture-clips.ts';
 
-void test('a body that carries its own clips and has no clip folder asks for no gesture file', async (): Promise<void> => {
+void test('the mage loads only supported gestures from a separate folder and keeps locomotion embedded', async (): Promise<void> => {
   const def: RigDef = must(loadContent().rigs.get(MAGE_RIG), MAGE_RIG);
   assert.equal(def.clipFolder, '');
   const idle: AnimationClip = new AnimationClip('idle', 1, []);
@@ -18,9 +18,10 @@ void test('a body that carries its own clips and has no clip folder asks for no 
   const clips = createGestureClips((_rig: LoadedRig, name: string): Promise<AnimationClip> => {
     asked.push(name);
     return Promise.resolve(new AnimationClip(name, 1, []));
-  }, ['Yes']);
+  }, ['Yes', 'Sitting_Enter']);
   clips.want(rig);
   await settle();
-  assert.deepEqual(asked, []);
-  assert.equal(clips.clip(rig, 'Yes'), null);
+  assert.deepEqual(asked, ['Yes']);
+  assert.equal(clips.clip(rig, 'Yes')?.name, 'Yes');
+  assert.equal(clips.clip(rig, 'Sitting_Enter'), null);
 });

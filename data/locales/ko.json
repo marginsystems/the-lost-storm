@@ -3,6 +3,9 @@
  "name": "한국어",
  "credit": "Community translation from the stimpackukto/STIMPACK-LostStorm fork",
  "ui": {
+  "Wave": "손 흔들기",
+  "Take a bow": "인사하기",
+  "Dance": "춤추기",
   "Menu": "메뉴",
   "Back to the game": "게임으로 돌아가기",
   "Settings": "환경설정",

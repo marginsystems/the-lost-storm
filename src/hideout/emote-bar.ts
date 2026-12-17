@@ -7,6 +7,9 @@ export interface EmoteDef {
 }
 
 export const HIDEOUT_EMOTES: readonly EmoteDef[] = [
+  { id: 'high_wave', label: key('Wave') },
+  { id: 'court_bow', label: key('Take a bow') },
+  { id: 'festival_step', label: key('Dance') },
   { id: 'nod', label: key('Nod') },
   { id: 'shake', label: key('Shake') },
   { id: 'call', label: key('Call') },
@@ -57,7 +60,7 @@ export interface EmoteBarOptions {
 export interface EmoteBar {
   readonly element: HTMLDivElement;
   active(): ActiveEmote | null;
-  frame(visible: boolean, now: number, moving: boolean, acting: boolean): void;
+  frame(visible: boolean, now: number, moving: boolean, acting: boolean, clips?: readonly string[]): void;
 }
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement): HTMLElementTagNameMap[K] {
@@ -78,6 +81,7 @@ export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
 
   let state: EmoteState = NO_EMOTE;
   let open: boolean = false;
+  let shownClips: readonly string[] | undefined;
   let shown: boolean = false;
   const buttons: Map<string, HTMLButtonElement> = new Map<string, HTMLButtonElement>();
 
@@ -124,7 +128,13 @@ export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
   return {
     element,
     active: (): ActiveEmote | null => state.active,
-    frame(visible: boolean, now: number, moving: boolean, acting: boolean): void {
+    frame(visible: boolean, now: number, moving: boolean, acting: boolean, clips?: readonly string[]): void {
+      if (shownClips !== clips) {
+        shownClips = clips;
+        for (const [id, button] of buttons) button.hidden = clips !== undefined && !clips.includes(gestureOf(id)?.clip ?? '');
+        state = NO_EMOTE;
+        renderState();
+      }
       if (visible !== shown) {
         shown = visible;
         element.classList.toggle('shown', shown);

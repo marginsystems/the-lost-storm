@@ -56,6 +56,7 @@ export interface RigInstance {
   readonly clips: RigClipSet;
   setGear(attachmentIds: readonly string[]): void;
   setPlanted(attachmentIds: readonly string[]): void;
+  showWeapon?(visible: boolean): void;
   armed(): boolean;
   stance(): StanceClipSet | null;
   setWear(wearableIds: readonly string[], hiddenParts: readonly string[]): void;
@@ -508,6 +509,12 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
         holder.add(copy);
         bone.add(holder);
         held.set(id, piece);
+      }
+    },
+    showWeapon(visible: boolean): void {
+      for (const piece of held.values()) {
+        const weapon: Object3D | undefined = piece.holder.children[0];
+        if (weapon !== undefined) weapon.visible = visible;
       }
     },
     armed(): boolean {

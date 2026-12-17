@@ -33,6 +33,21 @@ void test('every hero body with a clip folder can play every gesture: each clip 
   }
 });
 
+void test('every mage emote has a matching animation for her skeleton', (): void => {
+  const set = must(content.rigs.get('hero_mage')?.gestureSet, 'mage gesture set');
+  for (const name of set.clips) {
+    assert.ok(gestureClips().includes(name));
+    const path: string = `public/${set.folder}/${name}.glb`;
+    const json: Fields = glbJson(path);
+    const animations = items(json['animations'], path);
+    assert.equal(animations.length, 1);
+    const clip: Fields = fields(animations[0], path);
+    assert.equal(clip['name'], name);
+    assert.ok(items(clip['channels'], path).length > 0);
+    assert.ok(items(json['nodes'], path).some((entry: unknown): boolean => fields(entry, path)['name'] === 'DEF-spine'));
+  }
+});
+
 void test('every gesture clip keys each of its tracks at least once', (): void => {
   for (const rig of heroRigs()) {
     for (const clip of gestureClips()) {

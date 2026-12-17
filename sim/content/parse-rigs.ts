@@ -141,6 +141,7 @@ function checkedBody(body: RigPrivateBody, clips: RigClips, where: string): RigP
 
 export function rig(value: unknown, where: string): RigDef {
   const source: Fields = fields(value, where);
+  const gestures: Fields | undefined = source['gestureSet'] === undefined ? undefined : fields(source['gestureSet'], `${where}.gestureSet`);
   const clips: RigClips = rigClips(source['clips'], `${where}.clips`);
   const sockets: Record<string, RigSocket> = socketSet(fields(source['sockets'], `${where}.sockets`), `${where}.sockets`);
   const partFields: Fields = fields(source['bodyParts'], `${where}.bodyParts`);
@@ -150,6 +151,7 @@ export function rig(value: unknown, where: string): RigDef {
     id: text(source, 'id', where),
     url: text(source, 'url', where),
     clipFolder: text(source, 'clipFolder', where),
+    ...(gestures === undefined ? {} : { gestureSet: { folder: text(gestures, 'folder', `${where}.gestureSet`), clips: textList(gestures, 'clips', `${where}.gestureSet`) } }),
     frame: source['frame'] === undefined ? '' : text(source, 'frame', where),
     ...(source['pictureFrame'] === undefined ? {} : { pictureFrame: text(source, 'pictureFrame', where) }),
     ...(source['preloadWear'] === undefined ? {} : { preloadWear: flag(source, 'preloadWear', where) }),
