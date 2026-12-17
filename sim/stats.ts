@@ -38,6 +38,12 @@ function inAllocationOrder(placed: readonly SkillTreeNodeDef[], allocated: reado
 }
 
 export function computeStats(content: Content, level: number, equipped: Equipment, allocated: readonly string[], extra: readonly StatMod[] = [], held: string | null = heldGroup(content, equipped)): StatBlock {
+  const stats: StatBlock = uncappedStats(content, level, equipped, allocated, extra, held);
+  for (const cap of content.player.caps) stats[cap.stat] = Math.min(stats[cap.stat], cap.max);
+  return stats;
+}
+
+export function uncappedStats(content: Content, level: number, equipped: Equipment, allocated: readonly string[], extra: readonly StatMod[] = [], held: string | null = heldGroup(content, equipped)): StatBlock {
   const mods: StatMod[] = [];
   for (const mod of content.player.perLevel) mods.push({ ...mod, value: mod.value * (level - 1) });
   for (const slot of ITEM_SLOTS) {
@@ -48,7 +54,6 @@ export function computeStats(content: Content, level: number, equipped: Equipmen
   mods.push(...extra);
   const stats: StatBlock = applyMods(content.player.baseStats, mods);
   stats.damageMax = Math.max(stats.damageMax, stats.damageMin);
-  for (const cap of content.player.caps) stats[cap.stat] = Math.min(stats[cap.stat], cap.max);
   return stats;
 }
 

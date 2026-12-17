@@ -4,7 +4,7 @@ import { isUnidentified } from './identify.ts';
 import { baseOf, slotOf } from './items.ts';
 import { familyReading, wornPowers, wornVariants } from './powers.ts';
 import type { FamilyReading } from './powers.ts';
-import { computeStats, damagePerSecond, damageTakenScale, effectiveAttackSpeed, resistanceOf, resolveSkillBar, skillCycle } from './stats.ts';
+import { armourReduction, computeStats, damagePerSecond, damageTakenScale, effectiveAttackSpeed, resistanceOf, resolveSkillBar, skillCycle, uncappedStats } from './stats.ts';
 import type { Threat, ThreatZone } from './threat.ts';
 import { partOf, shareOf } from './threat.ts';
 import { heldGroup, placeBound, placeLive, weaponGroup } from './weapons.ts';
@@ -34,6 +34,24 @@ const RESISTED: readonly ResistedType[] = ['storm', 'frost'];
 const RESISTED_WORDS: Readonly<Record<ResistedType, string>> = {
   storm: key('storm'),
   frost: key('frost'),
+};
+
+const STAT_WORDS: Readonly<Record<StatId, string>> = {
+  maxLife: key('maximum life'),
+  maxMana: key('maximum mana'),
+  lifeRegen: key('life regeneration'),
+  manaRegen: key('mana regeneration'),
+  damageMin: key('minimum damage'),
+  damageMax: key('maximum damage'),
+  damagePercent: key('damage'),
+  attackSpeed: key('attack speed'),
+  critChance: key('critical strike chance'),
+  critMultiplier: key('critical strike damage'),
+  moveSpeed: key('movement speed'),
+  armour: key('armour'),
+  goldFind: key('gold found'),
+  stormResist: key('storm resistance'),
+  frostResist: key('frost resistance'),
 };
 
 export type VerdictKind = 'better' | 'worse' | 'trade' | 'same' | 'switch';
@@ -82,6 +100,12 @@ export interface Verdict {
   readonly absent: readonly ResistedType[];
   readonly looksAhead: boolean;
   readonly capped: readonly ResistedType[];
+  readonly maxed: readonly StatId[];
+}
+
+export interface StatReading {
+  readonly raw: StatBlock;
+  readonly held: StatBlock;
 }
 
 export type VerdictSubject = Pick<PlayerState, 'level' | 'equipped' | 'allocated' | 'bar' | 'changes'>;
@@ -271,7 +295,24 @@ export function compareBuilds(content: Content, before: Build, after: Build, thr
     absent,
     looksAhead: beyond !== null,
     capped,
+    maxed: [],
   });
+}
+
+export function maxedStats(content: Content, before: StatReading, after: StatReading): StatId[] {
+  const maxed: StatId[] = [];
+  const armourCap: number = content.player.resistance.armourCap;
+  const armourRaised: boolean = after.held.armour > before.held.armour + VERDICT.absent;
+  if (armourRaised && armourReduction(before.held.armour, armourCap) >= armourCap) maxed.push('armour');
+  for (const cap of content.player.caps) {
+    if (maxed.includes(cap.stat)) continue;
+    if (after.raw[cap.stat] > before.raw[cap.stat] + VERDICT.absent && before.held[cap.stat] >= cap.max && after.held[cap.stat] >= cap.max) maxed.push(cap.stat);
+  }
+  return maxed;
+}
+
+function readingOf(content: Content, subject: VerdictSubject, equipped: Equipment, build: Build): StatReading {
+  return { raw: uncappedStats(content, subject.level, equipped, subject.allocated, [], heldGroup(content, equipped)), held: build.stats };
 }
 
 function powerGain(content: Content, item: ItemInstance, base: ItemBaseDef, swapped: Equipment): PowerGain {
@@ -319,6 +360,7 @@ export function itemVerdict(content: Content, subject: VerdictSubject, threat: T
     gained: changed && base.power !== null ? powerGain(content, item, base, swapped) : null,
     lost: changed && replaced !== null ? powerName(content, baseOf(content, replaced)) : null,
     switched: switchOf(content, subject, swapped, before, after, threat),
+    maxed: maxedStats(content, readingOf(content, subject, subject.equipped, before), readingOf(content, subject, swapped, after)),
   });
 }
 
@@ -408,7 +450,7 @@ export function verdictNote(verdict: Verdict): string | null {
   if (peak !== undefined) notes.push(peakText(peak));
   if (verdict.absent.length > 0) notes.push(verdict.looksAhead ? t('no {types} here or ahead', { types: typesListed(verdict.absent) }) : t('no {types} nearby', { types: typesListed(verdict.absent) }));
   if (verdict.capped.length > 0) notes.push(t('{types} resistance already capped', { types: typesListed(verdict.capped) }));
+  if (verdict.maxed.length > 0) notes.push(t('{stats} already capped', { stats: listed(verdict.maxed.map((stat: StatId): string => t(STAT_WORDS[stat]))) }));
   if (notes.length === 0) return null;
-  const text: string = notes.join(' · ');
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+  return notes.map((note: string): string => `${note.charAt(0).toUpperCase()}${note.slice(1)}`).join(' · ');
 }
