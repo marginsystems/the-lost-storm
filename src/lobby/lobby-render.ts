@@ -18,6 +18,7 @@ import type { ShaderCompiler } from '../render/warm-up.ts';
 import { withZoneBounceSuspended } from '../render/zone-bounce.ts';
 import { withZoneLightSuspended } from '../render/zone-light-bake.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
+import { primeNextProgram } from '../three-kit/program-prime.ts';
 
 export interface LobbyBloom {
   readonly strength: number;
@@ -342,6 +343,7 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
     initTexture(texture: Texture): void {
       renderer.initTexture(texture);
     },
+    primeNext: (): boolean => primeNextProgram(renderer),
   };
 
   const compile = (name: QualityName): Promise<void> => {

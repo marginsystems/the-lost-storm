@@ -27,6 +27,7 @@ import { unsorted } from './warm-up.ts';
 import { installDarkLightSkip } from '../three-kit/dark-lights.ts';
 import { installSafeNormals } from '../three-kit/safe-normals.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
+import { primeNextProgram } from '../three-kit/program-prime.ts';
 import type { GpuQueue } from './gpu-fence.ts';
 import { createGpuQueue } from './gpu-fence.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
@@ -125,6 +126,7 @@ export interface Stage {
   compileAsync(target: Object3D, viewer: Camera): Promise<Object3D>;
   drawOnce(target: Object3D, viewer: Camera): void;
   initTexture(texture: Texture): void;
+  readonly primeNext: () => boolean;
   setFinish(pass: Pass | null): void;
   setTear(pass: Pass | null): void;
 }
@@ -431,5 +433,6 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
     initTexture(texture: Texture): void {
       renderer.initTexture(texture);
     },
+    primeNext: (): boolean => primeNextProgram(renderer),
   };
 }
