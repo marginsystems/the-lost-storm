@@ -18,6 +18,7 @@ export const TERRAIN_SIGHT = {
   near: 1,
   far: 220,
   floorRise: 0.35,
+  aimSink: 0.1,
 } as const;
 
 export interface Point3 {
@@ -200,7 +201,9 @@ const landed: Vector3 = new Vector3();
 
 export function clickLanding(sight: TerrainSight, zone: ZoneDef, hero: FloorSpot, target: FloorSpot, radius: number | null, rule: ClickRule): ClickLanding {
   const heroFloor: number = footLift(zone, hero.x, hero.z);
-  const floor: number = footLift(zone, target.x, target.z);
+  const heightOf: (x: number, z: number) => number = clickHeight(zone);
+  const drawnFloor: number = heightOf(target.x, target.z);
+  const floor: number = Number.isNaN(drawnFloor) ? footLift(zone, target.x, target.z) : drawnFloor - TERRAIN_SIGHT.aimSink;
   const eye: Vector3 = cameraEye(zone, hero.x, hero.z);
   view.position.copy(eye);
   view.lookAt(hero.x, heroFloor + CAMERA.lookHeight, hero.z);
@@ -214,7 +217,6 @@ export function clickLanding(sight: TerrainSight, zone: ZoneDef, hero: FloorSpot
       : null;
   clickRay.origin.copy(eye);
   clickRay.direction.set(target.x - eye.x, floor - eye.y, target.z - eye.z).normalize();
-  const heightOf: (x: number, z: number) => number = clickHeight(zone);
   const isFloor: FloorTest = clickFloor(zone);
   const hit: Vector3 | null = rule === 'floor' ? rayToFloor(clickRay, heightOf, isFloor, landed, through) : rayToSurface(clickRay, heightOf, landed, through);
   const nearer: boolean = hit !== null && isFloor(hit.x, hit.y, hit.z) && hit.distanceTo(eye) < Math.hypot(target.x - eye.x, floor - eye.y, target.z - eye.z);
