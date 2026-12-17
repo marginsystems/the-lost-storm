@@ -261,6 +261,27 @@ ${spark(32, 10, 0.8, '#ffd27a')}
 ${spark(46, 28, 0.7, '#ffb43a')}
 ${spark(18, 30, 0.7, '#ffb43a')}
 `)],
+  ['inferno', art('fire', `
+${halo(32, 44, 28, '#ff5a12', 0.7)}
+<ellipse cx="32" cy="47" rx="30" ry="12.5" fill="#1a0602" opacity="0.7"/>
+<ellipse cx="32" cy="47" rx="27" ry="11" fill="#ff5a12" opacity="0.32" filter="url(#bloom)"/>
+<ellipse cx="32" cy="47" rx="19" ry="7.6" fill="#ff8a2a" opacity="0.42" filter="url(#bloom)"/>
+<ellipse cx="32" cy="47" rx="10" ry="4" fill="#ffd27a" opacity="0.55" filter="url(#glow)"/>
+<path d="M8 47 C 14 41 24 44 32 42 C 40 40 50 43 56 47" stroke="#ffb43a" stroke-width="1.2" fill="none" opacity="0.7" filter="url(#glow)"/>
+<path d="M12 51 C 20 54 28 50 34 53 C 40 56 48 52 54 50" stroke="#ff7a1a" stroke-width="1.1" fill="none" opacity="0.6" filter="url(#glow)"/>
+${bankedFlames(32, 47, 25, 10, Math.PI * 1.05, Math.PI * 1.95, 6, 1.35)}
+${fire(32, 33, 22, 6, 0)}
+${figure(32, 48, '#ffd27a')}
+${bankedFlames(32, 47, 26, 10.5, Math.PI * 0.08, Math.PI * 0.92, 6, 1.6)}
+${fire(4, 46, 14, 3.6, -1.5)}
+${fire(60, 46, 14, 3.6, 1.5)}
+${spark(9, 20, 1, '#ffd27a')}
+${spark(55, 16, 1, '#ffe9b8')}
+${spark(24, 8, 0.8, '#ffd27a')}
+${spark(42, 6, 0.9, '#ffe9b8')}
+${spark(16, 30, 0.7, '#ffb43a')}
+${spark(49, 28, 0.7, '#ffb43a')}
+`)],
   ['thunderclap', art('stone', `
 ${halo(32, 48, 22, '#ff9a3a', 0.6)}
 <ellipse cx="32" cy="49" rx="31" ry="11" fill="#0a0602" opacity="0.6"/>

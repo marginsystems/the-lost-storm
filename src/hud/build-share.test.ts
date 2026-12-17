@@ -21,7 +21,7 @@ function memoryStore(): KeyValueStore {
 void test('encodeBuild and decodeBuild round-trip a hero build compactly and safely', (): void => {
   const content: Content = loadContent();
   const sampleNodes: readonly string[] = content.skillTree.slice(0, 6).map((node): string => node.id);
-  const sampleSkills: readonly (string | null)[] = ['fire_burst', 'flashover', null, 'firewall'];
+  const sampleSkills: readonly (string | null)[] = ['fire_burst', 'flashover', null, 'inferno'];
   const build: SharedBuild = { name: 'Wren', hero: 'woman', level: 28, allocated: [...sampleNodes, sampleNodes[0] ?? ''], bar: sampleSkills };
 
   const encoded: string = encodeBuild(content, build);

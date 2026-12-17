@@ -32,10 +32,11 @@ function reachableWithout(target: string, blocked: string): boolean {
   return false;
 }
 
-void test('the fire path unlocks Firewall itself, and no place teaches Fire Slam any more', (): void => {
-  assert.equal(place('stone_fire_burst').unlock, 'firewall');
-  assert.equal(content.skillTree.some((node: SkillTreeNodeDef): boolean => node.unlock === 'fire_slam'), false);
-  assert.equal(content.chart.retired.skills.get('fire_slam'), 'firewall');
+void test('the fire path unlocks Inferno, and no place teaches Fire Slam or Firewall any more', (): void => {
+  assert.equal(place('stone_fire_burst').unlock, 'inferno');
+  assert.equal(content.skillTree.some((node: SkillTreeNodeDef): boolean => node.unlock === 'fire_slam' || node.unlock === 'firewall'), false);
+  assert.equal(content.chart.retired.skills.get('fire_slam'), 'inferno');
+  assert.equal(content.chart.retired.skills.get('firewall'), 'inferno');
 });
 
 void test('Flashover is reached only through the place that unlocks the skill it changes', (): void => {

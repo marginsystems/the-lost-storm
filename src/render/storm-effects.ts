@@ -16,6 +16,8 @@ import { glow, groundArcs, lightningLine, skyBolt } from './effect-shapes.ts';
 import type { GroundLight, GroundLightForm, GroundLightLook } from './ground-light.ts';
 import type { AuraRibbonSet } from './aura-ribbons.ts';
 import { createAuraRibbonSet } from './aura-ribbons.ts';
+import type { InfernoSet } from './inferno-view.ts';
+import { createInfernoSet } from './inferno-view.ts';
 import type { ShotTint } from './projectile-views.ts';
 import { createGroundLight, GROUND_LIGHT } from './ground-light.ts';
 import { lap, poolOf, splash, surge, swell, whirl, WATER_LOOK } from './water-look.ts';
@@ -183,6 +185,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
   const areas: Map<number, AreaView> = new Map<number, AreaView>();
   const fading: GroundLight[] = [];
   const auras: AuraRibbonSet = createAuraRibbonSet(kit);
+  const infernos: InfernoSet = createInfernoSet(kit);
   const brands: Map<number, BrandView> = new Map<number, BrandView>();
   const stuns: StunMarks = createStunMarks(kit);
   const veiledShots: Map<number, ShotTint> = new Map<number, ShotTint>();
@@ -286,6 +289,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
     const shadow: VfxShadow | null = poolOf(area.skill.vfx);
     const round: GroundLightForm = { kind: 'round', radius: delivery.radius, inner: 0, arc: Math.PI * 2 };
     const cover: VfxCover | null = area.skill.vfx.cover;
+    if (infernos.start(area, color)) return;
     const aura: boolean = auras.start(area, color);
     const look: GroundLightLook = cover !== null
       ? { fill: STORM_EFFECTS.coverFill, band: 1, width: delivery.radius * STORM_EFFECTS.coverBandWidth, wobble: delivery.radius * cover.wobble }
@@ -309,6 +313,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
   };
 
   const pulseArea = (area: AreaState, hits: number): void => {
+    if (infernos.pulse(area, hits)) return;
     const view: AreaView | undefined = areas.get(area.id);
     if (view === undefined) return;
     const { delivery, color } = view;
@@ -383,6 +388,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
   };
 
   const dropArea = (id: number): void => {
+    if (infernos.drop(id)) return;
     auras.drop(id);
     const view: AreaView | undefined = areas.get(id);
     if (view === undefined) return;
@@ -416,6 +422,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
   };
 
   const onRelease = (event: Extract<WorldEvent, { type: 'skill_impact' }>): void => {
+    if (infernos.released(event.actorId, event.skill.id)) return;
     const delivery = event.skill.delivery;
     if (event.skill.press?.type !== 'charge' || delivery.type !== 'arc') return;
     const x: number = event.origin.x + event.direction.x * 1.2;
@@ -475,6 +482,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
 
   const updateAreas = (dt: number, world: World): void => {
     auras.update(dt, world);
+    infernos.update(dt, world);
     for (const area of world.areas) {
       const view: AreaView | undefined = areas.get(area.id);
       if (view === undefined) continue;
@@ -651,6 +659,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
     },
     clear(): void {
       auras.clear();
+      infernos.clear();
       for (const view of areas.values()) {
         view.light?.dispose();
         view.pool?.dispose();

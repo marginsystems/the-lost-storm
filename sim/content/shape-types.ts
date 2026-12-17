@@ -17,6 +17,12 @@ export type AreaAnchor = (typeof AREA_ANCHORS)[number];
 export interface AreaStoke {
   readonly perPulse: number;
   readonly max: number;
+  readonly grow: number;
+}
+
+export interface AreaHold {
+  readonly release: string | null;
+  readonly least: number;
 }
 
 export interface AreaWade {
@@ -64,6 +70,7 @@ export interface AreaDelivery {
   readonly aura: AreaAura | null;
   readonly wade?: AreaWade;
   readonly kindle?: AreaKindle;
+  readonly hold?: AreaHold;
 }
 
 export interface BlinkDelivery {

@@ -6,7 +6,7 @@ import { leftBehind } from '../powers.ts';
 import type { World } from './types.ts';
 
 function wallSegment(world: World): SkillDef {
-  return leftBehind(world, world.player.id, shapeSkill('firewall'), shapeSkill('firewall_segment'));
+  return leftBehind(world, world.player.id, shapeSkill('ember_swift'), shapeSkill('firewall_segment'));
 }
 
 void test('Long Burn makes every wall drawn burn half again as long and hit a quarter harder', (): void => {

@@ -314,12 +314,18 @@ export function releaseCommands(world: World, focus: number | null = null, keepG
     case 'charge':
       return chargeOf(action) >= BOT_PLAN.chargeRelease ? [up] : [];
     case 'channel': {
-      if (!glidesWith(press)) return action.elapsed >= BOT_PLAN.channelSeconds ? [up] : [];
+      if (!glidesWith(press)) return action.elapsed >= holdSeconds(action.skill) ? [up] : [];
       const aim: ReadonlyVec2 | null = spinAim(world, action.skill);
       return aim === null || spendReady(player, aim) ? [up] : [{ type: 'steer', aim }];
     }
   }
   return [];
+}
+
+export function holdSeconds(skill: SkillDef): number {
+  const delivery = skill.delivery;
+  if (delivery.type !== 'area' || delivery.hold === undefined || delivery.stoke === null) return BOT_PLAN.channelSeconds;
+  return Math.max(BOT_PLAN.channelSeconds, (delivery.stoke.max / delivery.stoke.perPulse) * delivery.pulse);
 }
 
 function spends(skill: SkillDef | null): skill is SkillDef {
