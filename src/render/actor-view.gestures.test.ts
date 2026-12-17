@@ -86,10 +86,19 @@ void test('a posture plays its way in once and then holds its loop', (): void =>
   const { view } = body();
   const enter: AnimationClip = new AnimationClip('Sitting_Enter', 1.3, []);
   const seated: AnimationClip = new AnimationClip('Sitting_Idle_Loop', 1.67, []);
+  const visibility: boolean[] = [];
+  view.rig.showWeapon = (visible: boolean): void => {
+    visibility.push(visible);
+  };
   view.gesture(enter, seated);
   frames(view, 0.6);
   assert.equal(weight(view, enter), 1);
   frames(view, 3);
   assert.equal(weight(view, seated), 1);
   assert.equal(weight(view, enter), 0);
+  assert.equal(visibility.at(-1), false);
+  assert.ok(!visibility.includes(true));
+  view.gesture(null, null);
+  frames(view, 1);
+  assert.equal(visibility.at(-1), true);
 });
