@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
 import { DEFAULT_APPEARANCE } from '../../sim/appearance.ts';
-import { createMageAppearance } from './mage-appearance.ts';
+import { unsafeGlsl } from '../../test/glsl-support.ts';
+import { createMageAppearance, MAGE_HAIR_SHEEN } from './mage-appearance.ts';
 
-function hairModel(withHelmMorph: boolean): { readonly root: Group; readonly hair: Mesh } {
+function hairModel(withHelmMorph: boolean, withCrown: boolean = false): { readonly root: Group; readonly hair: Mesh; readonly crown: Mesh | null } {
   const root: Group = new Group();
   const hair: Mesh = new Mesh(new BufferGeometry(), new MeshStandardMaterial({ name: 'hair' }));
   hair.name = 'hair';
@@ -13,7 +14,15 @@ function hairModel(withHelmMorph: boolean): { readonly root: Group; readonly hai
     : { MageHairSwept: 0, MageHairCollar: 1 };
   hair.morphTargetInfluences = withHelmMorph ? [0, 0, 0] : [0, 0];
   root.add(hair);
-  return { root, hair };
+  let crown: Mesh | null = null;
+  if (withCrown) {
+    crown = new Mesh(new BufferGeometry(), hair.material);
+    crown.name = 'hair_crown';
+    crown.morphTargetDictionary = { MageHairSwept: 0, MageHairCollar: 1 };
+    crown.morphTargetInfluences = [0, 0];
+    root.add(crown);
+  }
+  return { root, hair, crown };
 }
 
 void test('covering Mage hair tucks the crown with MageHairHelm instead of hiding the hair mesh', (): void => {
@@ -32,6 +41,24 @@ void test('covering Mage hair tucks the crown with MageHairHelm instead of hidin
   assert.deepEqual(hair.morphTargetInfluences, [0, 1, 0]);
 });
 
+void test('covering split Mage hair hides hair_crown cleanly while keeping flowing back hair visible with MageHairHelm', (): void => {
+  const { root, hair, crown } = hairModel(true, true);
+  assert.ok(crown !== null);
+  const mage = createMageAppearance(root, { ...DEFAULT_APPEARANCE, mageLook: 'briarwatch' });
+  assert.equal(hair.visible, true);
+  assert.equal(crown.visible, true);
+  assert.deepEqual(crown.morphTargetInfluences, [1, 0]);
+  mage.setHairCovered(true);
+  assert.equal(hair.visible, true);
+  assert.equal(crown.visible, false);
+  assert.deepEqual(hair.morphTargetInfluences, [0, 0, 1]);
+  assert.deepEqual(crown.morphTargetInfluences, [0, 0]);
+  mage.setHairCovered(false);
+  assert.equal(hair.visible, true);
+  assert.equal(crown.visible, true);
+  assert.deepEqual(crown.morphTargetInfluences, [1, 0]);
+});
+
 void test('covering Mage hair falls back to hiding hair when MageHairHelm morph is absent', (): void => {
   const { root, hair } = hairModel(false);
   const mage = createMageAppearance(root, DEFAULT_APPEARANCE);
@@ -39,4 +66,8 @@ void test('covering Mage hair falls back to hiding hair when MageHairHelm morph 
   assert.equal(hair.visible, false);
   mage.setHairCovered(false);
   assert.equal(hair.visible, true);
+});
+
+void test('Mage hair sheen GLSL never calls pow on an unclamped negative term', (): void => {
+  assert.deepEqual(unsafeGlsl(MAGE_HAIR_SHEEN), []);
 });

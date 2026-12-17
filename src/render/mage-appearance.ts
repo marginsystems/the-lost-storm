@@ -35,7 +35,28 @@ const DESIGNS: Readonly<Record<Exclude<MageLookId, 'ember'>, MageDesign>> = {
 
 const MORPHS: readonly MageHair[] = ['MageHairSwept', 'MageHairCollar'];
 const HELM_MORPH: string = 'MageHairHelm';
+const CROWN_NODE: string = 'hair_crown';
 const MAP: string = '#include <map_fragment>';
+const LIGHTS_END: string = '#include <lights_fragment_end>';
+export const MAGE_HAIR_SHEEN: string = [
+  LIGHTS_END,
+  '{',
+  '  vec3 hView = normalize( vViewPosition );',
+  '  vec3 hAxis = abs( normal.y ) > 0.96 ? vec3( 0.0, 0.0, 1.0 ) : vec3( 0.0, 1.0, 0.0 );',
+  '  vec3 hTangent = normalize( hAxis - normal * dot( normal, hAxis ) );',
+  '  vec3 hHalf = normalize( hView + normalize( vec3( 0.20, 0.88, 0.43 ) ) );',
+  '  float tDotH = clamp( dot( hTangent, hHalf ), -1.0, 1.0 );',
+  '  float sinTH1 = clamp( sqrt( max( 0.0, 1.0 - tDotH * tDotH ) ), 0.0, 1.0 );',
+  '  float tShift = clamp( tDotH + 0.16, -1.0, 1.0 );',
+  '  float sinTH2 = clamp( sqrt( max( 0.0, 1.0 - tShift * tShift ) ), 0.0, 1.0 );',
+  '  float hairHalo = pow( sinTH1, 28.0 ) * 0.24 + pow( sinTH2, 12.0 ) * 0.13;',
+  '  float sceneLit = dot( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3( 0.299, 0.587, 0.114 ) );',
+  '  float strandBias = smoothstep( 0.04, 0.36, dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );',
+  '  float frontFace = gl_FrontFacing ? 1.0 : 0.20;',
+  '  vec3 sheenColor = mix( diffuseColor.rgb, vec3( 1.0, 0.96, 0.92 ), 0.40 );',
+  '  reflectedLight.directSpecular += sheenColor * hairHalo * sceneLit * mix( 0.55, 1.15, strandBias ) * frontFace;',
+  '}',
+].join('\n');
 const SHADER_HEADER: string = [
   'uniform float uMageDyed;',
   'uniform vec3 uMageHairShade;',
@@ -98,16 +119,21 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
     const compile: MeshStandardMaterial['onBeforeCompile'] = entry.onBeforeCompile.bind(entry);
     const key: string = entry.customProgramCacheKey();
     const body: string = shadeBody(recipe);
+    const isHair: boolean = entry.name === 'hair';
     entry.onBeforeCompile = (shader, renderer): void => {
       compile(shader, renderer);
       Object.assign(shader.uniforms, uniforms);
       shader.fragmentShader = shader.fragmentShader
         .replace('void main() {', `${SHADER_HEADER}\nvoid main() {`)
         .replace(MAP, body);
+      if (isHair) {
+        shader.fragmentShader = shader.fragmentShader.replace(LIGHTS_END, MAGE_HAIR_SHEEN);
+      }
     };
     entry.customProgramCacheKey = (): string => `${key}-mage-${entry.name}`;
   };
   const hair: Object3D | undefined = model.getObjectByName('hair');
+  const hairCrown: Object3D | undefined = model.getObjectByName(CROWN_NODE);
   model.traverse((node: Object3D): void => {
     if (!(node instanceof Mesh)) return;
     const weights: number[] | undefined = node.morphTargetInfluences;
@@ -128,10 +154,12 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
   const syncHair = (): void => {
     if (helmMorphs.length > 0) {
       if (hair !== undefined) hair.visible = true;
+      if (hairCrown !== undefined) hairCrown.visible = !hairCovered;
       for (const { influences, index } of helmMorphs) influences[index] = Number(hairCovered);
       for (const { name, influences, index } of morphs) influences[index] = hairCovered ? 0 : Number(activeHair === name);
     } else {
       if (hair !== undefined) hair.visible = !hairCovered;
+      if (hairCrown !== undefined) hairCrown.visible = !hairCovered;
       for (const { name, influences, index } of morphs) influences[index] = Number(activeHair === name);
     }
   };

@@ -24,6 +24,7 @@ const BUILD = {
   headJoint: 'Head',
   bodyMesh: 'body',
   mageHairMesh: 'hair',
+  mageHairCrownMesh: 'hair_crown',
   mageHeadJoint: 'DEF-spine.006',
   mageEyeMaterial: 'eyes',
   mageHeadWeight: 0.5,
@@ -226,7 +227,8 @@ async function readHead(io: NodeIO, target: FrameTarget): Promise<{ readonly doc
     if (headIndex < 0) throw new Error(`${frame} skin has no ${BUILD.mageHeadJoint}`);
     const eyePoints: Vector3[] = primitivesOf(node).filter((primitive: Primitive): boolean => primitive.getMaterial()?.getName() === BUILD.mageEyeMaterial).flatMap(positionsOf);
     const hairNode: Node = meshNode(document, BUILD.mageHairMesh);
-    const hair: Vector3[] = primitivesOf(hairNode)
+    const crownNode: Node | undefined = document.getRoot().listNodes().find((entry: Node): boolean => entry.getName() === BUILD.mageHairCrownMesh && entry.getMesh() !== null);
+    const hair: Vector3[] = [...primitivesOf(hairNode), ...(crownNode === undefined ? [] : primitivesOf(crownNode))]
       .flatMap(positionsOf)
       .filter((point: Vector3): boolean => point.y >= BUILD.mageHairMinY && point.z >= BUILD.mageHairMinZ && Math.abs(point.x) <= BUILD.mageHairMaxX);
     const brows: Box3 = new Box3(new Vector3(...BUILD.mageBrowMin), new Vector3(...BUILD.mageBrowMax));
