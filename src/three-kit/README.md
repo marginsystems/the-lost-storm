@@ -66,6 +66,10 @@ An animated bone's quaternion changes every frame, and three rebuilds its Euler 
 
 Keeps every shader program the renderer has built for the rest of the session. three deletes a program when the last material using it is disposed, and a zone change disposes the old zone's materials before the new zone is built, so programs the two zones share were deleted and linked again under the loading mark a few seconds later. `holdPrograms(renderer)` adds one use to each program in `renderer.info.programs` the first time it sees it, so three never reaches zero and reuses the program for the same key. The stage holds after every render, except on a tier that releases other zones to save memory. The programs and the draws are unchanged; only fewer programs are linked.
 
+### program-prime.ts
+
+Moves the first use of each new shader program off the frames that draw. In Chrome the first time three reads a program's uniforms (`getUniforms`, on its first draw) costs 5 to 25 ms of blocking work in the GPU process, even when the parallel compile reported the program complete long before. A warm-up draw that met several new programs in one frame dropped that frame. `primeNextProgram(renderer)` reads the uniforms of one ready program the renderer has not used yet, and the warm-up calls it once a frame after its compiles finish and before it draws. The programs, the draws and the picture are unchanged; only the frame each first use lands on moves.
+
 ### dark-lights.ts
 
 Edits `lights_fragment_begin` so the shader skips the direct-light maths for a point or spot light that adds nothing to the pixel: a light at zero intensity, or a pixel past its cutoff distance. three already marks such a light not visible, and every term of the skipped call is scaled by its colour, so the picture does not change. The number of lights and the programs are unchanged.

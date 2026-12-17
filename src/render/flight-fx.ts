@@ -15,10 +15,12 @@ export const FLIGHT_FX = {
   takeoffRingTime: 0.36,
   takeoffLight: 38,
   trailRate: 56,
-  trailHeight: 1.28,
+  trailHeight: 1.5,
   trailCap: 8,
-  wingSpan: 0.96,
-  wingBack: 0.36,
+  wingSpan: 1.7,
+  wingBack: 0.5,
+  tailBack: 2.3,
+  tailHeight: 1.3,
   emberChance: 0.48,
   groundRadius: 2.8,
   groundFill: 0.65,
@@ -76,6 +78,15 @@ export function wingtipSpot(pos: ReadonlyVec2, facing: number, side: number): Re
   };
 }
 
+export function tailSpot(pos: ReadonlyVec2, facing: number, sway: number): ReadonlyVec2 {
+  const forwardX: number = Math.sin(facing);
+  const forwardZ: number = Math.cos(facing);
+  return {
+    x: pos.x - forwardX * FLIGHT_FX.tailBack + forwardZ * sway,
+    z: pos.z - forwardZ * FLIGHT_FX.tailBack - forwardX * sway,
+  };
+}
+
 export function createFlightFx(deps: FlightFxDeps, random: () => number = Math.random): FlightFx {
   const flyers: Map<number, Flyer> = new Map<number, Flyer>();
 
@@ -109,7 +120,7 @@ export function createFlightFx(deps: FlightFxDeps, random: () => number = Math.r
     takeoff(actorId: number, pos: ReadonlyVec2, color: Color, light: number): void {
       const prev: Flyer | undefined = flyers.get(actorId);
       if (prev !== undefined) dropGlow(prev);
-      flyers.set(actorId, { color, light, glow: makeGlow(pos, color), x: pos.x, z: pos.z, owed: 0, wing: 1 });
+      flyers.set(actorId, { color, light, glow: makeGlow(pos, color), x: pos.x, z: pos.z, owed: 0, wing: 0 });
       burstTakeoff(pos, color, light);
     },
     update(dt: number, world: World): void {
@@ -119,7 +130,7 @@ export function createFlightFx(deps: FlightFxDeps, random: () => number = Math.r
         const skill = hero.action?.skill;
         if (existing === undefined && skill !== undefined) {
           const color: Color = deps.colorOf(skill.vfx.color);
-          flyers.set(hero.id, { color, light: skill.vfx.light, glow: makeGlow(hero.pos, color), x: hero.pos.x, z: hero.pos.z, owed: 0, wing: 1 });
+          flyers.set(hero.id, { color, light: skill.vfx.light, glow: makeGlow(hero.pos, color), x: hero.pos.x, z: hero.pos.z, owed: 0, wing: 0 });
         }
       }
       for (const [id, flyer] of flyers) {
@@ -140,10 +151,11 @@ export function createFlightFx(deps: FlightFxDeps, random: () => number = Math.r
         const due: number = Math.min(FLIGHT_FX.trailCap, Math.floor(flyer.owed));
         flyer.owed -= due;
         for (let index: number = 0; index < due; index += 1) {
-          flyer.wing = -flyer.wing;
-          const spot: ReadonlyVec2 = wingtipSpot(hero.pos, hero.facing, flyer.wing);
+          flyer.wing = (flyer.wing + 1) % 3;
+          const tail: boolean = flyer.wing === 2;
+          const spot: ReadonlyVec2 = tail ? tailSpot(hero.pos, hero.facing, random() - 0.5) : wingtipSpot(hero.pos, hero.facing, flyer.wing === 0 ? -1 : 1);
           const ember: boolean = random() < FLIGHT_FX.emberChance;
-          deps.spray(spot.x, FLIGHT_FX.trailHeight + (random() - 0.5) * 0.25, spot.z, ember ? EMBER : HOT, 1, { speed: { min: 0.2, max: 1.3 }, lift: { min: 0.3, max: 1.6 }, life: { min: 0.24, max: 0.58 }, size: ember ? { min: 0.12, max: 0.24 } : { min: 0.26, max: 0.56 }, gravity: ember ? -0.5 : -1.1, drag: 1.7, jitter: 0.25 });
+          deps.spray(spot.x, (tail ? FLIGHT_FX.tailHeight : FLIGHT_FX.trailHeight) + (random() - 0.5) * 0.25, spot.z, ember ? EMBER : HOT, 1, { speed: { min: 0.2, max: 1.3 }, lift: { min: 0.3, max: 1.6 }, life: { min: 0.24, max: 0.58 }, size: ember ? { min: 0.12, max: 0.24 } : { min: 0.26, max: 0.56 }, gravity: ember ? -0.5 : -1.1, drag: 1.7, jitter: 0.25 });
         }
       }
     },

@@ -22,6 +22,7 @@ export interface ShaderCompiler {
   compileAsync(target: Object3D, viewer: Camera): Promise<Object3D>;
   drawOnce(target: Object3D, viewer: Camera): void;
   initTexture(texture: Texture): void;
+  readonly primeNext?: () => boolean;
 }
 
 export interface Sortable {
@@ -332,6 +333,13 @@ async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera:
   );
   const compiled: Promise<unknown> = Promise.allSettled(compiling);
   await (wait === null ? compiled : wait(compiled));
+  await primePaced(compiler, pacer);
+}
+
+async function primePaced(compiler: ShaderCompiler, pacer: FramePacer): Promise<void> {
+  if (compiler.primeNext === undefined || !compiler.primeNext()) return;
+  await pacer.next();
+  await primePaced(compiler, pacer);
 }
 
 async function drawPaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer): Promise<void> {
