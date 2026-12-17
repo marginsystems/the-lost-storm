@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-18",
+  "version": "1.2",
+  "stage": "beta",
+  "title": "A Salute at the Forge",
+  "summary": "Salute a stranger, cheer a friend or start a dance in the Hideout.",
+  "highlights": [
+    {
+      "title": "Meet by the fire",
+      "text": "Stand still and open Emotes in the lower right. Pick Dance and the other players in your Hideout can see you dance until you move.",
+      "image": null
+    },
+    {
+      "title": "Fresh from the smith",
+      "text": "Mauls have stepped striking faces and a maker's mark. The Flanged Mace has sharper ridges and a wrapped grip.",
+      "image": null
+    }
+  ],
+  "sections": [
+    {
+      "heading": "New",
+      "lines": [
+        "Both heroes can wave, bow, dance, salute and cheer.",
+        "The Mage has slimmer heels, new outfit details and hair that follows her turns.",
+        "The male hero has a new finish on his hair and face, with bronze trim on his starter bracers and boots."
+      ]
+    }
+  ],
+  "tech": ["Weapon damage and attack speed are unchanged."]
+}

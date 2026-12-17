@@ -42,7 +42,7 @@ void test('every clip a gesture plays is listed once, the posture enter and exit
   const clips: string[] = gestureClips();
   assert.equal(new Set<string>(clips).size, clips.length);
   for (const clip of ['Yes', 'Idle_No_Loop', 'Idle_Rail_Call', 'Interact', 'Consume', 'Idle_Talking_Loop', 'Idle_FoldArms_Loop', 'Crouch_Idle_Loop', 'Sitting_Enter', 'Sitting_Idle_Loop', 'Sitting_Talking_Loop', 'Sitting_Exit']) assert.ok(clips.includes(clip), clip);
-  assert.equal(clips.length, 15);
+  assert.equal(clips.length, 17);
 });
 
 void test('the reader refuses a posture nobody defined, an unknown way to play, a duplicate and a badly formed id', (): void => {
@@ -56,6 +56,6 @@ void test('the reader refuses a posture nobody defined, an unknown way to play, 
 });
 
 void test('the shipped gestures are the ones the data file names', (): void => {
-  assert.equal(GESTURES.gestures.size, 14);
+  assert.equal(GESTURES.gestures.size, 16);
   assert.equal(GESTURES.postures.size, 1);
 });

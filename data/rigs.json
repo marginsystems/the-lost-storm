@@ -623,7 +623,7 @@
     "id": "hero_mage",
     "base": [],
     "url": "models/characters/dawn-mage.glb",
-    "gestureSet": { "folder": "models/animations/mage", "clips": ["High_Wave", "Court_Bow", "Festival_Step", "Yes", "Idle_No_Loop", "Idle_Rail_Call"] },
+    "gestureSet": { "folder": "models/animations/mage", "clips": ["Storm_Salute", "Victory_Cheer", "High_Wave", "Court_Bow", "Festival_Step", "Yes", "Idle_No_Loop", "Idle_Rail_Call"] },
     "clipFolder": "",
     "frame": "mage",
     "pictureFrame": "woman",

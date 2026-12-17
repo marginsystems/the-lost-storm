@@ -10,6 +10,8 @@ export const HIDEOUT_EMOTES: readonly EmoteDef[] = [
   { id: 'high_wave', label: key('Wave') },
   { id: 'court_bow', label: key('Take a bow') },
   { id: 'festival_step', label: key('Dance') },
+  { id: 'storm_salute', label: key('Salute') },
+  { id: 'victory_cheer', label: key('Cheer') },
   { id: 'nod', label: key('Nod') },
   { id: 'shake', label: key('Shake') },
   { id: 'call', label: key('Call') },

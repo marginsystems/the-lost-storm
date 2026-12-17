@@ -267,16 +267,74 @@ def hex_staff(name: str, crystal: Object, wood: Material, bone: Material, dark: 
     )
 
 
+def chamfer(obj: Object, width: float) -> Object:
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    cut = obj.modifiers.new("forged_edge", "BEVEL")
+    cut.width = width
+    cut.segments = 2
+    cut.limit_method = "ANGLE"
+    bpy.ops.object.modifier_apply(modifier=cut.name)
+    return obj
+
+
+def grip(center: float, length: float, radius: float, leather: Material, bronze: Material) -> list[Object]:
+    turns: int = round(length / 0.025)
+    pitch: float = length / turns
+    parts: list[Object] = [rod("grip", radius * 0.95, radius * 0.95, length, center, leather, 16)]
+    for i in range(turns):
+        z: float = center - length / 2 + (i + 0.5) * pitch
+        wrap = rod("binding", radius, radius * 0.96, pitch * 0.99, z, leather, 16)
+        wrap.rotation_euler.x = 0.16
+        parts.append(wrap)
+    for side in [-1, 1]:
+        parts.append(rod("grip_ring", radius * 1.06, radius * 1.06, 0.012, center + side * length / 2, bronze, 20))
+    return parts
+
+
+def war_head(dark: Material, rust: Material, bronze: Material) -> list[Object]:
+    parts: list[Object] = [chamfer(box("anvil", (0.285, 0.144, 0.16), 0.98, dark), 0.023)]
+    for side in [-1, 1]:
+        parts.extend([
+            chamfer(box("poll", (0.048, 0.18, 0.202), 0.98, rust, side * 0.145), 0.014),
+            chamfer(box("strike", (0.028, 0.195, 0.22), 0.98, dark, side * 0.173), 0.009),
+            chamfer(box("die", (0.014, 0.157, 0.18), 0.98, rust, side * 0.186), 0.006),
+            chamfer(box("binding", (0.014, 0.155, 0.17), 0.98, bronze, side * 0.105), 0.005),
+        ])
+        for z in [0.932, 1.028]:
+            for y in [-0.072, 0.072]:
+                parts.append(chamfer(box("inlay", (0.085, 0.007, 0.009), z, bronze, side * 0.065, y), 0.002))
+    return parts
+
+
+def seal(dark: Material, bronze: Material) -> list[Object]:
+    parts: list[Object] = [chamfer(box("socket", (0.098, 0.18, 0.186), 0.98, dark), 0.016)]
+    for side in [-1, 1]:
+        for size, depth, material in [(0.089, 0.091, bronze), (0.066, 0.098, dark), (0.03, 0.104, bronze)]:
+            stone = chamfer(box("lozenge", (size, 0.012, size), 0.98, material, 0, side * depth), 0.003)
+            stone.rotation_euler.y = math.pi / 4
+            parts.append(stone)
+    return parts
+
+
 def maul(name: str, head: list[Object], dark: Material, bronze: Material, leather: Material, wood: Material, directory: str) -> None:
     export(
         name,
         [
-            rod("shaft", 0.024, 0.022, 1.25, 0.4, wood, 8),
+            rod("shaft", 0.024, 0.022, 1.25, 0.4, wood, 20),
             *head,
-            box("band", (0.07, 0.19, 0.06), 0.98, bronze),
-            ball("cap", 0.035, 1.09, dark, 0.7),
-            rod("wrap", 0.028, 0.028, 0.28, -0.05, leather),
-            ball("butt", 0.032, -0.23, dark, 1.0),
+            *seal(dark, bronze),
+            rod("ferrule", 0.027, 0.041, 0.176, 0.804, dark, 16),
+            rod("shoulder", 0.041, 0.053, 0.04, 0.873, bronze, 16),
+            rod("throat", 0.03, 0.03, 0.016, 0.721, bronze, 16),
+            rod("crown", 0.043, 0.029, 0.028, 1.08, bronze, 16),
+            rod("pin", 0.027, 0.016, 0.018, 1.103, dark, 16),
+            *grip(-0.05, 0.28, 0.028, leather, bronze),
+            *grip(0.394, 0.16, 0.026, leather, bronze),
+            rod("pommel", 0.036, 0.026, 0.045, -0.216, dark, 16),
+            rod("button", 0.019, 0.036, 0.022, -0.249, bronze, 16),
         ],
         directory,
     )
@@ -360,11 +418,7 @@ def build(directory: str) -> None:
     hex_staff("field_hex_staff", cut_crystal("crystal", 1.2, hex_glow), wood, bone, dark, directory)
     maul(
         "war_maul",
-        [
-            box("head", (0.34, 0.17, 0.2), 0.98, dark),
-            box("face_a", (0.03, 0.19, 0.22), 0.98, rust, 0.17),
-            box("face_b", (0.03, 0.19, 0.22), 0.98, rust, -0.17),
-        ],
+        war_head(dark, rust, bronze),
         dark,
         bronze,
         leather,
@@ -376,9 +430,9 @@ def build(directory: str) -> None:
     maul(
         "quarry_maul",
         [
-            loft("head", [quarry_back, quarry_face], dark),
-            loft("face_a", [quarry_face, wedge(0.185, 0.981, 0.19, 0.245)], rust),
-            loft("face_b", [wedge(-0.185, 1.006, 0.106, 0.108), quarry_back], rust),
+            chamfer(loft("head", [quarry_back, quarry_face], dark), 0.009),
+            chamfer(loft("face_a", [quarry_face, wedge(0.185, 0.981, 0.19, 0.245)], rust), 0.009),
+            chamfer(loft("face_b", [wedge(-0.185, 1.006, 0.106, 0.108), quarry_back], rust), 0.009),
         ],
         dark,
         bronze,
@@ -460,12 +514,15 @@ def build(directory: str) -> None:
     export(
         "flanged_mace",
         [
-            rod("haft", 0.016, 0.015, 0.52, 0.12, wood, 8),
-            rod("wrap", 0.019, 0.019, 0.17, 0.0, leather, 8),
+            rod("haft", 0.016, 0.015, 0.52, 0.12, wood, 16),
+            *grip(0.0, 0.17, 0.019, leather, bronze),
             rod("core", 0.034, 0.03, 0.17, crown, dark, 8),
-            *[flange(f"flange_{index}", index * 2 * math.pi / MACE["flanges"], crown, steel) for index in range(int(MACE["flanges"]))],
+            *[chamfer(flange(f"flange_{index}", index * 2 * math.pi / MACE["flanges"], crown, steel), 0.005) for index in range(int(MACE["flanges"]))],
             ball("crown", 0.032, crown + 0.1, steel, 0.7),
-            rod("collar", 0.026, 0.026, 0.03, crown - 0.1, bronze, 8),
+            rod("collar", 0.021, 0.035, 0.055, crown - 0.109, dark, 16),
+            rod("rim", 0.041, 0.041, 0.014, crown - 0.082, bronze, 20),
+            rod("crest", 0.037, 0.034, 0.013, crown + 0.082, bronze, 20),
+            rod("ring", 0.023, 0.023, 0.011, crown - 0.137, bronze, 16),
             ball("pommel", 0.026, -0.12, dark, 0.8),
         ],
         directory,

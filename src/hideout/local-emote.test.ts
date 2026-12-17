@@ -24,7 +24,7 @@ void test('a festival dance loops until cancelled and a bow or wave plays once',
   assert.equal(dance.active?.id, 'festival_step');
   assert.equal(stepEmote(dance, 9000, false, false), dance);
   assert.equal(pickEmote(dance, 'festival_step', 9100), NO_EMOTE);
-  for (const id of ['court_bow', 'high_wave']) {
+  for (const id of ['court_bow', 'high_wave', 'storm_salute', 'victory_cheer']) {
     const once = pickEmote(dance, id, 100);
     assert.equal(once.active?.id, id);
     assert.equal(stepEmote(once, 100 + EMOTE_BAR.onceMs, false, false), NO_EMOTE);
@@ -36,7 +36,7 @@ void test('the mage loads her own gestures even though locomotion is embedded in
   const clips: GestureClips = createGestureClips((_rig: LoadedRig, name: string): Promise<AnimationClip> => Promise.resolve(new AnimationClip(name, 2, [])));
   clips.want(mage);
   await settle();
-  for (const name of ['Court_Bow', 'Festival_Step', 'High_Wave', 'Yes', 'Idle_No_Loop', 'Idle_Rail_Call']) assert.equal(clips.clip(mage, name)?.name, name);
+  for (const name of ['Storm_Salute', 'Victory_Cheer', 'Court_Bow', 'Festival_Step', 'High_Wave', 'Yes', 'Idle_No_Loop', 'Idle_Rail_Call']) assert.equal(clips.clip(mage, name)?.name, name);
   assert.equal(clips.clip(mage, 'Sitting_Enter'), null);
 });
 

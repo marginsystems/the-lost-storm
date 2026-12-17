@@ -3,6 +3,8 @@
     { "id": "seated", "enter": "Sitting_Enter", "exit": "Sitting_Exit", "plants": ["driftwood_staff"] }
   ],
   "gestures": [
+    { "id": "storm_salute", "plays": "once", "clip": "Storm_Salute" },
+    { "id": "victory_cheer", "plays": "once", "clip": "Victory_Cheer" },
     { "id": "high_wave", "plays": "once", "clip": "High_Wave" },
     { "id": "court_bow", "plays": "once", "clip": "Court_Bow" },
     { "id": "festival_step", "plays": "hold", "clip": "Festival_Step" },

@@ -183,3 +183,22 @@ void test('a held loop or a posture whose clips arrive late is still shown once 
   stepGesture(seated, GESTURE.staleMs + 1, DT, STILL, false, NOTHING);
   assert.deepEqual(cueOf(seated), { once: 'Sitting_Enter', hold: 'Sitting_Idle_Loop' });
 });
+
+const celebrationTimes: ClipTimes = (): number => 2;
+
+void test('a remote hero cheers and salutes once and can then dance until movement', (): void => {
+  const state: GestureState = createGestureState();
+  let time: number = 0;
+  for (const [id, name] of [['victory_cheer', 'Victory_Cheer'], ['storm_salute', 'Storm_Salute']] as const) {
+    queueAct(state, time, act(id, time));
+    time = run(state, DT, STILL, celebrationTimes, time);
+    assert.deepEqual(cueOf(state), { once: name, hold: null });
+    time = run(state, 2.1, STILL, celebrationTimes, time);
+    assert.equal(state.phase.kind, 'still');
+  }
+  queueAct(state, time, act('festival_step', time));
+  time = run(state, 5, STILL, celebrationTimes, time);
+  assert.deepEqual(cueOf(state), { once: null, hold: 'Festival_Step' });
+  run(state, DT, { ...STILL, moving: true, speed: 2 }, celebrationTimes, time);
+  assert.equal(state.phase.kind, 'still');
+});
