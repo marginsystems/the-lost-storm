@@ -92,14 +92,14 @@ export const SITE: SiteFacts = {
     { path: '/landing/hideout-1200.webp', width: 1200, height: 675, caption: 'The Hideout at night: roaring campfire flames, warm lanterns, wet reflective stone, the solid waypoint, and the Wardens.' },
   ],
   trailer: {
-    path: '/landing/fight.mp4',
-    poster: '/landing/fight-poster.webp',
-    width: 1280,
-    height: 720,
-    duration: 'PT5S',
-    uploaded: '2026-12-16T21:15:00Z',
-    name: 'The Lost Storm gameplay: combat in the Hall of Time',
-    description: 'In the rain-slicked Hall of Time, the Mage unleashes Standing Storm and Storm Bolt through a pack of echoes as crits rise.',
+    path: '/landing/fire.mp4',
+    poster: '/landing/fire.webp',
+    width: 1152,
+    height: 648,
+    duration: 'PT9S',
+    uploaded: '2026-12-17T20:45:15Z',
+    name: 'The Lost Storm gameplay in the Hourfall Caves',
+    description: 'The developer introduces a fire build as a pack of enemies closes in underground.',
   },
 };
 

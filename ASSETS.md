@@ -4,6 +4,10 @@ Every file under `public/models` and `public/textures` is listed here with its s
 
 Shipped models are CC0 (public domain), CC BY 4.0 with the credit below, or made for this project. The two fonts are SIL Open Font License 1.1. Nothing here is Mixamo, Splice, or any other licence that forbids redistributing the file.
 
+## Homepage media
+
+The Lost Storm team recorded both gameplay clips in `public/landing`. The `echo` video and poster come from the launch recording. The `fire` video and poster come from the December 17 playthrough, with the developer’s fire build introduction over the combat excerpt. Both use the original 30 fps cadence. The sunrise illustration in `dawn.webp` was generated for this site with OpenAI image generation using the existing storm landscape.
+
 ## Sources
 
 | Source | Author | Link | Licence | Licence text |

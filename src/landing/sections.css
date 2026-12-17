@@ -19,66 +19,6 @@ main > section + section {
   text-transform: none;
 }
 
-.played {
-  padding-block: clamp(44px, 4vw, 64px);
-}
-
-.clips {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(20px, 2.4vw, 40px);
-}
-
-figure {
-  margin: 0;
-}
-
-.clip-frame {
-  position: relative;
-  overflow: hidden;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--site-bg-deep);
-  aspect-ratio: 16 / 9;
-  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9);
-  transition: transform var(--spring-ios-interactive-ms) var(--spring-ios-interactive), border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
-}
-
-.clip:hover .clip-frame {
-  transform: translateY(-2px);
-  border-color: var(--site-border-strong);
-}
-
-.clip-video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
-}
-
-.clip-video.shown {
-  opacity: 1;
-}
-
-figcaption {
-  max-width: 62ch;
-  margin-top: 16px;
-  color: var(--muted);
-  font-size: 17px;
-  line-height: 1.5;
-}
-
-figcaption b {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--site-text);
-  font-family: var(--ui-heading);
-  font-size: 19px;
-  letter-spacing: 0;
-}
-
 main > section.blocks {
   display: grid;
   gap: clamp(32px, 3.4vw, 56px);
@@ -516,15 +456,6 @@ footer a {
 }
 
 @media (max-width: 760px) {
-  .played {
-    padding-block: 36px 48px;
-  }
-
-  .clips {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-  }
-
   main > section.blocks {
     gap: 40px;
     padding-block: 24px 48px;
@@ -567,7 +498,7 @@ footer a {
   }
 
   .alpha .play {
-    display: block;
+    display: flex;
     order: 3;
   }
 

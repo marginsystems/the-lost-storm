@@ -49,29 +49,33 @@
     <script type="application/ld+json" data-ld="home"></script>
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2" />
-    <link rel="preload" as="image" type="image/webp" href="/landing/timekeepers.webp" fetchpriority="high" />
+    <link rel="preload" as="image" type="image/webp" href="/landing/dawn.webp" fetchpriority="high" />
     <link rel="stylesheet" href="/src/landing/landing.css" />
     <link rel="stylesheet" href="/src/landing/socials.css" />
     <link rel="stylesheet" href="/src/landing/faq.css" />
+    <link rel="stylesheet" href="/src/landing/dawn.css" />
   </head>
   <body>
     <div class="site-header-mount" data-site-header></div>
     <header class="hero" id="top">
+      <div class="dawn" aria-hidden="true">
+        <img src="/landing/dawn.webp" alt="" width="1984" height="793" fetchpriority="high" decoding="async" />
+      </div>
       <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
       <div class="hero-inner">
         <div class="hero-body">
           <p class="kicker home-rise home-rise-1">
             <span class="kicker-dot" aria-hidden="true"></span>
-            Open-source action RPG
+            New release · Open beta
           </p>
           <h1 class="home-rise home-rise-2">The Lost Storm</h1>
-          <p class="lede home-rise home-rise-3">Fight through three voiced acts<span data-server> solo or in co-op</span>. Hunt legendary gear and carve your own path through a 1,283-node skill tree.</p>
+          <p class="lede home-rise home-rise-3">A <strong>100% free</strong> action RPG in your browser. Call down lightning, hunt legendary gear and take on the storm<span data-server> solo or with up to three friends</span>.</p>
           <div class="actions home-rise home-rise-4">
-            <a class="play" href="/play/">Play free <span aria-hidden="true">→</span></a>
-            <a class="watch" href="#gameplay"><span aria-hidden="true">▷</span> Watch gameplay</a>
+            <a class="play" href="/play/">Play free now</a>
+            <a class="watch" href="#gameplay"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" stroke="currentColor" fill="none"/><path d="M10 7v10l7-5z" fill="currentColor"/></svg> Watch gameplay</a>
           </div>
           <div class="hero-meta home-rise home-rise-5">
-            <p class="fine">Play in your browser · No download or account needed</p>
+            <p class="fine">No download · No account · No pay-to-win</p>
             <p class="live-now" id="live-now" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><b id="live-now-count">0</b> playing now</p>
           </div>
         </div>
@@ -81,26 +85,31 @@
 
     <main>
       <section id="gameplay" class="played" aria-labelledby="played-title" data-reveal>
-        <h2 id="played-title" class="section-title">Gameplay</h2>
-        <div class="clips home-card-stagger">
-          <figure class="clip home-card">
-            <div class="clip-frame">
-              <video class="clip-video" muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-poster="/landing/fight-poster.webp" aria-label="In the rain-slicked Hall of Time, the Mage unleashes Standing Storm and Storm Bolt through a pack of echoes as crits rise.">
-                <source data-src="/landing/fight.webm" type="video/webm; codecs=av01.0.08M.08" />
-                <source data-src="/landing/fight.mp4" type="video/mp4" />
-              </video>
-            </div>
-            <figcaption><b>The Hall of Time</b> Wet black stone, lantern fire, and storm lightning waking packs out of the mist.</figcaption>
-          </figure>
-          <figure class="clip home-card">
-            <div class="clip-frame">
-              <video class="clip-video" muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-poster="/landing/spin-poster.webp" aria-label="In the Lava Depths, a Wayfarer spins Firewheel through molten caverns, setting enemies and the floor ablaze.">
-                <source data-src="/landing/spin.webm" type="video/webm; codecs=av01.0.08M.08" />
-                <source data-src="/landing/spin.mp4" type="video/mp4" />
-              </video>
-            </div>
-            <figcaption><b>The Lava Depths</b> Cleave reshaped into Firewheel: spin through glowing magma chambers and leave burning trails behind.</figcaption>
-          </figure>
+        <div class="reel-copy">
+          <p class="kicker">Recorded in game</p>
+          <h2 id="played-title">Into the fight</h2>
+          <p>Set the Hourfall Caves ablaze or take on an Echo in the Lava Depths. Both fights run right in a browser.</p>
+          <div class="shots" role="group" aria-label="Choose a gameplay clip">
+            <button type="button" aria-controls="fire" aria-pressed="true">
+              <img src="/landing/fire.webp" loading="lazy" alt="" width="112" height="63" />
+              <span>Fire build<small>With commentary · 0:09</small></span>
+            </button>
+            <button type="button" aria-controls="echo" aria-pressed="false">
+              <img src="/landing/echo.webp" loading="lazy" alt="" width="112" height="63" />
+              <span>Echo boss fight<small>Lava Depths · 0:12</small></span>
+            </button>
+          </div>
+        </div>
+        <div class="clip-frame">
+          <video id="fire" class="clip-video" controls muted loop playsinline preload="none" width="1152" height="648" data-poster="/landing/fire.webp" aria-label="A fire build in the Hourfall Caves with developer commentary">
+            <source src="/landing/fire.webm" type="video/webm; codecs=av01.0.05M.08,opus" />
+            <source src="/landing/fire.mp4" type="video/mp4" />
+            <track kind="captions" label="English" srclang="en" src="/landing/fire.vtt" />
+          </video>
+          <video id="echo" class="clip-video" controls muted loop playsinline preload="none" width="1600" height="900" data-poster="/landing/echo.webp" aria-label="Defeating an Echo in the Lava Depths" hidden>
+            <source src="/landing/echo.webm" type="video/webm; codecs=av01.0.08M.08" />
+            <source src="/landing/echo.mp4" type="video/mp4" />
+          </video>
         </div>
       </section>
 
@@ -108,7 +117,7 @@
         <div>
           <p class="kicker">Choose your hero</p>
           <h2>Steel or lightning?</h2>
-          <p>Spin through a pack with the Wayfarer’s Firewheel or cast Standing Storm as the Mage. Switch heroes here to see who you’ll take into the Hall of Time.</p>
+          <p>Spin through a pack with the Wayfarer’s Firewheel or cast Standing Storm as the Mage. Try both before you enter the Hall of Time.</p>
           <div class="actions">
             <a class="play" href="/heroes/">Heroes &amp; Skill Tree</a>
             <a class="play quiet" data-link="discord">Join the Discord</a>
@@ -233,7 +242,7 @@
         <p class="section-title">Open source &amp; community</p>
         <div class="opensource-layout">
           <div class="opensource-copy">
-            <h2 id="opensource-title">Proudly open source, built for the open web</h2>
+            <h2 id="opensource-title">Explore the source code</h2>
             <p>MIT-licensed TypeScript and Three.js with no closed launcher and zero pay-to-win. Read the simulation, inspect every number, or fork the repo on GitHub.</p>
             <div class="opensource-metrics">
               <a class="opensource-metric" href="https://github.com/marginsystems/the-lost-storm/stargazers">
@@ -289,7 +298,7 @@
           <div class="faq-aside">
             <p class="section-title">FAQ</p>
             <h2 id="faq-title">Questions players ask</h2>
-            <p>Click any question to expand the answer, or jump straight into the guide or community forums.</p>
+            <p>Find a build in the guide or ask another player in the forums.</p>
             <div class="faq-aside-links">
               <a class="play quiet" href="/guide/">Player's guide</a>
               <a class="play quiet" href="/forums/">Forums</a>
@@ -301,11 +310,11 @@
 
       <section class="alpha" aria-labelledby="alpha-title" data-reveal>
         <div class="alpha-head">
-          <h2 id="alpha-title">Open beta, playable now</h2>
+          <h2 id="alpha-title">The whole game is free.</h2>
           <a class="play" href="/play/">Play free</a>
         </div>
         <div class="alpha-copy">
-          <p>Three voiced acts up to level 60<span data-server>, solo or in live co-op</span>. Saves automatically in your browser<span data-server> with optional cloud sync across devices</span>.</p>
+          <p>Play all three voiced acts<span data-server> solo or in co-op</span>. At level 60, take on the Descent. Your progress saves in your browser<span data-server>, with optional cloud saves</span>.</p>
           <p>Open source under the MIT licence on <a href="https://github.com/marginsystems/the-lost-storm">GitHub</a> with open <a href="https://github.com/marginsystems/the-lost-storm/blob/main/ASSETS.md">asset credits</a>.</p>
         </div>
       </section>

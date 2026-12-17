@@ -93,7 +93,7 @@ h3 {
 
 .hero {
   position: relative;
-  min-height: max(78svh, 42vw);
+  min-height: max(83svh, 42vw);
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -387,7 +387,7 @@ h1 {
 }
 
 .home-rise {
-  animation: home-rise 640ms var(--ease-ios) both;
+  animation: home-rise 780ms var(--ease-ios) both;
 }
 
 .home-rise-1 {
@@ -413,7 +413,7 @@ h1 {
 @keyframes home-rise {
   from {
     opacity: 0;
-    translate: 0 12px;
+    translate: 0 22px;
   }
   to {
     opacity: 1;
@@ -514,31 +514,6 @@ h1 {
   }
 }
 
-.hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(0deg, var(--ink), transparent 25%), linear-gradient(90deg, #050d17cd, #050d177a 39%, transparent 65%), url("/landing/timekeepers.webp") 70% center / cover;
-}
-
-@keyframes storm-drift {
-  to { transform: translateY(12%); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .hero::before {
-      animation: storm-drift linear both;
-      animation-timeline: view();
-      animation-range: exit 0% exit 100%;
-    }
-  }
-
-  html {
-    scroll-behavior: smooth;
-  }
-}
-
 .hero-body {
   text-shadow: 0 2px 16px #0009;
 }
@@ -563,7 +538,7 @@ h1 {
 }
 
 .hero .lede {
-  color: #e0ebf2;
+  color: #fff5e8;
   max-width: 39ch;
   text-wrap: pretty;
 }
@@ -602,8 +577,8 @@ h1 {
 }
 
 .hero-meta .fine {
-  color: var(--site-muted);
-  font-size: 16px;
+  color: #f9e0cc;
+  font-size: 17px;
 }
 
 .section-title,
@@ -631,7 +606,7 @@ h1 {
   align-items: center;
   gap: 32px;
   padding-block: 42px;
-  background: linear-gradient(120deg, #122536, var(--ink));
+  background: linear-gradient(120deg, #41252a, var(--ink));
 }
 
 .meet h2 {
@@ -657,10 +632,6 @@ h1 {
 }
 
 @media (max-width: 860px) {
-  .hero::before {
-    background: linear-gradient(transparent 20%, var(--ink) 52%), url("/landing/timekeepers.webp") 85% top / auto 55% no-repeat;
-  }
-
   .hero-inner {
     padding-top: clamp(245px, 55vw, 375px);
     padding-bottom: 12px;

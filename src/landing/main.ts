@@ -128,3 +128,9 @@ function wireCopy(button: HTMLButtonElement): void {
 }
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) wireCopy(button);
+
+const sunrise: HTMLImageElement | null = document.querySelector('.dawn img');
+if (sunrise !== null) {
+  const reveal = (): void => sunrise.parentElement?.classList.add('ready');
+  sunrise.decode().then(reveal, reveal);
+}
