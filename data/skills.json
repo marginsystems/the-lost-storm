@@ -1906,7 +1906,7 @@
     "shake": 0.3,
     "hitStop": 0.05,
     "category": "defence",
-    "vfx": { "style": "gap", "color": "#d8d0ff", "cue": "hand" }
+    "vfx": { "style": "gap", "color": "#ffbe5c", "cue": "hand", "light": 0.3 }
   },
   {
     "id": "mending_pulse",

@@ -32,7 +32,7 @@ import type { FireBursts } from './fire-burst.ts';
 import { createFireBursts } from './fire-burst.ts';
 import type { FireCurtains } from './fire-curtain.ts';
 import { createFireCurtains, fireCurtainKeeper } from './fire-curtain.ts';
-import { fireAuraKeeper } from './fire-aura.ts';
+import { auraRibbonKeeper } from './aura-ribbons.ts';
 import { firebirdMesh } from './firebird.ts';
 import { clearSkillLights, SKILL_LIGHTS, syncSkillLights } from './skill-lights.ts';
 import { createGhostWaves, type GhostWaves } from './ghost-wave.ts';
@@ -181,7 +181,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
 
-  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), fireAuraKeeper(WHITE), fireCurtainKeeper(WHITE)];
+  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
   let warmFrames: number = EFFECTS.warmFrames;
   let warming: Mesh[] = keepers;
   for (const keeper of keepers) {

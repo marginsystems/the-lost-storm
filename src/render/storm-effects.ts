@@ -14,9 +14,8 @@ import { createStunMarks } from './stun-marks.ts';
 import { renderBlink } from './blink-fx.ts';
 import { glow, groundArcs, lightningLine, skyBolt } from './effect-shapes.ts';
 import type { GroundLight, GroundLightForm, GroundLightLook } from './ground-light.ts';
-import { AURA_LIGHT, auraForm, auraLook } from './aura-light.ts';
-import type { FireAuraSet } from './fire-aura.ts';
-import { createFireAuraSet } from './fire-aura.ts';
+import type { AuraRibbonSet } from './aura-ribbons.ts';
+import { createAuraRibbonSet } from './aura-ribbons.ts';
 import type { ShotTint } from './projectile-views.ts';
 import { createGroundLight, GROUND_LIGHT } from './ground-light.ts';
 import { lap, poolOf, splash, surge, swell, whirl, WATER_LOOK } from './water-look.ts';
@@ -124,13 +123,14 @@ export interface StormEffects {
 }
 
 interface AreaView {
-  readonly light: GroundLight;
+  readonly light: GroundLight | null;
   readonly pool: GroundLight | null;
   readonly depth: number;
   readonly glow: number;
   readonly color: Color;
   readonly foam: Color | null;
   readonly fire: boolean;
+  readonly aura: boolean;
   readonly cover: VfxCover | null;
   heat: number;
   readonly delivery: AreaDelivery;
@@ -182,7 +182,7 @@ function missed(impact: VfxImpact, hits: number): VfxImpact {
 export function createStormEffects(kit: StormKit): StormEffects {
   const areas: Map<number, AreaView> = new Map<number, AreaView>();
   const fading: GroundLight[] = [];
-  const fireAuras: FireAuraSet = createFireAuraSet(kit);
+  const auras: AuraRibbonSet = createAuraRibbonSet(kit);
   const brands: Map<number, BrandView> = new Map<number, BrandView>();
   const stuns: StunMarks = createStunMarks(kit);
   const veiledShots: Map<number, ShotTint> = new Map<number, ShotTint>();
@@ -286,25 +286,25 @@ export function createStormEffects(kit: StormKit): StormEffects {
     const shadow: VfxShadow | null = poolOf(area.skill.vfx);
     const round: GroundLightForm = { kind: 'round', radius: delivery.radius, inner: 0, arc: Math.PI * 2 };
     const cover: VfxCover | null = area.skill.vfx.cover;
-    const aura: boolean = delivery.aura !== null;
-    if (fireAuras.start(area, color)) return;
+    const aura: boolean = auras.start(area, color);
     const look: GroundLightLook = cover !== null
       ? { fill: STORM_EFFECTS.coverFill, band: 1, width: delivery.radius * STORM_EFFECTS.coverBandWidth, wobble: delivery.radius * cover.wobble }
-      : aura
-        ? auraLook(delivery.radius)
-        : { fill: shadow !== null ? STORM_EFFECTS.poolEdgeFill : gap ? STORM_EFFECTS.gapFill : STORM_EFFECTS.areaFill, band: 1, width: delivery.radius * STORM_EFFECTS.areaBandWidth, wobble: delivery.radius * STORM_EFFECTS.areaWobble };
-    const light: GroundLight = createGroundLight(color, aura ? auraForm(delivery.radius) : round, look);
-    light.mesh.position.set(area.pos.x, floorUp(area.pos.x, GROUND_LIGHT.height, area.pos.z), area.pos.z);
-    const shine: number = cover !== null ? cover.glow : aura ? AURA_LIGHT.glow : shadow !== null ? STORM_EFFECTS.poolEdgeGlow : gap ? STORM_EFFECTS.gapGlow : STORM_EFFECTS.areaGlow;
-    light.show(shine);
-    kit.addObject(light.mesh);
+      : { fill: shadow !== null ? STORM_EFFECTS.poolEdgeFill : gap ? STORM_EFFECTS.gapFill : STORM_EFFECTS.areaFill, band: 1, width: delivery.radius * STORM_EFFECTS.areaBandWidth, wobble: delivery.radius * STORM_EFFECTS.areaWobble };
+    const shine: number = cover !== null ? cover.glow : shadow !== null ? STORM_EFFECTS.poolEdgeGlow : gap ? STORM_EFFECTS.gapGlow : STORM_EFFECTS.areaGlow;
+    const light: GroundLight | null = aura ? null : createGroundLight(color, round, look);
+    if (light !== null) {
+      light.mesh.position.set(area.pos.x, floorUp(area.pos.x, GROUND_LIGHT.height, area.pos.z), area.pos.z);
+      light.show(shine);
+      kit.addObject(light.mesh);
+    }
     const pool: GroundLight | null = shadow === null ? null : createGroundLight(kit.colorOf(shadow.color).clone().multiplyScalar(STORM_EFFECTS.poolTint), round, { fill: STORM_EFFECTS.poolFill, band: 0, width: delivery.radius * STORM_EFFECTS.poolSoft, wobble: delivery.radius * STORM_EFFECTS.poolWobble }, 'shade');
     if (pool !== null) {
-      pool.mesh.position.copy(light.mesh.position);
+      pool.mesh.position.set(area.pos.x, floorUp(area.pos.x, GROUND_LIGHT.height, area.pos.z), area.pos.z);
       pool.show(shadow?.strength ?? 0);
       kit.addObject(pool.mesh);
     }
-    areas.set(area.id, { light, pool, depth: shadow?.strength ?? 0, glow: shine, color, foam: area.skill.vfx.water === null ? null : kit.colorOf(area.skill.vfx.water.foam), fire: burnsAsFire(area.skill.vfx) && !aura, cover, heat: 0, delivery, duration: delivery.duration, ownerId: area.offence.sourceId, skillId: area.skill.id, center: { x: area.pos.x, z: area.pos.z }, age: 0, moteTimer: 0, lashes: 0 });
+    areas.set(area.id, { light, pool, depth: shadow?.strength ?? 0, glow: shine, color, foam: area.skill.vfx.water === null ? null : kit.colorOf(area.skill.vfx.water.foam), fire: burnsAsFire(area.skill.vfx) && !aura, aura, cover, heat: 0, delivery, duration: delivery.duration, ownerId: area.offence.sourceId, skillId: area.skill.id, center: { x: area.pos.x, z: area.pos.z }, age: 0, moteTimer: 0, lashes: 0 });
+    if (aura) return;
     if (gap && delivery.slow < 1 && cover === null) kit.flashLight(area.pos.x, 3, area.pos.z, color, STORM_EFFECTS.gapLight);
   };
 
@@ -383,11 +383,13 @@ export function createStormEffects(kit: StormKit): StormEffects {
   };
 
   const dropArea = (id: number): void => {
-    if (fireAuras.drop(id)) return;
+    auras.drop(id);
     const view: AreaView | undefined = areas.get(id);
     if (view === undefined) return;
-    view.light.show(0);
-    fading.push(view.light);
+    if (view.light !== null) {
+      view.light.show(0);
+      fading.push(view.light);
+    }
     if (view.pool !== null) {
       view.pool.show(0);
       fading.push(view.pool);
@@ -425,7 +427,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
 
   const motes = (view: AreaView, area: AreaState, dt: number): void => {
     const { delivery, color } = view;
-    if (view.cover !== null) return;
+    if (view.cover !== null || view.aura) return;
     view.moteTimer -= dt;
     if (view.moteTimer > 0) return;
     if (view.fire) {
@@ -472,19 +474,22 @@ export function createStormEffects(kit: StormKit): StormEffects {
   };
 
   const updateAreas = (dt: number, world: World): void => {
-    fireAuras.update(dt, world);
+    auras.update(dt, world);
     for (const area of world.areas) {
       const view: AreaView | undefined = areas.get(area.id);
       if (view === undefined) continue;
       view.age += dt;
       view.center.x = area.pos.x;
       view.center.z = area.pos.z;
-      view.light.show(area.timeLeft > STORM_EFFECTS.areaFadeOut ? heatGlow(view.glow, view.heat) : 0);
-      view.light.mesh.position.set(area.pos.x, floorUp(area.pos.x, GROUND_LIGHT.height, area.pos.z), area.pos.z);
-      view.light.step(dt, world.time);
+      const groundY: number = floorUp(area.pos.x, GROUND_LIGHT.height, area.pos.z);
+      if (view.light !== null) {
+        view.light.show(area.timeLeft > STORM_EFFECTS.areaFadeOut ? heatGlow(view.glow, view.heat) : 0);
+        view.light.mesh.position.set(area.pos.x, groundY, area.pos.z);
+        view.light.step(dt, world.time);
+      }
       if (view.pool !== null) {
         view.pool.show(area.timeLeft > STORM_EFFECTS.areaFadeOut ? view.depth : 0);
-        view.pool.mesh.position.copy(view.light.mesh.position);
+        view.pool.mesh.position.set(area.pos.x, groundY, area.pos.z);
         view.pool.step(dt, world.time);
       }
       motes(view, area, dt);
@@ -646,9 +651,9 @@ export function createStormEffects(kit: StormKit): StormEffects {
       return veiledShots.get(projectileId) ?? null;
     },
     clear(): void {
-      fireAuras.clear();
+      auras.clear();
       for (const view of areas.values()) {
-        view.light.dispose();
+        view.light?.dispose();
         view.pool?.dispose();
       }
       areas.clear();
