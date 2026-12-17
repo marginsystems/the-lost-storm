@@ -1,6 +1,7 @@
 import type { AnimationAction, AnimationClip, Box3, Mesh, Object3D } from 'three';
 import { Color, LoopOnce, LoopRepeat, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
-import { beatWings, firebirdMesh } from './firebird.ts';
+import type { FlightBody } from './flight-body.ts';
+import { createFlightBody, FLIGHT } from './flight-body.ts';
 import { turnInWorld, turnRoot } from './root-turn.ts';
 import { wakeClipTime, WAKE_POSE, type WakePose } from './wake-pose.ts';
 import { MAGE_RIG } from '../../sim/mage-looks.ts';
@@ -31,8 +32,6 @@ import type { SpinPose } from './spin-view.ts';
 import type { ClipSpin } from './spin-clips.ts';
 import { loopDue, SPIN_CLIPS, startClipSpin } from './spin-clips.ts';
 import { createRunningLean, RUNNING_LEAN, type RunningLean } from './running-lean.ts';
-
-const FLIGHT = { height: 0.86, lift: 0.48, takeoff: 0.16, scale: 1.28, bank: 0.55, bankCap: 0.42 } as const;
 
 export const ACTOR = {
   turnRate: 22,
@@ -144,7 +143,9 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   let woke: WakePose | null = null;
   let settled: boolean = false;
   const bank: AnimationBank = animationBank();
-  let bird: ReturnType<typeof firebirdMesh> | null = null;
+  const flight: FlightBody = createFlightBody(rig.root, rig.model, rig.def.height * rig.def.scale + rig.def.lift);
+  let heat: number = 0;
+  const fireColor: Color = new Color(FLIGHT.fire);
   let risen: boolean = false;
   const spare = { q: new Quaternion(), turn: new Quaternion(), v: new Vector3() };
   const side: Vector3 = new Vector3();
@@ -365,21 +366,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     sync(dt: number, actor: ActorPose, options: SyncOptions): void {
       runningLean?.restore();
       const beforeYaw: number = yaw;
-      if (actor.flightTime !== undefined && !dead) {
-        bird ??= firebirdMesh();
-        if (bird.parent === null) {
-          bird.scale.setScalar(FLIGHT.scale);
-          rig.root.add(bird);
-        }
-        rig.model.visible = false;
-        bird.position.y = FLIGHT.height + Math.min(1, actor.flightTime / FLIGHT.takeoff) * FLIGHT.lift;
-        const turnDelta: number = angleBetween(beforeYaw, actor.facing);
-        bird.rotation.z = Math.max(-FLIGHT.bankCap, Math.min(FLIGHT.bankCap, -turnDelta * FLIGHT.bank));
-        beatWings(bird, actor.flightTime, 0);
-      } else if (bird?.parent === rig.root) {
-        bird.removeFromParent();
-        rig.model.visible = true;
-      }
+      heat = flight.step(dt, actor.flightTime !== undefined && !dead, angleBetween(beforeYaw, actor.facing));
       rig.root.position.set(actor.pos.x, options.floor, actor.pos.z);
       let turnX: number = 0;
       let turnY: number = rig.root.rotation.y;
@@ -463,7 +450,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       stepSpring(hoverLevel, dt);
       const cool: number = Math.max(0, heldLevel.value) * ACTOR.heldGlow * (1 - ACTOR.heldPulse * (0.5 - 0.5 * Math.cos(heldClock * ACTOR.heldPulseRate)));
       glowColor.copy(flashColor).lerp(heldColor, flash + cool > 0 ? cool / (flash + cool) : 0);
-      rig.setFlash(glowColor, Math.max(flash, cool));
+      glowColor.lerp(fireColor, flash + cool + heat > 0 ? heat / (flash + cool + heat) : 0);
+      rig.setFlash(glowColor, Math.max(flash, cool, heat));
       rig.setHover(hoverColor, Math.max(0, hoverLevel.value));
       unlayer();
       const posing: boolean = lying || woke !== null;
@@ -675,9 +663,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       rig.root.removeFromParent();
     },
     dispose(): void {
-      bird?.removeFromParent();
-      bird?.geometry.dispose();
-      bird?.material.dispose();
+      flight.dispose();
       ownShadow?.dispose();
       grounded.detach();
       shadow.removeFromParent();
