@@ -15,7 +15,7 @@ import type { PropDef, SurfaceDef } from './prop-types.ts';
 import type { BookDef, StoryFlags } from './story-types.ts';
 export type { ZoneAmbience } from './ambience-types.ts';
 import type { ActEnd, RetiredZones } from './road-types.ts';
-import type { Condition } from './condition-types.ts';
+import type { Condition, FlagCondition } from './condition-types.ts';
 import type { MomentLibrary } from './moment-types.ts';
 import type { WardDef } from './scene-types.ts';
 import type { ChartDef, SkillTarget, SkillVariant } from './chart-types.ts';
@@ -438,12 +438,21 @@ export interface LevelCooldown {
   readonly skills: readonly string[];
 }
 
+export interface PlayerBoonDef {
+  readonly id: string;
+  readonly name: string;
+  readonly when: readonly FlagCondition[];
+  readonly statMods: readonly StatMod[];
+  readonly legendaryWeight: number;
+}
+
 export interface PlayerDef {
   readonly hero: HeroDef;
   readonly heroes: readonly HeroDef[];
   readonly radius: number;
   readonly baseStats: StatBlock;
   readonly perLevel: readonly StatMod[];
+  readonly boons: readonly PlayerBoonDef[];
   readonly levelCooldown: LevelCooldown;
   readonly skillBar: readonly SkillBinding[];
   readonly skillBook: readonly SkillUnlock[];

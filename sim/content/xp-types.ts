@@ -16,6 +16,7 @@ export interface XpCurve {
   readonly base: number;
   readonly growth: number;
   readonly after: XpAfter | null;
+  readonly further?: XpAfter | null;
   readonly maxLevel: number;
   readonly gap: XpGap;
 }

@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { content, createFakeClock, createFakeServer } from '../../test/backend-support.ts';
 import type { FakeServer } from '../../test/backend-support.ts';
-import type { MintClaim } from '../../sim/world/ledger.ts';
-import { must } from '../../test/support.ts';
+import type { ItemSource, MintClaim } from '../../sim/world/ledger.ts';
+import { confirmItem, giveTickets, makeItem, takeClaims } from '../../sim/world/ledger.ts';
+import { setFlags } from '../../sim/world/story.ts';
+import type { Content } from '../../sim/content/types.ts';
+import type { ItemInstance, World } from '../../sim/world/types.ts';
+import { must, worldIn } from '../../test/support.ts';
 import type { FetchFn } from './api.ts';
 import { createLedgerApi, LEDGER_API, readLedgerItem, readTicketHand } from './ledger-api.ts';
 
@@ -96,4 +100,35 @@ void test('a 429 from the general request limit is a failure to retry, a drop li
   assert.deepEqual(await createLedgerApi(SERVER, answering('mint_limit'), content).mint('token', claim, signal()), { kind: 'refused' });
   assert.deepEqual(await createLedgerApi(SERVER, answering(LEDGER_API.ticketLimitCode), content).tickets('token', signal()), { kind: 'limit' });
   assert.deepEqual(await createLedgerApi(SERVER, answering(LEDGER_API.ticketLimitCode), content).mint('token', claim, signal()), { kind: 'refused' });
+});
+
+void test('a mint claim with a legendary boon weight forwards legendary and confirms the exact local roll', async (): Promise<void> => {
+  const boonContent: Content = {
+    ...content,
+    player: {
+      ...content.player,
+      boons: [{ id: 'reeve_margin', name: "Reeve's First Margin", when: [{ type: 'flag', flag: 'act4_reeve_margin', is: 'done', not: false }], statMods: [], legendaryWeight: 1.25 }],
+    },
+  };
+  const fake: FakeServer = createFakeServer(createFakeClock());
+  const token: string = await guest(fake);
+  const api = createLedgerApi(SERVER, fake.fetch, boonContent);
+  const hand = await api.tickets(token, signal());
+  assert.equal(hand.kind, 'ok');
+  const ticket = must(hand.hand.tickets[0], 'ticket');
+  const source: ItemSource = { kind: 'monster', monster: 'unfinished_brute', zone: 'hall_of_time' };
+  const world: World = worldIn(boonContent, 'hall_of_time', 12);
+  world.ledger.waiting = [];
+  setFlags(world, { act4_reeve_margin: 'done' });
+  giveTickets(world, [ticket]);
+  const dropped: ItemInstance = must(makeItem(world, 10, null, null, source), 'dropped');
+  world.player.inventory[0] = dropped;
+  const claim: MintClaim = must(takeClaims(world)[0], 'mint claim');
+  assert.equal(claim.legendary, 1.25);
+  const minted = await api.mint(token, claim, signal());
+  assert.equal(minted.kind, 'minted');
+  const request = must(fake.requests.find((entry) => entry.path === LEDGER_API.mintPath), 'mint request');
+  assert.deepEqual(request.body, { ticket: claim.ticket, source, level: 10, boost: 1, legendary: 1.25 });
+  assert.equal(confirmItem(world, dropped.uid, minted.item), true);
+  assert.equal(world.player.inventory[0].ledger, minted.item.id);
 });

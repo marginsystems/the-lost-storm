@@ -1,3 +1,4 @@
+import { boonStatMods } from './boons.ts';
 import type { ChartPath, Content, DamageType, ItemBaseDef, ItemSlot, ResistedType, SkillDef, SkillTreeNodeDef, StatBlock, StatId, WeaponGroup } from './content/types.ts';
 import { DAMAGE_TYPES } from './content/types.ts';
 import { isUnidentified } from './identify.ts';
@@ -108,7 +109,7 @@ export interface StatReading {
   readonly held: StatBlock;
 }
 
-export type VerdictSubject = Pick<PlayerState, 'level' | 'equipped' | 'allocated' | 'bar' | 'changes'>;
+export type VerdictSubject = Pick<PlayerState, 'level' | 'equipped' | 'allocated' | 'bar' | 'changes'> & { readonly flags?: Readonly<Record<string, string>> };
 
 export interface Build {
   readonly level: number;
@@ -126,7 +127,7 @@ export function buildOf(content: Content, subject: VerdictSubject, equipped: Equ
   const held: string | null = heldGroup(content, equipped);
   return {
     level: subject.level,
-    stats: computeStats(content, subject.level, equipped, subject.allocated, [], held),
+    stats: computeStats(content, subject.level, equipped, subject.allocated, boonStatMods(content, subject.flags), held),
     skills: resolveSkillBar(content, subject.bar, subject.allocated, wornPowers(content, equipped), wornVariants(content, equipped), held, subject.changes, subject.level),
   };
 }

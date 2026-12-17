@@ -45,3 +45,17 @@ void test('armour is seen as the share of a hit it takes away, so it stays under
     assert.ok(seen <= cap);
   }
 });
+
+void test('self damage stays linear below the knee and bends smoothly below the clip past it', (): void => {
+  const damageAt: number = SELF_FEATURES.indexOf('damage');
+  const low: Arena = createArena(CONTENT, { seed: 1, jitter: 0, waves: 1, level: BUILD.level });
+  const lowAvg: number = (low.world.player.stats.damageMin + low.world.player.stats.damageMax) / 2;
+  assert.ok(lowAvg <= (RL.clip - 1) * RL.damageScale);
+  assert.ok(Math.abs((selfOf(low)[damageAt] ?? Number.NaN) - lowAvg / RL.damageScale) < 1e-6);
+  const top: Arena = createArena(CONTENT, { seed: 1, jitter: 0, waves: 1, level: TOP });
+  const highSeen: number = selfOf(top)[damageAt] ?? Number.NaN;
+  assert.ok(highSeen > RL.clip - 1 && highSeen < RL.clip);
+  top.world.player.stats = { ...top.world.player.stats, damageMin: top.world.player.stats.damageMin * 2, damageMax: top.world.player.stats.damageMax * 2 };
+  const higherSeen: number = selfOf(top)[damageAt] ?? Number.NaN;
+  assert.ok(higherSeen > highSeen && higherSeen < RL.clip);
+});

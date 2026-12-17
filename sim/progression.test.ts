@@ -36,6 +36,17 @@ void test('a second growth takes over above its level and leaves the levels belo
   assert.equal(xpToNextLevel(bent, 6), Math.round(60 * 1.42 * 1.42 * Math.pow(1.1, 3)));
 });
 
+void test('a further growth takes over above its level while leaving all earlier levels untouched', (): void => {
+  const bent: XpCurve = { ...curve, after: { from: 3, growth: 1.1 }, maxLevel: 12 };
+  const deep: XpCurve = { ...bent, further: { from: 7, growth: 1.25 } };
+  for (let level: number = 1; level <= 7; level += 1) assert.equal(xpToNextLevel(deep, level), xpToNextLevel(bent, level), `level ${level}`);
+  assert.equal(xpToNextLevel(deep, 8), Math.round(60 * Math.pow(1.42, 2) * Math.pow(1.1, 4) * 1.25));
+  assert.equal(xpToNextLevel(deep, 10), Math.round(60 * Math.pow(1.42, 2) * Math.pow(1.1, 4) * Math.pow(1.25, 3)));
+  const singleBend: XpCurve = { ...curve, after: null, further: { from: 4, growth: 1.2 } };
+  assert.equal(xpToNextLevel(singleBend, 4), xpToNextLevel(curve, 4));
+  assert.equal(xpToNextLevel(singleBend, 6), Math.round(60 * Math.pow(1.42, 3) * Math.pow(1.2, 2)));
+});
+
 void test('xp below the threshold changes nothing but the total', (): void => {
   assert.deepEqual(applyXp(curve, 1, 10, 20), { level: 1, xp: 30, levelsGained: 0 });
 });
@@ -251,11 +262,20 @@ void test('the shipped curve makes every level take longer than the one before, 
   }
 });
 
-void test('past that level no level takes more kills than the one it starts at, so the climb to the cap does not slow down', (): void => {
+void test('past that level no level up to the further bend takes more kills than the one it starts at, so the climb to level 60 stays steady', (): void => {
   const shipped: XpCurve = content.player.xp;
   const from: number = content.world.scaling.xpBeyond?.from ?? shipped.maxLevel;
+  const stop: number = shipped.further?.from ?? (shipped.maxLevel - 1);
   const kills = (level: number): number => xpToNextLevel(shipped, level) / monsterXpScale(content.world.scaling, level);
-  for (let level: number = from + 1; level < shipped.maxLevel; level += 1) assert.ok(kills(level) <= kills(from), `level ${level}`);
+  for (let level: number = from + 1; level <= stop; level += 1) assert.ok(kills(level) <= kills(from), `level ${level}`);
+});
+
+void test('above the further bend each level to the cap asks for more kills than the last', (): void => {
+  const shipped: XpCurve = content.player.xp;
+  const further = must(shipped.further ?? null, 'a post-60 xp bend');
+  const kills = (level: number): number => xpToNextLevel(shipped, level) / monsterXpScale(content.world.scaling, level);
+  assert.equal(shipped.maxLevel, 70);
+  for (let level: number = further.from + 1; level < shipped.maxLevel; level += 1) assert.ok(kills(level) > kills(level - 1), `level ${level}`);
 });
 
 void test('a free start over is banked when the save last saw an older tree revision or none, and kept until it is spent', (): void => {

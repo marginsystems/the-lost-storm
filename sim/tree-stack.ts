@@ -1,6 +1,6 @@
 import type { Fields } from './content/read.ts';
 import { ContentError, each, fields, numeric } from './content/read.ts';
-import type { Content, PointGrant, SkillMod, SkillModField, SkillTreeNodeDef, Stance, StatMod, WeaponGroup } from './content/types.ts';
+import type { Condition, Content, PointGrant, SkillMod, SkillModField, SkillTreeNodeDef, Stance, StatMod, WeaponGroup } from './content/types.ts';
 import { SKILL_MOD_FIELDS, STAT_IDS } from './content/types.ts';
 import { isStartingPlace, placeLinks } from './progression.ts';
 import { earnedPoints } from './save.ts';
@@ -43,8 +43,15 @@ export interface StatStack extends FoundStack {
   readonly skill: string | null;
 }
 
+function grantReachable(grant: PointGrant, level: number): boolean {
+  return grant.when.every((condition: Condition): boolean => {
+    if (condition.type !== 'level') return true;
+    return condition.not ? condition.atLeast > 1 : level >= condition.atLeast;
+  });
+}
+
 export function heroPoints(content: Content, level: number): number {
-  return earnedPoints(content, level, content.chart.grants.map((grant: PointGrant): string => grant.id));
+  return earnedPoints(content, level, content.chart.grants.filter((grant: PointGrant): boolean => grantReachable(grant, level)).map((grant: PointGrant): string => grant.id));
 }
 
 interface TreeGraph {

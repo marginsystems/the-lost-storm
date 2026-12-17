@@ -1,3 +1,4 @@
+import { boonStatMods } from './boons.ts';
 import type { ComboStep, Content, SkillBinding, SkillDef, StatBlock } from './content/types.ts';
 import { wornPowers, wornVariants } from './powers.ts';
 import type { SaveData } from './save.ts';
@@ -17,7 +18,7 @@ export const DAMAGE_EXPLAINED: string = key('Damage per second of your main atta
 
 export const DAMAGE_NAME: string = key('Damage per second');
 
-export type LadderSubject = Pick<SaveData, 'level' | 'equipped' | 'allocated' | 'changes' | 'bar'> & { readonly run?: { readonly temper: TemperRanks } };
+export type LadderSubject = Pick<SaveData, 'level' | 'equipped' | 'allocated' | 'changes' | 'bar'> & { readonly run?: { readonly temper: TemperRanks }; readonly flags?: Readonly<Record<string, string>> };
 
 export interface LadderFigures {
   readonly damage: number;
@@ -54,8 +55,8 @@ export function sustainedDamage(stats: StatBlock, skill: SkillDef): number {
 }
 
 export function ladderFigures(content: Content, subject: LadderSubject): LadderFigures {
-  const temper = subject.run === undefined ? [] : temperMods(content.runTable.temper, subject.run.temper);
-  const stats: StatBlock = computeStats(content, subject.level, subject.equipped, subject.allocated, temper);
+  const extra = [...(subject.run === undefined ? [] : temperMods(content.runTable.temper, subject.run.temper)), ...boonStatMods(content, subject.flags)];
+  const stats: StatBlock = computeStats(content, subject.level, subject.equipped, subject.allocated, extra);
   const skill: SkillDef | null = mainAttack(content, subject);
   return {
     damage: skill === null ? 0 : bounded(sustainedDamage(stats, skill)),

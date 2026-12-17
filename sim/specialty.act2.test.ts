@@ -3,10 +3,9 @@ import { test } from 'node:test';
 import budgetData from '../data/tree-budgets.json' with { type: 'json' };
 import { loadContent } from './content/content.ts';
 import type { Content, SkillTreeNodeDef, SpecialtyDef } from './content/types.ts';
-import { earnedPoints } from './save.ts';
 import { armPlaces, specialtyPlaces } from './specialty.ts';
 import type { TreeBudgets } from './tree-stack.ts';
-import { readBudgetLevels } from './tree-stack.ts';
+import { heroPoints, readBudgetLevels } from './tree-stack.ts';
 
 const content: Content = loadContent();
 const TOP: number = Math.max(...readBudgetLevels(budgetData, 'tree budgets').map((budgets: TreeBudgets): number => budgets.level));
@@ -15,15 +14,16 @@ function radius(node: SkillTreeNodeDef): number {
   return Math.hypot(node.column, node.row);
 }
 
-void test('Act II builds spend under two fifths of their weapon tree and Act III builds stay under half', (): void => {
-  const grants: string[] = content.chart.grants.map((grant): string => grant.id);
-  const actTwo: number = earnedPoints(content, 50, grants);
-  const actThree: number = earnedPoints(content, TOP, grants);
+void test('Act II builds spend under two fifths of their weapon tree, Act III builds stay under half, and Act IV cap builds stay under three fifths', (): void => {
+  const actTwo: number = heroPoints(content, 50);
+  const actThree: number = heroPoints(content, 60);
+  const actFour: number = heroPoints(content, TOP);
   for (const arm of ['stone', 'storm', 'blade', 'wind']) {
     const own: readonly SpecialtyDef[] = content.chart.specialties.filter((entry: SpecialtyDef): boolean => entry.path === arm);
     const reach: number = armPlaces(content, arm).length + own.reduce((total: number, entry: SpecialtyDef): number => total + specialtyPlaces(content, entry.id).length, 0);
     assert.ok(actTwo * 2.5 < reach, `${arm}: ${actTwo} Act II points against ${reach} places`);
     assert.ok(actThree * 2 < reach, `${arm}: ${actThree} Act III points against ${reach} places`);
+    assert.ok(actFour * 1.67 < reach, `${arm}: ${actFour} Act IV points against ${reach} places`);
   }
 });
 

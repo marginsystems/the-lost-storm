@@ -4,7 +4,7 @@ import { must } from '../test/support.ts';
 import { loadContent } from './content/content.ts';
 import { leanOf } from './content/lean-rules.ts';
 import type { Content, DropLean, ItemBaseDef } from './content/types.ts';
-import { boostedLean, leanedWeight, rollItem, rollLeaned } from './items.ts';
+import { boostedLean, leanedRarities, leanedWeight, rollItem, rollLeaned } from './items.ts';
 import type { ItemPlan } from './items.ts';
 import { createRng } from './rng.ts';
 import type { ItemInstance } from './world/types.ts';
@@ -53,4 +53,28 @@ void test('rolling with a boost of one is the plain roll, and a boost changes wh
     if (rollLeaned(content, createRng(seed), seed, LEVEL, plan, DOUBLE)?.base !== plain?.base) changed += 1;
   }
   assert.ok(changed > 0);
+});
+
+void test('a global legendary weight scales powered rarities across unleaned and leaned zones alike', (): void => {
+  const unleaned = leanedRarities(content.rarities, null, 1.25);
+  for (let index: number = 0; index < content.rarities.length; index += 1) {
+    const base = must(content.rarities[index], 'base rarity');
+    const scaled = must(unleaned[index], 'scaled rarity');
+    assert.equal(scaled.weight, base.powers ? base.weight * 1.25 : base.weight);
+  }
+  const inner: DropLean = must(leanOf(content, INNER_HALL), 'the inner hall lean');
+  const stacked = leanedRarities(content.rarities, inner, 1.25);
+  for (let index: number = 0; index < content.rarities.length; index += 1) {
+    const base = must(content.rarities[index], 'base rarity');
+    const scaled = must(stacked[index], 'stacked rarity');
+    assert.equal(scaled.weight, base.powers ? base.weight * inner.legendary * 1.25 : base.weight);
+  }
+  let plainLegendaries: number = 0;
+  let boostedLegendaries: number = 0;
+  for (let seed: number = 1; seed <= 2000; seed += 1) {
+    const plan: ItemPlan = { base: null, rarity: null, floor: null, zone: 'hall_of_time' };
+    if (rollLeaned(content, createRng(seed), seed, LEVEL, plan, 1, 1)?.rarity === 'stormtouched') plainLegendaries += 1;
+    if (rollLeaned(content, createRng(seed), seed, LEVEL, plan, 1, 5)?.rarity === 'stormtouched') boostedLegendaries += 1;
+  }
+  assert.ok(boostedLegendaries > plainLegendaries);
 });

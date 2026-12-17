@@ -1,4 +1,6 @@
+import { boonTouches } from '../boons.ts';
 import type { ObjectiveDef, ObjectiveGift, PathObjective, QuestDef } from '../content/types.ts';
+import { refreshHero } from './character.ts';
 import { dropOnGround } from './ground.ts';
 import { rollDrop } from './loot.ts';
 import { objectivePaths } from '../content/road.ts';
@@ -57,8 +59,10 @@ function advance(world: World, quest: QuestDef, objective: ObjectiveDef, path: P
   const next: number = (hero.quests[quest.id] ?? 0) + 1;
   hero.quests[quest.id] = next;
   world.events.push({ type: 'quest_advanced', hero: hero.id, quest: quest.id, objective: objective.id });
-  if (path !== objective) writeFlags(world, path.sets, hero);
-  writeFlags(world, objective.sets, hero);
+  const pathChanged: boolean = path !== objective && writeFlags(world, path.sets, hero);
+  const objectiveChanged: boolean = writeFlags(world, objective.sets, hero);
+  const touched: boolean = (pathChanged && boonTouches(world.content, Object.keys(path.sets))) || (objectiveChanged && boonTouches(world.content, Object.keys(objective.sets)));
+  if (touched) refreshHero(world, hero);
   if (path !== objective) give(world, quest, path.gift, hero);
   give(world, quest, objective.gift, hero);
   if (next >= quest.objectives.length) world.events.push({ type: 'quest_completed', hero: hero.id, quest: quest.id });

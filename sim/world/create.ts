@@ -1,3 +1,4 @@
+import { boonStatMods } from '../boons.ts';
 import { EMPTY_BUFFER } from './press-buffer.ts';
 import { calmFlash } from './flash-types.ts';
 import { calmTailwind } from './tailwind.ts';
@@ -58,7 +59,9 @@ export function freshPlayer(content: Content, save: SaveData | null, chosen: str
   const changes: Record<string, string> = save === null ? {} : { ...save.changes };
   const level: number = save?.level ?? 1;
   const bar: (string | null)[] = save === null ? defaultBar(content) : [...save.bar];
-  const stats = computeStats(content, level, equipped, allocated, save === null ? [] : temperMods(content.runTable.temper, save.run.temper));
+  const flags: Record<string, string> = save === null ? { [content.player.dressedFlag]: 'yes' } : { ...save.flags };
+  const extra = [...(save === null ? [] : temperMods(content.runTable.temper, save.run.temper)), ...boonStatMods(content, flags)];
+  const stats = computeStats(content, level, equipped, allocated, extra);
   const inventory: (ItemInstance | null)[] = Array.from({ length: content.player.inventorySize }, (_: unknown, index: number): ItemInstance | null => save?.inventory[index] ?? null);
   return {
     kind: 'player',
@@ -126,7 +129,7 @@ export function freshPlayer(content: Content, save: SaveData | null, chosen: str
     respawn: { type: 'start' },
     tailwind: calmTailwind(),
     quests: save === null ? {} : { ...save.quests },
-    flags: save === null ? { [content.player.dressedFlag]: 'yes' } : { ...save.flags },
+    flags,
     waypoints: save === null ? [] : [...save.waypoints],
     visited: save === null ? [] : save.visited.filter((id: string): boolean => content.zones.has(id)),
     heard: save === null ? [] : [...save.heard],
@@ -148,7 +151,7 @@ function giveStartingItems(world: World, emptyHanded: boolean): void {
   }
   world.player.wielding = heldGroup(world.content, world.player.equipped);
   world.player.skills = resolveSkillBar(world.content, world.player.bar, world.player.allocated, wornPowers(world.content, world.player.equipped), wornVariants(world.content, world.player.equipped), world.player.wielding, world.player.changes, world.player.level);
-  world.player.stats = computeStats(world.content, world.player.level, world.player.equipped, world.player.allocated);
+  world.player.stats = computeStats(world.content, world.player.level, world.player.equipped, world.player.allocated, boonStatMods(world.content, world.player.flags));
   world.player.maxLife = world.player.stats.maxLife;
   world.player.life = world.player.stats.maxLife;
   world.player.mana = world.player.stats.maxMana;

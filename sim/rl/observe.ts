@@ -65,6 +65,15 @@ interface Writer {
 }
 
 const ONE: number = 1;
+const DAMAGE_KNEE: number = RL.clip - 1;
+
+function scaledDamage(damage: number): number {
+  const raw: number = damage / RL.damageScale;
+  if (raw <= DAMAGE_KNEE) return raw;
+  const excess: number = raw - DAMAGE_KNEE;
+  const room: number = RL.clip - DAMAGE_KNEE;
+  return DAMAGE_KNEE + (excess * room) / (excess + room);
+}
 
 function put(writer: Writer, value: number): void {
   const safe: number = Number.isFinite(value) ? Math.max(-RL.clip, Math.min(RL.clip, value)) : 0;
@@ -148,7 +157,7 @@ function writeSelf(writer: Writer, world: World, context: ObserveContext, view: 
   put(writer, player.stats.moveSpeed / RL.speedScale);
   put(writer, armourReduction(player.stats.armour, world.content.player.resistance, player.level));
   put(writer, player.stats.critChance);
-  put(writer, (player.stats.damageMin + player.stats.damageMax) / 2 / RL.damageScale);
+  put(writer, scaledDamage((player.stats.damageMin + player.stats.damageMax) / 2));
   put(writer, player.stats.attackSpeed);
   flag(writer, player.action !== null);
   flag(writer, phase === 'windup');

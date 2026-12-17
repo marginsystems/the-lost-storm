@@ -1,4 +1,6 @@
+import { boonTouches } from '../boons.ts';
 import type { Work } from '../work.ts';
+import { refreshHero } from './character.ts';
 import { EMPTY_BUFFER } from './press-buffer.ts';
 import { partyMembers } from './party.ts';
 import { endTailwind } from './tailwind.ts';
@@ -184,7 +186,11 @@ export function travelThrough(world: World, exit: ZoneExit): void {
   const from: string = world.zone.id;
   world.escort = leavingWith(world, exit.id);
   if (sets !== undefined) {
-    for (const hero of partyMembers(world)) writeFlags(world, sets, hero);
+    const keys: readonly string[] = Object.keys(sets);
+    const affectsBoons: boolean = boonTouches(world.content, keys);
+    for (const hero of partyMembers(world)) {
+      if (writeFlags(world, sets, hero) && affectsBoons) refreshHero(world, hero);
+    }
   }
   enterZone(world, target, { type: 'exit', exit: exit.toExit });
   world.events.push({ type: 'zone_changed', from, to: target.id });

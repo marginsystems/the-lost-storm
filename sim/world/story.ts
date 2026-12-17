@@ -1,6 +1,8 @@
+import { boonTouches } from '../boons.ts';
 import type { BookDef, PageDef, StoryFlags } from '../content/story-types.ts';
 import type { ItemBaseDef } from '../content/types.ts';
 import { bookOf } from '../content/story.ts';
+import { refreshHero } from './character.ts';
 import { allHold } from './conditions.ts';
 import { startQuests } from './quests.ts';
 import { writeFlags } from './flags.ts';
@@ -10,6 +12,7 @@ import type { ItemInstance, World } from './types.ts';
 
 export function setFlags(world: World, sets: StoryFlags): void {
   if (!writeFlags(world, sets)) return;
+  if (boonTouches(world.content, Object.keys(sets))) refreshHero(world, world.player);
   startQuests(world);
   refreshNpcs(world);
   spawnPacks(world);

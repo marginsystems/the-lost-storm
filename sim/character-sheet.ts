@@ -1,4 +1,5 @@
-import type { Content, SkillDef, SkillMod, SkillTreeNodeDef, StatBlock, StatId, StatMod } from './content/types.ts';
+import { activeBoons, boonStatMods } from './boons.ts';
+import type { Content, PlayerBoonDef, SkillDef, SkillMod, SkillTreeNodeDef, StatBlock, StatId, StatMod } from './content/types.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { emptyEquipment, itemMods } from './items.ts';
 import { describeMod, describeSkillMod } from './stat-text.ts';
@@ -49,7 +50,7 @@ export interface CharacterSheet {
   readonly bonuses: readonly SheetBonus[];
 }
 
-export type SheetSubject = Pick<PlayerState, 'level' | 'xp' | 'equipped' | 'allocated' | 'skills'>;
+export type SheetSubject = Pick<PlayerState, 'level' | 'xp' | 'equipped' | 'allocated' | 'skills'> & { readonly flags?: Readonly<Record<string, string>> };
 
 function figures(total: StatBlock, base: StatBlock, treeOnly: StatBlock): Record<StatId, Figure> {
   const figure = (stat: StatId): Figure => ({ total: total[stat], base: base[stat], gear: total[stat] - treeOnly[stat], tree: treeOnly[stat] - base[stat] });
@@ -111,9 +112,20 @@ export function skillOffence(stats: StatBlock, skill: SkillDef): SkillOffence {
   };
 }
 
-export function characterSheet(content: Content, subject: SheetSubject, temper?: TemperRanks): CharacterSheet {
+function boonBonuses(content: Content, flags: Readonly<Record<string, string>> | undefined): SheetBonus[] {
+  return activeBoons(content, flags).map((boon: PlayerBoonDef): SheetBonus => {
+    const parts: string[] = [
+      ...boon.statMods.map(describeMod),
+      ...(boon.legendaryWeight > 1 ? [t('+{value}% Legendary drops', { value: Math.round((boon.legendaryWeight - 1) * 100) })] : []),
+    ];
+    return { source: 'tree', text: parts.length === 0 ? boon.name : t('{name}: {bonuses}', { name: boon.name, bonuses: listText(parts) }) };
+  });
+}
+
+export function characterSheet(content: Content, subject: SheetSubject, temper?: TemperRanks, flags: Readonly<Record<string, string>> | null = subject.flags ?? null): CharacterSheet {
   const bare: Equipment = emptyEquipment();
-  const extra = temper === undefined ? [] : temperMods(content.runTable.temper, temper);
+  const activeFlags: Readonly<Record<string, string>> | undefined = flags ?? undefined;
+  const extra: StatMod[] = [...(temper === undefined ? [] : temperMods(content.runTable.temper, temper)), ...boonStatMods(content, activeFlags)];
   const total: StatBlock = computeStats(content, subject.level, subject.equipped, subject.allocated, extra);
   const base: StatBlock = computeStats(content, subject.level, bare, []);
   const held: string | null = heldGroup(content, subject.equipped);
@@ -138,6 +150,6 @@ export function characterSheet(content: Content, subject: SheetSubject, temper?:
     armourKnee: content.player.resistance.armourKnee,
     armourCap: content.player.resistance.armourCap,
     skills: subject.skills.filter((skill: SkillDef | null): skill is SkillDef => skill !== null && skill.delivery.type !== 'dash').map((skill: SkillDef): SkillOffence => skillOffence(total, skill)),
-    bonuses: [...gearBonuses(content, subject.equipped), ...treeBonuses(content, subject.allocated, held), ...temperBonuses],
+    bonuses: [...gearBonuses(content, subject.equipped), ...treeBonuses(content, subject.allocated, held), ...temperBonuses, ...boonBonuses(content, activeFlags)],
   };
 }

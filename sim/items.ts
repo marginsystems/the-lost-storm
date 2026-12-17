@@ -210,14 +210,14 @@ function pickBase(content: Content, rng: Rng, bases: readonly ItemBaseDef[], lea
   return pickWeighted(rng, bases.map((base: ItemBaseDef): { weight: number; base: ItemBaseDef } => ({ weight: leanedWeight(content, base, lean), base })))?.base ?? null;
 }
 
-export function leanedRarities(rarities: readonly RarityDef[], lean: DropLean | null): readonly RarityDef[] {
-  if (lean === null || lean.legendary === 1) return rarities;
-  const legendary: number = lean.legendary;
-  return rarities.map((rarity: RarityDef): RarityDef => (rarity.powers ? { ...rarity, weight: rarity.weight * legendary } : rarity));
+export function leanedRarities(rarities: readonly RarityDef[], lean: DropLean | null, legendaryWeight: number = 1): readonly RarityDef[] {
+  const factor: number = (lean?.legendary ?? 1) * legendaryWeight;
+  if (factor === 1) return rarities;
+  return rarities.map((rarity: RarityDef): RarityDef => (rarity.powers ? { ...rarity, weight: rarity.weight * factor } : rarity));
 }
 
-function pickRarity(content: Content, rng: Rng, from: readonly RarityDef[], lean: DropLean | null): RarityDef | null {
-  const picked: RarityDef | null = pickWeighted(rng, leanedRarities(from, lean));
+function pickRarity(content: Content, rng: Rng, from: readonly RarityDef[], lean: DropLean | null, legendaryWeight: number = 1): RarityDef | null {
+  const picked: RarityDef | null = pickWeighted(rng, leanedRarities(from, lean, legendaryWeight));
   return picked === null ? null : (content.rarities.find((rarity: RarityDef): boolean => rarity.id === picked.id) ?? null);
 }
 
@@ -251,17 +251,17 @@ export function raritiesFrom(content: Content, floor: string): readonly RarityDe
   return start < 0 ? content.rarities : content.rarities.slice(start);
 }
 
-export function generateAtLeast(content: Content, rng: Rng, uid: number, level: number, forcedBase: string | null, floor: string, zone: string | null = null, boost: number = 1): ItemInstance | null {
+export function generateAtLeast(content: Content, rng: Rng, uid: number, level: number, forcedBase: string | null, floor: string, zone: string | null = null, boost: number = 1, legendaryWeight: number = 1): ItemInstance | null {
   const lean: DropLean | null = leanFor(content, zone, boost);
-  const rarity: RarityDef | null = pickRarity(content, rng, raritiesFrom(content, floor), lean);
-  return rarity === null ? null : generateItem(content, rng, uid, level, forcedBase, rarity.id, zone, boost);
+  const rarity: RarityDef | null = pickRarity(content, rng, raritiesFrom(content, floor), lean, legendaryWeight);
+  return rarity === null ? null : generateItem(content, rng, uid, level, forcedBase, rarity.id, zone, boost, legendaryWeight);
 }
 
-export function generateItem(content: Content, rng: Rng, uid: number, level: number, forcedBase: string | null, forcedRarity: string | null, zone: string | null = null, boost: number = 1): ItemInstance | null {
+export function generateItem(content: Content, rng: Rng, uid: number, level: number, forcedBase: string | null, forcedRarity: string | null, zone: string | null = null, boost: number = 1, legendaryWeight: number = 1): ItemInstance | null {
   const lean: DropLean | null = leanFor(content, zone, boost);
   const pickedBase: ItemBaseDef | null = pickBase(content, rng, [...content.itemBases.values()].filter(droppable(level, false)), lean);
   const base: ItemBaseDef | null = forcedBase === null ? pickedBase : (content.itemBases.get(forcedBase) ?? null);
-  const rarity: RarityDef | null = forcedRarity === null ? pickRarity(content, rng, content.rarities, lean) : (content.rarities.find((candidate: RarityDef): boolean => candidate.id === forcedRarity) ?? null);
+  const rarity: RarityDef | null = forcedRarity === null ? pickRarity(content, rng, content.rarities, lean, legendaryWeight) : (content.rarities.find((candidate: RarityDef): boolean => candidate.id === forcedRarity) ?? null);
   if (base === null || rarity === null) return null;
   const pick: Pick | null = settle(content, rng, level, base, rarity, forcedBase !== null, lean);
   if (pick === null) return null;
@@ -275,9 +275,9 @@ export interface ItemPlan {
   readonly zone: string | null;
 }
 
-export function rollLeaned(content: Content, rng: Rng, uid: number, level: number, plan: ItemPlan, boost: number): ItemInstance | null {
-  if (plan.rarity === null && plan.floor !== null) return generateAtLeast(content, rng, uid, level, plan.base, plan.floor, plan.zone, boost);
-  return generateItem(content, rng, uid, level, plan.base, plan.rarity, plan.zone, boost);
+export function rollLeaned(content: Content, rng: Rng, uid: number, level: number, plan: ItemPlan, boost: number, legendaryWeight: number = 1): ItemInstance | null {
+  if (plan.rarity === null && plan.floor !== null) return generateAtLeast(content, rng, uid, level, plan.base, plan.floor, plan.zone, boost, legendaryWeight);
+  return generateItem(content, rng, uid, level, plan.base, plan.rarity, plan.zone, boost, legendaryWeight);
 }
 
 export function rollItem(content: Content, rng: Rng, uid: number, level: number, plan: ItemPlan): ItemInstance | null {

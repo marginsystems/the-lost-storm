@@ -131,6 +131,8 @@ export function createFakeLedger(content: Content): FakeLedger {
     const level: unknown = isFields(body) ? body['level'] : null;
     const boostRaw: unknown = isFields(body) && body['boost'] !== undefined ? body['boost'] : 1;
     const boost: number = typeof boostRaw === 'number' && Number.isFinite(boostRaw) && boostRaw >= 1 ? boostRaw : 1;
+    const legendaryRaw: unknown = isFields(body) && body['legendary'] !== undefined ? body['legendary'] : 1;
+    const legendary: number = typeof legendaryRaw === 'number' && Number.isFinite(legendaryRaw) && legendaryRaw >= 1 ? legendaryRaw : 1;
     if (typeof ticketId !== 'number' || typeof level !== 'number' || !Number.isSafeInteger(level) || level < 1) return refused(400, 'bad_request');
     const ticket: FakeTicket | undefined = tickets.find((entry: FakeTicket): boolean => entry.id === ticketId && entry.accountId === accountId);
     const earlier: FakeLedgerItem | undefined = items.find((item: FakeLedgerItem): boolean => item.id === ticket?.itemId);
@@ -143,7 +145,7 @@ export function createFakeLedger(content: Content): FakeLedger {
       return refused(422, 'implausible_source');
     }
     const plan: Plan | null = planFor(content, source, level);
-    const rolled: ItemInstance | null = plan === null ? null : rollLeaned(content, createRng(ticket.seed), 0, plan.level, plan, boost);
+    const rolled: ItemInstance | null = plan === null ? null : rollLeaned(content, createRng(ticket.seed), 0, plan.level, plan, boost, legendary);
     if (rolled === null) {
       ticket.state = 'refused';
       return refused(422, 'implausible_source');

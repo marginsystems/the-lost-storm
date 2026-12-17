@@ -35,51 +35,10 @@ import { skillVfx } from './parse-vfx.ts';
 import { mendProblems, skillMend } from './mend.ts';
 import { NOVA_SIDES } from './mend-types.ts';
 import { trade, tradeProblems } from './parse-trade.ts';
-import { xpAfter } from './parse-xp.ts';
+import { xpAfter, xpFurther } from './parse-xp.ts';
+import { boonProblems, playerBoons } from './parse-boons.ts';
 import { byId, choice, choiceList, colour, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
-import type {
-  ActDef,
-  AttachmentDef,
-  ChartDef,
-  SkillTreeNodeDef,
-  BossPhase,
-  BossSkill,
-  ComboStep,
-  Condition,
-  Content,
-  Delivery,
-  ItemScaling,
-  ItemSlot,
-  LineDef,
-  MapPlace,
-  MonsterBehaviour,
-  MonsterDef,
-  NpcDef,
-  FirstDropDef,
-  HeroDef, PlayerDef,
-  ObjectiveDef,
-  ObjectiveGift,
-  PropDef,
-  RarityDef,
-  ArmourScale,
-  ResistanceRules,
-  RestraintMark,
-  SkillCap,
-  StatCap,
-  RigClips, RigDef,
-  SkillBinding,
-  SkillCombo,
-  SkillDef,
-  StatBlock,
-  TalkDef,
-  WearAccent,
-  WearMark,
-  WearableDef, WearRegion,
-  ZoneExit,
-  ZoneDuel,
-  ZoneReturn,
-  XpGap,
-} from './types.ts';
+import type { ActDef, ArmourScale, AttachmentDef, BossPhase, BossSkill, ChartDef, ComboStep, Condition, Content, Delivery, FirstDropDef, HeroDef, ItemScaling, ItemSlot, LineDef, MapPlace, MonsterBehaviour, MonsterDef, NpcDef, ObjectiveDef, ObjectiveGift, PlayerDef, PropDef, RarityDef, ResistanceRules, RestraintMark, RigClips, RigDef, SkillBinding, SkillCap, SkillCombo, SkillDef, SkillTreeNodeDef, StatBlock, StatCap, TalkDef, WearAccent, WearMark, WearableDef, WearRegion, XpAfter, XpGap, ZoneDuel, ZoneExit, ZoneReturn } from './types.ts';
 import { BODY_MATERIALS, MANA_SHOWS, NAME_STYLES, SKILL_CATEGORIES, SKILL_MOD_FIELDS, STAT_IDS, WEAR_REGIONS } from './types.ts';
 
 export interface RawContent {
@@ -362,16 +321,18 @@ function player(value: unknown, where: string): PlayerDef {
   });
   const [first] = heroes;
   if (first === undefined) throw new ContentError(`${where}.heroes`, 'the player needs at least one hero');
+  const after: XpAfter | null = xpAfter(xp['after'], `${where}.xp.after`);
   return {
     hero: first,
     heroes,
     radius: numeric(source, 'radius', where),
     baseStats: statBlock(source['baseStats'], `${where}.baseStats`),
     perLevel: each(source['perLevel'], `${where}.perLevel`, statMod),
+    boons: playerBoons(source['boons'], `${where}.boons`),
     skillBar: each(source['skillBar'], `${where}.skillBar`, skillBinding),
     levelCooldown: levelCooldown(source['levelCooldown'], `${where}.levelCooldown`),
     skillBook: each(source['skillBook'], `${where}.skillBook`, skillUnlock),
-    xp: { base: numeric(xp, 'base', `${where}.xp`), growth: numeric(xp, 'growth', `${where}.xp`), after: xpAfter(xp['after'], `${where}.xp.after`), maxLevel: numeric(xp, 'maxLevel', `${where}.xp`), gap: xpGap(xp['gap'], `${where}.xp.gap`) },
+    xp: { base: numeric(xp, 'base', `${where}.xp`), growth: numeric(xp, 'growth', `${where}.xp`), after, further: xpFurther(xp['further'], after, `${where}.xp.further`), maxLevel: numeric(xp, 'maxLevel', `${where}.xp`), gap: xpGap(xp['gap'], `${where}.xp.gap`) },
     startingItems: textList(source, 'startingItems', where),
     dressedFlag: text(source, 'dressedFlag', where),
     firstDrop: firstDrop(source['firstDrop'], `${where}.firstDrop`),
@@ -549,6 +510,7 @@ export function contentProblems(content: Content): string[] {
   for (const act of content.world.acts) for (const place of act.atlas.places) known(`world map place ${place.zone}`, place.when);
   for (const entry of content.player.skillBook) known(`skill book ${entry.skill}`, entry.when);
   for (const grant of content.chart.grants) known(`chart point grant ${grant.id}`, grant.when);
+  problems.push(...boonProblems(content, flagNames));
   for (const def of content.props.values()) {
     for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `prop ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
     const opened: string | null = def.cache?.opened ?? null;

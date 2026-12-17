@@ -51,7 +51,7 @@ export function currentBuildOf(world: World): SharedBuild {
 }
 
 export function currentStatsOf(world: World): BuildCardStats {
-  const sheet: CharacterSheet = characterSheet(world.content, world.player);
+  const sheet: CharacterSheet = characterSheet(world.content, world.player, world.setAside === null ? world.run.temper : undefined, world.setAside === null ? world.player.flags : null);
   const weapon = world.player.equipped.weapon;
   return {
     life: sheet.figures.maxLife.total,

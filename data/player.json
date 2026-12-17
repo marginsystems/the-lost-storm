@@ -45,6 +45,7 @@
       "value": 1
     }
   ],
+  "boons": [],
   "levelCooldown": {
     "recoveryPerLevel": 0.025,
     "requiresAny": ["stone_thunderclap", "stone_banked_fire", "stone_fire_burst"],
@@ -67,7 +68,8 @@
     "base": 135,
     "growth": 1.332,
     "after": { "from": 9, "growth": 1.17 },
-    "maxLevel": 60,
+    "further": { "from": 59, "growth": 1.27 },
+    "maxLevel": 70,
     "gap": { "band": 5, "widenEvery": 10, "soft": 2, "power": 3, "floor": 0.05, "above": true }
   },
   "startingItems": [

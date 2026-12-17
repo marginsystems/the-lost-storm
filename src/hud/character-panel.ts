@@ -129,7 +129,7 @@ function skillTip(skill: SkillOffence): HTMLElement {
 
 export function createCharacterPanel(parent: HTMLElement, context: HudContext, inventory: HTMLElement): CharacterPanel {
   const element: HTMLDivElement = el('div', 'hud-panel right character-panel', parent);
-  let sheet: CharacterSheet = characterSheet(context.api.world.content, context.api.world.player, context.api.world.setAside === null ? context.api.world.run.temper : undefined);
+  let sheet: CharacterSheet = characterSheet(context.api.world.content, context.api.world.player, context.api.world.setAside === null ? context.api.world.run.temper : undefined, context.api.world.setAside === null ? context.api.world.player.flags : null);
   const views: Animated[] = [];
 
   const head: HTMLDivElement = el('div', 'cs-head', element);
@@ -253,7 +253,7 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
   let fresh: boolean = true;
 
   const refresh = (): void => {
-    sheet = characterSheet(context.api.world.content, context.api.world.player, context.api.world.setAside === null ? context.api.world.run.temper : undefined);
+    sheet = characterSheet(context.api.world.content, context.api.world.player, context.api.world.setAside === null ? context.api.world.run.temper : undefined, context.api.world.setAside === null ? context.api.world.player.flags : null);
     const nextSkillKey: string = sheet.skills.map((skill: SkillOffence): string => skill.id).join(',');
     const rebuilt: boolean = nextSkillKey !== skillKey;
     if (rebuilt) {

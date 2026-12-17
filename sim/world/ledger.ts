@@ -1,3 +1,4 @@
+import { boonLegendaryWeight } from '../boons.ts';
 import { veiled } from '../identify.ts';
 import { rollLeaned } from '../items.ts';
 import { createRng } from '../rng.ts';
@@ -32,6 +33,7 @@ export interface MintClaim {
   readonly source: ItemSource;
   readonly level: number;
   readonly boost: number;
+  readonly legendary?: number;
 }
 
 export interface LedgerItem {
@@ -124,7 +126,8 @@ export function makeItem(world: World, level: number, base: string | null, rarit
   const rng: Rng = ticket === undefined ? fallback : createRng(ticket.seed);
   const zone: string | null = sourceZone(source);
   const boost: number = zone === null ? 1 : runLeanBoost(world);
-  const rolled: ItemInstance | null = rollLeaned(world.content, rng, world.nextItemUid, level, { base, rarity, floor, zone }, boost);
+  const legendary: number = zone === null || rarity !== null ? 1 : boonLegendaryWeight(world.content, finder.flags);
+  const rolled: ItemInstance | null = rollLeaned(world.content, rng, world.nextItemUid, level, { base, rarity, floor, zone }, boost, legendary);
   if (rolled === null) {
     if (ticket !== undefined) world.ledger.tickets.unshift(ticket);
     return null;
@@ -136,7 +139,7 @@ export function makeItem(world: World, level: number, base: string | null, rarit
   if (ticket === undefined && seedless(world, base, rarity)) world.ledger.waiting.push({ uid: item.uid, source, level });
   if (ticket !== undefined) {
     world.ledger.spent.add(ticket.id);
-    world.ledger.claims.push({ uid: item.uid, ticket: ticket.id, source, level, boost });
+    world.ledger.claims.push({ uid: item.uid, ticket: ticket.id, source, level, boost, ...(legendary !== 1 ? { legendary } : {}) });
   }
   return item;
 }

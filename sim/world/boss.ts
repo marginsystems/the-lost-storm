@@ -1,7 +1,8 @@
+import { boonTouches } from '../boons.ts';
 import type { BossDef, BossFirstKill, BossPhase, BossSkill, LineDef, SkillDef } from '../content/types.ts';
 import { xpToNextLevel } from '../progression.ts';
 import { breakCount, measureSkill, unseal } from './count.ts';
-import { grantXp } from './character.ts';
+import { grantXp, refreshHero } from './character.ts';
 import { writeFlags } from './flags.ts';
 import { rollDrop } from './loot.ts';
 import { dropOnGround } from './ground.ts';
@@ -67,9 +68,11 @@ function firstVictory(boss: BossDef, hero: PlayerState): BossFirstKill | null {
 }
 
 function rewardFirst(world: World, monster: MonsterState, first: BossFirstKill, hero: PlayerState): void {
-  writeFlags(world, { [first.flag]: BOSS_DEFEATED }, hero);
+  const boonChanged: boolean = writeFlags(world, { [first.flag]: BOSS_DEFEATED }, hero) && boonTouches(world.content, [first.flag]);
+  const levelBefore: number = hero.level;
   const xp: number = Math.round(xpToNextLevel(world.content.player.xp, hero.level) * first.xpShare);
   if (xp > 0) grantXp(world, xp, null, hero);
+  if (boonChanged && hero.level === levelBefore) refreshHero(world, hero);
   if (first.goldMax > 0) dropOnGround(world, monster.pos, { kind: 'gold', amount: Math.max(1, world.rng.int(first.goldMin, first.goldMax)) }, lootOwner(world, hero));
 }
 

@@ -9,8 +9,14 @@ export interface XpResult {
 
 export function xpToNextLevel(curve: XpCurve, level: number): number {
   const after: XpAfter | null = curve.after;
-  if (after === null || level <= after.from) return Math.round(curve.base * Math.pow(curve.growth, level - 1));
-  return Math.round(curve.base * Math.pow(curve.growth, after.from - 1) * Math.pow(after.growth, level - after.from));
+  const further: XpAfter | null = curve.further ?? null;
+  if (after === null) {
+    if (further === null || level <= further.from) return Math.round(curve.base * Math.pow(curve.growth, level - 1));
+    return Math.round(curve.base * Math.pow(curve.growth, further.from - 1) * Math.pow(further.growth, level - further.from));
+  }
+  if (level <= after.from) return Math.round(curve.base * Math.pow(curve.growth, level - 1));
+  if (further === null || level <= further.from) return Math.round(curve.base * Math.pow(curve.growth, after.from - 1) * Math.pow(after.growth, level - after.from));
+  return Math.round(curve.base * Math.pow(curve.growth, after.from - 1) * Math.pow(after.growth, further.from - after.from) * Math.pow(further.growth, level - further.from));
 }
 
 export function gapBand(gap: XpGap, heroLevel: number): number {
