@@ -17,9 +17,12 @@ interface FakeGl {
   readonly TEXTURE_2D: number;
   readonly UNPACK_ALIGNMENT: number;
   readonly UNPACK_SKIP_ROWS: number;
+  readonly UNPACK_FLIP_Y_WEBGL: number;
+  readonly UNPACK_PREMULTIPLY_ALPHA_WEBGL: number;
   readonly RGBA: number;
   readonly UNSIGNED_BYTE: number;
   readonly writes: Write[];
+  readonly unpacked: (number | boolean | undefined)[][];
   readonly mipmaps: number[];
   texSubImage2D(...args: readonly unknown[]): void;
   generateMipmap(target: number): void;
@@ -40,7 +43,7 @@ interface Bench {
   readonly binds: Bind[];
 }
 
-const GL = { TEXTURE0: 0x84c0, ACTIVE_TEXTURE: 0x84e0, TEXTURE_2D: 0x0de1, UNPACK_ALIGNMENT: 0x0cf5, UNPACK_SKIP_ROWS: 0x0cf3, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401 } as const;
+const GL = { TEXTURE0: 0x84c0, ACTIVE_TEXTURE: 0x84e0, TEXTURE_2D: 0x0de1, UNPACK_ALIGNMENT: 0x0cf5, UNPACK_SKIP_ROWS: 0x0cf3, UNPACK_FLIP_Y_WEBGL: 0x9240, UNPACK_PREMULTIPLY_ALPHA_WEBGL: 0x9241, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401 } as const;
 
 function bitmapOf(width: number, height: number): ImageBitmap {
   return { width, height, close(): void {} };
@@ -56,6 +59,7 @@ function bench(bitmap: ImageBitmap): Bench {
   const gl: FakeGl = {
     ...GL,
     writes: [],
+    unpacked: [],
     mipmaps: [],
     texSubImage2D(...args: readonly unknown[]): void {
       const from: unknown = args[3];
@@ -63,6 +67,7 @@ function bench(bitmap: ImageBitmap): Bench {
       const skip: number | boolean | undefined = store.get(GL.UNPACK_SKIP_ROWS);
       if (typeof from !== 'number' || typeof rows !== 'number' || args[8] !== bitmap) throw new Error('not a strip of the image');
       gl.writes.push({ from, rows, skipRows: typeof skip === 'number' ? skip : 0 });
+      gl.unpacked.push([store.get(GL.UNPACK_FLIP_Y_WEBGL), store.get(GL.UNPACK_PREMULTIPLY_ALPHA_WEBGL)]);
     },
     generateMipmap(kind: number): void {
       gl.mipmaps.push(kind);
@@ -150,7 +155,7 @@ void test('only a loaded bitmap bigger than one strip, drawn the way three draws
   withMips.mipmaps = [{ data: new Uint8Array(4), width: 1, height: 1 }];
   assert.equal(stripPlan(withMips, 4096, platform), null);
   assert.equal(stripPlan(loaded(bitmap), 1024, platform), null);
-  const data: DataTexture = new DataTexture(new Uint8Array(4), 1, 1);
+  const data: DataTexture = new DataTexture(new Uint8Array(2048 * 1024 * 4), 2048, 1024);
   data.needsUpdate = true;
   assert.equal(stripPlan(data, 4096, { ...platform, bitmap: (image: unknown): image is ImageBitmap => image !== null }), null);
 });
@@ -284,4 +289,17 @@ void test('a texture changed while it is being striped starts a fresh job, and t
     { from: 0, rows: 512, skipRows: 0 },
     { from: 0, rows: 2048, skipRows: 0 },
   ]);
+});
+
+void test('a strip is written with the flip and alpha the texture asks for, whatever an earlier upload left, and those are put back after', (): void => {
+  const bitmap: ImageBitmap = bitmapOf(2048, 2048);
+  const { renderer, gl, platform, store } = bench(bitmap);
+  renderer.state.pixelStorei(GL.UNPACK_FLIP_Y_WEBGL, true);
+  renderer.state.pixelStorei(GL.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  const texture: Texture = loaded(bitmap);
+  texture.premultiplyAlpha = false;
+  started(stripUpload(renderer, texture, platform)).next();
+  assert.deepEqual(gl.unpacked, [[false, false]]);
+  assert.equal(store.get(GL.UNPACK_FLIP_Y_WEBGL), true);
+  assert.equal(store.get(GL.UNPACK_PREMULTIPLY_ALPHA_WEBGL), true);
 });

@@ -136,6 +136,11 @@ function skipRowsOf(renderer: StripRenderer, gl: WebGL2RenderingContext): number
   return typeof value === 'number' ? value : 0;
 }
 
+function flagOf(renderer: StripRenderer, name: number): boolean {
+  const value: unknown = renderer.state.getParameter(name);
+  return value === true || value === 1;
+}
+
 export function stripUpload(renderer: StripRenderer, texture: Texture, platform: StripPlatform = BROWSER_STRIPS): TextureStrips | null {
   const gl: unknown = renderer.getContext();
   const image: unknown = texture.image;
@@ -173,16 +178,22 @@ export function stripUpload(renderer: StripRenderer, texture: Texture, platform:
     const { state } = renderer;
     const skipRows: number = skipRowsOf(renderer, gl);
     const unit: number = activeUnitOf(renderer, gl);
+    const flipY: boolean = flagOf(renderer, gl.UNPACK_FLIP_Y_WEBGL);
+    const premultiply: boolean = flagOf(renderer, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);
     guard.writing = true;
     try {
       state.activeTexture(gl.TEXTURE0);
       state.bindTexture(gl.TEXTURE_2D, target);
+      state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, texture.flipY);
+      state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, texture.premultiplyAlpha);
       state.pixelStorei(gl.UNPACK_ALIGNMENT, texture.unpackAlignment);
       state.pixelStorei(gl.UNPACK_SKIP_ROWS, strip.from);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, strip.from, image.width, strip.rows, gl.RGBA, gl.UNSIGNED_BYTE, image);
       if (last && mipmapped(texture)) gl.generateMipmap(gl.TEXTURE_2D);
     } finally {
       state.pixelStorei(gl.UNPACK_SKIP_ROWS, skipRows);
+      state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipY);
+      state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply);
       state.unbindTexture();
       state.activeTexture(unit);
       guard.writing = false;

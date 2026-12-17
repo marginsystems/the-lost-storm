@@ -435,6 +435,7 @@ function studioUploader(renderer: WebGLRenderer): TextureUploader {
     strips(texture: Texture): TextureStrips | null {
       return stripUpload(renderer, texture);
     },
+    maxTextureSize: renderer.capabilities.maxTextureSize,
   };
 }
 
