@@ -20,7 +20,7 @@ const WARDROBE = {
   textureSize: 128,
 } as const;
 
-type MaterialKind = 'cloth' | 'leather' | 'mail' | 'plate' | 'trim' | 'under';
+type MaterialKind = 'cloth' | 'leather' | 'mail' | 'plate' | 'trim' | 'under' | 'skin';
 
 interface MaterialRecipe {
   readonly metalness: number;
@@ -29,26 +29,28 @@ interface MaterialRecipe {
 }
 
 const RECIPES: Readonly<Record<MaterialKind, MaterialRecipe>> = {
-  cloth: { metalness: 0, roughness: 0.9, normalStrength: 0.45 },
-  leather: { metalness: 0, roughness: 0.72, normalStrength: 0.7 },
-  mail: { metalness: 0.48, roughness: 0.56, normalStrength: 1.2 },
-  plate: { metalness: 0.56, roughness: 0.54, normalStrength: 0.55 },
-  trim: { metalness: 0.7, roughness: 0.44, normalStrength: 0.45 },
-  under: { metalness: 0, roughness: 0.86, normalStrength: 0.2 },
+  cloth: { metalness: 0, roughness: 0.88, normalStrength: 0.18 },
+  leather: { metalness: 0, roughness: 0.62, normalStrength: 0.2 },
+  mail: { metalness: 0.36, roughness: 0.56, normalStrength: 0.48 },
+  plate: { metalness: 0.44, roughness: 0.5, normalStrength: 0.24 },
+  trim: { metalness: 0.72, roughness: 0.38, normalStrength: 0.2 },
+  under: { metalness: 0, roughness: 0.84, normalStrength: 0.1 },
+  skin: { metalness: 0, roughness: 0.88, normalStrength: 0 },
 };
 
-const MATERIAL_KINDS: readonly MaterialKind[] = ['cloth', 'leather', 'mail', 'plate', 'trim', 'under'];
+const MATERIAL_KINDS: readonly MaterialKind[] = ['cloth', 'leather', 'mail', 'plate', 'trim', 'under', 'skin'];
 
 const TEXTURES = {
   hash: { x: 127.1, y: 311.7, seed: 74.7, scale: 43758.5453123 },
   voronoi: { minDist: 9, jitterBase: 0.15, jitterSpan: 0.7, seedOffset: 19, edgeScale: 1.45 },
-  ring: { count: 10, xScale: 1.05, yScale: 1.25, radius: 0.37, thickness: 0.145, tiltBase: 0.85, tiltAmp: 0.15, tiltX: 3.1, tiltY: 2.1 },
-  cloth: { freq: 64, weaveBase: 0.5, weaveAmp: 0.14, slubLowCells: 8, slubLowSeed: 3, slubLowWeight: 0.22, slubHighCells: 24, slubHighSeed: 7, slubHighWeight: 0.14, weaveWeight: 0.64, shadeBase: 0.86, shadeSpan: 0.11 },
-  leather: { pebbleCells: 24, pebbleSeed: 11, pebbleWeight: 0.42, fineCells: 32, fineSeed: 23, fineWeight: 0.32, creaseCells: 8, creaseSeed: 31, creaseWeight: 0.26, shadeBase: 0.8, shadeSpan: 0.16 },
-  mail: { glintCells: 32, glintSeed: 41, glintWeight: 0.08, ringWeight: 0.92, shadeBase: 0.34, shadeRing: 0.62, shadeGlint: 0.4 },
-  plate: { brushCellsX: 32, brushCellsY: 8, brushSeed: 53, brushWeight: 0.55, midCells: 16, midSeed: 59, midWeight: 0.25, hammerCells: 6, hammerSeed: 61, hammerWeight: 0.2, shadeBase: 0.8, shadeSpan: 0.16 },
-  trim: { sheenCellsX: 12, sheenCellsY: 24, sheenSeed: 71, sheenWeight: 0.6, fineCells: 12, fineSeed: 79, fineWeight: 0.4, shadeBase: 0.86, shadeSpan: 0.12 },
-  under: { freq: 72, ribAmp: 0.12, weaveCells: 32, weaveSeed: 83, weaveWeight: 0.25, ribWeight: 0.75, shadeBase: 0.82, shadeSpan: 0.08 },
+  ring: { count: 26, xScale: 1.05, yScale: 1.25, radius: 0.37, thickness: 0.145, tiltBase: 0.85, tiltAmp: 0.15, tiltX: 3.1, tiltY: 2.1 },
+  cloth: { freq: 64, weaveBase: 0.5, weaveAmp: 0.08, slubLowCells: 8, slubLowSeed: 3, slubLowWeight: 0.16, slubHighCells: 24, slubHighSeed: 7, slubHighWeight: 0.1, weaveWeight: 0.74, shadeBase: 0.91, shadeSpan: 0.07 },
+  leather: { pebbleCells: 48, pebbleSeed: 11, pebbleWeight: 0.24, fineCells: 64, fineSeed: 23, fineWeight: 0.52, creaseCells: 12, creaseSeed: 31, creaseWeight: 0.24, shadeBase: 0.89, shadeSpan: 0.08 },
+  mail: { glintCells: 32, glintSeed: 41, glintWeight: 0.14, ringWeight: 0.86, shadeBase: 0.72, shadeRing: 0.24, shadeGlint: 0.16 },
+  plate: { brushCellsX: 32, brushCellsY: 8, brushSeed: 53, brushWeight: 0.65, midCells: 16, midSeed: 59, midWeight: 0.25, hammerCells: 8, hammerSeed: 61, hammerWeight: 0.1, shadeBase: 0.88, shadeSpan: 0.1 },
+  trim: { sheenCellsX: 12, sheenCellsY: 24, sheenSeed: 71, sheenWeight: 0.65, fineCells: 12, fineSeed: 79, fineWeight: 0.35, shadeBase: 0.9, shadeSpan: 0.09 },
+  under: { freq: 84, ribAmp: 0.08, weaveCells: 32, weaveSeed: 83, weaveWeight: 0.2, ribWeight: 0.8, shadeBase: 0.88, shadeSpan: 0.05 },
+  skin: { r: 255, g: 249, b: 242 },
   png: { wideIndexFrom: 65535, maxByte: 255, crcPoly: 0xedb88320, crcInit: 0xffffffff, deflateLevel: 9 },
 } as const;
 
@@ -188,6 +190,8 @@ function sampleSurface(kind: MaterialKind, u: number, v: number): Sample {
       const height: number = clamp01(rib * cfg.ribWeight + weave);
       return { height, shade: cfg.shadeBase + cfg.shadeSpan * height };
     }
+    case 'skin':
+      return { height: 0.5, shade: 1 };
   }
   throw new Error('Unknown Mage material kind');
 }
@@ -290,10 +294,32 @@ function buildMaterialTextures(document: Document, kind: MaterialKind): { readon
   return { color, normal };
 }
 
+function buildSkinTexture(document: Document): Texture {
+  const size: number = 8;
+  const rgba: Uint8Array = new Uint8Array(size * size * 4);
+  for (let i: number = 0; i < size * size; i += 1) {
+    rgba[i * 4] = TEXTURES.skin.r;
+    rgba[i * 4 + 1] = TEXTURES.skin.g;
+    rgba[i * 4 + 2] = TEXTURES.skin.b;
+    rgba[i * 4 + 3] = TEXTURES.png.maxByte;
+  }
+  return document.createTexture('mage_skin_color').setImage(encodePng(size, size, rgba)).setMimeType('image/png');
+}
+
 function buildMaterials(document: Document): ReadonlyMap<MaterialKind, Material> {
   const materials: Map<MaterialKind, Material> = new Map<MaterialKind, Material>();
   for (const kind of MATERIAL_KINDS) {
     const recipe: MaterialRecipe = RECIPES[kind];
+    if (kind === 'skin') {
+      const material: Material = document
+        .createMaterial('skin')
+        .setBaseColorFactor([1, 1, 1, 1])
+        .setMetallicFactor(0)
+        .setRoughnessFactor(recipe.roughness)
+        .setBaseColorTexture(buildSkinTexture(document));
+      materials.set(kind, material);
+      continue;
+    }
     const textures = buildMaterialTextures(document, kind);
     const material: Material = document
       .createMaterial(kind)
