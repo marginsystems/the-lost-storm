@@ -7,7 +7,7 @@ import { emptyEquipment, itemLines } from './items.ts';
 import type { ItemLine } from './items.ts';
 import { itemVerdict, maxedStats, verdictNote, verdictParts } from './item-verdict.ts';
 import type { StatReading, Verdict, VerdictSubject } from './item-verdict.ts';
-import { computeStats, uncappedStats } from './stats.ts';
+import { armourReduction, computeStats, uncappedStats } from './stats.ts';
 import type { Threat } from './threat.ts';
 import { threatNear } from './threat.ts';
 import type { Equipment, ItemInstance } from './world/types.ts';
@@ -56,17 +56,19 @@ void test('the owner pair: the Bastioned boots roll the lines the owner saw agai
   assert.deepEqual(texts(bastioned), ['+108 Maximum Life', '+93 Armour', '+21% Movement Speed', '+105 Armour', '+32% Storm Resistance', '+29% Frost Resistance', '+8% Movement Speed']);
 });
 
-void test('the owner pair on a capped hero reads even and names the armour and speed the boots cannot add', (): void => {
+void test('the owner pair on a heavily armoured hero: the armour still counts and only speed is named as capped', (): void => {
   const subject: VerdictSubject = { level: LEVEL, equipped: armoured, allocated: swiftNodes, bar, changes: {} };
   const stats: StatBlock = computeStats(content, LEVEL, armoured, swiftNodes);
   const raw: StatBlock = uncappedStats(content, LEVEL, armoured, swiftNodes);
-  assert.ok(stats.armour > 1000, `armour ${stats.armour}`);
+  const swapped: StatBlock = computeStats(content, LEVEL, { ...armoured, feet: bastioned }, swiftNodes);
+  assert.ok(stats.armour > 2000, `armour ${stats.armour}`);
+  assert.ok(armourReduction(swapped.armour, content.player.resistance, LEVEL) > armourReduction(stats.armour, content.player.resistance, LEVEL));
   assert.ok(raw.moveSpeed > stats.moveSpeed, 'movement speed is held at its cap');
   const verdict: Verdict = verdictOf(subject);
   assert.equal(verdict.kind, 'same');
-  assert.deepEqual(verdict.maxed, ['armour', 'moveSpeed']);
-  assert.deepEqual(verdictParts(verdict), ['+1% toughness against storm and frost']);
-  assert.equal(verdictNote(verdict), 'Storm and frost hit hardest here · Armour and movement speed already capped');
+  assert.deepEqual(verdict.maxed, ['moveSpeed']);
+  assert.deepEqual(verdictParts(verdict), ['+2% toughness against storm and frost']);
+  assert.equal(verdictNote(verdict), 'Storm and frost hit hardest here · Movement speed already capped');
 });
 
 void test('the owner pair on a hero below every cap reads as an upgrade', (): void => {
@@ -79,9 +81,10 @@ void test('the owner pair on a hero below every cap reads as an upgrade', (): vo
   assert.equal(verdictNote(verdict), 'Storm and frost hit hardest here');
 });
 
-void test('a stat counts as capped only when the item raises it and its worth does not move', (): void => {
+void test('a stat counts as capped only when the item raises it and its worth does not move, and armour never caps', (): void => {
   const cap: number = must(content.player.caps.find((entry: StatCap): boolean => entry.stat === 'moveSpeed'), 'move cap').max;
-  assert.deepEqual(maxedStats(content, reading({ armour: 2000, moveSpeed: cap }, { moveSpeed: cap + 1 }), reading({ armour: 2100, moveSpeed: cap }, { moveSpeed: cap + 2 })), ['armour', 'moveSpeed']);
+  assert.deepEqual(maxedStats(content, reading({ armour: 2000, moveSpeed: cap }, { moveSpeed: cap + 1 }), reading({ armour: 2100, moveSpeed: cap }, { moveSpeed: cap + 2 })), ['moveSpeed']);
+  assert.deepEqual(maxedStats(content, reading({ armour: 20000 }, {}), reading({ armour: 40000 }, {})), []);
   assert.deepEqual(maxedStats(content, reading({ armour: 100, moveSpeed: cap - 1 }, {}), reading({ armour: 150, moveSpeed: cap - 0.5 }, {})), []);
   assert.deepEqual(maxedStats(content, reading({ armour: 2000, moveSpeed: cap }, { moveSpeed: cap + 2 }), reading({ armour: 1900, moveSpeed: cap }, { moveSpeed: cap + 1 })), []);
   assert.deepEqual(maxedStats(content, reading({ armour: 299, moveSpeed: cap - 0.0005 }, {}), reading({ armour: 300, moveSpeed: cap }, { moveSpeed: cap + 0.5 })), []);

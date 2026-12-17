@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLASSIC_BAR, must } from '../test/support.ts';
 import { loadContent } from './content/content.ts';
-import type { Content, PowerDef, SkillDef, SkillMod, SkillVariant, StatBlock } from './content/types.ts';
+import type { Content, PowerDef, ResistanceRules, SkillDef, SkillMod, SkillVariant, StatBlock } from './content/types.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { emptyEquipment, generateItem } from './items.ts';
 import { wornVariants } from './powers.ts';
@@ -147,9 +147,10 @@ void test('skills without matching modifiers are returned untouched', (): void =
 });
 
 void test('armour and damage helpers behave sensibly', (): void => {
-  assert.equal(armourReduction(0, 1), 0);
-  assert.equal(armourReduction(100, 1), 0.5);
-  assert.equal(armourReduction(-50, 1), 0);
+  const flat: ResistanceRules = { ...content.player.resistance, armourKnee: 0.75, armourCap: 0.85, armourScale: { at: 100, from: 1, perLevel: 0 } };
+  assert.equal(armourReduction(0, flat, 1), 0);
+  assert.equal(armourReduction(100, flat, 1), 0.5);
+  assert.equal(armourReduction(-50, flat, 1), 0);
   const stats: StatBlock = content.player.baseStats;
   assert.ok(averageHit(stats) > (stats.damageMin + stats.damageMax) / 2);
   assert.ok(damagePerSecond(stats, skillOf('cleave')) > 0);
@@ -194,16 +195,18 @@ void test('a resistance is capped, lowered by each storm tier, and never falls b
 void test('armour cuts every hit, and storm and frost hits are cut again by their own resistance', (): void => {
   const rules = content.player.resistance;
   const stats: StatBlock = { ...computeStats(content, 1, bare, []), armour: 100, stormResist: 0.5, frostResist: 0 };
-  assert.equal(damageTakenScale(stats, 'physical', rules, 0), 1 - armourReduction(100, 1));
-  assert.equal(damageTakenScale(stats, 'storm', rules, 0), (1 - armourReduction(100, 1)) * 0.5);
-  assert.equal(damageTakenScale(stats, 'frost', rules, 0), 1 - armourReduction(100, 1));
-  assert.ok(damageTakenScale(stats, 'frost', rules, 1) > 1 - armourReduction(100, 1));
+  const cut: number = 1 - armourReduction(100, rules, 1);
+  assert.equal(damageTakenScale(stats, 'physical', rules, 0, 1), cut);
+  assert.equal(damageTakenScale(stats, 'storm', rules, 0, 1), cut * 0.5);
+  assert.equal(damageTakenScale(stats, 'frost', rules, 0, 1), cut);
+  assert.ok(damageTakenScale(stats, 'frost', rules, 1, 1) > cut);
+  assert.ok(damageTakenScale(stats, 'physical', rules, 0, 40) > cut);
 });
 
 void test('attack speed, critical chance, movement speed and increased damage stop at their caps from data', (): void => {
   const stats: StatBlock = computeStats({ ...content, player: { ...content.player, baseStats: { ...content.player.baseStats, attackSpeed: 9, critChance: 0.9, moveSpeed: 99, damagePercent: 9 } } }, 1, bare, []);
   for (const cap of content.player.caps) assert.equal(stats[cap.stat], cap.max);
-  assert.equal(armourReduction(100000, content.player.resistance.armourCap), content.player.resistance.armourCap);
+  assert.ok(armourReduction(100000, content.player.resistance, 1) < content.player.resistance.armourCap);
 });
 
 function legendary(base: string): ItemInstance {

@@ -61,6 +61,7 @@ import type {
   ObjectiveGift,
   PropDef,
   RarityDef,
+  ArmourScale,
   ResistanceRules,
   RestraintMark,
   SkillCap,
@@ -330,12 +331,20 @@ function skillBinding(value: unknown, where: string): SkillBinding {
   return { ...(source['whenLearned'] === undefined ? {} : { whenLearned: flag(source, 'whenLearned', where) }), skill: nullableText(source, 'skill', where), bindings: textList(source, 'bindings', where), label: text(source, 'label', where) };
 }
 
+function armourScale(value: unknown, where: string): ArmourScale {
+  const source: Fields = fields(value, where);
+  return { at: positive(source, 'at', where), from: nonNegative(source, 'from', where), perLevel: nonNegative(source, 'perLevel', where) };
+}
+
 function resistanceRules(value: unknown, where: string): ResistanceRules {
   const source: Fields = fields(value, where);
   const cap: number = fraction(source, 'cap', where);
   const floor: number = numeric(source, 'floor', where);
   if (floor > 0 || floor < -1) throw new ContentError(`${where}.floor`, 'expected a number from -1 to 0');
-  return { armourCap: fraction(source, 'armourCap', where), cap, floor, tierPenalty: fraction(source, 'tierPenalty', where) };
+  const armourKnee: number = fraction(source, 'armourKnee', where);
+  const armourCap: number = fraction(source, 'armourCap', where);
+  if (armourKnee <= 0 || armourKnee >= armourCap) throw new ContentError(`${where}.armourKnee`, 'expected a share above 0 and below armourCap');
+  return { armourKnee, armourCap, armourScale: armourScale(source['armourScale'], `${where}.armourScale`), cap, floor, tierPenalty: fraction(source, 'tierPenalty', where) };
 }
 
 function firstDrop(value: unknown, where: string): FirstDropDef {

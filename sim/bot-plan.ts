@@ -190,8 +190,8 @@ export function nextPlace(content: Content, plan: BotPlan, allocated: readonly s
   return ranked[0]?.id ?? null;
 }
 
-function toughnessOf(content: Content, stats: StatBlock): number {
-  return stats.maxLife / Math.max(0.05, 1 - armourReduction(stats.armour, content.player.resistance.armourCap));
+function toughnessOf(content: Content, stats: StatBlock, level: number): number {
+  return stats.maxLife / Math.max(0.05, 1 - armourReduction(stats.armour, content.player.resistance, level));
 }
 
 export function powerOf(content: Content, level: number, equipped: Equipment, allocated: readonly string[], focus: string | null = null, changes: ChangeChoice = {}): Power {
@@ -199,7 +199,7 @@ export function powerOf(content: Content, level: number, equipped: Equipment, al
   const base: SkillDef | undefined = content.skills.get(focus ?? content.player.skillBar[0]?.skill ?? '');
   const skill: SkillDef | undefined = base === undefined ? undefined : resolveSkill(content, base, allocated, wornPowers(content, equipped), wornVariants(content, equipped), heldGroup(content, equipped), changes, level);
   const items: number = Object.values(equipped).reduce((sum: number, item: ItemInstance | null): number => sum + (item?.level ?? 0), 0);
-  return { dps: skill === undefined ? 0 : damagePerSecond(stats, skill), toughness: toughnessOf(content, stats), itemLevels: items, mobility: stats.moveSpeed };
+  return { dps: skill === undefined ? 0 : damagePerSecond(stats, skill), toughness: toughnessOf(content, stats, level), itemLevels: items, mobility: stats.moveSpeed };
 }
 
 export function scoreOf(power: Power, weights: GearWeights): number {

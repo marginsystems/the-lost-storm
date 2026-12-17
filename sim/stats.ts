@@ -1,12 +1,11 @@
 import type { PressDef } from './content/shape-types.ts';
-import type { ChartGroup, Content, DamageType, Delivery, EmpoweredMod, PowerDef, ResistanceRules, ResistedType, SkillCap, SkillTarget, SkillDef, SkillMod, SkillModField, SkillTreeNodeDef, SkillVariant, StatBlock, StatId, StatMod } from './content/types.ts';
+import type { ArmourScale, ChartGroup, Content, DamageType, Delivery, EmpoweredMod, PowerDef, ResistanceRules, ResistedType, SkillCap, SkillTarget, SkillDef, SkillMod, SkillModField, SkillTreeNodeDef, SkillVariant, StatBlock, StatId, StatMod } from './content/types.ts';
 import { ITEM_SLOTS, STAT_IDS } from './content/types.ts';
 import { itemMods } from './items.ts';
 import type { Equipment } from './world/types.ts';
 import { ANY_WEAPON, empoweredBy, empoweredMods, heldGroup, heldPlace } from './weapons.ts';
 import { widerWave } from './widen.ts';
 
-export const ARMOUR_HALF_POINT: number = 100;
 export const MIN_ATTACK_SPEED: number = 0.2;
 const MIN_CYCLE: number = 0.05;
 export const ADDED_ECHO = { delay: 0.35, heldDamage: 0.5 } as const;
@@ -293,9 +292,19 @@ export function resolveSkillBar(content: Content, bar: readonly (string | null)[
   });
 }
 
-export function armourReduction(armour: number, cap: number): number {
-  const effective: number = Math.max(0, armour);
-  return Math.min(cap, effective / (effective + ARMOUR_HALF_POINT));
+export function armourScaleAt(rules: ResistanceRules, level: number): number {
+  const scale: ArmourScale = rules.armourScale;
+  return scale.at + scale.perLevel * Math.max(0, level - scale.from);
+}
+
+export function armourReduction(armour: number, rules: ResistanceRules, level: number): number {
+  const share: number = Math.max(0, armour) / armourScaleAt(rules, level);
+  const plain: number = share / (1 + share);
+  if (plain <= rules.armourKnee) return plain;
+  const knee: number = rules.armourKnee / (1 - rules.armourKnee);
+  const room: number = rules.armourCap - rules.armourKnee;
+  const slope: number = (1 - rules.armourKnee) ** 2;
+  return rules.armourCap - room / (1 + (slope * (share - knee)) / room);
 }
 
 export function resistanceOf(stats: StatBlock, type: ResistedType, rules: ResistanceRules, stormTier: number): number {
@@ -303,8 +312,8 @@ export function resistanceOf(stats: StatBlock, type: ResistedType, rules: Resist
   return Math.min(rules.cap, Math.max(rules.floor, raw - rules.tierPenalty * stormTier));
 }
 
-export function damageTakenScale(stats: StatBlock, type: DamageType, rules: ResistanceRules, stormTier: number): number {
-  const armour: number = 1 - armourReduction(stats.armour, rules.armourCap);
+export function damageTakenScale(stats: StatBlock, type: DamageType, rules: ResistanceRules, stormTier: number, level: number): number {
+  const armour: number = 1 - armourReduction(stats.armour, rules, level);
   switch (type) {
     case 'physical':
       return armour;

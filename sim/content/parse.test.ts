@@ -422,9 +422,12 @@ void test('a skill hits for physical damage unless its data names storm or frost
 void test('a zone with no storm tier is tier 0, and the hero resists up to a cap from data', (): void => {
   const content: Content = parseContent(shipped);
   assert.ok([...content.zones.values()].every((zone): boolean => zone.stormTier === 0));
-  assert.deepEqual(content.player.resistance, { armourCap: 0.75, cap: 0.75, floor: -1, tierPenalty: 0.2 });
-  const broken: RawContent = { ...shipped, player: { ...player, resistance: { armourCap: 0.75, cap: 0.75, floor: 0.5, tierPenalty: 0.2 } } };
+  const armourScale = { at: 100, from: 15, perLevel: 9 };
+  assert.deepEqual(content.player.resistance, { armourKnee: 0.75, armourCap: 0.85, armourScale, cap: 0.75, floor: -1, tierPenalty: 0.2 });
+  const broken: RawContent = { ...shipped, player: { ...player, resistance: { armourKnee: 0.75, armourCap: 0.85, armourScale, cap: 0.75, floor: 0.5, tierPenalty: 0.2 } } };
   assert.throws((): Content => parseContent(broken), (error: unknown): boolean => problem(error, 'player.resistance.floor'));
+  const kneeless: RawContent = { ...shipped, player: { ...player, resistance: { armourKnee: 0.9, armourCap: 0.85, armourScale, cap: 0.75, floor: -1, tierPenalty: 0.2 } } };
+  assert.throws((): Content => parseContent(kneeless), (error: unknown): boolean => problem(error, 'player.resistance.armourKnee'));
 });
 
 void test('a wearable keeps all the wake light unless its data gives it a share, and the share is checked', (): void => {

@@ -146,7 +146,7 @@ function writeSelf(writer: Writer, world: World, context: ObserveContext, view: 
   put(writer, player.stats.maxMana / RL.manaScale);
   put(writer, player.level / RL.levelScale);
   put(writer, player.stats.moveSpeed / RL.speedScale);
-  put(writer, armourReduction(player.stats.armour, world.content.player.resistance.armourCap));
+  put(writer, armourReduction(player.stats.armour, world.content.player.resistance, player.level));
   put(writer, player.stats.critChance);
   put(writer, (player.stats.damageMin + player.stats.damageMax) / 2 / RL.damageScale);
   put(writer, player.stats.attackSpeed);

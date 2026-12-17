@@ -1,7 +1,7 @@
 import type { AffixDef, DropLean, MonsterDef, FamilyDef, ItemBaseDef, ItemSlot, RarityDef, SkillDef, StatId, WeaponGroup, ZoneDef } from '../../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../../sim/content/types.ts';
 import { statLabel } from '../../../sim/stat-text.ts';
-import { ARMOUR_HALF_POINT, armourReduction } from '../../../sim/stats.ts';
+import { armourReduction } from '../../../sim/stats.ts';
 import type { GuideData } from '../data.ts';
 import { capPercent, SLOT_NAMES, statAmount, statCap } from '../facts.ts';
 import { decimal, esc, link, list, para, percent, section, table } from '../html.ts';
@@ -28,7 +28,7 @@ const STAT_MEANINGS: Readonly<Record<StatId, string>> = {
 };
 
 function capNote(data: GuideData, stat: StatId): string {
-  if (stat === 'armour') return `Up to ${percent(data.content.player.resistance.armourCap)} off; ${ARMOUR_HALF_POINT} armour is ${percent(armourReduction(ARMOUR_HALF_POINT, data.content.player.resistance.armourCap))}`;
+  if (stat === 'armour') return `Eases off past ${percent(data.content.player.resistance.armourKnee)}, never ${percent(data.content.player.resistance.armourCap)}; ${data.content.player.resistance.armourScale.at} armour is ${percent(armourReduction(data.content.player.resistance.armourScale.at, data.content.player.resistance, 1))} against a level 1 foe`;
   if (stat === 'stormResist' || stat === 'frostResist') return `Stops at ${percent(data.content.player.resistance.cap)}`;
   const cap: number | null = statCap(data, stat);
   if (cap === null) return '';

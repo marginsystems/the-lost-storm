@@ -487,8 +487,16 @@ export interface SkillCap {
   readonly max: number | null;
 }
 
+export interface ArmourScale {
+  readonly at: number;
+  readonly from: number;
+  readonly perLevel: number;
+}
+
 export interface ResistanceRules {
+  readonly armourKnee: number;
   readonly armourCap: number;
+  readonly armourScale: ArmourScale;
   readonly cap: number;
   readonly floor: number;
   readonly tierPenalty: number;

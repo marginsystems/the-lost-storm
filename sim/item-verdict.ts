@@ -4,7 +4,7 @@ import { isUnidentified } from './identify.ts';
 import { baseOf, slotOf } from './items.ts';
 import { familyReading, wornPowers, wornVariants } from './powers.ts';
 import type { FamilyReading } from './powers.ts';
-import { armourReduction, computeStats, damagePerSecond, damageTakenScale, effectiveAttackSpeed, resistanceOf, resolveSkillBar, skillCycle, uncappedStats } from './stats.ts';
+import { computeStats, damagePerSecond, damageTakenScale, effectiveAttackSpeed, resistanceOf, resolveSkillBar, skillCycle, uncappedStats } from './stats.ts';
 import type { Threat, ThreatZone } from './threat.ts';
 import { partOf, shareOf } from './threat.ts';
 import { heldGroup, placeBound, placeLive, weaponGroup } from './weapons.ts';
@@ -111,6 +111,7 @@ export interface StatReading {
 export type VerdictSubject = Pick<PlayerState, 'level' | 'equipped' | 'allocated' | 'bar' | 'changes'>;
 
 export interface Build {
+  readonly level: number;
   readonly stats: StatBlock;
   readonly skills: readonly (SkillDef | null)[];
 }
@@ -124,6 +125,7 @@ export interface Standing {
 export function buildOf(content: Content, subject: VerdictSubject, equipped: Equipment): Build {
   const held: string | null = heldGroup(content, equipped);
   return {
+    level: subject.level,
     stats: computeStats(content, subject.level, equipped, subject.allocated, [], held),
     skills: resolveSkillBar(content, subject.bar, subject.allocated, wornPowers(content, equipped), wornVariants(content, equipped), held, subject.changes, subject.level),
   };
@@ -160,9 +162,9 @@ function lead(build: Build): { readonly skill: SkillDef | null; readonly damage:
   );
 }
 
-export function takenScale(content: Content, stats: StatBlock, threat: Threat): number {
+export function takenScale(content: Content, stats: StatBlock, threat: Threat, level: number): number {
   const rules = content.player.resistance;
-  const taken: number = threat.zones.reduce((sum: number, zone: ThreatZone): number => sum + zone.weight * DAMAGE_TYPES.reduce((inner: number, type: DamageType): number => inner + zone.mix[type] * damageTakenScale(stats, type, rules, zone.stormTier), 0), 0);
+  const taken: number = threat.zones.reduce((sum: number, zone: ThreatZone): number => sum + zone.weight * DAMAGE_TYPES.reduce((inner: number, type: DamageType): number => inner + zone.mix[type] * damageTakenScale(stats, type, rules, zone.stormTier, zone.level ?? level), 0), 0);
   return Math.max(VERDICT.leastTaken, taken);
 }
 
@@ -172,14 +174,14 @@ function lifeGain(stats: StatBlock, skill: SkillDef | null): number {
   return perHit / skillCycle(stats, skill);
 }
 
-export function effectiveLife(content: Content, stats: StatBlock, skill: SkillDef | null, threat: Threat): number {
+export function effectiveLife(content: Content, stats: StatBlock, skill: SkillDef | null, threat: Threat, level: number): number {
   const pool: number = stats.maxLife + (stats.lifeRegen + lifeGain(stats, skill)) * VERDICT.fightSeconds;
-  return Math.max(0, pool) / takenScale(content, stats, threat);
+  return Math.max(0, pool) / takenScale(content, stats, threat, level);
 }
 
 export function standingOf(content: Content, build: Build, threat: Threat): Standing {
   const best = lead(build);
-  return { damage: best.damage, toughness: effectiveLife(content, build.stats, best.skill, threat), lead: best.skill };
+  return { damage: best.damage, toughness: effectiveLife(content, build.stats, best.skill, threat, build.level), lead: best.skill };
 }
 
 function change(after: number, before: number): number {
@@ -272,7 +274,7 @@ export function compareBuilds(content: Content, before: Build, after: Build, thr
   const absent: ResistedType[] = raised.filter((type: ResistedType): boolean => shareOf(threat, type) < VERDICT.absent);
   const capped: ResistedType[] = raised.filter((type: ResistedType): boolean => !absent.includes(type) && noGain(content, before, after, threat, type));
   const open: ResistedType[] = raised.filter((type: ResistedType): boolean => !absent.includes(type) && !capped.includes(type));
-  const bare: number = effectiveLife(content, withResistance(after.stats, before.stats), now.lead, threat);
+  const bare: number = effectiveLife(content, withResistance(after.stats, before.stats), now.lead, threat, after.level);
   const fromResistance: number = change(now.toughness, bare);
   const resistanceLed: boolean = Math.abs(fromResistance) >= VERDICT.clear && Math.sign(fromResistance) === Math.sign(toughness) && Math.abs(fromResistance) * 2 >= Math.abs(toughness);
   const against: ResistedType[] = resistanceLed ? moved.filter((type: ResistedType): boolean => shareOf(threat, type) >= VERDICT.absent) : [];
@@ -301,11 +303,7 @@ export function compareBuilds(content: Content, before: Build, after: Build, thr
 
 export function maxedStats(content: Content, before: StatReading, after: StatReading): StatId[] {
   const maxed: StatId[] = [];
-  const armourCap: number = content.player.resistance.armourCap;
-  const armourRaised: boolean = after.held.armour > before.held.armour + VERDICT.absent;
-  if (armourRaised && armourReduction(before.held.armour, armourCap) >= armourCap) maxed.push('armour');
   for (const cap of content.player.caps) {
-    if (maxed.includes(cap.stat)) continue;
     if (after.raw[cap.stat] > before.raw[cap.stat] + VERDICT.absent && before.held[cap.stat] >= cap.max && after.held[cap.stat] >= cap.max) maxed.push(cap.stat);
   }
   return maxed;

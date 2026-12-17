@@ -2,7 +2,7 @@ import type { Content, SkillDef, SkillMod, SkillTreeNodeDef, StatBlock, StatId, 
 import { ITEM_SLOTS } from './content/types.ts';
 import { emptyEquipment, itemMods } from './items.ts';
 import { describeMod, describeSkillMod } from './stat-text.ts';
-import { armourReduction, computeStats, damagePerSecond, skillCycle } from './stats.ts';
+import { armourReduction, armourScaleAt, computeStats, damagePerSecond, skillCycle } from './stats.ts';
 import { listText, t } from './text/translate.ts';
 import { xpToNextLevel } from './progression.ts';
 import { heldGroup, heldPlace } from './weapons.ts';
@@ -42,6 +42,9 @@ export interface CharacterSheet {
   readonly atMaxLevel: boolean;
   readonly figures: Readonly<Record<StatId, Figure>>;
   readonly armourReduction: number;
+  readonly armourScale: number;
+  readonly armourKnee: number;
+  readonly armourCap: number;
   readonly skills: readonly SkillOffence[];
   readonly bonuses: readonly SheetBonus[];
 }
@@ -130,7 +133,10 @@ export function characterSheet(content: Content, subject: SheetSubject, temper?:
     xpToNext: xpToNextLevel(curve, subject.level),
     atMaxLevel: subject.level >= curve.maxLevel,
     figures: figures(total, base, treeOnly),
-    armourReduction: armourReduction(total.armour, content.player.resistance.armourCap),
+    armourReduction: armourReduction(total.armour, content.player.resistance, subject.level),
+    armourScale: armourScaleAt(content.player.resistance, subject.level),
+    armourKnee: content.player.resistance.armourKnee,
+    armourCap: content.player.resistance.armourCap,
     skills: subject.skills.filter((skill: SkillDef | null): skill is SkillDef => skill !== null && skill.delivery.type !== 'dash').map((skill: SkillDef): SkillOffence => skillOffence(total, skill)),
     bonuses: [...gearBonuses(content, subject.equipped), ...treeBonuses(content, subject.allocated, held), ...temperBonuses],
   };

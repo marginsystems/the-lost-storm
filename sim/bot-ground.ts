@@ -4,7 +4,7 @@ import { distance } from './math.ts';
 import { damageTakenScale, expectedHit, skillCycle } from './stats.ts';
 import { areaCovers, areaOf, stokedOffence } from './world/areas.ts';
 import { sameFloor } from './world/floors.ts';
-import { burnTicks } from './world/combat.ts';
+import { burnTicks, findActor } from './world/combat.ts';
 import { heatAt } from './world/heat.ts';
 import { hostileFrom } from './world/heroes.ts';
 import type { AreaState, MonsterState, Offence, PlayerState, World } from './world/types.ts';
@@ -43,7 +43,8 @@ function hitOf(world: World, offence: Offence, skill: SkillDef): number {
   const weapon: number = ((offence.damageMin + offence.damageMax) / 2) * (1 + offence.damagePercent) * skill.damage.weaponPercent;
   const flat: number = (skill.damage.flatMin + skill.damage.flatMax) / 2;
   const crit: number = 1 + Math.min(1, offence.critChance) * (offence.critMultiplier - 1);
-  return (weapon + flat) * crit * damageTakenScale(world.player.stats, skill.damage.type, world.content.player.resistance, world.zone.stormTier);
+  const level: number = (findActor(world, offence.sourceId) ?? world.player).level;
+  return (weapon + flat) * crit * damageTakenScale(world.player.stats, skill.damage.type, world.content.player.resistance, world.zone.stormTier, level);
 }
 
 function areaBurn(world: World, area: AreaState, pos: ReadonlyVec2, seconds: number): number {

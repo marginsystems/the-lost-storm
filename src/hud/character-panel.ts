@@ -94,7 +94,7 @@ function rowTip(row: SheetRow, sheet: CharacterSheet): HTMLElement {
     line(tip, t(entry.title), entry.source === 'base' ? row.format(values) : signed(row, values));
   }
   line(tip, t('Total'), row.format(row.read(sheet, 'total')));
-  const note: string | null = rowNote(row);
+  const note: string | null = rowNote(row, sheet);
   if (note !== null) label('cs-tip-note', note, tip);
   return tip;
 }

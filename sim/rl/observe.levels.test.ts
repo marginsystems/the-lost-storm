@@ -41,7 +41,7 @@ void test('armour is seen as the share of a hit it takes away, so it stays under
   for (const build of examples()) {
     const arena: Arena = createArena(CONTENT, { seed: 6, jitter: 0, waves: 1, level: TOP, build });
     const seen: number | undefined = selfOf(arena)[SELF_FEATURES.indexOf('armour')];
-    assert.ok(seen !== undefined && Math.abs(seen - armourReduction(arena.world.player.stats.armour, cap)) < 1e-6);
+    assert.ok(seen !== undefined && Math.abs(seen - armourReduction(arena.world.player.stats.armour, CONTENT.player.resistance, arena.world.player.level)) < 1e-6);
     assert.ok(seen <= cap);
   }
 });

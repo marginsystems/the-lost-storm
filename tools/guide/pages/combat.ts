@@ -2,7 +2,7 @@ import type { BossDef, BossPhase, MonsterDef, RarityDef, SkillDef } from '../../
 import type { MonsterModDef } from '../../../sim/content/combat-types.ts';
 import type { PackRankDef, RankModChoice, RankScale } from '../../../sim/content/rank-types.ts';
 import { gapBand, gapScale } from '../../../sim/progression.ts';
-import { ARMOUR_HALF_POINT, armourReduction } from '../../../sim/stats.ts';
+import { armourReduction } from '../../../sim/stats.ts';
 import type { GuideData } from '../data.ts';
 import { monster, skill, zone } from '../data.ts';
 import { capPercent } from '../facts.ts';
@@ -11,7 +11,8 @@ import type { PageBody } from '../layout.ts';
 import { gateLevel } from './start.ts';
 
 export const COMBAT_PAGE = {
-  armourSamples: [10, 25, 50, 100, 200, 300],
+  armourSamples: [50, 100, 250, 500, 1000, 2000],
+  armourLevels: [10, 30, 50],
   gapHero: 10,
   gapSteps: [0, 4, 5, 6, 7, 8, 10],
   boss: 'timekeeper_gatekeeper',
@@ -132,8 +133,8 @@ export function combatPage(data: GuideData): PageBody {
         'defence',
         'Armour and resistances',
         [
-          para(`Armour takes a share off every hit you take. The first points count the most: ${ARMOUR_HALF_POINT} armour takes off ${percent(armourReduction(ARMOUR_HALF_POINT, rules.armourCap))}, and no amount takes off more than ${percent(rules.armourCap)}.`),
-          table({ head: ['Armour', 'Taken off each hit'], rows: COMBAT_PAGE.armourSamples.map((value: number): string[] => [String(value), percent(armourReduction(value, rules.armourCap))]) }),
+          para(`Armour takes a share off every hit you take: armour ÷ (armour + S). Against a foe of level ${rules.armourScale.from} or lower S is ${decimal(rules.armourScale.at, 0)}, so ${decimal(rules.armourScale.at, 0)} armour takes off ${percent(armourReduction(rules.armourScale.at, rules, rules.armourScale.from))}; every level the foe has past that adds ${decimal(rules.armourScale.perLevel, 0)} to S. Past ${percent(rules.armourKnee)} each point counts for less, and no amount takes off ${percent(rules.armourCap)}.`),
+          table({ head: ['Armour', ...COMBAT_PAGE.armourLevels.map((level: number): string => `Against level ${level}`)], rows: COMBAT_PAGE.armourSamples.map((value: number): string[] => [String(value), ...COMBAT_PAGE.armourLevels.map((level: number): string => percent(armourReduction(value, rules, level)))]) }),
           para(
             `Storm and frost resistance take a further share off hits of that kind, after armour. They stop at ${percent(rules.cap)}. The storm hits you will meet are ${esc(list(typedSkills(data, 'storm')))}; the frost ones are ${esc(list(typedSkills(data, 'frost')))}. Everything else is plain physical damage, which only armour lowers.`,
           ),

@@ -21,13 +21,13 @@ void test('a storm-touched hit deals its share as storm, so storm resistance tak
   const rules = world.content.player.resistance;
   const bare: StatBlock = resisting(world, 0);
   const warded: StatBlock = resisting(world, 0.5);
-  assert.equal(heroTaken(bare, 'physical', null, rules, 0), damageTakenScale(bare, 'physical', rules, 0));
-  const plain: number = heroTaken(warded, 'physical', null, rules, 0);
-  const charged: number = heroTaken(warded, 'physical', STORM, rules, 0);
+  assert.equal(heroTaken(bare, 'physical', null, rules, 0, 1), damageTakenScale(bare, 'physical', rules, 0, 1));
+  const plain: number = heroTaken(warded, 'physical', null, rules, 0, 1);
+  const charged: number = heroTaken(warded, 'physical', STORM, rules, 0, 1);
   assert.ok(charged < plain, 'storm resistance now counts against a storm-touched monster');
-  const expected: number = damageTakenScale(warded, 'physical', rules, 0) * (1 - STORM.share) + damageTakenScale(warded, 'storm', rules, 0) * STORM.share;
+  const expected: number = damageTakenScale(warded, 'physical', rules, 0, 1) * (1 - STORM.share) + damageTakenScale(warded, 'storm', rules, 0, 1) * STORM.share;
   assert.ok(Math.abs(charged - expected) < 1e-12);
-  assert.equal(heroTaken(bare, 'physical', STORM, rules, 0), heroTaken(bare, 'physical', null, rules, 0));
+  assert.equal(heroTaken(bare, 'physical', STORM, rules, 0, 1), heroTaken(bare, 'physical', null, rules, 0, 1));
 });
 
 void test('a storm-touched monster resists storm and nothing else, and only a monster carries an element', (): void => {

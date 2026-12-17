@@ -8,7 +8,7 @@ import { spread } from './simulate-summary.ts';
 
 export const BALANCE = {
   level: 30,
-  share: 2.25,
+  share: 2.35,
   specialtyPrefix: 'spec_',
 } as const;
 

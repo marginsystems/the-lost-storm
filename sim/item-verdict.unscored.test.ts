@@ -48,12 +48,12 @@ void test('the owner case: the Gyre-Stitched Breeches over stronger rare Iron Gr
   const verdict: Verdict = must(itemVerdict(content, subject, nearThe('ledger_hall_3'), breeches), 'verdict');
   assert.equal(verdict.scored, 'worse');
   assert.equal(verdict.kind, 'trade');
-  assert.equal(Math.round(verdict.toughness * 100), -15);
+  assert.equal(Math.round(verdict.toughness * 100), -11);
   assert.ok(verdict.move > VERDICT.move);
   assert.deepEqual(verdict.gained, { name: 'Millwheel', count: 2, of: 3 });
   assert.equal(verdict.lost, null);
-  assert.deepEqual(verdictParts(verdict), ['+4% movement speed', '−15% toughness', 'Millwheel power, 2/3 worn']);
-  assert.equal(verdictNote(verdict), 'Storm and frost hit hardest in the Inner Hall: −12% toughness there');
+  assert.deepEqual(verdictParts(verdict), ['+4% movement speed', '−11% toughness', 'Millwheel power, 2/3 worn']);
+  assert.equal(verdictNote(verdict), 'Storm and frost hit hardest in the Inner Hall: −7% toughness there');
 });
 
 void test('the owner case standing in the Inner Hall: the resistances count against its own mix and the verdict is still a trade', (): void => {

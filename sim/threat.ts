@@ -22,6 +22,7 @@ export interface ThreatZone {
   readonly id: string;
   readonly name: string;
   readonly stormTier: number;
+  readonly level: number | null;
   readonly weight: number;
   readonly ahead: boolean;
   readonly mix: DamageMix;
@@ -232,8 +233,19 @@ function stale(zone: ZoneDef, level: number): boolean {
   return level - Math.max(zone.level, zone.levelUpTo) > THREAT.staleLevels;
 }
 
+export function packLevelOf(zone: ZoneDef): number {
+  let count: number = 0;
+  let sum: number = 0;
+  for (const pack of zone.packs) {
+    const members: number = pack.members.reduce((total: number, member): number => total + Math.max(0, member.count), 0);
+    count += members;
+    sum += members * (pack.level ?? zone.level);
+  }
+  return count <= 0 ? zone.level : sum / count;
+}
+
 function threatZone(content: Content, zone: ZoneDef, weight: number, ahead: boolean): ThreatZone {
-  return { id: zone.id, name: zone.name, stormTier: zone.stormTier, weight, ahead, mix: zoneDamageMix(content, zone) };
+  return { id: zone.id, name: zone.name, stormTier: zone.stormTier, level: packLevelOf(zone), weight, ahead, mix: zoneDamageMix(content, zone) };
 }
 
 export function threatAt(content: Content, current: ZoneDef | null, level: number): Threat {
@@ -253,14 +265,14 @@ export function threatNear(content: Content, visited: readonly string[], here: Z
 }
 
 export function mixThreat(mix: DamageMix, stormTier: number = 0): Threat {
-  return { zones: [{ id: '', name: '', stormTier, weight: 1, ahead: false, mix }] };
+  return { zones: [{ id: '', name: '', stormTier, level: null, weight: 1, ahead: false, mix }] };
 }
 
 export function partOf(threat: Threat, ahead: boolean): Threat | null {
   const zones: ThreatZone[] = threat.zones.filter((zone: ThreatZone): boolean => zone.ahead === ahead);
   const total: number = zones.reduce((sum: number, zone: ThreatZone): number => sum + zone.weight, 0);
   if (total <= 0) return null;
-  return { zones: zones.map((zone: ThreatZone): ThreatZone => ({ id: zone.id, name: zone.name, stormTier: zone.stormTier, weight: zone.weight / total, ahead: zone.ahead, mix: zone.mix })) };
+  return { zones: zones.map((zone: ThreatZone): ThreatZone => ({ id: zone.id, name: zone.name, stormTier: zone.stormTier, level: zone.level, weight: zone.weight / total, ahead: zone.ahead, mix: zone.mix })) };
 }
 
 export function shareOf(threat: Threat, type: DamageType): number {

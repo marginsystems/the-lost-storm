@@ -88,7 +88,7 @@
   "respawnDelay": 1.4,
   "respawnInvulnerability": 3,
   "deathPenalty": {"minLevel": 1, "xpPercent": 0.1},
-  "resistance": {"armourCap": 0.75, "cap": 0.75, "floor": -1, "tierPenalty": 0.2},
+  "resistance": {"armourKnee": 0.75, "armourCap": 0.85, "armourScale": {"at": 100, "from": 15, "perLevel": 9}, "cap": 0.75, "floor": -1, "tierPenalty": 0.2},
   "caps": [
     {"stat": "attackSpeed", "max": 2},
     {"stat": "critChance", "max": 0.5},

@@ -18,7 +18,7 @@ const storm: Threat = mixThreat({ physical: 0, storm: 1, frost: 0 });
 const even: Threat = mixThreat({ physical: 1 / 3, storm: 1 / 3, frost: 1 / 3 });
 
 function zone(id: string, weight: number, ahead: boolean, mix: ThreatZone['mix']): ThreatZone {
-  return { id, name: id, stormTier: 0, weight, ahead, mix };
+  return { id, name: id, stormTier: 0, level: null, weight, ahead, mix };
 }
 
 function item(base: string, rarity: string, affixes: ItemInstance['affixes'], level: number = 9): ItemInstance {

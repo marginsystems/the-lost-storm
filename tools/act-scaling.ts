@@ -178,7 +178,7 @@ export function typicalGear(content: Content, plan: ArmPlan, level: number, rng:
 export function heroSheet(content: Content, plan: ArmPlan, level: number, equipped: Equipment): HeroSheet {
   const stats: StatBlock = computeStats(content, level, equipped, plan.route);
   const power: Power = powerOf(content, level, equipped, plan.route, plan.focus);
-  return { life: stats.maxLife, reduction: armourReduction(stats.armour, content.player.resistance.armourCap), dps: power.dps };
+  return { life: stats.maxLife, reduction: armourReduction(stats.armour, content.player.resistance, level), dps: power.dps };
 }
 
 export function hitShare(hit: number, hero: HeroSheet): number {

@@ -8,10 +8,10 @@ export function elementOf(actor: Actor | null): MonsterElement | null {
   return actor?.kind === 'monster' ? actor.def.element : null;
 }
 
-export function heroTaken(stats: StatBlock, type: DamageType, element: MonsterElement | null, rules: ResistanceRules, stormTier: number): number {
-  const own: number = damageTakenScale(stats, type, rules, stormTier);
+export function heroTaken(stats: StatBlock, type: DamageType, element: MonsterElement | null, rules: ResistanceRules, stormTier: number, level: number): number {
+  const own: number = damageTakenScale(stats, type, rules, stormTier, level);
   if (element === null) return own;
-  return own * (1 - element.share) + damageTakenScale(stats, element.type, rules, stormTier) * element.share;
+  return own * (1 - element.share) + damageTakenScale(stats, element.type, rules, stormTier, level) * element.share;
 }
 
 export function monsterTaken(element: MonsterElement | null, type: DamageType): number {

@@ -1,6 +1,5 @@
 import type { CharacterSheet, Figure } from '../../sim/character-sheet.ts';
 import type { StatId } from '../../sim/content/types.ts';
-import { ARMOUR_HALF_POINT } from '../../sim/stats.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 export type Source = 'base' | 'gear' | 'tree' | 'total';
@@ -20,8 +19,8 @@ const bonus = (values: readonly number[]): string => t('+{value}', { value: perc
 const percentTenth = (values: readonly number[]): string => t('{value}%', { value: ((values[0] ?? 0) * 100).toFixed(1) });
 const range = (values: readonly number[]): string => `${Math.round(values[0] ?? 0)}–${Math.round(values[1] ?? 0)}`;
 
-export function rowNote(row: SheetRow): string | null {
-  return row.note === null ? null : t(row.note, { half: ARMOUR_HALF_POINT });
+export function rowNote(row: SheetRow, sheet: CharacterSheet): string | null {
+  return row.note === null ? null : t(row.note, { knee: Math.round(sheet.armourKnee * 100), cap: Math.round(sheet.armourCap * 100), scale: Math.round(sheet.armourScale) });
 }
 
 function stat(sheet: CharacterSheet, id: StatId, source: Source): number {
@@ -41,7 +40,7 @@ export const DEFENCE_ROWS: readonly SheetRow[] = [
   single(key('Armour'), 'armour', whole),
   {
     name: key('Hit reduction'),
-    note: key('Every hit taken is cut by armour ÷ (armour + {half}), at any level.'),
+    note: key('Every hit taken is cut by armour ÷ (armour + S) up to {knee}%, then by a little less for each point past that, never reaching {cap}%. S is {scale} against a foe of your level and rises with the level of the foe.'),
     read: (sheet: CharacterSheet, source: Source): readonly number[] => (source === 'total' ? [sheet.armourReduction] : [0]),
     format: percent,
   },
