@@ -41,17 +41,29 @@ void test('a body fetches each gesture clip once, and a clip is there only once 
   assert.equal(clips.clip(woman, 'Nope'), null);
 });
 
-void test('a clip that fails to load stays missing and is not fetched again', async (): Promise<void> => {
+void test('a failed clip backs off between attempts and recovers without a reload', async (): Promise<void> => {
+  let now: number = 0;
   let tries: number = 0;
   const clips: GestureClips = createGestureClips((): Promise<AnimationClip> => {
     tries += 1;
-    return Promise.reject(new Error('offline'));
-  }, ['Yes']);
+    return tries < 3 ? Promise.reject(new Error('offline')) : Promise.resolve(new AnimationClip('Yes', 1, []));
+  }, ['Yes'], (): number => now);
   const man: LoadedRig = rigOf('hero_man');
   clips.want(man);
   await settle();
   clips.want(man);
-  await settle();
   assert.equal(clips.clip(man, 'Yes'), null);
   assert.equal(tries, 1);
+  now = 1000;
+  clips.want(man);
+  clips.want(man);
+  await settle();
+  now = 2999;
+  clips.want(man);
+  assert.equal(tries, 2);
+  now = 3000;
+  clips.want(man);
+  await settle();
+  assert.equal(clips.clip(man, 'Yes')?.name, 'Yes');
+  assert.equal(tries, 3);
 });

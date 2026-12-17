@@ -14,9 +14,11 @@ export interface GestureClips {
   clip(rig: LoadedRig, name: string): AnimationClip | null;
 }
 
-type Slot = { readonly kind: 'loading' } | { readonly kind: 'failed' } | { readonly kind: 'ready'; readonly clip: AnimationClip };
+const RETRY = { firstMs: 1000, maxMs: 60000 } as const;
 
-export function createGestureClips(fetch: FetchClip, names: readonly string[] = gestureClips()): GestureClips {
+type Slot = { readonly kind: 'loading' } | { readonly kind: 'failed'; readonly retryAt: number; readonly delayMs: number } | { readonly kind: 'ready'; readonly clip: AnimationClip };
+
+export function createGestureClips(fetch: FetchClip, names: readonly string[] = gestureClips(), clock: () => number = Date.now): GestureClips {
   const byRig: WeakMap<LoadedRig, Map<string, Slot>> = new WeakMap<LoadedRig, Map<string, Slot>>();
   const slotsOf = (rig: LoadedRig): Map<string, Slot> => {
     const found: Map<string, Slot> | undefined = byRig.get(rig);
@@ -25,12 +27,12 @@ export function createGestureClips(fetch: FetchClip, names: readonly string[] = 
     byRig.set(rig, made);
     return made;
   };
-  const load = async (rig: LoadedRig, name: string, slots: Map<string, Slot>): Promise<void> => {
+  const load = async (rig: LoadedRig, name: string, slots: Map<string, Slot>, delayMs: number): Promise<void> => {
     slots.set(name, { kind: 'loading' });
     try {
       slots.set(name, { kind: 'ready', clip: await fetch(rig, name) });
     } catch {
-      slots.set(name, { kind: 'failed' });
+      slots.set(name, { kind: 'failed', retryAt: clock() + delayMs, delayMs });
     }
   };
   return {
@@ -38,7 +40,12 @@ export function createGestureClips(fetch: FetchClip, names: readonly string[] = 
       const set = rig.def.gestureSet;
       if (set === undefined && rig.def.clipFolder === '') return;
       const slots: Map<string, Slot> = slotsOf(rig);
-      for (const name of names) if ((set === undefined || set.clips.includes(name)) && !slots.has(name)) void load(rig, name, slots);
+      for (const name of names) {
+        if (set !== undefined && !set.clips.includes(name)) continue;
+        const slot: Slot | undefined = slots.get(name);
+        if (slot === undefined) void load(rig, name, slots, RETRY.firstMs);
+        else if (slot.kind === 'failed' && clock() >= slot.retryAt) void load(rig, name, slots, Math.min(slot.delayMs * 2, RETRY.maxMs));
+      }
     },
     clip(rig: LoadedRig, name: string): AnimationClip | null {
       const slot: Slot | undefined = byRig.get(rig)?.get(name);
