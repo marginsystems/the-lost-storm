@@ -29,6 +29,10 @@ export function label(className: string, content: string, parent: HTMLElement | 
   return node;
 }
 
+export function labelWhen(className: string, content: string | null, parent: HTMLElement): void {
+  if (content !== null) label(className, content, parent);
+}
+
 const TICK_CLASS: string = 'tick';
 const settling: WeakMap<HTMLElement, Set<string>> = new WeakMap<HTMLElement, Set<string>>();
 

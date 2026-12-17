@@ -19,6 +19,10 @@ function specialtyAt(content: Content, id: string): string | null {
   return specialtyIndex(content).get(id) ?? null;
 }
 
+export function heldInSpecialty(content: Content, allocated: readonly string[], specialty: string): number {
+  return new Set<string>(allocated.filter((id: string): boolean => specialtyAt(content, id) === specialty)).size;
+}
+
 export function heldSpecialties(content: Content, allocated: readonly string[]): string[] {
   const held: string[] = [];
   for (const id of allocated) {

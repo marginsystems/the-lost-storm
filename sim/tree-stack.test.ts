@@ -8,6 +8,7 @@ import type { StatStack, TreeBudgets } from './tree-stack.ts';
 import { bestStack, describeMiss, heroPoints, overBudget, readBudgetLevels, readBudgets, skillModValue, statStack, unbudgeted } from './tree-stack.ts';
 
 const content: Content = loadContent();
+const limited: Content = { ...content, chart: { ...content.chart, specialtyLimit: 3 } };
 const POINTS: number = heroPoints(content, 30);
 
 function legal(route: readonly string[]): boolean {
@@ -36,24 +37,24 @@ void test('a stack that values every place spends every point on a route the her
 });
 
 void test('a stack never follows more specialties than the chart allows, however much they are worth', (): void => {
-  const found = bestStack(content, (node: SkillTreeNodeDef): number => (node.specialty === null ? 0 : 1), POINTS);
+  const found = bestStack(limited, (node: SkillTreeNodeDef): number => (node.specialty === null ? 0 : 1), POINTS);
   assert.ok(found.total > 0);
-  assert.ok(heldSpecialties(content, found.route).length <= content.chart.specialtyLimit);
+  assert.ok(heldSpecialties(limited, found.route).length <= limited.chart.specialtyLimit);
   assert.ok(legal(found.route));
 });
 
 void test('with three specialties held a stack never opens a fourth, and still finds every place it values outside them', (): void => {
-  const three: readonly string[] = content.chart.specialties.slice(0, content.chart.specialtyLimit).map((entry): string => entry.id);
-  const held = bestStack(content, (node: SkillTreeNodeDef): number => (node.specialty !== null && three.includes(node.specialty) && node.kind !== 'minor' ? 1 : 0), POINTS);
-  assert.deepEqual(heldSpecialties(content, held.route).toSorted(), [...three].toSorted());
+  const three: readonly string[] = limited.chart.specialties.slice(0, limited.chart.specialtyLimit).map((entry): string => entry.id);
+  const held = bestStack(limited, (node: SkillTreeNodeDef): number => (node.specialty !== null && three.includes(node.specialty) && node.kind !== 'minor' ? 1 : 0), POINTS);
+  assert.deepEqual(heldSpecialties(limited, held.route).toSorted(), [...three].toSorted());
   const start: readonly string[] = held.route.slice(0, held.route.length - 10);
-  const opened: ReadonlySet<string> = new Set<string>(heldSpecialties(content, start));
-  const fourth = bestStack(content, (node: SkillTreeNodeDef): number => (node.specialty === null || opened.has(node.specialty) ? 0 : 1), POINTS, start);
-  assert.ok(heldSpecialties(content, fourth.route).length <= content.chart.specialtyLimit);
+  const opened: ReadonlySet<string> = new Set<string>(heldSpecialties(limited, start));
+  const fourth = bestStack(limited, (node: SkillTreeNodeDef): number => (node.specialty === null || opened.has(node.specialty) ? 0 : 1), POINTS, start);
+  assert.ok(heldSpecialties(limited, fourth.route).length <= limited.chart.specialtyLimit);
   assert.ok(legal(fourth.route));
-  const plain = bestStack(content, (node: SkillTreeNodeDef): number => (node.specialty === null ? 1 : 0), POINTS, start);
+  const plain = bestStack(limited, (node: SkillTreeNodeDef): number => (node.specialty === null ? 1 : 0), POINTS, start);
   assert.equal(plain.route.length, POINTS);
-  assert.ok(heldSpecialties(content, plain.route).length <= content.chart.specialtyLimit);
+  assert.ok(heldSpecialties(limited, plain.route).length <= limited.chart.specialtyLimit);
   assert.ok(legal(plain.route));
 });
 

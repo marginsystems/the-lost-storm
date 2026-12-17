@@ -7,6 +7,7 @@ import { earnedPoints } from './save.ts';
 import { armPlaces, armTip, closingSpecialties, farthestPlace, heldSpecialties, opensSpecialty, specialtyClosed, specialtyPlaces, withinSpecialtyLimit } from './specialty.ts';
 
 const content: Content = loadContent();
+const limited: Content = { ...content, chart: { ...content.chart, specialtyLimit: 3 } };
 
 function routeTo(target: string, start: string): string[] {
   const links: ReadonlyMap<string, readonly string[]> = placeLinks(content);
@@ -85,59 +86,65 @@ void test('the place an arm is named at is the end of the arm, short of the plac
   }
 });
 
-void test('a hero follows up to three specialties, all in one arm or across arms, and a fourth stays closed until one is given up', (): void => {
-  assert.equal(content.chart.specialtyLimit, 3);
+void test('the shipped chart lets a hero follow every specialty, so crossing arms closes nothing', (): void => {
+  assert.ok(content.chart.specialtyLimit >= content.chart.specialties.length);
+  const route: readonly string[] = [...routeTo(first('kiln'), 'stone_thunderclap'), first('hearth'), first('rockfall')];
+  const out: readonly string[] = routeTo(first('hailfall'), 'stone_thunderclap').filter((id: string): boolean => !route.includes(id));
+  assert.equal(canAllocate(content, [...route, ...out.slice(0, -1)], 3, first('hailfall')), true);
+});
+
+void test('under a chart limited to three, a hero follows three specialties in one arm or across arms, and a fourth stays closed until one is given up', (): void => {
   const route: readonly string[] = routeTo(first('maelstrom'), 'blade_thunderhead');
-  assert.deepEqual(heldSpecialties(content, route.slice(0, -1)), []);
-  assert.equal(canAllocate(content, route, 5, first('spring_tide')), true);
+  assert.deepEqual(heldSpecialties(limited, route.slice(0, -1)), []);
+  assert.equal(canAllocate(limited, route, 5, first('spring_tide')), true);
   const three: readonly string[] = [...route, first('spring_tide'), first('tidal_bore')];
-  assert.equal(canAllocate(content, [...route, first('spring_tide')], 5, first('tidal_bore')), true);
-  assert.deepEqual(heldSpecialties(content, three), ['maelstrom', 'spring_tide', 'tidal_bore']);
-  const closed: readonly string[] = content.chart.specialties.filter((entry: SpecialtyDef): boolean => specialtyPlaces(content, entry.id).some((node: SkillTreeNodeDef): boolean => specialtyClosed(content, three, node))).map((entry: SpecialtyDef): string => entry.id);
-  assert.equal(closed.length, content.chart.specialties.length - 3);
+  assert.equal(canAllocate(limited, [...route, first('spring_tide')], 5, first('tidal_bore')), true);
+  assert.deepEqual(heldSpecialties(limited, three), ['maelstrom', 'spring_tide', 'tidal_bore']);
+  const closed: readonly string[] = limited.chart.specialties.filter((entry: SpecialtyDef): boolean => specialtyPlaces(limited, entry.id).some((node: SkillTreeNodeDef): boolean => specialtyClosed(limited, three, node))).map((entry: SpecialtyDef): string => entry.id);
+  assert.equal(closed.length, limited.chart.specialties.length - 3);
   assert.ok(!closed.includes('maelstrom') && !closed.includes('tidal_bore'));
-  const far: SkillTreeNodeDef | undefined = specialtyPlaces(content, 'hailfall')[0];
+  const far: SkillTreeNodeDef | undefined = specialtyPlaces(limited, 'hailfall')[0];
   assert.ok(far !== undefined);
-  assert.deepEqual(closingSpecialties(content, three, far).map((entry: SpecialtyDef): string => entry.id), ['maelstrom', 'spring_tide', 'tidal_bore']);
-  assert.equal(specialtyClosed(content, three.slice(0, -1), far), false);
+  assert.deepEqual(closingSpecialties(limited, three, far).map((entry: SpecialtyDef): string => entry.id), ['maelstrom', 'spring_tide', 'tidal_bore']);
+  assert.equal(specialtyClosed(limited, three.slice(0, -1), far), false);
   const crossing: readonly string[] = [...route, first('spring_tide')];
   const kiln: readonly string[] = routeTo(first('kiln'), 'blade_thunderhead').filter((id: string): boolean => !crossing.includes(id));
-  assert.deepEqual(heldSpecialties(content, [...crossing, ...kiln]), ['maelstrom', 'spring_tide', 'kiln']);
+  assert.deepEqual(heldSpecialties(limited, [...crossing, ...kiln]), ['maelstrom', 'spring_tide', 'kiln']);
 });
 
 void test('places outside the specialties never close', (): void => {
   const route: readonly string[] = routeTo(first('hailfall'), 'stone_thunderclap');
-  for (const node of content.skillTree) if (node.specialty === null) assert.equal(specialtyClosed(content, route, node), false, node.id);
+  for (const node of content.skillTree) if (node.specialty === null) assert.equal(specialtyClosed(limited, route, node), false, node.id);
 });
 
 void test('giving back every place of one followed specialty opens the others again', (): void => {
   const route: readonly string[] = [...routeTo(first('kiln'), 'stone_thunderclap'), first('hearth'), first('rockfall')];
   const out: readonly string[] = routeTo(first('hailfall'), 'stone_thunderclap').filter((id: string): boolean => !route.includes(id));
   const before: readonly string[] = [...route, ...out.slice(0, -1)];
-  assert.equal(canAllocate(content, before, 3, first('hailfall')), false);
-  assert.equal(canAllocate(content, before.filter((id: string): boolean => id !== first('rockfall')), 3, first('hailfall')), true);
+  assert.equal(canAllocate(limited, before, 3, first('hailfall')), false);
+  assert.equal(canAllocate(limited, before.filter((id: string): boolean => id !== first('rockfall')), 3, first('hailfall')), true);
 });
 
 void test('a save that somehow holds four specialties keeps the three taken first', (): void => {
   const kiln: readonly string[] = [...routeTo(first('kiln'), 'stone_thunderclap'), first('hearth'), first('rockfall')];
   const all: readonly string[] = [...kiln, ...routeTo(first('hailfall'), 'stone_thunderclap').filter((id: string): boolean => !kiln.includes(id))];
-  assert.deepEqual(withinSpecialtyLimit(content, all), all.slice(0, -1));
-  assert.equal(reachablePlaces(content, all).includes(first('hailfall')), false);
-  assert.deepEqual(heldSpecialties(content, reachablePlaces(content, all)), ['kiln', 'hearth', 'rockfall']);
+  assert.deepEqual(withinSpecialtyLimit(limited, all), all.slice(0, -1));
+  assert.equal(reachablePlaces(limited, all).includes(first('hailfall')), false);
+  assert.deepEqual(heldSpecialties(limited, reachablePlaces(limited, all)), ['kiln', 'hearth', 'rockfall']);
 });
 
 void test('a place cut off from the rest takes no specialty slot from a place that is held', (): void => {
   const three: readonly string[] = [...routeTo(first('kiln'), 'stone_thunderclap'), first('hearth')];
   const stray: string = first('hailfall');
   const rockfall: string = first('rockfall');
-  assert.deepEqual(reachablePlaces(content, [stray, ...three, rockfall]), [...three, rockfall]);
+  assert.deepEqual(reachablePlaces(limited, [stray, ...three, rockfall]), [...three, rockfall]);
 });
 
 void test('a skill learned in a fourth specialty is not taken back on load; its point is refunded', (): void => {
   const three: readonly string[] = [...routeTo(first('kiln'), 'stone_thunderclap'), first('hearth'), first('rockfall')];
   const out: readonly string[] = routeTo(first('hailfall'), 'stone_thunderclap').filter((id: string): boolean => !three.includes(id)).slice(0, -1);
   const held: readonly string[] = [...three, ...out];
-  const taught: Content = { ...content, skillTree: content.skillTree.map((node: SkillTreeNodeDef): SkillTreeNodeDef => (node.id === first('hailfall') ? { ...node, unlock: 'taught_in_hail' } : node)) };
+  const taught: Content = { ...limited, skillTree: content.skillTree.map((node: SkillTreeNodeDef): SkillTreeNodeDef => (node.id === first('hailfall') ? { ...node, unlock: 'taught_in_hail' } : node)) };
   assert.deepEqual(adoptLearned(taught, ['taught_in_hail'], held), { allocated: held, refund: 1 });
   assert.deepEqual(adoptLearned(taught, ['taught_in_hail'], held.filter((id: string): boolean => id !== first('rockfall'))).refund, 0);
 });

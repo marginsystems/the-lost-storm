@@ -1,5 +1,5 @@
 import type { ChartPath, Content, SkillTreeNodeDef, SpecialtyDef } from '../../sim/content/types.ts';
-import { heldSpecialties, specialtyOf } from '../../sim/specialty.ts';
+import { heldInSpecialty, heldSpecialties, specialtyOf, specialtyPlaces } from '../../sim/specialty.ts';
 import { createNameView } from './chart-label.ts';
 import type { NameView } from './chart-label.ts';
 import { specialtyLabels } from './chart-model.ts';
@@ -40,7 +40,14 @@ function countWord(count: number): string {
 export function specialtyLine(content: Content, node: SkillTreeNodeDef): string | null {
   const path: ChartPath | undefined = pathOf(content, node);
   if (specialtyFor(content, node) === null || path === undefined) return null;
+  if (content.chart.specialtyLimit >= content.chart.specialties.length) return t('A specialty of {path}.', { path: path.name });
   return tn('A specialty of {path}. Up to {limit} specialty can be followed across the whole tree.', 'A specialty of {path}. Up to {limit} specialties can be followed across the whole tree.', content.chart.specialtyLimit, { path: path.name, limit: countWord(content.chart.specialtyLimit) });
+}
+
+export function masteryLine(content: Content, node: SkillTreeNodeDef, allocated: readonly string[]): string | null {
+  const specialty: SpecialtyDef | null = specialtyFor(content, node);
+  if (node.mastery === null || specialty === null) return null;
+  return t('Capstone of {specialty}: {held} of its {total} places held.', { specialty: specialty.name, held: heldInSpecialty(content, allocated, specialty.id), total: specialtyPlaces(content, specialty.id).length });
 }
 
 export function createSpecialtyNames(content: Content, host: HTMLElement, place: (point: ChartPoint) => ChartPoint): SpecialtyName[] {

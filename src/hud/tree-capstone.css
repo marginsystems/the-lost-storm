@@ -1,0 +1,24 @@
+.tree-socket.capstone::before {
+  inset: -14px;
+  background: radial-gradient(circle, rgba(4, 6, 10, 0.86) 34%, color-mix(in srgb, var(--tint) 30%, rgba(4, 6, 10, 0.4)) 52%, rgba(4, 6, 10, 0) 74%);
+  opacity: 0.75;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.tree-socket.capstone.available::before,
+.tree-socket.capstone.route::before {
+  opacity: 0.9;
+}
+
+.tree-socket.capstone.allocated::before {
+  opacity: 1;
+  transform: scale(1.18);
+}
+
+.tree-tip-capstone {
+  font-size: 11px;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--tint) 60%, #e6ebf2);
+}

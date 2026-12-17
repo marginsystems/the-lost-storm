@@ -8,7 +8,7 @@ import { stepWorld } from './world/step.ts';
 import type { World } from './world/types.ts';
 
 function stancePlace(id: string, stances: readonly StanceMod[], weapon: string | null = null): SkillTreeNodeDef {
-  return { id, name: id, description: '', icon: 'focus', kind: 'notable', path: 'blade', column: 90, row: 90, requires: [], statMods: [], skillMods: [], variants: [], unlock: null, weapon, triggers: [], stances, cluster: null, common: null, specialty: null };
+  return { id, name: id, description: '', icon: 'focus', kind: 'notable', path: 'blade', column: 90, row: 90, requires: [], statMods: [], skillMods: [], variants: [], unlock: null, weapon, triggers: [], stances, cluster: null, common: null, specialty: null, mastery: null };
 }
 
 const RUNNING: SkillTreeNodeDef = stancePlace('test_running', [{ when: 'moving', statMods: [{ stat: 'damagePercent', op: 'add', value: 0.2 }] }, { when: 'still', statMods: [{ stat: 'armour', op: 'add', value: 30 }] }]);

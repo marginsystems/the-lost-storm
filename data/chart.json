@@ -1,8 +1,8 @@
 {
   "title": "The Skill Tree",
   "pointsPerLevel": 2,
-  "revision": 11,
-  "specialtyLimit": 3,
+  "revision": 12,
+  "specialtyLimit": 12,
   "lowLife": 0.35,
   "twist": 0.08,
   "respec": {

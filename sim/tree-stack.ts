@@ -1,3 +1,4 @@
+import { masteredPlace, masteryCount, masteryReach } from './mastery.ts';
 import type { Fields } from './content/read.ts';
 import { ContentError, each, fields, numeric } from './content/read.ts';
 import type { Condition, Content, PointGrant, SkillMod, SkillModField, SkillTreeNodeDef, Stance, StatMod, WeaponGroup } from './content/types.ts';
@@ -255,19 +256,38 @@ export function statKey(mod: Pick<StatMod, 'stat' | 'op'>): string {
   return `${mod.stat} ${mod.op}`;
 }
 
-function statWeight(key: string, held: string, situation: Situation): PlaceWeight {
-  return (node: SkillTreeNodeDef): number => liveStatMods(node, held, situation).filter((mod: StatMod): boolean => statKey(mod) === key).reduce((sum: number, mod: StatMod): number => sum + mod.value, 0);
+type PlaceWorth = (node: SkillTreeNodeDef, mastery: number) => number;
+
+function statWorth(key: string, held: string, situation: Situation): PlaceWorth {
+  return (node: SkillTreeNodeDef, mastery: number): number => liveStatMods(masteredPlace(node, mastery), held, situation).filter((mod: StatMod): boolean => statKey(mod) === key).reduce((sum: number, mod: StatMod): number => sum + mod.value, 0);
 }
 
-export function skillModValue(content: Content, node: SkillTreeNodeDef, skill: string, field: SkillModField): number {
+function skillWorth(content: Content, skill: string, field: SkillModField): PlaceWorth {
   const sign: number = LOWER_IS_STRONGER.has(field) ? -1 : 1;
-  return node.skillMods.filter((mod: SkillMod): boolean => mod.field === field && modTargets(content, mod, [skill])).reduce((sum: number, mod: SkillMod): number => sum + sign * mod.value, 0);
+  return (node: SkillTreeNodeDef, mastery: number): number => masteredPlace(node, mastery).skillMods.filter((mod: SkillMod): boolean => mod.field === field && modTargets(content, mod, [skill])).reduce((sum: number, mod: SkillMod): number => sum + sign * mod.value, 0);
+}
+
+export function skillModValue(content: Content, node: SkillTreeNodeDef, skill: string, field: SkillModField, points: number = 0): number {
+  return skillWorth(content, skill, field)(node, masteryReach(content, node, points));
+}
+
+export function routeWorth(content: Content, worth: PlaceWorth, route: readonly string[]): number {
+  const byId: ReadonlyMap<string, SkillTreeNodeDef> = new Map<string, SkillTreeNodeDef>(content.skillTree.map((node: SkillTreeNodeDef): [string, SkillTreeNodeDef] => [node.id, node]));
+  return route.reduce((sum: number, id: string): number => {
+    const node: SkillTreeNodeDef | undefined = byId.get(id);
+    return node === undefined ? sum : sum + worth(node, masteryCount(content, node, route));
+  }, 0);
+}
+
+function heldStack(content: Content, worth: PlaceWorth, points: number): FoundStack {
+  const found: FoundStack = bestStack(content, (node: SkillTreeNodeDef): number => worth(node, masteryReach(content, node, points)), points);
+  return { total: routeWorth(content, worth, found.route), route: found.route };
 }
 
 export function treeStatKeys(content: Content): string[] {
   const keys: Set<string> = new Set<string>();
   for (const node of content.skillTree) {
-    for (const mod of node.statMods) keys.add(statKey(mod));
+    for (const mod of [...node.statMods, ...(node.mastery?.statMods ?? [])]) keys.add(statKey(mod));
     for (const stance of node.stances) for (const mod of stance.statMods) keys.add(statKey(mod));
   }
   return [...keys].toSorted();
@@ -275,14 +295,14 @@ export function treeStatKeys(content: Content): string[] {
 
 export function treeSkillFields(content: Content): SkillModField[] {
   const granted: Set<SkillModField> = new Set<SkillModField>();
-  for (const node of content.skillTree) for (const mod of node.skillMods) granted.add(mod.field);
+  for (const node of content.skillTree) for (const mod of [...node.skillMods, ...(node.mastery?.skillMods ?? [])]) granted.add(mod.field);
   return [...granted].toSorted();
 }
 
 export function treeTargetSkills(content: Content): string[] {
   const skills: Set<string> = new Set<string>();
   for (const node of content.skillTree) {
-    for (const mod of node.skillMods) {
+    for (const mod of [...node.skillMods, ...(node.mastery?.skillMods ?? [])]) {
       const target = mod.target;
       if (target.type === 'skill') skills.add(target.skill);
       else for (const skill of content.skills.keys()) if (inGroup(content, target.group, skill)) skills.add(skill);
@@ -300,7 +320,7 @@ function stanceStat(content: Content, key: string): boolean {
 }
 
 function weaponStat(content: Content, key: string): boolean {
-  return content.skillTree.some((node: SkillTreeNodeDef): boolean => node.weapon !== null && [...node.statMods, ...node.stances.flatMap((stance): readonly StatMod[] => stance.statMods)].some((mod: StatMod): boolean => statKey(mod) === key));
+  return content.skillTree.some((node: SkillTreeNodeDef): boolean => node.weapon !== null && [...node.statMods, ...(node.mastery?.statMods ?? []), ...node.stances.flatMap((stance): readonly StatMod[] => stance.statMods)].some((mod: StatMod): boolean => statKey(mod) === key));
 }
 
 function topOf(list: readonly StatStack[]): StatStack | null {
@@ -311,7 +331,7 @@ export function statStack(content: Content, key: string, points: number): StatSt
   const helds: readonly string[] = weaponStat(content, key) ? weaponIds(content) : weaponIds(content).slice(0, 1);
   const situations: readonly Situation[] = stanceStat(content, key) ? SITUATIONS : SITUATIONS.slice(0, 1);
   const found: StatStack[] = helds.flatMap((held: string): StatStack[] => situations.map((situation: Situation): StatStack => {
-    const stack: FoundStack = bestStack(content, statWeight(key, held, situation), points);
+    const stack: FoundStack = heldStack(content, statWorth(key, held, situation), points);
     return { key, held, situation, skill: null, total: stack.total, route: stack.route };
   }));
   return topOf(found);
@@ -320,8 +340,8 @@ export function statStack(content: Content, key: string, points: number): StatSt
 export function skillStack(content: Content, field: SkillModField, points: number): StatStack | null {
   const held: string = weaponIds(content)[0] ?? '';
   const found: StatStack[] = treeTargetSkills(content).flatMap((skill: string): StatStack[] => {
-    if (!content.skillTree.some((node: SkillTreeNodeDef): boolean => skillModValue(content, node, skill, field) > 0)) return [];
-    const stack: FoundStack = bestStack(content, (node: SkillTreeNodeDef): number => skillModValue(content, node, skill, field), points);
+    if (!content.skillTree.some((node: SkillTreeNodeDef): boolean => skillModValue(content, node, skill, field, points) > 0)) return [];
+    const stack: FoundStack = heldStack(content, skillWorth(content, skill, field), points);
     return [{ key: `skill ${field}`, held, situation: SITUATIONS[0] ?? { moving: false, life: 'between' }, skill, total: stack.total, route: stack.route }];
   });
   return topOf(found);

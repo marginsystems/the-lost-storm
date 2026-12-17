@@ -58,5 +58,5 @@ void test('the chart reports a specialty on the wrong path, an unknown specialty
   const flat: Content = { ...content, skillTree: content.skillTree.map((node: SkillTreeNodeDef): SkillTreeNodeDef => (node.specialty === 'kiln' && node.kind === 'keystone' ? { ...node, kind: 'notable' } : node)) };
   assert.ok(chartProblems(flat).includes('specialty kiln has no keystone'));
   assert.equal(chartDef({ title: 'T', pointsPerLevel: 2, revision: 1, respec: { goldPerPoint: 1, goldPerLevel: 1 }, grants: [], twist: 0, paths: [], groups: [], weaponGroups: [] }, 'chart').specialtyLimit, 1);
-  assert.equal(content.chart.specialtyLimit, 3);
+  assert.ok(content.chart.specialtyLimit >= content.chart.specialties.length);
 });

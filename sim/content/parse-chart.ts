@@ -4,7 +4,7 @@ import { powerTrigger } from './parse-powers.ts';
 import { conditions } from './parse-conditions.ts';
 import type { Fields } from './read.ts';
 import { choice, choiceList, ContentError, each, fields, isFields, nonNegative, numeric, positive, text, textList } from './read.ts';
-import type { Content, SkillDef, SkillMod, SkillTreeNodeDef, StanceMod, WeaponKind } from './types.ts';
+import type { Content, PlaceMastery, SkillDef, SkillMod, SkillTreeNodeDef, StanceMod, WeaponKind } from './types.ts';
 import { STANCES, TREE_NODE_KINDS, WEAPON_KINDS } from './types.ts';
 
 const TINT: RegExp = /^#[0-9a-f]{6}$/i;
@@ -23,6 +23,16 @@ function stanceMod(value: unknown, where: string): StanceMod {
   return { when: choice(source, 'when', STANCES, where), statMods: each(source['statMods'], `${where}.statMods`, statMod) };
 }
 
+function placeMastery(value: unknown, where: string): PlaceMastery {
+  const source: Fields = fields(value, where);
+  const mastery: PlaceMastery = {
+    statMods: source['statMods'] === undefined ? [] : each(source['statMods'], `${where}.statMods`, statMod),
+    skillMods: source['skillMods'] === undefined ? [] : each(source['skillMods'], `${where}.skillMods`, skillMod),
+  };
+  if (mastery.statMods.length + mastery.skillMods.length === 0) throw new ContentError(where, 'expected a mastery that changes something');
+  return mastery;
+}
+
 function nodeFields(source: Fields, where: string): Pick<SkillTreeNodeDef, 'id' | 'path' | 'column' | 'row' | 'requires'> {
   return { id: text(source, 'id', where), path: text(source, 'path', where), column: numeric(source, 'column', where), row: numeric(source, 'row', where), requires: textList(source, 'requires', where) };
 }
@@ -31,7 +41,7 @@ function commonNode(source: Fields, where: string, places: readonly CommonPlace[
   const common: string = text(source, 'common', where);
   const place: CommonPlace | undefined = places.find((entry: CommonPlace): boolean => entry.id === common);
   if (place === undefined) throw new ContentError(`${where}.common`, `unknown common place ${common}`);
-  return { ...nodeFields(source, where), name: place.name, description: place.description, icon: place.icon, kind: 'minor', statMods: place.statMods, skillMods: [], variants: [], unlock: null, weapon: null, triggers: [], stances: [], cluster: null, common, specialty: null };
+  return { ...nodeFields(source, where), name: place.name, description: place.description, icon: place.icon, kind: 'minor', statMods: place.statMods, skillMods: [], variants: [], unlock: null, weapon: null, triggers: [], stances: [], cluster: null, common, specialty: null, mastery: null };
 }
 
 export function treeNode(value: unknown, where: string, places: readonly CommonPlace[] = []): SkillTreeNodeDef {
@@ -53,6 +63,7 @@ export function treeNode(value: unknown, where: string, places: readonly CommonP
     cluster: source['cluster'] === undefined ? null : text(source, 'cluster', where),
     common: null,
     specialty: source['specialty'] === undefined ? null : text(source, 'specialty', where),
+    mastery: source['mastery'] === undefined ? null : placeMastery(source['mastery'], `${where}.mastery`),
   };
 }
 
@@ -196,7 +207,7 @@ export function chartProblems(content: Content): string[] {
   for (const node of nodes) {
     for (const required of node.requires) if (!nodeIds.has(required)) problems.push(`tree node ${node.id} requires unknown node ${required}`);
     if (!pathIds.has(node.path)) problems.push(`tree node ${node.id} is on unknown path ${node.path}`);
-    for (const mod of node.skillMods) {
+    for (const mod of [...node.skillMods, ...(node.mastery?.skillMods ?? [])]) {
       const problem: string | null = targetProblem(content, groupIds, node, mod);
       if (problem !== null) problems.push(problem);
     }
@@ -221,8 +232,10 @@ function specialtyProblems(content: Content): string[] {
       if (node.path !== specialty.path) problems.push(`tree node ${node.id} of specialty ${specialty.id} is on path ${node.path}`);
       if (node.requires.length === 0) problems.push(`tree node ${node.id} of specialty ${specialty.id} is a starting place`);
     }
+    if (own.filter((node: SkillTreeNodeDef): boolean => node.mastery !== null).length > 1) problems.push(`specialty ${specialty.id} has more than one mastery`);
   }
   for (const node of content.skillTree) {
+    if (node.mastery !== null && node.specialty === null) problems.push(`tree node ${node.id} has a mastery but follows no specialty`);
     if (node.specialty !== null && !specialties.some((entry: SpecialtyDef): boolean => entry.id === node.specialty)) problems.push(`tree node ${node.id} belongs to unknown specialty ${node.specialty}`);
   }
   return problems;

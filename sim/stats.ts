@@ -3,6 +3,7 @@ import type { ArmourScale, ChartGroup, Content, DamageType, Delivery, EmpoweredM
 import { ITEM_SLOTS, STAT_IDS } from './content/types.ts';
 import { itemMods } from './items.ts';
 import type { Equipment } from './world/types.ts';
+import { masteredPlace, masteryCount } from './mastery.ts';
 import { ANY_WEAPON, empoweredBy, empoweredMods, heldGroup, heldPlace } from './weapons.ts';
 import { widerWave } from './widen.ts';
 
@@ -24,7 +25,7 @@ export function applyMods(base: StatBlock, mods: readonly StatMod[]): StatBlock 
 export function allocatedNodes(content: Content, allocated: readonly string[], held: string | null): SkillTreeNodeDef[] {
   const taken: ReadonlySet<string> = new Set<string>(allocated);
   const placed: SkillTreeNodeDef[] = [];
-  for (const node of content.skillTree) if (taken.has(node.id)) placed.push(heldPlace(node, held));
+  for (const node of content.skillTree) if (taken.has(node.id)) placed.push(heldPlace(masteredPlace(node, masteryCount(content, node, allocated)), held));
   return placed;
 }
 

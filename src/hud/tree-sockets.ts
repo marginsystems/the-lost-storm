@@ -67,6 +67,7 @@ export function createSocket(board: HTMLElement, content: Content, node: SkillTr
   if (node.unlock !== null) button.classList.add('ability');
   const shape: PlaceShape | null = placeShape(content, node);
   if (shape !== null) button.classList.add('shaped', `shape-${shape}`);
+  if (node.mastery !== null) button.classList.add('capstone');
   el('span', 'tree-socket-rim', button);
   el('span', 'tree-socket-well', button);
   el('span', 'tree-socket-fill', button);

@@ -310,6 +310,11 @@ export interface StanceMod {
   readonly statMods: readonly StatMod[];
 }
 
+export interface PlaceMastery {
+  readonly statMods: readonly StatMod[];
+  readonly skillMods: readonly SkillMod[];
+}
+
 export const TREE_NODE_KINDS = ['minor', 'notable', 'keystone'] as const;
 export type TreeNodeKind = (typeof TREE_NODE_KINDS)[number];
 
@@ -333,6 +338,7 @@ export interface SkillTreeNodeDef {
   readonly cluster: string | null;
   readonly common: string | null;
   readonly specialty: string | null;
+  readonly mastery: PlaceMastery | null;
 }
 
 export type { ChartCommon, ChartDef, CommonPlace, SpecialtyDef, ChartGroup, ChartPath, ChartRespec, PointGrant, SkillTarget, SkillVariant, WeaponGroup } from './chart-types.ts';

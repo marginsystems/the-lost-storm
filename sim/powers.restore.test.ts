@@ -9,7 +9,7 @@ import { firePowers } from './powers.ts';
 import { refreshPlayer } from './world/character.ts';
 import type { World } from './world/types.ts';
 
-const DRINKER: SkillTreeNodeDef = { id: 'test_drinker', name: 'Drinker', description: '', icon: 'focus', kind: 'notable', path: 'blade', column: 90, row: 90, requires: [], statMods: [], skillMods: [], variants: [], unlock: null, weapon: null, triggers: [powerTrigger({ on: 'kill', effect: { type: 'restore', life: 6, mana: 4 } }, 'test')], stances: [], cluster: null, common: null, specialty: null };
+const DRINKER: SkillTreeNodeDef = { id: 'test_drinker', name: 'Drinker', description: '', icon: 'focus', kind: 'notable', path: 'blade', column: 90, row: 90, requires: [], statMods: [], skillMods: [], variants: [], unlock: null, weapon: null, triggers: [powerTrigger({ on: 'kill', effect: { type: 'restore', life: 6, mana: 4 } }, 'test')], stances: [], cluster: null, common: null, specialty: null, mastery: null };
 const content: Content = { ...ARENA_CONTENT, skillTree: [...ARENA_CONTENT.skillTree, DRINKER] };
 const cleave: SkillDef = must(content.skills.get('cleave'), 'cleave');
 
