@@ -103,3 +103,15 @@ A held weapon sits in its socket, and the fingers close on it only through the a
 An armour base also names its `material`: `cloth`, `leather`, `mail` or `plate`. Within a slot a heavier material gives more armour, and turns up later and less often. No item base has a negative line: an item only ever adds. `sim/items.test.ts` holds the data to both.
 
 To use a different rig, add its rig entry with its own bone names in `sockets`, and point `data/player.json` (`rig`) or a monster at it. Mixamo characters work this way (export FBX, convert to GLB, set `scale` to 0.01 and `rootMotionBone` to `mixamorigHips`), but Mixamo files may not be redistributed, so they go in `public/models/local/`, which is git-ignored, and never in this repository.
+
+## Optional regional packs
+
+Standalone builds ship an empty array in `data/regions.json`. A distribution can supply that file in its own build directory before building the client and its matching save reader. Each row adds one region.
+
+- `host` names an existing zone. `props` and `exit` add scenery and a labelled door to that zone.
+- `zone` is a complete zone with a reciprocal exit. Its stable ID starts with `expedition_`. The region inherits the host's ambient sounds and combat colours.
+- `place` specifies atlas coordinates `x` and `y` in the host's act. The new road appears once the host has been visited.
+- `monsters` optionally adds local enemies. Each ID starts with the zone ID and an underscore.
+- `quest` uses the zone ID. Use a visited condition on the destination to make starting the quest optional.
+
+The usual cross-reference and geometry checks still apply. Keep IDs and objective order stable across releases. A reader missing a saved expedition rejects that save before normalizing it. Keep the full set of released regions available on both sides of the deployment.

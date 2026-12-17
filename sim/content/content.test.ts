@@ -120,7 +120,7 @@ function reachesWithin(grid: NavGrid, from: Vec2, centre: Vec2, radius: number):
 
 void test('every zone file under data/zones is loaded under its own name', (): void => {
   const files: string[] = readdirSync('data/zones').filter((name: string): boolean => name.endsWith('.json')).map((name: string): string => name.replace('.json', ''));
-  assert.deepEqual([...content.zones.keys()].toSorted(), files.toSorted());
+  assert.deepEqual([...content.zones.keys()].filter((id: string): boolean => !id.startsWith('expedition_')).toSorted(), files.toSorted());
   assert.ok(content.zones.has(content.world.start));
 });
 

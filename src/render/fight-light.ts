@@ -1,3 +1,5 @@
+import regions from '../../data/regions.json' with { type: 'json' };
+import { regionSources } from '../../sim/content/regions.ts';
 import raw from '../../data/fight-light.json' with { type: 'json' };
 import type { Color, Object3D } from 'three';
 import type { SkillDef } from '../../sim/content/types.ts';
@@ -93,8 +95,10 @@ export function readFightLight(value: unknown, where: string = 'fight-light'): F
 
 export const FIGHT_LIGHTS: FightLightData = readFightLight(raw);
 
+const REGION_SOURCES: ReadonlyMap<string, string> = regionSources(regions);
+
 export function paletteFor(data: FightLightData, zone: string): FightPalette {
-  return data.palettes.find((entry: FightPalette): boolean => entry.zones.includes(zone)) ?? data.fallback;
+  return data.palettes.find((entry: FightPalette): boolean => entry.zones.includes(REGION_SOURCES.get(zone) ?? zone)) ?? data.fallback;
 }
 
 function smooth(t: number): number {

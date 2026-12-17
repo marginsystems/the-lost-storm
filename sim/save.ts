@@ -1,3 +1,4 @@
+import { missingRegion } from './content/regions.ts';
 import { withheldZones } from './content/withheld.ts';
 import type { HeroAppearance } from './appearance.ts';
 import { plainHero, readAppearance } from './appearance.ts';
@@ -402,7 +403,7 @@ function readChanges(value: unknown): Record<string, string> {
 }
 
 export function readSave(content: Content, value: unknown): SaveData | null {
-  if (!isFields(value) || !READABLE_VERSIONS.has(value['version'])) return null;
+  if (!isFields(value) || !READABLE_VERSIONS.has(value['version']) || missingRegion(content, value)) return null;
   const level: number | null = count(value, 'level', 1);
   const xp: number | null = count(value, 'xp', 0);
   const gold: number | null = count(value, 'gold', 0);

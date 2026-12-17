@@ -1,3 +1,5 @@
+import regions from '../../data/regions.json' with { type: 'json' };
+import { withRegions } from './regions.ts';
 import attachments from '../../data/attachments.json' with { type: 'json' };
 import books from '../../data/books.json' with { type: 'json' };
 import factions from '../../data/factions.json' with { type: 'json' };
@@ -81,7 +83,9 @@ import type { ContentText, TextEntry } from './content-text.ts';
 
 const NO_CONTENT_TEXT: ContentText = new Map<string, TextEntry>();
 
-export const RAW_CONTENT: RawContent = { skills, monsters, monsterMods, factions, items, skillTree, chart, rigs, attachments, wearables, baseLayers, surfaces, props, zones: [between, nextMoment, hallOfTime, hideout, provingGround, keepersGate, underHall, ledgerHall, underHall2, underHall3, ledgerHall2, ledgerHall3, lavaDepths, lavaDepths2, lavaDepths3, ledgerCourt, stillReach, stillReach2, stillReach3, stillHeart, mendedWays, mendedWays2, mendedWays3, menderLoom, stormRim, stormRim2, stormEye, theSearch, lampbreakRoad, sluiceYard, holdingVault, crossingWorks, theThreshold, theLanding, openCrossing, bleedingStreet, tornHearth, firstMargin, damOfHours, wicksHarbour, threadsSeam, reevesArchive, theFirstBook], world, npcs, lines, quests, player, flasks, trade, books, moments, packRanks, runTable, tailwind, markers, minions };
+const BASE_CONTENT: RawContent = { skills, monsters, monsterMods, factions, items, skillTree, chart, rigs, attachments, wearables, baseLayers, surfaces, props, zones: [between, nextMoment, hallOfTime, hideout, provingGround, keepersGate, underHall, ledgerHall, underHall2, underHall3, ledgerHall2, ledgerHall3, lavaDepths, lavaDepths2, lavaDepths3, ledgerCourt, stillReach, stillReach2, stillReach3, stillHeart, mendedWays, mendedWays2, mendedWays3, menderLoom, stormRim, stormRim2, stormEye, theSearch, lampbreakRoad, sluiceYard, holdingVault, crossingWorks, theThreshold, theLanding, openCrossing, bleedingStreet, tornHearth, firstMargin, damOfHours, wicksHarbour, threadsSeam, reevesArchive, theFirstBook], world, npcs, lines, quests, player, flasks, trade, books, moments, packRanks, runTable, tailwind, markers, minions };
+
+export const RAW_CONTENT: RawContent = withRegions(BASE_CONTENT, regions);
 
 export function loadContent(text: ContentText = NO_CONTENT_TEXT): Content {
   const parsed: Content = parseContent(withContentText(RAW_CONTENT, text));
