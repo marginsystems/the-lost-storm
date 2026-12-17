@@ -36,11 +36,15 @@ function capNote(data: GuideData, stat: StatId): string {
   return `Stops at ${capPercent(data, stat)}`;
 }
 
+function rarityShare(share: number): string {
+  return share < 0.01 ? `${decimal(share * 100, 1)}%` : percent(share);
+}
+
 function rarityRows(data: GuideData): string[][] {
   const total: number = data.content.rarities.reduce((sum: number, rarity: RarityDef): number => sum + rarity.weight, 0);
   return data.content.rarities.map((rarity: RarityDef): string[] => [
     `<span style="color: ${esc(rarity.color)}">${esc(rarity.name)}</span>`,
-    percent(rarity.weight / total),
+    rarityShare(rarity.weight / total),
     rarity.affixMax === 0 ? 'None' : rarity.affixMin === rarity.affixMax ? String(rarity.affixMin) : `${rarity.affixMin} to ${rarity.affixMax}`,
   ]);
 }

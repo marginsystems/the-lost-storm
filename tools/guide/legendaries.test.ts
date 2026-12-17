@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, DropLean, ItemBaseDef } from '../../sim/content/types.ts';
+import { guideData } from './data.ts';
 import { familyPieces, legendary, legendaryBases, legendaryShare, placesFor } from './legendaries.ts';
+import { itemsPage } from './pages/items.ts';
 
 const content: Content = loadContent();
 
@@ -37,4 +39,9 @@ void test('the legendary share of a drop follows the rarity weights, the floor a
   const top: number = (weights.get('stormtouched') ?? 0) * court.legendary;
   assert.ok(Math.abs(legendaryShare(content, court, 'rare') - top / (rare + top)) < 1e-9);
   assert.ok(legendaryShare(content, court, 'rare') > legendaryShare(content, null, 'rare'));
+});
+
+void test('the items guide displays sub-1% legendary drop share with one decimal place', (): void => {
+  const html: string = itemsPage(guideData()).body;
+  assert.match(html, /Legendary<\/span><\/th><td class="num">0\.5%<\/td>/);
 });

@@ -284,9 +284,13 @@ void test('the Legendary rarity rolls only bases with a power, and no other rari
 });
 
 void test('a Legendary turns up at random, but rarely', (): void => {
+  const total: number = content.rarities.reduce((sum: number, rarity: RarityDef): number => sum + rarity.weight, 0);
+  const legendary: RarityDef = must(content.rarities.find((rarity: RarityDef): boolean => rarity.powers), 'legendary');
+  const share: number = legendary.weight / total;
+  assert.ok(share > 0 && share <= 0.006, `base legendary share ${share}`);
   const found: number = rolls(12, 6).filter((item: ItemInstance): boolean => rarityOf(content, item).powers).length;
   assert.ok(found > 0);
-  assert.ok(found / ROLLS < 0.03, `${found} Legendaries in ${ROLLS}`);
+  assert.ok(found / ROLLS < 0.015, `${found} Legendaries in ${ROLLS}`);
 });
 
 void test('a Legendary roll with no powered base in reach comes out as the top plain rarity', (): void => {

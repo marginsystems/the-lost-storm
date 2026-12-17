@@ -34,7 +34,7 @@
       "name": "Legendary",
       "color": "#ff9a4a",
       "marker": "shaft",
-      "weight": 1,
+      "weight": 0.5,
       "affixMin": 4,
       "affixMax": 4,
       "powers": true,
