@@ -26,22 +26,23 @@ void test('a wide screen gets the full bar with names at full size', (): void =>
   }
 });
 
-void test('names collapse to keys before anything shrinks', (): void => {
+void test('a laptop screen keeps the whole cluster with its names at full size', (): void => {
   const fit: HudFit = hudFit(1100, 700);
-  assert.equal(fit.labels, 'keys');
+  assert.equal(fit.labels, 'names');
   assert.equal(fit.scale, 1);
 });
 
-void test('a narrow desktop pane keeps the bar beside the globes and scales them together', (): void => {
-  const fit: HudFit = hudFit(850, 478);
+void test('names collapse to keys before the cluster shrinks any further', (): void => {
+  const fit: HudFit = hudFit(700, 500);
   assert.equal(fit.labels, 'keys');
-  assert.ok(fit.scale < 1 && fit.scale > 0.6);
+  assert.equal(fit.stacked, false);
+  assert.ok(fit.scale < 1 && fit.scale >= HUD_FIT.rowMinScale, String(fit.scale));
 });
 
 void test('a tall narrow screen stacks the bar above the globes instead of shrinking it away', (): void => {
   const fit: HudFit = hudFit(360, 780);
   assert.equal(fit.stacked, true);
-  assert.ok(fit.scale > (360 - HUD_FIT.margin * 2) / (GLOBE_GAUGE.width * 2 + HUD_FIT.rowKeys), String(fit.scale));
+  assert.ok(fit.scale > (360 - HUD_FIT.margin * 2) / (GLOBE_GAUGE.width * 2 + HUD_FIT.barWidth), String(fit.scale));
 });
 
 void test('a short screen never stacks, so the cluster stays low', (): void => {
@@ -77,19 +78,21 @@ const VESSEL: HudGauge = { width: 64, height: 120 };
 
 const touches = (a: BandRect, b: BandRect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-void test('from 800 to 1400 wide the bottom is one band: gauges at the ends, the bar between them on the same baseline', (): void => {
+void test('from 800 to 1400 wide the bottom is one cluster: the globes flank the bar and share its baseline', (): void => {
   for (const gauge of [GLOBE_GAUGE, VESSEL]) {
     for (const width of DESKTOP_WIDTHS) {
       for (const height of DESKTOP_HEIGHTS) {
         const where: string = `${width}x${height} gauge ${gauge.width}x${gauge.height}`;
         const fit: HudFit = hudFit(width, height, gauge);
         assert.equal(fit.stacked, false, where);
-        assert.equal(fit.lift, 0, where);
         assert.ok(fit.scale >= HUD_FIT.rowMinScale, where);
         const band: HudBand = hudBand(fit, width, height, gauge);
         const ground: number = height - HUD_FIT.margin;
         for (const rect of [band.life, band.mana, band.bar]) assert.ok(Math.abs(rect.y + rect.h - ground) < 0.5, where);
         assert.equal(touches(band.bar, band.life) || touches(band.bar, band.mana), false, where);
+        assert.ok(Math.abs(band.bar.x - (band.life.x + band.life.w)) < 0.5, where);
+        assert.ok(Math.abs(band.mana.x - (band.bar.x + band.bar.w)) < 0.5, where);
+        assert.ok(Math.abs(band.life.x + band.mana.x + band.mana.w - width) < 0.5, where);
         assert.ok(band.life.x >= 0 && band.mana.x + band.mana.w <= width, where);
       }
     }
@@ -100,10 +103,19 @@ void test('the 950 by 1050 pane the owner plays in keeps the bar down at the bot
   const fit: HudFit = hudFit(950, 1050);
   const band: HudBand = hudBand(fit, 950, 1050);
   assert.equal(fit.stacked, false);
-  assert.ok(band.bar.y >= 1050 - HUD_FIT.margin - HUD_FIT.barHeight, String(band.bar.y));
+  assert.ok(Math.abs(band.bar.y + band.bar.h - (1050 - HUD_FIT.margin)) < 0.5, String(band.bar.y));
 });
 
-void test('a smaller gauge frees width, so the bar keeps its names on a narrower pane', (): void => {
-  assert.equal(hudFit(1100, 900).labels, 'keys');
-  assert.equal(hudFit(1100, 900, VESSEL).labels, 'names');
+void test('a stacked cluster puts the bar above both globes, centred between them', (): void => {
+  const fit: HudFit = hudFit(360, 780);
+  const band: HudBand = hudBand(fit, 360, 780);
+  assert.equal(fit.stacked, true);
+  assert.ok(band.bar.y + band.bar.h <= band.life.y && band.bar.y + band.bar.h <= band.mana.y);
+  assert.ok(Math.abs(band.bar.x + band.bar.w / 2 - 180) < 0.5);
+  assert.ok(band.life.x >= 0 && band.mana.x + band.mana.w <= 360);
+});
+
+void test('a smaller gauge frees width, so the cluster keeps its names on a narrower pane', (): void => {
+  assert.equal(hudFit(780, 900).labels, 'keys');
+  assert.equal(hudFit(780, 900, VESSEL).labels, 'names');
 });

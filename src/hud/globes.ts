@@ -122,9 +122,14 @@ function updateGlobe(view: GlobeView, value: number, max: number, dt: number): v
   setText(view.readout, globeReadout(value, max), false);
 }
 
-export function createGlobes(root: HTMLElement): Globes {
-  const lifeGroup: HTMLDivElement = el('div', 'hud-globe-group life', root);
-  const manaGroup: HTMLDivElement = el('div', 'hud-globe-group mana', root);
+export interface GlobeHomes {
+  readonly life: HTMLElement;
+  readonly mana: HTMLElement;
+}
+
+export function createGlobes(homes: GlobeHomes): Globes {
+  const lifeGroup: HTMLDivElement = el('div', 'hud-globe-group life', homes.life);
+  const manaGroup: HTMLDivElement = el('div', 'hud-globe-group mana', homes.mana);
   tagPart(lifeGroup, 'life');
   const gold: HTMLDivElement = el('div', 'hud-gold', manaGroup);
   const coin: HTMLSpanElement = el('span', 'gold-icon', gold);

@@ -1,0 +1,278 @@
+.hud {
+  --hud-etching: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='22' viewBox='0 0 36 22'%3E%3Cpath d='M0 11 18 0l18 11M0 22l18-11 18 11' fill='none' stroke='rgba(196,214,238,0.055)' stroke-width='1'/%3E%3Ccircle cx='18' cy='11' r='0.9' fill='rgba(226,206,168,0.08)'/%3E%3C/svg%3E");
+}
+
+.hud-cluster {
+  --cl-side: 170px;
+  --cl-bar: 448px;
+  --cl-slot: 56px;
+  --cl-gap: 5px;
+  --cl-bleed: 34px;
+  --cl-ground: 14px;
+  --cl-plate-h: 176px;
+  --cl-feather-x: 84px;
+  --cl-feather-y: 40px;
+  --cl-globe: 132px;
+  --cl-globe-r: calc(var(--cl-globe) / 2);
+  --cl-socket: rgba(2, 3, 6, 0.62);
+  --cl-etch: rgba(226, 206, 168, 0.13);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--cl-side) minmax(var(--cl-bar), auto) var(--cl-side);
+  grid-template-areas: 'life mid mana';
+  align-items: end;
+  isolation: isolate;
+}
+
+.hud.fit-stacked .hud-cluster {
+  grid-template-columns: var(--cl-side) minmax(calc(var(--cl-bar) - 2 * var(--cl-side)), 1fr) var(--cl-side);
+  grid-template-areas:
+    'mid mid mid'
+    'life . mana';
+  row-gap: 10px;
+}
+
+.hud-plate {
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--cl-bleed) * -1);
+  right: calc(var(--cl-bleed) * -1);
+  bottom: calc(var(--cl-ground) * -1);
+  height: var(--cl-plate-h);
+  border-radius: 6px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at calc(var(--cl-bleed) + var(--cl-globe-r)) calc(100% - var(--cl-ground) - var(--cl-globe-r)), var(--cl-socket) 0, var(--cl-socket) calc(var(--cl-globe-r) - 4px), rgba(2, 3, 6, 0) calc(var(--cl-globe-r) + 26px)),
+    radial-gradient(circle at calc(100% - var(--cl-bleed) - var(--cl-globe-r)) calc(100% - var(--cl-ground) - var(--cl-globe-r)), var(--cl-socket) 0, var(--cl-socket) calc(var(--cl-globe-r) - 4px), rgba(2, 3, 6, 0) calc(var(--cl-globe-r) + 26px)),
+    var(--hud-etching),
+    linear-gradient(180deg, rgba(16, 20, 29, 0.52), rgba(8, 10, 15, 0.84) 46%, rgba(5, 6, 10, 0.92));
+  mask-image:
+    linear-gradient(90deg, transparent, #000 var(--cl-feather-x), #000 calc(100% - var(--cl-feather-x)), transparent),
+    linear-gradient(180deg, transparent, #000 var(--cl-feather-y));
+  mask-composite: intersect;
+}
+
+.hud.fit-stacked .hud-plate {
+  height: calc(100% + var(--cl-ground) + var(--cl-feather-y));
+}
+
+.hud-plate::before,
+.hud-plate::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.hud-plate::before {
+  top: 31px;
+  left: calc(var(--cl-bleed) + var(--cl-side) - 24px);
+  right: calc(var(--cl-bleed) + var(--cl-side) - 24px);
+  height: 4px;
+  background:
+    linear-gradient(90deg, transparent, var(--cl-etch) 18%, var(--cl-etch) 82%, transparent) top / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, rgba(226, 206, 168, 0.06) 24%, rgba(226, 206, 168, 0.06) 76%, transparent) bottom / 100% 1px no-repeat;
+}
+
+.hud-plate::after {
+  top: 30.5px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  translate: -50% 0;
+  rotate: 45deg;
+  border-radius: 1px;
+  background: rgba(226, 206, 168, 0.24);
+}
+
+.hud-cluster > .hud-globe-group {
+  width: var(--cl-globe);
+  height: var(--cl-globe);
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  scale: none;
+  transition: none;
+}
+
+.hud-cluster > .hud-globe-group > .hud-tailwind {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+}
+
+.hud-cluster > .hud-globe-group > .hud-gold {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  translate: -50% 0;
+}
+
+.hud-cluster > .hud-globe-group.life {
+  grid-area: life;
+  justify-self: start;
+}
+
+.hud-cluster > .hud-globe-group.mana {
+  grid-area: mana;
+  justify-self: end;
+}
+
+.hud-cluster-mid {
+  grid-area: mid;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--cl-gap);
+  padding: 0 4px;
+}
+
+.hud-cluster-mid > .hud-row {
+  justify-content: center;
+}
+
+.hud-cluster .hud-skillbar {
+  gap: var(--cl-gap);
+  padding: var(--cl-gap);
+  border-color: transparent;
+  background: rgba(3, 5, 9, 0.4);
+}
+
+.hud-cluster .slot {
+  width: var(--cl-slot);
+  height: var(--cl-slot);
+  background: rgba(6, 8, 13, 0.52);
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.hud-cluster .slot.empty {
+  background: rgba(6, 8, 13, 0.36);
+}
+
+.hud-cluster .slot-icon {
+  inset: 10px;
+}
+
+.hud-cluster .slot-key {
+  top: 3px;
+  left: 3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 3px;
+  box-sizing: border-box;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+  color: rgba(239, 230, 214, 0.92);
+  background: rgba(4, 6, 10, 0.66);
+}
+
+.hud-cluster .slot-key.glyph {
+  top: 3px;
+  left: 3px;
+  width: 17px;
+  height: 17px;
+  padding: 1px;
+}
+
+.hud-menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cl-gap, 5px);
+}
+
+body.touch .hud-menu {
+  display: none;
+}
+
+.hud-menu .hud-menu-btn {
+  height: 26px;
+  margin: 0;
+  padding: 0 8px;
+  gap: 6px;
+  background-color: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.045);
+}
+
+.hud-menu .hud-menu-btn:hover {
+  background-color: rgba(30, 40, 58, 0.88);
+}
+
+.hud-menu .hud-menu-btn.open {
+  background-color: rgba(127, 212, 255, 0.16);
+}
+
+.hud-menu .menu-name {
+  font-size: 10.5px;
+}
+
+.hud.fit-keys .hud-menu .hud-menu-btn {
+  gap: 0;
+}
+
+.hud-menu .hud-volume-wrap {
+  position: static;
+  display: flex;
+  gap: var(--cl-gap, 5px);
+}
+
+.hud-menu .hud-volume-btn,
+.hud-menu .hud-feedback-btn {
+  width: 30px;
+  margin: 0;
+  padding: 0;
+}
+
+.hud-menu .hud-volume-btn svg,
+.hud-menu .hud-feedback-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.hud-phone-plate {
+  display: none;
+}
+
+body.touch .hud-phone-plate {
+  --pp-zoom: var(--ph-globe-zoom, 0.42);
+  --pp-pad-x: 12px;
+  --pp-pad-y: 10px;
+  display: block;
+  position: absolute;
+  left: calc(var(--ph-life-x, 19px) * var(--pp-zoom) - var(--pp-pad-x));
+  top: calc(var(--ph-life-y, 19px) * var(--pp-zoom) - var(--pp-pad-y));
+  width: calc((var(--ph-mana-x, 170px) - var(--ph-life-x, 19px) + 132px) * var(--pp-zoom) + var(--pp-pad-x) * 3);
+  height: calc(153px * var(--pp-zoom) + var(--pp-pad-y) * 3);
+  border-radius: 6px;
+  pointer-events: none;
+  background:
+    var(--hud-etching),
+    linear-gradient(160deg, rgba(10, 13, 19, 0.72), rgba(5, 6, 10, 0.86));
+  mask-image:
+    linear-gradient(90deg, #000 62%, transparent),
+    linear-gradient(180deg, #000 58%, transparent);
+  mask-composite: intersect;
+  transition:
+    left var(--spring-smooth-ms) var(--spring-smooth),
+    top var(--spring-smooth-ms) var(--spring-smooth),
+    width var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+body.touch .hud-bottom::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -10px -16px -8px;
+  border-radius: 6px;
+  pointer-events: none;
+  background:
+    var(--hud-etching),
+    linear-gradient(180deg, rgba(8, 10, 15, 0.4), rgba(5, 6, 10, 0.82));
+  mask-image:
+    linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent),
+    linear-gradient(180deg, transparent, #000 10px);
+  mask-composite: intersect;
+}

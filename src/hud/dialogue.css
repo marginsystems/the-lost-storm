@@ -1,7 +1,7 @@
 .hud-dialogue {
   position: absolute;
   left: 50%;
-  bottom: 118px;
+  bottom: calc(var(--hud-cluster-h, 110px) + 8px);
   width: min(620px, 84vw);
   box-sizing: border-box;
   padding: 14px 20px 10px;

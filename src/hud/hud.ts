@@ -54,6 +54,9 @@ import { createFlaskBelt } from './flask-belt.ts';
 import type { FlaskBelt } from './flask-belt.ts';
 import flasksCss from './flasks.css?inline';
 import { createGlobes } from './globes.ts';
+import { createHudCluster, createPhonePlate } from './hud-cluster.ts';
+import type { HudCluster } from './hud-cluster.ts';
+import clusterCss from './hud-cluster.css?inline';
 import type { Globes } from './globes.ts';
 import type { TailwindMeter } from './tailwind-meter.ts';
 import { createTailwindView } from './tailwind-meter.ts';
@@ -164,7 +167,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   root.classList.add('hud');
   const style: HTMLStyleElement = el('style', '', root);
   watchFit(root);
-  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${atlasActsCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${stashToolsCss}\n${runTableCss}\n${runTemperCss}\n${descentStatusCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${bagHoldCss}\n${stallCss}\n${saveNoticeCss}\n${updateNoticeCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}`;
+  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${atlasActsCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${stashToolsCss}\n${runTableCss}\n${runTemperCss}\n${descentStatusCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${bagHoldCss}\n${stallCss}\n${saveNoticeCss}\n${updateNoticeCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}\n${clusterCss}`;
   const hovered: Set<HTMLElement> = new Set<HTMLElement>();
   const track = (element: HTMLElement): void => {
     element.addEventListener('pointerenter', (): void => {
@@ -177,7 +180,9 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
 
   const tooltip: Tooltip = createTooltip(root);
   const context: HudContext = { api, tooltip, sale: createSaleOffer() };
-  const globes: Globes = createGlobes(root);
+  const cluster: HudCluster | null = api.touch ? null : createHudCluster();
+  if (api.touch) createPhonePlate(root);
+  const globes: Globes = createGlobes(cluster?.globes ?? { life: root, mana: root });
   const tailwind: TailwindMeter = createTailwindView(globes.group('life'));
   const flaskKey = (slot: number): string => {
     const action: ActionId | null = flaskAction(slot);
@@ -210,9 +215,12 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
       bagTimer = null;
     }, PICKUP_NOTE.bagMs);
   };
-  const xp: XpBar = createXpBar(bottom);
+  if (cluster !== null) bottom.appendChild(cluster.element);
+  const mid: HTMLElement = cluster?.mid ?? bottom;
+  const xp: XpBar = createXpBar(mid);
   const progress: ProgressRise = createProgressRise(xp.element);
-  const row: HTMLDivElement = el('div', 'hud-row', bottom);
+  const row: HTMLDivElement = el('div', 'hud-row', mid);
+  const menu: HTMLDivElement = el('div', 'hud-menu', mid);
 
   const overlays: OverlayManager = api.overlays;
   const isOpen = (panel: HudPanel): boolean => overlays.shown(PANEL_OVERLAY[panel]);
@@ -297,12 +305,12 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   }
 
   const keyOf = (action: ActionId): string => api.settings.keys().labelOf(action);
-  buttons.inventory = createMenuButton(row, 'inventory', t(PANEL_NAME.inventory), keyOf('inventory'), (): void => fromRow((): void => toggle('inventory')), track);
-  buttons.character = createMenuButton(row, 'character', t(PANEL_NAME.character), keyOf('character'), (): void => fromRow((): void => toggle('character')), track);
+  buttons.inventory = createMenuButton(menu, 'inventory', t(PANEL_NAME.inventory), keyOf('inventory'), (): void => fromRow((): void => toggle('inventory')), track);
+  buttons.character = createMenuButton(menu, 'character', t(PANEL_NAME.character), keyOf('character'), (): void => fromRow((): void => toggle('character')), track);
   const skillBar: SkillBar = createSkillBar(row, context, track);
-  buttons.tree = createMenuButton(row, 'tree', t(PANEL_NAME.tree), keyOf('tree'), (): void => fromRow((): void => toggle('tree')), track);
-  buttons.map = createMenuButton(row, 'map', t(PANEL_NAME.map), keyOf('map'), (): void => fromRow((): void => toggle('map')), track);
-  const corner: HTMLDivElement = createVolumeButton(row, api.audio, track, (): void => fromRow((): void => api.openSettings('sound')));
+  buttons.tree = createMenuButton(menu, 'tree', t(PANEL_NAME.tree), keyOf('tree'), (): void => fromRow((): void => toggle('tree')), track);
+  buttons.map = createMenuButton(menu, 'map', t(PANEL_NAME.map), keyOf('map'), (): void => fromRow((): void => toggle('map')), track);
+  const corner: HTMLDivElement = createVolumeButton(menu, api.audio, track, (): void => fromRow((): void => api.openSettings('sound')));
   const feedback: (() => void) | null = api.feedback;
   if (feedback !== null) createFeedbackButton(corner, track, (): void => fromRow(feedback));
   const showKeys = (): void => {

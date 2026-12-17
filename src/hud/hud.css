@@ -203,13 +203,11 @@ body.touch .hud-gold-waiting.shown {
 .hud-bottom {
   position: absolute;
   left: 50%;
-  bottom: calc(12px + var(--hud-lift, 0px));
+  bottom: 12px;
   translate: -50% 0;
   scale: var(--hud-s, 1);
   transform-origin: center bottom;
-  transition:
-    scale var(--spring-smooth-ms) var(--spring-smooth),
-    bottom var(--spring-smooth-ms) var(--spring-smooth);
+  transition: scale var(--spring-smooth-ms) var(--spring-smooth);
   display: flex;
   flex-direction: column;
   align-items: stretch;
