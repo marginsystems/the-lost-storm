@@ -91,9 +91,11 @@ void test('the lobby pipeline compiles frame guard, sanitizes before bloom and o
   let clearColor: Color = new Color(0x000000);
   let clearAlpha: number = 1;
   let exposure: number = 1.9;
+  const builtProgram: { usedTimes: number } = { usedTimes: 1 };
   const rendererCandidate: unknown = Object.setPrototypeOf(
     {
       capabilities: { getMaxAnisotropy: (): number => 8, maxSamples: 2 },
+      info: { programs: [builtProgram] },
       shadowMap: { enabled: false, type: 0 },
       outputColorSpace: SRGBColorSpace,
       toneMapping: CustomToneMapping,
@@ -167,6 +169,7 @@ void test('the lobby pipeline compiles frame guard, sanitizes before bloom and o
     assert.ok(compiledMaterials.some((material: ShaderMaterial): boolean => material.fragmentShader === FRAME_GUARD_FRAGMENT));
 
     pipeline.render('desktop', 2);
+    assert.equal(builtProgram.usedTimes, 2, 'a desktop lobby keeps the programs it built, so a hero switched away and back does not link them again');
     const guardDraw = drawnOrder.find((entry): boolean => entry.kind === 'guard');
     const sceneDraw = drawnOrder.find((entry): boolean => entry.kind === 'scene');
     const firstBloomIdx: number = drawnOrder.findIndex((entry): boolean => entry.kind === 'bloom');

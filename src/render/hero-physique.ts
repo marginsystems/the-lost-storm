@@ -101,20 +101,30 @@ function weights(values: BodyProportions): BodyProportions {
 }
 
 function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProportions): void {
+  const [shoulderLo, shoulderMid, shoulderHi] = frame.shoulderY;
+  const [shoulderXLo, shoulderXStart, shoulderXEnd, shoulderXHi] = frame.shoulderX;
+  const [chestLo, chestMid, chestHi] = frame.chestY;
+  const [waistLo, waistMid, waistHi] = frame.waistY;
+  const [hipLo, hipMid, hipHi] = frame.hipY;
+  const [armXLo, armXStart, armXEnd, armXHi] = frame.armX;
+  const [torsoLo, torsoHi] = SHAPE.torsoX;
+  const [legLo, legStart, legEnd, legHi] = SHAPE.legY;
+  const [legSideLo, legSideHi] = SHAPE.legSide;
   for (let vertex: number = 0; vertex < rest.count; vertex += 1) {
     const x: number = rest.getX(vertex);
     const y: number = rest.getY(vertex);
     const z: number = rest.getZ(vertex);
     const across: number = Math.abs(x);
     const sign: number = Math.sign(x);
-    const torso: number = 1 - smooth(...SHAPE.torsoX, across);
+    const torso: number = 1 - smooth(torsoLo, torsoHi, across);
     const depth: number = z - SHAPE.torsoZ;
-    const shoulder: number = w.shoulders * band(...frame.shoulderY, y) * plateau(...frame.shoulderX, across);
-    const chest: number = w.chest * band(...frame.chestY, y) * torso;
-    const waist: number = w.waist * band(...frame.waistY, y) * torso;
-    const hip: number = w.hips * band(...frame.hipY, y) * torso;
-    const arm: number = w.arms * plateau(...frame.armX, across) * band(frame.shoulderY[0], frame.shoulderY[1], frame.shoulderY[2], y);
-    const leg: number = w.legs * plateau(...SHAPE.legY, y) * smooth(...SHAPE.legSide, across);
+    const shoulderBand: number = band(shoulderLo, shoulderMid, shoulderHi, y);
+    const shoulder: number = w.shoulders * shoulderBand * plateau(shoulderXLo, shoulderXStart, shoulderXEnd, shoulderXHi, across);
+    const chest: number = w.chest * band(chestLo, chestMid, chestHi, y) * torso;
+    const waist: number = w.waist * band(waistLo, waistMid, waistHi, y) * torso;
+    const hip: number = w.hips * band(hipLo, hipMid, hipHi, y) * torso;
+    const arm: number = w.arms * plateau(armXLo, armXStart, armXEnd, armXHi, across) * shoulderBand;
+    const leg: number = w.legs * plateau(legLo, legStart, legEnd, legHi, y) * smooth(legSideLo, legSideHi, across);
     position.setXYZ(
       vertex,
       x + sign * SHAPE.shoulderSpan * shoulder + x * (SHAPE.chestWidth * chest + SHAPE.waistWidth * waist + SHAPE.hipWidth * hip)
@@ -125,6 +135,29 @@ function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProport
     );
   }
   position.needsUpdate = true;
+}
+
+interface ShapedPositions {
+  readonly frame: FrameShape;
+  readonly weights: BodyProportions;
+  readonly array: Float32Array;
+}
+
+const shapedPositions: WeakMap<BufferGeometry, ShapedPositions> = new WeakMap<BufferGeometry, ShapedPositions>();
+
+function sameWeights(a: BodyProportions, b: BodyProportions): boolean {
+  return BODY_PARTS.every((part: BodyPart): boolean => a[part] === b[part]);
+}
+
+function applyKept(dressed: ShapedMesh, frame: FrameShape, w: BodyProportions): void {
+  const kept: ShapedPositions | undefined = shapedPositions.get(dressed.source);
+  if (kept !== undefined && kept.frame === frame && sameWeights(kept.weights, w) && kept.array.length === dressed.position.array.length) {
+    dressed.position.array.set(kept.array);
+    dressed.position.needsUpdate = true;
+    return;
+  }
+  apply(dressed, frame, w);
+  shapedPositions.set(dressed.source, { frame, weights: w, array: Float32Array.from(dressed.position.array) });
 }
 
 export function createHeroPhysique(frame: string, value: BodyProportions): HeroPhysique | null {
@@ -156,7 +189,7 @@ export function createHeroPhysique(frame: string, value: BodyProportions): HeroP
       geometry.setDrawRange(source.drawRange.start, source.drawRange.count);
       geometry.setAttribute('position', position);
       const dressed: ShapedMesh = { source, rest, position };
-      apply(dressed, shape, current);
+      applyKept(dressed, shape, current);
       mesh.geometry = geometry;
       meshes.set(mesh, dressed);
       if (mesh.boundingSphere instanceof Sphere) mesh.boundingSphere.radius += SHAPE.bounds;
@@ -167,9 +200,9 @@ export function createHeroPhysique(frame: string, value: BodyProportions): HeroP
     },
     set(values: BodyProportions): void {
       const changed: BodyProportions = weights(values);
-      if (BODY_PARTS.every((part: BodyPart): boolean => changed[part] === current[part])) return;
+      if (sameWeights(changed, current)) return;
       current = changed;
-      for (const mesh of meshes.values()) apply(mesh, shape, current);
+      for (const mesh of meshes.values()) applyKept(mesh, shape, current);
     },
     dispose(): void {
       for (const mesh of meshes.keys()) detach(mesh);

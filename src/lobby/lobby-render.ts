@@ -4,6 +4,7 @@ import type { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { QUALITY_TIERS } from '../mobile/quality.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import { frameGuardPass } from '../render/frame-guard.ts';
 import { createGradeUniforms, gradedOutputPass } from '../render/grade.ts';
@@ -16,6 +17,7 @@ import { unsorted, warmUp } from '../render/warm-up.ts';
 import type { ShaderCompiler } from '../render/warm-up.ts';
 import { withZoneBounceSuspended } from '../render/zone-bounce.ts';
 import { withZoneLightSuspended } from '../render/zone-light-bake.ts';
+import { holdPrograms } from '../three-kit/held-programs.ts';
 
 export interface LobbyBloom {
   readonly strength: number;
@@ -391,6 +393,7 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
         renderer.toneMappingExposure = keptExposure;
         renderer.setRenderTarget(previous);
       }
+      if (!QUALITY_TIERS[name].releaseOtherZones) holdPrograms(renderer);
     },
   };
 }
