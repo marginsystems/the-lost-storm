@@ -133,10 +133,13 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
   }
   const voice: VoicePlayer = {
     play(line: LineDef): Promise<void> {
-      return audio.playVoice(line.speaker, line.id).catch((): void => undefined);
+      return audio.playVoice(line.speaker, line.id, 'bark').catch((): void => undefined);
     },
-    stop(): void {
-      audio.stopVoice();
+    talk(line: LineDef): Promise<void> {
+      return audio.playVoice(line.speaker, line.id, 'talk').catch((): void => undefined);
+    },
+    hushTalk(): void {
+      audio.stopTalk();
     },
   };
   const speakAt = (clip: ArrayBuffer, heard: SpeechHeard): Promise<void> => {

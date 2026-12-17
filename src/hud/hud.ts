@@ -440,7 +440,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             dialogue.show(event);
             break;
           case 'dialogue_closed':
-            dialogue.close(event);
+            dialogue.close();
             hovered.delete(dialogue.element);
             break;
           case 'quest_started':

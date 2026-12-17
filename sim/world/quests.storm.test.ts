@@ -71,7 +71,7 @@ function living(world: World, monster: string): MonsterState[] {
 
 function after(zone: string, flags: Readonly<Record<string, string>>, level: number): World {
   const world: World = withoutGlitches(worldIn(SHIPPED, zone, level));
-  setFlags(world, { opening: 'begun', reeve_freed: 'freed', first_to_stop_defeated: 'defeated', loom_defeated: 'defeated', ...flags });
+  setFlags(world, { opening: 'begun', fire_lesson: 'given', reeve_freed: 'freed', first_to_stop_defeated: 'defeated', loom_defeated: 'defeated', ...flags });
   startQuests(world);
   world.events = [];
   return world;

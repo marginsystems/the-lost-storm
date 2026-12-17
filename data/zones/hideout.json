@@ -180,7 +180,9 @@
       {"wait": 3.5, "action": "tend_goods"},
       {"facingDegrees": 247, "wait": 6.8}
     ]}},
+    {"npc": "warden_returned", "x": 18.5, "z": 21, "facingDegrees": 260, "when": [{"type": "flag", "flag": "seeker_defeated"}, {"type": "flag", "flag": "warden_returned"}, {"type": "flag", "flag": "fire_lesson"}]},
     {"npc": "warden_guide", "x": 18.5, "z": 21, "facingDegrees": 260, "when": [{"type": "flag", "flag": "warden_ahead", "not": true}, {"type": "flag", "flag": "warden_fell", "not": true}]},
+    {"npc": "warden_guide", "x": 18.5, "z": 21, "facingDegrees": 260, "when": [{"type": "flag", "flag": "fire_lesson", "not": true}]},
     {"npc": "reeve", "x": 21.5, "z": 24.5, "facingDegrees": 151, "when": [{"type": "defeated", "monster": "ledger_keeper"}]},
     {"npc": "camp_carpenter", "x": 14.8, "z": 23.8, "facingDegrees": 0, "routine": {"pace": 1, "stops": [
       {"wait": 2.5, "action": "chop"},
@@ -194,7 +196,6 @@
       {"at": {"x": 29.75, "z": 26.25}, "facingDegrees": 284, "wait": 3.9}
     ]}},
     {"npc": "thread", "x": 28, "z": 20.5, "facingDegrees": 250, "when": [{"type": "flag", "flag": "thread_freed"}]},
-    {"npc": "warden_returned", "x": 18.5, "z": 21, "facingDegrees": 260, "when": [{"type": "flag", "flag": "seeker_defeated"}]},
     {"npc": "warden_auctioneer", "x": 18.25, "z": 14.75, "facingDegrees": 80, "routine": {"pace": 1, "idle": "at_counter", "stops": [
       {"facingDegrees": 165, "wait": 6},
       {"wait": 4, "action": "tend_goods"}

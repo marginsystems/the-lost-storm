@@ -33,13 +33,7 @@ type LineEvent = Extract<WorldEvent, { readonly type: 'dialogue_line' }>;
 export interface DialogueBox {
   readonly element: HTMLElement;
   show(event: LineEvent): void;
-  close(event: ClosedEvent): void;
-}
-
-type ClosedEvent = Extract<WorldEvent, { readonly type: 'dialogue_closed' }>;
-
-export function skipsVoice(event: ClosedEvent): boolean {
-  return event.finished;
+  close(): void;
 }
 
 export function createDialogueBox(root: HTMLElement, context: HudContext): DialogueBox {
@@ -135,7 +129,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
     event.stopPropagation();
     touched = false;
     if (!open) return;
-    context.api.voice.stop();
+    context.api.voice.hushTalk();
     context.api.send({ type: 'dialogue_close' });
   });
 
@@ -192,18 +186,18 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
         element.classList.add('open');
       }
       const startedAt: number = performance.now();
-      const spoken: Promise<void> = context.api.voice.play(event.line);
+      const spoken: Promise<void> = context.api.voice.talk(event.line);
       if (event.last) return;
       void queueAdvance(spoken, event.line.text, startedAt, currentTurn);
     },
-    close(event: ClosedEvent): void {
+    close(): void {
       if (!open) return;
       open = false;
       turn += 1;
       clearTimers();
       element.classList.remove('open');
       again.classList.remove('shown');
-      if (skipsVoice(event)) context.api.voice.stop();
+      context.api.voice.hushTalk();
     },
   };
 }

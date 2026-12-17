@@ -4,6 +4,7 @@ import { pickLine } from './chatter.ts';
 import { allHold } from './conditions.ts';
 import { spokenLine } from './glitch-word.ts';
 import type { NpcRoutineState } from './npc-types.ts';
+import { onePerSpot } from './npc-spots.ts';
 import { besideFirst } from './party.ts';
 import type { DialogueState, NpcState, World } from './types.ts';
 
@@ -13,7 +14,7 @@ export const DIALOGUE = {
 } as const;
 
 function present(world: World): ZoneNpc[] {
-  return world.zone.npcs.filter((placed: ZoneNpc): boolean => world.content.npcs.has(placed.npc) && allHold(world, placed.when));
+  return onePerSpot(world.zone.npcs.filter((placed: ZoneNpc): boolean => world.content.npcs.has(placed.npc) && allHold(world, placed.when)));
 }
 
 export function npcAt(world: World, placed: ZoneNpc): NpcState | null {

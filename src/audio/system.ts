@@ -14,7 +14,7 @@ import { CENTRE, MIX, type Placement } from './mix.ts';
 import type { AudioControls, AudioSettings } from './settings.ts';
 import { notesBetween, scoreSounds, type DueNote } from './score.ts';
 import { createVariantBag, delayBetween, pickReadyPath, pitchRate, volumeScale, type ReadyPath, type VariantBag } from './variation.ts';
-import { createVoiceLines, type SpokenClip, type VoiceLines } from './voice-lines.ts';
+import { createVoiceLines, type SpokenClip, type VoiceKind, type VoiceLines } from './voice-lines.ts';
 import { createVoiceHold, type VoiceHold } from './voice-hold.ts';
 import { createVoiceLimiter, type VoiceLimiter } from './voices.ts';
 import { measureVoice, spokenSeconds, VOICE_LEVEL, voiceGain, type VoiceMeasure } from './loudness.ts';
@@ -69,13 +69,14 @@ export interface AudioSystem {
   unlock(): void;
   play(cue: SoundCue, place: Placement): void;
   playHeld(cue: SoundCue, place: Placement): SoundTicket;
-  playVoice(speaker: string, clipId: string): Promise<void>;
+  playVoice(speaker: string, clipId: string, kind: VoiceKind): Promise<void>;
   playEcho(audio: ArrayBuffer): Promise<void>;
   playSpoken(audio: ArrayBuffer, place: Placement): Promise<void>;
   warm(ids: readonly string[], voices: readonly string[]): void;
   warmFirst(ids: readonly string[]): void;
   warmVoicesFirst(ids: readonly string[]): void;
   stopVoice(): void;
+  stopTalk(): void;
   speaking(): readonly string[];
   startAmbience(zone: ZoneAmbience, locate: StingerLocator, fadeIn: number, fadeOut: number): void;
   stopAmbience(fadeOut: number): void;
@@ -581,8 +582,8 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
       trigger('effects', cue, place, ticket);
       return ticket;
     },
-    playVoice(speaker: string, clipId: string): Promise<void> {
-      return lines.say(speaker, clipId);
+    playVoice(speaker: string, clipId: string, kind: VoiceKind): Promise<void> {
+      return kind === 'talk' ? lines.talk(speaker, clipId) : lines.say(speaker, clipId);
     },
     async playEcho(audio: ArrayBuffer): Promise<void> {
       const current: Graph | null = graph;
@@ -632,6 +633,10 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     },
     stopVoice(): void {
       lines.hush();
+      if (duckHold.releaseNow()) applySettings(controls.get());
+    },
+    stopTalk(): void {
+      lines.hushTalk();
       if (duckHold.releaseNow()) applySettings(controls.get());
     },
     speaking(): readonly string[] {

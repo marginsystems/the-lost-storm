@@ -16,9 +16,13 @@ export interface VoiceLineDeps<T> {
   wait(seconds: number): Promise<void>;
 }
 
+export type VoiceKind = 'talk' | 'bark';
+
 export interface VoiceLines {
   say(speaker: string, clipId: string): Promise<void>;
+  talk(speaker: string, clipId: string): Promise<void>;
   hush(): void;
+  hushTalk(): void;
   speaking(): readonly string[];
   anySpeaking(): boolean;
 }
@@ -27,6 +31,7 @@ interface Speaker {
   ticket: number;
   clip: SpokenClip | null;
   talking: boolean;
+  kind: VoiceKind;
 }
 
 export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
@@ -35,7 +40,7 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
   const speakerOf = (id: string): Speaker => {
     const known: Speaker | undefined = speakers.get(id);
     if (known !== undefined) return known;
-    const fresh: Speaker = { ticket: 0, clip: null, talking: false };
+    const fresh: Speaker = { ticket: 0, clip: null, talking: false, kind: 'bark' };
     speakers.set(id, fresh);
     return fresh;
   };
@@ -55,23 +60,39 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
     clip?.fadeOut(VOICE_LINES.fadeSeconds);
   };
 
+  const hushTalk = (): void => {
+    for (const speaker of speakers.values()) {
+      if (speaker.kind === 'talk') silence(speaker);
+    }
+  };
+
+  const speak = async (id: string, clipId: string, kind: VoiceKind): Promise<void> => {
+    if (kind === 'talk') hushTalk();
+    const speaker: Speaker = speakerOf(id);
+    silence(speaker);
+    speaker.kind = kind;
+    const ticket: number = speaker.ticket;
+    const late: Promise<null> = deps.wait(VOICE_LINES.startSeconds).then((): null => null);
+    const path: string | null = await Promise.race([deps.find(clipId), late]);
+    if (path === null || ticket !== speaker.ticket) return;
+    const loaded: T | null = await Promise.race([deps.load(path), late]);
+    if (loaded === null || ticket !== speaker.ticket) return;
+    const clip: SpokenClip = deps.play(loaded);
+    speaker.clip = clip;
+    speaker.talking = true;
+    void release(speaker, clip);
+    await Promise.race([clip.spoken, clip.ended]);
+    if (speaker.clip === clip) speaker.talking = false;
+  };
+
   return {
-    async say(id: string, clipId: string): Promise<void> {
-      const speaker: Speaker = speakerOf(id);
-      silence(speaker);
-      const ticket: number = speaker.ticket;
-      const late: Promise<null> = deps.wait(VOICE_LINES.startSeconds).then((): null => null);
-      const path: string | null = await Promise.race([deps.find(clipId), late]);
-      if (path === null || ticket !== speaker.ticket) return;
-      const loaded: T | null = await Promise.race([deps.load(path), late]);
-      if (loaded === null || ticket !== speaker.ticket) return;
-      const clip: SpokenClip = deps.play(loaded);
-      speaker.clip = clip;
-      speaker.talking = true;
-      void release(speaker, clip);
-      await Promise.race([clip.spoken, clip.ended]);
-      if (speaker.clip === clip) speaker.talking = false;
+    say(id: string, clipId: string): Promise<void> {
+      return speak(id, clipId, 'bark');
     },
+    talk(id: string, clipId: string): Promise<void> {
+      return speak(id, clipId, 'talk');
+    },
+    hushTalk,
     hush(): void {
       for (const speaker of speakers.values()) silence(speaker);
     },

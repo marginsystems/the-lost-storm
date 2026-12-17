@@ -61,7 +61,7 @@ function past(id: string): World {
   const world: World = withoutGlitches(worldIn(SHIPPED, id, 5));
   world.player.flags['keeper_defeated'] = 'defeated';
   startQuests(world);
-  setFlags(world, { opening: 'begun' });
+  setFlags(world, { opening: 'begun', fire_lesson: 'given' });
   world.events = [];
   return world;
 }
