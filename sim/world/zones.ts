@@ -121,7 +121,6 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   if (world.zone.duel !== null) world.heroes.splice(0, world.heroes.length, world.player);
   restoreDuelGear(world);
   for (const hero of partyMembers(world)) endTailwind(world, 'left', hero);
-  if (world.portal?.way === 'boss') world.portal = null;
   parkZone(world);
   closeDialogue(world, false);
   world.scene = null;

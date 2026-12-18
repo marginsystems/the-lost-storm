@@ -6,7 +6,7 @@ import type { Place, PlaceRef } from '../../sim/content/markers.ts';
 import { markerDressing, samePlace, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
 import type { Content, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
 import { exitAllowed, exitShown } from '../../sim/world/exits.ts';
-import { portalEndHere } from '../../sim/world/portal.ts';
+import { isWayHome, portalEndHere } from '../../sim/world/portal.ts';
 import type { PortalEnd } from '../../sim/world/portal-types.ts';
 import { findExit } from '../../sim/world/zones.ts';
 import type { World } from '../../sim/world/types.ts';
@@ -94,7 +94,7 @@ export interface PlaceMarkers {
 
 function wayHome(world: World): PortalEnd | null {
   const end: PortalEnd | null = portalEndHere(world);
-  return end !== null && end.way === 'boss' ? end : null;
+  return isWayHome(end) ? end : null;
 }
 
 function exitOf(world: World, ref: PlaceRef): ZoneExit | null {

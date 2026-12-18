@@ -11,10 +11,11 @@ import type { SaveData } from '../save.ts';
 import { readSave, toSave } from '../save.ts';
 import { stepBosses } from './boss.ts';
 import { createWorld } from './create.ts';
-import { PORTAL, bossPortalSpot, portalEnds, stepBossPortals } from './portal.ts';
-import type { PortalState } from './portal-types.ts';
+import { dropOnGround } from './ground.ts';
+import { PORTAL, bossPortalSpot, isWayHome, portalEnds, stepBossPortals } from './portal.ts';
+import type { PortalEnd, PortalState } from './portal-types.ts';
 import { stepWorld } from './step.ts';
-import type { MonsterState, World, WorldEvent } from './types.ts';
+import type { GroundItem, MonsterState, World, WorldEvent } from './types.ts';
 import { enterZone, townZone } from './zones.ts';
 
 const content: Content = loadContent();
@@ -85,7 +86,7 @@ void test('the way stays shut while another boss in the zone still stands', (): 
   opened(world);
 });
 
-void test('walking over the way does nothing; only a click on it travels, one way, to the Hideout', (): void => {
+void test('walking over the way does nothing; only a click on it travels to the Hideout, and the way stays open behind the hero', (): void => {
   const world: World = arena();
   fell(world, bossOf(world));
   const portal: PortalState = opened(world);
@@ -95,16 +96,46 @@ void test('walking over the way does nothing; only a click on it travels, one wa
   const events: WorldEvent[] = run(world, 1, [{ type: 'enter_portal' }]);
   assert.equal(world.zone.id, townZone(content).id);
   assert.ok(events.some((event: WorldEvent): boolean => event.type === 'zone_changed' && event.from === ARENA));
-  assert.equal(world.portal, null);
-  assert.deepEqual(portalEnds(world), []);
+  assert.equal(opened(world).zone, ARENA);
+  const ends: PortalEnd[] = portalEnds(world);
+  assert.deepEqual(ends.map((end: PortalEnd): string => `${end.kind}:${end.way}`), ['home:boss']);
+  assert.equal(isWayHome(must(ends[0], 'home end')), false);
 });
 
-void test('the way closes when the hero leaves the arena by any other road', (): void => {
+void test('from the Hideout the hero steps back through to the arena, at the way, with the boss still fallen and its loot still lying there', (): void => {
+  const world: World = arena();
+  const boss: MonsterState = bossOf(world);
+  fell(world, boss);
+  const portal: PortalState = opened(world);
+  const loot: Vec2 = { x: boss.pos.x, z: boss.pos.z };
+  dropOnGround(world, loot, { kind: 'item', item: { uid: 9041, base: 'rusted_blade', rarity: 'common', level: 1, affixes: [], ledger: null } });
+  world.player.pos = { x: portal.pos.x, z: portal.pos.z };
+  run(world, 1, [{ type: 'enter_portal' }]);
+  assert.equal(world.zone.id, townZone(content).id);
+  const save: SaveData = must(readSave(content, JSON.parse(JSON.stringify(toSave(world)))), 'save in the Hideout');
+  const loaded: World = createWorld(content, { seed: 5, save });
+  assert.equal(loaded.zone.id, townZone(content).id);
+  const home: PortalEnd = must(portalEnds(loaded)[0], 'home end after a reload');
+  assert.equal(home.kind, 'home');
+  loaded.player.pos = { x: home.pos.x, z: home.pos.z + PORTAL.arriveOffset };
+  loaded.events = [];
+  const events: WorldEvent[] = run(loaded, 2, [{ type: 'enter_portal' }]);
+  assert.equal(loaded.zone.id, ARENA);
+  assert.ok(events.some((event: WorldEvent): boolean => event.type === 'zone_changed' && event.to === ARENA));
+  assert.ok(distance(loaded.player.pos, portal.pos) < 0.5);
+  assert.ok(!loaded.monsters.some((monster: MonsterState): boolean => monster.alive && monster.def.boss !== null));
+  assert.ok(loaded.ground.some((ground: GroundItem): boolean => ground.content.kind === 'item' && ground.content.item.base === 'rusted_blade'));
+  assert.equal(loaded.portal, null);
+});
+
+void test('the way outlasts leaving the arena by another road, and still leads back to it from the Hideout', (): void => {
   const world: World = arena();
   fell(world, bossOf(world));
-  opened(world);
+  const portal: PortalState = opened(world);
   enterZone(world, zoneOf(content, 'hall_of_time'), { type: 'start' });
-  assert.equal(world.portal, null);
+  assert.deepEqual(opened(world).pos, portal.pos);
+  enterZone(world, townZone(content), { type: 'start' });
+  assert.deepEqual(portalEnds(world).map((end: PortalEnd): string => end.kind), ['home']);
 });
 
 void test('a boss way replaces a scroll portal left in another zone, which has no end in the arena', (): void => {

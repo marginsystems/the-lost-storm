@@ -42,7 +42,11 @@ export function portalEnds(world: World): PortalEnd[] {
   if (portal === null) return [];
   if (world.zone.id === portal.zone) return [{ kind: 'out', way: portal.way, zone: portal.zone, pos: { x: portal.pos.x, z: portal.pos.z }, reach: portal.reach }];
   const town: ZoneDef = townZone(world.content);
-  return world.zone.id === town.id && portal.way === 'scroll' ? [{ kind: 'home', way: portal.way, zone: town.id, pos: homeSpot(town), reach: portal.reach }] : [];
+  return world.zone.id === town.id ? [{ kind: 'home', way: portal.way, zone: town.id, pos: homeSpot(town), reach: portal.reach }] : [];
+}
+
+export function isWayHome(end: PortalEnd | null): boolean {
+  return end !== null && end.way === 'boss' && end.kind === 'out';
 }
 
 export function portalEndHere(world: World): PortalEnd | null {
@@ -186,14 +190,12 @@ function arrive(world: World, pos: Vec2): void {
 function goHome(world: World, portal: PortalState): void {
   const town: ZoneDef = townZone(world.content);
   const from: string = world.zone.id;
-  if (portal.way === 'boss') world.portal = null;
   enterZone(world, town, homeRespawn(town), true);
   const spot: Vec2 = homeSpot(town);
   arrive(world, { x: spot.x, z: spot.z + PORTAL.arriveOffset });
   world.events.push({ type: 'zone_changed', from, to: town.id });
   mark(world, 'entered', from, portal.pos);
   mark(world, 'arrived', town.id, spot);
-  if (portal.way === 'boss') mark(world, 'closed', from, portal.pos);
 }
 
 function goBack(world: World, portal: PortalState): void {

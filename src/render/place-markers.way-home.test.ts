@@ -5,7 +5,10 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { Place } from '../../sim/content/markers.ts';
 import { placeKey, samePlace, wayHomePlace } from '../../sim/content/markers.ts';
 import type { Content } from '../../sim/content/types.ts';
+import { isWayHome, portalEndHere } from '../../sim/world/portal.ts';
+import type { PortalEnd } from '../../sim/world/portal-types.ts';
 import type { World } from '../../sim/world/types.ts';
+import { enterZone, townZone } from '../../sim/world/zones.ts';
 import { placeState, viewState } from './place-markers.ts';
 
 const content: Content = loadContent();
@@ -36,5 +39,16 @@ void test('the way home stands only for a boss way, where it opened, and glows w
   const elsewhere: Place = must(wayHomePlace(content, { x: 9, z: 5 }), 'old way home');
   assert.equal(viewState(world, elsewhere).shown, false);
   world.portal = null;
+  assert.equal(viewState(world, place).shown, false);
+});
+
+void test('the Hideout end of a boss way is the plain portal, not a second arch', (): void => {
+  const world: World = withWay('boss');
+  enterZone(world, townZone(content), { type: 'start' });
+  assert.notEqual(world.portal, null);
+  const end: PortalEnd = must(portalEndHere(world), 'Hideout end');
+  assert.equal(end.kind, 'home');
+  assert.equal(isWayHome(end), false);
+  const place: Place = must(wayHomePlace(content, end.pos), 'way home place');
   assert.equal(viewState(world, place).shown, false);
 });

@@ -17,7 +17,7 @@ import { cacheNear } from '../sim/world/caches.ts';
 import type { Cache } from '../sim/world/caches.ts';
 import type { Command, GroundItem, MomentState, MonsterState, NpcState, PlayerState, World } from '../sim/world/types.ts';
 import { waypointAt } from '../sim/world/waypoints.ts';
-import { portalEndHere, portalNear } from '../sim/world/portal.ts';
+import { isWayHome, portalEndHere, portalNear } from '../sim/world/portal.ts';
 import type { PortalEnd } from '../sim/world/portal-types.ts';
 import type { ClickFacts, ClickResolution, InputReading, PersonPick, PressLatch } from './click-reading.ts';
 import { describeInput, latchOf, resolveClick } from './click-reading.ts';
@@ -434,7 +434,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       const station: Station | Cache | null = target === null && person === null && item === null && exit === null && chest === null ? stationAt(ground) : null;
       const portal: PortalEnd | null = target === null && person === null && item === null && exit === null && chest === null && station === null ? portalAt(ground, place) : null;
       const marked: boolean = target === null && person === null && item === null && exit === null && chest === null && station === null && portal === null && (place?.type === 'waypoint' || onWaypointMark(ground));
-      hooks.aimPlace(exit !== null ? { type: 'exit', exit: exit.id } : marked ? { type: 'waypoint' } : portal?.way === 'boss' ? { type: 'portal' } : null);
+      hooks.aimPlace(exit !== null ? { type: 'exit', exit: exit.id } : marked ? { type: 'waypoint' } : isWayHome(portal) ? { type: 'portal' } : null);
       const personPick: PersonPick = person === null ? 'none' : pointerInside ? 'body' : 'label';
       if (tapping) {
         tapping = false;

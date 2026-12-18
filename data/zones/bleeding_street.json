@@ -121,7 +121,7 @@
     {"id": "down", "x": 52.5, "z": 7.5, "radius": 2.2, "to": "torn_hearth", "toExit": "up", "arrival": {"x": 52.5, "z": 13.5}, "requires": [{"type": "flag", "flag": "the_usurper_defeated", "is": "defeated"}], "lockedHint": "Defeat the Usurper", "hiddenWhenLocked": false}
   ],
   "checkpoints": [],
-  "waypoint": null,
+  "waypoint": {"x": 46.5, "z": 103.5, "radius": 1.8, "marker": "waypoint_cairn"},
   "npcs": [],
   "voices": [
     {"id": "bleeding_street_theft", "x": 52.5, "z": 75, "radius": 14, "lines": ["moment_voice_street_taken"], "when": []}

@@ -29,7 +29,7 @@ import { type TagBound, blockersIn, glideApart, glideAt, glidePlace, place } fro
 import type { WorldTag } from './world-tag.ts';
 import { createFloatingNumbers, type FloatingNumbers } from './floating-numbers.ts';
 import { placeKey, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
-import { portalEndHere } from '../../sim/world/portal.ts';
+import { isWayHome, portalEndHere } from '../../sim/world/portal.ts';
 import { PLACE_LABEL } from './place-label.ts';
 import type { PortalEnd } from '../../sim/world/portal-types.ts';
 import { townZone } from '../../sim/world/zones.ts';
@@ -103,7 +103,7 @@ function foldLabel(label: LootLabel, folded: boolean, more: number): void {
 
 function wayHomeHere(world: World): PortalEnd | null {
   const end: PortalEnd | null = portalEndHere(world);
-  return end !== null && end.way === 'boss' ? end : null;
+  return isWayHome(end) ? end : null;
 }
 
 export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: OverlayHooks, targets: TargetSource = LIVE_TARGETS): Overlays {

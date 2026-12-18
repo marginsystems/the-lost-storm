@@ -3,7 +3,7 @@ import { Color, CustomBlending, DataTexture, DoubleSide, Group, Mesh, OneFactor,
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
 import type { Vec2 } from '../../sim/math.ts';
-import { portalEndHere } from '../../sim/world/portal.ts';
+import { isWayHome, portalEndHere } from '../../sim/world/portal.ts';
 import type { PortalEnd, PortalEndKind } from '../../sim/world/portal-types.ts';
 import type { World } from '../../sim/world/types.ts';
 import { assetUrl } from './asset-url.ts';
@@ -351,7 +351,7 @@ export function createPortalView(scene: Scene, particles: ParticleSystem): Porta
     update(dt: number, world: World): void {
       clock += dt;
       const here: PortalEnd | null = portalEndHere(world);
-      const end: PortalEnd | null = here !== null && here.way === 'scroll' ? here : null;
+      const end: PortalEnd | null = isWayHome(here) ? null : here;
       if (shown !== null && !samePortal(shown, end)) {
         fade(shown);
         shown = null;
