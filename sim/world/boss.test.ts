@@ -468,3 +468,19 @@ void test('a beaten Gatekeeper stays beaten through a save, and an older save th
   const untouched: World = createWorld(shipped, { seed: 16, save: must(readSave(shipped, JSON.parse(JSON.stringify({ ...fresh, zone: 'keepers_gate' }))), 'unbeaten save') });
   assert.deepEqual(bossesIn(untouched), ['timekeeper_gatekeeper']);
 });
+
+void test('a named boss drop grants the configured powered item with or without leaning', (): void => {
+  const base: Content = voiced();
+  const def: MonsterDef = must(base.monsters.get('stormcaller_rival'), 'rival');
+  const block: BossDef = must(def.boss, 'boss');
+  const boss: BossDef = { ...block, drop: { ...block.drop, items: 1, base: 'wirethread_gloves', floor: 'stormtouched' } };
+  for (const leaning of [true, false]) {
+    const content: Content = { ...base, leaning, monsters: new Map<string, MonsterDef>([...base.monsters, [def.id, { ...def, boss }]]) };
+    const world: World = armed(worldIn(content, ROOM, 9));
+    const enemy: MonsterState = bossOf(world);
+    enemy.spawnTime = 0;
+    enemy.phase = block.phases.length - 1;
+    const drops = ofType(hurt(world, enemy, 0), 'drop').flatMap((event) => event.ground.content.kind === 'item' ? [event.ground.content.item] : []);
+    assert.deepEqual(drops.map((item) => [item.base, item.rarity]), [['wirethread_gloves', 'stormtouched']]);
+  }
+});

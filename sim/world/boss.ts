@@ -4,6 +4,7 @@ import { xpToNextLevel } from '../progression.ts';
 import { breakCount, measureSkill, unseal } from './count.ts';
 import { grantXp, refreshHero } from './character.ts';
 import { writeFlags } from './flags.ts';
+import { makeItem } from './ledger.ts';
 import { rollDrop } from './loot.ts';
 import { dropOnGround } from './ground.ts';
 import { lootOwner } from './party.ts';
@@ -53,9 +54,10 @@ export function bark(world: World, lineIds: readonly string[]): void {
 
 function reward(world: World, monster: MonsterState, boss: BossDef, hero: PlayerState): void {
   for (let dropped: number = 0; dropped < boss.drop.items; dropped += 1) {
-    const item: ItemInstance | null = world.content.leaning
-      ? rollDrop(world, Math.max(monster.level, hero.level), null, { kind: 'boss', monster: monster.def.id, zone: world.zone.id }, boss.drop.floor, hero)
-      : rollDrop(world, Math.max(monster.level, hero.level), boss.drop.floor, { kind: 'boss', monster: monster.def.id, zone: world.zone.id }, null, hero);
+    const level: number = Math.max(monster.level, hero.level);
+    const item: ItemInstance | null = boss.drop.base === undefined
+      ? rollDrop(world, level, world.content.leaning ? null : boss.drop.floor, { kind: 'boss', monster: monster.def.id, zone: world.zone.id }, world.content.leaning ? boss.drop.floor : null, hero)
+      : makeItem(world, level, boss.drop.base, boss.drop.floor, { kind: 'boss', monster: monster.def.id, zone: world.zone.id }, world.rng, null, hero);
     if (item === null) continue;
     dropOnGround(world, monster.pos, { kind: 'item', item }, lootOwner(world, hero));
   }

@@ -633,6 +633,11 @@ export function contentProblems(content: Content): string[] {
   for (const def of content.monsters.values()) {
     if (def.boss === null) continue;
     const at: string = `boss ${def.id}`;
+    if (def.boss.drop.base !== undefined) {
+      const base = content.itemBases.get(def.boss.drop.base);
+      need(base !== undefined && base.power !== null, `${at} needs a powered equipment base`);
+      need(content.rarities.some((entry: RarityDef): boolean => entry.id === def.boss?.drop.floor && entry.powers), `${at} needs a powered rarity`);
+    }
     need(content.rarities.some((entry: RarityDef): boolean => entry.id === def.boss?.drop.floor), `${at} drops unknown rarity ${def.boss.drop.floor}`);
     for (const phase of def.boss.phases) {
       for (const id of [...phase.skills.map((entry: BossSkill): string => entry.skill), ...phase.measure, ...(phase.opener === null ? [] : [phase.opener])]) need(content.skills.has(id), `${at} uses unknown skill ${id}`);

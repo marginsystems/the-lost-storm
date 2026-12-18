@@ -46,6 +46,7 @@ export interface BossPoise {
 }
 
 export interface BossDrop {
+  readonly base?: string;
   readonly items: number;
   readonly floor: string;
   readonly goldMin: number;

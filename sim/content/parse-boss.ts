@@ -53,7 +53,9 @@ function bossDrop(source: Fields, where: string): BossDef['drop'] {
   if (!Number.isInteger(items) || items < 0) throw new ContentError(`${where}.items`, 'expected a whole number, zero or more');
   if (goldMin < 0) throw new ContentError(`${where}.goldMin`, 'expected zero or more');
   if (goldMax < goldMin) throw new ContentError(`${where}.goldMax`, 'expected at least goldMin');
-  return { items, floor: text(source, 'floor', where), goldMin, goldMax };
+  const base: string | undefined = source['base'] === undefined ? undefined : text(source, 'base', where);
+  if (base !== undefined && items !== 1) throw new ContentError(where, 'expected one named drop');
+  return { items, floor: text(source, 'floor', where), goldMin, goldMax, ...(base === undefined ? {} : { base }) };
 }
 
 function firstKill(value: unknown, where: string): BossFirstKill | null {
