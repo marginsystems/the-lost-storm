@@ -22,7 +22,7 @@
       "width": 108,
       "depth": 126,
       "texel": 0.5,
-      "fingerprint": "cb865417db5e14e5"
+      "fingerprint": "102ccfcf6ef8882d"
     },
     "first_margin": {
       "x": 0,
@@ -30,7 +30,7 @@
       "width": 108,
       "depth": 120,
       "texel": 0.5,
-      "fingerprint": "5229cf194783dee3"
+      "fingerprint": "f05336eb9c532679"
     },
     "hall_of_time": {
       "x": 0,
@@ -192,7 +192,7 @@
       "width": 84,
       "depth": 102,
       "texel": 0.5,
-      "fingerprint": "107a0d412bb966f7"
+      "fingerprint": "4b363d21e7e16ce7"
     },
     "sluice_yard": {
       "x": 0,
@@ -264,7 +264,7 @@
       "width": 84,
       "depth": 90,
       "texel": 0.5,
-      "fingerprint": "2c016c085060daa6"
+      "fingerprint": "28216d8930d142bf"
     },
     "the_landing": {
       "x": 0,
@@ -297,7 +297,7 @@
       "width": 84,
       "depth": 102,
       "texel": 0.5,
-      "fingerprint": "dc3087c30f5894a5"
+      "fingerprint": "7f7c64c0bb0cf83e"
     },
     "torn_hearth": {
       "x": 0,
@@ -305,7 +305,7 @@
       "width": 108,
       "depth": 120,
       "texel": 0.5,
-      "fingerprint": "4019f336212768c8"
+      "fingerprint": "cb0b9731c48e2993"
     },
     "under_hall": {
       "x": 0,
@@ -338,7 +338,7 @@
       "width": 84,
       "depth": 102,
       "texel": 0.5,
-      "fingerprint": "4fc20a3f15e0338d"
+      "fingerprint": "cb1372e968e17317"
     }
   }
 }

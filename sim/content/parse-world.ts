@@ -4,7 +4,7 @@ import type { PropWind } from './zone-types.ts';
 import type { WardDef } from './scene-types.ts';
 import { packMods } from './parse-combat.ts';
 import { zoneGrade, zoneHaze } from './parse-look.ts';
-import { byId, choice, colour, ContentError, each, fields, flag, nonNegative, nullableText, numeric, positive, text, textList } from './read.ts';
+import { byId, choice, colour, ContentError, each, fields, items as readItems, flag, nonNegative, nullableText, numeric, positive, text, textList } from './read.ts';
 import type {
   ActDef,
   AtlasChain,
@@ -72,6 +72,18 @@ import { zoneFlash } from './parse-flash.ts';
 function point(value: unknown, where: string): ZonePoint {
   const source: Fields = fields(value, where);
   return { x: numeric(source, 'x', where), z: numeric(source, 'z', where) };
+}
+
+function placedProps(value: unknown, where: string): readonly ZoneProp[] {
+  const rim: ZoneProp[] = [];
+  const placed: ZoneProp[] = [];
+  for (const [index, entry] of readItems(value, where).entries()) {
+    const path: string = `${where}[${index}]`;
+    const source: Fields = fields(entry, path);
+    const target: ZoneProp[] = source['rim'] !== undefined && flag(source, 'rim', path) ? rim : placed;
+    target.push(zoneProp(source, path));
+  }
+  return placed.concat(rim);
 }
 
 function zoneProp(value: unknown, where: string): ZoneProp {
@@ -381,7 +393,7 @@ export function zone(value: unknown, where: string): ZoneDef {
     floors,
     outside: zoneOutside(source['outside'], `${where}.outside`),
     walls: zoneWalls(source['walls'], `${where}.walls`),
-    props: each(source['props'], `${where}.props`, zoneProp),
+    props: placedProps(source['props'], `${where}.props`),
     scatter: source['scatter'] === undefined ? [] : each(source['scatter'], `${where}.scatter`, zoneScatter),
     playerStart: point(source['playerStart'], `${where}.playerStart`),
     packs,
