@@ -33,7 +33,7 @@ void test('without a server the list has no Ladder key, and it lists the zone ma
 void test('with a server the Ladder key joins the panel row', (): void => {
   const panels: TitleKeyRow | undefined = rowFor(titleKeyRows(defaultKeys(content, true), names), 'Ladder');
   assert.ok(panels !== undefined);
-  assert.equal(panels.keys, 'M · Tab · L');
+  assert.equal(panels.keys, 'U · M or Tab · L');
   assert.equal(panels.does, 'Waypoint map · Zone map · Ladder');
 });
 

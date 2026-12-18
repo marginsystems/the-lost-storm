@@ -156,7 +156,7 @@ export function startPage(data: GuideData): PageBody {
         'Waypoint and map',
         [
           para(`Step on a waypoint and it is yours: it fills your flasks and becomes the place you can come back to. Today the only waypoint is in ${esc(zone(data, 'hideout').name)}.`),
-          para(`${kbd('M')} opens the map of every place you have found. ${kbd('Tab')} switches the minimap in the corner to a large one over the whole screen, and clicking the minimap walks you there.`),
+          para(`${kbd('M')} or ${kbd('Tab')} switches the minimap in the corner to a large map of the zone you are in, over the whole screen, and clicking the minimap walks you there. ${kbd('U')} opens the map of every place you have found.`),
           para(`Hold ${kbd('Alt')} to show the name of every item on the ground. Nothing is picked up until you click it.`),
         ].join('\n'),
       ),
