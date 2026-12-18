@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, extname, join, posix, resolve } from 'node:path';
+import { basename, extname, join, resolve } from 'node:path';
+import { embedCss } from './offline-css.ts';
 import { build } from 'vite';
 import { OFFLINE, PORTAL, filesUnder, localRefs, megabytes } from './portal.ts';
 import type { PortalFile } from './portal.ts';
@@ -33,11 +34,7 @@ function dataUrl(path: string): string {
 
 function inlineCss(path: string): string {
   const css: string = readFileSync(join(OUT, path), 'utf8');
-  return css.replace(/url\(\s*(["']?)([^"'\s)]+)\1\s*\)/g, (match: string, _quote: string, href: string): string => {
-    if (href.startsWith('data:') || href.startsWith('#')) return match;
-    const ref: string = href.startsWith('/') ? href.slice(1) : posix.normalize(posix.join(posix.dirname(path), href));
-    return `url("${dataUrl(ref)}")`;
-  }).replace(/<\/style/gi, '<\\/style');
+  return embedCss(css, path, dataUrl);
 }
 
 function embeddedFile(file: PortalFile): string {
