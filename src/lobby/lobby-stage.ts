@@ -435,6 +435,9 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       unwarm(rig.root);
       rig.setFade(1);
       await made.warm(tier, window.devicePixelRatio, [rig.root]);
+    } catch (error: unknown) {
+      warmedOthers.delete(key);
+      throw error;
     } finally {
       rig.dispose();
     }
