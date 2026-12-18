@@ -54,3 +54,16 @@ void test('no zone cuts small or thin pockets into an open floor', (): void => {
   );
   assert.deepEqual(found, []);
 });
+
+void test('mixed floor materials leave no gaps where a room border meets its inlay', (): void => {
+  const tiles: string[] = ['llfffffffll', 'll mmmmm ll', 'llfmfffmfll', 'll mmmmmlll', 'llfffffffll'];
+  const floors = { l: 'ledge', f: 'flagstone', m: 'marble' };
+  const corners: FloorPocket[] = floorPockets(open(tiles, { floors }));
+  assert.deepEqual(corners.map((pocket: FloorPocket): string => {
+    assert.equal(pocket.fault, 'small');
+    assert.equal(pocket.cells.length, 1);
+    return `${pocket.cells[0]?.column},${pocket.cells[0]?.row}`;
+  }).toSorted(), ['2,1', '2,3', '8,1']);
+  const repaired: string[] = tiles.map((row: string): string => row.replaceAll(' ', 'l'));
+  assert.deepEqual(floorPockets(open(repaired, { floors })), []);
+});
