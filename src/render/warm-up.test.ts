@@ -4,8 +4,10 @@ import type { Camera, Object3D } from 'three';
 import { BufferAttribute, BufferGeometry, Color, Fog, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, PointLight, Scene, ShaderMaterial, Texture, WebGLRenderTarget } from 'three';
 import type { Timers } from '../backend/backend.ts';
 import type { FramePacer } from './paced-work.ts';
-import type { ShaderCompiler, Sortable } from './warm-up.ts';
+import type { ShaderCompiler, Sortable, TextureUploader } from './warm-up.ts';
 import { drawCost, texturesOf, unsorted, uploadPaced, unwarm, WARM_UP, warmUp, warmUpWithin } from './warm-up.ts';
+
+const NO_UPLOADS: TextureUploader = { initTexture(): void {}, strips: (): null => null };
 
 interface Recorder extends ShaderCompiler {
   readonly seen: boolean[];
@@ -31,7 +33,7 @@ function recorder(standIn: Object3D): Recorder {
       });
     },
     drawOnce(): void {},
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
 }
 
@@ -97,7 +99,7 @@ void test('a compiler that throws at once still ends the warm-up and leaves the 
       throw new Error('no context');
     },
     drawOnce(): void {},
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(throwing, scene, new PerspectiveCamera(), [standIn], null, PACER);
   assert.equal(scene.children.length, 0);
@@ -160,7 +162,7 @@ void test('hidden meshes are compiled, then drawn once without culling, and are 
     drawOnce(target: Object3D): void {
       seenBy(target, drawnShown);
     },
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, PACER);
   assert.deepEqual(compiledShown, [true]);
@@ -201,7 +203,7 @@ void test('each mesh is compiled alone, without the meshes it holds, in a small 
       return Promise.resolve(target);
     },
     drawOnce(): void {},
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, PACER);
   assert.deepEqual(compiled, [
@@ -226,7 +228,7 @@ void test('a mesh compiled by one warm-up is not compiled by the next, and one a
       return Promise.resolve(target);
     },
     drawOnce(): void {},
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, PACER);
   const second: Mesh = new Mesh();
@@ -289,7 +291,7 @@ void test('compiles are spread over frames, each frame stopping once its time bu
       return Promise.resolve(target);
     },
     drawOnce(): void {},
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, pacer);
   assert.deepEqual(frames, [0, 0, 1, 1, 2, 2]);
@@ -310,7 +312,7 @@ void test('the survey of a large scene is spread over frames, and every mesh in 
       return Promise.resolve(target);
     },
     drawOnce(): void {},
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, pacer);
   assert.ok(firstFrame >= 4);
@@ -326,7 +328,7 @@ void test('a warm-up told of things still loading warms again once they are in',
       return Promise.resolve(target);
     },
     drawOnce(): void {},
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   const arrivals: (() => void)[] = [];
   const loading: Promise<void> = new Promise<void>((resolve: () => void): void => {
@@ -400,9 +402,8 @@ void test('textures are uploaded over several frames, no frame past its byte bud
   const compiler: ShaderCompiler = {
     compileAsync: (target: Object3D): Promise<Object3D> => Promise.resolve(target),
     drawOnce(): void {},
-    initTexture(): void {
-      uploads.push(pacer.frame());
-    },
+    initTexture: (): void => void uploads.push(pacer.frame()),
+    strips: (): null => null,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, pacer);
   assert.deepEqual(uploads, [0, 1, 2]);
@@ -434,7 +435,7 @@ void test('the scene is drawn in slices with the real camera, each draw holding 
       lit.push(drawnIn(target, light));
       masks.push(viewer.layers.mask);
     },
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, camera, [], null, countingPacer());
   assert.deepEqual(slices, [[0, 1], [2, 3], [4]]);
@@ -462,7 +463,7 @@ void test('a slice draws its own meshes without the meshes that hold them or tha
       masks.push(viewer.layers.mask);
       shown.push([drawnIn(target, holder), drawnIn(target, held), drawnIn(target, hidden)]);
     },
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, camera, [], null, countingPacer());
   assert.deepEqual(shown, [
@@ -495,7 +496,7 @@ void test('a slice is drawn in a small scene of its own that shares the real sce
       assert.equal(target.environment, scene.environment);
       assert.equal(target.background, scene.background);
     },
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, countingPacer());
   assert.equal(targets.length, 2);
@@ -513,7 +514,7 @@ void test('a mesh drawn by one warm-up is not drawn again by the next, and one a
     drawOnce(target: Object3D): void {
       drawn.push([...target.children]);
     },
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, countingPacer());
   const second: Mesh = sizedMesh(12);
@@ -530,9 +531,8 @@ void test('a texture warmed once is not uploaded again by a later warm-up', asyn
   const compiler: ShaderCompiler = {
     compileAsync: (target: Object3D): Promise<Object3D> => Promise.resolve(target),
     drawOnce(): void {},
-    initTexture(): void {
-      uploads += 1;
-    },
+    initTexture: (): void => void (uploads += 1),
+    strips: (): null => null,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, countingPacer());
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, countingPacer());
@@ -547,9 +547,8 @@ void test('a texture changed after its warm-up, such as one given sharper filter
   const compiler: ShaderCompiler = {
     compileAsync: (target: Object3D): Promise<Object3D> => Promise.resolve(target),
     drawOnce(): void {},
-    initTexture(): void {
-      uploads += 1;
-    },
+    initTexture: (): void => void (uploads += 1),
+    strips: (): null => null,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, countingPacer());
   map.anisotropy = 8;
@@ -596,7 +595,7 @@ void test('something added to the scene while the slices are paced is hidden fro
     drawOnce(target: Object3D): void {
       shown.push(drawnIn(target, late));
     },
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, pacerThatOnFrame(2, (): void => {
     scene.add(late);
@@ -614,7 +613,7 @@ void test('a slice whose meshes have all left the scene is not drawn', async ():
     drawOnce(): void {
       draws += 1;
     },
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, pacerThatOnFrame(2, (): void => {
     for (const mesh of meshes) mesh.removeFromParent();
@@ -631,7 +630,7 @@ void test('a loose stand-in is drawn in its own slice and is loose again afterwa
     drawOnce(target: Object3D): void {
       drawn.push(drawnIn(target, standIn));
     },
-    initTexture(): void {},
+    ...NO_UPLOADS,
   };
   await warmUp(compiler, scene, new PerspectiveCamera(), [standIn], null, countingPacer());
   assert.deepEqual(drawn, [true]);
@@ -658,7 +657,7 @@ void test('paced uploads keep each frame under the byte budget and upload a text
   const textures: Texture[] = [sizedTexture(side, side), sizedTexture(side, side), sizedTexture(side, side)];
   const pacer: CountingPacer = countingPacer();
   const uploads: [number, Texture][] = [];
-  const uploader = { initTexture: (texture: Texture): void => void uploads.push([pacer.frame(), texture]) };
+  const uploader = { initTexture: (texture: Texture): void => void uploads.push([pacer.frame(), texture]), strips: (): null => null };
   const uploaded: WeakMap<Texture, number> = new WeakMap<Texture, number>();
   await uploadPaced(uploader, textures, uploaded, pacer);
   assert.deepEqual(uploads.map(([frame]: [number, Texture]): number => frame), [0, 1, 2]);
@@ -691,7 +690,7 @@ void test('a warm-up draw runs with sorting off and leaves sorting as it found i
 void test('a figure whose look changed is forgotten on request, so the next warm-up compiles and draws it in its new look', async (): Promise<void> => {
   const scene: Scene = new Scene().add(sizedMesh(12));
   const log: string[] = [];
-  const compiler: ShaderCompiler = { compileAsync: (target: Object3D): Promise<Object3D> => (log.push('compile'), Promise.resolve(target)), drawOnce: (): void => void log.push('draw'), initTexture(): void {} };
+  const compiler: ShaderCompiler = { compileAsync: (target: Object3D): Promise<Object3D> => (log.push('compile'), Promise.resolve(target)), drawOnce: (): void => void log.push('draw'), ...NO_UPLOADS };
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, countingPacer());
   unwarm(scene);
   await warmUp(compiler, scene, new PerspectiveCamera(), [], null, countingPacer());

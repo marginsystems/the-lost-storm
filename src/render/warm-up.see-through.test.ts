@@ -25,6 +25,7 @@ function watching(material: MeshStandardMaterial): Watcher {
     },
     drawOnce(): void {},
     initTexture(): void {},
+    strips: (): null => null,
   };
 }
 
@@ -58,6 +59,7 @@ void test('a warm-up waits for what is still loading and warms it before it ends
     },
     drawOnce(): void {},
     initTexture(): void {},
+    strips: (): null => null,
   };
   const arrivals: (() => void)[] = [];
   const loading: Promise<void> = new Promise<void>((resolve: () => void): void => {
@@ -82,6 +84,7 @@ void test('a warm-up ends when what was loading failed', async (): Promise<void>
     compileAsync: (target: Object3D): Promise<Object3D> => Promise.resolve(target),
     drawOnce(): void {},
     initTexture(): void {},
+    strips: (): null => null,
   };
   await warmUpWithin(compiler, new Scene(), new PerspectiveCamera(), [], NO_TIMERS, 1, Promise.reject(new Error('gone')), PACER);
 });

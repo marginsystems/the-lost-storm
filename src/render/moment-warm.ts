@@ -2,10 +2,10 @@ import type { Camera, Object3D, Scene, Texture } from 'three';
 import { Group, Mesh, MeshStandardMaterial } from 'three';
 import type { FramePacer } from './paced-work.ts';
 import { uploadPaced } from './warm-up.ts';
+import type { TextureUploader } from './warm-up.ts';
 
-export interface MomentCompiler {
+export interface MomentCompiler extends TextureUploader {
   compileAsync(target: Object3D, viewer: Camera, lit: Scene): Promise<unknown>;
-  initTexture(texture: Texture): void;
 }
 
 export interface WarmTarget {
