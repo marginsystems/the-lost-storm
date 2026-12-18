@@ -2,7 +2,7 @@ import { boonStatMods } from '../boons.ts';
 import type { Content, EmpowerLook, ItemSlot, SkillDef, SkillMod, XpReduction } from '../content/types.ts';
 import { isUnidentified } from '../identify.ts';
 import { isStoryItem, slotOf, sortItemSlots } from '../items.ts';
-import { applyXp, canAllocate, findNode, gapScale, heldChanges, offersChange, refundCost, refundState, respecCost, respecState, xpReduction } from '../progression.ts';
+import { applyXp, canAllocate, findNode, gapScale, heldChanges, offersChange, refundCost, refundState, respecCost, respecState, xpLevel, xpReduction } from '../progression.ts';
 import type { ChartChange } from '../progression.ts';
 import type { XpResult } from '../progression.ts';
 import { armedFlag, ownedGroups, starterFor, wantedGroups } from '../save-arm.ts';
@@ -48,8 +48,8 @@ export function heldLook(world: World, skillId: string): EmpowerLook | null {
   return held?.look ?? null;
 }
 
-export function killXp(world: World, xp: number, level: number, share: number = gapScale(world.content.player.xp.gap, world.player.level, level)): number {
-  const gained: number = Math.round(xp * monsterXpScale(world.content.world.scaling, level) * share);
+export function killXp(world: World, xp: number, level: number, share: number = gapScale(world.content.player.xp.gap, world.player.level, level), heroLevel: number = world.player.level): number {
+  const gained: number = Math.round(xp * monsterXpScale(world.content.world.scaling, xpLevel(world.content.player.xp.gap, heroLevel, level)) * share);
   return xp > 0 ? Math.max(1, gained) : gained;
 }
 

@@ -2,8 +2,8 @@
   "id": "sluice_yard",
   "name": "Sluice Yard",
   "kind": "wild",
-  "level": 53,
-  "levelUpTo": 54,
+  "level": 51,
+  "levelUpTo": 52,
   "ranks": true,
   "cellSize": 3,
   "floorHeight": 0,
@@ -137,7 +137,7 @@
     {"x":34,"z":57,"members":[{"monster":"sluice_leech","count":5},{"monster":"sluice_spitter","count":1}],"when":[]},
     {"x":34,"z":42,"members":[{"monster":"sluice_spitter","count":2},{"monster":"timekeeper_rank","count":2}],"when":[]},
     {"x":43,"z":28,"members":[{"monster":"sluice_leech","count":4},{"monster":"sluice_spitter","count":2}],"when":[]},
-    {"x":24.5,"z":32,"members":[{"monster":"sluice_warden","count":1}],"when":[{"type":"defeated","monster":"sluice_warden","not":true}],"level":54}
+    {"x":24.5,"z":32,"members":[{"monster":"sluice_warden","count":1}],"when":[{"type":"defeated","monster":"sluice_warden","not":true}],"level": 52}
   ],
   "surge": null,
   "exits": [

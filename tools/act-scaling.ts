@@ -3,7 +3,7 @@ import type { PackRankDef } from '../sim/content/rank-types.ts';
 import type { GearWeights, Power } from '../sim/bot-plan.ts';
 import { BOT_PLAN, powerOf, scoreOf } from '../sim/bot-plan.ts';
 import { emptyEquipment, generateItem, slotOf } from '../sim/items.ts';
-import { applyXp, gapScale } from '../sim/progression.ts';
+import { applyXp, gapScale, xpLevel } from '../sim/progression.ts';
 import type { XpResult } from '../sim/progression.ts';
 import type { Rng } from '../sim/rng.ts';
 import { createRng } from '../sim/rng.ts';
@@ -199,16 +199,16 @@ function rankXp(content: Content, zone: ZoneDef, pack: ZonePack, level: number):
   return scaled + Math.max(0, rest);
 }
 
-export function clearZone(content: Content, zone: ZoneDef, arrival: number): XpResult {
-  let state: XpResult = { level: arrival, xp: 0, levelsGained: 0 };
+export function clearZone(content: Content, zone: ZoneDef, arrival: number, carried: number = 0): XpResult {
+  let state: XpResult = { level: arrival, xp: carried, levelsGained: 0 };
   for (const pack of zone.packs) {
     const level: number = packLevel(zone, pack);
     const ranked: number = rankXp(content, zone, pack, level);
     for (const member of pack.members) {
       const def: MonsterDef | undefined = content.monsters.get(member.monster);
       if (def === undefined) continue;
-      const each: number = def.xp * ranked * monsterXpScale(content.world.scaling, level);
       for (let one: number = 0; one < member.count; one += 1) {
+        const each: number = def.xp * ranked * monsterXpScale(content.world.scaling, xpLevel(content.player.xp.gap, state.level, level));
         const gained: number = Math.max(1, Math.round(each * gapScale(content.player.xp.gap, state.level, level)));
         const next: XpResult = applyXp(content.player.xp, state.level, state.xp, gained);
         state = { level: next.level, xp: next.xp, levelsGained: state.levelsGained + next.levelsGained };

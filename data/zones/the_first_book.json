@@ -2,8 +2,8 @@
   "id": "the_first_book",
   "name": "The First Book",
   "kind": "wild",
-  "level": 70,
-  "levelUpTo": 70,
+  "level": 60,
+  "levelUpTo": 60,
   "stormTier": 1,
   "ranks": false,
   "cellSize": 3,
@@ -78,7 +78,7 @@
     {"prop": "candles", "x": 44, "z": 18, "y": 0, "rotationDegrees": 160}
   ],
   "packs": [
-    {"x": 40.5, "z": 31.5, "members": [{"monster": "first_author", "count": 1}], "when": [{"type": "defeated", "monster": "first_author", "not": true}], "level": 70}
+    {"x": 40.5, "z": 31.5, "members": [{"monster": "first_author", "count": 1}], "when": [{"type": "defeated", "monster": "first_author", "not": true}], "level": 60}
   ],
   "surge": null,
   "exits": [

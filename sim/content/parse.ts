@@ -375,7 +375,9 @@ function xpGap(value: unknown, where: string): XpGap {
   const source: Fields = fields(value, where);
   const floor: number = share(source, 'floor', where);
   if (floor <= 0) throw new ContentError(`${where}.floor`, 'expected a share above zero');
-  return { band: nonNegative(source, 'band', where), widenEvery: positive(source, 'widenEvery', where), soft: positive(source, 'soft', where), power: positive(source, 'power', where), floor, above: flag(source, 'above', where) };
+  const aboveLevels: number | null = source['aboveLevels'] === undefined ? null : nonNegative(source, 'aboveLevels', where);
+  if (aboveLevels !== null && !Number.isInteger(aboveLevels)) throw new ContentError(`${where}.aboveLevels`, 'expected a whole number of levels');
+  return { band: nonNegative(source, 'band', where), widenEvery: positive(source, 'widenEvery', where), soft: positive(source, 'soft', where), power: positive(source, 'power', where), floor, above: flag(source, 'above', where), aboveLevels };
 }
 
 function itemScaling(source: Fields): ItemScaling {

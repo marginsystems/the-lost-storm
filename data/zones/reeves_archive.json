@@ -2,8 +2,8 @@
   "id": "reeves_archive",
   "name": "The Torn Archive",
   "kind": "wild",
-  "level": 68,
-  "levelUpTo": 68,
+  "level": 59,
+  "levelUpTo": 59,
   "stormTier": 1,
   "ranks": true,
   "cellSize": 3,
@@ -83,7 +83,7 @@
     {"x": 34, "z": 49, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "count_censor", "count": 2}], "when": []},
     {"x": 47, "z": 49, "members": [{"monster": "margin_warden", "count": 2}, {"monster": "seam_weaver", "count": 1}], "when": []},
     {"x": 40.5, "z": 39, "members": [{"monster": "margin_warden", "count": 2}, {"monster": "count_censor", "count": 2}], "when": []},
-    {"x": 40.5, "z": 24, "members": [{"monster": "margin_clerk", "count": 1}], "when": [{"type": "defeated", "monster": "margin_clerk", "not": true}], "level": 68}
+    {"x": 40.5, "z": 24, "members": [{"monster": "margin_clerk", "count": 1}], "when": [{"type": "defeated", "monster": "margin_clerk", "not": true}], "level": 59}
   ],
   "surge": null,
   "exits": [

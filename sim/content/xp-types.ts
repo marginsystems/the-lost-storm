@@ -5,6 +5,7 @@ export interface XpGap {
   readonly power: number;
   readonly floor: number;
   readonly above: boolean;
+  readonly aboveLevels: number | null;
 }
 
 export interface XpAfter {

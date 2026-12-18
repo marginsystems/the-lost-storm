@@ -2,8 +2,8 @@
   "id": "wicks_harbour",
   "name": "The Unlit Harbour",
   "kind": "wild",
-  "level": 64,
-  "levelUpTo": 64,
+  "level": 57,
+  "levelUpTo": 57,
   "ranks": true,
   "cellSize": 3,
   "floorHeight": 0,
@@ -87,7 +87,7 @@
     {"x": 34, "z": 49, "members": [{"monster": "shore_reaver", "count": 1}, {"monster": "uncounted_drifter", "count": 3}], "when": []},
     {"x": 47, "z": 49, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "seam_weaver", "count": 2}], "when": []},
     {"x": 40.5, "z": 39, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "shore_reaver", "count": 1}, {"monster": "uncounted_drifter", "count": 2}], "when": []},
-    {"x": 40.5, "z": 24, "members": [{"monster": "harbour_extinguisher", "count": 1}], "when": [{"type": "defeated", "monster": "harbour_extinguisher", "not": true}], "level": 64}
+    {"x": 40.5, "z": 24, "members": [{"monster": "harbour_extinguisher", "count": 1}], "when": [{"type": "defeated", "monster": "harbour_extinguisher", "not": true}], "level": 57}
   ],
   "surge": null,
   "exits": [

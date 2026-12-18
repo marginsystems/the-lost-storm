@@ -2,8 +2,8 @@
   "id": "threads_seam",
   "name": "The Unmended Room",
   "kind": "wild",
-  "level": 66,
-  "levelUpTo": 66,
+  "level": 58,
+  "levelUpTo": 58,
   "ranks": true,
   "cellSize": 3,
   "floorHeight": 0,
@@ -82,7 +82,7 @@
     {"x": 34, "z": 49, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "seam_weaver", "count": 2}], "when": []},
     {"x": 47, "z": 49, "members": [{"monster": "shore_reaver", "count": 1}, {"monster": "seam_weaver", "count": 2}], "when": []},
     {"x": 40.5, "z": 39, "members": [{"monster": "margin_warden", "count": 2}, {"monster": "seam_weaver", "count": 2}], "when": []},
-    {"x": 40.5, "z": 24, "members": [{"monster": "remnant_stitcher", "count": 1}], "when": [{"type": "defeated", "monster": "remnant_stitcher", "not": true}], "level": 66}
+    {"x": 40.5, "z": 24, "members": [{"monster": "remnant_stitcher", "count": 1}], "when": [{"type": "defeated", "monster": "remnant_stitcher", "not": true}], "level": 58}
   ],
   "surge": null,
   "exits": [

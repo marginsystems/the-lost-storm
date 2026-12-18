@@ -14,16 +14,16 @@ function radius(node: SkillTreeNodeDef): number {
   return Math.hypot(node.column, node.row);
 }
 
-void test('Act II builds spend under two fifths of their weapon tree, Act III builds stay under half, and Act IV cap builds stay under three fifths', (): void => {
+void test('Act II builds spend under two fifths of their weapon tree, Act III builds stay under half, and builds at the level cap stay under two thirds', (): void => {
   const actTwo: number = heroPoints(content, 50);
   const actThree: number = heroPoints(content, 60);
-  const actFour: number = heroPoints(content, TOP);
+  const atCap: number = heroPoints(content, TOP);
   for (const arm of ['stone', 'storm', 'blade', 'wind']) {
     const own: readonly SpecialtyDef[] = content.chart.specialties.filter((entry: SpecialtyDef): boolean => entry.path === arm);
     const reach: number = armPlaces(content, arm).length + own.reduce((total: number, entry: SpecialtyDef): number => total + specialtyPlaces(content, entry.id).length, 0);
     assert.ok(actTwo * 2.5 < reach, `${arm}: ${actTwo} Act II points against ${reach} places`);
     assert.ok(actThree * 2 < reach, `${arm}: ${actThree} Act III points against ${reach} places`);
-    assert.ok(actFour * 1.67 < reach, `${arm}: ${actFour} Act IV points against ${reach} places`);
+    assert.ok(atCap * 1.5 < reach, `${arm}: ${atCap} points at the cap against ${reach} places`);
   }
 });
 

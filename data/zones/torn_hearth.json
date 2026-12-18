@@ -2,8 +2,8 @@
   "id": "torn_hearth",
   "name": "The Torn Hearth",
   "kind": "wild",
-  "level": 65,
-  "levelUpTo": 66,
+  "level": 57,
+  "levelUpTo": 58,
   "ranks": true,
   "cellSize": 3,
   "floorHeight": 0,
@@ -108,7 +108,7 @@
     {"x": 61, "z": 46, "members": [{"monster": "seam_weaver", "count": 2}, {"monster": "tide_breaker", "count": 1}], "when": []},
     {"x": 35, "z": 41, "members": [{"monster": "shore_reaver", "count": 1}, {"monster": "margin_warden", "count": 1}], "when": []},
     {"x": 70, "z": 41, "members": [{"monster": "seam_weaver", "count": 2}, {"monster": "margin_warden", "count": 1}], "when": []},
-    {"x": 52.5, "z": 36, "members": [{"monster": "seam_auditor", "count": 1}], "when": [{"type": "defeated", "monster": "seam_auditor", "not": true}], "level": 66}
+    {"x": 52.5, "z": 36, "members": [{"monster": "seam_auditor", "count": 1}], "when": [{"type": "defeated", "monster": "seam_auditor", "not": true}], "level": 58}
   ],
   "surge": null,
   "exits": [

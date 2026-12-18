@@ -30,6 +30,10 @@ export function gapScale(gap: XpGap, heroLevel: number, foeLevel: number): numbe
   return Math.max(gap.floor, 1 / (1 + Math.pow(excess / gap.soft, gap.power)));
 }
 
+export function xpLevel(gap: XpGap, heroLevel: number, foeLevel: number): number {
+  return gap.aboveLevels === null ? foeLevel : Math.min(foeLevel, heroLevel + gap.aboveLevels);
+}
+
 export function xpReduction(gap: XpGap, heroLevel: number, foeLevel: number): XpReduction | null {
   const share: number = gapScale(gap, heroLevel, foeLevel);
   if (share >= 1) return null;

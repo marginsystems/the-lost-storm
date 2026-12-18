@@ -133,33 +133,33 @@
       }
     },
     {
-      "level": 70,
+      "level": 80,
       "stats": {
-        "armour add": 422,
-        "armour percent": 3.75,
+        "armour add": 435,
+        "armour percent": 3.87,
         "attackSpeed add": 1.28,
         "critChance add": 0.61,
-        "critMultiplier add": 2.59,
+        "critMultiplier add": 2.78,
         "damageMax add": 31,
         "damageMin add": 20,
         "damagePercent add": 2.81,
-        "frostResist add": 1.44,
-        "lifeRegen add": 32.8,
-        "manaRegen add": 35.1,
-        "maxLife add": 850,
+        "frostResist add": 1.64,
+        "lifeRegen add": 38.5,
+        "manaRegen add": 38.5,
+        "maxLife add": 940,
         "maxLife percent": 0.1,
-        "maxMana add": 590,
+        "maxMana add": 632,
         "maxMana percent": 0.05,
         "moveSpeed add": 0.05,
-        "moveSpeed percent": 1.75,
-        "stormResist add": 1.25
+        "moveSpeed percent": 1.9,
+        "stormResist add": 1.41
       },
       "skills": {
-        "areaPercent": 3.64,
+        "areaPercent": 3.77,
         "chains": 8,
         "cooldownPercent": 2.06,
-        "damagePercent": 6.1,
-        "durationPercent": 4.43,
+        "damagePercent": 6.74,
+        "durationPercent": 4.67,
         "echo": 1,
         "forkLength": 5,
         "knockbackPercent": 3.87,
@@ -172,7 +172,7 @@
         "pierce": 7.5,
         "projectiles": 4,
         "pull": 6.5,
-        "rangePercent": 3.33,
+        "rangePercent": 3.54,
         "staggerPercent": 2.49
       }
     }

@@ -194,7 +194,7 @@ export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourc
   const shares: readonly TailwindShares[] = sharing.map((hero: PlayerState): TailwindShares => tailwindShares(world, hero));
   const golds: readonly number[] = sharing.map((hero: PlayerState, index: number): number => rollLoot(world, target, reward, shares[index]?.loot ?? 0, hero));
   const together: number = partyXpTimes(world.content.world.party, sharing.length);
-  const gained: readonly number[] = sharing.map((hero: PlayerState, index: number): number => Math.round(killXp(world, target.def.xp, target.level, gapScale(world.content.player.xp.gap, hero.level, target.level)) * ((1 + reward.xp) * (1 + (shares[index]?.xp ?? 0)) * together)));
+  const gained: readonly number[] = sharing.map((hero: PlayerState, index: number): number => Math.round(killXp(world, target.def.xp, target.level, gapScale(world.content.player.xp.gap, hero.level, target.level), hero.level) * ((1 + reward.xp) * (1 + (shares[index]?.xp ?? 0)) * together)));
   sharing.forEach((hero: PlayerState, index: number): void => feedTailwind(world, target, gained[index] ?? 0, golds[index] ?? 0, hero));
   sharing.forEach((hero: PlayerState, index: number): void => grantXp(world, gained[index] ?? 0, killReduction(world, target.level, hero), hero));
   riseFrom(world, target);

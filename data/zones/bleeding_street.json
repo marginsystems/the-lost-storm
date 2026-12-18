@@ -2,8 +2,8 @@
   "id": "bleeding_street",
   "name": "The Bleeding Street",
   "kind": "wild",
-  "level": 63,
-  "levelUpTo": 64,
+  "level": 56,
+  "levelUpTo": 57,
   "ranks": true,
   "cellSize": 3,
   "floorHeight": 0,
@@ -112,7 +112,7 @@
     {"x": 74, "z": 46, "members": [{"monster": "shore_reaver", "count": 2}, {"monster": "uncounted_drifter", "count": 3}], "when": []},
     {"x": 42, "z": 44, "members": [{"monster": "uncounted_drifter", "count": 4}, {"monster": "tide_breaker", "count": 1}], "when": []},
     {"x": 63, "z": 44, "members": [{"monster": "seam_weaver", "count": 2}, {"monster": "shore_reaver", "count": 1}], "when": []},
-    {"x": 52.5, "z": 36, "members": [{"monster": "the_usurper", "count": 1}], "when": [{"type": "defeated", "monster": "the_usurper", "not": true}], "level": 64}
+    {"x": 52.5, "z": 36, "members": [{"monster": "the_usurper", "count": 1}], "when": [{"type": "defeated", "monster": "the_usurper", "not": true}], "level": 57}
   ],
   "surge": null,
   "exits": [

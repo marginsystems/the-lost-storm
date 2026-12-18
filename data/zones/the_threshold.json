@@ -2,8 +2,8 @@
   "id": "the_threshold",
   "name": "The Threshold",
   "kind": "wild",
-  "level": 59,
-  "levelUpTo": 60,
+  "level": 54,
+  "levelUpTo": 55,
   "ranks": false,
   "cellSize": 2.5,
   "floorHeight": 0,
@@ -78,7 +78,7 @@
   "packs": [
     {"x":20,"z":39,"members":[{"monster":"tally_runner","count":3},{"monster":"crossing_bulwark","count":1}],"when":[{"type":"defeated","monster":"threshold_custodian","not":true}]},
     {"x":47,"z":38,"members":[{"monster":"tally_runner","count":3},{"monster":"crossing_bulwark","count":1}],"when":[{"type":"defeated","monster":"threshold_custodian","not":true}]},
-    {"x":33.75,"z":25,"members":[{"monster":"threshold_custodian","count":1}],"when":[{"type":"defeated","monster":"threshold_custodian","not":true}],"level":60}
+    {"x":33.75,"z":25,"members":[{"monster":"threshold_custodian","count":1}],"when":[{"type":"defeated","monster":"threshold_custodian","not":true}],"level": 55}
   ],
   "surge": null,
   "exits": [

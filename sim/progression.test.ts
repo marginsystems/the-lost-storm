@@ -14,7 +14,7 @@ import { must } from '../test/support.ts';
 import { made, played, roundTrip, saveContent } from '../test/save-support.ts';
 
 const content: Content = loadContent();
-const curve: XpCurve = { base: 60, growth: 1.42, after: null, maxLevel: 30, gap: { band: 5, widenEvery: 10, soft: 2, power: 3, floor: 0.05, above: true } };
+const curve: XpCurve = { base: 60, growth: 1.42, after: null, maxLevel: 30, gap: { band: 5, widenEvery: 10, soft: 2, power: 3, floor: 0.05, above: true, aboveLevels: null } };
 
 function node(id: string): SkillTreeNodeDef {
   const found: SkillTreeNodeDef | null = findNode(content, id);
@@ -274,7 +274,7 @@ void test('above the further bend each level to the cap asks for more kills than
   const shipped: XpCurve = content.player.xp;
   const further = must(shipped.further ?? null, 'a post-60 xp bend');
   const kills = (level: number): number => xpToNextLevel(shipped, level) / monsterXpScale(content.world.scaling, level);
-  assert.equal(shipped.maxLevel, 70);
+  assert.equal(shipped.maxLevel, 80);
   for (let level: number = further.from + 1; level < shipped.maxLevel; level += 1) assert.ok(kills(level) > kills(level - 1), `level ${level}`);
 });
 

@@ -2,8 +2,8 @@
   "id": "dam_of_hours",
   "name": "The Dam of Hours",
   "kind": "wild",
-  "level": 69,
-  "levelUpTo": 69,
+  "level": 59,
+  "levelUpTo": 60,
   "stormTier": 1,
   "ranks": true,
   "cellSize": 3,
@@ -111,7 +111,7 @@
     {"x": 76, "z": 48, "members": [{"monster": "thunder_horn", "count": 1}, {"monster": "margin_warden", "count": 2}], "when": []},
     {"x": 45, "z": 48, "members": [{"monster": "margin_warden", "count": 2}, {"monster": "count_censor", "count": 2}], "when": []},
     {"x": 60, "z": 48, "members": [{"monster": "tide_breaker", "count": 2}, {"monster": "shore_reaver", "count": 1}], "when": []},
-    {"x": 52.5, "z": 34, "members": [{"monster": "dam_archivist", "count": 1}], "when": [{"type": "defeated", "monster": "dam_archivist", "not": true}], "level": 69}
+    {"x": 52.5, "z": 34, "members": [{"monster": "dam_archivist", "count": 1}], "when": [{"type": "defeated", "monster": "dam_archivist", "not": true}], "level": 60}
   ],
   "surge": null,
   "exits": [

@@ -2,8 +2,8 @@
   "id": "crossing_works",
   "name": "Crossing Works",
   "kind": "wild",
-  "level": 57,
-  "levelUpTo": 58,
+  "level": 53,
+  "levelUpTo": 54,
   "ranks": true,
   "cellSize": 3,
   "floorHeight": 0,
@@ -117,7 +117,7 @@
     {"x":74,"z":40,"members":[{"monster":"tally_runner","count":4},{"monster":"timekeeper_rank","count":2}],"when":[]},
     {"x":87,"z":54,"members":[{"monster":"crossing_bulwark","count":2},{"monster":"vault_bailiff","count":1}],"when":[]},
     {"x":93,"z":57,"members":[{"monster":"tally_runner","count":4},{"monster":"timekeeper_binder","count":2}],"when":[]},
-    {"x":89,"z":47,"members":[{"monster":"crossing_marshal","count":1}],"when":[{"type":"defeated","monster":"crossing_marshal","not":true}],"level":58}
+    {"x":89,"z":47,"members":[{"monster":"crossing_marshal","count":1}],"when":[{"type":"defeated","monster":"crossing_marshal","not":true}],"level": 54}
   ],
   "surge": null,
   "exits": [
