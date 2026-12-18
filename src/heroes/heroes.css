@@ -125,7 +125,7 @@ h4 {
 }
 
 .heroes-roster-slot {
-  min-height: 70px;
+  min-height: 74px;
 }
 
 .hero-roster-skel {
@@ -155,7 +155,7 @@ h4 {
   padding: 9px 12px;
   border: 1px solid rgba(255, 224, 184, 0.18);
   border-radius: var(--r-md);
-  background: #120f0d;
+  background: var(--site-bg-deep);
   color: var(--site-text);
   font-family: var(--ui-sans);
   font-size: 14px;
@@ -225,7 +225,7 @@ h4 {
   padding: 14px 18px;
   border-radius: var(--r-lg);
   border: 1px solid var(--line);
-  background: var(--panel-soft);
+  background: linear-gradient(115deg, #44282b, var(--panel));
 }
 
 .heroes-roster-guest p {
@@ -568,5 +568,40 @@ h4 {
 @media (prefers-reduced-motion: reduce) {
   .ui-skeleton {
     animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .heroes-main {
+    gap: 16px;
+  }
+
+  .heroes-roster-guest,
+  .heroes-toolbar,
+  .tree-controls {
+    padding: 12px;
+  }
+
+  .heroes-search-form .heroes-btn,
+  .heroes-roster-guest .heroes-btn {
+    flex: 1 1 auto;
+  }
+
+  .heroes-roster-slot,
+  .heroes-roster-guest {
+    min-height: 136px;
+  }
+
+  .hero-roster-skel {
+    flex: 1;
+    height: 136px;
+  }
+
+  .heroes-ladder-strip {
+    min-height: 54px;
+  }
+
+  .hero-ladder-skel {
+    flex: 1;
   }
 }

@@ -97,10 +97,9 @@ h3 {
 
 .forum-intro {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
+  align-items: flex-start;
   gap: 16px;
+  flex-direction: column;
 }
 
 .forum-kicker {

@@ -55,8 +55,8 @@
   padding: 2px 7px;
   border-radius: var(--r-sm);
   border: 1px solid rgba(232, 171, 127, 0.36);
-  background: rgba(232, 171, 127, 0.16);
-  color: var(--site-accent-hi);
+  background: var(--site-gold);
+  color: var(--site-accent-fg);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -113,14 +113,14 @@
   .update {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
-    padding: 18px;
+    padding: clamp(12px, 4vw, 18px);
   }
 
   .update-date {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 12px;
+    gap: 6px 9px;
     margin: 0;
   }
 }

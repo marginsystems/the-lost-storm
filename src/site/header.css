@@ -226,7 +226,7 @@
   overflow-y: auto;
   border-radius: var(--r-lg, 6px);
   border: 1px solid rgba(245, 232, 214, 0.1);
-  background: rgba(18, 15, 13, 0.96);
+  background: #291c20fa;
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   box-shadow: 0 20px 54px rgba(0, 0, 0, 0.72), 0 1px 4px rgba(0, 0, 0, 0.45);
@@ -417,6 +417,12 @@
 }
 
 @media (max-width: 860px) {
+  .site-menu-item,
+  .site-menu-cta {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
   .site-nav-links {
     display: none;
   }
@@ -439,25 +445,136 @@
 }
 
 html:root {
-  --site-bg: #080f17;
-  --site-bg-deep: #060b11;
-  --site-surface: #101c28;
-  --site-surface-hi: #1b2b39;
-  --site-muted: #c3d1dc;
-  --site-faint: #9bafbf;
-  --site-accent: #ffc17c;
-  --site-accent-hi: #ffdaaa;
-  --site-accent-fg: #231507;
-  --site-border: #aac7da29;
-  --site-border-strong: #aac7da57;
+  --site-bg: #1c1418;
+  --site-bg-deep: #130e10;
+  --site-surface: #2c2022;
+  --site-surface-hi: #412e30;
+  --site-muted: #e0cfc2;
+  --site-faint: #c7b1a7;
+  --site-accent: #ffca79;
+  --site-accent-hi: #ffe2a4;
+  --site-border: #f8cab42b;
+  --site-border-strong: #f8cab459;
+  --site-accent-fg: #351a09;
+  --site-accent-soft: #ffca791f;
+  --site-accent-line: #ffca796b;
+  --site-gold: linear-gradient(#ffe6a2, #ffb451);
   scrollbar-gutter: stable;
 }
 
+.site-interior :where(main:not(.page), .story-hero) [id] {
+  scroll-margin-top: calc(var(--site-header-h) + 18px);
+}
+
 body.site-interior {
-  background-image: linear-gradient(90deg, #080f17f5 15%, #080f1785), linear-gradient(transparent, var(--site-bg) 480px), url("/landing/timekeepers.webp");
-  background-position: 75% top;
-  background-size: 100% 480px, 100% 100%, max(100%, 1200px) auto;
+  --sky: clamp(370px, 31vw, 490px);
+  min-height: 100svh;
+  background-color: var(--site-bg);
+  background-image:
+    linear-gradient(90deg, #1c1418fa 6%, #1c1418e6 31%, #1c1418bf 53%, transparent 74%),
+    linear-gradient(transparent calc(var(--sky) * 0.28), var(--site-bg) var(--sky)),
+    url("/landing/dawn.webp");
+  background-position: center top, center top, 72% min(0px, 96px - 11vw);
+  background-size: 100% var(--sky), 100% 100%, max(100%, 1100px) auto;
   background-repeat: no-repeat;
+  font-size: 17px;
+}
+
+.site-interior h1 {
+  color: #fff2d9;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.025em;
+  text-shadow: 0 2px 18px #230e15a6;
+}
+
+.site-interior :is(.kicker, .forum-kicker, .heroes-kicker, .story-kicker, .support-kicker, .link-kicker) {
+  font: 700 14px/1.4 var(--ui-sans);
+  color: var(--site-accent-hi);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.site-interior :is(.forum-lede, .heroes-lede, .support-lede, .lede) {
+  font-size: clamp(18px, 1.4vw, 22px);
+  line-height: 1.45;
+  color: #fff1df;
+  text-wrap: pretty;
+}
+
+.site-interior :is(.heroes-intro, .forum-intro, .intro, .support-hero-copy, .story-hero-text) {
+  text-shadow: 0 2px 12px #1c0c0f;
+}
+
+.site-interior :is(.heroes-main, .forum-main, .support-main, .tree-workbench) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.site-interior :is(.heroes-btn, .forum-btn, .story-button, .support-btn, .guide-cta, .link-action):not(.quiet) {
+  background: var(--site-gold);
+  color: var(--site-accent-fg);
+  text-shadow: none;
+  box-shadow: inset 0 0 0 1px #ffdfb5, 0 3px 15px #ff993322;
+}
+
+.site-interior :is(.heroes-btn, .forum-btn, .story-button, .support-btn, .guide-cta, .link-action):not(.quiet):hover {
+  background: var(--site-accent-hi);
+}
+
+@media (min-width: 861px) and (max-width: 1180px) {
+  .site-interior :is(.forum-lede, .heroes-lede, .support-lede, .intro .lede) {
+    max-width: 53vw;
+  }
+}
+
+@media (max-width: 1000px) {
+  .site-nav-links {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 860px) {
+  body.site-interior {
+    --sky: clamp(208px, 44vw, 282px);
+    background-image: linear-gradient(transparent calc(var(--sky) * 0.34), var(--site-bg) var(--sky)), url("/landing/dawn.webp");
+    background-size: 100% 100%, max(100%, 540px) auto;
+    background-position: center top, 88% top;
+  }
+
+  .site-interior :is(.page, .story-hero, .heroes-main, .forum-main, .support-main, .link-main) {
+    padding-top: calc(var(--sky) - 40px);
+  }
+
+  .site-interior :is(.heroes-intro, .forum-intro, .intro, .support-hero-copy, .story-hero-text) {
+    text-align: center;
+    margin-inline: auto;
+    justify-content: center;
+  }
+
+  .site-interior .forum-intro {
+    align-items: center;
+  }
+
+  .site-interior :is(.forum-lede, .support-lede, .story-lede) {
+    margin-inline: auto;
+  }
+
+  .site-interior :is(.story-actions, .support-trust) {
+    justify-content: center;
+  }
+
+  .site-interior .forum-tabs {
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .site-interior .forum-tab {
+    padding-inline: 9px;
+  }
+
+  .site-interior :is(input, textarea, select) {
+    font-size: 16px;
+  }
 }
 
 .site-nav::before {
@@ -465,19 +582,20 @@ body.site-interior {
   position: absolute;
   inset: 0 0 -18px;
   z-index: -1;
-  background: linear-gradient(#060c14f5, #060c14c9 68%, transparent);
+  background: linear-gradient(#180f13fa, #180f13d9 68%, transparent);
 }
 
 .site-nav-links .site-nav-link {
   font-size: clamp(16px, 1.1vw, 20px);
-  color: #e3edf4;
+  color: #fff4de;
 }
 
-body :is(.forum-btn, .forum-tab, .heroes-btn, .support-btn, .support-banner-btn, .story-button) {
+body :is(.forum-btn, .forum-tab, .heroes-btn, .support-btn, .support-banner-btn, .story-button, .guide-cta, .link-action) {
+  text-align: center;
   padding: 7px 14px;
   font-size: 17px;
   line-height: 1.25;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 body :is(a, button, summary):focus-visible {
