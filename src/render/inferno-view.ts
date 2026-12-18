@@ -106,7 +106,7 @@ interface InfernoShown {
 
 export function isInferno(area: AreaState): boolean {
   const delivery: AreaDelivery | null = areaOf(area.skill);
-  return delivery !== null && delivery.hold !== undefined && area.skill.vfx.style === 'fire';
+  return delivery !== null && delivery.anchor === 'caster' && delivery.stoke !== null && delivery.stoke.grow > 0 && area.skill.vfx.style === 'fire';
 }
 
 function approach(value: number, target: number, rate: number, dt: number): number {

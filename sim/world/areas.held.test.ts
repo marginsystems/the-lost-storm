@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dummy, offset, run, SHAPE_DT, shapeArena, shapeSkill } from '../../test/shape-support.ts';
 import { must } from '../../test/support.ts';
-import type { AreaDelivery } from '../content/shape-types.ts';
+import type { AreaDelivery, ChannelPress } from '../content/shape-types.ts';
 import type { SkillDef } from '../content/types.ts';
 import { distance } from '../math.ts';
 import type { Vec2 } from '../math.ts';
@@ -10,14 +10,18 @@ import { areaReach, stokeShare } from './areas.ts';
 import { stepWorld } from './step.ts';
 import type { AreaState, MonsterState, World, WorldEvent } from './types.ts';
 
-const INFERNO: SkillDef = shapeSkill('inferno');
-const HELD: AreaDelivery = must(INFERNO.delivery.type === 'area' ? INFERNO.delivery : undefined, 'held area');
+const PRESSED: SkillDef = shapeSkill('inferno');
+const PRESSED_AREA: AreaDelivery = must(PRESSED.delivery.type === 'area' ? PRESSED.delivery : undefined, 'area');
+const PRESS: ChannelPress = { type: 'channel', interval: 0.5, max: 120, move: 0.45, strafe: true, passThrough: false, hint: null };
+const HELD: AreaDelivery = { ...PRESSED_AREA, duration: 120, stoke: { perPulse: 0.12, max: 1.2, grow: 0.75 }, hold: { release: 'inferno_flare', least: 0.4 } };
+const INFERNO: SkillDef = { ...PRESSED, id: 'held_inferno', manaCost: 4, cooldown: 0, category: 'channel', press: PRESS, delivery: HELD };
 const STOKE = must(HELD.stoke ?? undefined, 'stoke');
 const FULL: number = (STOKE.max / STOKE.perPulse) * HELD.pulse;
 const FLARE: SkillDef = shapeSkill(must(HELD.hold?.release ?? undefined, 'release'));
 
 function holder(): World {
   const world: World = shapeArena(['inferno']);
+  world.player.skills = [INFERNO];
   world.player.stats = { ...world.player.stats, maxMana: 1000, manaRegen: 0 };
   world.player.mana = 1000;
   return world;
@@ -39,7 +43,7 @@ function flares(events: readonly WorldEvent[]): Extract<WorldEvent, { type: 'ski
   return events.filter((event: WorldEvent): event is Extract<WorldEvent, { type: 'skill_impact' }> => event.type === 'skill_impact' && event.skill.id === HELD.hold?.release);
 }
 
-void test('Inferno is a held channel that keeps one fire around the hero, grows hotter and wider, and flares on release', (): void => {
+void test('a held area is a channel that keeps one fire around its caster, grows hotter and wider, and flares on release', (): void => {
   assert.equal(INFERNO.press?.type, 'channel');
   assert.equal(HELD.anchor, 'caster');
   assert.ok(STOKE.grow > 0 && HELD.hold !== undefined && HELD.hold.release !== null);

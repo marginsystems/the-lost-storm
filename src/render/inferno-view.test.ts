@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Object3D } from 'three';
 import { Color, Mesh } from 'three';
-import { offset, run, SHAPE_DT, shapeArena } from '../../test/shape-support.ts';
+import { offset, run, SHAPE_DT, shapeArena, shapeSkill } from '../../test/shape-support.ts';
 import { must } from '../../test/support.ts';
+import type { AreaDelivery, ChannelPress } from '../../sim/content/shape-types.ts';
+import type { SkillDef } from '../../sim/content/types.ts';
 import { stepWorld } from '../../sim/world/step.ts';
 import type { AreaState, World, WorldEvent } from '../../sim/world/types.ts';
 import { createInfernoSet, infernoGlow, infernoTongues, isInferno } from './inferno-view.ts';
@@ -47,8 +49,15 @@ function letGo(world: World, set: ReturnType<typeof createInfernoSet>, area: Are
   for (const event of events) if (event.type === 'skill_impact') set.released(event.actorId, event.skill.id);
 }
 
+const PRESSED: SkillDef = shapeSkill('inferno');
+const PRESSED_AREA: AreaDelivery = must(PRESSED.delivery.type === 'area' ? PRESSED.delivery : undefined, 'area');
+const PRESS: ChannelPress = { type: 'channel', interval: 0.5, max: 120, move: 0.45, strafe: true, passThrough: false, hint: null };
+const HELD: AreaDelivery = { ...PRESSED_AREA, duration: 120, stoke: { perPulse: 0.12, max: 1.2, grow: 0.75 }, hold: { release: 'inferno_flare', least: 0.4 } };
+const HELD_INFERNO: SkillDef = { ...PRESSED, manaCost: 4, cooldown: 0, category: 'channel', press: PRESS, delivery: HELD };
+
 function burning(seconds: number): World {
   const world: World = shapeArena(['inferno', 'banked_fire']);
+  world.player.skills = [HELD_INFERNO, shapeSkill('banked_fire')];
   world.player.stats = { ...world.player.stats, maxMana: 1000, manaRegen: 0 };
   world.player.mana = 1000;
   stepWorld(world, [{ type: 'hold', slot: 0, down: true }, { type: 'skill', slot: 0, aim: offset(3, 0), targetId: null }], SHAPE_DT);
@@ -65,8 +74,11 @@ function floorScale(objects: readonly Object3D[]): number {
   return floor.scale.x;
 }
 
-void test('only a held fire area is drawn as an inferno', (): void => {
-  const world: World = burning(0.4);
+void test('only a fire that widens around its caster is drawn as an inferno', (): void => {
+  const world: World = shapeArena(['inferno', 'banked_fire']);
+  world.player.mana = 1000;
+  stepWorld(world, [{ type: 'skill', slot: 0, aim: offset(3, 0), targetId: null }], SHAPE_DT);
+  run(world, 0.6);
   assert.ok(isInferno(fire(world)));
   stepWorld(world, [{ type: 'skill', slot: 1, aim: offset(0, 0), targetId: null }], SHAPE_DT);
   run(world, 0.4);
