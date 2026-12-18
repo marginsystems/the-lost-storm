@@ -1,3 +1,5 @@
+import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
+import { finishCrest, finishEnemy } from './enemy-finish.ts';
 import { finishArmour } from './armour-finish.ts';
 import { MONSTER_FINISHES, RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { Bone, BufferGeometry, IUniform, Material, Object3D, Quaternion } from 'three';
@@ -7,7 +9,7 @@ import { boundSkins, disposeSkeletons, shareSkeletons } from './skeletons.ts';
 import { poseOncePerTick } from '../three-kit/pose-once.ts';
 import { quietBones } from '../three-kit/quiet-bones.ts';
 import { seatFor } from '../../sim/content/seat.ts';
-import type { RigDef, RigSocket, WearAccent, WearableDef } from '../../sim/content/types.ts';
+import type { MonsterDef, RigDef, RigSocket, WearAccent, WearableDef } from '../../sim/content/types.ts';
 import type { HeroAppearance } from '../../sim/appearance.ts';
 import { bodyProportions } from '../../sim/appearance.ts';
 import { wearKey } from '../../sim/wear.ts';
@@ -43,7 +45,7 @@ export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment,
 export { forgetModel, hasWear, loadCharacters, loadKeptModel, loadModel, loadNeeds, loadRemainingCharacters, startPrivateAssets, usePrivateClips } from './character-library.ts';
 
 export interface RigLook {
-  readonly monsterId?: string;
+  readonly enemy?: MonsterDef;
   readonly tint: string;
   readonly glow: string;
   readonly ghost: GhostUniforms | null;
@@ -211,13 +213,14 @@ function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: numb
     const make = (light: RigGlow): MeshStandardMaterial => {
       const result: MeshStandardMaterial = flashOne(entry, look, light, wakeLamps, skinTint, accent, appearance);
       if (surface !== undefined) finishArmour(result, surface.geometry, surface.wearable);
+      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy);
       return result;
     };
     const material: MeshStandardMaterial = make(glow);
     appearance?.add(material, wearable?.region);
     if (rests !== null && look.ghost === null) {
       const piece: string = surface === undefined ? '' : `${surface.wearable.frame}|${surface.wearable.def.id}|${surface.index}`;
-      const key: string = `flash|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${piece}`;
+      const key: string = `flash|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${look.enemy?.id ?? ''}|${piece}`;
       rests.set(material, restLook(entry, key, (): MeshStandardMaterial => make(REST_GLOW)));
     }
     cloned.push(material);
@@ -291,7 +294,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const selected: HeroAppearance | undefined = look.ghost === null ? look.appearance : undefined;
   const appearance: AppearanceMaterials | undefined = selected === undefined ? undefined : createAppearanceMaterials(selected);
   const physique: HeroPhysique | null = selected === undefined ? null : createHeroPhysique(def.frame, bodyProportions(selected));
-  const zoneLit: boolean = (RIG_FINISHES.get(def.id)?.zoneLight === true || (look.monsterId !== undefined && MONSTER_FINISHES.get(look.monsterId)?.zoneLight === true)) && look.ghost === null;
+  const zoneLit: boolean = (RIG_FINISHES.get(def.id)?.zoneLight === true || (look.enemy !== undefined && MONSTER_FINISHES.get(look.enemy.id)?.zoneLight === true)) && look.ghost === null;
   const rests: RestLooks | null = share && !zoneLit && def.id !== MAGE_RIG && look.ghost === null && appearance === undefined ? new Map<Material, Material>() : null;
   const looks: MeshLooks = createMeshLooks(rests ?? new Map<Material, Material>());
   const keepMeshes = (branch: Object3D): void => {
@@ -321,6 +324,15 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     }
   };
   model.traverse((object: Object3D): void => dress(object, look, glow, materials, skinTint, rests, appearance));
+  const enemy = look.ghost === null ? look.enemy : undefined;
+  const crest = enemy === undefined ? undefined : crestFor(enemy);
+  let ornament: BufferGeometry | null = null;
+  if (enemy !== undefined && crest !== undefined) {
+    const material = flashOne(CREST_SOURCE, { ...look, tint: WHITE }, glow, 1, skinTint);
+    finishCrest(material);
+    ornament = mountCrest(model, enemy, crest, material, rig.privateBody);
+    materials.push(material);
+  }
   if (zoneLit) for (const material of materials) patchZoneLightMaterial(material);
   const mage: MageAppearance | null = def.id === MAGE_RIG && look.ghost === null ? createMageAppearance(model, selected) : null;
   if (rests !== null) keepMeshes(model);
@@ -632,6 +644,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       glow.rankRim.value.copy(color).multiplyScalar(amount);
     },
     dispose(): void {
+      ornament?.dispose();
       secondary?.dispose();
       dynamics?.restore();
       cloth?.dispose();

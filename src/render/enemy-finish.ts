@@ -1,0 +1,80 @@
+import { Color, Vector4 } from 'three';
+import type { MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
+import type { BodyMaterial, MonsterDef } from '../../sim/content/types.ts';
+import { crestFor } from './boss-crests.ts';
+
+const PALETTE: ReadonlyMap<string, string> = new Map([
+  ['unfinished', '#ff763f'], ['still', '#a1e9ff'], ['menders', '#e8596c'], ['stormcallers', '#70bdff'],
+  ['timekeepers', '#ffc660'], ['beasts', '#d5b376'], ['wardens', '#9be4ab'], ['risen', '#a4edc2'],
+  ['cinders', '#ff4b17'], ['timekeeper_works', '#f99850'],
+]);
+
+interface Surface {
+  readonly metal: number;
+  readonly polish: number;
+  readonly scale: number;
+  readonly ridge: number;
+}
+
+const SURFACES: Record<BodyMaterial, Surface> = {
+  flesh: { metal: 0, polish: 0.89, scale: 21, ridge: 0.13 },
+  bone: { metal: 0.05, polish: 0.77, scale: 36, ridge: 0.22 },
+  hide: { metal: 0, polish: 0.91, scale: 57, ridge: 0.21 },
+  chitin: { metal: 0.17, polish: 0.58, scale: 25, ridge: 0.3 },
+  armour: { metal: 0.32, polish: 0.62, scale: 13, ridge: 0.18 },
+};
+
+const FINISH = {
+  bossRim: 0.22, rim: 0.115, bossVein: 0.26, vein: 0.034, bossShade: 0.77, shade: 0.94,
+  crestLight: 1.65, contrast: 1.16, grain: 0.62, crease: 0.062, fade: 0.36,
+  breaks: 0.72, pitch: 0.56, slope: 0.43, fold: 0.79, curl: 0.37, taper: 0.17, sheen: 0.19,
+} as const;
+
+const MARKS = `
+#include <normal_fragment_maps>
+{
+  vec3 p = vDread * uHide.z;
+  float split = sin(p.x + p.z + sin(p.y * ${FINISH.pitch}));
+  float fold = split + p.y + ${FINISH.slope}*abs(p.x) + ${FINISH.fold}*sin(p.z + sin(p.x*${FINISH.curl}));
+  float detail = 1.0-smoothstep(${FINISH.fade},1.0,fwidth(fold));
+  float ridge = abs(sin(fold));
+  float fissure = (1.0-smoothstep(0.0,${FINISH.crease}+fwidth(fold),ridge))*detail*smoothstep(0.0,${FINISH.breaks},split);
+  float grain = split*detail;
+  float edge = 1.0-abs(dot(normal,normalize(vViewPosition)));
+  edge *= edge;
+  vec3 paint = max(vec3(0.0), diffuseColor.rgb*${FINISH.contrast} - diffuseColor.rgb*(1.0-diffuseColor.rgb)*${FINISH.taper});
+  diffuseColor.rgb = paint * (uPatina.z + uHide.w*detail*(abs(split)-${FINISH.grain})) + uBlood * fissure * uPatina.y;
+  roughnessFactor = clamp(roughnessFactor*uHide.y + grain*${FINISH.crease},${FINISH.sheen},1.0);
+  metalnessFactor = max(metalnessFactor,uHide.x);
+  totalEmissiveRadiance += uBlood * (edge*uPatina.x + fissure*uPatina.y);
+}`;
+
+export function finishEnemy(material: MeshStandardMaterial, enemy: MonsterDef): void {
+  const crest = crestFor(enemy);
+  const surface: Surface = SURFACES[enemy.bodyMaterial];
+  const colour = new Color(crest?.fire ?? PALETTE.get(enemy.faction) ?? enemy.color);
+  const hide = new Vector4(surface.metal, surface.polish, surface.scale, surface.ridge);
+  const patina = crest === undefined ? new Vector4(FINISH.rim, FINISH.vein, FINISH.shade, 0) : new Vector4(FINISH.bossRim, FINISH.bossVein, FINISH.bossShade, 0);
+  const previous = material.onBeforeCompile.bind(material);
+  const key: string = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
+    previous(shader, renderer);
+    shader.uniforms['uBlood'] = { value: colour };
+    shader.uniforms['uHide'] = { value: hide };
+    shader.uniforms['uPatina'] = { value: patina };
+    shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec3 vDread;\nvoid main() {\nvDread = position;');
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vDread;\nuniform vec3 uBlood;\nuniform vec4 uHide;\nuniform vec4 uPatina;\nvoid main() {').replace('#include <normal_fragment_maps>', MARKS);
+  };
+  material.customProgramCacheKey = (): string => key + '-enemy';
+}
+
+export function finishCrest(material: MeshStandardMaterial): void {
+  const previous = material.onBeforeCompile.bind(material);
+  const key: string = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
+    previous(shader, renderer);
+    shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute float ember;\nvarying float vEmber;\nvoid main() {\nvEmber = ember;');
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vEmber;\nvoid main() {').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\ntotalEmissiveRadiance += vEmber * diffuseColor.rgb * ${FINISH.crestLight};`);
+  };
+  material.customProgramCacheKey = (): string => key + '-boss-crest';
+}
