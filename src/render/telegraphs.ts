@@ -175,6 +175,7 @@ function castShape(skill: SkillDef, fallback: Color, path: number, owner: number
     const radius: number = delivery.type === 'nova' ? delivery.radius : delivery.reach;
     const arc: number = delivery.type === 'nova' ? Math.PI * 2 : delivery.arcDegrees * Math.PI / 180;
     const countdown: GroundLight = createGroundLight(new Color(finish.echo), { kind: 'round', radius, inner: 0, arc }, TELEGRAPHS.countdown);
+    if (SKILL_FINISHES.get(skill.id)?.hourMarks === true) countdown.mesh.material.defines['HOUR_MARKS'] = 1;
     countdown.mesh.rotation.z = Math.PI;
     overOwnEffects(countdown);
     shape.object.add(countdown.mesh);

@@ -11,6 +11,7 @@ interface RigFinish {
 interface SkillFinish {
   readonly id: string;
   readonly outline: boolean;
+  readonly hourMarks: boolean;
   readonly clockHand: boolean;
 }
 
@@ -27,6 +28,7 @@ function skillFinish(value: unknown, where: string): SkillFinish {
   const source = fields(value, where);
   return {
     id: text(source, 'id', where),
+    hourMarks: source['hourMarks'] !== undefined && flag(source, 'hourMarks', where),
     outline: source['outline'] !== undefined && flag(source, 'outline', where),
     clockHand: source['clockHand'] !== undefined && flag(source, 'clockHand', where),
   };

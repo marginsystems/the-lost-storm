@@ -62,7 +62,8 @@
       "width": 48,
       "depth": 44,
       "texel": 0.5,
-      "fingerprint": "e747f3bb8d71ee29"
+      "fingerprint": "e747f3bb8d71ee29",
+      "directions": true
     },
     "lampbreak_road": {
       "x": 0,

@@ -900,6 +900,7 @@ node tools/bake-zone-light.ts --stale
 | `public/textures/light-bakes/hall_of_time.webp` | hall_of_time | 160 x 120 | 7 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/hideout.webp` | hideout | 112 x 88 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/holding_vault.webp` | holding_vault | 186 x 222 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/keepers_gate-direction.webp` | keepers_gate | 96 x 88 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/keepers_gate.webp` | keepers_gate | 96 x 88 | 4 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/lampbreak_road.webp` | lampbreak_road | 192 x 228 | 7 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/lava_depths.webp` | lava_depths | 800 x 800 | 59 KB | Baked by `tools/bake-zone-light.ts` | MIT |
