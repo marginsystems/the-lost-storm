@@ -417,10 +417,16 @@ The Crawler goes from 4,368 to 4,264 triangles. The Shade goes from 3,192 to 2,3
 | `public/models/weapons/flamberge.glb` | "Zweihander" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Siesta | CC BY 4.0 |
 | `public/models/weapons/black_longsword.glb` | "Damascus Longsword (game ready asset)" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Aparicio Silva 3D | CC BY 4.0 |
 
-Rebuild with:
+The armory pass adds original metalwork, inlays and bindings to the models above except the two mauls and the flanged mace. Each finished GLB stores the additions in a single vertex-coloured primitive named by its material, `smith_inlay`. Existing texture credits and licences still apply. The tower shield has a reinforced face, the axes have curved cutting edges and the crossbows carry matching limb fittings.
+
+The recipes below build the base meshes. Before rebuilding, save the finished GLB separately. Import the saved GLB with mesh quantization decoded. Transfer the `smith_inlay` primitive with its material to the rebuilt mesh, preserving world coordinates relative to the grip before final compression. Check the fit again if the base silhouette or grip has changed.
+
+Stage Blender exports in a temporary directory. The builder always writes the full set. Select only the base you need from the staged files and leave the finished mauls and mace in the game directory untouched.
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --python blender/build_weapons.py -- "$PWD/public/models/weapons"
+stage="$(mktemp -d)" || exit 1
+/Applications/Blender.app/Contents/MacOS/Blender -b --python blender/build_weapons.py -- "$stage"
+find "$stage" -name '*.glb' ! -name war_maul.glb ! -name quarry_maul.glb ! -name flanged_mace.glb
 ```
 
 Build the modelled weapons from the Sketchfab sources in Sources, saved as glb files in one folder outside this repository under the names in `tools/weapons.json` (a source offered only as a zipped glTF is read and written once as glb by gltf-transform):
