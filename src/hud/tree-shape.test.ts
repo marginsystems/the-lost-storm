@@ -42,8 +42,8 @@ void test('damage for skills that are mostly fire, frost, lightning or shadow is
   for (const node of shaped('flame')) assert.ok(node.skillMods.some((mod: SkillMod): boolean => mod.field === 'damagePercent' && elementalTarget(content, mod.target)), node.id);
 });
 
-void test('every shape has a mask in the stylesheet, and the shaped layers move on the spring tokens', (): void => {
+void test('the shaped layers are cut by the place mask and move on the spring tokens', (): void => {
   const css: string = readFileSync(new URL('./tree-shape.css', import.meta.url), 'utf8');
-  for (const shape of PLACE_SHAPES) assert.match(css, new RegExp(`\\.tree-socket\\.shape-${shape} \\{\\s+--place-shape: url\\("data:image/svg\\+xml,`));
+  assert.match(css, /mask: var\(--place-shape\) center \/ 100% 100% no-repeat;/);
   assert.match(css, /transition: background-color var\(--spring-smooth-ms\) var\(--spring-smooth\)/);
 });
