@@ -1,3 +1,4 @@
+import { finishArmour } from './armour-finish.ts';
 import type { AnimationClip, Material, Matrix4, Object3D, Texture, WebGLRenderTarget } from 'three';
 import { ACESFilmicToneMapping, Box3, BufferAttribute, BufferGeometry, Color, InterleavedBufferAttribute, DirectionalLight, Group, Mesh, MeshStandardMaterial, OrthographicCamera, PMREMGenerator, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -203,7 +204,9 @@ function dressed(wearable: LoadedWearable, skinTint: string, made: Made): Group 
   for (const piece of wearable.pieces) {
     if (!(piece.material instanceof MeshStandardMaterial)) continue;
     cuff ??= side(piece.geometry);
-    turned.add(new Mesh(piece.geometry, tinted(piece.material, wearable.def.tint, made)));
+    const material: MeshStandardMaterial = tinted(piece.material, wearable.def.tint, made);
+    finishArmour(material, piece.geometry, wearable);
+    turned.add(new Mesh(piece.geometry, material));
   }
   if (cuff !== null) {
     const cut: number = cuff.outer - (cuff.outer - cuff.inner) * THUMBNAIL.gloveUnder;

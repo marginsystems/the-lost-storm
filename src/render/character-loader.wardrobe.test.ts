@@ -1,3 +1,4 @@
+import { finishOf } from './armour-finish.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Material } from 'three';
@@ -52,7 +53,8 @@ void test('both heroes keep a complete opaque outfit through delayed, repeated a
     const library: CharacterLibrary = { rigs: new Map([[def.id, loaded]]), wearables: new Map(), attachments: new Map() };
     const load = (id: string, colour: number): void => {
       const source: SkinnedMesh = skin(new Group(), id, colour);
-      const piece: LoadedWearable = { def: must(CONTENT.wearables.get(id), id), frame: def.frame, model: id, drawn: [source], pieces: [source], iconWith: [] };
+      const wearable = must(CONTENT.wearables.get(id), id);
+      const piece: LoadedWearable = { def: wearable, finish: finishOf(CONTENT, wearable), frame: def.frame, model: id, drawn: [source], pieces: [source], iconWith: [] };
       library.wearables.set(wearKey(def.frame, id), piece);
     };
     for (const id of starter.wearables) load(id, COLOURS.first);
@@ -96,6 +98,18 @@ void test('both heroes keep a complete opaque outfit through delayed, repeated a
     assert.ok(shown().every((material: MeshStandardMaterial): boolean => material.opacity === 0.4 && material.transparent && !material.depthWrite), hero);
     actor.setFade(1);
     check(equipped.wearables.length, false);
+    if (hero === 'man') {
+      const shared = instantiateRig(loaded, library, HEADLESS_LOOK, 'pieces', true);
+      shared.setWear(equipped.wearables, []);
+      const finished = (): MeshStandardMaterial[] => pieces(shared.root).filter((material: MeshStandardMaterial): boolean => material.customProgramCacheKey().includes('armour-inlay'));
+      const active = finished();
+      assert.ok(active.length >= 2);
+      shared.stepWear(FRAME_TIME);
+      assert.ok(shared.sharedLook());
+      assert.equal(finished().length, active.length);
+      assert.notEqual(finished()[0], active[0]);
+      shared.dispose();
+    }
     actor.dispose();
   }
 });

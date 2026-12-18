@@ -1,3 +1,4 @@
+import { finishArmour } from './armour-finish.ts';
 import type { BufferGeometry, Object3D } from 'three';
 import { Box3, BufferAttribute, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, Vector3 } from 'three';
 import type { Content, GroundKeep, GroundLook, ItemBaseDef, RigDef } from '../../sim/content/types.ts';
@@ -82,6 +83,7 @@ function wornModel(worn: LoadedWearable, keep: GroundKeep): Group {
     if (material === null) continue;
     piece.updateWorldMatrix(true, false);
     const placed: BufferGeometry = piece.geometry.clone().applyMatrix4(piece.matrixWorld);
+    finishArmour(material, placed, worn);
     const mesh: Mesh = new Mesh(keptHalf(placed, keep), material);
     mesh.castShadow = true;
     group.add(mesh);

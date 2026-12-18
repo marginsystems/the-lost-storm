@@ -5256,11 +5256,11 @@
       "minLevel": 1,
       "visual": null,
       "wear": [
-        "strider_boots"
+        "legend_strider_boots"
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_strider_boots"
+          "mage_legend_strider_boots"
         ]
       },
       "implicit": [
@@ -5357,7 +5357,7 @@
       "minLevel": 1,
       "visual": null,
       "wear": [
-        "leather_bracers"
+        "legend_leather_bracers"
       ],
       "wearByRig": {
         "hero_mage": [
@@ -5429,7 +5429,7 @@
       "minLevel": 1,
       "visual": null,
       "wear": [
-        "warden_breeches"
+        "legend_warden_breeches"
       ],
       "wearByRig": {
         "hero_mage": [
@@ -5497,11 +5497,11 @@
       "minLevel": 1,
       "visual": null,
       "wear": [
-        "tidestone_charm"
+        "legend_tidestone_charm"
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_tidestone_charm"
+          "mage_legend_tidestone_charm"
         ]
       },
       "implicit": [
@@ -5704,12 +5704,14 @@
       "minLevel": 6,
       "visual": null,
       "wear": [
-        "traveller_coat"
+        "legend_traveller_coat"
       ],
       "wearByRig": {
         "hero_mage": [
           "mage_longsight_coat"
-        ]
+        ],
+        "hero_wight_man": ["legend_traveller_coat_closed"],
+        "hero_wight_woman": ["legend_traveller_coat_closed"]
       },
       "implicit": [
         {
@@ -5768,11 +5770,11 @@
       "minLevel": 6,
       "visual": null,
       "wear": [
-        "leather_boots"
+        "legend_leather_boots"
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_stormrunner_boots"
+          "mage_legend_stormrunner_boots"
         ]
       },
       "implicit": [
@@ -5971,7 +5973,7 @@
       "minLevel": 6,
       "visual": null,
       "wear": [
-        "blackened_plate"
+        "legend_blackened_plate"
       ],
       "wearByRig": {
         "hero_mage": [
@@ -6041,11 +6043,11 @@
       "minLevel": 6,
       "visual": null,
       "wear": [
-        "storm_idol"
+        "legend_storm_idol"
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_storm_idol"
+          "mage_legend_storm_idol"
         ]
       },
       "implicit": [
@@ -6300,7 +6302,7 @@
       "minLevel": 38,
       "visual": null,
       "wear": [
-        "warden_boots"
+        "legend_warden_boots"
       ],
       "wearByRig": {
         "hero_mage": [
@@ -6600,7 +6602,7 @@
       "minLevel": 41,
       "visual": null,
       "wear": [
-        "warden_gloves"
+        "legend_warden_gloves"
       ],
       "wearByRig": {
         "hero_mage": [
@@ -6747,7 +6749,7 @@
       "minLevel": 42,
       "visual": null,
       "wear": [
-        "keeper_loupe"
+        "legend_keeper_loupe"
       ],
       "wearByRig": {
         "hero_mage": [
@@ -6808,11 +6810,11 @@
       "minLevel": 60,
       "visual": null,
       "wear": [
-        "gilded_token"
+        "legend_gilded_token"
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_gilded_token"
+          "mage_legend_gilded_token"
         ]
       },
       "implicit": [

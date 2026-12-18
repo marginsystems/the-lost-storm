@@ -40,7 +40,8 @@ void test('the early chest and boot pairings select their own artwork and still 
 void test('later equipment sharing the original armor retains its visual definitions', (): void => {
   assert.deepEqual(CONTENT.itemBases.get('cairnheart_plate')?.wear, ['stormwarden_hauberk']);
   assert.deepEqual(CONTENT.itemBases.get('stormrunner_boots')?.wear, ['leather_boots']);
-  assert.deepEqual(CONTENT.itemBases.get('millrun_boots')?.wear, ['warden_boots']);
+  assert.deepEqual(CONTENT.itemBases.get('millrun_boots')?.wear, ['legend_warden_boots']);
+  assert.deepEqual(CONTENT.wearables.get('legend_warden_boots')?.pieces, CONTENT.wearables.get('warden_boots')?.pieces);
 });
 
 void test('the early plates leave the shoulders clear while shared armor keeps its original pauldron', (): void => {
@@ -75,8 +76,10 @@ void test('early pants and gloves wear and picture their own pieces on both body
 
 void test('wearable variants leave the original pants and gloves on other items and world characters', (): void => {
   assert.deepEqual(CONTENT.itemBases.get('nightjar_gloves')?.wear, ['tanned_gloves']);
-  assert.deepEqual(CONTENT.itemBases.get('gyre_stitched_breeches')?.wear, ['warden_breeches']);
-  assert.deepEqual(CONTENT.itemBases.get('glassweave_gloves')?.wear, ['warden_gloves']);
+  assert.deepEqual(CONTENT.itemBases.get('gyre_stitched_breeches')?.wear, ['legend_warden_breeches']);
+  assert.deepEqual(CONTENT.wearables.get('legend_warden_breeches')?.pieces, CONTENT.wearables.get('warden_breeches')?.pieces);
+  assert.deepEqual(CONTENT.itemBases.get('glassweave_gloves')?.wear, ['legend_warden_gloves']);
+  assert.deepEqual(CONTENT.wearables.get('legend_warden_gloves')?.pieces, CONTENT.wearables.get('warden_gloves')?.pieces);
   const lookout = must(CONTENT.npcs.get('warden_lookout'), 'warden lookout');
   assert.ok(lookout.wear.includes('warden_breeches') && lookout.wear.includes('warden_gloves'));
   assert.ok([...CONTENT.moments.defs.values()].some((moment: MomentDef): boolean => moment.echoes.some((echo: MomentEcho): boolean => echo.look?.wear.includes('rough_breeches') === true)));

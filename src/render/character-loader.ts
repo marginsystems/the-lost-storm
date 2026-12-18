@@ -1,3 +1,4 @@
+import { finishArmour } from './armour-finish.ts';
 import { RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { Bone, BufferGeometry, IUniform, Material, Object3D, Quaternion } from 'three';
 import { AnimationMixer, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PropertyBinding, SkinnedMesh } from 'three';
@@ -193,16 +194,31 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
   return material;
 }
 
-function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, rests: RestLooks | null, wearable?: WearableDef, appearance?: AppearanceMaterials): MeshStandardMaterial[] {
+interface WornSurface {
+  readonly wearable: LoadedWearable;
+  readonly geometry: BufferGeometry;
+  readonly index: number;
+}
+
+function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, rests: RestLooks | null, surface?: WornSurface, appearance?: AppearanceMaterials): MeshStandardMaterial[] {
+  const wearable: WearableDef | undefined = surface?.wearable.def;
   const list: readonly unknown[] = Array.isArray(source) ? source : [source];
   const cloned: MeshStandardMaterial[] = [];
   for (const entry of list) {
     if (!(entry instanceof MeshStandardMaterial)) continue;
     const accent: WearAccent | undefined = look.ghost === null ? wearAccentFor(wearable, entry.name) : undefined;
-    const material: MeshStandardMaterial = flashOne(entry, look, glow, wakeLamps, skinTint, accent, appearance);
+    const make = (light: RigGlow): MeshStandardMaterial => {
+      const result: MeshStandardMaterial = flashOne(entry, look, light, wakeLamps, skinTint, accent, appearance);
+      if (surface !== undefined) finishArmour(result, surface.geometry, surface.wearable);
+      return result;
+    };
+    const material: MeshStandardMaterial = make(glow);
     appearance?.add(material, wearable?.region);
-    const accentKey: string = accent === undefined ? '' : (wearable?.id ?? '');
-    if (rests !== null && look.ghost === null) rests.set(material, restLook(entry, `flash|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${accentKey}`, (): MeshStandardMaterial => flashOne(entry, look, REST_GLOW, wakeLamps, skinTint, accent)));
+    if (rests !== null && look.ghost === null) {
+      const piece: string = surface === undefined ? '' : `${surface.wearable.frame}|${surface.wearable.def.id}|${surface.index}`;
+      const key: string = `flash|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${piece}`;
+      rests.set(material, restLook(entry, key, (): MeshStandardMaterial => make(REST_GLOW)));
+    }
     cloned.push(material);
   }
   return cloned;
@@ -402,9 +418,10 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     const piece: WornPiece = { meshes: [], materials: [], coversHair: wearable.def.covers.includes('hair') };
     wearable.drawn.forEach((source: SkinnedMesh, index: number): void => {
       const geometry: BufferGeometry | undefined = fitted[index];
-      const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: wearable.def.tint, glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests, wearable.def, appearance);
+      if (geometry === undefined) return;
+      const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: wearable.def.tint, glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests, { wearable, geometry, index }, appearance);
       const first: MeshStandardMaterial | undefined = cloned[0];
-      if (geometry === undefined || first === undefined) return;
+      if (first === undefined) return;
       const mesh: SkinnedMesh = new SkinnedMesh(geometry, cloned.length === 1 ? first : cloned);
       mesh.castShadow = true;
       mesh.frustumCulled = false;
