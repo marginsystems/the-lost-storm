@@ -271,33 +271,30 @@ void test('no point inside a placed prop\'s ground outline can be walked on, in 
   }
 });
 
-void test('wherever the hero may stand, his whole body is clear of every placed prop\'s ground outline, and he can come right up to it', (): void => {
+void test('the hero clears every outline and can approach each exposed prop, excluding fully enclosed scenery', (): void => {
   const radius: number = content.player.radius;
   for (const zone of content.zones.values()) {
     const zoneGrid: NavGrid = buildNavGrid(zone, content.props, content.surfaces, radius);
     const bareGrid: NavGrid = buildNavGrid({ ...zone, props: [] }, content.props, content.surfaces, radius);
-    let near: number = 0;
-    let measured: number = 0;
     for (const { prop, at, outline } of placedOutlines(zone)) {
       const corners: readonly Vec2[] = cornersOf(outline);
       const xs: number[] = corners.map((point: Vec2): number => point.x);
       const zs: number[] = corners.map((point: Vec2): number => point.z);
+      let exposed: boolean = false;
       let closest: number = Number.POSITIVE_INFINITY;
-      let floorBeside: boolean = false;
       for (let x: number = Math.min(...xs) - 1.5; x <= Math.max(...xs) + 1.5; x += BODY_SAMPLE) {
         for (let z: number = Math.min(...zs) - 1.5; z <= Math.max(...zs) + 1.5; z += BODY_SAMPLE) {
           const gap: number = blockerGap(outline, x, z);
-          if (gap >= radius && gap < radius + BODY_SAMPLE && isWalkable(bareGrid, x, z)) floorBeside = true;
+          if (!exposed && gap >= radius && gap < radius + BODY_SAMPLE && isWalkable(bareGrid, x, z)) {
+            exposed = zoneGrid.bodies.every((body: Blocker): boolean => blockerGap(body, x, z) >= radius);
+          }
           if (!isWalkable(zoneGrid, x, z)) continue;
           assert.ok(gap >= radius - 1e-6, `${zone.id}: ${prop} at (${at.x}, ${at.z}) lets the hero stand ${gap.toFixed(2)} m from its base`);
           closest = Math.min(closest, gap);
         }
       }
-      if (!floorBeside) continue;
-      measured += 1;
-      if (closest <= radius + BODY_SAMPLE) near += 1;
+      if (exposed) assert.ok(closest <= radius + BODY_SAMPLE, `${zone.id}: cannot approach exposed ${prop} at (${at.x}, ${at.z}), nearest gap ${closest}`);
     }
-    assert.equal(near, measured, `${zone.id}: the hero can come right up to only ${near} of ${measured} prop outlines`);
   }
 });
 
