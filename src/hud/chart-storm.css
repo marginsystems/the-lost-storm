@@ -67,6 +67,16 @@
 }
 
 .tree-socket.ability::before {
-  inset: -6px;
-  background: radial-gradient(circle, rgba(4, 6, 10, 0.9) 48%, rgba(4, 6, 10, 0.55) 62%, rgba(4, 6, 10, 0) 76%);
+  inset: calc(var(--ability-rim) * -1);
+  border-radius: 9px;
+  background: rgba(4, 6, 10, 0.9);
+  box-shadow: 0 0 5px 3px rgba(4, 6, 10, 0.7);
+}
+
+.tree-socket.keystone::before {
+  inset: 3px;
+  border-radius: 3px;
+  transform: rotate(45deg);
+  background: rgba(4, 6, 10, 0.88);
+  box-shadow: 0 0 5px 3px rgba(4, 6, 10, 0.7);
 }

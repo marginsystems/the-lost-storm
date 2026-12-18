@@ -422,3 +422,35 @@
     transition: none;
   }
 }
+
+@media (max-width: 860px) {
+  .tree-stage-wrap {
+    min-height: 0;
+    height: clamp(240px, 56svh, 470px);
+  }
+
+  .tree-zoom-bar button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 560px) {
+  .tree-controls-left,
+  .tree-controls-right {
+    width: 100%;
+  }
+
+  .tree-controls-right {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tree-controls-right .heroes-btn {
+    padding-inline: 6px;
+  }
+
+  .tree-controls-right [hidden] ~ .heroes-btn:last-child {
+    grid-column: 1 / -1;
+  }
+}

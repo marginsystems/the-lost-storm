@@ -1,24 +1,3 @@
-html:root {
-  --site-bg: #1c1418;
-  --site-bg-deep: #130e10;
-  --site-surface: #2c2022;
-  --site-surface-hi: #412e30;
-  --site-muted: #e0cfc2;
-  --site-faint: #c7b1a7;
-  --site-accent: #ffca79;
-  --site-accent-hi: #ffe2a4;
-  --site-border: #f8cab42b;
-  --site-border-strong: #f8cab459;
-}
-
-.site-nav::before {
-  background: linear-gradient(#180f13fa, #180f13d9 68%, transparent);
-}
-
-.site-nav-links .site-nav-link {
-  color: #fff4de;
-}
-
 .dawn,
 .dawn::after,
 .dawn img {
@@ -109,7 +88,7 @@ html:root {
 
 .hero .play,
 .alpha .play {
-  background: linear-gradient(#ffe6a2, #ffb451);
+  background: var(--site-gold);
   color: #351a09;
   border: 1px solid #ffe3a0;
   border-radius: 5px;

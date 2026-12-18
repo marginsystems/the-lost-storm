@@ -2,15 +2,15 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 14px;
-  margin-bottom: 24px;
+  margin-bottom: 0;
   align-items: start;
 }
 
 .notices details {
-  border-block: 1px solid var(--site-accent-line);
+  border-radius: var(--r-md);
   padding: 0 18px;
-  background: linear-gradient(110deg, #203345ed, #0b151edb);
-  color: var(--site-muted);
+  background: linear-gradient(115deg, #ffefd0, #f3d5b0);
+  color: #54342c;
   font-size: 17px;
   line-height: 1.5;
 }
@@ -20,11 +20,21 @@
 }
 
 .notices summary {
-  color: var(--site-accent);
+  color: #442328;
   padding-block: 14px;
   font-size: 19px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.notices details a {
+  color: #80311b;
+  font-weight: 700;
+}
+
+.notices details :is(summary, a):focus-visible {
+  outline-color: #80311b;
+  outline-offset: 1px;
 }
 
 .notices p {

@@ -1,3 +1,4 @@
+import { SKILL_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { Color, Mesh, Scene } from 'three';
 import type { VfxStyle } from '../../sim/content/vfx-types.ts';
 import { facingOf } from '../../sim/math.ts';
@@ -9,6 +10,7 @@ import { KIT } from './effect-kit.ts';
 import { beatWings, firebirdMesh } from './firebird.ts';
 import type { GhostWaves } from './ghost-wave.ts';
 import type { BurstOptions } from './particles.ts';
+import { quarterHand } from './quarter-hand.ts';
 import { floorUp, glideFloor, liftHere } from './terrain-lift.ts';
 
 export const PROJECTILE_VIEWS = {
@@ -96,11 +98,12 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     const color: Color = tint?.glow ?? colorOf(vfx.color);
     const shape: BoltShape = boltShape(vfx.style, vfx.light);
     const rounded: boolean = vfx.style === 'orb' || vfx.style === 'fire';
-    const mesh: Mesh = vfx.style === 'firebird' ? firebirdMesh() : projectileMesh(rounded ? 'orb' : 'bolt', tint === null ? glow(color, shape.glow) : tintCore(tint.core, shape.glow));
+    const hand: boolean = SKILL_FINISHES.get(projectile.skill.id)?.clockHand === true;
+    const mesh: Mesh = hand ? quarterHand(color) : vfx.style === 'firebird' ? firebirdMesh() : projectileMesh(rounded ? 'orb' : 'bolt', tint === null ? glow(color, shape.glow) : tintCore(tint.core, shape.glow));
     if (vfx.style === 'firebird') {
       mesh.scale.setScalar(PROJECTILE_VIEWS.firebirdScale * shape.girth);
       mesh.rotation.x = PROJECTILE_VIEWS.firebirdPitch;
-    } else {
+    } else if (!hand) {
       mesh.scale.set(mesh.scale.x * shape.girth, mesh.scale.y * shape.girth, mesh.scale.z * shape.length);
     }
     if (tint !== null && !rounded && vfx.style !== 'firebird') mesh.add(orbHalo(tint.glow));
@@ -166,7 +169,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
           const rx: number = projectile.direction.z * side * PROJECTILE_VIEWS.firebirdWingSpan;
           const rz: number = -projectile.direction.x * side * PROJECTILE_VIEWS.firebirdWingSpan;
           spray(projectile.pos.x + rx, flying, projectile.pos.z + rz, view.color, 1, FLIGHT_SPRAY);
-        } else {
+        } else if (SKILL_FINISHES.get(projectile.skill.id)?.clockHand !== true) {
           view.mesh.rotation.z += dt * PROJECTILE_VIEWS.spin;
         }
         if (vfx.trail > 0) kit.carry(projectile.id, projectile.pos.x, flying, projectile.pos.z, projectile.direction.x, projectile.direction.z, view.color, null, vfx.trail, vfx.linger, dt);

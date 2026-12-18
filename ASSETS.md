@@ -185,7 +185,7 @@ The creatures, each a body and its own clips on its own skeleton:
 | `public/models/animations/spider/Spider_Death.glb`, `public/models/animations/spider/Spider_Idle.glb`, `public/models/animations/spider/Spider_Jump.glb`, `public/models/animations/spider/Spider_Walk.glb` | The Spider's clips, one clip per file | `FBX/Spider.fbx` of the Easy Enemy Pack by Quaternius, converted to GLB in Blender and built by the commands below | CC0 1.0 |
 | `public/models/creatures/crawler.glb` | The Crawler body and its skeleton, with no clips and no texture: one flat colour | `limule-final.blend` of Swamp Limule by CDmir, exported to GLB from Blender and built by the commands below with `--flat`, which drops the packed textures | CC0 1.0 |
 | `public/models/animations/crawler/Attack.000.glb`, `public/models/animations/crawler/Forward.glb`, `public/models/animations/crawler/Idle.glb`, `public/models/animations/crawler/OnBack.glb` | The Crawler's clips, one clip per file; the single-pose Idle is held for a second | `limule-final.blend` of Swamp Limule by CDmir, exported to GLB from Blender and built by the commands below | CC0 1.0 |
-| `public/models/creatures/standing_clock.glb` | The Standing Clock body (a tall case clock of dark wood and brass with a pale face, one hand and a pendulum behind an open door frame), its five flat colour materials and its skeleton (root, case, door, pendulum, hood, hand), with no clips | Made for this game: original geometry and clips written by `blender/build_struck_bodies.py` in Blender 4.4, split by the commands below | CC0 1.0 |
+| `public/models/creatures/standing_clock.glb` | The Standing Clock body (a tall case clock of dark wood and brass with a graduated dial, two hands and a pendulum behind an open door frame), its five materials and its skeleton (root, case, door, pendulum, hood, hand), with no clips | Made for this game: original geometry and clips written by `blender/build_struck_bodies.py` in Blender 4.4, split by the commands below | CC0 1.0 |
 | `public/models/animations/standing_clock/Clock_Death.glb`, `public/models/animations/standing_clock/Clock_Hit.glb`, `public/models/animations/standing_clock/Clock_Idle.glb` | The Standing Clock's clips, one clip per file: the pendulum swinging once every 1.6 seconds while the hand ticks, a shudder, and the case cracking and toppling onto its back | Made for this game: written by `blender/build_struck_bodies.py`, split by the commands below | CC0 1.0 |
 | `public/models/creatures/ledger_plinth.glb` | The Ledger Plinth body (a stone plinth with a slanted top and a large open book on it), its six flat colour materials and its skeleton (root, plinth, lectern, book, leaf, page), with no clips | Made for this game: original geometry and clips written by `blender/build_struck_bodies.py` in Blender 4.4, split by the commands below | CC0 1.0 |
 | `public/models/animations/ledger_plinth/Ledger_Death.glb`, `public/models/animations/ledger_plinth/Ledger_Hit.glb`, `public/models/animations/ledger_plinth/Ledger_Idle.glb` | The Ledger Plinth's clips, one clip per file: a page barely stirring, a shudder, and the book slamming shut and sliding off onto the floor while the top cracks | Made for this game: written by `blender/build_struck_bodies.py`, split by the commands below | CC0 1.0 |
@@ -417,10 +417,16 @@ The Crawler goes from 4,368 to 4,264 triangles. The Shade goes from 3,192 to 2,3
 | `public/models/weapons/flamberge.glb` | "Zweihander" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Siesta | CC BY 4.0 |
 | `public/models/weapons/black_longsword.glb` | "Damascus Longsword (game ready asset)" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Aparicio Silva 3D | CC BY 4.0 |
 
-Rebuild with:
+The armory pass adds original metalwork, inlays and bindings to the models above except the two mauls and the flanged mace. Each finished GLB stores the additions in a single vertex-coloured primitive named by its material, `smith_inlay`. Existing texture credits and licences still apply. The tower shield has a reinforced face, the axes have curved cutting edges and the crossbows carry matching limb fittings.
+
+The recipes below build the base meshes. Before rebuilding, save the finished GLB separately. Import the saved GLB with mesh quantization decoded. Transfer the `smith_inlay` primitive with its material to the rebuilt mesh, preserving world coordinates relative to the grip before final compression. Check the fit again if the base silhouette or grip has changed.
+
+Stage Blender exports in a temporary directory. The builder always writes the full set. Select only the base you need from the staged files and leave the finished mauls and mace in the game directory untouched.
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --python blender/build_weapons.py -- "$PWD/public/models/weapons"
+stage="$(mktemp -d)" || exit 1
+/Applications/Blender.app/Contents/MacOS/Blender -b --python blender/build_weapons.py -- "$stage"
+find "$stage" -name '*.glb' ! -name war_maul.glb ! -name quarry_maul.glb ! -name flanged_mace.glb
 ```
 
 Build the modelled weapons from the Sketchfab sources in Sources, saved as glb files in one folder outside this repository under the names in `tools/weapons.json` (a source offered only as a zipped glTF is read and written once as glb by gltf-transform):
@@ -900,6 +906,7 @@ node tools/bake-zone-light.ts --stale
 | `public/textures/light-bakes/lava_depths_2.webp` | lava_depths_2 | 800 x 800 | 55 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/lava_depths_3.webp` | lava_depths_3 | 800 x 800 | 52 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/ledger_court.webp` | ledger_court | 76 x 76 | 2 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/ledger_court-direction.webp` | ledger_court | 76 x 76 | 6 KB | Computed by `tools/bake-zone-light.ts --directions` | MIT |
 | `public/textures/light-bakes/ledger_hall.webp` | ledger_hall | 368 x 368 | 18 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/ledger_hall_2.webp` | ledger_hall_2 | 368 x 368 | 16 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/ledger_hall_3.webp` | ledger_hall_3 | 368 x 368 | 13 KB | Baked by `tools/bake-zone-light.ts` | MIT |

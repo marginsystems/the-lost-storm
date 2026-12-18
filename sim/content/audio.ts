@@ -1,3 +1,5 @@
+import regions from '../../data/regions.json' with { type: 'json' };
+import { regionSources } from './regions.ts';
 import audio from '../../data/audio.json' with { type: 'json' };
 import type { TailwindTier } from './tailwind-types.ts';
 import type { NoticeReason } from '../world/types.ts';
@@ -385,5 +387,11 @@ export function knownIdsOf(content: Content): KnownIds {
 }
 
 export function loadAudio(content: Content): AudioDef {
-  return parseAudio(audio, knownIdsOf(content));
+  const parsed: AudioDef = parseAudio(audio, knownIdsOf(content));
+  const ambience: Map<string, ZoneAmbience> = new Map(parsed.ambience);
+  for (const [zoneId, host] of regionSources(regions)) {
+    const bed: ZoneAmbience | undefined = ambience.get(host);
+    if (bed !== undefined && content.zones.has(zoneId)) ambience.set(zoneId, bed);
+  }
+  return { ...parsed, ambience };
 }

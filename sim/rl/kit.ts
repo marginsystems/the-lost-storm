@@ -4,6 +4,7 @@ import { ContentError, fields, text, textList } from '../content/read.ts';
 import type { Content, ItemBaseDef, ItemSlot, WeaponGroup } from '../content/types.ts';
 import type { RarityDef, WeaponKind } from '../content/item-types.ts';
 import { ITEM_SLOTS } from '../content/types.ts';
+import { coreFamilyPieces } from '../content/power-rules.ts';
 
 export interface KitPiece {
   readonly slot: ItemSlot;
@@ -75,11 +76,10 @@ function armourProblems(content: Content, kit: DuelKit, level: number): string[]
 }
 
 function familyProblems(content: Content, kit: DuelKit): string[] {
-  const bases: ItemBaseDef[] = [...content.itemBases.values()];
   const errors: string[] = [];
   for (const group of content.chart.weaponGroups) {
     const family: string | undefined = kit.families[group.id];
-    const pieces: ItemBaseDef[] = bases.filter((base: ItemBaseDef): boolean => base.power !== null && base.power.family === family);
+    const pieces: readonly ItemBaseDef[] = family === undefined ? [] : coreFamilyPieces(content, family);
     const slots: Set<ItemSlot | null> = new Set(pieces.map((piece: ItemBaseDef): ItemSlot | null => piece.slot));
     if (pieces.length !== 3 || slots.size !== 3 || slots.has(null)) errors.push(`the duel family for ${group.name} needs three distinct equipment slots`);
     if (pieces.some((piece: ItemBaseDef): boolean => piece.slot === 'weapon' && weaponGroupOf(content, piece)?.id !== group.id)) errors.push(`the duel family weapon does not belong to ${group.name}`);

@@ -88,10 +88,7 @@ h3 {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 24px 36px;
   align-items: center;
-  padding: clamp(24px, 3vw, 36px);
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--panel);
+  padding-block: 8px;
 }
 
 .support-kicker {
@@ -142,7 +139,9 @@ h3 {
   padding: 20px 24px;
   border-radius: var(--r-md);
   border: 1px solid rgba(232, 171, 127, 0.34);
-  background: rgba(14, 11, 10, 0.72);
+  background: linear-gradient(115deg, #ffefd0, #f3d5b0);
+  --site-accent-hi: #702f19;
+  --muted: #54342c;
   text-align: center;
 }
 

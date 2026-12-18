@@ -14,12 +14,18 @@
       "title": "Fresh from the smith",
       "text": "Mauls have stepped striking faces and a maker's mark. The Flanged Mace has sharper ridges and a wrapped grip.",
       "image": null
+    },
+    {
+      "title": "Gold and mist",
+      "text": "Golden ribbons circle you while Hearth Aura burns and rise when you level up. Pale mist trails you only while Held Breath is active.",
+      "image": null
     }
   ],
   "sections": [
     {
       "heading": "New",
       "lines": [
+        "Trees frame the paths through the Hideout, the Hall of Time, the Last Gate and the first two levels of the Stilled Reach.",
         "Both heroes can wave, bow, dance, salute and cheer.",
         "The Mage has slimmer heels, new outfit details and hair that follows her turns.",
         "The male hero has a new finish on his hair and face, with bronze trim on his starter bracers and boots."

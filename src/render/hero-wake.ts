@@ -10,9 +10,8 @@ const WAKE = {
   gold: 0xffbd54,
   mist: 0x93d5ee,
   ascent: 2.25,
-  cast: 0.72,
+  sustain: 0.66,
   pulseRise: 8,
-  castPulseScale: 0.57,
   follow: 5,
   trail: 1.65,
   snap: 5,
@@ -96,7 +95,6 @@ void main() {
 
 export interface HeroWake {
   ascend(): void;
-  cast(color: Color): void;
   clear(): void;
   update(dt: number, world: World): void;
 }
@@ -104,10 +102,9 @@ export interface HeroWake {
 export function createHeroWake(parent: Object3D): HeroWake {
   const clock = { value: 0 };
   const pulse = { value: 0 };
-  const tint: Color = new Color();
   const trail: Vector2 = new Vector2();
   const material: ShaderMaterial = new ShaderMaterial({
-    uniforms: { clock, pulse, trail: { value: trail }, tint: { value: tint }, mist: { value: new Color(WAKE.mist) } },
+    uniforms: { clock, pulse, trail: { value: trail }, tint: { value: new Color(WAKE.gold) }, mist: { value: new Color(WAKE.mist) } },
     vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, transparent: true, depthWrite: false, blending: AdditiveBlending,
   });
   material.forceSinglePass = true;
@@ -117,7 +114,6 @@ export function createHeroWake(parent: Object3D): HeroWake {
   mesh.renderOrder = WAKE.order;
   parent.add(mesh);
   let remaining: number = 0;
-  let duration: number = 0;
   function clear(): void {
     mesh.visible = false;
     remaining = 0;
@@ -126,21 +122,26 @@ export function createHeroWake(parent: Object3D): HeroWake {
   return {
     clear,
     ascend(): void {
-      tint.setHex(WAKE.gold);
-      duration = WAKE.ascent;
-      remaining = duration;
-    },
-    cast(color: Color): void {
-      if (remaining > 0 && duration === WAKE.ascent) return;
-      tint.copy(color);
-      duration = WAKE.cast;
-      remaining = duration;
+      remaining = WAKE.ascent;
     },
     update(dt: number, world: World): void {
       if (!world.player.alive) {
         clear();
         return;
       }
+      remaining = Math.max(0, remaining - dt);
+      let hearth: boolean = false;
+      let mist: boolean = false;
+      for (const area of world.areas) {
+        if (area.ownerId !== world.player.id || area.timeLeft <= 0) continue;
+        if (area.skill.id === 'hearth_aura') hearth = true;
+        if (area.skill.id === 'held_breath') mist = true;
+      }
+      if (!hearth && !mist && remaining === 0) {
+        clear();
+        return;
+      }
+      mesh.count = mist ? WAKE.strands + WAKE.clouds : WAKE.strands;
       const { x, z } = world.player.pos;
       if (mesh.visible) {
         const dx: number = mesh.position.x - x;
@@ -151,9 +152,9 @@ export function createHeroWake(parent: Object3D): HeroWake {
       mesh.visible = true;
       mesh.position.set(x, floorUp(x, 0, z), z);
       clock.value += dt;
-      remaining = Math.max(0, remaining - dt);
-      const age: number = remaining > 0 ? 1 - remaining / duration : 1;
-      pulse.value = Math.min(1, age * WAKE.pulseRise) * (1 - age * age) * (duration === WAKE.ascent ? 1 : WAKE.castPulseScale);
+      const age: number = 1 - remaining / WAKE.ascent;
+      const ascent: number = Math.min(1, age * WAKE.pulseRise) * (1 - age * age);
+      pulse.value = Math.max(ascent, hearth ? WAKE.sustain : 0);
     },
   };
 }

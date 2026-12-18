@@ -86,7 +86,7 @@ export const CRAZYGAMES: PortalTarget = {
   outDir: 'dist-crazygames',
   zip: 'the-lost-storm-crazygames.zip',
   sealed: true,
-  leftOut: ['landing/', 'textures/', 'models/characters/dawn-mage.glb', 'models/wear/mage/', 'models/animations/combat.glb', 'models/animations/humanoid.glb'],
+  leftOut: ['landing/', 'textures/', 'models/animations/mage/', 'models/cave/pot_clay.glb', 'models/cave/urn_white.glb', 'models/characters/dawn-mage.glb', 'models/wear/mage/', 'models/animations/combat.glb', 'models/animations/humanoid.glb'],
   keptIn: ['textures/half/', 'textures/light-bakes/'],
   swaps: {
     ...GAMEPIX.swaps,
@@ -126,6 +126,7 @@ export const OFFLINE: PortalTarget = {
   sealed: false,
   leftOut: ['landing/'],
   swaps: {
+    'src/three-kit/bounce-light/worker-launch.ts': 'src/three-kit/bounce-light/worker-launch-offline.ts',
     'src/porter-worker-launch.ts': 'src/porter-worker-launch-offline.ts',
     'src/render/asset-url.ts': 'src/render/asset-url-offline.ts',
   },

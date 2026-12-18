@@ -128,18 +128,11 @@ function shareOf(list: MorphShare[], influences: number[], index: number): Morph
   return made;
 }
 
-function weightOn(skinIndex: Attribute, skinWeight: Attribute, vertex: number, joint: number): number {
-  let weight: number = 0;
-  if (skinIndex.getX(vertex) === joint) weight += skinWeight.getX(vertex);
-  if (skinIndex.getY(vertex) === joint) weight += skinWeight.getY(vertex);
-  if (skinIndex.getZ(vertex) === joint) weight += skinWeight.getZ(vertex);
-  if (skinIndex.getW(vertex) === joint) weight += skinWeight.getW(vertex);
-  return weight;
-}
+const SKIN_SLOTS: number = 4;
 
-function gatherCloth(meshes: readonly SkinnedMesh[], bones: readonly Bone[], hem: Bone): Map<Bone, Gather> {
+function gatherCloth(meshes: readonly SkinnedMesh[], bones: readonly Bone[], hems: ReadonlySet<Bone>): Map<Bone, Gather> {
   const gathers: Map<Bone, Gather> = new Map<Bone, Gather>();
-  for (const bone of bones) gathers.set(bone, { weight: 0, sum: new Vector3(), morphs: [], samples: bone === hem ? [] : null });
+  for (const bone of bones) if (!gathers.has(bone)) gathers.set(bone, { weight: 0, sum: new Vector3(), morphs: [], samples: hems.has(bone) ? [] : null });
   for (const mesh of meshes) {
     const geometry = mesh.geometry;
     if (!geometry.hasAttribute('position') || !geometry.hasAttribute('skinIndex') || !geometry.hasAttribute('skinWeight')) continue;
@@ -155,10 +148,28 @@ function gatherCloth(meshes: readonly SkinnedMesh[], bones: readonly Bone[], hem
       if (joint >= 0) joints.push({ joint, gather });
     }
     if (joints.length === 0) continue;
+    const orderOf: Int32Array = new Int32Array(mesh.skeleton.bones.length).fill(-1);
+    joints.forEach(({ joint }: { readonly joint: number }, order: number): void => {
+      if (orderOf[joint] === -1) orderOf[joint] = order;
+    });
+    const summed: Float64Array = new Float64Array(joints.length);
+    const touched: number[] = [];
     for (let vertex: number = 0; vertex < position.count; vertex += 1) {
-      for (const { joint, gather } of joints) {
-        const weight: number = weightOn(skinIndex, skinWeight, vertex, joint);
-        if (weight <= 0) continue;
+      touched.length = 0;
+      for (let slot: number = 0; slot < SKIN_SLOTS; slot += 1) {
+        const order: number = orderOf[skinIndex.getComponent(vertex, slot)] ?? -1;
+        if (order < 0) continue;
+        if (!touched.includes(order)) {
+          touched.push(order);
+          summed[order] = 0;
+        }
+        summed[order] = (summed[order] ?? 0) + skinWeight.getComponent(vertex, slot);
+      }
+      if (touched.length > 1) touched.sort((left: number, right: number): number => left - right);
+      for (const order of touched) {
+        const gather: Gather | undefined = joints[order]?.gather;
+        const weight: number = summed[order] ?? 0;
+        if (gather === undefined || weight <= 0) continue;
         const point: Vector3 = new Vector3(position.getX(vertex), position.getY(vertex), position.getZ(vertex)).applyMatrix4(mesh.bindMatrix);
         gather.weight += weight;
         gather.sum.addScaledVector(point, weight);
@@ -226,16 +237,19 @@ function bindInverse(meshes: readonly SkinnedMesh[], bone: Bone): Matrix4 | null
   return null;
 }
 
-function buildChain(model: Object3D, meshes: readonly SkinnedMesh[], def: RigChain, order: number, colliders: number): ChainState | null {
+function chainBones(model: Object3D, def: RigChain): Bone[] | null {
   const bones: Bone[] = [];
   for (const name of def.bones) {
     const bone: Bone | null = namedBone(model, name);
     if (bone === null) return null;
     bones.push(bone);
   }
+  return bones.length === 0 ? null : bones;
+}
+
+function buildChain(meshes: readonly SkinnedMesh[], def: RigChain, bones: readonly Bone[], gathers: ReadonlyMap<Bone, Gather>, order: number, colliders: number): ChainState | null {
   const hem: Bone | undefined = bones[bones.length - 1];
   if (hem === undefined) return null;
-  const gathers: Map<Bone, Gather> = gatherCloth(meshes, bones, hem);
   const links: Link[] = [];
   const upstream: Vector3 = new Vector3();
   for (const [index, bone] of bones.entries()) {
@@ -468,7 +482,16 @@ export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?
     const skipped: SkinnedMesh | null = skip?.() ?? null;
     const meshes: SkinnedMesh[] = skinnedMeshes(model).filter((mesh: SkinnedMesh): boolean => mesh !== skipped);
     capsules = dynamics.colliders.map((def: RigCollider): Capsule | null => buildCapsule(model, def)).filter((capsule: Capsule | null): capsule is Capsule => capsule !== null);
-    return dynamics.chains.map((def: RigChain, order: number): ChainState | null => buildChain(model, meshes, def, order, capsules.length)).filter((chain: ChainState | null): chain is ChainState => chain !== null);
+    const found: (Bone[] | null)[] = dynamics.chains.map((def: RigChain): Bone[] | null => chainBones(model, def));
+    const resolved: Bone[][] = found.filter((bones: Bone[] | null): bones is Bone[] => bones !== null);
+    const hems: Set<Bone> = new Set<Bone>(resolved.map((bones: Bone[]): Bone | undefined => bones[bones.length - 1]).filter((bone: Bone | undefined): bone is Bone => bone !== undefined));
+    const gathers: Map<Bone, Gather> = gatherCloth(meshes, resolved.flat(), hems);
+    return dynamics.chains
+      .map((def: RigChain, order: number): ChainState | null => {
+        const bones: Bone[] | null = found[order] ?? null;
+        return bones === null ? null : buildChain(meshes, def, bones, gathers, order, capsules.length);
+      })
+      .filter((chain: ChainState | null): chain is ChainState => chain !== null);
   };
   const restore = (): void => {
     if (chains === null) return;

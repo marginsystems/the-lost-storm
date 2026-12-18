@@ -1,3 +1,4 @@
+import { SKILL_FINISHES } from '../../sim/content/encounter-looks.ts';
 import { Color } from 'three';
 import type { Object3D } from 'three';
 import type { SkillDef } from '../../sim/content/types.ts';
@@ -34,6 +35,8 @@ export const TELEGRAPHS = {
   fieldBreatheRate: 1.4,
   fieldSettle: 0.5,
   order: 11,
+  outlinedEdge: { uBand: 1.85, uWidth: 0.17, uWobble: 0.11, uFill: 1.32, uHollow: 0.28 },
+  outlinedLane: { uBand: 1.35, uWidth: 0.105, uWobble: 0.07, uFill: 1.45, uHollow: 0.18 },
   seamThread: { fill: 0, band: 2.7, width: 0.14, wobble: 0.08 },
 } as const;
 
@@ -135,6 +138,17 @@ function actionProgress(monster: MonsterState, skillId: string): number | null {
 
 function castShape(skill: SkillDef, color: Color, path: number): Telegraph {
   const shape: Telegraph = telegraphFor(skill.delivery, color, path);
+  if (SKILL_FINISHES.get(skill.id)?.outline === true) {
+    for (const light of shape.lights) {
+      const uniforms = light.mesh.material.uniforms;
+      const lane: boolean = uniforms['uLane']?.value === 1;
+      if (lane && skill.delivery.type === 'mark') continue;
+      for (const [name, value] of Object.entries(lane ? TELEGRAPHS.outlinedLane : TELEGRAPHS.outlinedEdge)) {
+        const uniform = uniforms[name];
+        if (uniform !== undefined) uniform.value = value;
+      }
+    }
+  }
   if (!skill.vfx.rim || skill.delivery.type !== 'area') return shape;
   const thread: GroundLight = createGroundLight(new Color(skill.vfx.color), { kind: 'round', radius: skill.delivery.radius, inner: 0, arc: Math.PI * 2 }, TELEGRAPHS.seamThread);
   shape.object.add(thread.mesh);

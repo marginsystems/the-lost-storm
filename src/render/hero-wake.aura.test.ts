@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Color, Group, InstancedMesh, ShaderMaterial } from 'three';
+import type { World } from '../../sim/world/types.ts';
+import { offset, run, shapeArena } from '../../test/shape-support.ts';
+import { must } from '../../test/support.ts';
+import { createHeroWake, type HeroWake } from './hero-wake.ts';
+
+void test('only the local active Hearth Aura sustains gold through and beyond a level up', (): void => {
+  const world: World = shapeArena(['hearth_aura']);
+  run(world, 0.8, [{ type: 'skill', slot: 0, aim: offset(1, 0), targetId: null }]);
+  const parent: Group = new Group();
+  const wake: HeroWake = createHeroWake(parent);
+  const mesh = parent.children[0];
+  assert.ok(mesh instanceof InstancedMesh && mesh.material instanceof ShaderMaterial);
+  const area = must(world.areas[0], 'hearth');
+  world.areas[0] = { ...area, ownerId: world.player.id + 1 };
+  wake.update(0.02, world);
+  assert.equal(mesh.visible, false);
+  world.areas[0] = area;
+  wake.update(0.02, world);
+  assert.equal(mesh.visible, true);
+  const gold: unknown = mesh.material.uniforms['tint']?.value;
+  assert.ok(gold instanceof Color && gold.r > gold.g && gold.g > gold.b);
+  const pulse = must(mesh.material.uniforms['pulse'], 'ribbon brightness');
+  assert.ok(pulse.value > 0);
+  wake.ascend();
+  wake.update(3, world);
+  assert.ok(pulse.value > 0);
+  area.timeLeft = 0;
+  wake.update(0.02, world);
+  assert.equal(mesh.visible, false);
+});

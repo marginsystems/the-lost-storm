@@ -129,6 +129,14 @@ function weaponRows(data: GuideData): string[][] {
     });
 }
 
+function wholeAt(data: GuideData, families: readonly FamilyDef[]): string {
+  const partial: string[] = families.flatMap((family: FamilyDef): string[] => {
+    const pieces: number = familyPieces(data.content, family.id).length;
+    return family.complete === null || family.complete >= pieces ? [] : [`${family.name} is whole with any ${family.complete} of its ${pieces} pieces`];
+  });
+  return partial.length === 0 ? '' : ` ${esc(list(partial))}, so two families can be worn in full together.`;
+}
+
 function powered(data: GuideData): RarityDef | undefined {
   return data.content.rarities.find((rarity: RarityDef): boolean => rarity.powers);
 }
@@ -174,7 +182,7 @@ export function itemsPage(data: GuideData): PageBody {
         'Legendaries',
         [
           para(
-            `A ${esc(legendary?.name.toLowerCase() ?? 'legendary')} item is one of a handful of named pieces, each with a power no other item has. You can wear ${legendary?.wornLimit ?? 0} at once at most. They come in ${families.length} families, ${esc(list(families.map((family: FamilyDef): string => family.name)))}, whose powers work together.`,
+            `A ${esc(legendary?.name.toLowerCase() ?? 'legendary')} item is one of a handful of named pieces, each with a power no other item has. You can wear ${legendary?.wornLimit ?? 0} at once at most. They come in ${families.length} families, ${esc(list(families.map((family: FamilyDef): string => family.name)))}, whose powers work together.${wholeAt(data, families)}`,
           ),
           table({ head: ['Family', 'Item', 'Slot', 'Power', 'Most likely in'], rows: legendaryRows(data), className: 'wide' }),
           para(`Each ${link('/guide/builds/', 'build page')} lists the legendaries made for it, what each changes, and which to chase first.`),

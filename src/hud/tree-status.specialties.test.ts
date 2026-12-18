@@ -6,7 +6,8 @@ import { findNode, placeLinks } from '../../sim/progression.ts';
 import { reachable } from './chart-parts.ts';
 import { lockedLine, statusLine, treeNodeStatus } from './tree-status.ts';
 
-const CONTENT: Content = loadContent();
+const SHIPPED: Content = loadContent();
+const CONTENT: Content = { ...SHIPPED, chart: { ...SHIPPED.chart, specialtyLimit: 3 } };
 
 function node(id: string): SkillTreeNodeDef {
   const found: SkillTreeNodeDef | null = findNode(CONTENT, id);
@@ -36,7 +37,7 @@ function routeTo(target: string, start: string): string[] {
   return route;
 }
 
-void test('a place of a fourth specialty reads as closed, names the three followed, and is never reachable', (): void => {
+void test('under a limit of three, a place of a fourth specialty reads as closed, names the three followed, and is never reachable', (): void => {
   const held: readonly string[] = [...routeTo('maelstrom_1', 'blade_thunderhead'), 'spring_tide_1', 'tidal_bore_1'];
   const status = treeNodeStatus(CONTENT, held, 4, node('hailfall_1'));
   assert.deepEqual(status, { kind: 'closed', chosen: ['The Maelstrom', 'The Spring Tide', 'The Tidal Bore'] });

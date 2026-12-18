@@ -1,3 +1,4 @@
+import { launchBounceWorker } from './worker-launch.ts';
 import { bakeBounceLightInSlices } from './bake.ts';
 import type { BounceScene, BounceVolumeData } from './types.ts';
 import { isBounceWorkerResponse } from './worker-protocol.ts';
@@ -26,7 +27,7 @@ let nextRequestId: number = 1;
 function defaultCreateWorker(): BounceWorkerLike | null {
   if (typeof Worker !== 'function') return null;
   try {
-    return new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    return launchBounceWorker();
   } catch {
     return null;
   }

@@ -368,7 +368,7 @@ async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera:
   await primePaced(compiler, pacer);
 }
 
-async function primePaced(compiler: ShaderCompiler, pacer: FramePacer): Promise<void> {
+export async function primePaced(compiler: ShaderCompiler, pacer: FramePacer): Promise<void> {
   if (compiler.primeNext === undefined || !compiler.primeNext()) return;
   await pacer.next();
   await primePaced(compiler, pacer);
