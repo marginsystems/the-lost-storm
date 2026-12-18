@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-19",
+  "version": "1.3",
+  "stage": "beta",
+  "title": "Brass and Starlight",
+  "summary": "Engraved brass frames your life and mana, and a compass marks the gear you wear.",
+  "highlights": [
+    {
+      "title": "At a glance",
+      "text": "Read your resources against deeper reds and blues. Cool light picks out the active menu below your skills.",
+      "image": null
+    },
+    {
+      "title": "On the road",
+      "text": "Look for the gold glow around your location on the waypoint map. Blue gems mark the edges of the wide map.",
+      "image": null
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Quality of life",
+      "lines": [
+        "Open Character to compare defence and offence under gold headings.",
+        "Follow brighter lines between learned skills on the skill tree.",
+        "Dark panels keep item details and dialogue readable against bright terrain."
+      ]
+    }
+  ],
+  "tech": [
+    "The new details use vector art and preserve the existing control layout."
+  ]
+}
