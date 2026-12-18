@@ -1,3 +1,4 @@
+import { RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { AnimationAction, AnimationClip, Box3, Mesh, Object3D } from 'three';
 import { Color, LoopOnce, LoopRepeat, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import type { FlightBody } from './flight-body.ts';
@@ -193,7 +194,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   let punch: number = 0;
   let hover: boolean = false;
   const hoverLevel: Spring = { value: 0, velocity: 0, target: 0 };
-  let yaw: number = facing;
+  const fixedYaw: number | null = RIG_FINISHES.get(rig.def.id)?.fixedYaw ?? null;
+  let yaw: number = fixedYaw ?? facing;
   let turned: number = 0;
   let spinning: boolean = false;
   const leanX: Spring = { value: 0, velocity: 0, target: 0 };
@@ -361,7 +363,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     height: (rig.def.height * rig.def.scale + rig.def.lift) * scale,
     headRise: headReader(rig.root, head ?? null, (rig.def.height * rig.def.scale + rig.def.lift) * scale),
     face(heading: number): void {
-      yaw = heading;
+      yaw = fixedYaw ?? heading;
       rig.root.rotation.y = yaw;
     },
     sync(dt: number, actor: ActorPose, options: SyncOptions): void {
@@ -394,7 +396,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
           yaw = glance.from + angleBetween(glance.from, actor.facing) * easeInOut(1 - glance.left / glance.span);
           if (glance.left <= 0) glance = null;
         }
-        turnY = yaw + turned;
+        turnY = fixedYaw ?? (yaw + turned);
         centring = hips !== null && holdSpinCentre(centre, spinPose !== null && spinPose.enabled ? spinPose.getEffectiveWeight() : 0);
         if (!centring && !spinning) spinPose = null;
         if (centring) {

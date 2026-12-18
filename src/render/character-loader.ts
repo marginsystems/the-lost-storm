@@ -1,3 +1,4 @@
+import { RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { Bone, BufferGeometry, IUniform, Material, Object3D, Quaternion } from 'three';
 import { AnimationMixer, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PropertyBinding, SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -19,6 +20,7 @@ import { anyUnsettled, dropSettled, sameIds, settledPiece, springTo, WEAR_FADE }
 import type { Springy } from './wear-spring.ts';
 import { plantHeld } from './held-plant.ts';
 import { bindShade, seeThrough, shadedCopy, shadeHeld, SHADOW_BODY, SHADOW_LIGHT, SHADOW_UNIFORMS, shadowRim } from './shadow-shade.ts';
+import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import type { MeshLooks, RestLooks } from './rest-looks.ts';
 import { createMeshLooks, glowAtRest, isMesh, REST_GLOW, restLook } from './rest-looks.ts';
@@ -272,7 +274,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const selected: HeroAppearance | undefined = look.ghost === null ? look.appearance : undefined;
   const appearance: AppearanceMaterials | undefined = selected === undefined ? undefined : createAppearanceMaterials(selected);
   const physique: HeroPhysique | null = selected === undefined ? null : createHeroPhysique(def.frame, bodyProportions(selected));
-  const rests: RestLooks | null = share && def.id !== MAGE_RIG && look.ghost === null && appearance === undefined ? new Map<Material, Material>() : null;
+  const zoneLit: boolean = RIG_FINISHES.get(def.id)?.zoneLight === true && look.ghost === null;
+  const rests: RestLooks | null = share && !zoneLit && def.id !== MAGE_RIG && look.ghost === null && appearance === undefined ? new Map<Material, Material>() : null;
   const looks: MeshLooks = createMeshLooks(rests ?? new Map<Material, Material>());
   const keepMeshes = (branch: Object3D): void => {
     branch.traverse((object: Object3D): void => {
@@ -290,7 +293,10 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       if (isMesh(object) && object.material instanceof MeshStandardMaterial) sources.set(object, object.material);
     });
     shadeHeld(copy, glow, sink);
-    for (const material of sink) patchZoneBounceMaterial(material);
+    for (const material of sink) {
+      patchZoneBounceMaterial(material);
+      if (zoneLit) patchZoneLightMaterial(material);
+    }
     if (rests === null) return;
     for (const [mesh, source] of sources) {
       if (mesh.material instanceof MeshStandardMaterial) rests.set(mesh.material, restLook(source, 'held', (): MeshStandardMaterial => patchZoneBounceMaterial(shadedCopy(source, REST_GLOW))));
@@ -298,6 +304,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     }
   };
   model.traverse((object: Object3D): void => dress(object, look, glow, materials, skinTint, rests, appearance));
+  if (zoneLit) for (const material of materials) patchZoneLightMaterial(material);
   const mage: MageAppearance | null = def.id === MAGE_RIG && look.ghost === null ? createMageAppearance(model, selected) : null;
   if (rests !== null) keepMeshes(model);
   for (const name of def.hiddenNodes) {
@@ -411,7 +418,10 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       (skinAnchor.parent ?? model).add(mesh);
       if (rests !== null) looks.keep(mesh);
       piece.meshes.push(mesh);
-      for (const material of cloned) mage?.dye(material);
+      for (const material of cloned) {
+        mage?.dye(material);
+        if (zoneLit) patchZoneLightMaterial(material);
+      }
       piece.materials.push(...cloned);
     });
     if (look.ghost === null) {

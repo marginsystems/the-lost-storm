@@ -1,0 +1,15 @@
+{
+  "rigs": [
+    { "id": "standing_clock", "zoneLight": true, "fixedYawDegrees": 30 },
+    { "id": "reeve", "zoneLight": true }
+  ],
+  "skills": [
+    { "id": "ledger_sweep", "outline": true },
+    { "id": "ledger_line", "outline": true, "clockHand": true },
+    { "id": "ledger_hour", "outline": true },
+    { "id": "ledger_tally", "outline": true },
+    { "id": "ledger_hands", "outline": true, "clockHand": true },
+    { "id": "ledger_counted", "outline": true },
+    { "id": "ledger_book_closes", "outline": true }
+  ]
+}

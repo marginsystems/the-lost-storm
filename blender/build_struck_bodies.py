@@ -51,12 +51,12 @@ LEDGER: dict[str, float] = {
 }
 
 
-def material(name: str, color: Color, roughness: float) -> Material:
+def material(name: str, color: Color, roughness: float, metallic: float = 0.0) -> Material:
     made: Material = bpy.data.materials.new(name)
     made.use_nodes = True
     shader = next(node for node in made.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
     shader.inputs["Base Color"].default_value = (color[0], color[1], color[2], 1.0)
-    shader.inputs["Metallic"].default_value = 0.0
+    shader.inputs["Metallic"].default_value = metallic
     shader.inputs["Roughness"].default_value = roughness
     return made
 
@@ -207,7 +207,7 @@ def shudder(time: float, amplitude: float, rate: float, decay: float, phase: flo
 def clock_body(armature: Object) -> Body:
     wood: Material = material("wood", WOOD, 0.62)
     deep: Material = material("wood_deep", WOOD_DEEP, 0.8)
-    brass: Material = material("brass", BRASS, 0.45)
+    brass: Material = material("brass", BRASS, 0.32, 0.55)
     face: Material = material("face", FACE, 0.7)
     ink: Material = material("ink", INK, 0.6)
     body = Body([wood, deep, brass, face, ink])
@@ -232,21 +232,38 @@ def clock_body(armature: Object) -> Body:
     body.box((0.0, 0.0, 2.43), (0.8, 0.54, 0.06), wood, "hood", bevel=0.01)
     body.box((0.0, 0.0, 2.5), (0.58, 0.4, 0.08), wood, "hood", bevel=0.01)
     body.box((0.0, -0.246, 2.43), (0.8, 0.008, 0.02), brass, "hood")
-    body.disc((0.0, 0.0, 2.59), 0.04, 0.03, 0.1, Z, brass, "hood", segments=8)
-    body.ball((0.0, 0.0, 2.66), 0.05, brass, "hood")
-    body.disc((0.0, -0.244, CLOCK["face_z"]), 0.27, 0.27, 0.016, Y, brass, "hood", segments=20)
-    body.disc((0.0, -0.254, CLOCK["face_z"]), 0.235, 0.235, 0.012, Y, face, "hood", segments=20)
-    for mark in range(12):
-        angle: float = mark * math.pi / 6.0
-        reach: float = 0.2
-        size: float = 0.045 if mark % 3 == 0 else 0.025
-        place: Matrix = Matrix.Translation((reach * math.sin(angle), -0.262, CLOCK["face_z"] + reach * math.cos(angle))) @ Matrix.Rotation(-angle, 4, "Y")
-        body.box((0.0, 0.0, 0.0), (0.012, 0.006, size), ink, "hood", place=place)
-    body.box((0.0, CLOCK["face_y"] - 0.004, CLOCK["face_z"] + 0.07), (0.016, 0.006, 0.19), ink, "hand")
-    body.box((0.0, CLOCK["face_y"] - 0.004, CLOCK["face_z"] - 0.025), (0.01, 0.006, 0.05), ink, "hand")
-    body.disc((0.0, CLOCK["face_y"] - 0.01, CLOCK["face_z"]), 0.018, 0.018, 0.012, Y, brass, "hand", segments=8)
+    for height, width, depth in [(0.13, 0.735, 0.465), (0.59, 0.72, 0.46), (1.82, 0.75, 0.5), (2.39, 0.76, 0.5), (2.47, 0.68, 0.46)]:
+        body.box((0.0, 0.0, height), (width, depth, 0.035), brass, "case" if height < 1.0 else "hood", bevel=0.008)
+    for side in (-1.0, 1.0):
+        x: float = side * 0.297
+        body.disc((x, -0.157, 1.21), 0.034, 0.027, 1.0, Z, brass, "case", segments=20)
+        for height in (0.71, 1.71):
+            body.disc((x, -0.157, height), 0.049, 0.049, 0.075, Z, wood, "case", segments=20)
+            body.disc((x, -0.157, height), 0.052, 0.052, 0.024, Z, brass, "case", segments=20)
+        body.box((side * 0.26, -0.225, 0.37), (0.016, 0.016, 0.35), brass, "case")
+        body.box((0.0, -0.225, 0.37 + side * 0.17), (0.52, 0.016, 0.016), brass, "case")
+        for height in (1.89, 2.31):
+            body.disc((side * 0.303, -0.244, height), 0.029, 0.036, 0.028, Y, brass, "hood", segments=16)
+    for x, scale in [(-0.31, 0.68), (0.0, 1.0), (0.31, 0.68)]:
+        base: float = 2.54 if x == 0 else 2.46
+        for offset, lower, upper, depth in [(0.025, 0.075, 0.044, 0.05), (0.08, 0.044, 0.064, 0.06), (0.16, 0.064, 0.004, 0.1)]:
+            body.disc((x, 0.0, base + offset * scale), lower * scale, upper * scale, depth * scale, Z, brass, "hood", segments=24)
+    for y, front, back, depth, finish in [(-0.244, 0.27, 0.29, 0.016, brass), (-0.253, 0.255, 0.26, 0.006, ink), (-0.257, 0.244, 0.248, 0.004, brass), (-0.259, 0.232, 0.232, 0.002, face), (-0.261, 0.158, 0.16, 0.002, brass), (-0.263, 0.146, 0.146, 0.002, face)]:
+        body.disc((0.0, y, CLOCK["face_z"]), front, back, depth, Y, finish, "hood", segments=64)
+    for mark in range(60):
+        angle: float = mark * math.tau / 60.0
+        size: float = 0.075 if mark % 15 == 0 else 0.052 if mark % 5 == 0 else 0.016
+        reach: float = 0.224 - size / 2
+        place: Matrix = Matrix.Translation((reach * math.sin(angle), -0.262, CLOCK["face_z"] + reach * math.cos(angle))) @ Matrix.Rotation(angle, 4, "Y")
+        body.box((0.0, 0.0, 0.0), (0.019 if mark % 5 == 0 else 0.006, 0.004, size), ink, "hood", place=place)
+    hour: Matrix = Matrix.Translation((0.0, -0.266, CLOCK["face_z"])) @ Matrix.Rotation(-math.pi / 3, 4, "Y")
+    body.box((0.0, 0.0, 0.059), (0.024, 0.003, 0.118), ink, "hood", place=hour)
+    body.box((0.0, CLOCK["face_y"] - 0.009, CLOCK["face_z"] + 0.07), (0.016, 0.006, 0.19), ink, "hand")
+    body.box((0.0, CLOCK["face_y"] - 0.009, CLOCK["face_z"] - 0.025), (0.01, 0.006, 0.05), ink, "hand")
+    body.disc((0.0, CLOCK["face_y"] - 0.016, CLOCK["face_z"]), 0.024, 0.03, 0.014, Y, brass, "hand", segments=24)
     body.box((0.0, 0.03, (CLOCK["pivot_z"] + CLOCK["bob_z"]) / 2.0), (0.018, 0.01, CLOCK["pivot_z"] - CLOCK["bob_z"]), brass, "pendulum")
-    body.disc((0.0, 0.03, CLOCK["bob_z"]), 0.1, 0.1, 0.026, Y, brass, "pendulum", segments=16)
+    body.disc((0.0, 0.03, CLOCK["bob_z"]), 0.105, 0.12, 0.044, Y, brass, "pendulum", segments=48)
+    body.disc((0.0, 0.0, CLOCK["bob_z"]), 0.063, 0.088, 0.02, Y, brass, "pendulum", segments=48)
     body.build("standing_clock", armature)
     return body
 

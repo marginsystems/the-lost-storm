@@ -102,7 +102,8 @@
       "width": 38,
       "depth": 38,
       "texel": 0.5,
-      "fingerprint": "90aacdb5f13af6bb"
+      "fingerprint": "90aacdb5f13af6bb",
+      "directions": true
     },
     "ledger_hall": {
       "x": 0,
