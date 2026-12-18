@@ -1,3 +1,4 @@
+import { createSpellTrails, type SpellTrails } from './spell-trails.ts';
 import { MONSTER_FINISHES } from '../../sim/content/encounter-looks.ts';
 import { createHeroWake, type HeroWake } from './hero-wake.ts';
 import { floorUp } from './terrain-lift.ts';
@@ -184,7 +185,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const wake: HeroWake = createHeroWake(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-
   const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
   let warmFrames: number = EFFECTS.warmFrames;
   let warming: Mesh[] = keepers;
@@ -238,6 +238,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const flashLight = (x: number, y: number, z: number, color: Color, intensity: number): void => flashes.flash(x, y, z, color, intensity, KIT.flashRise);
 
   const motion: MotionWatch = watchMotion();
+  const trails: SpellTrails = createSpellTrails(scene);
   const kit: EffectKit = createEffectKit(scene, particles, riseLight, (): KitBudget => kitBudget(renderBudget().name, motion.reduced));
 
   const spray = (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>): void => {
@@ -480,6 +481,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       kickOnce(events, world);
       for (const event of events) {
         fires.take(event);
+        if (!motion.reduced) trails.take(event, world);
         storm.handle(event);
         switch (event.type) {
           case 'skill_start':
@@ -628,6 +630,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     },
     clear(): void {
       streakGlow.clear();
+      trails.clear();
       for (const transient of transients) disposeObject(transient.object);
       transients.length = 0;
       shots.clear();
@@ -654,6 +657,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     },
     update(dt: number, world: World): void {
       dashTrails.update(dt, world);
+      if (motion.reduced) trails.clear();
+      else trails.update(dt, renderBudget().name === 'mobile');
       if (motion.reduced) wake.clear();
       else wake.update(dt, world);
       waves.update(dt, (owner: number): Vec2 | null => findActor(world, owner)?.pos ?? null);

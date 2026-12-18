@@ -1,3 +1,4 @@
+import type { ExitLabel, HoveredLabel, LeavingLabel, LootLabel, NpcLabel, PendingTag } from './overlay-labels.ts';
 import { Vector2 } from 'three';
 import { shownTitle } from '../hud/npc-title.ts';
 import { anyUpgradeReady } from '../../sim/world/flask-tiers.ts';
@@ -63,67 +64,6 @@ export const OVERLAYS = {
   waypointName: key('Waypoint'),
 } as const;
 
-interface LootLabel {
-  readonly element: HTMLDivElement;
-  readonly inner: HTMLSpanElement;
-  readonly ground: GroundItem;
-  folded: boolean;
-  more: number;
-  leaving: number;
-  rank: number;
-  width: number;
-  height: number;
-  shown: boolean;
-}
-
-interface ExitLabel {
-  readonly element: HTMLDivElement;
-  readonly id: string;
-  readonly x: number;
-  readonly z: number;
-  readonly open: (world: World) => boolean;
-  readonly secret: boolean;
-  readonly lift: number;
-  readonly glide: LabelGlide;
-  readonly stack: LabelGlide;
-  pinned: boolean;
-}
-
-interface HoveredLabel {
-  readonly id: number;
-  readonly element: HTMLElement;
-}
-
-interface NpcLabel {
-  readonly element: HTMLDivElement;
-  readonly npc: NpcState;
-  pinned: boolean | null;
-  upgrade: boolean | null;
-  readonly glide: LabelGlide;
-  readonly stack: LabelGlide;
-}
-
-interface PendingTag {
-  readonly element: HTMLElement;
-  readonly stack: LabelGlide;
-  readonly x: number;
-  readonly y: number;
-  readonly home: number;
-  readonly width: number;
-  readonly height: number;
-  readonly reach: number;
-  readonly offscreen: boolean;
-}
-
-interface LeavingLabel {
-  readonly element: HTMLDivElement;
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  left: number;
-  readonly glide: LabelGlide;
-}
-
 export interface OverlayHooks {
   readonly findLabel: string;
   nameKeys(): readonly string[];
@@ -148,6 +88,17 @@ export interface Overlays {
   aimExit(exit: string | null): void;
   aimItem(groundId: number | null): void;
   labelHover(): number | null;
+}
+
+function foldLabel(label: LootLabel, folded: boolean, more: number): void {
+  if (folded !== label.folded) {
+    label.folded = folded;
+    label.element.classList.toggle('folded', folded);
+  }
+  if (more === label.more) return;
+  label.more = more;
+  if (more > 0) label.inner.dataset['more'] = String(more);
+  else delete label.inner.dataset['more'];
 }
 
 function wayHomeHere(world: World): PortalEnd | null {
@@ -248,17 +199,6 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
   const panelCover: PanelCover = createPanelCover(root);
   const targetBar: TargetBar = createTargetBar(root);
   const floating: FloatingNumbers = createFloatingNumbers(numberLayer, camera);
-
-  const foldLabel = (label: LootLabel, folded: boolean, more: number): void => {
-    if (folded !== label.folded) {
-      label.folded = folded;
-      label.element.classList.toggle('folded', folded);
-    }
-    if (more === label.more) return;
-    label.more = more;
-    if (more > 0) label.inner.dataset['more'] = String(more);
-    else delete label.inner.dataset['more'];
-  };
 
   const labelFor = (world: World, ground: GroundItem): void => {
     if (ground.content.kind !== 'item' || labels.has(ground.id)) return;
