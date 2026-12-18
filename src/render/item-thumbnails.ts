@@ -4,6 +4,7 @@ import { ACESFilmicToneMapping, Box3, BufferAttribute, BufferGeometry, Color, In
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Timers } from '../backend/backend.ts';
 import { GPU } from '../gpu-release.ts';
+import { holdPrograms } from '../three-kit/held-programs.ts';
 import { wearKey } from '../../sim/wear.ts';
 import type { Picture } from '../../sim/pictures.ts';
 import type { PictureView } from '../../sim/content/types.ts';
@@ -519,6 +520,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     fit(camera, new Vector3(turnWidth(size), size.y, size.z), PORTRAIT.width, PORTRAIT.height, PORTRAIT.padding);
     const open: Studio = studio;
     await open.renderer.compileAsync(stage, camera).catch((): Object3D => stage);
+    holdPrograms(open.renderer);
     await uploadPaced(open.renderer, texturesOf(stage), open.uploaded, pacer);
     let gone: boolean = false;
     return {
@@ -553,6 +555,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
 
     for (const shot of shots) scene.add(shot.posed);
     await renderer.compileAsync(scene, camera).catch((): Object3D => scene);
+    holdPrograms(renderer);
     const textures: Texture[] = texturesOf(scene);
     for (const shot of shots) shot.posed.removeFromParent();
     await uploadPaced(renderer, textures, uploaded, pacer);
