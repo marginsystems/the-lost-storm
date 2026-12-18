@@ -20,6 +20,7 @@ import { wetGround } from './wet-ground.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import { fringeShare, spreadsOnto } from './ground-spill.ts';
+import { blendedOutside, nearOpenGround, shelfFade } from './ground-edge.ts';
 import type { SurfaceUse } from './surfaces.ts';
 import type { GroundLayer } from './ground-terrain.ts';
 import { zoneCache, type ZoneCache } from '../../sim/zone-cache.ts';
@@ -351,6 +352,7 @@ export interface GroundBatches {
   readonly solid: ReadonlyMap<string, ShapedBatch>;
   readonly fringe: ReadonlyMap<string, ShapedBatch>;
   readonly overlay: ReadonlyMap<string, ShapedBatch>;
+  readonly bed: ReadonlyMap<string, ShapedBatch>;
   readonly drifting: ReadonlyMap<ZoneDrift, ReadonlyMap<string, ShapedBatch>>;
   readonly floor: ShapedFloor | null;
 }
@@ -371,12 +373,13 @@ export function groundBatches(content: Content, zone: ZoneDef): GroundBatches {
 }
 
 function shapeGround(content: Content, zone: ZoneDef): GroundBatches {
-  const { solid, fringe, overlay, drifting, floor } = rawGround(content, zone);
+  const { solid, fringe, overlay, bed, drifting, floor } = rawGround(content, zone);
   return {
     floor: floor === null || floor.indices.length === 0 ? null : shapedFloor(floor),
     solid: shapedBatches(solid),
     fringe: shapedBatches(fringe),
     overlay: shapedBatches(overlay),
+    bed: shapedBatches(bed),
     drifting: new Map<ZoneDrift, ReadonlyMap<string, ShapedBatch>>([...drifting].map(([drift, batches]: [ZoneDrift, ReadonlyMap<string, Batch>]): [ZoneDrift, ReadonlyMap<string, ShapedBatch>] => [drift, shapedBatches(batches)])),
   };
 }
@@ -386,6 +389,7 @@ interface RawGround {
   readonly solid: ReadonlyMap<string, Batch>;
   readonly fringe: ReadonlyMap<string, Batch>;
   readonly overlay: ReadonlyMap<string, Batch>;
+  readonly bed: ReadonlyMap<string, Batch>;
   readonly drifting: ReadonlyMap<ZoneDrift, ReadonlyMap<string, Batch>>;
 }
 
@@ -393,6 +397,7 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
   const solid: Map<string, Batch> = new Map<string, Batch>();
   const fringe: Map<string, Batch> = new Map<string, Batch>();
   const overlay: Map<string, Batch> = new Map<string, Batch>();
+  const bed: Map<string, Batch> = new Map<string, Batch>();
   const layers: Readonly<Record<GroundLayer, Map<string, Batch>>> = { solid, fringe, overlay };
   const floorY: number = zone.floorHeight;
   const occluders: Occluder[] = zone.props.flatMap((placed: ZoneProp): Occluder[] => {
@@ -422,7 +427,7 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
       },
       (surface: string): number => content.surfaces.get(surface)?.spill ?? 0,
     );
-    return { solid, fringe, overlay, drifting, floor };
+    return { solid, fringe, overlay, bed, drifting, floor };
   }
   for (const cell of floorCells(zone)) {
     const own: SurfaceDef | null = spills.at(cell.column, cell.row);
@@ -433,8 +438,8 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
       drifting.set(drift, batches);
       const grow: Grow = growAt(zone, cell.column, cell.row);
       cover(shading, batchFor(batches, own.id), cell.column, cell.row, floorY, 1, null, grow);
-      const bed: string = zone.outside?.surface ?? own.id;
-      cover(shading, batchFor(solid, bed), cell.column, cell.row, floorY - GROUND.driftBedDepth, GROUND.driftBedShade, null, grow);
+      const under: string = zone.outside?.surface ?? own.id;
+      cover(shading, batchFor(solid, under), cell.column, cell.row, floorY - GROUND.driftBedDepth, GROUND.driftBedShade, null, grow);
       continue;
     }
     cover(shading, batchFor(solid, own.id), cell.column, cell.row, floorY, 1, null, growAt(zone, cell.column, cell.row));
@@ -451,16 +456,23 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
   const outside = zone.outside;
   if (outside !== null) {
     const reach: number = outside.reach * zone.cellSize;
+    const open: boolean = zone.walls === null && zone.terrain === null;
     const span: number = Math.ceil(outside.reach);
+    const shareAt = (x: number, z: number): number => blendedOutside(grid, zone.cellSize, x, z);
     const alphaAt = (x: number, z: number): number => {
+      if (open) return shareAt(x, z) * shelfFade(grid, zone.cellSize, x, z, reach);
       const distance: number = nearest(zone, x, z, span, (column: number, row: number): boolean => grid.floor(column, row));
       return smooth(1 - distance / reach);
     };
+    const shelf: Batch = batchFor(open ? bed : overlay, outside.surface);
     const cells: OutsideCell[] = outsideCells(zone, outside.reach);
-    for (const cell of cells) cover(shading, batchFor(overlay, outside.surface), cell.column, cell.row, floorY + GROUND.outsideLift, GROUND.outsideShade, alphaAt);
+    for (const cell of cells) cover(shading, shelf, cell.column, cell.row, floorY + GROUND.outsideLift, GROUND.outsideShade, alphaAt);
+    for (const cell of open ? floorCells(zone) : []) {
+      if (driftAt(zone, cell.column, cell.row) === null && nearOpenGround(grid, cell.column, cell.row)) cover(shading, batchFor(overlay, outside.surface), cell.column, cell.row, floorY + GROUND.overlayLift, GROUND.outsideShade, shareAt);
+    }
   }
   if (zone.terrain !== null) buildCliffs(zone, batchFor(solid, zone.terrain.cliff));
-  return { solid, fringe, overlay, drifting, floor: null };
+  return { solid, fringe, overlay, bed, drifting, floor: null };
 }
 
 function compareFringes(content: Content, a: string, b: string): number {
@@ -542,7 +554,7 @@ function layeredFloor(content: Content, zone: ZoneDef, floor: ShapedFloor): Laye
 }
 
 export function buildGround(content: Content, zone: ZoneDef): Ground {
-  const { solid, fringe, overlay, drifting, floor } = groundBatches(content, zone);
+  const { solid, fringe, overlay, bed, drifting, floor } = groundBatches(content, zone);
   const layered: LayeredFloor | null = floor === null ? null : layeredFloor(content, zone, floor);
   const zoneWet: number = zone.weather.wet;
 
@@ -561,6 +573,10 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
   }
   for (const [surfaceId, batch] of overlay) {
     const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet);
+    if (mesh !== null) meshes.push(mesh);
+  }
+  for (const [surfaceId, batch] of bed) {
+    const mesh: Mesh | null = toMesh(content, surfaceId, 'bed', batch, zoneWet, GROUND_ORDER.overlay);
     if (mesh !== null) meshes.push(mesh);
   }
   const drifts: DriftGround[] = [...drifting].map(([drift, batches]: [ZoneDrift, ReadonlyMap<string, ShapedBatch>]): DriftGround => driftGround(content, drift, batches, zoneWet));

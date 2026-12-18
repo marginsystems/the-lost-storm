@@ -24,6 +24,7 @@ export const SURFACES = {
   groundRoughness: 0.76,
   groundOcclusion: 1.12,
   wetGloss: 0.62,
+  bedCutoff: 0.02,
 } as const;
 
 export function wetRoughness(roughness: number, wet: number): number {
@@ -39,7 +40,7 @@ export function matte(material: Material): Material {
   return material;
 }
 
-export type SurfaceUse = 'solid' | 'ground' | 'overlay';
+export type SurfaceUse = 'solid' | 'ground' | 'overlay' | 'bed';
 
 interface Loading {
   readonly texture: Texture;
@@ -132,9 +133,10 @@ export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 
   if (use !== 'solid') glowingGround(made, wet, def.glow);
   patchZoneBounceMaterial(made);
   if (use !== 'solid') patchZoneLightMaterial(made);
-  if (use === 'overlay') {
+  if (use === 'overlay' || use === 'bed') {
     made.transparent = true;
-    made.depthWrite = false;
+    made.depthWrite = use === 'bed';
+    made.alphaTest = use === 'bed' ? SURFACES.bedCutoff : 0;
     made.polygonOffset = true;
     made.polygonOffsetFactor = SURFACES.overlayOffset;
     made.polygonOffsetUnits = SURFACES.overlayOffset;
