@@ -1,5 +1,5 @@
 import type { Camera, Object3D } from 'three';
-import { BufferGeometry, Light, Line, Material, Mesh, Points, Scene, Sprite, Texture } from 'three';
+import { BufferGeometry, FogExp2, Light, Line, Material, Mesh, Points, Scene, Sprite, Texture } from 'three';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Timers } from '../backend/backend.ts';
 import { within } from '../bounded-wait.ts';
@@ -47,8 +47,20 @@ export interface WarmSurvey {
 
 const warmedTextures: WeakMap<Texture, number> = new WeakMap<Texture, number>();
 const warmedGeometries: WeakSet<BufferGeometry> = new WeakSet<BufferGeometry>();
-const warmedDrawables: WeakSet<Object3D> = new WeakSet<Object3D>();
-const compiledDrawables: WeakMap<Object3D, Promise<Object3D>> = new WeakMap<Object3D, Promise<Object3D>>();
+const warmedDrawables: WeakMap<Object3D, string> = new WeakMap<Object3D, string>();
+
+interface Compiled {
+  readonly lit: string;
+  readonly started: Promise<Object3D>;
+}
+
+const compiledDrawables: WeakMap<Object3D, Compiled> = new WeakMap<Object3D, Compiled>();
+
+export function lightingOf(scene: Scene, lights: readonly Light[]): string {
+  const kinds: string[] = lights.map((light: Light): string => `${light.type}${light.castShadow ? '+shadow' : ''}`).toSorted();
+  const fog: string = scene.fog === null ? 'clear' : scene.fog instanceof FogExp2 ? 'fog-exp2' : 'fog';
+  return `${fog}|${kinds.join(',')}`;
+}
 
 export function unwarm(root: Object3D): void {
   root.traverse((object: Object3D): void => {
@@ -207,6 +219,7 @@ interface SliceStage {
   readonly standIns: readonly Object3D[];
   readonly lights: readonly Light[];
   readonly proxy: Scene;
+  readonly lit: string;
 }
 
 interface Borrowed {
@@ -224,7 +237,7 @@ function sliceStage(scene: Scene, standIns: readonly Object3D[], lights: readonl
   proxy.environment = scene.environment;
   proxy.environmentIntensity = scene.environmentIntensity;
   proxy.environmentRotation.copy(scene.environmentRotation);
-  return { scene, standIns, lights, proxy };
+  return { scene, standIns, lights, proxy, lit: lightingOf(scene, lights) };
 }
 
 function rootOf(object: Object3D): Object3D {
@@ -282,7 +295,7 @@ function drawSlice(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, 
   const switchable: Material[] = [...new Set(drawn.flatMap((object: Object3D): Material[] => opaqueSwitchables(object)))];
   if (switchable.length > 0) asSeeThrough(switchable, (): void => inSlice(stage, drawn, (proxy: Scene): void => compiler.drawOnce(proxy, camera)));
   for (const object of drawn) {
-    warmedDrawables.add(object);
+    warmedDrawables.set(object, stage.lit);
     const geometry: BufferGeometry | null = geometryOf(object);
     if (geometry !== null) warmedGeometries.add(geometry);
   }
@@ -317,7 +330,8 @@ async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera:
   const compiling: Promise<Object3D>[] = [];
   const fresh: Object3D[] = [];
   for (const object of drawables) {
-    const started: Promise<Object3D> | undefined = compiledDrawables.get(object);
+    const compiled: Compiled | undefined = compiledDrawables.get(object);
+    const started: Promise<Object3D> | undefined = compiled?.lit === stage.lit ? compiled.started : undefined;
     if (started === undefined) fresh.push(object);
     else compiling.push(started);
   }
@@ -327,7 +341,7 @@ async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera:
       const started: Promise<Object3D> | null = compileOne(compiler, stage, camera, object);
       if (started === null) return;
       compiling.push(started);
-      compiledDrawables.set(object, started);
+      compiledDrawables.set(object, { lit: stage.lit, started });
     },
     pacer,
   );
@@ -354,7 +368,7 @@ async function drawPaced(compiler: ShaderCompiler, stage: SliceStage, camera: Ca
     TEXTURE_LIMIT,
   );
   await pacer.next();
-  const fresh: readonly Object3D[] = found.drawables.filter((object: Object3D): boolean => !warmedDrawables.has(object));
+  const fresh: readonly Object3D[] = found.drawables.filter((object: Object3D): boolean => warmedDrawables.get(object) !== stage.lit);
   await workPaced(framesOf(fresh, DRAW_LIMIT), (slice: readonly Object3D[]): void => drawSlice(compiler, stage, camera, slice), pacer, 0);
 }
 
