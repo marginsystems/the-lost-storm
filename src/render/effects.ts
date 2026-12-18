@@ -404,7 +404,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         break;
     }
     if (event.actorId !== world.player.id) return;
-    if (!event.echo && (delivery.type === 'nova' || delivery.type === 'dash' || delivery.type === 'blink' || delivery.type === 'field')) wake.cast(color);
     const landed: boolean = event.hits > 0 || delivery.type === 'nova';
     camera.addTrauma(event.skill.shake * (landed ? 1 : 0.2));
   };
