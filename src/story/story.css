@@ -25,7 +25,7 @@ body {
   background: var(--site-bg);
   color: var(--site-text);
   font-family: var(--ui-sans);
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -39,7 +39,6 @@ a {
 
 a:hover,
 a:focus-visible {
-  outline: none;
   color: var(--site-accent-hi);
 }
 
@@ -94,7 +93,7 @@ blockquote {
 .story-chapter-tag {
   color: var(--site-accent);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 550;
   letter-spacing: 0.01em;
 }
 
@@ -125,24 +124,22 @@ blockquote {
   justify-content: center;
   min-height: 44px;
   padding: 0 22px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--r-lg);
   background: var(--site-accent);
   color: var(--site-accent-fg);
   font-family: var(--ui-sans);
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 550;
   text-decoration: none;
   transition:
     transform var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
     background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
-    border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
     color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 
 .story-button:hover,
 .story-button:focus-visible {
-  outline: none;
   background: var(--site-accent-hi);
   color: var(--site-accent-fg);
   transform: translateY(-1px);
@@ -153,16 +150,15 @@ blockquote {
 }
 
 .story-button.quiet {
-  background: transparent;
-  border-color: var(--site-border-strong);
+  background: #ffffff16;
+  backdrop-filter: blur(10px);
   color: var(--site-text);
   font-weight: 500;
 }
 
 .story-button.quiet:hover,
 .story-button.quiet:focus-visible {
-  background: var(--site-surface-soft);
-  border-color: var(--site-accent-line);
+  background: #ffffff26;
   color: var(--site-text);
 }
 
@@ -231,7 +227,7 @@ blockquote {
 .gap-label {
   fill: var(--site-faint);
   font-family: var(--ui-sans);
-  font-size: 17px;
+  font-size: 15px;
   text-anchor: middle;
 }
 
@@ -266,7 +262,7 @@ blockquote {
   align-content: start;
   gap: 12px;
   padding: 16px;
-  border: 1px solid var(--site-border);
+  border: 0;
   border-radius: var(--r-lg);
   background: var(--site-surface);
 }
@@ -278,7 +274,7 @@ blockquote {
 
 .story-world-grid blockquote,
 .story-cast-list blockquote {
-  font-size: 18px;
+  font-size: 15px;
 }
 
 .story-cast-list .story-cast-role {
@@ -308,7 +304,7 @@ blockquote {
 
 .story-act {
   padding: 16px;
-  border: 1px solid var(--site-border);
+  border: 0;
   border-radius: var(--r-lg);
   background: var(--site-surface);
 }
@@ -412,7 +408,7 @@ blockquote {
   gap: 8px;
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid var(--site-border-strong);
+  border: 0;
   border-radius: var(--r-lg);
   background: transparent;
   color: var(--site-text);
@@ -427,9 +423,7 @@ blockquote {
 
 .story-reveal:hover,
 .story-reveal:focus-visible {
-  outline: none;
-  background: var(--site-surface-soft);
-  border-color: var(--site-accent-line);
+  background: #ffffff26;
 }
 
 .story-reveal svg {

@@ -162,9 +162,51 @@ function buildDotGridLayer(width: number, height: number, dpr: number): HTMLCanv
   return layer;
 }
 
-function drawFrame(ctx: CanvasRenderingContext2D, field: EmberField, dotLayer: HTMLCanvasElement | null): void {
+interface Orbit {
+  readonly x: number;
+  readonly y: number;
+  readonly rx: number;
+  readonly ry: number;
+}
+
+function measureOrbit(host: HTMLElement): Orbit | null {
+  const copy: HTMLElement | null = host.querySelector('.hero-body');
+  if (copy === null) return null;
+  const box: DOMRect = copy.getBoundingClientRect();
+  const bounds: DOMRect = host.getBoundingClientRect();
+  const mobile: boolean = bounds.width <= 860;
+  return {
+    x: box.left - bounds.left + box.width * (mobile ? 0.5 : 0.32),
+    y: box.top - bounds.top + box.height * 0.5,
+    rx: box.width * (mobile ? 0.63 : 0.7),
+    ry: box.height * 0.68,
+  };
+}
+
+function drawDial(ctx: CanvasRenderingContext2D, orbit: Orbit, time: number): void {
+  ctx.save();
+  ctx.translate(orbit.x, orbit.y);
+  const turn: number = Math.PI * 2;
+  for (let i: number = 0; i < 120; i += 1) {
+    const angle: number = turn * (i / 120 + time / 180);
+    const shimmer: number = 0.5 + Math.sin(angle * 3 - time * 0.4) * 0.5;
+    const length: number = i % 10 === 0 ? 11 : 3;
+    const x: number = Math.cos(angle);
+    const y: number = Math.sin(angle);
+    ctx.strokeStyle = 'rgba(255, 207, 143, 0.48)';
+    ctx.globalAlpha = shimmer * shimmer;
+    ctx.beginPath();
+    ctx.moveTo(orbit.rx * x, orbit.ry * y);
+    ctx.lineTo((orbit.rx + length) * x, (orbit.ry + length) * y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawFrame(ctx: CanvasRenderingContext2D, field: EmberField, dotLayer: HTMLCanvasElement | null, orbit: Orbit | null): void {
   const { width: w, height: h, time } = field;
   ctx.clearRect(0, 0, w, h);
+  if (orbit !== null) drawDial(ctx, orbit, time);
 
   const px: number = (field.pointerX - 0.5) * 18;
   const py: number = (field.pointerY - 0.5) * 12;
@@ -231,6 +273,7 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
   let width: number = Math.max(1, host.clientWidth);
   let height: number = Math.max(1, host.clientHeight);
   let baseCount: number = width <= STORM_CANVAS.mobileBreakpoint ? STORM_CANVAS.mobileCount : STORM_CANVAS.desktopCount;
+  let orbit: Orbit | null = null;
   let dotLayer: HTMLCanvasElement | null = null;
   const field: EmberField = createEmberField(width, height, baseCount);
 
@@ -247,17 +290,18 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    orbit = measureOrbit(host);
     dotLayer = buildDotGridLayer(width, height, dpr);
-    if (reducedMotion) drawFrame(ctx, field, dotLayer);
+    if (reducedMotion) drawFrame(ctx, field, dotLayer, orbit);
   };
 
   resize();
-  drawFrame(ctx, field, dotLayer);
-  if (reducedMotion) {
-    const ro: ResizeObserver = new ResizeObserver(resize);
-    ro.observe(host);
-    return (): void => ro.disconnect();
-  }
+  drawFrame(ctx, field, dotLayer, orbit);
+  const ro: ResizeObserver = new ResizeObserver(resize);
+  ro.observe(host);
+  const copy: HTMLElement | null = host.querySelector('.hero-body');
+  if (copy !== null) ro.observe(copy);
+  if (reducedMotion) return (): void => ro.disconnect();
 
   let onScreen: boolean = true;
   let rafId: number = 0;
@@ -270,7 +314,7 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
     const dt: number = lastTime > 0 ? (now - lastTime) / 1000 : 1 / 60;
     lastTime = now;
     stepEmberField(field, dt, baseCount);
-    drawFrame(ctx, field, dotLayer);
+    drawFrame(ctx, field, dotLayer, orbit);
     rafId = window.requestAnimationFrame(tick);
   };
 
@@ -307,9 +351,6 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
     field.targetPointerX = 0.58;
     field.targetPointerY = 0.44;
   };
-
-  const ro: ResizeObserver = new ResizeObserver(resize);
-  ro.observe(host);
 
   const io: IntersectionObserver = new IntersectionObserver((entries: IntersectionObserverEntry[]): void => {
     onScreen = entries.some((entry: IntersectionObserverEntry): boolean => entry.isIntersecting);

@@ -69,7 +69,6 @@ footer a:hover,
 footer a:focus-visible,
 .copy:hover,
 .copy:focus-visible {
-  outline: none;
   color: var(--site-text);
 }
 
@@ -82,7 +81,7 @@ footer a {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 4px;
+  border-radius: 2px;
   transition:
     color var(--spring-snappy-ms) var(--spring-snappy),
     background-color var(--spring-snappy-ms) var(--spring-snappy);
@@ -135,6 +134,6 @@ footer a {
 
 @media (max-width: 720px) {
   .actions {
-    flex-direction: column;
+    justify-content: center;
   }
 }

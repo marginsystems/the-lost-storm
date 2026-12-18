@@ -6,7 +6,7 @@
 }
 
 .dawn {
-  background: linear-gradient(115deg, #23171b 20%, #8f5050 64%, #ffc681 88%);
+  background: var(--ink);
 }
 
 .dawn img {
@@ -18,7 +18,7 @@
 
 .dawn::after {
   content: "";
-  background: linear-gradient(0deg, var(--ink), transparent 20%), linear-gradient(90deg, #180d14db, #1d1018a8 35%, transparent 65%);
+  background: linear-gradient(0deg, var(--ink), transparent 30%), linear-gradient(90deg, #0d0c0aec, #11100db0 32%, transparent 69%);
 }
 
 .dawn:not(.ready)::before,
@@ -77,42 +77,16 @@
   }
 }
 
-.hero-body h1 {
-  color: #fff2d9;
-  text-shadow: 0 3px 30px #36162288;
-}
-
-.hero .lede strong {
+.hero .lede strong,
+.watch svg,
+.alpha-copy a {
   color: var(--site-accent-hi);
-}
-
-.hero .play,
-.alpha .play {
-  background: var(--site-gold);
-  color: #351a09;
-  border: 1px solid #ffe3a0;
-  border-radius: 5px;
-  font-size: 22px;
-  min-height: 52px;
-  padding: 0 24px;
-  line-height: 1.1;
-  box-shadow: inset 0 0 0 2px #ffcf754f, 0 5px 28px #ff953733;
 }
 
 .play {
   justify-content: center;
   align-items: center;
-}
-
-.watch svg {
-  color: var(--site-accent);
-}
-
-.played,
-.alpha {
-  background: linear-gradient(115deg, #ffefd0, #f3d5b0);
-  color: #382023;
-  --muted: #633e35;
+  justify-self: start;
 }
 
 .played {
@@ -120,19 +94,19 @@
   grid-template-columns: minmax(280px, 0.85fr) minmax(0, 2fr);
   align-items: center;
   gap: clamp(30px, 5vw, 100px);
-  padding-block: clamp(38px, 5vw, 90px);
+  padding-block: clamp(24px, 3vw, 48px);
 }
 
 .reel-copy .kicker {
   margin-bottom: 10px;
-  color: #974120;
+  color: var(--site-accent);
 }
 
 .reel-copy h2,
 .alpha h2 {
   margin-top: 0;
   color: inherit;
-  font: 700 clamp(28px, 3.1vw, 60px)/1.1 var(--serif);
+  font: 520 clamp(24px, 2.2vw, 36px)/1.1 var(--serif);
   letter-spacing: -0.03em;
 }
 
@@ -142,7 +116,7 @@
 
 .reel-copy > p:not(.kicker),
 .alpha-copy p {
-  font-size: clamp(18px, 1.35vw, 23px);
+  font-size: 15px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -150,43 +124,43 @@
 .shots {
   display: grid;
   gap: 9px;
-  margin-top: 26px;
+  margin-top: 18px;
 }
 
 .shots button {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 8px;
+  padding: 4px 0;
   cursor: pointer;
   color: inherit;
   background: transparent;
-  border: 1px solid #824d3340;
-  border-radius: 6px;
-  font: 700 21px/1.18 var(--ui-sans);
+  border: 0;
+  border-radius: 2px;
+  font: 520 14px/1.18 var(--ui-sans);
   text-align: left;
   transition: background-color 200ms ease;
 }
 
 .shots button:hover {
-  background: #fff6dfab;
+  color: var(--site-accent-hi);
 }
 
 .shots button[aria-pressed="true"] {
-  background: #392125;
-  color: #fff0d6;
+  color: var(--site-accent);
 }
 
 .shots img {
-  width: 28%;
+  width: min(26%, 94px);
   height: auto;
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 .shots small {
   display: block;
   margin-top: 4px;
-  font-size: 16px;
+  font-size: 12px;
+  color: var(--muted);
   font-weight: 400;
 }
 
@@ -194,9 +168,9 @@
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: 7px;
-  background: #28191c;
-  box-shadow: 0 18px 42px -15px #541c1875;
+  border-radius: 2px;
+  background: var(--site-bg-deep);
+  box-shadow: 0 18px 42px -15px #0006;
 }
 
 .clip-video {
@@ -205,29 +179,9 @@
   height: 100%;
 }
 
-.alpha-copy a {
-  color: #80311b;
-  text-decoration-color: currentColor;
-}
-
-.alpha .play {
-  background: #442328;
-  color: #ffefce;
-  border-color: #442328;
-}
-
-.alpha .play:hover {
-  background: #71352c;
-}
-
-.played button:focus-visible,
-.alpha a:focus-visible {
-  outline-color: #762e14;
-}
-
 @media (max-width: 860px) {
   .dawn {
-    height: clamp(325px, 73vw, 490px);
+    height: max(325px, 100% - 200px);
   }
 
   .dawn img {
@@ -235,11 +189,11 @@
   }
 
   .dawn::after {
-    background: linear-gradient(transparent 52%, var(--ink) 98%);
+    background: linear-gradient(transparent 36%, var(--ink) 98%);
   }
 
   .hero-inner {
-    padding-top: clamp(268px, 57vw, 390px);
+    padding-top: max(245px, 100svh - 368px);
   }
 
   .hero-body {
@@ -248,13 +202,13 @@
   }
 
   .hero-body h1 {
-    font-size: 10.6vw;
+    font-size: min(13.5vw, 82px);
   }
 
   .hero .kicker {
     margin-bottom: 12px;
-    font-size: 13px;
-    color: #ffdc96;
+    font-size: 10px;
+    color: var(--site-accent-hi);
   }
 
   .hero .actions {
@@ -265,8 +219,8 @@
   .hero .play,
   .hero .watch {
     padding-inline: 12px;
-    font-size: 19px;
-    min-height: 46px;
+    font-size: 13px;
+    min-height: 40px;
   }
 
   .hero .watch {
@@ -305,15 +259,19 @@
   .shots button {
     justify-content: center;
     text-align: center;
-    font-size: 18px;
+    font-size: 13px;
   }
 
   .shots small {
-    font-size: 14px;
+    font-size: 12px;
   }
 
   .shots img {
     display: none;
+  }
+
+  .alpha .play {
+    justify-self: center;
   }
 
   .alpha {

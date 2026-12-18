@@ -58,7 +58,7 @@ body {
 .link-card {
   width: min(28rem, 100%);
   padding: 16px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: rgba(18, 15, 13, 0.86);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.36);
   opacity: 0;
@@ -77,7 +77,7 @@ body {
   margin: 0 0 4px;
   color: var(--site-accent);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 550;
   letter-spacing: 0.01em;
   text-transform: none;
 }
@@ -86,7 +86,7 @@ body {
   margin: 0 0 8px;
   font-family: var(--serif);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 550;
   letter-spacing: 0.03em;
   line-height: 1.2;
 }
@@ -104,7 +104,7 @@ body {
 .link-code {
   margin: 0 0 8px;
   padding: 8px 12px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: rgba(239, 230, 214, 0.06);
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 24px;
@@ -124,12 +124,12 @@ body {
   height: 32px;
   padding: 0 16px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--site-accent);
   color: var(--site-accent-fg);
   font-family: var(--serif);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 550;
   letter-spacing: 0.07em;
   cursor: pointer;
   transition: background-color var(--spring-snappy-ms) var(--spring-snappy);
@@ -137,11 +137,10 @@ body {
 
 .link-action:hover,
 .link-action:focus-visible {
-  background: #f3cb85;
-  outline: none;
+  background: var(--site-accent-hi);
 }
 
-.link-action:disabled {
+body.site-interior .link-action:disabled {
   background: rgba(232, 184, 102, 0.5);
   cursor: default;
 }

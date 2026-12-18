@@ -1,13 +1,13 @@
 .guide-showcase {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 38%);
   gap: 28px clamp(28px, 4vw, 56px);
   align-items: center;
-  padding: clamp(22px, 3vw, 36px);
+  padding: 10px 0;
   margin-bottom: 12px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: linear-gradient(115deg, var(--site-surface), #321c21cc);
+  border-radius: 2px;
+  border: 0;
+  background: transparent;
   overflow: hidden;
 }
 
@@ -32,16 +32,16 @@
 .guide-stat {
   display: grid;
   gap: 2px;
-  padding: 10px 14px;
+  padding: 0 12px 0 0;
   border-radius: var(--r-md);
-  border: 1px solid rgba(255, 224, 184, 0.14);
-  background: rgba(16, 13, 11, 0.62);
+  border: 0;
+  background: transparent;
 }
 
 .guide-stat strong {
   font-family: var(--ui-heading);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 550;
   color: var(--site-accent-hi);
   line-height: 1.1;
 }
@@ -71,8 +71,8 @@
   background: var(--site-accent);
   color: var(--site-accent-fg);
   font-family: var(--ui-heading);
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 550;
   text-decoration: none;
   transition:
     background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
@@ -88,7 +88,7 @@
 
 .guide-cta.quiet {
   background: rgba(255, 224, 184, 0.08);
-  border: 1px solid rgba(255, 224, 184, 0.18);
+  border: 0;
   color: var(--site-text);
 }
 
@@ -102,10 +102,13 @@
 .guide-showcase-stage {
   position: relative;
   width: 100%;
-  min-height: 320px;
+  min-height: 290px;
+  max-height: 360px;
+  max-width: 430px;
+  justify-self: center;
   aspect-ratio: 4 / 3.4;
   border-radius: var(--r-lg);
-  border: 1px solid var(--line);
+  border: 0;
   overflow: hidden;
   background: var(--site-bg-deep);
 }
@@ -142,7 +145,7 @@
   gap: 4px;
   padding: 3px;
   border-radius: var(--r-md);
-  border: 1px solid rgba(255, 224, 184, 0.16);
+  border: 0;
   background: rgba(16, 13, 11, 0.78);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -238,7 +241,7 @@
 .bars li.here .bar-name a,
 .bars li.here .bar-value {
   color: var(--site-text);
-  font-weight: 700;
+  font-weight: 550;
 }
 
 .bars li.here .bar-fill {
@@ -249,7 +252,7 @@
   margin: 0 0 16px;
   padding: 18px 20px 8px;
   border-radius: var(--r-md);
-  border: 1px solid var(--line);
+  border: 0;
   background: var(--panel);
 }
 
@@ -274,7 +277,7 @@
 
 .skill .facts dd {
   margin: 2px 0 0;
-  font-weight: 700;
+  font-weight: 550;
 }
 
 .skill .label {
@@ -290,7 +293,7 @@
 @media (max-width: 900px) {
   .guide-showcase {
     grid-template-columns: minmax(0, 1fr);
-    padding: 20px;
+    padding: 12px 0;
   }
 
   .guide-showcase-stage {
@@ -302,7 +305,7 @@
 
 @media (max-width: 560px) {
   .guide-showcase {
-    padding: 16px;
+    padding: 0;
     gap: 18px;
   }
 
@@ -327,8 +330,8 @@
     overflow-wrap: anywhere;
   }
 
-  .guide-cta {
-    flex: 1 1 100%;
+  .guide-showcase-actions {
+    justify-content: center;
   }
 
   .bars li {

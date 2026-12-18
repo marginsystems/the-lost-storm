@@ -1,5 +1,5 @@
 .faq {
-  padding-block: clamp(56px, 6vw, 96px);
+  padding-block: clamp(30px, 3vw, 48px);
 }
 
 .faq-shell {
@@ -21,7 +21,7 @@
 
 .faq-aside h2 {
   margin: 0;
-  font-size: clamp(26px, 2.8vw, 38px);
+  font-size: clamp(24px, 2.2vw, 36px);
   line-height: 1.12;
 }
 
@@ -29,7 +29,7 @@
   margin: 0;
   max-width: 34ch;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -40,28 +40,8 @@
   margin-top: 8px;
 }
 
-.faq-list {
-  display: grid;
-  gap: 8px;
-}
-
-.faq-item {
-  border-radius: var(--r-lg, 6px);
-  border: 1px solid var(--line);
-  background: var(--panel);
-  transition:
-    border-color var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease),
-    background-color var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease);
-}
-
-.faq-item:hover {
-  border-color: var(--site-border-strong, rgba(245, 232, 214, 0.18));
-  background: var(--site-surface-hi, var(--site-surface-hi));
-}
-
-.faq-item[open] {
-  border-color: var(--site-border-strong, rgba(245, 232, 214, 0.18));
-  background: var(--site-surface-hi, var(--site-surface-hi));
+.faq-item:is(:hover, [open]) h3 {
+  color: var(--site-accent-hi);
 }
 
 .faq-trigger {
@@ -69,7 +49,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  padding: 16px 20px;
+  padding: 11px 0;
   list-style: none;
   cursor: pointer;
   user-select: none;
@@ -88,8 +68,8 @@
 .faq-trigger h3 {
   margin: 0;
   font-family: var(--ui-heading, "Alegreya", Georgia, serif);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.38;
   color: var(--site-text);
 }
@@ -127,7 +107,7 @@
 }
 
 .faq-body {
-  padding: 0 20px 18px;
+  padding: 0 0 14px;
 }
 
 .faq-body p {
@@ -151,11 +131,11 @@
   }
 
   .faq-trigger {
-    padding: 14px 16px;
+    padding: 12px 0;
   }
 
   .faq-body {
-    padding: 0 16px 16px;
+    padding: 0 0 12px;
   }
 }
 

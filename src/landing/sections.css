@@ -7,10 +7,6 @@ main > section {
   scroll-margin-top: calc(var(--site-header-h, 58px) + 12px);
 }
 
-main > section + section {
-  border-top: 1px solid var(--line);
-}
-
 .section-title {
   margin: 0 0 24px;
   color: var(--faint);
@@ -22,7 +18,7 @@ main > section + section {
 main > section.blocks {
   display: grid;
   gap: clamp(32px, 3.4vw, 56px);
-  padding: clamp(44px, 4vw, 64px) var(--edge);
+  padding: clamp(24px, 3vw, 46px) var(--edge);
 }
 
 .block {
@@ -35,8 +31,8 @@ main > section.blocks {
 .block picture {
   display: block;
   overflow: hidden;
-  border-radius: 8px;
-  border: 1px solid var(--line);
+  border-radius: 2px;
+  border: 0;
   background: var(--site-bg-deep);
   box-shadow: 0 24px 64px -26px rgba(0, 0, 0, 0.88);
 }
@@ -75,7 +71,7 @@ main > section.blocks {
   max-width: 44ch;
   margin: 0 0 14px;
   color: var(--muted);
-  font-size: clamp(17px, 1.15vw, 19px);
+  font-size: 15px;
 }
 
 .live {
@@ -116,8 +112,8 @@ main > section.blocks {
 .live-card {
   padding: 14px 16px 12px;
   border-radius: var(--r-lg);
-  border: 1px solid var(--line);
-  background: var(--panel);
+  border: 0;
+  background: transparent;
 }
 
 .live-head {
@@ -152,7 +148,6 @@ main > section.blocks {
   display: grid;
   grid-template-columns: 22px 1fr auto;
   gap: 8px;
-  border-top: 1px solid var(--line);
 }
 
 .live-top li:first-child {
@@ -189,7 +184,7 @@ a.live-name-text:focus-visible {
   flex: 0 0 auto;
   margin-left: 7px;
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: 2px;
   font-size: 14px;
   letter-spacing: 0.01em;
   text-transform: none;
@@ -221,7 +216,7 @@ a.live-name-text:focus-visible {
 }
 
 .quickstart {
-  padding-block: clamp(44px, 4vw, 64px);
+  padding-block: clamp(24px, 3vw, 46px);
 }
 
 .quickstart-head {
@@ -235,7 +230,7 @@ a.live-name-text:focus-visible {
 
 .quickstart-head h2 {
   margin: 0;
-  font-size: clamp(26px, 2.8vw, 40px);
+  font-size: clamp(24px, 2.2vw, 36px);
   line-height: 1.12;
 }
 
@@ -255,17 +250,18 @@ a.live-name-text:focus-visible {
   display: grid;
   align-content: start;
   gap: 8px;
-  padding: 20px 22px;
+  padding: 10px 0;
   border-radius: var(--r-lg);
-  border: 1px solid var(--line);
-  background: var(--panel);
+  border: 0;
+  background: transparent;
   transition: border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive), background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 
 .quickstart-card:hover {
   transform: translateY(-2px);
   border-color: var(--site-border-strong);
-  background: var(--site-surface-hi);
+  background: transparent;
+  color: var(--site-accent-hi);
 }
 
 .quickstart-step {
@@ -285,12 +281,12 @@ a.live-name-text:focus-visible {
 .quickstart-card p {
   margin: 0;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
 .opensource {
-  padding-block: clamp(44px, 4vw, 64px);
+  padding-block: clamp(24px, 3vw, 46px);
 }
 
 .opensource-layout {
@@ -302,7 +298,7 @@ a.live-name-text:focus-visible {
 
 .opensource-copy h2 {
   margin: 0 0 14px;
-  font-size: clamp(26px, 2.8vw, 40px);
+  font-size: clamp(24px, 2.2vw, 36px);
   line-height: 1.12;
 }
 
@@ -310,7 +306,7 @@ a.live-name-text:focus-visible {
   margin: 0 0 14px;
   max-width: 58ch;
   color: var(--muted);
-  font-size: 17px;
+  font-size: 15px;
 }
 
 .opensource-metrics {
@@ -326,8 +322,8 @@ a.live-name-text:focus-visible {
   gap: 10px;
   padding: 12px 16px;
   border-radius: var(--r-lg);
-  border: 1px solid var(--line);
-  background: var(--panel);
+  border: 0;
+  background: transparent;
   text-decoration: none;
   color: var(--site-text);
   transition: border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive), background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
@@ -335,8 +331,8 @@ a.live-name-text:focus-visible {
 
 .opensource-metric:hover {
   border-color: var(--site-border-strong);
-  background: var(--site-surface-hi);
-  color: var(--site-text);
+  background: transparent;
+  color: var(--site-accent-hi);
 }
 
 .opensource-metric svg {
@@ -371,10 +367,10 @@ a.live-name-text:focus-visible {
 .opensource-card {
   display: grid;
   gap: 6px;
-  padding: 18px 20px;
+  padding: 12px 0;
   border-radius: var(--r-lg);
-  border: 1px solid var(--line);
-  background: var(--panel);
+  border: 0;
+  background: transparent;
   text-decoration: none;
   transition: border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive), background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
@@ -383,8 +379,8 @@ a.live-name-text:focus-visible {
 .opensource-card:focus-visible {
   transform: translateY(-2px);
   border-color: var(--site-border-strong);
-  background: var(--site-surface-hi);
-  outline: none;
+  background: transparent;
+  color: var(--site-accent-hi);
 }
 
 .opensource-card-kicker {
@@ -398,7 +394,7 @@ a.live-name-text:focus-visible {
 .opensource-card strong {
   color: var(--site-text);
   font-family: var(--ui-heading);
-  font-size: 17px;
+  font-size: 15px;
 }
 
 .opensource-card span:last-child {
@@ -411,7 +407,7 @@ a.live-name-text:focus-visible {
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 24px clamp(32px, 5vw, 96px);
   align-items: start;
-  padding-block: clamp(44px, 4vw, 64px);
+  padding-block: clamp(24px, 3vw, 46px);
 }
 
 .alpha h2 {
@@ -436,7 +432,6 @@ footer {
   flex-wrap: wrap;
   gap: 24px;
   padding: 20px var(--edge) calc(28px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
   font-size: 15px;
 }
 

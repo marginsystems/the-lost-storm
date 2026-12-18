@@ -1,0 +1,88 @@
+::view-transition,
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  pointer-events: none;
+}
+
+@keyframes site-arrive {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@keyframes site-depart {
+  to {
+    opacity: 0;
+    translate: 0 -5px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:root {
+    view-transition-name: none;
+  }
+
+  body.site-interior > main {
+    view-transition-name: site-content;
+  }
+
+  body > .hero {
+    view-transition-name: site-intro;
+  }
+
+  ::view-transition-old(site-content),
+  ::view-transition-old(site-intro) {
+    animation: site-depart 145ms ease-out both;
+  }
+
+  ::view-transition-new(site-content),
+  ::view-transition-new(site-intro) {
+    animation: site-arrive 340ms var(--spring-ios-smooth) both;
+  }
+
+  .site-interior :is(.forum-intro, .heroes-intro, .intro, .story-hero-text, .support-hero-copy),
+  .forum-detail-view,
+  .forum-thread-list,
+  .clip-frame:not(.buffering) {
+    animation: site-arrive 360ms var(--spring-ios-smooth) backwards;
+  }
+
+  body :is(button, .play, .guide-cta, .story-button, .link-action) {
+    transition-property: color, background-color, transform, scale;
+    transition-duration: var(--spring-ios-interactive-ms);
+    transition-timing-function: var(--spring-ios-interactive);
+  }
+
+  :is(button:enabled, .play, .guide-cta, .story-button, .link-action):active {
+    scale: 0.97;
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    .notices details {
+      interpolate-size: allow-keywords;
+    }
+
+    .notices details::details-content {
+      overflow: clip;
+      block-size: 0;
+      opacity: 0;
+      transition: block-size 320ms var(--spring-ios-smooth), opacity 180ms ease, content-visibility 320ms allow-discrete;
+    }
+
+    .notices details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}

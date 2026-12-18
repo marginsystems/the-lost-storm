@@ -17,8 +17,8 @@
 .site-auth-card {
   width: min(420px, 100%);
   padding: 24px;
-  border-radius: 8px;
-  border: 1px solid rgba(245, 232, 214, 0.1);
+  border-radius: 2px;
+  border: 0;
   background: var(--site-surface);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
   color: var(--site-text);
@@ -44,7 +44,7 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border: 1px solid rgba(245, 232, 214, 0.12);
+  border: 0;
   border-radius: var(--r-md, 4px);
   background: transparent;
   color: rgba(245, 240, 233, 0.7);
@@ -58,7 +58,6 @@
 .site-auth-close:focus-visible {
   color: var(--site-text);
   background: rgba(255, 224, 184, 0.08);
-  outline: none;
 }
 
 .site-auth-lead {
@@ -76,7 +75,7 @@
   gap: 10px;
   width: 100%;
   padding: 11px 16px;
-  border: 1px solid rgba(255, 224, 184, 0.22);
+  border: 0;
   border-radius: var(--r-md, 4px);
   background: rgba(255, 224, 184, 0.07);
   color: var(--site-text);
@@ -91,7 +90,6 @@
 .site-auth-google:focus-visible {
   background: rgba(255, 224, 184, 0.13);
   border-color: rgba(232, 171, 127, 0.55);
-  outline: none;
 }
 
 .site-auth-google:disabled {
@@ -136,7 +134,7 @@
 .site-auth-input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid rgba(255, 224, 184, 0.18);
+  border: 0;
   border-radius: var(--r-md, 4px);
   background: #100d0b;
   color: var(--site-text);
@@ -146,7 +144,6 @@
 }
 
 .site-auth-input:focus {
-  outline: none;
   border-color: var(--site-accent);
 }
 
@@ -166,7 +163,6 @@
 .site-auth-submit:hover,
 .site-auth-submit:focus-visible {
   background: var(--site-accent-hi);
-  outline: none;
 }
 
 .site-auth-submit:active {
@@ -218,12 +214,12 @@
 
 .supporter-badge.tier-stormkeeper {
   background: rgba(232, 171, 127, 0.14);
-  border: 1px solid rgba(232, 171, 127, 0.36);
+  border: 0;
   color: #ffc192;
 }
 
 .supporter-badge.tier-warden {
   background: rgba(232, 171, 127, 0.18);
-  border: 1px solid rgba(232, 171, 127, 0.48);
+  border: 0;
   color: #ffc192;
 }

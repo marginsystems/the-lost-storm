@@ -1,7 +1,8 @@
 @import "./auth-modal.css";
+@import "./motion.css";
 
 :root {
-  --site-header-h: 58px;
+  --site-header-h: 52px;
   --text: var(--site-text);
 }
 
@@ -26,7 +27,8 @@
 }
 
 .site-nav-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -36,6 +38,8 @@
 }
 
 .site-nav-brand {
+  justify-self: start;
+  white-space: nowrap;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -43,10 +47,10 @@
   flex-shrink: 0;
   min-height: 36px;
   color: var(--site-text);
-  font-family: var(--serif, "Cinzel", Georgia, serif);
+  font-family: var(--ui-sans);
   font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: -0.025em;
   text-decoration: none;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72);
   pointer-events: auto;
@@ -56,13 +60,12 @@
 .site-nav-brand:hover,
 .site-nav-brand:focus-visible {
   color: var(--site-accent-hi);
-  outline: none;
 }
 
 .site-nav-mark {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 23px;
+  height: 23px;
   flex-shrink: 0;
   border-radius: var(--r-md, 4px);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
@@ -71,7 +74,7 @@
 .site-nav-links {
   display: flex;
   align-items: center;
-  gap: clamp(14px, 2vw, 28px);
+  gap: clamp(9px, 1.45vw, 24px);
   pointer-events: auto;
 }
 
@@ -101,7 +104,6 @@
 .site-nav-link:focus-visible,
 .site-nav-link[aria-current="page"] {
   color: var(--site-text);
-  outline: none;
 }
 
 .site-nav-label {
@@ -112,8 +114,8 @@
   content: "";
   position: absolute;
   inset: auto 0 -6px;
-  height: 2px;
-  border-radius: 1px;
+  height: 1px;
+  border-radius: 0;
   background: var(--site-accent);
   transform: scaleX(0);
   transform-origin: center;
@@ -127,6 +129,8 @@
 }
 
 .site-nav-right {
+  grid-column: 3;
+  justify-self: end;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -175,7 +179,6 @@
 }
 
 .site-avatar-trigger:focus-visible {
-  outline: none;
   box-shadow: 0 0 0 2px rgba(245, 232, 214, 0.44);
 }
 
@@ -225,8 +228,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   border-radius: var(--r-lg, 6px);
-  border: 1px solid rgba(245, 232, 214, 0.1);
-  background: #291c20fa;
+  border: 0;
+  background: #191917ed;
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   box-shadow: 0 20px 54px rgba(0, 0, 0, 0.72), 0 1px 4px rgba(0, 0, 0, 0.45);
@@ -322,7 +325,6 @@
 .site-menu-cta:hover,
 .site-menu-cta:focus-visible {
   background: var(--site-accent-hi);
-  outline: none;
 }
 
 .site-menu-cta:active {
@@ -366,7 +368,6 @@
 .site-menu-item.active {
   background: rgba(245, 232, 214, 0.06);
   color: var(--site-text);
-  outline: none;
 }
 
 .site-menu-item.active {
@@ -406,7 +407,6 @@
 .site-menu-foot a:hover,
 .site-menu-foot a:focus-visible {
   color: var(--site-accent-hi);
-  outline: none;
 }
 
 .site-menu-note {
@@ -420,7 +420,7 @@
   .site-menu-item,
   .site-menu-cta {
     min-height: 44px;
-    font-size: 16px;
+    font-size: 14px;
   }
 
   .site-nav-links {
@@ -445,20 +445,27 @@
 }
 
 html:root {
-  --site-bg: #1c1418;
-  --site-bg-deep: #130e10;
-  --site-surface: #2c2022;
-  --site-surface-hi: #412e30;
-  --site-muted: #e0cfc2;
-  --site-faint: #c7b1a7;
-  --site-accent: #ffca79;
-  --site-accent-hi: #ffe2a4;
-  --site-border: #f8cab42b;
-  --site-border-strong: #f8cab459;
-  --site-accent-fg: #351a09;
-  --site-accent-soft: #ffca791f;
-  --site-accent-line: #ffca796b;
-  --site-gold: linear-gradient(#ffe6a2, #ffb451);
+  --ui-sans: -apple-system, BlinkMacSystemFont, system-ui, "Alegreya Sans", sans-serif;
+  --sans: var(--ui-sans);
+  --ui-heading: var(--ui-sans);
+  --serif: var(--ui-sans);
+  --site-bg: #111110;
+  --site-bg-deep: #0b0b0a;
+  --site-surface: #1c1b19;
+  --site-surface-hi: #282723;
+  --site-text: #faf9f6;
+  --site-muted: #c6c4be;
+  --site-faint: #aaa7a0;
+  --site-accent: #ffb96b;
+  --site-accent-hi: #ffd097;
+  --site-accent-fg: #211509;
+  --site-accent-soft: #ffb96b19;
+  --site-accent-line: #ffb96b63;
+  --site-gold: var(--site-accent);
+  --glass: rgb(35 33 29 / 68%);
+  --r-lg: 2px;
+  --r-md: 2px;
+  --r-sm: 2px;
   scrollbar-gutter: stable;
 }
 
@@ -467,43 +474,44 @@ html:root {
 }
 
 body.site-interior {
-  --sky: clamp(370px, 31vw, 490px);
+  --sky: clamp(300px, 26vw, 420px);
   min-height: 100svh;
   background-color: var(--site-bg);
   background-image:
-    linear-gradient(90deg, #1c1418fa 6%, #1c1418e6 31%, #1c1418bf 53%, transparent 74%),
+    linear-gradient(90deg, #111110fa 6%, #111110e6 31%, #111110bf 53%, #11111042 78%),
     linear-gradient(transparent calc(var(--sky) * 0.28), var(--site-bg) var(--sky)),
     url("/landing/dawn.webp");
-  background-position: center top, center top, 72% min(0px, 96px - 11vw);
+  background-position: center top, center top, 72% min(0px, 72px - 11vw);
   background-size: 100% var(--sky), 100% 100%, max(100%, 1100px) auto;
   background-repeat: no-repeat;
-  font-size: 17px;
+  font-size: 14px;
 }
 
-.site-interior h1 {
-  color: #fff2d9;
+body.site-interior h1 {
+  font: 530 clamp(28px, 2.5vw, 40px)/1.12 var(--ui-heading);
+  color: var(--site-text);
   text-wrap: balance;
   overflow-wrap: anywhere;
-  letter-spacing: -0.025em;
-  text-shadow: 0 2px 18px #230e15a6;
+  letter-spacing: -0.043em;
+  text-shadow: 0 2px 18px #0006;
 }
 
 .site-interior :is(.kicker, .forum-kicker, .heroes-kicker, .story-kicker, .support-kicker, .link-kicker) {
-  font: 700 14px/1.4 var(--ui-sans);
+  font: 550 10px/1.4 var(--ui-sans);
   color: var(--site-accent-hi);
   letter-spacing: 0.13em;
   text-transform: uppercase;
 }
 
 .site-interior :is(.forum-lede, .heroes-lede, .support-lede, .lede) {
-  font-size: clamp(18px, 1.4vw, 22px);
+  font-size: clamp(14px, 1vw, 16px);
   line-height: 1.45;
-  color: #fff1df;
+  color: #e3e1dc;
   text-wrap: pretty;
 }
 
 .site-interior :is(.heroes-intro, .forum-intro, .intro, .support-hero-copy, .story-hero-text) {
-  text-shadow: 0 2px 12px #1c0c0f;
+  text-shadow: 0 2px 12px #101010;
 }
 
 .site-interior :is(.heroes-main, .forum-main, .support-main, .tree-workbench) {
@@ -514,7 +522,7 @@ body.site-interior {
   background: var(--site-gold);
   color: var(--site-accent-fg);
   text-shadow: none;
-  box-shadow: inset 0 0 0 1px #ffdfb5, 0 3px 15px #ff993322;
+  box-shadow: none;
 }
 
 .site-interior :is(.heroes-btn, .forum-btn, .story-button, .support-btn, .guide-cta, .link-action):not(.quiet):hover {
@@ -580,24 +588,39 @@ body.site-interior {
 .site-nav::before {
   content: "";
   position: absolute;
-  inset: 0 0 -18px;
+  inset: 0 0 -22px;
   z-index: -1;
-  background: linear-gradient(#180f13fa, #180f13d9 68%, transparent);
+  background: linear-gradient(#0b0a09cc, #0b0a0980);
+  backdrop-filter: blur(16px) saturate(120%);
+  mask-image: linear-gradient(black 42%, transparent);
 }
 
 .site-nav-links .site-nav-link {
-  font-size: clamp(16px, 1.1vw, 20px);
-  color: #fff4de;
+  font-size: 13px;
+  color: #f6f4ef;
+  letter-spacing: 0;
 }
 
-body :is(.forum-btn, .forum-tab, .heroes-btn, .support-btn, .support-banner-btn, .story-button, .guide-cta, .link-action) {
+.site-nav-links .site-nav-link:is(:hover, [aria-current="page"]) {
+  color: var(--site-accent-hi);
+}
+
+body :is(.forum-btn, .heroes-btn, .support-btn, .support-banner-btn, .story-button, .guide-cta, .link-action) {
   text-align: center;
-  padding: 7px 14px;
-  font-size: 17px;
-  line-height: 1.25;
-  min-height: 44px;
+  padding: 5px 12px;
+  font: 550 13px/1.25 var(--ui-sans);
+  min-height: 32px;
+  border: 0;
+  border-radius: 2px;
 }
 
+@media (pointer: coarse) {
+  body :is(.forum-btn, .forum-tab, .heroes-btn, .support-btn, .support-banner-btn, .story-button, .guide-cta, .link-action) {
+    min-height: 40px;
+  }
+}
+
+body :is(input, textarea, select):focus-visible,
 body :is(a, button, summary):focus-visible {
   outline: 2px solid var(--site-accent-hi);
   outline-offset: 3px;
