@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-90 -10 180 20" fill="none">
+  <g id="quill" stroke="#c49658" stroke-width=".8">
+    <path d="M0 8 12-4 24 0H90M7 0h8l6 4 16-4M46 0l6 2 14-2" stroke-opacity=".7"/>
+    <path d="m12 0 3-2 3 2-3 2Z" fill="#e6ba72"/>
+  </g>
+  <use href="#quill"/>
+  <use href="#quill" transform="scale(-1 1)"/>
+  <path d="M0-9 7 0 0 9-7 0Z" stroke="#e7be79" fill="#0d1923"/>
+  <path d="M0-6 4 0 0 6-4 0Z" fill="#84bacf"/>
+  <path d="M0-6 0 0-4 0Z" fill="#e0fdff"/>
+</svg>
