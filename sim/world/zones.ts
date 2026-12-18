@@ -27,7 +27,7 @@ import { clearMoments, startMoments } from './moments.ts';
 import { arriveWith } from './npc-walk.ts';
 import { leavingWith } from './scene.ts';
 import { freshRun } from './packs.ts';
-import { parkZone, restoreKept } from './portal-keep.ts';
+import { closePortal, parkZone, restoreKept } from './portal-keep.ts';
 import { settleRunZone } from './run-state.ts';
 import { startRunTrial, syncRunTrial } from './run-trial.ts';
 import { exitAllowed } from './exits.ts';
@@ -121,6 +121,7 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   if (world.zone.duel !== null) world.heroes.splice(0, world.heroes.length, world.player);
   restoreDuelGear(world);
   for (const hero of partyMembers(world)) endTailwind(world, 'left', hero);
+  if (world.portal?.way === 'boss' && world.portal.zone === world.zone.id && zone.id !== townZone(world.content).id) closePortal(world);
   parkZone(world);
   closeDialogue(world, false);
   world.scene = null;

@@ -6,6 +6,7 @@ import { isWalkable, lineOfSight } from '../nav/grid.ts';
 import { takeOne } from '../stacks.ts';
 import type { PortalChannelIntent, PortalEnd, PortalStage, PortalState, PortalWay } from './portal-types.ts';
 import type { ItemInstance, MonsterState, PlayerState, RespawnPoint, World, WorldEvent } from './types.ts';
+import { closePortal } from './portal-keep.ts';
 import { enterZone, townZone } from './zones.ts';
 
 export const PORTAL = {
@@ -60,13 +61,6 @@ export function portalNear(world: World, point: Vec2): PortalEnd | null {
 
 function bossRoused(world: World): boolean {
   return world.monsters.some((monster: MonsterState): boolean => monster.alive && monster.aggro && monster.def.boss !== null);
-}
-
-export function closePortal(world: World): void {
-  const portal: PortalState | null = world.portal;
-  if (portal === null) return;
-  world.portal = null;
-  mark(world, 'closed', portal.zone, portal.pos);
 }
 
 export function portalSpotAhead(world: World): Vec2 {

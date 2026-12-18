@@ -32,6 +32,13 @@ export function keepLive(world: World): KeptLive {
   };
 }
 
+export function closePortal(world: World): void {
+  const portal: PortalState | null = world.portal;
+  if (portal === null) return;
+  world.portal = null;
+  world.events.push({ type: 'portal', stage: 'closed', zone: portal.zone, pos: { x: portal.pos.x, z: portal.pos.z } });
+}
+
 export function parkZone(world: World): void {
   const portal: PortalState | null = world.portal;
   if (portal === null || portal.zone !== world.zone.id) return;

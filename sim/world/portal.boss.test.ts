@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { must, worldIn, zoneOf } from '../../test/support.ts';
 import { loadContent } from '../content/content.ts';
-import type { Content } from '../content/types.ts';
+import type { Content, ZoneDef } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import type { NavGrid } from '../nav/grid.ts';
@@ -128,13 +128,31 @@ void test('from the Hideout the hero steps back through to the arena, at the way
   assert.equal(loaded.portal, null);
 });
 
-void test('the way outlasts leaving the arena by another road, and still leads back to it from the Hideout', (): void => {
+void test('leaving the arena by any other road closes the way, so the lair spawns afresh next time', (): void => {
+  const world: World = arena();
+  fell(world, bossOf(world));
+  opened(world);
+  world.events = [];
+  enterZone(world, zoneOf(content, 'hall_of_time'), { type: 'start' });
+  assert.equal(world.portal, null);
+  assert.ok(world.events.some((event: WorldEvent): boolean => event.type === 'portal' && event.stage === 'closed' && event.zone === ARENA));
+});
+
+void test('a road to a town that is not the Hideout closes the way too', (): void => {
+  const world: World = arena();
+  fell(world, bossOf(world));
+  opened(world);
+  const other: ZoneDef = must([...content.zones.values()].find((zone: ZoneDef): boolean => zone.kind === 'town' && zone.id !== townZone(content).id), 'second town');
+  enterZone(world, other, { type: 'start' });
+  assert.equal(world.portal, null);
+});
+
+void test('a death in the arena that sends the hero to the Hideout keeps the way back', (): void => {
   const world: World = arena();
   fell(world, bossOf(world));
   const portal: PortalState = opened(world);
-  enterZone(world, zoneOf(content, 'hall_of_time'), { type: 'start' });
-  assert.deepEqual(opened(world).pos, portal.pos);
   enterZone(world, townZone(content), { type: 'start' });
+  assert.deepEqual(opened(world).pos, portal.pos);
   assert.deepEqual(portalEnds(world).map((end: PortalEnd): string => end.kind), ['home']);
 });
 

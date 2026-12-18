@@ -2,7 +2,7 @@ import type { RunCondition, RunPricing, RunTableDef } from '../content/run-table
 import type { Content, MonsterDef, PackMember, RarityDef, ZoneDef, ZonePack } from '../content/types.ts';
 import type { PackRankDef } from '../content/rank-types.ts';
 import { rankChance } from './ranks.ts';
-import { closePortal } from './portal.ts';
+import { closePortal } from './portal-keep.ts';
 import { clampDepth, clashIn, copySetup, depthLevel, maxUnlockedDepth, pinned, tooEarly } from './run-state.ts';
 import type { PinnedCondition } from './run-state.ts';
 import type { RunPin, RunSetup } from './run-types.ts';
