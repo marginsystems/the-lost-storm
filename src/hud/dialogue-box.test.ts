@@ -10,7 +10,7 @@ void test('the dialogue hint says click on a desk and tap on a phone', (): void 
 });
 
 void test('voiced lines pause briefly before advancing and silent lines wait for reading time', (): void => {
-  assert.equal(autoAdvanceDelayMs('Oh. Is it lit?', 1800), 180);
+  assert.equal(autoAdvanceDelayMs('Oh. Is it lit?', 1800), 500);
   const silentShort: number = autoAdvanceDelayMs('Short.', 0);
   const silentLong: number = autoAdvanceDelayMs('A much longer sentence that gives the player plenty of time to read before it advances.', 0);
   assert.ok(silentShort >= 2200);

@@ -12,7 +12,7 @@ const DIALOGUE_BOX = {
   again: key('Hear it again'),
   swapMs: 140,
   voicedFloorMs: 300,
-  voiceBeatMs: 180,
+  voiceBeatMs: 500,
   readMinMs: 2200,
   readMaxMs: 7000,
   readPerCharMs: 52,
