@@ -1,3 +1,4 @@
+import { ownerFinish } from './encounter-finish.ts';
 import { Color } from 'three';
 import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
@@ -80,18 +81,21 @@ export interface EffectBurstKit {
   readonly telegraphs: Telegraphs;
 }
 
-export function handleHazardBurst(kit: EffectBurstKit, event: Extract<WorldEvent, { type: 'hazard' }>): void {
+export function handleHazardBurst(kit: EffectBurstKit, event: Extract<WorldEvent, { type: 'hazard' }>, world?: World): void {
   const hazard = event.hazard;
-  const color: Color = kit.colorOf(hazard.skill.vfx.color);
+  const field = event.burst && hazard.skill.delivery.type === 'field' ? kit.telegraphs.fieldLook(hazard.id) : undefined;
+  const finish = field === undefined && hazard.skill.delivery.type === 'field' ? ownerFinish(world, hazard.ownerId) : undefined;
+  const fieldRadius: number = field?.radius ?? (hazard.radius + (finish === undefined ? 0 : world?.player.radius ?? 0));
+  const color: Color = field?.color ?? kit.colorOf(finish?.slow ?? hazard.skill.vfx.color);
   if (!event.burst) {
-    if (hazard.skill.delivery.type === 'field') kit.telegraphs.field(hazard.id, hazard.pos, hazard.radius, color);
+    if (hazard.skill.delivery.type === 'field') kit.telegraphs.field(hazard.id, hazard.pos, fieldRadius, color, finish !== undefined);
     else kit.telegraphs.start(hazard.id, 'hazard', hazard.pos, { x: 0, z: 1 }, hazard.skill, hazard.delay, TELEGRAPH, 0);
     kit.spray(hazard.pos.x, 0.2, hazard.pos.z, color, 10, { speed: { min: 0.2, max: 1 }, lift: { min: 0.5, max: 2 }, life: { min: EFFECT_BURSTS.markRise, max: hazard.delay }, gravity: -0.5, jitter: hazard.radius * 0.5 });
     return;
   }
   kit.cancelOwned(hazard.id);
   if (hazard.skill.delivery.type === 'field') {
-    kit.ring(hazard.pos.x, hazard.pos.z, hazard.radius, color, EFFECT_BURSTS.fieldEndRingTime);
+    kit.ring(hazard.pos.x, hazard.pos.z, fieldRadius, color, EFFECT_BURSTS.fieldEndRingTime);
     kit.spray(hazard.pos.x, EFFECT_BURSTS.fieldEndHeight, hazard.pos.z, color, EFFECT_BURSTS.fieldEndSparks, { ...FIELD_END_SPRAY, jitter: hazard.radius * EFFECT_BURSTS.fieldEndJitterScale });
     return;
   }

@@ -1,3 +1,4 @@
+import { MONSTER_FINISHES } from '../../sim/content/encounter-looks.ts';
 import { createHeroWake, type HeroWake } from './hero-wake.ts';
 import { floorUp } from './terrain-lift.ts';
 import type { Group, Mesh, Object3D, Scene } from 'three';
@@ -357,9 +358,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     const rows: boolean = delivery.type === 'mark' && delivery.count > 1;
     const lands: { readonly x: number; readonly z: number } = landsAhead(event.skill) || type === 'field' || rows ? (monster.action?.target ?? monster.pos) : monster.pos;
     const warning: Color = delivery.type === 'nova' && delivery.side === 'allies' ? colorOf(event.skill.vfx.color) : TELEGRAPH;
-    fightLight.windup(monster, event.skill, event.windup, world);
+    if (!MONSTER_FINISHES.has(monster.def.id) || (!landsAhead(event.skill) && type !== 'field')) fightLight.windup(monster, event.skill, event.windup, world);
     if (type === 'revive') tethers.start(monster, event.skill, world);
-    if (!casts || type === 'projectile' || type === 'field' || rows) telegraphs.start(monster.id, 'actor', lands, event.direction, event.skill, event.windup, warning, event.skill.leap?.lane === true ? Math.hypot(lands.x - monster.pos.x, lands.z - monster.pos.z) : 0);
+    if (!casts || type === 'projectile' || type === 'field' || rows) telegraphs.start(monster.id, 'actor', lands, event.direction, event.skill, event.windup, warning, event.skill.leap?.lane === true ? Math.hypot(lands.x - monster.pos.x, lands.z - monster.pos.z) : 0, world);
     if (casts) spray(monster.pos.x + event.direction.x * 0.6, 1.7, monster.pos.z + event.direction.z * 0.6, colorOf(event.skill.vfx.color), 16, { speed: { min: 0.3, max: 1.6 }, lift: { min: 0.3, max: 2.2 }, life: { min: 0.3, max: event.windup + 0.1 }, gravity: -1, size: { min: 0.25, max: 0.55 } });
   };
 
@@ -495,7 +496,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             fightLight.cancel(event.actorId);
             break;
           case 'hazard':
-            handleHazardBurst(burstKit, event);
+            handleHazardBurst(burstKit, event, world);
             break;
           case 'guarded':
             handleGuardedBurst(burstKit, event);
@@ -515,7 +516,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             streakGlow.handle(event, world);
             break;
           case 'projectile_spawn':
-            shots.spawn(event.projectile);
+            shots.spawn(event.projectile, world);
             break;
           case 'projectile_end':
             shots.end(event);

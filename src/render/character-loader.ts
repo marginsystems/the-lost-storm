@@ -1,5 +1,5 @@
 import { finishArmour } from './armour-finish.ts';
-import { RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
+import { MONSTER_FINISHES, RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { Bone, BufferGeometry, IUniform, Material, Object3D, Quaternion } from 'three';
 import { AnimationMixer, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PropertyBinding, SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -43,6 +43,7 @@ export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment,
 export { forgetModel, hasWear, loadCharacters, loadKeptModel, loadModel, loadNeeds, loadRemainingCharacters, startPrivateAssets, usePrivateClips } from './character-library.ts';
 
 export interface RigLook {
+  readonly monsterId?: string;
   readonly tint: string;
   readonly glow: string;
   readonly ghost: GhostUniforms | null;
@@ -290,7 +291,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const selected: HeroAppearance | undefined = look.ghost === null ? look.appearance : undefined;
   const appearance: AppearanceMaterials | undefined = selected === undefined ? undefined : createAppearanceMaterials(selected);
   const physique: HeroPhysique | null = selected === undefined ? null : createHeroPhysique(def.frame, bodyProportions(selected));
-  const zoneLit: boolean = RIG_FINISHES.get(def.id)?.zoneLight === true && look.ghost === null;
+  const zoneLit: boolean = (RIG_FINISHES.get(def.id)?.zoneLight === true || (look.monsterId !== undefined && MONSTER_FINISHES.get(look.monsterId)?.zoneLight === true)) && look.ghost === null;
   const rests: RestLooks | null = share && !zoneLit && def.id !== MAGE_RIG && look.ghost === null && appearance === undefined ? new Map<Material, Material>() : null;
   const looks: MeshLooks = createMeshLooks(rests ?? new Map<Material, Material>());
   const keepMeshes = (branch: Object3D): void => {

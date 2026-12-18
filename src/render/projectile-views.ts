@@ -1,3 +1,4 @@
+import { ownerFinish } from './encounter-finish.ts';
 import { SKILL_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { Color, Mesh, Scene } from 'three';
 import type { VfxStyle } from '../../sim/content/vfx-types.ts';
@@ -73,7 +74,7 @@ export interface ProjectileViewDeps {
 }
 
 export interface ProjectileViews {
-  spawn(projectile: ProjectileState): void;
+  spawn(projectile: ProjectileState, world?: World): void;
   end(event: Extract<WorldEvent, { type: 'projectile_end' }>): void;
   update(dt: number, world: World): void;
   clear(): void;
@@ -81,6 +82,7 @@ export interface ProjectileViews {
 
 interface ProjectileView {
   readonly mesh: Mesh;
+  readonly hand: boolean;
   readonly color: Color;
 }
 
@@ -89,7 +91,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
   const views: Map<number, ProjectileView> = new Map<number, ProjectileView>();
   const flights: Map<number, number> = new Map<number, number>();
 
-  const viewOf = (projectile: ProjectileState): ProjectileView | null => {
+  const viewOf = (projectile: ProjectileState, world?: World): ProjectileView | null => {
     const vfx = projectile.skill.vfx;
     if (vfx.lightning !== null || vfx.wave !== null) return null;
     const existing: ProjectileView | undefined = views.get(projectile.id);
@@ -98,7 +100,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     const color: Color = tint?.glow ?? colorOf(vfx.color);
     const shape: BoltShape = boltShape(vfx.style, vfx.light);
     const rounded: boolean = vfx.style === 'orb' || vfx.style === 'fire';
-    const hand: boolean = SKILL_FINISHES.get(projectile.skill.id)?.clockHand === true;
+    const hand: boolean = SKILL_FINISHES.get(projectile.skill.id)?.clockHand === true || (projectile.team === 'monster' && ownerFinish(world, projectile.ownerId)?.clockHand === true);
     const mesh: Mesh = hand ? quarterHand(color) : vfx.style === 'firebird' ? firebirdMesh() : projectileMesh(rounded ? 'orb' : 'bolt', tint === null ? glow(color, shape.glow) : tintCore(tint.core, shape.glow));
     if (vfx.style === 'firebird') {
       mesh.scale.setScalar(PROJECTILE_VIEWS.firebirdScale * shape.girth);
@@ -109,14 +111,14 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     if (tint !== null && !rounded && vfx.style !== 'firebird') mesh.add(orbHalo(tint.glow));
     mesh.rotation.y = facingOf(projectile.direction);
     scene.add(mesh);
-    const view: ProjectileView = { mesh, color };
+    const view: ProjectileView = { mesh, color, hand };
     views.set(projectile.id, view);
     return view;
   };
 
   return {
-    spawn(projectile: ProjectileState): void {
-      viewOf(projectile);
+    spawn(projectile: ProjectileState, world?: World): void {
+      viewOf(projectile, world);
       const look = projectile.skill.vfx.wave;
       const delivery = projectile.skill.delivery;
       if (look === null || delivery.type !== 'projectile' || (projectile.echo && look.ripples.length > 0)) return;
@@ -160,7 +162,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
           kit.carry(projectile.id, projectile.pos.x, flying, projectile.pos.z, projectile.direction.x, projectile.direction.z, colorOf(vfx.color), vfx.lightning, vfx.trail, vfx.linger, dt);
           continue;
         }
-        const view: ProjectileView | null = viewOf(projectile);
+        const view: ProjectileView | null = viewOf(projectile, world);
         if (view === null) continue;
         view.mesh.position.set(projectile.pos.x, floorUp(projectile.pos.x, flying, projectile.pos.z), projectile.pos.z);
         if (vfx.style === 'firebird') {
@@ -169,7 +171,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
           const rx: number = projectile.direction.z * side * PROJECTILE_VIEWS.firebirdWingSpan;
           const rz: number = -projectile.direction.x * side * PROJECTILE_VIEWS.firebirdWingSpan;
           spray(projectile.pos.x + rx, flying, projectile.pos.z + rz, view.color, 1, FLIGHT_SPRAY);
-        } else if (SKILL_FINISHES.get(projectile.skill.id)?.clockHand !== true) {
+        } else if (!view.hand) {
           view.mesh.rotation.z += dt * PROJECTILE_VIEWS.spin;
         }
         if (vfx.trail > 0) kit.carry(projectile.id, projectile.pos.x, flying, projectile.pos.z, projectile.direction.x, projectile.direction.z, view.color, null, vfx.trail, vfx.linger, dt);

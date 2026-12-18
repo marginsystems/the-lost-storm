@@ -1,7 +1,8 @@
+import { ownerFinish } from './encounter-finish.ts';
 import { SKILL_FINISHES } from '../../sim/content/encounter-looks.ts';
 import { Color } from 'three';
 import type { Object3D } from 'three';
-import type { SkillDef } from '../../sim/content/types.ts';
+import type { Delivery, SkillDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { facingOf } from '../../sim/math.ts';
 import type { EchoState, HazardState, MonsterState, World } from '../../sim/world/types.ts';
@@ -37,14 +38,17 @@ export const TELEGRAPHS = {
   order: 11,
   outlinedEdge: { uBand: 1.85, uWidth: 0.17, uWobble: 0.11, uFill: 1.32, uHollow: 0.28 },
   outlinedLane: { uBand: 1.35, uWidth: 0.105, uWobble: 0.07, uFill: 1.45, uHollow: 0.18 },
+  countdown: { fill: 0, band: 1.5, width: 0.1, wobble: 0.035 },
+  slowField: { fill: 1, band: 1.25, width: 0.14, wobble: 0.12, hollow: 0.5 },
   seamThread: { fill: 0, band: 2.7, width: 0.14, wobble: 0.08 },
 } as const;
 
 export type TelegraphSource = 'actor' | 'hazard' | 'echo';
 
 export interface Telegraphs {
-  start(owner: number, source: TelegraphSource, at: Vec2, direction: Vec2, skill: SkillDef, windup: number, color: Color, path: number): void;
-  field(owner: number, at: Vec2, radius: number, color: Color): void;
+  start(owner: number, source: TelegraphSource, at: Vec2, direction: Vec2, skill: SkillDef, windup: number, color: Color, path: number, world?: World): void;
+  field(owner: number, at: Vec2, radius: number, color: Color, outlined?: boolean): void;
+  fieldLook(owner: number): FieldLook | undefined;
   cancel(owner: number): void;
   update(dt: number, world: World): void;
   clear(): void;
@@ -56,7 +60,7 @@ interface Shown {
   readonly source: TelegraphSource;
   readonly skillId: string;
   readonly echo: EchoState | null;
-  readonly shape: Telegraph;
+  readonly shape: CastShape;
   readonly windup: number;
   readonly follows: boolean;
   age: number;
@@ -65,7 +69,12 @@ interface Shown {
   settling: number;
 }
 
-interface Field {
+interface FieldLook {
+  readonly radius: number;
+  readonly color: Color;
+}
+
+interface Field extends FieldLook {
   readonly owner: number;
   readonly light: GroundLight;
   settling: number;
@@ -136,9 +145,22 @@ function actionProgress(monster: MonsterState, skillId: string): number | null {
   return action.windup > 0 ? 1 - action.timeLeft / action.windup : 1;
 }
 
-function castShape(skill: SkillDef, color: Color, path: number): Telegraph {
-  const shape: Telegraph = telegraphFor(skill.delivery, color, path);
-  if (SKILL_FINISHES.get(skill.id)?.outline === true) {
+interface CastShape extends Telegraph {
+  readonly countdown?: GroundLight;
+}
+
+function hitFootprint(delivery: Delivery, margin: number): Delivery {
+  if (delivery.type === 'arc') return { ...delivery, reach: delivery.reach + margin };
+  if (delivery.type === 'nova' || delivery.type === 'field' || delivery.type === 'projectile') return { ...delivery, radius: delivery.radius + margin };
+  return delivery;
+}
+
+function castShape(skill: SkillDef, fallback: Color, path: number, owner: number, world: World | undefined, echo: boolean): CastShape {
+  const finish = ownerFinish(world, owner);
+  const delivery: Delivery = finish === undefined ? skill.delivery : hitFootprint(skill.delivery, world?.player.radius ?? 0);
+  const color: Color = finish === undefined ? fallback : new Color(delivery.type === 'field' ? finish.slow : echo ? finish.echo : finish.danger);
+  const shape: Telegraph = telegraphFor(delivery, color, path);
+  if (finish !== undefined || SKILL_FINISHES.get(skill.id)?.outline === true) {
     for (const light of shape.lights) {
       const uniforms = light.mesh.material.uniforms;
       const lane: boolean = uniforms['uLane']?.value === 1;
@@ -148,6 +170,15 @@ function castShape(skill: SkillDef, color: Color, path: number): Telegraph {
         if (uniform !== undefined) uniform.value = value;
       }
     }
+  }
+  if (finish !== undefined && (delivery.type === 'nova' || delivery.type === 'arc')) {
+    const radius: number = delivery.type === 'nova' ? delivery.radius : delivery.reach;
+    const arc: number = delivery.type === 'nova' ? Math.PI * 2 : delivery.arcDegrees * Math.PI / 180;
+    const countdown: GroundLight = createGroundLight(new Color(finish.echo), { kind: 'round', radius, inner: 0, arc }, TELEGRAPHS.countdown);
+    countdown.mesh.rotation.z = Math.PI;
+    overOwnEffects(countdown);
+    shape.object.add(countdown.mesh);
+    return { ...shape, countdown };
   }
   if (!skill.vfx.rim || skill.delivery.type !== 'area') return shape;
   const thread: GroundLight = createGroundLight(new Color(skill.vfx.color), { kind: 'round', radius: skill.delivery.radius, inner: 0, arc: Math.PI * 2 }, TELEGRAPHS.seamThread);
@@ -209,18 +240,21 @@ export function createTelegraphs(parent: Object3D, echoColor: Color | null = nul
     get active(): number {
       return shown.length + fields.length;
     },
-    start(owner: number, source: TelegraphSource, at: Vec2, direction: Vec2, skill: SkillDef, windup: number, color: Color, path: number): void {
+    start(owner: number, source: TelegraphSource, at: Vec2, direction: Vec2, skill: SkillDef, windup: number, color: Color, path: number, world?: World): void {
       for (const entry of shown) if (entry.owner === owner && entry.source !== 'echo') settle(entry);
-      const shape: Telegraph = castShape(skill, color, path);
+      const shape: Telegraph = castShape(skill, color, path, owner, source === 'actor' ? world : undefined, false);
       place(shape, at, direction, parent);
       shown.push({ owner, source, skillId: skill.id, echo: null, shape, windup, follows: followsAim(source, skill), age: 0, progress: 0, rate: windup > 0 ? 1 / windup : 1, settling: -1 });
     },
-    field(owner: number, at: Vec2, radius: number, color: Color): void {
-      const light: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: 1, band: 0, width: radius * TELEGRAPHS.fieldWidth, wobble: radius * TELEGRAPHS.fieldWobble, hollow: TELEGRAPHS.fieldHollow, grain: TELEGRAPHS.fieldGrain });
+    field(owner: number, at: Vec2, radius: number, color: Color, outlined: boolean = false): void {
+      const light: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, outlined ? TELEGRAPHS.slowField : { fill: 1, band: 0, width: radius * TELEGRAPHS.fieldWidth, wobble: radius * TELEGRAPHS.fieldWobble, hollow: TELEGRAPHS.fieldHollow, grain: TELEGRAPHS.fieldGrain });
       light.mesh.position.set(at.x, floorUp(at.x, GROUND_LIGHT.height + 0.02, at.z), at.z);
       overOwnEffects(light);
       parent.add(light.mesh);
-      fields.push({ owner, light, settling: -1, age: 0 });
+      fields.push({ owner, radius, color, light, settling: -1, age: 0 });
+    },
+    fieldLook(owner: number): FieldLook | undefined {
+      return fields.find((field: Field): boolean => field.owner === owner);
     },
     cancel(owner: number): void {
       for (const entry of shown) if (entry.owner === owner && entry.source !== 'echo') settle(entry);
@@ -228,7 +262,7 @@ export function createTelegraphs(parent: Object3D, echoColor: Color | null = nul
     update(dt: number, world: World): void {
       if (echoColor !== null) {
         for (const echo of echoesToShow(world, seenEchoes)) {
-          const shape: Telegraph = castShape(echo.skill, echoColor, 0);
+          const shape: Telegraph = castShape(echo.skill, echoColor, 0, echo.ownerId, world, true);
           place(shape, echo.origin, echo.direction, parent);
           shown.push({ owner: echo.ownerId, source: 'echo', skillId: echo.skill.id, echo, shape, windup: echo.timeLeft, follows: false, age: 0, progress: echoProgress(echo), rate: echo.timeLeft > 0 ? 1 / echo.timeLeft : 1, settling: -1 });
         }
@@ -243,6 +277,8 @@ export function createTelegraphs(parent: Object3D, echoColor: Color | null = nul
         const remaining: number = (1 - entry.progress) / Math.max(1e-3, entry.rate);
         const level: number = telegraphEase(entry.age, entry.windup) * settleLevel(entry.settling);
         const glow: number = telegraphGlow(entry.progress, remaining, entry.age);
+        entry.shape.countdown?.front(entry.progress);
+        entry.shape.countdown?.pose(level * glow, entry.age);
         for (const light of entry.shape.lights) {
           light.pose((entry.source === 'hazard' ? hazardGlow(glow) : glow) * level, entry.age);
           setGrain(light, telegraphGrain(entry.progress));

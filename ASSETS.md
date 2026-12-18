@@ -935,6 +935,7 @@ node tools/bake-zone-light.ts --stale
 | `public/textures/light-bakes/torn_hearth.webp` | torn_hearth | 216 x 240 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall.webp` | under_hall | 704 x 912 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall_2.webp` | under_hall_2 | 680 x 680 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/under_hall_3-direction.webp` | under_hall_3 | 680 x 680 | 130 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall_3.webp` | under_hall_3 | 680 x 680 | 54 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/wicks_harbour.webp` | wicks_harbour | 168 x 204 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 

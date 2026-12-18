@@ -1,6 +1,6 @@
 import raw from '../../data/encounter-looks.json' with { type: 'json' };
 import { DEGREES_TO_RADIANS } from '../math.ts';
-import { byId, each, fields, flag, numeric, text } from './read.ts';
+import { byId, colour, each, fields, flag, numeric, text } from './read.ts';
 
 interface RigFinish {
   readonly id: string;
@@ -32,6 +32,28 @@ function skillFinish(value: unknown, where: string): SkillFinish {
   };
 }
 
+export interface MonsterFinish {
+  readonly id: string;
+  readonly zoneLight: boolean;
+  readonly clockHand: boolean;
+  readonly danger: string;
+  readonly echo: string;
+  readonly slow: string;
+}
+
+function monsterFinish(value: unknown, where: string): MonsterFinish {
+  const source = fields(value, where);
+  return {
+    id: text(source, 'id', where),
+    zoneLight: flag(source, 'zoneLight', where),
+    clockHand: flag(source, 'clockHand', where),
+    danger: colour(source, 'danger', where),
+    echo: colour(source, 'echo', where),
+    slow: colour(source, 'slow', where),
+  };
+}
+
 const source = fields(raw, 'encounterLooks');
 export const RIG_FINISHES: ReadonlyMap<string, RigFinish> = byId(each(source['rigs'], 'encounterLooks.rigs', rigFinish), 'encounterLooks.rigs');
 export const SKILL_FINISHES: ReadonlyMap<string, SkillFinish> = byId(each(source['skills'], 'encounterLooks.skills', skillFinish), 'encounterLooks.skills');
+export const MONSTER_FINISHES: ReadonlyMap<string, MonsterFinish> = byId(each(source['monsters'], 'encounterLooks.monsters', monsterFinish), 'encounterLooks.monsters');

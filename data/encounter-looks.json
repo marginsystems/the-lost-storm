@@ -1,4 +1,7 @@
 {
+  "monsters": [
+    { "id": "timekeeper_reclaimer", "zoneLight": true, "clockHand": true, "danger": "#ff6134", "echo": "#ffab41", "slow": "#55c9c5" }
+  ],
   "rigs": [
     { "id": "standing_clock", "zoneLight": true, "fixedYawDegrees": 30 },
     { "id": "reeve", "zoneLight": true }

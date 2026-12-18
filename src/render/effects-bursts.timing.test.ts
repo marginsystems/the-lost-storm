@@ -27,6 +27,9 @@ function makeKit(): { readonly kit: EffectBurstKit; readonly recorded: Recorded 
     field(): void {
       return;
     },
+    fieldLook(): undefined {
+      return undefined;
+    },
     cancel(): void {
       return;
     },

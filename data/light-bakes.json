@@ -328,7 +328,8 @@
       "width": 340,
       "depth": 340,
       "texel": 0.5,
-      "fingerprint": "8346f4d049de5c5e"
+      "fingerprint": "8346f4d049de5c5e",
+      "directions": true
     },
     "wicks_harbour": {
       "x": 0,
