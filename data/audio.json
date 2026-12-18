@@ -858,6 +858,8 @@
     "moment_calm": [{"sound":"bubble_calm","volume":0.45,"maxVoices":1}],
     "moment_hostile": [{"sound":"bubble_hostile","volume":0.85,"maxVoices":1}],
     "moment_strike": [{"sound":"thunder_crack","volume":0.55,"maxVoices":2,"cooldown":0.6,"reach":90},{"sound":"ground_boom","volume":0.4,"maxVoices":2,"cooldown":0.6,"reach":70},{"sound":"bubble_calm","volume":0.6,"maxVoices":2,"cooldown":0.6,"reach":70}],
+    "boss_phase": [{"sound":"ground_boom","volume":0.52,"pitch":[0.78,0.85],"reach":42,"maxVoices":1,"cooldown":1.8},{"sound":"ghost_horn","volume":0.42,"pitch":[0.82,0.88],"reach":42,"maxVoices":1,"cooldown":2.4}],
+    "boss_defeated": [{"sound":"bell_chime","volume":0.62,"pitch":[0.72,0.74],"maxVoices":1,"cooldown":2},{"sound":"swell_slow","volume":0.48,"maxVoices":1,"cooldown":2}],
     "monster_stunned": [{"sound":"shimmer_faint","volume":0.55,"maxVoices":2,"cooldown":0.25,"reach":40}],
     "moment_strike_soft": [{"sound":"thunder_crack","volume":0.25,"maxVoices":2,"cooldown":0.6,"reach":60},{"sound":"ground_boom","volume":0.18,"maxVoices":2,"cooldown":0.6,"reach":50},{"sound":"bubble_calm","volume":0.35,"maxVoices":2,"cooldown":0.6,"reach":50}],
     "tailwind_faded": [{"sound":"swell_slow","volume":0.22,"maxVoices":1,"cooldown":2.5,"pitch":[0.78,0.82]}]
@@ -906,47 +908,401 @@
     "stormfront": [{"sound":"tailwind_gust","volume":0.62,"maxVoices":1,"pitch":[1.14,1.18]},{"sound":"bell_chime","volume":0.42,"maxVoices":1,"pitch":[1.24,1.26]}]
   },
   "ambience": {
-    "between": {"loops":[{"sound":"ambience_mist_wind","volume":1},{"sound":"ambience_mist_air","volume":0.3},{"sound":"ambience_mist_drone","volume":0.25}],"stingers":[{"sound":"thunder_rumble","volume":0.35,"minDelay":40,"maxDelay":90},{"sound":"ambience_mist_gust","volume":0.85,"minDelay":40,"maxDelay":90}]},
-    "hall_of_time": {"loops":[{"sound":"ambience_hall_storm","volume":0.8},{"sound":"ambience_wind_low","volume":0.25}],"stingers":[{"sound":"thunder_far","volume":0.5,"minDelay":20,"maxDelay":45},{"sound":"thunder_close","volume":0.5,"minDelay":25,"maxDelay":60},{"sound":"thunder_close_sharp","volume":0.3,"minDelay":60,"maxDelay":140}]},
-    "hideout": {"loops":[{"sound":"ambience_hideout_fire","volume":0.6},{"sound":"ambience_hall_storm","volume":0.35},{"sound":"ambience_hideout_storm","volume":0.3},{"sound":"ambience_wind_storm","volume":0.12},{"sound":"ambience_wind_low","volume":0.2},{"sound":"ambience_mist_air","volume":0.12}],"stingers":[{"sound":"far_horn","volume":0.29,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.45,"minDelay":20,"maxDelay":45},{"sound":"thunder_close","volume":0.35,"minDelay":30,"maxDelay":70},{"sound":"thunder_close_sharp","volume":0.2,"minDelay":70,"maxDelay":160}]},
-    "under_hall": {"loops":[{"sound":"ambience_cave_air","volume":0.35},{"sound":"ambience_cave_room","volume":0.4},{"sound":"ambience_cave_drip_bed","volume":0.35},{"sound":"ambience_cave_rumble","volume":0.3}],"stingers":[{"sound":"cave_drip","volume":0.35,"minDelay":4,"maxDelay":11,"pitch":[0.85,1.15]},{"sound":"rock_settle","volume":0.3,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_moan","volume":0.25,"minDelay":40,"maxDelay":90,"pitch":[0.85,1.05]}]},
-    "under_hall_2": {"loops":[{"sound":"ambience_cave_air","volume":0.35},{"sound":"ambience_cave_room","volume":0.4},{"sound":"ambience_cave_drip_bed","volume":0.35},{"sound":"ambience_cave_rumble","volume":0.3}],"stingers":[{"sound":"cave_drip","volume":0.35,"minDelay":4,"maxDelay":11,"pitch":[0.85,1.15]},{"sound":"rock_settle","volume":0.3,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_moan","volume":0.25,"minDelay":40,"maxDelay":90,"pitch":[0.85,1.05]}]},
-    "under_hall_3": {"loops":[{"sound":"ambience_cave_air","volume":0.35},{"sound":"ambience_cave_room","volume":0.4},{"sound":"ambience_cave_drip_bed","volume":0.35},{"sound":"ambience_cave_rumble","volume":0.3}],"stingers":[{"sound":"cave_drip","volume":0.35,"minDelay":4,"maxDelay":11,"pitch":[0.85,1.15]},{"sound":"rock_settle","volume":0.3,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_moan","volume":0.25,"minDelay":40,"maxDelay":90,"pitch":[0.85,1.05]}]},
-    "lava_depths": {"loops":[{"sound":"ambience_lava_flow","volume":0.3},{"sound":"ambience_lava_bed","volume":0.35},{"sound":"ambience_lava_heat","volume":0.22},{"sound":"vent_hiss_loop","volume":0.18},{"sound":"ambience_drone_low","volume":0.12}],"stingers":[{"sound":"vent_hiss","volume":0.45,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}},{"sound":"lava_bubble","volume":0.3,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"lava_glop","volume":0.3,"minDelay":5,"maxDelay":12,"pitch":[0.85,1.15],"near":{"surfaces":["vent_bed","molten"],"reach":16}}]},
-    "lava_depths_2": {"loops":[{"sound":"ambience_lava_flow","volume":0.3},{"sound":"ambience_lava_bed","volume":0.35},{"sound":"ambience_lava_heat","volume":0.22},{"sound":"vent_hiss_loop","volume":0.18},{"sound":"ambience_drone_low","volume":0.12}],"stingers":[{"sound":"vent_hiss","volume":0.45,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}},{"sound":"lava_bubble","volume":0.3,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"lava_glop","volume":0.3,"minDelay":5,"maxDelay":12,"pitch":[0.85,1.15],"near":{"surfaces":["vent_bed","molten"],"reach":16}}]},
-    "lava_depths_3": {"loops":[{"sound":"ambience_lava_flow","volume":0.3},{"sound":"ambience_lava_bed","volume":0.35},{"sound":"ambience_lava_heat","volume":0.22},{"sound":"vent_hiss_loop","volume":0.18},{"sound":"ambience_drone_low","volume":0.12}],"stingers":[{"sound":"vent_hiss","volume":0.45,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}},{"sound":"lava_bubble","volume":0.3,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"lava_glop","volume":0.3,"minDelay":5,"maxDelay":12,"pitch":[0.85,1.15],"near":{"surfaces":["vent_bed","molten"],"reach":16}}]},
-    "ledger_hall": {"loops":[{"sound":"ambience_hall_1","volume":0.45},{"sound":"ambience_hall_air","volume":0.35},{"sound":"ambience_hall_wind","volume":0.22},{"sound":"ambience_drone_dark","volume":0.18}],"stingers":[{"sound":"clock_tick_great","volume":0.35,"minDelay":14,"maxDelay":30}]},
-    "ledger_hall_2": {"loops":[{"sound":"ambience_hall_1","volume":0.45},{"sound":"ambience_hall_air","volume":0.35},{"sound":"ambience_hall_wind","volume":0.22},{"sound":"ambience_drone_dark","volume":0.18}],"stingers":[{"sound":"clock_tick_great","volume":0.35,"minDelay":14,"maxDelay":30}]},
-    "ledger_hall_3": {"loops":[{"sound":"ambience_hall_1","volume":0.45},{"sound":"ambience_hall_air","volume":0.35},{"sound":"ambience_hall_wind","volume":0.22},{"sound":"ambience_drone_dark","volume":0.18}],"stingers":[{"sound":"clock_tick_great","volume":0.35,"minDelay":14,"maxDelay":30}]},
-    "ledger_court": {"loops":[{"sound":"ambience_hall_1","volume":0.4},{"sound":"ambience_hall_air","volume":0.3},{"sound":"ambience_drone_dark","volume":0.28}],"stingers":[]},
-    "mended_ways": {"loops":[{"sound":"ambience_mended_loom","volume":0.42},{"sound":"ambience_cave_air","volume":0.24},{"sound":"ambience_drone_dark","volume":0.14}],"stingers":[{"sound":"far_horn","volume":0.34,"minDelay":55,"maxDelay":120},{"sound":"rock_settle","volume":0.28,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_drip","volume":0.28,"minDelay":6,"maxDelay":14,"pitch":[0.85,1.15]},{"sound":"lava_bubble","volume":0.28,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"vent_hiss","volume":0.36,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}}]},
-    "mended_ways_2": {"loops":[{"sound":"ambience_mended_loom","volume":0.42},{"sound":"ambience_cave_air","volume":0.24},{"sound":"ambience_drone_dark","volume":0.18}],"stingers":[{"sound":"far_horn","volume":0.35,"minDelay":55,"maxDelay":120},{"sound":"rock_settle","volume":0.28,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_drip","volume":0.28,"minDelay":6,"maxDelay":14,"pitch":[0.85,1.15]},{"sound":"lava_bubble","volume":0.28,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"vent_hiss","volume":0.36,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}}]},
-    "mended_ways_3": {"loops":[{"sound":"ambience_mended_loom","volume":0.42},{"sound":"ambience_cave_air","volume":0.24},{"sound":"ambience_drone_dark","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.36,"minDelay":55,"maxDelay":120},{"sound":"rock_settle","volume":0.28,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_drip","volume":0.28,"minDelay":6,"maxDelay":14,"pitch":[0.85,1.15]},{"sound":"lava_bubble","volume":0.28,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"vent_hiss","volume":0.36,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}}]},
-    "mender_loom": {"loops":[{"sound":"ambience_mended_loom","volume":0.42},{"sound":"ambience_cave_air","volume":0.24},{"sound":"ambience_drone_dark","volume":0.26}],"stingers":[{"sound":"far_horn","volume":0.38,"minDelay":55,"maxDelay":120},{"sound":"rock_settle","volume":0.28,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_drip","volume":0.28,"minDelay":6,"maxDelay":14,"pitch":[0.85,1.15]},{"sound":"lava_bubble","volume":0.28,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"vent_hiss","volume":0.36,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}}]},
-    "storm_rim": {"loops":[{"sound":"ambience_storm_ridge","volume":0.42},{"sound":"ambience_wind_storm","volume":0.36},{"sound":"ambience_wind_low","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.34,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.45,"minDelay":12,"maxDelay":30},{"sound":"thunder_close","volume":0.42,"minDelay":20,"maxDelay":50},{"sound":"thunder_close_sharp","volume":0.28,"minDelay":45,"maxDelay":110},{"sound":"ambience_mist_gust","volume":0.32,"minDelay":8,"maxDelay":20,"pitch":[0.85,1.15]}]},
-    "storm_rim_2": {"loops":[{"sound":"ambience_storm_ridge","volume":0.45},{"sound":"ambience_wind_storm","volume":0.42},{"sound":"ambience_wind_low","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.35,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.45,"minDelay":12,"maxDelay":30},{"sound":"thunder_close","volume":0.42,"minDelay":20,"maxDelay":50},{"sound":"thunder_close_sharp","volume":0.32,"minDelay":45,"maxDelay":110},{"sound":"ambience_mist_gust","volume":0.32,"minDelay":8,"maxDelay":20,"pitch":[0.85,1.15]}]},
-    "storm_eye": {"loops":[{"sound":"ambience_storm_ridge","volume":0.48},{"sound":"ambience_wind_storm","volume":0.5},{"sound":"ambience_wind_low","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.36,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.45,"minDelay":12,"maxDelay":30},{"sound":"thunder_close","volume":0.42,"minDelay":20,"maxDelay":50},{"sound":"thunder_close_sharp","volume":0.36,"minDelay":45,"maxDelay":110},{"sound":"ambience_mist_gust","volume":0.32,"minDelay":8,"maxDelay":20,"pitch":[0.85,1.15]}]},
-    "the_search": {"loops":[{"sound":"ambience_storm_ridge","volume":0.4},{"sound":"ambience_wind_storm","volume":0.3},{"sound":"ambience_wind_low","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.38,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.45,"minDelay":12,"maxDelay":30},{"sound":"thunder_close","volume":0.42,"minDelay":20,"maxDelay":50},{"sound":"thunder_close_sharp","volume":0.4,"minDelay":45,"maxDelay":110},{"sound":"ambience_mist_gust","volume":0.32,"minDelay":8,"maxDelay":20,"pitch":[0.85,1.15]}]},
-    "keepers_gate": {"loops":[{"sound":"ambience_hall_air","volume":0.4},{"sound":"ambience_hall_wind","volume":0.25},{"sound":"ambience_drone_dark","volume":0.25}],"stingers":[]},
-    "still_reach": {"loops":[{"sound":"ambience_still_mist","volume":0.42},{"sound":"ambience_mist_air","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.34,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.28,"minDelay":18,"maxDelay":45,"pitch":[0.92,1.08]},{"sound":"ambience_mist_gust","volume":0.3,"minDelay":28,"maxDelay":65,"pitch":[0.85,1.05]}]},
-    "still_reach_2": {"loops":[{"sound":"ambience_still_mist","volume":0.44},{"sound":"ambience_mist_air","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.34,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.28,"minDelay":18,"maxDelay":45,"pitch":[0.92,1.08]},{"sound":"ambience_mist_gust","volume":0.3,"minDelay":28,"maxDelay":65,"pitch":[0.85,1.05]}]},
-    "still_reach_3": {"loops":[{"sound":"ambience_still_mist","volume":0.46},{"sound":"ambience_mist_air","volume":0.22},{"sound":"ambience_drone_dark","volume":0.14}],"stingers":[{"sound":"far_horn","volume":0.35,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.28,"minDelay":18,"maxDelay":45,"pitch":[0.92,1.08]},{"sound":"ambience_mist_gust","volume":0.3,"minDelay":28,"maxDelay":65,"pitch":[0.85,1.05]}]},
-    "still_heart": {"loops":[{"sound":"ambience_still_mist","volume":0.45},{"sound":"ambience_drone_dark","volume":0.24}],"stingers":[{"sound":"far_horn","volume":0.38,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.32,"minDelay":22,"maxDelay":50,"pitch":[0.82,0.94]}]},
-    "lampbreak_road": {"loops":[{"sound":"ambience_still_mist","volume":0.36},{"sound":"ambience_wind_low","volume":0.24}],"stingers":[{"sound":"far_horn","volume":0.31,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.24,"minDelay":24,"maxDelay":55,"pitch":[0.88,1.02]},{"sound":"thunder_far","volume":0.36,"minDelay":25,"maxDelay":60}]},
-    "sluice_yard": {"loops":[{"sound":"ambience_shore","volume":0.3},{"sound":"ambience_wind_low","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.31,"minDelay":55,"maxDelay":120},{"sound":"cave_drip","volume":0.26,"minDelay":6,"maxDelay":15,"pitch":[0.85,1.15]},{"sound":"thunder_far","volume":0.35,"minDelay":25,"maxDelay":55}]},
-    "holding_vault": {"loops":[{"sound":"ambience_mended_loom","volume":0.38},{"sound":"ambience_hall_air","volume":0.26}],"stingers":[{"sound":"far_horn","volume":0.34,"minDelay":55,"maxDelay":120},{"sound":"rock_settle","volume":0.25,"minDelay":24,"maxDelay":55,"pitch":[0.85,1.1]},{"sound":"cave_moan","volume":0.22,"minDelay":35,"maxDelay":80,"pitch":[0.85,1.05]}]},
-    "crossing_works": {"loops":[{"sound":"ambience_storm_ridge","volume":0.38},{"sound":"ambience_hall_wind","volume":0.26}],"stingers":[{"sound":"far_horn","volume":0.33,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.42,"minDelay":18,"maxDelay":42},{"sound":"ambience_mist_gust","volume":0.28,"minDelay":14,"maxDelay":32,"pitch":[0.85,1.1]}]},
-    "the_threshold": {"loops":[{"sound":"ambience_storm_ridge","volume":0.42},{"sound":"ambience_drone_dark","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.36,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.42,"minDelay":16,"maxDelay":38},{"sound":"still_chime_far","volume":0.26,"minDelay":24,"maxDelay":55,"pitch":[0.8,0.95]}]},
-    "the_landing": {"loops":[{"sound":"ambience_shore","volume":0.28},{"sound":"ambience_mist_air","volume":0.18}],"stingers":[{"sound":"far_horn","volume":0.31,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.22,"minDelay":30,"maxDelay":70,"pitch":[0.95,1.1]}]},
-    "open_crossing": {"loops":[{"sound":"ambience_shore","volume":0.34},{"sound":"ambience_mist_air","volume":0.22},{"sound":"ambience_wind_low","volume":0.2}],"stingers":[{"sound":"far_horn","volume":0.32,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.24,"minDelay":24,"maxDelay":55,"pitch":[0.92,1.06]},{"sound":"thunder_far","volume":0.34,"minDelay":26,"maxDelay":60}]},
-    "bleeding_street": {"loops":[{"sound":"ambience_still_mist","volume":0.36},{"sound":"ambience_wind_low","volume":0.24},{"sound":"ambience_drone_dark","volume":0.16}],"stingers":[{"sound":"far_horn","volume":0.33,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.38,"minDelay":22,"maxDelay":52},{"sound":"ambience_mist_gust","volume":0.28,"minDelay":18,"maxDelay":42,"pitch":[0.85,1.08]}]},
-    "torn_hearth": {"loops":[{"sound":"ambience_hideout_fire","volume":0.26},{"sound":"ambience_mist_air","volume":0.24},{"sound":"ambience_wind_low","volume":0.18}],"stingers":[{"sound":"far_horn","volume":0.32,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.26,"minDelay":22,"maxDelay":50,"pitch":[0.94,1.08]}]},
-    "first_margin": {"loops":[{"sound":"ambience_hall_air","volume":0.32},{"sound":"ambience_storm_ridge","volume":0.34},{"sound":"ambience_drone_dark","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.35,"minDelay":55,"maxDelay":120},{"sound":"clock_tick_great","volume":0.3,"minDelay":18,"maxDelay":38},{"sound":"thunder_far","volume":0.42,"minDelay":16,"maxDelay":38},{"sound":"thunder_close","volume":0.36,"minDelay":28,"maxDelay":62}]},
-    "dam_of_hours": {"loops":[{"sound":"ambience_storm_ridge","volume":0.46},{"sound":"ambience_wind_storm","volume":0.44},{"sound":"ambience_drone_dark","volume":0.24}],"stingers":[{"sound":"far_horn","volume":0.38,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.46,"minDelay":12,"maxDelay":30},{"sound":"thunder_close","volume":0.44,"minDelay":18,"maxDelay":44},{"sound":"thunder_close_sharp","volume":0.34,"minDelay":40,"maxDelay":96},{"sound":"ambience_mist_gust","volume":0.32,"minDelay":10,"maxDelay":24,"pitch":[0.85,1.15]}]},
-    "wicks_harbour": {"loops":[{"sound":"ambience_shore","volume":0.38},{"sound":"ambience_still_mist","volume":0.26},{"sound":"ambience_wind_low","volume":0.18}],"stingers":[{"sound":"far_horn","volume":0.32,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.24,"minDelay":24,"maxDelay":52,"pitch":[0.88,1.02]}]},
-    "threads_seam": {"loops":[{"sound":"ambience_mended_loom","volume":0.3},{"sound":"ambience_mist_air","volume":0.22},{"sound":"ambience_drone_dark","volume":0.14}],"stingers":[{"sound":"far_horn","volume":0.32,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.22,"minDelay":26,"maxDelay":58,"pitch":[0.92,1.06]}]},
-    "reeves_archive": {"loops":[{"sound":"ambience_hall_1","volume":0.34},{"sound":"ambience_hall_air","volume":0.28},{"sound":"ambience_drone_dark","volume":0.24}],"stingers":[{"sound":"far_horn","volume":0.35,"minDelay":55,"maxDelay":120},{"sound":"clock_tick_great","volume":0.32,"minDelay":16,"maxDelay":34},{"sound":"thunder_far","volume":0.38,"minDelay":20,"maxDelay":46}]},
-    "the_first_book": {"loops":[{"sound":"ambience_storm_ridge","volume":0.44},{"sound":"ambience_hall_air","volume":0.26},{"sound":"ambience_drone_dark","volume":0.26}],"stingers":[{"sound":"far_horn","volume":0.38,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.46,"minDelay":14,"maxDelay":32},{"sound":"thunder_close","volume":0.42,"minDelay":22,"maxDelay":48},{"sound":"clock_tick_great","volume":0.3,"minDelay":20,"maxDelay":42}]}
+    "next_moment": {"loops":[{"sound":"ambience_mist_air","volume":0.3},{"sound":"ambience_mist_wind","volume":0.42}],"stingers":[],"score":{"length":162,"notes":[
+      {"sound":"music_pad_c","at":0,"rate":0.5,"volume":0.32,"pan":-0.14},
+      {"sound":"music_pad_high","at":36,"rate":1,"volume":0.16,"pan":0.19},
+      {"sound":"music_pad_f","at":54,"rate":0.5,"volume":0.29,"pan":0.42},
+      {"sound":"music_pad_c","at":81,"rate":0.5,"volume":0.3,"pan":-0.23},
+      {"sound":"music_pad_high","at":117,"rate":1,"volume":0.18,"pan":0.12},
+      {"sound":"music_pad_f","at":135,"rate":0.5,"volume":0.28,"pan":-0.38}
+    ]}},
+    "proving_ground": {"loops":[{"sound":"ambience_hall_air","volume":0.35},{"sound":"ambience_wind_low","volume":0.22}],"stingers":[],"score":{"length":126,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.38,"pan":-0.14},
+      {"sound":"music_pad_em","at":21,"rate":0.5,"volume":0.33,"pan":0.19},
+      {"sound":"music_pad_g","at":49,"rate":1,"volume":0.19,"pan":0.42},
+      {"sound":"music_pad_em","at":63,"rate":0.5,"volume":0.36,"pan":-0.23},
+      {"sound":"music_pad_am","at":84,"rate":0.5,"volume":0.38,"pan":0.12},
+      {"sound":"music_pad_g","at":112,"rate":1,"volume":0.19,"pan":-0.38}
+    ]}},
+    "between": {"loops":[{"sound":"ambience_mist_wind","volume":1},{"sound":"ambience_mist_air","volume":0.3},{"sound":"ambience_mist_drone","volume":0.25}],"stingers":[{"sound":"thunder_rumble","volume":0.35,"minDelay":40,"maxDelay":90},{"sound":"ambience_mist_gust","volume":0.85,"minDelay":40,"maxDelay":90}],"score":{"length":174,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.29,"pan":-0.14},
+      {"sound":"music_pad_high","at":38,"rate":1,"volume":0.14,"pan":0.19},
+      {"sound":"music_pad_em","at":67,"rate":1,"volume":0.15,"pan":0.42},
+      {"sound":"music_pad_am","at":87,"rate":0.5,"volume":0.27,"pan":-0.23},
+      {"sound":"music_pad_high","at":125,"rate":1,"volume":0.17,"pan":0.12},
+      {"sound":"music_pad_em","at":154,"rate":1,"volume":0.14,"pan":-0.38}
+    ]}},
+    "hall_of_time": {"loops":[{"sound":"ambience_hall_storm","volume":0.8},{"sound":"ambience_wind_low","volume":0.25}],"stingers":[{"sound":"thunder_far","volume":0.5,"minDelay":20,"maxDelay":45},{"sound":"thunder_close","volume":0.5,"minDelay":25,"maxDelay":60},{"sound":"thunder_close_sharp","volume":0.3,"minDelay":60,"maxDelay":140}],"score":{"length":184,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.49,"pan":-0.14},
+      {"sound":"music_pad_em","at":23,"rate":0.5,"volume":0.42,"pan":0.19},
+      {"sound":"music_pad_g","at":53,"rate":1,"volume":0.25,"pan":0.42},
+      {"sound":"music_pad_g","at":69,"rate":0.5,"volume":0.46,"pan":-0.23},
+      {"sound":"music_pad_em","at":92,"rate":0.5,"volume":0.49,"pan":0.12},
+      {"sound":"music_pad_em","at":115,"rate":0.5,"volume":0.42,"pan":-0.38},
+      {"sound":"music_pad_g","at":145,"rate":1,"volume":0.25,"pan":0.18},
+      {"sound":"music_pad_am","at":161,"rate":0.5,"volume":0.46,"pan":-0.1}
+    ]}},
+    "hideout": {"loops":[{"sound":"ambience_hideout_fire","volume":0.6},{"sound":"ambience_hall_storm","volume":0.35},{"sound":"ambience_hideout_storm","volume":0.3},{"sound":"ambience_wind_storm","volume":0.12},{"sound":"ambience_wind_low","volume":0.2},{"sound":"ambience_mist_air","volume":0.12}],"stingers":[{"sound":"far_horn","volume":0.29,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.45,"minDelay":20,"maxDelay":45},{"sound":"thunder_close","volume":0.35,"minDelay":30,"maxDelay":70},{"sound":"thunder_close_sharp","volume":0.2,"minDelay":70,"maxDelay":160}],"score":{"length":192,"notes":[
+      {"sound":"music_pad_c","at":0,"rate":0.5,"volume":0.54,"pan":-0.14},
+      {"sound":"music_pad_fmaj7","at":24,"rate":0.5,"volume":0.46,"pan":0.19},
+      {"sound":"music_pad_c","at":56,"rate":1,"volume":0.28,"pan":0.42},
+      {"sound":"music_pad_f","at":72,"rate":0.5,"volume":0.51,"pan":-0.23},
+      {"sound":"music_pad_fmaj7","at":96,"rate":0.5,"volume":0.54,"pan":0.12},
+      {"sound":"music_pad_c","at":120,"rate":0.5,"volume":0.46,"pan":-0.38},
+      {"sound":"music_pad_c","at":152,"rate":1,"volume":0.28,"pan":0.18},
+      {"sound":"music_pad_fmaj7","at":168,"rate":0.5,"volume":0.51,"pan":-0.1}
+    ]}},
+    "under_hall": {"loops":[{"sound":"ambience_cave_air","volume":0.35},{"sound":"ambience_cave_room","volume":0.4},{"sound":"ambience_cave_drip_bed","volume":0.35},{"sound":"ambience_cave_rumble","volume":0.3}],"stingers":[{"sound":"cave_drip","volume":0.35,"minDelay":4,"maxDelay":11,"pitch":[0.85,1.15]},{"sound":"rock_settle","volume":0.3,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_moan","volume":0.25,"minDelay":40,"maxDelay":90,"pitch":[0.85,1.05]}],"score":{"length":180,"notes":[
+      {"sound":"music_pad_em","at":0,"rate":0.5,"volume":0.4,"pan":-0.14},
+      {"sound":"music_pad_am","at":30,"rate":0.5,"volume":0.34,"pan":0.19},
+      {"sound":"music_pad_em","at":70,"rate":1,"volume":0.21,"pan":0.42},
+      {"sound":"music_pad_am","at":90,"rate":0.5,"volume":0.38,"pan":-0.23},
+      {"sound":"music_pad_em","at":120,"rate":0.5,"volume":0.4,"pan":0.12},
+      {"sound":"music_pad_em","at":160,"rate":1,"volume":0.2,"pan":-0.38}
+    ]}},
+    "under_hall_2": {"loops":[{"sound":"ambience_cave_air","volume":0.35},{"sound":"ambience_cave_room","volume":0.4},{"sound":"ambience_cave_drip_bed","volume":0.35},{"sound":"ambience_cave_rumble","volume":0.3}],"stingers":[{"sound":"cave_drip","volume":0.35,"minDelay":4,"maxDelay":11,"pitch":[0.85,1.15]},{"sound":"rock_settle","volume":0.3,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_moan","volume":0.25,"minDelay":40,"maxDelay":90,"pitch":[0.85,1.05]}],"score":{"length":180,"notes":[
+      {"sound":"music_pad_em","at":0,"rate":0.5,"volume":0.4,"pan":-0.14},
+      {"sound":"music_pad_am","at":30,"rate":0.5,"volume":0.34,"pan":0.19},
+      {"sound":"music_pad_em","at":70,"rate":1,"volume":0.21,"pan":0.42},
+      {"sound":"music_pad_am","at":90,"rate":0.5,"volume":0.38,"pan":-0.23},
+      {"sound":"music_pad_em","at":120,"rate":0.5,"volume":0.4,"pan":0.12},
+      {"sound":"music_pad_em","at":160,"rate":1,"volume":0.2,"pan":-0.38}
+    ]}},
+    "under_hall_3": {"loops":[{"sound":"ambience_cave_air","volume":0.35},{"sound":"ambience_cave_room","volume":0.4},{"sound":"ambience_cave_drip_bed","volume":0.35},{"sound":"ambience_cave_rumble","volume":0.3}],"stingers":[{"sound":"cave_drip","volume":0.35,"minDelay":4,"maxDelay":11,"pitch":[0.85,1.15]},{"sound":"rock_settle","volume":0.3,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_moan","volume":0.25,"minDelay":40,"maxDelay":90,"pitch":[0.85,1.05]}],"score":{"length":180,"notes":[
+      {"sound":"music_pad_em","at":0,"rate":0.5,"volume":0.4,"pan":-0.14},
+      {"sound":"music_pad_am","at":30,"rate":0.5,"volume":0.34,"pan":0.19},
+      {"sound":"music_pad_em","at":70,"rate":1,"volume":0.21,"pan":0.42},
+      {"sound":"music_pad_am","at":90,"rate":0.5,"volume":0.38,"pan":-0.23},
+      {"sound":"music_pad_em","at":120,"rate":0.5,"volume":0.4,"pan":0.12},
+      {"sound":"music_pad_em","at":160,"rate":1,"volume":0.2,"pan":-0.38}
+    ]}},
+    "lava_depths": {"loops":[{"sound":"ambience_lava_flow","volume":0.3},{"sound":"ambience_lava_bed","volume":0.35},{"sound":"ambience_lava_heat","volume":0.22},{"sound":"vent_hiss_loop","volume":0.18},{"sound":"ambience_drone_low","volume":0.12}],"stingers":[{"sound":"vent_hiss","volume":0.45,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}},{"sound":"lava_bubble","volume":0.3,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"lava_glop","volume":0.3,"minDelay":5,"maxDelay":12,"pitch":[0.85,1.15],"near":{"surfaces":["vent_bed","molten"],"reach":16}}],"score":{"length":144,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.42,"pan":-0.14},
+      {"sound":"music_pad_em","at":18,"rate":0.5,"volume":0.36,"pan":0.19},
+      {"sound":"music_pad_am","at":42,"rate":1,"volume":0.22,"pan":0.42},
+      {"sound":"music_pad_em","at":54,"rate":0.5,"volume":0.39,"pan":-0.23},
+      {"sound":"music_pad_am","at":72,"rate":0.5,"volume":0.42,"pan":0.12},
+      {"sound":"music_pad_em","at":96,"rate":1,"volume":0.21,"pan":-0.38},
+      {"sound":"music_pad_am","at":108,"rate":0.5,"volume":0.38,"pan":0.18},
+      {"sound":"music_pad_em","at":126,"rate":0.5,"volume":0.39,"pan":-0.1}
+    ]}},
+    "lava_depths_2": {"loops":[{"sound":"ambience_lava_flow","volume":0.3},{"sound":"ambience_lava_bed","volume":0.35},{"sound":"ambience_lava_heat","volume":0.22},{"sound":"vent_hiss_loop","volume":0.18},{"sound":"ambience_drone_low","volume":0.12}],"stingers":[{"sound":"vent_hiss","volume":0.45,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}},{"sound":"lava_bubble","volume":0.3,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"lava_glop","volume":0.3,"minDelay":5,"maxDelay":12,"pitch":[0.85,1.15],"near":{"surfaces":["vent_bed","molten"],"reach":16}}],"score":{"length":136,"notes":[
+      {"sound":"music_pad_am","at":5,"rate":1,"volume":0.24,"pan":-0.14},
+      {"sound":"music_pad_em","at":17,"rate":0.5,"volume":0.36,"pan":0.19},
+      {"sound":"music_pad_am","at":34,"rate":0.5,"volume":0.38,"pan":0.42},
+      {"sound":"music_pad_em","at":56,"rate":1,"volume":0.23,"pan":-0.23},
+      {"sound":"music_pad_am","at":68,"rate":0.5,"volume":0.42,"pan":0.12},
+      {"sound":"music_pad_em","at":85,"rate":0.5,"volume":0.36,"pan":-0.38},
+      {"sound":"music_pad_am","at":102,"rate":0.5,"volume":0.38,"pan":0.18},
+      {"sound":"music_pad_em","at":119,"rate":0.5,"volume":0.39,"pan":-0.1}
+    ]}},
+    "lava_depths_3": {"loops":[{"sound":"ambience_lava_flow","volume":0.3},{"sound":"ambience_lava_bed","volume":0.35},{"sound":"ambience_lava_heat","volume":0.22},{"sound":"vent_hiss_loop","volume":0.18},{"sound":"ambience_drone_low","volume":0.12}],"stingers":[{"sound":"vent_hiss","volume":0.45,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}},{"sound":"lava_bubble","volume":0.3,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"lava_glop","volume":0.3,"minDelay":5,"maxDelay":12,"pitch":[0.85,1.15],"near":{"surfaces":["vent_bed","molten"],"reach":16}}],"score":{"length":128,"notes":[
+      {"sound":"music_pad_em","at":0,"rate":0.5,"volume":0.42,"pan":-0.14},
+      {"sound":"music_pad_am","at":16,"rate":0.5,"volume":0.36,"pan":0.19},
+      {"sound":"music_pad_em","at":37,"rate":1,"volume":0.22,"pan":0.42},
+      {"sound":"music_pad_am","at":48,"rate":0.5,"volume":0.39,"pan":-0.23},
+      {"sound":"music_pad_em","at":64,"rate":0.5,"volume":0.42,"pan":0.12},
+      {"sound":"music_pad_am","at":80,"rate":0.5,"volume":0.36,"pan":-0.38},
+      {"sound":"music_pad_em","at":96,"rate":0.5,"volume":0.38,"pan":0.18},
+      {"sound":"music_pad_am","at":117,"rate":1,"volume":0.23,"pan":-0.1}
+    ]}},
+    "ledger_hall": {"loops":[{"sound":"ambience_hall_1","volume":0.45},{"sound":"ambience_hall_air","volume":0.35},{"sound":"ambience_hall_wind","volume":0.22},{"sound":"ambience_drone_dark","volume":0.18}],"stingers":[{"sound":"clock_tick_great","volume":0.35,"minDelay":14,"maxDelay":30}],"score":{"length":144,"notes":[
+      {"sound":"music_pad_em","at":0,"rate":0.5,"volume":0.4,"pan":-0.14},
+      {"sound":"music_pad_g","at":24,"rate":0.5,"volume":0.34,"pan":0.19},
+      {"sound":"music_pad_em","at":56,"rate":1,"volume":0.21,"pan":0.42},
+      {"sound":"music_pad_c","at":72,"rate":0.5,"volume":0.38,"pan":-0.23},
+      {"sound":"music_pad_em","at":96,"rate":0.5,"volume":0.4,"pan":0.12},
+      {"sound":"music_pad_g","at":128,"rate":1,"volume":0.2,"pan":-0.38}
+    ]}},
+    "ledger_hall_2": {"loops":[{"sound":"ambience_hall_1","volume":0.45},{"sound":"ambience_hall_air","volume":0.35},{"sound":"ambience_hall_wind","volume":0.22},{"sound":"ambience_drone_dark","volume":0.18}],"stingers":[{"sound":"clock_tick_great","volume":0.35,"minDelay":14,"maxDelay":30}],"score":{"length":138,"notes":[
+      {"sound":"music_pad_em","at":7,"rate":1,"volume":0.23,"pan":-0.14},
+      {"sound":"music_pad_c","at":23,"rate":0.5,"volume":0.34,"pan":0.19},
+      {"sound":"music_pad_em","at":46,"rate":0.5,"volume":0.36,"pan":0.42},
+      {"sound":"music_pad_g","at":76,"rate":1,"volume":0.21,"pan":-0.23},
+      {"sound":"music_pad_em","at":92,"rate":0.5,"volume":0.4,"pan":0.12},
+      {"sound":"music_pad_g","at":115,"rate":0.5,"volume":0.34,"pan":-0.38}
+    ]}},
+    "ledger_hall_3": {"loops":[{"sound":"ambience_hall_1","volume":0.45},{"sound":"ambience_hall_air","volume":0.35},{"sound":"ambience_hall_wind","volume":0.22},{"sound":"ambience_drone_dark","volume":0.18}],"stingers":[{"sound":"clock_tick_great","volume":0.35,"minDelay":14,"maxDelay":30}],"score":{"length":132,"notes":[
+      {"sound":"music_pad_c","at":0,"rate":0.5,"volume":0.4,"pan":-0.14},
+      {"sound":"music_pad_em","at":22,"rate":0.5,"volume":0.34,"pan":0.19},
+      {"sound":"music_pad_g","at":51,"rate":1,"volume":0.21,"pan":0.42},
+      {"sound":"music_pad_em","at":66,"rate":0.5,"volume":0.38,"pan":-0.23},
+      {"sound":"music_pad_g","at":88,"rate":0.5,"volume":0.4,"pan":0.12},
+      {"sound":"music_pad_em","at":117,"rate":1,"volume":0.2,"pan":-0.38}
+    ]}},
+    "ledger_court": {"loops":[{"sound":"ambience_hall_1","volume":0.4},{"sound":"ambience_hall_air","volume":0.3},{"sound":"ambience_drone_dark","volume":0.28}],"stingers":[],"score":{"length":144,"notes":[
+      {"sound":"music_pad_em","at":0,"rate":0.5,"volume":0.5,"pan":-0.14},
+      {"sound":"music_pad_c","at":18,"rate":0.5,"volume":0.43,"pan":0.19},
+      {"sound":"music_pad_g","at":42,"rate":1,"volume":0.26,"pan":0.42},
+      {"sound":"music_pad_g","at":54,"rate":0.5,"volume":0.47,"pan":-0.23},
+      {"sound":"music_pad_em","at":72,"rate":0.5,"volume":0.5,"pan":0.12},
+      {"sound":"music_pad_c","at":90,"rate":0.5,"volume":0.43,"pan":-0.38},
+      {"sound":"music_pad_g","at":114,"rate":1,"volume":0.26,"pan":0.18},
+      {"sound":"music_pad_em","at":126,"rate":0.5,"volume":0.47,"pan":-0.1}
+    ]}},
+    "mended_ways": {"loops":[{"sound":"ambience_mended_loom","volume":0.42},{"sound":"ambience_cave_air","volume":0.24},{"sound":"ambience_drone_dark","volume":0.14}],"stingers":[{"sound":"far_horn","volume":0.34,"minDelay":55,"maxDelay":120},{"sound":"rock_settle","volume":0.28,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_drip","volume":0.28,"minDelay":6,"maxDelay":14,"pitch":[0.85,1.15]},{"sound":"lava_bubble","volume":0.28,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"vent_hiss","volume":0.36,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}}],"score":{"length":184,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.43,"pan":-0.14},
+      {"sound":"music_pad_fmaj7","at":23,"rate":0.5,"volume":0.37,"pan":0.19},
+      {"sound":"music_pad_c","at":53,"rate":1,"volume":0.22,"pan":0.42},
+      {"sound":"music_pad_c","at":69,"rate":0.5,"volume":0.4,"pan":-0.23},
+      {"sound":"music_pad_fmaj7","at":92,"rate":0.5,"volume":0.43,"pan":0.12},
+      {"sound":"music_pad_am","at":115,"rate":0.5,"volume":0.37,"pan":-0.38},
+      {"sound":"music_pad_c","at":145,"rate":1,"volume":0.22,"pan":0.18},
+      {"sound":"music_pad_fmaj7","at":161,"rate":0.5,"volume":0.4,"pan":-0.1}
+    ]}},
+    "mended_ways_2": {"loops":[{"sound":"ambience_mended_loom","volume":0.42},{"sound":"ambience_cave_air","volume":0.24},{"sound":"ambience_drone_dark","volume":0.18}],"stingers":[{"sound":"far_horn","volume":0.35,"minDelay":55,"maxDelay":120},{"sound":"rock_settle","volume":0.28,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_drip","volume":0.28,"minDelay":6,"maxDelay":14,"pitch":[0.85,1.15]},{"sound":"lava_bubble","volume":0.28,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"vent_hiss","volume":0.36,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}}],"score":{"length":176,"notes":[
+      {"sound":"music_pad_c","at":7,"rate":1,"volume":0.25,"pan":-0.14},
+      {"sound":"music_pad_c","at":22,"rate":0.5,"volume":0.37,"pan":0.19},
+      {"sound":"music_pad_fmaj7","at":44,"rate":0.5,"volume":0.39,"pan":0.42},
+      {"sound":"music_pad_am","at":66,"rate":0.5,"volume":0.4,"pan":-0.23},
+      {"sound":"music_pad_c","at":95,"rate":1,"volume":0.25,"pan":0.12},
+      {"sound":"music_pad_fmaj7","at":110,"rate":0.5,"volume":0.37,"pan":-0.38},
+      {"sound":"music_pad_am","at":132,"rate":0.5,"volume":0.39,"pan":0.18},
+      {"sound":"music_pad_fmaj7","at":154,"rate":0.5,"volume":0.4,"pan":-0.1}
+    ]}},
+    "mended_ways_3": {"loops":[{"sound":"ambience_mended_loom","volume":0.42},{"sound":"ambience_cave_air","volume":0.24},{"sound":"ambience_drone_dark","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.36,"minDelay":55,"maxDelay":120},{"sound":"rock_settle","volume":0.28,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_drip","volume":0.28,"minDelay":6,"maxDelay":14,"pitch":[0.85,1.15]},{"sound":"lava_bubble","volume":0.28,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"vent_hiss","volume":0.36,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}}],"score":{"length":168,"notes":[
+      {"sound":"music_pad_c","at":0,"rate":0.5,"volume":0.43,"pan":-0.14},
+      {"sound":"music_pad_fmaj7","at":21,"rate":0.5,"volume":0.37,"pan":0.19},
+      {"sound":"music_pad_am","at":42,"rate":0.5,"volume":0.39,"pan":0.42},
+      {"sound":"music_pad_c","at":70,"rate":1,"volume":0.23,"pan":-0.23},
+      {"sound":"music_pad_fmaj7","at":84,"rate":0.5,"volume":0.43,"pan":0.12},
+      {"sound":"music_pad_am","at":105,"rate":0.5,"volume":0.37,"pan":-0.38},
+      {"sound":"music_pad_fmaj7","at":126,"rate":0.5,"volume":0.39,"pan":0.18},
+      {"sound":"music_pad_c","at":154,"rate":1,"volume":0.23,"pan":-0.1}
+    ]}},
+    "mender_loom": {"loops":[{"sound":"ambience_mended_loom","volume":0.42},{"sound":"ambience_cave_air","volume":0.24},{"sound":"ambience_drone_dark","volume":0.26}],"stingers":[{"sound":"far_horn","volume":0.38,"minDelay":55,"maxDelay":120},{"sound":"rock_settle","volume":0.28,"minDelay":25,"maxDelay":60,"pitch":[0.85,1.1]},{"sound":"cave_drip","volume":0.28,"minDelay":6,"maxDelay":14,"pitch":[0.85,1.15]},{"sound":"lava_bubble","volume":0.28,"minDelay":2,"maxDelay":5,"pitch":[0.75,1.35],"near":{"surfaces":["vent_bed","molten"],"reach":14}},{"sound":"vent_hiss","volume":0.36,"minDelay":6,"maxDelay":14,"pitch":[0.9,1.12],"near":{"surfaces":["vent_bed","molten"],"reach":18}}],"score":{"length":144,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.49,"pan":-0.14},
+      {"sound":"music_pad_c","at":18,"rate":0.5,"volume":0.42,"pan":0.19},
+      {"sound":"music_pad_am","at":42,"rate":1,"volume":0.25,"pan":0.42},
+      {"sound":"music_pad_c","at":54,"rate":0.5,"volume":0.46,"pan":-0.23},
+      {"sound":"music_pad_am","at":72,"rate":0.5,"volume":0.49,"pan":0.12},
+      {"sound":"music_pad_fmaj7","at":90,"rate":0.5,"volume":0.42,"pan":-0.38},
+      {"sound":"music_pad_am","at":114,"rate":1,"volume":0.25,"pan":0.18},
+      {"sound":"music_pad_c","at":126,"rate":0.5,"volume":0.46,"pan":-0.1}
+    ]}},
+    "storm_rim": {"loops":[{"sound":"ambience_storm_ridge","volume":0.42},{"sound":"ambience_wind_storm","volume":0.36},{"sound":"ambience_wind_low","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.34,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.45,"minDelay":12,"maxDelay":30},{"sound":"thunder_close","volume":0.42,"minDelay":20,"maxDelay":50},{"sound":"thunder_close_sharp","volume":0.28,"minDelay":45,"maxDelay":110},{"sound":"ambience_mist_gust","volume":0.32,"minDelay":8,"maxDelay":20,"pitch":[0.85,1.15]}],"score":{"length":168,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.47,"pan":-0.14},
+      {"sound":"music_pad_g","at":21,"rate":0.5,"volume":0.4,"pan":0.19},
+      {"sound":"music_pad_em","at":49,"rate":1,"volume":0.24,"pan":0.42},
+      {"sound":"music_pad_em","at":63,"rate":0.5,"volume":0.44,"pan":-0.23},
+      {"sound":"music_pad_g","at":84,"rate":0.5,"volume":0.47,"pan":0.12},
+      {"sound":"music_pad_am","at":112,"rate":1,"volume":0.23,"pan":-0.38},
+      {"sound":"music_pad_am","at":126,"rate":0.5,"volume":0.42,"pan":0.18},
+      {"sound":"music_pad_g","at":147,"rate":0.5,"volume":0.44,"pan":-0.1}
+    ]}},
+    "storm_rim_2": {"loops":[{"sound":"ambience_storm_ridge","volume":0.45},{"sound":"ambience_wind_storm","volume":0.42},{"sound":"ambience_wind_low","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.35,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.45,"minDelay":12,"maxDelay":30},{"sound":"thunder_close","volume":0.42,"minDelay":20,"maxDelay":50},{"sound":"thunder_close_sharp","volume":0.32,"minDelay":45,"maxDelay":110},{"sound":"ambience_mist_gust","volume":0.32,"minDelay":8,"maxDelay":20,"pitch":[0.85,1.15]}],"score":{"length":160,"notes":[
+      {"sound":"music_pad_em","at":6,"rate":1,"volume":0.27,"pan":-0.14},
+      {"sound":"music_pad_em","at":20,"rate":0.5,"volume":0.4,"pan":0.19},
+      {"sound":"music_pad_g","at":40,"rate":0.5,"volume":0.42,"pan":0.42},
+      {"sound":"music_pad_am","at":66,"rate":1,"volume":0.25,"pan":-0.23},
+      {"sound":"music_pad_am","at":80,"rate":0.5,"volume":0.47,"pan":0.12},
+      {"sound":"music_pad_g","at":100,"rate":0.5,"volume":0.4,"pan":-0.38},
+      {"sound":"music_pad_am","at":120,"rate":0.5,"volume":0.42,"pan":0.18},
+      {"sound":"music_pad_g","at":140,"rate":0.5,"volume":0.44,"pan":-0.1}
+    ]}},
+    "storm_eye": {"loops":[{"sound":"ambience_storm_ridge","volume":0.48},{"sound":"ambience_wind_storm","volume":0.5},{"sound":"ambience_wind_low","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.36,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.45,"minDelay":12,"maxDelay":30},{"sound":"thunder_close","volume":0.42,"minDelay":20,"maxDelay":50},{"sound":"thunder_close_sharp","volume":0.36,"minDelay":45,"maxDelay":110},{"sound":"ambience_mist_gust","volume":0.32,"minDelay":8,"maxDelay":20,"pitch":[0.85,1.15]}],"score":{"length":136,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.51,"pan":-0.14},
+      {"sound":"music_pad_em","at":17,"rate":0.5,"volume":0.44,"pan":0.19},
+      {"sound":"music_pad_g","at":39,"rate":1,"volume":0.26,"pan":0.42},
+      {"sound":"music_pad_em","at":51,"rate":0.5,"volume":0.48,"pan":-0.23},
+      {"sound":"music_pad_am","at":68,"rate":0.5,"volume":0.51,"pan":0.12},
+      {"sound":"music_pad_am","at":90,"rate":1,"volume":0.25,"pan":-0.38},
+      {"sound":"music_pad_g","at":102,"rate":0.5,"volume":0.46,"pan":0.18},
+      {"sound":"music_pad_em","at":119,"rate":0.5,"volume":0.48,"pan":-0.1}
+    ]}},
+    "the_search": {"loops":[{"sound":"ambience_storm_ridge","volume":0.4},{"sound":"ambience_wind_storm","volume":0.3},{"sound":"ambience_wind_low","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.38,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.45,"minDelay":12,"maxDelay":30},{"sound":"thunder_close","volume":0.42,"minDelay":20,"maxDelay":50},{"sound":"thunder_close_sharp","volume":0.4,"minDelay":45,"maxDelay":110},{"sound":"ambience_mist_gust","volume":0.32,"minDelay":8,"maxDelay":20,"pitch":[0.85,1.15]}],"score":{"length":184,"notes":[
+      {"sound":"music_pad_em","at":0,"rate":0.5,"volume":0.44,"pan":-0.14},
+      {"sound":"music_pad_g","at":23,"rate":0.5,"volume":0.38,"pan":0.19},
+      {"sound":"music_pad_c","at":53,"rate":1,"volume":0.23,"pan":0.42},
+      {"sound":"music_pad_c","at":69,"rate":0.5,"volume":0.41,"pan":-0.23},
+      {"sound":"music_pad_em","at":92,"rate":0.5,"volume":0.44,"pan":0.12},
+      {"sound":"music_pad_g","at":122,"rate":1,"volume":0.22,"pan":-0.38},
+      {"sound":"music_pad_c","at":138,"rate":0.5,"volume":0.4,"pan":0.18},
+      {"sound":"music_pad_g","at":161,"rate":0.5,"volume":0.41,"pan":-0.1}
+    ]}},
+    "keepers_gate": {"loops":[{"sound":"ambience_hall_air","volume":0.4},{"sound":"ambience_hall_wind","volume":0.25},{"sound":"ambience_drone_dark","volume":0.25}],"stingers":[],"score":{"length":136,"notes":[
+      {"sound":"music_pad_em","at":0,"rate":0.5,"volume":0.5,"pan":-0.14},
+      {"sound":"music_pad_am","at":17,"rate":0.5,"volume":0.43,"pan":0.19},
+      {"sound":"music_pad_g","at":39,"rate":1,"volume":0.26,"pan":0.42},
+      {"sound":"music_pad_em","at":51,"rate":0.5,"volume":0.47,"pan":-0.23},
+      {"sound":"music_pad_em","at":68,"rate":0.5,"volume":0.5,"pan":0.12},
+      {"sound":"music_pad_am","at":90,"rate":1,"volume":0.25,"pan":-0.38},
+      {"sound":"music_pad_g","at":102,"rate":0.5,"volume":0.45,"pan":0.18},
+      {"sound":"music_pad_am","at":119,"rate":0.5,"volume":0.47,"pan":-0.1}
+    ]}},
+    "still_reach": {"loops":[{"sound":"ambience_still_mist","volume":0.42},{"sound":"ambience_mist_air","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.34,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.28,"minDelay":18,"maxDelay":45,"pitch":[0.92,1.08]},{"sound":"ambience_mist_gust","volume":0.3,"minDelay":28,"maxDelay":65,"pitch":[0.85,1.05]}],"score":{"length":189,"notes":[
+      {"sound":"music_pad_fmaj7","at":0,"rate":0.5,"volume":0.36,"pan":-0.14},
+      {"sound":"music_pad_high","at":36,"rate":1,"volume":0.18,"pan":0.19},
+      {"sound":"music_pad_c","at":63,"rate":1,"volume":0.18,"pan":0.42},
+      {"sound":"music_pad_c","at":81,"rate":0.5,"volume":0.34,"pan":-0.23},
+      {"sound":"music_pad_fmaj7","at":108,"rate":0.5,"volume":0.36,"pan":0.12},
+      {"sound":"music_pad_high","at":144,"rate":1,"volume":0.18,"pan":-0.38},
+      {"sound":"music_pad_c","at":162,"rate":0.5,"volume":0.32,"pan":0.18}
+    ]}},
+    "still_reach_2": {"loops":[{"sound":"ambience_still_mist","volume":0.44},{"sound":"ambience_mist_air","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.34,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.28,"minDelay":18,"maxDelay":45,"pitch":[0.92,1.08]},{"sound":"ambience_mist_gust","volume":0.3,"minDelay":28,"maxDelay":65,"pitch":[0.85,1.05]}],"score":{"length":182,"notes":[
+      {"sound":"music_pad_c","at":8,"rate":1,"volume":0.21,"pan":-0.14},
+      {"sound":"music_pad_c","at":26,"rate":0.5,"volume":0.31,"pan":0.19},
+      {"sound":"music_pad_fmaj7","at":52,"rate":0.5,"volume":0.32,"pan":0.42},
+      {"sound":"music_pad_high","at":86,"rate":1,"volume":0.19,"pan":-0.23},
+      {"sound":"music_pad_c","at":104,"rate":0.5,"volume":0.36,"pan":0.12},
+      {"sound":"music_pad_fmaj7","at":130,"rate":0.5,"volume":0.31,"pan":-0.38},
+      {"sound":"music_pad_high","at":164,"rate":1,"volume":0.18,"pan":0.18}
+    ]}},
+    "still_reach_3": {"loops":[{"sound":"ambience_still_mist","volume":0.46},{"sound":"ambience_mist_air","volume":0.22},{"sound":"ambience_drone_dark","volume":0.14}],"stingers":[{"sound":"far_horn","volume":0.35,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.28,"minDelay":18,"maxDelay":45,"pitch":[0.92,1.08]},{"sound":"ambience_mist_gust","volume":0.3,"minDelay":28,"maxDelay":65,"pitch":[0.85,1.05]}],"score":{"length":175,"notes":[
+      {"sound":"music_pad_c","at":0,"rate":0.5,"volume":0.36,"pan":-0.14},
+      {"sound":"music_pad_fmaj7","at":25,"rate":0.5,"volume":0.31,"pan":0.19},
+      {"sound":"music_pad_high","at":58,"rate":1,"volume":0.18,"pan":0.42},
+      {"sound":"music_pad_c","at":75,"rate":0.5,"volume":0.34,"pan":-0.23},
+      {"sound":"music_pad_fmaj7","at":100,"rate":0.5,"volume":0.36,"pan":0.12},
+      {"sound":"music_pad_high","at":133,"rate":1,"volume":0.18,"pan":-0.38},
+      {"sound":"music_pad_c","at":158,"rate":1,"volume":0.18,"pan":0.18}
+    ]}},
+    "still_heart": {"loops":[{"sound":"ambience_still_mist","volume":0.45},{"sound":"ambience_drone_dark","volume":0.24}],"stingers":[{"sound":"far_horn","volume":0.38,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.32,"minDelay":22,"maxDelay":50,"pitch":[0.82,0.94]}],"score":{"length":160,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.42,"pan":-0.14},
+      {"sound":"music_pad_c","at":20,"rate":0.5,"volume":0.36,"pan":0.19},
+      {"sound":"music_pad_em","at":46,"rate":1,"volume":0.22,"pan":0.42},
+      {"sound":"music_pad_c","at":60,"rate":0.5,"volume":0.39,"pan":-0.23},
+      {"sound":"music_pad_am","at":80,"rate":0.5,"volume":0.42,"pan":0.12},
+      {"sound":"music_pad_c","at":106,"rate":1,"volume":0.21,"pan":-0.38},
+      {"sound":"music_pad_em","at":120,"rate":0.5,"volume":0.38,"pan":0.18},
+      {"sound":"music_pad_am","at":140,"rate":0.5,"volume":0.39,"pan":-0.1}
+    ]}},
+    "lampbreak_road": {"loops":[{"sound":"ambience_still_mist","volume":0.36},{"sound":"ambience_wind_low","volume":0.24}],"stingers":[{"sound":"far_horn","volume":0.31,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.24,"minDelay":24,"maxDelay":55,"pitch":[0.88,1.02]},{"sound":"thunder_far","volume":0.36,"minDelay":25,"maxDelay":60}],"score":{"length":156,"notes":[
+      {"sound":"music_pad_c","at":0,"rate":0.5,"volume":0.37,"pan":-0.14},
+      {"sound":"music_pad_fmaj7","at":26,"rate":0.5,"volume":0.32,"pan":0.19},
+      {"sound":"music_pad_high","at":60,"rate":1,"volume":0.19,"pan":0.42},
+      {"sound":"music_pad_f","at":78,"rate":0.5,"volume":0.35,"pan":-0.23},
+      {"sound":"music_pad_c","at":104,"rate":0.5,"volume":0.37,"pan":0.12},
+      {"sound":"music_pad_c","at":138,"rate":1,"volume":0.18,"pan":-0.38}
+    ]}},
+    "sluice_yard": {"loops":[{"sound":"ambience_shore","volume":0.3},{"sound":"ambience_wind_low","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.31,"minDelay":55,"maxDelay":120},{"sound":"cave_drip","volume":0.26,"minDelay":6,"maxDelay":15,"pitch":[0.85,1.15]},{"sound":"thunder_far","volume":0.35,"minDelay":25,"maxDelay":55}],"score":{"length":184,"notes":[
+      {"sound":"music_pad_f","at":0,"rate":0.5,"volume":0.44,"pan":-0.14},
+      {"sound":"music_pad_c","at":23,"rate":0.5,"volume":0.38,"pan":0.19},
+      {"sound":"music_pad_g","at":53,"rate":1,"volume":0.23,"pan":0.42},
+      {"sound":"music_pad_g","at":69,"rate":0.5,"volume":0.41,"pan":-0.23},
+      {"sound":"music_pad_c","at":92,"rate":0.5,"volume":0.44,"pan":0.12},
+      {"sound":"music_pad_f","at":115,"rate":0.5,"volume":0.38,"pan":-0.38},
+      {"sound":"music_pad_g","at":145,"rate":1,"volume":0.23,"pan":0.18},
+      {"sound":"music_pad_c","at":161,"rate":0.5,"volume":0.41,"pan":-0.1}
+    ]}},
+    "holding_vault": {"loops":[{"sound":"ambience_mended_loom","volume":0.38},{"sound":"ambience_hall_air","volume":0.26}],"stingers":[{"sound":"far_horn","volume":0.34,"minDelay":55,"maxDelay":120},{"sound":"rock_settle","volume":0.25,"minDelay":24,"maxDelay":55,"pitch":[0.85,1.1]},{"sound":"cave_moan","volume":0.22,"minDelay":35,"maxDelay":80,"pitch":[0.85,1.05]}],"score":{"length":162,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.41,"pan":-0.14},
+      {"sound":"music_pad_em","at":27,"rate":0.5,"volume":0.35,"pan":0.19},
+      {"sound":"music_pad_am","at":63,"rate":1,"volume":0.21,"pan":0.42},
+      {"sound":"music_pad_em","at":81,"rate":0.5,"volume":0.39,"pan":-0.23},
+      {"sound":"music_pad_em","at":108,"rate":0.5,"volume":0.41,"pan":0.12},
+      {"sound":"music_pad_am","at":144,"rate":1,"volume":0.2,"pan":-0.38}
+    ]}},
+    "crossing_works": {"loops":[{"sound":"ambience_storm_ridge","volume":0.38},{"sound":"ambience_hall_wind","volume":0.26}],"stingers":[{"sound":"far_horn","volume":0.33,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.42,"minDelay":18,"maxDelay":42},{"sound":"ambience_mist_gust","volume":0.28,"minDelay":14,"maxDelay":32,"pitch":[0.85,1.1]}],"score":{"length":168,"notes":[
+      {"sound":"music_pad_g","at":0,"rate":0.5,"volume":0.45,"pan":-0.14},
+      {"sound":"music_pad_c","at":21,"rate":0.5,"volume":0.39,"pan":0.19},
+      {"sound":"music_pad_em","at":49,"rate":1,"volume":0.23,"pan":0.42},
+      {"sound":"music_pad_em","at":63,"rate":0.5,"volume":0.42,"pan":-0.23},
+      {"sound":"music_pad_g","at":84,"rate":0.5,"volume":0.45,"pan":0.12},
+      {"sound":"music_pad_c","at":112,"rate":1,"volume":0.22,"pan":-0.38},
+      {"sound":"music_pad_g","at":126,"rate":0.5,"volume":0.41,"pan":0.18},
+      {"sound":"music_pad_em","at":147,"rate":0.5,"volume":0.42,"pan":-0.1}
+    ]}},
+    "the_threshold": {"loops":[{"sound":"ambience_storm_ridge","volume":0.42},{"sound":"ambience_drone_dark","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.36,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.42,"minDelay":16,"maxDelay":38},{"sound":"still_chime_far","volume":0.26,"minDelay":24,"maxDelay":55,"pitch":[0.8,0.95]}],"score":{"length":144,"notes":[
+      {"sound":"music_pad_g","at":0,"rate":0.5,"volume":0.48,"pan":-0.14},
+      {"sound":"music_pad_em","at":18,"rate":0.5,"volume":0.41,"pan":0.19},
+      {"sound":"music_pad_am","at":42,"rate":1,"volume":0.25,"pan":0.42},
+      {"sound":"music_pad_am","at":54,"rate":0.5,"volume":0.45,"pan":-0.23},
+      {"sound":"music_pad_em","at":72,"rate":0.5,"volume":0.48,"pan":0.12},
+      {"sound":"music_pad_g","at":96,"rate":1,"volume":0.24,"pan":-0.38},
+      {"sound":"music_pad_am","at":108,"rate":0.5,"volume":0.43,"pan":0.18},
+      {"sound":"music_pad_em","at":126,"rate":0.5,"volume":0.45,"pan":-0.1}
+    ]}},
+    "the_landing": {"loops":[{"sound":"ambience_shore","volume":0.28},{"sound":"ambience_mist_air","volume":0.18}],"stingers":[{"sound":"far_horn","volume":0.31,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.22,"minDelay":30,"maxDelay":70,"pitch":[0.95,1.1]}],"score":{"length":175,"notes":[
+      {"sound":"music_pad_f","at":0,"rate":0.5,"volume":0.39,"pan":-0.14},
+      {"sound":"music_pad_c","at":25,"rate":0.5,"volume":0.34,"pan":0.19},
+      {"sound":"music_pad_fmaj7","at":58,"rate":1,"volume":0.2,"pan":0.42},
+      {"sound":"music_pad_c","at":75,"rate":0.5,"volume":0.37,"pan":-0.23},
+      {"sound":"music_pad_fmaj7","at":100,"rate":0.5,"volume":0.39,"pan":0.12},
+      {"sound":"music_pad_f","at":125,"rate":0.5,"volume":0.34,"pan":-0.38},
+      {"sound":"music_pad_fmaj7","at":158,"rate":1,"volume":0.2,"pan":0.18}
+    ]}},
+    "open_crossing": {"loops":[{"sound":"ambience_shore","volume":0.34},{"sound":"ambience_mist_air","volume":0.22},{"sound":"ambience_wind_low","volume":0.2}],"stingers":[{"sound":"far_horn","volume":0.32,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.24,"minDelay":24,"maxDelay":55,"pitch":[0.92,1.06]},{"sound":"thunder_far","volume":0.34,"minDelay":26,"maxDelay":60}],"score":{"length":144,"notes":[
+      {"sound":"music_pad_g","at":0,"rate":0.5,"volume":0.41,"pan":-0.14},
+      {"sound":"music_pad_c","at":24,"rate":0.5,"volume":0.35,"pan":0.19},
+      {"sound":"music_pad_em","at":56,"rate":1,"volume":0.21,"pan":0.42},
+      {"sound":"music_pad_c","at":72,"rate":0.5,"volume":0.39,"pan":-0.23},
+      {"sound":"music_pad_em","at":96,"rate":0.5,"volume":0.41,"pan":0.12},
+      {"sound":"music_pad_g","at":128,"rate":1,"volume":0.2,"pan":-0.38}
+    ]}},
+    "bleeding_street": {"loops":[{"sound":"ambience_still_mist","volume":0.36},{"sound":"ambience_wind_low","volume":0.24},{"sound":"ambience_drone_dark","volume":0.16}],"stingers":[{"sound":"far_horn","volume":0.33,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.38,"minDelay":22,"maxDelay":52},{"sound":"ambience_mist_gust","volume":0.28,"minDelay":18,"maxDelay":42,"pitch":[0.85,1.08]}],"score":{"length":156,"notes":[
+      {"sound":"music_pad_em","at":0,"rate":0.5,"volume":0.37,"pan":-0.14},
+      {"sound":"music_pad_am","at":26,"rate":0.5,"volume":0.32,"pan":0.19},
+      {"sound":"music_pad_high","at":60,"rate":1,"volume":0.19,"pan":0.42},
+      {"sound":"music_pad_em","at":78,"rate":0.5,"volume":0.35,"pan":-0.23},
+      {"sound":"music_pad_em","at":104,"rate":0.5,"volume":0.37,"pan":0.12},
+      {"sound":"music_pad_am","at":138,"rate":1,"volume":0.18,"pan":-0.38}
+    ]}},
+    "torn_hearth": {"loops":[{"sound":"ambience_hideout_fire","volume":0.26},{"sound":"ambience_mist_air","volume":0.24},{"sound":"ambience_wind_low","volume":0.18}],"stingers":[{"sound":"far_horn","volume":0.32,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.26,"minDelay":22,"maxDelay":50,"pitch":[0.94,1.08]}],"score":{"length":144,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.4,"pan":-0.14},
+      {"sound":"music_pad_fmaj7","at":24,"rate":0.5,"volume":0.34,"pan":0.19},
+      {"sound":"music_pad_c","at":56,"rate":1,"volume":0.21,"pan":0.42},
+      {"sound":"music_pad_c","at":72,"rate":0.5,"volume":0.38,"pan":-0.23},
+      {"sound":"music_pad_am","at":96,"rate":0.5,"volume":0.4,"pan":0.12},
+      {"sound":"music_pad_fmaj7","at":120,"rate":0.5,"volume":0.34,"pan":-0.38}
+    ]}},
+    "first_margin": {"loops":[{"sound":"ambience_hall_air","volume":0.32},{"sound":"ambience_storm_ridge","volume":0.34},{"sound":"ambience_drone_dark","volume":0.22}],"stingers":[{"sound":"far_horn","volume":0.35,"minDelay":55,"maxDelay":120},{"sound":"clock_tick_great","volume":0.3,"minDelay":18,"maxDelay":38},{"sound":"thunder_far","volume":0.42,"minDelay":16,"maxDelay":38},{"sound":"thunder_close","volume":0.36,"minDelay":28,"maxDelay":62}],"score":{"length":154,"notes":[
+      {"sound":"music_pad_em","at":0,"rate":0.5,"volume":0.44,"pan":-0.14},
+      {"sound":"music_pad_c","at":22,"rate":0.5,"volume":0.38,"pan":0.19},
+      {"sound":"music_pad_em","at":51,"rate":1,"volume":0.23,"pan":0.42},
+      {"sound":"music_pad_g","at":66,"rate":0.5,"volume":0.41,"pan":-0.23},
+      {"sound":"music_pad_em","at":88,"rate":0.5,"volume":0.44,"pan":0.12},
+      {"sound":"music_pad_c","at":110,"rate":0.5,"volume":0.38,"pan":-0.38},
+      {"sound":"music_pad_g","at":139,"rate":1,"volume":0.23,"pan":0.18}
+    ]}},
+    "dam_of_hours": {"loops":[{"sound":"ambience_storm_ridge","volume":0.46},{"sound":"ambience_wind_storm","volume":0.44},{"sound":"ambience_drone_dark","volume":0.24}],"stingers":[{"sound":"far_horn","volume":0.38,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.46,"minDelay":12,"maxDelay":30},{"sound":"thunder_close","volume":0.44,"minDelay":18,"maxDelay":44},{"sound":"thunder_close_sharp","volume":0.34,"minDelay":40,"maxDelay":96},{"sound":"ambience_mist_gust","volume":0.32,"minDelay":10,"maxDelay":24,"pitch":[0.85,1.15]}],"score":{"length":144,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.5,"pan":-0.14},
+      {"sound":"music_pad_g","at":18,"rate":0.5,"volume":0.43,"pan":0.19},
+      {"sound":"music_pad_am","at":42,"rate":1,"volume":0.26,"pan":0.42},
+      {"sound":"music_pad_em","at":54,"rate":0.5,"volume":0.47,"pan":-0.23},
+      {"sound":"music_pad_am","at":72,"rate":0.5,"volume":0.5,"pan":0.12},
+      {"sound":"music_pad_em","at":90,"rate":0.5,"volume":0.43,"pan":-0.38},
+      {"sound":"music_pad_g","at":114,"rate":1,"volume":0.26,"pan":0.18},
+      {"sound":"music_pad_g","at":126,"rate":0.5,"volume":0.47,"pan":-0.1}
+    ]}},
+    "wicks_harbour": {"loops":[{"sound":"ambience_shore","volume":0.38},{"sound":"ambience_still_mist","volume":0.26},{"sound":"ambience_wind_low","volume":0.18}],"stingers":[{"sound":"far_horn","volume":0.32,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.24,"minDelay":24,"maxDelay":52,"pitch":[0.88,1.02]}],"score":{"length":168,"notes":[
+      {"sound":"music_pad_c","at":0,"rate":0.5,"volume":0.41,"pan":-0.14},
+      {"sound":"music_pad_fmaj7","at":24,"rate":0.5,"volume":0.35,"pan":0.19},
+      {"sound":"music_pad_high","at":56,"rate":1,"volume":0.21,"pan":0.42},
+      {"sound":"music_pad_fmaj7","at":72,"rate":0.5,"volume":0.39,"pan":-0.23},
+      {"sound":"music_pad_f","at":96,"rate":0.5,"volume":0.41,"pan":0.12},
+      {"sound":"music_pad_c","at":120,"rate":0.5,"volume":0.35,"pan":-0.38},
+      {"sound":"music_pad_fmaj7","at":152,"rate":1,"volume":0.21,"pan":0.18}
+    ]}},
+    "threads_seam": {"loops":[{"sound":"ambience_mended_loom","volume":0.3},{"sound":"ambience_mist_air","volume":0.22},{"sound":"ambience_drone_dark","volume":0.14}],"stingers":[{"sound":"far_horn","volume":0.32,"minDelay":55,"maxDelay":120},{"sound":"still_chime_far","volume":0.22,"minDelay":26,"maxDelay":58,"pitch":[0.92,1.06]}],"score":{"length":154,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.47,"pan":-0.14},
+      {"sound":"music_pad_fmaj7","at":22,"rate":0.5,"volume":0.4,"pan":0.19},
+      {"sound":"music_pad_c","at":51,"rate":1,"volume":0.24,"pan":0.42},
+      {"sound":"music_pad_c","at":66,"rate":0.5,"volume":0.44,"pan":-0.23},
+      {"sound":"music_pad_fmaj7","at":88,"rate":0.5,"volume":0.47,"pan":0.12},
+      {"sound":"music_pad_c","at":117,"rate":1,"volume":0.23,"pan":-0.38},
+      {"sound":"music_pad_am","at":132,"rate":0.5,"volume":0.42,"pan":0.18}
+    ]}},
+    "reeves_archive": {"loops":[{"sound":"ambience_hall_1","volume":0.34},{"sound":"ambience_hall_air","volume":0.28},{"sound":"ambience_drone_dark","volume":0.24}],"stingers":[{"sound":"far_horn","volume":0.35,"minDelay":55,"maxDelay":120},{"sound":"clock_tick_great","volume":0.32,"minDelay":16,"maxDelay":34},{"sound":"thunder_far","volume":0.38,"minDelay":20,"maxDelay":46}],"score":{"length":160,"notes":[
+      {"sound":"music_pad_em","at":0,"rate":0.5,"volume":0.46,"pan":-0.14},
+      {"sound":"music_pad_g","at":20,"rate":0.5,"volume":0.4,"pan":0.19},
+      {"sound":"music_pad_em","at":46,"rate":1,"volume":0.24,"pan":0.42},
+      {"sound":"music_pad_c","at":60,"rate":0.5,"volume":0.43,"pan":-0.23},
+      {"sound":"music_pad_em","at":80,"rate":0.5,"volume":0.46,"pan":0.12},
+      {"sound":"music_pad_c","at":106,"rate":1,"volume":0.23,"pan":-0.38},
+      {"sound":"music_pad_g","at":120,"rate":0.5,"volume":0.41,"pan":0.18},
+      {"sound":"music_pad_am","at":140,"rate":0.5,"volume":0.43,"pan":-0.1}
+    ]}},
+    "the_first_book": {"loops":[{"sound":"ambience_storm_ridge","volume":0.44},{"sound":"ambience_hall_air","volume":0.26},{"sound":"ambience_drone_dark","volume":0.26}],"stingers":[{"sound":"far_horn","volume":0.38,"minDelay":55,"maxDelay":120},{"sound":"thunder_far","volume":0.46,"minDelay":14,"maxDelay":32},{"sound":"thunder_close","volume":0.42,"minDelay":22,"maxDelay":48},{"sound":"clock_tick_great","volume":0.3,"minDelay":20,"maxDelay":42}],"score":{"length":136,"notes":[
+      {"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.5,"pan":-0.14},
+      {"sound":"music_pad_em","at":17,"rate":0.5,"volume":0.43,"pan":0.19},
+      {"sound":"music_pad_am","at":39,"rate":1,"volume":0.26,"pan":0.42},
+      {"sound":"music_pad_g","at":51,"rate":0.5,"volume":0.47,"pan":-0.23},
+      {"sound":"music_pad_em","at":68,"rate":0.5,"volume":0.5,"pan":0.12},
+      {"sound":"music_pad_c","at":85,"rate":0.5,"volume":0.43,"pan":-0.38},
+      {"sound":"music_pad_em","at":107,"rate":1,"volume":0.26,"pan":0.18},
+      {"sound":"music_pad_am","at":119,"rate":0.5,"volume":0.47,"pan":-0.1}
+    ]}}
   },
   "lobby": {"loops":[{"sound":"ambience_lobby_wind","volume":0.5},{"sound":"ambience_lobby_drone","volume":0.35},{"sound":"ambience_mist_air","volume":0.08}],"stingers":[],"score":{"length":192,"notes":[{"sound":"music_pad_am","at":0,"rate":0.5,"volume":0.9,"pan":-0.15},{"sound":"music_pad_high","at":12,"rate":1,"volume":0.35,"pan":0.55},{"sound":"music_pad_f","at":24,"rate":0.5,"volume":0.85,"pan":0.2},{"sound":"music_pad_em","at":48,"rate":0.5,"volume":0.9,"pan":-0.25},{"sound":"music_pad_g","at":58,"rate":1,"volume":0.4,"pan":0.45},{"sound":"music_pad_fmaj7","at":72,"rate":0.5,"volume":0.9,"pan":0.1},{"sound":"music_pad_high","at":84,"rate":1,"volume":0.3,"pan":-0.5},{"sound":"music_pad_c","at":96,"rate":0.5,"volume":0.85,"pan":-0.2},{"sound":"music_pad_am","at":108,"rate":1,"volume":0.4,"pan":0.4},{"sound":"music_pad_am","at":120,"rate":0.5,"volume":0.9,"pan":0.15},{"sound":"music_pad_em","at":144,"rate":0.5,"volume":0.9,"pan":-0.1},{"sound":"music_pad_f","at":168,"rate":0.5,"volume":0.85,"pan":0.25}]}}
 }

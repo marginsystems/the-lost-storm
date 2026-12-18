@@ -256,6 +256,14 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
     case 'brand':
       found = bySkill(audio.brand, event.skill, event.pos);
       break;
+    case 'boss_phase': {
+      const boss: MonsterState | undefined = monsterOf(world, event.monsterId);
+      if (boss?.alive === true) found = worldCues(audio, 'boss_phase', { x: boss.pos.x, z: boss.pos.z });
+      break;
+    }
+    case 'boss_defeated':
+      if (event.heroes.includes(world.player.id)) found = worldCues(audio, 'boss_defeated', null);
+      break;
     case 'stun':
       found = worldCues(audio, 'monster_stunned', event.pos);
       break;
@@ -299,8 +307,6 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
     case 'flags_changed':
     case 'triggered':
     case 'exit_locked':
-    case 'boss_phase':
-    case 'boss_defeated':
     case 'bark':
     case 'scene_lead':
     case 'scene_ward':

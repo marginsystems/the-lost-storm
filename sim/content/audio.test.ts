@@ -389,7 +389,10 @@ void test('the lobby has a bed of its own: cold wind and a low drone under a slo
 });
 
 void test('a zone has no score unless it gives one', (): void => {
-  for (const zone of loadAudio(content).ambience.values()) assert.equal(zone.score, null);
+  const empty: unknown = variant((draft): void => {
+    draft['ambience'] = { [AMBIENT_ZONE]: { loops: [], stingers: [] } };
+  });
+  assert.equal(parseAudio(empty, known).ambience.get(AMBIENT_ZONE)?.score, null);
 });
 
 void test('a score is checked: a length, notes inside it, a playback rate and a pan in range, and at least one note', (): void => {

@@ -1,3 +1,4 @@
+import { createMixer, type Mixer } from './soundstage.ts';
 import { createEcho, type EchoChain } from './echo.ts';
 import type { SoundCue } from '../../sim/audio.ts';
 import type { AmbienceLoop, AmbienceStinger, Score, StingerNear, ZoneAmbience } from '../../sim/content/audio.ts';
@@ -20,7 +21,7 @@ import { createVoiceLimiter, type VoiceLimiter } from './voices.ts';
 import { measureVoice, spokenSeconds, VOICE_LEVEL, voiceGain, type VoiceMeasure } from './loudness.ts';
 import { createAssetWarmer, type AssetWarmer } from './warm-queue.ts';
 import { createIdleQueue, type IdleQueue } from './idle-queue.ts';
-import { createDuckHold, createVoiceBus, VOICE_BUS, type DuckHold } from './voice-bus.ts';
+import { createDuckHold, VOICE_BUS, type DuckHold } from './voice-bus.ts';
 
 const SYSTEM = {
   cacheBytes: 64 * 1024 * 1024,
@@ -120,13 +121,8 @@ interface StingerTimer {
 
 type Bus = 'effects' | 'ambience';
 
-interface Graph {
+interface Graph extends Mixer {
   readonly context: AudioContext;
-  readonly master: GainNode;
-  readonly effects: GainNode;
-  readonly voice: GainNode;
-  readonly ambience: GainNode;
-  readonly muffle: BiquadFilterNode;
 }
 
 const NOWHERE: StingerLocator = (): Placement | null => null;
@@ -233,7 +229,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   });
   const load = (path: string, how: LoadOptions = PLAY_LOAD): Promise<AudioBuffer | null> => buffers.load(path, how);
 
-  const connect = (source: AudioBufferSourceNode, volume: number, pan: number, bus: GainNode, current: Graph, onEnd: () => void): GainNode => {
+  const connect = (source: AudioBufferSourceNode, volume: number, pan: number, bus: AudioNode, current: Graph, onEnd: () => void): GainNode => {
     const gain: GainNode = current.context.createGain();
     gain.gain.value = volume;
     const panner: StereoPannerNode = current.context.createStereoPanner();
@@ -283,7 +279,8 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     source.buffer = buffer;
     source.playbackRate.value = pitchRate(random, cue.pitch);
     const level: number = cue.volume * place.gain * repeats.scale(cue.sound, clock(), cue.repeat) * volumeScale(random, cue.volumeJitter);
-    const gain: GainNode = connect(source, level, place.pan, current[bus], current, drop);
+    const input: AudioNode = bus === 'effects' ? current.stage.effect(cue.sound) : current.stage.atmosphere;
+    const gain: GainNode = connect(source, level, place.pan, input, current, drop);
     source.start(0, startOffset(random, cue.startOffset, buffer.duration));
     ticket?.begin((seconds: number): void => fadeHeld(current.context, source, gain, seconds));
   };
@@ -333,7 +330,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   const loadScore = async (play: ScorePlay): Promise<void> => {
     await loader.ready();
     const manifest: AssetManifest | null = loader.current();
-    if (manifest === null) return;
+    if (manifest === null || scorePlay !== play) return;
     await Promise.all(
       scoreSounds(play.score).map(async (sound: string): Promise<void> => {
         const path: string | undefined = manifest.sfx.get(sound)?.[0];
@@ -409,7 +406,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     const current: Graph | null = graph;
     if (current === null) return;
     const output: GainNode = current.context.createGain();
-    output.connect(current.ambience);
+    output.connect(current.stage.atmosphere);
     const fade: Fade = fadeTo(heldAt(0, current.context.currentTime), current.context.currentTime, 1, fadeIn);
     applyFade(output.gain, fade);
     bed = { generation, output, running: [], fade };
@@ -554,19 +551,8 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
       }
       try {
         const context: AudioContext = new AudioContext();
-        const master: GainNode = context.createGain();
-        const effects: GainNode = context.createGain();
-        const voice: GainNode = context.createGain();
-        const ambience: GainNode = context.createGain();
-        const muffle: BiquadFilterNode = context.createBiquadFilter();
-        muffle.type = 'lowpass';
-        muffle.frequency.value = muffled ? SYSTEM.muffleClosedHz : SYSTEM.muffleOpenHz;
-        effects.connect(master);
-        voice.connect(createVoiceBus(context, master).input);
-        ambience.connect(muffle);
-        muffle.connect(master);
-        master.connect(context.destination);
-        graph = { context, master, effects, voice, ambience, muffle };
+        const cutoff: number = muffled ? SYSTEM.muffleClosedHz : SYSTEM.muffleOpenHz;
+        graph = { context, ...createMixer(context, cutoff, controls.get()) };
         applySettings(controls.get());
         syncRunning(context);
         document.addEventListener('visibilitychange', (): void => syncRunning(context));
