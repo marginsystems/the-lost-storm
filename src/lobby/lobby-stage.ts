@@ -418,6 +418,22 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
 
   const warmedOthers: Set<string> = new Set<string>();
 
+  const warmRig = async (made: LobbyPipeline, loaded: LoadedRig, look: LobbyLook, worn: Look, tier: QualityName): Promise<void> => {
+    const rig: RigInstance = rigFor(loaded, look);
+    try {
+      rig.setWear(worn.wearables, worn.hidden);
+      rig.setGear(worn.held);
+      castShadows(rig.root);
+      rig.setFade(LOBBY_STAGE.warmFade);
+      await made.warm(tier, window.devicePixelRatio, [rig.root]);
+      unwarm(rig.root);
+      rig.setFade(1);
+      await made.warm(tier, window.devicePixelRatio, [rig.root]);
+    } finally {
+      rig.dispose();
+    }
+  };
+
   const warmOther = async (made: LobbyPipeline, look: LobbyLook, tier: QualityName): Promise<void> => {
     const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
     if (loaded === undefined) return;
@@ -425,21 +441,11 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     const key: string = `${tier}#${look.rig}#${worn.wearables.join('|')}#${worn.held.join('|')}`;
     if (warmedOthers.has(key) || !hasWear(library, loaded.def.frame, worn.wearables, worn.held)) return;
     warmedOthers.add(key);
-    const rig: RigInstance = rigFor(loaded, look);
-    rig.setWear(worn.wearables, worn.hidden);
-    rig.setGear(worn.held);
-    castShadows(rig.root);
     try {
-      rig.setFade(LOBBY_STAGE.warmFade);
-      await made.warm(tier, window.devicePixelRatio, [rig.root]);
-      unwarm(rig.root);
-      rig.setFade(1);
-      await made.warm(tier, window.devicePixelRatio, [rig.root]);
+      await warmRig(made, loaded, look, worn, tier);
     } catch (error: unknown) {
       warmedOthers.delete(key);
       throw error;
-    } finally {
-      rig.dispose();
     }
   };
 
