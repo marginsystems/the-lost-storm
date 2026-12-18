@@ -82,11 +82,11 @@
     {"prop": "candles", "x": 45, "z": 16, "y": 0, "rotationDegrees": 40}
   ],
   "packs": [
-    {"x": 35, "z": 61, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "uncounted_drifter", "count": 3}], "when": []},
-    {"x": 46, "z": 59, "members": [{"monster": "seam_weaver", "count": 2}, {"monster": "uncounted_drifter", "count": 3}], "when": []},
-    {"x": 34, "z": 49, "members": [{"monster": "shore_reaver", "count": 1}, {"monster": "uncounted_drifter", "count": 3}], "when": []},
-    {"x": 47, "z": 49, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "seam_weaver", "count": 2}], "when": []},
-    {"x": 40.5, "z": 39, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "shore_reaver", "count": 1}, {"monster": "uncounted_drifter", "count": 2}], "when": []},
+    {"x": 35, "z": 61, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "uncounted_drifter", "count": 4}], "when": []},
+    {"x": 46, "z": 59, "members": [{"monster": "seam_weaver", "count": 3}, {"monster": "uncounted_drifter", "count": 4}], "when": []},
+    {"x": 34, "z": 49, "members": [{"monster": "shore_reaver", "count": 1}, {"monster": "uncounted_drifter", "count": 4}], "when": []},
+    {"x": 47, "z": 49, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "seam_weaver", "count": 3}], "when": []},
+    {"x": 40.5, "z": 39, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "shore_reaver", "count": 1}, {"monster": "uncounted_drifter", "count": 3}], "when": []},
     {"x": 40.5, "z": 24, "members": [{"monster": "harbour_extinguisher", "count": 1}], "when": [{"type": "defeated", "monster": "harbour_extinguisher", "not": true}], "level": 57}
   ],
   "surge": null,

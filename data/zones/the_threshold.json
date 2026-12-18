@@ -76,8 +76,8 @@
     {"prop":"hall_column_broken","x":41.25,"z":13.2,"y":0,"rotationDegrees":350}
   ],
   "packs": [
-    {"x":20,"z":39,"members":[{"monster":"tally_runner","count":3},{"monster":"crossing_bulwark","count":1}],"when":[{"type":"defeated","monster":"threshold_custodian","not":true}]},
-    {"x":47,"z":38,"members":[{"monster":"tally_runner","count":3},{"monster":"crossing_bulwark","count":1}],"when":[{"type":"defeated","monster":"threshold_custodian","not":true}]},
+    {"x":20,"z":39,"members":[{"monster":"tally_runner","count":5},{"monster":"crossing_bulwark","count":2}],"when":[{"type":"defeated","monster":"threshold_custodian","not":true}]},
+    {"x":47,"z":38,"members":[{"monster":"tally_runner","count":5},{"monster":"crossing_bulwark","count":2}],"when":[{"type":"defeated","monster":"threshold_custodian","not":true}]},
     {"x":33.75,"z":25,"members":[{"monster":"threshold_custodian","count":1}],"when":[{"type":"defeated","monster":"threshold_custodian","not":true}],"level": 55}
   ],
   "surge": null,

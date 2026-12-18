@@ -77,11 +77,11 @@
     {"prop": "pale_doorway", "x": 40.5, "z": 9.5, "y": 0, "rotationDegrees": 0}
   ],
   "packs": [
-    {"x": 35, "z": 61, "members": [{"monster": "seam_weaver", "count": 2}, {"monster": "uncounted_drifter", "count": 3}], "when": []},
-    {"x": 46, "z": 59, "members": [{"monster": "margin_warden", "count": 1}, {"monster": "seam_weaver", "count": 2}], "when": []},
-    {"x": 34, "z": 49, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "seam_weaver", "count": 2}], "when": []},
-    {"x": 47, "z": 49, "members": [{"monster": "shore_reaver", "count": 1}, {"monster": "seam_weaver", "count": 2}], "when": []},
-    {"x": 40.5, "z": 39, "members": [{"monster": "margin_warden", "count": 2}, {"monster": "seam_weaver", "count": 2}], "when": []},
+    {"x": 35, "z": 61, "members": [{"monster": "seam_weaver", "count": 3}, {"monster": "uncounted_drifter", "count": 4}], "when": []},
+    {"x": 46, "z": 59, "members": [{"monster": "margin_warden", "count": 1}, {"monster": "seam_weaver", "count": 3}], "when": []},
+    {"x": 34, "z": 49, "members": [{"monster": "tide_breaker", "count": 1}, {"monster": "seam_weaver", "count": 3}], "when": []},
+    {"x": 47, "z": 49, "members": [{"monster": "shore_reaver", "count": 1}, {"monster": "seam_weaver", "count": 3}], "when": []},
+    {"x": 40.5, "z": 39, "members": [{"monster": "margin_warden", "count": 3}, {"monster": "seam_weaver", "count": 3}], "when": []},
     {"x": 40.5, "z": 24, "members": [{"monster": "remnant_stitcher", "count": 1}], "when": [{"type": "defeated", "monster": "remnant_stitcher", "not": true}], "level": 58}
   ],
   "surge": null,
