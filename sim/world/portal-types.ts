@@ -42,7 +42,10 @@ export interface KeptSaved {
 
 export type KeptZone = KeptLive | KeptSaved;
 
+export type PortalWay = 'scroll' | 'boss';
+
 export interface PortalState {
+  readonly way: PortalWay;
   readonly zone: string;
   readonly pos: Vec2;
   readonly respawn: RespawnPoint;
@@ -51,6 +54,7 @@ export interface PortalState {
 }
 
 export interface PortalSave {
+  readonly way?: PortalWay;
   readonly zone: string;
   readonly x: number;
   readonly z: number;
@@ -87,6 +91,7 @@ export type PortalEndKind = 'out' | 'home';
 
 export interface PortalEnd {
   readonly kind: PortalEndKind;
+  readonly way: PortalWay;
   readonly zone: string;
   readonly pos: Vec2;
   readonly reach: number;

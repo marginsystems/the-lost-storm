@@ -504,6 +504,10 @@ body.still .pause-card {
   color: #b9f5e6;
 }
 
+.exit-label.way-home span {
+  color: #d9cfff;
+}
+
 .exit-label.station span {
   color: var(--ember);
 }

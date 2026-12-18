@@ -3,7 +3,7 @@ import { isFields } from '../content/read.ts';
 import type { Content, ZoneDef } from '../content/types.ts';
 import { withheldZones } from '../content/withheld.ts';
 import { keepLive, keptToSave, PORTAL_KEEP } from './portal-keep.ts';
-import type { KeptGround, KeptMonster, KeptSaved, PortalSave, PortalState } from './portal-types.ts';
+import type { KeptGround, KeptMonster, KeptSaved, PortalSave, PortalState, PortalWay } from './portal-types.ts';
 import type { GroundItem, ItemInstance, RespawnPoint, World } from './types.ts';
 import { respawnExists } from './zones.ts';
 
@@ -18,12 +18,13 @@ export function portalToSave(world: World): PortalSave | null {
   if (portal === null || zone === undefined) return null;
   const here: boolean = world.zone.id === portal.zone;
   const kept: KeptSaved | null = here ? keptToSave(zone, keepLive(world)) : portal.kept === null ? null : portal.kept.type === 'saved' ? portal.kept : keptToSave(zone, portal.kept);
-  return { zone: portal.zone, x: portal.pos.x, z: portal.pos.z, respawn: portal.respawn, reach: portal.reach, kept };
+  const saved: PortalSave = { zone: portal.zone, x: portal.pos.x, z: portal.pos.z, respawn: portal.respawn, reach: portal.reach, kept };
+  return portal.way === 'boss' ? { way: 'boss', ...saved } : saved;
 }
 
 export function portalFromSave(save: PortalSave | null): PortalState | null {
   if (save === null) return null;
-  return { zone: save.zone, pos: { x: save.x, z: save.z }, respawn: save.respawn, reach: save.reach, kept: save.kept };
+  return { way: save.way ?? 'scroll', zone: save.zone, pos: { x: save.x, z: save.z }, respawn: save.respawn, reach: save.reach, kept: save.kept };
 }
 
 function finite(source: Fields, key: string): number | null {
@@ -99,5 +100,6 @@ export function readPortal(content: Content, value: unknown, readers: PortalRead
   const reach: number | null = finite(value, 'reach');
   if (zone === undefined || zone.kind === 'town' || x === null || z === null || reach === null || reach <= 0) return null;
   const respawn: RespawnPoint = readers.respawn(value['respawn']);
-  return { zone: zone.id, x, z, respawn: respawnExists(zone, respawn) ? respawn : { type: 'start' }, reach, kept: readKept(content, zone, value['kept'], readers) };
+  const way: PortalWay = value['way'] === 'boss' ? 'boss' : 'scroll';
+  return { ...(way === 'boss' ? { way } : {}), zone: zone.id, x, z, respawn: respawnExists(zone, respawn) ? respawn : { type: 'start' }, reach, kept: readKept(content, zone, value['kept'], readers) };
 }

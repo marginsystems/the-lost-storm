@@ -279,7 +279,7 @@ void test('below the level the guarantee starts from, packs roll as they fall an
 
 void test('a portal kept live carries the open stretch back with the rest of the level', (): void => {
   const world: World = arena(7, ARENA_CONTENT);
-  world.portal = { zone: world.zone.id, pos: { x: 0, z: 0 }, respawn: { type: 'start' }, reach: 1, kept: null };
+  world.portal = { way: 'scroll', zone: world.zone.id, pos: { x: 0, z: 0 }, respawn: { type: 'start' }, reach: 1, kept: null };
   world.rankRun = { rolled: 2, ranked: true };
   assert.deepEqual(keepLive(world).rankRun, { rolled: 2, ranked: true });
   parkZone(world);

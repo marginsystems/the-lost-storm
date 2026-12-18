@@ -54,6 +54,7 @@ export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
       send({ type: 'move', held: false, dest: { x: waypoint.x, z: waypoint.z } });
       hud.requestMap(true);
     },
+    onPortal: (): void => send({ type: 'enter_portal' }),
     onUse: (prop: number): void => send({ type: 'use', prop }),
   }, hud.targets);
   return {

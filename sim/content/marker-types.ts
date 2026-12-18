@@ -1,6 +1,6 @@
 import type { ReadonlyVec2 } from '../math.ts';
 
-export const MARKER_ROLES = ['waypoint', 'checkpoint', 'down', 'up'] as const;
+export const MARKER_ROLES = ['waypoint', 'checkpoint', 'down', 'up', 'home'] as const;
 export type MarkerRole = (typeof MARKER_ROLES)[number];
 
 export const MARKER_FACINGS = ['arrival', 'camera'] as const;

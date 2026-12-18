@@ -141,7 +141,7 @@ import { fightNear } from './render/fight-near.ts';
 import type { LootView } from './render/loot-view.ts';
 import { createLootView } from './render/loot-view.ts';
 import type { Overlays } from './render/overlays.ts';
-import { OVERLAYS } from './render/overlays.ts';
+import { placeLabelId } from './render/place-label.ts';
 import type { ParticleSystem } from './render/particles.ts';
 import { createParticles } from './render/particles.ts';
 import { createStage, type Stage } from './render/stage.ts';
@@ -330,7 +330,7 @@ async function start(): Promise<void> {
     labelHover: (): number | null => overlays.labelHover(),
     clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile),
     aimPlace: (place: PlaceRef | null): void => {
-      overlays.aimExit(place === null ? null : place.type === 'exit' ? place.exit : place.type === 'waypoint' ? OVERLAYS.waypointId : null);
+      overlays.aimExit(placeLabelId(place));
       markers.aim(place);
     },
     placeAt: (pointer: Vector2): PlaceRef | null => markers.pick(rayAt(pointer)),

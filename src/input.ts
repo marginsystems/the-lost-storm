@@ -349,8 +349,9 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
     return chestNear(world, ground);
   };
 
-  const portalAt = (ground: Vec2 | null): PortalEnd | null => {
+  const portalAt = (ground: Vec2 | null, place: PlaceRef | null): PortalEnd | null => {
     if (!pointerInside || hud.isPointerOverUi()) return null;
+    if (place?.type === 'portal') return portalEndHere(world);
     const near: PortalEnd | null = ground === null ? null : portalNear(world, ground);
     if (near !== null) return near;
     return hooks.portalUnder?.(pointer) === true ? portalEndHere(world) : null;
@@ -431,9 +432,9 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       const exit: ZoneExit | null = target === null && person === null && other === null && item === null ? (placedExit(place) ?? exitAt(ground)) : null;
       const chest: MomentState | null = target === null && person === null && item === null && exit === null ? chestAt(ground) : null;
       const station: Station | Cache | null = target === null && person === null && item === null && exit === null && chest === null ? stationAt(ground) : null;
-      const portal: PortalEnd | null = target === null && person === null && item === null && exit === null && chest === null && station === null ? portalAt(ground) : null;
+      const portal: PortalEnd | null = target === null && person === null && item === null && exit === null && chest === null && station === null ? portalAt(ground, place) : null;
       const marked: boolean = target === null && person === null && item === null && exit === null && chest === null && station === null && portal === null && (place?.type === 'waypoint' || onWaypointMark(ground));
-      hooks.aimPlace(exit !== null ? { type: 'exit', exit: exit.id } : marked ? { type: 'waypoint' } : null);
+      hooks.aimPlace(exit !== null ? { type: 'exit', exit: exit.id } : marked ? { type: 'waypoint' } : portal?.way === 'boss' ? { type: 'portal' } : null);
       const personPick: PersonPick = person === null ? 'none' : pointerInside ? 'body' : 'label';
       if (tapping) {
         tapping = false;

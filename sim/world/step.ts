@@ -1,6 +1,7 @@
 import { stepMinions } from './minions.ts';
 import { grantPoints, learnSkills } from './learning.ts';
 import { stepBosses } from './boss.ts';
+import { stepBossPortals } from './portal.ts';
 import { stepDeath } from './death.ts';
 import { stepAreas, timeScaleOf } from './areas.ts';
 import { stepBurns } from './burn.ts';
@@ -118,6 +119,7 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   stepPorter(world, dt, context?.steerPorter);
   stepNpcs(world, dt);
   stepBosses(world);
+  stepBossPortals(world);
   stepVoices(world);
   stepTriggers(world);
   stepQuests(world);

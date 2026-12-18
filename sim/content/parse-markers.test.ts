@@ -5,7 +5,7 @@ import { markerLibrary } from './parse-markers.ts';
 import { ContentError } from './read.ts';
 
 const kind = { id: 'stone', model: 'models/world/waypoint.glb', surfaces: { stone: 'ashlar' }, solid: [], color: '#ffffff', glow: ['glyph'], focal: null, seal: null, veil: null, light: { intensity: 1, distance: 2, height: 1 }, shadow: 0, pick: { radius: 1, height: 1 }, label: 2, facing: 'camera', levels: { dormant: 0, awake: 0.5, aimed: 0.8, used: 1 } };
-const roles = { waypoint: 'stone', checkpoint: 'stone', down: 'stone', up: 'stone' };
+const roles = { waypoint: 'stone', checkpoint: 'stone', down: 'stone', up: 'stone', home: 'stone' };
 
 void test('the shipped marker kinds read and every role names one of them', (): void => {
   const library = markerLibrary(markers, 'markers');

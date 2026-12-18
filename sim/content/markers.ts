@@ -4,7 +4,7 @@ import type { MarkerKind, MarkerLibrary, MarkerRole } from './marker-types.ts';
 import { ContentError } from './read.ts';
 import type { Content, ZoneDef, ZoneExit } from './types.ts';
 
-export type PlaceRef = { readonly type: 'waypoint' } | { readonly type: 'exit'; readonly exit: string } | { readonly type: 'checkpoint'; readonly checkpoint: string };
+export type PlaceRef = { readonly type: 'waypoint' } | { readonly type: 'exit'; readonly exit: string } | { readonly type: 'checkpoint'; readonly checkpoint: string } | { readonly type: 'portal' };
 
 export interface Place {
   readonly ref: PlaceRef;
@@ -75,9 +75,15 @@ export function zonePlaces(content: Content, zone: ZoneDef): Place[] {
   return places;
 }
 
+export function wayHomePlace(content: Content, at: Vec2): Place | null {
+  const kind: MarkerKind | null = markerKind(content, 'home', null);
+  return kind === null ? null : { ref: { type: 'portal' }, role: 'home', kind, x: at.x, z: at.z, facing: null, yaw: placeYaw(content.markers, kind, null) };
+}
+
 export function placeKey(ref: PlaceRef): string {
-  if (ref.type === 'waypoint') return 'waypoint';
-  return ref.type === 'exit' ? `exit:${ref.exit}` : `checkpoint:${ref.checkpoint}`;
+  if (ref.type === 'exit') return `exit:${ref.exit}`;
+  if (ref.type === 'checkpoint') return `checkpoint:${ref.checkpoint}`;
+  return ref.type;
 }
 
 export function samePlace(a: PlaceRef | null, b: PlaceRef | null): boolean {

@@ -3,9 +3,11 @@ import { Box3, BufferGeometry, Color, Group, Mesh, MeshStandardMaterial, PointLi
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { MarkerKind } from '../../sim/content/marker-types.ts';
 import type { Place, PlaceRef } from '../../sim/content/markers.ts';
-import { markerDressing, samePlace, zonePlaces } from '../../sim/content/markers.ts';
+import { markerDressing, samePlace, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
 import type { Content, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
 import { exitAllowed, exitShown } from '../../sim/world/exits.ts';
+import { portalEndHere } from '../../sim/world/portal.ts';
+import type { PortalEnd } from '../../sim/world/portal-types.ts';
 import { findExit } from '../../sim/world/zones.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { Spring } from '../hud/character-spring.ts';
@@ -38,7 +40,14 @@ export const PLACE_MARKERS = {
   lightFadeBand: 7,
   bobRate: 1.7,
   stoneFallback: 0x8a8580,
+  wayRetry: 4,
+  wayTries: 3,
 } as const;
+
+interface FailedWay {
+  wait: number;
+  tries: number;
+}
 
 interface MarkerParts {
   readonly glows: readonly MeshStandardMaterial[];
@@ -83,6 +92,11 @@ export interface PlaceMarkers {
   dispose(): void;
 }
 
+function wayHome(world: World): PortalEnd | null {
+  const end: PortalEnd | null = portalEndHere(world);
+  return end !== null && end.way === 'boss' ? end : null;
+}
+
 function exitOf(world: World, ref: PlaceRef): ZoneExit | null {
   return ref.type === 'exit' ? findExit(world.zone, ref.exit) : null;
 }
@@ -93,6 +107,10 @@ export function placeState(world: World, ref: PlaceRef): PlaceState {
       return { shown: true, open: true, awake: world.player.waypoints.includes(world.zone.id), busy: false };
     case 'checkpoint':
       return { shown: true, open: true, awake: world.player.respawn.type === 'checkpoint' && world.player.respawn.checkpoint === ref.checkpoint, busy: false };
+    case 'portal': {
+      const shown: boolean = wayHome(world) !== null;
+      return { shown, open: shown, awake: shown, busy: shown && world.player.intent.type === 'portal' };
+    }
     case 'exit': {
       const exit: ZoneExit | null = exitOf(world, ref);
       if (exit === null) return { shown: false, open: false, awake: false, busy: false };
@@ -102,6 +120,13 @@ export function placeState(world: World, ref: PlaceRef): PlaceState {
     }
   }
   return { shown: false, open: false, awake: false, busy: false };
+}
+
+export function viewState(world: World, place: Place): PlaceState {
+  const state: PlaceState = placeState(world, place.ref);
+  if (place.ref.type !== 'portal') return state;
+  const end: PortalEnd | null = wayHome(world);
+  return end !== null && end.pos.x === place.x && end.pos.z === place.z ? state : { shown: false, open: false, awake: false, busy: false };
 }
 
 export function levelTarget(kind: MarkerKind, state: PlaceState, aimed: boolean, used: boolean): number {
@@ -300,21 +325,58 @@ export function createPlaceMarkers(scene: Scene, loader: GLTFLoader, content: Co
   const views: MarkerView[] = zonePlaces(content, zone).map((place: Place): MarkerView => placeView(place, placeState(world, place.ref), group));
   scene.add(group);
   let disposed: boolean = false;
-  const ready: Promise<void> = Promise.all(
-    views.map(async (view: MarkerView): Promise<void> => {
-      const model: GLTF = await loadModel(loader, view.place.kind.model);
-      if (disposed) return;
-      view.parts = dressModel(model, content, zone, view.place.kind, view.root);
-      poseParts(view, view.parts, 0, 0, viewPose(view));
-    }),
-  ).then((): void => undefined);
+  const dropView = (view: MarkerView): void => {
+    view.root.removeFromParent();
+    view.light.dispose();
+    for (const glow of view.parts?.glows ?? []) glow.dispose();
+    view.parts?.veil?.material.dispose();
+  };
+  const dress = async (view: MarkerView): Promise<void> => {
+    const model: GLTF = await loadModel(loader, view.place.kind.model);
+    if (disposed || !views.includes(view)) return;
+    view.parts = dressModel(model, content, zone, view.place.kind, view.root);
+    poseParts(view, view.parts, 0, 0, viewPose(view));
+  };
+  const ready: Promise<void> = Promise.all(views.map(dress)).then((): void => undefined);
+  const unloaded: Map<string, FailedWay> = new Map<string, FailedWay>();
+  const waitingOut = (key: string, dt: number): boolean => {
+    const failed: FailedWay | undefined = unloaded.get(key);
+    if (failed === undefined) return false;
+    failed.wait -= dt;
+    return failed.wait > 0 || failed.tries >= PLACE_MARKERS.wayTries;
+  };
+  const raiseWay = (current: World, dt: number): void => {
+    const end: PortalEnd | null = current.zone === zone ? wayHome(current) : null;
+    if (end === null || waitingOut(`${end.pos.x},${end.pos.z}`, dt) || views.some((view: MarkerView): boolean => view.place.ref.type === 'portal' && view.place.x === end.pos.x && view.place.z === end.pos.z)) return;
+    const place: Place | null = wayHomePlace(content, end.pos);
+    if (place === null) return;
+    const view: MarkerView = placeView(place, { shown: false, open: false, awake: false, busy: false }, group);
+    showPlace(view, 0);
+    views.push(view);
+    void dress(view).catch((): void => {
+      const key: string = `${place.x},${place.z}`;
+      unloaded.set(key, { wait: PLACE_MARKERS.wayRetry, tries: (unloaded.get(key)?.tries ?? 0) + 1 });
+      const index: number = views.indexOf(view);
+      if (index >= 0) views.splice(index, 1);
+      dropView(view);
+    });
+  };
+  const sinkWays = (): void => {
+    for (let index: number = views.length - 1; index >= 0; index -= 1) {
+      const view: MarkerView | undefined = views[index];
+      if (view === undefined || view.place.ref.type !== 'portal' || view.shown.target > 0 || view.shown.value > PLACE_MARKERS.gone || view.shown.velocity > 0) continue;
+      dropView(view);
+      views.splice(index, 1);
+    }
+  };
 
   return {
     ready,
     update(dt: number, time: number, current: World): number {
       let kick: number = 0;
+      raiseWay(current, dt);
       for (const view of views) {
-        const state: PlaceState = placeState(current, view.place.ref);
+        const state: PlaceState = viewState(current, view.place);
         const kind: MarkerKind = view.place.kind;
         const pieces: number = kind.awaken?.pieces.length ?? 0;
         const before: WakeState = view.wake;
@@ -339,6 +401,7 @@ export function createPlaceMarkers(scene: Scene, loader: GLTFLoader, content: Co
         view.light.intensity = kind.light.intensity * lit * shown;
         if (view.parts !== null) poseParts(view, view.parts, dt, time, pose);
       }
+      sinkWays();
       lightPlaces(slots, views, current.player.pos.x, current.player.pos.z);
       return kick;
     },
@@ -360,11 +423,7 @@ export function createPlaceMarkers(scene: Scene, loader: GLTFLoader, content: Co
       disposed = true;
       group.removeFromParent();
       for (const slot of slots) slot.dispose();
-      for (const view of views) {
-        view.light.dispose();
-        for (const glow of view.parts?.glows ?? []) glow.dispose();
-        view.parts?.veil?.material.dispose();
-      }
+      for (const view of views) dropView(view);
     },
   };
 }

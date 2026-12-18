@@ -350,7 +350,8 @@ export function createPortalView(scene: Scene, particles: ParticleSystem): Porta
   return {
     update(dt: number, world: World): void {
       clock += dt;
-      const end: PortalEnd | null = portalEndHere(world);
+      const here: PortalEnd | null = portalEndHere(world);
+      const end: PortalEnd | null = here !== null && here.way === 'scroll' ? here : null;
       if (shown !== null && !samePortal(shown, end)) {
         fade(shown);
         shown = null;

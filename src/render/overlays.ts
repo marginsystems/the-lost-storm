@@ -27,7 +27,11 @@ import { browserTagMeasure, createTagSizes } from './tag-sizes.ts';
 import { type TagBound, blockersIn, glideApart, glideAt, glidePlace, place } from './overlay-place.ts';
 import type { WorldTag } from './world-tag.ts';
 import { createFloatingNumbers, type FloatingNumbers } from './floating-numbers.ts';
-import { placeKey, zonePlaces } from '../../sim/content/markers.ts';
+import { placeKey, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
+import { portalEndHere } from '../../sim/world/portal.ts';
+import { PLACE_LABEL } from './place-label.ts';
+import type { PortalEnd } from '../../sim/world/portal-types.ts';
+import { townZone } from '../../sim/world/zones.ts';
 import type { NumberKind } from './number-crowd.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
@@ -53,7 +57,8 @@ export const OVERLAYS = {
   staticHudBlockers: ['.hud-bottom', '.hud-volume-wrap', '.hud-globe-group', '.hud-xp', '.tc-btn', '.tc-stick', '.tc-menu', '.minimap-corner', '.hud-quests'],
   combatHudBlockers: ['.hud-target.visible', '.hud-boss.visible', '.hud-hint.visible', '.tc-stick.intro:not(.on) .tc-stick-hint', '.hud > .hud-banners'],
   hudReadSeconds: 0.25,
-  waypointId: 'waypoint',
+  waypointId: PLACE_LABEL.waypointId,
+  portalId: PLACE_LABEL.portalId,
   station: { prefix: 'station:', lift: 1.65 },
   waypointName: key('Waypoint'),
 } as const;
@@ -131,6 +136,7 @@ export interface OverlayHooks {
   onTravel(exit: string): void;
   onTalk(npcId: number): void;
   onWaypoint(): void;
+  onPortal(): void;
   onUse(prop: number): void;
 }
 
@@ -142,6 +148,11 @@ export interface Overlays {
   aimExit(exit: string | null): void;
   aimItem(groundId: number | null): void;
   labelHover(): number | null;
+}
+
+function wayHomeHere(world: World): PortalEnd | null {
+  const end: PortalEnd | null = portalEndHere(world);
+  return end !== null && end.way === 'boss' ? end : null;
 }
 
 export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: OverlayHooks, targets: TargetSource = LIVE_TARGETS): Overlays {
@@ -335,6 +346,28 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     });
     labelLayer.append(element);
     exits.push({ element, id: OVERLAYS.waypointId, x: waypoint.x, z: waypoint.z, open: (current: World): boolean => current.player.waypoints.includes(current.zone.id), secret: false, lift: lifts.get(placeKey({ type: 'waypoint' })) ?? OVERLAYS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false });
+  };
+
+  const labelWayHome = (world: World): void => {
+    const end: PortalEnd | null = wayHomeHere(world);
+    if (end === null || exits.some((label: ExitLabel): boolean => label.id === OVERLAYS.portalId && label.x === end.pos.x && label.z === end.pos.z)) return;
+    const at: { readonly x: number; readonly z: number } = { x: end.pos.x, z: end.pos.z };
+    const element: HTMLDivElement = document.createElement('div');
+    element.className = 'exit-label way-home secret';
+    const inner: HTMLSpanElement = document.createElement('span');
+    inner.textContent = townZone(world.content).name;
+    element.append(inner);
+    element.addEventListener('pointerdown', (event: PointerEvent): void => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.button === 0) hooks.onPortal();
+    });
+    labelLayer.append(element);
+    const open = (current: World): boolean => {
+      const here: PortalEnd | null = wayHomeHere(current);
+      return here !== null && here.pos.x === at.x && here.pos.z === at.z;
+    };
+    exits.push({ element, id: OVERLAYS.portalId, x: at.x, z: at.z, open, secret: true, lift: wayHomePlace(world.content, end.pos)?.kind.label ?? OVERLAYS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false });
   };
 
   const showPeople = (world: World): void => {
@@ -556,6 +589,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
         place(tag.element, point);
         showHeadTag(tag.element, { x: point.x, y: point.y, front }, tag.shown, view, tagSizes, tagRects);
       }
+      labelWayHome(world);
       for (const label of exits) {
         const pinned: boolean = pinnedExits.has(label.id);
         if (pinned !== label.pinned) {

@@ -1,5 +1,5 @@
 {
-  "roles": { "waypoint": "waypoint_obelisk", "checkpoint": "checkpoint", "down": "way_down", "up": "way_up" },
+  "roles": { "waypoint": "waypoint_obelisk", "checkpoint": "checkpoint", "down": "way_down", "up": "way_up", "home": "way_home" },
   "cameraYawDegrees": 45,
   "kinds": [
     {
@@ -125,6 +125,23 @@
       "label": 4.6,
       "facing": "arrival",
       "levels": { "dormant": 0, "awake": 0.8, "aimed": 1.1, "used": 1.8 }
+    },
+    {
+      "id": "way_home",
+      "model": "models/world/way_up.glb",
+      "surfaces": { "stone": "ashlar", "monument": "ashlar" },
+      "solid": [],
+      "color": "#9a86ff",
+      "glow": ["glyph"],
+      "focal": null,
+      "seal": { "node": "seal", "sink": 3.6 },
+      "veil": { "node": "veil", "shape": "arch", "flow": "rise", "edge": "#7b63f0", "core": "#e4dcff" },
+      "light": { "intensity": 2.4, "distance": 5.5, "height": 1.4 },
+      "shadow": 0,
+      "pick": { "radius": 1.9, "height": 4.2 },
+      "label": 4.6,
+      "facing": "camera",
+      "levels": { "dormant": 0, "awake": 0.9, "aimed": 1.2, "used": 1.9 }
     },
     {
       "id": "way_duel",

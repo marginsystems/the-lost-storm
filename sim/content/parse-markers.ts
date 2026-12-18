@@ -85,7 +85,7 @@ export function markerLibrary(value: unknown, where: string): MarkerLibrary {
   const source: Fields = fields(value, where);
   const kinds: Map<string, MarkerKind> = byId(each(source['kinds'], `${where}.kinds`, kind), `${where}.kinds`);
   const roleFields: Fields = fields(source['roles'], `${where}.roles`);
-  const roles: Record<MarkerRole, string> = { waypoint: '', checkpoint: '', down: '', up: '' };
+  const roles: Record<MarkerRole, string> = { waypoint: '', checkpoint: '', down: '', up: '', home: '' };
   for (const role of MARKER_ROLES) {
     const id: string = text(roleFields, role, `${where}.roles`);
     if (!kinds.has(id)) throw new ContentError(`${where}.roles.${role}`, `names unknown marker kind ${id}`);

@@ -4,14 +4,24 @@ import type { Vec2 } from '../math.ts';
 import { directionOf, distance, rotate } from '../math.ts';
 import { isWalkable, lineOfSight } from '../nav/grid.ts';
 import { takeOne } from '../stacks.ts';
-import type { PortalChannelIntent, PortalEnd, PortalStage, PortalState } from './portal-types.ts';
-import type { ItemInstance, MonsterState, PlayerState, RespawnPoint, World } from './types.ts';
+import type { PortalChannelIntent, PortalEnd, PortalStage, PortalState, PortalWay } from './portal-types.ts';
+import type { ItemInstance, MonsterState, PlayerState, RespawnPoint, World, WorldEvent } from './types.ts';
 import { enterZone, townZone } from './zones.ts';
 
 export const PORTAL = {
   arriveOffset: 1.4,
   ahead: [2.2, 1.7, 1.2],
   turns: [0, 25, -25, 50, -50, 80, -80],
+  boss: {
+    reach: 1.6,
+    away: [3.2, 2.6, 4, 2],
+    turns: [0, 35, -35, 70, -70, 110, -110, 145, -145, 180],
+    clearance: 1.1,
+    room: [0, 90, 180, 270],
+    near: 1,
+    far: 6,
+    step: 0.5,
+  },
 } as const;
 
 function mark(world: World, stage: PortalStage, zone: string, pos: Vec2): void {
@@ -30,9 +40,9 @@ function homeRespawn(zone: ZoneDef): RespawnPoint {
 export function portalEnds(world: World): PortalEnd[] {
   const portal: PortalState | null = world.portal;
   if (portal === null) return [];
-  if (world.zone.id === portal.zone) return [{ kind: 'out', zone: portal.zone, pos: { x: portal.pos.x, z: portal.pos.z }, reach: portal.reach }];
+  if (world.zone.id === portal.zone) return [{ kind: 'out', way: portal.way, zone: portal.zone, pos: { x: portal.pos.x, z: portal.pos.z }, reach: portal.reach }];
   const town: ZoneDef = townZone(world.content);
-  return world.zone.id === town.id ? [{ kind: 'home', zone: town.id, pos: homeSpot(town), reach: portal.reach }] : [];
+  return world.zone.id === town.id && portal.way === 'scroll' ? [{ kind: 'home', way: portal.way, zone: town.id, pos: homeSpot(town), reach: portal.reach }] : [];
 }
 
 export function portalEndHere(world: World): PortalEnd | null {
@@ -69,11 +79,58 @@ export function portalSpotAhead(world: World): Vec2 {
   return from;
 }
 
-export function openPortal(world: World, reach: number, at: Vec2 = portalSpotAhead(world)): void {
+export function openPortal(world: World, reach: number, at: Vec2 = portalSpotAhead(world), way: PortalWay = 'scroll'): void {
   closePortal(world);
   const pos: Vec2 = { x: at.x, z: at.z };
-  world.portal = { zone: world.zone.id, pos, respawn: world.player.respawn, reach, kept: null };
+  world.portal = { way, zone: world.zone.id, pos, respawn: world.player.respawn, reach, kept: null };
   mark(world, 'opened', world.zone.id, pos);
+}
+
+function roomy(world: World, spot: Vec2): boolean {
+  return PORTAL.boss.room.every((turn: number): boolean => {
+    const way: Vec2 = rotate({ x: 1, z: 0 }, (turn * Math.PI) / 180);
+    return isWalkable(world.grid, spot.x + way.x * PORTAL.boss.clearance, spot.z + way.z * PORTAL.boss.clearance);
+  });
+}
+
+export function bossPortalSpot(world: World, fallen: Vec2): Vec2 {
+  const from: Vec2 = { x: fallen.x, z: fallen.z };
+  const toHero: number = Math.atan2(world.player.pos.x - from.x, world.player.pos.z - from.z);
+  const facing: Vec2 = distance(world.player.pos, from) > 0 ? { x: Math.sin(toHero), z: Math.cos(toHero) } : { x: 0, z: 1 };
+  const wide: number[] = [];
+  for (let away: number = PORTAL.boss.near; away <= PORTAL.boss.far; away += PORTAL.boss.step) wide.push(away);
+  const passes: readonly (readonly [readonly number[], boolean])[] = [
+    [PORTAL.boss.away, true],
+    [PORTAL.boss.away, false],
+    [wide, false],
+  ];
+  for (const [rings, needsRoom] of passes) {
+    for (const away of rings) {
+      for (const turn of PORTAL.boss.turns) {
+        const way: Vec2 = rotate(facing, (turn * Math.PI) / 180);
+        const spot: Vec2 = { x: from.x + way.x * away, z: from.z + way.z * away };
+        if (isWalkable(world.grid, spot.x, spot.z) && lineOfSight(world.grid, from, spot) && (!needsRoom || roomy(world, spot))) return spot;
+      }
+    }
+  }
+  return from;
+}
+
+function bossStanding(world: World): boolean {
+  return world.monsters.some((monster: MonsterState): boolean => monster.alive && monster.def.boss !== null);
+}
+
+export function openBossPortal(world: World, fallen: Vec2): void {
+  if (world.zone.kind === 'town' || world.zone.duel !== null || bossStanding(world)) return;
+  openPortal(world, PORTAL.boss.reach, bossPortalSpot(world, fallen), 'boss');
+}
+
+export function stepBossPortals(world: World): void {
+  const fallen: number[] = world.events.flatMap((event: WorldEvent): number[] => (event.type === 'boss_defeated' ? [event.monsterId] : []));
+  for (const monsterId of fallen) {
+    const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === monsterId);
+    if (monster !== undefined) openBossPortal(world, monster.pos);
+  }
 }
 
 function channel(world: World, item: ItemInstance, use: ItemUse): void {
@@ -129,12 +186,14 @@ function arrive(world: World, pos: Vec2): void {
 function goHome(world: World, portal: PortalState): void {
   const town: ZoneDef = townZone(world.content);
   const from: string = world.zone.id;
+  if (portal.way === 'boss') world.portal = null;
   enterZone(world, town, homeRespawn(town), true);
   const spot: Vec2 = homeSpot(town);
   arrive(world, { x: spot.x, z: spot.z + PORTAL.arriveOffset });
   world.events.push({ type: 'zone_changed', from, to: town.id });
   mark(world, 'entered', from, portal.pos);
   mark(world, 'arrived', town.id, spot);
+  if (portal.way === 'boss') mark(world, 'closed', from, portal.pos);
 }
 
 function goBack(world: World, portal: PortalState): void {
