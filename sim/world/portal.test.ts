@@ -13,7 +13,7 @@ import { parseSaveText, readSave, toSave } from '../save.ts';
 import { createWorld } from './create.ts';
 import { respawnPlayer } from './death.ts';
 import { PORTAL, goThrough, homeSpot, portalEndHere, portalEnds, portalSpotAhead, stepChannel, useItem } from './portal.ts';
-import { PORTAL_KEEP } from './portal-keep.ts';
+import { PORTAL_KEEP, restoreKept } from './portal-keep.ts';
 import type { PortalEnd, PortalState } from './portal-types.ts';
 import { stepWorld } from './step.ts';
 import { findExit, travelThrough } from './zones.ts';
@@ -353,4 +353,38 @@ void test('the trader shows each good as one steady item of its base', (): void 
   assert.equal(shown.base, PORTAL_BASE);
   assert.deepEqual(goodItem(content, 0), shown);
   assert.equal(goodItem(content, content.trade.goods.length), null);
+});
+
+void test('a town return recovers a blocked portal, its surviving monster and its dropped gold', (): void => {
+  const world: World = wild();
+  openHere(world);
+  through(world);
+  const save: SaveData = toSave(world);
+  const portal = must(save.portal, 'saved portal');
+  const kept = must(portal.kept, 'kept');
+  const monster = must(kept.monsters[0], 'saved monster');
+  const blocked = { x: 0, z: 0 };
+  const altered: SaveData = must(readSave(content, { ...save, portal: { ...portal, ...blocked, kept: { ...kept, monsters: [{ ...monster, ...blocked }], ground: [{ ...blocked, content: { kind: 'gold', amount: 17 } }] } } }), 'save');
+  const loaded: World = createWorld(content, { seed: 3, save: altered });
+  through(loaded);
+  assert.equal(loaded.zone.id, WILD);
+  assert.equal(isWalkable(loaded.grid, blocked.x, blocked.z), false);
+  const gold = must(loaded.ground[0], 'saved loot');
+  assert.deepEqual(gold.content, { kind: 'gold', amount: 17 });
+  for (const pos of [loaded.player.pos, gold.pos, must(living(loaded)[0], 'survivor').pos]) assert.ok(isWalkable(loaded.grid, pos.x, pos.z));
+  assert.deepEqual(gold.from, gold.pos);
+  assert.equal(loaded.portal, null);
+});
+
+void test('a blocked arrival cannot be the fallback for a stranded portal', (): void => {
+  const world: World = wild();
+  openHere(world);
+  const portal: PortalState = must(world.portal, 'portal');
+  portal.pos.x = 0;
+  portal.pos.z = 0;
+  world.player.pos.x = 0;
+  world.player.pos.z = 0;
+  assert.equal(isWalkable(world.grid, 0, 0), false);
+  restoreKept(world);
+  assert.ok(isWalkable(world.grid, portal.pos.x, portal.pos.z));
 });
