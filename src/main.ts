@@ -147,7 +147,7 @@ import { createParticles } from './render/particles.ts';
 import { createStage, type Stage } from './render/stage.ts';
 import { primePaced, WARM_UP, waitWithin, warmUp, warmUpWithin } from './render/warm-up.ts';
 import type { FramePacer, LatestPaced, TurnGate } from './render/paced-work.ts';
-import { browserPacer, gpuPaced, heldWhile, latestPaced, turnGate } from './render/paced-work.ts';
+import { browserPacer, gpuPaced, heldWhile, latestPaced, turnGate, warmupPacer } from './render/paced-work.ts';
 import type { Sky } from './render/sky-weather.ts';
 import { createSky } from './render/sky-weather.ts';
 import type { RenderScale } from './render/render-scale.ts';
@@ -457,7 +457,7 @@ async function start(): Promise<void> {
     zoneView.setGraphics(gameSettings.preset());
     effects.setTorches(zoneView.flames);
     torchVersion = zoneView.lightsVersion;
-    await warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), mobile.quality.tier.zoneWaitMs, Promise.all([zoneView.ready, markersReady]).then((): void => undefined), gpuPaced(browserPacer(), stage.gpu));
+    await warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), mobile.quality.tier.zoneWaitMs, Promise.all([zoneView.ready, markersReady]).then((): void => undefined), warmupPacer(browserPacer(), stage.gpu));
     prepareNearZones();
     startZoneAmbience();
     glitches.refresh();
@@ -621,7 +621,7 @@ async function start(): Promise<void> {
       if (effect !== 'clear') perf.note(effect);
     },
   });
-  const bootWarm: Promise<void> = warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), mobile.quality.tier.entryWaitMs, Promise.all([zoneView.ready, settledMarkers(markers, warnInConsole)]).then((): void => undefined), gpuPaced(heldWhile(browserPacer(), (): boolean => lobbyFlow?.steered() === true), stage.gpu));
+  const bootWarm: Promise<void> = warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), mobile.quality.tier.entryWaitMs, Promise.all([zoneView.ready, settledMarkers(markers, warnInConsole)]).then((): void => undefined), warmupPacer(browserPacer(), stage.gpu, (): boolean => lobbyFlow?.steered() === true));
   const onTitle = (): boolean => !playing && !transition.blocking && lobbyFlow?.active !== true;
   void bootWarm.then((): Promise<void> => (onTitle() ? waitWithin(stage.compileFrame(), createBrowserTimers(), WARM_UP.compileWaitMs) : Promise.resolve())).then((): Promise<void> => primePaced(stage, browserPacer())).then((): void => (onTitle() ? stage.render() : undefined));
   const loadTheRest = async (): Promise<void> => {
