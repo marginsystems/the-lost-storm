@@ -1,0 +1,103 @@
+import { AnimationClip, type AnimationAction } from 'three';
+
+const MOTION = {
+  windupBias: 0.26,
+  compression: 0.083,
+  rebound: 0.018,
+  release: 0.105,
+  settle: 0.21,
+} as const;
+
+export function easeInOut(share: number): number {
+  const t: number = Math.min(1, Math.max(0, share));
+  return t * t * (3 - 2 * t);
+}
+
+export function impactScale(left: number, duration: number, step: number): number {
+  const start: number = 1 - left / duration;
+  const end: number = start + step / duration;
+  return 1 + MOTION.windupBias * (start * start + start * end + end * end - start - end);
+}
+
+export function hitCompression(age: number): number {
+  if (age >= MOTION.settle) return 0;
+  if (age <= MOTION.release) return MOTION.compression - (MOTION.compression + MOTION.rebound) * easeInOut(age / MOTION.release);
+  return -MOTION.rebound * (1 - easeInOut((age - MOTION.release) / (MOTION.settle - MOTION.release)));
+}
+
+export interface MotionBlend {
+  enter(next: AnimationAction, duration: number, restart: boolean): void;
+  advance(step: number): void;
+}
+
+function retire(action: AnimationAction): void {
+  const sample: number = action.time;
+  action.setEffectiveWeight(0).stop();
+  action.time = sample;
+  action.enabled = false;
+}
+
+export function motionBlend(initial: AnimationAction): MotionBlend {
+  const layers: Map<AnimationAction, number> = new Map([[initial, 1]]);
+  const echoes: Map<AnimationAction, AnimationAction> = new Map();
+  let target: AnimationAction = initial;
+  let span: number = 0;
+  let elapsed: number = 0;
+
+  const advance = (step: number): void => {
+    if (elapsed >= span) return;
+    elapsed = Math.min(span, elapsed + step);
+    const portion: number = easeInOut(elapsed / span);
+    for (const [action, weight] of layers) {
+      if (action === target) action.setEffectiveWeight(weight + (1 - weight) * portion);
+      else if (elapsed === span) {
+        retire(action);
+        layers.delete(action);
+      } else action.setEffectiveWeight(weight * (1 - portion));
+    }
+  };
+
+  return {
+    enter(next: AnimationAction, duration: number, restart: boolean): void {
+      if (duration <= 0 || (!restart && next === target && elapsed >= span)) {
+        for (const action of layers.keys()) if (action !== next) retire(action);
+        layers.clear();
+        layers.set(next, 1);
+        next.setEffectiveWeight(1);
+        span = 0;
+        target = next;
+        return;
+      }
+      for (const action of layers.keys()) layers.set(action, action.getEffectiveWeight());
+      let incoming: number = layers.get(next) ?? 0;
+      if (restart && incoming > 0) {
+        let echo: AnimationAction | undefined = echoes.get(next);
+        if (echo === undefined) {
+          const clip: AnimationClip = next.getClip();
+          echo = next.getMixer().clipAction(new AnimationClip(clip.name, clip.duration, clip.tracks, clip.blendMode));
+          echoes.set(next, echo);
+        }
+        const held: number = layers.get(echo) ?? 0;
+        if (incoming >= held) echo.time = next.time;
+        echo.enabled = true;
+        echo.paused = true;
+        echo.setEffectiveWeight(held + incoming).play();
+        layers.set(echo, held + incoming);
+        incoming = 0;
+      }
+      layers.set(next, incoming);
+      next.setEffectiveWeight(incoming);
+      target = next;
+      span = duration * (1 - incoming);
+      elapsed = 0;
+      if (span === 0) {
+        for (const action of layers.keys()) {
+          if (action === target) continue;
+          retire(action);
+          layers.delete(action);
+        }
+      }
+    },
+    advance,
+  };
+}

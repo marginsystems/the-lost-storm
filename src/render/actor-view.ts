@@ -1,3 +1,4 @@
+import { easeInOut, hitCompression, impactScale, motionBlend, type MotionBlend } from './motion-blend.ts';
 import { RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { AnimationAction, AnimationClip, Box3, Mesh, Object3D } from 'three';
 import { Color, LoopOnce, LoopRepeat, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
@@ -55,8 +56,6 @@ export const ACTOR = {
   heldTint: 0xa9bfdc,
   deathFade: 0.08,
   flashDecay: 9,
-  punchDecay: 11,
-  punchSquash: 0.14,
   hoverGlow: 1,
   hostileHover: 0xff5a3c,
   friendlyHover: 0xffd9a0,
@@ -80,6 +79,8 @@ const UP: Vector3 = new Vector3(0, 1, 0);
 const SIDE: Vector3 = new Vector3(1, 0, 0);
 
 interface FollowThrough {
+  readonly duration: number;
+  readonly rate: number;
   left: number;
   readonly speed: number;
 }
@@ -102,10 +103,7 @@ function clamped(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
 
-export function easeInOut(share: number): number {
-  const clampedShare: number = Math.min(1, Math.max(0, share));
-  return clampedShare * clampedShare * (3 - 2 * clampedShare);
-}
+export { easeInOut } from './motion-blend.ts';
 
 export function easeIn(share: number): number {
   const clampedShare: number = Math.min(1, Math.max(0, share));
@@ -119,7 +117,7 @@ export function liftAt(lift: number, scale: number, deadTime: number | null, clo
 }
 
 export function fallAt(deadTime: number): number {
-  return easeIn(deadTime / ACTOR.fallTime);
+  return easeInOut(deadTime / ACTOR.fallTime);
 }
 
 export function actorPaceTarget(dead: boolean, held: boolean, tempo: number): number {
@@ -135,7 +133,7 @@ export function idleClipRate(rig: RigInstance, stand: AnimationClip | null): num
 export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG): ActorView {
   let current: AnimationAction = rig.mixer.clipAction(idleClip(rig));
   let follow: FollowThrough | null = null;
-  let strideFadeLeft: number = 0;
+  const blend: MotionBlend = motionBlend(current);
   let oneShot: number = 0;
   let dead: boolean = false;
   let fading: boolean = false;
@@ -192,6 +190,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   };
   let flash: number = 0;
   let punch: number = 0;
+  let punchAge: number = Infinity;
   let hover: boolean = false;
   const hoverLevel: Spring = { value: 0, velocity: 0, target: 0 };
   const fixedYaw: number | null = RIG_FINISHES.get(rig.def.id)?.fixedYaw ?? null;
@@ -239,11 +238,9 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   };
 
   const advancePose = (step: number | null): void => {
-    if (strideFadeLeft > 0 && step !== null) {
-      strideFadeLeft = Math.max(0, strideFadeLeft - step);
-      current.setEffectiveWeight(1 - strideFadeLeft / ACTOR.locomotionFade);
-    }
-    if (follow !== null && step !== null) {
+    if (step !== null && !fading) blend.advance(step);
+    if (follow !== null && step !== null && !fading) {
+      current.timeScale = follow.rate * impactScale(follow.left, follow.duration, Math.min(step, follow.left));
       if (step >= follow.left) {
         updateRigAnimation(rig, follow.left);
         const remaining: number = step - follow.left;
@@ -254,7 +251,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       }
       follow.left -= step;
     }
-    updateRigAnimation(rig, step);
+    updateRigAnimation(rig, fading ? null : step);
   };
 
   const payOwed = (): void => {
@@ -273,10 +270,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       return;
     }
     follow = null;
-    const resumeStride: boolean = !restart && !keepPhase && clip === playedGait && previous.getClip() === idleClip(rig) && next.isRunning() && next.getEffectiveWeight() > 0;
-    const strideTime: number = resumeStride ? next.time : 0;
-    strideFadeLeft = resumeStride ? ACTOR.locomotionFade * (1 - next.getEffectiveWeight()) : 0;
-    next.enabled = true;
+    const strideTime: number = !restart && !keepPhase && next.isRunning() ? next.time : 0;
+    blend.enter(next, fade, restart);
     next.reset();
     next.time = strideTime;
     const previousDuration: number = previous.getClip().duration;
@@ -284,13 +279,6 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     next.setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity);
     next.clampWhenFinished = once;
     next.timeScale = speed;
-    next.setEffectiveWeight(1);
-    if (strideFadeLeft > 0) {
-      const idleWeight: number = strideFadeLeft / ACTOR.locomotionFade;
-      previous.setEffectiveWeight(idleWeight).fadeOut(strideFadeLeft);
-      next.setEffectiveWeight(1 - idleWeight);
-    } else if (previous !== next && fade > 0) next.crossFadeFrom(previous, fade, false);
-    else if (previous !== next) previous.stop();
     next.play();
     current = next;
   };
@@ -313,16 +301,13 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     oneShot = 0;
     if (back === null || dead) return;
     payOwed();
-    const previous: AnimationAction = current;
-    strideFadeLeft = 0;
     const next: AnimationAction = back.action;
+    blend.enter(next, ACTOR.recoverFade, true);
     next.reset();
     next.setLoop(LoopOnce, 1);
     next.clampWhenFinished = true;
     next.time = back.time;
     next.timeScale = back.speed;
-    next.setEffectiveWeight(1);
-    if (previous !== next) next.crossFadeFrom(previous, ACTOR.recoverFade, false);
     next.play();
     current = next;
     acting = next;
@@ -441,10 +426,11 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       stepSpring(heldLevel, dt);
       heldClock = heldLevel.value > 0 ? heldClock + dt : 0;
       flash = Math.max(0, flash - ACTOR.flashDecay * dt);
-      punch = Math.max(0, punch - ACTOR.punchDecay * dt);
-      const squash: number = punch * ACTOR.punchSquash;
+      punchAge += dt;
+      const squash: number = punch * hitCompression(punchAge);
+      const widen: number = 1 / Math.sqrt(1 - squash);
       const grow: number = 0.35 + 0.65 * options.rise;
-      rig.root.scale.set(scale * grow * (1 + squash), scale * grow * (1 - squash), scale * grow * (1 + squash));
+      rig.root.scale.set(scale * grow * widen, scale * grow * (1 - squash), scale * grow * widen);
       const parent: Object3D | null = rig.root.parent;
       if (parent !== null && shadow.parent !== parent) parent.add(shadow);
       shadow.position.set(rig.root.position.x, (rig.def.lift > 0 ? options.floor : rig.root.position.y + sink) + CONTACT_SHADOW.lift, rig.root.position.z);
@@ -557,7 +543,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       acting = current;
       flinchLeft = 0;
       resume = null;
-      if (timed) follow = { left: windup, speed: clamped((entry.clip.duration - entry.impactTime) / (recovery + tail), ACTOR.minFollowSpeed, ACTOR.maxActionSpeed) };
+      if (timed) follow = { duration: windup, rate: current.timeScale, left: windup, speed: clamped((entry.clip.duration - entry.impactTime) / (recovery + tail), ACTOR.minFollowSpeed, ACTOR.maxActionSpeed) };
       return true;
     },
     gesture(clip: AnimationClip | null, hold: AnimationClip | null, armed: boolean): void {
@@ -576,7 +562,10 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     hit(color: Color, strength: number, stagger: boolean): void {
       flashColor.copy(color);
       flash = Math.max(flash, strength);
-      punch = Math.max(punch, strength);
+      if (strength > 0) {
+        punch = Math.min(1, strength);
+        punchAge = 0;
+      }
       if (!dead && stagger) react(0);
     },
     glance(span: number): void {
@@ -616,6 +605,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     },
     revive(): void {
       dead = false;
+      punchAge = Infinity;
       flinchLeft = 0;
       resume = null;
       glance = null;
@@ -628,7 +618,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       settled = false;
       bank.drop();
       oneShot = 0;
-      play(idleClip(rig), ACTOR.locomotionFade, 1, false, true);
+      play(idleClip(rig), ACTOR.locomotionFade, rig.def.idleRate, false, true);
     },
     wake(pose: WakePose | null): void {
       const clip: AnimationClip | null = rig.clips.rise;
