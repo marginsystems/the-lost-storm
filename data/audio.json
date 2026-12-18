@@ -884,6 +884,7 @@
   },
   "steps": {
     "basalt": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],
+    "basalt_causeway": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],
     "scorched_stone": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],
     "cooled_crust": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],
     "vent_bed": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],
