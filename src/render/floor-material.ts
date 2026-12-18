@@ -1,3 +1,4 @@
+import { patchLandscape } from './landscape.ts';
 import type { IUniform, Texture, WebGLProgramParametersWithUniforms } from 'three';
 import { Color, DataTexture, MeshStandardMaterial, RGBAFormat, ShaderChunk, UnsignedByteType } from 'three';
 import type { SurfaceGlow } from '../../sim/content/types.ts';
@@ -233,6 +234,7 @@ export function createFloorMaterial(layout: FloorLayout): FloorMaterial {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     Object.assign(shader.uniforms, uniforms);
     patchFloorShader(shader, layout);
+    patchLandscape(shader, false);
   };
   material.customProgramCacheKey = (): string => key;
   patchZoneBounceMaterial(material);

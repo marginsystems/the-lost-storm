@@ -1,3 +1,4 @@
+import { requestLandscape } from './landscape.ts';
 import { horizonHeight, horizons, type Horizon } from './horizons.ts';
 import { createVerges } from './verges.ts';
 import { liftAt, useTerrain } from './terrain-lift.ts';
@@ -237,6 +238,7 @@ export function shoreLocal(at: ReadonlyVec2, facing: ReadonlyVec2, point: Readon
 }
 
 export async function buildZoneView(loader: GLTFLoader, content: Content, zone: ZoneDef, scene: Scene, quality: QualityName, renderer: WebGLRenderer | null = null): Promise<ZoneView> {
+  const commitLandscape = requestLandscape(zone, quality === 'mobile');
   if (zone.kind === 'void') {
     useTerrain(zone, content.props);
     const voidBounce: ZoneBounce = createZoneBounce(content, zone);
@@ -247,6 +249,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     empty.group.add(rocks.group);
     const shoreLife: LifeView = createLifeView(LIFE, placesFor(LIFE, zone.id, 'shore'), lifeDensity(1, quality === 'mobile'));
     rocks.group.add(shoreLife.group);
+    const endShore = commitLandscape();
     scene.add(empty.group);
     return {
       zone: empty.zone,
@@ -269,6 +272,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         return shoreLife.takeEvents();
       },
       dispose(): void {
+        endShore();
         voidBounce.dispose();
         shoreLife.dispose();
         rocks.dispose();
@@ -521,6 +525,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const cutaway: symbol = claimCutaway(occluders, terrainSight);
   const fadeClaim: symbol = claimFade(fadeSets);
   const zoneBounce: ZoneBounce = createZoneBounce(content, zone);
+  const endLandscape = commitLandscape();
   const zoneLight: ZoneLightBake = createZoneLightBake(zone.id);
   const life: LifeView = createLifeView(LIFE, placesFor(LIFE, zone.id, 'zone'), lifeDensity(1, quality === 'mobile'));
   const fights: Vec2[] = [];
@@ -550,6 +555,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     },
     dispose(): void {
       live = false;
+      endLandscape();
       zoneBounce.dispose();
       zoneLight.dispose();
       resetCutaway(cutaway);

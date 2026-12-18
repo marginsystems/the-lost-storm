@@ -1,3 +1,4 @@
+import { patchLandscape } from './landscape.ts';
 import type { MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three';
 import { ShaderChunk } from 'three';
 
@@ -123,6 +124,9 @@ export function patchGroundShader(shader: Pick<WebGLProgramParametersWithUniform
 }
 
 export function wetGround(material: MeshStandardMaterial, wet: number): void {
-  material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => patchGroundShader(shader, wet);
+  material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
+    patchGroundShader(shader, wet);
+    patchLandscape(shader, false);
+  };
   material.customProgramCacheKey = (): string => wetGroundKey(wet);
 }
