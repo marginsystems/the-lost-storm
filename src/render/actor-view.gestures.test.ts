@@ -49,7 +49,7 @@ void test('a one-shot gesture crossfades in from idle, plays once and crossfades
   const { view, idle } = body();
   const nod: AnimationClip = new AnimationClip('Yes', 2, []);
   frames(view, 0.5);
-  view.gesture(nod, null);
+  view.gesture(nod, null, false);
   frames(view, ACTOR.recoverFade / 2);
   assert.ok(weight(view, nod) > 0 && weight(view, nod) < 1, 'the nod fades in rather than cutting');
   assert.ok(weight(view, idle) > 0, 'idle is still fading out');
@@ -66,16 +66,16 @@ void test('a held loop stays while the body stands, a new loop crossfades over i
   const { view, idle, walk } = body();
   const talk: AnimationClip = new AnimationClip('Idle_Talking_Loop', 3, []);
   const folded: AnimationClip = new AnimationClip('Idle_FoldArms_Loop', 3, []);
-  view.gesture(null, talk);
+  view.gesture(null, talk, false);
   frames(view, 5);
   assert.equal(weight(view, talk), 1);
-  view.gesture(null, folded);
+  view.gesture(null, folded, false);
   frames(view, ACTOR.recoverFade / 2);
   assert.ok(weight(view, folded) > 0 && weight(view, folded) < 1);
   assert.ok(weight(view, talk) > 0);
   frames(view, 1);
   assert.equal(weight(view, folded), 1);
-  view.gesture(null, null);
+  view.gesture(null, null, false);
   frames(view, 1, 1.2);
   assert.equal(weight(view, walk), 1);
   frames(view, 1);
@@ -90,7 +90,7 @@ void test('a posture plays its way in once and then holds its loop', (): void =>
   view.rig.showWeapon = (visible: boolean): void => {
     visibility.push(visible);
   };
-  view.gesture(enter, seated);
+  view.gesture(enter, seated, false);
   frames(view, 0.6);
   assert.equal(weight(view, enter), 1);
   frames(view, 3);
@@ -98,7 +98,7 @@ void test('a posture plays its way in once and then holds its loop', (): void =>
   assert.equal(weight(view, enter), 0);
   assert.equal(visibility.at(-1), false);
   assert.ok(!visibility.includes(true));
-  view.gesture(null, null);
+  view.gesture(null, null, false);
   frames(view, 1);
   assert.equal(visibility.at(-1), true);
 });

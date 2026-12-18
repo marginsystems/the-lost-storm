@@ -46,7 +46,8 @@ void test('later weapon aliases and world actors retain their shared models', ()
   }
   assert.equal(CONTENT.itemBases.get('woodsman_hatchet')?.visual, 'hand_axe');
   assert.equal(CONTENT.attachments.get('hand_axe')?.model, 'models/weapons/hand_axe.glb');
-  assert.ok(must(CONTENT.npcs.get('camp_carpenter'), 'Camp Carpenter').gear.includes('hand_axe'));
+  assert.ok(must(CONTENT.npcs.get('camp_carpenter'), 'Camp Carpenter').gear.includes('carpenter_hammer'));
+  assert.equal(CONTENT.attachments.get('carpenter_hammer')?.model, 'models/weapons/carpenter_hammer.glb');
   assert.equal(CONTENT.itemBases.get('iron_maul')?.visual, 'iron_maul');
   assert.equal(CONTENT.attachments.get('iron_maul')?.model, 'models/weapons/war_maul.glb');
   assert.ok(must(CONTENT.monsters.get('bell_ringer'), 'Stopped Bell-Ringer').gear.includes('iron_maul'));

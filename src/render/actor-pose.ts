@@ -56,7 +56,7 @@ export interface ActorView {
   sync(dt: number, actor: ActorPose, options: SyncOptions): void;
   setShadowOpacity(amount: number): void;
   startAction(animation: string, windup: number, recovery: number): boolean;
-  gesture(clip: AnimationClip | null, hold: AnimationClip | null): void;
+  gesture(clip: AnimationClip | null, hold: AnimationClip | null, armed: boolean): void;
   interrupt(): void;
   hit(color: Color, strength: number, stagger: boolean): void;
   glance(span: number): void;

@@ -375,7 +375,7 @@ export function createOthers(options: OthersOptions): Others {
     const once: AnimationClip | null = cue.once === null || figure.bare ? null : gestures.clip(figure.loaded, cue.once);
     const hold: AnimationClip | null = cue.hold === null ? null : gestures.clip(figure.loaded, cue.hold);
     if ((cue.hold !== null && hold === null) || (!figure.bare && cue.once !== null && once === null)) return;
-    figure.view.gesture(once, hold);
+    figure.view.gesture(once, hold, false);
     figure.cued = cue.serial;
     figure.bare = false;
   };

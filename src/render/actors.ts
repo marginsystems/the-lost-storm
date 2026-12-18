@@ -358,7 +358,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   };
 
   return {
-    emote: (once: AnimationClip | null, hold: AnimationClip | null): void => playerView.gesture(once, hold),
+    emote: (once: AnimationClip | null, hold: AnimationClip | null): void => playerView.gesture(once, hold, false),
     hero: (): Object3D => playerView.rig.root,
     standIns(zone: ZoneDef): Object3D[] {
       bodies = zoneBodies(content, zone);
