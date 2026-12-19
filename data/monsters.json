@@ -976,7 +976,7 @@
     "gear": [],
     "wear": []
   },
-  {"id": "the_seeker", "name": "Timekeeper", "rig": "timekeeper", "bodyMaterial": "flesh", "faction": "timekeepers", "scale": 1.85, "radius": 0.65, "life": 2600, "damageMin": 20, "damageMax": 28, "moveSpeed": 3.9, "xp": 640, "aggroRadius": 18, "behaviour": {"type": "chaser"}, "skill": "seeker_pendulum", "loot": {"goldChance": 0, "goldMin": 0, "goldMax": 0, "itemChance": 0}, "color": "#d8b46a", "tint": "#fff4e6", "gear": ["keeper_blade"], "wear": ["keeper_robe", "lens_mask", "keeper_gloves"], "boss": {"title": "the Seeker", "phases": [{"below": 1, "skills": [{"skill": "seeker_step", "weight": 2}, {"skill": "seeker_sight", "weight": 3}, {"skill": "seeker_pendulum", "weight": 3}, {"skill": "seeker_shackle", "weight": 2}], "barks": []}, {"opener": "seeker_hour_due", "below": 0.68, "skills": [{"skill": "seeker_step", "weight": 2}, {"skill": "seeker_rift", "weight": 3}, {"skill": "seeker_dial_beam", "weight": 3}, {"skill": "seeker_pendulum", "weight": 2}, {"skill": "seeker_sight", "weight": 2}], "barks": ["the_seeker_walked_away"]}, {"opener": "seeker_shatter_hour", "below": 0.35, "skills": [{"skill": "seeker_collapse", "weight": 4}, {"skill": "seeker_storm_volley", "weight": 3}, {"skill": "seeker_rift", "weight": 3}, {"skill": "seeker_dial_beam", "weight": 3}, {"skill": "seeker_step", "weight": 2}, {"skill": "seeker_pendulum", "weight": 2}], "barks": ["the_seeker_every_edge"]}], "affinity": {"resists": "tide", "resist": 0.3, "weakTo": "shadow", "weakness": 0.3}, "poise": {"knockback": 0}, "drop": {"items": 3, "floor": "rare", "goldMin": 150, "goldMax": 210}, "firstKill": {"flag": "seeker_defeated", "xpShare": 0.25, "goldMin": 260, "goldMax": 340}, "barks": {"aggro": ["the_seeker_early"], "death": ["the_seeker_yours"]}, "presence": {"color": "#d8b46a", "radius": 4.2, "glow": 0.42}}},
+  {"id": "the_seeker", "name": "Timekeeper", "rig": "timekeeper", "bodyMaterial": "flesh", "faction": "timekeepers", "scale": 1.85, "radius": 0.65, "life": 2600, "damageMin": 20, "damageMax": 28, "moveSpeed": 3.9, "xp": 640, "aggroRadius": 18, "behaviour": {"type": "chaser"}, "skill": "seeker_pendulum", "loot": {"goldChance": 0, "goldMin": 0, "goldMax": 0, "itemChance": 0}, "color": "#d8b46a", "tint": "#fff4e6", "gear": ["keeper_blade"], "wear": ["keeper_robe", "lens_mask", "keeper_gloves"], "boss": {"title": "the Seeker", "opensHideout": true, "phases": [{"below": 1, "skills": [{"skill": "seeker_step", "weight": 2}, {"skill": "seeker_sight", "weight": 3}, {"skill": "seeker_pendulum", "weight": 3}, {"skill": "seeker_shackle", "weight": 2}], "barks": []}, {"opener": "seeker_hour_due", "below": 0.68, "skills": [{"skill": "seeker_step", "weight": 2}, {"skill": "seeker_rift", "weight": 3}, {"skill": "seeker_dial_beam", "weight": 3}, {"skill": "seeker_pendulum", "weight": 2}, {"skill": "seeker_sight", "weight": 2}], "barks": ["the_seeker_walked_away"]}, {"opener": "seeker_shatter_hour", "below": 0.35, "skills": [{"skill": "seeker_collapse", "weight": 4}, {"skill": "seeker_storm_volley", "weight": 3}, {"skill": "seeker_rift", "weight": 3}, {"skill": "seeker_dial_beam", "weight": 3}, {"skill": "seeker_step", "weight": 2}, {"skill": "seeker_pendulum", "weight": 2}], "barks": ["the_seeker_every_edge"]}], "affinity": {"resists": "tide", "resist": 0.3, "weakTo": "shadow", "weakness": 0.3}, "poise": {"knockback": 0}, "drop": {"items": 3, "floor": "rare", "goldMin": 150, "goldMax": 210}, "firstKill": {"flag": "seeker_defeated", "xpShare": 0.25, "goldMin": 260, "goldMax": 340}, "barks": {"aggro": ["the_seeker_early"], "death": ["the_seeker_yours"]}, "presence": {"color": "#d8b46a", "radius": 4.2, "glow": 0.42}}},
   {
     "id": "lamp_wasp",
     "name": "Lamp Wasp",
@@ -1491,6 +1491,7 @@
     ],
     "boss": {
       "title": "The Custodian",
+      "opensHideout": true,
       "phases": [
         {
           "below": 1,
@@ -2022,6 +2023,7 @@
     ],
     "boss": {
       "title": "Keeper of the Ledger",
+      "opensHideout": true,
       "phases": [
         {
           "below": 1,
@@ -3060,6 +3062,7 @@
     ],
     "boss": {
       "title": "The First Author of the Count",
+      "opensHideout": true,
       "phases": [
         {
           "below": 1,

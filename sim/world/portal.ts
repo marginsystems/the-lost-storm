@@ -127,7 +127,7 @@ export function stepBossPortals(world: World): void {
   const fallen: number[] = world.events.flatMap((event: WorldEvent): number[] => (event.type === 'boss_defeated' ? [event.monsterId] : []));
   for (const monsterId of fallen) {
     const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === monsterId);
-    if (monster !== undefined) openBossPortal(world, monster.pos);
+    if (monster?.def.boss?.opensHideout === true) openBossPortal(world, monster.pos);
   }
 }
 

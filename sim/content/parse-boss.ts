@@ -101,6 +101,7 @@ export function boss(value: unknown, where: string): BossDef | null {
   const knockback: number = numeric(poise, 'knockback', `${where}.poise`);
   if (knockback < 0 || knockback > 1) throw new ContentError(`${where}.poise.knockback`, 'expected a number from 0 to 1');
   return {
+    opensHideout: source['opensHideout'] === undefined ? false : flag(source, 'opensHideout', where),
     title: text(source, 'title', where),
     phases,
     poise: { knockback },

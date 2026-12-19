@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { must, worldIn, zoneOf } from '../../test/support.ts';
 import { loadContent } from '../content/content.ts';
-import type { Content, ZoneDef } from '../content/types.ts';
+import type { Content, MonsterDef, ZoneDef } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import type { NavGrid } from '../nav/grid.ts';
@@ -20,11 +20,11 @@ import { enterZone, townZone } from './zones.ts';
 
 const content: Content = loadContent();
 const DT: number = 1 / 60;
-const ARENA: string = 'keepers_gate';
+const ARENA: string = 'ledger_court';
 
 function arena(seed: number = 9): World {
-  const world: World = worldIn(content, 'hall_of_time', seed);
-  enterZone(world, zoneOf(content, ARENA), { type: 'exit', exit: 'hall' });
+  const world: World = worldIn(content, 'ledger_hall_3', seed);
+  enterZone(world, zoneOf(content, ARENA), { type: 'exit', exit: 'up' });
   world.events = [];
   return world;
 }
@@ -52,6 +52,27 @@ function run(world: World, seconds: number, first: Parameters<typeof stepWorld>[
   for (let step: number = 0; step < Math.round(seconds / DT); step += 1) events.push(...stepWorld(world, step === 0 ? first : [], DT));
   return events;
 }
+
+void test('only act finales open automatic ways home', (): void => {
+  const finales: string[] = [...content.monsters.values()].filter((monster: MonsterDef): boolean => monster.boss?.opensHideout === true).map((monster: MonsterDef): string => monster.id);
+  assert.deepEqual(finales.toSorted(), ['first_author', 'ledger_keeper', 'the_seeker', 'threshold_custodian']);
+  for (const zone of ['ledger_court', 'the_search', 'the_threshold', 'the_first_book']) {
+    const world: World = worldIn(content, 'hideout', 7);
+    world.player.flags['seeker_stand'] = 'stand';
+    enterZone(world, zoneOf(content, zone), { type: 'start' });
+    fell(world, bossOf(world));
+    assert.equal(opened(world).zone, zone);
+  }
+});
+
+void test('an intermediate boss leaves a scroll way intact', (): void => {
+  const world: World = worldIn(content, 'dam_of_hours', 7);
+  world.portal = { way: 'scroll', zone: 'under_hall', pos: { x: 0, z: 0 }, respawn: { type: 'start' }, reach: 1.6, kept: null };
+  const scroll: PortalState = world.portal;
+  fell(world, bossOf(world));
+  assert.ok(world.events.some((event: WorldEvent): boolean => event.type === 'boss_defeated'));
+  assert.equal(world.portal, scroll);
+});
 
 void test('a falling boss opens a way to the Hideout beside the fight, on open ground the boss could see', (): void => {
   const world: World = arena();

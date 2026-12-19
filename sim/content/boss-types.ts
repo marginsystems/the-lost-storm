@@ -66,6 +66,7 @@ export interface BossFirstKill {
 }
 
 export interface BossDef {
+  readonly opensHideout?: boolean;
   readonly title: string;
   readonly phases: readonly BossPhase[];
   readonly poise: BossPoise;
