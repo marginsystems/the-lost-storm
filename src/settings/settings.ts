@@ -7,7 +7,7 @@ import { DEFAULT_MOVEMENT, MOVEMENTS, sanitizeOverrides } from './bindings.ts';
 export const QUALITIES = ['low', 'medium', 'high'] as const;
 export type Quality = (typeof QUALITIES)[number];
 
-export const SETTINGS_SECTIONS = ['graphics', 'sound', 'controls', 'loot'] as const;
+export const SETTINGS_SECTIONS = ['graphics', 'sound', 'controls', 'loot', 'privacy'] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export interface GraphicsPreset {

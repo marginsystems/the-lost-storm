@@ -1,0 +1,433 @@
+.hud-menu .hud-social-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 50px;
+  margin: 0;
+  padding: 0;
+}
+
+.hud-social-btn .social-btn-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.hud-social-btn .social-btn-count {
+  max-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-dim);
+  opacity: 0;
+  transition:
+    max-width var(--spring-smooth-ms) var(--spring-smooth),
+    margin var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.hud-social-btn.counted .social-btn-count {
+  max-width: 22px;
+  margin-left: 4px;
+  opacity: 1;
+}
+
+.social-panel {
+  width: 396px;
+}
+
+.hud-panel.social-panel > .panel-title {
+  padding-right: 32px;
+}
+
+.social-tabs {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.social-tab {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  font-size: 13.5px;
+  line-height: 30px;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.social-tab.away {
+  display: none;
+}
+
+.social-tab.active,
+.social-tab:hover,
+.social-tab:focus-visible {
+  color: var(--text);
+}
+
+.social-tab-count {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.social-tab.asking .social-tab-count {
+  color: var(--ember);
+}
+
+.social-marker {
+  --x: 0px;
+  --w: 0px;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--w);
+  height: 1px;
+  background: var(--ember);
+  transform: translateX(var(--x));
+  transition:
+    transform var(--spring-smooth-ms) var(--spring-smooth),
+    width var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.social-page {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.social-page.active {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.social-page-inner {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.social-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.social-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: social-row-in var(--spring-smooth-ms) var(--spring-smooth) backwards;
+  transition:
+    grid-template-rows var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.social-row.leaving {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+@keyframes social-row-in {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+.social-row-inner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.social-person {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 42px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.social-person:hover,
+.social-person:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.social-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background-color var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.social-row.online .social-dot {
+  background: #7fd18c;
+}
+
+.social-row.incoming .social-dot {
+  background: var(--ember);
+}
+
+.social-identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.social-name-line {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.social-place::first-letter {
+  text-transform: uppercase;
+}
+
+.social-name,
+.social-place {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.social-name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  color: #9fc6e8;
+}
+
+.social-row.you .social-name {
+  color: var(--text);
+}
+
+.social-tag {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.social-row.friend .social-tag {
+  color: var(--ember);
+}
+
+.social-place {
+  font-size: 12px;
+  line-height: 15px;
+  color: var(--text-dim);
+}
+
+.social-side {
+  display: grid;
+  flex: none;
+  justify-items: end;
+}
+
+.social-actions {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  gap: 4px;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    translate var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.social-confirm,
+.social-row.confirming .social-actions:not(.social-confirm) {
+  opacity: 0;
+  translate: 8px 0;
+  pointer-events: none;
+}
+
+.social-row.confirming .social-confirm {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+
+.social-ask {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+
+.social-action {
+  flex: none;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.social-action:hover,
+.social-action:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.social-action.lead {
+  background: rgba(127, 212, 255, 0.16);
+}
+
+.social-action.lead:hover,
+.social-action.lead:focus-visible {
+  background: rgba(127, 212, 255, 0.26);
+}
+
+.social-action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.social-action.away {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.social-drop {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition:
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.social-drop svg {
+  width: 14px;
+  height: 14px;
+}
+
+.social-drop:hover,
+.social-drop:focus-visible {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
+
+.social-add {
+  display: flex;
+  gap: 6px;
+  padding: 2px 0 6px;
+}
+
+.social-field {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 3px;
+  outline: none;
+  background: rgba(255, 255, 255, 0.05);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  user-select: text;
+  -webkit-user-select: text;
+  transition: background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.social-field:focus {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.social-field::placeholder {
+  color: var(--text-dim);
+}
+
+.social-note {
+  display: grid;
+  grid-template-rows: 0fr;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+  opacity: 0;
+  transition:
+    grid-template-rows var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.social-note.shown {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.social-note-text {
+  min-height: 0;
+  padding: 0 8px;
+  overflow: hidden;
+}
+
+.social-note.shown .social-note-text {
+  padding: 4px 8px;
+}
+
+.social-foot {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.social-foot.shown {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.social-foot-inner {
+  min-height: 0;
+  padding: 0 8px;
+  overflow: hidden;
+}
+
+.social-foot.shown .social-foot-inner {
+  padding-top: 8px;
+}

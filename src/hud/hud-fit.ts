@@ -2,7 +2,7 @@ export const HUD_FIT = {
   margin: 12,
   rowMinScale: 0.7,
   barWidth: 456,
-  menuKeys: 210,
+  menuKeys: 254,
   menuLabelled: 470,
   nameGap: 6,
   nameCap: 180,

@@ -40,7 +40,11 @@ import type { HideoutChat } from './hideout-chat.ts';
 import { HIDEOUT_CHAT, startHideoutChat } from './hideout-chat.ts';
 import { nameRoute } from './chat-names.ts';
 import type { HideoutMenu } from './hideout-menu.ts';
-import { startHideoutMenu } from './hideout-menu.ts';
+import { startHideoutMenu, unblockedText } from './hideout-menu.ts';
+import { blockText } from './blocks.ts';
+import type { BlockResult } from '../backend/hideout-api.ts';
+import type { FriendResult } from '../backend/api.ts';
+import type { FriendsState } from './friends.ts';
 import type { Hud } from '../hud/hud-api.ts';
 import type { UpdateNotice } from '../hud/update-notice.ts';
 import { createUpdateNotice } from '../hud/update-notice.ts';
@@ -66,7 +70,13 @@ import { createEmoteBar, EMOTE_BAR } from './emote-bar.ts';
 import { startFinderView } from '../party/finder-view.ts';
 import { startInviteJoin } from '../party/invite-join.ts';
 import { createSessionStore } from '../party/invite-link.ts';
+import { hudHidden } from '../../sim/world/hud.ts';
 import { readHeroName } from '../lobby/hero-name.ts';
+import type { PrivacyControls } from '../social/privacy-page.ts';
+import type { SocialFlow } from '../social/social-flow.ts';
+import { createSocialFlow } from '../social/social-flow.ts';
+import type { Person } from '../social/social-model.ts';
+import type { SocialPanel } from '../social/social-panel.ts';
 import type { PartyStanding } from '../party/party-model.ts';
 import { inParty, partyStanding } from '../party/party-model.ts';
 import type { OtherTarget } from '../render/others.ts';
@@ -108,7 +118,7 @@ export interface HideoutParts {
   readonly dresser: Dresser;
   readonly gate: TurnGate;
   readonly sight: Sight;
-  readonly screen: Pick<Hud, 'attachPlayerTrade' | 'attachParty' | 'track' | 'showLinkedItem' | 'moveLinkedItem' | 'hideLinkedItem'>;
+  readonly screen: Pick<Hud, 'attachPlayerTrade' | 'attachParty' | 'attachSocial' | 'track' | 'showLinkedItem' | 'moveLinkedItem' | 'hideLinkedItem'>;
   readonly send: (command: Command) => void;
   readonly sync: () => Promise<void>;
   readonly copySave: () => Promise<boolean>;
@@ -121,6 +131,7 @@ export interface HideoutParts {
   readonly particles: ParticleSystem;
   readonly build?: string | undefined;
   readonly onAuctionSold?: () => void;
+  readonly attachPrivacy: (controls: PrivacyControls) => void;
 }
 
 export interface Hideout {
@@ -231,6 +242,8 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       teleport: (name: string): boolean => teleport.ask(name),
       canTeleport: (): boolean => teleport.available(),
       zoneName,
+      openFriends: (): void => social.open('friends'),
+      friendsOpen: (): boolean => social.isOpen(),
       content: parts.content,
       items: {
         label: (item: TradeItem): { readonly name: string; readonly color: string } => {
@@ -294,6 +307,42 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
         teleport.ask(name);
       },
     },
+  });
+  const people: SocialFlow = createSocialFlow({
+    api: server.online,
+    blocks: server.api,
+    token: (): string | null => server.token(),
+    now: (): number => performance.now(),
+    signal: (): AbortSignal => AbortSignal.timeout(HIDEOUT_CHAT.requestMs),
+    unblocked: (result: BlockResult, name: string): string => {
+      if (result.kind !== 'ok') return blockText(result, name, false) ?? '';
+      menu.refreshBlocks();
+      return unblockedText(name, mutes.has(name));
+    },
+  });
+  parts.attachPrivacy(people);
+  const social: SocialPanel = parts.screen.attachSocial({
+    flow: people,
+    friends: {
+      friends: (): FriendsState => chat.friends(),
+      onFriends: (listener: (state: FriendsState) => void): void => chat.onFriends(listener),
+      befriend: (name: string): Promise<FriendResult> => chat.befriend(name),
+      accept: (name: string): void => void chat.accept(name),
+      remove: (name: string): void => void chat.unfriend(name),
+      refreshFriends: (): void => {
+        for (const name of chat.friends().list?.incoming ?? []) toasts.dismiss(`friend-req:${name.toLowerCase()}`);
+        chat.refreshFriends();
+      },
+    },
+    zoneName,
+    pick: (person: Person, anchor: HTMLElement): void => {
+      if (person.kind === 'you') parts.openProfile?.(person.name);
+      else menu.openName(person.name, null, anchor);
+    },
+    message: (name: string): void => chat.openDirect(name),
+    teleport: (name: string): void => void teleport.ask(name),
+    canTeleport: (): boolean => teleport.available(),
+    closed: (panel: HTMLElement): void => menu.closeName(panel),
   });
   const standsAt = (line: ChatLine): Ground | null => {
     if (current?.zone.id !== LIVE_ZONE) return null;
@@ -425,6 +474,8 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       }
       if (playing) party.where(world.zone.id, world.player.level);
       chat.frame(playing, world.zone.id === LIVE_ZONE);
+      social.setPlaying(playing && !hudHidden(world));
+      people.frame(playing, social.isOpen());
       toasts.frame(Date.now());
       drops.frame(dt, world, inHideout);
       radio?.frame(playing, inParty(party.state()), inLiveHideout);

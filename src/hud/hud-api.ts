@@ -12,6 +12,7 @@ import type { SettingsStore } from '../settings/store.ts';
 import type { VoicePlayer } from '../voice.ts';
 import type { FrameView } from './frame-meter.ts';
 import type { OverlayManager } from './overlays.ts';
+import type { SocialPanel, SocialPanelDeps } from '../social/social-panel.ts';
 
 export type HudPanel = 'inventory' | 'character' | 'tree' | 'map';
 
@@ -56,5 +57,6 @@ export interface Hud {
   hideLinkedItem(): void;
   attachPlayerTrade(flow: PlayerTrade): void;
   attachParty(flow: PartyFlow, copy: PartyCopy | null, teleport?: Pick<TeleportFlow, 'available' | 'ask'> | null): void;
+  attachSocial(deps: Omit<SocialPanelDeps, 'isToggleKey'>): SocialPanel;
   track(element: HTMLElement): void;
 }

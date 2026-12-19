@@ -41,6 +41,7 @@ export interface HideoutChat {
   onFriends(listener: (state: FriendsState) => void): void;
   befriend(name: string): Promise<FriendResult>;
   accept(name: string): Promise<FriendResult>;
+  unfriend(name: string): Promise<void>;
   refreshFriends(): void;
   mutesChanged(): void;
   notice(text: string): void;
@@ -65,6 +66,8 @@ export interface ChatSocial {
   readonly teleport: (name: string) => boolean;
   readonly canTeleport: () => boolean;
   readonly zoneName: (zone: string) => string | null;
+  readonly openFriends: () => void;
+  readonly friendsOpen: () => boolean;
   readonly content?: Content;
   readonly items?: ChatItemHooks;
 }
@@ -269,13 +272,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
   const panels: OneOpen = createOneOpen();
   const friendsView: FriendsView = createFriendsView({
     slot: view.friendsSlot,
-    panels,
-    message,
-    accept: (name: string): void => {
-      void accept(name);
-    },
-    remove: (name: string): void => void remove(name),
-    ...(social === undefined ? {} : { teleport: (name: string): void => { social.teleport(name); }, canTeleport: social.canTeleport, zoneName: social.zoneName }),
+    open: (): void => social?.openFriends(),
   });
   party.onNote(note);
   return {
@@ -287,6 +284,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
         const reqKey: string = `friend-req:${who.toLowerCase()}`;
         switch (event.event.kind) {
           case 'requested':
+            if (social.friendsOpen()) break;
             social.toasts.ask({
               key: reqKey,
               tone: 'friend',
@@ -345,6 +343,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     },
     befriend,
     accept,
+    unfriend: remove,
     refreshFriends,
     mutesChanged(): void {
       server.live.mute(mutes.list());

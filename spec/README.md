@@ -8,7 +8,7 @@ Each overlay is `closed`, `opening`, `open` or `closing`. A request for an overl
 
 | Layer | Overlays | Rule |
 |---|---|---|
-| side | character, inventory, trade | inventory pairs with character or trade; trade needs inventory; on a narrow (phone) layout only inventory and trade pair |
+| side | social, character, inventory, trade | social pairs with nothing; inventory pairs with character or trade; trade needs inventory; on a narrow (phone) layout only inventory and trade pair |
 | full | chart, map, ladder | hides the minimap, quest tracker, hints, banners and name tags while not `closed` |
 | card | end-of-alpha card | queued; it enters only when nothing else is up |
 | modal | reader, pause, death | block other requests while up; death closes everything first |
@@ -35,4 +35,4 @@ spec/run-tlc.sh OverlaysCurrent.cfg
 spec/run-tlc.sh OverlaysCurrentDeath.cfg
 ```
 
-The first command passes: it finds 608 distinct states, depth 7. The other two print the counterexamples. `src/hud/overlay-core.test.ts` walks every state the TypeScript core can reach and checks that there are exactly 608. It also reads this spec's tables and fails if they differ from `overlay-table.ts`, so a change to one without the other fails `npm test`.
+The first command passes: it finds 706 distinct states, depth 7. The other two print the counterexamples. `src/hud/overlay-core.test.ts` walks every state the TypeScript core can reach and checks that there are exactly 706. It also reads this spec's tables and fails if they differ from `overlay-table.ts`, so a change to one without the other fails `npm test`.

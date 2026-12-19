@@ -1,7 +1,7 @@
 import { key, t } from '../../sim/text/translate.ts';
 import { HOST } from '../host.ts';
 
-export const FIXED_ACTIONS = ['inventory', 'character', 'tree', 'map', 'minimap', 'ladder', 'flask1', 'flask2', 'flask3', 'flask4', 'flask5', 'pause', 'frameRate', 'names'] as const;
+export const FIXED_ACTIONS = ['inventory', 'character', 'tree', 'map', 'minimap', 'ladder', 'social', 'flask1', 'flask2', 'flask3', 'flask4', 'flask5', 'pause', 'frameRate', 'names'] as const;
 export type FixedAction = (typeof FIXED_ACTIONS)[number];
 export const FLASK_ACTIONS: readonly FixedAction[] = ['flask1', 'flask2', 'flask3', 'flask4', 'flask5'];
 export type SkillAction = 'primary' | `skill:${number}`;
@@ -83,6 +83,7 @@ const FIXED_DEFS: readonly (Omit<ActionDef, 'locked'> & { readonly group: Action
   { id: 'map', label: key('Waypoint map'), group: 'Panels', defaults: ['KeyU'] },
   { id: 'minimap', label: key('Zone map'), group: 'Panels', defaults: ['KeyM', 'Tab'] },
   { id: 'ladder', label: key('Ladder'), group: 'Panels', defaults: ['KeyL'] },
+  { id: 'social', label: key('Players'), group: 'Panels', defaults: ['KeyO'] },
   { id: 'pause', label: key('Menu'), group: 'System', defaults: [BINDING.escape, ...HOST.menuKeys] },
   { id: 'frameRate', label: key('Frame rate'), group: 'System', defaults: ['F3'] },
   { id: 'names', label: key('Show item names'), group: 'System', defaults: ['AltLeft', 'AltRight'] },
@@ -106,7 +107,7 @@ export interface Shipped {
 }
 
 function shipped(def: ActionDef, build: Shipped): boolean {
-  if (def.id === 'ladder') return build.ladder;
+  if (def.id === 'ladder' || def.id === 'social') return build.ladder;
   const index: number = FLASK_ACTIONS.findIndex((action: FixedAction): boolean => action === def.id);
   return index < 0 || index < build.flasks;
 }

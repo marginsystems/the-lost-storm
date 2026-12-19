@@ -18,6 +18,7 @@
   --cl-etch: rgba(226, 206, 168, 0.13);
   position: relative;
   display: grid;
+  width: max-content;
   grid-template-columns: var(--cl-side) minmax(var(--cl-bar), auto) var(--cl-side);
   grid-template-areas: 'life mid mana';
   align-items: end;

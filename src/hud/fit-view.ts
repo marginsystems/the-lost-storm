@@ -3,6 +3,7 @@ import { GLOBE_GAUGE, hudFit, labelledRow } from './hud-fit.ts';
 
 export const FIT_VIEW = {
   touchClass: 'touch',
+  social: '.hud-social-btn',
 } as const;
 
 function applyFit(root: HTMLElement, fit: HudFit | null): void {
@@ -33,7 +34,7 @@ export function watchFit(root: HTMLElement, gauge: HudGauge = GLOBE_GAUGE): FitW
   const update = (): void => {
     const touch: boolean = document.body.classList.contains(FIT_VIEW.touchClass);
     const names: readonly number[] = [...root.querySelectorAll<HTMLElement>('.menu-name')].map((name: HTMLElement): number => name.scrollWidth);
-    const fit: HudFit | null = touch ? null : hudFit(root.clientWidth, root.clientHeight, gauge, labelledRow(names));
+    const fit: HudFit | null = touch ? null : hudFit(root.clientWidth, root.clientHeight, gauge, labelledRow([...names, root.querySelector<HTMLElement>(FIT_VIEW.social)?.offsetWidth ?? 0]));
     applyFit(root, fit);
     const next: boolean = fit?.sheets === true;
     if (next && !sheets) for (const listener of listeners) listener();

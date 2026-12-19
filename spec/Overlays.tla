@@ -3,18 +3,18 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANT CURRENT
 
-Overlays == {"inventory", "character", "trade", "chart", "map", "ladder",
+Overlays == {"social", "inventory", "character", "trade", "chart", "map", "ladder",
              "reader", "endcard", "pause", "death"}
-Side == {"inventory", "character", "trade"}
+Side == {"social", "inventory", "character", "trade"}
 Full == {"chart", "map", "ladder"}
-Keyed == {"inventory", "character", "chart", "map", "ladder", "pause"}
+Keyed == {"social", "inventory", "character", "chart", "map", "ladder", "pause"}
 Blockers == {"reader", "endcard", "pause", "death"}
 Queued == {"endcard"}
 Play == Overlays \ {"death", "endcard"}
 Pairs == {{"inventory", "character"}, {"inventory", "trade"}}
 NarrowPairs == {{"inventory", "trade"}}
 Rank == [o \in Overlays |->
-          CASE o = "character" -> 1 [] o = "inventory" -> 2 [] o = "trade" -> 3
+          CASE o = "social" -> 0 [] o = "character" -> 1 [] o = "inventory" -> 2 [] o = "trade" -> 3
             [] o = "chart" -> 4 [] o = "map" -> 5 [] o = "ladder" -> 6
             [] o = "reader" -> 7 [] o = "endcard" -> 8
             [] o = "pause" -> 9 [] o = "death" -> 10]

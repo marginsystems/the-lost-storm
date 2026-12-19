@@ -37,7 +37,7 @@ export interface OverlayStep {
 type Phases = Record<OverlayId, OverlayPhase>;
 
 function closedPhases(): Phases {
-  return { character: 'closed', inventory: 'closed', trade: 'closed', chart: 'closed', map: 'closed', ladder: 'closed', reader: 'closed', endcard: 'closed', pause: 'closed', death: 'closed' };
+  return { social: 'closed', character: 'closed', inventory: 'closed', trade: 'closed', chart: 'closed', map: 'closed', ladder: 'closed', reader: 'closed', endcard: 'closed', pause: 'closed', death: 'closed' };
 }
 
 export const INITIAL_OVERLAYS: OverlayState = { phase: closedPhases(), pending: [], waiting: [], narrow: false };

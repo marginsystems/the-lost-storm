@@ -8,12 +8,12 @@ import type { OverlayId } from './overlay-table.ts';
 
 const SPEC = {
   path: '../../spec/Overlays.tla',
-  reachable: 608,
+  reachable: 706,
   seeds: 200,
   length: 60,
 } as const;
 
-const KEYED: readonly OverlayId[] = ['inventory', 'character', 'chart', 'map', 'ladder', 'pause'];
+const KEYED: readonly OverlayId[] = ['social', 'inventory', 'character', 'chart', 'map', 'ladder', 'pause'];
 
 function allEvents(): OverlayEvent[] {
   return [

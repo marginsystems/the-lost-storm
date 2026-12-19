@@ -11,6 +11,8 @@ import { createApi } from './api.ts';
 import type { FetchFn } from './api.ts';
 import { createHideoutApi } from './hideout-api.ts';
 import type { HideoutApi } from './hideout-api.ts';
+import { createOnlineApi } from './online-api.ts';
+import type { OnlineApi } from './online-api.ts';
 import { createLobbyApi } from './lobby-api.ts';
 import type { LobbyApi } from './lobby-api.ts';
 import type { Backend, KeyValueStore } from './backend.ts';
@@ -113,6 +115,7 @@ export interface HideoutServer {
   readonly fetch: FetchFn;
   readonly live: Live;
   readonly api: HideoutApi;
+  readonly online: OnlineApi;
   readonly lobby: LobbyApi;
   token(): string | null;
 }
@@ -130,6 +133,7 @@ export function createBrowserHideoutServer(rawUrl: string | undefined): HideoutS
     fetch: browserFetch,
     live: createLive({ serverUrl: server.url, open: openBrowserSocket, token, clock: (): number => performance.now(), timers: createBrowserTimers(), random: Math.random, play: PAGE_PLAY }),
     api: createHideoutApi(server.url, browserFetch),
+    online: createOnlineApi(server.url, browserFetch),
     lobby: createLobbyApi(server.url, browserFetch),
     token,
   };

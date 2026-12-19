@@ -136,6 +136,8 @@ import { mountParty } from './party-panel.ts';
 import type { PartyCopy } from '../copy/copy-flow.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
 import type { TeleportFlow } from '../party/teleport-flow.ts';
+import type { SocialPanel, SocialPanelDeps } from '../social/social-panel.ts';
+import { mountSocial } from '../social/social-panel.ts';
 import type { PlayerTrade } from '../player-trade/trade-flow.ts';
 import dropdownCss from './dropdown.css?inline';
 import weaponHudCss from './weapon-hud.css?inline';
@@ -281,9 +283,9 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
 
   overlays.subscribe((): void => {
     const live: Record<HudPanel, boolean> = { inventory: isLive('inventory'), character: isLive('character'), tree: isLive('tree'), map: isLive('map') };
-    backdrop.classList.toggle('visible', HUD_PANELS.some((panel: HudPanel): boolean => live[panel]));
+    backdrop.classList.toggle('visible', overlays.live('social') || HUD_PANELS.some((panel: HudPanel): boolean => live[panel]));
     const cover: CoverState = coverOf(live);
-    applyCover(root, { side: cover.side, full: cover.full || chromeHidden(overlays.state()) });
+    applyCover(root, { side: cover.side || overlays.live('social'), full: cover.full || chromeHidden(overlays.state()) });
   });
 
   const toggle = (panel: HudPanel): void => {
@@ -621,6 +623,9 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     },
     attachParty(flow: PartyFlow, copy: PartyCopy | null, teleport: Pick<TeleportFlow, 'available' | 'ask'> | null = null): void {
       party ??= mountParty(root, context, flow, copy, track, teleport);
+    },
+    attachSocial(deps: Omit<SocialPanelDeps, 'isToggleKey'>): SocialPanel {
+      return mountSocial({ root, icons: api.touch ? null : corner, overlays, track, press: fromRow, sound: (action: 'panel_open' | 'panel_close'): void => api.playUi(action) }, { ...deps, isToggleKey: (code: string): boolean => api.settings.keys().actionOf(code) === 'social' });
     },
     track,
     isPointerOverUi(): boolean {

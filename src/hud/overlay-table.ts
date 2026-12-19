@@ -1,4 +1,4 @@
-export type OverlayId = 'inventory' | 'character' | 'trade' | 'chart' | 'map' | 'ladder' | 'reader' | 'endcard' | 'pause' | 'death';
+export type OverlayId = 'social' | 'inventory' | 'character' | 'trade' | 'chart' | 'map' | 'ladder' | 'reader' | 'endcard' | 'pause' | 'death';
 
 export type OverlayLayer = 'side' | 'full' | 'card' | 'modal';
 
@@ -12,6 +12,7 @@ export interface OverlayEntry {
 }
 
 export const OVERLAY_TABLE: Readonly<Record<OverlayId, OverlayEntry>> = {
+  social: { layer: 'side', rank: 0, blocks: false, requires: null },
   character: { layer: 'side', rank: 1, blocks: false, requires: null },
   inventory: { layer: 'side', rank: 2, blocks: false, requires: null },
   trade: { layer: 'side', rank: 3, blocks: false, requires: 'inventory' },
@@ -38,7 +39,7 @@ export const OVERLAY_Z = {
   chrome: 10,
 } as const;
 
-export const OVERLAY_IDS: readonly OverlayId[] = ['character', 'inventory', 'trade', 'chart', 'map', 'ladder', 'reader', 'endcard', 'pause', 'death'];
+export const OVERLAY_IDS: readonly OverlayId[] = ['social', 'character', 'inventory', 'trade', 'chart', 'map', 'ladder', 'reader', 'endcard', 'pause', 'death'];
 
 export const PLAY_OVERLAYS: readonly OverlayId[] = OVERLAY_IDS.filter((id: OverlayId): boolean => id !== 'death' && id !== 'endcard');
 

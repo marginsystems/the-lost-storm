@@ -199,6 +199,10 @@
   transition: color var(--spring-snappy-ms) var(--spring-snappy);
 }
 
+.set-tab.absent {
+  display: none;
+}
+
 .set-tab.active,
 .set-tab:hover,
 .set-tab:focus-visible {

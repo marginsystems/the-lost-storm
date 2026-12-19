@@ -28,13 +28,18 @@ import { createVoicesSetting } from '../hideout/voices-setting.ts';
 import type { HurtWatch } from './menu-hurt.ts';
 import { hurtShown, MENU_HURT, watchHurt } from './menu-hurt.ts';
 import { whenDropped } from './overlays.ts';
+import type { PrivacyControls } from '../social/privacy-page.ts';
+import { mountPrivacyPage } from '../social/privacy-page.ts';
+import type { SocialState } from '../social/social-flow.ts';
+
+export type { PrivacyControls } from '../social/privacy-page.ts';
 import type { OverlayManager } from './overlays.ts';
 
 const PAUSE_ROWS: { readonly base: number } = { base: 3 };
 
 const PICKER_SELECTOR: string = '.dropdown-button';
 
-const SECTION_LABELS: Readonly<Record<SettingsSection, string>> = { graphics: key('Graphics'), sound: key('Sound'), controls: key('Controls'), loot: key('Loot') };
+const SECTION_LABELS: Readonly<Record<SettingsSection, string>> = { graphics: key('Graphics'), sound: key('Sound'), controls: key('Controls'), loot: key('Loot'), privacy: key('Privacy') };
 
 export interface PauseHooks {
   readonly settings: SettingsStore;
@@ -55,6 +60,7 @@ export interface PauseMenu {
   readonly isOpen: boolean;
   open(section: SettingsSection | null): void;
   close(): void;
+  attachPrivacy(controls: PrivacyControls): void;
 }
 
 type View = 'main' | 'settings';
@@ -116,6 +122,8 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   mountVolumeSliders(soundPage, hooks.audio, hooks.soundHealth);
   mountVoicesSwitch(soundPage, createVoicesSetting(createBrowserStore()));
   const controls: ControlsPage = mountControls(controlsPage, hooks.settings);
+  let privacy: PrivacyControls | null = null;
+  tabButtons.get('privacy')?.classList.add('absent');
 
   const layoutMarker = (): void => {
     const active: HTMLButtonElement | undefined = tabButtons.get(section);
@@ -127,6 +135,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   function showSection(next: SettingsSection): void {
     controls.cancel();
     graphics.close();
+    if (next === 'privacy') privacy?.readPrivacy();
     section = next;
     const order: number = SETTINGS_SECTIONS.indexOf(next);
     for (const [id, page] of pages) {
@@ -276,6 +285,15 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
     },
     close(): void {
       hooks.overlays.send({ type: 'close', id: 'pause' });
+    },
+    attachPrivacy(next: PrivacyControls): void {
+      const page: HTMLDivElement | undefined = pages.get('privacy');
+      if (page === undefined || privacy !== null) return;
+      privacy = next;
+      mountPrivacyPage(page, next);
+      next.subscribe((state: SocialState): void => {
+        tabButtons.get('privacy')?.classList.toggle('absent', !state.privacyAvailable || state.appearOffline === null);
+      });
     },
   };
   showSection(section);

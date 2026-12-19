@@ -28,7 +28,7 @@ const MISSING_ROUTE: string = 'not_found';
 const FRIEND_STATES: readonly FriendState[] = ['requested', 'friends', 'none'];
 const FRIEND_REFUSALS: readonly FriendRefusal[] = ['name_needed', 'own_name', 'no_such_character', 'friend_limit', 'no_such_request'];
 
-function missingRoute(answer: Answer | null): boolean {
+export function missingRoute(answer: Answer | null): boolean {
   return answer !== null && answer.status === 404 && errorCodeOf(answer.body) === MISSING_ROUTE;
 }
 

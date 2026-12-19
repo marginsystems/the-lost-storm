@@ -66,6 +66,8 @@ export interface HideoutMenu {
   frame(inHideout: boolean, hero: Spot): void;
   isBlocked(name: string): boolean;
   openName(name: string, line: ChatLine | null, anchor: HTMLElement): void;
+  closeName(within: HTMLElement): void;
+  refreshBlocks(): void;
 }
 
 export type MenuOrigin = { readonly kind: 'world'; readonly target: OtherTarget } | { readonly kind: 'chat'; readonly name: string; readonly line: ChatLine | null };
@@ -115,6 +117,10 @@ export function tradeOf(origin: MenuOrigin, starter: TradeStarter | null, others
 
 export function boxAnchor(box: Box, frame: Box): ScreenAnchor {
   return { x: box.left + box.width / 2 - frame.left, top: box.top - frame.top, bottom: box.top + box.height - frame.top };
+}
+
+export function unblockedText(name: string, muted: boolean): string {
+  return muted ? t('{name} is unblocked. Their chat stays hidden until you unmute them.', { name }) : t('{name} is unblocked.', { name });
 }
 
 function signal(): AbortSignal {
@@ -219,7 +225,7 @@ export function startHideoutMenu(options: HideoutMenuOptions): HideoutMenu {
       blocks = blockSettled(blocks, name, result);
       if (result.kind !== 'ok') return blockText(result, name, blocking);
       chat.refreshFriends();
-      if (!blocking) return mutes.has(name) ? t('{name} is unblocked. Their chat stays hidden until you unmute them.', { name }) : t('{name} is unblocked.', { name });
+      if (!blocking) return unblockedText(name, mutes.has(name));
       if (!mutes.has(name)) mutes.toggle(name);
       chat.mutesChanged();
       return t('{name} is blocked.', { name });
@@ -361,6 +367,10 @@ export function startHideoutMenu(options: HideoutMenuOptions): HideoutMenu {
       if (anchor !== null) view.place(anchor);
     },
     isBlocked: (name: string): boolean => isBlocked(blocks, name),
+    closeName(within: HTMLElement): void {
+      if (view.isOpen() && nameAnchor !== null && within.contains(nameAnchor)) view.close('outside');
+    },
+    refreshBlocks: (): void => void fetchBlocks(),
     openName(name: string, line: ChatLine | null, element: HTMLElement): void {
       if (!opensFor(name, line, others)) return;
       openId = null;
