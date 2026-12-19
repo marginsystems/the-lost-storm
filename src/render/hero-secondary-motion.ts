@@ -15,7 +15,7 @@ const SECONDARY = {
     side: 0.008, depth: 0.006, byRear: [-0.13, -0.05], bySide: [0.08, 0.19],
     hem: [0.96, 1.145], shortHem: [1.065, 1.19], shortSpan: 0.1, shortTop: 1.245,
   },
-  skirt: { hem: [0.75, 0.88], side: 0.007, depth: 0.006 },
+  skirt: { hem: [0.75, 0.88], side: 0.012, depth: 0.009, ripple: 0.004, lift: 0.006, folds: 6 },
   rootHeight: { mage: 1.38, man: 1.66, woman: 1.61 },
 } as const;
 
@@ -89,6 +89,15 @@ function bendOf(source: BufferGeometry, rest: BufferGeometry, material: Material
     flexes ||= weight > (hair ? SECONDARY.hair.minimum : 0);
     side[vertex * 3] = (skirt ? SECONDARY.skirt.side : profile.side) * weight;
     depth[vertex * 3 + 2] = (skirt ? SECONDARY.skirt.depth : profile.depth) * weight;
+    if (skirt) {
+      const angle: number = Math.atan2(position.getX(vertex), position.getZ(vertex));
+      const phase: number = SECONDARY.skirt.folds * angle + span;
+      const ripple: number = SECONDARY.skirt.ripple * weight * weight;
+      side[vertex * 3 + 1] = SECONDARY.skirt.lift * weight * Math.sin(angle) + ripple * Math.sin(phase);
+      side[vertex * 3 + 2] = ripple * Math.cos(phase);
+      depth[vertex * 3] = ripple * Math.sin(phase);
+      depth[vertex * 3 + 1] = SECONDARY.skirt.lift * weight * Math.cos(angle) + ripple * Math.cos(phase);
+    }
   }
   if (!flexes) return null;
   const bent: BufferGeometry = shareWearGeometry(source);
@@ -158,7 +167,7 @@ export function createHeroSecondaryMotion(frame: string, head: Bone | undefined)
         if (hasHead) {
           delta.copy(last).invert().multiply(head.quaternion);
           const sign: number = delta.w < 0 ? -2 : 2;
-          headTurn = sign * delta.y;
+          headTurn = sign * (frame === 'mage' ? delta.y + delta.z : delta.y);
           headPitch = sign * delta.x;
         }
         last.copy(head.quaternion);
