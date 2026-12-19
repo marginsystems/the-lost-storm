@@ -26,6 +26,7 @@ export interface AwningWind {
 export type PropWind = { readonly form: 'smoke' } | AwningWind;
 
 export interface ZoneProp {
+  readonly discovery?: { readonly flag: string; readonly note: string; readonly relic?: string };
   readonly prop: string;
   readonly x: number;
   readonly z: number;
@@ -51,6 +52,7 @@ export interface PackMember {
 }
 
 export interface ZonePack {
+  readonly patrol?: { readonly end: ZonePoint; readonly chance: number };
   readonly x: number;
   readonly z: number;
   readonly members: readonly PackMember[];

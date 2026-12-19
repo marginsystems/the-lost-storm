@@ -3,6 +3,9 @@ import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import { allHold } from './conditions.ts';
 import { dropOnGround } from './ground.ts';
+import { makeItem } from './ledger.ts';
+import { writeFlags } from './flags.ts';
+import { partyMembers, lootOwner } from './party.ts';
 import { rollDrop } from './loot.ts';
 import { monsterLevel, packLevel } from './spawn.ts';
 import type { ItemInstance, World } from './types.ts';
@@ -52,9 +55,20 @@ export function openCache(world: World, cache: Cache): void {
   const gold: number = Math.round(world.rng.int(cache.cache.goldMin, cache.cache.goldMax) * scale);
   world.cachesOpened.push(cache.index);
   if (gold > 0) dropOnGround(world, at, { kind: 'gold', amount: gold });
-  if (world.rng.chance(cache.cache.itemChance)) {
+  const discovery = cache.placed.discovery;
+  if (discovery !== undefined) {
+    for (const hero of partyMembers(world)) {
+      if (hero.flags[discovery.flag] !== undefined) continue;
+      if (discovery.relic !== undefined) {
+        const relic: ItemInstance | null = makeItem(world, level, discovery.relic, 'stormtouched', { kind: 'cache', prop: cache.def.id, zone: world.zone.id }, world.rng, null, hero);
+        if (relic !== null) dropOnGround(world, at, { kind: 'item', item: relic }, lootOwner(world, hero));
+      }
+      writeFlags(world, { [discovery.flag]: 'yes' }, hero);
+    }
+  }
+  if (discovery?.relic === undefined && world.rng.chance(cache.cache.itemChance)) {
     const item: ItemInstance | null = rollDrop(world, level, null, { kind: 'cache', prop: cache.def.id, zone: world.zone.id });
     if (item !== null) dropOnGround(world, at, { kind: 'item', item });
   }
-  world.events.push({ type: 'cache_opened', prop: cache.index, pos: at, gold });
+  world.events.push({ type: 'cache_opened', prop: cache.index, pos: at, gold, ...(discovery === undefined ? {} : { note: discovery.note }) });
 }

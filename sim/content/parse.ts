@@ -551,6 +551,11 @@ export function contentProblems(content: Content): string[] {
     for (const placed of zoneDef.props) {
       const def: PropDef | undefined = content.props.get(placed.prop);
       need(def !== undefined, `${at} places unknown prop ${placed.prop}`);
+      if (placed.discovery !== undefined) {
+        need(def !== undefined && def.cache !== null, at + ' discoveries must be caches');
+        const reward: string | undefined = placed.discovery.relic;
+        if (reward !== undefined) need((content.itemBases.get(reward)?.power ?? null) !== null && content.rarities.some((r: RarityDef): boolean => r.id === 'stormtouched' && r.powers), at + ' needs a powered discovery reward');
+      }
       known(`${at} prop ${placed.prop}`, placed.when);
       if (def !== undefined && placed.when.length > 0) need(def.blockRadius === 0, `${at} places prop ${placed.prop} with a condition, but it blocks the way; a prop that comes and goes cannot block`);
       if (def?.float === true) need(placed.when.length === 0, `${at} places floating prop ${placed.prop} with a condition; a floating prop must be ordinary scenery`);

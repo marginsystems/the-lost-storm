@@ -9,6 +9,7 @@ export function objectivePaths(objective: ObjectiveDef): readonly PathObjective[
 export function roadFlagNames(content: Content): string[] {
   const names: string[] = [];
   for (const zone of content.zones.values()) {
+    for (const prop of zone.props) if (prop.discovery !== undefined) names.push(prop.discovery.flag);
     for (const exit of zone.exits) names.push(...Object.keys(exit.sets ?? {}));
     for (const trigger of zone.triggers) names.push(...Object.keys(trigger.sets));
     for (const scene of zone.scenes) names.push(...Object.keys(scene.owes), ...Object.keys(scene.sets));

@@ -507,6 +507,15 @@ export function stepMonster(world: World, monster: MonsterState, dt: number): vo
     if (world.player.alive) lookTogether(world, monster);
     const roused: boolean = (!monster.returning || shutOut(world, monster, world.player.pos) === null) && wake(world, monster);
     if (!roused && monster.returning) walkHome(world, monster, local);
+    else if (!roused && monster.patrol !== undefined) {
+      const patrol = monster.patrol;
+      if (distance(monster.pos, patrol.outward ? patrol.end : monster.home) < 0.75) {
+        patrol.outward = !patrol.outward;
+        monster.path = [];
+        monster.repathTimer = 0;
+      }
+      approach(world, monster, patrol.outward ? patrol.end : monster.home, local);
+    }
     return;
   }
   monster.returning = false;
@@ -586,6 +595,10 @@ export function spawnPacks(world: World): void {
   for (const pack of world.zone.packs) {
     if (world.spawnedPacks.includes(pack) || !allHold(world, pack.when)) continue;
     if (pack.waits !== undefined && !world.roused.includes(pack)) continue;
+    if (pack.patrol !== undefined && !world.rng.chance(pack.patrol.chance)) {
+      world.spawnedPacks.push(pack);
+      continue;
+    }
     spawnPack(world, pack, extra, false);
   }
 }

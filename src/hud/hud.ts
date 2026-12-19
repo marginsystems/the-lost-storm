@@ -539,7 +539,9 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'moment_gone':
           case 'moment_chest':
           case 'chest_opened':
+            break;
           case 'cache_opened':
+            if (event.note !== undefined) notices.say(event.note);
             break;
           case 'descent_warden':
             banners.show(t('DEPTH WARDEN'), descentWardenSubtitle(api.world, event.depth, event.name), 'surge');

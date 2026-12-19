@@ -70,6 +70,9 @@ export function spawnPack(world: World, pack: ZonePack, extra: number, awake: bo
   const ranked: MonsterDef[] = shapeDefs(world.content, shaping, world.zone.ranks && ranksHere(defs) ? rankPack(world.content, world.rng, packRank(world, pack, level, shaping), defs, level, modsNamed(world.content.monsterMods, shaping?.mods ?? [])) : defs);
   const row: Vec2 = pack.row ?? { x: 0, z: 0 };
   const spawned: MonsterState[] = ranked.map((def: MonsterDef, place: number): MonsterState => spawnMonster(world, def, packId, { x: pack.x + row.x * place, z: pack.z + row.z * place }, { summonerId: null, scatter: pack.row === undefined && def.behaviour.type !== 'fixed' ? SPAWN.spawnScatter : 0, revived: false, level }));
+  if (pack.patrol !== undefined) {
+    for (const member of spawned) member.patrol = { end: pack.patrol.end, outward: true };
+  }
   const first: MonsterState | undefined = spawned[0];
   if (!awake || first === undefined) return;
   first.aggro = true;

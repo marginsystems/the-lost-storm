@@ -49,7 +49,7 @@ function actProblems(content: Content, act: ActDef): string[] {
     const zone: ZoneDef | undefined = content.zones.get(place.zone);
     if (zone === undefined) continue;
     for (const exit of zone.exits) {
-      if (placed.has(exit.to) && !roads.has(pairKey(zone.id, exit.to))) problems.push(`${at} draws no road from ${zone.id} to ${exit.to}`);
+      if (!(exit.hiddenWhenLocked && exit.requires.length > 0) && placed.has(exit.to) && !roads.has(pairKey(zone.id, exit.to))) problems.push(`${at} draws no road from ${zone.id} to ${exit.to}`);
     }
   }
   return problems;

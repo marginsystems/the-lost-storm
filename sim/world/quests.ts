@@ -146,7 +146,7 @@ function advanceQuests(world: World, events: readonly WorldEvent[], hero: Player
 export function stepQuests(world: World): void {
   const events: readonly WorldEvent[] = [...world.events];
   const changed: readonly boolean[] = partyMembers(world).map((hero: PlayerState): boolean => advanceQuests(world, events, hero));
-  if (!changed.includes(true)) return;
+  if (!changed.includes(true) && !events.some((event: WorldEvent): boolean => event.type === 'cache_opened' && event.note !== undefined)) return;
   refreshNpcs(world);
   spawnPacks(world);
 }

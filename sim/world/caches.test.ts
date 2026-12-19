@@ -95,3 +95,31 @@ void test('a cache that opens into a look names a prop that exists', (): void =>
     if (opened !== null) assert.ok(shipped.props.has(opened), `${def.id} opens into ${opened}`);
   }
 });
+
+void test('discoveries tell their story and award a named relic only once across visits', (): void => {
+  const content: Content = contentWith('test_satchel');
+  const zone: ZoneDef = zoneOf(content, town);
+  const placed: ZoneProp = must(zone.props.at(-1), 'satchel');
+  const found: ZoneProp = { ...placed, discovery: { flag: 'seal_open', note: 'Here lies the seal.', relic: 'uncounted_signet' } };
+  const rooms: Content = { ...content, zones: new Map([...content.zones, [town, { ...zone, props: [found] }]]) };
+  const world: World = worldIn(rooms, town, 3);
+  const events: WorldEvent[] = useUntilOpened(world, firstCache(world));
+  assert.ok(events.some((e: WorldEvent): boolean => e.type === 'cache_opened' && e.note === 'Here lies the seal.'));
+  assert.equal(world.player.flags['seal_open'], 'yes');
+  assert.ok(world.ground.some((g: GroundItem): boolean => g.content.kind === 'item' && g.content.item.base === 'uncounted_signet'));
+  enterZone(world, zoneOf(rooms, town), { type: 'start' });
+  useUntilOpened(world, firstCache(world));
+  assert.equal(world.ground.length, 0);
+});
+
+void test('an unavailable reward cannot strand a discovery behind an opened cache', (): void => {
+  const content: Content = contentWith('test_satchel');
+  const zone: ZoneDef = zoneOf(content, town);
+  const placed: ZoneProp = must(zone.props.at(-1), 'satchel');
+  const found: ZoneProp = { ...placed, discovery: { flag: 'seal_found', note: 'A broken seal.', relic: 'missing_relic' } };
+  const rooms: Content = { ...content, zones: new Map([...content.zones, [town, { ...zone, props: [found] }]]) };
+  const world: World = worldIn(rooms, town, 3);
+  useUntilOpened(world, firstCache(world));
+  assert.equal(world.player.flags['seal_found'], 'yes');
+  assert.equal(world.ground.length, 0);
+});

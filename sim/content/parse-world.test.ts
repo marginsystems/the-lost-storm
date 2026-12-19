@@ -325,3 +325,16 @@ void test('a zone may name the smaller size it grew from, which must fit inside 
   assert.throws((): ZoneDef => parsed({ grewFrom: { columns: columns + 1, rows: 3 } }), /only grows/);
   assert.throws((): ZoneDef => parsed({ grewFrom: { columns: 2.5, rows: 3 } }), /whole tile/);
 });
+
+void test('a discovery carries its inscription and a patrol needs a real probability and endpoint', (): void => {
+  const discovery = { flag: 'under_ash', note: 'Lift the stone.', relic: 'uncounted_signet' };
+  const prop = { x: 1, z: 1, y: 0, rotationDegrees: 0, prop: 'cache_landing', discovery };
+  const end = { x: 2, z: 3 };
+  const pack = { x: 1, z: 1, members: [{ monster: 'mended', count: 1 }], patrol: { chance: 0.25, end } };
+  const room: ZoneDef = parsed({ props: [prop], packs: [pack] });
+  assert.deepEqual(room.props[0]?.discovery, discovery);
+  assert.deepEqual(room.packs[0]?.patrol, pack.patrol);
+  assert.throws((): ZoneDef => parsed({ packs: [{ ...pack, patrol: { end, chance: 2 } }] }));
+  assert.throws((): ZoneDef => parsed({ packs: [{ ...pack, patrol: { chance: 1 } }] }));
+  assert.throws((): ZoneDef => parsed({ props: [{ ...prop, discovery: { flag: 'no_note' } }] }));
+});

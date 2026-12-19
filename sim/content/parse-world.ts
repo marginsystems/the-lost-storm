@@ -91,7 +91,9 @@ function zoneProp(value: unknown, where: string): ZoneProp {
   const when: readonly Condition[] = conditions(source, 'when', where);
   const wind: PropWind | undefined = propWind(source['wind'], `${where}.wind`);
   if (wind !== undefined && when.length > 0) throw new ContentError(`${where}.wind`, 'wind effects require a permanently placed prop');
-  return { prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), y: numeric(source, 'y', where), rotationDegrees: numeric(source, 'rotationDegrees', where), when, ...(wind === undefined ? {} : { wind }) };
+  const clue: Fields | null = source['discovery'] === undefined ? null : fields(source['discovery'], where + '.discovery');
+  const discovery = clue === null ? undefined : { flag: text(clue, 'flag', where), note: text(clue, 'note', where), ...(clue['relic'] === undefined ? {} : { relic: text(clue, 'relic', where) }) };
+  return { ...(discovery === undefined ? {} : { discovery }), prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), y: numeric(source, 'y', where), rotationDegrees: numeric(source, 'rotationDegrees', where), when, ...(wind === undefined ? {} : { wind }) };
 }
 
 function propWind(value: unknown, where: string): PropWind | undefined {
@@ -116,7 +118,10 @@ function packLevel(source: Fields, where: string): number {
 function pack(value: unknown, where: string): ZonePack {
   const source: Fields = fields(value, where);
   const row: Fields | null = source['row'] === undefined || source['row'] === null ? null : fields(source['row'], `${where}.row`);
-  const base: ZonePack = { x: numeric(source, 'x', where), z: numeric(source, 'z', where), members: each(source['members'], `${where}.members`, packMember), when: conditions(source, 'when', where) };
+  const route: Fields | null = source['patrol'] === undefined ? null : fields(source['patrol'], where + '.patrol');
+  const patrol = route === null ? undefined : { chance: positive(route, 'chance', where), end: point(route['end'], where + '.patrol.end') };
+  if (patrol !== undefined && (patrol.chance > 1 || source['waits'] !== undefined)) throw new ContentError(where, 'patrol needs an immediate pack and probability up to one');
+  const base: ZonePack = { ...(patrol === undefined ? {} : { patrol }), x: numeric(source, 'x', where), z: numeric(source, 'z', where), members: each(source['members'], `${where}.members`, packMember), when: conditions(source, 'when', where) };
   const ranked: ZonePack = source['level'] === undefined ? base : { ...base, level: packLevel(source, where) };
   const waiting: ZonePack = source['waits'] === undefined ? ranked : { ...ranked, waits: { near: positive(fields(source['waits'], `${where}.waits`), 'near', `${where}.waits`) } };
   const named: ZonePack = source['rank'] === undefined ? waiting : { ...waiting, rank: text(source, 'rank', where) };

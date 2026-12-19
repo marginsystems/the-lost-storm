@@ -229,6 +229,7 @@ export interface MonsterState extends ActorState {
   readonly packId: number;
   readonly damageMin: number;
   readonly damageMax: number;
+  patrol?: { readonly end: Vec2; outward: boolean };
   readonly home: Vec2;
   strafeSign: number;
   aggro: boolean;
@@ -501,7 +502,7 @@ export type WorldEvent =
   | { readonly type: 'moment_chest'; readonly moment: MomentState }
   | UnisonEvent
   | { readonly type: 'chest_opened'; readonly moment: MomentState; readonly pos: Vec2; readonly gold: number }
-  | { readonly type: 'cache_opened'; readonly prop: number; readonly pos: Vec2; readonly gold: number }
+  | { readonly type: 'cache_opened'; readonly note?: string; readonly prop: number; readonly pos: Vec2; readonly gold: number }
   | { readonly type: 'run_set'; readonly zone: string; readonly depth: number; readonly price: number; readonly pins: readonly RunPin[]; readonly again: boolean }
   | { readonly type: 'descent_warden'; readonly zone: string; readonly depth: number; readonly monsterId: number; readonly name: string }
   | { readonly type: 'run_ended'; readonly zone: string; readonly depth: number; readonly end: RunEnd; readonly unlockedDepth: number | null; readonly marksGained: number };

@@ -307,3 +307,17 @@ void test('the first cave level meets magic packs only; from the second on about
     }
   }
 });
+
+void test('a patrolling creature walks out and back while idle', (): void => {
+  const world: World = arena(7);
+  world.player.pos = { x: 25, z: 25 };
+  spawnPack(world, { x: 3, z: 4, row: { x: 0, z: 0 }, members: [{ monster: 'mended', count: 1, mods: [] }], when: [], patrol: { chance: 1, end: { x: 9, z: 4 } } }, 0, false);
+  const guard: MonsterState = must(world.monsters[0], 'patrol');
+  let far: boolean = false;
+  for (let tick: number = 0; tick < 400; tick += 1) {
+    stepWorld(world, [], STEP.dt);
+    if (guard.pos.x > 8) far = true;
+    if (far && guard.pos.x < 4) break;
+  }
+  assert.ok(far && guard.pos.x < 4 && !guard.aggro);
+});
