@@ -25,6 +25,7 @@ export const WET_GROUND = {
 
 export const GROUND_EDGE = {
   scale: 1.3,
+  grain: 0.12,
   low: 0.05,
   high: 0.42,
   soft: 0.08,
@@ -70,6 +71,10 @@ export function groundEdgeFragment(): string {
     '#ifdef USE_COLOR_ALPHA',
     `if ( vColor.a < ${glsl(e.solid)} ) {`,
     '  groundShare = vColor.a;',
+    '#ifdef USE_MAP',
+    '  float relief = clamp( dot( groundTexel.rgb - groundMean.rgb, vec3( 3.0 ) ), -1.0, 1.0 );',
+    `  groundShare += relief * ${glsl(e.grain)} * 4.0 * groundShare * ( 1.0 - groundShare );`,
+    '#endif',
     `  groundCut = mix( ${glsl(e.low)}, ${glsl(e.high)}, groundFbm( vGroundXZ * ${glsl(e.scale)} + 3.7 ) );`,
     `  groundEdge = smoothstep( groundCut - ${glsl(e.soft)}, groundCut + ${glsl(e.soft)}, groundShare );`,
     '  diffuseColor.a *= groundEdge;',
