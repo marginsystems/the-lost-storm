@@ -37,3 +37,8 @@ void test('only a listed English text is replaced, so a second pass leaves trans
   assert.equal(staticSource(links, '  Privacy '), 'Privacy');
   assert.equal(staticSource(links, 'Datenschutz'), null);
 });
+
+void test('the title loads dropdown styles before the HUD can mount', (): void => {
+  const head = PAGE.split('</head>')[0] ?? '';
+  assert.match(head, /<link rel="stylesheet" href="\/src\/hud\/dropdown\.css" \/>/);
+});

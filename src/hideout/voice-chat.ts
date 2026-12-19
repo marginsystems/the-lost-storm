@@ -36,7 +36,8 @@ export function voiceChat(link: VoiceLink, controls: AudioControls, ui: ChatLang
   label.append(captions, t('Share my captions'));
   const hint = document.createElement('small');
   hint.textContent = t('Captions use your selected language. Your browser may send speech to its recognition service.');
-  ui.menu.append(label, hint);
+  ui.voiceOptions.hidden = false;
+  ui.voiceOptions.append(label, hint);
   ui.bar.prepend(select.button, hold);
   const subtitle = document.createElement('div');
   subtitle.className = 'chat-caption';

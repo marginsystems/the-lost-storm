@@ -73,6 +73,7 @@ export function wireChatPointer(options: ChatPointerOptions): ChatPointer {
       x = event.clientX;
       y = event.clientY;
       const target: EventTarget | null = event.target;
+      if (target instanceof Element && target.closest('.chat-language-menu')) return;
       const overChat: boolean = target instanceof HTMLCanvasElement || (target instanceof Node && panel.contains(target));
       if (!overChat || !over()) return;
       if (!takesWheel({ shown: options.shown(), inside: true, overChat, overflows: scroller.scrollHeight > scroller.clientHeight, zoom: event.ctrlKey })) return;

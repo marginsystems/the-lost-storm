@@ -21,7 +21,7 @@ function controlClasses(): Map<string, string> {
   return found;
 }
 
-void test('every HUD control is styled by a stylesheet the HUD itself loads', (): void => {
+void test('every HUD control has a rule in the HUD stylesheets', (): void => {
   const css: string = hudFiles('.css')
     .map((file: string): string => readFileSync(file, 'utf8'))
     .join('\n');
@@ -30,14 +30,15 @@ void test('every HUD control is styled by a stylesheet the HUD itself loads', ()
   for (const [name, file] of controls) assert.ok(new RegExp(`\\.${name}(?![\\w-])`).test(css), `.${name} from ${file} has no rule in any stylesheet in ${HUD_FOLDER}`);
 });
 
-void test('every HUD stylesheet is injected by the HUD', (): void => {
+void test('only the shared title dropdown stylesheet loads outside the HUD', (): void => {
   const sources: string = hudFiles('.ts')
     .map((file: string): string => readFileSync(file, 'utf8'))
     .join('\n');
-  for (const file of hudFiles('.css')) {
+  const external: string[] = hudFiles('.css').filter((file: string): boolean => {
     const name: string = file.slice(HUD_FOLDER.length + 1);
-    assert.ok(sources.includes(`./${name}?inline`), `${name} is never imported by the HUD`);
-  }
+    return !sources.includes(`./${name}?inline`);
+  });
+  assert.deepEqual(external, ['src/hud/dropdown.css']);
 });
 
 void test('the graphics notice takes its own clicks only while it is shown', (): void => {

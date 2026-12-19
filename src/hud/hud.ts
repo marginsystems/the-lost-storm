@@ -139,7 +139,6 @@ import type { TeleportFlow } from '../party/teleport-flow.ts';
 import type { SocialPanel, SocialPanelDeps } from '../social/social-panel.ts';
 import { mountSocial } from '../social/social-panel.ts';
 import type { PlayerTrade } from '../player-trade/trade-flow.ts';
-import dropdownCss from './dropdown.css?inline';
 import weaponHudCss from './weapon-hud.css?inline';
 import { createTradeHud } from './trade-hud.ts';
 import { waitingCue } from '../auction/auction-model.ts';
@@ -170,7 +169,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   root.classList.add('hud');
   const style: HTMLStyleElement = el('style', '', root);
   watchFit(root);
-  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeShapeCss}\n${treeSpecialtyCss}\n${treeCapstoneCss}\n${treeCardCss}\n${atlasCss}\n${atlasActsCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${stashToolsCss}\n${gearFocusCss}\n${forgeRoutesCss}\n${runTableCss}\n${descentStartCss}\n${runTemperCss}\n${descentStatusCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${bagHoldCss}\n${stallCss}\n${saveNoticeCss}\n${updateNoticeCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}\n${clusterCss}`;
+  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeShapeCss}\n${treeSpecialtyCss}\n${treeCapstoneCss}\n${treeCardCss}\n${atlasCss}\n${atlasActsCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${stashToolsCss}\n${gearFocusCss}\n${forgeRoutesCss}\n${runTableCss}\n${descentStartCss}\n${runTemperCss}\n${descentStatusCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${bagHoldCss}\n${stallCss}\n${saveNoticeCss}\n${updateNoticeCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}\n${clusterCss}`;
   const hovered: Set<HTMLElement> = new Set<HTMLElement>();
   const track = (element: HTMLElement): void => {
     element.addEventListener('pointerenter', (): void => {

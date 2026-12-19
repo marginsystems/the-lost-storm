@@ -1,3 +1,4 @@
+import { el } from '../hud/dom.ts';
 import type { Dropdown } from '../hud/dropdown.ts';
 import { t } from '../../sim/text/translate.ts';
 import { languagePicker } from '../locale/language-picker.ts';
@@ -24,7 +25,7 @@ declare global {
 export interface ChatLanguage {
   readonly layer: HTMLElement;
   readonly bar: HTMLElement;
-  readonly menu: HTMLElement;
+  readonly voiceOptions: HTMLElement;
   readonly spoken: Dropdown;
   readonly feedback: HTMLElement;
   line(parent: HTMLElement, text: string): void;
@@ -43,33 +44,62 @@ export function chatLanguage(panel: HTMLElement, field: HTMLInputElement): ChatL
   const menu = document.createElement('div');
   menu.className = 'chat-language-menu';
   menu.hidden = true;
-  const target = languagePicker(menu, layer, store.read(key) ?? document.documentElement.lang, true, (): void => refresh());
-  const auto = document.createElement('input');
-  auto.type = 'checkbox';
-  auto.checked = store.read(key + '.auto') === '1';
-  const label = document.createElement('label');
-  label.append(auto, t('Auto-translate'));
-  const outgoing = languagePicker(menu, layer, store.read(key + '.out') ?? target.value(), true, (): void => {
+  const row = (parent: HTMLElement, name: string, value: string, change: (id: string) => void): Dropdown => {
+    const group = el('div', 'chat-language-row', parent);
+    el('span', 'chat-language-name', group).textContent = name;
+    const picker = languagePicker(group, layer, value, true, change);
+    picker.button.setAttribute('aria-label', name);
+    picker.list.setAttribute('aria-label', name);
+    return picker;
+  };
+  const message = el('div', 'chat-language-menu', bar);
+  message.hidden = true;
+  const dismiss = (parent: HTMLElement, title: string): void => {
+    const heading = el('div', 'chat-language-heading', parent);
+    heading.textContent = title;
+    const close = el('button', 'chat-language-close', heading);
+    close.type = 'button';
+    close.textContent = '×';
+    close.setAttribute('aria-label', t('Close'));
+    close.addEventListener('click', hide);
+  };
+  dismiss(menu, t('Translation settings'));
+  const target = row(menu, t('Incoming messages'), store.read(key) ?? document.documentElement.lang, (): void => refresh());
+  const toggle = (name: string, enabled: boolean): HTMLInputElement => {
+    const label = el('label', 'chat-language-toggle', menu);
+    const check = el('input', '', label);
+    check.type = 'checkbox';
+    check.checked = enabled;
+    label.append(name);
+    return check;
+  };
+  const auto = toggle(t('Auto-translate incoming messages'), store.read(key + '.auto') === '1');
+  const note = el('small', '', menu);
+  note.textContent = t('Machine translation may be inaccurate. Your browser may download language packs.');
+  const outgoing = row(menu, t('Translate drafts to'), store.read(key + '.out') ?? target.value(), (): void => {
     store.write(key + '.out', outgoing.value());
-    preview.textContent = '';
+    updateDraft();
   });
-  outgoing.button.setAttribute('aria-label', t('Write in'));
-  const spoken = languagePicker(menu, layer, store.read(key + '.spoken') ?? document.documentElement.lang, true, (value: string): void => {
-    store.write(key + '.spoken', value);
-  });
-  spoken.button.setAttribute('aria-label', t('Speak in'));
-  spoken.button.before(t('Speak in'));
-  const draft = document.createElement('button');
+  const savedPreview = store.read(key + '.preview');
+  const suggest = toggle(t('Preview translations as I type'), savedPreview === null ? auto.checked : savedPreview === '1');
+  const draft = el('button', 'chat-draft', menu);
   draft.type = 'button';
   draft.textContent = t('Translate draft');
+  const voice = el('div', 'chat-voice-options', menu);
+  voice.hidden = true;
+  const spoken = row(voice, t('Spoken language'), store.read(key + '.spoken') ?? document.documentElement.lang, (value: string): void => {
+    store.write(key + '.spoken', value);
+  });
   const feedback = document.createElement('span');
   feedback.setAttribute('role', 'status');
-  const note = document.createElement('small');
-  note.textContent = t('Machine translation may be inaccurate. Your browser may download language packs.');
-  menu.prepend(t('Read in'));
-  outgoing.button.before(label, document.createElement('br'), t('Write in'));
-  outgoing.button.after(draft);
-  menu.append(note);
+  dismiss(message, t('Translate message'));
+  let selected: ((language: string) => void) | undefined;
+  const once = row(message, t('Translate to'), target.value(), (id: string): void => selected?.(id));
+  const original = el('div', 'chat-original', message);
+  original.dir = 'auto';
+  const resultLine = el('div', 'chat-result', message);
+  resultLine.dir = 'auto';
+  resultLine.setAttribute('role', 'status');
   const preview = document.createElement('button');
   preview.type = 'button';
   preview.className = 'chat-preview';
@@ -104,17 +134,42 @@ export function chatLanguage(panel: HTMLElement, field: HTMLInputElement): ChatL
     queue = job.then((): undefined => undefined, (): undefined => undefined);
     return job;
   };
+  function hide(): void {
+    selected = undefined;
+    message.hidden = true;
+    menu.hidden = true;
+    open.setAttribute('aria-expanded', 'false');
+    for (const picker of [target, outgoing, spoken, once]) picker.close();
+  }
   const paint = (): void => {
-    open.textContent = `🌐 ${target.value().toUpperCase()} ${auto.checked ? t('Auto') : t('Translate')}`;
+    open.textContent = '🌐 ' + t('Translation');
+    open.classList.toggle('auto-enabled', auto.checked);
   };
   paint();
+  hide();
   open.addEventListener('click', (): void => {
-    menu.hidden = menu.hidden !== true;
-    open.setAttribute('aria-expanded', String(!menu.hidden));
+    const show = menu.hidden === true;
+    hide();
+    if (!show) return;
+    updateDraft();
+    menu.hidden = false;
+    menu.scrollTop = 0;
+    open.setAttribute('aria-expanded', 'true');
   });
+  window.addEventListener('pointerdown', (event: PointerEvent): void => {
+    if (menu.hidden === true && message.hidden === true) return;
+    if (event.target instanceof Node && (bar.contains(event.target) || layer.contains(event.target))) return;
+    hide();
+  }, true);
+  window.addEventListener('keydown', (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || (menu.hidden === true && message.hidden === true) || layer.querySelector('.open') !== null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    hide();
+  }, true);
   const refresh = (): void => {
     paint();
-    preview.textContent = '';
+    store.write(key + '.preview', suggest.checked ? '1' : '0');
     store.write(key, target.value());
     store.write(key + '.auto', auto.checked ? '1' : '0');
     feedback.textContent = '';
@@ -122,13 +177,14 @@ export function chatLanguage(panel: HTMLElement, field: HTMLInputElement): ChatL
   };
   auto.addEventListener('change', refresh);
   let timer = 0;
-  field.addEventListener('input', (): void => {
+  function updateDraft(): void {
+    draft.disabled = field.value.trim() === '' || field.value.trimStart().startsWith('/');
     window.clearTimeout(timer);
     preview.textContent = '';
     const text = field.value;
     const language = outgoing.value();
-    if (!auto.checked || text.trim() === '' || text.trimStart().startsWith('/')) return;
-    const current = (): boolean => auto.checked && text === field.value && language === outgoing.value();
+    if (!suggest.checked || text.trim() === '' || text.trimStart().startsWith('/')) return;
+    const current = (): boolean => suggest.checked && text === field.value && language === outgoing.value();
     timer = window.setTimeout((): void => {
       if (!current()) return;
       void translate(text, language).then((result: string): void => {
@@ -136,6 +192,12 @@ export function chatLanguage(panel: HTMLElement, field: HTMLInputElement): ChatL
         return;
       }).catch((): void => { if (current()) unavailable(); });
     }, DRAFT.delayMs);
+  }
+  field.addEventListener('input', updateDraft);
+  updateDraft();
+  suggest.addEventListener('change', (): void => {
+    store.write(key + '.preview', suggest.checked ? '1' : '0');
+    updateDraft();
   });
   preview.addEventListener('click', (): void => draft.click());
   draft.addEventListener('click', (): void => {
@@ -154,7 +216,7 @@ export function chatLanguage(panel: HTMLElement, field: HTMLInputElement): ChatL
       }
       field.value = result;
       field.dispatchEvent(new Event('input'));
-      menu.hidden = true;
+      hide();
       field.focus();
       feedback.textContent = t('Review before sending');
       return;
@@ -164,7 +226,7 @@ export function chatLanguage(panel: HTMLElement, field: HTMLInputElement): ChatL
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'chat-translate';
-    button.textContent = '🌐';
+    button.textContent = t('Translate');
     button.setAttribute('aria-label', t('Translate'));
     const translated = document.createElement('span');
     translated.className = 'chat-translated';
@@ -173,9 +235,8 @@ export function chatLanguage(panel: HTMLElement, field: HTMLInputElement): ChatL
     let revision = 0;
     const run = (): void => {
       const current = ++revision;
-      const language = target.value();
       translated.textContent = '…';
-      void translate(text, language).then((result: string): void => {
+      void translate(text, target.value()).then((result: string): void => {
         if (current === revision) translated.textContent = result === text ? '' : t('Auto · {text}', { text: result });
         return;
       }).catch((): void => {
@@ -184,7 +245,26 @@ export function chatLanguage(panel: HTMLElement, field: HTMLInputElement): ChatL
         unavailable();
       });
     };
-    button.addEventListener('click', run);
+    button.addEventListener('click', (): void => {
+      hide();
+      original.textContent = text;
+      once.select(target.value());
+      message.hidden = false;
+      message.scrollTop = 0;
+      let request = 0;
+      const show = (language: string): void => {
+        const current = ++request;
+        resultLine.textContent = '…';
+        void translate(text, language).then((result: string): void => {
+          if (selected === show && current === request) resultLine.textContent = result === text ? t('Already in this language') : result;
+          return;
+        }).catch((): void => {
+          if (selected === show && current === request) resultLine.textContent = t('Translation unavailable');
+        });
+      };
+      selected = show;
+      show(once.value());
+    });
     button.addEventListener('refresh', (): void => {
       revision++;
       translated.textContent = '';
@@ -192,5 +272,5 @@ export function chatLanguage(panel: HTMLElement, field: HTMLInputElement): ChatL
     });
     if (auto.checked) run();
   };
-  return { layer, bar, menu, spoken, feedback, line };
+  return { layer, bar, voiceOptions: voice, spoken, feedback, line };
 }

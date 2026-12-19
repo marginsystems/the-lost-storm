@@ -6,7 +6,7 @@ import type { LanguageSwitch } from './load-locale.ts';
 
 const FLAGS: Record<LocaleId, string> = { en: '🇬🇧', de: '🇩🇪', fr: '🇫🇷', es: '🇪🇸', pt: '🇧🇷', ru: '🇷🇺', zh: '🇨🇳', ko: '🇰🇷', tr: '🇹🇷', ja: '🇯🇵' };
 
-export function languagePicker(parent: HTMLElement, layer: HTMLElement, current: string, extra: boolean, onChange: (id: string) => void): Dropdown {
+export function languagePicker(parent: HTMLElement, layer: HTMLElement, current: string, extra: boolean, onChange: (id: string) => void, host: HTMLElement = layer): Dropdown {
   const choices: DropdownChoice[] = [];
   for (const locale of LOCALES) choices.push({ label: `${FLAGS[locale.id]} ${locale.name}`, value: locale.id });
   if (extra) {
@@ -14,7 +14,8 @@ export function languagePicker(parent: HTMLElement, layer: HTMLElement, current:
       choices.push({ label: new Intl.DisplayNames([id], { type: 'language' }).of(id) ?? id, value: id });
     }
   }
-  const dropdown = createDropdown(parent, { host: layer, layer, choices, name: t('Language'), value: current, onChange });
+  const dropdown = createDropdown(parent, { host, layer, choices, name: t('Language'), value: current, onChange });
+  dropdown.button.classList.add('language-picker');
   dropdown.list.classList.add('language-list');
   return dropdown;
 }

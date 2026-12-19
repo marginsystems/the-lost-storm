@@ -3,11 +3,11 @@ import { describePreset, QUALITIES } from '../settings/settings.ts';
 import type { GlitchSettings, GlitchSettingsStore } from '../glitch/glitch-settings.ts';
 import type { SettingsStore } from '../settings/store.ts';
 import { el, label, setText } from './dom.ts';
-import { createDropdown } from './dropdown.ts';
-import type { Dropdown, DropdownChoice } from './dropdown.ts';
+import { languagePicker } from '../locale/language-picker.ts';
+import type { Dropdown } from './dropdown.ts';
 import { key, t } from '../../sim/text/translate.ts';
-import { LOCALES, readLocaleId } from '../locale/locales.ts';
-import type { LocaleId, LocaleInfo } from '../locale/locales.ts';
+import { readLocaleId } from '../locale/locales.ts';
+import type { LocaleId } from '../locale/locales.ts';
 
 const QUALITY_LABELS: Readonly<Record<Quality, string>> = { low: key('Low'), medium: key('Medium'), high: key('High') };
 
@@ -26,19 +26,10 @@ function mountLanguage(page: HTMLElement, language: LanguageChoice): Dropdown {
   const row: HTMLDivElement = el('div', 'set-row', page);
   const name: string = t('Language');
   label('set-name', name, row);
-  const choices: readonly DropdownChoice[] = LOCALES.map((locale: LocaleInfo): DropdownChoice => ({ value: locale.id, label: locale.name }));
-  const picker: Dropdown = createDropdown(row, {
-    layer: language.layer,
-    host: language.host,
-    name,
-    choices,
-    value: language.current,
-    onChange: (value: string): void => {
-      const id: LocaleId | null = readLocaleId(value);
-      if (id === null || id === language.current) return;
-      if (!language.choose(id)) picker.select(language.current);
-    },
-  });
+  const picker = languagePicker(row, language.layer, language.current, false, (value: string): void => {
+    const id = readLocaleId(value);
+    if (id !== null && id !== language.current && !language.choose(id)) picker.select(language.current);
+  }, language.host);
   return picker;
 }
 

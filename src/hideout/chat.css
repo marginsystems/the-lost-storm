@@ -418,11 +418,11 @@
   z-index: 5;
 }
 
-.title-language .dropdown-face {
+.language-picker .dropdown-face {
   min-width: 0 !important;
 }
 
-.title-language .dropdown-ghost {
+.language-picker .dropdown-ghost {
   display: none;
 }
 
@@ -468,30 +468,68 @@
   bottom: calc(100% + 4px);
   left: 0;
   width: 100%;
-  flex-wrap: wrap;
-  padding: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 12px 12px;
+  background: #10161f;
+  max-height: clamp(150px, 100dvh - 288px, 386px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   z-index: 4;
   box-shadow: 0 4px 20px #0009;
 }
 
-.chat-language-menu label { display: flex; align-items: center; gap: 4px; }
+.chat-language-menu > * { flex: none; }
+.chat-language-heading, .chat-language-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.chat-language-heading { color: #f6d9a4; font-weight: 700; }
+.chat-language .chat-language-close { border: none; background: none; font-size: 20px; width: 32px; height: 32px; }
+.chat-language .chat-language-close:hover { background: #ffffff14; }
+.chat-language-row { border-top: 1px solid #79604366; padding-top: 8px; }
+.chat-language-name { overflow-wrap: anywhere; }
+.chat-language-row .language-picker { max-width: 62%; min-width: 0; flex: none; height: 32px; }
+.chat-language-menu label { display: flex; align-items: center; gap: 6px; min-height: 26px; cursor: pointer; }
+.chat-language-menu input { accent-color: #f6c77a; width: 16px; height: 16px; margin: 0; flex: none; }
+.chat-original, .chat-result { overflow-wrap: anywhere; line-height: 1.45; font-size: 13px; }
+.chat-original { color: #bbc4d1; max-height: 10vh; overflow-y: auto; }
+.chat-result { color: #b6e2ea; padding: 8px; background: #1b2935; border-radius: 4px; }
+.chat-language .chat-draft { min-height: 30px; }
+.chat-draft:disabled { opacity: 0.55; cursor: default; }
+.chat-language .auto-enabled { border-color: #7bb792; }
+.set-row .language-picker { max-width: 65%; color: #f6d9a4; border: 1px solid #a48a5759; }
+.set-row .language-picker .dropdown-current { overflow: hidden; text-overflow: ellipsis; }
+.language-list.dropdown-list { max-height: 320px; background: #10161f; }
+.language-list .dropdown-option { height: 32px; font-size: 13px; }
+@media (pointer: coarse), (width <= 700px), (height <= 500px) {
+  .language-list .dropdown-option { height: 40px; }
+  .chat-language-row .language-picker, .chat-language-menu label { min-height: 36px; }
+  .chat-row-inner .chat-translate { min-height: 28px; padding-inline: 6px; }
+  .set-row:has(.language-picker) { min-height: 36px; }
+  .set-row .language-picker { min-height: 34px; }
+}
 .chat-language-menu small { color: #c7cbd2; line-height: 1.4; font-size: 12px; }
 .chat-language-menu[hidden], .chat-caption:empty,
 .hideout-chat.minimized:not(.ph-chat-dock > *) > :is(.chat-language, .chat-caption),
 .ph-chat-dock > .hideout-chat:not(.unfolded) > :is(.chat-language, .chat-caption) { display: none; }
 .chat-caption { display: block; overflow-wrap: anywhere; }
-.chat-translate { font-size: 11px; min-height: 18px; background: none; border: none; }
+.chat-translate { font-size: 12px; min-height: 20px; background: #111822b3; margin-left: 5px; padding: 0 5px; }
+.chat-translate:is(:hover, :focus-visible) { background: #322d25; }
 .chat-translated:not(:empty) { display: block; color: #b6e2ea; overflow-wrap: anywhere; }
 .language-list { font: 13px var(--sans, sans-serif); color: #eee1c8; z-index: 200; }
 .chat-language .dropdown-current { overflow: hidden; text-overflow: ellipsis; }
 .chat-language > .dropdown-button .dropdown-face { min-width: 0 !important; }
 .chat-choice-layer { position: fixed; inset: 0; overflow: clip; pointer-events: none; z-index: 240; }
-.chat-language-menu br { flex-basis: 100%; }
 .chat-preview { color: #b6e2ea; background: #10151df5; padding: 6px; border: 1px solid #79604388; pointer-events: auto; cursor: pointer; overflow-wrap: anywhere; }
 .chat-preview:empty, .hideout-chat.minimized:not(.ph-chat-dock > *) > .chat-preview, .ph-chat-dock > .hideout-chat:not(.unfolded) > .chat-preview { display: none; }
-.chat-language-menu { max-height: min(55vh, 310px); overflow-y: auto; overscroll-behavior: contain; }
 .chat-caption, .chat-preview { max-height: 15vh; overflow-y: auto; }
-@media (height <= 500px) {
+@media (height <= 500px) and (orientation: landscape) {
   .chat-language { gap: 3px; padding: 2px; font-size: 11px; }
   .chat-language > button { padding-inline: 4px; }
   .chat-language-menu { position: fixed; inset: auto auto 0 100%; width: min(320px, 50vw); max-width: none; max-height: min(60vh, 225px); }
