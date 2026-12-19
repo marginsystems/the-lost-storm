@@ -5310,7 +5310,7 @@
       "icon": "sword",
       "dropWeight": 1,
       "minLevel": 1,
-      "visual": "warden_broadsword",
+      "visual": "millwheel",
       "wear": [],
       "implicit": [
         {

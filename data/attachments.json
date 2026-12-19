@@ -15,6 +15,7 @@
   { "id": "flanged_mace", "model": "models/weapons/flanged_mace.glb", "socket": "hand_r", "surfaces": { "steel": "steel", "dark_steel": "dark_steel", "bronze": "bronze", "wood": "haft", "leather": "leather" } },
   { "id": "tidecut_sabre", "model": "models/weapons/messer.glb", "socket": "hand_r", "surfaces": {} },
   { "id": "warden_broadsword", "model": "models/weapons/gilded_sword.glb", "socket": "hand_r", "surfaces": {} },
+  { "id": "millwheel", "model": "models/weapons/millwheel.glb", "socket": "hand_r", "surfaces": {} },
   { "id": "stormglass_longsword", "model": "models/weapons/side_sword.glb", "socket": "hand_r", "surfaces": {} },
   { "id": "riverbreaker", "model": "models/weapons/broad_greatsword.glb", "socket": "hand_r", "stance": "heavy", "surfaces": {} },
   { "id": "iron_maul", "model": "models/weapons/war_maul.glb", "socket": "hand_r", "stance": "heavy", "surfaces": { "wood": "haft", "dark_steel": "dark_steel", "rust": "worn_steel", "bronze": "bronze", "leather": "leather" } },
