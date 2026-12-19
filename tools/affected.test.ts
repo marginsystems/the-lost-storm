@@ -149,9 +149,9 @@ void test('config, shared support, an unmapped path or no diff at all run everyt
 });
 
 void test('arguments name the base, the head, a run, every test, the jobs and explicit files', (): void => {
-  assert.deepEqual(parseArgs([], 8), { run: false, all: false, jobs: 4, base: 'origin/main', head: 'HEAD', files: null });
-  assert.deepEqual(parseArgs(['--run', '--all', '--base', 'abc', '--head', 'def', '--jobs', '2'], 8), { run: true, all: true, jobs: 2, base: 'abc', head: 'def', files: null });
-  assert.deepEqual(parseArgs(['--', 'sim/rng.ts', '--run'], 8), { run: false, all: false, jobs: 4, base: 'origin/main', head: 'HEAD', files: ['sim/rng.ts', '--run'] });
+  assert.deepEqual(parseArgs([], 8), { run: false, all: false, isolated: false, part: { index: 1, count: 1 }, jobs: 4, base: 'origin/main', head: 'HEAD', files: null });
+  assert.deepEqual(parseArgs(['--run', '--all', '--base', 'abc', '--head', 'def', '--jobs', '2'], 8), { run: true, all: true, isolated: false, part: { index: 1, count: 1 }, jobs: 2, base: 'abc', head: 'def', files: null });
+  assert.deepEqual(parseArgs(['--', 'sim/rng.ts', '--run'], 8), { run: false, all: false, isolated: false, part: { index: 1, count: 1 }, jobs: 4, base: 'origin/main', head: 'HEAD', files: ['sim/rng.ts', '--run'] });
   assert.throws((): unknown => parseArgs(['--fast'], 8));
   assert.throws((): unknown => parseArgs(['--jobs', '0'], 8));
   assert.throws((): unknown => parseArgs(['--base'], 8));
@@ -163,7 +163,7 @@ void test('jobs leave a core free and stop at four', (): void => {
   assert.equal(defaultJobs(16), 4);
 });
 
-void test('files split round robin into at most the asked number of shards', (): void => {
+void test('files nobody measured split evenly into at most the asked number of shards', (): void => {
   assert.deepEqual(shard(['a', 'b', 'c', 'd', 'e'], 2), [['a', 'c', 'e'], ['b', 'd']]);
   assert.deepEqual(shard(['a'], 4), [['a']]);
   assert.deepEqual(shard([], 4), []);

@@ -73,16 +73,20 @@ jobs:
         run: npm run lint
 
   tests:
-    name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'Tests (not run)' || 'Tests' }}
+    name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'Tests (not run)' || format('Tests {0} of 4', matrix.part) }}
     needs: scope
     if: ${{ !((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     outputs:
-      install: ${{ steps.install.outcome }}
-      affected: ${{ steps.affected.outcome }}
-      full: ${{ steps.full.outcome }}
-      isolated: ${{ steps.isolated.outcome }}
+      part1: ${{ steps.outcome.outputs.part1 }}
+      part2: ${{ steps.outcome.outputs.part2 }}
+      part3: ${{ steps.outcome.outputs.part3 }}
+      part4: ${{ steps.outcome.outputs.part4 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -111,17 +115,27 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node tools/affected.ts --base "$BASE" --head "$HEAD" --run
+        run: node tools/affected.ts --base "$BASE" --head "$HEAD" --run --part ${{ matrix.part }}/4
       - name: Full suite
         id: full
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
         if: needs.scope.outputs.tests == 'full'
-        run: npm test
+        run: npm test -- --part ${{ matrix.part }}/4
       - name: Full suite, one process per file
         id: isolated
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
         if: needs.scope.outputs.tests == 'isolated'
-        run: npm run test:isolated
+        run: npm run test:isolated -- --part ${{ matrix.part }}/4
+      - id: outcome
+        if: always()
+        env:
+          PART: ${{ matrix.part }}
+          OUTCOMES: ${{ steps.install.outcome }} ${{ steps.affected.outcome }} ${{ steps.full.outcome }} ${{ steps.isolated.outcome }}
+        run: |
+          case " $OUTCOMES " in
+            *" failure "*) echo "part$PART=failure" >> "$GITHUB_OUTPUT" ;;
+            *) echo "part$PART=success" >> "$GITHUB_OUTPUT" ;;
+          esac
 
   result:
     name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'CI result (not run)' || 'CI result' }}
@@ -137,10 +151,10 @@ jobs:
             install=${{ needs.static.outputs.install }}
             typecheck=${{ needs.static.outputs.typecheck }}
             lint=${{ needs.static.outputs.lint }}
-            tests-install=${{ needs.tests.outputs.install }}
-            affected-tests=${{ needs.tests.outputs.affected }}
-            full-suite=${{ needs.tests.outputs.full }}
-            isolated-suite=${{ needs.tests.outputs.isolated }}
+            tests-part-1=${{ needs.tests.outputs.part1 }}
+            tests-part-2=${{ needs.tests.outputs.part2 }}
+            tests-part-3=${{ needs.tests.outputs.part3 }}
+            tests-part-4=${{ needs.tests.outputs.part4 }}
         run: |
           failed=""
           for result in $RESULTS; do

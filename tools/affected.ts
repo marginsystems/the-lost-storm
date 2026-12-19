@@ -3,9 +3,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { dirname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { each, fields, text, textList } from '../sim/content/read.ts';
+import { each, fields, positive, text, textList } from '../sim/content/read.ts';
 import type { Fields } from '../sim/content/read.ts';
 import raw from './affected-rules.json' with { type: 'json' };
+import rawSeconds from './test-seconds.json' with { type: 'json' };
 
 export type AffectedRule =
   | { readonly kind: 'everything'; readonly paths: readonly string[] }
@@ -38,9 +39,16 @@ export interface ShardResult {
   readonly output: string;
 }
 
+export interface Part {
+  readonly index: number;
+  readonly count: number;
+}
+
 export interface CliOptions {
   readonly run: boolean;
   readonly all: boolean;
+  readonly isolated: boolean;
+  readonly part: Part;
   readonly jobs: number;
   readonly base: string;
   readonly head: string;
@@ -54,7 +62,12 @@ const CLI = {
   isolation: '--experimental-test-isolation=none',
   reporter: '--test-reporter=spec',
   maxJobs: 4,
+  unlistedSeconds: 0.3,
 } as const;
+
+const WHOLE: Part = { index: 1, count: 1 };
+
+const PART: RegExp = /^([1-9]\d*)\/([1-9]\d*)$/;
 
 const TEST_FILE: RegExp = /^(.+)\.test\.ts$/;
 
@@ -89,6 +102,14 @@ export function readConfig(value: unknown): AffectedConfig {
 }
 
 export const AFFECTED: AffectedConfig = readConfig(raw);
+
+export function readSeconds(value: unknown): ReadonlyMap<string, number> {
+  const where: string = 'test-seconds';
+  const source: Fields = fields(value, where);
+  return new Map<string, number>(Object.keys(source).map((path: string): [string, number] => [path, positive(source, path, where)]));
+}
+
+export const TEST_SECONDS: ReadonlyMap<string, number> = readSeconds(rawSeconds);
 
 const REPOSITORY_PATH: RegExp = /['"`](\.?\w[\w.-]*(?:\/[\w.-]+)*)['"`]/g;
 
@@ -244,9 +265,18 @@ export function defaultJobs(cores: number): number {
   return Math.max(1, Math.min(CLI.maxJobs, cores - 1));
 }
 
+export function readPart(value: string): Part {
+  const match: RegExpExecArray | null = PART.exec(value);
+  const part: Part = { index: Number(match?.[1]), count: Number(match?.[2]) };
+  if (match === null || part.index > part.count) throw new Error(`--part ${value} is not <n>/<count>`);
+  return part;
+}
+
 export function parseArgs(argv: readonly string[], cores: number = availableParallelism()): CliOptions {
   let run: boolean = false;
   let all: boolean = false;
+  let isolated: boolean = false;
+  let part: Part = WHOLE;
   let jobs: number = defaultJobs(cores);
   let base: string = CLI.defaultBase;
   let head: string = CLI.defaultHead;
@@ -257,15 +287,17 @@ export function parseArgs(argv: readonly string[], cores: number = availablePara
     if (files !== null) files.push(arg);
     else if (arg === '--run') run = true;
     else if (arg === '--all') all = true;
+    else if (arg === '--isolated') isolated = true;
     else if (arg === '--') files = [];
     else if (value === undefined) throw new Error(`${arg} needs a value or is unknown`);
     else if (arg === '--base') base = value;
     else if (arg === '--head') head = value;
+    else if (arg === '--part') part = readPart(value);
     else if (arg === '--jobs' && /^[1-9]\d*$/.test(value)) jobs = Number(value);
     else throw new Error(`unknown argument ${arg} ${value}`);
-    if (arg === '--base' || arg === '--head' || arg === '--jobs') index += 1;
+    if (files === null && ['--base', '--head', '--jobs', '--part'].includes(arg)) index += 1;
   }
-  return { run, all, jobs, base, head, files };
+  return { run, all, isolated, part, jobs, base, head, files };
 }
 
 export function filesToRun(selection: Selection, testFiles: readonly string[]): readonly string[] {
@@ -280,25 +312,42 @@ export function filesToRun(selection: Selection, testFiles: readonly string[]): 
   return files;
 }
 
-export function shard(files: readonly string[], jobs: number): string[][] {
-  const shards: string[][] = Array.from({ length: Math.max(1, jobs) }, (): string[] => []);
-  files.forEach((file: string, index: number): void => {
-    shards[index % shards.length]?.push(file);
-  });
-  return shards.filter((group: readonly string[]): boolean => group.length > 0);
+export function shard(files: readonly string[], jobs: number, seconds: ReadonlyMap<string, number> = TEST_SECONDS): string[][] {
+  const cost = (file: string): number => seconds.get(file) ?? CLI.unlistedSeconds;
+  const shards: { readonly files: string[]; load: number }[] = Array.from({ length: Math.max(1, jobs) }, (): { readonly files: string[]; load: number } => ({ files: [], load: 0 }));
+  for (const file of files.toSorted((a: string, b: string): number => cost(b) - cost(a))) {
+    const lightest = shards.reduce((least, next) => (next.load < least.load ? next : least));
+    lightest.files.push(file);
+    lightest.load += cost(file);
+  }
+  return shards.map((group): string[] => group.files).filter((group: readonly string[]): boolean => group.length > 0);
+}
+
+export function filesOfPart(files: readonly string[], part: Part, seconds: ReadonlyMap<string, number> = TEST_SECONDS): readonly string[] {
+  return shard(files, part.count, seconds)[part.index - 1] ?? [];
 }
 
 export function testCommand(files: readonly string[]): string[] {
   return ['--test', CLI.isolation, CLI.reporter, ...files];
 }
 
+export function isolatedCommand(files: readonly string[], jobs: number): string[] {
+  return ['--test', `--test-concurrency=${jobs}`, CLI.reporter, ...files];
+}
+
+export function commandsFor(files: readonly string[], options: CliOptions): string[][] {
+  if (files.length === 0) return [];
+  if (options.isolated) return [isolatedCommand(files, options.jobs)];
+  return shard(files, options.jobs).map(testCommand);
+}
+
 export function countOf(output: string, label: string): number {
   return [...output.matchAll(new RegExp(`^\\S+ ${label} (\\d+)$`, 'gm'))].reduce((sum: number, match: RegExpExecArray): number => sum + Number(match[1] ?? '0'), 0);
 }
 
-function runShard(root: string, files: readonly string[]): Promise<ShardResult> {
+function runShard(root: string, command: readonly string[]): Promise<ShardResult> {
   return new Promise<ShardResult>((resolve: (result: ShardResult) => void): void => {
-    const child = spawn(process.execPath, testCommand(files), { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, command, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
     const chunks: string[] = [];
     child.stdout.on('data', (chunk: Buffer): void => {
       chunks.push(chunk.toString('utf8'));
@@ -321,16 +370,17 @@ async function main(): Promise<number> {
   const changed: string[] | null = options.files === null ? changedFiles(root, options.base, options.head) : [...options.files];
   const everything: Selection | null = options.all ? { kind: 'everything', reason: 'asked for every test' } : changed === null ? { kind: 'everything', reason: `git could not diff ${options.base}...${options.head}` } : null;
   const selection: Selection = everything ?? selectTests(changed ?? [], graph, testFiles, AFFECTED);
-  const files: readonly string[] = filesToRun(selection, testFiles);
-  const why: string = selection.kind === 'everything' ? `every test file (${selection.reason})` : `${files.length} of ${testFiles.length} test files`;
+  const files: readonly string[] = filesOfPart(filesToRun(selection, testFiles), options.part);
+  const why: string = selection.kind === 'everything' ? `every test file (${selection.reason})` : `${filesToRun(selection, testFiles).length} of ${testFiles.length} test files`;
+  const share: string = options.part.count === 1 ? '' : `, part ${options.part.index} of ${options.part.count} with ${files.length} files`;
   if (!options.run) {
     console.log(files.join('\n'));
-    console.error(`affected: ${why}`);
+    console.error(`affected: ${why}${share}`);
     return 0;
   }
-  const shards: string[][] = shard(files, options.jobs);
-  console.log(`affected: running ${why} in ${shards.length} process${shards.length === 1 ? '' : 'es'}`);
-  const results: ShardResult[] = await Promise.all(shards.map((group: readonly string[]): Promise<ShardResult> => runShard(root, group)));
+  const commands: string[][] = commandsFor(files, options);
+  console.log(`affected: running ${why}${share} in ${commands.length} process${commands.length === 1 ? '' : 'es'}${options.isolated ? ', one more per file' : ''}`);
+  const results: ShardResult[] = await Promise.all(commands.map((command: readonly string[]): Promise<ShardResult> => runShard(root, command)));
   const output: string = results.map((result: ShardResult): string => result.output).join('\n');
   const failed: number = results.filter((result: ShardResult): boolean => result.code !== 0).length;
   console.log(`affected: ${countOf(output, 'tests')} tests, ${countOf(output, 'pass')} passed, ${countOf(output, 'fail')} failed${failed > 0 ? `, ${failed} process${failed === 1 ? '' : 'es'} exited non-zero` : ''}`);
