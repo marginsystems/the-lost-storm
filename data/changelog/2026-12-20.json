@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-20",
+  "version": "1.4",
+  "stage": "beta",
+  "title": "The Company You Keep",
+  "summary": "Ash, Pip, Vesper and Rook now keep their own gear and gain levels as they fight alongside you.",
+  "highlights": [
+    {
+      "title": "Pass down a favorite blade",
+      "text": "Open Echoes in your inventory and choose a companion. Give them a weapon, headgear, body armour or a charm from your bag.",
+      "image": null
+    },
+    {
+      "title": "Stay a while",
+      "text": "Cast Echo Company in the Hideout and all four will stay until you leave.",
+      "image": null
+    }
+  ],
+  "sections": [
+    {
+      "heading": "New",
+      "lines": [
+        "Check each Echo’s XP, kills, damage dealt and combat bonuses in your inventory.",
+        "When a monster falls, each Echo earns XP for the share of its life they took, even if their summon has ended."
+      ]
+    },
+    {
+      "heading": "Balance",
+      "lines": [
+        "An Echo that lands the final blow earns an extra quarter of the monster’s XP, up to the full reward.",
+        "Gear level and rarity increase damage, and a share of damage, attack speed and critical chance bonuses carries over."
+      ]
+    },
+    {
+      "heading": "Quality of life",
+      "lines": [
+        "Recasting Echo Company refreshes active Echoes in place without interrupting their attacks."
+      ]
+    }
+  ],
+  "tech": [
+    "Each level after the first adds 1% damage up to level 30."
+  ]
+}
