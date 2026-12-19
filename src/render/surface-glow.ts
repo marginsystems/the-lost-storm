@@ -2,6 +2,7 @@ import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms
 import { Color } from 'three';
 import type { SurfaceGlow } from '../../sim/content/types.ts';
 import { patchGroundShader, wetGroundKey } from './wet-ground.ts';
+import { glsl } from './glsl.ts';
 
 export const SURFACE_GLOW = {
   crustDarken: 0.45,
@@ -90,10 +91,6 @@ export const GLOW_CLOCK: IUniform<number> = { value: 0 };
 
 export function tickGlow(time: number): void {
   GLOW_CLOCK.value = time;
-}
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
 function glslColour(hex: string, strength: number, shift: readonly [number, number, number] = [1, 1, 1]): string {

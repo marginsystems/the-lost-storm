@@ -12,6 +12,7 @@ import { createGroundLight } from './ground-light.ts';
 import { CAMERA } from './iso-camera.ts';
 import type { ParticleSystem } from './particles.ts';
 import { floorUp } from './terrain-lift.ts';
+import { glsl } from './glsl.ts';
 
 export const PORTAL_VIEW = {
   edge: 0x9a86ff,
@@ -58,10 +59,6 @@ export const PORTAL_VIEW = {
 } as const;
 
 const PANE_VERTEX: string = ['varying vec2 vUv;', 'void main() {', '  vUv = uv;', '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', '}'].join('\n');
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
-}
 
 const PANE_FRAGMENT: string = [
   'uniform float uTime;',

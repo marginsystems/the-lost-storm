@@ -2,7 +2,7 @@ import { isFields } from '../../sim/content/read.ts';
 import type { KeyValueStore } from './backend.ts';
 import type { CharactersApi, CreateResult, DeleteResult, ListResult } from './characters-api.ts';
 import { SAVE_KEY } from './local.ts';
-import { activeSlot, credentialOf, firstSlot, forAccount, hasRoom, initialRoster, needsList, newKey, readRoster, reconcile, replaceSlot, ROSTER, ROSTER_KEY, serializeRoster, sessionOf, slotByKey } from './roster.ts';
+import { activeSlot, credentialOf, firstSlot, forAccount, hasRoom, initialRoster, needsList, newKey, readRoster, reconcile, replaceSlot, ROSTER_KEY, serializeRoster, sessionOf, slotByKey } from './roster.ts';
 import type { Reconciled, Roster, ServerCharacter, ServerRoster, Slot } from './roster.ts';
 import { parseSyncRecord, serializeSyncRecord, SYNC_KEY } from './sync-record.ts';
 import type { SyncRecord } from './sync-record.ts';
@@ -299,8 +299,4 @@ export async function removeCharacter(place: RosterPlace, key: string, api: Char
   if (replaceActive(place, remaining, next, fresh)) return 'removed';
   restore(place, saved);
   return 'offline';
-}
-
-export function rosterRoom(roster: Roster): number {
-  return ROSTER.max - roster.slots.length;
 }

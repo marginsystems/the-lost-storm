@@ -2,6 +2,7 @@ import type { Box3, IUniform, Object3D, WebGLProgramParametersWithUniforms, WebG
 import { BufferGeometry, Color, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { BodyCrust } from '../../sim/content/combat-types.ts';
 import { GLOW_CLOCK } from './surface-glow.ts';
+import { glsl } from './glsl.ts';
 
 export const BODY_CRUST = {
   soft: 0.035,
@@ -26,10 +27,6 @@ export interface CrustUniforms {
 type CrustShader = Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader' | 'uniforms'>;
 
 const CRUST_KEY: string = '-crust';
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
-}
 
 const CRUST_DECLARE: string = ['uniform vec3 uCrustColor;', 'uniform float uCrustCells;', 'uniform float uCrustSeam;', 'uniform float uCrustRim;', 'uniform float uCrustTime;', 'uniform float uCrustSurge;', 'varying vec3 vCrustPos;'].join('\n');
 

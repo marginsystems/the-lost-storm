@@ -8,6 +8,7 @@ import { clampedWet, GROUND_EDGE, WET_GROUND, wetGroundFragment } from './wet-gr
 import type { WetGroundParts } from './wet-ground.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
+import { glsl } from './glsl.ts';
 
 export const FLOOR_MATERIAL = {
   least: 0.004,
@@ -37,10 +38,6 @@ export interface FloorLayout {
 export interface FloorMaterial {
   readonly material: MeshStandardMaterial;
   useArrays(colour: Texture, detail: Texture): void;
-}
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
 function onePixel(r: number, g: number, b: number): DataTexture {

@@ -1,6 +1,7 @@
 import { patchLandscape } from './landscape.ts';
 import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
 import { LIFT_SAMPLER, LIFT_UNIFORMS } from './terrain-lift.ts';
+import { glsl } from './glsl.ts';
 
 export const PROP_SURFACE = {
   blendSharpness: 4,
@@ -51,10 +52,6 @@ export interface PropUniforms {
   readonly uPropGround: IUniform<number>;
   readonly uPropLift: IUniform<number>;
   readonly [name: string]: IUniform<number>;
-}
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
 function clamp01(value: number): number {

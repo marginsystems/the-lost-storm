@@ -4,6 +4,7 @@ import type { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import type { ZoneGrade } from '../../sim/content/ambience-types.ts';
 import { DEFAULT_GRADE } from '../../sim/content/parse-look.ts';
 import { ditheredOutputPass } from './output-dither.ts';
+import { glsl } from './glsl.ts';
 
 export const GRADE = {
   luma: [0.2126, 0.7152, 0.0722],
@@ -22,10 +23,6 @@ export interface GradeUniforms {
   readonly gradeShadow: IUniform<Color>;
   readonly gradeHighlight: IUniform<Color>;
   readonly gradeSplit: IUniform<Vector2>;
-}
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
 function luma(color: Color): number {

@@ -4,6 +4,7 @@ import { areaOf } from '../../sim/world/areas.ts';
 import type { AreaState, World } from '../../sim/world/types.ts';
 import type { BurstOptions } from './particles.ts';
 import { floorUp } from './terrain-lift.ts';
+import { glsl } from './glsl.ts';
 
 export const AURA_RIBBONS = {
   ribbons: 7,
@@ -54,10 +55,6 @@ export const AURA_RIBBONS = {
   onsetLight: 30,
   refreshSurge: 0.85,
 } as const;
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
-}
 
 export const AURA_RIBBON_VERTEX: string = `
 attribute vec2 strip;

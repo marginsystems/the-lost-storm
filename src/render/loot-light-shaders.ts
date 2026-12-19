@@ -1,3 +1,5 @@
+import { glsl } from './glsl.ts';
+
 export const LIGHT_SHAPE = {
   bodySpread: 4.5,
   coreSpread: 30,
@@ -36,10 +38,6 @@ export const LIGHT_SHAPE = {
   boltQuiet: 0.15,
   boltSleeve: 0.16,
 } as const;
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
-}
 
 const S = LIGHT_SHAPE;
 

@@ -1,6 +1,7 @@
 import { patchLandscape } from './landscape.ts';
 import type { MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three';
 import { ShaderChunk } from 'three';
+import { glsl } from './glsl.ts';
 
 export const WET_GROUND = {
   breakScale: 0.11,
@@ -31,10 +32,6 @@ export const GROUND_EDGE = {
   soft: 0.08,
   solid: 0.999,
 } as const;
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
-}
 
 export function clampedWet(wet: number): number {
   return Math.round(Math.min(1, Math.max(0, wet)) * 100) / 100;

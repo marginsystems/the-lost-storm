@@ -8,6 +8,7 @@ import { lookOf, withPropLook } from './prop-surface.ts';
 import type { PropLook, ShaderSource } from './prop-surface.ts';
 import { dressedProp } from './surfaces.ts';
 import type { PropDressing } from './surfaces.ts';
+import { glsl } from './glsl.ts';
 
 export const VOID_GLIMPSE = {
   programKey: 'void-glimpse',
@@ -28,10 +29,6 @@ export const VOID_GLIMPSE = {
 } as const;
 
 const RADIANS: number = Math.PI / 180;
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
-}
 
 export interface GlimpseUniforms {
   readonly [name: string]: IUniform<unknown>;

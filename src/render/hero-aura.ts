@@ -5,6 +5,7 @@ import type { World } from '../../sim/world/types.ts';
 import type { GroundLight } from './ground-light.ts';
 import { createGroundLight } from './ground-light.ts';
 import { floorUp } from './terrain-lift.ts';
+import { glsl } from './glsl.ts';
 
 export const HERO_AURA = {
   radius: 1.5,
@@ -50,10 +51,6 @@ export function auraTarget(world: World): AuraTarget {
 
 export function breath(time: number): number {
   return 1 - HERO_AURA.breathDepth * (0.5 + 0.5 * Math.sin(time * HERO_AURA.breathRate * Math.PI * 2));
-}
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
 const VERTEX: string = `

@@ -72,10 +72,6 @@ const MARGIN: number = 32;
 const RADIUS: Readonly<Record<TreeNodeKind, number>> = { minor: 2.6, notable: 4.5, keystone: 6.4 };
 const FALLBACK_TINT: string = '#f59e3d';
 
-export function formatStatName(stat: StatId): string {
-  return statLabel(stat);
-}
-
 export function formatStatMod(mod: StatMod): string {
   return describeExactMod(mod);
 }

@@ -1,4 +1,5 @@
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { glsl } from './glsl.ts';
 
 export const DITHER = {
   spread: 0.5,
@@ -25,10 +26,6 @@ export function ditherOffset(x: number, y: number): number {
   const a: number = pixelHash(x, y, DITHER.scaleA[0], DITHER.scaleA[1]);
   const b: number = pixelHash(x, y, DITHER.scaleB[0], DITHER.scaleB[1]);
   return ((a + b - 1) * DITHER.spread) / DITHER.levels;
-}
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
 export function ditherChunk(): string {

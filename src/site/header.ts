@@ -332,7 +332,3 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   };
   return mountedSingleton;
 }
-
-export function getMountedHeader(): MountedSiteHeader | null {
-  return mountedSingleton;
-}

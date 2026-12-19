@@ -4,6 +4,7 @@ import type { Content, SurfaceDef, SurfaceGlow, ZoneDef, ZoneFall } from '../../
 import { GLOW_CLOCK, SURFACE_GLOW } from './surface-glow.ts';
 import { surfaceColourMap } from './surfaces.ts';
 import { liftAt } from './terrain-lift.ts';
+import { glsl } from './glsl.ts';
 
 export const LAVA_FALL = {
   columns: 9,
@@ -149,10 +150,6 @@ export function fallMesh(fall: ZoneFall, top: number, bottom: number): FallMesh 
     }
   }
   return { positions, uvs, shares, indices };
-}
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
 export const FALL_VERTEX: string = [

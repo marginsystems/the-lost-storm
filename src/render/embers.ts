@@ -1,5 +1,6 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Vector3 } from 'three';
 import type { IUniform } from 'three';
+import { glsl } from './glsl.ts';
 
 export const EMBERS = {
   most: 180,
@@ -24,10 +25,6 @@ export interface Embers {
 
 export function emberCount(density: number): number {
   return Math.round(Math.min(1, Math.max(0, density)) * EMBERS.most);
-}
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
 const VERTEX: string = `

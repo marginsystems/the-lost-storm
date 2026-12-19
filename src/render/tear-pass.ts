@@ -1,6 +1,7 @@
 import type { IUniform } from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import type { TearLook } from '../glitch/tear-look.ts';
+import { glsl } from './glsl.ts';
 
 export const TEAR_PASS = {
   fastRate: 20,
@@ -29,10 +30,6 @@ export const TEAR_PASS = {
 export interface TearPass {
   readonly pass: ShaderPass;
   show(look: TearLook, time: number): void;
-}
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
 export const TEAR_VERTEX: string = ['varying vec2 vUv;', 'void main() {', '  vUv = uv;', '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', '}'].join('\n');

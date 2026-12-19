@@ -37,6 +37,7 @@ import { compileWhatDraws } from '../three-kit/dry-draw.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
 import type { SteadyShadows } from '../three-kit/steady-shadows.ts';
 import { createSteadyShadows } from '../three-kit/steady-shadows.ts';
+import { glsl } from './glsl.ts';
 
 export const STAGE = {
   exposure: 1.22,
@@ -76,10 +77,6 @@ export const STAGE = {
 export const TONE = {
   shoulder: 0.045,
 } as const;
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
-}
 
 export function toneShader(): string {
   return [

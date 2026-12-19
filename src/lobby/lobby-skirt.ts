@@ -4,6 +4,7 @@ import type { GroundContact } from './lobby-contact.ts';
 import { LOBBY_GROUND } from './lobby-ground.ts';
 import type { Rubble, SetPiece, Skirt } from './lobby-sets.ts';
 import { stepHash } from './lobby-skyline.ts';
+import { glsl } from '../render/glsl.ts';
 
 export const LOBBY_SKIRT = {
   noiseScale: 1.8,
@@ -24,10 +25,6 @@ export type SkirtUniforms = Readonly<Record<string, IUniform>>;
 
 const PLAIN: DataTexture = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, RGBAFormat);
 PLAIN.needsUpdate = true;
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
-}
 
 export function skirtUniforms(skirt: Skirt, ground: SkirtGround, contact: GroundContact): SkirtUniforms {
   return {

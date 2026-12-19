@@ -7,6 +7,7 @@ import type { AreaState, GroundLane, World } from '../../sim/world/types.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import { flareLevel, walled } from './fire-burst.ts';
 import { floorUp } from './terrain-lift.ts';
+import { glsl } from './glsl.ts';
 
 export const CURTAIN = {
   spacing: 0.34,
@@ -90,10 +91,6 @@ const STATIC_FLOATS: number = 9;
 const LIFE_FLOATS: number = 2;
 const QUAD: Float32Array = new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]);
 const QUAD_INDEX: readonly number[] = [0, 1, 2, 2, 1, 3];
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
-}
 
 function glslColour(rgb: readonly [number, number, number]): string {
   return `vec3(${rgb.map(glsl).join(', ')})`;

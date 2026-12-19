@@ -2,6 +2,7 @@ import type { Camera, IUniform, Texture } from 'three';
 import { Color, Matrix4, Vector4 } from 'three';
 import type { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import type { ZoneHaze } from '../../sim/content/ambience-types.ts';
+import { glsl } from './glsl.ts';
 
 export const HAZE = {
   flowX: 0.32,
@@ -35,10 +36,6 @@ export interface Haze {
   follow(x: number, z: number, floor: number): void;
   setFlash(toward: Color, amount: number): void;
   frame(camera: Camera, depth: Texture | null, seconds: number): void;
-}
-
-function glsl(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
 export function hazeChunk(): string {
