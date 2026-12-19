@@ -4,7 +4,7 @@ export const TITLE_GATE = {
   passMs: 600,
   goneClass: 'gone',
   raisedClass: 'raised',
-  paintedSelector: '.gate-half:first-child > i',
+  paintedSelector: '.gate-scene, .gate-leaf',
   stillQuery: '(prefers-reduced-motion: reduce)',
 } as const;
 
