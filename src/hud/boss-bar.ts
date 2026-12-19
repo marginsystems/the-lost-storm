@@ -1,3 +1,4 @@
+import { createReadout } from './monster-readout.ts';
 import type { BossAffinity, BossDef, SkillElement } from '../../sim/content/types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { pickTarget } from '../../sim/world/target.ts';
@@ -41,20 +42,19 @@ function fighting(world: World): MonsterState | null {
 
 export function createBossBar(root: HTMLElement): BossBar {
   const element: HTMLDivElement = el('div', 'hud-boss', root);
-  const name: HTMLDivElement = el('div', 'boss-name', element);
-  const title: HTMLDivElement = el('div', 'boss-title', element);
-  const affinity: HTMLDivElement = el('div', 'boss-affinity', element);
   const track: HTMLDivElement = el('div', 'boss-track', element);
   const chip: HTMLDivElement = el('div', 'boss-chip', track);
   const fill: HTMLDivElement = el('div', 'boss-fill', track);
   const marks: HTMLDivElement = el('div', 'boss-marks', track);
   const pieces: BossPieces = createBossPieces(element);
+  const readout = createReadout(element);
+  const title = el('div', 'boss-title', readout.details);
+  const affinity = el('div', 'boss-affinity', readout.details);
   let shownId: number | null = null;
   let shownRatio: number = -1;
   let visible: boolean = false;
 
   const describe = (monster: MonsterState, boss: BossDef): void => {
-    setText(name, monster.def.name, false);
     const shown: string | null = plateTitle(monster.def.name, boss.title);
     if (shown !== null) setText(title, shown, false);
     setClass(title, 'absent', shown === null);
@@ -72,6 +72,7 @@ export function createBossBar(root: HTMLElement): BossBar {
       const monster: MonsterState | null = fighting(world);
       const boss: BossDef | null = monster?.def.boss ?? null;
       const show: boolean = monster !== null && boss !== null;
+      readout.update(world, show ? monster : null);
       pieces.update(world, show ? monster : null);
       if (show !== visible) {
         visible = show;

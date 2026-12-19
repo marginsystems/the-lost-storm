@@ -24,9 +24,7 @@
 .path-hero, .path-guide {
   text-align: center;
   padding: 17px 12px;
-  border-radius: 6px;
-  background: radial-gradient(ellipse at top, rgba(73, 128, 156, 0.23), transparent 90%), var(--row-bg);
-  border: 1px solid rgba(127, 212, 255, 0.18);
+  background: radial-gradient(ellipse at top, rgba(73, 128, 156, 0.23), transparent 80%);
 }
 
 .path-level {
@@ -64,8 +62,7 @@
 
 .path-blue, .path-red {
   padding: 8px 10px;
-  border-left: 3px solid currentColor;
-  background: var(--row-bg);
+  border-left: 2px solid currentColor;
   color: var(--storm);
   font-size: 13px;
 }
