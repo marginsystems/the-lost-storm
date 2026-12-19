@@ -1,6 +1,9 @@
 import type { Scene } from 'three';
 import { Color } from 'three';
 import type { Content, SkillDef } from '../../sim/content/types.ts';
+import type { MinionState } from '../../sim/world/minion-types.ts';
+import { stepMinions } from '../../sim/world/minions.ts';
+import { heroOf } from '../../sim/hero.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { isSolid } from '../../sim/nav/grid.ts';
 import { sameFloor } from '../../sim/world/floors.ts';
@@ -11,7 +14,6 @@ import type { Effects } from './effects.ts';
 import { createGroundLight, flare, GROUND_LIGHT, spread } from './ground-light.ts';
 import type { GroundLight } from './ground-light.ts';
 import { footfallAt } from './hero-footfall.ts';
-import { MINION_BURSTS } from './minion-bursts.ts';
 import type { ChargeCue } from './other-action.ts';
 import type { BurstOptions, ParticleSystem } from './particles.ts';
 import { floorUp } from './terrain-lift.ts';
@@ -22,6 +24,7 @@ export const OTHER_FX = {
   maxProjectiles: 48,
   maxProjectilesPerPlayer: 12,
   maxAreas: 64,
+  maxMinions: 64,
   maxAreasPerPlayer: 20,
   maxPortals: 16,
   stepEvery: 1.65,
@@ -41,10 +44,10 @@ export const OTHER_FX = {
 } as const;
 
 const PORTAL_COLOR: Color = new Color(0x9b6cff);
-const SUMMON_SPRAY: Omit<BurstOptions, 'x' | 'y' | 'z' | 'count' | 'color' | 'dirX' | 'dirZ' | 'spread'> = { speed: { min: 0.4, max: 1.8 }, lift: { min: 2.5, max: 6 }, life: { min: 0.45, max: 0.9 }, size: { min: 0.18, max: 0.42 }, gravity: 1.2, drag: 1.1, jitter: 0.7 };
 const PORTAL_SPRAY: Omit<BurstOptions, 'x' | 'y' | 'z' | 'count' | 'color' | 'dirX' | 'dirZ' | 'spread'> = { speed: { min: 0.6, max: 2.6 }, lift: { min: 1.6, max: 5 }, life: { min: 0.4, max: 0.85 }, size: { min: 0.18, max: 0.42 }, gravity: -0.6, drag: 1.4, jitter: 0.6 };
 
 export interface OtherFxPose {
+  readonly hero?: string | null;
   readonly x: number;
   readonly z: number;
   readonly facing: number;
@@ -147,6 +150,7 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
   const peers: Map<string, RemotePeer> = new Map<string, RemotePeer>();
   const projectiles: ProjectileState[] = [];
   const areas: AreaState[] = [];
+  let minions: MinionState[] = [];
   const portals: PortalBurst[] = [];
   const colors: Map<string, Color> = new Map<string, Color>();
   let nextActorId: number = OTHER_FX.actorIdBase;
@@ -167,6 +171,7 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
     return {
       ...world,
       heroes: [...world.heroes, ...extraHeroes],
+      minions: minions.length === 0 ? world.minions : [...world.minions, ...minions],
       projectiles: projectiles.length === 0 ? world.projectiles : [...world.projectiles, ...projectiles],
       areas: areas.length === 0 ? world.areas : [...world.areas, ...areas],
     };
@@ -233,10 +238,46 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
     particles.burst({ x, y: OTHER_FX.portalLift, z, count: OTHER_FX.portalMotes, color: PORTAL_COLOR, dirX: 0, dirZ: 1, spread: Math.PI * 2, ...PORTAL_SPRAY });
   };
 
-  const spawnSummon = (skill: SkillDef, x: number, z: number): void => {
-    const minionHex: string | undefined = skill.delivery.type === 'summon' ? content.minions.get(skill.delivery.minion)?.look.color : undefined;
-    const color: Color = colorOf(minionHex ?? skill.vfx.color);
-    particles.burst({ x, y: MINION_BURSTS.riseHeight, z, count: MINION_BURSTS.riseCount, color, dirX: 0, dirZ: 1, spread: Math.PI * 2, ...SUMMON_SPRAY });
+  const fadeSummon = (figure: MinionState, world: World): void => {
+    if (figure.timeLeft <= 0) return;
+    figure.timeLeft = 0;
+    dispatch([{ type: 'minion_fade', minionId: figure.id, calledBy: figure.calledBy, pos: figure.pos }], world);
+  };
+
+  const spawnSummon = (owner: PlayerState, fx: Extract<HideoutFxPayload, { kind: 'summon' }>, world: World): void => {
+    const delivery = content.skills.get(fx.skill)?.delivery;
+    if (delivery?.type !== 'summon') return;
+    const def = content.minions.get(delivery.minion);
+    const attack: SkillDef | undefined = def === undefined ? undefined : content.skills.get(def.attack);
+    if (def === undefined || attack === undefined) return;
+    const active: MinionState[] = minions.filter((m: MinionState): boolean => m.ownerId === owner.id && m.def === def && m.timeLeft > 0);
+    const replaced: MinionState | undefined = active.find((m: MinionState): boolean => m.slot === fx.slot) ?? (active.length >= delivery.limit ? active[0] : undefined);
+    if (replaced !== undefined) fadeSummon(replaced, world);
+    let slot: number = 0;
+    while (active.some((m: MinionState): boolean => m.timeLeft > 0 && m.slot === slot)) slot += 1;
+    if (minions.length >= OTHER_FX.maxMinions) {
+      const index: number = Math.max(0, minions.findIndex((m: MinionState): boolean => m.timeLeft <= 0));
+      const oldest: MinionState | undefined = minions[index];
+      if (oldest !== undefined) fadeSummon(oldest, world);
+      minions.splice(index, 1);
+    }
+    const lifetime: number = fx.lifetime ?? delivery.lifetime;
+    const pos: Vec2 = { x: fx.x, z: fx.z };
+    nextEntityId -= 1;
+    minions.push({
+      id: nextEntityId, ownerId: owner.id, def, attack, calledBy: fx.skill, slot: fx.slot ?? slot,
+      lifetime, timeLeft: lifetime, age: 0, pos, facing: owner.facing, moving: false,
+      cooldown: def.rise, strikeLeft: 0, targetId: null,
+    });
+    dispatch([{ type: 'minion_rise', minionId: nextEntityId, pos }], world);
+  };
+
+  const stepSummons = (dt: number, world: World): void => {
+    if (minions.length === 0) return;
+    const view: World = { ...world, heroes: Array.from(peers.values(), (peer: RemotePeer): PlayerState => peer.actor), minions, minionBrain: null, monsters: [], events: [] };
+    stepMinions(view, dt, (): number => 0);
+    minions = view.minions;
+    dispatch(view.events, world);
   };
 
   const stepProjectiles = (dt: number, world: World): void => {
@@ -371,6 +412,7 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
   return {
     syncPose(id: string, pose: OtherFxPose, world: World): PlayerState {
       const peer: RemotePeer = ensurePeer(id, pose, world);
+      peer.actor.hero = heroOf(content, pose.hero ?? null).id;
       peer.actor.pos.x = pose.x;
       peer.actor.pos.z = pose.z;
       peer.actor.facing = pose.facing;
@@ -484,8 +526,7 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
           return;
         }
         case 'summon': {
-          const skill: SkillDef | undefined = content.skills.get(fx.skill);
-          if (skill !== undefined) spawnSummon(skill, fx.x, fx.z);
+          spawnSummon(peer.actor, fx, world);
           return;
         }
         case 'flask':
@@ -500,6 +541,7 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
       }
     },
     step(dt: number, world: World): void {
+      stepSummons(dt, world);
       stepProjectiles(dt, world);
       stepAreas(dt, world);
       stepPortals(dt);
@@ -516,12 +558,17 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
         if (areas[index]?.ownerId === ownerId) removeAreaAt(index, world);
       }
       if (world !== null) dispatch([{ type: 'skill_interrupt', actorId: ownerId }], world);
+      if (world !== null) {
+        for (const figure of minions) if (figure.ownerId === ownerId) fadeSummon(figure, world);
+      }
+      minions = minions.filter((m: MinionState): boolean => m.ownerId !== ownerId);
       peers.delete(id);
     },
     clear(world: World | null): void {
       for (let index: number = projectiles.length - 1; index >= 0; index -= 1) removeProjectileAt(index, false, world);
       for (let index: number = areas.length - 1; index >= 0; index -= 1) removeAreaAt(index, world);
       for (const portal of portals.splice(0, portals.length)) portal.ring.dispose();
+      minions = [];
       peers.clear();
     },
     fxWorld: viewOf,

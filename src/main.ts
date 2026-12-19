@@ -547,7 +547,8 @@ async function start(): Promise<void> {
     if (!presentNow) lifePlayback.stopGate();
     if (presentNow) {
       const simDt: number = gate.step ? worldDt : 0;
-      actors.sync(simDt, world, input.hoveredId);
+      const fxWorld: World = hideout?.fxWorld(world) ?? world;
+      actors.sync(simDt, world, input.hoveredId, fxWorld);
       loot.sync(world, hideout?.drops());
       opening.update();
       stage.setOpeningEdgeAntialias(opening.wakeMist);
@@ -557,7 +558,7 @@ async function start(): Promise<void> {
       camera.update(dt, aim.x, aim.z, standLift(world.zone, world.content.props, aim.x, aim.z), aim !== world.player.pos ? 'framing' : cutAim ? 'step' : 'motion', horizons(world.zone).length > 0);
       duelWatch?.show();
       rivalPlay?.show(!transition.blocking);
-      effects.update(worldDt, hideout?.fxWorld(world) ?? world);
+      effects.update(worldDt, fxWorld);
       ward.update(dt, world);
       stage.follow(aim.x, aim.z, world.zone.floorHeight + standLift(world.zone, world.content.props, aim.x, aim.z), dt);
       setCutawayCompany(cutawayCompany({ x: world.player.pos.x, z: world.player.pos.z, floor: 0 }, world.monsters, (x: number, z: number): number => world.zone.floorHeight + standLift(world.zone, world.content.props, x, z)));

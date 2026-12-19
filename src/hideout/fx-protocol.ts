@@ -71,7 +71,7 @@ export type HideoutFxPayload =
   | { readonly kind: 'chain'; readonly skill: string; readonly fromX: number; readonly fromZ: number; readonly toX: number; readonly toZ: number }
   | { readonly kind: 'projectile'; readonly skill: string; readonly fromX: number; readonly fromZ: number; readonly dirX: number; readonly dirZ: number; readonly range: number; readonly speed: number; readonly echo?: true }
   | { readonly kind: 'area'; readonly skill: string; readonly x: number; readonly z: number; readonly dirX: number; readonly dirZ: number; readonly reach: number; readonly duration: number; readonly radiusScale?: number }
-  | { readonly kind: 'summon'; readonly skill: string; readonly x: number; readonly z: number }
+  | { readonly kind: 'summon'; readonly skill: string; readonly lifetime?: number; readonly slot?: number; readonly x: number; readonly z: number }
   | { readonly kind: 'flask'; readonly resource: HideoutFxResource; readonly x: number; readonly z: number }
   | { readonly kind: 'level_up'; readonly x: number; readonly z: number }
   | { readonly kind: 'portal'; readonly x: number; readonly z: number };
@@ -215,7 +215,10 @@ export function readHideoutFxPayload(value: unknown): HideoutFxPayload | null {
       const skill: string | null = shortText(value['skill'], HIDEOUT_FX_LIMITS.skillChars);
       const x: number | null = finite(value['x'], HIDEOUT_FX_LIMITS.coordinate);
       const z: number | null = finite(value['z'], HIDEOUT_FX_LIMITS.coordinate);
-      return skill === null || x === null || z === null ? null : { kind: 'summon', skill, x, z };
+      const lifetime: number | null | undefined = value['lifetime'] === undefined ? undefined : bounded(value['lifetime'], HIDEOUT_FX_LIMITS.minDuration, HIDEOUT_FX_LIMITS.maxDuration);
+      const slot: number | null | undefined = value['slot'] === undefined ? undefined : bounded(value['slot'], 0, 31);
+      if (skill === null || x === null || z === null || lifetime === null || slot === null || (slot !== undefined && !Number.isInteger(slot))) return null;
+      return { kind: 'summon', skill, x, z, ...(lifetime === undefined ? {} : { lifetime }), ...(slot === undefined ? {} : { slot }) };
     }
     case 'flask': {
       const resource: unknown = value['resource'];
@@ -316,7 +319,7 @@ function roundedPayload(fx: HideoutFxPayload): HideoutFxPayload {
         ...(fx.radiusScale === undefined ? {} : { radiusScale: clampedRounded(fx.radiusScale, HIDEOUT_FX_LIMITS.minScale, HIDEOUT_FX_LIMITS.maxScale) }),
       };
     case 'summon':
-      return { kind: 'summon', skill: fx.skill, x: clampedRounded(fx.x, -coord, coord), z: clampedRounded(fx.z, -coord, coord) };
+      return { ...fx, x: clampedRounded(fx.x, -coord, coord), z: clampedRounded(fx.z, -coord, coord) };
     case 'flask':
       return { kind: 'flask', resource: fx.resource, x: clampedRounded(fx.x, -coord, coord), z: clampedRounded(fx.z, -coord, coord) };
     case 'level_up':

@@ -525,7 +525,7 @@ export function createOthers(options: OthersOptions): Others {
         const pose: TrackPose = acted?.action !== null && acted !== null ? tracked : gesture(other, other.track.head, dt, tracked);
         const remoteHero: PlayerState | null =
           world !== undefined && options.fx !== undefined && acted !== null && other.here
-            ? options.fx.syncPose(other.id, { x: pose.x, z: pose.z, facing: acted.facing, moving: pose.moving, speed: pose.speed, action: acted.action, charging: acted.charging }, world)
+            ? options.fx.syncPose(other.id, { hero: other.hero, x: pose.x, z: pose.z, facing: acted.facing, moving: pose.moving, speed: pose.speed, action: acted.action, charging: acted.charging }, world)
             : null;
         if (world !== undefined && options.fx !== undefined && acted !== null && other.here) {
           for (const fx of acted.due) options.fx.apply(other.id, fx, world);

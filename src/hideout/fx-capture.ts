@@ -134,7 +134,7 @@ export function captureHideoutFx(world: World, events: readonly WorldEvent[], st
     } else if (event.type === 'minion_rise') {
       const minion = world.minions.find((candidate): boolean => candidate.id === event.minionId);
       if (minion !== undefined && minion.ownerId === player.id) {
-        out.push({ kind: 'summon', skill: minion.calledBy, x: event.pos.x, z: event.pos.z });
+        out.push({ kind: 'summon', skill: minion.calledBy, lifetime: minion.lifetime, slot: minion.slot, x: event.pos.x, z: event.pos.z });
       }
     } else if (event.type === 'flask_used') {
       out.push({ kind: 'flask', resource: event.resource, x: event.pos.x, z: event.pos.z });

@@ -88,7 +88,7 @@ interface LeavingEcho {
 }
 
 export interface Actors {
-  sync(dt: number, world: World, hoveredId: number | null): void;
+  sync(dt: number, world: World, hoveredId: number | null, fxWorld?: World): void;
   handle(events: readonly WorldEvent[], world: World): void;
   refreshWear(world: World): void;
   heightOf(actorId: number): number;
@@ -391,7 +391,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     headRiseOf(actorId: number, dt: number): number {
       return viewOf(actorId)?.headRise(dt) ?? ACTORS.defaultHeight;
     },
-    sync(dt: number, current: World, hoveredId: number | null): void {
+    sync(dt: number, current: World, hoveredId: number | null, fxWorld: World = current): void {
       if (sparesDue !== null) {
         buildSpares(sparesDue, spareRound);
         sparesDue = null;
@@ -406,7 +406,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       const draw = (view: ActorView, x: number, floor: number, z: number): void => {
         setOffView(view.rig.root, !drawnBy(sight, x, floor, z, view.height));
       };
-      minionViews.sync(dt, current, { floorAt, seen, draw });
+      minionViews.sync(dt, fxWorld, { floorAt, seen, draw });
       standChosen(current);
       countLook.update(dt, current);
       presenceLook.update(dt, current);

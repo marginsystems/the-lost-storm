@@ -83,14 +83,47 @@ void test('other-fx exposes remote entities via shallow fxWorld without mutating
   fx.apply('p1', { kind: 'summon', skill: 'call_shades', x: start.x, z: start.z }, world);
   fx.apply('p1', { kind: 'portal', x: start.x, z: start.z }, world);
   assert.equal(fx.stats().portals, 1);
-  assert.ok(bursts.length >= 2);
+  assert.ok(bursts.length >= 1);
+  assert.ok(seen.some((event: WorldEvent): boolean => event.type === 'minion_rise'));
+  assert.equal(world.minions.length, 0);
+  assert.equal(fx.fxWorld(world).minions.length, 1);
   assert.equal(scene.children.length, 1);
 
   fx.forget('p1', world);
+  assert.equal(seen.filter((e: WorldEvent): boolean => e.type === 'minion_fade').length, 1);
   assert.equal(fx.stats().actors, 0);
+  assert.equal(fx.fxWorld(world).minions.length, 0);
   assert.equal(fx.stats().areas, 0);
 
   fx.step(OTHER_FX.portalDuration + 0.1, world);
   assert.equal(fx.stats().portals, 0);
   assert.equal(scene.children.length, 0);
+});
+
+void test('remote shades and echoes use the caster rig, slots and lifetimes in the render view alone', (): void => {
+  const world: World = hideoutWorld();
+  const seen: WorldEvent[] = [];
+  const fx = createOtherFx({
+    scene: new Scene(), content: CONTENT, particles: fakeParticles().system,
+    effects: { handle(events: readonly WorldEvent[]): void { seen.push(...events); } },
+  });
+  const { x, z } = world.player.pos;
+  const hero: string = world.player.hero === 'woman' ? 'man' : 'woman';
+  const owner = fx.syncPose('peer', { x, z, hero, facing: 0, moving: false, speed: 0, action: null, charging: null }, world);
+  assert.equal(owner.hero, hero);
+  for (const skill of ['call_shades', 'echo_company']) {
+    fx.apply('peer', { kind: 'summon', skill, x, z, lifetime: 11.7, slot: 2 }, world);
+    const figure = fx.fxWorld(world).minions[0];
+    assert.ok(figure !== undefined);
+    assert.equal(figure.ownerId, owner.id);
+    assert.equal(figure.slot, 2);
+    assert.equal(figure.lifetime, 11.7);
+    fx.step(1, world);
+    assert.ok(figure.moving);
+    fx.step(11, world);
+    assert.ok(seen.some((e: WorldEvent): boolean => e.type === 'minion_fade' && e.minionId === figure.id));
+    fx.step(1, world);
+    assert.equal(fx.fxWorld(world).minions.length, 0);
+    assert.equal(world.minions.length, 0);
+  }
 });
