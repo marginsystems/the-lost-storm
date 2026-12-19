@@ -49,7 +49,7 @@ function readAffix(content: Content, value: unknown): RolledAffix | null {
   if (!isFields(value)) return null;
   const affix: unknown = value['affix'];
   const rolled: unknown = value['value'];
-  return typeof affix === 'string' && content.affixes.has(affix) && typeof rolled === 'number' && Number.isFinite(rolled) ? { affix, value: rolled } : null;
+  return typeof affix === 'string' && content.affixes.has(affix) && typeof rolled === 'number' && Number.isFinite(rolled) ? { affix, value: rolled, ...(value['slotVersion'] === 1 ? { slotVersion: 1 } : {}) } : null;
 }
 
 function readSlot(value: unknown): ItemSlot | null {

@@ -1,6 +1,6 @@
 import { ITEM_SLOTS } from '../../sim/content/types.ts';
 import type { Content, ItemBaseDef, ItemSlot, RarityDef } from '../../sim/content/types.ts';
-import { itemName, rarityOf, slotName } from '../../sim/items.ts';
+import { itemName, legacyRare, rarityOf, slotName } from '../../sim/items.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
 import type { DropdownChoice } from '../hud/dropdown.ts';
 import { svg } from '../hud/svg.ts';
@@ -165,6 +165,7 @@ export function market(root: HTMLElement, content: Content): void {
     if (item.unidentified === true) body.append(node('p', 'Identify it in game to see its stats.'));
     else {
       body.append(node('p', implicitText(content, item), 'stats'));
+      if (base.slot !== null && legacyRare(item, base.slot)) body.append(node('small', 'Legacy base stats · New rares use shared slot stats.'));
       if (base.power !== null) body.append(node('p', base.power.text, 'power'));
       if (item.affixes.length > 0) body.append(rolled(content, base, item));
       body.append(marketFor(base.id));

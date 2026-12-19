@@ -19,7 +19,7 @@ function readAffix(content: Content, value: unknown): RolledAffix | null {
   const affix: unknown = value['affix'];
   const rolled: unknown = value['value'];
   if (typeof affix !== 'string' || !content.affixes.has(affix) || typeof rolled !== 'number' || !Number.isFinite(rolled)) return null;
-  return { affix, value: rolled };
+  return { affix, value: rolled, ...(value['slotVersion'] === 1 ? { slotVersion: 1 } : {}) };
 }
 
 export function readLedgerItem(content: Content, value: unknown): LedgerItem | null {

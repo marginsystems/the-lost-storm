@@ -58,8 +58,8 @@ export function identity(content: Content, base: ItemBaseDef, item: ItemInstance
   return heading;
 }
 
-export function implicitText(content: Content, item: ItemInstance): string {
-  return itemLines(content, item).filter((line): boolean => line.source === 'implicit').map((line): string => line.text).join(' · ');
+export function implicitText(content: Content, item: ItemInstance, preview: boolean = false): string {
+  return itemLines(content, item, preview).filter((line): boolean => line.source === 'implicit').map((line): string => line.text).join(' · ');
 }
 
 export function summaryText(content: Content, item: ItemInstance): string {
@@ -111,6 +111,7 @@ export function possible(content: Content, base: ItemBaseDef, item: ItemInstance
     }
     body.append(node('h3', `Rolls ${count} of these`), table);
   }
+  if (rarity.id === 'rare') body.append(link('Shared slot stats and roll limits →', '/guide/items/#rare-' + base.slot));
   const places: string[] = content.leans.filter((lean): boolean => content.leaning && leanedWeight(content, base, lean) > base.dropWeight).map((lean): string => lean.name);
   if (base.dropWeight === 0) body.append(node('p', 'Does not drop at random.'));
   else if (places.length > 0) body.append(node('p', `Drops more in ${places.join(', ')}.`));

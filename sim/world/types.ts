@@ -40,6 +40,7 @@ export type { AdvanceCommand, AllocateCommand, ChooseChangeCommand, Command, Dro
 export type { HazardState, MomentFigure, NpcState, ProjectileState, QueuedShot };
 
 export interface RolledAffix {
+  readonly slotVersion?: 1;
   readonly affix: string;
   readonly value: number;
 }

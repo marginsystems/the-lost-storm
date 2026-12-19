@@ -1,3 +1,4 @@
+import type { SlotLine } from './item-types.ts';
 import { CRESTS } from './regalia.ts';
 import { dressing, prop } from './parse-props.ts';
 import { markerLibrary } from './parse-markers.ts';
@@ -40,7 +41,7 @@ import { xpAfter, xpFurther } from './parse-xp.ts';
 import { boonProblems, playerBoons } from './parse-boons.ts';
 import { byId, choice, choiceList, colour, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
 import type { ActDef, ArmourScale, AttachmentDef, BossPhase, BossSkill, ChartDef, ComboStep, Condition, Content, Delivery, FirstDropDef, HeroDef, ItemScaling, ItemSlot, LineDef, MapPlace, MonsterBehaviour, MonsterDef, NpcDef, ObjectiveDef, ObjectiveGift, PlayerDef, PropDef, RarityDef, ResistanceRules, RestraintMark, RigClips, RigDef, SkillBinding, SkillCap, SkillCombo, SkillDef, SkillTreeNodeDef, StatBlock, StatCap, TalkDef, WearAccent, WearMark, WearableDef, WearRegion, XpAfter, XpGap, ZoneDuel, ZoneExit, ZoneReturn } from './types.ts';
-import { BODY_MATERIALS, MANA_SHOWS, NAME_STYLES, SKILL_CATEGORIES, SKILL_MOD_FIELDS, STAT_IDS, WEAR_REGIONS } from './types.ts';
+import { ITEM_SLOTS, BODY_MATERIALS, MANA_SHOWS, NAME_STYLES, SKILL_CATEGORIES, SKILL_MOD_FIELDS, STAT_IDS, WEAR_REGIONS } from './types.ts';
 
 export interface RawContent {
   readonly skills: unknown;
@@ -385,7 +386,20 @@ function xpGap(value: unknown, where: string): XpGap {
 function itemScaling(source: Fields): ItemScaling {
   const implicitRatioMax: number = positive(source, 'implicitRatioMax', 'items.scaling');
   if (implicitRatioMax < 1) throw new ContentError('items.scaling.implicitRatioMax', 'expected at least 1');
-  return { implicitPerLevel: nonNegative(source, 'implicitPerLevel', 'items.scaling'), implicitRatioMax };
+  const middleLevel: number = positive(source, 'middleLevel', 'items.scaling');
+  const raw: Fields = fields(source['slots'], 'items.scaling.slots');
+  const slots: Map<ItemSlot, readonly SlotLine[]> = new Map();
+  for (const slot of ITEM_SLOTS) {
+    slots.set(slot, each(raw[slot], slot, (value: unknown, where: string): SlotLine => {
+      const entry: Fields = fields(value, where);
+      const start: number = nonNegative(entry, 'start', where);
+      const mid: number = nonNegative(entry, 'mid', where);
+      const end: number = nonNegative(entry, 'end', where);
+      if (start > mid || mid > end) throw new ContentError(where, 'slot stats must grow with level');
+      return { stat: choice(entry, 'stat', STAT_IDS, where), start, mid, end };
+    }));
+  }
+  return { middleLevel, slots, implicitPerLevel: nonNegative(source, 'implicitPerLevel', 'items.scaling'), implicitRatioMax };
 }
 
 export function parseContent(raw: RawContent): Content {

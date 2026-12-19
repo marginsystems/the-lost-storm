@@ -27,10 +27,10 @@ const swiftNodes: string[] = ['riptide', 'maelstrom_still_centre', 'maelstrom_sp
 const armoured: Equipment = {
   ...emptyEquipment(),
   weapon: millwheel,
-  head: item(4, 'visored_bascinet', 'rare', 44, [{ affix: 'bastioned', value: 100 }, { affix: 'mending', value: 7 }]),
+  head: item(4, 'visored_bascinet', 'rare', 44, [{ affix: 'bastioned', value: 100 }, { affix: 'grounded', value: 0.3 }]),
   chest: item(5, 'citadel_plate', 'rare', 44, [{ affix: 'thriving', value: 0.14 }, { affix: 'hearthwarm', value: 0.25 }, { affix: 'bastioned', value: 150 }]),
   hands: item(6, 'grinders_bracers', 'stormtouched', 33, [{ affix: 'ruinous', value: 0.19 }, { affix: 'swift', value: 0.1 }, { affix: 'sturdy', value: 0.23 }]),
-  legs: item(7, 'gyre_stitched_breeches', 'stormtouched', 44, [{ affix: 'grounded', value: 0.12 }, { affix: 'mending', value: 4.8 }, { affix: 'sturdy', value: 0.23 }]),
+  legs: item(7, 'gyre_stitched_breeches', 'stormtouched', 44, [{ affix: 'grounded', value: 0.12 }, { affix: 'fleet', value: 0.21 }, { affix: 'sturdy', value: 0.23 }]),
   feet: stalwart,
   charm: item(8, 'thunderstone_charm', 'rare', 40, [{ affix: 'cruel', value: 0.29 }, { affix: 'hale', value: 60 }]),
 };
@@ -51,12 +51,12 @@ function reading(stats: Partial<StatBlock>, raw: Partial<StatBlock>): StatReadin
   return { held: { ...base, ...stats }, raw: { ...base, ...stats, ...raw } };
 }
 
-void test('the owner pair: the Bastioned boots roll the lines the owner saw against the Stalwart pair', (): void => {
-  assert.deepEqual(texts(stalwart), ['+79 Maximum Life', '+67 Armour', '+20% Movement Speed', '+108 Maximum Life', '+79 Armour', '+25% Frost Resistance']);
-  assert.deepEqual(texts(bastioned), ['+108 Maximum Life', '+93 Armour', '+21% Movement Speed', '+105 Armour', '+32% Storm Resistance', '+29% Frost Resistance', '+8% Movement Speed']);
+void test('the owner pair: the Bastioned boots keep their saved rolls against the Stalwart pair', (): void => {
+  assert.deepEqual(texts(stalwart), ['+84 Maximum Life', '+104 Armour', '+4 Maximum Mana', '+108 Maximum Life', '+79 Armour', '+25% Frost Resistance']);
+  assert.deepEqual(texts(bastioned), ['+138 Maximum Life', '+171 Armour', '+6 Maximum Mana', '+105 Armour', '+32% Storm Resistance', '+29% Frost Resistance', '+8% Movement Speed']);
 });
 
-void test('the owner pair on a heavily armoured hero: the armour still counts and only speed is named as capped', (): void => {
+void test('the owner pair on a heavily armoured hero: armour still counts while both resistances and movement speed are capped', (): void => {
   const subject: VerdictSubject = { level: LEVEL, equipped: armoured, allocated: swiftNodes, bar, changes: {} };
   const stats: StatBlock = computeStats(content, LEVEL, armoured, swiftNodes);
   const raw: StatBlock = uncappedStats(content, LEVEL, armoured, swiftNodes);
@@ -67,8 +67,8 @@ void test('the owner pair on a heavily armoured hero: the armour still counts an
   const verdict: Verdict = verdictOf(subject);
   assert.equal(verdict.kind, 'same');
   assert.deepEqual(verdict.maxed, ['moveSpeed']);
-  assert.deepEqual(verdictParts(verdict), ['+2% toughness against storm and frost']);
-  assert.equal(verdictNote(verdict), 'Storm and frost hit hardest here · Movement speed already capped');
+  assert.deepEqual(verdictParts(verdict), ['−1% toughness']);
+  assert.equal(verdictNote(verdict), 'Storm and frost resistance already capped · Movement speed already capped');
 });
 
 void test('the owner pair on a hero below every cap reads as an upgrade', (): void => {

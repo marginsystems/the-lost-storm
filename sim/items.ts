@@ -76,11 +76,35 @@ function implicitOf(content: Content, item: ItemInstance): readonly StatMod[] {
   return [...strongest.values()];
 }
 
-function implicitMods(content: Content, item: ItemInstance): StatMod[] {
-  const steps: number = item.level - 1;
+export function slotMods(content: Content, slot: ItemSlot, level: number): StatMod[] {
+  const middle: number = content.itemScaling.middleLevel;
+  const max: number = content.player.xp.maxLevel;
+  return (content.itemScaling.slots.get(slot) ?? []).map((line): StatMod => {
+    const value: number = level <= middle
+      ? line.start + (line.mid - line.start) * (level - 1) / (middle - 1)
+      : line.mid + (line.end - line.mid) * (Math.min(max, level) - middle) / (max - middle);
+    return { stat: line.stat, op: 'add', value: roundStat(line.stat, 'add', value) };
+  }).filter((mod): boolean => mod.value > 0);
+}
+
+export function legacyRare(item: ItemInstance, slot: ItemSlot): boolean {
+  return (slot === 'weapon' || slot === 'charm') && item.rarity === 'rare' && !item.affixes.some((line): boolean => line.slotVersion === 1);
+}
+
+function implicitMods(content: Content, item: ItemInstance, preview: boolean = false): StatMod[] {
+  const base: ItemBaseDef | null = baseOf(content, item);
+  if (base !== null && base.slot !== null && base.power === null) {
+    const armour: boolean = base.slot !== 'weapon' && base.slot !== 'charm';
+    if (armour || (item.rarity === 'rare' && (preview || !legacyRare(item, base.slot)))) return slotMods(content, base.slot, item.level);
+  }
+  return scaledBaseMods(content, implicitOf(content, item), item.level);
+}
+
+export function scaledBaseMods(content: Content, mods: readonly StatMod[], level: number): StatMod[] {
+  const steps: number = level - 1;
   const flatFactor: number = 1 + content.itemScaling.implicitPerLevel * steps;
   const ratioFactor: number = ratioImplicitFactor(content, steps);
-  return implicitOf(content, item).map((mod: StatMod): StatMod => ({
+  return mods.map((mod: StatMod): StatMod => ({
     stat: mod.stat,
     op: mod.op,
     value: roundStat(mod.stat, mod.op, mod.value * (isRatio(mod.stat, mod.op) ? ratioFactor : flatFactor)),
@@ -142,10 +166,10 @@ export function itemName(content: Content, item: ItemInstance): string {
   return top === undefined || (def?.power ?? null) !== null ? base : t('{prefix} {base}', { prefix: top.label, base });
 }
 
-export function itemLines(content: Content, item: ItemInstance): ItemLine[] {
+export function itemLines(content: Content, item: ItemInstance, preview: boolean = false): ItemLine[] {
   const lines: ItemLine[] = [];
   if (isUnidentified(item)) return lines;
-  const implicit: StatMod[] = implicitMods(content, item);
+  const implicit: StatMod[] = implicitMods(content, item, preview);
   const min: StatMod | undefined = implicit.find((mod: StatMod): boolean => mod.stat === 'damageMin' && mod.op === 'add');
   const max: StatMod | undefined = implicit.find((mod: StatMod): boolean => mod.stat === 'damageMax' && mod.op === 'add');
   if (min !== undefined && max !== undefined) lines.push({ text: t('{min}–{max} Damage', { min: min.value, max: max.value }), source: 'implicit' });
@@ -171,8 +195,19 @@ export function affixValue(affix: AffixDef, level: number, strength: number, raw
   return roundStat(affix.stat, affix.op, raw * scale);
 }
 
-function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: RarityDef, level: number, strength: number = 1, signature?: ItemStat): RolledAffix[] {
-  const pool: AffixDef[] = base.slot === null ? [] : unlockedAffixes(content, base.slot, level);
+export function rollPool(content: Content, slot: ItemSlot, rarity: RarityDef, level: number): AffixDef[] {
+  const available: AffixDef[] = unlockedAffixes(content, slot, level);
+  if (rarity.id !== 'rare') return available;
+  return available.filter((line): boolean => {
+    if (line.stat === 'moveSpeed') return slot === 'feet';
+    if (line.stat === 'attackSpeed') return slot === 'hands' || slot === 'charm';
+    return true;
+  });
+}
+
+function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: RarityDef, level: number, strength: number = 1, signature?: ItemStat, restore: boolean = false): RolledAffix[] {
+  const pool: AffixDef[] = base.slot === null ? [] : restore ? unlockedAffixes(content, base.slot, level) : rollPool(content, base.slot, rarity, level);
+  const versioned: boolean = !restore && rarity.id === 'rare' && (base.slot === 'weapon' || base.slot === 'charm');
   const wanted: number = rng.int(rarity.affixMin, rarity.affixMax);
   const rolled: RolledAffix[] = [];
   while (rolled.length < wanted && pool.length > 0) {
@@ -180,7 +215,7 @@ function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: Rari
     const index: number = forced < 0 ? rng.int(0, pool.length - 1) : forced;
     const affix: AffixDef | undefined = pool[index];
     if (affix === undefined) break;
-    rolled.push({ affix: affix.id, value: affixValue(affix, level, strength, rng.range(affix.min, affix.max)) });
+    rolled.push({ ...(versioned ? { slotVersion: 1 } : {}), affix: affix.id, value: affixValue(affix, level, strength, rng.range(affix.min, affix.max)) });
     for (let at: number = pool.length - 1; at >= 0; at -= 1) {
       if (pool[at]?.stat === affix.stat) pool.splice(at, 1);
     }
@@ -264,7 +299,8 @@ export function generateAtLeast(content: Content, rng: Rng, uid: number, level: 
   return rarity === null ? null : generateItem(content, rng, uid, level, forcedBase, rarity.id, zone, boost, legendaryWeight);
 }
 
-export function generateItem(content: Content, rng: Rng, uid: number, level: number, forcedBase: string | null, forcedRarity: string | null, zone: string | null = null, boost: number = 1, legendaryWeight: number = 1, origin: 'drop' | 'restore' = 'drop'): ItemInstance | null {
+export function generateItem(content: Content, rng: Rng, uid: number, requestedLevel: number, forcedBase: string | null, forcedRarity: string | null, zone: string | null = null, boost: number = 1, legendaryWeight: number = 1, origin: 'drop' | 'restore' = 'drop'): ItemInstance | null {
+  const level: number = origin === 'restore' ? requestedLevel : Math.min(requestedLevel, content.player.xp.maxLevel);
   const lean: DropLean | null = leanFor(content, zone, boost);
   const pickedBase: ItemBaseDef | null = pickBase(content, rng, [...content.itemBases.values()].filter(droppable(level, false)), lean);
   const base: ItemBaseDef | null = forcedBase === null ? pickedBase : (content.itemBases.get(forcedBase) ?? null);
@@ -272,7 +308,7 @@ export function generateItem(content: Content, rng: Rng, uid: number, level: num
   if (base === null || rarity === null) return null;
   const pick: Pick | null = settle(content, rng, level, base, rarity, forcedBase !== null, lean);
   if (pick === null) return null;
-  return { uid, base: pick.base.id, rarity: pick.rarity.id, level, affixes: rollAffixes(content, rng, pick.base, pick.rarity, level, origin === 'restore' ? 1 : pick.rarity.rollScale ?? 1), ledger: null };
+  return { uid, base: pick.base.id, rarity: pick.rarity.id, level, affixes: rollAffixes(content, rng, pick.base, pick.rarity, level, origin === 'restore' ? 1 : pick.rarity.rollScale ?? 1, undefined, origin === 'restore'), ledger: null };
 }
 
 export function forgeTarget(content: Content, zone: string, number: number): ForgeTarget | null {
@@ -285,7 +321,8 @@ export function forgeSignature(content: Content, clear: ForgeClear): boolean {
   return clear.number % content.runTable.forge.guarantee === 0 || (clear.total > 0 && clear.standing === clear.total);
 }
 
-function forgeItem(content: Content, rng: Rng, uid: number, level: number, clear: ForgeClear): ItemInstance | null {
+function forgeItem(content: Content, rng: Rng, uid: number, requestedLevel: number, clear: ForgeClear): ItemInstance | null {
+  const level: number = Math.min(requestedLevel, content.player.xp.maxLevel);
   const target: ForgeTarget | null = forgeTarget(content, clear.zone, clear.number);
   const rarity: RarityDef | undefined = content.rarities.find((entry: RarityDef): boolean => entry.id === content.runTable.forge.rarity);
   if (target === null || rarity === undefined) return null;

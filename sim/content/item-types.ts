@@ -168,7 +168,16 @@ export interface AffixDef {
   readonly minLevel: number;
 }
 
+export interface SlotLine {
+  readonly stat: StatId;
+  readonly start: number;
+  readonly mid: number;
+  readonly end: number;
+}
+
 export interface ItemScaling {
+  readonly middleLevel: number;
+  readonly slots: ReadonlyMap<ItemSlot, readonly SlotLine[]>;
   readonly implicitPerLevel: number;
   readonly implicitRatioMax: number;
 }

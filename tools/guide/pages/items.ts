@@ -1,3 +1,4 @@
+import { rareGear } from './rare-gear.ts';
 import { LADDER } from '../../../sim/world/run-state.ts';
 import type { AffixDef, DropLean, MonsterDef, FamilyDef, ItemBaseDef, ItemSlot, RarityDef, SkillDef, StatId, WeaponGroup, ZoneDef } from '../../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../../sim/content/types.ts';
@@ -154,12 +155,13 @@ export function itemsPage(data: GuideData): PageBody {
     lede: 'What you can wear, how rare things are, and what every line on an item does for you.',
     description: 'Items in The Lost Storm: slots, rarities and drop odds, every affix and weapon, the legendaries by family, where each kind drops most, and what each stat does.',
     body: [
+      para(link('#rare-gear', 'Endgame rare gear and roll ranges by slot')),
       section(
         'slots',
         'What you wear',
         para(
           `You have ${ITEM_SLOTS.length} slots: ${esc(list(ITEM_SLOTS.map((slot: ItemSlot): string => SLOT_NAMES[slot])))}. Your weapon sets your damage range, and every skill you use starts from it, so it is the slot that matters most. Everything else adds life, armour, speed and the rest.`,
-          `Every item has a level, about the level you were when it dropped. Its flat own lines (damage, armour, life, mana and regeneration) grow by ${growth} for every level above the first, while its percentage own lines grow more gently with level up to ${ratioCap} times their level 1 value; its rolled lines grow with level too. A drawback, such as the slower swing of a heavy weapon or the slower step of plate, stays the same at every level. A level 15 sword is a much better sword than a level 2 one.`,
+          `Item level sets the strength of a drop. Non-legendary armour and new rare weapons and charms use a shared curve for each slot. Common, magic and older rare weapons and charms keep their original base stats. Their flat bonuses gain ${growth} of the level 1 value per extra level. Their percentage bonuses scale up to ${ratioCap} times the level 1 value. Legendary items keep their own bonuses and powers. Random rolls have separate ranges by level.`,
         ),
       ),
       section(
@@ -167,12 +169,13 @@ export function itemsPage(data: GuideData): PageBody {
         'Should you swap?',
         para(
           'In your pack, tap Balanced to switch to Damage or Survival. Tap Best skill to cycle through the attacks on your bar. Keep Balanced to spot trade-offs. On the skill tree, tap Suggestions to cycle through up to three reachable upgrades for your priority. Check the changes on each card before you spend a point.',
-          'New magic items have smaller rolls. Existing items keep their values. Rares can roll full strength and legendary powers can change how a skill works.',
+          'New magic items have smaller rolls. Existing rolled lines keep their values. All non-legendary armour, including pieces you already own, now shares built-in stats by slot and level. Rares can roll full strength and legendary powers can change how a skill works.',
           'Start with the skill you use most. The comparison estimates your strongest sustained attack and how long you can stand up to nearby threats. A piece marked Worse can still make you hit harder. Read the damage and toughness changes separately, then check any family power you would lose.',
           'Critical chance decides how often you crit. Critical damage decides how hard those hits land. At 20% chance, raising a critical hit from 150% to 200% raises the average damage of a 100-point attack from 110 to 120. That is about 9% more damage overall.',
-          'For faster attacks, look for Quick or Swift on gloves. For faster movement, look for Fleet on boots or legs. If a single hit kills you, check life and the resistance for that hit before trading them for speed. Keep a good rare when its rolls suit your build.',
+          'On new rares, look for Quick or Swift on gloves or a charm and Fleet on boots. The item line shows the bonus you gain or lose. The verdict shows how much your total attack speed changes after the cap. Damage estimates include attack timing, critical hits and mana over ten seconds. If a single hit kills you, check life and the resistance for that hit before trading them for speed. Keep a good rare when its rolls suit your build.',
         ),
       ),
+      rareGear(data),
       section(
         'descent',
         'Your first Descent',
@@ -198,7 +201,7 @@ export function itemsPage(data: GuideData): PageBody {
         'weapons',
         'Weapons',
         [
-          para(`The heavier weapons swing slower and hit harder. ${quarrel === undefined ? '' : `A crossbow turns Cleave into ${esc(quarrel.name)}, a shot.`} The damage below is for a level 1 item; it grows with the item's level.`),
+          para(`These original base values apply to common, magic and legacy rare weapons. New rares use the shared weapon stats above. ${quarrel === undefined ? '' : `A crossbow turns Cleave into ${esc(quarrel.name)}, a shot.`} The damage below is for a level 1 item; it grows with the item's level.`),
           table({ head: ['Weapon', 'From level', 'Damage', 'Attack speed', 'Changes'], rows: weaponRows(data), className: 'wide' }),
         ].join('\n'),
       ),
@@ -236,8 +239,8 @@ export function itemsPage(data: GuideData): PageBody {
         'affixes',
         'Rolled lines',
         [
-          para('These are the lines a magic, rare or legendary item can roll. The range is for a level 1 item; higher-level items roll higher. No item rolls the same stat twice.'),
-          table({ head: ['Line', 'Gives', 'Range at level 1', 'Can appear on'], rows: affixRows(data), className: 'wide' }),
+          para('This reference lists the original lines for magic and legendary gear. Values are shown before level and rarity scaling. See the rare tables above for yellow gear. No item rolls the same stat twice.'),
+          table({ head: ['Line', 'Gives', 'Base range', 'Can appear on'], rows: affixRows(data), className: 'wide' }),
         ].join('\n'),
       ),
       section(

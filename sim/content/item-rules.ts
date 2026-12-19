@@ -95,6 +95,12 @@ function variantProblems(content: Content): string[] {
 
 export function itemProblems(content: Content): string[] {
   const problems: string[] = basesWithoutLook(content).map((id: string): string => `item ${id} has no look: give it a wear or a visual`);
+  const { middleLevel, slots } = content.itemScaling;
+  if (!Number.isInteger(middleLevel) || middleLevel <= 1 || middleLevel >= content.player.xp.maxLevel) problems.push('slot midpoint must be between the first and last levels');
+  for (const slot of ITEM_SLOTS) {
+    const lines = slots.get(slot) ?? [];
+    if (lines.length === 0 || new Set(lines.map((line): StatId => line.stat)).size !== lines.length) problems.push(`invalid slot bonuses for ${slot}`);
+  }
   problems.push(...handedProblems(content));
   problems.push(...variantProblems(content));
   for (const base of content.itemBases.values()) {

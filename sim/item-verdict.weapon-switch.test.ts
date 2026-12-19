@@ -24,7 +24,7 @@ const broadsword: ItemInstance = item(2, 'warden_broadsword', 'magic', [{ affix:
 function swordsman(allocated: readonly string[]): VerdictSubject {
   return {
     level: 22,
-    equipped: { ...emptyEquipment(), weapon: broadsword, chest: item(3, 'saltworn_shirt', 'magic', [{ affix: 'hale', value: 16 }], 12), feet: item(4, 'warden_boots', 'common', [], 12) },
+    equipped: { ...emptyEquipment(), weapon: broadsword, chest: item(3, 'saltworn_shirt', 'magic', [{ affix: 'hale', value: 16 }], 12) },
     allocated: [...allocated],
     bar: ['cleave', 'downdraught', 'millrace', null, null, 'dodge_roll'],
     changes: {},
@@ -61,7 +61,7 @@ void test('the arbalest\'s toughness loss is the broadsword\'s life regeneration
 });
 
 void test('on an unspent tree the arbalest\'s attack speed and crit raise damage against the broadsword\'s life regeneration, and the note still says Cleave changes', (): void => {
-  const verdict: Verdict = must(itemVerdict(content, swordsman([]), threat, arbalest), 'verdict');
+  const verdict: Verdict = must(itemVerdict(content, swordsman([]), threat, { ...arbalest, affixes: [{ affix: 'honed', value: 0.1 }, ...arbalest.affixes.slice(1)] }), 'verdict');
   assert.equal(verdict.kind, 'trade');
   assert.ok(verdict.damage > VERDICT.clear);
   assert.equal(must(verdict.switched, 'switch').places, 0);

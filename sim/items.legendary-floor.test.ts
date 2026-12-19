@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { must } from '../test/support.ts';
 import { loadContent } from './content/content.ts';
 import type { Content, ItemBaseDef, RarityDef, StatMod } from './content/types.ts';
-import { generateItem, itemMods } from './items.ts';
+import { generateItem, itemMods, scaledBaseMods, slotMods } from './items.ts';
 import { createRng } from './rng.ts';
 import type { ItemInstance } from './world/types.ts';
 
@@ -38,14 +38,14 @@ function newestPlain(base: ItemBaseDef, level: number): ItemBaseDef | null {
   return found.find((other: ItemBaseDef): boolean => other.minLevel === top) ?? null;
 }
 
-void test('a legendary carries at least every base stat of the newest plain base of its slot at its level', () => {
+void test('a legendary carries at least every base stat of the newest original plain base of its slot at its level', () => {
   for (const base of content.itemBases.values()) {
     if (base.power === null) continue;
     for (const level of LEVELS.filter((at: number): boolean => at >= base.minLevel)) {
       const peer: ItemBaseDef | null = newestPlain(base, level);
       if (peer === null) continue;
       const worn: readonly StatMod[] = itemMods(content, bare(base, legendary(), level));
-      const rare: readonly StatMod[] = itemMods(content, bare(peer, plain(), level));
+      const rare: readonly StatMod[] = scaledBaseMods(content, peer.implicit, level);
       for (const mod of rare) assert.ok(valueOf(worn, mod) >= mod.value, `${base.id} at ${level} has less ${mod.stat} than ${peer.id}`);
     }
   }
@@ -58,12 +58,12 @@ void test('a legendary keeps its own base stats where they are stronger', () => 
   for (const mod of own) assert.ok(valueOf(lifted, mod) >= mod.value, `${mod.stat} fell`);
 });
 
-void test('a plain rarity keeps the base stats of its own base only', () => {
+void test('ordinary bracers use the shared glove stats', () => {
   const bracers: ItemBaseDef = must(content.itemBases.get('rampart_vambraces'), 'rampart_vambraces');
   const mods: readonly StatMod[] = itemMods(content, bare(bracers, plain(), 50));
   assert.deepEqual(
     mods.map((mod: StatMod): string => mod.stat),
-    bracers.implicit.map((mod: StatMod): string => mod.stat),
+    slotMods(content, 'hands', 50).map((mod: StatMod): string => mod.stat),
   );
 });
 

@@ -139,10 +139,10 @@ export function makeItem(world: World, level: number, base: string | null, rarit
   const item: ItemInstance = found ? veiled(world.content, rolled) : rolled;
   world.nextItemUid += 1;
   if (found) world.events.push({ type: 'item_found', hero: finder.id, rarity: item.rarity });
-  if (ticket === undefined && seedless(world, base, rarity)) world.ledger.waiting.push({ uid: item.uid, source, level });
+  if (ticket === undefined && seedless(world, base, rarity)) world.ledger.waiting.push({ uid: item.uid, source, level: item.level });
   if (ticket !== undefined) {
     world.ledger.spent.add(ticket.id);
-    world.ledger.claims.push({ uid: item.uid, ticket: ticket.id, source, level, boost, ...(legendary !== 1 ? { legendary } : {}) });
+    world.ledger.claims.push({ uid: item.uid, ticket: ticket.id, source, level: item.level, boost, ...(legendary !== 1 ? { legendary } : {}) });
   }
   return item;
 }
@@ -181,7 +181,7 @@ function sameRoll(item: ItemInstance, minted: LedgerItem): boolean {
   if (item.base !== minted.base || item.rarity !== minted.rarity || item.level !== minted.level || item.affixes.length !== minted.affixes.length) return false;
   return item.affixes.every((affix: RolledAffix, index: number): boolean => {
     const other: RolledAffix | undefined = minted.affixes[index];
-    return other !== undefined && affix.affix === other.affix && affix.value === other.value;
+    return other !== undefined && affix.affix === other.affix && affix.value === other.value && affix.slotVersion === other.slotVersion;
   });
 }
 

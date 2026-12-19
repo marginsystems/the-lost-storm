@@ -174,3 +174,9 @@ Never play the game's audio from an agent session, headed or headless, unless th
 ## Git
 
 Never push to `main`. Every change goes on a branch and lands through a pull request.
+
+## Existing gear
+
+Preserve existing gear when changing balance. Keep saved rolls, built-in bonuses and powers stable across loading, equipping, storage and trading. Version new rules where needed and test both old and new items. Changing existing equipment requires explicit owner approval for that specific change.
+
+For #3514 only, the owner approved applying the shared built-in stats to all existing and new non-legendary armour (head, chest, hands, legs and feet), including equipped, stored and traded items. Preserve saved random rolls, existing weapon and charm bonuses, and legendaries. This exception does not authorize later retroactive changes.

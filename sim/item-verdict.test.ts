@@ -28,7 +28,7 @@ function item(base: string, rarity: string, affixes: ItemInstance['affixes'], le
 function blade(level: number, charm: ItemInstance | null): VerdictSubject {
   return {
     level,
-    equipped: { ...emptyEquipment(), weapon: item('stormsteel_sword', 'rare', [{ affix: 'honed', value: 0.08 }]), chest: item('saltworn_shirt', 'common', []), charm },
+    equipped: { ...emptyEquipment(), weapon: item('stormsteel_sword', 'rare', [{ affix: 'honed', value: 0.08 }]), charm },
     allocated: [],
     bar: ['cleave', null, null, null, null, 'dodge_roll'],
     changes: {},
@@ -60,7 +60,7 @@ void test('the owner case: looking ahead through the Act I route the rare token 
     assert.match(verdictNote(verdict) ?? '', /^Storm and frost hit hardest in the Inner Hall: \+\d+% toughness there$/);
   }
   const threat: Threat = threatNear(content, ['under_hall_2'], hideout, 14);
-  assert.deepEqual(verdictParts(verdictOf(blade(14, quickToken), threat, groundedToken)), ['−4% toughness', '−5% damage']);
+  assert.deepEqual(verdictParts(verdictOf(blade(14, quickToken), threat, groundedToken)), ['−4% toughness', '−5% damage', '−5% attack speed']);
   const court: Threat = mixThreat(must(threat.zones.find((entry: ThreatZone): boolean => entry.id === 'ledger_court'), 'court').mix);
   const atBoss: Verdict = verdictOf(blade(14, quickToken), court, groundedToken);
   assert.ok(atBoss.toughness > VERDICT.clear);

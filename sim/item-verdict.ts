@@ -323,7 +323,7 @@ export function compareBuilds(content: Content, before: Build, after: Build, thr
 export function maxedStats(content: Content, before: StatReading, after: StatReading): StatId[] {
   const maxed: StatId[] = [];
   for (const cap of content.player.caps) {
-    if (after.raw[cap.stat] > before.raw[cap.stat] + VERDICT.absent && before.held[cap.stat] >= cap.max && after.held[cap.stat] >= cap.max) maxed.push(cap.stat);
+    if ((after.raw[cap.stat] > before.raw[cap.stat] + VERDICT.absent || (cap.stat === 'attackSpeed' && before.raw.attackSpeed > after.raw.attackSpeed + VERDICT.absent)) && before.held[cap.stat] >= cap.max && after.held[cap.stat] >= cap.max) maxed.push(cap.stat);
   }
   return maxed;
 }
@@ -376,6 +376,9 @@ function swapDetails(content: Content, before: Build, after: Build, threat: Thre
   if (percent(hit) !== 0) lines.push(t('{amount} single-hit survival', { amount: signedPercent(hit) }));
   const gain: number = change(crit(after.stats), crit(before.stats));
   if (percent(gain) !== 0) lines.push(t('{amount} from crits', { amount: signedPercent(gain) }));
+  const fromSpeed: number = percent(effectiveAttackSpeed(before.stats));
+  const toSpeed: number = percent(effectiveAttackSpeed(after.stats));
+  if (fromSpeed !== toSpeed) lines.push(t('{type} {from}% → {to}%', { type: t('Attack Speed'), from: fromSpeed, to: toSpeed }));
   const tiers = new Set(threat.zones.map((zone): number => zone.stormTier));
   for (const tier of tiers) {
     for (const type of RESISTED) {
@@ -465,7 +468,7 @@ export function verdictParts(verdict: Verdict): readonly string[] {
     const text: string = verdict.against.length === 0 ? t('{percent} toughness', { percent: toughness }) : t('{percent} toughness against {types}', { percent: toughness, types: typesListed(verdict.against) });
     parts.push({ value: verdict.toughness, text });
   }
-  if (Math.abs(verdict.speed) >= VERDICT.sharpSpeed && percent(verdict.speed) !== 0) parts.push({ value: verdict.speed, text: t('{percent} attack speed', { percent: signedPercent(verdict.speed) }) });
+  if (percent(verdict.speed) !== 0) parts.push({ value: verdict.speed, text: t('{percent} attack speed', { percent: signedPercent(verdict.speed) }) });
   if (Math.abs(verdict.move) >= VERDICT.move && percent(verdict.move) !== 0) parts.push({ value: verdict.move, text: t('{percent} movement speed', { percent: signedPercent(verdict.move) }) });
   const gained: PowerGain | null = verdict.gained;
   const powers: string[] = [];

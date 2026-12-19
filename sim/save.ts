@@ -194,7 +194,7 @@ function readAffix(content: Content, value: unknown): RolledAffix | null {
   const affix: unknown = value['affix'];
   const rolled: unknown = value['value'];
   if (typeof affix !== 'string' || typeof rolled !== 'number' || !content.affixes.has(affix)) return null;
-  return { affix, value: rolled };
+  return { affix, value: rolled, ...(value['slotVersion'] === 1 ? { slotVersion: 1 } : {}) };
 }
 
 function readItem(content: Content, value: unknown): ItemInstance | null {

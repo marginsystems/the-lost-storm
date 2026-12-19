@@ -75,7 +75,7 @@ void test('the rival waits out the start, then decides once a decision time, and
   const world: World = ringWorld(CONTENT, 5, 10);
   const duel: RivalDuel = must(startRivalDuel(world, 5), 'duel');
   assert.equal(play(world, duel, (): Action => STRIKE, RIVAL.startIn - 0.1).decisions, 0);
-  const played: Played = play(world, duel, (): Action => STRIKE, 2);
+  const played: Played = play(world, duel, (): Action => ({ ...NO_ACTION, move: 1 }), 2);
   assert.ok(Math.abs(played.decisions - 2 / RIVAL.decisionTime) <= 2, `${played.decisions} decisions in 2 s`);
   assert.ok(played.sent.length > 0);
   assert.ok(played.sent.every((command: Command): boolean => command.by === duel.rivalId));

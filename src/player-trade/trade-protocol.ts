@@ -97,7 +97,7 @@ function readAffix(value: unknown): RolledAffix | null {
   if (!isFields(value)) return null;
   const affix: string | null = text(value['affix'], TRADE_LIMITS.textChars);
   const rolled: unknown = value['value'];
-  return affix === null || typeof rolled !== 'number' || !Number.isFinite(rolled) ? null : { affix, value: rolled };
+  return affix === null || typeof rolled !== 'number' || !Number.isFinite(rolled) ? null : { affix, value: rolled, ...(value['slotVersion'] === 1 ? { slotVersion: 1 } : {}) };
 }
 
 export function readTradeItem(value: unknown): TradeItem | null {

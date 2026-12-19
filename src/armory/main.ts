@@ -63,7 +63,7 @@ function armory(root: HTMLElement, content: Content): void {
       caption.textContent = `Level ${item.level}`;
       slider.style.setProperty('--fill', String((valueAsNumber - Number(min)) / Math.max(1, Number(max) - Number(min))));
       const part: HTMLElement = node('div', '', 'card');
-      part.append(identity(content, base, item), node('p', implicitText(content, item), 'stats'));
+      part.append(identity(content, base, item), node('p', implicitText(content, item, true), 'stats'));
       if (base.power !== null) part.append(node('p', base.power.text, 'power'));
       part.append(possible(content, base, item));
       return part;

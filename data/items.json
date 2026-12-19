@@ -1,5 +1,15 @@
 {
   "scaling": {
+    "middleLevel": 30,
+    "slots": {
+      "weapon": [{"stat": "damageMin", "start": 3, "mid": 240, "end": 540}, {"stat": "damageMax", "start": 6, "mid": 390, "end": 840}],
+      "head": [{"stat": "armour", "start": 4, "mid": 160, "end": 520}, {"stat": "maxLife", "start": 3, "mid": 100, "end": 380}, {"stat": "stormResist", "start": 0, "mid": 0.04, "end": 0.12}, {"stat": "critChance", "start": 0, "mid": 0.1, "end": 0.11}],
+      "chest": [{"stat": "armour", "start": 3, "mid": 330, "end": 970}, {"stat": "maxLife", "start": 0, "mid": 205, "end": 750}, {"stat": "stormResist", "start": 0, "mid": 0.06, "end": 0.18}, {"stat": "frostResist", "start": 0, "mid": 0.06, "end": 0.18}, {"stat": "maxMana", "start": 4, "mid": 8, "end": 16}],
+      "hands": [{"stat": "armour", "start": 2, "mid": 74, "end": 320}, {"stat": "maxLife", "start": 1, "mid": 54, "end": 240}, {"stat": "critChance", "start": 0.03, "mid": 0.11, "end": 0.12}],
+      "legs": [{"stat": "armour", "start": 2, "mid": 110, "end": 420}, {"stat": "maxLife", "start": 0, "mid": 100, "end": 360}, {"stat": "frostResist", "start": 0, "mid": 0.04, "end": 0.12}, {"stat": "maxMana", "start": 3, "mid": 6, "end": 12}],
+      "feet": [{"stat": "armour", "start": 1, "mid": 86, "end": 310}, {"stat": "maxLife", "start": 0, "mid": 70, "end": 250}, {"stat": "maxMana", "start": 2, "mid": 4, "end": 8}],
+      "charm": [{"stat": "critChance", "start": 0.02, "mid": 0.04, "end": 0.08}, {"stat": "maxMana", "start": 3, "mid": 64, "end": 200}]
+    },
     "implicitPerLevel": 0.14,
     "implicitRatioMax": 3.2
   },
