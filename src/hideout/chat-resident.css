@@ -12,8 +12,19 @@
   padding-right: 4px;
 }
 
-.chat-addressee {
+.chat-name.chat-addressee {
   color: #c9b48a;
-  font-weight: 700;
-  padding-right: 6px;
+}
+
+.chat-name.chat-addressee:hover {
+  color: #f0e2c2;
+}
+
+.chat-name.chat-mentioned {
+  color: inherit;
+  padding-right: 0;
+}
+
+.chat-name.chat-mentioned:hover {
+  color: #d4e6f6;
 }

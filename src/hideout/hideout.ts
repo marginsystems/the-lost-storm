@@ -36,6 +36,7 @@ import type { Sight } from '../render/sight.ts';
 import { createBrowserStore } from '../storage.ts';
 import type { HideoutChat } from './hideout-chat.ts';
 import { HIDEOUT_CHAT, startHideoutChat } from './hideout-chat.ts';
+import { nameRoute } from './chat-names.ts';
 import type { HideoutMenu } from './hideout-menu.ts';
 import { startHideoutMenu } from './hideout-menu.ts';
 import type { Hud } from '../hud/hud-api.ts';
@@ -211,13 +212,15 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     },
     remote: (): boolean => copy.remote(),
   });
+  const heroStore = createBrowserStore();
   const chat: HideoutChat = startHideoutChat(
     server,
     parts.hud,
     (): boolean => current !== null && current.dialogue === null && current.player.alive,
     mutes,
-    (name: string, line: ChatLine | null, anchor: HTMLElement): void => {
-      menu.openName(name, line, anchor);
+    (name: string, line: ChatLine | null, anchor: HTMLElement, own: boolean): void => {
+      if (nameRoute(name, own, readHeroName(heroStore)) === 'own_profile') parts.openProfile?.(name);
+      else menu.openName(name, line, anchor);
     },
     party,
     {
@@ -240,7 +243,6 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       },
     },
   );
-  const heroStore = createBrowserStore();
   startFinderView({ slot: chat.partiesSlot, panels: chat.panels, flow: party, zoneName: (zone: string): string | null => parts.content.zones.get(zone)?.name ?? null, now: (): number => performance.now() });
   startInviteJoin({ live: server.live, party, store: createSessionStore(), selfName: (): string | null => readHeroName(heroStore), notify: (text: string): void => chat.notice(text) });
   const motion: MotionWatch = watchMotion();

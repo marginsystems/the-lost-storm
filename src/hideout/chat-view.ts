@@ -9,6 +9,8 @@ import { chipText, FOLDED, foldStep, freshLines, freshWhispers, unreadLabel } fr
 import { CHAT_KEYS, takesEnter } from './chat-keys.ts';
 import { appendInvite } from './chat-invite-view.ts';
 import { readMinimized, shownUnread, storedMinimized } from './chat-minimize.ts';
+import type { NamedText } from './chat-names.ts';
+import { splitAtName } from './chat-names.ts';
 import type { ChatPointer } from './chat-pointer.ts';
 import { wireChatPointer } from './chat-pointer.ts';
 import { copyLine } from './chat-select.ts';
@@ -60,7 +62,7 @@ export interface ChatViewOptions {
   submit(text: string): Submitted;
   canFocus(): boolean;
   rename(name: string): void;
-  pick(name: string, line: ChatLine | null, anchor: HTMLElement): void;
+  pick(name: string, line: ChatLine | null, anchor: HTMLElement, own: boolean): void;
   general(): void;
   party(): void;
 }
@@ -272,13 +274,13 @@ export function createChatView(options: ChatViewOptions): ChatView {
     });
   };
 
-  const nameButton = (parent: HTMLElement, name: string, line: ChatLine | null): void => {
+  const nameButton = (parent: HTMLElement, name: string, line: ChatLine | null, look: '' | 'own' | 'chat-addressee' | 'chat-mentioned' = ''): void => {
     if (line?.resident === true) residents.add(name.toLowerCase());
     if (isResidentName(name, line, residents)) {
       make('span', 'chat-name resident', parent).textContent = name;
       return;
     }
-    const button: HTMLButtonElement = make('button', 'chat-name', parent);
+    const button: HTMLButtonElement = make('button', look === '' ? 'chat-name' : `chat-name ${look}`, parent);
     button.type = 'button';
     button.textContent = name;
     button.addEventListener('click', (): void => {
@@ -286,13 +288,25 @@ export function createChatView(options: ChatViewOptions): ChatView {
         button.classList.add('resident');
         return;
       }
-      options.pick(name, line, button);
+      options.pick(name, line, button, look === 'own');
     });
   };
 
   const addressee = (parent: HTMLElement, name: string): void => {
     make('span', 'chat-dir chat-addressed', parent).textContent = CHAT_VIEW.addressed;
-    make('span', 'chat-addressee', parent).textContent = name;
+    nameButton(parent, name, null, 'chat-addressee');
+  };
+
+  const systemText = (parent: HTMLElement, line: ChatLine): void => {
+    const span: HTMLSpanElement = make('span', 'chat-text', parent);
+    const named: NamedText | null = splitAtName(line.text, line.to);
+    if (named === null) {
+      span.textContent = line.text;
+      return;
+    }
+    span.append(document.createTextNode(named.before));
+    nameButton(span, named.name, null, 'chat-mentioned');
+    span.append(document.createTextNode(named.after));
   };
 
   const appendLineText = (parent: HTMLElement, text: string, item: TradeItem | undefined): string | null => {
@@ -368,8 +382,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
         const element: HTMLLIElement = make('li', 'chat-row chat-party');
         const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
         make('span', 'chat-dir', inner).textContent = t(CHAT_WORDS.party);
-        if (entry.own) make('span', 'chat-name own', inner).textContent = entry.line.name;
-        else nameButton(inner, entry.line.name, entry.line);
+        nameButton(inner, entry.line.name, entry.line, entry.own ? 'own' : '');
         return spoken(element, inner, entry);
       }
       case 'line': {
@@ -379,14 +392,13 @@ export function createChatView(options: ChatViewOptions): ChatView {
           const mark: HTMLSpanElement = make('span', 'chat-system-mark', inner);
           mark.textContent = CHAT_VIEW.systemMark;
           mark.setAttribute('aria-hidden', 'true');
-          make('span', 'chat-text', inner).textContent = entry.line.text;
+          systemText(inner, entry.line);
           copies.set(element, copyLine(entry));
           return element;
         }
         const element: HTMLLIElement = make('li', 'chat-row');
         const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
-        if (entry.own) make('span', 'chat-name own', inner).textContent = entry.line.name;
-        else nameButton(inner, entry.line.name, entry.line);
+        nameButton(inner, entry.line.name, entry.line, entry.own ? 'own' : '');
         if (entry.line.to !== undefined) addressee(inner, entry.line.to);
         return spoken(element, inner, entry);
       }

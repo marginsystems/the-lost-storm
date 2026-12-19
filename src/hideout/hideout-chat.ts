@@ -54,7 +54,7 @@ function signal(): AbortSignal {
   return AbortSignal.timeout(HIDEOUT_CHAT.requestMs);
 }
 
-export type PickName = (name: string, line: ChatLine | null, anchor: HTMLElement) => void;
+export type PickName = (name: string, line: ChatLine | null, anchor: HTMLElement, own: boolean) => void;
 
 export type ChatParty = Pick<PartyFlow, 'available' | 'say' | 'invite' | 'kick' | 'lead' | 'leave' | 'onNote'>;
 

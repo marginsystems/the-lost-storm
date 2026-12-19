@@ -236,13 +236,16 @@ export function readLine(value: unknown): ChatLine | null {
   const at: string | null = stamp !== null && Number.isFinite(Date.parse(stamp)) ? stamp : null;
   const own: unknown = value['own'];
   if (typeof id !== 'number' || !Number.isSafeInteger(id) || (from === null && rawFrom !== null) || name === null || text === null) return null;
-  if (value['system'] === true) return { id, from, name, text, at, own: false, system: true };
+  const to: string | null = shortText(value['to'], LIVE_LIMITS.nameChars);
+  if (value['system'] === true) {
+    const announced: ChatLine = { id, from, name, text, at, own: false, system: true };
+    return to === null ? announced : { ...announced, to };
+  }
   const linked: TradeItem | null = value['item'] === undefined ? null : readTradeItem(value['item']);
   const line: ChatLine = linked === null ? { id, from, name, text, at, own: typeof own === 'boolean' ? own : null } : { id, from, name, text, at, own: typeof own === 'boolean' ? own : null, item: linked };
   if (value['resident'] !== true) return line;
   const voice: unknown = value['voice'];
   const voiced: ChatLine = typeof voice === 'string' && VOICE_KEY.test(voice) ? { ...line, resident: true, voice } : { ...line, resident: true };
-  const to: string | null = shortText(value['to'], LIVE_LIMITS.nameChars);
   return to === null ? voiced : { ...voiced, to };
 }
 

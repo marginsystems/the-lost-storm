@@ -236,7 +236,10 @@
 
 .chat-name.own {
   color: var(--ember);
-  cursor: default;
+}
+
+.chat-name.own:hover {
+  color: color-mix(in srgb, var(--ember) 60%, #fff);
 }
 
 .chat-note .chat-text {
