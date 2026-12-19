@@ -1,0 +1,68 @@
+import { Color } from 'three';
+import type { Content, MonsterDef } from '../../sim/content/types.ts';
+import { wornWearables } from '../../sim/wear.ts';
+import { momentOfEcho } from '../../sim/world/moments.ts';
+import type { MomentState, MonsterState, World } from '../../sim/world/types.ts';
+import { createActorView, type ActorView } from './actor-view.ts';
+import { crustBody } from './body-crust.ts';
+import { crowned } from './boss-crest.ts';
+import { wornOn } from './character-library.ts';
+import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig } from './character-loader.ts';
+import { createGhostUniforms, type GhostUniforms } from './ghost-material.ts';
+import { dressRig } from './hero-gear.ts';
+import { sharesLook } from './rest-looks.ts';
+
+export const ECHO = {
+  mix: 0.85,
+  opacity: 0.78,
+} as const;
+
+export interface EchoLook {
+  readonly ghost: GhostUniforms;
+  readonly from: Color;
+  readonly to: Color;
+}
+
+export interface MonsterBodyOrder {
+  readonly def: MonsterDef;
+  readonly facing: number;
+  readonly echo?: EchoLook | null;
+  readonly partial?: boolean;
+  readonly rig?: LoadedRig | undefined;
+}
+
+export type MonsterBodyMaker = (order: MonsterBodyOrder) => ActorView | null;
+
+export function showBody(view: ActorView, echo: EchoLook | null, amount: number): void {
+  view.rig.setFade(amount);
+  view.rig.setOpacity(ECHO.opacity * amount);
+  view.setShadowOpacity(echo === null ? amount : ECHO.opacity * amount);
+}
+
+export function fadeEcho(view: ActorView, ghost: GhostUniforms, fade: number): void {
+  ghost.dissolve.value = fade;
+  view.rig.setOpacity(ECHO.opacity * (1 - fade));
+  view.setShadowOpacity(ECHO.opacity * (1 - fade));
+}
+
+export function echoLook(current: World, monster: MonsterState): EchoLook | null {
+  const moment: MomentState | null = momentOfEcho(current, monster.id);
+  if (moment === null) return null;
+  const from: Color = new Color(moment.def.tint);
+  const to: Color = new Color(current.content.moments.hostileTint);
+  return { ghost: createGhostUniforms(from, ECHO.mix), from, to };
+}
+
+export function createMonsterBodyMaker(library: CharacterLibrary, content: Content, feather: boolean): MonsterBodyMaker {
+  return ({ def, facing, echo = null, partial = false, rig = library.rigs.get(def.rig) }: MonsterBodyOrder): ActorView | null => {
+    if (rig === undefined || (!partial && !hasWear(library, rig.def.frame, wornOn(rig, wornWearables(content, def.rig, def.wear, null)), def.gear))) return null;
+    const view: ActorView = createActorView(instantiateRig(rig, library, { enemy: def, tint: echo === null ? def.tint : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather }, 'together', sharesLook(def, echo !== null)), def.scale, facing);
+    if (echo === null && def.crust !== null) crustBody(view.rig.root, def.crust, def.color);
+    view.rig.setGear(partial ? def.gear.filter((id: string): boolean => library.attachments.has(id)) : def.gear);
+    dressRig(content, view.rig, wornOn(rig, def.wear), null, partial ? library : undefined);
+    view.rig.setOpacity(ECHO.opacity);
+    if (echo !== null) view.setShadowOpacity(ECHO.opacity);
+    view.prime();
+    return echo === null && def.crest !== undefined ? crowned(view, def.crest, def.scale) : view;
+  };
+}

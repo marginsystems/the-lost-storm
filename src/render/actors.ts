@@ -1,25 +1,24 @@
 import { stepShade, type ShadeMotion } from './shadow-shade.ts';
 import { findHero } from '../../sim/world/heroes.ts';
 import { withHeroCombat, type HeroCombatView } from './hero-combat.ts';
-import { crowned } from './boss-crest.ts';
 import { standHeight } from '../../sim/nav/climb.ts';
 import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
 import { Color, type AnimationClip, type Box3, type Object3D, type Scene } from 'three';
 import type { Content, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
-import { browserPacer, PACED_WORK, workPaced, type CostLimit, type FramePacer } from './paced-work.ts';
+import { browserPacer, type FramePacer } from './paced-work.ts';
 import { HERO, heroOf, heroRig } from '../../sim/hero.ts';
 import { plainHero } from '../../sim/appearance.ts';
 import { heroBase, wearKey, wornWearables } from '../../sim/wear.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
 import { wakePose } from './wake-pose.ts';
-import type { ActorState, MomentState, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
+import type { ActorState, MonsterState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
-import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig } from './character-loader.ts';
+import { instantiateRig, type CharacterLibrary, type LoadedRig } from './character-loader.ts';
 import { loadedHeroRig, wornOn } from './character-library.ts';
 import { dressRig, heroClothesReady, holdEquipped } from './hero-gear.ts';
-import { createGhostUniforms, type GhostUniforms } from './ghost-material.ts';
-import { echoFade, momentOfEcho } from '../../sim/world/moments.ts';
+import { type GhostUniforms } from './ghost-material.ts';
+import { echoFade } from '../../sim/world/moments.ts';
 import { unisonOf } from '../../sim/world/unison.ts';
 import { HERO_PUSH, pushOnHero, reelAnimation, type HeroPush } from '../../sim/world/hero-push.ts';
 import type { ParticleSystem } from './particles.ts';
@@ -35,14 +34,14 @@ import { createPresenceLook } from './presence-look.ts';
 import type { PresenceLook } from './presence-look.ts';
 import { createRankLook, type RankLookView } from './rank-look.ts';
 import { startSwap, stepSwap, type BodySwap, type SwapMix } from './body-swap.ts';
-import { crustBody } from './body-crust.ts';
 import { createMonsterAccents, restAccent } from './monster-accent.ts';
-import { sharesLook } from './rest-looks.ts';
-import { monsterKey, zoneBodies, type ZoneBody } from './zone-bodies.ts';
+import { createMonsterBodyMaker, echoLook, fadeEcho, showBody, type EchoLook, type MonsterBodyMaker } from './monster-body.ts';
+import { createMonsterPool, type MonsterPool } from './monster-pool.ts';
+import { zoneBodies } from './zone-bodies.ts';
 import { strikeHolds, type StrikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
 import { createBodyRemains, type BodyRemains } from './body-remains.ts';
-import { createNpcEntry, fadeNpc, refreshNpcPose, type NpcEntry } from './npc-view.ts';
+import { createNpcBodies, type NpcBodies } from './npc-bodies.ts';
 import { createMinionViews, type MinionViews } from './minion-views.ts';
 
 export const ACTORS = {
@@ -52,20 +51,10 @@ export const ACTORS = {
   defaultHeight: 2.2,
   blockTime: 0.35,
   reelTime: 0.85,
-  echoMix: 0.85,
-  echoOpacity: 0.78,
   turnRim: 4,
   leaveTime: 1.2,
-  pooledPerKind: 8,
-  sparesPerFrame: 1,
   warnWearAfter: 4,
 } as const;
-
-interface EchoLook {
-  readonly ghost: GhostUniforms;
-  readonly from: Color;
-  readonly to: Color;
-}
 
 interface MonsterEntry {
   readonly def: MonsterDef;
@@ -110,26 +99,6 @@ function standDown(view: ActorView): void {
 
 function stillPose(actor: ActorState): ActorPose {
   return { pos: actor.pos, facing: actor.facing, motion: 'still', gait: 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
-}
-
-function showBody(view: ActorView, echo: EchoLook | null, amount: number): void {
-  view.rig.setFade(amount);
-  view.rig.setOpacity(ACTORS.echoOpacity * amount);
-  view.setShadowOpacity(echo === null ? amount : ACTORS.echoOpacity * amount);
-}
-
-function fadeEcho(view: ActorView, ghost: GhostUniforms, fade: number): void {
-  ghost.dissolve.value = fade;
-  view.rig.setOpacity(ACTORS.echoOpacity * (1 - fade));
-  view.setShadowOpacity(ACTORS.echoOpacity * (1 - fade));
-}
-
-function echoLook(current: World, monster: MonsterState): EchoLook | null {
-  const moment: MomentState | null = momentOfEcho(current, monster.id);
-  if (moment === null) return null;
-  const from: Color = new Color(moment.def.tint);
-  const to: Color = new Color(current.content.moments.hostileTint);
-  return { ghost: createGhostUniforms(from, ACTORS.echoMix), from, to };
 }
 
 export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer()): Actors {
@@ -189,30 +158,23 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   let dressedWith: number = librarySize();
   const monsters: Map<number, MonsterEntry> = new Map<number, MonsterEntry>();
   const accents = createMonsterAccents();
-  const npcs: Map<number, NpcEntry> = new Map<number, NpcEntry>();
+  const npcs: NpcBodies = createNpcBodies(scene, library, content, feather);
   let shownZone: World['zone'] | null = null;
-
-  const npcEntry = (npc: NpcState, fadesIn: boolean): NpcEntry | null => {
-    const existing: NpcEntry | undefined = npcs.get(npc.id);
-    if (existing !== undefined) return existing;
-    const rig: LoadedRig | undefined = library.rigs.get(npc.def.rig);
-    if (rig === undefined || !hasWear(library, rig.def.frame, wornWearables(content, npc.def.rig, npc.def.wear, null), npc.def.gear)) return null;
-    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: npc.def.tint, glow: npc.def.color, ghost: null, feather }, 'together', true), npc.def.scale, npc.facing, ACTOR.friendlyHover);
-    view.rig.setGear(npc.def.gear);
-    dressRig(content, view.rig, npc.def.wear, null);
-    scene.add(view.rig.root);
-    const entry: NpcEntry = createNpcEntry(npc, view, fadesIn);
-    npcs.set(npc.id, entry);
-    return entry;
-  };
 
   const leaving: LeavingEcho[] = [];
   const minionViews: MinionViews = createMinionViews(scene, library, content, feather);
 
-  const pool: Map<string, ActorView[]> = new Map<string, ActorView[]>();
-  let bodies: ReadonlyMap<string, ZoneBody> = new Map<string, ZoneBody>();
-  let spareRound: number = 0;
-  let sparesDue: readonly ZoneBody[] | null = null;
+  const makeBody: MonsterBodyMaker = createMonsterBodyMaker(library, content, feather);
+  const pool: MonsterPool<ActorView> = createMonsterPool<ActorView>({
+    make: (def: MonsterDef): ActorView | null => makeBody({ def, facing: 0 }),
+    rest(view: ActorView): void {
+      view.detach();
+      restAccent(view.rig, HIT_WHITE);
+      view.rig.setShade(HIT_WHITE, 0, false, 0);
+    },
+    pacer,
+    warn: warnInConsole,
+  });
   let raiseRound: number = 0;
 
   const guard: ActorGuard = createActorGuard(warnInConsole);
@@ -224,46 +186,13 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     warnInConsole(`Rig ${rig} has not loaded; ${label} and every other monster on it are drawn with a stand-in body until it does`);
   };
 
-  const makeMonsterView = (def: MonsterDef, facing: number, echo: EchoLook | null, partial: boolean = false, rig: LoadedRig | undefined = library.rigs.get(def.rig)): ActorView | null => {
-    if (rig === undefined || (!partial && !hasWear(library, rig.def.frame, wornOn(rig, wornWearables(content, def.rig, def.wear, null)), def.gear))) return null;
-    const view: ActorView = createActorView(instantiateRig(rig, library, { enemy: def, tint: echo === null ? def.tint : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather }, 'together', sharesLook(def, echo !== null)), def.scale, facing);
-    if (echo === null && def.crust !== null) crustBody(view.rig.root, def.crust, def.color);
-    view.rig.setGear(partial ? def.gear.filter((id: string): boolean => library.attachments.has(id)) : def.gear);
-    dressRig(content, view.rig, wornOn(rig, def.wear), null, partial ? library : undefined);
-    view.rig.setOpacity(ACTORS.echoOpacity);
-    if (echo !== null) view.setShadowOpacity(ACTORS.echoOpacity);
-    view.prime();
-    return echo === null && def.crest !== undefined ? crowned(view, def.crest, def.scale) : view;
-  };
-  const monsterView = (def: MonsterDef, facing: number, echo: EchoLook | null, partial: boolean): ActorView | null => {
-    if (partial) return makeMonsterView(def, facing, echo, true);
-    const pooled: ActorView | undefined = echo === null ? pool.get(monsterKey(def))?.pop() : undefined;
-    if (pooled === undefined) return makeMonsterView(def, facing, echo);
-    pooled.face(facing);
-    pooled.revive();
-    return pooled;
-  };
-
-  const keep = (def: MonsterDef, view: ActorView): void => {
-    view.detach();
-    restAccent(view.rig, HIT_WHITE);
-    view.rig.setShade(HIT_WHITE, 0, false, 0);
-    const kept: ActorView[] = pool.get(monsterKey(def)) ?? [];
-    if (kept.length >= Math.max(ACTORS.pooledPerKind, bodies.get(monsterKey(def))?.spares ?? 0)) {
-      view.dispose();
-      return;
-    }
-    kept.push(view);
-    pool.set(monsterKey(def), kept);
-  };
-
   const retire = (entry: MonsterEntry): void => {
     if (entry.swap !== null) {
       entry.swap.old.dispose();
       entry.swap = null;
       showBody(entry.view, entry.echo, 1);
     }
-    if (entry.echo === null && !entry.partial && !entry.standIn) keep(entry.def, entry.view);
+    if (entry.echo === null && !entry.partial && !entry.standIn) pool.keep(entry.def, entry.view);
     else entry.view.dispose();
   };
 
@@ -272,6 +201,14 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     ...wornOn(rig, wornWearables(content, def.rig, def.wear, null)).filter((id: string): boolean => !library.wearables.has(wearKey(rig.def.frame, id))),
     ...def.gear.filter((id: string): boolean => !library.attachments.has(id)),
   ];
+
+  const bodyFor = (monster: MonsterState, echo: EchoLook | null, partial: boolean, rig: LoadedRig | undefined): ActorView | null => {
+    const pooled: ActorView | null = partial || echo !== null ? null : pool.take(monster.def);
+    if (pooled === null) return makeBody({ def: monster.def, facing: monster.facing, echo, partial, rig });
+    pooled.face(monster.facing);
+    pooled.revive();
+    return pooled;
+  };
 
   const entryFor = (current: World, monster: MonsterState, placed: boolean): MonsterEntry | null => {
     const existing: MonsterEntry | undefined = monsters.get(monster.id);
@@ -283,7 +220,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     const partial: boolean = standIn || missing.length > 0;
     if (standIn) warnLate(monster.def.rig, `${monster.def.id} (#${monster.id})`);
     const echo: EchoLook | null = echoLook(current, monster);
-    const view: ActorView | null = standIn ? makeMonsterView(monster.def, monster.facing, echo, true, choice.rig) : monsterView(monster.def, monster.facing, echo, partial);
+    const view: ActorView | null = bodyFor(monster, echo, partial, standIn ? choice.rig : undefined);
     if (view === null) return null;
     scene.add(view.rig.root);
     const entry: MonsterEntry = { def: monster.def, view, spawnTime: Math.max(monster.spawnTime, 1e-3), echo, partial, standIn, placed, checked: false, warnWearAt: partial ? current.time + ACTORS.warnWearAfter : null, swap: null };
@@ -305,7 +242,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       }
       return entry;
     }
-    const view: ActorView | null = makeMonsterView(monster.def, monster.facing, entry.echo, missing.length > 0, own);
+    const view: ActorView | null = makeBody({ def: monster.def, facing: monster.facing, echo: entry.echo, partial: missing.length > 0, rig: own });
     if (view === null) return entry;
     showBody(view, entry.echo, 0);
     scene.add(view.rig.root);
@@ -314,26 +251,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     return next;
   };
 
-  const short = (body: ZoneBody): boolean => (pool.get(monsterKey(body.def))?.length ?? 0) < body.spares;
-  const spareLimit: CostLimit<ZoneBody> = { perFrame: ACTORS.sparesPerFrame, cost: (body: ZoneBody): number => (short(body) ? 1 : 0) };
-  const buildSpares = (due: readonly ZoneBody[], round: number): void => {
-    const jobs: ZoneBody[] = due.flatMap((body: ZoneBody): ZoneBody[] => Array.from({ length: body.spares }, (): ZoneBody => body));
-    const work = (body: ZoneBody): void => {
-      if (round !== spareRound || !short(body)) return;
-      const view: ActorView | null = makeMonsterView(body.def, 0, null);
-      if (view !== null) keep(body.def, view);
-    };
-    pacer
-      .next()
-      .then((): Promise<void> => workPaced(jobs, work, pacer, PACED_WORK.frameBudgetMs, spareLimit))
-      .catch((error: unknown): void => {
-        warnInConsole(`Building spare monster bodies failed: ${String(error)}`);
-      });
-  };
-
   const viewOf = (actorId: number): ActorView | null => {
     if (actorId === world.player.id) return playerView;
-    return rivals.view(actorId) ?? monsters.get(actorId)?.view ?? npcs.get(actorId)?.view ?? null;
+    return rivals.view(actorId) ?? monsters.get(actorId)?.view ?? npcs.view(actorId) ?? null;
   };
   const fell = (actorId: number, current: World): void => {
     const fallen: MonsterState | undefined = current.monsters.find((candidate: MonsterState): boolean => candidate.id === actorId);
@@ -347,25 +267,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     emote: (once: AnimationClip | null, hold: AnimationClip | null): void => playerView.gesture(once, hold, false),
     hero: (): Object3D => playerView.rig.root,
     standIns(zone: ZoneDef): Object3D[] {
-      bodies = zoneBodies(content, zone);
-      spareRound += 1;
-      sparesDue = [...bodies.values()];
-      const defs: MonsterDef[] = sparesDue.map((body: ZoneBody): MonsterDef => body.def);
-      const unwanted: ActorView[] = [];
-      for (const [look, views] of pool) {
-        if (bodies.has(look)) continue;
-        unwanted.push(...views);
-        pool.delete(look);
-      }
-      const made: ActorView[] = [];
-      for (const def of defs) {
-        const view: ActorView | null = pool.get(monsterKey(def))?.[0] ?? makeMonsterView(def, 0, null);
-        if (view === null) continue;
-        if (!(pool.get(monsterKey(def))?.includes(view) ?? false)) keep(def, view);
-        made.push(view);
-      }
-      for (const view of unwanted) view.dispose();
-      return made.map((view: ActorView): Object3D => view.rig.root);
+      return pool.prepare(zoneBodies(content, zone)).map((view: ActorView): Object3D => view.rig.root);
     },
     raise(current: World): Promise<void> {
       const round: number = raiseRound;
@@ -388,10 +290,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       return viewOf(actorId)?.headRise(dt) ?? ACTORS.defaultHeight;
     },
     sync(dt: number, current: World, hoveredId: number | null, fxWorld: World = current): void {
-      if (sparesDue !== null) {
-        buildSpares(sparesDue, spareRound);
-        sparesDue = null;
-      }
+      pool.buildSpares();
       const floorAt = (x: number, z: number): number => standHeight(current.zone, current.content.props, x, z);
       for (const id of strikes.step(dt)) fell(id, current);
       sight.refresh();
@@ -490,29 +389,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         leaving.splice(index, 1);
       }
       remains.step(dt, { turnRate: ACTOR.turnRate, floorAt, draw, seen });
-      for (const npc of current.npcs) {
-        const entry: NpcEntry | null = npcEntry(npc, !settingUp);
-        if (entry === null) continue;
-        refreshNpcPose(npc, entry);
-        fadeNpc(entry, 1, dt);
-        entry.view.setHover(npc.id === hoveredId);
-        const floor: number = floorAt(entry.pose.pos.x, entry.pose.pos.z);
-        draw(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z);
-        entry.view.sync(dt, entry.pose, { rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: seen(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z) });
-      }
-      for (const [id, entry] of npcs) {
-        if (current.npcs.some((npc: NpcState): boolean => npc.id === id)) continue;
-        fadeNpc(entry, 0, dt);
-        if (!sameZone || entry.shown === 0 || entry.drawn === 0) {
-          entry.view.dispose();
-          npcs.delete(id);
-          continue;
-        }
-        entry.view.setHover(false);
-        const floor: number = floorAt(entry.pose.pos.x, entry.pose.pos.z);
-        draw(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z);
-        entry.view.sync(dt, entry.pose, { rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: seen(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z) });
-      }
+      npcs.sync(dt, current.npcs, { fadesIn: !settingUp, sameZone, hoveredId, floorAt, draw, seen });
     },
     handle(events: readonly WorldEvent[], current: World): void {
       const guarded: Set<number> = new Set<number>();
@@ -589,9 +466,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             break;
           }
           case 'zone_changed':
-            spareRound += 1;
+            pool.forgetSpares();
             raiseRound += 1;
-            sparesDue = null;
             playerView.clearCombat();
             rivals.each(current, (_hero: PlayerState, view: HeroCombatView): void => view.clearCombat());
             strikes.clear();
