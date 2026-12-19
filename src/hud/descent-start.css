@@ -1,0 +1,86 @@
+.rt-tabs.path-tabs {
+  grid-template-columns: 0.8fr 1fr 1.45fr 0.65fr;
+  gap: 4px;
+}
+
+.path-tabs .rt-tab {
+  min-width: 0;
+  padding: 9px 3px;
+}
+
+.run-table-panel:not([data-section="start"]) .path-start,
+.run-table-panel:not([data-section="help"]) .path-guide,
+.path-start .path-marks[hidden] {
+  display: none;
+}
+
+.path-start, .path-guide {
+  gap: 10px;
+  margin-top: 14px;
+  line-height: 1.35;
+  font-size: 14px;
+}
+
+.path-hero, .path-guide {
+  text-align: center;
+  padding: 17px 12px;
+  border-radius: 6px;
+  background: radial-gradient(ellipse at top, rgba(73, 128, 156, 0.23), transparent 90%), var(--row-bg);
+  border: 1px solid rgba(127, 212, 255, 0.18);
+}
+
+.path-level {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.path-level .rt-go {
+  font-size: 19px;
+  padding: 4px;
+}
+
+.path-start .rt-go:disabled, .path-guide .rt-go:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.path-muted, .path-marks {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.path-aim, .path-copy {
+  padding: 3px 5px;
+  color: var(--text);
+}
+
+.path-copy {
+  min-height: 6em;
+  text-align: left;
+  line-height: 1.5;
+}
+
+.path-blue, .path-red {
+  padding: 8px 10px;
+  border-left: 3px solid currentColor;
+  background: var(--row-bg);
+  color: var(--storm);
+  font-size: 13px;
+}
+
+.path-red {
+  color: #ffae93;
+}
+
+.path-start .path-launch, .path-guide .rt-go:last-child {
+  background: var(--ember);
+  color: #20180c;
+  padding: 12px;
+  font-size: 15px;
+}
+
+.path-start .path-launch:hover, .path-guide .rt-go:last-child:hover {
+  background: #ffdfa3;
+}

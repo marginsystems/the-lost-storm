@@ -2,6 +2,7 @@ import type { RunCondition, RunFamily, TemperPillar } from '../content/run-table
 import { TEMPER_PILLARS } from '../content/run-table-types.ts';
 import type { Content } from '../content/types.ts';
 import { isFields } from '../content/read.ts';
+import { PATH, forkCount } from './descent-path.ts';
 import { clampDepth, clashIn, emptyRun } from './run-state.ts';
 import { clampTemper, earnedMarks, emptyTemper } from './run-temper.ts';
 import type { ForgeClear, RunPin, RunSetup, RunState, TemperRanks } from './run-types.ts';
@@ -41,6 +42,19 @@ function readSetup(content: Content, value: unknown, maxDepth: number): RunSetup
   for (const entry of list) {
     const pin: RunPin | null = readPin(content, entry);
     if (pin !== null && read.length < content.runTable.pins && !read.some((held: RunPin): boolean => held.condition === pin.condition) && clashIn(content, read, pin.condition) === null) read.push(pin);
+  }
+  const route = value['route'];
+  if (isFields(route) && read.length === 0) {
+    const seed = route['seed'];
+    const choices: unknown = route['choices'];
+    if (typeof seed === 'number' && Number.isInteger(seed) && seed > 0 && seed <= PATH.seedMax && Array.isArray(choices)) {
+      const picked: boolean[] = [];
+      for (const choice of choices as readonly unknown[]) {
+        if (typeof choice !== 'boolean' || picked.length === forkCount(depth)) break;
+        picked.push(choice);
+      }
+      return { zone, depth, pins: [], route: { seed, choices: picked } };
+    }
   }
   return { zone, depth, pins: read };
 }

@@ -8,6 +8,7 @@ import type { Content, ZoneDef } from '../content/types.ts';
 import { heroOf } from '../hero.ts';
 import { emptyEquipment, slotOf } from '../items.ts';
 import { emptyLedger, makeItem } from './ledger.ts';
+import { buildDescent } from './descent-path.ts';
 import { zoneGrid } from '../nav/marker-bodies.ts';
 import { createRng } from '../rng.ts';
 import { defaultBar, startingSkills } from '../skill-book.ts';
@@ -158,7 +159,7 @@ function giveStartingItems(world: World, emptyHanded: boolean): void {
 }
 
 function savedZone(content: Content, save: SaveData | null, opening: boolean): ZoneDef {
-  if (save !== null) return content.zones.get(save.zone) ?? startZone(content);
+  if (save !== null) return buildDescent(content, content.zones.get(save.zone) ?? startZone(content), save.run.active);
   const first: ZoneDef | undefined = opening && content.world.opening !== null ? content.zones.get(content.world.opening) : undefined;
   return first ?? startZone(content);
 }

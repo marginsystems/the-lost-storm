@@ -1,5 +1,6 @@
 import type { ZoneDef } from '../content/types.ts';
 import type { ReadonlyVec2 } from '../math.ts';
+import { floorOf } from './descent-path.ts';
 import { partyMembers } from './party.ts';
 import type { PlayerState, World } from './types.ts';
 
@@ -24,11 +25,13 @@ export function exploreGrid(zone: ZoneDef): ExploreGrid {
 }
 
 export function exploredCells(world: World, zone: ZoneDef, hero: PlayerState = world.player): Uint8Array {
-  const known: Uint8Array | undefined = hero.explored[zone.id];
+  const floor = floorOf(zone);
+  const known: Uint8Array | undefined = floor === undefined ? hero.explored[zone.id] : floor.fog.get(hero);
   if (known !== undefined) return known;
   const grid: ExploreGrid = exploreGrid(zone);
   const fresh: Uint8Array = new Uint8Array(grid.columns * grid.rows);
-  hero.explored[zone.id] = fresh;
+  if (floor === undefined) hero.explored[zone.id] = fresh;
+  else floor.fog.set(hero, fresh);
   return fresh;
 }
 
@@ -37,7 +40,9 @@ export function isExplored(world: World, x: number, z: number): boolean {
   const column: number = Math.floor(x / grid.cellSize);
   const row: number = Math.floor(z / grid.cellSize);
   if (column < 0 || row < 0 || column >= grid.columns || row >= grid.rows) return false;
-  return world.player.explored[world.zone.id]?.[row * grid.columns + column] === 1;
+  const floor = floorOf(world.zone);
+  const cells = floor === undefined ? world.player.explored[world.zone.id] : floor.fog.get(world.player);
+  return cells?.[row * grid.columns + column] === 1;
 }
 
 export function revealAround(world: World, centre: ReadonlyVec2, hero: PlayerState = world.player): boolean {

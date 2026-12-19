@@ -15,7 +15,7 @@ export interface PortalReaders {
 export function portalToSave(world: World): PortalSave | null {
   const portal: PortalState | null = world.portal;
   const zone: ZoneDef | undefined = portal === null ? undefined : world.content.zones.get(portal.zone);
-  if (portal === null || zone === undefined) return null;
+  if (portal === null || portal.floor !== undefined || zone === undefined) return null;
   const here: boolean = world.zone.id === portal.zone;
   const kept: KeptSaved | null = here ? keptToSave(zone, keepLive(world)) : portal.kept === null ? null : portal.kept.type === 'saved' ? portal.kept : keptToSave(zone, portal.kept);
   const saved: PortalSave = { zone: portal.zone, x: portal.pos.x, z: portal.pos.z, respawn: portal.respawn, reach: portal.reach, kept };

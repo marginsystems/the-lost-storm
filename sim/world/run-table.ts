@@ -2,8 +2,9 @@ import type { RunCondition, RunPricing, RunTableDef } from '../content/run-table
 import type { Content, MonsterDef, PackMember, RarityDef, ZoneDef, ZonePack } from '../content/types.ts';
 import type { PackRankDef } from '../content/rank-types.ts';
 import { rankChance } from './ranks.ts';
+import { buildDescent, PATH } from './descent-path.ts';
 import { closePortal } from './portal-keep.ts';
-import { clampDepth, clashIn, copySetup, depthLevel, maxUnlockedDepth, pinned, tooEarly } from './run-state.ts';
+import { clampDepth, clashIn, copySetup, depthLevel, endRun, maxUnlockedDepth, pinned, tooEarly } from './run-state.ts';
 import type { PinnedCondition } from './run-state.ts';
 import type { RunPin, RunSetup } from './run-types.ts';
 import { chargeGold } from './trade.ts';
@@ -125,14 +126,17 @@ export function setOut(world: World, setup: RunSetup, again: boolean = false): v
   }
   const price: number = runPrice(world.content, zone, normalised.pins, normalised.depth);
   if (!chargeGold(world, price)) return;
-  const kept: RunSetup = copySetup(normalised);
+  const kept: RunSetup = setup.route !== undefined && normalised.pins.length === 0
+    ? { ...normalised, route: { seed: world.rng.int(1, PATH.seedMax), choices: [] } }
+    : copySetup(normalised);
   world.service = null;
-  if (world.portal?.zone === zone.id) closePortal(world);
+  endRun(world, 'left');
+  if (world.portal?.floor !== undefined || world.portal?.zone === zone.id) closePortal(world);
   world.run.active = kept;
   world.run.last = kept;
   world.runTrial = null;
   const from: string = world.zone.id;
-  enterZone(world, zone, { type: 'waypoint' });
+  enterZone(world, buildDescent(world.content, zone, kept), { type: 'waypoint' });
   world.events.push({ type: 'zone_changed', from, to: zone.id });
   world.events.push({ type: 'run_set', zone: zone.id, depth: kept.depth, price, pins: kept.pins, again });
 }

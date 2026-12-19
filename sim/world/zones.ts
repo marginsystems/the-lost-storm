@@ -28,7 +28,8 @@ import { arriveWith } from './npc-walk.ts';
 import { leavingWith } from './scene.ts';
 import { freshRun } from './packs.ts';
 import { closePortal, parkZone, restoreKept } from './portal-keep.ts';
-import { settleRunZone } from './run-state.ts';
+import { floorOf } from './descent-path.ts';
+import { endRun, settleRunZone } from './run-state.ts';
 import { startRunTrial, syncRunTrial } from './run-trial.ts';
 import { exitAllowed } from './exits.ts';
 import { writeFlags } from './flags.ts';
@@ -122,6 +123,7 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   restoreDuelGear(world);
   for (const hero of partyMembers(world)) endTailwind(world, 'left', hero);
   if (world.portal?.way === 'boss' && world.portal.zone === world.zone.id && zone.id !== townZone(world.content).id) closePortal(world);
+  if (world.portal?.floor !== undefined && world.portal.zone === zone.id && world.portal.floor !== zone) closePortal(world);
   parkZone(world);
   closeDialogue(world, false);
   world.scene = null;
@@ -143,6 +145,7 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   world.zone = zone;
   world.grid = zoneGrid(world.content, zone, world.player.flags);
   for (const hero of partyMembers(world)) hero.respawn = respawn;
+  if (world.run.active?.route !== undefined && !keepRun && floorOf(zone) === undefined) endRun(world, 'left');
   settleRunZone(world, keepRun);
   world.shift = { x: 0, z: 0 };
   const arrival: VoidArrival = world.player.visited.includes(zone.id) ? 'return' : 'first';

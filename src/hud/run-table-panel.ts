@@ -1,3 +1,4 @@
+import { startPane, guidePane } from './descent-start.ts';
 import { routeCards, forgeSummary } from './forge-routes.ts';
 import { forgeOpen } from '../../sim/world/clockforge.ts';
 import type { TemperPillar } from '../../sim/content/run-table-types.ts';
@@ -10,11 +11,11 @@ import type { ActTabGroup, ConditionCategory, ConditionRow, GroundChainCard, Gro
 import { applyPreset, chooseDepth, chooseLevel, choosePick, firstPick, tableView, togglePin } from './run-table-model.ts';
 import { key, t, tn } from '../../sim/text/translate.ts';
 
-type PanelTab = 'chart' | 'temper';
+type PanelTab = 'chart' | 'temper' | 'start' | 'help';
 
 const RUN_TABLE = {
   title: key('Descent Table'),
-  chartTab: key('Chart Run'),
+  chartTab: key('Customize'),
   temperTab: key('Storm Temper'),
   depthHeading: key('Depth'),
   groundHeading: key('Ground'),
@@ -94,6 +95,10 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
   const gold: HTMLSpanElement = el('span', 'gold-text', purse);
 
   const tabs: HTMLDivElement = el('div', 'rt-tabs', element);
+  tabs.classList.add('path-tabs');
+  const startBtn = el('button', 'rt-tab', tabs);
+  startBtn.type = 'button';
+  startBtn.textContent = t('Start');
   const chartTabBtn: HTMLButtonElement = el('button', 'rt-tab chosen', tabs);
   chartTabBtn.type = 'button';
   label('rt-tab-label', t(RUN_TABLE.chartTab), chartTabBtn);
@@ -102,10 +107,15 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
   label('rt-tab-label', t(RUN_TABLE.temperTab), temperTabBtn);
   const marksBadge: HTMLSpanElement = el('span', 'rt-marks-badge', temperTabBtn);
 
+  const helpBtn = el('button', 'rt-tab', tabs);
+  helpBtn.type = 'button';
+  helpBtn.textContent = t('Help');
   const lockBanner: HTMLDivElement = el('div', 'rt-lock-banner', element);
   const lockTitle: HTMLDivElement = label('rt-lock-title', '', lockBanner);
   label('rt-lock-sub', t('Every ground scales to Level 60 and beyond. Clear a Depth to summon its Warden, unlock deeper trials, and earn Storm Marks.'), lockBanner);
 
+  const starter = startPane(element, context, (): void => setTab('temper'), (): void => setTab('help'));
+  const guide = guidePane(element, (): void => setTab('start'));
   const chartPane: HTMLDivElement = el('div', 'rt-pane', element);
 
   const depthCard: HTMLDivElement = el('div', 'rt-depth-card', chartPane);
@@ -182,6 +192,7 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
 
   let activeAct: string | null = null;
   let activeFilter: ConditionCategory = 'all';
+  let visit: World['service'] = null;
   let pick: TablePick | null = null;
   let view: TableView | null = null;
   let actKey: string = '';
@@ -190,6 +201,12 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
   const temperCards: Map<TemperPillar, TemperCardView> = new Map<TemperPillar, TemperCardView>();
 
   const setTab = (next: PanelTab): void => {
+    element.dataset['section'] = next;
+    element.scrollTop = 0;
+    if (next === 'help') guide();
+    setClass(startBtn, 'chosen', next === 'start');
+    setClass(helpBtn, 'chosen', next === 'help');
+    for (const tab of [startBtn, chartTabBtn, temperTabBtn, helpBtn]) tab.setAttribute('aria-pressed', String(tab === (next === 'help' ? helpBtn : next === 'start' ? startBtn : next === 'chart' ? chartTabBtn : temperTabBtn)));
     setClass(chartTabBtn, 'chosen', next === 'chart');
     setClass(temperTabBtn, 'chosen', next === 'temper');
     setClass(chartPane, 'hidden', next !== 'chart');
@@ -198,7 +215,9 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
 
   chartTabBtn.addEventListener('click', (): void => setTab('chart'));
   temperTabBtn.addEventListener('click', (): void => setTab('temper'));
-  setTab('chart');
+  startBtn.addEventListener('click', (): void => setTab('start'));
+  helpBtn.addEventListener('click', (): void => setTab('help'));
+  setTab('start');
 
   const refresh = (): void => {
     const world: World = context.api.world;
@@ -207,7 +226,12 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
       activeAct = null;
       return;
     }
-    pick ??= firstPick(world);
+    if (pick === null || visit !== world.service) {
+      visit = world.service;
+      starter.reset();
+      setTab('start');
+      pick = firstPick(world);
+    }
     view = tableView(world, pick);
     if (activeAct === null || !view.acts.some((act: ActTabGroup): boolean => act.id === activeAct)) {
       activeAct = view.acts.find((act: ActTabGroup): boolean => act.hasChosen)?.id ?? view.acts[0]?.id ?? null;
@@ -451,6 +475,7 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
     showAction(setOut, shown.setOut);
     showAction(again, shown.again);
     if (repeatHunt && againZone !== undefined && shown.again.command !== null) setText(again.note, forgeSummary(world, againZone), false);
+    starter.render(shown.temper.available);
     renderTemper(shown);
   };
 

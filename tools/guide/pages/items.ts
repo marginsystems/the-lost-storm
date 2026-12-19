@@ -176,7 +176,7 @@ export function itemsPage(data: GuideData): PageBody {
         'descent',
         'Your first Descent',
         para(
-          `At level ${data.content.runTable.minLevel}, visit the Descent Table in the Hideout. Pick a familiar area whose waypoint you have unlocked. Start at Depth 1 with no conditions. Defeat packs to draw out the Warden, then beat it to unlock the next depth.`,
+          `At level ${data.content.runTable.minLevel}, visit the Descent Table in the Hideout. Choose Start Descent for a free generated floor. Walk through blue banners for safety or red for another Warden power and 50% extra victory gold per red path. The first crossing locks your choice. Fill the bar by fighting packs, then enter the lamp-lit arena. Beat the Warden and collect your drops before taking the portal home. Help replays the walkthrough. Customize offers familiar grounds and optional conditions.`,
           'Your first clear earns two Storm Marks, one for the clear and one for your best depth. Spend them on Edge for damage and critical chance, Ward for life and resistances, Pace for attack and movement speed, or Fortune for gold and recovery.',
           'Change one thing on the next attempt. Push deeper if you finished comfortably. If you struggled, repeat the same depth with one gear change. To hunt a particular legendary, check its family and the areas that favour it below.',
         ),
@@ -185,7 +185,7 @@ export function itemsPage(data: GuideData): PageBody {
         'clockforge',
         'Clockforge hunts',
         para(
-          `After defeating the First Author and reaching level ${data.content.runTable.minLevel}, return to the Descent Table. Pick a hunt to keep compatible conditions or pin Clockforge on a ground you know. Check the slot and the price before setting out.`,
+          `After defeating the First Author and reaching level ${data.content.runTable.minLevel}, return to the Descent Table. Open Customize. Pick a hunt to keep compatible conditions or pin Clockforge on a ground you know. Check the slot and the price before setting out.`,
           'When the Warden arrives, watch for beams from the clocks. Step out of the warning lines. Break a clock to stop its attacks, or leave it standing for more gold. More clocks can appear from Depth IV and VII. At Depth X, face The Last Hour.',
           `Defeat the Warden and pick up your rare. Keep every clock standing to guarantee the highlighted stat. Every ${data.content.runTable.forge.guarantee} hunts, you get that stat even if you broke the clocks. The value still rolls. Check the next target before repeating a ground.`,
         ),

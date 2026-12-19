@@ -1,0 +1,99 @@
+import { t, key } from '../../sim/text/translate.ts';
+import { forkCount, PATH } from '../../sim/world/descent-path.ts';
+import { reachedLevels } from '../../sim/world/run-table.ts';
+import { depthLevel, maxUnlockedDepth } from '../../sim/world/run-state.ts';
+import { depthRoman } from './run-table-model.ts';
+import type { HudContext } from './context.ts';
+import { el, label, setText } from './dom.ts';
+
+const STEPS = [
+  [key('Start a free run'), key('Use the suggested depth or choose a lower one to practise. The level shown is the enemy level. Each trip draws a new floor from a ground you have reached.')],
+  [key('Pick a banner'), key('Walk into one passage at each fork. Blue keeps the Warden unchanged. Red grants it the power shown above the battle and adds half the base victory gold. Crossing back keeps your first choice.')],
+  [key('Call out the Warden'), key('Defeat packs to fill the bar. Follow the forks to the lamp-lit arena at the far end. If the bar is short, hunt another pack. Beat the Warden, collect the drops and take the portal home.')],
+  [key('Spend your Storm Marks'), key('Open Storm Temper here. Choose Edge for damage or Ward for survival. You can reset for free. Clearing your highest unlocked depth opens the next one until Depth X.')],
+  [key('Try a custom run'), key('Customize opens familiar grounds. Choose Plain for no charge or add paid conditions. After Act IV, Clockforge targets rare gear. Break clocks for safety or spare them for bonuses. Again repeats the previous setup at its listed price.')],
+] as const;
+
+function button(parent: HTMLElement, text: string, action: () => void): HTMLButtonElement {
+  const node = el('button', 'rt-go', parent);
+  node.type = 'button';
+  node.textContent = text;
+  node.addEventListener('click', action);
+  return node;
+}
+
+export function startPane(parent: HTMLElement, context: HudContext, temper: () => void, help: () => void): { reset: () => void; render: (marks: number) => void } {
+  const pane = el('div', 'rt-pane path-start', parent);
+  const hero = el('div', 'path-hero', pane);
+  label('rt-section-tag', t('New route every run'), hero);
+  const row = el('div', 'path-level', hero);
+  let depth: number = 0;
+  let ground: string | null = null;
+  let available = 0;
+  const down = button(row, '‹', (): void => { depth -= 1; render(available); });
+  down.setAttribute('aria-label', t('Lower depth'));
+  const title = label('rt-depth-title', '', row);
+  const up = button(row, '›', (): void => { depth += 1; render(available); });
+  up.setAttribute('aria-label', t('Raise depth'));
+  const destination = label('path-muted', '', hero);
+  const aim = label('path-aim', '', pane);
+  label('path-blue', t('Blue banner · Safer Warden'), pane);
+  const bonus = Math.round(PATH.gold * 100);
+  label('path-red', t('Red banner · Extra boss power and +{bonus}% victory gold', { bonus }), pane);
+  const go = button(pane, t('Start Descent · Free'), (): void => {
+    if (ground === null || go.disabled) return;
+    context.api.send({ type: 'set_out', setup: { zone: ground, depth, pins: [], route: { seed: 0, choices: [] } } });
+  });
+  go.classList.add('path-launch');
+  const marksBtn = button(pane, '', temper);
+  marksBtn.classList.add('path-marks');
+  button(pane, t('How to play'), help);
+  const reset = (): void => { depth = 0; ground = null; };
+  const render = (marks: number): void => {
+    available = marks;
+    const world = context.api.world;
+    const table = world.content.runTable;
+    const max = maxUnlockedDepth(world.content, world.run);
+    const levels = reachedLevels(world);
+    if (ground === null || !levels.some((zone): boolean => zone.id === ground)) {
+      const alternatives = levels.filter((zone): boolean => zone.id !== world.run.last?.zone);
+      const pool = alternatives.length > 0 ? alternatives : levels;
+      ground = pool[world.rng.state() % Math.max(1, pool.length)]?.id ?? null;
+    }
+    depth = depth === 0 ? max : Math.max(1, Math.min(depth, max));
+    down.disabled = depth <= 1;
+    up.disabled = depth >= max;
+    go.disabled = ground === null || world.player.level < table.minLevel;
+    const zone = ground === null ? undefined : world.content.zones.get(ground);
+    setText(title, t('Depth {depth} · Level {level}', { depth: depthRoman(depth), level: depthLevel(table.depths, depth) }), false);
+    setText(destination, zone === undefined ? t('Unlock a Descent ground waypoint first.') : t('{zone} · {count} forks', { zone: zone.name, count: forkCount(depth) }), false);
+    setText(aim, depth < table.depths.max ? t('Defeat packs, then beat the Warden to unlock Depth {next}.', { next: depthRoman(depth + 1) }) : t('Defeat packs and challenge the final Warden.'), false);
+    marksBtn.hidden = marks === 0;
+    setText(marksBtn, t('Spend Storm Marks · {marks}', { marks }), false);
+  };
+  return { reset, render };
+}
+
+export function guidePane(parent: HTMLElement, done: () => void): () => void {
+  const pane = el('div', 'rt-pane path-guide', parent);
+  pane.setAttribute('aria-live', 'polite');
+  const number = label('rt-section-tag', '', pane);
+  const heading = label('rt-depth-title', '', pane);
+  const body = label('path-copy', '', pane);
+  let index = 0;
+  const back = button(pane, t('Back'), (): void => show(index - 1));
+  const next = button(pane, '', (): void => {
+    if (index === STEPS.length - 1) done();
+    else show(index + 1);
+  });
+  const show = (page: number): void => {
+    index = page;
+    const step = STEPS[index] ?? STEPS[0];
+    number.textContent = t('How to play · {step} of {total}', { step: page + 1, total: STEPS.length });
+    heading.textContent = t(step[0]);
+    body.textContent = t(step[1]);
+    back.disabled = page === 0;
+    next.textContent = page === STEPS.length - 1 ? t('Ready to play') : t('Next');
+  };
+  return (): void => show(0);
+}

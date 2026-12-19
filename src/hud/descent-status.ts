@@ -1,4 +1,5 @@
 import { forged, livingClocks } from '../../sim/world/clockforge.ts';
+import { floorOf, pathPowers, PATH, powerName } from '../../sim/world/descent-path.ts';
 import { depthLevel, shapedHere } from '../../sim/world/run-state.ts';
 import type { RunSetup, RunTrialState } from '../../sim/world/run-types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
@@ -23,7 +24,10 @@ export function descentBarModel(world: World): DescentBarModel {
   }
   const roman: string = depthRoman(active.depth);
   const level: number = depthLevel(world.content.runTable.depths, active.depth);
-  const heading: string = t('Depth {depth} · Level {level}', { depth: roman, level });
+  const floor = floorOf(world.zone);
+  const powers = pathPowers(world.zone, active);
+  const bonus = Math.round(powers.length * PATH.gold * 100);
+  const heading: string = floor === undefined ? t('Depth {depth} · Level {level}', { depth: roman, level }) : t('Depth {depth} · {percent}% cleared · +{bonus}% gold', { depth: roman, percent: Math.round(trial.progress / trial.goal * 100), bonus });
   if (trial.wardenId !== null) {
     const warden: MonsterState | undefined = world.monsters.find((monster: MonsterState): boolean => monster.id === trial.wardenId && monster.alive);
     const name: string = warden?.def.name ?? trial.wardenName ?? t('Depth Warden');
@@ -32,9 +36,23 @@ export function descentBarModel(world: World): DescentBarModel {
       shown: true,
       warden: true,
       heading,
-      sub: forged(world, active) ? t('{name} · Clocks {live}/{total}', { name, live: livingClocks(world).length, total: trial.clocks?.length ?? 0 }) : t('Depth Warden · {name}', { name }),
+      sub: powers.length > 0 ? t('Warden · {powers}', { powers: powers.map(powerName).join(' · ') }) : forged(world, active) ? t('{name} · Clocks {live}/{total}', { name, live: livingClocks(world).length, total: trial.clocks?.length ?? 0 }) : t('Depth Warden · {name}', { name }),
       fraction,
     };
+  }
+  if (floor !== undefined && active.route !== undefined) {
+    const fork = floor.forks[active.route.choices.length];
+    if (fork !== undefined && world.player.pos.z > fork.cut + PATH.cell * (PATH.gate + 6)) {
+      const last = active.route.choices.at(-1);
+      const sub = last === true ? t('Red chosen · Follow the path to the next fork') : t('Blue chosen · Follow the path to the next fork');
+      return { shown: true, warden: false, heading, sub, fraction: clamp01(trial.progress / trial.goal) };
+    }
+    const prize = Math.round(PATH.gold * 100);
+    const sub: string = fork === undefined
+      ? trial.progress < trial.goal ? t('Defeat more packs to fill the bar') : t('Enter the arena between the lamps')
+      : fork.redLeft ? t('← {power} (+{prize}% gold) · Safe →', { power: powerName(fork.power), prize })
+        : t('← Safe · {power} (+{prize}% gold) →', { power: powerName(fork.power), prize });
+    return { shown: true, warden: false, heading, sub, fraction: clamp01(trial.progress / trial.goal) };
   }
   const fraction: number = trial.goal > 0 ? clamp01(trial.progress / trial.goal) : 0;
   return {

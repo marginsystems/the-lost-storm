@@ -1,5 +1,5 @@
 import type { RankRun } from '../content/rank-types.ts';
-import type { ZonePack } from '../content/types.ts';
+import type { ZoneDef, ZonePack } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import type { PackTimer } from './pack-return.ts';
 import type { GroundItem, MonsterState, RespawnPoint } from './types.ts';
@@ -45,6 +45,7 @@ export type KeptZone = KeptLive | KeptSaved;
 export type PortalWay = 'scroll' | 'boss';
 
 export interface PortalState {
+  readonly floor?: ZoneDef;
   readonly way: PortalWay;
   readonly zone: string;
   readonly pos: Vec2;

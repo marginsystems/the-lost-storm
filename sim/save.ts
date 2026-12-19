@@ -35,6 +35,7 @@ import type { Equipment, GroundItem, ItemInstance, PlayerState, RespawnPoint, Ro
 import type { PortalSave } from './world/portal-types.ts';
 import { portalToSave, readPortal } from './world/portal-save.ts';
 import type { RunState } from './world/run-types.ts';
+import { floorOf } from './world/descent-path.ts';
 import { copyRun } from './world/run-state.ts';
 import { readRun } from './world/run-save.ts';
 
@@ -124,7 +125,7 @@ export function toSave(world: World): SaveData {
     spilled: world.ground.flatMap((ground: GroundItem): ItemInstance[] => (ground.kept && ground.content.kind === 'item' ? [ground.content.item] : [])),
     surge: world.surge,
     nextItemUid: world.nextItemUid,
-    zone: world.zone.duel?.home.zone ?? world.zone.id,
+    zone: floorOf(world.zone) !== undefined && world.run.active === null ? world.content.world.town : world.zone.duel?.home.zone ?? world.zone.id,
     respawn: world.zone.duel === null ? world.player.respawn : { type: 'exit', exit: world.zone.duel.home.exit },
     visited: [...world.player.visited],
     heard: [...world.player.heard],
@@ -144,7 +145,7 @@ export function toSave(world: World): SaveData {
     purse: world.purse,
     tally: tallyToSave(player.tally),
     portal: portalToSave(world),
-    run: copyRun(world.run),
+    run: copyRun(world.portal?.floor !== undefined && world.zone.kind === 'town' ? { ...world.run, active: null } : world.run),
   };
 }
 

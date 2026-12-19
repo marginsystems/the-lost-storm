@@ -6,6 +6,7 @@ import { isWalkable, lineOfSight } from '../nav/grid.ts';
 import { takeOne } from '../stacks.ts';
 import type { PortalChannelIntent, PortalEnd, PortalStage, PortalState, PortalWay } from './portal-types.ts';
 import type { ItemInstance, MonsterState, PlayerState, RespawnPoint, World, WorldEvent } from './types.ts';
+import { floorOf } from './descent-path.ts';
 import { closePortal } from './portal-keep.ts';
 import { enterZone, townZone } from './zones.ts';
 
@@ -80,7 +81,7 @@ export function portalSpotAhead(world: World): Vec2 {
 export function openPortal(world: World, reach: number, at: Vec2 = portalSpotAhead(world), way: PortalWay = 'scroll'): void {
   closePortal(world);
   const pos: Vec2 = { x: at.x, z: at.z };
-  world.portal = { way, zone: world.zone.id, pos, respawn: world.player.respawn, reach, kept: null };
+  world.portal = { ...(floorOf(world.zone) === undefined ? {} : { floor: world.zone }), way, zone: world.zone.id, pos, respawn: world.player.respawn, reach, kept: null };
   mark(world, 'opened', world.zone.id, pos);
 }
 
@@ -124,6 +125,10 @@ export function openBossPortal(world: World, fallen: Vec2): void {
 }
 
 export function stepBossPortals(world: World): void {
+  if (floorOf(world.zone) !== undefined && world.runTrial?.cleared === true && world.events.some((event): boolean => event.type === 'run_ended' && event.end === 'cleared')) {
+    const warden = world.monsters.find((monster): boolean => monster.id === world.runTrial?.wardenId);
+    openBossPortal(world, warden?.pos ?? world.player.pos);
+  }
   const fallen: number[] = world.events.flatMap((event: WorldEvent): number[] => (event.type === 'boss_defeated' ? [event.monsterId] : []));
   for (const monsterId of fallen) {
     const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === monsterId);
@@ -193,7 +198,7 @@ function goHome(world: World, portal: PortalState): void {
 }
 
 function goBack(world: World, portal: PortalState): void {
-  const target: ZoneDef | undefined = world.content.zones.get(portal.zone);
+  const target: ZoneDef | undefined = portal.floor ?? world.content.zones.get(portal.zone);
   if (target === undefined) {
     closePortal(world);
     return;

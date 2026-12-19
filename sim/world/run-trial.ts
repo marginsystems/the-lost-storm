@@ -6,7 +6,8 @@ import type { MonsterDef, ZonePack } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { lineOfSight, nearestWalkable, routedGrid } from '../nav/grid.ts';
 import { allHold } from './conditions.ts';
-import { modsNamed } from './elites.ts';
+import { floorOf, PATH, pathPowers } from './descent-path.ts';
+import { modsNamed, withMods } from './elites.ts';
 import { regardOf } from './factions.ts';
 import { dropOnGround } from './ground.ts';
 import { lootOwner } from './party.ts';
@@ -64,7 +65,7 @@ export function startRunTrial(world: World): void {
   }
   const live: number = world.monsters.reduce((sum: number, monster: MonsterState): number => sum + (monster.alive ? monsterProgressWeight(world, monster) : 0), 0);
   const total: number = live + waitingWeight(world);
-  const goal: number = Math.max(1, Math.round(total * world.content.runTable.depths.clearShare));
+  const goal: number = Math.max(1, Math.round(total * (floorOf(world.zone) === undefined ? world.content.runTable.depths.clearShare : PATH.clearShare)));
   world.runTrial = { zone: active.zone, depth: active.depth, progress: 0, goal, wardenId: null, wardenName: null, cleared: false };
 }
 
@@ -117,9 +118,11 @@ function spawnDepthWarden(world: World, active: RunSetup, near: Vec2): MonsterSt
   const depths: RunDepthsDef = world.content.runTable.depths;
   const level: number = depthLevel(depths, active.depth);
   const shaping: RunShaping = shapingOf(world.content, active);
-  const pinnedMods = modsNamed(world.content.monsterMods, shaping.mods);
-  const ranked: MonsterDef = rankPack(world.content, world.rng, wardenRank(world), [base], level, pinnedMods)[0] ?? base;
-  const shaped: MonsterDef = shapeDefs(world.content, shaping, [ranked])[0] ?? ranked;
+  const floor = floorOf(world.zone);
+  const excludedFromRandomRolls = modsNamed(world.content.monsterMods, [...shaping.mods, ...(floor?.forks.map((fork): string => fork.power) ?? [])]);
+  const ranked: MonsterDef = rankPack(world.content, world.rng, wardenRank(world), [base], level, excludedFromRandomRolls)[0] ?? base;
+  const empowered = withMods(ranked, modsNamed(world.content.monsterMods, pathPowers(world.zone, active)));
+  const shaped: MonsterDef = shapeDefs(world.content, shaping, [empowered])[0] ?? empowered;
   const wardenDef: MonsterDef = forgeWarden(world, active, { ...shaped, scale: shaped.scale * depths.wardenSize, life: shaped.life * depths.wardenLife });
   const packId: number = world.nextPackId;
   world.nextPackId += 1;
@@ -147,7 +150,7 @@ function completeDescent(world: World, active: RunSetup, at: Vec2, killer: Playe
   if (active.depth > world.run.bestDepth) world.run.bestDepth = active.depth;
   world.run.clears += 1;
   const marksGained: number = Math.max(0, earnedMarks(temper, world.run.bestDepth, world.run.clears) - beforeMarks);
-  const gold: number = Math.round(clearGoldOf(world, active, killer) * bankForge(world, active, at));
+  const gold: number = Math.round(clearGoldOf(world, active, killer) * bankForge(world, active, at) * (1 + pathPowers(world.zone, active).length * PATH.gold));
   if (gold > 0) dropOnGround(world, at, { kind: 'gold', amount: gold }, lootOwner(world, killer));
   if (world.runTrial !== null) world.runTrial.cleared = true;
   endRun(world, 'cleared', unlockedDepth, marksGained);
@@ -171,9 +174,29 @@ export function advanceRunTrial(world: World, victim: MonsterState, killer: Play
   trial.progress = Math.min(trial.goal, trial.progress + monsterProgressWeight(world, victim));
   if (trial.progress < trial.goal && !zoneExhausted(world)) return;
   trial.progress = trial.goal;
+  if (floorOf(world.zone) === undefined) summonWarden(world, active, trial, killer);
+}
+
+export function stepDescent(world: World): void {
+  const floor = floorOf(world.zone);
+  if (floor === undefined) return;
+  const active = shapedHere(world);
+  const trial = world.runTrial;
+  const hero = world.player;
+  if (!hero.alive || active?.route === undefined || trial === null || trial.wardenId !== null || trial.cleared) return;
+  const choices = active.route.choices;
+  const fork = floor.forks[choices.length];
+  if (fork !== undefined) {
+    if (hero.pos.z <= fork.cut) choices.push((hero.pos.x < floor.middle) === fork.redLeft);
+    return;
+  }
+  if (trial.progress >= trial.goal && hero.pos.z <= floor.arena && Math.abs(hero.pos.x - floor.middle) <= PATH.cell * 7) summonWarden(world, active, trial, hero);
+}
+
+function summonWarden(world: World, active: RunSetup, trial: RunTrialState, killer: PlayerState): void {
   const warden: MonsterState | null = spawnDepthWarden(world, active, killer.pos);
   if (warden === null) {
-    completeDescent(world, active, victim.pos, killer);
+    completeDescent(world, active, killer.pos, killer);
     return;
   }
   trial.wardenId = warden.id;
