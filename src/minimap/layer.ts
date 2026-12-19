@@ -1,5 +1,6 @@
 import type { GridStamp, NavGrid } from '../../sim/nav/grid.ts';
 import type { ExploreGrid } from '../../sim/world/exploration.ts';
+import { floorOf } from '../../sim/world/descent-path.ts';
 import { exploreGrid } from '../../sim/world/exploration.ts';
 import type { World } from '../../sim/world/types.ts';
 
@@ -47,6 +48,11 @@ export interface MapLayer {
   readonly width: number;
   readonly height: number;
   refresh(world: World): boolean;
+}
+
+export function mapDiscovery(world: World): Uint8Array | undefined {
+  const floor = floorOf(world.zone);
+  return floor === undefined ? world.player.explored[world.zone.id] : floor.fog.get(world.player);
 }
 
 function solidAt(grid: NavGrid, column: number, row: number): boolean {
@@ -111,6 +117,7 @@ function navRect(cells: LayerRect, nav: NavGrid, explore: ExploreGrid): LayerRec
 }
 
 export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
+  let discovery: Uint8Array | undefined;
   let grid: NavGrid | null = null;
   let revision: number = -1;
   let stamp: GridStamp | null = null;
@@ -151,10 +158,12 @@ export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
     },
     update(world: World): LayerRect | null {
       const stampChanged: boolean = stamp !== world.shoreBlocks;
-      if (grid === world.grid && revision === world.player.exploredRevision && !stampChanged) return null;
+      const active = mapDiscovery(world);
+      if (grid === world.grid && discovery === active && revision === world.player.exploredRevision && !stampChanged) return null;
       const nav: NavGrid = world.grid;
       const explore: ExploreGrid = exploreGrid(world.zone);
-      const seen: Uint8Array = world.player.explored[world.zone.id] ?? new Uint8Array(explore.columns * explore.rows);
+      discovery = active;
+      const seen: Uint8Array = active ?? new Uint8Array(explore.columns * explore.rows);
       revision = world.player.exploredRevision;
       stamp = world.shoreBlocks;
       const resized: boolean = grid !== nav || drawnSeen.length !== seen.length;

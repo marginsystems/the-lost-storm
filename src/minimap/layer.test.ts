@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
-import { revealAround } from '../../sim/world/exploration.ts';
+import { exploreGrid, revealAround } from '../../sim/world/exploration.ts';
 import { stepWorld } from '../../sim/world/step.ts';
 import { must, worldIn } from '../../test/support.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { World } from '../../sim/world/types.ts';
-import { createLayerPixels, LAYER } from './layer.ts';
+import { buildDescent, floorOf } from '../../sim/world/descent-path.ts';
+import { zoneGrid } from '../../sim/nav/marker-bodies.ts';
+import { createLayerPixels, LAYER, TOUCH_LOOK } from './layer.ts';
 import type { LayerPixels, LayerRect } from './layer.ts';
 
 function freshWorld(): World {
@@ -97,4 +99,40 @@ void test('walking a void through recentres and a rising shore never leaves a ro
   }
   assert.ok(recentres >= 2, `recentred ${recentres} times`);
   assert.ok(rocksSeen > 0);
+});
+
+void test('each Descent paints only its discovered route, even with a fully explored campaign host', (): void => {
+  const host = must(content.zones.get('dam_of_hours'), 'host');
+  const world = worldIn(content, host.id, 1);
+  const campaign = exploreGrid(host);
+  const known = new Uint8Array(campaign.columns * campaign.rows).fill(1);
+  world.player.explored[host.id] = known;
+  const layers = [createLayerPixels(), createLayerPixels(TOUCH_LOOK)];
+  for (const layer of layers) layer.update(world);
+  for (const seed of [7, 42]) {
+    const zone = buildDescent(content, host, { zone: host.id, pins: [], depth: 1, route: { layout: 2, seed, choices: [] } });
+    const floor = must(floorOf(zone), 'floor');
+    world.zone = zone;
+    world.grid = zoneGrid(content, zone);
+    for (const layer of layers) {
+      assert.ok(layer.update(world));
+      assert.ok(layer.data.every((value): boolean => value === 0));
+    }
+    const alpha = (layer: LayerPixels, x: number, z: number): number => {
+      const index = Math.floor(z / world.grid.cellSize) * layer.columns + Math.floor(x / world.grid.cellSize);
+      return must(layer.data[index * LAYER.channels + 3], 'alpha');
+    };
+    const fork = must(floor.forks[0], 'fork');
+    for (const point of [zone.playerStart, { x: fork.left, z: fork.cut }]) {
+      assert.ok(revealAround(world, point));
+      for (const layer of layers) {
+        assert.ok(layer.update(world));
+        assert.ok(alpha(layer, point.x, point.z) > 0);
+        assert.ok(alpha(layer, zone.playerStart.x, zone.playerStart.z) > 0);
+        assert.equal(alpha(layer, floor.middle, floor.arena), 0);
+        assert.equal(layer.update(world), null);
+      }
+    }
+    assert.equal(world.player.explored[host.id], known);
+  }
 });

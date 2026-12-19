@@ -8,7 +8,7 @@ import { zoneLevelText } from './caption.ts';
 import { shapedLine } from '../hud/run-table-model.ts';
 import { CAMERA } from '../render/iso-camera.ts';
 import type { MapLayer } from './layer.ts';
-import { createMapLayer, LAYER, TOUCH_LOOK } from './layer.ts';
+import { createMapLayer, LAYER, mapDiscovery, TOUCH_LOOK } from './layer.ts';
 import type { MapFit, WorldBox } from './zone-fit.ts';
 import { easeFit, fitBox, seenBox } from './zone-fit.ts';
 import { exploreGrid } from '../../sim/world/exploration.ts';
@@ -114,10 +114,10 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   close.setAttribute('aria-label', t('Close map'));
   close.innerHTML = CLOSE_ICON;
   const layer: MapLayer = createMapLayer(hooks.touch ? TOUCH_LOOK : LAYER);
-  let seenKey: string = '';
+  let seenDirty: boolean = true;
   let seen: WorldBox | null = null;
   let shownFit: MapFit | null = null;
-  let shownZone: string = '';
+  let shownZone: World['zone'] | null = null;
   const world: World = hooks.world;
   const overlayAlpha: number = hooks.touch ? MINIMAP.touchOverlayAlpha : MINIMAP.overlayAlpha;
   let mode: MinimapMode = 'corner';
@@ -228,10 +228,9 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   };
 
   const touchFit = (width: number, height: number): MapFit | null => {
-    const key: string = `${world.zone.id}:${world.player.exploredRevision}`;
-    if (key !== seenKey) {
-      seenKey = key;
-      const cells: Uint8Array | undefined = world.player.explored[world.zone.id];
+    if (seenDirty) {
+      seenDirty = false;
+      const cells = mapDiscovery(world);
       seen = cells === undefined ? null : seenBox(cells, exploreGrid(world.zone));
     }
     if (seen === null) return null;
@@ -239,8 +238,8 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   };
 
   const glideFit = (target: MapFit | null, dt: number): MapFit | null => {
-    if (target === null || mode !== 'overlay' || shownZone !== world.zone.id) {
-      shownZone = world.zone.id;
+    if (target === null || mode !== 'overlay' || shownZone !== world.zone) {
+      shownZone = world.zone;
       shownFit = mode === 'overlay' ? target : null;
       return target;
     }
@@ -268,7 +267,7 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
         dragging = null;
         return;
       }
-      layer.refresh(world);
+      if (layer.refresh(world)) seenDirty = true;
       setText(zoneName, world.zone.name, true);
       const levelText: string | null = zoneLevelText(world);
       if (levelText !== null) setText(zoneLevel, levelText, zoneLevel.classList.contains('visible'));
