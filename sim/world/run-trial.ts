@@ -189,7 +189,7 @@ export function stepDescent(world: World): void {
   const choices = active.route.choices;
   const fork = floor.forks[choices.length];
   if (fork !== undefined) {
-    if (hero.pos.z <= fork.cut) choices.push((hero.pos.x < floor.middle) === fork.redLeft);
+    if (hero.pos.z <= fork.cut) choices.push((hero.pos.x < (fork.split ?? floor.middle)) === fork.redLeft);
     return;
   }
   if (trial.progress >= trial.goal && hero.pos.z <= floor.arena && Math.abs(hero.pos.x - floor.middle) <= PATH.cell * 7) summonWarden(world, active, trial, hero);

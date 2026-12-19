@@ -108,7 +108,7 @@ export function emptyRun(): RunState {
 }
 
 export function copySetup(setup: RunSetup): RunSetup {
-  return { ...(setup.route === undefined ? {} : { route: { seed: setup.route.seed, choices: [...setup.route.choices] } }), zone: setup.zone, depth: setup.depth, pins: setup.pins.map((pin: RunPin): RunPin => ({ condition: pin.condition, pick: pin.pick })) };
+  return { ...(setup.route === undefined ? {} : { route: { ...setup.route, choices: [...setup.route.choices] } }), zone: setup.zone, depth: setup.depth, pins: setup.pins.map((pin: RunPin): RunPin => ({ condition: pin.condition, pick: pin.pick })) };
 }
 
 export function copyRun(run: RunState): RunState {

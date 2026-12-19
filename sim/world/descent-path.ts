@@ -1,5 +1,6 @@
 import type { Content, MonsterDef, ZoneDef, ZonePack } from '../content/types.ts';
 import type { ZoneProp } from '../content/zone-types.ts';
+import { composeFloor } from './descent-compose.ts';
 import { createRng } from '../rng.ts';
 import { t } from '../text/translate.ts';
 import { PLAYER_SIDE } from '../content/combat-types.ts';
@@ -15,6 +16,7 @@ export const PATH = {
 
 export interface Fork {
   readonly cut: number;
+  readonly split?: number;
   readonly redLeft: boolean;
   readonly power: string;
   readonly left: number;
@@ -22,6 +24,7 @@ export interface Fork {
 }
 
 export interface Floor {
+  readonly boundary: string;
   readonly forks: readonly Fork[];
   readonly arena: number;
   readonly middle: number;
@@ -60,6 +63,17 @@ export function buildDescent(content: Content, host: ZoneDef, setup: RunSetup | 
   const enemies: MonsterDef[] = levelMonsters(content, host).filter((monster): boolean => monster.behaviour.type !== 'fixed' && regardOf(content, PLAYER_SIDE, monster.faction) === 'hostile');
   if (enemies.length === 0) return host;
   const rng = createRng(setup.route.seed);
+  const ambience = { ...host.ambience, background: host.ambience.abyss, haze: { ...host.ambience.haze, color: host.ambience.background } };
+  if (setup.route.layout === 2) {
+    const { floor, tiles, floors, outside, props, playerStart, packs } = composeFloor(host.id, enemies, rng, forkCount(setup.depth), PATH);
+    const composed: Ground = {
+      ...host, ambience, [descent]: floor, name: t('The Descent · {ground}', { ground: host.name }), terrain: null, cellSize: PATH.cell, floorHeight: 0,
+      tiles, grewFrom: null, floors, outside, walls: null, props, scatter: [], playerStart, packs, packReturn: null, surge: null,
+      exits: [], checkpoints: [], waypoint: { ...playerStart, marker: null, radius: 2 }, portalSpot: null, deathReturn: null,
+      npcs: [], voices: [], scenes: [], flash: null, drifts: [], triggers: [], moments: null, tunnels: [], falls: [],
+    };
+    return composed;
+  }
   const lengths = Array.from({ length: forkCount(setup.depth) }, (): number => rng.int(PATH.legMin, PATH.legMax));
   const middle = PATH.centre;
   const start: number = PATH.crown + lengths.reduce((a, b): number => a + b, 0);
@@ -128,10 +142,10 @@ export function buildDescent(content: Content, host: ZoneDef, setup: RunSetup | 
   }
   const playerStart = { x: position(middle), z: position(start) };
   const zone: Ground = {
-    [descent]: { forks, arena: position(PATH.crown + 4), middle: position(middle), fog: new WeakMap() },
-    ...host, name: t('The Descent · {ground}', { ground: host.name }), terrain: null, cellSize: PATH.cell, floorHeight: 0,
+    [descent]: { boundary: 'first_margin', forks, arena: position(PATH.crown + 4), middle: position(middle), fog: new WeakMap() },
+    ...host, ambience, name: t('The Descent · {ground}', { ground: host.name }), terrain: null, cellSize: PATH.cell, floorHeight: 0,
     tiles: tiles.map((row): string => row.join('')), grewFrom: null, floors: { h: ground, r: 'scorched_stone', b: 'hall_inlay' },
-    outside: null, walls: null, props, scatter: [], playerStart, packs, packReturn: null, surge: null,
+    outside: { surface: 'basalt', reach: 3, edge: null, barrier: null }, walls: null, props, scatter: [], playerStart, packs, packReturn: null, surge: null,
     exits: [], checkpoints: [], waypoint: { ...playerStart, marker: null, radius: 2 }, portalSpot: null, deathReturn: null,
     npcs: [], voices: [], scenes: [], flash: null, drifts: [], triggers: [], moments: null, tunnels: [], falls: [],
   };

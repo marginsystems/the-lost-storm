@@ -1,3 +1,4 @@
+import { floorOf } from '../../sim/world/descent-path.ts';
 import type { Content, PropDef, ZoneDef, ZoneEdge, ZoneExit } from '../../sim/content/types.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { WallEdge, WallSide } from '../../sim/nav/layout.ts';
@@ -84,13 +85,23 @@ export function edgeRocks(content: Content, zone: ZoneDef): EdgeRock[] {
   const edge: ZoneEdge | null = zone.outside?.edge ?? null;
   if (edge === null || edge.props.length === 0) return [];
   const rocks: EdgeRock[] = [];
+  const descent: boolean = floorOf(zone) !== undefined;
+  const occupied: Set<string> = new Set();
   for (const side of wallEdges(zone) satisfies WallEdge[]) {
     if (nearExit(zone.exits, side.x, side.z, edge.exitClear)) continue;
+    const roll: number = edgeNoise(side.row, side.column, 37);
+    if (descent && roll < 0.30) continue;
+    const gap: number = descent ? edge.gap + 2.8 * edgeNoise(side.row, side.column, 38) : edge.gap;
     const first: number = Math.floor(edgeNoise(side.column, side.row, side.side.length) * edge.props.length);
     for (let offset: number = 0; offset < edge.props.length; offset += 1) {
       const prop: string | undefined = edge.props[(first + offset) % edge.props.length];
-      const rock: EdgeRock | null = prop === undefined ? null : placed(content, zone, side, prop, edge.gap);
+      const rock: EdgeRock | null = prop === undefined ? null : placed(content, zone, side, prop, gap);
       if (rock === null) continue;
+      if (descent) {
+        const cell: string = Math.floor(rock.x / 3) + ',' + Math.floor(rock.z / 3);
+        if (occupied.has(cell)) break;
+        occupied.add(cell);
+      }
       rocks.push(rock);
       break;
     }

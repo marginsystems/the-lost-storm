@@ -1,3 +1,7 @@
+import { edgeRocks } from './zone-edge.ts';
+import { buildDescent, floorOf } from '../../sim/world/descent-path.ts';
+import { wallEdges } from '../../sim/nav/layout.ts';
+import { streetWalls } from './street-walls.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
@@ -6,7 +10,7 @@ import { floorCells, isFloorCell, tileAtCell } from '../../sim/nav/layout.ts';
 import { keepZones } from '../../sim/zone-cache.ts';
 import type { ShapedBatch } from './ground.ts';
 import { floorGrid, GROUND, groundBatches, wornPoint } from './ground.ts';
-import { weatheredBank } from './shore-kits.ts';
+import { shoreKit, weatheredBank } from './shore-kits.ts';
 
 const SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 
@@ -83,4 +87,39 @@ void test('a newly named road has broken, graded cobble edges and an opaque insi
   assert.ok(weights.size > 8);
   const rock = batches.overlay.get(road.outside?.surface ?? '');
   assert.ok(covered(rock).has(key(3 * road.cellSize, 3 * road.cellSize)));
+});
+
+void test('runtime Descent floors use graded banks and cover every blocked edge and material join', (): void => {
+  const content = loadContent();
+  const checked: Set<string> = new Set();
+  for (const id of content.runTable.levels) {
+    const host = content.zones.get(id);
+    assert.ok(host);
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const floor = buildDescent(content, host, { zone: id, pins: [], depth: seed % 2 === 0 ? 6 : 1, route: { layout: 2, seed, choices: [] } });
+      const path = floorOf(floor);
+      assert.ok(path && floor.outside !== null && weatheredBank(floor), id);
+      assert.ok(content.surfaces.has(floor.outside.surface));
+      for (const surface of Object.values(floor.floors)) assert.ok(content.surfaces.has(surface), surface);
+      if (checked.has(path.boundary)) continue;
+      checked.add(path.boundary);
+      const edges = wallEdges(floor);
+      const scenery = edgeRocks(content, floor);
+      assert.ok(scenery.length > edges.length / 10);
+      for (const item of scenery) assert.ok(!isFloorCell(floor, Math.floor(item.x / floor.cellSize), Math.floor(item.z / floor.cellSize)));
+      const kit = shoreKit(floor);
+      assert.ok(kit && edges.length > 0);
+      const courses = streetWalls(floor, false).filter((piece): boolean => piece.model !== kit.pier);
+      assert.equal(courses.length, edges.length);
+      for (const [i, edge] of edges.entries()) {
+        const segment = courses[i];
+        assert.ok(segment);
+        assert.ok(Math.abs(segment.x + Math.sin(segment.yaw) * 0.44 * segment.scale - edge.x) < 0.001);
+        assert.ok(Math.abs(segment.z + Math.cos(segment.yaw) * 0.44 * segment.scale - edge.z) < 0.001);
+      }
+      assert.ok(audit(content, floor) > edges.length, id);
+      keepZones(null, new Set<ZoneDef>());
+    }
+  }
+  assert.ok(checked.size >= 6);
 });

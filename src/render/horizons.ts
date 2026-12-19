@@ -1,3 +1,4 @@
+import { floorOf } from '../../sim/world/descent-path.ts';
 import { heightAt } from '../../sim/nav/terrain.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 
@@ -29,7 +30,7 @@ const HORIZONS: ReadonlyMap<string, readonly Horizon[]> = new Map<string, readon
 ]);
 
 export function horizons(zone: ZoneDef): readonly Horizon[] {
-  return HORIZONS.get(zone.id) ?? [];
+  return floorOf(zone) === undefined ? HORIZONS.get(zone.id) ?? [] : [];
 }
 
 export function horizonHeight(zone: ZoneDef, horizon: Horizon): number {

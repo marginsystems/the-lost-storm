@@ -53,7 +53,7 @@ function readSetup(content: Content, value: unknown, maxDepth: number): RunSetup
         if (typeof choice !== 'boolean' || picked.length === forkCount(depth)) break;
         picked.push(choice);
       }
-      return { zone, depth, pins: [], route: { seed, choices: picked } };
+      return { zone, depth, pins: [], route: { layout: route['layout'] === 2 ? 2 : 1, seed, choices: picked } };
     }
   }
   return { zone, depth, pins: read };

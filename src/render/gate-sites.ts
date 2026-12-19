@@ -1,4 +1,5 @@
 import { swingRoom } from './gate-swing.ts';
+import { floorOf } from '../../sim/world/descent-path.ts';
 import { ROAD_GATES, type GateStyle } from '../../sim/content/road-gates.ts';
 import type { Content, ZoneDef } from '../../sim/content/types.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
@@ -44,7 +45,7 @@ function clear(site: GateSite, zone: ZoneDef, grid: NavGrid): boolean {
 
 export function gateSite(content: Content, zone: ZoneDef): GateSite | undefined {
   const style: GateStyle | undefined = ROAD_GATES.get(zone.id);
-  if (style === undefined || zone.terrain || zone.walls || !zone.outside || zone.outside.barrier) return undefined;
+  if (style === undefined || floorOf(zone) !== undefined || zone.terrain || zone.walls || !zone.outside || zone.outside.barrier) return undefined;
   const grid: NavGrid = zoneGrid(content, zone);
   const s: number = zone.cellSize;
   let best: GateSite | undefined;

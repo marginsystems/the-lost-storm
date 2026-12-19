@@ -127,7 +127,7 @@ export function setOut(world: World, setup: RunSetup, again: boolean = false): v
   const price: number = runPrice(world.content, zone, normalised.pins, normalised.depth);
   if (!chargeGold(world, price)) return;
   const kept: RunSetup = setup.route !== undefined && normalised.pins.length === 0
-    ? { ...normalised, route: { seed: world.rng.int(1, PATH.seedMax), choices: [] } }
+    ? { ...normalised, route: { layout: 2, seed: world.rng.int(1, PATH.seedMax), choices: [] } }
     : copySetup(normalised);
   world.service = null;
   endRun(world, 'left');

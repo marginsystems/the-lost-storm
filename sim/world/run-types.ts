@@ -8,7 +8,7 @@ export interface RunPin {
 export type TemperRanks = Record<TemperPillar, number>;
 
 export interface RunSetup {
-  readonly route?: { readonly seed: number; readonly choices: boolean[] };
+  readonly route?: { readonly layout?: 1 | 2; readonly seed: number; readonly choices: boolean[] };
   readonly zone: string;
   readonly depth: number;
   readonly pins: readonly RunPin[];

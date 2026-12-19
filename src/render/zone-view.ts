@@ -1,5 +1,6 @@
 import { buildGate } from './road-gates.ts';
 import { createVaults } from './seal-vaults.ts';
+import { floorOf } from '../../sim/world/descent-path.ts';
 import { streetWalls } from './street-walls.ts';
 import { requestLandscape } from './landscape.ts';
 import { horizonHeight, horizons, type Horizon } from './horizons.ts';
@@ -354,7 +355,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   group.add(falls.group);
   const terrainSight: TerrainSight | null = createTerrainSight(zone);
   if (terrainSight !== null) for (const mesh of ground.meshes) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) withCutaway(material);
-  for (const piece of staticPlacements(content, zone, renderBudget().barrierRows)) place(piece.prop, piece.x, 0, piece.z, piece.yaw, piece.castShadow, piece.size);
+  const authored: boolean = floorOf(zone) === undefined;
+  for (const piece of staticPlacements(content, zone, renderBudget().barrierRows)) place(piece.prop, piece.x, authored ? 0 : -0.68, piece.z, piece.yaw, piece.castShadow, piece.size);
   const showWhen = (prop: ZoneProp, def: PropDef, wanted: (world: World) => boolean): void => {
     const conditional: Conditional = { placed: prop, wanted, def, materials: [], object: null, shown: 0, on: null };
     conditionals.push(conditional);
@@ -534,8 +536,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const fadeClaim: symbol = claimFade(fadeSets);
   const zoneBounce: ZoneBounce = createZoneBounce(content, zone);
   const endLandscape = commitLandscape();
-  const zoneLight: ZoneLightBake = createZoneLightBake(zone.id);
-  const life: LifeView = createLifeView(LIFE, placesFor(LIFE, zone.id, 'zone'), lifeDensity(1, quality === 'mobile'));
+  const zoneLight: ZoneLightBake = createZoneLightBake(authored ? zone.id : 'descent');
+  const life: LifeView = createLifeView(LIFE, authored ? placesFor(LIFE, zone.id, 'zone') : [], lifeDensity(1, quality === 'mobile'));
   const fights: Vec2[] = [];
   group.add(life.group);
   const groundAt = (x: number, z: number): number => zone.floorHeight + liftAt(zone, x, z);

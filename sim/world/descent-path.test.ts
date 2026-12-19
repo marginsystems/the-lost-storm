@@ -1,3 +1,7 @@
+import { smallVoids } from './descent-compose.ts';
+import { createHash } from 'node:crypto';
+import { readRun } from './run-save.ts';
+import type { RunSetup } from './run-types.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { must, worldIn } from '../../test/support.ts';
@@ -36,13 +40,15 @@ void test('every reached ground produces connected forks and an arena without ch
     const host = must(content.zones.get(id), id);
     for (const seed of [1, 23, 56]) {
       const depth = seed === 1 ? 1 : 10;
-      const floor = buildDescent(content, host, { zone: id, depth, pins: [], route: { seed, choices: [] } });
+      const floor = buildDescent(content, host, { zone: id, depth, pins: [], route: { layout: 2, seed, choices: [] } });
       const path = must(floorOf(floor), id);
       assert.equal(floorOf(host), undefined);
       assert.equal(path.forks.length, forkCount(depth));
+      assert.deepEqual(smallVoids(floor.tiles), []);
       const grid = routedGrid(zoneGrid(content, floor, {}));
       const reached = reachFrom(grid, floor.playerStart);
       assert.ok(nearestReached(grid, reached, { x: path.middle, z: path.arena }, 0), id);
+      for (const pack of floor.packs) assert.ok(nearestReached(grid, reached, pack, 0), id + ' unreachable pack ' + seed);
       for (const fork of path.forks) {
         for (const x of [fork.left, fork.right]) {
           const gate = { x, z: fork.cut };
@@ -120,4 +126,50 @@ function victory(risk: boolean): number {
 
 void test('first crossing binds the Warden powers and increases the victory payout exactly once per red banner', (): void => {
   assert.equal(victory(true), victory(false) * (1 + forkCount(1) * PATH.gold));
+});
+
+void test('an unversioned save keeps its original layout and banner rewards', (): void => {
+  const active = { zone, pins: [], depth: 1, route: { seed: 57, choices: [true] } };
+  const saved = readRun(content, { active, last: active, clears: 0, bestDepth: 0 });
+  const setup = must(saved.active, 'legacy run');
+  assert.equal(setup.route?.layout, 1);
+  const floor = buildDescent(content, must(content.zones.get(zone), zone), setup);
+  assert.equal(createHash('sha256').update(floor.tiles.join('\n')).digest('hex'), '2fb34f861341287422e0e19bad85d56ee924c5aa145c71c12f22cb665363ec19');
+  assert.deepEqual(floorOf(floor)?.forks, [
+    { cut: 105, left: 25, right: 61, redLeft: false, power: 'swift' },
+    { cut: 55, left: 25, right: 61, redLeft: true, power: 'brutal' },
+  ]);
+  assert.deepEqual(pathPowers(floor, setup), ['swift']);
+});
+
+void test('free launches vary paths, not just paint, lengths or lane rewards', (): void => {
+  const host = must(content.zones.get(zone), zone);
+  const patterns: Set<string> = new Set();
+  const bends: Set<number> = new Set();
+  const boundaries: Set<string> = new Set();
+  for (let seed = 1; seed <= 32; seed += 1) {
+    const setup: RunSetup = { zone, depth: 1, pins: [], route: { layout: 2, seed, choices: [] } };
+    const floor = buildDescent(content, host, setup);
+    const path = must(floorOf(floor), zone);
+    boundaries.add(path.boundary);
+    bends.add(path.middle - floor.playerStart.x);
+    const widths: string[] = [];
+    for (const fork of path.forks) {
+      const row = Math.floor(fork.cut / floor.cellSize);
+      const gate = must(floor.tiles[row], 'gate row');
+      assert.equal(gate.trim().split(/ +/u).length, 2);
+      for (const x of [fork.left, fork.right]) assert.notEqual(gate[Math.floor(x / floor.cellSize)], ' ');
+      widths.push(floor.tiles.slice(row - 14, row - 4).map((line): string => line.trim().split(/ +/u).map((lane): number => lane.length).join(',')).join('/'));
+    }
+    patterns.add(widths.join(';'));
+    for (const prop of floor.props) assert.ok(content.props.has(prop.prop), prop.prop);
+  }
+  assert.ok(patterns.size >= 28 && bends.size >= 10 && boundaries.size >= 2);
+  assert.equal(trip(42).run.active?.route?.layout, 2);
+});
+
+void test('fill small enclosed holes but preserve a broad island and the exterior', (): void => {
+  assert.equal(smallVoids(['xxxxx', 'x  xx', 'x  xx', 'xxxxx']).length, 4);
+  assert.equal(smallVoids(['xxxxx', 'x   x', 'x   x', 'x   x', 'xxxxx']).length, 0);
+  assert.equal(smallVoids(['xxxxx', 'x    ', 'xxxxx']).length, 0);
 });

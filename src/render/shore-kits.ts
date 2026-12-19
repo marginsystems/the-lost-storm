@@ -1,3 +1,4 @@
+import { floorOf } from '../../sim/world/descent-path.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { CRAZYGAMES_MODE } from '../portal-content.ts';
 
@@ -49,11 +50,11 @@ export const SHORE_KITS: ReadonlyMap<string, BoundaryKit> = new Map<string, Boun
 ]);
 
 export function shoreKit(zone: ZoneDef): BoundaryKit | undefined {
-  return zone.walls === null && zone.terrain === null ? SHORE_KITS.get(zone.id) : undefined;
+  return zone.walls === null && zone.terrain === null ? SHORE_KITS.get(floorOf(zone)?.boundary ?? zone.id) : undefined;
 }
 
 export function weatheredBank(zone: ZoneDef): boolean {
-  return EARLY_KITS.has(zone.id) && shoreKit(zone) !== undefined;
+  return (floorOf(zone)?.boundary !== undefined || EARLY_KITS.has(zone.id)) && shoreKit(zone) !== undefined;
 }
 
 function mode(env: ImportMetaEnv | undefined): string | undefined {
