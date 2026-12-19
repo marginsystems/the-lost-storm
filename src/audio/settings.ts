@@ -94,12 +94,20 @@ export function createSettingsStore(storage: SettingsStorage): AudioControls {
   };
 }
 
+export function launchStorage(storage: SettingsStorage, search: string): SettingsStorage {
+  if (new URLSearchParams(search).get('mute') !== '1') return storage;
+  return {
+    read: (): string => JSON.stringify({ ...parseSettings(storage.read()), muted: true }),
+    write(): void {},
+  };
+}
+
 export function browserSettingsStorage(): SettingsStorage {
   const store: KeyValueStore = createBrowserStore();
-  return {
+  return launchStorage({
     read: (): string | null => store.read(SETTINGS_KEY),
     write(text: string): void {
       store.write(SETTINGS_KEY, text);
     },
-  };
+  }, window.location.search);
 }

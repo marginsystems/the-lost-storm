@@ -4,6 +4,7 @@ export const DEV_SOUND = {
 } as const;
 
 export function soundAllowed(dev: boolean, search: string): boolean {
+  if (new URLSearchParams(search).get('mute') === '1') return false;
   if (!dev) return true;
   return new URLSearchParams(search).get(DEV_SOUND.param) === DEV_SOUND.on;
 }

@@ -24,7 +24,7 @@ import { unsellable } from './trade-actions.ts';
 import { promptText, use } from './prompts.ts';
 import { domRows, placeRows } from './row-order.ts';
 import type { ScrollFade } from './scroll-fade.ts';
-import { watchScrollFade } from './scroll-fade.ts';
+import { observePanelSize, watchScrollFade } from './scroll-fade.ts';
 
 const AUCTION_PANEL = {
   anyLabel: key('Any'),
@@ -451,6 +451,7 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
   let stashMoving: boolean = false;
 
   const fitStash = (): void => {
+    if (!element.classList.contains('open')) return;
     const rows: number = fitRows(stashBox.clientHeight, Math.max(0, stashShownRows), stashMetrics);
     setVar(stashScroll, '--stash-fit', stashMoving ? '100%' : `${rowsHeight(rows, stashMetrics)}px`);
     stashFade.update();
@@ -478,8 +479,8 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
     placeStash(context.api.world);
     fitStash();
   };
-  new ResizeObserver(measureStash).observe(stashGrid);
-  new ResizeObserver(fitStash).observe(stashBox);
+  observePanelSize(stashGrid, measureStash);
+  observePanelSize(stashBox, fitStash);
 
   const renderStash = (world: World, chosen: string | null): void => {
     const signature: number = stashSignature(world, chosen);

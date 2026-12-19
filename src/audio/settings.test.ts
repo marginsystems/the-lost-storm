@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AudioControls, AudioSettings, SettingsStorage } from './settings.ts';
-import { createSettingsStore, DEFAULT_SETTINGS, parseSettings, voiceAudible } from './settings.ts';
+import { createSettingsStore, DEFAULT_SETTINGS, launchStorage, parseSettings, voiceAudible } from './settings.ts';
 
 function memory(initial: string | null): SettingsStorage & { saved: string | null; writes: number } {
   const storage = {
@@ -61,4 +61,14 @@ void test('a voice is heard only when sound is not muted and neither the master 
   assert.equal(voiceAudible({ ...DEFAULT_SETTINGS, volumes: { ...DEFAULT_SETTINGS.volumes, master: 0 } }), false);
   assert.equal(voiceAudible({ ...DEFAULT_SETTINGS, volumes: { ...DEFAULT_SETTINGS.volumes, voice: 0 } }), false);
   assert.equal(voiceAudible({ ...DEFAULT_SETTINGS, volumes: { ...DEFAULT_SETTINGS.volumes, effects: 0, ambience: 0 } }), true);
+});
+
+void test('a muted launch silences voice before playback and leaves saved settings alone', (): void => {
+  const storage = memory(null);
+  const controls: AudioControls = createSettingsStore(launchStorage(storage, '?quality=desktop&mute=1'));
+  assert.equal(controls.get().muted, true);
+  assert.equal(voiceAudible(controls.get()), false);
+  controls.setVolume('master', 0);
+  assert.equal(storage.writes, 0);
+  assert.deepEqual(createSettingsStore(launchStorage(storage, '')).get(), DEFAULT_SETTINGS);
 });

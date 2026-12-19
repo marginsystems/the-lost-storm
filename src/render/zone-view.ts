@@ -37,6 +37,8 @@ import { dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfa
 import type { PropLook } from './prop-surface.ts';
 import { lookOf, withPropLook } from './prop-surface.ts';
 import { tintProp } from './prop-tint.ts';
+import { preloadNearby } from './near-preload.ts';
+import type { TurnGate } from './paced-work.ts';
 import { browserPacer, workPaced } from './paced-work.ts';
 import { placeHash, staticPlacements } from './zone-placements.ts';
 import { momentSurfaces, zoneModels, zoneResources } from './zone-assets.ts';
@@ -182,9 +184,13 @@ export function fightsInto(world: World, out: Vec2[]): Vec2[] {
   return out;
 }
 
-export async function preloadZones(loader: GLTFLoader, content: Content, zones: readonly ZoneDef[]): Promise<void> {
-  const { models, surfaces } = zoneResources(content, zones);
-  await Promise.allSettled([preloadSurfaces(content, surfaces), ...[...models].map((model: string): Promise<GLTF> => loadModel(loader, model))]);
+export async function preloadZones(loader: GLTFLoader, content: Content, zones: readonly ZoneDef[], gate: TurnGate, live: () => boolean): Promise<void> {
+  await preloadNearby(zoneResources(content, zones), {
+    gate,
+    live,
+    model: (path: string): Promise<GLTF> => loadModel(loader, path, gate, undefined, 'background'),
+    surface: (id: string): Promise<void> => preloadSurfaces(content, new Set([id])),
+  });
 }
 
 export function releaseOtherZones(content: Content, kept: ReadonlySet<ZoneDef>): void {

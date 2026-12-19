@@ -422,10 +422,10 @@ async function start(): Promise<void> {
     presentScene(events);
     hud.handleEvents(events);
   };
-
   const preloadNearZones = (): void => {
     if (!mobile.quality.tier.preloadNearZones) return;
-    preloadZones(loader, content, nearZonesOf(world)).catch((error: unknown): void => {
+    const origin: ZoneView = zoneView;
+    preloadZones(loader, content, nearZonesOf(world), loadGate, (): boolean => zoneView === origin).catch((error: unknown): void => {
       warnInConsole(`Preloading the next zones failed: ${String(error)}`);
     });
   };

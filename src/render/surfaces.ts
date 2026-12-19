@@ -200,8 +200,17 @@ export function dressed(content: Content, dress: Readonly<Record<string, string>
 }
 
 export async function preloadSurfaces(content: Content, ids: ReadonlySet<string>): Promise<void> {
-  for (const def of content.surfaces.values()) if (ids.has(def.id)) surfaceMaterial(def, 'solid');
-  await Promise.all([...textures.values()].map((loading: Loading): Promise<void> => loading.done));
+  const needed: Set<Promise<void>> = new Set<Promise<void>>();
+  for (const id of ids) {
+    const def: SurfaceDef | undefined = content.surfaces.get(id);
+    if (def === undefined) continue;
+    surfaceMaterial(def, 'solid');
+    for (const key of surfaceTextures.get(id) ?? []) {
+      const loading: Loading | undefined = textures.get(key);
+      if (loading !== undefined) needed.add(loading.done);
+    }
+  }
+  await Promise.all(needed);
 }
 
 export function keptTextureKeys(materialTextures: readonly (readonly string[])[], surfaceOwned: ReadonlyMap<string, ReadonlySet<string>>, keep: ReadonlySet<string>): Set<string> {

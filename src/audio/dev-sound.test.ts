@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { audibleAssetBase, soundAllowed } from './dev-sound.ts';
 
-void test('a production build always plays sound', (): void => {
+void test('a production build plays sound unless muted at launch', (): void => {
   assert.equal(soundAllowed(false, ''), true);
+  assert.equal(audibleAssetBase('https://example.com', false, '?quality=desktop&mute=1'), null);
   assert.equal(soundAllowed(false, '?sound=0'), true);
 });
 

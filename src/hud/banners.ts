@@ -65,7 +65,6 @@ export function createBanners(root: HTMLElement): Banners {
     markZones(request.tone, 1);
     label('banner-title', request.title, banner);
     if (request.subtitle !== null) label('banner-sub', request.subtitle, banner);
-    banner.getBoundingClientRect();
     banner.classList.add('in');
     window.setTimeout((): void => {
       banner.classList.remove('in');

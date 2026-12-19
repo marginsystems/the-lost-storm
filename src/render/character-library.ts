@@ -151,7 +151,7 @@ export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPE
   });
   pending.set(path, started);
   started.catch((): void => {
-    pending.delete(path);
+    if (pending.get(path) === started) pending.delete(path);
   });
   return started;
 }
