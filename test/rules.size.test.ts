@@ -5,7 +5,9 @@ import { test } from 'node:test';
 
 const ROOTS: readonly string[] = ['src', 'sim'];
 const MAX_FUNCTION_LINES: number = 400;
-const OPENS: RegExp = /^(?:export )?(?:default )?(?:async )?function\*? (\w+)/;
+const DECLARED: RegExp = /^(?:export )?(?:default )?(?:async )?function\*? (\w+)/;
+const ARROW: RegExp = /^(?:export )?const (\w+)\b.*=> \{$/;
+const CLOSES: RegExp = /^\}[;)]*$/;
 
 const STILL_LONG: readonly string[] = [
   'src/audio/system.ts:createAudioSystem',
@@ -45,10 +47,10 @@ function sourceFiles(dir: string): string[] {
 function longFunctions(path: string, text: string): LongFunction[] {
   const lines: readonly string[] = text.split('\n');
   return lines.flatMap((line: string, from: number): LongFunction[] => {
-    const name: string | undefined = OPENS.exec(line)?.[1];
-    if (name === undefined) return [];
-    const to: number = lines.indexOf('}', from);
-    const length: number = (to < 0 ? lines.length : to) - from + 1;
+    const name: string | undefined = (DECLARED.exec(line) ?? ARROW.exec(line))?.[1];
+    if (name === undefined || line.endsWith('}')) return [];
+    const body: number = lines.slice(from + 1).findIndex((next: string): boolean => CLOSES.test(next));
+    const length: number = body < 0 ? lines.length - from : body + 2;
     return length > MAX_FUNCTION_LINES ? [{ name: `${path}:${name}`, lines: length }] : [];
   });
 }
@@ -80,4 +82,14 @@ void test('a function over the limit is found unless it is listed', (): void => 
 void test('a listed function that is short again or gone has to leave the list', (): void => {
   assert.equal(problems(longFunctions('src/a.ts', sample('fits', MAX_FUNCTION_LINES)), ['src/a.ts:fits']).length, 1);
   assert.equal(problems([], ['src/a.ts:gone']).length, 1);
+});
+
+void test('an arrow function at the top level is measured like any other', (): void => {
+  const text: string = sample('build', MAX_FUNCTION_LINES + 1).replace('export function build(): void {', 'export const build = (): void => {').replace(/\}$/, '};');
+  assert.deepEqual(longFunctions('src/a.ts', text), [{ name: 'src/a.ts:build', lines: MAX_FUNCTION_LINES + 1 }]);
+});
+
+void test('a function on one line is not measured up to the end of the next one', (): void => {
+  const text: string = ['function nothing(): void {}', ...Array.from({ length: MAX_FUNCTION_LINES }, (): string => ''), sample('fits', MAX_FUNCTION_LINES)].join('\n');
+  assert.deepEqual(longFunctions('src/a.ts', text), []);
 });
