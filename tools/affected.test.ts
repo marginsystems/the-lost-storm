@@ -195,7 +195,7 @@ const REPO = readRepository('.', AFFECTED);
 
 void test('a changed model or clip under public runs the content and body checks that read it', (): void => {
   const tests: readonly string[] = testsOf(selectTests(['public/models/characters/hero.glb'], REPO.graph, REPO.testFiles, AFFECTED), 'public model');
-  assert.deepEqual(tests, ['sim/content/bodies.clips.test.ts', 'sim/content/bodies.test.ts', 'sim/content/content.test.ts', 'src/render/zone-bake-scene.files.test.ts', 'test/rules.test.ts', 'tools/portal.crazygames.test.ts']);
+  assert.deepEqual(tests, ['sim/content/bodies.clips.test.ts', 'sim/content/bodies.test.ts', 'sim/content/content.test.ts', 'src/render/zone-bake-scene.files.test.ts', 'test/rules.size.test.ts', 'test/rules.test.ts', 'tools/portal.crazygames.test.ts']);
 });
 
 void test('a changed page at the root of public runs the head check that reads it', (): void => {
