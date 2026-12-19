@@ -233,11 +233,25 @@ function shade(x: number, y: number, size: number, opacity: number): string {
 </g>`;
 }
 
-const callShades: string = art('shadow', `
+const shadeLight: string = `
 <defs><linearGradient id="shade_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe6ff"/><stop offset="0.35" stop-color="#a07cff"/><stop offset="0.8" stop-color="#4a2894" stop-opacity="0.7"/><stop offset="1" stop-color="#2a1250" stop-opacity="0"/></linearGradient>
 <radialGradient id="shade_pool" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#c8b0ff"/><stop offset="0.5" stop-color="#5a2fc0" stop-opacity="0.8"/><stop offset="1" stop-color="#1a0a30" stop-opacity="0"/></radialGradient></defs>
 ${halo(32, 40, 22, '#7a4fe0', 0.8)}
 <ellipse cx="32" cy="54" rx="28" ry="7" fill="url(#shade_pool)"/>
+`;
+
+const company: string = art('shadow', `
+${shadeLight}
+${shade(32, 16, 0.82, 0.8)}
+${shade(13, 29, 0.92, 0.9)}
+${shade(51, 29, 0.92, 0.9)}
+${halo(32, 39, 18, '#61dfff', 0.85)}
+${shade(32, 39, 1.14, 1)}
+${dust([{ x: 10, y: 10 }, { x: 53, y: 9 }, { x: 20, y: 47 }, { x: 46, y: 48 }], '#bcfaff')}
+`);
+
+const callShades: string = art('shadow', `
+${shadeLight}
 ${shade(13, 34, 0.95, 0.65)}
 ${shade(51, 34, 0.95, 0.65)}
 ${shade(32, 28, 1.25, 1)}
@@ -245,6 +259,7 @@ ${dust([{ x: 8, y: 14 }, { x: 56, y: 12 }, { x: 22, y: 8 }, { x: 44, y: 6 }], '#
 `);
 
 export const SHADOW_ART: ReadonlyMap<string, string> = new Map<string, string>([
+  ['echo_company', company],
   ['call_shades', callShades],
   ['dodge_roll_slip', shadowStep],
   ['mist_step', mistStep],

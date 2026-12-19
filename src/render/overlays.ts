@@ -27,6 +27,7 @@ import { createPanelCover, type PanelCover } from './panel-cover.ts';
 import { browserTagMeasure, createTagSizes } from './tag-sizes.ts';
 import { type TagBound, blockersIn, glideApart, glideAt, glidePlace, place } from './overlay-place.ts';
 import type { WorldTag } from './world-tag.ts';
+import { createCompany, type Company } from '../shade/company.ts';
 import { createFloatingNumbers, type FloatingNumbers } from './floating-numbers.ts';
 import { placeKey, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
 import { isWayHome, portalEndHere } from '../../sim/world/portal.ts';
@@ -198,6 +199,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
   const healthBars: HealthBars = createHealthBars(root, camera);
   const panelCover: PanelCover = createPanelCover(root);
   const targetBar: TargetBar = createTargetBar(root);
+  const company: Company = createCompany(labelLayer);
   const floating: FloatingNumbers = createFloatingNumbers(numberLayer, camera);
 
   const labelFor = (world: World, ground: GroundItem): void => {
@@ -376,6 +378,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       for (const label of exits) label.element.classList.toggle('aimed', label.id === exit);
     },
     handle(events: readonly WorldEvent[], world: World): void {
+      company.hear(events, world);
       for (const event of events) {
         switch (event.type) {
           case 'damage': {
@@ -524,7 +527,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
             break;
         }
       }
-      for (const tag of tags) {
+      for (const tag of [...tags, ...company.tags(world)]) {
         const front: boolean = camera.project(tag.x, tag.y, tag.z, point);
         place(tag.element, point);
         showHeadTag(tag.element, { x: point.x, y: point.y, front }, tag.shown, view, tagSizes, tagRects);

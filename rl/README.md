@@ -117,7 +117,7 @@ The hero's shades (minions in `data/minions.json`) have their own small model, s
 - **Its reward.** Its share of each foe's life it takes, a bonus for a kill, and a cost for each hit its hero takes and for its hero's death.
 - **The arena.** `sim/rl/shade-arena.ts`: a benched hero calls shades whenever the call is ready and fights three waves.
 - **The two sides.** `tools/rl/shade-serve.ts` speaks JSON lines to the trainer, `rl/lost_storm_rl/shade.py` (PPO, a two-layer MLP).
-- **In the game.** `src/shade/shade-model.ts` loads `public/models/rl/shade-pilot.bin`. With no such file, or one trained for another contract, every minion keeps the pilot its data names (`hunt`).
+- **In the game.** Vite bundles `public/models/rl/shade-pilot.bin` with the game. `src/shade/shade-model.ts` validates the contract and installs a separate decision history for each shade before play begins.
 
 ```bash
 uv run python -m lost_storm_rl.shade --run shade-pilot --seconds 540

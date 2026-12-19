@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import type { ConfigEnv, Plugin, ResolvedConfig, ServerOptions, UserConfig } from 'vite';
@@ -82,7 +83,7 @@ function assetVersions(): Plugin {
   return {
     name: 'lost-storm-asset-versions',
     config(_config: UserConfig, env: ConfigEnv): UserConfig {
-      return { define: assetVersionDefine(resolve(ROOT, 'public'), env.command === 'build') };
+      return { define: { ...assetVersionDefine(resolve(ROOT, 'public'), env.command === 'build'), BUNDLED_SHADE_WEIGHTS: JSON.stringify(readFileSync(resolve(ROOT, 'public/models/rl/shade-pilot.bin')).toString('base64')) } };
     },
   };
 }

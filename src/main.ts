@@ -52,7 +52,7 @@ import { createWatchCaption } from './watch/watch-caption.ts';
 import type { RivalPlay } from './rival/rival-play.ts';
 import { createRivalPlay } from './rival/rival-play.ts';
 import { fetchRivalPilot } from './rival/rival-model.ts';
-import { fetchShadeAsset, loadShadeBrain } from './shade/shade-model.ts';
+import { shippedShadeBrain } from './shade/shade-model.ts';
 import { rivalSeedSource } from './rival/rival-seed.ts';
 import { rivalViews } from './rival/rival-lives-view.ts';
 import type { DuelWatch } from './watch/duel-watch.ts';
@@ -222,7 +222,7 @@ async function start(): Promise<void> {
   const keptHero: string | null = save === null ? readHero(createBrowserStore(), content) : null;
   const watching: Watching | null = watchAsked === null ? null : await fetchWatching(content, watchAsked);
   const world: World = watching !== null ? watchedWorld(watching) : createWorld(content, { now: Date.now(), seed: Date.now() >>> 0, save, opening: true, stash: backend.stash(), gold: backend.gold(), ...(keptHero === null ? {} : { hero: keptHero }) });
-  if (watching === null) void loadShadeBrain(world, fetchShadeAsset, warnInConsole);
+  if (watching === null) world.minionBrain = shippedShadeBrain();
   const needsFor = (gear: WornBases, hero: string | null, appearance?: HeroAppearance): CharacterNeeds => zoneCharacterNeeds(content, world.zone, gear, hero, world.porterUntil > world.now ? content.trade.porter.npc : null, appearance);
   const tracker: Tracker = startTracking({ serverUrl, build: import.meta.env.VITE_BUILD_ID, world, touch: mobile.touch });
   overlayManager.subscribe((state: OverlayState): void => tracker.overlays(visibleOverlays(state)));
