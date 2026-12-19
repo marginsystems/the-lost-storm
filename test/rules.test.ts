@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { MarkerKind, MarkerLibrary } from '../sim/content/marker-types.ts';
 import { markerLibrary } from '../sim/content/parse-markers.ts';
+import { SHORE_KITS } from '../src/render/shore-kits.ts';
 import { testedSource } from '../tools/affected.ts';
 
 interface SourceFile {
@@ -258,6 +259,12 @@ void test('every shipped model and texture is listed in ASSETS.md', (): void => 
       return [path];
     });
   for (const path of [...models('public/models'), ...models('public/textures')]) assert.ok(assets.includes(path), `${path} is missing from ASSETS.md`);
+});
+
+void test('all boundary kits ship complete, including private expedition models', (): void => {
+  for (const [zone, kit] of SHORE_KITS) {
+    for (const model of [kit.pier, ...kit.courses]) assert.ok(existsSync(join('public', model)), `${zone} needs ${model}`);
+  }
 });
 
 const CREDIT_PAGE: string = 'play/index.html';

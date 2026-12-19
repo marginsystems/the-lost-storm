@@ -1,3 +1,4 @@
+import { shoreKit, STONE_ONLY, type BoundaryKit } from './shore-kits.ts';
 import { horizons } from './horizons.ts';
 import type { Content, PropDef, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
 import { zoneMarkerModels, zoneMarkerSurfaces } from '../../sim/content/markers.ts';
@@ -25,12 +26,19 @@ export function zoneModels(content: Content, zone: ZoneDef): Set<string> {
   }
   for (const horizon of horizons(zone)) models.add(horizon.model);
   for (const model of zoneMarkerModels(content, zone)) models.add(model);
+  const kit: BoundaryKit | undefined = shoreKit(zone);
+  if (kit !== undefined && !STONE_ONLY) {
+    models.add(kit.pier);
+    for (const model of kit.courses) models.add(model);
+  }
   return models;
 }
 
 export function zoneSurfaces(content: Content, zone: ZoneDef): Set<string> {
   const ids: Set<string> = new Set<string>(Object.values(zone.floors));
   for (const horizon of horizons(zone)) for (const id of Object.values(horizon.surfaces)) ids.add(id);
+  const kit: BoundaryKit | undefined = shoreKit(zone);
+  if (kit !== undefined && !STONE_ONLY) for (const id of Object.values(kit.surfaces)) ids.add(id);
   if (zone.outside !== null) ids.add(zone.outside.surface);
   if (zone.terrain !== null) {
     ids.add(zone.terrain.cliff);

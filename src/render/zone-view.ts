@@ -1,3 +1,4 @@
+import { streetWalls } from './street-walls.ts';
 import { requestLandscape } from './landscape.ts';
 import { horizonHeight, horizons, type Horizon } from './horizons.ts';
 import { createVerges } from './verges.ts';
@@ -167,8 +168,8 @@ function isGeometry(value: unknown): value is BufferGeometry {
   return value instanceof BufferGeometry;
 }
 
-function transform(x: number, y: number, z: number, yaw: number, scale: number): Matrix4 {
-  return new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(0, yaw, 0)), new Vector3(scale, scale, scale));
+function transform(x: number, y: number, z: number, yaw: number, scale: number, rise: number = 1): Matrix4 {
+  return new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(0, yaw, 0)), new Vector3(scale, scale * rise, scale));
 }
 
 export function fightsInto(world: World, out: Vec2[]): Vec2[] {
@@ -382,12 +383,13 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const ranked: Source[] = [...sources];
   let activeLights: number = pool.length;
 
-  for (const horizon of horizons(zone)) {
-    const key: string = horizon.model;
-    const batch: Batch = placements.get(key) ?? { prop: key, horizon, castShadow: horizon.foreground, list: [] };
-    batch.list.push({ matrix: transform(horizon.x, horizonHeight(zone, horizon), horizon.z, horizon.yaw, horizon.scale) });
+  const addScenery = (horizon: Horizon, key: string, rise: number): void => {
+    const batch: Batch = placements.get(key) ?? { prop: horizon.model, horizon, castShadow: horizon.foreground, list: [] };
+    batch.list.push({ matrix: transform(horizon.x, horizonHeight(zone, horizon), horizon.z, horizon.yaw, horizon.scale, rise) });
     placements.set(key, batch);
-  }
+  };
+  for (const horizon of horizons(zone)) addScenery(horizon, horizon.model, 1);
+  for (const piece of streetWalls(zone)) addScenery(piece, `${piece.model}:${propCell(piece.x, piece.z)}`, piece.rise);
   const loaded: [Batch, GLTF][] = await Promise.all(
     [...placements.values()].map(async (batch: Batch): Promise<[Batch, GLTF]> => {
       const def: PropDef | undefined = content.props.get(batch.prop);

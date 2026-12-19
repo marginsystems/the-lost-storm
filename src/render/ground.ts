@@ -1,3 +1,5 @@
+import { buildRim } from './ground-rim.ts';
+import { shoreKit, STONE_ONLY } from './shore-kits.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { WebGLRenderer } from 'three';
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute } from 'three';
@@ -455,6 +457,7 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
 
   const outside = zone.outside;
   if (outside !== null) {
+    if (STONE_ONLY && shoreKit(zone) !== undefined) buildRim(zone, batchFor(solid, outside.surface));
     const reach: number = outside.reach * zone.cellSize;
     const open: boolean = zone.walls === null && zone.terrain === null;
     const span: number = Math.ceil(outside.reach);

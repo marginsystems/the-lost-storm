@@ -1276,3 +1276,22 @@ Before adding any asset: confirm the licence on the author's own page, download 
 ## Audit before publishing
 
 Checked on 2026-11-15. Every model and texture in the tracked files has a row above, and every licence text is in `licenses/`. Models and textures removed in earlier commits stay in the git history; each was CC0 or made for this project, and the only other binary files the history carries are screenshots of the game. There are no Mixamo, Splice or store-bought files, no secrets and no personal data. `skeleton.glb` and `humanoid.glb` came through an earlier prototype's processed copies; their inputs are CC BY 4.0 and CC0, so they may be redistributed with the credit above.
+
+### The Uncounted Shore boundaries
+
+The street modules in `public/models/world/street_*.glb` and the other Act IV kits in `public/models/boundaries/` are original geometry. Build123d and OpenCascade produced the pierced metal fittings. Blender produced the textured modular geometry, packed with gltfpack and dressed with the game's existing surfaces at runtime.
+
+Each kit in `src/render/shore-kits.ts` uses three-metre runs centred on the origin, local +Z toward the road, with the base at Y zero. Keep end posts and trim inside the 0.44 m half-depth allowance. Files ending in 0 and 1 are runs and 2 is a corner. The renderer derives placement from the final navigation tile edges. The size-limited CrazyGames package generates stone instead.
+
+| Kit | Models |
+| --- | --- |
+| The Open Crossing | `public/models/boundaries/crossing_0.glb`, `public/models/boundaries/crossing_1.glb`, `public/models/boundaries/crossing_2.glb` |
+| The Bleeding Street | `public/models/world/street_breach.glb`, `public/models/world/street_course.glb`, `public/models/world/street_pier.glb`, `public/models/world/street_spikes.glb` |
+| The Unlit Harbour | `public/models/boundaries/quay_0.glb`, `public/models/boundaries/quay_1.glb`, `public/models/boundaries/quay_2.glb` |
+| Shutter Row | `public/models/boundaries/shutter_0.glb`, `public/models/boundaries/shutter_1.glb`, `public/models/boundaries/shutter_2.glb` |
+| The Torn Hearth | `public/models/boundaries/hearth_0.glb`, `public/models/boundaries/hearth_1.glb`, `public/models/boundaries/hearth_2.glb` |
+| The Unmended Room | `public/models/boundaries/loom_0.glb`, `public/models/boundaries/loom_1.glb`, `public/models/boundaries/loom_2.glb` |
+| The First Margin | `public/models/boundaries/margin_0.glb`, `public/models/boundaries/margin_1.glb`, `public/models/boundaries/margin_2.glb` |
+| The Torn Archive | `public/models/boundaries/archive_0.glb`, `public/models/boundaries/archive_1.glb`, `public/models/boundaries/archive_2.glb` |
+| The Dam of Hours | `public/models/boundaries/dam_0.glb`, `public/models/boundaries/dam_1.glb`, `public/models/boundaries/dam_2.glb` |
+| The First Book | `public/models/boundaries/book_0.glb`, `public/models/boundaries/book_1.glb`, `public/models/boundaries/book_2.glb` |
