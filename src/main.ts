@@ -322,6 +322,7 @@ async function start(): Promise<void> {
   const minimap: Minimap = createMinimap(element('hud', HTMLDivElement), { world, touch: mobile.touch, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile), isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'minimap', characters: (): readonly MapCharacter[] => hideout?.characters() ?? [] });
   const input: Input = createInput(canvas, window, world, camera, hud, gameSettings, {
     ...playerHooks(hideout),
+    network: (): string => hideout?.copy.diagnostics() ?? '',
     heightOf: (id: number): number => actors.heightOf(id),
     boundsOf: (id: number, out: Box3): boolean => actors.boundsOf(id, out),
     labelHover: (): number | null => overlays.labelHover(),

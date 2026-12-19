@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { shapeArena } from '../../test/shape-support.ts';
+import { distance } from '../math.ts';
+import type { Vec2 } from '../math.ts';
+import { refreshPlayer } from '../world/character.ts';
+import { stepWorld } from '../world/step.ts';
+import type { World } from '../world/types.ts';
+import { createPredictor } from './predict.ts';
+import type { Predictor } from './predict.ts';
+
+void test('walking after a release starts before a 500 ms answer and settles to the server', (): void => {
+  const world: World = shapeArena([]);
+  const player = world.player;
+  const start: Vec2 = { ...player.pos };
+  const dest: Vec2 = { x: start.x + 3, z: start.z };
+  player.facing = Math.PI / 2;
+  const predictor: Predictor = createPredictor();
+  predictor.heard(world, 0, 0);
+  predictor.sent(world, 1, { type: 'hold', slot: 0, down: false }, 0);
+  predictor.sent(world, 2, { type: 'move', dest, held: false }, 0);
+  predictor.show(world, 1000 / 60);
+  assert.ok(distance(player.pos, start) > 0);
+  predictor.restore(player);
+  assert.deepEqual(player.pos, start);
+  predictor.heard(world, 2, 500);
+  assert.equal(predictor.latency(), 500);
+  predictor.show(world, 1500);
+  assert.ok(distance(player.pos, start) < 0.01);
+});
+
+void test('Millwheel can steer between frames without changing the server action or spending mana', (): void => {
+  const world: World = shapeArena([]);
+  const player = world.player;
+  player.learned.push('cleave_millwheel');
+  player.bar = ['cleave_millwheel', null, null, null, null, null];
+  refreshPlayer(world);
+  player.mana = player.stats.maxMana;
+  const aim: Vec2 = { x: player.pos.x + 4, z: player.pos.z };
+  stepWorld(world, [{ type: 'hold', slot: 0, down: true }, { type: 'skill', slot: 0, aim, targetId: null }], 1 / 30);
+  const start: Vec2 = { ...player.pos };
+  const goal = player.action?.goal;
+  const mana: number = player.mana;
+  const predictor: Predictor = createPredictor();
+  predictor.heard(world, 0, 0);
+  predictor.sent(world, 1, { type: 'steer', aim: { x: start.x, z: start.z + 3 } }, 0);
+  predictor.show(world, 100);
+  assert.ok(player.pos.z > start.z);
+  assert.equal(player.action?.goal, goal);
+  assert.equal(player.mana, mana);
+  predictor.restore(player);
+  assert.deepEqual(player.pos, start);
+});

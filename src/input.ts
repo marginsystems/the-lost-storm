@@ -67,6 +67,7 @@ export function wheelZoomDelta(deltaY: number, deltaMode: number): number {
 }
 
 export interface InputHooks {
+  readonly network?: () => string;
   heightOf(actorId: number): number;
   boundsOf(actorId: number, out: Box3Type): boolean;
   labelHover(): number | null;
@@ -363,7 +364,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
   };
 
   const reading = (): InputReading => ({ click: lastClick, held: INPUT.mouseButtons.filter((mouseButton: MouseButton): boolean => held.has(mouseButton.binding)).map((mouseButton: MouseButton): string => mouseButton.name), inside: pointerInside, overUi, toggled: toggled === null ? null : (world.player.skills[toggled.slot]?.name ?? null), movement: settings.get().movement === 'keys' && !touching ? 'keys' : 'click' });
-  hud.readInput((): string => describeInput(reading()));
+  hud.readInput((): string => describeInput(reading()) + (hooks.network?.() ?? ''));
 
   return {
     get hoveredId(): number | null {

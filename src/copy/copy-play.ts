@@ -7,6 +7,9 @@ import type { Command } from '../../sim/world/command-types.ts';
 import type { ZoneDef } from '../../sim/content/zone-types.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 
+import { companions } from './companions.ts';
+import type { Companions } from './companions.ts';
+
 export interface CopyStep {
   readonly events: WorldEvent[];
   readonly broken: boolean;
@@ -25,6 +28,7 @@ function changedZone(events: readonly WorldEvent[]): boolean {
 
 export function createCopyPlay(world: World): CopyPlay {
   let hero: number | null = null;
+  const others: Companions = companions(world);
   let fresh: boolean = false;
   const predictor: Predictor = createPredictor();
 
@@ -34,7 +38,10 @@ export function createCopyPlay(world: World): CopyPlay {
     const heard: WorldEvent[] = readEvents(world, frame.events);
     const moved: boolean = fresh || world.zone !== was;
     if (moved && !changedZone(heard)) into.push({ type: 'zone_changed', from: was.id, to: world.zone.id });
-    if (moved || changedZone(heard)) predictor.reset();
+    if (moved || changedZone(heard) || heard.some((event: WorldEvent): boolean => event.type === 'portal' && event.stage === 'arrived')) {
+      others.reset();
+      predictor.reset();
+    }
     predictor.heard(world, frame.ack, at);
     fresh = false;
     into.push(...heard);
@@ -43,16 +50,19 @@ export function createCopyPlay(world: World): CopyPlay {
   return {
     apply(frames: readonly CopyServerFrame[], at: number): CopyStep {
       const events: WorldEvent[] = [];
+      others.restore();
       if (hero !== null) predictor.restore(world.player);
       for (const frame of frames) {
         switch (frame.type) {
           case 'copy_enter':
             hero = frame.hero;
             fresh = true;
+            others.reset();
             predictor.reset();
             continue;
           case 'copy_left':
             hero = null;
+            others.reset();
             predictor.reset();
             continue;
           case 'copy_frame':
@@ -61,13 +71,18 @@ export function createCopyPlay(world: World): CopyPlay {
               applyOne(frame, hero, events, at);
             } catch {
               hero = null;
+              others.reset();
               predictor.reset();
               return { events, broken: true };
             }
             continue;
         }
       }
-      if (hero !== null) predictor.show(world, at);
+      if (hero !== null) {
+        predictor.show(world, at);
+        if (frames.length > 0) others.sample(at);
+        others.show(at);
+      }
       return { events, broken: false };
     },
     sent(seq: number, command: Command, at: number): void {

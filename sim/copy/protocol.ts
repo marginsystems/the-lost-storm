@@ -19,7 +19,7 @@ export type CopyLeft = (typeof COPY_LEFT_REASONS)[number];
 
 export type CopyServerFrame =
   | { readonly type: 'copy_enter'; readonly zone: string; readonly hero: number }
-  | { readonly type: 'copy_frame'; readonly frame: CopyFrame; readonly events: readonly unknown[]; readonly ack: number | null }
+  | { readonly type: 'copy_frame'; readonly frame: CopyFrame; readonly events: readonly unknown[]; readonly ack: number | null; readonly dropped?: number }
   | { readonly type: 'copy_left'; readonly reason: CopyLeft };
 
 function readFrame(value: unknown): CopyFrame | null {
@@ -50,7 +50,8 @@ export function readCopyServerFrame(source: Fields): CopyServerFrame | null {
       const frame: CopyFrame | null = readFrame(source['frame']);
       const events: unknown = source['events'];
       if (frame === null || !Array.isArray(events) || events.length > COPY_LIMITS.events) return null;
-      return { type: 'copy_frame', frame, events, ack: readSeq(source['ack']) };
+      const dropped: number | null = readSeq(source['dropped']);
+      return { type: 'copy_frame', frame, events, ack: readSeq(source['ack']), ...(dropped === null ? {} : { dropped }) };
     }
     case 'copy_left': {
       const reason: CopyLeft | null = readReason(source['reason']);

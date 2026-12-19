@@ -2,12 +2,15 @@ import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import type { Command } from '../world/command-types.ts';
 import { startMove, stepWalk } from '../world/hero-walk.ts';
+import { glide, glidesWith } from '../world/momentum.ts';
+import { tailwindPace } from '../world/tailwind.ts';
 import { beingKnocked } from '../world/movement.ts';
 import type { Intent, Motion, PlayerState, World } from '../world/types.ts';
 
 export const PREDICT = {
   stepMs: 1000 / 30,
-  maxLeadMs: 400,
+  maxLeadMs: 500,
+  snapshotGraceMs: 100,
   rttBlend: 0.25,
   forgetMs: 3000,
   pendingCap: 240,
@@ -50,6 +53,7 @@ interface Base {
 export interface Predictor {
   active(): boolean;
   lead(): number;
+  latency(): number | null;
   pending(): number;
   offset(): Vec2;
   sent(world: World, seq: number, command: Command, at: number): void;
@@ -93,6 +97,38 @@ function steer(world: World, hero: PlayerState, command: Command): Outcome | nul
   return { from, intent: hero.intent, path: hero.path.map((point: Vec2): Vec2 => ({ x: point.x, z: point.z })), repathTimer: hero.repathTimer, facing: hero.facing };
 }
 
+function blocksWalk(step: Pending): boolean {
+  return step.outcome === null && step.command.type !== 'hold' && step.command.type !== 'steer' && step.command.type !== 'skill';
+}
+
+function predictChannel(world: World, hero: PlayerState, steps: readonly Pending[], start: number, at: number): void {
+  const action = hero.action;
+  if (action === null || action.phase === 'recovery' || action.skill.press?.type !== 'channel' || !glidesWith(action.skill.press)) return;
+  if (!hero.alive || beingKnocked(hero) || hero.root > 0 || hero.pivot !== null) return;
+  const projected: PlayerState = { ...hero, action: { ...action } };
+  let time: number = Math.max(start, at - PREDICT.maxLeadMs - PREDICT.snapshotGraceMs);
+  const advanceTo = (until: number): void => {
+    while (until - time > 1e-6) {
+      const ms: number = Math.min(PREDICT.stepMs, until - time);
+      projected.moving = glide(world.grid, projected, ms / 1000, world.content.player.turnRate, tailwindPace(world, hero));
+      time += ms;
+    }
+  };
+  for (const step of steps) {
+    const command: Command = step.command;
+    advanceTo(step.at);
+    if (command.type === 'hold' && command.slot === action.slot && !command.down) {
+      projected.moving = false;
+      time = at;
+      break;
+    }
+    if (command.type === 'steer' && projected.action !== null) projected.action.goal = command.aim;
+  }
+  advanceTo(at);
+  hero.facing = projected.facing;
+  hero.moving = projected.moving;
+}
+
 function follows(hero: PlayerState): boolean {
   return hero.alive && hero.action === null && hero.pivot === null && !beingKnocked(hero) && hero.root <= 0 && hero.tempo > 0 && (hero.intent.type === 'idle' || hero.intent.type === 'move');
 }
@@ -132,8 +168,9 @@ export function createPredictor(): Predictor {
   const replay = (world: World, from: Base, steps: readonly Pending[], at: number): Vec2 => {
     const hero: PlayerState = world.player;
     putFooting(hero, from.footing);
-    if (!follows(hero) || steps.some((step: Pending): boolean => step.outcome === null)) return { x: hero.pos.x, z: hero.pos.z };
-    let time: number = Math.min(from.at - leadMs(), steps[0]?.at ?? at);
+    if (hero.action !== null) predictChannel(world, hero, steps, from.at - leadMs(), at);
+    if (!follows(hero) || steps.some(blocksWalk)) return { x: hero.pos.x, z: hero.pos.z };
+    let time: number = Math.max(at - PREDICT.maxLeadMs - PREDICT.snapshotGraceMs, Math.min(from.at - leadMs(), steps[0]?.at ?? at));
     for (const step of steps) {
       if (step.outcome === null) continue;
       advance(world, hero, Math.max(0, step.at - time));
@@ -146,10 +183,10 @@ export function createPredictor(): Predictor {
   };
 
   const forget = (at: number): void => {
-    const kept: Pending[] = pending.filter((step: Pending): boolean => step.outcome === null || at - step.at <= PREDICT.forgetMs);
+    const kept: Pending[] = pending.filter((step: Pending): boolean => (blocksWalk(step)) || at - step.at <= PREDICT.forgetMs);
     let over: number = kept.length - PREDICT.pendingCap;
     pending = kept.filter((step: Pending): boolean => {
-      if (over <= 0 || step.outcome === null) return true;
+      if (over <= 0 || blocksWalk(step)) return true;
       over -= 1;
       return false;
     });
@@ -158,6 +195,7 @@ export function createPredictor(): Predictor {
   return {
     active: (): boolean => live,
     lead: leadMs,
+    latency: (): number | null => rtt,
     pending: (): number => pending.length,
     offset: (): Vec2 => offset,
     sent(world: World, seq: number, command: Command, at: number): void {
@@ -205,6 +243,7 @@ export function createPredictor(): Predictor {
     },
     reset(): void {
       live = false;
+      rtt = null;
       base = null;
       pending = [];
       offset = { x: 0, z: 0 };
