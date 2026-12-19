@@ -42,9 +42,8 @@ import { sharesLook } from './rest-looks.ts';
 import { monsterKey, zoneBodies, type ZoneBody } from './zone-bodies.ts';
 import { strikeHolds, type StrikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
-import { easedFade } from './eased-fade.ts';
 import { createBodyRemains, type BodyRemains } from './body-remains.ts';
-import { createNpcEntry, refreshNpcPose, type NpcEntry } from './npc-view.ts';
+import { createNpcEntry, fadeNpc, refreshNpcPose, type NpcEntry } from './npc-view.ts';
 import { createMinionViews, type MinionViews } from './minion-views.ts';
 
 export const ACTORS = {
@@ -52,8 +51,6 @@ export const ACTORS = {
   burnFlash: 0.35,
   playerFlash: 0.4,
   defaultHeight: 2.2,
-  npcAppearRate: 3.4,
-  npcSettledWithin: 0.01,
   blockTime: 0.35,
   reelTime: 0.85,
   echoMix: 0.85,
@@ -78,6 +75,7 @@ interface MonsterEntry {
   readonly echo: EchoLook | null;
   readonly partial: boolean;
   readonly standIn: boolean;
+  readonly placed: boolean;
   checked: boolean;
   warnWearAt: number | null;
   swap: BodySwap<ActorView> | null;
@@ -196,9 +194,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const monsters: Map<number, MonsterEntry> = new Map<number, MonsterEntry>();
   const accents = createMonsterAccents();
   const npcs: Map<number, NpcEntry> = new Map<number, NpcEntry>();
-  let npcZone: World['zone'] | null = null;
+  let shownZone: World['zone'] | null = null;
 
-  const npcEntry = (npc: NpcState, arriving: boolean): NpcEntry | null => {
+  const npcEntry = (npc: NpcState, fadesIn: boolean): NpcEntry | null => {
     const existing: NpcEntry | undefined = npcs.get(npc.id);
     if (existing !== undefined) return existing;
     const rig: LoadedRig | undefined = library.rigs.get(npc.def.rig);
@@ -207,7 +205,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     view.rig.setGear(npc.def.gear);
     dressRig(content, view.rig, npc.def.wear, null);
     scene.add(view.rig.root);
-    const entry: NpcEntry = createNpcEntry(npc, view, arriving);
+    const entry: NpcEntry = createNpcEntry(npc, view, fadesIn);
     npcs.set(npc.id, entry);
     return entry;
   };
@@ -279,7 +277,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     ...def.gear.filter((id: string): boolean => !library.attachments.has(id)),
   ];
 
-  const entryFor = (current: World, monster: MonsterState): MonsterEntry | null => {
+  const entryFor = (current: World, monster: MonsterState, placed: boolean): MonsterEntry | null => {
     const existing: MonsterEntry | undefined = monsters.get(monster.id);
     if (existing !== undefined) return existing;
     const choice: BodyChoice<LoadedRig> = chooseBody(library.rigs, monster.def.rig, content.rigs.get(monster.def.rig)?.frame ?? null, playerView.rig.def.id);
@@ -292,7 +290,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     const view: ActorView | null = standIn ? makeMonsterView(monster.def, monster.facing, echo, true, choice.rig) : monsterView(monster.def, monster.facing, echo, partial);
     if (view === null) return null;
     scene.add(view.rig.root);
-    const entry: MonsterEntry = { def: monster.def, view, spawnTime: Math.max(monster.spawnTime, 1e-3), echo, partial, standIn, checked: false, warnWearAt: partial ? current.time + ACTORS.warnWearAfter : null, swap: null };
+    const entry: MonsterEntry = { def: monster.def, view, spawnTime: Math.max(monster.spawnTime, 1e-3), echo, partial, standIn, placed, checked: false, warnWearAt: partial ? current.time + ACTORS.warnWearAfter : null, swap: null };
     monsters.set(monster.id, entry);
     if (monster.yielded) standDown(view);
     else if (!monster.alive) view.die();
@@ -375,7 +373,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     },
     raise(current: World): Promise<void> {
       const round: number = raiseRound;
-      return raiseBodies(current, { body: (monster: MonsterState): Object3D | null => entryFor(current, monster)?.view.rig.root ?? null, pacer, live: (): boolean => round === raiseRound });
+      shownZone = null;
+      return raiseBodies(current, { body: (monster: MonsterState): Object3D | null => entryFor(current, monster, true)?.view.rig.root ?? null, pacer, live: (): boolean => round === raiseRound });
     },
     refreshWear(current: World): void {
       dressHero(current);
@@ -400,6 +399,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       const floorAt = (x: number, z: number): number => standHeight(current.zone, current.content.props, x, z);
       for (const id of strikes.step(dt)) fell(id, current);
       sight.refresh();
+      const sameZone: boolean = shownZone === current.zone;
+      const settingUp: boolean = !sameZone || dt <= 0;
+      shownZone = current.zone;
       const seen = (view: ActorView, x: number, floor: number, z: number): boolean => sight.sees(x, floor + view.height / 2, z, view.height);
       const draw = (view: ActorView, x: number, floor: number, z: number): void => {
         setOffView(view.rig.root, !drawnBy(sight, x, floor, z, view.height));
@@ -433,7 +435,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       });
       rivals.sweep(current);
       for (const monster of current.monsters) {
-        const found: MonsterEntry | null = entryFor(current, monster);
+        const found: MonsterEntry | null = entryFor(current, monster, settingUp);
         if (found === null) continue;
         const entry: MonsterEntry = rebuilt(monster, found, current.time);
         remains.see(monster);
@@ -465,7 +467,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         draw(entry.view, monster.pos.x, floor, monster.pos.z);
         if (monster.alive) guard.keep(monster.id, entry.view.rig.root, scene, monster.def.id);
         const pose: ActorPose = monster.yielded ? stillPose(monster) : poseOf(monster, unisonOf(current, monster) === null ? null : current.time);
-        const placed: SyncOptions = { reducePhysiqueMotion: motion.reduced, rise: entry.echo === null ? turning : 1, floor, turnRate: ACTOR.turnRate, seen: seen(entry.view, monster.pos.x, floor, monster.pos.z), sink: entry.view.rig.def.lift > 0 ? 0 : sinkOf(current, monster, entry.view.height, dt) };
+        const placed: SyncOptions = { reducePhysiqueMotion: motion.reduced, rise: entry.echo === null && !entry.placed ? turning : 1, floor, turnRate: ACTOR.turnRate, seen: seen(entry.view, monster.pos.x, floor, monster.pos.z), sink: entry.view.rig.def.lift > 0 ? 0 : sinkOf(current, monster, entry.view.height, dt) };
         const held: number = dt * strikes.rate(monster.id);
         entry.view.sync(held, pose, placed);
         if (entry.swap !== null) {
@@ -498,29 +500,20 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         leaving.splice(index, 1);
       }
       remains.step(dt, { turnRate: ACTOR.turnRate, floorAt, draw, seen });
-      const sameZone: boolean = npcZone === current.zone;
-      npcZone = current.zone;
-      const ease: number = 1 - Math.exp(-ACTORS.npcAppearRate * dt);
       for (const npc of current.npcs) {
-        const entry: NpcEntry | null = npcEntry(npc, sameZone);
+        const entry: NpcEntry | null = npcEntry(npc, !settingUp);
         if (entry === null) continue;
         refreshNpcPose(npc, entry);
-        entry.shown += (1 - entry.shown) * ease;
-        if (1 - entry.shown < ACTORS.npcSettledWithin) entry.shown = 1;
-        if (npc.fade !== entry.fade) {
-          entry.fade = npc.fade;
-          entry.view.rig.setFade(easedFade(npc.fade));
-          entry.view.setShadowOpacity(easedFade(npc.fade));
-        }
+        fadeNpc(entry, 1, dt);
         entry.view.setHover(npc.id === hoveredId);
         const floor: number = floorAt(entry.pose.pos.x, entry.pose.pos.z);
         draw(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z);
-        entry.view.sync(dt, entry.pose, { rise: entry.shown, floor, turnRate: ACTOR.npcTurnRate, seen: seen(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z) });
+        entry.view.sync(dt, entry.pose, { rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: seen(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z) });
       }
       for (const [id, entry] of npcs) {
         if (current.npcs.some((npc: NpcState): boolean => npc.id === id)) continue;
-        entry.shown -= entry.shown * ease;
-        if (!sameZone || entry.shown < ACTORS.npcSettledWithin || entry.fade < 1) {
+        fadeNpc(entry, 0, dt);
+        if (!sameZone || entry.shown === 0 || entry.drawn === 0) {
           entry.view.dispose();
           npcs.delete(id);
           continue;
@@ -528,7 +521,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         entry.view.setHover(false);
         const floor: number = floorAt(entry.pose.pos.x, entry.pose.pos.z);
         draw(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z);
-        entry.view.sync(dt, entry.pose, { rise: entry.shown, floor, turnRate: ACTOR.npcTurnRate, seen: seen(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z) });
+        entry.view.sync(dt, entry.pose, { rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: seen(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z) });
       }
     },
     handle(events: readonly WorldEvent[], current: World): void {
