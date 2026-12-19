@@ -1,3 +1,5 @@
+import type { Display } from './display.ts';
+import { readDisplay } from './display.ts';
 import { t, tn } from '../../sim/text/translate.ts';
 import { readLootFilter } from '../../sim/loot-filter.ts';
 import type { LootFilter } from '../../sim/loot-filter.ts';
@@ -26,6 +28,7 @@ export const PRESETS: Readonly<Record<Quality, GraphicsPreset>> = {
 };
 
 export interface GraphicsSettings {
+  readonly display?: Display;
   readonly quality: Quality;
   readonly showFps: boolean;
   readonly lensWater: boolean;
@@ -111,11 +114,13 @@ export function readSettings(text: string | null, table: readonly ActionDef[]): 
   const parsed: unknown = parsedOf(text);
   if (parsed === undefined) return DEFAULT_SETTINGS;
   const graphics: unknown = fieldOf(parsed, 'graphics');
+  const display: Display | undefined = readDisplay(fieldOf(graphics, 'display'));
   const showFps: unknown = fieldOf(graphics, 'showFps');
   const lensWater: unknown = fieldOf(graphics, 'lensWater');
   const streakEffects: unknown = fieldOf(graphics, 'streakEffects');
   return {
     graphics: {
+      ...(display === undefined ? {} : { display }),
       quality: qualityOf(fieldOf(graphics, 'quality')),
       showFps: typeof showFps === 'boolean' ? showFps : DEFAULT_GRAPHICS.showFps,
       lensWater: typeof lensWater === 'boolean' ? lensWater : DEFAULT_GRAPHICS.lensWater,
@@ -132,8 +137,8 @@ export function mergeSettings(current: Settings, change: Partial<Settings>): Set
   return { loot: change.loot ?? current.loot, graphics: change.graphics ?? current.graphics, controls: change.controls ?? current.controls, movement: change.movement ?? current.movement, heldSkills: change.heldSkills ?? current.heldSkills };
 }
 
-export function describePreset(preset: GraphicsPreset): string {
+export function describePreset(preset: GraphicsPreset, includeRatio: boolean = true): string {
   const shadows: string = preset.shadows ? t('shadows {size}', { size: preset.shadowSize }) : t('no shadows');
   const bloom: string = preset.bloom ? t('bloom on') : t('bloom off');
-  return [t('pixels x{ratio}', { ratio: preset.pixelRatioCap }), shadows, bloom, tn('{count} light', '{count} lights', preset.lights), t('effects {percent}%', { percent: Math.round(preset.effectsDensity * 100) })].join(' · ');
+  return [...(includeRatio ? [t('pixels x{ratio}', { ratio: preset.pixelRatioCap })] : []), shadows, bloom, tn('{count} light', '{count} lights', preset.lights), t('effects {percent}%', { percent: Math.round(preset.effectsDensity * 100) })].join(' · ');
 }

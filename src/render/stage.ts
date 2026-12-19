@@ -1,3 +1,6 @@
+import type { Display } from '../settings/display.ts';
+import { AUTO_DISPLAY, displayRatio, supportedSamples } from '../settings/display.ts';
+import { TemporalPass } from './temporal.ts';
 import type { Camera, Object3D, Texture } from 'three';
 import { Color, CustomToneMapping, DirectionalLight, Fog, HalfFloatType, HemisphereLight, PCFShadowMap, PerspectiveCamera, PointLight, Scene, ShaderChunk, SRGBColorSpace, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { ZoneAmbience } from '../../sim/content/types.ts';
@@ -50,6 +53,7 @@ export const STAGE = {
   bloomRadius: 0.56,
   bloomThreshold: 1.25,
   bloomScale: 0.75,
+  bloomMaxWidth: 1920,
   shadowSoftness: 2.25,
   samples: 4,
   flashSky: 7,
@@ -116,7 +120,8 @@ export interface Stage {
   follow(x: number, z: number, floor: number, dt: number): void;
   pushFog(by: number): void;
   setFlash(light: SkyFlash): void;
-  applyGraphics(preset: GraphicsPreset): void;
+  applyGraphics(preset: GraphicsPreset, display?: Display): void;
+  graphicsInfo(): string;
   resize(): void;
   render(): void;
   readonly gpu: GpuQueue;
@@ -133,7 +138,7 @@ export interface Stage {
   setTear(pass: Pass | null): void;
 }
 
-export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): Stage {
+export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, startup: Display = AUTO_DISPLAY): Stage {
   let tier: QualityTier = initial;
   const renderer: WebGLRenderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   GPU.hold((): void => renderer.forceContextLoss());
@@ -205,7 +210,19 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   const hero: PointLight = new PointLight(STAGE.heroColor, heroStrength.value, heroRadius.value, heroFalloff.value);
   scene.add(hero);
 
-  const msaaSamples = (): number => Math.min(STAGE.samples, tier.msaaSamples, renderer.capabilities.maxSamples);
+  const formats = (format: number): number[] => {
+    if (!(context instanceof WebGL2RenderingContext)) return [];
+    const values: unknown = context.getInternalformatParameter(context.RENDERBUFFER, format, context.SAMPLES);
+    return values instanceof Int32Array ? Array.from(values) : [];
+  };
+  const depthSamples: number[] = formats(WebGL2RenderingContext.DEPTH_COMPONENT24);
+  const available: number[] = formats(WebGL2RenderingContext.RGBA16F).filter((count: number): boolean => depthSamples.includes(count));
+  const chosenSamples: number = supportedSamples(startup.samples, STAGE.samples, available);
+  const msaaSamples = (): number => startup.samples === 'auto' ? Math.min(chosenSamples, tier.msaaSamples) : chosenSamples;
+  let display: Display = startup;
+  let temporal: TemporalPass | null = null;
+  const filter = (): Display['filter'] => display.filter === 'auto' ? (msaaSamples() === 0 ? 'fxaa' : 'off') : display.filter;
+  let builtFilter: Display['filter'] = filter();
   const primer: WebGLRenderTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: msaaSamples() });
   let composer: EffectComposer | null = null;
   let sceneTarget: WebGLRenderTarget | null = null;
@@ -227,18 +244,21 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
     const drawn: ScenePass = scenePass(scene, camera, samples, builtBloom);
     sceneTarget = drawn.target;
     made.addPass(drawn.pass);
+    temporal = builtFilter === 'taa' ? new TemporalPass(drawn.target) : null;
+    if (temporal !== null) made.addPass(temporal);
     if (builtBloom) {
       const bloom: UnrealBloomPass = new UnrealBloomPass(new Vector2(1, 1), STAGE.bloomStrength, STAGE.bloomRadius, STAGE.bloomThreshold);
       const sizeBloom = bloom.setSize.bind(bloom);
       bloom.setSize = (width: number, height: number): void => {
-        sizeBloom(Math.max(2, Math.round(width * STAGE.bloomScale)), Math.max(2, Math.round(height * STAGE.bloomScale)));
+        const scale: number = Math.min(STAGE.bloomScale, STAGE.bloomMaxWidth / Math.max(width, height));
+        sizeBloom(Math.max(2, Math.round(width * scale)), Math.max(2, Math.round(height * scale)));
       };
       made.addPass(bloom);
     }
     if (builtFinish !== null) made.addPass(builtFinish);
     const output = haze.patch(gradedOutputPass(grade));
     made.addPass(samples > 0 ? openingEdge.output(output) : output);
-    if (samples === 0) made.addPass(singleSampleAntialias());
+    if (builtFilter === 'fxaa') made.addPass(singleSampleAntialias());
     if (builtTear !== null) made.addPass(builtTear);
     return made;
   };
@@ -247,7 +267,9 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
     const width: number = canvas.clientWidth;
     const height: number = canvas.clientHeight;
     if (width === 0 || height === 0) return;
-    renderer.setPixelRatio(Math.min(pixelRatioCap, pixelRatioFor(tier, window.devicePixelRatio, width, height)));
+    const automatic: number = Math.min(pixelRatioCap, pixelRatioFor(tier, window.devicePixelRatio, width, height));
+    const ratio: number = displayRatio(display.resolution, automatic, window.devicePixelRatio);
+    renderer.setPixelRatio(Math.min(ratio, renderer.capabilities.maxTextureSize / Math.max(width, height)));
     renderer.setSize(width, height, false);
     composer?.setPixelRatio(renderer.getPixelRatio() * renderScale);
     composer?.setSize(width, height);
@@ -258,9 +280,9 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   let texel: number = (STAGE.shadowExtent * 2) / STAGE.shadowSize;
 
   const apply = (): void => {
-    const shadows: boolean = tier.shadows && preset.shadows;
-    const bloom: boolean = tier.bloom && preset.bloom;
-    const shadowSize: number = Math.min(tier.shadowSize, preset.shadowSize);
+    const shadows: boolean = (tier.shadows || display.shadows !== 'auto') && preset.shadows;
+    const bloom: boolean = (tier.bloom || display.bloom !== 'auto') && preset.bloom;
+    const shadowSize: number = display.shadows === 'auto' ? Math.min(tier.shadowSize, preset.shadowSize) : preset.shadowSize;
     pixelRatioCap = preset.pixelRatioCap;
     renderer.shadowMap.enabled = shadows;
     storm.castShadow = shadows;
@@ -270,11 +292,12 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       storm.shadow.mapSize.set(shadowSize, shadowSize);
     }
     texel = (STAGE.shadowExtent * 2) / shadowSize;
-    if (composer !== null && (bloom !== builtBloom || finish !== builtFinish || tear !== builtTear || sceneTarget?.samples !== msaaSamples())) {
+    if (composer !== null && (builtFilter !== filter() || bloom !== builtBloom || finish !== builtFinish || tear !== builtTear || sceneTarget?.samples !== msaaSamples())) {
       for (const pass of composer.passes) if (pass !== builtFinish && pass !== builtTear) pass.dispose();
       composer.dispose();
       composer = null;
     }
+    builtFilter = filter();
     builtBloom = bloom;
     builtFinish = finish;
     builtTear = tear;
@@ -360,7 +383,16 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       haze.setFlash(flashBackground, amount);
       RIM_LIGHT.value.copy(rimBase).multiplyScalar(1 + STAGE.rimFlash * amount);
     },
-    applyGraphics(next: GraphicsPreset): void {
+    graphicsInfo(): string {
+      const samples: number = msaaSamples();
+      const aa: string = samples > 0 ? `MSAA ${samples}×` : '';
+      const post: string = builtFilter === 'off' ? '' : builtFilter.toUpperCase();
+      const modes: string = [aa, post].filter(Boolean).join(' + ');
+      return `${Math.floor(sceneTarget?.width ?? 0)}×${Math.floor(sceneTarget?.height ?? 0)} · ${modes === '' ? 'AA off' : modes}`;
+    },
+    applyGraphics(next: GraphicsPreset, options: Display = AUTO_DISPLAY): void {
+      display = options;
+      if (display.resolution !== 'auto') renderScale = 1;
       preset = next;
       apply();
     },
@@ -370,7 +402,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       apply();
     },
     setRenderScale(scale: number): void {
-      if (scale === renderScale) return;
+      if (display.resolution !== 'auto' || scale === renderScale) return;
       renderScale = scale;
       composer?.setPixelRatio(renderer.getPixelRatio() * renderScale);
     },
@@ -399,7 +431,15 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       if (renderer.shadowMap.enabled) steadyShadows.sweep(scene);
       haze.frame(camera, sceneTarget?.depthTexture ?? null, (now - startedAt) / 1000);
       if (composer === null) renderer.render(scene, camera);
-      else composer.render();
+      else if (temporal === null) composer.render();
+      else {
+        temporal.begin(camera, now);
+        try {
+          composer.render();
+        } finally {
+          temporal.restore(camera);
+        }
+      }
       gpu.mark();
       if (!tier.releaseOtherZones) holdPrograms(renderer);
     },

@@ -1,3 +1,5 @@
+import { AUTO_DISPLAY, BLOOM, FILTERS, RESOLUTIONS, SAMPLES, SHADOWS } from '../settings/display.ts';
+import type { Display } from '../settings/display.ts';
 import type { GraphicsPreset, Quality } from '../settings/settings.ts';
 import { describePreset, QUALITIES } from '../settings/settings.ts';
 import type { GlitchSettings, GlitchSettingsStore } from '../glitch/glitch-settings.ts';
@@ -58,22 +60,48 @@ function mountGlitchSwitches(page: HTMLElement, glitches: GlitchSettingsStore): 
 
 export function mountGraphics(page: HTMLElement, settings: SettingsStore, glitches: GlitchSettingsStore, language: LanguageChoice | null): GraphicsPage {
   const picker: Dropdown | null = language === null ? null : mountLanguage(page, language);
-  const quality: HTMLDivElement = el('div', 'set-row', page);
-  label('set-name', t('Quality'), quality);
-  const segment: HTMLDivElement = el('div', 'set-seg', quality);
-  segment.setAttribute('role', 'radiogroup');
-  segment.style.setProperty('--count', String(QUALITIES.length));
-  el('div', 'set-seg-thumb', segment);
-  const buttons: Map<Quality, HTMLButtonElement> = new Map<Quality, HTMLButtonElement>();
-  for (const level of QUALITIES) {
-    const button: HTMLButtonElement = el('button', 'set-seg-btn', segment);
-    button.type = 'button';
-    button.textContent = t(QUALITY_LABELS[level]);
-    button.setAttribute('role', 'radio');
-    button.addEventListener('click', (): void => settings.setQuality(level));
-    buttons.set(level, button);
-  }
-  const detail: HTMLDivElement = label('set-detail', '', page);
+  page.classList.add('display-settings');
+  const rows: (() => void)[] = [];
+  const choices = <T extends string>(name: string, options: readonly T[], names: Readonly<Record<T, string>>, read: () => T, change: (value: T) => void): void => {
+    const row = el('div', 'set-row', page);
+    label('set-name', name, row);
+    const segment = el('div', 'set-seg', row);
+    segment.setAttribute('role', 'radiogroup');
+    segment.setAttribute('aria-label', name);
+    segment.style.setProperty('--count', String(options.length));
+    el('div', 'set-seg-thumb', segment);
+    const buttons = new Map<T, HTMLButtonElement>();
+    for (const level of options) {
+      const button = el('button', 'set-seg-btn', segment);
+      button.type = 'button';
+      button.textContent = names[level];
+      button.setAttribute('role', 'radio');
+      button.addEventListener('click', (): void => change(level));
+      buttons.set(level, button);
+    }
+    rows.push((): void => {
+      const current: T = read();
+      segment.style.setProperty('--index', String(options.indexOf(current)));
+      for (const [level, button] of buttons) button.setAttribute('aria-checked', String(level === current));
+    });
+  };
+  const display = (): Display => settings.get().graphics.display ?? AUTO_DISPLAY;
+  const auto: string = t('Auto');
+  const off: string = t('Off');
+  const reset = el('button', 'set-text-btn display-reset', page);
+  reset.type = 'button';
+  reset.textContent = t('Restore automatic settings');
+  reset.addEventListener('click', (): void => settings.resetGraphics());
+  choices(t('Quality'), QUALITIES, { low: t(QUALITY_LABELS.low), medium: t(QUALITY_LABELS.medium), high: t(QUALITY_LABELS.high) }, (): Quality => settings.get().graphics.quality, (quality: Quality): void => settings.setQuality(quality));
+  choices(t('Resolution'), RESOLUTIONS, { auto, '1': '1×', '1.5': '1.5×', '2': '2×', native: t('Native') }, (): Display['resolution'] => display().resolution, (resolution: Display['resolution']): void => settings.setDisplay({ resolution }));
+  const detail = label('set-detail', '', page);
+  choices('MSAA', SAMPLES, { auto, off, '2': '2×', '4': '4×' }, (): Display['samples'] => display().samples, (samples: Display['samples']): void => settings.setDisplay({ samples }));
+  choices(t('Post AA'), FILTERS, { auto, off, fxaa: 'FXAA', taa: 'TAA' }, (): Display['filter'] => display().filter, (filter: Display['filter']): void => settings.setDisplay({ filter }));
+  const restart = label('set-detail display-status', '', page);
+  restart.setAttribute('role', 'status');
+  choices(t('Shadows'), SHADOWS, { auto, off, '1024': '1K', '2048': '2K' }, (): Display['shadows'] => display().shadows, (shadows: Display['shadows']): void => settings.setDisplay({ shadows }));
+  choices(t('Bloom'), BLOOM, { auto, off, on: t('On') }, (): Display['bloom'] => display().bloom, (bloom: Display['bloom']): void => settings.setDisplay({ bloom }));
+  const summary = label('set-detail', '', page);
 
   const toggle: HTMLButtonElement = switchRow(page, t('Show frame rate'), (): void => settings.setShowFps(!settings.get().graphics.showFps));
   const lens: HTMLButtonElement = switchRow(page, t('Lens water'), (): void => settings.setLensWater(!settings.get().graphics.lensWater));
@@ -81,11 +109,13 @@ export function mountGraphics(page: HTMLElement, settings: SettingsStore, glitch
   mountGlitchSwitches(page, glitches);
 
   const render = (): void => {
-    const current: Quality = settings.get().graphics.quality;
-    segment.style.setProperty('--index', String(QUALITIES.indexOf(current)));
-    for (const [level, button] of buttons) button.setAttribute('aria-checked', String(level === current));
+    for (const update of rows) update();
     const preset: GraphicsPreset = settings.preset();
-    setText(detail, describePreset(preset), true);
+    const resolution = display().resolution;
+    setText(detail, resolution === 'auto' ? t('Auto adjusts resolution for frame rate. Native locks it to your display.') : t('Fixed resolution. The game will not lower it to improve frame rate.'), true);
+    setText(summary, describePreset(preset, false), true);
+    restart.dataset['pending'] = String(settings.restartRequired());
+    setText(restart, settings.restartRequired() ? t('Restart the game to apply MSAA. Other changes apply now.') : t('TAA reduces shimmer in motion. FXAA smooths edges at a lower cost.'), true);
     toggle.setAttribute('aria-checked', String(settings.get().graphics.showFps));
     lens.setAttribute('aria-checked', String(settings.get().graphics.lensWater));
     streak.setAttribute('aria-checked', String(settings.get().graphics.streakEffects));

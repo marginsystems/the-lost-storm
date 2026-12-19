@@ -92,6 +92,8 @@ export const CHARACTER = {
   glowBoost: 2.4,
   metalFrom: 0.5,
   matteRoughness: 0.86,
+  specularVariance: 0.16,
+  specularLimit: 0.12,
   rimPower: 3.6,
   rimAlbedoMix: 0.56,
   skinMaterial: 'skin',
@@ -184,6 +186,12 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
       shader.fragmentShader = shader.fragmentShader
         .replace('void main() {', `${markHeader}uniform vec3 uFlash;\nuniform float uFlashLift;\nuniform vec3 uHover;\n${SHADOW_UNIFORMS}\nuniform vec3 uRim;\nuniform vec3 uRankRim;\nuniform float uWakeLamps;\nuniform float uLampShare;\nvoid main() {`)
         .replace(LAMP_HOLD, `outgoingLight *= mix( 1.0, uLampShare, uWakeLamps );\n${LAMP_HOLD}`)
+        .replace('#include <lights_physical_fragment>', `
+          vec3 normalDx = dFdx(normal);
+          vec3 normalDy = dFdy(normal);
+          float spread = min(${CHARACTER.specularLimit}, ${CHARACTER.specularVariance} * (dot(normalDx, normalDx) + dot(normalDy, normalDy)));
+          roughnessFactor = min(1.0, sqrt(roughnessFactor * roughnessFactor + spread));
+          #include <lights_physical_fragment>`)
         .replace('#include <lights_fragment_end>', `${CHARACTER_INSIDE}\n${SHADOW_LIGHT}`)
         .replace(EMISSIVE_MAP, shade)
         .replace('#include <alphatest_fragment>', material.alphaToCoverage ? CHARACTER_FEATHER : '#include <alphatest_fragment>');

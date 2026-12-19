@@ -1,0 +1,33 @@
+.display-settings > * {
+  flex-shrink: 0;
+}
+
+.pause .display-settings .set-seg {
+  width: 66%;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+}
+
+.display-settings .display-reset {
+  align-self: end;
+}
+
+.display-settings .display-status {
+  transition: color var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.display-settings .display-status[data-pending='true'] {
+  color: #efcc87;
+}
+
+@media (max-width: 560px) {
+  .pause .display-settings .set-row:has(.set-seg) {
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+    gap: 4px;
+  }
+
+  .pause .display-settings .set-seg {
+    width: 100%;
+  }
+}

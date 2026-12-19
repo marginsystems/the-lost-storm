@@ -13,12 +13,9 @@ import { HOST } from './host.ts';
 import { type PortalSdk, startPortalSdk } from './portal-sdk.ts';
 import { afterBreak, sendAfterBreaks } from './ad-break.ts';
 import type { WatchEffect } from './frame-watch.ts';
-import { startPerfReports } from './perf/perf-start.ts';
-import type { PerfReports } from './perf/perf-start.ts';
-import { startTracking } from './track/track-start.ts';
-import type { Tracker } from './track/track-start.ts';
-import { visibleOverlays } from './hud/overlay-core.ts';
-import type { OverlayState } from './hud/overlay-core.ts';
+import { startPerfReports, type PerfReports } from './perf/perf-start.ts';
+import { startTracking, type Tracker } from './track/track-start.ts';
+import { visibleOverlays, type OverlayState } from './hud/overlay-core.ts';
 import { element } from './dom-element.ts';
 import { startKeepPrompt } from './keep/keep-start.ts';
 import { createCharacterSwitch } from './character-switch.ts';
@@ -193,7 +190,7 @@ async function start(): Promise<void> {
   if (unsupported !== null) throw new UnsupportedBrowser(unsupported);
   const { content, backend, account, showSync, loadingSave, minter, lobby, gameSettings, steerPorter, titleBar, drawTitleKeys, language }: GameServices = await startGameServices({ title, serverUrl, watching: watchAsked !== null });
   mountTitleBuildLine([title, element('lobby', HTMLDivElement)], content, mobile.touch);
-  const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier));
+  const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier, gameSettings.get().graphics.display));
   if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
   const camera: IsoCamera = createIsoCamera(stage.camera, watchSize(canvas));
   const loader: GLTFLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -305,7 +302,7 @@ async function start(): Promise<void> {
     voice,
     readBook: (item: ItemInstance): void => void opening.readBook(item),
     touch: mobile.touch,
-    qualityTier,
+    qualityTier: (): string => `${qualityTier()} · ${stage.graphicsInfo()}`,
     overlays: overlayManager,
     auction: startAuction({ content, serverUrl, backend, world, send, save: (): void => saveNow(), unverified: (item: ItemInstance): boolean => minter?.unverified(world, item) ?? true }), linkItem: (item: ItemInstance): boolean => hideout?.linkItem(item) ?? false,
   };
@@ -336,7 +333,7 @@ async function start(): Promise<void> {
   });
   const applyGraphics = (): void => {
     const preset: GraphicsPreset = gameSettings.preset();
-    stage.applyGraphics(preset);
+    stage.applyGraphics(preset, gameSettings.get().graphics.display);
     particles.setDensity(preset.effectsDensity);
     zoneView.setGraphics(preset);
   };
@@ -595,8 +592,9 @@ async function start(): Promise<void> {
       perf.beforeRender(now);
       stage.render();
       perf.afterRender();
-      const moved: boolean = renderScale.fit(stage.renderer.getPixelRatio());
-      if ((!transition.blocking && renderScale.observe({ intervalMs: interval, workMs: performance.now() - now, gpuQueued: queuedAtStart })) || moved) stage.setRenderScale(renderScale.scale);
+      const adaptive: boolean = (gameSettings.get().graphics.display?.resolution ?? 'auto') === 'auto';
+      const moved: boolean = renderScale.fit(adaptive ? stage.renderer.getPixelRatio() : 1);
+      if (adaptive && ((!transition.blocking && renderScale.observe({ intervalMs: interval, workMs: performance.now() - now, gpuQueued: queuedAtStart })) || moved)) stage.setRenderScale(renderScale.scale);
     }
     sinceSave += dt;
     if (urgent || sinceSave > GAME.saveEvery) persist();
