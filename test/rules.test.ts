@@ -15,7 +15,7 @@ interface SourceFile {
 const ROOTS: readonly string[] = ['src', 'sim', 'test', 'tools'];
 const CODE: RegExp = /\.(ts|css)$/;
 const MAX_LINES: number = 700;
-const ENTRY: { readonly path: string; readonly imports: number; readonly lineLength: number } = { path: 'src/main.ts', imports: 108, lineLength: 878 };
+const ENTRY: { readonly path: string; readonly imports: number; readonly lineLength: number } = { path: 'src/main.ts', imports: 88, lineLength: 326 };
 const IMPORTED: RegExp = /\b(?:from|import)\s*\(?\s*'([^']+)'/g;
 
 function files(dir: string): string[] {

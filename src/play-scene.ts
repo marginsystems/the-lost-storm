@@ -1,0 +1,90 @@
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { World } from '../sim/world/types.ts';
+import type { GameServices } from './game-services.ts';
+import type { Actors } from './render/actors.ts';
+import { createActors } from './render/actors.ts';
+import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
+import { createEffects } from './render/effects.ts';
+import type { IsoCamera } from './render/iso-camera.ts';
+import type { MomentEffects } from './render/moment-effects.ts';
+import { momentEffects } from './render/moment-effects.ts';
+import type { ParticleSystem } from './render/particles.ts';
+import { createParticles } from './render/particles.ts';
+import type { Rainfall } from './render/rainfall.ts';
+import { createRainfall } from './render/rainfall.ts';
+import type { RenderScale } from './render/render-scale.ts';
+import { createRenderScale } from './render/render-scale.ts';
+import { cameraSight } from './render/sight.ts';
+import type { Sky } from './render/sky-weather.ts';
+import { createSky } from './render/sky-weather.ts';
+import type { Stage } from './render/stage.ts';
+import type { Ward } from './render/ward.ts';
+import { createWard } from './render/ward.ts';
+import type { TitleBoot } from './title-boot.ts';
+import type { ZoneStage } from './zone-stage.ts';
+
+export interface PlaySceneParts {
+  readonly boot: TitleBoot;
+  readonly services: GameServices;
+  readonly world: World;
+  readonly stage: Stage;
+  readonly camera: IsoCamera;
+  readonly loader: GLTFLoader;
+  readonly library: CharacterLibrary;
+  readonly propDresser: Dresser;
+  readonly zones: ZoneStage;
+}
+
+export interface PlayScene {
+  readonly particles: ParticleSystem;
+  readonly weather: Sky;
+  readonly rain: Rainfall;
+  readonly applyWeather: (zone: World['zone']) => void;
+  readonly renderScale: RenderScale;
+  readonly effects: MomentEffects;
+  readonly ward: Ward;
+  readonly actors: Actors;
+}
+
+function effectsFor(parts: PlaySceneParts, particles: ParticleSystem, weather: Sky): MomentEffects {
+  const { boot, services, stage, camera, zones } = parts;
+  const drawn = createEffects(
+    stage.scene,
+    particles,
+    camera,
+    (power: number): void => weather.pulse(power),
+    (): boolean => !services.gameSettings.get().graphics.streakEffects,
+  );
+  const moments = {
+    scene: stage.scene,
+    loader: parts.loader,
+    content: services.content,
+    library: parts.library,
+    dresser: parts.propDresser,
+    tier: boot.mobile.quality.tier,
+    particles,
+    flash: (power: number): void => weather.strike(power),
+    trauma: (amount: number): void => camera.addTrauma(amount),
+  };
+  const effects: MomentEffects = momentEffects(drawn, moments, stage, stage.camera);
+  effects.setTorches(zones.relit() ?? zones.view.flames);
+  return effects;
+}
+
+export function createPlayScene(parts: PlaySceneParts): PlayScene {
+  const { boot, services, world, stage } = parts;
+  const { quality } = boot.mobile;
+  const particles: ParticleSystem = createParticles(stage.scene);
+  const weather: Sky = createSky(stage.scene);
+  const rain: Rainfall = createRainfall(stage, quality, services.gameSettings);
+  const applyWeather = (zone: World['zone']): void => {
+    weather.setLightning(zone.weather.lightning);
+    rain.setWeather(zone.weather);
+  };
+  applyWeather(world.zone);
+  const renderScale: RenderScale = createRenderScale(stage.renderer.getPixelRatio(), quality.tier.frameRate);
+  const effects: MomentEffects = effectsFor(parts, particles, weather);
+  const ward: Ward = createWard(stage.scene);
+  const actors: Actors = createActors(stage.scene, parts.library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles);
+  return { particles, weather, rain, applyWeather, renderScale, effects, ward, actors };
+}

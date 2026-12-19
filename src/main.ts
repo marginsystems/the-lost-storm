@@ -11,7 +11,6 @@ import { HOST } from './host.ts';
 import { type PortalSdk, startPortalSdk } from './portal-sdk.ts';
 import { sendAfterBreaks } from './ad-break.ts';
 import type { WatchEffect } from './frame-watch.ts';
-import { startPerfReports, type PerfReports } from './perf/perf-start.ts';
 import { startTracking, type Tracker } from './track/track-start.ts';
 import { visibleOverlays, type OverlayState } from './hud/overlay-core.ts';
 import { element } from './dom-element.ts';
@@ -20,30 +19,20 @@ import type { UiAction } from '../sim/content/audio.ts';
 import { bootTitle, type TitleBoot } from './title-boot.ts';
 import { startGameServices, type GameServices } from './game-services.ts';
 import { mountTitleBuildLine } from './hud/title-build-line.ts';
-import { startGameGlitches } from './game-glitches.ts';
 import { createGameAudio, type GameAudio } from './game-audio.ts';
-import type { HeroDef, LineDef, ZoneAmbience as ZoneLight } from '../sim/content/types.ts';
+import type { HeroDef } from '../sim/content/types.ts';
 import type { SaveData } from '../sim/save.ts';
 import { toSave } from '../sim/save.ts';
 import { createWorld } from '../sim/world/create.ts';
 import { insideAwakeMoment } from '../sim/world/moments.ts';
 import { stepWorld } from '../sim/world/step.ts';
-import type { DebugHooks } from './debug-handle.ts';
 import type { WatchRequest, Watching } from './watch/replay-watch.ts';
 import { fetchWatching, watchCaption, watchedWorld, watchRequest, watchTicks } from './watch/replay-watch.ts';
 import type { WatchCaption } from './watch/watch-caption.ts';
 import { createWatchCaption } from './watch/watch-caption.ts';
-import type { RivalPlay } from './rival/rival-play.ts';
-import { createRivalPlay } from './rival/rival-play.ts';
-import { fetchRivalPilot } from './rival/rival-model.ts';
 import { shippedShadeBrain } from './shade/shade-model.ts';
-import { rivalSeedSource } from './rival/rival-seed.ts';
-import type { DuelWatch } from './watch/duel-watch.ts';
-import { createDuelWatch } from './watch/duel-watch.ts';
 import type { GroundSpot } from './watch/duel-frame.ts';
-import { attachDebug } from './debug-handle.ts';
 import type { Command, ItemInstance, PlayerState, World, WorldEvent } from '../sim/world/types.ts';
-import { voiceAudible } from './audio/settings.ts';
 import { audibleAssetBase } from './audio/dev-sound.ts';
 import { pagePlay } from './backend/browser.ts';
 import { notYouFor, watchElsewhere } from './hud/elsewhere-card.ts';
@@ -53,58 +42,39 @@ import type { Input } from './input.ts';
 import { createInput } from './input.ts';
 import { frameGate, stoppedAtBreak, type FrameGate } from './frame-gate.ts';
 import { createFramePace, type FramePace } from './frame-pace.ts';
-import type { GraphicsPreset, GraphicsSettings } from './settings/settings.ts';
+import type { GraphicsPreset } from './settings/settings.ts';
 import { defaultGraphicsForGpu } from './settings/settings.ts';
 import { readGpu } from './perf/device-facts.ts';
 import { createBrowserStore, storageReady } from './storage.ts';
 import type { Mobile } from './mobile/mobile.ts';
 import { startMobile } from './mobile/mobile.ts';
-import type { QualityName, QualityTier } from './mobile/quality.ts';
+import type { QualityTier } from './mobile/quality.ts';
 import type { LobbyFlow } from './lobby/lobby-flow.ts';
 import { spokenName } from './lobby/lobby-model.ts';
-import { readHeroName } from './lobby/hero-name.ts';
 import { keepHero, readHero, startingHero } from './lobby/hero-choice.ts';
 import { createHeroSelection } from './lobby/hero-selection.ts';
 import type { HeroSelection } from './lobby/hero-selection.ts';
-import type { Leaderboard, PlayerEventBody } from './backend/api.ts';
-import type { NameVoiceClient, SpokenName } from './backend/name-voice.ts';
+import type { Leaderboard } from './backend/api.ts';
+import type { NameVoiceClient } from './backend/name-voice.ts';
 import { createBrowserNameVoice } from './opening/browser-voice.ts';
-import { createOpening, type Opening } from './opening/opening.ts';
-import type { JournalCount } from './journal-count/journal-count.ts';
-import type { GlitchView } from './glitch/glitch-view.ts';
-import type { Actors } from './render/actors.ts';
-import { createActors } from './render/actors.ts';
 import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
 import { loadCharacters, loadNeeds, startPrivateAssets, usePrivateClips } from './render/character-loader.ts';
 import type { PrivateClips } from './render/private-clips.ts';
 import { browserClipDeps } from './render/private-clips.ts';
 import { readAssetBase } from './audio/manifest.ts';
-import { createEffects } from './render/effects.ts';
 import type { Moment } from './render/time-moment.ts';
 import { momentScale, NO_MOMENT, startMoment } from './render/time-moment.ts';
-import type { MomentEffects } from './render/moment-effects.ts';
-import { momentEffects } from './render/moment-effects.ts';
-import { createWard, type Ward } from './render/ward.ts';
 import { horizons } from './render/horizons.ts';
 import { createIsoCamera, type IsoCamera } from './render/iso-camera.ts';
 import { watchSize } from './render/element-size.ts';
 import { standLift } from './render/terrain-lift.ts';
 import { cutawayCompany, setCutawayCompany } from './render/prop-cutaway.ts';
-import { cameraSight } from './render/sight.ts';
 import type { LootView } from './render/loot-view.ts';
 import { createLootView } from './render/loot-view.ts';
 import { placeLabelId } from './render/place-label.ts';
-import type { ParticleSystem } from './render/particles.ts';
-import { createParticles } from './render/particles.ts';
 import { createStage, type Stage } from './render/stage.ts';
 import type { TurnGate } from './render/paced-work.ts';
 import { browserPacer, turnGate } from './render/paced-work.ts';
-import type { Sky } from './render/sky-weather.ts';
-import { createSky } from './render/sky-weather.ts';
-import type { RenderScale } from './render/render-scale.ts';
-import { createRenderScale } from './render/render-scale.ts';
-import type { Rainfall } from './render/rainfall.ts';
-import { createRainfall } from './render/rainfall.ts';
 import type { PlaceRef } from '../sim/content/markers.ts';
 import { dressed, dressedProp, propDressing } from './render/surfaces.ts';
 import type { FlameSite } from './render/torch-flames.ts';
@@ -129,9 +99,10 @@ import { createFigureGauge, figureJoints } from './render/figure-gauge.ts';
 import { reloadPage } from './gpu-release.ts';
 import { createPlaySession, type PlaySession } from './play-session.ts';
 import { createTitleWarm, titleWork, type TitleWarm } from './title-warm.ts';
-import { rivalViews } from './rival/rival-lives-view.ts';
 import { startTitle } from './title-start.ts';
-import { createPlayHud, startJournalCount, type PlayHud } from './play-hud.ts';
+import { createPlayHud, type PlayHud } from './play-hud.ts';
+import { createPlayScene, type PlayScene } from './play-scene.ts';
+import { createPlayExtras, type PlayExtras } from './play-extras.ts';
 
 const GAME = {
   maxFrame: 0.1,
@@ -207,7 +178,7 @@ async function start(): Promise<void> {
   stage.setHeroLight(world.zone.heroLight);
   placeLine.show(world.zone.name);
   const sound: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase: audibleAssetBase(import.meta.env['VITE_ASSET_BASE'], import.meta.env.DEV, window.location.search), logSounds: import.meta.env.DEV });
-  const { lifePlayback, controls, audio, sounds, voice, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, quietBeds } = sound;
+  const { lifePlayback, audio, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, quietBeds } = sound;
   const queue: Command[] = [];
   const sendNow = (command: Command): void => {
     if (watching !== null || (command.type === 'drop' && hideout?.dropItem(world, command.inventoryIndex) === true)) return;
@@ -217,19 +188,8 @@ async function start(): Promise<void> {
     if (action !== null) playUi(action);
   };
   const send: (command: Command) => void = sendAfterBreaks(portal, sendNow);
-  const particles: ParticleSystem = createParticles(stage.scene);
-  const weather: Sky = createSky(stage.scene);
-  const rain: Rainfall = createRainfall(stage, mobile.quality, gameSettings);
-  const applyWeather = (zone: World['zone']): void => {
-    weather.setLightning(zone.weather.lightning);
-    rain.setWeather(zone.weather);
-  };
-  applyWeather(world.zone);
-  const renderScale: RenderScale = createRenderScale(stage.renderer.getPixelRatio(), mobile.quality.tier.frameRate);
-  const effects: MomentEffects = momentEffects(createEffects(stage.scene, particles, camera, (power: number): void => weather.pulse(power), (): boolean => !gameSettings.get().graphics.streakEffects), { scene: stage.scene, loader, content, library, dresser: propDresser, tier: mobile.quality.tier, particles, flash: (power: number): void => weather.strike(power), trauma: (amount: number): void => camera.addTrauma(amount) }, stage, stage.camera);
-  effects.setTorches(zones.relit() ?? zones.view.flames);
-  const ward: Ward = createWard(stage.scene);
-  const actors: Actors = createActors(stage.scene, library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles);
+  const scene: PlayScene = createPlayScene({ boot, services, world, stage, camera, loader, library, propDresser, zones });
+  const { particles, weather, rain, applyWeather, renderScale, effects, ward, actors } = scene;
   const gaugeHero = (): FigureGauge => createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
   let figureGauge: FigureGauge = gaugeHero();
   const play: PlayHud = createPlayHud({
@@ -285,15 +245,25 @@ async function start(): Promise<void> {
   const touch: Mobile = startMobile(mobile, { canvas, hudRoot: element('hud', HTMLDivElement), world, input, hud, camera, stage, itemNames: overlays.itemNames, feedback: launch.feedback, openMenu: (): void => {
       if (session.playing && !transition.blocking) pauseMenu.open(null);
     } });
-  const opening: Opening = createOpening({ world, camera, hud: element('hud', HTMLDivElement), touch: mobile.touch, overlays: overlayManager, pageVoice: { busy: (): boolean => audio.speaking().length > 0, soundOn: (): boolean => voiceAudible(controls.get()), say: (line: LineDef): void => void voice.play(line) }, send, nameOf: (): string | null => session.heroName ?? readHeroName(createBrowserStore()), fetchVoice: (): Promise<SpokenName | null> => (nameVoice === null || session.heroName === null ? Promise.resolve(null) : nameVoice.fetch()), playVoice: (clip: ArrayBuffer): Promise<void> => audio.playEcho(clip), setAmbience: (light: ZoneLight): void => stage.setAmbience(light), setRain: (amount: number): void => rain.setWeather({ ...world.zone.weather, rain: amount }), refreshName: (): Promise<void> => (lobby === null ? Promise.resolve() : lobby.feed.refresh(true)) });
-  const glitches: GlitchView = startGameGlitches({ world, stage, glitchSettings, actors, send, weather, rain, camera, particles });
-  const journalCount: JournalCount | null = startJournalCount({ world, serverUrl, session, pauseMenu });
-  const perf: PerfReports = startPerfReports({ serverUrl, build: import.meta.env.VITE_BUILD_ID, renderer: stage.renderer, world, touch: mobile.touch, tier: (): QualityName => mobile.quality.tier.name, graphics: (): GraphicsSettings => gameSettings.get().graphics, inPlay: (): boolean => session.inWorld && !elsewhere.replaced && !transition.blocking && !touch.lost, report: (events: readonly PlayerEventBody[]): void => tracker.report(events) });
-  const debug: DebugHooks = attachDebug({ world, scene: stage.scene, renderer: stage.renderer, audio, sounds, camera, send });
-
+  const extras: PlayExtras = createPlayExtras({
+    boot,
+    services,
+    sound,
+    session,
+    scene,
+    play,
+    world,
+    serverUrl,
+    stage,
+    camera,
+    tracker,
+    nameVoice,
+    watching,
+    send,
+    measured: (): boolean => session.inWorld && !elsewhere.replaced && !transition.blocking && !touch.lost,
+  });
+  const { opening, glitches, journalCount, perf, debug, duelWatch, rivalPlay } = extras;
   let watchCaptionView: WatchCaption | null = null;
-  const duelWatch: DuelWatch | null = watching === null ? null : createDuelWatch({ watching, world, camera, lens: stage.camera, hud: element('hud', HTMLDivElement), pushFog: (by: number): void => stage.pushFog(by) });
-  const rivalPlay: RivalPlay | null = watching === null ? createRivalPlay({ world, camera, lens: stage.camera, ...rivalViews(element('hud', HTMLDivElement), canvas), pushFog: (by: number): void => stage.pushFog(by), loadPilot: fetchRivalPilot, seed: rivalSeedSource(window.location.search, import.meta.env.DEV), warn: warnInConsole }) : null;
   let moment: Moment = NO_MOMENT;
   let last: number = performance.now();
 
