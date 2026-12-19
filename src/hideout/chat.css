@@ -520,6 +520,21 @@
 .ph-chat-dock > .hideout-chat:not(.unfolded) > :is(.chat-language, .chat-caption) { display: none; }
 .chat-caption { display: block; overflow-wrap: anywhere; }
 .chat-translate { font-size: 12px; min-height: 20px; background: transparent; border: 0; margin-left: 2px; padding: 0 3px; }
+@media (hover: hover) and (pointer: fine) {
+  body:not(.touch) .chat-row-inner .chat-translate {
+    margin-left: 0;
+    padding-left: 5px;
+    transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+  }
+
+  body:not(.touch) .chat-row-inner:not(:hover) .chat-translate:not(:focus-visible) {
+    opacity: 0;
+  }
+
+  body:not(.touch) .chat-row-inner .chat-translated:not(:empty) {
+    pointer-events: auto;
+  }
+}
 .chat-translate:is(:hover, :focus-visible) { background: #322d25; }
 .chat-translated:not(:empty) { display: block; color: #b6e2ea; overflow-wrap: anywhere; }
 .language-list { font: 13px var(--sans, sans-serif); color: #eee1c8; z-index: 200; }
