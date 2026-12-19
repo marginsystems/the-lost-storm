@@ -10,7 +10,7 @@ import { createBrowserStore } from '../storage.ts';
 import { reloadPage } from '../gpu-release.ts';
 import { createCharacterDesk } from './character-desk.ts';
 import type { CharacterDesk, CreateCheck } from './character-desk.ts';
-import { removeRefusalText, stripCards } from './character-strip-model.ts';
+import { removeRefusalText, rosterHeroes, stripCards } from './character-strip-model.ts';
 import type { CardView, LiveCharacter } from './character-strip-model.ts';
 import type { NameBody, PickedName } from './name-pool.ts';
 import { createBrowserSuggester } from './name-suggester.ts';
@@ -40,6 +40,7 @@ export interface CharacterView {
 export interface CharacterControls {
   readonly resuming: boolean;
   view(name: string | null): CharacterView;
+  heroes(): readonly string[];
   pick(key: string): Promise<boolean>;
   check(name: string): Promise<CreateCheck>;
   enterNew(name: string, id: string | null): Promise<boolean>;
@@ -111,6 +112,9 @@ export function createCharacterControls(content: Content, hooks: CharacterHooks)
       const live: LiveCharacter = { name, hero: hooks.hero(), level: hooks.level() };
       desk.note(live);
       return { cards: stripCards(desk.facts(live)), username: desk.username(), only: desk.only() };
+    },
+    heroes(): readonly string[] {
+      return rosterHeroes(desk.facts({ name: null, hero: hooks.hero(), level: hooks.level() }).roster.slots);
     },
     pick: (key: string): Promise<boolean> => switchOut((): boolean => desk.pick(key)),
     check: (name: string): Promise<CreateCheck> => check(name, 0),
