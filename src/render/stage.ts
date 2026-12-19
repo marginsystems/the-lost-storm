@@ -26,6 +26,7 @@ import type { Haze } from './haze.ts';
 import { createHaze } from './haze.ts';
 import { createOpeningEdgeAntialias, type OpeningEdgeAntialias } from './opening-edge-aa.ts';
 import { GPU } from '../gpu-release.ts';
+import { compileWithShadows } from './shadow-warm.ts';
 import { unsorted } from './warm-up.ts';
 import { installDarkLightSkip } from '../three-kit/dark-lights.ts';
 import { installSafeNormals } from '../three-kit/safe-normals.ts';
@@ -449,7 +450,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       renderer.setRenderTarget(composer === null ? null : composer.readBuffer);
       steadyShadows.steady(target);
       try {
-        return renderer.compileAsync(target, viewer, target instanceof Scene ? target : scene);
+        return compileWithShadows(target, target instanceof Scene ? target : scene, renderer.shadowMap.enabled && storm.castShadow, (): Promise<Object3D> => renderer.compileAsync(target, viewer, target instanceof Scene ? target : scene));
       } finally {
         renderer.setRenderTarget(previous);
       }

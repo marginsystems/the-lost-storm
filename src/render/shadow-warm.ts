@@ -103,3 +103,18 @@ export function withShadowStandIns<T>(root: Object3D, point: boolean, variance: 
     for (const restore of restores) restore();
   }
 }
+
+function castsShadow(root: Object3D): boolean {
+  let casts: boolean = false;
+  root.traverse((object: Object3D): void => {
+    if (object instanceof Mesh && object.castShadow) casts = true;
+  });
+  return casts;
+}
+
+export function compileWithShadows(target: Object3D, scene: Object3D, shadows: boolean, compile: () => Promise<Object3D>): Promise<Object3D> {
+  const seen: Promise<Object3D> = compile();
+  if (!shadows || !castsShadow(target)) return seen;
+  const cast: Promise<Object3D> = withShadowStandIns(target, false, false, (): Promise<Object3D> => withoutFog(scene, compile));
+  return Promise.all([seen, cast]).then((): Object3D => target);
+}
