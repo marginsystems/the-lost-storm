@@ -1,0 +1,52 @@
+.cols {
+  display: grid;
+  grid-template-columns: 34px minmax(150px, 22fr) 28px minmax(0, 44fr) minmax(0, 13fr) 46px 88px;
+  align-items: center;
+  column-gap: 14px;
+  padding-inline: 8px;
+}
+.gear .rows button.cols { min-height: 40px; padding: 2px 8px; }
+.cols > * { min-width: 0; }
+.cols > :is(.name, .stats, .seller) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cols :is(.lv, .stats, .seller, .at) { color: var(--dim); }
+.cols .stats { color: #d5d2ca; }
+.cols :is(.lv, .at, .cost) { text-align: right; }
+.heads {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 28px;
+  font-size: 12px;
+  background: #111110;
+  transition: opacity var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
+}
+.gear[data-bare] .heads { opacity: 0; }
+.late { position: sticky; top: 28px; z-index: 1; background: #111110; }
+.late p { padding: 6px 8px; color: #ffb385; }
+[data-page=auction] .split { grid-template-columns: minmax(0, 1fr) clamp(320px, 25vw, 480px); }
+.heads .item { grid-column: 1 / 3; }
+.heads span, .heads .stats { color: var(--dim); }
+
+@container catalog (max-width: 860px) {
+  .cols { grid-template-columns: 34px minmax(130px, 2fr) 28px minmax(0, 3fr) 46px 88px; }
+  .cols .seller { display: none; }
+}
+
+@container catalog (max-width: 620px) {
+  .cols { grid-template-columns: 34px minmax(130px, 2fr) 28px minmax(0, 2fr) 88px; }
+  .cols .at { display: none; }
+}
+
+@media (max-width: 760px) {
+  .heads { display: none; }
+  .late { top: 0; }
+  .gear .rows button.cols { grid-template-columns: 40px auto minmax(0, 1fr) auto; gap: 0 8px; min-height: 56px; padding: 4px 0; }
+  .rows .at { display: none; }
+  .rows .glyph { grid-area: 1 / 1 / 3 / 2; width: 40px; }
+  .rows .name { grid-area: 1 / 2 / 2 / 4; align-self: end; font-size: 14px; }
+  .rows :is(.lv, .stats) { align-self: start; font-size: 12px; }
+  .rows .lv { grid-area: 2 / 2; }
+  .rows .lv::before { content: "Lv "; }
+  .rows .stats { grid-area: 2 / 3; color: var(--dim); }
+  .rows .cost { grid-area: 1 / 4 / 3 / 5; font-size: 14px; }
+}

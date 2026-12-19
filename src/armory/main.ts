@@ -1,40 +1,42 @@
-import { prices } from './prices.ts';
 import { mountSiteHeader } from '../site/header.ts';
 import { loadContent } from '../../sim/content/content.ts';
 import { ITEM_SLOTS } from '../../sim/content/types.ts';
 import type { Content, ItemBaseDef, ItemSlot, RarityDef } from '../../sim/content/types.ts';
 import { slotName } from '../../sim/items.ts';
 import { statLabel } from '../../sim/stat-text.ts';
-import { button, icon, inspect, node } from './view.ts';
+import type { ItemInstance } from '../../sim/world/types.ts';
+import type { DropdownChoice } from '../hud/dropdown.ts';
 import { gearBrowser } from './browser.ts';
 import type { GearBrowser } from './browser.ts';
+import { field, picker, segments } from './controls.ts';
 import { market } from './market.ts';
+import { crossfade } from './motion.ts';
+import { prices } from './prices.ts';
+import { button, graded, icon, identity, implicitText, node, possible } from './view.ts';
+
+const ANY: string = '';
 
 function armory(root: HTMLElement, content: Content): void {
   const marketFor: (base: string) => HTMLElement = prices(content);
   const query: URLSearchParams = new URLSearchParams(location.search);
   const gear: ItemBaseDef[] = [...content.itemBases.values()].filter((base): boolean => base.slot !== null);
-  const browser: GearBrowser = gearBrowser(root, '← All gear');
-  const { list, panel, filters, status } = browser;
-  const search: HTMLInputElement = node('input');
-  search.type = 'search';
-  search.placeholder = 'Search gear or stats';
-  search.setAttribute('aria-label', 'Search gear, powers or stats');
-  browser.bar.prepend(search);
+  const browser: GearBrowser = gearBrowser(root);
+  const { list, panel, filters } = browser;
+  const stage: HTMLElement = node('div', '', 'stage');
+  list.append(stage);
   let slot: ItemSlot | null = null;
   let legendary: boolean = false;
   let selected: ItemBaseDef | undefined = gear.find((base): boolean => base.id === query.get('base'));
+  let drawn: ItemBaseDef | undefined;
   const requested: number = Number(query.get('level'));
   let level: number = Number.isInteger(requested) ? Math.min(content.player.xp.maxLevel, Math.max(1, requested)) : 1;
   let quality: string = query.get('rarity') ?? 'rare';
 
   function details(base: ItemBaseDef): void {
-    const summary: HTMLElement = marketFor(base.id);
+    drawn = base;
     const choices: RarityDef[] = content.rarities.filter((r): boolean => r.powers === (base.power !== null));
-    const rarity: RarityDef | undefined = choices.find((r): boolean => r.id === quality) ?? choices.at(-1);
+    let rarity: RarityDef | undefined = choices.find((r): boolean => r.id === quality) ?? choices.at(-1);
     if (rarity === undefined) return;
-    const row: HTMLElement = node('div', '', 'grades');
-    for (const r of choices) row.append(button(r.name, (): void => { quality = r.id; details(base); }, rarity === r));
     const slider: HTMLInputElement = node('input');
     slider.type = 'range';
     slider.min = String(base.minLevel);
@@ -43,29 +45,69 @@ function armory(root: HTMLElement, content: Content): void {
     const label: HTMLLabelElement = node('label');
     const caption: HTMLElement = node('span');
     label.append(caption, slider);
-    const body: HTMLElement = node('div');
-    function update(r: RarityDef, sync: boolean): void {
-      const current: number = slider.valueAsNumber;
-      caption.textContent = `Item level ${current}`;
-      body.replaceChildren(inspect(content, base, { uid: 0, base: base.id, rarity: r.id, level: current, affixes: [], ledger: null }, false, summary));
-      if (sync && browser.inspecting()) {
-        const target: string = `?base=${base.id}&level=${current}&rarity=${r.id}`;
-        if (location.search !== target) history.replaceState(null, '', target);
-      }
+    const tune: HTMLElement = node('div', '', 'tune');
+    if (choices.length > 1) {
+      tune.append(segments('Rarity', choices.map((r: RarityDef): DropdownChoice => ({ value: r.id, label: r.name })), rarity.id, (value: string): void => {
+        quality = value;
+        rarity = choices.find((r): boolean => r.id === value) ?? rarity;
+        crossfade(body, view());
+        sync();
+      }).element);
     }
-    slider.addEventListener('input', (): void => { level = slider.valueAsNumber; update(rarity, false); });
-    slider.addEventListener('change', (): void => update(rarity, true));
-    update(rarity, true);
-    panel.replaceChildren(row, label, body);
+    tune.append(label);
+    const body: HTMLElement = node('div', '', 'live');
+    const sample = (): ItemInstance => ({ uid: 0, base: base.id, rarity: rarity?.id ?? quality, level: slider.valueAsNumber, affixes: [], ledger: null });
+    const view = (): HTMLElement => {
+      const item: ItemInstance = sample();
+      const { min, max, valueAsNumber } = slider;
+      caption.textContent = `Level ${item.level}`;
+      slider.style.setProperty('--fill', String((valueAsNumber - Number(min)) / Math.max(1, Number(max) - Number(min))));
+      const part: HTMLElement = node('div', '', 'card');
+      part.append(identity(content, base, item), node('p', implicitText(content, item), 'stats'));
+      if (base.power !== null) part.append(node('p', base.power.text, 'power'));
+      part.append(possible(content, base, item));
+      return part;
+    };
+    const sync = (): void => {
+      const target: string = `?base=${base.id}&level=${slider.value}&rarity=${rarity?.id ?? quality}`;
+      if (browser.inspecting() && location.search !== target) history.replaceState(null, '', target);
+    };
+    slider.addEventListener('input', (): void => {
+      level = slider.valueAsNumber;
+      body.replaceChildren(view());
+    });
+    slider.addEventListener('change', sync);
+    body.append(view());
+    sync();
+    const card: HTMLElement = node('div', '', 'card');
+    card.append(tune, body, marketFor(base.id));
+    crossfade(panel, card);
+  }
+
+  const search: HTMLInputElement = field('Search gear or stats');
+  search.addEventListener('input', draw);
+  const slots: readonly DropdownChoice[] = [{ value: ANY, label: 'All slots' }, ...ITEM_SLOTS.map((id: ItemSlot): DropdownChoice => ({ value: id, label: slotName(id) }))];
+  filters.append(search);
+  const slotPicker = picker(filters, root, 'Slot', slots, ANY, (value: string): void => {
+    slot = ITEM_SLOTS.find((id: ItemSlot): boolean => id === value) ?? null;
+    draw();
+  });
+  const grades = segments('Show', [{ value: 'all', label: 'All' }, { value: 'legendary', label: 'Legendary' }], 'all', (value: string): void => {
+    legendary = value === 'legendary';
+    draw();
+  });
+  filters.append(grades.element);
+
+  function clear(): void {
+    search.value = '';
+    slot = null;
+    legendary = false;
+    slotPicker.select(ANY);
+    grades.select('all');
+    draw();
   }
 
   function draw(): void {
-    const slots: HTMLElement = node('div', '', 'slots');
-    filters.replaceChildren(slots);
-    slots.append(button('All slots', (): void => { slot = null; draw(); }, slot === null));
-    for (const id of ITEM_SLOTS) slots.append(button(slotName(id), (): void => { slot = id; draw(); }, slot === id));
-    filters.append(button('Legendary only', (): void => { legendary = !legendary; draw(); }, legendary));
-    browser.filterCount(Number(slot !== null) + Number(legendary));
     const term: string = search.value.trim().toLowerCase();
     const results: ItemBaseDef[] = gear.filter((base): boolean => {
       if (base.slot === null || (slot !== null && base.slot !== slot) || (legendary && base.power === null)) return false;
@@ -73,32 +115,40 @@ function armory(root: HTMLElement, content: Content): void {
       for (const affix of content.affixes.values()) if (affix.slots.includes(base.slot)) words.push(affix.label, statLabel(affix.stat));
       return words.join(' ').toLowerCase().includes(term);
     });
-    status.textContent = results.length === 0 ? 'No matches. Try a different search.' : `${results.length} of ${gear.length} items · All levels`;
+    browser.say(`${results.length} of ${gear.length} items`);
+    browser.top();
+    root.toggleAttribute('data-bare', results.length === 0);
+    if (results.length === 0) {
+      const message: HTMLElement = node('div', '', 'note');
+      message.append(node('p', 'No gear matches.'), button('Clear filters', clear));
+      crossfade(stage, message);
+      return;
+    }
     if (selected === undefined || !results.includes(selected)) selected = results[0];
-    list.replaceChildren();
-    panel.replaceChildren();
-    browser.grid.hidden = results.length === 0;
+    const tiles: HTMLElement = node('div', '', 'tiles');
     for (const base of results) {
       if (base.slot === null) continue;
+      const grade: RarityDef | undefined = base.power === null ? undefined : content.rarities.find((r): boolean => r.powers);
       const pick: HTMLButtonElement = button('', (): void => {
-        list.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
+        tiles.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
         pick.setAttribute('aria-pressed', 'true');
         selected = base;
         browser.open();
         details(base);
       }, selected === base);
-      const name: HTMLElement = node('span', base.name);
-      name.append(node('small', `${slotName(base.slot)} · Lv ${base.minLevel}${base.power === null ? '' : ' · Legendary'}`));
-      if (base.power !== null) pick.className = 'legendary';
-      pick.append(icon(base), name);
-      list.append(pick);
+      const words: HTMLElement = node('span');
+      const name: HTMLElement = grade === undefined ? node('span', base.name, 'name') : graded(base.name, grade, 'span');
+      if (grade !== undefined) name.append(node('span', ` ${grade.name}`, 'unseen'));
+      words.append(name, node('small', `${slotName(base.slot)} · Lv ${base.minLevel}`));
+      pick.append(icon(base), words);
+      tiles.append(pick);
     }
-    if (selected !== undefined) details(selected);
-    const active: Element | null = list.querySelector('[aria-pressed=true]');
-    if (active instanceof HTMLElement) list.scrollTop = active.offsetTop;
+    crossfade(stage, tiles);
+    if (selected !== undefined && selected !== drawn) details(selected);
+    const active: Element | null = tiles.querySelector('[aria-pressed=true]');
+    if (active instanceof HTMLElement && active.offsetTop + active.offsetHeight > list.clientHeight) list.scrollTop = active.offsetTop;
   }
   if (selected !== undefined) browser.open();
-  search.addEventListener('input', draw);
   draw();
 }
 

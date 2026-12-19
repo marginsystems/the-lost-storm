@@ -157,6 +157,10 @@ A style value that changes while the game runs (a custom property an effect driv
 
 No thick or bright borders, outlines or focus rings, no pill-shaped radii, and small corner radii. Panels are clean, dark and translucent.
 
+## Site page layout
+
+A browsing page (the Armory, the Auction House) is an app screen: on a desktop window the document never scrolls, the list is the one scroller, and the detail card is as tall as its content. On a phone the page itself scrolls and nothing inside it does. Never put a scrolling box inside a page that scrolls. The page uses the same side gutters as the site header, its controls sit in one toolbar row, and a filter is a dropdown, never a second row of tabs.
+
 ## No browser-native controls or pop-ups
 
 The game never shows the browser's or the operating system's own UI. No `<select>`, `<option>`, `<datalist>`, native `<dialog>` or `showModal`, `alert`, `confirm`, `prompt`, native date, colour or file pickers, number fields with spin buttons (`type="number"`; use a text input with `inputmode`), or `title` tooltips. Every dropdown, menu, dialog, tooltip and picker is drawn by the HUD's own components, styled and animated like the rest of the HUD: a choice list is `src/hud/dropdown.ts`, a hint on an item is the HUD tooltip. Where there is no HUD tooltip (the title and landing screens), an icon carries `aria-label` and nothing else.
