@@ -2,7 +2,7 @@ import type { AffixDef, Content, ItemBaseDef, RarityDef } from '../../sim/conten
 import { itemLines, itemName, leanedWeight, rarityOf, slotName } from '../../sim/items.ts';
 import { describeMod, isRatio, statLabel } from '../../sim/stat-text.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
-import { iconSvg } from '../hud/icons.ts';
+import { picturePosition } from './pictures.ts';
 import { ranges } from './rolls.ts';
 import type { RollRange } from './rolls.ts';
 
@@ -28,7 +28,9 @@ export function button(text: string, action: () => void, selected?: boolean): HT
 
 export function icon(base: ItemBaseDef): HTMLElement {
   const element: HTMLElement = node('span', '', 'glyph');
-  element.innerHTML = iconSvg(base.icon);
+  const position: string | null = picturePosition(base);
+  if (position !== null) element.style.backgroundPosition = position;
+  else element.hidden = true;
   element.setAttribute('aria-hidden', 'true');
   return element;
 }
@@ -60,7 +62,7 @@ function rollTable(pool: readonly RollRange[], item: ItemInstance, market: boole
   return table;
 }
 
-export function inspect(content: Content, base: ItemBaseDef, item: ItemInstance, market: boolean): HTMLElement {
+export function inspect(content: Content, base: ItemBaseDef, item: ItemInstance, market: boolean, prices?: HTMLElement): HTMLElement {
   const panel: HTMLElement = node('div');
   if (base.slot === null) return panel;
   const rarity: RarityDef = rarityOf(content, item);
@@ -78,6 +80,7 @@ export function inspect(content: Content, base: ItemBaseDef, item: ItemInstance,
   const stats: string[] = itemLines(content, item).filter((line): boolean => line.source === 'implicit').map((line): string => line.text);
   panel.append(node('p', stats.join('  ·  '), 'stats'));
   if (base.power !== null) panel.append(node('p', base.power.text, 'power'));
+  if (prices !== undefined) panel.append(prices);
   const pool: RollRange[] = ranges(content, base.slot, rarity, item.level);
   const count: string = rarity.affixMin === rarity.affixMax ? String(rarity.affixMax) : `${rarity.affixMin}–${rarity.affixMax}`;
   panel.append(node('h3', market ? 'Rolls vs. current drops' : 'Possible rolls'), node('p', pool.length === 0 ? 'No random affixes.' : `${count} affixes · Each stat rolls once at most`));
@@ -91,7 +94,6 @@ export function inspect(content: Content, base: ItemBaseDef, item: ItemInstance,
     const places: string[] = content.leans.filter((lean): boolean => content.leaning && leanedWeight(content, base, lean) > base.dropWeight).map((lean): string => lean.name);
     if (base.dropWeight === 0) panel.append(node('p', 'Outside the random drop pool. Rolls shown are hypothetical.'));
     else if (places.length > 0) panel.append(node('p', `Favoured in ${places.join(', ')}.`));
-    panel.append(link('Find live listings →', `/auction/?base=${base.id}`));
   }
   return panel;
 }

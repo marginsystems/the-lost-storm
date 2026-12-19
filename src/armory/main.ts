@@ -1,3 +1,4 @@
+import { prices } from './prices.ts';
 import { mountSiteHeader } from '../site/header.ts';
 import { loadContent } from '../../sim/content/content.ts';
 import { ITEM_SLOTS } from '../../sim/content/types.ts';
@@ -10,6 +11,7 @@ import type { GearBrowser } from './browser.ts';
 import { market } from './market.ts';
 
 function armory(root: HTMLElement, content: Content): void {
+  const marketFor: (base: string) => HTMLElement = prices(content);
   const query: URLSearchParams = new URLSearchParams(location.search);
   const gear: ItemBaseDef[] = [...content.itemBases.values()].filter((base): boolean => base.slot !== null);
   const browser: GearBrowser = gearBrowser(root, '← All gear');
@@ -27,6 +29,7 @@ function armory(root: HTMLElement, content: Content): void {
   let quality: string = query.get('rarity') ?? 'rare';
 
   function details(base: ItemBaseDef): void {
+    const summary: HTMLElement = marketFor(base.id);
     const choices: RarityDef[] = content.rarities.filter((r): boolean => r.powers === (base.power !== null));
     const rarity: RarityDef | undefined = choices.find((r): boolean => r.id === quality) ?? choices.at(-1);
     if (rarity === undefined) return;
@@ -44,7 +47,7 @@ function armory(root: HTMLElement, content: Content): void {
     function update(r: RarityDef, sync: boolean): void {
       const current: number = slider.valueAsNumber;
       caption.textContent = `Item level ${current}`;
-      body.replaceChildren(inspect(content, base, { uid: 0, base: base.id, rarity: r.id, level: current, affixes: [], ledger: null }, false));
+      body.replaceChildren(inspect(content, base, { uid: 0, base: base.id, rarity: r.id, level: current, affixes: [], ledger: null }, false, summary));
       if (sync && browser.inspecting()) {
         const target: string = `?base=${base.id}&level=${current}&rarity=${r.id}`;
         if (location.search !== target) history.replaceState(null, '', target);
