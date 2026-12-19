@@ -81,3 +81,17 @@ void test('boss chain, blink and projectile arrivals take priority over ordinary
   trails.update(0.25, false);
   assert.equal(trails.mesh.geometry.drawRange.count, 3 * 12 * 6);
 });
+
+void test('local and remote Quarrel generate the same trail vertices despite different bar ids', (): void => {
+  const world = arena(4, loadContent());
+  const form = must(world.content.skills.get('quarrel'), 'quarrel');
+  const local = createSpellTrails(new Scene());
+  const remote = createSpellTrails(new Scene());
+  local.take(release({ ...form, id: 'cleave' }, world.player.id), world);
+  remote.take(release(form, world.player.id), world);
+  local.update(0.12, false);
+  remote.update(0.12, false);
+  assert.ok(local.mesh.visible);
+  assert.deepEqual(remote.mesh.geometry.drawRange, local.mesh.geometry.drawRange);
+  assert.deepEqual(remote.mesh.geometry.getAttribute('position').array, local.mesh.geometry.getAttribute('position').array);
+});

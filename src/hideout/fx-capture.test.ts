@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, SkillDef } from '../../sim/content/types.ts';
+import { chosenVariant } from '../../sim/stats.ts';
+import { startSkill, stepAction } from '../../sim/world/skills.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import { captureHideoutFx, createFxCaptureState } from './fx-capture.ts';
@@ -104,4 +106,23 @@ void test('captureHideoutFx translates local Hideout combat, movement, flask, le
   assert.equal(first.anim, 'attack_b');
   const ended = captured.at(-1);
   assert.deepEqual(ended, { kind: 'action_end', reason: 'travel', skill: 'ember_swift' });
+});
+
+void test('a Worn Crossbow keeps Cleave on the bar and sends Quarrel for the entire shot', (): void => {
+  const world = hideoutWorld();
+  const weapon = CONTENT.itemBases.get('worn_crossbow');
+  assert.ok(weapon);
+  const shot = chosenVariant(CONTENT, skill('cleave'), [], [], weapon.variants);
+  const player = world.player;
+  player.facing = 0;
+  player.pos = { ...world.zone.playerStart };
+  startSkill(world, player, shot, { x: 0, z: 1 });
+  assert.equal(player.action?.skill.id, 'cleave');
+  stepAction(world, player, shot.windup + 0.1);
+  const frames = captureHideoutFx(world, world.events, createFxCaptureState());
+  assert.deepEqual(frames.map((frame) => [frame.kind, 'skill' in frame ? frame.skill : null]), [
+    ['skill_start', 'quarrel'],
+    ['projectile', 'quarrel'],
+    ['skill_impact', 'quarrel'],
+  ]);
 });

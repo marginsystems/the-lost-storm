@@ -45,7 +45,7 @@ function rankOf(world: World, id: number): Rank {
 const FULL = Math.PI * 2;
 
 function shapeOf(skill: SkillDef): Shape {
-  switch (skill.id) {
+  switch (skill.form) {
     case 'loom_every_thread': case 'stitcher_bind_room': return 'weave';
     case 'colossus_everything_falls': case 'rival_bring_down': return 'fall';
     case 'reclaimer_reclaim': case 'seeker_shatter_hour': return 'dial';
@@ -126,7 +126,7 @@ export function createSpellTrails(scene: Scene): SpellTrails {
     const volley: Volley = {
       x: pos.x, z: pos.z, y: floorUp(pos.x, 0, pos.z), shape, rank, age: 0,
       radius: radius, color: new Color(skill.vfx.color),
-      seed: Array.from(skill.id).reduce((hash: number, c: string): number => (hash * 31 + c.charCodeAt(0)) % 997, 0),
+      seed: Array.from(skill.form).reduce((hash: number, c: string): number => (hash * 31 + c.charCodeAt(0)) % 997, 0),
       angle: direction === undefined ? 0 : Math.atan2(direction.z, direction.x),
       spread: (arc ?? 0) * Math.PI / 180,
       life: (shape === 'cut' || shape === 'lance' ? TRAILS.brief : TRAILS.duration) * (rank === 2 ? TRAILS.bossLife : 1),

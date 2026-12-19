@@ -41,11 +41,11 @@ export function captureHideoutFx(world: World, events: readonly WorldEvent[], st
   for (const event of events) {
     if (event.type === 'skill_start') {
       if (event.actorId !== player.id) continue;
-      const base: SkillDef | undefined = world.content.skills.get(event.skill.id);
+      const base: SkillDef | undefined = world.content.skills.get(event.skill.form);
       const anim: string | undefined = base !== undefined && event.skill.animation !== base.animation ? event.skill.animation : undefined;
       out.push({
         kind: 'skill_start',
-        skill: event.skill.id,
+        skill: event.skill.form,
         ...(anim === undefined ? {} : { anim }),
         x: player.pos.x,
         z: player.pos.z,
@@ -54,14 +54,14 @@ export function captureHideoutFx(world: World, events: readonly WorldEvent[], st
         windup: event.windup,
         recovery: event.recovery,
       });
-      if (event.skill.press?.type === 'travel') state.travelSkill = event.skill.id;
+      if (event.skill.press?.type === 'travel') state.travelSkill = event.skill.form;
     } else if (event.type === 'skill_impact') {
       if (event.actorId !== player.id) continue;
-      const base: SkillDef | undefined = world.content.skills.get(event.skill.id);
+      const base: SkillDef | undefined = world.content.skills.get(event.skill.form);
       const areaScale: number | undefined = impactScale(event.skill, base);
       out.push({
         kind: 'skill_impact',
-        skill: event.skill.id,
+        skill: event.skill.form,
         x: event.origin.x,
         z: event.origin.z,
         dirX: event.direction.x,
@@ -75,12 +75,12 @@ export function captureHideoutFx(world: World, events: readonly WorldEvent[], st
         state.travelSkill = null;
       }
     } else if (event.type === 'channel_end') {
-      if (event.actorId === player.id) out.push({ kind: 'action_end', reason: 'channel', skill: event.skill.id });
+      if (event.actorId === player.id) out.push({ kind: 'action_end', reason: 'channel', skill: event.skill.form });
     } else if (event.type === 'blink') {
       if (event.actorId === player.id) {
         out.push({
           kind: 'blink',
-          skill: event.skill.id,
+          skill: event.skill.form,
           fromX: event.from.x,
           fromZ: event.from.z,
           toX: event.to.x,
@@ -90,7 +90,7 @@ export function captureHideoutFx(world: World, events: readonly WorldEvent[], st
       }
     } else if (event.type === 'beam') {
       if (event.actorId === player.id) {
-        out.push({ kind: 'beam', skill: event.skill.id, fromX: event.from.x, fromZ: event.from.z, toX: event.to.x, toZ: event.to.z });
+        out.push({ kind: 'beam', skill: event.skill.form, fromX: event.from.x, fromZ: event.from.z, toX: event.to.x, toZ: event.to.z });
       }
     } else if (event.type === 'chain') {
       if (event.actorId === player.id) {
@@ -98,7 +98,7 @@ export function captureHideoutFx(world: World, events: readonly WorldEvent[], st
           const from = event.points[index];
           const to = event.points[index + 1];
           if (from !== undefined && to !== undefined) {
-            out.push({ kind: 'chain', skill: event.skill.id, fromX: from.x, fromZ: from.z, toX: to.x, toZ: to.z });
+            out.push({ kind: 'chain', skill: event.skill.form, fromX: from.x, fromZ: from.z, toX: to.x, toZ: to.z });
           }
         }
       }
@@ -107,7 +107,7 @@ export function captureHideoutFx(world: World, events: readonly WorldEvent[], st
       if (projectile.ownerId !== player.id || projectile.skill.delivery.type !== 'projectile') continue;
       out.push({
         kind: 'projectile',
-        skill: projectile.skill.id,
+        skill: projectile.skill.form,
         fromX: projectile.from.x,
         fromZ: projectile.from.z,
         dirX: projectile.direction.x,
@@ -118,11 +118,11 @@ export function captureHideoutFx(world: World, events: readonly WorldEvent[], st
       });
     } else if (event.type === 'area') {
       if (event.stage !== 'start' || event.area.ownerId !== player.id) continue;
-      const base: SkillDef | undefined = world.content.skills.get(event.area.skill.id);
+      const base: SkillDef | undefined = world.content.skills.get(event.area.skill.form);
       const radiusScale: number | undefined = areaRadiusScale(event.area.skill, base);
       out.push({
         kind: 'area',
-        skill: event.area.skill.id,
+        skill: event.area.skill.form,
         x: event.area.pos.x,
         z: event.area.pos.z,
         dirX: event.area.toward.x,
@@ -144,7 +144,7 @@ export function captureHideoutFx(world: World, events: readonly WorldEvent[], st
       if (event.stage === 'arrived' && event.zone === LIVE_ZONE) out.push({ kind: 'portal', x: event.pos.x, z: event.pos.z });
     }
   }
-  const activeTravel: string | null = player.action?.skill.press?.type === 'travel' ? player.action.skill.id : null;
+  const activeTravel: string | null = player.action?.skill.press?.type === 'travel' ? player.action.skill.form : null;
   if (state.travelSkill !== null && activeTravel === null) {
     out.push({ kind: 'action_end', reason: 'travel', skill: state.travelSkill });
     state.travelSkill = null;
