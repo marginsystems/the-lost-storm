@@ -1,3 +1,4 @@
+import { returnLightSlots, takeLightSlots } from './zone-light-slots.ts';
 import { buildGate } from './road-gates.ts';
 import { createVaults } from './seal-vaults.ts';
 import { floorOf } from '../../sim/world/descent-path.ts';
@@ -11,8 +12,8 @@ import { propCell } from './prop-cells.ts';
 import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.ts';
 import type { FadeSet } from './prop-fade.ts';
 import { claimFade, createFadeSet, fadeGeometry, fadeTargets, resetFade, setFadeTargets, withFade } from './prop-fade.ts';
-import type { Material, Object3D, Scene, WebGLRenderer } from 'three';
-import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, Vector2, Vector3 } from 'three';
+import type { Material, Object3D, PointLight, Scene, WebGLRenderer } from 'three';
+import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector2, Vector3 } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter } from '../../sim/content/types.ts';
 import type { AwningWind, PropWind } from '../../sim/content/zone-types.ts';
@@ -382,14 +383,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     if (opened !== undefined) showWhen({ ...prop, prop: opened.id }, opened, (world: World): boolean => allHold(world, prop.when) && world.cachesOpened.includes(index));
   });
 
-  const pool: PointLight[] = [];
-  for (let index: number = 0; index < Math.min(ZONE_VIEW.lightBudget, renderBudget().zoneLights); index += 1) {
-    const light: PointLight = new PointLight(0xffffff, 0, 1);
-    pool.push(light);
-    group.add(light);
-  }
   const ranked: Source[] = [...sources];
-  let activeLights: number = pool.length;
 
   const addScenery = (horizon: Horizon, key: string, rise: number): void => {
     const batch: Batch = placements.get(key) ?? { prop: horizon.model, horizon, castShadow: horizon.foreground, list: [] };
@@ -541,6 +535,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const fights: Vec2[] = [];
   group.add(life.group);
   const groundAt = (x: number, z: number): number => zone.floorHeight + liftAt(zone, x, z);
+  const pool: PointLight[] = takeLightSlots(scene, group, Math.min(ZONE_VIEW.lightBudget, renderBudget().zoneLights));
+  let activeLights: number = pool.length;
   return {
     zone,
     group,
@@ -582,7 +578,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       for (const instanced of instances) instanced.dispose();
       for (const awning of awnings) awning.flutter.dispose();
       for (const material of tintedMaterials) material.dispose();
-      for (const light of pool) light.dispose();
+      returnLightSlots(scene, pool);
       for (const conditional of conditionals) {
         for (const material of conditional.materials) material.dispose();
       }

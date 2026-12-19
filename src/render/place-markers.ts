@@ -1,3 +1,4 @@
+import { returnLightSlots, takeLightSlots } from './zone-light-slots.ts';
 import type { Material, Object3D, Scene } from 'three';
 import { Box3, BufferGeometry, Color, Group, Mesh, MeshStandardMaterial, PointLight, Vector3 } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -268,14 +269,8 @@ export function placeView(place: Place, state: PlaceState, group: Group): Marker
   return { place, root, ground, light, level: spring(level), rise: spring(state.awake ? 1 : 0), shut: spring(state.open ? 0 : 1), shown: spring(state.shown ? 1 : 0), parts: null, usedLeft: 0, spin: place.x * 0.37 + place.z * 0.61, wake: startWake(place.kind.awaken === null || state.awake) };
 }
 
-export function placeLightSlots(group: Group, lights: boolean): PointLight[] {
-  const slots: PointLight[] = [];
-  for (let index: number = 0; index < (lights ? PLACE_MARKERS.lightSlots : 0); index += 1) {
-    const slot: PointLight = new PointLight(0xffffff, 0, 1, PLACE_MARKERS.lightDecay);
-    slots.push(slot);
-    group.add(slot);
-  }
-  return slots;
+export function placeLightSlots(scene: Scene, group: Group, lights: boolean): PointLight[] {
+  return takeLightSlots(scene, group, lights ? PLACE_MARKERS.lightSlots : 0, PLACE_MARKERS.lightDecay);
 }
 
 interface ScoredPlace {
@@ -320,7 +315,7 @@ export function showPlace(view: MarkerView, shown: number): void {
 
 export function createPlaceMarkers(scene: Scene, loader: GLTFLoader, content: Content, zone: ZoneDef, world: World): PlaceMarkers {
   const group: Group = new Group();
-  const slots: readonly PointLight[] = placeLightSlots(group, renderBudget().markerLights);
+  const slots: PointLight[] = placeLightSlots(scene, group, renderBudget().markerLights);
   let aimed: PlaceRef | null = null;
   const views: MarkerView[] = zonePlaces(content, zone).map((place: Place): MarkerView => placeView(place, placeState(world, place.ref), group));
   scene.add(group);
@@ -422,7 +417,7 @@ export function createPlaceMarkers(scene: Scene, loader: GLTFLoader, content: Co
     dispose(): void {
       disposed = true;
       group.removeFromParent();
-      for (const slot of slots) slot.dispose();
+      returnLightSlots(scene, slots);
       for (const view of views) dropView(view);
     },
   };

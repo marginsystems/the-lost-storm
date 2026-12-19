@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Object3D, Vector3 } from 'three';
-import { Group, Light, PointLight } from 'three';
+import { Group, Light, PointLight, Scene } from 'three';
 import { must, worldIn } from '../../test/support.ts';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Place } from '../../sim/content/markers.ts';
@@ -43,7 +43,7 @@ void test('every zone puts the same number of place lights in the scene, so the 
   const counts: Set<number> = new Set<number>();
   for (const zone of content.zones.values()) {
     const group: Group = new Group();
-    placeLightSlots(group, true);
+    placeLightSlots(new Scene(), group, true);
     const world: World = worldIn(content, zone.id, 1);
     for (const place of zonePlaces(content, world.zone)) placeView(place, placeState(world, place.ref), group);
     counts.add(lightsDrawn(group));
@@ -56,7 +56,7 @@ void test('hiding or showing a place never changes the light count the shaders w
   const place: Place = hiddenWayUnder(world);
   assert.equal(placeState(world, place.ref).shown, false);
   const group: Group = new Group();
-  placeLightSlots(group, true);
+  placeLightSlots(new Scene(), group, true);
   const view: MarkerView = placeView(place, placeState(world, place.ref), group);
   const built: number = lightsDrawn(group);
   showPlace(view, 0);
@@ -80,7 +80,7 @@ void test('the light of a place rises and sinks with it and stands over it', ():
 
 void test('a tier with no marker lights puts no place light in the scene', (): void => {
   const group: Group = new Group();
-  assert.equal(placeLightSlots(group, false).length, 0);
+  assert.equal(placeLightSlots(new Scene(), group, false).length, 0);
   assert.equal(lightsDrawn(group), 0);
 });
 
