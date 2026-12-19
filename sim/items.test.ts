@@ -76,7 +76,7 @@ void test('line values stay within their range, scaled only by item level', (): 
   for (const item of rolls(5, 1)) {
     for (const rolled of item.affixes) {
       const affix: AffixDef = affixOf(rolled.affix);
-      const scale: number = 1 + affix.perLevel * (item.level - 1);
+      const scale: number = (1 + affix.perLevel * (item.level - 1)) * (rarityOf(content, item).rollScale ?? 1);
       assert.ok(rolled.value >= affix.min * scale - 0.5 && rolled.value <= affix.max * scale + 0.5, `${affix.id} ${rolled.value}`);
     }
   }

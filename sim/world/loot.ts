@@ -29,6 +29,7 @@ function fightSource(source: ItemSource): FightSource | null {
     case 'boss':
     case 'moment':
       return source;
+    case 'forge':
     case 'leader':
     case 'lifted':
     case 'first':

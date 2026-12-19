@@ -10,6 +10,7 @@ export interface RarityDef {
   readonly color: string;
   readonly marker: RarityMarker;
   readonly weight: number;
+  readonly rollScale?: number;
   readonly affixMin: number;
   readonly affixMax: number;
   readonly powers: boolean;

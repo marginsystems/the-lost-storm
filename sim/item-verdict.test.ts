@@ -5,7 +5,7 @@ import { loadContent } from './content/content.ts';
 import type { Content, ItemStat, StatMod } from './content/types.ts';
 import { ITEM_STATS } from './content/types.ts';
 import { emptyEquipment } from './items.ts';
-import { buildOf, compareBuilds, itemVerdict, OUTSIDE_VERDICT, verdictNote, verdictParts, VERDICT } from './item-verdict.ts';
+import { buildOf, compareBuilds, itemVerdict, prioritized, OUTSIDE_VERDICT, verdictNote, verdictParts, VERDICT } from './item-verdict.ts';
 import type { Build, Verdict, VerdictSubject } from './item-verdict.ts';
 import { computeStats } from './stats.ts';
 import type { Threat, ThreatZone } from './threat.ts';
@@ -181,4 +181,21 @@ void test('an unidentified item cannot be judged; once identified it can', (): v
   const hidden: ItemInstance = { ...groundedToken, unidentified: true };
   assert.equal(itemVerdict(content, blade(9, null), physical, hidden), null);
   assert.notEqual(itemVerdict(content, blade(9, null), physical, groundedToken), null);
+});
+
+void test('damage and single-hit survival can recommend opposite swaps with live Temper', (): void => {
+  const base: VerdictSubject = blade(62, item('gilded_token', 'rare', [{ affix: 'hale', value: 200 }]));
+  const subject: VerdictSubject = { ...base, attackSlot: 0, temper: { edge: 2, ward: 2, pace: 0, fortune: 0 } };
+  const verdict = verdictOf(subject, physical, item('gilded_token', 'rare', [{ affix: 'quick', value: 0.2 }]));
+  assert.equal(prioritized(verdict, 'damage'), 'better');
+  assert.equal(prioritized(verdict, 'survival'), 'worse');
+  assert.ok(buildOf(content, subject, subject.equipped).stats.maxLife > buildOf(content, base, base.equipped).stats.maxLife);
+});
+
+void test('resistance changes show effective values at each distinct storm tier', (): void => {
+  const here = zone('court', 0.5, false, { physical: 0, storm: 1, frost: 0 });
+  const ahead = { ...here, id: 'hall', ahead: true, stormTier: 1 };
+  const verdict = verdictOf(blade(14, null), { zones: [here, ahead] }, groundedToken);
+  const lines = verdict.details?.lines.filter((line): boolean => line.includes('Storm tier'));
+  assert.deepEqual(lines, ['Storm tier 0 · storm 0% → 13%', 'Storm tier 0 · frost 0% → 10%', 'Storm tier 1 · storm -20% → -7%', 'Storm tier 1 · frost -20% → -10%']);
 });

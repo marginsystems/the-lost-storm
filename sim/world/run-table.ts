@@ -103,6 +103,7 @@ export function setupProblem(world: World, setup: RunSetup): RunRefusal | null {
   if (!Number.isInteger(setup.depth) || setup.depth < 1 || setup.depth > unlocked) return 'depth';
   const effectiveLevel: number = depthLevel(table.depths, setup.depth);
   const ids: string[] = setup.pins.map((pin: RunPin): string => pin.condition);
+  if (ids.includes(table.forge.condition) && world.player.flags[table.forge.flag] !== table.forge.value) return 'pins';
   if (setup.pins.length > table.pins || new Set<string>(ids).size !== ids.length) return 'pins';
   if (setup.pins.some((pin: RunPin): boolean => clashIn(world.content, setup.pins, pin.condition) !== null || tooEarly(world.content, zone, pin.condition, effectiveLevel))) return 'pins';
   for (const pin of setup.pins) {

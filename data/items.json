@@ -14,6 +14,7 @@
     },
     {
       "id": "magic",
+      "rollScale": 0.6,
       "name": "Magic",
       "color": "#6fa8ff",
       "weight": 29,

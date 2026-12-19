@@ -1,5 +1,7 @@
+import { temperMods } from './world/run-temper.ts';
+import type { TemperRanks } from './world/run-types.ts';
 import { boonStatMods } from './boons.ts';
-import type { ChartPath, Content, DamageType, ItemBaseDef, ItemSlot, ResistedType, SkillDef, SkillTreeNodeDef, StatBlock, StatId, WeaponGroup } from './content/types.ts';
+import type { ChartPath, Content, DamageType, ItemBaseDef, ItemSlot, ResistedType, SkillDef, SkillTreeNodeDef, StatBlock, StatId, StatMod, WeaponGroup } from './content/types.ts';
 import { DAMAGE_TYPES } from './content/types.ts';
 import { isUnidentified } from './identify.ts';
 import { baseOf, slotOf } from './items.ts';
@@ -83,7 +85,15 @@ export interface WeaponSwitch {
   readonly fresh: number;
 }
 
+export type Priority = 'balanced' | 'damage' | 'survival';
+
+export interface SwapDetails {
+  readonly hit: number;
+  readonly lines: readonly string[];
+}
+
 export interface Verdict {
+  readonly details?: SwapDetails;
   readonly kind: VerdictKind;
   readonly scored: VerdictKind;
   readonly power: number;
@@ -109,9 +119,10 @@ export interface StatReading {
   readonly held: StatBlock;
 }
 
-export type VerdictSubject = Pick<PlayerState, 'level' | 'equipped' | 'allocated' | 'bar' | 'changes'> & { readonly flags?: Readonly<Record<string, string>> };
+export type VerdictSubject = Pick<PlayerState, 'level' | 'equipped' | 'allocated' | 'bar' | 'changes'> & { readonly temper?: TemperRanks; readonly attackSlot?: number; readonly flags?: Readonly<Record<string, string>> };
 
 export interface Build {
+  readonly attackSlot?: number;
   readonly level: number;
   readonly stats: StatBlock;
   readonly skills: readonly (SkillDef | null)[];
@@ -123,16 +134,21 @@ export interface Standing {
   readonly lead: SkillDef | null;
 }
 
+function bonuses(content: Content, subject: VerdictSubject): StatMod[] {
+  return [...boonStatMods(content, subject.flags), ...(subject.temper === undefined ? [] : temperMods(content.runTable.temper, subject.temper))];
+}
+
 export function buildOf(content: Content, subject: VerdictSubject, equipped: Equipment): Build {
   const held: string | null = heldGroup(content, equipped);
   return {
     level: subject.level,
-    stats: computeStats(content, subject.level, equipped, subject.allocated, boonStatMods(content, subject.flags), held),
+    ...(subject.attackSlot === undefined ? {} : { attackSlot: subject.attackSlot }),
+    stats: computeStats(content, subject.level, equipped, subject.allocated, bonuses(content, subject), held),
     skills: resolveSkillBar(content, subject.bar, subject.allocated, wornPowers(content, equipped), wornVariants(content, equipped), held, subject.changes, subject.level),
   };
 }
 
-function deals(skill: SkillDef): boolean {
+export function deals(skill: SkillDef): boolean {
   return skill.delivery.type !== 'dash' && (skill.damage.weaponPercent > 0 || skill.damage.flatMax > 0);
 }
 
@@ -154,6 +170,8 @@ export function fightDamage(stats: StatBlock, skill: SkillDef, fallback: number)
 function lead(build: Build): { readonly skill: SkillDef | null; readonly damage: number } {
   const dealing: SkillDef[] = build.skills.filter((skill: SkillDef | null): skill is SkillDef => skill !== null && deals(skill));
   const free: number = dealing.filter((skill: SkillDef): boolean => skill.manaCost <= 0).reduce((best: number, skill: SkillDef): number => Math.max(best, damagePerSecond(build.stats, skill)), 0);
+  const chosen: SkillDef | null = build.attackSlot === undefined ? null : build.skills[build.attackSlot] ?? null;
+  if (chosen !== null && deals(chosen)) return { skill: chosen, damage: fightDamage(build.stats, chosen, free) };
   return dealing.reduce(
     (best: { readonly skill: SkillDef | null; readonly damage: number }, skill: SkillDef) => {
       const damage: number = fightDamage(build.stats, skill, free);
@@ -190,6 +208,12 @@ function change(after: number, before: number): number {
   return after / before - 1;
 }
 
+function withResistance(stats: StatBlock, from: StatBlock): StatBlock {
+  const kept: StatBlock = { ...stats };
+  for (const type of RESISTED) kept[RESISTED_STATS[type]] = from[RESISTED_STATS[type]];
+  return kept;
+}
+
 function kindOf(power: number, damage: number, toughness: number): VerdictKind {
   const traded: boolean = (damage > VERDICT.clear && toughness < -VERDICT.clear) || (damage < -VERDICT.clear && toughness > VERDICT.clear);
   const band: number = traded ? Math.max(VERDICT.even, VERDICT.tradeBand * Math.min(Math.abs(damage), Math.abs(toughness))) : VERDICT.even;
@@ -197,12 +221,6 @@ function kindOf(power: number, damage: number, toughness: number): VerdictKind {
   if (power > VERDICT.even) return 'better';
   if (power < -VERDICT.even) return 'worse';
   return 'same';
-}
-
-function withResistance(stats: StatBlock, from: StatBlock): StatBlock {
-  const kept: StatBlock = { ...stats };
-  for (const type of RESISTED) kept[RESISTED_STATS[type]] = from[RESISTED_STATS[type]];
-  return kept;
 }
 
 function lookedAhead(power: number, here: number, ahead: number | null, damage: number, toughness: number): VerdictKind {
@@ -311,7 +329,7 @@ export function maxedStats(content: Content, before: StatReading, after: StatRea
 }
 
 function readingOf(content: Content, subject: VerdictSubject, equipped: Equipment, build: Build): StatReading {
-  return { raw: uncappedStats(content, subject.level, equipped, subject.allocated, [], heldGroup(content, equipped)), held: build.stats };
+  return { raw: uncappedStats(content, subject.level, equipped, subject.allocated, bonuses(content, subject), heldGroup(content, equipped)), held: build.stats };
 }
 
 function powerGain(content: Content, item: ItemInstance, base: ItemBaseDef, swapped: Equipment): PowerGain {
@@ -344,6 +362,41 @@ function switchOf(content: Content, subject: VerdictSubject, swapped: Equipment,
   return { needs: now.needs, path: pathName(content, was), places, becomes, fresh };
 }
 
+function crit(stats: StatBlock): number {
+  return 1 + stats.critChance * (stats.critMultiplier - 1);
+}
+
+function swapDetails(content: Content, before: Build, after: Build, threat: Threat): SwapDetails {
+  const single = (build: Build): number => build.stats.maxLife / takenScale(content, build.stats, threat, build.level);
+  const hit: number = change(single(after), single(before));
+  const lines: string[] = [];
+  const oldSkill: SkillDef | null = lead(before).skill;
+  const newSkill: SkillDef | null = lead(after).skill;
+  if (newSkill !== null) lines.push(oldSkill !== null && oldSkill.form !== newSkill.form ? t('{old} → {next}', { old: oldSkill.name, next: newSkill.name }) : newSkill.name);
+  if (percent(hit) !== 0) lines.push(t('{amount} single-hit survival', { amount: signedPercent(hit) }));
+  const gain: number = change(crit(after.stats), crit(before.stats));
+  if (percent(gain) !== 0) lines.push(t('{amount} from crits', { amount: signedPercent(gain) }));
+  const tiers = new Set(threat.zones.map((zone): number => zone.stormTier));
+  for (const tier of tiers) {
+    for (const type of RESISTED) {
+      const effective = (stats: StatBlock): number => percent(resistanceOf(stats, type, content.player.resistance, tier));
+      const from: number = effective(before.stats);
+      const to: number = effective(after.stats);
+      if (from === to) continue;
+      const delta: string = t('{type} {from}% → {to}%', { type: t(RESISTED_WORDS[type]), from, to });
+      lines.push(tiers.size > 1 ? t('Storm tier {tier} · {delta}', { tier, delta }) : delta);
+    }
+  }
+  return { hit, lines };
+}
+
+export function prioritized(verdict: Verdict, priority: Priority): VerdictKind {
+  if (priority === 'balanced' || verdict.kind === 'switch' || verdict.details === undefined) return verdict.kind;
+  const value: number = priority === 'damage' ? verdict.damage : verdict.details.hit;
+  if (Math.abs(value) <= VERDICT.even) return verdict.kind;
+  return value > 0 ? 'better' : 'worse';
+}
+
 export function itemVerdict(content: Content, subject: VerdictSubject, threat: Threat, item: ItemInstance): Verdict | null {
   const slot: ItemSlot | null = slotOf(content, item);
   const base: ItemBaseDef | null = baseOf(content, item);
@@ -356,6 +409,7 @@ export function itemVerdict(content: Content, subject: VerdictSubject, threat: T
   const changed: boolean = replaced === null || replaced.base !== item.base;
   return settle({
     ...scored,
+    details: swapDetails(content, before, after, threat),
     gained: changed && base.power !== null ? powerGain(content, item, base, swapped) : null,
     lost: changed && replaced !== null ? powerName(content, baseOf(content, replaced)) : null,
     switched: switchOf(content, subject, swapped, before, after, threat),

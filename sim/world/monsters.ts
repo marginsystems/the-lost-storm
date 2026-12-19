@@ -1,3 +1,4 @@
+import { stepClock } from './clock-beams.ts';
 import { attacksHeld } from './glitch-hold.ts';
 import type { AmbushBehaviour, StalkerBehaviour, SummonDef, SwarmBehaviour } from '../content/combat-types.ts';
 import type { BossDef, MonsterDef, RangedBehaviour, SkillDef, SurgeRules, ZonePack } from '../content/types.ts';
@@ -490,7 +491,10 @@ export function stepMonster(world: World, monster: MonsterState, dt: number): vo
     monster.spawnTime = Math.max(0, monster.spawnTime - dt);
     return;
   }
-  if (monster.def.behaviour.type === 'fixed') return;
+  if (monster.def.behaviour.type === 'fixed') {
+    stepClock(world, monster, dt);
+    return;
+  }
   if (heldInUnison(world, monster)) {
     if (!monster.aggro && !monster.returning) wake(world, monster);
     return;

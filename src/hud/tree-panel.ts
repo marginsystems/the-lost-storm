@@ -1,3 +1,4 @@
+import { placePreview } from './gear-focus.ts';
 import type { ChartPath, SkillTreeNodeDef, WeaponGroup } from '../../sim/content/types.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
 import { refundBlock, refundCost, refundState, respecCost, respecState } from '../../sim/progression.ts';
@@ -51,7 +52,6 @@ import type { CardEvent, CardPresence, CardState, CardWish } from './tree-card.t
 import { createTreeHead, type TreeHead } from './tree-head.ts';
 import { attachTreeShare } from './tree-share.ts';
 import { key, t, tn } from '../../sim/text/translate.ts';
-
 const CHART = {
   unit: TREE_NODES.unit,
   margin: 4,
@@ -70,9 +70,7 @@ const CHART = {
   overlaysPaused: 'chart-paused',
   emptyLine: key('No points yet. Moments in the storm and each new level bring them.'),
 } as const;
-
 const STATUS_CLASSES: readonly TreeNodeStatus['kind'][] = ['allocated', 'available', 'no_points', 'locked', 'closed'];
-
 export interface ChartPanel extends PanelView {
   update(dt: number): void;
   warm(): boolean;
@@ -189,7 +187,8 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     const ability: AbilityCard | null = abilityCard(content, node, player().bar, player());
     const off: PlaceOff | null = placeOff(content, node, player().equipped);
     const changes: readonly SkillChanges[] = placeChanges(content, player(), node);
-    const cardKey: string = `${node.id}:${status.kind}:${refundable ? goldFor(1) : -1}:${player().skillPoints}:${ability?.slot ?? -1}:${ability?.cost ?? ''}:${off?.holding ?? ''}:${changesShape(changes)}`;
+    const preview = off === null && (status.kind === 'available' || status.kind === 'no_points') ? placePreview(context.api, node.id) : null;
+    const cardKey: string = `${preview ?? ''}:${node.id}:${status.kind}:${refundable ? goldFor(1) : -1}:${player().skillPoints}:${ability?.slot ?? -1}:${ability?.cost ?? ''}:${off?.holding ?? ''}:${changesShape(changes)}`;
     showRoute(node.id);
     card.style.setProperty('--tint', placeTint(content, node));
     action.classList.toggle('shown', refundable);
@@ -211,6 +210,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     label('tree-tip-name', node.name, body);
     if (ability !== null) label('chart-card-tags', ability.tags, body);
     label('tree-tip-effect', node.description, body);
+    labelWhen('tree-tip-capstone', preview, body);
     labelWhen('tree-tip-capstone', masteryLine(content, node, player().allocated), body);
     for (const dropped of off?.lines ?? []) label('tree-tip-off', dropped, body);
     if (ability !== null) label('chart-card-cost', slotWords(ability.cost, ability.slot), body);
@@ -536,7 +536,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   });
 
   const treeShare = attachTreeShare(head, viewport, content, () => context.api.world, views.map((view: NodeView) => ({ id: view.def.id, button: view.button })));
-  wireTreeSearch(search, viewport, content, views.map((view: NodeView): SearchPlace => ({ id: view.def.id, button: view.button })), (id: string): void => {
+  wireTreeSearch(search, viewport, context.api, views.map((view: NodeView): SearchPlace => ({ id: view.def.id, button: view.button })), (id: string): void => {
     const node: SkillTreeNodeDef | undefined = byId.get(id);
     if (node === undefined) return;
     const at: ChartPoint = centreOf(node);

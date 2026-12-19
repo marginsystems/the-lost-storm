@@ -13,7 +13,16 @@ export interface RunSetup {
   readonly pins: readonly RunPin[];
 }
 
+export interface ForgeClear {
+  readonly number: number;
+  readonly zone: string;
+  readonly depth: number;
+  readonly standing: number;
+  readonly total: number;
+}
+
 export interface RunState {
+  forge?: readonly ForgeClear[];
   active: RunSetup | null;
   last: RunSetup | null;
   bestDepth: number;
@@ -26,6 +35,7 @@ export interface RunTrialState {
   readonly depth: number;
   progress: number;
   readonly goal: number;
+  clocks?: readonly number[];
   wardenId: number | null;
   wardenName: string | null;
   cleared: boolean;

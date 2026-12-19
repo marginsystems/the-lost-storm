@@ -11,6 +11,7 @@ import type { HudContext, PanelView } from './context.ts';
 import { el, label, replay, retrigger } from './dom.ts';
 import { setPlate } from './item-art/plate.ts';
 import { arrivalOrder, setPicture } from './item-picture.ts';
+import { focusControls } from './gear-focus.ts';
 import { itemTooltip } from './item-tooltip.ts';
 import { attachTooltip } from './tooltip.ts';
 import { PRESS_GESTURE, createPressTracker } from './press-gesture.ts';
@@ -71,6 +72,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   });
   const head: HTMLDivElement = el('div', 'inv-head', element);
   label('panel-title', t('Inventory'), head);
+  const refreshFocus = focusControls(head, context.api, (): void => context.tooltip.hide());
   const sortButton: HTMLButtonElement = el('button', 'trade-sort', head);
   sortButton.type = 'button';
   sortButton.textContent = t('Sort');
@@ -281,6 +283,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   return {
     element,
     refresh(): void {
+      refreshFocus();
       const player: PlayerState = context.api.world.player;
       let changed: boolean = false;
       for (const slot of ITEM_SLOTS) {

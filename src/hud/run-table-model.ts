@@ -1,6 +1,7 @@
 import type { RunCondition, RunReward, TemperPillar, TemperPillarDef } from '../../sim/content/run-table-types.ts';
 import type { Content, DropLean, MonsterDef, StatMod, ZoneDef } from '../../sim/content/types.ts';
 import { leanOf } from '../../sim/content/lean-rules.ts';
+import { forgeOpen } from '../../sim/world/clockforge.ts';
 import { slotName } from '../../sim/items.ts';
 import { describeMod } from '../../sim/stat-text.ts';
 import { pinPrices, reachedLevels, runPrice } from '../../sim/world/run-table.ts';
@@ -277,6 +278,7 @@ export function chooseLevel(world: World, pick: TablePick, zoneId: string): Tabl
 }
 
 export function togglePin(world: World, pick: TablePick, conditionId: string): TablePick {
+  if (conditionId === world.content.runTable.forge.condition && !forgeOpen(world)) return pick;
   if (pick.pins.some((pin: RunPin): boolean => pin.condition === conditionId)) {
     return { zone: pick.zone, depth: pick.depth, pins: pick.pins.filter((pin: RunPin): boolean => pin.condition !== conditionId) };
   }
@@ -489,7 +491,7 @@ export function tableView(world: World, pick: TablePick): TableView {
   const depthInfo: DepthView = depthView(world, pick.depth);
   const activeLevel: number = depthInfo.level;
   const full: boolean = pick.pins.length >= content.runTable.pins;
-  const conditions: ConditionRow[] = content.runTable.conditions.map((condition: RunCondition): ConditionRow => {
+  const conditions: ConditionRow[] = content.runTable.conditions.filter((condition: RunCondition): boolean => condition.id !== content.runTable.forge.condition || forgeOpen(world)).map((condition: RunCondition): ConditionRow => {
     const at: number = pick.pins.findIndex((pin: RunPin): boolean => pin.condition === condition.id);
     const trial: readonly RunPin[] = at >= 0 ? pick.pins : [...pick.pins, { condition: condition.id, pick: null }];
     const index: number = at >= 0 ? at : trial.length - 1;

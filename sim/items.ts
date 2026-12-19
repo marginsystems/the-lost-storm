@@ -7,6 +7,8 @@ import type { Rng } from './rng.ts';
 import { pickWeighted } from './rng.ts';
 import { describeMod, isRatio, roundStat } from './stat-text.ts';
 import { key, t } from './text/translate.ts';
+import type { ForgeClear } from './world/run-types.ts';
+import type { ForgeTarget } from './content/run-table-types.ts';
 import type { Equipment, ItemInstance, RolledAffix } from './world/types.ts';
 
 export interface ItemLine {
@@ -164,15 +166,16 @@ function unlockedAffixes(content: Content, slot: ItemSlot, level: number): Affix
   return [...best.values()];
 }
 
-function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: RarityDef, level: number): RolledAffix[] {
+function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: RarityDef, level: number, strength: number = 1, signature?: ItemStat): RolledAffix[] {
   const pool: AffixDef[] = base.slot === null ? [] : unlockedAffixes(content, base.slot, level);
   const wanted: number = rng.int(rarity.affixMin, rarity.affixMax);
   const rolled: RolledAffix[] = [];
   while (rolled.length < wanted && pool.length > 0) {
-    const index: number = rng.int(0, pool.length - 1);
+    const forced: number = rolled.length === 0 && signature !== undefined ? pool.findIndex((entry: AffixDef): boolean => entry.stat === signature) : -1;
+    const index: number = forced < 0 ? rng.int(0, pool.length - 1) : forced;
     const affix: AffixDef | undefined = pool[index];
     if (affix === undefined) break;
-    const scale: number = 1 + affix.perLevel * (level - 1);
+    const scale: number = (1 + affix.perLevel * (level - 1)) * strength;
     rolled.push({ affix: affix.id, value: roundStat(affix.stat, affix.op, rng.range(affix.min, affix.max) * scale) });
     for (let at: number = pool.length - 1; at >= 0; at -= 1) {
       if (pool[at]?.stat === affix.stat) pool.splice(at, 1);
@@ -257,7 +260,7 @@ export function generateAtLeast(content: Content, rng: Rng, uid: number, level: 
   return rarity === null ? null : generateItem(content, rng, uid, level, forcedBase, rarity.id, zone, boost, legendaryWeight);
 }
 
-export function generateItem(content: Content, rng: Rng, uid: number, level: number, forcedBase: string | null, forcedRarity: string | null, zone: string | null = null, boost: number = 1, legendaryWeight: number = 1): ItemInstance | null {
+export function generateItem(content: Content, rng: Rng, uid: number, level: number, forcedBase: string | null, forcedRarity: string | null, zone: string | null = null, boost: number = 1, legendaryWeight: number = 1, origin: 'drop' | 'restore' = 'drop'): ItemInstance | null {
   const lean: DropLean | null = leanFor(content, zone, boost);
   const pickedBase: ItemBaseDef | null = pickBase(content, rng, [...content.itemBases.values()].filter(droppable(level, false)), lean);
   const base: ItemBaseDef | null = forcedBase === null ? pickedBase : (content.itemBases.get(forcedBase) ?? null);
@@ -265,10 +268,32 @@ export function generateItem(content: Content, rng: Rng, uid: number, level: num
   if (base === null || rarity === null) return null;
   const pick: Pick | null = settle(content, rng, level, base, rarity, forcedBase !== null, lean);
   if (pick === null) return null;
-  return { uid, base: pick.base.id, rarity: pick.rarity.id, level, affixes: rollAffixes(content, rng, pick.base, pick.rarity, level), ledger: null };
+  return { uid, base: pick.base.id, rarity: pick.rarity.id, level, affixes: rollAffixes(content, rng, pick.base, pick.rarity, level, origin === 'restore' ? 1 : pick.rarity.rollScale ?? 1), ledger: null };
+}
+
+export function forgeTarget(content: Content, zone: string, number: number): ForgeTarget | null {
+  const index: number = content.runTable.levels.indexOf(zone);
+  const targets: readonly ForgeTarget[] = content.runTable.forge.targets;
+  return index < 0 ? null : targets[(index + number - 1) % targets.length] ?? null;
+}
+
+export function forgeSignature(content: Content, clear: ForgeClear): boolean {
+  return clear.number % content.runTable.forge.guarantee === 0 || (clear.total > 0 && clear.standing === clear.total);
+}
+
+function forgeItem(content: Content, rng: Rng, uid: number, level: number, clear: ForgeClear): ItemInstance | null {
+  const target: ForgeTarget | null = forgeTarget(content, clear.zone, clear.number);
+  const rarity: RarityDef | undefined = content.rarities.find((entry: RarityDef): boolean => entry.id === content.runTable.forge.rarity);
+  if (target === null || rarity === undefined) return null;
+  const bases: ItemBaseDef[] = [...content.itemBases.values()].filter(droppable(level, false)).filter((base: ItemBaseDef): boolean => base.slot === target.slot);
+  const best: number = Math.max(...bases.map((base: ItemBaseDef): number => base.minLevel));
+  const base: ItemBaseDef | null = pickBase(content, rng, bases.filter((entry: ItemBaseDef): boolean => entry.minLevel === best), null);
+  if (base === null) return null;
+  return { uid, base: base.id, rarity: rarity.id, level, affixes: rollAffixes(content, rng, base, rarity, level, rarity.rollScale ?? 1, forgeSignature(content, clear) ? target.stat : undefined), ledger: null };
 }
 
 export interface ItemPlan {
+  readonly forge?: ForgeClear;
   readonly base: string | null;
   readonly rarity: string | null;
   readonly floor: string | null;
@@ -276,6 +301,7 @@ export interface ItemPlan {
 }
 
 export function rollLeaned(content: Content, rng: Rng, uid: number, level: number, plan: ItemPlan, boost: number, legendaryWeight: number = 1): ItemInstance | null {
+  if (plan.forge !== undefined) return forgeItem(content, rng, uid, level, plan.forge);
   if (plan.rarity === null && plan.floor !== null) return generateAtLeast(content, rng, uid, level, plan.base, plan.floor, plan.zone, boost, legendaryWeight);
   return generateItem(content, rng, uid, level, plan.base, plan.rarity, plan.zone, boost, legendaryWeight);
 }

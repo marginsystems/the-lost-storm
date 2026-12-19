@@ -85,6 +85,7 @@ export function copyRun(run: RunState): RunState {
     last: run.last === null ? null : copySetup(run.last),
     bestDepth: run.bestDepth,
     clears: run.clears,
+    ...(run.forge === undefined ? {} : { forge: run.forge.map((entry) => ({ ...entry })) }),
     temper: copyTemper(run.temper),
   };
 }

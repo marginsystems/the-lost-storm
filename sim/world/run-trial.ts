@@ -1,3 +1,4 @@
+import { bankForge, forgeWarden, lightClocks } from './clockforge.ts';
 import { PLAYER_SIDE } from '../content/combat-types.ts';
 import type { PackRankDef } from '../content/rank-types.ts';
 import type { RunDepthsDef } from '../content/run-table-types.ts';
@@ -119,12 +120,13 @@ function spawnDepthWarden(world: World, active: RunSetup, near: Vec2): MonsterSt
   const pinnedMods = modsNamed(world.content.monsterMods, shaping.mods);
   const ranked: MonsterDef = rankPack(world.content, world.rng, wardenRank(world), [base], level, pinnedMods)[0] ?? base;
   const shaped: MonsterDef = shapeDefs(world.content, shaping, [ranked])[0] ?? ranked;
-  const wardenDef: MonsterDef = { ...shaped, scale: shaped.scale * depths.wardenSize, life: shaped.life * depths.wardenLife };
+  const wardenDef: MonsterDef = forgeWarden(world, active, { ...shaped, scale: shaped.scale * depths.wardenSize, life: shaped.life * depths.wardenLife });
   const packId: number = world.nextPackId;
   world.nextPackId += 1;
   const spot: Vec2 = wardenSpot(world, near);
   const warden: MonsterState = spawnMonster(world, wardenDef, packId, spot, { summonerId: null, scatter: 0, revived: false, level });
   warden.aggro = true;
+  lightClocks(world, active, warden, near);
   world.events.push({ type: 'aggro', monsterId: warden.id });
   world.events.push({ type: 'descent_warden', zone: active.zone, depth: active.depth, monsterId: warden.id, name: warden.def.name });
   return warden;
@@ -145,7 +147,7 @@ function completeDescent(world: World, active: RunSetup, at: Vec2, killer: Playe
   if (active.depth > world.run.bestDepth) world.run.bestDepth = active.depth;
   world.run.clears += 1;
   const marksGained: number = Math.max(0, earnedMarks(temper, world.run.bestDepth, world.run.clears) - beforeMarks);
-  const gold: number = clearGoldOf(world, active, killer);
+  const gold: number = Math.round(clearGoldOf(world, active, killer) * bankForge(world, active, at));
   if (gold > 0) dropOnGround(world, at, { kind: 'gold', amount: gold }, lootOwner(world, killer));
   if (world.runTrial !== null) world.runTrial.cleared = true;
   endRun(world, 'cleared', unlockedDepth, marksGained);

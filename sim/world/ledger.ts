@@ -14,6 +14,7 @@ export type FightSource =
 
 export type ItemSource =
   | FightSource
+  | { readonly kind: 'forge'; readonly zone: string; readonly number: number }
   | { readonly kind: 'leader'; readonly monster: string; readonly zone: string; readonly rank: string }
   | { readonly kind: 'lifted'; readonly monster: string; readonly zone: string; readonly floor: string }
   | { readonly kind: 'first'; readonly base: string; readonly from: FightSource }
@@ -110,6 +111,7 @@ export function sourceZone(source: ItemSource): string | null {
     case 'first':
       return source.from.zone;
     case 'monster':
+    case 'forge':
     case 'leader':
     case 'lifted':
     case 'boss':
@@ -125,9 +127,10 @@ export function makeItem(world: World, level: number, base: string | null, rarit
   const ticket: LootTicket | undefined = world.ledger.tickets.shift();
   const rng: Rng = ticket === undefined ? fallback : createRng(ticket.seed);
   const zone: string | null = sourceZone(source);
-  const boost: number = zone === null ? 1 : runLeanBoost(world);
+  const boost: number = zone === null || source.kind === 'forge' ? 1 : runLeanBoost(world);
   const legendary: number = zone === null || rarity !== null ? 1 : boonLegendaryWeight(world.content, finder.flags);
-  const rolled: ItemInstance | null = rollLeaned(world.content, rng, world.nextItemUid, level, { base, rarity, floor, zone }, boost, legendary);
+  const forge = source.kind === 'forge' ? world.run.forge?.find((record): boolean => record.number === source.number) : undefined;
+  const rolled: ItemInstance | null = rollLeaned(world.content, rng, world.nextItemUid, level, { base, rarity, floor, zone, ...(forge === undefined ? {} : { forge }) }, boost, legendary);
   if (rolled === null) {
     if (ticket !== undefined) world.ledger.tickets.unshift(ticket);
     return null;

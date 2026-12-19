@@ -2,8 +2,9 @@ import type { MonsterModDef } from './combat-types.ts';
 import { statMod } from './parse-mods.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, nonNegative, positive, share, text, textList } from './read.ts';
-import type { RunCondition, RunDepthsDef, RunFamily, RunPricing, RunReward, RunRise, RunShape, RunTableDef, RunTemperDef, TemperPillarDef } from './run-table-types.ts';
+import type { ForgeDef, ForgeTarget, RunCondition, RunDepthsDef, RunFamily, RunPricing, RunReward, RunRise, RunShape, RunTableDef, RunTemperDef, TemperPillarDef } from './run-table-types.ts';
 import { RUN_PICKS, TEMPER_PILLARS } from './run-table-types.ts';
+import { ITEM_SLOTS, ITEM_STATS } from './types.ts';
 import { leanOf } from './lean-rules.ts';
 import type { Content, MonsterDef, ZoneDef } from './types.ts';
 
@@ -120,9 +121,39 @@ function family(value: unknown, where: string): RunFamily {
   return { id: text(source, 'id', where), name: text(source, 'name', where), monsters: textList(source, 'monsters', where) };
 }
 
+function forgeTarget(value: unknown, where: string): ForgeTarget {
+  const source: Fields = fields(value, where);
+  return { slot: choice(source, 'slot', ITEM_SLOTS, where), stat: choice(source, 'stat', ITEM_STATS, where) };
+}
+
+function forgeRules(value: unknown, where: string): ForgeDef {
+  const source: Fields = fields(value, where);
+  const targets: ForgeTarget[] = each(source['targets'], where, forgeTarget);
+  const attacks: string[] = textList(source, 'attacks', where);
+  if (targets.length === 0 || attacks.length === 0) throw new ContentError(where, 'expected forge targets and attacks');
+  return {
+    targets,
+    attacks,
+    condition: text(source, 'condition', where),
+    flag: text(source, 'flag', where),
+    value: text(source, 'value', where),
+    rarity: text(source, 'rarity', where),
+    clock: text(source, 'clock', where),
+    interval: positive(source, 'interval', where),
+    finalInterval: positive(source, 'finalInterval', where),
+    clockLife: positive(source, 'clockLife', where),
+    clockDamage: positive(source, 'clockDamage', where),
+    wardenLife: positive(source, 'wardenLife', where),
+    finalLife: positive(source, 'finalLife', where),
+    goldPerClock: positive(source, 'goldPerClock', where),
+    guarantee: wholePositive(source, 'guarantee', where),
+  };
+}
+
 export function runTable(value: unknown, where: string): RunTableDef {
   const source: Fields = fields(value, where);
   return {
+    forge: forgeRules(source['forge'], `${where}.forge`),
     minLevel: wholePositive(source, 'minLevel', where),
     levels: textList(source, 'levels', where),
     pins: wholePositive(source, 'pins', where),
@@ -162,6 +193,12 @@ export function runTableProblems(content: Content): string[] {
   need(new Set<string>(table.levels).size === table.levels.length, 'run table lists a level twice');
   need(table.pricing.steps.length >= table.pins, `run table allows ${table.pins} pins but prices only ${table.pricing.steps.length}`);
   const unleaned: readonly string[] = table.levels.filter((level: string): boolean => leanOf(content, level) === null);
+  const forge: ForgeDef = table.forge;
+  need(table.conditions.some((entry: RunCondition): boolean => entry.id === forge.condition), 'missing forge condition');
+  need(content.monsters.get(forge.clock)?.behaviour.type === 'fixed', 'the forge needs a stationary clock');
+  need(forge.attacks.every((id: string): boolean => content.skills.get(id)?.delivery.type === 'area'), 'invalid clock beam');
+  need(content.rarities.some((entry): boolean => entry.id === forge.rarity && !entry.powers), 'invalid forge rarity');
+  for (const target of forge.targets) need([...content.affixes.values()].some((line): boolean => line.slots.includes(target.slot) && line.stat === target.stat), 'invalid forge target');
   const seen: Set<string> = new Set<string>();
   for (const entry of table.conditions) {
     const owner: string = `run condition ${entry.id}`;

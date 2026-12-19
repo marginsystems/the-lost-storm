@@ -1,0 +1,14 @@
+.inv-head .gear-focus {
+  min-width: 0;
+  max-width: 26%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  border: 1px solid rgba(204, 173, 116, 0.4);
+}
+
+.inv-head .gear-focus:hover, .inv-head .gear-focus:focus-visible {
+  border-color: #dbb87c;
+  color: #ffe2aa;
+}

@@ -1,5 +1,5 @@
 import type { Fields } from './read.ts';
-import { ContentError, choice, choiceList, each, fields, flag, nonNegative, nullableText, numeric, positive, text, textList } from './read.ts';
+import { ContentError, choice, choiceList, each, fields, flag, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
 import { skillMod, statMod } from './parse-mods.ts';
 import { powerTrigger } from './parse-powers.ts';
 import type { SkillVariant } from './chart-types.ts';
@@ -19,6 +19,7 @@ export function rarity(value: unknown, where: string): RarityDef {
     color: text(source, 'color', where),
     marker: source['marker'] === undefined ? 'none' : choice(source, 'marker', RARITY_MARKERS, where),
     weight: numeric(source, 'weight', where),
+    rollScale: source['rollScale'] === undefined ? 1 : share(source, 'rollScale', where),
     affixMin: numeric(source, 'affixMin', where),
     affixMax: numeric(source, 'affixMax', where),
     powers: source['powers'] === undefined ? false : flag(source, 'powers', where),

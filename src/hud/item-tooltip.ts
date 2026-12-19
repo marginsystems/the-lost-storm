@@ -2,7 +2,8 @@ import type { ArmourMaterial, Content, ItemBaseDef, ItemSlot, ItemUse, RarityDef
 import { isUnidentified } from '../../sim/identify.ts';
 import { readItem, readingLines } from '../../sim/item-reading.ts';
 import type { Headline, ItemReading, ReadingRow } from '../../sim/item-reading.ts';
-import { itemVerdict, verdictNote, verdictParts } from '../../sim/item-verdict.ts';
+import { focusName, focusOf, subjectOf, trialThreat } from './gear-focus.ts';
+import { VERDICT, prioritized, itemVerdict, verdictNote, verdictParts } from '../../sim/item-verdict.ts';
 import type { Verdict, VerdictKind } from '../../sim/item-verdict.ts';
 import { baseOf, itemName, rarityOf, slotName, slotOf } from '../../sim/items.ts';
 import { familyReading } from '../../sim/powers.ts';
@@ -87,11 +88,17 @@ function appendHeadline(parent: HTMLElement, headline: Headline): void {
   if (headline.row.deltaText !== null) label(`tip-delta${deltaClass(headline.row.delta)}`, headline.row.deltaText, block);
 }
 
-function appendVerdict(parent: HTMLElement, verdict: Verdict): void {
-  const line: HTMLDivElement = el('div', `tip-verdict ${verdict.kind}`, parent);
-  label('tip-verdict-word', t(VERDICT_WORDS[verdict.kind]), line);
+function appendVerdict(parent: HTMLElement, verdict: Verdict, api: HudApi, target: string | null): void {
+  const focus = focusOf(api);
+  const kind: VerdictKind = prioritized(verdict, focus.priority);
+  const line: HTMLDivElement = el('div', `tip-verdict ${kind}`, parent);
+  label('tip-verdict-word', t('{result} · {focus}', { result: t(VERDICT_WORDS[kind]), focus: focusName(focus.priority) }), line);
   const parts: readonly string[] = verdictParts(verdict);
   if (parts.length > 0) label('tip-verdict-detail', parts.join(' · '), line);
+  const details: string[] = [...(verdict.details?.lines ?? [])];
+  if (target !== null) details.unshift(target);
+  if (kind !== 'trade' && verdict.damage * verdict.toughness < 0 && Math.min(Math.abs(verdict.damage), Math.abs(verdict.toughness)) > VERDICT.clear) details.unshift(t('Trade-off'));
+  if (details.length > 0) label('tip-verdict-note', details.join(' · '), line);
   const note: string | null = verdictNote(verdict);
   if (note !== null) label('tip-verdict-note', note, line);
 }
@@ -148,8 +155,9 @@ function itemCard(api: HudApi, item: ItemInstance, equipped: ItemInstance | null
   const family: FamilyReading | null = familyReading(content, item, api.world.player.equipped);
   if (family !== null) appendPower(root, family);
   if (compare) {
-    const verdict: Verdict | null = itemVerdict(content, api.world.player, threatFor(content, api.world.player.visited, api.world.zone, api.world.player.level), item);
-    if (verdict !== null) appendVerdict(root, verdict);
+    const trial: Threat | null = trialThreat(api.world);
+    const verdict: Verdict | null = itemVerdict(content, subjectOf(api), trial ?? threatFor(content, api.world.player.visited, api.world.zone, api.world.player.level), item);
+    if (verdict !== null) appendVerdict(root, verdict, api, trial?.zones[0]?.name ?? null);
   }
   if (hint !== null) label('tip-hint', hint, root);
   return root;

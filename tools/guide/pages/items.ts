@@ -165,6 +165,8 @@ export function itemsPage(data: GuideData): PageBody {
         'compare',
         'Should you swap?',
         para(
+          'In your pack, tap Balanced to switch to Damage or Survival. Tap Best skill to cycle through the attacks on your bar. Keep Balanced to spot trade-offs. On the skill tree, tap Suggestions to cycle through up to three reachable upgrades for your priority. Check the changes on each card before you spend a point.',
+          'New magic items have smaller rolls. Existing items keep their values. Rares can roll full strength and legendary powers can change how a skill works.',
           'Start with the skill you use most. The comparison estimates your strongest sustained attack and how long you can stand up to nearby threats. A piece marked Worse can still make you hit harder. Read the damage and toughness changes separately, then check any family power you would lose.',
           'Critical chance decides how often you crit. Critical damage decides how hard those hits land. At 20% chance, raising a critical hit from 150% to 200% raises the average damage of a 100-point attack from 110 to 120. That is about 9% more damage overall.',
           'For faster attacks, look for Quick or Swift on gloves. For faster movement, look for Fleet on boots or legs. If a single hit kills you, check life and the resistance for that hit before trading them for speed. Keep a good rare when its rolls suit your build.',
@@ -177,6 +179,15 @@ export function itemsPage(data: GuideData): PageBody {
           `At level ${data.content.runTable.minLevel}, visit the Descent Table in the Hideout. Pick a familiar area whose waypoint you have unlocked. Start at Depth 1 with no conditions. Defeat packs to draw out the Warden, then beat it to unlock the next depth.`,
           'Your first clear earns two Storm Marks, one for the clear and one for your best depth. Spend them on Edge for damage and critical chance, Ward for life and resistances, Pace for attack and movement speed, or Fortune for gold and recovery.',
           'Change one thing on the next attempt. Push deeper if you finished comfortably. If you struggled, repeat the same depth with one gear change. To hunt a particular legendary, check its family and the areas that favour it below.',
+        ),
+      ),
+      section(
+        'clockforge',
+        'Clockforge hunts',
+        para(
+          `After defeating the First Author and reaching level ${data.content.runTable.minLevel}, return to the Descent Table. Pick a hunt to keep compatible conditions or pin Clockforge on a ground you know. Check the slot and the price before setting out.`,
+          'When the Warden arrives, watch for beams from the clocks. Step out of the warning lines. Break a clock to stop its attacks, or leave it standing for more gold. More clocks can appear from Depth IV and VII. At Depth X, face The Last Hour.',
+          `Defeat the Warden and pick up your rare. Keep every clock standing to guarantee the highlighted stat. Every ${data.content.runTable.forge.guarantee} hunts, you get that stat even if you broke the clocks. The value still rolls. Check the next target before repeating a ground.`,
         ),
       ),
       section(

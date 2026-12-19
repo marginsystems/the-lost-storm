@@ -1,3 +1,5 @@
+import { routeCards, forgeSummary } from './forge-routes.ts';
+import { forgeOpen } from '../../sim/world/clockforge.ts';
 import type { TemperPillar } from '../../sim/content/run-table-types.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { HudContext, PanelView } from './context.ts';
@@ -122,6 +124,18 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
   depthUp.textContent = '›';
   const depthScaling: HTMLDivElement = label('rt-depth-scaling', '', depthCard);
   const depthGains: HTMLDivElement = label('rt-depth-gains', '', depthCard);
+
+  const showRoutes = routeCards(chartPane, (zone: string): void => {
+    if (pick === null) return;
+    const world: World = context.api.world;
+    activeAct = null;
+    actKey = '';
+    const forge: string = world.content.runTable.forge.condition;
+    const next: TablePick = chooseLevel(world, pick, zone);
+    const pinned: boolean = next.pins.some((pin): boolean => pin.condition === forge);
+    if (!pinned && next.pins.length >= world.content.runTable.pins) return;
+    change(pinned && pick.zone !== zone ? next : togglePin(world, next, forge));
+  });
 
   const groundHead: HTMLDivElement = el('div', 'rt-subhead', chartPane);
   label('panel-subtitle', t(RUN_TABLE.groundHeading), groundHead);
@@ -346,6 +360,7 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
 
   const renderConditions = (shown: TableView): void => {
     for (const [id, button] of filterButtons) setClass(button, 'chosen', id === activeFilter);
+    for (const [id, entry] of conditions) if (!shown.conditions.some((row: ConditionRow): boolean => row.id === id)) setClass(entry.row, 'hidden', true);
     for (const row of shown.conditions) {
       const entry: ConditionView = conditions.get(row.id) ?? conditionRow(row);
       conditions.set(row.id, entry);
@@ -422,15 +437,20 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
     setText(depthGains, shown.depth.gains, false);
     setClass(depthDown, 'off', !shown.depth.canLower);
     setClass(depthUp, 'off', !shown.depth.canRaise);
+    if (pick !== null) showRoutes(context.api.world, pick);
     renderGrounds(shown);
     setText(pinCount, pinsCounter(shown.pinsUsed, shown.maxPins), true);
     renderPresets(shown);
     renderConditions(shown);
+    const world: World = context.api.world;
+    const againZone: string | undefined = world.run.last?.zone;
+    const repeatHunt: boolean = forgeOpen(world) && world.run.last?.pins.some((pin): boolean => pin.condition === world.content.runTable.forge.condition) === true;
     setText(destLine, shown.destination, true);
     setText(totalDanger, shown.danger, true);
     setText(totalReward, shown.reward === '' ? t('Baseline rewards') : shown.reward, true);
     showAction(setOut, shown.setOut);
     showAction(again, shown.again);
+    if (repeatHunt && againZone !== undefined && shown.again.command !== null) setText(again.note, forgeSummary(world, againZone), false);
     renderTemper(shown);
   };
 

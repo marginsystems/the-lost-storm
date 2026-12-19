@@ -4,7 +4,7 @@ import type { Content } from '../content/types.ts';
 import { isFields } from '../content/read.ts';
 import { clampDepth, clashIn, emptyRun } from './run-state.ts';
 import { clampTemper, earnedMarks, emptyTemper } from './run-temper.ts';
-import type { RunPin, RunSetup, RunState, TemperRanks } from './run-types.ts';
+import type { ForgeClear, RunPin, RunSetup, RunState, TemperRanks } from './run-types.ts';
 
 const MAX_CLEARS: number = 1_000_000;
 
@@ -60,16 +60,37 @@ function readTemper(value: unknown): TemperRanks {
   return out;
 }
 
+export const FORGE_HISTORY: number = 8;
+
+function readForge(content: Content, raw: unknown, clears: number, best: number): ForgeClear[] {
+  if (!Array.isArray(raw)) return [];
+  const list: readonly unknown[] = raw;
+  const result: ForgeClear[] = [];
+  for (const entry of list.slice(-FORGE_HISTORY)) {
+    if (!isFields(entry)) continue;
+    const { number, zone, depth, standing, total } = entry;
+    if (typeof zone !== 'string' || !content.runTable.levels.includes(zone)) continue;
+    if (typeof number !== 'number' || !Number.isSafeInteger(number) || number <= (result.at(-1)?.number ?? 0) || number > clears) continue;
+    if (typeof depth !== 'number' || !Number.isInteger(depth) || depth < 1 || depth > best) continue;
+    if (typeof total !== 'number' || !Number.isInteger(total) || total < 0 || total > content.runTable.forge.attacks.length) continue;
+    if (typeof standing !== 'number' || !Number.isInteger(standing) || standing < 0 || standing > total) continue;
+    result.push({ number, zone, depth, standing, total });
+  }
+  return result;
+}
+
 export function readRun(content: Content, value: unknown): RunState {
   if (!isFields(value)) return emptyRun();
   const bestDepth: number = readWhole(value['bestDepth'], 0, content.runTable.depths.max);
   const unlockedDepth: number = Math.min(content.runTable.depths.max, bestDepth + 1);
   const clears: number = Math.max(bestDepth, readWhole(value['clears'], 0, MAX_CLEARS));
+  const forge: ForgeClear[] = readForge(content, value['forge'], clears, bestDepth);
   const budget: number = earnedMarks(content.runTable.temper, bestDepth, clears);
   const temper: TemperRanks = clampTemper(content.runTable.temper, readTemper(value['temper']), budget);
   return {
     active: readSetup(content, value['active'], unlockedDepth),
     last: readSetup(content, value['last'], unlockedDepth),
+    ...(forge.length === 0 ? {} : { forge }),
     bestDepth,
     clears,
     temper,

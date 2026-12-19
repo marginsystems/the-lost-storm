@@ -1,4 +1,4 @@
-import type { StatMod } from './types.ts';
+import type { ItemSlot, ItemStat, StatMod } from './types.ts';
 
 export const RUN_PICKS = ['none', 'monster', 'family'] as const;
 export type RunPick = (typeof RUN_PICKS)[number];
@@ -87,7 +87,31 @@ export interface RunTemperDef {
   readonly pillars: readonly TemperPillarDef[];
 }
 
+export interface ForgeTarget {
+  readonly slot: ItemSlot;
+  readonly stat: ItemStat;
+}
+
+export interface ForgeDef {
+  readonly condition: string;
+  readonly flag: string;
+  readonly value: string;
+  readonly rarity: string;
+  readonly clock: string;
+  readonly attacks: readonly string[];
+  readonly interval: number;
+  readonly finalInterval: number;
+  readonly clockLife: number;
+  readonly clockDamage: number;
+  readonly wardenLife: number;
+  readonly finalLife: number;
+  readonly goldPerClock: number;
+  readonly guarantee: number;
+  readonly targets: readonly ForgeTarget[];
+}
+
 export interface RunTableDef {
+  readonly forge: ForgeDef;
   readonly minLevel: number;
   readonly levels: readonly string[];
   readonly pins: number;

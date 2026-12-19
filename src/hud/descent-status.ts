@@ -1,3 +1,4 @@
+import { forged, livingClocks } from '../../sim/world/clockforge.ts';
 import { depthLevel, shapedHere } from '../../sim/world/run-state.ts';
 import type { RunSetup, RunTrialState } from '../../sim/world/run-types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
@@ -31,7 +32,7 @@ export function descentBarModel(world: World): DescentBarModel {
       shown: true,
       warden: true,
       heading,
-      sub: t('Depth Warden · {name}', { name }),
+      sub: forged(world, active) ? t('{name} · Clocks {live}/{total}', { name, live: livingClocks(world).length, total: trial.clocks?.length ?? 0 }) : t('Depth Warden · {name}', { name }),
       fraction,
     };
   }
@@ -40,7 +41,7 @@ export function descentBarModel(world: World): DescentBarModel {
     shown: true,
     warden: false,
     heading,
-    sub: t('Storm Trial · {percent}%', { percent: Math.round(fraction * 100) }),
+    sub: forged(world, active) ? t('Clockforge · {percent}%', { percent: Math.round(fraction * 100) }) : t('Storm Trial · {percent}%', { percent: Math.round(fraction * 100) }),
     fraction,
   };
 }
@@ -60,6 +61,7 @@ export function descentClearSubtitle(world: World, depth: number, unlockedDepth:
       depth: depthRoman(unlockedDepth),
       level: depthLevel(world.content.runTable.depths, unlockedDepth),
     });
+    if (world.run.clears === 1 && marksGained > 0) return t('{unlocked} · {marks} · Spend at Storm Temper', { unlocked, marks });
     return marks === '' ? unlocked : t('{unlocked} · {marks}', { unlocked, marks });
   }
   const done: string = t('Depth {depth} · Level {level}', {

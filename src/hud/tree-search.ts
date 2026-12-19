@@ -1,4 +1,7 @@
-import type { Content } from '../../sim/content/types.ts';
+import { t } from '../../sim/text/translate.ts';
+import { el } from './dom.ts';
+import type { HudApi } from './hud-api.ts';
+import { focusOf, placeVerdict } from './gear-focus.ts';
 import { chartMatches } from './chart-model.ts';
 
 export interface SearchPlace {
@@ -6,7 +9,29 @@ export interface SearchPlace {
   readonly button: HTMLElement;
 }
 
-export function wireTreeSearch(search: HTMLInputElement, viewport: HTMLElement, content: Content, places: readonly SearchPlace[], find: (id: string) => void): void {
+export function wireTreeSearch(search: HTMLInputElement, viewport: HTMLElement, api: HudApi, places: readonly SearchPlace[], find: (id: string) => void): void {
+  const content = api.world.content;
+  const suggest = el('button', 'chart-zoom', null);
+  suggest.type = 'button';
+  suggest.textContent = t('Suggestions');
+  search.after(suggest);
+  let last: string | null = null;
+  suggest.addEventListener('click', (): void => {
+    search.value = '';
+    showMatches();
+    const priority = focusOf(api).priority;
+    const ranked = places.filter((place): boolean => place.button.matches('.available:not(.unheld), .no_points:not(.unheld)')).map((place) => {
+      const verdict = placeVerdict(api, place.id);
+      const score: number = priority === 'damage' ? verdict.damage : priority === 'survival' ? verdict.toughness : verdict.power;
+      return { id: place.id, score };
+    }).filter((entry): boolean => entry.score > 0).toSorted((a, b): number => b.score - a.score).slice(0, 3);
+    const index = (ranked.findIndex((entry): boolean => entry.id === last) + 1) % Math.max(1, ranked.length);
+    const next = ranked[index];
+    suggest.textContent = next === undefined ? t('No gains yet') : t('Suggestion {index}/{count}', { index: index + 1, count: ranked.length });
+    if (next === undefined) return;
+    last = next.id;
+    find(next.id);
+  });
   const showMatches = (): void => {
     const found: ReadonlySet<string> | null = chartMatches(content, search.value);
     viewport.classList.toggle('searching', found !== null);

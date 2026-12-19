@@ -216,7 +216,7 @@ function readOne(content: Content, value: Fields): ItemInstance | null {
   const minted: string | null = typeof ledger === 'string' && LEDGER_ID.test(ledger) ? ledger : null;
   const hidden: { readonly unidentified?: true } = value['unidentified'] === true ? { unidentified: true } : {};
   if (rolled.length === list.length) return { uid, base, rarity, level, affixes: rolled, ledger: minted, ...hidden };
-  const fresh: ItemInstance | null = generateItem(content, createRng(uid), uid, level, base, rarity);
+  const fresh: ItemInstance | null = generateItem(content, createRng(uid), uid, level, base, rarity, null, 1, 1, 'restore');
   return { uid, base, rarity, level, affixes: fresh === null ? rolled : fresh.affixes, ledger: null, ...hidden };
 }
 
