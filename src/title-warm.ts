@@ -1,0 +1,77 @@
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { Content } from '../sim/content/types.ts';
+import type { World } from '../sim/world/types.ts';
+import { warnInConsole } from './backend/console-log.ts';
+import { createBrowserTimers } from './browser-timers.ts';
+import type { Hud } from './hud/hud-api.ts';
+import type { Actors } from './render/actors.ts';
+import type { CharacterLibrary, Dresser } from './render/character-library.ts';
+import { loadRemainingCharacters } from './render/character-loader.ts';
+import type { LootView } from './render/loot-view.ts';
+import type { FramePacer, TurnGate } from './render/paced-work.ts';
+import { browserPacer, gpuPaced, heldWhile } from './render/paced-work.ts';
+import type { Stage } from './render/stage.ts';
+import { primePaced, WARM_UP, waitWithin, warmUp } from './render/warm-up.ts';
+import { whenIdle } from './when-idle.ts';
+
+export interface TitleWorkDeps {
+  readonly world: World;
+  readonly content: Content;
+  readonly loader: GLTFLoader;
+  readonly dresser: Dresser;
+  readonly library: CharacterLibrary;
+  readonly gate: TurnGate;
+  readonly stage: Stage;
+  readonly actors: Pick<Actors, 'refreshWear'>;
+  readonly loot: Pick<LootView, 'standIns' | 'dropStandIns'>;
+  readonly hud: Pick<Hud, 'warm'>;
+  readonly steered: () => boolean;
+}
+
+export interface TitleWork {
+  readonly compile: () => Promise<void>;
+  readonly prime: () => Promise<void>;
+  readonly draw: () => void;
+  readonly loadRest: () => Promise<void>;
+  readonly warmHud: () => void;
+}
+
+export interface TitleWarm {
+  readonly behind: (booted: Promise<void>) => Promise<void>;
+  readonly rest: () => Promise<void>;
+}
+
+export function titleWork(deps: TitleWorkDeps): TitleWork {
+  const { world, stage, loot } = deps;
+  return {
+    compile: (): Promise<void> => waitWithin(stage.compileFrame(), createBrowserTimers(), WARM_UP.compileWaitMs),
+    prime: (): Promise<void> => primePaced(stage, browserPacer()),
+    draw: (): void => stage.render(),
+    loadRest: async (): Promise<void> => {
+      const pacer: FramePacer = heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
+      await loadRemainingCharacters(deps.loader, deps.content, deps.dresser, deps.library, { timers: createBrowserTimers(), warn: warnInConsole }, deps.gate);
+      deps.actors.refreshWear(world);
+      await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, pacer))], null, pacer);
+    },
+    warmHud: (): void => deps.hud.warm(),
+  };
+}
+
+export function createTitleWarm(work: TitleWork, onTitle: () => boolean): TitleWarm {
+  return {
+    behind: async (booted: Promise<void>): Promise<void> => {
+      await booted;
+      if (onTitle()) await work.compile();
+      await work.prime();
+      if (onTitle()) work.draw();
+    },
+    rest: async (): Promise<void> => {
+      await work.loadRest();
+      if (onTitle()) work.warmHud();
+    },
+  };
+}
+
+export function onceQuiet(work: () => void, afterMs: number): void {
+  window.setTimeout((): void => whenIdle(work), afterMs);
+}
