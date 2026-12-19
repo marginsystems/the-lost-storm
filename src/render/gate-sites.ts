@@ -1,3 +1,4 @@
+import { swingRoom } from './gate-swing.ts';
 import { ROAD_GATES, type GateStyle } from '../../sim/content/road-gates.ts';
 import type { Content, ZoneDef } from '../../sim/content/types.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
@@ -7,9 +8,10 @@ import { zoneGrid } from '../../sim/nav/marker-bodies.ts';
 
 export type { GateStyle } from '../../sim/content/road-gates.ts';
 
-export function gateModels(style: GateStyle): readonly [string, string, string] {
-  const stem: string = 'models/boundaries/gate_' + style;
-  return [stem + '.glb', stem + '_pier.glb', 'models/boundaries/gate_track.glb'];
+export function gateModels(style: GateStyle): readonly string[] {
+  const base: string = 'models/boundaries/drive_';
+  const variant: string = style === 'sun' ? base : base + style + '_';
+  return [variant + 'leaf.glb', base + 'pier.glb', base + 'crown.glb', base + 'pinion.glb', variant + (style === 'sun' ? 'arbor' : 'ring') + '.glb', variant + (style === 'sun' ? 'ratchet' : 'motor') + '.glb'];
 }
 
 const CROSSING = {
@@ -55,7 +57,7 @@ export function gateSite(content: Content, zone: ZoneDef): GateSite | undefined 
       while (n * s <= CROSSING.maxSpan && floor(n, 0)) n++;
       if (n * s < CROSSING.minSpan || n * s > CROSSING.maxSpan) continue;
       const site: GateSite = { x: (column + 0.5 + u * (n - 1) / 2) * s, z: (row + 0.5 + v * (n - 1) / 2) * s, width: n * s, acrossX: u === 1, style };
-      if (!clear(site, zone, grid)) continue;
+      if (!clear(site, zone, grid) || !swingRoom(site, zone, grid)) continue;
       const banks: number = [-1, 1].reduce((sum: number, side: number): number => sum + Number(!floor(-1, side)) + Number(!floor(n, side)), 0);
       const rank: number = banks * CROSSING.bankWeight - site.width - Math.hypot(site.x - zone.playerStart.x, site.z - zone.playerStart.z) * CROSSING.distanceWeight;
       if (rank > score) {

@@ -15,7 +15,7 @@ export type UiAction = (typeof UI_ACTIONS)[number];
 export const WORLD_SOUND_EVENTS = ['hero_step', 'hero_burn', 'hero_venom', 'level_up', 'surge', 'surge_cleared', 'monster_spawn', 'player_respawn', 'flask_used', 'quest_started', 'quest_advanced', 'quest_completed', 'waypoint_unlocked', 'moment_calm', 'moment_hostile', 'moment_strike', 'moment_strike_soft', 'monster_stunned', 'boss_phase', 'boss_defeated', 'wake_stir', 'wake_front', 'wake_standing', 'portal_channel', 'portal_opened', 'portal_entered', 'portal_arrived', 'portal_closed', 'portal_hum', 'item_identified', 'empowered', 'tailwind_faded'] as const;
 export type WorldSoundEvent = (typeof WORLD_SOUND_EVENTS)[number];
 
-export const LIFE_SOUND_EVENTS = ['bats_disturbed', 'bat_flyby', 'lid_opened', 'lid_closed', 'gate_thorn_start', 'gate_thorn_stop', 'gate_sun_start', 'gate_sun_stop', 'gate_lock_start', 'gate_lock_stop'] as const;
+export const LIFE_SOUND_EVENTS = ['bats_disturbed', 'bat_flyby', 'lid_opened', 'lid_closed', 'gate_thorn_start', 'gate_sun_start', 'gate_lock_start', 'gate_sift_start', 'gate_parish_start'] as const;
 export type LifeSoundEvent = (typeof LIFE_SOUND_EVENTS)[number];
 
 const NOTICE_KEYS: Readonly<Record<NoticeReason, true>> = { wrong_weapon: true, wall_full: true, no_mana: true, on_cooldown: true, inventory_full: true, flask_empty: true, life_full: true, mana_full: true, no_gold: true, stash_full: true, legendary_limit: true, portal_town: true, portal_boss: true, run_refused: true, run_level: true, unidentified: true, duel_gear: true };

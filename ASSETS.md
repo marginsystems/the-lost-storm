@@ -1315,11 +1315,14 @@ Each kit in `src/render/shore-kits.ts` uses three-metre runs centred on the orig
 | The Dam of Hours | `public/models/boundaries/dam_0.glb`, `public/models/boundaries/dam_1.glb`, `public/models/boundaries/dam_2.glb` |
 | The First Book | `public/models/boundaries/book_0.glb`, `public/models/boundaries/book_1.glb`, `public/models/boundaries/book_2.glb` |
 
-## Retracting road gates
+## Geared road gates
 
-Original models by The Lost Storm contributors, copyright (c) 2026. Built with build123d and Blender. The [MIT licence](licenses/Road-Gates-MIT.txt) covers these seven models.
+The [MIT licence](licenses/Road-Gates-MIT.txt) covers these original build123d and Blender models by The Lost Storm contributors.
 
-- `public/models/boundaries/gate_lock.glb` and `public/models/boundaries/gate_lock_pier.glb`
-- `public/models/boundaries/gate_thorn.glb` and `public/models/boundaries/gate_thorn_pier.glb`
-- `public/models/boundaries/gate_sun.glb` and `public/models/boundaries/gate_sun_pier.glb`
-- `public/models/boundaries/gate_track.glb`
+- `public/models/boundaries/drive_leaf.glb` and `public/models/boundaries/drive_pier.glb`
+- `public/models/boundaries/drive_crown.glb` and `public/models/boundaries/drive_pinion.glb`
+- `public/models/boundaries/drive_arbor.glb` and `public/models/boundaries/drive_ratchet.glb`
+- `public/models/boundaries/drive_thorn_leaf.glb`, `public/models/boundaries/drive_thorn_ring.glb`, `public/models/boundaries/drive_thorn_motor.glb`
+- `public/models/boundaries/drive_lock_leaf.glb`, `public/models/boundaries/drive_lock_ring.glb`, `public/models/boundaries/drive_lock_motor.glb`
+- `public/models/boundaries/drive_sift_leaf.glb`, `public/models/boundaries/drive_sift_ring.glb`, `public/models/boundaries/drive_sift_motor.glb`
+- `public/models/boundaries/drive_parish_leaf.glb`, `public/models/boundaries/drive_parish_ring.glb`, `public/models/boundaries/drive_parish_motor.glb`

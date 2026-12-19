@@ -1,3 +1,4 @@
+import { createLifePlayback, type LifePlayback } from './life-audio.ts';
 import { channelSound, cuesForEvent, cuesForUi, skillSoundIds, talkVoiceIds, warmSoundIds, zoneVoiceIds } from '../sim/audio.ts';
 import type { SoundCue } from '../sim/audio.ts';
 import type { AudioDef, UiAction, ZoneAmbience } from '../sim/content/audio.ts';
@@ -40,12 +41,11 @@ export interface GameAudioDeps {
 }
 
 export interface GameAudio {
-  readonly audioDef: AudioDef;
+  readonly lifePlayback: LifePlayback;
   readonly controls: AudioControls;
   readonly audio: AudioSystem;
   readonly sounds: Trigger[];
   readonly voice: VoicePlayer;
-  readonly playCues: (cues: readonly SoundCue[]) => void;
   readonly playEvent: (event: WorldEvent) => void;
   readonly updateAudio: (dt: number) => void;
   readonly releaseHeld: () => void;
@@ -74,21 +74,24 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
   const spot: (position: Vec2) => Spot = createSpotter(camera, canvas, (): Vec2 => world.player.pos);
   const listener: Listener = createListener(spot);
   const placed = (cue: SoundCue): Placement | null => (cue.position === null ? CENTRE : listener(cue.position, cue.reach));
+  const holdAt = (cue: SoundCue, bus: 'effects' | 'dry'): SoundTicket | null => {
+    const place: Placement | null = placed(cue);
+    return place === null ? null : audio.playHeld(cue, place, bus);
+  };
   const cuePlayer: CuePlayer = {
     play(cue: SoundCue): void {
       const place: Placement | null = placed(cue);
       if (place !== null) audio.play(cue, place);
     },
-    hold(cue: SoundCue): SoundTicket | null {
-      const place: Placement | null = placed(cue);
-      return place === null ? null : audio.playHeld(cue, place);
-    },
+    hold: (cue: SoundCue): SoundTicket | null => holdAt(cue, 'effects'),
   };
+  const lifePlayback: LifePlayback = createLifePlayback(audioDef, { play: (cue: SoundCue): void => cuePlayer.play(cue), hold: (cue: SoundCue): SoundTicket | null => holdAt(cue, 'dry') });
   const playCues = (cues: readonly SoundCue[]): void => {
     for (const cue of cues) cuePlayer.play(cue);
   };
   const held: HeldSounds = createHeldSounds();
   const playEvent = (event: WorldEvent): void => {
+    if (event.type === 'zone_changed') lifePlayback.stopGate();
     if (event.type === 'zone_changed' && world.zone.id !== warmedZone) {
       warmedZone = world.zone.id;
       audio.warmVoicesFirst(zoneVoiceIds(content, world.zone));
@@ -109,7 +112,10 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
     }
     audio.update(dt);
   };
-  const releaseHeld = (): void => held.releaseAll();
+  const releaseHeld = (): void => {
+    lifePlayback.stopGate();
+    held.releaseAll();
+  };
   const playUi = (action: UiAction): void => playCues(cuesForUi(audioDef, action));
   const beds: Beds = createBeds((): number => performance.now() / GAME_AUDIO.millisecondsPerSecond);
   const locate: StingerLocator = locateNear(listener, (): World => world);
@@ -146,5 +152,5 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
     const place: Placement | null = speechPlacement(heard, spot);
     return place === null ? Promise.resolve() : audio.playSpoken(clip, place).catch((): void => undefined);
   };
-  return { audioDef, controls, audio, sounds, voice, playCues, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt };
+  return { lifePlayback, controls, audio, sounds, voice, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt };
 }

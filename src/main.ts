@@ -2,14 +2,14 @@ import type { Box3, Material, Ray, Vector2 } from 'three';
 import { Raycaster } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { cuesForLife, uiActionForCommand } from '../sim/audio.ts';
+import { uiActionForCommand } from '../sim/audio.ts';
 import { type CharacterNeeds, type WornBases, zoneCharacterNeeds } from '../sim/wear.ts';
 import type { HeroAppearance } from '../sim/appearance.ts';
 import { keepZones } from '../sim/zone-cache.ts';
 import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
 import { heroRig } from '../sim/hero.ts';
 import { noteInConsole, warnInConsole } from './backend/console-log.ts';
-import { keepFrames } from './frame-keeper.ts';
+import { keepFrames, type FrameKeeper } from './frame-keeper.ts';
 import { HOST } from './host.ts';
 import { type PortalSdk, startPortalSdk } from './portal-sdk.ts';
 import { afterBreak, sendAfterBreaks } from './ad-break.ts';
@@ -20,23 +20,18 @@ import { startTracking } from './track/track-start.ts';
 import type { Tracker } from './track/track-start.ts';
 import { visibleOverlays } from './hud/overlay-core.ts';
 import type { OverlayState } from './hud/overlay-core.ts';
-import type { FrameKeeper } from './frame-keeper.ts';
 import { element } from './dom-element.ts';
 import { startKeepPrompt } from './keep/keep-start.ts';
 import { createCharacterSwitch } from './character-switch.ts';
 import { fadePageOut } from './landing/leave.ts';
 import { markPlaying, wireHudAway, wireTitleKeys } from './title-screen.ts';
 import type { UiAction } from '../sim/content/audio.ts';
-import { lifeSounds } from './life-audio.ts';
-import type { GameAudio } from './game-audio.ts';
-import type { TitleBoot } from './title-boot.ts';
-import { bootTitle } from './title-boot.ts';
-import type { GameServices } from './game-services.ts';
-import { startGameServices } from './game-services.ts';
+import { bootTitle, type TitleBoot } from './title-boot.ts';
+import { startGameServices, type GameServices } from './game-services.ts';
 import { mountTitleBuildLine } from './hud/title-build-line.ts';
 import { createPlayOverlays } from './play-overlays.ts';
 import { startGameGlitches } from './game-glitches.ts';
-import { createGameAudio } from './game-audio.ts';
+import { createGameAudio, type GameAudio } from './game-audio.ts';
 import type { HeroDef, LineDef, ZoneAmbience as ZoneLight } from '../sim/content/types.ts';
 import type { SaveData } from '../sim/save.ts';
 import { toSave } from '../sim/save.ts';
@@ -255,7 +250,7 @@ async function start(): Promise<void> {
   stage.setAmbience(world.zone.ambience);
   stage.setHeroLight(world.zone.heroLight);
   placeLine.show(world.zone.name);
-  const { audioDef, controls, audio, sounds, voice, playCues, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt }: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase: audibleAssetBase(import.meta.env['VITE_ASSET_BASE'], import.meta.env.DEV, window.location.search), logSounds: import.meta.env.DEV });
+  const { lifePlayback, controls, audio, sounds, voice, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt }: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase: audibleAssetBase(import.meta.env['VITE_ASSET_BASE'], import.meta.env.DEV, window.location.search), logSounds: import.meta.env.DEV });
   const queue: Command[] = [];
   const sendNow = (command: Command): void => {
     if (watching !== null || (command.type === 'drop' && hideout?.dropItem(world, command.inventoryIndex) === true)) return;
@@ -437,6 +432,7 @@ async function start(): Promise<void> {
     effects.clear();
     particles.clear();
     markers.dispose();
+    lifePlayback.stopGate();
     zoneView.dispose();
     rivalPlay?.enter();
     const characters = Promise.all(world.heroes.map((hero: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(hero.equipped, hero.hero, hero.appearance), loadGate))).catch((error: unknown): void => {
@@ -548,6 +544,7 @@ async function start(): Promise<void> {
     }
 
     const presentNow: boolean = gate.present && transition.presenting;
+    if (!presentNow) lifePlayback.stopGate();
     if (presentNow) {
       const simDt: number = gate.step ? worldDt : 0;
       actors.sync(simDt, world, input.hoveredId);
@@ -568,7 +565,8 @@ async function start(): Promise<void> {
       weather.update(dt, world.player.pos.x, world.player.pos.z, glitchSettings.get().reduceFlashes);
       rain.update(dt, world.player.pos.x, world.player.pos.z, weather.flash, zoneView);
       zoneView.update(now / 1000, dt, world, { look: input.look, figure: figureGauge.measure(actors.hero(), now / 1000), flash: weather.flash, wakeMist: opening.wakeMist, wind: rain.wind });
-      for (const sound of lifeSounds(zoneView.takeLifeEvents())) playCues(cuesForLife(audioDef, sound.event, sound.at));
+      lifePlayback.play(zoneView.takeLifeEvents());
+      if (document.hidden || dt <= 0) lifePlayback.stopGate();
       if (zoneView.lightsVersion !== torchVersion) {
         torchVersion = zoneView.lightsVersion;
         effects.setTorches(zoneView.flames);
@@ -615,7 +613,7 @@ async function start(): Promise<void> {
       touch.fault();
     },
     inPlay: (): boolean => playing && !elsewhere.replaced && !transition.blocking && !touch.lost && lobbyFlow?.active !== true,
-    hidden: saveNow,
+    hidden: (): void => { lifePlayback.stopGate(); saveNow(); },
     resumed: (): void => void (last = performance.now()),
     noted: (effect: WatchEffect): void => {
       if (effect !== 'clear') perf.note(effect);

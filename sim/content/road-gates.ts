@@ -1,7 +1,7 @@
 import raw from '../../data/road-gates.json' with { type: 'json' };
 import { choice, fields } from './read.ts';
 
-const STYLES = ['sun', 'lock', 'thorn'] as const;
+const STYLES = ['sun', 'lock', 'thorn', 'sift', 'parish'] as const;
 export type GateStyle = (typeof STYLES)[number];
 
 export function readRoadGates(value: unknown): ReadonlyMap<string, GateStyle> {

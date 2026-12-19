@@ -1,14 +1,45 @@
-import type { LifeSoundEvent } from '../sim/content/audio.ts';
+import { cuesForLife } from '../sim/audio.ts';
+import type { CuePlayer, SoundTicket } from './audio/held.ts';
+import type { AudioDef, LifeSoundEvent } from '../sim/content/audio.ts';
 import type { Vec2 } from '../sim/math.ts';
 import type { LifeEvent } from './render/life-view.ts';
 
 export interface LifeSound {
-  readonly event: LifeSoundEvent;
+  readonly event: LifeSoundEvent | 'gate_stop';
   readonly at: Vec2;
 }
 
-const SOUND_OF: Readonly<Record<LifeEvent['type'], LifeSoundEvent>> = { 'bats-disturbed': 'bats_disturbed', 'bat-flyby': 'bat_flyby', 'lid-opened': 'lid_opened', 'lid-closed': 'lid_closed', gate_thorn_start: 'gate_thorn_start', gate_thorn_stop: 'gate_thorn_stop', gate_sun_start: 'gate_sun_start', gate_sun_stop: 'gate_sun_stop', gate_lock_start: 'gate_lock_start', gate_lock_stop: 'gate_lock_stop' };
+const SOUND_OF: Readonly<Record<LifeEvent['type'], LifeSound['event']>> = { 'bats-disturbed': 'bats_disturbed', 'bat-flyby': 'bat_flyby', 'lid-opened': 'lid_opened', 'lid-closed': 'lid_closed', gate_thorn_start: 'gate_thorn_start', gate_sun_start: 'gate_sun_start', gate_lock_start: 'gate_lock_start', gate_sift_start: 'gate_sift_start', gate_parish_start: 'gate_parish_start', gate_stop: 'gate_stop' };
 
 export function lifeSounds(events: readonly LifeEvent[]): readonly LifeSound[] {
   return events.map((event: LifeEvent): LifeSound => ({ event: SOUND_OF[event.type], at: { x: event.x, z: event.z } }));
+}
+
+export interface LifePlayback {
+  play(events: readonly LifeEvent[]): void;
+  stopGate(): void;
+}
+
+export function createLifePlayback(audio: AudioDef, player: CuePlayer): LifePlayback {
+  const moving: SoundTicket[] = [];
+  function stopGate(): void {
+    for (const ticket of moving) ticket.stop(0);
+    moving.length = 0;
+  }
+  return {
+    stopGate,
+    play(events: readonly LifeEvent[]): void {
+      for (const sound of lifeSounds(events)) {
+        const gate: boolean = sound.event.startsWith('gate_');
+        if (gate) stopGate();
+        if (sound.event === 'gate_stop') continue;
+        for (const cue of cuesForLife(audio, sound.event, sound.at)) {
+          if (gate) {
+            const ticket: SoundTicket | null = player.hold(cue);
+            if (ticket) moving.push(ticket);
+          } else player.play(cue);
+        }
+      }
+    },
+  };
 }

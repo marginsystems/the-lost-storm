@@ -69,7 +69,7 @@ export interface AudioSystem {
   readonly running: boolean;
   unlock(): void;
   play(cue: SoundCue, place: Placement): void;
-  playHeld(cue: SoundCue, place: Placement): SoundTicket;
+  playHeld(cue: SoundCue, place: Placement, bus?: 'effects' | 'dry'): SoundTicket;
   playVoice(speaker: string, clipId: string, kind: VoiceKind): Promise<void>;
   playEcho(audio: ArrayBuffer): Promise<void>;
   playSpoken(audio: ArrayBuffer, place: Placement): Promise<void>;
@@ -119,7 +119,7 @@ interface StingerTimer {
   left: number;
 }
 
-type Bus = 'effects' | 'ambience';
+type Bus = 'effects' | 'ambience' | 'dry';
 
 interface Graph extends Mixer {
   readonly context: AudioContext;
@@ -279,7 +279,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     source.buffer = buffer;
     source.playbackRate.value = pitchRate(random, cue.pitch);
     const level: number = cue.volume * place.gain * repeats.scale(cue.sound, clock(), cue.repeat) * volumeScale(random, cue.volumeJitter);
-    const input: AudioNode = bus === 'effects' ? current.stage.effect(cue.sound) : current.stage.atmosphere;
+    const input: AudioNode = bus === 'dry' ? current.effects : bus === 'effects' ? current.stage.effect(cue.sound) : current.stage.atmosphere;
     const gain: GainNode = connect(source, level, place.pan, input, current, drop);
     source.start(0, startOffset(random, cue.startOffset, buffer.duration));
     ticket?.begin((seconds: number): void => fadeHeld(current.context, source, gain, seconds));
@@ -564,9 +564,9 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     play(cue: SoundCue, place: Placement): void {
       if (hold.offer(cue, place, clock(), echoes > 0 || lines.anySpeaking())) trigger('effects', cue, place);
     },
-    playHeld(cue: SoundCue, place: Placement): SoundTicket {
+    playHeld(cue: SoundCue, place: Placement, bus: 'effects' | 'dry' = 'effects'): SoundTicket {
       const ticket: SoundTicket = createTicket();
-      trigger('effects', cue, place, ticket);
+      trigger(bus, cue, place, ticket);
       return ticket;
     },
     playVoice(speaker: string, clipId: string, kind: VoiceKind): Promise<void> {
