@@ -15,15 +15,16 @@ const SECONDARY = {
     side: 0.008, depth: 0.006, byRear: [-0.13, -0.05], bySide: [0.08, 0.19],
     hem: [0.96, 1.145], shortHem: [1.065, 1.19], shortSpan: 0.1, shortTop: 1.245,
   },
+  pendant: { stud: 0.0025, swing: 0.38, lift: 0.14 },
   skirt: { hem: [0.75, 0.88], side: 0.012, depth: 0.009, ripple: 0.004, lift: 0.006, folds: 6 },
   rootHeight: { mage: 1.38, man: 1.66, woman: 1.61 },
 } as const;
 
 type Frame = keyof typeof SECONDARY.rootHeight;
-type Fabric = 'hair' | 'chest';
+type Fabric = 'hair' | 'chest' | 'pendant';
 
 export interface HeroSecondaryMotion {
-  attach(mesh: SkinnedMesh, region: WearRegion, rest?: BufferGeometry): void;
+  attach(mesh: SkinnedMesh, region: WearRegion | 'pendant', rest?: BufferGeometry): void;
   detach(mesh: SkinnedMesh): void;
   step(this: void, dt: number, gait: number, turn: number | null, reduced?: boolean): void;
   dispose(): void;
@@ -77,9 +78,20 @@ function bendOf(source: BufferGeometry, rest: BufferGeometry, material: Material
   }
   const side: Float32Array = new Float32Array(position.count * 3);
   const depth: Float32Array = new Float32Array(position.count * 3);
+  let rootY: number = 0;
+  if (region === 'pendant') {
+    for (let i: number = 0; i < position.count; i += 1) rootY = Math.max(rootY, position.getY(i) - SECONDARY.pendant.stud);
+  }
   let flexes: boolean = false;
   for (let vertex = 0; vertex < position.count; vertex += 1) {
     if (fixed?.[vertex] === 1) continue;
+    if (region === 'pendant') {
+      const length: number = Math.max(0, rootY - position.getY(vertex));
+      side[vertex * 3] = SECONDARY.pendant.swing * length;
+      depth[vertex * 3 + 2] = -SECONDARY.pendant.lift * length;
+      flexes ||= length > 0;
+      continue;
+    }
     const span: number = 1 - smooth(from, to, position.getY(vertex));
     if (span === 0) continue;
     const rear: number = 1 - smooth(rearTip, rearRoot, position.getZ(vertex));
@@ -148,9 +160,10 @@ export function createHeroSecondaryMotion(frame: string, head: Bone | undefined)
     }
   };
   return {
-    attach(mesh: SkinnedMesh, region: WearRegion, rest: BufferGeometry = mesh.geometry): void {
-      if (frame === 'mage' && region !== 'chest') return;
-      if (region !== 'hair' && region !== 'chest') return;
+    attach(mesh: SkinnedMesh, region: WearRegion | 'pendant', rest: BufferGeometry = mesh.geometry): void {
+      if (region === 'pendant' && frame !== 'mage') return;
+      if (frame === 'mage' && region === 'hair') return;
+      if (region !== 'hair' && region !== 'chest' && region !== 'pendant') return;
       const bent: BufferGeometry | null = bendOf(mesh.geometry, rest, mesh.material, frame, region);
       if (bent === null) return;
       originals.set(mesh, mesh.geometry);

@@ -1,3 +1,4 @@
+import { mageCharm } from './mage-charm.ts';
 import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
 import { finishCrest, finishEnemy } from './enemy-finish.ts';
 import { finishArmour } from './armour-finish.ts';
@@ -124,6 +125,7 @@ interface HeldPiece {
 }
 
 interface WornPiece {
+  readonly region: WearableDef['region'];
   readonly coversHair: boolean;
   readonly meshes: SkinnedMesh[];
   readonly materials: MeshStandardMaterial[];
@@ -416,6 +418,16 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     hairCovered = covered;
     mage.setHairCovered(covered);
   };
+  let pendant: SkinnedMesh | null = null;
+  const removePendant = (): void => {
+    if (pendant === null) return;
+    looks.forget(pendant);
+    secondary?.detach(pendant);
+    physique?.detach(pendant);
+    pendant.removeFromParent();
+    pendant.geometry.dispose();
+    pendant = null;
+  };
   const drop = (piece: WornPiece): void => {
     for (const mesh of piece.meshes) {
       looks.forget(mesh);
@@ -429,7 +441,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     }
   };
   const build = (wearable: LoadedWearable, fitted: readonly BufferGeometry[], skinAnchor: SkinnedMesh): WornPiece => {
-    const piece: WornPiece = { meshes: [], materials: [], coversHair: wearable.def.covers.includes('hair') };
+    const piece: WornPiece = { region: wearable.def.region, meshes: [], materials: [], coversHair: wearable.def.covers.includes('hair') };
     wearable.drawn.forEach((source: SkinnedMesh, index: number): void => {
       const geometry: BufferGeometry | undefined = fitted[index];
       if (geometry === undefined) return;
@@ -591,6 +603,16 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
         worn.delete(id);
         drop(piece);
       }
+      if (mage !== null) {
+        removePendant();
+        pendant = mageCharm([...worn.values()], neutralGeometry);
+        if (pendant !== null) {
+          physique?.attach(pendant);
+          secondary?.attach(pendant, 'pendant', neutralGeometry(pendant));
+          (anchor.parent ?? model).add(pendant);
+          if (rests !== null) looks.keep(pendant);
+        }
+      }
       coverHair();
       hide([...hiddenParts]);
       if (rests !== null) looks.settle(false);
@@ -645,6 +667,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       glow.rankRim.value.copy(color).multiplyScalar(amount);
     },
     dispose(): void {
+      removePendant();
       ornament?.dispose();
       secondary?.dispose();
       dynamics?.restore();

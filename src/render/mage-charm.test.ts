@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Bone, BufferAttribute, BufferGeometry, MeshStandardMaterial, Skeleton, SkinnedMesh } from 'three';
+import { must } from '../../test/support.ts';
+import { mageCharm } from './mage-charm.ts';
+import { createHeroSecondaryMotion } from './hero-secondary-motion.ts';
+
+const neutral = (part: SkinnedMesh): BufferGeometry => part.geometry;
+
+void test('mage navel jewelry follows the equipped charm only on exposed skin and swings below its mount', (): void => {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array([0, 0.987, 0.085]), 3));
+  geometry.setAttribute('skinIndex', new BufferAttribute(new Uint16Array([0, 1, 0, 0]), 4));
+  geometry.setAttribute('skinWeight', new BufferAttribute(new Float32Array([0.75, 0.25, 0, 0]), 4));
+  const skin = new MeshStandardMaterial({ name: 'skin' });
+  const mesh = new SkinnedMesh(geometry, skin);
+  mesh.bind(new Skeleton([new Bone(), new Bone()]));
+  const chest = { region: 'chest', meshes: [mesh], materials: [skin] } as const;
+  const cord = new MeshStandardMaterial({ name: 'cord' });
+  const metal = new MeshStandardMaterial({ name: 'bronze' });
+  const ember = new MeshStandardMaterial({ name: 'ember' });
+  const neck = { region: 'neck', meshes: [], materials: [cord, metal, ember] } as const;
+  assert.equal(mageCharm([chest], neutral), null);
+  assert.equal(mageCharm([neck], neutral), null);
+  mesh.material = metal;
+  assert.equal(mageCharm([chest, neck], neutral), null);
+  mesh.material = skin;
+  const drop = must(mageCharm([chest, neck], neutral), 'paired charm');
+  assert.deepEqual(drop.material, [metal, metal, ember]);
+  assert.equal(drop.geometry.getAttribute('skinWeight').getY(0), 0.25);
+  const motion = must(createHeroSecondaryMotion('mage', undefined), 'motion');
+  motion.attach(drop, 'pendant');
+  motion.step(1 / 60, 0, 0.1);
+  const swing = must(drop.geometry.morphAttributes.position?.[0], 'swing');
+  assert.equal(swing.getX(0), 0);
+  assert.ok(swing.getX(swing.count - 1) > 0.004);
+  assert.ok((drop.morphTargetInfluences?.[0] ?? 0) > 0);
+  motion.step(1 / 60, 0, 0, true);
+  assert.equal(drop.morphTargetInfluences?.[0], 0);
+  motion.dispose();
+  drop.geometry.dispose();
+});

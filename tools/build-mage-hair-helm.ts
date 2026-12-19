@@ -8,15 +8,15 @@ const HAIR_HELM = {
   model: 'public/models/characters/dawn-mage.glb',
   mesh: 'hair',
   target: 'MageHairHelm',
-  blendStartY: 0.96,
-  blendEndY: 1.41,
+  blendStartY: 0.89,
+  blendEndY: 1.21,
   rootDropStartY: 1.24,
   rootDropEndY: 1.42,
   rootDropMax: 0.036,
-  xPullCenter: 0.44,
+  xPullCenter: 0.24,
   xLocalShrink: 0.18,
-  zThickKeep: 0.72,
-  napeZ: -0.070,
+  zThickKeep: 1.1,
+  napeZ: -0.104,
   sideCurveZ: 0.004,
   sideRefX: 0.06,
   skullCenterY: 1.384,
@@ -25,18 +25,13 @@ const HAIR_HELM = {
   skullRadiusY: 0.066,
   skullRadiusZ: 0.064,
   skullClearance: 0.001,
-  neckClearanceZ: -0.066,
-  backClearanceZ: -0.074,
-  rimStart: 1.207,
-  rimEnd: 1.29,
+  neckClearanceZ: -0.052,
+  backClearanceZ: -0.072,
+  rimStart: 1.16,
+  rimEnd: 1.365,
   rimDepth: -0.063,
-  rimThickness: 0.48,
-  rimWidth: 0.82,
-  neckBend: 1.264,
-  rootBend: 1.318,
-  bendSpan: 0.036,
-  neckEase: 0.018,
-  rootEase: 0.016,
+  rimThickness: 1.08,
+  rimWidth: 0.94,
   sliceSigmaY: 0.026,
 } as const;
 
@@ -262,9 +257,7 @@ function buildHelmMorph(positions: Accessor, normals: Accessor | null, indices: 
       const rootZ: number = HAIR_HELM.rimDepth + (nz - targetCz) * HAIR_HELM.rimThickness + HAIR_HELM.sideCurveZ * (nx / HAIR_HELM.sideRefX) ** 2;
       morphedPos[i * 3] = nx * lerp(1, HAIR_HELM.rimWidth, tuck);
       morphedPos[i * 3 + 1] = ny;
-      const neckEase: number = HAIR_HELM.neckEase * Math.exp(-(((ny - HAIR_HELM.neckBend) / HAIR_HELM.bendSpan) ** 2));
-      const rootEase: number = HAIR_HELM.rootEase * Math.exp(-(((ny - HAIR_HELM.rootBend) / HAIR_HELM.bendSpan) ** 2));
-      morphedPos[i * 3 + 2] = lerp(nz, rootZ, tuck) + rootEase - neckEase;
+      morphedPos[i * 3 + 2] = lerp(nz, rootZ, tuck);
     }
   }
 
