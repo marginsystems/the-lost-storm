@@ -18,7 +18,7 @@ export const COMPANY = {
 
 const VOICES = [
   { name: key('Ash'), attack: key('I’ll take this one.'), guard: key('Behind me. Breathe.') },
-  { name: key('Pip'), attack: key('Race you to the next one!'), guard: key('Hey. Stay with us.') },
+  { name: key('Pip'), attack: key('Race you to the next one.'), guard: key('Hey. Stay with us.') },
   { name: key('Vesper'), attack: key('I remember this fight.'), guard: key('We lose you, we all go.') },
   { name: key('Rook'), attack: key('Leave the flank to me.'), guard: key('Drink. I’ll buy you time.') },
 ] as const;

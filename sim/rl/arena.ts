@@ -141,11 +141,26 @@ function shuffled<T>(rng: Rng, list: readonly T[]): T[] {
   return out;
 }
 
+function benchSkills(content: Content, seed: number): string[] {
+  const groups: Map<string, string[]> = new Map<string, string[]>();
+  for (const id of heroSkills(content)) {
+    const delivery = content.skills.get(id)?.delivery;
+    const group: string = delivery?.type === 'summon' ? `summon:${delivery.minion}` : `skill:${id}`;
+    groups.set(group, [...(groups.get(group) ?? []), id]);
+  }
+  const variants: Rng = createRng(seed);
+  return [...groups.values()].flatMap((choices: string[]): string[] => {
+    if (choices.length === 1) return choices;
+    const selected: string | null = pick(variants, choices);
+    return selected === null ? [] : [selected];
+  });
+}
+
 export function benchHero(content: Content, rng: Rng, level: number): BenchHero {
   const weapons: ItemBaseDef[] = [...content.itemBases.values()].filter((base: ItemBaseDef): boolean => base.slot === 'weapon');
   const basic: string | null = content.player.skillBook[0]?.skill ?? null;
   const roll: string | null = content.player.skillBook[1]?.skill ?? null;
-  const extras: string[] = shuffled(rng, heroSkills(content).filter((skill: string): boolean => skill !== basic && skill !== roll)).slice(0, rng.int(ARENA.barSkills.min, ARENA.barSkills.max));
+  const extras: string[] = shuffled(rng, benchSkills(content, rng.state()).filter((skill: string): boolean => skill !== basic && skill !== roll)).slice(0, rng.int(ARENA.barSkills.min, ARENA.barSkills.max));
   const bar: (string | null)[] = Array.from({ length: RL.slots }, (): string | null => null);
   bar[ARENA.basicSlot] = basic;
   bar[ARENA.rollSlot] = roll;
