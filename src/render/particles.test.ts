@@ -71,3 +71,36 @@ void test('every spark of one burst stands on the floor under the burst', (): vo
   assert.ok(positions instanceof Float32Array);
   for (let index: number = 0; index < 12; index += 1) assert.ok(Math.abs((positions[index * 3 + 1] ?? 0) - PARTICLES.floorGap) < 1e-6, 'held at the floor gap above flat ground');
 });
+
+void test('only living sparks draw in slot order through gaps, wraparound and clear', (): void => {
+  const scene: Scene = new Scene();
+  const particles = createParticles(scene);
+  const points: unknown = scene.children[0];
+  assert.ok(points instanceof Points);
+  const geometry: unknown = points.geometry;
+  assert.ok(geometry instanceof BufferGeometry);
+  const active = geometry.getIndex();
+  assert.ok(active);
+  assert.equal(geometry.drawRange.count, 0);
+  const fire = (count: number, life: number): void => particles.burst({ ...SPARK, count, life: { min: life, max: life } });
+  fire(2, 1);
+  fire(3, 0.05);
+  fire(1, 1);
+  particles.update(0.01);
+  assert.equal(geometry.drawRange.count, 6);
+  particles.update(0.1);
+  assert.equal(geometry.drawRange.count, 3);
+  assert.deepEqual(Array.from(active.array.slice(0, 3)), [0, 1, 5]);
+  for (let left: number = active.count - 6; left > 0; left -= PARTICLES.burstCap) fire(Math.min(left, PARTICLES.burstCap), 1);
+  fire(1, 0.05);
+  particles.update(0.1);
+  assert.equal(geometry.drawRange.count, active.count - 4);
+  assert.equal(active.getX(0), 1);
+  particles.clear();
+  assert.equal(geometry.drawRange.count, 0);
+  fire(1, 1);
+  particles.update(0.1);
+  assert.equal(geometry.drawRange.count, 1);
+  particles.update(1);
+  assert.equal(geometry.drawRange.count, 0);
+});

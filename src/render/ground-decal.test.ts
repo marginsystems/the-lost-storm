@@ -4,7 +4,7 @@ import { Camera, Group, Mesh, Scene, ShaderMaterial } from 'three';
 import { roadZone } from '../../test/road-support.ts';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
 import type { PropDef, ZoneDef } from '../../sim/content/types.ts';
-import { GROUND_DECAL_FRAGMENT, GROUND_DECAL_VERTEX, awaitsDecalDraw, groundDecalBox, groundDecalsIn, groundDecalUniforms, layOnGround, liftOffGround, setLevel } from './ground-decal.ts';
+import { GROUND_DECAL, GROUND_DECAL_FRAGMENT, GROUND_DECAL_VERTEX, awaitsDecalDraw, groundDecalBox, groundDecalsIn, groundDecalUniforms, layOnGround, liftOffGround, setLevel } from './ground-decal.ts';
 import { liftAt, useTerrain } from './terrain-lift.ts';
 
 const NO_PROPS: ReadonlyMap<string, PropDef> = new Map<string, PropDef>();
@@ -89,4 +89,11 @@ void test('a decal laid on the ground awaits its first draw, and a lifted or pla
   assert.equal(awaitsDecalDraw(laid), true);
   liftOffGround(laid);
   assert.equal(awaitsDecalDraw(laid), false);
+});
+
+void test('the flat decal volume contains both feathered edges and excludes raised anchors from its shortcut', (): void => {
+  assert.ok(GROUND_DECAL.headroom > Math.max(GROUND_DECAL.hugAbove, GROUND_DECAL.hugBelow) + GROUND_DECAL.feather);
+  const fragment: string = GROUND_DECAL_FRAGMENT.join('\n');
+  for (const shader of [GROUND_DECAL_VERTEX, fragment]) assert.ok(shader.includes('uLiftOn <= 0.5 && uDecalLevel == 0.0'));
+  assert.ok(fragment.includes('if (flatFloor()) return floorHug(p.y, 0.0);'));
 });

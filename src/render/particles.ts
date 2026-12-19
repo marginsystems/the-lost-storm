@@ -109,6 +109,10 @@ export function createParticles(scene: Scene): ParticleSystem {
   const tintAttribute: BufferAttribute = new BufferAttribute(tints, 3).setUsage(DynamicDrawUsage);
   const sizeAttribute: BufferAttribute = new BufferAttribute(sizes, 1).setUsage(DynamicDrawUsage);
   const alphaAttribute: BufferAttribute = new BufferAttribute(alphas, 1).setUsage(DynamicDrawUsage);
+  const indices: Uint16Array = new Uint16Array(capacity);
+  const active: BufferAttribute = new BufferAttribute(indices, 1).setUsage(DynamicDrawUsage);
+  geometry.setIndex(active);
+  geometry.setDrawRange(0, 0);
   geometry.setAttribute('position', positionAttribute);
   geometry.setAttribute('tint', tintAttribute);
   geometry.setAttribute('size', sizeAttribute);
@@ -166,16 +170,26 @@ export function createParticles(scene: Scene): ParticleSystem {
     },
     update(dt: number): void {
       if (resting) return;
-      let live: boolean = false;
+      let count: number = 0;
+      let changed: boolean = false;
       for (let index: number = 0; index < capacity; index += 1) {
         const life: number = lives[index] ?? 0;
         if (life <= 0) {
           alphas[index] = 0;
           continue;
         }
-        live = true;
+
         const next: number = life - dt;
         lives[index] = next;
+        if (next <= 0) {
+          alphas[index] = 0;
+          continue;
+        }
+        if (indices[count] !== index) {
+          indices[count] = index;
+          changed = true;
+        }
+        count += 1;
         const drag: number = Math.exp(-(drags[index] ?? 0) * dt);
         const vx: number = (velocities[index * 3] ?? 0) * drag;
         const vy: number = ((velocities[index * 3 + 1] ?? 0) - (gravities[index] ?? 0) * dt) * drag;
@@ -194,10 +208,17 @@ export function createParticles(scene: Scene): ParticleSystem {
       positionAttribute.needsUpdate = true;
       sizeAttribute.needsUpdate = true;
       alphaAttribute.needsUpdate = true;
-      resting = !live;
+      if (changed) {
+        active.needsUpdate = true;
+      }
+      geometry.setDrawRange(0, count);
+      resting = count === 0;
     },
     clear(): void {
       lives.fill(0);
+      alphas.fill(0);
+      geometry.setDrawRange(0, 0);
+      resting = true;
     },
   };
 }
