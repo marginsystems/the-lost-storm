@@ -2,7 +2,7 @@
   position: absolute;
   top: 18px;
   left: 50%;
-  width: min(320px, 44vw);
+  width: min(460px, 56vw);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -26,8 +26,8 @@
 .target-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
   text-shadow: var(--legible-shadow);
 }
 
@@ -37,25 +37,6 @@
   font-size: 14px;
   letter-spacing: 0.08em;
   transition: color var(--spring-smooth-ms) var(--spring-smooth);
-}
-
-.target-mods {
-  max-height: 0;
-  overflow: hidden;
-  opacity: 0;
-  font-family: var(--sans);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  color: rgba(239, 230, 214, 0.7);
-  text-shadow: var(--legible-shadow);
-  transition:
-    opacity var(--spring-smooth-ms) var(--spring-smooth),
-    max-height var(--spring-snappy-ms) var(--spring-snappy);
-}
-
-.target-mods.visible {
-  max-height: 16px;
-  opacity: 1;
 }
 
 .target-level {
@@ -94,17 +75,18 @@
   transition: none;
 }
 
-.target-summary {
-  display: none;
-}
-
 .target-info {
+  visibility: hidden;
+  max-height: min(32vh, 240px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: left;
   margin-top: 6px;
   padding: 7px 10px 8px;
   border-radius: 4px;
-  background: rgba(8, 10, 14, 0.72);
+  background: rgba(8, 10, 14, 0.94);
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.35;
   color: rgba(239, 230, 214, 0.86);
   opacity: 0;
@@ -116,6 +98,8 @@
 }
 
 .target-info.visible {
+  visibility: visible;
+  pointer-events: auto;
   opacity: 1;
   transform: none;
 }
@@ -168,49 +152,154 @@
   color: rgba(232, 160, 120, 0.85);
 }
 
-body.touch .target-info {
+.hud-target.in-descent, .hud-boss.in-descent {
+  top: 68px;
+}
+
+body.touch .hud-target.in-descent, body.touch .hud-boss.in-descent {
+  top: var(--ph-target-y);
+}
+
+.target-head {
+  background: linear-gradient(90deg, transparent, #0609109c 15%, #0609109c 88%, transparent);
+  white-space: nowrap;
+  line-height: 24px;
+}
+
+.target-head .target-name, .target-head .boss-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-size: 15px;
+  letter-spacing: 0.045em;
+}
+
+.target-hit, .target-info-hit {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #ebd5b3;
+}
+
+.target-hit::before {
+  content: '';
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 4px;
+  width: 14px;
+  height: 15px;
+  background: currentColor;
+  clip-path: polygon(100% 0, 91% 32%, 45% 75%, 58% 88%, 50% 96%, 29% 80%, 11% 100%, 0 89%, 19% 70%, 4% 51%, 12% 43%, 25% 55%, 68% 9%);
+}
+
+.target-hit[data-type="storm"] { color: #8bceff; }
+.target-hit[data-type="fire"] { color: #ffab75; }
+.target-hit[data-type="frost"] { color: #a4f5ef; }
+.target-hit[data-type="shadow"] { color: #d5acff; }
+
+.target-hit[data-type="storm"]::before {
+  clip-path: polygon(50% 0, 89% 0, 59% 39%, 92% 39%, 18% 100%, 40% 55%, 9% 55%);
+}
+
+.target-hit[data-type="fire"]::before {
+  clip-path: polygon(46% 0, 73% 27%, 77% 54%, 91% 37%, 95% 74%, 72% 98%, 54% 100%, 58% 76%, 46% 58%, 35% 80%, 40% 100%, 16% 88%, 5% 61%, 22% 30%, 26% 52%, 45% 29%);
+}
+
+.target-hit[data-type="frost"]::before {
+  clip-path: polygon(50% 0, 63% 32%, 95% 25%, 73% 50%, 95% 75%, 63% 68%, 50% 100%, 37% 68%, 5% 75%, 27% 50%, 5% 25%, 37% 32%);
+}
+
+.target-hit[data-type="shadow"]::before {
+  clip-path: polygon(58% 0, 35% 23%, 32% 49%, 52% 72%, 76% 72%, 99% 58%, 84% 86%, 58% 100%, 25% 92%, 5% 66%, 6% 35%, 23% 11%);
+}
+
+.target-head .target-inspect {
+  pointer-events: auto;
+  cursor: pointer;
+  flex: none;
+  width: 32px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  color: var(--ember);
+  background: #15131bcc;
+  transition: background var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.target-inspect::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.target-inspect:hover, .target-inspect[aria-expanded="true"] {
+  background: #60452c;
+}
+
+.target-inspect[aria-expanded="true"]::before {
+  transform: translateY(2px) rotate(225deg);
+}
+
+body.touch .target-level {
   display: none;
+}
+
+@media (max-width: 900px) {
+  .target-level { display: none; }
+  .target-head { gap: 4px; }
+  .target-hit { font-size: 11px; }
+  .target-head .target-name { font-size: 12px; }
+}
+
+@media (max-width: 560px) {
+  .hud-target, .hud-boss { width: 90vw; }
+}
+
+body.touch .target-head {
+  container-type: inline-size;
+  gap: 4px;
+}
+
+body.touch .target-track, body.touch .boss-track {
+  height: 4px;
+  margin-top: 0;
+}
+
+body.touch .target-head .target-inspect {
+  width: 28px;
+  height: 24px;
+}
+
+body.touch .target-head .target-hit {
+  font-size: 11px;
 }
 
 [data-ph-target='tall'] body.touch .target-head {
-  flex-wrap: wrap;
-  row-gap: 1px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 0;
+  line-height: 18px;
+  text-align: left;
 }
 
-[data-ph-target='tall'] body.touch .target-summary {
-  order: 1;
-  flex: 1 0 100%;
+[data-ph-target='tall'] body.touch .target-inspect {
+  grid-area: 1 / 2 / 3 / 3;
+  height: 36px;
 }
 
-body.touch .target-summary {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  min-width: 0;
-  height: 13px;
-  overflow: hidden;
-  font-family: var(--sans);
-  font-size: 10px;
-  line-height: 13px;
-  color: rgba(239, 230, 214, 0.62);
-}
+@container (max-width: 260px) {
+  [data-ph-target='short'] body.touch .target-head .target-hit {
+    font-size: 0;
+  }
 
-.target-summary-part {
-  white-space: nowrap;
-  animation: target-summary-in var(--spring-snappy-ms) var(--spring-snappy);
-}
-
-.target-summary-part.too-wide {
-  display: none;
-}
-
-.target-summary-part:not(.too-wide) ~ .target-summary-part:not(.too-wide)::before {
-  content: '·';
-  margin: 0 4px;
-}
-
-@keyframes target-summary-in {
-  from {
-    opacity: 0;
+  [data-ph-target='short'] .target-hit::after {
+    content: attr(data-range);
+    font-size: 11px;
   }
 }
