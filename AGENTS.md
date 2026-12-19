@@ -21,6 +21,7 @@ All game and tool code is TypeScript with `strict` on and every extra strictness
 - Do not cast to get past the checker. Data that comes from outside the type system (JSON files, `localStorage`, a loaded GLB) is `unknown` until a reader function has checked it. `sim/content/read.ts` has the readers.
 - Prefer a discriminated union over a string field plus optional fields. Handle every member of a union in a `switch`; the lint rule `switch-exhaustiveness-check` fails on a missing case.
 - Mark fields `readonly` unless the code mutates them.
+- Keep a function at 400 lines or fewer, and move a part that stands on its own into its own file before it gets there. `test/rules.size.test.ts` lists the older functions that are still longer; that list only gets shorter.
 
 ## Lint
 
