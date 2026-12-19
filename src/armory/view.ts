@@ -50,8 +50,8 @@ function rollTable(pool: readonly RollRange[], item: ItemInstance, market: boole
       if (actual === undefined) cell.textContent = '—';
       else {
         cell.textContent = amount(affix, actual);
-        if (actual < low || actual > high) cell.append(node('small', 'Outside range'));
-        else if (actual === high) cell.append(node('small', 'Max'));
+        if (actual < low || actual > high) cell.append(node('small', 'Outside range', 'outside'));
+        else if (actual === high) cell.append(node('small', 'Max', 'perfect'));
       }
     }
     row.insertCell().textContent = amount(affix, low);
@@ -80,13 +80,13 @@ export function inspect(content: Content, base: ItemBaseDef, item: ItemInstance,
   if (base.power !== null) panel.append(node('p', base.power.text, 'power'));
   const pool: RollRange[] = ranges(content, base.slot, rarity, item.level);
   const count: string = rarity.affixMin === rarity.affixMax ? String(rarity.affixMax) : `${rarity.affixMin}–${rarity.affixMax}`;
-  panel.append(node('h3', market ? 'Rolls vs. current drops' : 'Possible rolls'), node('p', pool.length === 0 ? 'No random affixes.' : `${count} random affixes. Each stat can appear once. Higher tiers replace earlier ones.`));
+  panel.append(node('h3', market ? 'Rolls vs. current drops' : 'Possible rolls'), node('p', pool.length === 0 ? 'No random affixes.' : `${count} affixes · Each stat rolls once at most`));
   if (pool.length > 0) panel.append(rollTable(pool, item, market));
   for (const roll of item.affixes) {
     const affix: AffixDef | undefined = content.affixes.get(roll.affix);
     if (affix !== undefined && !pool.some((row): boolean => row.affix.id === roll.affix)) panel.append(node('p', `${describeMod({ ...affix, value: roll.value })} · Outside current pool`, 'power'));
   }
-  if (market) panel.append(link('Inspect base in Armory →', `/armory/?base=${base.id}&level=${item.level}&rarity=${rarity.id}`));
+  if (market) panel.append(link('View in Armory →', `/armory/?base=${base.id}&level=${item.level}&rarity=${rarity.id}`), node('small', 'Trade with the Warden Auctioneer in the Hideout.'));
   else {
     const places: string[] = content.leans.filter((lean): boolean => content.leaning && leanedWeight(content, base, lean) > base.dropWeight).map((lean): string => lean.name);
     if (base.dropWeight === 0) panel.append(node('p', 'Outside the random drop pool. Rolls shown are hypothetical.'));
