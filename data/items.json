@@ -7058,6 +7058,42 @@
       "perLevel": 0.05
     },
     {
+      "id": "fireproof",
+      "minLevel": 17,
+      "label": "Fireproof",
+      "slots": [
+        "head",
+        "chest",
+        "hands",
+        "legs",
+        "feet",
+        "charm"
+      ],
+      "stat": "fireResist",
+      "op": "add",
+      "min": 0.05,
+      "max": 0.1,
+      "perLevel": 0.05
+    },
+    {
+      "id": "dawnlit",
+      "minLevel": 12,
+      "label": "Dawnlit",
+      "slots": [
+        "head",
+        "chest",
+        "hands",
+        "legs",
+        "feet",
+        "charm"
+      ],
+      "stat": "shadowResist",
+      "op": "add",
+      "min": 0.05,
+      "max": 0.1,
+      "perLevel": 0.05
+    },
+    {
       "id": "fleet",
       "label": "Fleet",
       "slots": [

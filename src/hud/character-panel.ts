@@ -1,4 +1,4 @@
-import { characterSheet } from '../../sim/character-sheet.ts';
+import { liveCharacterSheet } from '../../sim/character-sheet.ts';
 import type { CharacterSheet, SheetBonus, SkillOffence } from '../../sim/character-sheet.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { DEFENCE_ROWS, OFFENCE_ROWS, rowNote, SOURCES } from './character-rows.ts';
@@ -93,7 +93,15 @@ function rowTip(row: SheetRow, sheet: CharacterSheet): HTMLElement {
     if (values.every((value: number): boolean => Math.abs(value) < 1e-9)) continue;
     line(tip, t(entry.title), entry.source === 'base' ? row.format(values) : signed(row, values));
   }
-  line(tip, t('Total'), row.format(row.read(sheet, 'total')));
+  const figure = row.id === undefined ? undefined : sheet.figures[row.id];
+  if (figure !== undefined && figure.cap !== null) {
+    line(tip, t('Total'), row.format([figure.stacked]));
+    if (figure.penalty > 0) line(tip, t('Zone penalty'), signed(row, [-figure.penalty]));
+    line(tip, t('Cap'), row.format([figure.cap]));
+    line(tip, t('Effective'), row.format([figure.effective]));
+  } else {
+    line(tip, t('Total'), row.format(row.read(sheet, 'total')));
+  }
   const note: string | null = rowNote(row, sheet);
   if (note !== null) label('cs-tip-note', note, tip);
   return tip;
@@ -129,7 +137,7 @@ function skillTip(skill: SkillOffence): HTMLElement {
 
 export function createCharacterPanel(parent: HTMLElement, context: HudContext, inventory: HTMLElement): CharacterPanel {
   const element: HTMLDivElement = el('div', 'hud-panel right character-panel', parent);
-  let sheet: CharacterSheet = characterSheet(context.api.world.content, context.api.world.player, context.api.world.setAside === null ? context.api.world.run.temper : undefined, context.api.world.setAside === null ? context.api.world.player.flags : null);
+  let sheet: CharacterSheet = liveCharacterSheet(context.api.world);
   const views: Animated[] = [];
 
   const head: HTMLDivElement = el('div', 'cs-head', element);
@@ -143,11 +151,15 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
   const bound: { readonly row: SheetRow; readonly view: Animated }[] = [];
   for (const group of COLUMNS) {
     const column: HTMLDivElement = el('div', 'cs-col', columns);
-    label('cs-heading', t(group.title), column);
+    const heading = label('cs-heading cs-row', t(group.title), column);
+    label('cs-limit', t('Total / Cap'), heading);
     for (const row of group.rows) {
       const holder: HTMLDivElement = el('div', 'cs-row', column);
       label('cs-name', t(row.name), holder);
-      const view: Animated = animated(el('div', 'cs-value', holder), row.format);
+      const view: Animated = animated(el('div', 'cs-value', holder), (values: readonly number[]): string => {
+        const cap = row.id === undefined ? null : sheet.figures[row.id].cap;
+        return cap === null ? row.format(values) : `${row.format(values)} / ${row.format([cap])}`;
+      });
       views.push(view);
       bound.push({ row, view });
       attachTooltip(context.tooltip, holder, (): HTMLElement => rowTip(row, sheet));
@@ -239,7 +251,16 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
   const aimAll = (): void => {
     aim(levelView, [sheet.level]);
     aim(xpView, [sheet.xp, sheet.xpToNext]);
-    for (const entry of bound) aim(entry.view, entry.row.read(sheet, 'total'));
+    for (const { row, view } of bound) {
+      const figure = row.id === undefined ? undefined : sheet.figures[row.id];
+      if (figure === undefined || figure.cap === null) {
+        aim(view, row.read(sheet, 'total'));
+        continue;
+      }
+      const value: number = Math.max(figure.effective, figure.stacked - figure.penalty);
+      aim(view, [value]);
+      view.node.classList.toggle('over-cap', value > figure.cap);
+    }
     sheet.skills.forEach((skill: SkillOffence, index: number): void => {
       const pair = skillViews[index];
       if (pair === undefined) return;
@@ -253,7 +274,7 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
   let fresh: boolean = true;
 
   const refresh = (): void => {
-    sheet = characterSheet(context.api.world.content, context.api.world.player, context.api.world.setAside === null ? context.api.world.run.temper : undefined, context.api.world.setAside === null ? context.api.world.player.flags : null);
+    sheet = liveCharacterSheet(context.api.world);
     const nextSkillKey: string = sheet.skills.map((skill: SkillOffence): string => skill.id).join(',');
     const rebuilt: boolean = nextSkillKey !== skillKey;
     if (rebuilt) {

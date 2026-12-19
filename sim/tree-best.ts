@@ -12,7 +12,7 @@ import { bestStack } from './tree-stack.ts';
 import type { Equipment } from './world/types.ts';
 
 export const BEST = {
-  threat: { physical: 0.5, storm: 0.25, frost: 0.25 },
+  threat: { physical: 0.5, storm: 0.25, frost: 0.25, fire: 0, shadow: 0 },
   rounds: 3,
   unlockLift: 2,
 } as const;

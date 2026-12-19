@@ -206,7 +206,7 @@ export function rollPool(content: Content, slot: ItemSlot, rarity: RarityDef, le
 }
 
 function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: RarityDef, level: number, strength: number = 1, signature?: ItemStat, restore: boolean = false): RolledAffix[] {
-  const pool: AffixDef[] = base.slot === null ? [] : restore ? unlockedAffixes(content, base.slot, level) : rollPool(content, base.slot, rarity, level);
+  const pool: AffixDef[] = base.slot === null ? [] : restore ? unlockedAffixes(content, base.slot, level).filter((line: AffixDef): boolean => line.stat !== 'fireResist' && line.stat !== 'shadowResist') : rollPool(content, base.slot, rarity, level);
   const versioned: boolean = !restore && rarity.id === 'rare' && (base.slot === 'weapon' || base.slot === 'charm');
   const wanted: number = rng.int(rarity.affixMin, rarity.affixMax);
   const rolled: RolledAffix[] = [];

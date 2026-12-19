@@ -20,7 +20,7 @@ void test('a zone mixes the damage its monsters deal by kind, from their own ski
   assert.ok(rival.storm > 0.2 && rival.physical > 0.2, 'a boss deals what its phases cast');
   const frost: ZoneDef = { ...caves, ranks: false, packs: [{ x: 0, z: 0, when: [], members: [{ monster: 'still_standing', count: 2, mods: [] }] }] };
   assert.equal(zoneDamageMix(content, frost).frost, 1);
-  assert.deepEqual(zoneDamageMix(content, { ...caves, packs: [] }), { physical: 1, storm: 0, frost: 0 });
+  assert.deepEqual(zoneDamageMix(content, { ...caves, packs: [] }), { physical: 1, storm: 0, frost: 0, fire: 0, shadow: 0 });
 });
 
 void test('ranked packs bring storm and frost into a physical cave, and a volatile mod brings storm through its death burst', (): void => {
@@ -88,4 +88,10 @@ void test('a stormlit or rimebound monster deals its element share of what it hi
     const charged: ZoneDef = { ...plain, packs: [{ x: 0, z: 0, when: [], members: [{ monster: 'wolf', count: 1, mods: [mod] }] }] };
     assert.ok(Math.abs(zoneDamageMix(content, charged)[type] - share) < 1e-9);
   }
+});
+
+void test('a mixed pack carries both fire and shadow into gear comparisons', (): void => {
+  const mix = zoneDamageMix(content, { ...caves, ranks: false, packs: [{ x: 0, z: 0, when: [], members: [{ monster: 'ember_spitter', count: 1, mods: [] }, { monster: 'cave_shade', count: 1, mods: [] }] }] });
+  assert.ok(mix.fire > 0 && mix.shadow > 0);
+  assert.ok(Math.abs(mix.fire + mix.shadow - 1) < 1e-9);
 });

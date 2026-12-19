@@ -399,3 +399,14 @@ void test('a legendary dropped in a lean picks its favoured families more often,
   assert.ok(Math.abs(bossDrops(null) - legendary / (rare + legendary)) < 0.015);
   assert.ok(Math.abs(bossDrops('ledger_court') - (legendary * court.legendary) / (rare + legendary * court.legendary)) < 0.02);
 });
+
+void test('new armour rolls fire and shadow while older seeds restore their original lines', (): void => {
+  const restored = must(generateItem(content, createRng(17), 17, 80, 'iron_sabatons', 'rare', null, 1, 1, 'restore'), 'restored boots');
+  assert.deepEqual(restored.affixes, [{ affix: 'hearthwarm', value: 0.29 }, { affix: 'stalwart', value: 226 }, { affix: 'grounded', value: 0.38 }]);
+  const stats = new Set<StatId>();
+  for (let seed = 1; seed <= 100; seed++) {
+    const boots = must(generateItem(content, createRng(seed), seed, 80, 'iron_sabatons', 'rare'), 'boots');
+    for (const mod of itemMods(content, boots)) stats.add(mod.stat);
+  }
+  assert.ok(stats.has('fireResist') && stats.has('shadowResist'));
+});

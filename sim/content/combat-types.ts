@@ -1,3 +1,4 @@
+import type { ResistedType } from './types.ts';
 import type { FollowUp } from './minion-types.ts';
 export interface MarkDelivery {
   readonly type: 'mark';
@@ -80,7 +81,7 @@ export interface SummonDef {
 }
 
 export interface MonsterElement {
-  readonly type: 'storm' | 'frost';
+  readonly type: ResistedType;
   readonly share: number;
   readonly resist: number;
 }

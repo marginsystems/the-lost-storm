@@ -1,21 +1,28 @@
 import { activeBoons, boonStatMods } from './boons.ts';
-import type { Content, PlayerBoonDef, SkillDef, SkillMod, SkillTreeNodeDef, StatBlock, StatId, StatMod } from './content/types.ts';
-import { ITEM_SLOTS } from './content/types.ts';
+import type { Content, PlayerBoonDef, SkillDef, SkillMod, StatBlock, StatId, StatMod } from './content/types.ts';
+import { buffMods } from './powers.ts';
+import { heroStanceMods } from './stances.ts';
+import { ITEM_SLOTS, RESISTED_TYPES } from './content/types.ts';
 import { emptyEquipment, itemMods } from './items.ts';
 import { describeMod, describeSkillMod } from './stat-text.ts';
-import { armourReduction, armourScaleAt, computeStats, damagePerSecond, skillCycle } from './stats.ts';
+import { allocatedNodes, armourReduction, armourScaleAt, computeStats, resistanceOf, uncappedStats, damagePerSecond, skillCycle } from './stats.ts';
 import { listText, t } from './text/translate.ts';
 import { xpToNextLevel } from './progression.ts';
-import { heldGroup, heldPlace } from './weapons.ts';
+import { heldGroup } from './weapons.ts';
 import { temperMods } from './world/run-temper.ts';
 import type { TemperRanks } from './world/run-types.ts';
-import type { Equipment, PlayerState } from './world/types.ts';
+import type { Equipment, PlayerState, World } from './world/types.ts';
 
 export interface Figure {
   readonly total: number;
   readonly base: number;
   readonly gear: number;
   readonly tree: number;
+  readonly effects: number;
+  readonly stacked: number;
+  readonly penalty: number;
+  readonly cap: number | null;
+  readonly effective: number;
 }
 
 export interface SkillOffence {
@@ -52,8 +59,22 @@ export interface CharacterSheet {
 
 export type SheetSubject = Pick<PlayerState, 'level' | 'xp' | 'equipped' | 'allocated' | 'skills'> & { readonly flags?: Readonly<Record<string, string>> };
 
-function figures(total: StatBlock, base: StatBlock, treeOnly: StatBlock): Record<StatId, Figure> {
-  const figure = (stat: StatId): Figure => ({ total: total[stat], base: base[stat], gear: total[stat] - treeOnly[stat], tree: treeOnly[stat] - base[stat] });
+function figures(content: Content, total: StatBlock, base: StatBlock, treeOnly: StatBlock, equipped: StatBlock, raw: StatBlock, tier: number): Record<StatId, Figure> {
+  const figure = (stat: StatId): Figure => {
+    const type = RESISTED_TYPES.find((element): boolean => stat === `${element}Resist`);
+    const rules = content.player.resistance;
+    return {
+      total: total[stat],
+      base: base[stat],
+      tree: treeOnly[stat] - base[stat],
+      gear: equipped[stat] - treeOnly[stat],
+      effects: raw[stat] - equipped[stat],
+      stacked: raw[stat],
+      penalty: type === undefined ? 0 : rules.tierPenalty * tier,
+      cap: type === undefined ? content.player.caps.find((entry): boolean => entry.stat === stat)?.max ?? null : rules.cap,
+      effective: type === undefined ? total[stat] : resistanceOf(total, type, rules, tier),
+    };
+  };
   return {
     maxLife: figure('maxLife'),
     maxMana: figure('maxMana'),
@@ -70,6 +91,8 @@ function figures(total: StatBlock, base: StatBlock, treeOnly: StatBlock): Record
     goldFind: figure('goldFind'),
     stormResist: figure('stormResist'),
     frostResist: figure('frostResist'),
+    fireResist: figure('fireResist'),
+    shadowResist: figure('shadowResist'),
   };
 }
 
@@ -89,9 +112,7 @@ function gearBonuses(content: Content, equipped: Equipment): SheetBonus[] {
 
 function treeBonuses(content: Content, allocated: readonly string[], held: string | null): SheetBonus[] {
   const bonuses: SheetBonus[] = [];
-  for (const place of content.skillTree) {
-    if (!allocated.includes(place.id)) continue;
-    const node: SkillTreeNodeDef = heldPlace(place, held);
+  for (const node of allocatedNodes(content, allocated, held)) {
     const parts: string[] = [...node.statMods.map(describeMod), ...node.skillMods.map((mod: SkillMod): string => describeSkillMod(content, mod))];
     bonuses.push({ source: 'tree', text: parts.length === 0 ? node.name : t('{name}: {bonuses}', { name: node.name, bonuses: listText(parts) }) });
   }
@@ -122,14 +143,22 @@ function boonBonuses(content: Content, flags: Readonly<Record<string, string>> |
   });
 }
 
-export function characterSheet(content: Content, subject: SheetSubject, temper?: TemperRanks, flags: Readonly<Record<string, string>> | null = subject.flags ?? null): CharacterSheet {
+export function liveCharacterSheet(world: World): CharacterSheet {
+  const player: PlayerState = world.player;
+  const active: boolean = world.setAside === null;
+  return characterSheet(world.content, player, active ? world.run.temper : undefined, active ? player.flags : null, [...buffMods(player.powers), ...heroStanceMods(world.content, player)], world.zone.stormTier);
+}
+
+export function characterSheet(content: Content, subject: SheetSubject, temper?: TemperRanks, flags: Readonly<Record<string, string>> | null = subject.flags ?? null, active: readonly StatMod[] = [], tier: number = 0): CharacterSheet {
   const bare: Equipment = emptyEquipment();
   const activeFlags: Readonly<Record<string, string>> | undefined = flags ?? undefined;
-  const extra: StatMod[] = [...(temper === undefined ? [] : temperMods(content.runTable.temper, temper)), ...boonStatMods(content, activeFlags)];
+  const extra: StatMod[] = [...active, ...(temper === undefined ? [] : temperMods(content.runTable.temper, temper)), ...boonStatMods(content, activeFlags)];
   const total: StatBlock = computeStats(content, subject.level, subject.equipped, subject.allocated, extra);
-  const base: StatBlock = computeStats(content, subject.level, bare, []);
+  const base: StatBlock = uncappedStats(content, subject.level, bare, []);
   const held: string | null = heldGroup(content, subject.equipped);
-  const treeOnly: StatBlock = computeStats(content, subject.level, bare, subject.allocated, extra, held);
+  const treeOnly: StatBlock = uncappedStats(content, subject.level, bare, subject.allocated, [], held);
+  const equipped: StatBlock = uncappedStats(content, subject.level, subject.equipped, subject.allocated, [], held);
+  const raw: StatBlock = extra.length === 0 ? equipped : uncappedStats(content, subject.level, subject.equipped, subject.allocated, extra, held);
   const curve = content.player.xp;
   const temperBonuses: SheetBonus[] = temper === undefined
     ? []
@@ -144,7 +173,7 @@ export function characterSheet(content: Content, subject: SheetSubject, temper?:
     xp: subject.xp,
     xpToNext: xpToNextLevel(curve, subject.level),
     atMaxLevel: subject.level >= curve.maxLevel,
-    figures: figures(total, base, treeOnly),
+    figures: figures(content, total, base, treeOnly, equipped, raw, tier),
     armourReduction: armourReduction(total.armour, content.player.resistance, subject.level),
     armourScale: armourScaleAt(content.player.resistance, subject.level),
     armourKnee: content.player.resistance.armourKnee,

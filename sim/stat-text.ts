@@ -1,7 +1,7 @@
 import { key, t } from './text/translate.ts';
 import type { ChartGroup, Content, EmpoweredMod, ModOp, SkillMod, SkillModField, SkillTarget, StatId, StatMod } from './content/types.ts';
 
-const RATIO_STATS: ReadonlySet<StatId> = new Set<StatId>(['damagePercent', 'attackSpeed', 'critChance', 'critMultiplier', 'goldFind', 'stormResist', 'frostResist']);
+const RATIO_STATS: ReadonlySet<StatId> = new Set<StatId>(['damagePercent', 'attackSpeed', 'critChance', 'critMultiplier', 'goldFind', 'stormResist', 'frostResist', 'fireResist', 'shadowResist']);
 const DECIMAL_STATS: ReadonlySet<StatId> = new Set<StatId>(['lifeRegen', 'manaRegen']);
 
 const STAT_LABELS: Readonly<Record<StatId, string>> = {
@@ -20,6 +20,8 @@ const STAT_LABELS: Readonly<Record<StatId, string>> = {
   goldFind: key('Gold Found'),
   stormResist: key('Storm Resistance'),
   frostResist: key('Frost Resistance'),
+  fireResist: key('Fire Resistance'),
+  shadowResist: key('Shadow Resistance'),
 };
 
 export function statLabel(stat: StatId): string {

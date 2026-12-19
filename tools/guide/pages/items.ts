@@ -27,11 +27,13 @@ const STAT_MEANINGS: Readonly<Record<StatId, string>> = {
   goldFind: 'More gold from every pile.',
   stormResist: 'Takes a share off storm hits, after armour.',
   frostResist: 'Takes a share off frost hits, after armour.',
+  fireResist: 'Takes a share off fire hits, after armour.',
+  shadowResist: 'Takes a share off shadow hits, after armour.',
 };
 
 function capNote(data: GuideData, stat: StatId): string {
   if (stat === 'armour') return `Eases off past ${percent(data.content.player.resistance.armourKnee)}, never ${percent(data.content.player.resistance.armourCap)}; ${data.content.player.resistance.armourScale.at} armour is ${percent(armourReduction(data.content.player.resistance.armourScale.at, data.content.player.resistance, 1))} against a level 1 foe`;
-  if (stat === 'stormResist' || stat === 'frostResist') return `Stops at ${percent(data.content.player.resistance.cap)}`;
+  if (stat.endsWith('Resist')) return `Stops at ${percent(data.content.player.resistance.cap)}`;
   const cap: number | null = statCap(data, stat);
   if (cap === null) return '';
   if (stat === 'moveSpeed') return 'Has a top speed';

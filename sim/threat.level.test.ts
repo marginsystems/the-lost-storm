@@ -18,7 +18,7 @@ void test('a zone threat carries the level of the packs that fight there, and a 
   const levels: number[] = eye.packs.map((pack): number => pack.level ?? eye.level);
   const level: number = must(here.level, 'level');
   assert.ok(level >= Math.min(...levels) && level <= Math.max(...levels));
-  assert.equal(must(mixThreat({ physical: 1, storm: 0, frost: 0 }).zones[0], 'mix').level, null);
+  assert.equal(must(mixThreat({ physical: 1, storm: 0, frost: 0, fire: 0, shadow: 0 }).zones[0], 'mix').level, null);
 });
 
 void test('armour in the verdict is weighed against the level of the foes in the zone, not the hero', (): void => {

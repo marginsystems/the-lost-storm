@@ -39,6 +39,8 @@ const STAT_SHAPES: Readonly<Record<StatId, PlaceShape | null>> = {
   goldFind: null,
   stormResist: 'ward',
   frostResist: 'ward',
+  fireResist: 'ward',
+  shadowResist: 'ward',
 };
 
 const SKILL_SHAPES: Readonly<Record<SkillModField, PlaceShape | null>> = {

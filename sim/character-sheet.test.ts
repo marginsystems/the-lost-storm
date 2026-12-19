@@ -118,3 +118,25 @@ void test('a character at the level cap is flagged as maxed', (): void => {
   const sheet: CharacterSheet = characterSheet(content, subject(content.player.xp.maxLevel, [], false));
   assert.equal(sheet.atMaxLevel, true);
 });
+
+void test('gear and allocated speed stack before the cap, with effects separate from the tree', (): void => {
+  const hero = subject(80, ['unbroken_rhythm'], true);
+  hero.equipped.charm = { uid: 1, base: 'ember_charm', level: 80, rarity: 'rare', ledger: null, affixes: [{ affix: 'swift', value: 0.15, slotVersion: 1 }] };
+  const sheet = characterSheet(content, hero, undefined, null, [{ stat: 'attackSpeed', op: 'add', value: 1.27 }]);
+  const speed = sheet.figures.attackSpeed;
+  near(speed.tree, 0.1);
+  near(speed.gear, 0.15);
+  near(speed.effects, 1.27);
+  near(speed.stacked, 2.52);
+  assert.equal(speed.cap, 2);
+  near(speed.effective, 2);
+});
+
+void test('zone penalties precede the resistance cap and can make resistance negative', (): void => {
+  const sheet = characterSheet(content, subject(80, [], false), undefined, null, [{ stat: 'fireResist', op: 'add', value: 1.2 }], 2);
+  near(sheet.figures.fireResist.penalty, 0.4);
+  near(sheet.figures.fireResist.effective, 0.75);
+  near(sheet.figures.shadowResist.effective, -0.4);
+  const deep = characterSheet(content, subject(80, [], false), undefined, null, [], 6);
+  near(deep.figures.shadowResist.effective, -1);
+});

@@ -19,7 +19,7 @@ export const SLOT_NAMES: Readonly<Record<ItemSlot, string>> = {
   charm: 'charm',
 };
 
-const PERCENT_STATS: ReadonlySet<StatId> = new Set<StatId>(['damagePercent', 'attackSpeed', 'critChance', 'critMultiplier', 'goldFind', 'stormResist', 'frostResist']);
+const PERCENT_STATS: ReadonlySet<StatId> = new Set<StatId>(['damagePercent', 'attackSpeed', 'critChance', 'critMultiplier', 'goldFind', 'stormResist', 'frostResist', 'fireResist', 'shadowResist']);
 
 export function statAmount(stat: StatId, op: ModOp, value: number): string {
   if (op === 'percent' || PERCENT_STATS.has(stat)) return `${decimal(value * 100, 1)}%`;

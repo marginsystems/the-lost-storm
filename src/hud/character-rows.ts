@@ -2,9 +2,10 @@ import type { CharacterSheet, Figure } from '../../sim/character-sheet.ts';
 import type { StatId } from '../../sim/content/types.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
-export type Source = 'base' | 'gear' | 'tree' | 'total';
+export type Source = 'base' | 'gear' | 'tree' | 'effects' | 'total';
 
 export interface SheetRow {
+  readonly id?: StatId;
   readonly name: string;
   readonly note: string | null;
   readonly read: (sheet: CharacterSheet, source: Source) => readonly number[];
@@ -29,7 +30,7 @@ function stat(sheet: CharacterSheet, id: StatId, source: Source): number {
 }
 
 function single(name: string, id: StatId, format: SheetRow['format']): SheetRow {
-  return { name, note: null, read: (sheet: CharacterSheet, source: Source): readonly number[] => [stat(sheet, id, source)], format };
+  return { id, name, note: null, read: (sheet: CharacterSheet, source: Source): readonly number[] => [stat(sheet, id, source)], format };
 }
 
 export const DEFENCE_ROWS: readonly SheetRow[] = [
@@ -44,19 +45,11 @@ export const DEFENCE_ROWS: readonly SheetRow[] = [
     read: (sheet: CharacterSheet, source: Source): readonly number[] => (source === 'total' ? [sheet.armourReduction] : [0]),
     format: percent,
   },
-  {
-    name: key('Storm resistance'),
-    note: key('Cuts storm hits, up to the cap. Deeper storm tiers take some of it away.'),
-    read: (sheet: CharacterSheet, source: Source): readonly number[] => [stat(sheet, 'stormResist', source)],
-    format: percent,
-  },
-  {
-    name: key('Frost resistance'),
-    note: key('Cuts frost hits, up to the cap. Deeper storm tiers take some of it away.'),
-    read: (sheet: CharacterSheet, source: Source): readonly number[] => [stat(sheet, 'frostResist', source)],
-    format: percent,
-  },
-  single(key('Movement speed'), 'moveSpeed', tenths),
+  single(key('Storm resistance'), 'stormResist', percent),
+  single(key('Frost resistance'), 'frostResist', percent),
+  single(key('Fire resistance'), 'fireResist', percent),
+  single(key('Shadow resistance'), 'shadowResist', percent),
+  single(key('Movement speed'), 'moveSpeed', (values: readonly number[]): string => (values[0] ?? 0).toFixed(2)),
 ];
 
 export const OFFENCE_ROWS: readonly SheetRow[] = [
@@ -77,4 +70,5 @@ export const SOURCES: readonly { readonly source: Source; readonly title: string
   { source: 'base', title: key('Base') },
   { source: 'gear', title: key('Gear') },
   { source: 'tree', title: key('Skill Tree') },
+  { source: 'effects', title: key('Other effects') },
 ];

@@ -79,7 +79,7 @@ void test('the resistances are worth their share: the same swap with the armour 
 void test('movement speed alone makes an item better and losing it alone makes one worse', (): void => {
   const subject: VerdictSubject = owner(chausses);
   const before: Build = buildOf(content, subject, subject.equipped);
-  const physical: Threat = mixThreat({ physical: 1, storm: 0, frost: 0 });
+  const physical: Threat = mixThreat({ physical: 1, storm: 0, frost: 0, fire: 0, shadow: 0 });
   const faster: Verdict = compareBuilds(content, before, { ...before, stats: { ...before.stats, moveSpeed: before.stats.moveSpeed * 1.05 } }, physical);
   assert.equal(faster.scored, 'same');
   assert.equal(faster.kind, 'better');

@@ -50,7 +50,7 @@ interface ModOdds {
 }
 
 function none(): Dealt {
-  return { physical: 0, storm: 0, frost: 0 };
+  return { physical: 0, storm: 0, frost: 0, fire: 0, shadow: 0 };
 }
 
 function addInto(into: Dealt, from: Dealt, times: number): void {
@@ -195,8 +195,8 @@ export function zoneDamageMix(content: Content, zone: ZoneDef): DamageMix {
   const dealt: Dealt = none();
   for (const pack of zone.packs) addInto(dealt, packDealt(content, zone, pack), 1);
   const total: number = DAMAGE_TYPES.reduce((sum: number, type: DamageType): number => sum + dealt[type], 0);
-  if (total <= 0) return { physical: 1, storm: 0, frost: 0 };
-  return { physical: dealt.physical / total, storm: dealt.storm / total, frost: dealt.frost / total };
+  if (total <= 0) return { physical: 1, storm: 0, frost: 0, fire: 0, shadow: 0 };
+  return { physical: dealt.physical / total, storm: dealt.storm / total, frost: dealt.frost / total, fire: dealt.fire / total, shadow: dealt.shadow / total };
 }
 
 function fights(zone: ZoneDef): boolean {
@@ -249,7 +249,7 @@ function threatZone(content: Content, zone: ZoneDef, weight: number, ahead: bool
 }
 
 export function threatAt(content: Content, current: ZoneDef | null, level: number): Threat {
-  if (current === null) return mixThreat({ physical: 1, storm: 0, frost: 0 });
+  if (current === null) return mixThreat({ physical: 1, storm: 0, frost: 0, fire: 0, shadow: 0 });
   const route: RouteZone[] = routeAhead(content, current).filter((entry: RouteZone): boolean => !stale(entry.zone, level));
   const raw: number[] = route.map((entry: RouteZone): number => Math.pow(THREAT.aheadFalloff, entry.steps - 1));
   const total: number = raw.reduce((sum: number, value: number): number => sum + value, 0);

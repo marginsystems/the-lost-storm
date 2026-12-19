@@ -6,7 +6,7 @@ import { REVIVE_KINDS, TRAIL_FROM } from './combat-types.ts';
 import type { MonsterRank } from './rank-types.ts';
 import { bodyCrust } from './parse-crust.ts';
 import type { BossPhase, Content, DamageType, MonsterDef, SkillDamage, SkillDef, SkillElement } from './types.ts';
-import { DAMAGE_TYPES, SKILL_ELEMENTS } from './types.ts';
+import { DAMAGE_TYPES, RESISTED_TYPES, SKILL_ELEMENTS } from './types.ts';
 
 const STEADY: MonsterPoise = { knockback: 1, stagger: 1, resolve: 0 };
 
@@ -144,10 +144,8 @@ function summon(source: Fields, where: string): SummonDef {
   return { monster: nullableText(source, 'monster', where), count, cooldown: positive(source, 'cooldown', where), limit };
 }
 
-const ELEMENTS = ['storm', 'frost'] as const;
-
 function element(source: Fields, where: string): MonsterElement {
-  return { type: choice(source, 'type', ELEMENTS, where), share: share(source, 'share', where), resist: share(source, 'resist', where) };
+  return { type: choice(source, 'type', RESISTED_TYPES, where), share: share(source, 'share', where), resist: share(source, 'resist', where) };
 }
 
 function skillTrail(source: Fields, where: string): SkillTrail {

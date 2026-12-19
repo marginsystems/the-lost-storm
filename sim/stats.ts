@@ -309,7 +309,7 @@ export function armourReduction(armour: number, rules: ResistanceRules, level: n
 }
 
 export function resistanceOf(stats: StatBlock, type: ResistedType, rules: ResistanceRules, stormTier: number): number {
-  const raw: number = type === 'storm' ? stats.stormResist : stats.frostResist;
+  const raw: number = stats[`${type}Resist`];
   return Math.min(rules.cap, Math.max(rules.floor, raw - rules.tierPenalty * stormTier));
 }
 
@@ -320,6 +320,8 @@ export function damageTakenScale(stats: StatBlock, type: DamageType, rules: Resi
       return armour;
     case 'storm':
     case 'frost':
+    case 'fire':
+    case 'shadow':
       return armour * (1 - resistanceOf(stats, type, rules, stormTier));
   }
   return armour;

@@ -2,7 +2,7 @@ import { temperMods } from './world/run-temper.ts';
 import type { TemperRanks } from './world/run-types.ts';
 import { boonStatMods } from './boons.ts';
 import type { ChartPath, Content, DamageType, ItemBaseDef, ItemSlot, ResistedType, SkillDef, SkillTreeNodeDef, StatBlock, StatId, StatMod, WeaponGroup } from './content/types.ts';
-import { DAMAGE_TYPES } from './content/types.ts';
+import { DAMAGE_TYPES, RESISTED_TYPES } from './content/types.ts';
 import { isUnidentified } from './identify.ts';
 import { baseOf, slotOf } from './items.ts';
 import { familyReading, wornPowers, wornVariants } from './powers.ts';
@@ -28,15 +28,18 @@ export const VERDICT = {
 export const RESISTED_STATS: Readonly<Record<ResistedType, StatId>> = {
   storm: 'stormResist',
   frost: 'frostResist',
+  fire: 'fireResist',
+  shadow: 'shadowResist',
 };
 
 export const OUTSIDE_VERDICT: readonly StatId[] = ['goldFind'];
 
-const RESISTED: readonly ResistedType[] = ['storm', 'frost'];
 
 const RESISTED_WORDS: Readonly<Record<ResistedType, string>> = {
   storm: key('storm'),
   frost: key('frost'),
+  fire: key('fire'),
+  shadow: key('shadow'),
 };
 
 const STAT_WORDS: Readonly<Record<StatId, string>> = {
@@ -55,6 +58,8 @@ const STAT_WORDS: Readonly<Record<StatId, string>> = {
   goldFind: key('gold found'),
   stormResist: key('storm resistance'),
   frostResist: key('frost resistance'),
+  fireResist: key('fire resistance'),
+  shadowResist: key('shadow resistance'),
 };
 
 export type VerdictKind = 'better' | 'worse' | 'trade' | 'same' | 'switch';
@@ -210,7 +215,7 @@ function change(after: number, before: number): number {
 
 function withResistance(stats: StatBlock, from: StatBlock): StatBlock {
   const kept: StatBlock = { ...stats };
-  for (const type of RESISTED) kept[RESISTED_STATS[type]] = from[RESISTED_STATS[type]];
+  for (const type of RESISTED_TYPES) kept[RESISTED_STATS[type]] = from[RESISTED_STATS[type]];
   return kept;
 }
 
@@ -288,8 +293,8 @@ export function compareBuilds(content: Content, before: Build, after: Build, thr
   const here: number = lifeChange(content, before, after, nearby) ?? toughness;
   const ahead: number | null = nearby === null ? null : lifeChange(content, before, after, beyond);
   const powerOf = (life: number): number => (1 + damage) * (1 + life) - 1;
-  const raised: ResistedType[] = RESISTED.filter((type: ResistedType): boolean => after.stats[RESISTED_STATS[type]] > before.stats[RESISTED_STATS[type]] + VERDICT.absent);
-  const moved: ResistedType[] = RESISTED.filter((type: ResistedType): boolean => Math.abs(after.stats[RESISTED_STATS[type]] - before.stats[RESISTED_STATS[type]]) > VERDICT.absent);
+  const raised: ResistedType[] = RESISTED_TYPES.filter((type: ResistedType): boolean => after.stats[RESISTED_STATS[type]] > before.stats[RESISTED_STATS[type]] + VERDICT.absent);
+  const moved: ResistedType[] = RESISTED_TYPES.filter((type: ResistedType): boolean => Math.abs(after.stats[RESISTED_STATS[type]] - before.stats[RESISTED_STATS[type]]) > VERDICT.absent);
   const absent: ResistedType[] = raised.filter((type: ResistedType): boolean => shareOf(threat, type) < VERDICT.absent);
   const capped: ResistedType[] = raised.filter((type: ResistedType): boolean => !absent.includes(type) && noGain(content, before, after, threat, type));
   const open: ResistedType[] = raised.filter((type: ResistedType): boolean => !absent.includes(type) && !capped.includes(type));
@@ -381,7 +386,7 @@ function swapDetails(content: Content, before: Build, after: Build, threat: Thre
   if (fromSpeed !== toSpeed) lines.push(t('{type} {from}% → {to}%', { type: t('Attack Speed'), from: fromSpeed, to: toSpeed }));
   const tiers = new Set(threat.zones.map((zone): number => zone.stormTier));
   for (const tier of tiers) {
-    for (const type of RESISTED) {
+    for (const type of RESISTED_TYPES) {
       const effective = (stats: StatBlock): number => percent(resistanceOf(stats, type, content.player.resistance, tier));
       const from: number = effective(before.stats);
       const to: number = effective(after.stats);

@@ -285,6 +285,8 @@ function statBlock(value: unknown, where: string): StatBlock {
     goldFind: read('goldFind'),
     stormResist: read('stormResist'),
     frostResist: read('frostResist'),
+    fireResist: read('fireResist'),
+    shadowResist: read('shadowResist'),
   };
 }
 

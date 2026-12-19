@@ -21,7 +21,9 @@
     "armour": 0,
     "goldFind": 0,
     "stormResist": 0,
-    "frostResist": 0
+    "frostResist": 0,
+    "fireResist": 0,
+    "shadowResist": 0
   },
   "perLevel": [
     {

@@ -53,6 +53,8 @@ export const STAT_IDS = [
   'goldFind',
   'stormResist',
   'frostResist',
+  'fireResist',
+  'shadowResist',
 ] as const;
 export type StatId = (typeof STAT_IDS)[number];
 export type StatBlock = Record<StatId, number>;
@@ -124,7 +126,8 @@ export interface DashDelivery {
 
 export type Delivery = ArcDelivery | NovaDelivery | ProjectileDelivery | DashDelivery | MarkDelivery | ReviveDelivery | FieldDelivery | ChainDelivery | AreaDelivery | BlinkDelivery | BeamDelivery | SummonDelivery;
 
-export const DAMAGE_TYPES = ['physical', 'storm', 'frost'] as const;
+export const RESISTED_TYPES = ['storm', 'frost', 'fire', 'shadow'] as const;
+export const DAMAGE_TYPES = ['physical', ...RESISTED_TYPES] as const;
 export type DamageType = (typeof DAMAGE_TYPES)[number];
 export type ResistedType = Exclude<DamageType, 'physical'>;
 

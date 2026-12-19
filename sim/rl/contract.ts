@@ -1,6 +1,7 @@
 import type { DamageType, Delivery, MonsterBehaviour, SkillCategory } from '../content/types.ts';
-import { DAMAGE_TYPES, SKILL_CATEGORIES } from '../content/types.ts';
+import { SKILL_CATEGORIES } from '../content/types.ts';
 
+export const MODEL_DAMAGE_TYPES: readonly DamageType[] = ['physical', 'storm', 'frost'];
 export const SITUATIONS = ['arena', 'duel', 'quest', 'roam'] as const;
 export type Situation = (typeof SITUATIONS)[number];
 
@@ -168,7 +169,7 @@ export const SLOT_FEATURES: readonly string[] = [
   'momentum',
   ...each('delivery_', DELIVERY_NAMES),
   ...each('category_', SKILL_CATEGORIES),
-  ...each('damage_', DAMAGE_TYPES),
+  ...each('damage_', MODEL_DAMAGE_TYPES),
   ...spare('', RL.spareSlot),
 ];
 
@@ -277,5 +278,5 @@ export function categoryIndex(category: SkillCategory): number {
 }
 
 export function damageIndex(type: DamageType): number {
-  return DAMAGE_TYPES.indexOf(type);
+  return MODEL_DAMAGE_TYPES.indexOf(type === 'fire' || type === 'shadow' ? 'physical' : type);
 }

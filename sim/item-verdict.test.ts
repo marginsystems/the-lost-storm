@@ -13,9 +13,9 @@ import { mixThreat, threatNear } from './threat.ts';
 import type { ItemInstance } from './world/types.ts';
 
 const content: Content = loadContent();
-const physical: Threat = mixThreat({ physical: 1, storm: 0, frost: 0 });
-const storm: Threat = mixThreat({ physical: 0, storm: 1, frost: 0 });
-const even: Threat = mixThreat({ physical: 1 / 3, storm: 1 / 3, frost: 1 / 3 });
+const physical: Threat = mixThreat({ physical: 1, storm: 0, frost: 0, fire: 0, shadow: 0 });
+const storm: Threat = mixThreat({ physical: 0, storm: 1, frost: 0, fire: 0, shadow: 0 });
+const even: Threat = mixThreat({ physical: 0.2, storm: 0.2, frost: 0.2, fire: 0.2, shadow: 0.2 });
 
 function zone(id: string, weight: number, ahead: boolean, mix: ThreatZone['mix']): ThreatZone {
   return { id, name: id, stormTier: 0, level: null, weight, ahead, mix };
@@ -68,7 +68,7 @@ void test('the owner case: looking ahead through the Act I route the rare token 
 });
 
 void test('toughness down against what is near and up against what is ahead is a trade that names both', (): void => {
-  const threat: Threat = { zones: [zone('cave', 0.5, false, { physical: 1, storm: 0, frost: 0 }), zone('hall', 0.5, true, { physical: 0.2, storm: 0.8, frost: 0 })] };
+  const threat: Threat = { zones: [zone('cave', 0.5, false, { physical: 1, storm: 0, frost: 0, fire: 0, shadow: 0 }), zone('hall', 0.5, true, { physical: 0.2, storm: 0.8, frost: 0, fire: 0, shadow: 0 })] };
   const subject: VerdictSubject = blade(14, null);
   const before: Build = buildOf(content, subject, subject.equipped);
   const life: number = before.stats.maxLife;
@@ -82,7 +82,7 @@ void test('toughness down against what is near and up against what is ahead is a
 });
 
 void test('a resistance to an element nothing here or ahead deals is worth nothing and the note says so', (): void => {
-  const threat: Threat = { zones: [zone('cave', 0.5, false, { physical: 1, storm: 0, frost: 0 }), zone('hall', 0.5, true, { physical: 0.5, storm: 0.5, frost: 0 })] };
+  const threat: Threat = { zones: [zone('cave', 0.5, false, { physical: 1, storm: 0, frost: 0, fire: 0, shadow: 0 }), zone('hall', 0.5, true, { physical: 0.5, storm: 0.5, frost: 0, fire: 0, shadow: 0 })] };
   const plain: ItemInstance = item('gilded_token', 'common', []);
   const verdict: Verdict = verdictOf(blade(14, plain), threat, item('gilded_token', 'magic', [{ affix: 'hearthwarm', value: 0.1 }]));
   assert.deepEqual(verdict.absent, ['frost']);
@@ -193,7 +193,7 @@ void test('damage and single-hit survival can recommend opposite swaps with live
 });
 
 void test('resistance changes show effective values at each distinct storm tier', (): void => {
-  const here = zone('court', 0.5, false, { physical: 0, storm: 1, frost: 0 });
+  const here = zone('court', 0.5, false, { physical: 0, storm: 1, frost: 0, fire: 0, shadow: 0 });
   const ahead = { ...here, id: 'hall', ahead: true, stormTier: 1 };
   const verdict = verdictOf(blade(14, null), { zones: [here, ahead] }, groundedToken);
   const lines = verdict.details?.lines.filter((line): boolean => line.includes('Storm tier'));

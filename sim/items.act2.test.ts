@@ -24,8 +24,18 @@ function familyOf(item: ItemInstance): string | null {
 }
 
 function lateLines(): readonly AffixDef[] {
-  return [...content.affixes.values()].filter((affix: AffixDef): boolean => affix.minLevel > 1);
+  return [...content.affixes.values()].filter((affix: AffixDef): boolean => affix.minLevel >= ACT_TWO.firstLevel);
 }
+
+void test('the first act introduces shadow and fire lines before their first packs', (): void => {
+  const introductions = [...content.affixes.values()].filter((affix: AffixDef): boolean => affix.minLevel > 1 && affix.minLevel < ACT_TWO.firstLevel);
+  assert.deepEqual(introductions.map((affix: AffixDef): string => affix.id).toSorted(), ['dawnlit', 'fireproof']);
+  for (const affix of introductions) {
+    const appears = (level: number): boolean => rolled(3, level, 'rare').some((item: ItemInstance): boolean => item.affixes.some((line): boolean => line.affix === affix.id));
+    assert.equal(appears(affix.minLevel - 1), false);
+    assert.equal(appears(affix.minLevel), true);
+  }
+});
 
 void test('the stronger lines of the second act wait for their level, then turn up', (): void => {
   const late: readonly AffixDef[] = lateLines();

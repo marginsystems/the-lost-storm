@@ -44,3 +44,13 @@ void test('a storm-touched monster resists storm and nothing else, and only a mo
   assert.equal(elementOf(world.player), null);
   assert.equal(elementOf(null), null);
 });
+
+void test('fire and shadow gear mitigate only matching hits after armour', (): void => {
+  const world = arena(3, ARENA_CONTENT);
+  const rules = world.content.player.resistance;
+  const stats = { ...resisting(world, 0), fireResist: 0.5, shadowResist: 0.25 };
+  const physical = heroTaken(stats, 'physical', null, rules, 0, 1);
+  assert.equal(heroTaken(stats, 'fire', null, rules, 0, 1), physical * 0.5);
+  assert.equal(heroTaken(stats, 'shadow', null, rules, 0, 1), physical * 0.75);
+  assert.equal(heroTaken(stats, 'storm', null, rules, 0, 1), physical);
+});

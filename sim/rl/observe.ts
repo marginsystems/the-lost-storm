@@ -1,5 +1,5 @@
 import type { SkillDef, ZoneExit } from '../content/types.ts';
-import { DAMAGE_TYPES, SKILL_CATEGORIES } from '../content/types.ts';
+import { SKILL_CATEGORIES } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { directionOf } from '../math.ts';
 import { isWalkable } from '../nav/grid.ts';
@@ -14,7 +14,7 @@ import { blockedReason } from '../world/skills.ts';
 import type { NpcState } from '../world/npc-types.ts';
 import type { Actor, AreaState, FlaskState, GroundItem, HazardState, MonsterState, PlayerState, ProjectileState, World } from '../world/types.ts';
 import type { Action, EntityKind, Situation } from './contract.ts';
-import { BEHAVIOUR_ORDER, FLASK_FEATURES, FOE_FEATURES, LOOT_FEATURES, STATUS_FEATURES, categoryIndex, damageIndex, DELIVERY_ORDER, ENTITY_KINDS, seenDelivery, LAYOUT, MOVE_CHOICES, PICKUP_CHOICE, RL, SITUATIONS, SKILL_CHOICES, USE_CHOICES } from './contract.ts';
+import { MODEL_DAMAGE_TYPES, BEHAVIOUR_ORDER, FLASK_FEATURES, FOE_FEATURES, LOOT_FEATURES, STATUS_FEATURES, categoryIndex, damageIndex, DELIVERY_ORDER, ENTITY_KINDS, seenDelivery, LAYOUT, MOVE_CHOICES, PICKUP_CHOICE, RL, SITUATIONS, SKILL_CHOICES, USE_CHOICES } from './contract.ts';
 import { dangerAround } from './danger.ts';
 import type { Hit, Recall, Sighting } from './recall.ts';
 import { recentAmount } from './recall.ts';
@@ -292,7 +292,7 @@ function writeSlot(writer: Writer, player: PlayerState, slot: number): void {
   put(writer, (skill.momentum?.cap ?? 0) / RL.countScale);
   oneHot(writer, Object.keys(DELIVERY_ORDER).length, DELIVERY_ORDER[seenDelivery(skill.delivery.type)]);
   oneHot(writer, SKILL_CATEGORIES.length, categoryIndex(skill.category));
-  oneHot(writer, DAMAGE_TYPES.length, damageIndex(skill.damage.type));
+  oneHot(writer, MODEL_DAMAGE_TYPES.length, damageIndex(skill.damage.type));
   blank(writer, RL.spareSlot);
 }
 
