@@ -151,7 +151,7 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     const input: HTMLInputElement = radio(label, 'creator-frame', option.value);
     el('span', 'creator-frame-name', label).textContent = t(option.label);
     input.addEventListener('change', (): void => {
-      if (input.checked && draft !== null && option.value !== draft.frame) setDraft({ ...draft, frame: option.value }, true);
+      if (input.checked && draft !== null && option.value !== draft.frame) setDraft({ frame: option.value, appearance: { ...draft.appearance, hairStyle: 0 } }, true);
     });
     return [option.value, input];
   }));
@@ -188,9 +188,6 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     const usesImportedModel: boolean = current.frame === 'woman';
     mageLooks.hidden = !usesImportedModel;
     setText(mageStyle, t(mageLook(current.appearance.mageLook).label), mageStyle.textContent !== '');
-    proportions.hidden = usesImportedModel;
-    styles.hidden = usesImportedModel;
-    for (const group of swatches) group.fieldset.hidden = usesImportedModel;
     const shape: BodyProportions = bodyProportions(current.appearance);
     for (const { part, input, value } of proportionFields) {
       const size: number = shape[part];

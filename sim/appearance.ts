@@ -50,7 +50,11 @@ export const CREATOR_HAIR: Readonly<Record<CreatorFrame, readonly CreatorStyle[]
     { id: 'hair_man_low_tie', label: key('Low Tie') },
     { id: 'hair_man_long', label: key('Long Sweep') },
   ],
-  woman: [],
+  woman: [
+    { id: 'long', label: key('Long') },
+    { id: 'MageHairSwept', label: key('Swept') },
+    { id: 'MageHairCollar', label: key('Collar') },
+  ],
 };
 
 export const CREATOR_BEARD: readonly CreatorStyle[] = [

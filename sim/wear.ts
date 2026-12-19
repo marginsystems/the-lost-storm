@@ -107,7 +107,7 @@ export function heroBase(content: Content, rig: string, appearance?: HeroAppeara
   if (appearance === undefined) return base;
   const frame: string = frameOf(content, rig);
   if (!plainHero(frame)) return base;
-  const hair: string | undefined = CREATOR_HAIR[frame][appearance.hairStyle - 1]?.id;
+  const hair: string | undefined = frame === 'man' ? CREATOR_HAIR.man[appearance.hairStyle - 1]?.id : undefined;
   const beard: string | undefined = frame === 'man' ? CREATOR_BEARD[(appearance.beardStyle ?? 0) - 1]?.id : undefined;
   const styled: readonly string[] = hair === undefined ? base : [...base, hair];
   return beard === undefined ? styled : [...styled, beard];

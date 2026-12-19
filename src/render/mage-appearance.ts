@@ -1,6 +1,7 @@
 import type { IUniform, Object3D } from 'three';
 import { Color, Mesh, MeshStandardMaterial } from 'three';
-import type { HeroAppearance } from '../../sim/appearance.ts';
+import { EYE_SWATCHES, HAIR_SWATCHES } from './hero-appearance.ts';
+import { CREATOR_HAIR, type HeroAppearance } from '../../sim/appearance.ts';
 import { mageLook, type MageLookId } from '../../sim/mage-looks.ts';
 
 type MageHair = 'MageHairSwept' | 'MageHairCollar';
@@ -59,6 +60,19 @@ export const MAGE_HAIR_SHEEN: string = [
   '  reflectedLight.directSpecular += sheenColor * hairHalo * sceneLit * mix( 0.55, 1.15, strandBias ) * frontFace;',
   '}',
 ].join('\n');
+const ROOT_VARYING: string = 'varying vec3 vHairRest;';
+const ROOT_BLEND: string = [
+  MAP,
+  '#ifdef USE_MAP',
+  '  float rear = smoothstep(0.060, 0.099, -vHairRest.z);',
+  '  float join = rear * smoothstep(1.30, 1.395, vHairRest.y) * (1.0 - smoothstep(1.426, 1.508, vHairRest.y));',
+  '  float sweep = vHairRest.x * 14.0 + 0.06 * sin(32.0 * vHairRest.y + 12.0 * vHairRest.x);',
+  '  vec2 flow = vec2(0.395 + 0.03 * abs(fract(sweep + 0.26) * 2.0 - 1.0), 0.21 + (1.42 - vHairRest.y) * 0.74);',
+  '  vec3 strand = texture2D(map, flow).rgb;',
+  '  diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * strand, join);',
+  '  sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, strand, join);',
+  '#endif',
+].join('\n');
 const SHADER_HEADER: string = [
   'uniform float uMageDyed;',
   'uniform vec3 uMageHairShade;',
@@ -66,6 +80,7 @@ const SHADER_HEADER: string = [
   'uniform vec3 uMageClothShade;',
   'uniform vec3 uMageClothLight;',
   'uniform vec3 uMageTrim;',
+  'uniform vec3 uMageIris;',
 ].join('\n');
 
 const DYE_BODY: ReadonlyMap<string, string> = new Map<string, string>([
@@ -84,7 +99,7 @@ const DYE_BODY: ReadonlyMap<string, string> = new Map<string, string>([
   ].join('\n')],
   ['eyes', [
     '    float iris = smoothstep(0.025, 0.17, source.r - max(source.g, source.b));',
-    '    vec3 eyeDye = uMageTrim * mix(0.32, 0.90, sqrt(lightness));',
+    '    vec3 eyeDye = uMageIris * mix(0.32, 0.90, sqrt(lightness));',
     '    diffuseColor.rgb = mix(diffuseColor.rgb, eyeDye, iris * 0.86);',
   ].join('\n')],
 ]);
@@ -109,7 +124,10 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
   const clothShade: IUniform<Color> = { value: new Color() };
   const clothLight: IUniform<Color> = { value: new Color() };
   const trim: IUniform<Color> = { value: new Color() };
-  const uniforms = { uMageDyed: enabled, uMageHairShade: hairShade, uMageHairLight: hairLight, uMageClothShade: clothShade, uMageClothLight: clothLight, uMageTrim: trim };
+  const hairEnabled: IUniform<number> = { value: 0 };
+  const eyesEnabled: IUniform<number> = { value: 0 };
+  const iris: IUniform<Color> = { value: new Color() };
+  const uniforms = { uMageIris: iris, uMageHairShade: hairShade, uMageHairLight: hairLight, uMageClothShade: clothShade, uMageClothLight: clothLight, uMageTrim: trim };
   const morphs: MorphControl[] = [];
   const helmMorphs: { readonly influences: number[]; readonly index: number }[] = [];
   const dyed: WeakSet<MeshStandardMaterial> = new WeakSet();
@@ -124,12 +142,16 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
     const isHair: boolean = entry.name === 'hair';
     entry.onBeforeCompile = (shader, renderer): void => {
       compile(shader, renderer);
-      Object.assign(shader.uniforms, uniforms);
+      Object.assign(shader.uniforms, uniforms, { uMageDyed: isHair ? hairEnabled : entry.name === 'eyes' ? eyesEnabled : enabled });
       shader.fragmentShader = shader.fragmentShader
         .replace('void main() {', `${SHADER_HEADER}\nvoid main() {`)
         .replace(MAP, body);
       if (isHair) {
-        shader.fragmentShader = shader.fragmentShader.replace(LIGHTS_END, MAGE_HAIR_SHEEN);
+        shader.vertexShader = ROOT_VARYING + '\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHairRest = position;');
+        shader.fragmentShader = ROOT_VARYING + '\n' + shader.fragmentShader
+          .replace(MAP, ROOT_BLEND)
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifdef USE_MAP\nnormal = normalize(mix(normal, nonPerturbedNormal, join));\n#endif')
+          .replace(LIGHTS_END, MAGE_HAIR_SHEEN);
       }
     };
     entry.customProgramCacheKey = (): string => `${key}-mage-${entry.name}`;
@@ -177,7 +199,18 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
       clothLight.value.set(highCloth);
       trim.value.set(trimColor);
     }
-    activeHair = design?.hair ?? null;
+    const hairColor: string | undefined = next !== undefined && next.hairColor > 0 ? HAIR_SWATCHES[next.hairColor]?.color : undefined;
+    const eyeColor: string | undefined = next !== undefined && next.eyeColor > 0 ? EYE_SWATCHES[next.eyeColor]?.color : undefined;
+    hairEnabled.value = hairColor === undefined ? enabled.value : 1;
+    eyesEnabled.value = eyeColor === undefined ? enabled.value : 1;
+    if (hairColor !== undefined) {
+      hairShade.value.set(hairColor).multiplyScalar(0.16);
+      hairLight.value.set(hairColor).multiplyScalar(1.85);
+    }
+    if (eyeColor !== undefined) iris.value.set(eyeColor).multiplyScalar(1.6);
+    else iris.value.copy(trim.value);
+    const style: string | undefined = CREATOR_HAIR.woman[(next?.hairStyle ?? 0) - 1]?.id;
+    activeHair = style === undefined ? design?.hair ?? null : MORPHS.find((name: MageHair): boolean => name === style) ?? null;
     syncHair();
   };
   set(appearance);

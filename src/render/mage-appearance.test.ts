@@ -71,3 +71,20 @@ void test('covering Mage hair falls back to hiding hair when MageHairHelm morph 
 void test('Mage hair sheen GLSL never calls pow on an unclamped negative term', (): void => {
   assert.deepEqual(unsafeGlsl(MAGE_HAIR_SHEEN), []);
 });
+
+void test('mage style overrides follow both sections through Look and helmet changes', (): void => {
+  const { root, hair, crown } = hairModel(true, true);
+  const mage = createMageAppearance(root);
+  mage.set({ ...DEFAULT_APPEARANCE, mageLook: 'frostveil', hairStyle: 2 });
+  assert.deepEqual(hair.morphTargetInfluences, [1, 0, 0]);
+  assert.deepEqual(crown?.morphTargetInfluences, [1, 0]);
+  mage.setHairCovered(true);
+  mage.set({ ...DEFAULT_APPEARANCE, mageLook: 'briarwatch', hairStyle: 3 });
+  assert.deepEqual(hair.morphTargetInfluences, [0, 0, 1]);
+  mage.setHairCovered(false);
+  assert.deepEqual(hair.morphTargetInfluences, [0, 1, 0]);
+  mage.set({ ...DEFAULT_APPEARANCE, mageLook: 'briarwatch', hairStyle: 1 });
+  assert.deepEqual(hair.morphTargetInfluences, [0, 0, 0]);
+  mage.set({ ...DEFAULT_APPEARANCE, mageLook: 'briarwatch' });
+  assert.deepEqual(hair.morphTargetInfluences, [1, 0, 0]);
+});

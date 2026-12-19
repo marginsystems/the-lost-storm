@@ -1,3 +1,4 @@
+import { joinMageHair } from './mage-hair-seam.ts';
 import type { Accessor, Buffer as GltfBuffer, Document, Material, Mesh, Node, Primitive, Skin, Texture } from '@gltf-transform/core';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions';
@@ -184,6 +185,7 @@ async function main(): Promise<void> {
     normalTex.setName('hair_normal').setMimeType('image/webp').setURI('hair_normal.webp').setImage(normalWebp);
     hairMat.setNormalTexture(normalTex).setNormalScale(CONFIG.normalScale);
 
+    joinMageHair(baseDoc);
     applyHairHelmTarget(baseDoc);
 
     baseDoc.createExtension(EXTTextureWebP).setRequired(true);

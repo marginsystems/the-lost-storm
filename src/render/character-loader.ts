@@ -456,7 +456,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       mesh.scale.copy(skinAnchor.scale);
       mesh.bind(skinAnchor.skeleton, skinAnchor.bindMatrix);
       mesh.boundingSphere = skinAnchor.boundingSphere.clone();
-      physique?.attach(mesh);
+      physique?.attach(mesh, wearable.def.id === 'mage_top');
       secondary?.attach(mesh, wearable.def.region, neutralGeometry(mesh));
       (skinAnchor.parent ?? model).add(mesh);
       if (rests !== null) looks.keep(mesh);
