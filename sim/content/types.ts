@@ -1,3 +1,4 @@
+import type { Crest } from './regalia.ts';
 import type { MinionDef, SummonDelivery } from './minion-types.ts';
 import type { MarkerLibrary } from './marker-types.ts';
 import type { MonsterRank, PackRanks } from './rank-types.ts';
@@ -220,6 +221,7 @@ export const BODY_MATERIALS = ['flesh', 'bone', 'hide', 'chitin', 'armour'] as c
 export type BodyMaterial = (typeof BODY_MATERIALS)[number];
 
 export interface MonsterDef {
+  readonly crest?: { readonly form: Crest; readonly gem: string; readonly metal: string };
   readonly id: string;
   readonly name: string;
   readonly rig: string;

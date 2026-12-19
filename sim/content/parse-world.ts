@@ -1,3 +1,4 @@
+import { VAULTS } from './regalia.ts';
 import type { Fields } from './read.ts';
 import type { RecoveryDef } from './combat-types.ts';
 import type { PropWind } from './zone-types.ts';
@@ -83,7 +84,13 @@ function placedProps(value: unknown, where: string): readonly ZoneProp[] {
     const target: ZoneProp[] = source['rim'] !== undefined && flag(source, 'rim', path) ? rim : placed;
     target.push(zoneProp(source, path));
   }
-  return placed.concat(rim);
+  const props: ZoneProp[] = placed.concat(rim);
+  for (const p of props) {
+    const seal: string | undefined = p.vault?.seal;
+    if (seal === undefined) continue;
+    if (p.discovery?.flag === seal || !props.some((source: ZoneProp): boolean => source.vault === undefined && source.discovery?.flag === seal)) throw new ContentError(where, 'a vault needs a separate seal discovery and reward flag');
+  }
+  return props;
 }
 
 function zoneProp(value: unknown, where: string): ZoneProp {
@@ -93,7 +100,10 @@ function zoneProp(value: unknown, where: string): ZoneProp {
   if (wind !== undefined && when.length > 0) throw new ContentError(`${where}.wind`, 'wind effects require a permanently placed prop');
   const clue: Fields | null = source['discovery'] === undefined ? null : fields(source['discovery'], where + '.discovery');
   const discovery = clue === null ? undefined : { flag: text(clue, 'flag', where), note: text(clue, 'note', where), ...(clue['relic'] === undefined ? {} : { relic: text(clue, 'relic', where) }) };
-  return { ...(discovery === undefined ? {} : { discovery }), prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), y: numeric(source, 'y', where), rotationDegrees: numeric(source, 'rotationDegrees', where), when, ...(wind === undefined ? {} : { wind }) };
+  const lock: Fields | null = source['vault'] === undefined ? null : fields(source['vault'], where + '.vault');
+  const vault = lock === null ? undefined : { form: choice(lock, 'form', VAULTS, where), seal: text(lock, 'seal', where) };
+  if (vault !== undefined && (discovery === undefined || !when.some((c): boolean => c.type === 'flag' && c.flag === vault.seal && !c.not && c.is === 'yes'))) throw new ContentError(where, 'a vault must reveal a discovery on its seal flag');
+  return { ...(vault === undefined ? {} : { vault }), ...(discovery === undefined ? {} : { discovery }), prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), y: numeric(source, 'y', where), rotationDegrees: numeric(source, 'rotationDegrees', where), when, ...(wind === undefined ? {} : { wind }) };
 }
 
 function propWind(value: unknown, where: string): PropWind | undefined {

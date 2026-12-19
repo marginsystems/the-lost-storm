@@ -1,3 +1,4 @@
+import { crowned } from './boss-crest.ts';
 import { standHeight } from '../../sim/nav/climb.ts';
 import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
 import type { AnimationClip, Box3, Object3D, Scene } from 'three';
@@ -247,9 +248,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     view.rig.setOpacity(ACTORS.echoOpacity);
     if (echo !== null) view.setShadowOpacity(ACTORS.echoOpacity);
     view.prime();
-    return view;
+    return echo === null && def.crest !== undefined ? crowned(view, def.crest, def.scale) : view;
   };
-
   const monsterView = (def: MonsterDef, facing: number, echo: EchoLook | null, partial: boolean): ActorView | null => {
     if (partial) return makeMonsterView(def, facing, echo, true);
     const pooled: ActorView | undefined = echo === null ? pool.get(monsterKey(def))?.pop() : undefined;
@@ -473,7 +473,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         draw(entry.view, monster.pos.x, floor, monster.pos.z);
         if (monster.alive) guard.keep(monster.id, entry.view.rig.root, scene, monster.def.id);
         const pose: ActorPose = monster.yielded ? stillPose(monster) : poseOf(monster, unisonOf(current, monster) === null ? null : current.time);
-        const placed: SyncOptions = { rise: entry.echo === null ? turning : 1, floor, turnRate: ACTOR.turnRate, seen: seen(entry.view, monster.pos.x, floor, monster.pos.z), sink: entry.view.rig.def.lift > 0 ? 0 : sinkOf(current, monster, entry.view.height, dt) };
+        const placed: SyncOptions = { reducePhysiqueMotion: motion.reduced, rise: entry.echo === null ? turning : 1, floor, turnRate: ACTOR.turnRate, seen: seen(entry.view, monster.pos.x, floor, monster.pos.z), sink: entry.view.rig.def.lift > 0 ? 0 : sinkOf(current, monster, entry.view.height, dt) };
         const held: number = dt * strikes.rate(monster.id);
         entry.view.sync(held, pose, placed);
         if (entry.swap !== null) {

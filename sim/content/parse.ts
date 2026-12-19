@@ -1,3 +1,4 @@
+import { CRESTS } from './regalia.ts';
 import { dressing, prop } from './parse-props.ts';
 import { markerLibrary } from './parse-markers.ts';
 import { markerProblems } from './markers.ts';
@@ -171,6 +172,7 @@ function monster(value: unknown, where: string): MonsterDef {
   return {
     id: text(source, 'id', where),
     name: text(source, 'name', where),
+    ...(source['crest'] === undefined ? {} : { crest: { form: choice(source, 'crest', CRESTS, where), gem: colour(source, 'gem', where), metal: colour(source, 'metal', where) } }),
     rig: text(source, 'rig', where),
     bodyMaterial: source['bodyMaterial'] === undefined ? 'flesh' : choice(source, 'bodyMaterial', BODY_MATERIALS, where),
     scale: numeric(source, 'scale', where),

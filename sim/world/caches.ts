@@ -1,3 +1,4 @@
+import { openVault } from './vault.ts';
 import type { PropCache, PropDef, ZonePack, ZoneProp } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
@@ -65,6 +66,7 @@ export function openCache(world: World, cache: Cache): void {
       }
       writeFlags(world, { [discovery.flag]: 'yes' }, hero);
     }
+    openVault(world, discovery.flag);
   }
   if (discovery?.relic === undefined && world.rng.chance(cache.cache.itemChance)) {
     const item: ItemInstance | null = rollDrop(world, level, null, { kind: 'cache', prop: cache.def.id, zone: world.zone.id });

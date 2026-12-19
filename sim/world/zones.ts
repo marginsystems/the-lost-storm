@@ -141,7 +141,7 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   world.ground = [];
   world.surgeTimer = null;
   world.zone = zone;
-  world.grid = zoneGrid(world.content, zone);
+  world.grid = zoneGrid(world.content, zone, world.player.flags);
   for (const hero of partyMembers(world)) hero.respawn = respawn;
   settleRunZone(world, keepRun);
   world.shift = { x: 0, z: 0 };

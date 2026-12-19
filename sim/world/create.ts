@@ -183,7 +183,7 @@ export function createWorld(content: Content, options: WorldOptions): World {
   const world: World = {
     content,
     zone,
-    grid: zoneGrid(content, zone),
+    grid: zoneGrid(content, zone, player.flags),
     rng: createRng(options.seed),
     time: 0,
     player,

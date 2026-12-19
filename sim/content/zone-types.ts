@@ -1,3 +1,4 @@
+import type { Vault } from './regalia.ts';
 import type { ZoneTerrain } from './terrain-types.ts';
 import type { ZoneBarrier } from './barrier-types.ts';
 import type { ZoneScatter } from './scatter-types.ts';
@@ -26,6 +27,7 @@ export interface AwningWind {
 export type PropWind = { readonly form: 'smoke' } | AwningWind;
 
 export interface ZoneProp {
+  readonly vault?: { readonly form: Vault; readonly seal: string };
   readonly discovery?: { readonly flag: string; readonly note: string; readonly relic?: string };
   readonly prop: string;
   readonly x: number;

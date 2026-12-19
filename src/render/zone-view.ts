@@ -1,3 +1,4 @@
+import { createVaults } from './seal-vaults.ts';
 import { streetWalls } from './street-walls.ts';
 import { requestLandscape } from './landscape.ts';
 import { horizonHeight, horizons, type Horizon } from './horizons.ts';
@@ -332,6 +333,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   };
 
   useTerrain(zone, content.props);
+  const vaults = createVaults(zone, group);
   const verges = createVerges(zone, quality === 'mobile');
   for (const patch of verges?.patches ?? []) {
     group.add(patch.mesh);
@@ -554,6 +556,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     dispose(): void {
       live = false;
       endLandscape();
+      vaults.dispose();
       zoneBounce.dispose();
       zoneLight.dispose();
       resetCutaway(cutaway);
@@ -580,6 +583,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       smoke?.dispose();
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
+      vaults.update(world.player.flags, dt);
       zoneBounce.update(time);
       zoneLight.update(time);
       verges?.update(time);
