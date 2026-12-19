@@ -15,6 +15,7 @@ export const BODY_WALK = {
     { from: 'keepers_gate', exit: 'under' },
   ],
   arriveWithinMs: 30000,
+  askAgainMs: 1000,
   looks: [2500, 9000],
   pollMs: 250,
   near: 0.8,
@@ -119,11 +120,12 @@ async function looksIn(deps: WalkDeps, into: BodyLook[], from: number = 0, waite
   await looksIn(deps, into, from + 1, at);
 }
 
-async function arrive(deps: WalkDeps, zone: string, waited: number = 0): Promise<boolean> {
-  if (deps.world.zone.id === zone) return true;
+async function arrive(deps: WalkDeps, exit: ZoneExit, waited: number = 0): Promise<boolean> {
+  if (deps.world.zone.id === exit.to) return true;
   if (waited >= BODY_WALK.arriveWithinMs) return false;
+  if (waited % BODY_WALK.askAgainMs === 0) deps.send({ type: 'travel', exit: exit.id });
   await rest(deps, BODY_WALK.pollMs);
-  return arrive(deps, zone, waited + BODY_WALK.pollMs);
+  return arrive(deps, exit, waited + BODY_WALK.pollMs);
 }
 
 async function walkFrom(deps: WalkDeps, steps: readonly WalkStep[], looks: BodyLook[]): Promise<string | null> {
@@ -136,8 +138,7 @@ async function walkFrom(deps: WalkDeps, steps: readonly WalkStep[], looks: BodyL
   world.player.life = world.player.maxLife;
   world.player.pos.x = step.exit.x;
   world.player.pos.z = step.exit.z;
-  deps.send({ type: 'travel', exit: step.exit.id });
-  if (!(await arrive(deps, step.exit.to))) return `travel through ${step.exit.id} never reached ${step.exit.to}`;
+  if (!(await arrive(deps, step.exit))) return `travel through ${step.exit.id} never reached ${step.exit.to}`;
   await looksIn(deps, looks);
   return walkFrom(deps, later, looks);
 }
