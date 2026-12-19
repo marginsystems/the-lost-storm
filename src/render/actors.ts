@@ -1,8 +1,7 @@
 import { crowned } from './boss-crest.ts';
 import { standHeight } from '../../sim/nav/climb.ts';
 import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
-import type { AnimationClip, Box3, Object3D, Scene } from 'three';
-import { Color } from 'three';
+import { Color, type AnimationClip, type Box3, type Object3D, type Scene } from 'three';
 import type { Content, EmpowerLook, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
 import { browserPacer, PACED_WORK, workPaced, type CostLimit, type FramePacer } from './paced-work.ts';
 import { HERO, heroOf, heroRig } from '../../sim/hero.ts';
@@ -19,20 +18,15 @@ import { dressRig, heroClothesReady, holdEquipped } from './hero-gear.ts';
 import { createGhostUniforms, type GhostUniforms } from './ghost-material.ts';
 import { echoFade, momentOfEcho } from '../../sim/world/moments.ts';
 import { unisonOf } from '../../sim/world/unison.ts';
-import type { HeroPush } from '../../sim/world/hero-push.ts';
-import { HERO_PUSH, pushOnHero, reelAnimation } from '../../sim/world/hero-push.ts';
+import { HERO_PUSH, pushOnHero, reelAnimation, type HeroPush } from '../../sim/world/hero-push.ts';
 import type { ParticleSystem } from './particles.ts';
-import type { SpinPose, SpinView } from './spin-view.ts';
-import { createSpinView } from './spin-view.ts';
+import { createSpinView, type SpinPose, type SpinView } from './spin-view.ts';
 import { spinStyleFrom } from './spin-style.ts';
 import { watchMotion, type MotionWatch } from './effect-kit.ts';
-import type { ActorGuard } from './actor-guard.ts';
-import { createActorGuard, readyToInspect, setOffView } from './actor-guard.ts';
+import { createActorGuard, readyToInspect, setOffView, type ActorGuard } from './actor-guard.ts';
 import { warnInConsole } from '../backend/console-log.ts';
-import type { BodyChoice } from './body-choice.ts';
-import { bodyArrived, chooseBody } from './body-choice.ts';
-import type { ShadeMotion } from './shadow-shade.ts';
-import { shadowOf, stepShade, veilOf } from './shadow-shade.ts';
+import { bodyArrived, chooseBody, type BodyChoice } from './body-choice.ts';
+import { shadowOf, stepShade, veilOf, type ShadeMotion } from './shadow-shade.ts';
 import { SOAK_COLOR, SOAK_LOOK, soakDried, soakedFor, stepSoak, type Soaking } from './soak-look.ts';
 import { stepWade, waded, wadeDepth, type Wading } from './wade-look.ts';
 import { wadeOf } from '../../sim/world/wade.ts';
@@ -45,15 +39,12 @@ import { startSwap, stepSwap, type BodySwap, type SwapMix } from './body-swap.ts
 import { crustBody } from './body-crust.ts';
 import { createMonsterAccents, restAccent } from './monster-accent.ts';
 import { sharesLook } from './rest-looks.ts';
-import type { ZoneBody } from './zone-bodies.ts';
-import { monsterKey, zoneBodies } from './zone-bodies.ts';
-import type { StrikeHolds } from './strike-holds.ts';
-import { strikeHolds } from './strike-holds.ts';
+import { monsterKey, zoneBodies, type ZoneBody } from './zone-bodies.ts';
+import { strikeHolds, type StrikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
 import { easedFade } from './eased-fade.ts';
 import { createBodyRemains, type BodyRemains } from './body-remains.ts';
-import type { NpcEntry } from './npc-view.ts';
-import { createNpcEntry, refreshNpcPose } from './npc-view.ts';
+import { createNpcEntry, refreshNpcPose, type NpcEntry } from './npc-view.ts';
 import { createMinionViews, type MinionViews } from './minion-views.ts';
 
 export const ACTORS = {
@@ -262,6 +253,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const keep = (def: MonsterDef, view: ActorView): void => {
     view.detach();
     restAccent(view.rig, HIT_WHITE);
+    view.rig.setShade(HIT_WHITE, 0, false, 0);
     const kept: ActorView[] = pool.get(monsterKey(def)) ?? [];
     if (kept.length >= Math.max(ACTORS.pooledPerKind, bodies.get(monsterKey(def))?.spares ?? 0)) {
       view.dispose();
@@ -598,6 +590,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           case 'monster_remove': {
             const entry: MonsterEntry | undefined = monsters.get(event.monsterId);
             guard.forget(event.monsterId);
+            soaks.delete(event.monsterId);
+            wades.delete(event.monsterId);
+            countShades.delete(event.monsterId);
             strikes.forget(event.monsterId);
             if (entry !== undefined) {
               if (remains.lay(entry, entry.view, event.monsterId, entry.echo === null && entry.swap === null, events)) monsters.delete(event.monsterId);
@@ -613,6 +608,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             sparesDue = null;
             spin.clear();
             strikes.clear();
+            soaks.clear();
+            wades.clear();
+            countShades.clear();
             for (const entry of monsters.values()) retire(entry);
             monsters.clear();
             for (const echo of leaving.splice(0, leaving.length)) retire(echo.entry);

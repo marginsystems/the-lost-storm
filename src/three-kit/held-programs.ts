@@ -1,4 +1,5 @@
 export interface HeldProgram {
+  readonly cacheKey: string;
   usedTimes: number;
 }
 
@@ -11,6 +12,7 @@ interface Seen {
   readonly tail: HeldProgram | undefined;
 }
 
+const CUSTOM_SHADER_KEY: RegExp = /^\d+,\d+,/;
 const held: WeakSet<HeldProgram> = new WeakSet<HeldProgram>();
 const seen: WeakMap<ProgramOwner, Seen> = new WeakMap<ProgramOwner, Seen>();
 
@@ -22,7 +24,7 @@ export function holdPrograms(owner: ProgramOwner): number {
   seen.set(owner, { length: programs.length, tail });
   let added: number = 0;
   for (const program of programs) {
-    if (held.has(program)) continue;
+    if (held.has(program) || CUSTOM_SHADER_KEY.test(program.cacheKey)) continue;
     held.add(program);
     program.usedTimes += 1;
     added += 1;
