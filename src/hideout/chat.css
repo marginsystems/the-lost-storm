@@ -460,7 +460,7 @@
 .chat-language > .dropdown-button { max-width: 33%; }
 .chat-language > button { white-space: nowrap; }
 .chat-language > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-language :is(button, select):hover, .chat-translate:hover { border-color: #e8c58a; }
+.chat-language :is(button, select):hover { border-color: #e8c58a; }
 .chat-language .sending { color: #b3ffcd; border-color: #7bb792; }
 
 .chat-language-menu {
@@ -519,7 +519,7 @@
 .hideout-chat.minimized:not(.ph-chat-dock > *) > :is(.chat-language, .chat-caption),
 .ph-chat-dock > .hideout-chat:not(.unfolded) > :is(.chat-language, .chat-caption) { display: none; }
 .chat-caption { display: block; overflow-wrap: anywhere; }
-.chat-translate { font-size: 12px; min-height: 20px; background: #111822b3; margin-left: 5px; padding: 0 5px; }
+.chat-translate { font-size: 12px; min-height: 20px; background: transparent; border: 0; margin-left: 2px; padding: 0 3px; }
 .chat-translate:is(:hover, :focus-visible) { background: #322d25; }
 .chat-translated:not(:empty) { display: block; color: #b6e2ea; overflow-wrap: anywhere; }
 .language-list { font: 13px var(--sans, sans-serif); color: #eee1c8; z-index: 200; }

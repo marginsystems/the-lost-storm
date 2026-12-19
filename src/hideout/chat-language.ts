@@ -226,7 +226,7 @@ export function chatLanguage(panel: HTMLElement, field: HTMLInputElement): ChatL
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'chat-translate';
-    button.textContent = t('Translate');
+    button.textContent = '🌐';
     button.setAttribute('aria-label', t('Translate'));
     const translated = document.createElement('span');
     translated.className = 'chat-translated';
