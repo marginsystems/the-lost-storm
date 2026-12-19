@@ -15,6 +15,8 @@ export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
   { href: '/play/', label: 'Play' },
   { href: '/guide/', label: 'Guide', matchPrefix: '/guide/' },
   { href: '/story/', label: 'Story', matchPrefix: '/story/' },
+  { href: '/armory/', label: 'Armory', matchPrefix: '/armory/' },
+  { href: '/auction/', label: 'Auction', matchPrefix: '/auction/' },
   { href: '/heroes/', label: 'Heroes', matchPrefix: '/heroes/' },
   { href: '/forums/', label: 'Forums', matchPrefix: '/forums/' },
   { href: '/changelog/', label: 'Updates', matchPrefix: '/changelog/' },

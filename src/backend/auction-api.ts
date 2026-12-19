@@ -189,12 +189,18 @@ function readListings(content: Content, value: unknown): Listing[] | null {
 }
 
 export function readListingPage(content: Content, value: unknown): ListingPage | null {
+  const result: ListingPage | null = readMarketPage(content, value);
+  if (result === null) return null;
+  return { ...result, listings: result.listings.filter((listing: Listing): boolean => listing.yours || forHero(content, listing.item.base)) };
+}
+
+export function readMarketPage(content: Content, value: unknown): ListingPage | null {
   if (!isFields(value)) return null;
   const listings: Listing[] | null = readListings(content, value['listings']);
   const page: number | null = wholeOf(value, 'page', 1);
   const more: unknown = value['more'];
   if (listings === null || page === null || typeof more !== 'boolean') return null;
-  return { listings: listings.filter((listing: Listing): boolean => listing.yours || forHero(content, listing.item.base)), page, more };
+  return { listings, page, more };
 }
 
 export function readRules(value: unknown): AuctionRules | null {

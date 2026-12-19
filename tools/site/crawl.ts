@@ -14,7 +14,7 @@ export const SUPPORT_PATH: string = '/support/';
 export const STORY_PATH: string = '/story/';
 
 export function indexedPages(): readonly string[] {
-  return ['/', SITE.playPath, HEROES_PATH, FORUMS_PATH, SUPPORT_PATH, STORY_PATH, CHANGELOG_PATH, ...GUIDE_PAGES.map((page: GuidePage): string => page.href)];
+  return ['/', SITE.playPath, '/armory/', '/auction/', HEROES_PATH, FORUMS_PATH, SUPPORT_PATH, STORY_PATH, CHANGELOG_PATH, ...GUIDE_PAGES.map((page: GuidePage): string => page.href)];
 }
 
 export function sitemapXml(paths: readonly string[] = indexedPages()): string {

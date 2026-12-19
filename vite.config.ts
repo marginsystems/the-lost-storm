@@ -105,6 +105,8 @@ function siteConfig(): UserConfig {
           play: resolve(ROOT, 'play/index.html'),
           changelog: resolve(ROOT, 'changelog/index.html'),
           story: resolve(ROOT, 'story/index.html'),
+          armory: resolve(ROOT, 'armory/index.html'),
+          auction: resolve(ROOT, 'auction/index.html'),
           heroes: resolve(ROOT, 'heroes/index.html'),
           forums: resolve(ROOT, 'forums/index.html'),
           support: resolve(ROOT, 'support/index.html'),

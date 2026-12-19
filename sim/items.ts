@@ -155,7 +155,7 @@ export function itemLines(content: Content, item: ItemInstance): ItemLine[] {
   return lines;
 }
 
-function unlockedAffixes(content: Content, slot: ItemSlot, level: number): AffixDef[] {
+export function unlockedAffixes(content: Content, slot: ItemSlot, level: number): AffixDef[] {
   const best: Map<string, AffixDef> = new Map<string, AffixDef>();
   for (const affix of linesFor(content, slot)) {
     if (affix.minLevel > level) continue;
@@ -164,6 +164,11 @@ function unlockedAffixes(content: Content, slot: ItemSlot, level: number): Affix
     if (prev === undefined || affix.minLevel > prev.minLevel) best.set(id, affix);
   }
   return [...best.values()];
+}
+
+export function affixValue(affix: AffixDef, level: number, strength: number, raw: number): number {
+  const scale: number = (1 + affix.perLevel * (level - 1)) * strength;
+  return roundStat(affix.stat, affix.op, raw * scale);
 }
 
 function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: RarityDef, level: number, strength: number = 1, signature?: ItemStat): RolledAffix[] {
@@ -175,8 +180,7 @@ function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: Rari
     const index: number = forced < 0 ? rng.int(0, pool.length - 1) : forced;
     const affix: AffixDef | undefined = pool[index];
     if (affix === undefined) break;
-    const scale: number = (1 + affix.perLevel * (level - 1)) * strength;
-    rolled.push({ affix: affix.id, value: roundStat(affix.stat, affix.op, rng.range(affix.min, affix.max) * scale) });
+    rolled.push({ affix: affix.id, value: affixValue(affix, level, strength, rng.range(affix.min, affix.max)) });
     for (let at: number = pool.length - 1; at >= 0; at -= 1) {
       if (pool[at]?.stat === affix.stat) pool.splice(at, 1);
     }

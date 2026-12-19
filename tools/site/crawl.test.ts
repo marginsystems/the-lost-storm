@@ -14,7 +14,7 @@ void test('the sitemap lists the home page, the game, the changelog and every gu
   const xml: string = sitemapXml();
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   const urls: readonly string[] = locations(xml);
-  const expected: readonly string[] = [absolute('/'), absolute('/play/'), absolute(HEROES_PATH), absolute(FORUMS_PATH), absolute(SUPPORT_PATH), absolute(STORY_PATH), absolute(CHANGELOG_PATH), ...GUIDE_PAGES.map((page: GuidePage): string => absolute(page.href))];
+  const expected: readonly string[] = [absolute('/'), absolute('/play/'), absolute('/armory/'), absolute('/auction/'), absolute(HEROES_PATH), absolute(FORUMS_PATH), absolute(SUPPORT_PATH), absolute(STORY_PATH), absolute(CHANGELOG_PATH), ...GUIDE_PAGES.map((page: GuidePage): string => absolute(page.href))];
   assert.deepEqual(urls, expected);
   assert.equal(new Set(urls).size, urls.length);
 });

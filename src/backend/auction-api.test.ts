@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { content } from '../../test/backend-support.ts';
 import { must } from '../../test/support.ts';
 import type { FetchFn } from './api.ts';
-import { createAuctionApi, filterQuery, readHistory, readListing, readListingPage, readMyAuction, readPriceSuggestion, readPublicSale, readPublicSales, readRules, readSale } from './auction-api.ts';
+import { createAuctionApi, filterQuery, readHistory, readListing, readListingPage, readMarketPage, readMyAuction, readPriceSuggestion, readPublicSale, readPublicSales, readRules, readSale } from './auction-api.ts';
 import type { AuctionApi, AuctionFilters } from './auction-api.ts';
 
 const SERVER: string = 'http://localhost:8787';
@@ -59,6 +59,7 @@ void test('a listing is read only with its id shape, a ledger roll, a whole pric
 
 void test('a page leaves out other players\' listings of a base the hero never wears and keeps the hero\'s own', (): void => {
   const hood = { ...LISTING, id: 'lst_CCCCCCCCCCCCCCCCCCCCCC', item: { ...ITEM, id: 'itm_CCCCCCCCCCCCCCCCCCCCCC', base: 'wayfarer_hood', rarity: 'common' } };
+  assert.deepEqual(readMarketPage(content, { page: 1, listings: [hood, null], more: false })?.listings, [hood]);
   const mine = { ...hood, id: 'lst_DDDDDDDDDDDDDDDDDDDDDD', yours: true };
   assert.deepEqual(readListing(content, hood), hood);
   assert.deepEqual(readListingPage(content, { listings: [LISTING, hood, mine], page: 1, more: false }), { listings: [LISTING, mine], page: 1, more: false });

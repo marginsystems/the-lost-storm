@@ -1,0 +1,103 @@
+@import "../tokens.css";
+@import "../page-transition.css";
+@import "../site/header.css";
+
+@font-face {
+  font-family: "Cinzel";
+  font-style: normal;
+  font-weight: 700;
+  font-display: optional;
+  src: url("@fontsource/cinzel/files/cinzel-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Alegreya Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: optional;
+  src: url("@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Alegreya Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: optional;
+  src: url("@fontsource/alegreya-sans/files/alegreya-sans-latin-700-normal.woff2") format("woff2");
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #100f0e;
+  color: #f6efe1;
+  font: 17px/1.4 "Alegreya Sans", system-ui, sans-serif;
+}
+.gear {
+  max-width: 1170px;
+  margin: auto;
+  padding: 0 24px 64px;
+}
+.gear header {
+  padding: 94px 0 32px;
+  position: relative;
+}
+.gear header::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc((100% - 100vw) / 2);
+  z-index: -1;
+  background: linear-gradient(0deg, #100f0e, transparent 60%), linear-gradient(90deg, #100f0e 12%, #100f0e44), url("/landing/hideout-1200.webp") center 46% / cover;
+}
+.gear :is(h1,h2,h3) { margin: 0; line-height: 1.16; font-family: Cinzel, Georgia, serif; }
+.gear h1 { font-size: clamp(34px, 5vw, 58px); }
+.gear h2 { font-size: clamp(23px, 3vw, 32px); }
+.gear h3 { font-size: 20px; margin-top: 22px; }
+.gear p { color: #c8beb2; margin: 8px 0 16px; }
+.gear header p { max-width: 530px; color: #e0d7cc; font-size: 19px; }
+.gear small { display: block; font-size: 14px; color: #b7aa99; }
+.gear :is(b,strong,a) { color: #efc78a; }
+.gear strong { text-transform: uppercase; font-size: 13px; letter-spacing: .09em; }
+.gear b { font-size: 24px; }
+.gear a { display: inline-block; margin-block: 12px; text-underline-offset: 4px; }
+.gear :is(button,input) {
+  font: inherit;
+  color: inherit;
+  background: #201d1a;
+  border: 1px solid #463d33;
+  border-radius: 6px;
+  padding: 7px 13px;
+  accent-color: #efc78a;
+}
+.gear button { cursor: pointer; transition: background var(--spring-snappy-ms) var(--spring-snappy); }
+.gear button:is(:hover,[aria-pressed=true]) { background: #382e21; border-color: #bc9057; color: #ffda9e; }
+.gear input[type=search] { width: min(100%, 390px); margin-bottom: 12px; }
+.gear input[inputmode=numeric] { width: 110px; }
+.gear label, .filters, .identity, .catalog button { display: flex; align-items: center; gap: 12px; }
+.gear label { color: #ebce9e; }
+.gear input[type=range] { flex: 1; min-width: 60px; padding: 0; }
+.filters { gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
+.split { display: grid; grid-template-columns: minmax(0, 35fr) minmax(0, 65fr); gap: 20px; margin: 14px 0; }
+.catalog { position: relative; overflow: auto; max-height: 76vh; scrollbar-color: #725739 transparent; }
+.catalog button { width: 100%; text-align: left; padding: 12px; margin-bottom: 6px; font-weight: 700; }
+.catalog small { font-weight: 400; }
+.glyph { display: grid; place-items: center; background: #15120f; color: #dfb77c; border: 1px solid #59462f; border-radius: 5px; width: 44px; height: 44px; flex: none; }
+.glyph svg { width: 72%; height: 72%; }
+.identity { margin-top: 20px; }
+.identity .glyph { width: 68px; height: 68px; }
+.gear article { background: linear-gradient(130deg,#27221c,#191714 58%); border: 1px solid #514432; border-radius: 9px; padding: clamp(15px, 3vw, 32px); overflow-wrap: anywhere; }
+.gear .stats { color: #e7ddce; font-size: 19px; }
+.gear .power { color: #ffbd78; border-left: 2px solid; padding-left: 14px; }
+.gear table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.gear :is(td,th) { padding: 8px 3px; border-bottom: 1px solid #40362b; text-align: right; }
+.gear th { font-size: 14px; color: #bfb3a2; }
+.gear :is(td,th):first-child { text-align: left; }
+.gear td:nth-last-child(3):not(:first-child), .gear td:nth-last-child(3):not(:first-child) small { color: #ffcf87; }
+@media (max-width: 760px) {
+  .gear { padding-inline: 14px; font-size: 16px; }
+  .gear header { padding: 78px 0 16px; }
+  .gear button { padding: 7px 9px; }
+  .split { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .catalog { max-height: 200px; }
+  .identity .glyph { width: 50px; height: 50px; }
+}

@@ -47,6 +47,8 @@ function crawledPages(): readonly CrawledPage[] {
   return [
     { path: '/', html: fillHome(readFileSync('index.html', 'utf8')) },
     { path: '/play/', html: readFileSync('play/index.html', 'utf8') },
+    { path: '/armory/', html: readFileSync('armory/index.html', 'utf8') },
+    { path: '/auction/', html: readFileSync('auction/index.html', 'utf8') },
     { path: '/heroes/', html: readFileSync('heroes/index.html', 'utf8') },
     { path: '/forums/', html: readFileSync('forums/index.html', 'utf8') },
     { path: '/support/', html: readFileSync('support/index.html', 'utf8') },
