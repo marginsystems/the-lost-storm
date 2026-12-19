@@ -57,13 +57,14 @@ function field(value: unknown, key: string | number): unknown {
   return typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined;
 }
 
-export function readHeard(event: unknown): readonly Heard[] {
+export function readHeard(event: unknown, mode: 'draft' | 'captions' = 'draft'): readonly Heard[] {
   const results: unknown = field(event, 'results');
   const length: unknown = field(results, 'length');
   if (typeof length !== 'number' || !Number.isSafeInteger(length) || length < 0) return [];
   const heard: Heard[] = [];
   let chars: number = 0;
-  for (let index: number = 0; index < Math.min(length, RECOGNITION.maxResults) && chars <= LIVE_LIMITS.sayChars; index += 1) {
+  for (let index: number = 0; index < Math.min(length, RECOGNITION.maxResults); index += 1) {
+    if (mode === 'draft' && chars > LIVE_LIMITS.sayChars) break;
     const result: unknown = field(results, index);
     const transcript: unknown = field(field(result, 0), 'transcript');
     if (typeof transcript !== 'string') continue;
@@ -73,7 +74,7 @@ export function readHeard(event: unknown): readonly Heard[] {
   return heard;
 }
 
-export function browserRecognition(global: object): RecognitionMaker {
+export function browserRecognition(global: object, mode: 'draft' | 'captions' = 'draft'): RecognitionMaker {
   return (lang: string, handlers: RecognitionHandlers): Recognition | null => {
     const made: object | null = recognitionClass(global);
     if (made === null || typeof made !== 'function') return null;
@@ -92,7 +93,7 @@ export function browserRecognition(global: object): RecognitionMaker {
     Reflect.set(raw, 'interimResults', true);
     Reflect.set(raw, 'continuous', true);
     Reflect.set(raw, 'maxAlternatives', 1);
-    Reflect.set(raw, 'onresult', (event: unknown): void => handlers.heard(readHeard(event)));
+    Reflect.set(raw, 'onresult', (event: unknown): void => handlers.heard(readHeard(event, mode)));
     Reflect.set(raw, 'onerror', (event: unknown): void => handlers.fault(faultOf(field(event, 'error'))));
     Reflect.set(raw, 'onend', (): void => handlers.ended());
     return {

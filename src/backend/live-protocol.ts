@@ -129,8 +129,13 @@ export interface FriendEvent {
 
 const FRIEND_EVENTS: readonly FriendEventKind[] = ['requested', 'accepted', 'removed'];
 
+export type VoiceChannel = 'party' | 'nearby';
+export type RadioFrame = { readonly type: 'radio'; readonly channel: VoiceChannel; readonly name: string; readonly audio: string }
+  | { readonly type: 'caption'; readonly channel: VoiceChannel; readonly name: string; readonly text: string };
+
 export type ServerFrame =
-  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true; readonly teleport?: true; readonly drops?: true; readonly fx?: true; readonly tradeUnidentified?: true; readonly clientBuild?: string; readonly updateNote?: string }
+  | RadioFrame
+  | { readonly type: 'welcome'; readonly voiceChat?: true; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true; readonly teleport?: true; readonly drops?: true; readonly fx?: true; readonly tradeUnidentified?: true; readonly clientBuild?: string; readonly updateNote?: string }
   | { readonly type: 'update_notice'; readonly inSeconds: number; readonly note: string | null }
   | { readonly type: 'present'; readonly zone: string; readonly you: string; readonly players: readonly LivePlayer[]; readonly chat: readonly ChatLine[] | null }
   | { readonly type: 'said'; readonly line: ChatLine }
@@ -290,12 +295,25 @@ function readFriendEvent(value: unknown): FriendEvent | null {
 
 function readFields(source: Fields): ServerFrame | null {
   switch (source['type']) {
+    case 'radio':
+    case 'caption': {
+      const channel = source['channel'];
+      const name = shortText(source['name'], LIVE_LIMITS.nameChars);
+      if ((channel !== 'party' && channel !== 'nearby') || name === null) return null;
+      if (source['type'] === 'caption') {
+        const text = shortText(source['text'], 240);
+        return text === null ? null : { type: 'caption', channel, name, text };
+      }
+      const audio = source['audio'];
+      return typeof audio === 'string' && /^[A-Za-z0-9+/]{854}==$/.test(audio) ? { type: 'radio', channel, name, audio } : null;
+    }
     case 'welcome': {
       const clientBuild: string | null = readClientBuild(source['clientBuild']);
       const updateNote: string | null = readUpdateNote(source['updateNote']);
       return {
         type: 'welcome',
         roaming: readWelcome(source),
+        ...(source['voiceChat'] === 1 ? { voiceChat: true } : {}),
         trade: source['trade'] === LIVE_TRADE_VERSION,
         party: source['party'] === PARTY_VERSION,
         finder: source['finder'] === FINDER_VERSION,

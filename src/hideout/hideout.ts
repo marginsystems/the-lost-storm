@@ -1,3 +1,5 @@
+import type { AudioControls } from '../audio/settings.ts';
+import { voiceChat } from './voice-chat.ts';
 import { localEmote, type PlayEmote } from './local-emote.ts';
 import { loadedHeroRig } from '../render/character-library.ts';
 import type { Scene } from 'three';
@@ -112,6 +114,7 @@ export interface HideoutParts {
   readonly copySave: () => Promise<boolean>;
   readonly reload: () => void;
   readonly openProfile: ((name: string) => void) | null;
+  readonly controls: AudioControls;
   readonly speak: (audio: ArrayBuffer, heard: SpeechHeard) => Promise<void>;
   readonly headRiseOf: (actorId: number, dt: number) => number;
   readonly effects: Effects;
@@ -348,8 +351,10 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   const voices: VoicesSetting = createVoicesSetting(heroStore);
   const voice: ResidentVoice = createResidentVoice({ serverUrl: server.url, fetch: server.fetch, standsAt, selfName: (): string | null => readHeroName(heroStore), speak: parts.speak, heard: heardVoice, players: { voicesOn: (): boolean => voices.on(), muted: (name: string): boolean => mutes.has(name) } });
   const unvoiced: UnvoicedNotes = createUnvoicedNotes();
+  const radio = server.live.voice ? voiceChat(server.live.voice, parts.controls, chat.language) : null;
   const talkView: TalkView | null = startTalk(chat);
   server.live.subscribe((event: LiveEvent): void => {
+    if (event.type === 'gone') radio?.reset();
     trip.hear(event);
     others.handle(event);
     speech = heard(speech, event);
@@ -422,6 +427,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       chat.frame(playing, world.zone.id === LIVE_ZONE);
       toasts.frame(Date.now());
       drops.frame(dt, world, inHideout);
+      radio?.frame(playing, inParty(party.state()), inLiveHideout);
       talkView?.frame(inHideout && chat.open());
       if (!presenting) {
         menu.frame(false, world.player.pos);
@@ -468,6 +474,7 @@ function startTalk(chat: HideoutChat): TalkView | null {
   const view: { current: TalkView | null } = { current: null };
   const talk: PushToTalk = createPushToTalk({
     make: browserRecognition(window),
+    language: (): string => chat.language.spoken.value(),
     timers: WINDOW_TIMERS,
     changed: (state: TalkState): void => view.current?.changed(state),
     done: (outcome: TalkOutcome): void => {

@@ -1,3 +1,4 @@
+import { chatLanguage, type ChatLanguage } from './chat-language.ts';
 import type { ChatLine } from '../backend/live-protocol.ts';
 import { LIVE_LIMITS } from '../backend/live-protocol.ts';
 import type { TradeItem } from '../player-trade/trade-protocol.ts';
@@ -27,7 +28,7 @@ export const CHAT_VIEW = {
   swapMs: 320,
   addressed: '→',
   systemMark: '✦',
-  stays: '.player-menu',
+  stays: '.player-menu, .language-list',
   chipLabel: key('Open chat'),
   foldLabel: key('Fold chat'),
   minimized: 'minimized',
@@ -70,6 +71,7 @@ export interface ChatViewOptions {
 export interface ChatView {
   readonly partiesSlot: HTMLElement;
   readonly friendsSlot: HTMLElement;
+  readonly language: ChatLanguage;
   readonly talkSlot: HTMLElement;
   show(open: boolean): void;
   render(state: ChatState, backlog?: boolean): void;
@@ -150,6 +152,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   field.placeholder = t(CHAT_VIEW.placeholder);
   field.autocomplete = 'off';
   field.spellcheck = false;
+  const language = chatLanguage(panel, field);
   const talkSlot: HTMLSpanElement = make('span', 'chat-talk-slot', inputRow);
   const chip: HTMLButtonElement = make('button', 'chat-chip', panel);
   chip.type = 'button';
@@ -357,6 +360,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const spoken = (element: HTMLLIElement, inner: HTMLElement, entry: Exclude<ChatEntry, { readonly kind: 'note' }>): HTMLLIElement => {
     const token: string | null = appendLineText(inner, entry.line.text, entry.line.item);
     const invite: string | null = appendInvite(inner, entry.line.text, swapText);
+    language.line(inner, entry.line.text);
     copies.set(element, copyLine(entry, token, invite));
     return element;
   };
@@ -419,13 +423,16 @@ export function createChatView(options: ChatViewOptions): ChatView {
 
   const send = (): void => {
     const result: Submitted = options.submit(field.value);
-    if (result.clear) field.value = '';
+    if (result.clear) {
+      field.value = '';
+      field.dispatchEvent(new Event('input'));
+    }
     if (!result.keepOpen) giveBack();
   };
 
   const stopKeys = (event: KeyboardEvent): void => {
     event.stopPropagation();
-    if (event.type !== 'keydown') return;
+    if (event.type !== 'keydown' || event.isComposing) return;
     if (event.code === CHAT_VIEW.closeKey) {
       event.preventDefault();
       if (typedBeforeSpeech !== null) field.value = typedBeforeSpeech;
@@ -485,6 +492,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   return {
     partiesSlot,
     friendsSlot,
+    language,
     talkSlot,
     show(next: boolean): void {
       if (next === open) return;

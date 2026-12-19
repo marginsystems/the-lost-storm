@@ -1,3 +1,4 @@
+import type { RadioFrame, VoiceChannel } from './live-protocol.ts';
 import type { Clock, Timers } from './backend.ts';
 import { chatRefusal, enterFrame, helloFrame, leaveFrame, LIVE_ZONE, liveUrl, moveFrame, mutesFrame, nextAct, readServerFrame, sameAct, sayable, sayFrame, whisperFrame } from './live-protocol.ts';
 import type { ChatItemRef, ChatLine, ChatRefusal, FriendEvent, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
@@ -26,6 +27,7 @@ export interface SocketHandlers {
 }
 
 export interface LiveSocket {
+  pending?(): number;
   send(text: string): boolean;
   close(): void;
 }
@@ -69,7 +71,15 @@ export interface Stand {
   readonly at?: number;
 }
 
+export interface VoiceLink {
+  ready(channel: VoiceChannel): boolean;
+  listen(listener: (frame: RadioFrame) => void): void;
+  select(channel: VoiceChannel | null): void;
+  transmit(channel: VoiceChannel, payload: { readonly type: 'voice'; readonly audio: string } | { readonly type: 'caption'; readonly text: string }): void;
+}
+
 export interface Live {
+  readonly voice?: VoiceLink;
   update(stand: Stand): void;
   say(text: string, to?: string, item?: ChatItemRef | null): boolean;
   whisper(to: string, text: string, item?: ChatItemRef | null): boolean;
@@ -123,6 +133,8 @@ export function createLive(options: LiveOptions): Live {
   const { clock, timers } = options;
   const listeners: Set<LiveListener> = new Set<LiveListener>();
   let socket: LiveSocket | null = null;
+  let voiceChat: boolean = false;
+  let speaker: ((frame: RadioFrame) => void) | null = null;
   let welcomed: boolean = false;
   let entered: boolean = false;
   let shown: boolean = false;
@@ -178,6 +190,7 @@ export function createLive(options: LiveOptions): Live {
   const drop = (): void => {
     const closing: LiveSocket | null = socket;
     socket = null;
+    voiceChat = false;
     welcomed = false;
     trading = false;
     partying = false;
@@ -207,7 +220,12 @@ export function createLive(options: LiveOptions): Live {
 
   const receive = (frame: ServerFrame): void => {
     switch (frame.type) {
+      case 'radio':
+      case 'caption':
+        if (voiceChat && !muted.some((name: string): boolean => name.toLowerCase() === frame.name.toLowerCase())) speaker?.(frame);
+        return;
       case 'welcome':
+        voiceChat = frame.voiceChat === true;
         welcomed = true;
         trading = frame.trade;
         tradingUnidentified = frame.tradeUnidentified === true;
@@ -396,6 +414,16 @@ export function createLive(options: LiveOptions): Live {
   options.play?.onReplaced(stopForGood);
 
   return {
+    voice: {
+      ready: (channel: VoiceChannel): boolean => voiceChat && (channel === 'party' ? partying : present),
+      listen: (listener: (frame: RadioFrame) => void): void => { speaker = listener; },
+      select: (channel: VoiceChannel | null): void => {
+        if (voiceChat) send(JSON.stringify({ type: 'voice_channel', channel }));
+      },
+      transmit: (channel, payload): void => {
+        if (voiceChat && (socket?.pending?.() ?? 0) < 8192) send(JSON.stringify({ ...payload, channel }));
+      },
+    },
     update(stand: Stand): void {
       if (elsewhere) return;
       const act: LiveAct | undefined = nextAct(here.act, stand.act, stand.actAt, clock());

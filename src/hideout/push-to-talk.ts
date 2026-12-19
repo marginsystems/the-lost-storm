@@ -35,6 +35,7 @@ export type TalkOutcome = { readonly kind: 'heard'; readonly text: string } | { 
 
 export interface PushToTalkOptions {
   readonly make: RecognitionMaker;
+  readonly language?: () => string;
   readonly timers: Timers;
   readonly changed: (state: TalkState) => void;
   readonly done: (outcome: TalkOutcome) => void;
@@ -165,7 +166,7 @@ export function createPushToTalk(options: PushToTalkOptions): PushToTalk {
           finish(outcomeOf(session.results, session.fault));
         },
       };
-      made = options.make(PUSH_TO_TALK.lang, handlers);
+      made = options.make(options.language?.() ?? PUSH_TO_TALK.lang, handlers);
       if (made === null) {
         options.done({ kind: 'failed' });
         return;

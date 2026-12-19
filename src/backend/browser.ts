@@ -96,6 +96,7 @@ function openBrowserSocket(url: string, handlers: SocketHandlers): LiveSocket {
   socket.addEventListener('message', (event: MessageEvent<unknown>): void => handlers.message(event.data));
   socket.addEventListener('close', (event: CloseEvent): void => handlers.closed(event.code));
   return {
+    pending: (): number => socket.bufferedAmount,
     send(text: string): boolean {
       if (socket.readyState !== WebSocket.OPEN) return false;
       socket.send(text);

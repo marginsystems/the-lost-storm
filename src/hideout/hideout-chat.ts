@@ -1,3 +1,4 @@
+import type { ChatLanguage } from './chat-language.ts';
 import type { Content } from '../../sim/content/types.ts';
 import { isUnidentified } from '../../sim/identify.ts';
 import { itemName } from '../../sim/items.ts';
@@ -44,6 +45,7 @@ export interface HideoutChat {
   mutesChanged(): void;
   notice(text: string): void;
   readonly partiesSlot: HTMLElement;
+  readonly language: ChatLanguage;
   readonly talkSlot: HTMLElement;
   readonly panels: OneOpen;
   draft(text: string): void;
@@ -350,6 +352,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     },
     notice: note,
     partiesSlot: view.partiesSlot,
+    language: view.language,
     talkSlot: view.talkSlot,
     panels,
     draft: (text: string): void => view.draft(text),

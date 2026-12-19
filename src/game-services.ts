@@ -1,3 +1,5 @@
+import { titleLanguage } from './locale/language-picker.ts';
+import { reloadPage } from './gpu-release.ts';
 import { element } from './dom-element.ts';
 import { loadContent } from '../sim/content/content.ts';
 import type { Content } from '../sim/content/types.ts';
@@ -54,6 +56,7 @@ export async function startGameServices(deps: GameServicesDeps): Promise<GameSer
   const { title, serverUrl, watching } = deps;
   const locale: LocalePack = await startLocale(createBrowserStore(), navigator.languages, document.documentElement);
   translateStatic(document);
+  titleLanguage(title, languageSwitch(locale.id, createBrowserStore(), reloadPage));
   startWhatsNew({ title, store: createBrowserStore() });
   const content: Content = contentForMode(loadContent(locale.content), import.meta.env.MODE);
   const backend: SwitchableBackend = watching ? createSwitchableBackend((): Backend => createMemoryBackend(content)) : createBrowserBackend(content, serverUrl);

@@ -35,13 +35,14 @@ interface Rig {
   readonly timers: FakeTimers;
 }
 
-function rig(): Rig {
+function rig(language?: () => string): Rig {
   const fake: FakeRecognition = fakeRecognition();
   const clock: FakeClock = createFakeClock();
   const timers: FakeTimers = createFakeTimers(clock);
   const states: TalkState[] = [];
   const outcomes: TalkOutcome[] = [];
   const talk: PushToTalk = createPushToTalk({
+    ...(language === undefined ? {} : { language }),
     make: (lang: string, handlers: RecognitionHandlers): Recognition | null => {
       if (fake.failMake) return null;
       const entry: { lang: string; handlers: RecognitionHandlers; calls: string[] } = { lang, handlers, calls: [] };
@@ -186,4 +187,15 @@ void test('a spoken line joins what the player already typed instead of replacin
   assert.ok(joined.startsWith(`${typed} b`));
   assert.equal(sayable(joined), joined);
   assert.equal(sayable(draftWithSpoken('😀'.repeat(150), '😀'.repeat(100))) === null, false);
+});
+
+void test('each hold reads the current spoken language independently of the draft target', (): void => {
+  let language = 'es';
+  const { talk, fake } = rig((): string => language);
+  talk.press();
+  assert.equal(fake.last().lang, 'es');
+  talk.cancel();
+  language = 'zh';
+  talk.press();
+  assert.equal(fake.last().lang, 'zh');
 });

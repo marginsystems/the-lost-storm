@@ -97,6 +97,9 @@ void test('a long session keeps reading chunks until a chat line is full, howeve
   const longer: readonly string[] = Array.from({ length: 400 }, (_unused: unknown, index: number): string => ` w${String(index)}`);
   const kept: readonly Heard[] = readHeard({ results: resultList(longer) });
   assert.ok(kept.length < longer.length);
+  const captions = readHeard({ results: resultList(longer) }, 'captions');
+  assert.equal(captions.length, longer.length);
+  assert.equal(captions.at(-1)?.transcript, longer.at(-1));
   assert.equal(spokenText(kept), spokenText(longer.map((transcript: string): Heard => ({ transcript, final: true }))));
   assert.ok(spokenText(kept).length > LIVE_LIMITS.sayChars - 6);
 });
