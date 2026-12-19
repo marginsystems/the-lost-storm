@@ -1281,5 +1281,15 @@
   {"id": "burning_blood_to_endless_echo_6", "name": "Crossroads", "description": "+4% Damage.", "icon": "might", "kind": "minor", "path": "echo", "column": -6.46, "row": -23.94, "requires": ["burning_blood_to_endless_echo_5"], "statMods": [{"stat": "damagePercent", "op": "add", "value": 0.04}], "skillMods": [], "cluster": "endless_echo"},
   {"id": "quiet_hour_to_grounding_rod_1", "name": "Wayfarer", "description": "+5 Maximum Life, +5 Maximum Mana.", "icon": "vigour", "kind": "minor", "path": "echo", "column": 7.0, "row": -27.05, "requires": ["quiet_hour_6"], "statMods": [{"stat": "maxLife", "op": "add", "value": 5}, {"stat": "maxMana", "op": "add", "value": 5}], "skillMods": [], "cluster": "quiet_hour"},
   {"id": "quiet_hour_to_grounding_rod_2", "name": "Crossroads", "description": "+4% Damage.", "icon": "might", "kind": "minor", "path": "storm", "column": 7.82, "row": -26.04, "requires": ["quiet_hour_to_grounding_rod_1"], "statMods": [{"stat": "damagePercent", "op": "add", "value": 0.04}], "skillMods": [], "cluster": "grounding_rod"},
-  {"id": "quiet_hour_to_grounding_rod_3", "name": "Wayfarer", "description": "+5 Maximum Life, +5 Maximum Mana.", "icon": "vigour", "kind": "minor", "path": "storm", "column": 8.63, "row": -25.02, "requires": ["quiet_hour_to_grounding_rod_2"], "statMods": [{"stat": "maxLife", "op": "add", "value": 5}, {"stat": "maxMana", "op": "add", "value": 5}], "skillMods": [], "cluster": "grounding_rod"}
+  {"id": "quiet_hour_to_grounding_rod_3", "name": "Wayfarer", "description": "+5 Maximum Life, +5 Maximum Mana.", "icon": "vigour", "kind": "minor", "path": "storm", "column": 8.63, "row": -25.02, "requires": ["quiet_hour_to_grounding_rod_2"], "statMods": [{"stat": "maxLife", "op": "add", "value": 5}, {"stat": "maxMana", "op": "add", "value": 5}], "skillMods": [], "cluster": "grounding_rod"},
+  {"id": "common_blade_fire_ward", "common": "fire_ward", "path": "blade", "column": -0.56, "row": 15.26, "requires": ["common_blade_wind_7"]},
+  {"id": "common_blade_shadow_ward", "common": "shadow_ward", "path": "blade", "column": 1.01, "row": 15.82, "requires": ["common_blade_wind_6"]},
+  {"id": "common_stone_fire_ward", "common": "fire_ward", "path": "stone", "column": -13.68, "row": -6.43, "requires": ["common_stone_echo_2"]},
+  {"id": "common_stone_shadow_ward", "common": "shadow_ward", "path": "stone", "column": -6.85, "row": -12.81, "requires": ["common_stone_echo_8"]},
+  {"id": "common_echo_fire_ward", "common": "fire_ward", "path": "echo", "column": 4.36, "row": -15.83, "requires": ["common_echo_storm_4"]},
+  {"id": "common_echo_shadow_ward", "common": "shadow_ward", "path": "echo", "column": 8.93, "row": -14.53, "requires": ["common_echo_storm_7"]},
+  {"id": "common_wind_fire_ward", "common": "fire_ward", "path": "wind", "column": -15.11, "row": 5.3, "requires": ["common_wind_stone_6"]},
+  {"id": "common_wind_shadow_ward", "common": "shadow_ward", "path": "wind", "column": -14.96, "row": 3.94, "requires": ["common_wind_stone_7"]},
+  {"id": "common_storm_fire_ward", "common": "fire_ward", "path": "storm", "column": 17.03, "row": -1.37, "requires": ["common_storm_blade_2"]},
+  {"id": "common_storm_shadow_ward", "common": "shadow_ward", "path": "storm", "column": 16.7, "row": -2.79, "requires": ["common_storm_blade_1"]}
 ]

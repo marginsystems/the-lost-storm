@@ -11,10 +11,10 @@ import { esc, link, para, percent, section, table } from '../html.ts';
 const LEVELS = { compare: 60 } as const;
 const PICKS: Readonly<Record<ItemSlot, string>> = {
   weapon: 'Choose the skill and weapon family first. For weapon hits, look for maximum damage, damage and critical damage.',
-  head: 'Headgear and gloves already give critical chance. Check Character before adding a critical chance roll. Life and a missing resistance help with hard hits.',
-  chest: 'Look for percentage life and armour if you already have strong flat bonuses. Fill resistance gaps first.',
+  head: 'Headgear and gloves already give critical chance. Check Character before adding a critical chance roll. Try critical damage once your critical chance is capped.',
+  chest: 'Look for percentage life and armour if you already have strong flat bonuses. Damage rolls compete with life and resistances.',
   hands: 'For fast attacks, aim for attack speed, damage and critical damage. Swap speed for defence if already capped.',
-  legs: 'Try percentage life, armour and the resistance you lack. Regeneration helps between hits.',
+  legs: 'Try percentage life, armour and the resistance you lack. Maximum damage raises the top of your weapon range.',
   feet: 'Movement speed is optional. For a sturdier pair, take life, armour and resistances instead.',
   charm: 'For weapon attacks, pair attack speed with damage and critical stats. Mana regeneration helps if you run dry.',
 };
@@ -52,6 +52,7 @@ export function rareGear(data: GuideData): string {
     `Equipment stops at level ${xp.maxLevel}. Yellow items share built-in stats by slot and item level. Weapon families still change skills. Legendary powers have their own rules. Older rare weapons and charms keep their original base bonuses. Older rolled lines stay on your gear.`,
     `Each new rare rolls ${rarity.affixMin} to ${rarity.affixMax} different stats. Flat and percentage rolls for the same stat are alternatives. Higher levels raise the range, but a great lower-level roll can beat a low roll at the cap.`,
     `Attack speed starts at 100% and stops at ${capPercent(data, 'attackSpeed')}. Only gloves and charms can roll it on new rares. Only boots can roll movement speed. Compare your effective speed in Character. Extra speed above the cap gives no benefit. Critical chance stops at ${capPercent(data, 'critChance')}.`,
+    'From item level 60, helmets, body armour and leggings can roll damage, critical strike damage and maximum damage. Each resistance roll on new gear stops at 35%. Older gear keeps its rolls.',
     `Storm, frost, fire and shadow resistance each cap at ${percent(resistance.cap)} after a ${percent(resistance.tierPenalty)} penalty per storm tier. Aim for ${percent(resistance.cap + resistance.tierPenalty)} before the tier 1 penalty and ${percent(resistance.cap + resistance.tierPenalty * 2)} before tier 2. Check each separately. Character shows your total after the zone penalty alongside the cap. Hover for the breakdown.`,
   )) + ITEM_SLOTS.map((slot): string => slotTable(data, slot, rarity)).join('\n');
 }

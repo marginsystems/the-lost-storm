@@ -157,6 +157,8 @@ export const ITEM_STATS = ['damagePercent', 'damageMax', 'attackSpeed', 'critCha
 export type ItemStat = (typeof ITEM_STATS)[number];
 
 export interface AffixDef {
+  readonly rollCap?: number;
+  readonly legacyPerLevel?: number | null;
   readonly id: string;
   readonly label: string;
   readonly slots: readonly ItemSlot[];

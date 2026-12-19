@@ -50,6 +50,8 @@
       {"id": "even_keel", "name": "Even Keel", "description": "+6 Maximum Life, +5 Maximum Mana.", "icon": "common_both", "statMods": [{"stat": "maxLife", "op": "add", "value": 6}, {"stat": "maxMana", "op": "add", "value": 5}]},
       {"id": "weathered", "name": "Weathered", "description": "+12 Armour.", "icon": "common_armour", "statMods": [{"stat": "armour", "op": "add", "value": 12}]},
       {"id": "sheltered", "name": "Sheltered", "description": "+6% Storm Resistance, +6% Frost Resistance.", "icon": "common_shelter", "statMods": [{"stat": "stormResist", "op": "add", "value": 0.06}, {"stat": "frostResist", "op": "add", "value": 0.06}]},
+      {"id": "fire_ward", "name": "Emberguard", "description": "+10% Fire Resistance.", "icon": "common_fire", "statMods": [{"stat": "fireResist", "op": "add", "value": 0.1}]},
+      {"id": "shadow_ward", "name": "Daybreak", "description": "+10% Shadow Resistance.", "icon": "common_shadow", "statMods": [{"stat": "shadowResist", "op": "add", "value": 0.1}]},
       {"id": "light_step", "name": "Light Step", "description": "+3% Movement Speed.", "icon": "common_step", "statMods": [{"stat": "moveSpeed", "op": "percent", "value": 0.03}]}
     ]
   },

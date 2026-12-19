@@ -55,3 +55,22 @@ void test('new weapons and charms retain their slot rules on load and legacy ite
     assert.notDeepEqual(itemMods(content, item), itemMods(content, old));
   }
 });
+
+void test('legacy armour recovers its exact seed rolls and equipped resistance above the new limit stays intact', (): void => {
+  const restore = (base: string): ItemInstance => must(generateItem(content, createRng(17), 17, cap, base, 'rare', null, 1, 1, 'restore'), base);
+  assert.deepEqual(restore('stormcrest_helm').affixes, [{ affix: 'hearthwarm', value: 0.29 }, { affix: 'keen', value: 0.09 }, { affix: 'bastioned', value: 215 }]);
+  assert.deepEqual(restore('citadel_plate').affixes, [{ affix: 'brimming', value: 65 }, { affix: 'stalwart', value: 226 }, { affix: 'grounded', value: 0.38 }]);
+  assert.deepEqual(restore('bastion_greaves').affixes, [{ affix: 'fleet', value: 0.06 }, { affix: 'stalwart', value: 226 }, { affix: 'grounded', value: 0.38 }]);
+  const old = { ...gear('citadel_plate', cap), affixes: ['grounded', 'hearthwarm', 'fireproof', 'dawnlit'].map((affix: string) => ({ affix, value: 0.49 })) };
+  const saved = must(readItemList(content, [old])[0], 'saved');
+  assert.deepEqual(saved.affixes, old.affixes);
+  assert.equal(itemMods(content, saved).filter((mod): boolean => mod.value === 0.49).length, 4);
+});
+
+void test('offensive armour lines unlock at level 60 on three slots only', (): void => {
+  for (const slot of ITEM_SLOTS) {
+    const added = rollPool(content, slot, rare, 60).filter((line): boolean => line.minLevel === 60);
+    assert.deepEqual(added.map((line): string => line.stat), ['head', 'chest', 'legs'].includes(slot) ? ['damagePercent', 'critMultiplier', 'damageMax'] : []);
+    assert.ok(rollPool(content, slot, rare, 59).every((line): boolean => line.minLevel < 60));
+  }
+});

@@ -29,3 +29,11 @@ void test('fresh gear rolls stay inside the displayed ranges at tier boundaries'
     }
   }
 });
+
+void test('each elemental roll rises to 35 percent on new level 80 rares', (): void => {
+  const content: Content = loadContent();
+  const rare = must(content.rarities.find((entry): boolean => entry.id === 'rare'), 'rare');
+  const resistances = (level: number): RollRange[] => ranges(content, 'head', rare, level).filter((row): boolean => row.affix.stat.endsWith('Resist'));
+  assert.deepEqual(resistances(80).map((row): number => row.high), [0.35, 0.35, 0.35, 0.35]);
+  assert.ok(resistances(60).every((row): boolean => row.high < 0.35));
+});

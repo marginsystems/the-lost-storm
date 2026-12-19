@@ -60,3 +60,15 @@ void test('the chart reports a specialty on the wrong path, an unknown specialty
   assert.equal(chartDef({ title: 'T', pointsPerLevel: 2, revision: 1, respec: { goldPerPoint: 1, goldPerLevel: 1 }, grants: [], twist: 0, paths: [], groups: [], weaponGroups: [] }, 'chart').specialtyLimit, 1);
   assert.ok(content.chart.specialtyLimit >= content.chart.specialties.length);
 });
+
+void test('every path can branch from the common bridge for fire and shadow resistance', (): void => {
+  for (const path of content.chart.paths) {
+    for (const element of ['fire', 'shadow']) {
+      const ward = place(`common_${path.id}_${element}_ward`);
+      assert.equal(ward.path, path.id);
+      assert.deepEqual(ward.statMods, [{ stat: `${element}Resist`, op: 'add', value: 0.1 }]);
+      assert.equal(ward.requires.length, 1);
+      assert.ok(place(ward.requires[0] ?? '').common !== null);
+    }
+  }
+});

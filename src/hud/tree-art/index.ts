@@ -20,6 +20,8 @@ export const COMMON_ART: ReadonlyMap<string, string> = new Map<string, string>([
   ['common_both', 'vigour'],
   ['common_armour', 'armour'],
   ['common_shelter', 'frost_ward'],
+  ['common_fire', 'power_fire'],
+  ['common_shadow', 'power_shadow'],
   ['common_step', 'swift'],
 ]);
 

@@ -82,7 +82,7 @@ export function treePage(data: GuideData): PageBody {
         [
           para('The tree is five paths around a centre. Each path begins with a notable that teaches a skill, and you may start at any of the five. From then on you can only take a place next to one you already have, so a build is a line walked outward, with a branch here and there into the next path.'),
           table({ head: ['Path', 'What it is for', 'Starts with', 'Skills it teaches', 'Keystone'], rows: data.content.chart.paths.map((entry: ChartPath): string[] => pathRow(data, entry)), className: 'wide' }),
-          para('Between neighbouring paths there are small bridge places, which is how a build crosses from one path into the next.'),
+          para('Each bridge between neighbouring paths has two optional branches. Emberguard gives 10% Fire Resistance and Daybreak gives 10% Shadow Resistance. Take either or both.'),
         ].join('\n'),
       ),
       section(

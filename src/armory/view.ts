@@ -83,7 +83,7 @@ export function rolled(content: Content, base: ItemBaseDef, item: ItemInstance):
     const value: HTMLElement = node('b', amount(affix, roll.value));
     if (spot.kind === 'max') value.append(node('span', ', highest roll', 'unseen'));
     row.append(node('span', statLabel(affix.stat)), value);
-    if (spot.kind === 'outside') row.append(node('small', 'Outside current rolls'));
+    if (spot.kind === 'outside') row.append(node('small', affix.rollCap !== undefined && roll.value > affix.rollCap ? 'Above the current cap' : 'Outside current rolls'));
     else if (range !== undefined) {
       const track: HTMLElement = node('i');
       track.style.setProperty('--roll', String(spot.kind === 'max' ? 1 : spot.at));

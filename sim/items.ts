@@ -179,10 +179,10 @@ export function itemLines(content: Content, item: ItemInstance, preview: boolean
   return lines;
 }
 
-export function unlockedAffixes(content: Content, slot: ItemSlot, level: number): AffixDef[] {
+export function unlockedAffixes(content: Content, slot: ItemSlot, level: number, restore: boolean = false): AffixDef[] {
   const best: Map<string, AffixDef> = new Map<string, AffixDef>();
   for (const affix of linesFor(content, slot)) {
-    if (affix.minLevel > level) continue;
+    if (affix.minLevel > level || (restore && affix.legacyPerLevel === null)) continue;
     const id: string = `${affix.stat}:${affix.op}`;
     const prev: AffixDef | undefined = best.get(id);
     if (prev === undefined || affix.minLevel > prev.minLevel) best.set(id, affix);
@@ -192,7 +192,7 @@ export function unlockedAffixes(content: Content, slot: ItemSlot, level: number)
 
 export function affixValue(affix: AffixDef, level: number, strength: number, raw: number): number {
   const scale: number = (1 + affix.perLevel * (level - 1)) * strength;
-  return roundStat(affix.stat, affix.op, raw * scale);
+  return Math.min(affix.rollCap ?? Infinity, roundStat(affix.stat, affix.op, raw * scale));
 }
 
 export function rollPool(content: Content, slot: ItemSlot, rarity: RarityDef, level: number): AffixDef[] {
@@ -206,7 +206,7 @@ export function rollPool(content: Content, slot: ItemSlot, rarity: RarityDef, le
 }
 
 function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: RarityDef, level: number, strength: number = 1, signature?: ItemStat, restore: boolean = false): RolledAffix[] {
-  const pool: AffixDef[] = base.slot === null ? [] : restore ? unlockedAffixes(content, base.slot, level).filter((line: AffixDef): boolean => line.stat !== 'fireResist' && line.stat !== 'shadowResist') : rollPool(content, base.slot, rarity, level);
+  const pool: AffixDef[] = base.slot === null ? [] : restore ? unlockedAffixes(content, base.slot, level, true) : rollPool(content, base.slot, rarity, level);
   const versioned: boolean = !restore && rarity.id === 'rare' && (base.slot === 'weapon' || base.slot === 'charm');
   const wanted: number = rng.int(rarity.affixMin, rarity.affixMax);
   const rolled: RolledAffix[] = [];
@@ -215,7 +215,11 @@ function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: Rari
     const index: number = forced < 0 ? rng.int(0, pool.length - 1) : forced;
     const affix: AffixDef | undefined = pool[index];
     if (affix === undefined) break;
-    rolled.push({ ...(versioned ? { slotVersion: 1 } : {}), affix: affix.id, value: affixValue(affix, level, strength, rng.range(affix.min, affix.max)) });
+    const raw: number = rng.range(affix.min, affix.max);
+    const value: number = restore
+      ? roundStat(affix.stat, affix.op, raw * (1 + (affix.legacyPerLevel ?? affix.perLevel) * (level - 1)))
+      : affixValue(affix, level, strength, raw);
+    rolled.push({ ...(versioned ? { slotVersion: 1 } : {}), affix: affix.id, value });
     for (let at: number = pool.length - 1; at >= 0; at -= 1) {
       if (pool[at]?.stat === affix.stat) pool.splice(at, 1);
     }

@@ -24,7 +24,7 @@ function familyOf(item: ItemInstance): string | null {
 }
 
 function lateLines(): readonly AffixDef[] {
-  return [...content.affixes.values()].filter((affix: AffixDef): boolean => affix.minLevel >= ACT_TWO.firstLevel);
+  return [...content.affixes.values()].filter((affix: AffixDef): boolean => affix.minLevel === ACT_TWO.firstLevel);
 }
 
 void test('the first act introduces shadow and fire lines before their first packs', (): void => {
@@ -40,7 +40,7 @@ void test('the first act introduces shadow and fire lines before their first pac
 void test('the stronger lines of the second act wait for their level, then turn up', (): void => {
   const late: readonly AffixDef[] = lateLines();
   assert.ok(late.length >= 6);
-  for (const affix of late) assert.equal(affix.minLevel, ACT_TWO.firstLevel, affix.id);
+  assert.deepEqual([...new Set([...content.affixes.values()].map((line): number => line.minLevel))].toSorted((a, b): number => a - b), [1, 12, 17, ACT_TWO.firstLevel, 60]);
   const lateIds: ReadonlySet<string> = new Set<string>(late.map((affix: AffixDef): string => affix.id));
   const before: ItemInstance[] = rolled(1, ACT_TWO.firstLevel - 1, 'rare');
   assert.deepEqual(before.flatMap((item: ItemInstance): string[] => item.affixes.map((line): string => line.affix)).filter((id: string): boolean => lateIds.has(id)), []);
