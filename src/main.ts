@@ -34,7 +34,7 @@ import { toSave } from '../sim/save.ts';
 import { createWorld } from '../sim/world/create.ts';
 import { insideAwakeMoment } from '../sim/world/moments.ts';
 import { prepareZonesWork } from '../sim/world/zones.ts';
-import { MAX_STEP, stepWorld } from '../sim/world/step.ts';
+import { stepWorld } from '../sim/world/step.ts';
 import type { DebugHooks } from './debug-handle.ts';
 import type { WatchRequest, Watching } from './watch/replay-watch.ts';
 import { fetchWatching, watchCaption, watchedWorld, watchRequest, watchTicks } from './watch/replay-watch.ts';
@@ -159,6 +159,8 @@ import { createdOrUnsupported, probeBrowser, RETRY, UnsupportedBrowser, unsuppor
 import { runStart } from './start-failure.ts';
 import type { StatusLine } from './title-status.ts';
 import { changesSave, urgentEvents } from './save-events.ts';
+import { createSaveKeeper, type SaveKeeper } from './save-keeper.ts';
+import { changedZone, worldTicks } from './world-ticks.ts';
 import type { BuiltZone, TransitionReport, ZoneTransition } from './transition.ts';
 import { createZoneTransition, describeTransition, veilColour } from './transition.ts';
 import { createVeil } from './veil.ts';
@@ -173,7 +175,6 @@ import { whenIdle } from './when-idle.ts';
 const GAME = {
   maxFrame: 0.1,
   nearPrepMs: 3,
-  saveEvery: 2,
   titleArrivalMs: 1000,
 } as const;
 
@@ -310,7 +311,7 @@ async function start(): Promise<void> {
   const profilePanel = startProfile(lobby, { api: hudApi, content, pictures, hosts: { play: element('hud', HTMLDivElement), lobby: element('lobby', HTMLDivElement) } });
   const callout = companyVoice({ server: serverUrl, fetch: (url: string, init: RequestInit): Promise<Response> => fetch(url, init), speak: speakAt, audible: (): boolean => playing && !document.hidden && !pauseMenu.isOpen && !hud.coversScene() && voiceAudible(controls.get()) && audio.speaking().length === 0 });
   const overlays: Overlays = createPlayOverlays({ callout, world, camera, touch: mobile.touch, gameSettings, actors, hud, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile), dropAt: (id: number): GroundItem | null => hideout?.dropAt(id) ?? null, pickupDrop: (id: number): boolean => hideout?.pickupDrop(id) ?? false });
-  const hideout: Hideout | null = startHideout(serverUrl, { controls, emote: actors.emote, scene: stage.scene, library, content, feather: stage.sceneSamples > 0, camera, labels: element('overlays', HTMLDivElement), hud: element('hud', HTMLDivElement), loader, dresser, gate: loadGate, sight: cameraSight(stage.camera), screen: hud, send, sync: (): Promise<void> => { dirty = true; saveNow(); return backend.sync(); }, copySave: async (): Promise<boolean> => { if (saveHeld) return false; dirty = true; urgent = true; saveNow(); await backend.sync(); return backend.settled(); }, reload: reloadPage, openProfile: lobby === null ? null : (name: string): void => lobby.profiles.open(name), speak: speakAt, headRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt), effects, particles, build: import.meta.env.VITE_BUILD_ID, onAuctionSold: (): void => hudApi.auction?.refresh(), attachPrivacy: (privacy: PrivacyControls): void => pauseMenu.attachPrivacy(privacy) });
+  const hideout: Hideout | null = startHideout(serverUrl, { controls, emote: actors.emote, scene: stage.scene, library, content, feather: stage.sceneSamples > 0, camera, labels: element('overlays', HTMLDivElement), hud: element('hud', HTMLDivElement), loader, dresser, gate: loadGate, sight: cameraSight(stage.camera), screen: hud, send, sync: (): Promise<void> => { saves.changed(); saveNow(); return backend.sync(); }, copySave: async (): Promise<boolean> => { if (saves.held) return false; saves.changed(); saves.hurry(); saveNow(); await backend.sync(); return backend.settled(); }, reload: reloadPage, openProfile: lobby === null ? null : (name: string): void => lobby.profiles.open(name), speak: speakAt, headRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt), effects, particles, build: import.meta.env.VITE_BUILD_ID, onAuctionSold: (): void => hudApi.auction?.refresh(), attachPrivacy: (privacy: PrivacyControls): void => pauseMenu.attachPrivacy(privacy) });
   const objectiveMarker: ObjectiveMarker = createObjectiveMarker(stage.scene, camera, element('hud', HTMLDivElement), hud.targets);
   const ladder: GameBoard | null = lobby === null ? null : mountGameBoard(element('hud', HTMLDivElement), lobby, { isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'ladder', overlays: overlayManager });
   const minimap: Minimap = createMinimap(element('hud', HTMLDivElement), { world, touch: mobile.touch, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile), isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'minimap', characters: (): readonly MapCharacter[] => hideout?.characters() ?? [] });
@@ -353,26 +354,18 @@ async function start(): Promise<void> {
   let lobbyFlow: LobbyFlow | null = null;
   let torchVersion: number = 0;
   let failed: boolean = false;
-  let saveHeld: boolean = false;
   let watchCaptionView: WatchCaption | null = null;
   const duelWatch: DuelWatch | null = watching === null ? null : createDuelWatch({ watching, world, camera, lens: stage.camera, hud: element('hud', HTMLDivElement), pushFog: (by: number): void => stage.pushFog(by) });
   const rivalPlay: RivalPlay | null = watching === null ? createRivalPlay({ world, camera, lens: stage.camera, ...rivalViews(element('hud', HTMLDivElement), canvas), pushFog: (by: number): void => stage.pushFog(by), loadPilot: fetchRivalPilot, seed: rivalSeedSource(window.location.search, import.meta.env.DEV), warn: warnInConsole }) : null;
   let moment: Moment = NO_MOMENT;
-  let dirty: boolean = false;
-  let urgent: boolean = false;
-  let sinceSave: number = 0;
   let last: number = performance.now();
 
-  const persist = (): void => {
-    if (watching !== null || hideout?.copy.remote() === true || (!dirty && !urgent) || saveHeld) return;
-    dirty = !backend.save(toSave(world), { urgent });
-    urgent = false;
-    sinceSave = 0;
-  };
-  const saveNow = (): void => {
-    persist();
-    backend.flush();
-  };
+  const saves: SaveKeeper = createSaveKeeper({
+    save: (urgent: boolean): boolean => backend.save(toSave(world), { urgent }),
+    flush: (): void => backend.flush(),
+    elsewhere: (): boolean => watching !== null || hideout?.copy.remote() === true,
+  });
+  const { persist, saveNow } = saves;
 
   const leavePlay = (): LobbyFlow | null => {
     overlayManager.send({ type: 'interrupt', cause: 'lobby' });
@@ -404,11 +397,11 @@ async function start(): Promise<void> {
     for (const event of events) playEvent(event);
     if (effects.takeMoment()) moment = startMoment(moment, performance.now() / 1000);
     if (changesSave(events)) {
-      dirty = true;
+      saves.changed();
       wantCarried();
     }
     if (events.some((event: WorldEvent): boolean => event.type === 'character_changed')) wearWhatIsHeld();
-    if (urgentEvents(events)) urgent = true;
+    if (urgentEvents(events)) saves.hurry();
   };
   const present = (events: readonly WorldEvent[]): void => {
     presentScene(events);
@@ -461,7 +454,7 @@ async function start(): Promise<void> {
     hideWarm();
     queue.length = 0;
     moment = NO_MOMENT;
-    saveHeld = false;
+    saves.hold(false);
     persist();
     return { ready: bodiesIn };
   };
@@ -518,23 +511,20 @@ async function start(): Promise<void> {
         watchCaptionView?.show(watchCaption(watching));
       } else if (hideout?.copy.drives() === true) events = hideout.copy.step(world, queue);
       else {
-        let remaining: number = worldDt;
-        while (remaining > 1e-5 && !events.some((event: WorldEvent): boolean => event.type === 'zone_changed')) {
-          const step: number = Math.min(MAX_STEP, remaining);
+        events = worldTicks(worldDt, (step: number): readonly WorldEvent[] => {
           const stepped: WorldEvent[] = stepWorld(world, [...queue.splice(0, queue.length), ...(rivalPlay?.commands(step) ?? [])], step, { now: Date.now(), loot: gameSettings.get().loot, steerPorter });
           rivalPlay?.heard(stepped);
-          events = events.concat(stepped);
-          remaining -= step;
-        }
+          return stepped;
+        });
       }
     }
     debug.record(events);
     hideout?.frame(dt, playing, world, gate.present, events);
-    if (watching === null && hideout?.copy.remote() !== true && minter?.pump(world) === true) urgent = true;
-    if (events.some((event: WorldEvent): boolean => event.type === 'zone_changed')) {
+    if (watching === null && hideout?.copy.remote() !== true && minter?.pump(world) === true) saves.hurry();
+    if (changedZone(events)) {
       if (watching === null) void portal.adBreak?.('travel');
       const held: WorldEvent[] = events;
-      saveHeld = true;
+      saves.hold(true);
       transition.begin((): Promise<BuiltZone> => showZone(held), veilColour(content.zones, held), (): void => hud.handleEvents(held));
     } else {
       present(events);
@@ -596,8 +586,7 @@ async function start(): Promise<void> {
       const moved: boolean = renderScale.fit(adaptive ? stage.renderer.getPixelRatio() : 1);
       if (adaptive && ((!transition.blocking && renderScale.observe({ intervalMs: interval, workMs: performance.now() - now, gpuQueued: queuedAtStart })) || moved)) stage.setRenderScale(renderScale.scale);
     }
-    sinceSave += dt;
-    if (urgent || sinceSave > GAME.saveEvery) persist();
+    saves.frame(dt);
   };
   window.addEventListener('resize', (): void => stage.resize());
   window.addEventListener('beforeunload', saveNow);
@@ -654,7 +643,7 @@ async function start(): Promise<void> {
   launch.note('title_ready');
   portal.ready();
   const begin = (): void => {
-    dirty = true;
+    saves.changed();
     title.classList.add('gone');
     launch.note('pressed_enter');
     tracker.entered();
@@ -668,9 +657,9 @@ async function start(): Promise<void> {
   };
   wireTitleKeys(title, enter);
   wireHudAway(document.body, element('hud', HTMLDivElement));
-  const switcher = createCharacterSwitch({ content, world, backend, store: createBrowserStore(), pick, queue, titleBar, rereads: [resetCreator, drawTitleKeys, (): void => launch.rereadPlayed(), (): void => hud.rereadCharacter(), (): void => opening.rereadCharacter(), (): void => minter?.forget(), (): void => keep?.rereadLevel(), wantCarried, (): void => void lobby?.feed.refresh(true)], forget: (known: boolean): void => { entered = known; heroName = null; dirty = false; urgent = false; enter.textContent = enterLabel(known); figureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {})); }, dress: (hero: string): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, hero, world.player.appearance), loadGate), rebuild: (): Promise<BuiltZone> => showZone([]) });
+  const switcher = createCharacterSwitch({ content, world, backend, store: createBrowserStore(), pick, queue, titleBar, rereads: [resetCreator, drawTitleKeys, (): void => launch.rereadPlayed(), (): void => hud.rereadCharacter(), (): void => opening.rereadCharacter(), (): void => minter?.forget(), (): void => keep?.rereadLevel(), wantCarried, (): void => void lobby?.feed.refresh(true)], forget: (known: boolean): void => { entered = known; heroName = null; saves.forget(); enter.textContent = enterLabel(known); figureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {})); }, dress: (hero: string): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, hero, world.player.appearance), loadGate), rebuild: (): Promise<BuiltZone> => showZone([]) });
   const startOver = wireStartOver({ reset, enter, watching: watching !== null, prepare: (): void => {
-    dirty = false;
+    saves.forget();
     createHintStore(createBrowserStore()).clear();
     launch.forgetPlayed();
     hushBeds();
@@ -678,7 +667,7 @@ async function start(): Promise<void> {
   const flow: LobbyFlow = createLobbyFlow({ entered: (): boolean => entered, warmPacer: gpuPaced(browserPacer(), stage.gpu), tier: (): QualityName => mobile.quality.tier.name, restore: (): void => stage.resize(), showFps: (): boolean => gameSettings.get().graphics.showFps, qualityTier, root: element('lobby', HTMLDivElement), veil: element('lobby-veil', HTMLDivElement), title, hud: element('hud', HTMLDivElement), renderer: stage.renderer, content, library, loader, lobby, look, creator, view: (): SheetView => ({ name: heroName ?? readHeroName(createBrowserStore()), hero: lobbyHero(content, world.player, world.zone.name, readPlayed(createBrowserStore().read(PLAYED_KEY))), known: entered, heroes: pick.choice() }), enterColour: (): string => firstWake(world) ? WAKE_VEIL : world.zone.ambience.background, begin: (): void => {
     entered = true;
     begin();
-  }, ready: (): Promise<void> => Promise.all([effects.ready, bootWarm, switcher.ready()]).then((): void => undefined), startOver: (): void => void startOver(), characters: { serverUrl, persist: (): void => { launch.keepPlayed(); persist(); }, hold: (held: boolean): void => void (saveHeld = held), flush: (): void => backend.flush(), retire: (): void => backend.retire(), switched: (): Promise<void> => switcher.switched(), level: (): number | null => (entered ? world.player.level : null), hero: (): string | null => pick.chosen }, chooseHero: (id: string): void => void pick.choose(id), previewHero: (id: string | null): void => void pick.preview(id), openSettings: (): void => pauseMenu.open('graphics'), openFeedback: launch.feedback, bed: lobbyBed });
+  }, ready: (): Promise<void> => Promise.all([effects.ready, bootWarm, switcher.ready()]).then((): void => undefined), startOver: (): void => void startOver(), characters: { serverUrl, persist: (): void => { launch.keepPlayed(); persist(); }, hold: saves.hold, flush: (): void => backend.flush(), retire: (): void => backend.retire(), switched: (): Promise<void> => switcher.switched(), level: (): number | null => (entered ? world.player.level : null), hero: (): string | null => pick.chosen }, chooseHero: (id: string): void => void pick.choose(id), previewHero: (id: string | null): void => void pick.preview(id), openSettings: (): void => pauseMenu.open('graphics'), openFeedback: launch.feedback, bed: lobbyBed });
   lobbyFlow = flow;
   window.setTimeout((): void => whenIdle((): void => void flow.warm()), GAME.titleArrivalMs);
   const openLobby = (): void => afterBreak(portal, 'start', (): void => void flow.open());
