@@ -1,0 +1,105 @@
+import hudCss from './hud.css?inline';
+import globesCss from './globes.css?inline';
+import fpsCss from './fps.css?inline';
+import bannersCss from './banners.css?inline';
+import panelsCss from './panels.css?inline';
+import itemPlateCss from './item-plate.css?inline';
+import volumeCss from './volume.css?inline';
+import dialogueCss from './dialogue.css?inline';
+import questsCss from './quests.css?inline';
+import bossCss from './boss.css?inline';
+import bossPiecesCss from './boss-pieces.css?inline';
+import treeCss from './tree.css?inline';
+import chartPlacesCss from './chart-places.css?inline';
+import chartStormCss from './chart-storm.css?inline';
+import chartOverviewCss from './chart-overview.css?inline';
+import treeShapeCss from './tree-shape.css?inline';
+import treeSpecialtyCss from './tree-specialty.css?inline';
+import treeCapstoneCss from './tree-capstone.css?inline';
+import treeCardCss from './tree-card.css?inline';
+import atlasCss from './atlas.css?inline';
+import atlasActsCss from './atlas-acts.css?inline';
+import characterCss from './character.css?inline';
+import deathCss from './death.css?inline';
+import flasksCss from './flasks.css?inline';
+import tradeCss from './trade.css?inline';
+import stashToolsCss from './stash-tools.css?inline';
+import gearFocusCss from './gear-focus.css?inline';
+import forgeRoutesCss from './forge-routes.css?inline';
+import runTableCss from './run-table.css?inline';
+import descentStartCss from './descent-start.css?inline';
+import runTemperCss from './run-temper.css?inline';
+import descentStatusCss from './descent-status.css?inline';
+import auctionCss from './auction.css?inline';
+import playerTradeCss from './player-trade.css?inline';
+import partyCss from './party.css?inline';
+import partyCopyCss from './party-copy.css?inline';
+import contextCss from './context-notice.css?inline';
+import bagFullCss from './bag-full.css?inline';
+import bagDragCss from './bag-drag.css?inline';
+import bagHoldCss from './bag-hold.css?inline';
+import stallCss from './stall-notice.css?inline';
+import saveNoticeCss from './save-notice.css?inline';
+import updateNoticeCss from './update-notice.css?inline';
+import elsewhereCss from './elsewhere-card.css?inline';
+import pickerCss from './skill-picker.css?inline';
+import skillArtCss from './skill-art.css?inline';
+import auraSignCss from './aura-sign.css?inline';
+import menuCss from './menu.css?inline';
+import weaponHudCss from './weapon-hud.css?inline';
+import clusterCss from './hud-cluster.css?inline';
+
+const SHEETS: readonly string[] = [
+  hudCss,
+  globesCss,
+  fpsCss,
+  bannersCss,
+  panelsCss,
+  itemPlateCss,
+  volumeCss,
+  dialogueCss,
+  questsCss,
+  bossCss,
+  bossPiecesCss,
+  treeCss,
+  chartPlacesCss,
+  chartStormCss,
+  chartOverviewCss,
+  treeShapeCss,
+  treeSpecialtyCss,
+  treeCapstoneCss,
+  treeCardCss,
+  atlasCss,
+  atlasActsCss,
+  characterCss,
+  deathCss,
+  flasksCss,
+  tradeCss,
+  stashToolsCss,
+  gearFocusCss,
+  forgeRoutesCss,
+  runTableCss,
+  descentStartCss,
+  runTemperCss,
+  descentStatusCss,
+  auctionCss,
+  playerTradeCss,
+  partyCss,
+  partyCopyCss,
+  contextCss,
+  bagFullCss,
+  bagDragCss,
+  bagHoldCss,
+  stallCss,
+  saveNoticeCss,
+  updateNoticeCss,
+  elsewhereCss,
+  pickerCss,
+  skillArtCss,
+  auraSignCss,
+  menuCss,
+  weaponHudCss,
+  clusterCss,
+];
+
+export const HUD_STYLES: string = SHEETS.join('\n');
