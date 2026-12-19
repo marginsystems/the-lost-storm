@@ -5,6 +5,7 @@ import type { ActDef, Content, DamageType, MonsterDef, SkillDef, ZoneDef, ZonePa
 import { DAMAGE_TYPES } from './content/types.ts';
 import { modAvailable, rankChance } from './world/ranks.ts';
 import { withMods } from './world/elites.ts';
+import { zoneCache, type ZoneCache } from './zone-cache.ts';
 
 export const THREAT = {
   engagedSeconds: 6,
@@ -14,6 +15,7 @@ export const THREAT = {
   hereShare: 0.5,
   aheadFalloff: 0.75,
   staleLevels: 5,
+  zonesHeld: 24,
 } as const;
 
 export type DamageMix = Readonly<Record<DamageType, number>>;
@@ -48,6 +50,8 @@ interface ModOdds {
   readonly mod: MonsterModDef;
   readonly odds: number;
 }
+
+const ZONE_MIXES: ZoneCache<WeakMap<Content, DamageMix>> = zoneCache<WeakMap<Content, DamageMix>>('damage mixes', { most: THREAT.zonesHeld });
 
 function none(): Dealt {
   return { physical: 0, storm: 0, frost: 0, fire: 0, shadow: 0 };
@@ -167,7 +171,14 @@ function rankOdds(content: Content, zone: ZoneDef, pack: ZonePack): readonly Ran
   return odds;
 }
 
-function packDealt(content: Content, zone: ZoneDef, pack: ZonePack): Dealt {
+function rankedOnce(known: Map<string, Dealt>, key: string, count: () => Dealt): Dealt {
+  const dealt: Dealt = known.get(key) ?? count();
+  known.set(key, dealt);
+  return dealt;
+}
+
+function packDealt(content: Content, zone: ZoneDef, pack: ZonePack, ranked: Map<string, Dealt>): Dealt {
+  const level: number = pack.level ?? zone.level;
   const defs: MonsterDef[] = pack.members.flatMap((member): MonsterDef[] => {
     const base: MonsterDef | undefined = content.monsters.get(member.monster);
     if (base === undefined) return [];
@@ -185,18 +196,29 @@ function packDealt(content: Content, zone: ZoneDef, pack: ZonePack): Dealt {
     const lead: number = leader === null ? -1 : defs.reduce((best: number, def: MonsterDef, index: number): number => (def.life > (defs[best]?.life ?? 0) ? index : best), 0);
     defs.forEach((def: MonsterDef, index: number): void => {
       const scale: RankScale | null = rank === null || rank.chance === null || !rankable ? null : index === lead && leader !== null ? leader : rank.members;
-      addInto(dealt, scale === null || rank === null ? dealtBy(content, def, 0) : rankedDealt(content, def, scale, rank.members.mods, pack.level ?? zone.level), odds);
+      addInto(dealt, scale === null || rank === null ? dealtBy(content, def, 0) : rankedOnce(ranked, `${def.id} ${rank.id} ${scale === leader} ${level}`, (): Dealt => rankedDealt(content, def, scale, rank.members.mods, level)), odds);
     });
   }
   return dealt;
 }
 
-export function zoneDamageMix(content: Content, zone: ZoneDef): DamageMix {
+function countedMix(content: Content, zone: ZoneDef): DamageMix {
   const dealt: Dealt = none();
-  for (const pack of zone.packs) addInto(dealt, packDealt(content, zone, pack), 1);
+  const ranked: Map<string, Dealt> = new Map<string, Dealt>();
+  for (const pack of zone.packs) addInto(dealt, packDealt(content, zone, pack, ranked), 1);
   const total: number = DAMAGE_TYPES.reduce((sum: number, type: DamageType): number => sum + dealt[type], 0);
   if (total <= 0) return { physical: 1, storm: 0, frost: 0, fire: 0, shadow: 0 };
   return { physical: dealt.physical / total, storm: dealt.storm / total, frost: dealt.frost / total, fire: dealt.fire / total, shadow: dealt.shadow / total };
+}
+
+export function zoneDamageMix(content: Content, zone: ZoneDef): DamageMix {
+  const held: WeakMap<Content, DamageMix> | undefined = ZONE_MIXES.get(zone);
+  const known: DamageMix | undefined = held?.get(content);
+  if (known !== undefined) return known;
+  const mix: DamageMix = countedMix(content, zone);
+  if (held === undefined) ZONE_MIXES.set(zone, new WeakMap<Content, DamageMix>([[content, mix]]));
+  else held.set(content, mix);
+  return mix;
 }
 
 function fights(zone: ZoneDef): boolean {
