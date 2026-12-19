@@ -32,10 +32,10 @@ void test('covering Mage hair tucks the crown with MageHairHelm instead of hidin
   assert.deepEqual(hair.morphTargetInfluences, [1, 0, 0]);
   mage.setHairCovered(true);
   assert.equal(hair.visible, true);
-  assert.deepEqual(hair.morphTargetInfluences, [0, 0, 1]);
+  assert.deepEqual(hair.morphTargetInfluences, [1, 0, 1]);
   mage.set({ ...DEFAULT_APPEARANCE, mageLook: 'frostveil' });
   assert.equal(hair.visible, true);
-  assert.deepEqual(hair.morphTargetInfluences, [0, 0, 1]);
+  assert.deepEqual(hair.morphTargetInfluences, [0, 1, 1]);
   mage.setHairCovered(false);
   assert.equal(hair.visible, true);
   assert.deepEqual(hair.morphTargetInfluences, [0, 1, 0]);
@@ -51,8 +51,8 @@ void test('covering split Mage hair hides hair_crown cleanly while keeping flowi
   mage.setHairCovered(true);
   assert.equal(hair.visible, true);
   assert.equal(crown.visible, false);
-  assert.deepEqual(hair.morphTargetInfluences, [0, 0, 1]);
-  assert.deepEqual(crown.morphTargetInfluences, [0, 0]);
+  assert.deepEqual(hair.morphTargetInfluences, [1, 0, 1]);
+  assert.deepEqual(crown.morphTargetInfluences, [1, 0]);
   mage.setHairCovered(false);
   assert.equal(hair.visible, true);
   assert.equal(crown.visible, true);
@@ -80,7 +80,10 @@ void test('mage style overrides follow both sections through Look and helmet cha
   assert.deepEqual(crown?.morphTargetInfluences, [1, 0]);
   mage.setHairCovered(true);
   mage.set({ ...DEFAULT_APPEARANCE, mageLook: 'briarwatch', hairStyle: 3 });
+  assert.deepEqual(hair.morphTargetInfluences, [0, 1, 1]);
+  mage.set({ ...DEFAULT_APPEARANCE, mageLook: 'briarwatch', hairStyle: 1 });
   assert.deepEqual(hair.morphTargetInfluences, [0, 0, 1]);
+  mage.set({ ...DEFAULT_APPEARANCE, mageLook: 'briarwatch', hairStyle: 3 });
   mage.setHairCovered(false);
   assert.deepEqual(hair.morphTargetInfluences, [0, 1, 0]);
   mage.set({ ...DEFAULT_APPEARANCE, mageLook: 'briarwatch', hairStyle: 1 });

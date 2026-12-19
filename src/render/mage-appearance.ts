@@ -43,8 +43,8 @@ export const MAGE_HAIR_SHEEN: string = [
   LIGHTS_END,
   '{',
   '  vec3 hView = normalize( vViewPosition );',
-  '  vec3 hAxis = abs( normal.y ) > 0.96 ? vec3( 0.0, 0.0, 1.0 ) : vec3( 0.0, 1.0, 0.0 );',
-  '  vec3 hTangent = normalize( hAxis - normal * dot( normal, hAxis ) );',
+  '  vec3 hAxis = vec3( 0.0, 1.0, 0.0 );',
+  '  vec3 hTangent = ( hAxis - normal * normal.y ) * inversesqrt( max( 0.0001, 1.0 - normal.y * normal.y ) );',
   '  vec3 hHalf = normalize( hView + normalize( vec3( 0.20, 0.88, 0.43 ) ) );',
   '  float tDotH = clamp( dot( hTangent, hHalf ), -1.0, 1.0 );',
   '  float sinTH1 = clamp( sqrt( max( 0.0, 1.0 - tDotH * tDotH ) ), 0.0, 1.0 );',
@@ -55,17 +55,27 @@ export const MAGE_HAIR_SHEEN: string = [
   '  float hairHalo = pow( sinTH1, 42.0 ) * 0.32 + pow( sinTH2, 10.0 ) * 0.15 + edgeGlow * 0.27;',
   '  float sceneLit = dot( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3( 0.299, 0.587, 0.114 ) );',
   '  float strandBias = smoothstep( 0.04, 0.36, dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );',
-  '  float frontFace = gl_FrontFacing ? 1.0 : 0.20;',
+  '  float frontFace = gl_FrontFacing ? 1.0 : mix(0.20, 1.0, join);',
   '  vec3 sheenColor = mix( diffuseColor.rgb, vec3( 1.0, 0.96, 0.92 ), 0.40 );',
   '  reflectedLight.directSpecular += sheenColor * hairHalo * sceneLit * mix( 0.55, 1.15, strandBias ) * frontFace;',
   '}',
 ].join('\n');
-const ROOT_VARYING: string = 'varying vec3 vHairRest;';
+const ROOT_VARYING: string = 'varying vec3 vHairRest;\nvarying vec3 vCrownNormal;';
+const ROOT_VERTEX: string = [
+  '#include <begin_vertex>',
+  'vHairRest = position;',
+  'vec3 crownNormal = vec3(position.x * 10.5, 0.22 + 8.0 * max(0.0, position.y - 1.405), -1.0);',
+  '#ifdef USE_SKINNING',
+  '  crownNormal = mat3(skinMatrix) * crownNormal;',
+  '#endif',
+  'vCrownNormal = normalMatrix * crownNormal;',
+].join('\n');
 const ROOT_BLEND: string = [
   MAP,
+  '  float join = 0.0;',
   '#ifdef USE_MAP',
-  '  float rear = smoothstep(0.060, 0.099, -vHairRest.z);',
-  '  float join = rear * smoothstep(1.30, 1.395, vHairRest.y) * (1.0 - smoothstep(1.426, 1.508, vHairRest.y));',
+  '  float rear = smoothstep(0.046, 0.089, -vHairRest.z);',
+  '  join = rear * smoothstep(1.285, 1.37, vHairRest.y) * (1.0 - smoothstep(1.442, 1.515, vHairRest.y));',
   '  float sweep = vHairRest.x * 14.0 + 0.06 * sin(32.0 * vHairRest.y + 12.0 * vHairRest.x);',
   '  vec2 flow = vec2(0.395 + 0.03 * abs(fract(sweep + 0.26) * 2.0 - 1.0), 0.21 + (1.42 - vHairRest.y) * 0.74);',
   '  vec3 strand = texture2D(map, flow).rgb;',
@@ -147,10 +157,10 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
         .replace('void main() {', `${SHADER_HEADER}\nvoid main() {`)
         .replace(MAP, body);
       if (isHair) {
-        shader.vertexShader = ROOT_VARYING + '\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHairRest = position;');
+        shader.vertexShader = ROOT_VARYING + '\n' + shader.vertexShader.replace('#include <begin_vertex>', ROOT_VERTEX);
         shader.fragmentShader = ROOT_VARYING + '\n' + shader.fragmentShader
           .replace(MAP, ROOT_BLEND)
-          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifdef USE_MAP\nnormal = normalize(mix(normal, nonPerturbedNormal, join));\n#endif')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifdef USE_MAP\nnormal = normalize(mix(normal, normalize(vCrownNormal), join));\n#endif')
           .replace(LIGHTS_END, MAGE_HAIR_SHEEN);
       }
     };
@@ -176,16 +186,10 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
   let activeHair: MageHair | null = null;
   let hairCovered: boolean = false;
   const syncHair = (): void => {
-    if (helmMorphs.length > 0) {
-      if (hair !== undefined) hair.visible = true;
-      if (hairCrown !== undefined) hairCrown.visible = !hairCovered;
-      for (const { influences, index } of helmMorphs) influences[index] = Number(hairCovered);
-      for (const { name, influences, index } of morphs) influences[index] = hairCovered ? 0 : Number(activeHair === name);
-    } else {
-      if (hair !== undefined) hair.visible = !hairCovered;
-      if (hairCrown !== undefined) hairCrown.visible = !hairCovered;
-      for (const { name, influences, index } of morphs) influences[index] = Number(activeHair === name);
-    }
+    if (hair !== undefined) hair.visible = !hairCovered || helmMorphs.length > 0;
+    if (hairCrown !== undefined) hairCrown.visible = !hairCovered;
+    for (const { influences, index } of helmMorphs) influences[index] = Number(hairCovered);
+    for (const { name, influences, index } of morphs) influences[index] = Number(activeHair === name);
   };
   const set = (next?: HeroAppearance): void => {
     const id: MageLookId = mageLook(next?.mageLook).id;
