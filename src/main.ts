@@ -15,13 +15,11 @@ import { startPerfReports, type PerfReports } from './perf/perf-start.ts';
 import { startTracking, type Tracker } from './track/track-start.ts';
 import { visibleOverlays, type OverlayState } from './hud/overlay-core.ts';
 import { element } from './dom-element.ts';
-import { fadePageOut } from './landing/leave.ts';
 import { markPlaying } from './title-screen.ts';
 import type { UiAction } from '../sim/content/audio.ts';
 import { bootTitle, type TitleBoot } from './title-boot.ts';
 import { startGameServices, type GameServices } from './game-services.ts';
 import { mountTitleBuildLine } from './hud/title-build-line.ts';
-import { createPlayOverlays } from './play-overlays.ts';
 import { startGameGlitches } from './game-glitches.ts';
 import { createGameAudio, type GameAudio } from './game-audio.ts';
 import type { HeroDef, LineDef, ZoneAmbience as ZoneLight } from '../sim/content/types.ts';
@@ -38,61 +36,42 @@ import { createWatchCaption } from './watch/watch-caption.ts';
 import type { RivalPlay } from './rival/rival-play.ts';
 import { createRivalPlay } from './rival/rival-play.ts';
 import { fetchRivalPilot } from './rival/rival-model.ts';
-import { companyVoice } from './shade/company-voice.ts';
 import { shippedShadeBrain } from './shade/shade-model.ts';
 import { rivalSeedSource } from './rival/rival-seed.ts';
 import type { DuelWatch } from './watch/duel-watch.ts';
 import { createDuelWatch } from './watch/duel-watch.ts';
 import type { GroundSpot } from './watch/duel-frame.ts';
 import { attachDebug } from './debug-handle.ts';
-import type { Command, GroundItem, ItemInstance, PlayerState, World, WorldEvent } from '../sim/world/types.ts';
+import type { Command, ItemInstance, PlayerState, World, WorldEvent } from '../sim/world/types.ts';
 import { voiceAudible } from './audio/settings.ts';
 import { audibleAssetBase } from './audio/dev-sound.ts';
 import { pagePlay } from './backend/browser.ts';
 import { notYouFor, watchElsewhere } from './hud/elsewhere-card.ts';
 import type { Elsewhere } from './hud/elsewhere-card.ts';
-import { type Hideout, startHideout, playerHooks } from './hideout/hideout.ts';
-import type { MapCharacter } from './minimap/marks.ts';
-import { startAuction } from './auction/auction-start.ts';
-import { createHud } from './hud/hud.ts';
-import type { Hud, HudApi } from './hud/hud-api.ts';
-import { startProfile } from './profile/profile-start.ts';
+import { playerHooks } from './hideout/hideout.ts';
 import type { Input } from './input.ts';
 import { createInput } from './input.ts';
-import { type PauseMenu, type PrivacyControls, createPauseMenu } from './hud/pause-menu.ts';
 import { frameGate, stoppedAtBreak, type FrameGate } from './frame-gate.ts';
 import { createFramePace, type FramePace } from './frame-pace.ts';
-import type { GraphicsPreset, GraphicsSettings, SettingsSection } from './settings/settings.ts';
+import type { GraphicsPreset, GraphicsSettings } from './settings/settings.ts';
 import { defaultGraphicsForGpu } from './settings/settings.ts';
 import { readGpu } from './perf/device-facts.ts';
-import type { ObjectiveMarker } from './objective/objective-marker.ts';
-import { createObjectiveMarker } from './objective/objective-marker.ts';
 import { createBrowserStore, storageReady } from './storage.ts';
 import type { Mobile } from './mobile/mobile.ts';
 import { startMobile } from './mobile/mobile.ts';
 import type { QualityName, QualityTier } from './mobile/quality.ts';
-import { mountGameBoard } from './lobby/game-board.ts';
-import type { GameBoard } from './lobby/game-board.ts';
 import type { LobbyFlow } from './lobby/lobby-flow.ts';
 import { spokenName } from './lobby/lobby-model.ts';
 import { readHeroName } from './lobby/hero-name.ts';
 import { keepHero, readHero, startingHero } from './lobby/hero-choice.ts';
 import { createHeroSelection } from './lobby/hero-selection.ts';
 import type { HeroSelection } from './lobby/hero-selection.ts';
-import type { Minimap } from './minimap/minimap.ts';
-import { createMinimap } from './minimap/minimap.ts';
 import type { Leaderboard, PlayerEventBody } from './backend/api.ts';
 import type { NameVoiceClient, SpokenName } from './backend/name-voice.ts';
 import { createBrowserNameVoice } from './opening/browser-voice.ts';
 import { createOpening, type Opening } from './opening/opening.ts';
-import { createBrowserJournalCountClient } from './journal-count/browser-journal-count.ts';
-import type { JournalCountClient } from './backend/journal-count-api.ts';
-import { loadCountLines } from './journal-count/count-lines.ts';
 import type { JournalCount } from './journal-count/journal-count.ts';
-import { createJournalCount } from './journal-count/journal-count.ts';
 import type { GlitchView } from './glitch/glitch-view.ts';
-import { createGlitchSettings } from './glitch/glitch-settings.ts';
-import type { GlitchSettingsStore } from './glitch/glitch-settings.ts';
 import type { Actors } from './render/actors.ts';
 import { createActors } from './render/actors.ts';
 import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
@@ -112,11 +91,8 @@ import { watchSize } from './render/element-size.ts';
 import { standLift } from './render/terrain-lift.ts';
 import { cutawayCompany, setCutawayCompany } from './render/prop-cutaway.ts';
 import { cameraSight } from './render/sight.ts';
-import { startItemPictures } from './render/item-pictures-start.ts';
-import { fightNear } from './render/fight-near.ts';
 import type { LootView } from './render/loot-view.ts';
 import { createLootView } from './render/loot-view.ts';
-import type { Overlays } from './render/overlays.ts';
 import { placeLabelId } from './render/place-label.ts';
 import type { ParticleSystem } from './render/particles.ts';
 import { createParticles } from './render/particles.ts';
@@ -153,9 +129,9 @@ import { createFigureGauge, figureJoints } from './render/figure-gauge.ts';
 import { reloadPage } from './gpu-release.ts';
 import { createPlaySession, type PlaySession } from './play-session.ts';
 import { createTitleWarm, titleWork, type TitleWarm } from './title-warm.ts';
-import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
 import { rivalViews } from './rival/rival-lives-view.ts';
 import { startTitle } from './title-start.ts';
+import { createPlayHud, startJournalCount, type PlayHud } from './play-hud.ts';
 
 const GAME = {
   maxFrame: 0.1,
@@ -175,7 +151,7 @@ async function start(): Promise<void> {
   const unsupported: string | null = unsupportedReason(probeBrowser(window, Array.prototype));
   if (unsupported !== null) throw new UnsupportedBrowser(unsupported);
   const services: GameServices = await startGameServices({ title, serverUrl, watching: watchAsked !== null });
-  const { content, backend, account, loadingSave, minter, lobby, gameSettings, steerPorter, titleBar, drawTitleKeys, language } = services;
+  const { content, backend, account, loadingSave, minter, lobby, gameSettings, steerPorter, titleBar, drawTitleKeys } = services;
   mountTitleBuildLine([title, element('lobby', HTMLDivElement)], content, mobile.touch);
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier, gameSettings.get().graphics.display));
   if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
@@ -216,7 +192,6 @@ async function start(): Promise<void> {
     needs: (id: string, appearance?: HeroAppearance): CharacterNeeds => needsFor(world.player.equipped, id, appearance),
     load: (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate),
   });
-  const { pick } = selection;
   const propDresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressedProp(content, dress, material, propDressing(world.zone));
   const parts: ZoneParts = zoneParts({ world, content, loader, scene: stage.scene, renderer: stage.renderer, quality: mobile.quality, gate: loadGate, nearPrepMs: GAME.nearPrepMs });
   const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([loadCharacters(loader, content, dresser, needsFor(world.player.equipped, world.player.hero, world.player.appearance)), parts.build()]);
@@ -232,7 +207,7 @@ async function start(): Promise<void> {
   stage.setHeroLight(world.zone.heroLight);
   placeLine.show(world.zone.name);
   const sound: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase: audibleAssetBase(import.meta.env['VITE_ASSET_BASE'], import.meta.env.DEV, window.location.search), logSounds: import.meta.env.DEV });
-  const { lifePlayback, controls, audio, sounds, voice, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, quietBeds, speakAt } = sound;
+  const { lifePlayback, controls, audio, sounds, voice, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, quietBeds } = sound;
   const queue: Command[] = [];
   const sendNow = (command: Command): void => {
     if (watching !== null || (command.type === 'drop' && hideout?.dropItem(world, command.inventoryIndex) === true)) return;
@@ -257,51 +232,31 @@ async function start(): Promise<void> {
   const actors: Actors = createActors(stage.scene, library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles);
   const gaugeHero = (): FigureGauge => createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
   let figureGauge: FigureGauge = gaugeHero();
-  const pictures = startItemPictures({ content, library, loader, dresser, hero: (): string => pick.chosen, refresh: (): void => { hud.refreshItems(); profilePanel?.refreshItems(); }, busy: (): boolean => fightNear(world) });
-  const wantCarried = (): void => pictures.items.want([...carriedPictures(content, world.player), ...goodsPictures(content)]);
-  const glitchSettings: GlitchSettingsStore = createGlitchSettings(createBrowserStore());
-  const pauseMenu: PauseMenu = createPauseMenu(element('hud', HTMLDivElement), {
-    overlays: overlayManager,
-    settings: gameSettings,
-    rarities: content.rarities,
-    glitches: glitchSettings,
-    audio: controls,
-    soundHealth: audio.health,
-    feedback: launch.feedback, language: language((): void => { saveNow(); void fadePageOut().then(reloadPage); }),
-    onOpen: (): void => playUi('panel_open'),
-    onClose: (): void => playUi('panel_close'),
-    life: (): number => world.player.life,
-    onTitle: (): void => {
+  const play: PlayHud = createPlayHud({
+    boot,
+    services,
+    selection,
+    sound,
+    session,
+    world,
+    serverUrl,
+    stage,
+    camera,
+    loader,
+    dresser,
+    library,
+    loadGate,
+    actors,
+    effects,
+    particles,
+    send,
+    saves: (): SaveKeeper => saves,
+    readBook: (item: ItemInstance): void => void opening.readBook(item),
+    toLobby: (): void => {
       if (watching === null) void leavePlay()?.open();
     },
   });
-
-  const qualityTier = (): string => (mobile.quality.tier.name === 'desktop' ? gameSettings.get().graphics.quality : `${gameSettings.get().graphics.quality} ${mobile.quality.tier.name}`);
-  const hudApi: HudApi = {
-    world,
-    send,
-    itemImage: (item: ItemInstance): string | null => pictures.items.image(item),
-    unverified: (item: ItemInstance): boolean => minter?.unverified(world, item) ?? false,
-    audio: controls,
-    settings: gameSettings,
-    openSettings: (section: SettingsSection): void => pauseMenu.open(section),
-    feedback: launch.feedback,
-    playUi,
-    voice,
-    readBook: (item: ItemInstance): void => void opening.readBook(item),
-    touch: mobile.touch,
-    qualityTier: (): string => `${qualityTier()} · ${stage.graphicsInfo()}`,
-    overlays: overlayManager,
-    auction: startAuction({ content, serverUrl, backend, world, send, save: (): void => saveNow(), unverified: (item: ItemInstance): boolean => minter?.unverified(world, item) ?? true }), linkItem: (item: ItemInstance): boolean => hideout?.linkItem(item) ?? false,
-  };
-  const hud: Hud = createHud(element('hud', HTMLDivElement), hudApi);
-  const profilePanel = startProfile(lobby, { api: hudApi, content, pictures, hosts: { play: element('hud', HTMLDivElement), lobby: element('lobby', HTMLDivElement) } });
-  const callout = companyVoice({ server: serverUrl, fetch: (url: string, init: RequestInit): Promise<Response> => fetch(url, init), speak: speakAt, audible: (): boolean => session.playing && !document.hidden && !pauseMenu.isOpen && !hud.coversScene() && voiceAudible(controls.get()) && audio.speaking().length === 0 });
-  const overlays: Overlays = createPlayOverlays({ callout, world, camera, touch: mobile.touch, gameSettings, actors, hud, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile), dropAt: (id: number): GroundItem | null => hideout?.dropAt(id) ?? null, pickupDrop: (id: number): boolean => hideout?.pickupDrop(id) ?? false });
-  const hideout: Hideout | null = startHideout(serverUrl, { controls, emote: actors.emote, scene: stage.scene, library, content, feather: stage.sceneSamples > 0, camera, labels: element('overlays', HTMLDivElement), hud: element('hud', HTMLDivElement), loader, dresser, gate: loadGate, sight: cameraSight(stage.camera), screen: hud, send, sync: (): Promise<void> => { saves.changed(); saveNow(); return backend.sync(); }, copySave: async (): Promise<boolean> => { if (saves.held) return false; saves.changed(); saves.hurry(); saveNow(); await backend.sync(); return backend.settled(); }, reload: reloadPage, openProfile: lobby === null ? null : (name: string): void => lobby.profiles.open(name), speak: speakAt, headRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt), effects, particles, build: import.meta.env.VITE_BUILD_ID, onAuctionSold: (): void => hudApi.auction?.refresh(), attachPrivacy: (privacy: PrivacyControls): void => pauseMenu.attachPrivacy(privacy) });
-  const objectiveMarker: ObjectiveMarker = createObjectiveMarker(stage.scene, camera, element('hud', HTMLDivElement), hud.targets);
-  const ladder: GameBoard | null = lobby === null ? null : mountGameBoard(element('hud', HTMLDivElement), lobby, { isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'ladder', overlays: overlayManager });
-  const minimap: Minimap = createMinimap(element('hud', HTMLDivElement), { world, touch: mobile.touch, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile), isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'minimap', characters: (): readonly MapCharacter[] => hideout?.characters() ?? [] });
+  const { pictures, wantCarried, glitchSettings, pauseMenu, qualityTier, hud, overlays, hideout, objectiveMarker, ladder, minimap } = play;
   const input: Input = createInput(canvas, window, world, camera, hud, gameSettings, {
     ...playerHooks(hideout),
     network: (): string => hideout?.copy.diagnostics() ?? '',
@@ -332,8 +287,7 @@ async function start(): Promise<void> {
     } });
   const opening: Opening = createOpening({ world, camera, hud: element('hud', HTMLDivElement), touch: mobile.touch, overlays: overlayManager, pageVoice: { busy: (): boolean => audio.speaking().length > 0, soundOn: (): boolean => voiceAudible(controls.get()), say: (line: LineDef): void => void voice.play(line) }, send, nameOf: (): string | null => session.heroName ?? readHeroName(createBrowserStore()), fetchVoice: (): Promise<SpokenName | null> => (nameVoice === null || session.heroName === null ? Promise.resolve(null) : nameVoice.fetch()), playVoice: (clip: ArrayBuffer): Promise<void> => audio.playEcho(clip), setAmbience: (light: ZoneLight): void => stage.setAmbience(light), setRain: (amount: number): void => rain.setWeather({ ...world.zone.weather, rain: amount }), refreshName: (): Promise<void> => (lobby === null ? Promise.resolve() : lobby.feed.refresh(true)) });
   const glitches: GlitchView = startGameGlitches({ world, stage, glitchSettings, actors, send, weather, rain, camera, particles });
-  const journalCountClient: JournalCountClient | null = createBrowserJournalCountClient(serverUrl);
-  const journalCount: JournalCount | null = journalCountClient === null ? null : createJournalCount({ world, hud: element('hud', HTMLDivElement), client: journalCountClient, lines: loadCountLines(), store: createBrowserStore(), onScreen: (): boolean => session.playing && !pauseMenu.isOpen });
+  const journalCount: JournalCount | null = startJournalCount({ world, serverUrl, session, pauseMenu });
   const perf: PerfReports = startPerfReports({ serverUrl, build: import.meta.env.VITE_BUILD_ID, renderer: stage.renderer, world, touch: mobile.touch, tier: (): QualityName => mobile.quality.tier.name, graphics: (): GraphicsSettings => gameSettings.get().graphics, inPlay: (): boolean => session.inWorld && !elsewhere.replaced && !transition.blocking && !touch.lost, report: (events: readonly PlayerEventBody[]): void => tracker.report(events) });
   const debug: DebugHooks = attachDebug({ world, scene: stage.scene, renderer: stage.renderer, audio, sounds, camera, send });
 
