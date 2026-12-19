@@ -269,7 +269,7 @@ export function createPlayHud(parts: PlayHudParts): PlayHud {
   };
   const currentHideout = (): Hideout | null => hideout;
   const hudApi: HudApi = hudApiFor(parts, { pictures, pauseMenu, qualityTier, hideout: currentHideout });
-  const hud: Hud = createHud(hudRoot(), hudApi);
+  const hud: Hud = createHud(hudRoot(), element('overlays', HTMLDivElement), hudApi);
   const profilePanel = startProfile(services.lobby, { api: hudApi, content, pictures, hosts: { play: hudRoot(), lobby: element('lobby', HTMLDivElement) } });
   const overlays: Overlays = overlaysFor(parts, hud, calloutFor(parts, pauseMenu, hud), currentHideout);
   const hideout: Hideout | null = hideoutFor(parts, hud, hudApi, pauseMenu);

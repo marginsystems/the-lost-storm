@@ -539,11 +539,11 @@ body.still .pause-card {
   opacity: 0;
 }
 
-body.zone-banner .exit-label {
+div.zone-banner .exit-label {
   pointer-events: none;
 }
 
-body.zone-banner .exit-label span {
+div.zone-banner .exit-label span {
   opacity: 0;
   animation: none;
 }

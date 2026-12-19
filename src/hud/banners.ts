@@ -1,4 +1,4 @@
-import { el, label, setClass } from './dom.ts';
+import { el, label } from './dom.ts';
 
 const BANNERS = {
   holdMs: 1700,
@@ -40,7 +40,15 @@ export function zoneBannersAfter(live: number, tone: BannerTone, step: 1 | -1): 
   return tone === 'zone' ? Math.max(0, live + step) : live;
 }
 
-export function createBanners(root: HTMLElement): Banners {
+export interface LabelLayer {
+  readonly classList: Pick<DOMTokenList, 'toggle'>;
+}
+
+export function quietExitLabels(labels: LabelLayer, liveZones: number): void {
+  labels.classList.toggle(ZONE_BANNER_CLASS, liveZones > 0);
+}
+
+export function createBanners(root: HTMLElement, labels: HTMLElement): Banners {
   const layer: HTMLDivElement = el('div', 'hud-banners', root);
   const queue: BannerRequest[] = [];
   let busy: boolean = false;
@@ -49,7 +57,7 @@ export function createBanners(root: HTMLElement): Banners {
 
   const markZones = (tone: BannerTone, step: 1 | -1): void => {
     liveZones = zoneBannersAfter(liveZones, tone, step);
-    setClass(root.ownerDocument.body, ZONE_BANNER_CLASS, liveZones > 0);
+    quietExitLabels(labels, liveZones);
   };
 
   const next = (): void => {

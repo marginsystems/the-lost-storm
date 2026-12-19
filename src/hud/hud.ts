@@ -115,7 +115,7 @@ const PANEL_NAME: Readonly<Record<HudPanel, string>> = {
 };
 
 
-export function createHud(root: HTMLElement, api: HudApi): Hud {
+export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): Hud {
   root.classList.add('hud');
   const style: HTMLStyleElement = el('style', '', root);
   watchFit(root);
@@ -144,7 +144,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   const fps: FpsReadout = createFpsReadout(root, (): string => api.qualityTier());
   const surge: WorldStatus = createSurgeStatus(root);
   const descentStatus: WorldStatus = createDescentStatus(root);
-  const banners: Banners = createBanners(root);
+  const banners: Banners = createBanners(root, labels);
   const death: WorldStatus = createDeathPanel(root, api);
   const targets: FrameTargets = createFrameTargets();
   const quests: QuestTracker = createQuestTracker(root, targets);
