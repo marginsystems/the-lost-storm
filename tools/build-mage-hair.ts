@@ -1,3 +1,4 @@
+import { bakeMageCards, removeMageCards } from './mage-hair-cards.ts';
 import { joinMageHair } from './mage-hair-seam.ts';
 import type { Accessor, Buffer as GltfBuffer, Document, Material, Mesh, Node, Primitive, Skin, Texture } from '@gltf-transform/core';
 import { NodeIO } from '@gltf-transform/core';
@@ -101,7 +102,10 @@ function encodeWebp(png: Uint8Array, folder: string, stem: string, quality: stri
 }
 
 async function main(): Promise<void> {
-  const sourcePath: string = process.argv[2] ?? CONFIG.model;
+  const args: string[] = process.argv.slice(2);
+  const cardsOnly: boolean = args.includes('--cards-only');
+  if (cardsOnly && args.length !== 1) throw new Error('--cards-only does not accept a source path');
+  const sourcePath: string = cardsOnly ? CONFIG.model : args[0] ?? CONFIG.model;
   await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
   const io: NodeIO = new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
@@ -110,91 +114,98 @@ async function main(): Promise<void> {
   const workDir: string = mkdtempSync(join(tmpdir(), 'mage-hair-build-'));
   try {
     const baseDoc: Document = await io.read(sourcePath);
-    const beforeSize: number = statSync(CONFIG.model).size;
-    const hairMat: Material | undefined = baseDoc.getRoot().listMaterials().find((m: Material): boolean => m.getName() === CONFIG.hairMaterial);
-    if (hairMat === undefined) throw new Error(`Missing material "${CONFIG.hairMaterial}" in dawn-mage.glb`);
-
-    const existingHairNode: Node | undefined = baseDoc.getRoot().listNodes().find((n: Node): boolean => n.getName() === CONFIG.hairMesh);
-    const existingCrownNode: Node | undefined = baseDoc.getRoot().listNodes().find((n: Node): boolean => n.getName() === CONFIG.crownMesh);
-    let textureMeshes: Mesh[] = [];
-
-    if (existingCrownNode !== undefined && existingHairNode !== undefined) {
-      const m1: Mesh | null = existingHairNode.getMesh();
-      const m2: Mesh | null = existingCrownNode.getMesh();
-      if (m1 === null || m2 === null) throw new Error('Split hair nodes are missing meshes');
-      textureMeshes = [m1, m2];
-    } else {
-      const rawGlb: string = join(workDir, 'raw.glb');
-      const polishedGlb: string = join(workDir, 'polished.glb');
-
-      const rawDoc: Document = await io.read(sourcePath);
-      for (const ext of rawDoc.getRoot().listExtensionsUsed()) {
-        if (ext.extensionName === EXTMeshoptCompression.EXTENSION_NAME) ext.dispose();
-      }
-      await io.write(rawGlb, rawDoc);
-
-      execFileSync('blender', ['--background', '--factory-startup', '--python', CONFIG.blenderScript, '--', rawGlb, polishedGlb], { stdio: 'inherit' });
-
-      const polishedDoc: Document = await io.read(polishedGlb);
-      const srcSkin: Skin | undefined = polishedDoc.getRoot().listSkins()[0];
-      if (srcSkin === undefined) throw new Error('Missing skin in polished hair GLB');
-      const srcJoints: readonly string[] = srcSkin.listJoints().map((j: Node): string => j.getName());
-
-      const dstSkin: Skin | undefined = baseDoc.getRoot().listSkins()[0];
-      if (dstSkin === undefined) throw new Error('Missing skin in dawn-mage.glb');
-      const dstJointMap: Map<string, number> = new Map<string, number>();
-      dstSkin.listJoints().forEach((joint: Node, index: number): void => {
-        dstJointMap.set(joint.getName(), index);
-      });
-
-      const buffer: GltfBuffer | undefined = baseDoc.getRoot().listBuffers()[0];
-      if (buffer === undefined) throw new Error('Missing buffer in dawn-mage.glb');
-
-      const srcHair: Mesh | undefined = polishedDoc.getRoot().listMeshes().find((m: Mesh): boolean => m.getName() === CONFIG.hairMesh);
-      const srcCrown: Mesh | undefined = polishedDoc.getRoot().listMeshes().find((m: Mesh): boolean => m.getName() === CONFIG.crownMesh);
-      if (srcHair === undefined || srcCrown === undefined) throw new Error('Missing split hair meshes in polished GLB');
-
-      if (existingHairNode === undefined) throw new Error('Missing hair node in dawn-mage.glb');
-      const rigParent: Node | null = existingHairNode.getParentNode();
-
-      const oldHairMesh: Mesh | null = existingHairNode.getMesh();
-      const newHairMesh: Mesh = cloneMeshInto(baseDoc, buffer, srcHair, srcJoints, dstJointMap, hairMat, CONFIG.hairMesh);
-      existingHairNode.setMesh(newHairMesh);
-      existingHairNode.setSkin(dstSkin);
-      oldHairMesh?.dispose();
-
-      const newCrownMesh: Mesh = cloneMeshInto(baseDoc, buffer, srcCrown, srcJoints, dstJointMap, hairMat, CONFIG.crownMesh);
-      const crownNode: Node = baseDoc.createNode(CONFIG.crownMesh).setMesh(newCrownMesh).setSkin(dstSkin);
-      if (rigParent !== null) rigParent.addChild(crownNode);
-      else baseDoc.getRoot().listScenes()[0]?.addChild(crownNode);
-
-      textureMeshes = [newHairMesh, newCrownMesh];
+    const buffer: GltfBuffer | undefined = baseDoc.getRoot().listBuffers()[0];
+    if (buffer === undefined) throw new Error('Missing model buffer');
+    for (const accessor of baseDoc.getRoot().listAccessors()) {
+      if (accessor.getBuffer() === null) accessor.setBuffer(buffer);
     }
+    removeMageCards(baseDoc);
+    const beforeSize: number = statSync(CONFIG.model).size;
+    if (!cardsOnly) {
+      const hairMat: Material | undefined = baseDoc.getRoot().listMaterials().find((m: Material): boolean => m.getName() === CONFIG.hairMaterial);
+      if (hairMat === undefined) throw new Error(`Missing material "${CONFIG.hairMaterial}" in dawn-mage.glb`);
 
-    const { colorPng, normalPng } = buildMageHairTextures(textureMeshes);
-    const colorWebp: Uint8Array = encodeWebp(colorPng, workDir, 'hair_color', CONFIG.webpQuality);
-    const normalWebp: Uint8Array = encodeWebp(normalPng, workDir, 'hair_normal', CONFIG.normalWebpQuality);
+      const existingHairNode: Node | undefined = baseDoc.getRoot().listNodes().find((n: Node): boolean => n.getName() === CONFIG.hairMesh);
+      const existingCrownNode: Node | undefined = baseDoc.getRoot().listNodes().find((n: Node): boolean => n.getName() === CONFIG.crownMesh);
+      let textureMeshes: Mesh[] = [];
 
-    const oldBaseTex: Texture | null = hairMat.getBaseColorTexture();
-    const colorTex: Texture = oldBaseTex ?? baseDoc.createTexture('hair_color');
-    colorTex.setName('hair_color').setMimeType('image/webp').setURI('hair_color.webp').setImage(colorWebp);
-    hairMat.setBaseColorTexture(colorTex);
+      if (existingCrownNode !== undefined && existingHairNode !== undefined) {
+        const m1: Mesh | null = existingHairNode.getMesh();
+        const m2: Mesh | null = existingCrownNode.getMesh();
+        if (m1 === null || m2 === null) throw new Error('Split hair nodes are missing meshes');
+        textureMeshes = [m1, m2];
+      } else {
+        const rawGlb: string = join(workDir, 'raw.glb');
+        const polishedGlb: string = join(workDir, 'polished.glb');
 
-    const oldNormTex: Texture | null = hairMat.getNormalTexture();
-    const normalTex: Texture = oldNormTex ?? baseDoc.createTexture('hair_normal');
-    normalTex.setName('hair_normal').setMimeType('image/webp').setURI('hair_normal.webp').setImage(normalWebp);
-    hairMat.setNormalTexture(normalTex).setNormalScale(CONFIG.normalScale);
+        const rawDoc: Document = await io.read(sourcePath);
+        removeMageCards(rawDoc);
+        for (const ext of rawDoc.getRoot().listExtensionsUsed()) {
+          if (ext.extensionName === EXTMeshoptCompression.EXTENSION_NAME) ext.dispose();
+        }
+        await io.write(rawGlb, rawDoc);
 
-    joinMageHair(baseDoc);
-    applyHairHelmTarget(baseDoc);
+        execFileSync(process.env['BLENDER'] ?? 'blender', ['--background', '--factory-startup', '--python', CONFIG.blenderScript, '--', rawGlb, polishedGlb], { stdio: 'inherit' });
 
-    baseDoc.createExtension(EXTTextureWebP).setRequired(true);
-    await baseDoc.transform(
-      dedup(),
-      prune({ keepLeaves: true }),
-      reorder({ encoder: MeshoptEncoder, target: 'size' }),
-      quantize({ pattern: CONFIG.quantized }),
-    );
+        const polishedDoc: Document = await io.read(polishedGlb);
+        const srcSkin: Skin | undefined = polishedDoc.getRoot().listSkins()[0];
+        if (srcSkin === undefined) throw new Error('Missing skin in polished hair GLB');
+        const srcJoints: readonly string[] = srcSkin.listJoints().map((j: Node): string => j.getName());
+
+        const dstSkin: Skin | undefined = baseDoc.getRoot().listSkins()[0];
+        if (dstSkin === undefined) throw new Error('Missing skin in dawn-mage.glb');
+        const dstJointMap: Map<string, number> = new Map<string, number>();
+        dstSkin.listJoints().forEach((joint: Node, index: number): void => {
+          dstJointMap.set(joint.getName(), index);
+        });
+
+        const srcHair: Mesh | undefined = polishedDoc.getRoot().listMeshes().find((m: Mesh): boolean => m.getName() === CONFIG.hairMesh);
+        const srcCrown: Mesh | undefined = polishedDoc.getRoot().listMeshes().find((m: Mesh): boolean => m.getName() === CONFIG.crownMesh);
+        if (srcHair === undefined || srcCrown === undefined) throw new Error('Missing split hair meshes in polished GLB');
+
+        if (existingHairNode === undefined) throw new Error('Missing hair node in dawn-mage.glb');
+        const rigParent: Node | null = existingHairNode.getParentNode();
+
+        const oldHairMesh: Mesh | null = existingHairNode.getMesh();
+        const newHairMesh: Mesh = cloneMeshInto(baseDoc, buffer, srcHair, srcJoints, dstJointMap, hairMat, CONFIG.hairMesh);
+        existingHairNode.setMesh(newHairMesh);
+        existingHairNode.setSkin(dstSkin);
+        oldHairMesh?.dispose();
+
+        const newCrownMesh: Mesh = cloneMeshInto(baseDoc, buffer, srcCrown, srcJoints, dstJointMap, hairMat, CONFIG.crownMesh);
+        const crownNode: Node = baseDoc.createNode(CONFIG.crownMesh).setMesh(newCrownMesh).setSkin(dstSkin);
+        if (rigParent !== null) rigParent.addChild(crownNode);
+        else baseDoc.getRoot().listScenes()[0]?.addChild(crownNode);
+
+        textureMeshes = [newHairMesh, newCrownMesh];
+      }
+
+      const { colorPng, normalPng } = buildMageHairTextures(textureMeshes);
+      const colorWebp: Uint8Array = encodeWebp(colorPng, workDir, 'hair_color', CONFIG.webpQuality);
+      const normalWebp: Uint8Array = encodeWebp(normalPng, workDir, 'hair_normal', CONFIG.normalWebpQuality);
+
+      const oldBaseTex: Texture | null = hairMat.getBaseColorTexture();
+      const colorTex: Texture = oldBaseTex ?? baseDoc.createTexture('hair_color');
+      colorTex.setName('hair_color').setMimeType('image/webp').setURI('hair_color.webp').setImage(colorWebp);
+      hairMat.setBaseColorTexture(colorTex);
+
+      const oldNormTex: Texture | null = hairMat.getNormalTexture();
+      const normalTex: Texture = oldNormTex ?? baseDoc.createTexture('hair_normal');
+      normalTex.setName('hair_normal').setMimeType('image/webp').setURI('hair_normal.webp').setImage(normalWebp);
+      hairMat.setNormalTexture(normalTex).setNormalScale(CONFIG.normalScale);
+
+      joinMageHair(baseDoc);
+      applyHairHelmTarget(baseDoc);
+
+      baseDoc.createExtension(EXTTextureWebP).setRequired(true);
+      await baseDoc.transform(
+        dedup(),
+        prune({ keepLeaves: true }),
+        reorder({ encoder: MeshoptEncoder, target: 'size' }),
+        quantize({ pattern: CONFIG.quantized }),
+      );
+    }
+    bakeMageCards(baseDoc, workDir);
     baseDoc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
     await io.write(CONFIG.model, baseDoc);
     const afterSize: number = statSync(CONFIG.model).size;
