@@ -1,46 +1,41 @@
-export const TARGET_INFO = {
-  infoDelay: 0.35,
-  fadeOut: 0.3,
-} as const;
+import type { MonsterElement } from '../../sim/content/combat-types.ts';
+import type { DamageType, SkillDef } from '../../sim/content/types.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
-export interface InfoState {
-  readonly id: number | null;
-  readonly dwell: number;
-  readonly informed: boolean;
-  readonly quiet: number;
-  readonly key: string;
-  readonly kind: string;
+const TYPES: Readonly<Record<DamageType, string>> = {
+  physical: key('Physical'),
+  fire: key('Fire'),
+  frost: key('Frost'),
+  storm: key('Storm'),
+  shadow: key('Shadow'),
+};
+
+export interface BaseHit {
+  readonly type: DamageType;
+  readonly label: string;
+  readonly range: string;
+  readonly split: string;
 }
 
-export interface InfoTarget {
-  readonly id: number;
-  readonly kind: string;
-  readonly key: string;
-  readonly hasLines: boolean;
-}
+type Attack = Pick<SkillDef['damage'], 'type' | 'weaponPercent' | 'flatMin' | 'flatMax'>;
 
-export interface InfoStep {
-  readonly state: InfoState;
-  readonly refill: boolean;
-  readonly retarget: boolean;
-}
-
-export const NO_INFO: InfoState = { id: null, dwell: 0, informed: false, quiet: TARGET_INFO.fadeOut, key: '', kind: '' };
-
-function shown(state: InfoState, informed: boolean): InfoState {
-  if (informed === state.informed) return state;
-  return { ...state, informed, quiet: informed ? state.quiet : 0 };
-}
-
-export function stepInfo(before: InfoState, target: InfoTarget | null, dt: number): InfoStep {
-  const resting: InfoState = before.informed ? before : { ...before, quiet: before.quiet + dt };
-  if (target === null) return { state: shown({ ...resting, dwell: 0 }, false), refill: false, retarget: false };
-  const retarget: boolean = target.id !== resting.id;
-  const same: boolean = resting.informed && target.kind === resting.kind;
-  const picked: InfoState = retarget ? shown({ ...resting, id: target.id, kind: target.kind, dwell: same ? resting.dwell : 0 }, same) : resting;
-  const dwelt: InfoState = { ...picked, dwell: picked.dwell + dt };
-  const settled: boolean = dwelt.informed || dwelt.quiet >= TARGET_INFO.fadeOut;
-  const refill: boolean = target.key !== dwelt.key && settled;
-  const filled: InfoState = refill ? { ...dwelt, key: target.key } : dwelt;
-  return { state: shown(filled, target.hasLines && target.key === filled.key && (same || filled.dwell >= TARGET_INFO.infoDelay)), refill, retarget };
+export function baseHit(low: number, high: number, damage: Attack, element: MonsterElement | null): BaseHit | null {
+  const max: number = high * damage.weaponPercent + damage.flatMax;
+  if (max <= 0) return null;
+  const min: number = Math.max(1, Math.round(low * damage.weaponPercent + damage.flatMin));
+  const upper: number = Math.max(1, Math.round(max));
+  const range: string = min === upper ? String(min) : t('{min}–{max}', { min, max: upper });
+  if (element === null || element.share <= 0 || element.type === damage.type || element.share >= 1) {
+    const type: DamageType = element !== null && element.share >= 1 ? element.type : damage.type;
+    return { type, label: t(TYPES[type]), range, split: '' };
+  }
+  const share: number = Math.round(element.share * 100);
+  const first: string = t(TYPES[damage.type]);
+  const second: string = t(TYPES[element.type]);
+  return {
+    type: element.share > 0.5 ? element.type : damage.type,
+    label: t('{first} + {second}', { first, second }),
+    range,
+    split: t('{base}% {first} · {share}% {second}', { base: 100 - share, first, share, second }),
+  };
 }
