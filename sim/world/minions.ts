@@ -6,6 +6,7 @@ import { isWalkable, moveWithCollision } from '../nav/grid.ts';
 import { heldForm } from './character.ts';
 import { findActor, offenceOf } from './combat.ts';
 import { findHero } from './heroes.ts';
+import { FORMATION, approach, regroup, separateMinions } from './minion-formation.ts';
 import { pilotFor } from './minion-pilot.ts';
 import type { MinionOrder, MinionState } from './minion-types.ts';
 import { turnToward } from './movement.ts';
@@ -30,8 +31,8 @@ function riseSpot(world: World, origin: ReadonlyVec2, facing: number, index: num
   return isWalkable(world.grid, spot.x, spot.z) ? spot : { x: origin.x, z: origin.z };
 }
 
-function freeSlot(taken: readonly MinionState[]): number {
-  const used: ReadonlySet<number> = new Set<number>(taken.map((minion: MinionState): number => minion.slot));
+function freeSlot(taken: readonly MinionState[], field: 'member' | 'slot'): number {
+  const used: ReadonlySet<number> = new Set<number>(taken.map((minion: MinionState): number => minion[field]));
   let slot: number = 0;
   while (used.has(slot)) slot += 1;
   return slot;
@@ -62,7 +63,8 @@ export function callMinions(world: World, offence: Offence, skill: SkillDef, del
       ownerId: owner.id,
       calledBy: skill.form,
       attack,
-      slot: freeSlot(kept),
+      member: freeSlot(kept.filter((other: MinionState): boolean => other.calledBy === skill.form), 'member'),
+      slot: freeSlot(kept, 'slot'),
       lifetime: delivery.lifetime,
       pos,
       facing: owner.facing,
@@ -71,6 +73,7 @@ export function callMinions(world: World, offence: Offence, skill: SkillDef, del
       timeLeft: delivery.lifetime,
       cooldown: def.rise,
       strikeLeft: 0,
+      recalledAt: null,
       targetId: null,
     };
     world.nextId += 1;
@@ -115,10 +118,12 @@ function obey(world: World, minion: MinionState, order: MinionOrder, dt: number)
       minion.targetId = null;
       if (order.facing !== null) minion.facing = turnToward(minion.facing, order.facing, MINIONS.turnRate * dt);
       return;
-    case 'move':
+    case 'move': {
       minion.targetId = order.targetId;
-      walk(world, minion, order.to, dt);
+      const target: Actor | null = order.targetId === null ? null : findActor(world, order.targetId);
+      walk(world, minion, target === null ? order.to : approach(world, minion, target), dt);
       return;
+    }
     case 'strike': {
       minion.targetId = order.targetId;
       minion.moving = false;
@@ -145,6 +150,7 @@ function stepOne(world: World, minion: MinionState, dt: number, strike: MinionSt
     minion.moving = false;
     return minion.timeLeft > -minion.def.fade;
   }
+  if (owner !== null && distance(minion.pos, owner.pos) > Math.min(minion.def.leash, FORMATION.recall)) regroup(world, owner, minion);
   if (minion.age < minion.def.rise) return true;
   if (minion.strikeLeft > 0) {
     minion.strikeLeft -= dt;
@@ -158,6 +164,7 @@ function stepOne(world: World, minion: MinionState, dt: number, strike: MinionSt
 
 export function stepMinions(world: World, dt: number, strike: MinionStrike): void {
   world.minions = world.minions.filter((minion: MinionState): boolean => stepOne(world, minion, dt, strike));
+  separateMinions(world);
 }
 
 export function minionShown(minion: MinionState): number {

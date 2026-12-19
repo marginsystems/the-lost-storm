@@ -47,6 +47,7 @@ import { createWatchCaption } from './watch/watch-caption.ts';
 import type { RivalPlay } from './rival/rival-play.ts';
 import { createRivalPlay } from './rival/rival-play.ts';
 import { fetchRivalPilot } from './rival/rival-model.ts';
+import { companyVoice } from './shade/company-voice.ts';
 import { shippedShadeBrain } from './shade/shade-model.ts';
 import { rivalSeedSource } from './rival/rival-seed.ts';
 import { rivalViews } from './rival/rival-lives-view.ts';
@@ -313,7 +314,8 @@ async function start(): Promise<void> {
   };
   const hud: Hud = createHud(element('hud', HTMLDivElement), hudApi);
   const profilePanel = startProfile(lobby, { api: hudApi, content, pictures, hosts: { play: element('hud', HTMLDivElement), lobby: element('lobby', HTMLDivElement) } });
-  const overlays: Overlays = createPlayOverlays({ world, camera, touch: mobile.touch, gameSettings, actors, hud, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile), dropAt: (id: number): GroundItem | null => hideout?.dropAt(id) ?? null, pickupDrop: (id: number): boolean => hideout?.pickupDrop(id) ?? false });
+  const callout = companyVoice({ server: serverUrl, fetch: (url: string, init: RequestInit): Promise<Response> => fetch(url, init), speak: speakAt, audible: (): boolean => playing && !document.hidden && !pauseMenu.isOpen && !hud.coversScene() && voiceAudible(controls.get()) && audio.speaking().length === 0 });
+  const overlays: Overlays = createPlayOverlays({ callout, world, camera, touch: mobile.touch, gameSettings, actors, hud, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile), dropAt: (id: number): GroundItem | null => hideout?.dropAt(id) ?? null, pickupDrop: (id: number): boolean => hideout?.pickupDrop(id) ?? false });
   const hideout: Hideout | null = startHideout(serverUrl, { controls, emote: actors.emote, scene: stage.scene, library, content, feather: stage.sceneSamples > 0, camera, labels: element('overlays', HTMLDivElement), hud: element('hud', HTMLDivElement), loader, dresser, gate: loadGate, sight: cameraSight(stage.camera), screen: hud, send, sync: (): Promise<void> => { dirty = true; saveNow(); return backend.sync(); }, copySave: async (): Promise<boolean> => { if (saveHeld) return false; dirty = true; urgent = true; saveNow(); await backend.sync(); return backend.settled(); }, reload: reloadPage, openProfile: lobby === null ? null : (name: string): void => lobby.profiles.open(name), speak: speakAt, headRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt), effects, particles, build: import.meta.env.VITE_BUILD_ID, onAuctionSold: (): void => hudApi.auction?.refresh(), attachPrivacy: (privacy: PrivacyControls): void => pauseMenu.attachPrivacy(privacy) });
   const objectiveMarker: ObjectiveMarker = createObjectiveMarker(stage.scene, camera, element('hud', HTMLDivElement), hud.targets);
   const ladder: GameBoard | null = lobby === null ? null : mountGameBoard(element('hud', HTMLDivElement), lobby, { isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'ladder', overlays: overlayManager });

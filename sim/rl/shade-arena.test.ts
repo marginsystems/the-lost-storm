@@ -44,7 +44,7 @@ void test('shade damage pays by the share of the foe it takes, a kill pays more,
   const arena: ShadeArena = createShadeArena(CONTENT, 2);
   const foe = arena.world.monsters[0];
   assert.ok(foe !== undefined);
-  arena.world.minions = [{ id: 999, def: [...CONTENT.minions.values()][0] ?? assert.fail('no minion'), ownerId: arena.world.player.id, calledBy: 'call', attack: CONTENT.skills.get('shade_strike') ?? assert.fail('no strike'), slot: 0, lifetime: 9, pos: { x: 0, z: 0 }, facing: 0, moving: false, age: 1, timeLeft: 5, cooldown: 0, strikeLeft: 0, targetId: foe.id }];
+  arena.world.minions = [{ id: 999, def: [...CONTENT.minions.values()][0] ?? assert.fail('no minion'), ownerId: arena.world.player.id, calledBy: 'call', attack: CONTENT.skills.get('shade_strike') ?? assert.fail('no strike'), member: 0, recalledAt: null, slot: 0, lifetime: 9, pos: { x: 0, z: 0 }, facing: 0, moving: false, age: 1, timeLeft: 5, cooldown: 0, strikeLeft: 0, targetId: foe.id }];
   const life: number = arena.lives.get(foe.id) ?? assert.fail('no life');
   const strike = arena.world.minions[0]?.attack ?? assert.fail('no attack');
   const hit = (amount: number, killed: boolean, targetId: number, targetTeam: 'player' | 'monster'): WorldEvent => ({ type: 'damage', targetId, sourceId: arena.world.player.id, targetTeam, amount, crit: false, killed, pos: foe.pos, direction: { x: 1, z: 0 }, skill: strike, burn: false, shoveGraced: false });

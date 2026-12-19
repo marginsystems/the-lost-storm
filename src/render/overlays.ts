@@ -27,6 +27,7 @@ import { createPanelCover, type PanelCover } from './panel-cover.ts';
 import { browserTagMeasure, createTagSizes } from './tag-sizes.ts';
 import { type TagBound, blockersIn, glideApart, glideAt, glidePlace, place } from './overlay-place.ts';
 import type { WorldTag } from './world-tag.ts';
+import type { Callout } from '../shade/company-voice.ts';
 import { createCompany, type Company } from '../shade/company.ts';
 import { createFloatingNumbers, type FloatingNumbers } from './floating-numbers.ts';
 import { placeKey, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
@@ -107,7 +108,7 @@ function wayHomeHere(world: World): PortalEnd | null {
   return isWayHome(end) ? end : null;
 }
 
-export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: OverlayHooks, targets: TargetSource = LIVE_TARGETS): Overlays {
+export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: OverlayHooks, targets: TargetSource = LIVE_TARGETS, callout?: Callout): Overlays {
   let staticHudRects: ScreenRect[] = [];
   let hudRects: ScreenRect[] = [];
   let sinceHudRead: number = Infinity;
@@ -199,7 +200,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
   const healthBars: HealthBars = createHealthBars(root, camera);
   const panelCover: PanelCover = createPanelCover(root);
   const targetBar: TargetBar = createTargetBar(root);
-  const company: Company = createCompany(labelLayer);
+  const company: Company = createCompany(labelLayer, callout);
   const floating: FloatingNumbers = createFloatingNumbers(numberLayer, camera);
 
   const labelFor = (world: World, ground: GroundItem): void => {

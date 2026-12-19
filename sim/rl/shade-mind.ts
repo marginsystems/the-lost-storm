@@ -4,6 +4,7 @@ import { isWalkable } from '../nav/grid.ts';
 import { findActor, targetsOf } from '../world/combat.ts';
 import { sameFloor } from '../world/floors.ts';
 import { findHero } from '../world/heroes.ts';
+import { FORMATION } from '../world/minion-formation.ts';
 import { HUNT, ringSpot } from '../world/minion-pilot.ts';
 import type { MinionBrain, MinionOrder, MinionState } from '../world/minion-types.ts';
 import type { Actor, PlayerState, World } from '../world/types.ts';
@@ -142,6 +143,7 @@ export function mindBrain(mind: ReadonlyMap<number, ShadeIntent>): MinionBrain {
 }
 
 interface Thought {
+  readonly recalledAt: number | null;
   intent: ShadeIntent;
   until: number;
 }
@@ -150,14 +152,27 @@ function spent(world: World, minion: MinionState, intent: ShadeIntent): boolean 
   return intent.type === 'engage' && engageable(world, minion, intent.targetId) === null;
 }
 
+function guardActions(world: World, minion: MinionState, sight: ShadeSight): void {
+  const owner: PlayerState | null = findHero(world, minion.ownerId);
+  if (owner === null) return;
+  const guarding: boolean = minion.recalledAt !== null && world.time - minion.recalledAt < FORMATION.guardTime;
+  const reach: number = guarding ? FORMATION.guardRange : Math.min(minion.def.leash, FORMATION.recall);
+  const close = (foe: Actor): boolean => distance(owner.pos, foe.pos) <= SHADE_SENSE.heroThreatReach + foe.radius;
+  const danger: boolean = sight.foes.some(close);
+  sight.foes.forEach((foe: Actor, slot: number): void => {
+    if (distance(owner.pos, foe.pos) > reach || (danger && !close(foe))) sight.mask[1 + slot] = 0;
+  });
+}
+
 export function shadeBrain(decide: ShadeDecide): MinionBrain {
   const thoughts: Map<number, Thought> = new Map<number, Thought>();
   return (world: World, minion: MinionState): MinionOrder => {
     let thought: Thought | undefined = thoughts.get(minion.id);
-    if (thought === undefined || world.time >= thought.until || spent(world, minion, thought.intent)) {
+    if (thought === undefined || thought.recalledAt !== minion.recalledAt || world.time >= thought.until || spent(world, minion, thought.intent)) {
       if (thoughts.size > world.minions.length * 2) for (const id of thoughts.keys()) if (!world.minions.some((other: MinionState): boolean => other.id === id)) thoughts.delete(id);
       const sight: ShadeSight = seeShade(world, minion);
-      thought = { intent: intentOf(minion, sight, decide(sight.obs, sight.mask)), until: world.time + SHADE_RL.decideTicks * SHADE_RL.tick };
+      guardActions(world, minion, sight);
+      thought = { recalledAt: minion.recalledAt, intent: intentOf(minion, sight, decide(sight.obs, sight.mask)), until: world.time + SHADE_RL.decideTicks * SHADE_RL.tick };
       thoughts.set(minion.id, thought);
     }
     return orderFor(world, minion, thought.intent);

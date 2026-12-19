@@ -267,7 +267,7 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
     minions.push({
       id: nextEntityId, ownerId: owner.id, def, attack, calledBy: fx.skill, slot: fx.slot ?? slot,
       lifetime, timeLeft: lifetime, age: 0, pos, facing: owner.facing, moving: false,
-      cooldown: def.rise, strikeLeft: 0, targetId: null,
+      cooldown: def.rise, strikeLeft: 0, targetId: null, member: fx.slot ?? slot, recalledAt: null,
     });
     dispatch([{ type: 'minion_rise', minionId: nextEntityId, pos }], world);
   };

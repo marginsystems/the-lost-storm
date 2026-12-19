@@ -4,6 +4,7 @@ import type { ReadonlyVec2, Vec2 } from '../math.ts';
 import { dot, normalize } from '../math.ts';
 import { isSolid, isWalkable, lineOfSight } from '../nav/grid.ts';
 import { applyHit, targetsOf } from './combat.ts';
+import { followBlink } from './minion-formation.ts';
 import { canReach, sameFloor } from './floors.ts';
 import type { Actor, Offence, World } from './types.ts';
 
@@ -91,6 +92,7 @@ export function resolveBlink(world: World, mover: Actor | null, origin: Readonly
   if (mover !== null) {
     mover.pos.x = arrival.x;
     mover.pos.z = arrival.z;
+    followBlink(world, mover, from);
     world.events.push({ type: 'blink', actorId: mover.id, skill, from, to: { x: arrival.x, z: arrival.z } });
   }
   if (delivery.radius <= 0) return 0;

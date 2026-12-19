@@ -10,7 +10,10 @@ import { createOverlays } from './render/overlays.ts';
 import { HEAD_TOP } from './render/head-top.ts';
 import type { SettingsStore } from './settings/store.ts';
 
+import type { Callout } from './shade/company-voice.ts';
+
 export interface PlayOverlaysDeps {
+  readonly callout: Callout;
   readonly world: World;
   readonly camera: IsoCamera;
   readonly touch: boolean;
@@ -56,7 +59,7 @@ export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
     },
     onPortal: (): void => send({ type: 'enter_portal' }),
     onUse: (prop: number): void => send({ type: 'use', prop }),
-  }, hud.targets);
+  }, hud.targets, deps.callout);
   return {
     ...overlays,
     update(dt: number, current: World, hoveredId: number | null, tags?: readonly WorldTag[], extraGround?: readonly GroundItem[]): void {

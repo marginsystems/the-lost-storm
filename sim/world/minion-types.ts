@@ -9,6 +9,7 @@ export interface MinionState {
   readonly ownerId: number;
   readonly calledBy: string;
   readonly attack: SkillDef;
+  readonly member: number;
   readonly slot: number;
   readonly lifetime: number;
   pos: Vec2;
@@ -18,6 +19,7 @@ export interface MinionState {
   timeLeft: number;
   cooldown: number;
   strikeLeft: number;
+  recalledAt: number | null;
   targetId: number | null;
 }
 

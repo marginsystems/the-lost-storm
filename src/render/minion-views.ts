@@ -18,6 +18,7 @@ import { createGhostUniforms } from './ghost-material.ts';
 export const MINION_VIEWS = {
   turnRate: 18,
   rimRest: 1,
+  returnGlow: 0.24,
   rimStrike: 1.8,
   rimEase: 10,
 } as const;
@@ -94,7 +95,8 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
         const shown: number = minionShown(minion);
         entry.ghost.dissolve.value = 1 - shown;
         entry.rim += (MINION_VIEWS.rimRest - entry.rim) * Math.min(1, dt * MINION_VIEWS.rimEase);
-        entry.ghost.rim.value = entry.rim;
+        const arrival: number = minion.recalledAt === null ? 0 : Math.max(0, 1 - (world.time - minion.recalledAt) / MINION_VIEWS.returnGlow);
+        entry.ghost.rim.value = entry.rim + arrival;
         entry.view.rig.setOpacity(minion.def.look.opacity * shown);
         entry.view.setShadowOpacity(minion.def.look.opacity * shown);
         const floor: number = place.floorAt(minion.pos.x, minion.pos.z);
