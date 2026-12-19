@@ -12,6 +12,7 @@ import { createMapLayer, LAYER, mapDiscovery, TOUCH_LOOK } from './layer.ts';
 import type { MapFit, WorldBox } from './zone-fit.ts';
 import { easeFit, fitBox, seenBox } from './zone-fit.ts';
 import { exploreGrid } from '../../sim/world/exploration.ts';
+import { offsetQuests, QUEST_OFFSET } from './quest-offset.ts';
 import { drawMarks } from './marks.ts';
 import type { MapCharacter } from './marks.ts';
 import { exitUnder } from '../../sim/world/exits.ts';
@@ -275,10 +276,7 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
       const shapedText: string | null = shapedLine(world, world.zone.id);
       if (shapedText !== null) setText(shaped, shapedText, shaped.classList.contains('visible'));
       shaped.classList.toggle('visible', shapedText !== null);
-      if ((shapedText ?? '') !== shapedShown) {
-        shapedShown = shapedText ?? '';
-        root.style.setProperty('--minimap-shaped-h', shapedText === null ? '0px' : `${shaped.scrollHeight}px`);
-      }
+      if ((shapedText ?? '') !== shapedShown && offsetQuests(root.querySelector<HTMLElement>(QUEST_OFFSET.reader), shapedText === null ? 0 : shaped.scrollHeight)) shapedShown = shapedText ?? '';
       zoom += (wantedZoom - zoom) * (1 - Math.exp(-MINIMAP.zoomRate * dt));
       settling = Math.max(0, settling - dt);
       if (dragging !== null) {
