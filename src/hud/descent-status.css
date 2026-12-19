@@ -68,3 +68,15 @@
 .hud-descent.warden .descent-sub {
   color: var(--ember);
 }
+
+.descent-clock {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #f8e6b4;
+  text-align: center;
+}
+
+.descent-clock.urgent {
+  color: #ffab8a;
+}

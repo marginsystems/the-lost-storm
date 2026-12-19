@@ -7,7 +7,7 @@ import { describeMod } from '../../sim/stat-text.ts';
 import { pinPrices, reachedLevels, runPrice } from '../../sim/world/run-table.ts';
 import { levelKinds, pickChoices, pickName } from '../../sim/world/run-picks.ts';
 import type { PickChoice } from '../../sim/world/run-picks.ts';
-import { clampDepth, clashIn, conditionFrom, dangerOf, depthLevel, depthPressure, depthReward, leanBoostOf, maxUnlockedDepth, pinned, setupReward, tooEarly } from '../../sim/world/run-state.ts';
+import { LADDER, paceTarget, clampDepth, clashIn, conditionFrom, dangerOf, depthLevel, depthPressure, depthReward, leanBoostOf, maxUnlockedDepth, pinned, setupReward, tooEarly } from '../../sim/world/run-state.ts';
 import type { PinnedCondition } from '../../sim/world/run-state.ts';
 import { availableMarks, earnedMarks, spentMarks } from '../../sim/world/run-temper.ts';
 import type { RunPin, RunSetup } from '../../sim/world/run-types.ts';
@@ -167,6 +167,10 @@ const PRESET_DEFS: readonly { readonly id: PresetId; readonly name: string; read
 ];
 
 const PACK_CONDITIONS: ReadonlySet<string> = new Set<string>(['marked', 'crowded', 'teeming', 'restless', 'one_kind', 'one_family']);
+
+export function duration(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
 
 export function depthRoman(depth: number): string {
   return ROMAN[depth - 1] ?? String(depth);
@@ -389,7 +393,7 @@ function depthView(world: World, depth: number): DepthView {
     clamped >= depths.max
       ? t('Deepest trial')
       : clamped === maxUnlocked
-        ? t('Clear to unlock Depth {next} (Level {level})', { next: depthRoman(clamped + 1), level: depthLevel(depths, clamped + 1) })
+        ? t('Under {limit} · Reach up to Depth {target}', { limit: duration(LADDER.limit), target: depthRoman(paceTarget(depths, clamped, 0)) })
         : t('Depth {best} unlocked', { best: depthRoman(maxUnlocked) });
   return {
     depth: clamped,

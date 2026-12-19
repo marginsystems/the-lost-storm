@@ -6,7 +6,7 @@ import type { Content } from '../../sim/content/types.ts';
 import { kill } from '../../sim/world/combat.ts';
 import { setOut } from '../../sim/world/run-table.ts';
 import type { World } from '../../sim/world/types.ts';
-import { descentBarModel, descentClearSubtitle, descentWardenSubtitle } from './descent-status.ts';
+import { descentBarModel, descentClearSubtitle, descentClock, descentResult, descentWardenSubtitle } from './descent-status.ts';
 
 const content: Content = loadContent();
 
@@ -18,6 +18,13 @@ void test('descent bar hides outside a run, fills during the Storm Trial, and sw
   assert.equal(descentBarModel(world).shown, false);
 
   setOut(world, { zone: 'under_hall', depth: 1, pins: [] });
+  assert.equal(descentClock(world), '8:00 left · On pace for Depth VI');
+  world.run.elapsed = 120;
+  assert.equal(descentClock(world), '6:00 left · On pace for Depth IV');
+  assert.equal(descentResult(120), 'DESCENT CLEARED · 2:00');
+  world.run.elapsed = 480;
+  assert.match(descentClock(world), /Overtime/);
+  assert.match(descentResult(480), /NO ADVANCE/);
   const initial = descentBarModel(world);
   assert.equal(initial.shown, true);
   assert.equal(initial.warden, false);

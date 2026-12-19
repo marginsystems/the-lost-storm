@@ -15,7 +15,7 @@ import { rankPack } from './ranks.ts';
 import { levelMonsters } from './run-picks.ts';
 import { shapeDefs } from './run-shape.ts';
 import type { RunShaping } from './run-state.ts';
-import { depthLevel, endRun, setupReward, shapedHere, shapingOf } from './run-state.ts';
+import { depthLevel, endRun, maxUnlockedDepth, paceTarget, runElapsed, setupReward, shapedHere, shapingOf } from './run-state.ts';
 import { earnedMarks } from './run-temper.ts';
 import type { RunSetup, RunTrialState } from './run-types.ts';
 import { spawnMonster } from './spawn.ts';
@@ -145,8 +145,10 @@ function clearGoldOf(world: World, active: RunSetup, killer: PlayerState): numbe
 function completeDescent(world: World, active: RunSetup, at: Vec2, killer: PlayerState): void {
   const temper = world.content.runTable.temper;
   const beforeMarks: number = earnedMarks(temper, world.run.bestDepth, world.run.clears);
-  const wasBest: number = world.run.bestDepth;
-  const unlockedDepth: number | null = active.depth > wasBest && active.depth < world.content.runTable.depths.max ? active.depth + 1 : null;
+  const previous = maxUnlockedDepth(world.content, world.run);
+  const reached = paceTarget(world.content.runTable.depths, active.depth, runElapsed(world.run));
+  const unlockedDepth: number | null = reached > previous ? reached : null;
+  world.run.unlocked = unlockedDepth ?? previous;
   if (active.depth > world.run.bestDepth) world.run.bestDepth = active.depth;
   world.run.clears += 1;
   const marksGained: number = Math.max(0, earnedMarks(temper, world.run.bestDepth, world.run.clears) - beforeMarks);

@@ -3,7 +3,7 @@ import { TEMPER_PILLARS } from '../content/run-table-types.ts';
 import type { Content } from '../content/types.ts';
 import { isFields } from '../content/read.ts';
 import { PATH, forkCount } from './descent-path.ts';
-import { clampDepth, clashIn, emptyRun } from './run-state.ts';
+import { LADDER, clampDepth, clashIn, emptyRun } from './run-state.ts';
 import { clampTemper, earnedMarks, emptyTemper } from './run-temper.ts';
 import type { ForgeClear, RunPin, RunSetup, RunState, TemperRanks } from './run-types.ts';
 
@@ -96,13 +96,19 @@ function readForge(content: Content, raw: unknown, clears: number, best: number)
 export function readRun(content: Content, value: unknown): RunState {
   if (!isFields(value)) return emptyRun();
   const bestDepth: number = readWhole(value['bestDepth'], 0, content.runTable.depths.max);
-  const unlockedDepth: number = Math.min(content.runTable.depths.max, bestDepth + 1);
-  const clears: number = Math.max(bestDepth, readWhole(value['clears'], 0, MAX_CLEARS));
+  const stored = value['unlocked'];
+  const modern = typeof stored === 'number' && Number.isInteger(stored);
+  const unlockedDepth = Math.min(content.runTable.depths.max, modern ? readWhole(stored, Math.max(1, bestDepth), bestDepth + LADDER.maxSkip) : bestDepth + 1);
+  const clears = Math.max(modern ? 0 : bestDepth, readWhole(value['clears'], 0, MAX_CLEARS));
+  const active = readSetup(content, value['active'], unlockedDepth);
+  const elapsed = value['elapsed'];
   const forge: ForgeClear[] = readForge(content, value['forge'], clears, bestDepth);
   const budget: number = earnedMarks(content.runTable.temper, bestDepth, clears);
   const temper: TemperRanks = clampTemper(content.runTable.temper, readTemper(value['temper']), budget);
   return {
-    active: readSetup(content, value['active'], unlockedDepth),
+    active,
+    ...(modern ? { unlocked: unlockedDepth } : {}),
+    ...(active === null ? {} : { elapsed: typeof elapsed === 'number' && Number.isFinite(elapsed) ? Math.min(LADDER.limit, Math.max(0, elapsed)) : 0 }),
     last: readSetup(content, value['last'], unlockedDepth),
     ...(forge.length === 0 ? {} : { forge }),
     bestDepth,

@@ -115,7 +115,7 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
   label('rt-lock-sub', t('Every ground scales to Level 60 and beyond. Clear a Depth to summon its Warden, unlock deeper trials, and earn Storm Marks.'), lockBanner);
 
   const starter = startPane(element, context, (): void => setTab('temper'), (): void => setTab('help'));
-  const guide = guidePane(element, (): void => setTab('start'));
+  const guide = guidePane(element, context, (): void => setTab('start'));
   const chartPane: HTMLDivElement = el('div', 'rt-pane', element);
 
   const depthCard: HTMLDivElement = el('div', 'rt-depth-card', chartPane);

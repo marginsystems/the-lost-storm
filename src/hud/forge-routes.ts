@@ -1,3 +1,4 @@
+import { LADDER } from '../../sim/world/run-state.ts';
 import type { ForgeTarget } from '../../sim/content/run-table-types.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { forgeTarget, slotName } from '../../sim/items.ts';
@@ -56,7 +57,7 @@ export function routeCards(parent: HTMLElement, choose: (zone: string) => void):
     holder.replaceChildren();
     holder.hidden = hunts.length === 0;
     if (holder.hidden) return;
-    const final: boolean = pick.depth === world.content.runTable.depths.max;
+    const final: boolean = pick.depth >= LADDER.initial;
     label('rt-section-tag', final ? t('Clockforge · The Last Hour') : t('Clockforge · Choose a hunt'), holder);
     const list: HTMLDivElement = el('div', 'forge-paths', holder);
     for (const hunt of hunts) {

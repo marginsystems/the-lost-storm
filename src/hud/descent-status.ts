@@ -1,11 +1,11 @@
 import { forged, livingClocks } from '../../sim/world/clockforge.ts';
 import { floorOf, pathPowers, PATH, powerName } from '../../sim/world/descent-path.ts';
-import { depthLevel, shapedHere } from '../../sim/world/run-state.ts';
+import { LADDER, clockSeconds, depthAdvance, depthLevel, maxUnlockedDepth, paceTarget, runElapsed, shapedHere } from '../../sim/world/run-state.ts';
 import type { RunSetup, RunTrialState } from '../../sim/world/run-types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { t, tn } from '../../sim/text/translate.ts';
 import { clamp01, el, label, setClass, setText } from './dom.ts';
-import { depthRoman } from './run-table-model.ts';
+import { depthRoman, duration } from './run-table-model.ts';
 import type { WorldStatus } from './status.ts';
 
 export interface DescentBarModel {
@@ -89,9 +89,27 @@ export function descentClearSubtitle(world: World, depth: number, unlockedDepth:
   return marks === '' ? done : t('{done} · {marks}', { done, marks });
 }
 
+export function descentClock(world: World): string {
+  const active = world.run.active;
+  if (active === null) return '';
+  const elapsed = clockSeconds(runElapsed(world.run));
+  const gain = depthAdvance(elapsed);
+  if (gain === 0) return t('Overtime · Keep loot · No advance');
+  const remaining = duration(Math.ceil(LADDER.limit - elapsed));
+  const next = paceTarget(world.content.runTable.depths, active.depth, elapsed);
+  if (next <= maxUnlockedDepth(world.content, world.run)) return t('{remaining} left · No new depth', { remaining });
+  return t('{remaining} left · On pace for Depth {next}', { remaining, next: depthRoman(next) });
+}
+
+export function descentResult(elapsed: number): string {
+  if (depthAdvance(elapsed) === 0) return t('OVERTIME · NO ADVANCE');
+  return t('DESCENT CLEARED · {time}', { time: duration(Math.floor(clockSeconds(elapsed))) });
+}
+
 export function createDescentStatus(parent: HTMLElement): WorldStatus {
   const element: HTMLDivElement = el('div', 'hud-descent', parent);
   const heading: HTMLDivElement = label('descent-head', '', element);
+  const clock = label('descent-clock', '', element);
   const track: HTMLDivElement = el('div', 'descent-track', element);
   const fill: HTMLDivElement = el('div', 'descent-fill', track);
   const sub: HTMLDivElement = label('descent-sub', '', element);
@@ -108,6 +126,8 @@ export function createDescentStatus(parent: HTMLElement): WorldStatus {
       if (!model.shown) return;
       setClass(element, 'warden', model.warden);
       setText(heading, model.heading, false);
+      setText(clock, descentClock(world), false);
+      setClass(clock, 'urgent', runElapsed(world.run) >= LADDER.limit - 60);
       setText(sub, model.sub, false);
       const quantised: number = Math.round(model.fraction * 200) / 200;
       if (quantised !== lastFraction) {

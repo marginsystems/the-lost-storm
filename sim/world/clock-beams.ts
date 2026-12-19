@@ -3,7 +3,7 @@ import type { Vec2 } from '../math.ts';
 import { distance, facingOf } from '../math.ts';
 import { lineOfSight } from '../nav/grid.ts';
 import { attacksHeld } from './glitch-hold.ts';
-import { shapedHere } from './run-state.ts';
+import { LADDER, shapedHere } from './run-state.ts';
 import type { RunSetup } from './run-types.ts';
 import { blockedReason, startSkill, stepAction } from './skills.ts';
 import type { MonsterState, World } from './types.ts';
@@ -30,5 +30,5 @@ export function stepClock(world: World, clock: MonsterState, dt: number): void {
   clock.facing = facingOf(aim);
   startSkill(world, clock, skill, aim);
   const table = world.content.runTable;
-  clock.restTime = setup.depth === table.depths.max ? table.forge.finalInterval : table.forge.interval;
+  clock.restTime = setup.depth >= LADDER.initial ? table.forge.finalInterval : table.forge.interval;
 }

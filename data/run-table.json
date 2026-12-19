@@ -55,7 +55,7 @@
   "depths": {
     "baseLevel": 60,
     "levelStep": 2,
-    "max": 10,
+    "max": 100,
     "lifePerDepth": 0.18,
     "damagePerDepth": 0.1,
     "rankChancePerDepth": 0.18,

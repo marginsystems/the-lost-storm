@@ -8,7 +8,7 @@ import type { SkillDef } from '../content/types.ts';
 import type { RecoveryDef } from '../content/combat-types.ts';
 import { rollDrop } from './loot.ts';
 import type { RunReward } from '../content/run-table-types.ts';
-import { runReward } from './run-state.ts';
+import { LADDER, runReward, tickDescent } from './run-state.ts';
 import { advanceRunTrial } from './run-trial.ts';
 import { liftsNext, makeItem } from './ledger.ts';
 import type { ItemSource } from './ledger.ts';
@@ -166,6 +166,7 @@ function rollLoot(world: World, monster: MonsterState, reward: RunReward, loot: 
 }
 
 export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourceId: number | null = null): void {
+  if (target === world.player && target.alive) tickDescent(world.run, LADDER.death);
   target.alive = false;
   target.life = 0;
   if (target.kind === 'monster' && target.def.boss?.yields === true) target.yielded = true;

@@ -133,6 +133,7 @@ export function setOut(world: World, setup: RunSetup, again: boolean = false): v
   endRun(world, 'left');
   if (world.portal?.floor !== undefined || world.portal?.zone === zone.id) closePortal(world);
   world.run.active = kept;
+  world.run.elapsed = 0;
   world.run.last = kept;
   world.runTrial = null;
   const from: string = world.zone.id;

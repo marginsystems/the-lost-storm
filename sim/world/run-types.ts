@@ -26,6 +26,8 @@ export interface RunState {
   forge?: readonly ForgeClear[];
   active: RunSetup | null;
   last: RunSetup | null;
+  elapsed?: number;
+  unlocked?: number;
   bestDepth: number;
   clears: number;
   temper: TemperRanks;

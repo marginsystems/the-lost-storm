@@ -1,8 +1,8 @@
 import { t, key } from '../../sim/text/translate.ts';
 import { forkCount, PATH } from '../../sim/world/descent-path.ts';
 import { reachedLevels } from '../../sim/world/run-table.ts';
-import { depthLevel, maxUnlockedDepth } from '../../sim/world/run-state.ts';
-import { depthRoman } from './run-table-model.ts';
+import { LADDER, paceTarget, depthLevel, maxUnlockedDepth } from '../../sim/world/run-state.ts';
+import { depthRoman, duration } from './run-table-model.ts';
 import type { HudContext } from './context.ts';
 import { el, label, setText } from './dom.ts';
 
@@ -10,7 +10,8 @@ const STEPS = [
   [key('Start a free run'), key('Use the suggested depth or choose a lower one to practise. The level shown is the enemy level. Each trip draws a new floor from a ground you have reached.')],
   [key('Pick a banner'), key('Walk into one passage at each fork. Blue keeps the Warden unchanged. Red grants it the power shown above the battle and adds half the base victory gold. Crossing back keeps your first choice.')],
   [key('Call out the Warden'), key('Defeat packs to fill the bar. Follow the forks to the lamp-lit arena at the far end. If the bar is short, hunt another pack. Beat the Warden, collect the drops and take the portal home.')],
-  [key('Spend your Storm Marks'), key('Open Storm Temper here. Choose Edge for damage or Ward for survival. You can reset for free. Clearing your highest unlocked depth opens the next one until Depth X.')],
+  [key('Beat the clock'), key('Finish in under {fast}, {quick}, {steady} or {limit} minutes to advance {maxSkip}, {quickSkip}, {steadySkip} or 1 depths from your starting depth. Each death costs {death} seconds. The clock runs in town. In overtime you keep your loot but unlock no new depths.')],
+  [key('Spend your Storm Marks'), key('Open Storm Temper here. Choose Edge for damage or Ward for survival. You can reset for free. Push to Depth {max}. After Depth {initial}, enemies grow stronger even when their level reaches {cap}.')],
   [key('Try a custom run'), key('Customize opens familiar grounds. Choose Plain for no charge or add paid conditions. After Act IV, Clockforge targets rare gear. Break clocks for safety or spare them for bonuses. Again repeats the previous setup at its listed price.')],
 ] as const;
 
@@ -67,14 +68,21 @@ export function startPane(parent: HTMLElement, context: HudContext, temper: () =
     const zone = ground === null ? undefined : world.content.zones.get(ground);
     setText(title, t('Depth {depth} · Level {level}', { depth: depthRoman(depth), level: depthLevel(table.depths, depth) }), false);
     setText(destination, zone === undefined ? t('Unlock a Descent ground waypoint first.') : t('{zone} · {count} forks', { zone: zone.name, count: forkCount(depth) }), false);
-    setText(aim, depth < table.depths.max ? t('Defeat packs, then beat the Warden to unlock Depth {next}.', { next: depthRoman(depth + 1) }) : t('Defeat packs and challenge the final Warden.'), false);
+    const target = paceTarget(table.depths, depth, 0);
+    const limit = duration(LADDER.limit);
+    const goal = depth === table.depths.max
+      ? t('Depth {max} · Beat the final Warden in under {limit}.', { max: depth, limit })
+      : target <= max
+        ? t('Beat the Warden for loot. You already have Depth {max} unlocked.', { max: depthRoman(max) })
+        : t('Beat the Warden in under {limit}. Fast clears can reach Depth {target}.', { limit, target: depthRoman(target) });
+    setText(aim, goal, false);
     marksBtn.hidden = marks === 0;
     setText(marksBtn, t('Spend Storm Marks · {marks}', { marks }), false);
   };
   return { reset, render };
 }
 
-export function guidePane(parent: HTMLElement, done: () => void): () => void {
+export function guidePane(parent: HTMLElement, context: HudContext, done: () => void): () => void {
   const pane = el('div', 'rt-pane path-guide', parent);
   pane.setAttribute('aria-live', 'polite');
   const number = label('rt-section-tag', '', pane);
@@ -91,7 +99,11 @@ export function guidePane(parent: HTMLElement, done: () => void): () => void {
     const step = STEPS[index] ?? STEPS[0];
     number.textContent = t('How to play · {step} of {total}', { step: page + 1, total: STEPS.length });
     heading.textContent = t(step[0]);
-    body.textContent = t(step[1]);
+    body.textContent = t(step[1], {
+      fast: LADDER.fast / 60, quick: LADDER.quick / 60, steady: LADDER.steady / 60, limit: LADDER.limit / 60,
+      maxSkip: LADDER.maxSkip, quickSkip: LADDER.quickSkip, steadySkip: LADDER.steadySkip, death: LADDER.death,
+      max: context.api.world.content.runTable.depths.max, initial: depthRoman(LADDER.initial), cap: LADDER.levelCap,
+    });
     back.disabled = page === 0;
     next.textContent = page === STEPS.length - 1 ? t('Ready to play') : t('Next');
   };

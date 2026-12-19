@@ -505,7 +505,7 @@ export type WorldEvent =
   | { readonly type: 'cache_opened'; readonly note?: string; readonly prop: number; readonly pos: Vec2; readonly gold: number }
   | { readonly type: 'run_set'; readonly zone: string; readonly depth: number; readonly price: number; readonly pins: readonly RunPin[]; readonly again: boolean }
   | { readonly type: 'descent_warden'; readonly zone: string; readonly depth: number; readonly monsterId: number; readonly name: string }
-  | { readonly type: 'run_ended'; readonly zone: string; readonly depth: number; readonly end: RunEnd; readonly unlockedDepth: number | null; readonly marksGained: number };
+  | { readonly type: 'run_ended'; readonly zone: string; readonly depth: number; readonly end: RunEnd; readonly elapsed?: number; readonly unlockedDepth: number | null; readonly marksGained: number };
 
 export interface VendorStock {
   stock: (ItemInstance | null)[];

@@ -9,7 +9,7 @@ import { dropOnGround } from './ground.ts';
 import { makeItem } from './ledger.ts';
 import { lootOwner } from './party.ts';
 import { FORGE_HISTORY } from './run-save.ts';
-import { depthLevel } from './run-state.ts';
+import { LADDER, depthLevel } from './run-state.ts';
 import type { ForgeClear, RunSetup } from './run-types.ts';
 import { spawnMonster } from './spawn.ts';
 import type { MonsterState, World } from './types.ts';
@@ -37,7 +37,7 @@ export function forgeSeed(world: World, setup: RunSetup): number {
 export function forgeWarden(world: World, setup: RunSetup, def: MonsterDef): MonsterDef {
   if (!forged(world, setup)) return def;
   const table = world.content.runTable;
-  const final: boolean = setup.depth === table.depths.max;
+  const final: boolean = setup.depth >= LADDER.initial;
   const name: string = final ? t('The Last Hour') : t('Keeper of the Forge');
   return { ...def, name, life: def.life * (final ? table.forge.finalLife : table.forge.wardenLife) };
 }

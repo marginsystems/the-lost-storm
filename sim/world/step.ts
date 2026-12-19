@@ -1,6 +1,7 @@
 import { stepMinions } from './minions.ts';
 import { grantPoints, learnSkills } from './learning.ts';
 import { stepBosses } from './boss.ts';
+import { tickDescent } from './run-state.ts';
 import { stepDescent } from './run-trial.ts';
 import { stepBossPortals } from './portal.ts';
 import { stepDeath } from './death.ts';
@@ -63,6 +64,7 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   world.events = [];
   announceArming(world);
   world.time += dt;
+  tickDescent(world.run, dt);
   stepDrifts(world);
   for (const command of commands) {
     const hero: PlayerState | null = heroFor(world, command);

@@ -91,7 +91,7 @@ import { createSkillBar } from './skill-bar.ts';
 import type { SkillBar } from './skill-bar.ts';
 import { createNotices, createSurgeStatus, createXpBar } from './status.ts';
 import type { Notices, WorldStatus, XpBar } from './status.ts';
-import { createDescentStatus, descentClearSubtitle, descentWardenSubtitle } from './descent-status.ts';
+import { createDescentStatus, descentClearSubtitle, descentResult, descentWardenSubtitle } from './descent-status.ts';
 import descentStatusCss from './descent-status.css?inline';
 import { zoneBannerLine } from './zone-banner-line.ts';
 import { createSaleOffer } from './sale-offer.ts';
@@ -541,7 +541,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             banners.show(t('DEPTH WARDEN'), descentWardenSubtitle(api.world, event.depth, event.name), 'surge');
             break;
           case 'run_ended':
-            if (event.end === 'cleared') banners.show(t('DESCENT CLEARED'), descentClearSubtitle(api.world, event.depth, event.unlockedDepth, event.marksGained), 'level');
+            if (event.end === 'cleared') banners.show(descentResult(event.elapsed ?? 0), descentClearSubtitle(api.world, event.depth, event.unlockedDepth, event.marksGained), 'level');
             break;
           case 'run_set':
           case 'path_marked':

@@ -31,6 +31,35 @@ export interface DepthPressure {
 
 export const NO_REWARD: RunReward = { xp: 0, gold: 0, items: 0, rarity: 0 };
 
+export const LADDER = {
+  limit: 480, death: 15, maxSkip: 5, fast: 120, quick: 240, steady: 360, quickSkip: 3, steadySkip: 2, levelCap: 80, initial: 10,
+  lifeGrowth: 1.04, damageGrowth: 1.013, rewardSlope: 0.1,
+} as const;
+
+export function clockSeconds(seconds: number): number {
+  return Math.round(seconds * 1000000) / 1000000;
+}
+
+export function depthAdvance(seconds: number): number {
+  const elapsed = clockSeconds(seconds);
+  if (elapsed < LADDER.fast) return LADDER.maxSkip;
+  if (elapsed < LADDER.quick) return LADDER.quickSkip;
+  if (elapsed < LADDER.steady) return LADDER.steadySkip;
+  return elapsed < LADDER.limit ? 1 : 0;
+}
+
+export function paceTarget(depths: RunDepthsDef, depth: number, elapsed: number): number {
+  return Math.min(depths.max, depth + depthAdvance(elapsed));
+}
+
+export function runElapsed(run: RunState): number {
+  return run.elapsed ?? 0;
+}
+
+export function tickDescent(run: RunState, seconds: number): void {
+  if (run.active !== null) run.elapsed = Math.min(LADDER.limit, runElapsed(run) + seconds);
+}
+
 const DEPTH_DANGER_WEIGHT: number = 0.5;
 
 export function clampDepth(depths: RunDepthsDef, depth: number): number {
@@ -39,25 +68,28 @@ export function clampDepth(depths: RunDepthsDef, depth: number): number {
 }
 
 export function depthLevel(depths: RunDepthsDef, depth: number): number {
-  return depths.baseLevel + (clampDepth(depths, depth) - 1) * depths.levelStep;
+  return Math.min(LADDER.levelCap, depths.baseLevel + (clampDepth(depths, depth) - 1) * depths.levelStep);
 }
 
 export function maxUnlockedDepth(content: Content, run: RunState): number {
-  return Math.min(content.runTable.depths.max, Math.max(0, run.bestDepth) + 1);
+  return Math.min(content.runTable.depths.max, Math.max(1, run.bestDepth, run.unlocked ?? run.bestDepth + 1));
 }
 
 export function depthPressure(depths: RunDepthsDef, depth: number): DepthPressure {
-  const step: number = clampDepth(depths, depth) - 1;
+  const current = clampDepth(depths, depth);
+  const step = Math.min(current, LADDER.initial) - 1;
+  const extra = current - step - 1;
   return {
     level: depthLevel(depths, depth),
-    life: step * depths.lifePerDepth,
-    damage: step * depths.damagePerDepth,
+    life: extra === 0 ? step * depths.lifePerDepth : (1 + step * depths.lifePerDepth) * LADDER.lifeGrowth ** extra - 1,
+    damage: extra === 0 ? step * depths.damagePerDepth : (1 + step * depths.damagePerDepth) * LADDER.damageGrowth ** extra - 1,
     rankChance: step * depths.rankChancePerDepth,
   };
 }
 
 export function depthReward(depths: RunDepthsDef, depth: number): RunReward {
-  const step: number = clampDepth(depths, depth) - 1;
+  const current = clampDepth(depths, depth);
+  const step = Math.min(current, LADDER.initial) - 1 + Math.max(0, current - LADDER.initial) * LADDER.rewardSlope;
   return {
     xp: step * depths.xpPerDepth,
     gold: step * depths.goldPerDepth,
@@ -67,8 +99,8 @@ export function depthReward(depths: RunDepthsDef, depth: number): RunReward {
 }
 
 export function depthDanger(depths: RunDepthsDef, depth: number): number {
-  const step: number = clampDepth(depths, depth) - 1;
-  return step * (depths.lifePerDepth + depths.damagePerDepth) * DEPTH_DANGER_WEIGHT;
+  const pressure = depthPressure(depths, depth);
+  return (pressure.life + pressure.damage) * DEPTH_DANGER_WEIGHT;
 }
 
 export function emptyRun(): RunState {
@@ -83,6 +115,8 @@ export function copyRun(run: RunState): RunState {
   return {
     active: run.active === null ? null : copySetup(run.active),
     last: run.last === null ? null : copySetup(run.last),
+    ...(run.active !== null ? { elapsed: runElapsed(run) } : {}),
+    ...(run.unlocked === undefined ? {} : { unlocked: run.unlocked }),
     bestDepth: run.bestDepth,
     clears: run.clears,
     ...(run.forge === undefined ? {} : { forge: run.forge.map((entry) => ({ ...entry })) }),
@@ -176,9 +210,11 @@ export function runReward(world: World): RunReward {
 export function endRun(world: World, end: RunEnd, unlockedDepth: number | null = null, marksGained: number = 0): void {
   const active: RunSetup | null = world.run.active;
   if (active === null) return;
+  const elapsed = runElapsed(world.run);
+  delete world.run.elapsed;
   world.run.active = null;
   if (end === 'left') world.runTrial = null;
-  world.events.push({ type: 'run_ended', zone: active.zone, depth: active.depth, end, unlockedDepth, marksGained });
+  world.events.push({ type: 'run_ended', zone: active.zone, depth: active.depth, end, unlockedDepth, marksGained, ...(end === 'cleared' ? { elapsed } : {}) });
 }
 
 export function settleRunZone(world: World, keepRun: boolean): void {

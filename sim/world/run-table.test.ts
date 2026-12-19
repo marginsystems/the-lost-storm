@@ -312,7 +312,7 @@ void test('run state, depth progress, and temper survive reload, and older saves
   const setup: RunSetup = { zone: CAVE, depth: 2, pins: [pin('one_kind', kindOf(CAVE)), pin('hardened')] };
   setOut(world, setup);
   const save: SaveData = must(readSave(content, JSON.parse(JSON.stringify(toSave(world)))), 'save');
-  assert.deepEqual(save.run, { active: setup, last: setup, bestDepth: 3, clears: 4, temper: { edge: 3, ward: 2, pace: 1, fortune: 0 } });
+  assert.deepEqual(save.run, { elapsed: 0, active: setup, last: setup, bestDepth: 3, clears: 4, temper: { edge: 3, ward: 2, pace: 1, fortune: 0 } });
   const again: World = createWorld(content, { seed: 8, save });
   assert.deepEqual(again.run.active, setup);
   assert.notEqual(again.runTrial, null);
@@ -322,7 +322,7 @@ void test('run state, depth progress, and temper survive reload, and older saves
   const { run: _gone, ...older } = raw;
   assert.deepEqual(must(readSave(content, older), 'old save').run, emptyRun());
   const legacyRun: Fields = { ...older, run: { active: { zone: CAVE, pins: [{ condition: 'marked', pick: null }] }, last: null } };
-  assert.deepEqual(must(readSave(content, legacyRun), 'legacy save').run, { ...emptyRun(), active: { zone: CAVE, depth: 1, pins: [pin('marked')] }, last: null });
+  assert.deepEqual(must(readSave(content, legacyRun), 'legacy save').run, { ...emptyRun(), elapsed: 0, active: { zone: CAVE, depth: 1, pins: [pin('marked')] }, last: null });
   const odd: Fields = { ...older, run: { active: { zone: CAVE, depth: 99, pins: [{ condition: 'gone' }, { condition: 'marked', pick: 'x' }, { condition: 'swift' }, { condition: 'swift' }, { condition: 'one_family', pick: 'nope' }] }, last: 'nonsense', bestDepth: 1, clears: 1, temper: { edge: 10, ward: 10, pace: 0, fortune: 0 } } };
   const cleaned = must(readSave(content, odd), 'odd save').run;
   assert.deepEqual(cleaned.active, { zone: CAVE, depth: 2, pins: [pin('marked'), pin('swift')] });

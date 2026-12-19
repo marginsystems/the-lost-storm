@@ -75,6 +75,9 @@ void test('depth stepper respects unlocked ceiling and scales monster level', ()
   assert.equal(pick.depth, 2);
   assert.equal(tableView(world, pick).depth.level, 62);
   assert.equal(depthRoman(10), 'X');
+  world.run.bestDepth = 97;
+  const near = tableView(world, firstPick(world)).depth;
+  assert.equal(near.nextHint, 'Under 8:00 · Reach up to Depth 100');
 });
 
 void test('quick presets toggle clean condition bundles in one click', (): void => {
