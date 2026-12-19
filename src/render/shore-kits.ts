@@ -22,7 +22,20 @@ function kit(name: string, main: string, base: string, band: string, trim: strin
   };
 }
 
+const EARLY_KITS: ReadonlyMap<string, BoundaryKit> = new Map<string, BoundaryKit>([
+  ['crossing_works', kit('foundry', 'scorched_stone', 'cracked_basalt', 'iron', 'crossbow_bronze')],
+  ['sluice_yard', kit('lock', 'lichen_stone', 'basalt', 'rusted_iron', 'clean_bronze')],
+  ['holding_vault', kit('vault', 'ashlar', 'hall_dark', 'dark_steel', 'storm_gold')],
+  ['lampbreak_road', kit('road', 'planks', 'drystone', 'iron', 'rusted_iron')],
+  ['expedition_low_water_works', kit('weir', 'wet_planks', 'lichen_stone', 'rusted_iron', 'clean_bronze')],
+  ['expedition_siftworks', kit('sift', 'planks', 'cave_rock', 'iron', 'crossbow_bronze')],
+  ['expedition_borrowed_parish', kit('parish', 'lichen_stone', 'drystone', 'dark_steel', 'clean_bronze')],
+  ['the_threshold', kit('threshold', 'pale_ashlar', 'worn_marble', 'hall_marble', 'storm_gold')],
+  ['the_landing', kit('jetty', 'wet_planks', 'cobble', 'leather', 'crossbow_bronze')],
+]);
+
 export const SHORE_KITS: ReadonlyMap<string, BoundaryKit> = new Map<string, BoundaryKit>([
+  ...EARLY_KITS,
   ['open_crossing', kit('crossing', 'planks', 'lichen_stone', 'iron', 'crossbow_bronze')],
   ['bleeding_street', STREET],
   ['wicks_harbour', kit('quay', 'wet_planks', 'planks', 'leather', 'rusted_iron')],
@@ -37,6 +50,10 @@ export const SHORE_KITS: ReadonlyMap<string, BoundaryKit> = new Map<string, Boun
 
 export function shoreKit(zone: ZoneDef): BoundaryKit | undefined {
   return zone.walls === null && zone.terrain === null ? SHORE_KITS.get(zone.id) : undefined;
+}
+
+export function weatheredBank(zone: ZoneDef): boolean {
+  return EARLY_KITS.has(zone.id) && shoreKit(zone) !== undefined;
 }
 
 function mode(env: ImportMetaEnv | undefined): string | undefined {

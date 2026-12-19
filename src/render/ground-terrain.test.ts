@@ -85,3 +85,21 @@ void test('in every raised zone no drawn rock stands over a spot the hero can wa
     assert.ok(steep > 0, zone.id);
   }
 });
+
+void test('narrow blocked strips rise between paths without lifting the walkable surface', (): void => {
+  const source: ZoneDef | undefined = loadContent().zones.get('ledger_hall_3');
+  assert.ok(source?.terrain);
+  const floor: string | undefined = Object.keys(source.floors)[0];
+  assert.ok(floor !== undefined);
+  for (const width of [1, 2]) {
+    const line: string = floor + ' '.repeat(width) + floor;
+    const zone: ZoneDef = { ...source, tiles: [line, line, line], terrain: { ...source.terrain, rough: null, levels: Array.from({ length: 3 }, (): string => '0'.repeat(line.length)) } };
+    const z: number = zone.cellSize * 1.5;
+    for (let column: number = 0; column < line.length; column += 1) {
+      const x: number = (column + 0.5) * zone.cellSize;
+      const height: number = drawnGround(zone, x, z) - liftAt(zone, x, z);
+      if (column === 0 || column === line.length - 1) assert.ok(height <= 0);
+      else assert.ok(height >= 0.6);
+    }
+  }
+});

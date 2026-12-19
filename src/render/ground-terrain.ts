@@ -60,12 +60,23 @@ function smooth(t: number): number {
   return c * c * (3 - 2 * c);
 }
 
+function narrowBank(zone: ZoneDef, column: number, row: number): boolean {
+  const left: boolean = isFloorCell(zone, column - 1, row);
+  const right: boolean = isFloorCell(zone, column + 1, row);
+  if ((left && (right || isFloorCell(zone, column + 2, row))) || (right && isFloorCell(zone, column - 2, row))) return true;
+  const up: boolean = isFloorCell(zone, column, row - 1);
+  const down: boolean = isFloorCell(zone, column, row + 1);
+  return (up && (down || isFloorCell(zone, column, row + 2))) || (down && isFloorCell(zone, column, row - 2));
+}
+
 function groundHeight(zone: ZoneDef, cell: TerrainCell, floor: boolean, x: number, z: number): number {
   const base: number = tileHeight(zone, cell.column, cell.row, x, z) - zone.floorHeight;
   if (floor) return base - (rampAt(zone, cell.column, cell.row) ? 0 : (GROUND_TERRAIN.bump * (terrainNoise(x * GROUND_TERRAIN.bumpScale, z * GROUND_TERRAIN.bumpScale, 5) + 1)) / 2);
   const broad: number = (terrainNoise(x * GROUND_TERRAIN.rockScale, z * GROUND_TERRAIN.rockScale, 6) + 1) / 2;
   const fine: number = terrainNoise(x * GROUND_TERRAIN.rockFineScale, z * GROUND_TERRAIN.rockFineScale, 7);
-  return base + GROUND_TERRAIN.rock * broad + GROUND_TERRAIN.rockFine * fine;
+  const rock: number = GROUND_TERRAIN.rock * broad + GROUND_TERRAIN.rockFine * fine;
+  const lip: number = narrowBank(zone, cell.column, cell.row) ? 0.88 + 0.24 * fine + 0.36 * broad : 0;
+  return base + (lip > 0 ? Math.max(lip, rock) : rock);
 }
 
 export function drawnGround(zone: ZoneDef, x: number, z: number): number {

@@ -1,5 +1,5 @@
 import { buildRim } from './ground-rim.ts';
-import { shoreKit, STONE_ONLY } from './shore-kits.ts';
+import { shoreKit, STONE_ONLY, weatheredBank } from './shore-kits.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { WebGLRenderer } from 'three';
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute } from 'three';
@@ -211,6 +211,7 @@ export function floorGrid(zone: ZoneDef): FloorGrid {
 }
 
 interface Shading {
+  readonly boundary: boolean;
   readonly zone: ZoneDef;
   readonly occluders: readonly Occluder[];
   readonly grid: FloorGrid;
@@ -234,6 +235,10 @@ function shadeAt(shading: Shading, x: number, z: number): number {
   const macro: number = 1 - GROUND.macroDepth * noise(x * GROUND.macroScale, z * GROUND.macroScale);
   const detail: number = 1 - GROUND.detailDepth * noise(x * GROUND.detailScale + 31.7, z * GROUND.detailScale + 11.3);
   const occluded: number = occlusionAt(occluders, x, z);
+  if (shading.boundary) {
+    const edge: number = blendedOutside(grid, zone.cellSize, x, z);
+    return macro * detail * occluded * (1 - 0.62 * edge);
+  }
   if (zone.walls === null) return macro * detail * occluded;
   const toWall: number = nearest(zone, x, z, 1, (column: number, row: number): boolean => !grid.floor(column, row));
   const toFloor: number = nearest(zone, x, z, 1, (column: number, row: number): boolean => grid.floor(column, row));
@@ -264,12 +269,21 @@ export function coverLines(origin: number, cellSize: number, before: number, aft
 
 function cover(shading: Shading, batch: Batch, column: number, row: number, y: number, tone: number, alphaAt: ((x: number, z: number) => number) | null, grow: Grow = NO_GROW): void {
   const { zone } = shading;
+  const bank: boolean = shading.boundary && !shading.grid.floor(column, row);
   const xs: number[] = coverLines(column, zone.cellSize, grow.left, grow.right);
   const zs: number[] = coverLines(row, zone.cellSize, grow.top, grow.bottom);
   const size: number = GROUND.divisions + 1;
   const grid: Corner[] = [];
   for (const z of zs) {
-    for (const x of xs) grid.push({ index: null, x, y: y + tileLift(zone, column, row, x, z), z, shade: shadeAt(shading, x, z) * tone, alpha: alphaAt === null ? 1 : alphaAt(x, z) });
+    for (const x of xs) {
+      const drop: number = bank ? smooth(nearest(zone, x, z, 1, (c: number, r: number): boolean => shading.grid.floor(c, r)) / 1.8) * (0.34 + 0.45 * noise(x, z)) : 0;
+      const wear: number = shading.boundary && !bank && zone.drifts.length === 0
+        ? 0.56 * smooth(nearest(zone, x, z, 1, (c: number, r: number): boolean => !shading.grid.floor(c, r)) / 1.4)
+        : 0;
+      const px: number = wear === 0 ? x : x + wear * (noise(z * 0.63, x * 0.17) - 0.5);
+      const pz: number = wear === 0 ? z : z + wear * (noise(x * 0.63, z * 0.17 + 4) - 0.5);
+      grid.push({ index: null, x: px, y: y + tileLift(zone, column, row, x, z) - drop, z: pz, shade: shadeAt(shading, px, pz) * tone, alpha: alphaAt === null ? 1 : alphaAt(x, z) });
+    }
   }
   const at = (i: number, j: number): Corner => {
     const found: Corner | undefined = grid[j * size + i];
@@ -324,12 +338,12 @@ export function spillGrid(content: Content, zone: ZoneDef): SpillGrid {
   };
 }
 
-function fringes(spills: SpillGrid, cell: FloorCell, own: SurfaceDef): SurfaceDef[] {
+function fringes(spills: SpillGrid, cell: FloorCell, own: SurfaceDef, soften: boolean): SurfaceDef[] {
   const found: Map<string, SurfaceDef> = new Map<string, SurfaceDef>();
   for (let dr: number = -1; dr <= 1; dr += 1) {
     for (let dc: number = -1; dc <= 1; dc += 1) {
       const other: SurfaceDef | null = spills.at(cell.column + dc, cell.row + dr);
-      if (other !== null && spreadsOnto(other, own)) found.set(other.id, other);
+      if (other !== null && (spreadsOnto(other, own) || (soften && other.spill === 0 && own.spill === 0 && other.id > own.id))) found.set(other.id, other);
     }
   }
   return [...found.values()];
@@ -395,6 +409,24 @@ interface RawGround {
   readonly drifting: ReadonlyMap<ZoneDrift, ReadonlyMap<string, Batch>>;
 }
 
+function basin(zone: ZoneDef, batch: Batch): void {
+  const margin: number = 12;
+  const columns: number = zoneColumns(zone) + 2 * margin + 1;
+  const rows: number = zoneRows(zone) + 2 * margin + 1;
+  const start: number = batch.positions.length / 3;
+  for (let row: number = 0; row < rows; row += 1) {
+    for (let column: number = 0; column < columns; column += 1) {
+      const x: number = (column - margin) * zone.cellSize;
+      const z: number = (row - margin) * zone.cellSize;
+      const value: number = noise(x * 0.18, z * 0.18);
+      cornerIndex(batch, { index: null, x, z, y: zone.floorHeight - 0.99 + value * 0.14, shade: 0.045 + 0.1 * value, alpha: 1 });
+      if (row === 0 || column === 0) continue;
+      const end: number = start + row * columns + column;
+      batch.indices.push(end - columns - 1, end - 1, end - columns, end - columns, end - 1, end);
+    }
+  }
+}
+
 function rawGround(content: Content, zone: ZoneDef): RawGround {
   const solid: Map<string, Batch> = new Map<string, Batch>();
   const fringe: Map<string, Batch> = new Map<string, Batch>();
@@ -408,7 +440,7 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
   });
   const grid: FloorGrid = floorGrid(zone);
   const spills: SpillGrid = spillGrid(content, zone);
-  const shading: Shading = { zone, occluders, grid };
+  const shading: Shading = { zone, occluders, grid, boundary: weatheredBank(zone) };
 
   const drifting: Map<ZoneDrift, Map<string, Batch>> = new Map<ZoneDrift, Map<string, Batch>>();
   if (zone.terrain !== null && zone.terrain.rough !== null) {
@@ -445,11 +477,12 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
       continue;
     }
     cover(shading, batchFor(solid, own.id), cell.column, cell.row, floorY, 1, null, growAt(zone, cell.column, cell.row));
-    for (const other of fringes(spills, cell, own)) {
+    for (const other of fringes(spills, cell, own, shading.boundary)) {
       const alphaAt = (x: number, z: number): number => {
         const distance: number = nearest(zone, x, z, 1, (column: number, row: number): boolean => spills.at(column, row)?.id === other.id);
         const ragged: number = (noise(x * GROUND.fringeNoiseScale + 7.3, z * GROUND.fringeNoiseScale + 3.1) - 0.5) * GROUND.fringeNoise;
-        return fringeShare(distance, GROUND.fringeReach, ragged);
+        const reach: number = shading.boundary && other.spill === 0 ? 0.93 : GROUND.fringeReach;
+        return fringeShare(distance, reach, ragged);
       };
       cover(shading, batchFor(fringe, other.id), cell.column, cell.row, floorY + GROUND.overlayLift, 1, alphaAt);
     }
@@ -457,11 +490,17 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
 
   const outside = zone.outside;
   if (outside !== null) {
+    if (shading.boundary) basin(zone, batchFor(solid, outside.surface));
     if (STONE_ONLY && shoreKit(zone) !== undefined) buildRim(zone, batchFor(solid, outside.surface));
     const reach: number = outside.reach * zone.cellSize;
     const open: boolean = zone.walls === null && zone.terrain === null;
     const span: number = Math.ceil(outside.reach);
-    const shareAt = (x: number, z: number): number => blendedOutside(grid, zone.cellSize, x, z);
+    const shareAt = (x: number, z: number): number => {
+      const share: number = blendedOutside(grid, zone.cellSize, x, z);
+      if (!shading.boundary) return share;
+      const wear: number = noise(x * 1.17, z * 1.17) - 0.5;
+      return smooth(share + wear * share * (1 - share));
+    };
     const alphaAt = (x: number, z: number): number => {
       if (open) return shareAt(x, z) * shelfFade(grid, zone.cellSize, x, z, reach);
       const distance: number = nearest(zone, x, z, span, (column: number, row: number): boolean => grid.floor(column, row));
@@ -579,7 +618,7 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
     if (mesh !== null) meshes.push(mesh);
   }
   for (const [surfaceId, batch] of bed) {
-    const mesh: Mesh | null = toMesh(content, surfaceId, 'bed', batch, zoneWet, GROUND_ORDER.overlay);
+    const mesh: Mesh | null = toMesh(content, surfaceId, weatheredBank(zone) ? 'overlay' : 'bed', batch, zoneWet, GROUND_ORDER.overlay);
     if (mesh !== null) meshes.push(mesh);
   }
   const drifts: DriftGround[] = [...drifting].map(([drift, batches]: [ZoneDrift, ReadonlyMap<string, ShapedBatch>]): DriftGround => driftGround(content, drift, batches, zoneWet));

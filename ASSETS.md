@@ -1278,6 +1278,22 @@ Before adding any asset: confirm the licence on the author's own page, download 
 
 Checked on 2026-11-15. Every model and texture in the tracked files has a row above, and every licence text is in `licenses/`. Models and textures removed in earlier commits stay in the git history; each was CC0 or made for this project, and the only other binary files the history carries are screenshots of the game. There are no Mixamo, Splice or store-bought files, no secrets and no personal data. `skeleton.glb` and `humanoid.glb` came through an earlier prototype's processed copies; their inputs are CC BY 4.0 and CC0, so they may be redistributed with the credit above.
 
+### Acts I–III path boundaries
+
+Original models by The Lost Storm contributors. Copyright (c) 2026 The Lost Storm contributors. The [MIT licence](licenses/Early-Roads-MIT.txt) covers all 27 models below. Build123d and OpenCascade produced the fittings, Blender assembled the modular spans and posts, and gltfpack compressed the meshes. The models use existing game surfaces.
+
+| Area | Files |
+| --- | --- |
+| Crossing Works | `public/models/boundaries/foundry_0.glb`, `public/models/boundaries/foundry_1.glb`, `public/models/boundaries/foundry_2.glb` |
+| Sluice Yard | `public/models/boundaries/lock_0.glb`, `public/models/boundaries/lock_1.glb`, `public/models/boundaries/lock_2.glb` |
+| Holding Vault | `public/models/boundaries/vault_0.glb`, `public/models/boundaries/vault_1.glb`, `public/models/boundaries/vault_2.glb` |
+| Lampbreak Road | `public/models/boundaries/road_0.glb`, `public/models/boundaries/road_1.glb`, `public/models/boundaries/road_2.glb` |
+| The Low Water Works | `public/models/boundaries/weir_0.glb`, `public/models/boundaries/weir_1.glb`, `public/models/boundaries/weir_2.glb` |
+| The Siftworks | `public/models/boundaries/sift_0.glb`, `public/models/boundaries/sift_1.glb`, `public/models/boundaries/sift_2.glb` |
+| The Borrowed Parish | `public/models/boundaries/parish_0.glb`, `public/models/boundaries/parish_1.glb`, `public/models/boundaries/parish_2.glb` |
+| The Threshold | `public/models/boundaries/threshold_0.glb`, `public/models/boundaries/threshold_1.glb`, `public/models/boundaries/threshold_2.glb` |
+| The Landing | `public/models/boundaries/jetty_0.glb`, `public/models/boundaries/jetty_1.glb`, `public/models/boundaries/jetty_2.glb` |
+
 ### The Uncounted Shore boundaries
 
 The street modules in `public/models/world/street_*.glb` and the other Act IV kits in `public/models/boundaries/` are original geometry. Build123d and OpenCascade produced the pierced metal fittings. Blender produced the textured modular geometry, packed with gltfpack and dressed with the game's existing surfaces at runtime.
