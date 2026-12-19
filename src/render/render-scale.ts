@@ -3,6 +3,9 @@ export const RENDER_SCALE = {
   missedAfter: 1.5,
   gpuWorkShare: 0.6,
   gpuBacklog: 2,
+  deepQueue: 4,
+  deepShare: 0.4,
+  queuedAfter: 1.1,
   ignoreOverMs: 250,
   window: 30,
   dropShare: 0.12,
@@ -46,6 +49,8 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
   let settle: number = 0;
   let windowFrames: number = 0;
   let windowMisses: number = 0;
+  let deepFrames: number = 0;
+  let deepDelays: number = 0;
   let calmFrames: number = 0;
   let calmMisses: number = 0;
   let raiseNeed: number = RENDER_SCALE.raiseAfter;
@@ -55,6 +60,8 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
     settle = RENDER_SCALE.settle;
     windowFrames = 0;
     windowMisses = 0;
+    deepFrames = 0;
+    deepDelays = 0;
     calmFrames = 0;
     calmMisses = 0;
   };
@@ -83,11 +90,18 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
       const missed: boolean = sample.intervalMs > budgetMs * RENDER_SCALE.missedAfter;
       const onGpu: boolean = missed && (sample.workMs < budgetMs * RENDER_SCALE.gpuWorkShare || sample.gpuQueued >= RENDER_SCALE.gpuBacklog);
       windowFrames += 1;
+      const deep: boolean = sample.gpuQueued >= RENDER_SCALE.deepQueue;
+      const delayed: boolean = deep && sample.intervalMs > budgetMs * RENDER_SCALE.queuedAfter;
       if (onGpu) windowMisses += 1;
+      if (deep) deepFrames += 1;
+      if (delayed) deepDelays += 1;
       calmFrames += 1;
-      if (missed) calmMisses += 1;
+      if (missed || delayed) calmMisses += 1;
       if (windowFrames >= RENDER_SCALE.window) {
-        const dropping: boolean = windowMisses / windowFrames >= RENDER_SCALE.dropShare && level < steps.length - 1;
+        const congested: boolean = deepFrames / windowFrames >= RENDER_SCALE.deepShare && deepDelays / windowFrames >= RENDER_SCALE.dropShare;
+        const dropping: boolean = (windowMisses / windowFrames >= RENDER_SCALE.dropShare || congested) && level < steps.length - 1;
+        deepFrames = 0;
+        deepDelays = 0;
         windowFrames = 0;
         windowMisses = 0;
         if (dropping) {

@@ -142,9 +142,10 @@ function cellFrame(world: World, sent: CopySent): CellFrame | null {
     return { full: true, runs: byteRuns(walkable) };
   }
   const changes: number[] = [];
-  walkable.forEach((value: number, at: number): void => {
+  for (let at: number = 0; at < walkable.length; at += 1) {
+    const value: number = walkable[at] ?? 0;
     if (last[at] !== value) changes.push(at, value);
-  });
+  }
   if (changes.length === 0) return null;
   sent.walkable = walkable.slice();
   return { full: false, runs: changes };
