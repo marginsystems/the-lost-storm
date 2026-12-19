@@ -31,7 +31,7 @@ void test('a disturbed roost plays wing flaps and a squeak with a long wait befo
   assert.deepEqual(flyby.map((cue: SoundCue): string => cue.sound), ['bat_flutter']);
 });
 
-void test('each drive stops live and pending layers immediately without a closing hit', (): void => {
+void test('each drive fades its active layers and cancels pending samples without a closing hit', (): void => {
   for (const type of ['gate_sun_start', 'gate_lock_start', 'gate_thorn_start', 'gate_sift_start', 'gate_parish_start'] as const) {
     const tickets: SoundTicket[] = [];
     const stops: number[] = [];
@@ -52,8 +52,26 @@ void test('each drive stops live and pending layers immediately without a closin
     assert.deepEqual(stops, []);
     playback.play([{ type: 'gate_stop', x: 1, z: 2 }]);
     assert.ok(tickets.every((ticket: SoundTicket): boolean => ticket.stopped));
+    assert.deepEqual(stops, [0.32]);
     playback.stopGate();
-    assert.deepEqual(stops, [0]);
+    playback.stopGate();
+    assert.deepEqual(stops, [0.32, 0.04]);
     assert.deepEqual(heard, ['bat_flutter']);
   }
+});
+
+void test('leaving during a swing uses a quick release and ignores the later stop', (): void => {
+  const stops: number[] = [];
+  const playback = createLifePlayback(audio, {
+    play(): void { assert.fail('unexpected one-shot'); },
+    hold(): SoundTicket {
+      const ticket: SoundTicket = createTicket();
+      ticket.begin((seconds: number): void => { stops.push(seconds); });
+      return ticket;
+    },
+  });
+  playback.play([{ type: 'gate_sun_start', x: 0, z: 0 }]);
+  playback.stopGate();
+  playback.play([{ type: 'gate_stop', x: 0, z: 0 }]);
+  assert.deepEqual(stops, [0.04, 0.04]);
 });

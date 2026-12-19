@@ -1,5 +1,5 @@
 import { cuesForLife } from '../sim/audio.ts';
-import type { CuePlayer, SoundTicket } from './audio/held.ts';
+import { HELD, type CuePlayer, type SoundTicket } from './audio/held.ts';
 import type { AudioDef, LifeSoundEvent } from '../sim/content/audio.ts';
 import type { Vec2 } from '../sim/math.ts';
 import type { LifeEvent } from './render/life-view.ts';
@@ -9,6 +9,7 @@ export interface LifeSound {
   readonly at: Vec2;
 }
 
+const GATE_RELEASE_SECONDS: number = 0.32;
 const SOUND_OF: Readonly<Record<LifeEvent['type'], LifeSound['event']>> = { 'bats-disturbed': 'bats_disturbed', 'bat-flyby': 'bat_flyby', 'lid-opened': 'lid_opened', 'lid-closed': 'lid_closed', gate_thorn_start: 'gate_thorn_start', gate_sun_start: 'gate_sun_start', gate_lock_start: 'gate_lock_start', gate_sift_start: 'gate_sift_start', gate_parish_start: 'gate_parish_start', gate_stop: 'gate_stop' };
 
 export function lifeSounds(events: readonly LifeEvent[]): readonly LifeSound[] {
@@ -23,7 +24,7 @@ export interface LifePlayback {
 export function createLifePlayback(audio: AudioDef, player: CuePlayer): LifePlayback {
   const moving: SoundTicket[] = [];
   function stopGate(): void {
-    for (const ticket of moving) ticket.stop(0);
+    for (const ticket of moving) ticket.stop(HELD.fadeSeconds);
     moving.length = 0;
   }
   return {
@@ -31,8 +32,11 @@ export function createLifePlayback(audio: AudioDef, player: CuePlayer): LifePlay
     play(events: readonly LifeEvent[]): void {
       for (const sound of lifeSounds(events)) {
         const gate: boolean = sound.event.startsWith('gate_');
+        if (sound.event === 'gate_stop') {
+          for (const ticket of moving) ticket.stop(GATE_RELEASE_SECONDS);
+          continue;
+        }
         if (gate) stopGate();
-        if (sound.event === 'gate_stop') continue;
         for (const cue of cuesForLife(audio, sound.event, sound.at)) {
           if (gate) {
             const ticket: SoundTicket | null = player.hold(cue);

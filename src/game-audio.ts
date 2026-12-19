@@ -74,18 +74,17 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
   const spot: (position: Vec2) => Spot = createSpotter(camera, canvas, (): Vec2 => world.player.pos);
   const listener: Listener = createListener(spot);
   const placed = (cue: SoundCue): Placement | null => (cue.position === null ? CENTRE : listener(cue.position, cue.reach));
-  const holdAt = (cue: SoundCue, bus: 'effects' | 'dry'): SoundTicket | null => {
-    const place: Placement | null = placed(cue);
-    return place === null ? null : audio.playHeld(cue, place, bus);
-  };
   const cuePlayer: CuePlayer = {
     play(cue: SoundCue): void {
       const place: Placement | null = placed(cue);
       if (place !== null) audio.play(cue, place);
     },
-    hold: (cue: SoundCue): SoundTicket | null => holdAt(cue, 'effects'),
+    hold(cue: SoundCue): SoundTicket | null {
+      const place: Placement | null = placed(cue);
+      return place === null ? null : audio.playHeld(cue, place);
+    },
   };
-  const lifePlayback: LifePlayback = createLifePlayback(audioDef, { play: (cue: SoundCue): void => cuePlayer.play(cue), hold: (cue: SoundCue): SoundTicket | null => holdAt(cue, 'dry') });
+  const lifePlayback: LifePlayback = createLifePlayback(audioDef, cuePlayer);
   const playCues = (cues: readonly SoundCue[]): void => {
     for (const cue of cues) cuePlayer.play(cue);
   };

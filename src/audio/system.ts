@@ -69,7 +69,7 @@ export interface AudioSystem {
   readonly running: boolean;
   unlock(): void;
   play(cue: SoundCue, place: Placement): void;
-  playHeld(cue: SoundCue, place: Placement, bus?: 'effects' | 'dry'): SoundTicket;
+  playHeld(cue: SoundCue, place: Placement): SoundTicket;
   playVoice(speaker: string, clipId: string, kind: VoiceKind): Promise<void>;
   playEcho(audio: ArrayBuffer): Promise<void>;
   playSpoken(audio: ArrayBuffer, place: Placement): Promise<void>;
@@ -119,7 +119,7 @@ interface StingerTimer {
   left: number;
 }
 
-type Bus = 'effects' | 'ambience' | 'dry';
+type Bus = 'effects' | 'ambience';
 
 interface Graph extends Mixer {
   readonly context: AudioContext;
@@ -140,8 +140,9 @@ function applyFade(param: AudioParam, fade: Fade): void {
 
 function fadeHeld(context: AudioContext, source: AudioBufferSourceNode, gain: GainNode, seconds: number): void {
   const now: number = context.currentTime;
+  const level: number = gain.gain.value;
   gain.gain.cancelScheduledValues(now);
-  gain.gain.setValueAtTime(gain.gain.value, now);
+  gain.gain.setValueAtTime(level, now);
   gain.gain.linearRampToValueAtTime(0, now + seconds);
   try {
     source.stop(now + seconds);
@@ -279,10 +280,16 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     source.buffer = buffer;
     source.playbackRate.value = pitchRate(random, cue.pitch);
     const level: number = cue.volume * place.gain * repeats.scale(cue.sound, clock(), cue.repeat) * volumeScale(random, cue.volumeJitter);
-    const input: AudioNode = bus === 'dry' ? current.effects : bus === 'effects' ? current.stage.effect(cue.sound) : current.stage.atmosphere;
+    const input: AudioNode = bus === 'effects' ? current.stage.effect(cue.sound) : current.stage.atmosphere;
     const gain: GainNode = connect(source, level, place.pan, input, current, drop);
     source.start(0, startOffset(random, cue.startOffset, buffer.duration));
-    ticket?.begin((seconds: number): void => fadeHeld(current.context, source, gain, seconds));
+    let deadline: number = Infinity;
+    ticket?.begin((seconds: number): void => {
+      const end: number = current.context.currentTime + seconds;
+      if (end >= deadline) return;
+      deadline = end;
+      fadeHeld(current.context, source, gain, seconds);
+    });
   };
 
   const trigger = (bus: Bus, cue: SoundCue, place: Placement, ticket: SoundTicket | null = null): void => {
@@ -564,9 +571,9 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     play(cue: SoundCue, place: Placement): void {
       if (hold.offer(cue, place, clock(), echoes > 0 || lines.anySpeaking())) trigger('effects', cue, place);
     },
-    playHeld(cue: SoundCue, place: Placement, bus: 'effects' | 'dry' = 'effects'): SoundTicket {
+    playHeld(cue: SoundCue, place: Placement): SoundTicket {
       const ticket: SoundTicket = createTicket();
-      trigger(bus, cue, place, ticket);
+      trigger('effects', cue, place, ticket);
       return ticket;
     },
     playVoice(speaker: string, clipId: string, kind: VoiceKind): Promise<void> {

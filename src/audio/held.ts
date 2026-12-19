@@ -14,7 +14,7 @@ export interface SoundTicket {
   stop(seconds: number): void;
 }
 
-type TicketState = { readonly kind: 'waiting' } | { readonly kind: 'playing'; readonly stop: TicketStop } | { readonly kind: 'stopped' } | { readonly kind: 'finished' };
+type TicketState = { readonly kind: 'waiting' } | { readonly kind: 'playing'; readonly stop: TicketStop } | { readonly kind: 'stopped'; readonly release?: { readonly stop: TicketStop; readonly seconds: number } } | { readonly kind: 'finished' };
 
 export function createTicket(): SoundTicket {
   let state: TicketState = { kind: 'waiting' };
@@ -29,11 +29,14 @@ export function createTicket(): SoundTicket {
       if (state.kind === 'waiting') state = { kind: 'playing', stop };
     },
     finish(): void {
-      if (state.kind !== 'stopped') state = { kind: 'finished' };
+      state = state.kind === 'stopped' ? { kind: 'stopped' } : { kind: 'finished' };
     },
     stop(seconds: number): void {
-      if (state.kind === 'playing') state.stop(seconds);
-      if (state.kind !== 'finished') state = { kind: 'stopped' };
+      const stop: TicketStop | undefined = state.kind === 'playing' ? state.stop : state.kind === 'stopped' && state.release && seconds < state.release.seconds ? state.release.stop : undefined;
+      if (stop) {
+        state = { kind: 'stopped', release: { stop, seconds } };
+        stop(seconds);
+      } else if (state.kind === 'waiting') state = { kind: 'stopped' };
     },
   };
 }

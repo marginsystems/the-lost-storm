@@ -111,3 +111,17 @@ void test('a player that cannot place a held sound leaves nothing to stop', (): 
   playChannelled(held, HOLD, [cue('millwheel_whoosh')], silent);
   assert.equal(held.count(HERO), 0);
 });
+
+void test('only a shorter release can interrupt a fade and finishing drops the callback', (): void => {
+  const ticket: SoundTicket = createTicket();
+  const fades: number[] = [];
+  ticket.begin((seconds: number): void => { fades.push(seconds); });
+  ticket.stop(0.32);
+  ticket.stop(0.32);
+  ticket.stop(0.5);
+  ticket.stop(HELD.fadeSeconds);
+  ticket.finish();
+  ticket.stop(0);
+  assert.deepEqual(fades, [0.32, HELD.fadeSeconds]);
+  assert.ok(ticket.stopped && ticket.over);
+});
