@@ -2,8 +2,10 @@ import type { Timers } from './backend/backend.ts';
 
 export const TITLE_GATE = {
   passMs: 600,
+  awayMs: 2000,
   goneClass: 'gone',
   raisedClass: 'raised',
+  awayClass: 'away',
   paintedSelector: '.gate-scene, .gate-leaf',
   stillQuery: '(prefers-reduced-motion: reduce)',
 } as const;
@@ -26,6 +28,17 @@ export interface TitleGate {
   attend(change: Partial<GateAttention>): void;
   through(go: () => Promise<void>): Promise<void>;
   returned(now: GateAttention): void;
+}
+
+export interface GateStageParts {
+  readonly put: (away: boolean) => void;
+  readonly raise: () => void;
+  readonly timers: Timers;
+}
+
+export interface GateStage {
+  left(): void;
+  returned(): void;
 }
 
 export function restPose(attention: GateAttention): GatePose {
@@ -64,6 +77,32 @@ export function createTitleGate(parts: TitleGateParts): TitleGate {
   };
 }
 
+export function createGateStage(parts: GateStageParts): GateStage {
+  let away: boolean = false;
+  let cancel: (() => void) | null = null;
+  const stay = (): void => {
+    cancel?.();
+    cancel = null;
+  };
+  return {
+    left(): void {
+      stay();
+      cancel = parts.timers.after(TITLE_GATE.awayMs, (): void => {
+        cancel = null;
+        away = true;
+        parts.put(true);
+      });
+    },
+    returned(): void {
+      stay();
+      if (!away) return;
+      away = false;
+      parts.put(false);
+      parts.raise();
+    },
+  };
+}
+
 async function raise(root: HTMLElement): Promise<void> {
   const painted: readonly Element[] = [...root.querySelectorAll(TITLE_GATE.paintedSelector)];
   const urls: readonly string[] = painted.flatMap((layer: Element): readonly string[] => imageUrls(getComputedStyle(layer).backgroundImage));
@@ -74,7 +113,7 @@ async function raise(root: HTMLElement): Promise<void> {
       return image.decode();
     }),
   );
-  root.classList.add(TITLE_GATE.raisedClass);
+  if (!root.classList.contains(TITLE_GATE.awayClass)) root.classList.add(TITLE_GATE.raisedClass);
 }
 
 export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTMLButtonElement, timers: Timers): TitleGate {
@@ -89,12 +128,28 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
   enter.addEventListener('pointerleave', (): void => gate.attend({ hovered: false }));
   enter.addEventListener('focus', (): void => gate.attend({ focused: enter.matches(':focus-visible') }));
   enter.addEventListener('blur', (): void => gate.attend({ focused: false }));
-  let away: boolean = left();
+  const lift = (): void => void raise(root).catch((): void => undefined);
+  const stage: GateStage = createGateStage({
+    put: (away: boolean): void => {
+      root.classList.toggle(TITLE_GATE.awayClass, away);
+      if (away) root.classList.remove(TITLE_GATE.raisedClass);
+    },
+    raise: lift,
+    timers,
+  });
+  let gone: boolean = left();
+  if (gone) stage.left();
   new MutationObserver((): void => {
     const now: boolean = left();
-    if (away && !now) gate.returned({ hovered: enter.matches(':hover'), focused: enter.matches(':focus-visible') });
-    away = now;
+    if (now === gone) return;
+    gone = now;
+    if (now) {
+      stage.left();
+      return;
+    }
+    gate.returned({ hovered: enter.matches(':hover'), focused: enter.matches(':focus-visible') });
+    stage.returned();
   }).observe(title, { attributes: true, attributeFilter: ['class'] });
-  raise(root).catch((): void => undefined);
+  lift();
   return gate;
 }

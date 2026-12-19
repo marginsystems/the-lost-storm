@@ -99,6 +99,10 @@ body #title {
   pointer-events: none;
 }
 
+.title-gate.away {
+  display: none;
+}
+
 .title-gate i {
   position: absolute;
   display: block;
