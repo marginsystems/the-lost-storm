@@ -1,3 +1,4 @@
+import type { SkillDef } from '../content/types.ts';
 import { isFields } from '../content/read.ts';
 import type { Vec2 } from '../math.ts';
 import { freshPlayer } from '../world/create.ts';
@@ -38,6 +39,8 @@ export const OTHER_HERO_FIELDS: readonly string[] = [
   'walked',
   'powers',
   'momentum',
+  'stats',
+  'skills',
   'tailwind',
 ];
 
@@ -45,6 +48,7 @@ export interface ListSpec<T extends { readonly id: number }> {
   readonly name: string;
   readonly fields: readonly string[] | null;
   readonly always: boolean;
+  project?(entity: T): Readonly<Record<string, unknown>>;
   of(world: World): readonly T[];
   set(world: World, list: T[]): void;
   is(value: unknown): value is T;
@@ -180,6 +184,11 @@ export const GROUND: ListSpec<GroundItem> = {
 export const OTHER_HEROES: ListSpec<PlayerState> = {
   name: 'heroes',
   fields: OTHER_HERO_FIELDS,
+  project: (hero: PlayerState): Readonly<Record<string, unknown>> => ({
+    ...hero,
+    stats: { attackSpeed: hero.stats.attackSpeed },
+    skills: hero.skills.map((skill: SkillDef | null): SkillDef | null => skill !== null && skill.id === hero.momentum.skill ? skill : null),
+  }),
   always: true,
   of: (world: World): readonly PlayerState[] => world.heroes,
   set: (world: World, list: PlayerState[]): void => {

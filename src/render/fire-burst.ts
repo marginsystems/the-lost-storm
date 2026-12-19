@@ -1,3 +1,4 @@
+import { findActor } from '../../sim/world/combat.ts';
 import type { Object3D } from 'three';
 import { Color, PointLight } from 'three';
 import type { AreaDelivery } from '../../sim/content/shape-types.ts';
@@ -191,11 +192,6 @@ const FLAME: Color = new Color(FIRE.flame);
 const EMBER: Color = new Color(FIRE.ember);
 const SOOT: Color = new Color(FIRE.soot);
 
-function actorOf(world: World, id: number): Actor | null {
-  if (world.player.id === id) return world.player;
-  return world.monsters.find((monster: Actor): boolean => monster.id === id) ?? null;
-}
-
 export function createFireBursts(kit: FireKit): FireBursts {
   const patches: Patch[] = [];
   const burning: Map<number, Burning> = new Map<number, Burning>();
@@ -360,7 +356,7 @@ export function createFireBursts(kit: FireKit): FireBursts {
         }
       }
       for (const [id, burn] of burning) {
-        const actor: Actor | null = actorOf(world, id);
+        const actor: Actor | null = findActor(world, id);
         const before: number = burn.age;
         burn.age += dt;
         if (actor === null || !actor.alive || burn.age >= burn.duration) {

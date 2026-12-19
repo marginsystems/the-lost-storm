@@ -1,8 +1,11 @@
+import { stepShade, type ShadeMotion } from './shadow-shade.ts';
+import { findHero } from '../../sim/world/heroes.ts';
+import { withHeroCombat, type HeroCombatView } from './hero-combat.ts';
 import { crowned } from './boss-crest.ts';
 import { standHeight } from '../../sim/nav/climb.ts';
 import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
 import { Color, type AnimationClip, type Box3, type Object3D, type Scene } from 'three';
-import type { Content, EmpowerLook, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
+import type { Content, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
 import { browserPacer, PACED_WORK, workPaced, type CostLimit, type FramePacer } from './paced-work.ts';
 import { HERO, heroOf, heroRig } from '../../sim/hero.ts';
 import { plainHero } from '../../sim/appearance.ts';
@@ -20,13 +23,10 @@ import { echoFade, momentOfEcho } from '../../sim/world/moments.ts';
 import { unisonOf } from '../../sim/world/unison.ts';
 import { HERO_PUSH, pushOnHero, reelAnimation, type HeroPush } from '../../sim/world/hero-push.ts';
 import type { ParticleSystem } from './particles.ts';
-import { createSpinView, type SpinPose, type SpinView } from './spin-view.ts';
-import { spinStyleFrom } from './spin-style.ts';
 import { watchMotion, type MotionWatch } from './effect-kit.ts';
 import { createActorGuard, readyToInspect, setOffView, type ActorGuard } from './actor-guard.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import { bodyArrived, chooseBody, type BodyChoice } from './body-choice.ts';
-import { shadowOf, stepShade, veilOf, type ShadeMotion } from './shadow-shade.ts';
 import { SOAK_COLOR, SOAK_LOOK, soakDried, soakedFor, stepSoak, type Soaking } from './soak-look.ts';
 import { stepWade, waded, wadeDepth, type Wading } from './wade-look.ts';
 import { wadeOf } from '../../sim/world/wade.ts';
@@ -34,7 +34,6 @@ import { countShadeOf, createCountLook, type CountLook, type CountShade } from '
 import { createPresenceLook } from './presence-look.ts';
 import type { PresenceLook } from './presence-look.ts';
 import { createRankLook, type RankLookView } from './rank-look.ts';
-import type { VfxShadow } from '../../sim/content/vfx-types.ts';
 import { startSwap, stepSwap, type BodySwap, type SwapMix } from './body-swap.ts';
 import { crustBody } from './body-crust.ts';
 import { createMonsterAccents, restAccent } from './monster-accent.ts';
@@ -135,27 +134,24 @@ function echoLook(current: World, monster: MonsterState): EchoLook | null {
 
 export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer()): Actors {
   const content: Content = world.content;
-  const spin: SpinView = createSpinView(scene, particles, spinStyleFrom(window.location.search));
   const motion: MotionWatch = watchMotion();
-  const heroView = (loaded: LoadedRig, hero: PlayerState): ActorView => {
+  const heroView = (loaded: LoadedRig, hero: PlayerState): HeroCombatView => {
     const plain: boolean = plainHero(heroOf(content, hero.hero).id);
     const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather, secondaryMotion: plain, ...(hero.appearance === undefined ? {} : { appearance: hero.appearance }) }, 'together'), HERO.size, hero.facing, undefined, undefined, plain);
     holdEquipped(content, view.rig, hero.equipped);
     dressRig(content, view.rig, heroBase(content, loaded.def.id, hero.appearance), hero.equipped);
     scene.add(view.rig.root);
-    return view;
+    return withHeroCombat(view, scene, particles);
   };
   const playerRig: LoadedRig | undefined = loadedHeroRig(content, library, world.player);
   if (playerRig === undefined) throw new Error(`Player rig "${heroRig(content, world.player.hero)}" was not loaded`);
-  let playerView: ActorView = heroView(playerRig, world.player);
+  let playerView: HeroCombatView = heroView(playerRig, world.player);
   let playerAppearance: PlayerState['appearance'] = world.player.appearance;
-  const rivals: HeroViews<ActorView> = createHeroViews((hero: PlayerState): ActorView | null => {
+  const rivals: HeroViews<HeroCombatView> = createHeroViews((hero: PlayerState): HeroCombatView | null => {
     const loaded: LoadedRig | undefined = loadedHeroRig(content, library, hero);
     return loaded === undefined || !heroClothesReady(content, library, loaded, hero) ? null : heroView(loaded, hero);
   });
   rivals.each(world, (): void => undefined);
-  const shade: ShadeMotion = { value: 0, speed: 0 };
-  const shadeColor: Color = new Color();
   const soaks: Map<number, Soaking> = new Map<number, Soaking>();
   const wades: Map<number, Wading> = new Map<number, Wading>();
   const sinkOf = (current: World, monster: MonsterState, height: number, dt: number): number => {
@@ -184,7 +180,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     standChosen(current);
     holdEquipped(content, playerView.rig, current.player.equipped);
     dressRig(content, playerView.rig, heroBase(content, playerView.rig.def.id, current.player.appearance), current.player.equipped);
-    rivals.each(current, (hero: PlayerState, view: ActorView): void => {
+    rivals.each(current, (hero: PlayerState, view: HeroCombatView): void => {
       holdEquipped(content, view.rig, hero.equipped);
       dressRig(content, view.rig, heroBase(content, view.rig.def.id, hero.appearance), hero.equipped);
     });
@@ -417,21 +413,15 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       }
       holdEquipped(content, playerView.rig, current.player.equipped);
       playerView.wake(current.wake === null ? null : wakePose(wakeStage(current.wake.plan, current.wake.elapsed), current.wake.elapsed));
-      const spun: SpinPose = spin.step(dt, current.time, current.player);
-      playerView.spin(spun);
-      const shadow: VfxShadow | null = shadowOf(current.player);
-      const veil: EmpowerLook | null = veilOf(current.player.powers);
-      if (shadow !== null) shadeColor.set(shadow.color);
-      else if (veil !== null) shadeColor.set(veil.color);
-      stepShade(shade, Math.max(shadow?.strength ?? 0, veil?.shade ?? 0), dt);
-      playerView.rig.setShade(shadeColor, shade.value, true, 0);
+      playerView.combat(dt, current.time, current.player);
       playerView.sync(dt * strikes.rate(current.player.id), poseOf(current.player, null), { rise: 1, floor: floorAt(current.player.pos.x, current.player.pos.z), turnRate: ACTOR.turnRate, seen: true, runningLean: !motion.reduced && current.player.action === null, reducePhysiqueMotion: motion.reduced });
-      rivals.each(current, (hero: PlayerState, view: ActorView): void => {
+      rivals.each(current, (hero: PlayerState, view: HeroCombatView): void => {
         holdEquipped(content, view.rig, hero.equipped);
         const floor: number = floorAt(hero.pos.x, hero.pos.z);
         draw(view, hero.pos.x, floor, hero.pos.z);
         view.setHover(hero.id === hoveredId);
-        view.sync(dt * strikes.rate(hero.id), poseOf(hero, null), { rise: 1, floor, turnRate: ACTOR.turnRate, seen: seen(view, hero.pos.x, floor, hero.pos.z), reducePhysiqueMotion: motion.reduced });
+        view.combat(dt, current.time, hero);
+        view.sync(dt * strikes.rate(hero.id), poseOf(hero, null), { rise: 1, floor, turnRate: ACTOR.turnRate, seen: seen(view, hero.pos.x, floor, hero.pos.z), runningLean: !motion.reduced && hero.action === null, reducePhysiqueMotion: motion.reduced });
       });
       rivals.sweep(current);
       for (const monster of current.monsters) {
@@ -549,13 +539,16 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           case 'heal':
             break;
           case 'damage': {
-            const isPlayer: boolean = event.targetId === current.player.id;
-            const pushed: HeroPush | null = event.targetId === current.player.id && !event.burn && !event.shoveGraced && !event.killed && current.player.action === null ? pushOnHero(current.player, event.skill.knockback, event.direction) : null;
-            const stagger: boolean = isPlayer ? current.player.action === null && (!current.player.moving || (pushed !== null && pushed.reaction !== 'none')) : event.skill.stagger > 0;
+            const hero: PlayerState | null = findHero(current, event.targetId);
+            const view: ActorView | null = viewOf(event.targetId);
+            if (view === null) break;
+            const isPlayer: boolean = hero !== null;
+            const pushed: HeroPush | null = hero !== null && !event.burn && !event.shoveGraced && !event.killed && hero.action === null ? pushOnHero(hero, event.skill.knockback, event.direction) : null;
+            const stagger: boolean = hero !== null ? hero.action === null && (!hero.moving || (pushed !== null && pushed.reaction !== 'none')) : event.skill.stagger > 0;
             const struck: HeroPush | null = stagger ? pushed : null;
-            const reeled: boolean = struck?.reaction === 'reel' && struck.side !== null && (playerView.startAction(reelAnimation(struck.side), 0, ACTORS.reelTime) || playerView.startAction(HERO_PUSH.reelAnimation, 0, ACTORS.reelTime));
-            if (event.burn) viewOf(event.targetId)?.hit(HIT_BURN, ACTORS.burnFlash, false);
-            else viewOf(event.targetId)?.hit(isPlayer ? HIT_RED : HIT_WHITE, isPlayer ? ACTORS.playerFlash : ACTORS.monsterFlash, stagger && !reeled && !event.killed && !guarded.has(event.targetId));
+            const reeled: boolean = struck?.reaction === 'reel' && struck.side !== null && (view.startAction(reelAnimation(struck.side), 0, ACTORS.reelTime) || view.startAction(HERO_PUSH.reelAnimation, 0, ACTORS.reelTime));
+            if (event.burn) view.hit(HIT_BURN, ACTORS.burnFlash, false);
+            else view.hit(isPlayer ? HIT_RED : HIT_WHITE, isPlayer ? ACTORS.playerFlash : ACTORS.monsterFlash, stagger && !reeled && !event.killed && !guarded.has(event.targetId));
             break;
           }
           case 'guarded': {
@@ -599,7 +592,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             spareRound += 1;
             raiseRound += 1;
             sparesDue = null;
-            spin.clear();
+            playerView.clearCombat();
+            rivals.each(current, (_hero: PlayerState, view: HeroCombatView): void => view.clearCombat());
             strikes.clear();
             soaks.clear();
             wades.clear();

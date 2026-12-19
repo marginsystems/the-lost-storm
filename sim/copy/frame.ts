@@ -125,7 +125,7 @@ function listFrame<T extends { readonly id: number }>(world: World, spec: ListSp
   for (const entity of visible) {
     const record: Map<string, FieldSent> = known.get(entity.id) ?? new Map<string, FieldSent>();
     known.set(entity.id, record);
-    const values: Readonly<Record<string, unknown>> = { ...entity };
+    const values: Readonly<Record<string, unknown>> = spec.project?.(entity) ?? { ...entity };
     const keys: readonly string[] = spec.fields ?? Object.keys(values);
     const fields: Record<string, unknown> = changesOf(index, values, keys, record);
     if (Object.keys(fields).length > 0) changed.push({ id: entity.id, fields });
@@ -264,14 +264,12 @@ function applyList<T extends { readonly id: number }>(world: World, spec: ListSp
   if (frame === undefined) return;
   const byId: Map<number, T> = new Map<number, T>(spec.of(world).map((entity: T): [number, T] => [entity.id, entity]));
   for (const change of frame.changed) {
-    const known: T | undefined = byId.get(change.id);
-    if (known !== undefined) {
-      settle(world, known, change.fields);
-      continue;
-    }
-    const base: T | null = spec.make(world);
+    const base: T | null = byId.get(change.id) ?? spec.make(world);
     if (base !== null) {
-      settle(world, base, change.fields);
+      const fields: Readonly<Record<string, unknown>> = change.fields;
+      const stats: unknown = fields.stats;
+      if (spec.name === 'heroes' && isFields(stats) && !isFields(stats[CODEC.patch])) settle(world, base, { ...fields, stats: { [CODEC.patch]: stats } });
+      else settle(world, base, fields);
       byId.set(change.id, base);
       continue;
     }
