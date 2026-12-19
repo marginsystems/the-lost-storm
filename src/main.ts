@@ -4,22 +4,19 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { uiActionForCommand } from '../sim/audio.ts';
 import { type CharacterNeeds, type WornBases, zoneCharacterNeeds } from '../sim/wear.ts';
 import type { HeroAppearance } from '../sim/appearance.ts';
-import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
 import { heroRig } from '../sim/hero.ts';
 import { noteInConsole, warnInConsole } from './backend/console-log.ts';
 import { keepFrames, type FrameKeeper } from './frame-keeper.ts';
 import { HOST } from './host.ts';
 import { type PortalSdk, startPortalSdk } from './portal-sdk.ts';
-import { afterBreak, sendAfterBreaks } from './ad-break.ts';
+import { sendAfterBreaks } from './ad-break.ts';
 import type { WatchEffect } from './frame-watch.ts';
 import { startPerfReports, type PerfReports } from './perf/perf-start.ts';
 import { startTracking, type Tracker } from './track/track-start.ts';
 import { visibleOverlays, type OverlayState } from './hud/overlay-core.ts';
 import { element } from './dom-element.ts';
-import { startKeepPrompt } from './keep/keep-start.ts';
-import { createCharacterSwitch } from './character-switch.ts';
 import { fadePageOut } from './landing/leave.ts';
-import { markPlaying, wireHudAway, wireTitleKeys } from './title-screen.ts';
+import { markPlaying } from './title-screen.ts';
 import type { UiAction } from '../sim/content/audio.ts';
 import { bootTitle, type TitleBoot } from './title-boot.ts';
 import { startGameServices, type GameServices } from './game-services.ts';
@@ -44,7 +41,6 @@ import { fetchRivalPilot } from './rival/rival-model.ts';
 import { companyVoice } from './shade/company-voice.ts';
 import { shippedShadeBrain } from './shade/shade-model.ts';
 import { rivalSeedSource } from './rival/rival-seed.ts';
-import { rivalViews } from './rival/rival-lives-view.ts';
 import type { DuelWatch } from './watch/duel-watch.ts';
 import { createDuelWatch } from './watch/duel-watch.ts';
 import type { GroundSpot } from './watch/duel-frame.ts';
@@ -55,7 +51,7 @@ import { audibleAssetBase } from './audio/dev-sound.ts';
 import { pagePlay } from './backend/browser.ts';
 import { notYouFor, watchElsewhere } from './hud/elsewhere-card.ts';
 import type { Elsewhere } from './hud/elsewhere-card.ts';
-import { type Hideout, playerHooks, startHideout } from './hideout/hideout.ts';
+import { type Hideout, startHideout, playerHooks } from './hideout/hideout.ts';
 import type { MapCharacter } from './minimap/marks.ts';
 import { startAuction } from './auction/auction-start.ts';
 import { createHud } from './hud/hud.ts';
@@ -69,7 +65,6 @@ import { createFramePace, type FramePace } from './frame-pace.ts';
 import type { GraphicsPreset, GraphicsSettings, SettingsSection } from './settings/settings.ts';
 import { defaultGraphicsForGpu } from './settings/settings.ts';
 import { readGpu } from './perf/device-facts.ts';
-import { createHintStore } from './hints-store.ts';
 import type { ObjectiveMarker } from './objective/objective-marker.ts';
 import { createObjectiveMarker } from './objective/objective-marker.ts';
 import { createBrowserStore, storageReady } from './storage.ts';
@@ -78,25 +73,18 @@ import { startMobile } from './mobile/mobile.ts';
 import type { QualityName, QualityTier } from './mobile/quality.ts';
 import { mountGameBoard } from './lobby/game-board.ts';
 import type { GameBoard } from './lobby/game-board.ts';
-import { createLobbyFlow } from './lobby/lobby-flow.ts';
 import type { LobbyFlow } from './lobby/lobby-flow.ts';
-import type { SheetView } from './lobby/lobby-screen.ts';
-import { lobbyHero } from './lobby/lobby-sheet.ts';
-import { PLAYED_KEY, readPlayed } from './launch/played.ts';
 import { spokenName } from './lobby/lobby-model.ts';
-import { createNameStep, wireEnter } from './lobby/name-step.ts';
-import { createBrowserSuggester } from './lobby/name-suggester.ts';
 import { readHeroName } from './lobby/hero-name.ts';
 import { keepHero, readHero, startingHero } from './lobby/hero-choice.ts';
-import { createHeroSelection, wireStartOver } from './lobby/hero-selection.ts';
+import { createHeroSelection } from './lobby/hero-selection.ts';
 import type { HeroSelection } from './lobby/hero-selection.ts';
-import type { HeroPick } from './lobby/hero-pick.ts';
 import type { Minimap } from './minimap/minimap.ts';
 import { createMinimap } from './minimap/minimap.ts';
 import type { Leaderboard, PlayerEventBody } from './backend/api.ts';
 import type { NameVoiceClient, SpokenName } from './backend/name-voice.ts';
 import { createBrowserNameVoice } from './opening/browser-voice.ts';
-import { createOpening, firstWake, WAKE_VEIL, type Opening } from './opening/opening.ts';
+import { createOpening, type Opening } from './opening/opening.ts';
 import { createBrowserJournalCountClient } from './journal-count/browser-journal-count.ts';
 import type { JournalCountClient } from './backend/journal-count-api.ts';
 import { loadCountLines } from './journal-count/count-lines.ts';
@@ -134,7 +122,7 @@ import type { ParticleSystem } from './render/particles.ts';
 import { createParticles } from './render/particles.ts';
 import { createStage, type Stage } from './render/stage.ts';
 import type { TurnGate } from './render/paced-work.ts';
-import { browserPacer, gpuPaced, turnGate } from './render/paced-work.ts';
+import { browserPacer, turnGate } from './render/paced-work.ts';
 import type { Sky } from './render/sky-weather.ts';
 import { createSky } from './render/sky-weather.ts';
 import type { RenderScale } from './render/render-scale.ts';
@@ -148,8 +136,6 @@ import type { ZoneView } from './render/zone-view.ts';
 import { createZoneStage, zoneParts, type ZoneParts, type ZoneStage } from './zone-stage.ts';
 import { createZoneShow, createZoneWarm, type ZoneWarm } from './zone-show.ts';
 import { createBrowserTimers } from './browser-timers.ts';
-import { readServerUrl } from './backend/server-url.ts';
-import { followSync } from './title-sync.ts';
 import { enterLabel, reloadLabel, titleNotice, unbuiltZoneLine } from './title-status.ts';
 import { createdOrUnsupported, probeBrowser, RETRY, UnsupportedBrowser, unsupportedReason } from './browser-support.ts';
 import { runStart } from './start-failure.ts';
@@ -164,15 +150,16 @@ import type { HurtVignette } from './vignette-hurt.ts';
 import { createHurtVignette } from './vignette-hurt.ts';
 import type { FigureGauge } from './render/figure-gauge.ts';
 import { createFigureGauge, figureJoints } from './render/figure-gauge.ts';
-import { untilCycleEnds } from './loading-mark.ts';
 import { reloadPage } from './gpu-release.ts';
 import { createPlaySession, type PlaySession } from './play-session.ts';
-import { createTitleWarm, onceQuiet, titleWork, type TitleWarm } from './title-warm.ts';
+import { createTitleWarm, titleWork, type TitleWarm } from './title-warm.ts';
+import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
+import { rivalViews } from './rival/rival-lives-view.ts';
+import { startTitle } from './title-start.ts';
 
 const GAME = {
   maxFrame: 0.1,
   nearPrepMs: 3,
-  titleArrivalMs: 1000,
 } as const;
 
 const titleLines: { current: StatusLine | null } = { current: null };
@@ -180,13 +167,15 @@ const titleLines: { current: StatusLine | null } = { current: null };
 async function start(): Promise<void> {
   const watchAsked: WatchRequest | null = import.meta.env.DEV ? watchRequest(window.location.search, window.location.origin) : null;
   const serverUrl: string | undefined = watchAsked === null ? import.meta.env.VITE_SERVER_URL : undefined;
-  const { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch, gate: titleGate }: TitleBoot = bootTitle({ lines: titleLines, serverUrl, build: import.meta.env.VITE_BUILD_ID, inPlay: (): boolean => session.playing });
+  const boot: TitleBoot = bootTitle({ lines: titleLines, serverUrl, build: import.meta.env.VITE_BUILD_ID, inPlay: (): boolean => session.playing });
+  const { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch } = boot;
   const hurtVignette: HurtVignette = createHurtVignette(vignette);
   statusLine.show('Loading…');
   const portalSdk: Promise<PortalSdk> = startPortalSdk();
   const unsupported: string | null = unsupportedReason(probeBrowser(window, Array.prototype));
   if (unsupported !== null) throw new UnsupportedBrowser(unsupported);
-  const { content, backend, account, showSync, loadingSave, minter, lobby, gameSettings, steerPorter, titleBar, drawTitleKeys, language }: GameServices = await startGameServices({ title, serverUrl, watching: watchAsked !== null });
+  const services: GameServices = await startGameServices({ title, serverUrl, watching: watchAsked !== null });
+  const { content, backend, account, loadingSave, minter, lobby, gameSettings, steerPorter, titleBar, drawTitleKeys, language } = services;
   mountTitleBuildLine([title, element('lobby', HTMLDivElement)], content, mobile.touch);
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier, gameSettings.get().graphics.display));
   if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
@@ -215,18 +204,19 @@ async function start(): Promise<void> {
   const tracker: Tracker = startTracking({ serverUrl, build: import.meta.env.VITE_BUILD_ID, world, touch: mobile.touch });
   overlayManager.subscribe((state: OverlayState): void => tracker.overlays(visibleOverlays(state)));
   const loadGate: TurnGate = turnGate(browserPacer(), GAME.nearPrepMs);
-  const { pick, creator, look, reset: resetCreator }: HeroSelection = createHeroSelection({
+  const selection: HeroSelection = createHeroSelection({
     content,
     chosen: startingHero(content, save === null ? null : world.player.hero, keptHero),
     standing: (): PlayerState => world.player,
     entered: (): boolean => session.entered,
     keep: (id: string): void => keepHero(createBrowserStore(), id),
     send: (command: Command): void => send(command),
-    restage: (): void => flow.restage(),
+    restage: (): void => session.lobby?.restage(),
     settled: (): Promise<void> => { wantCarried(); return pictures.items.settled(); },
     needs: (id: string, appearance?: HeroAppearance): CharacterNeeds => needsFor(world.player.equipped, id, appearance),
     load: (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate),
   });
+  const { pick } = selection;
   const propDresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressedProp(content, dress, material, propDressing(world.zone));
   const parts: ZoneParts = zoneParts({ world, content, loader, scene: stage.scene, renderer: stage.renderer, quality: mobile.quality, gate: loadGate, nearPrepMs: GAME.nearPrepMs });
   const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([loadCharacters(loader, content, dresser, needsFor(world.player.equipped, world.player.hero, world.player.appearance)), parts.build()]);
@@ -241,7 +231,8 @@ async function start(): Promise<void> {
   stage.setAmbience(world.zone.ambience);
   stage.setHeroLight(world.zone.heroLight);
   placeLine.show(world.zone.name);
-  const { lifePlayback, controls, audio, sounds, voice, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt }: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase: audibleAssetBase(import.meta.env['VITE_ASSET_BASE'], import.meta.env.DEV, window.location.search), logSounds: import.meta.env.DEV });
+  const sound: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase: audibleAssetBase(import.meta.env['VITE_ASSET_BASE'], import.meta.env.DEV, window.location.search), logSounds: import.meta.env.DEV });
+  const { lifePlayback, controls, audio, sounds, voice, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, quietBeds, speakAt } = sound;
   const queue: Command[] = [];
   const sendNow = (command: Command): void => {
     if (watching !== null || (command.type === 'drop' && hideout?.dropItem(world, command.inventoryIndex) === true)) return;
@@ -264,7 +255,8 @@ async function start(): Promise<void> {
   effects.setTorches(zones.relit() ?? zones.view.flames);
   const ward: Ward = createWard(stage.scene);
   const actors: Actors = createActors(stage.scene, library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles);
-  let figureGauge: FigureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
+  const gaugeHero = (): FigureGauge => createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
+  let figureGauge: FigureGauge = gaugeHero();
   const pictures = startItemPictures({ content, library, loader, dresser, hero: (): string => pick.chosen, refresh: (): void => { hud.refreshItems(); profilePanel?.refreshItems(); }, busy: (): boolean => fightNear(world) });
   const wantCarried = (): void => pictures.items.want([...carriedPictures(content, world.player), ...goodsPictures(content)]);
   const glitchSettings: GlitchSettingsStore = createGlitchSettings(createBrowserStore());
@@ -588,60 +580,42 @@ async function start(): Promise<void> {
   if (backend.freshStart()) statusLine.show(titleNotice('freshStart'));
   else if (backend.setAside()) statusLine.show(titleNotice('setAside'));
   else status.classList.add('quiet');
-  const titleLoader: HTMLDivElement = element('title-loader', HTMLDivElement);
-  zones.prepareNear();
-  await untilCycleEnds(titleLoader);
-  titleLoader.classList.add('done');
-  followSync(backend, showSync, readServerUrl(serverUrl).kind === 'ok');
-  const setBusy = (busy: boolean): void => {
-    enter.disabled = busy;
-    reset.disabled = busy;
-  };
-  const keep = account === null ? null : startKeepPrompt({ account, world, hud: element('hud', HTMLDivElement), lobby: element('lobby', HTMLDivElement), store: createBrowserStore(), setBusy, save: saveNow, cloud: (): boolean => backend.state() === 'cloud', inPlay: (): boolean => session.playing && !pauseMenu.isOpen && !transition.blocking, toTitle: (): void => void (session.playing ? leavePlay() : session.lobby)?.toTitle() });
-  enter.disabled = false;
-  if (mobile.quality.tier.backgroundInPlay) {
-    onceQuiet((): void => void titleWarm.rest().catch((error: unknown): void => warnInConsole(`Loading the remaining characters failed: ${String(error)}`)), GAME.titleArrivalMs);
-  }
-  enter.textContent = enterLabel(save !== null);
-  reset.hidden = true;
-  title.classList.add('ready');
-  launch.note('title_ready');
-  portal.ready();
-  const begin = (): void => {
-    saves.changed();
-    title.classList.add('gone');
-    launch.note('pressed_enter');
-    tracker.entered();
-    session.begin();
-    markPlaying(document.body, true);
-    ladder?.setPlaying(true);
-    unlockAudio();
-    playUi('title_gone');
-    startZoneAmbience();
-    zones.preloadNear();
-  };
-  wireTitleKeys(title, enter);
-  wireHudAway(document.body, element('hud', HTMLDivElement));
-  const switcher = createCharacterSwitch({ content, world, backend, store: createBrowserStore(), pick, queue, titleBar, rereads: [resetCreator, drawTitleKeys, (): void => launch.rereadPlayed(), (): void => hud.rereadCharacter(), (): void => opening.rereadCharacter(), (): void => minter?.forget(), (): void => keep?.rereadLevel(), wantCarried, (): void => void lobby?.feed.refresh(true)], forget: (known: boolean): void => { session.know(known); session.name(null); saves.forget(); enter.textContent = enterLabel(known); figureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {})); }, dress: (hero: string): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, hero, world.player.appearance), loadGate), rebuild: (): Promise<BuiltZone> => showZone([]) });
-  const startOver = wireStartOver({ reset, enter, watching: watching !== null, prepare: (): void => {
-    saves.forget();
-    createHintStore(createBrowserStore()).clear();
-    launch.forgetPlayed();
-    hushBeds();
-  }, erase: (): Promise<void> => backend.reset(), fade: fadePageOut, reload: reloadPage });
-  const flow: LobbyFlow = createLobbyFlow({ entered: (): boolean => session.entered, warmPacer: gpuPaced(browserPacer(), stage.gpu), tier: (): QualityName => mobile.quality.tier.name, restore: (): void => stage.resize(), showFps: (): boolean => gameSettings.get().graphics.showFps, qualityTier, root: element('lobby', HTMLDivElement), veil: element('lobby-veil', HTMLDivElement), title, hud: element('hud', HTMLDivElement), renderer: stage.renderer, content, library, loader, lobby, look, creator, view: (): SheetView => ({ name: session.heroName ?? readHeroName(createBrowserStore()), hero: lobbyHero(content, world.player, world.zone.name, readPlayed(createBrowserStore().read(PLAYED_KEY))), known: session.entered, heroes: pick.choice() }), enterColour: (): string => firstWake(world) ? WAKE_VEIL : world.zone.ambience.background, begin: (): void => {
-    session.know(true);
-    begin();
-  }, ready: (): Promise<void> => Promise.all([effects.ready, bootWarm, switcher.ready()]).then((): void => undefined), startOver: (): void => void startOver(), characters: { serverUrl, persist: (): void => { launch.keepPlayed(); persist(); }, hold: saves.hold, flush: (): void => backend.flush(), retire: (): void => backend.retire(), switched: (): Promise<void> => switcher.switched(), level: (): number | null => (session.entered ? world.player.level : null), hero: (): string | null => pick.chosen }, chooseHero: (id: string): void => void pick.choose(id), previewHero: (id: string | null): void => void pick.preview(id), openSettings: (): void => pauseMenu.open('graphics'), openFeedback: launch.feedback, bed: lobbyBed });
-  session.attach(flow);
-  onceQuiet((): void => void flow.warm(), GAME.titleArrivalMs);
-  const openLobby = (): void => afterBreak(portal, 'start', (): void => void titleGate.through((): Promise<void> => flow.open()));
-  if (watching !== null) {
-    watchCaptionView = createWatchCaption(duelWatch?.captionHolder ?? element('hud', HTMLDivElement));
-    session.know(true);
-    begin();
-  }
-  wireEnter({ enter, begin: openLobby, failed: (): boolean => session.failed, straight: (): boolean => flow.straight(), step: createNameStep({ card: enter.parentElement ?? title, enter, lobby, fresh: save === null, store: createBrowserStore(), body: (): ReturnType<HeroPick['body']> => pick.body(), suggester: createBrowserSuggester(serverUrl), begin: openLobby, account: (): Promise<boolean> => backend.account() }) });
+  await startTitle({
+    boot,
+    services,
+    selection,
+    sound,
+    session,
+    saves,
+    save,
+    world,
+    serverUrl,
+    portal,
+    tracker,
+    stage,
+    loader,
+    library,
+    zones,
+    transition,
+    hud,
+    opening,
+    ladder,
+    pauseMenu,
+    queue,
+    titleWarm,
+    ready: (): Promise<unknown> => Promise.all([effects.ready, bootWarm]),
+    qualityTier,
+    leavePlay,
+    wantCarried,
+    dress: (hero: string): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, hero, world.player.appearance), loadGate),
+    regauge: (): void => {
+      figureGauge = gaugeHero();
+    },
+    rebuild: (): Promise<BuiltZone> => showZone([]),
+    watched: watching === null ? null : (): void => {
+      watchCaptionView = createWatchCaption(duelWatch?.captionHolder ?? element('hud', HTMLDivElement));
+    },
+  });
 }
 
 document.documentElement.dataset['boot'] = RETRY.started;
