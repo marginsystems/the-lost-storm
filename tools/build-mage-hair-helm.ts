@@ -27,6 +27,16 @@ const HAIR_HELM = {
   skullClearance: 0.001,
   neckClearanceZ: -0.066,
   backClearanceZ: -0.074,
+  rimStart: 1.207,
+  rimEnd: 1.29,
+  rimDepth: -0.063,
+  rimThickness: 0.48,
+  rimWidth: 0.82,
+  neckBend: 1.264,
+  rootBend: 1.318,
+  bendSpan: 0.036,
+  neckEase: 0.018,
+  rootEase: 0.016,
   sliceSigmaY: 0.026,
 } as const;
 
@@ -248,9 +258,13 @@ function buildHelmMorph(positions: Accessor, normals: Accessor | null, indices: 
       }
       const nz: number = targetCz + (z - cz) * zThickScale;
 
-      morphedPos[i * 3] = nx;
+      const tuck: number = smoothstep(HAIR_HELM.rimStart, HAIR_HELM.rimEnd, ny);
+      const rootZ: number = HAIR_HELM.rimDepth + (nz - targetCz) * HAIR_HELM.rimThickness + HAIR_HELM.sideCurveZ * (nx / HAIR_HELM.sideRefX) ** 2;
+      morphedPos[i * 3] = nx * lerp(1, HAIR_HELM.rimWidth, tuck);
       morphedPos[i * 3 + 1] = ny;
-      morphedPos[i * 3 + 2] = nz;
+      const neckEase: number = HAIR_HELM.neckEase * Math.exp(-(((ny - HAIR_HELM.neckBend) / HAIR_HELM.bendSpan) ** 2));
+      const rootEase: number = HAIR_HELM.rootEase * Math.exp(-(((ny - HAIR_HELM.rootBend) / HAIR_HELM.bendSpan) ** 2));
+      morphedPos[i * 3 + 2] = lerp(nz, rootZ, tuck) + rootEase - neckEase;
     }
   }
 
@@ -317,6 +331,8 @@ async function main(): Promise<void> {
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
   const document: Document = await io.read(HAIR_HELM.model);
   applyHairHelmTarget(document);
+  const buffer = document.getRoot().listBuffers()[0];
+  if (buffer !== undefined) for (const accessor of document.getRoot().listAccessors()) if (accessor.getBuffer() === null) accessor.setBuffer(buffer);
   document.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   await io.write(HAIR_HELM.model, document);
   console.log(`Updated ${HAIR_HELM.model} with morph target ${HAIR_HELM.target}`);

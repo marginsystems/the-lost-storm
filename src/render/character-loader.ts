@@ -353,7 +353,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   if (physique !== null) for (const body of bodies) physique.attach(body.mesh);
   const anchor: SkinnedMesh | undefined = bodies[0]?.mesh;
   const head: Bone | undefined = anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === def.bodyParts['head']?.[0]);
-  const secondary: HeroSecondaryMotion | null = look.secondaryMotion === true && look.ghost === null ? createHeroSecondaryMotion(def.frame, head) : null;
+  const secondary: HeroSecondaryMotion | null = look.secondaryMotion === true && look.ghost === null ? createHeroSecondaryMotion(def.frame, mage === null ? head : anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === 'DEF-spine')) : null;
   const cloth: MageCloth | null = mage !== null && look.secondaryMotion === true ? createMageCloth(model, shadows === 'together') : null;
   const dynamics: BoneDynamics | null = look.ghost === null ? createBoneDynamics(model, def.dynamics, () => cloth?.shadow ?? null) : null;
   const refreshDynamics = (): void => {
@@ -362,6 +362,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   };
   const stepMotion: RigInstance['stepSecondaryMotion'] = dynamics === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void => {
     dynamics.step(dt, reduced === true);
+    secondary?.step(dt, gait, turn, reduced);
     if (root.visible) cloth?.step(dt, gait, turn, sourcePose);
   };
   const neutralGeometry = (mesh: SkinnedMesh): BufferGeometry => physique?.source(mesh) ?? mesh.geometry;

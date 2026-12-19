@@ -15,7 +15,8 @@ const SECONDARY = {
     side: 0.008, depth: 0.006, byRear: [-0.13, -0.05], bySide: [0.08, 0.19],
     hem: [0.96, 1.145], shortHem: [1.065, 1.19], shortSpan: 0.1, shortTop: 1.245,
   },
-  rootHeight: { man: 1.66, woman: 1.61 },
+  skirt: { hem: [0.75, 0.88], side: 0.007, depth: 0.006 },
+  rootHeight: { mage: 1.38, man: 1.66, woman: 1.61 },
 } as const;
 
 type Frame = keyof typeof SECONDARY.rootHeight;
@@ -51,6 +52,7 @@ function bendOf(source: BufferGeometry, rest: BufferGeometry, material: Material
   const position = rest.attributes['position'];
   if (position === undefined || Object.keys(source.morphAttributes).length > 0) return null;
   const hair: boolean = region === 'hair';
+  const skirt: boolean = frame === 'mage';
   const profile = hair ? SECONDARY.hair : SECONDARY.cloth;
   const [rearTip, rearRoot] = profile.byRear;
   const [sideRoot, sideTip] = profile.bySide;
@@ -60,7 +62,9 @@ function bendOf(source: BufferGeometry, rest: BufferGeometry, material: Material
   const cloth = SECONDARY.cloth;
   let from: number = hair ? root - SECONDARY.hair.length : cloth.hem[0];
   let to: number = hair ? root : cloth.hem[1];
-  if (!hair) {
+  if (skirt) {
+    [from, to] = SECONDARY.skirt.hem;
+  } else if (!hair) {
     let lowest: number = Infinity;
     for (let vertex = 0; vertex < position.count; vertex += 1) {
       if (fixed?.[vertex] !== 1) lowest = Math.min(lowest, position.getY(vertex));
@@ -80,11 +84,11 @@ function bendOf(source: BufferGeometry, rest: BufferGeometry, material: Material
     if (span === 0) continue;
     const rear: number = 1 - smooth(rearTip, rearRoot, position.getZ(vertex));
     const outside: number = smooth(sideRoot, sideTip, Math.abs(position.getX(vertex)));
-    const weight: number = span * Math.max(rear, outside);
+    const weight: number = span * (skirt ? 1 : Math.max(rear, outside));
     if (weight === 0) continue;
     flexes ||= weight > (hair ? SECONDARY.hair.minimum : 0);
-    side[vertex * 3] = profile.side * weight;
-    depth[vertex * 3 + 2] = profile.depth * weight;
+    side[vertex * 3] = (skirt ? SECONDARY.skirt.side : profile.side) * weight;
+    depth[vertex * 3 + 2] = (skirt ? SECONDARY.skirt.depth : profile.depth) * weight;
   }
   if (!flexes) return null;
   const bent: BufferGeometry = shareWearGeometry(source);
@@ -104,7 +108,7 @@ function clear(spring: Spring): void {
 }
 
 export function createHeroSecondaryMotion(frame: string, head: Bone | undefined): HeroSecondaryMotion | null {
-  if (frame !== 'man' && frame !== 'woman') return null;
+  if (frame !== 'man' && frame !== 'woman' && frame !== 'mage') return null;
   const originals: Map<SkinnedMesh, BufferGeometry> = new Map();
   const side: Spring = { value: 0, velocity: 0, target: 0 };
   const depth: Spring = { value: 0, velocity: 0, target: 0 };
@@ -136,6 +140,7 @@ export function createHeroSecondaryMotion(frame: string, head: Bone | undefined)
   };
   return {
     attach(mesh: SkinnedMesh, region: WearRegion, rest: BufferGeometry = mesh.geometry): void {
+      if (frame === 'mage' && region !== 'chest') return;
       if (region !== 'hair' && region !== 'chest') return;
       const bent: BufferGeometry | null = bendOf(mesh.geometry, rest, mesh.material, frame, region);
       if (bent === null) return;

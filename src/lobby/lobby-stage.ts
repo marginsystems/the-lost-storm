@@ -15,7 +15,9 @@ import { contactShadow } from '../render/contact-shadow.ts';
 import { surfaceMaterial } from '../render/surfaces.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import { QUALITY_TIERS } from '../mobile/quality.ts';
-import type { FramePacer } from '../render/paced-work.ts';
+import { createLobbyEmotes, LOBBY_CLIPS } from './lobby-emotes.ts';
+import { createGestureClips, fetchGestureClip } from '../render/gesture-clips.ts';
+import { turnGate, type FramePacer } from '../render/paced-work.ts';
 import { createLobbyPipeline } from './lobby-render.ts';
 import type { LobbyPipeline } from './lobby-render.ts';
 import { groundGeometry, valueNoise } from './lobby-ground.ts';
@@ -297,6 +299,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     placing ??= placeDressing(made, tier).catch((): void => undefined);
     return placing;
   };
+  const emotes = createLobbyEmotes(createGestureClips(fetchGestureClip(loader, turnGate(pacer)), LOBBY_CLIPS));
   let life: LobbyLife | null = null;
   const orbit: LobbyOrbit = createLobbyOrbit();
   let drawnAt: number = Number.NEGATIVE_INFINITY;
@@ -334,6 +337,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     target.addEventListener('pointercancel', lift, { capture: true });
     const root: HTMLElement | null = document.getElementById(LOBBY_STAGE.rootId);
     if (root === null) return;
+    emotes.mount(root);
     root.addEventListener('wheel', (event: WheelEvent): void => {
       if (!active()) return;
       const action: LobbyWheel = lobbyWheel({ overStage: fromStage(event), pageZoom: event.ctrlKey, pageScrolls: root.scrollHeight > root.clientHeight });
@@ -414,6 +418,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
     if (loaded === undefined) return null;
     if (hero !== null) {
+      emotes.reset();
       hero.root.removeFromParent();
       hero.dispose();
     }
@@ -442,6 +447,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     const worn: Look = lookOf(content, look.rig, heroBase(content, look.rig, look.appearance), look.equipped);
     const lookKey: string = `${look.rig}#${worn.wearables.join('|')}#${worn.held.join('|')}#${library.wearables.size}`;
     if (lookKey === heroKey) return;
+    emotes.reset();
     heroKey = lookKey;
     gate.change(holdFor(presence.x, LOBBY_STAGE.presenceGone, underCover));
     rig.setWear(worn.wearables, worn.hidden);
@@ -452,6 +458,8 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     const clip: AnimationClip = lobbyIdle(rig, look.equipped.weapon !== null);
     rig.mixer.clipAction(clip).play();
     plantFeet(rig, clip);
+    const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
+    if (loaded !== undefined) emotes.dress(rig, loaded, clip, worn.held);
   };
 
   const dress = (look: LobbyLook): void => {
@@ -518,6 +526,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
         mist.rotation.y = Math.atan2(camera.position.x - mist.position.x, camera.position.z - mist.position.z);
       });
       if (hero !== null) {
+        emotes.step(dt);
         updateRigAnimation(hero, dt);
         life?.step(dt);
         hero.stepSecondaryMotion?.(dt, 0, 0, motion.matches);
@@ -554,6 +563,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       return active() && steered(orbit);
     },
     release(): void {
+      emotes.reset();
       pipeline?.release();
       sky.release();
     },

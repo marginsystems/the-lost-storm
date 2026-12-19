@@ -15,6 +15,7 @@ import type { HeroChoice, HeroOption } from './hero-choice.ts';
 import type { LobbyHero, LobbyStat } from './lobby-sheet.ts';
 import creatorCss from './character-creator.css?inline';
 import heroCss from './hero-choice.css?inline';
+import emotesCss from './lobby-emotes.css?inline';
 import screenCss from './lobby-screen.css?inline';
 import { mountTitleLobby } from './title-lobby.ts';
 import { key, t } from '../../sim/text/translate.ts';
@@ -103,7 +104,7 @@ function ensureStyles(): void {
   if (document.getElementById(id) !== null) return;
   const style: HTMLStyleElement = document.createElement('style');
   style.id = id;
-  style.textContent = `${screenCss}\n${heroCss}\n${creatorCss}`;
+  style.textContent = `${screenCss}\n${emotesCss}\n${heroCss}\n${creatorCss}`;
   document.head.appendChild(style);
 }
 

@@ -1,0 +1,38 @@
+.lobby-emotes:not([hidden]) {
+  grid-area: ladder;
+  align-self: end;
+  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+  background: var(--sheet-bg);
+  z-index: 1;
+}
+
+.lobby-emotes .lobby-link {
+  padding: 8px 10px;
+  color: var(--sheet-soft);
+  transition: color var(--spring-smooth-ms) var(--spring-smooth), background var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.lobby-emotes .lobby-link:is(:hover, [aria-pressed='true']) {
+  color: var(--gold, #ffbb61);
+  background: rgba(235, 180, 107, 0.12);
+}
+
+@media (max-height: 800px), (max-width: 860px) {
+  .lobby-emotes:not([hidden]) {
+    grid-area: stage;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 860px) and (orientation: portrait) {
+  .lobby-emotes:not([hidden]) {
+    grid-area: stage;
+    align-self: end;
+    justify-self: center;
+  }
+}
