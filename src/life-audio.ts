@@ -7,7 +7,7 @@ export interface LifeSound {
   readonly at: Vec2;
 }
 
-const SOUND_OF: Readonly<Record<LifeEvent['type'], LifeSoundEvent>> = { 'bats-disturbed': 'bats_disturbed', 'bat-flyby': 'bat_flyby', 'lid-opened': 'lid_opened', 'lid-closed': 'lid_closed' };
+const SOUND_OF: Readonly<Record<LifeEvent['type'], LifeSoundEvent>> = { 'bats-disturbed': 'bats_disturbed', 'bat-flyby': 'bat_flyby', 'lid-opened': 'lid_opened', 'lid-closed': 'lid_closed', gate_thorn_start: 'gate_thorn_start', gate_thorn_stop: 'gate_thorn_stop', gate_sun_start: 'gate_sun_start', gate_sun_stop: 'gate_sun_stop', gate_lock_start: 'gate_lock_start', gate_lock_stop: 'gate_lock_stop' };
 
 export function lifeSounds(events: readonly LifeEvent[]): readonly LifeSound[] {
   return events.map((event: LifeEvent): LifeSound => ({ event: SOUND_OF[event.type], at: { x: event.x, z: event.z } }));

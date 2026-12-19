@@ -1,3 +1,4 @@
+import { buildGate } from './road-gates.ts';
 import { createVaults } from './seal-vaults.ts';
 import { streetWalls } from './street-walls.ts';
 import { requestLandscape } from './landscape.ts';
@@ -333,6 +334,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   };
 
   useTerrain(zone, content.props);
+  const gate = await buildGate(loader, content, zone, group);
   const vaults = createVaults(zone, group);
   const verges = createVerges(zone, quality === 'mobile');
   for (const patch of verges?.patches ?? []) {
@@ -551,7 +553,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       return lightsVersion;
     },
     takeLifeEvents(): LifeEvent[] {
-      return [...life.takeEvents(), ...lids.takeEvents()];
+      return [...life.takeEvents(), ...lids.takeEvents(), ...(gate?.takeEvents() ?? [])];
     },
     dispose(): void {
       live = false;
@@ -583,6 +585,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       smoke?.dispose();
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
+      gate?.update(world, dt);
       vaults.update(world.player.flags, dt);
       zoneBounce.update(time);
       zoneLight.update(time);

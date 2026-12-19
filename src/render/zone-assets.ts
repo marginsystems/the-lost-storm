@@ -1,3 +1,4 @@
+import { gateModels, gateSite } from './gate-sites.ts';
 import { shoreKit, STONE_ONLY, type BoundaryKit } from './shore-kits.ts';
 import { horizons } from './horizons.ts';
 import type { Content, PropDef, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
@@ -28,6 +29,8 @@ export function zoneModels(content: Content, zone: ZoneDef): Set<string> {
   for (const model of zoneMarkerModels(content, zone)) models.add(model);
   const kit: BoundaryKit | undefined = shoreKit(zone);
   if (kit !== undefined && !STONE_ONLY) {
+    const site = gateSite(content, zone);
+    if (site) for (const model of gateModels(site.style)) models.add(model);
     models.add(kit.pier);
     for (const model of kit.courses) models.add(model);
   }

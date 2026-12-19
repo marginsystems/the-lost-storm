@@ -1,3 +1,4 @@
+import type { GateEvent } from './road-gates.ts';
 import type { IUniform, Material, WebGLProgramParametersWithUniforms } from 'three';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { BatEvent, Colony } from './bat-colony.ts';
@@ -238,7 +239,7 @@ interface Herd {
   colony: Colony | null;
 }
 
-export type LifeEvent = BatEvent | LidEvent;
+export type LifeEvent = BatEvent | LidEvent | GateEvent;
 
 export interface LifeView {
   readonly group: Group;

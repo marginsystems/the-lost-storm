@@ -1312,3 +1312,12 @@ Each kit in `src/render/shore-kits.ts` uses three-metre runs centred on the orig
 | The Torn Archive | `public/models/boundaries/archive_0.glb`, `public/models/boundaries/archive_1.glb`, `public/models/boundaries/archive_2.glb` |
 | The Dam of Hours | `public/models/boundaries/dam_0.glb`, `public/models/boundaries/dam_1.glb`, `public/models/boundaries/dam_2.glb` |
 | The First Book | `public/models/boundaries/book_0.glb`, `public/models/boundaries/book_1.glb`, `public/models/boundaries/book_2.glb` |
+
+## Retracting road gates
+
+Original models by The Lost Storm contributors, copyright (c) 2026. Built with build123d and Blender. The [MIT licence](licenses/Road-Gates-MIT.txt) covers these seven models.
+
+- `public/models/boundaries/gate_lock.glb` and `public/models/boundaries/gate_lock_pier.glb`
+- `public/models/boundaries/gate_thorn.glb` and `public/models/boundaries/gate_thorn_pier.glb`
+- `public/models/boundaries/gate_sun.glb` and `public/models/boundaries/gate_sun_pier.glb`
+- `public/models/boundaries/gate_track.glb`
