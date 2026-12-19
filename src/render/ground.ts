@@ -40,6 +40,9 @@ export const GROUND = {
   fringeNoiseScale: 0.9,
   outsideShade: 0.8,
   outsideLift: -0.015,
+  foundationLift: -0.04,
+  foundationShade: 0.34,
+  foundationMargin: 80,
   overlayLift: 0.012,
   driftSink: 0.35,
   driftBedDepth: 0.03,
@@ -255,6 +258,19 @@ function cornerIndex(batch: Batch, corner: Corner): number {
   batch.uvs.push(corner.x, corner.z);
   batch.colors.push(corner.shade, corner.shade, corner.shade, corner.alpha);
   return corner.index;
+}
+
+function addFoundation(zone: ZoneDef, batch: Batch): void {
+  const y: number = zone.floorHeight + GROUND.foundationLift;
+  const left: number = -GROUND.foundationMargin;
+  const right: number = zoneColumns(zone) * zone.cellSize + GROUND.foundationMargin;
+  const back: number = zoneRows(zone) * zone.cellSize + GROUND.foundationMargin;
+  const point = (x: number, z: number): number => cornerIndex(batch, { index: null, x, y, z, shade: GROUND.foundationShade, alpha: 1 });
+  const a: number = point(left, left);
+  const b: number = point(left, back);
+  const c: number = point(right, back);
+  const d: number = point(right, left);
+  batch.indices.push(a, b, c, a, c, d);
 }
 
 export function coverLines(origin: number, cellSize: number, before: number, after: number): number[] {
@@ -491,6 +507,7 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
   const outside = zone.outside;
   if (outside !== null) {
     if (shading.boundary) basin(zone, batchFor(solid, outside.surface));
+    else if (shoreKit(zone) !== undefined) addFoundation(zone, batchFor(solid, outside.surface));
     if (STONE_ONLY && shoreKit(zone) !== undefined) buildRim(zone, batchFor(solid, outside.surface));
     const reach: number = outside.reach * zone.cellSize;
     const open: boolean = zone.walls === null && zone.terrain === null;

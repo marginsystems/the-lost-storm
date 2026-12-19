@@ -227,7 +227,7 @@ async function start(): Promise<void> {
   const tracker: Tracker = startTracking({ serverUrl, build: import.meta.env.VITE_BUILD_ID, world, touch: mobile.touch });
   overlayManager.subscribe((state: OverlayState): void => tracker.overlays(visibleOverlays(state)));
   let entered: boolean = save !== null;
-  const loadGate: TurnGate = turnGate(browserPacer());
+  const loadGate: TurnGate = turnGate(browserPacer(), GAME.nearPrepMs);
   const { pick, creator, look, reset: resetCreator }: HeroSelection = createHeroSelection({
     content,
     chosen: startingHero(content, save === null ? null : world.player.hero, keptHero),
@@ -429,7 +429,6 @@ async function start(): Promise<void> {
       warnInConsole(`Preloading the next zones failed: ${String(error)}`);
     });
   };
-
   const nearZonesPaced: LatestPaced = latestPaced(browserPacer(), GAME.nearPrepMs);
   const prepareNearZones = (): void => void nearZonesPaced(prepareZonesWork(content, nearZonesOf(world)));
 
@@ -445,8 +444,9 @@ async function start(): Promise<void> {
     });
     const bodiesIn: Promise<void> = waitWithin(Promise.all([actors.raise(world), characters]), createBrowserTimers(), WARM_UP.bodiesWaitMs);
     zoneView = await buildZoneView(loader, content, world.zone, stage.scene, mobile.quality.tier.name, stage.renderer);
-    if (mobile.quality.tier.releaseOtherZones) releaseOtherZones(content, world.zone);
-    keepZones(world.zone, keptZonesOf(world, mobile.quality.tier.releaseOtherZones));
+    const kept = keptZonesOf(world, mobile.quality.tier.releaseOtherZones);
+    releaseOtherZones(content, kept.size === 0 ? new Set([world.zone]) : kept);
+    keepZones(world.zone, kept);
     preloadNearZones();
     markers = createPlaceMarkers(stage.scene, loader, content, world.zone, world);
     const markersReady: Promise<void> = settledMarkers(markers, warnInConsole);
@@ -625,11 +625,11 @@ async function start(): Promise<void> {
   const onTitle = (): boolean => !playing && !transition.blocking && lobbyFlow?.active !== true;
   void bootWarm.then((): Promise<void> => (onTitle() ? waitWithin(stage.compileFrame(), createBrowserTimers(), WARM_UP.compileWaitMs) : Promise.resolve())).then((): Promise<void> => primePaced(stage, browserPacer())).then((): void => (onTitle() ? stage.render() : undefined));
   const loadTheRest = async (): Promise<void> => {
-    const pacer: FramePacer = heldWhile(browserPacer(), (): boolean => lobbyFlow?.steered() === true);
+    const pacer: FramePacer = heldWhile(gpuPaced(browserPacer(), stage.gpu), (): boolean => lobbyFlow?.steered() === true);
     await loadRemainingCharacters(loader, content, dresser, library, { timers: createBrowserTimers(), warn: warnInConsole }, loadGate);
     actors.refreshWear(world);
     await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, pacer))], null, pacer);
-    hud.warm();
+    if (onTitle()) hud.warm();
   };
   wantCarried();
 

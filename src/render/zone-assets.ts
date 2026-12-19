@@ -91,3 +91,18 @@ export function nearZonesOf(world: World): ZoneDef[] {
 export function keptZonesOf(world: World, releaseOthers: boolean): Set<ZoneDef> {
   return cachedZones(world.content, world.zone, releaseOthers, waitingFlash(world));
 }
+
+export interface ZoneResources {
+  readonly models: Set<string>;
+  readonly surfaces: Set<string>;
+}
+
+export function zoneResources(content: Content, zones: Iterable<ZoneDef>): ZoneResources {
+  const models: Set<string> = new Set<string>();
+  const surfaces: Set<string> = new Set<string>();
+  for (const zone of zones) {
+    for (const model of zoneModels(content, zone)) models.add(model);
+    for (const id of zoneSurfaces(content, zone)) surfaces.add(id);
+  }
+  return { models, surfaces };
+}

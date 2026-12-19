@@ -73,7 +73,7 @@ const CHART = {
 const STATUS_CLASSES: readonly TreeNodeStatus['kind'][] = ['allocated', 'available', 'no_points', 'locked', 'closed'];
 export interface ChartPanel extends PanelView {
   update(dt: number): void;
-  warm(): boolean;
+  warm(): void;
 }
 
 interface NodeView {
@@ -624,9 +624,8 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     refresh(): void {
       sync();
     },
-    warm(): boolean {
-      if (warmed || element.classList.contains('open')) return true;
-      if (viewport.offsetWidth === 0) return false;
+    warm(): void {
+      if (warmed || element.classList.contains('open') || viewport.offsetWidth === 0) return;
       warmed = true;
       icons.bake();
       frame = measured();
@@ -651,7 +650,6 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
         element.classList.remove('warming');
       };
       requestAnimationFrame(settle);
-      return true;
     },
     update(dt: number): void {
       if (performance.now() >= confirmUntil && restart.classList.contains('confirm')) sync();

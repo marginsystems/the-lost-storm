@@ -148,10 +148,6 @@ import { createVolumeButton } from './volume-panel.ts';
 const GROUND_HINT: string = key('pick up');
 const LINKED_HINT: string = key('Linked in chat');
 
-const HUD_WARM = {
-  retryFrames: 45,
-} as const;
-
 const PANEL_OVERLAY: Readonly<Record<HudPanel, OverlayId>> = {
   inventory: 'inventory',
   character: 'character',
@@ -339,8 +335,6 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     if (isOpen(panel)) panels[panel].refresh();
   };
   let alive: boolean = api.world.player.alive;
-  let warmWanted: boolean = false;
-  let warmWait: number = 0;
   let chartCalling: boolean = false;
   let chartPoints: number = 0;
 
@@ -358,7 +352,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
       refreshOpen('character');
     },
     warm(): void {
-      warmWanted = true;
+      chartPanel.warm();
     },
     coversScene(): boolean {
       return sceneCovered(overlays.state());
@@ -368,10 +362,6 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     },
     update(dt: number, view: FrameView): void {
       const world = api.world;
-      if (warmWanted && warmWait-- <= 0) {
-        warmWait = HUD_WARM.retryFrames;
-        if (chartPanel.warm()) warmWanted = false;
-      }
       playerTrade?.update(Date.now());
       party?.update(Date.now());
       fps.frame(performance.now(), view);

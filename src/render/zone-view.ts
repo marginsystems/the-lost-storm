@@ -37,7 +37,7 @@ import { lookOf, withPropLook } from './prop-surface.ts';
 import { tintProp } from './prop-tint.ts';
 import { browserPacer, workPaced } from './paced-work.ts';
 import { placeHash, staticPlacements } from './zone-placements.ts';
-import { momentSurfaces, zoneModels, zoneSurfaces } from './zone-assets.ts';
+import { momentSurfaces, zoneModels, zoneResources } from './zone-assets.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
 import type { LifeEvent, LifeView } from './life-view.ts';
@@ -181,21 +181,17 @@ export function fightsInto(world: World, out: Vec2[]): Vec2[] {
 }
 
 export async function preloadZones(loader: GLTFLoader, content: Content, zones: readonly ZoneDef[]): Promise<void> {
-  const models: Set<string> = new Set<string>();
-  const surfaces: Set<string> = new Set<string>();
-  for (const zone of zones) {
-    for (const model of zoneModels(content, zone)) models.add(model);
-    for (const id of zoneSurfaces(content, zone)) surfaces.add(id);
-  }
+  const { models, surfaces } = zoneResources(content, zones);
   await Promise.allSettled([preloadSurfaces(content, surfaces), ...[...models].map((model: string): Promise<GLTF> => loadModel(loader, model))]);
 }
 
-export function releaseOtherZones(content: Content, kept: ZoneDef): void {
-  releaseSurfaces(new Set<string>([...zoneSurfaces(content, kept), ...momentSurfaces(content)]));
-  const keep: Set<string> = zoneModels(content, kept);
+export function releaseOtherZones(content: Content, kept: ReadonlySet<ZoneDef>): void {
+  const { models, surfaces } = zoneResources(content, kept);
+  for (const surface of momentSurfaces(content)) surfaces.add(surface);
+  releaseSurfaces(surfaces);
   for (const zone of content.zones.values()) {
-    if (zone.id === kept.id) continue;
-    for (const model of zoneModels(content, zone)) if (!keep.has(model)) forgetModel(model);
+    if (kept.has(zone)) continue;
+    for (const model of zoneModels(content, zone)) if (!models.has(model)) forgetModel(model);
   }
 }
 
