@@ -23,10 +23,8 @@ body .hud {
 
 #title .title-card #title-enter,
 body .threshold-button {
-  --threshold-plate: linear-gradient(180deg, #1c3749e6, #0b1723ed);
   --threshold-label: #f5dbab;
-  --threshold-light: #cfaa6f6b;
-  --threshold-light-lit: #98e0fcc4;
+  --threshold-light-lit: #98e0fc2b;
   --threshold-glow: 0 0 16px #6dcbff30;
 }
 

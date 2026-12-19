@@ -1,0 +1,224 @@
+@property --gate-turn {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.title-gate {
+  --gate-tallest: 10.8vh;
+  --gate-metre: min(max(6.9vw, 8.4vh), var(--gate-tallest));
+  --gate-ajar-ms: calc(var(--spring-smooth-ms) * 1.25);
+  --gate-open-ms: calc(var(--spring-smooth-ms) * 2.5);
+  --gate-frames: 19;
+  --gate-turn: 0;
+  --gate-ground: 7vh;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@media (min-height: 621px) {
+  #title {
+    padding-bottom: calc(var(--title-foot-h) + var(--title-foot-gap) + 27vh);
+  }
+}
+
+@media (min-height: 861px) and (max-height: 990px) {
+  .title-gate {
+    --gate-tallest: 9.6vh;
+  }
+}
+
+@media (min-height: 621px) and (max-height: 860px) {
+  .title-gate {
+    --gate-tallest: 8.8vh;
+  }
+}
+
+@media (min-height: 621px) and (max-height: 700px) {
+  #title {
+    padding-bottom: calc(var(--title-foot-h) + var(--title-foot-gap) + 21vh);
+  }
+
+  .title-gate {
+    --gate-tallest: 7vh;
+  }
+}
+
+@media (max-height: 620px) {
+  .title-gate .gate-stage {
+    filter: brightness(0.45);
+  }
+}
+
+#title > .title-backdrop {
+  z-index: -2;
+}
+
+.title-gate i {
+  position: absolute;
+  display: block;
+}
+
+.gate-sky,
+.gate-seam {
+  left: 50%;
+  bottom: var(--gate-ground);
+  opacity: 0;
+  background-size: var(--dither-size), auto;
+  transition:
+    opacity var(--gate-ajar-ms) var(--spring-smooth),
+    transform var(--gate-ajar-ms) var(--spring-smooth);
+}
+
+.gate-sky {
+  width: calc(var(--gate-metre) * 15);
+  height: calc(var(--gate-metre) * 7);
+  margin-left: calc(var(--gate-metre) * -7.5);
+  margin-bottom: calc(var(--gate-metre) * -2.4);
+  background: var(--dither), radial-gradient(ellipse 50% 50% at 50% 50%, rgba(112, 168, 214, 0.62), rgba(82, 132, 180, 0.4) 30%, rgba(52, 92, 136, 0.17) 62%, transparent);
+}
+
+.gate-seam {
+  width: calc(var(--gate-metre) * 3);
+  height: calc(var(--gate-metre) * 5.4);
+  margin-left: calc(var(--gate-metre) * -1.5);
+  margin-bottom: calc(var(--gate-metre) * -0.9);
+  background: var(--dither), radial-gradient(ellipse 50% 50% at 50% 54%, rgba(196, 230, 252, 0.78), rgba(158, 212, 246, 0.56) 22%, rgba(122, 184, 228, 0.28) 48%, rgba(98, 160, 208, 0.08) 76%, transparent);
+  transform: scaleX(0.42);
+}
+
+#title.ready .gate-sky {
+  opacity: 0.8;
+}
+
+#title.ready .gate-seam {
+  opacity: 0.22;
+}
+
+.gate-stage {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--gate-ground) - var(--gate-metre) * 0.3);
+  width: 0;
+  height: calc(var(--gate-metre) * 4.9);
+  opacity: 0;
+  transform-origin: 50% 62%;
+  transition:
+    opacity var(--gate-open-ms) var(--spring-smooth),
+    transform var(--gate-open-ms) var(--spring-smooth);
+}
+
+.title-gate.raised .gate-stage {
+  opacity: 1;
+}
+
+.gate-half {
+  position: absolute;
+  right: 0;
+  width: calc(var(--gate-metre) * 7.6);
+  height: 100%;
+  perspective: calc(var(--gate-metre) * 11);
+  perspective-origin: 100% 59%;
+  transition: --gate-turn var(--gate-ajar-ms) var(--spring-smooth);
+}
+
+.gate-half:last-child {
+  transform: scaleX(-1);
+  transform-origin: 100% 50%;
+}
+
+.title-gate .gate-leaf,
+.title-gate .gate-pier {
+  inset: 0;
+  background: center / 100% 100% no-repeat;
+}
+
+.title-gate .gate-leaf {
+  background-image: url("./leaf.webp");
+  transform: rotateY(0deg);
+  transform-origin: 27.9% 50%;
+  transition: transform var(--gate-ajar-ms) var(--spring-smooth);
+}
+
+.title-gate .gate-pier {
+  background-image: url("./pier.webp");
+}
+
+.title-gate .gate-gears {
+  left: calc(var(--gate-metre) * 0.2);
+  top: calc(var(--gate-metre) * 0.2);
+  width: calc(var(--gate-metre) * 2.8);
+  height: calc(var(--gate-metre) * 1.2);
+  background: url("./gears.webp") 0 calc(var(--gate-turn) * 100% / var(--gate-frames)) / 100% calc((var(--gate-frames) + 1) * 100%) no-repeat;
+}
+
+.gate-shade {
+  inset: 0;
+  background:
+    var(--dither),
+    linear-gradient(to top, #04060a 3%, rgba(4, 6, 10, 0.86) 10%, rgba(4, 6, 10, 0) 30%);
+  background-size: var(--dither-size), auto;
+  transition: opacity var(--gate-ajar-ms) var(--spring-smooth);
+}
+
+#title.ready .title-gate[data-pose='ajar'] .gate-sky {
+  opacity: 1;
+}
+
+#title.ready .title-gate[data-pose='ajar'] .gate-seam {
+  opacity: 1;
+  transform: scaleX(0.8);
+}
+
+.title-gate[data-pose='ajar'] .gate-half {
+  --gate-turn: 2;
+}
+
+.title-gate[data-pose='ajar'] .gate-leaf {
+  transform: rotateY(8.2deg);
+}
+
+#title.ready .title-gate[data-pose='open'] .gate-sky,
+#title.ready .title-gate[data-pose='open'] .gate-seam {
+  opacity: 1;
+  transform: scale(2.9, 1.5);
+  transition-duration: var(--gate-open-ms);
+}
+
+.title-gate[data-pose='open'] .gate-stage {
+  transform: scale(1.42);
+}
+
+.title-gate[data-pose='open'] .gate-half {
+  --gate-turn: 19;
+  transition-duration: var(--gate-open-ms);
+}
+
+.title-gate[data-pose='open'] .gate-leaf {
+  transform: rotateY(78deg);
+  transition-duration: var(--gate-open-ms);
+}
+
+.title-gate[data-pose='open'] .gate-shade {
+  opacity: 0;
+}
+
+#title .title-gate[data-pose='open'] ~ .title-card,
+#title .title-gate[data-pose='open'] ~ .title-foot {
+  animation: title-leave var(--spring-smooth-ms) var(--spring-smooth) both;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-gate[data-pose] .gate-stage,
+  .title-gate[data-pose] .gate-leaf {
+    transform: none;
+  }
+
+  .title-gate[data-pose] .gate-half {
+    --gate-turn: 0;
+  }
+}

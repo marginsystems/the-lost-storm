@@ -92,7 +92,7 @@ body.still .pause-card {
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  background: radial-gradient(ellipse at 50% 40%, rgb(22, 34, 52), rgb(13, 19, 29) 34%, rgb(4, 6, 10) 70%);
+  background: radial-gradient(ellipse at 50% 58%, rgb(17, 27, 42), rgb(9, 14, 23) 36%, rgb(4, 6, 10) 72%);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s linear 0s;

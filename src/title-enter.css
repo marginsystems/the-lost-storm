@@ -1,37 +1,33 @@
 #title-enter,
 .threshold-button {
-  --threshold-plate: linear-gradient(180deg, rgba(12, 20, 34, 0.66), rgba(4, 8, 15, 0.74));
-  --threshold-plate-pressed: linear-gradient(180deg, rgba(4, 8, 15, 0.76), rgba(2, 4, 9, 0.8));
   --threshold-label: rgba(239, 230, 214, 0.8);
   --threshold-label-lit: #fbf4e6;
-  --threshold-light: rgba(127, 212, 255, 0.2);
   --threshold-light-lit: rgba(150, 220, 255, 0.3);
   --threshold-glow: 0 0 14px rgba(127, 212, 255, 0.18);
   --threshold-glow-lit: 0 0 18px rgba(160, 224, 255, 0.55);
-  --threshold-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  --threshold-depth: 0 1px 3px rgba(2, 5, 10, 0.9), 0 0 12px rgba(2, 5, 10, 0.7);
+  --threshold-rule: linear-gradient(90deg, transparent, #b98d56 22%, #f0d29c 50%, #b98d56 78%, transparent);
   --threshold-sink: 2px;
   --threshold-gather: 1.18;
   --threshold-reach-x: 0.3;
   --threshold-reach-y: 0.9;
-  --threshold-radius: 2px;
   position: relative;
   isolation: isolate;
   min-width: 216px;
   height: 50px;
   padding: 0 46px;
   font-family: var(--serif);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: 0.22em;
   text-indent: 0.22em;
   color: var(--threshold-label);
-  text-shadow: var(--threshold-glow);
-  background: var(--threshold-plate);
-  background-color: transparent;
+  text-shadow: var(--threshold-depth), var(--threshold-glow);
+  background: transparent;
   border: none;
-  border-radius: var(--threshold-radius);
+  border-radius: 0;
   outline: none;
-  box-shadow: var(--threshold-shadow);
+  box-shadow: none;
   transition:
     color var(--spring-smooth-ms) var(--spring-smooth),
     text-shadow var(--spring-smooth-ms) var(--spring-smooth),
@@ -45,27 +41,33 @@
 .threshold-button::after {
   content: '';
   position: absolute;
-  inset: calc(var(--threshold-reach-y) * -100%) calc(var(--threshold-reach-x) * -100%);
   z-index: -1;
   pointer-events: none;
-  background: var(--dither), radial-gradient(ellipse 40% 34% at 50% 50%, var(--threshold-light), transparent 100%);
-  background-size: var(--dither-size), auto;
 }
 
 #title-enter::before,
 .threshold-button::before {
-  clip-path: inset(calc(var(--threshold-reach-y) / (1 + 2 * var(--threshold-reach-y)) * 100%) calc(var(--threshold-reach-x) / (1 + 2 * var(--threshold-reach-x)) * 100%) round var(--threshold-radius));
-  opacity: 0.35;
-  animation: threshold-breath var(--drift-ms) var(--drift-ease) infinite;
+  inset: auto 0 5px;
+  height: 1px;
+  background: var(--threshold-rule);
+  opacity: 0.6;
+  transform: scaleX(0.52);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy);
 }
 
-#title.gone #title-enter::before,
-.lobby-screen:not(.shown) .threshold-button::before {
-  animation-play-state: paused;
+.title-card #title-enter:not(:disabled):hover::before,
+.threshold-button:not(:disabled):hover::before,
+.title-card #title-enter:focus-visible::before,
+.threshold-button:focus-visible::before {
+  opacity: 1;
+  transform: scaleX(1);
 }
 
 #title-enter::after,
 .threshold-button::after {
+  inset: calc(var(--threshold-reach-y) * -100%) calc(var(--threshold-reach-x) * -100%);
   opacity: 0;
   transform: scale(0.82);
   background: var(--dither), radial-gradient(ellipse 46% 38% at 50% 50%, var(--threshold-light-lit), transparent 100%);
@@ -80,33 +82,13 @@
   background: var(--threshold-bloom) center / 100% 100% no-repeat;
 }
 
-@keyframes threshold-breath {
-  0%,
-  100% {
-    opacity: 0.3;
-  }
-  38% {
-    opacity: 0.62;
-  }
-  46% {
-    opacity: 0.44;
-  }
-  52% {
-    opacity: 0.78;
-  }
-  70% {
-    opacity: 0.4;
-  }
-}
-
 .title-card #title-enter:not(:disabled):hover,
 .threshold-button:not(:disabled):hover,
 .title-card #title-enter:focus-visible,
 .threshold-button:focus-visible {
   color: var(--threshold-label-lit);
-  text-shadow: var(--threshold-glow-lit);
-  background: var(--threshold-plate);
-  background-color: transparent;
+  text-shadow: var(--threshold-depth), var(--threshold-glow-lit);
+  background: transparent;
   transform: none;
 }
 
@@ -121,8 +103,7 @@
 .title-card #title-enter:not(:disabled):active,
 .threshold-button:not(:disabled):active {
   color: var(--threshold-label-lit);
-  background: var(--threshold-plate-pressed);
-  background-color: transparent;
+  background: transparent;
   transform: translateY(var(--threshold-sink)) scale(0.985);
 }
 
@@ -187,9 +168,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #title-enter::before {
-    opacity: 0.45;
-    animation: none;
+  #title-enter::before,
+  .threshold-button::before {
+    transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
   }
 
   #title.ready #title-enter::after {

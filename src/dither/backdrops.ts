@@ -24,7 +24,7 @@ function centred(stops: readonly ColourStop[]): RadialLayer {
 }
 
 export const BACKDROPS: Backdrops = {
-  title: [{ centre: { x: 0.5, y: 0.4 }, size: FAR, stops: [stop(0, rgba(22, 34, 52, 1)), stop(0.34, rgba(13, 19, 29, 1)), stop(0.7, rgba(4, 6, 10, 1))] }],
+  title: [{ centre: { x: 0.5, y: 0.58 }, size: FAR, stops: [stop(0, rgba(17, 27, 42, 1)), stop(0.36, rgba(9, 14, 23, 1)), stop(0.72, rgba(4, 6, 10, 1))] }],
   edge: [centred([stop(0.52, rgba(0, 0, 0, 0)), stop(1, rgba(2, 4, 8, 0.62))])],
   voidEdge: [centred([stop(0.4, rgba(40, 44, 50, 0)), stop(1, rgba(40, 44, 50, 0.38))])],
   voidLit: [centred([stop(0.3, rgba(34, 38, 46, 0)), stop(1, rgba(34, 38, 46, 0.66))])],
@@ -36,6 +36,6 @@ export const BACKDROPS: Backdrops = {
     { centre: { x: 0.68, y: 0.62 }, size: { kind: 'fixed', rx: 0.36, ry: 0.26 }, stops: [stop(0, rgba(128, 136, 148, 0.12)), stop(1, transparent())] },
   ],
   thresholdBloom: [
-    { centre: { x: 0.5, y: 0.5 }, size: { kind: 'fixed', rx: 0.46, ry: 0.38 }, stops: [stop(0, rgba(150, 220, 255, 0.336)), stop(0.45, rgba(150, 220, 255, 0.1848)), stop(0.56, rgba(150, 220, 255, 0.1419)), stop(0.67, rgba(150, 220, 255, 0.0932)), stop(0.78, rgba(150, 220, 255, 0.0473)), stop(0.89, rgba(150, 220, 255, 0.0133)), stop(1, rgba(150, 220, 255, 0))] },
+    { centre: { x: 0.5, y: 0.5 }, size: { kind: 'fixed', rx: 0.46, ry: 0.38 }, stops: [stop(0, rgba(150, 220, 255, 0.14)), stop(0.2, rgba(150, 220, 255, 0.108)), stop(0.4, rgba(150, 220, 255, 0.066)), stop(0.6, rgba(150, 220, 255, 0.031)), stop(0.8, rgba(150, 220, 255, 0.009)), stop(1, rgba(150, 220, 255, 0))] },
   ],
 };
