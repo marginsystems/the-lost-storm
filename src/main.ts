@@ -5,9 +5,8 @@ import { uiActionForCommand } from '../sim/audio.ts';
 import { type CharacterNeeds, type WornBases, zoneCharacterNeeds } from '../sim/wear.ts';
 import type { HeroAppearance } from '../sim/appearance.ts';
 import { heroRig } from '../sim/hero.ts';
-import { noteInConsole, warnInConsole } from './backend/console-log.ts';
+import { warnInConsole } from './backend/console-log.ts';
 import { keepFrames, type FrameKeeper } from './frame-keeper.ts';
-import { HOST } from './host.ts';
 import { type PortalSdk, startPortalSdk } from './portal-sdk.ts';
 import { sendAfterBreaks } from './ad-break.ts';
 import type { WatchEffect } from './frame-watch.ts';
@@ -24,10 +23,8 @@ import type { HeroDef } from '../sim/content/types.ts';
 import type { SaveData } from '../sim/save.ts';
 import { toSave } from '../sim/save.ts';
 import { createWorld } from '../sim/world/create.ts';
-import { insideAwakeMoment } from '../sim/world/moments.ts';
-import { stepWorld } from '../sim/world/step.ts';
 import type { WatchRequest, Watching } from './watch/replay-watch.ts';
-import { fetchWatching, watchCaption, watchedWorld, watchRequest, watchTicks } from './watch/replay-watch.ts';
+import { fetchWatching, watchedWorld, watchRequest } from './watch/replay-watch.ts';
 import type { WatchCaption } from './watch/watch-caption.ts';
 import { createWatchCaption } from './watch/watch-caption.ts';
 import { shippedShadeBrain } from './shade/shade-model.ts';
@@ -40,15 +37,12 @@ import type { Elsewhere } from './hud/elsewhere-card.ts';
 import { playerHooks } from './hideout/hideout.ts';
 import type { Input } from './input.ts';
 import { createInput } from './input.ts';
-import { frameGate, stoppedAtBreak, type FrameGate } from './frame-gate.ts';
-import { createFramePace, type FramePace } from './frame-pace.ts';
 import type { GraphicsPreset } from './settings/settings.ts';
 import { defaultGraphicsForGpu } from './settings/settings.ts';
 import { readGpu } from './perf/device-facts.ts';
 import { createBrowserStore, storageReady } from './storage.ts';
 import type { Mobile } from './mobile/mobile.ts';
 import { startMobile } from './mobile/mobile.ts';
-import type { QualityTier } from './mobile/quality.ts';
 import type { LobbyFlow } from './lobby/lobby-flow.ts';
 import { spokenName } from './lobby/lobby-model.ts';
 import { keepHero, readHero, startingHero } from './lobby/hero-choice.ts';
@@ -62,13 +56,9 @@ import { loadCharacters, loadNeeds, startPrivateAssets, usePrivateClips } from '
 import type { PrivateClips } from './render/private-clips.ts';
 import { browserClipDeps } from './render/private-clips.ts';
 import { readAssetBase } from './audio/manifest.ts';
-import type { Moment } from './render/time-moment.ts';
-import { momentScale, NO_MOMENT, startMoment } from './render/time-moment.ts';
-import { horizons } from './render/horizons.ts';
 import { createIsoCamera, type IsoCamera } from './render/iso-camera.ts';
 import { watchSize } from './render/element-size.ts';
 import { standLift } from './render/terrain-lift.ts';
-import { cutawayCompany, setCutawayCompany } from './render/prop-cutaway.ts';
 import type { LootView } from './render/loot-view.ts';
 import { createLootView } from './render/loot-view.ts';
 import { placeLabelId } from './render/place-label.ts';
@@ -77,21 +67,14 @@ import type { TurnGate } from './render/paced-work.ts';
 import { browserPacer, turnGate } from './render/paced-work.ts';
 import type { PlaceRef } from '../sim/content/markers.ts';
 import { dressed, dressedProp, propDressing } from './render/surfaces.ts';
-import type { FlameSite } from './render/torch-flames.ts';
 import type { ZoneView } from './render/zone-view.ts';
 import { createZoneStage, zoneParts, type ZoneParts, type ZoneStage } from './zone-stage.ts';
-import { createZoneShow, createZoneWarm, type ZoneWarm } from './zone-show.ts';
-import { createBrowserTimers } from './browser-timers.ts';
-import { enterLabel, reloadLabel, titleNotice, unbuiltZoneLine } from './title-status.ts';
+import { enterLabel, titleNotice } from './title-status.ts';
 import { createdOrUnsupported, probeBrowser, RETRY, UnsupportedBrowser, unsupportedReason } from './browser-support.ts';
 import { runStart } from './start-failure.ts';
 import type { StatusLine } from './title-status.ts';
-import { changesSave, urgentEvents } from './save-events.ts';
 import { createSaveKeeper, type SaveKeeper } from './save-keeper.ts';
-import { changedZone, worldTicks } from './world-ticks.ts';
-import type { BuiltZone, TransitionReport, ZoneTransition } from './transition.ts';
-import { createZoneTransition, describeTransition, veilColour } from './transition.ts';
-import { createVeil } from './veil.ts';
+import type { BuiltZone } from './transition.ts';
 import type { HurtVignette } from './vignette-hurt.ts';
 import { createHurtVignette } from './vignette-hurt.ts';
 import type { FigureGauge } from './render/figure-gauge.ts';
@@ -102,10 +85,12 @@ import { createTitleWarm, titleWork, type TitleWarm } from './title-warm.ts';
 import { startTitle } from './title-start.ts';
 import { createPlayHud, type PlayHud } from './play-hud.ts';
 import { createPlayScene, type PlayScene } from './play-scene.ts';
+import { createPlayEvents, type PlayEvents } from './play-events.ts';
+import { createPlayFrame, type PlayFrame } from './play-frame.ts';
+import { createZoneTravel, type ZoneTravel } from './zone-travel.ts';
 import { createPlayExtras, type PlayExtras } from './play-extras.ts';
 
 const GAME = {
-  maxFrame: 0.1,
   nearPrepMs: 3,
 } as const;
 
@@ -115,14 +100,14 @@ async function start(): Promise<void> {
   const watchAsked: WatchRequest | null = import.meta.env.DEV ? watchRequest(window.location.search, window.location.origin) : null;
   const serverUrl: string | undefined = watchAsked === null ? import.meta.env.VITE_SERVER_URL : undefined;
   const boot: TitleBoot = bootTitle({ lines: titleLines, serverUrl, build: import.meta.env.VITE_BUILD_ID, inPlay: (): boolean => session.playing });
-  const { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch } = boot;
+  const { canvas, title, status, enter, vignette, statusLine, placeLine, mobile, overlayManager, launch } = boot;
   const hurtVignette: HurtVignette = createHurtVignette(vignette);
   statusLine.show('Loading…');
   const portalSdk: Promise<PortalSdk> = startPortalSdk();
   const unsupported: string | null = unsupportedReason(probeBrowser(window, Array.prototype));
   if (unsupported !== null) throw new UnsupportedBrowser(unsupported);
   const services: GameServices = await startGameServices({ title, serverUrl, watching: watchAsked !== null });
-  const { content, backend, account, loadingSave, minter, lobby, gameSettings, steerPorter, titleBar, drawTitleKeys } = services;
+  const { content, backend, account, loadingSave, lobby, gameSettings, titleBar, drawTitleKeys } = services;
   mountTitleBuildLine([title, element('lobby', HTMLDivElement)], content, mobile.touch);
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier, gameSettings.get().graphics.display));
   if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
@@ -178,7 +163,7 @@ async function start(): Promise<void> {
   stage.setHeroLight(world.zone.heroLight);
   placeLine.show(world.zone.name);
   const sound: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase: audibleAssetBase(import.meta.env['VITE_ASSET_BASE'], import.meta.env.DEV, window.location.search), logSounds: import.meta.env.DEV });
-  const { lifePlayback, audio, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, quietBeds } = sound;
+  const { lifePlayback, playEvent, releaseHeld, playUi, quietBeds } = sound;
   const queue: Command[] = [];
   const sendNow = (command: Command): void => {
     if (watching !== null || (command.type === 'drop' && hideout?.dropItem(world, command.inventoryIndex) === true)) return;
@@ -189,7 +174,7 @@ async function start(): Promise<void> {
   };
   const send: (command: Command) => void = sendAfterBreaks(portal, sendNow);
   const scene: PlayScene = createPlayScene({ boot, services, world, stage, camera, loader, library, propDresser, zones });
-  const { particles, weather, rain, applyWeather, renderScale, effects, ward, actors } = scene;
+  const { particles, effects, actors } = scene;
   const gaugeHero = (): FigureGauge => createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
   let figureGauge: FigureGauge = gaugeHero();
   const play: PlayHud = createPlayHud({
@@ -216,7 +201,7 @@ async function start(): Promise<void> {
       if (watching === null) void leavePlay()?.open();
     },
   });
-  const { pictures, wantCarried, glitchSettings, pauseMenu, qualityTier, hud, overlays, hideout, objectiveMarker, ladder, minimap } = play;
+  const { pictures, wantCarried, pauseMenu, qualityTier, hud, overlays, hideout, ladder } = play;
   const input: Input = createInput(canvas, window, world, camera, hud, gameSettings, {
     ...playerHooks(hideout),
     network: (): string => hideout?.copy.diagnostics() ?? '',
@@ -262,17 +247,14 @@ async function start(): Promise<void> {
     send,
     measured: (): boolean => session.inWorld && !elsewhere.replaced && !transition.blocking && !touch.lost,
   });
-  const { opening, glitches, journalCount, perf, debug, duelWatch, rivalPlay } = extras;
+  const { opening, glitches, perf, duelWatch } = extras;
   let watchCaptionView: WatchCaption | null = null;
-  let moment: Moment = NO_MOMENT;
-  let last: number = performance.now();
-
   const saves: SaveKeeper = createSaveKeeper({
     save: (urgent: boolean): boolean => backend.save(toSave(world), { urgent }),
     flush: (): void => backend.flush(),
     elsewhere: (): boolean => watching !== null || hideout?.copy.remote() === true,
   });
-  const { persist, saveNow } = saves;
+  const { saveNow } = saves;
 
   const leavePlay = (): LobbyFlow | null => {
     overlayManager.send({ type: 'interrupt', cause: 'lobby' });
@@ -288,194 +270,60 @@ async function start(): Promise<void> {
     drawTitleKeys();
     return session.lobby;
   };
-  const wearWhatIsHeld = (): void => {
-    loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, world.player.hero, world.player.appearance), loadGate)
-      .then((): void => actors.refreshWear(world))
-      .catch((error: unknown): void => {
-        warnInConsole(`Loading what the hero wears failed: ${String(error)}`);
-      });
-  };
-  const presentScene = (events: readonly WorldEvent[]): void => {
-    tracker.world(events);
-    actors.handle(events, world);
-    effects.handle(events, world);
-    overlays.handle(events, world);
-    glitches.handle(events);
-    for (const event of events) playEvent(event);
-    if (effects.takeMoment()) moment = startMoment(moment, performance.now() / 1000);
-    if (changesSave(events)) {
-      saves.changed();
-      wantCarried();
-    }
-    if (events.some((event: WorldEvent): boolean => event.type === 'character_changed')) wearWhatIsHeld();
-    if (urgentEvents(events)) saves.hurry();
-  };
-  const present = (events: readonly WorldEvent[]): void => {
-    presentScene(events);
-    hud.handleEvents(events);
-  };
-  const warmZone: ZoneWarm = createZoneWarm({ world, zones, stage, actors, loot, rain });
-  const raiseZone: () => Promise<BuiltZone> = createZoneShow({
+  const loadWorn = (hero: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(hero.equipped, hero.hero, hero.appearance), loadGate);
+  const events: PlayEvents = createPlayEvents({
+    listeners: [
+      (happened: readonly WorldEvent[]): void => tracker.world(happened),
+      (happened: readonly WorldEvent[]): void => actors.handle(happened, world),
+      (happened: readonly WorldEvent[]): void => effects.handle(happened, world),
+      (happened: readonly WorldEvent[]): void => overlays.handle(happened, world),
+      (happened: readonly WorldEvent[]): void => glitches.handle(happened),
+    ],
+    play: playEvent,
+    hud: (happened: readonly WorldEvent[]): void => hud.handleEvents(happened),
+    takeMoment: (): boolean => effects.takeMoment(),
+    changed: (): void => saves.changed(),
+    hurry: (): void => saves.hurry(),
+    wantCarried,
+    rewear: (): void => {
+      loadWorn(world.player)
+        .then((): void => actors.refreshWear(world))
+        .catch((error: unknown): void => {
+          warnInConsole(`Loading what the hero wears failed: ${String(error)}`);
+        });
+    },
+    seconds: (): number => performance.now() / 1000,
+  });
+  const travel: ZoneTravel = createZoneTravel({ boot, services, sound, session, scene, play, extras, events, saves, world, stage, camera, zones, loot, queue, loadWorn });
+  const { warmZone, showZone, transition } = travel;
+  const { frame, resume }: PlayFrame = createPlayFrame({
+    boot,
+    services,
+    sound,
+    session,
+    scene,
+    play,
+    extras,
+    events,
+    travel,
+    saves,
     world,
-    zones,
     stage,
     camera,
-    actors,
-    effects,
-    warm: warmZone,
-    timers: createBrowserTimers(),
-    characters: (): Promise<unknown> => Promise.all(world.heroes.map((hero: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(hero.equipped, hero.hero, hero.appearance), loadGate))).catch((error: unknown): void => {
-      warnInConsole(`Loading the characters of ${world.zone.id} failed: ${String(error)}`);
-    }),
-    weather: applyWeather,
-    graphics: (): GraphicsPreset => gameSettings.preset(),
-    waitMs: (): number => mobile.quality.tier.zoneWaitMs,
-    cleared: (): void => rivalPlay?.enter(),
-    arrived: (): void => {
-      startZoneAmbience();
-      glitches.refresh();
-    },
+    zones,
+    loot,
+    queue,
+    input,
+    touch,
+    portal,
+    tracker,
+    hurtVignette,
+    watching,
+    caption: (): WatchCaption | null => watchCaptionView,
+    figure: (): FigureGauge => figureGauge,
+    replaced: (): boolean => elsewhere.replaced,
+    stepped: (): void => keeper.stepped(),
   });
-
-  const showZone = async (events: readonly WorldEvent[]): Promise<BuiltZone> => {
-    presentScene(events);
-    effects.clear();
-    particles.clear();
-    lifePlayback.stopGate();
-    const built: BuiltZone = await raiseZone();
-    queue.length = 0;
-    moment = NO_MOMENT;
-    saves.hold(false);
-    persist();
-    return built;
-  };
-
-  const transition: ZoneTransition = createZoneTransition({
-    veil: createVeil(element('fade', HTMLDivElement)),
-    timers: createBrowserTimers(),
-    now: (): number => performance.now(),
-    onReport: (report: TransitionReport): void => {
-      if (import.meta.env.DEV) noteInConsole(describeTransition(report));
-    },
-    onError: (error: unknown): void => {
-    session.fail();
-    markPlaying(document.body, false);
-    statusLine.show(unbuiltZoneLine(world.zone.name, error));
-    status.classList.remove('quiet');
-    placeLine.show(world.zone.name);
-    enter.textContent = reloadLabel();
-    reset.hidden = true;
-    ladder?.setPlaying(false);
-    title.classList.remove('gone');
-    },
-  });
-
-  const pace: FramePace = createFramePace(mobile.quality.tier.frameRate);
-  mobile.quality.subscribe((tier: QualityTier): void => {
-    pace.setRate(tier.frameRate);
-    renderScale.pace(tier.frameRate);
-  });
-  const frame = (now: number): void => {
-    if (!pace.due(now)) return;
-    const interval: number = last > 0 ? now - last : 0;
-    const dt: number = Math.min(GAME.maxFrame, Math.max(0, (now - last) / 1000));
-    if (last > 0) transition.frame(now - last);
-    last = now;
-    let events: WorldEvent[] = [];
-    const worldDt: number = dt * momentScale(moment, now / 1000);
-    const queuedAtStart: number = stage.gpuQueued();
-    const gate: FrameGate = frameGate({ playing: session.playing, blocking: transition.blocking, lost: touch.lost || elsewhere.replaced, menuOpen: pauseMenu.isOpen, hidden: (HOST.pauseWhenHidden && document.hidden) || portal.paused(), presenting: transition.presenting, covered: session.lobbyOpen, gpuQueued: queuedAtStart });
-    if (gate.present && !hud.coversScene()) {
-      overlays.readHud(dt);
-      objectiveMarker.readHud(dt);
-    }
-    const collected: Command[] = gate.collect ? [...input.collect(dt), ...touch.collect(dt)] : [];
-    if (gate.queue && watching === null) {
-      queue.push(...collected);
-      for (const command of collected) tracker.command(command);
-    }
-    if (gate.step) {
-      keeper.stepped();
-      if (watching !== null) {
-        events = watchTicks(watching, worldDt);
-        watchCaptionView?.show(watchCaption(watching));
-      } else if (hideout?.copy.drives() === true) events = hideout.copy.step(world, queue);
-      else {
-        events = worldTicks(worldDt, (step: number): readonly WorldEvent[] => {
-          const stepped: WorldEvent[] = stepWorld(world, [...queue.splice(0, queue.length), ...(rivalPlay?.commands(step) ?? [])], step, { now: Date.now(), loot: gameSettings.get().loot, steerPorter });
-          rivalPlay?.heard(stepped);
-          return stepped;
-        });
-      }
-    }
-    debug.record(events);
-    hideout?.frame(dt, session.playing, world, gate.present, events);
-    if (watching === null && hideout?.copy.remote() !== true && minter?.pump(world) === true) saves.hurry();
-    if (changedZone(events)) {
-      if (watching === null) void portal.adBreak?.('travel');
-      const held: WorldEvent[] = events;
-      saves.hold(true);
-      transition.begin((): Promise<BuiltZone> => showZone(held), veilColour(content.zones, held), (): void => hud.handleEvents(held));
-    } else {
-      present(events);
-    }
-
-    const presentNow: boolean = gate.present && transition.presenting;
-    if (!presentNow) lifePlayback.stopGate();
-    if (presentNow) {
-      const simDt: number = gate.step ? worldDt : 0;
-      const fxWorld: World = hideout?.fxWorld(world) ?? world;
-      actors.sync(simDt, world, input.hoveredId, fxWorld);
-      loot.sync(world, hideout?.drops());
-      opening.update();
-      stage.setOpeningEdgeAntialias(opening.wakeMist);
-      journalCount?.update();
-      const aim: GroundSpot = duelWatch?.aim(dt) ?? rivalPlay?.aim(dt) ?? world.player.pos;
-      const cutAim: boolean = events.some((event: WorldEvent): boolean => (event.type === 'blink' && event.actorId === world.player.id) || (event.type === 'player_respawn' && event.hero === world.player.id) || (event.type === 'portal' && event.stage === 'arrived'));
-      camera.update(dt, aim.x, aim.z, standLift(world.zone, world.content.props, aim.x, aim.z), aim !== world.player.pos ? 'framing' : cutAim ? 'step' : 'motion', horizons(world.zone).length > 0);
-      duelWatch?.show();
-      rivalPlay?.show(!transition.blocking);
-      effects.update(worldDt, fxWorld);
-      ward.update(dt, world);
-      stage.follow(aim.x, aim.z, world.zone.floorHeight + standLift(world.zone, world.content.props, aim.x, aim.z), dt);
-      setCutawayCompany(cutawayCompany({ x: world.player.pos.x, z: world.player.pos.z, floor: 0 }, world.monsters, (x: number, z: number): number => world.zone.floorHeight + standLift(world.zone, world.content.props, x, z)));
-      if (!hud.coversScene()) overlays.update(dt, world, input.hoveredId, hideout?.tags(), hideout?.drops());
-      weather.update(dt, world.player.pos.x, world.player.pos.z, glitchSettings.get().reduceFlashes);
-      rain.update(dt, world.player.pos.x, world.player.pos.z, weather.flash, zones.view);
-      zones.view.update(now / 1000, dt, world, { look: input.look, figure: figureGauge.measure(actors.hero(), now / 1000), flash: weather.flash, wakeMist: opening.wakeMist, wind: rain.wind });
-      lifePlayback.play(zones.view.takeLifeEvents());
-      if (document.hidden || dt <= 0) lifePlayback.stopGate();
-      const relit: readonly FlameSite[] | null = zones.relit();
-      if (relit !== null) effects.setTorches(relit);
-      const kick: number = zones.markers.update(dt, now / 1000, world);
-      if (kick > 0) camera.addTrauma(kick);
-      if (!hud.coversScene()) objectiveMarker.update(dt, now / 1000, world);
-      stage.setFlash(weather.light);
-      minimap.update(dt);
-    }
-    audio.setMuffled(insideAwakeMoment(world));
-    audio.setHeld(portal.paused());
-    updateAudio(dt);
-    particles.update(worldDt);
-    hud.update(dt, transition.blocking ? 'veiled' : 'shown');
-    touch.update();
-    ladder?.noteLevel(world.player.level);
-    if (watching === null) launch.update(world, dt, gate.queue);
-    hurtVignette.show(effects.hurt);
-    if (presentNow) glitches.update(now / 1000, dt, gate.queue && !transition.blocking ? worldDt : 0);
-    perf.frame(now);
-    portal.gameplay(gate.queue && !session.lobbyOpen, stoppedAtBreak({ playing: session.playing, blocking: transition.blocking, lost: touch.lost || elsewhere.replaced, menuOpen: pauseMenu.isOpen, covered: session.lobbyOpen }));
-    tracker.frame(now, session.inWorld && !elsewhere.replaced && !transition.blocking && document.visibilityState === 'visible');
-    if (!portal.paused() && session.lobby?.render(dt) !== true && gate.draw && !hud.coversScene()) {
-      perf.beforeRender(now);
-      stage.render();
-      perf.afterRender();
-      const adaptive: boolean = (gameSettings.get().graphics.display?.resolution ?? 'auto') === 'auto';
-      const moved: boolean = renderScale.fit(adaptive ? stage.renderer.getPixelRatio() : 1);
-      if (adaptive && ((!transition.blocking && renderScale.observe({ intervalMs: interval, workMs: performance.now() - now, gpuQueued: queuedAtStart })) || moved)) stage.setRenderScale(renderScale.scale);
-    }
-    saves.frame(dt);
-  };
   window.addEventListener('resize', (): void => stage.resize());
   window.addEventListener('beforeunload', saveNow);
   const elsewhere: Elsewhere = watchElsewhere(element('hud', HTMLDivElement), pagePlay(), reloadPage, backend, notYouFor(account));
@@ -490,7 +338,7 @@ async function start(): Promise<void> {
     },
     inPlay: (): boolean => session.inWorld && !elsewhere.replaced && !transition.blocking && !touch.lost,
     hidden: (): void => { lifePlayback.stopGate(); saveNow(); },
-    resumed: (): void => void (last = performance.now()),
+    resumed: resume,
     noted: (effect: WatchEffect): void => {
       if (effect !== 'clear') perf.note(effect);
     },

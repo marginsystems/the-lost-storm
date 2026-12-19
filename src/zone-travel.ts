@@ -1,0 +1,128 @@
+import type { Command, PlayerState, World, WorldEvent } from '../sim/world/types.ts';
+import { noteInConsole, warnInConsole } from './backend/console-log.ts';
+import { createBrowserTimers } from './browser-timers.ts';
+import { element } from './dom-element.ts';
+import type { GameAudio } from './game-audio.ts';
+import type { GameServices } from './game-services.ts';
+import type { PlayEvents } from './play-events.ts';
+import type { PlayExtras } from './play-extras.ts';
+import type { PlayHud } from './play-hud.ts';
+import type { PlayScene } from './play-scene.ts';
+import type { PlaySession } from './play-session.ts';
+import type { IsoCamera } from './render/iso-camera.ts';
+import type { LootView } from './render/loot-view.ts';
+import type { Stage } from './render/stage.ts';
+import type { SaveKeeper } from './save-keeper.ts';
+import type { GraphicsPreset } from './settings/settings.ts';
+import type { TitleBoot } from './title-boot.ts';
+import { markPlaying } from './title-screen.ts';
+import { reloadLabel, unbuiltZoneLine } from './title-status.ts';
+import type { BuiltZone, TransitionReport, ZoneTransition } from './transition.ts';
+import { createZoneTransition, describeTransition } from './transition.ts';
+import { createVeil } from './veil.ts';
+import type { ZoneWarm } from './zone-show.ts';
+import { createZoneShow, createZoneWarm } from './zone-show.ts';
+import type { ZoneStage } from './zone-stage.ts';
+
+export interface ZoneTravelParts {
+  readonly boot: TitleBoot;
+  readonly services: GameServices;
+  readonly sound: GameAudio;
+  readonly session: PlaySession;
+  readonly scene: PlayScene;
+  readonly play: PlayHud;
+  readonly extras: PlayExtras;
+  readonly events: PlayEvents;
+  readonly saves: SaveKeeper;
+  readonly world: World;
+  readonly stage: Stage;
+  readonly camera: IsoCamera;
+  readonly zones: ZoneStage;
+  readonly loot: LootView;
+  readonly queue: Command[];
+  readonly loadWorn: (hero: PlayerState) => Promise<void>;
+}
+
+export type Company = Pick<ZoneTravelParts, 'loadWorn'> & { readonly world: Pick<World, 'heroes' | 'zone'> };
+
+export interface ZoneTravel {
+  readonly warmZone: ZoneWarm;
+  readonly showZone: (events: readonly WorldEvent[]) => Promise<BuiltZone>;
+  readonly transition: ZoneTransition;
+}
+
+export async function loadCompany({ world, loadWorn }: Company): Promise<void> {
+  const load = async (hero: PlayerState): Promise<void> => {
+    try {
+      await loadWorn(hero);
+    } catch (error: unknown) {
+      warnInConsole(`Loading hero ${hero.id} for ${world.zone.id} failed: ${String(error)}`);
+    }
+  };
+  await Promise.all(world.heroes.map(load));
+}
+
+function raiseFor(parts: ZoneTravelParts, warm: ZoneWarm): () => Promise<BuiltZone> {
+  const { boot, services, sound, scene, extras, world, stage, camera, zones } = parts;
+  return createZoneShow({
+    world,
+    zones,
+    stage,
+    camera,
+    actors: scene.actors,
+    effects: scene.effects,
+    warm,
+    timers: createBrowserTimers(),
+    characters: (): Promise<unknown> => loadCompany(parts),
+    weather: scene.applyWeather,
+    graphics: (): GraphicsPreset => services.gameSettings.preset(),
+    waitMs: (): number => boot.mobile.quality.tier.zoneWaitMs,
+    cleared: (): void => extras.rivalPlay?.enter(),
+    arrived: (): void => {
+      sound.startZoneAmbience();
+      extras.glitches.refresh();
+    },
+  });
+}
+
+function showUnbuilt({ boot, session, play, world }: ZoneTravelParts, error: unknown): void {
+  session.fail();
+  markPlaying(document.body, false);
+  boot.statusLine.show(unbuiltZoneLine(world.zone.name, error));
+  boot.status.classList.remove('quiet');
+  boot.placeLine.show(world.zone.name);
+  boot.enter.textContent = reloadLabel();
+  boot.reset.hidden = true;
+  play.ladder?.setPlaying(false);
+  boot.title.classList.remove('gone');
+}
+
+export function createZoneTravel(parts: ZoneTravelParts): ZoneTravel {
+  const { world, zones, stage, scene, loot, events, saves, sound, queue } = parts;
+  const warmZone: ZoneWarm = createZoneWarm({ world, zones, stage, actors: scene.actors, loot, rain: scene.rain });
+  const raiseZone: () => Promise<BuiltZone> = raiseFor(parts, warmZone);
+  return {
+    warmZone,
+    showZone: async (changes: readonly WorldEvent[]): Promise<BuiltZone> => {
+      events.presentScene(changes);
+      scene.effects.clear();
+      scene.particles.clear();
+      sound.lifePlayback.stopGate();
+      const built: BuiltZone = await raiseZone();
+      queue.length = 0;
+      events.clearMoment();
+      saves.hold(false);
+      saves.persist();
+      return built;
+    },
+    transition: createZoneTransition({
+      veil: createVeil(element('fade', HTMLDivElement)),
+      timers: createBrowserTimers(),
+      now: (): number => performance.now(),
+      onReport: (report: TransitionReport): void => {
+        if (import.meta.env.DEV) noteInConsole(describeTransition(report));
+      },
+      onError: (error: unknown): void => showUnbuilt(parts, error),
+    }),
+  };
+}
