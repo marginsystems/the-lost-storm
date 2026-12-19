@@ -1,5 +1,5 @@
 import type { IUniform } from 'three';
-import { Color, DoubleSide, NormalBlending, ShaderMaterial } from 'three';
+import { Color, DoubleSide, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial } from 'three';
 import type { MarkerVeil, VeilFlow, VeilShape } from '../../sim/content/marker-types.ts';
 
 export const PLACE_VEIL = {
@@ -119,4 +119,9 @@ export function createPlaceVeil(veil: MarkerVeil, aspect: number, stone: Color):
   const arch: boolean = veil.shape === 'arch';
   const material: ShaderMaterial = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: fragmentFor(veil.shape), uniforms, transparent: arch, depthWrite: !arch, blending: NormalBlending, side: DoubleSide });
   return { material, uniforms };
+}
+
+export function archVeilKeeper(color: Color): Mesh<PlaneGeometry, ShaderMaterial> {
+  const tint: string = `#${color.getHexString()}`;
+  return new Mesh(new PlaneGeometry(1, 1), createPlaceVeil({ node: '', shape: 'arch', flow: 'rise', edge: tint, core: tint }, 1, color).material);
 }
