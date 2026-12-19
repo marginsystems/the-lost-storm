@@ -47,6 +47,7 @@ export const OTHERS = {
   leavingClass: 'leaving',
   litClass: 'lit',
   leaveMs: 400,
+  retryMs: 3000,
   pickWidth: 0.42,
   pickMinWidth: 18,
   pickPadding: 4,
@@ -242,7 +243,7 @@ export function createOthers(options: OthersOptions): Others {
   const sight: Sight = options.sight ?? SEES_ALL;
   const others: Map<string, Other> = new Map<string, Other>();
   const loading: Set<string> = new Set<string>();
-  const failed: Set<string> = new Set<string>();
+  const retryAt: Map<string, number> = new Map();
   const point: Vector2 = new Vector2();
   const foot: Vector2 = new Vector2();
   let lit: string | null = null;
@@ -256,9 +257,15 @@ export function createOthers(options: OthersOptions): Others {
     return measured;
   };
 
-  const makeFigure = (other: Other, dressed: Dressed, facing: number): Figure | null => {
+  const readyRig = (dressed: Dressed): LoadedRig | null => {
     const loaded: LoadedRig | undefined = library.rigs.get(dressed.rig);
     if (loaded === undefined || !hasWear(library, loaded.def.frame, dressed.look.wearables, dressed.look.held)) return null;
+    return loaded;
+  };
+
+  const makeFigure = (other: Other, dressed: Dressed, facing: number): Figure | null => {
+    const loaded: LoadedRig | null = readyRig(dressed);
+    if (loaded === null) return null;
     const ghost: GhostUniforms = createGhostUniforms(WHITE, 0);
     ghost.rim.value = 0;
     ghost.dissolve.value = 1;
@@ -273,13 +280,15 @@ export function createOthers(options: OthersOptions): Others {
   };
 
   const request = (dressed: Dressed): void => {
-    if (loading.has(dressed.key) || failed.has(dressed.key)) return;
+    if (loading.has(dressed.key) || (retryAt.get(dressed.key) ?? 0) > options.clock()) return;
     loading.add(dressed.key);
     const fetch = async (): Promise<void> => {
       try {
         await options.load(needsOf(content, dressed));
+        if (readyRig(dressed) === null) retryAt.set(dressed.key, options.clock() + OTHERS.retryMs);
+        else retryAt.delete(dressed.key);
       } catch {
-        failed.add(dressed.key);
+        retryAt.set(dressed.key, options.clock() + OTHERS.retryMs);
       }
       loading.delete(dressed.key);
     };
@@ -289,10 +298,17 @@ export function createOthers(options: OthersOptions): Others {
   const redress = (other: Other, facing: number): void => {
     const dressed: Dressed = dressedFor(content, other.hero, other.worn);
     if (other.figure?.key === dressed.key) return;
-    const made: Figure | null = makeFigure(other, dressed, facing);
+    let made: Figure | null = makeFigure(other, dressed, facing);
     if (made === null) {
       request(dressed);
-      return;
+      if (other.figure !== null || !library.rigs.has(dressed.rig)) return;
+      const base: Dressed = dressedFor(content, other.hero, {});
+      if (base.key === dressed.key) return;
+      made = makeFigure(other, base, facing);
+      if (made === null) {
+        request(base);
+        return;
+      }
     }
     if (other.figure !== null) {
       other.figure.presence.target = 0;

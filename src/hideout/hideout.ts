@@ -375,7 +375,8 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     chat.notice(text);
   });
   const copyGame: CopyGame = startCopyGame({ flow: copy, reload: parts.reload, timers: WINDOW_TIMERS, clock: (): number => performance.now() });
-  let drawn: World['zone'] | null = null;
+  let enteredZone: string | null = null;
+  let resetTrip: boolean = false;
   let lastPos: { readonly x: number; readonly z: number } | null = null;
   return {
     copy: copyGame,
@@ -400,6 +401,14 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
         facing: world.player.facing,
         ...(activeEmote === null ? {} : { act: activeEmote.id, actAt: activeEmote.at }),
       };
+      if (enteredZone !== world.zone.id) {
+        enteredZone = world.zone.id;
+        resetTrip = true;
+        others.clear();
+        bubbles.clear();
+        if (world.zone.id !== LIVE_ZONE) drops.clear();
+        speech = { ...speech, bubbles: [] };
+      }
       server.live.update(stand);
       if (inLiveHideout && server.live.canFx()) {
         const stamp: number = performance.now();
@@ -416,14 +425,8 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
         menu.frame(false, world.player.pos);
         return;
       }
-      if (drawn !== world.zone) {
-        others.clear();
-        bubbles.clear();
-        if (world.zone.id !== LIVE_ZONE) drops.clear();
-        speech = { ...speech, bubbles: [] };
-      }
-      trip.frame(stand, performance.now(), drawn !== world.zone);
-      drawn = world.zone;
+      trip.frame(stand, performance.now(), resetTrip);
+      resetTrip = false;
       others.update(dt, othersFloor(world), world);
       menu.frame(inHideout, world.player.pos);
     },
