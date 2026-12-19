@@ -1,3 +1,4 @@
+import type { CompanyCommand } from '../company.ts';
 import type { GlitchKind } from '../content/glitches.ts';
 import type { HeroAppearance } from '../appearance.ts';
 import type { ItemSlot } from '../content/types.ts';
@@ -199,4 +200,4 @@ export interface Routed {
   readonly by?: number;
 }
 
-export type Command = (HeroCommand | StrikeCommand | SpawnCommand | BenchCommand | SlotCommand | HoldCommand | SteerCommand | GlitchCommand | GlitchSettingCommand | ReadCommand | MoveCommand | WalkCommand | SkillCommand | PickupCommand | StopCommand | EquipCommand | UnequipCommand | DropCommand | ArrangeCommand | SortInventoryCommand | AllocateCommand | RefundCommand | RespecCommand | ChooseChangeCommand | TravelCommand | TalkCommand | AdvanceCommand | ReplayCommand | JumpDialogueCommand | CloseDialogueCommand | TeleportCommand | TeleportSpotCommand | RespawnCommand | LeaveDuelCommand | FlaskCommand | UseCommand | OpenChest | TradeCommand | PurseCommand | UseItemCommand | EnterPortalCommand | SetOutCommand | TemperCommand | TemperResetCommand) & Routed;
+export type Command = (CompanyCommand | HeroCommand | StrikeCommand | SpawnCommand | BenchCommand | SlotCommand | HoldCommand | SteerCommand | GlitchCommand | GlitchSettingCommand | ReadCommand | MoveCommand | WalkCommand | SkillCommand | PickupCommand | StopCommand | EquipCommand | UnequipCommand | DropCommand | ArrangeCommand | SortInventoryCommand | AllocateCommand | RefundCommand | RespecCommand | ChooseChangeCommand | TravelCommand | TalkCommand | AdvanceCommand | ReplayCommand | JumpDialogueCommand | CloseDialogueCommand | TeleportCommand | TeleportSpotCommand | RespawnCommand | LeaveDuelCommand | FlaskCommand | UseCommand | OpenChest | TradeCommand | PurseCommand | UseItemCommand | EnterPortalCommand | SetOutCommand | TemperCommand | TemperResetCommand) & Routed;

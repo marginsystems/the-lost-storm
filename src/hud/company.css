@@ -1,0 +1,154 @@
+.company-toggle,
+.company-member,
+.company-item {
+  color: var(--text);
+  background: #151425;
+  border: 1px solid #584a69;
+  border-radius: 5px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.company-toggle:not([hidden]) {
+  display: block;
+  width: 100%;
+  padding: 6px;
+  color: #e6dafa;
+  margin-bottom: 9px;
+  background: linear-gradient(90deg, #181626, #392953, #181626);
+}
+
+.company-toggle::before {
+  content: '✦';
+  color: #cca6ff;
+  margin-right: 7px;
+}
+
+.show-company > .inv-head .trade-sort,
+.company-sheet,
+.show-company > .equip-row,
+.show-company > .inv-grid {
+  display: none;
+}
+
+.show-company > .company-sheet {
+  display: block;
+  width: 284px;
+  font-size: 13px;
+  color: #eee5d1;
+}
+
+.company-tabs,
+.company-numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.company-member {
+  padding: 7px 1px;
+}
+
+.company-member span,
+.company-item small {
+  display: block;
+  font-size: 11px;
+  color: #c6b7d8;
+}
+
+.company-member[aria-pressed=true] {
+  background: linear-gradient(#513875, #281f3a);
+  color: #ffdfa6;
+  border-color: #c99cff;
+}
+
+.company-member:hover,
+.company-toggle:hover,
+.company-item:hover {
+  border-color: #e6c38d;
+}
+
+.company-xp,
+.company-record {
+  text-align: center;
+  font-size: 12px;
+  margin: 8px 0 5px;
+}
+
+.company-meter {
+  height: 4px;
+  background: #362f3e;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.company-meter > div {
+  height: 100%;
+  background: linear-gradient(90deg, #895dd5, #dfbfff);
+}
+
+.company-numbers {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 9px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.company-numbers strong {
+  display: block;
+  color: #f3ce93;
+  font-size: 15px;
+}
+
+.company-worn,
+.company-choices {
+  display: grid;
+  gap: 4px;
+}
+
+.company-empty {
+  text-align: center;
+  color: #b6a8c8;
+  border: 1px dashed #584a69;
+  padding: 5px;
+  border-radius: 4px;
+}
+
+.company-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px;
+  text-align: left;
+  min-width: 0;
+}
+
+.company-item .cell-item {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.company-item-copy {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.company-verb,
+.company-heading {
+  color: #e6c38d;
+  padding: 0 4px;
+}
+
+.company-heading {
+  margin: 12px 0 5px;
+}
+
+.company-note {
+  margin-top: 7px;
+  color: #c4b9cf;
+  line-height: 1.35;
+  font-size: 12px;
+}

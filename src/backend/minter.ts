@@ -42,6 +42,7 @@ function trackUnverified(world: World, seenAt: Map<number, number>, now: number)
     if (item.ledger !== null) seenAt.delete(item.uid);
     else if (!seenAt.has(item.uid)) seenAt.set(item.uid, now);
   };
+  for (const member of world.player.company) for (const item of Object.values(member.gear)) noteItem(item);
   for (const item of world.player.inventory) noteItem(item);
   for (const item of Object.values(world.player.equipped)) noteItem(item);
   for (const item of world.stash) noteItem(item);

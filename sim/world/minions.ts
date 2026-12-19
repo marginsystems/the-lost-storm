@@ -1,3 +1,4 @@
+import { companyStats, type Companion, type CompanyStats } from '../company.ts';
 import type { MinionDef, SummonDelivery } from '../content/minion-types.ts';
 import type { SkillDef } from '../content/types.ts';
 import type { ReadonlyVec2, Vec2 } from '../math.ts';
@@ -52,16 +53,24 @@ export function callMinions(world: World, offence: Offence, skill: SkillDef, del
   const attack: SkillDef = heldForm(world.content, owner, base);
   const count: number = Math.max(1, Math.round(delivery.count));
   const standing: MinionState[] = ownedBy(world, owner.id, def).toSorted((one: MinionState, other: MinionState): number => other.age - one.age);
-  const over: number = standing.length + count - delivery.limit;
-  for (const minion of standing.slice(0, Math.max(0, over))) sendBack(world, minion);
-  const kept: MinionState[] = standing.slice(Math.max(0, over));
-  for (let index: number = 0; index < count; index += 1) {
+  const returning: MinionState[] = delivery.companyHome !== undefined ? standing.filter((fighter: MinionState): boolean => fighter.calledBy === skill.form) : [];
+  for (const fighter of returning) {
+    fighter.lifetime = delivery.lifetime;
+    fighter.timeLeft = delivery.lifetime;
+  }
+  const missing: number = Math.max(0, count - returning.length);
+  if (missing === 0) return count;
+  const over: number = standing.length + missing - delivery.limit;
+  for (const minion of standing.filter((fighter: MinionState): boolean => !returning.includes(fighter)).slice(0, Math.max(0, over))) sendBack(world, minion);
+  const kept: MinionState[] = standing.filter((fighter: MinionState): boolean => fighter.timeLeft > 0);
+  for (let index: number = 0; index < missing; index += 1) {
     const pos: Vec2 = riseSpot(world, origin, owner.facing, index, count, count === 1 ? 0 : delivery.spread);
     const minion: MinionState = {
       id: world.nextId,
       def,
       ownerId: owner.id,
       calledBy: skill.form,
+      ...(delivery.companyHome === undefined ? {} : { companyHome: delivery.companyHome }),
       attack,
       member: freeSlot(kept.filter((other: MinionState): boolean => other.calledBy === skill.form), 'member'),
       slot: freeSlot(kept, 'slot'),
@@ -108,7 +117,14 @@ function land(world: World, minion: MinionState, strike: MinionStrike): void {
   const target: Actor | null = minion.targetId === null ? null : findActor(world, minion.targetId);
   const aim: ReadonlyVec2 = target === null || !target.alive ? { x: minion.pos.x + directionOf(minion.facing).x, z: minion.pos.z + directionOf(minion.facing).z } : target.pos;
   const direction: Vec2 = normalize({ x: aim.x - minion.pos.x, z: aim.z - minion.pos.z }, directionOf(minion.facing));
-  strike(world, { ...offenceOf(owner), from: { x: minion.pos.x, z: minion.pos.z } }, minion.attack, minion.pos, direction, aim);
+  const offence: Offence = offenceOf(owner);
+  const companion: Companion | undefined = minion.companyHome !== undefined ? owner.company[minion.member] : undefined;
+  const stats: CompanyStats | null = companion === undefined ? null : companyStats(world.content, companion);
+  const hit: Offence = companion === undefined || stats === null ? offence : {
+    ...offence, companion, damagePercent: (1 + offence.damagePercent) * (1 + stats.damage) - 1,
+    critChance: Math.min(1, offence.critChance + stats.crit),
+  };
+  strike(world, { ...hit, from: { x: minion.pos.x, z: minion.pos.z } }, minion.attack, minion.pos, direction, aim);
 }
 
 function obey(world: World, minion: MinionState, order: MinionOrder, dt: number): void {
@@ -130,7 +146,9 @@ function obey(world: World, minion: MinionState, order: MinionOrder, dt: number)
       const target: Actor | null = findActor(world, order.targetId);
       if (target !== null) minion.facing = turnToward(minion.facing, facingOf({ x: target.pos.x - minion.pos.x, z: target.pos.z - minion.pos.z }), MINIONS.turnRate * dt);
       if (minion.cooldown > 0) return;
-      minion.cooldown = minion.def.attackEvery;
+      const companion: Companion | undefined = minion.companyHome !== undefined ? findHero(world, minion.ownerId)?.company[minion.member] : undefined;
+      const speed: number = companion === undefined ? 0 : companyStats(world.content, companion).speed;
+      minion.cooldown = minion.def.attackEvery / (1 + speed);
       minion.strikeLeft = minion.def.windup;
       world.events.push({ type: 'minion_strike', minionId: minion.id, targetId: order.targetId, skill: minion.attack, windup: minion.def.windup, pos: { x: minion.pos.x, z: minion.pos.z } });
       return;
@@ -141,7 +159,8 @@ function obey(world: World, minion: MinionState, order: MinionOrder, dt: number)
 function stepOne(world: World, minion: MinionState, dt: number, strike: MinionStrike): boolean {
   const wasStanding: boolean = minion.timeLeft > 0;
   minion.age += dt;
-  minion.timeLeft -= dt;
+  const visiting: boolean = wasStanding && world.zone.id === minion.companyHome && minion.ownerId === world.player.id;
+  if (!visiting) minion.timeLeft -= dt;
   minion.cooldown = Math.max(0, minion.cooldown - dt);
   const owner: PlayerState | null = findHero(world, minion.ownerId);
   if (wasStanding && (owner === null || !owner.alive)) minion.timeLeft = 0;

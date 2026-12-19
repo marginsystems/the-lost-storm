@@ -1,3 +1,4 @@
+import { changeCompanyGear } from '../company.ts';
 import { HERO_WALK, setDestination, startMove, stepWalk } from './hero-walk.ts';
 import { tailwindPace } from './tailwind.ts';
 import type { RigDef, SkillDef, ZoneExit } from '../content/types.ts';
@@ -209,6 +210,7 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'replay':
     case 'dialogue_jump':
     case 'dialogue_close':
+    case 'company_gear':
     case 'equip':
     case 'hero':
     case 'unequip':
@@ -243,6 +245,9 @@ function mayCommand(world: World, player: PlayerState, command: Command): boolea
 export function handleCommand(world: World, player: PlayerState, command: Command): void {
   if (!mayCommand(world, player, command)) return;
   switch (command.type) {
+    case 'company_gear':
+      changeCompanyGear(world, command);
+      return;
     case 'equip':
       equipFromInventory(world, command.inventoryIndex);
       return;

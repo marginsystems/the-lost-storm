@@ -1,3 +1,4 @@
+import type { Companion } from '../company.ts';
 import type { HeroAppearance } from '../appearance.ts';
 import type { FlaskDef } from '../content/flasks.ts';
 import type { MonsterDef, SkillDef, StatBlock } from '../content/types.ts';
@@ -17,6 +18,7 @@ import type { ChaseState, RespawnPoint } from './types.ts';
 import type { UnisonState } from './unison-types.ts';
 
 export interface Offence {
+  readonly companion?: Companion;
   readonly sourceId: number;
   readonly team: Team;
   readonly faction: string | null;
@@ -150,6 +152,7 @@ export interface PlayerState extends ActorState {
   learned: string[];
   grantsTaken: string[];
   freeReset: boolean;
+  company: Companion[];
   inventory: (ItemInstance | null)[];
   equipped: Equipment;
   intent: Intent;

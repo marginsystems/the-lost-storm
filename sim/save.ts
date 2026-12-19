@@ -1,3 +1,4 @@
+import { companyCopy, companySlot, COMPANY_MAX_XP, COMPANY_SLOTS, type Companion } from './company.ts';
 import { missingRegion } from './content/regions.ts';
 import { withheldZones } from './content/withheld.ts';
 import type { HeroAppearance } from './appearance.ts';
@@ -60,6 +61,7 @@ export interface SaveData {
   readonly treeRevision: number;
   readonly freeReset: boolean;
   readonly bar: readonly (string | null)[];
+  readonly company: readonly Companion[];
   readonly inventory: readonly (ItemInstance | null)[];
   readonly equipped: Equipment;
   readonly spilled: readonly ItemInstance[];
@@ -120,6 +122,7 @@ export function toSave(world: World): SaveData {
     treeRevision: world.content.chart.revision,
     freeReset: player.freeReset,
     bar: [...player.bar],
+    company: companyCopy(player.company),
     inventory: [...player.inventory],
     equipped: { ...(world.setAside ?? player.equipped) },
     spilled: world.ground.flatMap((ground: GroundItem): ItemInstance[] => (ground.kept && ground.content.kind === 'item' ? [ground.content.item] : [])),
@@ -150,7 +153,7 @@ export function toSave(world: World): SaveData {
 }
 
 export function memberSave(world: World, hero: PlayerState, base: SaveData): SaveData {
-  const carried: readonly (ItemInstance | null)[] = [...hero.inventory, ...Object.values(hero.equipped)];
+  const carried: readonly (ItemInstance | null)[] = [...hero.inventory, ...Object.values(hero.equipped), ...hero.company.flatMap((member: Companion): (ItemInstance | null)[] => Object.values(member.gear))];
   const { appearance: _appearance, ...prior } = base;
   return {
     ...prior,
@@ -168,6 +171,7 @@ export function memberSave(world: World, hero: PlayerState, base: SaveData): Sav
     treeRevision: world.content.chart.revision,
     freeReset: hero.freeReset,
     bar: [...hero.bar],
+    company: companyCopy(hero.company),
     inventory: [...hero.inventory],
     equipped: { ...hero.equipped },
     visited: [...hero.visited],
@@ -219,6 +223,31 @@ function readOne(content: Content, value: Fields): ItemInstance | null {
   if (rolled.length === list.length) return { uid, base, rarity, level, affixes: rolled, ledger: minted, ...hidden };
   const fresh: ItemInstance | null = generateItem(content, createRng(uid), uid, level, base, rarity, null, 1, 1, 'restore');
   return { uid, base, rarity, level, affixes: fresh === null ? rolled : fresh.affixes, ledger: null, ...hidden };
+}
+
+function readCompany(content: Content, value: unknown, held: readonly (ItemInstance | null)[]): Companion[] {
+  const result: Companion[] = companyCopy();
+  if (!Array.isArray(value)) return result;
+  const list: readonly unknown[] = value;
+  const ids: Set<number> = new Set(held.flatMap((item: ItemInstance | null): number[] => item === null ? [] : [item.uid]));
+  const ledgers: Set<string> = new Set(held.flatMap((item: ItemInstance | null): string[] => item?.ledger === null || item === null ? [] : [item.ledger]));
+  for (const member of result) {
+    const row: unknown = list.find((entry: unknown): boolean => isFields(entry) && entry['id'] === member.id);
+    if (!isFields(row)) continue;
+    member.xp = Math.min(COMPANY_MAX_XP, Math.floor(count(row, 'xp', 0) ?? 0));
+    member.kills = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(count(row, 'kills', 0) ?? 0));
+    member.damage = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(count(row, 'damage', 0) ?? 0));
+    const gear: unknown = row['gear'];
+    if (!isFields(gear)) continue;
+    for (const slot of COMPANY_SLOTS) {
+      const item: ItemInstance | null = readItem(content, gear[slot]);
+      if (item === null || companySlot(content, item) !== slot || ids.has(item.uid) || (item.ledger !== null && ledgers.has(item.ledger))) continue;
+      member.gear[slot] = item;
+      ids.add(item.uid);
+      if (item.ledger !== null) ledgers.add(item.ledger);
+    }
+  }
+  return result;
 }
 
 function readEquipped(content: Content, value: unknown, inventory: (ItemInstance | null)[]): Worn {
@@ -434,6 +463,8 @@ export function readSave(content: Content, value: unknown): SaveData | null {
   const satchel = readStash(content, value['satchel'], content.trade.porter.capacity);
   const stashed: Stashed = readStash(content, value['stash']);
   const kept: ItemInstance[] = spilledList.map((entry: unknown): ItemInstance | null => readItem(content, entry)).filter((entry: ItemInstance | null): entry is ItemInstance => entry !== null);
+  const company: Companion[] = readCompany(content, value['company'], [...Object.values(worn.equipped), ...slots, ...stashed.stash, ...stashed.overflow, ...satchel.stash, ...satchel.overflow, ...kept, ...worn.spilled]);
+  const companyGear: (ItemInstance | null)[] = company.flatMap((member: Companion): (ItemInstance | null)[] => Object.values(member.gear));
   const reached: number = Math.min(Math.floor(level), content.player.xp.maxLevel);
   const savedBar: unknown = renamedList(renamed.skills, value['bar']);
   const savedLearned: unknown = renamedList(renamed.skills, value['learned']);
@@ -447,8 +478,8 @@ export function readSave(content: Content, value: unknown): SaveData | null {
   const room: number = Math.max(0, earnedPoints(content, reached, grants) - Math.floor(skillPoints) - taken.length - unreached);
   const removed: number = Math.min(saved.size - listed.length, room);
   const learned: string[] = readLearned(content, savedLearned, taken);
-  const dressed: Dressed = dressOnce(content, worn.equipped, { ...readFlags(content, value['flags'], legacy), ...retired?.flags }, Math.floor(nextItemUid));
-  const armed: Armed = armOnce(content, { level: reached, allocated: taken, owned: [...Object.values(worn.equipped), ...slots, ...stashed.stash, ...satchel.stash, ...kept], flags: dressed.flags, nextItemUid: dressed.nextItemUid, room: slots.filter((slot: ItemInstance | null): boolean => slot === null).length });
+  const dressed: Dressed = dressOnce(content, worn.equipped, { ...readFlags(content, value['flags'], legacy), ...retired?.flags }, Math.max(Math.floor(nextItemUid), ...companyGear.map((item: ItemInstance | null): number => (item?.uid ?? 0) + 1)));
+  const armed: Armed = armOnce(content, { level: reached, allocated: taken, owned: [...companyGear, ...Object.values(worn.equipped), ...slots, ...stashed.stash, ...satchel.stash, ...kept], flags: dressed.flags, nextItemUid: dressed.nextItemUid, room: slots.filter((slot: ItemInstance | null): boolean => slot === null).length });
   const unplaced: ItemInstance[] = [];
   for (const item of armed.laid) {
     const free: number = slots.indexOf(null);
@@ -475,6 +506,7 @@ export function readSave(content: Content, value: unknown): SaveData | null {
     treeRevision: content.chart.revision,
     freeReset: bankedReset(content.chart.revision, value['treeRevision'], value['freeReset']),
     bar: readBar(content, savedBar, learned),
+    company,
     inventory: slots,
     equipped: worn.equipped,
     spilled: [...kept, ...worn.spilled, ...stashed.overflow, ...satchel.overflow, ...unplaced],

@@ -158,6 +158,7 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             if (event.hero !== api.world.player.id) break;
             xp.gained(event.reduced);
             progress.xp(event.amount);
+            if (api.world.player.company.some((member): boolean => member.damage > 0)) deps.refreshOpen('inventory');
             break;
           case 'character_changed':
             characterChanged = true;

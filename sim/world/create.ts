@@ -1,3 +1,4 @@
+import { companyCopy } from '../company.ts';
 import { boonStatMods } from '../boons.ts';
 import { EMPTY_BUFFER } from './press-buffer.ts';
 import { calmFlash } from './flash-types.ts';
@@ -108,6 +109,7 @@ export function freshPlayer(content: Content, save: SaveData | null, chosen: str
     learned: save === null ? startingSkills(content) : [...save.learned],
     grantsTaken: save === null ? [] : [...save.grants],
     freeReset: save?.freeReset ?? true,
+    company: companyCopy(save?.company),
     inventory,
     equipped,
     intent: { type: 'idle' },

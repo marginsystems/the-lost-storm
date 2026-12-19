@@ -60,7 +60,8 @@ function groundHolds(ground: GroundItem, ledger: string): boolean {
 }
 
 function wornSets(world: World): Equipment[] {
-  return world.setAside === null ? [world.player.equipped] : [world.player.equipped, world.setAside];
+  const sets: Equipment[] = world.player.company.map((member): Equipment => member.gear);
+  return world.setAside === null ? [world.player.equipped, ...sets] : [world.player.equipped, world.setAside, ...sets];
 }
 
 function holds(world: World, ledger: string): boolean {

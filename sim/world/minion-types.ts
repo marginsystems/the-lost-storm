@@ -7,11 +7,12 @@ export interface MinionState {
   readonly id: number;
   readonly def: MinionDef;
   readonly ownerId: number;
+  readonly companyHome?: string;
   readonly calledBy: string;
   readonly attack: SkillDef;
   readonly member: number;
   readonly slot: number;
-  readonly lifetime: number;
+  lifetime: number;
   pos: Vec2;
   facing: number;
   moving: boolean;

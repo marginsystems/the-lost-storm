@@ -1,3 +1,4 @@
+import { companyPanel } from './company-panel.ts';
 import { bookOf } from '../../sim/content/story.ts';
 import type { ItemBaseDef, ItemSlot } from '../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../sim/content/types.ts';
@@ -82,6 +83,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     context.api.send({ type: 'sort_inventory' });
   });
 
+  const refreshCompany = companyPanel(element, context);
   const equipRow: HTMLDivElement = el('div', 'equip-row', element);
   const grid: HTMLDivElement = el('div', 'inv-grid', element);
 
@@ -284,6 +286,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     element,
     refresh(): void {
       refreshFocus();
+      refreshCompany();
       const player: PlayerState = context.api.world.player;
       let changed: boolean = false;
       for (const slot of ITEM_SLOTS) {

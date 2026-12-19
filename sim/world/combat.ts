@@ -1,3 +1,4 @@
+import { companyHit, rewardCompany } from '../company.ts';
 import { riseFrom } from './run-rise.ts';
 import { EMPTY_BUFFER } from './press-buffer.ts';
 import type { TailwindShares } from './tailwind.ts';
@@ -196,6 +197,7 @@ export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourc
   const golds: readonly number[] = sharing.map((hero: PlayerState, index: number): number => rollLoot(world, target, reward, shares[index]?.loot ?? 0, hero));
   const together: number = partyXpTimes(world.content.world.party, sharing.length);
   const gained: readonly number[] = sharing.map((hero: PlayerState, index: number): number => Math.round(killXp(world, target.def.xp, target.level, gapScale(world.content.player.xp.gap, hero.level, target.level), hero.level) * ((1 + reward.xp) * (1 + (shares[index]?.xp ?? 0)) * together)));
+  sharing.forEach((hero: PlayerState, index: number): void => rewardCompany(target, hero, gained[index] ?? 0));
   sharing.forEach((hero: PlayerState, index: number): void => feedTailwind(world, target, gained[index] ?? 0, golds[index] ?? 0, hero));
   sharing.forEach((hero: PlayerState, index: number): void => grantXp(world, gained[index] ?? 0, killReduction(world, target.level, hero), hero));
   riseFrom(world, target);
@@ -337,6 +339,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
   const shoveGraced: boolean = heroShove && knockGraced(striker, target);
   if (target.kind === 'player' && !steady && !shoveGraced && knockBack(target, push) && heroShove && striker?.kind === 'player') target.knockGrace = world.content.player.knockGrace;
   mendSource(world, offence, target, skill, dealt);
+  if (target.kind === 'monster' && offence.companion !== undefined) companyHit(target, offence.companion, dealt);
   const killed: boolean = target.life <= 0;
   world.events.push({
     type: 'damage',

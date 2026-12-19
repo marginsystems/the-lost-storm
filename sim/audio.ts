@@ -449,6 +449,7 @@ export function uiActionForCommand(command: Command): UiAction | null {
     case 'hero':
     case 'unequip':
     case 'arrange':
+    case 'company_gear':
     case 'sort_inventory':
     case 'slot':
       action = 'equip';

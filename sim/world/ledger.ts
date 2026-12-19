@@ -5,7 +5,7 @@ import { createRng } from '../rng.ts';
 import type { Rng } from '../rng.ts';
 import { ITEM_SLOTS } from '../content/types.ts';
 import { runLeanBoost } from './run-state.ts';
-import type { ItemInstance, PlayerState, RolledAffix, World } from './types.ts';
+import type { Equipment, ItemInstance, PlayerState, RolledAffix, World } from './types.ts';
 
 export type FightSource =
   | { readonly kind: 'monster'; readonly monster: string; readonly zone: string }
@@ -199,13 +199,14 @@ function settleList(list: (ItemInstance | null)[], uid: number, minted: LedgerIt
 }
 
 function settleWorn(world: World, uid: number, minted: LedgerItem): boolean | null {
-  const equipped = world.player.equipped;
-  for (const slot of ITEM_SLOTS) {
-    const item: ItemInstance | null = equipped[slot];
-    if (item === null || item.uid !== uid) continue;
-    const next: ItemInstance | null = settled(item, minted);
-    if (next !== null) equipped[slot] = next;
-    return next !== null;
+  for (const equipped of [world.player.equipped, ...world.player.company.map((member): Equipment => member.gear)]) {
+    for (const slot of ITEM_SLOTS) {
+      const item: ItemInstance | null = equipped[slot];
+      if (item === null || item.uid !== uid) continue;
+      const next: ItemInstance | null = settled(item, minted);
+      if (next !== null) equipped[slot] = next;
+      return next !== null;
+    }
   }
   return null;
 }

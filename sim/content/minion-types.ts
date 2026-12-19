@@ -33,6 +33,7 @@ export interface SummonDelivery {
   readonly count: number;
   readonly lifetime: number;
   readonly spread: number;
+  readonly companyHome?: string;
   readonly limit: number;
 }
 

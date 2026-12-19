@@ -8,6 +8,7 @@ import type { ItemInstance, PlayerState, World } from './types.ts';
 function held(player: PlayerState): ReadonlySet<string> {
   const bases: Set<string> = new Set<string>();
   for (const item of Object.values(player.equipped)) if (item !== null) bases.add(item.base);
+  for (const member of player.company) for (const item of Object.values(member.gear)) if (item !== null) bases.add(item.base);
   for (const item of player.inventory) if (item !== null) bases.add(item.base);
   return bases;
 }
