@@ -1,0 +1,108 @@
+import type { Scene, WebGLRenderer } from 'three';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { Content, ZoneDef } from '../sim/content/types.ts';
+import type { World } from '../sim/world/types.ts';
+import { prepareZonesWork } from '../sim/world/zones.ts';
+import { keepZones } from '../sim/zone-cache.ts';
+import { warnInConsole } from './backend/console-log.ts';
+import type { Quality } from './mobile/quality.ts';
+import type { LatestPaced, TurnGate } from './render/paced-work.ts';
+import { browserPacer, latestPaced } from './render/paced-work.ts';
+import type { PlaceMarkers } from './render/place-markers.ts';
+import { createPlaceMarkers, settledMarkers } from './render/place-markers.ts';
+import type { FlameSite } from './render/torch-flames.ts';
+import { keptZonesOf, nearZonesOf } from './render/zone-assets.ts';
+import type { ZoneView } from './render/zone-view.ts';
+import { buildZoneView, preloadZones, releaseOtherZones } from './render/zone-view.ts';
+
+export interface ZonePartsDeps {
+  readonly world: World;
+  readonly content: Content;
+  readonly loader: GLTFLoader;
+  readonly scene: Scene;
+  readonly renderer: WebGLRenderer;
+  readonly quality: Quality;
+  readonly gate: TurnGate;
+  readonly nearPrepMs: number;
+}
+
+export interface ZoneParts {
+  readonly build: () => Promise<ZoneView>;
+  readonly place: () => PlaceMarkers;
+  readonly keep: () => void;
+  readonly release: () => void;
+  readonly preload: (live: () => boolean) => void;
+  readonly prepare: () => void;
+}
+
+export interface ZoneStage {
+  readonly view: ZoneView;
+  readonly markers: PlaceMarkers;
+  readonly clear: () => void;
+  readonly raise: () => Promise<void>;
+  readonly settled: () => Promise<void>;
+  readonly relit: () => readonly FlameSite[] | null;
+  readonly preloadNear: () => void;
+  readonly prepareNear: () => void;
+}
+
+export function zoneParts(deps: ZonePartsDeps): ZoneParts {
+  const { world, content, loader, scene, renderer, quality, gate } = deps;
+  const paced: LatestPaced = latestPaced(browserPacer(), deps.nearPrepMs);
+  const keptNow = (): Set<ZoneDef> => keptZonesOf(world, quality.tier.releaseOtherZones);
+  return {
+    build: (): Promise<ZoneView> => buildZoneView(loader, content, world.zone, scene, quality.tier.name, renderer),
+    place: (): PlaceMarkers => createPlaceMarkers(scene, loader, content, world.zone, world),
+    keep: (): void => keepZones(world.zone, keptNow()),
+    release: (): void => {
+      const kept: Set<ZoneDef> = keptNow();
+      releaseOtherZones(content, kept.size === 0 ? new Set<ZoneDef>([world.zone]) : kept);
+      keepZones(world.zone, kept);
+    },
+    preload: (live: () => boolean): void => {
+      if (!quality.tier.preloadNearZones) return;
+      preloadZones(loader, content, nearZonesOf(world), gate, live).catch((error: unknown): void => {
+        warnInConsole(`Preloading the next zones failed: ${String(error)}`);
+      });
+    },
+    prepare: (): void => void paced(prepareZonesWork(content, nearZonesOf(world))),
+  };
+}
+
+export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {
+  let view: ZoneView = first;
+  parts.keep();
+  let markers: PlaceMarkers = parts.place();
+  let lit: number | null = null;
+  const preloadNear = (): void => {
+    const origin: ZoneView = view;
+    parts.preload((): boolean => view === origin);
+  };
+  return {
+    get view(): ZoneView {
+      return view;
+    },
+    get markers(): PlaceMarkers {
+      return markers;
+    },
+    clear: (): void => {
+      markers.dispose();
+      view.dispose();
+    },
+    raise: async (): Promise<void> => {
+      view = await parts.build();
+      lit = null;
+      parts.release();
+      preloadNear();
+      markers = parts.place();
+    },
+    settled: (): Promise<void> => Promise.all([view.ready, settledMarkers(markers, warnInConsole)]).then((): void => undefined),
+    relit: (): readonly FlameSite[] | null => {
+      if (view.lightsVersion === lit) return null;
+      lit = view.lightsVersion;
+      return view.flames;
+    },
+    preloadNear,
+    prepareNear: parts.prepare,
+  };
+}

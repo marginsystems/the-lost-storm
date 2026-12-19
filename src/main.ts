@@ -4,7 +4,6 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { uiActionForCommand } from '../sim/audio.ts';
 import { type CharacterNeeds, type WornBases, zoneCharacterNeeds } from '../sim/wear.ts';
 import type { HeroAppearance } from '../sim/appearance.ts';
-import { keepZones } from '../sim/zone-cache.ts';
 import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
 import { heroRig } from '../sim/hero.ts';
 import { noteInConsole, warnInConsole } from './backend/console-log.ts';
@@ -33,7 +32,6 @@ import type { SaveData } from '../sim/save.ts';
 import { toSave } from '../sim/save.ts';
 import { createWorld } from '../sim/world/create.ts';
 import { insideAwakeMoment } from '../sim/world/moments.ts';
-import { prepareZonesWork } from '../sim/world/zones.ts';
 import { stepWorld } from '../sim/world/step.ts';
 import type { DebugHooks } from './debug-handle.ts';
 import type { WatchRequest, Watching } from './watch/replay-watch.ts';
@@ -135,22 +133,21 @@ import { placeLabelId } from './render/place-label.ts';
 import type { ParticleSystem } from './render/particles.ts';
 import { createParticles } from './render/particles.ts';
 import { createStage, type Stage } from './render/stage.ts';
-import { primePaced, WARM_UP, waitWithin, warmUp, warmUpWithin } from './render/warm-up.ts';
-import type { FramePacer, LatestPaced, TurnGate } from './render/paced-work.ts';
-import { browserPacer, gpuPaced, heldWhile, latestPaced, turnGate, warmupPacer } from './render/paced-work.ts';
+import { primePaced, WARM_UP, waitWithin, warmUp } from './render/warm-up.ts';
+import type { FramePacer, TurnGate } from './render/paced-work.ts';
+import { browserPacer, gpuPaced, heldWhile, turnGate } from './render/paced-work.ts';
 import type { Sky } from './render/sky-weather.ts';
 import { createSky } from './render/sky-weather.ts';
 import type { RenderScale } from './render/render-scale.ts';
 import { createRenderScale } from './render/render-scale.ts';
 import type { Rainfall } from './render/rainfall.ts';
 import { createRainfall } from './render/rainfall.ts';
-import type { PlaceMarkers } from './render/place-markers.ts';
-import { createPlaceMarkers, settledMarkers } from './render/place-markers.ts';
 import type { PlaceRef } from '../sim/content/markers.ts';
 import { dressed, dressedProp, propDressing } from './render/surfaces.ts';
+import type { FlameSite } from './render/torch-flames.ts';
 import type { ZoneView } from './render/zone-view.ts';
-import { buildZoneView, preloadZones, releaseOtherZones } from './render/zone-view.ts';
-import { keptZonesOf, nearZonesOf } from './render/zone-assets.ts';
+import { createZoneStage, zoneParts, type ZoneParts, type ZoneStage } from './zone-stage.ts';
+import { createZoneShow, createZoneWarm, type ZoneWarm } from './zone-show.ts';
 import { createBrowserTimers } from './browser-timers.ts';
 import { readServerUrl } from './backend/server-url.ts';
 import { followSync } from './title-sync.ts';
@@ -232,15 +229,14 @@ async function start(): Promise<void> {
     load: (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate),
   });
   const propDresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressedProp(content, dress, material, propDressing(world.zone));
-  const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([loadCharacters(loader, content, dresser, needsFor(world.player.equipped, world.player.hero, world.player.appearance)), buildZoneView(loader, content, world.zone, stage.scene, mobile.quality.tier.name, stage.renderer)]);
+  const parts: ZoneParts = zoneParts({ world, content, loader, scene: stage.scene, renderer: stage.renderer, quality: mobile.quality, gate: loadGate, nearPrepMs: GAME.nearPrepMs });
+  const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([loadCharacters(loader, content, dresser, needsFor(world.player.equipped, world.player.hero, world.player.appearance)), parts.build()]);
   void privateClips.then((clips: PrivateClips): void => usePrivateClips(library, content.player.heroes.map((hero: HeroDef): string => hero.rig), clips));
   await Promise.all(world.heroes.filter((other: PlayerState): boolean => other.id !== world.player.id).map((other: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(other.equipped, other.hero, other.appearance), loadGate).catch((error: unknown): void => {
     warnInConsole(`Loading the body of hero ${other.id} failed: ${String(error)}`);
   })));
   const loot: LootView = await createLootView(loader, stage.scene, library);
-  let zoneView: ZoneView = firstView;
-  keepZones(world.zone, keptZonesOf(world, mobile.quality.tier.releaseOtherZones));
-  let markers: PlaceMarkers = createPlaceMarkers(stage.scene, loader, content, world.zone, world);
+  const zones: ZoneStage = createZoneStage(parts, firstView);
   const placeRay: Raycaster = new Raycaster();
   const rayAt = (pointer: Vector2): Ray => { placeRay.setFromCamera(pointer, stage.camera); return placeRay.ray; };
   stage.setAmbience(world.zone.ambience);
@@ -266,7 +262,7 @@ async function start(): Promise<void> {
   applyWeather(world.zone);
   const renderScale: RenderScale = createRenderScale(stage.renderer.getPixelRatio(), mobile.quality.tier.frameRate);
   const effects: MomentEffects = momentEffects(createEffects(stage.scene, particles, camera, (power: number): void => weather.pulse(power), (): boolean => !gameSettings.get().graphics.streakEffects), { scene: stage.scene, loader, content, library, dresser: propDresser, tier: mobile.quality.tier, particles, flash: (power: number): void => weather.strike(power), trauma: (amount: number): void => camera.addTrauma(amount) }, stage, stage.camera);
-  effects.setTorches(zoneView.flames);
+  effects.setTorches(zones.relit() ?? zones.view.flames);
   const ward: Ward = createWard(stage.scene);
   const actors: Actors = createActors(stage.scene, library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles);
   let figureGauge: FigureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
@@ -324,11 +320,11 @@ async function start(): Promise<void> {
     clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile),
     aimPlace: (place: PlaceRef | null): void => {
       overlays.aimExit(placeLabelId(place));
-      markers.aim(place);
+      zones.markers.aim(place);
     },
-    placeAt: (pointer: Vector2): PlaceRef | null => markers.pick(rayAt(pointer)),
+    placeAt: (pointer: Vector2): PlaceRef | null => zones.markers.pick(rayAt(pointer)),
     portalUnder: (pointer: Vector2): boolean => effects.portalHit(rayAt(pointer)),
-    usePlace: (place: PlaceRef): void => markers.use(place),
+    usePlace: (place: PlaceRef): void => zones.markers.use(place),
     aimItem: (groundId: number | null): void => overlays.aimItem(groundId),
     pause: (): void => (playing && !transition.blocking ? pauseMenu.open(null) : undefined),
   });
@@ -336,7 +332,7 @@ async function start(): Promise<void> {
     const preset: GraphicsPreset = gameSettings.preset();
     stage.applyGraphics(preset, gameSettings.get().graphics.display);
     particles.setDensity(preset.effectsDensity);
-    zoneView.setGraphics(preset);
+    zones.view.setGraphics(preset);
   };
   gameSettings.subscribe(applyGraphics);
   applyGraphics();
@@ -352,7 +348,6 @@ async function start(): Promise<void> {
 
   let playing: boolean = false;
   let lobbyFlow: LobbyFlow | null = null;
-  let torchVersion: number = 0;
   let failed: boolean = false;
   let watchCaptionView: WatchCaption | null = null;
   const duelWatch: DuelWatch | null = watching === null ? null : createDuelWatch({ watching, world, camera, lens: stage.camera, hud: element('hud', HTMLDivElement), pushFog: (by: number): void => stage.pushFog(by) });
@@ -407,56 +402,40 @@ async function start(): Promise<void> {
     presentScene(events);
     hud.handleEvents(events);
   };
-  const preloadNearZones = (): void => {
-    if (!mobile.quality.tier.preloadNearZones) return;
-    const origin: ZoneView = zoneView;
-    preloadZones(loader, content, nearZonesOf(world), loadGate, (): boolean => zoneView === origin).catch((error: unknown): void => {
-      warnInConsole(`Preloading the next zones failed: ${String(error)}`);
-    });
-  };
-  const nearZonesPaced: LatestPaced = latestPaced(browserPacer(), GAME.nearPrepMs);
-  const prepareNearZones = (): void => void nearZonesPaced(prepareZonesWork(content, nearZonesOf(world)));
+  const warmZone: ZoneWarm = createZoneWarm({ world, zones, stage, actors, loot, rain });
+  const raiseZone: () => Promise<BuiltZone> = createZoneShow({
+    world,
+    zones,
+    stage,
+    camera,
+    actors,
+    effects,
+    warm: warmZone,
+    timers: createBrowserTimers(),
+    characters: (): Promise<unknown> => Promise.all(world.heroes.map((hero: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(hero.equipped, hero.hero, hero.appearance), loadGate))).catch((error: unknown): void => {
+      warnInConsole(`Loading the characters of ${world.zone.id} failed: ${String(error)}`);
+    }),
+    weather: applyWeather,
+    graphics: (): GraphicsPreset => gameSettings.preset(),
+    waitMs: (): number => mobile.quality.tier.zoneWaitMs,
+    cleared: (): void => rivalPlay?.enter(),
+    arrived: (): void => {
+      startZoneAmbience();
+      glitches.refresh();
+    },
+  });
 
   const showZone = async (events: readonly WorldEvent[]): Promise<BuiltZone> => {
     presentScene(events);
     effects.clear();
     particles.clear();
-    markers.dispose();
     lifePlayback.stopGate();
-    zoneView.dispose();
-    rivalPlay?.enter();
-    const characters = Promise.all(world.heroes.map((hero: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(hero.equipped, hero.hero, hero.appearance), loadGate))).catch((error: unknown): void => {
-      warnInConsole(`Loading the characters of ${world.zone.id} failed: ${String(error)}`);
-    });
-    const bodiesIn: Promise<void> = waitWithin(Promise.all([actors.raise(world), characters]), createBrowserTimers(), WARM_UP.bodiesWaitMs);
-    zoneView = await buildZoneView(loader, content, world.zone, stage.scene, mobile.quality.tier.name, stage.renderer);
-    const kept = keptZonesOf(world, mobile.quality.tier.releaseOtherZones);
-    releaseOtherZones(content, kept.size === 0 ? new Set([world.zone]) : kept);
-    keepZones(world.zone, kept);
-    preloadNearZones();
-    markers = createPlaceMarkers(stage.scene, loader, content, world.zone, world);
-    const markersReady: Promise<void> = settledMarkers(markers, warnInConsole);
-    stage.setAmbience(world.zone.ambience);
-    stage.setOpeningEdgeAntialias(0);
-    stage.setHeroLight(world.zone.heroLight);
-    applyWeather(world.zone);
-    zoneView.setGraphics(gameSettings.preset());
-    effects.setTorches(zoneView.flames);
-    torchVersion = zoneView.lightsVersion;
-    await warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), mobile.quality.tier.zoneWaitMs, Promise.all([zoneView.ready, markersReady]).then((): void => undefined), warmupPacer(browserPacer(), stage.gpu));
-    prepareNearZones();
-    startZoneAmbience();
-    glitches.refresh();
-    camera.snap(world.player.pos.x, world.player.pos.z, standLift(world.zone, world.content.props, world.player.pos.x, world.player.pos.z));
-    stage.follow(world.player.pos.x, world.player.pos.z, world.zone.floorHeight + standLift(world.zone, world.content.props, world.player.pos.x, world.player.pos.z), 0);
-    const hideWarm: () => void = effects.showWarm(world.player.pos.x, world.player.pos.z);
-    stage.render();
-    hideWarm();
+    const built: BuiltZone = await raiseZone();
     queue.length = 0;
     moment = NO_MOMENT;
     saves.hold(false);
     persist();
-    return { ready: bodiesIn };
+    return built;
   };
 
   const transition: ZoneTransition = createZoneTransition({
@@ -551,15 +530,13 @@ async function start(): Promise<void> {
       setCutawayCompany(cutawayCompany({ x: world.player.pos.x, z: world.player.pos.z, floor: 0 }, world.monsters, (x: number, z: number): number => world.zone.floorHeight + standLift(world.zone, world.content.props, x, z)));
       if (!hud.coversScene()) overlays.update(dt, world, input.hoveredId, hideout?.tags(), hideout?.drops());
       weather.update(dt, world.player.pos.x, world.player.pos.z, glitchSettings.get().reduceFlashes);
-      rain.update(dt, world.player.pos.x, world.player.pos.z, weather.flash, zoneView);
-      zoneView.update(now / 1000, dt, world, { look: input.look, figure: figureGauge.measure(actors.hero(), now / 1000), flash: weather.flash, wakeMist: opening.wakeMist, wind: rain.wind });
-      lifePlayback.play(zoneView.takeLifeEvents());
+      rain.update(dt, world.player.pos.x, world.player.pos.z, weather.flash, zones.view);
+      zones.view.update(now / 1000, dt, world, { look: input.look, figure: figureGauge.measure(actors.hero(), now / 1000), flash: weather.flash, wakeMist: opening.wakeMist, wind: rain.wind });
+      lifePlayback.play(zones.view.takeLifeEvents());
       if (document.hidden || dt <= 0) lifePlayback.stopGate();
-      if (zoneView.lightsVersion !== torchVersion) {
-        torchVersion = zoneView.lightsVersion;
-        effects.setTorches(zoneView.flames);
-      }
-      const kick: number = markers.update(dt, now / 1000, world);
+      const relit: readonly FlameSite[] | null = zones.relit();
+      if (relit !== null) effects.setTorches(relit);
+      const kick: number = zones.markers.update(dt, now / 1000, world);
       if (kick > 0) camera.addTrauma(kick);
       if (!hud.coversScene()) objectiveMarker.update(dt, now / 1000, world);
       stage.setFlash(weather.light);
@@ -607,7 +584,7 @@ async function start(): Promise<void> {
       if (effect !== 'clear') perf.note(effect);
     },
   });
-  const bootWarm: Promise<void> = warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), mobile.quality.tier.entryWaitMs, Promise.all([zoneView.ready, settledMarkers(markers, warnInConsole)]).then((): void => undefined), warmupPacer(browserPacer(), stage.gpu, (): boolean => lobbyFlow?.steered() === true));
+  const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, (): boolean => lobbyFlow?.steered() === true);
   const onTitle = (): boolean => !playing && !transition.blocking && lobbyFlow?.active !== true;
   void bootWarm.then((): Promise<void> => (onTitle() ? waitWithin(stage.compileFrame(), createBrowserTimers(), WARM_UP.compileWaitMs) : Promise.resolve())).then((): Promise<void> => primePaced(stage, browserPacer())).then((): void => (onTitle() ? stage.render() : undefined));
   const loadTheRest = async (): Promise<void> => {
@@ -624,7 +601,7 @@ async function start(): Promise<void> {
   else if (backend.setAside()) statusLine.show(titleNotice('setAside'));
   else status.classList.add('quiet');
   const titleLoader: HTMLDivElement = element('title-loader', HTMLDivElement);
-  prepareNearZones();
+  zones.prepareNear();
   await untilCycleEnds(titleLoader);
   titleLoader.classList.add('done');
   followSync(backend, showSync, readServerUrl(serverUrl).kind === 'ok');
@@ -653,7 +630,7 @@ async function start(): Promise<void> {
     unlockAudio();
     playUi('title_gone');
     startZoneAmbience();
-    preloadNearZones();
+    zones.preloadNear();
   };
   wireTitleKeys(title, enter);
   wireHudAway(document.body, element('hud', HTMLDivElement));

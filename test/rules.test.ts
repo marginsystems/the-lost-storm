@@ -15,6 +15,8 @@ interface SourceFile {
 const ROOTS: readonly string[] = ['src', 'sim', 'test', 'tools'];
 const CODE: RegExp = /\.(ts|css)$/;
 const MAX_LINES: number = 700;
+const ENTRY: { readonly path: string; readonly imports: number; readonly lineLength: number } = { path: 'src/main.ts', imports: 138, lineLength: 985 };
+const IMPORTED: RegExp = /\b(?:from|import)\s*\(?\s*'([^']+)'/g;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name: string): string[] => {
@@ -74,6 +76,14 @@ void test('game logic in sim never touches Three.js, the render layer or the DOM
 
 void test('no source file grows past the size limit', (): void => {
   for (const { path, lines } of sources) assert.ok(lines.length <= MAX_LINES, `${path} has ${lines.length} lines`);
+});
+
+void test('the entry file only sheds imports and long lines', (): void => {
+  const text: string = readFileSync(ENTRY.path, 'utf8');
+  const imported: ReadonlySet<string> = new Set<string>([...text.matchAll(IMPORTED)].map((match: RegExpMatchArray): string => match[1] ?? ''));
+  const longest: number = Math.max(...text.split('\n').map((line: string): number => line.length));
+  assert.ok(imported.size <= ENTRY.imports, `${ENTRY.path} imports ${imported.size} files, over its ceiling of ${ENTRY.imports}: wire the new part up in a module of its own, and never raise the ceiling`);
+  assert.ok(longest <= ENTRY.lineLength, `${ENTRY.path} has a line of ${longest} characters, over its ceiling of ${ENTRY.lineLength}: break it up, and never raise the ceiling`);
 });
 
 const BARE_TYPE: RegExp = /^(\*|[a-z][a-z0-9-]*)$/;
