@@ -7,7 +7,7 @@ import { parseSyncRecord, SYNC_KEY } from './sync-record.ts';
 import type { SyncRecord } from './sync-record.ts';
 
 export interface Minter {
-  prime(): void;
+  prime(onReady?: () => void): void;
   pump(world: World): boolean;
   unverified(world: World, item: ItemInstance): boolean;
   forget(): void;
@@ -94,7 +94,7 @@ export function createMinter(options: MinterOptions): Minter {
     return record === null ? null : record.token;
   };
 
-  const ask = (held: string): void => {
+  const ask = (held: string, onReady?: () => void): void => {
     asking = true;
     askedAt = clock();
     const mine: number = round;
@@ -118,6 +118,7 @@ export function createMinter(options: MinterOptions): Minter {
       handAt = askedAt;
       handLifeMs = answer.hand.lifeMs;
       note(answer.hand.tickets, handAt);
+      if (onReady !== undefined && held === token() && clock() - handAt < handLifeMs) onReady();
     };
     void receive();
   };
@@ -169,9 +170,9 @@ export function createMinter(options: MinterOptions): Minter {
   };
 
   return {
-    prime(): void {
+    prime(onReady?: () => void): void {
       const held: string | null = token();
-      if (held !== null && !asking && askedAt === Number.NEGATIVE_INFINITY) ask(held);
+      if (held !== null && !asking && askedAt === Number.NEGATIVE_INFINITY) ask(held, onReady);
     },
     pump: (world: World): boolean => {
       let changed: boolean = false;

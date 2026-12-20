@@ -80,3 +80,42 @@ void test('priming overlaps startup, respects reset and never gives an expired h
   minter.pump(fresh);
   assert.equal(fresh.ledger.tickets.length, 0);
 });
+
+void test('starter claims can leave before the first frame but confirmation still needs the next pump', async (): Promise<void> => {
+  const clock: FakeClock = createFakeClock();
+  const fake: FakeServer = createFakeServer(clock);
+  const store: KeyValueStore = createMemoryStore();
+  await fake.fetch(`${SERVER}/v1/guest`, { method: 'POST' });
+  store.write(SYNC_KEY, serializeSyncRecord({ serverUrl: SERVER, accountId: 'account-1', token: 'token-1', revision: 0, updatedAt: null, savedAt: null, pending: false, overwriteCloud: false }));
+  const minter: Minter = createMinter({ serverUrl: SERVER, store, api: createLedgerApi(SERVER, fake.fetch, content), clock: clock.read, timers: createFakeTimers(clock).timers });
+  const fresh: World = world();
+  const item: ItemInstance = must(makeItem(fresh, 1, STARTING_BASE, 'common', START), 'item');
+  fresh.player.inventory[0] = item;
+  let readyCalls: number = 0;
+  const ready = (): void => {
+    readyCalls += 1;
+    minter.pump(fresh);
+  };
+  minter.prime(ready);
+  minter.forget();
+  await settle();
+  await settle();
+  assert.equal(fake.count('POST', '/v1/items/mint'), 0);
+  minter.prime(ready);
+  store.remove(SYNC_KEY);
+  await settle();
+  await settle();
+  assert.equal(readyCalls, 0);
+  minter.forget();
+  store.write(SYNC_KEY, serializeSyncRecord({ serverUrl: SERVER, accountId: 'account-1', token: 'token-1', revision: 0, updatedAt: null, savedAt: null, pending: false, overwriteCloud: false }));
+  minter.prime(ready);
+  await settle();
+  await settle();
+  await settle();
+  await settle();
+  assert.equal(fake.count('POST', '/v1/items/mint'), 1);
+  assert.equal(item.ledger, null);
+  assert.equal(minter.pump(fresh), true);
+  assert.notEqual(fresh.player.inventory[0].ledger, null);
+  assert.equal(fake.count('POST', '/v1/items/mint'), 1);
+});

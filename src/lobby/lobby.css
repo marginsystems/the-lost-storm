@@ -255,9 +255,11 @@
   transition: none;
 }
 
-.board-row.entering {
-  opacity: 0;
-  transform: translateY(6px);
+@starting-style {
+  .lobby-board > .board-row:not(.blank) {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .board-row.leaving {

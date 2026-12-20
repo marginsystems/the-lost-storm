@@ -44,7 +44,7 @@ export function listenForPicks(list: HTMLElement, names: ReadonlyMap<Element, st
 }
 
 function makeRow(list: HTMLOListElement): RowParts {
-  const item: HTMLLIElement = el('li', 'board-row entering', list);
+  const item: HTMLLIElement = el('li', 'board-row', list);
   const rank: HTMLSpanElement = el('span', 'board-rank', item);
   const dot: HTMLSpanElement = el('span', 'board-dot', item);
   const who: HTMLSpanElement = el('span', 'board-who', item);
@@ -101,12 +101,10 @@ export function createBoardView(list: HTMLOListElement, slots: number, pick: ((n
         names.delete(parts.item);
         leave(parts, before.get(parts.item) ?? 0);
       }
-      const arrived: RowParts[] = [];
       const order: HTMLLIElement[] = [];
       for (const row of shown) {
         const existing: RowParts | undefined = rows.get(row.name);
         const parts: RowParts = existing ?? makeRow(list);
-        if (existing === undefined) arrived.push(parts);
         rows.set(row.name, parts);
         names.set(parts.item, row.name);
         fill(parts, row, you, by, existing !== undefined, pick !== null);
@@ -125,13 +123,12 @@ export function createBoardView(list: HTMLOListElement, slots: number, pick: ((n
         parts.item.style.transform = `translateY(${delta}px)`;
         slid.push(parts);
       }
-      if (slid.length === 0 && arrived.length === 0) return;
+      if (slid.length === 0) return;
       list.getBoundingClientRect();
       for (const parts of slid) {
         parts.item.classList.remove('flip');
         parts.item.style.transform = '';
       }
-      for (const parts of arrived) parts.item.classList.remove('entering');
     },
   };
 }

@@ -1,3 +1,5 @@
+import { deferredView } from './deferred-view.ts';
+import type { DeferredView } from './deferred-view.ts';
 import { arrange, el, setAttr, setClass, setText } from '../hud/dom.ts';
 import { listenForPicks, PICK } from './board-view.ts';
 import { arrivalsText, moreText, onlineText, presentLevelText } from './lobby-model.ts';
@@ -63,8 +65,10 @@ export function createOnlineList(head: HTMLElement, panel: HTMLElement, pick: ((
   let open: boolean = false;
   let listable: boolean = false;
 
+  const content: DeferredView<PresentView> = deferredView((view: PresentView): void => render(view));
   const setOpen = (next: boolean): void => {
     open = next && listable;
+    content.setOpen(open);
     setClass(sheet, 'open', open);
     setClass(button, 'open', open);
     setAttr(button, 'aria-expanded', open ? 'true' : 'false');
@@ -154,8 +158,8 @@ export function createOnlineList(head: HTMLElement, panel: HTMLElement, pick: ((
       listable = view !== null && total > 0;
       button.disabled = !listable;
       setClass(button, 'listable', listable);
-      if (view !== null) render(view);
       if (!listable) setOpen(false);
+      else if (view !== null) content.update(view);
     },
     close(): void {
       setOpen(false);

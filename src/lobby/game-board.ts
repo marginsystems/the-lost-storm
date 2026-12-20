@@ -1,3 +1,5 @@
+import { deferredView } from './deferred-view.ts';
+import type { DeferredView } from './deferred-view.ts';
 import type { Leaderboard, YourRow } from '../backend/api.ts';
 import { el, label, setText } from '../hud/dom.ts';
 import { COMPACT } from './compact.ts';
@@ -82,13 +84,22 @@ export function mountGameBoard(hud: HTMLElement, lobby: Lobby, options: GameBoar
     setText(pinLevel, mine === null ? '' : String(mine.level), true);
   };
 
+  const view: DeferredView<Leaderboard | null> = deferredView((board: Leaderboard | null): void => {
+    panel.show(board);
+    if (board !== null) pin(board);
+  });
+  const current: Leaderboard | null = lobby.feed.current();
+  if (current !== null) view.update(current);
+
   options.overlays.register('ladder', {
     element: root,
     show(): void {
       root.classList.add('open');
+      view.setOpen(true);
       void lobby.feed.refresh(false);
     },
     hide(): void {
+      view.setOpen(false);
       panel.closeOnline();
       root.classList.remove('open');
     },
@@ -105,9 +116,8 @@ export function mountGameBoard(hud: HTMLElement, lobby: Lobby, options: GameBoar
   };
 
   lobby.feed.subscribe((board: Leaderboard | null, previous: Leaderboard | null): void => {
-    panel.show(board);
+    view.update(board ?? previous);
     if (board === null) return;
-    pin(board);
     const passed: readonly string[] = passedNames(previous, board);
     if (playing && passed.length > 0 && board.you !== null) toast(passedText(passed, board.you));
   });

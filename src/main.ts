@@ -135,6 +135,10 @@ async function start(): Promise<void> {
   const needsFor = (gear: WornBases, hero: string | null, appearance?: HeroAppearance): CharacterNeeds => zoneCharacterNeeds(content, world.zone, gear, hero, world.porterUntil > world.now ? content.trade.porter.npc : null, appearance);
   const tracker: Tracker = startTracking({ serverUrl, build: import.meta.env.VITE_BUILD_ID, world, touch: mobile.touch });
   overlayManager.subscribe((state: OverlayState): void => tracker.overlays(visibleOverlays(state)));
+  let loadingStarter: boolean = save === null && watchAsked === null && world.ledger.waiting.length > 0;
+  if (loadingStarter) services.minter?.prime((): void => {
+    if (loadingStarter) services.minter?.pump(world);
+  });
   const loadGate: TurnGate = turnGate(browserPacer(), GAME.nearPrepMs);
   const selection: HeroSelection = createHeroSelection({
     content,
@@ -156,6 +160,7 @@ async function start(): Promise<void> {
     warnInConsole(`Loading the body of hero ${other.id} failed: ${String(error)}`);
   })));
   const loot: LootView = await createLootView(loader, stage.scene, library);
+  loadingStarter = false;
   const zones: ZoneStage = createZoneStage(parts, firstView);
   const placeRay: Raycaster = new Raycaster();
   const rayAt = (pointer: Vector2): Ray => { placeRay.setFromCamera(pointer, stage.camera); return placeRay.ray; };
