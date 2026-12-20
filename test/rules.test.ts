@@ -177,6 +177,7 @@ void test('a character is measured from its live bones with actorBounds, never f
 
 const LAID_FLAT: RegExp = /(\.rotation\.x = |\.rotateX\()-Math\.PI \/ 2/;
 const LAID_FLAT_ALLOWED: Readonly<Record<string, string>> = {
+  'src/render/mill-flow.ts': 'the rippling water surface inside the raised mill basin',
   'src/render/void-view.ts': 'the ground and mist sheets of the void, which has no terrain, not an effect',
   'src/render/void-light.ts': 'the light pools of the void, which has no terrain',
   'src/render/zone-view.ts': 'the abyss under a zone, not an effect',

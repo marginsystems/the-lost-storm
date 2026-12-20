@@ -10,7 +10,7 @@ export interface LifeSound {
 }
 
 const GATE_RELEASE_SECONDS: number = 0.32;
-const SOUND_OF: Readonly<Record<LifeEvent['type'], LifeSound['event']>> = { 'bats-disturbed': 'bats_disturbed', 'bat-flyby': 'bat_flyby', 'lid-opened': 'lid_opened', 'lid-closed': 'lid_closed', gate_thorn_start: 'gate_thorn_start', gate_sun_start: 'gate_sun_start', gate_lock_start: 'gate_lock_start', gate_sift_start: 'gate_sift_start', gate_parish_start: 'gate_parish_start', gate_stop: 'gate_stop' };
+const SOUND_OF: Readonly<Record<LifeEvent['type'], LifeSound['event']>> = { 'bats-disturbed': 'bats_disturbed', 'bat-flyby': 'bat_flyby', 'lid-opened': 'lid_opened', 'lid-closed': 'lid_closed', gate_thorn_start: 'gate_thorn_start', gate_sun_start: 'gate_sun_start', gate_lock_start: 'gate_lock_start', gate_sift_start: 'gate_sift_start', gate_parish_start: 'gate_parish_start', mill_pump: 'mill_pump', mill_creak: 'mill_creak', mill_lap: 'mill_lap', mill_rush: 'mill_rush', gate_stop: 'gate_stop' };
 
 export function lifeSounds(events: readonly LifeEvent[]): readonly LifeSound[] {
   return events.map((event: LifeEvent): LifeSound => ({ event: SOUND_OF[event.type], at: { x: event.x, z: event.z } }));

@@ -1,3 +1,4 @@
+import { MILL_MODELS, MILL_SURFACES, millSite } from './mill-site.ts';
 import { gateModels, gateSite } from './gate-sites.ts';
 import { shoreKit, STONE_ONLY, type BoundaryKit } from './shore-kits.ts';
 import { horizons } from './horizons.ts';
@@ -29,6 +30,7 @@ export function zoneModels(content: Content, zone: ZoneDef): Set<string> {
   for (const model of zoneMarkerModels(content, zone)) models.add(model);
   const kit: BoundaryKit | undefined = shoreKit(zone);
   if (kit !== undefined && !STONE_ONLY) {
+    if (millSite(content, zone)) for (const model of MILL_MODELS) models.add(model);
     const site = gateSite(content, zone);
     if (site) for (const model of gateModels(site.style)) models.add(model);
     models.add(kit.pier);
@@ -42,6 +44,7 @@ export function zoneSurfaces(content: Content, zone: ZoneDef): Set<string> {
   for (const horizon of horizons(zone)) for (const id of Object.values(horizon.surfaces)) ids.add(id);
   const kit: BoundaryKit | undefined = shoreKit(zone);
   if (kit !== undefined && !STONE_ONLY) for (const id of Object.values(kit.surfaces)) ids.add(id);
+  if (kit && !STONE_ONLY && millSite(content, zone)) for (const id of Object.values(MILL_SURFACES)) ids.add(id);
   if (zone.outside !== null) ids.add(zone.outside.surface);
   if (zone.terrain !== null) {
     ids.add(zone.terrain.cliff);

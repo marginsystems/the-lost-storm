@@ -1,4 +1,5 @@
 import { returnLightSlots, takeLightSlots } from './zone-light-slots.ts';
+import { buildMill } from './yard-mill.ts';
 import { buildGate } from './road-gates.ts';
 import { createVaults } from './seal-vaults.ts';
 import { floorOf } from '../../sim/world/descent-path.ts';
@@ -342,6 +343,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   };
 
   useTerrain(zone, content.props);
+  const mill = await buildMill(loader, content, zone, group);
   const gate = await buildGate(loader, content, zone, group);
   const vaults = createVaults(zone, group);
   const verges = createVerges(zone, quality === 'mobile');
@@ -391,7 +393,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     placements.set(key, batch);
   };
   for (const horizon of horizons(zone)) addScenery(horizon, horizon.model, 1);
-  for (const piece of streetWalls(zone)) addScenery(piece, `${piece.model}:${propCell(piece.x, piece.z)}`, piece.rise);
+  for (const piece of streetWalls(zone)) if (!mill || !mill.covers(piece)) addScenery(piece, `${piece.model}:${propCell(piece.x, piece.z)}`, piece.rise);
   const loaded: [Batch, GLTF][] = await Promise.all(
     [...placements.values()].map(async (batch: Batch): Promise<[Batch, GLTF]> => {
       const def: PropDef | undefined = content.props.get(batch.prop);
@@ -557,11 +559,12 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       return lightsVersion;
     },
     takeLifeEvents(): LifeEvent[] {
-      return [...life.takeEvents(), ...lids.takeEvents(), ...(gate?.takeEvents() ?? [])];
+      return [...life.takeEvents(), ...lids.takeEvents(), ...(mill?.takeEvents() ?? []), ...(gate?.takeEvents() ?? [])];
     },
     dispose(): void {
       live = false;
       endLandscape();
+      mill?.dispose();
       vaults.dispose();
       zoneBounce.dispose();
       zoneLight.dispose();
@@ -589,6 +592,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       smoke?.dispose();
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
+      mill?.update(world.player.pos, dt);
       gate?.update(world, dt);
       vaults.update(world.player.flags, dt);
       zoneBounce.update(time);

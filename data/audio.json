@@ -876,6 +876,10 @@
   "life": {
     "bats_disturbed": [{"sound":"bat_flutter","volume":0.45,"maxVoices":2,"cooldown":0.6,"reach":26},{"sound":"bat_squeak","volume":0.3,"maxVoices":1,"cooldown":9,"reach":26}],
     "bat_flyby": [{"sound":"bat_flutter","volume":0.3,"maxVoices":1,"cooldown":1.5,"reach":20}],
+    "mill_pump": [{"sound":"clockwork_whir","volume":0.19,"maxVoices":1,"pitch":[0.71,0.82],"reach":22},{"sound":"water_splash","volume":0.24,"maxVoices":2,"pitch":[0.81,0.91],"reach":22}],
+    "mill_creak": [{"sound":"still_creak","volume":0.26,"maxVoices":1,"pitch":[0.84,0.97],"reach":23}],
+    "mill_lap": [{"sound":"water_lap","volume":0.26,"maxVoices":3,"pitch":[0.76,0.98],"reach":19}],
+    "mill_rush": [{"sound":"water_surge","volume":0.23,"maxVoices":2,"pitch":[0.8,0.94],"reach":23}],
     "gate_thorn_start": [{"sound":"door_wood","volume":0.55,"maxVoices":2,"pitch":[0.835,0.885],"reach":24},{"sound":"loom_creak","volume":0.31,"maxVoices":2,"pitch":[0.785,0.835],"reach":24}],
     "gate_sun_start": [{"sound":"bell_chime","volume":0.57,"maxVoices":2,"pitch":[0.655,0.705],"reach":24},{"sound":"still_creak","volume":0.43,"maxVoices":2,"pitch":[0.645,0.695],"reach":24}],
     "gate_lock_start": [{"sound":"door_metal","volume":0.56,"maxVoices":2,"pitch":[0.795,0.845],"reach":24},{"sound":"chain_rattle","volume":0.32,"maxVoices":2,"pitch":[0.695,0.745],"reach":24}],

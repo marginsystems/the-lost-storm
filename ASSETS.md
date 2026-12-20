@@ -1328,3 +1328,14 @@ The [MIT licence](licenses/Road-Gates-MIT.txt) covers these original build123d a
 - `public/models/boundaries/drive_parish_leaf.glb`, `public/models/boundaries/drive_parish_ring.glb`, `public/models/boundaries/drive_parish_motor.glb`
 
 The title screen's gate is not one of these models. It is a picture of a scene this project built for it, with no outside model in it: `src/title-gate/scene.webp` (the piers, walls, road, trees and fog), `src/title-gate/scene-tall.webp` (the middle of the same picture, for phones), `src/title-gate/leaves.webp` (the two leaves, cut out so they can swing) and `src/title-gate/mist.webp`. `blender/build_title_scene.py` models and renders it, taking the folder of textures, an output folder, the width, the samples and the passes (`3200 192 scene,leaves,mist` for the shipped pictures), and `blender/pack_title_scene.sh` crops and packs the renders with `ffmpeg` and `cwebp`. Its surfaces use the `iron`, `lichen_rock` and `dark_cobble` textures listed in this file, all CC0.
+
+## Sluice Yard waterwheel and piston pump
+
+Original build123d and Blender models by The Lost Storm contributors under the [MIT licence](licenses/Sluice-Mill-MIT.txt).
+
+- `public/models/boundaries/mill_drive.glb`
+- `public/models/boundaries/mill_frame.glb`
+- `public/models/boundaries/mill_pinion.glb`
+- `public/models/boundaries/mill_ram.glb`
+- `public/models/boundaries/mill_rod.glb`
+- `public/models/boundaries/mill_wheel.glb`
