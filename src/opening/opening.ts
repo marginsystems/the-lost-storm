@@ -66,7 +66,7 @@ export interface OpeningDeps {
 
 export interface Opening {
   readonly wakeMist: number;
-  update(): void;
+  update(veiled?: boolean): void;
   readBook(item: ItemInstance): boolean;
   rereadCharacter(): void;
 }
@@ -147,7 +147,7 @@ export function createOpening(deps: OpeningDeps): Opening {
       shownMist = 0;
       echo.forget();
     },
-    update(): void {
+    update(veiled: boolean = false): void {
       document.body.dataset['zoneKind'] = world.zone.kind;
       document.body.dataset['voidLight'] = world.zone.void !== null && world.zone.exits.some((exit): boolean => exit.hiddenWhenLocked && allHold(world, exit.requires)) ? 'on' : 'off';
       if (world.shift.x !== shift.x || world.shift.z !== shift.z) {
@@ -193,7 +193,7 @@ export function createOpening(deps: OpeningDeps): Opening {
       }
       noticeBooks();
       pageVoice.update();
-      followWorld(gate, world, reader.isOpen());
+      followWorld(gate, world, reader.isOpen(), veiled);
       echo.update(world);
     },
   };

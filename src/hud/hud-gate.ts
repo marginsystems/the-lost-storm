@@ -25,7 +25,7 @@ export interface HudGateTarget {
 }
 
 export interface HudGate {
-  set(hidden: boolean): void;
+  set(hidden: boolean, veiled?: boolean): void;
   show(view: HudView): void;
   settle(animation: string): void;
   state(): HudGateState;
@@ -156,7 +156,12 @@ export function createHudGate(body: HudGateTarget, hidden: boolean): HudGate {
     show(view: HudView): void {
       write('hudShow', shownData(view).hudShow);
     },
-    set(next: boolean): void {
+    set(next: boolean, veiled: boolean = false): void {
+      if (veiled) {
+        state = next ? 'closed' : 'open';
+        write('hudGate', state);
+        return;
+      }
       const wanted: HudGateState = next ? (state === 'closed' ? 'closed' : 'closing') : state === 'closed' || state === 'closing' ? 'opening' : state;
       if (wanted === state) return;
       state = wanted;
@@ -174,7 +179,7 @@ export function createHudGate(body: HudGateTarget, hidden: boolean): HudGate {
   };
 }
 
-export function followWorld(gate: HudGate, world: World, reading: boolean): void {
-  gate.set(hudHidden(world) || (reading && (gate.state() === 'closed' || gate.state() === 'closing')));
+export function followWorld(gate: HudGate, world: World, reading: boolean, veiled: boolean = false): void {
+  gate.set(hudHidden(world) || (reading && (gate.state() === 'closed' || gate.state() === 'closing')), veiled);
   gate.show(hudView(world));
 }

@@ -6,7 +6,8 @@ import type { Actors } from './render/actors.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { LootView } from './render/loot-view.ts';
 import type { MomentEffects } from './render/moment-effects.ts';
-import { browserPacer, warmupPacer } from './render/paced-work.ts';
+import type { FramePacer } from './render/paced-work.ts';
+import { browserPacer, gpuPaced, heldWhile, warmupPacer } from './render/paced-work.ts';
 import type { Rainfall } from './render/rainfall.ts';
 import type { Stage } from './render/stage.ts';
 import { standLift } from './render/terrain-lift.ts';
@@ -45,8 +46,11 @@ export interface ZoneShowDeps {
 
 export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
   const { world, zones, stage, actors, loot, rain } = deps;
-  return (waitMs: number, paused?: () => boolean): Promise<void> =>
-    warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warmupPacer(browserPacer(), stage.gpu, paused));
+  return (waitMs: number, paused: () => boolean = (): boolean => false): Promise<void> => {
+    const pacer: FramePacer = browserPacer();
+    const late: FramePacer = gpuPaced(heldWhile(pacer, paused), stage.gpu);
+    return warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warmupPacer(pacer, stage.gpu, paused), late);
+  };
 }
 
 export function createZoneShow(deps: ZoneShowDeps): () => Promise<BuiltZone> {

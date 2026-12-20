@@ -115,8 +115,8 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
   const labels: Map<number, LootLabel> = new Map<number, LootLabel>();
   let exits: ExitLabel[] = [];
   let view: ViewSize = { width: root.clientWidth, height: root.clientHeight };
-  new ResizeObserver((): void => {
-    view = { width: root.clientWidth, height: root.clientHeight };
+  new ResizeObserver((entries: ResizeObserverEntry[]): void => {
+    for (const entry of entries) view = entry.contentRect;
   }).observe(root);
   let labelHovered: HoveredLabel | null = null;
   let exitsOf: ZoneDef | null = null;

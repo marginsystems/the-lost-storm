@@ -168,15 +168,25 @@ void test('late pieces that arrive after their wait are still warmed, without ho
   const compiler: Held = ready();
   const clock: ManualTimers = manualTimers();
   const later: Arrival = arrival();
-  const watched: { settled(): boolean } = tracked(warmUpWithin(compiler, scene, new PerspectiveCamera(), [], clock.timers, 1, later.promise, PACER));
+  let turns: number = 0;
+  const background: FramePacer = {
+    now: (): number => PACER.now(),
+    next: (): Promise<void> => {
+      turns += 1;
+      return Promise.resolve();
+    },
+  };
+  const watched: { settled(): boolean } = tracked(warmUpWithin(compiler, scene, new PerspectiveCamera(), [], clock.timers, 1, later.promise, PACER, background));
   await settle();
   clock.fire();
   await settle();
   assert.equal(watched.settled(), true);
   assert.deepEqual(compiler.drawn, [piece]);
+  assert.deepEqual([turns], [0]);
   scene.add(late);
   later.arrive();
   await settle();
+  assert.ok(turns > 0);
   assert.deepEqual(compiler.drawn, [piece, late]);
 });
 

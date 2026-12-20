@@ -402,7 +402,7 @@ export function waitWithin(work: Promise<unknown>, timers: Timers, ms: number): 
   return Promise.race([done(), waited]);
 }
 
-export async function warmUpWithin(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], timers: Timers, ms: number, later: Promise<void> | null = null, pacer: FramePacer = browserPacer()): Promise<void> {
+export async function warmUpWithin(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], timers: Timers, ms: number, later: Promise<void> | null = null, pacer: FramePacer = browserPacer(), latePacer: FramePacer = pacer): Promise<void> {
   const wait: CompileWait = (compiling: Promise<unknown>): Promise<unknown> => within(compiling, timers, WARM_UP.compileWaitMs);
   const warm = (): Promise<void> => warmScene(compiler, scene, camera, standIns, pacer, wait);
   const arrived: Promise<boolean> = later === null ? Promise.resolve(false) : within(later, timers, ms);
@@ -412,7 +412,7 @@ export async function warmUpWithin(compiler: ShaderCompiler, scene: Scene, camer
     await warm();
     return;
   }
-  void Promise.allSettled([later]).then(warm);
+  void Promise.allSettled([later]).then((): Promise<void> => warmScene(compiler, scene, camera, standIns, latePacer, wait));
 }
 
 export async function placedWithin(arrival: Promise<unknown>, placed: Promise<void>, timers: Timers, ms: number): Promise<void> {

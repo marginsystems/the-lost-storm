@@ -139,6 +139,11 @@
   will-change: transform;
 }
 
+.tree-panel:not(.open, .warming) .tree-board-art {
+  content-visibility: hidden;
+  transition: content-visibility 0s var(--spring-smooth-ms) allow-discrete;
+}
+
 .tree-board-art {
   position: absolute;
   left: 0;

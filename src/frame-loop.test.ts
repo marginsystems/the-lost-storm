@@ -118,3 +118,31 @@ void test('re-arming a loop whose frames were lost starts it again, and only one
   await loop.timers.advance(FRAME_LOOP.fallbackMs);
   assert.equal(loop.ran.length, 3);
 });
+
+void test('only the first timer tick in each animation outage requests a deferred draw', async (): Promise<void> => {
+  const frames: ManualFrames = manualFrames();
+  const clock: FakeClock = createFakeClock();
+  const timers: FakeTimers = createFakeTimers(clock);
+  const deferred: boolean[] = [];
+  runFrames(
+    (_now: number, firstFallback: boolean): void => {
+      deferred.push(firstFallback);
+    },
+    (error: unknown): void => assert.fail(String(error)),
+    frames,
+    { timers: timers.timers, now: (): number => clock.now },
+  );
+  frames.run(0);
+  await timers.advance(FRAME_LOOP.fallbackMs);
+  await timers.advance(FRAME_LOOP.fallbackMs);
+  frames.run(clock.now);
+  await timers.advance(FRAME_LOOP.fallbackMs);
+  assert.deepEqual(deferred, [false, true, false, false, true]);
+});
+
+void test('a late animation timestamp cannot move the clock behind a fallback', async (): Promise<void> => {
+  const loop: Rig = rig();
+  await loop.timers.advance(FRAME_LOOP.fallbackMs);
+  loop.frames.run(loop.clock.now - 3);
+  assert.deepEqual(loop.ran, [loop.clock.now, loop.clock.now]);
+});

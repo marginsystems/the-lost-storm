@@ -19,7 +19,9 @@ export interface FrameLoop {
   rearm(): void;
 }
 
-export function runFrames(step: (now: number) => void, fault: (error: unknown) => void, scheduler: FrameScheduler, clock: FrameClock): FrameLoop {
+export function runFrames(step: (now: number, firstFallback: boolean) => void, fault: (error: unknown) => void, scheduler: FrameScheduler, clock: FrameClock): FrameLoop {
+  let last: number = -Infinity;
+  let onTimer: boolean = false;
   let faulted: boolean = false;
   let generation: number = 0;
   let cancelPending: () => void = nothing;
@@ -27,19 +29,22 @@ export function runFrames(step: (now: number) => void, fault: (error: unknown) =
     cancelPending();
     generation += 1;
     const mine: number = generation;
-    const run = (now: number): void => {
+    const run = (now: number, timer: boolean): void => {
       if (mine !== generation) return;
       generation += 1;
       cancelPending();
-      tick(now);
+      const firstFallback: boolean = timer && !onTimer;
+      onTimer = timer;
+      last = Math.max(last, now);
+      tick(last, firstFallback);
     };
-    cancelPending = clock.timers.after(FRAME_LOOP.fallbackMs, (): void => run(clock.now()));
-    scheduler.request(run);
+    cancelPending = clock.timers.after(FRAME_LOOP.fallbackMs, (): void => run(clock.now(), true));
+    scheduler.request((now: number): void => run(now, false));
   };
-  const tick = (now: number): void => {
+  const tick = (now: number, firstFallback: boolean): void => {
     arm();
     try {
-      step(now);
+      step(now, firstFallback);
     } catch (error: unknown) {
       if (faulted) return;
       faulted = true;

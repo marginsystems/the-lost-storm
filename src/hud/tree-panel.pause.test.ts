@@ -23,3 +23,7 @@ void test('no chart rule reaches through :has() into every descendant, which wou
     for (const selector of head.split(',')) assert.ok(!/:has\(.*\)[^,]*\*\s*$/.test(selector.trim()), selector);
   }
 });
+
+void test('the large board skips rendering only when the chart is closed and not warming', (): void => {
+  assert.match(css, /\.tree-panel:not\(\.open, \.warming\) \.tree-board-art \{\s*content-visibility: hidden;/);
+});

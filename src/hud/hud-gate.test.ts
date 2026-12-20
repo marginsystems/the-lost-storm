@@ -238,3 +238,16 @@ void test('a closed gate hides every piece of the bottom row except the hint, so
   assert.ok(css.includes(`body[data-hud-gate='closed'] #hud > .hud-bottom > :not(${keep})`));
   assert.ok(HUD_GATE.keep.includes('hud-hint'));
 });
+
+void test('a covered zone swap settles the HUD without a second reveal over play', (): void => {
+  const target: HudGateTarget = body();
+  const gate: HudGate = createHudGate(target, true);
+  gate.set(false, true);
+  assert.equal(target.dataset['hudGate'], 'open');
+  gate.set(true);
+  assert.equal(gate.state(), 'closing');
+  gate.set(true, true);
+  assert.equal(target.dataset['hudGate'], 'closed');
+  gate.set(false);
+  assert.equal(gate.state(), 'opening');
+});

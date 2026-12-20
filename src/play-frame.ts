@@ -1,8 +1,8 @@
 import { insideAwakeMoment } from '../sim/world/moments.ts';
 import { stepWorld } from '../sim/world/step.ts';
 import type { Command, World, WorldEvent } from '../sim/world/types.ts';
-import type { BreakState, FrameGate } from './frame-gate.ts';
-import { frameGate, stoppedAtBreak } from './frame-gate.ts';
+import type { BreakState, FrameGate, SceneDraw } from './frame-gate.ts';
+import { createSceneDraw, frameGate, stoppedAtBreak } from './frame-gate.ts';
 import type { FramePace } from './frame-pace.ts';
 import { createFramePace } from './frame-pace.ts';
 import type { GameAudio } from './game-audio.ts';
@@ -73,7 +73,7 @@ export interface PlayFrameParts {
 }
 
 export interface PlayFrame {
-  readonly frame: (now: number) => void;
+  readonly frame: (now: number, firstFallback: boolean) => void;
   readonly resume: () => void;
 }
 
@@ -209,7 +209,7 @@ function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   const fxWorld: World = hideout?.fxWorld(world) ?? world;
   scene.actors.sync(stepping ? time.worldDt : 0, world, input.hoveredId, fxWorld);
   loot.sync(world, hideout?.drops());
-  opening.update();
+  opening.update(parts.travel.transition.blocking);
   stage.setOpeningEdgeAntialias(opening.wakeMist);
   extras.journalCount?.update();
   aimCamera(parts, time, happened, fxWorld);
@@ -236,24 +236,27 @@ function updateAround(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, p
   tracker.frame(now, session.inWorld && !parts.replaced() && !transition.blocking && document.visibilityState === 'visible');
 }
 
-function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate): void {
+function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, draw: SceneDraw, firstFallback: boolean): void {
   const { services, session, scene, play, extras, travel, stage, portal } = parts;
   const { renderScale } = scene;
   if (portal.paused() || session.lobby?.render(time.dt) === true || !gate.draw || play.hud.coversScene()) return;
-  extras.perf.beforeRender(time.now);
-  stage.render();
-  extras.perf.afterRender();
+  if (travel.transition.blocking || draw(time.now, time.gpuQueued, firstFallback)) {
+    extras.perf.beforeRender(time.now);
+    stage.render();
+    extras.perf.afterRender();
+  }
   const adaptive: boolean = (services.gameSettings.get().graphics.display?.resolution ?? 'auto') === 'auto';
   const moved: boolean = renderScale.fit(adaptive ? stage.renderer.getPixelRatio() : 1);
   if (!adaptive) return;
   const work = { intervalMs: time.interval, workMs: performance.now() - time.now, gpuQueued: time.gpuQueued };
-  if ((!travel.transition.blocking && renderScale.observe(work)) || moved) stage.setRenderScale(renderScale.scale);
+  if ((!travel.transition.blocking && !firstFallback && renderScale.observe(work)) || moved) stage.setRenderScale(renderScale.scale);
 }
 
 export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
   const { boot, sound, scene, play, travel, stage, events } = parts;
   const { quality } = boot.mobile;
   let last: number = performance.now();
+  const draw: SceneDraw = createSceneDraw();
   const pace: FramePace = createFramePace(quality.tier.frameRate);
   quality.subscribe((tier: QualityTier): void => {
     pace.setRate(tier.frameRate);
@@ -268,7 +271,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
     return { now, seconds, interval, dt, worldDt: dt * events.scale(seconds), gpuQueued: stage.gpuQueued() };
   };
   return {
-    frame(now: number): void {
+    frame(now: number, firstFallback: boolean): void {
       if (!pace.due(now)) return;
       const time: FrameTime = timeAt(now);
       const gate: FrameGate = gateFor(parts, time.gpuQueued);
@@ -283,7 +286,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
       if (presenting) drawWorld(parts, time, happened, gate.step);
       else sound.lifePlayback.stopGate();
       updateAround(parts, time, gate, presenting);
-      renderFrame(parts, time, gate);
+      renderFrame(parts, time, gate, draw, firstFallback);
       parts.saves.frame(time.dt);
     },
     resume(): void {

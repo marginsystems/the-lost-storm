@@ -10,7 +10,7 @@ import type { StallWatch } from './stall-watch.ts';
 
 export interface FrameKeeperDeps {
   readonly hud: HTMLElement;
-  frame(now: number): void;
+  frame(now: number, firstFallback: boolean): void;
   fault(error: unknown): void;
   inPlay(): boolean;
   hidden(): void;
@@ -46,7 +46,7 @@ export function keepFrames(deps: FrameKeeperDeps): FrameKeeper {
       deps.noted(effect);
     },
   });
-  const loop: FrameLoop = runFrames((now: number): void => deps.frame(now), (error: unknown): void => deps.fault(error), createBrowserScheduler(), createBrowserFrameClock());
+  const loop: FrameLoop = runFrames((now: number, firstFallback: boolean): void => deps.frame(now, firstFallback), (error: unknown): void => deps.fault(error), createBrowserScheduler(), createBrowserFrameClock());
   document.addEventListener('visibilitychange', (): void => {
     if (document.hidden) {
       deps.hidden();

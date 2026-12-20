@@ -1,5 +1,7 @@
 export const FRAME_GATE = {
   queuedUnderVeil: 2,
+  queuedInPlay: 5,
+  retryMs: 100,
 } as const;
 
 export interface FrameState {
@@ -31,4 +33,20 @@ export type BreakState = Pick<FrameState, 'playing' | 'blocking' | 'lost' | 'men
 
 export function stoppedAtBreak(state: BreakState): boolean {
   return !state.lost && (!state.playing || state.menuOpen || state.blocking || state.covered);
+}
+
+export type SceneDraw = (now: number, queued: number, firstFallback: boolean) => boolean;
+
+export function createSceneDraw(): SceneDraw {
+  let retryAt: number | null = null;
+  return (now: number, queued: number, firstFallback: boolean): boolean => {
+    if (!firstFallback && queued < FRAME_GATE.queuedInPlay) {
+      retryAt = null;
+      return true;
+    }
+    retryAt ??= now + FRAME_GATE.retryMs;
+    if (now < retryAt) return false;
+    retryAt = now + FRAME_GATE.retryMs;
+    return true;
+  };
 }

@@ -1,6 +1,8 @@
 import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { ItemSlot } from '../../sim/content/types.ts';
 import { slotOf } from '../../sim/items.ts';
+import { partShown } from '../../sim/world/hud.ts';
+import { panelPart } from './hud-gate.ts';
 import type { Command, ItemInstance, WorldEvent } from '../../sim/world/types.ts';
 import { rowPress } from './row-press.ts';
 import { HINT_PANELS, loadHints } from '../../sim/content/hints.ts';
@@ -238,6 +240,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
   });
 
   const toggle = (panel: HudPanel): void => {
+    if (!isLive(panel) && !partShown(api.world, panelPart(panel))) return;
     overlays.send({ type: 'toggle', id: PANEL_OVERLAY[panel] });
   };
   const fromRow = (open: () => void): void => {
