@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
 import { DEFAULT_APPEARANCE } from '../../sim/appearance.ts';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
-import { createMageAppearance, MAGE_HAIR_SHEEN } from './mage-appearance.ts';
+import { createMageAppearance, MAGE_HAIR_SHEEN, MAGE_ROOT_BLEND, MAGE_ROOT_VERTEX } from './mage-appearance.ts';
 
 function hairModel(withHelmMorph: boolean, withCrown: boolean = false): { readonly root: Group; readonly hair: Mesh; readonly crown: Mesh | null } {
   const root: Group = new Group();
@@ -66,6 +66,11 @@ void test('covering Mage hair falls back to hiding hair when MageHairHelm morph 
   assert.equal(hair.visible, false);
   mage.setHairCovered(false);
   assert.equal(hair.visible, true);
+});
+
+void test('Mage fringe and crown blends use ordered smoothstep edges', (): void => {
+  assert.deepEqual(unsafeGlsl(MAGE_ROOT_VERTEX), []);
+  assert.deepEqual(unsafeGlsl(MAGE_ROOT_BLEND), []);
 });
 
 void test('Mage hair sheen GLSL never calls pow on an unclamped negative term', (): void => {

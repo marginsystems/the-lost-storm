@@ -61,22 +61,31 @@ export const MAGE_HAIR_SHEEN: string = [
   '}',
 ].join('\n');
 const ROOT_VARYING: string = 'varying vec3 vHairRest;\nvarying vec3 vCrownNormal;';
-const ROOT_VERTEX: string = [
+export const MAGE_ROOT_VERTEX: string = [
   '#include <begin_vertex>',
   'vHairRest = position;',
   'vec3 crownNormal = vec3(position.x * 10.5, 0.22 + 8.0 * max(0.0, position.y - 1.405), -1.0);',
+  'vec3 scalp = (position - vec3(0.0, 1.416, -0.025)) * vec3(13.5, 10.0, 9.5);',
+  'crownNormal = mix(crownNormal, scalp, smoothstep(-0.090, -0.022, position.z));',
   '#ifdef USE_SKINNING',
   '  crownNormal = mat3(skinMatrix) * crownNormal;',
   '#endif',
   'vCrownNormal = normalMatrix * crownNormal;',
 ].join('\n');
-const ROOT_BLEND: string = [
+export const MAGE_ROOT_BLEND: string = [
   MAP,
   '  float join = 0.0;',
   '#ifdef USE_MAP',
-  '  float rear = smoothstep(0.046, 0.089, -vHairRest.z);',
-  '  join = rear * smoothstep(1.285, 1.37, vHairRest.y) * (1.0 - smoothstep(1.442, 1.515, vHairRest.y));',
+  '  float front = smoothstep(-0.089, -0.025, vHairRest.z);',
+  '  float fringe = smoothstep(0.025, 0.070, vHairRest.z);',
+  '  float rearRoot = smoothstep(1.285, 1.37, vHairRest.y);',
+  '  float sideRoot = smoothstep(1.322, 1.399, vHairRest.y - fringe * 0.022);',
+  '  float top = 1.0 - smoothstep(1.442 + front * 0.039, 1.515, vHairRest.y);',
+  '  join = mix(rearRoot, sideRoot, front) * top;',
   '  float sweep = vHairRest.x * 14.0 + 0.06 * sin(32.0 * vHairRest.y + 12.0 * vHairRest.x);',
+  '  float temple = atan(abs(vHairRest.x) + 0.0001, vHairRest.z + 0.025);',
+  '  float arc = sign(vHairRest.x) * (4.0 - temple * 1.27324);',
+  '  sweep = mix(sweep, arc + fringe * (vHairRest.y - 1.43) * 4.0, front);',
   '  vec2 flow = vec2(0.395 + 0.03 * abs(fract(sweep + 0.26) * 2.0 - 1.0), 0.21 + (1.42 - vHairRest.y) * 0.74);',
   '  vec3 strand = texture2D(map, flow).rgb;',
   '  diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * strand, join);',
@@ -157,9 +166,9 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
         .replace('void main() {', `${SHADER_HEADER}\nvoid main() {`)
         .replace(MAP, body);
       if (isHair) {
-        shader.vertexShader = ROOT_VARYING + '\n' + shader.vertexShader.replace('#include <begin_vertex>', ROOT_VERTEX);
+        shader.vertexShader = ROOT_VARYING + '\n' + shader.vertexShader.replace('#include <begin_vertex>', MAGE_ROOT_VERTEX);
         shader.fragmentShader = ROOT_VARYING + '\n' + shader.fragmentShader
-          .replace(MAP, ROOT_BLEND)
+          .replace(MAP, MAGE_ROOT_BLEND)
           .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifdef USE_MAP\nnormal = normalize(mix(normal, normalize(vCrownNormal), join));\n#endif')
           .replace(LIGHTS_END, MAGE_HAIR_SHEEN);
       }
