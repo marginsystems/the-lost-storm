@@ -16,6 +16,7 @@ import { createKeepsake } from './keepsake.ts';
 import { KEEPSAKE_MODELS } from './keepsake-models.ts';
 import type { FramePacer } from './paced-work.ts';
 import { browserPacer } from './paced-work.ts';
+import { primeReady } from './picture-shaders.ts';
 import { texturesOf, uploadPaced } from './warm-up.ts';
 import { readPixelsLater, straightRows } from './pixel-readback.ts';
 import { encodePng } from './png.ts';
@@ -185,6 +186,12 @@ export function beyond(geometry: BufferGeometry, cut: number): BufferGeometry {
 interface Made {
   readonly materials: Material[];
   readonly geometries: BufferGeometry[];
+}
+
+function discard(made: Made, keepsakes: readonly Keepsake[]): void {
+  for (const material of made.materials) material.dispose();
+  for (const geometry of made.geometries) geometry.dispose();
+  for (const keepsake of keepsakes) keepsake.dispose();
 }
 
 function tinted(source: MeshStandardMaterial, tint: string, made: Made): MeshStandardMaterial {
@@ -359,6 +366,8 @@ export interface Turntable {
 export interface ThumbnailStudio {
   paint(frame: string, pictures: readonly Picture[]): Promise<ItemThumbnails>;
   turntable(rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable | null>;
+  learn(frame: string, picture: Picture): Promise<void>;
+  prime(): number;
   warm(): void;
   dispose(): void;
 }
@@ -540,6 +549,21 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       },
     };
   };
+  const learn = (frame: string, picture: Picture): void => {
+    if (closed) return;
+    const made: Made = { materials: [], geometries: [] };
+    const keepsakes: Keepsake[] = [];
+    const shot: Shot | null = shotFor(frame, picture, made, keepsakes);
+    if (shot !== null) {
+      studio ??= openStudio();
+      const { renderer, scene, camera } = studio;
+      scene.add(shot.posed);
+      renderer.compile(scene, camera);
+      holdPrograms(renderer);
+      shot.posed.removeFromParent();
+    }
+    discard(made, keepsakes);
+  };
   const paint = async (frame: string, pictures: readonly Picture[]): Promise<ItemThumbnails> => {
     const images: Map<string, string> = new Map<string, string>();
     if (closed || pictures.length === 0) return images;
@@ -582,9 +606,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       const url: string | null = pixels === null ? null : await encodePixels(pixels, THUMBNAIL.size, THUMBNAIL.size);
       if (url !== null) images.set(shot.name, url);
     });
-    for (const material of made.materials) material.dispose();
-    for (const geometry of made.geometries) geometry.dispose();
-    for (const keepsake of keepsakes) keepsake.dispose();
+    discard(made, keepsakes);
     return images;
   };
   return {
@@ -593,6 +615,15 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     },
     turntable(rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable | null> {
       return inTurn((): Promise<Turntable | null> => mount(rig, look, colours));
+    },
+    learn(frame: string, picture: Picture): Promise<void> {
+      return inTurn((): Promise<void> => {
+        learn(frame, picture);
+        return Promise.resolve();
+      });
+    },
+    prime(): number {
+      return primeReady(studio?.renderer ?? null);
     },
     warm(): void {
       if (!closed) studio ??= openStudio();

@@ -7,6 +7,7 @@ import type { Hud } from './hud/hud-api.ts';
 import type { Actors } from './render/actors.ts';
 import type { CharacterLibrary, Dresser } from './render/character-library.ts';
 import { loadRemainingCharacters } from './render/character-loader.ts';
+import type { Pictures } from './render/item-pictures-start.ts';
 import type { LootView } from './render/loot-view.ts';
 import type { FramePacer, TurnGate } from './render/paced-work.ts';
 import { browserPacer, gpuPaced, heldWhile } from './render/paced-work.ts';
@@ -24,6 +25,7 @@ export interface TitleWorkDeps {
   readonly stage: Stage;
   readonly actors: Pick<Actors, 'refreshWear'>;
   readonly loot: Pick<LootView, 'standIns' | 'dropStandIns'>;
+  readonly pictures: Pick<Pictures, 'learnDrops'>;
   readonly hud: Pick<Hud, 'warm'>;
   readonly steered: () => boolean;
 }
@@ -52,6 +54,7 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
       await loadRemainingCharacters(deps.loader, deps.content, deps.dresser, deps.library, { timers: createBrowserTimers(), warn: warnInConsole }, deps.gate);
       deps.actors.refreshWear(world);
       await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, pacer))], null, pacer);
+      await deps.pictures.learnDrops(pacer);
     },
     warmHud: (): void => deps.hud.warm(),
   };

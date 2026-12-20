@@ -351,7 +351,7 @@ async function start(): Promise<void> {
     },
   });
   const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, (): boolean => session.lobbySteered);
-  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, hud, steered: (): boolean => session.lobbySteered }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
+  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered: (): boolean => session.lobbySteered }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
   void titleWarm.behind(bootWarm);
   wantCarried();
 

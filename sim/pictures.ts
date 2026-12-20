@@ -53,12 +53,24 @@ export function hasPicture(base: ItemBaseDef | null): boolean {
   return base !== null && pictureSource(base).kind !== 'none';
 }
 
-export function pictureOf(content: Content, item: ItemInstance): Picture | null {
-  const base: ItemBaseDef | null = baseOf(content, item);
-  if (base === null) return null;
+export function pictureOfBase(base: ItemBaseDef): Picture | null {
   const source: PictureSource = pictureSource(base);
   const key: string | null = pictureKey(source);
   return key === null ? null : { key, source };
+}
+
+export function pictureOf(content: Content, item: ItemInstance): Picture | null {
+  const base: ItemBaseDef | null = baseOf(content, item);
+  return base === null ? null : pictureOfBase(base);
+}
+
+export function dropPictures(content: Content): Picture[] {
+  const found: Map<string, Picture> = new Map<string, Picture>();
+  for (const base of content.itemBases.values()) {
+    const picture: Picture | null = base.dropWeight > 0 ? pictureOfBase(base) : null;
+    if (picture !== null) found.set(picture.key, picture);
+  }
+  return [...found.values()];
 }
 
 export function picturesOf(content: Content, items: readonly (ItemInstance | null)[]): Picture[] {
