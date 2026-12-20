@@ -22,6 +22,9 @@ import { browserPacer } from './paced-work.ts';
 import type { FirstDraws } from './picture-first-draw.ts';
 import { createFirstDraws } from './picture-first-draw.ts';
 import { primeReady } from './picture-shaders.ts';
+import type { TextureUploader } from './warm-up.ts';
+import type { TextureStrips } from '../three-kit/strip-upload.ts';
+import { stripUpload } from '../three-kit/strip-upload.ts';
 import { texturesOf, uploadPaced } from './warm-up.ts';
 import type { PictureReader } from './picture-reader.ts';
 import { createPictureReader, snapCanvas } from './picture-reader.ts';
@@ -451,6 +454,18 @@ function studioCamera(): OrthographicCamera {
   return camera;
 }
 
+function studioUploader(renderer: WebGLRenderer): TextureUploader {
+  return {
+    initTexture(texture: Texture): void {
+      renderer.initTexture(texture);
+    },
+    strips(texture: Texture): TextureStrips | null {
+      return stripUpload(renderer, texture);
+    },
+    maxTextureSize: renderer.capabilities.maxTextureSize,
+  };
+}
+
 function openStudio(): Studio {
   const renderer: WebGLRenderer = new WebGLRenderer({ alpha: true, antialias: true });
   const letGo: () => void = GPU.hold((): void => renderer.forceContextLoss());
@@ -557,7 +572,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     const open: Studio = studio;
     await open.renderer.compileAsync(stage, camera).catch((): Object3D => stage);
     holdPrograms(open.renderer);
-    await uploadPaced(open.renderer, texturesOf(stage), open.uploaded, studioPacer(pacer, open.queue), STUDIO_UPLOADS.bytesPerFrame);
+    await uploadPaced(studioUploader(open.renderer), texturesOf(stage), open.uploaded, studioPacer(pacer, open.queue), STUDIO_UPLOADS.bytesPerFrame);
     let gone: boolean = false;
     return {
       draw(angle: number, target: HTMLCanvasElement): boolean {
@@ -612,7 +627,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     holdPrograms(renderer);
     const textures: Texture[] = texturesOf(scene);
     for (const shot of shots) shot.posed.removeFromParent();
-    await uploadPaced(renderer, textures, uploaded, studioPacer(pacer, queue), STUDIO_UPLOADS.bytesPerFrame);
+    await uploadPaced(studioUploader(renderer), textures, uploaded, studioPacer(pacer, queue), STUDIO_UPLOADS.bytesPerFrame);
 
     await oneAtATime(shots, timers, THUMBNAIL.gapMs, async (shot: Shot): Promise<void> => {
       const { posed } = shot;

@@ -24,7 +24,7 @@ async function framesOf(textures: readonly Texture[], bytesPerFrame?: number): P
     },
   };
   const frames: number[] = [];
-  await uploadPaced({ initTexture: (): void => void frames.push(frame) }, textures, new WeakMap<Texture, number>(), pacer, bytesPerFrame);
+  await uploadPaced({ strips: (): null => null, initTexture: (): void => void frames.push(frame) }, textures, new WeakMap<Texture, number>(), pacer, bytesPerFrame);
   return frames;
 }
 

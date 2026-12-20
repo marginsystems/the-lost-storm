@@ -33,6 +33,7 @@ function watched(): Watched {
         drawn.push(...meshes(target));
       },
       initTexture(): void {},
+      strips: (): null => null,
     },
   };
 }

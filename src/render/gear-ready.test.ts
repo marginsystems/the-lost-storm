@@ -160,6 +160,7 @@ void test('both looks of a piece are compiled, the see-through one first, and it
       seen.push(material.transparent);
       return Promise.resolve(target);
     },
+    strips: (): null => null,
     initTexture: (): void => undefined,
   };
   await gearCompiler(renderer, new PerspectiveCamera(), new Scene(), { next: (): Promise<void> => Promise.resolve(), now: (): number => 0 })(root, new Group());

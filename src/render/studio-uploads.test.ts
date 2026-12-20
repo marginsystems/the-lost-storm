@@ -30,6 +30,6 @@ void test('a batch is sent only once the GPU has finished the one before it', as
     return texture;
   });
   const sent: number[] = [];
-  await uploadPaced({ initTexture: (): void => void sent.push(frame) }, textures, new WeakMap<Texture, number>(), studioPacer(pacer, queue), STUDIO_UPLOADS.bytesPerFrame);
+  await uploadPaced({ strips: (): null => null, initTexture: (): void => void sent.push(frame) }, textures, new WeakMap<Texture, number>(), studioPacer(pacer, queue), STUDIO_UPLOADS.bytesPerFrame);
   assert.deepEqual(sent, [0, GPU_FRAMES, GPU_FRAMES * 2]);
 });
