@@ -1,3 +1,4 @@
+import { regionalSocket } from './regional.ts';
 import type { Content } from '../../sim/content/types.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
 import { CHARACTER_KEYS } from '../character-keys.ts';
@@ -93,21 +94,7 @@ function browserFetch(url: string, init: RequestInit): Promise<Response> {
 }
 
 function openBrowserSocket(url: string, handlers: SocketHandlers): LiveSocket {
-  const socket: WebSocket = new WebSocket(url);
-  socket.addEventListener('open', (): void => handlers.open());
-  socket.addEventListener('message', (event: MessageEvent<unknown>): void => handlers.message(event.data));
-  socket.addEventListener('close', (event: CloseEvent): void => handlers.closed(event.code));
-  return {
-    pending: (): number => socket.bufferedAmount,
-    send(text: string): boolean {
-      if (socket.readyState !== WebSocket.OPEN) return false;
-      socket.send(text);
-      return true;
-    },
-    close(): void {
-      socket.close();
-    },
-  };
+  return regionalSocket(new WebSocket(url), handlers, (endpoint: string): WebSocket => new WebSocket(endpoint), (): number => performance.now());
 }
 
 export interface HideoutServer {
