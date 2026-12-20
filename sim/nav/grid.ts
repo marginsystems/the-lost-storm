@@ -7,7 +7,9 @@ import { outlineGap } from './outline.ts';
 import { barrierPiecesWork, sizedProp } from './barrier.ts';
 import { cliffRocksWork } from './cliff-rocks.ts';
 import { standsAt, surfacesMeet } from './terrain.ts';
-import { CORNER_PILLAR_RADIUS, isFloorCell, tileAtCell, wallCorners } from './layout.ts';
+import { CORNER_PILLAR_RADIUS, isFloorCell, wallCorners } from './layout.ts';
+import { tileFacts, tileSteps } from './tile-facts.ts';
+import type { TileFacts } from './tile-facts.ts';
 import { zoneCache, type ZoneCache } from '../zone-cache.ts';
 
 export interface NavGrid {
@@ -157,7 +159,51 @@ function blockerBounds(blocker: Blocker, pad: number, columns: number, rows: num
   return { fromColumn: clampColumn(Math.min(...xs) - reach), toColumn: clampColumn(Math.max(...xs) + reach), fromRow: clampRow(Math.min(...zs) - reach), toRow: clampRow(Math.max(...zs) + reach) };
 }
 
-function* floorWork(zone: ZoneDef, columns: number, rows: number, margin: number, cells: Uint8Array): Generator<void, void> {
+interface FlatAxis {
+  readonly tile: Int32Array;
+  readonly side: Int8Array;
+}
+
+function flatAxis(count: number, size: number, tiles: number, margin: number): FlatAxis {
+  const side: Int8Array = new Int8Array(count * 2);
+  for (let at: number = 0; at < count; at += 1) {
+    const place: number = (at + 0.5) * NAV.cellSize;
+    const local: number = place - Math.floor(place / size) * size;
+    if (local < margin) side[at * 2] = -1;
+    if (size - local < margin) side[at * 2 + 1] = 1;
+  }
+  return { tile: tileSteps(count, NAV.cellSize, 0, size, tiles), side };
+}
+
+function insideFlat(facts: TileFacts, at: number, west: number, east: number, north: number, south: number): boolean {
+  const { floor, stride }: TileFacts = facts;
+  if (floor[at] !== 1) return false;
+  if (west === 0 && east === 0 && north === 0 && south === 0) return true;
+  const up: number = at + north * stride;
+  const down: number = at + south * stride;
+  if (floor[at + west] !== 1 || floor[at + east] !== 1 || floor[up] !== 1 || floor[down] !== 1) return false;
+  return floor[up + west] === 1 && floor[up + east] === 1 && floor[down + west] === 1 && floor[down + east] === 1;
+}
+
+function* flatFloorWork(zone: ZoneDef, facts: TileFacts, columns: number, rows: number, margin: number, cells: Uint8Array): Generator<void, void> {
+  const across: FlatAxis = flatAxis(columns, zone.cellSize, facts.columns, margin);
+  const down: FlatAxis = flatAxis(rows, zone.cellSize, facts.rows, margin);
+  for (let row: number = 0; row < rows; row += 1) {
+    const line: number = (down.tile[row] ?? 0) * facts.stride;
+    const north: number = down.side[row * 2] ?? 0;
+    const south: number = down.side[row * 2 + 1] ?? 0;
+    for (let column: number = 0; column < columns; column += 1) {
+      if (insideFlat(facts, line + (across.tile[column] ?? 0), across.side[column * 2] ?? 0, across.side[column * 2 + 1] ?? 0, north, south)) cells[row * columns + column] = 1;
+    }
+    yield;
+  }
+}
+
+function* floorWork(zone: ZoneDef, facts: TileFacts, columns: number, rows: number, margin: number, cells: Uint8Array): Generator<void, void> {
+  if (zone.terrain === null) {
+    yield* flatFloorWork(zone, facts, columns, rows, margin, cells);
+    return;
+  }
   for (let row: number = 0; row < rows; row += 1) {
     for (let column: number = 0; column < columns; column += 1) cells[row * columns + column] = insideFloor(zone, (column + 0.5) * NAV.cellSize, (row + 0.5) * NAV.cellSize, margin) ? 1 : 0;
     yield;
@@ -186,33 +232,37 @@ function* carveWork(cells: Uint8Array, obstacles: readonly Blocker[], columns: n
   return cells;
 }
 
-function blockedTile(zone: ZoneDef, surfaces: ReadonlyMap<string, SurfaceDef>, x: number, z: number): boolean {
-  const surfaceId: string | undefined = zone.floors[tileAtCell(zone, Math.floor(x / zone.cellSize), Math.floor(z / zone.cellSize))];
-  return surfaceId !== undefined && surfaces.get(surfaceId)?.blocks === true;
-}
-
-function* sealBlockedWork(zone: ZoneDef, surfaces: ReadonlyMap<string, SurfaceDef>, cells: Uint8Array, columns: number, rows: number, agentRadius: number): Work<Uint8Array> {
-  if (![...surfaces.values()].some((surface: SurfaceDef): boolean => surface.blocks)) return cells;
+function* sealBlockedWork(zone: ZoneDef, facts: TileFacts, cells: Uint8Array, columns: number, rows: number, agentRadius: number): Work<Uint8Array> {
+  if (!facts.anyBlocks) return cells;
+  const { blocks, stride }: TileFacts = facts;
+  const steps = (count: number, shift: number, tiles: number): Int32Array => tileSteps(count, NAV.cellSize, shift, zone.cellSize, tiles);
+  const middle: Int32Array = steps(columns, 0, facts.columns);
+  const west: Int32Array = steps(columns, -agentRadius, facts.columns);
+  const east: Int32Array = steps(columns, agentRadius, facts.columns);
+  const centre: Int32Array = steps(rows, 0, facts.rows);
+  const north: Int32Array = steps(rows, -agentRadius, facts.rows);
+  const south: Int32Array = steps(rows, agentRadius, facts.rows);
   for (let row: number = 0; row < rows; row += 1) {
     if ((row + 1) % NAV.sliceRows === 0) yield;
+    const line: number = (centre[row] ?? 0) * stride;
+    const above: number = (north[row] ?? 0) * stride;
+    const below: number = (south[row] ?? 0) * stride;
     for (let column: number = 0; column < columns; column += 1) {
-      const x: number = (column + 0.5) * NAV.cellSize;
-      const z: number = (row + 0.5) * NAV.cellSize;
-      const near: boolean = blockedTile(zone, surfaces, x, z) || blockedTile(zone, surfaces, x - agentRadius, z) || blockedTile(zone, surfaces, x + agentRadius, z) || blockedTile(zone, surfaces, x, z - agentRadius) || blockedTile(zone, surfaces, x, z + agentRadius);
-      if (near) cells[row * columns + column] = 0;
+      const at: number = middle[column] ?? 0;
+      if (blocks[line + at] === 1 || blocks[line + (west[column] ?? 0)] === 1 || blocks[line + (east[column] ?? 0)] === 1 || blocks[above + at] === 1 || blocks[below + at] === 1) cells[row * columns + column] = 0;
     }
   }
   return cells;
 }
 
-function* paceOfWork(zone: ZoneDef, surfaces: ReadonlyMap<string, SurfaceDef>, columns: number, rows: number): Work<Float32Array> {
+function* paceOfWork(zone: ZoneDef, facts: TileFacts, columns: number, rows: number): Work<Float32Array> {
   const pace: Float32Array = new Float32Array(columns * rows);
+  const across: Int32Array = tileSteps(columns, NAV.cellSize, 0, zone.cellSize, facts.columns);
+  const down: Int32Array = tileSteps(rows, NAV.cellSize, 0, zone.cellSize, facts.rows);
   for (let row: number = 0; row < rows; row += 1) {
     if ((row + 1) % (NAV.sliceRows * 4) === 0) yield;
-    for (let column: number = 0; column < columns; column += 1) {
-      const surfaceId: string | undefined = zone.floors[tileAtCell(zone, Math.floor(((column + 0.5) * NAV.cellSize) / zone.cellSize), Math.floor(((row + 0.5) * NAV.cellSize) / zone.cellSize))];
-      pace[row * columns + column] = surfaceId === undefined ? 1 : (surfaces.get(surfaceId)?.pace ?? 1);
-    }
+    const line: number = (down[row] ?? 0) * facts.stride;
+    for (let column: number = 0; column < columns; column += 1) pace[row * columns + column] = facts.pace[line + (across[column] ?? 0)] ?? 1;
   }
   return pace;
 }
@@ -279,21 +329,23 @@ function* freshNavGridWork(zone: ZoneDef, props: ReadonlyMap<string, PropDef>, s
   const rows: number = Math.ceil((zone.tiles.length * zone.cellSize) / NAV.cellSize);
   const obstacles: Blocker[] = yield* blockersWork(zone, props);
   const wall: number = zone.walls?.halfThickness ?? 0;
+  const facts: TileFacts = tileFacts(zone, surfaces);
+  yield;
   const open: Uint8Array = new Uint8Array(columns * rows);
-  yield* floorWork(zone, columns, rows, wall, open);
+  yield* floorWork(zone, facts, columns, rows, wall, open);
   yield* carveWork(open, obstacles, columns, rows, 0);
   const solid: Uint8Array = yield* invertedWork(open, columns, rows);
   const floor: Uint8Array = new Uint8Array(columns * rows);
-  yield* floorWork(zone, columns, rows, wall + agentRadius, floor);
+  yield* floorWork(zone, facts, columns, rows, wall + agentRadius, floor);
   const carved: Uint8Array = yield* carveWork(floor.slice(), obstacles, columns, rows, agentRadius);
-  const walkable: Uint8Array = yield* sealBlockedWork(zone, surfaces, carved, columns, rows, agentRadius);
-  const ground: Uint8Array = yield* sealBlockedWork(zone, surfaces, floor, columns, rows, agentRadius);
+  const walkable: Uint8Array = yield* sealBlockedWork(zone, facts, carved, columns, rows, agentRadius);
+  const ground: Uint8Array = yield* sealBlockedWork(zone, facts, floor, columns, rows, agentRadius);
   const drifts: DriftCells[] = [];
   for (const drift of zone.drifts) {
     drifts.push(yield* driftCellsWork(zone, drift, walkable, ground, columns, rows));
     yield;
   }
-  const pace: Float32Array = yield* paceOfWork(zone, surfaces, columns, rows);
+  const pace: Float32Array = yield* paceOfWork(zone, facts, columns, rows);
   const near: Map<number, number[]> = yield* nearBodiesWork(obstacles, agentRadius, columns, rows);
   return { cellSize: NAV.cellSize, columns, rows, walkable, solid, pace, drifts, ground, bodies: obstacles, near, radius: agentRadius, routed: false };
 }
