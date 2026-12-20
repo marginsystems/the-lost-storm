@@ -1,3 +1,4 @@
+import { FORGE_ROCKS } from './forge-bank.ts';
 import { crusherSite, CRUSHER_MODELS, CRUSHER_SURFACES } from './crusher-site.ts';
 import { FORGE_MODELS, FORGE_SURFACES, forgeSite, WIND_MODELS, WIND_SURFACES, windSite } from './wind-site.ts';
 import { MILL_MODELS, MILL_SURFACES, millSite } from './mill-site.ts';
@@ -39,7 +40,13 @@ export function zoneModels(content: Content, zone: ZoneDef): Set<string> {
     for (const model of kit.courses) models.add(model);
   }
   if (!STONE_ONLY && crusherSite(content, zone)) for (const model of CRUSHER_MODELS) models.add(model);
-  if (!STONE_ONLY && forgeSite(content, zone)) for (const model of FORGE_MODELS) models.add(model);
+  if (!STONE_ONLY && forgeSite(content, zone)) {
+    for (const model of FORGE_MODELS) models.add(model);
+    for (const id of FORGE_ROCKS) {
+      const prop = content.props.get(id);
+      if (prop) models.add(prop.model);
+    }
+  }
   if (!STONE_ONLY && windSite(content, zone)) for (const model of WIND_MODELS) models.add(model);
   return models;
 }

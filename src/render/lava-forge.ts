@@ -1,3 +1,4 @@
+import { forgeBank } from './forge-bank.ts';
 import { forgeFire } from './forge-fire.ts';
 import { Vector3, Color, Group, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -13,7 +14,7 @@ import { dressedProp, propDressing } from './surfaces.ts';
 import { forgeSparks } from './forge-sparks.ts';
 
 const GEAR = { teeth: 40, pinion: 20, sector: 10, pitch: 0.03, period: 3.6, fall: 0.41, rebound: 0.056, settle: 0.17 } as const;
-const SITE = { rise: 0.47, scale: 0.86, center: -1.15, y: 4.35, rear: -1.61, front: -1.2, ram: 0.63, near: 27, cutoff: 46 } as const;
+const SITE = { rise: 0.3, scale: 0.86, center: -1.15, y: 4.35, rear: -1.61, front: -1.2, ram: 0.63, near: 27, cutoff: 46 } as const;
 const HEAT = {
   billet: 0xff600c,
   hearth: 0xff3206,
@@ -22,11 +23,14 @@ const HEAT = {
   glow: 0.43,
   flash: 12,
   decay: 14,
-  light: 3.2,
-  range: 6,
+  light: 5.8,
+  range: 7.5,
   lampY: 1.94,
-  lampZ: -0.36,
+  lampZ: 0.72,
   furnaceX: 2.85,
+  bankX: -2.65,
+  bankZ: 1.65,
+  bankLight: 4.2,
 } as const;
 const LIFT = (GEAR.period * 2 * GEAR.sector) / GEAR.teeth;
 const HIT = LIFT + GEAR.fall;
@@ -122,6 +126,14 @@ export async function buildForge(loader: GLTFLoader, content: Content, zone: Zon
     distance: 4,
     decay: 2,
   });
+  lamps.push({
+    point: root.position.clone().add(new Vector3(HEAT.bankX, HEAT.lampY, HEAT.bankZ).multiplyScalar(SITE.scale)),
+    color: new Color(HEAT.orange),
+    intensity: HEAT.bankLight,
+    distance: HEAT.range,
+    decay: 2,
+  });
+  const bank = await forgeBank(loader, content, zone, root);
   const sparks = forgeSparks(root);
   const fire = forgeFire(root);
   const events: ForgeEvent[] = [];
@@ -158,6 +170,7 @@ export async function buildForge(loader: GLTFLoader, content: Content, zone: Zon
     },
     dispose(): void {
       sparks.dispose();
+      for (const mesh of bank) mesh.dispose();
       fire.dispose();
       for (const mat of owned) mat.dispose();
     },
