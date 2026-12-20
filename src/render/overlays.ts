@@ -1,11 +1,8 @@
-import type { ExitLabel, HoveredLabel, LeavingLabel, LootLabel, NpcLabel, PendingTag } from './overlay-labels.ts';
+import type { HoveredLabel, LeavingLabel, NpcLabel, PendingTag } from './overlay-labels.ts';
 import { Vector2 } from 'three';
 import { shownTitle } from '../hud/npc-title.ts';
 import { anyUpgradeReady } from '../../sim/world/flask-tiers.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
-import { itemName, rarityOf } from '../../sim/items.ts';
-import { exitAllowed } from '../../sim/world/exits.ts';
-import { stationAt } from '../../sim/world/trade.ts';
 import { questPins } from '../../sim/world/quest-pins.ts';
 import type { TargetSource } from '../../sim/world/objective.ts';
 import { LIVE_TARGETS } from '../../sim/world/objective.ts';
@@ -14,12 +11,9 @@ import { createTargetBar, type TargetBar } from '../hud/target-bar.ts';
 import { createHealthBars, type HealthBars } from './health-bars.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import { floorUp } from './terrain-lift.ts';
-import { type LootTip, type TipCheck, createLootTip } from './loot-tip.ts';
-import { anchorInView, type EdgeStack, type EdgeTag, heldReach, type ItemPoint, keepApart, keepTagInView, LABEL_EDGE, placeTag, squaredDistance, stackAtEdges, type TagPlace, type ViewSize } from './label-edge.ts';
+import { anchorInView, type EdgeStack, type EdgeTag, heldReach, keepApart, keepTagInView, LABEL_EDGE, placeTag, stackAtEdges, type TagPlace, type ViewSize } from './label-edge.ts';
 import { headTagRect, markEdge, plateSize, showHeadTag } from './head-tag.ts';
-import { type Folding, type LabelSpot, type RankedBox, type ScreenRect, foldPiles, settleLabels } from './label-stack.ts';
-import { matchLoot } from '../../sim/loot-filter.ts';
-import { lootShown, pilesFold } from './loot-shown.ts';
+import type { ScreenRect } from './label-stack.ts';
 import { type ItemNames, createItemNames, ITEM_NAMES, sessionFlag, watchItemNames } from './item-names.ts';
 import { type LabelGlide, createGlide, glideToward } from './label-glide.ts';
 import type { TagSize, TagSizes } from './tag-sizes.ts';
@@ -30,40 +24,19 @@ import type { WorldTag } from './world-tag.ts';
 import type { Callout } from '../shade/company-voice.ts';
 import { createCompany, type Company } from '../shade/company.ts';
 import { createFloatingNumbers, type FloatingNumbers } from './floating-numbers.ts';
-import { placeKey, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
-import { isWayHome, portalEndHere } from '../../sim/world/portal.ts';
-import { PLACE_LABEL } from './place-label.ts';
-import type { PortalEnd } from '../../sim/world/portal-types.ts';
-import { townZone } from '../../sim/world/zones.ts';
+import { createExitLabels, EXIT_LABELS, type ExitLabels } from './exit-labels.ts';
+import { createLootLabels, type LootLabels } from './loot-labels.ts';
 import type { NumberKind } from './number-crowd.ts';
-import { key, t } from '../../sim/text/translate.ts';
 
 export const OVERLAYS = {
-  pinGlyph: '!',
+  pinGlyph: EXIT_LABELS.pinGlyph,
   chestHeight: 1.6,
   goldHeight: 1.2,
-  labelLift: 1.35,
-  findLift: 3.15,
-  labelExit: 0.52,
-  labelNear: 9,
-  labelGap: 3,
-  pileKeep: 3,
-  pileReach: 36,
-  labelHeight: 24,
-  labelWidth: 90,
-  labelShownRank: 1,
-  arrowFloor: 0.001,
-  arrowGap: 1,
   numberHeight: 0.75,
-  exitLift: 2.6,
   npcLeave: 0.52,
   staticHudBlockers: ['.hud-bottom', '.hud-volume-wrap', '.hud-globe-group', '.hud-xp', '.tc-btn', '.tc-stick', '.tc-menu', '.minimap-corner', '.hud-quests'],
   combatHudBlockers: ['.hud-target.visible', '.hud-boss.visible', '.hud-hint.visible', '.tc-stick.intro:not(.on) .tc-stick-hint', '.hud > .hud-banners'],
   hudReadSeconds: 0.25,
-  waypointId: PLACE_LABEL.waypointId,
-  portalId: PLACE_LABEL.portalId,
-  station: { prefix: 'station:', lift: 1.65 },
-  waypointName: key('Waypoint'),
 } as const;
 
 export interface OverlayHooks {
@@ -92,46 +65,18 @@ export interface Overlays {
   labelHover(): number | null;
 }
 
-function foldLabel(label: LootLabel, folded: boolean, more: number): void {
-  if (folded !== label.folded) {
-    label.folded = folded;
-    label.element.classList.toggle('folded', folded);
-  }
-  if (more === label.more) return;
-  label.more = more;
-  if (more > 0) label.inner.dataset['more'] = String(more);
-  else delete label.inner.dataset['more'];
-}
-
-function wayHomeHere(world: World): PortalEnd | null {
-  const end: PortalEnd | null = portalEndHere(world);
-  return isWayHome(end) ? end : null;
-}
-
 export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: OverlayHooks, targets: TargetSource = LIVE_TARGETS, callout?: Callout): Overlays {
   let staticHudRects: ScreenRect[] = [];
   let hudRects: ScreenRect[] = [];
   let sinceHudRead: number = Infinity;
-  const labels: Map<number, LootLabel> = new Map<number, LootLabel>();
-  let exits: ExitLabel[] = [];
   let view: ViewSize = { width: root.clientWidth, height: root.clientHeight };
   new ResizeObserver((entries: ResizeObserverEntry[]): void => {
     for (const entry of entries) view = entry.contentRect;
   }).observe(root);
   let labelHovered: HoveredLabel | null = null;
-  let exitsOf: ZoneDef | null = null;
-  let aimed: string | null = null;
-  let aimedItem: number | null = null;
   let people: NpcLabel[] = [];
   let peopleOf: readonly NpcState[] | null = null;
   let peopleZone: ZoneDef | null = null;
-  let seenZone: ZoneDef | null = null;
-  let tipZone: ZoneDef | null = null;
-  const pointer: Vector2 = new Vector2(-1, -1);
-  window.addEventListener('pointermove', (event: PointerEvent): void => {
-    pointer.set(event.clientX, event.clientY);
-  });
-  const tip: LootTip = createLootTip((): void => hooks.onLootLeave());
   let leaving: LeavingLabel[] = [];
   const point: Vector2 = new Vector2();
   const anchor: Vector2 = new Vector2();
@@ -148,11 +93,6 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
   const pending: PendingTag[] = [];
   const pinnedExits: Set<string> = new Set<string>();
   const pinnedNpcs: Set<number> = new Set<number>();
-  const onGround: Set<GroundItem> = new Set<GroundItem>();
-  const boxes: RankedBox[] = [];
-  const settled: RankedBox[] = [];
-  const items: Map<number, ItemPoint> = new Map<number, ItemPoint>();
-  const moved: Set<number> = new Set<number>();
   const reaches: WeakMap<HTMLElement, number> = new WeakMap<HTMLElement, number>();
   const settleTag = (element: HTMLElement, glide: LabelGlide, stack: LabelGlide, dt: number, shown: boolean): void => {
     const bound: TagBound | null = shown ? keepClear(element) : null;
@@ -196,122 +136,14 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     root.append(layer);
   }
   const itemNames: ItemNames = createItemNames((): readonly string[] => hooks.nameKeys(), sessionFlag(ITEM_NAMES.sessionKey));
+  const lootLabels: LootLabels = createLootLabels(labelLayer, camera, hooks, itemNames, tagSizes);
+  const exitLabels: ExitLabels = createExitLabels(labelLayer, hooks);
   watchItemNames(itemNames, window);
   const healthBars: HealthBars = createHealthBars(root, camera);
   const panelCover: PanelCover = createPanelCover(root);
   const targetBar: TargetBar = createTargetBar(root);
   const company: Company = createCompany(labelLayer, callout);
   const floating: FloatingNumbers = createFloatingNumbers(numberLayer, camera);
-
-  const labelFor = (world: World, ground: GroundItem): void => {
-    if (ground.content.kind !== 'item' || labels.has(ground.id)) return;
-    const element: HTMLDivElement = document.createElement('div');
-    element.className = ground.find === null ? 'loot-label' : 'loot-label find';
-    const inner: HTMLSpanElement = document.createElement('span');
-    const arrow: HTMLElement = document.createElement('i');
-    arrow.className = 'loot-arrow';
-    inner.textContent = ground.find === null ? itemName(world.content, ground.content.item) : hooks.findLabel;
-    if (ground.find === null) inner.style.color = rarityOf(world.content, ground.content.item).color;
-    element.append(inner, arrow);
-    element.addEventListener('pointerdown', (event: PointerEvent): void => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.button === 0) hooks.onPickup(ground.id);
-    });
-    const item: ItemInstance = ground.content.item;
-    element.addEventListener('pointerenter', (event: PointerEvent): void => {
-      const label: LootLabel | undefined = labels.get(ground.id);
-      pointer.set(event.clientX, event.clientY);
-      tipZone = seenZone;
-      tip.enter(ground.id, label === undefined || label.leaving >= 0, (): void => hooks.onLootEnter(item, event.clientX, event.clientY));
-    });
-    element.addEventListener('pointermove', (event: PointerEvent): void => {
-      if (tip.owner() === ground.id) hooks.onLootMove(event.clientX, event.clientY);
-    });
-    element.addEventListener('pointerleave', (): void => {
-      tip.leave(ground.id);
-    });
-    labelLayer.append(element);
-    const rank: number = world.content.rarities.findIndex((rarity): boolean => rarity.id === item.rarity);
-    labels.set(ground.id, { element, inner, ground, folded: false, more: 0, leaving: -1, rank, width: OVERLAYS.labelWidth, height: OVERLAYS.labelHeight, shown: true });
-  };
-
-  const showExits = (world: World): void => {
-    for (const label of exits) label.element.remove();
-    exitsOf = world.zone;
-    aimed = null;
-    const lifts: Map<string, number> = new Map<string, number>();
-    for (const marked of zonePlaces(world.content, world.zone)) if (marked.kind.label > 0) lifts.set(placeKey(marked.ref), marked.kind.label);
-    exits = world.zone.exits.map((exit): ExitLabel => {
-      const element: HTMLDivElement = document.createElement('div');
-      element.className = world.zone.kind === 'void' ? 'exit-label distant' : 'exit-label';
-      const inner: HTMLSpanElement = document.createElement('span');
-      inner.textContent = exit.label ?? world.content.zones.get(exit.to)?.name ?? exit.to;
-      const pin: HTMLElement = document.createElement('i');
-      pin.textContent = OVERLAYS.pinGlyph;
-      inner.append(pin);
-      element.append(inner);
-      element.addEventListener('pointerdown', (event: PointerEvent): void => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (event.button === 0) hooks.onTravel(exit.id);
-      });
-      labelLayer.append(element);
-      return { element, id: exit.id, x: exit.x, z: exit.z, open: (current: World): boolean => exitAllowed(current, exit), secret: exit.hiddenWhenLocked, lift: lifts.get(placeKey({ type: 'exit', exit: exit.id })) ?? OVERLAYS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false };
-    });
-    world.zone.props.forEach((placed, index: number): void => {
-      const name: string | null = world.content.props.get(placed.prop)?.label ?? null;
-      if (name === null) return;
-      const element: HTMLDivElement = document.createElement('div');
-      element.className = 'exit-label station';
-      const inner: HTMLSpanElement = document.createElement('span');
-      inner.textContent = name;
-      element.append(inner);
-      element.addEventListener('pointerdown', (event: PointerEvent): void => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (event.button === 0) hooks.onUse(index);
-      });
-      labelLayer.append(element);
-      exits.push({ element, id: `${OVERLAYS.station.prefix}${index}`, x: placed.x, z: placed.z, open: (current: World): boolean => stationAt(current, index) !== null, secret: true, lift: placed.y + OVERLAYS.station.lift, glide: createGlide(), stack: createGlide(), pinned: false });
-    });
-    const waypoint = world.zone.waypoint;
-    if (waypoint === null) return;
-    const element: HTMLDivElement = document.createElement('div');
-    element.className = 'exit-label waypoint';
-    const inner: HTMLSpanElement = document.createElement('span');
-    inner.textContent = t(OVERLAYS.waypointName);
-    element.append(inner);
-    element.addEventListener('pointerdown', (event: PointerEvent): void => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.button === 0) hooks.onWaypoint();
-    });
-    labelLayer.append(element);
-    exits.push({ element, id: OVERLAYS.waypointId, x: waypoint.x, z: waypoint.z, open: (current: World): boolean => current.player.waypoints.includes(current.zone.id), secret: false, lift: lifts.get(placeKey({ type: 'waypoint' })) ?? OVERLAYS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false });
-  };
-
-  const labelWayHome = (world: World): void => {
-    const end: PortalEnd | null = wayHomeHere(world);
-    if (end === null || exits.some((label: ExitLabel): boolean => label.id === OVERLAYS.portalId && label.x === end.pos.x && label.z === end.pos.z)) return;
-    const at: { readonly x: number; readonly z: number } = { x: end.pos.x, z: end.pos.z };
-    const element: HTMLDivElement = document.createElement('div');
-    element.className = 'exit-label way-home secret';
-    const inner: HTMLSpanElement = document.createElement('span');
-    inner.textContent = townZone(world.content).name;
-    element.append(inner);
-    element.addEventListener('pointerdown', (event: PointerEvent): void => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.button === 0) hooks.onPortal();
-    });
-    labelLayer.append(element);
-    const open = (current: World): boolean => {
-      const here: PortalEnd | null = wayHomeHere(current);
-      return here !== null && here.pos.x === at.x && here.pos.z === at.z;
-    };
-    exits.push({ element, id: OVERLAYS.portalId, x: at.x, z: at.z, open, secret: true, lift: wayHomePlace(world.content, end.pos)?.kind.label ?? OVERLAYS.exitLift, glide: createGlide(), stack: createGlide(), pinned: false });
-  };
 
   const showPeople = (world: World): void => {
     const sameZone: boolean = peopleZone === world.zone;
@@ -369,14 +201,10 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
   return {
     itemNames,
     aimItem(groundId: number | null): void {
-      if (groundId === aimedItem) return;
-      aimedItem = groundId;
-      for (const [id, label] of labels) label.element.classList.toggle('aimed', id === groundId);
+      lootLabels.aim(groundId);
     },
     aimExit(exit: string | null): void {
-      if (exit === aimed) return;
-      aimed = exit;
-      for (const label of exits) label.element.classList.toggle('aimed', label.id === exit);
+      exitLabels.aim(exit);
     },
     handle(events: readonly WorldEvent[], world: World): void {
       company.hear(events, world);
@@ -396,18 +224,14 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
             break;
           }
           case 'drop':
-            labelFor(world, event.ground);
+            lootLabels.add(world, event.ground);
             break;
           case 'chest_opened':
           case 'cache_opened':
             if (event.gold > 0) floating.show({ amount: event.gold, kind: 'gold', key: null, x: event.pos.x, y: OVERLAYS.chestHeight, z: event.pos.z });
             break;
           case 'pickup': {
-            const label: LootLabel | undefined = labels.get(event.ground.id);
-            if (label !== undefined) {
-              label.leaving = OVERLAYS.labelExit;
-              label.element.classList.add('taken');
-            }
+            lootLabels.take(event.ground.id);
             if (event.ground.content.kind === 'gold') floating.show({ amount: event.ground.content.amount, kind: 'gold', key: null, x: event.ground.pos.x, y: OVERLAYS.goldHeight, z: event.ground.pos.z });
             break;
           }
@@ -513,7 +337,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       sinceHudRead = 0;
     },
     update(dt: number, world: World, hoveredId: number | null, tags: readonly WorldTag[] = [], extraGround: readonly GroundItem[] = []): void {
-      if (exitsOf !== world.zone) showExits(world);
+      exitLabels.sync(world);
       tagRects.length = 0;
       for (const rect of hudRects) tagRects.push(rect);
       pinnedExits.clear();
@@ -533,8 +357,8 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
         place(tag.element, point);
         showHeadTag(tag.element, { x: point.x, y: point.y, front }, tag.shown, view, tagSizes, tagRects);
       }
-      labelWayHome(world);
-      for (const label of exits) {
+      exitLabels.addWayHome(world);
+      for (const label of exitLabels.list()) {
         const pinned: boolean = pinnedExits.has(label.id);
         if (pinned !== label.pinned) {
           label.pinned = pinned;
@@ -585,88 +409,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       healthBars.update(dt, world, (actorId: number): number => hooks.heightOf(actorId));
       targetBar.update(dt, world, hoveredId);
 
-      seenZone = world.zone;
-      const grounds: readonly GroundItem[] = extraGround.length === 0 ? world.ground : [...world.ground, ...extraGround];
-      onGround.clear();
-      for (const ground of grounds) onGround.add(ground);
-      tip.check((id: number): TipCheck => {
-        const label: LootLabel | undefined = labels.get(id);
-        const under: Element | null = document.elementFromPoint(pointer.x, pointer.y);
-        return {
-          present: label !== undefined && onGround.has(label.ground),
-          leaving: label === undefined || label.leaving >= 0,
-          sameZone: tipZone === world.zone,
-          underPointer: label !== undefined && under !== null && label.element.contains(under),
-        };
-      });
-      for (const ground of grounds) labelFor(world, ground);
-      boxes.length = 0;
-      settled.length = 0;
-      items.clear();
-      moved.clear();
-      const all: boolean = itemNames.shown();
-      const pickingId: number | null = world.player.intent.type === 'pickup' ? world.player.intent.groundId : null;
-      for (const [id, label] of labels) {
-        if (label.leaving >= 0) {
-          label.leaving -= dt;
-          if (label.leaving <= 0) {
-            label.element.remove();
-            labels.delete(id);
-            continue;
-          }
-        } else if (!onGround.has(label.ground)) {
-          label.leaving = OVERLAYS.labelExit;
-          label.element.classList.add('taken');
-        }
-        const near: boolean = squaredDistance(label.ground.pos.x - world.player.pos.x, label.ground.pos.z - world.player.pos.z) <= OVERLAYS.labelNear * OVERLAYS.labelNear;
-        camera.project(label.ground.pos.x, floorUp(label.ground.pos.x, label.ground.find === null ? OVERLAYS.labelLift : OVERLAYS.findLift, label.ground.pos.z), label.ground.pos.z, point);
-        const match = label.ground.find === null && label.ground.content.kind === 'item' ? matchLoot(world.content, world.lootFilter, label.ground.content.item) : 'essential';
-        const wanted: boolean = match === 'wanted';
-        label.element.classList.toggle('wanted', wanted);
-        const shown: boolean = wanted || (match !== 'hidden' && lootShown({ all, near, find: label.ground.find !== null, rank: label.rank, shownRank: OVERLAYS.labelShownRank, inView: anchorInView(point.x, point.y, view) }));
-        if (shown !== label.shown) {
-          label.shown = shown;
-          label.element.classList.toggle('dim', !shown);
-        }
-        const inner: Element | null = label.element.firstElementChild;
-        const size: TagSize | null = inner instanceof HTMLElement ? tagSizes.size(inner) : null;
-        if (size !== null && size.width > 0) {
-          label.width = size.width;
-          label.height = size.height;
-        }
-        if (shown) {
-          const first: TagPlace = placeTag(point.x, point.y, label.width, label.height, view, staticHudRects);
-          items.set(id, { x: point.x, y: point.y });
-          if (first.away) moved.add(id);
-          const box: RankedBox = { id, x: first.x, y: first.y, width: label.width, height: label.height, rank: label.rank };
-          boxes.push(box);
-          if (label.leaving < 0 && !wanted) settled.push(box);
-        } else {
-          label.element.classList.remove('picking');
-          place(label.element, point);
-        }
-      }
-      const folding: Folding = foldPiles(pilesFold(all) ? settled : [], OVERLAYS.pileReach, OVERLAYS.pileKeep);
-      for (const [id, label] of labels) foldLabel(label, folding.folded.has(id), folding.more.get(id) ?? 0);
-      const spots: Map<number, LabelSpot> = settleLabels(boxes.filter((box: RankedBox): boolean => !folding.folded.has(box.id)), OVERLAYS.labelGap, view, staticHudRects);
-      for (const box of boxes) {
-        const label: LootLabel | undefined = labels.get(box.id);
-        const item: ItemPoint | undefined = items.get(box.id);
-        if (label === undefined || item === undefined) continue;
-        label.element.classList.toggle('picking', box.id === pickingId && label.leaving < 0);
-        const target: LabelSpot = spots.get(box.id) ?? box;
-        point.set(target.x, target.y);
-        place(label.element, point);
-        const spot: TagPlace = { x: point.x, y: point.y, away: Math.abs(target.x - box.x) > LABEL_EDGE.awayDistance || target.y - box.y > LABEL_EDGE.awayDistance, turn: Math.atan2(item.y - (point.y - box.height / 2), item.x - point.x) };
-        const away: boolean = spot.away || moved.has(box.id);
-        label.element.classList.toggle('away', away);
-        if (away) {
-          const reach: number = Math.min(box.width / 2 / Math.max(OVERLAYS.arrowFloor, Math.abs(Math.cos(spot.turn))), box.height / 2 / Math.max(OVERLAYS.arrowFloor, Math.abs(Math.sin(spot.turn))));
-          label.element.style.setProperty('--tag-turn', `${spot.turn.toFixed(3)}rad`);
-          label.element.style.setProperty('--tag-reach', `${(reach + OVERLAYS.arrowGap).toFixed(1)}px`);
-          label.element.style.setProperty('--tag-mid', `${(-box.height / 2).toFixed(1)}px`);
-        }
-      }
+      lootLabels.update(dt, world, extraGround, view, staticHudRects);
       panelCover.cover();
     },
   };

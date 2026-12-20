@@ -11,13 +11,7 @@ const CLOSES: RegExp = /^\}[;)]*$/;
 
 const STILL_LONG: readonly string[] = [
   'src/backend/remote.ts:createRemoteBackend',
-  'src/input.ts:createInput',
-  'src/render/actor-view.ts:createActorView',
   'src/render/actors.ts:createActors',
-  'src/render/character-loader.ts:instantiateRig',
-  'src/render/effects.ts:createEffects',
-  'src/render/overlays.ts:createOverlays',
-  'src/render/zone-view.ts:buildZoneView',
 ];
 
 interface LongFunction {

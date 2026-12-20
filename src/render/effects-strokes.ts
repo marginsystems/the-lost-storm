@@ -1,0 +1,100 @@
+import { Color } from 'three';
+import { DEGREES_TO_RADIANS, facingOf } from '../../sim/math.ts';
+import { glow, slashMesh } from './effect-shapes.ts';
+import type { AddTransient } from './effects-transients.ts';
+import type { GroundLight } from './ground-light.ts';
+import { createGroundLight, flare, GROUND_LIGHT, held, spread } from './ground-light.ts';
+import { floorUp } from './terrain-lift.ts';
+
+export const STROKES = {
+  slashTime: 0.2,
+  slashHeight: 1.15,
+  slashTilt: 0.22,
+  slashGlow: 0.8,
+  ringGlow: 0.9,
+  ringFill: 0.18,
+  ringWidth: 0.16,
+  ringMinWidth: 0.25,
+  ringWobble: 0.08,
+  markGlow: 0.55,
+  markFill: 0.6,
+  markWidth: 0.35,
+  markerSize: 0.75,
+  markerFill: 0.3,
+  markerWidth: 0.22,
+  markerClose: 0.55,
+  markerGlow: 0.8,
+  markerTime: 0.4,
+} as const;
+
+const MOVE_MARK: Color = new Color(0xb9c6d6);
+const ATTACK_MARK: Color = new Color(0xd9705a);
+
+export interface Strokes {
+  readonly slash: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean) => void;
+  readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
+  readonly mark: (x: number, z: number, radius: number, color: Color, duration: number) => void;
+  readonly clickMarker: (x: number, z: number, hostile: boolean) => void;
+}
+
+function easeOut(t: number): number {
+  return 1 - (1 - t) * (1 - t) * (1 - t);
+}
+
+export function createStrokes(add: AddTransient): Strokes {
+  return {
+    slash: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean): void => {
+      const { mesh, progress, opacity } = slashMesh(arcDegrees * DEGREES_TO_RADIANS, reach, glow(color, STROKES.slashGlow));
+      mesh.position.set(x, floorUp(x, STROKES.slashHeight, z), z);
+      mesh.rotation.set(0, facingOf(direction), mirrored ? -STROKES.slashTilt : STROKES.slashTilt, 'YXZ');
+      mesh.scale.x = mirrored ? -1 : 1;
+      add(
+        mesh,
+        STROKES.slashTime,
+        (t: number): void => {
+          progress.value = easeOut(t);
+          opacity.value = 1 - t * t * t;
+        },
+        null,
+      );
+    },
+    ring: (x: number, z: number, radius: number, color: Color, duration: number): void => {
+      const wave: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: STROKES.ringFill, band: 1, width: Math.max(STROKES.ringMinWidth, radius * STROKES.ringWidth), wobble: radius * STROKES.ringWobble });
+      wave.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + 0.04, z), z);
+      add(
+        wave.mesh,
+        duration,
+        (t: number): void => {
+          wave.front(spread(t));
+          wave.pose(STROKES.ringGlow * flare(t), t * duration);
+        },
+        null,
+      );
+    },
+    mark: (x: number, z: number, radius: number, color: Color, duration: number): void => {
+      const spot: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: STROKES.markFill, band: 1, width: radius * STROKES.markWidth, wobble: radius * STROKES.ringWobble });
+      spot.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + 0.03, z), z);
+      add(
+        spot.mesh,
+        duration,
+        (t: number): void => {
+          spot.pose(STROKES.markGlow * held(t), t * duration);
+        },
+        null,
+      );
+    },
+    clickMarker: (x: number, z: number, hostile: boolean): void => {
+      const marker: GroundLight = createGroundLight(hostile ? ATTACK_MARK : MOVE_MARK, { kind: 'round', radius: STROKES.markerSize, inner: 0, arc: Math.PI * 2 }, { fill: STROKES.markerFill, band: 1, width: STROKES.markerSize * STROKES.markerWidth, wobble: STROKES.markerSize * STROKES.ringWobble });
+      marker.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + 0.05, z), z);
+      add(
+        marker.mesh,
+        STROKES.markerTime,
+        (t: number): void => {
+          marker.front(1 - STROKES.markerClose * spread(t));
+          marker.pose(STROKES.markerGlow * flare(t), t * STROKES.markerTime);
+        },
+        null,
+      );
+    },
+  };
+}

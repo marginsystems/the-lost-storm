@@ -468,6 +468,7 @@ void test('the game shows no native control or pop-up from the browser or the sy
 
 const FLOOR_PLACED: readonly string[] = [
   'src/render/effects.ts',
+  'src/render/effects-strokes.ts',
   'src/render/storm-effects.ts',
   'src/render/effect-kit.ts',
   'src/render/ability-cues.ts',
@@ -477,6 +478,7 @@ const FLOOR_PLACED: readonly string[] = [
   'src/render/ward-view.ts',
   'src/render/dash-trail.ts',
   'src/render/overlays.ts',
+  'src/render/loot-labels.ts',
   'src/render/health-bars.ts',
   'src/render/projectile-views.ts',
   'src/render/torch-flames.ts',

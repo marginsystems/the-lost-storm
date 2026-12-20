@@ -1,0 +1,207 @@
+import { Vector2 } from 'three';
+import type { ZoneDef } from '../../sim/content/types.ts';
+import { itemName, rarityOf } from '../../sim/items.ts';
+import { matchLoot } from '../../sim/loot-filter.ts';
+import type { GroundItem, ItemInstance, World } from '../../sim/world/types.ts';
+import type { IsoCamera } from './iso-camera.ts';
+import type { ItemNames } from './item-names.ts';
+import { anchorInView, type ItemPoint, LABEL_EDGE, placeTag, squaredDistance, type TagPlace, type ViewSize } from './label-edge.ts';
+import { type Folding, type LabelSpot, type RankedBox, type ScreenRect, foldPiles, settleLabels } from './label-stack.ts';
+import { type LootTip, type TipCheck, createLootTip } from './loot-tip.ts';
+import { lootShown, pilesFold } from './loot-shown.ts';
+import type { LootLabel } from './overlay-labels.ts';
+import { place } from './overlay-place.ts';
+import { floorUp } from './terrain-lift.ts';
+import type { TagSize, TagSizes } from './tag-sizes.ts';
+
+export const LOOT_LABELS = {
+  labelLift: 1.35,
+  findLift: 3.15,
+  labelExit: 0.52,
+  labelNear: 9,
+  labelGap: 3,
+  pileKeep: 3,
+  pileReach: 36,
+  labelHeight: 24,
+  labelWidth: 90,
+  labelShownRank: 1,
+  arrowFloor: 0.001,
+  arrowGap: 1,
+} as const;
+
+export interface LootLabelHooks {
+  readonly findLabel: string;
+  onPickup(groundId: number): void;
+  onLootEnter(item: ItemInstance, x: number, y: number): void;
+  onLootMove(x: number, y: number): void;
+  onLootLeave(): void;
+}
+
+export interface LootLabels {
+  add(world: World, ground: GroundItem): void;
+  aim(groundId: number | null): void;
+  take(groundId: number): void;
+  update(dt: number, world: World, extraGround: readonly GroundItem[], view: ViewSize, staticHudRects: readonly ScreenRect[]): void;
+}
+
+function foldLabel(label: LootLabel, folded: boolean, more: number): void {
+  if (folded !== label.folded) {
+    label.folded = folded;
+    label.element.classList.toggle('folded', folded);
+  }
+  if (more === label.more) return;
+  label.more = more;
+  if (more > 0) label.inner.dataset['more'] = String(more);
+  else delete label.inner.dataset['more'];
+}
+
+export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: LootLabelHooks, itemNames: ItemNames, tagSizes: TagSizes<HTMLElement>): LootLabels {
+  const labels: Map<number, LootLabel> = new Map<number, LootLabel>();
+  let aimedItem: number | null = null;
+  let seenZone: ZoneDef | null = null;
+  let tipZone: ZoneDef | null = null;
+  const pointer: Vector2 = new Vector2(-1, -1);
+  window.addEventListener('pointermove', (event: PointerEvent): void => {
+    pointer.set(event.clientX, event.clientY);
+  });
+  const tip: LootTip = createLootTip((): void => hooks.onLootLeave());
+  const point: Vector2 = new Vector2();
+  const onGround: Set<GroundItem> = new Set<GroundItem>();
+  const boxes: RankedBox[] = [];
+  const settled: RankedBox[] = [];
+  const items: Map<number, ItemPoint> = new Map<number, ItemPoint>();
+  const moved: Set<number> = new Set<number>();
+
+  const labelFor = (world: World, ground: GroundItem): void => {
+    if (ground.content.kind !== 'item' || labels.has(ground.id)) return;
+    const element: HTMLDivElement = document.createElement('div');
+    element.className = ground.find === null ? 'loot-label' : 'loot-label find';
+    const inner: HTMLSpanElement = document.createElement('span');
+    const arrow: HTMLElement = document.createElement('i');
+    arrow.className = 'loot-arrow';
+    inner.textContent = ground.find === null ? itemName(world.content, ground.content.item) : hooks.findLabel;
+    if (ground.find === null) inner.style.color = rarityOf(world.content, ground.content.item).color;
+    element.append(inner, arrow);
+    element.addEventListener('pointerdown', (event: PointerEvent): void => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.button === 0) hooks.onPickup(ground.id);
+    });
+    const item: ItemInstance = ground.content.item;
+    element.addEventListener('pointerenter', (event: PointerEvent): void => {
+      const label: LootLabel | undefined = labels.get(ground.id);
+      pointer.set(event.clientX, event.clientY);
+      tipZone = seenZone;
+      tip.enter(ground.id, label === undefined || label.leaving >= 0, (): void => hooks.onLootEnter(item, event.clientX, event.clientY));
+    });
+    element.addEventListener('pointermove', (event: PointerEvent): void => {
+      if (tip.owner() === ground.id) hooks.onLootMove(event.clientX, event.clientY);
+    });
+    element.addEventListener('pointerleave', (): void => {
+      tip.leave(ground.id);
+    });
+    layer.append(element);
+    const rank: number = world.content.rarities.findIndex((rarity): boolean => rarity.id === item.rarity);
+    labels.set(ground.id, { element, inner, ground, folded: false, more: 0, leaving: -1, rank, width: LOOT_LABELS.labelWidth, height: LOOT_LABELS.labelHeight, shown: true });
+  };
+
+  return {
+    add: labelFor,
+    aim(groundId: number | null): void {
+      if (groundId === aimedItem) return;
+      aimedItem = groundId;
+      for (const [id, label] of labels) label.element.classList.toggle('aimed', id === groundId);
+    },
+    take(groundId: number): void {
+      const label: LootLabel | undefined = labels.get(groundId);
+      if (label !== undefined) {
+        label.leaving = LOOT_LABELS.labelExit;
+        label.element.classList.add('taken');
+      }
+    },
+    update(dt: number, world: World, extraGround: readonly GroundItem[], view: ViewSize, staticHudRects: readonly ScreenRect[]): void {
+      seenZone = world.zone;
+      const grounds: readonly GroundItem[] = extraGround.length === 0 ? world.ground : [...world.ground, ...extraGround];
+      onGround.clear();
+      for (const ground of grounds) onGround.add(ground);
+      tip.check((id: number): TipCheck => {
+        const label: LootLabel | undefined = labels.get(id);
+        const under: Element | null = document.elementFromPoint(pointer.x, pointer.y);
+        return {
+          present: label !== undefined && onGround.has(label.ground),
+          leaving: label === undefined || label.leaving >= 0,
+          sameZone: tipZone === world.zone,
+          underPointer: label !== undefined && under !== null && label.element.contains(under),
+        };
+      });
+      for (const ground of grounds) labelFor(world, ground);
+      boxes.length = 0;
+      settled.length = 0;
+      items.clear();
+      moved.clear();
+      const all: boolean = itemNames.shown();
+      const pickingId: number | null = world.player.intent.type === 'pickup' ? world.player.intent.groundId : null;
+      for (const [id, label] of labels) {
+        if (label.leaving >= 0) {
+          label.leaving -= dt;
+          if (label.leaving <= 0) {
+            label.element.remove();
+            labels.delete(id);
+            continue;
+          }
+        } else if (!onGround.has(label.ground)) {
+          label.leaving = LOOT_LABELS.labelExit;
+          label.element.classList.add('taken');
+        }
+        const near: boolean = squaredDistance(label.ground.pos.x - world.player.pos.x, label.ground.pos.z - world.player.pos.z) <= LOOT_LABELS.labelNear * LOOT_LABELS.labelNear;
+        camera.project(label.ground.pos.x, floorUp(label.ground.pos.x, label.ground.find === null ? LOOT_LABELS.labelLift : LOOT_LABELS.findLift, label.ground.pos.z), label.ground.pos.z, point);
+        const match = label.ground.find === null && label.ground.content.kind === 'item' ? matchLoot(world.content, world.lootFilter, label.ground.content.item) : 'essential';
+        const wanted: boolean = match === 'wanted';
+        label.element.classList.toggle('wanted', wanted);
+        const shown: boolean = wanted || (match !== 'hidden' && lootShown({ all, near, find: label.ground.find !== null, rank: label.rank, shownRank: LOOT_LABELS.labelShownRank, inView: anchorInView(point.x, point.y, view) }));
+        if (shown !== label.shown) {
+          label.shown = shown;
+          label.element.classList.toggle('dim', !shown);
+        }
+        const inner: Element | null = label.element.firstElementChild;
+        const size: TagSize | null = inner instanceof HTMLElement ? tagSizes.size(inner) : null;
+        if (size !== null && size.width > 0) {
+          label.width = size.width;
+          label.height = size.height;
+        }
+        if (shown) {
+          const first: TagPlace = placeTag(point.x, point.y, label.width, label.height, view, staticHudRects);
+          items.set(id, { x: point.x, y: point.y });
+          if (first.away) moved.add(id);
+          const box: RankedBox = { id, x: first.x, y: first.y, width: label.width, height: label.height, rank: label.rank };
+          boxes.push(box);
+          if (label.leaving < 0 && !wanted) settled.push(box);
+        } else {
+          label.element.classList.remove('picking');
+          place(label.element, point);
+        }
+      }
+      const folding: Folding = foldPiles(pilesFold(all) ? settled : [], LOOT_LABELS.pileReach, LOOT_LABELS.pileKeep);
+      for (const [id, label] of labels) foldLabel(label, folding.folded.has(id), folding.more.get(id) ?? 0);
+      const spots: Map<number, LabelSpot> = settleLabels(boxes.filter((box: RankedBox): boolean => !folding.folded.has(box.id)), LOOT_LABELS.labelGap, view, staticHudRects);
+      for (const box of boxes) {
+        const label: LootLabel | undefined = labels.get(box.id);
+        const item: ItemPoint | undefined = items.get(box.id);
+        if (label === undefined || item === undefined) continue;
+        label.element.classList.toggle('picking', box.id === pickingId && label.leaving < 0);
+        const target: LabelSpot = spots.get(box.id) ?? box;
+        point.set(target.x, target.y);
+        place(label.element, point);
+        const spot: TagPlace = { x: point.x, y: point.y, away: Math.abs(target.x - box.x) > LABEL_EDGE.awayDistance || target.y - box.y > LABEL_EDGE.awayDistance, turn: Math.atan2(item.y - (point.y - box.height / 2), item.x - point.x) };
+        const away: boolean = spot.away || moved.has(box.id);
+        label.element.classList.toggle('away', away);
+        if (away) {
+          const reach: number = Math.min(box.width / 2 / Math.max(LOOT_LABELS.arrowFloor, Math.abs(Math.cos(spot.turn))), box.height / 2 / Math.max(LOOT_LABELS.arrowFloor, Math.abs(Math.sin(spot.turn))));
+          label.element.style.setProperty('--tag-turn', `${spot.turn.toFixed(3)}rad`);
+          label.element.style.setProperty('--tag-reach', `${(reach + LOOT_LABELS.arrowGap).toFixed(1)}px`);
+          label.element.style.setProperty('--tag-mid', `${(-box.height / 2).toFixed(1)}px`);
+        }
+      }
+    },
+  };
+}

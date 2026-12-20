@@ -1,30 +1,31 @@
 import type { KeyMoveHintState, KeyMoveHintStep } from './key-move-hint.ts';
 import { NO_KEY_MOVE_HINT, noteGroundClick } from './key-move-hint.ts';
-import { heightAt, terrainMap } from '../sim/nav/terrain.ts';
+import { terrainMap } from '../sim/nav/terrain.ts';
 import type { Box3 as Box3Type } from 'three';
-import { Box3, Vector2 } from 'three';
+import { Vector2 } from 'three';
 import type { Vector3 } from 'three';
 import type { ZoneExit, ZoneWaypoint } from '../sim/content/types.ts';
 import type { Vec2 } from '../sim/math.ts';
-import { exitShown, exitUnder } from '../sim/world/exits.ts';
 import type { PlaceRef } from '../sim/content/markers.ts';
-import { aimedItem } from '../sim/world/finds.ts';
 import { readyToRepeat } from '../sim/world/skills.ts';
-import { stationNear } from '../sim/world/trade.ts';
-import { chestNear, chestSpot } from '../sim/world/moment-chest.ts';
+import { chestSpot } from '../sim/world/moment-chest.ts';
 import type { Station } from '../sim/world/trade.ts';
-import { cacheNear } from '../sim/world/caches.ts';
 import type { Cache } from '../sim/world/caches.ts';
 import type { Command, GroundItem, MomentState, MonsterState, NpcState, PlayerState, World } from '../sim/world/types.ts';
-import { waypointAt } from '../sim/world/waypoints.ts';
-import { isWayHome, portalEndHere, portalNear } from '../sim/world/portal.ts';
+import { isWayHome } from '../sim/world/portal.ts';
 import type { PortalEnd } from '../sim/world/portal-types.ts';
 import type { ClickFacts, ClickResolution, InputReading, PersonPick, PressLatch } from './click-reading.ts';
 import { describeInput, latchOf, resolveClick } from './click-reading.ts';
 import type { Hud } from './hud/hud-api.ts';
-import type { PickCandidate, ScreenRect } from './pick.ts';
-import { PICK, pickActor } from './pick.ts';
+import type { PickCandidate } from './pick.ts';
+import { pickActor } from './pick.ts';
 import { exitPress } from './exit-press.ts';
+import type { BindingTracker, MouseButton } from './input-bindings.ts';
+import { createBindingTracker, MOUSE_BUTTONS } from './input-bindings.ts';
+import type { ActorCandidates } from './input-candidates.ts';
+import { createActorCandidates } from './input-candidates.ts';
+import type { GroundTargets } from './input-targets.ts';
+import { createGroundTargets } from './input-targets.ts';
 import type { ItemPress } from './item-press.ts';
 import { itemPress } from './item-press.ts';
 import type { KeyWalk, MoveKeys } from './move-keys.ts';
@@ -46,10 +47,7 @@ export const INPUT = {
   toggleStartWindow: 0.5,
   leftBinding: 'mouse_left',
   rightBinding: 'mouse_right',
-  mouseButtons: [
-    { binding: 'mouse_left', name: 'left', button: 0, bit: 1 },
-    { binding: 'mouse_right', name: 'right', button: 2, bit: 2 },
-  ],
+  mouseButtons: MOUSE_BUTTONS,
   closeKey: 'Escape',
   advanceKeys: ['Space', 'Enter'],
   halfTurnDegrees: 180,
@@ -96,22 +94,10 @@ export interface Input {
   readonly reading: InputReading;
 }
 
-export interface MouseButton {
-  readonly binding: string;
-  readonly name: string;
-  readonly button: number;
-  readonly bit: number;
-}
-
 export interface ToggledSkill {
   readonly slot: number;
   started: boolean;
   waited: number;
-}
-
-export interface PointerReport {
-  readonly button: number;
-  readonly buttons: number;
 }
 
 export interface InputSurface {
@@ -131,11 +117,7 @@ export type InputHud = Pick<Hud, 'isPointerOverUi' | 'closePanels' | 'togglePane
 
 export function createInput(canvas: InputSurface, windowEvents: KeySource, world: World, camera: InputCamera, hud: InputHud, settings: SettingsStore, hooks: InputHooks): Input {
   const pointer: Vector2 = new Vector2(0, 0);
-  const box: Box3 = new Box3();
-  const corner: Vector2 = new Vector2();
-  const held: Set<string> = new Set<string>();
-  const pressed: string[] = [];
-  const lifted: string[] = [];
+  const bindings: BindingTracker = createBindingTracker();
   let hoveredId: number | null = null;
   let pointerInside: boolean = false;
   let mouse: boolean = false;
@@ -158,16 +140,10 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
   const yaw: number = (CAMERA.yawDegrees * Math.PI) / INPUT.halfTurnDegrees;
   const keyWalk: KeyWalk = createKeyWalk(yaw);
   let touching: boolean = false;
-  const down = (action: ActionId): boolean => settings.keys().bindingsOf(action).some((binding: string): boolean => held.has(binding));
+  const down = (action: ActionId): boolean => settings.keys().bindingsOf(action).some((binding: string): boolean => bindings.isHeld(binding));
   const canvasRect: SurfaceRect = surfaceRect(canvas);
 
   const slotFor = (binding: string): number => world.player.bar.findIndex((_entry, slot: number): boolean => settings.keys().bindingsOf(slotAction(slot)).includes(binding));
-
-  const press = (binding: string): void => {
-    if (held.has(binding)) return;
-    held.add(binding);
-    pressed.push(binding);
-  };
 
   const trackPoint = (clientX: number, clientY: number): void => {
     const rect: DOMRect = canvasRect.read();
@@ -177,29 +153,12 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
     trackPoint(event.clientX, event.clientY);
   };
 
-  const lift = (binding: string): void => {
-    if (!held.delete(binding)) return;
-    lifted.push(binding);
-  };
-  const liftMouse = (): void => {
-    for (const mouseButton of INPUT.mouseButtons) lift(mouseButton.binding);
-  };
-  const follow = (event: PointerReport): void => {
-    for (const mouseButton of INPUT.mouseButtons) {
-      if (!buttonDown(event.buttons, mouseButton)) lift(mouseButton.binding);
-      else if (event.button === mouseButton.button) {
-        held.add(mouseButton.binding);
-        pressed.push(mouseButton.binding);
-      }
-    }
-  };
-
   canvas.addEventListener('pointerdown', (event: PointerEvent): void => {
     track(event);
     shift = event.shiftKey;
     pointerInside = true;
     touching = event.pointerType === 'touch';
-    follow(event);
+    bindings.follow(event);
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove', (event: PointerEvent): void => {
@@ -208,7 +167,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
     touching = event.pointerType === 'touch';
     shift = event.shiftKey;
     pointerInside = true;
-    follow(event);
+    bindings.follow(event);
   });
   canvas.addEventListener('pointerenter', (): void => {
     canvasRect.stale();
@@ -219,9 +178,9 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
   canvas.addEventListener('pointerleave', (): void => {
     pointerInside = false;
   });
-  canvas.addEventListener('pointerup', follow);
-  canvas.addEventListener('pointercancel', liftMouse);
-  canvas.addEventListener('lostpointercapture', liftMouse);
+  canvas.addEventListener('pointerup', bindings.follow);
+  canvas.addEventListener('pointercancel', bindings.liftMouse);
+  canvas.addEventListener('lostpointercapture', bindings.liftMouse);
   windowEvents.addEventListener('contextmenu', blockNativeMenu);
   canvas.addEventListener(
     'wheel',
@@ -249,70 +208,42 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       event.preventDefault();
       settings.setShowFps(!settings.get().graphics.showFps);
     }
-    else press(event.code);
+    else bindings.press(event.code);
   });
   windowEvents.addEventListener('keyup', (event: KeyboardEvent): void => {
     shift = event.shiftKey;
-    lift(event.code);
+    bindings.lift(event.code);
   });
   const releaseAll = (): void => {
-    for (const binding of held) lifted.push(binding);
-    held.clear();
+    bindings.releaseAll();
     shift = false;
     dropToggle = true;
   };
-  const releaseKeys = (): void => {
-    for (const binding of held) if (!INPUT.mouseButtons.some((mouseButton: MouseButton): boolean => mouseButton.binding === binding)) lift(binding);
-  };
   windowEvents.addEventListener('focusin', (event: FocusEvent): void => {
-    if (isTextField(event.target)) releaseKeys();
+    if (isTextField(event.target)) bindings.releaseKeys();
   });
   windowEvents.addEventListener('blur', releaseAll);
   windowEvents.addEventListener('visibilitychange', releaseAll);
 
-  const screenRect = (id: number): ScreenRect | null => {
-    if (!hooks.boundsOf(id, box)) return null;
-    let minX: number = Infinity;
-    let minY: number = Infinity;
-    let maxX: number = -Infinity;
-    let maxY: number = -Infinity;
-    for (const x of [box.min.x, box.max.x]) {
-      for (const y of [box.min.y, box.max.y]) {
-        for (const z of [box.min.z, box.max.z]) {
-          if (!camera.project(x, y, z, corner)) continue;
-          minX = Math.min(minX, corner.x);
-          minY = Math.min(minY, corner.y);
-          maxX = Math.max(maxX, corner.x);
-          maxY = Math.max(maxY, corner.y);
-        }
-      }
-    }
-    return minX > maxX ? null : { minX, minY, maxX, maxY };
-  };
-
-  const candidateFor = (kind: PickCandidate['kind'], id: number, x: number, z: number, hit: Vector3 | null): PickCandidate => {
-    const body: ScreenRect | null = screenRect(id);
-    const onFloor: boolean = hit !== null && Math.abs(hit.y - heightAt(world.zone, x, z)) <= PICK.floorRise;
-    return { id, kind, body, footGap: hit !== null && onFloor ? Math.hypot(hit.x - x, hit.z - z) : Infinity, depth: body === null ? 0 : -body.maxY };
-  };
+  const actorCandidates: ActorCandidates = createActorCandidates(world, camera, (actorId: number, out: Box3Type): boolean => hooks.boundsOf(actorId, out));
 
   const pickActors = (hit: Vector3 | null): PickCandidate | null => {
     const labelId: number | null = hooks.labelHover();
     if (hud.isPointerOverUi()) return null;
     if (!pointerInside) {
       const labelled: NpcState | undefined = world.npcs.find((npc: NpcState): boolean => npc.id === labelId);
-      return labelled === undefined ? null : candidateFor('npc', labelled.id, labelled.pos.x, labelled.pos.z, null);
+      return labelled === undefined ? null : actorCandidates.candidateFor('npc', labelled.id, labelled.pos.x, labelled.pos.z, null);
     }
     const rect: DOMRect = canvasRect.read();
     const point = { x: ((pointer.x + 1) / 2) * rect.width, y: ((1 - pointer.y) / 2) * rect.height };
     const candidates: PickCandidate[] = [];
     for (const monster of world.monsters) {
-      if (monster.alive) candidates.push(candidateFor('monster', monster.id, monster.pos.x, monster.pos.z, hit));
+      if (monster.alive) candidates.push(actorCandidates.candidateFor('monster', monster.id, monster.pos.x, monster.pos.z, hit));
     }
     for (const hero of world.heroes) {
-      if (hero.alive && hero.party !== world.player.party) candidates.push(candidateFor('monster', hero.id, hero.pos.x, hero.pos.z, hit));
+      if (hero.alive && hero.party !== world.player.party) candidates.push(actorCandidates.candidateFor('monster', hero.id, hero.pos.x, hero.pos.z, hit));
     }
-    for (const npc of world.npcs) candidates.push(candidateFor('npc', npc.id, npc.pos.x, npc.pos.z, hit));
+    for (const npc of world.npcs) candidates.push(actorCandidates.candidateFor('npc', npc.id, npc.pos.x, npc.pos.z, hit));
     return pickActor(candidates, point, null);
   };
 
@@ -322,48 +253,9 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
     return hooks.playerAt(((pointer.x + 1) / 2) * rect.width, ((1 - pointer.y) / 2) * rect.height);
   };
 
-  const exitAt = (ground: Vec2 | null): ZoneExit | null => {
-    if (ground === null || !pointerInside || hud.isPointerOverUi()) return null;
-    return exitUnder(world, ground);
-  };
+  const targets: GroundTargets = createGroundTargets(world, pointer, hooks, (): boolean => !pointerInside || hud.isPointerOverUi());
 
-  const placeHere = (): PlaceRef | null => (pointerInside && !hud.isPointerOverUi() ? hooks.placeAt(pointer) : null);
-
-  const placedExit = (place: PlaceRef | null): ZoneExit | null => {
-    if (place === null || place.type !== 'exit') return null;
-    return world.zone.exits.find((exit: ZoneExit): boolean => exit.id === place.exit && exitShown(world, exit)) ?? null;
-  };
-
-  const itemAt = (ground: Vec2 | null): GroundItem | null => {
-    if (ground === null || !pointerInside || hud.isPointerOverUi()) return null;
-    return aimedItem(world, ground, hooks.extraGround?.());
-  };
-
-  const onWaypointMark = (ground: Vec2 | null): boolean => {
-    const waypoint = world.zone.waypoint;
-    if (ground === null || waypoint === null || !pointerInside || hud.isPointerOverUi()) return false;
-    return waypointAt(world, ground);
-  };
-
-  const chestAt = (ground: Vec2 | null): MomentState | null => {
-    if (ground === null || !pointerInside || hud.isPointerOverUi()) return null;
-    return chestNear(world, ground);
-  };
-
-  const portalAt = (ground: Vec2 | null, place: PlaceRef | null): PortalEnd | null => {
-    if (!pointerInside || hud.isPointerOverUi()) return null;
-    if (place?.type === 'portal') return portalEndHere(world);
-    const near: PortalEnd | null = ground === null ? null : portalNear(world, ground);
-    if (near !== null) return near;
-    return hooks.portalUnder?.(pointer) === true ? portalEndHere(world) : null;
-  };
-
-  const stationAt = (ground: Vec2 | null): Station | Cache | null => {
-    if (ground === null || !pointerInside || hud.isPointerOverUi()) return null;
-    return stationNear(world, ground) ?? cacheNear(world, ground);
-  };
-
-  const reading = (): InputReading => ({ click: lastClick, held: INPUT.mouseButtons.filter((mouseButton: MouseButton): boolean => held.has(mouseButton.binding)).map((mouseButton: MouseButton): string => mouseButton.name), inside: pointerInside, overUi, toggled: toggled === null ? null : (world.player.skills[toggled.slot]?.name ?? null), movement: settings.get().movement === 'keys' && !touching ? 'keys' : 'click' });
+  const reading = (): InputReading => ({ click: lastClick, held: INPUT.mouseButtons.filter((mouseButton: MouseButton): boolean => bindings.isHeld(mouseButton.binding)).map((mouseButton: MouseButton): string => mouseButton.name), inside: pointerInside, overUi, toggled: toggled === null ? null : (world.player.skills[toggled.slot]?.name ?? null), movement: settings.get().movement === 'keys' && !touching ? 'keys' : 'click' });
   hud.readInput((): string => describeInput(reading()) + (hooks.network?.() ?? ''));
 
   return {
@@ -382,22 +274,21 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       pointerInside = true;
       tapping = true;
       shift = false;
-      pressed.push(INPUT.leftBinding);
-      lifted.push(INPUT.leftBinding);
+      bindings.tap(INPUT.leftBinding);
     },
     holdAt(clientX: number, clientY: number): void {
       trackPoint(clientX, clientY);
       touching = true;
       pointerInside = true;
       shift = false;
-      press(INPUT.leftBinding);
+      bindings.press(INPUT.leftBinding);
     },
     moveHold(clientX: number, clientY: number): void {
       trackPoint(clientX, clientY);
     },
     releaseHold(): void {
-      lift(INPUT.leftBinding);
-      if (pressed.includes(INPUT.leftBinding)) tapping = true;
+      bindings.lift(INPUT.leftBinding);
+      if (bindings.wasPressed(INPUT.leftBinding)) tapping = true;
       else pointerInside = false;
     },
     collect(dt: number): Command[] {
@@ -410,7 +301,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       };
       if (world.zone.id !== enteredZone) {
         enteredZone = world.zone.id;
-        liftMouse();
+        bindings.liftMouse();
         endToggle();
         pressedExit = null;
         pressedItem = false;
@@ -427,14 +318,14 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       hooks.hoverPlayer(other);
       const ground: Vec2 | null = groundHit === null ? null : { x: groundHit.x, z: groundHit.z };
       look = mouse && pointerInside ? ground : null;
-      const item: GroundItem | null = target === null && person === null && other === null ? itemAt(ground) : null;
+      const item: GroundItem | null = target === null && person === null && other === null ? targets.itemAt(ground) : null;
       hooks.aimItem(item?.id ?? null);
-      const place: PlaceRef | null = target === null && person === null && other === null && item === null ? placeHere() : null;
-      const exit: ZoneExit | null = target === null && person === null && other === null && item === null ? (placedExit(place) ?? exitAt(ground)) : null;
-      const chest: MomentState | null = target === null && person === null && item === null && exit === null ? chestAt(ground) : null;
-      const station: Station | Cache | null = target === null && person === null && item === null && exit === null && chest === null ? stationAt(ground) : null;
-      const portal: PortalEnd | null = target === null && person === null && item === null && exit === null && chest === null && station === null ? portalAt(ground, place) : null;
-      const marked: boolean = target === null && person === null && item === null && exit === null && chest === null && station === null && portal === null && (place?.type === 'waypoint' || onWaypointMark(ground));
+      const place: PlaceRef | null = target === null && person === null && other === null && item === null ? targets.placeHere() : null;
+      const exit: ZoneExit | null = target === null && person === null && other === null && item === null ? (targets.placedExit(place) ?? targets.exitAt(ground)) : null;
+      const chest: MomentState | null = target === null && person === null && item === null && exit === null ? targets.chestAt(ground) : null;
+      const station: Station | Cache | null = target === null && person === null && item === null && exit === null && chest === null ? targets.stationAt(ground) : null;
+      const portal: PortalEnd | null = target === null && person === null && item === null && exit === null && chest === null && station === null ? targets.portalAt(ground, place) : null;
+      const marked: boolean = target === null && person === null && item === null && exit === null && chest === null && station === null && portal === null && (place?.type === 'waypoint' || targets.onWaypointMark(ground));
       hooks.aimPlace(exit !== null ? { type: 'exit', exit: exit.id } : marked ? { type: 'waypoint' } : isWayHome(portal) ? { type: 'portal' } : null);
       const personPick: PersonPick = person === null ? 'none' : pointerInside ? 'body' : 'label';
       if (tapping) {
@@ -445,8 +336,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       const aim: Vec2 | null = target === null ? ground : { x: target.pos.x, z: target.pos.z };
       const byKeys: boolean = settings.get().movement === 'keys' && !touching;
       const leftSlot: number = slotFor(INPUT.leftBinding);
-      const fresh: Set<string> = new Set<string>(pressed.splice(0, pressed.length));
-      const up: Set<string> = new Set<string>(lifted.splice(0, lifted.length));
+      const { fresh, up } = bindings.take();
       const leftDown: boolean = fresh.has(INPUT.leftBinding);
       if (leftDown) pressedPlayer = false;
       if (leftDown) pressedLatch = 'none';
@@ -457,7 +347,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       }
       const facts = (freshPress: boolean, onItem: boolean, heldExit: boolean, latch: PressLatch): ClickFacts => ({ fresh: freshPress, player: tookPlayer, dialogue: world.dialogue !== null, ground: aim !== null && ground !== null, target: target !== null, shift, person: personPick, item: onItem, chest: chest !== null, station: station !== null, portal: portal !== null, heldExit, latch, exit: exit !== null, travelling: world.player.intent.type === 'travel', keys: byKeys, armed: (world.player.skills[leftSlot] ?? null) !== null });
       if (tookPlayer || (leftDown && (world.dialogue !== null || aim === null || ground === null))) lastClick = resolveClick(facts(true, false, false, 'none'));
-      if (pressedPlayer && !held.has(INPUT.leftBinding)) {
+      if (pressedPlayer && !bindings.isHeld(INPUT.leftBinding)) {
         pressedPlayer = false;
         up.delete(INPUT.leftBinding);
       }
@@ -488,7 +378,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
           toggled = { slot, started: false, waited: 0 };
         }
         if (bound.some((binding: string): boolean => fresh.has(binding))) commands.push({ type: 'hold', slot, down: true });
-        if (bound.some((binding: string): boolean => up.has(binding)) && !bound.some((binding: string): boolean => held.has(binding)) && toggled?.slot !== slot) commands.push({ type: 'hold', slot, down: false });
+        if (bound.some((binding: string): boolean => up.has(binding)) && !bound.some((binding: string): boolean => bindings.isHeld(binding)) && toggled?.slot !== slot) commands.push({ type: 'hold', slot, down: false });
       });
       holdTimer -= dt;
       const holdTick: boolean = holdTimer <= 0;
@@ -507,14 +397,14 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       const aimFor = (skill: SkillDef | null, cursor: Vec2 | null): Vec2 | null => (skill === null ? cursor : motionAim(heroMotion(skill), { movement: byKeys ? 'keys' : 'click', keys: keyWay, cursor, from: world.player.pos }));
       const steering = world.player.action;
       const steerAim: Vec2 | null = steering === null ? null : aimFor(steering.skill, aim === null || ground === null ? null : aim);
-      if (steering !== null && steerAim !== null && steering.slot !== null && steering.skill.press !== null && (toggled?.slot === steering.slot || settings.keys().bindingsOf(slotAction(steering.slot)).some((binding: string): boolean => held.has(binding)))) commands.push({ type: 'steer', aim: steerAim });
+      if (steering !== null && steerAim !== null && steering.slot !== null && steering.skill.press !== null && (toggled?.slot === steering.slot || settings.keys().bindingsOf(slotAction(steering.slot)).some((binding: string): boolean => bindings.isHeld(binding)))) commands.push({ type: 'steer', aim: steerAim });
       if (aim === null || ground === null) return commands;
 
       const leftFresh: boolean = fresh.has(INPUT.leftBinding);
       if (leftFresh) hud.requestMap(marked && !shift);
       if (leftFresh && marked && !shift) hooks.usePlace({ type: 'waypoint' });
       const leftRepeats: boolean = leftFresh || (world.player.skills[leftSlot]?.press ?? null) === null;
-      const leftHeld: boolean = held.has(INPUT.leftBinding) && !pressedPlayer;
+      const leftHeld: boolean = bindings.isHeld(INPUT.leftBinding) && !pressedPlayer;
       const itemHit: ItemPress = itemPress(pressedItem, { fresh: leftFresh, held: leftHeld, free: target === null && person === null && !shift, item: item?.id ?? null });
       pressedItem = itemHit.onItem;
       const leftTick: boolean = leftFresh || (leftHeld && holdTick);
@@ -594,7 +484,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
         for (const binding of settings.keys().bindingsOf(slotAction(slot))) {
           if (binding === INPUT.leftBinding || spent.has(binding)) continue;
           const isFresh: boolean = fresh.has(binding);
-          if (!isFresh && !(held.has(binding) && readyToRepeat(world.player, world.player.skills[slot]))) continue;
+          if (!isFresh && !(bindings.isHeld(binding) && readyToRepeat(world.player, world.player.skills[slot]))) continue;
           commands.push({ type: 'skill', slot, aim: aimFor(world.player.skills[slot] ?? null, aim) ?? aim, targetId: null });
           return;
         }
@@ -618,8 +508,4 @@ export function takesText(target: EventTarget | null): boolean {
 
 export function blockNativeMenu(event: Event): void {
   if (!takesText(event.target)) event.preventDefault();
-}
-
-export function buttonDown(buttons: number, mouseButton: MouseButton): boolean {
-  return Math.floor(buttons / mouseButton.bit) % 2 === 1;
 }

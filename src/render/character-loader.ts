@@ -3,8 +3,8 @@ import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
 import { finishCrest, finishEnemy } from './enemy-finish.ts';
 import { finishArmour } from './armour-finish.ts';
 import { MONSTER_FINISHES, RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
-import type { Bone, BufferGeometry, IUniform, Material, Object3D, Quaternion } from 'three';
-import { AnimationMixer, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PropertyBinding, SkinnedMesh } from 'three';
+import type { Bone, BufferGeometry, Group, IUniform, Material, Object3D } from 'three';
+import { AnimationMixer, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, PropertyBinding, SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { boundSkins, disposeSkeletons, shareSkeletons } from './skeletons.ts';
 import { poseOncePerTick } from '../three-kit/pose-once.ts';
@@ -20,9 +20,11 @@ import { fitToSkeleton, maskHidden, skinnedMeshes } from './wearables.ts';
 import type { GhostUniforms, RigGlow } from './ghost-material.ts';
 import { createRigGlow, FLASH, flashEdge, flashLift, makeGhost } from './ghost-material.ts';
 import { fadeMaterials } from './body-swap.ts';
-import { anyUnsettled, dropSettled, sameIds, settledPiece, springTo, WEAR_FADE } from './wear-spring.ts';
+import { anyUnsettled, dropSettled, sameIds, springTo, WEAR_FADE } from './wear-spring.ts';
 import type { Springy } from './wear-spring.ts';
 import { plantHeld } from './held-plant.ts';
+import type { HeldPiece } from './held-piece.ts';
+import { createHeldPiece, heldStance, reclaimHeldPiece, showHeldWeapon, stepHeldPiece } from './held-piece.ts';
 import { bindShade, seeThrough, shadedCopy, shadeHeld, SHADOW_BODY, SHADOW_LIGHT, SHADOW_UNIFORMS, shadowRim } from './shadow-shade.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
@@ -114,17 +116,6 @@ export const CHARACTER_SHADE: string = [
 ].join('\n');
 
 export const CHARACTER_FEATHER: string = `diffuseColor.a = smoothstep( ${CHARACTER.featherFrom.toFixed(2)}, ${CHARACTER.featherTo.toFixed(2)}, diffuseColor.a );\nif ( diffuseColor.a <= 0.0 ) discard;`;
-
-interface HeldPiece {
-  readonly holder: Group;
-  readonly id: string;
-  readonly rest: Quaternion;
-  readonly size: number;
-  readonly materials: MeshStandardMaterial[];
-  value: number;
-  velocity: number;
-  target: number;
-}
 
 interface WornPiece {
   readonly region: WearableDef['region'];
@@ -498,12 +489,6 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     piece.holder.removeFromParent();
     for (const material of piece.materials) material.dispose();
   };
-  const stepHeldPiece = (piece: HeldPiece, step: number): void => {
-    if (settledPiece(piece)) return;
-    springTo(piece, step, WEAR_FADE.overshoot);
-    piece.holder.visible = piece.value > 0;
-    piece.holder.scale.setScalar(piece.size * piece.value);
-  };
   const stepPlanting = (dt: number): void => {
     const moving: boolean = springTo(planting, Math.min(dt, WEAR_FADE.longestStep), 1);
     if (!moving && planting.value === 0 && !plantedBefore) return;
@@ -545,10 +530,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       }
       for (const id of attachmentIds) {
         if (held.has(id)) continue;
-        const retiring: number = lettingGo.findIndex((piece: HeldPiece): boolean => piece.id === id);
-        const returning: HeldPiece | undefined = lettingGo[retiring];
+        const returning: HeldPiece | undefined = reclaimHeldPiece(lettingGo, id);
         if (returning !== undefined) {
-          lettingGo.splice(retiring, 1);
           returning.target = 1;
           plantHeld(returning.holder, returning.rest, plantedIds.includes(id) ? planting.value : 0);
           held.set(id, returning);
@@ -558,37 +541,23 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
         const socket: RigSocket | undefined = attachment === undefined ? undefined : seatFor(def, attachment.def);
         const bone: Object3D | undefined = socket === undefined ? undefined : findNode(model, socket.bone);
         if (attachment === undefined || socket === undefined || bone === undefined) continue;
-        const holder: Group = new Group();
-        holder.position.set(socket.position[0], socket.position[1], socket.position[2]);
-        holder.rotation.set(socket.rotationDegrees[0] * DEGREES, socket.rotationDegrees[1] * DEGREES, socket.rotationDegrees[2] * DEGREES);
-        const piece: HeldPiece = { holder, id, rest: holder.quaternion.clone(), size: socket.scale, materials: [], value: instant ? 1 : 0, velocity: 0, target: 1 };
-        holder.visible = piece.value > 0;
-        holder.scale.setScalar(socket.scale * piece.value);
+        const piece: HeldPiece = createHeldPiece(socket, id, instant);
         const copy: Object3D = attachment.template.clone(true);
         if (look.ghost !== null) copy.traverse((object: Object3D): void => dress(object, look, glow, piece.materials, skinTint, null));
         else shadeSharing(copy, piece.materials);
-        holder.add(copy);
-        bone.add(holder);
+        piece.holder.add(copy);
+        bone.add(piece.holder);
         held.set(id, piece);
       }
     },
     showWeapon(visible: boolean): void {
-      for (const piece of held.values()) {
-        const weapon: Object3D | undefined = piece.holder.children[0];
-        if (weapon !== undefined) weapon.visible = visible;
-      }
+      showHeldWeapon(held.values(), visible);
     },
     armed(): boolean {
       return held.size > 0;
     },
     stance(): StanceClipSet | null {
-      if (held.size === 0) return rig.clips.unarmed;
-      for (const id of held.keys()) {
-        const named: string | null = library.attachments.get(id)?.def.stance ?? null;
-        const found: StanceClipSet | undefined = named === null ? undefined : rig.clips.stances.get(named);
-        if (found !== undefined) return found;
-      }
-      return null;
+      return heldStance(rig.clips, library.attachments, held);
     },
     setWear(asked: readonly string[], askedHidden: readonly string[]): void {
       const wearableIds: readonly string[] = wornOn(rig, asked);

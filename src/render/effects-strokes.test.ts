@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { must } from '../../test/support.ts';
+import { Color } from 'three';
+import type { Group, Mesh } from 'three';
+import type { AddTransient } from './effects-transients.ts';
+import { createStrokes } from './effects-strokes.ts';
+
+interface Added {
+  readonly object: Mesh | Group;
+  readonly duration: number;
+  readonly tick: (t: number) => void;
+  readonly owner: number | null;
+}
+
+function at(entries: readonly Added[], index: number): Added {
+  return must(entries[index], `entry ${index}`);
+}
+
+function recorder(): { readonly added: Added[]; readonly add: AddTransient } {
+  const added: Added[] = [];
+  return {
+    added,
+    add: (object: Mesh | Group, duration: number, tick: (t: number) => void, owner: number | null): void => {
+      added.push({ object, duration, tick, owner });
+    },
+  };
+}
+
+void test('a ring lasts the asked time, belongs to nobody and can be ticked through its life', (): void => {
+  const { added, add } = recorder();
+  createStrokes(add).ring(3, 4, 2, new Color(0xffffff), 0.42);
+  assert.equal(added.length, 1);
+  assert.equal(at(added, 0).duration, 0.42);
+  assert.equal(at(added, 0).owner, null);
+  assert.equal(at(added, 0).object.position.x, 3);
+  assert.equal(at(added, 0).object.position.z, 4);
+  for (const t of [0, 0.5, 1]) at(added, 0).tick(t);
+});
+
+void test('a mirrored slash flips its scale and a click marker lasts its own time', (): void => {
+  const { added, add } = recorder();
+  const strokes = createStrokes(add);
+  strokes.slash(0, 0, { x: 1, z: 0 }, 2, 90, new Color(0xffffff), true);
+  strokes.slash(0, 0, { x: 1, z: 0 }, 2, 90, new Color(0xffffff), false);
+  strokes.clickMarker(1, 1, true);
+  strokes.mark(1, 1, 1, new Color(0xffffff), 0.7);
+  assert.equal(at(added, 0).object.scale.x, -1);
+  assert.equal(at(added, 1).object.scale.x, 1);
+  assert.equal(at(added, 2).duration, 0.4);
+  assert.equal(at(added, 3).duration, 0.7);
+  for (const entry of added) entry.tick(0.5);
+});

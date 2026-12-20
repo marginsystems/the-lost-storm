@@ -10,7 +10,6 @@ import { requestLandscape } from './landscape.ts';
 import { horizonHeight, horizons, type Horizon } from './horizons.ts';
 import { createVerges } from './verges.ts';
 import { liftAt, useTerrain } from './terrain-lift.ts';
-import type { FigureSize } from './figure-gauge.ts';
 import { propCell } from './prop-cells.ts';
 import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.ts';
 import type { FadeSet } from './prop-fade.ts';
@@ -22,18 +21,13 @@ import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneSca
 import type { AwningWind, PropWind } from '../../sim/content/zone-types.ts';
 import { zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import { allHold } from '../../sim/world/conditions.ts';
-import type { ShoreState, World } from '../../sim/world/types.ts';
+import type { World } from '../../sim/world/types.ts';
 import { forgetModel, loadModel } from './character-loader.ts';
 import type { TerrainSight } from './terrain-sight.ts';
 import { createTerrainSight } from './terrain-sight.ts';
 import { buildGround } from './ground.ts';
 import type { MistWallView } from './mist-wall.ts';
 import { buildMistWall } from './mist-wall.ts';
-import { buildVoidView } from './void-view.ts';
-import type { ShoreProps } from './shore-props.ts';
-import { createShoreProps } from './shore-props.ts';
-import type { VoidGlimpses } from './void-glimpse.ts';
-import { createVoidGlimpses } from './void-glimpse.ts';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { Ground } from './ground.ts';
@@ -67,7 +61,6 @@ import type { CampSmoke } from './camp-smoke.ts';
 import { createAwningFlutter } from './awning-flutter.ts';
 import type { AwningFlutter } from './awning-flutter.ts';
 import { windAt } from './rain.ts';
-import type { Hero } from './life-motion.ts';
 import type { LiddedPlacement, LiddedProps } from './lidded-props.ts';
 import { createLiddedProps } from './lidded-props.ts';
 import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
@@ -76,6 +69,8 @@ import type { ZoneBounce } from './zone-bounce.ts';
 import { createZoneBounce, patchZoneBounceMaterial } from './zone-bounce.ts';
 import type { ZoneLightBake } from './zone-light-bake.ts';
 import { createZoneLightBake } from './zone-light-bake.ts';
+import { buildShoreView } from './shore-view.ts';
+import type { ViewFocus, ZoneView } from './zone-view-types.ts';
 
 export const ZONE_VIEW = {
   abyssDepth: -1.06,
@@ -138,26 +133,7 @@ interface Source {
   score: number;
 }
 
-export interface ViewFocus {
-  readonly look: Vec2 | null;
-  readonly figure: FigureSize;
-  readonly flash: number;
-  readonly wakeMist?: number;
-  readonly wind?: Readonly<Vector2> | null;
-}
-
-export interface ZoneView {
-  readonly zone: ZoneDef;
-  readonly group: Group;
-  readonly torches: readonly Vector3[];
-  readonly flames: readonly FlameSite[];
-  readonly lightsVersion: number;
-  readonly ready: Promise<void>;
-  setGraphics(preset: GraphicsPreset): void;
-  update(time: number, dt: number, world: World, focus: ViewFocus): void;
-  takeLifeEvents(): LifeEvent[];
-  dispose(): void;
-}
+export type { ViewFocus, ZoneView } from './zone-view-types.ts';
 
 const DEGREES: number = Math.PI / 180;
 
@@ -237,59 +213,9 @@ function propWidth(def: PropDef): number {
   return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
 }
 
-function flatGround(): number {
-  return 0;
-}
-
-export function shoreLocal(at: ReadonlyVec2, facing: ReadonlyVec2, point: ReadonlyVec2): Hero {
-  const dx: number = point.x - at.x;
-  const dz: number = point.z - at.z;
-  return { x: dx * facing.z - dz * facing.x, z: dx * facing.x + dz * facing.z };
-}
-
 export async function buildZoneView(loader: GLTFLoader, content: Content, zone: ZoneDef, scene: Scene, quality: QualityName, renderer: WebGLRenderer | null = null): Promise<ZoneView> {
   const commitLandscape = requestLandscape(zone, quality === 'mobile');
-  if (zone.kind === 'void') {
-    useTerrain(zone, content.props);
-    const voidBounce: ZoneBounce = createZoneBounce(content, zone);
-    const rockId: string | null = zone.void?.shore?.surface ?? null;
-    const glimpses: VoidGlimpses = createVoidGlimpses(loader, content, zone.void?.glimpses ?? [], zone.floorHeight);
-    const empty: ZoneView = buildVoidView(zone, quality, rockId === null ? null : (content.surfaces.get(rockId) ?? null), glimpses);
-    const rocks: ShoreProps = createShoreProps(loader, content, zone.void?.shore ?? null, zone.floorHeight, quality === 'mobile');
-    empty.group.add(rocks.group);
-    const shoreLife: LifeView = createLifeView(LIFE, placesFor(LIFE, zone.id, 'shore'), lifeDensity(1, quality === 'mobile'));
-    rocks.group.add(shoreLife.group);
-    const endShore = commitLandscape();
-    scene.add(empty.group);
-    return {
-      zone: empty.zone,
-      group: empty.group,
-      torches: empty.torches,
-      flames: empty.flames,
-      lightsVersion: empty.lightsVersion,
-      ready: Promise.all([empty.ready, rocks.ready]).then((): void => undefined),
-      setGraphics(preset: GraphicsPreset): void {
-        empty.setGraphics(preset);
-        shoreLife.setDensity(lifeDensity(preset.effectsDensity, quality === 'mobile'));
-      },
-      update(time: number, dt: number, world: World, focus: ViewFocus): void {
-        rocks.follow(world);
-        empty.update(time, dt, world, focus);
-        const shore: ShoreState | null = world.shore;
-        if (shore !== null) shoreLife.update(time, dt, shoreLocal(shore.at, shore.facing, world.player.pos), flatGround, []);
-      },
-      takeLifeEvents(): LifeEvent[] {
-        return shoreLife.takeEvents();
-      },
-      dispose(): void {
-        endShore();
-        voidBounce.dispose();
-        shoreLife.dispose();
-        rocks.dispose();
-        empty.dispose();
-      },
-    };
-  }
+  if (zone.kind === 'void') return buildShoreView(loader, content, zone, scene, quality, commitLandscape);
   const placements: Map<string, Batch> = new Map<string, Batch>();
   const latePlacements: Map<string, Batch> = new Map<string, Batch>();
   const group: Group = new Group();

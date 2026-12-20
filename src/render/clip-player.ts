@@ -1,0 +1,125 @@
+import type { AnimationAction, AnimationClip } from 'three';
+import { LoopOnce, LoopRepeat } from 'three';
+import type { AnimationBank } from './animation-bank.ts';
+import { animationBank, closeRate } from './animation-bank.ts';
+import type { RigInstance } from './character-loader.ts';
+import { updateRigAnimation } from './character-loader.ts';
+import { impactScale, motionBlend, type MotionBlend } from './motion-blend.ts';
+
+export interface FollowThrough {
+  readonly duration: number;
+  readonly rate: number;
+  left: number;
+  readonly speed: number;
+}
+
+export interface Resume {
+  readonly action: AnimationAction;
+  readonly time: number;
+  readonly speed: number;
+  readonly follow: FollowThrough | null;
+}
+
+export interface ClipPlayer {
+  current(): AnimationAction;
+  play(clip: AnimationClip, fade: number, speed: number, once: boolean, restart: boolean, keepPhase?: boolean): void;
+  resume(back: Resume, fade: number): void;
+  followWith(through: FollowThrough): void;
+  following(): FollowThrough | null;
+  onBeat(beat: number): void;
+  advance(step: number | null): void;
+  take(dt: number, seen: boolean): number | null;
+  drop(): void;
+  freeze(on: boolean): void;
+}
+
+export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeSwitch: () => void): ClipPlayer {
+  let current: AnimationAction = rig.mixer.clipAction(first);
+  let follow: FollowThrough | null = null;
+  const blend: MotionBlend = motionBlend(current);
+  const bank: AnimationBank = animationBank();
+  let frozen: boolean = false;
+  current.timeScale = rig.def.idleRate;
+  current.play();
+
+  const advancePose = (step: number | null): void => {
+    if (step !== null && !frozen) blend.advance(step);
+    if (follow !== null && step !== null && !frozen) {
+      current.timeScale = follow.rate * impactScale(follow.left, follow.duration, Math.min(step, follow.left));
+      if (step >= follow.left) {
+        updateRigAnimation(rig, follow.left);
+        const remaining: number = step - follow.left;
+        current.timeScale = follow.speed;
+        follow = null;
+        if (remaining > 0) updateRigAnimation(rig, remaining);
+        return;
+      }
+      follow.left -= step;
+    }
+    updateRigAnimation(rig, frozen ? null : step);
+  };
+
+  const payOwed = (): void => {
+    const owed: number = bank.owe();
+    advancePose(owed > 0 ? owed : null);
+  };
+
+  const play = (clip: AnimationClip, fade: number, speed: number, once: boolean, restart: boolean, keepPhase: boolean = false): void => {
+    const next: AnimationAction = rig.mixer.clipAction(clip);
+    const previous: AnimationAction = current;
+    if (next === previous && !restart && (next.timeScale === speed || (bank.owing() && closeRate(next.timeScale, speed)))) return;
+    beforeSwitch();
+    payOwed();
+    if (next === previous && !restart) {
+      next.timeScale = speed;
+      return;
+    }
+    follow = null;
+    const strideTime: number = !restart && !keepPhase && next.isRunning() ? next.time : 0;
+    blend.enter(next, fade, restart);
+    next.reset();
+    next.time = strideTime;
+    const previousDuration: number = previous.getClip().duration;
+    if (keepPhase && previousDuration > 0) next.time = (previous.time / previousDuration) * clip.duration;
+    next.setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity);
+    next.clampWhenFinished = once;
+    next.timeScale = speed;
+    next.play();
+    current = next;
+  };
+
+  return {
+    current: (): AnimationAction => current,
+    play,
+    resume(back: Resume, fade: number): void {
+      payOwed();
+      const next: AnimationAction = back.action;
+      blend.enter(next, fade, true);
+      next.reset();
+      next.setLoop(LoopOnce, 1);
+      next.clampWhenFinished = true;
+      next.time = back.time;
+      next.timeScale = back.speed;
+      next.play();
+      current = next;
+      follow = back.follow === null ? null : { ...back.follow };
+    },
+    followWith(through: FollowThrough): void {
+      follow = through;
+    },
+    following: (): FollowThrough | null => follow === null ? null : { ...follow },
+    onBeat(beat: number): void {
+      const length: number = current.getClip().duration;
+      if (length > 0) current.time = ((beat % length) + length) % length;
+    },
+    advance: advancePose,
+    take: (dt: number, seen: boolean): number | null => bank.take(dt, seen),
+    drop(): void {
+      bank.drop();
+    },
+    freeze(on: boolean): void {
+      frozen = on;
+      current.paused = on;
+    },
+  };
+}
