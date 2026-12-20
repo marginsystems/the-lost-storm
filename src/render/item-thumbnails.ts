@@ -19,6 +19,8 @@ import { createKeepsake } from './keepsake.ts';
 import { KEEPSAKE_MODELS } from './keepsake-models.ts';
 import type { FramePacer } from './paced-work.ts';
 import { browserPacer } from './paced-work.ts';
+import type { FirstDraws } from './picture-first-draw.ts';
+import { createFirstDraws } from './picture-first-draw.ts';
 import { primeReady } from './picture-shaders.ts';
 import { texturesOf, uploadPaced } from './warm-up.ts';
 import type { PictureReader } from './picture-reader.ts';
@@ -403,6 +405,7 @@ export function turnWidth(size: Vector3): number {
 
 interface Studio {
   readonly renderer: WebGLRenderer;
+  readonly firstDraws: FirstDraws;
   readonly scene: Scene;
   readonly camera: OrthographicCamera;
   readonly environment: Texture;
@@ -459,17 +462,20 @@ function openStudio(): Studio {
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = THUMBNAIL.exposure;
 
+  const firstDraws: FirstDraws = createFirstDraws(renderer);
   const generator: PMREMGenerator = new PMREMGenerator(renderer);
   const room: RoomEnvironment = new RoomEnvironment();
   const reflections: WebGLRenderTarget = generator.fromScene(room, THUMBNAIL.environmentBlur);
   return {
     renderer,
+    firstDraws,
     scene: litScene(reflections.texture),
     camera: studioCamera(),
     environment: reflections.texture,
     uploaded: new WeakMap<Texture, number>(),
     queue: studioQueue(renderer.getContext()),
     close: (): void => {
+      firstDraws.dispose();
       reflections.dispose();
       room.dispose();
       generator.dispose();
@@ -478,6 +484,13 @@ function openStudio(): Studio {
       letGo();
     },
   };
+}
+
+function drawFirst(studio: Studio): void {
+  const { renderer, scene, camera, firstDraws } = studio;
+  framed(renderer, THUMBNAIL.size, THUMBNAIL.size);
+  renderer.setRenderTarget(null);
+  withZoneBounceSuspended((): void => void firstDraws.draw(scene, camera));
 }
 
 export function createThumbnailStudio(library: CharacterLibrary, skinTint: string, timers: Timers, pacer: FramePacer = browserPacer()): ThumbnailStudio {
@@ -568,15 +581,18 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     const made: Made = { materials: [], geometries: [] };
     const keepsakes: Keepsake[] = [];
     const shot: Shot | null = shotFor(frame, picture, made, keepsakes);
-    if (shot !== null) {
-      studio ??= openStudio();
-      const { renderer, scene, camera } = studio;
-      scene.add(shot.posed);
-      renderer.compile(scene, camera);
-      holdPrograms(renderer);
-      shot.posed.removeFromParent();
+    const letGo = (): void => discard(made, keepsakes);
+    if (shot === null) {
+      letGo();
+      return;
     }
-    discard(made, keepsakes);
+    studio ??= openStudio();
+    const { renderer, scene, camera, firstDraws } = studio;
+    scene.add(shot.posed);
+    renderer.compile(scene, camera);
+    holdPrograms(renderer);
+    shot.posed.removeFromParent();
+    firstDraws.note(shot.posed, letGo);
   };
   const paint = async (frame: string, pictures: readonly Picture[]): Promise<ItemThumbnails> => {
     const images: Map<string, string> = new Map<string, string>();
@@ -641,7 +657,9 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       });
     },
     prime(): number {
-      return primeReady(studio?.renderer ?? null);
+      const primed: number = primeReady(studio?.renderer ?? null);
+      if (studio !== null) drawFirst(studio);
+      return primed;
     },
     warm(): void {
       if (!closed) studio ??= openStudio();

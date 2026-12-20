@@ -226,7 +226,7 @@ function updateAround(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, p
   sound.updateAudio(dt);
   scene.particles.update(worldDt);
   play.hud.update(dt, transition.blocking ? 'veiled' : 'shown');
-  if (transition.blocking && transition.presenting) play.pictures.primeShaders();
+  if (transition.blocking && gate.draw && !portal.paused()) play.pictures.primeShaders();
   parts.touch.update();
   play.ladder?.noteLevel(world.player.level);
   if (parts.watching === null) boot.launch.update(world, dt, gate.queue);
