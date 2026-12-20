@@ -1,3 +1,4 @@
+import { echoLook } from '../shade/appearance.ts';
 import type { Scene } from 'three';
 import { Color } from 'three';
 import type { Content } from '../../sim/content/types.ts';
@@ -68,8 +69,10 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
     if (rig === undefined) return null;
     const look: Look = lookOf(content, rig.def.id, heroBase(content, rig.def.id), null);
     if (!hasWear(library, rig.def.frame, look.wearables, [])) return null;
-    const ghost: GhostUniforms = createGhostUniforms(new Color(minion.def.look.color), minion.def.look.mix);
-    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: '#ffffff', glow: minion.def.look.color, ghost, feather }, 'together'), minion.def.look.scale, minion.facing, ACTOR.friendlyHover);
+    const identity = echoLook(minion);
+    const color: string = identity?.color ?? minion.def.look.color;
+    const ghost: GhostUniforms = createGhostUniforms(new Color(color), minion.def.look.mix);
+    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: '#ffffff', glow: color, ghost, feather }, 'together'), minion.def.look.scale * (identity?.stature ?? 1), minion.facing, ACTOR.friendlyHover);
     view.rig.setGear([]);
     view.rig.setWear(look.wearables, look.hidden);
     view.prime();

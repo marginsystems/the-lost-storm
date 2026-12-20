@@ -83,7 +83,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     context.api.send({ type: 'sort_inventory' });
   });
 
-  const refreshCompany = companyPanel(element, context);
+  const refreshCompany = companyPanel(element, context, SLOT_TITLES);
   const equipRow: HTMLDivElement = el('div', 'equip-row', element);
   const grid: HTMLDivElement = el('div', 'inv-grid', element);
 

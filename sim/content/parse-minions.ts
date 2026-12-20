@@ -51,7 +51,8 @@ export function summonDelivery(source: Fields, where: string): SummonDelivery {
   const limit: number = whole(source, 'limit', where);
   if (limit < count) throw new ContentError(`${where}.limit`, 'expected a limit of at least the count');
   const companyHome: string | null = nullableText(source, 'companyHome', where);
-  return { type: 'summon', ...(companyHome === null ? {} : { companyHome }), minion: text(source, 'minion', where), count, lifetime: positive(source, 'lifetime', where), spread: positive(source, 'spread', where), limit };
+  const visitCompany: string | null = nullableText(source, 'visitCompany', where);
+  return { type: 'summon', ...(visitCompany === null ? {} : { visitCompany }), ...(companyHome === null ? {} : { companyHome }), minion: text(source, 'minion', where), count, lifetime: positive(source, 'lifetime', where), spread: positive(source, 'spread', where), limit };
 }
 
 export function minionProblems(content: Content): string[] {
@@ -72,6 +73,11 @@ export function minionProblems(content: Content): string[] {
   for (const skill of content.skills.values()) {
     if (skill.delivery.type !== 'summon') continue;
     const home: string | undefined = skill.delivery.companyHome;
+    const visit: string | undefined = skill.delivery.visitCompany;
+    if (visit !== undefined) {
+      const target = content.skills.get(visit)?.delivery;
+      if (home !== undefined || target?.type !== 'summon' || target.companyHome === undefined || target.visitCompany !== undefined) problems.push(`skill ${skill.id} has invalid visiting company ${visit}`);
+    }
     if (home !== undefined && !content.zones.has(home)) problems.push(`skill ${skill.id} has unknown company home ${home}`);
     if (!content.minions.has(skill.delivery.minion)) problems.push(`skill ${skill.id} calls unknown minion ${skill.delivery.minion}`);
   }

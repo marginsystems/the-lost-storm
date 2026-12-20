@@ -46,6 +46,14 @@ function sendBack(world: World, minion: MinionState): void {
 }
 
 export function callMinions(world: World, offence: Offence, skill: SkillDef, delivery: SummonDelivery, origin: ReadonlyVec2): number {
+  const company: SkillDef | undefined = delivery.visitCompany === undefined ? undefined : world.content.skills.get(delivery.visitCompany);
+  if (company?.delivery.type === 'summon' && company.delivery.companyHome === world.zone.id && offence.sourceId === world.player.id) {
+    return summon(world, offence, company, company.delivery, origin);
+  }
+  return summon(world, offence, skill, delivery, origin);
+}
+
+function summon(world: World, offence: Offence, skill: SkillDef, delivery: SummonDelivery, origin: ReadonlyVec2): number {
   const owner: PlayerState | null = findHero(world, offence.sourceId);
   const def: MinionDef | undefined = world.content.minions.get(delivery.minion);
   const base: SkillDef | undefined = def === undefined ? undefined : world.content.skills.get(def.attack);

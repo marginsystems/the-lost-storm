@@ -1,6 +1,7 @@
 import type { MinionPilotKind } from '../content/minion-types.ts';
 import type { Vec2 } from '../math.ts';
 import { DEGREES_TO_RADIANS, directionOf, distance, facingOf } from '../math.ts';
+import { lineWalkable } from '../nav/grid.ts';
 import { targetsOf } from './combat.ts';
 import { sameFloor } from './floors.ts';
 import { findHero } from './heroes.ts';
@@ -14,6 +15,13 @@ export const HUNT = {
   ringStep: 0.9,
   ringOpen: 0.5,
   settle: 0.7,
+  visitSettle: 0.14,
+  visitOffsets: [
+    { x: -2.65, z: 1.65 },
+    { x: -2.3, z: -0.25 },
+    { x: -0.25, z: -2.3 },
+    { x: 1.65, z: -2.65 },
+  ],
 } as const;
 
 export type MinionPilot = (world: World, minion: MinionState) => MinionOrder;
@@ -61,6 +69,14 @@ export function huntPilot(world: World, minion: MinionState): MinionOrder {
   if (target !== null) {
     if (distance(minion.pos, target.pos) <= minion.def.reach + target.radius) return { type: 'strike', targetId: target.id };
     return { type: 'move', to: { x: target.pos.x, z: target.pos.z }, targetId: target.id };
+  }
+  const offset = minion.companyHome === world.zone.id ? HUNT.visitOffsets[minion.member] : undefined;
+  if (offset !== undefined) {
+    const to: Vec2 = { x: owner.pos.x + offset.x, z: owner.pos.z + offset.z };
+    if (lineWalkable(world.grid, owner.pos, to) && sameFloor(world, owner.pos, to) && lineWalkable(world.grid, minion.pos, to)) {
+      if (distance(minion.pos, to) > HUNT.visitSettle) return { type: 'move', to, targetId: null };
+      return { type: 'hold', facing: facingOf({ x: owner.pos.x - minion.pos.x, z: owner.pos.z - minion.pos.z }) };
+    }
   }
   const spot: Vec2 = ringSpot(owner, minion.slot);
   if (distance(minion.pos, spot) > HUNT.settle) return { type: 'move', to: spot, targetId: null };

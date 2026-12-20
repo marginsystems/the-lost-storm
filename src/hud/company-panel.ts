@@ -1,3 +1,5 @@
+import type { ItemSlot } from '../../sim/content/types.ts';
+import { ECHO_LOOKS } from '../shade/appearance.ts';
 import { COMPANY_SLOTS, companySlot, companyStats, type Companion, type CompanyStats } from '../../sim/company.ts';
 import { COMPANY_CAST } from '../../sim/echo-lines.ts';
 import { baseOf, itemName, rarityOf, slotName } from '../../sim/items.ts';
@@ -23,7 +25,7 @@ function button(parent: HTMLElement, style: string, name: string, action: () => 
   return node;
 }
 
-export function companyPanel(parent: HTMLElement, context: HudContext): () => void {
+export function companyPanel(parent: HTMLElement, context: HudContext, titles: Readonly<Record<ItemSlot, string>>): () => void {
   const { api, tooltip } = context;
   const { content } = api.world;
   const toggle: HTMLButtonElement = button(parent, 'company-toggle', t('Echoes'), (): void => {
@@ -42,29 +44,33 @@ export function companyPanel(parent: HTMLElement, context: HudContext): () => vo
       selected = index;
       refresh();
     });
+    const look = ECHO_LOOKS[index];
+    if (look !== undefined) tab.style.setProperty('--echo', look.color);
     el('span', '', tab);
     return tab;
   });
-  const itemRow = (container: HTMLElement, member: Companion, item: ItemInstance, returning: boolean): void => {
+  const itemCell = (container: HTMLElement, member: Companion, item: ItemInstance, returning: boolean): void => {
     const slot = companySlot(content, item);
     if (slot === null) return;
     const verb: string = returning ? t('Return') : member.gear[slot] === null ? t('Equip') : t('Swap');
-    const row: HTMLButtonElement = button(container, 'company-item', '', (): void => {
+    const row: HTMLButtonElement = button(container, returning ? 'cell big company-item' : 'cell company-item', '', (): void => {
       tooltip.hide();
       api.send({ type: 'company_gear', member: selected, uid: item.uid, action: returning ? 'return' : 'wear' });
     });
     const plate: HTMLElement = el('span', 'cell-item filled', row);
     setPicture(plate, api.itemImage(item), baseOf(content, item));
     setPlate(plate, rarityOf(content, item));
-    const text: HTMLElement = el('span', 'company-item-copy', row);
-    el('small', '', text).textContent = t('{slot} · Lv. {level}', { slot: slotName(slot), level: item.level });
-    el('span', '', text).textContent = itemName(content, item);
-    el('span', 'company-verb', row).textContent = verb;
+    row.setAttribute('aria-label', t('{action} {name} · {slot} · Lv. {level}', { action: verb, name: itemName(content, item), slot: slotName(slot), level: item.level }));
+    row.addEventListener('contextmenu', (event: MouseEvent): void => {
+      event.preventDefault();
+      row.click();
+    });
     attachTooltip(tooltip, row, (): HTMLElement => {
       const next: CompanyStats = companyStats(content, { ...member, gear: { ...member.gear, [slot]: returning ? null : item } });
       const card: HTMLDivElement = el('div', 'tip', null);
       const title: HTMLElement = label('tip-title', itemName(content, item), card);
       title.style.color = rarityOf(content, item).color;
+      label('tip-line', t('{action} · {slot} · Lv. {level}', { action: verb, slot: slotName(slot), level: item.level }), card);
       label('tip-sub', returning ? t('After returning to bag') : t('After equipping'), card);
       label('tip-line', t('Damage {value}', { value: bonus(next.damage) }), card);
       label('tip-line', t('Attack speed {value}', { value: bonus(next.speed) }), card);
@@ -102,18 +108,34 @@ export function companyPanel(parent: HTMLElement, context: HudContext): () => vo
     stat(t('Attack speed'), bonus(stats.speed));
     stat(t('Crit chance'), bonus(stats.crit));
     label('company-record', t('{kills} kills · {damage} damage dealt', { kills: member.kills, damage: member.damage }), detail);
-    const worn: HTMLElement = el('div', 'company-worn', detail);
+    const skill = Array.from(content.skills.values()).find((entry): boolean => entry.delivery.type === 'summon' && entry.delivery.companyHome !== undefined);
+    const equipped: boolean = skill !== undefined && player.bar.includes(skill.id);
+    const learned: boolean = skill !== undefined && player.learned.includes(skill.id);
+    label('company-skill', equipped ? t('Echo Company · On your bar') : learned ? t('Put Echo Company on your bar to fight with all four.') : t('Learn Echo Company at The First Echo to fight with all four.'), detail);
+    const worn: HTMLElement = el('div', 'equip-row company-worn', detail);
     for (const slot of COMPANY_SLOTS) {
+      const holder: HTMLElement = el('div', 'equip', worn);
+      holder.style.gridArea = slot;
       const item: ItemInstance | null = member.gear[slot];
-      if (item !== null) itemRow(worn, member, item, true);
-      else label('company-empty', slotName(slot), worn);
+      if (item !== null) itemCell(holder, member, item, true);
+      else el('div', 'cell big company-empty', holder);
+      label('equip-name', t(titles[slot]), holder);
     }
-    label('company-heading', t('From your bag'), detail);
-    const choices: HTMLElement = el('div', 'company-choices', detail);
-    for (const item of player.inventory) if (item !== null && companySlot(content, item) !== null && !context.sale.uids().includes(item.uid)) itemRow(choices, member, item, false);
-    if (choices.childElementCount === 0) label('company-note', t('Keep an identified weapon, helm, chest piece or charm in your bag to equip it here.'), choices);
+    label('company-heading', t('Bag · Select an item to equip or return it'), detail);
+    const choices: HTMLElement = el('div', 'inv-grid', detail);
+    for (const item of player.inventory) {
+      if (item !== null && companySlot(content, item) !== null && !context.sale.uids().includes(item.uid)) {
+        itemCell(choices, member, item, false);
+        continue;
+      }
+      const cell: HTMLElement = el('div', 'cell company-empty', choices);
+      if (item === null) continue;
+      const plate: HTMLElement = el('span', 'cell-item filled', cell);
+      setPicture(plate, api.itemImage(item), baseOf(content, item));
+      setPlate(plate, rarityOf(content, item));
+    }
+    label('company-note', t('In the Hideout, Echo Company or Call the Shades brings all four until you leave. Outside, Call the Shades summons temporary shades.'), detail);
     label('company-note', t('Echoes earn XP for damage when enemies fall. Gear adds power by level and rarity. Only damage, attack speed and critical chance bonuses carry over in part.'), detail);
-    label('company-note', t('Cast Echo Company in the Hideout and they’ll stay until you leave.'), detail);
   };
   return refresh;
 }

@@ -143,3 +143,28 @@ void test('the company stays for one Hideout visit only', (): void => {
   enterZone(world, zone, { type: 'start' });
   assert.equal(world.minions.length, 0);
 });
+
+void test('Call the Shades and Echo Company share one visiting party only in the Hideout', (): void => {
+  const world: World = shapeArena(['call_shades', 'echo_company']);
+  const zone = world.zone;
+  cast(world, 0, offset(1, 0));
+  run(world, 1);
+  assert.equal(world.minions.length, 3);
+  assert.ok(world.minions.every((fighter): boolean => fighter.companyHome === undefined));
+  run(world, 10);
+  assert.equal(world.minions.length, 0);
+  enterZone(world, must(world.content.zones.get('hideout'), 'hideout'), { type: 'start' });
+  cast(world, 0, offset(1, 0));
+  run(world, 35);
+  assert.deepEqual(world.minions.map((fighter): number => fighter.member), [0, 1, 2, 3]);
+  const ids = world.minions.map((fighter): number => fighter.id);
+  for (const slot of [1, 0]) {
+    world.player.mana = world.player.stats.maxMana;
+    cast(world, slot, offset(1, 0));
+    run(world, 2);
+    assert.deepEqual(world.minions.map((fighter): number => fighter.id), ids);
+    assert.ok(world.minions.every((fighter): boolean => fighter.calledBy === 'echo_company' && fighter.timeLeft === 15));
+  }
+  enterZone(world, zone, { type: 'start' });
+  assert.equal(world.minions.length, 0);
+});
