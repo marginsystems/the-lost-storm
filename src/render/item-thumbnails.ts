@@ -18,6 +18,9 @@ import type { FramePacer } from './paced-work.ts';
 import { browserPacer } from './paced-work.ts';
 import { primeReady } from './picture-shaders.ts';
 import { texturesOf, uploadPaced } from './warm-up.ts';
+import type { PictureReader } from './picture-reader.ts';
+import { createPictureReader, snapCanvas } from './picture-reader.ts';
+import { launchPictureWorker } from './picture-worker-launch.ts';
 import { readPixelsLater, straightRows } from './pixel-readback.ts';
 import { encodePng } from './png.ts';
 import { withZoneBounceSuspended } from './zone-bounce.ts';
@@ -112,9 +115,13 @@ export function oneAtATime<T>(items: readonly T[], timers: Timers, ms: number, w
   );
 }
 
-async function encodePixels(pixels: Uint8Array, width: number, height: number): Promise<string | null> {
+async function readHere(renderer: WebGLRenderer, width: number, height: number, pacer: FramePacer): Promise<Blob | null> {
+  const gl: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
+  if (!(gl instanceof WebGL2RenderingContext)) return null;
+  const pixels: Uint8Array | null = await readPixelsLater(gl, { x: 0, y: 0, width, height }, pacer);
+  if (pixels === null) return null;
   try {
-    return URL.createObjectURL(await encodePng(straightRows(pixels, width, height), width, height));
+    return await encodePng(straightRows(pixels, width, height), width, height);
   } catch {
     return null;
   }
@@ -468,6 +475,7 @@ function openStudio(): Studio {
 }
 
 export function createThumbnailStudio(library: CharacterLibrary, skinTint: string, timers: Timers, pacer: FramePacer = browserPacer()): ThumbnailStudio {
+  const reader: PictureReader<HTMLCanvasElement> = createPictureReader({ launch: launchPictureWorker, snap: snapCanvas, timers });
   let studio: Studio | null = null;
   let closed: boolean = false;
   let line: Promise<unknown> = Promise.resolve();
@@ -596,15 +604,19 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       camera.top = half;
       camera.bottom = -half;
       camera.updateProjectionMatrix();
-      framed(renderer, THUMBNAIL.size, THUMBNAIL.size);
-      renderer.setRenderTarget(null);
-      withZoneBounceSuspended((): void => renderer.render(scene, camera));
-      const gl: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
-      const read: Promise<Uint8Array | null> = gl instanceof WebGL2RenderingContext ? readPixelsLater(gl, { x: 0, y: 0, width: THUMBNAIL.size, height: THUMBNAIL.size }, pacer) : Promise.resolve(null);
+      const draw = (): Region => {
+        const region: Region = framed(renderer, THUMBNAIL.size, THUMBNAIL.size);
+        renderer.setRenderTarget(null);
+        withZoneBounceSuspended((): void => renderer.render(scene, camera));
+        return region;
+      };
+      let png: Blob | null = await reader.read(renderer.domElement, draw());
+      if (png === null && !closed) {
+        draw();
+        png = await readHere(renderer, THUMBNAIL.size, THUMBNAIL.size, pacer);
+      }
       posed.removeFromParent();
-      const pixels: Uint8Array | null = await read;
-      const url: string | null = pixels === null ? null : await encodePixels(pixels, THUMBNAIL.size, THUMBNAIL.size);
-      if (url !== null) images.set(shot.name, url);
+      if (png !== null) images.set(shot.name, URL.createObjectURL(png));
     });
     discard(made, keepsakes);
     return images;
@@ -630,6 +642,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     },
     dispose(): void {
       closed = true;
+      reader.dispose();
       studio?.close();
       studio = null;
     },

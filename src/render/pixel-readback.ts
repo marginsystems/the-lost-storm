@@ -65,11 +65,11 @@ export async function readPixelsLater(gl: ReadbackGl, area: PixelArea, pacer: Fr
   return poll(0);
 }
 
-export function straightRows(pixels: Uint8Array, width: number, height: number): Uint8ClampedArray<ArrayBuffer> {
+export function straightRows(pixels: Uint8Array, width: number, height: number, first: 'bottom' | 'top' = 'bottom'): Uint8ClampedArray<ArrayBuffer> {
   const out: Uint8ClampedArray<ArrayBuffer> = new Uint8ClampedArray(new ArrayBuffer(width * height * 4));
   const rowBytes: number = width * 4;
   for (let row: number = 0; row < height; row += 1) {
-    const from: number = (height - 1 - row) * rowBytes;
+    const from: number = (first === 'top' ? row : height - 1 - row) * rowBytes;
     const to: number = row * rowBytes;
     for (let at: number = 0; at < rowBytes; at += 4) {
       const alpha: number = pixels[from + at + 3] ?? 0;
