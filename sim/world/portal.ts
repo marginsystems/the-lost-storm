@@ -119,8 +119,12 @@ function bossStanding(world: World): boolean {
   return world.monsters.some((monster: MonsterState): boolean => monster.alive && monster.def.boss !== null);
 }
 
+export function bossWayOpensIn(zone: ZoneDef): boolean {
+  return zone.kind !== 'town' && zone.duel === null;
+}
+
 export function openBossPortal(world: World, fallen: Vec2): void {
-  if (world.zone.kind === 'town' || world.zone.duel !== null || bossStanding(world)) return;
+  if (!bossWayOpensIn(world.zone) || bossStanding(world)) return;
   openPortal(world, PORTAL.boss.reach, bossPortalSpot(world, fallen), 'boss');
 }
 

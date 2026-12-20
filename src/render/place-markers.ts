@@ -4,10 +4,11 @@ import { Box3, BufferGeometry, Color, Group, Mesh, MeshStandardMaterial, PointLi
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { MarkerKind } from '../../sim/content/marker-types.ts';
 import type { Place, PlaceRef } from '../../sim/content/markers.ts';
-import { markerDressing, samePlace, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
-import type { Content, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
+import { markerDressing, markerKind, samePlace, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
+import type { Content, PackMember, ZoneDef, ZoneExit, ZonePack } from '../../sim/content/types.ts';
+import { floorOf } from '../../sim/world/descent-path.ts';
 import { exitAllowed, exitShown } from '../../sim/world/exits.ts';
-import { isWayHome, portalEndHere } from '../../sim/world/portal.ts';
+import { bossWayOpensIn, isWayHome, portalEndHere } from '../../sim/world/portal.ts';
 import type { PortalEnd } from '../../sim/world/portal-types.ts';
 import { findExit } from '../../sim/world/zones.ts';
 import type { World } from '../../sim/world/types.ts';
@@ -96,6 +97,14 @@ export interface PlaceMarkers {
 function wayHome(world: World): PortalEnd | null {
   const end: PortalEnd | null = portalEndHere(world);
   return isWayHome(end) ? end : null;
+}
+
+export function wayHomeModel(content: Content, zone: ZoneDef): string | null {
+  if (!bossWayOpensIn(zone)) return null;
+  const eligible: boolean = floorOf(zone) !== undefined || zone.packs.some((pack: ZonePack): boolean =>
+    pack.members.some((member: PackMember): boolean => content.monsters.get(member.monster)?.boss?.opensHideout === true),
+  );
+  return eligible ? markerKind(content, 'home', null)?.model ?? null : null;
 }
 
 function exitOf(world: World, ref: PlaceRef): ZoneExit | null {
@@ -333,6 +342,8 @@ export function createPlaceMarkers(scene: Scene, loader: GLTFLoader, content: Co
     poseParts(view, view.parts, 0, 0, viewPose(view));
   };
   const ready: Promise<void> = Promise.all(views.map(dress)).then((): void => undefined);
+  const early: string | null = wayHomeModel(content, zone);
+  if (early !== null) loadModel(loader, early).catch((): void => undefined);
   const unloaded: Map<string, FailedWay> = new Map<string, FailedWay>();
   const waitingOut = (key: string, dt: number): boolean => {
     const failed: FailedWay | undefined = unloaded.get(key);
