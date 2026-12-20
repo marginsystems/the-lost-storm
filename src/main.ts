@@ -85,7 +85,7 @@ import { createTitleWarm, titleWork, type TitleWarm } from './title-warm.ts';
 import { startTitle } from './title-start.ts';
 import { createPlayHud, type PlayHud } from './play-hud.ts';
 import { createPlayScene, type PlayScene } from './play-scene.ts';
-import { createPlayEvents, type PlayEvents } from './play-events.ts';
+import { companyWearListener, createPlayEvents, type PlayEvents } from './play-events.ts';
 import { createPlayFrame, type PlayFrame } from './play-frame.ts';
 import { createZoneTravel, type ZoneTravel } from './zone-travel.ts';
 import { createPlayExtras, type PlayExtras } from './play-extras.ts';
@@ -280,6 +280,7 @@ async function start(): Promise<void> {
   const events: PlayEvents = createPlayEvents({
     listeners: [
       (happened: readonly WorldEvent[]): void => tracker.world(happened),
+      companyWearListener(world, (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate), warnInConsole),
       (happened: readonly WorldEvent[]): void => actors.handle(happened, world),
       (happened: readonly WorldEvent[]): void => effects.handle(happened, world),
       (happened: readonly WorldEvent[]): void => overlays.handle(happened, world),

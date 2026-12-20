@@ -1,0 +1,47 @@
+import { companyOutfit } from '../../sim/company-kit.ts';
+import type { Companion } from '../../sim/company.ts';
+import type { Content } from '../../sim/content/types.ts';
+import { frameOf, heroBase, lookOf, wearKey, type CharacterNeeds, type Look } from '../../sim/wear.ts';
+import { findHero } from '../../sim/world/heroes.ts';
+import type { MinionState } from '../../sim/world/minion-types.ts';
+import type { World } from '../../sim/world/types.ts';
+import { hasWear, type CharacterLibrary, type RigInstance } from './character-loader.ts';
+import { heroRig } from '../../sim/hero.ts';
+import type { PlayerState } from '../../sim/world/types.ts';
+
+export function minionRig(content: Content, world: World, minion: MinionState): string {
+  if (minion.def.look.rig !== null) return minion.def.look.rig;
+  const owner: PlayerState | null = findHero(world, minion.ownerId);
+  return heroRig(content, owner?.hero ?? world.player.hero);
+}
+
+function outfit(content: Content, rig: string, member: Companion): Look {
+  return lookOf(content, rig, heroBase(content, rig), companyOutfit(member));
+}
+
+export function companyNeeds(world: World): CharacterNeeds {
+  const rigs = new Set<string>();
+  const wearables = new Set<string>();
+  const attachments = new Set<string>();
+  for (const fighter of world.minions) {
+    if (fighter.companyHome === undefined) continue;
+    const member = findHero(world, fighter.ownerId)?.company[fighter.member];
+    if (member === undefined) continue;
+    const id = minionRig(world.content, world, fighter);
+    rigs.add(id);
+    const look = outfit(world.content, id, member);
+    for (const key of look.wearables) wearables.add(wearKey(frameOf(world.content, id), key));
+    for (const key of look.held) attachments.add(key);
+  }
+  return { rigs, wearables, attachments };
+}
+
+export function dressCompany(world: World, fighter: MinionState, library: CharacterLibrary, rig: RigInstance): boolean {
+  const member = findHero(world, fighter.ownerId)?.company[fighter.member];
+  if (member === undefined) return false;
+  const look = outfit(world.content, rig.def.id, member);
+  if (!hasWear(library, rig.def.frame, look.wearables, look.held)) return false;
+  rig.setGear(look.held);
+  rig.setWear(look.wearables, look.hidden);
+  return true;
+}

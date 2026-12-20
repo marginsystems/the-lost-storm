@@ -16,6 +16,7 @@ export interface MinionState {
   pos: Vec2;
   facing: number;
   moving: boolean;
+  strolling?: boolean;
   age: number;
   timeLeft: number;
   cooldown: number;

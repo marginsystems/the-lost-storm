@@ -1,4 +1,6 @@
-import type { WorldEvent } from '../sim/world/types.ts';
+import { companyNeeds } from './render/company-wear.ts';
+import type { CharacterNeeds } from '../sim/wear.ts';
+import type { World, WorldEvent } from '../sim/world/types.ts';
 import type { Moment } from './render/time-moment.ts';
 import { momentScale, NO_MOMENT, startMoment } from './render/time-moment.ts';
 import { changesSave, urgentEvents } from './save-events.ts';
@@ -45,5 +47,15 @@ export function createPlayEvents(deps: PlayEventsDeps): PlayEvents {
     clearMoment(): void {
       moment = NO_MOMENT;
     },
+  };
+}
+
+export function companyWearListener(world: World, load: (needs: CharacterNeeds) => Promise<void>, warn: (message: string) => void): (events: readonly WorldEvent[]) => void {
+  return (events: readonly WorldEvent[]): void => {
+    if (!events.some((event: WorldEvent): boolean => event.type === 'minion_rise' || event.type === 'character_changed')) return;
+    const needs: CharacterNeeds = companyNeeds(world);
+    if (needs.rigs.size > 0) void load(needs).catch((error: unknown): void => {
+      warn(`Loading Echo gear failed: ${String(error)}`);
+    });
   };
 }

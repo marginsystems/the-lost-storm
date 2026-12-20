@@ -15,6 +15,12 @@ export const HUNT = {
   ringStep: 0.9,
   ringOpen: 0.5,
   settle: 0.7,
+  stroll: 1.65,
+  strollRange: 5,
+  visitPause: 5.3,
+  visitStagger: 1.15,
+  visitDrift: 0.4,
+  visitTurn: 0.17,
   visitSettle: 0.14,
   visitOffsets: [
     { x: -2.65, z: 1.65 },
@@ -72,9 +78,16 @@ export function huntPilot(world: World, minion: MinionState): MinionOrder {
   }
   const offset = minion.companyHome === world.zone.id ? HUNT.visitOffsets[minion.member] : undefined;
   if (offset !== undefined) {
-    const to: Vec2 = { x: owner.pos.x + offset.x, z: owner.pos.z + offset.z };
+    const stop: number = Math.floor((minion.age + minion.member * HUNT.visitStagger) / HUNT.visitPause);
+    const reach: number = stop % 2 === 0 ? 1 : 1 + HUNT.visitDrift;
+    const turn: number = Math.sin(stop + minion.member) * HUNT.visitTurn;
+    const to: Vec2 = {
+      x: owner.pos.x + offset.x * reach - offset.z * turn,
+      z: owner.pos.z + offset.z * reach + offset.x * turn,
+    };
     if (lineWalkable(world.grid, owner.pos, to) && sameFloor(world, owner.pos, to) && lineWalkable(world.grid, minion.pos, to)) {
       if (distance(minion.pos, to) > HUNT.visitSettle) return { type: 'move', to, targetId: null };
+      if (stop % 2 !== 0) return { type: 'hold', facing: null };
       return { type: 'hold', facing: facingOf({ x: owner.pos.x - minion.pos.x, z: owner.pos.z - minion.pos.z }) };
     }
   }

@@ -1,4 +1,4 @@
-import { companyCopy, companySlot, COMPANY_MAX_XP, COMPANY_SLOTS, type Companion } from './company.ts';
+import { companyCopy, companySlot, COMPANY_MAX_XP, COMPANY_STORED, type Companion } from './company.ts';
 import { missingRegion } from './content/regions.ts';
 import { withheldZones } from './content/withheld.ts';
 import type { HeroAppearance } from './appearance.ts';
@@ -239,9 +239,9 @@ function readCompany(content: Content, value: unknown, held: readonly (ItemInsta
     member.damage = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(count(row, 'damage', 0) ?? 0));
     const gear: unknown = row['gear'];
     if (!isFields(gear)) continue;
-    for (const slot of COMPANY_SLOTS) {
+    for (const slot of COMPANY_STORED) {
       const item: ItemInstance | null = readItem(content, gear[slot]);
-      if (item === null || companySlot(content, item) !== slot || ids.has(item.uid) || (item.ledger !== null && ledgers.has(item.ledger))) continue;
+      if (item === null || companySlot(content, item, true) !== slot || ids.has(item.uid) || (item.ledger !== null && ledgers.has(item.ledger))) continue;
       member.gear[slot] = item;
       ids.add(item.uid);
       if (item.ledger !== null) ledgers.add(item.ledger);

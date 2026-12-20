@@ -8,7 +8,7 @@ import { heldForm } from './character.ts';
 import { findActor, offenceOf } from './combat.ts';
 import { findHero } from './heroes.ts';
 import { FORMATION, approach, regroup, separateMinions } from './minion-formation.ts';
-import { pilotFor } from './minion-pilot.ts';
+import { HUNT, pilotFor } from './minion-pilot.ts';
 import type { MinionOrder, MinionState } from './minion-types.ts';
 import { turnToward } from './movement.ts';
 import type { Actor, Offence, PlayerState, World } from './types.ts';
@@ -100,7 +100,9 @@ function walk(world: World, minion: MinionState, to: ReadonlyVec2, dt: number): 
     return;
   }
   const heading: Vec2 = normalize({ x: to.x - minion.pos.x, z: to.z - minion.pos.z }, directionOf(minion.facing));
-  const travel: number = Math.min(gap, minion.def.speed * dt);
+  const stroll: boolean = world.zone.id === minion.companyHome && minion.targetId === null && gap < HUNT.strollRange;
+  minion.strolling = stroll;
+  const travel: number = Math.min(gap, (stroll ? HUNT.stroll : minion.def.speed) * dt);
   let left: number = travel;
   while (left > 0) {
     const part: number = Math.min(left, MINIONS.step);

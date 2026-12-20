@@ -1,6 +1,7 @@
 import type { ItemSlot } from '../../sim/content/types.ts';
 import { ECHO_LOOKS } from '../shade/appearance.ts';
-import { COMPANY_SLOTS, companySlot, companyStats, type Companion, type CompanyStats } from '../../sim/company.ts';
+import { companyOutfit } from '../../sim/company-kit.ts';
+import { COMPANY_STORED, companySlot, companyStats, type Companion, type CompanyStats } from '../../sim/company.ts';
 import { COMPANY_CAST } from '../../sim/echo-lines.ts';
 import { baseOf, itemName, rarityOf, slotName } from '../../sim/items.ts';
 import { t } from '../../sim/text/translate.ts';
@@ -50,7 +51,7 @@ export function companyPanel(parent: HTMLElement, context: HudContext, titles: R
     return tab;
   });
   const itemCell = (container: HTMLElement, member: Companion, item: ItemInstance, returning: boolean): void => {
-    const slot = companySlot(content, item);
+    const slot = companySlot(content, item, returning);
     if (slot === null) return;
     const verb: string = returning ? t('Return to bag') : member.gear[slot] === null ? t('Equip') : t('Swap');
     const row: HTMLButtonElement = button(container, returning ? 'cell big company-item' : 'cell company-item', '', (): void => {
@@ -113,12 +114,31 @@ export function companyPanel(parent: HTMLElement, context: HudContext, titles: R
     const learned: boolean = skill !== undefined && player.learned.includes(skill.id);
     label('company-skill', equipped ? t('Echo Company · On your bar') : learned ? t('Put Echo Company on your bar to fight with all four.') : t('Learn Echo Company at Shadow Call or The First Echo.'), detail);
     const worn: HTMLElement = el('div', 'equip-row company-worn', detail);
-    for (const slot of COMPANY_SLOTS) {
+    const outfit = companyOutfit(member);
+    for (const slot of COMPANY_STORED) {
+      if (slot === 'charm' && member.gear.charm === null) continue;
       const holder: HTMLElement = el('div', 'equip', worn);
       holder.style.gridArea = slot;
       const item: ItemInstance | null = member.gear[slot];
       if (item !== null) itemCell(holder, member, item, true);
-      else el('div', 'cell big company-empty', holder);
+      else {
+        const starter = outfit[slot];
+        if (starter !== null) {
+          const cell = el('div', 'cell big company-starter', holder);
+          const plate = el('span', 'cell-item filled', cell);
+          setPicture(plate, api.itemImage(starter), baseOf(content, starter));
+          setPlate(plate, rarityOf(content, starter));
+          const description: string = t('{action} {name} · {slot} · Lv. {level}', { action: t(rarityOf(content, starter).name), name: itemName(content, starter), slot: slotName(slot), level: starter.level });
+          cell.setAttribute('role', 'img');
+          cell.setAttribute('aria-label', description);
+          attachTooltip(tooltip, cell, (): HTMLElement => {
+            const card = el('div', 'tip', null);
+            label('tip-title', itemName(content, starter), card);
+            label('tip-line', t('{action} · {slot} · Lv. {level}', { action: t(rarityOf(content, starter).name), slot: slotName(slot), level: starter.level }), card);
+            return card;
+          });
+        }
+      }
       label('equip-name', t(titles[slot]), holder);
     }
     label('company-heading', t('Bag · Select an item to equip or return it'), detail);

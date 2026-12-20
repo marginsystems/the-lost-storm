@@ -1,14 +1,14 @@
+import { HUNT } from '../../sim/world/minion-pilot.ts';
 import { echoLook } from '../shade/appearance.ts';
 import type { Scene } from 'three';
 import { Color } from 'three';
 import type { Content } from '../../sim/content/types.ts';
-import { heroRig } from '../../sim/hero.ts';
+import { dressCompany, minionRig } from './company-wear.ts';
 import type { Look } from '../../sim/wear.ts';
 import { heroBase, lookOf } from '../../sim/wear.ts';
-import { findHero } from '../../sim/world/heroes.ts';
 import { minionShown } from '../../sim/world/minions.ts';
 import type { MinionState } from '../../sim/world/minion-types.ts';
-import type { PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
+import type { World, WorldEvent } from '../../sim/world/types.ts';
 import type { ActorPose, ActorView } from './actor-view.ts';
 import { ACTOR, createActorView } from './actor-view.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
@@ -28,6 +28,7 @@ interface MinionEntry {
   readonly view: ActorView;
   readonly ghost: GhostUniforms;
   readonly minion: MinionState;
+  dressed: boolean;
   rim: number;
 }
 
@@ -42,18 +43,14 @@ export interface MinionViews {
   handle(events: readonly WorldEvent[]): void;
 }
 
-export function minionRig(content: Content, world: World, minion: MinionState): string {
-  if (minion.def.look.rig !== null) return minion.def.look.rig;
-  const owner: PlayerState | null = findHero(world, minion.ownerId);
-  return heroRig(content, owner?.hero ?? world.player.hero);
-}
+export { minionRig };
 
 export function striking(minion: MinionState): boolean {
   return minion.strikeLeft > 0 || minion.cooldown > minion.def.attackEvery - minion.def.windup - minion.attack.recovery;
 }
 
 export function minionPose(minion: MinionState): ActorPose {
-  return { pos: minion.pos, facing: minion.facing, motion: minion.moving ? 'stride' : 'still', gait: minion.moving ? minion.def.speed : 0, knockTime: 0, busy: striking(minion), held: false, beat: null, deadTime: 0 };
+  return { pos: minion.pos, facing: minion.facing, motion: minion.moving ? 'stride' : 'still', gait: minion.moving ? (minion.strolling === true ? HUNT.stroll : minion.def.speed) : 0, knockTime: 0, busy: striking(minion), held: false, beat: null, deadTime: 0 };
 }
 
 function startStrike(entry: MinionEntry): void {
@@ -77,7 +74,7 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
     view.rig.setWear(look.wearables, look.hidden);
     view.prime();
     scene.add(view.rig.root);
-    const entry: MinionEntry = { view, ghost, minion, rim: MINION_VIEWS.rimRest };
+    const entry: MinionEntry = { view, ghost, minion, dressed: identity === undefined, rim: MINION_VIEWS.rimRest };
     entries.set(minion.id, entry);
     if (striking(minion)) startStrike(entry);
     return entry;
@@ -95,6 +92,7 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
         alive.add(minion.id);
         const entry: MinionEntry | null = entries.get(minion.id) ?? make(world, minion);
         if (entry === null) continue;
+        if (!entry.dressed) entry.dressed = dressCompany(world, minion, library, entry.view.rig);
         const shown: number = minionShown(minion);
         entry.ghost.dissolve.value = 1 - shown;
         entry.rim += (MINION_VIEWS.rimRest - entry.rim) * Math.min(1, dt * MINION_VIEWS.rimEase);
@@ -110,6 +108,9 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
     },
     handle(events: readonly WorldEvent[]): void {
       for (const event of events) {
+        if (event.type === 'character_changed') {
+          for (const actor of entries.values()) if (actor.minion.companyHome !== undefined) actor.dressed = false;
+        }
         const entry: MinionEntry | undefined = event.type === 'minion_strike' ? entries.get(event.minionId) : undefined;
         if (entry !== undefined) startStrike(entry);
       }

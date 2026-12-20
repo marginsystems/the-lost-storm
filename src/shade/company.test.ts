@@ -46,3 +46,26 @@ void test('a fresh blink during another remark still gets a response if it remai
   run(world, 5.6);
   assert.equal(listen(world, new Set()), null);
 });
+
+void test('visitors stroll, pause and share one secret across the company', (): void => {
+  const world = shapeArena(['echo_company']);
+  world.zone = must(world.content.zones.get('hideout'), 'hideout');
+  cast(world, 0, offset(1, 0));
+  const listen = listenToCompany();
+  const walking = new Set<number>();
+  const resting = new Set<number>();
+  const remarks: string[] = [];
+  run(world, 5);
+  for (let tick = 0; tick < 120; tick += 1) {
+    run(world, 0.25);
+    for (const fighter of world.minions) {
+      if (fighter.moving && fighter.strolling === true) walking.add(fighter.id);
+      if (!fighter.moving) resting.add(fighter.id);
+    }
+    const remark = listen(world, new Set<number>());
+    if (remark !== null) remarks.push(remark.cue);
+  }
+  assert.equal(walking.size, 4);
+  assert.equal(resting.size, 4);
+  assert.deepEqual(remarks, ['secret']);
+});

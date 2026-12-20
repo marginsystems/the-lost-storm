@@ -1,3 +1,4 @@
+import { companyOutfit } from './company-kit.ts';
 import type { Content, ItemBaseDef, ItemSlot } from './content/types.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { baseOf } from './items.ts';
@@ -73,8 +74,9 @@ export function picturesOf(content: Content, items: readonly (ItemInstance | nul
   return found;
 }
 
-export function carriedPictures(content: Content, player: Pick<PlayerState, 'inventory' | 'equipped'>): Picture[] {
+export function carriedPictures(content: Content, player: Pick<PlayerState, 'inventory' | 'equipped'> & Partial<Pick<PlayerState, 'company'>>): Picture[] {
   const worn: (ItemInstance | null)[] = ITEM_SLOTS.map((slot: ItemSlot): ItemInstance | null => player.equipped[slot]);
+  for (const member of player.company ?? []) worn.push(...Object.values(companyOutfit(member)), member.gear.charm);
   return picturesOf(content, [...worn, ...player.inventory]);
 }
 

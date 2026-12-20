@@ -4,7 +4,8 @@ import { isUnidentified } from './identify.ts';
 import { emptyEquipment, isStoryItem, itemMods, rarityRank, slotOf } from './items.ts';
 import type { Equipment, ItemInstance, MonsterState, PlayerState, World } from './world/types.ts';
 
-export const COMPANY_SLOTS: readonly ItemSlot[] = ['weapon', 'head', 'chest', 'charm'];
+export const COMPANY_SLOTS: readonly ItemSlot[] = ['weapon', 'head', 'chest', 'legs', 'feet'];
+export const COMPANY_STORED: readonly ItemSlot[] = [...COMPANY_SLOTS, 'charm'];
 export const COMPANY_LIMITS = {
   level: 30, baseXp: 80, stepXp: 40, finish: 0.25, damageStep: 0.01,
   itemBase: 0.02, itemStep: 0.001, rarityStep: 0.005, itemCap: 0.08,
@@ -67,9 +68,9 @@ export function companyStats(content: Content, member: Companion): CompanyStats 
   };
 }
 
-export function companySlot(content: Content, item: ItemInstance): ItemSlot | null {
+export function companySlot(content: Content, item: ItemInstance, stored: boolean = false): ItemSlot | null {
   const slot: ItemSlot | null = slotOf(content, item);
-  return slot !== null && COMPANY_SLOTS.includes(slot) && !isStoryItem(content, item) && !isUnidentified(item) ? slot : null;
+  return slot !== null && (stored ? COMPANY_STORED : COMPANY_SLOTS).includes(slot) && !isStoryItem(content, item) && !isUnidentified(item) ? slot : null;
 }
 
 export interface CompanyCommand {
@@ -96,7 +97,7 @@ export function changeCompanyGear(world: World, command: CompanyCommand): void {
     player.inventory[index] = member.gear[slot];
     member.gear[slot] = item;
   } else {
-    const slot: ItemSlot | undefined = COMPANY_SLOTS.find((key: ItemSlot): boolean => member.gear[key]?.uid === command.uid);
+    const slot: ItemSlot | undefined = COMPANY_STORED.find((key: ItemSlot): boolean => member.gear[key]?.uid === command.uid);
     if (slot === undefined) return;
     const free: number = player.inventory.indexOf(null);
     if (free < 0) {
