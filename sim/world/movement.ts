@@ -15,6 +15,7 @@ export const MOVEMENT = {
   readablePush: 0.05,
   arrive: 1e-4,
   separationPasses: 2,
+  landingSpeed: 6,
   slideAlong: 0.76,
   wallLean: 0.2,
   turnOut: [0.35, -0.35, 0.7, -0.7, 1.05, -1.05],
@@ -259,8 +260,12 @@ export function steerAlong(grid: NavGrid, actor: ActorState, path: Vec2[], trave
   return { moved, tried: Math.min(gap, reach) };
 }
 
+function settlingLeap(actor: Actor): boolean {
+  return actor.kind === 'monster' && actor.def.boss === null && actor.action?.phase === 'recovery' && actor.action.travelSpeed > 0 && actor.action.skill.leap !== null;
+}
+
 function movable(actor: Actor): boolean {
-  return actor.motion !== 'still' && !isDashing(actor) && steadiness(actor) > 0;
+  return (actor.motion !== 'still' || settlingLeap(actor)) && !isDashing(actor) && steadiness(actor) > 0;
 }
 
 export type Strides = ReadonlyMap<ActorState, Vec2>;
@@ -271,7 +276,17 @@ interface Yield {
   readonly left: Map<ActorState, number>;
 }
 
-function yieldTo(grid: NavGrid, budget: Yield, actor: ActorState, wanted: number, awayX: number, awayZ: number): void {
+function yieldTo(grid: NavGrid, budget: Yield, actor: Actor, wanted: number, awayX: number, awayZ: number): void {
+  if (settlingLeap(actor)) {
+    const left: number = budget.left.get(actor) ?? MOVEMENT.landingSpeed * budget.dt;
+    const step: number = Math.min(wanted, left);
+    budget.left.set(actor, left - step);
+    if (step <= 0) return;
+    const { x, z } = actor.pos;
+    moveWithCollision(grid, actor.pos, awayX * step, awayZ * step);
+    if (actor.motion === 'still' && (actor.pos.x !== x || actor.pos.z !== z)) actor.motion = 'lunge';
+    return;
+  }
   if (actor.motion !== 'stride') {
     moveWithCollision(grid, actor.pos, awayX * wanted, awayZ * wanted);
     return;
@@ -331,7 +346,7 @@ function separateFrom(grid: NavGrid, crowd: CrowdGrid, living: readonly MonsterS
 }
 
 export function separateActors(world: World, dt: number, strides: Strides): void {
-  const living: MonsterState[] = world.monsters.filter((monster: MonsterState): boolean => monster.alive && !passesThrough(monster));
+  const living: MonsterState[] = world.monsters.filter((monster: MonsterState): boolean => monster.alive && (monster.def.boss !== null || monster.motion !== 'lunge') && !passesThrough(monster));
   const budget: Yield = { dt, strides, left: new Map<ActorState, number>() };
   const heroes: PlayerState[] = world.heroes.filter((hero: PlayerState): boolean => hero.alive && !passesThrough(hero));
   let widest: number = 0;
