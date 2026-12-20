@@ -1,0 +1,30 @@
+{
+  "scenes": [
+    {"id": "market", "rim": ["street_ruin_near", "street_tree_near", "still_slab_pile", "lampbreak_barrel_wreck"],
+      "boundary": "bleeding_street", "bank": "black_rock", "road": "cobble", "verge": "dirt", "court": "ruined_road",
+      "landmark": "still_cart", "ruin": "crate", "rubble": "lampbreak_barrel_wreck", "lamp": "gate_lantern_lit"},
+    {"id": "cloister", "rim": ["hall_column_rim", "street_ruin_near", "still_slab_pile", "hall_column_broken"],
+      "boundary": "first_margin", "bank": "basalt", "road": "worn_marble", "verge": "lichen_stone", "court": "hall_inlay",
+      "landmark": "hall_column", "ruin": "hall_column_broken", "rubble": "rubble_shard", "lamp": "hall_brazier"},
+    {"id": "quarry", "rim": ["cave_spire", "cave_column", "cave_crystal_big", "cave_rock_chunk_a"],
+      "boundary": "expedition_siftworks", "bank": "cave_bed", "road": "cave_track", "verge": "cave_gravel", "court": "cave_stone",
+      "landmark": "cave_crystal_big", "ruin": "cave_column", "rubble": "cave_shards", "lamp": "cave_lantern"},
+    {"id": "foundry", "rim": ["lava_spire_tall", "basalt_spires", "lava_charred_tree_near", "lava_rubble_heap"],
+      "boundary": "crossing_works", "bank": "scorch_bed", "road": "basalt_causeway", "verge": "cooled_crust", "court": "scorched_stone",
+      "landmark": "basalt_spire", "ruin": "basalt_column", "rubble": "lava_shards", "lamp": "brazier"},
+    {"id": "copse", "rim": ["street_tree_near", "still_tree_tall_rim", "still_rock_chunk_a", "stump"],
+      "boundary": "torn_hearth", "bank": "black_rock", "road": "worn_path", "verge": "meadow", "court": "lichen_stone",
+      "landmark": "still_tree_tall", "ruin": "stump", "rubble": "still_scree", "lamp": "post_lantern_lit"},
+    {"id": "quay", "rim": ["street_ruin_near", "sunken_cart", "reeds", "still_slab_pile"],
+      "boundary": "wicks_harbour", "bank": "sluice_water", "road": "wet_planks", "verge": "mud", "court": "cobble",
+      "landmark": "sunken_cart", "ruin": "barrel", "rubble": "reeds", "lamp": "wick_lantern_lit"}
+  ],
+  "hosts": [
+    {"startsWith": ["under_hall"], "zones": [], "scene": "cloister", "alternate": "quarry"},
+    {"startsWith": ["lava_depths", "storm_"], "zones": [], "scene": "quarry", "alternate": "foundry"},
+    {"startsWith": ["still_reach"], "zones": ["open_crossing"], "scene": "copse", "alternate": "quay"},
+    {"startsWith": ["mended_ways"], "zones": ["torn_hearth", "lampbreak_road"], "scene": "market", "alternate": "copse"},
+    {"startsWith": [], "zones": ["dam_of_hours"], "scene": "foundry", "alternate": "quay"}
+  ],
+  "otherwise": {"scene": "market", "alternate": "cloister"}
+}

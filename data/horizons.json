@@ -1,0 +1,15 @@
+{
+  "the_landing": [
+    {"model": "models/world/meridian_gate.glb", "surfaces": {"stone": "drystone"}, "x": 34.5, "y": 0, "z": 42.2, "yawDegrees": 0, "scale": 1, "foreground": true},
+    {"model": "models/world/storm_crown.glb", "surfaces": {"stone": "castle_wall"}, "x": 32, "y": -2, "z": 2, "yawDegrees": 0, "scale": 1, "foreground": false},
+    {"model": "models/world/storm_crown.glb", "surfaces": {"stone": "castle_wall"}, "x": 2, "y": -9, "z": 36, "yawDegrees": 90, "scale": 1.15, "foreground": false},
+    {"model": "models/world/storm_crown.glb", "surfaces": {"stone": "castle_wall"}, "x": 42, "y": -19, "z": 62, "yawDegrees": 180, "scale": 1, "foreground": false}
+  ],
+  "still_reach": [
+    {"model": "models/world/broken_viaduct.glb", "surfaces": {"stone": "black_ledge"}, "x": 89, "y": 0.4, "z": 19.6, "yawDegrees": 0, "scale": 1, "foreground": false},
+    {"model": "models/world/storm_crown.glb", "surfaces": {"stone": "black_ledge"}, "x": 86, "y": -5, "z": 10, "yawDegrees": 0, "scale": 1.12, "foreground": false}
+  ],
+  "lava_depths": [
+    {"model": "models/world/caldera_forge.glb", "surfaces": {"stone": "basalt", "iron": "dark_steel"}, "x": 89, "y": 0.8, "z": 11.6, "yawDegrees": 0, "scale": 1, "foreground": false}
+  ]
+}
