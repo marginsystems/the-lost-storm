@@ -1,4 +1,4 @@
-import type { CreatorStyle, HeroAppearance } from '../../sim/appearance.ts';
+import type { CreatorFrame, CreatorStyle, HeroAppearance } from '../../sim/appearance.ts';
 import { CREATOR_BEARD, CREATOR_HAIR, DEFAULT_APPEARANCE, plainHero } from '../../sim/appearance.ts';
 import { heroRig } from '../../sim/hero.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
@@ -9,6 +9,8 @@ import type { HeroPick, HeroPickParts } from './hero-pick.ts';
 import type { LobbyCreatorParts } from './lobby-flow.ts';
 import type { LobbyLook } from './lobby-stage.ts';
 import type { CreatorDraft } from './character-creator-model.ts';
+
+const OTHER_FRAME: Readonly<Record<CreatorFrame, CreatorFrame>> = { man: 'woman', woman: 'man' };
 
 interface HeroSelectionParts extends Omit<HeroPickParts, 'standing' | 'load'> {
   readonly standing: () => PlayerState;
@@ -26,20 +28,47 @@ export interface HeroSelection {
 
 export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
   let draft: CreatorDraft | null = null;
+  let bothAsked: boolean = false;
+  const loads: Map<string, Promise<void>> = new Map<string, Promise<void>>();
+  const needsOf = (id: string): CharacterNeeds => {
+    const needs: CharacterNeeds = parts.needs(id);
+    if (!plainHero(id)) return needs;
+    const frame: string = frameOf(parts.content, heroRig(parts.content, id));
+    const styles: readonly CreatorStyle[] = id === 'man' ? [...CREATOR_HAIR.man, ...CREATOR_BEARD] : [];
+    const wearables: ReadonlySet<string> = new Set([...needs.wearables, ...styles.map((style: CreatorStyle): string => wearKey(frame, style.id))]);
+    return { ...needs, wearables };
+  };
+  const loadOnce = async (id: string): Promise<void> => {
+    try {
+      await parts.load(needsOf(id));
+    } finally {
+      loads.delete(id);
+    }
+  };
+  const loadHero = (id: string): Promise<void> => {
+    const going: Promise<void> | undefined = loads.get(id);
+    if (going !== undefined) return going;
+    const started: Promise<void> = loadOnce(id);
+    loads.set(id, started);
+    return started;
+  };
+  const readyBoth = async (shown: CreatorFrame): Promise<void> => {
+    if (bothAsked) return;
+    bothAsked = true;
+    try {
+      await loadHero(shown);
+      await loadHero(OTHER_FRAME[shown]);
+    } catch {
+      bothAsked = false;
+    }
+  };
   const pick: HeroPick = createHeroPick({
     ...parts,
     keep(id: string, appearance?: HeroAppearance): void {
       parts.keep(id);
       parts.send({ type: 'hero', hero: id, ...(appearance === undefined ? {} : { appearance }) });
     },
-    load(id: string): Promise<void> {
-      const needs: CharacterNeeds = parts.needs(id);
-      if (!plainHero(id)) return parts.load(needs);
-      const frame: string = frameOf(parts.content, heroRig(parts.content, id));
-      const styles: readonly CreatorStyle[] = id === 'man' ? [...CREATOR_HAIR.man, ...CREATOR_BEARD] : [];
-      const wearables: ReadonlySet<string> = new Set([...needs.wearables, ...styles.map((style: CreatorStyle): string => wearKey(frame, style.id))]);
-      return parts.load({ ...needs, wearables });
-    },
+    load: loadHero,
   });
   return {
     pick,
@@ -48,6 +77,8 @@ export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
       preview(next: CreatorDraft | null): Promise<boolean> | null {
         draft = next;
         parts.restage();
+        if (next === null) bothAsked = false;
+        else void readyBoth(next.frame);
         return null;
       },
       confirm: (choice: CreatorDraft): void => {

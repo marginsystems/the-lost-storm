@@ -445,7 +445,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
       return straight() || wentStraight ? Promise.resolve() : warmStage();
     },
     steered(): boolean {
-      return active && stage.steered();
+      return active && (stage.steered() || stage.preparing());
     },
     restage(): void {
       stage.dress(parts.look());

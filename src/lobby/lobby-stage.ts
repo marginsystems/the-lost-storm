@@ -43,6 +43,8 @@ import { createLobbyOrbit, grab, LOBBY_ORBIT, lobbyWheel, orbitBy, release, stee
 import type { LobbyOrbit, LobbyWheel, OrbitView, Spring } from './lobby-orbit.ts';
 import { createHeroGate, holdFor } from './hero-hold.ts';
 import type { HeroGate } from './hero-hold.ts';
+import { createHeroPrep } from './hero-prep.ts';
+import type { HeroLooks, HeroPrep } from './hero-prep.ts';
 import { within } from '../bounded-wait.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
 import { placedWithin, unwarm, WARM_UP } from '../render/warm-up.ts';
@@ -134,6 +136,7 @@ export interface LobbyStage {
   readonly arrival: LobbyArrival;
   warm(renderer: WebGLRenderer, tier: QualityName): Promise<void>;
   steered(): boolean;
+  preparing(): boolean;
   release(): void;
 }
 
@@ -388,33 +391,21 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   let heroAppearance: HeroAppearance | undefined;
   const gate: HeroGate = createHeroGate();
 
-  let preparing: Promise<void> | null = null;
+  const prep: HeroPrep = createHeroPrep(gate, (work: Promise<void>): Promise<boolean> => within(work, createBrowserTimers(), WARM_UP.compileWaitMs));
 
-  const warmBothLooks = async (made: LobbyPipeline, rig: RigInstance, tier: QualityName): Promise<void> => {
-    rig.setFade(LOBBY_STAGE.warmFade);
-    await made.warm(tier, window.devicePixelRatio, []);
-    unwarm(rig.root);
-    rig.setFade(1);
-    await made.warm(tier, window.devicePixelRatio, []);
-  };
+  const looksOf = (made: LobbyPipeline, rig: RigInstance, tier: QualityName): HeroLooks => ({
+    faded(): Promise<void> {
+      rig.setFade(LOBBY_STAGE.warmFade);
+      return made.warm(tier, window.devicePixelRatio, []);
+    },
+    solid(): Promise<void> {
+      unwarm(rig.root);
+      rig.setFade(1);
+      return made.warm(tier, window.devicePixelRatio, []);
+    },
+  });
 
-  const readyHero = (made: LobbyPipeline, tier: QualityName): Promise<void> => {
-    if (preparing !== null) return preparing;
-    const turn: number | null = gate.take();
-    if (turn === null) return Promise.resolve();
-    const rig: RigInstance | null = hero;
-    if (rig === null) {
-      gate.settle(turn);
-      return Promise.resolve();
-    }
-    const run = async (): Promise<void> => {
-      await within(warmBothLooks(made, rig, tier), createBrowserTimers(), WARM_UP.compileWaitMs);
-      preparing = null;
-      gate.settle(turn);
-    };
-    preparing = run();
-    return preparing;
-  };
+  const readyHero = (made: LobbyPipeline, tier: QualityName): Promise<void> => prep.ready(hero === null ? null : looksOf(made, hero, tier));
 
   const stand = (look: LobbyLook): RigInstance | null => {
     const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
@@ -499,7 +490,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     lights.shadows(shown);
     shadowMesh?.scale.setScalar(Math.max(LOBBY_STAGE.presenceGone, shown));
     if (hero === null) return;
-    if (preparing === null) hero.setFade(shown);
+    if (!prep.running) hero.setFade(shown);
     hero.root.visible = shown > LOBBY_STAGE.presenceGone && gate.hold !== 'cover';
   };
 
@@ -565,6 +556,9 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     },
     steered(): boolean {
       return active() && steered(orbit);
+    },
+    preparing(): boolean {
+      return active() && (veiling || gate.hold !== 'none');
     },
     release(): void {
       emotes.reset();
