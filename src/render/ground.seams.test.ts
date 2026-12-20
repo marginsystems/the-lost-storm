@@ -8,6 +8,8 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { Content, ZoneDef } from '../../sim/content/types.ts';
 import { floorCells, isFloorCell, tileAtCell } from '../../sim/nav/layout.ts';
 import { keepZones } from '../../sim/zone-cache.ts';
+import { FLOOR_STACK } from './floor-stack.ts';
+import type { ShapedFloor } from './floor-stack.ts';
 import type { ShapedBatch } from './ground.ts';
 import { floorGrid, GROUND, groundBatches, wornPoint } from './ground.ts';
 import { shoreKit, weatheredBank } from './shore-kits.ts';
@@ -30,11 +32,32 @@ function covered(batch: ShapedBatch | undefined): Set<string> {
   return points;
 }
 
+function coveredSlot(floor: ShapedFloor, low: Float32Array, high: Float32Array, slot: number): Set<string> {
+  const points: Set<string> = new Set<string>();
+  const lane: number = slot % FLOOR_STACK.lanes;
+  const weights: Float32Array = slot < FLOOR_STACK.lanes ? low : high;
+  for (let i: number = 0; i < floor.positions.length / 3; i += 1) {
+    if ((weights[FLOOR_STACK.lanes * i + lane] ?? 0) >= 0.999) points.add(key(floor.positions[3 * i] ?? 0, floor.positions[3 * i + 2] ?? 0));
+  }
+  return points;
+}
+
 function audit(content: Content, zone: ZoneDef): number {
   const batches = groundBatches(content, zone);
   const joins: Map<string, Set<string>> = new Map();
   for (const [id, batch] of batches.fringe) joins.set(id, covered(batch));
-  const rim: Set<string> = covered(batches.overlay.get(zone.outside?.surface ?? ''));
+  const { floor } = batches;
+  const outside: string = zone.outside?.surface ?? '';
+  const rim: Set<string> = covered(batches.overlay.get(outside));
+  if (floor !== null) {
+    for (const [slot, id] of floor.fringes.entries()) {
+      const points: Set<string> = joins.get(id) ?? new Set<string>();
+      for (const point of coveredSlot(floor, floor.fringeLow, floor.fringeHigh, slot)) points.add(point);
+      joins.set(id, points);
+    }
+    const slot: number = floor.blends.indexOf(outside);
+    if (slot >= 0) for (const point of coveredSlot(floor, floor.blendLow, floor.blendHigh, slot)) rim.add(point);
+  }
   const grid = floorGrid(zone);
   let count: number = 0;
   for (const { column, row, tile } of floorCells(zone)) {

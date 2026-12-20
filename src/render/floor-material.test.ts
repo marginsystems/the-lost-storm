@@ -12,14 +12,15 @@ const glows: SurfaceGlow[] = [...loadContent().surfaces.values()].flatMap((def):
 function layout(glow: SurfaceGlow | null): FloorLayout {
   return {
     layers: [
-      { tint: '#ffffff', roughness: 1, normalScale: 1, scale: 0.25, glow: null },
-      { tint: '#a0a0a0', roughness: 0.8, normalScale: 1.2, scale: 0.3, glow },
+      { tint: '#ffffff', shade: 1, roughness: 1, normalScale: 1, scale: 0.25, glow: null },
+      { tint: '#a0a0a0', shade: 1, roughness: 0.8, normalScale: 1.2, scale: 0.3, glow },
     ],
     fringes: [1],
     blends: [0, 1],
     fringeOrder: [0],
     blendOrder: [1, 0],
     wet: 0.35,
+    tiled: false,
   };
 }
 

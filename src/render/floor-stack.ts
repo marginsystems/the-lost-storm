@@ -19,6 +19,7 @@ export interface FloorStack {
   readonly fringes: readonly string[];
   readonly blends: readonly string[];
   readonly surfaces: readonly string[];
+  readonly blendShade: number;
   readonly positions: number[];
   readonly normals: number[];
   readonly uvs: number[];
@@ -37,6 +38,7 @@ export interface ShapedFloor {
   readonly fringes: readonly string[];
   readonly blends: readonly string[];
   readonly surfaces: readonly string[];
+  readonly blendShade: number;
   readonly positions: Float32Array;
   readonly normals: Float32Array;
   readonly uvs: Float32Array;
@@ -51,11 +53,11 @@ export interface ShapedFloor {
   readonly blendOrder: readonly number[];
 }
 
-export function createFloorStack(solids: readonly string[], fringes: readonly string[], blends: readonly string[]): FloorStack | null {
+export function createFloorStack(solids: readonly string[], fringes: readonly string[], blends: readonly string[], blendShade: number = 1): FloorStack | null {
   if (fringes.length > FLOOR_STACK.slots || blends.length > FLOOR_STACK.slots) return null;
   const surfaces: string[] = [...new Set([...solids, ...fringes, ...blends])];
   if (surfaces.length > FLOOR_STACK.most) return null;
-  return { fringes, blends, surfaces, positions: [], normals: [], uvs: [], shades: [], solid: [], fringeLow: [], fringeHigh: [], blendLow: [], blendHigh: [], indices: [], fringeOrder: [], blendOrder: [] };
+  return { fringes, blends, surfaces, blendShade, positions: [], normals: [], uvs: [], shades: [], solid: [], fringeLow: [], fringeHigh: [], blendLow: [], blendHigh: [], indices: [], fringeOrder: [], blendOrder: [] };
 }
 
 export function surfaceLayer(stack: Pick<FloorStack, 'surfaces'>, surface: string): number | null {
@@ -63,13 +65,13 @@ export function surfaceLayer(stack: Pick<FloorStack, 'surfaces'>, surface: strin
   return known >= 0 ? known : null;
 }
 
-function noteOrder(order: number[], alphas: readonly (CornerAlphas | null)[]): void {
-  alphas.forEach((alpha: CornerAlphas | null, slot: number): void => {
+function noteOrder(order: number[], alphas: readonly (readonly number[] | null)[]): void {
+  alphas.forEach((alpha: readonly number[] | null, slot: number): void => {
     if (alpha !== null && !order.includes(slot)) order.push(slot);
   });
 }
 
-function pushSlots(low: number[], high: number[], alphas: readonly (CornerAlphas | null)[], corner: number): void {
+function pushSlots(low: number[], high: number[], alphas: readonly (readonly number[] | null)[], corner: number): void {
   for (let slot: number = 0; slot < FLOOR_STACK.slots; slot += 1) {
     const value: number = alphas[slot]?.[corner] ?? 0;
     if (slot < FLOOR_STACK.lanes) low.push(value);
@@ -96,11 +98,46 @@ export function floorQuad(stack: FloorStack, corners: readonly [FloorCorner, Flo
   return true;
 }
 
+export interface FloorPatch {
+  readonly side: number;
+  readonly corners: readonly FloorCorner[];
+  readonly shades: readonly number[];
+  readonly solid: string;
+  readonly fringes: readonly (readonly number[] | null)[];
+  readonly blends: readonly (readonly number[] | null)[];
+}
+
+export function floorPatch(stack: FloorStack, patch: FloorPatch): boolean {
+  const layer: number | null = surfaceLayer(stack, patch.solid);
+  if (layer === null) return false;
+  const base: number = stack.positions.length / 3;
+  patch.corners.forEach((corner: FloorCorner, at: number): void => {
+    stack.positions.push(corner.x, corner.y, corner.z);
+    stack.normals.push(corner.nx, corner.ny, corner.nz);
+    stack.uvs.push(corner.x, corner.z);
+    stack.shades.push(patch.shades[at] ?? 1);
+    stack.solid.push(layer);
+    pushSlots(stack.fringeLow, stack.fringeHigh, patch.fringes, at);
+    pushSlots(stack.blendLow, stack.blendHigh, patch.blends, at);
+  });
+  for (let row: number = 0; row < patch.side - 1; row += 1) {
+    for (let column: number = 0; column < patch.side - 1; column += 1) {
+      const a: number = base + row * patch.side + column;
+      const c: number = a + patch.side;
+      stack.indices.push(a, c, a + 1, a + 1, c, c + 1);
+    }
+  }
+  noteOrder(stack.fringeOrder, patch.fringes);
+  noteOrder(stack.blendOrder, patch.blends);
+  return true;
+}
+
 export function shapedFloor(stack: FloorStack): ShapedFloor {
   return {
     fringes: stack.fringes,
     blends: stack.blends,
     surfaces: [...stack.surfaces],
+    blendShade: stack.blendShade,
     positions: Float32Array.from(stack.positions),
     normals: Float32Array.from(stack.normals),
     uvs: Float32Array.from(stack.uvs),

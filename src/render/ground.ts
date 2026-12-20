@@ -15,6 +15,8 @@ import type { FloorLayerLook, FloorLayout, FloorMaterial } from './floor-materia
 import { createFloorMaterial } from './floor-material.ts';
 import type { FloorArrays, FloorSource } from './floor-arrays.ts';
 import { bakeFloorArrays } from './floor-arrays.ts';
+import { coverTile, tileFloorStack } from './tile-floor.ts';
+import type { ShareAt, TilePoint } from './tile-floor.ts';
 import { buildCliffs } from './ground-cliffs.ts';
 import { buildTerrainGround } from './ground-terrain.ts';
 import { tileLift } from './terrain-lift.ts';
@@ -291,20 +293,24 @@ export function wornPoint(zone: ZoneDef, grid: FloorGrid, x: number, z: number):
   return [x + wear * (noise(z * 0.63, x * 0.17) - 0.5), z + wear * (noise(x * 0.63, z * 0.17 + 4) - 0.5)];
 }
 
-function cover(shading: Shading, batch: Batch, column: number, row: number, y: number, tone: number, alphaAt: ((x: number, z: number) => number) | null, grow: Grow = NO_GROW): void {
+function coverPoints(zone: ZoneDef, column: number, row: number, grow: Grow): TilePoint[] {
+  const xs: number[] = coverLines(column, zone.cellSize, grow.left, grow.right);
+  return coverLines(row, zone.cellSize, grow.top, grow.bottom).flatMap((z: number): TilePoint[] => xs.map((x: number): TilePoint => ({ x, z })));
+}
+
+function coverCorners(shading: Shading, points: readonly TilePoint[], column: number, row: number, y: number, tone: number, alphaAt: ShareAt | null): Corner[] {
   const { zone } = shading;
   const bank: boolean = shading.boundary && !shading.grid.floor(column, row);
-  const xs: number[] = coverLines(column, zone.cellSize, grow.left, grow.right);
-  const zs: number[] = coverLines(row, zone.cellSize, grow.top, grow.bottom);
+  return points.map(({ x, z }: TilePoint): Corner => {
+    const drop: number = bank ? smooth(nearest(zone, x, z, 1, (c: number, r: number): boolean => shading.grid.floor(c, r)) / 1.8) * (0.34 + 0.45 * noise(x, z)) : 0;
+    const [px, pz] = shading.boundary && !bank && zone.drifts.length === 0 ? wornPoint(zone, shading.grid, x, z) : [x, z];
+    return { index: null, x: px, y: y + tileLift(zone, column, row, x, z) - drop, z: pz, shade: shadeAt(shading, px, pz) * tone, alpha: alphaAt === null ? 1 : alphaAt(x, z) };
+  });
+}
+
+function cover(shading: Shading, batch: Batch, column: number, row: number, y: number, tone: number, alphaAt: ShareAt | null, grow: Grow = NO_GROW): void {
   const size: number = GROUND.divisions + 1;
-  const grid: Corner[] = [];
-  for (const z of zs) {
-    for (const x of xs) {
-      const drop: number = bank ? smooth(nearest(zone, x, z, 1, (c: number, r: number): boolean => shading.grid.floor(c, r)) / 1.8) * (0.34 + 0.45 * noise(x, z)) : 0;
-      const [px, pz] = shading.boundary && !bank && zone.drifts.length === 0 ? wornPoint(zone, shading.grid, x, z) : [x, z];
-      grid.push({ index: null, x: px, y: y + tileLift(zone, column, row, x, z) - drop, z: pz, shade: shadeAt(shading, px, pz) * tone, alpha: alphaAt === null ? 1 : alphaAt(x, z) });
-    }
-  }
+  const grid: Corner[] = coverCorners(shading, coverPoints(shading.zone, column, row, grow), column, row, y, tone, alphaAt);
   const at = (i: number, j: number): Corner => {
     const found: Corner | undefined = grid[j * size + i];
     if (found === undefined) throw new Error('ground corner out of range');
@@ -484,6 +490,16 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
     return { solid, fringe, overlay, bed, drifting, floor };
   }
   const open: boolean = zone.walls === null && zone.terrain === null;
+  const shareAt = (x: number, z: number): number => {
+    const share: number = blendedOutside(grid, zone.cellSize, x, z);
+    if (!open || zone.drifts.length > 0) return share;
+    const gap: number = nearest(zone, x, z, 1, (c: number, r: number): boolean => !grid.floor(c, r));
+    const lip: number = fringeShare(gap, zone.cellSize * GROUND.lipReach, noise(x, z) - 0.5);
+    const wear: number = noise(x * 1.17, z * 1.17) - 0.5;
+    return Math.max(lip, smooth(share + wear * share * (1 - share)));
+  };
+  const fallback: FloorCell[] = [];
+  const stack: FloorStack | null = tileFloorStack(content, zone, GROUND.outsideShade);
   for (const cell of floorCells(zone)) {
     const own: SurfaceDef | null = spills.at(cell.column, cell.row);
     if (own === null) continue;
@@ -497,16 +513,24 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
       cover(shading, batchFor(solid, under), cell.column, cell.row, floorY - GROUND.driftBedDepth, GROUND.driftBedShade, null, grow);
       continue;
     }
-    cover(shading, batchFor(solid, own.id), cell.column, cell.row, floorY, 1, null, growAt(zone, cell.column, cell.row));
+    const fringeShares: Map<string, ShareAt> = new Map<string, ShareAt>();
     for (const other of fringes(spills, cell, own, open && zone.drifts.length === 0)) {
-      const alphaAt = (x: number, z: number): number => {
+      fringeShares.set(other.id, (x: number, z: number): number => {
         const distance: number = nearest(zone, x, z, 1, (column: number, row: number): boolean => spills.at(column, row)?.id === other.id);
         const ragged: number = (noise(x * GROUND.fringeNoiseScale + 7.3, z * GROUND.fringeNoiseScale + 3.1) - 0.5) * GROUND.fringeNoise;
         const reach: number = other.spill === 0 ? zone.cellSize * GROUND.pavingReach : GROUND.fringeReach;
         return fringeShare(distance, reach, ragged);
-      };
-      cover(shading, batchFor(fringe, other.id), cell.column, cell.row, floorY + GROUND.overlayLift, 1, alphaAt);
+      });
     }
+    const grow: Grow = growAt(zone, cell.column, cell.row);
+    if (stack !== null) {
+      const points: TilePoint[] = coverPoints(zone, cell.column, cell.row, grow);
+      const corners: Corner[] = coverCorners(shading, points, cell.column, cell.row, floorY, 1, null);
+      if (coverTile(stack, { solid: own.id, points, corners, fringes: fringeShares, outside: nearOpenGround(grid, cell.column, cell.row) ? shareAt : null })) continue;
+    }
+    if (open && stack !== null) fallback.push(cell);
+    cover(shading, batchFor(solid, own.id), cell.column, cell.row, floorY, 1, null, grow);
+    for (const [id, alphaAt] of fringeShares) cover(shading, batchFor(fringe, id), cell.column, cell.row, floorY + GROUND.overlayLift, 1, alphaAt);
   }
 
   const outside = zone.outside;
@@ -516,14 +540,6 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
     if (STONE_ONLY && shoreKit(zone) !== undefined) buildRim(zone, batchFor(solid, outside.surface));
     const reach: number = outside.reach * zone.cellSize;
     const span: number = Math.ceil(outside.reach);
-    const shareAt = (x: number, z: number): number => {
-      const share: number = blendedOutside(grid, zone.cellSize, x, z);
-      if (!open || zone.drifts.length > 0) return share;
-      const gap: number = nearest(zone, x, z, 1, (c: number, r: number): boolean => !grid.floor(c, r));
-      const lip: number = fringeShare(gap, zone.cellSize * GROUND.lipReach, noise(x, z) - 0.5);
-      const wear: number = noise(x * 1.17, z * 1.17) - 0.5;
-      return Math.max(lip, smooth(share + wear * share * (1 - share)));
-    };
     const alphaAt = (x: number, z: number): number => {
       if (open) {
         const fade: number = shelfFade(grid, zone.cellSize, x, z, reach);
@@ -537,12 +553,12 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
     const shelf: Batch = batchFor(open ? bed : overlay, outside.surface);
     const cells: OutsideCell[] = outsideCells(zone, outside.reach);
     for (const cell of cells) cover(shading, shelf, cell.column, cell.row, floorY + GROUND.outsideLift, GROUND.outsideShade, alphaAt);
-    for (const cell of open ? floorCells(zone) : []) {
+    for (const cell of open && stack === null ? floorCells(zone) : fallback) {
       if (driftAt(zone, cell.column, cell.row) === null && nearOpenGround(grid, cell.column, cell.row)) cover(shading, batchFor(overlay, outside.surface), cell.column, cell.row, floorY + GROUND.overlayLift, GROUND.outsideShade, shareAt, growAt(zone, cell.column, cell.row));
     }
   }
   if (zone.terrain !== null) buildCliffs(zone, batchFor(solid, zone.terrain.cliff));
-  return { solid, fringe, overlay, bed, drifting, floor: null };
+  return { solid, fringe, overlay, bed, drifting, floor: stack };
 }
 
 function compareFringes(content: Content, a: string, b: string): number {
@@ -555,11 +571,11 @@ function floorLayout(content: Content, zone: ZoneDef, floor: ShapedFloor): Floor
   for (const id of floor.surfaces) {
     const def: SurfaceDef | undefined = content.surfaces.get(id);
     if (def === undefined) return null;
-    layers.push({ tint: def.tint, roughness: floorRoughness(def, zone.weather.wet), normalScale: def.normalScale, scale: 1 / def.metres, glow: def.glow });
+    layers.push({ tint: def.tint, shade: floor.blends.includes(id) ? floor.blendShade : 1, roughness: floorRoughness(def, zone.weather.wet), normalScale: def.normalScale, scale: 1 / def.metres, glow: def.glow });
   }
   const layerOf = (id: string): number => surfaceLayer(floor, id) ?? 0;
   const fringeOrder: number[] = floor.fringeOrder.toSorted((a: number, b: number): number => compareFringes(content, floor.fringes[a] ?? '', floor.fringes[b] ?? ''));
-  return { layers, fringes: floor.fringes.map(layerOf), blends: floor.blends.map(layerOf), fringeOrder, blendOrder: floor.blendOrder, wet: zone.weather.wet };
+  return { layers, fringes: floor.fringes.map(layerOf), blends: floor.blends.map(layerOf), fringeOrder, blendOrder: floor.blendOrder, wet: zone.weather.wet, tiled: zone.terrain === null };
 }
 
 function floorGeometry(floor: ShapedFloor): BufferGeometry {
