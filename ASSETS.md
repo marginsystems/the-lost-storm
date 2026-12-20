@@ -1339,3 +1339,14 @@ Original build123d and Blender models by The Lost Storm contributors under the [
 - `public/models/boundaries/mill_ram.glb`
 - `public/models/boundaries/mill_rod.glb`
 - `public/models/boundaries/mill_wheel.glb`
+
+## Storm Rim windmill and warning bell
+
+Original build123d and Blender models by The Lost Storm contributors under the [MIT licence](licenses/Sluice-Mill-MIT.txt).
+
+- `public/models/boundaries/gale_tower.glb`
+- `public/models/boundaries/gale_vanes.glb`
+- `public/models/boundaries/gale_drive.glb`
+- `public/models/boundaries/gale_pin.glb`
+- `public/models/boundaries/gale_cam.glb`
+- `public/models/boundaries/gale_hammer.glb`
