@@ -45,7 +45,7 @@ export function momentumShare(player: PlayerState): number {
   return def === null ? 0 : Math.min(1, player.momentum.value / def.cap);
 }
 
-export function feedMomentum(world: World, actor: Actor, skill: SkillDef, hits: number): void {
+export function feedMomentum(world: World, actor: Actor, skill: SkillDef, hits: number, killed: boolean = false): void {
   const def: MomentumDef | null = skill.momentum;
   if (actor.kind !== 'player' || def === null || hits <= 0) return;
   const state: MomentumState = actor.momentum;
@@ -55,7 +55,7 @@ export function feedMomentum(world: World, actor: Actor, skill: SkillDef, hits: 
   }
   state.value = Math.min(def.cap, state.value + def.perHit * hits);
   state.quiet = 0;
-  actor.mana = Math.min(actor.stats.maxMana, actor.mana + def.manaPerHit * hits);
+  actor.mana = Math.min(actor.stats.maxMana, actor.mana + Math.min(skill.manaCost, def.manaPerHit + (killed ? def.manaOnKill ?? 0 : 0)));
   mendActor(world, actor, def.lifePerHit * hits);
 }
 

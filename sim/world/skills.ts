@@ -34,7 +34,7 @@ import { layWallAcross } from './laid-wall.ts';
 import { needsPivot, turnInPlace, turnRateOf } from './pivot.ts';
 import type { PivotState } from './pivot.ts';
 import { turnToward } from './movement.ts';
-import type { ActionState, Actor, ForkedLane, EchoState, NoticeReason, PlayerState, ProjectileState, QueuedShot, Team, World } from './types.ts';
+import type { ActionState, Actor, MonsterState, ForkedLane, EchoState, NoticeReason, PlayerState, ProjectileState, QueuedShot, Team, World } from './types.ts';
 
 export const SKILLS = {
   projectileOrigin: 0.9,
@@ -172,6 +172,15 @@ function clearReach(world: World, actor: Actor, aim: ReadonlyVec2, wanted: numbe
   return reach;
 }
 
+export function monsterAttackRate(world: World, monster: MonsterState): number {
+  const trial = world.runTrial;
+  if (trial === null) return 1;
+  const depths = world.content.runTable.depths;
+  let speed: number = 1;
+  for (const id of monster.def.mods) speed = Math.max(speed, world.content.monsterMods.get(id)?.speedScale ?? 1);
+  return Math.min(depths.maxRecoveryRate, speed * (1 + (trial.depth - 1) * depths.recoveryPerDepth));
+}
+
 export function startSkill(world: World, actor: Actor, requested: SkillDef, direction: ReadonlyVec2, slot: number | null = null): void {
   if (drawCapacity(world, actor, requested.trail) <= 0) {
     actor.pivot = null;
@@ -189,9 +198,10 @@ export function startSkill(world: World, actor: Actor, requested: SkillDef, dire
   const speed: number = actor.kind === 'player' && skill.scalesWithAttackSpeed ? effectiveAttackSpeed(actor.stats) : 1;
   const aim: Vec2 = normalize(direction, directionOf(actor.facing));
   const windup: number = skill.delivery.type === 'dash' ? skill.delivery.duration : skill.windup / speed;
-  const recovery: number = skill.recovery / speed;
+  const rate: number = actor.kind === 'monster' ? monsterAttackRate(world, actor) : 1;
+  const recovery: number = skill.recovery / (speed * rate);
   payCost(actor, skill);
-  actor.cooldowns[skill.id] = skill.cooldown;
+  actor.cooldowns[skill.id] = skill.cooldown / rate;
   actor.facing = facingOf(aim);
   actor.moving = false;
   const planned: number = reachOf(skill, skill.leap, Math.hypot(direction.x, direction.z));
@@ -260,6 +270,7 @@ function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, d
 }
 
 interface Impact {
+  readonly fromPulse?: boolean;
   readonly actor: Actor | null;
   readonly offence: Offence;
   readonly skill: SkillDef;
@@ -341,7 +352,7 @@ function resolve(world: World, impact: Impact, team: Team): number {
   const hits: number = strike(world, impact);
   if (impact.skill.delivery.type !== 'area') leave(world, impact);
   const { offence, skill, origin, direction, target } = impact;
-  world.events.push({ type: 'skill_impact', actorId: offence.sourceId, team, skill, origin: { x: origin.x, z: origin.z }, direction: { x: direction.x, z: direction.z }, hits, echo: impact.echo });
+  world.events.push({ type: 'skill_impact', actorId: offence.sourceId, team, skill, origin: { x: origin.x, z: origin.z }, direction: { x: direction.x, z: direction.z }, hits, echo: impact.echo, ...(impact.fromPulse === true ? { fromPulse: true } : {}) });
   if (impact.echo) return hits;
   const aimed: Vec2 | null = target === null ? null : { x: target.x, z: target.z };
   for (const follow of skill.followUps) world.echoes.push({ ownerId: offence.sourceId, ...offence, skill: followedSkill(skill, follow.share), origin: { x: origin.x, z: origin.z }, direction: { x: direction.x, z: direction.z }, target: aimed, timeLeft: follow.delay, follows: true });
@@ -395,10 +406,11 @@ export function turnRate(actor: Actor, action: ActionState): number {
 }
 
 function resolveImpact(world: World, actor: Actor, action: ActionState, skill: SkillDef): void {
+  const before: number = actor.kind === 'player' ? actor.kills : 0;
   const hits: number = resolve(world, { actor, offence: offenceOf(actor), skill: spendMomentum(actor, spunSkill(actor, skill)), origin: actor.pos, direction: action.direction, target: action.target, echo: false }, teamOf(actor));
   layWallAcross(world, actor, skill, action.target ?? actor.pos, action.direction);
   flareAreas(world, offenceOf(actor), skill, actor.pos);
-  feedMomentum(world, actor, skill, hits);
+  feedMomentum(world, actor, skill, hits, actor.kind === 'player' && actor.kills > before);
 }
 
 export function stepEchoes(world: World, dt: number): void {
@@ -412,7 +424,7 @@ export function stepEchoes(world: World, dt: number): void {
   for (const echo of due) {
     const origin: Vec2 = echoOrigin(world, echo);
     const offence: Offence = { sourceId: echo.ownerId, team: echo.team, faction: echo.faction, damageMin: echo.damageMin, damageMax: echo.damageMax, damagePercent: echo.damagePercent, critChance: echo.critChance, critMultiplier: echo.critMultiplier, from: origin };
-    resolve(world, { actor: null, offence, skill: echo.skill, origin, direction: echo.direction, target: echo.target, echo: true }, echo.team);
+    resolve(world, { actor: null, offence, skill: echo.skill, origin, direction: echo.direction, target: echo.target, echo: true, ...(echo.fromPulse === true ? { fromPulse: true } : {}) }, echo.team);
   }
 }
 

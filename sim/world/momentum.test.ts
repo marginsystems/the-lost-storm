@@ -202,14 +202,15 @@ void test('momentum belongs to its skill: a skill that is no longer on the bar l
   assert.equal(world.player.momentum.skill, null);
 });
 
-void test('each hit gives back mana, so spinning in a crowd pays for itself while spinning in empty air runs dry', (): void => {
+void test('a turn refunds mana once even in a crowd, while empty turns pay full cost', (): void => {
   const crowd: World = spinner();
   ring(crowd, 4, 2);
   const full: number = crowd.player.mana;
   startSpin(crowd, offset(0, 0));
   run(crowd, 3);
   assert.equal(crowd.player.action?.phase, 'channel');
-  assert.ok(crowd.player.mana >= full - 1, `${crowd.player.mana}`);
+  assert.ok(crowd.player.mana < full - 5);
+  assert.equal(crowd.player.momentum.value, MOMENTUM_DEF.cap);
   const empty: World = spinner();
   empty.player.mana = 6;
   startSpin(empty, offset(0, 0));

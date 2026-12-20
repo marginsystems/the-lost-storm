@@ -22,7 +22,7 @@ export type WorldEvent =
   | { readonly type: 'tailwind_rise'; readonly hero: number; readonly tier: number; readonly points: number }
   | { readonly type: 'tailwind_end'; readonly hero: number; readonly reason: TailwindEnd; readonly best: number; readonly points: number; readonly kills: number; readonly xp: number; readonly gold: number }
   | { readonly type: 'skill_start'; readonly actorId: number; readonly skill: SkillDef; readonly direction: Vec2; readonly windup: number; readonly recovery: number }
-  | { readonly type: 'skill_impact'; readonly actorId: number; readonly team: Team; readonly skill: SkillDef; readonly origin: Vec2; readonly direction: Vec2; readonly hits: number; readonly echo: boolean }
+  | { readonly type: 'skill_impact'; readonly actorId: number; readonly team: Team; readonly skill: SkillDef; readonly origin: Vec2; readonly direction: Vec2; readonly hits: number; readonly echo: boolean; readonly fromPulse?: boolean }
   | { readonly type: 'revive'; readonly monsterId: number; readonly corpseId: number; readonly by: number }
   | { readonly type: 'skill_interrupt'; readonly actorId: number }
   | { readonly type: 'channel_end'; readonly actorId: number; readonly skill: SkillDef }

@@ -1,3 +1,4 @@
+import { wheelClap, wheelPulse } from './wheel-pulse.ts';
 import { createSpellTrails, type SpellTrails } from './spell-trails.ts';
 import { createHeroWake, type HeroWake } from './hero-wake.ts';
 import type { Color, Mesh, Object3D, Scene } from 'three';
@@ -228,8 +229,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const onImpact = (event: Extract<WorldEvent, { type: 'skill_impact' }>, world: World): void => {
     const color: Color = colorOf(event.skill.vfx.color);
     const delivery = event.skill.delivery;
+    const wheel: boolean = wheelClap(event.echo, event.skill, event.fromPulse);
     if (!event.echo) cancelOwned(event.actorId);
-    if (event.echo) handleEchoBurst(burstKit, event);
+    if (event.echo && !wheel) handleEchoBurst(burstKit, event);
     fightLight.release(event, world);
     if (event.skill.vfx.gather !== null) orbs.release(launchPoint(event.origin, event.direction), PROJECTILE_VIEWS.height, event.direction, event.skill.vfx.gather, color);
     switch (delivery.type) {
@@ -241,7 +243,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         break;
       }
       case 'nova':
-        burst(event.origin.x, event.origin.z, delivery.radius, event.skill);
+        if (wheel) wheelPulse(add, burstKit, event.origin, delivery.radius, Math.atan2(event.direction.x, event.direction.z), motion.reduced);
+        else burst(event.origin.x, event.origin.z, delivery.radius, event.skill);
         break;
       case 'mark':
       case 'field':
@@ -305,7 +308,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       feel.kick(events, world);
       for (const event of events) {
         fires.take(event);
-        if (!motion.reduced) trails.take(event, world);
+        if (!motion.reduced && !(event.type === 'skill_impact' && event.skill.momentum !== null)) trails.take(event, world);
         storm.handle(event);
         switch (event.type) {
           case 'skill_start':

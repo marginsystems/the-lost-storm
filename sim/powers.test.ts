@@ -138,6 +138,7 @@ void test('the Gyre-Stitched Breeches let out a Thunderclap on every third turn 
   const turn = (): boolean => firePowers(world, world.player, { on: 'pulse', skill: skill('cleave'), target: null, at: world.player.pos });
   for (let count: number = 0; count < 7; count += 1) turn();
   assert.deepEqual(casts(world), ['thunderclap', 'thunderclap']);
+  assert.ok(world.echoes.every((echo: EchoState): boolean => echo.fromPulse === true));
   assert.deepEqual(must(world.echoes[0], 'clap').origin, { x: world.player.pos.x, z: world.player.pos.z });
 });
 

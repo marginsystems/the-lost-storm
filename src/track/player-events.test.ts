@@ -43,7 +43,7 @@ void test('sim events become zone, level, death, boss, quest, skill, flask, wayp
     depth: 2,
     pins: 'swift',
     price: 25,
-    danger: 39,
+    danger: 37,
     again: true,
   });
   assert.deepEqual(tracked[9]?.fields, { run: 'lava_depths', stage: 'cleared', depth: 2 });

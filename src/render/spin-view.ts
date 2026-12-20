@@ -19,8 +19,8 @@ export const SPIN_VIEW = {
   footRadius: 1.25,
   footWidth: 0.16,
   footWobble: 0.12,
-  footGlow: 0.4,
-  footSteady: 0.25,
+  footGlow: 0.15,
+  footSteady: 0.09,
   wakeCount: 6,
   wakeHalf: 0.85,
   wakeLife: 0.6,
@@ -145,7 +145,7 @@ export function createSpinView(scene: Scene, particles: ParticleSystem | null, s
         trail.mesh.rotation.z = lead - SPIN_VIEW.arc * style.trail.lag;
         trail.pose(strength * style.trail.strength, time);
       }
-      const glow: number = share * SPIN_VIEW.footGlow + steady * SPIN_VIEW.footSteady;
+      const glow: number = shown * (share * SPIN_VIEW.footGlow + steady * SPIN_VIEW.footSteady);
       foot.mesh.visible = glow > 0.002;
       if (foot.mesh.visible) {
         foot.mesh.position.set(player.pos.x, floorUp(player.pos.x, GROUND_LIGHT.height + SPIN_VIEW.liftOrder, player.pos.z), player.pos.z);

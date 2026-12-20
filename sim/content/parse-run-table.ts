@@ -77,6 +77,8 @@ function depths(value: unknown, where: string): RunDepthsDef {
     levelStep: nonNegative(source, 'levelStep', where),
     max: wholePositive(source, 'max', where),
     lifePerDepth: nonNegative(source, 'lifePerDepth', where),
+    recoveryPerDepth: nonNegative(source, 'recoveryPerDepth', where),
+    maxRecoveryRate: positive(source, 'maxRecoveryRate', where),
     damagePerDepth: nonNegative(source, 'damagePerDepth', where),
     rankChancePerDepth: nonNegative(source, 'rankChancePerDepth', where),
     goldPerDepth: nonNegative(source, 'goldPerDepth', where),

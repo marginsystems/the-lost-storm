@@ -59,6 +59,8 @@ export interface RunDepthsDef {
   readonly levelStep: number;
   readonly max: number;
   readonly lifePerDepth: number;
+  readonly recoveryPerDepth: number;
+  readonly maxRecoveryRate: number;
   readonly damagePerDepth: number;
   readonly rankChancePerDepth: number;
   readonly goldPerDepth: number;

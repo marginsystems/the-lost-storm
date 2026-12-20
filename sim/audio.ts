@@ -6,6 +6,7 @@ import type { Content, ItemBaseDef, MonsterDef, NpcDef, SkillDef, WeaponKind, Zo
 import { baseOf } from './items.ts';
 import { surfaceAt } from './world/ground-surface.ts';
 import type { Vec2 } from './math.ts';
+import { WARDEN_MARK } from './world/hazards.ts';
 import { findHero } from './world/heroes.ts';
 import type { AreaStage, AreaState, Command, GroundItem, ItemInstance, MonsterState, PlayerState, WakeBeat, World, WorldEvent } from './world/types.ts';
 
@@ -249,6 +250,7 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
       break;
     case 'hazard':
       if (event.burst) found = bySkill(audio.skillImpact, event.hazard.skill, event.hazard.pos);
+      else if (event.hazard.skill.id === WARDEN_MARK) found = bySkill(audio.skillStart, event.hazard.skill, event.hazard.pos);
       break;
     case 'area':
       found = areaCues(audio, event.area, event.stage, event.hits);

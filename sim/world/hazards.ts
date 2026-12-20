@@ -9,6 +9,8 @@ import { launchPoint } from './wards.ts';
 import type { Actor, HazardState, MonsterState, World, WorldEvent } from './types.ts';
 import { sameFloor } from './floors.ts';
 
+export const WARDEN_MARK = 'warden_fault';
+
 export const HAZARDS = {
   fieldGrip: 0.2,
 } as const;
@@ -101,6 +103,7 @@ function deathBursts(world: World, events: readonly WorldEvent[]): void {
 export function stepHazards(world: World, dt: number): void {
   const due: HazardState[] = [];
   world.hazards = world.hazards.filter((hazard: HazardState): boolean => {
+    if (hazard.skill.id === WARDEN_MARK && (world.runTrial?.wardenId !== hazard.ownerId || world.runTrial.cleared)) return false;
     hazard.timeLeft -= dt * timeScaleAt(world, hazard.team, hazard.pos, hazard.radius);
     slowInside(world, hazard, dt);
     if (hazard.timeLeft > 0) return true;

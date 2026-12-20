@@ -44,6 +44,7 @@ export interface DialogueState {
 }
 
 export interface EchoState {
+  readonly fromPulse?: boolean;
   readonly ownerId: number;
   readonly team: Team;
   readonly faction: string | null;

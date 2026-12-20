@@ -892,7 +892,7 @@
     "rig": "thunder_horn",
     "bodyMaterial": "chitin",
     "faction": "stormcallers",
-    "scale": 1.05,
+    "scale": 0.94,
     "radius": 0.82,
     "life": 195,
     "damageMin": 11,
@@ -906,7 +906,7 @@
     "skill": "thunder_charge",
     "guard": {
       "arcDegrees": 115,
-      "damageTaken": 0.35,
+      "damageTaken": 0.55,
       "breakStagger": 0.45,
       "breakTime": 2.4
     },
@@ -917,10 +917,10 @@
     },
     "deathSkill": "thunder_discharge",
     "crust": {
-      "cells": 6,
-      "seam": 0.018,
-      "strength": 0.85,
-      "rim": 0.35
+      "cells": 8,
+      "seam": 0.012,
+      "strength": 0.48,
+      "rim": 0.19
     },
     "loot": {
       "goldChance": 0.8,

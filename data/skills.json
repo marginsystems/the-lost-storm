@@ -549,6 +549,28 @@
     }
   },
   {
+    "id": "warden_fault",
+    "category": "area",
+    "name": "Fault Line",
+    "description": "The marked ground breaks after 1.4 seconds. Step clear or lose 35% of maximum life.",
+    "icon": "thunderclap",
+    "animation": "slam",
+    "manaCost": 0,
+    "cooldown": 3.6,
+    "windup": 0.2,
+    "recovery": 0.2,
+    "scalesWithAttackSpeed": false,
+    "engageRange": 14,
+    "delivery": {"type": "mark", "range": 14, "radius": 2.4, "delay": 1.4, "count": 1, "spacing": 0, "step": 0},
+    "damage": {"weaponPercent": 0, "flatMin": 0, "flatMax": 0},
+    "lifeStrike": 0.35,
+    "knockback": 0,
+    "stagger": 0,
+    "shake": 0.4,
+    "hitStop": 0.04,
+    "vfx": {"style": "shockwave", "color": "#ffa052", "light": 0.7, "impact": {"sparks": 16, "flash": 0.4}}
+  },
+  {
     "id": "eye_squall",
     "category": "area",
     "name": "Eye Squall",
@@ -617,8 +639,8 @@
     },
     "leap": {
       "distance": 5.6,
-      "stopShort": 0.7,
-      "airTime": 0.48,
+      "stopShort": 1.15,
+      "airTime": 0.68,
       "lane": true
     },
     "commit": {
@@ -1997,11 +2019,11 @@
   {
     "id": "cleave_millwheel",
     "name": "Millwheel",
-    "description": "Hold Cleave to keep turning as you run: every enemy struck builds momentum, which turns you faster, widens your reach and keeps you on your feet. Each hit gives back a little mana, and 3% of the damage it deals comes back as life, half as much from a rare and a quarter from a boss; turning through empty air only spends it.",
+    "description": "Hold Cleave to keep turning as you run: every enemy struck builds momentum, which turns you faster, widens your reach and keeps you on your feet. The first hit of each turn refunds a little mana, and 3% of the damage it deals comes back as life, half as much from a rare and a quarter from a boss; turning through empty air only spends it. A turn that kills an enemy restores another 2 mana.",
     "icon": "cleave_millwheel",
     "animation": "sweep",
     "empowered": {"weapon": "blade", "mods": [{"field": "damagePercent", "value": 0.25}]},
-    "manaCost": 3,
+    "manaCost": 6,
     "cooldown": 0,
     "windup": 0.18,
     "recovery": 0.16,
@@ -2024,6 +2046,7 @@
       "drain": 12,
       "steady": 4,
       "manaPerHit": 0.6,
+      "manaOnKill": 2,
       "lifePerHit": 0,
       "tiers": [
         { "at": 6, "turn": 1.1, "reach": 1.05 },
@@ -2154,7 +2177,7 @@
     "press": { "type": "charge", "max": 0.9, "damageScale": 2.6, "areaScale": 1.4 },
     "burn": { "duration": 1.25, "tick": 0.25, "share": 0.03 }
   },
-  {"id": "cleave_firewheel", "element": "fire", "name": "Firewheel", "description": "Hold Cleave to keep turning a burning weapon as you run: everything it strikes is set burning, and the ground behind you keeps burning. Every enemy struck builds momentum, which turns you faster, widens your reach and keeps you on your feet. Each hit gives back a little mana; turning through empty air only spends it.", "icon": "cleave_firewheel", "animation": "sweep", "empowered": {"weapon": "heavy", "mods": [{"field": "damagePercent", "value": 0.25}]}, "manaCost": 3, "cooldown": 0, "windup": 0.2, "recovery": 0.16, "scalesWithAttackSpeed": true, "engageRange": 1.6, "delivery": {"type": "nova", "radius": 2.1}, "damage": { "type": "fire", "weaponPercent": 0.42, "flatMin": 0, "flatMax": 0}, "burn": {"duration": 1.5, "tick": 0.25, "share": 0.12}, "knockback": 0, "stagger": 0.1, "shake": 0.06, "hitStop": 0, "category": "channel", "trail": {"skill": "firewheel_trail", "every": 1.3, "limit": 6}, "vfx": {"style": "blaze", "color": "#ff7a1a", "cue": "blade", "light": 0.6, "impact": {"sparks": 8, "flash": 0.2}}, "press": {"type": "channel", "interval": 0.34, "max": 120, "move": 1, "passThrough": true, "hint": "Hold to keep turning; you can run while it burns"}, "momentum": {"perHit": 1, "cap": 24, "grace": 0.6, "drain": 12, "steady": 4, "manaPerHit": 0.6, "lifePerHit": 0, "tiers": [{"at": 6, "turn": 1.1, "reach": 1.05}, {"at": 12, "turn": 1.2, "reach": 1.1}, {"at": 20, "turn": 1.25, "reach": 1.15}]}},
+  {"id": "cleave_firewheel", "element": "fire", "name": "Firewheel", "description": "Hold Cleave to keep turning a burning weapon as you run: everything it strikes is set burning, and the ground behind you keeps burning. Every enemy struck builds momentum, which turns you faster, widens your reach and keeps you on your feet. The first hit of each turn refunds a little mana; turning through empty air only spends it.", "icon": "cleave_firewheel", "animation": "sweep", "empowered": {"weapon": "heavy", "mods": [{"field": "damagePercent", "value": 0.25}]}, "manaCost": 3, "cooldown": 0, "windup": 0.2, "recovery": 0.16, "scalesWithAttackSpeed": true, "engageRange": 1.6, "delivery": {"type": "nova", "radius": 2.1}, "damage": { "type": "fire", "weaponPercent": 0.42, "flatMin": 0, "flatMax": 0}, "burn": {"duration": 1.5, "tick": 0.25, "share": 0.12}, "knockback": 0, "stagger": 0.1, "shake": 0.06, "hitStop": 0, "category": "channel", "trail": {"skill": "firewheel_trail", "every": 1.3, "limit": 6}, "vfx": {"style": "blaze", "color": "#ff7a1a", "cue": "blade", "light": 0.6, "impact": {"sparks": 8, "flash": 0.2}}, "press": {"type": "channel", "interval": 0.34, "max": 120, "move": 1, "passThrough": true, "hint": "Hold to keep turning; you can run while it burns"}, "momentum": {"perHit": 1, "cap": 24, "grace": 0.6, "drain": 12, "steady": 4, "manaPerHit": 0.6, "lifePerHit": 0, "tiers": [{"at": 6, "turn": 1.1, "reach": 1.05}, {"at": 12, "turn": 1.2, "reach": 1.1}, {"at": 20, "turn": 1.25, "reach": 1.15}]}},
   {
     "id": "storm_bolt_echo",
     "element": "storm",

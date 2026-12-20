@@ -1,6 +1,7 @@
 {
   "defaults": {"volume":1,"maxVoices":4,"cooldown":0,"reach":30},
   "skillStart": {
+    "warden_fault": [{"sound":"storm_rumble","volume":0.62,"maxVoices":2,"cooldown":0.35,"pitch":[0.95,1.05]}],
     "storm_call": [{"sound":"storm_hum","volume":0.55,"maxVoices":2,"cooldown":0.4,"pitch":[1,1.15]},{"sound":"spark_tick","volume":0.4,"maxVoices":2,"cooldown":0.3}],
     "fray_blink": [{"sound":"wisp_whoosh","volume":0.55,"maxVoices":2,"cooldown":0.5,"pitch":[1.05,1.2]},{"sound":"storm_snap","volume":0.4,"maxVoices":2,"cooldown":0.4}],
     "storm_bound_slam": [{"sound":"storm_rumble","volume":0.6,"maxVoices":2,"cooldown":0.8,"pitch":[0.8,0.9]},{"sound":"heavy_whoosh","volume":0.8,"maxVoices":2}],
@@ -219,6 +220,7 @@
     "author_break_dam": [{"sound":"thunder_far","volume":0.95,"maxVoices":1,"pitch":[0.54,0.62]},{"sound":"time_slow","volume":0.72,"maxVoices":1}]
   },
   "skillImpact": {
+    "warden_fault": [{"sound":"thunder_close","volume":0.7,"maxVoices":2,"cooldown":0.35,"pitch":[0.95,1.05]}],
     "echo_company": [{"sound":"shade_hush","volume":0.55,"maxVoices":1,"pitch":[0.9,1]}],
     "risen_shade": [{"sound":"shade_hush","volume":0.35,"maxVoices":2,"cooldown":0.2,"pitch":[1,1.15],"volumeJitter":0.2}],
     "storm_call": [{"sound":"thunder_crack","volume":0.55,"maxVoices":2,"cooldown":0.2,"pitch":[0.95,1.1]},{"sound":"bolt_impact","volume":0.45,"maxVoices":2,"cooldown":0.2}],
