@@ -68,6 +68,7 @@ export function buildTerrain(terrain: ZoneTerrain, tiles: readonly string[], cel
   const rows: number = tiles.length;
   const columns: number = tiles[0]?.length ?? 0;
   if (levels.length !== rows) return { ok: false, problem: `has ${levels.length} rows of levels for ${rows} rows of tiles` };
+  const flats: Map<string, TileSurface> = new Map<string, TileSurface>();
   const surfaces: TileSurface[] = [];
   for (let row: number = 0; row < rows; row += 1) {
     const line: string = levels[row] ?? '';
@@ -76,7 +77,12 @@ export function buildTerrain(terrain: ZoneTerrain, tiles: readonly string[], cel
       const mark: string = line.charAt(column);
       const height: number | null = levelOf(mark, rise);
       if (height !== null) {
-        surfaces.push({ kind: 'flat', height });
+        let surface: TileSurface | undefined = flats.get(mark);
+        if (surface === undefined) {
+          surface = { kind: 'flat', height };
+          flats.set(mark, surface);
+        }
+        surfaces.push(surface);
         continue;
       }
       if (mark !== TERRAIN_MARKS.ramp) return { ok: false, problem: `row ${row} column ${column} has "${mark}", which is neither a level nor a ramp` };

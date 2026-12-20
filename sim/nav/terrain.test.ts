@@ -85,3 +85,18 @@ void test('a hero sent across the drop walks round by the stair and never steps 
   assert.equal(crossedBelow, false);
   assert.ok(Math.hypot(world.player.pos.x - 20, world.player.pos.z - 13) < 1.5, `ended at ${world.player.pos.x}, ${world.player.pos.z}`);
 });
+
+void test('flat tiles share a surface at each level within one terrain build', (): void => {
+  assert.ok(STAIR.terrain);
+  const built: TerrainBuild = buildTerrain(STAIR.terrain, STAIR.tiles, SIZE);
+  assert.ok(built.ok);
+  const { surfaces } = built.map;
+  assert.equal(surfaces[0], surfaces[1]);
+  assert.equal(surfaces[0], surfaces[6]);
+  assert.notEqual(surfaces[0], surfaces[4]);
+  assert.equal(surfaces[3]?.kind, 'ramp');
+  const higher: TerrainBuild = buildTerrain({ ...STAIR.terrain, rise: 2 }, STAIR.tiles, SIZE);
+  assert.ok(higher.ok);
+  assert.deepEqual(higher.map.surfaces[4], { kind: 'flat', height: 4 });
+  assert.deepEqual(surfaces[4], { kind: 'flat', height: 2 });
+});
