@@ -14,6 +14,7 @@ export interface ItemInstance {
   readonly level: number;
   readonly affixes: readonly RolledAffix[];
   readonly ledger: string | null;
+  readonly pendingTicket?: number;
   readonly count?: number;
   readonly unidentified?: true;
 }

@@ -185,25 +185,28 @@ function sameRoll(item: ItemInstance, minted: LedgerItem): boolean {
   });
 }
 
-function settled(item: ItemInstance, minted: LedgerItem): ItemInstance | null {
-  return sameRoll(item, minted) ? { ...item, ledger: minted.id } : null;
+type Change = (item: ItemInstance) => ItemInstance | null;
+
+function withoutTicket(item: ItemInstance): ItemInstance {
+  const { pendingTicket: _ticket, ...rest } = item;
+  return rest;
 }
 
-function settleList(list: (ItemInstance | null)[], uid: number, minted: LedgerItem): boolean | null {
+function settleList(list: (ItemInstance | null)[], uid: number, change: Change): boolean | null {
   const index: number = list.findIndex((item: ItemInstance | null): boolean => item !== null && item.uid === uid);
   const item: ItemInstance | null | undefined = list[index];
   if (item === undefined || item === null) return null;
-  const next: ItemInstance | null = settled(item, minted);
+  const next: ItemInstance | null = change(item);
   if (next !== null) list[index] = next;
   return next !== null;
 }
 
-function settleWorn(world: World, uid: number, minted: LedgerItem): boolean | null {
+function settleWorn(world: World, uid: number, change: Change): boolean | null {
   for (const equipped of [world.player.equipped, ...world.player.company.map((member): Equipment => member.gear)]) {
     for (const slot of ITEM_SLOTS) {
       const item: ItemInstance | null = equipped[slot];
       if (item === null || item.uid !== uid) continue;
-      const next: ItemInstance | null = settled(item, minted);
+      const next: ItemInstance | null = change(item);
       if (next !== null) equipped[slot] = next;
       return next !== null;
     }
@@ -211,25 +214,40 @@ function settleWorn(world: World, uid: number, minted: LedgerItem): boolean | nu
   return null;
 }
 
-function settleGround(world: World, uid: number, minted: LedgerItem): boolean | null {
+function settleGround(world: World, uid: number, change: Change): boolean | null {
   for (const ground of world.ground) {
     if (ground.content.kind !== 'item' || ground.content.item.uid !== uid) continue;
-    const next: ItemInstance | null = settled(ground.content.item, minted);
+    const next: ItemInstance | null = change(ground.content.item);
     if (next !== null) ground.content = { kind: 'item', item: next };
     return next !== null;
   }
   return null;
 }
 
-function settleVendors(world: World, uid: number, minted: LedgerItem): boolean | null {
+function settleVendors(world: World, uid: number, change: Change): boolean | null {
   for (const vendor of Object.values(world.vendors)) {
-    const found: boolean | null = settleList(vendor.stock, uid, minted) ?? settleList(vendor.buyback, uid, minted);
+    const found: boolean | null = settleList(vendor.stock, uid, change) ?? settleList(vendor.buyback, uid, change);
     if (found !== null) return found;
   }
   return null;
 }
 
-export function confirmItem(world: World, uid: number, minted: LedgerItem): boolean {
+function changeItem(world: World, uid: number, change: Change): boolean {
+  return settleGround(world, uid, change) ?? settleList(world.player.inventory, uid, change) ?? settleWorn(world, uid, change) ?? settleList(world.satchel, uid, change) ?? settleList(world.stash, uid, change) ?? settleVendors(world, uid, change) ?? false;
+}
+
+export function reserveItem(world: World, uid: number, ticket: number, clear: boolean): boolean {
+  return changeItem(world, uid, (item: ItemInstance): ItemInstance | null => {
+    if (item.ledger !== null) return null;
+    if (clear) return item.pendingTicket === ticket ? withoutTicket(item) : null;
+    return item.pendingTicket === undefined ? { ...item, pendingTicket: ticket } : null;
+  });
+}
+
+export function confirmItem(world: World, uid: number, minted: LedgerItem, reserved?: number): boolean {
   if (!LEDGER_ID.test(minted.id)) return false;
-  return settleGround(world, uid, minted) ?? settleList(world.player.inventory, uid, minted) ?? settleWorn(world, uid, minted) ?? settleList(world.satchel, uid, minted) ?? settleList(world.stash, uid, minted) ?? settleVendors(world, uid, minted) ?? false;
+  return changeItem(world, uid, (item: ItemInstance): ItemInstance | null => {
+    if (reserved !== undefined && (item.pendingTicket !== reserved || item.ledger !== null)) return null;
+    return sameRoll(item, minted) ? { ...withoutTicket(item), ledger: minted.id } : null;
+  });
 }

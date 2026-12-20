@@ -1,8 +1,8 @@
-import { confirmItem, giveTickets, keepTickets, takeClaims } from '../../sim/world/ledger.ts';
+import { confirmItem, giveTickets, keepTickets, reserveItem, takeClaims } from '../../sim/world/ledger.ts';
 import type { LedgerItem, LootTicket, MintClaim } from '../../sim/world/ledger.ts';
 import type { GroundItem, ItemInstance, World } from '../../sim/world/types.ts';
 import type { Clock, KeyValueStore, Timers } from './backend.ts';
-import type { LedgerApi, MintAnswer, TicketAnswer, TicketHand } from './ledger-api.ts';
+import type { LedgerApi, MintAnswer, ResumeClaim, TicketAnswer, TicketHand } from './ledger-api.ts';
 import { parseSyncRecord, SYNC_KEY } from './sync-record.ts';
 import type { SyncRecord } from './sync-record.ts';
 
@@ -21,8 +21,15 @@ export interface MinterOptions {
   readonly timers: Timers;
 }
 
+type Claim = MintClaim | ResumeClaim;
+
+interface Reservation {
+  readonly claim: ResumeClaim;
+  readonly clear: boolean;
+}
+
 interface Recovery {
-  readonly claim: MintClaim;
+  readonly claim: Claim;
   readonly held: string;
   readonly attempt: number;
   readonly due: number;
@@ -32,6 +39,7 @@ interface Recovery {
 export const RECOVERY = { delaysMs: [15_000, 30_000, 60_000], spacingMs: 500, capacity: 32, waitingCapacity: 3000 } as const;
 
 interface Confirmed {
+  readonly reserved?: number;
   readonly uid: number;
   readonly item: LedgerItem;
 }
@@ -47,11 +55,14 @@ export const MINTER: { readonly lowTickets: number; readonly refreshShare: numbe
   graceMs: 15_000,
 };
 
-function trackUnverified(world: World, seenAt: Map<number, number>, now: number): void {
+function trackUnverified(world: World, seenAt: Map<number, number> | null, now: number, resume: (item: ItemInstance) => void): void {
   const noteItem = (item: ItemInstance | null): void => {
     if (item === null) return;
-    if (item.ledger !== null) seenAt.delete(item.uid);
-    else if (!seenAt.has(item.uid)) seenAt.set(item.uid, now);
+    if (item.ledger !== null) seenAt?.delete(item.uid);
+    else {
+      if (seenAt !== null && !seenAt.has(item.uid)) seenAt.set(item.uid, now);
+      if (item.pendingTicket !== undefined) resume(item);
+    }
   };
   for (const member of world.player.company) for (const item of Object.values(member.gear)) noteItem(item);
   for (const item of world.player.inventory) noteItem(item);
@@ -59,6 +70,11 @@ function trackUnverified(world: World, seenAt: Map<number, number>, now: number)
   for (const item of world.stash) noteItem(item);
   for (const item of world.satchel) noteItem(item);
   for (const ground of world.ground) if (ground.content.kind === 'item') noteItem(ground.content.item);
+  for (const vendor of Object.values(world.vendors)) {
+    for (const item of vendor.buyback) if (item.pendingTicket !== undefined) noteItem(item);
+    for (const item of vendor.stock) if (item?.pendingTicket !== undefined) noteItem(item);
+  }
+  if (seenAt === null) return;
   for (const late of world.ledger.waiting) if (!seenAt.has(late.uid)) seenAt.set(late.uid, now);
 }
 
@@ -73,9 +89,11 @@ export function createMinter(options: MinterOptions): Minter {
   const pending: Map<number, Recovery> = new Map<number, Recovery>();
   let nextRecovery: number = 0;
   const refused: Set<number> = new Set<number>();
-  const waitingAuth: MintClaim[] = [];
+  const waitingAuth: Claim[] = [];
   const firstSeen: Map<number, number> = new Map<number, number>();
   const confirmed: Confirmed[] = [];
+  const reservations: Reservation[] = [];
+  const restored: Set<number> = new Set<number>();
   let reached: boolean = false;
   let offline: boolean = false;
   let rejectedToken: string | null = null;
@@ -129,7 +147,13 @@ export function createMinter(options: MinterOptions): Minter {
     void receive();
   };
 
-  const send = (held: string, claim: MintClaim, attempt: number, mine: number): void => {
+  const deadline = (claim: Claim): number => {
+    if ('resume' in claim) return Number.POSITIVE_INFINITY;
+    const first: number | undefined = seen.get(claim.ticket);
+    return first === undefined ? 0 : first + handLifeMs;
+  };
+
+  const send = (held: string, claim: Claim, attempt: number, mine: number): void => {
     const settle = async (): Promise<void> => {
       if (mine !== round) return;
       const answer: MintAnswer = await api.mint(held, claim, AbortSignal.timeout(MINTER.requestMs));
@@ -148,22 +172,31 @@ export function createMinter(options: MinterOptions): Minter {
         if (rejectedToken === held) rejectedToken = null;
       }
       if (answer.kind === 'minted') {
-        confirmed.push({ uid: claim.uid, item: answer.item });
+        confirmed.push({ uid: claim.uid, item: answer.item, ...('resume' in claim ? { reserved: claim.ticket } : {}) });
         return;
       }
       if (answer.kind === 'refused') {
+        if ('resume' in claim) reservations.push({ claim, clear: true });
         refused.add(claim.uid);
         return;
       }
-      if (answer.kind === 'wait') {
-        const first: number | undefined = seen.get(claim.ticket);
-        if (first === undefined) return;
-        const expires: number = first + handLifeMs;
-        const due: number = clock() + Math.max(RECOVERY.spacingMs, answer.afterMs);
+      if (answer.kind === 'wait' || 'resume' in claim) {
+        let retry: Claim = claim;
+        if (answer.kind === 'wait' && answer.durable && !('resume' in claim)) {
+          const saved: ResumeClaim = { uid: claim.uid, ticket: claim.ticket, resume: true };
+          reservations.push({ claim: saved, clear: false });
+          retry = saved;
+        }
+        const expires: number = deadline(retry);
+        const delayMs: number = answer.kind === 'wait' ? answer.afterMs : RECOVERY.delaysMs[2];
+        const due: number = clock() + Math.max(RECOVERY.spacingMs, delayMs);
         if (due < expires && recovery.length < RECOVERY.waitingCapacity) {
-          const entry: Recovery = { claim, held, attempt: 1, due, expires };
+          const entry: Recovery = { claim: retry, held, attempt: 1, due, expires };
           pending.set(claim.uid, entry);
           recovery.push(entry);
+          if ('resume' in retry) restored.add(retry.ticket);
+        } else if ('resume' in retry) {
+          restored.delete(retry.ticket);
         }
         return;
       }
@@ -172,9 +205,7 @@ export function createMinter(options: MinterOptions): Minter {
         return;
       }
       const delay: number | undefined = RECOVERY.delaysMs[attempt - MINTER.attempts];
-      const first: number | undefined = seen.get(claim.ticket);
-      if (first === undefined) return;
-      const expires: number = first + handLifeMs;
+      const expires: number = deadline(claim);
       const due: number = clock() + (delay ?? 0);
       if (delay !== undefined && due < expires && recovery.filter((entry: Recovery): boolean => entry.attempt > 1).length < RECOVERY.capacity) {
         recovery.push({ claim, held, attempt: attempt + 1, due, expires });
@@ -195,14 +226,18 @@ export function createMinter(options: MinterOptions): Minter {
     },
     pump: (world: World): boolean => {
       let saveChanged: boolean = false;
+      for (const { claim, clear } of reservations.splice(0)) {
+        if (reserveItem(world, claim.uid, claim.ticket, clear)) saveChanged ||= savedItem(world, claim.uid);
+      }
       for (const done of confirmed.splice(0, confirmed.length)) {
         pending.delete(done.uid);
-        const ok: boolean = confirmItem(world, done.uid, done.item);
+        const ok: boolean = confirmItem(world, done.uid, done.item, done.reserved);
         if (ok) {
           saveChanged ||= savedItem(world, done.uid);
           refused.delete(done.uid);
           firstSeen.delete(done.uid);
         } else {
+          if (done.reserved !== undefined && reserveItem(world, done.uid, done.reserved, true)) saveChanged ||= savedItem(world, done.uid);
           refused.add(done.uid);
         }
       }
@@ -226,6 +261,15 @@ export function createMinter(options: MinterOptions): Minter {
             send(held, claim, 1, round);
           }
         }
+        trackUnverified(world, reached ? firstSeen : null, now, (item: ItemInstance): void => {
+          const ticket: number | undefined = item.pendingTicket;
+          if (ticket === undefined || restored.has(ticket) || recovery.length >= RECOVERY.waitingCapacity) return;
+          const claim: ResumeClaim = { uid: item.uid, ticket, resume: true };
+          const entry: Recovery = { claim, held, attempt: 1, due: now, expires: deadline(claim) };
+          restored.add(ticket);
+          pending.set(item.uid, entry);
+          recovery.push(entry);
+        });
       }
       if (recovery.length > 0 && now >= nextRecovery && held !== rejectedToken) {
         const index: number = recovery.findIndex((entry: Recovery): boolean => entry.due <= now);
@@ -233,7 +277,10 @@ export function createMinter(options: MinterOptions): Minter {
         if (entry !== undefined && now < entry.expires && held === entry.held) {
           nextRecovery = now + RECOVERY.spacingMs;
           send(held, entry.claim, entry.attempt, round);
-        } else if (entry !== undefined) pending.delete(entry.claim.uid);
+        } else if (entry !== undefined) {
+          pending.delete(entry.claim.uid);
+          if ('resume' in entry.claim) restored.delete(entry.claim.ticket);
+        }
       }
       const claims: readonly MintClaim[] = takeClaims(world);
       for (const claim of claims) {
@@ -244,7 +291,6 @@ export function createMinter(options: MinterOptions): Minter {
         if (reached && !firstSeen.has(claim.uid)) firstSeen.set(claim.uid, now);
         send(held, claim, 1, round);
       }
-      if (reached && held !== rejectedToken) trackUnverified(world, firstSeen, now);
       if (!asking && held !== rejectedToken && now - askedAt >= gapMs && stale(world, now)) ask(held);
       return saveChanged;
     },
@@ -252,6 +298,8 @@ export function createMinter(options: MinterOptions): Minter {
       round += 1;
       recovery.length = 0;
       pending.clear();
+      reservations.length = 0;
+      restored.clear();
       nextRecovery = 0;
       refused.clear();
       waitingAuth.length = 0;

@@ -220,9 +220,11 @@ function readOne(content: Content, value: Fields): ItemInstance | null {
   const rolled: RolledAffix[] = list.map((entry: unknown): RolledAffix | null => readAffix(content, entry)).filter((entry: RolledAffix | null): entry is RolledAffix => entry !== null);
   const minted: string | null = typeof ledger === 'string' && LEDGER_ID.test(ledger) ? ledger : null;
   const hidden: { readonly unidentified?: true } = value['unidentified'] === true ? { unidentified: true } : {};
-  if (rolled.length === list.length) return { uid, base, rarity, level, affixes: rolled, ledger: minted, ...hidden };
+  const ticket: unknown = value['pendingTicket'];
+  const pending = minted === null && typeof ticket === 'number' && Number.isSafeInteger(ticket) && ticket > 0 ? { pendingTicket: ticket } : {};
+  if (rolled.length === list.length) return { uid, base, rarity, level, affixes: rolled, ledger: minted, ...hidden, ...pending };
   const fresh: ItemInstance | null = generateItem(content, createRng(uid), uid, level, base, rarity, null, 1, 1, 'restore');
-  return { uid, base, rarity, level, affixes: fresh === null ? rolled : fresh.affixes, ledger: null, ...hidden };
+  return { uid, base, rarity, level, affixes: fresh === null ? rolled : fresh.affixes, ledger: null, ...hidden, ...pending };
 }
 
 function readCompany(content: Content, value: unknown, held: readonly (ItemInstance | null)[]): Companion[] {

@@ -16,11 +16,17 @@ export interface TicketHand {
 
 export type TicketAnswer = { readonly kind: 'ok'; readonly hand: TicketHand } | { readonly kind: 'limit' } | { readonly kind: 'auth' } | { readonly kind: 'refused' } | { readonly kind: 'failed' };
 
-export type MintAnswer = { readonly kind: 'wait'; readonly afterMs: number } | { readonly kind: 'minted'; readonly item: LedgerItem } | { readonly kind: 'auth' } | { readonly kind: 'refused' } | { readonly kind: 'failed' };
+export interface ResumeClaim {
+  readonly uid: number;
+  readonly ticket: number;
+  readonly resume: true;
+}
+
+export type MintAnswer = { readonly kind: 'wait'; readonly afterMs: number; readonly durable?: true } | { readonly kind: 'minted'; readonly item: LedgerItem } | { readonly kind: 'auth' } | { readonly kind: 'refused' } | { readonly kind: 'failed' };
 
 export interface LedgerApi {
   tickets(token: string, signal: AbortSignal): Promise<TicketAnswer>;
-  mint(token: string, claim: MintClaim, signal: AbortSignal): Promise<MintAnswer>;
+  mint(token: string, claim: MintClaim | ResumeClaim, signal: AbortSignal): Promise<MintAnswer>;
 }
 
 export const LEDGER_API: { readonly ticketsPath: string; readonly mintPath: string; readonly maxTickets: number; readonly maxAffixes: number; readonly maxSeed: number; readonly busyCode: string; readonly ticketLimitCode: string } = {
@@ -81,12 +87,12 @@ export function createLedgerApi(baseUrl: string, fetchFn: FetchFn, content: Cont
       const hand: TicketHand | null = readTicketHand(answer.body);
       return hand === null ? { kind: 'failed' } : { kind: 'ok', hand };
     },
-    mint: async (token: string, claim: MintClaim, signal: AbortSignal): Promise<MintAnswer> => {
-      const body: string = JSON.stringify({ ticket: claim.ticket, source: sourceBody(claim.source), level: claim.level, boost: claim.boost, ...(claim.legendary !== undefined && claim.legendary !== 1 ? { legendary: claim.legendary } : {}) });
+    mint: async (token: string, claim: MintClaim | ResumeClaim, signal: AbortSignal): Promise<MintAnswer> => {
+      const body: string = JSON.stringify('resume' in claim ? { ticket: claim.ticket, resume: true } : { ticket: claim.ticket, source: sourceBody(claim.source), level: claim.level, boost: claim.boost, ...(claim.legendary !== undefined && claim.legendary !== 1 ? { legendary: claim.legendary } : {}) });
       const answer: Answer | null = await request('mint', fetchFn, `${baseUrl}${LEDGER_API.mintPath}`, { method: 'POST', headers: headers(token), body, signal });
       if (answer?.status === 429 && errorCode(answer.body) === LEDGER_API.busyCode && isFields(answer.body)) {
         const afterMs: number | null = whole(answer.body, 'retryAfterMs', 1, Number.MAX_SAFE_INTEGER) ?? retryAfterMs(answer.retryAfter);
-        if (afterMs !== null) return { kind: 'wait', afterMs };
+        if (afterMs !== null) return { kind: 'wait', afterMs, ...(answer.body['durable'] === true ? { durable: true } : {}) };
       }
       if (answer === null || (answer.status !== 200 && answer.status !== 201)) return { kind: settledKind(answer) };
       const item: LedgerItem | null = isFields(answer.body) ? readLedgerItem(content, answer.body['item']) : null;

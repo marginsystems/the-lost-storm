@@ -13,13 +13,13 @@ export function countOf(item: ItemInstance): number {
 }
 
 export function withCount(item: ItemInstance, count: number): ItemInstance {
-  const known: ItemInstance = { uid: item.uid, base: item.base, rarity: item.rarity, level: item.level, affixes: item.affixes, ledger: item.ledger };
+  const known: ItemInstance = { uid: item.uid, base: item.base, rarity: item.rarity, level: item.level, affixes: item.affixes, ledger: item.ledger, ...(item.pendingTicket === undefined ? {} : { pendingTicket: item.pendingTicket }) };
   const plain: ItemInstance = item.unidentified === true ? { ...known, unidentified: true } : known;
   return count === 1 ? plain : { ...plain, count };
 }
 
 export function stacksWith(content: Content, held: ItemInstance, item: ItemInstance): boolean {
-  return held.base === item.base && held.rarity === item.rarity && held.affixes.length === 0 && item.affixes.length === 0 && held.ledger === null && item.ledger === null && stackSize(content, item) > 1;
+  return held.base === item.base && held.rarity === item.rarity && held.affixes.length === 0 && item.affixes.length === 0 && held.ledger === null && item.ledger === null && held.pendingTicket === undefined && item.pendingTicket === undefined && stackSize(content, item) > 1;
 }
 
 export function readCount(content: Content, item: ItemInstance, value: unknown): ItemInstance {
