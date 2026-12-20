@@ -9,7 +9,7 @@ import { CALM_LOOK, hudTear, portalTear, seamTear } from './tear-look.ts';
 import type { HudTearView } from './hud-tear.ts';
 import { createHudTear } from './hud-tear.ts';
 import type { Ghost } from './ghost.ts';
-import { createGhost } from './ghost.ts';
+import { createGhost, GHOST } from './ghost.ts';
 import type { GlitchSettings, GlitchSettingsStore, SettingRequest, SettingStep } from './glitch-settings.ts';
 import { settingStep, tearIsGentle } from './glitch-settings.ts';
 import glitchCss from './glitch.css?inline';
@@ -17,8 +17,6 @@ import glitchCss from './glitch.css?inline';
 export const GLITCH_VIEW = {
   stutterLag: 0.3,
   stutterMerge: 0.35,
-  ghostTint: 0xdfe6ee,
-  ghostOpacity: 0.4,
   historySeconds: 1.2,
   portalFade: 0.9,
   seamFade: 1.4,
@@ -127,7 +125,7 @@ export function createGlitchView(deps: GlitchViewDeps): GlitchView {
 
   const startStutter = (duration: number): void => {
     stutter?.ghost.dispose();
-    const ghost: Ghost = createGhost(deps.hero(), GLITCH_VIEW.ghostTint, GLITCH_VIEW.ghostOpacity);
+    const ghost: Ghost = createGhost(deps.hero(), GHOST.tint, GHOST.opacity);
     own.add(ghost.root);
     stutter = { ghost, duration, elapsed: 0 };
   };
@@ -158,7 +156,7 @@ export function createGlitchView(deps: GlitchViewDeps): GlitchView {
     stutter.ghost.root.position.set(sample.pos.x, world.zone.floorHeight, sample.pos.z);
     stutter.ghost.root.rotation.y = sample.facing;
     stutter.ghost.root.scale.copy(deps.hero().scale);
-    stutter.ghost.setOpacity(GLITCH_VIEW.ghostOpacity * eased);
+    stutter.ghost.setOpacity(GHOST.opacity * eased);
   };
 
   const record = (simDt: number): void => {

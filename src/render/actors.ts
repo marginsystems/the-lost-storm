@@ -18,6 +18,7 @@ import { instantiateRig, type CharacterLibrary, type LoadedRig } from './charact
 import { loadedHeroRig, wornOn } from './character-library.ts';
 import { dressRig, heroClothesReady, holdEquipped } from './hero-gear.ts';
 import { type GhostUniforms } from './ghost-material.ts';
+import { createGhostStandIn, type GhostStandIn } from '../glitch/ghost.ts';
 import { echoFade } from '../../sim/world/moments.ts';
 import { unisonOf } from '../../sim/world/unison.ts';
 import { HERO_PUSH, pushOnHero, reelAnimation, type HeroPush } from '../../sim/world/hero-push.ts';
@@ -263,11 +264,13 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     monsters.get(actorId)?.swap?.old.die();
   };
 
+  const heroGhost: GhostStandIn = createGhostStandIn();
   return {
     emote: (once: AnimationClip | null, hold: AnimationClip | null): void => playerView.gesture(once, hold, false),
     hero: (): Object3D => playerView.rig.root,
     standIns(zone: ZoneDef): Object3D[] {
-      return pool.prepare(zoneBodies(content, zone)).map((view: ActorView): Object3D => view.rig.root);
+      const bodies: Object3D[] = pool.prepare(zoneBodies(content, zone)).map((view: ActorView): Object3D => view.rig.root);
+      return [...bodies, heroGhost.of(playerView.rig.root)];
     },
     raise(current: World): Promise<void> {
       const round: number = raiseRound;

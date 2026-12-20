@@ -3,6 +3,12 @@ import { Color, Mesh, MeshBasicMaterial } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { isShadowCaster } from '../render/shadow-caster.ts';
 
+export const GHOST = { tint: 0xdfe6ee, opacity: 0.4 } as const;
+
+export interface GhostStandIn {
+  of(source: Object3D): Object3D;
+}
+
 export interface Ghost {
   readonly root: Object3D;
   setOpacity(opacity: number): void;
@@ -55,6 +61,18 @@ export function createGhost(source: Object3D, tint: number, opacity: number): Gh
     dispose(): void {
       root.removeFromParent();
       for (const material of materials) material.dispose();
+    },
+  };
+}
+
+export function createGhostStandIn(): GhostStandIn {
+  let last: Ghost | null = null;
+  return {
+    of(source: Object3D): Object3D {
+      const next: Ghost = createGhost(source, GHOST.tint, GHOST.opacity);
+      last?.dispose();
+      last = next;
+      return next.root;
     },
   };
 }
