@@ -1,3 +1,4 @@
+import { engageOrder } from './company-combat.ts';
 import type { MinionPilotKind } from '../content/minion-types.ts';
 import type { Vec2 } from '../math.ts';
 import { DEGREES_TO_RADIANS, directionOf, distance, facingOf } from '../math.ts';
@@ -73,8 +74,7 @@ export function huntPilot(world: World, minion: MinionState): MinionOrder {
   if (owner === null) return { type: 'hold', facing: null };
   const target: Actor | null = chosen(world, owner, minion, huntable(world, owner, minion));
   if (target !== null) {
-    if (distance(minion.pos, target.pos) <= minion.def.reach + target.radius) return { type: 'strike', targetId: target.id };
-    return { type: 'move', to: { x: target.pos.x, z: target.pos.z }, targetId: target.id };
+    return engageOrder(world, minion, target);
   }
   const offset = minion.companyHome === world.zone.id ? HUNT.visitOffsets[minion.member] : undefined;
   if (offset !== undefined) {

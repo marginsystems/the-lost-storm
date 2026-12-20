@@ -15,8 +15,10 @@ export function minionRig(content: Content, world: World, minion: MinionState): 
   return heroRig(content, owner?.hero ?? world.player.hero);
 }
 
-function outfit(content: Content, rig: string, member: Companion): Look {
-  return lookOf(content, rig, heroBase(content, rig), companyOutfit(member));
+function outfit(content: Content, rig: string, member: Companion, remoteWeapon: string | null | undefined): Look {
+  const gear = companyOutfit(member);
+  const worn = remoteWeapon === null || remoteWeapon === undefined ? gear : { ...gear, weapon: { base: remoteWeapon } };
+  return lookOf(content, rig, heroBase(content, rig), worn);
 }
 
 export function companyNeeds(world: World): CharacterNeeds {
@@ -29,7 +31,7 @@ export function companyNeeds(world: World): CharacterNeeds {
     if (member === undefined) continue;
     const id = minionRig(world.content, world, fighter);
     rigs.add(id);
-    const look = outfit(world.content, id, member);
+    const look = outfit(world.content, id, member, fighter.ownerId === world.player.id ? null : fighter.weaponBase);
     for (const key of look.wearables) wearables.add(wearKey(frameOf(world.content, id), key));
     for (const key of look.held) attachments.add(key);
   }
@@ -39,7 +41,7 @@ export function companyNeeds(world: World): CharacterNeeds {
 export function dressCompany(world: World, fighter: MinionState, library: CharacterLibrary, rig: RigInstance): boolean {
   const member = findHero(world, fighter.ownerId)?.company[fighter.member];
   if (member === undefined) return false;
-  const look = outfit(world.content, rig.def.id, member);
+  const look = outfit(world.content, rig.def.id, member, fighter.ownerId === world.player.id ? null : fighter.weaponBase);
   if (!hasWear(library, rig.def.frame, look.wearables, look.held)) return false;
   rig.setGear(look.held);
   rig.setWear(look.wearables, look.hidden);

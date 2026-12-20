@@ -1,6 +1,7 @@
+import { engageOrder } from '../world/company-combat.ts';
 import type { Vec2 } from '../math.ts';
 import { clamp, directionOf, distance, facingOf } from '../math.ts';
-import { isWalkable } from '../nav/grid.ts';
+import { isWalkable, lineOfSight } from '../nav/grid.ts';
 import { findActor, targetsOf } from '../world/combat.ts';
 import { sameFloor } from '../world/floors.ts';
 import { findHero } from '../world/heroes.ts';
@@ -49,12 +50,13 @@ export function seeShade(world: World, minion: MinionState): ShadeSight {
   const foes: Actor[] = shadeFoes(world, owner, minion);
   const shades: MinionState[] = standing(world, minion);
   const sight: number = SHADE_RL.sight;
+  const technique = minion.technique ?? minion.def;
   const self: Readonly<Record<(typeof SHADE_SELF)[number], number>> = {
     timeLeft: clamp(minion.timeLeft / Math.max(minion.lifetime, SHADE_RL.tick), 0, 1),
-    cooldown: clamp(minion.cooldown / Math.max(minion.def.attackEvery, SHADE_RL.tick), 0, 1),
+    cooldown: clamp(minion.cooldown / Math.max(technique.attackEvery, SHADE_RL.tick), 0, 1),
     striking: minion.strikeLeft > 0 ? 1 : 0,
     speed: minion.def.speed / SHADE_SENSE.speedScale,
-    reach: minion.def.reach / SHADE_SENSE.reachScale,
+    reach: technique.reach / SHADE_SENSE.reachScale,
     shadesNear: shades.filter((other: MinionState): boolean => other !== minion && distance(other.pos, minion.pos) <= SHADE_SENSE.crowdReach).length / SHADE_RL.crowd,
     heroDx: clamp((owner.pos.x - minion.pos.x) / sight, -1, 1),
     heroDz: clamp((owner.pos.z - minion.pos.z) / sight, -1, 1),
@@ -75,7 +77,7 @@ export function seeShade(world: World, minion: MinionState): ShadeSight {
       gap: clamp(gap / sight, 0, 1),
       life: clamp(foe.life / Math.max(foe.maxLife, 1), 0, 1),
       maxLife: clamp(foe.maxLife / Math.max(owner.maxLife, 1) / SHADE_SENSE.bulkScale, 0, 1),
-      inReach: gap <= minion.def.reach ? 1 : 0,
+      inReach: gap <= technique.reach && (minion.attack.delivery.type !== 'projectile' || lineOfSight(world.grid, minion.pos, foe.pos)) ? 1 : 0,
       hunted: shades.filter((other: MinionState): boolean => other !== minion && other.targetId === foe.id).length / SHADE_RL.crowd,
       heroGap: clamp(distance(foe.pos, owner.pos) / sight, 0, 1),
       windingUp: foe.action === null ? 0 : 1,
@@ -129,8 +131,7 @@ export function orderFor(world: World, minion: MinionState, intent: ShadeIntent)
     case 'engage': {
       const target: Actor | null = engageable(world, minion, intent.targetId);
       if (target === null) return guardOrder(world, minion);
-      if (distance(minion.pos, target.pos) <= minion.def.reach + target.radius) return { type: 'strike', targetId: target.id };
-      return { type: 'move', to: { x: target.pos.x, z: target.pos.z }, targetId: target.id };
+      return engageOrder(world, minion, target);
     }
     case 'step':
       return distance(minion.pos, intent.to) <= SHADE_SENSE.arrived ? { type: 'hold', facing: null } : { type: 'move', to: intent.to, targetId: null };
@@ -143,6 +144,7 @@ export function mindBrain(mind: ReadonlyMap<number, ShadeIntent>): MinionBrain {
 }
 
 interface Thought {
+  readonly reach: number;
   readonly recalledAt: number | null;
   intent: ShadeIntent;
   until: number;
@@ -167,12 +169,13 @@ function guardActions(world: World, minion: MinionState, sight: ShadeSight): voi
 export function shadeBrain(decide: ShadeDecide): MinionBrain {
   const thoughts: Map<number, Thought> = new Map<number, Thought>();
   return (world: World, minion: MinionState): MinionOrder => {
+    const technique = minion.technique ?? minion.def;
     let thought: Thought | undefined = thoughts.get(minion.id);
-    if (thought === undefined || thought.recalledAt !== minion.recalledAt || world.time >= thought.until || spent(world, minion, thought.intent)) {
+    if (thought === undefined || thought.reach !== technique.reach || thought.recalledAt !== minion.recalledAt || world.time >= thought.until || spent(world, minion, thought.intent)) {
       if (thoughts.size > world.minions.length * 2) for (const id of thoughts.keys()) if (!world.minions.some((other: MinionState): boolean => other.id === id)) thoughts.delete(id);
       const sight: ShadeSight = seeShade(world, minion);
       guardActions(world, minion, sight);
-      thought = { recalledAt: minion.recalledAt, intent: intentOf(minion, sight, decide(sight.obs, sight.mask)), until: world.time + SHADE_RL.decideTicks * SHADE_RL.tick };
+      thought = { reach: technique.reach, recalledAt: minion.recalledAt, intent: intentOf(minion, sight, decide(sight.obs, sight.mask)), until: world.time + SHADE_RL.decideTicks * SHADE_RL.tick };
       thoughts.set(minion.id, thought);
     }
     return orderFor(world, minion, thought.intent);

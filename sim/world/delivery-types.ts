@@ -3,6 +3,7 @@ import type { Vec2 } from '../math.ts';
 import type { Team } from './types.ts';
 
 export interface ProjectileState {
+  readonly companionId?: string;
   readonly id: number;
   readonly ownerId: number;
   readonly from: Vec2;

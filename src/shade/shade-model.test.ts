@@ -1,3 +1,4 @@
+import { made } from '../../test/save-support.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -25,4 +26,17 @@ void test('Echo Company fights without hero attacks, changes targets and vanishe
 
 void test('invalid weights cannot silently switch to scripted combat', (): void => {
   assert.throws((): void => { shippedShadeBrain(MODEL.slice(0, 120)); }, /weights/);
+});
+
+void test('the shipped model fires four crossbows at a distant foe', (): void => {
+  const world = shapeArena(['echo_company']);
+  world.minionBrain = shippedShadeBrain(MODEL);
+  for (const [i, member] of world.player.company.entries()) member.gear.weapon = made('worn_crossbow', 'common', i + 1);
+  const foe = dummy(world, offset(7, 0));
+  cast(world, 0, foe.pos);
+  const events = run(world, 3);
+  const shots = events.flatMap((event) => event.type === 'projectile_spawn' && event.projectile.companionId !== undefined ? [event.projectile] : []);
+  assert.equal(new Set(shots.map((shot) => shot.companionId)).size, 4);
+  assert.ok(shots.every((shot): boolean => shot.skill.animation === 'shoot'));
+  assert.ok(world.player.company.every((member): boolean => member.damage > 0));
 });

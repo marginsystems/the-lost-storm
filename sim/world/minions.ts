@@ -1,3 +1,4 @@
+import { armCompany } from './company-combat.ts';
 import { companyStats, type Companion, type CompanyStats } from '../company.ts';
 import type { MinionDef, SummonDelivery } from '../content/minion-types.ts';
 import type { SkillDef } from '../content/types.ts';
@@ -10,11 +11,12 @@ import { findHero } from './heroes.ts';
 import { FORMATION, approach, regroup, separateMinions } from './minion-formation.ts';
 import { HUNT, pilotFor } from './minion-pilot.ts';
 import type { MinionOrder, MinionState } from './minion-types.ts';
-import { turnToward } from './movement.ts';
+import { angleBetween, turnToward } from './movement.ts';
 import type { Actor, Offence, PlayerState, World } from './types.ts';
 
 export const MINIONS = {
   turnRate: 16,
+  aimTolerance: 0.12,
   step: 0.25,
   minStep: 0.05,
 } as const;
@@ -86,6 +88,7 @@ export function callMinions(world: World, offence: Offence, skill: SkillDef, del
       targetId: null,
     };
     world.nextId += 1;
+    armCompany(world, minion, owner);
     world.minions.push(minion);
     kept.push(minion);
     world.events.push({ type: 'minion_rise', minionId: minion.id, pos: { x: pos.x, z: pos.z } });
@@ -129,6 +132,14 @@ function land(world: World, minion: MinionState, strike: MinionStrike): void {
   strike(world, { ...hit, from: { x: minion.pos.x, z: minion.pos.z } }, minion.attack, minion.pos, direction, aim);
 }
 
+function aimAt(world: World, minion: MinionState, dt: number): boolean {
+  const target: Actor | null = minion.targetId === null ? null : findActor(world, minion.targetId);
+  if (target === null || !target.alive) return false;
+  const facing: number = facingOf({ x: target.pos.x - minion.pos.x, z: target.pos.z - minion.pos.z });
+  minion.facing = turnToward(minion.facing, facing, MINIONS.turnRate * dt);
+  return Math.abs(angleBetween(minion.facing, facing)) <= MINIONS.aimTolerance;
+}
+
 function obey(world: World, minion: MinionState, order: MinionOrder, dt: number): void {
   switch (order.type) {
     case 'hold':
@@ -139,20 +150,21 @@ function obey(world: World, minion: MinionState, order: MinionOrder, dt: number)
     case 'move': {
       minion.targetId = order.targetId;
       const target: Actor | null = order.targetId === null ? null : findActor(world, order.targetId);
-      walk(world, minion, target === null ? order.to : approach(world, minion, target), dt);
+      walk(world, minion, target === null || order.direct === true ? order.to : approach(world, minion, target), dt);
       return;
     }
     case 'strike': {
       minion.targetId = order.targetId;
       minion.moving = false;
-      const target: Actor | null = findActor(world, order.targetId);
-      if (target !== null) minion.facing = turnToward(minion.facing, facingOf({ x: target.pos.x - minion.pos.x, z: target.pos.z - minion.pos.z }), MINIONS.turnRate * dt);
-      if (minion.cooldown > 0) return;
+      const aimed: boolean = aimAt(world, minion, dt);
+      if (minion.cooldown > 0 || (!aimed && minion.attack.delivery.type === 'projectile')) return;
       const companion: Companion | undefined = minion.companyHome !== undefined ? findHero(world, minion.ownerId)?.company[minion.member] : undefined;
       const speed: number = companion === undefined ? 0 : companyStats(world.content, companion).speed;
-      minion.cooldown = minion.def.attackEvery / (1 + speed);
-      minion.strikeLeft = minion.def.windup;
-      world.events.push({ type: 'minion_strike', minionId: minion.id, targetId: order.targetId, skill: minion.attack, windup: minion.def.windup, pos: { x: minion.pos.x, z: minion.pos.z } });
+      const technique = minion.technique ?? minion.def;
+      minion.cooldown = technique.attackEvery / (1 + speed);
+      minion.strikeLeft = technique.windup;
+      minion.actionLeft = technique.windup + minion.attack.recovery;
+      world.events.push({ type: 'minion_strike', minionId: minion.id, targetId: order.targetId, skill: minion.attack, windup: technique.windup, pos: { x: minion.pos.x, z: minion.pos.z } });
       return;
     }
   }
@@ -161,6 +173,7 @@ function obey(world: World, minion: MinionState, order: MinionOrder, dt: number)
 function stepOne(world: World, minion: MinionState, dt: number, strike: MinionStrike): boolean {
   const wasStanding: boolean = minion.timeLeft > 0;
   minion.age += dt;
+  if (minion.actionLeft !== undefined) minion.actionLeft = Math.max(0, minion.actionLeft - dt);
   const visiting: boolean = wasStanding && world.zone.id === minion.companyHome && minion.ownerId === world.player.id;
   if (!visiting) minion.timeLeft -= dt;
   minion.cooldown = Math.max(0, minion.cooldown - dt);
@@ -171,9 +184,15 @@ function stepOne(world: World, minion: MinionState, dt: number, strike: MinionSt
     minion.moving = false;
     return minion.timeLeft > -minion.def.fade;
   }
+  if (owner !== null) armCompany(world, minion, owner);
   if (owner !== null && distance(minion.pos, owner.pos) > Math.min(minion.def.leash, FORMATION.recall)) regroup(world, owner, minion);
   if (minion.age < minion.def.rise) return true;
   if (minion.strikeLeft > 0) {
+    if (minion.attack.delivery.type === 'projectile' && !aimAt(world, minion, dt)) {
+      minion.strikeLeft = 0;
+      minion.actionLeft = 0;
+      return true;
+    }
     minion.strikeLeft -= dt;
     if (minion.strikeLeft <= 0) land(world, minion, strike);
     return true;

@@ -6,10 +6,13 @@ import type { World } from './types.ts';
 export interface MinionState {
   readonly id: number;
   readonly def: MinionDef;
+  technique?: Pick<MinionDef, 'reach' | 'attackEvery' | 'windup'>;
   readonly ownerId: number;
   readonly companyHome?: string;
   readonly calledBy: string;
-  readonly attack: SkillDef;
+  attack: SkillDef;
+  baseAttack?: SkillDef;
+  weaponBase?: string | null;
   readonly member: number;
   readonly slot: number;
   lifetime: number;
@@ -21,13 +24,14 @@ export interface MinionState {
   timeLeft: number;
   cooldown: number;
   strikeLeft: number;
+  actionLeft?: number;
   recalledAt: number | null;
   targetId: number | null;
 }
 
 export type MinionOrder =
   | { readonly type: 'hold'; readonly facing: number | null }
-  | { readonly type: 'move'; readonly to: Vec2; readonly targetId: number | null }
+  | { readonly type: 'move'; readonly direct?: boolean; readonly to: Vec2; readonly targetId: number | null }
   | { readonly type: 'strike'; readonly targetId: number };
 
 export type MinionBrain = (world: World, minion: MinionState) => MinionOrder | null;

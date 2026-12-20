@@ -46,7 +46,7 @@ export interface MinionViews {
 export { minionRig };
 
 export function striking(minion: MinionState): boolean {
-  return minion.strikeLeft > 0 || minion.cooldown > minion.def.attackEvery - minion.def.windup - minion.attack.recovery;
+  return minion.strikeLeft > 0 || (minion.actionLeft ?? 0) > 0;
 }
 
 export function minionPose(minion: MinionState): ActorPose {
@@ -55,7 +55,11 @@ export function minionPose(minion: MinionState): ActorPose {
 
 function startStrike(entry: MinionEntry): void {
   entry.rim = MINION_VIEWS.rimStrike;
-  entry.view.startAction(entry.minion.def.look.strike, entry.minion.def.windup, entry.minion.attack.recovery);
+  const { attack, def, technique } = entry.minion;
+  const animation = technique === undefined ? def.look.strike : attack.animation;
+  if (!entry.view.startAction(animation, technique?.windup ?? def.windup, attack.recovery)) {
+    entry.view.startAction(def.look.strike, technique?.windup ?? def.windup, attack.recovery);
+  }
 }
 
 export function createMinionViews(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean): MinionViews {

@@ -40,6 +40,7 @@ void test('a party member sees every hero\'s shades through frames, from their r
   send(server, client, friend.id, sent);
   assert.equal(client.minions.length, skill.delivery.count);
   assert.deepEqual(seen(client), seen(server));
+  assert.deepEqual(client.minions.map((fighter) => fighter.attack.animation), server.minions.map((fighter) => fighter.attack.animation));
   assert.ok(client.minions.every((minion: MinionState): boolean => minion.def === server.content.minions.get(minion.def.id)));
   run(server, 1);
   send(server, client, friend.id, sent);

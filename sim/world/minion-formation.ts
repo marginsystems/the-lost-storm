@@ -41,6 +41,7 @@ export function regroup(world: World, owner: Actor, fighter: MinionState): void 
   fighter.moving = false;
   fighter.targetId = null;
   fighter.strikeLeft = 0;
+  fighter.actionLeft = 0;
   fighter.recalledAt = world.time;
 }
 
@@ -55,7 +56,7 @@ export function approach(world: World, fighter: MinionState, target: Actor): Rea
   const angle: number = facingOf({ x: fighter.pos.x - target.pos.x, z: fighter.pos.z - target.pos.z });
   const side: number = fighter.slot % 2 === 0 ? 1 : -1;
   const direction: Vec2 = directionOf(angle + side * FORMATION.flank);
-  const span: number = (fighter.def.reach + target.radius) * FORMATION.approach;
+  const span: number = ((fighter.technique ?? fighter.def).reach + target.radius) * FORMATION.approach;
   const to: Vec2 = { x: target.pos.x + direction.x * span, z: target.pos.z + direction.z * span };
   return lineWalkable(world.grid, fighter.pos, to) && sameFloor(world, fighter.pos, to) ? to : target.pos;
 }

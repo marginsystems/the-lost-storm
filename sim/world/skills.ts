@@ -1,3 +1,4 @@
+import { findHero } from './heroes.ts';
 import { isDodge, recoveringFromDodge } from './dodge.ts';
 import { isEmpty } from './press-buffer.ts';
 import type { SkillLeap } from '../content/combat-types.ts';
@@ -230,7 +231,9 @@ function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, d
   order.forEach((index: number, rank: number): void => {
     const offset: number = count === 1 ? 0 : (index - (count - 1) / 2) * delivery.spreadDegrees * DEGREES_TO_RADIANS;
     const aim: Vec2 = rotate(direction, offset);
+    const start: number = offence.companion === undefined ? SKILLS.projectileOrigin : 0;
     const projectile: ProjectileState = {
+      ...(offence.companion === undefined ? {} : { companionId: offence.companion.id }),
       id: world.nextId,
       ownerId: offence.sourceId,
       from: { x: origin.x, z: origin.z },
@@ -242,7 +245,7 @@ function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, d
       damagePercent: offence.damagePercent,
       critChance: offence.critChance,
       critMultiplier: offence.critMultiplier,
-      pos: { x: origin.x + aim.x * SKILLS.projectileOrigin, z: origin.z + aim.z * SKILLS.projectileOrigin },
+      pos: { x: origin.x + aim.x * start, z: origin.z + aim.z * start },
       direction: aim,
       distanceLeft: delivery.range,
       pierceLeft: delivery.pierce,
@@ -581,7 +584,8 @@ function stepProjectile(world: World, projectile: ProjectileState, dt: number): 
       if (projectile.hitIds.includes(target.id)) continue;
       if (Math.hypot(target.pos.x - projectile.pos.x, target.pos.z - projectile.pos.z) > delivery.radius + target.radius) continue;
       projectile.hitIds.push(target.id);
-      applyHit(world, { sourceId: projectile.ownerId, ...projectile }, target, projectile.skill, projectile.direction);
+      const companion = projectile.companionId === undefined ? undefined : findHero(world, projectile.ownerId)?.company.find((member): boolean => member.id === projectile.companionId);
+      applyHit(world, { sourceId: projectile.ownerId, ...projectile, ...(companion === undefined ? {} : { companion }) }, target, projectile.skill, projectile.direction);
       projectile.pierceLeft -= 1;
       if (projectile.pierceLeft < 0) {
         world.events.push({ type: 'projectile_end', id: projectile.id, pos: { ...projectile.pos }, hit: true, skill: projectile.skill });
