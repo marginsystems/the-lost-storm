@@ -198,7 +198,7 @@ export interface TextureUploader {
   initTexture(texture: Texture): void;
 }
 
-export function uploadPaced(uploader: TextureUploader, textures: readonly Texture[], uploaded: WeakMap<Texture, number>, pacer: FramePacer): Promise<void> {
+export function uploadPaced(uploader: TextureUploader, textures: readonly Texture[], uploaded: WeakMap<Texture, number>, pacer: FramePacer, bytesPerFrame: number = WARM_UP.textureBytesPerFrame): Promise<void> {
   const fresh: Texture[] = textures.filter((texture: Texture): boolean => uploaded.get(texture) !== texture.version);
   return workPaced(
     fresh,
@@ -208,7 +208,7 @@ export function uploadPaced(uploader: TextureUploader, textures: readonly Textur
     },
     pacer,
     PACED_WORK.frameBudgetMs,
-    TEXTURE_LIMIT,
+    { perFrame: bytesPerFrame, cost: textureBytes },
   );
 }
 

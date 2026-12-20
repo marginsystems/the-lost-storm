@@ -74,6 +74,10 @@ Keeps built-in shader programs with stable keys for the rest of the session. Cus
 
 Moves the first use of each new shader program off the frames that draw. In Chrome the first time three reads a program's uniforms (`getUniforms`, on its first draw) costs 5 to 25 ms of blocking work in the GPU process, even when the parallel compile reported the program complete long before. A warm-up draw that met several new programs in one frame dropped that frame. `primeNextProgram(renderer)` reads the uniforms of one ready program the renderer has not used yet, and the warm-up calls it once a frame after its compiles finish and before it draws. The programs, the draws and the picture are unchanged; only the frame each first use lands on moves.
 
+### anisotropy-limit.ts
+
+Asks for the largest anisotropy a renderer supports as soon as the renderer exists. three asks the driver the first time it uploads a texture with anisotropy and keeps the answer for that renderer. The question is a blocking `getParameter`, so it waits for all graphics work already queued: for the item-picture studio, whose first such upload was often the first loot after a kill, that was 34 and 76 ms. The anchor test fails when three stops remembering the answer.
+
 ### dark-lights.ts
 
 Edits `lights_fragment_begin` so the shader skips the direct-light maths for a point or spot light that adds nothing to the pixel: a light at zero intensity, or a pixel past its cutoff distance. three already marks such a light not visible, and every term of the skipped call is scaled by its colour, so the picture does not change. The number of lights and the programs are unchanged.

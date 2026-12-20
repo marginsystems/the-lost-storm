@@ -4,6 +4,9 @@ import { ACESFilmicToneMapping, Box3, BufferAttribute, BufferGeometry, Color, In
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Timers } from '../backend/backend.ts';
 import { GPU } from '../gpu-release.ts';
+import type { GpuQueue } from './gpu-fence.ts';
+import { STUDIO_UPLOADS, studioPacer, studioQueue } from './studio-uploads.ts';
+import { askAnisotropyLimit } from '../three-kit/anisotropy-limit.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import { wearKey } from '../../sim/wear.ts';
 import type { Picture } from '../../sim/pictures.ts';
@@ -404,6 +407,7 @@ interface Studio {
   readonly camera: OrthographicCamera;
   readonly environment: Texture;
   readonly uploaded: WeakMap<Texture, number>;
+  readonly queue: GpuQueue;
   readonly close: () => void;
 }
 
@@ -447,6 +451,7 @@ function studioCamera(): OrthographicCamera {
 function openStudio(): Studio {
   const renderer: WebGLRenderer = new WebGLRenderer({ alpha: true, antialias: true });
   const letGo: () => void = GPU.hold((): void => renderer.forceContextLoss());
+  askAnisotropyLimit(renderer);
   renderer.setPixelRatio(1);
   renderer.setSize(STUDIO_CANVAS.width, STUDIO_CANVAS.height, false);
   renderer.setClearColor(0x000000, 0);
@@ -463,6 +468,7 @@ function openStudio(): Studio {
     camera: studioCamera(),
     environment: reflections.texture,
     uploaded: new WeakMap<Texture, number>(),
+    queue: studioQueue(renderer.getContext()),
     close: (): void => {
       reflections.dispose();
       room.dispose();
@@ -538,7 +544,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     const open: Studio = studio;
     await open.renderer.compileAsync(stage, camera).catch((): Object3D => stage);
     holdPrograms(open.renderer);
-    await uploadPaced(open.renderer, texturesOf(stage), open.uploaded, pacer);
+    await uploadPaced(open.renderer, texturesOf(stage), open.uploaded, studioPacer(pacer, open.queue), STUDIO_UPLOADS.bytesPerFrame);
     let gone: boolean = false;
     return {
       draw(angle: number, target: HTMLCanvasElement): boolean {
@@ -576,7 +582,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     const images: Map<string, string> = new Map<string, string>();
     if (closed || pictures.length === 0) return images;
     studio ??= openStudio();
-    const { renderer, scene, camera, uploaded } = studio;
+    const { renderer, scene, camera, uploaded, queue } = studio;
     const made: Made = { materials: [], geometries: [] };
     const keepsakes: Keepsake[] = [];
     const shots: Shot[] = [];
@@ -590,7 +596,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     holdPrograms(renderer);
     const textures: Texture[] = texturesOf(scene);
     for (const shot of shots) shot.posed.removeFromParent();
-    await uploadPaced(renderer, textures, uploaded, pacer);
+    await uploadPaced(renderer, textures, uploaded, studioPacer(pacer, queue), STUDIO_UPLOADS.bytesPerFrame);
 
     await oneAtATime(shots, timers, THUMBNAIL.gapMs, async (shot: Shot): Promise<void> => {
       const { posed } = shot;
