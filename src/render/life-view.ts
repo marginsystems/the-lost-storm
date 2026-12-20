@@ -1,3 +1,4 @@
+import type { CrusherEvent } from './ore-crusher.ts';
 import type { ForgeEvent } from './lava-forge.ts';
 import type { WindEvent } from './wind-bell.ts';
 import type { MillEvent } from './yard-mill.ts';
@@ -242,7 +243,7 @@ interface Herd {
   colony: Colony | null;
 }
 
-export type LifeEvent = BatEvent | LidEvent | GateEvent | MillEvent | WindEvent | ForgeEvent;
+export type LifeEvent = BatEvent | LidEvent | GateEvent | MillEvent | WindEvent | ForgeEvent | CrusherEvent;
 
 export interface LifeView {
   readonly group: Group;

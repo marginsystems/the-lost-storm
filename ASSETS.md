@@ -1360,3 +1360,13 @@ Original build123d and Blender models by The Lost Storm contributors under the [
 - `public/models/boundaries/kiln_pin.glb`
 - `public/models/boundaries/kiln_sector.glb`
 - `public/models/boundaries/kiln_ram.glb`
+
+## Siftworks ore crusher
+
+Original build123d and Blender models by The Lost Storm contributors under the [MIT licence](licenses/Sluice-Mill-MIT.txt).
+
+- `public/models/boundaries/sift_works.glb`
+- `public/models/boundaries/sift_gear.glb`
+- `public/models/boundaries/sift_motor.glb`
+- `public/models/boundaries/sift_drum.glb`
+- `public/models/boundaries/sift_ore.glb`

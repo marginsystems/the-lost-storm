@@ -95,3 +95,30 @@ export function spillway(clock: { value: number }): Mesh<PlaneGeometry, ShaderMa
   sheet.frustumCulled = false;
   return sheet;
 }
+
+const MINERAL_GRAIN = `
+  vec3 p = vGrain * 167.;
+  float grit = millNoise(p.xy + p.z * vec2(.31,.76));
+  float seam = millNoise(p.zy * .38 + p.x * .12);
+  float sky = smoothstep(-.64,.92,dot(inverseTransformDirection(normal,viewMatrix),normalize(vec3(-.42,1.,.22))));
+  diffuseColor.rgb *= (.19+.85*sky)*(.43+.72*grit+.39*seam);
+`;
+
+const BOARD_GRAIN = `
+  vec2 p = vGrain.xz;
+  float warp = millNoise(p*vec2(8.,3.));
+  float grain = millNoise(vec2(p.x*182.+warp*3.,p.y*6.));
+  float stain = millNoise(p*vec2(15.,4.));
+  diffuseColor.rgb *= .32+.78*grain+.42*stain;
+`;
+
+export function bakedFinish(surface: 'mineral' | 'timber'): MeshStandardMaterial {
+  const stone = surface === 'mineral';
+  const material = new MeshStandardMaterial({ color: stone ? 0xffffff : 0xad7c53, vertexColors: true, roughness: stone ? 0.84 : 0.88, metalness: stone ? 0.08 : 0 });
+  material.customProgramCacheKey = (): string => 'crusher-' + surface;
+  material.onBeforeCompile = (shader): void => {
+    shader.vertexShader = 'varying vec3 vGrain;\n' + shader.vertexShader.replace('#include <begin_vertex>', 'vGrain=position;\n#include <begin_vertex>');
+    shader.fragmentShader = 'varying vec3 vGrain;\n' + NOISE + '\n' + shader.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (stone ? MINERAL_GRAIN : BOARD_GRAIN));
+  };
+  return material;
+}

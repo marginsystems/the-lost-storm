@@ -1,3 +1,4 @@
+import { buildCrusher } from './ore-crusher.ts';
 import { buildForge } from './lava-forge.ts';
 import { buildWindBell } from './wind-bell.ts';
 import { returnLightSlots, takeLightSlots } from './zone-light-slots.ts';
@@ -272,7 +273,9 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
 
   useTerrain(zone, content.props);
   const mill = await buildMill(loader, content, zone, group);
+  const crusher = await buildCrusher(loader, content, zone, group);
   const forge = await buildForge(loader, content, zone, group);
+  if (crusher) for (const lamp of crusher.lamps) sources.push({ ...lamp, get intensity(): number { return lamp.intensity; }, flame: null, flameSite: null, form: 'glow', phase: 0, conditional: null, score: 0 });
   if (forge) for (const lamp of forge.lamps) sources.push({ ...lamp, get intensity(): number { return lamp.intensity; }, flame: null, flameSite: null, form: 'glow', phase: 0, conditional: null, score: 0 });
   const bell = await buildWindBell(loader, content, zone, group);
   if (bell) for (const lamp of bell.lamps) sources.push({ ...lamp, flame: null, flameSite: null, form: 'glow', phase: 0, conditional: null, score: 0 });
@@ -325,7 +328,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     placements.set(key, batch);
   };
   for (const horizon of horizons(zone)) addScenery(horizon, horizon.model, 1);
-  for (const piece of streetWalls(zone)) if (!mill || !mill.covers(piece)) addScenery(piece, `${piece.model}:${propCell(piece.x, piece.z)}`, piece.rise);
+  for (const piece of streetWalls(zone)) if ((!mill || !mill.covers(piece)) && (!crusher || !crusher.covers(piece))) addScenery(piece, `${piece.model}:${propCell(piece.x, piece.z)}`, piece.rise);
   const loaded: [Batch, GLTF][] = await Promise.all(
     [...placements.values()].map(async (batch: Batch): Promise<[Batch, GLTF]> => {
       const def: PropDef | undefined = content.props.get(batch.prop);
@@ -491,12 +494,13 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       return lightsVersion;
     },
     takeLifeEvents(): LifeEvent[] {
-      return [...life.takeEvents(), ...lids.takeEvents(), ...(forge?.takeEvents() ?? []), ...(bell?.takeEvents() ?? []), ...(mill?.takeEvents() ?? []), ...(gate?.takeEvents() ?? [])];
+      return [...life.takeEvents(), ...lids.takeEvents(), ...(crusher?.takeEvents() ?? []), ...(forge?.takeEvents() ?? []), ...(bell?.takeEvents() ?? []), ...(mill?.takeEvents() ?? []), ...(gate?.takeEvents() ?? [])];
     },
     dispose(): void {
       live = false;
       endLandscape();
       mill?.dispose();
+      crusher?.dispose();
       forge?.dispose();
       bell?.dispose();
       vaults.dispose();
@@ -527,6 +531,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
       mill?.update(world.player.pos, dt);
+      crusher?.update(world.player.pos, dt);
       forge?.update(world.player.pos, dt);
       bell?.update(world.player.pos, dt);
       gate?.update(world, dt);
