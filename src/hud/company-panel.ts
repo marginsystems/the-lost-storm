@@ -52,7 +52,7 @@ export function companyPanel(parent: HTMLElement, context: HudContext, titles: R
   const itemCell = (container: HTMLElement, member: Companion, item: ItemInstance, returning: boolean): void => {
     const slot = companySlot(content, item);
     if (slot === null) return;
-    const verb: string = returning ? t('Return') : member.gear[slot] === null ? t('Equip') : t('Swap');
+    const verb: string = returning ? t('Return to bag') : member.gear[slot] === null ? t('Equip') : t('Swap');
     const row: HTMLButtonElement = button(container, returning ? 'cell big company-item' : 'cell company-item', '', (): void => {
       tooltip.hide();
       api.send({ type: 'company_gear', member: selected, uid: item.uid, action: returning ? 'return' : 'wear' });

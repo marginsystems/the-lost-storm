@@ -1,3 +1,4 @@
+import { readLocaleId } from './locale/locales.ts';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
 import type { Command, GroundItem, ItemInstance, World } from '../sim/world/types.ts';
@@ -156,6 +157,7 @@ function calloutFor(parts: PlayHudParts, pauseMenu: PauseMenu, hud: Hud): Compan
     return voiceAudible(controls.get()) && audio.speaking().length === 0;
   };
   return companyVoice({
+    language: readLocaleId(document.documentElement.lang) ?? 'en',
     server: parts.serverUrl,
     fetch: (url: string, init: RequestInit): Promise<Response> => fetch(url, init),
     speak: speakAt,
