@@ -112,6 +112,11 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
     showError(null);
   }
 
+  form.addEventListener('transitionend', (event: TransitionEvent): void => {
+    if (event.target !== form || event.propertyName !== 'grid-template-rows' || !fresh.classList.contains(STRIP.openClass)) return;
+    fresh.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+
   const send = async (): Promise<void> => {
     creating = true;
     submit.disabled = true;

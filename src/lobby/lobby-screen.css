@@ -308,33 +308,6 @@ body[data-lobby] #vignette {
   background-size: var(--dither-size);
 }
 
-@media (max-width: 860px) and (orientation: portrait) {
-  .lobby-screen {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto auto auto;
-    grid-template-areas:
-      'stage'
-      'dock'
-      'sheet'
-      'ladder';
-    row-gap: 14px;
-    padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  .lobby-screen::before {
-    content: '';
-    grid-area: stage;
-    min-height: 46vh;
-  }
-
-  .lobby-sheet,
-  .lobby-ladder {
-    align-self: start;
-  }
-}
-
 @media (max-height: 520px) and (orientation: landscape) {
   .lobby-screen {
     grid-template-columns: minmax(190px, 230px) minmax(0, 1fr) minmax(190px, 230px);
@@ -399,6 +372,7 @@ body[data-lobby] #vignette {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   scrollbar-width: thin;
   scrollbar-color: rgba(239, 230, 214, 0.18) transparent;
 }
@@ -406,6 +380,10 @@ body[data-lobby] #vignette {
 .lobby-side .lobby-sheet {
   grid-area: auto;
   align-self: auto;
+}
+
+.lobby-column {
+  display: contents;
 }
 
 .lobby-strip {
@@ -618,4 +596,96 @@ body[data-lobby] #vignette {
   max-height: 24px;
   margin: -4px 0 10px;
   opacity: 1;
+}
+
+@media (max-width: 860px) and (orientation: portrait), (max-width: 760px) and (orientation: landscape), (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+  .lobby-column {
+    --column-fade: 12px;
+    grid-area: sheet;
+    justify-self: center;
+    position: relative;
+    display: grid;
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 12px;
+    box-sizing: border-box;
+    width: min(100%, 440px);
+    min-height: 0;
+    padding-block: var(--column-fade);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--column-fade), #000 calc(100% - var(--column-fade)), transparent);
+  }
+
+  .lobby-side,
+  .lobby-column > .lobby-ladder {
+    grid-area: auto;
+    align-self: start;
+  }
+
+  .lobby-side {
+    max-height: none;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 860px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
+  .lobby-dock {
+    gap: 4px;
+    padding-bottom: 0;
+  }
+
+  .lobby-dock .lobby-primary {
+    padding-inline: 20px;
+    white-space: nowrap;
+  }
+
+  .lobby-quiet {
+    gap: 0 3px;
+  }
+
+  .lobby-quiet .lobby-link {
+    padding: 0 4px;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-width: 860px) and (orientation: portrait) {
+  .lobby-screen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 46% minmax(0, 1fr) auto;
+    grid-template-areas:
+      'stage'
+      'sheet'
+      'dock';
+    padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 760px) and (orientation: landscape), (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+  .lobby-screen {
+    grid-template-columns: min(48%, 344px) minmax(0, 1fr);
+    grid-template-areas:
+      'sheet stage'
+      'dock stage';
+    overflow: hidden;
+  }
+}
+
+@media (max-height: 530px) and (orientation: landscape) {
+  .lobby-ladder .lobby-board > li:nth-child(n + 6),
+  .lobby-ladder .lobby-ticker,
+  .lobby-ladder .board-place {
+    display: none;
+  }
+
+  .lobby-ladder .board-row {
+    grid-template-columns: 30px 9px minmax(0, 1fr) 46px;
+  }
 }

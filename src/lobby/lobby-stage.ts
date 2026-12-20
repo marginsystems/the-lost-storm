@@ -98,12 +98,11 @@ export const LOBBY_STAGE = {
   coverOrder: 20,
 } as const;
 
-export const LOBBY_ORBIT_UI: string = '.lobby-side, .lobby-sheet, .lobby-ladder, .lobby-dock, #title, button, a, input, select, textarea, [role="dialog"]:not(#lobby)';
+export const LOBBY_ORBIT_UI: string = '.lobby-column, .lobby-side, .lobby-sheet, .lobby-ladder, .lobby-dock, #title, button, a, input, select, textarea, [role="dialog"]:not(#lobby)';
 
 export const LOBBY_FRAMING = {
   wide: { across: 0.66, down: -0.01, zoom: 1.2 },
-  tall: { across: 0.5, down: 0.2, zoom: 0.68 },
-  tallCreator: { across: 0.5, down: 0.23, zoom: 0.59 },
+  tall: { across: 0.5, down: 0.222, zoom: 0.62 },
   tallBelow: 0.8,
 } as const;
 
@@ -113,10 +112,9 @@ export interface Framing {
   readonly zoom: number;
 }
 
-export function lobbyFraming(width: number, height: number, creating: boolean = false): Framing {
+export function lobbyFraming(width: number, height: number): Framing {
   if (width <= 0 || height <= 0) return LOBBY_FRAMING.wide;
-  if (width / height >= LOBBY_FRAMING.tallBelow) return LOBBY_FRAMING.wide;
-  return creating ? LOBBY_FRAMING.tallCreator : LOBBY_FRAMING.tall;
+  return width / height >= LOBBY_FRAMING.tallBelow ? LOBBY_FRAMING.wide : LOBBY_FRAMING.tall;
 }
 
 export interface LobbyLook {
@@ -551,7 +549,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       renderer.getSize(size);
       if (size.x <= 0 || size.y <= 0) return false;
       camera.aspect = size.x / size.y;
-      const framing: Framing = arrivingFraming(lobbyFraming(size.x, size.y, lobby?.dataset['hero'] === 'creator'), arrival.step(dt, motion.matches));
+      const framing: Framing = arrivingFraming(lobbyFraming(size.x, size.y), arrival.step(dt, motion.matches));
       camera.zoom = framing.zoom;
       camera.setViewOffset(size.x, size.y, (0.5 - framing.across) * size.x, framing.down * size.y, size.x, size.y);
       camera.updateProjectionMatrix();

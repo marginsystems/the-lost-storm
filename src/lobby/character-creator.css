@@ -240,52 +240,22 @@
 }
 
 @media (max-width: 860px) and (orientation: portrait) {
-  .lobby-screen[data-hero='creator'] {
-    grid-template-areas:
-      'stage'
-      'sheet'
-      'dock';
-    grid-template-rows: min(43vh, 360px) minmax(0, 1fr) auto;
-    row-gap: 8px;
-    overflow: hidden;
-  }
-
-  .lobby-screen[data-hero='creator']::before {
-    min-height: 0;
-  }
-
-  .lobby-screen[data-hero='creator'] .lobby-side {
-    position: relative;
-    width: min(100%, 420px);
-    justify-self: center;
-    align-self: stretch;
-    align-content: start;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-  }
-
   .lobby-screen[data-hero='creator'] .lobby-sheet {
     padding: 13px 16px;
   }
-
 }
 
 @media (max-height: 560px) and (orientation: landscape) {
   .lobby-screen[data-hero='creator'] {
-    grid-template-columns: minmax(235px, min(38vw, 300px)) minmax(0, 1fr);
+    grid-template-columns: min(48%, 344px) minmax(0, 1fr);
     grid-template-areas:
       'sheet stage'
-      'sheet dock';
+      'dock stage';
     column-gap: 12px;
   }
 
   .lobby-screen[data-hero='creator'] .lobby-side {
     align-self: stretch;
-    align-content: start;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
 
   .lobby-screen[data-hero='creator'] .lobby-sheet {

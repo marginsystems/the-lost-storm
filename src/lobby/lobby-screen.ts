@@ -39,7 +39,7 @@ export const LOBBY_SCREEN = {
   columnsProperty: '--hero-columns',
   rowsProperty: '--hero-rows',
   heroColumns: 2,
-  creatorPortrait: '(max-width: 860px) and (orientation: portrait)',
+  singleColumn: '(max-width: 860px) and (orientation: portrait), (max-width: 760px) and (orientation: landscape), (max-width: 960px) and (max-height: 520px) and (orientation: landscape)',
 } as const;
 
 export interface SheetView {
@@ -127,7 +127,8 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
   root.setAttribute('aria-label', t('Lobby'));
   root.inert = true;
 
-  const side: HTMLDivElement = el('div', 'lobby-side', root);
+  const column: HTMLDivElement = el('div', 'lobby-column', root);
+  const side: HTMLDivElement = el('div', 'lobby-side', column);
   const strip: CharacterStrip = createCharacterStrip(side, { pick: (slot: string): void => actions.pick(slot), create: (text: string): Promise<string | null> => actions.create(text), suggest: (): string | null => actions.suggest() });
   const sheet: HTMLElement = el('section', 'lobby-sheet', side);
   sheet.setAttribute('aria-label', t('Your character'));
@@ -248,7 +249,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
   const played: HTMLDivElement = label('lobby-fact', '', facts);
   const seen: HTMLDivElement = label('lobby-fact', '', facts);
 
-  const ladder: HTMLElement = el('aside', 'lobby-ladder lobby', root);
+  const ladder: HTMLElement = el('aside', 'lobby-ladder lobby', column);
   ladder.setAttribute('aria-label', t('Ladder'));
   if (lobby === null) {
     ladder.classList.add('offline');
@@ -344,13 +345,17 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
       setCards(view.cards);
       setClass(dock, LOBBY_SCREEN.confirmClass, false);
       if (!confirm.inert) confirm.inert = true;
+      if (!shown) {
+        column.scrollTop = 0;
+        side.scrollTop = 0;
+      }
       shown = true;
       if (root.inert) root.inert = false;
       setClass(root, LOBBY_SCREEN.shownClass, true);
       const draft: CreatorDraft | null = creator?.draft ?? null;
       if (draft !== null) {
         if (!hadCreator) {
-          if (window.matchMedia(LOBBY_SCREEN.creatorPortrait).matches) side.scrollTop = sheet.offsetTop;
+          if (window.matchMedia(LOBBY_SCREEN.singleColumn).matches) column.scrollTop = sheet.offsetTop;
           creator?.focus();
           creator?.preview();
         }
