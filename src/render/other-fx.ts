@@ -1,5 +1,4 @@
 import type { Scene } from 'three';
-import { Color } from 'three';
 import type { Content, SkillDef } from '../../sim/content/types.ts';
 import type { MinionState } from '../../sim/world/minion-types.ts';
 import { stepMinions } from '../../sim/world/minions.ts';
@@ -11,12 +10,12 @@ import { SKILLS } from '../../sim/world/skills.ts';
 import type { ActionState, AreaState, Offence, PlayerState, ProjectileState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { HideoutFxPayload } from '../hideout/fx-protocol.ts';
 import type { Effects } from './effects.ts';
-import { createGroundLight, flare, GROUND_LIGHT, spread } from './ground-light.ts';
-import type { GroundLight } from './ground-light.ts';
-import { footfallAt } from './hero-footfall.ts';
 import type { ChargeCue } from './other-action.ts';
-import type { BurstOptions, ParticleSystem } from './particles.ts';
-import { floorUp } from './terrain-lift.ts';
+import type { ParticleSystem } from './particles.ts';
+import { createPeerCosmetics, PEER_COSMETICS } from './peer-cosmetics.ts';
+import type { PeerCosmetics, RemotePeer } from './peer-cosmetics.ts';
+import { createPortalBursts, PORTAL_BURST } from './portal-bursts.ts';
+import type { PortalBursts } from './portal-bursts.ts';
 
 export const OTHER_FX = {
   actorIdBase: -1000,
@@ -26,25 +25,9 @@ export const OTHER_FX = {
   maxAreas: 64,
   maxMinions: 64,
   maxAreasPerPlayer: 20,
-  maxPortals: 16,
-  stepEvery: 1.65,
-  footMinSpeed: 0.4,
-  chargeEvery: 0.05,
-  chargeMotes: 2,
-  chargeReach: 1.4,
-  chargeHeight: 1.9,
-  portalRadius: 1.9,
-  portalDuration: 0.65,
-  portalGlow: 0.9,
-  portalFill: 0.22,
-  portalWidth: 0.24,
-  portalWobble: 0.14,
-  portalMotes: 24,
-  portalLift: 0.5,
+  ...PORTAL_BURST,
+  ...PEER_COSMETICS,
 } as const;
-
-const PORTAL_COLOR: Color = new Color(0x9b6cff);
-const PORTAL_SPRAY: Omit<BurstOptions, 'x' | 'y' | 'z' | 'count' | 'color' | 'dirX' | 'dirZ' | 'spread'> = { speed: { min: 0.6, max: 2.6 }, lift: { min: 1.6, max: 5 }, life: { min: 0.4, max: 0.85 }, size: { min: 0.18, max: 0.42 }, gravity: -0.6, drag: 1.4, jitter: 0.6 };
 
 export interface OtherFxPose {
   readonly hero?: string | null;
@@ -73,21 +56,6 @@ export interface OtherFx {
   clear(world: World | null): void;
   fxWorld(world: World): World;
   stats(): { readonly actors: number; readonly projectiles: number; readonly areas: number; readonly portals: number };
-}
-
-interface RemotePeer {
-  readonly id: string;
-  readonly actor: PlayerState;
-  charging: ChargeCue | null;
-  chargeTimer: number;
-  stepAccum: number;
-  lastX: number;
-  lastZ: number;
-}
-
-interface PortalBurst {
-  readonly ring: GroundLight;
-  age: number;
 }
 
 function unitDir(x: number, z: number): Vec2 {
@@ -151,18 +119,10 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
   const projectiles: ProjectileState[] = [];
   const areas: AreaState[] = [];
   let minions: MinionState[] = [];
-  const portals: PortalBurst[] = [];
-  const colors: Map<string, Color> = new Map<string, Color>();
+  const portals: PortalBursts = createPortalBursts({ scene, particles });
+  const cosmetics: PeerCosmetics = createPeerCosmetics({ particles, reducedMotion });
   let nextActorId: number = OTHER_FX.actorIdBase;
   let nextEntityId: number = OTHER_FX.entityIdBase;
-
-  const colorOf = (hex: string): Color => {
-    const cached: Color | undefined = colors.get(hex);
-    if (cached !== undefined) return cached;
-    const created: Color = new Color(hex);
-    colors.set(hex, created);
-    return created;
-  };
 
   const viewOf = (world: World): World => {
     if (peers.size === 0 && projectiles.length === 0 && areas.length === 0) return world;
@@ -222,20 +182,6 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
       removeAreaAt(index, world);
     }
     while (areas.length >= OTHER_FX.maxAreas) removeAreaAt(0, world);
-  };
-
-  const spawnPortal = (x: number, z: number): void => {
-    while (portals.length >= OTHER_FX.maxPortals) {
-      const oldest: PortalBurst | undefined = portals.shift();
-      oldest?.ring.dispose();
-    }
-    const ring: GroundLight = createGroundLight(PORTAL_COLOR, { kind: 'round', radius: OTHER_FX.portalRadius, inner: 0, arc: Math.PI * 2 }, { fill: OTHER_FX.portalFill, band: 1, width: OTHER_FX.portalWidth, wobble: OTHER_FX.portalWobble });
-    ring.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + 0.04, z), z);
-    ring.front(0);
-    ring.pose(OTHER_FX.portalGlow, 0);
-    scene.add(ring.mesh);
-    portals.push({ ring, age: 0 });
-    particles.burst({ x, y: OTHER_FX.portalLift, z, count: OTHER_FX.portalMotes, color: PORTAL_COLOR, dirX: 0, dirZ: 1, spread: Math.PI * 2, ...PORTAL_SPRAY });
   };
 
   const fadeSummon = (figure: MinionState, world: World): void => {
@@ -337,76 +283,6 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
       if (area.timeLeft <= 0) removeAreaAt(index, world);
     }
     if (pulsed.length > 0) dispatch(pulsed, world);
-  };
-
-  const stepPortals = (dt: number): void => {
-    for (let index: number = portals.length - 1; index >= 0; index -= 1) {
-      const portal: PortalBurst | undefined = portals[index];
-      if (portal === undefined) continue;
-      portal.age += dt;
-      if (portal.age >= OTHER_FX.portalDuration) {
-        portal.ring.dispose();
-        portals.splice(index, 1);
-        continue;
-      }
-      const share: number = portal.age / OTHER_FX.portalDuration;
-      portal.ring.front(spread(share));
-      portal.ring.pose(OTHER_FX.portalGlow * flare(share), portal.age);
-    }
-  };
-
-  const stepPeerCosmetics = (dt: number, world: World): void => {
-    const reduced: boolean = reducedMotion();
-    for (const peer of peers.values()) {
-      const { actor } = peer;
-      const dx: number = actor.pos.x - peer.lastX;
-      const dz: number = actor.pos.z - peer.lastZ;
-      const moved: number = Math.hypot(dx, dz);
-      peer.lastX = actor.pos.x;
-      peer.lastZ = actor.pos.z;
-      const onFoot: boolean = actor.moving && actor.gait >= OTHER_FX.footMinSpeed && actor.action?.skill.press?.type !== 'travel' && actor.action?.skill.delivery.type !== 'dash';
-      if (onFoot && moved > 1e-4 && moved < 4) {
-        peer.stepAccum += moved;
-        if (peer.stepAccum >= OTHER_FX.stepEvery) {
-          peer.stepAccum = 0;
-          footfallAt(particles, world, actor.pos, { x: dx / moved, z: dz / moved }, reduced);
-        }
-      } else if (!actor.moving) {
-        peer.stepAccum = 0;
-      }
-      if (peer.charging === null) {
-        peer.chargeTimer = 0;
-        continue;
-      }
-      peer.chargeTimer -= dt;
-      if (peer.chargeTimer > 0) continue;
-      peer.chargeTimer = OTHER_FX.chargeEvery;
-      const charge: number = peer.charging.charge;
-      const color: Color = colorOf(peer.charging.skill.vfx.color);
-      const ax: number = actor.pos.x + peer.charging.direction.x * 0.3;
-      const az: number = actor.pos.z + peer.charging.direction.z * 0.3;
-      for (let count: number = 0; count < OTHER_FX.chargeMotes; count += 1) {
-        const angle: number = Math.random() * Math.PI * 2;
-        const reach: number = OTHER_FX.chargeReach * (1.2 - charge * 0.5);
-        particles.burst({
-          x: ax + Math.sin(angle) * reach,
-          y: OTHER_FX.chargeHeight + (Math.random() - 0.3) * reach * 0.6,
-          z: az + Math.cos(angle) * reach,
-          count: 1,
-          color,
-          dirX: -Math.sin(angle),
-          dirZ: -Math.cos(angle),
-          spread: 0.25,
-          speed: { min: reach * 2.5, max: reach * 3.5 },
-          lift: { min: -0.4, max: 0.4 },
-          life: { min: 0.16, max: 0.24 },
-          size: { min: 0.14 + charge * 0.18, max: 0.28 + charge * 0.3 },
-          gravity: 0,
-          drag: 0,
-          jitter: 0,
-        });
-      }
-    }
   };
 
   return {
@@ -536,7 +412,7 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
           dispatch([{ type: 'level_up', hero: actorId, level: 1 }], world);
           return;
         case 'portal':
-          spawnPortal(fx.x, fx.z);
+          portals.spawn(fx.x, fx.z);
           return;
       }
     },
@@ -544,8 +420,8 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
       stepSummons(dt, world);
       stepProjectiles(dt, world);
       stepAreas(dt, world);
-      stepPortals(dt);
-      stepPeerCosmetics(dt, world);
+      portals.step(dt);
+      cosmetics.step(peers.values(), dt, world);
     },
     forget(id: string, world: World | null): void {
       const peer: RemotePeer | undefined = peers.get(id);
@@ -567,7 +443,7 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
     clear(world: World | null): void {
       for (let index: number = projectiles.length - 1; index >= 0; index -= 1) removeProjectileAt(index, false, world);
       for (let index: number = areas.length - 1; index >= 0; index -= 1) removeAreaAt(index, world);
-      for (const portal of portals.splice(0, portals.length)) portal.ring.dispose();
+      portals.clear();
       minions = [];
       peers.clear();
     },
@@ -576,7 +452,7 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
       actors: peers.size,
       projectiles: projectiles.length,
       areas: areas.length,
-      portals: portals.length,
+      portals: portals.count(),
     }),
   };
 }

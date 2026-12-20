@@ -10,7 +10,6 @@ const ARROW: RegExp = /^(?:export )?const (\w+)\b.*=> \{$/;
 const CLOSES: RegExp = /^\}[;)]*$/;
 
 const STILL_LONG: readonly string[] = [
-  'src/audio/system.ts:createAudioSystem',
   'src/backend/remote.ts:createRemoteBackend',
   'src/hideout/chat-view.ts:createChatView',
   'src/hud/auction-panel.ts:createAuctionPanel',
@@ -23,11 +22,7 @@ const STILL_LONG: readonly string[] = [
   'src/render/actors.ts:createActors',
   'src/render/character-loader.ts:instantiateRig',
   'src/render/effects.ts:createEffects',
-  'src/render/moment-view.ts:createMomentView',
-  'src/render/other-fx.ts:createOtherFx',
-  'src/render/others.ts:createOthers',
   'src/render/overlays.ts:createOverlays',
-  'src/render/storm-effects.ts:createStormEffects',
   'src/render/zone-view.ts:buildZoneView',
 ];
 

@@ -1,18 +1,16 @@
 import type { Group } from 'three';
 import { Color, PointLight, Vector3 } from 'three';
-import type { BufferGeometry, Mesh, MeshBasicMaterial, Object3D } from 'three';
+import type { Mesh, Object3D } from 'three';
 import type { AreaDelivery } from '../../sim/content/shape-types.ts';
-import type { SkillDef, VfxImpact, VfxLightning } from '../../sim/content/types.ts';
-import type { VfxCover, VfxPunch, VfxShadow, VfxWater } from '../../sim/content/vfx-types.ts';
-import type { Vec2 } from '../../sim/math.ts';
+import type { SkillDef, VfxImpact } from '../../sim/content/types.ts';
+import type { VfxCover, VfxShadow, VfxWater } from '../../sim/content/vfx-types.ts';
 import { areaOf } from '../../sim/world/areas.ts';
-import { chargeOf, SKILLS } from '../../sim/world/skills.ts';
-import type { Actor, AreaState, EmpowerState, MonsterState, ProjectileState, World, WorldEvent } from '../../sim/world/types.ts';
-import { heldLook } from '../../sim/world/character.ts';
+import { chargeOf } from '../../sim/world/skills.ts';
+import type { Actor, AreaState, MonsterState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { StunMarks } from './stun-marks.ts';
 import { createStunMarks } from './stun-marks.ts';
 import { renderBlink } from './blink-fx.ts';
-import { glow, groundArcs, lightningLine, skyBolt } from './effect-shapes.ts';
+import { groundArcs, skyBolt } from './effect-shapes.ts';
 import type { GroundLight, GroundLightForm, GroundLightLook } from './ground-light.ts';
 import type { AuraRibbonSet } from './aura-ribbons.ts';
 import { createAuraRibbonSet } from './aura-ribbons.ts';
@@ -22,26 +20,16 @@ import type { ShotTint } from './projectile-views.ts';
 import { createGroundLight, GROUND_LIGHT } from './ground-light.ts';
 import { lap, poolOf, splash, surge, swell, whirl, WATER_LOOK } from './water-look.ts';
 import { STRAND } from './strand-shape.ts';
+import { createStormBolts, END, missed, placed, START, STORM_BOLTS, type StormBolts } from './storm-bolts.ts';
+import { createStormVeil, type StormVeil } from './storm-veil.ts';
 import { dripsDue, SOAK_COLOR, SOAK_LOOK } from './soak-look.ts';
 import { burnsAsFire, burnTongues, FIRE_LOOK, flare, heatGlow, heatShare, lick } from './fire-look.ts';
 import type { BurstOptions } from './particles.ts';
 import type { EffectKit } from './effect-kit.ts';
 import { floorUp } from './terrain-lift.ts';
-import type { PunchRoll } from './punch.ts';
-import { dustHeadings, PUNCH, punchRoll, reachedFrom, swungFrom } from './punch.ts';
 
 export const STORM_EFFECTS = {
-  handHeight: 1.35,
-  handSide: 0.2,
-  handReach: 0.5,
-  bodyHeight: 1.1,
   arcsHeight: 0.15,
-  linkTime: 0.24,
-  linkJitter: 0.55,
-  linkWidth: 0.13,
-  beamJitter: 0.35,
-  beamWidth: 0.18,
-  beamHold: 0.24,
   blinkTime: 0.3,
   areaGlow: 0.34,
   areaFill: 0.2,
@@ -82,24 +70,12 @@ export const STORM_EFFECTS = {
   chargeLightDecay: 1.6,
   arcTime: 0.22,
   releaseWave: 0.8,
-  hop: 0.035,
   blinkHeight: 1,
   stepPool: 1.4,
   stepMotes: 16,
   stepWakeEvery: 0.25,
   stepWakeLift: 1.3,
   strikeReach: 0.5,
-  missShare: 0.4,
-  wakeHeight: 0.9,
-  wakeMotes: 3,
-  veilBurst: 22,
-  veilLight: 40,
-  veilLift: 0.45,
-  veilWake: 1.6,
-  veilCore: 0.35,
-  veilMoteRate: 16,
-  veilOnsetMotes: 34,
-  veilOnsetLight: 60,
   lashStagger: 0.035,
   crackleSparks: 6,
   crackleLight: 12,
@@ -151,36 +127,6 @@ interface BrandView {
 
 const WIND_DUST: Color = new Color(0x5d6b78);
 
-interface Spot {
-  x: number;
-  y: number;
-  z: number;
-}
-
-const START: Spot = { x: 0, y: 0, z: 0 };
-const END: Spot = { x: 0, y: 0, z: 0 };
-
-function placed(target: Spot, at: Vec2, y: number): Spot {
-  target.x = at.x;
-  target.y = y;
-  target.z = at.z;
-  return target;
-}
-
-function inHand(target: Spot, at: Vec2, toward: Vec2, reach: number): Spot {
-  const dx: number = toward.x - at.x;
-  const dz: number = toward.z - at.z;
-  const length: number = Math.max(1e-4, Math.hypot(dx, dz));
-  target.x = at.x + (dz * STORM_EFFECTS.handSide + dx * reach) / length;
-  target.y = STORM_EFFECTS.handHeight;
-  target.z = at.z + (dz * reach - dx * STORM_EFFECTS.handSide) / length;
-  return target;
-}
-
-function missed(impact: VfxImpact, hits: number): VfxImpact {
-  return hits > 0 ? impact : { sparks: Math.round(impact.sparks * STORM_EFFECTS.missShare), flash: impact.flash * STORM_EFFECTS.missShare };
-}
-
 export function createStormEffects(kit: StormKit): StormEffects {
   const areas: Map<number, AreaView> = new Map<number, AreaView>();
   const fading: GroundLight[] = [];
@@ -188,92 +134,12 @@ export function createStormEffects(kit: StormKit): StormEffects {
   const infernos: InfernoSet = createInfernoSet(kit);
   const brands: Map<number, BrandView> = new Map<number, BrandView>();
   const stuns: StunMarks = createStunMarks(kit);
-  const veiledShots: Map<number, ShotTint> = new Map<number, ShotTint>();
-  const veil: { color: Color | null; spark: Color; core: Color; wake: Color; skills: Set<string>; heroId: number } = { color: null, spark: new Color(), core: new Color(), wake: new Color(), skills: new Set<string>(), heroId: -1 };
-  const white: Color = new Color(1, 1, 1);
+  const veil: StormVeil = createStormVeil(kit);
+  const bolts: StormBolts = createStormBolts(kit);
   const wet: Map<number, number> = new Map<number, number>();
   const at: Vector3 = new Vector3();
   const chargeGlow: PointLight = new PointLight(0xffffff, 0, STORM_EFFECTS.chargeLightRange, STORM_EFFECTS.chargeLightDecay);
   kit.addObject(chargeGlow);
-
-  const flicker = (mesh: Mesh<BufferGeometry, MeshBasicMaterial>, duration: number): void => {
-    kit.add(
-      mesh,
-      duration,
-      (t: number): void => {
-        mesh.visible = t < 0.45 || (t > 0.55 && t < 0.85);
-        mesh.material.opacity = 1 - t * t;
-      },
-      null,
-    );
-  };
-
-  const onPunch = (event: Extract<WorldEvent, { type: 'chain' }>, look: VfxLightning, punch: VfxPunch): void => {
-    const color: Color = kit.colorOf(event.skill.vfx.color);
-    const impact: VfxImpact | null = event.skill.vfx.impact;
-    event.points.forEach((from: Vec2, index: number): void => {
-      const to: Vec2 | undefined = event.points[index + 1];
-      if (to === undefined) return;
-      const roll: PunchRoll = punchRoll(impact === null ? 0 : impact.sparks, Math.random);
-      const delay: number = index * STORM_EFFECTS.hop;
-      const start: Spot = index === 0 ? placed(START, swungFrom(reachedFrom(from, to, SKILLS.projectileOrigin), to, roll.swing), STORM_EFFECTS.handHeight) : placed(START, from, STORM_EFFECTS.bodyHeight);
-      kit.kit.strike(start, placed(END, to, STORM_EFFECTS.bodyHeight), color, look, delay);
-      if (impact !== null) kit.kit.impact(to.x, to.z, color, { sparks: roll.sparks, flash: impact.flash }, event.skill.vfx.light, delay);
-      for (const heading of dustHeadings(punch.dust, roll.turn)) {
-        kit.spray(to.x, PUNCH.dustHeight, to.z, color, 1, { dirX: heading.x, dirZ: heading.z, spread: PUNCH.dustSpread, speed: { min: punch.kick * PUNCH.dustSlowest, max: punch.kick }, lift: { min: PUNCH.dustLiftMin, max: PUNCH.dustLiftMax }, life: { min: PUNCH.dustLifeMin, max: PUNCH.dustLifeMax }, size: { min: PUNCH.dustSizeMin, max: PUNCH.dustSizeMax }, gravity: 0, drag: PUNCH.dustDrag, jitter: 0.1 });
-      }
-    });
-  };
-
-  const onChain = (event: Extract<WorldEvent, { type: 'chain' }>): void => {
-    const color: Color = kit.colorOf(event.skill.vfx.color);
-    const lightning = event.skill.vfx.lightning;
-    const punch: VfxPunch | null = event.skill.vfx.punch;
-    if (lightning !== null && punch !== null) {
-      onPunch(event, lightning, punch);
-      return;
-    }
-    if (lightning !== null) {
-      const impact = event.skill.vfx.impact;
-      event.points.forEach((point: Vec2, index: number): void => {
-        const next: Vec2 | undefined = event.points[index + 1];
-        if (next === undefined) return;
-        const delay: number = index * STORM_EFFECTS.hop;
-        kit.kit.strike(index === 0 ? inHand(START, point, next, STORM_EFFECTS.handReach) : placed(START, point, STORM_EFFECTS.bodyHeight), placed(END, next, STORM_EFFECTS.bodyHeight), color, lightning, delay);
-        if (impact !== null) kit.kit.impact(next.x, next.z, color, impact, event.skill.vfx.light, delay + STRAND.lead);
-      });
-      return;
-    }
-    event.points.forEach((point: Vec2, index: number): void => {
-      const next: Vec2 | undefined = event.points[index + 1];
-      if (next === undefined) return;
-      const from: Vector3 = new Vector3(point.x, floorUp(point.x, index === 0 ? STORM_EFFECTS.handHeight : STORM_EFFECTS.bodyHeight, point.z), point.z);
-      const to: Vector3 = new Vector3(next.x, floorUp(next.x, STORM_EFFECTS.bodyHeight, next.z), next.z);
-      flicker(lightningLine(from, to, color, STORM_EFFECTS.linkJitter, STORM_EFFECTS.linkWidth), STORM_EFFECTS.linkTime + index * 0.03);
-      kit.spray(next.x, STORM_EFFECTS.bodyHeight, next.z, color, 12, { speed: { min: 2, max: 8 }, lift: { min: 0.5, max: 4 }, life: { min: 0.12, max: 0.32 }, size: { min: 0.2, max: 0.45 } });
-      if (index < 3) kit.flashLight(next.x, 1.6, next.z, color, 45);
-    });
-  };
-
-  const onBeam = (event: Extract<WorldEvent, { type: 'beam' }>): void => {
-    const color: Color = kit.colorOf(event.skill.vfx.color);
-    const lightning = event.skill.vfx.lightning;
-    if (lightning !== null) {
-      inHand(START, event.from, event.to, 0);
-      placed(END, event.to, STORM_EFFECTS.bodyHeight);
-      if (event.skill.press?.type === 'channel') kit.kit.channel(event.actorId, START, END, color, lightning, STORM_EFFECTS.beamHold);
-      else kit.kit.strike(START, END, color, lightning, 0);
-      const impact = event.skill.vfx.impact;
-      if (impact !== null) kit.kit.impact(event.to.x, event.to.z, color, missed(impact, event.hits), event.skill.vfx.light, 0);
-      return;
-    }
-    const from: Vector3 = new Vector3(event.from.x, floorUp(event.from.x, STORM_EFFECTS.handHeight, event.from.z), event.from.z);
-    const to: Vector3 = new Vector3(event.to.x, floorUp(event.to.x, STORM_EFFECTS.bodyHeight, event.to.z), event.to.z);
-    flicker(lightningLine(from, to, color, STORM_EFFECTS.beamJitter, STORM_EFFECTS.beamWidth), STORM_EFFECTS.beamHold);
-    flicker(lightningLine(from, to, glow(color, 0.6), STORM_EFFECTS.beamJitter * 2, STORM_EFFECTS.beamWidth * 0.5), STORM_EFFECTS.beamHold * 0.7);
-    kit.spray(event.to.x, STORM_EFFECTS.bodyHeight, event.to.z, color, event.hits > 0 ? 8 : 4, { speed: { min: 1, max: 6 }, lift: { min: 0.3, max: 3 }, life: { min: 0.1, max: 0.25 }, size: { min: 0.2, max: 0.4 } });
-    kit.flashLight(event.from.x, 1.5, event.from.z, color, 18);
-  };
 
   const onBlink = (event: Extract<WorldEvent, { type: 'blink' }>): void => {
     renderBlink(kit, fading, event);
@@ -355,10 +221,10 @@ export function createStormEffects(kit: StormKit): StormEffects {
     }
     const bolt = skyBolt(color);
     bolt.position.set(x, floorUp(x, 0, z), z);
-    flicker(bolt, STORM_EFFECTS.arcTime);
+    bolts.flicker(bolt, STORM_EFFECTS.arcTime);
     const arcs = groundArcs(color, delivery.radius * 0.8);
     arcs.position.set(area.pos.x, floorUp(area.pos.x, STORM_EFFECTS.arcsHeight, area.pos.z), area.pos.z);
-    flicker(arcs, STORM_EFFECTS.arcTime);
+    bolts.flicker(arcs, STORM_EFFECTS.arcTime);
     kit.flashLight(x, 3, z, color, hits > 0 ? 70 : 40);
     kit.spray(x, 0.3, z, color, 10, { speed: { min: 1, max: 5 }, lift: { min: 1, max: 6 }, life: { min: 0.2, max: 0.5 } });
     if (hits > 0) kit.trauma(area.skill.shake);
@@ -366,8 +232,8 @@ export function createStormEffects(kit: StormKit): StormEffects {
 
   const crackle = (view: AreaView, area: AreaState, hits: number): void => {
     view.lashes = 0;
-    kit.spray(area.pos.x, STORM_EFFECTS.bodyHeight, area.pos.z, view.color, STORM_EFFECTS.crackleSparks, { speed: { min: 1, max: 4 }, lift: { min: 0.5, max: 3 }, life: { min: 0.15, max: 0.35 }, size: { min: 0.15, max: 0.35 } });
-    kit.flashLight(area.pos.x, STORM_EFFECTS.bodyHeight, area.pos.z, view.color, STORM_EFFECTS.crackleLight);
+    kit.spray(area.pos.x, STORM_BOLTS.bodyHeight, area.pos.z, view.color, STORM_EFFECTS.crackleSparks, { speed: { min: 1, max: 4 }, lift: { min: 0.5, max: 3 }, life: { min: 0.15, max: 0.35 }, size: { min: 0.15, max: 0.35 } });
+    kit.flashLight(area.pos.x, STORM_BOLTS.bodyHeight, area.pos.z, view.color, STORM_EFFECTS.crackleLight);
     if (hits > 0) kit.trauma(area.skill.shake);
   };
 
@@ -375,14 +241,14 @@ export function createStormEffects(kit: StormKit): StormEffects {
     const water: VfxWater | null = event.skill.vfx.water;
     if (water !== null && (areaOf(event.skill) !== null || event.skill.vfx.wave !== null)) splash(kit, event.pos, kit.colorOf(water.foam), event.skill.spent);
     const shadow: VfxShadow | null = event.skill.vfx.shadow;
-    if (shadow !== null && areaOf(event.skill) !== null) kit.spray(event.pos.x, STORM_EFFECTS.bodyHeight, event.pos.z, kit.colorOf(event.skill.vfx.color), STORM_EFFECTS.biteMotes, { speed: { min: 0.3, max: 1.4 }, lift: { min: 0.6, max: 2 }, life: { min: 0.5, max: 0.9 }, size: { min: 0.45, max: 0.8 }, gravity: -0.6, drag: 1, jitter: 0.3 });
+    if (shadow !== null && areaOf(event.skill) !== null) kit.spray(event.pos.x, STORM_BOLTS.bodyHeight, event.pos.z, kit.colorOf(event.skill.vfx.color), STORM_EFFECTS.biteMotes, { speed: { min: 0.3, max: 1.4 }, lift: { min: 0.6, max: 2 }, life: { min: 0.5, max: 0.9 }, size: { min: 0.45, max: 0.8 }, gravity: -0.6, drag: 1, jitter: 0.3 });
     const lightning = event.skill.vfx.lightning;
     if (lightning === null || areaOf(event.skill)?.anchor !== 'caster') return;
     const view: AreaView | undefined = [...areas.values()].find((shown: AreaView): boolean => shown.ownerId === event.sourceId && shown.skillId === event.skill.id);
     if (view === undefined) return;
     const delay: number = view.lashes * STORM_EFFECTS.lashStagger;
     view.lashes += 1;
-    kit.kit.strike(placed(START, view.center, STORM_EFFECTS.bodyHeight), placed(END, event.pos, STORM_EFFECTS.bodyHeight), view.color, lightning, delay);
+    kit.kit.strike(placed(START, view.center, STORM_BOLTS.bodyHeight), placed(END, event.pos, STORM_BOLTS.bodyHeight), view.color, lightning, delay);
     const impact: VfxImpact | null = event.skill.vfx.impact;
     if (impact !== null) kit.kit.impact(event.pos.x, event.pos.z, view.color, impact, event.skill.vfx.light, delay + STRAND.lead);
   };
@@ -406,7 +272,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
   const onBrand = (event: Extract<WorldEvent, { type: 'brand' }>): void => {
     const color: Color = kit.colorOf(event.skill.vfx.color);
     if (!event.burst) {
-      kit.spray(event.pos.x, STORM_EFFECTS.bodyHeight, event.pos.z, color, 10, { speed: { min: 0.5, max: 2 }, lift: { min: 0.5, max: 2 }, life: { min: 0.3, max: 0.6 }, gravity: -1 });
+      kit.spray(event.pos.x, STORM_BOLTS.bodyHeight, event.pos.z, color, 10, { speed: { min: 0.5, max: 2 }, lift: { min: 0.5, max: 2 }, life: { min: 0.3, max: 0.6 }, gravity: -1 });
       return;
     }
     const delivery = event.skill.delivery;
@@ -533,54 +399,6 @@ export function createStormEffects(kit: StormKit): StormEffects {
     }
   };
 
-  const readVeil = (world: World): void => {
-    const was: boolean = veil.color !== null;
-    const held: EmpowerState | undefined = world.player.powers.empowers.find((entry: EmpowerState): boolean => entry.look !== null);
-    veil.heroId = world.player.id;
-    veil.skills.clear();
-    veil.color = held?.look === undefined || held.look === null ? null : kit.colorOf(held.look.color);
-    if (veil.color === null) return;
-    veil.spark.copy(veil.color).lerp(white, STORM_EFFECTS.veilLift);
-    veil.wake.copy(veil.color).multiplyScalar(STORM_EFFECTS.veilWake);
-    veil.core.copy(veil.color).lerp(white, STORM_EFFECTS.veilCore);
-    for (const skill of world.player.skills) if (skill !== null && heldLook(world, skill.id) !== null) veil.skills.add(skill.id);
-    if (was) return;
-    const hero = world.player;
-    kit.spray(hero.pos.x, STORM_EFFECTS.wakeHeight, hero.pos.z, veil.spark, STORM_EFFECTS.veilOnsetMotes, { speed: { min: 1.5, max: 4 }, lift: { min: 1, max: 3.5 }, life: { min: 0.5, max: 0.95 }, size: { min: 0.25, max: 0.5 }, gravity: -0.4, drag: 1.2, jitter: 0.4 });
-    kit.flashLight(hero.pos.x, STORM_EFFECTS.bodyHeight, hero.pos.z, veil.wake, STORM_EFFECTS.veilOnsetLight);
-  };
-
-  const onShot = (projectile: ProjectileState): void => {
-    if (veil.color === null || projectile.ownerId !== veil.heroId || !veil.skills.has(projectile.skill.id)) return;
-    veiledShots.set(projectile.id, { core: veil.core.clone(), glow: veil.wake.clone() });
-  };
-
-  const onShotEnd = (event: Extract<WorldEvent, { type: 'projectile_end' }>): void => {
-    const tint: ShotTint | undefined = veiledShots.get(event.id);
-    if (tint === undefined) return;
-    veiledShots.delete(event.id);
-    kit.spray(event.pos.x, STORM_EFFECTS.wakeHeight, event.pos.z, tint.glow, STORM_EFFECTS.veilBurst, { speed: { min: 1, max: 5 }, lift: { min: 0.5, max: 3 }, life: { min: 0.3, max: 0.7 }, size: { min: 0.3, max: 0.6 } });
-    if (event.hit) kit.flashLight(event.pos.x, STORM_EFFECTS.wakeHeight, event.pos.z, tint.glow, STORM_EFFECTS.veilLight);
-  };
-
-  const updateVeil = (dt: number, world: World): void => {
-    readVeil(world);
-    for (const [id, tint] of veiledShots) {
-      const shot: ProjectileState | undefined = world.projectiles.find((projectile: ProjectileState): boolean => projectile.id === id);
-      if (shot === undefined) {
-        veiledShots.delete(id);
-        continue;
-      }
-      kit.spray(shot.pos.x, STORM_EFFECTS.wakeHeight, shot.pos.z, tint.glow, STORM_EFFECTS.wakeMotes, { speed: { min: 0, max: 0.4 }, lift: { min: 0, max: 0.6 }, life: { min: 0.35, max: 0.7 }, size: { min: 0.35, max: 0.7 }, gravity: 0, drag: 1 });
-    }
-    if (veil.color === null) return;
-    const hero = world.player;
-    for (let mote: number = dripsDue(STORM_EFFECTS.veilMoteRate, dt, Math.random()); mote > 0; mote -= 1) {
-      const angle: number = Math.random() * Math.PI * 2;
-      kit.spray(hero.pos.x + Math.sin(angle) * hero.radius, STORM_EFFECTS.bodyHeight * Math.random(), hero.pos.z + Math.cos(angle) * hero.radius, veil.spark, 1, { speed: { min: 0, max: 0.2 }, lift: { min: 0.4, max: 1 }, life: { min: 0.5, max: 0.9 }, size: { min: 0.18, max: 0.36 }, gravity: -0.3, drag: 0.5, jitter: 0.1 });
-    }
-  };
-
   const updateBrands = (dt: number, world: World): void => {
     const marked: readonly Actor[] = [world.player, ...world.monsters];
     for (const actor of marked) {
@@ -620,7 +438,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
     const charge: number = chargeOf(action);
     const color: Color = kit.colorOf(action.skill.vfx.color);
     const pos = world.player.pos;
-    at.set(pos.x + action.direction.x * 0.3, STORM_EFFECTS.handHeight + 0.6, pos.z + action.direction.z * 0.3);
+    at.set(pos.x + action.direction.x * 0.3, STORM_BOLTS.handHeight + 0.6, pos.z + action.direction.z * 0.3);
     for (let index: number = 0; index < STORM_EFFECTS.chargeMotes; index += 1) {
       const angle: number = Math.random() * Math.PI * 2;
       const reach: number = STORM_EFFECTS.chargeReach * (1.2 - charge * 0.5);
@@ -633,15 +451,15 @@ export function createStormEffects(kit: StormKit): StormEffects {
 
   return {
     handle(event: WorldEvent): void {
-      if (event.type === 'chain') onChain(event);
-      else if (event.type === 'beam') onBeam(event);
+      if (event.type === 'chain') bolts.chain(event);
+      else if (event.type === 'beam') bolts.beam(event);
       else if (event.type === 'blink') onBlink(event);
       else if (event.type === 'brand') onBrand(event);
       else if (event.type === 'area') onArea(event);
       else if (event.type === 'skill_impact') onRelease(event);
       else if (event.type === 'damage') onLash(event);
-      else if (event.type === 'projectile_spawn') onShot(event.projectile);
-      else if (event.type === 'projectile_end') onShotEnd(event);
+      else if (event.type === 'projectile_spawn') veil.shot(event.projectile);
+      else if (event.type === 'projectile_end') veil.shotEnd(event);
       else if (event.type === 'stun') stuns.landed(event);
       else if (event.type === 'soak') wet.set(event.targetId, Math.max(wet.get(event.targetId) ?? 0, event.duration));
     },
@@ -651,11 +469,11 @@ export function createStormEffects(kit: StormKit): StormEffects {
       stuns.update(dt, world);
       drip(dt, world);
       burning(dt, world);
-      updateVeil(dt, world);
+      veil.update(dt, world);
       updateCharge(world);
     },
     tintOf(projectileId: number): ShotTint | null {
-      return veiledShots.get(projectileId) ?? null;
+      return veil.tintOf(projectileId);
     },
     clear(): void {
       auras.clear();
@@ -670,7 +488,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
       brands.clear();
       stuns.clear();
       wet.clear();
-      veiledShots.clear();
+      veil.clear();
       chargeGlow.intensity = 0;
     },
   };

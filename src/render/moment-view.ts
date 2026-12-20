@@ -1,24 +1,22 @@
 import type { ParticleSystem } from './particles.ts';
-import type { AnimationAction, AnimationClip, Camera, IUniform, Material, MeshBasicMaterial, Object3D, Scene, Texture } from 'three';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, LoopRepeat, Mesh, MeshStandardMaterial, PointLight, ShaderMaterial, SphereGeometry, Vector2 } from 'three';
+import type { Camera, IUniform, Material, MeshBasicMaterial, Object3D, Scene, Texture } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, Mesh, MeshStandardMaterial, PointLight, ShaderMaterial, SphereGeometry, Vector2 } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ChestRules, MomentChest, MomentDef, MomentEcho, MomentProp } from '../../sim/content/moment-types.ts';
-import type { Content, MonsterDef, PropDef, SurfaceDef } from '../../sim/content/types.ts';
+import type { Content, PropDef, SurfaceDef } from '../../sim/content/types.ts';
 import { distance } from '../../sim/math.ts';
-import { wornWearables, hiddenBodyParts } from '../../sim/wear.ts';
 import { momentFade } from '../../sim/world/moments.ts';
 import type { TransitWalker } from '../../sim/world/moment-transit.ts';
-import { TRANSIT_RULES, walkerOf, walksAcross } from '../../sim/world/moment-transit.ts';
+import { walkerOf } from '../../sim/world/moment-transit.ts';
 import type { MomentFigure, MomentState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { QualityTier } from '../mobile/quality.ts';
-import type { CharacterLibrary, Dresser, LoadedRig, RigInstance } from './character-loader.ts';
-import { hasWear, instantiateRig, loadKeptModel } from './character-loader.ts';
-import { wornOn } from './character-library.ts';
+import type { CharacterLibrary, Dresser } from './character-loader.ts';
+import { loadKeptModel } from './character-loader.ts';
 import { disposeObject, groundArcs, skyBolt } from './effect-shapes.ts';
 import type { ChestView } from './moment-chest.ts';
 import { buildChest, disposeChest, stepChest } from './moment-chest.ts';
 import type { GhostUniforms } from './ghost-material.ts';
-import { createGhostUniforms, createRigGlow, makeGhost, RIM_EDGE, rimEdge, rimPhases } from './ghost-material.ts';
+import { createGhostUniforms, createRigGlow, makeGhost, RIM_EDGE, rimEdge } from './ghost-material.ts';
 import type { RigGlow } from './ghost-material.ts';
 import { DOME_FRAGMENT, DOME_VERTEX, FLOOR_FRAGMENT, FLOOR_VERTEX } from './moment-shaders.ts';
 import type { Press } from './membrane.ts';
@@ -28,6 +26,8 @@ import { beneathLook, lookOf } from './prop-surface.ts';
 import { surfaceMaterial } from './surfaces.ts';
 import type { FramePacer } from './paced-work.ts';
 import { browserPacer, PACED_WORK, workPaced } from './paced-work.ts';
+import { createMomentFigures, MOMENT_FIGURES, STILL, strideFigure } from './moment-figures.ts';
+import type { FigureView, MomentFigures } from './moment-figures.ts';
 import type { MomentCompiler, WarmTarget } from './moment-warm.ts';
 import { warmRoots } from './moment-warm.ts';
 
@@ -58,7 +58,7 @@ export const MOMENT_VIEW = {
   appearRate: 5.5,
   wakeRate: 3,
   turnFade: 0.35,
-  echoMix: 0.12,
+  ...MOMENT_FIGURES,
   echoRim: 0.25,
   echoRimAwake: 0.2,
   echoOpacity: 0.62,
@@ -70,7 +70,6 @@ export const MOMENT_VIEW = {
   lightDecay: 1.4,
   desktopLights: 4,
   phoneLights: 0,
-  walkBlend: 0.25,
   boltTime: 0.32,
   arcTime: 0.45,
   flashPower: 0.55,
@@ -82,7 +81,6 @@ export const MOMENT_VIEW = {
 } as const;
 
 const WHITE: Color = new Color(0xffffff);
-const STILL: Color = new Color(0xdde1e8);
 const STRIKE_WHITE: Color = new Color(0xe8f2ff);
 const MARK: Color = new Color(0xb8d2ff);
 
@@ -111,15 +109,6 @@ function surfaceUniforms(tint: Color): SurfaceUniforms {
 
 function glowMaterial(vertex: string, fragment: string, uniforms: SurfaceUniforms): ShaderMaterial {
   return new ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, transparent: true, depthWrite: false, blending: AdditiveBlending });
-}
-
-interface FigureView {
-  readonly rig: RigInstance;
-  readonly action: AnimationAction;
-  readonly echo: number;
-  readonly ghost: GhostUniforms;
-  walk: AnimationAction | null;
-  shown: number;
 }
 
 interface MomentEntry {
@@ -178,21 +167,6 @@ export interface MomentView {
 
 function easeToward(current: number, target: number, rate: number, dt: number): number {
   return current + (target - current) * (1 - Math.exp(-rate * dt));
-}
-
-function clipOf(rig: RigInstance, name: string): AnimationClip {
-  switch (name) {
-    case 'idle':
-      return rig.clips.idle;
-    case 'run':
-      return rig.clips.run;
-    case 'hit':
-      return rig.clips.hit[0] ?? rig.clips.idle;
-    case 'death':
-      return rig.clips.death[0] ?? rig.clips.idle;
-    default:
-      return rig.clips.actions.get(name)?.clip ?? rig.clips.idle;
-  }
 }
 
 function hashOf(text: string): number {
@@ -272,6 +246,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
   let keptStrike: readonly Object3D[] = [];
   let warmed: WarmTarget | null = null;
   let warmedLoads: number = 0;
+  const figures: MomentFigures = createMomentFigures({ content, library, feather: deps.tier.msaaSamples > 0 });
   const loadedCount = (): number => library.rigs.size + library.wearables.size + library.attachments.size;
   let warmedFigures: number = 0;
   let warming: boolean = false;
@@ -350,56 +325,6 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     if (entry.chest !== null) stepChest(entry.chest, { state: moment.chest, fade, clock }, dt);
   };
 
-  const readyRig = (echo: MomentEcho): LoadedRig | null => {
-    const monster: MonsterDef | undefined = content.monsters.get(echo.monster);
-    if (monster === undefined) return null;
-    const rigId: string = echo.look?.rig ?? monster.rig;
-    const loaded: LoadedRig | undefined = library.rigs.get(rigId);
-    if (loaded === undefined || !hasWear(library, loaded.def.frame, wornOn(loaded, wornWearables(content, rigId, echo.look?.wear ?? monster.wear, null)), echo.look?.gear ?? monster.gear)) return null;
-    return loaded;
-  };
-
-  const readyFigures = (): number => {
-    let count: number = 0;
-    for (const def of content.moments.defs.values()) {
-      for (const echo of def.echoes) if (readyRig(echo) !== null) count += 1;
-    }
-    return count;
-  };
-
-  const makeFigure = (entry: MomentEntry, figure: MomentFigure, echo: MomentEcho): FigureView | null => {
-    const monster: MonsterDef | undefined = content.monsters.get(echo.monster);
-    const loaded: LoadedRig | null = readyRig(echo);
-    if (monster === undefined || loaded === null) return null;
-    const rigId: string = echo.look?.rig ?? monster.rig;
-    const wear: readonly string[] = wornOn(loaded, echo.look?.wear ?? monster.wear);
-    const gear: readonly string[] = echo.look?.gear ?? monster.gear;
-    const ghost: GhostUniforms = createGhostUniforms(STILL, MOMENT_VIEW.echoMix);
-    ghost.phases.value.copy(rimPhases(entry.seed));
-    const rig: RigInstance = instantiateRig(loaded, library, { tint: '#ffffff', glow: '#ffffff', ghost, feather: deps.tier.msaaSamples > 0 });
-    rig.setGear(gear);
-    const worn: string[] = wornWearables(content, rigId, wear, null);
-    rig.setWear(worn, hiddenBodyParts(content, worn));
-    if (walksAcross(TRANSIT_RULES, echo)) {
-      rig.root.traverse((object: Object3D): void => {
-        object.castShadow = false;
-      });
-    }
-    rig.root.position.set(figure.pos.x - entry.group.position.x, 0, figure.pos.z - entry.group.position.z);
-    rig.root.rotation.y = figure.facing;
-    rig.root.scale.setScalar(echo.look?.scale ?? monster.scale);
-    const clip: AnimationClip = clipOf(rig, echo.pose.clip);
-    const action: AnimationAction = rig.mixer.clipAction(clip);
-    action.setLoop(LoopRepeat, Infinity);
-    action.play();
-    action.time = echo.pose.at * clip.duration;
-    action.timeScale = 0;
-    rig.mixer.update(0);
-    rig.setOpacity(0);
-    entry.group.add(rig.root);
-    return { rig, action, echo: figure.echo, ghost, walk: null, shown: 0 };
-  };
-
   const build = (moment: MomentState): MomentEntry => {
     const tint: Color = new Color(moment.def.tint);
     const lens: Color = tint.clone().lerp(WHITE, MOMENT_VIEW.lensWhite);
@@ -456,7 +381,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     for (const figure of moment.figures) {
       if (figure.turned || entry.figures.some((view: FigureView): boolean => view.echo === figure.echo)) continue;
       const echo: MomentEcho | undefined = moment.def.echoes[figure.echo];
-      const view: FigureView | null = echo === undefined ? null : makeFigure(entry, figure, echo);
+      const view: FigureView | null = echo === undefined ? null : figures.make(entry.seed, entry.group, figure, echo);
       if (view !== null) entry.figures.push(view);
     }
   };
@@ -487,22 +412,6 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     flashes.push({ object: arcs, duration: MOMENT_VIEW.arcTime, age: 0 });
     deps.flash(moment.def.bright ? MOMENT_VIEW.brightFlash : MOMENT_VIEW.flashPower);
     deps.trauma(MOMENT_VIEW.strikeTrauma);
-  };
-
-  const stride = (view: FigureView, walker: TransitWalker, dt: number): void => {
-    if (view.walk === null) {
-      const gait: AnimationClip = view.rig.clips.gaits[walker.gait]?.clip ?? view.action.getClip();
-      const walk: AnimationAction = gait === view.action.getClip() ? view.action : view.rig.mixer.clipAction(gait);
-      if (walk !== view.action) {
-        walk.setLoop(LoopRepeat, Infinity);
-        walk.play();
-        view.action.crossFadeTo(walk, MOMENT_VIEW.walkBlend, false);
-      }
-      view.walk = walk;
-    }
-    view.action.timeScale = walker.crossing.rate;
-    view.walk.timeScale = walker.crossing.rate;
-    view.rig.mixer.update(dt);
   };
 
   const stepEntry = (entry: MomentEntry, moment: MomentState, world: World, dt: number): void => {
@@ -550,7 +459,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
         view.action.timeScale = moment.phase === 'awake' ? 1 : 0;
         if (view.action.timeScale !== 0) view.rig.mixer.update(dt);
       } else {
-        stride(view, walker, dt);
+        strideFigure(view, walker, dt);
       }
       view.rig.setOpacity((MOMENT_VIEW.echoOpacity + (MOMENT_VIEW.awakeOpacity - MOMENT_VIEW.echoOpacity) * entry.awake) * view.shown * (1 - fade * 0.5));
       view.ghost.dissolve.value = Math.max(fade, 1 - view.shown);
@@ -600,7 +509,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     },
     update(dt: number, world: World): void {
       if (warmed !== null && !warming && loadedCount() !== warmedLoads) {
-        if (readyFigures() === warmedFigures) warmedLoads = loadedCount();
+        if (figures.readyCount() === warmedFigures) warmedLoads = loadedCount();
         else void view.warm(warmed.renderer, warmed.camera);
       }
       clock += dt;
@@ -636,7 +545,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     async prepare(renderer: MomentCompiler, camera: Camera): Promise<void> {
       warmed = { renderer, camera };
       warmedLoads = loadedCount();
-      warmedFigures = readyFigures();
+      warmedFigures = figures.readyCount();
       if (kept.length > 0) return dressKept(renderer, camera);
       await loadProps(content.moments.defs.values());
       const warm: KeptMoment[] = [];

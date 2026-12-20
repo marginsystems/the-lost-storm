@@ -2,15 +2,12 @@ import type { AnimationClip, Scene } from 'three';
 import { Color, Vector2 } from 'three';
 import type { Content } from '../../sim/content/types.ts';
 import type { PlayerState, World } from '../../sim/world/types.ts';
-import { heroRig } from '../../sim/hero.ts';
-import type { CharacterNeeds, Look } from '../../sim/wear.ts';
-import { frameOf, heroBase, lookOf, wearKey, wornBasesOf } from '../../sim/wear.ts';
 import type { LiveEvent } from '../backend/live.ts';
 import type { LiveMove, LivePlayer, Worn } from '../backend/live-protocol.ts';
 import type { ActorPose, ActorView } from './actor-view.ts';
 import { ACTOR, createActorView } from './actor-view.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
-import { hasWear, instantiateRig } from './character-loader.ts';
+import { instantiateRig } from './character-loader.ts';
 import type { GhostUniforms } from './ghost-material.ts';
 import { createGhostUniforms } from './ghost-material.ts';
 import { createWayfarerBlink } from './wayfarer-blink.ts';
@@ -38,16 +35,15 @@ import { stepShade } from './shadow-shade.ts';
 import { spinStyleFrom } from './spin-style.ts';
 import type { SpinPose, SpinView } from './spin-view.ts';
 import { createSpinView } from './spin-view.ts';
+import { PLATE_LABEL, createPlateLabel, renamePlate } from './others-label.ts';
+import { RIG_REQUESTS, createRigRequests, dressedFor } from './others-rigs.ts';
+import type { Dressed, LoadNeeds, RigRequests } from './others-rigs.ts';
 
 export const OTHERS = {
   hiddenBelow: 0.01,
-  labelClass: 'player-label',
-  holderClass: 'player-plate',
-  residentClass: 'resident',
-  leavingClass: 'leaving',
+  ...PLATE_LABEL,
+  ...RIG_REQUESTS,
   litClass: 'lit',
-  leaveMs: 400,
-  retryMs: 3000,
   pickWidth: 0.42,
   pickMinWidth: 18,
   pickPadding: 4,
@@ -85,7 +81,7 @@ interface PickBox {
   depth: number;
 }
 
-export type LoadNeeds = (needs: CharacterNeeds) => Promise<void>;
+export type { LoadNeeds };
 
 export type FloorAt = (x: number, z: number) => number;
 
@@ -179,12 +175,6 @@ interface Other {
   readonly tag: OtherTag;
 }
 
-interface Dressed {
-  readonly rig: string;
-  readonly look: Look;
-  readonly key: string;
-}
-
 const WHITE: Color = new Color(0xffffff);
 const NO_SPIN: SpinPose = { animation: null, turn: 0, lean: 0, leanAt: 0, cycle: null, clips: null };
 
@@ -195,17 +185,6 @@ function stopSpin(other: Other): void {
   other.spin.dispose();
   other.spin = null;
   other.spinIdle = 0;
-}
-
-function dressedFor(content: Content, hero: string | null, worn: Worn): Dressed {
-  const rig: string = heroRig(content, hero);
-  const look: Look = lookOf(content, rig, heroBase(content, rig), wornBasesOf(worn));
-  return { rig, look, key: `${rig}#${look.wearables.join('|')}#${look.held.join('|')}` };
-}
-
-function needsOf(content: Content, dressed: Dressed): CharacterNeeds {
-  const frame: string = frameOf(content, dressed.rig);
-  return { rigs: new Set<string>([dressed.rig]), wearables: new Set<string>(dressed.look.wearables.map((id: string): string => wearKey(frame, id))), attachments: new Set<string>(dressed.look.held) };
 }
 
 function poseFrom(pose: TrackPose, acted: SteppedOtherAction | null): ActorPose {
@@ -242,8 +221,7 @@ export function createOthers(options: OthersOptions): Others {
   const { content, library, scene, camera } = options;
   const sight: Sight = options.sight ?? SEES_ALL;
   const others: Map<string, Other> = new Map<string, Other>();
-  const loading: Set<string> = new Set<string>();
-  const retryAt: Map<string, number> = new Map();
+  const rigs: RigRequests = createRigRequests({ content, library, load: options.load, clock: options.clock });
   const point: Vector2 = new Vector2();
   const foot: Vector2 = new Vector2();
   let lit: string | null = null;
@@ -257,14 +235,8 @@ export function createOthers(options: OthersOptions): Others {
     return measured;
   };
 
-  const readyRig = (dressed: Dressed): LoadedRig | null => {
-    const loaded: LoadedRig | undefined = library.rigs.get(dressed.rig);
-    if (loaded === undefined || !hasWear(library, loaded.def.frame, dressed.look.wearables, dressed.look.held)) return null;
-    return loaded;
-  };
-
   const makeFigure = (other: Other, dressed: Dressed, facing: number): Figure | null => {
-    const loaded: LoadedRig | null = readyRig(dressed);
+    const loaded: LoadedRig | null = rigs.ready(dressed);
     if (loaded === null) return null;
     const ghost: GhostUniforms = createGhostUniforms(WHITE, 0);
     ghost.rim.value = 0;
@@ -279,34 +251,18 @@ export function createOthers(options: OthersOptions): Others {
     return { view, ghost, blink, key: dressed.key, presence, loaded, cued: -1, actionCued: 0, bare: true };
   };
 
-  const request = (dressed: Dressed): void => {
-    if (loading.has(dressed.key) || (retryAt.get(dressed.key) ?? 0) > options.clock()) return;
-    loading.add(dressed.key);
-    const fetch = async (): Promise<void> => {
-      try {
-        await options.load(needsOf(content, dressed));
-        if (readyRig(dressed) === null) retryAt.set(dressed.key, options.clock() + OTHERS.retryMs);
-        else retryAt.delete(dressed.key);
-      } catch {
-        retryAt.set(dressed.key, options.clock() + OTHERS.retryMs);
-      }
-      loading.delete(dressed.key);
-    };
-    void fetch();
-  };
-
   const redress = (other: Other, facing: number): void => {
     const dressed: Dressed = dressedFor(content, other.hero, other.worn);
     if (other.figure?.key === dressed.key) return;
     let made: Figure | null = makeFigure(other, dressed, facing);
     if (made === null) {
-      request(dressed);
+      rigs.request(dressed);
       if (other.figure !== null || !library.rigs.has(dressed.rig)) return;
       const base: Dressed = dressedFor(content, other.hero, {});
       if (base.key === dressed.key) return;
       made = makeFigure(other, base, facing);
       if (made === null) {
-        request(base);
+        rigs.request(base);
         return;
       }
     }
@@ -315,22 +271,6 @@ export function createOthers(options: OthersOptions): Others {
       other.old.push(other.figure);
     }
     other.figure = made;
-  };
-
-  const rename = (other: Other, name: string): void => {
-    if (other.called === name) return;
-    other.called = name;
-    const old: HTMLElement = other.name;
-    const fresh: HTMLElement = document.createElement('b');
-    fresh.textContent = name;
-    old.after(fresh);
-    old.classList.add(OTHERS.leavingClass);
-    window.setTimeout((): void => {
-      old.remove();
-      other.plate = null;
-    }, OTHERS.leaveMs);
-    other.name = fresh;
-    other.plate = null;
   };
 
   const arrive = (player: LivePlayer): void => {
@@ -343,25 +283,13 @@ export function createOthers(options: OthersOptions): Others {
       known.username = player.username;
       known.resident = player.resident === true;
       known.label.classList.toggle(OTHERS.residentClass, known.resident);
-      rename(known, player.name);
+      renamePlate(known, player.name);
       placeAct(known.gesture, player.act ?? null);
       known.shown.target = 1;
       if (known.figure !== null) known.figure.presence.target = 1;
       return;
     }
-    const label: HTMLDivElement = document.createElement('div');
-    label.className = OTHERS.labelClass;
-    label.classList.toggle(OTHERS.residentClass, player.resident === true);
-    const inner: HTMLSpanElement = document.createElement('span');
-    const name: HTMLElement = document.createElement('b');
-    name.textContent = player.name;
-    inner.append(name);
-    const holder: HTMLDivElement = document.createElement('div');
-    holder.className = OTHERS.holderClass;
-    holder.append(inner);
-    label.append(holder);
-    label.style.opacity = '0';
-    options.labels.append(label);
+    const { label, holder, name } = createPlateLabel(options.labels, player.name, player.resident === true);
     others.set(player.id, { id: player.id, track: createTrack(sample), label, holder, name, called: player.name, username: player.username, resident: player.resident === true, shown: { value: 0, target: 1 }, box: { minX: 0, minY: 0, maxX: 0, maxY: 0, depth: 0 }, pickable: false, anchor: new Vector2(), feet: 0, ground: null, old: [], hero: player.hero, worn: player.worn, here: true, figure: null, plate: null, gesture: createGestureState(), action: createOtherActionState(), shade: { value: 0, speed: 0 }, shadeColor: new Color(), spin: null, spinIdle: 0, tag: { element: label, x: 0, y: 0, z: 0, shown: false } });
     const added: Other | undefined = others.get(player.id);
     if (added !== undefined) placeAct(added.gesture, player.act ?? null);
@@ -454,7 +382,7 @@ export function createOthers(options: OthersOptions): Others {
           if (other === undefined) return;
           other.hero = event.hero;
           other.worn = event.worn;
-          if (event.name !== null) rename(other, event.name);
+          if (event.name !== null) renamePlate(other, event.name);
           return;
         }
         case 'moves':

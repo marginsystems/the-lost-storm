@@ -1,31 +1,30 @@
-import { createMixer, type Mixer } from './soundstage.ts';
+import { createMixer } from './soundstage.ts';
 import { createEcho, type EchoChain } from './echo.ts';
 import type { SoundCue } from '../../sim/audio.ts';
-import type { AmbienceLoop, AmbienceStinger, Score, StingerNear, ZoneAmbience } from '../../sim/content/audio.ts';
-import { createAmbienceTracker, runBatch, type AmbienceTracker } from './ambience.ts';
-import { createBufferLoader, LOOP_LOAD, PLAY_LOAD, WARM_LOAD, type BufferLoader, type LoadOptions } from './buffers.ts';
+import type { ZoneAmbience } from '../../sim/content/audio.ts';
+import { AMBIENCE_BED, createAmbienceBed, type AmbienceBed, type StingerLocator } from './ambience-bed.ts';
+import type { Graph } from './graph.ts';
+import { speakClip } from './voice-speak.ts';
+import { createBufferLoader, PLAY_LOAD, WARM_LOAD, type BufferLoader, type LoadOptions } from './buffers.ts';
 import { createBufferCache, type BufferCache } from './cache.ts';
 import { createTicket, type SoundTicket } from './held.ts';
-import { fadeTo, heldAt, type Fade } from './fade.ts';
 import { createLoadHealth, type LoadHealth } from './load-health.ts';
 import { createManifestLoader, type ManifestLoader } from './manifest-loader.ts';
 import type { AssetManifest } from './manifest.ts';
 import { playPlaced } from './spoken.ts';
-import { CENTRE, MIX, type Placement } from './mix.ts';
+import { type Placement } from './mix.ts';
 import type { AudioControls, AudioSettings } from './settings.ts';
-import { notesBetween, scoreSounds, type DueNote } from './score.ts';
-import { createRepeatSoftener, createVariantBag, delayBetween, pickReadyPath, pitchRate, startOffset, volumeScale, type ReadyPath, type RepeatSoftener, type VariantBag } from './variation.ts';
+import { createRepeatSoftener, createVariantBag, pickReadyPath, pitchRate, startOffset, volumeScale, type ReadyPath, type RepeatSoftener, type VariantBag } from './variation.ts';
 import { createVoiceLines, type SpokenClip, type VoiceKind, type VoiceLines } from './voice-lines.ts';
 import { createVoiceHold, type VoiceHold } from './voice-hold.ts';
 import { createVoiceLimiter, type VoiceLimiter } from './voices.ts';
-import { measureVoice, spokenSeconds, VOICE_LEVEL, voiceGain, type VoiceMeasure } from './loudness.ts';
+import { measureVoice, voiceGain, type VoiceMeasure } from './loudness.ts';
 import { createAssetWarmer, type AssetWarmer } from './warm-queue.ts';
 import { createIdleQueue, type IdleQueue } from './idle-queue.ts';
 import { createDuckHold, VOICE_BUS, type DuckHold } from './voice-bus.ts';
 
 const SYSTEM = {
   cacheBytes: 64 * 1024 * 1024,
-  msPerSecond: 1000,
   bytesPerSample: 4,
   latePlaySeconds: 0.75,
   failedRetrySeconds: 5,
@@ -33,23 +32,17 @@ const SYSTEM = {
   duckAttack: 0.06,
   duckRelease: 0.35,
   settingsSmoothing: 0.03,
-  ambienceFade: 3,
   muffleOpenHz: 20000,
   muffleClosedHz: 700,
   muffleSmoothing: 0.5,
-  stingerPan: 0.6,
   manifestRetrySeconds: 10,
-  loopRetrySeconds: 35,
   manifestTimeoutMs: 8000,
   soundTimeoutMs: 20000,
   warmLanes: 4,
   warmFill: 0.75,
   echoSpeaker: 'echo',
   measureIdleMs: 2000,
-  scoreLookahead: 2,
-  scoreLead: 0.1,
-  scoreLate: 0.25,
-  bedReleasePad: 0.1,
+  ...AMBIENCE_BED,
 } as const;
 
 export interface Trigger {
@@ -60,7 +53,7 @@ export interface Trigger {
   readonly pan: number;
 }
 
-export type StingerLocator = (near: StingerNear) => Placement | null;
+export type { StingerLocator };
 
 export interface AudioSystem {
   readonly controls: AudioControls;
@@ -94,49 +87,7 @@ export interface AudioOptions {
   readonly clock: () => number;
 }
 
-interface Running {
-  readonly source: AudioBufferSourceNode;
-  readonly gain: GainNode;
-}
-
-interface BedNodes {
-  readonly generation: number;
-  readonly output: GainNode;
-  readonly running: Running[];
-  fade: Fade;
-}
-
-interface ScorePlay {
-  readonly score: Score;
-  readonly generation: number;
-  readonly buffers: Map<string, AudioBuffer>;
-  origin: number | null;
-  scheduled: number;
-}
-
-interface StingerTimer {
-  readonly stinger: AmbienceStinger;
-  left: number;
-}
-
 type Bus = 'effects' | 'ambience';
-
-interface Graph extends Mixer {
-  readonly context: AudioContext;
-}
-
-const NOWHERE: StingerLocator = (): Placement | null => null;
-
-function releaseRunning(running: Running): void {
-  running.source.disconnect();
-  running.gain.disconnect();
-}
-
-function applyFade(param: AudioParam, fade: Fade): void {
-  param.cancelScheduledValues(fade.start);
-  param.setValueAtTime(fade.from, fade.start);
-  param.linearRampToValueAtTime(fade.to, fade.end);
-}
 
 function fadeHeld(context: AudioContext, source: AudioBufferSourceNode, gain: GainNode, seconds: number): void {
   const now: number = context.currentTime;
@@ -156,6 +107,23 @@ function whenIdle(work: () => void): void {
   else window.setTimeout(work, SYSTEM.measureIdleMs);
 }
 
+function connectSource(source: AudioBufferSourceNode, volume: number, pan: number, bus: AudioNode, current: Graph, onEnd: () => void): GainNode {
+  const gain: GainNode = current.context.createGain();
+  gain.gain.value = volume;
+  const panner: StereoPannerNode = current.context.createStereoPanner();
+  panner.pan.value = pan;
+  source.connect(gain);
+  gain.connect(panner);
+  panner.connect(bus);
+  source.addEventListener('ended', (): void => {
+    source.disconnect();
+    gain.disconnect();
+    panner.disconnect();
+    onEnd();
+  });
+  return gain;
+}
+
 export function createAudioSystem(options: AudioOptions): AudioSystem {
   const { base, controls, random, clock } = options;
   const limiter: VoiceLimiter = createVoiceLimiter(clock);
@@ -165,10 +133,6 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   const listeners: ((trigger: Trigger) => void)[] = [];
   const health: LoadHealth = createLoadHealth();
   const hold: VoiceHold = createVoiceHold();
-  let bed: BedNodes | null = null;
-  let scorePlay: ScorePlay | null = null;
-  let timers: StingerTimer[] = [];
-  let locateStinger: StingerLocator = NOWHERE;
   const loader: ManifestLoader = createManifestLoader({
     base,
     clock,
@@ -190,8 +154,6 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   };
   const duckHold: DuckHold = createDuckHold(VOICE_BUS.duckHoldSeconds);
   let echoes: number = 0;
-  const zoneLoops: AmbienceTracker<AmbienceLoop> = createAmbienceTracker<AmbienceLoop>();
-  let loopRetryLeft: number = 0;
 
   const report = (cue: SoundCue, place: Placement): void => {
     const trigger: Trigger = { sound: cue.sound, time: clock(), volume: cue.volume, gain: place.gain, pan: place.pan };
@@ -230,23 +192,6 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   });
   const load = (path: string, how: LoadOptions = PLAY_LOAD): Promise<AudioBuffer | null> => buffers.load(path, how);
 
-  const connect = (source: AudioBufferSourceNode, volume: number, pan: number, bus: AudioNode, current: Graph, onEnd: () => void): GainNode => {
-    const gain: GainNode = current.context.createGain();
-    gain.gain.value = volume;
-    const panner: StereoPannerNode = current.context.createStereoPanner();
-    panner.pan.value = pan;
-    source.connect(gain);
-    gain.connect(panner);
-    panner.connect(bus);
-    source.addEventListener('ended', (): void => {
-      source.disconnect();
-      gain.disconnect();
-      panner.disconnect();
-      onEnd();
-    });
-    return gain;
-  };
-
   const playOn = async (bus: Bus, cue: SoundCue, place: Placement, ticket: SoundTicket | null): Promise<void> => {
     const drop = (): void => {
       limiter.end(cue.sound);
@@ -281,7 +226,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     source.playbackRate.value = pitchRate(random, cue.pitch);
     const level: number = cue.volume * place.gain * repeats.scale(cue.sound, clock(), cue.repeat) * volumeScale(random, cue.volumeJitter);
     const input: AudioNode = bus === 'effects' ? current.stage.effect(cue.sound) : current.stage.atmosphere;
-    const gain: GainNode = connect(source, level, place.pan, input, current, drop);
+    const gain: GainNode = connectSource(source, level, place.pan, input, current, drop);
     source.start(0, startOffset(random, cue.startOffset, buffer.duration));
     let deadline: number = Infinity;
     ticket?.begin((seconds: number): void => {
@@ -309,123 +254,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     if (duckHold.change(delta)) applySettings(controls.get());
   };
 
-  const startLoop = async (loop: AmbienceLoop, generation: number): Promise<boolean> => {
-    await loader.ready();
-    const current: Graph | null = graph;
-    const manifest: AssetManifest | null = loader.current();
-    if (current === null || !zoneLoops.current(generation)) return true;
-    if (manifest === null) return false;
-    const path: string | undefined = manifest.sfx.get(loop.sound)?.[0];
-    if (path === undefined) return true;
-    const buffer: AudioBuffer | null = await load(path, LOOP_LOAD);
-    const target: BedNodes | null = bed;
-    if (!zoneLoops.current(generation) || target === null || target.generation !== generation) return true;
-    if (buffer === null) return false;
-    const source: AudioBufferSourceNode = current.context.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    const gain: GainNode = current.context.createGain();
-    gain.gain.value = 0;
-    gain.gain.setTargetAtTime(loop.volume, current.context.currentTime, SYSTEM.ambienceFade / 3);
-    source.connect(gain);
-    gain.connect(target.output);
-    source.start(0, random() * buffer.duration);
-    target.running.push({ source, gain });
-    return true;
-  };
-
-  const loadScore = async (play: ScorePlay): Promise<void> => {
-    await loader.ready();
-    const manifest: AssetManifest | null = loader.current();
-    if (manifest === null || scorePlay !== play) return;
-    await Promise.all(
-      scoreSounds(play.score).map(async (sound: string): Promise<void> => {
-        const path: string | undefined = manifest.sfx.get(sound)?.[0];
-        if (path === undefined) return;
-        const buffer: AudioBuffer | null = await load(path, LOOP_LOAD);
-        if (buffer !== null) play.buffers.set(sound, buffer);
-      }),
-    );
-    const current: Graph | null = graph;
-    if (current === null || scorePlay !== play) return;
-    play.origin = current.context.currentTime + SYSTEM.scoreLead;
-    play.scheduled = play.origin;
-  };
-
-  const playNote = (due: DueNote, play: ScorePlay, target: BedNodes, current: Graph): void => {
-    const buffer: AudioBuffer | undefined = play.buffers.get(due.note.sound);
-    if (buffer === undefined || due.time < current.context.currentTime - SYSTEM.scoreLate) return;
-    const source: AudioBufferSourceNode = current.context.createBufferSource();
-    source.buffer = buffer;
-    source.playbackRate.value = due.note.rate;
-    const gain: GainNode = current.context.createGain();
-    gain.gain.value = due.note.volume;
-    const panner: StereoPannerNode = current.context.createStereoPanner();
-    panner.pan.value = due.note.pan;
-    source.connect(gain);
-    gain.connect(panner);
-    panner.connect(target.output);
-    const running: Running = { source, gain };
-    target.running.push(running);
-    source.addEventListener('ended', (): void => {
-      panner.disconnect();
-      releaseRunning(running);
-      const index: number = target.running.indexOf(running);
-      if (index >= 0) target.running.splice(index, 1);
-    });
-    source.start(Math.max(due.time, current.context.currentTime));
-  };
-
-  const scheduleScore = (): void => {
-    const play: ScorePlay | null = scorePlay;
-    const current: Graph | null = graph;
-    const target: BedNodes | null = bed;
-    if (play === null || current === null || target === null || play.origin === null || target.generation !== play.generation) return;
-    const until: number = current.context.currentTime + SYSTEM.scoreLookahead;
-    for (const due of notesBetween(play.score, play.origin, play.scheduled, until)) playNote(due, play, target, current);
-    play.scheduled = Math.max(play.scheduled, until);
-  };
-
-  const releaseBed = (fadeOut: number): void => {
-    const leaving: BedNodes | null = bed;
-    bed = null;
-    scorePlay = null;
-    const current: Graph | null = graph;
-    if (leaving === null || current === null) return;
-    const now: number = current.context.currentTime;
-    leaving.fade = fadeTo(leaving.fade, now, 0, fadeOut);
-    applyFade(leaving.output.gain, leaving.fade);
-    const end: number = leaving.fade.end + SYSTEM.bedReleasePad;
-    for (const running of leaving.running) {
-      try {
-        running.source.stop(end);
-      } catch {
-        continue;
-      }
-    }
-    window.setTimeout((): void => {
-      for (const running of leaving.running.splice(0, leaving.running.length)) releaseRunning(running);
-      leaving.output.disconnect();
-    }, (end - now + SYSTEM.bedReleasePad) * SYSTEM.msPerSecond);
-  };
-
-  const openBed = (zone: ZoneAmbience, generation: number, fadeIn: number): void => {
-    const current: Graph | null = graph;
-    if (current === null) return;
-    const output: GainNode = current.context.createGain();
-    output.connect(current.stage.atmosphere);
-    const fade: Fade = fadeTo(heldAt(0, current.context.currentTime), current.context.currentTime, 1, fadeIn);
-    applyFade(output.gain, fade);
-    bed = { generation, output, running: [], fade };
-    if (zone.score === null) return;
-    const play: ScorePlay = { score: zone.score, generation, buffers: new Map<string, AudioBuffer>(), origin: null, scheduled: 0 };
-    scorePlay = play;
-    loadScore(play).catch((): void => undefined);
-  };
-
-  const attemptLoops = (): void => {
-    runBatch(zoneLoops, startLoop).catch((): void => undefined);
-  };
+  const ambience: AmbienceBed = createAmbienceBed({ graph: (): Graph | null => graph, loader, load, random, trigger: (cue: SoundCue, place: Placement): void => trigger('ambience', cue, place) });
 
   const ensureManifest = (): void => {
     if (graph !== null) loader.ensure();
@@ -457,66 +286,6 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   });
 
 
-  const speak = (buffer: AudioBuffer, current: Graph): SpokenClip => {
-    const measure: VoiceMeasure = measureOf(buffer);
-    const source: AudioBufferSourceNode = current.context.createBufferSource();
-    source.buffer = buffer;
-    const gain: GainNode = current.context.createGain();
-    const targetGain: number = voiceGain(measure);
-    const offset: number = measure.leadSeconds;
-    if (offset > 0) {
-      const now: number = current.context.currentTime;
-      gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(targetGain, now + VOICE_LEVEL.attackSeconds);
-    } else {
-      gain.gain.value = targetGain;
-    }
-    source.connect(gain);
-    gain.connect(current.voice);
-    duck(1);
-    let speech: (() => void) | null = null;
-    let file: (() => void) | null = null;
-    const spoken: Promise<void> = new Promise<void>((resolve: () => void): void => {
-      speech = (): void => {
-        speech = null;
-        duck(-1);
-        resolve();
-      };
-    });
-    const ended: Promise<void> = new Promise<void>((resolve: () => void): void => {
-      file = resolve;
-    });
-    const finishSpeech = (): void => {
-      if (speech !== null) speech();
-    };
-    const lastSound: number = window.setTimeout(finishSpeech, spokenSeconds(measure) * SYSTEM.msPerSecond);
-    source.addEventListener('ended', (): void => {
-      window.clearTimeout(lastSound);
-      source.disconnect();
-      gain.disconnect();
-      finishSpeech();
-      if (file !== null) file();
-    });
-    source.start(0, offset);
-    return {
-      spoken,
-      ended,
-      fadeOut(seconds: number): void {
-        window.clearTimeout(lastSound);
-        finishSpeech();
-        const now: number = current.context.currentTime;
-        gain.gain.cancelScheduledValues(now);
-        gain.gain.setValueAtTime(gain.gain.value, now);
-        gain.gain.linearRampToValueAtTime(0, now + seconds);
-        try {
-          source.stop(now + seconds);
-        } catch {
-          return;
-        }
-      },
-    };
-  };
-
   const lines: VoiceLines = createVoiceLines<AudioBuffer>({
     find: async (clipId: string): Promise<string | null> => {
       ensureManifest();
@@ -528,7 +297,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     play: (buffer: AudioBuffer): SpokenClip => {
       const current: Graph | null = graph;
       if (current === null) return { spoken: Promise.resolve(), ended: Promise.resolve(), fadeOut: (): void => undefined };
-      return speak(buffer, current);
+      return speakClip(buffer, current, measureOf(buffer), duck);
     },
     wait: (seconds: number): Promise<void> =>
       new Promise<void>((resolve: () => void): void => {
@@ -539,7 +308,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   loader.onFailed((): void => health.note(false));
   loader.onLoaded((): void => {
     health.note(true);
-    attemptLoops();
+    ambience.retryLoops();
     warmer.start();
   });
 
@@ -638,17 +407,10 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     },
     startAmbience(zone: ZoneAmbience, locate: StingerLocator, fadeIn: number, fadeOut: number): void {
       this.stopAmbience(fadeOut);
-      locateStinger = locate;
-      zoneLoops.start(zone.loops);
-      openBed(zone, zoneLoops.generation(), fadeIn);
-      loopRetryLeft = SYSTEM.loopRetrySeconds;
-      attemptLoops();
-      timers = zone.stingers.map((stinger: AmbienceStinger): StingerTimer => ({ stinger, left: delayBetween(stinger.minDelay, stinger.maxDelay, random) }));
+      ambience.start(zone, locate, fadeIn);
     },
     stopAmbience(fadeOut: number): void {
-      timers = [];
-      zoneLoops.stop();
-      releaseBed(fadeOut);
+      ambience.stop(fadeOut);
     },
     setMuffled(on: boolean): void {
       if (on === muffled) return;
@@ -667,22 +429,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
       if (hold.waiting() > 0) {
         for (const held of hold.release(clock(), echoes > 0 || lines.anySpeaking())) trigger('effects', held.cue, held.place);
       }
-      scheduleScore();
-      loopRetryLeft -= dt;
-      if (loopRetryLeft <= 0) {
-        loopRetryLeft = SYSTEM.loopRetrySeconds;
-        attemptLoops();
-      }
-      for (const timer of timers) {
-        timer.left -= dt;
-        if (timer.left > 0) continue;
-        timer.left = delayBetween(timer.stinger.minDelay, timer.stinger.maxDelay, random);
-        const near: StingerNear | null = timer.stinger.near;
-        const place: Placement | null = near === null ? { gain: CENTRE.gain, pan: (random() * 2 - 1) * SYSTEM.stingerPan } : locateStinger(near);
-        if (place === null) continue;
-        const cue: SoundCue = { sound: timer.stinger.sound, volume: timer.stinger.volume, maxVoices: 1, cooldown: 0, reach: near?.reach ?? MIX.farDistance, holdForVoice: 0, pitch: timer.stinger.pitch, volumeJitter: null, startOffset: 0, repeat: null, position: null };
-        trigger('ambience', cue, place);
-      }
+      ambience.step(dt);
     },
     onTrigger(listener: (trigger: Trigger) => void): void {
       listeners.push(listener);
