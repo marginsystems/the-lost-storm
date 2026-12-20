@@ -11,13 +11,7 @@ const CLOSES: RegExp = /^\}[;)]*$/;
 
 const STILL_LONG: readonly string[] = [
   'src/backend/remote.ts:createRemoteBackend',
-  'src/hideout/chat-view.ts:createChatView',
-  'src/hud/auction-panel.ts:createAuctionPanel',
-  'src/hud/map-panel.ts:createMapPanel',
-  'src/hud/run-table-panel.ts:createRunTablePanel',
-  'src/hud/tree-panel.ts:createTreePanel',
   'src/input.ts:createInput',
-  'src/mobile/touch-ui.ts:createTouchControls',
   'src/render/actor-view.ts:createActorView',
   'src/render/actors.ts:createActors',
   'src/render/character-loader.ts:instantiateRig',

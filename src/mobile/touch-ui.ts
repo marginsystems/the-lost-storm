@@ -1,38 +1,39 @@
 import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { HudView } from '../../sim/world/hud.ts';
 import { hudView } from '../../sim/world/hud.ts';
-import { HUD_GATE, panelPart, tagPart } from '../hud/hud-gate.ts';
+import { HUD_GATE, tagPart } from '../hud/hud-gate.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { readyToRepeat } from '../../sim/world/skills.ts';
 import { glidesWith } from '../../sim/world/momentum.ts';
 import type { Command, FlaskState, SkillCommand, World } from '../../sim/world/types.ts';
-import { cannotStep, isTimeHeld } from '../../sim/world/movement.ts';
+import { cannotStep } from '../../sim/world/movement.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
 import { el } from '../hud/dom.ts';
 import { flaskGauge, readFlask } from '../hud/flask-gauge.ts';
-import type { FlaskVessel } from '../hud/flask-vessel.ts';
-import { upgradeReady } from '../../sim/world/flask-tiers.ts';
 import { createVessel } from '../hud/flask-vessel.ts';
-import type { Hud, HudPanel } from '../hud/hud-api.ts';
+import type { Hud } from '../hud/hud-api.ts';
 import { iconSvg } from '../hud/icons.ts';
-import { PANEL_ICONS, TOUCH_NAMES } from '../hud/key-labels.ts';
 import type { Input } from '../input.ts';
 import type { ItemNames } from '../render/item-names.ts';
 import { INPUT } from '../input.ts';
 import { createBrowserStore } from '../storage.ts';
 import type { ButtonInputs, ButtonPlan, FlaskEntry, SkillBarEntry, StickReading, TouchButton } from './touch-map.ts';
-import { aimedSkill, autoAimTarget, buttonInputsChanged, buttonKey, createButtonInputs, glideAim, clampKnob, cooldownTurn, facingVector, isTap, joinsPinch, movedIndex, pinchWheelDelta, planButtons, readStick, startsStick, stickDirection, stickMove, TOUCH, touchButtons } from './touch-map.ts';
+import { aimedSkill, autoAimTarget, buttonInputsChanged, buttonKey, createButtonInputs, glideAim, clampKnob, facingVector, isTap, joinsPinch, movedIndex, pinchWheelDelta, planButtons, readStick, startsStick, stickDirection, stickMove, TOUCH, touchButtons } from './touch-map.ts';
 import type { ChatDock } from '../hideout/chat-dock.ts';
 import { CHAT_DOCK, chatDock } from '../hideout/chat-dock.ts';
 import type { PhoneLayout, PhoneScreen, Rect, SafeInsets } from './phone-layout.ts';
 import { PHONE, phoneLayout } from './phone-layout.ts';
+import { paintTouchButtons } from './touch-paint.ts';
+import type { ButtonView } from './touch-paint.ts';
+import { createTouchMenu } from './touch-menu.ts';
+import type { TouchMenu } from './touch-menu.ts';
 import { startRotateHint } from './rotate-hint.ts';
 import touchCss from './touch.css?inline';
 import touchSheetCss from './touch-sheet.css?inline';
 import touchHeldCss from './touch-held.css?inline';
 import touchCornerCss from './touch-corner.css?inline';
-import { key, t } from '../../sim/text/translate.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export interface TouchSetup {
   readonly canvas: HTMLCanvasElement;
@@ -58,26 +59,6 @@ type Track =
   | { readonly kind: 'stick'; readonly ox: number; readonly oy: number; readonly at: number; moved: boolean; reading: StickReading }
   | { readonly kind: 'world'; readonly ox: number; readonly oy: number; readonly at: number; x: number; y: number }
   | { readonly kind: 'button'; readonly index: number };
-
-interface ButtonView {
-  readonly spec: TouchButton;
-  readonly root: HTMLElement;
-  readonly ring: HTMLElement;
-  readonly vessel: FlaskVessel | null;
-  turn: number;
-  dim: boolean | null;
-}
-
-const MENU: readonly { readonly panel: HudPanel; readonly label: string; readonly icon: string }[] = [
-  { panel: 'inventory', label: key('Inventory'), icon: PANEL_ICONS.inventory },
-  { panel: 'character', label: key('Character'), icon: PANEL_ICONS.character },
-  { panel: 'tree', label: key('Skill Tree'), icon: PANEL_ICONS.tree },
-  { panel: 'map', label: key('Map'), icon: PANEL_ICONS.map },
-];
-
-const MENU_HTML: string = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
-const FEEDBACK_HTML: string = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8.2L7 20v-3.5H4.5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z"/></svg>';
-const CLOSE_HTML: string = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 const px = (value: string): number => {
   const parsed: number = Number.parseFloat(value);
@@ -200,7 +181,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
   style.textContent = touchCss + touchSheetCss + touchHeldCss + touchCornerCss;
   document.head.append(style);
-  const { canvas, hudRoot, world, input, hud } = setup;
+  const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');
   document.documentElement.style.setProperty('--tc-stick-r', `${TOUCH.stickRadius}px`);
 
@@ -219,87 +200,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   };
   const actions: HTMLDivElement = el('div', 'tc-actions', layer);
 
-  const menu: HTMLDivElement = el('div', 'tc-menu', hudRoot);
-  for (const item of MENU) {
-    const button: HTMLButtonElement = el('button', 'tc-menu-btn', menu);
-    tagPart(button, panelPart(item.panel));
-    button.type = 'button';
-    button.setAttribute('aria-label', t(item.label));
-    button.innerHTML = iconSvg(item.icon);
-    button.addEventListener('click', (): void => hud.togglePanel(item.panel));
-  }
-  const feedback: (() => void) | null = setup.feedback;
-  if (feedback !== null) {
-    const send: HTMLButtonElement = el('button', 'tc-menu-btn tc-feedback', menu);
-    send.type = 'button';
-    send.setAttribute('aria-label', t('Send feedback'));
-    send.innerHTML = FEEDBACK_HTML;
-    send.addEventListener('click', (): void => {
-      reset();
-      feedback();
-    });
-  }
-  const names: HTMLButtonElement = el('button', 'tc-menu-btn tc-names', menu);
-  names.type = 'button';
-  names.setAttribute('aria-label', t(TOUCH_NAMES.name));
-  names.innerHTML = iconSvg(TOUCH_NAMES.icon);
-  const showNames = (): void => {
-    const on: boolean = setup.itemNames.toggled();
-    names.classList.toggle('on', on);
-    names.setAttribute('aria-pressed', on ? 'true' : 'false');
-  };
-  showNames();
-  names.addEventListener('click', (): void => {
-    setup.itemNames.setToggled(!setup.itemNames.toggled());
-    showNames();
-  });
-  const pause: HTMLButtonElement = el('button', 'tc-menu-btn tc-pause', menu);
-  pause.type = 'button';
-  pause.setAttribute('aria-label', t('Menu'));
-  pause.innerHTML = MENU_HTML;
-  pause.addEventListener('click', (): void => {
-    reset();
-    setup.openMenu();
-  });
-  const close: HTMLButtonElement = el('button', 'tc-close', hudRoot);
-  close.type = 'button';
-  close.setAttribute('aria-label', t('Close'));
-  close.innerHTML = CLOSE_HTML;
-  close.addEventListener('click', (): void => {
-    hud.closePanels();
-  });
-  const tabs: HTMLDivElement = el('div', 'tc-tabs', hudRoot);
-  const tradeTab: HTMLButtonElement = el('button', 'tc-tab', tabs);
-  tradeTab.type = 'button';
-  const bagTab: HTMLButtonElement = el('button', 'tc-tab', tabs);
-  bagTab.type = 'button';
-  bagTab.textContent = t(TOUCH.bagTab);
-  let bagShown: boolean = false;
-  const syncTabs = (): void => {
-    const trade: HTMLElement | null = hudRoot.querySelector<HTMLElement>('.hud-panel.trade-panel.open');
-    const paired: boolean = trade !== null && hudRoot.querySelector('.hud-panel.inventory-panel.open') !== null;
-    if (!paired) bagShown = false;
-    const label: string = trade?.dataset['tab'] ?? '';
-    if (label !== '' && tradeTab.textContent !== label) tradeTab.textContent = label;
-    tabs.classList.toggle('on', paired);
-    hudRoot.classList.toggle('tc-trade', paired && !bagShown);
-    hudRoot.classList.toggle('tc-bag', paired && bagShown);
-    tradeTab.classList.toggle('active', !bagShown);
-    bagTab.classList.toggle('active', bagShown);
-  };
-  tradeTab.addEventListener('click', (): void => {
-    bagShown = false;
-    syncTabs();
-  });
-  bagTab.addEventListener('click', (): void => {
-    bagShown = true;
-    syncTabs();
-  });
-  const syncClose = (): void => {
-    close.classList.toggle('on', hudRoot.querySelector('.hud-panel.open, .atlas.open') !== null);
-    syncTabs();
-  };
-  new MutationObserver(syncClose).observe(hudRoot, { attributes: true, attributeFilter: ['class'], subtree: true });
+  const { menu }: TouchMenu = createTouchMenu(setup, (): void => reset());
 
   startRotateHint();
 
@@ -616,33 +517,8 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       if (talking !== document.body.classList.contains(TOUCH.talkingClass)) document.body.classList.toggle(TOUCH.talkingClass, talking);
       const player = world.player;
       const stopped: boolean = player.alive && cannotStep(player);
-      const frozen: boolean = player.alive && isTimeHeld(player);
       if (stick.classList.contains(TOUCH.heldClass) !== stopped) stick.classList.toggle(TOUCH.heldClass, stopped);
-      for (const view of views) {
-        if (view.spec.kind === 'flask') {
-          const flask: FlaskState | undefined = player.flasks[view.spec.slot];
-          if (flask !== undefined) {
-            view.vessel?.paint(readFlask(flask));
-            view.vessel?.setMark(upgradeReady(world.content, player, flask));
-          }
-          continue;
-        }
-        if (!view.spec.filled) continue;
-        const skill: SkillDef | undefined = player.skills[view.spec.slot] ?? undefined;
-        if (view.root.classList.contains(TOUCH.heldClass) !== (frozen && skill !== undefined)) view.root.classList.toggle(TOUCH.heldClass, frozen && skill !== undefined);
-        if (skill === undefined) continue;
-        const turn: number = cooldownTurn(player.cooldowns[skill.id] ?? 0, skill.cooldown);
-        if (turn !== view.turn) {
-          view.turn = turn;
-          view.ring.style.setProperty('--cd', `${turn}deg`);
-          view.root.classList.toggle('cooling', turn < TOUCH.fullTurn);
-        }
-        const dim: boolean = player.mana < skill.manaCost;
-        if (dim !== view.dim) {
-          view.dim = dim;
-          view.root.classList.toggle('dim', dim);
-        }
-      }
+      paintTouchButtons(world, views);
     },
     reset,
   };

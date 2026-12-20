@@ -1,14 +1,15 @@
 import { startPane, guidePane } from './descent-start.ts';
 import { routeCards, forgeSummary } from './forge-routes.ts';
 import { forgeOpen } from '../../sim/world/clockforge.ts';
-import type { TemperPillar } from '../../sim/content/run-table-types.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, retrigger, setClass, setText } from './dom.ts';
 import { isShort } from './gold-short.ts';
 import { iconSvg } from './icons.ts';
-import type { ActTabGroup, ConditionCategory, ConditionRow, GroundChainCard, GroundFloorChip, KindChip, PresetChip, TableAction, TablePick, TableView, TemperPillarRow } from './run-table-model.ts';
+import type { ActTabGroup, ConditionCategory, ConditionRow, GroundChainCard, GroundFloorChip, KindChip, PresetChip, TableAction, TablePick, TableView } from './run-table-model.ts';
 import { applyPreset, chooseDepth, chooseLevel, choosePick, firstPick, tableView, togglePin } from './run-table-model.ts';
+import { createTemperPane } from './run-table-temper.ts';
+import type { TemperPane } from './run-table-temper.ts';
 import { key, t, tn } from '../../sim/text/translate.ts';
 
 type PanelTab = 'chart' | 'temper' | 'start' | 'help';
@@ -21,8 +22,6 @@ const RUN_TABLE = {
   groundHeading: key('Ground'),
   conditionsHeading: key('Conditions'),
   quickHeading: key('Quick setup'),
-  temperIntro: key('Clear Depths to earn Storm Marks. Respec freely anytime.'),
-  resetMarks: key('Reset all Marks'),
 } as const;
 
 const FILTER_TABS: readonly { readonly id: ConditionCategory; readonly label: string }[] = [
@@ -45,16 +44,6 @@ interface ActionView {
   readonly note: HTMLElement;
 }
 
-interface TemperCardView {
-  readonly id: TemperPillar;
-  readonly rank: HTMLElement;
-  readonly current: HTMLElement;
-  readonly next: HTMLElement;
-  readonly pips: readonly HTMLElement[];
-  readonly minus: HTMLButtonElement;
-  readonly plus: HTMLButtonElement;
-}
-
 function actionView(parent: HTMLElement, className: string): ActionView {
   const holder: HTMLDivElement = el('div', `rt-action ${className}`, parent);
   const button: HTMLButtonElement = el('button', 'rt-go', holder);
@@ -73,10 +62,6 @@ function showAction(view: ActionView, action: TableAction): void {
 
 function pinsCounter(used: number, max: number): string {
   return t('{used}/{max} pinned', { used, max });
-}
-
-function marksLine(available: number, earned: number, max: number): string {
-  return t('{available} available · {earned}/{max} earned', { available, earned, max });
 }
 
 export function createRunTablePanel(parent: HTMLElement, context: HudContext): PanelView {
@@ -181,14 +166,7 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
   const setOut: ActionView = actionView(actions, 'rt-set-out');
   const again: ActionView = actionView(actions, 'rt-again');
 
-  const temperPane: HTMLDivElement = el('div', 'rt-pane rt-temper-pane', element);
-  const temperSummary: HTMLDivElement = el('div', 'rt-temper-summary', temperPane);
-  const temperHeadline: HTMLDivElement = label('rt-temper-headline', '', temperSummary);
-  label('rt-temper-intro', t(RUN_TABLE.temperIntro), temperSummary);
-  const temperList: HTMLDivElement = el('div', 'rt-temper-list', temperPane);
-  const resetBtn: HTMLButtonElement = el('button', 'rt-reset', temperPane);
-  resetBtn.type = 'button';
-  resetBtn.textContent = t(RUN_TABLE.resetMarks);
+  const temper: TemperPane = createTemperPane(element, context, marksBadge, (): void => refresh());
 
   let activeAct: string | null = null;
   let activeFilter: ConditionCategory = 'all';
@@ -198,7 +176,6 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
   let actKey: string = '';
   let presetKey: string = '';
   const conditions: Map<string, ConditionView> = new Map<string, ConditionView>();
-  const temperCards: Map<TemperPillar, TemperCardView> = new Map<TemperPillar, TemperCardView>();
 
   const setTab = (next: PanelTab): void => {
     element.dataset['section'] = next;
@@ -210,7 +187,7 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
     setClass(chartTabBtn, 'chosen', next === 'chart');
     setClass(temperTabBtn, 'chosen', next === 'temper');
     setClass(chartPane, 'hidden', next !== 'chart');
-    setClass(temperPane, 'hidden', next !== 'temper');
+    setClass(temper.element, 'hidden', next !== 'temper');
   };
 
   chartTabBtn.addEventListener('click', (): void => setTab('chart'));
@@ -258,12 +235,6 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
       return;
     }
     change(chooseDepth(context.api.world, pick, pick.depth + 1));
-  });
-
-  resetBtn.addEventListener('click', (): void => {
-    if (view === null || !view.temper.canReset) return;
-    context.api.send({ type: 'temper_reset' });
-    refresh();
   });
 
   const conditionRow = (row: ConditionRow): ConditionView => {
@@ -399,56 +370,6 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
     }
   };
 
-  const ensureTemperCard = (row: TemperPillarRow): TemperCardView => {
-    const existing: TemperCardView | undefined = temperCards.get(row.id);
-    if (existing !== undefined) return existing;
-    const card: HTMLDivElement = el('div', 'rt-temper-card', temperList);
-    const top: HTMLDivElement = el('div', 'rt-temper-top', card);
-    label('rt-temper-name', row.name, top);
-    const controls: HTMLDivElement = el('div', 'rt-temper-controls', top);
-    const minus: HTMLButtonElement = el('button', 'rt-temper-btn', controls);
-    minus.type = 'button';
-    minus.textContent = '−';
-    const rank: HTMLDivElement = label('rt-temper-rank', '', controls);
-    const plus: HTMLButtonElement = el('button', 'rt-temper-btn', controls);
-    plus.type = 'button';
-    plus.textContent = '+';
-    const pipsHolder: HTMLDivElement = el('div', 'rt-temper-pips', card);
-    const pips: HTMLElement[] = Array.from({ length: row.max }, (): HTMLElement => el('span', 'rt-pip', pipsHolder));
-    const current: HTMLDivElement = label('rt-temper-current', '', card);
-    const next: HTMLDivElement = label('rt-temper-next', '', card);
-    minus.addEventListener('click', (): void => {
-      context.api.send({ type: 'temper', pillar: row.id, delta: -1 });
-      refresh();
-    });
-    plus.addEventListener('click', (): void => {
-      context.api.send({ type: 'temper', pillar: row.id, delta: 1 });
-      refresh();
-    });
-    const built: TemperCardView = { id: row.id, rank, current, next, pips, minus, plus };
-    temperCards.set(row.id, built);
-    return built;
-  };
-
-  const renderTemper = (shown: TableView): void => {
-    const info = shown.temper;
-    setText(marksBadge, info.available > 0 ? String(info.available) : '', true);
-    setClass(marksBadge, 'shown', info.available > 0);
-    setText(temperHeadline, marksLine(info.available, info.earned, info.maxMarks), true);
-    setClass(resetBtn, 'off', !info.canReset);
-    for (const row of info.pillars) {
-      const card: TemperCardView = ensureTemperCard(row);
-      setText(card.rank, `${row.rank}/${row.max}`, true);
-      setText(card.current, row.current, false);
-      setText(card.next, row.next, false);
-      setClass(card.minus, 'off', !row.canRemove);
-      setClass(card.plus, 'off', !row.canAdd);
-      card.pips.forEach((pip: HTMLElement, index: number): void => {
-        setClass(pip, 'filled', index < row.rank);
-      });
-    }
-  };
-
   const render = (shown: TableView): void => {
     setText(gold, String(context.api.world.player.gold), true);
     setText(role, shown.summary, false);
@@ -476,7 +397,7 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
     showAction(again, shown.again);
     if (repeatHunt && againZone !== undefined && shown.again.command !== null) setText(again.note, forgeSummary(world, againZone), false);
     starter.render(shown.temper.available);
-    renderTemper(shown);
+    temper.render(shown.temper);
   };
 
   const send = (action: ActionView, read: (shown: TableView) => TableAction): void => {

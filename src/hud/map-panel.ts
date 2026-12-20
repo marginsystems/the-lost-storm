@@ -1,6 +1,6 @@
 import { actOf } from '../../sim/content/atlas.ts';
 import type { ActDef, AtlasChain, AtlasRoad, MapPlace, ZoneDef } from '../../sim/content/types.ts';
-import { actHasTeleport, anyTeleportTarget, placeState, roadState, roadWalked, shownActs, shownPlaces, zoneMark } from '../../sim/world/atlas.ts';
+import { anyTeleportTarget, placeState, roadState, roadWalked, shownPlaces, zoneMark } from '../../sim/world/atlas.ts';
 import type { PlaceState, RoadState, ZoneMark } from '../../sim/world/atlas.ts';
 import type { World } from '../../sim/world/types.ts';
 import { canTeleport, onWaypoint } from '../../sim/world/waypoints.ts';
@@ -9,13 +9,15 @@ import { drawAtlasArt } from './atlas-art.ts';
 import { smoothPath } from './atlas-geometry.ts';
 import { labelOffset, placeLabels } from './atlas-labels.ts';
 import type { LabelBox, LabelOffset, LabelSide, LabelSpot } from './atlas-labels.ts';
+import { createMapActRail } from './map-act-rail.ts';
+import type { MapActRail } from './map-act-rail.ts';
 import { drawNode, NODE } from './atlas-nodes.ts';
 import type { NodeParts } from './atlas-nodes.ts';
 import { atRest, clampView, markerScale, openView, panBy, pinchTo, placeBox, settleView, stepMotion, still, toScreen, zoomAt } from './atlas-view.ts';
 import type { AtlasMotion, AtlasView, MapFrame, Pinch, ScreenPoint } from './atlas-view.ts';
 import { ATLAS_VIEW } from './atlas-view.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, setAttr, setText } from './dom.ts';
+import { el, label, setText } from './dom.ts';
 import { svg } from './svg.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
@@ -26,7 +28,6 @@ const MAP = {
   velocityBlend: 0.35,
   tipGap: 10,
   legendSize: 44,
-  townIconSize: 60,
   labelStroke: 2,
   labelMargin: 3,
   labelClear: 24,
@@ -85,21 +86,12 @@ interface Drag {
   vy: number;
 }
 
-interface ActTab {
-  readonly act: ActDef;
-  readonly button: HTMLButtonElement;
-}
-
 export interface MapPanel extends PanelView {
   update(dt: number): void;
 }
 
 function shownKey(places: readonly MapPlace[]): string {
   return places.map((place: MapPlace): string => place.zone).join('|');
-}
-
-function actsKey(acts: readonly ActDef[]): string {
-  return acts.map((act: ActDef): string => act.id).join('|');
 }
 
 function retriggerSvg(node: SVGElement, className: string): void {
@@ -153,18 +145,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
   const actName: HTMLDivElement = label('atlas-title', '', head);
   const hint: HTMLDivElement = el('div', 'atlas-hint', head);
   const rail: HTMLDivElement = el('div', 'atlas-rail', head);
-  const actList: HTMLDivElement = el('div', 'atlas-acts hidden', rail);
-  actList.setAttribute('role', 'tablist');
-  actList.setAttribute('aria-label', t('Acts'));
-  const townZone: ZoneDef | undefined = world.content.zones.get(world.content.world.town);
-  const townButton: HTMLButtonElement = el('button', 'atlas-town hidden', rail);
-  townButton.type = 'button';
-  const townIcon: SVGSVGElement = svg('svg', '', townButton, { viewBox: `${-MAP.townIconSize / 2} ${-MAP.townIconSize / 2} ${MAP.townIconSize} ${MAP.townIconSize}`, 'aria-hidden': 'true' });
-  const townNode: NodeParts = drawNode(townIcon, 'town', true, 0, 0);
-  townNode.group.setAttribute('class', 'atlas-node town visited found');
-  const townLabel: HTMLSpanElement = el('span', '', townButton);
-  townLabel.textContent = townZone?.name ?? t('Hideout');
-  rail.addEventListener('pointerdown', (event: PointerEvent): void => event.stopPropagation());
+  const acts: MapActRail = createMapActRail(rail, context, close, (): ActDef | null => view?.act ?? null, (act: ActDef): void => showAct(act));
   const legend: HTMLDivElement = el('div', 'atlas-legend', element);
   for (const entry of LEGEND) {
     const row: HTMLDivElement = el('div', 'atlas-key', legend);
@@ -188,8 +169,6 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
   let hovered: NodeView | null = null;
   const fingers: Map<number, ScreenPoint> = new Map<number, ScreenPoint>();
   let pinch: Pinch | null = null;
-  let actTabs: ActTab[] = [];
-  let actsShown: string = '';
 
   const build = (act: ActDef): ActView => {
     const places: MapPlace[] = shownPlaces(world, act.atlas.places);
@@ -326,54 +305,6 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     placeTip();
   };
 
-  const syncActs = (): void => {
-    const acts: ActDef[] = shownActs(world);
-    const actIds: string = actsKey(acts);
-    if (actIds !== actsShown) {
-      actsShown = actIds;
-      actList.replaceChildren();
-      actTabs = acts.map((act: ActDef): ActTab => {
-        const button: HTMLButtonElement = el('button', 'atlas-act-tab', actList);
-        button.type = 'button';
-        button.setAttribute('role', 'tab');
-        el('span', 'atlas-act-dot', button);
-        const name: HTMLSpanElement = el('span', '', button);
-        name.textContent = act.title;
-        button.addEventListener('click', (event: MouseEvent): void => {
-          event.stopPropagation();
-          if (view?.act === act) return;
-          context.api.playUi('click');
-          showAct(act);
-        });
-        return { act, button };
-      });
-    }
-    actList.classList.toggle('hidden', acts.length <= 1);
-    const current: ActDef | undefined = actOf(world.content, world.zone.id);
-    const standing: boolean = onWaypoint(world);
-    for (const tab of actTabs) {
-      const active: boolean = view?.act === tab.act;
-      const here: boolean = current === tab.act;
-      const travel: boolean = standing && actHasTeleport(world, tab.act);
-      tab.button.classList.toggle('active', active);
-      tab.button.classList.toggle('here', here);
-      tab.button.classList.toggle('travel', travel);
-      setAttr(tab.button, 'aria-selected', active ? 'true' : 'false');
-    }
-    const homeHere: boolean = townZone === undefined || world.zone.id === townZone.id || (view?.act.atlas.places.some((place: MapPlace): boolean => place.zone === townZone.id) ?? false);
-    const homeKnown: boolean = townZone !== undefined && (world.player.waypoints.includes(townZone.id) || world.player.visited.includes(townZone.id));
-    const showTown: boolean = !homeHere && homeKnown;
-    const travelTown: boolean = townZone !== undefined && canTeleport(world, townZone.id);
-    townButton.classList.toggle('hidden', !showTown);
-    townButton.classList.toggle('travel', travelTown);
-    townNode.group.classList.toggle('travel', travelTown);
-    townNode.group.classList.toggle('found', townZone !== undefined && world.player.waypoints.includes(townZone.id));
-    if (townZone !== undefined) {
-      const homeAct: ActDef | undefined = actOf(world.content, townZone.id);
-      setAttr(townButton, 'aria-label', travelTown ? t('Travel to {place}', { place: townZone.name }) : t('View {place}', { place: homeAct?.title ?? townZone.name }));
-    }
-  };
-
   const sync = (): void => {
     if (view === null) return;
     const standing: boolean = onWaypoint(world);
@@ -401,7 +332,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
       setState(road.group, ROAD_STATES, state);
     }
     if (renamed) layoutLabels();
-    syncActs();
+    acts.sync();
     const anyReachable: boolean = anyTeleportTarget(world);
     element.classList.toggle('travel', standing);
     setText(hint, t(!standing ? MAP.hintAway : anyReachable ? MAP.hintReady : MAP.hintNone), true);
@@ -535,21 +466,6 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     layoutLabels();
     apply();
   };
-
-  townButton.addEventListener('click', (event: MouseEvent): void => {
-    event.stopPropagation();
-    if (townZone === undefined) return;
-    if (canTeleport(world, townZone.id)) {
-      context.api.playUi('click');
-      context.api.send({ type: 'teleport', zone: townZone.id });
-      close();
-      return;
-    }
-    const homeAct: ActDef | undefined = actOf(world.content, townZone.id);
-    if (homeAct === undefined || view?.act === homeAct) return;
-    context.api.playUi('click');
-    showAct(homeAct);
-  });
 
   const refresh = (): void => {
     const act: ActDef | undefined = actOf(world.content, world.zone.id);

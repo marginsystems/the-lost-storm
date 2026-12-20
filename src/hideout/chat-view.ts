@@ -1,33 +1,25 @@
 import { chatLanguage, type ChatLanguage } from './chat-language.ts';
 import type { ChatLine } from '../backend/live-protocol.ts';
 import { LIVE_LIMITS } from '../backend/live-protocol.ts';
-import type { TradeItem } from '../player-trade/trade-protocol.ts';
 import type { ChatEntry, ChatState } from './chat.ts';
-import { CHAT_WORDS, dayDivider, destination, isResidentName, readers } from './chat.ts';
+import { CHAT_WORDS, destination, readers } from './chat.ts';
 import type { Arrival, FoldEvent, FoldState } from './chat-fold.ts';
 import { CHAT_DOCK } from './chat-dock.ts';
 import { chipText, FOLDED, foldStep, freshLines, freshWhispers, unreadLabel } from './chat-fold.ts';
 import { CHAT_KEYS, takesEnter } from './chat-keys.ts';
-import { appendInvite } from './chat-invite-view.ts';
 import { readMinimized, shownUnread, storedMinimized } from './chat-minimize.ts';
-import type { NamedText } from './chat-names.ts';
-import { splitAtName } from './chat-names.ts';
 import type { ChatPointer } from './chat-pointer.ts';
 import { wireChatPointer } from './chat-pointer.ts';
-import { copyLine } from './chat-select.ts';
 import type { Mutes } from './mute.ts';
 import { draftWithSpoken } from './push-to-talk.ts';
+import { CHAT_ROWS, createChatRows, make, swapText } from './chat-rows.ts';
+import type { ChatItemHooks, ChatRows } from './chat-rows.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 export const CHAT_VIEW = {
   placeholder: key('Press Enter to talk'),
   typingPlaceholder: key('Type a message, or /dm name'),
-  namePlaceholder: key('Your name'),
-  nameChars: 32,
-  closeKey: 'Escape',
-  swapMs: 320,
-  addressed: '→',
-  systemMark: '✦',
+  closeKey: CHAT_ROWS.closeKey,
   stays: '.player-menu, .language-list',
   chipLabel: key('Open chat'),
   foldLabel: key('Fold chat'),
@@ -42,12 +34,7 @@ export interface Submitted {
   readonly keepOpen: boolean;
 }
 
-export interface ChatItemHooks {
-  readonly label: (item: TradeItem) => { readonly name: string; readonly color: string };
-  readonly show: (item: TradeItem, x: number, y: number) => void;
-  readonly move: (x: number, y: number) => void;
-  readonly hide: () => void;
-}
+export type { ChatItemHooks } from './chat-rows.ts';
 
 export interface ChatMinimizeStore {
   readonly stored: string | null;
@@ -80,13 +67,6 @@ export interface ChatView {
   insert(token: string, replace?: string | null): void;
 }
 
-function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement | null = null): HTMLElementTagNameMap[K] {
-  const made: HTMLElementTagNameMap[K] = document.createElement(tag);
-  made.className = className;
-  parent?.append(made);
-  return made;
-}
-
 function typingIn(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable);
 }
@@ -102,16 +82,6 @@ export function isSystemEntry(entry: ChatEntry): boolean {
 export function isMutedEntry(entry: ChatEntry, muted: (name: string) => boolean): boolean {
   if (isSystemEntry(entry)) return false;
   return (entry.kind === 'line' || entry.kind === 'party') && !entry.own && muted(entry.line.name);
-}
-
-export function swapText(holder: HTMLElement, text: string): void {
-  const current: Element | null = holder.querySelector('.swap:not(.leaving)');
-  if (current?.textContent === text) return;
-  if (current instanceof HTMLElement) {
-    current.classList.add('leaving');
-    window.setTimeout((): void => current.remove(), CHAT_VIEW.swapMs);
-  }
-  make('span', 'swap', holder).textContent = text;
 }
 
 interface Row {
@@ -153,6 +123,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   field.autocomplete = 'off';
   field.spellcheck = false;
   const language = chatLanguage(panel, field);
+  const chatRows: ChatRows = createChatRows(options, language);
   const talkSlot: HTMLSpanElement = make('span', 'chat-talk-slot', inputRow);
   const chip: HTMLButtonElement = make('button', 'chat-chip', panel);
   chip.type = 'button';
@@ -164,14 +135,10 @@ export function createChatView(options: ChatViewOptions): ChatView {
   let folded: FoldState = FOLDED;
   let minimized: FoldState = readMinimized(options.minimize?.stored ?? null);
   panel.classList.toggle(CHAT_VIEW.minimized, !minimized.unfolded);
-  const copies: WeakMap<Element, string> = new WeakMap<Element, string>();
   let unreadWhispers: number = 0;
-  let pinnedItem: HTMLButtonElement | null = null;
   let typedBeforeSpeech: string | null = null;
   const rows: Map<string, Row> = new Map<string, Row>();
-  const residents: Set<string> = new Set<string>();
   let open: boolean = false;
-  let lastSaid: string | null = null;
   swapText(to, destination({ kind: 'general' }));
   swapText(readerLine, t('Everyone online reads this.'));
   swapText(chipLine, chipText([], (): boolean => false));
@@ -229,10 +196,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     'pointerdown',
     (event: PointerEvent): void => {
       const target: EventTarget | null = event.target;
-      if (pinnedItem !== null && target !== pinnedItem) {
-        pinnedItem = null;
-        options.items?.hide();
-      }
+      chatRows.dropPin(target);
       if (!folded.unfolded || !docked()) return;
       if (target instanceof Node && panel.contains(target)) return;
       if (target instanceof Element && target.closest(CHAT_VIEW.stays) !== null) return;
@@ -251,175 +215,6 @@ export function createChatView(options: ChatViewOptions): ChatView {
   partyButton.addEventListener('click', (): void => {
     options.party();
   });
-
-  const nameField = (parent: HTMLElement): void => {
-    const form: HTMLFormElement = make('form', 'chat-name-form', parent);
-    const input: HTMLInputElement = make('input', 'chat-field chat-name-field', form);
-    input.type = 'text';
-    input.maxLength = CHAT_VIEW.nameChars;
-    input.placeholder = t(CHAT_VIEW.namePlaceholder);
-    input.autocomplete = 'off';
-    const save: HTMLButtonElement = make('button', 'chat-reason', form);
-    save.type = 'submit';
-    save.textContent = t('Save');
-    const stop = (event: KeyboardEvent): void => {
-      event.stopPropagation();
-      if (event.type === 'keydown' && event.code === CHAT_VIEW.closeKey) input.blur();
-    };
-    input.addEventListener('keydown', stop);
-    input.addEventListener('keyup', stop);
-    form.addEventListener('submit', (event: SubmitEvent): void => {
-      event.preventDefault();
-      const name: string = input.value.trim();
-      if (name === '') return;
-      input.blur();
-      options.rename(name);
-    });
-  };
-
-  const nameButton = (parent: HTMLElement, name: string, line: ChatLine | null, look: '' | 'own' | 'chat-addressee' | 'chat-mentioned' = ''): void => {
-    if (line?.resident === true) residents.add(name.toLowerCase());
-    if (isResidentName(name, line, residents)) {
-      make('span', 'chat-name resident', parent).textContent = name;
-      return;
-    }
-    const button: HTMLButtonElement = make('button', look === '' ? 'chat-name' : `chat-name ${look}`, parent);
-    button.type = 'button';
-    button.textContent = name;
-    button.addEventListener('click', (): void => {
-      if (isResidentName(name, line, residents)) {
-        button.classList.add('resident');
-        return;
-      }
-      options.pick(name, line, button, look === 'own');
-    });
-  };
-
-  const addressee = (parent: HTMLElement, name: string): void => {
-    make('span', 'chat-dir chat-addressed', parent).textContent = CHAT_VIEW.addressed;
-    nameButton(parent, name, null, 'chat-addressee');
-  };
-
-  const systemText = (parent: HTMLElement, line: ChatLine): void => {
-    const span: HTMLSpanElement = make('span', 'chat-text', parent);
-    const named: NamedText | null = splitAtName(line.text, line.to);
-    if (named === null) {
-      span.textContent = line.text;
-      return;
-    }
-    span.append(document.createTextNode(named.before));
-    nameButton(span, named.name, null, 'chat-mentioned');
-    span.append(document.createTextNode(named.after));
-  };
-
-  const appendLineText = (parent: HTMLElement, text: string, item: TradeItem | undefined): string | null => {
-    const span: HTMLSpanElement = make('span', 'chat-text', parent);
-    const hooks: ChatItemHooks | undefined = options.items;
-    if (item === undefined || hooks === undefined) {
-      span.textContent = text;
-      return null;
-    }
-    const info: { readonly name: string; readonly color: string } = hooks.label(item);
-    const token: string = `[${info.name}]`;
-    const at: number = text.indexOf(token);
-    const button: HTMLButtonElement = make('button', 'chat-item-link');
-    button.type = 'button';
-    button.textContent = token;
-    button.style.color = info.color;
-    button.addEventListener('pointerenter', (event: PointerEvent): void => {
-      hooks.show(item, event.clientX, event.clientY);
-    });
-    button.addEventListener('pointermove', (event: PointerEvent): void => {
-      hooks.move(event.clientX, event.clientY);
-    });
-    button.addEventListener('pointerleave', (): void => {
-      if (pinnedItem !== button) hooks.hide();
-    });
-    button.addEventListener('click', (event: MouseEvent): void => {
-      event.stopPropagation();
-      if (pinnedItem === button) {
-        pinnedItem = null;
-        hooks.hide();
-        return;
-      }
-      pinnedItem = button;
-      const rect: DOMRect = button.getBoundingClientRect();
-      hooks.show(item, rect.right, rect.top);
-    });
-    if (at >= 0) {
-      if (at > 0) span.append(document.createTextNode(text.slice(0, at)));
-      span.append(button);
-      if (at + token.length < text.length) span.append(document.createTextNode(text.slice(at + token.length)));
-    } else {
-      span.append(document.createTextNode(`${text} `));
-      span.append(button);
-    }
-    return token;
-  };
-
-  const spoken = (element: HTMLLIElement, inner: HTMLElement, entry: Exclude<ChatEntry, { readonly kind: 'note' }>): HTMLLIElement => {
-    const token: string | null = appendLineText(inner, entry.line.text, entry.line.item);
-    const invite: string | null = appendInvite(inner, entry.line.text, swapText);
-    language.line(inner, entry.line.text);
-    copies.set(element, copyLine(entry, token, invite));
-    return element;
-  };
-
-  const rowFor = (entry: ChatEntry): HTMLLIElement => {
-    switch (entry.kind) {
-      case 'note': {
-        const element: HTMLLIElement = make('li', `chat-row chat-note ${entry.note}`);
-        const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
-        make('span', 'chat-text', inner).textContent = entry.text;
-        if (entry.note === 'name') nameField(inner);
-        copies.set(element, copyLine(entry));
-        return element;
-      }
-      case 'whisper': {
-        const element: HTMLLIElement = make('li', `chat-row chat-whisper ${entry.dir}`);
-        const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
-        make('span', 'chat-dir', inner).textContent = entry.dir === 'from' ? t('From') : t('To');
-        nameButton(inner, entry.with, entry.dir === 'from' ? entry.line : null);
-        return spoken(element, inner, entry);
-      }
-      case 'party': {
-        const element: HTMLLIElement = make('li', 'chat-row chat-party');
-        const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
-        make('span', 'chat-dir', inner).textContent = t(CHAT_WORDS.party);
-        nameButton(inner, entry.line.name, entry.line, entry.own ? 'own' : '');
-        return spoken(element, inner, entry);
-      }
-      case 'line': {
-        if (entry.line.system === true) {
-          const element: HTMLLIElement = make('li', 'chat-row chat-system');
-          const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
-          const mark: HTMLSpanElement = make('span', 'chat-system-mark', inner);
-          mark.textContent = CHAT_VIEW.systemMark;
-          mark.setAttribute('aria-hidden', 'true');
-          systemText(inner, entry.line);
-          copies.set(element, copyLine(entry));
-          return element;
-        }
-        const element: HTMLLIElement = make('li', 'chat-row');
-        const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
-        nameButton(inner, entry.line.name, entry.line, entry.own ? 'own' : '');
-        if (entry.line.to !== undefined) addressee(inner, entry.line.to);
-        return spoken(element, inner, entry);
-      }
-    }
-    return make('li', 'chat-row');
-  };
-
-  const dividerFor = (entry: ChatEntry): HTMLLIElement | null => {
-    if (entry.kind !== 'line') return null;
-    const label: string | null = dayDivider(lastSaid, entry.line.at, Date.now());
-    if (entry.line.at !== null) lastSaid = entry.line.at;
-    if (label === null) return null;
-    const element: HTMLLIElement = make('li', 'chat-row chat-day');
-    make('span', 'chat-day-label', make('div', 'chat-row-inner', element)).textContent = label;
-    copies.set(element, label);
-    return element;
-  };
 
   const send = (): void => {
     const result: Submitted = options.submit(field.value);
@@ -462,7 +257,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     list,
     shown: (): boolean => open && (docked() ? folded.unfolded : minimized.unfolded) && getComputedStyle(panel).visibility === 'visible',
     typing: (): boolean => panel.classList.contains('typing'),
-    copyOf: (row: Element): string | null => copies.get(row) ?? null,
+    copyOf: (row: Element): string | null => chatRows.copyOf(row),
   });
   let paintedDocked: boolean = docked();
   new ResizeObserver((): void => {
@@ -499,10 +294,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       open = next;
       panel.classList.toggle('open', next);
       if (next) return;
-      if (pinnedItem !== null) {
-        pinnedItem = null;
-        options.items?.hide();
-      }
+      chatRows.dropPin(null);
       giveBack();
       foldTo({ kind: 'fold' });
     },
@@ -517,8 +309,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
       const added: ChatEntry[] = [];
       for (const entry of state.entries) {
         if (rows.has(entry.key)) continue;
-        const element: HTMLLIElement = rowFor(entry);
-        const divider: HTMLLIElement | null = dividerFor(entry);
+        const element: HTMLLIElement = chatRows.build(entry);
+        const divider: HTMLLIElement | null = chatRows.divider(entry);
         rows.set(entry.key, { entry, element, divider });
         if (divider !== null) list.append(divider);
         list.append(element);

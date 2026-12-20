@@ -1,37 +1,38 @@
 import type { ItemSlot, NpcDef, RarityDef } from '../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../sim/content/types.ts';
 import { itemName, rarityOf } from '../../sim/items.ts';
-import { countOf } from '../../sim/stacks.ts';
 import { findLedger, itemAt } from '../../sim/world/purse.ts';
 import type { ItemSpot } from '../../sim/world/purse.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import type { AuctionFlow, AuctionState } from '../auction/auction-flow.ts';
-import type { AuctionTab, SalesView, ShownItems } from '../auction/auction-model.ts';
-import { agoLine, AUCTION_TABS, choiceFilter, createShownItems, listedLine, listingSub, parseLevel, parsePrice, proceeds, saleLine, SORTS, suggestionLine, TAB_NAMES, termsLine, tradeLine, UNSELLABLE_HINT } from '../auction/auction-model.ts';
-import type { AuctionRules, AuctionSort, Listing, PriceBasis, PublicSale, Sale } from '../backend/auction-api.ts';
+import type { AuctionTab, ShownItems } from '../auction/auction-model.ts';
+import { AUCTION_TABS, choiceFilter, createShownItems, listedLine, listingSub, parseLevel, parsePrice, proceeds, SORTS, suggestionLine, TAB_NAMES, termsLine } from '../auction/auction-model.ts';
+import type { AuctionRules, AuctionSort, Listing, PriceBasis } from '../backend/auction-api.ts';
 import type { HudContext, PanelView } from './context.ts';
-import type { GridMetrics, HeldLine } from './auction-layout.ts';
-import { fitRows, gridColumns, heldLine, rowsHeight, STASH_GRID, stashRows } from './auction-layout.ts';
+import type { HeldLine } from './auction-layout.ts';
+import { heldLine } from './auction-layout.ts';
 import { key, t, tn } from '../../sim/text/translate.ts';
 import { el, label, setClass, setData, setText, setVar, tick } from './dom.ts';
 import type { Dropdown, DropdownChoice } from './dropdown.ts';
 import { createDropdown } from './dropdown.ts';
-import { iconSvg } from './icons.ts';
+import { createAuctionStash } from './auction-stash.ts';
+import type { AuctionStash } from './auction-stash.ts';
+import { createPublicSales, createSalesHistory } from './auction-sales.ts';
+import type { PublicSales, SalesHistory } from './auction-sales.ts';
+import { coins, leave, LOADING_TEXT, settleRow, shown } from './auction-rows.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import { shownTitle } from './npc-title.ts';
-import { unsellable } from './trade-actions.ts';
-import { promptText, use } from './prompts.ts';
 import { domRows, placeRows } from './row-order.ts';
 import type { ScrollFade } from './scroll-fade.ts';
-import { observePanelSize, watchScrollFade } from './scroll-fade.ts';
+import { watchScrollFade } from './scroll-fade.ts';
 
 const AUCTION_PANEL = {
   anyLabel: key('Any'),
   sortLabels: { price: key('Lowest price'), newest: key('Newest') },
   emptyBrowse: key('Nothing is listed that fits.'),
   emptyMine: key('You have nothing listed.'),
-  loading: key('Looking…'),
+  loading: LOADING_TEXT,
   closedBody: key('Come back when the house is open.'),
   buy: key('Buy'),
   sure: key('Confirm'),
@@ -42,17 +43,9 @@ const AUCTION_PANEL = {
   next: key('Next'),
   stash: key('From your stash'),
   pickHint: key('Pick an item from your bags or stash to sell.'),
-  stashHint: key('pick to sell'),
   noSeller: key('Someone'),
   history: key('Closed sales'),
   recent: key('Recent sales'),
-  noSales: key('Nothing has sold yet.'),
-  salesMissing: key('The sale history is not open yet.'),
-} as const;
-
-const STASH_HASH = {
-  seed: 0x811c9dc5,
-  prime: 0x01000193,
 } as const;
 
 const SLOT_NAMES: Readonly<Record<ItemSlot, string>> = { weapon: key('Weapon'), head: key('Head'), chest: key('Chest'), hands: key('Hands'), legs: key('Legs'), feet: key('Feet'), charm: key('Charm') };
@@ -67,53 +60,11 @@ interface Row {
   listing: Listing;
 }
 
-interface SaleRow {
-  readonly element: HTMLElement;
-  readonly cell: ItemCell;
-  readonly name: HTMLElement;
-  readonly sub: HTMLElement;
-  readonly price: HTMLElement;
-  sale: Sale;
-}
-
-interface PublicRow {
-  readonly element: HTMLElement;
-  readonly cell: ItemCell;
-  readonly name: HTMLElement;
-  readonly sub: HTMLElement;
-  readonly price: HTMLElement;
-  sale: PublicSale;
-}
-
-interface Leaving {
-  readonly element: HTMLElement;
-}
-
-const SALES_TEXT: Readonly<Record<SalesView['kind'], string>> = { loading: AUCTION_PANEL.loading, missing: AUCTION_PANEL.salesMissing, ready: AUCTION_PANEL.noSales };
-
-function publicSub(sale: PublicSale, now: number): string {
-  return t('{trade} · {ago}', { trade: tradeLine(sale), ago: agoLine(sale.soldAt, now) });
-}
-
 function waitingLine(gold: number, count: number): string {
   if (gold > 0 && count > 0) return tn('Waiting for you: {gold} gold and {count} item', 'Waiting for you: {gold} gold and {count} items', count, { gold });
   if (gold > 0) return t('Waiting for you: {gold} gold', { gold });
   if (count > 0) return tn('Waiting for you: {count} item', 'Waiting for you: {count} items', count);
   return t('Nothing is waiting for you.');
-}
-
-function leave(row: Leaving): void {
-  row.element.classList.remove('settled');
-  row.element.classList.add('leaving');
-  row.element.addEventListener('animationend', (event: AnimationEvent): void => {
-    if (event.target === row.element && event.animationName === 'auction-row-out') row.element.remove();
-  });
-}
-
-function settleRow(row: HTMLElement): void {
-  row.addEventListener('animationend', (event: AnimationEvent): void => {
-    if (event.target === row && event.animationName === 'auction-row-in') row.classList.add('settled');
-  });
 }
 
 function picker(parent: HTMLElement, layer: HTMLElement, host: HTMLElement, name: string, choices: readonly DropdownChoice[], onChange: (value: string) => void): Dropdown {
@@ -140,16 +91,6 @@ function actButton(parent: HTMLElement, ask: string, sure: string | null): HTMLB
   label('act-face act-ask', ask, button);
   if (sure !== null) label('act-face act-sure', sure, button);
   return button;
-}
-
-function coins(parent: HTMLElement, className: string): HTMLElement {
-  const holder: HTMLDivElement = el('div', className, parent);
-  el('span', 'gold-icon', holder).innerHTML = iconSvg('coin');
-  return el('span', 'gold-text', holder);
-}
-
-function shown(node: HTMLElement, visible: boolean): void {
-  node.classList.toggle('shown', visible);
 }
 
 export function createAuctionPanel(parent: HTMLElement, context: HudContext): PanelView {
@@ -225,19 +166,7 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
   const listedCount: HTMLDivElement = label('auction-count', '', termsRow);
   let filledFrom: PriceBasis | null = null;
   label('panel-subtitle', t(AUCTION_PANEL.stash), sellView);
-  const stashBox: HTMLDivElement = el('div', 'auction-stash-box', sellView);
-  const stashScroll: HTMLDivElement = el('div', 'auction-stash-scroll', stashBox);
-  const stashFade: ScrollFade = watchScrollFade(stashScroll);
-  const stashGrid: HTMLDivElement = el('div', 'inv-grid stash-grid auction-stash', stashScroll);
-  const stashCells: ItemCell[] = Array.from({ length: context.api.world.content.trade.stashSize }, (_: unknown, index: number): ItemCell => {
-    const view: ItemCell = createItemCell(context, stashGrid, (item: ItemInstance): string => (unsellable(context.api.world, item, context.api.unverified(item)) ? t(UNSELLABLE_HINT) : item.ledger === null ? '' : promptText(context.api.touch, use(t(AUCTION_PANEL.stashHint)))));
-    view.cell.addEventListener('click', (): void => {
-      if (view.current === null) return;
-      context.tooltip.hide();
-      flow?.pick({ place: 'stash', index });
-    });
-    return view;
-  });
+  const stash: AuctionStash = createAuctionStash(sellView, element, context, flow);
 
   const mineView: HTMLDivElement = el('div', 'auction-view', views);
   const waiting: HTMLDivElement = el('div', 'auction-waiting', mineView);
@@ -286,83 +215,8 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
 
   const browseKept: Map<string, Row> = new Map<string, Row>();
   const mineKept: Map<string, Row> = new Map<string, Row>();
-  const salesKept: Map<string, SaleRow> = new Map<string, SaleRow>();
-  const publicKept: Map<string, PublicRow> = new Map<string, PublicRow>();
-
-  const makePublic = (sale: PublicSale): PublicRow => {
-    const row: HTMLDivElement = el('div', 'auction-row sale', salesRows);
-    settleRow(row);
-    const cell: ItemCell = createItemCell(context, row, (): string => '');
-    const text: HTMLDivElement = el('div', 'auction-row-text', row);
-    const name: HTMLDivElement = label('auction-row-name', '', text);
-    const sub: HTMLDivElement = label('auction-row-sub', '', text);
-    const cost: HTMLElement = coins(row, 'auction-row-price');
-    return { element: row, cell, name, sub, price: cost, sale };
-  };
-
-  const renderPublic = (state: AuctionState, world: World): void => {
-    const sales: readonly PublicSale[] = state.sales.kind === 'ready' ? state.sales.sales : [];
-    const wanted: Set<string> = new Set<string>(sales.map((sale: PublicSale): string => sale.id));
-    for (const [id, row] of publicKept) {
-      if (wanted.has(id)) continue;
-      publicKept.delete(id);
-      leave(row);
-    }
-    const placed: HTMLElement[] = [];
-    const now: number = Date.now();
-    for (const sale of sales) {
-      const row: PublicRow = publicKept.get(sale.id) ?? makePublic(sale);
-      row.sale = sale;
-      publicKept.set(sale.id, row);
-      placed.push(row.element);
-      const item: ItemInstance = items.shown(sale.item);
-      showItem(context, row.cell, item);
-      setText(row.name, itemName(world.content, item), false);
-      setVar(row.name, '--rarity', rarityOf(world.content, item).color);
-      row.element.classList.toggle('yours', sale.you !== null);
-      setText(row.sub, publicSub(sale, now), false);
-      setText(row.price, String(sale.price), true);
-    }
-    placeRows(domRows(salesRows, 'leaving'), placed);
-    setText(salesEmpty, t(SALES_TEXT[state.sales.kind]), false);
-    shown(salesEmpty, sales.length === 0);
-  };
-
-  const makeSale = (sale: Sale): SaleRow => {
-    const row: HTMLDivElement = el('div', 'auction-row sale', historyRows);
-    settleRow(row);
-    const cell: ItemCell = createItemCell(context, row, (): string => '');
-    const text: HTMLDivElement = el('div', 'auction-row-text', row);
-    const name: HTMLDivElement = label('auction-row-name', '', text);
-    const sub: HTMLDivElement = label('auction-row-sub', '', text);
-    const cost: HTMLElement = coins(row, 'auction-row-price');
-    return { element: row, cell, name, sub, price: cost, sale };
-  };
-
-  const renderSales = (state: AuctionState, world: World): void => {
-    const sales: readonly Sale[] = state.history ?? [];
-    const wanted: Set<string> = new Set<string>(sales.map((sale: Sale): string => sale.id));
-    for (const [id, row] of salesKept) {
-      if (wanted.has(id)) continue;
-      salesKept.delete(id);
-      leave(row);
-    }
-    const placed: HTMLElement[] = [];
-    for (const sale of sales) {
-      const row: SaleRow = salesKept.get(sale.id) ?? makeSale(sale);
-      row.sale = sale;
-      salesKept.set(sale.id, row);
-      placed.push(row.element);
-      const item: ItemInstance = items.shown(sale.item);
-      showItem(context, row.cell, item);
-      setText(row.name, itemName(world.content, item), false);
-      setVar(row.name, '--rarity', rarityOf(world.content, item).color);
-      setText(row.sub, saleLine(sale), true);
-      setText(row.price, String(sale.price), true);
-    }
-    placeRows(domRows(historyRows, 'leaving'), placed);
-    shown(history, sales.length > 0);
-  };
+  const historyList: SalesHistory = createSalesHistory(context, items, history, historyRows);
+  const publicList: PublicSales = createPublicSales(context, items, salesRows, salesEmpty);
 
   const sync = (holder: HTMLElement, kept: Map<string, Row>, listings: readonly Listing[], build: (listing: Listing) => Row): void => {
     const wanted: Set<string> = new Set<string>(listings.map((listing: Listing): string => listing.id));
@@ -416,86 +270,6 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
     browseRows.classList.toggle('loading', state.loading);
   };
 
-  let stashKey: number = 0;
-  let stashColumns: number = 0;
-  let stashShownRows: number = -1;
-  let stashMetrics: GridMetrics = STASH_GRID;
-
-  const stashSignature = (world: World, chosen: string | null): number => {
-    let hash: number = STASH_HASH.seed;
-    const mix = (value: number): void => {
-      hash = Math.imul(hash ^ value, STASH_HASH.prime);
-    };
-    for (const [index, view] of stashCells.entries()) {
-      const item: ItemInstance | null = world.stash[index] ?? null;
-      if (item === null) continue;
-      mix(index);
-      mix(item.uid);
-      mix(countOf(item));
-      mix(item.ledger === null ? 1 : item.ledger === chosen ? 2 : 3);
-      mix(view.current === item && view.image !== null ? 1 : 0);
-    }
-    return hash;
-  };
-
-  const placeStash = (world: World): void => {
-    const rows: number = stashRows(world.stash, stashColumns);
-    if (rows === stashShownRows) return;
-    stashShownRows = rows;
-    const visible: number = rows * stashColumns;
-    for (const [index, view] of stashCells.entries()) setClass(view.cell, 'spare', index >= visible);
-    setVar(stashBox, '--stash-h', `${rowsHeight(rows, stashMetrics)}px`);
-    fitStash();
-  };
-
-  let stashMoving: boolean = false;
-
-  const fitStash = (): void => {
-    if (!element.classList.contains('open')) return;
-    const rows: number = fitRows(stashBox.clientHeight, Math.max(0, stashShownRows), stashMetrics);
-    setVar(stashScroll, '--stash-fit', stashMoving ? '100%' : `${rowsHeight(rows, stashMetrics)}px`);
-    stashFade.update();
-  };
-
-  const stashMoved = (moving: boolean): ((event: TransitionEvent) => void) => (event: TransitionEvent): void => {
-    if (event.target !== stashBox || event.propertyName !== 'height') return;
-    stashMoving = moving;
-    fitStash();
-  };
-  stashBox.addEventListener('transitionrun', stashMoved(true));
-  stashBox.addEventListener('transitionend', stashMoved(false));
-  stashBox.addEventListener('transitioncancel', stashMoved(false));
-
-  const measureStash = (): void => {
-    const first: HTMLElement | undefined = stashCells[0]?.cell;
-    const gap: number = Number.parseFloat(getComputedStyle(stashGrid).rowGap);
-    stashMetrics = { cell: first?.offsetHeight ?? STASH_GRID.cell, gap: Number.isFinite(gap) ? gap : STASH_GRID.gap };
-    const columns: number = gridColumns(stashGrid.clientWidth, stashMetrics);
-    if (columns !== stashColumns) {
-      stashColumns = columns;
-      stashShownRows = -1;
-      setVar(stashGrid, '--stash-cols', String(columns));
-    }
-    placeStash(context.api.world);
-    fitStash();
-  };
-  observePanelSize(stashGrid, measureStash);
-  observePanelSize(stashBox, fitStash);
-
-  const renderStash = (world: World, chosen: string | null): void => {
-    const signature: number = stashSignature(world, chosen);
-    if (signature === stashKey) return;
-    stashKey = signature;
-    let changed: boolean = false;
-    for (const [index, view] of stashCells.entries()) {
-      if (showItem(context, view, world.stash[index] ?? null)) changed = true;
-      setClass(view.cell, 'unpickable', view.current !== null && view.current.ledger === null);
-      setClass(view.cell, 'picked', view.current !== null && view.current.ledger !== null && view.current.ledger === chosen);
-    }
-    if (stashColumns > 0) placeStash(world);
-    if (changed) context.tooltip.hide();
-  };
-
   const renderSell = (state: AuctionState, world: World, rules: AuctionRules | null): void => {
     const spot: ItemSpot | null = state.picked === null ? null : findLedger(world, state.picked);
     const item: ItemInstance | null = spot === null ? null : itemAt(world, spot);
@@ -524,7 +298,7 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
     setText(listedCount, count.text, listedCount.classList.contains('shown'));
     shown(listedCount, count.shown);
     setClass(listedCount, 'full', full);
-    renderStash(world, state.picked);
+    stash.render(world, state.picked);
   };
 
   const renderMine = (state: AuctionState, world: World, rules: AuctionRules | null): void => {
@@ -548,7 +322,7 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
     setText(waitingText, waitingLine(heldGold, count), true);
     collect.disabled = (heldGold <= 0 && count <= 0) || state.work !== null;
     collect.classList.toggle('busy', state.work === 'collect');
-    renderSales(state, world);
+    historyList.render(state, world);
   };
 
   let seen: number = -1;
@@ -614,7 +388,7 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
         settleHeight(false, (): void => {
           renderBrowse(state, world);
           renderMine(state, world, rules);
-          renderPublic(state, world);
+          publicList.render(state, world);
         });
         browseFade.update();
         mineFade.update();
@@ -624,7 +398,7 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
       }
       renderSell(state, world, rules);
       if (state.tab === 'mine') for (const row of mineKept.values()) setText(row.sub, listingSub(row.listing, Date.now()), false);
-      if (state.tab === 'history') for (const row of publicKept.values()) setText(row.sub, publicSub(row.sale, Date.now()), false);
+      if (state.tab === 'history') publicList.refreshAges();
     },
   };
 }
