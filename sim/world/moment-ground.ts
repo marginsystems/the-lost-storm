@@ -14,11 +14,18 @@ export const MOMENT_GROUND = {
   sightMargin: 1,
   sightFrom: 1,
   sightStep: 0.1,
+  slack: 1e-6,
 } as const;
 
+const extents: WeakMap<PropDef, number> = new WeakMap<PropDef, number>();
+
 function propExtent(def: PropDef): number {
+  const known: number | undefined = extents.get(def);
+  if (known !== undefined) return known;
   const points: number = Math.max(0, ...def.footprints.flat().map((point): number => Math.hypot(point.x, point.z)));
-  return Math.max(points, def.blockLength / 2 + def.blockRadius);
+  const extent: number = Math.max(points, def.blockLength / 2 + def.blockRadius);
+  extents.set(def, extent);
+  return extent;
 }
 
 export function momentFootprint(world: World, def: MomentDef): number {
@@ -30,24 +37,44 @@ export function momentFootprint(world: World, def: MomentDef): number {
   return reach;
 }
 
-export function tallBlockers(world: World): Blocker[] {
+function segmentGap(from: Vec2, to: Vec2, x: number, z: number): number {
+  const dx: number = to.x - from.x;
+  const dz: number = to.z - from.z;
+  const span: number = dx * dx + dz * dz;
+  const along: number = span <= 0 ? 0 : Math.min(1, Math.max(0, ((x - from.x) * dx + (z - from.z) * dz) / span));
+  return Math.hypot(x - (from.x + dx * along), z - (from.z + dz * along));
+}
+
+function tallProps(world: World, counts: (def: PropDef, x: number, z: number) => boolean): Blocker[] {
   const list: Blocker[] = [];
   for (const placed of world.zone.props) {
     const def: PropDef | undefined = world.content.props.get(placed.prop);
-    if (def === undefined || def.height < MOMENT_GROUND.tallProp || !allHold(world, placed.when)) continue;
-    list.push(...propBlockers(def, placed.x + world.shift.x, placed.z + world.shift.z, placed.rotationDegrees));
+    if (def === undefined || def.height < MOMENT_GROUND.tallProp) continue;
+    const x: number = placed.x + world.shift.x;
+    const z: number = placed.z + world.shift.z;
+    if (!counts(def, x, z) || !allHold(world, placed.when)) continue;
+    list.push(...propBlockers(def, x, z, placed.rotationDegrees));
   }
   return list;
 }
 
+export function tallBlockers(world: World): Blocker[] {
+  return tallProps(world, (): boolean => true);
+}
+
+export function tallBlockersNear(world: World, from: Vec2, to: Vec2, within: number): Blocker[] {
+  return tallProps(world, (def: PropDef, x: number, z: number): boolean => segmentGap(from, to, x, z) <= propExtent(def) + within + MOMENT_GROUND.slack);
+}
+
 export function clearOfTallProps(world: World, def: MomentDef, pos: Vec2): boolean {
   const reach: number = momentFootprint(world, def);
-  return tallBlockers(world).every((blocker: Blocker): boolean => blockerGap(blocker, pos.x, pos.z) >= reach);
+  return tallBlockersNear(world, pos, pos, reach).every((blocker: Blocker): boolean => blockerGap(blocker, pos.x, pos.z) >= reach);
 }
 
 export function inSight(world: World, from: Vec2, to: Vec2): boolean {
   const span: number = Math.hypot(to.x - from.x, to.z - from.z);
-  const tall: Blocker[] = tallBlockers(world);
+  const tall: Blocker[] = tallBlockersNear(world, from, to, MOMENT_GROUND.sightMargin);
+  if (tall.length === 0) return true;
   for (let along: number = MOMENT_GROUND.sightFrom; along < span + MOMENT_GROUND.sightStep; along += MOMENT_GROUND.sightStep) {
     const share: number = Math.min(1, along / span);
     const x: number = from.x + (to.x - from.x) * share;
