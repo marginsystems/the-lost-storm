@@ -1,3 +1,5 @@
+import { echoNetFits } from '../../sim/rl/echo-contract.ts';
+import { echoBrain } from '../../sim/rl/echo-mind.ts';
 import type { Content } from '../../sim/content/types.ts';
 import type { ShadeAgent, ShadeArena, ShadeStep, ShadeTally } from '../../sim/rl/shade-arena.ts';
 import { createShadeArena, shadeAgents, stepShadeArena } from '../../sim/rl/shade-arena.ts';
@@ -112,7 +114,7 @@ export function handleShade(session: ShadeSession, request: ShadeRequest): Shade
 export function benchShades(content: Content, seeds: readonly number[], net: ShadeNet | null): ShadeEpisode[] {
   return seeds.map((seed: number): ShadeEpisode => {
     const arena: ShadeArena = createShadeArena(content, seed);
-    arena.world.minionBrain = net === null ? null : shadeBrain((obs: Float32Array, mask: Uint8Array): number => shadeChoice(net, obs, mask));
+    arena.world.minionBrain = net === null ? null : echoNetFits(net) ? echoBrain(net) : shadeBrain((obs: Float32Array, mask: Uint8Array): number => shadeChoice(net, obs, mask));
     while (arena.outcome === 'running') stepShadeArena(arena, new Map<number, number>());
     return { ...arena.tally, seed, outcome: arena.outcome };
   });

@@ -1263,6 +1263,7 @@ The game's own model, trained in `rl/` against the game's simulation and exporte
 |---|---|---|---|
 | `public/models/rl/duel-pilot.bin` | `policy-u00600.pt` of the `night-duel-1126` training run (update 600 on top of `press-v1` update 2850, contract v8; won 49 of 72 decided level-20 build duels against the `corners-v3` rival), exported by `rl/lost_storm_rl/export.py` | Made for this project | MIT |
 | `public/models/rl/resident-pilot.bin` | `policy-u07970.pt` of the `night-wayfarer-1126` training run (gathering drills in the Hideout, continuing `gather-v1`: reach a spot, meet a player, face them, keep clear of the people standing around; 228 of 256 evaluation drills won), exported by `rl/lost_storm_rl/export.py` | Made for this project | MIT |
+| `public/models/rl/echo-policy.bin` | Four Echo combat heads trained by `rl/lost_storm_rl/echo.py` on weapon trials from `sim/rl/echo-training.ts`, seed 3704, 24 epochs, contract cc48d1cc | Made for this project | MIT |
 | `public/models/rl/shade-pilot.bin` | `latest.pt` of the `shade-pilot` training run (update 2688, shade contract v1, fingerprint `9f203e0e`; against the `hunt` pilot on 800 held-out arena seeds: 246 damage and 0.645 kills per shade against 223 and 0.618, the same 477 hero deaths), exported by `rl/lost_storm_rl/shade.py` | Made for this project | MIT |
 
 ## Assets that must not be committed

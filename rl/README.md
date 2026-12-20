@@ -108,7 +108,15 @@ uv run python -m lost_storm_rl.train search --policy runs/trees-v1/best.pt --lev
 
 Everything under `runs/` is ignored by git.
 
-## Shades
+## Echo Company
+
+Run `uv run python -m lost_storm_rl.echo` in `rl/` to export `public/models/rl/echo-policy.bin`. The model reads one legal candidate at a time. Its four outputs predict the value of that choice for Ash, Pip, Vesper and Rook in roster order. The highest scoring legal option for the active member wins. Combat steps use the selected point directly. The engine checks collisions, aim, windup, recall and cooldown. Idle formation and Hideout visits stay under the movement controller.
+
+This is offline action-value regression from short simulated weapon trials. It uses neither player recordings nor online learning. `tools/rl/echo-samples.ts` generates 524,288 examples from seed 3704 and 32,768 validation examples from seed 9704. Each option is sampled five times with random enemy velocity and hit outcomes. The estimates include time to contact, projected damage, exposure and a personal incentive for protection, finishing, disruption or flanking. The trials approximate contact and incoming pressure. Use the full simulator as the separate combat check.
+
+From the repository root run `node --experimental-strip-types tools/rl/shade-bench.ts --model public/models/rl/echo-policy.bin` to compare the shipped model with hunt. The shipped tests also exercise all 24 weapon and member combinations.
+
+## Original shade trainer
 
 The hero's shades (minions in `data/minions.json`) have their own small model, separate from the hero's.
 
@@ -117,7 +125,7 @@ The hero's shades (minions in `data/minions.json`) have their own small model, s
 - **Its reward.** Its share of each foe's life it takes, a bonus for a kill, and a cost for each hit its hero takes and for its hero's death.
 - **The arena.** `sim/rl/shade-arena.ts`: a benched hero calls shades whenever the call is ready and fights three waves.
 - **The two sides.** `tools/rl/shade-serve.ts` speaks JSON lines to the trainer, `rl/lost_storm_rl/shade.py` (PPO, a two-layer MLP).
-- **In the game.** Vite bundles `public/models/rl/shade-pilot.bin` with the game. `src/shade/shade-model.ts` validates the contract and installs a separate decision history for each shade before play begins.
+- **Baseline.** The first-generation model in `public/models/rl/shade-pilot.bin` remains available for comparison with the new Echo policy.
 
 ```bash
 uv run python -m lost_storm_rl.shade --run shade-pilot --seconds 540

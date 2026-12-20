@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-21",
+  "version": "1.5",
+  "stage": "beta",
+  "title": "Four Ways to Fight",
+  "summary": "Ash, Pip, Vesper and Rook now choose their own footing and targets with every weapon.",
+  "highlights": [
+    {
+      "title": "Same weapon, different instincts",
+      "text": "Ash looks for threats near you, Pip hunts wounded enemies, Vesper watches for attacks winding up and Rook looks for an open flank.",
+      "image": null
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Echo Company",
+      "lines": [
+        "Swap weapons during a fight and each Echo reconsiders where to stand and when to strike.",
+        "A clear shot, a cluster of enemies or room to back away can change their next move."
+      ]
+    }
+  ],
+  "tech": [
+    "One trained combat model scores movement and attack options separately for each of the four Echoes."
+  ]
+}

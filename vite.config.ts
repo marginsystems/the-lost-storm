@@ -83,7 +83,7 @@ function assetVersions(): Plugin {
   return {
     name: 'lost-storm-asset-versions',
     config(_config: UserConfig, env: ConfigEnv): UserConfig {
-      return { define: { ...assetVersionDefine(resolve(ROOT, 'public'), env.command === 'build'), BUNDLED_SHADE_WEIGHTS: JSON.stringify(readFileSync(resolve(ROOT, 'public/models/rl/shade-pilot.bin')).toString('base64')) } };
+      return { define: { ...assetVersionDefine(resolve(ROOT, 'public'), env.command === 'build'), BUNDLED_SHADE_WEIGHTS: JSON.stringify(readFileSync(resolve(ROOT, 'public/models/rl/echo-policy.bin')).toString('base64')) } };
     },
   };
 }

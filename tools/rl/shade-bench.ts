@@ -1,3 +1,4 @@
+import { echoNetFits } from '../../sim/rl/echo-contract.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { loadContent } from '../../sim/content/content.ts';
 import type { ShadeNet } from '../../sim/rl/shade-net.ts';
@@ -19,7 +20,7 @@ function flag(name: string, fallback: string): string {
 const modelPath: string = flag('--model', '');
 if (modelPath === '') throw new Error('shade-bench needs --model <file>');
 const net: ShadeNet = readShadeNet(new Uint8Array(readFileSync(modelPath)));
-if (!shadeNetFits(net)) throw new Error(`${modelPath} was trained for another shade contract`);
+if (!echoNetFits(net) && !shadeNetFits(net)) throw new Error(`${modelPath} was trained for another shade contract`);
 const first: number = Number(flag('--seed', String(BENCH.firstSeed)));
 const count: number = Number(flag('--episodes', String(BENCH.episodes)));
 const seeds: number[] = Array.from({ length: count }, (_unused: unknown, index: number): number => first + index);

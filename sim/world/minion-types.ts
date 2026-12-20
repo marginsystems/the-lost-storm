@@ -1,12 +1,12 @@
 import type { MinionDef } from '../content/minion-types.ts';
-import type { SkillDef } from '../content/types.ts';
+import type { SkillDef, WeaponKind } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import type { World } from './types.ts';
 
 export interface MinionState {
   readonly id: number;
   readonly def: MinionDef;
-  technique?: Pick<MinionDef, 'reach' | 'attackEvery' | 'windup'>;
+  technique?: { readonly kind: WeaponKind } & Pick<MinionDef, 'reach' | 'attackEvery' | 'windup'>;
   readonly ownerId: number;
   readonly companyHome?: string;
   readonly calledBy: string;

@@ -9,7 +9,7 @@ import { FORMATION } from './minion-formation.ts';
 import type { MinionOrder, MinionState } from './minion-types.ts';
 import type { Actor, PlayerState, World } from './types.ts';
 
-interface Technique {
+export interface Technique {
   readonly animation: string;
   readonly every: number;
   readonly windup: number;
@@ -19,7 +19,7 @@ interface Technique {
   readonly missile?: string;
 }
 
-const TECHNIQUES: Readonly<Record<WeaponKind, Technique>> = {
+export const TECHNIQUES: Readonly<Record<WeaponKind, Technique>> = {
   blade: { animation: 'attack', every: 0.68, windup: 0.14, reach: 1.7, arc: 120, force: 0.8 },
   axe: { animation: 'attack_b', every: 0.8, windup: 0.18, reach: 1.55, arc: 105, force: 1 },
   blunt: { animation: 'slam', every: 1.04, windup: 0.29, reach: 1.8, arc: 95, force: 1.25 },
@@ -48,7 +48,7 @@ export function armCompany(world: World, fighter: MinionState, owner: PlayerStat
   fighter.strikeLeft = 0;
   fighter.actionLeft = 0;
   fighter.targetId = null;
-  fighter.technique = { attackEvery: style.every, windup: style.windup, reach: style.reach };
+  fighter.technique = { kind, attackEvery: style.every, windup: style.windup, reach: style.reach };
   const damage = strike.damage;
   fighter.attack = {
     ...strike, cooldown: style.every, animation: style.animation, windup: style.windup, engageRange: style.reach,

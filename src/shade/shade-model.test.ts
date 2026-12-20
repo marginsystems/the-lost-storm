@@ -6,7 +6,7 @@ import { cast, damageTo, dummy, offset, run, shapeArena } from '../../test/shape
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import { shippedShadeBrain } from './shade-model.ts';
 
-const MODEL: string = readFileSync('public/models/rl/shade-pilot.bin').toString('base64');
+const MODEL: string = readFileSync('public/models/rl/echo-policy.bin').toString('base64');
 
 void test('Echo Company fights without hero attacks, changes targets and vanishes', (): void => {
   const world: World = shapeArena(['echo_company']);
