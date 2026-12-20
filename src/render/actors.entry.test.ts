@@ -9,8 +9,9 @@ import { createWorld } from '../../sim/world/create.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { enterZone } from '../../sim/world/zones.ts';
 import { must } from '../../test/support.ts';
-import { ACTORS, createActors } from './actors.ts';
+import { createActors } from './actors.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
+import { MONSTER_ROSTER } from './monster-roster.ts';
 import type { FramePacer } from './paced-work.ts';
 
 function loaded(def: RigDef): LoadedRig {
@@ -48,7 +49,7 @@ void test('a cave enemy can be aimed at on entry while its equipment is still lo
   const missingWear = (): string[] => warnings.filter((message: string): boolean => message.includes('is drawn without'));
   actors.sync(0, world, null);
   assert.deepEqual(missingWear(), []);
-  world.time += ACTORS.warnWearAfter;
+  world.time += MONSTER_ROSTER.warnWearAfter;
   actors.sync(0, world, null);
   actors.sync(0, world, null);
   assert.equal(missingWear().length, 1);
