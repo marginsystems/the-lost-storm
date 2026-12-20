@@ -218,7 +218,7 @@ export function steerToward(grid: NavGrid, actor: ActorState, wanted: number, tr
   return { moved, tried: reach };
 }
 
-export function steerAlong(grid: NavGrid, actor: ActorState, path: Vec2[], travel: number, dt: number, steering: Steering): SteerStep {
+export function steerAlong(grid: NavGrid, actor: ActorState, path: Vec2[], travel: number, dt: number, steering: Steering, limit?: () => number): SteerStep {
   while (path.length > 1) {
     const passed: Vec2 | undefined = path[0];
     const after: Vec2 | undefined = path[1];
@@ -234,11 +234,12 @@ export function steerAlong(grid: NavGrid, actor: ActorState, path: Vec2[], trave
   const dx: number = next.x - actor.pos.x;
   const dz: number = next.z - actor.pos.z;
   const gap: number = Math.hypot(dx, dz);
+  const drive: number = limit?.() ?? 1;
   const settling: boolean = path.length === 1 && gap <= steering.settleRadius;
   const pace: number = travel * paceAt(grid, actor.pos.x, actor.pos.z);
-  const wanted: number = settling ? facingOf({ x: dx, z: dz }) : aroundWall(grid, actor.pos, facingOf({ x: dx, z: dz }), Math.min(pace, gap), isWalkable(grid, next.x, next.z));
+  const wanted: number = settling ? facingOf({ x: dx, z: dz }) : aroundWall(grid, actor.pos, facingOf({ x: dx, z: dz }), Math.min(pace * drive, gap), isWalkable(grid, next.x, next.z));
   if (!settling) actor.facing = steerHeading(actor.facing, wanted, dt, steering);
-  const reach: number = pace * (settling ? 1 : alignedSpeed(angleBetween(actor.facing, wanted), steering));
+  const reach: number = pace * Math.min(drive, settling ? 1 : alignedSpeed(angleBetween(actor.facing, wanted), steering));
   const fromX: number = actor.pos.x;
   const fromZ: number = actor.pos.z;
   const facingNext: boolean = Math.cos(angleBetween(actor.facing, facingOf({ x: dx, z: dz }))) >= MOVEMENT.strideCos;
@@ -308,7 +309,7 @@ function yieldTo(grid: NavGrid, budget: Yield, actor: Actor, wanted: number, awa
   moveWithCollision(grid, actor.pos, (-step.x / length) * back, (-step.z / length) * back);
 }
 
-function pushApart(grid: NavGrid, a: Actor, b: Actor, shareA: number, budget: Yield): void {
+function pushApart(grid: NavGrid, a: Actor, b: Actor, shareA: number, budget: Yield, moveBoth: boolean = true): void {
   const aMoves: boolean = movable(a);
   const bMoves: boolean = movable(b);
   if (!aMoves && !bMoves) return;
@@ -321,7 +322,7 @@ function pushApart(grid: NavGrid, a: Actor, b: Actor, shareA: number, budget: Yi
   const nz: number = gap > MOVEMENT.arrive ? dz / gap : 0;
   const share: number = !bMoves ? 1 : !aMoves ? 0 : shareA;
   if (share > 0) yieldTo(grid, budget, a, overlap * share, -nx, -nz);
-  if (share < 1) yieldTo(grid, budget, b, overlap * (1 - share), nx, nz);
+  if (moveBoth && share < 1) yieldTo(grid, budget, b, overlap * (1 - share), nx, nz);
 }
 
 function apart(a: Actor, b: Actor): boolean {
@@ -370,6 +371,21 @@ export function separateActors(world: World, dt: number, strides: Strides): void
         const b: PlayerState | undefined = heroes[second];
         if (b !== undefined && !apart(a, b)) pushApart(world.grid, a, b, MOVEMENT.heroPairShare, budget);
       }
+    }
+  }
+}
+
+export function predictContacts(world: World, hero: PlayerState, dt: number): void {
+  if (hero.motion !== 'stride' || passesThrough(hero)) return;
+  const budget: Yield = { dt, strides: new Map([[hero, hero.walked]]), left: new Map() };
+  for (let pass: number = 0; pass < MOVEMENT.separationPasses; pass += 1) {
+    for (const enemy of world.monsters) {
+      if (!enemy.alive || apart(hero, enemy) || (enemy.def.boss === null && enemy.motion === 'lunge') || passesThrough(enemy)) continue;
+      pushApart(world.grid, hero, enemy, heroShare(enemy), budget, false);
+    }
+    for (const other of world.heroes) {
+      if (other.id === hero.id || !other.alive || apart(hero, other) || passesThrough(other)) continue;
+      pushApart(world.grid, hero, other, MOVEMENT.heroPairShare, budget, false);
     }
   }
 }

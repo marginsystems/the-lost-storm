@@ -1,10 +1,13 @@
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
+import { heldIn, holdHero } from '../world/bubble.ts';
+import { keepOutOfWards } from '../world/wards.ts';
+import { holdBehindWalls } from '../world/walls.ts';
 import type { Command } from '../world/command-types.ts';
 import { startMove, stepWalk } from '../world/hero-walk.ts';
 import { glide, glidesWith } from '../world/momentum.ts';
 import { tailwindPace } from '../world/tailwind.ts';
-import { beingKnocked } from '../world/movement.ts';
+import { beingKnocked, predictContacts, settleGaits } from '../world/movement.ts';
 import type { Intent, Motion, PlayerState, World } from '../world/types.ts';
 
 export const PREDICT = {
@@ -27,6 +30,7 @@ export interface Footing {
   readonly repathTimer: number;
   readonly moving: boolean;
   readonly motion: Motion;
+  readonly gait: number;
   readonly walked: Vec2;
 }
 
@@ -72,6 +76,7 @@ export function footingOf(hero: PlayerState): Footing {
     repathTimer: hero.repathTimer,
     moving: hero.moving,
     motion: hero.motion,
+    gait: hero.gait,
     walked: { x: hero.walked.x, z: hero.walked.z },
   };
 }
@@ -84,6 +89,7 @@ export function putFooting(hero: PlayerState, footing: Footing): void {
   hero.repathTimer = footing.repathTimer;
   hero.moving = footing.moving;
   hero.motion = footing.motion;
+  hero.gait = footing.gait;
   hero.walked = { x: footing.walked.x, z: footing.walked.z };
 }
 
@@ -137,13 +143,21 @@ function advance(world: World, hero: PlayerState, ms: number): void {
   let left: number = ms;
   while (left > 1e-6) {
     const dt: number = Math.min(PREDICT.stepMs, left) / 1000;
-    const startX: number = hero.pos.x;
-    const startZ: number = hero.pos.z;
+    const from: Vec2 = { ...hero.pos };
     hero.moving = false;
     hero.motion = 'still';
     hero.repathTimer -= dt;
     if (hero.intent.type === 'move' && hero.path.length === 0) hero.intent = { type: 'idle' };
-    hero.walked = stepWalk(world, hero, dt) ? { x: hero.pos.x - startX, z: hero.pos.z - startZ } : { x: 0, z: 0 };
+    hero.walked = stepWalk(world, hero, dt) ? { x: hero.pos.x - from.x, z: hero.pos.z - from.z } : { x: 0, z: 0 };
+    predictContacts(world, hero, dt);
+    if (world.wards.length > 0 || world.areas.length > 0) {
+      const body: PlayerState = { ...hero, knock: { x: 0, z: 0 } };
+      const scene: World = { ...world, player: body, heroes: [body], monsters: [] };
+      keepOutOfWards(scene);
+      holdBehindWalls(scene, new Map([[body, from]]));
+    }
+    holdHero(world, from, heldIn(world, from));
+    settleGaits(new Map([[hero, from]]), dt);
     left -= dt * 1000;
   }
 }

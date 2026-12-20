@@ -19,5 +19,6 @@ export function bodyJoints(root: Object3D, parts: RigDef['bodyParts']): BodyJoin
   const above: Object3D | null = head?.parent ?? null;
   const neck: Object3D | undefined = above === null || spine.includes(above) ? undefined : above;
   const chest: Object3D[] = spine.slice(-CHEST_JOINTS);
-  return { head, neck, chest, upperChest: chest.at(-1), hips: spine[0]?.parent ?? null };
+  const upperChest: Object3D | undefined = chest.at(-1) ?? spineBelow(head ?? null, parts['chest'] ?? []).at(-1);
+  return { head, neck, chest, upperChest, hips: spine[0]?.parent ?? null };
 }

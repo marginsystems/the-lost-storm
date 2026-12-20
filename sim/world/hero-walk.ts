@@ -1,6 +1,6 @@
 import { distance } from '../math.ts';
 import type { Vec2 } from '../math.ts';
-import { isWalkable, lineWalkable } from '../nav/grid.ts';
+import { isWalkable, lineWalkable, paceAt } from '../nav/grid.ts';
 import { directPath, nearFace } from '../nav/path.ts';
 import { walkPath } from './chase.ts';
 import type { Steering, SteerStep } from './movement.ts';
@@ -15,6 +15,10 @@ export const HERO_WALK = {
   faceTurn: 0.35,
   resumeDistance: 1.4,
   repathInterval: 0.2,
+  firstStride: 0.47,
+  launchTime: 0.15,
+  brakeTime: 0.18,
+  plantSpeed: 0.18,
   stuckStep: 1e-4,
 } as const;
 
@@ -82,6 +86,8 @@ export function startMove(world: World, player: PlayerState, dest: Vec2, held: b
   const deadZone: number = pressing ? HERO_WALK.faceDeadZone : HERO_WALK.moveDeadZone;
   const tooClose: boolean = reach < deadZone || (held && !pressing && standing && reach < HERO_WALK.resumeDistance);
   if (tooClose) {
+    const prior: Vec2 | undefined = player.path[0];
+    if (held && !pressing && player.intent.type === 'move' && player.path.length === 1 && prior !== undefined && distance(prior, goal) <= HERO_WALK.faceDeadZone) return;
     if (pressing) faceToward(player, { x: dest.x - player.pos.x, z: dest.z - player.pos.z }, HERO_WALK.faceTurn);
     if (!held || reach < deadZone) {
       player.intent = { type: 'idle' };
@@ -94,9 +100,22 @@ export function startMove(world: World, player: PlayerState, dest: Vec2, held: b
   if (!held && !around) player.repathTimer = HERO_WALK.repathInterval;
 }
 
+function driveLimit(world: World, player: PlayerState, speed: number, dt: number): number {
+  const goal: Vec2 | undefined = player.path[0];
+  if (player.intent.type !== 'move' || goal === undefined) return 1;
+  const cruise: number = speed * paceAt(world.grid, player.pos.x, player.pos.z);
+  if (cruise <= 0) return 0;
+  const gain: number = (1 - HERO_WALK.firstStride) * dt / HERO_WALK.launchTime;
+  const drive: number = Math.min(1, Math.max(HERO_WALK.firstStride, player.gait / cruise) + gain);
+  if (player.path.length > 1) return drive;
+  const brake: number = Math.sqrt(2 * distance(player.pos, goal) / (cruise * HERO_WALK.brakeTime));
+  return Math.min(drive, Math.max(HERO_WALK.plantSpeed, brake));
+}
+
 export function stepWalk(world: World, player: PlayerState, dt: number): boolean {
   if (beingKnocked(player) || player.root > 0 || player.tempo <= 0 || player.path.length === 0) return false;
-  const step: SteerStep = steerAlong(world.grid, player, player.path, player.stats.moveSpeed * tailwindPace(world, player) * player.tempo * dt, dt, heroSteering(world));
+  const speed: number = player.stats.moveSpeed * tailwindPace(world, player) * player.tempo;
+  const step: SteerStep = steerAlong(world.grid, player, player.path, speed * dt, dt, heroSteering(world), (): number => driveLimit(world, player, speed, dt));
   const stuck: boolean = step.tried > HERO_WALK.stuckStep && step.moved <= HERO_WALK.stuckStep;
   player.moving = !stuck && (player.path.length > 0 || step.moved > HERO_WALK.stuckStep);
   if (stuck) {
