@@ -39,6 +39,9 @@ export const ACTOR = {
   turnRate: 22,
   spinFade: 0.12,
   spinPose: 0.5,
+  pushOffFade: 0.08,
+  plantFade: 0.16,
+  plantRate: 0.23,
   locomotionFade: 0.14,
   actionFade: 0.05,
   actionTail: 0.22,
@@ -107,6 +110,16 @@ export function actorPaceTarget(dead: boolean, held: boolean, tempo: number): nu
 
 export function idleClipRate(rig: RigInstance, stand: AnimationClip | null): number {
   return stand === null ? rig.def.idleRate : 1;
+}
+
+function gaitTransition(rig: RigInstance, previous: AnimationAction, played: AnimationClip | null, choice: GaitChoice | null, weighted: boolean): number {
+  if (!weighted) return ACTOR.locomotionFade;
+  if (choice === null && previous.getClip() === played) {
+    previous.timeScale = Math.min(previous.timeScale, ACTOR.plantRate);
+    return ACTOR.plantFade;
+  }
+  if (choice !== null && previous.getClip() === idleClip(rig)) return ACTOR.pushOffFade;
+  return ACTOR.locomotionFade;
 }
 
 export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG): ActorView {
@@ -190,10 +203,10 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     oneShot = Math.max(oneShot, actor.knockTime);
   };
 
-  const locomote = (actor: ActorPose): void => {
+  const locomote = (actor: ActorPose, weighted: boolean): void => {
     const choice: GaitChoice | null = chooseGait(rig.clips.gaits, scale, actor.gait, gaitIndex);
     const gait: GaitClip | undefined = choice === null ? undefined : rig.clips.gaits[choice.index];
-    const fade: number = recovering ? ACTOR.recoverFade : ACTOR.locomotionFade;
+    const fade: number = recovering ? ACTOR.recoverFade : gaitTransition(rig, clips.current(), playedGait, choice, weighted);
     recovering = false;
     acting = null;
     if (choice === null || gait === undefined) {
@@ -275,7 +288,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         turnX = -knocked.lean + lean.pitch(turnY);
         turnZ = lean.roll(turnY);
         lastKind = kind;
-        if (oneShot <= 0 && flinchLeft <= 0) locomote(actor);
+        if (oneShot <= 0 && flinchLeft <= 0) locomote(actor, options.runningLean === true);
       }
       const sink: number = options.sink ?? 0;
       rig.root.position.y -= sink;
@@ -302,7 +315,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         && !actor.busy && !actor.held && actor.flightTime === undefined && oneShot <= 0 && flinchLeft <= 0 && (actor.motion === 'stride' || actor.motion === 'still');
       const running: boolean = canLean && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;
       if (running && runningLean === undefined && upperChest !== undefined) runningLean = createRunningLean(upperChest);
-      runningLean?.apply(canLean, running, beforeYaw, yaw, dt);
+      runningLean?.apply(canLean, actor.gait, beforeYaw, yaw, dt, actor.stoppingIn);
       if (centring && hips !== null) {
         rig.root.updateMatrixWorld(true);
         (pivot ?? hips).getWorldPosition(hipsAt);

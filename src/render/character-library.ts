@@ -1,3 +1,4 @@
+import { weightJog } from './weight-jog.ts';
 import { finishOf, type ArmourFinish } from './armour-finish.ts';
 import type { AnimationClip, Object3D, SkinnedMesh } from 'three';
 import { BufferGeometry, FileLoader, LoaderUtils, Material, Mesh, MeshStandardMaterial, PropertyBinding } from 'three';
@@ -274,7 +275,7 @@ async function buildRig(loader: GLTFLoader, publicDef: RigDef, own: PrivateBodyF
   const ownClips: readonly ClipSource[] = (own?.clips ?? []).map((named: PrivateBodyClip): ClipSource => ({ clip: named.clip, scene: named.scene }));
   const sources: ClipSource[] = [...extras.flatMap((extra: LoadedClipFile): ClipSource[] => extra.animations.map((clip: AnimationClip): ClipSource => ({ clip, scene: extra.scene }))), ...ownClips];
   const fitted: AnimationClip[] = await eachInTurn(sources, gate, (source: ClipSource): AnimationClip => fitClip(source.clip, source.scene, main.scene));
-  const available: AnimationClip[] = [...main.animations, ...fitted];
+  const available: AnimationClip[] = [...main.animations, ...fitted].map((entry: AnimationClip): AnimationClip => weightJog(def, entry));
   const clip = (key: string, wanted: string): AnimationClip => pickClip(def, key, wanted, available);
   const actionSet = (entries: Readonly<Record<string, RigActionClip>>): Map<string, ActionClip> => {
     const actions: Map<string, ActionClip> = new Map<string, ActionClip>();

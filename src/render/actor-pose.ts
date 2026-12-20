@@ -1,6 +1,6 @@
 import type { AnimationClip, Box3, Color } from 'three';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
-import { facingOf } from '../../sim/math.ts';
+import { distance, facingOf } from '../../sim/math.ts';
 import type { Actor, Motion } from '../../sim/world/types.ts';
 import { isTimeHeld, knockTime } from '../../sim/world/movement.ts';
 import type { RigInstance } from './character-loader.ts';
@@ -8,6 +8,7 @@ import type { SpinPose } from './spin-view.ts';
 import type { WakePose } from './wake-pose.ts';
 
 export interface ActorPose {
+  readonly stoppingIn?: number;
   readonly flightTime?: number;
   readonly pos: ReadonlyVec2;
   readonly facing: number;
@@ -22,9 +23,11 @@ export interface ActorPose {
 }
 
 export function poseOf(actor: Actor, beat: number | null): ActorPose {
+  const goal: ReadonlyVec2 | undefined = actor.kind === 'player' && actor.intent.type === 'move' && actor.path.length === 1 ? actor.path[0] : undefined;
   const press = actor.action?.skill.press;
   const stride: ReadonlyVec2 | null = actor.kind === 'player' && actor.motion === 'stride' && press?.type === 'channel' && press.strafe === true ? actor.walked : null;
   return {
+    ...(goal !== undefined && actor.gait > 0 ? { stoppingIn: distance(actor.pos, goal) / actor.gait } : {}),
     ...(press?.type === 'travel' && actor.alive && actor.action?.skill.vfx.style === 'firebird' ? { flightTime: actor.action.elapsed } : {}),
     pos: actor.pos,
     facing: stride === null || (stride.x === 0 && stride.z === 0) ? actor.facing : facingOf(stride),

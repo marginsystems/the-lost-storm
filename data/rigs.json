@@ -181,8 +181,8 @@
       },
       {
         "clip": "Jog_Fwd_Loop",
-        "groundSpeed": 7.08,
-        "stride": 3.304
+        "groundSpeed": 6,
+        "stride": 2.8
       }
     ],
     "clips": {
@@ -952,8 +952,8 @@
       },
       {
         "clip": "Jog_Fwd_Loop",
-        "groundSpeed": 7.08,
-        "stride": 3.304
+        "groundSpeed": 6,
+        "stride": 2.8
       }
     ],
     "clips": {
@@ -1407,8 +1407,8 @@
       },
       {
         "clip": "Jog_Fwd_Loop",
-        "groundSpeed": 7.08,
-        "stride": 3.304
+        "groundSpeed": 6,
+        "stride": 2.8
       }
     ],
     "clips": {
