@@ -1,3 +1,4 @@
+import { hasStaggerBar } from '../../sim/world/stun.ts';
 import type { MonsterModDef } from '../../sim/content/combat-types.ts';
 import type { Content, MonsterDef, SkillDef } from '../../sim/content/types.ts';
 import { momentOfEcho } from '../../sim/world/moments.ts';
@@ -53,10 +54,10 @@ function poiseLine(what: Poise, share: number): MonsterLine | null {
   return null;
 }
 
-function defences(def: MonsterDef): MonsterLine[] {
+function defences(def: MonsterDef, metered: boolean): MonsterLine[] {
   const lines: MonsterLine[] = [];
   const knock: MonsterLine | null = poiseLine('knockback', def.boss === null ? def.poise.knockback : def.boss.poise.knockback);
-  const stagger: MonsterLine | null = poiseLine('stagger', def.boss === null ? def.poise.stagger : 0);
+  const stagger: MonsterLine | null = metered ? { kind: 'resist', text: t('Fill the stagger bar to interrupt') } : poiseLine('stagger', def.poise.stagger);
   if (knock !== null) lines.push(knock);
   if (stagger !== null) lines.push(stagger);
   if (def.guard !== null) {
@@ -125,7 +126,7 @@ export function rankPlate(content: Content, def: MonsterDef): RankPlate {
 }
 
 export function monsterLines(world: World, monster: MonsterState): MonsterLine[] {
-  return [...stateLines(stateTexts(world, monster)), ...modLines(world.content, monster.def), ...abilities(world.content, monster.def), ...defences(monster.def)];
+  return [...stateLines(stateTexts(world, monster)), ...modLines(world.content, monster.def), ...abilities(world.content, monster.def), ...defences(monster.def, hasStaggerBar(world, monster))];
 }
 
 export interface MonsterInfo {
@@ -145,7 +146,7 @@ function sameTexts(a: readonly string[], b: readonly string[]): boolean {
 export function monsterInfo(before: MonsterInfo | null, world: World, monster: MonsterState): MonsterInfo {
   const states: string[] = stateTexts(world, monster);
   if (before !== null && before.content === world.content && before.def === monster.def && sameTexts(before.states, states)) return before;
-  const lines: MonsterLine[] = [...stateLines(states), ...modLines(world.content, monster.def), ...abilities(world.content, monster.def), ...defences(monster.def)];
+  const lines: MonsterLine[] = [...stateLines(states), ...modLines(world.content, monster.def), ...abilities(world.content, monster.def), ...defences(monster.def, hasStaggerBar(world, monster))];
   const parts: string[] = monsterSummaryParts(lines);
   return { content: world.content, def: monster.def, states, lines, key: JSON.stringify(lines), parts, said: parts.join(' · ') };
 }

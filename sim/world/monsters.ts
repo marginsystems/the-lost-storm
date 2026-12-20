@@ -473,7 +473,7 @@ function walkHome(world: World, monster: MonsterState, dt: number): void {
   approach(world, monster, monster.home, dt);
 }
 
-export function stepMonster(world: World, monster: MonsterState, dt: number): void {
+export function stepMonster(world: World, monster: MonsterState, dt: number, controlDt: number = dt): void {
   monster.motion = 'still';
   stepKnock(routedGrid(world.grid), monster, dt);
   monster.moving = false;
@@ -482,8 +482,8 @@ export function stepMonster(world: World, monster: MonsterState, dt: number): vo
     return;
   }
   unstrand(world, monster, dt);
-  stepTimers(monster, dt);
-  stepRecovery(world, monster, dt);
+  stepTimers(monster, dt, controlDt);
+  stepRecovery(world, monster, controlDt);
   monster.calm += dt;
   if (monster.def.regen > 0 && monster.calm >= MONSTERS.mendAfter) monster.life = Math.min(monster.maxLife, monster.life + monster.maxLife * monster.def.regen * dt);
   if (monster.spawnTime > 0) {
@@ -492,7 +492,7 @@ export function stepMonster(world: World, monster: MonsterState, dt: number): vo
     return;
   }
   if (monster.def.behaviour.type === 'fixed') {
-    stepClock(world, monster, dt);
+    if (monster.tempo > 0) stepClock(world, monster, dt * monster.tempo);
     return;
   }
   if (heldInUnison(world, monster)) {

@@ -69,16 +69,16 @@ export function faceToward(actor: ActorState, direction: Vec2, maxStep: number):
   actor.facing = turnToward(actor.facing, facingOf(direction), maxStep);
 }
 
-export function stepTimers(actor: ActorState, dt: number): void {
+export function stepTimers(actor: ActorState, dt: number, controlDt: number = dt): void {
   for (const key in actor.cooldowns) {
     const left: number = (actor.cooldowns[key] ?? 0) - dt;
     actor.cooldowns[key] = Math.max(0, left);
   }
-  actor.stagger = Math.max(0, actor.stagger - dt);
+  actor.stagger = Math.max(0, actor.stagger - controlDt);
   actor.root = Math.max(0, actor.root - dt);
   actor.rootGrace = Math.max(0, actor.rootGrace - dt);
   actor.knockGrace = Math.max(0, actor.knockGrace - dt);
-  actor.tempoTime = Math.max(0, actor.tempoTime - dt);
+  actor.tempoTime = Math.max(0, actor.tempoTime - (actor.tempo === 0 ? controlDt : dt));
   if (actor.tempoTime <= 0) actor.tempo = 1;
   if (actor.brand !== null) {
     actor.brand.timeLeft -= dt;

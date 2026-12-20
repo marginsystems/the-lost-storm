@@ -1,3 +1,4 @@
+import { hasStaggerBar, stunMonster } from './stun.ts';
 import type { SkillDef } from '../content/types.ts';
 import type { ReadonlyVec2, Vec2 } from '../math.ts';
 import { directionOf, normalize } from '../math.ts';
@@ -63,10 +64,13 @@ function inside(world: World, hazard: HazardState): Actor[] {
   return targetsWhere(world, { sourceId: hazard.ownerId, faction: hazard.faction, from: hazard.from }, (target: Actor): boolean => Math.hypot(target.pos.x - hazard.pos.x, target.pos.z - hazard.pos.z) <= hazard.radius + target.radius && sameFloor(world, hazard.pos, target.pos));
 }
 
-function slowInside(world: World, hazard: HazardState): void {
+function slowInside(world: World, hazard: HazardState, dt: number): void {
   const delivery = hazard.skill.delivery;
   if (delivery.type !== 'field') return;
-  for (const target of inside(world, hazard)) setTempo(target, 1 - delivery.slow, HAZARDS.fieldGrip);
+  for (const target of inside(world, hazard)) {
+    if (target.kind === 'monster' && delivery.slow === 1) stunMonster(world, target, hasStaggerBar(world, target) ? dt : HAZARDS.fieldGrip);
+    else setTempo(target, 1 - delivery.slow, HAZARDS.fieldGrip);
+  }
 }
 
 function burst(world: World, hazard: HazardState): void {
@@ -98,7 +102,7 @@ export function stepHazards(world: World, dt: number): void {
   const due: HazardState[] = [];
   world.hazards = world.hazards.filter((hazard: HazardState): boolean => {
     hazard.timeLeft -= dt * timeScaleAt(world, hazard.team, hazard.pos, hazard.radius);
-    slowInside(world, hazard);
+    slowInside(world, hazard, dt);
     if (hazard.timeLeft > 0) return true;
     due.push(hazard);
     return false;

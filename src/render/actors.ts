@@ -421,7 +421,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             if (view === null) break;
             const isPlayer: boolean = hero !== null;
             const pushed: HeroPush | null = hero !== null && !event.burn && !event.shoveGraced && !event.killed && hero.action === null ? pushOnHero(hero, event.skill.knockback, event.direction) : null;
-            const stagger: boolean = hero !== null ? hero.action === null && (!hero.moving || (pushed !== null && pushed.reaction !== 'none')) : event.skill.stagger > 0;
+            const stagger: boolean = hero !== null ? hero.action === null && (!hero.moving || (pushed !== null && pushed.reaction !== 'none')) : event.staggered === true;
             const struck: HeroPush | null = stagger ? pushed : null;
             const reeled: boolean = struck?.reaction === 'reel' && struck.side !== null && (view.startAction(reelAnimation(struck.side), 0, ACTORS.reelTime) || view.startAction(HERO_PUSH.reelAnimation, 0, ACTORS.reelTime));
             if (event.burn) view.hit(HIT_BURN, ACTORS.burnFlash, false);

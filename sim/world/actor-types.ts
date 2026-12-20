@@ -234,6 +234,8 @@ export interface LeechState {
 }
 
 export interface RecoveryState {
+  buildup: number;
+  resistance: number;
   guard: number;
   strain: number;
   unbroken: number;

@@ -57,12 +57,12 @@ void test('an ambusher says it waits, then springs', (): void => {
   assert.ok(texts(monsterLines(world, monster), 'state').includes('Waits for you to come close, then springs'));
 });
 
-void test('a boss names every phase skill once, takes no stagger and is marked as a boss', (): void => {
+void test('a boss names every phase skill once, explains stagger and is marked as a boss', (): void => {
   const { world, monster } = spawn('unfinished_colossus');
   const lines: MonsterLine[] = monsterLines(world, monster);
   const phases: string[] = [...new Set<string>([monster.def.skill, ...(monster.def.boss?.phases.flatMap((phase): string[] => phase.skills.map((entry): string => entry.skill)) ?? [])])];
   assert.deepEqual(texts(lines, 'ability'), phases.map((id: string): string => must(content.skills.get(id), id).name));
-  assert.ok(texts(lines, 'resist').includes('Immune to stagger'));
+  assert.ok(texts(lines, 'resist').includes('Fill the stagger bar to interrupt'));
   assert.ok(texts(lines, 'state').includes('Boss'));
 });
 

@@ -1,3 +1,4 @@
+import { stunned } from '../../sim/world/stun.ts';
 import { createReadout } from './monster-readout.ts';
 import type { BossAffinity, BossDef, SkillElement } from '../../sim/content/types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
@@ -36,8 +37,17 @@ export function affinityLine(affinity: BossAffinity): string {
 }
 
 function fighting(world: World): MonsterState | null {
-  const picked: Target | null = pickTarget(world.monsters, null, null, 0);
+  const picked: Target | null = pickTarget(world.monsters, null, null, 0, world.runTrial?.wardenId);
   return picked !== null && picked.kind === 'boss' ? picked.monster : null;
+}
+
+export function staggerGauge(world: World, monster: MonsterState): { broken: boolean; resistant: boolean; caption: string; percent: number } {
+  const broken = stunned(monster);
+  const protectedNow = !broken && monster.recovery.stunned > 0;
+  const resistant = !broken && monster.recovery.resistance > 0;
+  const caption = broken ? t('Staggered') : protectedNow ? t('Recovering') : resistant ? t('Resistant') : t('Stagger');
+  const percent = Math.round(100 * clamp01(broken ? monster.tempoTime / world.content.world.recovery.breakDuration : monster.recovery.buildup));
+  return { broken, resistant, caption, percent };
 }
 
 export function createBossBar(root: HTMLElement): BossBar {
@@ -46,6 +56,13 @@ export function createBossBar(root: HTMLElement): BossBar {
   const chip: HTMLDivElement = el('div', 'boss-chip', track);
   const fill: HTMLDivElement = el('div', 'boss-fill', track);
   const marks: HTMLDivElement = el('div', 'boss-marks', track);
+  const meter = el('div', 'boss-stagger', element);
+  const label = el('span', 'stagger-label', meter);
+  const rail = el('div', 'stagger-rail', meter);
+  const charge = el('div', 'stagger-charge', rail);
+  rail.setAttribute('role', 'meter');
+  rail.setAttribute('aria-valuemax', '100');
+  let lastCharge: number = -1;
   const pieces: BossPieces = createBossPieces(element);
   const readout = createReadout(element);
   const title = el('div', 'boss-title', readout.details);
@@ -54,13 +71,13 @@ export function createBossBar(root: HTMLElement): BossBar {
   let shownRatio: number = -1;
   let visible: boolean = false;
 
-  const describe = (monster: MonsterState, boss: BossDef): void => {
-    const shown: string | null = plateTitle(monster.def.name, boss.title);
+  const describe = (monster: MonsterState, boss: BossDef | null): void => {
+    const shown: string | null = plateTitle(monster.def.name, boss?.title ?? '');
     if (shown !== null) setText(title, shown, false);
     setClass(title, 'absent', shown === null);
-    setText(affinity, affinityLine(boss.affinity), false);
+    setText(affinity, boss === null ? '' : affinityLine(boss.affinity), false);
     marks.replaceChildren();
-    for (const phase of boss.phases.slice(1)) {
+    for (const phase of boss?.phases.slice(1) ?? []) {
       const mark: HTMLElement = el('i', 'boss-mark', marks);
       mark.style.left = `${(phase.below * 100).toFixed(1)}%`;
     }
@@ -71,14 +88,14 @@ export function createBossBar(root: HTMLElement): BossBar {
     update(world: World): void {
       const monster: MonsterState | null = fighting(world);
       const boss: BossDef | null = monster?.def.boss ?? null;
-      const show: boolean = monster !== null && boss !== null;
+      const show: boolean = monster !== null;
       readout.update(world, show ? monster : null);
       pieces.update(world, show ? monster : null);
       if (show !== visible) {
         visible = show;
         element.classList.toggle('visible', show);
       }
-      if (monster === null || boss === null) {
+      if (monster === null) {
         if (shownId !== null && shownRatio !== 0) {
           shownRatio = 0;
           fill.style.transform = 'scaleX(0)';
@@ -91,6 +108,18 @@ export function createBossBar(root: HTMLElement): BossBar {
         shownId = monster.id;
         shownRatio = -1;
         describe(monster, boss);
+      }
+      const { broken, resistant, caption, percent } = staggerGauge(world, monster);
+      if (label.textContent !== caption) {
+        setText(label, caption, false);
+        rail.setAttribute('aria-label', caption);
+      }
+      setClass(meter, 'broken', broken);
+      setClass(meter, 'resistant', resistant);
+      if (percent !== lastCharge) {
+        lastCharge = percent;
+        rail.setAttribute('aria-valuenow', String(percent));
+        charge.style.transform = `scaleX(${percent / 100})`;
       }
       const ratio: number = Math.round(clamp01(monster.life / monster.maxLife) / BOSS_BAR.step) * BOSS_BAR.step;
       if (ratio === shownRatio) return;

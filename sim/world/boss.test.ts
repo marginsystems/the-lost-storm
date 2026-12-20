@@ -176,7 +176,7 @@ void test('crossing a threshold fires the phase event once and the phase barks f
   assert.equal(ofType(again, 'bark').length, 0);
 });
 
-void test('a boss is not staggered, keeps its feet through its wind-up, and takes none of the knockback once it stands idle', (): void => {
+void test('a boss builds stagger without flinching, keeps its feet through its wind-up, and takes none of the knockback once it stands idle', (): void => {
   const world: World = sturdy(armed(worldIn(room('unfinished_colossus'), ROOM, 8)));
   const boss: MonsterState = bossOf(world);
   const cleave = must(world.content.skills.get('cleave'), 'cleave');
@@ -188,6 +188,7 @@ void test('a boss is not staggered, keeps its feet through its wind-up, and take
   world.events = [];
   applyHit(world, offenceOf(world.player), boss, cleave, { x: 0, z: -1 });
   assert.equal(boss.stagger, 0);
+  assert.ok(boss.recovery.buildup > 0 && boss.recovery.buildup < 1);
   assert.equal(boss.action.phase, 'windup');
   assert.equal(ofType(world.events, 'skill_interrupt').length, 0);
   assert.deepEqual(boss.knock, { x: 0, z: 0 });

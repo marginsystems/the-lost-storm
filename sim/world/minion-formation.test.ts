@@ -1,4 +1,3 @@
-import { stunMonster } from './stun.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cast, dummy, offset, run, shapeArena, shapeSkill, SHAPE_DT } from '../../test/shape-support.ts';
@@ -68,7 +67,7 @@ void test('chained blinks abort stale windups, preserve cooldown and lifetime an
 void test('a crowded attack separates even exact overlaps and switches to an enemy at the hero', (): void => {
   const world: World = squad();
   const old = dummy(world, offset(6, 0));
-  stunMonster(world, old, 5);
+  old.root = 5;
   for (const fighter of world.minions) fighter.pos = offset(5, 0);
   run(world, 1);
   checkSpace(world);

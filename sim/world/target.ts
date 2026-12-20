@@ -24,14 +24,14 @@ export interface Candidate {
   readonly def: { readonly boss: unknown };
 }
 
-export function pickTarget<T extends Candidate>(monsters: readonly T[], hoveredId: number | null, recent: RecentHit | null, grace: number): { readonly monster: T; readonly kind: TargetKind } | null {
-  const boss: T | undefined = monsters.find((monster: T): boolean => monster.def.boss !== null && monster.alive && monster.aggro);
+export function pickTarget<T extends Candidate>(monsters: readonly T[], hoveredId: number | null, recent: RecentHit | null, grace: number, wardenId: number | null = null): { readonly monster: T; readonly kind: TargetKind } | null {
+  const boss: T | undefined = monsters.find((monster: T): boolean => (monster.def.boss !== null || monster.id === wardenId) && monster.alive && monster.aggro);
   if (boss !== undefined) return { monster: boss, kind: 'boss' };
   const hovered: T | undefined = monsters.find((monster: T): boolean => monster.id === hoveredId && monster.alive);
   if (hovered !== undefined) return { monster: hovered, kind: 'monster' };
   if (recent === null || recent.age > grace) return null;
   const struck: T | undefined = monsters.find((monster: T): boolean => monster.id === recent.id);
   if (struck === undefined) return null;
-  if (!struck.alive && (struck.def.boss !== null || recent.age > Math.min(grace, TARGETING.fallen))) return null;
+  if (!struck.alive && (struck.def.boss !== null || struck.id === wardenId || recent.age > Math.min(grace, TARGETING.fallen))) return null;
   return { monster: struck, kind: 'monster' };
 }

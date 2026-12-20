@@ -34,7 +34,7 @@ import { flinchTogether } from './unison.ts';
 import { dealtScale } from './weaken.ts';
 import { exposedScale } from './aura.ts';
 import { leechActor, mendActor } from './mend.ts';
-import { leechScale, stunMonster, stunned } from './stun.ts';
+import { hasStaggerBar, leechScale, stunMonster, stunned } from './stun.ts';
 import { holdLine, openScale, rouseKeepers, strike } from './count.ts';
 import type { ActionState, Actor, BrandState, BurnState, GuardOutcome, ItemInstance, MonsterState, Offence, PlayerState, Team, World } from './types.ts';
 import { sameFloor } from './floors.ts';
@@ -238,7 +238,7 @@ export function holdsFirm(target: MonsterState, skill: SkillDef, guard: GuardOut
 
 export function pullOn(world: World, striker: Actor | null, target: Actor, direction: ReadonlyVec2, strength: number): ReadonlyVec2 {
   const full: ReadonlyVec2 = { x: direction.x * strength, z: direction.z * strength };
-  if (sparedPull(world.content.world.recovery, target)) return { x: 0, z: 0 };
+  if ((target.kind === 'monster' && hasStaggerBar(world, target)) || sparedPull(world.content.world.recovery, target)) return { x: 0, z: 0 };
   if (striker === null || target.kind !== 'monster') return full;
   const room: number = Math.max(0, Math.hypot(target.pos.x - striker.pos.x, target.pos.z - striker.pos.z) - striker.radius - target.radius);
   const inward: number = Math.max(0, -(target.knock.x * direction.x + target.knock.z * direction.z));
@@ -255,12 +255,16 @@ function knockBack(target: Actor, push: ReadonlyVec2): boolean {
   return true;
 }
 
-function holdMonster(world: World, target: MonsterState, skill: SkillDef, guard: GuardOutcome, push: ReadonlyVec2, steady: boolean): void {
-  if (recovering(target) || unbroken(target)) return;
+function holdMonster(world: World, target: MonsterState, skill: SkillDef, guard: GuardOutcome, push: ReadonlyVec2, steady: boolean, hard: number): boolean {
+  const protectedNow = recovering(target) || unbroken(target);
+  const firm = holdsFirm(target, skill, guard);
+  const duration = hard > 0 ? stunMonster(world, target, hard) : 0;
+  if (protectedNow) return duration > 0;
   const recovery: RecoveryDef = world.content.world.recovery;
   const scale: number = holdScale(recovery, target);
-  const stagger: number = staggerOf(target, skill, guard) * scale;
-  const staggered: boolean = stagger > 0 && !holdsFirm(target, skill, guard);
+  const light = staggerOf(target, skill, guard) * scale;
+  const stagger = duration > 0 ? Math.min(light, duration) : light;
+  const staggered: boolean = stagger > 0 && !firm;
   if (staggered) {
     target.stagger = Math.max(target.stagger, stagger);
     if (target.action?.phase === 'windup') {
@@ -272,7 +276,8 @@ function holdMonster(world: World, target: MonsterState, skill: SkillDef, guard:
     }
   }
   const pushed: boolean = !steady && knockBack(target, { x: push.x * scale, z: push.z * scale });
-  afterHold(recovery, target, Math.max(staggered ? target.stagger : 0, pushed ? knockTime(target) : 0));
+  if (duration === 0) afterHold(recovery, target, Math.max(staggered ? target.stagger : 0, pushed ? knockTime(target) : 0));
+  return staggered || duration > 0;
 }
 
 function mendSource(world: World, offence: Offence, target: Actor, skill: SkillDef, dealt: number): void {
@@ -321,12 +326,17 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
     target.root = Math.max(target.root, skill.root);
     target.rootGrace = target.root + world.content.player.rootGrace;
   }
-  if (skill.hold > 0 && !steady) setTempo(target, 0, skill.hold);
+  let staggered: boolean = false;
+  if (target.kind === 'player' && skill.hold > 0 && !steady) setTempo(target, 0, skill.hold);
   if (target.kind === 'monster') {
     target.calm = 0;
     provoke(world, target, offence.sourceId, offence.faction ?? PLAYER_SIDE);
-    holdMonster(world, target, skill, guard, push, steady);
-    if (skill.stun > 0 && target.life > 0) stunMonster(world, target, skill.stun);
+    const hard = Math.max(skill.stun, steady ? 0 : skill.hold);
+    if (hasStaggerBar(world, target)) {
+      staggered = stunMonster(world, target, hard, guard === 'blocked' ? 0 : skill.stagger) > 0;
+    } else {
+      staggered = holdMonster(world, target, skill, guard, push, steady, hard);
+    }
     if (guard !== 'open') world.events.push({ type: 'guarded', monsterId: target.id, broken: guard === 'broken', pos: { x: target.pos.x, z: target.pos.z }, direction: { x: direction.x, z: direction.z } });
     if (!target.aggro) {
       target.aggro = true;
@@ -354,6 +364,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
     direction: { x: direction.x, z: direction.z },
     skill,
     burn: false,
+    ...(staggered && !killed ? { staggered: true } : {}),
     shoveGraced,
   });
   if (killed) {

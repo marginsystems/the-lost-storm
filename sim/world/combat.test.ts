@@ -242,7 +242,7 @@ void test('a light hit early in a Haymaker interrupts it, but past its commit po
 
 function rested(monster: MonsterState): void {
   monster.stagger = 0;
-  monster.recovery = { guard: 0, strain: 0, unbroken: 0, stunned: 0 };
+  monster.recovery = { guard: 0, strain: 0, unbroken: 0, stunned: 0, buildup: 0, resistance: 0 };
 }
 
 void test('a brute interrupted as often in a row as its resolve holds its next Haymaker against light hits, and a finished swing starts the count again', (): void => {

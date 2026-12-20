@@ -63,7 +63,7 @@ export function spawnMonster(world: World, def: MonsterDef, packId: number, cent
   const monster: MonsterState = {
     kind: 'monster',
     unison: { seen: false, lookUntil: 0, flinchUntil: 0 },
-    recovery: { guard: 0, strain: 0, unbroken: 0, stunned: 0 },
+    recovery: { guard: 0, strain: 0, unbroken: 0, stunned: 0, buildup: 0, resistance: 0 },
     leech: { at: 0, taken: 0 },
     id: world.nextId,
     def,

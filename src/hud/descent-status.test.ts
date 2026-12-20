@@ -41,7 +41,9 @@ void test('descent bar hides outside a run, fills during the Storm Trial, and sw
   const active = descentBarModel(world);
   assert.equal(active.shown, true);
   assert.equal(active.warden, true);
-  assert.match(active.sub, /^Depth Warden · /);
+  assert.equal(active.sub, 'Depth Warden');
+  warden.aggro = false;
+  assert.match(descentBarModel(world).sub, /^Depth Warden · /);
   assert.ok(Math.abs(active.fraction - 0.5) < 0.01);
 
   assert.match(descentWardenSubtitle(world, 2, 'Ashen Keeper'), /Ashen Keeper · Depth II · Level 62/);

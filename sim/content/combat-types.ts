@@ -39,6 +39,16 @@ export interface MonsterPoise {
 }
 
 export interface RecoveryDef {
+  readonly magicWindow: number;
+  readonly rareWindow: number;
+  readonly stunCap: number;
+  readonly magicCap: number;
+  readonly rareCap: number;
+  readonly breakDuration: number;
+  readonly breakRest: number;
+  readonly resistantGain: number;
+  readonly lightGain: number;
+  readonly maxGain: number;
   readonly window: number;
   readonly perHeld: number;
   readonly fade: number;

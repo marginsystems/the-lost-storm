@@ -55,7 +55,7 @@ function resetMonster(monster: MonsterState): void {
   monster.tempo = 1;
   monster.tempoTime = 0;
   monster.unison = { seen: false, lookUntil: 0, flinchUntil: 0 };
-  monster.recovery = { guard: 0, strain: 0, unbroken: 0, stunned: 0 };
+  monster.recovery = { guard: 0, strain: 0, unbroken: 0, stunned: 0, buildup: 0, resistance: 0 };
 }
 
 export function revive(world: World, player: PlayerState = world.player): void {

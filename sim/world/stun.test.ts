@@ -51,7 +51,7 @@ void test('a stunned monster cannot be stunned again until the stun and its rest
   assert.equal(stunned(monster), true);
 });
 
-void test('rares, magic monsters and bosses take a shortened stun, and a boss keeps its windup', (): void => {
+void test('magic monsters take a shortened stun and a boss builds stagger without losing its windup', (): void => {
   const world: World = arena(3);
   const plain: MonsterState = place(world, 'test_shambler', AT);
   const swift: MonsterState = place(world, 'test_shambler', { x: AT.x + 3, z: AT.z }, ['test_swift']);
@@ -60,7 +60,8 @@ void test('rares, magic monsters and bosses take a shortened stun, and a boss ke
   assert.ok(RECOVERY.stunElite < 1 && RECOVERY.stunBoss < RECOVERY.stunElite);
   assert.ok(Math.abs(stunMonster(world, swift, 1.5) - 1.5 * RECOVERY.stunElite) < 1e-9);
   windingUp(boss);
-  assert.ok(Math.abs(stunMonster(world, boss, 1.5) - 1.5 * RECOVERY.stunBoss) < 1e-9);
+  assert.equal(stunMonster(world, boss, 1.5), 0);
+  assert.equal(boss.recovery.buildup, 1.5 * RECOVERY.stunBoss);
   assert.equal(boss.action?.phase, 'windup');
   assert.equal(leechScale(RECOVERY, plain), 1);
   assert.equal(leechScale(RECOVERY, swift), RECOVERY.leechElite);

@@ -127,3 +127,7 @@ body.touch .descent-track {
 body.touch .hud:has(> .hud-banners > .banner.in) > .hud-descent {
   opacity: 0;
 }
+
+.hud-descent.warden:has(~ .hud-boss.visible) .descent-track {
+  display: none;
+}

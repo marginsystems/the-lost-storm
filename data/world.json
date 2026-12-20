@@ -10,7 +10,17 @@
     {"when": [{"type": "flag", "flag": "first_choice", "is": "took_journal", "not": true}, {"type": "visited", "zone": "hall_of_time"}]}
   ],
   "recovery": {
-    "window": 1,
+    "window": 0.8,
+    "magicWindow": 1.25,
+    "rareWindow": 2.5,
+    "stunCap": 1.2,
+    "magicCap": 1,
+    "rareCap": 0.8,
+    "breakDuration": 3,
+    "breakRest": 12,
+    "resistantGain": 0.25,
+    "lightGain": 0.29,
+    "maxGain": 0.55,
     "perHeld": 3,
     "fade": 0.2,
     "interruptRest": 6,

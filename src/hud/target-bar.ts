@@ -37,7 +37,7 @@ export function createTargetBar(root: HTMLElement): TargetBar {
         track.classList.remove('snap');
       }
       if (recent !== null) recent = { id: recent.id, age: recent.age + dt };
-      const picked: Target | null = pickTarget(world.monsters, readout.held() ? shownId : hoveredId, recent, TARGETING.grace);
+      const picked: Target | null = pickTarget(world.monsters, readout.held() ? shownId : hoveredId, recent, TARGETING.grace, world.runTrial?.wardenId);
       const target: MonsterState | null = picked !== null && picked.kind === 'monster' ? picked.monster : null;
       const show: boolean = target !== null;
       if (show !== visible) {

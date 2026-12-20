@@ -33,11 +33,18 @@ export function readyIn(monster: MonsterState): number {
   return Math.max(0, ...Object.values(monster.cooldowns));
 }
 
+export function controlRank(monster: MonsterState): 'rare' | 'magic' | 'normal' {
+  if (monster.def.rank?.id === 'rare') return 'rare';
+  return monster.def.rank !== null || monster.def.mods.length > 0 ? 'magic' : 'normal';
+}
+
 export function afterHold(recovery: RecoveryDef, monster: MonsterState, held: number): void {
   if (held <= 0) return;
   monster.recovery.strain += held;
-  const shaken: number = held + recovery.window + recovery.perHeld * monster.recovery.strain;
-  monster.recovery.guard = Math.max(monster.recovery.guard, shaken, readyIn(monster) + recovery.window);
+  const rank = controlRank(monster);
+  const window = rank === 'rare' ? recovery.rareWindow : rank === 'magic' ? recovery.magicWindow : recovery.window;
+  const shaken: number = held + window + recovery.perHeld * monster.recovery.strain;
+  monster.recovery.guard = Math.max(monster.recovery.guard, shaken, readyIn(monster) + window);
 }
 
 export function braceThrough(monster: MonsterState, windup: number): void {
@@ -55,6 +62,7 @@ export function afterInterrupt(recovery: RecoveryDef, monster: MonsterState): vo
 export function stepRecovery(world: World, monster: MonsterState, dt: number): void {
   monster.recovery.guard = Math.max(0, monster.recovery.guard - dt);
   monster.recovery.unbroken = Math.max(0, monster.recovery.unbroken - dt);
+  monster.recovery.resistance = Math.max(0, monster.recovery.resistance - dt);
   monster.recovery.stunned = Math.max(0, monster.recovery.stunned - dt);
   monster.recovery.strain = Math.max(0, monster.recovery.strain - world.content.world.recovery.fade * dt);
 }

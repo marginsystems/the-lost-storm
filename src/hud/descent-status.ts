@@ -36,7 +36,7 @@ export function descentBarModel(world: World): DescentBarModel {
       shown: true,
       warden: true,
       heading,
-      sub: powers.length > 0 ? t('Warden · {powers}', { powers: powers.map(powerName).join(' · ') }) : forged(world, active) ? t('{name} · Clocks {live}/{total}', { name, live: livingClocks(world).length, total: trial.clocks?.length ?? 0 }) : t('Depth Warden · {name}', { name }),
+      sub: powers.length > 0 ? t('Warden · {powers}', { powers: powers.map(powerName).join(' · ') }) : forged(world, active) ? t('{name} · Clocks {live}/{total}', { name, live: livingClocks(world).length, total: trial.clocks?.length ?? 0 }) : warden?.aggro === true ? t('Depth Warden') : t('Depth Warden · {name}', { name }),
       fraction,
     };
   }

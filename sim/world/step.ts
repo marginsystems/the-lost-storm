@@ -91,7 +91,7 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   for (const monster of world.monsters) {
     const from: Vec2 = { x: monster.pos.x, z: monster.pos.z };
     starts.set(monster, from);
-    stepMonster(world, monster, dt * timeScaleOf(world, monster));
+    stepMonster(world, monster, dt * timeScaleOf(world, monster), dt);
     strides.set(monster, strideOf(monster, from));
   }
   separateActors(world, dt, strides);

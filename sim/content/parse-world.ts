@@ -622,7 +622,18 @@ function recoveryDef(value: unknown, where: string): RecoveryDef {
     if (scale > 1) throw new ContentError(`${where}.${key}`, 'expected a share from 0 to 1 of the hold a normal monster takes');
     return scale;
   };
-  return { window: positive(source, 'window', where), perHeld: nonNegative(source, 'perHeld', where), fade: positive(source, 'fade', where), interruptRest: nonNegative(source, 'interruptRest', where), elite: share('elite'), boss: share('boss'), stunRest: nonNegative(source, 'stunRest', where), stunElite: share('stunElite'), stunBoss: share('stunBoss'), leechElite: share('leechElite'), leechBoss: share('leechBoss'), leechCap: share('leechCap'), pullSpares: positive(source, 'pullSpares', where) };
+  return {
+    magicWindow: positive(source, 'magicWindow', where),
+    rareWindow: positive(source, 'rareWindow', where),
+    stunCap: positive(source, 'stunCap', where),
+    magicCap: positive(source, 'magicCap', where),
+    rareCap: positive(source, 'rareCap', where),
+    breakDuration: positive(source, 'breakDuration', where),
+    breakRest: positive(source, 'breakRest', where),
+    resistantGain: share('resistantGain'),
+    lightGain: positive(source, 'lightGain', where),
+    maxGain: share('maxGain'),
+    window: positive(source, 'window', where), perHeld: nonNegative(source, 'perHeld', where), fade: positive(source, 'fade', where), interruptRest: nonNegative(source, 'interruptRest', where), elite: share('elite'), boss: share('boss'), stunRest: nonNegative(source, 'stunRest', where), stunElite: share('stunElite'), stunBoss: share('stunBoss'), leechElite: share('leechElite'), leechBoss: share('leechBoss'), leechCap: share('leechCap'), pullSpares: positive(source, 'pullSpares', where) };
 }
 
 function zoneSize(value: unknown, where: string, tiles: readonly string[]): ZoneSize {
