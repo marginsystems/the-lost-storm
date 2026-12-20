@@ -20,6 +20,6 @@ function withoutFade(skill: string): AudioDef {
 }
 
 void test('a skill that calls minions and has no sound when they fade is reported', (): void => {
-  assert.ok(soundProblems(content, withoutFade('call_shades')).includes('call_shades calls shade but has no sound when they fade'));
-  assert.ok(!soundProblems(content, withoutFade('umbra')).some((problem: string): boolean => problem.startsWith('call_shades ')));
+  assert.ok(soundProblems(content, withoutFade('echo_company')).includes('echo_company calls shade but has no sound when they fade'));
+  assert.ok(!soundProblems(content, withoutFade('umbra')).some((problem: string): boolean => problem.startsWith('echo_company ')));
 });

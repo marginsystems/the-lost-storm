@@ -277,7 +277,16 @@ export function bookProblems(content: Content): string[] {
     if (binding.whenLearned === true) need(binding.skill !== null, 'a slot that opens on learning needs a home skill');
     if (binding.skill !== null) need(book.has(binding.skill) || unlocks.includes(binding.skill), `skill bar keeps a home slot for unknown unlock ${binding.skill}`);
   }
-  need(new Set<string>(unlocks).size === unlocks.length, 'two chart places unlock the same skill');
+  const paths: Map<string, Set<string>> = new Map<string, Set<string>>();
+  for (const node of content.skillTree) {
+    if (node.unlock === null) continue;
+    const granting: Set<string> = paths.get(node.unlock) ?? new Set<string>();
+    const delivery = content.skills.get(node.unlock)?.delivery;
+    const shared: boolean = delivery?.type === 'summon' && delivery.companyHome !== undefined;
+    need(granting.size === 0 || (shared && !granting.has(node.path)), 'two chart places unlock the same skill');
+    granting.add(node.path);
+    paths.set(node.unlock, granting);
+  }
   for (const skill of unlocks) {
     need(content.skills.has(skill), `a chart place unlocks unknown skill ${skill}`);
     need(!book.has(skill), `a chart place unlocks ${skill}, which the skill book already grants`);

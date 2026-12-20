@@ -235,12 +235,16 @@ export function adoptLearned(content: Content, learned: unknown, allocated: read
   const taken: string[] = [...allocated];
   let refund: number = 0;
   const list: readonly unknown[] = Array.isArray(learned) ? learned : [];
-  for (const skill of list) {
-    const node: SkillTreeNodeDef | undefined = content.skillTree.find((entry: SkillTreeNodeDef): boolean => entry.unlock !== null && entry.unlock === skill);
-    if (node === undefined || taken.includes(node.id) || saved.includes(node.id)) continue;
-    const near: readonly string[] = placeLinks(content).get(node.id) ?? [];
-    if (!specialtyClosed(content, taken, node) && (isStartingPlace(node) || near.some((id: string): boolean => taken.includes(id)))) taken.push(node.id);
-    else refund += 1;
+  for (const skill of new Set<unknown>(list)) {
+    if (typeof skill !== 'string') continue;
+    const choices: SkillTreeNodeDef[] = content.skillTree.filter((entry: SkillTreeNodeDef): boolean => entry.unlock === skill);
+    if (choices.some((entry: SkillTreeNodeDef): boolean => taken.includes(entry.id) || saved.includes(entry.id))) continue;
+    const node: SkillTreeNodeDef | undefined = choices.find((entry: SkillTreeNodeDef): boolean => !specialtyClosed(content, taken, entry) && (isStartingPlace(entry) || (placeLinks(content).get(entry.id) ?? []).some((id: string): boolean => taken.includes(id))));
+    if (node === undefined) {
+      if (choices.length > 0) refund += 1;
+      continue;
+    }
+    taken.push(node.id);
   }
   return { allocated: taken, refund };
 }

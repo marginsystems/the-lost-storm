@@ -207,7 +207,7 @@ export function refundNode(world: World, nodeId: string): void {
   player.skillPoints += 1;
   player.changes = heldChanges(world.content, player.allocated, player.changes);
   const unlock: string | null = findNode(world.content, nodeId)?.unlock ?? null;
-  if (unlock !== null) forget(world, unlock);
+  if (unlock !== null && !chartSkills(world.content, player.allocated).includes(unlock)) forget(world, unlock);
   refreshPlayer(world);
 }
 

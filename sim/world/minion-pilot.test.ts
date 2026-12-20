@@ -11,7 +11,7 @@ import { callMinions } from './minions.ts';
 import type { World } from './types.ts';
 
 function withShades(count: number): World {
-  const world: World = shapeArena(['call_shades']);
+  const world: World = shapeArena(['echo_company']);
   const skill: SkillDef = must(world.player.skills[0], 'Shadow Call');
   if (skill.delivery.type !== 'summon') throw new Error('Shadow Call calls no shades');
   callMinions(world, offenceOf(world.player), skill, { ...skill.delivery, count }, world.player.pos);

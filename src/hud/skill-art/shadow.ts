@@ -250,17 +250,8 @@ ${shade(32, 39, 1.14, 1)}
 ${dust([{ x: 10, y: 10 }, { x: 53, y: 9 }, { x: 20, y: 47 }, { x: 46, y: 48 }], '#bcfaff')}
 `);
 
-const callShades: string = art('shadow', `
-${shadeLight}
-${shade(13, 34, 0.95, 0.65)}
-${shade(51, 34, 0.95, 0.65)}
-${shade(32, 28, 1.25, 1)}
-${dust([{ x: 8, y: 14 }, { x: 56, y: 12 }, { x: 22, y: 8 }, { x: 44, y: 6 }], '#e8dcff')}
-`);
-
 export const SHADOW_ART: ReadonlyMap<string, string> = new Map<string, string>([
   ['echo_company', company],
-  ['call_shades', callShades],
   ['dodge_roll_slip', shadowStep],
   ['mist_step', mistStep],
   ['umbra', umbra],

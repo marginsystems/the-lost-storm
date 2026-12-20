@@ -14,7 +14,7 @@ const GUARD: number = 0;
 const FIRST_FOE: number = 1;
 
 function called(): World {
-  const world: World = shapeArena(['call_shades']);
+  const world: World = shapeArena(['echo_company']);
   world.player.cooldowns = {};
   world.player.mana = world.player.stats.maxMana;
   world.minionBrain = (): MinionOrder => ({ type: 'hold', facing: null });

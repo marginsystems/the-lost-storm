@@ -80,7 +80,7 @@ void test('other-fx exposes remote entities via shallow fxWorld without mutating
   assert.equal(viewArea.pos.z, start.z + 1);
   assert.ok(seen.some((event: WorldEvent): boolean => event.type === 'area' && event.stage === 'pulse' && event.hits === 0));
 
-  fx.apply('p1', { kind: 'summon', skill: 'call_shades', x: start.x, z: start.z }, world);
+  fx.apply('p1', { kind: 'summon', skill: 'echo_company', x: start.x, z: start.z }, world);
   fx.apply('p1', { kind: 'portal', x: start.x, z: start.z }, world);
   assert.equal(fx.stats().portals, 1);
   assert.ok(bursts.length >= 1);
@@ -111,7 +111,7 @@ void test('remote shades and echoes use the caster rig, slots and lifetimes in t
   const hero: string = world.player.hero === 'woman' ? 'man' : 'woman';
   const owner = fx.syncPose('peer', { x, z, hero, facing: 0, moving: false, speed: 0, action: null, charging: null }, world);
   assert.equal(owner.hero, hero);
-  for (const skill of ['call_shades', 'echo_company']) {
+  for (const skill of ['risen_shade', 'echo_company']) {
     fx.apply('peer', { kind: 'summon', skill, x, z, lifetime: 11.7, slot: 2 }, world);
     const figure = fx.fxWorld(world).minions[0];
     assert.ok(figure !== undefined);

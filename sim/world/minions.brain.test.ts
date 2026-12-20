@@ -7,7 +7,7 @@ import type { World, WorldEvent } from './types.ts';
 const CALL: number = 0;
 
 function called(): World {
-  const world: World = shapeArena(['call_shades']);
+  const world: World = shapeArena(['echo_company']);
   world.player.cooldowns = {};
   world.player.mana = world.player.stats.maxMana;
   cast(world, CALL, offset(4, 0));

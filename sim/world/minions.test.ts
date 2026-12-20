@@ -13,7 +13,7 @@ import type { PlayerState, World, WorldEvent } from './types.ts';
 const CALL: number = 0;
 
 function caller(): World {
-  return shapeArena(['call_shades']);
+  return shapeArena(['echo_company']);
 }
 
 function calling(world: World): SkillDef {
@@ -81,8 +81,11 @@ void test('shades stand for their lifetime, then fade out and leave the world', 
 });
 
 void test('a call past the limit sends the oldest shades back first', (): void => {
-  const world: World = caller();
-  const delivery: SummonDelivery = summonOf(calling(world));
+  const world: World = shapeArena(['risen_shade']);
+  const skill = world.player.skills[0];
+  if (skill?.delivery.type !== 'summon') throw new Error('expected a triggered summon');
+  const delivery = { ...skill.delivery, count: 3 };
+  world.player.skills[0] = { ...skill, delivery };
   call(world);
   const first: ReadonlySet<number> = new Set<number>(world.minions.map((minion: MinionState): number => minion.id));
   run(world, 1);

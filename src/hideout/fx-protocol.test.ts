@@ -14,7 +14,7 @@ void test('hideoutFxFrame rounds coordinates and readHideoutFxFrame parses all t
     { kind: 'projectile', skill: 'storm_bolt', fromX: 10, fromZ: 10, dirX: 1, dirZ: 0, range: 19, speed: 27, echo: true },
     { kind: 'area', skill: 'fire_burst', x: 12, z: 12, dirX: 0, dirZ: 1, reach: 0, duration: 1.3, radiusScale: 1.2 },
     { kind: 'summon', skill: 'echo_company', lifetime: 19.5, slot: 3, x: 10, z: 12 },
-    { kind: 'summon', skill: 'call_shades', x: 10, z: 12 },
+    { kind: 'summon', skill: 'echo_company', x: 10, z: 12 },
     { kind: 'flask', resource: 'life', x: 10, z: 12 },
     { kind: 'level_up', x: 10, z: 12 },
     { kind: 'portal', x: 14, z: 18 },

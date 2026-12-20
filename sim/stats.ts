@@ -118,7 +118,7 @@ function scaledDelivery(delivery: Delivery, scale: DeliveryScale): Delivery {
       scaled = { ...delivery, width: delivery.width * area, range: delivery.range * range };
       break;
     case 'summon':
-      scaled = { ...delivery, count: delivery.count + scale.projectiles, limit: delivery.limit + scale.projectiles, lifetime: delivery.lifetime * duration, spread: delivery.spread * area };
+      scaled = { ...delivery, count: delivery.companyHome === undefined ? delivery.count + scale.projectiles : delivery.count, limit: delivery.limit + scale.projectiles, lifetime: delivery.lifetime * duration, spread: delivery.spread * area };
       break;
   }
   return scaled;

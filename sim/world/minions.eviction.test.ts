@@ -17,7 +17,11 @@ function call(world: World): WorldEvent[] {
 }
 
 void test('the oldest shades go back first even when they have more time left than newer ones', (): void => {
-  const world: World = shapeArena(['call_shades']);
+  const world: World = shapeArena(['risen_shade']);
+  const skill = world.player.skills[0];
+  if (skill?.delivery.type !== 'summon') throw new Error('expected a triggered summon');
+  const delivery = { ...skill.delivery, count: 3 };
+  world.player.skills[0] = { ...skill, delivery };
   call(world);
   const first: ReadonlySet<number> = new Set<number>(world.minions.map((minion: MinionState): number => minion.id));
   for (const minion of world.minions) minion.timeLeft = LONG_LIFE;

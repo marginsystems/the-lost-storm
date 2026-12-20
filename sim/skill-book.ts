@@ -17,7 +17,9 @@ export function startingSkills(content: Content): string[] {
 }
 
 export function chartSkills(content: Content, allocated: readonly string[]): string[] {
-  return content.skillTree.flatMap((node: SkillTreeNodeDef): string[] => (node.unlock !== null && allocated.includes(node.id) ? [node.unlock] : []));
+  const skills: Set<string> = new Set<string>();
+  for (const node of content.skillTree) if (node.unlock !== null && allocated.includes(node.id)) skills.add(node.unlock);
+  return [...skills];
 }
 
 export function everySkill(content: Content): SkillUnlock[] {

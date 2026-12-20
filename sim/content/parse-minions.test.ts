@@ -29,9 +29,9 @@ void test('a summon calls a whole number of minions and keeps at most its limit'
 void test('the shipped minions check out, and a minion with an unknown or summoning attack, or a missing minion, is reported', (): void => {
   assert.deepEqual(minionProblems(ARENA_CONTENT), []);
   assert.ok(minionProblems(withMinion(minion({ ...SHADE, attack: 'nothing' }, 'm'))).includes('minion wisp attacks with unknown skill nothing'));
-  assert.ok(minionProblems(withMinion(minion({ ...SHADE, attack: 'call_shades' }, 'm'))).includes('minion wisp attacks with call_shades, which calls minions itself'));
-  const call: SkillDef = must(ARENA_CONTENT.skills.get('call_shades'), 'call_shades');
-  if (call.delivery.type !== 'summon') throw new Error('call_shades calls no minions');
+  assert.ok(minionProblems(withMinion(minion({ ...SHADE, attack: 'echo_company' }, 'm'))).includes('minion wisp attacks with echo_company, which calls minions itself'));
+  const call: SkillDef = must(ARENA_CONTENT.skills.get('echo_company'), 'echo_company');
+  if (call.delivery.type !== 'summon') throw new Error('echo_company calls no minions');
   const lost: SkillDef = { ...call, id: 'lost_call', delivery: { ...call.delivery, minion: 'nobody' } };
   const content: Content = { ...ARENA_CONTENT, skills: new Map<string, SkillDef>([...ARENA_CONTENT.skills, [lost.id, lost]]) };
   assert.ok(minionProblems(content).includes('skill lost_call calls unknown minion nobody'));

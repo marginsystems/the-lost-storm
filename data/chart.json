@@ -182,7 +182,6 @@
         "mist_step",
         "dodge_roll_slip",
         "echo_company",
-        "call_shades",
         "risen_shade",
         "shade_strike"
       ]
@@ -228,6 +227,6 @@
   ],
   "retired": {
     "places": {"blade_still_water": "blade_millrace", "skirmisher_5": "wind_restless_mist"},
-    "skills": {"still_water": "millrace", "forkline": "static_field", "fire_slam": "inferno", "firewall": "inferno"}
+    "skills": {"call_shades": "echo_company", "still_water": "millrace", "forkline": "static_field", "fire_slam": "inferno", "firewall": "inferno"}
   }
 }

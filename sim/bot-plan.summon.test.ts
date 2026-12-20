@@ -9,11 +9,11 @@ import type { Command, MonsterState, World } from './world/types.ts';
 
 const content: Content = loadContent();
 
-const PLAN: BotPlan = { name: 'test', flaskAt: 0.5, manaFlaskAt: null, rolls: true, loot: true, lineSeconds: 0, readSeconds: 0, paths: ['wind'], skills: ['call_shades'], route: [], weights: STAND_WEIGHTS, focus: null, style: 'stand', keepGap: 0, weapons: 'any', avoid: [] };
+const PLAN: BotPlan = { name: 'test', flaskAt: 0.5, manaFlaskAt: null, rolls: true, loot: true, lineSeconds: 0, readSeconds: 0, paths: ['wind'], skills: ['echo_company'], route: [], weights: STAND_WEIGHTS, focus: null, style: 'stand', keepGap: 0, weapons: 'any', avoid: [] };
 
 void test('a build calls its shades on a foe in reach, though the call itself deals no damage', (): void => {
   const world: World = createWorld(content, { seed: 9, save: null });
-  const call: SkillDef | undefined = content.skills.get('call_shades');
+  const call: SkillDef | undefined = content.skills.get('echo_company');
   assert.ok(call !== undefined);
   world.player.skills = [content.skills.get('cleave') ?? null, call, null, null, null, null];
   world.player.mana = 200;
@@ -22,5 +22,5 @@ void test('a build calls its shades on a foe in reach, though the call itself de
   target.pos = { x: world.player.pos.x + 4, z: world.player.pos.z };
   const calls = (plan: BotPlan): boolean => planAttack(world, plan, target, [target]).some((command: Command): boolean => command.type === 'skill' && command.slot === 1);
   assert.equal(calls(PLAN), true);
-  assert.equal(calls({ ...PLAN, avoid: ['call_shades'] }), false);
+  assert.equal(calls({ ...PLAN, avoid: ['echo_company'] }), false);
 });

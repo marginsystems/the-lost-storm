@@ -111,7 +111,7 @@ export function companyPanel(parent: HTMLElement, context: HudContext, titles: R
     const skill = Array.from(content.skills.values()).find((entry): boolean => entry.delivery.type === 'summon' && entry.delivery.companyHome !== undefined);
     const equipped: boolean = skill !== undefined && player.bar.includes(skill.id);
     const learned: boolean = skill !== undefined && player.learned.includes(skill.id);
-    label('company-skill', equipped ? t('Echo Company · On your bar') : learned ? t('Put Echo Company on your bar to fight with all four.') : t('Learn Echo Company at The First Echo to fight with all four.'), detail);
+    label('company-skill', equipped ? t('Echo Company · On your bar') : learned ? t('Put Echo Company on your bar to fight with all four.') : t('Learn Echo Company at Shadow Call or The First Echo.'), detail);
     const worn: HTMLElement = el('div', 'equip-row company-worn', detail);
     for (const slot of COMPANY_SLOTS) {
       const holder: HTMLElement = el('div', 'equip', worn);
@@ -134,7 +134,7 @@ export function companyPanel(parent: HTMLElement, context: HudContext, titles: R
       setPicture(plate, api.itemImage(item), baseOf(content, item));
       setPlate(plate, rarityOf(content, item));
     }
-    label('company-note', t('In the Hideout, Echo Company or Call the Shades brings all four until you leave. Outside, Call the Shades summons temporary shades.'), detail);
+    label('company-note', t('Echo Company calls all four equipped Echoes. Recast to refresh them. In the Hideout they stay until you leave.'), detail);
     label('company-note', t('Echoes earn XP for damage when enemies fall. Gear adds power by level and rarity. Only damage, attack speed and critical chance bonuses carry over in part.'), detail);
   };
   return refresh;

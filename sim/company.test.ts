@@ -1,3 +1,5 @@
+import { allocateNode, refundNode, heldForm } from './world/character.ts';
+import { everySkill } from './skill-book.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { made, played, roundTrip } from '../test/save-support.ts';
@@ -144,27 +146,67 @@ void test('the company stays for one Hideout visit only', (): void => {
   assert.equal(world.minions.length, 0);
 });
 
-void test('Call the Shades and Echo Company share one visiting party only in the Hideout', (): void => {
-  const world: World = shapeArena(['call_shades', 'echo_company']);
-  const zone = world.zone;
-  cast(world, 0, offset(1, 0));
-  run(world, 1);
-  assert.equal(world.minions.length, 3);
-  assert.ok(world.minions.every((fighter): boolean => fighter.companyHome === undefined));
-  run(world, 10);
-  assert.equal(world.minions.length, 0);
-  enterZone(world, must(world.content.zones.get('hideout'), 'hideout'), { type: 'start' });
-  cast(world, 0, offset(1, 0));
-  run(world, 35);
-  assert.deepEqual(world.minions.map((fighter): number => fighter.member), [0, 1, 2, 3]);
-  const ids = world.minions.map((fighter): number => fighter.id);
-  for (const slot of [1, 0]) {
-    world.player.mana = world.player.stats.maxMana;
-    cast(world, slot, offset(1, 0));
-    run(world, 2);
-    assert.deepEqual(world.minions.map((fighter): number => fighter.id), ids);
-    assert.ok(world.minions.every((fighter): boolean => fighter.calledBy === 'echo_company' && fighter.timeLeft === 15));
+const WIND: readonly string[] = ['wind_ghost_wave', 'windborne', 'wind_call_shades'];
+const ECHO: readonly string[] = ['echo_forkline', 'first_echo'];
+
+void test('either unlock preserves its allocation and old hotkey without free points or a duplicate', (): void => {
+  const world: World = played();
+  const save = toSave(world);
+  for (const allocated of [WIND, ECHO, [...WIND, ...ECHO]]) {
+    const learned: string[] = allocated.includes('wind_call_shades') ? ['call_shades'] : ['echo_company'];
+    if (allocated.length === WIND.length + ECHO.length) learned.push('echo_company');
+    const migrated = must(readSave(world.content, { ...save, level: 20, allocated, learned, bar: ['cleave', null, null, ...learned], skillPoints: 2 }), 'old bar');
+    assert.deepEqual(migrated.allocated, allocated);
+    assert.equal(migrated.skillPoints, 2);
+    assert.equal(migrated.bar[3], 'echo_company');
+    assert.equal(migrated.bar[4], null);
+    assert.equal(migrated.learned.filter((id: string): boolean => id === 'echo_company').length, 1);
+    assert.ok(!migrated.learned.includes('call_shades'));
   }
-  enterZone(world, zone, { type: 'start' });
-  assert.equal(world.minions.length, 0);
+  assert.equal(everySkill(world.content).filter((entry): boolean => entry.skill === 'echo_company').length, 1);
+  assert.ok(!world.content.skills.has('call_shades'));
+});
+
+void test('both nodes share a single company until the last unlock is refunded', (): void => {
+  const source: World = played();
+  const save = must(readSave(source.content, { ...toSave(source), allocated: [...ECHO, ...WIND], learned: ['call_shades', 'echo_company'], bar: ['cleave', 'call_shades', 'echo_company'], level: 20 }), 'shared unlock');
+  const world: World = createWorld(source.content, { seed: 4, save });
+  const hero = world.player;
+  hero.gold = 100000;
+  assert.ok(hero.allocated.includes('wind_call_shades'));
+  assert.ok(hero.allocated.includes('first_echo'));
+  const slot: number = hero.bar.indexOf('echo_company');
+  assert.ok(slot >= 0);
+  assert.equal(hero.bar.lastIndexOf('echo_company'), slot);
+  const strike = shapeSkill('shade_strike');
+  const boosted = heldForm(world.content, hero, strike);
+  refundNode(world, 'wind_call_shades');
+  assert.ok(!hero.allocated.includes('wind_call_shades'));
+  assert.ok(boosted.damage.weaponPercent > heldForm(world.content, hero, strike).damage.weaponPercent);
+  assert.equal(hero.bar[slot], 'echo_company');
+  refundNode(world, 'first_echo');
+  assert.ok(!hero.learned.includes('echo_company'));
+  assert.equal(hero.bar[slot], null);
+});
+
+void test('Shadow Call and Host of Shades summon exactly four equipped members in combat', (): void => {
+  const world: World = shapeArena([]);
+  const hero = world.player;
+  hero.allocated = [];
+  hero.skillPoints = 10;
+  for (const id of [...WIND, 'wind_shade_wake', 'wind_shade_host']) allocateNode(world, id);
+  const slot: number = hero.bar.indexOf('echo_company');
+  assert.ok(slot >= 0);
+  const skill = must(hero.skills[slot], 'company');
+  if (skill.delivery.type !== 'summon') throw new Error('expected summon');
+  assert.equal(skill.delivery.count, 4);
+  assert.ok(skill.delivery.lifetime >= 19.5);
+  const ash = must(hero.company[0], 'ash');
+  ash.gear.chest = made('drowned_leathers', 'rare', 505);
+  assert.ok(companyStats(world.content, ash).damage > 0);
+  dummy(world, offset(3, 0));
+  cast(world, slot, offset(3, 0));
+  run(world, 3);
+  assert.deepEqual(world.minions.map((fighter): number => fighter.member), [0, 1, 2, 3]);
+  assert.ok(ash.damage > 0);
 });

@@ -12,7 +12,7 @@ interface Puff {
 }
 
 function risen(): { readonly world: World; readonly events: readonly WorldEvent[] } {
-  const world: World = shapeArena(['call_shades']);
+  const world: World = shapeArena(['echo_company']);
   world.player.mana = world.player.stats.maxMana;
   const events: WorldEvent[] = cast(world, 0, offset(4, 0));
   for (let waited: number = 0; waited < 2 && world.minions.length === 0; waited += SHAPE_DT) events.push(...run(world, SHAPE_DT));
@@ -39,7 +39,7 @@ void test('a shade that fades leaves a higher, smaller burst, and other events l
   const { world } = risen();
   const shade = world.minions[0];
   assert.ok(shade !== undefined);
-  const fade: WorldEvent = { type: 'minion_fade', minionId: shade.id, calledBy: 'call_shades', pos: shade.pos };
+  const fade: WorldEvent = { type: 'minion_fade', minionId: shade.id, calledBy: 'echo_company', pos: shade.pos };
   assert.deepEqual(puffs(world, [fade]).map((puff: Puff): number => puff.y), [MINION_BURSTS.fadeHeight]);
-  assert.deepEqual(puffs(world, [{ type: 'minion_fade', minionId: -1, calledBy: 'call_shades', pos: shade.pos }]), []);
+  assert.deepEqual(puffs(world, [{ type: 'minion_fade', minionId: -1, calledBy: 'echo_company', pos: shade.pos }]), []);
 });

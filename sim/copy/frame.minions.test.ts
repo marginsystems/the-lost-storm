@@ -29,7 +29,7 @@ function send(server: World, client: World, hero: number, sent: CopySent): void 
 }
 
 void test('a party member sees every hero\'s shades through frames, from their rising to their going', (): void => {
-  const server: World = shapeArena(['call_shades']);
+  const server: World = shapeArena(['echo_company']);
   const friend: PlayerState = joinParty(server, null, offset(-3, 0));
   const client: World = createWorld(server.content, { seed: 11, save: null });
   enterZone(client, server.zone, { type: 'start' });

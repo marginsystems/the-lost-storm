@@ -40,7 +40,7 @@ function shapeOf(id: string): string {
   return `${skill.delivery.type}:${skill.trail === null ? '' : 'trail'}:${area}:${skill.press?.type ?? ''}:${skill.brand === null ? '' : 'brand'}`;
 }
 
-void test('the chart unlocks at least eight active skills beyond the basic attack and the roll, one place each, and at most four per path on the shared bar, each a different shape', (): void => {
+void test('the chart unlocks at least eight active skills beyond the basic attack and the roll, each offered once, and at most four per path on the shared bar, each a different shape', (): void => {
   const offered: readonly string[] = chartSkills(content, content.skillTree.map((node): string => node.id));
   assert.ok(offered.length >= SKILL_BOOK.fewestSkills);
   assert.equal(new Set<string>(offered).size, offered.length);
