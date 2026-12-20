@@ -1,3 +1,4 @@
+import type { TimedExchange } from './request-times.ts';
 import type { Content } from '../../sim/content/types.ts';
 import { createApi } from './api.ts';
 import { createCharactersApi } from './characters-api.ts';
@@ -20,6 +21,7 @@ export { readServerUrl };
 export type { ServerUrl };
 
 export interface BackendEnvironment {
+  readonly request?: TimedExchange;
   readonly fetch: FetchFn;
   readonly store: KeyValueStore;
   readonly clock: Clock;
@@ -47,7 +49,7 @@ export function createBackend(content: Content, rawUrl: string | undefined, envi
     serverUrl: server.url,
     local,
     store: environment.store,
-    api: createApi(server.url, environment.fetch, content),
+    api: createApi(server.url, environment.fetch, content, environment.request),
     clock: environment.clock,
     timers: environment.timers,
     log: environment.log,

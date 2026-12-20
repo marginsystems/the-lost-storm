@@ -39,7 +39,12 @@ import type { Play } from './play.ts';
 import { createSwitchableBackend } from './switchable.ts';
 import type { SwitchableBackend } from './switchable.ts';
 
+import { createRequestTimes } from './request-times.ts';
+import type { RequestTimes } from './request-times.ts';
+
 const PAGE_PLAY: Play = createPlay(playId(Math.random));
+
+export const pageRequests: RequestTimes = createRequestTimes((): number => performance.now(), (): string => PAGE_PLAY.id);
 
 export function pagePlay(): Play {
   return PAGE_PLAY;
@@ -58,6 +63,7 @@ export function createBrowserBackend(content: Content, rawUrl: string | undefine
       log: createConsoleLogger(),
       characterKeys: CHARACTER_KEYS,
       play: PAGE_PLAY,
+      request: pageRequests.request,
     });
   });
   window.addEventListener('pagehide', (): void => backend.leave());
@@ -83,7 +89,7 @@ export function createBrowserMinter(content: Content, rawUrl: string | undefined
   return createMinter({
     serverUrl: server.url,
     store: createBrowserStore(),
-    api: createLedgerApi(server.url, (url: string, init: RequestInit): Promise<Response> => fetch(url, init), content),
+    api: createLedgerApi(server.url, (url: string, init: RequestInit): Promise<Response> => fetch(url, init), content, pageRequests.request),
     clock: (): number => Date.now(),
     timers: createBrowserTimers(),
   });

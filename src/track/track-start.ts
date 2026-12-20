@@ -1,5 +1,5 @@
 import type { PerfOutcome } from '../backend/perf-api.ts';
-import { createBrowserEventsClient, pagePlay } from '../backend/browser.ts';
+import { createBrowserEventsClient, pagePlay, pageRequests } from '../backend/browser.ts';
 import type { EventsClient } from '../backend/events-api.ts';
 import type { PlayerEventBody } from '../backend/api.ts';
 import type { OverlayId } from '../hud/overlay-table.ts';
@@ -36,6 +36,7 @@ const SILENT: Tracker = { entered: nothing, world: nothing, command: nothing, ov
 export function startTracking(deps: TrackDeps): Tracker {
   const client: EventsClient | null = createBrowserEventsClient(deps.serverUrl);
   if (client === null) return SILENT;
+  pageRequests.observeZone((): string => deps.world.zone.id);
   let box: EventOutbox = emptyEventOutbox(performance.now());
   const runs: RunTracker = createRunTracker();
   let open: readonly OverlayId[] = [];
@@ -58,9 +59,13 @@ export function startTracking(deps: TrackDeps): Tracker {
     void deliver(taken);
   };
   document.addEventListener('visibilitychange', (): void => {
-    if (document.hidden) pump(true);
+    if (document.hidden) {
+      add(pageRequests.drain(Date.now()));
+      pump(true);
+    }
   });
   window.addEventListener('pagehide', (): void => {
+    add(pageRequests.drain(Date.now()));
     const abandoned: PlayerEventBody | null = runs.abandon(deps.world, Date.now());
     if (abandoned !== null) add([abandoned]);
     pump(true);
@@ -89,6 +94,7 @@ export function startTracking(deps: TrackDeps): Tracker {
     frame(now: number, inPlay: boolean): void {
       if (inPlay && now - lastPulse >= PLAYER_EVENTS.pulseMs) {
         lastPulse = now;
+        add(pageRequests.drain(Date.now()));
         add([pulseEvent(deps.world, Date.now(), now - lastCommand)]);
       }
       if (box.queue.length > 0) pump(false);

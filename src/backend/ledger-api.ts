@@ -1,8 +1,9 @@
+import type { TimedExchange } from './request-times.ts';
 import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
 import type { Content } from '../../sim/content/types.ts';
 import type { ItemSource, LedgerItem, LootTicket, MintClaim } from '../../sim/world/ledger.ts';
-import { exchange, headers } from './api.ts';
+import { headers, plainRequest } from './api.ts';
 import type { Answer, FetchFn } from './api.ts';
 import { LEDGER_READ, readLedgerItem } from './ledger-read.ts';
 
@@ -71,10 +72,10 @@ function settledKind(answer: Answer | null): 'auth' | 'refused' | 'failed' {
   return 'refused';
 }
 
-export function createLedgerApi(baseUrl: string, fetchFn: FetchFn, content: Content): LedgerApi {
+export function createLedgerApi(baseUrl: string, fetchFn: FetchFn, content: Content, request: TimedExchange = plainRequest): LedgerApi {
   return {
     tickets: async (token: string, signal: AbortSignal): Promise<TicketAnswer> => {
-      const answer: Answer | null = await exchange(fetchFn, `${baseUrl}${LEDGER_API.ticketsPath}`, { method: 'POST', headers: headers(token), signal });
+      const answer: Answer | null = await request('tickets', fetchFn, `${baseUrl}${LEDGER_API.ticketsPath}`, { method: 'POST', headers: headers(token), signal });
       if (answer !== null && answer.status === 429 && errorCode(answer.body) === LEDGER_API.ticketLimitCode) return { kind: 'limit' };
       if (answer === null || answer.status !== 200) return { kind: settledKind(answer) };
       const hand: TicketHand | null = readTicketHand(answer.body);
@@ -82,7 +83,7 @@ export function createLedgerApi(baseUrl: string, fetchFn: FetchFn, content: Cont
     },
     mint: async (token: string, claim: MintClaim, signal: AbortSignal): Promise<MintAnswer> => {
       const body: string = JSON.stringify({ ticket: claim.ticket, source: sourceBody(claim.source), level: claim.level, boost: claim.boost, ...(claim.legendary !== undefined && claim.legendary !== 1 ? { legendary: claim.legendary } : {}) });
-      const answer: Answer | null = await exchange(fetchFn, `${baseUrl}${LEDGER_API.mintPath}`, { method: 'POST', headers: headers(token), body, signal });
+      const answer: Answer | null = await request('mint', fetchFn, `${baseUrl}${LEDGER_API.mintPath}`, { method: 'POST', headers: headers(token), body, signal });
       if (answer === null || (answer.status !== 200 && answer.status !== 201)) return { kind: settledKind(answer) };
       const item: LedgerItem | null = isFields(answer.body) ? readLedgerItem(content, answer.body['item']) : null;
       return item === null ? { kind: 'failed' } : { kind: 'minted', item };

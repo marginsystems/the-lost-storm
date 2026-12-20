@@ -20,6 +20,16 @@ export interface MinterOptions {
   readonly timers: Timers;
 }
 
+interface Recovery {
+  readonly claim: MintClaim;
+  readonly held: string;
+  readonly attempt: number;
+  readonly due: number;
+  readonly expires: number;
+}
+
+export const RECOVERY = { delaysMs: [15_000, 30_000, 60_000], spacingMs: 500, capacity: 32 } as const;
+
 interface Confirmed {
   readonly uid: number;
   readonly item: LedgerItem;
@@ -53,7 +63,8 @@ function trackUnverified(world: World, seenAt: Map<number, number>, now: number)
 
 export function createMinter(options: MinterOptions): Minter {
   const { api, clock, timers } = options;
-  const pending: Set<number> = new Set<number>();
+  const recovery: Recovery[] = [];
+  let nextRecovery: number = 0;
   const refused: Set<number> = new Set<number>();
   const waitingAuth: MintClaim[] = [];
   const firstSeen: Map<number, number> = new Map<number, number>();
@@ -117,7 +128,6 @@ export function createMinter(options: MinterOptions): Minter {
         offline = true;
       } else if (answer.kind === 'auth') {
         rejectedToken = held;
-        pending.delete(claim.uid);
         firstSeen.delete(claim.uid);
         waitingAuth.push(claim);
         return;
@@ -131,7 +141,6 @@ export function createMinter(options: MinterOptions): Minter {
         return;
       }
       if (answer.kind === 'refused') {
-        pending.delete(claim.uid);
         refused.add(claim.uid);
         return;
       }
@@ -139,7 +148,14 @@ export function createMinter(options: MinterOptions): Minter {
         timers.after(MINTER.retryMs * attempt, (): void => send(held, claim, attempt + 1, mine));
         return;
       }
-      pending.delete(claim.uid);
+      const delay: number | undefined = RECOVERY.delaysMs[attempt - MINTER.attempts];
+      const first: number | undefined = seen.get(claim.ticket);
+      if (first === undefined) return;
+      const expires: number = first + handLifeMs;
+      const due: number = clock() + (delay ?? 0);
+      if (delay !== undefined && due < expires && recovery.length < RECOVERY.capacity) {
+        recovery.push({ claim, held, attempt: attempt + 1, due, expires });
+      }
     };
     void settle();
   };
@@ -155,7 +171,6 @@ export function createMinter(options: MinterOptions): Minter {
       for (const done of confirmed.splice(0, confirmed.length)) {
         const ok: boolean = confirmItem(world, done.uid, done.item);
         changed = ok || changed;
-        pending.delete(done.uid);
         if (ok) {
           refused.delete(done.uid);
           firstSeen.delete(done.uid);
@@ -178,10 +193,17 @@ export function createMinter(options: MinterOptions): Minter {
         rejectedToken = null;
         if (waitingAuth.length > 0) {
           for (const claim of waitingAuth.splice(0, waitingAuth.length)) {
-            pending.add(claim.uid);
             firstSeen.set(claim.uid, now);
             send(held, claim, 1, round);
           }
+        }
+      }
+      if (recovery.length > 0 && now >= nextRecovery && held !== rejectedToken) {
+        const index: number = recovery.findIndex((entry: Recovery): boolean => entry.due <= now);
+        const entry: Recovery | undefined = index < 0 ? undefined : recovery.splice(index, 1)[0];
+        if (entry !== undefined && now < entry.expires && held === entry.held) {
+          nextRecovery = now + RECOVERY.spacingMs;
+          send(held, entry.claim, entry.attempt, round);
         }
       }
       const claims: readonly MintClaim[] = takeClaims(world);
@@ -190,7 +212,6 @@ export function createMinter(options: MinterOptions): Minter {
           waitingAuth.push(claim);
           continue;
         }
-        pending.add(claim.uid);
         if (reached && !firstSeen.has(claim.uid)) firstSeen.set(claim.uid, now);
         send(held, claim, 1, round);
       }
@@ -200,7 +221,8 @@ export function createMinter(options: MinterOptions): Minter {
     },
     forget(): void {
       round += 1;
-      pending.clear();
+      recovery.length = 0;
+      nextRecovery = 0;
       refused.clear();
       waitingAuth.length = 0;
       firstSeen.clear();

@@ -1,3 +1,4 @@
+import type { Operation, TimedExchange } from './request-times.ts';
 import type { Content } from '../../sim/content/types.ts';
 import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
@@ -169,7 +170,7 @@ export const EVENTS_PROTOCOL = {
   textChars: 64,
 } as const;
 
-export const PLAYER_EVENT_KINDS = ['entered', 'pulse', 'panel', 'zone', 'level', 'died', 'boss', 'quest', 'skill', 'flask', 'waypoint', 'run', 'allocate', 'refund', 'respec', 'slot', 'equip', 'trade', 'travel', 'crashed', 'error'] as const;
+export const PLAYER_EVENT_KINDS = ['entered', 'pulse', 'panel', 'zone', 'level', 'died', 'boss', 'quest', 'skill', 'flask', 'waypoint', 'run', 'allocate', 'refund', 'respec', 'slot', 'equip', 'trade', 'travel', 'crashed', 'error', 'network'] as const;
 
 export type PlayerEventKind = (typeof PLAYER_EVENT_KINDS)[number];
 
@@ -541,7 +542,9 @@ export async function fetchSiteGitHubEndpoint(
   return readSiteGitHubStatsPayload(answer.body, fallback);
 }
 
-export function createApi(baseUrl: string, fetchFn: FetchFn, content: Content): Api {
+export const plainRequest: TimedExchange = (_operation: Operation, fetchFn: FetchFn, url: string, init: RequestInit): Promise<Answer | null> => exchange(fetchFn, url, init);
+
+export function createApi(baseUrl: string, fetchFn: FetchFn, content: Content, request: TimedExchange = plainRequest): Api {
   return {
     async createGuest(signal: AbortSignal): Promise<GuestResult> {
       const answer: Answer | null = await exchange(fetchFn, `${baseUrl}/v1/guest`, { method: 'POST', signal });
@@ -550,7 +553,7 @@ export function createApi(baseUrl: string, fetchFn: FetchFn, content: Content): 
       return account === null ? { kind: 'refused', status: answer.status } : { kind: 'ok', account };
     },
     async readSave(token: string, signal: AbortSignal): Promise<ReadResult> {
-      const answer: Answer | null = await exchange(fetchFn, `${baseUrl}/v1/save`, { method: 'GET', headers: headers(token), signal });
+      const answer: Answer | null = await request('load', fetchFn, `${baseUrl}/v1/save`, { method: 'GET', headers: headers(token), signal });
       if (!succeeded(answer)) return failureOf(answer);
       const state: CloudState | null = readCloudState(content, answer.body);
       if (state !== null) return { kind: 'ok', state, stash: readCloudStash(content, answer.body) };
@@ -559,7 +562,7 @@ export function createApi(baseUrl: string, fetchFn: FetchFn, content: Content): 
     async writeSave(token: string, save: SaveData, baseRevision: number, epoch: number, signal: AbortSignal, play: PlayStamp | null = null, stashRevision: number | null = null, sharedGold: boolean = false): Promise<WriteResult> {
       const shared: { readonly stashRevision?: number; readonly sharedGold?: true } = stashRevision === null ? {} : sharedGold ? { stashRevision, sharedGold } : { stashRevision };
       const body: string = JSON.stringify(play === null ? { save, baseRevision, epoch, ...shared } : { save, baseRevision, epoch, play: play.id, claim: play.claim, ...shared });
-      const answer: Answer | null = await exchange(fetchFn, `${baseUrl}/v1/save`, { method: 'PUT', headers: headers(token), body, signal, keepalive: body.length < KEEPALIVE_LIMIT_CHARS });
+      const answer: Answer | null = await request('save', fetchFn, `${baseUrl}/v1/save`, { method: 'PUT', headers: headers(token), body, signal, keepalive: body.length < KEEPALIVE_LIMIT_CHARS });
       if (answer !== null && answer.status === 409 && errorCodeOf(answer.body) === 'stale_epoch') {
         const current: unknown = isFields(answer.body) ? answer.body['epoch'] : null;
         return isEpoch(current) && current > epoch ? { kind: 'stale', epoch: current } : { kind: 'refused', status: 409 };

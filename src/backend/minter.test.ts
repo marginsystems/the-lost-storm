@@ -158,7 +158,7 @@ void test('a refused mint leaves the item unverified and is never sent again', a
   assert.equal(fake.count('POST', '/v1/items/mint'), 1);
 });
 
-void test('a mint lost on the network is retried with the same ticket, then shows Unverified after the grace period', async (): Promise<void> => {
+void test('a mint lost on the network is retried with the same ticket, and a longer outage recovers on the next delayed attempt', async (): Promise<void> => {
   const { fake, clock, timers, minter } = await rig();
   const held: World = world();
   await pumpTwice(minter, held);
@@ -185,7 +185,10 @@ void test('a mint lost on the network is retried with the same ticket, then show
   fake.comeUp();
   clock.now += MINTER.refillGapMs;
   await pumpTwice(minter, held);
-  assert.equal(minter.unverified(held, lost), true);
+  const recovered: ItemInstance = must(held.player.inventory[1], 'recovered');
+  assert.equal(fake.ledger.items.length, 2);
+  assert.equal(recovered.ledger, fake.ledger.items[1]?.id);
+  assert.equal(minter.unverified(held, recovered), false);
 });
 
 void test('the hand is refreshed when it runs low or half its life has passed, never faster than the refill gap', async (): Promise<void> => {
