@@ -18,7 +18,7 @@ export interface WhatsNewView {
 const SVG = 'http://www.w3.org/2000/svg' as const;
 const CROSS: { readonly viewBox: string; readonly size: string; readonly path: string; readonly stroke: string } = { viewBox: '0 0 12 12', size: '12', path: 'M2 2l8 8M10 2l-8 8', stroke: '1.5' };
 const HEADING_ID: string = 'whats-new-heading';
-const TITLE_PARTS: { readonly card: string; readonly enter: string } = { card: '.title-card', enter: '#title-enter' };
+const ENTER: string = '#title-enter';
 
 function crossIcon(parent: HTMLElement): void {
   const svg: SVGSVGElement = document.createElementNS(SVG, 'svg');
@@ -42,7 +42,7 @@ function noticeLine(list: HTMLUListElement, item: NoticeItem): void {
   el('span', 'whats-new-pick-text', line).textContent = item.text;
 }
 
-export function mountWhatsNewView(card: HTMLElement, entry: ChangelogEntry, onClose: () => void): WhatsNewView {
+export function mountWhatsNewView(title: HTMLElement, entry: ChangelogEntry, onClose: () => void): WhatsNewView {
   const root: HTMLElement = el('aside', 'whats-new', null);
   root.setAttribute('aria-labelledby', HEADING_ID);
   const fold: HTMLDivElement = el('div', 'whats-new-fold', root);
@@ -64,7 +64,7 @@ export function mountWhatsNewView(card: HTMLElement, entry: ChangelogEntry, onCl
   all.target = '_blank';
   all.rel = 'noopener';
   all.textContent = t('All patch notes');
-  card.append(root);
+  title.append(root);
   requestAnimationFrame((): void => {
     requestAnimationFrame((): void => {
       if (!root.inert) root.classList.add(WHATS_NEW.shownClass);
@@ -94,13 +94,12 @@ function translateVersionTag(): void {
 export function startWhatsNew(page: WhatsNewPage): void {
   translateVersionTag();
   const latest: ChangelogEntry | null = readLatestUpdate(document.getElementById(LATEST_UPDATE.scriptId)?.textContent ?? null);
-  const card: Element | null = page.title.querySelector(TITLE_PARTS.card);
-  const enter: Element | null = page.title.querySelector(TITLE_PARTS.enter);
-  if (!(card instanceof HTMLElement) || !(enter instanceof HTMLButtonElement)) return;
+  const enter: Element | null = page.title.querySelector(ENTER);
+  if (!(enter instanceof HTMLButtonElement)) return;
   const shown: ChangelogEntry | null = settleWhatsNew(page.store, latest);
   if (shown === null) return;
   const seen = (): void => markSeen(page.store, shown.version);
-  const view: WhatsNewView = mountWhatsNewView(card, shown, seen);
+  const view: WhatsNewView = mountWhatsNewView(page.title, shown, seen);
   enter.addEventListener(
     'click',
     (): void => {

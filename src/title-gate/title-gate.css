@@ -5,7 +5,8 @@ body #title {
   --enter-half: 25px;
   --head-room: 130px;
   --head-top: calc(16px + env(safe-area-inset-top, 0px));
-  --head-tall: calc(50dvh - var(--enter-half) - var(--head-top));
+  --name-tall: 0px;
+  --head-tall: calc(50dvh - var(--enter-half) - var(--head-top) - var(--name-tall));
   isolation: isolate;
   align-items: flex-start;
   align-content: start;
@@ -36,8 +37,20 @@ body #title {
   justify-content: flex-end;
   box-sizing: border-box;
   height: var(--head-tall);
-  min-height: 124px;
   padding-bottom: clamp(0px, calc(var(--gate-tip) - var(--enter-half) - 8px), calc(var(--head-tall) - var(--head-room)));
+  transition:
+    height var(--spring-snappy-ms) var(--spring-snappy),
+    padding-bottom var(--spring-snappy-ms) var(--spring-snappy),
+    opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+body #title:has(.name-step[data-state='open'], .name-step[data-state='busy']) {
+  --name-tall: 114px;
+}
+
+#title:has(.name-step[data-state='open'], .name-step[data-state='busy']) .title-head {
+  transition-duration: var(--spring-smooth-ms);
+  transition-timing-function: var(--spring-smooth);
 }
 
 .title-head .title-sub {
@@ -71,10 +84,6 @@ body #title {
     --head-room: 64px;
   }
 
-  .title-head {
-    min-height: 64px;
-  }
-
   .title-head .title-sub,
   .title-head .title-alpha {
     display: none;
@@ -92,6 +101,8 @@ body #title {
 .title-gate {
   --gate-ajar-ms: calc(var(--spring-smooth-ms) * 1.25);
   --gate-open-ms: calc(var(--spring-smooth-ms) * 2.5);
+  --gate-push-ms: calc(var(--spring-smooth-ms) * 4.5);
+  --gate-melt-ms: calc(var(--spring-smooth-ms) * 2);
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -119,21 +130,35 @@ body #title {
   perspective-origin: 50% calc(50% + var(--gate-metre) * 1.4);
   opacity: 0;
   transform-origin: 50% 56%;
+  will-change: transform, scale;
   transition:
     opacity var(--gate-open-ms) var(--spring-smooth),
-    transform var(--gate-open-ms) var(--spring-smooth);
+    transform var(--gate-open-ms) var(--spring-smooth),
+    scale var(--gate-push-ms) var(--spring-smooth);
 }
 
 .title-gate.raised .gate-stage {
   opacity: 1;
 }
 
+.gate-beyond,
 .gate-scene {
   inset: 0;
   background: url("./scene.webp") center / 100% 100% no-repeat;
 }
 
+.gate-beyond {
+  transition: opacity var(--gate-melt-ms) var(--spring-smooth);
+}
+
+.gate-scene {
+  mask:
+    url("./stones.webp") center / 100% 100% no-repeat,
+    linear-gradient(to top, #000 18%, rgba(0, 0, 0, 0.6) 22%, transparent 29%);
+}
+
 @media (max-aspect-ratio: 7 / 10) {
+  .gate-beyond,
   .gate-scene {
     background: url("./scene-tall.webp") center / 42% 100% no-repeat;
   }
@@ -207,7 +232,7 @@ body #title {
 }
 
 .title-gate[data-pose='open'] .gate-stage {
-  transform: scale(1.5);
+  transform: scale(1.14);
 }
 
 .title-gate[data-pose='open'] .gate-leaf {
@@ -220,7 +245,7 @@ body #title {
 }
 
 .title-gate[data-pose='open'] .gate-dawn {
-  opacity: 1;
+  opacity: 0.7;
   transition-duration: var(--gate-open-ms);
 }
 
@@ -229,9 +254,56 @@ body #title {
 }
 
 #title .title-gate[data-pose='open'] ~ .title-card,
+#title .title-gate[data-pose='open'] ~ .title-language,
+#title .title-gate[data-pose='open'] ~ .title-lobby,
 #title .title-gate[data-pose='open'] ~ .title-foot {
   animation: title-leave var(--spring-smooth-ms) var(--spring-smooth) both;
   pointer-events: none;
+}
+
+#title.clear {
+  background: none;
+}
+
+#title.clear > .title-backdrop {
+  visibility: hidden;
+}
+
+#title.crossing {
+  pointer-events: none;
+}
+
+#title.crossing .gate-stage {
+  scale: 2.7;
+}
+
+#title.crossing .gate-beyond,
+#title.crossing .gate-dawn,
+#title.crossing .gate-shade {
+  opacity: 0;
+  transition-duration: var(--gate-melt-ms);
+}
+
+#title.clear:not(.crossing) .gate-leaf {
+  transition-duration: var(--gate-open-ms);
+}
+
+#title.crossing.gone {
+  --title-fade-ms: calc(var(--spring-smooth-ms) * 2);
+  mask-image: none;
+  animation: none;
+  transition:
+    opacity var(--title-fade-ms) var(--spring-smooth),
+    visibility 0s linear var(--title-fade-ms);
+}
+
+.gate-mark {
+  --storm: #0e1b2b;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -242,6 +314,11 @@ body #title {
   }
 
   .gate-mist {
+    animation: none;
+  }
+
+  #title.gone {
+    mask-image: none;
     animation: none;
   }
 }

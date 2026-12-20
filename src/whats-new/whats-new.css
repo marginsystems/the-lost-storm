@@ -1,13 +1,17 @@
 .whats-new {
+  --news-edge: calc(16px + env(safe-area-inset-left, 0px));
+  position: fixed;
+  left: var(--news-edge);
+  bottom: calc(var(--title-foot-h) + var(--title-foot-gap) + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
   display: grid;
   grid-template-rows: 0fr;
-  margin-top: 0;
+  width: 300px;
   opacity: 0;
   visibility: hidden;
   transform: translateY(6px);
   transition:
     grid-template-rows var(--spring-smooth-ms) var(--spring-smooth),
-    margin-top var(--spring-smooth-ms) var(--spring-smooth),
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     transform var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s linear var(--spring-smooth-ms);
@@ -15,13 +19,11 @@
 
 .whats-new.shown {
   grid-template-rows: 1fr;
-  margin-top: 18px;
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
   transition:
     grid-template-rows var(--spring-smooth-ms) var(--spring-smooth),
-    margin-top var(--spring-smooth-ms) var(--spring-smooth),
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     transform var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s linear 0s;
@@ -57,7 +59,7 @@
   color: var(--ember);
 }
 
-.title-card .whats-new-close {
+#title .whats-new-close {
   display: grid;
   place-items: center;
   flex: none;
@@ -75,8 +77,8 @@
     background-color var(--spring-snappy-ms) var(--spring-snappy);
 }
 
-.title-card .whats-new-close:not(:disabled):hover,
-.title-card .whats-new-close:not(:disabled):focus-visible {
+#title .whats-new-close:not(:disabled):hover,
+#title .whats-new-close:not(:disabled):focus-visible {
   color: rgba(239, 230, 214, 0.92);
   background: rgba(255, 255, 255, 0.06);
   transform: none;
@@ -138,6 +140,7 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--ember);
+  letter-spacing: 0.01em;
   text-decoration: none;
   transition: color var(--spring-snappy-ms) var(--spring-snappy);
 }
@@ -148,9 +151,21 @@
   outline: none;
 }
 
-@media (max-width: 600px), (max-height: 520px) {
-  .whats-new.shown {
-    margin-top: 14px;
+#title .whats-new-close {
+  appearance: none;
+  outline: none;
+  cursor: pointer;
+}
+
+@media (width >= 1200px) {
+  .whats-new {
+    width: 340px;
+  }
+}
+
+@media (width < 1024px), (max-height: 520px) {
+  .whats-new {
+    width: min(280px, calc(50vw - 134px));
   }
 
   .whats-new-panel {
@@ -158,10 +173,34 @@
   }
 
   .whats-new-title {
+    margin: 2px 0 0;
     font-size: 15px;
   }
 
+  .whats-new-summary,
   .whats-new-lines {
-    font-size: 12px;
+    display: none;
+  }
+
+  .whats-new-all {
+    margin-top: 4px;
+  }
+
+  #title:has(.title-account.emailing) .whats-new {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (width < 600px) {
+  .whats-new {
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    width: auto;
+  }
+}
+
+@media (width < 600px) and (max-height: 640px), (width < 640px) and (max-height: 520px) {
+  .whats-new {
+    display: none;
   }
 }

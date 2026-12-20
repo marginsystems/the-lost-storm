@@ -24,11 +24,19 @@ import { t } from '../../sim/text/translate.ts';
 import type { LobbyCreatorActions, LobbyScreen, LobbyView, SheetView } from './lobby-screen.ts';
 import { createLobbyStage } from './lobby-stage.ts';
 import type { LobbyLook, LobbyStage } from './lobby-stage.ts';
+import { enterThroughGate } from './gate-entry.ts';
+import { loaderExitAt } from '../loader-cycle.ts';
+import { createLoadingMark } from '../loading-mark.ts';
+import type { LoadingMark } from '../loading-mark.ts';
+import type { GatePass } from '../title-gate.ts';
 import { HOST } from '../host.ts';
 import { startsInPlay } from '../quick-start.ts';
 
 export const LOBBY_FLOW = {
   settleFrames: 2,
+  drawnFrames: 3,
+  gateMark: 'gate-mark',
+  goneClass: 'gone',
   pauseSelector: '#hud > .pause',
   cardSelector: '#hud > .fb',
   pauseOpenClass: 'open',
@@ -46,6 +54,7 @@ export interface LobbyFlowParts {
   readonly root: HTMLElement;
   readonly veil: HTMLElement;
   readonly title: HTMLElement;
+  readonly gateBack: (show: () => void) => Promise<void>;
   readonly hud: HTMLElement;
   readonly renderer: WebGLRenderer;
   readonly content: Content;
@@ -75,7 +84,7 @@ export interface LobbyFlowParts {
 export interface LobbyFlow {
   readonly active: boolean;
   render(dt: number): boolean;
-  open(): Promise<void>;
+  open(pass?: GatePass): Promise<void>;
   straight(): boolean;
   toTitle(): Promise<void>;
   warm(): Promise<void>;
@@ -127,6 +136,10 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
   let busy: boolean = false;
   let held: boolean = false;
   let previewing: boolean = false;
+  let turning: Promise<void> = Promise.resolve();
+  let undrawn: number = 0;
+  let drawn: (() => void) | null = null;
+  const gateMark: LoadingMark = createLoadingMark(parts.title, LOBBY_FLOW.gateMark);
   const creator: LobbyCreatorParts | undefined = parts.creator;
   const clearPreview = (): void => {
     if (creator === undefined || !previewing) return;
@@ -214,11 +227,90 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     }
   };
 
+  const drawnFrames = (): Promise<boolean> => {
+    undrawn = LOBBY_FLOW.drawnFrames;
+    return within(
+      new Promise<void>((resolve: () => void): void => {
+        drawn = resolve;
+      }),
+      createBrowserTimers(),
+      BOUNDED_WAIT.readyMs,
+    );
+  };
+
+  const holdAtGate = async (ready: Promise<boolean>): Promise<void> => {
+    const already: boolean = await Promise.race([ready.then((): boolean => true), frames(1).then((): boolean => false)]);
+    if (already) return;
+    const startedAt: number = await gateMark.start();
+    await ready;
+    const doneAt: number = performance.now() - startedAt;
+    const exitAt: number = loaderExitAt(doneAt);
+    gateMark.endAfter(exitAt);
+    await new Promise<void>((resolve: () => void): void => void createBrowserTimers().after(Math.max(0, exitAt - doneAt), resolve));
+    gateMark.stop();
+  };
+
+  const enterLobby = async (pass: GatePass): Promise<void> => {
+    if (busy) return;
+    busy = true;
+    holdControls(true);
+    const arrive = (): void => {
+      leaveTitle();
+      busy = false;
+      holdControls(false);
+      screen.show(view());
+      void refresh();
+      parts.bed(true);
+    };
+    await enterThroughGate(pass, {
+      ready: async (): Promise<boolean> => {
+        await within(warmStage(), createBrowserTimers(), WARM_UP.compileWaitMs);
+        const coming: LobbyView = view();
+        screen.setHeroes(coming.heroes);
+        screen.setCards(coming.cards);
+        stage.arrival.wait();
+        active = true;
+        document.body.toggleAttribute(`data-${LOBBY_FLOW.bodyMark}`, true);
+        return drawnFrames();
+      },
+      hold: holdAtGate,
+      approach: (): void => stage.arrival.approach(),
+      reveal: arrive,
+      covered: async (): Promise<void> => {
+        await veil.cover(null);
+        stage.arrival.approach();
+        arrive();
+        await veil.lift();
+      },
+    });
+  };
+
+  const leaveLobby = async (): Promise<void> => {
+    busy = true;
+    holdControls(true);
+    screen.hide();
+    stage.arrival.withdraw();
+    await parts.gateBack((): void => {
+      parts.title.classList.remove(LOBBY_FLOW.goneClass);
+    });
+    active = false;
+    document.body.toggleAttribute(`data-${LOBBY_FLOW.bodyMark}`, false);
+    stage.arrival.approach();
+    stage.release();
+    parts.restore();
+    busy = false;
+    holdControls(false);
+  };
+
   const toTitle = (): Promise<void> => {
     if (busy) return Promise.resolve();
     clearPreview();
+    if (active) {
+      turning = leaveLobby();
+      return turning;
+    }
     return swap(false, (): void => {
-      parts.title.classList.remove('gone');
+      parts.title.classList.remove(LOBBY_FLOW.goneClass);
     }, null);
   };
 
@@ -291,7 +383,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
   };
 
   const leaveTitle = (): void => {
-    parts.title.classList.add('gone');
+    parts.title.classList.add(LOBBY_FLOW.goneClass);
   };
 
   const resume = (): Promise<void> => {
@@ -320,14 +412,24 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     render(dt: number): boolean {
       fps.frame(performance.now(), active, busy);
       if (!active) return false;
-      stage.render(parts.renderer, dt, parts.tier(), window.devicePixelRatio);
+      const shown: boolean = stage.render(parts.renderer, dt, parts.tier(), window.devicePixelRatio);
+      if (shown && undrawn > 0) {
+        undrawn -= 1;
+        if (undrawn === 0) drawn?.();
+      }
       return true;
     },
-    open(): Promise<void> {
-      if (active) return Promise.resolve();
-      if (!straight()) return swap(true, leaveTitle, null);
+    async open(pass?: GatePass): Promise<void> {
+      await turning;
+      if (active) return;
+      if (!straight()) {
+        if (pass === undefined) await swap(true, leaveTitle, null);
+        else await enterLobby(pass);
+        return;
+      }
       wentStraight = true;
-      return swap(
+      await pass?.opened;
+      await swap(
         false,
         (): void => {
           leaveTitle();

@@ -38,6 +38,7 @@ import type { Stage } from './render/stage.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import { createBrowserStore } from './storage.ts';
 import type { TitleBoot } from './title-boot.ts';
+import type { GatePass } from './title-gate.ts';
 import { markPlaying, wireHudAway, wireTitleKeys } from './title-screen.ts';
 import { enterLabel } from './title-status.ts';
 import { followSync } from './title-sync.ts';
@@ -210,6 +211,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
     root: element('lobby', HTMLDivElement),
     veil: element('lobby-veil', HTMLDivElement),
     title: boot.title,
+    gateBack: (show: () => void): Promise<void> => boot.gate.back(show),
     hud: element('hud', HTMLDivElement),
     renderer: stage.renderer,
     content: services.content,
@@ -246,7 +248,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
 
 function wireEnterButton(parts: TitleParts, flow: LobbyFlow): void {
   const { boot, services, selection, session } = parts;
-  const openLobby = (): void => afterBreak(parts.portal, 'start', (): void => void boot.gate.through((): Promise<void> => flow.open()));
+  const openLobby = (): void => afterBreak(parts.portal, 'start', (): void => void boot.gate.through((pass: GatePass): Promise<void> => flow.open(pass)));
   wireEnter({
     enter: boot.enter,
     begin: openLobby,

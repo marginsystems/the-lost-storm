@@ -37,6 +37,8 @@ import { createLobbyMist } from './lobby-mist.ts';
 import { bodyRoles, createLobbyLife } from './lobby-life.ts';
 import type { BodyRoles, LobbyLife } from './lobby-life.ts';
 import type { LobbyMist } from './lobby-mist.ts';
+import { arrivingFraming, createLobbyArrival } from './lobby-arrival.ts';
+import type { LobbyArrival } from './lobby-arrival.ts';
 import { createLobbyOrbit, grab, LOBBY_ORBIT, lobbyWheel, orbitBy, release, steered, stepOrbit, stepSpring, zoomBy } from './lobby-orbit.ts';
 import type { LobbyOrbit, LobbyWheel, OrbitView, Spring } from './lobby-orbit.ts';
 import { createHeroGate, holdFor } from './hero-hold.ts';
@@ -130,7 +132,8 @@ export function coverShare(radius: number, plateau: number): number {
 
 export interface LobbyStage {
   dress(look: LobbyLook): void;
-  render(renderer: WebGLRenderer, dt: number, tier: QualityName, devicePixelRatio: number): void;
+  render(renderer: WebGLRenderer, dt: number, tier: QualityName, devicePixelRatio: number): boolean;
+  readonly arrival: LobbyArrival;
   warm(renderer: WebGLRenderer, tier: QualityName): Promise<void>;
   steered(): boolean;
   release(): void;
@@ -302,6 +305,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   const emotes = createLobbyEmotes(createGestureClips(fetchGestureClip(loader, turnGate(pacer)), LOBBY_CLIPS));
   let life: LobbyLife | null = null;
   const orbit: LobbyOrbit = createLobbyOrbit();
+  const arrival: LobbyArrival = createLobbyArrival();
   let drawnAt: number = Number.NEGATIVE_INFINITY;
   let listening: boolean = false;
   const pointers: Map<number, { x: number; y: number; t: number }> = new Map<number, { x: number; y: number; t: number }>();
@@ -516,8 +520,9 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
 
   return {
     dress,
-    render(renderer: WebGLRenderer, dt: number, tier: QualityName, devicePixelRatio: number): void {
-      if (document.hidden) return;
+    arrival,
+    render(renderer: WebGLRenderer, dt: number, tier: QualityName, devicePixelRatio: number): boolean {
+      if (document.hidden) return false;
       if (wanted !== null && waitingForWardrobe !== null && waitingForWardrobe !== wardrobeSize()) dress(wanted);
       lights.step(dt);
       mists.forEach((mist: Mesh<PlaneGeometry, MeshBasicMaterial>, index: number): void => {
@@ -544,9 +549,9 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       lobby?.style.setProperty(LOBBY_STAGE.zoomProperty, view.zoom.toFixed(3));
       camera.lookAt(0, view.lookHeight, 0);
       renderer.getSize(size);
-      if (size.x <= 0 || size.y <= 0) return;
+      if (size.x <= 0 || size.y <= 0) return false;
       camera.aspect = size.x / size.y;
-      const framing: Framing = lobbyFraming(size.x, size.y, lobby?.dataset['hero'] === 'creator');
+      const framing: Framing = arrivingFraming(lobbyFraming(size.x, size.y, lobby?.dataset['hero'] === 'creator'), arrival.step(dt, motion.matches));
       camera.zoom = framing.zoom;
       camera.setViewOffset(size.x, size.y, (0.5 - framing.across) * size.x, framing.down * size.y, size.x, size.y);
       camera.updateProjectionMatrix();
@@ -558,6 +563,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       RIM_LIGHT.value.copy(rimGlow);
       pipelineFor(renderer).render(tier, devicePixelRatio);
       drawnOnce = true;
+      return true;
     },
     steered(): boolean {
       return active() && steered(orbit);

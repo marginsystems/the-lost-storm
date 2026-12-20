@@ -1,7 +1,7 @@
 import type { DeviceFacts } from './quality.ts';
 
 export const PAGE = {
-  scrollable: '.hud-panel, .pause-card, #title',
+  scrollable: '.hud-panel, .pause-card, .dropdown-list, .fb, .title-fold-inner',
 } as const;
 
 export function readDeviceFacts(): DeviceFacts {

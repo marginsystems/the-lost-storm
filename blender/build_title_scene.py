@@ -652,7 +652,8 @@ def main():
     scene = bpy.context.scene
     metal, gilt, rock = iron(), brass(), stone()
     leaves = leaf(-1, metal, gilt) + leaf(1, metal, gilt)
-    rest = stonework(rock, metal)
+    stones = stonework(rock, metal)
+    rest = list(stones)
     rest.append(solid('ground', lambda work: box(work, (-40, -20, -0.4), (40, 60, 0)), ground()))
     rest.extend(trees(bark()))
     sky = solid('sky', lambda work: box(work, (-70, -30, 0), (70, 50, 0.01)), clouds())
@@ -700,6 +701,12 @@ def main():
         for entry in rest:
             entry.visible_camera = False
         render(scene, 'leaves', True)
+        for entry in rest:
+            entry.visible_camera = True
+    if 'stones' in PASSES:
+        for entry in [*leaves, *rest]:
+            entry.hide_render = entry not in stones
+        render(scene, 'stones', True)
 
 
 main()

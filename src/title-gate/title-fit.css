@@ -1,0 +1,90 @@
+html,
+body {
+  overscroll-behavior: none;
+}
+
+body #title {
+  overflow: clip;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+@media (max-height: 520px) {
+  .title-card .title-sync {
+    margin-top: 4px;
+  }
+
+  .title-card .title-account {
+    --signin-height: 26px;
+    --signin-gap: 2px;
+    margin-top: 4px;
+  }
+
+  .title-card .title-account button.title-everywhere {
+    height: 24px;
+    line-height: 24px;
+  }
+
+  .title-methods {
+    transition:
+      opacity var(--spring-snappy-ms) var(--spring-snappy),
+      visibility 0s linear 0s;
+  }
+
+  .title-account.emailing {
+    grid-template-rows: 0px calc(var(--signin-height) + var(--signin-gap) + 6px) 24px;
+  }
+
+  .title-account.emailing .title-methods {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--spring-snappy-ms) var(--spring-snappy),
+      visibility 0s linear var(--spring-snappy-ms);
+  }
+
+  .title-turnstile {
+    top: 36px;
+  }
+}
+
+@media (max-height: 380px) {
+  #title:has(.name-step[data-state='open'], .name-step[data-state='busy']) .title-head {
+    opacity: 0;
+  }
+}
+
+.title-card .name-step .name-step-field {
+  background: rgba(8, 13, 22, 0.88);
+}
+
+.title-card .name-step .name-step-field:focus {
+  background: rgba(16, 25, 40, 0.92);
+}
+
+.title-card .name-step .name-step-note,
+.title-card .name-step button.name-step-choose {
+  color: rgba(244, 236, 220, 0.94);
+  text-shadow:
+    0 1px 3px rgba(2, 5, 10, 0.95),
+    0 0 10px rgba(2, 5, 10, 0.85);
+}
+
+.title-card .name-step .name-step-note.problem {
+  color: #f2b8a2;
+}
+
+.title-card .name-step button.name-step-choose.offer {
+  color: #f0d29c;
+}
+
+.title-foot .title-fold {
+  max-height: calc(100dvh - 90px);
+}
+
+.title-fold .title-fold-inner {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
