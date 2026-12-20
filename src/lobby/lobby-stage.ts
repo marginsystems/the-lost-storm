@@ -135,6 +135,7 @@ export interface LobbyStage {
   render(renderer: WebGLRenderer, dt: number, tier: QualityName, devicePixelRatio: number): boolean;
   readonly arrival: LobbyArrival;
   warm(renderer: WebGLRenderer, tier: QualityName): Promise<void>;
+  warmOthers(renderer: WebGLRenderer, tier: QualityName, looks: readonly LobbyLook[]): Promise<void>;
   steered(): boolean;
   preparing(): boolean;
   release(): void;
@@ -407,6 +408,46 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
 
   const readyHero = (made: LobbyPipeline, tier: QualityName): Promise<void> => prep.ready(hero === null ? null : looksOf(made, hero, tier));
 
+  const rigFor = (loaded: LoadedRig, look: LobbyLook): RigInstance => {
+    const secondaryMotion: boolean = look.rig === MAGE_RIG || content.player.heroes.some((entry: HeroDef): boolean => entry.rig === look.rig && plainHero(entry.id));
+    return instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather: true, secondaryMotion, ...(look.appearance === undefined ? {} : { appearance: look.appearance }) });
+  };
+
+  let otherWork: Promise<void> = Promise.resolve();
+  let rosterGeneration: number = 0;
+  const warmedOthers: Set<string> = new Set<string>();
+
+  const warmRig = async (made: LobbyPipeline, loaded: LoadedRig, look: LobbyLook, worn: Look, tier: QualityName): Promise<void> => {
+    const rig: RigInstance = rigFor(loaded, look);
+    try {
+      rig.setWear(worn.wearables, worn.hidden);
+      rig.setGear(worn.held);
+      castShadows(rig.root);
+      rig.setFade(LOBBY_STAGE.warmFade);
+      await made.warm(tier, window.devicePixelRatio, [rig.root]);
+      unwarm(rig.root);
+      rig.setFade(1);
+      await made.warm(tier, window.devicePixelRatio, [rig.root]);
+    } finally {
+      rig.dispose();
+    }
+  };
+
+  const warmOther = async (made: LobbyPipeline, look: LobbyLook, tier: QualityName): Promise<void> => {
+    const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
+    if (loaded === undefined) return;
+    const worn: Look = lookOf(content, look.rig, heroBase(content, look.rig, look.appearance), look.equipped);
+    const key: string = `${tier}#${look.rig}#${worn.wearables.join('|')}#${worn.held.join('|')}`;
+    if (warmedOthers.has(key) || !hasWear(library, loaded.def.frame, worn.wearables, worn.held)) return;
+    warmedOthers.add(key);
+    try {
+      await warmRig(made, loaded, look, worn, tier);
+    } catch (error: unknown) {
+      warmedOthers.delete(key);
+      throw error;
+    }
+  };
+
   const stand = (look: LobbyLook): RigInstance | null => {
     const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
     if (loaded === undefined) return null;
@@ -415,8 +456,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       hero.root.removeFromParent();
       hero.dispose();
     }
-    const secondaryMotion: boolean = look.rig === MAGE_RIG || content.player.heroes.some((entry: HeroDef): boolean => entry.rig === look.rig && plainHero(entry.id));
-    const made: RigInstance = instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather: true, secondaryMotion, ...(look.appearance === undefined ? {} : { appearance: look.appearance }) });
+    const made: RigInstance = rigFor(loaded, look);
     made.root.rotation.y = LOBBY_STAGE.facing;
     castShadows(made.root);
     const roles: BodyRoles = bodyRoles(loaded.def.bodyParts);
@@ -561,6 +601,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       return active() && (veiling || gate.hold !== 'none');
     },
     release(): void {
+      rosterGeneration += 1;
       emotes.reset();
       pipeline?.release();
       sky.release();
@@ -570,6 +611,17 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       const made: LobbyPipeline = pipelineFor(renderer);
       await Promise.all([sky.compile(renderer), made.warm(tier, window.devicePixelRatio, []), placedWithin(dressing.build(), place(made, tier), createBrowserTimers(), QUALITY_TIERS[tier].entryWaitMs)]);
       await readyHero(made, tier);
+    },
+    warmOthers(renderer: WebGLRenderer, tier: QualityName, looks: readonly LobbyLook[]): Promise<void> {
+      const made: LobbyPipeline = pipelineFor(renderer);
+      const generation: number = ++rosterGeneration;
+      for (const look of looks) {
+        otherWork = otherWork.then((): Promise<void> => {
+          if (generation !== rosterGeneration || look.rig === wanted?.rig) return Promise.resolve();
+          return warmOther(made, look, tier);
+        }).catch((): void => undefined);
+      }
+      return otherWork;
     },
   };
 }

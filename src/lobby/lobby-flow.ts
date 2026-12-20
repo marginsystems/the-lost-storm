@@ -1,6 +1,8 @@
 import type { WebGLRenderer } from 'three';
 import type { HeroAppearance } from '../../sim/appearance.ts';
+import { DEFAULT_APPEARANCE, plainHero } from '../../sim/appearance.ts';
 import type { Content } from '../../sim/content/types.ts';
+import { heroRig } from '../../sim/hero.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { CharacterLibrary } from '../render/character-loader.ts';
@@ -159,6 +161,29 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     return next;
   };
 
+  let rosterPending: boolean = false;
+  const warmOthers = (): void => {
+    if (!active || busy || !rosterPending) return;
+    rosterPending = false;
+    const shown: LobbyLook = parts.look();
+    const lookFor = (id: string): LobbyLook => {
+      const rig: string = heroRig(parts.content, id);
+      return plainHero(id) ? { equipped: shown.equipped, rig, appearance: DEFAULT_APPEARANCE } : { equipped: shown.equipped, rig };
+    };
+    const looks: readonly LobbyLook[] = characters.heroes().map(lookFor);
+    void stage.warmOthers(parts.renderer, parts.tier(), looks).catch((): void => undefined);
+  };
+
+  const scheduleRoster = (): void => {
+    const current: Promise<void> | null = warming;
+    void (current ?? Promise.resolve()).then((): void => {
+      if (!active || current !== warming) return undefined;
+      rosterPending = true;
+      warmOthers();
+      return undefined;
+    }).catch((): void => undefined);
+  };
+
   const swap = async (into: boolean, middle: () => void, colour: string | null, hold: () => Promise<void> = (): Promise<void> => Promise.resolve(), covered: boolean = false): Promise<void> => {
     if (busy) return;
     busy = true;
@@ -170,6 +195,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     if (!into) active = false;
     document.body.toggleAttribute(`data-${LOBBY_FLOW.bodyMark}`, into);
     if (!into) {
+      rosterPending = false;
       stage.release();
       parts.restore();
     }
@@ -185,6 +211,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     holdControls(false);
     if (into) parts.bed(true);
     await veil.lift();
+    if (into) scheduleRoster();
   };
 
   const refresh = async (): Promise<void> => {
@@ -205,6 +232,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     busy = false;
     holdControls(false);
     parts.bed(true);
+    warmOthers();
     await veil.lift();
   };
 
@@ -223,6 +251,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
       if (active) screen.show(view());
       screen.fadeSheet(false);
       busy = false;
+      scheduleRoster();
       void refresh();
     }
   };
@@ -261,6 +290,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
       screen.show(view());
       void refresh();
       parts.bed(true);
+      scheduleRoster();
     };
     await enterThroughGate(pass, {
       ready: async (): Promise<boolean> => {
@@ -296,6 +326,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     active = false;
     document.body.toggleAttribute(`data-${LOBBY_FLOW.bodyMark}`, false);
     stage.arrival.approach();
+    rosterPending = false;
     stage.release();
     parts.restore();
     busy = false;
