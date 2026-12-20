@@ -1,4 +1,4 @@
-import { CircleGeometry, Color, DataTexture, LinearFilter, Mesh, MeshBasicMaterial, RGBAFormat } from 'three';
+import { CircleGeometry, Color, DataTexture, InstancedMesh, LinearFilter, Mesh, MeshBasicMaterial, RGBAFormat } from 'three';
 
 export const CONTACT_SHADOW = {
   radius: 0.62,
@@ -39,16 +39,36 @@ function radialTexture(): DataTexture {
 
 export const CONTACT_SHADOW_NAME: string = 'contact-shadow';
 
-let shared: { readonly geometry: CircleGeometry; readonly material: MeshBasicMaterial } | null = null;
+interface ShadowParts {
+  readonly geometry: CircleGeometry;
+  readonly material: MeshBasicMaterial;
+  readonly instanced: MeshBasicMaterial;
+}
 
-export function contactShadow(): Mesh {
+let shared: ShadowParts | null = null;
+
+function shadowParts(): ShadowParts {
   if (shared === null) {
     const geometry: CircleGeometry = new CircleGeometry(CONTACT_SHADOW.radius, CONTACT_SHADOW.segments);
     geometry.rotateX(-Math.PI / 2);
     const material: MeshBasicMaterial = new MeshBasicMaterial({ color: new Color(0x000000), alphaMap: radialTexture(), transparent: true, opacity: CONTACT_SHADOW.opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: CONTACT_SHADOW.offset, polygonOffsetUnits: CONTACT_SHADOW.offset });
-    shared = { geometry, material };
+    shared = { geometry, material, instanced: material.clone() };
   }
-  const mesh: Mesh = new Mesh(shared.geometry, shared.material);
+  return shared;
+}
+
+export function contactShadows(count: number): InstancedMesh {
+  const { geometry, instanced } = shadowParts();
+  const shadows: InstancedMesh = new InstancedMesh(geometry, instanced, count);
+  shadows.renderOrder = 1;
+  shadows.castShadow = false;
+  shadows.receiveShadow = false;
+  return shadows;
+}
+
+export function contactShadow(): Mesh {
+  const { geometry, material } = shadowParts();
+  const mesh: Mesh = new Mesh(geometry, material);
   mesh.position.y = CONTACT_SHADOW.lift;
   mesh.renderOrder = 1;
   mesh.castShadow = false;

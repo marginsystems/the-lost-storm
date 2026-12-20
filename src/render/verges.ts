@@ -2,7 +2,7 @@ import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedMes
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { floorCells, tileAtCell } from '../../sim/nav/layout.ts';
-import { contactShadow, CONTACT_SHADOW } from './contact-shadow.ts';
+import { contactShadows, CONTACT_SHADOW } from './contact-shadow.ts';
 import { propCell } from './prop-cells.ts';
 import { edgeNoise } from './zone-edge.ts';
 import { liftAt } from './terrain-lift.ts';
@@ -253,9 +253,7 @@ export function createVerges(zone: ZoneDef, mobile: boolean): Verges | null {
 
 function buildPatch(zone: ZoneDef, plants: readonly Clump[], geometry: BufferGeometry, material: MeshLambertMaterial, mobile: boolean): Patch {
   const mesh = new InstancedMesh(geometry, material, plants.length);
-  const shadow = mobile ? null : contactShadow();
-  const roots = shadow === null ? null : new InstancedMesh(shadow.geometry, shadow.material, plants.length);
-  if (roots !== null) roots.renderOrder = 1;
+  const roots: InstancedMesh | null = mobile ? null : contactShadows(plants.length);
   const transform = new Object3D();
   plants.forEach(({ x, z, size }: Clump, index: number): void => {
     transform.position.set(x, zone.floorHeight + liftAt(zone, x, z), z);
