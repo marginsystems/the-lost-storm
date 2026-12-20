@@ -70,6 +70,8 @@ import { createNotices, createSurgeStatus, createXpBar } from './status.ts';
 import type { Notices, WorldStatus, XpBar } from './status.ts';
 import { createDescentStatus } from './descent-status.ts';
 import { createSaleOffer } from './sale-offer.ts';
+import { createTipRehearsal, createTipStage, rehearsalItems } from './tip-rehearsal.ts';
+import type { TipRehearsal, TipStage } from './tip-rehearsal.ts';
 import { createTooltip } from './tooltip.ts';
 import type { Tooltip } from './tooltip.ts';
 import { sceneCovered } from './scene-cover.ts';
@@ -117,6 +119,12 @@ const PANEL_NAME: Readonly<Record<HudPanel, string>> = {
 };
 
 
+function groundTip(api: HudApi, item: ItemInstance): HTMLElement {
+  const slot: ItemSlot | null = slotOf(api.world.content, item);
+  const equipped: ItemInstance | null = slot === null ? null : api.world.player.equipped[slot];
+  return itemTooltip(api, item, equipped, promptText(api.touch, use(t(GROUND_HINT))));
+}
+
 export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): Hud {
   root.classList.add('hud');
   const style: HTMLStyleElement = el('style', '', root);
@@ -133,6 +141,11 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
   };
 
   const tooltip: Tooltip = createTooltip(root);
+  const tipStage: TipStage = createTipStage(root);
+  const rehearsal: TipRehearsal = createTipRehearsal(api.world.content.rarities.length, (at: number): void => {
+    const item: ItemInstance | undefined = rehearsalItems(api.world.content, api.world.player.level)[at];
+    if (item !== undefined) tipStage.lay(at, groundTip({ ...api, itemImage: (): null => null, unverified: (): boolean => false }, item));
+  });
   const context: HudContext = { api, tooltip, sale: createSaleOffer() };
   const cluster: HudCluster | null = api.touch ? null : createHudCluster();
   if (api.touch) createPhonePlate(root);
@@ -339,6 +352,9 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     warm(): void {
       chartPanel.warm();
     },
+    rehearse(): void {
+      rehearsal.step(api.world.zone);
+    },
     coversScene(): boolean {
       return sceneCovered(overlays.state());
     },
@@ -388,9 +404,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       hudEvents.handle(events);
     },
     showGroundItem(item: ItemInstance, x: number, y: number): void {
-      const slot: ItemSlot | null = slotOf(api.world.content, item);
-      const equipped: ItemInstance | null = slot === null ? null : api.world.player.equipped[slot];
-      tooltip.show(itemTooltip(api, item, equipped, promptText(api.touch, use(t(GROUND_HINT)))), x, y, null);
+      tooltip.show(groundTip(api, item), x, y, null);
     },
     moveGroundItem(x: number, y: number): void {
       tooltip.move(x, y);

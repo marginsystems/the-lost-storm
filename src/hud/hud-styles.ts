@@ -4,6 +4,7 @@ import fpsCss from './fps.css?inline';
 import bannersCss from './banners.css?inline';
 import panelsCss from './panels.css?inline';
 import companyCss from './company.css?inline';
+import tipRehearsalCss from './tip-rehearsal.css?inline';
 import itemPlateCss from './item-plate.css?inline';
 import volumeCss from './volume.css?inline';
 import dialogueCss from './dialogue.css?inline';
@@ -57,6 +58,7 @@ const SHEETS: readonly string[] = [
   bannersCss,
   panelsCss,
   companyCss,
+  tipRehearsalCss,
   itemPlateCss,
   volumeCss,
   dialogueCss,

@@ -234,6 +234,7 @@ function updateAround(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, p
   extras.perf.frame(now);
   portal.gameplay(gate.queue && !session.lobbyOpen, stoppedAtBreak(stopState(parts)));
   tracker.frame(now, session.inWorld && !parts.replaced() && !transition.blocking && document.visibilityState === 'visible');
+  if (transition.blocking && transition.presenting) play.hud.rehearse();
 }
 
 function renderFrame(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, draw: SceneDraw, firstFallback: boolean): void {

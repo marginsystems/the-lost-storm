@@ -42,6 +42,7 @@ export interface Hud {
   refreshItems(): void;
   rereadCharacter(): void;
   warm(): void;
+  rehearse(): void;
   coversScene(): boolean;
   handleEvents(events: readonly WorldEvent[]): void;
   isPointerOverUi(): boolean;
