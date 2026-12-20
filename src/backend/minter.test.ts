@@ -7,7 +7,11 @@ import { must, worldIn } from '../../test/support.ts';
 import { makeItem } from '../../sim/world/ledger.ts';
 import type { ItemSource } from '../../sim/world/ledger.ts';
 import { rollDrop } from '../../sim/world/loot.ts';
-import type { ItemInstance, World } from '../../sim/world/types.ts';
+import { readSave, toSave } from '../../sim/save.ts';
+import { dropOnGround } from '../../sim/world/ground.ts';
+import { pickUp } from '../../sim/world/finds.ts';
+import { urgentEvents } from '../save-events.ts';
+import type { GroundItem, ItemInstance, World } from '../../sim/world/types.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { KeyValueStore } from './backend.ts';
 import { createLedgerApi } from './ledger-api.ts';
@@ -323,4 +327,63 @@ void test('an auth failure on mint is not treated as a refusal and retries once 
   const confirmed = must(held.player.inventory[0], 'confirmed after sign-in');
   assert.ok(confirmed.ledger !== null);
   assert.equal(minter.unverified(held, confirmed), false);
+});
+
+function dropGear(held: World): GroundItem {
+  const item: ItemInstance = must(makeItem(held, 1, STARTING_BASE, 'common', START), 'gear');
+  return dropOnGround(held, held.player.pos, { kind: 'item', item });
+}
+
+void test('confirming a loose drop skips the urgent write until pickup saves its verified gear', async (): Promise<void> => {
+  const { fake, minter } = await rig();
+  const held: World = world();
+  await pumpTwice(minter, held);
+  const ground: GroundItem = dropGear(held);
+  minter.pump(held);
+  const before = toSave(held);
+  await settle();
+  await settle();
+  assert.equal(minter.pump(held), false);
+  assert.deepEqual(toSave(held), before);
+  const ledger: string = must(fake.ledger.items[0], 'mint').id;
+  assert.ok(ground.content.kind === 'item' && ground.content.item.ledger === ledger);
+  held.events.length = 0;
+  pickUp(held, ground);
+  assert.ok(urgentEvents(held.events));
+  const saved = must(readSave(content, toSave(held)), 'save');
+  assert.ok(saved.inventory.some((item: ItemInstance | null): boolean => item?.ledger === ledger));
+});
+
+for (const kept of [true, false]) {
+  void test(`a ${kept ? 'kept spill' : 'pickup before the reply'} still needs an urgent save alongside loose drops`, async (): Promise<void> => {
+    const { fake, minter } = await rig();
+    const held: World = world();
+    await pumpTwice(minter, held);
+    const ground: GroundItem = dropGear(held);
+    ground.kept = kept;
+    dropGear(held);
+    minter.pump(held);
+    if (!kept) pickUp(held, ground);
+    await settle();
+    await settle();
+    assert.equal(minter.pump(held), true);
+    const save = toSave(held);
+    const ledger: string = must(fake.ledger.items[0], 'mint').id;
+    assert.ok((kept ? save.spilled : save.inventory).some((item: ItemInstance | null): boolean => item?.ledger === ledger));
+    assert.equal(minter.pump(held), false);
+  });
+}
+
+void test('a loose drop in the active portal snapshot needs an urgent save on confirmation', async (): Promise<void> => {
+  const { fake, minter } = await rig();
+  const held: World = world();
+  await pumpTwice(minter, held);
+  dropGear(held);
+  minter.pump(held);
+  held.portal = { way: 'scroll', zone: held.zone.id, pos: held.player.pos, respawn: { type: 'start' }, reach: 1, kept: null };
+  await settle();
+  await settle();
+  assert.equal(minter.pump(held), true);
+  const drop = must(toSave(held).portal?.kept?.ground[0], 'portal drop');
+  assert.ok(drop.content.kind === 'item' && drop.content.item.ledger === must(fake.ledger.items[0], 'mint').id);
 });

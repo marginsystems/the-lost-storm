@@ -1,6 +1,6 @@
 import { confirmItem, giveTickets, keepTickets, takeClaims } from '../../sim/world/ledger.ts';
 import type { LedgerItem, LootTicket, MintClaim } from '../../sim/world/ledger.ts';
-import type { ItemInstance, World } from '../../sim/world/types.ts';
+import type { GroundItem, ItemInstance, World } from '../../sim/world/types.ts';
 import type { Clock, KeyValueStore, Timers } from './backend.ts';
 import type { LedgerApi, MintAnswer, TicketAnswer, TicketHand } from './ledger-api.ts';
 import { parseSyncRecord, SYNC_KEY } from './sync-record.ts';
@@ -60,6 +60,11 @@ function trackUnverified(world: World, seenAt: Map<number, number>, now: number)
   for (const item of world.satchel) noteItem(item);
   for (const ground of world.ground) if (ground.content.kind === 'item') noteItem(ground.content.item);
   for (const late of world.ledger.waiting) if (!seenAt.has(late.uid)) seenAt.set(late.uid, now);
+}
+
+function savedItem(world: World, uid: number): boolean {
+  if (world.portal?.zone === world.zone.id) return true;
+  return !world.ground.some((drop: GroundItem): boolean => !drop.kept && drop.content.kind === 'item' && drop.content.item.uid === uid);
 }
 
 export function createMinter(options: MinterOptions): Minter {
@@ -175,11 +180,11 @@ export function createMinter(options: MinterOptions): Minter {
       if (held !== null && !asking && askedAt === Number.NEGATIVE_INFINITY) ask(held, onReady);
     },
     pump: (world: World): boolean => {
-      let changed: boolean = false;
+      let saveChanged: boolean = false;
       for (const done of confirmed.splice(0, confirmed.length)) {
         const ok: boolean = confirmItem(world, done.uid, done.item);
-        changed = ok || changed;
         if (ok) {
+          saveChanged ||= savedItem(world, done.uid);
           refused.delete(done.uid);
           firstSeen.delete(done.uid);
         } else {
@@ -197,7 +202,7 @@ export function createMinter(options: MinterOptions): Minter {
         return first !== undefined && now - first < handLifeMs;
       });
       const held: string | null = token();
-      if (held === null) return changed;
+      if (held === null) return saveChanged;
       if (held !== rejectedToken) {
         rejectedToken = null;
         if (waitingAuth.length > 0) {
@@ -226,7 +231,7 @@ export function createMinter(options: MinterOptions): Minter {
       }
       if (reached && held !== rejectedToken) trackUnverified(world, firstSeen, now);
       if (!asking && held !== rejectedToken && now - askedAt >= gapMs && stale(world, now)) ask(held);
-      return changed;
+      return saveChanged;
     },
     forget(): void {
       round += 1;
