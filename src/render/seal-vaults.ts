@@ -2,12 +2,14 @@ import type { Group } from 'three';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { VAULT_RADIUS, type Vault } from '../../sim/content/regalia.ts';
 import { Goldsmith, releaseInlay, type Inlay } from './inlay.ts';
+import { kilnLock, kilnWall, type KilnLock } from './kiln-lock.ts';
 import { liftAt } from './terrain-lift.ts';
 
 interface Door {
   readonly at: { readonly x: number; readonly z: number };
   readonly seal: string;
   readonly form: Vault;
+  readonly lock: KilnLock | null;
   readonly panels: Inlay[];
   progress: number | null;
 }
@@ -24,11 +26,7 @@ function panel(form: Vault): Inlay {
   const light: string = LIGHT[form];
   switch (form) {
     case 'kiln':
-      g.bar('#622c27', 0, 0.77, 0, 1.05, 1.54, 0.38);
-      for (const y of [0.22, 0.97, 1.49]) g.bar('#b77c44', 0, y, 0, 1.12, 0.13, 0.51);
-      g.socket('#383038', 0, 1.83, 0, 0.29, 0.53, 0.57);
-      g.socket(light, 0, 2.14, 0, 0.25, 0.25, 0.07);
-      for (const x of [-0.24, 0, 0.24]) g.bar(light, x, 0.59, 0.2, 0.08, 0.42, 0.035);
+      kilnWall(g);
       break;
     case 'glacier':
       g.gem('#3c699c', 0, 0.76, 0, 0.85, 1.67, 0.16);
@@ -65,7 +63,7 @@ export function shapeDoor(form: Vault, mesh: Inlay, index: number, progress: num
   mesh.position.z = Math.cos(angle) * radius;
   mesh.rotation.set(form === 'folio' ? t * 1.51 : 0, angle, form === 'glacier' ? (index % 2 === 0 ? 1 : -1) * t * 0.63 : 0, 'YXZ');
   mesh.scale.set(1 - 0.21 * t, form === 'folio' ? 1 - 0.59 * t : 1 - 0.93 * t, form === 'folio' ? 1 - 0.7 * t : 1);
-  mesh.material.emissiveIntensity = 0.09 + 0.57 * Math.sin(t * Math.PI);
+  mesh.material.emissiveIntensity = (form === 'kiln' ? 0 : 0.09) + 0.57 * Math.sin(t * Math.PI);
 }
 
 export function createVaults(zone: ZoneDef, group: Group): VaultView {
@@ -83,14 +81,16 @@ export function createVaults(zone: ZoneDef, group: Group): VaultView {
       group.add(mesh);
       panels.push(mesh);
     }
-    doors.push({ at: prop, form, seal, panels, progress: null });
+    const lock = form === 'kiln' ? kilnLock(group, prop.x, liftAt(zone, prop.x, prop.z), prop.z) : null;
+    doors.push({ lock, at: prop, form, seal, panels, progress: null });
   }
   return {
     update(flags, dt): void {
       for (const door of doors) {
         const target: number = flags[door.seal] === 'yes' ? 1 : 0;
-        if (door.progress === target) continue;
         const t: number = door.progress === null || target === 0 ? target : Math.min(1, door.progress + dt / 0.95);
+        if (door.progress !== target || target === 0) door.lock?.update(t, dt);
+        if (door.progress === target) continue;
         door.panels.forEach((mesh: Inlay, index: number): void => {
           const at = door.at;
           shapeDoor(door.form, mesh, index, t);
@@ -102,7 +102,10 @@ export function createVaults(zone: ZoneDef, group: Group): VaultView {
       }
     },
     dispose(): void {
-      for (const door of doors) door.panels.forEach(releaseInlay);
+      for (const door of doors) {
+        door.lock?.dispose();
+        door.panels.forEach(releaseInlay);
+      }
     },
   };
 }
