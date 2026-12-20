@@ -102,6 +102,7 @@ export function combatPage(data: GuideData): PageBody {
   const base = data.content.player.baseStats;
   const per = data.content.player.perLevel;
   const rules = data.content.player.resistance;
+  const recovery = data.content.world.recovery;
   const gap = data.content.player.xp.gap;
   const magic: PackRankDef = rank(data, 'magic');
   const rare: PackRankDef = rank(data, 'rare');
@@ -139,6 +140,10 @@ export function combatPage(data: GuideData): PageBody {
             `Storm, frost, fire and shadow resistance take a further share off hits of that kind, after armour. They stop at ${percent(rules.cap)}. The storm hits you will meet are ${esc(list(typedSkills(data, 'storm')))}; the frost ones are ${esc(list(typedSkills(data, 'frost')))}. Ember Spitters deal fire with ${esc(skill(data, 'ember_spit').name)}. Cave Shades deal shadow with ${esc(skill(data, 'shade_dive').name)}. Physical hits only check armour. Each storm tier subtracts ${percent(rules.tierPenalty)} from each resistance before the cap.`,
           ),
           para(`Life is the other half of staying alive. You start with ${decimal(base.maxLife, 0)} and gain ${decimal(lifePerLevel, 0)} with every level.`),
+          subsection('Life leech', para(
+            `Leech heals you for a share of the damage you actually deal. Ordinary enemies give the full amount. Magic and rare enemies give ${percent(recovery.leechElite)} of that healing. Bosses and Descent Wardens give ${percent(recovery.leechBoss)}.`,
+            `You can recover up to ${percent(recovery.leechCap)} of your maximum life per second through leech. At 3,000 life, that is ${decimal(3000 * recovery.leechCap, 0)} life per second. Extra healing from leech is lost. Life gained on hit, regeneration and flasks work separately.`,
+          )),
         ].join('\n'),
       ),
       section(

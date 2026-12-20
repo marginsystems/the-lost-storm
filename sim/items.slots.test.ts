@@ -74,3 +74,13 @@ void test('offensive armour lines unlock at level 60 on three slots only', (): v
     assert.ok(rollPool(content, slot, rare, 59).every((line): boolean => line.minLevel < 60));
   }
 });
+
+void test('saved offensive armour keeps its rolled values above the new ceilings', (): void => {
+  const affixes = [{ affix: 'fierce', value: 0.24 }, { affix: 'merciless', value: 0.54 }, { affix: 'barbed', value: 84 }];
+  for (const base of ['stormcrest_helm', 'citadel_plate', 'bastion_greaves']) {
+    const saved = must(readItemList(content, [{ ...gear(base, cap), affixes }])[0], base);
+    assert.deepEqual(saved.affixes, affixes);
+    const mods = itemMods(content, saved);
+    for (const line of affixes) assert.ok(mods.some((mod): boolean => mod.stat === content.affixes.get(line.affix)?.stat && mod.value === line.value));
+  }
+});

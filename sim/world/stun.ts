@@ -12,8 +12,8 @@ export function stunScale(recovery: RecoveryDef, monster: MonsterState): number 
   return elite(monster) ? recovery.stunElite : 1;
 }
 
-export function leechScale(recovery: RecoveryDef, monster: MonsterState): number {
-  if (monster.def.boss !== null) return recovery.leechBoss;
+export function leechScale(recovery: RecoveryDef, monster: MonsterState, wardenId?: number | null): number {
+  if (monster.def.boss !== null || monster.id === wardenId) return recovery.leechBoss;
   return elite(monster) ? recovery.leechElite : 1;
 }
 

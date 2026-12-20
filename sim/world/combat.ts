@@ -284,7 +284,7 @@ function mendSource(world: World, offence: Offence, target: Actor, skill: SkillD
   if (skill.lifeOnHit <= 0 && skill.leech <= 0) return;
   const source: Actor | null = findActor(world, offence.sourceId);
   if (source === null || source === target || !source.alive) return;
-  const leech: number = target.kind === 'monster' ? leechScale(world.content.world.recovery, target) : 1;
+  const leech: number = target.kind === 'monster' ? leechScale(world.content.world.recovery, target, world.runTrial?.wardenId) : 1;
   mendActor(world, source, skill.lifeOnHit);
   leechActor(world, source, dealt * skill.leech * leech);
 }

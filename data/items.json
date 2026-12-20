@@ -7267,10 +7267,11 @@
       ],
       "stat": "damagePercent",
       "op": "add",
-      "min": 0.04,
-      "max": 0.07,
+      "min": 0.02,
+      "max": 0.035,
       "perLevel": 0.03,
       "minLevel": 60,
+      "rollCap": 0.12,
       "legacyPerLevel": null
     },
     {
@@ -7283,10 +7284,11 @@
       ],
       "stat": "critMultiplier",
       "op": "add",
-      "min": 0.08,
-      "max": 0.13,
+      "min": 0.04,
+      "max": 0.06,
       "perLevel": 0.04,
       "minLevel": 60,
+      "rollCap": 0.25,
       "legacyPerLevel": null
     },
     {
@@ -7299,10 +7301,11 @@
       ],
       "stat": "damageMax",
       "op": "add",
-      "min": 4,
-      "max": 8,
+      "min": 1.7,
+      "max": 3.34,
       "perLevel": 0.12,
       "minLevel": 60,
+      "rollCap": 35,
       "legacyPerLevel": null
     }
   ]

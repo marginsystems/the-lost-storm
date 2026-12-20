@@ -352,3 +352,20 @@ void test('a leeching hit gives back its share of the life it took, half from a 
   applyHit(world, { ...offenceOf(world.player), critChance: 0, damageMin: 500, damageMax: 500 }, last, skill, { x: 0, z: 1 });
   assert.ok(Math.abs(world.player.life - 1.2) < 1e-9);
 });
+
+void test('a ranked Descent Warden gives boss leech and leaves other elites unchanged', (): void => {
+  const world: World = arena(5);
+  const skill: SkillDef = { ...light, leech: 0.05, lifeOnHit: 0 };
+  const warden: MonsterState = place(world, 'test_shambler', offset(2, 0), ['test_swift']);
+  const other: MonsterState = place(world, 'test_shambler', offset(-2, 0), ['test_swift']);
+  world.runTrial = { zone: world.zone.id, depth: 11, progress: 1, goal: 1, wardenId: warden.id, wardenName: warden.def.name, cleared: false };
+  for (const target of [warden, other]) {
+    const before: number = target.life;
+    world.player.life = 1;
+    applyHit(world, { ...offenceOf(world.player), critChance: 0 }, target, skill, { x: 0, z: 1 });
+    const dealt: number = before - target.life;
+    assert.ok(dealt > 0);
+    const scale: number = target === warden ? 0.25 : 0.5;
+    assert.ok(Math.abs(world.player.life - 1 - dealt * skill.leech * scale) < 1e-9);
+  }
+});
