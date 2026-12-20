@@ -5,9 +5,12 @@ import type { Actors } from './render/actors.ts';
 import { createActors } from './render/actors.ts';
 import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
 import { createEffects } from './render/effects.ts';
+import { gearCompiler } from './render/gear-ready.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { MomentEffects } from './render/moment-effects.ts';
 import { momentEffects } from './render/moment-effects.ts';
+import type { FramePacer } from './render/paced-work.ts';
+import { browserPacer } from './render/paced-work.ts';
 import type { ParticleSystem } from './render/particles.ts';
 import { createParticles } from './render/particles.ts';
 import type { Rainfall } from './render/rainfall.ts';
@@ -85,6 +88,7 @@ export function createPlayScene(parts: PlaySceneParts): PlayScene {
   const renderScale: RenderScale = createRenderScale(stage.renderer.getPixelRatio(), quality.tier.frameRate);
   const effects: MomentEffects = effectsFor(parts, particles, weather);
   const ward: Ward = createWard(stage.scene);
-  const actors: Actors = createActors(stage.scene, parts.library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles);
+  const pacer: FramePacer = browserPacer();
+  const actors: Actors = createActors(stage.scene, parts.library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles, pacer, gearCompiler(stage, stage.camera, stage.scene, pacer));
   return { particles, weather, rain, applyWeather, renderScale, effects, ward, actors };
 }
