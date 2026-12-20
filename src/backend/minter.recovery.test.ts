@@ -70,3 +70,57 @@ for (const stop of ['forget', 'expire', 'exhaust']) {
     assert.equal(timers.pending(), 0);
   });
 }
+
+for (const outcome of ['confirm', 'forget', 'expire']) {
+  void test(`a reserved drop waits through repeated limits until ${outcome}`, async (): Promise<void> => {
+    const clock: FakeClock = createFakeClock();
+    const timers: FakeTimers = createFakeTimers(clock);
+    const fake: FakeServer = createFakeServer(clock);
+    const store: KeyValueStore = createMemoryStore();
+    await fake.fetch(`${SERVER}/v1/guest`, { method: 'POST' });
+    store.write(SYNC_KEY, serializeSyncRecord({ serverUrl: SERVER, accountId: 'account-1', token: 'token-1', revision: 0, updatedAt: null, savedAt: null, pending: false, overwriteCloud: false }));
+    const requests: unknown[] = [];
+    const fetchFn = async (url: string, init: RequestInit): Promise<Response> => {
+      if (url.endsWith(LEDGER_API.mintPath)) {
+        requests.push(init.body);
+        if (requests.length === 1) return Response.json({ error: { code: 'rate_limited' }, retryAfterMs: 300_001 }, { status: 429 });
+        if (requests.length === 2) return Response.json({ error: { code: 'rate_limited' } }, { status: 429, headers: { 'Retry-After': '4' } });
+      }
+      return fake.fetch(url, init);
+    };
+    const minter: Minter = createMinter({ serverUrl: SERVER, store, api: createLedgerApi(SERVER, fetchFn, content), clock: clock.read, timers: timers.timers });
+    const held: World = world();
+    minter.pump(held);
+    await settle();
+    await settle();
+    minter.pump(held);
+    const item: ItemInstance = must(makeItem(held, 1, STARTING_BASE, 'common', START), 'item');
+    held.player.inventory[0] = item;
+    const tick = async (elapsed: number): Promise<void> => {
+      clock.now += elapsed;
+      minter.pump(held);
+      if (outcome === 'confirm') assert.equal(minter.unverified(held, item), false);
+      await settle();
+      await settle();
+    };
+    await tick(0);
+    await tick(300_000);
+    assert.equal(requests.length, 1);
+    assert.equal(minter.unverified(held, item), false);
+    if (outcome === 'forget') minter.forget();
+    await tick(outcome === 'expire' ? 900_000 : 1);
+    await tick(3999);
+    if (outcome === 'confirm') assert.equal(requests.length, 2);
+    await tick(1);
+    if (outcome === 'expire') assert.equal(minter.unverified(held, item), true);
+    if (outcome !== 'confirm') {
+      assert.equal(requests.length, 1);
+      assert.equal(fake.ledger.items.length, 0);
+      return;
+    }
+    assert.deepEqual(requests, [requests[0], requests[0], requests[0]]);
+    assert.equal(minter.pump(held), true);
+    assert.equal(fake.ledger.items.length, 1);
+    assert.equal(held.player.inventory[0].ledger, fake.ledger.items[0]?.id);
+  });
+}

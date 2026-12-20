@@ -29,7 +29,7 @@ interface Recovery {
   readonly expires: number;
 }
 
-export const RECOVERY = { delaysMs: [15_000, 30_000, 60_000], spacingMs: 500, capacity: 32 } as const;
+export const RECOVERY = { delaysMs: [15_000, 30_000, 60_000], spacingMs: 500, capacity: 32, waitingCapacity: 3000 } as const;
 
 interface Confirmed {
   readonly uid: number;
@@ -70,6 +70,7 @@ function savedItem(world: World, uid: number): boolean {
 export function createMinter(options: MinterOptions): Minter {
   const { api, clock, timers } = options;
   const recovery: Recovery[] = [];
+  const pending: Map<number, Recovery> = new Map<number, Recovery>();
   let nextRecovery: number = 0;
   const refused: Set<number> = new Set<number>();
   const waitingAuth: MintClaim[] = [];
@@ -133,6 +134,7 @@ export function createMinter(options: MinterOptions): Minter {
       if (mine !== round) return;
       const answer: MintAnswer = await api.mint(held, claim, AbortSignal.timeout(MINTER.requestMs));
       if (mine !== round) return;
+      if (answer.kind !== 'minted') pending.delete(claim.uid);
       if (answer.kind === 'failed') {
         offline = true;
       } else if (answer.kind === 'auth') {
@@ -153,6 +155,18 @@ export function createMinter(options: MinterOptions): Minter {
         refused.add(claim.uid);
         return;
       }
+      if (answer.kind === 'wait') {
+        const first: number | undefined = seen.get(claim.ticket);
+        if (first === undefined) return;
+        const expires: number = first + handLifeMs;
+        const due: number = clock() + Math.max(RECOVERY.spacingMs, answer.afterMs);
+        if (due < expires && recovery.length < RECOVERY.waitingCapacity) {
+          const entry: Recovery = { claim, held, attempt: 1, due, expires };
+          pending.set(claim.uid, entry);
+          recovery.push(entry);
+        }
+        return;
+      }
       if (attempt < MINTER.attempts) {
         timers.after(MINTER.retryMs * attempt, (): void => send(held, claim, attempt + 1, mine));
         return;
@@ -162,7 +176,7 @@ export function createMinter(options: MinterOptions): Minter {
       if (first === undefined) return;
       const expires: number = first + handLifeMs;
       const due: number = clock() + (delay ?? 0);
-      if (delay !== undefined && due < expires && recovery.length < RECOVERY.capacity) {
+      if (delay !== undefined && due < expires && recovery.filter((entry: Recovery): boolean => entry.attempt > 1).length < RECOVERY.capacity) {
         recovery.push({ claim, held, attempt: attempt + 1, due, expires });
       }
     };
@@ -182,6 +196,7 @@ export function createMinter(options: MinterOptions): Minter {
     pump: (world: World): boolean => {
       let saveChanged: boolean = false;
       for (const done of confirmed.splice(0, confirmed.length)) {
+        pending.delete(done.uid);
         const ok: boolean = confirmItem(world, done.uid, done.item);
         if (ok) {
           saveChanged ||= savedItem(world, done.uid);
@@ -218,7 +233,7 @@ export function createMinter(options: MinterOptions): Minter {
         if (entry !== undefined && now < entry.expires && held === entry.held) {
           nextRecovery = now + RECOVERY.spacingMs;
           send(held, entry.claim, entry.attempt, round);
-        }
+        } else if (entry !== undefined) pending.delete(entry.claim.uid);
       }
       const claims: readonly MintClaim[] = takeClaims(world);
       for (const claim of claims) {
@@ -236,6 +251,7 @@ export function createMinter(options: MinterOptions): Minter {
     forget(): void {
       round += 1;
       recovery.length = 0;
+      pending.clear();
       nextRecovery = 0;
       refused.clear();
       waitingAuth.length = 0;
@@ -259,6 +275,8 @@ export function createMinter(options: MinterOptions): Minter {
       if (held === null || held === rejectedToken || !reached || offline) return false;
       if (refused.has(item.uid)) return true;
       const now: number = clock();
+      const waiting: Recovery | undefined = pending.get(item.uid);
+      if (waiting !== undefined && waiting.held === held && now < waiting.expires) return false;
       const recorded: number | undefined = firstSeen.get(item.uid);
       if (recorded === undefined) {
         firstSeen.set(item.uid, now);
