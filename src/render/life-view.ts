@@ -1,3 +1,4 @@
+import type { ForgeEvent } from './lava-forge.ts';
 import type { WindEvent } from './wind-bell.ts';
 import type { MillEvent } from './yard-mill.ts';
 import type { GateEvent } from './road-gates.ts';
@@ -241,7 +242,7 @@ interface Herd {
   colony: Colony | null;
 }
 
-export type LifeEvent = BatEvent | LidEvent | GateEvent | MillEvent | WindEvent;
+export type LifeEvent = BatEvent | LidEvent | GateEvent | MillEvent | WindEvent | ForgeEvent;
 
 export interface LifeView {
   readonly group: Group;

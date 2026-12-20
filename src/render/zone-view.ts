@@ -1,3 +1,4 @@
+import { buildForge } from './lava-forge.ts';
 import { buildWindBell } from './wind-bell.ts';
 import { returnLightSlots, takeLightSlots } from './zone-light-slots.ts';
 import { buildMill } from './yard-mill.ts';
@@ -345,6 +346,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
 
   useTerrain(zone, content.props);
   const mill = await buildMill(loader, content, zone, group);
+  const forge = await buildForge(loader, content, zone, group);
+  if (forge) for (const lamp of forge.lamps) sources.push({ ...lamp, get intensity(): number { return lamp.intensity; }, flame: null, flameSite: null, form: 'glow', phase: 0, conditional: null, score: 0 });
   const bell = await buildWindBell(loader, content, zone, group);
   if (bell) for (const lamp of bell.lamps) sources.push({ ...lamp, flame: null, flameSite: null, form: 'glow', phase: 0, conditional: null, score: 0 });
   const gate = await buildGate(loader, content, zone, group);
@@ -562,12 +565,13 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       return lightsVersion;
     },
     takeLifeEvents(): LifeEvent[] {
-      return [...life.takeEvents(), ...lids.takeEvents(), ...(bell?.takeEvents() ?? []), ...(mill?.takeEvents() ?? []), ...(gate?.takeEvents() ?? [])];
+      return [...life.takeEvents(), ...lids.takeEvents(), ...(forge?.takeEvents() ?? []), ...(bell?.takeEvents() ?? []), ...(mill?.takeEvents() ?? []), ...(gate?.takeEvents() ?? [])];
     },
     dispose(): void {
       live = false;
       endLandscape();
       mill?.dispose();
+      forge?.dispose();
       bell?.dispose();
       vaults.dispose();
       zoneBounce.dispose();
@@ -597,6 +601,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
       mill?.update(world.player.pos, dt);
+      forge?.update(world.player.pos, dt);
       bell?.update(world.player.pos, dt);
       gate?.update(world, dt);
       vaults.update(world.player.flags, dt);

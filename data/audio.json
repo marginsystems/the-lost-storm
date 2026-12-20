@@ -873,6 +873,9 @@
   "life": {
     "bats_disturbed": [{"sound":"bat_flutter","volume":0.45,"maxVoices":2,"cooldown":0.6,"reach":26},{"sound":"bat_squeak","volume":0.3,"maxVoices":1,"cooldown":9,"reach":26}],
     "bat_flyby": [{"sound":"bat_flutter","volume":0.3,"maxVoices":1,"cooldown":1.5,"reach":20}],
+    "forge_lift": [{"sound":"clockwork_whir","volume":0.31,"maxVoices":1,"pitch":[0.69,0.76],"reach":21},{"sound":"bellows_inhale","volume":0.23,"maxVoices":1,"pitch":[0.77,0.85],"reach":18}],
+    "forge_drop": [{"sound":"chain_rattle","volume":0.25,"maxVoices":1,"pitch":[1.19,1.26],"reach":19}],
+    "forge_hit": [{"sound":"hit_shield","volume":0.61,"maxVoices":1,"pitch":[0.8,0.85],"reach":27},{"sound":"slam_heavy","volume":0.44,"maxVoices":1,"pitch":[0.84,0.93],"reach":26},{"sound":"spark_snap","volume":0.23,"maxVoices":2,"pitch":[0.9,1.06],"reach":16}],
     "rim_bell": [{"sound":"bell_chime","volume":0.57,"maxVoices":1,"pitch":[0.51,0.53],"reach":28}],
     "rim_gears": [{"sound":"clockwork_whir","volume":0.2,"maxVoices":1,"pitch":[0.69,0.77],"reach":18},{"sound":"still_creak","volume":0.24,"maxVoices":1,"pitch":[0.73,0.82],"reach":22}],
     "rim_canvas": [{"sound":"tailwind_gust","volume":0.14,"maxVoices":2,"pitch":[0.71,0.86],"reach":20}],

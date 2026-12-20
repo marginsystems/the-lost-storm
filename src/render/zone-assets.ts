@@ -1,4 +1,4 @@
-import { WIND_MODELS, WIND_SURFACES, windSite } from './wind-site.ts';
+import { FORGE_MODELS, FORGE_SURFACES, forgeSite, WIND_MODELS, WIND_SURFACES, windSite } from './wind-site.ts';
 import { MILL_MODELS, MILL_SURFACES, millSite } from './mill-site.ts';
 import { gateModels, gateSite } from './gate-sites.ts';
 import { shoreKit, STONE_ONLY, type BoundaryKit } from './shore-kits.ts';
@@ -37,6 +37,7 @@ export function zoneModels(content: Content, zone: ZoneDef): Set<string> {
     models.add(kit.pier);
     for (const model of kit.courses) models.add(model);
   }
+  if (!STONE_ONLY && forgeSite(content, zone)) for (const model of FORGE_MODELS) models.add(model);
   if (!STONE_ONLY && windSite(content, zone)) for (const model of WIND_MODELS) models.add(model);
   return models;
 }
@@ -46,6 +47,7 @@ export function zoneSurfaces(content: Content, zone: ZoneDef): Set<string> {
   for (const horizon of horizons(zone)) for (const id of Object.values(horizon.surfaces)) ids.add(id);
   const kit: BoundaryKit | undefined = shoreKit(zone);
   if (kit !== undefined && !STONE_ONLY) for (const id of Object.values(kit.surfaces)) ids.add(id);
+  if (!STONE_ONLY && forgeSite(content, zone)) for (const id of Object.values(FORGE_SURFACES)) ids.add(id);
   if (!STONE_ONLY && windSite(content, zone)) for (const id of Object.values(WIND_SURFACES)) ids.add(id);
   if (kit && !STONE_ONLY && millSite(content, zone)) for (const id of Object.values(MILL_SURFACES)) ids.add(id);
   if (zone.outside !== null) ids.add(zone.outside.surface);

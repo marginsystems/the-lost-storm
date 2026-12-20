@@ -1350,3 +1350,13 @@ Original build123d and Blender models by The Lost Storm contributors under the [
 - `public/models/boundaries/gale_pin.glb`
 - `public/models/boundaries/gale_cam.glb`
 - `public/models/boundaries/gale_hammer.glb`
+
+## Lava Depths II drop forge
+
+Original build123d and Blender models by The Lost Storm contributors under the [MIT licence](licenses/Sluice-Mill-MIT.txt).
+
+- `public/models/boundaries/kiln_works.glb`
+- `public/models/boundaries/kiln_drive.glb`
+- `public/models/boundaries/kiln_pin.glb`
+- `public/models/boundaries/kiln_sector.glb`
+- `public/models/boundaries/kiln_ram.glb`

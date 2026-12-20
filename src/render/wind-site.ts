@@ -1,3 +1,4 @@
+import forges from '../../data/forge-yards.json' with { type: 'json' };
 import { MILL_SURFACES } from './mill-site.ts';
 import rims from '../../data/wind-rims.json' with { type: 'json' };
 import type { Content, ZoneDef } from '../../sim/content/types.ts';
@@ -10,6 +11,9 @@ import { heightAt } from '../../sim/nav/terrain.ts';
 export const WIND_MODELS = ['tower', 'vanes', 'drive', 'pin', 'cam', 'hammer'].map((name: string): string => 'models/boundaries/gale_' + name + '.glb');
 export const WIND_SURFACES = { ...MILL_SURFACES, sail: 'camp_canvas', stripe: 'camp_canvas' };
 
+export const FORGE_MODELS = ['works', 'drive', 'pin', 'sector', 'ram'].map((name: string): string => 'models/boundaries/kiln_' + name + '.glb');
+export const FORGE_SURFACES = { ...MILL_SURFACES, stone: 'scorched_stone' };
+
 const BANK = { cell: 2, margin: 11, approach: 4, half: 3, slope: 0.4, back: 5 } as const;
 
 export function windClear(site: ReadonlyVec2, grid: NavGrid): boolean {
@@ -18,7 +22,15 @@ export function windClear(site: ReadonlyVec2, grid: NavGrid): boolean {
 }
 
 export function windSite(content: Content, zone: ZoneDef): ReadonlyVec2 | undefined {
-  if (!rims.includes(zone.id) || !zone.terrain || zone.cellSize !== BANK.cell) return undefined;
+  return rims.includes(zone.id) ? ridgeSite(content, zone) : undefined;
+}
+
+export function forgeSite(content: Content, zone: ZoneDef): ReadonlyVec2 | undefined {
+  return forges.includes(zone.id) ? ridgeSite(content, zone) : undefined;
+}
+
+function ridgeSite(content: Content, zone: ZoneDef): ReadonlyVec2 | undefined {
+  if (!zone.terrain || zone.cellSize !== BANK.cell) return undefined;
   const grid = zoneGrid(content, zone);
   const markers: ReadonlyVec2[] = [...zone.exits, ...zone.checkpoints, zone.playerStart];
   if (zone.waypoint) markers.push(zone.waypoint);
