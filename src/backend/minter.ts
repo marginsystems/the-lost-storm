@@ -7,6 +7,7 @@ import { parseSyncRecord, SYNC_KEY } from './sync-record.ts';
 import type { SyncRecord } from './sync-record.ts';
 
 export interface Minter {
+  prime(): void;
   pump(world: World): boolean;
   unverified(world: World, item: ItemInstance): boolean;
   forget(): void;
@@ -73,6 +74,7 @@ export function createMinter(options: MinterOptions): Minter {
   let offline: boolean = false;
   let rejectedToken: string | null = null;
   let hand: TicketHand | null = null;
+  let handToken: string | null = null;
   let handAt: number = 0;
   let handLifeMs: number = Number.POSITIVE_INFINITY;
   const seen: Map<number, number> = new Map<number, number>();
@@ -112,7 +114,8 @@ export function createMinter(options: MinterOptions): Minter {
       }
       if (answer.kind !== 'ok') return;
       hand = answer.hand;
-      handAt = clock();
+      handToken = held;
+      handAt = askedAt;
       handLifeMs = answer.hand.lifeMs;
       note(answer.hand.tickets, handAt);
     };
@@ -166,6 +169,10 @@ export function createMinter(options: MinterOptions): Minter {
   };
 
   return {
+    prime(): void {
+      const held: string | null = token();
+      if (held !== null && !asking && askedAt === Number.NEGATIVE_INFINITY) ask(held);
+    },
     pump: (world: World): boolean => {
       let changed: boolean = false;
       for (const done of confirmed.splice(0, confirmed.length)) {
@@ -179,7 +186,8 @@ export function createMinter(options: MinterOptions): Minter {
         }
       }
       if (hand !== null) {
-        giveTickets(world, hand.tickets);
+        if (handToken === token() && clock() - handAt < handLifeMs) giveTickets(world, hand.tickets);
+        handToken = null;
         hand = null;
       }
       const now: number = clock();
@@ -232,6 +240,7 @@ export function createMinter(options: MinterOptions): Minter {
       rejectedToken = null;
       hand = null;
       handAt = 0;
+      handToken = null;
       handLifeMs = Number.POSITIVE_INFINITY;
       seen.clear();
       asking = false;

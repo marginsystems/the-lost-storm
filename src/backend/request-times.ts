@@ -10,6 +10,9 @@ interface Totals {
   failed: number;
   total: number;
   worst: number;
+  timed: number;
+  server: number;
+  paired: number;
 }
 
 export type TimedExchange = (operation: Operation, fetchFn: FetchFn, url: string, init: RequestInit) => Promise<Answer | null>;
@@ -39,10 +42,15 @@ export function createRequestTimes(clock: () => number, play: () => string): Req
       const zone: string = readZone?.() ?? 'boot';
       const key: string = `${operation}:${zone}`;
       const start: number = clock();
-      const answer: Answer | null = await exchange(fetchFn, url, init);
+      const answer: Answer | null = await exchange(fetchFn, url, { ...init, priority: 'high' });
       if (owner !== current()) return answer;
       const elapsed: number = Math.max(0, Math.round(clock() - start));
-      const row: Totals = totals.get(key) ?? { zone, operation, count: 0, failed: 0, total: 0, worst: 0 };
+      const row: Totals = totals.get(key) ?? { zone, operation, count: 0, failed: 0, total: 0, worst: 0, timed: 0, server: 0, paired: 0 };
+      if (answer?.serverMs !== undefined && answer.status >= 200 && answer.status < 300 && answer.serverMs <= elapsed) {
+        row.timed += 1;
+        row.server += answer.serverMs;
+        row.paired += elapsed;
+      }
       row.count += 1;
       if (answer === null || answer.status < 200 || answer.status >= 300) row.failed += 1;
       row.total += elapsed;
@@ -54,7 +62,8 @@ export function createRequestTimes(clock: () => number, play: () => string): Req
       current();
       const events: PlayerEventBody[] = [];
       for (const row of totals.values()) {
-        events.push({ kind: 'network', at, zone: row.zone, fields: { operation: row.operation, count: row.count, failed: row.failed, mean_ms: Math.round(row.total / row.count), max_ms: row.worst } });
+        const timing = row.timed === 0 ? {} : { server_count: row.timed, server_ms: Math.round(row.server / row.timed), paired_ms: Math.round(row.paired / row.timed) };
+        events.push({ kind: 'network', at, zone: row.zone, fields: { operation: row.operation, count: row.count, failed: row.failed, mean_ms: Math.round(row.total / row.count), max_ms: row.worst, ...timing } });
       }
       totals.clear();
       return events;

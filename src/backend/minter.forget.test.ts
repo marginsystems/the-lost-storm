@@ -48,3 +48,35 @@ void test('a minter that forgets the character never hands its tickets or confir
   assert.equal(next.player.inventory[0].ledger, null);
   assert.deepEqual(next.ledger.tickets, []);
 });
+
+void test('priming overlaps startup, respects reset and never gives an expired hand to a new world', async (): Promise<void> => {
+  const clock: FakeClock = createFakeClock();
+  const fake: FakeServer = createFakeServer(clock);
+  const store: KeyValueStore = createMemoryStore();
+  const minter = createMinter({ serverUrl: SERVER, store, api: createLedgerApi(SERVER, fake.fetch, content), clock: clock.read, timers: createFakeTimers(clock).timers });
+  minter.prime();
+  assert.equal(fake.count('POST', '/v1/items/tickets'), 0);
+  await fake.fetch(`${SERVER}/v1/guest`, { method: 'POST' });
+  store.write(SYNC_KEY, serializeSyncRecord({ serverUrl: SERVER, accountId: 'account-1', token: 'token-1', revision: 0, updatedAt: null, savedAt: null, pending: false, overwriteCloud: false }));
+  minter.prime();
+  minter.prime();
+  await settle();
+  await settle();
+  const first: World = world();
+  minter.pump(first);
+  assert.ok(first.ledger.tickets.length > 0);
+  assert.equal(fake.count('POST', '/v1/items/tickets'), 1);
+  minter.forget();
+  minter.prime();
+  await settle();
+  await settle();
+  clock.now += 1_000_000;
+  const fresh: World = world();
+  minter.pump(fresh);
+  assert.equal(fresh.ledger.tickets.length, 0);
+  minter.forget();
+  await settle();
+  await settle();
+  minter.pump(fresh);
+  assert.equal(fresh.ledger.tickets.length, 0);
+});

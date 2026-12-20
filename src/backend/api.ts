@@ -101,7 +101,9 @@ export type EverywhereResult = { readonly kind: 'ok'; readonly token: string } |
 
 export type GuestResult = { readonly kind: 'ok'; readonly account: GuestAccount } | Failure;
 export type ReadResult = { readonly kind: 'ok'; readonly state: CloudState; readonly stash: CloudStash | null } | { readonly kind: 'unreadable' } | Failure;
-export type WriteResult = { readonly kind: 'ok'; readonly copy: CloudCopy; readonly fold: SaveFold; readonly stashRevision: number | null } | { readonly kind: 'conflict'; readonly current: CloudState } | { readonly kind: 'stash_conflict'; readonly stash: CloudStash } | { readonly kind: 'stale'; readonly epoch: number } | { readonly kind: 'behind' } | { readonly kind: 'elsewhere' } | Failure;
+export type SaveReceipt = Pick<CloudCopy, 'revision' | 'updatedAt' | 'epoch'>;
+
+export type WriteResult = { readonly kind: 'ok'; readonly copy: SaveReceipt; readonly fold: SaveFold; readonly stashRevision: number | null } | { readonly kind: 'conflict'; readonly current: CloudState } | { readonly kind: 'stash_conflict'; readonly stash: CloudStash } | { readonly kind: 'stale'; readonly epoch: number } | { readonly kind: 'behind' } | { readonly kind: 'elsewhere' } | Failure;
 
 export const PERF_PROTOCOL = {
   path: '/v1/perf',
@@ -334,6 +336,7 @@ export interface Api {
 }
 
 export interface Answer {
+  readonly serverMs?: number;
   readonly status: number;
   readonly retryAfter: string | null;
   readonly body: unknown;
@@ -475,7 +478,8 @@ export async function exchange(fetchFn: FetchFn, url: string, init: RequestInit)
     } catch {
       body = null;
     }
-    return { status: response.status, retryAfter: response.headers.get('retry-after'), body };
+    const timing: string | undefined = /(?:^|,)\s*game;dur=(\d{1,7})\s*(?:,|$)/.exec(response.headers.get('server-timing') ?? '')?.[1];
+    return { ...(timing === undefined ? {} : { serverMs: Number(timing) }), status: response.status, retryAfter: response.headers.get('retry-after'), body };
   } catch {
     return null;
   }
@@ -561,7 +565,7 @@ export function createApi(baseUrl: string, fetchFn: FetchFn, content: Content, r
     },
     async writeSave(token: string, save: SaveData, baseRevision: number, epoch: number, signal: AbortSignal, play: PlayStamp | null = null, stashRevision: number | null = null, sharedGold: boolean = false): Promise<WriteResult> {
       const shared: { readonly stashRevision?: number; readonly sharedGold?: true } = stashRevision === null ? {} : sharedGold ? { stashRevision, sharedGold } : { stashRevision };
-      const body: string = JSON.stringify(play === null ? { save, baseRevision, epoch, ...shared } : { save, baseRevision, epoch, play: play.id, claim: play.claim, ...shared });
+      const body: string = JSON.stringify(play === null ? { save, baseRevision, epoch, ...shared } : { save, baseRevision, epoch, play: play.id, claim: play.claim, receipt: true, ...shared });
       const answer: Answer | null = await request('save', fetchFn, `${baseUrl}/v1/save`, { method: 'PUT', headers: headers(token), body, signal, keepalive: body.length < KEEPALIVE_LIMIT_CHARS });
       if (answer !== null && answer.status === 409 && errorCodeOf(answer.body) === 'stale_epoch') {
         const current: unknown = isFields(answer.body) ? answer.body['epoch'] : null;
@@ -578,6 +582,17 @@ export function createApi(baseUrl: string, fetchFn: FetchFn, content: Content, r
         return current === null ? { kind: 'refused', status: 409 } : { kind: 'conflict', current };
       }
       if (!succeeded(answer)) return failureOf(answer);
+      if (play !== null && isFields(answer.body) && answer.body['receipt'] === true) {
+        const revision: number | null = revisionOf(answer.body);
+        const updatedAt: unknown = answer.body['updatedAt'];
+        const sharedRevision: number | null = stashRevisionOf(answer.body);
+        if (revision !== baseRevision + 1 || answer.body['epoch'] !== epoch || typeof updatedAt !== 'string' || !Number.isFinite(Date.parse(updatedAt)) ||
+          !Array.isArray(answer.body['folded']) || !Array.isArray(answer.body['stripped']) || !Array.isArray(answer.body['unverified']) ||
+          (stashRevision !== null && sharedRevision === null)) return { kind: 'refused', status: answer.status };
+        const fold: SaveFold = readFold(content, answer.body);
+        if (fold.folded.length !== answer.body['folded'].length || fold.stripped.length !== answer.body['stripped'].length || fold.unverified.length !== answer.body['unverified'].length) return { kind: 'refused', status: answer.status };
+        return { kind: 'ok', copy: { revision, updatedAt, epoch }, fold, stashRevision: sharedRevision };
+      }
       const state: CloudState | null = readCloudState(content, answer.body);
       return state === null || state.save === null ? { kind: 'refused', status: answer.status } : { kind: 'ok', copy: state, fold: readFold(content, answer.body), stashRevision: stashRevisionOf(answer.body) };
     },

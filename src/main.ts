@@ -202,6 +202,7 @@ async function start(): Promise<void> {
     },
   });
   const { pictures, wantCarried, pauseMenu, qualityTier, hud, overlays, hideout, ladder } = play;
+  if (watching === null && hideout?.copy.remote() !== true) services.minter?.prime();
   const input: Input = createInput(canvas, window, world, camera, hud, gameSettings, {
     ...playerHooks(hideout),
     network: (): string => hideout?.copy.diagnostics() ?? '',

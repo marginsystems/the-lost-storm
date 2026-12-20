@@ -3,7 +3,7 @@ import type { Content } from '../../sim/content/types.ts';
 import type { SaveData } from '../../sim/save.ts';
 import { toSave } from '../../sim/save.ts';
 import { createWorld } from '../../sim/world/create.ts';
-import type { Api, CloudStash, CloudState, GuestResult, ReadResult, WriteResult } from './api.ts';
+import type { Api, CloudStash, CloudState, GuestResult, ReadResult, SaveReceipt, WriteResult } from './api.ts';
 import type { Backend, BackendState, Clock, KeyValueStore, Logger, SaveOptions, Timers } from './backend.ts';
 import { createBackendState } from './backend-state.ts';
 import type { BackendStateCell } from './backend-state.ts';
@@ -261,7 +261,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     schedule(backoffMs(failures));
   };
 
-  const succeed = (sending: SaveData, copy: CloudState): void => {
+  const succeed = (sending: SaveData, copy: SaveReceipt): void => {
     failures = 0;
     quickRetries = 0;
     announced = false;
