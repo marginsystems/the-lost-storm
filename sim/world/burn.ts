@@ -1,6 +1,7 @@
 import { attacksHeld } from './glitch-hold.ts';
 import { kill, teamOf } from './combat.ts';
 import { holdLine, strikesOf } from './count.ts';
+import { partyHeroes } from './heroes.ts';
 import type { Actor, BurnState, World } from './types.ts';
 import { wardStops } from './wards.ts';
 
@@ -52,6 +53,6 @@ function stepBurn(world: World, target: Actor, dt: number): void {
 }
 
 export function stepBurns(world: World, dt: number): void {
-  stepBurn(world, world.player, dt);
+  for (const hero of partyHeroes(world)) stepBurn(world, hero, dt);
   for (const monster of world.monsters) stepBurn(world, monster, dt);
 }

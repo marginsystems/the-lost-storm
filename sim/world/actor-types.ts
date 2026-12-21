@@ -241,6 +241,7 @@ export interface RecoveryState {
   strain: number;
   unbroken: number;
   stunned: number;
+  guardOpen?: number;
 }
 
 export type Actor = PlayerState | MonsterState;

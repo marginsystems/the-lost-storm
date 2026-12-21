@@ -5,7 +5,7 @@ import { createRng } from '../rng.ts';
 import type { Rng } from '../rng.ts';
 import { ITEM_SLOTS } from '../content/types.ts';
 import { runLeanBoost } from './run-state.ts';
-import type { Equipment, ItemInstance, PlayerState, RolledAffix, World } from './types.ts';
+import type { Equipment, GroundItem, ItemInstance, PlayerState, RolledAffix, World } from './types.ts';
 
 export type FightSource =
   | { readonly kind: 'monster'; readonly monster: string; readonly zone: string }
@@ -215,7 +215,8 @@ function settleWorn(world: World, uid: number, change: Change): boolean | null {
 }
 
 function settleGround(world: World, uid: number, change: Change): boolean | null {
-  for (const ground of world.ground) {
+  const parked: readonly GroundItem[] = world.portal?.kept?.type === 'live' ? world.portal.kept.ground : [];
+  for (const ground of [...world.ground, ...parked]) {
     if (ground.content.kind !== 'item' || ground.content.item.uid !== uid) continue;
     const next: ItemInstance | null = change(ground.content.item);
     if (next !== null) ground.content = { kind: 'item', item: next };

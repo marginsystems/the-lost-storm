@@ -1,6 +1,7 @@
 import type { SkillDef, SurfaceDef, SurfaceHeat } from '../content/types.ts';
 import { tileAtCell } from '../nav/layout.ts';
 import { ignite } from './combat.ts';
+import { partyHeroes } from './heroes.ts';
 import type { Actor, BurnState, Offence, World } from './types.ts';
 
 export const HEAT = {
@@ -36,6 +37,6 @@ function scorchActor(world: World, actor: Actor): void {
 }
 
 export function stepHeat(world: World): void {
-  scorchActor(world, world.player);
+  for (const hero of partyHeroes(world)) scorchActor(world, hero);
   for (const monster of world.monsters) scorchActor(world, monster);
 }

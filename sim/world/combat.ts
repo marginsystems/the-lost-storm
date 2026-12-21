@@ -206,7 +206,7 @@ export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourc
 }
 
 export function guardRaised(target: MonsterState): boolean {
-  return target.def.guard !== null && target.stagger <= 0 && !stunned(target) && target.action?.phase !== 'recovery';
+  return target.def.guard !== null && target.stagger <= 0 && (target.recovery.guardOpen ?? 0) <= 0 && !stunned(target) && target.action?.phase !== 'recovery';
 }
 
 export function guardOutcome(target: Actor, skill: SkillDef, direction: ReadonlyVec2): GuardOutcome {
@@ -334,6 +334,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
     const hard = Math.max(skill.stun, steady ? 0 : skill.hold);
     if (hasStaggerBar(world, target)) {
       staggered = stunMonster(world, target, hard, guard === 'blocked' ? 0 : skill.stagger) > 0;
+      if (guard === 'broken' && target.def.boss === null) target.recovery.guardOpen = Math.max(target.recovery.guardOpen ?? 0, target.def.guard?.breakTime ?? 0);
     } else {
       staggered = holdMonster(world, target, skill, guard, push, steady, hard);
     }

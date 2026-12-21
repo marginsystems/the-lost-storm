@@ -64,5 +64,6 @@ export function stepRecovery(world: World, monster: MonsterState, dt: number): v
   monster.recovery.unbroken = Math.max(0, monster.recovery.unbroken - dt);
   monster.recovery.resistance = Math.max(0, monster.recovery.resistance - dt);
   monster.recovery.stunned = Math.max(0, monster.recovery.stunned - dt);
+  if (monster.recovery.guardOpen !== undefined) monster.recovery.guardOpen = Math.max(0, monster.recovery.guardOpen - dt);
   monster.recovery.strain = Math.max(0, monster.recovery.strain - world.content.world.recovery.fade * dt);
 }

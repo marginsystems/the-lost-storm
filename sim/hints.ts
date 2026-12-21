@@ -214,12 +214,19 @@ function firstPoint(defs: HintsDef, world: World, state: HintState): HintDef | u
   return defs.hints.find((hint: HintDef): boolean => hint.trigger.type === 'skill_point' && !state.seen.has(hint.id) && hint.after.every((id: string): boolean => state.seen.has(id)));
 }
 
+function urgentHint(defs: HintsDef, world: World, state: HintState): HintDef | undefined {
+  const objective: ObjectiveTarget | null = objectiveTarget(world);
+  return defs.hints.find((hint: HintDef): boolean => (hint.trigger.type === 'low_life' || hint.trigger.type === 'player_dead') && !state.seen.has(hint.id) && hint.after.every((id: string): boolean => state.seen.has(id)) && triggered(hint.trigger, world, objective));
+}
+
 export function stepHints(defs: HintsDef, world: World, state: HintState, input: HintInput): HintChange[] {
   const changes: HintChange[] = [];
   observe(state, world, input.events);
   const current: HintDef | undefined = defs.hints.find((hint: HintDef): boolean => hint.id === state.active);
   const flashing: boolean = world.zone.flash !== null;
-  const point: HintDef | undefined = input.enabled && !flashing ? firstPoint(defs, world, state) : undefined;
+  const pending: HintDef | undefined = input.enabled && !flashing ? firstPoint(defs, world, state) : undefined;
+  const urgent: HintDef | undefined = pending === undefined ? undefined : urgentHint(defs, world, state);
+  const point: HintDef | undefined = urgent === undefined ? pending : undefined;
   if (current !== undefined) {
     if (world.dialogue === null && !flashing) state.visibleFor += world.time - state.lastTime;
     state.lastTime = world.time;
@@ -232,6 +239,9 @@ export function stepHints(defs: HintsDef, world: World, state: HintState, input:
       state.seen.add(current.id);
       state.active = null;
       changes.push({ type: 'hide', hint: current, done: true });
+    } else if (urgent !== undefined && current.trigger.type === 'skill_point') {
+      state.active = null;
+      changes.push({ type: 'hide', hint: current, done: false });
     } else if (point !== undefined && ['skill_learned', 'item_near', 'gear_in_bag'].includes(current.trigger.type)) {
       state.active = null;
       changes.push({ type: 'hide', hint: current, done: false });
@@ -243,7 +253,7 @@ export function stepHints(defs: HintsDef, world: World, state: HintState, input:
   }
   if (!input.enabled || flashing) return changes;
   const objective: ObjectiveTarget | null = objectiveTarget(world);
-  const next: HintDef | undefined = point ?? defs.hints.find((hint: HintDef): boolean => !state.seen.has(hint.id) && hint.after.every((id: string): boolean => state.seen.has(id)) && triggered(hint.trigger, world, objective));
+  const next: HintDef | undefined = point ?? urgent ?? defs.hints.find((hint: HintDef): boolean => !state.seen.has(hint.id) && hint.after.every((id: string): boolean => state.seen.has(id)) && triggered(hint.trigger, world, objective));
   if (next === undefined) return changes;
   if (next.done.type === 'skills_used' && finished(next.done, world, state, input.open)) {
     state.seen.add(next.id);

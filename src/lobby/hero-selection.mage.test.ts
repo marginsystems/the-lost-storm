@@ -8,7 +8,7 @@ import { createWorld } from '../../sim/world/create.ts';
 import type { PlayerState, World } from '../../sim/world/types.ts';
 import { createHeroSelection, type HeroSelection } from './hero-selection.ts';
 
-void test('the creator shows the Woman as the Mage from the first frame, with or without a chosen look', (): void => {
+void test('the creator shows the Woman as the Mage from the first frame, with or without a chosen look', async (): Promise<void> => {
   const content = loadContent();
   const world: World = createWorld(content, { now: 0, seed: 1, save: null, hero: 'woman' });
   const loaded: Set<string> = new Set<string>();
@@ -29,9 +29,11 @@ void test('the creator shows the Woman as the Mage from the first frame, with or
     },
   });
   assert.equal(selection.look().rig, MAGE_RIG);
-  assert.equal(selection.creator.preview({ frame: 'woman', appearance: { ...DEFAULT_APPEARANCE, mageLook: 'ember' } }), null);
+  const first = selection.creator.preview({ frame: 'woman', appearance: { ...DEFAULT_APPEARANCE, mageLook: 'ember' } });
   assert.equal(selection.look().rig, MAGE_RIG);
-  assert.equal(selection.creator.preview({ frame: 'woman', appearance: DEFAULT_APPEARANCE }), null);
+  const second = selection.creator.preview({ frame: 'woman', appearance: DEFAULT_APPEARANCE });
   assert.equal(selection.look().rig, MAGE_RIG);
   assert.equal([...loaded].every((rig: string): boolean => rig === MAGE_RIG || !content.player.heroes.some((hero): boolean => hero.rig === rig)), true);
+  assert.equal(await first, true);
+  assert.equal(await second, true);
 });

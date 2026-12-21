@@ -30,6 +30,7 @@ export interface HeroSelection {
 export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
   let draft: CreatorDraft | null = null;
   let bothAsked: boolean = false;
+  const previewed: Set<CreatorFrame> = new Set<CreatorFrame>();
   const loads: Map<string, Promise<void>> = new Map<string, Promise<void>>();
   const needsOf = (id: string): CharacterNeeds => {
     const needs: CharacterNeeds = parts.needs(id);
@@ -80,9 +81,18 @@ export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
       preview(next: CreatorDraft | null): Promise<boolean> | null {
         draft = next;
         parts.restage();
-        if (next === null) bothAsked = false;
-        else void readyBoth(next.frame);
-        return null;
+        if (next === null) {
+          bothAsked = false;
+          return null;
+        }
+        void readyBoth(next.frame);
+        if (previewed.has(next.frame)) return Promise.resolve(true);
+        const frame: CreatorFrame = next.frame;
+        return loadHero(frame).then((): boolean => {
+          previewed.add(frame);
+          if (draft !== null) parts.restage();
+          return true;
+        }, (): boolean => false);
       },
       confirm: (choice: CreatorDraft): void => {
         void pick.choose(choice.frame, choice.appearance);
