@@ -96,7 +96,7 @@
       {
         "id": "journal",
         "when": [{"type": "flag", "flag": "opening", "is": "begun"}, {"type": "flag", "flag": "first_choice", "not": true}, {"type": "flag", "flag": "next_count", "not": true}],
-        "after": 28,
+        "after": 24,
         "ahead": 10,
         "nearing": 0.5,
         "find": {"type": "item", "item": "worn_journal", "marker": "bolt", "sets": {"first_choice": "took_journal"}, "walkPast": {"opening": "walked_on"}}

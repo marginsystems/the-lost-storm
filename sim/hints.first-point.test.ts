@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { loadContent } from './content/content.ts';
+import { loadHints } from './content/hints.ts';
+import type { HintsDef } from './content/hints.ts';
+import { createHintState, HINTS, stepHints } from './hints.ts';
+import type { HintInput, HintState } from './hints.ts';
+import type { World } from './world/types.ts';
+import { worldIn } from '../test/support.ts';
+
+void test('the first skill point interrupts a roll lesson without consuming it, then yields after spending', (): void => {
+  const world: World = worldIn(loadContent(), 'hall_of_time', 1);
+  const defs: HintsDef = loadHints(world.content);
+  const state: HintState = createHintState(['move', 'attack']);
+  const input: HintInput = { enabled: true, events: [], open: new Set() };
+  world.player.learned.push('dodge_roll');
+  stepHints(defs, world, state, input);
+  assert.equal(state.active, 'roll');
+  world.player.skillPoints = 1;
+  stepHints(defs, world, state, input);
+  assert.ok(!state.seen.has('roll'));
+  stepHints(defs, world, state, input);
+  assert.equal(state.active, 'skill_point');
+  world.time += HINTS.maxShowSeconds + 1;
+  assert.deepEqual(stepHints(defs, world, state, input), []);
+  assert.equal(state.active, 'skill_point');
+  assert.ok(!state.seen.has('skill_point'));
+  world.player.skillPoints = 0;
+  stepHints(defs, world, state, input);
+  stepHints(defs, world, state, input);
+  assert.equal(state.active, 'roll');
+});

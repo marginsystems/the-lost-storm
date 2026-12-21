@@ -13,6 +13,13 @@
   ],
   "sections": [
     {
+      "heading": "First steps",
+      "lines": [
+        "The journal appears sooner in the mist, and your quest points out the weapon to pick up.",
+        "After your first fight in the circle, the Skill Tree tip takes priority over loot tips and the tracker shows how much XP you need for level 2."
+      ]
+    },
+    {
       "heading": "Echo Company",
       "lines": [
         "Swap weapons during a fight and each Echo reconsiders where to stand and when to strike.",

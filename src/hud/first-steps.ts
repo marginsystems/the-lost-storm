@@ -1,0 +1,20 @@
+import type { ObjectiveDef } from '../../sim/content/types.ts';
+import { xpToNextLevel } from '../../sim/progression.ts';
+import { t } from '../../sim/text/translate.ts';
+import type { GroundItem, World } from '../../sim/world/types.ts';
+
+export function firstSteps(world: World, objective: ObjectiveDef): string | null {
+  if (world.zone.void === null || objective.type !== 'either' || world.player.equipped.weapon !== null) return null;
+  const weapon: GroundItem | undefined = world.ground.find((item: GroundItem): boolean =>
+    item.find !== null && world.zone.void?.encounters.some((entry): boolean => entry.id === item.find && entry.find.type === 'item' && entry.find.equip) === true);
+  if (weapon?.content.kind !== 'item') return null;
+  const name: string | undefined = world.content.itemBases.get(weapon.content.item.base)?.name;
+  return name === undefined ? null : t('Pick up the {weapon}', { weapon: name });
+}
+
+export function levelGoal(world: World, objective: ObjectiveDef | null): string {
+  const player = world.player;
+  if (objective?.type !== 'reach' || world.zone.moments?.combat !== true || !player.alive || player.level !== 1 || player.xp <= 0) return '';
+  const remaining: number = Math.ceil(xpToNextLevel(world.content.player.xp, player.level) - player.xp);
+  return remaining > 0 ? t('Fight nearby packs · {xp} XP to level 2', { xp: remaining }) : '';
+}

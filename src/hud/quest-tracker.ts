@@ -4,7 +4,8 @@ import { activeQuests, currentObjective } from '../../sim/world/quests.ts';
 import type { TargetSource } from '../../sim/world/objective.ts';
 import { LIVE_TARGETS, nextAction, writtenLine } from '../../sim/world/objective.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
-import { el, label, retrigger } from './dom.ts';
+import { firstSteps, levelGoal } from './first-steps.ts';
+import { el, label, retrigger, setText } from './dom.ts';
 import { repeatedSteps } from './shared-steps.ts';
 
 const TRACKER = {
@@ -15,6 +16,7 @@ const TRACKER = {
 interface QuestBlock {
   readonly element: HTMLDivElement;
   readonly goal: HTMLDivElement;
+  readonly progress: HTMLDivElement;
   shown: string;
   text: string;
   swapping: boolean;
@@ -28,7 +30,7 @@ export interface QuestTracker {
 }
 
 function actionText(world: World, quest: QuestDef, objective: ObjectiveDef | null, targets: TargetSource): string {
-  return objective === null ? '' : nextAction(targets.quest(world, quest), writtenLine(world, objective));
+  return objective === null ? '' : firstSteps(world, objective) ?? nextAction(targets.quest(world, quest), writtenLine(world, objective));
 }
 
 export function createQuestTracker(root: HTMLElement, targets: TargetSource = LIVE_TARGETS): QuestTracker {
@@ -45,7 +47,8 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
     goal.textContent = text;
     block.getBoundingClientRect();
     block.classList.add('in');
-    const entry: QuestBlock = { element: block, goal, shown: objective?.id ?? '', text, swapping: false, leaving: false };
+    const progress: HTMLDivElement = el('div', 'quest-progress', block);
+    const entry: QuestBlock = { element: block, goal, progress, shown: objective?.id ?? '', text, swapping: false, leaving: false };
     blocks.set(quest.id, entry);
     return entry;
   };
@@ -88,6 +91,9 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
         const block: QuestBlock = blocks.get(quest.id) ?? add(world, quest);
         const objective: ObjectiveDef | null = objectives[index] ?? null;
         if (objective !== null && (objective.id !== block.shown || texts[index] !== block.text)) swap(world, quest, block);
+        const progress: string = levelGoal(world, objective);
+        setText(block.progress, progress, true);
+        block.progress.classList.toggle('visible', progress !== '');
         block.goal.classList.toggle('shared', repeated[index] === true);
       });
       for (const [questId, block] of blocks) {
