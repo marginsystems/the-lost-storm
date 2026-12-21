@@ -1,3 +1,4 @@
+import { filteredBuffer, takeFilter } from './take-filter.ts';
 import { createMixer } from './soundstage.ts';
 import { createEcho, type EchoChain } from './echo.ts';
 import type { SoundCue } from '../../sim/audio.ts';
@@ -217,9 +218,10 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
       return;
     }
     const source: AudioBufferSourceNode = current.context.createBufferSource();
-    source.buffer = buffer;
+    const filter = takeFilter(cue, banks, chosen.play);
+    source.buffer = filter === undefined ? buffer : filteredBuffer(current.context, cache, chosen.play, buffer, filter.lowpassHz);
     source.playbackRate.value = pitchRate(random, cue.pitch);
-    const level: number = cue.volume * place.gain * repeats.scale(cue.sound, clock(), cue.repeat) * volumeScale(random, cue.volumeJitter);
+    const level: number = cue.volume * place.gain * repeats.scale(cue.sound, clock(), cue.repeat) * volumeScale(random, cue.volumeJitter) * (filter?.gain ?? 1);
     const input: AudioNode = bus === 'effects' ? current.stage.effect(cue.sound) : current.stage.atmosphere;
     const gain: GainNode = connectSource(source, level, place.pan, input, current, drop);
     source.start(0, startOffset(random, cue.startOffset, buffer.duration));

@@ -31,6 +31,8 @@ const SOUND_ID: RegExp = /^[a-z][a-z0-9_]*$/;
 
 const LIMITS = {
   volumeMax: 2,
+  minHz: 20,
+  maxHz: 20000,
   voicesMax: 16,
   cooldownMax: 60,
   delayMax: 600,
@@ -65,7 +67,14 @@ export interface RepeatSoften {
   readonly floor: number;
 }
 
+export interface TakeFilter {
+  readonly sound: string;
+  readonly lowpassHz: number;
+  readonly gain: number;
+}
+
 export interface CueDef {
+  readonly filters?: readonly TakeFilter[];
   readonly alternates?: readonly string[];
   readonly sound: string;
   readonly volume: number;
@@ -216,14 +225,32 @@ function weaponCue(value: unknown, defaults: CueDefaults, where: string): Weapon
   return { ...cueFields(source, defaults, where), weapons, brighten: ranged(source, 'brighten', 0, 0, LIMITS.brightenMax, where), swell: ranged(source, 'swell', 0, 0, 1, where) };
 }
 
+function takeFilters(source: Fields, sounds: readonly string[], where: string): readonly TakeFilter[] {
+  if (source['filters'] === undefined) return [];
+  const seen = new Set<string>();
+  return each(source['filters'], where + '.filters', (value: unknown, at: string): TakeFilter => {
+    const rule = fields(value, at);
+    const sound = soundId(rule, 'sound', at);
+    if (!sounds.includes(sound) || seen.has(sound)) throw new ContentError(at, 'expected a unique sound from this cue');
+    seen.add(sound);
+    return {
+      sound,
+      lowpassHz: required(rule, 'lowpassHz', LIMITS.minHz, LIMITS.maxHz, at),
+      gain: ranged(rule, 'gain', 1, 0.01, 1, at),
+    };
+  });
+}
+
 function cueFields(source: Fields, defaults: CueDefaults, where: string): CueDef {
   const maxVoices: number = ranged(source, 'maxVoices', defaults.maxVoices, 1, LIMITS.voicesMax, where);
   if (!Number.isInteger(maxVoices)) throw new ContentError(`${where}.maxVoices`, 'expected a whole number');
   const sound = soundId(source, 'sound', where);
   const alternates = source['alternates'] === undefined ? [] : each(source['alternates'], where + '.alternates', (value: unknown, at: string): string => soundId({ sound: value }, 'sound', at));
   if (new Set([sound, ...alternates]).size !== alternates.length + 1) throw new ContentError(where, 'duplicate sound variant');
+  const filters = takeFilters(source, [sound, ...alternates], where);
   return {
     sound,
+    ...(filters.length === 0 ? {} : { filters }),
     ...(alternates.length === 0 ? {} : { alternates }),
     volume: ranged(source, 'volume', defaults.volume, 0.01, LIMITS.volumeMax, where),
     maxVoices,

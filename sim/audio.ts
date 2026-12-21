@@ -1,5 +1,5 @@
 import type { PortalStage } from './world/portal-types.ts';
-import type { AudioDef, CueDef, CueTable, LifeSoundEvent, PitchRange, UiAction, WeaponCue, WorldSoundEvent } from './content/audio.ts';
+import type { AudioDef, CueDef, TakeFilter, CueTable, LifeSoundEvent, PitchRange, UiAction, WeaponCue, WorldSoundEvent } from './content/audio.ts';
 import { FALLBACK_KEY, GOLD_KEY, PLAYER_KEY } from './content/audio.ts';
 import type { AreaDelivery } from './content/shape-types.ts';
 import type { Content, ItemBaseDef, MonsterDef, NpcDef, SkillDef, WeaponKind, ZoneDef } from './content/types.ts';
@@ -18,6 +18,7 @@ const NONE: readonly SoundCue[] = [];
 
 type CueTableName = Exclude<keyof AudioDef, 'defaults' | 'ambience' | 'lobby' | 'silent'>;
 
+const NO_FILTERS: readonly TakeFilter[] = [];
 const NO_KEYS: readonly string[] = [];
 
 const WARM_TABLES: readonly CueTableName[] = ['world', 'encounterNearing', 'encounterShown', 'life', 'skillStart', 'hit', 'critHit', 'guarded', 'skillHit', 'areaStart', 'areaPulse', 'areaStrike', 'areaEnd', 'brand', 'skillImpact', 'projectileSpawn', 'projectileExpire', 'death', 'aggro', 'pickup', 'drop', 'notice', 'ui', 'steps', 'tailwindKill', 'tailwindRise'];
@@ -37,7 +38,7 @@ function cues(table: CueTable, key: string, position: Vec2 | null, weapon: Weapo
   if (list === undefined) return NONE;
   const heard: readonly WeaponCue[] = list.filter((entry: WeaponCue): boolean => heldBy(entry, weapon));
   if (heard.length === 0) return NONE;
-  return heard.map((entry: WeaponCue): SoundCue => ({ alternates: entry.alternates ?? NO_KEYS, sound: entry.sound, volume: entry.volume * (1 - entry.swell * (1 - heat)), maxVoices: entry.maxVoices, cooldown: entry.cooldown, reach: entry.reach, holdForVoice: entry.holdForVoice, pitch: brightened(entry.pitch, entry.brighten * heat), volumeJitter: entry.volumeJitter, startOffset: entry.startOffset, repeat: entry.repeat, position }));
+  return heard.map((entry: WeaponCue): SoundCue => ({ filters: entry.filters ?? NO_FILTERS, alternates: entry.alternates ?? NO_KEYS, sound: entry.sound, volume: entry.volume * (1 - entry.swell * (1 - heat)), maxVoices: entry.maxVoices, cooldown: entry.cooldown, reach: entry.reach, holdForVoice: entry.holdForVoice, pitch: brightened(entry.pitch, entry.brighten * heat), volumeJitter: entry.volumeJitter, startOffset: entry.startOffset, repeat: entry.repeat, position }));
 }
 
 function bySkill(table: CueTable, skill: SkillDef, position: Vec2 | null, weapon: WeaponKind | null = null, heat: number = 0): readonly SoundCue[] {
