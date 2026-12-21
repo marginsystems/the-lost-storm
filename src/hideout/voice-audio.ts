@@ -1,4 +1,11 @@
 import type { AudioControls, AudioSettings } from '../audio/settings.ts';
+import { VOICE_WIRE } from './voice-encode.ts';
+
+const MICROPHONE_FAULTS: ReadonlySet<string> = new Set<string>(['NotAllowedError', 'NotFoundError', 'NotReadableError', 'SecurityError']);
+
+export function microphoneRefused(fault: unknown): boolean {
+  return fault instanceof Error && MICROPHONE_FAULTS.has(fault.name);
+}
 
 export interface VoiceAudio {
   enable(): Promise<void>;
@@ -10,6 +17,7 @@ export interface VoiceAudio {
 
 export function voiceAudio(controls: AudioControls): VoiceAudio {
   let context: AudioContext | null = null;
+  let capture: AudioContext | null = null;
   let gain: GainNode | null = null;
   let source: MediaStreamAudioSourceNode | null = null;
   let processor: AudioWorkletNode | null = null;
@@ -35,7 +43,7 @@ export function voiceAudio(controls: AudioControls): VoiceAudio {
 
   return {
     async enable(): Promise<void> {
-      const ctx = new AudioContext({ sampleRate: 16000 });
+      const ctx = new AudioContext({ sampleRate: VOICE_WIRE.rate });
       context = ctx;
       gain = ctx.createGain();
       gain.connect(ctx.destination);
@@ -43,8 +51,9 @@ export function voiceAudio(controls: AudioControls): VoiceAudio {
       await ctx.resume();
     },
     async start(send: (audio: string) => void): Promise<void> {
-      const ctx = context;
-      if (ctx === null) return;
+      if (context === null) return;
+      const ctx = capture ?? new AudioContext();
+      capture = ctx;
       const id: number = ++generation;
       await ctx.resume();
       loaded ??= import('./voice-processor.ts?worker&url').then(async (module): Promise<void> => ctx.audioWorklet.addModule(module.default));
@@ -70,6 +79,8 @@ export function voiceAudio(controls: AudioControls): VoiceAudio {
       times.clear();
       void context?.close();
       context = null;
+      void capture?.close();
+      capture = null;
       loaded = null;
       gain = null;
     },
@@ -81,7 +92,7 @@ export function voiceAudio(controls: AudioControls): VoiceAudio {
       if (next > now + 0.25) return;
       const start: number = next < now ? now + 0.06 : next;
       const samples: string = atob(audio);
-      const buffer = ctx.createBuffer(1, samples.length, 16000);
+      const buffer = ctx.createBuffer(1, samples.length, VOICE_WIRE.rate);
       const data = buffer.getChannelData(0);
       for (let index = 0; index < samples.length; index++) {
         const code = samples.charCodeAt(index);

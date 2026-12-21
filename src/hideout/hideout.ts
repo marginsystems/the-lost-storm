@@ -403,7 +403,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   const radio = server.live.voice ? voiceChat(server.live.voice, parts.controls, chat.language) : null;
   const talkView: TalkView | null = startTalk(chat);
   server.live.subscribe((event: LiveEvent): void => {
-    if (event.type === 'gone') radio?.reset();
+    if (event.type === 'gone') radio?.lost();
     trip.hear(event);
     others.handle(event);
     speech = heard(speech, event);

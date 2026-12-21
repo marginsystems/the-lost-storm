@@ -39,11 +39,11 @@ interface Outcome {
   readonly intent: Intent;
   readonly path: readonly Vec2[];
   readonly repathTimer: number;
-  readonly facing: number;
+  readonly turnedTo: number | null;
 }
 
 interface Pending {
-  readonly seq: number;
+  readonly seq: number | null;
   readonly at: number;
   readonly command: Command;
   readonly outcome: Outcome | null;
@@ -61,6 +61,8 @@ export interface Predictor {
   pending(): number;
   offset(): Vec2;
   sent(world: World, seq: number, command: Command, at: number): void;
+  foresee(world: World, command: Command, at: number): void;
+  forgo(): void;
   restore(hero: PlayerState): void;
   heard(world: World, ack: number | null, at: number): void;
   show(world: World, at: number): void;
@@ -95,12 +97,13 @@ export function putFooting(hero: PlayerState, footing: Footing): void {
 
 function steer(world: World, hero: PlayerState, command: Command): Outcome | null {
   const from: Vec2 = { x: hero.pos.x, z: hero.pos.z };
+  const { facing } = hero;
   if (command.type === 'move' || command.type === 'walk') startMove(world, hero, command.dest, command.held, command.type === 'walk');
   else if (command.type === 'stop') {
     hero.intent = { type: 'idle' };
     hero.path = [];
   } else return null;
-  return { from, intent: hero.intent, path: hero.path.map((point: Vec2): Vec2 => ({ x: point.x, z: point.z })), repathTimer: hero.repathTimer, facing: hero.facing };
+  return { from, intent: hero.intent, path: hero.path.map((point: Vec2): Vec2 => ({ x: point.x, z: point.z })), repathTimer: hero.repathTimer, turnedTo: hero.facing === facing ? null : hero.facing };
 }
 
 function blocksWalk(step: Pending): boolean {
@@ -166,7 +169,7 @@ function settled(outcome: Outcome, hero: PlayerState): void {
   hero.intent = outcome.intent;
   hero.path = outcome.path.map((point: Vec2): Vec2 => ({ x: point.x, z: point.z }));
   hero.repathTimer = outcome.repathTimer;
-  hero.facing = outcome.facing;
+  if (outcome.turnedTo !== null) hero.facing = outcome.turnedTo;
 }
 
 export function createPredictor(): Predictor {
@@ -215,8 +218,19 @@ export function createPredictor(): Predictor {
     sent(world: World, seq: number, command: Command, at: number): void {
       if (!live) return;
       const outcome: Outcome | null = steer(world, world.player, command);
+      if (outcome !== null) pending = pending.map((step: Pending): Pending => (step.seq === null ? { ...step, seq } : step));
       pending.push({ seq, at, command, outcome });
       forget(at);
+    },
+    foresee(world: World, command: Command, at: number): void {
+      if (!live) return;
+      const outcome: Outcome | null = steer(world, world.player, command);
+      if (outcome === null) return;
+      pending.push({ seq: null, at, command, outcome });
+      forget(at);
+    },
+    forgo(): void {
+      pending = pending.filter((step: Pending): boolean => step.seq !== null);
     },
     restore(hero: PlayerState): void {
       if (live && base !== null) putFooting(hero, base.footing);
@@ -232,9 +246,9 @@ export function createPredictor(): Predictor {
       const before: Base | null = base;
       const steps: Pending[] = pending;
       const fresh: Base = { footing: footingOf(world.player), at };
-      const answered: Pending | undefined = steps.findLast((step: Pending): boolean => step.seq <= ack);
+      const answered: Pending | undefined = steps.findLast((step: Pending): boolean => step.seq !== null && step.seq <= ack);
       if (answered !== undefined) rtt = rtt === null ? at - answered.at : rtt + (at - answered.at - rtt) * PREDICT.rttBlend;
-      pending = steps.filter((step: Pending): boolean => step.seq > ack);
+      pending = steps.filter((step: Pending): boolean => step.seq === null || step.seq > ack);
       forget(at);
       if (live && before !== null) {
         const was: Vec2 = replay(world, before, steps, at);

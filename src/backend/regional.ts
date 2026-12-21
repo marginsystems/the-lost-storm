@@ -1,6 +1,13 @@
 import { isFields } from '../../sim/content/read.ts';
 import type { Fields } from '../../sim/content/read.ts';
+import type { Timers } from './backend.ts';
 import type { LiveSocket, SocketHandlers } from './live.ts';
+
+export const REGIONAL = {
+  watchMs: 1000,
+  silentWatches: 5,
+  noTicket: '00000000-0000-0000-0000-000000000000',
+} as const;
 
 function fields(text: unknown): Fields | null {
   if (typeof text !== 'string') return null;
@@ -24,7 +31,7 @@ export interface Channel {
   close(): void;
 }
 
-export function regionalSocket(main: Channel, handlers: SocketHandlers, connect: (endpoint: string) => Channel, now: () => number): LiveSocket {
+export function regionalSocket(main: Channel, handlers: SocketHandlers, connect: (endpoint: string) => Channel, now: () => number, timers: Timers): LiveSocket {
   let endpoint: string | null = null;
   let party: boolean = false;
   let edge: Channel | null = null;
@@ -34,6 +41,8 @@ export function regionalSocket(main: Channel, handlers: SocketHandlers, connect:
   let id: number = 0;
   let ticket: string = '';
   let queued: { route: string; text: string }[] = [];
+  let silent: number = 0;
+  let unwatch: (() => void) | null = null;
   const ny: number[] = [];
   const sg: number[] = [];
   const stop = (): void => {
@@ -46,12 +55,40 @@ export function regionalSocket(main: Channel, handlers: SocketHandlers, connect:
     queued = [];
     route = null;
   };
+  const askMain = (): void => {
+    if (main.readyState !== WebSocket.OPEN) return;
+    main.send(JSON.stringify({ type: 'region', ticket: REGIONAL.noTicket, ny: 0, sg: 0 }));
+    main.send('{"type":"region_reset"}');
+  };
   const recover = (): void => {
     const interrupted: boolean = route !== null || queued.length > 0;
     stop();
     if (!interrupted || recovering || main.readyState !== WebSocket.OPEN) return;
     recovering = true;
-    main.send('{"type":"region_reset"}');
+    askMain();
+    watch();
+  };
+  const settle = (): void => {
+    unwatch?.();
+    unwatch = null;
+    silent = 0;
+  };
+  const tick = (): void => {
+    unwatch = null;
+    if (route === null && !recovering) return;
+    silent += 1;
+    if (silent < REGIONAL.silentWatches) {
+      unwatch = timers.after(REGIONAL.watchMs, tick);
+      return;
+    }
+    if (recovering) {
+      askMain();
+      watch();
+    } else recover();
+  };
+  const watch = (): void => {
+    settle();
+    unwatch = timers.after(REGIONAL.watchMs, tick);
   };
   const probe = (): void => {
     if (edge?.readyState !== WebSocket.OPEN || main.readyState !== WebSocket.OPEN) return;
@@ -88,8 +125,10 @@ export function regionalSocket(main: Channel, handlers: SocketHandlers, connect:
         }, 1000);
       } else if (data['type'] === 'region_pong') sample(sg, data['id']);
       else if (data['type'] === 'copy_frame' && typeof data['route'] === 'string') {
-        if (data['route'] === route) handlers.message(event.data);
-        else if (queued.length < 60) queued.push({ route: data['route'], text: event.data });
+        if (data['route'] === route) {
+          silent = 0;
+          handlers.message(event.data);
+        } else if (queued.length < 60) queued.push({ route: data['route'], text: event.data });
         else recover();
       }
     });
@@ -106,6 +145,7 @@ export function regionalSocket(main: Channel, handlers: SocketHandlers, connect:
     }
     const data: Fields | null = fields(event.data);
     if (data?.['type'] === 'welcome') {
+      if (edge !== null) stop();
       const url: unknown = data['regional'];
       endpoint = typeof url === 'string' && /^wss:\/\/[a-z0-9.-]+\/play$/.test(url) ? url : null;
     }
@@ -119,12 +159,15 @@ export function regionalSocket(main: Channel, handlers: SocketHandlers, connect:
       recovering = false;
       route = null;
       queued = [];
+      settle();
       if (!party) stop();
     }
     if (data?.['type'] === 'copy_enter') {
       route = typeof data['route'] === 'string' ? data['route'] : null;
       if (route !== null && (recovering || edge?.readyState !== WebSocket.OPEN)) { recover(); return; }
       recovering = false;
+      if (route === null) settle();
+      else watch();
     }
     handlers.message(event.data);
     if (data?.['type'] === 'copy_enter') {
@@ -132,7 +175,7 @@ export function regionalSocket(main: Channel, handlers: SocketHandlers, connect:
       queued = [];
     }
   });
-  main.addEventListener('close', (event: CloseEvent): void => { stop(); handlers.closed(event.code); });
+  main.addEventListener('close', (event: CloseEvent): void => { settle(); stop(); handlers.closed(event.code); });
   return {
     pending: (): number => main.bufferedAmount + (edge?.bufferedAmount ?? 0),
     send(text: string): boolean {
@@ -144,6 +187,6 @@ export function regionalSocket(main: Channel, handlers: SocketHandlers, connect:
       else main.send(text);
       return true;
     },
-    close(): void { stop(); main.close(); },
+    close(): void { settle(); stop(); main.close(); },
   };
 }

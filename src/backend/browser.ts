@@ -100,7 +100,7 @@ function browserFetch(url: string, init: RequestInit): Promise<Response> {
 }
 
 function openBrowserSocket(url: string, handlers: SocketHandlers): LiveSocket {
-  return regionalSocket(new WebSocket(url), handlers, (endpoint: string): WebSocket => new WebSocket(endpoint), (): number => performance.now());
+  return regionalSocket(new WebSocket(url), handlers, (endpoint: string): WebSocket => new WebSocket(endpoint), (): number => performance.now(), createBrowserTimers());
 }
 
 export interface HideoutServer {

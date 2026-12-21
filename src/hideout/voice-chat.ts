@@ -6,13 +6,15 @@ import type { VoiceLink } from '../backend/live.ts';
 import type { ChatLanguage } from './chat-language.ts';
 import type { Recognition } from './push-to-talk.ts';
 import { browserRecognition } from './speech-recognition.ts';
-import { voiceAudio } from './voice-audio.ts';
+import { microphoneRefused, voiceAudio } from './voice-audio.ts';
+import { createVoiceSession } from './voice-session.ts';
+import type { VoiceSession, VoiceStep } from './voice-session.ts';
 
 const RADIO = { subtitleMs: 8000, speakerMs: 700, maxHoldMs: 30000, captionChars: 240 } as const;
 
 export interface VoiceChat {
   frame(playing: boolean, party: boolean, nearby: boolean): void;
-  reset(): void;
+  lost(): void;
 }
 
 export function voiceChat(link: VoiceLink, controls: AudioControls, ui: ChatLanguage): VoiceChat {
@@ -43,14 +45,13 @@ export function voiceChat(link: VoiceLink, controls: AudioControls, ui: ChatLang
   subtitle.className = 'chat-caption';
   subtitle.setAttribute('aria-live', 'polite');
   ui.bar.before(subtitle);
-  let channel: VoiceChannel | null = null;
+  const session: VoiceSession = createVoiceSession();
   let held = false;
   let version = 0;
   let recognition: Recognition | null = null;
   let subtitleTimer = 0;
   let speakerTimer = 0;
   let timeout = 0;
-  let enabled = false;
   const show = (name: string, text: string): void => {
     subtitle.textContent = t('CC · {name} · {text}', { name, text });
     ui.line(subtitle, text);
@@ -77,16 +78,35 @@ export function voiceChat(link: VoiceLink, controls: AudioControls, ui: ChatLang
   };
   const reset = (): void => {
     version++;
-    enabled = false;
     release(true);
-    if (channel !== null) link.select(null);
-    channel = null;
+    if (session.wanted() !== null) link.select(null);
+    session.choose(null);
     select.select('off');
     hold.hidden = true;
     audio.close();
     subtitle.textContent = '';
     ui.feedback.textContent = '';
     window.clearTimeout(speakerTimer);
+  };
+  const follow = (step: VoiceStep): void => {
+    switch (step) {
+      case 'same':
+        return;
+      case 'lost':
+        release(true);
+        window.clearTimeout(speakerTimer);
+        hold.hidden = true;
+        ui.feedback.textContent = t('Voice is reconnecting…');
+        return;
+      case 'live':
+        hold.hidden = false;
+        ui.feedback.textContent = '';
+        link.select(session.live());
+        return;
+      case 'off':
+        reset();
+        return;
+    }
   };
   const choose = (value: string): void => {
     reset();
@@ -98,12 +118,10 @@ export function voiceChat(link: VoiceLink, controls: AudioControls, ui: ChatLang
       return;
     }
     select.select(value);
-    channel = value;
+    session.choose(value);
     void audio.enable().then((): void => {
       if (current !== version) return;
-      enabled = true;
-      hold.hidden = false;
-      link.select(value);
+      follow(session.opened());
       return;
     }).catch((): void => {
       if (current !== version) return;
@@ -116,7 +134,7 @@ export function voiceChat(link: VoiceLink, controls: AudioControls, ui: ChatLang
     const failed = (): void => { ui.feedback.textContent = t('Captions unavailable'); };
     const made = browserRecognition(window, 'captions')(ui.spoken.value(), {
       heard: (results): void => {
-        if (recognition !== made || !captions.checked || channel !== active) return;
+        if (recognition !== made || !captions.checked || session.live() !== active) return;
         const text = results.slice(count).filter((line): boolean => line.final).map((line): string => line.transcript).join(' ').trim();
         count = results.filter((line): boolean => line.final).length;
         if (text === '') return;
@@ -143,8 +161,8 @@ export function voiceChat(link: VoiceLink, controls: AudioControls, ui: ChatLang
     if (!captions.checked) stopCaptions(true);
   });
   const press = (): void => {
-    const active = channel;
-    if (active === null || !enabled || held || !link.ready(active) || document.hidden) return;
+    const active = session.live();
+    if (active === null || held || !link.ready(active) || document.hidden) return;
     release(true);
     held = true;
     const current = ++version;
@@ -158,10 +176,10 @@ export function voiceChat(link: VoiceLink, controls: AudioControls, ui: ChatLang
       hold.classList.add('sending');
       if (captions.checked) transcribe(active);
       return;
-    }).catch((): void => {
+    }).catch((fault: unknown): void => {
       if (!held || current !== version) return;
       release(true);
-      ui.feedback.textContent = t('Check microphone access');
+      ui.feedback.textContent = microphoneRefused(fault) ? t('Check microphone access') : t('Audio unavailable');
     });
   };
   hold.addEventListener('pointerdown', (event: PointerEvent): void => {
@@ -172,7 +190,7 @@ export function voiceChat(link: VoiceLink, controls: AudioControls, ui: ChatLang
   });
   hold.addEventListener('lostpointercapture', (): void => { if (held) release(false); });
   window.addEventListener('keydown', (event: KeyboardEvent): void => {
-    if (event.code !== 'KeyB' || !enabled || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (event.code !== 'KeyB' || session.live() === null || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
     if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input,textarea,select'))) return;
     press();
   });
@@ -183,7 +201,7 @@ export function voiceChat(link: VoiceLink, controls: AudioControls, ui: ChatLang
   window.addEventListener('pagehide', reset);
   document.addEventListener('visibilitychange', (): void => { if (document.hidden) release(true); });
   link.listen((frame: RadioFrame): void => {
-    if (!enabled || frame.channel !== channel) return;
+    if (frame.channel !== session.live()) return;
     if (frame.type === 'caption') {
       show(frame.name, frame.text);
       return;
@@ -194,11 +212,11 @@ export function voiceChat(link: VoiceLink, controls: AudioControls, ui: ChatLang
     speakerTimer = window.setTimeout((): void => { ui.feedback.textContent = ''; }, RADIO.speakerMs);
   });
   return {
-    reset,
+    lost: (): void => follow(session.lost()),
     frame(playing: boolean, grouped: boolean, here: boolean): void {
       group = playing && grouped && link.ready('party');
       local = playing && here && link.ready('nearby');
-      if (channel === 'party' ? !group : channel === 'nearby' && !local) reset();
+      follow(session.frame({ playing, linked: link.ready('party'), party: group, nearby: local }, performance.now()));
     },
   };
 }

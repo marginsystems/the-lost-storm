@@ -18,6 +18,7 @@ export interface CopyStep {
 export interface CopyPlay {
   apply(frames: readonly CopyServerFrame[], at: number): CopyStep;
   sent(seq: number, command: Command, at: number): void;
+  foresee(command: Command, at: number): void;
   hero(): number | null;
   predictor(): Predictor;
 }
@@ -87,6 +88,9 @@ export function createCopyPlay(world: World): CopyPlay {
     },
     sent(seq: number, command: Command, at: number): void {
       if (hero !== null) predictor.sent(world, seq, command, at);
+    },
+    foresee(command: Command, at: number): void {
+      if (hero !== null) predictor.foresee(world, command, at);
     },
     hero: (): number | null => hero,
     predictor: (): Predictor => predictor,

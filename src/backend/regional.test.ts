@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createFakeClock, createFakeTimers } from '../../test/backend-support.ts';
 import { latency } from './regional.ts';
 
 void test('route samples penalize jitter without choosing by one spike', (): void => {
@@ -7,7 +8,7 @@ void test('route samples penalize jitter without choosing by one spike', (): voi
   assert.equal(latency([40, 38, 100, 41, 39]), 55);
 });
 
-import { regionalSocket } from './regional.ts';
+import { REGIONAL, regionalSocket } from './regional.ts';
 import type { Channel } from './regional.ts';
 import type { LiveSocket } from './live.ts';
 
@@ -34,7 +35,7 @@ void test('only bound combat traffic takes the regional route, including frames 
     open: (): void => undefined,
     closed: (): void => undefined,
     message: (data: unknown): void => { received.push(data); },
-  }, (): Channel => { attempts += 1; return edge; }, (): number => 1);
+  }, (): Channel => { attempts += 1; return edge; }, (): number => 1, createFakeTimers(createFakeClock()).timers);
   main.receive({ type: 'welcome', regional: 'wss://example.test/play' });
   main.receive({ type: 'party_state', members: [1] });
   assert.equal(attempts, 0);
@@ -70,13 +71,13 @@ void test('pre-entry overflow requests a complete snapshot and rejects a late re
     open: (): void => undefined,
     closed: (): void => undefined,
     message: (data: unknown): void => { frames.push(data); },
-  }, (): Channel => edge, (): number => 1);
+  }, (): Channel => edge, (): number => 1, createFakeTimers(createFakeClock()).timers);
   main.receive({ type: 'welcome', regional: 'wss://example.test/play' });
   main.receive({ type: 'party_state', members: [1, 2] });
   for (let index: number = 0; index < 61; index += 1) edge.receive({ type: 'copy_frame', route: 'late' });
   main.receive({ type: 'copy_enter', route: 'late' });
   assert.equal(frames.length, 2);
-  assert.deepEqual(main.sent, ['{"type":"region_reset"}']);
+  assert.deepEqual(main.sent.map((text: string): unknown => JSON.parse(text)), [{ type: 'region', ticket: REGIONAL.noTicket, ny: 0, sg: 0 }, { type: 'region_reset' }]);
   main.receive({ type: 'copy_enter' });
   main.receive({ type: 'copy_frame', ack: 0 });
   assert.equal(frames.length, 4);

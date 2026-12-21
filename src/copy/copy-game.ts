@@ -6,12 +6,31 @@ import type { World, WorldEvent } from '../../sim/world/types.ts';
 import type { Timers } from '../backend/backend.ts';
 import type { CopyFlow } from './copy-flow.ts';
 import type { CopyPlay, CopyStep } from './copy-play.ts';
+import type { CommandPace } from './command-pace.ts';
+import { COMMAND_PACE, createCommandPace } from './command-pace.ts';
 import { createCopyPlay } from './copy-play.ts';
+import type { OwedReleases } from './owed-releases.ts';
+import { createOwedReleases } from './owed-releases.ts';
 
 export const COPY_GAME = {
   settleMs: 1500,
-  steerMs: 50,
+  steerMs: COMMAND_PACE.repeatMs,
 } as const;
+
+type HeldWalk = Extract<Command, { readonly type: 'move' | 'walk' }>;
+
+function isWalk(command: Command): command is HeldWalk {
+  return command.type === 'move' || command.type === 'walk';
+}
+
+function pressedSlots(commands: readonly Command[]): ReadonlySet<number> {
+  return new Set<number>(commands.flatMap((command: Command): number[] => (command.type === 'hold' && command.down ? [command.slot] : [])));
+}
+
+function followsWalk(command: Command, pressed: ReadonlySet<number>): boolean {
+  if (command.type === 'skill') return pressed.has(command.slot);
+  return command.type !== 'hold' && command.type !== 'flask' && command.type !== 'steer';
+}
 
 export interface CopyGame {
   diagnostics(): string;
@@ -32,7 +51,9 @@ export function startCopyGame(options: CopyGameOptions): CopyGame {
   const { flow } = options;
   let play: { readonly world: World; readonly copy: CopyPlay } | null = null;
   let latest: Extract<Command, { readonly type: 'steer' }> | null = null;
-  let steerAt: number = -Infinity;
+  let walk: HeldWalk | null = null;
+  const pace: CommandPace = createCommandPace();
+  const releases: OwedReleases = createOwedReleases();
   let dropped: number | null = null;
   let returning: boolean = false;
   let wasPlaying: boolean = false;
@@ -60,38 +81,67 @@ export function startCopyGame(options: CopyGameOptions): CopyGame {
       if (play?.world !== world) {
         play = { world, copy: createCopyPlay(world) };
         latest = null;
-        steerAt = -Infinity;
+        walk = null;
+        pace.restart();
+        releases.clear();
       }
+      const { copy } = play;
       const at: number = options.clock();
       const notices: WorldEvent[] = [];
       const frames = flow.take();
       if (frames.some((frame: CopyServerFrame): boolean => frame.type !== 'copy_frame')) {
         latest = null;
-        steerAt = -Infinity;
+        walk = null;
+        copy.predictor().forgo();
+        pace.restart();
       }
-      if (latest !== null && !queue.some((command: Command): boolean => command.type === 'steer' || command.type === 'hold' || command.type === 'stop' || command.type === 'skill') && at - steerAt >= COPY_GAME.steerMs) queue.unshift(latest);
-      for (const command of queue.splice(0, queue.length)) {
+      const send = (command: Command): boolean => {
+        const seq: number | null = flow.command(command);
+        releases.tried(command, seq);
+        if (seq === null) return false;
+        pace.sent(command.type === 'steer' ? 'steer' : isWalk(command) ? 'walk' : null, at);
+        copy.sent(seq, command, at);
+        return true;
+      };
+      for (const frame of frames) {
+        if (frame.type === 'copy_frame') releases.heard(frame.ack);
+        else releases.rerouted();
+      }
+      for (const release of releases.owed()) if (!send(release)) break;
+      const catchUp = (): void => {
+        if (walk !== null && send(walk)) walk = null;
+      };
+      if (latest !== null && !queue.some((command: Command): boolean => command.type === 'steer' || command.type === 'hold' || command.type === 'stop' || command.type === 'skill') && pace.due('steer', at)) queue.unshift(latest);
+      const commands: Command[] = queue.splice(0, queue.length);
+      const pressed: ReadonlySet<number> = pressedSlots(commands);
+      if (walk !== null && pace.due('walk', at) && !commands.some((command: Command): boolean => isWalk(command) || command.type === 'stop')) catchUp();
+      for (const command of commands) {
         if (command.type === 'travel' && world.party !== null && world.party.members[0] !== world.player.id) {
           notices.push({ type: 'exit_locked', exit: command.exit, hint: t('The leader takes the party through exits. Use Teleport in the party panel to reach them.') });
           continue;
         }
         if (command.type === 'steer') {
           latest = command;
-          if (at - steerAt < COPY_GAME.steerMs) continue;
+          if (!pace.due('steer', at)) continue;
         }
+        if (isWalk(command) && command.held) {
+          walk = command;
+          if (pace.due('walk', at)) catchUp();
+          else copy.foresee(command, at);
+          continue;
+        }
+        if (isWalk(command) || command.type === 'stop') walk = null;
+        else if (walk !== null && followsWalk(command, pressed)) catchUp();
         if (command.type === 'hold' || command.type === 'stop' || command.type === 'skill') latest = null;
-        const seq: number | null = flow.command(command);
-        if (seq !== null) {
-          if (command.type === 'steer') {
-            steerAt = at;
-            latest = null;
-          }
-          play.copy.sent(seq, command, at);
-        }
+        if (send(command) && command.type === 'steer') latest = null;
       }
       for (const frame of frames) dropped = frame.type === 'copy_frame' ? frame.dropped ?? null : null;
-      const step: CopyStep = play.copy.apply(frames, at);
-      if (step.broken || step.events.some((event: WorldEvent): boolean => event.type === 'zone_changed' || event.type === 'portal')) latest = null;
+      const step: CopyStep = copy.apply(frames, at);
+      if (step.broken || step.events.some((event: WorldEvent): boolean => event.type === 'zone_changed' || event.type === 'portal')) {
+        latest = null;
+        walk = null;
+        copy.predictor().forgo();
+      }
       if (step.broken) flow.resync();
       return notices.concat(step.events);
     },
