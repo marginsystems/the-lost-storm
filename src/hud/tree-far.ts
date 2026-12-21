@@ -1,3 +1,4 @@
+import type { TreeDetail } from './tree-detail.ts';
 import { createChartOverview, overviewWanted, placeMark } from './chart-overview.ts';
 import type { ChartOverview, OverviewLink, OverviewPlace, OverviewView, PlaceMark } from './chart-overview.ts';
 import { durationMs } from './overlays.ts';
@@ -11,6 +12,8 @@ export const TREE_FAR = {
 export type FarChange = 'none' | 'left' | 'entered';
 
 export interface TreeFar {
+  prime(): void;
+  detailed(): boolean;
   isFar(): boolean;
   status(id: string, kind: TreeNodeStatus['kind']): void;
   route(route: ReadonlySet<string>): void;
@@ -18,8 +21,9 @@ export interface TreeFar {
   move(view: OverviewView): FarChange;
 }
 
-export function createTreeFar(viewport: HTMLElement, board: HTMLElement, places: readonly OverviewPlace[], links: readonly OverviewLink[]): TreeFar {
+export function createTreeFar(viewport: HTMLElement, board: HTMLElement, places: readonly OverviewPlace[], links: readonly OverviewLink[], detail: TreeDetail): TreeFar {
   const overview: ChartOverview | null = createChartOverview(viewport, board, places, links);
+  const near: ChartOverview | null = createChartOverview(viewport, board, places, links, detail);
   const kinds: Map<string, TreeNodeStatus['kind']> = new Map<string, TreeNodeStatus['kind']>();
   const marks: Map<string, PlaceMark> = new Map<string, PlaceMark>();
   let routed: ReadonlySet<string> = new Set<string>();
@@ -31,8 +35,11 @@ export function createTreeFar(viewport: HTMLElement, board: HTMLElement, places:
   let lastView: OverviewView | null = null;
 
   const draw = (): void => {
-    if (overview === null || lastView === null || (!far && performance.now() >= fadeUntil)) return;
-    overview.draw(lastView, marks, revision);
+    if (lastView === null) return;
+    const active: ChartOverview | null = far ? overview : near;
+    const fading: ChartOverview | null = far ? near : overview;
+    active?.draw(lastView, marks, revision);
+    if (performance.now() < fadeUntil) fading?.follow(lastView);
   };
   const remark = (): void => {
     for (const [id, kind] of kinds) marks.set(id, placeMark(kind, routed.has(id)));
@@ -41,6 +48,13 @@ export function createTreeFar(viewport: HTMLElement, board: HTMLElement, places:
   };
 
   return {
+    prime(): void {
+      if (lastView === null || far || near === null) return;
+      const scale: number = 0.35;
+      const ratio: number = scale / lastView.scale;
+      overview?.draw({ scale, cornerX: lastView.cornerX * ratio + viewport.clientWidth * (1 - ratio) / 2, cornerY: lastView.cornerY * ratio + viewport.clientHeight * (1 - ratio) / 2 }, marks, revision);
+    },
+    detailed: (): boolean => near !== null,
     isFar: (): boolean => far,
     status(id: string, kind: TreeNodeStatus['kind']): void {
       kinds.set(id, kind);
@@ -60,8 +74,6 @@ export function createTreeFar(viewport: HTMLElement, board: HTMLElement, places:
       if (change !== 'none') {
         far = wanted;
         viewport.classList.toggle('far', far);
-      }
-      if (change === 'left') {
         fadeMs ??= durationMs(getComputedStyle(viewport).getPropertyValue(TREE_FAR.fadeToken)) ?? TREE_FAR.fadeFallbackMs;
         fadeUntil = performance.now() + fadeMs;
       }

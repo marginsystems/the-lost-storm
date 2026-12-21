@@ -9,7 +9,7 @@ export interface SearchPlace {
   readonly button: HTMLElement;
 }
 
-export function wireTreeSearch(search: HTMLInputElement, viewport: HTMLElement, api: HudApi, places: readonly SearchPlace[], find: (id: string) => void): void {
+export function wireTreeSearch(search: HTMLInputElement, viewport: HTMLElement, api: HudApi, places: readonly SearchPlace[], find: (id: string) => void, changed: () => void): void {
   const content = api.world.content;
   const suggest = el('button', 'chart-zoom', null);
   suggest.type = 'button';
@@ -36,6 +36,7 @@ export function wireTreeSearch(search: HTMLInputElement, viewport: HTMLElement, 
     const found: ReadonlySet<string> | null = chartMatches(content, search.value);
     viewport.classList.toggle('searching', found !== null);
     for (const place of places) place.button.classList.toggle('match', found !== null && found.has(place.id));
+    changed();
   };
   let findIndex: number = 0;
   search.addEventListener('input', (): void => {

@@ -19,18 +19,14 @@ export interface LinkView {
 }
 
 export interface TreeLinks {
-  readonly views: readonly LinkView[];
+  mount(svg: SVGSVGElement): readonly LinkView[];
   readonly far: readonly OverviewLink[];
 }
 
-export function buildTreeLinks(svg: SVGSVGElement, content: Content, centreOf: (node: SkillTreeNodeDef) => ChartPoint, eye: ChartPoint, unit: number): TreeLinks {
-  const shades: SVGGElement = document.createElementNS(TREE_LINKS.svgNamespace, 'g');
-  shades.setAttribute('class', 'tree-shades');
-  svg.appendChild(shades);
+export function buildTreeLinks(content: Content, centreOf: (node: SkillTreeNodeDef) => ChartPoint, eye: ChartPoint, unit: number): TreeLinks {
   const nodes: readonly SkillTreeNodeDef[] = content.skillTree;
   const byId: ReadonlyMap<string, SkillTreeNodeDef> = new Map<string, SkillTreeNodeDef>(nodes.map((node: SkillTreeNodeDef): [string, SkillTreeNodeDef] => [node.id, node]));
-  const views: LinkView[] = [];
-  const far: OverviewLink[] = [];
+  const far: (OverviewLink & { readonly ring: string })[] = [];
   for (const node of nodes) {
     for (const requiredId of node.requires) {
       const from: SkillTreeNodeDef | undefined = byId.get(requiredId);
@@ -40,11 +36,22 @@ export function buildTreeLinks(svg: SVGSVGElement, content: Content, centreOf: (
       const trackTint: string = `color-mix(in srgb, ${tint} ${TREE_LINKS.trackTintShare}, ${TREE_LINKS.trackGrey})`;
       const bolt: ChartPoint[] = boltPoints(centreOf(from), centreOf(node), eye, `${requiredId}>${node.id}`, unit);
       const ring: string = from.path === node.path && !shared ? '' : ' ring';
-      line(shades, bolt, `tree-shade${ring}`, tint);
-      const track: SVGPolylineElement = line(svg, bolt, `tree-track${ring}`, trackTint);
-      views.push({ track, path: line(svg, bolt, `tree-flow${ring}`, tint), from: requiredId, to: node.id });
-      far.push({ from: requiredId, to: node.id, points: bolt, tint, trackTint });
+      const xs: number[] = bolt.map((point: ChartPoint): number => point.x);
+      const ys: number[] = bolt.map((point: ChartPoint): number => point.y);
+      far.push({ bounds: { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }, from: requiredId, to: node.id, points: bolt, tint, trackTint, ring });
     }
   }
-  return { views, far };
+  return {
+    far,
+    mount(svg: SVGSVGElement): readonly LinkView[] {
+      const shades: SVGGElement = document.createElementNS(TREE_LINKS.svgNamespace, 'g');
+      shades.setAttribute('class', 'tree-shades');
+      svg.appendChild(shades);
+      return far.map(({ from, to, points, tint, trackTint, ring }): LinkView => {
+        line(shades, points, `tree-shade${ring}`, tint);
+        const track: SVGPolylineElement = line(svg, points, `tree-track${ring}`, trackTint);
+        return { track, path: line(svg, points, `tree-flow${ring}`, tint), from, to };
+      });
+    },
+  };
 }

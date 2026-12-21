@@ -65,11 +65,11 @@ export async function startServer(port: number): Promise<Served> {
   return { url, process: server };
 }
 
-export function startChrome(chrome: string, profileName: string, window: ChromeWindow): Chrome {
+export function startChrome(chrome: string, profileName: string, window: ChromeWindow, webgl: boolean = true): Chrome {
   const profile: string = join(tmpdir(), profileName);
   mkdirSync(profile, { recursive: true });
   rmSync(join(profile, CHROME_PAGE.portFile), { force: true });
-  const process: ChildProcess = spawn(chrome, ['--headless=new', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--enable-unsafe-swiftshader', `--window-size=${window.width},${window.height}`, '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+  const process: ChildProcess = spawn(chrome, ['--headless=new', '--mute-audio', '--no-first-run', '--no-default-browser-check', webgl ? '--enable-unsafe-swiftshader' : '--disable-webgl', `--window-size=${window.width},${window.height}`, '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
   process.on('error', (error: Error): void => console.error(`Chrome did not start from ${chrome}: ${error.message}`));
   return { process, profile };
 }

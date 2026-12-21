@@ -46,6 +46,7 @@ jobs:
       install: ${{ steps.install.outcome }}
       typecheck: ${{ steps.typecheck.outcome }}
       lint: ${{ steps.lint.outcome }}
+      tree: ${{ steps.tree.outcome }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,6 +72,10 @@ jobs:
       - id: lint
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
         run: npm run lint
+      - id: tree
+        name: Skill tree frame budgets in Chrome
+        continue-on-error: ${{ vars.CI_GATE != 'on' }}
+        run: node tools/tree-ci.ts
 
   tests:
     name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'Tests (not run)' || format('Tests {0} of 4', matrix.part) }}
@@ -151,6 +156,7 @@ jobs:
             install=${{ needs.static.outputs.install }}
             typecheck=${{ needs.static.outputs.typecheck }}
             lint=${{ needs.static.outputs.lint }}
+            tree=${{ needs.static.outputs.tree }}
             tests-part-1=${{ needs.tests.outputs.part1 }}
             tests-part-2=${{ needs.tests.outputs.part2 }}
             tests-part-3=${{ needs.tests.outputs.part3 }}

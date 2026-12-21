@@ -27,3 +27,16 @@ void test('no chart rule reaches through :has() into every descendant, which wou
 void test('the large board skips rendering only when the chart is closed and not warming', (): void => {
   assert.match(css, /\.tree-panel:not\(\.open, \.warming\) \.tree-board-art \{\s*content-visibility: hidden;/);
 });
+
+void test('a pointer burst queues the view for the HUD frame and never paints from the input handler', (): void => {
+  assert.match(panel, /render: \(\): void => \{\s*pendingView = true;\s*\}/);
+  assert.match(panel, /if \(pendingView \|\| shifting \|\| redrawn\) apply\(\)/);
+  assert.match(panel, /const apply = \(\): void => \{\s*pendingView = false;/);
+});
+
+void test('opening does not start icon preparation or mount SVG links on the canvas path', (): void => {
+  const start: number = panel.indexOf('const opened =');
+  assert.ok(start > 0);
+  assert.doesNotMatch(panel.slice(start), /icons\.bake\(/);
+  assert.match(panel, /treeFar\.detailed\(\) \? \[\] : builtLinks\.mount\(svg\)/);
+});

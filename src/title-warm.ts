@@ -51,7 +51,9 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
     draw: (): void => stage.render(),
     loadRest: async (): Promise<void> => {
       const pacer: FramePacer = heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
+      await pacer.next();
       await loadRemainingCharacters(deps.loader, deps.content, deps.dresser, deps.library, { timers: createBrowserTimers(), warn: warnInConsole }, deps.gate);
+      await pacer.next();
       deps.actors.refreshWear(world);
       await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, pacer))], null, pacer);
       await deps.pictures.learnDrops(pacer);

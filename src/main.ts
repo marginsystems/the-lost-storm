@@ -64,7 +64,7 @@ import { createLootView } from './render/loot-view.ts';
 import { placeLabelId } from './render/place-label.ts';
 import { createStage, type Stage } from './render/stage.ts';
 import type { TurnGate } from './render/paced-work.ts';
-import { browserPacer, turnGate } from './render/paced-work.ts';
+import { browserPacer, heldWhile, turnGate } from './render/paced-work.ts';
 import type { PlaceRef } from '../sim/content/markers.ts';
 import { dressed, dressedProp, propDressing } from './render/surfaces.ts';
 import type { ZoneView } from './render/zone-view.ts';
@@ -139,7 +139,7 @@ async function start(): Promise<void> {
   if (loadingStarter) services.minter?.prime((): void => {
     if (loadingStarter) services.minter?.pump(world);
   });
-  const loadGate: TurnGate = turnGate(browserPacer(), GAME.nearPrepMs);
+  const loadGate: TurnGate = turnGate(heldWhile(browserPacer(), (): boolean => overlayManager.live('chart')), GAME.nearPrepMs);
   const selection: HeroSelection = createHeroSelection({
     content,
     chosen: startingHero(content, save === null ? null : world.player.hero, keptHero),
@@ -351,8 +351,10 @@ async function start(): Promise<void> {
       if (effect !== 'clear') perf.note(effect);
     },
   });
-  const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, (): boolean => session.lobbySteered);
-  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered: (): boolean => session.lobbySteered }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
+  const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
+  const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground);
+  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered: pauseBackground }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
+  requestAnimationFrame((): void => hud.warm());
   void titleWarm.behind(bootWarm);
   wantCarried();
 

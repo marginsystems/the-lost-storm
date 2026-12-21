@@ -1,3 +1,4 @@
+import type { TreeDetail } from './tree-detail.ts';
 import type { Content, SkillTreeNodeDef, WeaponGroup } from '../../sim/content/types.ts';
 import type { ChartPoint } from './chart-model.ts';
 import { placeTint } from './chart-model.ts';
@@ -54,8 +55,8 @@ export function createTreeIcons(): TreeIcons {
   };
 }
 
-export function createSocket(board: HTMLElement, content: Content, node: SkillTreeNodeDef, centre: ChartPoint, icons: TreeIcons): HTMLButtonElement {
-  const button: HTMLButtonElement = el('button', `tree-socket ${node.kind} locked`, board);
+export function createSocket(board: HTMLElement, content: Content, node: SkillTreeNodeDef, centre: ChartPoint, icons: TreeIcons, detail: TreeDetail | null): HTMLButtonElement {
+  const button: HTMLButtonElement = el('button', `tree-socket ${node.kind} locked`, detail === null ? board : null);
   button.type = 'button';
   button.setAttribute('aria-label', node.name);
   button.style.left = `${centre.x}px`;
@@ -65,18 +66,23 @@ export function createSocket(board: HTMLElement, content: Content, node: SkillTr
   if (node.specialty !== null) button.classList.add('specialty');
   if (node.variants.length > 0) button.classList.add('variant');
   if (node.unlock !== null) button.classList.add('ability');
-  const shape: PlaceShape | null = placeShape(content, node);
-  if (shape !== null) {
-    button.classList.add('shaped', `shape-${shape}`);
-    button.style.setProperty('--place-shape', placeMask(shape));
-    button.style.setProperty('--place-glow', placeGlow(shape));
+  if (detail !== null) {
+    button.classList.add('painted');
+    detail.add(button, node);
+  } else {
+    const shape: PlaceShape | null = placeShape(content, node);
+    if (shape !== null) {
+      button.classList.add('shaped', `shape-${shape}`);
+      button.style.setProperty('--place-shape', placeMask(shape));
+      button.style.setProperty('--place-glow', placeGlow(shape));
+    }
+    if (node.mastery !== null) button.classList.add('capstone');
+    el('span', 'tree-socket-rim', button);
+    el('span', 'tree-socket-well', button);
+    el('span', 'tree-socket-fill', button);
+    icons.add(button, placeArt(content, node) ?? 'none');
   }
-  if (node.mastery !== null) button.classList.add('capstone');
-  el('span', 'tree-socket-rim', button);
-  el('span', 'tree-socket-well', button);
-  el('span', 'tree-socket-fill', button);
-  icons.add(button, placeArt(content, node) ?? 'none');
   const family: WeaponGroup | null = placeFamily(content, node);
-  if (family !== null) familyMark(family, 'tree-socket-family', button);
+  if (detail === null && family !== null) familyMark(family, 'tree-socket-family', button);
   return button;
 }

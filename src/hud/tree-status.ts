@@ -1,5 +1,5 @@
 import type { Content, SkillTreeNodeDef, SpecialtyDef } from '../../sim/content/types.ts';
-import { canAllocate, joinBlock } from '../../sim/progression.ts';
+import { joinBlock } from '../../sim/progression.ts';
 import { closingSpecialties } from '../../sim/specialty.ts';
 import type { JoinBlock, RefundBlock } from '../../sim/progression.ts';
 import { promptText, use } from './prompts.ts';
@@ -14,13 +14,17 @@ export type TreeNodeStatus =
   | { readonly kind: 'locked'; readonly needs: JoinBlock }
   | { readonly kind: 'closed'; readonly chosen: readonly string[] };
 
-export function treeNodeStatus(content: Content, allocated: readonly string[], skillPoints: number, node: SkillTreeNodeDef): TreeNodeStatus {
+export function treeStateKey(allocated: readonly string[], skillPoints: number, group: string | null): string {
+  return JSON.stringify([allocated, skillPoints > 0, group]);
+}
+
+export function treeNodeStatus(content: Content, allocated: readonly string[], skillPoints: number, node: SkillTreeNodeDef, trunk?: readonly string[]): TreeNodeStatus {
   if (allocated.includes(node.id)) return { kind: 'allocated' };
   const closing: readonly SpecialtyDef[] = closingSpecialties(content, allocated, node);
   if (closing.length > 0) return { kind: 'closed', chosen: closing.map((entry: SpecialtyDef): string => entry.name) };
-  const needs: JoinBlock | null = joinBlock(content, allocated, node);
+  const needs: JoinBlock | null = joinBlock(content, allocated, node, trunk);
   if (needs !== null) return { kind: 'locked', needs };
-  return canAllocate(content, allocated, skillPoints, node.id) ? { kind: 'available' } : { kind: 'no_points' };
+  return skillPoints > 0 ? { kind: 'available' } : { kind: 'no_points' };
 }
 
 export function costLine(): string {

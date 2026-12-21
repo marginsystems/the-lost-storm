@@ -137,6 +137,7 @@ export function attachTreeShare(head: HTMLElement, viewport: HTMLElement, conten
   const applyGuide = (): void => {
     const shared: SharedBuild | null = readStoredBuild(content, session);
     if (shared === null || shared.allocated.length === 0) {
+      if (pill.hidden === true) return;
       pill.hidden = true;
       for (const node of nodes) node.button.classList.remove('shared-target');
       return;

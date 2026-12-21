@@ -49,14 +49,16 @@ export function createTreeCamera(viewport: HTMLElement, size: TreeCameraSize, ha
   let suppressClick: boolean = false;
   let lastView: AtlasView | null = null;
   let frameDirty: boolean = true;
+  let origin: ScreenPoint = { x: 0, y: 0 };
 
   const measured = (): AtlasFrame => {
     const box: DOMRect = viewport.getBoundingClientRect();
+    origin = { x: box.left, y: box.top };
     return { width: Math.max(1, box.width), height: Math.max(1, box.height), mapWidth, mapHeight };
   };
   const local = (event: MouseEvent): ScreenPoint => {
-    const box: DOMRect = viewport.getBoundingClientRect();
-    return { x: event.clientX - box.left, y: event.clientY - box.top };
+    if (frameDirty) measured();
+    return { x: event.clientX - origin.x, y: event.clientY - origin.y };
   };
   const spread = (): number => {
     const [first, second] = [...pointers.values()];
@@ -102,7 +104,7 @@ export function createTreeCamera(viewport: HTMLElement, size: TreeCameraSize, ha
     if (drag.travelled < CAMERA.dragThreshold) return;
     if (!viewport.classList.contains('dragging')) {
       viewport.classList.add('dragging');
-      viewport.setPointerCapture(event.pointerId);
+      if (event.isTrusted) viewport.setPointerCapture(event.pointerId);
       handlers.grab();
     }
     target = panChart(target, frame, dx, dy);

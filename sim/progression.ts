@@ -121,8 +121,7 @@ export function holdingTrunk(content: Content, allocated: readonly string[]): st
 
 export type JoinBlock = 'begin' | 'connect' | 'branch';
 
-export function joinBlock(content: Content, allocated: readonly string[], node: SkillTreeNodeDef): JoinBlock | null {
-  const trunk: readonly string[] = holdingTrunk(content, allocated);
+export function joinBlock(content: Content, allocated: readonly string[], node: SkillTreeNodeDef, trunk: readonly string[] = holdingTrunk(content, allocated)): JoinBlock | null {
   if (trunk.length === 0) return isStartingPlace(node) ? null : 'begin';
   const near: readonly string[] = placeLinks(content).get(node.id) ?? [];
   if (near.some((id: string): boolean => trunk.includes(id))) return null;

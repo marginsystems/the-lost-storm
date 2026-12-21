@@ -355,7 +355,7 @@ export function createChartSky(host: HTMLElement, shape: SkyShape): ChartSky | n
     polling = false;
     const asked: SkyRequest | null = waiting;
     waiting = null;
-    if (asked !== null && host.closest('.tree-panel.open, .tree-panel.warming') !== null) paint(asked.view, asked.seconds);
+    if (asked !== null && host.isConnected) paint(asked.view, asked.seconds);
   };
   function poll(): void {
     if (polling) return;

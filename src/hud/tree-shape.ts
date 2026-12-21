@@ -11,7 +11,7 @@ export const PLACE_GLOW = {
   swell: 1.22,
 } as const;
 
-const PLACE_PATHS: Readonly<Record<PlaceShape, string>> = {
+export const PLACE_PATHS: Readonly<Record<PlaceShape, string>> = {
   heart: 'M50 92C20 72 4 54 4 33C4 17 16 7 30 7C39 7 46 12 50 19C54 12 61 7 70 7C84 7 96 17 96 33C96 54 80 72 50 92Z',
   drop: 'M50 3C62 22 86 42 86 62C86 83 70 97 50 97C30 97 14 83 14 62C14 42 38 22 50 3Z',
   shield: 'M50 4L86 15Q90 16 90 21C90 55 76 80 52 96Q50 97 48 96C24 80 10 55 10 21Q10 16 14 15Z',

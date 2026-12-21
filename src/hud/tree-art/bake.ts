@@ -29,9 +29,10 @@ export function greyPixels(data: Uint8ClampedArray): void {
   }
 }
 
-type ArtPen = Pick<CanvasRenderingContext2D, 'drawImage' | 'getImageData' | 'putImageData'>;
+type ArtPen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
-interface ArtCanvas {
+export interface ArtCanvas {
+  readonly image: HTMLCanvasElement | OffscreenCanvas;
   readonly pen: ArtPen;
   blob(): Promise<Blob | null>;
 }
@@ -42,7 +43,7 @@ function offscreenCanvas(): ArtCanvas | null {
     const canvas: OffscreenCanvas = new OffscreenCanvas(ART_BAKE.size, ART_BAKE.size);
     const pen: OffscreenCanvasRenderingContext2D | null = canvas.getContext('2d', { willReadFrequently: true });
     if (pen === null) return null;
-    return { pen, blob: (): Promise<Blob | null> => canvas.convertToBlob({ type: ART_BAKE.type }).catch((): null => null) };
+    return { image: canvas, pen, blob: (): Promise<Blob | null> => canvas.convertToBlob({ type: ART_BAKE.type }).catch((): null => null) };
   } catch {
     return null;
   }
@@ -54,10 +55,10 @@ function elementCanvas(): ArtCanvas | null {
   canvas.height = ART_BAKE.size;
   const pen: CanvasRenderingContext2D | null = canvas.getContext('2d', { willReadFrequently: true });
   if (pen === null) return null;
-  return { pen, blob: (): Promise<Blob | null> => new Promise<Blob | null>((resolve: (blob: Blob | null) => void): void => canvas.toBlob(resolve, ART_BAKE.type)) };
+  return { image: canvas, pen, blob: (): Promise<Blob | null> => new Promise<Blob | null>((resolve: (blob: Blob | null) => void): void => canvas.toBlob(resolve, ART_BAKE.type)) };
 }
 
-function artCanvas(): ArtCanvas | null {
+export function artCanvas(): ArtCanvas | null {
   return offscreenCanvas() ?? elementCanvas();
 }
 
