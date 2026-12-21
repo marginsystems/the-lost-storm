@@ -27,3 +27,24 @@ The hero has a shared attack recovery pool of 5% of maximum life, initially full
 ## Formal scope
 
 Balance.lean proves a capped pool bound for any finite request sequence, a finite paid-turn bound given strictly positive discrete drain, and preservation of the drain inequality under positive integer scaling. Balance.tla checks the shipped base interval in hundredths of a mana and hundredths of a life point for a 100-life hero. model.ts generates the constants from the live content. TLC explores misses, hits and killing turns with maximum permitted regeneration, and empty, full and twelve-target recovery requests. Weak fairness rules out indefinite stuttering while a pulse is affordable. A violating trace identifies the failing state. These are abstractions. Frame rounding, startup, changing speed and contact geometry are exercised by stepWorld. Neither formal tool proves the TypeScript implementation equivalent or judges whether a fight is enjoyable.
+
+## Search for unusually strong and weak combinations
+
+Use **Actions → Balance Lab → Run workflow**. Choose a seed, hero level, round count and builds per round. The job summary ranks the candidates. Download the balance-search artifact for the full routes, rolled gear, lineages and combat logs. Pull requests and pushes to main touching game data, the simulator, search tools, Balance specifications or the workflow run the same search at levels 20, 50 and 80. A flagged build calls for review. A simulator error fails the job. No player data or learned checkpoint is needed.
+
+From the root of a clean checkout with dependencies installed, run the default level-20 search or choose a budget and output folder.
+
+```sh
+node tools/balance/search.ts
+node tools/balance/search.ts 31415 50 8 24 simulate-out/my-search
+```
+
+Arguments in order are seed, level, rounds, width and output directory. Default values are 31415, 20, 4, 12 and simulate-out/search. The manual workflow defaults to 8 rounds of 24. The search evaluates up to width × (1 + rounds) unique builds before confirmation. Large budgets take longer and can exceed the workflow time limit. For a replay, check out the same commit and use the command in summary.md. Use a new folder for each run you want to retain.
+
+Each founder spends its available level points and fills its active bar from unlocked abilities. Founders cycle through weapon groups. Three legendary slots and four rare slots keep the item budget comparable. The reference weapon in build.weapon selects a group. The actual rolled weapon is gear.weapon. Each generation retains both ends of the ranked history. Descendants reroll items and affixes, move legendary slots, change individual skills or passives, regrow part of the tree, or combine equipment and build changes. Duplicate candidates are skipped.
+
+Each candidate faces a level-scaled Colossus and a pack of six Brutes. For each encounter the simulator takes the better score from a rotating skill bar and a primary-attack control. It measures the fraction of original enemy life removed, adds the fraction of eight seconds left on a clear, and adds one quarter of the surviving hero's life fraction. The two encounter scores have equal weight. This favors fast clears and survival. It does not measure support value, long encounters, PvP or optimal human rotations.
+
+The initial cohort and the final extremes replay on three unseen seeds. On each seed the reference is the median of that seed's initial cohort. A strong flag requires all three ratios above 1.30. A weak flag requires all three below 0.70. A parent delta is the median paired change in raw score, which can differ from the displayed ratio. Use history[ID] in search.json to inspect the full build, its parent and training casts. The validation entries include individual trial results. Treat the thresholds as screening heuristics. Similar descendants are correlated, and one mutation can change several things. Recheck across search seeds and isolate a suspected effect before tuning.
+
+The one-skill comparisons replace each optional active skill on the top and bottom validated bars with each unused unlocked alternative. The bar slot stays fixed. Every swap repeats the original three validation seeds with the same gear and route. A positive median delta favors the replacement. Inspect swaps[].deltas to see whether the direction repeats. The search selects the extremes using these seeds, so treat these comparisons as exploratory. A full bar without a spare has no legal swap.

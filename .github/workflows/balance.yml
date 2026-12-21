@@ -1,0 +1,71 @@
+name: Balance Lab
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Search seed
+        type: number
+        default: 31415
+      level:
+        description: Hero level (10 to 80)
+        type: number
+        default: 20
+      rounds:
+        description: Search rounds (1 to 100)
+        type: number
+        default: 8
+      width:
+        description: Builds per round (4 to 128)
+        type: number
+        default: 24
+  pull_request:
+    paths:
+      - 'data/**'
+      - 'sim/**'
+      - 'tools/balance/**'
+      - 'spec/Balance.*'
+      - '.github/workflows/balance.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'data/**'
+      - 'sim/**'
+      - 'tools/balance/**'
+      - 'spec/Balance.*'
+      - '.github/workflows/balance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.0'
+      - run: npm ci --no-audit --no-fund
+      - name: Evolve and recheck both extremes
+        env:
+          SEED: ${{ inputs.seed }}
+          LEVEL: ${{ inputs.level }}
+          ROUNDS: ${{ inputs.rounds }}
+          WIDTH: ${{ inputs.width }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            node tools/balance/search.ts "$SEED" "$LEVEL" "$ROUNDS" "$WIDTH"
+            cat simulate-out/search/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            for level in 20 50 80; do
+              node tools/balance/search.ts 31415 "$level" 4 12 "simulate-out/search/$level"
+              cat "simulate-out/search/$level/summary.md" >> "$GITHUB_STEP_SUMMARY"
+            done
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: balance-search-${{ github.sha }}
+          path: simulate-out/search/
+          retention-days: 14
