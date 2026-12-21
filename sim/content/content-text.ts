@@ -13,7 +13,7 @@ export const TEXT_FIELDS: ReadonlySet<string> = new Set<string>(['name', 'descri
 
 export const TEXT_LISTS: readonly RegExp[] = [/^books\/[^/]+\/pages\/[^/]+\/lines\/[^/]+$/];
 
-const PLACEHOLDER: RegExp = /\{[A-Za-z][A-Za-z0-9]*\}/g;
+const PLACEHOLDER: RegExp = /\{[A-Za-z][A-Za-z0-9_]*\}/g;
 
 function idOf(value: unknown): string | null {
   if (!isFields(value)) return null;

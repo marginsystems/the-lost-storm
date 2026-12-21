@@ -166,9 +166,9 @@ const STRETCH: Readonly<Record<string, string>> = { a: 'á', e: 'ë', i: 'ï', o
 const GROWTH: number = 0.35;
 
 export function pseudoText(source: string): string {
-  const parts: string[] = source.split(/(\{[A-Za-z][A-Za-z0-9]*\})/);
+  const parts: string[] = source.split(/(\{[A-Za-z][A-Za-z0-9_]*\})/);
   const body: string = parts.map((part: string): string => (part.startsWith('{') ? part : part.replace(/[aeiouAEOU]/g, (letter: string): string => STRETCH[letter] ?? letter))).join('');
-  const letters: number = source.replace(/\{[A-Za-z][A-Za-z0-9]*\}/g, '').length;
+  const letters: number = source.replace(/\{[A-Za-z][A-Za-z0-9_]*\}/g, '').length;
   return `⟦${body}${'·'.repeat(Math.ceil(letters * GROWTH))}⟧`;
 }
 

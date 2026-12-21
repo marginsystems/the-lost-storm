@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseHints, hintSources } from '../../sim/content/hints.ts';
 import { RAW_CONTENT } from '../../sim/content/content.ts';
 import { contentTextPaths } from '../../sim/content/content-text.ts';
 import { isFields } from '../../sim/content/read.ts';
@@ -22,7 +23,11 @@ function codeFiles(root: string): readonly string[] {
 }
 
 function sources(): ReadonlyMap<string, UiKey> {
-  return keyTable(CODE_ROOTS.flatMap(codeFiles).map((path: string): string => readFileSync(path, 'utf8')));
+  const table: Map<string, UiKey> = new Map<string, UiKey>(keyTable(CODE_ROOTS.flatMap(codeFiles).map((path: string): string => readFileSync(path, 'utf8'))));
+  for (const text of hintSources(parseHints(JSON.parse(readFileSync('data/hints.json', 'utf8'))))) {
+    if (!table.has(text)) table.set(text, { key: text, one: null });
+  }
+  return table;
 }
 
 function localePath(id: string): string {

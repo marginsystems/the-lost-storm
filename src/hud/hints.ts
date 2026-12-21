@@ -1,4 +1,4 @@
-import { hintSegments, hintWording } from '../../sim/content/hints.ts';
+import { hintLine } from '../../sim/content/hints.ts';
 import type { HintDef, HintPanel, HintsDef, HintSegment, HintTrigger } from '../../sim/content/hints.ts';
 import { createHintState, rememberedSeen, seedVeteran, stepHints, stillTeaches } from '../../sim/hints.ts';
 import type { HintChange, HintState } from '../../sim/hints.ts';
@@ -44,7 +44,7 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
 
   const fill = (world: World, hint: HintDef): void => {
     element.replaceChildren();
-    hintSegments(hintWording(hint, touch)).forEach((segment: HintSegment): void => {
+    hintLine(hint, touch).forEach((segment: HintSegment): void => {
       if (segment.type === 'words') element.append(document.createTextNode(segment.text));
       else if (touch) showTouch(element, touchLabel(world, segment.name));
       else el('kbd', 'hint-key', element).textContent = keyLabel(keys(), segment.name);

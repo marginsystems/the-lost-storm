@@ -5,6 +5,7 @@ import { ContentError, each, fields, items, numeric, text, textList, flag, choic
 import type { FlaskResource } from './flasks.ts';
 import { FLASK_RESOURCES } from './flasks.ts';
 import type { Content } from './types.ts';
+import { t } from '../text/translate.ts';
 
 export const HINT_PANELS = ['inventory', 'tree', 'map'] as const;
 export type HintPanel = (typeof HINT_PANELS)[number];
@@ -212,6 +213,14 @@ export function hintProblems(defs: HintsDef, content: Content): string[] {
 
 export function hintWording(hint: HintDef, touch: boolean): string {
   return touch ? hint.touch : hint.text;
+}
+
+export function hintLine(hint: HintDef, touch: boolean): HintSegment[] {
+  return hintSegments(t(hintWording(hint, touch)));
+}
+
+export function hintSources(defs: HintsDef): readonly string[] {
+  return [...new Set<string>(defs.hints.flatMap((hint: HintDef): string[] => [hint.text, hint.touch]))];
 }
 
 export function loadHints(content: Content): HintsDef {
