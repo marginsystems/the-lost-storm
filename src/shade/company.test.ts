@@ -1,3 +1,5 @@
+import { learnTactics } from '../../sim/rl/echo-memory.ts';
+import { tactics } from '../../sim/rl/echo-experience.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { allocateNode } from '../../sim/world/character.ts';
@@ -68,4 +70,25 @@ void test('visitors stroll, pause and share one secret across the company', (): 
   assert.equal(walking.size, 4);
   assert.equal(resting.size, 4);
   assert.deepEqual(remarks, ['secret']);
+});
+
+void test('a sustained new habit earns a remark once, without replay on reload', (): void => {
+  const world = shapeArena(['echo_company']);
+  cast(world, 0, offset(3, 0));
+  run(world, 1);
+  const member = must(world.player.company[0], 'Ash');
+  const listen = listenToCompany();
+  const strikes = new Set<number>();
+  assert.equal(listen(world, strikes), null);
+  for (let i = 1; i <= 6; i++) {
+    member.memory = learnTactics(member.memory, 'blade', tactics(1, 2, 1, 2, 0, true), 1, 1);
+    assert.equal(listen(world, strikes)?.cue, i === 6 ? 'close' : undefined);
+  }
+  world.time += 20;
+  assert.equal(listen(world, strikes), null);
+  assert.equal(listenToCompany()(world, strikes), null);
+  for (let i = 0; i < 10; i++) member.memory = learnTactics(member.memory, 'blade', tactics(1, 2, 1, 2, 0, true), 1, -1);
+  assert.equal(listen(world, strikes), null);
+  world.time += 30;
+  assert.equal(listen(world, strikes)?.cue, 'far');
 });

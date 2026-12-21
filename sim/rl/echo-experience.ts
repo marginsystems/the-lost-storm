@@ -1,3 +1,4 @@
+import { lineOfSight } from '../nav/grid.ts';
 import type { Companion } from '../company.ts';
 import type { SkillDef, WeaponKind } from '../content/types.ts';
 import { clamp, distance, type ReadonlyVec2 } from '../math.ts';
@@ -5,12 +6,14 @@ import type { Actor, MonsterState, Offence, PlayerState, World } from '../world/
 import { learnTactics, type Tactics } from './echo-memory.ts';
 
 const EXPERIENCE = {
-  travel: 1.5, recent: 3, close: 5, cohesion: 4, baseline: 0.35, finish: 0.25, contribution: 0.65, harm: 4,
+  travel: 1.5, recent: 3, close: 5, cohesion: 4, baseline: 0.35, finish: 0.25, contribution: 0.65, harm: 2, maxPenalty: 0.5, partial: 0.25, phases: 2,
 } as const;
 
 interface Attempt {
   readonly action: Tactics;
   readonly firstPosition: ReadonlyVec2;
+  harm: number;
+  last: number;
   moved: boolean;
   damage: number;
   finished: boolean;
@@ -20,7 +23,9 @@ interface Encounter {
   readonly attempts: Map<Companion, Map<WeaponKind, Attempt>>;
   attacks: number;
   proximity: number;
-  lost: number;
+  hurt: boolean;
+  phases: number;
+  defeated: boolean;
 }
 
 interface Focus {
@@ -41,7 +46,7 @@ function encounter(foe: MonsterState, hero: PlayerState): Encounter {
   if (!encounters.has(foe)) encounters.set(foe, participants);
   const prior = participants.get(hero);
   if (prior !== undefined) return prior;
-  const record: Encounter = { attempts: new Map(), attacks: 0, proximity: 0, lost: 0 };
+  const record: Encounter = { attempts: new Map(), attacks: 0, proximity: 0, hurt: false, phases: 0, defeated: false };
   participants.set(hero, record);
   return record;
 }
@@ -60,7 +65,7 @@ export function tactics(heroGap: number, heroDistance: number, gap: number, reac
   return {
     focus: Number(focused), guard: proximity(heroGap),
     near: clamp(1 - heroDistance / EXPERIENCE.cohesion, -1, 1),
-    reach: clamp(2 * gap / reach - 1, -1, 1), flank: 2 * flank - 1,
+    reach: reach > 0 && gap <= reach ? clamp(2 * gap / reach - 1, -1, 1) : 0, flank: 2 * flank - 1,
   };
 }
 
@@ -76,7 +81,18 @@ export function observeCombat(world: World, source: Actor | null, target: Actor,
   if (dealt <= 0 || world.setAside !== null) return;
   if (source?.kind === 'monster' && target.kind === 'player') {
     if (world.minions.length === 0 && !encounters.has(source)) return;
-    encounter(source, target).lost += dealt / Math.max(1, target.maxLife);
+    const record = encounter(source, target);
+    record.hurt = true;
+    for (const fighter of world.minions) {
+      const style = fighter.technique;
+      if (fighter.ownerId !== target.id || fighter.companyHome === undefined || style === undefined ||
+          fighter.age < fighter.def.rise || fighter.timeLeft <= 0 || fighter.cooldown > 0 || (fighter.actionLeft ?? 0) > 0) continue;
+      const ally = target.company[fighter.member];
+      const attempt = ally === undefined ? undefined : record.attempts.get(ally)?.get(style.kind);
+      if (attempt === undefined || world.time - attempt.last > EXPERIENCE.recent ||
+          distance(fighter.pos, source.pos) > style.reach + source.radius || !lineOfSight(world.grid, fighter.pos, source.pos)) continue;
+      attempt.harm += dealt / Math.max(1, target.maxLife);
+    }
     return;
   }
   if (source?.kind !== 'player' || target.kind !== 'monster') return;
@@ -106,10 +122,11 @@ export function observeCombat(world: World, source: Actor | null, target: Actor,
     prior.flank += weight * (action.flank - prior.flank);
     if (distance(source.pos, attempt.firstPosition) >= EXPERIENCE.travel) attempt.moved = true;
     attempt.finished = target.life <= 0;
+    attempt.last = world.time;
     attempt.damage += dealt;
     return;
   }
-  attempts.set(kind, { action, firstPosition: { ...source.pos }, moved: false, damage: dealt, finished: target.life <= 0 });
+  attempts.set(kind, { action, last: world.time, harm: 0, firstPosition: { ...source.pos }, moved: false, damage: dealt, finished: target.life <= 0 });
 }
 
 export function finishEncounter(foe: MonsterState, hero: PlayerState, member: Companion, finished: boolean): void {
@@ -118,15 +135,64 @@ export function finishEncounter(foe: MonsterState, hero: PlayerState, member: Co
   const attempts = record.attempts.get(member);
   if (attempts === undefined) return;
   record.attempts.delete(member);
+  const guard = record.attacks > 0 ? record.proximity / record.attacks : undefined;
+  let strongest = 0;
+  for (const attempt of attempts.values()) strongest = Math.max(strongest, attempt.damage);
+  let observed = false;
   for (const [kind, attempt] of attempts) {
-    if (record.attacks === 0 && record.lost === 0 && !attempt.moved) continue;
-    const { action } = attempt;
-    if (record.attacks > 0) {
-      action.guard = record.proximity / record.attacks;
-      action.focus = (1 + action.focus) / 2;
-    }
+    if (guard === undefined && !record.hurt && !attempt.moved) continue;
     const share = attempt.damage / Math.max(1, foe.maxLife);
-    const reward = EXPERIENCE.baseline + EXPERIENCE.contribution * share + (finished && attempt.finished ? EXPERIENCE.finish : 0) - EXPERIENCE.harm * record.lost;
-    member.memory = learnTactics(member.memory, kind, action, clamp(reward, -1, 1));
+    const reward = EXPERIENCE.baseline + EXPERIENCE.contribution * share + (finished && attempt.finished ? EXPERIENCE.finish : 0);
+    const sample = !observed && attempt.damage === strongest;
+    member.memory = learnTactics(member.memory, kind, attempt.action, clamp(reward - penalty(attempt), -1, 1), sample ? guard : undefined);
+    if (sample) observed = true;
   }
+}
+
+function penalty(attempt: Attempt): number {
+  return Math.min(EXPERIENCE.maxPenalty, EXPERIENCE.harm * attempt.harm);
+}
+
+function partialLesson(world: World, record: Encounter, defeated: boolean): void {
+  for (const [member, attempts] of record.attempts) {
+    let best: [WeaponKind, Attempt] | undefined;
+    for (const entry of attempts) {
+      const attempt = entry[1];
+      if (world.time - attempt.last > EXPERIENCE.recent || (!record.hurt && record.attacks === 0 && !attempt.moved)) continue;
+      if (best === undefined || attempt.damage > best[1].damage) best = entry;
+    }
+    if (best === undefined) continue;
+    const [kind, attempt] = best;
+    const reward = (defeated ? EXPERIENCE.baseline / 2 : EXPERIENCE.baseline) - penalty(attempt);
+    member.memory = learnTactics(member.memory, kind, attempt.action, reward, undefined, EXPERIENCE.partial);
+    attempts.delete(kind);
+    if (attempts.size === 0) record.attempts.delete(member);
+  }
+  if (record.attempts.size === 0) resetEncounter(record);
+}
+
+function resetEncounter(record: Encounter): void {
+  record.attempts.clear();
+  record.hurt = false;
+  record.attacks = 0;
+  record.proximity = 0;
+}
+
+export function phaseLesson(world: World, foe: MonsterState, hero: PlayerState): void {
+  const record = encounters.get(foe)?.get(hero);
+  if (world.setAside !== null || !hero.alive || !foe.alive || foe.life <= 0 || record === undefined || record.phases >= EXPERIENCE.phases) return;
+  record.phases += 1;
+  partialLesson(world, record, false);
+}
+
+export function defeatLesson(world: World, hero: PlayerState, sourceId: number | null): void {
+  if (world.setAside !== null || sourceId === null) return;
+  const foe = world.monsters.find((monster: MonsterState): boolean => monster.id === sourceId);
+  const record = foe === undefined ? undefined : encounters.get(foe)?.get(hero);
+  if (record === undefined) return;
+  if (!record.defeated && record.attempts.size > 0) {
+    record.defeated = true;
+    partialLesson(world, record, true);
+  }
+  resetEncounter(record);
 }

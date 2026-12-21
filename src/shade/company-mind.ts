@@ -5,6 +5,7 @@ import type { MinionState } from '../../sim/world/minion-types.ts';
 import type { Actor, World } from '../../sim/world/types.ts';
 
 export const COMPANY = {
+  observations: 6, trend: 0.45, reflection: 45,
   read: 3,
   visitDelay: 12,
   quiet: 5.5,
@@ -41,6 +42,8 @@ export interface Remark {
 export type Listen = (world: World, strikes: ReadonlySet<number>) => Remark | null;
 
 export function listenToCompany(random: () => number = Math.random): Listen {
+  const trends = new Map<string, number>();
+  let reflectAt: number = 0;
   const asked = new WeakSet<MinionState>();
   const minds: WeakMap<MinionState, Memory> = new WeakMap();
   let ready: number = 0;
@@ -57,6 +60,11 @@ export function listenToCompany(random: () => number = Math.random): Listen {
       if (memory.target !== null) memory.turnUntil = world.time + COMPANY.fresh;
       memory.target = fighter.targetId;
     }
+    const habit = world.player.company[fighter.member]?.memory?.habit;
+    const direction = habit !== undefined && habit.samples >= COMPANY.observations && Math.abs(habit.guard) >= COMPANY.trend ? Math.sign(habit.guard) : 0;
+    const prior = trends.get(member.id);
+    if (prior === undefined) trends.set(member.id, direction);
+    const learned = prior !== undefined && direction !== 0 && direction !== prior;
     if (world.time < ready || world.time < memory.ready || (member.id === previous && world.time < ready + COMPANY.personal)) return null;
     const alarm: boolean = worried && !memory.worried;
     const returned: boolean = fighter.recalledAt !== null && fighter.recalledAt !== memory.recalled && world.time - fighter.recalledAt < COMPANY.fresh;
@@ -65,13 +73,16 @@ export function listenToCompany(random: () => number = Math.random): Listen {
       if (fighter.moving || fighter.age < COMPANY.visitDelay || asked.has(fighter)) return null;
       return { fighter, member, cue: 'secret', score: COMPANY.urgency + random() };
     }
+    if (learned && world.time >= reflectAt && !worried && !returned && !changed && world.zone.id !== fighter.companyHome) {
+      return { fighter, member, cue: direction > 0 ? 'close' : 'far', score: COMPANY.interest + random() * COMPANY.variation };
+    }
     if (!strike && !alarm && !returned && !changed) return null;
     const foe: Actor | null = fighter.targetId === null ? null : findActor(world, fighter.targetId);
     const protecting: boolean = foe !== null && foe.alive && distance(foe.pos, world.player.pos) <= COMPANY.near + foe.radius;
     const choice: number = random();
     const cue: EchoCue = worried && (alarm || protecting) ? 'guard' : returned ? 'return' : changed && protecting ? 'turn' : choice < COMPANY.rare && strike ? 'secret' : 'attack';
     if (cue === memory.last || (cue === 'attack' && !strike)) return null;
-    const priorities: Record<EchoCue, number> = {
+    const priorities: Record<typeof cue, number> = {
       guard: COMPANY.urgency + (protecting ? COMPANY.interest : 0),
       return: COMPANY.surprise,
       turn: COMPANY.interest,
@@ -101,6 +112,15 @@ export function listenToCompany(random: () => number = Math.random): Listen {
       if (mind !== undefined) {
         mind.ready = world.time + COMPANY.personal;
         mind.last = best.cue;
+      }
+      if (best.cue === 'close' || best.cue === 'far') {
+        reflectAt = world.time + COMPANY.reflection;
+        const direction = best.cue === 'close' ? 1 : -1;
+        for (const [index, ally] of world.player.company.entries()) {
+          const habit = ally.memory?.habit;
+          const member = COMPANY_CAST[index];
+          if (member !== undefined && habit !== undefined && habit.samples >= COMPANY.observations && direction * habit.guard >= COMPANY.trend) trends.set(member.id, direction);
+        }
       }
       previous = best.member.id;
       ready = world.time + COMPANY.quiet;

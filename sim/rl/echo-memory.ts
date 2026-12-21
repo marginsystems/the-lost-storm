@@ -5,13 +5,19 @@ import { clamp } from '../math.ts';
 
 const LEARNING = {
   version: 1, initial: 0.15, veteran: 0.35, halfLife: 100, rate: 0.09, decay: 0.965, limit: 1, general: 0.55,
-  interval: 10, precision: 10000, maxLessons: 1000000,
+  habitRate: 0.2, imitation: 0.15, interval: 10, precision: 10000, maxLessons: 1000000,
   features: ['focus', 'guard', 'near', 'reach', 'flank'],
 } as const;
 
 export type Tactics = Record<(typeof LEARNING.features)[number], number>;
 
+interface Habit {
+  readonly guard: number;
+  readonly samples: number;
+}
+
 interface TrainingState {
+  readonly habit?: Habit;
   readonly network?: EchoNetwork;
   readonly lessons: number;
   readonly shared: Tactics;
@@ -36,6 +42,14 @@ function readWeights(raw: unknown): Tactics | null {
   return weights;
 }
 
+function readHabit(raw: unknown): Habit | undefined {
+  if (!isFields(raw)) return undefined;
+  const guard = raw['guard'];
+  const samples = raw['samples'];
+  return typeof guard === 'number' && Math.abs(guard) <= 1 && typeof samples === 'number' && Number.isSafeInteger(samples) && samples > 0 && samples <= LEARNING.maxLessons
+    ? { guard, samples } : undefined;
+}
+
 function readTraining(raw: unknown): TrainingState | undefined {
   if (!isFields(raw)) return undefined;
   const lessons = raw['lessons'];
@@ -48,7 +62,8 @@ function readTraining(raw: unknown): TrainingState | undefined {
     if (row !== null) weapons[kind] = row;
   }
   const network = readNetwork(raw['network'], lessons);
-  return { lessons, shared, weapons, ...(network === undefined ? {} : { network }) };
+  const habit = readHabit(raw['habit']);
+  return { lessons, shared, weapons, ...(habit === undefined || habit.samples > lessons ? {} : { habit }), ...(network === undefined ? {} : { network }) };
 }
 
 export function readEchoMemory(raw: unknown): EchoMemory | undefined {
@@ -66,36 +81,45 @@ function predict(weights: Tactics, action: Tactics): number {
     + weights.reach * action.reach + weights.flank * action.flank);
 }
 
-function train(weights: Tactics, action: Tactics, reward: number): Tactics {
+function train(weights: Tactics, action: Tactics, reward: number, weight: number): Tactics {
   const prediction = predict(weights, action);
   const gradient = (reward - prediction) * (1 - prediction * prediction);
   const next = { ...ZERO };
   for (const name of LEARNING.features) {
-    const updated = LEARNING.decay * weights[name] + LEARNING.rate * gradient * action[name];
+    const updated = (1 - weight * (1 - LEARNING.decay)) * weights[name] + weight * LEARNING.rate * gradient * action[name];
     next[name] = Math.round(clamp(updated, -LEARNING.limit, LEARNING.limit) * LEARNING.precision) / LEARNING.precision;
   }
   return next;
 }
 
-export function learnTactics(memory: EchoMemory | undefined, kind: WeaponKind, action: Tactics, reward: number): EchoMemory {
+export function learnTactics(memory: EchoMemory | undefined, kind: WeaponKind, action: Tactics, reward: number, playerGuard?: number, weight: number = 1): EchoMemory {
+  const prior = memory?.habit;
+  const guard = prior?.guard ?? 0;
+  const habit = playerGuard === undefined ? prior : {
+    guard: guard + LEARNING.habitRate * (playerGuard - guard),
+    samples: Math.min(LEARNING.maxLessons, (prior?.samples ?? 0) + 1),
+  };
   const lessons = memory?.lessons ?? 0;
   const checkpoint: TrainingState = memory?.checkpoint !== undefined && lessons - memory.checkpoint.lessons < LEARNING.interval
     ? memory.checkpoint
-    : { lessons, ...(memory?.network === undefined ? {} : { network: memory.network }), shared: memory?.shared ?? { ...ZERO }, weapons: memory?.weapons ?? {} };
+    : { lessons, ...(prior === undefined ? {} : { habit: prior }), ...(memory?.network === undefined ? {} : { network: memory.network }), shared: memory?.shared ?? { ...ZERO }, weapons: memory?.weapons ?? {} };
   return {
     ...(lessons < LEARNING.maxLessons ? { checkpoint } : {}),
     version: LEARNING.version,
     lessons: Math.min(LEARNING.maxLessons, lessons + 1),
-    network: trainNetwork(memory?.network, kind, action, reward, LEARNING.general),
-    shared: train(memory?.shared ?? ZERO, action, reward),
-    weapons: { ...memory?.weapons, [kind]: train(memory?.weapons[kind] ?? ZERO, action, reward) },
+    ...(habit === undefined ? {} : { habit }),
+    network: trainNetwork(memory?.network, kind, action, reward, LEARNING.general, weight),
+    shared: train(memory?.shared ?? ZERO, action, reward, weight),
+    weapons: { ...memory?.weapons, [kind]: train(memory?.weapons[kind] ?? ZERO, action, reward, weight) },
   };
 }
 
 function learnedValue(memory: TrainingState, kind: WeaponKind, action: Tactics): number {
   const specific = predict(memory.weapons[kind] ?? ZERO, action);
   const baseline = LEARNING.general * predict(memory.shared, action) + (1 - LEARNING.general) * specific;
-  return memory.network === undefined ? baseline : networkValue(memory.network, kind, action, LEARNING.general, baseline);
+  const outcome = memory.network === undefined ? baseline : networkValue(memory.network, kind, action, LEARNING.general, baseline);
+  const imitation = (memory.habit?.guard ?? 0) * action.guard;
+  return outcome + LEARNING.imitation * imitation * (1 - Math.abs(outcome));
 }
 
 export function personalScore(memory: EchoMemory, kind: WeaponKind, action: Tactics): number {

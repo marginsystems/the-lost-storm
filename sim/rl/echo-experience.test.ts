@@ -89,11 +89,11 @@ void test('player attack distance produces opposite preferences, and new experie
   };
   train(1);
   const first = must(ash.memory, 'first lesson');
-  assert.ok(first.shared.guard > 0);
+  assert.ok((first.habit?.guard ?? 0) > 0);
   train(10);
   train(10);
-  assert.ok(must(ash.memory, 'latest').shared.guard < 0);
-  assert.ok(first.shared.guard > 0);
+  assert.ok((must(ash.memory, 'latest').habit?.guard ?? 0) < 0);
+  assert.ok((first.habit?.guard ?? 0) > 0);
   assert.deepEqual(companyStats(world.content, { ...ash, xp: 0 }), stats);
 });
 

@@ -1,3 +1,5 @@
+import { partyHeroes } from './heroes.ts';
+import { phaseLesson } from '../rl/echo-experience.ts';
 import { boonTouches } from '../boons.ts';
 import type { BossDef, BossFirstKill, BossPhase, BossSkill, LineDef, SkillDef } from '../content/types.ts';
 import { xpToNextLevel } from '../progression.ts';
@@ -110,6 +112,7 @@ function onHurt(world: World, monsterId: number): void {
   if (monster === null || boss === null) return;
   const phase: number = lifePhase(monster, boss);
   if (phase <= monster.phase) return;
+  for (const hero of partyHeroes(world)) phaseLesson(world, monster, hero);
   for (let entered: number = monster.phase + 1; entered <= phase; entered += 1) {
     world.events.push({ type: 'boss_phase', monsterId: monster.id, phase: entered });
     bark(world, boss.phases[entered]?.barks ?? []);

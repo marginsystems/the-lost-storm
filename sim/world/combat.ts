@@ -1,4 +1,4 @@
-import { observeCombat } from '../rl/echo-experience.ts';
+import { defeatLesson, observeCombat } from '../rl/echo-experience.ts';
 import { companyHit, rewardCompany } from '../company.ts';
 import { riseFrom } from './run-rise.ts';
 import { EMPTY_BUFFER } from './press-buffer.ts';
@@ -178,6 +178,7 @@ export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourc
   target.deadTime = 0;
   world.events.push({ type: 'death', actorId: target.id, team: teamOf(target), pos: { x: target.pos.x, z: target.pos.z }, direction: { x: direction.x, z: direction.z } });
   if (target.kind === 'player') {
+    defeatLesson(world, target, sourceId);
     if (carrierOf(world, target) === world.player) closeDialogue(world, false);
     target.momentum = { skill: null, value: 0, quiet: 0 };
     endTailwind(world, 'fell', carrierOf(world, target));

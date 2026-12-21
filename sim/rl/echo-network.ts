@@ -57,12 +57,12 @@ function update(weight: number, change: number): number {
   return Math.round(clamp(weight + change, -NET.limit, NET.limit) * NET.precision) / NET.precision;
 }
 
-export function trainNetwork(previous: EchoNetwork | undefined, kind: WeaponKind, action: Tactics, reward: number, general: number): EchoNetwork {
+export function trainNetwork(previous: EchoNetwork | undefined, kind: WeaponKind, action: Tactics, reward: number, general: number, weight: number = 1): EchoNetwork {
   const weights = previous?.weights ?? initial();
   const next = weights.slice();
   const weapon = GENERAL + 1 + WEAPON_KINDS.indexOf(kind);
   const prediction = output(weights, weapon, action, general);
-  const step = NET.rate * (reward - prediction) * (1 - prediction * prediction);
+  const step = weight * NET.rate * (reward - prediction) * (1 - prediction * prediction);
   for (let start = 0; start < SIZE; start += STRIDE) {
     const active = activation(weights, start, action);
     const bias = weights[start + BIAS] ?? 0;
