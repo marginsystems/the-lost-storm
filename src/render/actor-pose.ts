@@ -43,6 +43,7 @@ export function poseOf(actor: Actor, beat: number | null): ActorPose {
 }
 
 export interface SyncOptions {
+  readonly sharedStride?: boolean;
   readonly rise: number;
   readonly floor: number;
   readonly turnRate: number;

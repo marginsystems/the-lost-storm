@@ -1,5 +1,5 @@
 import { strideContact, type StrideContact } from './stride-contact.ts';
-import { strideSample, type StrideSample } from './stride-sample.ts';
+import { sharedGaits, strideSample, type StrideSample } from './stride-sample.ts';
 import { easeInOut } from './motion-blend.ts';
 import { createClipPlayer, type ClipPlayer, type Resume as HeldClip } from './clip-player.ts';
 import { createWakeLayer, type WakeLayer } from './wake-layer.ts';
@@ -39,6 +39,7 @@ import { createRunningLean, RUNNING_LEAN, type RunningLean } from './running-lea
 
 export const ACTOR = {
   turnRate: 22,
+  strideTurnRate: 12,
   spinFade: 0.12,
   spinPose: 0.5,
   pushOffFade: 0.17,
@@ -133,13 +134,13 @@ interface StridePlayer {
   jog(): number;
 }
 
-function stridePlayer(rig: RigInstance, clips: ClipPlayer, scale: number, heroTiming: boolean): StridePlayer {
+function stridePlayer(rig: RigInstance, clips: ClipPlayer, scale: number, grounded: boolean): StridePlayer {
   let gaitIndex: number = -1;
   let jogging: AnimationAction | undefined;
   let playedGait: AnimationClip | null = null;
   const play = (actor: ActorPose, weighted: boolean, recovering: boolean, stand: AnimationClip | null, pace: number): void => {
     const held: GaitClip | undefined = rig.clips.gaits[gaitIndex];
-    const finishing: boolean = weighted && heroTiming && actor.stoppingIn !== undefined && actor.stoppingIn < ACTOR.plantFade * 2;
+    const finishing: boolean = weighted && grounded && actor.stoppingIn !== undefined && actor.stoppingIn < ACTOR.plantFade * 2;
     const choice: GaitChoice | null = finishing && held !== undefined && held.clip.name === 'Jog_Fwd_Loop' && actor.gait > 0
       ? { index: gaitIndex, rate: actor.gait / (held.groundSpeed * scale) }
       : chooseGait(rig.clips.gaits, scale, actor.gait, gaitIndex);
@@ -151,15 +152,15 @@ function stridePlayer(rig: RigInstance, clips: ClipPlayer, scale: number, heroTi
     }
     const next: AnimationClip = gaitClip(rig, gait);
     const keepPhase: boolean = next !== playedGait && clips.current().getClip() === playedGait
-      && (rig.def.gaits[gaitIndex]?.stride ?? 0) > 0 && (rig.def.gaits[choice.index]?.stride ?? 0) > 0;
+      && (weighted || ((rig.def.gaits[gaitIndex]?.stride ?? 0) > 0 && (rig.def.gaits[choice.index]?.stride ?? 0) > 0));
     gaitIndex = choice.index;
     playedGait = next;
     const short: number = rig.clips.gaits.length === 1 ? ACTOR.shortStride : next.name === 'Jog_Fwd_Loop' ? ACTOR.jogStride : ACTOR.walkStride;
-    const amount: number = weighted && heroTiming ? Math.min(1, actor.gait / short) : 1;
+    const amount: number = weighted && grounded ? Math.min(1, actor.gait / short) : 1;
     const rate: number = choice.rate / amount;
-    clips.play(next, fade, rate / (weighted && heroTiming ? pace : 1), false, false, keepPhase);
-    if (heroTiming && next.name === 'Jog_Fwd_Loop') jogging = clips.current();
-    if (weighted && heroTiming) clips.stride(idleClip(rig), amount);
+    clips.play(next, fade, rate / (weighted && grounded ? pace : 1), false, false, keepPhase);
+    if (grounded && next.name === 'Jog_Fwd_Loop') jogging = clips.current();
+    if (grounded) clips.stride(stand ?? idleClip(rig), amount);
   };
   return { play, jog: (): number => jogging?.getEffectiveWeight() ?? 0 };
 }
@@ -194,7 +195,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   let turned: number = 0;
   let spinning: boolean = false;
   const lean: SpinLean = createSpinLean();
-  const stride: StridePlayer = stridePlayer(rig, clips, scale, heroTiming);
+  const compatible: boolean = sharedGaits(rig.def);
+  const stride: StridePlayer = stridePlayer(rig, clips, scale, heroTiming || compatible);
   let lastKind: ClipKind = 'idle';
   let knockSpan: number = 0;
   let knockLeft: number = 0;
@@ -257,8 +259,11 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     },
     sync(dt: number, source: ActorPose, options: SyncOptions): void {
       contacts?.restore();
-      const walking: boolean = heroTiming && options.runningLean !== undefined && !dead && !lying && !spinning && !source.busy && !source.held && (source.motion === 'stride' || source.motion === 'still');
-      const actor: ActorPose = sample(source, dt, walking);
+      const shared: boolean = compatible && options.sharedStride === true && options.seen && options.rise >= 1 && (options.sink ?? 0) === 0
+        && oneShot <= 0 && flinchLeft <= 0 && woke === null && source.flightTime === undefined && source.knockTime <= 0;
+      const walking: boolean = (shared || (heroTiming && options.runningLean !== undefined)) && !dead && !lying && !spinning && !source.busy && !source.held && (source.motion === 'stride' || source.motion === 'still');
+      const actor: ActorPose = sample(source, dt, walking, shared);
+      const weighted: boolean = options.runningLean === true || (walking && shared);
       runningLean?.restore();
       const beforeYaw: number = yaw;
       heat = flight.step(dt, actor.flightTime !== undefined && !dead, angleBetween(beforeYaw, actor.facing));
@@ -282,7 +287,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         turnY = yaw;
       } else {
         rig.root.position.y = options.floor - (1 - options.rise) * ACTOR.riseDepth + liftAt(rig.def.lift, scale, null, clock);
-        if (glance === null) yaw = turnToward(yaw, actor.facing, options.turnRate * dt * pace.value);
+        if (glance === null) yaw = turnToward(yaw, actor.facing, (shared && walking && actor.gait > 0 ? Math.min(options.turnRate, ACTOR.strideTurnRate) : options.turnRate) * dt * pace.value);
         else {
           glance.left = Math.max(0, glance.left - dt);
           yaw = glance.from + angleBetween(glance.from, actor.facing) * easeInOut(1 - glance.left / glance.span);
@@ -318,7 +323,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         turnZ = lean.roll(turnY);
         lastKind = kind;
         if (oneShot <= 0 && flinchLeft <= 0) {
-          stride.play(actor, options.runningLean === true, recovering, stand, pace.value);
+          stride.play(actor, weighted, recovering, stand, pace.value);
           acting = null;
           recovering = false;
         }
@@ -344,7 +349,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const movingSecondary: boolean = options.seen && !dead && !posing && !actor.held && !spinning && actor.flightTime === undefined;
       const sourcePose: boolean = actor.busy || acting !== null || oneShot > 0 || flinchLeft > 0;
       rig.stepSecondaryMotion?.(dt, actor.gait, movingSecondary ? angleBetween(beforeYaw, yaw) : null, options.reducePhysiqueMotion, sourcePose);
-      const canLean: boolean = options.runningLean === true && !dead && !posing && !spinning && !centring && glance === null
+      const canLean: boolean = weighted && !dead && !posing && !spinning && !centring && glance === null
         && !actor.busy && !actor.held && actor.flightTime === undefined && oneShot <= 0 && flinchLeft <= 0 && (actor.motion === 'stride' || actor.motion === 'still');
       const running: boolean = canLean && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;
       if (running && runningLean === undefined && upperChest !== undefined) runningLean = createRunningLean(upperChest);
@@ -354,7 +359,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         (pivot ?? hips).getWorldPosition(hipsAt);
         measurePivot(centre, { x: hipsAt.x, z: hipsAt.z }, { x: rig.root.position.x, z: rig.root.position.z }, rig.root.rotation.y);
       }
-      if (walking && canLean && actor.gait > 0) contacts ??= strideContact(rig.root);
+      if (walking && canLean && actor.gait > 0) contacts ??= strideContact(rig.root, shared ? scale : 1);
       const contact: number = walking && canLean ? easeInOut(actor.gait / ACTOR.plantRelease) : 0;
       contacts?.apply(options.floor, dt, contact, contact * stride.jog());
       rig.stepWear(dt);

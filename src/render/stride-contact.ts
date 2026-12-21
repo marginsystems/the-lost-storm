@@ -29,7 +29,7 @@ function legOf(joint: Object3D): Object3D | null {
   return leg;
 }
 
-function adjustment(joint: Object3D, sample: Object3D, height: number, hip: boolean): Adjustment {
+function adjustment(joint: Object3D, sample: Object3D, height: number, hip: boolean, scale: number): Adjustment {
   const original: Vector3 = new Vector3();
   const at: Vector3 = new Vector3();
   const anchor: Vector3 = new Vector3();
@@ -57,14 +57,14 @@ function adjustment(joint: Object3D, sample: Object3D, height: number, hip: bool
         return;
       }
       sample.getWorldPosition(at);
-      const rise: number = at.y - floor - height;
+      const rise: number = at.y - floor - height * scale;
       if (hip) {
         correction.set(0, -Math.max(0, rise) * CONTACT.soften, 0);
       } else {
-        const support: number = 1 - easeInOut(rise / CONTACT.roll);
+        const support: number = 1 - easeInOut(rise / (CONTACT.roll * scale));
         if (support > CONTACT.support && !planted) anchor.copy(at).add(correction);
         planted = support > CONTACT.support;
-        target.subVectors(anchor, at).setY(0).clampLength(0, thigh === null ? CONTACT.reach : CONTACT.legReach);
+        target.subVectors(anchor, at).setY(0).clampLength(0, (thigh === null ? CONTACT.reach : CONTACT.legReach) * scale);
         if (planted) anchor.copy(at).add(target);
         else target.setScalar(0);
         correction.lerp(target, planted ? 1 : -Math.expm1(-dt / CONTACT.release));
@@ -86,7 +86,7 @@ function adjustment(joint: Object3D, sample: Object3D, height: number, hip: bool
   };
 }
 
-export function strideContact(root: Object3D): StrideContact {
+export function strideContact(root: Object3D, scale: number = 1): StrideContact {
   const feet: Adjustment[] = [];
   for (const [foot, toe, height] of [
     ['foot_l', 'ball_l', CONTACT.maleFloor], ['foot_r', 'ball_r', CONTACT.maleFloor],
@@ -94,10 +94,10 @@ export function strideContact(root: Object3D): StrideContact {
   ] as const) {
     const ankle: Object3D | undefined = root.getObjectByName(foot);
     const tip: Object3D | undefined = root.getObjectByName(toe);
-    if (ankle !== undefined && tip !== undefined) feet.push(adjustment(ankle, tip, height, false));
+    if (ankle !== undefined && tip !== undefined) feet.push(adjustment(ankle, tip, height, false, scale));
   }
   const pelvis: Object3D | undefined = root.getObjectByName('pelvis');
-  const lift: Adjustment | null = pelvis === undefined ? null : adjustment(pelvis, pelvis, CONTACT.flight, true);
+  const lift: Adjustment | null = pelvis === undefined ? null : adjustment(pelvis, pelvis, CONTACT.flight, true, scale);
   return {
     restore(): void {
       lift?.restore();

@@ -1,3 +1,5 @@
+import type { RigDef } from '../../sim/content/types.ts';
+import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import type { ActorPose } from './actor-pose.ts';
 
 const SAMPLE = {
@@ -7,18 +9,28 @@ const SAMPLE = {
   still: 0.026,
 } as const;
 
-export type StrideSample = (pose: ActorPose, dt: number, active: boolean) => ActorPose;
+export function sharedGaits(def: RigDef): boolean {
+  return def.lift === 0 && (def.id === MAGE_RIG || (def.gaits[0]?.clip === 'Walk_Loop' && def.gaits[1]?.clip === 'Jog_Fwd_Loop'));
+}
+
+export type StrideSample = (pose: ActorPose, dt: number, active: boolean, shared?: boolean) => ActorPose;
 
 export function strideSample(): StrideSample {
-  let previous: ActorPose | null = null;
+  let seeded: boolean = false;
+  let lastX: number = 0;
+  let lastZ: number = 0;
   let x: number = 0;
   let z: number = 0;
-  return (pose: ActorPose, dt: number, active: boolean): ActorPose => {
-    const last: ActorPose | null = previous;
-    previous = active ? { ...pose, pos: { ...pose.pos } } : null;
+  return (pose: ActorPose, dt: number, active: boolean, shared?: boolean): ActorPose => {
+    const tracking: boolean = seeded && active;
+    const travelX: number = pose.pos.x - lastX;
+    const travelZ: number = pose.pos.z - lastZ;
+    lastX = pose.pos.x;
+    lastZ = pose.pos.z;
+    seeded = active;
     const dx: number = pose.pos.x - x;
     const dz: number = pose.pos.z - z;
-    if (!active || last === null || dt <= 0 || Math.hypot(dx, dz) > SAMPLE.cut) {
+    if (!tracking || dt <= 0 || (dx === 0 && dz === 0 && pose.gait === 0 && travelX === 0 && travelZ === 0) || Math.hypot(dx, dz) > SAMPLE.cut) {
       x = pose.pos.x;
       z = pose.pos.z;
       return pose;
@@ -26,8 +38,8 @@ export function strideSample(): StrideSample {
     const span: number = dt / SAMPLE.lag;
     const blend: number = -Math.expm1(-span);
     const carry: number = 1 - blend / span - blend;
-    const stepX: number = dx * blend + (pose.pos.x - last.pos.x) * carry;
-    const stepZ: number = dz * blend + (pose.pos.z - last.pos.z) * carry;
+    const stepX: number = dx * blend + travelX * carry;
+    const stepZ: number = dz * blend + travelZ * carry;
     x += stepX;
     z += stepZ;
     if (pose.gait === 0 && Math.hypot(x - pose.pos.x, z - pose.pos.z) < SAMPLE.settle) {
@@ -36,6 +48,6 @@ export function strideSample(): StrideSample {
       return pose;
     }
     const speed: number = Math.hypot(stepX, stepZ) / dt;
-    return { ...pose, pos: { x, z }, gait: speed < SAMPLE.still ? 0 : speed };
+    return { ...pose, ...(shared === true && pose.gait === 0 ? { stoppingIn: 0 } : {}), pos: { x, z }, gait: speed < SAMPLE.still ? 0 : speed };
   };
 }

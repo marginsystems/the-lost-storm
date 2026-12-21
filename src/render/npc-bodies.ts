@@ -8,6 +8,7 @@ import { dressRig } from './hero-gear.ts';
 import { createNpcEntry, fadeNpc, refreshNpcPose, type NpcEntry } from './npc-view.ts';
 
 export interface NpcFrame {
+  readonly sharedStride?: boolean;
   readonly fadesIn: boolean;
   readonly sameZone: boolean;
   readonly hoveredId: number | null;
@@ -42,7 +43,7 @@ export function createNpcBodies(scene: Scene, library: CharacterLibrary, content
     view(id: number): ActorView | null {
       return entries.get(id)?.view ?? null;
     },
-    sync(dt: number, npcs: readonly NpcState[], { fadesIn, sameZone, hoveredId, floorAt, draw, seen }: NpcFrame): void {
+    sync(dt: number, npcs: readonly NpcState[], { sharedStride = false, fadesIn, sameZone, hoveredId, floorAt, draw, seen }: NpcFrame): void {
       for (const npc of npcs) {
         const entry: NpcEntry | null = npcEntry(npc, fadesIn);
         if (entry === null) continue;
@@ -51,7 +52,7 @@ export function createNpcBodies(scene: Scene, library: CharacterLibrary, content
         entry.view.setHover(npc.id === hoveredId);
         const floor: number = floorAt(entry.pose.pos.x, entry.pose.pos.z);
         draw(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z);
-        entry.view.sync(dt, entry.pose, { rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: seen(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z) });
+        entry.view.sync(dt, entry.pose, { sharedStride, rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: seen(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z) });
       }
       for (const [id, entry] of entries) {
         if (npcs.some((npc: NpcState): boolean => npc.id === id)) continue;
@@ -64,7 +65,7 @@ export function createNpcBodies(scene: Scene, library: CharacterLibrary, content
         entry.view.setHover(false);
         const floor: number = floorAt(entry.pose.pos.x, entry.pose.pos.z);
         draw(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z);
-        entry.view.sync(dt, entry.pose, { rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: seen(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z) });
+        entry.view.sync(dt, entry.pose, { sharedStride, rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: seen(entry.view, entry.pose.pos.x, floor, entry.pose.pos.z) });
       }
     },
   };
