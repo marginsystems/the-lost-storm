@@ -16,6 +16,7 @@ export const LOBBY_CLIPS: readonly string[] = PREVIEWS.map(({ clip }): string =>
 export interface LobbyEmotes {
   mount(root: HTMLElement): void;
   dress(rig: RigInstance, loaded: LoadedRig, idle: AnimationClip, held: readonly string[]): void;
+  resting(): number;
   step(dt: number): void;
   reset(): void;
 }
@@ -74,6 +75,7 @@ export function createLobbyEmotes(clips: GestureClips): LobbyEmotes {
       select(null);
     },
     reset,
+    resting: (): number => subject?.idle.getEffectiveWeight() ?? 1,
     step(dt: number): void {
       if (dt <= 0 || subject === null || (selected === null && action === null)) return;
       const { rig, idle, loaded, held } = subject;

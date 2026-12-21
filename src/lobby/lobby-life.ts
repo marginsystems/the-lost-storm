@@ -5,6 +5,13 @@ import type { Spring } from './lobby-orbit.ts';
 
 export const LOBBY_LIFE = {
   breathHz: 0.25,
+  shiftHz: 0.092,
+  shiftRadians: 0.035,
+  shiftVariation: 0.27,
+  driftHz: 0.051,
+  counterLean: 0.65,
+  breathVariation: 0.22,
+  lumbar: ['DEF-spine.001', 'DEF-spine.002'],
   breathRadians: 0.012,
   glanceYawRadians: 0.07,
   glancePitchRadians: 0.03,
@@ -28,7 +35,7 @@ export interface BodyRoles {
 }
 
 export interface LobbyLife {
-  step(dt: number): void;
+  step(dt: number, resting?: number): void;
 }
 
 interface Applied {
@@ -70,11 +77,12 @@ export function spineBelow(head: Object3D | null, torso: readonly string[]): Obj
   return chain.toReversed();
 }
 
-export function createLobbyLife(root: Object3D, seed: number, roles: BodyRoles): LobbyLife {
+export function createLobbyLife(root: Object3D, seed: number, roles: BodyRoles, mage: boolean = false): LobbyLife {
   const head: Object3D | null = boneNamed(root, roles.head);
   const spines: Object3D[] = spineBelow(head, roles.torso);
+  const lumbar: Object3D[] = mage ? spineBelow(head, LOBBY_LIFE.lumbar) : [];
   const living: Object3D[] = head === null ? spines : [...spines, head];
-  const applied: Map<Object3D, Applied> = new Map(living.map((bone: Object3D): [Object3D, Applied] => [bone, { result: new Quaternion(), offset: new Quaternion(), set: false }]));
+  const applied: Map<Object3D, Applied> = new Map([...living, ...lumbar].map((bone: Object3D): [Object3D, Applied] => [bone, { result: new Quaternion(), offset: new Quaternion(), set: false }]));
   const undo: Quaternion = new Quaternion();
   const offsetOf = (bone: Object3D, offset: Quaternion): void => {
     const last: Applied | undefined = applied.get(bone);
@@ -90,13 +98,16 @@ export function createLobbyLife(root: Object3D, seed: number, roles: BodyRoles):
   const angles: Euler = new Euler();
   let t: number = (((seed * 0.618034) % 1) + 1) % 1 * LOBBY_LIFE.phaseSpreadSeconds;
   return {
-    step(dt: number): void {
+    step(dt: number, resting: number = 1): void {
       t += dt;
       const share: number = Math.min(1, Math.max(0, stepSpring(weight, 1, LOBBY_LIFE.weightIn.freq, LOBBY_LIFE.weightIn.damping, dt)));
       const offsets: LifeOffsets = lifeOffsets(t, share);
       if (offsets === NO_OFFSETS) return;
-      const lean: number = spines.length === 0 ? 0 : offsets.lean / spines.length;
-      for (const bone of spines) offsetOf(bone, turn.setFromEuler(angles.set(lean, 0, 0)));
+      const drift: number = mage ? wave(LOBBY_LIFE.driftHz, t) : 0;
+      const shift: number = lumbar.length === 0 ? 0 : share * resting * LOBBY_LIFE.shiftRadians * wave(LOBBY_LIFE.shiftHz, t + drift * LOBBY_LIFE.shiftVariation);
+      const breath: number = mage ? resting * (1 + drift * LOBBY_LIFE.breathVariation) : 1;
+      for (const bone of lumbar) offsetOf(bone, turn.setFromEuler(angles.set(0, 0, shift / lumbar.length)));
+      for (const bone of spines) offsetOf(bone, turn.setFromEuler(angles.set(offsets.lean * breath / spines.length, 0, -shift * LOBBY_LIFE.counterLean / spines.length)));
       if (head !== null) offsetOf(head, turn.setFromEuler(angles.set(offsets.headPitch, offsets.headYaw, 0)));
     },
   };

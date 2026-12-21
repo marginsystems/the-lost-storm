@@ -157,6 +157,12 @@ const INLAY: string = `
   float studs = armourLine(chain,${CRAFT.studSize});
   float metal = max(rim, max(piping, royal*max(bezel,studs)));
   float grain = sin(${CRAFT.weaveFrequency.toFixed(1)}*vArmour.y + ${CRAFT.warpDepth.toFixed(1)}*sin(vArmour.x*${CRAFT.warpFrequency.toFixed(1)})) * (1.0-smoothstep(${CRAFT.grainNear},${CRAFT.grainFar},fwidth(vArmour.y)));
+  if (uTailoredHem && uCraft.w == 0.0) {
+    vec2 thread = vec2(vArmour.x + 0.65 * vArmour.z, vArmour.y) * vec2(1990.0, 2240.0);
+    vec2 span = fwidth(thread);
+    float detail = 1.0 - smoothstep(1.1, 3.0, max(span.x, span.y));
+    grain = 0.18 * grain + detail * 0.54 * sin(thread.x + thread.y * 0.22) * cos(thread.y);
+  }
   float fluting = armourLine(abs(seam) + ${CRAFT.fluteAngle}*across - ${CRAFT.fluteOffset},${CRAFT.fluteWidth});
   metal = max(metal, royal*fluting*${CRAFT.fluteStrength});
   float inset = armourLine(edge,${CRAFT.inset} + royal*${CRAFT.insetExtra});

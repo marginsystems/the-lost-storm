@@ -96,3 +96,24 @@ void test('mage style overrides follow both sections through Look and helmet cha
   mage.set({ ...DEFAULT_APPEARANCE, mageLook: 'briarwatch' });
   assert.deepEqual(hair.morphTargetInfluences, [1, 0, 0]);
 });
+
+void test('mage eyelids close briefly, reopen, and leave other expressions untouched', (): void => {
+  const face = new Mesh();
+  face.morphTargetDictionary = { close_eyes: 0, mouth_smile_01: 1 };
+  face.morphTargetInfluences = [0, 0.4];
+  const mage = createMageAppearance(face);
+  let closed: number = 0;
+  let before: number = 0;
+  for (let frame: number = 0; frame < 900; frame += 1) {
+    mage.blink(1 / 60, false);
+    const amount: number = face.morphTargetInfluences[0] ?? -1;
+    assert.ok(amount >= 0 && amount <= 1);
+    assert.ok(Math.abs(amount - before) < 0.36);
+    if (amount === 1 && before < 1) closed += 1;
+    before = amount;
+    assert.equal(face.morphTargetInfluences[1], 0.4);
+  }
+  assert.equal(closed, 3);
+  mage.blink(0, true);
+  assert.equal(face.morphTargetInfluences[0], 0);
+});

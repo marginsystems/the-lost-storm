@@ -362,6 +362,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     dynamics?.refresh();
   };
   const stepMotion: RigInstance['stepSecondaryMotion'] = dynamics === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void => {
+    mage?.blink(dt, reduced === true);
     dynamics.step(dt, reduced === true);
     secondary?.step(dt, gait, turn, reduced);
     if (root.visible) cloth?.step(dt, gait, turn, sourcePose);

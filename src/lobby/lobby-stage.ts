@@ -477,7 +477,8 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     made.root.rotation.y = LOBBY_STAGE.facing;
     castShadows(made.root);
     const roles: BodyRoles = bodyRoles(loaded.def.bodyParts);
-    life = createLobbyLife(made.root, random(), roles);
+    const mage: boolean = look.rig === MAGE_RIG;
+    life = createLobbyLife(made.root, random(), mage ? { head: roles.head, torso: loaded.def.bodyParts['chest'] ?? roles.torso } : roles, mage);
     if (shadowMesh === null) {
       shadowMesh = contactShadow();
       scene.add(shadowMesh);
@@ -579,7 +580,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       if (hero !== null) {
         emotes.step(dt);
         updateRigAnimation(hero, dt);
-        life?.step(dt);
+        life?.step(dt, motion.matches ? 0 : emotes.resting());
         hero.stepSecondaryMotion?.(dt, 0, 0, motion.matches);
         hero.stepWear(dt);
         hero.root.rotation.y = LOBBY_STAGE.facing;
