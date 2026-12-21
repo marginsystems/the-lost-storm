@@ -9,6 +9,7 @@ import { zoneCharacterNeeds, type CharacterNeeds } from '../../sim/wear.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { PlayerState, World } from '../../sim/world/types.ts';
 import { createHeroSelection, type HeroSelection } from './hero-selection.ts';
+import type { LobbyLook } from './lobby-stage.ts';
 
 interface Load {
   readonly rig: string;
@@ -20,6 +21,7 @@ interface Probe {
   readonly selection: HeroSelection;
   readonly loads: Load[];
   readonly rigs: () => string[];
+  readonly warmed: string[];
 }
 
 const content: Content = loadContent();
@@ -32,9 +34,11 @@ function turns(): Promise<void> {
 function probe(): Probe {
   const world: World = createWorld(content, { now: 0, seed: 1, save: null, hero: 'man' });
   const loads: Load[] = [];
+  const warmed: string[] = [];
   const heroRigs: ReadonlySet<string> = new Set<string>([MAN_RIG, MAGE_RIG]);
   return {
     loads,
+    warmed,
     rigs: (): string[] => loads.map((load: Load): string => load.rig),
     selection: createHeroSelection({
       content, chosen: 'man',
@@ -43,6 +47,7 @@ function probe(): Probe {
       keep: (): void => undefined,
       send: (): void => undefined,
       restage: (): void => undefined,
+      ahead: (look: LobbyLook): void => void warmed.push(look.rig),
       settled: (): Promise<void> => Promise.resolve(),
       needs: (id: string, appearance?: HeroAppearance): CharacterNeeds => zoneCharacterNeeds(content, world.zone, world.player.equipped, id, null, appearance),
       load: (needs: CharacterNeeds): Promise<void> =>
@@ -61,6 +66,19 @@ void test('opening the creator loads the body it shows and then the other one, b
   loads[0]?.done();
   await turns();
   assert.deepEqual(rigs(), [MAN_RIG, MAGE_RIG]);
+});
+
+void test('once the other body has loaded, its shaders are prepared ahead of the pick, and only once', async (): Promise<void> => {
+  const { selection, loads, warmed } = probe();
+  void selection.creator.preview({ frame: 'man', appearance: DEFAULT_APPEARANCE });
+  loads[0]?.done();
+  await turns();
+  assert.deepEqual(warmed, []);
+  loads[1]?.done();
+  await turns();
+  void selection.creator.preview({ frame: 'man', appearance: { ...DEFAULT_APPEARANCE, skinTone: 2 } });
+  await turns();
+  assert.deepEqual(warmed, [MAGE_RIG]);
 });
 
 void test('changing a colour or a slider asks for nothing more, and picking the Mage while she loads joins that load', async (): Promise<void> => {

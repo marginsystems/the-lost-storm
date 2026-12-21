@@ -20,6 +20,7 @@ function fakeLobby(): FakeLobby {
     warm: (): Promise<void> => Promise.resolve(),
     steered: (): boolean => lobby.held,
     restage: (): void => undefined,
+    ahead: (): void => undefined,
   };
   return lobby;
 }

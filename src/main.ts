@@ -148,6 +148,7 @@ async function start(): Promise<void> {
     keep: (id: string): void => keepHero(createBrowserStore(), id),
     send: (command: Command): void => send(command),
     restage: (): void => session.lobby?.restage(),
+    ahead: (...asked: Parameters<LobbyFlow['ahead']>): void => session.lobby?.ahead(...asked),
     settled: (): Promise<void> => { wantCarried(); return pictures.items.settled(); },
     needs: (id: string, appearance?: HeroAppearance): CharacterNeeds => needsFor(world.player.equipped, id, appearance),
     load: (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate),

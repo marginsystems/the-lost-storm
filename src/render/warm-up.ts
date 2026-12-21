@@ -205,38 +205,36 @@ export function textureLimit(uploader: TextureUploader, bytesPerFrame: number = 
   return { perFrame: bytesPerFrame, cost: (texture: Texture): number => (stripPlan(texture, maxSize) === null ? textureBytes(texture) : 0) };
 }
 
-const stripsInFlight: Set<Promise<void>> = new Set<Promise<void>>();
+const stripsInFlight: WeakMap<Texture, TextureStrips> = new WeakMap<Texture, TextureStrips>();
 
-function uploadTextures(uploader: TextureUploader, textures: readonly Texture[], uploaded: (texture: Texture) => void, pacer: FramePacer, bytesPerFrame: number = WARM_UP.textureBytesPerFrame): Promise<void> {
-  const writing: Promise<void> = uploadAll(uploader, textures, uploaded, pacer, bytesPerFrame).finally((): void => {
-    stripsInFlight.delete(writing);
-  });
-  stripsInFlight.add(writing);
-  return writing;
-}
-
-async function uploadAll(uploader: TextureUploader, textures: readonly Texture[], uploaded: (texture: Texture) => void, pacer: FramePacer, bytesPerFrame: number): Promise<void> {
-  const striping: TextureStrips[] = [];
+async function uploadTextures(uploader: TextureUploader, textures: readonly Texture[], uploaded: (texture: Texture) => void, pacer: FramePacer, bytesPerFrame: number = WARM_UP.textureBytesPerFrame): Promise<void> {
+  const striped: Texture[] = [];
   await workPaced(
     textures,
     (texture: Texture): void => {
       const strips: TextureStrips | null = uploader.strips(texture);
-      if (strips === null) uploader.initTexture(texture);
-      else striping.push(strips);
+      if (strips === null) {
+        uploader.initTexture(texture);
+      } else {
+        stripsInFlight.set(texture, strips);
+        striped.push(texture);
+      }
       uploaded(texture);
     },
     pacer,
     PACED_WORK.frameBudgetMs,
     textureLimit(uploader, bytesPerFrame),
   );
-  await stripPaced(striping, pacer);
+  await finishStrips(striped, pacer);
 }
 
-async function stripPaced(striping: readonly TextureStrips[], pacer: FramePacer, from: number = 0): Promise<void> {
-  const strips: TextureStrips | undefined = striping[from];
-  if (strips === undefined) return;
+async function finishStrips(textures: readonly Texture[], pacer: FramePacer): Promise<void> {
+  const unfinished: readonly Texture[] = textures.filter((texture: Texture): boolean => stripsInFlight.has(texture));
+  const texture: Texture | undefined = unfinished[0];
+  if (texture === undefined) return;
   await pacer.next();
-  await stripPaced(striping, pacer, strips.next() ? from + 1 : from);
+  if (stripsInFlight.get(texture)?.next() === true) stripsInFlight.delete(texture);
+  await finishStrips(unfinished, pacer);
 }
 
 export function uploadPaced(uploader: TextureUploader, textures: readonly Texture[], uploaded: WeakMap<Texture, number>, pacer: FramePacer, bytesPerFrame: number = WARM_UP.textureBytesPerFrame): Promise<void> {
@@ -390,7 +388,7 @@ export async function primePaced(compiler: ShaderCompiler, pacer: FramePacer): P
 
 async function drawPaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer): Promise<void> {
   await uploadTextures(compiler, found.textures.filter(uploadable), (texture: Texture): void => void warmedTextures.set(texture, texture.version), pacer);
-  await Promise.allSettled(stripsInFlight);
+  await finishStrips(found.textures, pacer);
   await pacer.next();
   const fresh: readonly Object3D[] = found.drawables.filter((object: Object3D): boolean => warmedDrawables.get(object) !== stage.lit);
   await workPaced(framesOf(fresh, DRAW_LIMIT), (slice: readonly Object3D[]): void => drawSlice(compiler, stage, camera, slice), pacer, 0);

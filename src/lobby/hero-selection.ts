@@ -17,6 +17,7 @@ interface HeroSelectionParts extends Omit<HeroPickParts, 'standing' | 'load'> {
   readonly needs: (id: string, appearance?: HeroAppearance) => CharacterNeeds;
   readonly load: (needs: CharacterNeeds) => Promise<void>;
   readonly send: (command: HeroCommand) => void;
+  readonly ahead: (look: LobbyLook) => void;
 }
 
 export interface HeroSelection {
@@ -57,7 +58,9 @@ export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
     bothAsked = true;
     try {
       await loadHero(shown);
-      await loadHero(OTHER_FRAME[shown]);
+      const other: CreatorFrame = OTHER_FRAME[shown];
+      await loadHero(other);
+      parts.ahead({ equipped: pick.look().equipped, rig: heroRig(parts.content, other), appearance: DEFAULT_APPEARANCE });
     } catch {
       bothAsked = false;
     }

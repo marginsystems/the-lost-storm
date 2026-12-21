@@ -43,6 +43,8 @@ import { createLobbyOrbit, grab, LOBBY_ORBIT, lobbyWheel, orbitBy, release, stee
 import type { LobbyOrbit, LobbyWheel, OrbitView, Spring } from './lobby-orbit.ts';
 import { createHeroGate, holdFor } from './hero-hold.ts';
 import type { HeroGate } from './hero-hold.ts';
+import { createHeroAhead } from './hero-ahead.ts';
+import type { AheadBody, HeroAhead } from './hero-ahead.ts';
 import { createHeroPrep } from './hero-prep.ts';
 import type { HeroLooks, HeroPrep } from './hero-prep.ts';
 import { within } from '../bounded-wait.ts';
@@ -136,6 +138,7 @@ export interface LobbyStage {
   readonly arrival: LobbyArrival;
   warm(renderer: WebGLRenderer, tier: QualityName): Promise<void>;
   warmOthers(renderer: WebGLRenderer, tier: QualityName, looks: readonly LobbyLook[]): Promise<void>;
+  warmAhead(renderer: WebGLRenderer, tier: QualityName, look: LobbyLook): Promise<void>;
   steered(): boolean;
   preparing(): boolean;
   release(): void;
@@ -448,6 +451,20 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     }
   };
 
+  const ahead: HeroAhead = createHeroAhead((work: Promise<void>): Promise<boolean> => within(work, createBrowserTimers(), WARM_UP.compileWaitMs));
+
+  const aheadBody = (made: LobbyPipeline, look: LobbyLook, tier: QualityName): AheadBody | null => {
+    const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
+    const worn: Look = lookOf(content, look.rig, heroBase(content, look.rig, look.appearance), look.equipped);
+    if (look.rig === wanted?.rig || loaded === undefined || !hasWear(library, loaded.def.frame, worn.wearables, worn.held)) return null;
+    const rig: RigInstance = rigFor(loaded, look);
+    rig.setWear(worn.wearables, worn.hidden);
+    rig.setGear(worn.held);
+    castShadows(rig.root);
+    rig.setFade(1);
+    return { warm: (): Promise<void> => made.warm(tier, window.devicePixelRatio, [rig.root]), dispose: (): void => rig.dispose() };
+  };
+
   const stand = (look: LobbyLook): RigInstance | null => {
     const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
     if (loaded === undefined) return null;
@@ -598,10 +615,11 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       return active() && steered(orbit);
     },
     preparing(): boolean {
-      return active() && (veiling || gate.hold !== 'none');
+      return active() && (veiling || gate.hold !== 'none' || ahead.running);
     },
     release(): void {
       rosterGeneration += 1;
+      ahead.release();
       emotes.reset();
       pipeline?.release();
       sky.release();
@@ -622,6 +640,9 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
         }).catch((): void => undefined);
       }
       return otherWork;
+    },
+    warmAhead(renderer: WebGLRenderer, tier: QualityName, look: LobbyLook): Promise<void> {
+      return ahead.ready(look.rig, (): AheadBody | null => aheadBody(pipelineFor(renderer), look, tier));
     },
   };
 }

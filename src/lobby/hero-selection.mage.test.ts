@@ -19,6 +19,7 @@ void test('the creator shows the Woman as the Mage from the first frame, with or
     keep: (): void => undefined,
     send: (): void => undefined,
     restage: (): void => undefined,
+    ahead: (): void => undefined,
     settled: (): Promise<void> => Promise.resolve(),
     needs: (id: string, appearance?: HeroAppearance): CharacterNeeds =>
       zoneCharacterNeeds(content, world.zone, world.player.equipped, id, null, appearance),

@@ -92,6 +92,7 @@ export interface LobbyFlow {
   warm(): Promise<void>;
   steered(): boolean;
   restage(): void;
+  ahead(look: LobbyLook): void;
 }
 
 async function settled(node: HTMLElement): Promise<void> {
@@ -477,6 +478,10 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     },
     steered(): boolean {
       return active && (stage.steered() || stage.preparing());
+    },
+    ahead(look: LobbyLook): void {
+      if (!active) return;
+      void stage.warmAhead(parts.renderer, parts.tier(), look).catch((): void => undefined);
     },
     restage(): void {
       stage.dress(parts.look());
