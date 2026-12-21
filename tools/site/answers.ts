@@ -12,7 +12,7 @@ export const FAQ_MARK: string = '<div class="faq-list" data-faq></div>';
 export const ANSWERS: readonly Answer[] = [
   {
     question: 'Is there a free Diablo-like game I can play in my browser?',
-    answer: 'Yes. The Lost Storm is a free 3D isometric action RPG in the same genre: you cut through packs of monsters, pick up gear with random affixes and level your hero across three voiced acts. It runs in a browser tab at theloststorm.com, with nothing to download and no account to make.',
+    answer: 'Yes. The Lost Storm is a free 3D isometric action RPG in the same genre: you cut through packs of monsters, pick up gear with random affixes and level your hero across four voiced acts. It runs in a browser tab at theloststorm.com, with nothing to download and no account to make.',
     needsServer: false,
   },
   {
@@ -42,7 +42,7 @@ export const ANSWERS: readonly Answer[] = [
   },
   {
     question: 'Can I inspect my character and plan Skill Tree builds outside the game?',
-    answer: 'Yes. Open the Heroes & Skill Tree page on theloststorm.com/heroes/ to inspect your characters, equipped gear, and lifetime stats, look up any player on the live ladder, or plan and share routes across all 1,283 places on the Skill Tree.',
+    answer: 'Yes. Open the Heroes & Skill Tree page on theloststorm.com/heroes/ to inspect your characters, equipped gear, and lifetime stats, look up any player on the live ladder, or plan and share routes across all 1,293 places on the Skill Tree.',
     needsServer: true,
   },
   {

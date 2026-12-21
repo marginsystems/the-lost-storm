@@ -2,7 +2,7 @@
 
 **[Play free in your browser](https://theloststorm.com/play/)** · [Download for offline play](#download-and-play-offline) · [Player guide](https://theloststorm.com/guide/) · [Discord](https://discord.gg/XTRePF4HJs)
 
-Fight through three acts of an isometric dark-fantasy action RPG, build around blade, crossbow, staff or heavy weapons, and bring up to three friends into co-op. It plays on desktop and touch devices without an install or account. The browser client is built with Three.js, TypeScript and Vite, and its code is [MIT-licensed](LICENSE). The game is in open beta.
+Fight through four acts of an isometric dark-fantasy action RPG, build around blade, crossbow, staff or heavy weapons, and bring up to three friends into co-op. It plays on desktop and touch devices without an install or account. The browser client is built with Three.js, TypeScript and Vite, and its code is [MIT-licensed](LICENSE). The game is in open beta.
 
 ![A level 60 Millwheel build fighting a cinder pack in the Lava Depths](docs/images/gameplay.webp)
 
@@ -16,7 +16,7 @@ The [official build](https://theloststorm.com/play/) has sound, voiced dialogue,
 
 ## Download and play offline
 
-[Download the double-click ZIP](https://github.com/marginsystems/the-lost-storm/releases/download/offline-2026-12-10/the-lost-storm-double-click.zip) from the [GitHub Release](https://github.com/marginsystems/the-lost-storm/releases/tag/offline-2026-12-10).
+[Download the double-click ZIP](https://github.com/marginsystems/the-lost-storm/releases/latest/download/the-lost-storm-double-click.zip) from the [latest GitHub release](https://github.com/marginsystems/the-lost-storm/releases/latest).
 
 1. Extract the ZIP.
 2. Double-click **The Lost Storm.html** to open it in your browser.
@@ -59,10 +59,10 @@ To work on the game without installing Node, open the repository in a dev contai
 
 ## What is in the game
 
-- **Three voiced acts** across 34 zones, 16 quests and 100 monster types, up to level 60: from the Hall of Time and the Hideout to the Ledger, the Storm Rim and the shuttered crossing of Act III. Four heroes; who wakes decides the first weapon you find.
-- **A 1,276-node Skill Tree** across five paths and twelve specialties. Four paths belong to a weapon (blade, crossbow, staff, heavy) and one is shared, so a character sees about 500 nodes. Many nodes reshape a skill rather than add a number: Cleave becomes a Firewheel or a Millwheel, drawn Firewalls detonate with Flashover.
+- **Four voiced acts** across 43 zones, 22 quests and 123 monster types, up to level 80: from the Hall of Time and the Hideout to the Ledger, the Storm Rim, the shuttered crossing of Act III and the Uncounted Shore of Act IV. Four heroes; who wakes decides the first weapon you find.
+- **A 1,293-node Skill Tree** across five paths and twelve specialties. Four paths belong to a weapon (blade, crossbow, staff, heavy) and one is shared, so a character sees about 500 nodes. Many nodes reshape a skill rather than add a number: Cleave becomes a Firewheel or a Millwheel, drawn Firewalls detonate with Flashover.
 - **Shareable builds:** the Skill Tree and the Character Sheet copy a `?build=` link or save a 1200×630 PNG build card. Opening someone's link lays their nodes over your own tree as a guide.
-- **The Descent at level 60:** chart a run into any of the twenty dungeons and beat the Depth Warden in under eight minutes to advance up to five depths per run. The ladder ends at Depth 100 and monster levels cap at 80. Clears earn Storm Marks for Storm Temper (Edge, Ward, Pace and Fortune), free to respec.
+- **The Descent at level 60:** chart a run into any of 24 dungeons and beat the Depth Warden in under eight minutes to advance up to five depths per run. The ladder ends at Depth 100 and monster levels cap at 80. Clears earn Storm Marks for Storm Temper (Edge, Ward, Pace and Fortune), free to respec.
 - **Live co-op and a shared Hideout** (on [theloststorm.com](https://theloststorm.com)): parties of up to four, invited with a one-click `?join=` link, play in a copy of a zone that the server steps. Between runs every player meets at the same fire, with chat, trading, an auction house and a ladder. The site has [community forums](https://theloststorm.com/forums/) and a [Heroes page](https://theloststorm.com/heroes/) with every hero's Skill Tree, and the [Updates page](https://theloststorm.com/changelog/) has the patch notes.
 - **Offline by default:** a plain clone, and the builds on game portals, are the whole solo campaign with saves in `localStorage` and no network requests.
 
@@ -77,7 +77,7 @@ To work on the game without installing Node, open the repository in a dev contai
 - **Rendering (`src/render/`):** skill telegraphs and area markers are drawn through one ground-light shader whose shapes are parameters (`ground-light.ts`), laid onto uneven floors by `ground-decal.ts`; lightning is procedural strand geometry (`lightning.ts`, `strands.ts`); props between the camera and the hero are cut away (`prop-cutaway.ts`). Skill-tree icons are drawn once into an `OffscreenCanvas` and reused (`src/hud/tree-art/bake.ts`). Small, tested hooks into three.js live in `src/three-kit/`; three.js itself is never forked.
 - **Checks:** a TLA+ specification of the HUD overlay state machine (`spec/Overlays.tla`), a multi-build endgame balance band (`tools/endgame-band.test.ts`), a hidden-geometry sweep (`tools/hidden-sweep-cli.ts`), a headless walk of every body in every zone (`tools/walk-bodies.ts`), and `test/rules.test.ts`, which enforces the repository rules (no comments, no type escape hatches, every model credited).
 - **The server** behind the live site is a separate repository, not public yet: Node 22 with the built-in `node:sqlite` and no runtime dependencies. This repository holds only the protocol it speaks (`src/backend/api.ts`, `src/backend/live-protocol.ts`). Without `VITE_SERVER_URL` the client never contacts it, and when the server is slow or away the game keeps playing and saving on the device.
-- **Assets:** models, textures and animations are CC0 or CC BY packs, listed file by file with their licences in [ASSETS.md](ASSETS.md). Sound and voice files are served separately (see Sound).
+- **Assets:** models, textures and animations are CC0 or CC BY packs, listed file by file with their licences in [ASSETS.md](ASSETS.md). Sound and voice files are served separately (see Sound), and so are a few licensed hero animations on the live site; a clone plays the packs' own clips in their place.
 
 ### Local landing page
 
@@ -95,10 +95,13 @@ These are the default bindings (`src/settings/bindings.ts` and `skillBar` in `da
 | Shift + left mouse | Attack in place |
 | Q, W (or right mouse), E, R | The abilities on the bar. The slots start empty; each ability you earn is a choice of two or three, and goes on the bar |
 | Space | Dodge roll, once you have learned it |
-| 1, 2 | Life and mana flasks |
-| I / C / T / M | Inventory / character sheet / skill tree / world map |
-| Tab | Corner minimap, or the large map laid over the game (clicks still reach the game) |
-| L | The ladder (only with a server) |
+| G | Ember Swift, once you have learned it |
+| 1 to 5 | Flasks |
+| I / C / T | Inventory / character sheet / skill tree |
+| M or Tab | Zone map: the corner minimap, or the large map laid over the game (clicks still reach the game) |
+| U | Waypoint map |
+| L / O | The ladder / players (only with a server) |
+| B (hold) | Talk to your party (only with a server) |
 | Alt (hold) | Show the names of items on the ground |
 | F3 | Frame rate |
 | Mouse wheel | Zoom; over the minimap, minimap zoom |
@@ -110,7 +113,7 @@ In the bag, left mouse wears an item and right mouse drops it. Click the Warden 
 
 Progress saves to `localStorage` on its own, including the zone you are in and where you last arrived or touched a checkpoint; dying returns you there.
 
-The game is actively developed and playable through all three acts (up to level 60): the In-Between and Hall of Time, the Hideout (with its fire, trader, appraiser, auctioneer, shared stash, porter and waypoint), the Last Gate and Ledger, Act II through the Mended Ways, Stilled Reach and Storm Rim, and Act III's shuttered crossing. Four heroes to choose from, 176 skills, 1,276 skill-tree places, 134 item bases with rolled affixes, and Legendary drops.
+The game is actively developed and playable through all four acts (up to level 80): the In-Between and Hall of Time, the Hideout (with its fire, trader, appraiser, auctioneer, shared stash, porter and waypoint), the Last Gate and Ledger, Act II through the Mended Ways, Stilled Reach and Storm Rim, Act III's shuttered crossing and Act IV's Uncounted Shore. Four heroes to choose from, 251 skills across heroes, companions and monsters, 1,293 skill-tree places, 139 item bases with rolled affixes, and Legendary drops.
 
 ## Cloud save and the shared world (optional)
 
@@ -179,6 +182,14 @@ The same offline build for a host that forbids any address outside its own domai
 - The landing films in `public/landing/` are left out.
 
 The pack script then reads every file in `dist-gamepix/` and fails on any `http://` or `https://` address. The only ones it lets through are listed with their reasons in `INERT_ADDRESSES`: the SVG and XHTML namespaces, and a citation in a comment inside a three.js shader. None is ever fetched. A `.glb` model is checked only for the addresses it would fetch, the `uri` of its buffers and images, not for the author and licence links in its metadata.
+
+### Yandex Games build
+
+```bash
+npm run build:yandex
+```
+
+The GamePix build with the Yandex Games SDK in place of the quiet one (`src/portal-sdk-yandex.ts`): the folder `dist-yandex/` and the zip `the-lost-storm-yandex.zip`.
 
 ### Playgama build
 
@@ -253,6 +264,8 @@ The overlay state machine (which panel, screen or card may be up, in what order,
 | `src/party/`, `src/copy/`, `sim/copy/` | Live co-op parties, one-click `?join=` invite links and server-stepped party copies |
 | `src/hud/build-share.ts`, `src/hud/build-card.ts` | Stable-ID `?build=` link codec, Skill Tree build-guide overlay and 1200×630 PNG build-card renderer |
 | `src/auction/`, `src/player-trade/` | The auction house and trading between two players: the flows and models behind their HUD panels |
+| `src/site/`, `src/landing/`, `src/heroes/`, `src/forums/`, `src/story/`, `src/guide/` | The website around the game: the shared header and sign-in, the home page, hero profiles, forums, the story page and the guide |
+| `sim/rl/`, `tools/rl/`, `rl/` | The model that learns to play the game: the arena and the reward in TypeScript, the trainer in Python (see [rl/README.md](rl/README.md)) |
 | `src/backend/` | The only code that loads or saves progress: the local and the remote save, signing in, the live connection, and the protocol types (`api.ts`, `live-protocol.ts`) |
 | `src/settings/` | Settings and the key bindings |
 | `src/mobile/` | The phone layout, touch controls and the lighter quality tier |
@@ -283,9 +296,9 @@ The game has sound, but this repository holds no sound file. The sound effects a
 
 - The client reads `VITE_ASSET_BASE`. When it is not set, the game makes no request and plays nothing. **A fresh clone of this repository runs silent**; nothing is missing or broken.
 - When it is set, for example `VITE_ASSET_BASE=http://localhost:5210/`, the game fetches `manifest.json` from that base after you press Enter (browsers only start audio after a click) and then the sounds it needs, one at a time as they are first used. The manifest maps sound ids to files: `{ "sfx": { "<sound id>": ["path.ogg", ...] }, "voice": { "<line id>": "path.mp3" } }`. A sound id that is not in the manifest, or a file that fails to load or decode, plays nothing and throws nothing.
-- A sound that has not started within 0.6 s of being wanted (`latePlaySeconds` in `src/audio/system.ts`; the window includes any wait for the manifest or for a warm-up of the same file) is dropped rather than played late. The manifest is fetched again, and ambience loops that could not start are tried again, while the game runs; once the manifest is loaded the one-shot sounds named in `data/audio.json` are decoded in the background so the first plays are ready.
+- A sound that has not started within 0.75 s of being wanted (`latePlaySeconds` in `src/audio/system.ts`; the window includes any wait for the manifest or for a warm-up of the same file) is dropped rather than played late. The manifest is fetched again, and ambience loops that could not start are tried again, while the game runs; once the manifest is loaded the one-shot sounds named in `data/audio.json` are decoded in the background so the first plays are ready.
 - `data/audio.json` only names sound ids; it never contains a path.
-- To point a local build at a sound server, put `VITE_ASSET_BASE=<its address>` in `.env.local` (git-ignored) and restart `npm run dev`. A dev build still plays nothing until you open the page with `?sound=1` (for example `http://localhost:5173/?sound=1`), so agents and test runs on a dev server stay silent. Production builds play sound as before.
+- To point a local build at a sound server, put `VITE_ASSET_BASE=<its address>` in `.env.local` (git-ignored) and restart `npm run dev`. A dev build still plays nothing until you open the page with `?sound=1` (for example `http://localhost:5193/?sound=1`), so agents and test runs on a dev server stay silent. Production builds play sound as before.
 - The speaker button next to the menu buttons opens master, effects, voice and ambience sliders and a mute switch. They are kept in `localStorage`.
 - `playVoice(lineId)` on the audio system (`window.storm.audio` in a dev build) plays a spoken line, lowers the effects while it plays and resolves when the line ends, or at once if there is no such line.
 - In a dev build `window.storm.sounds` lists the most recent sound ids as they are triggered (with their distance gain and pan), whether or not a base is set, so the mapping can be checked without hearing anything.

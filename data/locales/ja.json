@@ -1392,6 +1392,7 @@
   "Ask to travel to them": "相手のもとへ行く許可を求めます",
   "Voice chat": "ボイスチャット",
   "Voice off": "ボイスオフ",
+  "Voice is reconnecting…": "ボイスに再接続中…",
   "Nearby": "近く",
   "Hold B": "Bを長押し",
   "Captions use your selected language. Your browser may send speech to its recognition service.": "字幕は選択した言語で表示されます。ブラウザが音声を認識サービスに送信する場合があります。",

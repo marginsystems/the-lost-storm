@@ -20,7 +20,7 @@ function facts(hasServer: boolean): readonly string[] {
     'Free to play in the browser: no download, no account required.',
     'Plays on desktop (click to move and attack) and on phones (touch).',
     hasServer ? 'Solo or live co-op: invite a friend with one link; other players meet in the Hideout.' : 'Single player.',
-    `Three voiced acts, heroes up to level 60, a ${SKILL_TREE_PLACES}-place passive Skill Tree across five paths, gear with random affixes.`,
+    `Four voiced acts, heroes up to level 80, a ${SKILL_TREE_PLACES}-place passive Skill Tree across five paths, gear with random affixes.`,
     hasServer ? 'Progress saves automatically in the browser, with optional Google or email cloud sync.' : 'Progress saves automatically in the browser.',
     'Open source under the MIT licence, listed on Open Web Arcade, built by Mergestorm.',
   ];

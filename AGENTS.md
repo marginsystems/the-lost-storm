@@ -45,6 +45,7 @@ Run `npm run typecheck`, `npm run lint` and `npm run test:affected` through the 
 
 - `sim/` is the game: stats, combat, skills, monster behaviour, pathfinding, loot, inventory, progression, saving. It is plain TypeScript. It never imports Three.js or anything from `src/`, and never touches `window`, `document` or `localStorage`. It runs in Node, which is how it is tested.
 - `src/` draws the game and reads input. It reads the world state and the events `stepWorld` returns, and sends commands back. It never changes world state directly.
+- The live server is a separate repository that imports this one: many files in `sim/`, plus `src/backend/live.ts` and `src/hideout/fx-capture.ts` with what they import. Its imports do not show up in a search here. Before you rename, move or delete an exported name in those files, check the server or keep the old name working; its tests do not run in this repository's CI.
 
 A change to how damage is rolled, how a skill hits, how a monster decides, what drops or how a level is gained goes in `sim/` with a test, never in `src/`.
 

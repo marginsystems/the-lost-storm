@@ -50,6 +50,8 @@ Policies are data in `tools/simulate-policies.json`. The bot plays only through 
 
 - `storm`, `blade` (the Edge), `wind`, `stone` and `echo` spend every chart point on their own path, nearest the root first, notables before minor places.
 - `mixed` takes turns between all five paths.
+- `glass`, `tank`, `caster`, `fast`, `marksman`, `windrunner`, `echoer`, `spellblade`, `duelist`, `spinner` and `bulwark_echo` are builds a person would plan, each with its own order of paths and abilities.
+- The `spec_` builds (`spec_hearth`, `spec_kiln` and the rest) follow one specialty of the Skill Tree each.
 - Abilities are places on the chart. A build takes a reachable ability place on its `skills` list before any other place, highest on the list first.
 
 Every policy picks up items and equips one when it raises damage × toughness. It drops the worst item when the bag is full.
@@ -117,7 +119,7 @@ The bot clears every pack once, nearest first by walking distance, then walks to
 - An average player reaches the end card in 1 to 6 minutes, through every milestone.
 - The first fight lasts 10 to 45 s.
 - A hero who stands still in the first fight survives at least 20 s.
-- In a 30-minute careful farm, most runs find a rare or better and end between level 6 and 12.
+- In a 30-minute careful farm, most runs find a rare or better and end between level 6 and 13.
 
 ## Worked questions
 

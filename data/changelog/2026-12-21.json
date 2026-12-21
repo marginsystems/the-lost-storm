@@ -2,44 +2,79 @@
   "date": "2026-12-21",
   "version": "1.5",
   "stage": "beta",
-  "title": "Four Ways to Fight",
-  "summary": "Ash, Pip, Vesper and Rook now choose their own footing and targets with every weapon.",
+  "title": "The Uncounted Shore",
+  "summary": "The campaign now runs through Act IV, heroes climb to level 80, and four Echoes fight beside you with gear and instincts of their own.",
   "highlights": [
     {
-      "title": "Same weapon, different instincts",
-      "text": "Ash looks for threats near you, Pip hunts wounded enemies, Vesper watches for attacks winding up and Rook looks for an open flank.",
-      "image": null
+      "title": "Act IV: The Uncounted Shore",
+      "text": "Nine more maps carry the voiced story past Act III, with side missions that leave you permanent rewards and a final boss at the end.",
+      "image": {
+        "src": "/changelog/beta-1-5/uncounted-shore.webp",
+        "alt": "Four glowing Echoes fight a crowd of drifters on the wet cobbles of the Unlit Harbour, with loot falling around them."
+      }
+    },
+    {
+      "title": "Level 80 and Depth 100",
+      "text": "The story takes you to about level 60. Then the Descent opens: 24 dungeons, branching floors and 100 Depths on the way to level 80.",
+      "image": {
+        "src": "/changelog/beta-1-5/depth-100.webp",
+        "alt": "A hero stands at a lit waypoint in the rain at the start of a Depth 60 run on the Dam of Hours, with the run clock above."
+      }
+    },
+    {
+      "title": "Echo Company",
+      "text": "Ash, Pip, Vesper and Rook wear the gear you give them, gain levels, pick their own targets and learn from the fights you share.",
+      "image": {
+        "src": "/changelog/beta-1-5/echo-company.webp",
+        "alt": "Rook, Pip, Ash and Vesper, four Echoes glowing blue, green, orange and violet, stand with the hero by a lit gate."
+      }
+    },
+    {
+      "title": "A clearer, darker world",
+      "text": "Every zone is relit, the camera sits closer, and on desktop your life, mana and skills share one engraved brass frame.",
+      "image": {
+        "src": "/changelog/beta-1-5/clearer-world.webp",
+        "alt": "The Bleeding Street at night under warm street lamps, with life, mana and skills in one brass frame at the bottom."
+      }
     }
   ],
   "sections": [
     {
-      "heading": "First steps",
+      "heading": "Play together",
       "lines": [
-        "The journal appears sooner in the mist, and your quest points out the weapon to pick up.",
-        "After your first fight in the circle, the Skill Tree tip takes priority over loot tips and the tracker shows how much XP you need for level 2."
+        "Open the Players panel to see who is online, add friends or appear offline. Click a name in chat to see that hero's profile, and hold B to talk to your party or players nearby.",
+        "In co-op, skills answer while you walk, and gold you earn in a party always reaches your shared gold."
       ]
     },
     {
-      "heading": "Echo Company",
+      "heading": "Balance",
       "lines": [
-        "Swap weapons during a fight and each Echo reconsiders where to stand and when to strike.",
-        "A clear shot, a cluster of enemies or room to back away can change their next move.",
-        "Each Echo learns which tactics work well together, like staying close to you while focusing your target, and remembers them after you log out.",
-        "Lessons carry more weight as you fight together. Ash, Pip, Vesper and Rook keep their own instincts.",
-        "Echoes take paths around obstacles, walk or run at a natural pace and plant their feet on uneven ground.",
-        "Open an Echo’s gear and expand Fighting style to see how its choices have changed with the weapon it carries."
+        "Bosses and Descent Wardens have a stagger bar, and monsters fight through repeated hits instead of freezing.",
+        "Finish a Descent run in under two minutes to go five Depths deeper. Under eight minutes still earns one.",
+        "Each level past 60 takes longer than the last, and monsters far above you no longer rush you up the levels.",
+        "Wear up to six Legendary items at once."
       ]
     },
     {
-      "heading": "Movement",
+      "heading": "Smoother play",
       "lines": [
-        "Both heroes build speed over their first steps, carry weight through turns and slow down as they reach your click.",
-        "Short clicks now produce shorter steps, and each foot stays planted longer as the other swings forward."
+        "Both heroes build speed over their first steps, carry weight through turns and slow down as they reach your click. Short clicks make shorter steps.",
+        "The Skill Tree, loot drops, gear changes and new zones cause fewer hitches, and loot picked up just before a refresh is recovered.",
+        "New heroes get clearer steps from the mist to level 2, and the tutorial, Act IV and every menu now read in ten languages."
+      ]
+    },
+    {
+      "heading": "Where the beta stands",
+      "lines": [
+        "All four acts can be played from start to finish, solo or in co-op with up to four players.",
+        "We are still balancing weapon builds, the deeper Depths and the first levels, and still hunting stutter on slower machines.",
+        "Updates keep coming. Send Feedback from the pause menu or type !discord in chat to tell us what feels off."
       ]
     }
   ],
   "tech": [
-    "One trained combat model scores movement and attack options separately for each of the four Echoes.",
-    "Each Echo trains its own neural network on shared fights and saves its weights with your character."
+    "One trained combat model scores movement and attacks separately for each of the four Echoes.",
+    "Each Echo trains its own neural network on shared fights and saves its weights with your character.",
+    "Every tiled zone's floor light is baked ahead of time in Blender Cycles."
   ]
 }
