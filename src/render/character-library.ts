@@ -22,7 +22,7 @@ import { createFetchLanes, FETCH_LANES } from './fetch-lanes.ts';
 import { addBoxUvs } from './box-uv.ts';
 import { assetUrl } from './asset-url.ts';
 import { fitClip } from './clip-fit.ts';
-import { dressPiece } from './dress-piece.ts';
+import { dressPiece, plainPanel } from './dress-piece.ts';
 import { tintWearPieces } from './wear-tints.ts';
 import { mergeRigidAlike, mergeSkinnedAlike } from './merge-alike.ts';
 import type { LoadedClipFile, PrivateAssets, PrivateClipDeps, PrivateClips, PrivateClipSource } from './private-clips.ts';
@@ -334,7 +334,11 @@ async function loadWearable(content: Content, loader: GLTFLoader, dresser: Dress
   const model: GLTF = await loadKeptModel(loader, path, gate, undefined, lane);
   const names: Set<string> = new Set<string>(def.pieces.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));
   await gate.turn();
-  const dressed: SkinnedMesh[] = skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, names)).map((mesh: SkinnedMesh): SkinnedMesh => dressPiece(mesh, dresser, def.surfaces));
+  const markPanels: boolean = def.pieces.some(plainPanel);
+  const dressed: SkinnedMesh[] = skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, names)).map((mesh: SkinnedMesh): SkinnedMesh => {
+    const panel: string = names.has(mesh.name) ? mesh.name : mesh.parent?.name ?? mesh.name;
+    return dressPiece(mesh, dresser, def.surfaces, markPanels ? panel : undefined);
+  });
   const pieces: readonly SkinnedMesh[] = tintWearPieces(dressed, def.pieceTints, def.pieceTintsByFrame?.get(frame));
   if (pieces.length === 0) throw new Error(`Wearable "${def.id}" has no skinned mesh in ${path}`);
   const beside: Set<string> = new Set<string>(def.iconWith.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));

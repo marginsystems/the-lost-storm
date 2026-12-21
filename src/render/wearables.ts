@@ -28,6 +28,8 @@ export function shareWearGeometry(source: BufferGeometry): BufferGeometry {
   const copy: BufferGeometry = new BufferGeometry();
   for (const name of Object.keys(source.attributes)) copy.setAttribute(name, source.getAttribute(name));
   copy.setIndex(source.getIndex());
+  copy.morphAttributes = { ...source.morphAttributes };
+  copy.morphTargetsRelative = source.morphTargetsRelative;
   copy.boundingBox = source.boundingBox;
   copy.boundingSphere = source.boundingSphere;
   return copy;
@@ -134,8 +136,6 @@ export function groupBodyParts(mesh: SkinnedMesh, bodyParts: Readonly<Record<str
   const vertices: number = mesh.geometry.getAttribute('position').count;
   const flat: number[] = buckets.flat();
   const geometry: BufferGeometry = shareWearGeometry(mesh.geometry);
-  geometry.morphAttributes = { ...mesh.geometry.morphAttributes };
-  geometry.morphTargetsRelative = mesh.geometry.morphTargetsRelative;
   geometry.setIndex(new BufferAttribute(vertices >= WEARABLES.wideIndexFrom ? new Uint32Array(flat) : new Uint16Array(flat), 1));
   let start: number = 0;
   buckets.forEach((corners: number[], materialIndex: number): void => {

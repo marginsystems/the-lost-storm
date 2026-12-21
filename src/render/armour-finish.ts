@@ -22,6 +22,7 @@ const FAMILIES: Readonly<Record<string, Enamel>> = {
 };
 
 const CRAFT = {
+  anisotropy: 16,
   handSpan: 1.7,
   middle: 0.5,
   legSlope: -0.55,
@@ -32,7 +33,6 @@ const CRAFT = {
   wristWidth: 0.6,
   peak: 0.27,
   hem: 0.072,
-  hemRise: 0.11,
   hemScale: 1.65,
   rim: 0.007,
   widerRim: 0.006,
@@ -50,8 +50,8 @@ const CRAFT = {
   weaveFrequency: 870.0,
   warpDepth: 14.0,
   warpFrequency: 72.0,
-  grainNear: 0.001,
-  grainFar: 0.006,
+  grainNear: 0.9,
+  grainFar: 2.6,
   fluteAngle: 0.45,
   fluteOffset: 0.145,
   fluteWidth: 0.005,
@@ -83,6 +83,7 @@ const CRAFT = {
 const EDGING: Record<ArmourMaterial, string> = { cloth: '#bda27f', leather: '#bf8750', mail: '#bbcad5', plate: '#e4d0ad' };
 const BANDS: Readonly<Record<string, number>> = { head: 0.58, chest: 0.69, legs: 0.32, feet: 0.78, hands: 0.43, neck: 0.29 };
 const WIDTH = { man: 0.095, mage: 0.055, smallest: 0.01 };
+const BINDINGS: ReadonlySet<string> = new Set(['lining', 'trim', 'strap', 'slit', 'oath_Peasant_Arms']);
 const BARE: ReadonlySet<string> = new Set(['skin', 'hair', 'eyes', 'glass', 'lens', 'storm_heel', 'storm_filigree']);
 
 export interface ArmourFinish {
@@ -128,8 +129,8 @@ uniform vec3 uEdging;
 uniform vec3 uStone;
 uniform vec4 uPanel;
 uniform vec4 uCraft;
-uniform bool uTailoredHem;
-uniform float uHemRise;
+uniform bool uShirtHem;
+varying float vPlainPanel;
 uniform bool uFineWeave;
 float armourLine(float d, float w) {
   float pixel = max(fwidth(d), ${CRAFT.pixelFloor});
@@ -140,7 +141,8 @@ void main() {`;
 const INLAY: string = `
 #include <metalnessmap_fragment>
 {
-  float royal = uCraft.x;
+  float motif = 1.0 - vPlainPanel;
+  float royal = uCraft.x * motif;
   float h = (vArmour.y - uPanel.x) / uPanel.y;
   float across = abs(abs(vArmour.x) - uPanel.z) / uPanel.y;
   if (uCraft.y > 0.0) {
@@ -149,30 +151,33 @@ const INLAY: string = `
   }
   float rise = min(across,${CRAFT.peak});
   float seam = h - uPanel.w - rise * uCraft.z;
-  float edge = uTailoredHem ? abs(seam) : min(abs(seam),abs(h-${CRAFT.hem}+rise*uHemRise)*${CRAFT.hemScale});
+  float edge = uShirtHem ? min(abs(seam),abs(h-${CRAFT.hem})*${CRAFT.hemScale}) : abs(seam);
   float rim = armourLine(edge,${CRAFT.rim} + royal*${CRAFT.widerRim});
-  float piping = armourLine(abs(seam)-${CRAFT.pipingGap},${CRAFT.pipingWidth});
+  float piping = royal * armourLine(abs(seam)-${CRAFT.pipingGap},${CRAFT.pipingWidth});
   float shield = across*${CRAFT.gemAspect} + abs(h-uPanel.w);
   float bezel = armourLine(shield-${CRAFT.bezel},${CRAFT.bezelWidth});
   float face = 1.0-smoothstep(${CRAFT.faceCore},${CRAFT.faceEdge},shield);
   float chain = abs(fract(across*${CRAFT.repeat.toFixed(1)}+0.5)-0.5)*${CRAFT.studWidth}+abs(seam+${CRAFT.studOffset});
   float studs = armourLine(chain,${CRAFT.studSize});
   float metal = max(rim, max(piping, royal*max(bezel,studs)));
-  float grain = sin(${CRAFT.weaveFrequency.toFixed(1)}*vArmour.y + ${CRAFT.warpDepth.toFixed(1)}*sin(vArmour.x*${CRAFT.warpFrequency.toFixed(1)})) * (1.0-smoothstep(${CRAFT.grainNear},${CRAFT.grainFar},fwidth(vArmour.y)));
-  if (uFineWeave && uCraft.w == 0.0) {
+  float phase = ${CRAFT.weaveFrequency.toFixed(1)}*vArmour.y + ${CRAFT.warpDepth.toFixed(1)}*sin(vArmour.x*${CRAFT.warpFrequency.toFixed(1)});
+  float grain = sin(phase) * (1.0-smoothstep(${CRAFT.grainNear},${CRAFT.grainFar},fwidth(phase)));
+  if (uFineWeave) {
     vec2 thread = vec2(vArmour.x + 0.65 * vArmour.z, vArmour.y) * vec2(1990.0, 2240.0);
-    vec2 span = fwidth(thread);
-    float detail = 1.0 - smoothstep(1.1, 3.0, max(span.x, span.y));
-    grain = 0.18 * grain + detail * 0.54 * sin(thread.x + thread.y * 0.22) * cos(thread.y);
+    vec2 waves = thread.x + thread.y * vec2(1.22, -0.78);
+    vec2 detail = 1.0 - smoothstep(vec2(${CRAFT.grainNear}), vec2(${CRAFT.grainFar}), fwidth(waves));
+    grain = 0.18 * grain + 0.27 * dot(detail, sin(waves));
   }
   float fluting = armourLine(abs(seam) + ${CRAFT.fluteAngle}*across - ${CRAFT.fluteOffset},${CRAFT.fluteWidth});
-  metal = max(metal, royal*fluting*${CRAFT.fluteStrength});
-  float inset = armourLine(edge,${CRAFT.inset} + royal*${CRAFT.insetExtra});
+  metal = motif * max(metal, royal*fluting*${CRAFT.fluteStrength});
+  float inset = motif * armourLine(edge,${CRAFT.inset} + royal*${CRAFT.insetExtra});
   vec3 base = diffuseColor.rgb * (${CRAFT.brightness} + grain*${CRAFT.grain} - inset*${CRAFT.shadow});
   base = mix(base, base*${CRAFT.enamelShade} + uStone*${CRAFT.enamelTint}, royal);
   vec3 trim = uEdging * (${CRAFT.trimShade}+${CRAFT.glint}*armourLine(edge,${CRAFT.glintWidth}));
   diffuseColor.rgb = mix(base,trim,metal*mix(${CRAFT.commonMetal},${CRAFT.royalMetal},royal));
-  float facet = step(abs(h-uPanel.w),across) * ${CRAFT.sideFacet} + step(uPanel.w,h)*${CRAFT.topFacet};
+  vec2 cut = vec2(across - abs(h-uPanel.w), h-uPanel.w);
+  vec2 width = max(fwidth(cut), vec2(${CRAFT.pixelFloor}));
+  float facet = dot(smoothstep(-width, width, cut), vec2(${CRAFT.sideFacet}, ${CRAFT.topFacet}));
   diffuseColor.rgb = mix(diffuseColor.rgb,uStone*(${CRAFT.gemBase}+facet),face*royal);
   metalnessFactor = mix(max(metalnessFactor,uCraft.w),${CRAFT.metalness},metal);
   roughnessFactor = mix(roughnessFactor*${CRAFT.smoothness},${CRAFT.roughness},metal);
@@ -189,6 +194,12 @@ export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeo
   if (geometry.boundingBox === null) geometry.computeBoundingBox();
   const bounds = geometry.boundingBox;
   if (bounds === null || bounds.isEmpty()) return;
+  for (const map of [material.map, material.normalMap, material.roughnessMap, material.metalnessMap]) {
+    if (map !== null && map.anisotropy < CRAFT.anisotropy) {
+      map.anisotropy = CRAFT.anisotropy;
+      map.needsUpdate = true;
+    }
+  }
   const region: string = worn.def.region;
   const hands: boolean = region === 'hands';
   const leg: boolean = region === 'feet' || region === 'legs';
@@ -199,18 +210,26 @@ export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeo
   const hard: boolean = finish.material === 'plate' || finish.material === 'mail';
   const craft: Vector4 = new Vector4(enamel === undefined ? 0 : 1, hands ? bounds.max.x : 0, leg ? CRAFT.legSlope : CRAFT.slope, hard ? CRAFT.armourMetal : 0);
   const previous: MeshStandardMaterial['onBeforeCompile'] = material.onBeforeCompile.bind(material);
+  const marked: boolean = geometry.hasAttribute('plainPanel');
+  const plain: boolean = region === 'neck' || BINDINGS.has(material.name);
+  const panelInput: string = marked && !plain ? 'plainPanel' : plain ? '1.0' : '0.0';
   const key: string = material.customProgramCacheKey();
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previous(shader, renderer);
     shader.uniforms['uPanel'] = { value: panel };
-    shader.uniforms['uFineWeave'] = { value: hasTailoredHem(worn.def) || (worn.frame === 'man' && (region === 'chest' || region === 'legs')) };
-    shader.uniforms['uTailoredHem'] = { value: hasTailoredHem(worn.def) };
-    shader.uniforms['uHemRise'] = { value: worn.def.pieces.includes('Mage_Top') ? 0 : CRAFT.hemRise };
+    shader.uniforms['uFineWeave'] = { value: finish.material === 'cloth' };
+    shader.uniforms['uShirtHem'] = { value: !hasTailoredHem(worn.def) && worn.def.pieces.includes('Mage_Top') };
     shader.uniforms['uCraft'] = { value: craft };
     shader.uniforms['uEdging'] = { value: new Color(enamel?.metal ?? EDGING[finish.material]) };
     shader.uniforms['uStone'] = { value: new Color(enamel?.stone ?? '#000000') };
-    shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec3 vArmour;\nvoid main() {\nvArmour = position;');
+    const attribute: string = marked && !plain ? 'attribute float plainPanel;' : '';
+    shader.vertexShader = shader.vertexShader.replace('void main() {', `${attribute}
+varying float vPlainPanel;
+varying vec3 vArmour;
+void main() {
+vPlainPanel = ${panelInput};
+vArmour = position;`);
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', DECLARE).replace('#include <metalnessmap_fragment>', INLAY);
   };
-  material.customProgramCacheKey = (): string => key + '-armour-inlay';
+  material.customProgramCacheKey = (): string => key + '-armour-inlay-' + panelInput;
 }
