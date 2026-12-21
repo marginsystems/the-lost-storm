@@ -1262,6 +1262,7 @@ The font files are not committed. They come from npm packages that Vite bundles 
 | Font | Used for | Package | Source | Licence | Licence text |
 |---|---|---|---|---|---|
 | Cinzel | Labels, buttons, headings, banners, damage numbers, loot labels | `@fontsource/cinzel` | https://fonts.google.com/specimen/Cinzel (Natanael Gama) | SIL OFL 1.1 | [licenses/Cinzel-OFL-1.1.txt](licenses/Cinzel-OFL-1.1.txt) |
+| Alegreya | Site and guide headings | `@fontsource/alegreya` | https://fonts.google.com/specimen/Alegreya (Juan Pablo del Peral, Huerta Tipográfica) | SIL OFL 1.1 | [licenses/Alegreya-OFL-1.1.txt](licenses/Alegreya-OFL-1.1.txt) |
 | Alegreya Sans | Body text, tooltips, numbers | `@fontsource/alegreya-sans` | https://fonts.google.com/specimen/Alegreya+Sans (Juan Pablo del Peral, Huerta Tipográfica) | SIL OFL 1.1 | [licenses/Alegreya-Sans-OFL-1.1.txt](licenses/Alegreya-Sans-OFL-1.1.txt) |
 
 ## Everything else

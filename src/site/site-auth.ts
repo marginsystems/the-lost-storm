@@ -1,8 +1,9 @@
 import { isFields } from '../../sim/content/read.ts';
 import type { Fields } from '../../sim/content/read.ts';
-import { parseSupporterTier } from '../backend/api.ts';
+import { parseSupporterTier, SIGNED_OUT } from '../backend/api.ts';
 import type { AccountKind, FetchFn, SupporterTier } from '../backend/api.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
+import { SAVE_KEY } from '../backend/local.ts';
 import { createBrowserStore } from '../storage.ts';
 import { readServerUrl } from '../backend/server-url.ts';
 import type { ServerUrl } from '../backend/server-url.ts';
@@ -273,9 +274,14 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
     ]);
     if (seq !== refreshSeq) return state;
     if (meRes !== null && meRes.status === 401) {
-      if (!record.pending && !record.overwriteCloud) {
+      const current: SyncRecord | null = heldRecord();
+      if (current !== null && current.token !== record.token) return refresh();
+      if (current === null) {
+        tokenExpired = false;
+      } else if (!current.pending && !current.overwriteCloud) {
         tokenExpired = false;
         store.remove(SYNC_KEY);
+        if (errorCode(meRes.body) === SIGNED_OUT) store.remove(SAVE_KEY);
       } else {
         tokenExpired = true;
       }
@@ -420,7 +426,7 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
         return { kind: 'wrong', attemptsLeft: left };
       }
       if (err === 'code_expired') return { kind: 'expired' };
-      if (err === 'code_locked') return { kind: 'locked' };
+      if (err === 'too_many_attempts') return { kind: 'locked' };
       if (res.status === 429) return { kind: 'wait', afterMs: res.retryAfterMs };
       return { kind: 'failed' };
     },
@@ -436,7 +442,13 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
       }
+      const current: SyncRecord | null = heldRecord();
+      if (current !== null && (current.pending || current.overwriteCloud)) {
+        await refresh();
+        return 'unsynced';
+      }
       store.remove(SYNC_KEY);
+      if (record !== null) store.remove(SAVE_KEY);
       clearSiteAuthCache(store);
       await refresh();
       return 'ok';

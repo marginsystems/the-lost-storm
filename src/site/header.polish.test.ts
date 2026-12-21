@@ -54,10 +54,11 @@ void test('site header stays transparent, borderless, fixed, and renders a bare 
   assert.ok(css.includes('--spring-ios-smooth'), 'header must use iOS spring motion');
 });
 
-void test('every website HTML shell loads Google Fonts, viewport-fit=cover, and reserves zero-CLS markup', (): void => {
+void test('every website HTML shell loads the self-hosted fonts, viewport-fit=cover, and reserves zero-CLS markup', (): void => {
   for (const path of SITE_HTML) {
     const html: string = readFileSync(path, 'utf8');
-    assert.ok(html.includes('fonts.googleapis.com/css2?family=Alegreya'), `${path} missing Google Fonts stylesheet`);
+    assert.ok(html.includes('href="/src/site/fonts.css"'), `${path} missing the self-hosted fonts stylesheet`);
+    assert.ok(!html.includes('fonts.googleapis.com') && !html.includes('fonts.gstatic.com'), `${path} still loads Google Fonts`);
     assert.ok(html.includes('viewport-fit=cover'), `${path} missing viewport-fit=cover`);
   }
   const heroes: string = readFileSync('heroes/index.html', 'utf8');
