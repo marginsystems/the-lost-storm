@@ -1,3 +1,4 @@
+import { createWayfarerBlink, type Blink } from './wayfarer-blink.ts';
 import { mageCharm } from './mage-charm.ts';
 import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
 import { finishCrest, finishEnemy } from './enemy-finish.ts';
@@ -46,6 +47,8 @@ import { createMageCloth, type MageCloth } from './mage-cloth.ts';
 
 export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
 export { forgetModel, hasWear, loadCharacters, loadKeptModel, loadModel, loadNeeds, loadRemainingCharacters, startPrivateAssets, usePrivateClips } from './character-library.ts';
+
+const PORTRAIT = { millisecondsPerSecond: 1000 } as const;
 
 export interface RigLook {
   readonly enemy?: MonsterDef;
@@ -293,7 +296,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const materials: MeshStandardMaterial[] = [];
   const skinTint: string = skinOf(look.tint, def.skin);
   const selected: HeroAppearance | undefined = look.ghost === null ? look.appearance : undefined;
-  const appearance: AppearanceMaterials | undefined = selected === undefined ? undefined : createAppearanceMaterials(selected);
+  const man: boolean = def.id === 'hero_man';
+  const animateFace: boolean = man && look.secondaryMotion === true && look.ghost === null;
+  const appearance: AppearanceMaterials | undefined = selected !== undefined || animateFace ? createAppearanceMaterials(selected, man) : undefined;
   const physique: HeroPhysique | null = selected === undefined ? null : createHeroPhysique(def.frame, bodyProportions(selected));
   const zoneLit: boolean = (RIG_FINISHES.get(def.id)?.zoneLight === true || (look.enemy !== undefined && MONSTER_FINISHES.get(look.enemy.id)?.zoneLight === true)) && look.ghost === null;
   const rests: RestLooks | null = share && !zoneLit && def.id !== MAGE_RIG && look.ghost === null && appearance === undefined ? new Map<Material, Material>() : null;
@@ -350,6 +355,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   let gearDressed: boolean = false;
   let plantedBefore: boolean = false;
   let plantedIds: readonly string[] = [];
+  const eyelids: Blink | null = animateFace ? createWayfarerBlink(model) : null;
+  let blinkTime: number = 0;
   const bodies: BodyMesh[] = skinnedMeshes(model).flatMap((mesh: SkinnedMesh): BodyMesh[] => (Array.isArray(mesh.material) ? [] : [{ mesh, skin: mesh.material }]));
   if (physique !== null) for (const body of bodies) physique.attach(body.mesh);
   const anchor: SkinnedMesh | undefined = bodies[0]?.mesh;
@@ -361,9 +368,13 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     cloth?.reset();
     dynamics?.refresh();
   };
-  const stepMotion: RigInstance['stepSecondaryMotion'] = dynamics === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void => {
+  const stepMotion: RigInstance['stepSecondaryMotion'] = dynamics === null && eyelids === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void => {
     mage?.blink(dt, reduced === true);
-    dynamics.step(dt, reduced === true);
+    if (eyelids !== null) {
+      blinkTime = reduced === true ? 0 : blinkTime + dt * PORTRAIT.millisecondsPerSecond;
+      eyelids.update(blinkTime);
+    }
+    dynamics?.step(dt, reduced === true);
     secondary?.step(dt, gait, turn, reduced);
     if (root.visible) cloth?.step(dt, gait, turn, sourcePose);
   };
@@ -651,6 +662,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       dynamics?.restore();
       cloth?.dispose();
       physique?.dispose();
+      eyelids?.dispose();
       if (castKey !== null) castersOf(rig).leave(castKey);
       castKey = null;
       mixer.stopAllAction();

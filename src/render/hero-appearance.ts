@@ -46,13 +46,21 @@ const EYE_MAP: string = '#include <map_fragment>';
 const IRIS_FRAGMENT: string = [
   EYE_MAP,
   '#ifdef USE_MAP',
+  '  vec2 irisUv = ( vMapUv - vec2( 0.518, 0.502 ) ) / vec2( 0.125, 0.113 );',
   '  if ( uHeroIris.w > 0.0 ) {',
-  '    vec2 irisUv = ( vMapUv - vec2( 0.518, 0.502 ) ) / vec2( 0.125, 0.113 );',
   '    float irisField = 1.0 - smoothstep( 0.55, 1.0, length( irisUv ) );',
   '    float irisLight = max( sampledDiffuseColor.r, max( sampledDiffuseColor.g, sampledDiffuseColor.b ) );',
   '    float irisInk = smoothstep( 0.014, 0.032, irisLight ) * ( 1.0 - smoothstep( 0.15, 0.28, irisLight ) );',
   '    vec3 irisColor = uHeroIris.rgb * ( 0.33 + irisLight * 2.8 );',
   '    diffuseColor.rgb = mix( diffuseColor.rgb, irisColor, irisField * irisInk * uHeroIris.w );',
+  '  }',
+  '  if ( uPortraitEyes ) {',
+  '    float radius = length( irisUv );',
+  '    float rim = smoothstep( 0.57, 0.76, radius ) * ( 1.0 - smoothstep( 0.76, 0.90, radius ) );',
+  '    float light = smoothstep( 0.1, 0.7, irisUv.y ) * ( 1.0 - smoothstep( 0.52, 0.8, radius ) );',
+  '    float glint = 1.0 - smoothstep( 0.065, 0.185, length( irisUv + vec2( 0.18, 0.23 ) ) );',
+  '    diffuseColor.rgb *= 1.0 - 0.27 * rim + 0.36 * light;',
+  '    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.0, 0.98, 0.94 ), 0.86 * glint );',
   '  }',
   '#endif',
 ].join('\n');
@@ -78,7 +86,7 @@ export function hasCustomIris(material: MeshStandardMaterial): boolean {
   return material.name === 'MI_Eyes' && material.map !== null;
 }
 
-export function createAppearanceMaterials(initial: HeroAppearance = DEFAULT_APPEARANCE): AppearanceMaterials {
+export function createAppearanceMaterials(initial: HeroAppearance = DEFAULT_APPEARANCE, portraitEyes: boolean = false): AppearanceMaterials {
   let appearance: HeroAppearance = initial;
   const targets: Map<MeshStandardMaterial, TintTarget> = new Map();
   const iris: IUniform<Vector4> = { value: new Vector4(0, 0, 0, 0) };
@@ -120,7 +128,8 @@ export function createAppearanceMaterials(initial: HeroAppearance = DEFAULT_APPE
     },
     bindEyes(shader: AppearanceShader): void {
       shader.uniforms['uHeroIris'] = iris;
-      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform vec4 uHeroIris;\nvoid main() {').replace(EYE_MAP, IRIS_FRAGMENT);
+      shader.uniforms['uPortraitEyes'] = { value: portraitEyes };
+      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform bool uPortraitEyes;\nuniform vec4 uHeroIris;\nvoid main() {').replace(EYE_MAP, IRIS_FRAGMENT);
     },
   };
 }

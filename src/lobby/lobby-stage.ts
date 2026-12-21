@@ -478,7 +478,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     castShadows(made.root);
     const roles: BodyRoles = bodyRoles(loaded.def.bodyParts);
     const mage: boolean = look.rig === MAGE_RIG;
-    life = createLobbyLife(made.root, random(), mage ? { head: roles.head, torso: loaded.def.bodyParts['chest'] ?? roles.torso } : roles, mage);
+    life = createLobbyLife(made.root, random(), mage ? { head: roles.head, torso: loaded.def.bodyParts['chest'] ?? roles.torso } : roles, mage || look.rig === 'hero_man');
     if (shadowMesh === null) {
       shadowMesh = contactShadow();
       scene.add(shadowMesh);

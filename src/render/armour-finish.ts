@@ -129,6 +129,7 @@ uniform vec3 uStone;
 uniform vec4 uPanel;
 uniform vec4 uCraft;
 uniform bool uTailoredHem;
+uniform bool uFineWeave;
 float armourLine(float d, float w) {
   float pixel = max(fwidth(d), ${CRAFT.pixelFloor});
   return clamp((w - abs(d)) / pixel + 0.5, 0.0, 1.0) * min(1.0, 2.0*w/pixel);
@@ -157,7 +158,7 @@ const INLAY: string = `
   float studs = armourLine(chain,${CRAFT.studSize});
   float metal = max(rim, max(piping, royal*max(bezel,studs)));
   float grain = sin(${CRAFT.weaveFrequency.toFixed(1)}*vArmour.y + ${CRAFT.warpDepth.toFixed(1)}*sin(vArmour.x*${CRAFT.warpFrequency.toFixed(1)})) * (1.0-smoothstep(${CRAFT.grainNear},${CRAFT.grainFar},fwidth(vArmour.y)));
-  if (uTailoredHem && uCraft.w == 0.0) {
+  if (uFineWeave && uCraft.w == 0.0) {
     vec2 thread = vec2(vArmour.x + 0.65 * vArmour.z, vArmour.y) * vec2(1990.0, 2240.0);
     vec2 span = fwidth(thread);
     float detail = 1.0 - smoothstep(1.1, 3.0, max(span.x, span.y));
@@ -201,6 +202,7 @@ export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeo
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previous(shader, renderer);
     shader.uniforms['uPanel'] = { value: panel };
+    shader.uniforms['uFineWeave'] = { value: hasTailoredHem(worn.def) || (worn.frame === 'man' && (region === 'chest' || region === 'legs')) };
     shader.uniforms['uTailoredHem'] = { value: hasTailoredHem(worn.def) };
     shader.uniforms['uCraft'] = { value: craft };
     shader.uniforms['uEdging'] = { value: new Color(enamel?.metal ?? EDGING[finish.material]) };

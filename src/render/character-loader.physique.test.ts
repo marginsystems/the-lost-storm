@@ -50,11 +50,12 @@ interface Made {
   readonly body: SkinnedMesh;
 }
 
-function made(frame: 'man'): Made {
+function made(frame: 'man', portrait: boolean = false): Made {
   const content = loadContent();
   const def = must(content.rigs.get(`hero_${frame}`), frame);
   const template: Group = new Group();
   const source: SkinnedMesh = skin(template);
+  if (portrait) source.name = 'Eyes';
   const idle: AnimationClip = new AnimationClip('idle', 1, []);
   const clips: RigClipSet = { idle, run: idle, gaits: [], hit: [], death: [], rise: null, actions: new Map(), unarmed: null, stances: new Map() };
   const loaded: LoadedRig = { def, template, clips, bodyParts: [], bodyMasks: new Map(), fitted: new Map() };
@@ -65,7 +66,7 @@ function made(frame: 'man'): Made {
     wearables.set(`${frame}/${id}`, { def: garment, frame, model: id, pieces: [clothing], drawn: [clothing], iconWith: [] });
   }
   const library: CharacterLibrary = { rigs: new Map([[def.id, loaded]]), attachments: new Map(), wearables };
-  const rig: RigInstance = instantiateRig(loaded, library, { ...APPEARANCE, appearance: DEFAULT_APPEARANCE }, 'together');
+  const rig: RigInstance = instantiateRig(loaded, library, { ...APPEARANCE, secondaryMotion: portrait, appearance: DEFAULT_APPEARANCE }, 'together');
   const second: RigInstance = instantiateRig(loaded, library, { ...APPEARANCE, appearance: DEFAULT_APPEARANCE }, 'together');
   const body: SkinnedMesh = must(skinnedMeshes(rig.model).find((mesh: SkinnedMesh): boolean => !isShadowCaster(mesh)), 'body');
   return { source, rig, second, body };
@@ -99,6 +100,18 @@ void test('each slider shapes its own region of the man and leaves the head, han
       rig.setAppearance(DEFAULT_APPEARANCE);
     }
   }
+});
+
+void test('the male hero blinks independently and reduced motion immediately opens his eyes', (): void => {
+  const { rig, body, source, second } = made('man', true);
+  rig.stepSecondaryMotion?.(3.276, 0, 0);
+  assert.equal(body.morphTargetInfluences?.[0], 1);
+  assert.equal(source.geometry.morphAttributes.position, undefined);
+  rig.stepSecondaryMotion?.(DT, 0, 0, true);
+  assert.equal(body.morphTargetInfluences[0], 0);
+  rig.dispose();
+  assert.equal(body.geometry, source.geometry);
+  second.dispose();
 });
 
 void test('clothes and the shared shadow get the same proportions through a wardrobe change, stride and attack', (): void => {

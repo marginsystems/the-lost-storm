@@ -11,6 +11,7 @@ export const LOBBY_LIFE = {
   driftHz: 0.051,
   counterLean: 0.65,
   breathVariation: 0.22,
+  manLumbar: ['spine_01', 'spine_02'],
   lumbar: ['DEF-spine.001', 'DEF-spine.002'],
   breathRadians: 0.012,
   glanceYawRadians: 0.07,
@@ -77,10 +78,10 @@ export function spineBelow(head: Object3D | null, torso: readonly string[]): Obj
   return chain.toReversed();
 }
 
-export function createLobbyLife(root: Object3D, seed: number, roles: BodyRoles, mage: boolean = false): LobbyLife {
+export function createLobbyLife(root: Object3D, seed: number, roles: BodyRoles, mobileSpine: boolean = false): LobbyLife {
   const head: Object3D | null = boneNamed(root, roles.head);
-  const spines: Object3D[] = spineBelow(head, roles.torso);
-  const lumbar: Object3D[] = mage ? spineBelow(head, LOBBY_LIFE.lumbar) : [];
+  const lumbar: Object3D[] = mobileSpine ? spineBelow(head, [...LOBBY_LIFE.lumbar, ...LOBBY_LIFE.manLumbar]) : [];
+  const spines: Object3D[] = spineBelow(head, roles.torso).filter((bone: Object3D): boolean => !lumbar.includes(bone));
   const living: Object3D[] = head === null ? spines : [...spines, head];
   const applied: Map<Object3D, Applied> = new Map([...living, ...lumbar].map((bone: Object3D): [Object3D, Applied] => [bone, { result: new Quaternion(), offset: new Quaternion(), set: false }]));
   const undo: Quaternion = new Quaternion();
@@ -103,9 +104,9 @@ export function createLobbyLife(root: Object3D, seed: number, roles: BodyRoles, 
       const share: number = Math.min(1, Math.max(0, stepSpring(weight, 1, LOBBY_LIFE.weightIn.freq, LOBBY_LIFE.weightIn.damping, dt)));
       const offsets: LifeOffsets = lifeOffsets(t, share);
       if (offsets === NO_OFFSETS) return;
-      const drift: number = mage ? wave(LOBBY_LIFE.driftHz, t) : 0;
+      const drift: number = mobileSpine ? wave(LOBBY_LIFE.driftHz, t) : 0;
       const shift: number = lumbar.length === 0 ? 0 : share * resting * LOBBY_LIFE.shiftRadians * wave(LOBBY_LIFE.shiftHz, t + drift * LOBBY_LIFE.shiftVariation);
-      const breath: number = mage ? resting * (1 + drift * LOBBY_LIFE.breathVariation) : 1;
+      const breath: number = mobileSpine ? resting * (1 + drift * LOBBY_LIFE.breathVariation) : 1;
       for (const bone of lumbar) offsetOf(bone, turn.setFromEuler(angles.set(0, 0, shift / lumbar.length)));
       for (const bone of spines) offsetOf(bone, turn.setFromEuler(angles.set(offsets.lean * breath / spines.length, 0, -shift * LOBBY_LIFE.counterLean / spines.length)));
       if (head !== null) offsetOf(head, turn.setFromEuler(angles.set(offsets.headPitch, offsets.headYaw, 0)));

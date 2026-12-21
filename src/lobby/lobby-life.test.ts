@@ -65,18 +65,18 @@ void test('the breathing spine is found from the rig\'s own head and torso roles
   assert.deepEqual(bodyRoles({}), { head: null, torso: [] });
 });
 
-void test('the mage shifts above planted feet and yields the spine to emotes', (): void => {
+for (const [rig, lower, upper, skull] of [['mage', 'DEF-spine.001', 'DEF-spine.003', 'DEF-spine.006'], ['man', 'spine_01', 'spine_03', 'Head']] as const) void test(`the ${rig} shifts above planted feet and yields the spine to emotes`, (): void => {
   const root = new Bone();
   const waist = new Bone();
   const chest = new Bone();
   const head = new Bone();
-  waist.name = 'DEF-spine.001';
-  chest.name = 'DEF-spine.003';
-  head.name = 'DEF-spine.006';
+  waist.name = lower;
+  chest.name = upper;
+  head.name = skull;
   root.add(waist);
   waist.add(chest);
   chest.add(head);
-  const life = createLobbyLife(root, 0.3, { head: head.name, torso: [chest.name] }, true);
+  const life = createLobbyLife(root, 0.3, { head: head.name, torso: [waist.name, chest.name] }, true);
   let peak: number = 0;
   for (let i: number = 0; i < 720; i += 1) {
     life.step(FRAME);
