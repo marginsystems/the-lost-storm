@@ -129,6 +129,7 @@ uniform vec3 uStone;
 uniform vec4 uPanel;
 uniform vec4 uCraft;
 uniform bool uTailoredHem;
+uniform float uHemRise;
 uniform bool uFineWeave;
 float armourLine(float d, float w) {
   float pixel = max(fwidth(d), ${CRAFT.pixelFloor});
@@ -148,7 +149,7 @@ const INLAY: string = `
   }
   float rise = min(across,${CRAFT.peak});
   float seam = h - uPanel.w - rise * uCraft.z;
-  float edge = uTailoredHem ? abs(seam) : min(abs(seam),abs(h-${CRAFT.hem}+rise*${CRAFT.hemRise})*${CRAFT.hemScale});
+  float edge = uTailoredHem ? abs(seam) : min(abs(seam),abs(h-${CRAFT.hem}+rise*uHemRise)*${CRAFT.hemScale});
   float rim = armourLine(edge,${CRAFT.rim} + royal*${CRAFT.widerRim});
   float piping = armourLine(abs(seam)-${CRAFT.pipingGap},${CRAFT.pipingWidth});
   float shield = across*${CRAFT.gemAspect} + abs(h-uPanel.w);
@@ -204,6 +205,7 @@ export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeo
     shader.uniforms['uPanel'] = { value: panel };
     shader.uniforms['uFineWeave'] = { value: hasTailoredHem(worn.def) || (worn.frame === 'man' && (region === 'chest' || region === 'legs')) };
     shader.uniforms['uTailoredHem'] = { value: hasTailoredHem(worn.def) };
+    shader.uniforms['uHemRise'] = { value: worn.def.pieces.includes('Mage_Top') ? 0 : CRAFT.hemRise };
     shader.uniforms['uCraft'] = { value: craft };
     shader.uniforms['uEdging'] = { value: new Color(enamel?.metal ?? EDGING[finish.material]) };
     shader.uniforms['uStone'] = { value: new Color(enamel?.stone ?? '#000000') };
