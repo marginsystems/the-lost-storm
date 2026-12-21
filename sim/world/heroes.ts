@@ -1,9 +1,5 @@
 import type { Actor, Command, Offence, PlayerState, Team, World } from './types.ts';
 
-export function actorsOf(world: World): Actor[] {
-  return [...world.heroes, ...world.monsters];
-}
-
 export function findHero(world: World, id: number): PlayerState | null {
   return world.heroes.find((hero: PlayerState): boolean => hero.id === id) ?? null;
 }

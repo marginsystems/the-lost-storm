@@ -1,4 +1,4 @@
-import type { RunCondition, RunFamily, TemperPillar } from '../content/run-table-types.ts';
+import type { RunCondition, RunFamily } from '../content/run-table-types.ts';
 import { TEMPER_PILLARS } from '../content/run-table-types.ts';
 import type { Content } from '../content/types.ts';
 import { isFields } from '../content/read.ts';
@@ -115,8 +115,4 @@ export function readRun(content: Content, value: unknown): RunState {
     clears,
     temper,
   };
-}
-
-export function temperPillarValue(ranks: TemperRanks, pillar: TemperPillar): number {
-  return ranks[pillar];
 }

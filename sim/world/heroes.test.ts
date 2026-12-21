@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dummy, offset, shapeArena } from '../../test/shape-support.ts';
 import { findActor } from './combat.ts';
-import { actorsOf, findHero, isPrimary } from './heroes.ts';
+import { findHero, isPrimary } from './heroes.ts';
 import { pickFoe } from './monsters.ts';
 import type { MonsterState, PlayerState, World } from './types.ts';
 
@@ -18,14 +18,6 @@ void test('a new world has one hero, and it is the player', (): void => {
   assert.equal(world.heroes.length, 1);
   assert.equal(world.heroes[0], world.player);
   assert.equal(isPrimary(world, world.player), true);
-});
-
-void test('every actor lists the heroes before the monsters', (): void => {
-  const world: World = shapeArena([]);
-  const foe: MonsterState = dummy(world, offset(0, 4));
-  const second: PlayerState = joined(world, offset(2, 0));
-  assert.deepEqual(actorsOf(world).map((actor): number => actor.id), [world.player.id, second.id, ...world.monsters.map((monster: MonsterState): number => monster.id)]);
-  assert.ok(actorsOf(world).includes(foe));
 });
 
 void test('a second hero is found by id and is not the primary one', (): void => {

@@ -36,7 +36,6 @@
   --gutter: clamp(16px, 4.4vw, 64px);
   --measure: 72ch;
   --wide: 100%;
-  --radius: var(--r-md);
 }
 
 * {

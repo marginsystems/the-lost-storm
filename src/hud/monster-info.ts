@@ -146,13 +146,9 @@ function sameTexts(a: readonly string[], b: readonly string[]): boolean {
 export function monsterInfo(before: MonsterInfo | null, world: World, monster: MonsterState): MonsterInfo {
   const states: string[] = stateTexts(world, monster);
   if (before !== null && before.content === world.content && before.def === monster.def && sameTexts(before.states, states)) return before;
-  const lines: MonsterLine[] = [...stateLines(states), ...modLines(world.content, monster.def), ...abilities(world.content, monster.def), ...defences(monster.def, hasStaggerBar(world, monster))];
+  const lines: MonsterLine[] = monsterLines(world, monster);
   const parts: string[] = monsterSummaryParts(lines);
   return { content: world.content, def: monster.def, states, lines, key: JSON.stringify(lines), parts, said: parts.join(' · ') };
-}
-
-export function monsterSummary(lines: readonly MonsterLine[]): string {
-  return monsterSummaryParts(lines).join(' · ');
 }
 
 export function monsterSummaryParts(lines: readonly MonsterLine[]): string[] {
@@ -169,14 +165,4 @@ export function monsterSummaryParts(lines: readonly MonsterLine[]): string[] {
       return '';
     })
     .filter((text: string, index: number, all: readonly string[]): boolean => text.length > 0 && all.indexOf(text) === index);
-}
-
-export function reusedPhrases(shown: readonly string[], wanted: readonly string[]): (number | null)[] {
-  let from: number = 0;
-  return wanted.map((phrase: string): number | null => {
-    const at: number = shown.indexOf(phrase, from);
-    if (at < 0) return null;
-    from = at + 1;
-    return at;
-  });
 }

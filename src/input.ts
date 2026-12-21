@@ -46,7 +46,6 @@ export const INPUT = {
   holdInterval: 0.09,
   toggleStartWindow: 0.5,
   leftBinding: 'mouse_left',
-  rightBinding: 'mouse_right',
   mouseButtons: MOUSE_BUTTONS,
   closeKey: 'Escape',
   advanceKeys: ['Space', 'Enter'],

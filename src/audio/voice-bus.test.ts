@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createDuckHold, roomTaps, VOICE_BUS } from './voice-bus.ts';
+import { createDuckHold, VOICE_BUS } from './voice-bus.ts';
 import type { DuckHold, RoomTap } from './voice-bus.ts';
 
 void test('voice bus room taps stay brief, gentle and balanced across stereo', (): void => {
-  const taps: readonly RoomTap[] = roomTaps();
+  const taps: readonly RoomTap[] = VOICE_BUS.taps;
   assert.ok(taps.length >= 2);
   let totalWet: number = 0;
   for (const tap of taps) {

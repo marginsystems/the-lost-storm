@@ -156,10 +156,6 @@ export function presentKey(view: PresentView | null): string {
   return JSON.stringify([view.rows.map((row: PresentRow): (string | number | boolean)[] => [row.name, row.level, row.furthest, row.own]), view.more, view.visitors]);
 }
 
-export function charactersText(count: number): string {
-  return tn('{count} character', '{count} characters', count);
-}
-
 export function rankText(rank: number): string {
   return `#${rank}`;
 }

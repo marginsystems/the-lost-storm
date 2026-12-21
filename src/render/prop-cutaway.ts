@@ -377,10 +377,6 @@ export function setOccluders(list: readonly Object3D[]): void {
   occluders = list;
 }
 
-export function setTerrainSight(sight: TerrainSight | null): void {
-  terrain = sight;
-}
-
 export function claimCutaway(list: readonly Object3D[], sight: TerrainSight | null): symbol {
   prepareTrees(list);
   occluders = list;

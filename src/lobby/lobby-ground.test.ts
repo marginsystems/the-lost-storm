@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BufferGeometry } from 'three';
 import { must } from '../../test/support.ts';
-import { groundGeometry, groundHeight, LOBBY_GROUND, rockHeight, valueNoise } from './lobby-ground.ts';
+import { groundGeometry, groundHeight, LOBBY_GROUND, valueNoise } from './lobby-ground.ts';
 import type { Mound } from './lobby-ground.ts';
 
 const ROCK: Mound = { x: 4, z: -5, size: 1 };
@@ -27,10 +27,9 @@ void test('the far ground rises into a ridge, higher behind the hero than in fro
   for (let x: number = -3; x <= 3; x += 1) assert.ok(groundHeight(x, 10, []) < 1.1, 'the ridge in front would hide the hero from the camera');
 });
 
-void test('a rock stands in a rise of its own and sinks a little into it', (): void => {
+void test('a rock stands in a rise of its own', (): void => {
   assert.ok(groundHeight(ROCK.x, ROCK.z, [ROCK]) > groundHeight(ROCK.x, ROCK.z, []) + LOBBY_GROUND.moundHeight * 0.9);
   assert.ok(Math.abs(groundHeight(ROCK.x + 9, ROCK.z, [ROCK]) - groundHeight(ROCK.x + 9, ROCK.z, [])) < 1e-6);
-  assert.ok(rockHeight(ROCK, [ROCK]) < groundHeight(ROCK.x, ROCK.z, [ROCK]));
 });
 
 void test('the ground mesh is one sheet whose vertices lie on the height field, and the noise is steady', (): void => {

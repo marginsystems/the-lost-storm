@@ -4,7 +4,7 @@ import { Color, Group } from 'three';
 import type { ActionState, MonsterState, World } from '../../sim/world/types.ts';
 import { dummy, offset, shapeArena, shapeSkill } from '../../test/shape-support.ts';
 import type { AccentMonster, AccentMotion, AccentRig } from './monster-accent.ts';
-import { accentAtRest, accentRim, composeRim, createMonsterAccents, crustSurge, MONSTER_ACCENT, restingAccent, shownRim, shownSurge, stepAccent, windupShare } from './monster-accent.ts';
+import { accentAtRest, composeRim, createMonsterAccents, MONSTER_ACCENT, restingAccent, shownRim, shownSurge, stepAccent, windupShare } from './monster-accent.ts';
 
 const STEP: number = 1 / 60;
 
@@ -25,15 +25,6 @@ void test('the windup share rises from nothing to full as the blow nears, and le
   assert.equal(windupShare(acting('recovery', 0.5 - MONSTER_ACCENT.releaseHold)), 0);
   assert.equal(windupShare(acting('channel', 0.5)), 0);
   assert.equal(windupShare({ alive: true, deadTime: 0, action: null }), 0);
-});
-
-void test('a crust burns brighter through a windup and goes dark after death', (): void => {
-  assert.equal(crustSurge({ alive: true, deadTime: 0, action: null }), 1);
-  assert.equal(crustSurge(acting('windup', 0)), 1 + MONSTER_ACCENT.windupSurge);
-  assert.equal(crustSurge({ alive: false, deadTime: 0, action: null }), 1);
-  assert.equal(crustSurge({ alive: false, deadTime: MONSTER_ACCENT.deathFade, action: null }), 0);
-  assert.equal(accentRim(acting('windup', 0)), MONSTER_ACCENT.windupRim);
-  assert.equal(accentRim({ alive: false, deadTime: 0, action: null }), 0);
 });
 
 void test('an interrupted windup or a death eases the accent down instead of dropping it in one frame', (): void => {

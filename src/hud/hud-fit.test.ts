@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { BandRect, HudBand, HudFit, HudGauge } from './hud-fit.ts';
-import { arrangementWidth, GLOBE_GAUGE, HUD_FIT, hudBand, hudFit } from './hud-fit.ts';
+import { GLOBE_GAUGE, HUD_FIT, hudBand, hudFit } from './hud-fit.ts';
 
 const WIDTHS: readonly number[] = [360, 480, 640, 850, 1024, 1440, 2560, 3440];
 
@@ -54,7 +54,7 @@ void test('at every size the bottom cluster fits the width and its height budget
   for (const [width, height] of sizes()) {
     const fit: HudFit = hudFit(width, height);
     const where: string = `${width}x${height}`;
-    assert.ok(arrangementWidth(fit) <= width - HUD_FIT.margin * 2 + 0.5, where);
+    assert.ok(fit.bandWidth <= width - HUD_FIT.margin * 2 + 0.5, where);
     assert.ok(fit.clusterHeight - HUD_FIT.margin <= height * HUD_FIT.heightShare + 1, where);
     assert.ok(fit.scale > 0 && fit.scale <= 1, where);
   }

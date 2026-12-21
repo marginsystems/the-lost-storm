@@ -83,10 +83,6 @@ export function fuseRate(world: World, player: PlayerState = world.player): numb
   return still && !near ? def.idle.drain : 1;
 }
 
-export function idling(world: World): boolean {
-  return fuseRate(world) === world.content.tailwind.idle.drain;
-}
-
 export function endTailwind(world: World, reason: TailwindEnd, hero: PlayerState = world.player): void {
   const state: TailwindState = hero.tailwind;
   if (state.points <= 0) return;

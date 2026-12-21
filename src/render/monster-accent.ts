@@ -44,14 +44,6 @@ export function bodyLife(monster: AccentMonster): number {
   return monster.alive ? 1 : 1 - smooth(monster.deadTime / MONSTER_ACCENT.deathFade);
 }
 
-export function crustSurge(monster: AccentMonster): number {
-  return bodyLife(monster) * (1 + MONSTER_ACCENT.windupSurge * windupShare(monster));
-}
-
-export function accentRim(monster: AccentMonster): number {
-  return MONSTER_ACCENT.windupRim * windupShare(monster);
-}
-
 export function restingAccent(): AccentMotion {
   return { share: { value: 0, speed: 0 }, life: { value: 1, speed: 0 } };
 }

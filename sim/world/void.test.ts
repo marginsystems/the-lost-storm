@@ -8,7 +8,7 @@ import { distance } from '../math.ts';
 import { stepWorld } from './step.ts';
 import type { Command, World } from './types.ts';
 import { shiftWorld } from './void.ts';
-import { acceptsCommand, beginVoid, wakeLength, wakeProgress } from './wake.ts';
+import { acceptsCommand, beginVoid, wakeLength } from './wake.ts';
 
 const content: Content = loadContent();
 const DT: number = 1 / 60;
@@ -37,14 +37,6 @@ void test('a hero who arrives in a void lies down and ignores orders until he is
   assert.equal(world.wake, null);
   run(world, 0.5, (): readonly Command[] => [away]);
   assert.ok(distance(world.player.pos, start) > 1);
-});
-
-void test('the wake rises from lying to standing over its rise time', (): void => {
-  const wake = { elapsed: 0, rate: 1, plan: { still: 1, stir: 1, rise: 4, front: 0.25, settle: 1, hurry: 1 } };
-  assert.equal(wakeProgress(wake), 0);
-  assert.equal(wakeProgress({ ...wake, elapsed: 2 }), 0);
-  assert.equal(wakeProgress({ ...wake, elapsed: 4 }), 0.5);
-  assert.equal(wakeProgress({ ...wake, elapsed: 9 }), 1);
 });
 
 void test('a zone that is not a void starts the hero on his feet', (): void => {

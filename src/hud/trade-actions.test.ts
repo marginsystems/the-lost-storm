@@ -8,7 +8,7 @@ import { createRng } from '../../sim/rng.ts';
 import { sellPrice } from '../../sim/world/trade.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import { UNSELLABLE_HINT } from '../auction/auction-model.ts';
-import { bagAction, inventoryHint, junkUids, offeredItem, picksForSale, SALE_WORDS, saleCommand, saleEmptyText, unsellable } from './trade-actions.ts';
+import { bagAction, inventoryHint, junkUids, offeredItem, SALE_WORDS, saleCommand, saleEmptyText, unsellable } from './trade-actions.ts';
 
 const content: Content = loadContent();
 const CLICKS = ['click', 'ctrl', 'right'] as const;
@@ -96,9 +96,7 @@ void test('at the stash every bag click stores the item', (): void => {
 void test('at the auctioneer a bag click or right click picks the item to sell instead of sending a command', (): void => {
   const item: ItemInstance = { ...sword(4005), ledger: 'itm_AAAAAAAAAAAAAAAAAAAAAA' };
   const world: World = holding({ 1: item });
-  assert.equal(picksForSale(world), false);
   world.service = { kind: 'auction', owner: 'any', anchor: { x: 0, z: 0 } };
-  assert.equal(picksForSale(world), true);
   assert.deepEqual(bagAction(world, 1, 'click'), { kind: 'pick' });
   assert.deepEqual(bagAction(world, 1, 'ctrl'), { kind: 'pick' });
   assert.deepEqual(bagAction(world, 1, 'right'), { kind: 'pick' });

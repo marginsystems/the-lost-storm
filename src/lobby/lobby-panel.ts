@@ -8,8 +8,6 @@ import { createOnlineList } from './online-list.ts';
 import type { OnlineList } from './online-list.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
-export type PanelState = 'loading' | 'ready' | 'unreachable';
-
 export interface LobbyPanel {
   readonly root: HTMLElement;
   readonly head: HTMLElement;

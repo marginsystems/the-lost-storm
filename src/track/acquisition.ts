@@ -4,8 +4,6 @@ export const AI_SOURCES = ['chatgpt', 'perplexity', 'gemini', 'copilot', 'claude
 
 export const ACQUISITION_SOURCES = [...CAMPAIGN_SOURCES, ...AI_SOURCES] as const;
 
-export type CampaignSource = (typeof CAMPAIGN_SOURCES)[number];
-
 export type AiSource = (typeof AI_SOURCES)[number];
 
 export type AcquisitionSource = (typeof ACQUISITION_SOURCES)[number];

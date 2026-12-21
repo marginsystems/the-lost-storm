@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { BoardRow, Leaderboard, PresentList } from '../backend/api.ts';
 import { RANKINGS } from '../backend/api.ts';
 import { DAMAGE_EXPLAINED } from '../../sim/ladder.ts';
-import { playedShort, agoText, arrivalsText, asksForName, charactersText, levelUpText, moreText, nameProblem, onlineTotal, passedNames, presentView, RANKING_TABS, rankValueText, shownKey, spokenName, tabOf, tidyName, wholeText } from './lobby-model.ts';
+import { playedShort, agoText, arrivalsText, asksForName, levelUpText, moreText, nameProblem, onlineTotal, passedNames, presentView, RANKING_TABS, rankValueText, shownKey, spokenName, tabOf, tidyName, wholeText } from './lobby-model.ts';
 
 function row(rank: number, name: string, level: number): BoardRow {
   return { rank, name, level, damage: 0, life: 0, playedMs: 0, kills: 0, deaths: 0, furthest: 'The Waystation', online: false, account: null, test: false };
@@ -56,8 +56,6 @@ void test('times and counts read as short words', (): void => {
   assert.equal(agoText(7), '7m ago');
   assert.equal(agoText(125), '2h ago');
   assert.equal(agoText(60 * 50), '2d ago');
-  assert.equal(charactersText(1), '1 character');
-  assert.equal(charactersText(12), '12 characters');
   assert.equal(levelUpText({ name: 'Wren', level: 4, minutesAgo: 1 }), 'Wren reached level 4');
 });
 

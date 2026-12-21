@@ -1,4 +1,4 @@
-import type { RunTemperDef, TemperPillar, TemperPillarDef } from '../content/run-table-types.ts';
+import type { RunTemperDef, TemperPillar } from '../content/run-table-types.ts';
 import { TEMPER_PILLARS } from '../content/run-table-types.ts';
 import type { StatMod } from '../content/types.ts';
 import type { RunState, TemperRanks } from './run-types.ts';
@@ -44,10 +44,6 @@ export function temperMods(def: RunTemperDef, temper: TemperRanks): StatMod[] {
     for (const mod of pillar.mods) mods.push({ ...mod, value: mod.value * rank });
   }
   return mods;
-}
-
-export function pillarDef(def: RunTemperDef, pillar: TemperPillar): TemperPillarDef | null {
-  return def.pillars.find((entry: TemperPillarDef): boolean => entry.id === pillar) ?? null;
 }
 
 export function applyTemper(world: World, pillar: TemperPillar, delta: 1 | -1): boolean {

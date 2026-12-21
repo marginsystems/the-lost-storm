@@ -5,13 +5,15 @@ import { ignite, offenceOf, setTempo } from '../world/combat.ts';
 import { dropOnGround } from '../world/ground.ts';
 import type { MonsterState, World } from '../world/types.ts';
 import { ENTITY_FEATURES, FOE_FEATURES, RL, SELF_FEATURES, SLOT_FEATURES, STATUS_FEATURES } from './contract.ts';
-import { TAKE_ALL } from './loot.ts';
+import type { PickupRule } from './loot.ts';
 import type { Observation, Seen } from './observe.ts';
 import { observe } from './observe.ts';
 import { createRecall } from './recall.ts';
 import { burning, slowed } from './status.ts';
 
 const HIT = { amount: 200, tempo: 0.5, slowFor: 2, strain: 0.7, guard: 0.4, root: 1.5, gold: 10 } as const;
+
+const TAKE_ALL: PickupRule = { minRarity: 0 };
 
 function seenOf(world: World): Observation {
   return observe(world, { situation: 'arena', objective: null, timeLeft: 0, progress: 0, recall: createRecall(), pickup: TAKE_ALL }, world.player);

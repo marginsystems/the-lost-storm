@@ -107,10 +107,6 @@ function choose(width: number, height: number, gauge: HudGauge, menuLabelled: nu
   return best ?? { arrangement: { labels: 'names', stacked: false, mid: HUD_FIT.barWidth, width, height }, scale: 1 };
 }
 
-export function arrangementWidth(fit: HudFit): number {
-  return fit.bandWidth;
-}
-
 export function hudBand(fit: HudFit, width: number, height: number, gauge: HudGauge = GLOBE_GAUGE): HudBand {
   const s: number = fit.scale;
   const gaugeWidth: number = gauge.width * s;

@@ -271,10 +271,3 @@ export function programChangeReport(tally: ProgramChangeTally, frames: number): 
     rows: [...tally.counts.values()].toSorted((a: ProgramChangeCount, b: ProgramChangeCount): number => b.count - a.count).map((entry: ProgramChangeCount): ProgramChangeRow => ({ reason: entry.reason, material: entry.material, object: entry.object, surface: entry.surface, perFrame: perFrame(entry.count) })),
   };
 }
-
-export function formatProgramChanges(report: ProgramChangeReport, topRows: number): string {
-  const head: string = `program changes: ${report.changedDrawsPerFrame.toFixed(1)} of ${report.drawsPerFrame.toFixed(0)} draws per frame over ${report.frames} frames`;
-  const reasons: string = report.byReason.map((rate: ReasonRate): string => `${rate.reason} ${rate.perFrame.toFixed(1)}`).join(', ');
-  const rows: string[] = report.rows.slice(0, topRows).map((row: ProgramChangeRow): string => `  ${row.perFrame.toFixed(2)}/frame ${row.reason}: ${row.material} on ${row.object}, drawn to ${row.surface === 'canvas' ? 'the canvas' : 'a render target'}`);
-  return [reasons === '' ? head : `${head} (${reasons})`, ...rows].join('\n');
-}

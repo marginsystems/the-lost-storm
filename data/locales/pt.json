@@ -954,7 +954,6 @@
   "{count} online": {"one":"{count} online","other":"{count} online"},
   "{count} more": {"one":"mais {count}","other":"mais {count}"},
   "{count} new arrivals, not named yet": {"one":"{count} recém-chegado, ainda sem nome","other":"{count} recém-chegados, ainda sem nome"},
-  "{count} characters": {"one":"{count} personagem","other":"{count} personagens"},
   "No one has woken yet.": "Ninguém despertou ainda.",
   "The ladder is out of reach right now.": "A classificação está fora de alcance agora.",
   "Not yet woken. Everything starts in the storm.": "Ainda não despertou. Tudo começa na tempestade.",

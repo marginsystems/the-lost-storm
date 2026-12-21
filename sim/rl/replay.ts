@@ -22,10 +22,6 @@ export interface Replay {
   readonly label: string;
 }
 
-export function actionList(action: Action): number[] {
-  return [action.move, action.skill, action.target, action.use];
-}
-
 export function actionFrom(list: readonly number[]): Action {
   return { move: list[0] ?? 0, skill: list[1] ?? 0, target: list[2] ?? 0, use: list[3] ?? 0 };
 }

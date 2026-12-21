@@ -62,14 +62,6 @@ function smooth(value: number): number {
   return t * t * (3 - 2 * t);
 }
 
-export function accentEnvelope(age: number, rise: number, total: number): number {
-  if (!(age > 0) || age >= total) return 0;
-  if (age < rise) return smooth(age / rise);
-  const fall: number = total - rise;
-  if (fall <= 0) return 0;
-  return 1 - smooth((age - rise) / fall);
-}
-
 function sampleHit(accent: CameraAccent): { readonly pull: number; readonly shiftX: number; readonly shiftZ: number } {
   if (accent.hitStrength <= 0 || accent.hitAge >= CAMERA_ACCENT.hitTotal) return { pull: 0, shiftX: 0, shiftZ: 0 };
   if (accent.hitAge < CAMERA_ACCENT.hitRise) {

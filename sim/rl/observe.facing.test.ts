@@ -4,12 +4,14 @@ import { dummy, offset, shapeArena, SHAPE_DT } from '../../test/shape-support.ts
 import { stepWorld } from '../world/step.ts';
 import type { MonsterState, World } from '../world/types.ts';
 import { ENTITY_FEATURES, RL, SELF_FEATURES, SLOT_FEATURES } from './contract.ts';
-import { TAKE_ALL } from './loot.ts';
+import type { PickupRule } from './loot.ts';
 import type { Observation, Seen } from './observe.ts';
 import { observe } from './observe.ts';
 import { createRecall } from './recall.ts';
 
 const CLOSE = 1e-6;
+
+const TAKE_ALL: PickupRule = { minRarity: 0 };
 
 function seenOf(world: World): Observation {
   return observe(world, { situation: 'arena', objective: null, timeLeft: 0, progress: 0, recall: createRecall(), pickup: TAKE_ALL }, world.player);

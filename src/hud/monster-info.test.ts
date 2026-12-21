@@ -13,7 +13,7 @@ import type { MomentState, MonsterState, World } from '../../sim/world/types.ts'
 import { echoesOf, FIELD, fieldWorld, momentLibrary, QUIET, RAID, standAt } from '../../test/moment-support.ts';
 import { must, worldIn } from '../../test/support.ts';
 import { CATEGORY_NAMES } from './chart-ability.ts';
-import { monsterInfo, monsterLines, monsterSummary, monsterSummaryParts, rankPlate, reusedPhrases } from './monster-info.ts';
+import { monsterInfo, monsterLines, monsterSummaryParts, rankPlate } from './monster-info.ts';
 import type { MonsterInfo, MonsterLine, RankPlate } from './monster-info.ts';
 
 const content: Content = loadContent();
@@ -110,14 +110,8 @@ void test('the phone summary keeps one short word per line and drops repeats', (
     { kind: 'ability', name: 'Calls for help', tags: '', effect: '' },
     { kind: 'resist', text: 'Resists knockback' },
   ];
-  assert.equal(monsterSummary(lines), 'Elite · Melee · Calls for help · Resists knockback');
+  assert.equal(monsterSummaryParts(lines).join(' · '), 'Elite · Melee · Calls for help · Resists knockback');
   assert.deepEqual(monsterSummaryParts(lines), ['Elite', 'Melee', 'Calls for help', 'Resists knockback']);
-});
-
-void test('a new summary keeps every phrase still shown in order and makes only the new ones', (): void => {
-  assert.deepEqual(reusedPhrases(['Hostile echo', 'Melee'], ['Hostile echo', 'Bound to a moment', 'Melee']), [0, null, 1]);
-  assert.deepEqual(reusedPhrases(['Asleep until it hears you', 'Melee'], ['Melee']), [1]);
-  assert.deepEqual(reusedPhrases(['Melee', 'Area'], ['Area', 'Melee']), [1, null]);
 });
 
 void test('the plate shows a ranked monster in its rank colour and lists a rare leader’s modifiers under its name', (): void => {
@@ -140,7 +134,7 @@ function assertFresh(info: MonsterInfo, world: World, monster: MonsterState): vo
   assert.deepEqual(info.lines, lines);
   assert.equal(info.key, JSON.stringify(lines));
   assert.deepEqual(info.parts, monsterSummaryParts(lines));
-  assert.equal(info.said, monsterSummary(lines));
+  assert.equal(info.said, monsterSummaryParts(lines).join(' · '));
 }
 
 void test('the kept info is reused while nothing it shows changes and rebuilt the moment a state does', (): void => {

@@ -8,7 +8,7 @@ import { startQuests } from './quests.ts';
 import { writeFlags } from './flags.ts';
 import { refreshNpcs } from './dialogue.ts';
 import { spawnPacks } from './monsters.ts';
-import type { ItemInstance, World } from './types.ts';
+import type { World } from './types.ts';
 
 export function setFlags(world: World, sets: StoryFlags): void {
   if (!writeFlags(world, sets)) return;
@@ -37,8 +37,4 @@ export function readPage(world: World, bookId: string, pageId: string): void {
   if (book === null) return;
   const page: PageDef | undefined = readablePages(world, book).find((entry: PageDef): boolean => entry.id === pageId);
   if (page !== undefined) setFlags(world, page.sets);
-}
-
-export function isBook(world: World, item: ItemInstance): boolean {
-  return bookOf(world.content, world.content.itemBases.get(item.base) ?? null) !== null;
 }

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content } from '../../sim/content/types.ts';
 import { canAllocate } from '../../sim/progression.ts';
-import { chartBounds, chartFocus, chartHere, chartMatches, chartRoute, pathLabels, pathTint } from './chart-model.ts';
+import { chartHere, chartMatches, chartRoute, pathLabels, pathTint } from './chart-model.ts';
 
 const content: Content = loadContent();
 
@@ -16,14 +16,6 @@ void test('a search finds places by name, effect, path or the skill a place chan
   const life: ReadonlySet<string> | null = chartMatches(content, 'maximum life');
   assert.ok(life !== null && life.has('tempered_body') && !life.has('forked_bolt'));
   assert.equal(chartMatches(content, 'zzzz')?.size, 0);
-});
-
-void test('the chart opens on the middle of what was taken, or on its centre', (): void => {
-  const bounds = chartBounds(content.skillTree);
-  assert.deepEqual(chartFocus(content, []), { x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2 });
-  const one = content.skillTree.find((node): boolean => node.id === 'tempered_body');
-  assert.ok(one !== undefined);
-  assert.deepEqual(chartFocus(content, ['tempered_body']), { x: one.column, y: one.row });
 });
 
 void test('every path is named past its farthest place, in its own tint', (): void => {

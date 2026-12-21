@@ -1,8 +1,7 @@
-import type { ZoneDrift, ZoneTrigger } from '../content/road-types.ts';
+import type { ZoneDrift } from '../content/road-types.ts';
 import { distance } from '../math.ts';
 import type { Vec2 } from '../math.ts';
 import { driftOpen } from '../nav/drift.ts';
-import type { DriftCells } from '../nav/grid.ts';
 import { isWalkable, nearestWalkable, setDriftOpen } from '../nav/grid.ts';
 import { allHold } from './conditions.ts';
 import { setFlags } from './story.ts';
@@ -45,10 +44,6 @@ export function stepDrifts(world: World): void {
   for (const monster of world.monsters) rescue(world, monster);
 }
 
-export function openDrifts(world: World): readonly DriftCells[] {
-  return world.grid.drifts.filter((patch: DriftCells): boolean => patch.open);
-}
-
 export function stepTriggers(world: World): void {
   if (!world.player.alive) return;
   for (const trigger of world.zone.triggers) {
@@ -57,8 +52,4 @@ export function stepTriggers(world: World): void {
     world.events.push({ type: 'triggered', trigger: trigger.id, pos: { x: trigger.x, z: trigger.z } });
     setFlags(world, trigger.sets);
   }
-}
-
-export function triggerAt(world: World, id: string): ZoneTrigger | null {
-  return world.zone.triggers.find((trigger: ZoneTrigger): boolean => trigger.id === id) ?? null;
 }

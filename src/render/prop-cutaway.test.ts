@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Object3D } from 'three';
 import { BoxGeometry, CylinderGeometry, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Quaternion, Raycaster, ShaderLib, Vector2, Vector3 } from 'three';
 import type { CutHero, CutSpring } from './prop-cutaway.ts';
-import { aimCutaway, claimCutaway, clickThrough, CUTAWAY, CUTAWAY_UNIFORMS, cutawayChunk, cutawayCompany, frontWeight, ghostKeep, heroBehind, highWeight, isTall, patchCutawayShader, radiusFor, resetCutaway, ringWeight, setCutawayCompany, setOccluders, setTerrainSight, springCut, throughWindow, windowMetres, withCutaway } from './prop-cutaway.ts';
+import { aimCutaway, claimCutaway, clickThrough, CUTAWAY, CUTAWAY_UNIFORMS, cutawayChunk, cutawayCompany, frontWeight, ghostKeep, heroBehind, highWeight, isTall, patchCutawayShader, radiusFor, resetCutaway, ringWeight, setCutawayCompany, setOccluders, springCut, throughWindow, windowMetres, withCutaway } from './prop-cutaway.ts';
 import type { TerrainSight } from './terrain-sight.ts';
 
 function rock(x: number, z: number, height: number, floor: number = 0): Mesh {
@@ -145,10 +145,10 @@ void test('rock terrain between the hero and the camera opens the same sprung wi
   const camera: PerspectiveCamera = new PerspectiveCamera(30, 2, 1, 220);
   camera.position.set(20, 21, 20);
   camera.lookAt(0, 1, 0);
-  setTerrainSight(sightBlocking(false));
+  claimCutaway([], sightBlocking(false));
   for (let frame: number = 0; frame < 120; frame += 1) aimCutaway(camera, { x: 0, z: 0, floor: 0 }, 1600, 800, 1 / 60);
   assert.equal(cutLevel(), 0);
-  setTerrainSight(sightBlocking(true));
+  claimCutaway([], sightBlocking(true));
   aimCutaway(camera, { x: 0, z: 0, floor: 0 }, 1600, 800, 1 / 60);
   assert.ok(cutLevel() > 0 && cutLevel() < 0.5);
   for (let frame: number = 0; frame < 30; frame += 1) aimCutaway(camera, { x: 0, z: 0, floor: 0 }, 1600, 800, 1 / 60);

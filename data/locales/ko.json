@@ -954,7 +954,6 @@
   "{count} online": "{count}명 접속 중",
   "{count} more": "{count}개 더",
   "{count} new arrivals, not named yet": "이름 없는 신규 캐릭터 {count}명",
-  "{count} characters": "캐릭터 {count}명",
   "No one has woken yet.": "아직 깨어난 플레이어가 없습니다.",
   "The ladder is out of reach right now.": "현재 순위표에 연결할 수 없습니다.",
   "Not yet woken. Everything starts in the storm.": "아직 깨어나지 않았습니다. 모든 것은 폭풍 속에서 시작됩니다.",

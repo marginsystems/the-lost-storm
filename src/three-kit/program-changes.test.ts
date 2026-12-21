@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { BufferGeometry, Camera, GeometryGroup, Material, Object3D } from 'three';
 import { ACESFilmicToneMapping, BatchedMesh, BoxGeometry, BufferAttribute, Color, Fog, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NoToneMapping, PerspectiveCamera, Scene, SkinnedMesh, Texture } from 'three';
 import { missingLines, threeFunction, threeSource } from '../../test/three-source-support.ts';
-import { compiledProgramState, drawNeeds, formatProgramChanges, lineageOf, materialLabel, programChangeReasons, programChangeReport, watchProgramChanges } from './program-changes.ts';
+import { compiledProgramState, drawNeeds, lineageOf, materialLabel, programChangeReasons, programChangeReport, watchProgramChanges } from './program-changes.ts';
 import type { CompiledProgramState, DrawCall, DrawTarget, ProgramChangeReason, ProgramChangeRenderer, ProgramChangeReport, ProgramChangeWatch } from './program-changes.ts';
 
 const ON_CANVAS: DrawTarget = { toneMapping: NoToneMapping, getRenderTarget: (): unknown => null };
@@ -294,9 +294,6 @@ void test('a report is per frame with the largest row first, and a report over n
   assert.equal(report.drawsPerFrame, 2.5);
   assert.equal(report.changedDrawsPerFrame, 1.5);
   assert.deepEqual(report.byReason, [{ reason: 'instancing', perFrame: 1 }, { reason: 'skinning', perFrame: 0.5 }]);
-  assert.equal(formatProgramChanges(report, 1), `program changes: 1.5 of 3 draws per frame over 4 frames (instancing 1.0, skinning 0.5)\n  1.00/frame instancing: ${materialLabel(material)} on InstancedMesh, drawn to the canvas`);
-  const empty: ProgramChangeReport = programChangeReport({ draws: 0, changedDraws: 0, counts: new Map() }, 0);
-  assert.equal(formatProgramChanges(empty, 5), 'program changes: 0.0 of 0 draws per frame over 0 frames');
 });
 
 const MIRRORED_CONDITIONS: readonly string[] = [

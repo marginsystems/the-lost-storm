@@ -26,7 +26,6 @@ export const GOLD_KEY: string = 'gold';
 export const FALLBACK_KEY: string = 'fallback';
 
 export const GUARD_OUTCOMES = ['blocked', 'broken'] as const;
-export type GuardSound = (typeof GUARD_OUTCOMES)[number];
 
 const SOUND_ID: RegExp = /^[a-z][a-z0-9_]*$/;
 

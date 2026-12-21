@@ -570,12 +570,6 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
   color: #d98572;
 }
 
-.chart-card.deny .tree-tip-need {
-  margin-top: 3px;
-  font-size: 11px;
-  color: #d98572;
-}
-
 .tree-tip-status {
   animation: tree-deny var(--spring-snappy-ms) var(--spring-snappy);
 }
@@ -627,20 +621,6 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
 
 .tree-tip-effect {
   color: var(--text);
-}
-
-.tree-tip-requires,
-.tree-tip-cost {
-  font-size: 11px;
-  color: var(--text-dim);
-}
-
-.tree-tip-requires {
-  margin-top: 3px;
-}
-
-.tree-tip-cost.unmet {
-  color: #d98572;
 }
 
 .tree-tip-status {

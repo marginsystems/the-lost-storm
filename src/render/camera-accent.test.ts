@@ -1,16 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accentEnvelope, CAMERA_ACCENT, sampleAccent, stepAccent, STILL_ACCENT_POSE, stillAccent, triggerHitAccent, triggerLevelAccent } from './camera-accent.ts';
-
-void test('accentEnvelope rises smoothly to 1 at rise and returns cleanly to 0 at total', (): void => {
-  assert.equal(accentEnvelope(0, CAMERA_ACCENT.hitRise, CAMERA_ACCENT.hitTotal), 0);
-  assert.ok(Math.abs(accentEnvelope(CAMERA_ACCENT.hitRise, CAMERA_ACCENT.hitRise, CAMERA_ACCENT.hitTotal) - 1) < 1e-9);
-  assert.equal(accentEnvelope(CAMERA_ACCENT.hitTotal, CAMERA_ACCENT.hitRise, CAMERA_ACCENT.hitTotal), 0);
-  const midRise: number = accentEnvelope(CAMERA_ACCENT.hitRise * 0.5, CAMERA_ACCENT.hitRise, CAMERA_ACCENT.hitTotal);
-  const midFall: number = accentEnvelope(CAMERA_ACCENT.hitRise + (CAMERA_ACCENT.hitTotal - CAMERA_ACCENT.hitRise) * 0.5, CAMERA_ACCENT.hitRise, CAMERA_ACCENT.hitTotal);
-  assert.ok(midRise > 0.45 && midRise < 0.55);
-  assert.ok(midFall > 0.45 && midFall < 0.55);
-});
+import { CAMERA_ACCENT, sampleAccent, stepAccent, STILL_ACCENT_POSE, stillAccent, triggerHitAccent, triggerLevelAccent } from './camera-accent.ts';
 
 void test('heavy hit accent stays within 1.2% pullback and 0.10 world units and never stacks on repeated hits', (): void => {
   let state = triggerHitAccent(stillAccent(), 1, 3, 4);

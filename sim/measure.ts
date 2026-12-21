@@ -47,8 +47,6 @@ export type Measurement =
   | { readonly kind: 'boss'; readonly t: number; readonly boss: string; readonly level: number; readonly outcome: BossOutcome; readonly seconds: number; readonly lifeLeft: number }
   | { readonly kind: 'end'; readonly t: number; readonly reason: string };
 
-export type MeasureKind = Measurement['kind'];
-
 export interface Meter {
   readonly rules: readonly MilestoneRule[];
   readonly origin: number;

@@ -58,10 +58,6 @@ function send(command: Command): BagAction {
   return { kind: 'send', command };
 }
 
-export function picksForSale(world: World): boolean {
-  return serviceOf(world) === 'auction';
-}
-
 function sellable(world: World, item: ItemInstance): boolean {
   return buysBack(world, item);
 }

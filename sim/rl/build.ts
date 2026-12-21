@@ -117,10 +117,6 @@ export function buildProblems(content: Content, kit: DuelKit, build: Build, leve
   return [...levelProblems(content, level), ...named, ...armed, ...heroProblems(content, build.hero), ...routeProblems(content, build.route, level), ...skillProblems(content, build, level)];
 }
 
-export function legalBuild(content: Content, kit: DuelKit, raw: unknown, where: string, level: number): Build {
-  return mustBeLegal(content, kit, readBuild(raw, where), where, level);
-}
-
 export function mustBeLegal(content: Content, kit: DuelKit, build: Build, where: string, level: number): Build {
   const problems: readonly string[] = buildProblems(content, kit, build, level);
   if (problems.length > 0) throw new Error(`${where} ${build.name === '' ? '' : `"${build.name}" `}is not a legal build at level ${level}:\n- ${problems.join('\n- ')}`);

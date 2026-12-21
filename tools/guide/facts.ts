@@ -1,4 +1,4 @@
-import type { AffixDef, ItemBaseDef, ItemSlot, ModOp, SkillTreeNodeDef, SkillVariant, StatId, StatMod, WeaponGroup } from '../../sim/content/types.ts';
+import type { AffixDef, ItemBaseDef, ItemSlot, ModOp, SkillTreeNodeDef, StatId, StatMod, WeaponGroup } from '../../sim/content/types.ts';
 import { statLabel } from '../../sim/stat-text.ts';
 import { weaponGroup } from '../../sim/weapons.ts';
 import type { GuideData } from './data.ts';
@@ -140,44 +140,12 @@ export function implicitOf(base: ItemBaseDef, stat: StatId): number {
   return base.implicit.find((mod: StatMod): boolean => mod.stat === stat)?.value ?? 0;
 }
 
-export function heavyWeapons(data: GuideData): ItemBaseDef[] {
-  return droppedWeapons(data, (base: ItemBaseDef): boolean => implicitOf(base, 'attackSpeed') < 0);
-}
-
-export function variantWeapons(data: GuideData, skillId: string): ItemBaseDef[] {
-  return droppedWeapons(data, (base: ItemBaseDef): boolean => base.variants.some((variant: SkillVariant): boolean => variant.skill === skillId));
-}
-
-export function quickWeapons(data: GuideData): ItemBaseDef[] {
-  return droppedWeapons(data, (base: ItemBaseDef): boolean => implicitOf(base, 'attackSpeed') > 0 && implicitOf(base, 'moveSpeed') > 0);
-}
-
 export function manaWeapons(data: GuideData): ItemBaseDef[] {
   return droppedWeapons(data, (base: ItemBaseDef): boolean => implicitOf(base, 'maxMana') > 0);
 }
 
-export function legendaryLine(data: GuideData, id: string): string {
-  const base: ItemBaseDef | undefined = data.content.itemBases.get(id);
-  if (base?.power === null || base?.power === undefined) throw new Error(`${id} is not a legendary`);
-  return esc(`The ${base.name}, a legendary: ${base.power.text}`);
-}
-
-export function familyNames(data: GuideData, family: string): string {
-  const pieces: ItemBaseDef[] = [...data.content.itemBases.values()].filter((base: ItemBaseDef): boolean => base.power?.family === family);
-  if (pieces.length === 0) throw new Error(`no legendary belongs to ${family}`);
-  return weaponNames(pieces);
-}
-
 export function weaponNames(bases: readonly ItemBaseDef[]): string {
   return esc(list(bases.map((base: ItemBaseDef): string => `the ${base.name}`)));
-}
-
-export function variantName(data: GuideData, baseId: string, skillId: string): string {
-  const base: ItemBaseDef | undefined = data.content.itemBases.get(baseId);
-  const becomes: string | undefined = base?.variants.find((variant: SkillVariant): boolean => variant.skill === skillId)?.becomes;
-  const found = becomes === undefined ? undefined : data.content.skills.get(becomes);
-  if (found === undefined) throw new Error(`${baseId} does not change ${skillId}`);
-  return found.name;
 }
 
 export function steadyBossShare(data: GuideData, buildId: string, level: number): number {

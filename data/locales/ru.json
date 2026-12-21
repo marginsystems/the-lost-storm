@@ -954,7 +954,6 @@
   "{count} online": {"one":"{count} в сети","few":"{count} в сети","many":"{count} в сети","other":"{count} в сети"},
   "{count} more": {"one":"ещё {count}","few":"ещё {count}","many":"ещё {count}","other":"ещё {count}"},
   "{count} new arrivals, not named yet": {"one":"{count} новичок без имени","few":"{count} новичка без имени","many":"{count} новичков без имени","other":"{count} новичка без имени"},
-  "{count} characters": {"one":"{count} персонаж","few":"{count} персонажа","many":"{count} персонажей","other":"{count} персонажа"},
   "No one has woken yet.": "Пока никто не проснулся.",
   "The ladder is out of reach right now.": "Рейтинг сейчас недоступен.",
   "Not yet woken. Everything starts in the storm.": "Ещё не проснулся. Всё начинается в буре.",

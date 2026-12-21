@@ -61,16 +61,6 @@ export function chartBounds(nodes: readonly SkillTreeNodeDef[]): ChartBounds {
   return { left: Math.min(...columns), top: Math.min(...rows), right: Math.max(...columns), bottom: Math.max(...rows) };
 }
 
-export function chartFocus(content: Content, allocated: readonly string[]): ChartPoint {
-  const taken: readonly SkillTreeNodeDef[] = content.skillTree.filter((node: SkillTreeNodeDef): boolean => allocated.includes(node.id));
-  if (taken.length === 0) {
-    const bounds: ChartBounds = chartBounds(content.skillTree);
-    return { x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2 };
-  }
-  const sum: ChartPoint = taken.reduce((total: ChartPoint, node: SkillTreeNodeDef): ChartPoint => ({ x: total.x + node.column, y: total.y + node.row }), { x: 0, y: 0 });
-  return { x: sum.x / taken.length, y: sum.y / taken.length };
-}
-
 export function pathLabels(content: Content): PathLabel[] {
   const labels: PathLabel[] = [];
   for (const path of content.chart.paths) {

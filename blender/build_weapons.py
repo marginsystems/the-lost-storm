@@ -391,17 +391,6 @@ def build(directory: str) -> None:
         directory,
     )
     export(
-        "greatsword",
-        [
-            blade("blade", 0.2, 1.3, 0.085, 0.06, 0.018, steel),
-            box("guard", (0.34, 0.04, 0.035), 0.185, dark),
-            box("guard_core", (0.07, 0.05, 0.07), 0.185, bronze),
-            rod("grip", 0.019, 0.017, 0.34, 0.0, leather),
-            ball("pommel", 0.036, -0.19, dark, 0.9),
-        ],
-        directory,
-    )
-    export(
         "rusted_blade",
         [
             blade("blade", 0.08, 0.6, 0.06, 0.095, 0.012, rust),

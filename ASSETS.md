@@ -382,7 +382,6 @@ The Crawler goes from 4,368 to 4,264 triangles. The Shade goes from 3,192 to 2,3
 | `public/models/weapons/echo_bell_staff.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/field_hex_staff.glb` | Faceted crystal on the Hexwood recipe in `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/flanged_mace.glb` | Bevelled head, wrapped grip and bronze fittings. Built by `blender/build_weapons.py` | Made for this project | MIT |
-| `public/models/weapons/greatsword.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/hand_axe.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/hand_crossbow.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/hex_staff.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
@@ -1106,8 +1105,6 @@ Poly Pizza (https://poly.pizza) lists each model below with the licence CC0 1.0 
 | `public/models/cave/boulder_mossy_a.glb` | "Rock Medium" (https://poly.pizza/m/JQxF95498B) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/boulder_mossy_b.glb` | "Rock Medium" (https://poly.pizza/m/KZdEP3uUpa) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/boulder_mossy_c.glb` | "Rock Medium" (https://poly.pizza/m/s1OJ3bBzqc) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
-| `public/models/cave/rock_large_a.glb` | "Rock Large" (https://poly.pizza/m/54jZKTAt5p) | Quaternius | CC0 1.0 | Scaled and set on the ground, palette texture replaced by a flat dark grey colour; materials made non-metallic where they are not metal |
-| `public/models/cave/rock_large_b.glb` | "Rock Large" (https://poly.pizza/m/li0YBlBEMz) | Quaternius | CC0 1.0 | Scaled and set on the ground, palette texture replaced by a flat dark grey colour; materials made non-metallic where they are not metal |
 | `public/models/cave/stalagmite_tall.glb` | "Rock" (https://poly.pizza/m/R2UjZAX3By) | Quaternius | CC0 1.0 | Scaled and set on the ground, palette texture replaced by a flat dark grey colour; materials made non-metallic where they are not metal |
 | `public/models/cave/shards_grey.glb` | "Rock" (https://poly.pizza/m/JmFMh7ztL9) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/spire_grey.glb` | "Rock" (https://poly.pizza/m/4MUaQTcDdc) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
@@ -1124,13 +1121,10 @@ Poly Pizza (https://poly.pizza) lists each model below with the licence CC0 1.0 
 | `public/models/cave/satchel.glb` | "Bag" (https://poly.pizza/m/Wq1JPPqHZS) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/sack_open.glb` | "Bag Open" (https://poly.pizza/m/rJuZexcuhU) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/sacks_stack.glb` | "Bags" (https://poly.pizza/m/gzvyAQ797z) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
-| `public/models/cave/coin_bag.glb` | "Coin Bag" (https://poly.pizza/m/iUpWtNWXI7) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/gold_bag.glb` | "Gold Bag" (https://poly.pizza/m/vFFblhnHtb) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/coin_pile.glb` | "Coin Piles" (https://poly.pizza/m/9OWkKczINo) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
-| `public/models/cave/gold_ore.glb` | "Gold ore" (https://poly.pizza/m/i1ic0r7FUI) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/broken_cart.glb` | "Broken Cart" (https://poly.pizza/m/NBDHe8J7f9) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/lantern.glb` | "Lantern" (https://poly.pizza/m/CtHBJ1ufeW) | Kay Lousberg | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
-| `public/models/cave/lantern_hanging.glb` | "Hanging Lantern" (https://poly.pizza/m/3jzk3YShv1) | Kay Lousberg | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/torch.glb` | "Torch" (https://poly.pizza/m/Gq38E7hFZw) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/column_round.glb` | "Column Round" (https://poly.pizza/m/n8ZvVFcJhl) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/pillar.glb` | "Pillar" (https://poly.pizza/m/1nt8n3rVKU) | Kay Lousberg | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |

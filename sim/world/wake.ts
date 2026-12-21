@@ -97,10 +97,6 @@ export function beatsBetween(plan: ZoneWake, before: number, after: number): Wak
   });
 }
 
-export function wakeProgress(wake: WakeState): number {
-  return wakeStage(wake.plan, wake.elapsed).rise;
-}
-
 export function stepWake(world: World, dt: number): void {
   const wake: WakeState | null = world.wake;
   if (wake === null) return;

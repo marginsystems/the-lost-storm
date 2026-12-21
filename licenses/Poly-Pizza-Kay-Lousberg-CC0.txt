@@ -11,7 +11,6 @@ public/models/cave/bone_b.glb  <-  https://poly.pizza/m/2jLwMoAb2y  ("Bone")
 public/models/cave/ribcage.glb  <-  https://poly.pizza/m/UlVnlvHPtv  ("Ribcage")
 public/models/cave/skull_a.glb  <-  https://poly.pizza/m/7clFQGz5jH  ("Skull")
 public/models/cave/lantern.glb  <-  https://poly.pizza/m/CtHBJ1ufeW  ("Lantern")
-public/models/cave/lantern_hanging.glb  <-  https://poly.pizza/m/3jzk3YShv1  ("Hanging Lantern")
 public/models/cave/pillar.glb  <-  https://poly.pizza/m/1nt8n3rVKU  ("Pillar")
 
 ----

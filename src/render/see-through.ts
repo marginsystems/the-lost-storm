@@ -7,10 +7,6 @@ export function markSeeThrough(material: Material): void {
   switchable.set(material, material);
 }
 
-export function canSeeThrough(material: Material): boolean {
-  return switchable.has(material);
-}
-
 function ownMaterials(object: Object3D): readonly unknown[] {
   if (!(object instanceof Mesh || object instanceof Points || object instanceof Line || object instanceof Sprite)) return [];
   const held: unknown = object.material;

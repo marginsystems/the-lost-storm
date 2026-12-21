@@ -41,8 +41,6 @@
   --panel-vignette: radial-gradient(ellipse at center, rgba(4, 8, 14, 0) 34%, rgba(4, 8, 14, 0.5) 100%);
   --storm: #88d8ff;
   --ember: #f59e3d;
-  --ember-bright: #ffb454;
-  --ember-soft: rgba(245, 158, 61, 0.14);
   --place: #c9d3df;
   --place-dim: rgba(201, 211, 223, 0.74);
   --place-rule: rgba(201, 211, 223, 0.36);

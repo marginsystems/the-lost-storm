@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { loadContent } from '../content/content.ts';
 import type { Content } from '../content/types.ts';
 import type { Build } from './build.ts';
-import { BUILD, buildBar, buildPoints, buildProblems, legalBuild, readBuild } from './build.ts';
+import { BUILD, buildBar, buildPoints, buildProblems, mustBeLegal, readBuild } from './build.ts';
 import { RL } from './contract.ts';
 import { DUEL_KIT } from './kit.ts';
 
@@ -73,8 +73,8 @@ void test('the weapon must be a standard one, the hero must exist and the build 
 });
 
 void test('an illegal build file fails with every problem it has', (): void => {
-  assert.throws((): unknown => legalBuild(CONTENT, DUEL_KIT, { ...LEGAL, weapon: 'gullwing_blade', skills: ['storm_bolt'] }, 'a.json', BUILD.level), (error: unknown): boolean => error instanceof Error && /a\.json "Spin" is not a legal build at level 20/.test(error.message) && /gullwing_blade/.test(error.message) && /storm_bolt/.test(error.message));
-  assert.deepEqual(legalBuild(CONTENT, DUEL_KIT, LEGAL, 'a.json', BUILD.level), LEGAL);
+  assert.throws((): unknown => mustBeLegal(CONTENT, DUEL_KIT, readBuild({ ...LEGAL, weapon: 'gullwing_blade', skills: ['storm_bolt'] }, 'a.json'), 'a.json', BUILD.level), (error: unknown): boolean => error instanceof Error && /a\.json "Spin" is not a legal build at level 20/.test(error.message) && /gullwing_blade/.test(error.message) && /storm_bolt/.test(error.message));
+  assert.deepEqual(mustBeLegal(CONTENT, DUEL_KIT, readBuild(LEGAL, 'a.json'), 'a.json', BUILD.level), LEGAL);
 });
 
 void test('the bar keeps the basic attack first, the roll last and the build skills between', (): void => {

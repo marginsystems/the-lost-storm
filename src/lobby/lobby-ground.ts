@@ -18,7 +18,6 @@ export const LOBBY_GROUND = {
   riseMetres: 6.2,
   moundHeight: 0.26,
   moundReach: 1.5,
-  rockSink: 0.2,
   edgeShade: 0.06,
   octaves: 3,
 } as const;
@@ -80,10 +79,6 @@ export function groundHeight(x: number, z: number, mounds: readonly Mound[]): nu
     height += spec.moundHeight * mound.size * Math.exp(-gap * gap);
   }
   return open * height;
-}
-
-export function rockHeight(rock: Mound, mounds: readonly Mound[]): number {
-  return groundHeight(rock.x, rock.z, mounds) - LOBBY_GROUND.rockSink * rock.size;
 }
 
 export function groundGeometry(mounds: readonly Mound[]): BufferGeometry {

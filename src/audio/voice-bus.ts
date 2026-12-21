@@ -34,10 +34,6 @@ export interface DuckHold {
   releaseNow(): boolean;
 }
 
-export function roomTaps(): readonly RoomTap[] {
-  return VOICE_BUS.taps;
-}
-
 export function createDuckHold(holdSeconds: number = VOICE_BUS.duckHoldSeconds): DuckHold {
   let active: number = 0;
   let holdLeft: number = 0;

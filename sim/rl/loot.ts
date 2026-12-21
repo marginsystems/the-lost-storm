@@ -10,8 +10,6 @@ export interface PickupRule {
   readonly minRarity: number;
 }
 
-export const TAKE_ALL: PickupRule = { minRarity: 0 };
-
 export function rarityIndex(content: Content, item: ItemInstance): number {
   return Math.max(0, content.rarities.findIndex((rarity: RarityDef): boolean => rarity.id === item.rarity));
 }

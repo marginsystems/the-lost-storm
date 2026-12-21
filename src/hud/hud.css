@@ -554,12 +554,6 @@ body.touch .hud-gold-waiting.shown {
   font-weight: 700;
 }
 
-.tip-name {
-  font-family: var(--serif);
-  font-size: 13px;
-  font-weight: 700;
-}
-
 .tip-sub {
   font-size: 12px;
   color: var(--text-dim);

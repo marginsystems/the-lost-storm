@@ -2,15 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Material } from 'three';
 import { Group, Mesh, MeshStandardMaterial } from 'three';
-import { asSeeThrough, canSeeThrough, markSeeThrough, opaqueSwitchables } from './see-through.ts';
-
-void test('only a marked material can go see-through', (): void => {
-  const marked: MeshStandardMaterial = new MeshStandardMaterial();
-  const plain: MeshStandardMaterial = new MeshStandardMaterial();
-  markSeeThrough(marked);
-  assert.equal(canSeeThrough(marked), true);
-  assert.equal(canSeeThrough(plain), false);
-});
+import { asSeeThrough, markSeeThrough, opaqueSwitchables } from './see-through.ts';
 
 void test('a mesh offers each of its marked opaque materials once', (): void => {
   const marked: MeshStandardMaterial = new MeshStandardMaterial();

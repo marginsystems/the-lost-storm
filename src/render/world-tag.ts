@@ -5,5 +5,3 @@ export interface WorldTag {
   readonly z: number;
   readonly shown: boolean;
 }
-
-export type WorldTags = () => readonly WorldTag[];

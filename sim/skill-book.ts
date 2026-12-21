@@ -8,10 +8,6 @@ const BAR_RULES = {
   pointerBinding: 'mouse_left',
 } as const;
 
-export function unlockLevel(content: Content, skill: string): number | null {
-  return content.player.skillBook.find((entry: SkillUnlock): boolean => entry.skill === skill)?.level ?? null;
-}
-
 export function startingSkills(content: Content): string[] {
   return content.player.skillBook.filter((entry: SkillUnlock): boolean => entry.level <= 1 && entry.when.length === 0).map((entry: SkillUnlock): string => entry.skill);
 }
