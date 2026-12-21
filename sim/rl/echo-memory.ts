@@ -1,3 +1,4 @@
+import { networkValue, readNetwork, trainNetwork, type EchoNetwork } from './echo-network.ts';
 import { isFields } from '../content/read.ts';
 import { WEAPON_KINDS, type WeaponKind } from '../content/item-types.ts';
 import { clamp } from '../math.ts';
@@ -11,6 +12,7 @@ const LEARNING = {
 export type Tactics = Record<(typeof LEARNING.features)[number], number>;
 
 interface TrainingState {
+  readonly network?: EchoNetwork;
   readonly lessons: number;
   readonly shared: Tactics;
   readonly weapons: Partial<Record<WeaponKind, Tactics>>;
@@ -45,7 +47,8 @@ function readTraining(raw: unknown): TrainingState | undefined {
     const row = readWeights(rows[kind]);
     if (row !== null) weapons[kind] = row;
   }
-  return { lessons, shared, weapons };
+  const network = readNetwork(raw['network'], lessons);
+  return { lessons, shared, weapons, ...(network === undefined ? {} : { network }) };
 }
 
 export function readEchoMemory(raw: unknown): EchoMemory | undefined {
@@ -78,11 +81,12 @@ export function learnTactics(memory: EchoMemory | undefined, kind: WeaponKind, a
   const lessons = memory?.lessons ?? 0;
   const checkpoint: TrainingState = memory?.checkpoint !== undefined && lessons - memory.checkpoint.lessons < LEARNING.interval
     ? memory.checkpoint
-    : { lessons, shared: memory?.shared ?? { ...ZERO }, weapons: memory?.weapons ?? {} };
+    : { lessons, ...(memory?.network === undefined ? {} : { network: memory.network }), shared: memory?.shared ?? { ...ZERO }, weapons: memory?.weapons ?? {} };
   return {
     ...(lessons < LEARNING.maxLessons ? { checkpoint } : {}),
     version: LEARNING.version,
     lessons: Math.min(LEARNING.maxLessons, lessons + 1),
+    network: trainNetwork(memory?.network, kind, action, reward, LEARNING.general),
     shared: train(memory?.shared ?? ZERO, action, reward),
     weapons: { ...memory?.weapons, [kind]: train(memory?.weapons[kind] ?? ZERO, action, reward) },
   };
@@ -90,7 +94,8 @@ export function learnTactics(memory: EchoMemory | undefined, kind: WeaponKind, a
 
 function learnedValue(memory: TrainingState, kind: WeaponKind, action: Tactics): number {
   const specific = predict(memory.weapons[kind] ?? ZERO, action);
-  return LEARNING.general * predict(memory.shared, action) + (1 - LEARNING.general) * specific;
+  const baseline = LEARNING.general * predict(memory.shared, action) + (1 - LEARNING.general) * specific;
+  return memory.network === undefined ? baseline : networkValue(memory.network, kind, action, LEARNING.general, baseline);
 }
 
 export function personalScore(memory: EchoMemory, kind: WeaponKind, action: Tactics): number {

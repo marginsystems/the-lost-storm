@@ -1,6 +1,6 @@
 import { focusedEnemy, tactics } from './echo-experience.ts';
 import { personalScore } from './echo-memory.ts';
-import { directionOf, distance, facingOf, type Vec2 } from '../math.ts';
+import { clamp, directionOf, distance, facingOf, type Vec2 } from '../math.ts';
 import { lineOfSight, lineWalkable } from '../nav/grid.ts';
 import { TECHNIQUES, type Technique } from '../world/company-combat.ts';
 import { sameFloor } from '../world/floors.ts';
@@ -9,7 +9,7 @@ import { FORMATION } from '../world/minion-formation.ts';
 import type { MinionBrain, MinionOrder, MinionState } from '../world/minion-types.ts';
 import { angleBetween } from '../world/movement.ts';
 import type { Actor, PlayerState, World } from '../world/types.ts';
-import { ECHO_POLICY, echoInput, echoNetFits } from './echo-contract.ts';
+import { ECHO_POLICY, echoInput, echoNetFits, type EchoOption } from './echo-contract.ts';
 import { SHADE_RL } from './shade-contract.ts';
 import { orderFor, shadeFoes } from './shade-mind.ts';
 import { shadeLogits, type ShadeNet } from './shade-net.ts';
@@ -18,6 +18,7 @@ const DECISION = {
   seconds: SHADE_RL.tick * SHADE_RL.decideTicks,
   halfCircle: 180,
   margin: 0.3,
+  protection: 0.8,
 } as const;
 
 interface Choice {
@@ -47,6 +48,13 @@ function extras(style: Technique, point: Vec2, target: Actor, foes: readonly Act
     if (other !== target && distance(point, other.pos) <= style.reach + other.radius + DECISION.margin && Math.abs(angleBetween(facing, bearing(point, other.pos))) <= angle) count += 1;
   }
   return Math.min(ECHO_POLICY.neighbours, count);
+}
+
+function protectInstinct(member: number, learned: number, option: Omit<EchoOption, 'attack'>): number {
+  if (learned >= 0) return learned;
+  const instinct = member === 0 ? option.heroThreat : member === 1 ? 1 - option.life
+    : member === 2 ? Number(option.casting) : option.flank / (1 + option.claimed);
+  return learned * (1 - DECISION.protection * clamp(instinct, 0, 1));
 }
 
 function choose(net: ShadeNet, world: World, fighter: MinionState, owner: PlayerState, style: Technique): Choice | null {
@@ -85,8 +93,9 @@ function choose(net: ShadeNet, world: World, fighter: MinionState, owner: Player
         claimed, space: space / ECHO_POLICY.separation,
         heroDistance: distance(owner.pos, point), held: fighter.targetId === target.id,
       };
-      const adjustment = memory === undefined || kind === undefined ? 0
+      const learned = memory === undefined || kind === undefined ? 0
         : personalScore(memory, kind, tactics(heroGap, option.heroDistance, gap, style.reach, option.flank, target.id === focus));
+      const adjustment = protectInstinct(fighter.member, learned, option);
       for (const attack of canStrike ? [true, false] : [false]) {
         const base = shadeLogits(net, echoInput({ ...option, attack }))[fighter.member];
         if (base === undefined) continue;

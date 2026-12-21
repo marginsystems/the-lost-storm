@@ -24,7 +24,7 @@
       "lines": [
         "Swap weapons during a fight and each Echo reconsiders where to stand and when to strike.",
         "A clear shot, a cluster of enemies or room to back away can change their next move.",
-        "As you fight together, each Echo remembers which tactics worked with your character, even after you log out.",
+        "Each Echo learns which tactics work well together, like staying close to you while focusing your target, and remembers them after you log out.",
         "Lessons carry more weight as you fight together. Ash, Pip, Vesper and Rook keep their own instincts.",
         "Echoes take paths around obstacles, walk or run at a natural pace and plant their feet on uneven ground.",
         "Open an Echo’s gear and expand Fighting style to see how its choices have changed with the weapon it carries."
@@ -32,6 +32,7 @@
     }
   ],
   "tech": [
-    "One trained combat model scores movement and attack options separately for each of the four Echoes."
+    "One trained combat model scores movement and attack options separately for each of the four Echoes.",
+    "Each Echo trains its own neural network on shared fights and saves its weights with your character."
   ]
 }
