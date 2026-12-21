@@ -67,15 +67,21 @@ async function blobUrl(canvas: ArtCanvas): Promise<string | null> {
   return blob === null ? null : URL.createObjectURL(blob);
 }
 
-export async function bakeArt(source: string): Promise<BakedArt | null> {
+async function drawnArt(source: string): Promise<ArtCanvas | null> {
   const image: HTMLImageElement = new Image();
   image.src = source;
+  const canvas: ArtCanvas | null = artCanvas();
+  if (canvas === null) return null;
+  await image.decode();
+  canvas.pen.drawImage(image, 0, 0, ART_BAKE.size, ART_BAKE.size);
+  return canvas;
+}
+
+export async function bakeArt(source: string): Promise<BakedArt | null> {
   try {
-    const canvas: ArtCanvas | null = artCanvas();
+    const canvas: ArtCanvas | null = await drawnArt(source);
     if (canvas === null) return null;
     const { pen } = canvas;
-    await image.decode();
-    pen.drawImage(image, 0, 0, ART_BAKE.size, ART_BAKE.size);
     const colour: string | null = await blobUrl(canvas);
     const pixels: ImageData = pen.getImageData(0, 0, ART_BAKE.size, ART_BAKE.size);
     greyPixels(pixels.data);
@@ -83,6 +89,20 @@ export async function bakeArt(source: string): Promise<BakedArt | null> {
     const grey: string | null = await blobUrl(canvas);
     if (colour === null || grey === null) return null;
     return { colour, grey };
+  } catch {
+    return null;
+  }
+}
+
+export async function bakePicture(source: string): Promise<string | null> {
+  try {
+    const canvas: ArtCanvas | null = await drawnArt(source);
+    const url: string | null = canvas === null ? null : await blobUrl(canvas);
+    if (url === null) return null;
+    const loaded: HTMLImageElement = new Image();
+    loaded.src = url;
+    await loaded.decode();
+    return url;
   } catch {
     return null;
   }
