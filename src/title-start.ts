@@ -2,8 +2,12 @@ import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { SaveData } from '../sim/save.ts';
 import type { Command, World } from '../sim/world/types.ts';
 import { afterBreak } from './ad-break.ts';
+import type { Timers } from './backend/backend.ts';
 import { warnInConsole } from './backend/console-log.ts';
 import { readServerUrl } from './backend/server-url.ts';
+import type { FrameSource } from './bounded-wait.ts';
+import { BOUNDED_WAIT, nextFrameWithin } from './bounded-wait.ts';
+import { createBrowserFrames, createBrowserTimers } from './browser-timers.ts';
 import { createCharacterSwitch } from './character-switch.ts';
 import { element } from './dom-element.ts';
 import type { GameAudio } from './game-audio.ts';
@@ -11,6 +15,7 @@ import type { GameServices } from './game-services.ts';
 import { reloadPage } from './gpu-release.ts';
 import { createHintStore } from './hints-store.ts';
 import type { Hud } from './hud/hud-api.ts';
+import type { FrameTicks } from './hud/paint-rehearsal.ts';
 import type { PauseMenu } from './hud/pause-menu.ts';
 import { startKeepPrompt } from './keep/keep-start.ts';
 import { fadePageOut } from './landing/leave.ts';
@@ -198,6 +203,15 @@ function lobbyView(parts: TitleParts): SheetView {
   };
 }
 
+function browserTicks(): FrameTicks {
+  const frames: FrameSource = createBrowserFrames();
+  const timers: Timers = createBrowserTimers();
+  return {
+    next: (): Promise<void> => nextFrameWithin(frames, timers, BOUNDED_WAIT.frameMs),
+    now: (): number => performance.now(),
+  };
+}
+
 function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () => Promise<void>): LobbyFlow {
   const { boot, services, selection, session, saves, stage, world, pauseMenu } = parts;
   const { pick } = selection;
@@ -224,6 +238,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
     enterColour: (): string => (firstWake(world) ? WAKE_VEIL : world.zone.ambience.background),
     begin: (): void => beginPlay(parts),
     ready: (): Promise<void> => Promise.all([parts.ready(), switcher.ready()]).then((): void => undefined),
+    rehearse: (): Promise<void> => parts.hud.rehearsePaint(browserTicks()),
     startOver: (): void => void startOver(),
     characters: {
       serverUrl: parts.serverUrl,

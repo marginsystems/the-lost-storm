@@ -32,6 +32,7 @@ export const HEALTH_BARS = {
   pieceGlow: 'rgba(232, 196, 106, 0.6)',
   glowBlur: 5,
   ends: 0.24,
+  sampleFill: 0.6,
 } as const;
 
 export interface BarTone {
@@ -117,6 +118,8 @@ interface BarState {
   name: number;
 }
 
+type BarSize = Pick<BarState, 'width' | 'height' | 'fill' | 'trail'>;
+
 interface BarDraw {
   readonly id: number;
   readonly state: BarState;
@@ -173,6 +176,21 @@ function layer(target: CanvasRenderingContext2D, stops: readonly FadeStop[], lef
   for (const stop of stops) shade.addColorStop(stop.at, stop.color);
   target.fillStyle = shade;
   target.fillRect(left, top, span, barHeight);
+}
+
+function drawBar(target: CanvasRenderingContext2D, look: BarLook, left: number, top: number, size: BarSize): void {
+  layer(target, look.stops.back, left, top, size.width, size.width, size.height);
+  layer(target, look.stops.trail, left, top, size.width, size.width * size.trail, size.height);
+  target.shadowColor = look.glow;
+  target.shadowBlur = HEALTH_BARS.glowBlur;
+  layer(target, look.stops.fill, left, top, size.width, size.width * size.fill, size.height);
+  target.shadowBlur = 0;
+}
+
+export function drawSampleBar(target: CanvasRenderingContext2D, name: string, left: number, top: number): void {
+  const look: BarLook = lookOf('boss');
+  drawBar(target, look, left, top, { width: look.width, height: look.height, fill: HEALTH_BARS.sampleFill, trail: 1 });
+  drawName(target, { name, color: NAME_PLATES.bossColor, major: true }, left + look.width / 2, top - NAME_PLATES.gap);
 }
 
 export function canvasVisibility(drawn: boolean): string {
@@ -258,12 +276,7 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
         const { state, look, left, top } = draw;
         drawn = true;
         context.globalAlpha = state.alpha;
-        layer(context, look.stops.back, left, top, state.width, state.width, state.height);
-        layer(context, look.stops.trail, left, top, state.width, state.width * state.trail, state.height);
-        context.shadowColor = look.glow;
-        context.shadowBlur = HEALTH_BARS.glowBlur;
-        layer(context, look.stops.fill, left, top, state.width, state.width * state.fill, state.height);
-        context.shadowBlur = 0;
+        drawBar(context, look, left, top, state);
         state.name = approach(state.name, clear.has(draw.id) ? 1 : 0, dt, NAME_PLATES.fadeRate);
         if (draw.plate === null || state.name < HEALTH_BARS.gone) continue;
         context.globalAlpha = state.alpha * state.name;

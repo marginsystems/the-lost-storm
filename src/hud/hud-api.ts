@@ -13,6 +13,7 @@ import type { VoicePlayer } from '../voice.ts';
 import type { FrameView } from './frame-meter.ts';
 import type { OverlayManager } from './overlays.ts';
 import type { SocialPanel, SocialPanelDeps } from '../social/social-panel.ts';
+import type { FrameTicks } from './paint-rehearsal.ts';
 
 export type HudPanel = 'inventory' | 'character' | 'tree' | 'map';
 
@@ -43,6 +44,7 @@ export interface Hud {
   rereadCharacter(): void;
   warm(): void;
   rehearse(): void;
+  rehearsePaint(ticks: FrameTicks): Promise<void>;
   coversScene(): boolean;
   handleEvents(events: readonly WorldEvent[]): void;
   isPointerOverUi(): boolean;

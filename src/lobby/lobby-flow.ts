@@ -8,6 +8,7 @@ import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { CharacterLibrary } from '../render/character-loader.ts';
 import type { FramePacer } from '../render/paced-work.ts';
 import { WARM_UP } from '../render/warm-up.ts';
+import { warnInConsole } from '../backend/console-log.ts';
 import type { Veil } from '../transition.ts';
 import { createVeil, VEIL } from '../veil.ts';
 import { BOUNDED_WAIT, framesWithin, within } from '../bounded-wait.ts';
@@ -67,6 +68,7 @@ export interface LobbyFlowParts {
   readonly view: () => SheetView;
   readonly begin: () => void;
   readonly ready: () => Promise<void>;
+  readonly rehearse: () => Promise<void>;
   readonly enterColour: () => string | null;
   readonly startOver: () => void;
   readonly chooseHero: (id: string) => void;
@@ -185,13 +187,14 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     }).catch((): void => undefined);
   };
 
-  const swap = async (into: boolean, middle: () => void, colour: string | null, hold: () => Promise<void> = (): Promise<void> => Promise.resolve(), covered: boolean = false): Promise<void> => {
+  const swap = async (into: boolean, middle: () => void, colour: string | null, hold: () => Promise<void> = (): Promise<void> => Promise.resolve(), covered: boolean = false, rehearse: () => Promise<void> = (): Promise<void> => Promise.resolve()): Promise<void> => {
     if (busy) return;
     busy = true;
     holdControls(true);
     if (!into) screen.hide();
     if (!covered) await veil.cover(colour);
     await within(hold(), createBrowserTimers(), WARM_UP.compileWaitMs);
+    await rehearse().catch((error: unknown): void => warnInConsole(`Drawing the interface ahead failed: ${String(error)}`));
     middle();
     if (!into) active = false;
     document.body.toggleAttribute(`data-${LOBBY_FLOW.bodyMark}`, into);
@@ -365,7 +368,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
         previewing = false;
         parts.previewHero(null);
       }
-      void swap(false, parts.begin, parts.enterColour(), parts.ready);
+      void swap(false, parts.begin, parts.enterColour(), parts.ready, false, parts.rehearse);
     },
     startOver: (): void => {
       holdControls(true);
@@ -469,6 +472,8 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
         },
         parts.enterColour(),
         parts.ready,
+        false,
+        parts.rehearse,
       );
     },
     straight,

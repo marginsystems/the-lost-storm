@@ -72,6 +72,8 @@ import { createDescentStatus } from './descent-status.ts';
 import { createSaleOffer } from './sale-offer.ts';
 import { createTipRehearsal, createTipStage, rehearsalItems } from './tip-rehearsal.ts';
 import type { TipRehearsal, TipStage } from './tip-rehearsal.ts';
+import { createPaintRehearsal, createPaintStage } from './paint-rehearsal.ts';
+import type { FrameTicks, PaintRehearsal } from './paint-rehearsal.ts';
 import { createTooltip } from './tooltip.ts';
 import type { Tooltip } from './tooltip.ts';
 import { sceneCovered } from './scene-cover.ts';
@@ -142,10 +144,12 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
 
   const tooltip: Tooltip = createTooltip(root);
   const tipStage: TipStage = createTipStage(root);
+  const sampleTip = (item: ItemInstance): HTMLElement => groundTip({ ...api, itemImage: (): null => null, unverified: (): boolean => false }, item);
   const rehearsal: TipRehearsal = createTipRehearsal(api.world.content.rarities.length, (at: number): void => {
     const item: ItemInstance | undefined = rehearsalItems(api.world.content, api.world.player.level)[at];
-    if (item !== undefined) tipStage.lay(at, groundTip({ ...api, itemImage: (): null => null, unverified: (): boolean => false }, item));
+    if (item !== undefined) tipStage.lay(at, sampleTip(item));
   });
+  const painted: PaintRehearsal = createPaintRehearsal(createPaintStage(root, (): readonly HTMLElement[] => rehearsalItems(api.world.content, api.world.player.level).map(sampleTip)));
   const context: HudContext = { api, tooltip, sale: createSaleOffer() };
   const cluster: HudCluster | null = api.touch ? null : createHudCluster();
   if (api.touch) createPhonePlate(root);
@@ -354,6 +358,10 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     },
     rehearse(): void {
       rehearsal.step(api.world.zone);
+      painted.step();
+    },
+    rehearsePaint(ticks: FrameTicks): Promise<void> {
+      return painted.run(ticks);
     },
     coversScene(): boolean {
       return sceneCovered(overlays.state());
@@ -362,6 +370,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       fps.readInput(source);
     },
     update(dt: number, view: FrameView): void {
+      if (view === 'shown') painted.clear();
       const world = api.world;
       playerTrade?.update(Date.now());
       party?.update(Date.now());
