@@ -6,6 +6,8 @@ import type { NavEntry, PageBody } from './layout.ts';
 import { frame } from './layout.ts';
 import type { BuildNotes } from './pages/build-page.ts';
 import { buildHref, buildPage, staleNotice } from './pages/build-page.ts';
+import type { AnswerPage } from './pages/answers.ts';
+import { ANSWER_PAGES } from './pages/answers.ts';
 import { BUILD_NOTES } from './pages/build-notes.ts';
 import { buildsPage } from './pages/builds.ts';
 import { combatPage } from './pages/combat.ts';
@@ -14,7 +16,8 @@ import { itemsPage } from './pages/items.ts';
 import { skillsPage } from './pages/skills.ts';
 import { startPage } from './pages/start.ts';
 import { treePage } from './pages/tree.ts';
-import type { Crumb } from '../site/head.ts';
+import { faqPage } from '../site/answers.ts';
+import type { Crumb, JsonObject } from '../site/head.ts';
 import { article, breadcrumbList, ldScript, shareTags, SITE } from '../site/head.ts';
 
 export interface GuidePage {
@@ -39,6 +42,10 @@ function buildEntry(notes: BuildNotes): GuidePage {
   };
 }
 
+function answerEntry(page: AnswerPage): GuidePage {
+  return { key: page.key, href: page.href, label: page.label, measured: false, render: page.render };
+}
+
 export const GUIDE_PAGES: readonly GuidePage[] = [
   { key: 'home', href: '/guide/', label: 'Guide', render: homePage, measured: false },
   { key: 'start', href: '/guide/start/', label: 'Getting started', render: startPage, measured: false },
@@ -48,9 +55,18 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
   { key: 'items', href: '/guide/items/', label: 'Items', render: itemsPage, measured: false },
   { key: 'builds', href: '/guide/builds/', label: 'Builds', render: buildsPage, measured: true },
   ...BUILD_NOTES.map(buildEntry),
+  ...ANSWER_PAGES.map(answerEntry),
 ];
 
-export const MAIN_NAV: readonly NavEntry[] = GUIDE_PAGES.filter((page: GuidePage): boolean => !page.key.startsWith('builds/')).map((page: GuidePage): NavEntry => ({ href: page.href, label: page.label }));
+function isBuild(page: GuidePage): boolean {
+  return page.key.startsWith('builds/');
+}
+
+function isAnswer(page: GuidePage): boolean {
+  return ANSWER_PAGES.some((entry: AnswerPage): boolean => entry.key === page.key);
+}
+
+export const MAIN_NAV: readonly NavEntry[] = GUIDE_PAGES.filter((page: GuidePage): boolean => !isBuild(page) && !isAnswer(page)).map((page: GuidePage): NavEntry => ({ href: page.href, label: page.label }));
 
 export function guidePage(key: string): GuidePage {
   const found: GuidePage | undefined = GUIDE_PAGES.find((page: GuidePage): boolean => page.key === key);
@@ -67,13 +83,12 @@ export function guideInputs(root: string): Record<string, string> {
 }
 
 function nextOf(page: GuidePage): NavEntry | null {
-  const index: number = GUIDE_PAGES.indexOf(page);
-  const next: GuidePage | undefined = GUIDE_PAGES[index + 1];
-  return next === undefined ? null : { href: next.href, label: next.label };
+  const next: GuidePage | undefined = isAnswer(page) ? guidePage('start') : GUIDE_PAGES[GUIDE_PAGES.indexOf(page) + 1];
+  return next === undefined || isAnswer(next) ? null : { href: next.href, label: next.label };
 }
 
 function current(page: GuidePage): string {
-  return page.key.startsWith('builds/') ? '/guide/builds/' : page.href;
+  return isBuild(page) ? '/guide/builds/' : page.href;
 }
 
 export function renderGuideBody(data: GuideData, page: GuidePage): PageBody & { readonly html: string } {
@@ -112,7 +127,7 @@ export function shellHtml(key: string): string {
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="stylesheet" href="/src/guide/guide.css" />
-    <link rel="stylesheet" href="/src/guide/guide-parts.css" />
+    <link rel="stylesheet" href="/src/guide/guide-parts.css" />${isAnswer(guidePage(key)) ? '\n    <link rel="stylesheet" href="/src/guide/answers.css" />' : ''}
   </head>
   <body>
     <div id="guide" data-page="${key}"></div>
@@ -120,10 +135,6 @@ export function shellHtml(key: string): string {
   </body>
 </html>
 `;
-}
-
-function isBuild(page: GuidePage): boolean {
-  return page.key.startsWith('builds/');
 }
 
 export function guideCrumbs(page: GuidePage): readonly Crumb[] {
@@ -146,12 +157,13 @@ export function fillShell(html: string, data: GuideData = guideData()): string {
   const page: GuidePage = guidePage(key);
   const rendered = renderGuideBody(data, page);
   const title: string = guideTitle(page, rendered.title);
+  const answers: readonly JsonObject[] = rendered.answers === undefined ? [] : [faqPage(rendered.answers, SITE.origin + page.href)];
   const head: readonly string[] = [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(rendered.description)}" />`,
     `<link rel="canonical" href="${esc(SITE.origin + page.href)}" />`,
     ...shareTags({ path: page.href, title, description: rendered.description, kind: 'article' }),
-    ldScript([breadcrumbList(guideCrumbs(page)), article({ path: page.href, headline: title, description: rendered.description })]),
+    ldScript([breadcrumbList(guideCrumbs(page)), article({ path: page.href, headline: title, description: rendered.description }), ...answers]),
   ];
   return html.replace(TITLE, head.join('\n    ')).replace(MARK, rendered.html);
 }

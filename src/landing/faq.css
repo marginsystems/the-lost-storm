@@ -118,6 +118,14 @@
   line-height: 1.6;
 }
 
+.faq-body .faq-more {
+  margin-top: 6px;
+}
+
+.faq-more a {
+  color: var(--site-accent-hi);
+}
+
 @media (max-width: 960px) {
   .faq-shell {
     grid-template-columns: minmax(0, 1fr);

@@ -1,3 +1,4 @@
+import type { Question } from '../site/answers.ts';
 import { esc } from './html.ts';
 
 export interface NavEntry {
@@ -12,6 +13,7 @@ export interface PageBody {
   readonly description: string;
   readonly body: string;
   readonly hero?: string;
+  readonly answers?: readonly Question[];
 }
 
 export interface PageFrame {

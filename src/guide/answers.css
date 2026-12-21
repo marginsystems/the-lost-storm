@@ -1,0 +1,36 @@
+.answer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 56px;
+  max-width: 80rem;
+}
+
+.answer .guide-cta {
+  min-height: 32px;
+}
+
+.answer #questions {
+  grid-column: 1 / -1;
+  box-shadow: 0 -1px 0 var(--line);
+}
+
+.answer-questions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 56px;
+}
+
+.answer-questions h3 {
+  margin-top: 8px;
+}
+
+@media (max-width: 960px) {
+  .answer,
+  .answer-questions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .answer > div + div {
+    box-shadow: 0 -1px 0 var(--line);
+  }
+}

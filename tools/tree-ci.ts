@@ -71,7 +71,10 @@ async function run(url: string): Promise<void> {
   }
 }
 
-const server: ViteDevServer = await createServer({ server: { host: '127.0.0.1', port: 5288, strictPort: true } });
+const server: ViteDevServer = await createServer({
+  server: { host: '127.0.0.1', port: 5288, strictPort: true },
+  optimizeDeps: { noDiscovery: true },
+});
 try {
   await server.listen();
   const url: string | undefined = server.resolvedUrls?.local[0];

@@ -2,6 +2,8 @@ import type { GuideData } from '../data.ts';
 import { playerSkills } from '../data.ts';
 import { esc, link, para, section } from '../html.ts';
 import type { PageBody } from '../layout.ts';
+import type { AnswerPage } from './answers.ts';
+import { ANSWER_PAGES } from './answers.ts';
 import { BUILD_NOTES } from './build-notes.ts';
 import { buildCards } from './builds.ts';
 
@@ -79,6 +81,7 @@ export function homePage(data: GuideData): PageBody {
     body: [
       section('contents', 'In this guide', `<ul class="cards cards-wide">${GUIDE_TOPICS.map(topicCard).join('')}</ul>`),
       section('builds', 'Builds', [para(`Not sure where to put your points? Pick the build that sounds like you and follow its route. ${link('/guide/builds/', 'Compare all five')}.`), buildCards(data, BUILD_NOTES)].join('\n')),
+      section('new-here', 'New to the game?', `<ul class="cards cards-wide">${ANSWER_PAGES.map((page: AnswerPage): string => topicCard({ href: page.href, name: page.label, line: page.line })).join('')}</ul>`),
       section('alpha', 'About this guide', para('The Lost Storm is in beta, and it changes often. This guide only describes what is in the game today. Every number, name, cost and route in it is read from the game when the site is built, so when the game changes, the guide changes with it.')),
     ].join('\n'),
   };
