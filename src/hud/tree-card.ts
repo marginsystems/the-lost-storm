@@ -17,6 +17,7 @@ export const CLOSED_CARD: CardState = { open: false, hovered: null, pinned: null
 const OPEN_CARD: CardState = { ...CLOSED_CARD, open: true };
 
 function point(state: CardState, node: string | null): CardState {
+  if (state.hovered === node && (node !== null || state.pinned === null)) return state;
   if (node === null) return { ...state, hovered: null, pinned: null };
   return { ...state, hovered: node, pinned: node === state.pinned ? state.pinned : null };
 }

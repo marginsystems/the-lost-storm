@@ -24,6 +24,22 @@ const toggle = (button: HTMLButtonElement): ((index: number) => void) => (index:
   if (index === 0) button.click();
 };
 
+function checkHover(viewport: HTMLElement, board: HTMLElement, box: DOMRect): void {
+  const target: HTMLElement | undefined = Array.from(board.querySelectorAll<HTMLElement>('.tree-socket.locked')).find((button: HTMLElement): boolean => {
+    const rect: DOMRect = button.getBoundingClientRect();
+    return rect.left > box.left && rect.right < box.right && rect.top > box.top && rect.bottom < box.bottom;
+  });
+  if (target === undefined) throw new Error('No visible locked skill for the hover check');
+  const rect: DOMRect = target.getBoundingClientRect();
+  const clientX: number = rect.left + rect.width / 2;
+  const clientY: number = rect.top + rect.height / 2;
+  viewport.dispatchEvent(new WheelEvent('wheel', { deltaY: 0, clientX, clientY, cancelable: true }));
+  viewport.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX, clientY }));
+  if (!target.classList.contains('route') || !viewport.classList.contains('routing')) throw new Error('The route waited for the tooltip after wheel input');
+  viewport.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+  if (viewport.classList.contains('routing')) throw new Error('The route survived pointer exit');
+}
+
 export async function benchTree(): Promise<readonly TreeTiming[]> {
   if (new URLSearchParams(location.search).get('mute') !== '1') throw new Error('Launch the dev page with ?mute=1');
   const open: HTMLButtonElement | null = document.querySelector('.hud-menu-btn[data-hud-part="chart"]');
@@ -51,6 +67,7 @@ export async function benchTree(): Promise<readonly TreeTiming[]> {
   if (document.querySelector('.tree-panel.open') !== null) throw new Error('Tree did not close');
   await sample('reopen', 72, toggle(open));
   const box: DOMRect = viewport.getBoundingClientRect();
+  checkHover(viewport, board, box);
   const origin: string = board.style.transform;
   const modes: Set<boolean> = new Set<boolean>();
   await sample('wheel', 240, (index: number): void => {

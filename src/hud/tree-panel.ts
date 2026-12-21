@@ -112,25 +112,29 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const specialtyNames: readonly SpecialtyName[] = createSpecialtyNames(content, viewport, place);
   const names: NameView[] = [...pathLabels(content).map((entry: PathLabel): NameView => createNameView(viewport, entry.path.name, entry.path.tint, place(entry.at), pathFamily(content, entry.path.id))), ...specialtyNames.map((entry: SpecialtyName): NameView => entry.view)];
   const prompt: HTMLDivElement = el('div', 'chart-prompt', viewport);
-  let shownRoute: string | null = null;
-  const showRoute = (target: string | null): void => {
-    if (target === null && shownRoute === null) return;
+  let shownRoute: string | null | undefined = null;
+  let highlighted: ReadonlySet<string> = new Set<string>();
+  const showRoute = (target: string | null): number => {
+    if (target === shownRoute) return highlighted.size;
     shownRoute = target;
     const route: ReadonlySet<string> = new Set<string>(target === null ? [] : chartRoute(content, player().allocated, target));
     const taken: readonly string[] = player().allocated;
     viewport.classList.toggle('routing', route.size > 0);
-    for (const view of views) view.button.classList.toggle('route', route.has(view.def.id));
+    for (const id of highlighted) if (!route.has(id)) viewOf.get(id)?.button.classList.remove('route');
+    for (const id of route) if (!highlighted.has(id)) viewOf.get(id)?.button.classList.add('route');
+    highlighted = route;
     treeFar.route(route);
     for (const link of links) {
       const onRoute: boolean = (route.has(link.from) || taken.includes(link.from)) && (route.has(link.to) || taken.includes(link.to)) && (route.has(link.from) || route.has(link.to));
       link.track.classList.toggle('route', onRoute);
     }
+    return route.size;
   };
   const card: ChartCard = createChartCard(
     viewport,
     context,
     (id: string): NodeView | null => viewOf.get(id) ?? null,
-    (id: string | null): void => showRoute(id),
+    (id: string | null): number => showRoute(camera.resting() && !viewport.classList.contains('dragging') ? id : null),
     (): void => placeCard(),
   );
 
@@ -143,7 +147,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   let raster: HeldRaster = FRESH_RASTER;
   let warmed: boolean = false;
   let pointerAt: ScreenPoint | null = null;
-  let wasMoving: boolean = false;
+  let needsRehit: boolean = false;
   let pendingView: boolean = false;
   let remeasure: boolean = true;
   const camera: TreeCamera = createTreeCamera(
@@ -152,7 +156,11 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     {
       grab: (): void => card.send({ type: 'clear' }),
       inside: (under: Node | null): boolean => card.element.contains(under),
-      moved: (): void => card.moved(),
+      moved: (): void => {
+        needsRehit = true;
+        showRoute(null);
+        card.moved();
+      },
       render: (): void => { pendingView = true; },
     },
   );
@@ -261,7 +269,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   };
   viewport.addEventListener('pointermove', (event: PointerEvent): void => {
     pointerAt = event.pointerType === 'touch' ? null : camera.local(event);
-    if (pointerAt === null || viewport.classList.contains('dragging') || card.moving(performance.now())) return;
+    if (pointerAt === null || viewport.classList.contains('dragging') || !camera.resting()) return;
     const at: ScreenPoint = toMap(camera.view(), camera.frame(), pointerAt);
     card.send({ type: 'point', node: hitAt(at) });
   });
@@ -354,6 +362,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     const group: string | null = heldGroup(content, you.equipped);
     const state: string = treeStateKey(you.allocated, you.skillPoints, group);
     if (lastState === state) return;
+    if (shownRoute !== null) shownRoute = undefined;
     const trunk: readonly string[] = holdingTrunk(content, you.allocated);
     accessible = [];
     const closed: Set<string> = new Set<string>();
@@ -425,8 +434,11 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       const clock: number = performance.now();
       if (!resting) card.touch(clock);
       const moving: boolean = card.moving(clock);
-      if (wasMoving && !moving) rehit();
-      wasMoving = moving;
+      if (!resting || resized) needsRehit = true;
+      if (needsRehit && resting && !viewport.classList.contains('dragging')) {
+        needsRehit = false;
+        rehit();
+      }
       card.tick();
       if (resting) {
         const redrawn: boolean = !treeFar.isFar() && redraw(!moving);
