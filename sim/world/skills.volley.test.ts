@@ -45,3 +45,18 @@ void test('the ranged basic forms hit at least as hard as the opening swing and 
   const echo = shapeSkill('storm_bolt_echo').damage.weaponPercent;
   assert.ok(echo < single && single < 2 * echo);
 });
+
+void test('Fanned Quarrel sends all five bolts forward inside a seventy degree cone', (): void => {
+  const fan = shapeSkill('quarrel_fan');
+  const single = shapeSkill('quarrel');
+  assert.ok(fan.damage.weaponPercent < single.damage.weaponPercent);
+  assert.ok(fan.damage.weaponPercent >= single.damage.weaponPercent * 0.9);
+  const world = shapeArena(['quarrel_fan']);
+  const events = run(world, 0.3, [{ type: 'skill', slot: 0, aim: offset(8, 0), targetId: null }]);
+  const angles = events.flatMap((event): number[] => {
+    if (event.type !== 'projectile_spawn') return [];
+    const { x, z } = event.projectile.direction;
+    return [Math.round(Math.atan2(z, x) * 360 / Math.PI) / 2];
+  });
+  assert.deepEqual(angles.toSorted((a: number, b: number): number => a - b), [-35, -17.5, 0, 17.5, 35]);
+});

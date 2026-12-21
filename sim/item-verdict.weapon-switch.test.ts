@@ -35,6 +35,20 @@ const threat: Threat = threatNear(content, ['ledger_hall_3'], zoneOf(content, 'l
 
 void test('the owner case: the Honed Warden\'s Arbalest over a Turning Tide broadsword says the blade places and skills are what it costs', (): void => {
   const verdict: Verdict = must(itemVerdict(content, swordsman(TURNING_TIDE), threat, arbalest), 'verdict');
+  assert.ok(verdictParts(verdict).includes('+12% attack speed'));
+  assert.equal(verdict.scored, 'better');
+  assert.equal(verdict.kind, 'better');
+  assert.ok(verdict.damage > VERDICT.clear);
+  assert.ok(verdict.toughness < -VERDICT.clear);
+  assert.ok(must(verdict.switched, 'switch').places > 0);
+  assert.match(verdictNote(verdict) ?? '', /Millwheel becomes Fanned Quarrel/);
+});
+
+void test('the original weaker volley warns when a fresh-tree upgrade loses Turning Tide damage', (): void => {
+  const skills = new Map(content.skills);
+  const fan = must(skills.get('quarrel_fan'), 'fan');
+  skills.set(fan.id, { ...fan, damage: { ...fan.damage, weaponPercent: 0.7 } });
+  const verdict = must(itemVerdict({ ...content, skills }, swordsman(TURNING_TIDE), threat, arbalest), 'verdict');
   assert.equal(verdict.scored, 'worse');
   assert.equal(verdict.kind, 'switch');
   assert.ok(verdict.damage < -VERDICT.clear);
@@ -45,7 +59,6 @@ void test('the owner case: the Honed Warden\'s Arbalest over a Turning Tide broa
   assert.ok(switched.places > 0);
   assert.deepEqual(switched.becomes, [{ from: 'Millwheel', to: 'Fanned Quarrel' }]);
   assert.ok(switched.fresh > VERDICT.clear);
-  assert.ok(verdictParts(verdict).includes('+12% attack speed'));
   assert.equal(verdictNote(verdict), `With a crossbow ${switched.places} Turning Tide places stop adding damage and Millwheel becomes Fanned Quarrel · +${Math.round(switched.fresh * 100)}% damage on an unspent tree`);
 });
 

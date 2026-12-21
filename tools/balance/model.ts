@@ -1,10 +1,13 @@
 import { writeFileSync } from 'node:fs';
 import { loadContent } from '../../sim/content/content.ts';
 import { must } from '../../test/support.ts';
+import { resolveSkill } from '../../sim/stats.ts';
 import { shapeArena } from '../../test/shape-support.ts';
 
 const content = loadContent();
-const wheel = must(content.skills.get('cleave_millwheel'), 'Millwheel');
+const wheel = process.argv[3] === 'discount'
+  ? resolveSkill(content, must(content.skills.get('cleave'), 'Cleave'), ['whirling_cleave', 'endless_turn', 'unbroken_rhythm'], [], [], 'blade')
+  : must(content.skills.get('cleave_millwheel'), 'Millwheel');
 const turn = must(wheel.momentum, 'momentum');
 if (wheel.press?.type !== 'channel') throw new Error('missing channel');
 const duration: number = wheel.press.interval;

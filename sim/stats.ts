@@ -270,6 +270,8 @@ function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDe
     spread: sum('spread'),
     forkLength: sum('forkLength'),
   });
+  const manaCost: number = Math.round(skill.manaCost * scaleOf(sum('manaCostPercent')));
+  const refund: number = skill.momentum?.timedRegenLimit !== undefined && manaCost < skill.manaCost ? manaCost / skill.manaCost : 1;
   const damageScale: number = scaleOf(sum('damagePercent')) * heldEchoScale(skill, sum('echo'));
   return {
     ...skill,
@@ -278,13 +280,21 @@ function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDe
     vfx: widerWave(skill.vfx, area),
     damage: { type: skill.damage.type, weaponPercent: skill.damage.weaponPercent * damageScale, flatMin: (skill.damage.flatMin + growth) * damageScale, flatMax: (skill.damage.flatMax + growth) * damageScale },
     cooldown,
-    manaCost: Math.round(skill.manaCost * scaleOf(sum('manaCostPercent'))),
+    manaCost,
     knockback: pulled(skill, sum),
     stagger: skill.stagger * scaleOf(sum('staggerPercent')),
     lifeOnHit: skill.lifeOnHit + sum('lifeOnHit'),
     leech: skill.leech + sum('leech'),
     ...echoOf(skill, sum('echo')),
-    momentum: skill.momentum === null ? null : { ...skill.momentum, cap: Math.max(skill.momentum.perHit, skill.momentum.cap * scaleOf(sum('momentumCapPercent'))), grace: skill.momentum.grace * scaleOf(sum('momentumGracePercent')), steady: skill.momentum.steady * scaleOf(sum('momentumSteadyPercent')), lifePerHit: skill.momentum.lifePerHit + sum('lifePerHit') },
+    momentum: skill.momentum === null ? null : {
+      ...skill.momentum,
+      manaPerHit: skill.momentum.manaPerHit * refund,
+      ...(skill.momentum.manaOnKill === undefined ? {} : { manaOnKill: skill.momentum.manaOnKill * refund }),
+      cap: Math.max(skill.momentum.perHit, skill.momentum.cap * scaleOf(sum('momentumCapPercent'))),
+      grace: skill.momentum.grace * scaleOf(sum('momentumGracePercent')),
+      steady: skill.momentum.steady * scaleOf(sum('momentumSteadyPercent')),
+      lifePerHit: skill.momentum.lifePerHit + sum('lifePerHit'),
+    },
   };
 }
 

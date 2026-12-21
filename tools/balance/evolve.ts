@@ -6,7 +6,7 @@ import { must } from '../../test/support.ts';
 import { founder, offspring } from './search-build.ts';
 import type { Candidate } from './search-build.ts';
 import { fight } from './search-fight.ts';
-import type { Fight } from './search-fight.ts';
+import type { Fight, Policy } from './search-fight.ts';
 
 export interface Settings {
   readonly seed: number;
@@ -15,7 +15,11 @@ export interface Settings {
   readonly width: number;
 }
 
+type Plan = readonly [Policy, Policy];
+
 interface Measurement {
+  readonly plan: Plan;
+  readonly rate: number;
   readonly fights: readonly Fight[];
   readonly score: number;
 }
@@ -30,6 +34,8 @@ interface Entry extends Measurement {
 
 interface Finding extends Measurement {
   readonly id: number;
+  readonly rateRatios: readonly number[];
+  readonly rateLabel: string;
   readonly ratio: number;
   readonly label: string;
   readonly ratios: readonly number[];
@@ -41,6 +47,7 @@ interface Swap {
   readonly id: number;
   readonly removed: string;
   readonly added: string;
+  readonly seeds: readonly number[];
   readonly deltas: readonly number[];
   readonly medianDelta: number;
 }
@@ -50,6 +57,7 @@ export interface Report {
   readonly settings: Settings;
   readonly history: readonly Entry[];
   readonly validation: readonly Finding[];
+  readonly rateMedians: readonly number[];
   readonly medians: readonly number[];
   readonly band: number;
 }
@@ -57,17 +65,26 @@ export interface Report {
 const BAND: number = 0.3;
 const MUTATIONS = ['gear', 'node or skill', 'route and bar', 'gear and tree'] as const;
 
-function measure(content: Content, level: number, candidate: Candidate, seed: number): Measurement {
+const POLICIES: readonly Policy[] = ['rotation', 'primary', 'kite', 'kiteRotation'];
+const SWAP_OFFSETS = [4, 5, 6, 7, 8] as const;
+
+const TRAINING_OFFSETS = [0, 9, 10] as const;
+
+export function measure(content: Content, level: number, candidate: Candidate, seed: number, plan?: Plan): Measurement {
   const fights: Fight[] = [];
-  let score: number = 0;
-  for (const pack of [false, true]) {
-    const bar = fight(content, level, candidate, seed, pack, 'rotation');
-    const primary = fight(content, level, candidate, seed, pack, 'primary');
-    const kite = fight(content, level, candidate, seed, pack, 'kite');
-    fights.push(bar, primary, kite);
-    score += Math.max(bar.score, primary.score, kite.score) / 2;
+  function encounter(pack: boolean, fixed?: Policy): Fight {
+    const policies = fixed === undefined ? POLICIES : [fixed];
+    const offsets = fixed === undefined ? TRAINING_OFFSETS : [0];
+    const trials = policies.map((policy: Policy): Fight => {
+      const runs = offsets.map((offset: number): Fight => fight(content, level, candidate, seed + offset, pack, policy));
+      fights.push(...runs);
+      return must(runs.toSorted((a: Fight, b: Fight): number => a.score - b.score)[Math.floor(runs.length / 2)], 'median trial');
+    });
+    return trials.reduce((best: Fight, trial: Fight): Fight => trial.score > best.score ? trial : best);
   }
-  return { fights, score };
+  const boss = encounter(false, plan?.[0]);
+  const pack = encounter(true, plan?.[1]);
+  return { fights, plan: [boss.policy, pack.policy], score: (boss.score + pack.score) / 2, rate: Math.sqrt(boss.rate * pack.rate) };
 }
 
 function median(scores: readonly number[]): number {
@@ -77,7 +94,7 @@ function median(scores: readonly number[]): number {
 }
 
 export function classify(ratios: readonly number[]): string {
-  if (ratios.length === 0 || !ratios.every(Number.isFinite)) throw new Error('Invalid validation sample');
+  if (ratios.length !== 3 || !ratios.every(Number.isFinite)) throw new Error('Invalid validation sample');
   if (ratios.every((ratio: number): boolean => ratio > 1 + BAND)) return 'strong';
   if (ratios.every((ratio: number): boolean => ratio < 1 - BAND)) return 'weak';
   return 'unconfirmed';
@@ -99,48 +116,56 @@ function changes(before: Candidate, after: Candidate): string[] {
   return result;
 }
 
-function swapsFor(content: Content, settings: Settings, entry: Entry, reference: readonly Measurement[]): Swap[] {
+function swapsFor(content: Content, settings: Settings, entry: Entry): Swap[] {
   const { build, gear } = entry.candidate;
   const spare = barChoices(content, build.route, settings.level).filter((id: string): boolean => !build.skills.includes(id));
+  if (spare.length === 0 || build.skills.length === 0) return [];
+  const seeds = SWAP_OFFSETS.map((offset: number): number => settings.seed + offset);
+  const rotation = (trial: Candidate, seed: number): number => measure(content, settings.level, trial, seed, ['rotation', 'rotation']).score;
+  const reference = seeds.map((seed: number): number => rotation(entry.candidate, seed));
   const swaps: Swap[] = [];
   for (const added of spare) {
     for (const removed of build.skills) {
       const skills = build.skills.map((id: string): string => id === removed ? added : id);
       const variant: Candidate = { gear, build: { ...build, skills } };
-      const deltas = reference.map((base: Measurement, index: number): number =>
-        measure(content, settings.level, variant, settings.seed + index + 1).score - base.score);
-      swaps.push({ id: entry.id, removed, added, deltas, medianDelta: median(deltas) });
+      const deltas = seeds.map((seed: number, index: number): number => rotation(variant, seed) - must(reference[index], 'reference'));
+      swaps.push({ id: entry.id, removed, added, seeds, deltas, medianDelta: median(deltas) });
     }
   }
   return swaps;
 }
 
-function validate(content: Content, settings: Settings, history: readonly Entry[], finalists: readonly Entry[]): Pick<Report, 'validation' | 'medians' | 'swaps'> {
-  const controls = history.filter((entry: Entry): boolean => entry.generation === 0);
-  const entries = [...new Set([...controls, ...finalists])];
-  const parents = finalists.flatMap((entry: Entry): Entry[] => entry.parent === null ? [] : [must(history[entry.parent], 'parent')]);
-  const measured = [...new Set([...entries, ...parents])].map((entry: Entry) => ({
+function validate(content: Content, settings: Settings, history: readonly Entry[]): Pick<Report, 'validation' | 'medians' | 'rateMedians' | 'swaps'> {
+  const measured = history.map((entry: Entry) => ({
+    founder: entry.generation === 0,
     id: entry.id,
-    trials: [1, 2, 3].map((offset: number): Measurement => measure(content, settings.level, entry.candidate, settings.seed + offset)),
+    trials: [1, 2, 3].map((offset: number): Measurement => measure(content, settings.level, entry.candidate, settings.seed + offset, entry.plan)),
   }));
-  const medians = [0, 1, 2].map((index: number): number => median(measured.slice(0, controls.length).map((row): number => must(row.trials[index], 'control').score)));
+  const controls = measured.filter((row): boolean => row.founder);
+  const medians = [0, 1, 2].map((index: number): number => median(controls.map((row): number => must(row.trials[index], 'control').score)));
+  const rateMedians = [0, 1, 2].map((index: number): number => median(controls.map((row): number => must(row.trials[index], 'control').rate)));
   if (medians.some((score: number): boolean => score <= 0)) throw new Error('No positive reference score');
-  const validation = measured.slice(0, entries.length).map(({ id, trials }): Finding => {
+  const validation = measured.map(({ id, trials }): Finding => {
+    const rateRatios = trials.flatMap((trial: Measurement, index: number): number[] => {
+      const reference: number = must(rateMedians[index], 'rate reference');
+      return reference > 0 ? [trial.rate / reference] : [];
+    });
     const ratios = trials.map((trial: Measurement, index: number): number => trial.score / must(medians[index], 'reference'));
     const entry = must(history[id], 'entry');
     const parent = entry.parent === null ? null : must(history[entry.parent], 'parent');
-    const previous = parent === null ? null : must(measured.find((row): boolean => row.id === parent.id), 'parent trials');
+    const previous = parent === null ? null : must(measured[parent.id], 'parent trials');
     const parentDelta = previous === null ? null : median(trials.map((trial: Measurement, index: number): number => trial.score - must(previous.trials[index], 'previous').score));
-    return { id, parentDelta, changes: parent === null ? [] : changes(parent.candidate, entry.candidate), ratios, ratio: median(ratios), label: classify(ratios), score: median(trials.map((trial: Measurement): number => trial.score)), fights: trials.flatMap((trial: Measurement): readonly Fight[] => trial.fights) };
+    const rateLabel: string = rateRatios.length === trials.length ? classify(rateRatios) : 'unavailable';
+    const rate: number = median(trials.map((trial: Measurement): number => trial.rate));
+    return { id, plan: entry.plan, rate, rateRatios, rateLabel, parentDelta, changes: parent === null ? [] : changes(parent.candidate, entry.candidate), ratios, ratio: median(ratios), label: classify(ratios), score: median(trials.map((trial: Measurement): number => trial.score)), fights: trials.flatMap((trial: Measurement): readonly Fight[] => trial.fights) };
   }).toSorted((a: Finding, b: Finding): number => b.ratio - a.ratio);
   const swaps: Swap[] = [];
   for (const row of [validation[0], validation.at(-1)]) {
     if (row === undefined) continue;
     const entry = must(history[row.id], 'extreme');
-    const reference = must(measured.find((trial): boolean => trial.id === row.id), 'reference fights');
-    swaps.push(...swapsFor(content, settings, entry, reference.trials));
+    swaps.push(...swapsFor(content, settings, entry));
   }
-  return { validation, medians, swaps };
+  return { validation, medians, rateMedians, swaps };
 }
 
 export function search(content: Content, settings: Settings): Report {
@@ -169,11 +194,11 @@ export function search(content: Content, settings: Settings): Report {
     for (let i = 0; i < width; i += 1) {
       const parent = must(parents[i % parents.length], 'parent');
       for (let attempt = 0; attempt < 12; attempt += 1) {
-        const kind: number = (generation + i + attempt) % MUTATIONS.length;
+        const kind: number = (generation + i + Math.floor(i / parents.length) + attempt) % MUTATIONS.length;
         const child = offspring(content, rng, level, parent.candidate, kind);
         if (add(child, generation, parent.id, must(MUTATIONS[kind], 'mutation'))) break;
       }
     }
   }
-  return { settings, history, band: BAND, ...validate(content, settings, history, extremes()) };
+  return { settings, history, band: BAND, ...validate(content, settings, history) };
 }

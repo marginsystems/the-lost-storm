@@ -12,7 +12,7 @@ import { stepWorld } from '../../sim/world/step.ts';
 import type { Command, MonsterState, PlayerState } from '../../sim/world/types.ts';
 import type { Candidate } from './search-build.ts';
 
-export type Policy = 'rotation' | 'primary' | 'kite';
+export type Policy = 'rotation' | 'primary' | 'kite' | 'kiteRotation';
 
 export interface Fight {
   readonly policy: Policy;
@@ -23,6 +23,8 @@ export interface Fight {
   readonly remainingLife: number;
   readonly mana: number;
   readonly damage: number;
+  readonly targetLife: number;
+  readonly rate: number;
   readonly casts: readonly string[];
   readonly score: number;
 }
@@ -32,7 +34,7 @@ const TRIAL = { seconds: 8, fps: 30, decide: 4, hold: 36, retreat: 5, cycle: 8, 
 function attack(hero: PlayerState, target: MonsterState, turn: number, policy: Policy): Command[] {
   const commands: Command[] = [];
   for (const slot of hero.held) commands.push({ type: 'hold', slot, down: false });
-  if (policy === 'kite' && turn % TRIAL.cycle === 0) {
+  if ((policy === 'kite' || policy === 'kiteRotation') && turn % TRIAL.cycle === 0) {
     const roll = hero.skills[BUILD.rollSlot];
     if (roll !== undefined && roll !== null && blockedReason(hero, roll) === null) {
       const away = normalize({ x: hero.pos.x - target.pos.x, z: hero.pos.z - target.pos.z }, { x: -1, z: 0 });
@@ -42,7 +44,7 @@ function attack(hero: PlayerState, target: MonsterState, turn: number, policy: P
     }
   }
   for (let step = 0; step < BUILD.rollSlot; step += 1) {
-    const slot: number = policy === 'rotation' ? (turn + step + 1) % BUILD.rollSlot : BUILD.basicSlot;
+    const slot: number = policy === 'rotation' || policy === 'kiteRotation' ? (turn + step + 1) % BUILD.rollSlot : BUILD.basicSlot;
     const skill = hero.skills[slot];
     if (skill === null || skill === undefined || blockedReason(hero, skill) !== null) continue;
     if (skill.press !== null) commands.push({ type: 'hold', slot, down: true });
@@ -50,6 +52,10 @@ function attack(hero: PlayerState, target: MonsterState, turn: number, policy: P
     break;
   }
   return commands;
+}
+
+export function progressRate(fraction: number, clear: boolean, seconds: number): number {
+  return fraction / (clear ? seconds : TRIAL.seconds);
 }
 
 export function fight(content: Content, level: number, candidate: Candidate, seed: number, pack: boolean, policy: Policy): Fight {
@@ -76,22 +82,22 @@ export function fight(content: Content, level: number, candidate: Candidate, see
     const target = foes.filter((enemy: MonsterState): boolean => enemy.alive).toSorted((a: MonsterState, b: MonsterState): number => distance(a.pos, hero.pos) - distance(b.pos, hero.pos))[0];
     if (target === undefined) break;
     let commands: Command[] = [];
-    if (frames % TRIAL.decide === 0) {
-      if (hero.action === null) {
-        commands = attack(hero, target, turn, policy);
-        heldAt = frames;
-      } else if (hero.held.length > 0) {
-        commands = frames - heldAt >= TRIAL.hold
-          ? hero.held.map((slot: number): Command => ({ type: 'hold', slot, down: false }))
-          : [{ type: 'steer', aim: { ...target.pos } }];
-      }
+    if (hero.action === null && hero.intent.type !== 'attack') {
+      commands = attack(hero, target, turn, policy);
+    } else if (hero.action !== null && hero.held.length > 0 && frames % TRIAL.decide === 0) {
+      commands = frames - heldAt >= TRIAL.hold
+        ? hero.held.map((slot: number): Command => ({ type: 'hold', slot, down: false }))
+        : [{ type: 'steer', aim: { ...target.pos } }];
     }
+    let started: boolean = false;
     for (const event of stepWorld(world, commands, 1 / TRIAL.fps)) {
       if (event.type === 'skill_start' && event.actorId === hero.id) {
         casts.push(event.skill.name);
-        turn += 1;
+        started = true;
       }
     }
+    if (started) heldAt = frames;
+    if (started || (hero.intent.type !== 'attack' && commands.some((command: Command): boolean => command.type === 'skill'))) turn += 1;
     frames += 1;
   }
   const clear: boolean = foes.every((enemy: MonsterState): boolean => !enemy.alive);
@@ -99,6 +105,7 @@ export function fight(content: Content, level: number, candidate: Candidate, see
   const seconds: number = frames / TRIAL.fps;
   const remainingLife: number = hero.alive ? hero.life / hero.maxLife : 0;
   const score: number = damage / life + (clear ? 1 - seconds / TRIAL.seconds : 0) + TRIAL.survival * remainingLife;
-  if (![score, hero.mana, damage, remainingLife].every(Number.isFinite)) throw new Error('Invalid combat result for ' + JSON.stringify(candidate));
-  return { policy, monster, seed, clear, seconds, remainingLife, mana: hero.mana, damage, casts, score };
+  const rate: number = progressRate(damage / life, clear, seconds);
+  if (![score, hero.mana, damage, remainingLife, life, rate].every(Number.isFinite)) throw new Error('Invalid combat result for ' + JSON.stringify(candidate));
+  return { policy, monster, seed, clear, seconds, remainingLife, mana: hero.mana, damage, targetLife: life, rate, casts, score };
 }

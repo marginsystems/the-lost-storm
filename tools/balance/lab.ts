@@ -6,9 +6,11 @@ import { affixValue, emptyEquipment, generateItem, itemMods } from '../../sim/it
 import { createRng } from '../../sim/rng.ts';
 import { applyMods, computeStats, expectedHit, resolveSkill } from '../../sim/stats.ts';
 import { emptyArena } from '../../sim/rl/arena.ts';
+import { hostileMonster } from '../../sim/rl/observe.ts';
 import { readyBuild } from '../../sim/rl/build-hero.ts';
 import { DUEL_KIT } from '../../sim/rl/kit.ts';
 import { treeBuildFor } from '../../sim/rl/tree-build.ts';
+import type { Command } from '../../sim/world/types.ts';
 import { stepWorld } from '../../sim/world/step.ts';
 import { place } from '../../test/arena-support.ts';
 import { faceAt } from '../../test/facing-support.ts';
@@ -77,41 +79,63 @@ function catalog(): void {
       if (item.power !== null) record(skill.id, item.id, resolveSkill(content, skill, [], [item.power]));
     }
   }
+  const basic = must(content.skills.get('cleave'), 'basic');
+  const route = ['whirling_cleave', 'endless_turn', 'unbroken_rhythm'];
+  const power = must(must(content.itemBases.get('the_millwheel'), 'wheel').power, 'wheel power');
+  record(basic.id, 'discounted-tree', resolveSkill(content, basic, route, [], [], 'blade'));
+  record(basic.id, 'discounted-item', resolveSkill(content, basic, ['unbroken_rhythm'], [power], [], 'blade'));
   writeFileSync(join(dir, 'skills.csv'), rows.join('\n'));
 }
 
 function fights(): void {
   const rows: string[] = [];
-  let seed: number = 0;
   const monsters = [...content.monsters.keys()];
   const ordinary = must([...content.monsters.values()].find((m): boolean => m.boss === null), 'ordinary monster');
   const cases = [...monsters.map((id: string) => ({ id, mods: new Array<string>() })), ...[...content.monsterMods.keys()].map((mod: string) => ({ id: ordinary.id, mods: [mod] }))];
   for (const { id, mods } of cases) {
-    seed += 1;
-    const level: number = 1 + (seed - 1) % top;
-    const world = emptyArena(content, seed, level);
-    const build = treeBuildFor(content, DUEL_KIT, seed, level);
-    readyBuild(world, build, DUEL_KIT, seed, level);
-    const hero = world.player;
-    const mob = place(world, id, { x: hero.pos.x + 1.4, z: hero.pos.z }, mods);
-    faceAt(hero, mob.pos);
-    let hits: number = 0;
-    let damage: number = 0;
-    let frames: number = 0;
-    while (hero.alive && mob.alive && frames < 6 / SHAPE_DT) {
-      const slot: number = Math.floor(frames / 30) % (1 + build.skills.length);
-      const events = stepWorld(world, frames % 30 === 0 ? [{ type: 'skill', slot, aim: { ...mob.pos }, targetId: mob.id }] : [], SHAPE_DT);
-      frames += 1;
-      for (const event of events) {
-        if (event.type === 'damage' && event.targetId === mob.id) {
-          hits += 1;
-          damage += event.amount;
+    let attackable: boolean = false;
+    let landed: boolean = false;
+    for (const level of [1, Math.ceil(top / 2), top]) {
+      const seed: number = 31415 + level;
+      const world = emptyArena(content, seed, level);
+      const build = treeBuildFor(content, DUEL_KIT, seed, level);
+      readyBuild(world, build, DUEL_KIT, seed, level);
+      const hero = world.player;
+      const mob = place(world, id, { x: hero.pos.x + 1.4, z: hero.pos.z }, mods);
+      const targetable: boolean = hostileMonster(world, mob);
+      if (targetable) attackable = true;
+      faceAt(hero, mob.pos);
+      let hits: number = 0;
+      let damage: number = 0;
+      let frames: number = 0;
+      let turn: number = 0;
+      while (hero.alive && mob.alive && frames < 6 / SHAPE_DT) {
+        const commands: Command[] = [];
+        if (frames % 30 === 0) {
+          for (const slot of hero.held) commands.push({ type: 'hold', slot, down: false });
+          if (hero.action === null) {
+            const slot: number = turn % (1 + build.skills.length);
+            const press = hero.skills[slot]?.press;
+            if (press !== undefined && press !== null) commands.push({ type: 'hold', slot, down: true });
+            commands.push({ type: 'skill', slot, aim: { ...mob.pos }, targetId: mob.id });
+            turn += 1;
+          }
         }
+        const events = stepWorld(world, commands, SHAPE_DT);
+        frames += 1;
+        for (const event of events) {
+          if (event.type === 'damage' && event.targetId === mob.id) {
+            hits += 1;
+            damage += event.amount;
+          }
+        }
+        check([hero.mana, hero.life, hero.maxLife, mob.life, mob.maxLife, damage], id + '/' + seed);
       }
-      check([hero.mana, hero.maxLife, mob.maxLife, damage], id + '/' + seed);
+      stats(hero.stats, id + '/' + seed);
+      rows.push(JSON.stringify({ id, mods, seed, level, build, targetable, hits, damage, frames, life: hero.life, mana: hero.mana, remaining: mob.life }));
+      if (hits > 0 && damage > 0) landed = true;
     }
-    stats(hero.stats, id + '/' + seed);
-    rows.push(JSON.stringify({ id, mods, seed, level, build, hits, damage, frames, life: hero.life, mana: hero.mana, remaining: mob.life }));
+    if (attackable && !landed) issues.push('no damage across levels ' + [id, ...mods].join('/'));
   }
   writeFileSync(join(dir, 'fights.jsonl'), rows.join('\n'));
 }

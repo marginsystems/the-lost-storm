@@ -404,3 +404,16 @@ void test('area widens a projectile as it widens every other shape, and a wave i
   assert.ok(charged.delivery.radius > bolt.delivery.radius);
   assert.equal(charged.vfx, bolt.vfx);
 });
+
+void test('discounted Millwheel turns still drain mana even with a kill and capped regeneration every turn', (): void => {
+  for (const powers of [[], wornPowerDefs('the_millwheel')]) {
+    const wheel = resolveSkill(content, skillOf('cleave'), [...MILLRACE, 'unbroken_rhythm'], powers, [], 'blade');
+    assert.equal(wheel.name, skillOf('cleave_millwheel').name);
+    assert.equal(wheel.manaCost, 3);
+    assert.ok(wheel.press?.type === 'channel');
+    const turn = must(wheel.momentum, 'turn');
+    const returned: number = turn.manaPerHit + must(turn.manaOnKill, 'kill') + must(turn.timedRegenLimit, 'regen') * wheel.press.interval;
+    assert.ok(returned < wheel.manaCost);
+    assert.ok(Math.abs(returned - 2.8) < 1e-8);
+  }
+});
