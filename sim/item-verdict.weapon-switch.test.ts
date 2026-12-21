@@ -61,7 +61,11 @@ void test('the arbalest\'s toughness loss is the broadsword\'s life regeneration
 });
 
 void test('on an unspent tree the arbalest\'s attack speed and crit raise damage against the broadsword\'s life regeneration, and the note still says Cleave changes', (): void => {
-  const verdict: Verdict = must(itemVerdict(content, swordsman([]), threat, { ...arbalest, affixes: [{ affix: 'honed', value: 0.1 }, ...arbalest.affixes.slice(1)] }), 'verdict');
+  const bow: ItemInstance = { ...arbalest, affixes: [{ affix: 'honed', value: 0.1 }, ...arbalest.affixes.slice(1)] };
+  const upgrade: Verdict = must(itemVerdict(content, swordsman([]), threat, bow), 'upgrade');
+  assert.equal(upgrade.kind, 'better');
+  assert.ok(upgrade.toughness < -VERDICT.clear);
+  const verdict: Verdict = must(itemVerdict(content, swordsman([]), threat, { ...bow, level: 11 }), 'verdict');
   assert.equal(verdict.kind, 'trade');
   assert.ok(verdict.damage > VERDICT.clear);
   assert.equal(must(verdict.switched, 'switch').places, 0);

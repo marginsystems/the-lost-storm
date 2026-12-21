@@ -237,6 +237,7 @@ function launch(world: World, projectile: ProjectileState): void {
 
 function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, delivery: ProjectileDelivery, direction: ReadonlyVec2, offence: Offence, echo: boolean): void {
   const count: number = Math.max(1, Math.round(delivery.count));
+  const sharedHits: number[] | null = delivery.oncePerVolley === true ? [] : null;
   const order: readonly number[] = volleyOrder(count, delivery.interval);
   order.forEach((index: number, rank: number): void => {
     const offset: number = count === 1 ? 0 : (index - (count - 1) / 2) * delivery.spreadDegrees * DEGREES_TO_RADIANS;
@@ -259,7 +260,7 @@ function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, d
       direction: aim,
       distanceLeft: delivery.range,
       pierceLeft: delivery.pierce,
-      hitIds: [],
+      hitIds: sharedHits ?? [],
       echo,
     };
     world.nextId += 1;

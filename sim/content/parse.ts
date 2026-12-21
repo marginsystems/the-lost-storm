@@ -95,6 +95,7 @@ function delivery(value: unknown, where: string): Delivery {
     speed: numeric(source, 'speed', where),
     radius: numeric(source, 'radius', where),
     range: numeric(source, 'range', where),
+    ...(source['oncePerVolley'] === undefined ? {} : { oncePerVolley: flag(source, 'oncePerVolley', where) }),
     pierce: numeric(source, 'pierce', where),
     count: numeric(source, 'count', where),
     spreadDegrees: numeric(source, 'spreadDegrees', where),

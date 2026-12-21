@@ -43,6 +43,7 @@ export interface NovaDelivery {
 }
 
 export interface ProjectileDelivery {
+  readonly oncePerVolley?: boolean;
   readonly type: 'projectile';
   readonly speed: number;
   readonly radius: number;
