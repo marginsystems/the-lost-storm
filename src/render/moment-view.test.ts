@@ -10,7 +10,7 @@ import type { MomentDef, MomentEcho } from '../../sim/content/moment-types.ts';
 import type { Content, MonsterDef, RigDef } from '../../sim/content/types.ts';
 import { wearKey, wornWearables } from '../../sim/wear.ts';
 import { settle } from '../../test/backend-support.ts';
-import { must } from '../../test/support.ts';
+import { must, worldIn } from '../../test/support.ts';
 import { QUALITY_TIERS } from '../mobile/quality.ts';
 import type { CharacterLibrary, LoadedRig, LoadedWearable, RigClipSet } from './character-loader.ts';
 import type { MomentView } from './moment-view.ts';
@@ -174,7 +174,7 @@ void test('warming again with no new moment rig ready compiles and uploads nothi
   assert.deepEqual(rigRootsOf(view, scene), roots);
 });
 
-void test('a moment figure whose clothes finish loading after its rig is warmed once they arrive', async (): Promise<void> => {
+void test('late clothing uploads wait for a zone with moments', async (): Promise<void> => {
   const scene: Scene = new Scene();
   const camera: PerspectiveCamera = new PerspectiveCamera();
   const library: CharacterLibrary = { rigs: new Map(), attachments: new Map(), wearables: new Map() };
@@ -191,6 +191,10 @@ void test('a moment figure whose clothes finish loading after its rig is warmed 
 
   for (const [key, worn] of clothes) library.wearables.set(key, worn);
   view.update(0, world);
+  await settle();
+  assert.equal(compiler.compiled.length, 1);
+  assert.equal(rigRootsOf(view, scene).length, 0);
+  view.update(0, worldIn(content, 'hall_of_time', 2));
   await settle();
 
   assert.equal(rigRootsOf(view, scene).length, echoesOf(rigId));

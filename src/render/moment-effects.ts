@@ -16,6 +16,7 @@ export const MOMENT_EFFECTS = {
 } as const;
 
 export interface MomentEffects extends Effects {
+  warmMoments(): Promise<void>;
   showWarm(x: number, z: number): () => void;
   portalHit(ray: Ray): boolean;
   readonly ready: Promise<void>;
@@ -63,6 +64,7 @@ export function momentEffects(effects: Effects, deps: MomentViewDeps, compiler: 
     portalHit(ray: Ray): boolean {
       return portals.hit(ray);
     },
+    warmMoments: (): Promise<void> => moments.warm(compiler, camera),
     showWarm(x: number, z: number): () => void {
       const hideMoments: () => void = moments.showWarm(x, z);
       const hideKeepers: () => void = effects.showKeepers();

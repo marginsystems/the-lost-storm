@@ -29,10 +29,10 @@ void test('behind the title the first frame is compiled, primed and drawn in tha
   assert.deepEqual(log, ['compile', 'prime', 'draw']);
 });
 
-void test('a player who already left the title gets no compile and no extra frame', async (): Promise<void> => {
+void test('a player who already left the title gets no compile, shader priming or extra frame', async (): Promise<void> => {
   const { warm, log } = bench(null, false);
   await warm.behind(Promise.resolve());
-  assert.deepEqual(log, ['prime']);
+  assert.deepEqual(log, []);
 });
 
 void test('a player who leaves while the stage is primed is not drawn over', async (): Promise<void> => {

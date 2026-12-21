@@ -12,7 +12,7 @@ import type { LootView } from './render/loot-view.ts';
 import type { FramePacer, TurnGate } from './render/paced-work.ts';
 import { browserPacer, gpuPaced, heldWhile } from './render/paced-work.ts';
 import type { Stage } from './render/stage.ts';
-import { primePaced, WARM_UP, waitWithin, warmUp } from './render/warm-up.ts';
+import { primePaced, WARM_UP, waitWithin, warmOnTitle } from './render/warm-up.ts';
 import { whenIdle } from './when-idle.ts';
 
 export interface TitleWorkDeps {
@@ -32,9 +32,9 @@ export interface TitleWorkDeps {
 
 export interface TitleWork {
   readonly compile: () => Promise<void>;
-  readonly prime: () => Promise<void>;
+  readonly prime: (onTitle: () => boolean) => Promise<void>;
   readonly draw: () => void;
-  readonly loadRest: () => Promise<void>;
+  readonly loadRest: (onTitle: () => boolean) => Promise<void>;
   readonly warmHud: () => void;
 }
 
@@ -47,15 +47,16 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
   const { world, stage, loot } = deps;
   return {
     compile: (): Promise<void> => waitWithin(stage.compileFrame(), createBrowserTimers(), WARM_UP.compileWaitMs),
-    prime: (): Promise<void> => primePaced(stage, browserPacer()),
+    prime: (onTitle: () => boolean): Promise<void> => primePaced(stage, browserPacer(), onTitle),
     draw: (): void => stage.render(),
-    loadRest: async (): Promise<void> => {
+    loadRest: async (onTitle: () => boolean): Promise<void> => {
       const pacer: FramePacer = heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
       await pacer.next();
       await loadRemainingCharacters(deps.loader, deps.content, deps.dresser, deps.library, { timers: createBrowserTimers(), warn: warnInConsole }, deps.gate);
       await pacer.next();
       deps.actors.refreshWear(world);
-      await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, pacer))], null, pacer);
+      const drops = await loot.dropStandIns(world, pacer);
+      if (onTitle()) await warmOnTitle(stage, stage.scene, stage.camera, [...loot.standIns(world), ...drops], pacer, onTitle);
       await deps.pictures.learnDrops(pacer);
     },
     warmHud: (): void => deps.hud.warm(),
@@ -67,11 +68,11 @@ export function createTitleWarm(work: TitleWork, onTitle: () => boolean): TitleW
     behind: async (booted: Promise<void>): Promise<void> => {
       await booted;
       if (onTitle()) await work.compile();
-      await work.prime();
+      if (onTitle()) await work.prime(onTitle);
       if (onTitle()) work.draw();
     },
     rest: async (): Promise<void> => {
-      await work.loadRest();
+      await work.loadRest(onTitle);
       if (onTitle()) work.warmHud();
     },
   };

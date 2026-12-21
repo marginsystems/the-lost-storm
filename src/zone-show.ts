@@ -34,7 +34,7 @@ export interface ZoneShowDeps {
   readonly stage: Pick<Stage, 'setAmbience' | 'setOpeningEdgeAntialias' | 'setHeroLight' | 'follow' | 'render'>;
   readonly camera: Pick<IsoCamera, 'snap'>;
   readonly actors: Pick<Actors, 'raise'>;
-  readonly effects: Pick<MomentEffects, 'setTorches' | 'showWarm'>;
+  readonly effects: Pick<MomentEffects, 'setTorches' | 'showWarm' | 'warmMoments'>;
   readonly warm: ZoneWarm;
   readonly characters: () => Promise<unknown>;
   readonly weather: (zone: ZoneDef) => void;
@@ -67,6 +67,7 @@ export function createZoneShow(deps: ZoneShowDeps): () => Promise<BuiltZone> {
     deps.weather(world.zone);
     zones.view.setGraphics(deps.graphics());
     effects.setTorches(zones.relit() ?? zones.view.flames);
+    if (world.zone.moments !== null) await waitWithin(effects.warmMoments(), deps.timers, WARM_UP.bodiesWaitMs);
     await deps.warm(deps.waitMs());
     zones.prepareNear();
     deps.arrived();

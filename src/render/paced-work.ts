@@ -109,8 +109,9 @@ export function latestPaced(pacer: FramePacer, budgetMs: number): LatestPaced {
   };
 }
 
-export function workPaced<T>(items: readonly T[], work: (item: T) => void, pacer: FramePacer, budgetMs: number = PACED_WORK.frameBudgetMs, limit: CostLimit<T> | null = null): Promise<void> {
+export function workPaced<T>(items: readonly T[], work: (item: T) => void, pacer: FramePacer, budgetMs: number = PACED_WORK.frameBudgetMs, limit: CostLimit<T> | null = null, active: () => boolean = (): boolean => true): Promise<void> {
   const run = async (from: number): Promise<void> => {
+    if (!active()) return;
     const started: number = pacer.now();
     let index: number = from;
     let spent: number = 0;

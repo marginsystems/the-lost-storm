@@ -249,7 +249,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
   const figures: MomentFigures = createMomentFigures({ content, library, feather: deps.tier.msaaSamples > 0 });
   const loadedCount = (): number => library.rigs.size + library.wearables.size + library.attachments.size;
   let warmedFigures: number = 0;
-  let warming: boolean = false;
+  let warming: Promise<void> | null = null;
   const uploaded: WeakMap<Texture, number> = new WeakMap<Texture, number>();
   const flashes: Flash[] = [];
   const models: Map<string, GLTF> = new Map<string, GLTF>();
@@ -508,7 +508,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       }
     },
     update(dt: number, world: World): void {
-      if (warmed !== null && !warming && loadedCount() !== warmedLoads) {
+      if ((world.zone.moments !== null || world.moments.length > 0) && warmed !== null && warming === null && loadedCount() !== warmedLoads) {
         if (figures.readyCount() === warmedFigures) warmedLoads = loadedCount();
         else void view.warm(warmed.renderer, warmed.camera);
       }
@@ -576,13 +576,15 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       keptStrike = [bolt, arcs];
     },
     warm(renderer: MomentCompiler, camera: Camera): Promise<void> {
-      warming = true;
-      return view
+      if (warming !== null) return warming;
+      if (kept.length > 0 && warmed?.renderer === renderer && warmed.camera === camera && warmedLoads === loadedCount()) return Promise.resolve();
+      warming = view
         .prepare(renderer, camera)
         .catch((): void => undefined)
         .finally((): void => {
-          warming = false;
+          warming = null;
         });
+      return warming;
     },
     showWarm(x: number, z: number): () => void {
       const shown: Object3D[] = [...kept.map(({ entry }: KeptMoment): Object3D => entry.group), ...keptStrike];
