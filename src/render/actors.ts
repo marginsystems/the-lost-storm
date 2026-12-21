@@ -5,13 +5,13 @@ import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
 import { Color, type AnimationClip, type Box3, type Object3D, type Scene } from 'three';
 import type { Content, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../sim/content/wear-types.ts';
-import { browserPacer, type FramePacer } from './paced-work.ts';
+import { browserPacer, workPaced, type FramePacer } from './paced-work.ts';
 import { HERO, heroOf, heroRig } from '../../sim/hero.ts';
 import { plainHero } from '../../sim/appearance.ts';
 import { heldGear, heroBase, lookOf, wearKey, wornWearables } from '../../sim/wear.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
 import { wakePose } from './wake-pose.ts';
-import type { ActorState, Equipment, MonsterState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
+import type { ActorState, Equipment, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
 import { instantiateRig, type CharacterLibrary, type LoadedRig, type RigInstance } from './character-loader.ts';
@@ -61,6 +61,7 @@ export interface Actors {
   boundsOf(actorId: number, out: Box3): boolean;
   emote(this: void, once: AnimationClip | null, hold: AnimationClip | null): void;
   hero(): Object3D;
+  prepareZone(current: World): Promise<Object3D[]>;
   standIns(zone: ZoneDef): Object3D[];
   raise(world: World): Promise<void>;
 }
@@ -174,6 +175,15 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   return {
     emote: (once: AnimationClip | null, hold: AnimationClip | null): void => playerView.gesture(once, hold, false),
     hero: (): Object3D => playerView.rig.root,
+    async prepareZone(current: World): Promise<Object3D[]> {
+      const round: number = raiseRound;
+      const zone: ZoneDef = current.zone;
+      const live = (): boolean => round === raiseRound && current.zone === zone;
+      await workPaced(current.npcs, (npc: NpcState): void => {
+        npcs.prepare(npc)?.rig.root.position.set(npc.pos.x, standHeight(zone, content.props, npc.pos.x, npc.pos.z), npc.pos.z);
+      }, pacer, 0, null, live);
+      return live() ? roster.prepareEchoes(current) : [];
+    },
     standIns(zone: ZoneDef): Object3D[] {
       return [...roster.standIns(zone), heroGhost.of(playerView.rig.root)];
     },

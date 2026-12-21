@@ -12,7 +12,7 @@ import type { BuiltZone } from './transition.ts';
 import { createZoneShow } from './zone-show.ts';
 import type { ZoneStage } from './zone-stage.ts';
 
-void test('a zone change clears, builds, dresses, warms and only then puts the camera on the hero', async (): Promise<void> => {
+void test('a zone change includes moment figures in the warm pass and hides them after the covered draw', async (): Promise<void> => {
   const log: string[] = [];
   const note = (what: string): (() => void) => (): void => void log.push(what);
   const world: World = worldIn(loadContent(), 'hall_of_time', 7);
@@ -45,6 +45,7 @@ void test('a zone change clears, builds, dresses, warms and only then puts the c
     },
     effects: {
       setTorches: note('torches'),
+      showKeepers: (): (() => void) => note('hide keepers'),
       warmMoments: (): Promise<void> => {
         log.push('moments');
         return Promise.resolve();
@@ -70,5 +71,5 @@ void test('a zone change clears, builds, dresses, warms and only then puts the c
   });
   const built: BuiltZone = await show();
   await built.ready;
-  assert.deepEqual(log, ['clear', 'cleared', 'characters', 'bodies', 'raise', 'ambience', 'edges', 'hero light', 'weather', 'graphics', 'torches', 'moments', 'warm 5', 'prepare near', 'arrived', 'snap', 'follow', 'show warm', 'render', 'hide warm']);
+  assert.deepEqual(log, ['clear', 'cleared', 'characters', 'bodies', 'raise', 'ambience', 'edges', 'hero light', 'weather', 'graphics', 'torches', 'moments', 'snap', 'follow', 'show warm', 'warm 5', 'prepare near', 'arrived', 'render', 'hide warm']);
 });

@@ -48,7 +48,11 @@ export function fadeEcho(view: ActorView, ghost: GhostUniforms, fade: number): v
 export function echoLook(current: World, monster: MonsterState): EchoLook | null {
   const moment: MomentState | null = momentOfEcho(current, monster.id);
   if (moment === null) return null;
-  const from: Color = new Color(moment.def.tint);
+  return ghostLook(current, moment.def.tint);
+}
+
+export function ghostLook(current: World, tint: string): EchoLook {
+  const from: Color = new Color(tint);
   const to: Color = new Color(current.content.moments.hostileTint);
   return { ghost: createGhostUniforms(from, ECHO.mix), from, to };
 }

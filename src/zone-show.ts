@@ -20,7 +20,7 @@ export interface ZoneWarmDeps {
   readonly world: World;
   readonly zones: ZoneStage;
   readonly stage: Stage;
-  readonly actors: Pick<Actors, 'standIns'>;
+  readonly actors: Pick<Actors, 'standIns' | 'prepareZone'>;
   readonly loot: Pick<LootView, 'standIns'>;
   readonly rain: Pick<Rainfall, 'standIns'>;
 }
@@ -34,7 +34,7 @@ export interface ZoneShowDeps {
   readonly stage: Pick<Stage, 'setAmbience' | 'setOpeningEdgeAntialias' | 'setHeroLight' | 'follow' | 'render'>;
   readonly camera: Pick<IsoCamera, 'snap'>;
   readonly actors: Pick<Actors, 'raise'>;
-  readonly effects: Pick<MomentEffects, 'setTorches' | 'showWarm' | 'warmMoments'>;
+  readonly effects: Pick<MomentEffects, 'setTorches' | 'showWarm' | 'warmMoments' | 'showKeepers'>;
   readonly warm: ZoneWarm;
   readonly characters: () => Promise<unknown>;
   readonly weather: (zone: ZoneDef) => void;
@@ -46,10 +46,11 @@ export interface ZoneShowDeps {
 
 export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
   const { world, zones, stage, actors, loot, rain } = deps;
-  return (waitMs: number, paused: () => boolean = (): boolean => false): Promise<void> => {
+  return async (waitMs: number, paused: () => boolean = (): boolean => false): Promise<void> => {
     const pacer: FramePacer = browserPacer();
     const late: FramePacer = gpuPaced(heldWhile(pacer, paused), stage.gpu);
-    return warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warmupPacer(pacer, stage.gpu, paused), late);
+    const echoes = await actors.prepareZone(world);
+    return warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warmupPacer(pacer, stage.gpu, paused), late);
   };
 }
 
@@ -67,17 +68,21 @@ export function createZoneShow(deps: ZoneShowDeps): () => Promise<BuiltZone> {
     deps.weather(world.zone);
     zones.view.setGraphics(deps.graphics());
     effects.setTorches(zones.relit() ?? zones.view.flames);
+    await ready;
     if (world.zone.moments !== null) await waitWithin(effects.warmMoments(), deps.timers, WARM_UP.bodiesWaitMs);
-    await deps.warm(deps.waitMs());
-    zones.prepareNear();
-    deps.arrived();
     const { x, z } = world.player.pos;
     const lift: number = standLift(world.zone, world.content.props, x, z);
     camera.snap(x, z, lift);
     stage.follow(x, z, world.zone.floorHeight + lift, 0);
-    const hideWarm: () => void = effects.showWarm(x, z);
-    stage.render();
-    hideWarm();
+    const hideWarm: () => void = world.zone.moments === null ? effects.showKeepers() : effects.showWarm(x, z);
+    try {
+      await deps.warm(deps.waitMs());
+      zones.prepareNear();
+      deps.arrived();
+      stage.render();
+    } finally {
+      hideWarm();
+    }
     return { ready };
   };
 }

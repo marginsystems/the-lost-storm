@@ -18,6 +18,7 @@ export interface NpcFrame {
 }
 
 export interface NpcBodies {
+  prepare(npc: NpcState): ActorView | null;
   view(id: number): ActorView | null;
   sync(dt: number, npcs: readonly NpcState[], frame: NpcFrame): void;
 }
@@ -40,6 +41,7 @@ export function createNpcBodies(scene: Scene, library: CharacterLibrary, content
   };
 
   return {
+    prepare: (npc: NpcState): ActorView | null => npcEntry(npc, false)?.view ?? null,
     view(id: number): ActorView | null {
       return entries.get(id)?.view ?? null;
     },

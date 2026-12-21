@@ -6,6 +6,7 @@ import type { ActorView } from './actor-view.ts';
 import { bodyArrived, chooseBody, type BodyChoice } from './body-choice.ts';
 import { startSwap, type BodySwap } from './body-swap.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
+import { createEchoBodies, type EchoBodies } from './echo-bodies.ts';
 import { restAccent } from './monster-accent.ts';
 import { createMonsterBodyMaker, echoLook, showBody, type EchoLook, type MonsterBodyMaker } from './monster-body.ts';
 import { createMonsterPool, type MonsterPool } from './monster-pool.ts';
@@ -46,6 +47,7 @@ export interface MonsterRoster {
   release(monsterId: number): void;
   retireAll(): void;
   standIns(zone: ZoneDef): Object3D[];
+  prepareEchoes(world: World): Promise<Object3D[]>;
   buildSpares(): void;
   forgetSpares(): void;
 }
@@ -58,6 +60,7 @@ export function standDown(view: ActorView): void {
 export function createMonsterRoster(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, pacer: FramePacer, hooks: MonsterRosterHooks): MonsterRoster {
   const monsters: Map<number, MonsterEntry> = new Map<number, MonsterEntry>();
   const makeBody: MonsterBodyMaker = createMonsterBodyMaker(library, content, feather);
+  const echoes: EchoBodies = createEchoBodies(makeBody);
   const pool: MonsterPool<ActorView> = createMonsterPool<ActorView>({
     make: (def: MonsterDef): ActorView | null => makeBody({ def, facing: 0 }),
     rest(view: ActorView): void {
@@ -101,8 +104,9 @@ export function createMonsterRoster(scene: Scene, library: CharacterLibrary, con
       const missing: string[] = hooks.unloaded(monster.def, choice.rig);
       const partial: boolean = standIn || missing.length > 0;
       if (standIn) warnLate(monster.def.rig, `${monster.def.id} (#${monster.id})`);
-      const echo: EchoLook | null = echoLook(world, monster);
-      const view: ActorView | null = bodyFor(monster, echo, partial, standIn ? choice.rig : undefined);
+      const prepared = partial || standIn ? null : echoes.take(world, monster);
+      const echo: EchoLook | null = prepared?.echo ?? echoLook(world, monster);
+      const view: ActorView | null = prepared?.view ?? bodyFor(monster, echo, partial, standIn ? choice.rig : undefined);
       if (view === null) return null;
       scene.add(view.rig.root);
       const entry: MonsterEntry = { def: monster.def, view, spawnTime: Math.max(monster.spawnTime, MONSTER_ROSTER.firstSpawnTime), echo, partial, standIn, placed, checked: false, warnWearAt: partial ? world.time + MONSTER_ROSTER.warnWearAfter : null, swap: null };
@@ -142,10 +146,12 @@ export function createMonsterRoster(scene: Scene, library: CharacterLibrary, con
     standIns(zone: ZoneDef): Object3D[] {
       return pool.prepare(zoneBodies(content, zone)).map((view: ActorView): Object3D => view.rig.root);
     },
+    prepareEchoes: (world: World): Promise<Object3D[]> => echoes.prepare(world, pacer),
     buildSpares(): void {
       pool.buildSpares();
     },
     forgetSpares(): void {
+      echoes.clear();
       pool.forgetSpares();
     },
   };

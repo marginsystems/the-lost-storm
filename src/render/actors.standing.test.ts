@@ -1,3 +1,4 @@
+import type { MomentEcho } from '../../sim/content/moment-types.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
@@ -7,6 +8,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { Content, RigDef } from '../../sim/content/types.ts';
 import { adoptWorld } from '../../sim/world/adopt.ts';
 import { createWorld } from '../../sim/world/create.ts';
+import { echoMonsters, forceStrike, wakeMoment } from '../../sim/world/moments.ts';
 import { spawnPackNear } from '../../sim/world/monsters.ts';
 import type { NpcState } from '../../sim/world/npc-types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
@@ -170,4 +172,31 @@ void test('monsters placed with a zone stand there and one summoned in play stil
   stage.actors.sync(DT, world, null);
   const body: Object3D = must(bodyAt(stage, summoned), 'its body');
   assert.ok(Math.abs(floorOf(world, summoned) - ACTOR.riseDepth - body.position.y) < 1e-6);
+});
+
+void test('the Hideout residents in the shader survey are the bodies shown on arrival', async (t: TestContext): Promise<void> => {
+  const world: World = worldIn(bare(loadContent()), 'hideout', 1);
+  const stage: Stage = stageIn(t, world);
+  assert.deepEqual(await stage.actors.prepareZone(world), []);
+  const residents: Object3D[] = world.npcs.map((npc: NpcState): Object3D => must(bodyAt(stage, npc), npc.def.id));
+  assert.ok(residents.length >= 5);
+  stage.actors.sync(0, world, null);
+  for (const [index, npc] of world.npcs.entries()) assert.equal(bodyAt(stage, npc), residents[index]);
+});
+
+void test('the first fire wakes separate prepared combat bodies without rebuilding the three Echoes', async (t: TestContext): Promise<void> => {
+  const source: Content = bare(loadContent());
+  const defs = new Map(source.moments.defs);
+  const fire = must(defs.get('first_fire'), 'first fire');
+  defs.set(fire.id, { ...fire, echoes: fire.echoes.map((entry: MomentEcho): MomentEcho => ({ ...entry, look: entry.look === null ? null : { ...entry.look, gear: [], wear: [] } })) });
+  const world: World = worldIn({ ...source, moments: { ...source.moments, defs } }, 'hall_of_time', 2);
+  const stage: Stage = stageIn(t, world);
+  const prepared: Object3D[] = await stage.actors.prepareZone(world);
+  assert.equal(new Set(prepared).size, 3);
+  assert.ok(prepared.every((root: Object3D): boolean => root.parent === null));
+  const moment = must(forceStrike(world, world.player.pos, fire.id), 'moment');
+  wakeMoment(world, moment, true);
+  stage.actors.sync(0, world, null);
+  assert.equal(echoMonsters(world, moment).length, 3);
+  for (const body of prepared) assert.ok(body.parent === stage.scene);
 });
