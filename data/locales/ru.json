@@ -2041,7 +2041,7 @@
   "skills/ghost_wave/name": ["Ghost Wave", "Призрачная волна"],
   "skills/ghost_wave/description": ["A low horn, and a pale wave rolls out ahead through everything in its way; five echoes roll out after it from wherever you stand, each fainter than the first, and each one strikes again.", "Низкий рог, и бледная волна катится вперёд сквозь всё на пути; пять эхо катятся следом оттуда, где вы стоите, каждое слабее прежнего, и каждое бьёт снова."],
   "skills/spell_strike/name": ["Spell Strike", "Удар чар"],
-  "skills/spell_strike/description": ["A flick of the hand and a knot of light snaps into the nearest enemy ahead, with a crack of dust off the ground.", "Взмах руки, и узел света врезается в ближайшего врага впереди, поднимая с земли хруст пыли."],
+  "skills/spell_strike/description": ["Light strikes the nearest enemy ahead, then leaps to up to four more nearby foes, weakening with each jump.", "Свет поражает ближайшего врага впереди и перескакивает ещё на четырёх противников поблизости, с каждым скачком теряя силу."],
   "skills/fire_burst/name": ["Fire Burst", "Огненный взрыв"],
   "skills/fire_burst/description": ["Flame snaps alight in the hand and bursts on the ground a few steps ahead; whatever it catches keeps burning.", "Пламя вспыхивает в руке и взрывается на земле в нескольких шагах впереди; всё, что оно задело, продолжает гореть."],
   "skills/fire_slam_line/name": ["Burning Line", "Горящая линия"],

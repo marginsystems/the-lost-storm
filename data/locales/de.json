@@ -2041,7 +2041,7 @@
   "skills/ghost_wave/name": ["Ghost Wave", "Geisterwelle"],
   "skills/ghost_wave/description": ["A low horn, and a pale wave rolls out ahead through everything in its way; five echoes roll out after it from wherever you stand, each fainter than the first, and each one strikes again.", "Ein tiefes Horn, und eine blasse Welle rollt durch alles voraus; fünf Echos rollen ihr von dort nach, wo du stehst, jedes schwächer als das erste, und jedes schlägt noch einmal zu."],
   "skills/spell_strike/name": ["Spell Strike", "Zauberschlag"],
-  "skills/spell_strike/description": ["A flick of the hand and a knot of light snaps into the nearest enemy ahead, with a crack of dust off the ground.", "Ein Wink der Hand, und ein Knoten aus Licht schnappt in den nächsten Feind voraus, mit einem Knall aus Staub vom Boden."],
+  "skills/spell_strike/description": ["Light strikes the nearest enemy ahead, then leaps to up to four more nearby foes, weakening with each jump.", "Licht trifft den nächsten Gegner vor dir und springt auf bis zu vier weitere Gegner in der Nähe über. Mit jedem Sprung wird es schwächer."],
   "skills/fire_burst/name": ["Fire Burst", "Feuerausbruch"],
   "skills/fire_burst/description": ["Flame snaps alight in the hand and bursts on the ground a few steps ahead; whatever it catches keeps burning.", "Flammen schlagen in der Hand auf und bersten einige Schritte voraus auf dem Boden; was sie erfassen, brennt weiter."],
   "skills/fire_slam_line/name": ["Burning Line", "Brennende Linie"],

@@ -2045,7 +2045,7 @@
   "skills/ghost_wave/name": ["Ghost Wave", "幽魂波"],
   "skills/ghost_wave/description": ["A low horn, and a pale wave rolls out ahead through everything in its way; five echoes roll out after it from wherever you stand, each fainter than the first, and each one strikes again.", "一声低沉的号角，一道苍白的波浪向前碾过途中的一切；五道回响接着从你所在之处涌出，每一道都比前一道更淡，每一道都会再击一次。"],
   "skills/spell_strike/name": ["Spell Strike", "法术打击"],
-  "skills/spell_strike/description": ["A flick of the hand and a knot of light snaps into the nearest enemy ahead, with a crack of dust off the ground.", "手一弹，一团光结直射前方最近的敌人，地面扬起一阵尘土的爆响。"],
+  "skills/spell_strike/description": ["Light strikes the nearest enemy ahead, then leaps to up to four more nearby foes, weakening with each jump.", "光芒击中前方最近的敌人，随后最多再弹射至附近的四名敌人，每次弹射威力都会减弱。"],
   "skills/fire_burst/name": ["Fire Burst", "火焰迸发"],
   "skills/fire_burst/description": ["Flame snaps alight in the hand and bursts on the ground a few steps ahead; whatever it catches keeps burning.", "火焰在手中燃起，在前方几步外的地面迸开；被它卷入的一切都会持续燃烧。"],
   "skills/fire_slam_line/name": ["Burning Line", "燃烧之线"],

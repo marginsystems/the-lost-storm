@@ -2041,7 +2041,7 @@
   "skills/ghost_wave/name": ["Ghost Wave", "Ola Fantasma"],
   "skills/ghost_wave/description": ["A low horn, and a pale wave rolls out ahead through everything in its way; five echoes roll out after it from wherever you stand, each fainter than the first, and each one strikes again.", "Un cuerno grave, y una ola pálida rueda hacia delante por todo lo que encuentra; cinco ecos ruedan tras ella desde donde estás, cada uno más tenue que el anterior, y cada uno vuelve a golpear."],
   "skills/spell_strike/name": ["Spell Strike", "Golpe Hechizado"],
-  "skills/spell_strike/description": ["A flick of the hand and a knot of light snaps into the nearest enemy ahead, with a crack of dust off the ground.", "Un giro de la mano y un nudo de luz se estrella contra el enemigo más cercano al frente, con un chasquido de polvo del suelo."],
+  "skills/spell_strike/description": ["Light strikes the nearest enemy ahead, then leaps to up to four more nearby foes, weakening with each jump.", "La luz golpea al enemigo más cercano frente a ti y salta a un máximo de cuatro enemigos cercanos más. Pierde fuerza con cada salto."],
   "skills/fire_burst/name": ["Fire Burst", "Estallido de Fuego"],
   "skills/fire_burst/description": ["Flame snaps alight in the hand and bursts on the ground a few steps ahead; whatever it catches keeps burning.", "La llama prende en la mano y estalla en el suelo unos pasos más allá; lo que alcanza sigue ardiendo."],
   "skills/fire_slam_line/name": ["Burning Line", "Línea Ardiente"],

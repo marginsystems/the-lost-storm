@@ -16,7 +16,7 @@ function summary(report: Report): string {
   const rows: string[] = [
     '# Balance Lab search', '',
     'Level ' + settings.level + ' · ' + history.length + ' builds · ' + settings.rounds + ' rounds · seed ' + settings.seed, '',
-    'Flags require a score more than 30% above or below the initial cohort median on all three fresh seeds. These are leads for review under two fixed combat policies.', '',
+    'Flags require a score more than 30% above or below the initial cohort median on all three fresh seeds. These are leads for review under three fixed combat policies.', '',
     '| Build | Result | Median ratio | Weapon | Skills | Legendary gear | Parent · score change | Mutations |',
     '|---|---|---:|---|---|---|---|---|',
   ];

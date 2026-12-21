@@ -1,6 +1,7 @@
 import type { Content } from '../../sim/content/types.ts';
-import { distance } from '../../sim/math.ts';
+import { distance, normalize } from '../../sim/math.ts';
 import { emptyArena } from '../../sim/rl/arena.ts';
+import { BUILD } from '../../sim/rl/build.ts';
 import { readyBuild } from '../../sim/rl/build-hero.ts';
 import { DUEL_KIT } from '../../sim/rl/kit.ts';
 import { refillHero } from '../../sim/world/bench-hero.ts';
@@ -11,7 +12,10 @@ import { stepWorld } from '../../sim/world/step.ts';
 import type { Command, MonsterState, PlayerState } from '../../sim/world/types.ts';
 import type { Candidate } from './search-build.ts';
 
+export type Policy = 'rotation' | 'primary' | 'kite';
+
 export interface Fight {
+  readonly policy: Policy;
   readonly monster: string;
   readonly seed: number;
   readonly clear: boolean;
@@ -23,13 +27,22 @@ export interface Fight {
   readonly score: number;
 }
 
-const TRIAL = { seconds: 8, fps: 30, decide: 4, hold: 36, survival: 0.25 } as const;
+const TRIAL = { seconds: 8, fps: 30, decide: 4, hold: 36, retreat: 5, cycle: 8, survival: 0.25 } as const;
 
-function attack(hero: PlayerState, target: MonsterState, turn: number, basic: boolean): Command[] {
+function attack(hero: PlayerState, target: MonsterState, turn: number, policy: Policy): Command[] {
   const commands: Command[] = [];
   for (const slot of hero.held) commands.push({ type: 'hold', slot, down: false });
-  for (let step = 0; step < 5; step += 1) {
-    const slot: number = basic ? 0 : (turn + step + 1) % 5;
+  if (policy === 'kite' && turn % TRIAL.cycle === 0) {
+    const roll = hero.skills[BUILD.rollSlot];
+    if (roll !== undefined && roll !== null && blockedReason(hero, roll) === null) {
+      const away = normalize({ x: hero.pos.x - target.pos.x, z: hero.pos.z - target.pos.z }, { x: -1, z: 0 });
+      const aim = { x: hero.pos.x + away.x * TRIAL.retreat, z: hero.pos.z + away.z * TRIAL.retreat };
+      commands.push({ type: 'skill', slot: BUILD.rollSlot, aim, targetId: null });
+      return commands;
+    }
+  }
+  for (let step = 0; step < BUILD.rollSlot; step += 1) {
+    const slot: number = policy === 'rotation' ? (turn + step + 1) % BUILD.rollSlot : BUILD.basicSlot;
     const skill = hero.skills[slot];
     if (skill === null || skill === undefined || blockedReason(hero, skill) !== null) continue;
     if (skill.press !== null) commands.push({ type: 'hold', slot, down: true });
@@ -39,7 +52,7 @@ function attack(hero: PlayerState, target: MonsterState, turn: number, basic: bo
   return commands;
 }
 
-export function fight(content: Content, level: number, candidate: Candidate, seed: number, pack: boolean, basic: boolean): Fight {
+export function fight(content: Content, level: number, candidate: Candidate, seed: number, pack: boolean, policy: Policy): Fight {
   const world = emptyArena(content, seed, level);
   readyBuild(world, candidate.build, DUEL_KIT, seed, level);
   const hero = world.player;
@@ -65,7 +78,7 @@ export function fight(content: Content, level: number, candidate: Candidate, see
     let commands: Command[] = [];
     if (frames % TRIAL.decide === 0) {
       if (hero.action === null) {
-        commands = attack(hero, target, turn, basic);
+        commands = attack(hero, target, turn, policy);
         heldAt = frames;
       } else if (hero.held.length > 0) {
         commands = frames - heldAt >= TRIAL.hold
@@ -87,5 +100,5 @@ export function fight(content: Content, level: number, candidate: Candidate, see
   const remainingLife: number = hero.alive ? hero.life / hero.maxLife : 0;
   const score: number = damage / life + (clear ? 1 - seconds / TRIAL.seconds : 0) + TRIAL.survival * remainingLife;
   if (![score, hero.mana, damage, remainingLife].every(Number.isFinite)) throw new Error('Invalid combat result for ' + JSON.stringify(candidate));
-  return { monster, seed, clear, seconds, remainingLife, mana: hero.mana, damage, casts, score };
+  return { policy, monster, seed, clear, seconds, remainingLife, mana: hero.mana, damage, casts, score };
 }

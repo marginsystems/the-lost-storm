@@ -61,10 +61,11 @@ function measure(content: Content, level: number, candidate: Candidate, seed: nu
   const fights: Fight[] = [];
   let score: number = 0;
   for (const pack of [false, true]) {
-    const bar = fight(content, level, candidate, seed, pack, false);
-    const primary = fight(content, level, candidate, seed, pack, true);
-    fights.push(bar, primary);
-    score += Math.max(bar.score, primary.score) / 2;
+    const bar = fight(content, level, candidate, seed, pack, 'rotation');
+    const primary = fight(content, level, candidate, seed, pack, 'primary');
+    const kite = fight(content, level, candidate, seed, pack, 'kite');
+    fights.push(bar, primary, kite);
+    score += Math.max(bar.score, primary.score, kite.score) / 2;
   }
   return { fights, score };
 }

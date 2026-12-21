@@ -31,7 +31,13 @@ void test('a replayable generation descends from both tails with legal gear, ski
     assert.equal(weaponGroupId(content, must(gear.weapon, 'weapon').base), weaponGroupId(content, build.weapon));
     assert.equal(Object.values(gear).filter((item): boolean => item?.rarity === 'stormtouched').length, 3);
     for (const slot of ITEM_SLOTS) assert.equal(content.itemBases.get(must(gear[slot], slot).base)?.slot, slot);
-    assert.equal(entry.fights.length, 4);
+    assert.deepEqual(entry.fights.map((trial): string => trial.policy), ['rotation', 'primary', 'kite', 'rotation', 'primary', 'kite']);
+    const scores = entry.fights.map((trial): number => trial.score);
+    assert.equal(entry.score, (Math.max(...scores.slice(0, 3)) + Math.max(...scores.slice(3))) / 2);
+    const retreat = must(entry.fights[2], 'kite').casts;
+    assert.ok(retreat.length > 1);
+    assert.equal(retreat[1], must(entry.fights[1], 'primary').casts[0]);
+    assert.notEqual(retreat[0], retreat[1]);
     assert.ok(entry.fights.some((fight): boolean => fight.damage > 0));
   }
   for (const swap of result.swaps) {

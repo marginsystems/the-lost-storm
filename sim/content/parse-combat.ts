@@ -1,5 +1,5 @@
 import type { Fields } from './read.ts';
-import { choice, ContentError, each, fields, flag, fraction, nullableText, numeric, positive, text, textList } from './read.ts';
+import { choice, ContentError, each, fields, flag, fraction, nonNegative, nullableText, numeric, positive, text, textList } from './read.ts';
 import type { FollowUp } from './minion-types.ts';
 import type { AlarmDef, BodyCrust, DormantDef, FieldDelivery, GuardDef, MarkDelivery, MonsterElement, MonsterModDef, MonsterPoise, MonsterTrail, ReviveDelivery, ReviveKind, SkillCommit, SkillEchoing, SkillFlare, SkillLeap, SkillTrail, SummonDef, TrailFrom } from './combat-types.ts';
 import { REVIVE_KINDS, TRAIL_FROM } from './combat-types.ts';
@@ -75,7 +75,7 @@ export function skillHarm(source: Fields, where: string): SkillHarm {
   const damage: Fields = fields(source['damage'], `${where}.damage`);
   const type: DamageType = damage['type'] === undefined ? 'physical' : choice(damage, 'type', DAMAGE_TYPES, `${where}.damage`);
   return {
-    damage: { type, weaponPercent: numeric(damage, 'weaponPercent', where), flatMin: numeric(damage, 'flatMin', where), flatMax: numeric(damage, 'flatMax', where) },
+    damage: { ...damageGrowth(damage, where), type, weaponPercent: numeric(damage, 'weaponPercent', where), flatMin: numeric(damage, 'flatMin', where), flatMax: numeric(damage, 'flatMax', where) },
     element: source['element'] === undefined ? type : choice(source, 'element', SKILL_ELEMENTS, where),
     lifeStrike: source['lifeStrike'] === undefined ? 0 : fraction(source, 'lifeStrike', where),
   };
@@ -343,4 +343,10 @@ export function combatProblems(content: Content): string[] {
     }
   }
   return problems;
+}
+
+function damageGrowth(damage: Fields, where: string): Pick<SkillDamage, 'flatPerLevel' | 'fullGrowthLevel'> {
+  if (damage['flatPerLevel'] === undefined && damage['fullGrowthLevel'] === undefined) return {};
+  const flatPerLevel: number = nonNegative(damage, 'flatPerLevel', where);
+  return damage['fullGrowthLevel'] === undefined ? { flatPerLevel } : { flatPerLevel, fullGrowthLevel: positive(damage, 'fullGrowthLevel', where) };
 }

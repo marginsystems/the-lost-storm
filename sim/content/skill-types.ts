@@ -70,6 +70,8 @@ export const SKILL_ELEMENTS = ['physical', 'storm', 'frost', 'fire', 'shadow', '
 export type SkillElement = (typeof SKILL_ELEMENTS)[number];
 
 export interface SkillDamage {
+  readonly flatPerLevel?: number;
+  readonly fullGrowthLevel?: number;
   readonly type: DamageType;
   readonly weaponPercent: number;
   readonly flatMin: number;

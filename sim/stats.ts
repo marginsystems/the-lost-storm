@@ -253,7 +253,9 @@ function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDe
   const mods: SkillMod[] = [...placed.flatMap((node: SkillTreeNodeDef): readonly SkillMod[] => node.skillMods), ...powers.flatMap((power: PowerDef): readonly SkillMod[] => power.skillMods)].filter((mod: SkillMod): boolean => modTargets(content, mod, through));
   mods.push(...empowered);
   const cooldown: number = cooldownAtLevel(content, skill, hero, sumSkillMod(mods, 'cooldownPercent'));
-  if (mods.length === 0) return cooldown === skill.cooldown ? skill : { ...skill, cooldown };
+  const ramp: number = Math.min(1, hero.level / (skill.damage.fullGrowthLevel ?? 1));
+  const growth: number = (skill.damage.flatPerLevel ?? 0) * Math.max(0, hero.level - 1) * ramp;
+  if (mods.length === 0 && growth === 0) return cooldown === skill.cooldown ? skill : { ...skill, cooldown };
   const sum: FieldTotal = (field: SkillModField): number => cappedSkillMod(content.player.skillCaps, field, sumSkillMod(mods, field));
   const area: number = scaleOf(sum('areaPercent'));
   const duration: number = scaleOf(sum('durationPercent'));
@@ -274,7 +276,7 @@ function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDe
     delivery,
     press: scaledPress(skill.press, duration),
     vfx: widerWave(skill.vfx, area),
-    damage: { type: skill.damage.type, weaponPercent: skill.damage.weaponPercent * damageScale, flatMin: skill.damage.flatMin * damageScale, flatMax: skill.damage.flatMax * damageScale },
+    damage: { type: skill.damage.type, weaponPercent: skill.damage.weaponPercent * damageScale, flatMin: (skill.damage.flatMin + growth) * damageScale, flatMax: (skill.damage.flatMax + growth) * damageScale },
     cooldown,
     manaCost: Math.round(skill.manaCost * scaleOf(sum('manaCostPercent'))),
     knockback: pulled(skill, sum),

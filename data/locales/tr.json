@@ -2041,7 +2041,7 @@
   "skills/ghost_wave/name": ["Ghost Wave", "Hayalet Dalgası"],
   "skills/ghost_wave/description": ["A low horn, and a pale wave rolls out ahead through everything in its way; five echoes roll out after it from wherever you stand, each fainter than the first, and each one strikes again.", "Alçak bir boru sesi ve soluk bir dalga önündeki her şeyin içinden geçerek yayılır; durduğun yerden ardından beş yankı daha yayılır, her biri ötekinden daha silik, ve her biri yeniden vurur."],
   "skills/spell_strike/name": ["Spell Strike", "Büyülü Vuruş"],
-  "skills/spell_strike/description": ["A flick of the hand and a knot of light snaps into the nearest enemy ahead, with a crack of dust off the ground.", "Elin bir hareketi ve bir ışık düğümü önündeki en yakın düşmana çarpar, yerden bir toz çatırtısıyla."],
+  "skills/spell_strike/description": ["Light strikes the nearest enemy ahead, then leaps to up to four more nearby foes, weakening with each jump.", "Işık önündeki en yakın düşmana çarpar, ardından yakındaki en fazla dört düşmana daha sıçrar. Her sıçrayışta gücü azalır."],
   "skills/fire_burst/name": ["Fire Burst", "Ateş Patlaması"],
   "skills/fire_burst/description": ["Flame snaps alight in the hand and bursts on the ground a few steps ahead; whatever it catches keeps burning.", "Elde alev tutuşur ve birkaç adım ilerideki yerde patlar; yakaladığı şey yanmaya devam eder."],
   "skills/fire_slam_line/name": ["Burning Line", "Yanan Hat"],

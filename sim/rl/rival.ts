@@ -6,7 +6,8 @@ import { findHero } from '../world/heroes.ts';
 import type { Command, PlayerState, World, WorldEvent } from '../world/types.ts';
 import { CORNER, isCorner, openDirection } from './corner.ts';
 import { moveBucket } from './moves.ts';
-import type { Vec2 } from '../math.ts';
+import { normalize, type Vec2 } from '../math.ts';
+import { lineWalkable } from '../nav/grid.ts';
 import { commandsFor } from './act.ts';
 import type { Build } from './build.ts';
 import type { Action } from './contract.ts';
@@ -113,11 +114,17 @@ function settle(duel: RivalDuel, world: World, rival: PlayerState | null): Rival
   return 'fighting';
 }
 
+function trapped(world: World, rival: PlayerState): boolean {
+  if (isCorner(world.grid, rival.pos)) return true;
+  const away = normalize({ x: rival.pos.x - world.player.pos.x, z: rival.pos.z - world.player.pos.z }, { x: 0, z: 0 });
+  return !lineWalkable(world.grid, rival.pos, { x: rival.pos.x + away.x * CORNER.wallReach, z: rival.pos.z + away.z * CORNER.wallReach });
+}
+
 export function rivalHeard(duel: RivalDuel, world: World, events: readonly WorldEvent[]): void {
   const rival: PlayerState | null = rivalOf(duel, world);
   if (rival !== null) recallEvents(duel.recall, world, rival, events);
   if (duel.outcome !== 'fighting') return;
-  if (rival !== null && duel.escapeUntil <= world.time && events.some((event: WorldEvent): boolean => event.type === 'damage' && event.targetId === rival.id && event.sourceId === world.player.id && event.amount > 0) && isCorner(world.grid, rival.pos)) {
+  if (rival !== null && duel.escapeUntil <= world.time && events.some((event: WorldEvent): boolean => event.type === 'damage' && event.targetId === rival.id && event.sourceId === world.player.id && event.amount > 0) && trapped(world, rival)) {
     duel.escapeUntil = world.time + HERO_WALK.launchTime / 2 + CORNER.escape / Math.max(1, rival.stats.moveSpeed * HERO_WALK.cruise);
   }
   duel.outcome = settle(duel, world, rival);

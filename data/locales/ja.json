@@ -2041,7 +2041,7 @@
   "skills/ghost_wave/name": ["Ghost Wave", "亡霊の波"],
   "skills/ghost_wave/description": ["A low horn, and a pale wave rolls out ahead through everything in its way; five echoes roll out after it from wherever you stand, each fainter than the first, and each one strikes again.", "低い角笛の音。青白い波がまっすぐ前へ進路のすべてを貫き、そのあと、あなたの立つ場所から五つの残響が続けて広がる。残響は一つごとに弱まり、そのたびにまた打つ。"],
   "skills/spell_strike/name": ["Spell Strike", "魔弾"],
-  "skills/spell_strike/description": ["A flick of the hand and a knot of light snaps into the nearest enemy ahead, with a crack of dust off the ground.", "手をひと振りすると、光の塊が前方の最も近い敵へ弾け、地面から塵が舞う。"],
+  "skills/spell_strike/description": ["Light strikes the nearest enemy ahead, then leaps to up to four more nearby foes, weakening with each jump.", "光が前方の最も近い敵を撃ち、さらに周囲の敵へ最大4回跳ねる。跳ねるたびに威力が落ちる。"],
   "skills/fire_burst/name": ["Fire Burst", "炎の破裂"],
   "skills/fire_burst/description": ["Flame snaps alight in the hand and bursts on the ground a few steps ahead; whatever it catches keeps burning.", "手の中で炎が燃え上がり、数歩先の地面で弾ける。捕らえたものは燃え続ける。"],
   "skills/fire_slam_line/name": ["Burning Line", "燃える線"],

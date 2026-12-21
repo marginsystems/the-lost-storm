@@ -5323,7 +5323,7 @@
   "skills/ghost_wave/name": ["Ghost Wave", "유령 파동"],
   "skills/ghost_wave/description": ["A low horn, and a pale wave rolls out ahead through everything in its way; five echoes roll out after it from wherever you stand, each fainter than the first, and each one strikes again.", "낮은 뿔나팔 소리와 함께 창백한 파도가 전방의 모든 대상을 통과합니다. 이후 현재 위치에서 다섯 개의 메아리 파동이 차례로 퍼지며 점차 약해지고 각각 다시 타격합니다."],
   "skills/spell_strike/name": ["Spell Strike", "마법 일격"],
-  "skills/spell_strike/description": ["A flick of the hand and a knot of light snaps into the nearest enemy ahead, with a crack of dust off the ground.", "손을 움직여 전방의 가장 가까운 적에게 빛의 덩어리를 날립니다. 지면에서 먼지가 튑니다."],
+  "skills/spell_strike/description": ["Light strikes the nearest enemy ahead, then leaps to up to four more nearby foes, weakening with each jump.", "빛이 전방에서 가장 가까운 적을 타격한 뒤 주변의 다른 적에게 최대 4번 튕깁니다. 튕길 때마다 위력이 감소합니다."],
   "skills/fire_burst/name": ["Fire Burst", "화염 폭발"],
   "skills/fire_burst/description": ["Flame snaps alight in the hand and bursts on the ground a few steps ahead; whatever it catches keeps burning.", "손에서 불꽃이 일어나 몇 걸음 앞 지면에서 폭발합니다. 맞은 적은 계속 불탑니다."],
   "skills/inferno/name": ["Inferno", "지옥불"],
