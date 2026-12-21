@@ -43,6 +43,11 @@ export interface AmbienceBedDeps {
   readonly trigger: (cue: SoundCue, place: Placement) => void;
 }
 
+interface PendingBed {
+  readonly zone: ZoneAmbience;
+  readonly fadeIn: number;
+}
+
 interface Running {
   readonly source: AudioBufferSourceNode;
   readonly gain: GainNode;
@@ -83,6 +88,8 @@ function applyFade(param: AudioParam, fade: Fade): void {
 
 export function createAmbienceBed(deps: AmbienceBedDeps): AmbienceBed {
   const { loader, random, load } = deps;
+  let pending: PendingBed | null = null;
+  let waitingForClock: boolean = false;
   let bed: BedNodes | null = null;
   let scorePlay: ScorePlay | null = null;
   let timers: StingerTimer[] = [];
@@ -101,6 +108,10 @@ export function createAmbienceBed(deps: AmbienceBedDeps): AmbienceBed {
     const buffer: AudioBuffer | null = await load(path, LOOP_LOAD);
     const target: BedNodes | null = bed;
     if (!zoneLoops.current(generation) || target === null || target.generation !== generation) return true;
+    if (current.context.state !== 'running') {
+      waitingForClock = true;
+      return false;
+    }
     if (buffer === null) return false;
     const source: AudioBufferSourceNode = current.context.createBufferSource();
     source.buffer = buffer;
@@ -161,7 +172,7 @@ export function createAmbienceBed(deps: AmbienceBedDeps): AmbienceBed {
     const play: ScorePlay | null = scorePlay;
     const current: Graph | null = deps.graph();
     const target: BedNodes | null = bed;
-    if (play === null || current === null || target === null || play.origin === null || target.generation !== play.generation) return;
+    if (play === null || current?.context.state !== 'running' || target === null || play.origin === null || target.generation !== play.generation) return;
     const until: number = current.context.currentTime + AMBIENCE_BED.scoreLookahead;
     for (const due of notesBetween(play.score, play.origin, play.scheduled, until)) playNote(due, play, target, current);
     play.scheduled = Math.max(play.scheduled, until);
@@ -205,6 +216,16 @@ export function createAmbienceBed(deps: AmbienceBedDeps): AmbienceBed {
   };
 
   const attemptLoops = (): void => {
+    if (zoneLoops.busy()) return;
+    if (deps.graph()?.context.state !== 'running') {
+      waitingForClock = true;
+      return;
+    }
+    waitingForClock = false;
+    if (pending !== null) {
+      openBed(pending.zone, zoneLoops.generation(), pending.fadeIn);
+      pending = null;
+    }
     runBatch(zoneLoops, startLoop).catch((): void => undefined);
   };
 
@@ -212,18 +233,21 @@ export function createAmbienceBed(deps: AmbienceBedDeps): AmbienceBed {
     start(zone: ZoneAmbience, locate: StingerLocator, fadeIn: number): void {
       locateStinger = locate;
       zoneLoops.start(zone.loops);
-      openBed(zone, zoneLoops.generation(), fadeIn);
+      pending = { zone, fadeIn };
       loopRetryLeft = AMBIENCE_BED.loopRetrySeconds;
       attemptLoops();
       timers = zone.stingers.map((stinger: AmbienceStinger): StingerTimer => ({ stinger, left: delayBetween(stinger.minDelay, stinger.maxDelay, random) }));
     },
     stop(fadeOut: number): void {
+      pending = null;
+      waitingForClock = false;
       timers = [];
       zoneLoops.stop();
       releaseBed(fadeOut);
     },
     retryLoops: attemptLoops,
     step(dt: number): void {
+      if (waitingForClock) attemptLoops();
       scheduleScore();
       loopRetryLeft -= dt;
       if (loopRetryLeft <= 0) {

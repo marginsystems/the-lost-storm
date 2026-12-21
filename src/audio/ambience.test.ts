@@ -22,7 +22,9 @@ void test('loops that failed are queued again when the batch settles, the others
   const tracker: AmbienceTracker<string> = createAmbienceTracker<string>();
   tracker.start(['wind', 'fire']);
   const first: AmbienceBatch<string> = batchOf(tracker);
+  assert.equal(tracker.busy(), true);
   tracker.settle(first, ['fire']);
+  assert.equal(tracker.busy(), false);
   const second: AmbienceBatch<string> = batchOf(tracker);
   assert.deepEqual(second.loops, ['fire']);
   tracker.settle(second, []);

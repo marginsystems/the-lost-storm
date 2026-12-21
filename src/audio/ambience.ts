@@ -8,6 +8,7 @@ export interface AmbienceTracker<L> {
   stop(): void;
   current(generation: number): boolean;
   generation(): number;
+  busy(): boolean;
   take(): AmbienceBatch<L> | null;
   settle(batch: AmbienceBatch<L>, retry: readonly L[]): void;
 }
@@ -32,6 +33,9 @@ export function createAmbienceTracker<L>(): AmbienceTracker<L> {
     },
     generation(): number {
       return generation;
+    },
+    busy(): boolean {
+      return inFlight;
     },
     take(): AmbienceBatch<L> | null {
       if (inFlight || wanted.length === 0) return null;
