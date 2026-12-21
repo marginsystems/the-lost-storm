@@ -149,7 +149,7 @@ function whirlwind(data: GuideData): BuildNotes {
       { item: 'gyre_stitched_breeches', changes: `The spin drags the pack into it, and every third turn throws a ${skillName(data, 'thunderclap')} from the middle.` },
       { item: 'grinders_bracers', changes: 'The more enemies you are cutting, the faster and harder you hit.' },
     ],
-    chase: `The other two work with ${skillName(data, 'cleave_whirl')} too, but the Millwheel is the spin they were made for: it never ends while you hold it.`,
+    chase: `The other two work with ${skillName(data, 'cleave_whirl')} too, but the Millwheel is the spin they were made for: it keeps turning while you hold it and have mana. After the opening turn, faster spins cost less per turn. Hits and kills reduce the drain, and mana regeneration is limited to 5 per second while spinning.`,
     strengths: [
       'Crowds. Every turn hits everything around you, and the more it hits the faster it turns.',
       `Levelling. It was ${speedRank(data, id, second)} build to reach level ${second}.`,

@@ -27,12 +27,12 @@ void test('Millwheel rewards a killing turn once without funding the next spin',
   const world = shapeArena([]);
   const hero = world.player;
   const skill = must(world.content.skills.get('cleave_millwheel'), 'wheel');
-  assert.equal(skill.manaCost, 6);
+  assert.equal(skill.manaCost, 4);
   for (const hits of [1, 12]) {
     hero.mana = skill.manaCost;
     assert.ok(payCost(hero, skill));
     feedMomentum(world, hero, skill, hits, true);
-    assert.equal(hero.mana, 2.6);
+    assert.equal(hero.mana, 1.6);
     assert.equal(payCost(hero, skill), false);
   }
 });

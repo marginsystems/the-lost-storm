@@ -158,13 +158,15 @@ export function deals(skill: SkillDef): boolean {
 }
 
 function manaGain(stats: StatBlock, skill: SkillDef): number {
+  if (skill.momentum?.timedRegenLimit !== undefined && skill.press?.type === 'channel') return Math.min(stats.manaRegen, skill.momentum.timedRegenLimit) + skill.momentum.manaPerHit / skill.press.interval;
   return stats.manaRegen + (skill.momentum === null ? 0 : skill.momentum.manaPerHit / skillCycle(stats, skill));
 }
 
 export function fightDamage(stats: StatBlock, skill: SkillDef, fallback: number): number {
   const full: number = damagePerSecond(stats, skill);
   if (skill.manaCost <= 0) return full;
-  const spend: number = skill.manaCost / skillCycle(stats, skill);
+  const cycle: number = skill.momentum?.timedRegenLimit !== undefined && skill.press?.type === 'channel' ? skill.press.interval : skillCycle(stats, skill);
+  const spend: number = skill.manaCost / cycle;
   const gain: number = manaGain(stats, skill);
   if (gain >= spend) return full;
   const dry: number = Math.min(VERDICT.fightSeconds, Math.max(0, stats.maxMana) / (spend - gain));

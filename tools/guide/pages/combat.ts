@@ -142,7 +142,7 @@ export function combatPage(data: GuideData): PageBody {
           para(`Life is the other half of staying alive. You start with ${decimal(base.maxLife, 0)} and gain ${decimal(lifePerLevel, 0)} with every level.`),
           subsection('Life leech', para(
             `Leech heals you for a share of the damage you actually deal. Ordinary enemies give the full amount. Magic and rare enemies give ${percent(recovery.leechElite)} of that healing. Bosses and Descent Wardens give ${percent(recovery.leechBoss)}.`,
-            `You can recover up to ${percent(recovery.leechCap)} of your maximum life per second through leech. At 3,000 life, that is ${decimal(3000 * recovery.leechCap, 0)} life per second. Extra healing from leech is lost. Life gained on hit, regeneration and flasks work separately.`,
+            `Leech and life on hit share a pool of up to ${percent(recovery.leechCap)} of your maximum life. It refills in one second. At 3,000 life, that is ${decimal(3000 * recovery.leechCap, 0)} life per second. Excess healing is lost. Regeneration and flasks work separately.`,
           )),
         ].join('\n'),
       ),

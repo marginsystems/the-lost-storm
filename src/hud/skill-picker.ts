@@ -48,7 +48,9 @@ export function skillDetails(skill: SkillDef, sub: string, unlock: number | null
   el('div', 'tip-sep', root);
   const press: string | null = pressLine(skill.press);
   if (press !== null) label('tip-line tip-press', press, root);
-  if (skill.manaCost > 0) label('tip-line cost', skill.press?.type === 'channel' ? t('Mana cost: {cost} per pulse', { cost: skill.manaCost }) : t('Mana cost: {cost}', { cost: skill.manaCost }), root);
+  if (skill.press?.type === 'channel' && skill.momentum?.timedRegenLimit !== undefined) {
+    label('tip-line cost', t('Mana: {cost} to start, then {rate}/s before refunds', { cost: skill.manaCost, rate: (skill.manaCost / skill.press.interval).toFixed(1) }), root);
+  } else if (skill.manaCost > 0) label('tip-line cost', skill.press?.type === 'channel' ? t('Mana cost: {cost} per pulse', { cost: skill.manaCost }) : t('Mana cost: {cost}', { cost: skill.manaCost }), root);
   if (skill.delivery.type === 'area' && skill.delivery.aura !== null) label('tip-line', t('Aura duration: {seconds}s', { seconds: skill.delivery.duration.toFixed(1) }), root);
   if (skill.cooldown > 0) label('tip-line', t('Cooldown: {seconds}s', { seconds: skill.cooldown.toFixed(1) }), root);
   if (unlock !== null) label('tip-line locked', t('Learned at level {level}', { level: unlock }), root);

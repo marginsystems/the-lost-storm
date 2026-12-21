@@ -603,7 +603,9 @@ export function stepPlayer(world: World, player: PlayerState, dt: number): void 
     return;
   }
   player.life = Math.min(player.maxLife, player.life + player.stats.lifeRegen * dt);
-  player.mana = Math.min(player.stats.maxMana, player.mana + player.stats.manaRegen * dt);
+  const limit: number | undefined = player.action?.phase === 'channel' ? player.action.skill.momentum?.timedRegenLimit : undefined;
+  const regen: number = Math.min(player.stats.manaRegen, limit ?? player.stats.manaRegen);
+  player.mana = Math.min(player.stats.maxMana, player.mana + regen * dt);
   stepTimers(player, dt);
   stepMomentum(player, dt);
   stepKnock(world.grid, player, dt);

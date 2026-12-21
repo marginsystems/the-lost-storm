@@ -6,7 +6,7 @@ import type { NavGrid } from '../nav/grid.ts';
 import { moveWithCollision } from '../nav/grid.ts';
 import { lengthened, widenedSkill } from '../widen.ts';
 import type { MomentumState } from './momentum-types.ts';
-import { mendActor } from './mend.ts';
+import { leechActor } from './mend.ts';
 import type { ActionState, Actor, PlayerState, World } from './types.ts';
 import { turnToward } from './movement.ts';
 
@@ -45,7 +45,7 @@ export function momentumShare(player: PlayerState): number {
   return def === null ? 0 : Math.min(1, player.momentum.value / def.cap);
 }
 
-export function feedMomentum(world: World, actor: Actor, skill: SkillDef, hits: number, killed: boolean = false): void {
+export function feedMomentum(world: World, actor: Actor, skill: SkillDef, hits: number, killed: boolean = false, scale: number = 1): void {
   const def: MomentumDef | null = skill.momentum;
   if (actor.kind !== 'player' || def === null || hits <= 0) return;
   const state: MomentumState = actor.momentum;
@@ -55,8 +55,8 @@ export function feedMomentum(world: World, actor: Actor, skill: SkillDef, hits: 
   }
   state.value = Math.min(def.cap, state.value + def.perHit * hits);
   state.quiet = 0;
-  actor.mana = Math.min(actor.stats.maxMana, actor.mana + Math.min(skill.manaCost, def.manaPerHit + (killed ? def.manaOnKill ?? 0 : 0)));
-  mendActor(world, actor, def.lifePerHit * hits);
+  actor.mana = Math.min(actor.stats.maxMana, actor.mana + scale * Math.min(skill.manaCost, def.manaPerHit + (killed ? def.manaOnKill ?? 0 : 0)));
+  leechActor(world, actor, def.lifePerHit * hits);
 }
 
 export function spentSkill(skill: SkillDef, held: number, share: number): SkillDef {

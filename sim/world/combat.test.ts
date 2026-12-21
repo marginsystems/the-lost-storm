@@ -297,7 +297,7 @@ void test('a hero who stands and spams Cleave at a brute is answered with a Haym
   assert.ok(landed > 0, 'the brute lands a Haymaker');
 });
 
-void test('a skill with life on hit heals its striker for each enemy it strikes, never past full life', (): void => {
+void test('life on hit shares the leech budget across enemies and refills over time', (): void => {
   const world: World = arena(1);
   const first: MonsterState = brute(world);
   const second: MonsterState = place(world, 'test_brute', { x: ARENA_CENTRE.x + 2, z: ARENA_CENTRE.z + 3 });
@@ -305,7 +305,10 @@ void test('a skill with life on hit heals its striker for each enemy it strikes,
   world.player.life = world.player.maxLife - 10;
   applyHit(world, offenceOf(world.player), first, mending, { x: 0, z: 1 });
   applyHit(world, offenceOf(world.player), second, mending, { x: 0, z: 1 });
-  assert.equal(world.player.life, world.player.maxLife - 2);
+  const budget: number = world.player.maxLife * world.content.world.recovery.leechCap;
+  assert.equal(world.player.life, world.player.maxLife - 10 + budget);
+  world.time += 1;
+  world.player.life = world.player.maxLife - 2;
   applyHit(world, offenceOf(world.player), first, mending, { x: 0, z: 1 });
   assert.equal(world.player.life, world.player.maxLife);
   const before: number = world.player.life - 6;

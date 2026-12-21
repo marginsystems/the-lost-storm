@@ -175,6 +175,7 @@ function momentum(value: unknown, where: string): MomentumDef | null {
     grace: nonNegative(source, 'grace', where),
     drain: positive(source, 'drain', where),
     steady,
+    ...(source['timedRegenLimit'] === undefined ? {} : { timedRegenLimit: nonNegative(source, 'timedRegenLimit', where) }),
     ...(source['manaOnKill'] === undefined ? {} : { manaOnKill: nonNegative(source, 'manaOnKill', where) }),
     manaPerHit: nonNegative(source, 'manaPerHit', where),
     lifePerHit: nonNegative(source, 'lifePerHit', where),

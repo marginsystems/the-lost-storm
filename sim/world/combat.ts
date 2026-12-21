@@ -34,7 +34,7 @@ import { settleTurn, steadied } from './momentum.ts';
 import { flinchTogether } from './unison.ts';
 import { dealtScale } from './weaken.ts';
 import { exposedScale } from './aura.ts';
-import { leechActor, mendActor } from './mend.ts';
+import { leechActor } from './mend.ts';
 import { hasStaggerBar, leechScale, stunMonster, stunned } from './stun.ts';
 import { holdLine, openScale, rouseKeepers, strike } from './count.ts';
 import type { ActionState, Actor, BrandState, BurnState, GuardOutcome, ItemInstance, MonsterState, Offence, PlayerState, Team, World } from './types.ts';
@@ -286,8 +286,7 @@ function mendSource(world: World, offence: Offence, target: Actor, skill: SkillD
   const source: Actor | null = findActor(world, offence.sourceId);
   if (source === null || source === target || !source.alive) return;
   const leech: number = target.kind === 'monster' ? leechScale(world.content.world.recovery, target, world.runTrial?.wardenId) : 1;
-  mendActor(world, source, skill.lifeOnHit);
-  leechActor(world, source, dealt * skill.leech * leech);
+  leechActor(world, source, skill.lifeOnHit + dealt * skill.leech * leech);
 }
 
 export function versusScale(world: World, striker: Actor | null, target: Actor): number {

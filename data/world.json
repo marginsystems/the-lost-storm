@@ -31,7 +31,7 @@
     "stunBoss": 0.35,
     "leechElite": 0.5,
     "leechBoss": 0.25,
-    "leechCap": 0.08,
+    "leechCap": 0.05,
     "pullSpares": 0.8
   },
   "party": { "range": 24, "xpPerMember": 0.05, "lifePerMember": 0.6 },

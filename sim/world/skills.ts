@@ -125,10 +125,10 @@ function walksTo(skill: SkillDef): boolean {
   return skill.leap !== null || skill.delivery.type === 'blink' || skill.delivery.type === 'area';
 }
 
-export function payCost(actor: Actor, skill: SkillDef): boolean {
+export function payCost(actor: Actor, skill: SkillDef, scale: number = 1): boolean {
   if (actor.kind !== 'player') return true;
-  if (actor.mana < skill.manaCost) return false;
-  actor.mana -= skill.manaCost;
+  if (actor.mana < skill.manaCost * scale) return false;
+  actor.mana -= skill.manaCost * scale;
   return true;
 }
 
@@ -405,12 +405,12 @@ export function turnRate(actor: Actor, action: ActionState): number {
   return full * Math.min(1, Math.max(0, 1 - action.timeLeft / action.windup));
 }
 
-function resolveImpact(world: World, actor: Actor, action: ActionState, skill: SkillDef): void {
+function resolveImpact(world: World, actor: Actor, action: ActionState, skill: SkillDef, scale: number = 1): void {
   const before: number = actor.kind === 'player' ? actor.kills : 0;
   const hits: number = resolve(world, { actor, offence: offenceOf(actor), skill: spendMomentum(actor, spunSkill(actor, skill)), origin: actor.pos, direction: action.direction, target: action.target, echo: false }, teamOf(actor));
   layWallAcross(world, actor, skill, action.target ?? actor.pos, action.direction);
   flareAreas(world, offenceOf(actor), skill, actor.pos);
-  feedMomentum(world, actor, skill, hits, actor.kind === 'player' && actor.kills > before);
+  feedMomentum(world, actor, skill, hits, actor.kind === 'player' && actor.kills > before, scale);
 }
 
 export function stepEchoes(world: World, dt: number): void {
@@ -465,13 +465,15 @@ function stepChannel(world: World, actor: Actor, action: ActionState): void {
     return;
   }
   while (action.timeLeft <= 0) {
-    if (!payCost(actor, action.skill)) {
+    const interval: number = channelInterval(actor, action.skill, hold.interval);
+    const scale: number = action.skill.momentum?.timedRegenLimit === undefined ? 1 : interval / hold.interval;
+    if (!payCost(actor, action.skill, scale)) {
       world.events.push({ type: 'notice', reason: 'no_mana' });
       toRecovery(actor, action);
       return;
     }
-    action.timeLeft += channelInterval(actor, action.skill, hold.interval);
-    if (!holdsArea(world, actor, action.skill)) resolveImpact(world, actor, action, action.skill);
+    action.timeLeft += interval;
+    if (!holdsArea(world, actor, action.skill)) resolveImpact(world, actor, action, action.skill, scale);
     if (actor.kind === 'player' && firePowers(world, actor, { on: 'pulse', skill: action.skill, target: null, at: actor.pos })) refreshHero(world, actor);
   }
 }

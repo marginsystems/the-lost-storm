@@ -2019,11 +2019,11 @@
   {
     "id": "cleave_millwheel",
     "name": "Millwheel",
-    "description": "Hold Cleave to keep turning as you run: every enemy struck builds momentum, which turns you faster, widens your reach and keeps you on your feet. The first hit of each turn refunds a little mana, and 3% of the damage it deals comes back as life, half as much from a rare and a quarter from a boss; turning through empty air only spends it. A turn that kills an enemy restores another 2 mana.",
+    "description": "Hold Cleave to keep turning as you run: every enemy struck builds momentum, which turns you faster, widens your reach and keeps you on your feet. The first hit of each turn refunds a little mana, and 1% of the damage it deals comes back as life, half as much from a rare and a quarter from a boss; turning through empty air only spends it. Kills lower the drain further. After the first turn, faster turns cost less mana each. Mana regeneration is limited to 5 per second while spinning.",
     "icon": "cleave_millwheel",
     "animation": "sweep",
     "empowered": {"weapon": "blade", "mods": [{"field": "damagePercent", "value": 0.25}]},
-    "manaCost": 6,
+    "manaCost": 4,
     "cooldown": 0,
     "windup": 0.18,
     "recovery": 0.16,
@@ -2036,7 +2036,7 @@
     "shake": 0.05,
     "hitStop": 0,
     "category": "channel",
-    "leech": 0.03,
+    "leech": 0.01,
     "vfx": { "style": "gale", "color": "#d6ecff", "cue": "blade", "light": 0.3, "impact": { "sparks": 6, "flash": 0 } },
     "press": {"type": "channel", "interval": 0.32, "max": 120, "move": 1, "passThrough": true, "hint": "Hold to keep turning; you can run while it turns"},
     "momentum": {
@@ -2046,7 +2046,8 @@
       "drain": 12,
       "steady": 4,
       "manaPerHit": 0.6,
-      "manaOnKill": 2,
+      "manaOnKill": 1,
+      "timedRegenLimit": 5,
       "lifePerHit": 0,
       "tiers": [
         { "at": 6, "turn": 1.1, "reach": 1.05 },

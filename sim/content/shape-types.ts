@@ -130,6 +130,7 @@ export interface MomentumDef {
   readonly grace: number;
   readonly drain: number;
   readonly steady: number;
+  readonly timedRegenLimit?: number;
   readonly manaOnKill?: number;
   readonly manaPerHit: number;
   readonly lifePerHit: number;
