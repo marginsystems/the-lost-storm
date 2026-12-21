@@ -1,6 +1,6 @@
+import type { LoadedModel } from './loaded-model.ts';
 import type { Material, Object3D } from 'three';
 import { BufferGeometry, Color, Group, Matrix4, Mesh, MeshStandardMaterial } from 'three';
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { MomentChest } from '../../sim/content/moment-types.ts';
 import type { PropDef, PropLid } from '../../sim/content/types.ts';
 import type { ChestState } from '../../sim/world/types.ts';
@@ -47,7 +47,7 @@ export interface ChestView {
 
 export interface ChestMaking {
   readonly prop: PropDef;
-  readonly model: GLTF;
+  readonly model: LoadedModel;
   readonly dresser: Dresser;
   readonly flash: RigGlow;
 }

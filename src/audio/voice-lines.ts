@@ -11,7 +11,7 @@ export interface SpokenClip {
 
 export interface VoiceLineDeps<T> {
   find(clipId: string): Promise<string | null>;
-  load(path: string): Promise<T | null>;
+  load(path: string, signal: AbortSignal): Promise<T | null>;
   play(clip: T): SpokenClip;
   wait(seconds: number): Promise<void>;
 }
@@ -29,6 +29,7 @@ export interface VoiceLines {
 
 interface Speaker {
   ticket: number;
+  pending: AbortController | null;
   clip: SpokenClip | null;
   talking: boolean;
   kind: VoiceKind;
@@ -40,7 +41,7 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
   const speakerOf = (id: string): Speaker => {
     const known: Speaker | undefined = speakers.get(id);
     if (known !== undefined) return known;
-    const fresh: Speaker = { ticket: 0, clip: null, talking: false, kind: 'bark' };
+    const fresh: Speaker = { ticket: 0, pending: null, clip: null, talking: false, kind: 'bark' };
     speakers.set(id, fresh);
     return fresh;
   };
@@ -54,6 +55,8 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
 
   const silence = (speaker: Speaker): void => {
     speaker.ticket += 1;
+    speaker.pending?.abort();
+    speaker.pending = null;
     const clip: SpokenClip | null = speaker.clip;
     speaker.clip = null;
     speaker.talking = false;
@@ -75,7 +78,11 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
     const late: Promise<null> = deps.wait(VOICE_LINES.startSeconds).then((): null => null);
     const path: string | null = await Promise.race([deps.find(clipId), late]);
     if (path === null || ticket !== speaker.ticket) return;
-    const loaded: T | null = await Promise.race([deps.load(path), late]);
+    const pending: AbortController = new AbortController();
+    speaker.pending = pending;
+    const loaded: T | null = await Promise.race([deps.load(path, pending.signal), late]);
+    pending.abort();
+    if (speaker.pending === pending) speaker.pending = null;
     if (loaded === null || ticket !== speaker.ticket) return;
     const clip: SpokenClip = deps.play(loaded);
     speaker.clip = clip;

@@ -1,7 +1,8 @@
+import type { LoadedModel } from './loaded-model.ts';
 import { returnLightSlots, takeLightSlots } from './zone-light-slots.ts';
 import type { Material, Object3D, Scene } from 'three';
 import { Box3, BufferGeometry, Color, Group, Mesh, MeshStandardMaterial, PointLight, Vector3 } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { MarkerKind } from '../../sim/content/marker-types.ts';
 import type { Place, PlaceRef } from '../../sim/content/markers.ts';
 import { markerDressing, markerKind, samePlace, wayHomePlace, zonePlaces } from '../../sim/content/markers.ts';
@@ -189,7 +190,7 @@ function modelTop(scene: Object3D): number {
   return box.isEmpty() ? 0 : box.max.y;
 }
 
-function dressModel(model: GLTF, content: Content, zone: ZoneDef, kind: MarkerKind, root: Group): MarkerParts {
+function dressModel(model: LoadedModel, content: Content, zone: ZoneDef, kind: MarkerKind, root: Group): MarkerParts {
   const scene: Object3D = model.scene.clone(true);
   const colour: Color = new Color(kind.color);
   const glows: MeshStandardMaterial[] = [];
@@ -336,7 +337,7 @@ export function createPlaceMarkers(scene: Scene, loader: GLTFLoader, content: Co
     view.parts?.veil?.material.dispose();
   };
   const dress = async (view: MarkerView): Promise<void> => {
-    const model: GLTF = await loadModel(loader, view.place.kind.model);
+    const model: LoadedModel = await loadModel(loader, view.place.kind.model);
     if (disposed || !views.includes(view)) return;
     view.parts = dressModel(model, content, zone, view.place.kind, view.root);
     poseParts(view, view.parts, 0, 0, viewPose(view));

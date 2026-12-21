@@ -1,3 +1,4 @@
+import type { LoadedModel } from './loaded-model.ts';
 import { buildCrusher } from './ore-crusher.ts';
 import { buildForge } from './lava-forge.ts';
 import { buildWindBell } from './wind-bell.ts';
@@ -17,7 +18,7 @@ import type { FadeSet } from './prop-fade.ts';
 import { claimFade, createFadeSet, fadeGeometry, fadeTargets, resetFade, setFadeTargets, withFade } from './prop-fade.ts';
 import type { Material, Object3D, PointLight, Scene, WebGLRenderer } from 'three';
 import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector2, Vector3 } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter } from '../../sim/content/types.ts';
 import type { AwningWind, PropWind } from '../../sim/content/zone-types.ts';
 import { zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
@@ -171,7 +172,7 @@ export async function preloadZones(loader: GLTFLoader, content: Content, zones: 
   await preloadNearby(zoneResources(content, zones), {
     gate,
     live,
-    model: (path: string): Promise<GLTF> => loadModel(loader, path, gate, undefined, 'background'),
+    model: (path: string): Promise<LoadedModel> => loadModel(loader, path, gate, undefined, 'background'),
     surface: (id: string): Promise<void> => preloadSurfaces(content, new Set([id])),
   });
 }
@@ -331,14 +332,14 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   };
   for (const horizon of horizons(zone)) addScenery(horizon, horizon.model, 1);
   for (const piece of streetWalls(zone)) if ((!mill || !mill.covers(piece)) && (!crusher || !crusher.covers(piece))) addScenery(piece, `${piece.model}:${propCell(piece.x, piece.z)}`, piece.rise);
-  const loaded: [Batch, GLTF][] = await Promise.all(
-    [...placements.values()].map(async (batch: Batch): Promise<[Batch, GLTF]> => {
+  const loaded: [Batch, LoadedModel][] = await Promise.all(
+    [...placements.values()].map(async (batch: Batch): Promise<[Batch, LoadedModel]> => {
       return [batch, await loadModel(loader, batch.model)];
     }),
   );
 
   const looks: Map<string, Material> = new Map<string, Material>();
-  const addBatch = (batch: Batch, gltf: GLTF): void => {
+  const addBatch = (batch: Batch, gltf: LoadedModel): void => {
     const propId: string = batch.prop;
     const list: Placement[] = batch.list;
     const def: PropDef | undefined = content.props.get(propId);
@@ -393,19 +394,19 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const dressLate = async (): Promise<void> => {
     const batches: Batch[] = [...latePlacements.values()];
     const surfaceIds: Set<string> = new Set<string>(batches.flatMap((batch: Batch): string[] => Object.values(content.props.get(batch.prop)?.surfaces ?? {})));
-    const [models]: [[Batch, GLTF][], void] = await Promise.all([
+    const [models]: [[Batch, LoadedModel][], void] = await Promise.all([
       Promise.all(
-        batches.map(async (batch: Batch): Promise<[Batch, GLTF]> => [batch, await loadModel(loader, batch.model)]),
+        batches.map(async (batch: Batch): Promise<[Batch, LoadedModel]> => [batch, await loadModel(loader, batch.model)]),
       ),
       preloadSurfaces(content, surfaceIds),
     ]);
     if (!live) return;
-    await workPaced(models, ([batch, gltf]: [Batch, GLTF]): void => (live ? addBatch(batch, gltf) : undefined), browserPacer());
+    await workPaced(models, ([batch, gltf]: [Batch, LoadedModel]): void => (live ? addBatch(batch, gltf) : undefined), browserPacer());
   };
 
   await Promise.all(
     conditionals.map(async (conditional: Conditional): Promise<void> => {
-      const gltf: GLTF = await loadModel(loader, conditional.def.model);
+      const gltf: LoadedModel = await loadModel(loader, conditional.def.model);
       const object: Object3D = gltf.scene.clone(true);
       object.position.set(conditional.placed.x, conditional.placed.y + liftAt(zone, conditional.placed.x, conditional.placed.z), conditional.placed.z);
       object.rotation.y = conditional.placed.rotationDegrees * DEGREES;

@@ -1,6 +1,7 @@
+import type { LoadedModel } from './loaded-model.ts';
 import type { Material, Object3D } from 'three';
 import { BufferAttribute, BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ShorePath, ShorePool, ShoreProp, VoidShore } from '../../sim/content/story-types.ts';
 import type { Content, PropDef, SurfaceDef } from '../../sim/content/types.ts';
 import type { ShoreState, World } from '../../sim/world/types.ts';
@@ -328,7 +329,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
     [...byProp].map(async ([propId, list]: [string, Placed[]]): Promise<void> => {
       const def: PropDef | undefined = content.props.get(propId);
       if (def === undefined || (phone && isClutter(def))) return;
-      const gltf: GLTF | null = await loadModel(loader, def.model).catch((): null => null);
+      const gltf: LoadedModel | null = await loadModel(loader, def.model).catch((): null => null);
       if (gltf === null || gone) return;
       const batch: ShoreBatch = instancedProp(content, def, gltf.scene, list);
       batches.push(batch);

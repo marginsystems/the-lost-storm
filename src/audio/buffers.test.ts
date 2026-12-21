@@ -225,3 +225,16 @@ void test('every finished load reports whether the sound file arrived', async ()
   assert.equal(await loader.load('b.ogg'), 'decoded4');
   assert.deepEqual(outcomes, [false, true]);
 });
+
+void test('suspending during a fetch skips decode and allows immediate retry on resume', async (): Promise<void> => {
+  const run: Rig = rig('http://localhost:5210/');
+  run.behaviours.push((): Promise<ArrayBuffer> => {
+    run.ready = false;
+    return Promise.resolve(new ArrayBuffer(8));
+  });
+  assert.equal(await run.loader.load('tone.ogg'), null);
+  assert.equal(run.cache.size, 0);
+  run.ready = true;
+  assert.equal(await run.loader.load('tone.ogg'), 'decoded4');
+  assert.equal(run.urls.length, 2);
+});

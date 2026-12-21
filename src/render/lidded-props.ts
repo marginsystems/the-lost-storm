@@ -1,6 +1,7 @@
+import type { LoadedModel } from './loaded-model.ts';
 import type { Material, Object3D } from 'three';
 import { BufferGeometry, Color, Group, Matrix4, Mesh, MeshStandardMaterial } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { PropDef, PropLid } from '../../sim/content/types.ts';
 import type { OpenService } from '../../sim/world/service-types.ts';
 import { loadModel } from './character-loader.ts';
@@ -54,7 +55,7 @@ function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-function dressModel(model: GLTF, placed: LiddedPlacement, dress: LidDress, root: Group, hinge: Group, geometries: BufferGeometry[]): void {
+function dressModel(model: LoadedModel, placed: LiddedPlacement, dress: LidDress, root: Group, hinge: Group, geometries: BufferGeometry[]): void {
   const toHinge: Matrix4 = new Matrix4().makeTranslation(0, -placed.lid.seam, -placed.lid.hinge);
   model.scene.updateMatrixWorld(true);
   model.scene.traverse((child: Object3D): void => {
@@ -91,7 +92,7 @@ export function createLiddedProps(loader: GLTFLoader, placements: readonly Lidde
   });
   const ready: Promise<void> = Promise.all(
     views.map(async (view: LiddedView): Promise<void> => {
-      const model: GLTF = await loadModel(loader, view.placed.def.model);
+      const model: LoadedModel = await loadModel(loader, view.placed.def.model);
       const root: Group = new Group();
       view.hinge.position.set(0, view.placed.lid.seam, view.placed.lid.hinge);
       root.add(view.hinge);

@@ -1,6 +1,7 @@
+import type { LoadedModel } from './loaded-model.ts';
 import type { IUniform, Material, Object3D, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
 import { BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { GlimpsePiece, VoidGlimpse } from '../../sim/content/story-types.ts';
 import type { Content, PropDef } from '../../sim/content/types.ts';
 import { loadModel } from './character-loader.ts';
@@ -158,7 +159,7 @@ function ownMaterial(content: Content, def: PropDef, source: MeshStandardMateria
   return veiled(own, uniforms);
 }
 
-function placePiece(gltf: GLTF, def: PropDef, piece: GlimpsePiece, build: (geometry: BufferGeometry, source: MeshStandardMaterial) => readonly Mesh[]): Group {
+function placePiece(gltf: LoadedModel, def: PropDef, piece: GlimpsePiece, build: (geometry: BufferGeometry, source: MeshStandardMaterial) => readonly Mesh[]): Group {
   const holder: Group = new Group();
   holder.position.set(piece.x, 0, piece.z);
   holder.rotation.y = piece.rotationDegrees * RADIANS;
@@ -180,7 +181,7 @@ function placePiece(gltf: GLTF, def: PropDef, piece: GlimpsePiece, build: (geome
 }
 
 async function showPiece(loader: GLTFLoader, def: PropDef, piece: GlimpsePiece, set: Group, build: (geometry: BufferGeometry, source: MeshStandardMaterial) => readonly Mesh[]): Promise<void> {
-  const gltf: GLTF | null = await loadModel(loader, def.model).catch((): null => null);
+  const gltf: LoadedModel | null = await loadModel(loader, def.model).catch((): null => null);
   if (gltf !== null) set.add(placePiece(gltf, def, piece, build));
 }
 

@@ -1,5 +1,6 @@
+import type { LoadedModel } from './loaded-model.ts';
 import type { AnimationClip } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clipUrl } from '../../sim/content/clips.ts';
 import { gestureClips } from '../../sim/content/gestures.ts';
 import type { LoadedRig } from './character-library.ts';
@@ -57,7 +58,7 @@ export function createGestureClips(fetch: FetchClip, names: readonly string[] = 
 export function fetchGestureClip(loader: GLTFLoader, gate: TurnGate): FetchClip {
   return async (rig: LoadedRig, name: string): Promise<AnimationClip> => {
     const path: string = rig.def.gestureSet !== undefined ? `${rig.def.gestureSet.folder}/${name}.glb` : clipUrl(rig.def, name);
-    const gltf: GLTF = await loadKeptModel(loader, path, gate);
+    const gltf: LoadedModel = await loadKeptModel(loader, path, gate);
     const clip: AnimationClip | undefined = gltf.animations.find((entry: AnimationClip): boolean => entry.name === name);
     if (clip === undefined) throw new Error(`Gesture clip "${name}" is not in ${path}`);
     return fitClip(clip, gltf.scene, rig.template);

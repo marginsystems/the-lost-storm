@@ -1,8 +1,10 @@
+import { loadedModel } from './loaded-model.ts';
+import type { LoadedModel } from './loaded-model.ts';
 import { weightJog } from './weight-jog.ts';
 import { finishOf, type ArmourFinish } from './armour-finish.ts';
 import type { AnimationClip, Object3D, SkinnedMesh } from 'three';
 import { BufferGeometry, FileLoader, LoaderUtils, Material, Mesh, MeshStandardMaterial, PropertyBinding } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { AttachmentDef, Content, HeroDef, RigActionClip, RigDef, RigGait, RigStanceClips, WearableDef } from '../../sim/content/types.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
@@ -94,7 +96,7 @@ export interface CharacterLibrary {
   readonly wearables: Map<string, LoadedWearable>;
 }
 
-const pending: Map<string, Promise<GLTF>> = new Map<string, Promise<GLTF>>();
+const pending: Map<string, Promise<LoadedModel>> = new Map<string, Promise<LoadedModel>>();
 
 interface PrivateClipUse {
   readonly clips: PrivateClips;
@@ -139,14 +141,14 @@ export function wornOn(rig: Pick<LoadedRig, 'privateBody'>, wear: readonly strin
 
 const lanes: FetchLanes = createFetchLanes(FETCH_LANES.backgroundAtOnce);
 
-export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE, receiving?: () => void, lane: FetchLane = 'foreground'): Promise<GLTF> {
-  const cached: Promise<GLTF> | undefined = pending.get(path);
+export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE, receiving?: () => void, lane: FetchLane = 'foreground'): Promise<LoadedModel> {
+  const cached: Promise<LoadedModel> | undefined = pending.get(path);
   if (cached !== undefined) {
     if (lane === 'foreground') lanes.promote(path);
     return cached;
   }
-  const fetched: Promise<GLTF> = lanes.run(lane, path, async (): Promise<GLTF> => loader.parseAsync(await downloadModel(loader, path, receiving), LoaderUtils.extractUrlBase(assetUrl(path))));
-  const started: Promise<GLTF> = fetched.then(async (gltf: GLTF): Promise<GLTF> => {
+  const fetched: Promise<LoadedModel> = lanes.run(lane, path, async (): Promise<LoadedModel> => loader.parseAsync(await downloadModel(loader, path, receiving), LoaderUtils.extractUrlBase(assetUrl(path))));
+  const started: Promise<LoadedModel> = fetched.then(async (gltf: LoadedModel): Promise<LoadedModel> => {
     await gate.turn();
     return shrinkModel(gltf);
   });
@@ -168,22 +170,22 @@ function downloadModel(loader: GLTFLoader, path: string, receiving: (() => void)
   }, createBrowserTimers(), STALL.limitMs, path, STALL.attempts);
 }
 
-function shrinkModel(gltf: GLTF): GLTF {
+function shrinkModel(gltf: LoadedModel): LoadedModel {
   addBoxUvs(gltf.scene);
   shrinkModelTextures(gltf.scene, renderBudget().maxModelTextureSize);
-  return gltf;
+  return loadedModel(gltf);
 }
 
 const kept: Set<string> = new Set<string>();
 
-export function loadKeptModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE, receiving?: () => void, lane: FetchLane = 'foreground'): Promise<GLTF> {
+export function loadKeptModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE, receiving?: () => void, lane: FetchLane = 'foreground'): Promise<LoadedModel> {
   kept.add(path);
   return loadModel(loader, path, gate, receiving, lane);
 }
 
 export function forgetModel(path: string): void {
   if (kept.has(path)) return;
-  const cached: Promise<GLTF> | undefined = pending.get(path);
+  const cached: Promise<LoadedModel> | undefined = pending.get(path);
   if (cached === undefined) return;
   pending.delete(path);
   cached.then(disposeModel, ignoreFailure);
@@ -193,7 +195,7 @@ function ignoreFailure(): undefined {
   return undefined;
 }
 
-function disposeModel(gltf: GLTF): undefined {
+function disposeModel(gltf: LoadedModel): undefined {
   gltf.scene.traverse((object: Object3D): void => {
     if (!(object instanceof Mesh)) return;
     const geometry: unknown = object.geometry;
@@ -331,7 +333,7 @@ function isPiece(mesh: SkinnedMesh, names: ReadonlySet<string>): boolean {
 
 async function loadWearable(content: Content, loader: GLTFLoader, dresser: Dresser, def: WearableDef, frame: string, gate: TurnGate = OPEN_GATE, lane: FetchLane = 'foreground'): Promise<LoadedWearable> {
   const path: string = wearModel(def, frame);
-  const model: GLTF = await loadKeptModel(loader, path, gate, undefined, lane);
+  const model: LoadedModel = await loadKeptModel(loader, path, gate, undefined, lane);
   const names: Set<string> = new Set<string>(def.pieces.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));
   await gate.turn();
   const markPanels: boolean = def.pieces.some(plainPanel);
@@ -370,7 +372,7 @@ export function dressAttachment(source: Object3D, dresser: Dresser, surfaces: Re
 }
 
 async function loadAttachment(loader: GLTFLoader, dresser: Dresser, def: AttachmentDef, gate: TurnGate = OPEN_GATE, lane: FetchLane = 'foreground'): Promise<LoadedAttachment> {
-  const model: GLTF = await loadKeptModel(loader, def.model, gate, undefined, lane);
+  const model: LoadedModel = await loadKeptModel(loader, def.model, gate, undefined, lane);
   await gate.turn();
   return { def, template: dressAttachment(model.scene, dresser, def.surfaces) };
 }

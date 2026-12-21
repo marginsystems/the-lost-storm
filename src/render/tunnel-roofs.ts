@@ -1,6 +1,7 @@
+import type { LoadedModel } from './loaded-model.ts';
 import type { Object3D } from 'three';
 import { Group, Mesh, MeshStandardMaterial } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, PropDef, ZoneDef } from '../../sim/content/types.ts';
 import type { TunnelPoint, TunnelRoof, ZoneTunnel } from '../../sim/content/tunnel-types.ts';
 import { loadModel } from './character-loader.ts';
@@ -55,7 +56,7 @@ function standardMaterials(value: unknown): MeshStandardMaterial[] {
 }
 
 async function buildPiece(loader: GLTFLoader, zone: ZoneDef, def: PropDef, piece: TunnelRoof, dress: RoofDress, group: Group): Promise<MeshStandardMaterial[]> {
-  const gltf: GLTF = await loadModel(loader, def.model);
+  const gltf: LoadedModel = await loadModel(loader, def.model);
   const object: Object3D = gltf.scene.clone(true);
   object.position.set(piece.x, piece.y + liftAt(zone, piece.x, piece.z), piece.z);
   object.rotation.y = piece.rotationDegrees * DEGREES;

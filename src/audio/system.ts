@@ -173,13 +173,14 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
 
   controls.subscribe(applySettings);
 
+  const running = (): boolean => graph?.context.state === 'running';
   const buffers: BufferLoader<AudioBuffer> = createBufferLoader<AudioBuffer>({
     base,
     clock,
     cache,
     failedRetrySeconds: SYSTEM.failedRetrySeconds,
     timeoutMs: SYSTEM.soundTimeoutMs,
-    ready: (): boolean => graph !== null,
+    ready: running,
     fetchBytes: async (url: string, signal: AbortSignal): Promise<ArrayBuffer> => {
       const response: Response = await fetch(url, { signal });
       if (!response.ok) throw new Error(`${response.status}`);
@@ -192,6 +193,31 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     onOutcome: (ok: boolean): void => health.note(ok),
   });
   const load = (path: string, how: LoadOptions = PLAY_LOAD): Promise<AudioBuffer | null> => buffers.load(path, how);
+
+  const waitForClock = (context: AudioContext, signal: AbortSignal): Promise<void> =>
+    new Promise<void>((resolve: () => void): void => {
+      const changed = (): void => {
+        if (!signal.aborted && !running()) return;
+        signal.removeEventListener('abort', changed);
+        context.removeEventListener('statechange', changed);
+        resolve();
+      };
+      context.addEventListener('statechange', changed);
+      signal.addEventListener('abort', changed);
+      changed();
+    });
+
+  const loadForPlayback = async (path: string, limit: AbortSignal | number): Promise<AudioBuffer | null> => {
+    const current: Graph | null = graph;
+    if (current === null || (typeof limit === 'number' ? clock() >= limit : limit.aborted)) return null;
+    if (running()) {
+      const buffer: AudioBuffer | null = await load(path);
+      if (running()) return buffer;
+    }
+    const signal: AbortSignal = typeof limit === 'number' ? AbortSignal.timeout(Math.max(0, Math.ceil((limit - clock()) * SYSTEM.msPerSecond))) : limit;
+    await waitForClock(current.context, signal);
+    return loadForPlayback(path, signal);
+  };
 
   const playOn = async (bus: Bus, cue: SoundCue, place: Placement, ticket: SoundTicket | null): Promise<void> => {
     const drop = (): void => {
@@ -212,7 +238,11 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
       return;
     }
     if (chosen.warm !== null) void load(chosen.warm, PLAY_LOAD);
-    const buffer: AudioBuffer | null = await load(chosen.play);
+    if (pageHeld || document.hidden) {
+      drop();
+      return;
+    }
+    const buffer: AudioBuffer | null = await loadForPlayback(chosen.play, asked + SYSTEM.latePlaySeconds);
     if (buffer === null || clock() - asked > SYSTEM.latePlaySeconds || ticket?.stopped === true || current.context.state !== 'running') {
       drop();
       return;
@@ -276,6 +306,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
 
   const warmer: AssetWarmer = createAssetWarmer<AudioBuffer>({
     lanes: SYSTEM.warmLanes,
+    ready: running,
     full: (): boolean => cache.bytes >= SYSTEM.cacheBytes * SYSTEM.warmFill,
     manifest: (): AssetManifest | null => (graph === null ? null : loader.current()),
     load: (path: string): Promise<AudioBuffer | null> => load(path, WARM_LOAD),
@@ -290,10 +321,10 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
       if (loader.current() === null) await loader.ready();
       return loader.current()?.voice.get(clipId) ?? null;
     },
-    load: (path: string): Promise<AudioBuffer | null> => (graph === null ? Promise.resolve(null) : load(path)),
+    load: loadForPlayback,
     play: (buffer: AudioBuffer): SpokenClip => {
       const current: Graph | null = graph;
-      if (current === null) return { spoken: Promise.resolve(), ended: Promise.resolve(), fadeOut: (): void => undefined };
+      if (current?.context.state !== 'running') return { spoken: Promise.resolve(), ended: Promise.resolve(), fadeOut: (): void => undefined };
       return speakClip(buffer, current, measureOf(buffer), duck);
     },
     wait: (seconds: number): Promise<void> =>
@@ -314,7 +345,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     configured: base !== null,
     health,
     get running(): boolean {
-      return base === null || graph?.context.state === 'running';
+      return base === null || running();
     },
     unlock(): void {
       if (base === null) return;
@@ -327,9 +358,15 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
         const cutoff: number = muffled ? SYSTEM.muffleClosedHz : SYSTEM.muffleOpenHz;
         graph = { context, ...createMixer(context, cutoff, controls.get()) };
         applySettings(controls.get());
+        context.addEventListener('statechange', (): void => {
+          if (!running()) return;
+          warmer.start();
+          ambience.retryLoops();
+        });
         syncRunning(context);
         document.addEventListener('visibilitychange', (): void => syncRunning(context));
         loader.ensure();
+        if (running()) warmer.start();
       } catch {
         graph = null;
       }

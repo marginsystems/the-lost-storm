@@ -3,11 +3,13 @@ import { warmPaths, warmPathsInterleaved, warmVoicePaths } from './warm.ts';
 
 export interface WarmQueueOptions {
   readonly lanes: number;
+  readonly ready?: () => boolean;
   readonly full: () => boolean;
   readonly load: (path: string) => Promise<unknown>;
 }
 
 export interface WarmQueue {
+  resume(): void;
   main(paths: readonly string[]): void;
   first(paths: readonly string[]): void;
   readonly running: number;
@@ -22,6 +24,7 @@ export function createWarmQueue(options: WarmQueueOptions): WarmQueue {
   const restWaiting = (): boolean => next < rest.length && !options.full();
 
   const take = (): string | null => {
+    if (options.ready?.() === false) return null;
     const first: string | undefined = urgent.shift();
     if (first !== undefined) return first;
     if (!restWaiting()) return null;
@@ -40,13 +43,14 @@ export function createWarmQueue(options: WarmQueueOptions): WarmQueue {
   };
 
   const fill = (): void => {
-    while (running < options.lanes && (urgent.length > 0 || restWaiting())) {
+    while (running < options.lanes && options.ready?.() !== false && (urgent.length > 0 || restWaiting())) {
       running += 1;
       lane();
     }
   };
 
   return {
+    resume: fill,
     main(paths: readonly string[]): void {
       rest = paths;
       next = 0;
@@ -66,6 +70,7 @@ export function createWarmQueue(options: WarmQueueOptions): WarmQueue {
 
 export interface AssetWarmerOptions<T> {
   readonly lanes: number;
+  readonly ready?: () => boolean;
   readonly full: () => boolean;
   readonly manifest: () => AssetManifest | null;
   readonly load: (path: string) => Promise<T | null>;
@@ -88,15 +93,18 @@ export function createAssetWarmer<T>(options: AssetWarmerOptions<T>): AssetWarme
   let started: boolean = false;
   const queue: WarmQueue = createWarmQueue({
     lanes: options.lanes,
+    ready: (): boolean => options.ready?.() ?? true,
     full: options.full,
     load: (path: string): Promise<boolean> =>
       options.load(path).then((item: T | null): boolean => {
+        if (item === null && options.ready?.() === false) queue.first([path]);
         if (item === null || !voicePaths.has(path)) return false;
         options.voiceLoaded(item);
         return true;
       }),
   });
   const start = (): void => {
+    if (options.ready?.() === false) return;
     const manifest: AssetManifest | null = options.manifest();
     if (manifest === null) return;
     if (firstVoiceIds.length > 0) {
@@ -109,6 +117,7 @@ export function createAssetWarmer<T>(options: AssetWarmerOptions<T>): AssetWarme
       queue.first(warmPathsInterleaved(firstIds, manifest));
       firstIds = [];
     }
+    queue.resume();
     if (started) return;
     const voiceList: readonly string[] = warmVoicePaths(voices, manifest);
     const rest: readonly string[] = [...voiceList, ...warmPaths(ids, manifest)];

@@ -1,6 +1,7 @@
+import type { LoadedModel } from '../render/loaded-model.ts';
 import type { Camera, Material, Object3D } from 'three';
 import { AdditiveBlending, Box3, BufferGeometry, Color, ConeGeometry, DataTexture, Euler, Group, InstancedMesh, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, RGBAFormat, Vector3 } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, PropDef } from '../../sim/content/types.ts';
 import { loadModel } from '../render/character-loader.ts';
 import { lookOf, withPropLook } from '../render/prop-surface.ts';
@@ -110,7 +111,7 @@ function featherTexture(): DataTexture {
 
 interface LoadedProp {
   readonly def: PropDef;
-  readonly gltf: GLTF;
+  readonly gltf: LoadedModel;
 }
 
 interface Fading {
@@ -198,7 +199,7 @@ function glowMesh(glows: readonly Glow[]): GlowMesh {
   return mesh;
 }
 
-export function footprintOf(gltf: GLTF, scale: number): number {
+export function footprintOf(gltf: LoadedModel, scale: number): number {
   const box: Box3 = new Box3().setFromObject(gltf.scene);
   return (Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2) * scale;
 }
@@ -227,7 +228,7 @@ export function createSetDressing(set: LobbySet, content: Content, loader: GLTFL
     material.opacity = 0;
   };
 
-  const placeProp = (def: PropDef, gltf: GLTF, pieces: readonly SetPiece[], groundDressed: boolean): void => {
+  const placeProp = (def: PropDef, gltf: LoadedModel, pieces: readonly SetPiece[], groundDressed: boolean): void => {
     const floorHeight: number = pieces.reduce((sum: number, piece: SetPiece): number => sum + groundHeight(piece.x, piece.z, mounds), 0) / pieces.length;
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((object: Object3D): void => {
@@ -263,7 +264,7 @@ export function createSetDressing(set: LobbySet, content: Content, loader: GLTFL
       ids.map(async (id: string): Promise<void> => {
         const def: PropDef | undefined = content.props.get(id);
         if (def === undefined) return;
-        const gltf: GLTF | null = await loadModel(loader, def.model).catch((): null => null);
+        const gltf: LoadedModel | null = await loadModel(loader, def.model).catch((): null => null);
         if (gltf !== null) models.set(id, { def, gltf });
       }),
     );

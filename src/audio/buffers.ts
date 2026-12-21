@@ -36,6 +36,7 @@ export function createBufferLoader<T>(options: BufferLoaderOptions<T>): BufferLo
   const pending: Map<string, PendingLoad<T>> = new Map<string, PendingLoad<T>>();
   const failed: Map<string, number> = new Map<string, number>();
   const load = (path: string, how: LoadOptions = PLAY_LOAD): Promise<T | null> => {
+    if (!options.ready()) return Promise.resolve(null);
     const cached: T | undefined = options.cache.get(path);
     if (cached !== undefined) return Promise.resolve(cached);
     const running: PendingLoad<T> | undefined = pending.get(path);
@@ -46,14 +47,19 @@ export function createBufferLoader<T>(options: BufferLoaderOptions<T>): BufferLo
     const lastFailure: number | undefined = failed.get(path);
     if (lastFailure !== undefined && options.clock() - lastFailure < options.failedRetrySeconds) return Promise.resolve(null);
     const url: string | null = options.base === null ? null : assetUrl(options.base, path);
-    if (url === null || !options.ready()) return Promise.resolve(null);
+    if (url === null) return Promise.resolve(null);
     const request: Promise<T | null> = (async (): Promise<T | null> => {
       try {
-        const decoded: T = await within(options.timeoutMs, async (signal: AbortSignal): Promise<T> => options.decode(await options.fetchBytes(url, signal)));
+        const decoded: T | null = await within(options.timeoutMs, async (signal: AbortSignal): Promise<T | null> => {
+          const bytes: ArrayBuffer = await options.fetchBytes(url, signal);
+          return options.ready() && !signal.aborted ? options.decode(bytes) : null;
+        });
+        if (decoded === null) return null;
         if (how.keep) options.cache.set(path, decoded);
         options.onOutcome?.(true);
         return decoded;
       } catch {
+        if (!options.ready()) return null;
         if (how.remember) failed.set(path, options.clock());
         options.onOutcome?.(false);
         return null;

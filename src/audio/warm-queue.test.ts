@@ -189,3 +189,56 @@ void test('voicesFirst resolves through manifest.voice, bypasses the started gua
   assert.ok(started.includes('seeker_doors.mp3'));
   assert.ok(measured.includes('seeker_doors.mp3'));
 });
+
+void test('a paused warmer retries the interrupted path before continuing its queue on resume', async (): Promise<void> => {
+  let ready: boolean = false;
+  const paths: string[] = [];
+  const warmer: AssetWarmer = createAssetWarmer<string>({
+    lanes: 1,
+    ready: (): boolean => ready,
+    full: (): boolean => false,
+    manifest: (): AssetManifest => MANIFEST,
+    load: (path: string): Promise<string | null> => {
+      paths.push(path);
+      if (paths.length === 1) ready = false;
+      return Promise.resolve(ready ? path : null);
+    },
+    voiceLoaded: (): void => undefined,
+  });
+  warmer.warm(['bone_hit'], []);
+  assert.deepEqual(paths, []);
+  ready = true;
+  warmer.start();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(paths, ['bone_1.ogg']);
+  ready = true;
+  warmer.start();
+  warmer.start();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(paths, ['bone_1.ogg', 'bone_1.ogg', 'bone_2.ogg']);
+});
+
+void test('an interrupted urgent path resumes even before a main list exists', async (): Promise<void> => {
+  let ready: boolean = true;
+  const paths: string[] = [];
+  const warmer = createAssetWarmer<string>({
+    lanes: 2,
+    ready: (): boolean => ready,
+    full: (): boolean => false,
+    manifest: (): AssetManifest => MANIFEST,
+    load: (path: string): Promise<string | null> => {
+      paths.push(path);
+      ready = paths.length > 1;
+      return Promise.resolve(ready ? path : null);
+    },
+    voiceLoaded: (): void => undefined,
+  });
+  warmer.first(['fire_ignite']);
+  await Promise.resolve();
+  await Promise.resolve();
+  ready = true;
+  warmer.start();
+  assert.deepEqual(paths, ['fire_1.ogg', 'fire_1.ogg']);
+});

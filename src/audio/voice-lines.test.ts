@@ -280,3 +280,29 @@ void test('a skip fades the line in a few tens of milliseconds, never a hard sto
   const fade: number = VOICE_LINES.fadeSeconds;
   assert.ok(fade > 0.02 && fade <= 0.08);
 });
+
+void test('hushing or timing out a voice cancels its wait for the audio clock', async (): Promise<void> => {
+  const limit = gate<void>();
+  const signals: AbortSignal[] = [];
+  const lines = createVoiceLines<string>({
+    find: (id: string): Promise<string> => Promise.resolve(id),
+    load: (_path: string, signal: AbortSignal): Promise<null> => {
+      signals.push(signal);
+      return new Promise<null>((resolve: (value: null) => void): void => {
+        signal.addEventListener('abort', (): void => resolve(null));
+      });
+    },
+    play: (): never => assert.fail('cancelled voice started'),
+    wait: (): Promise<void> => limit.promise,
+  });
+  const first = lines.talk('speaker', 'first');
+  await settle();
+  lines.hushTalk();
+  await first;
+  assert.equal(signals[0]?.aborted, true);
+  const second = lines.talk('speaker', 'second');
+  await settle();
+  limit.open();
+  await second;
+  assert.equal(signals[1]?.aborted, true);
+});

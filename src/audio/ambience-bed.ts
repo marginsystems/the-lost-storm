@@ -91,6 +91,7 @@ export function createAmbienceBed(deps: AmbienceBedDeps): AmbienceBed {
   let pending: PendingBed | null = null;
   let waitingForClock: boolean = false;
   let bed: BedNodes | null = null;
+  let retryScore: boolean = false;
   let scorePlay: ScorePlay | null = null;
   let timers: StingerTimer[] = [];
   let locateStinger: StingerLocator = NOWHERE;
@@ -130,16 +131,21 @@ export function createAmbienceBed(deps: AmbienceBedDeps): AmbienceBed {
     await loader.ready();
     const manifest: AssetManifest | null = loader.current();
     if (manifest === null || scorePlay !== play) return;
-    await Promise.all(
-      scoreSounds(play.score).map(async (sound: string): Promise<void> => {
+    const interrupted: boolean[] = await Promise.all(
+      scoreSounds(play.score).map(async (sound: string): Promise<boolean> => {
         const path: string | undefined = manifest.sfx.get(sound)?.[0];
-        if (path === undefined) return;
+        if (path === undefined || play.buffers.has(sound)) return false;
         const buffer: AudioBuffer | null = await load(path, LOOP_LOAD);
         if (buffer !== null) play.buffers.set(sound, buffer);
+        return buffer === null && deps.graph()?.context.state !== 'running';
       }),
     );
     const current: Graph | null = deps.graph();
     if (current === null || scorePlay !== play) return;
+    if (interrupted.includes(true)) {
+      retryScore = true;
+      return;
+    }
     play.origin = current.context.currentTime + AMBIENCE_BED.scoreLead;
     play.scheduled = play.origin;
   };
@@ -182,6 +188,7 @@ export function createAmbienceBed(deps: AmbienceBedDeps): AmbienceBed {
     const leaving: BedNodes | null = bed;
     bed = null;
     scorePlay = null;
+    retryScore = false;
     const current: Graph | null = deps.graph();
     if (leaving === null || current === null) return;
     const now: number = current.context.currentTime;
@@ -248,6 +255,10 @@ export function createAmbienceBed(deps: AmbienceBedDeps): AmbienceBed {
     retryLoops: attemptLoops,
     step(dt: number): void {
       if (waitingForClock) attemptLoops();
+      if (retryScore && scorePlay !== null && deps.graph()?.context.state === 'running') {
+        retryScore = false;
+        loadScore(scorePlay).catch((): void => undefined);
+      }
       scheduleScore();
       loopRetryLeft -= dt;
       if (loopRetryLeft <= 0) {

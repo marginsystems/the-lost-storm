@@ -1,7 +1,8 @@
+import type { LoadedModel } from './loaded-model.ts';
 import type { ParticleSystem } from './particles.ts';
 import type { Camera, IUniform, Material, MeshBasicMaterial, Object3D, Scene, Texture } from 'three';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, Mesh, MeshStandardMaterial, PointLight, ShaderMaterial, SphereGeometry, Vector2 } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ChestRules, MomentChest, MomentDef, MomentEcho, MomentProp } from '../../sim/content/moment-types.ts';
 import type { Content, PropDef, SurfaceDef } from '../../sim/content/types.ts';
 import { distance } from '../../sim/math.ts';
@@ -252,7 +253,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
   let warming: Promise<void> | null = null;
   const uploaded: WeakMap<Texture, number> = new WeakMap<Texture, number>();
   const flashes: Flash[] = [];
-  const models: Map<string, GLTF> = new Map<string, GLTF>();
+  const models: Map<string, LoadedModel> = new Map<string, LoadedModel>();
   const lights: PointLight[] = [];
   const zeroFlash: RigGlow = createRigGlow();
   const grounds: Map<string, BufferGeometry> = new Map<string, BufferGeometry>();
@@ -281,14 +282,14 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     const box: PropDef | undefined = content.props.get(content.moments.chest.prop);
     if (box !== undefined && !models.has(box.model)) wanted.add(box.model);
     await Promise.all([...wanted].map(async (model: string): Promise<void> => {
-      const gltf: GLTF | null = await loadKeptModel(deps.loader, model).catch((): null => null);
+      const gltf: LoadedModel | null = await loadKeptModel(deps.loader, model).catch((): null => null);
       if (gltf !== null) models.set(model, gltf);
     }));
   };
 
   const placeProp = (entry: MomentEntry, placed: MomentProp): void => {
     const prop: PropDef | undefined = content.props.get(placed.prop);
-    const gltf: GLTF | undefined = prop === undefined ? undefined : models.get(prop.model);
+    const gltf: LoadedModel | undefined = prop === undefined ? undefined : models.get(prop.model);
     if (prop === undefined || gltf === undefined) return;
     const object: Object3D = gltf.scene.clone(true);
     object.position.set(placed.x, 0, placed.z);
@@ -314,7 +315,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
   const chestOf = (entry: MomentEntry, chest: MomentChest): ChestView | null => {
     const rules: ChestRules = content.moments.chest;
     const prop: PropDef | undefined = content.props.get(rules.prop);
-    const model: GLTF | undefined = prop === undefined ? undefined : models.get(prop.model);
+    const model: LoadedModel | undefined = prop === undefined ? undefined : models.get(prop.model);
     if (prop === undefined || model === undefined) return null;
     return buildChest({ prop, model, dresser: deps.dresser, flash: zeroFlash }, entry.group, chest);
   };
