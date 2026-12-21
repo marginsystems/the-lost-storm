@@ -8,6 +8,7 @@ import type { SpinPose } from './spin-view.ts';
 import type { WakePose } from './wake-pose.ts';
 
 export interface ActorPose {
+  readonly plant?: number;
   readonly stoppingIn?: number;
   readonly flightTime?: number;
   readonly pos: ReadonlyVec2;
@@ -44,6 +45,8 @@ export function poseOf(actor: Actor, beat: number | null): ActorPose {
 
 export interface SyncOptions {
   readonly sharedStride?: boolean;
+  readonly monsterTurn?: boolean;
+  readonly striking?: boolean;
   readonly rise: number;
   readonly floor: number;
   readonly turnRate: number;

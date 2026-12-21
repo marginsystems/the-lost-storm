@@ -112,7 +112,7 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
         const floor: number = place.floorAt(minion.pos.x, minion.pos.z);
         place.draw(entry.view, minion.pos.x, floor, minion.pos.z);
         const seen = place.seen(entry.view, minion.pos.x, floor, minion.pos.z);
-        entry.view.sync(dt, minionPose(minion), { sharedStride: place.sharedStride === true && !striking(minion) && entry.recalled === minion.recalledAt, rise: 1, floor, turnRate: MINION_VIEWS.turnRate, seen });
+        entry.view.sync(dt, minionPose(minion), { striking: striking(minion), sharedStride: place.sharedStride === true && entry.recalled === minion.recalledAt, rise: 1, floor, turnRate: MINION_VIEWS.turnRate, seen });
         if (seen) {
           entry.feet?.place(dt, place.floorAt, entry.recalled !== minion.recalledAt);
           entry.recalled = minion.recalledAt;

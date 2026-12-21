@@ -44,7 +44,8 @@ function trace(id: string, sharedStride: boolean): number[][] {
   const frames: number[][] = [];
   for (let i: number = 0; i < 60; i++) {
     view.sync(STEP, { ...idle, busy: i < 36, pos: { x: 1, z: 0 } }, options);
-    assert.equal(view.rig.root.position.x, 1);
+    if (sharedStride && i === 0) assert.ok(view.rig.root.position.x > 0.91 && view.rig.root.position.x < 0.96);
+    if (!sharedStride || i >= 3) assert.equal(view.rig.root.position.x, 1);
     frames.push([action.time, action.getEffectiveWeight(), action.timeScale]);
   }
   view.dispose();
@@ -77,3 +78,22 @@ for (const id of ['warden', 'human_woman', 'unfinished_heavy']) {
     assert.ok(Math.abs((frames[11]?.[0] ?? 0) - 0.3) < 0.00001);
   });
 }
+
+void test('only monsters build turn speed in pursuit and they face the strike before its short windup ends', (): void => {
+  const actor: ActorPose = { ...idle, facing: Math.PI, motion: 'stride', gait: 4 };
+  const view: ActorView = walker('unfinished_heavy');
+  const options: SyncOptions = { ...SYNC, turnRate: 22, sharedStride: true, monsterTurn: true };
+  view.sync(STEP, actor, options);
+  const first: number = view.rig.root.rotation.y;
+  assert.ok(first > 0 && first < 0.04);
+  view.sync(STEP, { ...actor, pos: { x: 0.08, z: 0 } }, options);
+  assert.ok(view.rig.root.rotation.y > first * 2);
+  assert.ok(view.startAction('strike', 0.1, 0.4));
+  for (let i: number = 0; i < 6; i++) view.sync(STEP, { ...idle, busy: true, facing: Math.PI }, options);
+  assert.ok(Math.abs(view.rig.root.rotation.y - Math.PI) < 1e-6);
+  view.dispose();
+  const guide: ActorView = walker('warden');
+  guide.sync(STEP, actor, { ...options, monsterTurn: false });
+  assert.equal(guide.rig.root.rotation.y, 12 * STEP);
+  guide.dispose();
+});
