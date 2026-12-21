@@ -1,6 +1,6 @@
 import { type Box3, type Material, type Ray, Raycaster, type Vector2 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createModelLoader } from './render/model-loader.ts';
 import { uiActionForCommand } from '../sim/audio.ts';
 import { type CharacterNeeds, type WornBases, zoneCharacterNeeds } from '../sim/wear.ts';
 import type { HeroAppearance } from '../sim/appearance.ts';
@@ -112,7 +112,7 @@ async function start(): Promise<void> {
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier, gameSettings.get().graphics.display));
   if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
   const camera: IsoCamera = createIsoCamera(stage.camera, watchSize(canvas));
-  const loader: GLTFLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const loader: GLTFLoader = createModelLoader();
   const privateClips: Promise<PrivateClips> = startPrivateAssets(browserClipDeps(readAssetBase(import.meta.env['VITE_ASSET_BASE']), loader), content.rigs.values());
   const dresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressed(content, dress, material);
 
