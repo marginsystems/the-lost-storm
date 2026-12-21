@@ -128,6 +128,7 @@ uniform vec3 uEdging;
 uniform vec3 uStone;
 uniform vec4 uPanel;
 uniform vec4 uCraft;
+uniform bool uTailoredHem;
 float armourLine(float d, float w) {
   float pixel = max(fwidth(d), ${CRAFT.pixelFloor});
   return clamp((w - abs(d)) / pixel + 0.5, 0.0, 1.0) * min(1.0, 2.0*w/pixel);
@@ -146,7 +147,7 @@ const INLAY: string = `
   }
   float rise = min(across,${CRAFT.peak});
   float seam = h - uPanel.w - rise * uCraft.z;
-  float edge = min(abs(seam),abs(h-${CRAFT.hem}+rise*${CRAFT.hemRise})*${CRAFT.hemScale});
+  float edge = uTailoredHem ? abs(seam) : min(abs(seam),abs(h-${CRAFT.hem}+rise*${CRAFT.hemRise})*${CRAFT.hemScale});
   float rim = armourLine(edge,${CRAFT.rim} + royal*${CRAFT.widerRim});
   float piping = armourLine(abs(seam)-${CRAFT.pipingGap},${CRAFT.pipingWidth});
   float shield = across*${CRAFT.gemAspect} + abs(h-uPanel.w);
@@ -170,6 +171,10 @@ const INLAY: string = `
   totalEmissiveRadiance += royal*(uEdging*metal*${CRAFT.rimGlow} + uStone*(face*(${CRAFT.gemGlow}+facet)+studs*${CRAFT.studGlow}+piping*${CRAFT.pipingGlow}));
 }`;
 
+export function hasTailoredHem(def: WearableDef): boolean {
+  return def.region === 'chest' && def.model === 'models/wear/mage/wardrobe.glb';
+}
+
 export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeometry, worn: LoadedWearable): void {
   const finish: ArmourFinish | undefined = worn.finish;
   if (finish === undefined || BARE.has(material.name)) return;
@@ -190,6 +195,7 @@ export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeo
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previous(shader, renderer);
     shader.uniforms['uPanel'] = { value: panel };
+    shader.uniforms['uTailoredHem'] = { value: hasTailoredHem(worn.def) };
     shader.uniforms['uCraft'] = { value: craft };
     shader.uniforms['uEdging'] = { value: new Color(enamel?.metal ?? EDGING[finish.material]) };
     shader.uniforms['uStone'] = { value: new Color(enamel?.stone ?? '#000000') };
