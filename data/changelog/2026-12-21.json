@@ -29,6 +29,13 @@
         "Echoes take paths around obstacles, walk or run at a natural pace and plant their feet on uneven ground.",
         "Open an Echo’s gear and expand Fighting style to see how its choices have changed with the weapon it carries."
       ]
+    },
+    {
+      "heading": "Movement",
+      "lines": [
+        "Both heroes build speed over their first steps, carry weight through turns and slow down as they reach your click.",
+        "Short clicks now produce shorter steps, and each foot stays planted longer as the other swings forward."
+      ]
     }
   ],
   "tech": [

@@ -29,10 +29,12 @@ void test('replaying a click advances the launch once and restores the server ga
   assert.ok(first > 0 && first < world.player.stats.moveSpeed);
   predictor.show(world, 6 * PREDICT.stepMs);
   const shown: number = world.player.pos.x;
-  assert.ok(Math.abs(world.player.gait - world.player.stats.moveSpeed) < 1e-6);
+  const midway: number = world.player.gait;
+  assert.ok(midway > first && midway < world.player.stats.moveSpeed * 0.5);
   predictor.restore(world.player);
   assert.equal(world.player.gait, 0);
   for (let tick: number = 0; tick < 6; tick += 1) stepWorld(world, tick === 0 ? [move] : [], PREDICT.stepMs / 1000);
+  assert.ok(Math.abs(midway - world.player.gait) < 1e-6);
   assert.ok(Math.abs(shown - world.player.pos.x) < 1e-6);
 });
 
@@ -47,7 +49,7 @@ void test('replay uses the settled speed after a push and caps the next stride a
   const start = { ...hero.pos };
   stepWorld(world, [{ type: 'move', dest: { x: 18, z: 24 }, held: false }], dt);
   const driven: number = hero.gait;
-  hero.pos.x += 0.2;
+  hero.pos.x += 0.3;
   settleGaits(new Map([[hero, start]]), dt);
   const pushed: number = hero.gait;
   assert.ok(pushed > hero.stats.moveSpeed);
@@ -55,7 +57,7 @@ void test('replay uses the settled speed after a push and caps the next stride a
   predictor.heard(world, 0, 0);
   predictor.show(world, PREDICT.stepMs);
   const shown: number = hero.pos.x;
-  assert.ok(hero.gait > driven && Math.abs(hero.gait - hero.stats.moveSpeed) < 1e-6);
+  assert.ok(hero.gait > driven && Math.abs(hero.gait - hero.stats.moveSpeed * 0.78) < 1e-6);
   predictor.restore(hero);
   assert.equal(hero.gait, pushed);
   stepWorld(world, [], dt);
@@ -77,12 +79,12 @@ void test('replayed strides stop against a stationary ally without moving the al
   const predictor: Predictor = createPredictor();
   predictor.heard(world, 0, 0);
   predictor.sent(world, 1, move, 0);
-  predictor.show(world, 4 * PREDICT.stepMs);
+  predictor.show(world, 7 * PREDICT.stepMs);
   assert.ok(Math.abs(hero.pos.x - stop) < 1e-6);
   assert.equal(hero.gait, 0);
   assert.deepEqual(ally.pos, at);
   predictor.restore(hero);
-  for (let tick: number = 0; tick < 4; tick += 1) stepWorld(world, tick === 0 ? [move] : [], PREDICT.stepMs / 1000);
+  for (let tick: number = 0; tick < 7; tick += 1) stepWorld(world, tick === 0 ? [move] : [], PREDICT.stepMs / 1000);
   assert.ok(Math.abs(hero.pos.x - stop) < 1e-6);
   assert.equal(hero.gait, 0);
 });
@@ -105,11 +107,11 @@ void test('a ward stops both the predicted stride and the server stride before t
   const predictor: Predictor = createPredictor();
   predictor.heard(world, 0, 0);
   predictor.sent(world, 1, move, 0);
-  predictor.show(world, 4 * PREDICT.stepMs);
+  predictor.show(world, 7 * PREDICT.stepMs);
   assert.ok(Math.abs(hero.pos.x - stop) < 1e-6);
   assert.equal(hero.gait, 0);
   predictor.restore(hero);
-  for (let tick: number = 0; tick < 4; tick += 1) stepWorld(world, tick === 0 ? [move] : [], PREDICT.stepMs / 1000);
+  for (let tick: number = 0; tick < 7; tick += 1) stepWorld(world, tick === 0 ? [move] : [], PREDICT.stepMs / 1000);
   assert.ok(Math.abs(hero.pos.x - stop) < 1e-6);
   assert.equal(hero.gait, 0);
 });
@@ -120,7 +122,7 @@ void test('a hostile wall stops replay and the server without predicting combat 
   const start = { ...hero.pos };
   const foe = place(world, 'test_shambler', { x: start.x + 8, z: start.z + 8 });
   const segment = must(world.content.skills.get('firewall_segment'), 'segment');
-  must(placeArea(world, offenceOf(foe), segment, { x: start.x + 0.05, z: start.z - 0.4 }, { x: 0, z: 1 }, 0.8), 'wall');
+  must(placeArea(world, offenceOf(foe), segment, { x: start.x + 0.005, z: start.z - 0.4 }, { x: 0, z: 1 }, 0.8), 'wall');
   hero.facing = Math.PI / 2;
   const move: Command = { type: 'move', dest: { x: start.x + 4, z: start.z }, held: false };
   const predictor: Predictor = createPredictor();

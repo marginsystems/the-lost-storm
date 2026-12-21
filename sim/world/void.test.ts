@@ -71,7 +71,7 @@ void test('walking one way forever never reaches an edge: the void recentres and
   let walked: number = 0;
   let last = { ...world.player.pos };
   let lastShift = { ...world.shift };
-  for (let step: number = 0; step < Math.round(60 / DT); step += 1) {
+  for (let step: number = 0; step < Math.round(60 / (0.78 * DT)); step += 1) {
     stepWorld(world, [{ type: 'move', held: true, dest: { x: world.player.pos.x + 20, z: world.player.pos.z - 6 } }], DT);
     const shiftedBy = { x: world.shift.x - lastShift.x, z: world.shift.z - lastShift.z };
     walked += distance(world.player.pos, { x: last.x + shiftedBy.x, z: last.z + shiftedBy.z });

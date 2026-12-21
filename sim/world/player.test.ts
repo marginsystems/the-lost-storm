@@ -202,7 +202,7 @@ function sweep(pattern: Sweep): SweepRun {
     const dz: number = world.player.pos.z - from.z;
     if (step * MOTION_DT >= SWEEP.warmup) steps.push({ heading: Math.atan2(dx, dz), facing: world.player.facing, speed: Math.hypot(dx, dz) / MOTION_DT });
   }
-  return { steps, speed: world.player.stats.moveSpeed * paceAt(world.grid, world.player.pos.x, world.player.pos.z) };
+  return { steps, speed: world.player.stats.moveSpeed * 0.78 * paceAt(world.grid, world.player.pos.x, world.player.pos.z) };
 }
 
 function turnBetween(a: number, b: number): number {
@@ -423,7 +423,7 @@ void test('a step sounds once for every footfall of the gait the hero is moving 
   assert.ok(Math.abs(steps - travelled / stride) <= 1.5, `${steps} steps over ${travelled.toFixed(1)} m at ${stride.toFixed(2)} m a step`);
 });
 
-void test('a change of gait starts the step count again, as the clip starts again, and never bursts', (): void => {
+void test('a change of gait carries the footfall phase across clips without an extra step', (): void => {
   const world: World = worldIn(content, content.world.start, 11);
   enterZone(world, sceneZone(base, 'test_gait_change', { tiles: Array.from({ length: 12 }, (): string => '............'), props: [], start: { x: 6, z: 24 } }), { type: 'start' });
   world.monsters = [];
@@ -431,10 +431,12 @@ void test('a change of gait starts the step count again, as the clip starts agai
   assert.equal(world.player.strideGait, 1);
   world.player.strideGait = 0;
   world.player.stridePhase = 0.4;
+  const before: Vec2 = { ...world.player.pos };
   const events = stepWorld(world, [{ type: 'move', held: true, dest: { x: 42, z: 24 } }], MOTION_DT);
   assert.equal(world.player.strideGait, 1);
-  assert.ok(events.filter((event): boolean => event.type === 'hero_step').length <= 1);
-  assert.ok(world.player.stridePhase < 0.2 || world.player.stridePhase >= 0.95);
+  assert.equal(events.filter((event): boolean => event.type === 'hero_step').length, 0);
+  const stride: number = must(stepStride(content.rigs.get(content.player.hero.rig), world.player.gait, 1).metres, 'jog stride');
+  assert.ok(Math.abs(world.player.stridePhase - (0.4 + distance(before, world.player.pos) / stride)) < 1e-6);
 });
 
 const EMPTY_POINTER = { hero: { x: 6, z: 14 }, target: { x: 16, z: 14 }, ticks: 90, clickEvery: 15, closeIn: 2 } as const;

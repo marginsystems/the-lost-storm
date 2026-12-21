@@ -25,7 +25,7 @@ for (const hero of ['man', 'woman']) for (const hz of [30, 60, 120]) {
     const world: World = runway(hero);
     assert.equal(world.player.hero, hero);
     const dest = { x: 12, z: 24 };
-    const speed: number = world.player.stats.moveSpeed;
+    const speed: number = world.player.stats.moveSpeed * 0.78;
     const speeds: number[] = [];
     for (let tick: number = 0; tick < 2 * hz; tick += 1) {
       stepWorld(world, tick === 0 ? [{ type: 'move', dest, held: false }] : [], 1 / hz);
@@ -35,11 +35,11 @@ for (const hero of ['man', 'woman']) for (const hz of [30, 60, 120]) {
     }
     assert.ok(Math.abs(dest.x - world.player.pos.x) < 0.001);
     const first: number = speeds[0] ?? 0;
-    assert.ok(first > speed * 0.35 && first < speed * 0.7);
-    assert.ok(Math.abs((speeds[Math.ceil(hz * 0.17)] ?? 0) - speed) < 1e-6);
+    assert.ok(first > 0 && first < speed * 0.06);
+    assert.ok(Math.abs((speeds[Math.ceil(hz * 0.4)] ?? 0) - speed) < 1e-6);
     assert.ok((speeds.at(-2) ?? speed) < speed * 0.9);
-    assert.ok((speeds.at(-1) ?? speed) < first);
-    assert.ok(speeds.length / hz < 1.1);
+    assert.ok((speeds.at(-1) ?? speed) < speed * 0.1);
+    assert.ok(speeds.length / hz < 1.6);
   });
 }
 
@@ -47,7 +47,7 @@ void test('continuous aim updates do not restart the launch', (): void => {
   const world: World = runway();
   for (let tick: number = 0; tick < 40; tick += 1) {
     stepWorld(world, [{ type: 'move', dest: { x: 20 + tick / 10, z: 24 }, held: true }], 1 / 60);
-    if (tick > 10) assert.ok(Math.abs(world.player.gait - world.player.stats.moveSpeed) < 1e-6);
+    if (tick > 22) assert.ok(Math.abs(world.player.gait - world.player.stats.moveSpeed * 0.78) < 1e-6);
   }
 });
 

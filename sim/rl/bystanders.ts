@@ -80,6 +80,7 @@ function templateOf(content: Content): PlayerState {
 }
 
 export function paceHero(hero: PlayerState, pace: number): void {
+  hero.scriptedPace = true;
   if (hero.stats.moveSpeed !== pace) hero.stats = { ...hero.stats, moveSpeed: pace };
 }
 

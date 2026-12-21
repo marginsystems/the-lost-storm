@@ -134,6 +134,7 @@ export interface UseIntent {
 export type Intent = IdleIntent | MoveIntent | AttackIntent | PickupIntent | TravelIntent | TalkIntent | UseIntent | OpenChest | PortalChannelIntent | PortalIntent;
 
 export interface PlayerState extends ActorState {
+  scriptedPace?: boolean;
   readonly kind: 'player';
   party: number;
   hero: string;

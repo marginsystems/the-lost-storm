@@ -48,6 +48,6 @@ void test('walking onto the shore deepens it, and recentring the world carries t
   const before: number = shoreDepth(world);
   shiftWorld(world, { x: -30, z: 4 });
   assert.equal(shoreDepth(world), before);
-  walkEast(world, (rules.ahead + rules.thin) / world.player.stats.moveSpeed + 1);
+  walkEast(world, (rules.ahead + rules.thin) / (world.player.stats.moveSpeed * 0.78) + 1);
   assert.equal(shoreDepth(world), 1);
 });

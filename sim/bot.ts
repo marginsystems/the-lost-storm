@@ -332,12 +332,13 @@ function clearOfBodies(world: World, from: ReadonlyVec2, to: ReadonlyVec2): bool
   });
 }
 
-function refuge(world: World, target: MonsterState, heatOnly: boolean): Vec2 | null {
+function refuge(world: World, target: MonsterState, heatOnly: boolean, byFacing: boolean): Vec2 | null {
   const from: Vec2 = world.player.pos;
   let fallback: Vec2 | null = null;
   for (const reach of heatOnly ? BOT.coolReach : BOT.dodgeReach) {
     for (let step: number = 0; step < BOT.dodgeAngles; step += 1) {
-      const angle: number = (step / BOT.dodgeAngles) * Math.PI * 2;
+      const offset: number = Math.ceil(step / 2) * (step % 2 === 0 ? 1 : -1);
+      const angle: number = byFacing ? Math.PI / 2 - world.player.facing + (offset / BOT.dodgeAngles) * Math.PI * 2 : (step / BOT.dodgeAngles) * Math.PI * 2;
       const spot: Vec2 = { x: from.x + Math.cos(angle) * reach, z: from.z + Math.sin(angle) * reach };
       if (!isWalkable(world.grid, spot.x, spot.z) || !lineWalkable(world.grid, from, spot) || !within(world, spot, BOT.bubbleKeep) || botInDanger(world, spot) || !clearOfBodies(world, from, spot)) continue;
       if (keepsInReach(world, target, spot)) return spot;
@@ -418,16 +419,22 @@ function fightStep(bot: Bot, prefer: string | null): boolean {
       return true;
     }
   }
+  const bossFight: boolean = bot.habits.dodges && hostile.some((foe: MonsterState): boolean => foe.def.boss !== null);
+  const reactiveRoll: boolean = bot.plan === null && bossFight;
   if (bot.habits.dodges && world.player.alive && !gliding(world) && botInDanger(world, world.player.pos, bot.habits.reaction)) {
     const heatOnly: boolean = !blowComing(world, world.player.pos, bot.habits.reaction, world.player);
     const finishing: boolean = heatOnly && finishesHere(world, target);
     const moving: boolean = !finishing && world.player.intent.type === 'move' && !botInDanger(world, world.player.intent.dest);
-    const spot: Vec2 | null = moving || finishing ? null : refuge(world, target, heatOnly);
+    const spot: Vec2 | null = moving || finishing ? null : refuge(world, target, heatOnly, bossFight || bot.plan === null);
     if (moving || spot !== null || !heatOnly) {
-      const roll: Command | null = spot === null || heatOnly || bot.plan?.rolls !== true ? null : rollCommand(world, spot);
-      tick(bot, dodgeCommands(world, spot, roll));
+      const roll: Command | null = spot === null || heatOnly || !(bot.plan?.rolls ?? reactiveRoll) ? null : rollCommand(world, spot);
+      tick(bot, reactiveRoll && roll !== null ? [roll] : dodgeCommands(world, spot, roll));
       return true;
     }
+  }
+  if (reactiveRoll && world.player.intent.type === 'move' && !keepsInReach(world, target, world.player.pos) && hostile.some((foe: MonsterState): boolean => foe.action?.phase === 'windup')) {
+    tick(bot, []);
+    return true;
   }
   if (retreating(bot, hostile)) return true;
   tick(bot, free(world) ? (bot.plan === null ? [attack(world, target, hostile)] : planAttack(world, bot.plan, target, hostile)) : []);

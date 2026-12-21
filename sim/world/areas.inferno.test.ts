@@ -46,9 +46,13 @@ void test('one press lights one fire that follows the hero at full speed and goe
   const fire: AreaState = must(infernos(world)[0], 'the fire');
   assert.equal(world.player.action, null);
   const from: Vec2 = { x: world.player.pos.x, z: world.player.pos.z };
+  const facing: number = world.player.facing;
   run(world, 1.5, [{ type: 'move', held: true, dest: offset(-9, 0) }]);
   const walked: number = distance(from, world.player.pos);
-  assert.ok(walked > world.player.stats.moveSpeed * 1.5 * 0.85, `${walked}`);
+  const control: World = caster();
+  control.player.facing = facing;
+  run(control, 1.5, [{ type: 'move', held: true, dest: offset(-9, 0) }]);
+  assert.ok(walked > 0 && Math.abs(distance(from, control.player.pos) - walked) < 1e-6, `${walked}`);
   assert.ok(distance(fire.pos, world.player.pos) < 1e-9);
   run(world, FIRE.duration);
   assert.equal(infernos(world).length, 0);

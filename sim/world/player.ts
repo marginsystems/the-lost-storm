@@ -572,7 +572,7 @@ export function stepStride(rig: RigDef | undefined, speed: number, held: number)
 
 function emitSteps(world: World, player: PlayerState, travelled: number): void {
   const stride: StepStride = stepStride(world.content.rigs.get(heroRig(world.content, player.hero)), player.gait, player.strideGait);
-  if (stride.gait !== player.strideGait || stride.metres === null) player.stridePhase = PLAYER.firstStepFraction;
+  if (player.strideGait < 0 || stride.metres === null) player.stridePhase = PLAYER.firstStepFraction;
   player.strideGait = stride.gait;
   if (stride.metres === null) return;
   player.stridePhase += travelled / stride.metres;

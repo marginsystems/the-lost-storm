@@ -28,6 +28,7 @@ export function hitCompression(age: number): number {
 export interface MotionBlend {
   enter(next: AnimationAction, duration: number, restart: boolean): void;
   advance(step: number): void;
+  stride(stand: AnimationAction, amount: number): void;
 }
 
 function retire(action: AnimationAction): void {
@@ -41,15 +42,18 @@ export function motionBlend(initial: AnimationAction): MotionBlend {
   const layers: Map<AnimationAction, number> = new Map([[initial, 1]]);
   const echoes: Map<AnimationAction, AnimationAction> = new Map();
   let target: AnimationAction = initial;
+  let stand: AnimationAction | null = null;
+  let strideWeight: number = 1;
   let span: number = 0;
   let elapsed: number = 0;
 
   const advance = (step: number): void => {
-    if (elapsed >= span) return;
+    if (elapsed >= span && stand === null) return;
     elapsed = Math.min(span, elapsed + step);
-    const portion: number = easeInOut(elapsed / span);
+    const portion: number = span === 0 ? 1 : easeInOut(elapsed / span);
     for (const [action, weight] of layers) {
-      if (action === target) action.setEffectiveWeight(weight + (1 - weight) * portion);
+      if (action === target) action.setEffectiveWeight(weight + (strideWeight - weight) * portion);
+      else if (action === stand && strideWeight < 1) action.setEffectiveWeight(weight + (1 - strideWeight - weight) * portion);
       else if (elapsed === span) {
         retire(action);
         layers.delete(action);
@@ -59,6 +63,8 @@ export function motionBlend(initial: AnimationAction): MotionBlend {
 
   return {
     enter(next: AnimationAction, duration: number, restart: boolean): void {
+      stand = null;
+      strideWeight = 1;
       if (duration <= 0 || (!restart && next === target && elapsed >= span)) {
         for (const action of layers.keys()) if (action !== next) retire(action);
         layers.clear();
@@ -96,6 +102,20 @@ export function motionBlend(initial: AnimationAction): MotionBlend {
           retire(action);
           layers.delete(action);
         }
+      }
+    },
+    stride(idle: AnimationAction, amount: number): void {
+      if (target === idle) return;
+      strideWeight = amount;
+      stand = amount < 1 ? idle : null;
+      if (stand !== null && !layers.has(stand)) {
+        layers.set(stand, 0);
+        stand.enabled = true;
+        stand.setEffectiveWeight(0).play();
+      }
+      if (stand === null && elapsed >= span && layers.delete(idle)) {
+        retire(idle);
+        target.setEffectiveWeight(1);
       }
     },
     advance,

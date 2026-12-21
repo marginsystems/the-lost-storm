@@ -1,3 +1,4 @@
+import { HERO_WALK } from '../world/hero-walk.ts';
 import type { ZoneDuel } from '../content/types.ts';
 import { createRng } from '../rng.ts';
 import type { Rng } from '../rng.ts';
@@ -117,7 +118,7 @@ export function rivalHeard(duel: RivalDuel, world: World, events: readonly World
   if (rival !== null) recallEvents(duel.recall, world, rival, events);
   if (duel.outcome !== 'fighting') return;
   if (rival !== null && duel.escapeUntil <= world.time && events.some((event: WorldEvent): boolean => event.type === 'damage' && event.targetId === rival.id && event.sourceId === world.player.id && event.amount > 0) && isCorner(world.grid, rival.pos)) {
-    duel.escapeUntil = world.time + CORNER.escape / Math.max(1, rival.stats.moveSpeed);
+    duel.escapeUntil = world.time + HERO_WALK.launchTime / 2 + CORNER.escape / Math.max(1, rival.stats.moveSpeed * HERO_WALK.cruise);
   }
   duel.outcome = settle(duel, world, rival);
   if (duel.outcome !== 'fighting') duel.endedAt = world.time;

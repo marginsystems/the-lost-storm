@@ -1,3 +1,4 @@
+import { HERO_WALK } from './hero-walk.ts';
 import type { PorterDef } from '../content/trade-types.ts';
 import { matchLoot } from '../loot-filter.ts';
 import { clamp, directionOf, distance, facingOf, lerp } from '../math.ts';
@@ -20,6 +21,7 @@ export const PORTER = {
   closeFactor: 0.9,
   leadFactor: 1.15,
   leadOver: 3,
+  followSlack: 0.25,
   resumeSlack: 1.5,
   rushFactor: 1.5,
   rushFrom: 5,
@@ -175,7 +177,11 @@ export function followFactor(behind: number, gap: number): number {
 function followPace(world: World, porter: NpcState, def: PorterDef): number {
   const length: number = pathLength(porter.pos, porter.route);
   const behind: number = world.player.moving ? length - def.followGap : length;
-  return world.player.stats.moveSpeed * followFactor(behind, def.followGap);
+  const speed: number = world.player.stats.moveSpeed;
+  const target: number = speed * followFactor(behind, def.followGap);
+  if (!world.player.moving || world.player.intent.type !== 'move') return target;
+  const catchUp: number = clamp((behind + PORTER.followSlack) / PORTER.leadOver, 0, 1);
+  return Math.min(target * lerp(HERO_WALK.cruise, 1, catchUp), Math.max(def.pace, speed));
 }
 
 function standRoute(world: World, porter: NpcState, spot: Vec2): Vec2[] {

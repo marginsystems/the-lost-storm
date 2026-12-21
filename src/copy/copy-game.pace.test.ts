@@ -8,6 +8,7 @@ import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { distance } from '../../sim/math.ts';
 import type { Command } from '../../sim/world/command-types.ts';
+import { HERO_WALK } from '../../sim/world/hero-walk.ts';
 import { stepWorld } from '../../sim/world/step.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { MoveKeys } from '../move-keys.ts';
@@ -172,7 +173,8 @@ void test('a turn shows on the frame the key changes, and the server ends where 
   const faced = (frame: number): number => facing[frame] ?? assert.fail('no such frame');
   assert.equal(sentAtTurn, 0, 'this turn falls between two sends');
   assert.ok(Math.abs(faced(turn) - faced(turn - 1)) < 0.01);
-  assert.ok(Math.abs(faced(turn + 1) - faced(turn)) > 0.05, 'the hero turns without waiting for the next send');
+  const firstTurn: number = (HERO_WALK.bankRate * frameMs) / 1000;
+  assert.ok(Math.abs(faced(turn) - faced(turn + 1) - firstTurn) < 1e-6, 'the hero banks immediately at the configured rate before the next send');
   const stride: number = (r.server.player.stats.moveSpeed * frameMs) / 1000;
   for (let frame: number = 1; frame < shown.length; frame += 1) assert.ok(distance(at(frame), at(frame - 1)) < stride * 3, `the hero jumps on frame ${frame}`);
   assert.equal(r.sent.at(-1)?.command.type, 'stop');

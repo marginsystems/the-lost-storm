@@ -22,6 +22,7 @@ export interface Resume {
 
 export interface ClipPlayer {
   current(): AnimationAction;
+  stride(stand: AnimationClip, weight: number): void;
   play(clip: AnimationClip, fade: number, speed: number, once: boolean, restart: boolean, keepPhase?: boolean): void;
   resume(back: Resume, fade: number): void;
   followWith(through: FollowThrough): void;
@@ -90,6 +91,9 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
 
   return {
     current: (): AnimationAction => current,
+    stride(stand: AnimationClip, weight: number): void {
+      blend.stride(rig.mixer.clipAction(stand), weight);
+    },
     play,
     resume(back: Resume, fade: number): void {
       payOwed();

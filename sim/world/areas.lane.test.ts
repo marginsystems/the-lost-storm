@@ -40,7 +40,7 @@ void test('the learned Fire Slam answers a quick press, drives both targets forw
     assert.ok(hit.direction.x > 0.99 && Math.abs(hit.direction.z) < 0.01);
   }
   const z: number = world.player.pos.z;
-  run(world, 0.25, [{ type: 'move', dest: offset(0, 4), held: false }]);
+  run(world, 0.35, [{ type: 'move', dest: offset(0, 4), held: false }]);
   assert.ok(world.player.pos.z > z);
 });
 

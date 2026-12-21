@@ -52,7 +52,7 @@ void test('the shipped movement model steers only the fetches through Hourfall C
   };
   step(true);
   const porter = must(world.porter, 'hired porter');
-  for (let i: number = 0; i < 30; i += 1) step(false);
+  for (let i: number = 0; i < 45 && porter.motion !== 'stride'; i += 1) step(false);
   assert.ok(porter.motion === 'stride' && distance(origin, porter.pos) > 0, 'set off after the hero before the drops');
   const boots = { x: 131.5, z: 32.25 };
   const gloves = { x: 132.25, z: 32.25 };

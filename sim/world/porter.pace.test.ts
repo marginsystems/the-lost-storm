@@ -5,6 +5,7 @@ import { loadContent } from '../content/content.ts';
 import { distance } from '../math.ts';
 import type { Vec2 } from '../math.ts';
 import { isWalkable } from '../nav/grid.ts';
+import { HERO_WALK } from './hero-walk.ts';
 import { followFactor, PORTER } from './porter.ts';
 import { MAX_STEP, stepWorld } from './step.ts';
 
@@ -36,7 +37,7 @@ void test('a hired porter walks up to speed, trails a running hero at about its 
   let pace: number = porter.pace;
   let trailed: number = 0;
   let stoppedAt: number | null = null;
-  for (let tick: number = 0; tick < 420 && stoppedAt === null; tick += 1) {
+  for (let tick: number = 0; tick < 420 / HERO_WALK.cruise && stoppedAt === null; tick += 1) {
     world.monsters = [];
     stepWorld(world, [], MAX_STEP, context);
     assert.ok(porter.pace === 0 || Math.abs(porter.pace - pace) <= change, `eased its pace at tick ${tick}`);

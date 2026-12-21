@@ -49,9 +49,14 @@ void test('a hero whose walk is given again every frame still turns before the s
   world.player.facing = Math.PI;
   predictor.heard(world, 0, 0);
   predictor.sent(world, 1, { type: 'walk', held: false, dest: { x: start.x + 3, z: start.z } }, 0);
-  for (let at: number = 10; at <= 200; at += 10) {
+  for (let at: number = 10; at <= 300; at += 10) {
     predictor.restore(world.player);
     predictor.show(world, at);
+    if (at === 200) {
+      const travel: number = world.player.pos.x - start.x;
+      assert.ok(Math.abs(world.player.facing - Math.PI / 2) < 0.1, `${world.player.facing}`);
+      assert.ok(travel > 0.1 && travel < 0.2, `${travel}`);
+    }
     predictor.foresee(world, { type: 'walk', held: true, dest: { x: world.player.pos.x + 3, z: world.player.pos.z } }, at);
   }
   assert.ok(Math.abs(world.player.facing - Math.PI / 2) < 0.1, `${world.player.facing}`);

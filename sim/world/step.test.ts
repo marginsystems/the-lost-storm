@@ -131,7 +131,7 @@ void test('a walking player emits a hero_step for each stride travelled and none
   isolate(world);
   assert.equal(ofType(advance(world, 1), 'hero_step').length, 0);
   const from: Vec2 = { x: world.player.pos.x, z: world.player.pos.z };
-  const events: WorldEvent[] = advance(world, 1, [{ type: 'move', held: false, dest: { x: 28, z: 25 } }]);
+  const events: WorldEvent[] = advance(world, 1.6, [{ type: 'move', held: false, dest: { x: 28, z: 25 } }]);
   const travelled: number = Math.hypot(world.player.pos.x - from.x, world.player.pos.z - from.z);
   const steps: readonly EventOf<'hero_step'>[] = ofType(events, 'hero_step');
   assert.ok(travelled > 6);
@@ -229,7 +229,7 @@ void test('a held move one unit away leaves a standing player standing, but a cl
 void test('a held move three units away walks', (): void => {
   const world: World = fresh();
   const origin: Vec2 = { x: world.player.pos.x, z: world.player.pos.z };
-  advance(world, 0.3, [{ type: 'move', held: true, dest: { x: origin.x, z: origin.z - 3 } }]);
+  advance(world, 0.5, [{ type: 'move', held: true, dest: { x: origin.x, z: origin.z - 3 } }]);
   assert.ok(Math.hypot(world.player.pos.x - origin.x, world.player.pos.z - origin.z) > 1);
 });
 
