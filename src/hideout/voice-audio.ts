@@ -1,5 +1,6 @@
 import type { AudioControls, AudioSettings } from '../audio/settings.ts';
 import { VOICE_WIRE } from './voice-encode.ts';
+import { loadVoiceProcessor } from './voice-launch.ts';
 
 const MICROPHONE_FAULTS: ReadonlySet<string> = new Set<string>(['NotAllowedError', 'NotFoundError', 'NotReadableError', 'SecurityError']);
 
@@ -56,7 +57,7 @@ export function voiceAudio(controls: AudioControls): VoiceAudio {
       capture = ctx;
       const id: number = ++generation;
       await ctx.resume();
-      loaded ??= import('./voice-processor.ts?worker&url').then(async (module): Promise<void> => ctx.audioWorklet.addModule(module.default));
+      loaded ??= loadVoiceProcessor(ctx);
       await loaded;
       if (id !== generation) return;
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });

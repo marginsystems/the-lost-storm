@@ -124,6 +124,7 @@ export const OFFLINE: PortalTarget = {
   leftOut: ['landing/'],
   swaps: {
     'src/three-kit/bounce-light/worker-launch.ts': 'src/three-kit/bounce-light/worker-launch-offline.ts',
+    'src/hideout/voice-launch.ts': 'src/hideout/voice-launch-offline.ts',
     'src/porter-worker-launch.ts': 'src/porter-worker-launch-offline.ts',
     'src/render/picture-worker-launch.ts': 'src/render/picture-worker-launch-offline.ts',
     'src/render/asset-url.ts': 'src/render/asset-url-offline.ts',
