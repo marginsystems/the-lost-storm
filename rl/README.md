@@ -112,9 +112,15 @@ Everything under `runs/` is ignored by git.
 
 Run `uv run python -m lost_storm_rl.echo` in `rl/` to export `public/models/rl/echo-policy.bin`. The model reads one legal candidate at a time. Its four outputs predict the value of that choice for Ash, Pip, Vesper and Rook in roster order. The highest scoring legal option for the active member wins. Combat steps use the selected point directly. The engine checks collisions, aim, windup, recall and cooldown. Idle formation and Hideout visits stay under the movement controller.
 
-This is offline action-value regression from short simulated weapon trials. It uses neither player recordings nor online learning. `tools/rl/echo-samples.ts` generates 524,288 examples from seed 3704 and 32,768 validation examples from seed 9704. Each option is sampled five times with random enemy velocity and hit outcomes. The estimates include time to contact, projected damage, exposure and a personal incentive for protection, finishing, disruption or flanking. The trials approximate contact and incoming pressure. Use the full simulator as the separate combat check.
+This is offline action-value regression from short simulated weapon trials. The base network stays fixed during play. `tools/rl/echo-samples.ts` generates 524,288 examples from seed 3704 and 32,768 validation examples from seed 9704. Each option is sampled five times with random enemy velocity and hit outcomes. The estimates include time to contact, projected damage, exposure and a personal incentive for protection, finishing, disruption or flanking. The trials approximate contact and incoming pressure. Use the full simulator as the separate combat check.
 
 From the repository root run `node --experimental-strip-types tools/rl/shade-bench.ts --model public/models/rl/echo-policy.bin` to compare the shipped model with hunt. The shipped tests also exercise all 24 weapon and member combinations.
+
+### Learning alongside a character
+
+Each companion has its own small online value model in the character save. At the end of a shared monster fight, the simulation trains a general row and the relevant weapon row with a gradient step. A sample requires that Echo to deal damage and its owner to hit the monster, take damage from it, or move between the Echo’s hits. Damage share, finishing and damage sustained by the owner determine the reward. The features describe attacking together, player attack distance, separation from the hero, weapon spacing and flanking. Unused encounter records are transient. No combat log enters the save.
+
+The personal model can adjust a legal candidate by at most 0.15 score units. It cannot grant damage, override range checks or modify the original personality weights. The six weapon rows are independent. New experience decays old weights on the rows being trained. Old saves start neutral and unknown memory versions are ignored. Both solo and party copies use the simulation owner's company.
 
 ## Original shade trainer
 

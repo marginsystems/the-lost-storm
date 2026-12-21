@@ -1,3 +1,5 @@
+import { focusedEnemy, tactics } from './echo-experience.ts';
+import { personalScore } from './echo-memory.ts';
 import { directionOf, distance, facingOf, type Vec2 } from '../math.ts';
 import { lineOfSight, lineWalkable } from '../nav/grid.ts';
 import { TECHNIQUES, type Technique } from '../world/company-combat.ts';
@@ -58,6 +60,9 @@ function choose(net: ShadeNet, world: World, fighter: MinionState, owner: Player
     const point = { x: fighter.pos.x + dir.x * step, z: fighter.pos.z + dir.z * step };
     if (distance(owner.pos, point) < FORMATION.recall && sameFloor(world, fighter.pos, point) && lineWalkable(world.grid, fighter.pos, point)) points.push(point);
   }
+  const memory = owner.company[fighter.member]?.memory;
+  const focus = focusedEnemy(owner, world.time);
+  const kind = fighter.technique?.kind;
   let best: Choice | null = null;
   for (const target of foes) {
     const heroGap = distance(owner.pos, target.pos);
@@ -80,9 +85,13 @@ function choose(net: ShadeNet, world: World, fighter: MinionState, owner: Player
         claimed, space: space / ECHO_POLICY.separation,
         heroDistance: distance(owner.pos, point), held: fighter.targetId === target.id,
       };
+      const adjustment = memory === undefined || kind === undefined ? 0
+        : personalScore(memory, kind, tactics(heroGap, option.heroDistance, gap, style.reach, option.flank, target.id === focus));
       for (const attack of canStrike ? [true, false] : [false]) {
-        const score = shadeLogits(net, echoInput({ ...option, attack }))[fighter.member];
-        if (score === undefined || (best !== null && score <= best.score)) continue;
+        const base = shadeLogits(net, echoInput({ ...option, attack }))[fighter.member];
+        if (base === undefined) continue;
+        const score = base + adjustment;
+        if (best !== null && score <= best.score) continue;
         const order: MinionOrder = attack ? { type: 'strike', targetId: target.id }
           : move ? { type: 'move', to: point, direct: true, targetId: target.id }
           : { type: 'hold', facing: bearing(point, target.pos) };

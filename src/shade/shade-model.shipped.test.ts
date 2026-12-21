@@ -2,8 +2,8 @@ import { must } from '../../test/support.ts';
 import { distance } from '../../sim/math.ts';
 import { armCompany } from '../../sim/world/company-combat.ts';
 import { callMinions } from '../../sim/world/minions.ts';
-import { offenceOf } from '../../sim/world/combat.ts';
-import { made } from '../../test/save-support.ts';
+import { applyHit, offenceOf } from '../../sim/world/combat.ts';
+import { made, played, roundTrip } from '../../test/save-support.ts';
 import { cast, dummy, offset, run, shapeArena } from '../../test/shape-support.ts';
 import type { World } from '../../sim/world/types.ts';
 import assert from 'node:assert/strict';
@@ -84,6 +84,32 @@ void test('identical crossbows yield distinct target preferences in the same enc
   must(world.minions[0], 'Ash').targetId = nearHero.id;
   const rook = shippedShadeBrain(MODEL)(world, must(world.minions[3], 'Rook'));
   assert.deepEqual(rook, { type: 'strike', targetId: flank.id });
+});
+
+void test('Pip remembers the player’s focus across reloads and still prioritizes finishing', (): void => {
+  const training = squad();
+  training.minionBrain = shippedShadeBrain(MODEL);
+  const enemy = dummy(training, offset(6, 5));
+  run(training, 2);
+  enemy.life = 1;
+  applyHit(training, offenceOf(training.player), enemy, must(training.content.skills.get('cleave'), 'cleave'), { x: 0, z: 1 });
+  const saved = played();
+  saved.player.company = training.player.company;
+  const memory = must(roundTrip(saved).company[1]?.memory, 'Pip’s memory');
+  const battle = squad();
+  const pip = must(battle.minions[1], 'Pip');
+  const first = dummy(battle, offset(6, -5));
+  const second = dummy(battle, offset(6, 5));
+  battle.player.intent = { type: 'attack', slot: 0, targetId: second.id };
+  const decide = (): number | null => {
+    const order = shippedShadeBrain(MODEL)(battle, pip);
+    return order?.type === 'strike' ? order.targetId : null;
+  };
+  assert.equal(decide(), first.id);
+  must(battle.player.company[1], 'Pip').memory = memory;
+  assert.equal(decide(), second.id);
+  first.life = 1;
+  assert.equal(decide(), first.id);
 });
 
 void test('a learned retreat changes to a direct advance on a live weapon swap', (): void => {

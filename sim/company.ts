@@ -1,3 +1,5 @@
+import { finishEncounter } from './rl/echo-experience.ts';
+import { readEchoMemory, type EchoMemory } from './rl/echo-memory.ts';
 import type { Content, ItemSlot } from './content/types.ts';
 import { COMPANY_CAST } from './echo-lines.ts';
 import { isUnidentified } from './identify.ts';
@@ -13,6 +15,7 @@ export const COMPANY_LIMITS = {
 } as const;
 
 export interface Companion {
+  memory?: EchoMemory;
   readonly id: string;
   readonly gear: Equipment;
   xp: number;
@@ -32,7 +35,10 @@ export interface CompanyStats {
 export function companyCopy(source: readonly Companion[] = []): Companion[] {
   return COMPANY_CAST.map((member): Companion => {
     const saved: Companion | undefined = source.find((entry: Companion): boolean => entry.id === member.id);
-    return { id: member.id, gear: { ...(saved?.gear ?? emptyEquipment()) }, xp: saved?.xp ?? 0, kills: saved?.kills ?? 0, damage: saved?.damage ?? 0 };
+    const memory = readEchoMemory(saved?.memory);
+    const copy: Companion = { id: member.id, gear: { ...(saved?.gear ?? emptyEquipment()) }, xp: saved?.xp ?? 0, kills: saved?.kills ?? 0, damage: saved?.damage ?? 0 };
+    if (memory !== undefined) copy.memory = memory;
+    return copy;
   });
 }
 
@@ -133,6 +139,7 @@ export function rewardCompany(target: MonsterState, hero: PlayerState, xp: numbe
     const damage: number = score.hits.get(member) ?? 0;
     if (damage <= 0) continue;
     const finished: boolean = member === score.finisher;
+    finishEncounter(target, hero, member, finished);
     if (finished) member.kills += 1;
     const share: number = Math.min(1, damage / Math.max(1, target.maxLife) + (finished ? COMPANY_LIMITS.finish : 0));
     member.xp = Math.min(COMPANY_MAX_XP, member.xp + Math.round(xp * share));

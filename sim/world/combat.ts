@@ -1,3 +1,4 @@
+import { observeCombat } from '../rl/echo-experience.ts';
 import { companyHit, rewardCompany } from '../company.ts';
 import { riseFrom } from './run-rise.ts';
 import { EMPTY_BUFFER } from './press-buffer.ts';
@@ -349,6 +350,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
   const shoveGraced: boolean = heroShove && knockGraced(striker, target);
   if (target.kind === 'player' && !steady && !shoveGraced && knockBack(target, push) && heroShove && striker?.kind === 'player') target.knockGrace = world.content.player.knockGrace;
   mendSource(world, offence, target, skill, dealt);
+  observeCombat(world, striker, target, offence, skill, dealt);
   if (target.kind === 'monster' && offence.companion !== undefined) companyHit(target, offence.companion, dealt);
   const killed: boolean = target.life <= 0;
   world.events.push({

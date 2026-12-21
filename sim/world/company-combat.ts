@@ -1,3 +1,4 @@
+import { rememberWeapon } from '../rl/echo-experience.ts';
 import { companyOutfit } from '../company-kit.ts';
 import type { SkillDef, WeaponKind } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
@@ -60,6 +61,7 @@ export function armCompany(world: World, fighter: MinionState, owner: PlayerStat
       ? { ...missile.delivery, pierce: 0, range: style.reach + AIM.flight }
       : { type: 'arc', reach: style.reach + AIM.margin, arcDegrees: style.arc },
   };
+  rememberWeapon(fighter.attack, kind);
 }
 
 function reposition(world: World, fighter: MinionState, target: Actor, blocked: boolean, step: number = AIM.step): MinionOrder | null {
