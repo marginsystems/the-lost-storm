@@ -1,0 +1,107 @@
+.company-lessons {
+  margin-top: 8px;
+  border: 1px solid #544861;
+  border-radius: 5px;
+  background: #151425;
+  padding: 0 10px;
+  line-height: 1.25;
+}
+
+.company-lessons summary {
+  cursor: pointer;
+  padding: 7px 0;
+  color: var(--echo);
+}
+
+.company-lessons summary span:last-child {
+  float: right;
+  color: #eee5d1;
+}
+
+.company-lessons > div {
+  padding-bottom: 12px;
+  border-top: 1px solid #453a53;
+}
+
+.lesson-weapon {
+  margin-top: 7px;
+  color: #f3ce93;
+  text-align: center;
+}
+
+.lesson-ends,
+.lesson-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.lesson-legend {
+  justify-content: center;
+  gap: 18px;
+  color: #c4b9cf;
+}
+
+.lesson-ends > :last-child {
+  text-align: right;
+}
+
+.lesson-track {
+  margin: 5px 5px 0;
+  height: 4px;
+  background: #433951;
+  position: relative;
+}
+
+.lesson-fill {
+  background: var(--echo);
+  height: 100%;
+  position: absolute;
+}
+
+.lesson-track::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  height: 8px;
+  width: 1px;
+  background: #ac9dbf;
+}
+
+.lesson-track span {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+}
+
+.lesson-legend > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lesson-now::before,
+.lesson-then::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+}
+
+.lesson-now::before {
+  background: var(--echo);
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 1px #151425;
+}
+
+.lesson-then::before {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #151425;
+}

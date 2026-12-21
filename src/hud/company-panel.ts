@@ -1,3 +1,4 @@
+import { companyLessons } from './company-lessons.ts';
 import type { ItemSlot } from '../../sim/content/types.ts';
 import { ECHO_LOOKS } from '../shade/appearance.ts';
 import { companyOutfit } from '../../sim/company-kit.ts';
@@ -37,6 +38,7 @@ export function companyPanel(parent: HTMLElement, context: HudContext, titles: R
   });
   const panel: HTMLDivElement = el('div', 'company-sheet', parent);
   const tabs: HTMLDivElement = el('div', 'company-tabs', panel);
+  const lessons = companyLessons(panel);
   const detail: HTMLDivElement = el('div', 'company-detail', panel);
   let selected: number = 0;
   const names: HTMLButtonElement[] = COMPANY_CAST.map((member, index: number): HTMLButtonElement => {
@@ -115,6 +117,9 @@ export function companyPanel(parent: HTMLElement, context: HudContext, titles: R
     label('company-skill', equipped ? t('Echo Company · On your bar') : learned ? t('Put Echo Company on your bar to fight with all four.') : t('Learn Echo Company at Shadow Call or The First Echo.'), detail);
     const worn: HTMLElement = el('div', 'equip-row company-worn', detail);
     const outfit = companyOutfit(member);
+    const weapon = outfit.weapon;
+    const kind = weapon === null ? null : baseOf(content, weapon)?.weaponKind ?? null;
+    lessons(member.memory, kind, weapon === null ? '' : itemName(content, weapon), ECHO_LOOKS[selected]?.color ?? '#dfbfff');
     for (const slot of COMPANY_STORED) {
       if (slot === 'charm' && member.gear.charm === null) continue;
       const holder: HTMLElement = el('div', 'equip', worn);

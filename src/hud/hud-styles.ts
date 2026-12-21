@@ -3,6 +3,7 @@ import globesCss from './globes.css?inline';
 import fpsCss from './fps.css?inline';
 import bannersCss from './banners.css?inline';
 import panelsCss from './panels.css?inline';
+import lessonsCss from './company-lessons.css?inline';
 import companyCss from './company.css?inline';
 import tipRehearsalCss from './tip-rehearsal.css?inline';
 import itemPlateCss from './item-plate.css?inline';
@@ -58,6 +59,7 @@ const SHEETS: readonly string[] = [
   bannersCss,
   panelsCss,
   companyCss,
+  lessonsCss,
   tipRehearsalCss,
   itemPlateCss,
   volumeCss,

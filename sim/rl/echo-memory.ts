@@ -4,17 +4,21 @@ import { clamp } from '../math.ts';
 
 const LEARNING = {
   version: 1, cap: 0.15, rate: 0.09, decay: 0.965, limit: 1, general: 0.55,
-  precision: 10000, maxLessons: 1000000,
+  interval: 10, precision: 10000, maxLessons: 1000000,
   features: ['focus', 'guard', 'near', 'reach', 'flank'],
 } as const;
 
 export type Tactics = Record<(typeof LEARNING.features)[number], number>;
 
-export interface EchoMemory {
-  readonly version: 1;
+interface TrainingState {
   readonly lessons: number;
   readonly shared: Tactics;
   readonly weapons: Partial<Record<WeaponKind, Tactics>>;
+}
+
+export interface EchoMemory extends TrainingState {
+  readonly version: 1;
+  readonly checkpoint?: TrainingState;
 }
 
 const ZERO: Tactics = { focus: 0, guard: 0, near: 0, reach: 0, flank: 0 };
@@ -30,18 +34,28 @@ function readWeights(raw: unknown): Tactics | null {
   return weights;
 }
 
-export function readEchoMemory(raw: unknown): EchoMemory | undefined {
-  if (!isFields(raw) || raw['version'] !== LEARNING.version) return undefined;
+function readTraining(raw: unknown): TrainingState | undefined {
+  if (!isFields(raw)) return undefined;
   const lessons = raw['lessons'];
   const shared = readWeights(raw['shared']);
   const rows = raw['weapons'];
-  if (typeof lessons !== 'number' || !Number.isSafeInteger(lessons) || lessons < 1 || lessons > LEARNING.maxLessons || shared === null || !isFields(rows)) return undefined;
+  if (typeof lessons !== 'number' || !Number.isSafeInteger(lessons) || lessons < 0 || lessons > LEARNING.maxLessons || shared === null || !isFields(rows)) return undefined;
   const weapons: EchoMemory['weapons'] = {};
   for (const kind of WEAPON_KINDS) {
     const row = readWeights(rows[kind]);
     if (row !== null) weapons[kind] = row;
   }
-  return { version: LEARNING.version, lessons, shared, weapons };
+  return { lessons, shared, weapons };
+}
+
+export function readEchoMemory(raw: unknown): EchoMemory | undefined {
+  if (!isFields(raw) || raw['version'] !== LEARNING.version) return undefined;
+  const state = readTraining(raw);
+  if (state === undefined || state.lessons === 0) return undefined;
+  const checkpoint = readTraining(raw['checkpoint']);
+  const memory: EchoMemory = { version: LEARNING.version, ...state };
+  return checkpoint !== undefined && checkpoint.lessons < state.lessons && state.lessons - checkpoint.lessons <= LEARNING.interval
+    ? { ...memory, checkpoint } : memory;
 }
 
 function predict(weights: Tactics, action: Tactics): number {
@@ -61,15 +75,25 @@ function train(weights: Tactics, action: Tactics, reward: number): Tactics {
 }
 
 export function learnTactics(memory: EchoMemory | undefined, kind: WeaponKind, action: Tactics, reward: number): EchoMemory {
+  const lessons = memory?.lessons ?? 0;
+  const checkpoint: TrainingState = memory?.checkpoint !== undefined && lessons - memory.checkpoint.lessons < LEARNING.interval
+    ? memory.checkpoint
+    : { lessons, shared: memory?.shared ?? { ...ZERO }, weapons: memory?.weapons ?? {} };
   return {
+    ...(lessons < LEARNING.maxLessons ? { checkpoint } : {}),
     version: LEARNING.version,
-    lessons: Math.min(LEARNING.maxLessons, (memory?.lessons ?? 0) + 1),
+    lessons: Math.min(LEARNING.maxLessons, lessons + 1),
     shared: train(memory?.shared ?? ZERO, action, reward),
     weapons: { ...memory?.weapons, [kind]: train(memory?.weapons[kind] ?? ZERO, action, reward) },
   };
 }
 
-export function personalScore(memory: EchoMemory, kind: WeaponKind, action: Tactics): number {
+export function personalScore(memory: TrainingState, kind: WeaponKind, action: Tactics): number {
   const specific = predict(memory.weapons[kind] ?? ZERO, action);
   return LEARNING.cap * (LEARNING.general * predict(memory.shared, action) + (1 - LEARNING.general) * specific);
+}
+
+export function tacticPreference(state: TrainingState, kind: WeaponKind, feature: keyof Tactics): number {
+  const action: Tactics = { ...ZERO, [feature]: 1 };
+  return personalScore(state, kind, action) / (LEARNING.cap * Math.tanh(LEARNING.limit));
 }
