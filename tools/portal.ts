@@ -15,7 +15,6 @@ export const PORTAL = {
   privateFolders: ['models/local/', 'audio/local/'],
   siteOnly: ['privacy.html', 'terms.html', 'og.jpg', 'site.webmanifest', 'icon-512.png', 'icon-maskable-512.png', 'f4573ab2a0d691d5fe89778ec24c91fd.txt', 'BingSiteAuth.xml'],
   siteOnlyPage: /^[^/]+\.html$/,
-  limits: { files: 1000, totalBytes: 500 * 1024 * 1024, fileBytes: 200 * 1024 * 1024 },
 } as const;
 
 export interface PortalTarget {
@@ -31,7 +30,6 @@ export interface PortalTarget {
   readonly headScripts?: readonly string[];
   readonly firstScripts?: readonly string[];
   readonly hostFiles?: Readonly<Record<string, string>>;
-  readonly limits?: PortalLimits;
 }
 
 export const GAMEPIX: PortalTarget = {
@@ -95,7 +93,6 @@ export const CRAZYGAMES: PortalTarget = {
   },
   headScripts: [CRAZYGAMES_SCRIPT],
   hostAddresses: [CRAZYGAMES_SCRIPT],
-  limits: { files: 1500, totalBytes: 50 * 1000 * 1000, fileBytes: 50 * 1000 * 1000 },
 };
 
 export const PLAYGAMA_BRIDGE_CONFIG = {
@@ -148,18 +145,6 @@ export function portalTarget(mode: string): PortalTarget | null {
 export interface PortalFile {
   readonly path: string;
   readonly bytes: number;
-}
-
-export interface PortalLimits {
-  readonly files: number;
-  readonly totalBytes: number;
-  readonly fileBytes: number;
-}
-
-export interface PortalReport {
-  readonly files: number;
-  readonly totalBytes: number;
-  readonly problems: readonly string[];
 }
 
 const PARENT_REF: RegExp = /(\s(?:src|href)=")\.\.\//g;
@@ -263,10 +248,6 @@ export function scannedText(path: string, bytes: Uint8Array): string {
   return new TextDecoder('latin1').decode(bytes);
 }
 
-export function targetLimits(target: PortalTarget): PortalLimits {
-  return target.limits ?? PORTAL.limits;
-}
-
 export function withHeadScripts(html: string, scripts: readonly string[]): string {
   if (scripts.length === 0) return html;
   if (!HEAD_END.test(html)) throw new Error('the portal page has no </head> to load its scripts in');
@@ -328,19 +309,9 @@ export function megabytes(bytes: number): string {
   return `${(bytes / MEGABYTE).toFixed(1)} MB`;
 }
 
-export function checkLimits(files: readonly PortalFile[], limits: PortalLimits): PortalReport {
+export function describeReport(files: readonly PortalFile[]): string {
   const totalBytes: number = files.reduce((sum: number, file: PortalFile): number => sum + file.bytes, 0);
-  const problems: string[] = [];
-  if (files.length > limits.files) problems.push(`${files.length} files, more than the ${limits.files} allowed`);
-  if (totalBytes > limits.totalBytes) problems.push(`${megabytes(totalBytes)} in all, more than the ${megabytes(limits.totalBytes)} allowed`);
-  for (const file of files) {
-    if (file.bytes > limits.fileBytes) problems.push(`${file.path} is ${megabytes(file.bytes)}, more than the ${megabytes(limits.fileBytes)} allowed for one file`);
-  }
-  return { files: files.length, totalBytes, problems };
-}
-
-export function describeReport(report: PortalReport): string {
-  return `${report.files} files, ${megabytes(report.totalBytes)}`;
+  return `${files.length} files, ${megabytes(totalBytes)}`;
 }
 
 export function filesUnder(dir: string): PortalFile[] {

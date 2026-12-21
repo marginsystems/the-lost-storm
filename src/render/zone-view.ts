@@ -40,7 +40,7 @@ import { tintProp } from './prop-tint.ts';
 import { preloadNearby } from './near-preload.ts';
 import type { TurnGate } from './paced-work.ts';
 import { browserPacer, workPaced } from './paced-work.ts';
-import { placeHash, staticPlacements } from './zone-placements.ts';
+import { appearance, placeHash, staticPlacements } from './zone-placements.ts';
 import { momentSurfaces, zoneModels, zoneResources } from './zone-assets.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
@@ -87,6 +87,7 @@ interface Placement {
 }
 
 interface Batch {
+  readonly model: string;
   readonly prop: string;
   readonly horizon?: Horizon;
   readonly awning?: AwningPlacement;
@@ -260,10 +261,11 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     const casts: boolean = castShadow && def.shadow;
     const target: Map<string, Batch> = loosePlacement(def) ? latePlacements : placements;
     const awning: AwningPlacement | undefined = wind?.effect.form === 'awning' ? { def: wind.effect, yaw } : undefined;
-    const key: string = wind?.effect.form === 'awning' ? `awning:${wind.index}` : `${propId}:${String(casts)}:${propCell(x, z)}`;
-    const batch: Batch = target.get(key) ?? { prop: propId, castShadow: casts, list: [], ...(awning === undefined ? {} : { awning }) };
+    const look = appearance(def.model, def.scale * size, x, z);
+    const key: string = wind?.effect.form === 'awning' ? `awning:${wind.index}` : `${propId}:${look.model}:${String(casts)}:${propCell(x, z)}`;
+    const batch: Batch = target.get(key) ?? { prop: propId, model: look.model, castShadow: casts, list: [], ...(awning === undefined ? {} : { awning }) };
     const lifted: number = y + liftAt(zone, x, z);
-    batch.list.push({ matrix: transform(x, lifted, z, yaw, def.scale * size) });
+    batch.list.push({ matrix: transform(x, lifted, z, yaw, look.scale) });
     target.set(key, batch);
     if (def.light === null) return;
     const source: Source = lightSource({ model: def.model, scale: def.scale * size }, def.light, x, lifted, z, yaw, null);
@@ -323,7 +325,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const ranked: Source[] = [...sources];
 
   const addScenery = (horizon: Horizon, key: string, rise: number): void => {
-    const batch: Batch = placements.get(key) ?? { prop: horizon.model, horizon, castShadow: horizon.foreground, list: [] };
+    const batch: Batch = placements.get(key) ?? { prop: horizon.model, model: horizon.model, horizon, castShadow: horizon.foreground, list: [] };
     batch.list.push({ matrix: transform(horizon.x, horizonHeight(zone, horizon), horizon.z, horizon.yaw, horizon.scale, rise) });
     placements.set(key, batch);
   };
@@ -331,8 +333,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   for (const piece of streetWalls(zone)) if ((!mill || !mill.covers(piece)) && (!crusher || !crusher.covers(piece))) addScenery(piece, `${piece.model}:${propCell(piece.x, piece.z)}`, piece.rise);
   const loaded: [Batch, GLTF][] = await Promise.all(
     [...placements.values()].map(async (batch: Batch): Promise<[Batch, GLTF]> => {
-      const def: PropDef | undefined = content.props.get(batch.prop);
-      return [batch, await loadModel(loader, batch.horizon?.model ?? def?.model ?? '')];
+      return [batch, await loadModel(loader, batch.model)];
     }),
   );
 
@@ -394,7 +395,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     const surfaceIds: Set<string> = new Set<string>(batches.flatMap((batch: Batch): string[] => Object.values(content.props.get(batch.prop)?.surfaces ?? {})));
     const [models]: [[Batch, GLTF][], void] = await Promise.all([
       Promise.all(
-        batches.map(async (batch: Batch): Promise<[Batch, GLTF]> => [batch, await loadModel(loader, content.props.get(batch.prop)?.model ?? '')]),
+        batches.map(async (batch: Batch): Promise<[Batch, GLTF]> => [batch, await loadModel(loader, batch.model)]),
       ),
       preloadSurfaces(content, surfaceIds),
     ]);

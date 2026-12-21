@@ -1,3 +1,4 @@
+import trees from '../../data/winter-trees.json' with { type: 'json' };
 import type { Content, ZoneDef, ZoneWalls } from '../../sim/content/types.ts';
 import type { BarrierPiece } from '../../sim/nav/barrier.ts';
 import { barrierPieces } from '../../sim/nav/barrier.ts';
@@ -36,6 +37,25 @@ function wallPieces(zone: ZoneDef): StaticPlacement[] {
   }
   for (const corner of wallCorners(zone)) placed.push({ prop: walls.corner, x: corner.x, z: corner.z, yaw: 0, size: 1, castShadow: true });
   return placed;
+}
+
+const treeHeights: Map<string, number> = new Map(trees.map(({ model, height }): [string, number] => [model, height]));
+
+export function modelChoices(model: string): readonly string[] {
+  return treeHeights.has(model) ? trees.map((tree): string => tree.model) : [model];
+}
+
+interface Appearance {
+  readonly model: string;
+  readonly scale: number;
+}
+
+export function appearance(model: string, scale: number, x: number, z: number): Appearance {
+  const height: number | undefined = treeHeights.get(model);
+  if (height === undefined) return { model, scale };
+  const tree = trees[Math.floor(placeHash(x, z, 31) * trees.length)];
+  if (tree === undefined) return { model, scale };
+  return { model: tree.model, scale: scale * height / tree.height };
 }
 
 export function staticPlacements(content: Content, zone: ZoneDef, barrierRows: number): StaticPlacement[] {

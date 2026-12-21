@@ -1,0 +1,5 @@
+[
+  {"model":"models/world/dead_tree_large.glb","height":7.55},
+  {"model":"models/world/dead_tree_medium.glb","height":5.34},
+  {"model":"models/world/dead_tree_small.glb","height":3.65}
+]

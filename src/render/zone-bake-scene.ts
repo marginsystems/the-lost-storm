@@ -6,7 +6,7 @@ import { QUALITY_TIERS } from '../mobile/quality.ts';
 import { lightPoint } from './prop-lights.ts';
 import { liftAt, tileLift } from './terrain-lift.ts';
 import type { StaticPlacement } from './zone-placements.ts';
-import { staticPlacements } from './zone-placements.ts';
+import { appearance, staticPlacements } from './zone-placements.ts';
 
 export const ZONE_BAKE = {
   version: 1,
@@ -134,7 +134,8 @@ export function zoneBakeScene(content: Content, zone: ZoneDef): ZoneBakeScene {
   const lights: BakeLight[] = [];
   for (const each of placedProps(content, zone)) {
     const y: number = each.y + liftAt(zone, each.x, each.z);
-    placements.push({ prop: each.def.id, model: each.def.model, x: rounded(each.x), y: rounded(y), z: rounded(each.z), yaw: rounded(each.yaw), scale: rounded(each.def.scale * each.size), lit: each.def.light !== null });
+    const look = appearance(each.def.model, each.def.scale * each.size, each.x, each.z);
+    placements.push({ prop: each.def.id, model: look.model, x: rounded(each.x), y: rounded(y), z: rounded(each.z), yaw: rounded(each.yaw), scale: rounded(look.scale), lit: each.def.light !== null });
     if (each.def.light !== null) lights.push(bakeLight(each.def.light, each.x, y, each.z, each.yaw));
   }
   return {

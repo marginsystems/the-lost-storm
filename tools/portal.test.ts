@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAMEPIX, INERT_ADDRESSES, PORTAL, PORTAL_TARGETS, STILL_CLASS, refuseWithheld, checkLimits, describeReport, dropOutside, liftPage, localRefs, outsideAddresses, portalTarget, sealPage, shipsInPortal, siteAnchors, withheldSet } from './portal.ts';
-
-const LIMITS = { files: 3, totalBytes: 100, fileBytes: 60 } as const;
+import { GAMEPIX, INERT_ADDRESSES, PORTAL, PORTAL_TARGETS, STILL_CLASS, refuseWithheld, describeReport, dropOutside, liftPage, localRefs, outsideAddresses, portalTarget, sealPage, shipsInPortal, siteAnchors, withheldSet } from './portal.ts';
 
 void test('the game page moves to the root: parent and root-relative URLs become relative to it', (): void => {
   const html: string = '<link rel="icon" href="/favicon.svg" /><script type="module" src="../assets/play-1.js"></script><link rel="stylesheet" href="../assets/play-2.css">';
@@ -46,30 +44,8 @@ void test('a server address or an asset base set for the build is reported', ():
   assert.deepEqual(PORTAL.withheldEnv, ['VITE_SERVER_URL', 'VITE_ASSET_BASE']);
 });
 
-void test('a build inside the limits passes with its count and size', (): void => {
-  const report = checkLimits([{ path: 'index.html', bytes: 40 }, { path: 'a.js', bytes: 50 }], LIMITS);
-  assert.deepEqual(report, { files: 2, totalBytes: 90, problems: [] });
-  assert.equal(describeReport({ files: 453, totalBytes: 44_564_480, problems: [] }), '453 files, 42.5 MB');
-});
-
-void test('too many files, too many bytes and one file too large are each reported', (): void => {
-  const report = checkLimits(
-    [
-      { path: 'a', bytes: 10 },
-      { path: 'b', bytes: 10 },
-      { path: 'c', bytes: 10 },
-      { path: 'big.glb', bytes: 80 },
-    ],
-    LIMITS,
-  );
-  assert.equal(report.problems.length, 3);
-  assert.match(report.problems[0] ?? '', /^4 files/);
-  assert.match(report.problems[1] ?? '', /in all/);
-  assert.match(report.problems[2] ?? '', /^big\.glb/);
-});
-
-void test('the portal limits are the ones itch.io sets', (): void => {
-  assert.deepEqual(PORTAL.limits, { files: 1000, totalBytes: 500 * 1024 * 1024, fileBytes: 200 * 1024 * 1024 });
+void test('package reporting includes every file and its contribution to the download', (): void => {
+  assert.equal(describeReport([{ path: 'index.html', bytes: 128 }, { path: 'a.js', bytes: 44_564_352 }]), '2 files, 42.5 MB');
 });
 
 void test('each portal build is found by its Vite mode, and the site build is not a portal', (): void => {

@@ -260,8 +260,9 @@ def export(kit: Kit, path: str) -> int:
             made.free()
             continue
         made.normal_update()
-        unwrap(made)
-        sharpen(made)
+        if not made.loops.layers.uv.active:
+            unwrap(made)
+            sharpen(made)
         bmesh.ops.triangulate(made, faces=made.faces[:])
         triangles += len(made.faces)
         mesh = bpy.data.meshes.new(name)

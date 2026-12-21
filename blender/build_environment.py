@@ -9,6 +9,7 @@ from bmesh.types import BMVert
 from mathutils import Vector
 
 from environment_kit import Kit, export
+from winter_trees import COMMON_ASH, ENGLISH_OAK, WHITE_WILLOW, grow
 from stonework import gate, lantern_mount, slate_roof, votive
 
 WALL_LENGTH: float = 4.0
@@ -512,21 +513,16 @@ def stall(kit: Kit) -> None:
     kit.sheet("cloth", (-1.45, back + 0.03, 2.5), (2.9, 0.0, 0.0), (0.0, 0.02, -1.5), 8, 6, 0.05, ragged=0.12, pinned=False)
 
 
-def dead_tree(kit: Kit, height: float, girth: float, depth: int) -> None:
-    kit.cylinder("bark", 0.0, 0.0, -0.1, girth * 1.7, 0.5, segments=8, top=girth)
-    kit.limb("bark", Vector((0.0, 0.0, 0.3)), Vector((kit.spread(0.12), kit.spread(0.12), 1.0)), height, girth, depth)
-
-
 def dead_tree_large(kit: Kit) -> None:
-    dead_tree(kit, 4.2, 0.3, 2)
+    grow(kit, ENGLISH_OAK)
 
 
 def dead_tree_medium(kit: Kit) -> None:
-    dead_tree(kit, 3.2, 0.22, 2)
+    grow(kit, WHITE_WILLOW)
 
 
 def dead_tree_small(kit: Kit) -> None:
-    dead_tree(kit, 2.3, 0.15, 1)
+    grow(kit, COMMON_ASH)
 
 
 def coins(kit: Kit) -> None:

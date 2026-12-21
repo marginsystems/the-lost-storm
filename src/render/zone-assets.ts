@@ -1,3 +1,4 @@
+import { modelChoices } from './zone-placements.ts';
 import { FORGE_ROCKS } from './forge-bank.ts';
 import { crusherSite, CRUSHER_MODELS, CRUSHER_SURFACES } from './crusher-site.ts';
 import { FORGE_MODELS, FORGE_SURFACES, forgeSite, WIND_MODELS, WIND_SURFACES, windSite } from './wind-site.ts';
@@ -27,7 +28,7 @@ export function zoneModels(content: Content, zone: ZoneDef): Set<string> {
   const models: Set<string> = new Set<string>();
   for (const propId of shownProps(content, zone)) {
     const def: PropDef | undefined = content.props.get(propId);
-    if (def !== undefined) models.add(def.model);
+    if (def !== undefined) for (const model of modelChoices(def.model)) models.add(model);
   }
   for (const horizon of horizons(zone)) models.add(horizon.model);
   for (const model of zoneMarkerModels(content, zone)) models.add(model);

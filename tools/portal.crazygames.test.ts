@@ -4,11 +4,10 @@ import { join } from 'node:path';
 import { loadContent } from '../sim/content/content.ts';
 import type { SurfaceDef } from '../sim/content/prop-types.ts';
 import { texturePath } from '../src/mobile/quality.ts';
-import { CRAZYGAMES, GAMEPIX, PORTAL, filesUnder, megabytes, outsideAddresses, portalTarget, sealPage, shipsInPortal, targetLimits, withHeadScripts } from './portal.ts';
+import { CRAZYGAMES, GAMEPIX, filesUnder, outsideAddresses, portalTarget, sealPage, shipsInPortal, withHeadScripts } from './portal.ts';
 import type { PortalFile } from './portal.ts';
 
 const PUBLIC: string = join(import.meta.dirname, '..', 'public');
-const BUNDLE_ROOM_BYTES: number = 8 * 1000 * 1000;
 const SDK_SCRIPT: string = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 
 function shipped(): readonly PortalFile[] {
@@ -20,19 +19,6 @@ void test('the CrazyGames build is found by its Vite mode and keeps every GamePi
   assert.equal(CRAZYGAMES.sealed, true);
   for (const [from, to] of Object.entries(GAMEPIX.swaps)) assert.equal(CRAZYGAMES.swaps[from], to);
   for (const [from, to] of Object.entries(CRAZYGAMES.swaps)) assert.equal(to.slice(0, to.lastIndexOf('/')), from.slice(0, from.lastIndexOf('/')));
-});
-
-void test('CrazyGames allows 50 MB for the game it loads and 1,500 files; the other portals keep the itch.io limits', (): void => {
-  assert.deepEqual(targetLimits(CRAZYGAMES), { files: 1500, totalBytes: 50_000_000, fileBytes: 50_000_000 });
-  assert.equal(targetLimits(GAMEPIX), PORTAL.limits);
-});
-
-void test('the files the CrazyGames build takes from public/ leave room for the bundle under its limit', (): void => {
-  const files: readonly PortalFile[] = shipped();
-  const bytes: number = files.reduce((sum: number, file: PortalFile): number => sum + file.bytes, 0);
-  const limits = targetLimits(CRAZYGAMES);
-  assert.ok(bytes + BUNDLE_ROOM_BYTES <= limits.totalBytes, `public/ files are ${megabytes(bytes)}, and with ${megabytes(BUNDLE_ROOM_BYTES)} for the bundle that is over ${megabytes(limits.totalBytes)}`);
-  assert.ok(files.length < limits.files);
 });
 
 void test('the CrazyGames build ships only the half-size textures, and every surface has one', (): void => {

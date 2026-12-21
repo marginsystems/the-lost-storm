@@ -574,9 +574,9 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/coins.glb` | Pile of coins (gold drops) | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/column.glb` | Round column | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/column_broken.glb` | Broken column | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/dead_tree_large.glb` | Large dead tree | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/dead_tree_medium.glb` | Dead tree | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/dead_tree_small.glb` | Small dead tree | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/dead_tree_large.glb` | Winter English oak (Quercus robur) | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/dead_tree_medium.glb` | Winter white willow (Salix alba) | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/dead_tree_small.glb` | Winter common ash (Fraxinus excelsior) | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/doorway.glb` | Doorway with a shut door | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/drystone_a.glb` | Dry-stone wall | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/drystone_b.glb` | Dry-stone wall | Built by `blender/build_environment.py` | MIT |
@@ -895,27 +895,37 @@ node tools/bake-zone-light.ts --stale
 
 | File | Zone | Pixels | Size | Source | Licence |
 | --- | --- | --- | --- | --- | --- |
-| `public/textures/light-bakes/bleeding_street.webp` | bleeding_street | 216 x 240 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/bleeding_street-direction.webp` | bleeding_street | 216 x 240 | 21 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/bleeding_street.webp` | bleeding_street | 216 x 240 | 9 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/crossing_works.webp` | crossing_works | 216 x 198 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/dam_of_hours.webp` | dam_of_hours | 216 x 252 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/first_margin.webp` | first_margin | 216 x 240 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/hall_of_time.webp` | hall_of_time | 160 x 120 | 7 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/hall_of_time-direction.webp` | hall_of_time | 160 x 120 | 18 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/hall_of_time.webp` | hall_of_time | 160 x 120 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/hideout-direction.webp` | hideout | 112 x 88 | 9 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/hideout.webp` | hideout | 112 x 88 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/holding_vault.webp` | holding_vault | 186 x 222 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/keepers_gate-direction.webp` | keepers_gate | 96 x 88 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/keepers_gate.webp` | keepers_gate | 96 x 88 | 4 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/lampbreak_road-direction.webp` | lampbreak_road | 192 x 228 | 17 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/lampbreak_road.webp` | lampbreak_road | 192 x 228 | 7 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/lava_depths.webp` | lava_depths | 800 x 800 | 59 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/lava_depths_2.webp` | lava_depths_2 | 800 x 800 | 55 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/lava_depths_3.webp` | lava_depths_3 | 800 x 800 | 52 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/lava_depths-direction.webp` | lava_depths | 800 x 800 | 77 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/lava_depths.webp` | lava_depths | 800 x 800 | 62 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/lava_depths_2-direction.webp` | lava_depths_2 | 800 x 800 | 73 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/lava_depths_2.webp` | lava_depths_2 | 800 x 800 | 60 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/lava_depths_3-direction.webp` | lava_depths_3 | 800 x 800 | 70 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/lava_depths_3.webp` | lava_depths_3 | 800 x 800 | 56 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/ledger_court.webp` | ledger_court | 76 x 76 | 2 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/ledger_court-direction.webp` | ledger_court | 76 x 76 | 6 KB | Computed by `tools/bake-zone-light.ts --directions` | MIT |
 | `public/textures/light-bakes/ledger_hall.webp` | ledger_hall | 368 x 368 | 18 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/ledger_hall_2.webp` | ledger_hall_2 | 368 x 368 | 16 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/ledger_hall_3.webp` | ledger_hall_3 | 368 x 368 | 13 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/mended_ways.webp` | mended_ways | 800 x 800 | 41 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/mended_ways_2.webp` | mended_ways_2 | 800 x 800 | 43 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/mended_ways_3.webp` | mended_ways_3 | 720 x 720 | 41 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/mended_ways-direction.webp` | mended_ways | 800 x 800 | 83 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/mended_ways.webp` | mended_ways | 800 x 800 | 42 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/mended_ways_2-direction.webp` | mended_ways_2 | 800 x 800 | 103 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/mended_ways_2.webp` | mended_ways_2 | 800 x 800 | 45 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/mended_ways_3-direction.webp` | mended_ways_3 | 720 x 720 | 86 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/mended_ways_3.webp` | mended_ways_3 | 720 x 720 | 43 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/mender_loom.webp` | mender_loom | 96 x 96 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/next_moment.webp` | next_moment | 56 x 88 | 2 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/open_crossing.webp` | open_crossing | 192 x 240 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
@@ -923,24 +933,33 @@ node tools/bake-zone-light.ts --stale
 | `public/textures/light-bakes/reeves_archive.webp` | reeves_archive | 168 x 204 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/sluice_yard.webp` | sluice_yard | 216 x 204 | 7 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/still_heart.webp` | still_heart | 100 x 100 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/still_reach-direction.webp` | still_reach | 800 x 800 | 76 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/still_reach.webp` | still_reach | 800 x 800 | 55 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/still_reach_2-direction.webp` | still_reach_2 | 800 x 800 | 70 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/still_reach_2.webp` | still_reach_2 | 800 x 800 | 56 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/still_reach_3.webp` | still_reach_3 | 800 x 800 | 51 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/storm_eye-direction.webp` | storm_eye | 800 x 800 | 97 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/storm_eye.webp` | storm_eye | 800 x 800 | 47 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/storm_rim-direction.webp` | storm_rim | 800 x 800 | 84 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/storm_rim.webp` | storm_rim | 800 x 800 | 46 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/storm_rim_2-direction.webp` | storm_rim_2 | 800 x 800 | 77 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/storm_rim_2.webp` | storm_rim_2 | 800 x 800 | 46 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_first_book.webp` | the_first_book | 168 x 180 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_landing.webp` | the_landing | 138 x 126 | 4 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/the_landing-direction.webp` | the_landing | 138 x 126 | 15 KB | Computed by `tools/bake-zone-light.ts --directions` | MIT |
+| `public/textures/light-bakes/the_landing-direction.webp` | the_landing | 138 x 126 | 15 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/the_search-direction.webp` | the_search | 100 x 100 | 12 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_search.webp` | the_search | 100 x 100 | 2 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_threshold.webp` | the_threshold | 135 x 125 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/threads_seam.webp` | threads_seam | 168 x 204 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/torn_hearth.webp` | torn_hearth | 216 x 240 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/threads_seam-direction.webp` | threads_seam | 168 x 204 | 15 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/threads_seam.webp` | threads_seam | 168 x 204 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/torn_hearth-direction.webp` | torn_hearth | 216 x 240 | 31 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/torn_hearth.webp` | torn_hearth | 216 x 240 | 8 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall.webp` | under_hall | 704 x 912 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall_2.webp` | under_hall_2 | 680 x 680 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall_3-direction.webp` | under_hall_3 | 680 x 680 | 130 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/under_hall_3.webp` | under_hall_3 | 680 x 680 | 54 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/wicks_harbour.webp` | wicks_harbour | 168 x 204 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/wicks_harbour-direction.webp` | wicks_harbour | 168 x 204 | 9 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/wicks_harbour.webp` | wicks_harbour | 168 x 204 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 
 ## Surface textures
 

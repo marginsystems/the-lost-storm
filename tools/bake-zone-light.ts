@@ -145,10 +145,11 @@ async function exportZone(content: Content, scene: ZoneBakeScene, folder: string
   const models: Map<string, Promise<BakeProp>> = new Map();
   let index: number = 0;
   for (const placement of scene.placements) {
-    if (models.has(placement.prop)) continue;
+    const key: string = JSON.stringify([placement.prop, placement.model]);
+    if (models.has(key)) continue;
     const def: PropDef | undefined = content.props.get(placement.prop);
     if (def === undefined) throw new Error(`Unknown prop ${placement.prop} in ${scene.zone}`);
-    models.set(placement.prop, stageModel(content, def, folder, index));
+    models.set(key, stageModel(content, { ...def, model: placement.model }, folder, index));
     index += 1;
   }
   const loaded: [string, BakeProp][] = await Promise.all([...models].map(async ([id, model]): Promise<[string, BakeProp]> => [id, await model]));
@@ -161,7 +162,7 @@ async function exportZone(content: Content, scene: ZoneBakeScene, folder: string
     pixelsX: scene.pixelsX,
     pixelsZ: scene.pixelsZ,
     poolKnee: ZONE_BAKE.poolKnee,
-    placements: scene.placements.map((placement): ZonePlacementExport => ({ prop: placement.prop, x: placement.x, y: placement.y, z: placement.z, yaw: placement.yaw, scale: placement.scale, lit: placement.lit })),
+    placements: scene.placements.map((placement): ZonePlacementExport => ({ prop: JSON.stringify([placement.prop, placement.model]), x: placement.x, y: placement.y, z: placement.z, yaw: placement.yaw, scale: placement.scale, lit: placement.lit })),
     props: Object.fromEntries(loaded),
     lights: scene.lights,
     floor: scene.floor,

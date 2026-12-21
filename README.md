@@ -161,7 +161,7 @@ npm run build:portal
 
 This makes the offline build for game portals that host an uploaded HTML5 zip: the folder `dist-portal/` and the zip `the-lost-storm-portal.zip` at the repository root. The game page is `index.html` at the root of the zip, beside `assets/` (the bundle and fonts), `models/` and `textures/`, and every URL in it is relative, so it runs from any sub-path, inside a portal's iframe on its own domain. The landing page, the guide, `og.jpg`, the sitemap and `robots.txt`, and every `.html` file at the root of `public/` (`privacy.html`, `terms.html`, a search engine's verification file) are left out; the Guide, Privacy and Terms links on the title screen open those pages on theloststorm.com in a new tab.
 
-It is always the offline build: it ignores `.env` files and stops if `VITE_SERVER_URL` or `VITE_ASSET_BASE` is set in the shell. It makes no network request, saves to the browser's `localStorage` (a portal's iframe keeps that save apart from the one on theloststorm.com), and plays without sound. The shared Hideout, chat, trading, the auction house, the ladder, sign-in and feedback are not in it. Local-only assets in `public/models/local/` and `public/audio/local/` never go in. The script prints the file count and total size, and fails if the build is over itch.io's limits: 1,000 files, 500 MB in all, 200 MB for one file.
+It is always the offline build: it ignores `.env` files and stops if `VITE_SERVER_URL` or `VITE_ASSET_BASE` is set in the shell. It makes no network request, saves to the browser's `localStorage` (a portal's iframe keeps that save apart from the one on theloststorm.com), and plays without sound. The shared Hideout, chat, trading, the auction house, the ladder, sign-in and feedback are not in it. Local-only assets in `public/models/local/` and `public/audio/local/` never go in. The script prints the file count and total size.
 
 ### GamePix build
 
@@ -228,7 +228,7 @@ npm run build:crazygames
 
 The GamePix build made for CrazyGames: the folder `dist-crazygames/` and the zip `the-lost-storm-crazygames.zip`, from the Vite mode `crazygames` (`CRAZYGAMES` in `tools/portal.ts`). It has every GamePix difference above, and these:
 
-- It fits CrazyGames' 50 MB limit for the initial download. Only the half-size textures in `public/textures/half/` ship, and every surface loads from them (`src/render/texture-set-half.ts` stands in for `texture-set.ts`). The pack script fails if the folder is over 50 MB or 1,500 files.
+- This delisted target remains available for local builds. Only the half-size textures in `public/textures/half/` ship, and every surface loads from them (`src/render/texture-set-half.ts` stands in for `texture-set.ts`).
 - The page head loads the CrazyGames HTML5 SDK v3 from `https://sdk.crazygames.com/crazygames-sdk-v3.js`, the one outside address the pack script lets through for this build. `src/portal-sdk-crazygames.ts` stands in for the quiet `src/portal-sdk.ts`: it waits for `init()`, talks to the SDK only where its environment is `crazygames` or `local`, and leaves the game running if the script is blocked or throws. It reports `loadingStart` at boot, `loadingStop` once the title is ready, `gameplayStart` when the player is in play, and `gameplayStop` on the title, the lobby, the pause menu and a change of zone; a hidden page is left to CrazyGames.
 - Like every portal build it plays without sound, so the SDK's `muteAudio` setting has nothing to mute.
 
