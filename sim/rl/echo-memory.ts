@@ -3,7 +3,7 @@ import { WEAPON_KINDS, type WeaponKind } from '../content/item-types.ts';
 import { clamp } from '../math.ts';
 
 const LEARNING = {
-  version: 1, cap: 0.15, rate: 0.09, decay: 0.965, limit: 1, general: 0.55,
+  version: 1, initial: 0.15, veteran: 0.35, halfLife: 100, rate: 0.09, decay: 0.965, limit: 1, general: 0.55,
   interval: 10, precision: 10000, maxLessons: 1000000,
   features: ['focus', 'guard', 'near', 'reach', 'flank'],
 } as const;
@@ -88,12 +88,18 @@ export function learnTactics(memory: EchoMemory | undefined, kind: WeaponKind, a
   };
 }
 
-export function personalScore(memory: TrainingState, kind: WeaponKind, action: Tactics): number {
+function learnedValue(memory: TrainingState, kind: WeaponKind, action: Tactics): number {
   const specific = predict(memory.weapons[kind] ?? ZERO, action);
-  return LEARNING.cap * (LEARNING.general * predict(memory.shared, action) + (1 - LEARNING.general) * specific);
+  return LEARNING.general * predict(memory.shared, action) + (1 - LEARNING.general) * specific;
+}
+
+export function personalScore(memory: EchoMemory, kind: WeaponKind, action: Tactics): number {
+  const experience = memory.lessons / (memory.lessons + LEARNING.halfLife);
+  const influence = LEARNING.initial + experience * (LEARNING.veteran - LEARNING.initial);
+  return influence * learnedValue(memory, kind, action);
 }
 
 export function tacticPreference(state: TrainingState, kind: WeaponKind, feature: keyof Tactics): number {
   const action: Tactics = { ...ZERO, [feature]: 1 };
-  return personalScore(state, kind, action) / (LEARNING.cap * Math.tanh(LEARNING.limit));
+  return learnedValue(state, kind, action) / Math.tanh(LEARNING.limit);
 }

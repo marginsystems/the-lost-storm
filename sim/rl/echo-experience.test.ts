@@ -104,7 +104,11 @@ void test('malformed or legacy learning data cannot poison a character or change
   const action = tactics(1, 2, 3, 8, 0, true);
   let memory = learnTactics(undefined, 'staff', action, 1);
   for (let i = 0; i < 300; i += 1) memory = learnTactics(memory, 'staff', action, 1);
-  assert.ok(personalScore(memory, 'staff', action) <= 0.15);
+  const novice = personalScore({ ...memory, lessons: 1 }, 'staff', action);
+  const experienced = personalScore({ ...memory, lessons: 100 }, 'staff', action);
+  const veteran = personalScore(memory, 'staff', action);
+  assert.ok(novice > 0 && experienced > novice && veteran > experienced && veteran <= 0.35);
+  assert.ok(personalScore({ ...memory, lessons: 1000000 }, 'staff', action) <= 0.35);
   assert.ok(personalScore(memory, 'staff', action) > personalScore(memory, 'axe', action));
   const switched = learnTactics(memory, 'axe', action, -1);
   assert.deepEqual(switched.weapons.staff, memory.weapons.staff);

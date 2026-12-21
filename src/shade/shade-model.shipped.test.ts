@@ -1,3 +1,4 @@
+import { learnTactics } from '../../sim/rl/echo-memory.ts';
 import { must } from '../../test/support.ts';
 import { distance } from '../../sim/math.ts';
 import { armCompany } from '../../sim/world/company-combat.ts';
@@ -67,24 +68,31 @@ function squad(): World {
   return world;
 }
 
-void test('identical crossbows yield distinct target preferences in the same encounter', (): void => {
-  const world = squad();
-  const nearHero = dummy(world, offset(0.5, 0));
-  const wounded = dummy(world, offset(6, -6));
-  wounded.life = 1;
-  const caster = dummy(world, offset(6, 6));
-  caster.action = { skill: must(world.content.skills.get('test_slam'), 'slam'), phase: 'windup', timeLeft: 0.5, windup: 1, recovery: 1, direction: { x: 0, z: -1 }, target: null, travelSpeed: 0, travelLeft: 0, slot: null, elapsed: 0.5, goal: null, turned: 0, steeredAt: 0 };
-  const flank = dummy(world, offset(1.5, 0));
-  const brain = shippedShadeBrain(MODEL);
-  const choices = world.minions.map((fighter): number | null => {
-    const order = brain(world, fighter);
-    return order?.type === 'strike' ? order.targetId : null;
+for (const lessons of [0, 1000]) {
+  void test(`identical crossbows yield distinct target preferences after ${lessons} lessons`, (): void => {
+    const world = squad();
+    for (const member of world.player.company) {
+      for (let i = 0; i < lessons; i += 1) {
+        member.memory = learnTactics(member.memory, 'crossbow', { focus: 1, guard: -1, near: 1, reach: 1, flank: -1 }, 1);
+      }
+    }
+    const nearHero = dummy(world, offset(0.5, 0));
+    const wounded = dummy(world, offset(6, -6));
+    wounded.life = 1;
+    const caster = dummy(world, offset(6, 6));
+    caster.action = { skill: must(world.content.skills.get('test_slam'), 'slam'), phase: 'windup', timeLeft: 0.5, windup: 1, recovery: 1, direction: { x: 0, z: -1 }, target: null, travelSpeed: 0, travelLeft: 0, slot: null, elapsed: 0.5, goal: null, turned: 0, steeredAt: 0 };
+    const flank = dummy(world, offset(1.5, 0));
+    const brain = shippedShadeBrain(MODEL);
+    const choices = world.minions.map((fighter): number | null => {
+      const order = brain(world, fighter);
+      return order?.type === 'strike' ? order.targetId : null;
+    });
+    assert.deepEqual(choices.slice(0, 3), [nearHero.id, wounded.id, caster.id]);
+    must(world.minions[0], 'Ash').targetId = nearHero.id;
+    const rook = shippedShadeBrain(MODEL)(world, must(world.minions[3], 'Rook'));
+    assert.deepEqual(rook, { type: 'strike', targetId: flank.id });
   });
-  assert.deepEqual(choices.slice(0, 3), [nearHero.id, wounded.id, caster.id]);
-  must(world.minions[0], 'Ash').targetId = nearHero.id;
-  const rook = shippedShadeBrain(MODEL)(world, must(world.minions[3], 'Rook'));
-  assert.deepEqual(rook, { type: 'strike', targetId: flank.id });
-});
+}
 
 void test('Pip remembers the player’s focus across reloads and still prioritizes finishing', (): void => {
   const training = squad();
@@ -108,6 +116,19 @@ void test('Pip remembers the player’s focus across reloads and still prioritiz
   assert.equal(decide(), first.id);
   must(battle.player.company[1], 'Pip').memory = memory;
   assert.equal(decide(), second.id);
+  const member = must(battle.player.company[1], 'Pip');
+  const trained = { ...memory, shared: { ...memory.shared, focus: 0.5 }, weapons: { crossbow: { ...memory.shared, focus: 0.5 } } };
+  const follows = (lessons: number): number => {
+    member.memory = { ...trained, lessons };
+    let count = 0;
+    for (let percent = 1; percent <= 20; percent += 1) {
+      first.life = first.maxLife * percent / 20;
+      if (decide() === second.id) count += 1;
+    }
+    return count;
+  };
+  assert.ok(follows(1000) > follows(1));
+  member.memory = { ...trained, lessons: 1000 };
   first.life = 1;
   assert.equal(decide(), first.id);
 });

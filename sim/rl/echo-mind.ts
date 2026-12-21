@@ -119,6 +119,11 @@ export function echoBrain(net: ShadeNet): MinionBrain {
       thought = { style, ready, recalled: fighter.recalledAt, until: world.time + DECISION.seconds, choice: choose(net, world, fighter, owner, style) };
       thoughts.set(fighter, thought);
     }
-    return thought.choice?.order ?? orderFor(world, fighter, { type: 'guard' });
+    const chosen = thought.choice;
+    if (chosen?.order.type === 'move' && !lineOfSight(world.grid, chosen.order.to, chosen.target.pos) &&
+      !lineOfSight(world.grid, fighter.pos, chosen.target.pos) && !lineWalkable(world.grid, fighter.pos, chosen.target.pos)) {
+      return { type: 'move', direct: true, targetId: chosen.target.id, to: chosen.target.pos };
+    }
+    return chosen?.order ?? orderFor(world, fighter, { type: 'guard' });
   };
 }

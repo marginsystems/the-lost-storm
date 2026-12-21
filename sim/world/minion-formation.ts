@@ -73,8 +73,9 @@ export function separateMinions(world: World): void {
         if (overlap <= 0 || !sameFloor(world, a.pos, b.pos)) continue;
         const axis: Vec2 = gap === 0 ? directionOf(a.slot * FORMATION.slotAngle) : { x: (a.pos.x - b.pos.x) / gap, z: (a.pos.z - b.pos.z) / gap };
         const push: number = Math.min(overlap / 2, a.def.radius / 2, b.def.radius / 2);
-        moveWithCollision(world.grid, a.pos, axis.x * push, axis.z * push);
-        moveWithCollision(world.grid, b.pos, -axis.x * push, -axis.z * push);
+        const shift = a.companyHome === undefined || b.companyHome === undefined || a.moving === b.moving ? 0 : a.moving ? 1 : -1;
+        if (shift !== -1) moveWithCollision(world.grid, a.pos, axis.x * push * (1 + shift), axis.z * push * (1 + shift));
+        if (shift !== 1) moveWithCollision(world.grid, b.pos, -axis.x * push * (1 - shift), -axis.z * push * (1 - shift));
         crowded = true;
       }
     }

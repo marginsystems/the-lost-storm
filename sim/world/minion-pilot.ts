@@ -2,7 +2,7 @@ import { engageOrder } from './company-combat.ts';
 import type { MinionPilotKind } from '../content/minion-types.ts';
 import type { Vec2 } from '../math.ts';
 import { DEGREES_TO_RADIANS, directionOf, distance, facingOf } from '../math.ts';
-import { lineWalkable } from '../nav/grid.ts';
+import { nearestWalkable } from '../nav/grid.ts';
 import { targetsOf } from './combat.ts';
 import { sameFloor } from './floors.ts';
 import { findHero } from './heroes.ts';
@@ -16,7 +16,7 @@ export const HUNT = {
   ringStep: 0.9,
   ringOpen: 0.5,
   settle: 0.7,
-  stroll: 1.65,
+  stroll: 1.1,
   strollRange: 5,
   visitPause: 5.3,
   visitStagger: 1.15,
@@ -85,8 +85,9 @@ export function huntPilot(world: World, minion: MinionState): MinionOrder {
       x: owner.pos.x + offset.x * reach - offset.z * turn,
       z: owner.pos.z + offset.z * reach + offset.x * turn,
     };
-    if (lineWalkable(world.grid, owner.pos, to) && sameFloor(world, owner.pos, to) && lineWalkable(world.grid, minion.pos, to)) {
-      if (distance(minion.pos, to) > HUNT.visitSettle) return { type: 'move', to, targetId: null };
+    const open = nearestWalkable(world.grid, to, HUNT.ringBack, (at): boolean => sameFloor(world, owner.pos, at) && distance(at, owner.pos) > HUNT.ringStep);
+    if (open !== null && sameFloor(world, owner.pos, open)) {
+      if (distance(minion.pos, open) > HUNT.visitSettle) return { type: 'move', to: open, targetId: null };
       if (stop % 2 !== 0) return { type: 'hold', facing: null };
       return { type: 'hold', facing: facingOf({ x: owner.pos.x - minion.pos.x, z: owner.pos.z - minion.pos.z }) };
     }

@@ -1,3 +1,5 @@
+import { heroRig } from '../hero.ts';
+import { minionWaypoint } from './minion-route.ts';
 import { armCompany } from './company-combat.ts';
 import { companyStats, type Companion, type CompanyStats } from '../company.ts';
 import type { MinionDef, SummonDelivery } from '../content/minion-types.ts';
@@ -19,6 +21,7 @@ export const MINIONS = {
   aimTolerance: 0.12,
   step: 0.25,
   minStep: 0.05,
+  minimumSpeed: 0.15,
 } as const;
 
 export type MinionStrike = (world: World, offence: Offence, skill: SkillDef, origin: ReadonlyVec2, direction: ReadonlyVec2, target: ReadonlyVec2) => number;
@@ -96,14 +99,21 @@ export function callMinions(world: World, offence: Offence, skill: SkillDef, del
   return count;
 }
 
-function walk(world: World, minion: MinionState, to: ReadonlyVec2, dt: number): void {
+function canStroll(world: World, minion: MinionState): boolean {
+  if (world.zone.id !== minion.companyHome) return false;
+  const rig = minion.def.look.rig ?? heroRig(world.content, findHero(world, minion.ownerId)?.hero ?? world.player.hero);
+  return (world.content.rigs.get(rig)?.gaits.length ?? 0) > 1;
+}
+
+function walk(world: World, minion: MinionState, goal: ReadonlyVec2, dt: number): void {
+  minion.moving = false;
+  minion.strolling = false;
+  const to = minion.companyHome === undefined ? goal : minionWaypoint(world, minion, goal);
+  if (to === null) return;
   const gap: number = distance(minion.pos, to);
-  if (gap < MINIONS.minStep) {
-    minion.moving = false;
-    return;
-  }
+  if (gap < MINIONS.minStep) return;
   const heading: Vec2 = normalize({ x: to.x - minion.pos.x, z: to.z - minion.pos.z }, directionOf(minion.facing));
-  const stroll: boolean = world.zone.id === minion.companyHome && minion.targetId === null && gap < HUNT.strollRange;
+  const stroll = canStroll(world, minion) && minion.targetId === null && distance(minion.pos, goal) < HUNT.strollRange;
   minion.strolling = stroll;
   const travel: number = Math.min(gap, (stroll ? HUNT.stroll : minion.def.speed) * dt);
   let left: number = travel;
@@ -112,8 +122,8 @@ function walk(world: World, minion: MinionState, to: ReadonlyVec2, dt: number): 
     moveWithCollision(world.grid, minion.pos, heading.x * part, heading.z * part);
     left -= part;
   }
-  minion.facing = turnToward(minion.facing, facingOf(heading), MINIONS.turnRate * dt);
   minion.moving = true;
+  if (minion.companyHome === undefined) minion.facing = turnToward(minion.facing, facingOf(heading), MINIONS.turnRate * dt);
 }
 
 function land(world: World, minion: MinionState, strike: MinionStrike): void {
@@ -203,8 +213,25 @@ function stepOne(world: World, minion: MinionState, dt: number, strike: MinionSt
 }
 
 export function stepMinions(world: World, dt: number, strike: MinionStrike): void {
+  if (world.minions.length === 0) return;
+  const starts = new Map<MinionState, Vec2>();
+  for (const fighter of world.minions) {
+    if (fighter.companyHome !== undefined) starts.set(fighter, { ...fighter.pos });
+  }
   world.minions = world.minions.filter((minion: MinionState): boolean => stepOne(world, minion, dt, strike));
   separateMinions(world);
+  for (const fighter of world.minions) {
+    const from = starts.get(fighter);
+    if (from === undefined || fighter.timeLeft <= 0 || fighter.recalledAt === world.time || fighter.strikeLeft > 0) continue;
+    const delta = { x: fighter.pos.x - from.x, z: fighter.pos.z - from.z };
+    const moved = Math.hypot(delta.x, delta.z) > MINIONS.minimumSpeed * dt;
+    if (moved) {
+      if (!fighter.moving) fighter.strolling = false;
+      fighter.facing = turnToward(fighter.facing, facingOf(delta), MINIONS.turnRate * dt);
+      if (fighter.moving) fighter.actionLeft = 0;
+    }
+    fighter.moving = moved;
+  }
 }
 
 export function minionShown(minion: MinionState): number {

@@ -120,7 +120,7 @@ From the repository root run `node --experimental-strip-types tools/rl/shade-ben
 
 Each companion has its own small online value model in the character save. At the end of a shared monster fight, the simulation trains a general row and the relevant weapon row with a gradient step. A sample requires that Echo to deal damage and its owner to hit the monster, take damage from it, or move between the Echo’s hits. Damage share, finishing and damage sustained by the owner determine the reward. The features describe attacking together, player attack distance, separation from the hero, weapon spacing and flanking. Unused encounter records are transient. No combat log enters the save.
 
-The personal model can adjust a legal candidate by at most 0.15 score units. It cannot grant damage, override range checks or modify the original personality weights. The six weapon rows are independent. New experience decays old weights on the rows being trained. Old saves start neutral and unknown memory versions are ignored. Both solo and party copies use the simulation owner's company.
+The personal model can adjust a legal candidate by up to 0.15 score units initially. The limit rises to 0.25 after 100 lessons, 0.30 after 300 and approaches 0.35. The gear panel shows preference direction and strength independently of that limit. It cannot grant damage, override range checks or modify the original personality weights. The six weapon rows are independent. New experience decays old weights on the rows being trained. Old saves start neutral and unknown memory versions are ignored. Both solo and party copies use the simulation owner's company.
 
 ## Original shade trainer
 

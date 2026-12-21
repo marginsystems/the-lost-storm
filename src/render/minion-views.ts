@@ -1,3 +1,4 @@
+import { echoFooting, type EchoFooting } from './echo-footing.ts';
 import { HUNT } from '../../sim/world/minion-pilot.ts';
 import { echoLook } from '../shade/appearance.ts';
 import type { Scene } from 'three';
@@ -28,12 +29,14 @@ interface MinionEntry {
   readonly view: ActorView;
   readonly ghost: GhostUniforms;
   readonly minion: MinionState;
+  readonly feet: EchoFooting | null;
+  recalled: number | null;
   dressed: boolean;
   rim: number;
 }
 
 export interface MinionPlace {
-  floorAt(x: number, z: number): number;
+  floorAt(this: void, x: number, z: number): number;
   seen(view: ActorView, x: number, floor: number, z: number): boolean;
   draw(view: ActorView, x: number, floor: number, z: number): void;
 }
@@ -50,7 +53,7 @@ export function striking(minion: MinionState): boolean {
 }
 
 export function minionPose(minion: MinionState): ActorPose {
-  return { pos: minion.pos, facing: minion.facing, motion: minion.moving ? 'stride' : 'still', gait: minion.moving ? (minion.strolling === true ? HUNT.stroll : minion.def.speed) : 0, knockTime: 0, busy: striking(minion), held: false, beat: null, deadTime: 0 };
+  return { pos: minion.pos, facing: minion.facing, motion: minion.moving ? 'stride' : 'still', gait: minion.moving ? (minion.strolling === true ? HUNT.stroll : minion.def.speed) : 0, knockTime: 0, busy: striking(minion) && !minion.moving, held: false, beat: null, deadTime: 0 };
 }
 
 function startStrike(entry: MinionEntry): void {
@@ -78,7 +81,8 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
     view.rig.setWear(look.wearables, look.hidden);
     view.prime();
     scene.add(view.rig.root);
-    const entry: MinionEntry = { view, ghost, minion, dressed: identity === undefined, rim: MINION_VIEWS.rimRest };
+    const feet = identity === undefined ? null : echoFooting(view.rig.root, rig.def.bodyParts['feet'] ?? []);
+    const entry: MinionEntry = { view, ghost, minion, feet, recalled: null, dressed: identity === undefined, rim: MINION_VIEWS.rimRest };
     entries.set(minion.id, entry);
     if (striking(minion)) startStrike(entry);
     return entry;
@@ -106,7 +110,12 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
         entry.view.setShadowOpacity(minion.def.look.opacity * shown);
         const floor: number = place.floorAt(minion.pos.x, minion.pos.z);
         place.draw(entry.view, minion.pos.x, floor, minion.pos.z);
-        entry.view.sync(dt, minionPose(minion), { rise: 1, floor, turnRate: MINION_VIEWS.turnRate, seen: place.seen(entry.view, minion.pos.x, floor, minion.pos.z) });
+        const seen = place.seen(entry.view, minion.pos.x, floor, minion.pos.z);
+        entry.view.sync(dt, minionPose(minion), { rise: 1, floor, turnRate: MINION_VIEWS.turnRate, seen });
+        if (seen) {
+          entry.feet?.place(dt, place.floorAt, entry.recalled !== minion.recalledAt);
+          entry.recalled = minion.recalledAt;
+        }
       }
       for (const [id, entry] of entries) if (!alive.has(id)) drop(id, entry);
     },
