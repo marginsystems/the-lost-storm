@@ -530,6 +530,38 @@ h1 {
   box-shadow: 0 0 12px var(--site-accent);
 }
 
+.hero .studio-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  color: #fff6e6;
+  font-size: 12px;
+  letter-spacing: 0.055em;
+  text-decoration: none;
+  text-transform: none;
+}
+
+.studio-credit strong,
+.studio-credit svg {
+  color: var(--site-accent-hi);
+}
+
+.studio-credit strong {
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.studio-credit:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.studio-credit:focus-visible {
+  outline: 2px solid var(--site-accent-hi);
+  outline-offset: 4px;
+}
+
 .hero .lede {
   color: #f6f4ef;
   max-width: 42ch;

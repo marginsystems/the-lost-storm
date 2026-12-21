@@ -177,6 +177,9 @@ void test('the home page describes the site and the game in JSON-LD', (): void =
   assert.equal(text(offer, 'price'), '0');
   assert.equal(text(offer, 'priceCurrency'), SITE.currency);
   checkOrganization(child(game, 'publisher'));
+  const hero: string = html.split('</header>')[0] ?? '';
+  assert.ok(hero.includes(`class="studio-credit" href="${SITE.publisher.url}">Built by <strong>${SITE.publisher.name}</strong>`));
+  assert.ok(hero.includes('href="/play/"'));
   const shots: readonly unknown[] = list(game, 'screenshot');
   assert.equal(shots.length, SITE.screenshots.length);
   for (const shot of shots) {
