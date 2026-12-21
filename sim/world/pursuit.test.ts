@@ -30,3 +30,18 @@ void test('lone chasers and packs in a narrow passage keep the direct goal', ():
   world.grid = withBodies(world.grid, [13, 15].map((z: number) => ({ kind: 'capsule', from: { x: 3, z }, to: { x: 16, z }, radius: 0.5 })));
   assert.deepEqual(goal(), world.player.pos);
 });
+
+void test('queued chasers resume through a free pursuit lane but wait in a narrow passage', (): void => {
+  for (const narrow of [false, true]) {
+    const world = arena(7);
+    const first = place(world, 'mended', { x: 8, z: 14 });
+    const front = place(world, 'mended', { x: 9.2, z: 14 + first.radius * 1.32 });
+    front.root = 3;
+    first.stance = 'approach';
+    first.stalledFor = 0;
+    first.restTime = 0.6;
+    if (narrow) world.grid = withBodies(world.grid, [13, 15].map((z: number) => ({ kind: 'capsule', from: { x: 3, z }, to: { x: 16, z }, radius: 0.5 })));
+    for (let frame = 0; frame < 45; frame++) stepWorld(world, [], 1 / 60);
+    assert.equal(first.pos.x > 8.01, !narrow);
+  }
+});

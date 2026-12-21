@@ -294,11 +294,16 @@ function summonOf(world: World, monster: MonsterState, summon: SummonDef, dt: nu
   }
 }
 
-function stillBlocked(world: World, monster: MonsterState, foe: Actor): boolean {
+function stillBlocked(world: World, monster: MonsterState, foe: Actor, pursuit: Pursuit | null): boolean {
   if (monster.stalledFor === null || monster.stalledFor >= MONSTERS.queuePatience) return false;
   const skill: SkillDef | null = monster.nextSkill ?? world.content.skills.get(monster.def.skill) ?? null;
   if (monster.stance === 'hold') return skill !== null && blockedReason(monster, skill) !== null;
-  return roomAhead(world, monster, facingOf({ x: foe.pos.x - monster.pos.x, z: foe.pos.z - monster.pos.z })) < Math.min(MONSTERS.queueRoom, monster.radius * MONSTERS.queueBodies);
+  const room: number = Math.min(MONSTERS.queueRoom, monster.radius * MONSTERS.queueBodies);
+  const blocked = (goal: Vec2): boolean => roomAhead(world, monster, facingOf({ x: goal.x - monster.pos.x, z: goal.z - monster.pos.z })) < room;
+  if (!blocked(foe.pos)) return false;
+  if (skill === null || monster.def.behaviour.type !== 'chaser') return true;
+  const lane: Vec2 = pursuitGoal(world, pursuit, monster, foe, skill.engageRange);
+  return lane === foe.pos || blocked(lane);
 }
 
 function trackProgress(monster: MonsterState, dt: number): void {
@@ -548,7 +553,7 @@ export function stepMonster(world: World, monster: MonsterState, dt: number, con
     monster.restTime = Math.max(0, monster.restTime - local);
     face(monster, foe.pos, local);
     if (monster.stalledFor !== null) monster.stalledFor += local;
-    if (monster.restTime === 0 && stillBlocked(world, monster, foe)) monster.restTime = local;
+    if (monster.restTime === 0 && stillBlocked(world, monster, foe, pursuit)) monster.restTime = local;
     return;
   }
   monster.stalledFor = null;

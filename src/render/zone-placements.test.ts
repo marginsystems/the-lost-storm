@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import footprints from '../../data/footprints.json' with { type: 'json' };
 import trees from '../../data/winter-trees.json' with { type: 'json' };
-import { appearance, modelChoices } from './zone-placements.ts';
+import { appearance, fadeWholeProp, modelChoices } from './zone-placements.ts';
+
+void test('even foreground winter trees use the local triangle cutaway', (): void => {
+  for (const tree of trees) assert.equal(fadeWholeProp(tree.model, true), false);
+  assert.equal(fadeWholeProp('wall', true), true);
+  assert.equal(fadeWholeProp('wall', false), false);
+});
 
 void test('winter trees vary by site, retain authored height and repeat on reload', (): void => {
   const heights: Map<string, number> = new Map(Object.entries(footprints).map(([model, entry]): [string, number] => [model, entry.height]));

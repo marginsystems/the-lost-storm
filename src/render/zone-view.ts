@@ -17,7 +17,7 @@ import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.
 import type { FadeSet } from './prop-fade.ts';
 import { claimFade, createFadeSet, fadeGeometry, fadeTargets, resetFade, setFadeTargets, withFade } from './prop-fade.ts';
 import type { Material, Object3D, PointLight, Scene, WebGLRenderer } from 'three';
-import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector2, Vector3 } from 'three';
+import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector2, Vector3 } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter } from '../../sim/content/types.ts';
 import type { AwningWind, PropWind } from '../../sim/content/zone-types.ts';
@@ -34,14 +34,14 @@ import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { Ground } from './ground.ts';
 import type { PropDressing } from './surfaces.ts';
-import { dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfaces } from './surfaces.ts';
+import { dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfaces, surfaceMaterial } from './surfaces.ts';
 import type { PropLook } from './prop-surface.ts';
 import { lookOf, withPropLook } from './prop-surface.ts';
 import { tintProp } from './prop-tint.ts';
 import { preloadNearby } from './near-preload.ts';
 import type { TurnGate } from './paced-work.ts';
 import { browserPacer, workPaced } from './paced-work.ts';
-import { appearance, placeHash, staticPlacements } from './zone-placements.ts';
+import { appearance, fadeWholeProp, placeHash, staticPlacements } from './zone-placements.ts';
 import { momentSurfaces, zoneModels, zoneResources } from './zone-assets.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
@@ -216,6 +216,21 @@ function propWidth(def: PropDef): number {
   return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
 }
 
+export function backdropPlane(width: number, depth: number): PlaneGeometry {
+  const shape = new PlaneGeometry(width + ZONE_VIEW.abyssMargin, depth + ZONE_VIEW.abyssMargin);
+  const positions = shape.getAttribute('position');
+  const uv = shape.getAttribute('uv');
+  for (let i = 0; i < positions.count; i++) uv.setXY(i, positions.getX(i) + width / 2, depth / 2 - positions.getY(i));
+  shape.setAttribute('color', new Float32BufferAttribute(new Float32Array(positions.count * 3).fill(0.54), 3));
+  return shape;
+}
+
+function backdropMaterial(content: Content, zone: ZoneDef): MeshStandardMaterial | null {
+  const surface = zone.terrain === null || zone.outside === null ? undefined : content.surfaces.get(zone.outside.surface);
+  if (surface === undefined) return null;
+  return surfaceMaterial(surface, 'ground', zone.weather.wet);
+}
+
 export async function buildZoneView(loader: GLTFLoader, content: Content, zone: ZoneDef, scene: Scene, quality: QualityName, renderer: WebGLRenderer | null = null): Promise<ZoneView> {
   const commitLandscape = requestLandscape(zone, quality === 'mobile');
   if (zone.kind === 'void') return buildShoreView(loader, content, zone, scene, quality, commitLandscape);
@@ -239,7 +254,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     return withFade(own);
   };
   const cutFor = (def: PropDef | undefined, material: Material): Material => {
-    if (def === undefined || !isTall(def.height) || def.occluder || !(material instanceof MeshStandardMaterial)) return material;
+    if (def === undefined || !isTall(def.height) || fadeWholeProp(def.model, def.occluder) || !(material instanceof MeshStandardMaterial)) return material;
     const own: MeshStandardMaterial = carryLook(material, material.clone());
     tintedMaterials.push(own);
     return withCutaway(own, propWidth(def));
@@ -345,7 +360,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     const def: PropDef | undefined = content.props.get(propId);
     const dress: Readonly<Record<string, string>> = batch.horizon?.surfaces ?? def?.surfaces ?? {};
     gltf.scene.updateMatrixWorld(true);
-    const fades: FadeSet | null = batch.horizon === undefined && def?.occluder === true ? createFadeSet(list.map((placement: Placement): Matrix4 => placement.matrix), meshParts(gltf.scene)) : null;
+    const fades: FadeSet | null = batch.horizon === undefined && def !== undefined && fadeWholeProp(def.model, def.occluder) ? createFadeSet(list.map((placement: Placement): Matrix4 => placement.matrix), meshParts(gltf.scene)) : null;
     if (fades !== null) fadeSets.push(fades);
     gltf.scene.traverse((object: Object3D): void => {
       if (!(object instanceof Mesh)) return;
@@ -384,7 +399,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         update(GLOW_CLOCK.value);
         floating.push(update);
       }
-      if (batch.horizon?.foreground === true || (isTall(def?.height ?? 0) && def?.occluder !== true)) occluders.push(instanced);
+      if (batch.horizon?.foreground === true || (def !== undefined && isTall(def.height) && !fadeWholeProp(def.model, def.occluder))) occluders.push(instanced);
       instances.push(instanced);
       group.add(instanced);
     });
@@ -449,7 +464,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
 
   const width: number = zoneColumns(zone) * zone.cellSize;
   const depth: number = zoneRows(zone) * zone.cellSize;
-  const abyss: Mesh = new Mesh(new PlaneGeometry(width + ZONE_VIEW.abyssMargin, depth + ZONE_VIEW.abyssMargin), new MeshStandardMaterial({ color: new Color(zone.ambience.abyss), roughness: 1, metalness: 0 }));
+  const bed = backdropMaterial(content, zone);
+  const abyss: Mesh = new Mesh(backdropPlane(width, depth), bed ?? new MeshStandardMaterial({ color: new Color(zone.ambience.abyss), roughness: 1, metalness: 0 }));
   abyss.rotation.x = -Math.PI / 2;
   abyss.position.set(width / 2, ZONE_VIEW.abyssDepth, depth / 2);
   abyss.receiveShadow = true;
@@ -526,7 +542,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         for (const material of conditional.materials) material.dispose();
       }
       abyss.geometry.dispose();
-      if (abyss.material instanceof MeshStandardMaterial) abyss.material.dispose();
+      if (bed === null && abyss.material instanceof MeshStandardMaterial) abyss.material.dispose();
       mistWall?.dispose();
       embers.dispose();
       smoke?.dispose();

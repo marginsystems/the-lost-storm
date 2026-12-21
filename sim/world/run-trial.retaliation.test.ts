@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { must, worldIn } from '../../test/support.ts';
 import { loadContent } from '../content/content.ts';
 import type { Content } from '../content/types.ts';
+import { DUEL_KIT } from '../rl/kit.ts';
+import { depthLevel } from './run-state.ts';
+import { readyBenchHero } from './bench-hero.ts';
 import { stepWorld } from './step.ts';
 import { refreshPlayer } from './character.ts';
 import { pickTarget } from './target.ts';
@@ -26,12 +29,12 @@ function descentWorld(seed: number = 6, bestDepth: number = 0): World {
   return world;
 }
 
-function setup(seed: number): World {
-  const world: World = descentWorld(seed, 0);
-  setOut(world, { zone: CAVE, depth: 1, pins: [] });
+function setup(seed: number, depth: number = 1): World {
+  const world: World = descentWorld(seed, depth - 1);
+  setOut(world, { zone: CAVE, depth, pins: [] });
   assert.notEqual(world.runTrial, null);
   const trial = must(world.runTrial, 'trial');
-  assert.equal(trial.depth, 1);
+  assert.equal(trial.depth, depth);
   assert.ok(trial.goal > 0);
   assert.equal(trial.wardenId, null);
 
@@ -49,7 +52,7 @@ function setup(seed: number): World {
   const warden: MonsterState = must(world.monsters.find((monster: MonsterState): boolean => monster.id === trial.wardenId), 'warden');
   assert.equal(warden.alive, true);
   assert.equal(warden.aggro, true);
-  assert.equal(warden.level, 60);
+  assert.equal(warden.level, depthLevel(content.runTable.depths, depth));
   const rank = must(warden.def.rank, 'warden rank');
   assert.equal(rank.id, 'rare');
   assert.equal(rank.leader, true);
@@ -101,4 +104,39 @@ void test('each Under Hall Warden finishes attacks through sustained fast Millwh
     assert.equal(reactions, breaks, report);
   }
   assert.equal(seen.size, 3);
+});
+
+void test('standing still at depth 32 under sustained Millwheel faces real Warden pressure without refills', (context: TestContext): void => {
+  const skill = 'cleave_millwheel';
+  for (const seed of [1, 3, 6]) {
+    for (const level of [71, 80]) {
+      const world = setup(seed, 32);
+      const player = world.player;
+      const warden = must(world.monsters[0], 'warden');
+      for (const piece of DUEL_KIT.armour) {
+        player.equipped[piece.slot] = { uid: world.nextItemUid++, base: piece.base, rarity: DUEL_KIT.rarity, level, affixes: [], ledger: null };
+      }
+      assert.deepEqual(readyBenchHero(world, { seed, level, weapon: 'the_millwheel', bar: [skill] }), []);
+      const start = { ...player.pos };
+      let strikes = 0;
+      let hits = 0;
+      let ticks = 0;
+      let leastMana = player.mana;
+      while (ticks < 900 && player.alive && warden.alive) {
+        const commands: Command[] = [{ type: 'hold', slot: 0, down: true }, { type: 'steer', aim: start }];
+        if (player.action === null) commands.push({ type: 'skill', slot: 0, aim: { ...warden.pos }, targetId: warden.id });
+        for (const event of stepWorld(world, commands, 1 / 30)) {
+          if (event.type !== 'damage') continue;
+          if (event.targetId === player.id) hits++;
+          if (event.targetId === warden.id && event.skill.id === skill) strikes++;
+        }
+        leastMana = Math.min(leastMana, player.mana);
+        ticks++;
+      }
+      context.diagnostic(JSON.stringify({ seed, level, strikes, hits, ticks, leastMana, life: player.life, maxLife: player.maxLife, mana: player.stats.maxMana }));
+      assert.ok(strikes >= 5 && hits >= 2);
+      assert.ok(leastMana <= player.stats.maxMana * 0.96);
+      assert.ok(player.life < player.maxLife * 0.5);
+    }
+  }
 });

@@ -31,6 +31,7 @@ export const GROUND_TERRAIN = {
   faceTop: 0.78,
   faceFoot: 0.32,
   outsideShade: 0.72,
+  backdropReach: 18,
   fringeReach: 1.9,
   fringeNoise: 0.38,
   fringeNoiseScale: 0.45,
@@ -114,6 +115,10 @@ export function groundField(zone: ZoneDef): Field {
   const made: Field = sampleField(zone);
   FIELDS.set(zone, made);
   return made;
+}
+
+export function terrainReach(zone: ZoneDef): number {
+  return Math.ceil(Math.max(zone.outside?.reach ?? 2, GROUND_TERRAIN.backdropReach / zone.cellSize));
 }
 
 export function shownTiles(zone: ZoneDef, reach: number): Uint8Array {
@@ -315,14 +320,35 @@ export function fringeAt(distance: number, x: number, z: number): number {
   return fringeShare(distance, GROUND_TERRAIN.fringeReach, ragged);
 }
 
+type TerrainVertex = (column: number, row: number) => Vertex;
+
+function backdropTile(batch: Batch, vertex: TerrainVertex, x: number, z: number, size: number, detailed: Uint8Array, tile: number, columns: number): void {
+  const ring: Vertex[] = [];
+  const edge = (c: number, r: number, dx: number, dz: number, neighbour: number): void => {
+    const stride = detailed[neighbour] === 1 ? 1 : size;
+    for (let i = 0; i < size; i += stride) ring.push(vertex(c + dx * i, r + dz * i));
+  };
+  edge(x, z, 0, 1, tile - 1);
+  edge(x, z + size, 1, 0, tile + columns);
+  edge(x + size, z + size, 0, -1, tile + 1);
+  edge(x + size, z, -1, 0, tile - columns);
+  const base = batch.positions.length / 3;
+  const add = (v: Vertex): void => pushVertex(batch, v, v.x, v.z, v.shade * GROUND_TERRAIN.outsideShade, 1, 0);
+  add(vertex(x + Math.floor(size / 2), z + Math.floor(size / 2)));
+  for (const [i, v] of ring.entries()) {
+    add(v);
+    batch.indices.push(base, base + 1 + i, base + 1 + ((i + 1) % ring.length));
+  }
+}
+
 const NO_SPILL: SpillOf = (): number => 0;
 
 export function buildTerrainGround(zone: ZoneDef, batches: TerrainBatches, spill: SpillOf = NO_SPILL): void {
   const terrain: ZoneTerrain | null = zone.terrain;
   if (terrain === null) return;
   const field: Field = groundField(zone);
-  const reachTiles: number = Math.ceil(zone.outside?.reach ?? 2);
-  const shown: Uint8Array = shownTiles(zone, reachTiles);
+  const shown: Uint8Array = shownTiles(zone, terrainReach(zone));
+  const detailed: Uint8Array = shownTiles(zone, Math.ceil(zone.outside?.reach ?? 2));
   const tileColumns: number = zoneColumns(zone);
   const step: number = GROUND_TERRAIN.step;
   const perTile: number = zone.cellSize / step;
@@ -342,7 +368,14 @@ export function buildTerrainGround(zone: ZoneDef, batches: TerrainBatches, spill
   };
   for (let row: number = 0; row < field.rows - 1; row += 1) {
     for (let column: number = 0; column < field.columns - 1; column += 1) {
-      if (shown[Math.floor(row / perTile) * tileColumns + Math.floor(column / perTile)] !== 1) continue;
+      const tile: number = Math.floor(row / perTile) * tileColumns + Math.floor(column / perTile);
+      if (shown[tile] !== 1) continue;
+      if (detailed[tile] !== 1 && perTile > 1 && Number.isInteger(perTile)) {
+        if (column % perTile === 0 && row % perTile === 0) {
+          backdropTile(batches.batchFor(bed, 'solid'), vertex, column, row, perTile, detailed, tile, tileColumns);
+        }
+        continue;
+      }
       const corners: [Vertex, Vertex, Vertex, Vertex] = [vertex(column, row), vertex(column + 1, row), vertex(column, row + 1), vertex(column + 1, row + 1)];
       const ys: number[] = corners.map((entry: Vertex): number => entry.y);
       const low: number = Math.min(...ys);

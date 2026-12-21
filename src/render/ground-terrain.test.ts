@@ -7,7 +7,7 @@ import type { NavGrid } from '../../sim/nav/grid.ts';
 import { buildNavGrid, isWalkable } from '../../sim/nav/grid.ts';
 import { floorAt, rampAt, terrainCell } from '../../sim/nav/terrain.ts';
 import type { Batch } from './ground.ts';
-import { buildTerrainGround, drawnGround } from './ground-terrain.ts';
+import { buildTerrainGround, drawnGround, terrainReach } from './ground-terrain.ts';
 import type { GroundLayer } from './ground-terrain.ts';
 import { liftAt } from './terrain-lift.ts';
 
@@ -102,4 +102,31 @@ void test('narrow blocked strips rise between paths without lifting the walkable
       else assert.ok(height >= 0.6);
     }
   }
+});
+
+void test('the rough ground beyond the authored shelf covers the camera and joins without open seams', (): void => {
+  const zone = loadContent().zones.get('still_reach');
+  assert.ok(zone?.terrain?.rough);
+  const size = zone.cellSize;
+  const reach = terrainReach(zone);
+  assert.ok(reach * size >= 18);
+  const centre = reach + 1;
+  const tiles = Array.from({ length: centre * 2 + 1 }, (_, row: number): string => {
+    const pad = ' '.repeat(centre);
+    return pad + (row === centre ? 'g' : ' ') + pad;
+  });
+  const batch = emptyBatch();
+  buildTerrainGround({ ...zone, tiles, terrain: { ...zone.terrain, levels: tiles.map((row: string): string => '0'.repeat(row.length)), blends: [] } }, { batchFor: (): Batch => batch });
+  const edges = new Set<string>();
+  for (let i = 0; i < batch.indices.length; i += 3) {
+    const points = batch.indices.slice(i, i + 3).map((index: number): Corner => cornerOf(batch, index));
+    for (const [j, point] of points.entries()) {
+      const next = points[(j + 1) % 3];
+      assert.ok(next);
+      const a = JSON.stringify(point);
+      const b = JSON.stringify(next);
+      if (!edges.delete(b + a)) edges.add(a + b);
+    }
+  }
+  assert.equal(edges.size, 4 * (2 * reach + 1));
 });

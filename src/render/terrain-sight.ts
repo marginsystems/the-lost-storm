@@ -4,7 +4,7 @@ import { floorAt, heightAt, terrainCell, tileHeight } from '../../sim/nav/terrai
 import { isFloorCell } from '../../sim/nav/layout.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import type { Field } from './ground-terrain.ts';
-import { GROUND_TERRAIN, groundField, shownTiles } from './ground-terrain.ts';
+import { GROUND_TERRAIN, groundField, shownTiles, terrainReach } from './ground-terrain.ts';
 import { CAMERA } from './iso-camera.ts';
 import { CUTAWAY, frontWeight, highWeight, ringWeight, terrainHides, throughWindow } from './prop-cutaway.ts';
 import type { FloorTest, PassThrough } from './terrain-lift.ts';
@@ -14,7 +14,6 @@ import { zoneCache, type ZoneCache } from '../../sim/zone-cache.ts';
 export const TERRAIN_SIGHT = {
   march: 0.1,
   nearTarget: 0.4,
-  reach: 2,
   heights: [0.15, 0.95, 1.75],
   aspect: 16 / 9,
   near: 1,
@@ -80,7 +79,7 @@ export function createTerrainSight(zone: ZoneDef): TerrainSight | null {
   if (known !== undefined) return known.sight;
   const drawn: Drawn = {
     field: groundField(zone),
-    shown: shownTiles(zone, Math.ceil(zone.outside?.reach ?? TERRAIN_SIGHT.reach)),
+    shown: shownTiles(zone, terrainReach(zone)),
     columns: zone.tiles[0]?.length ?? 0,
     cellSize: zone.cellSize,
   };

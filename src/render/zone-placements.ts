@@ -41,6 +41,10 @@ function wallPieces(zone: ZoneDef): StaticPlacement[] {
 
 const treeHeights: Map<string, number> = new Map(trees.map(({ model, height }): [string, number] => [model, height]));
 
+export function fadeWholeProp(model: string, occluder: boolean): boolean {
+  return occluder && !treeHeights.has(model);
+}
+
 export function modelChoices(model: string): readonly string[] {
   return treeHeights.has(model) ? trees.map((tree): string => tree.model) : [model];
 }

@@ -32,6 +32,12 @@ void test('a game that holds the frame rate keeps full resolution', (): void => 
   assert.equal(scale.scale, 1);
 });
 
+void test('late frames without outstanding GPU work preserve full resolution', (): void => {
+  const scale: RenderScale = createRenderScale(2);
+  assert.equal(feed(scale, { ...GPU_BOUND, gpuQueued: 0 }, 600), 0);
+  assert.equal(scale.scale, 1);
+});
+
 void test('frames missed while the main thread is idle lower the scale one step within one window', (): void => {
   const scale: RenderScale = createRenderScale(1.5);
   assert.equal(untilChange(scale, GPU_BOUND, RENDER_SCALE.window * 2), RENDER_SCALE.window);

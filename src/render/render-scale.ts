@@ -88,7 +88,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
         return false;
       }
       const missed: boolean = sample.intervalMs > budgetMs * RENDER_SCALE.missedAfter;
-      const onGpu: boolean = missed && (sample.workMs < budgetMs * RENDER_SCALE.gpuWorkShare || sample.gpuQueued >= RENDER_SCALE.gpuBacklog);
+      const onGpu: boolean = missed && sample.gpuQueued > 0 && (sample.workMs < budgetMs * RENDER_SCALE.gpuWorkShare || sample.gpuQueued >= RENDER_SCALE.gpuBacklog);
       windowFrames += 1;
       const deep: boolean = sample.gpuQueued >= RENDER_SCALE.deepQueue;
       const delayed: boolean = deep && sample.intervalMs > budgetMs * RENDER_SCALE.queuedAfter;
