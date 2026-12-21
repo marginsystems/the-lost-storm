@@ -2,6 +2,7 @@ import type { Material, Object3D } from 'three';
 import { Color, Mesh, MeshBasicMaterial } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { isShadowCaster } from '../render/shadow-caster.ts';
+import { disposeSkeletons, shareSkeletons } from '../render/skeletons.ts';
 
 export const GHOST = { tint: 0xdfe6ee, opacity: 0.4 } as const;
 
@@ -33,6 +34,7 @@ export function createGhost(source: Object3D, tint: number, opacity: number): Gh
     if (isShadowCaster(object)) casters.push(object);
   });
   for (const caster of casters) caster.removeFromParent();
+  shareSkeletons(root);
   root.traverse((object: Object3D): void => {
     if (!(object instanceof Mesh)) return;
     const worn: Material = new MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, fog: true });
@@ -60,6 +62,7 @@ export function createGhost(source: Object3D, tint: number, opacity: number): Gh
     },
     dispose(): void {
       root.removeFromParent();
+      disposeSkeletons(root);
       for (const material of materials) material.dispose();
     },
   };
