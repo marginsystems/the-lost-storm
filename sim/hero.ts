@@ -14,7 +14,7 @@ export function heroRig(content: Content, id: string | null): string {
   return heroOf(content, id).rig;
 }
 
-export type HeroStanding = Pick<PlayerState, 'level' | 'xp' | 'equipped'>;
+export type HeroStanding = Pick<PlayerState, 'level' | 'xp' | 'equipped'> & Partial<Pick<PlayerState, 'hero'>>;
 
 export function heroOpen(player: HeroStanding): boolean {
   return player.level <= 1 && player.xp <= 0 && player.equipped.weapon === null;
@@ -22,7 +22,7 @@ export function heroOpen(player: HeroStanding): boolean {
 
 export function chooseHero(world: World, id: string, appearance?: HeroAppearance): boolean {
   const wanted: HeroDef | undefined = world.content.player.heroes.find((hero: HeroDef): boolean => hero.id === id);
-  if (wanted === undefined || !heroOpen(world.player)) return false;
+  if (!plainHero(world.player.hero) || !plainHero(id) || wanted === undefined || !heroOpen(world.player)) return false;
   const player: PlayerState = world.player;
   const chosen: HeroAppearance | undefined = plainHero(wanted.id) ? readAppearance(appearance, wanted.id) : undefined;
   if (player.hero === wanted.id && chosen === undefined) return true;

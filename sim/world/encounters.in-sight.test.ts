@@ -15,7 +15,8 @@ const SIGHT: number = 10;
 const FIRST_WEAPONS: Readonly<Record<string, string>> = { man: 'blade', wight_man: 'wight_blade', woman: 'crossbow', wight_woman: 'wight_crossbow' };
 
 function readTheJournal(hero: string): World {
-  const world: World = createWorld(content, { seed: 4, save: null, opening: true, hero });
+  const world: World = createWorld(content, { seed: 4, save: null, opening: true });
+  world.player.hero = hero;
   const wake: WakeState = must(world.wake, 'wake');
   const steps: number = Math.ceil(wakeLength(wake.plan) / DT) + 1;
   for (let step: number = 0; step < steps; step += 1) stepWorld(world, [], DT);

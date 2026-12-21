@@ -100,6 +100,9 @@ const FACE_DETAIL: string = `
 {
   vec2 cheek = (vec2(abs(vMageRest.x), vMageRest.y) - vec2(0.037, 1.357)) / vec2(0.026, 0.012);
   float front = smoothstep(0.018, 0.042, vMageRest.z);
+  if (uMageDyed > 0.5 && vMapUv.y < 0.047 && vMageRest.y > 1.395 && vMageRest.z > 0.05) {
+    diffuseColor.rgb = mix(uMageHairShade, uMageHairLight, 0.18 + 0.22 * sampledDiffuseColor.g);
+  }
   float flush = front * exp(-dot(cheek, cheek));
   vec2 lips = (vMapUv - vec2(0.50, 0.556)) / vec2(0.021, 0.006);
   float rose = front * exp(-dot(lips, lips)) * (1.0 - smoothstep(1.334, 1.345, vMageRest.y));
@@ -146,9 +149,9 @@ const DYE_BODY: ReadonlyMap<string, string> = new Map<string, string>([
     '    diffuseColor.rgb = mix(diffuseColor.rgb, trim, warmTrim);',
   ].join('\n')],
   ['eyes', [
-    '    float iris = smoothstep(0.025, 0.17, source.r - max(source.g, source.b));',
+    '    float iris = smoothstep(0.015, 0.09, source.r - max(source.g, source.b));',
     '    vec3 eyeDye = uMageIris * mix(0.32, 0.90, sqrt(lightness));',
-    '    diffuseColor.rgb = mix(diffuseColor.rgb, eyeDye, iris * 0.86);',
+    '    diffuseColor.rgb = mix(diffuseColor.rgb, eyeDye, iris);',
   ].join('\n')],
 ]);
 
@@ -194,7 +197,7 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
     const isHair: boolean = entry.name === 'hair';
     entry.onBeforeCompile = (shader, renderer): void => {
       compile(shader, renderer);
-      Object.assign(shader.uniforms, uniforms, { uMageDyed: isHair ? hairEnabled : entry.name === 'eyes' ? eyesEnabled : enabled });
+      Object.assign(shader.uniforms, uniforms, { uMageDyed: isHair || isFace ? hairEnabled : entry.name === 'eyes' ? eyesEnabled : enabled });
       shader.fragmentShader = shader.fragmentShader
         .replace('void main() {', `${SHADER_HEADER}\nvoid main() {`)
         .replace(MAP, body);
@@ -263,7 +266,7 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
       hairLight.value.set(hairColor).multiplyScalar(1.85);
     }
     if (eyeColor !== undefined) iris.value.set(eyeColor).multiplyScalar(1.6);
-    else iris.value.copy(trim.value);
+    else iris.value.copy(hairLight.value);
     const style: string | undefined = CREATOR_HAIR.woman[(next?.hairStyle ?? 0) - 1]?.id;
     activeHair = style === undefined ? design?.hair ?? null : MORPHS.find((name: MageHair): boolean => name === style) ?? null;
     syncHair();

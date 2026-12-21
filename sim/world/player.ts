@@ -19,6 +19,7 @@ import { bufferPress, takePress } from './press-buffer.ts';
 import { respawnPlayer } from './death.ts';
 import { leaveDuel } from './duel-zone.ts';
 import { exitAllowed } from './exits.ts';
+import { takeOath } from './wight-oath.ts';
 import { advanceDialogue, closeDialogue, DIALOGUE, dismissDialogue, jumpDialogue, replayDialogue, talkable } from './dialogue.ts';
 import { pickUp, yoursToTake } from './finds.ts';
 import { useFlask } from './flasks.ts';
@@ -208,6 +209,7 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'bench':
     case 'advance':
     case 'replay':
+    case 'wight_oath':
     case 'dialogue_jump':
     case 'dialogue_close':
     case 'company_gear':
@@ -283,6 +285,9 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       return;
     case 'replay':
       replayDialogue(world);
+      return;
+    case 'wight_oath':
+      takeOath(world, command.lamps);
       return;
     case 'dialogue_jump':
       jumpDialogue(world, command.index);

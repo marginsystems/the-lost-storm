@@ -586,6 +586,54 @@
     ]
   },
   {
+    "id": "three_cold_lamps",
+    "name": "Three Cold Lamps",
+    "requires": [],
+    "when": [
+      {
+        "type": "hero",
+        "is": "man"
+      },
+      {
+        "type": "flag",
+        "flag": "wight_lamp"
+      }
+    ],
+    "closes": [
+      {
+        "type": "flag",
+        "flag": "thread_freed"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "west",
+        "type": "reach",
+        "zone": "still_heart",
+        "x": 8.66,
+        "z": 22.7,
+        "radius": 3.5,
+        "text": "The eastern figure holds a cold flame. Find its twin to the west."
+      },
+      {
+        "id": "north",
+        "type": "reach",
+        "zone": "still_heart",
+        "x": 18.82,
+        "z": 9.7,
+        "radius": 3.5,
+        "text": "Carry the two flames to the northern figure."
+      },
+      {
+        "id": "oath",
+        "type": "talk",
+        "npc": "wick",
+        "talk": "wick_cold_lamps",
+        "text": "Bring the lamps to Wick in the Hideout before level 50 or freeing Thread."
+      }
+    ]
+  },
+  {
     "id": "the_stilled",
     "name": "The Stilled",
     "requires": [],

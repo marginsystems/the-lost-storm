@@ -48,7 +48,10 @@ void test('both human creators apply and save appearance even when the body was 
 });
 
 void test('appearance in a save is bounded and legacy characters retain their previous rig', (): void => {
-  const legacy = toSave(fresh('wight_woman'));
+  const world: World = fresh('wight_woman');
+  assert.equal(world.player.hero, 'man');
+  assert.equal(chooseHero(world, 'wight_man'), false);
+  const legacy = { ...toSave(world), hero: 'wight_woman' };
   assert.equal(legacy.appearance, undefined);
   assert.deepEqual(readSave(content, { ...legacy, appearance: DEFAULT_APPEARANCE })?.hero, 'wight_woman');
   assert.equal(readSave(content, { ...legacy, appearance: DEFAULT_APPEARANCE })?.appearance, undefined);

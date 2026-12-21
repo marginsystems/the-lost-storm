@@ -1268,6 +1268,21 @@
         ]
       },
       {
+        "id": "wick_cold_lamps",
+        "once": false,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "three_cold_lamps",
+            "objective": "oath",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "wick_never_lit"
+        ]
+      },
+      {
         "id": "wick_after_first",
         "once": true,
         "when": [

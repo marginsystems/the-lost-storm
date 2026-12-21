@@ -32,6 +32,12 @@ void test('the chosen hero is kept on the device, and a kept id the game does no
   keepHero(store, 'woman');
   assert.equal(store.read(HERO_KEY), 'woman');
   assert.equal(readHero(store, content), 'woman');
+  for (const id of ['wight_man', 'wight_woman']) {
+    keepHero(store, id);
+    assert.equal(readHero(store, content), null);
+    assert.equal(startingHero(content, null, id), null);
+    assert.equal(startingHero(content, id, null), id);
+  }
   keepHero(store, 'nobody');
   assert.equal(readHero(store, content), null);
 });
@@ -41,11 +47,9 @@ const OPEN: HeroStanding = { level: 1, xp: 0, equipped: emptyEquipment() };
 const OPTIONS: readonly HeroOption[] = [
   { id: 'man', name: 'Man', finds: 'Rusted Blade' },
   { id: 'woman', name: 'Woman', finds: 'Worn Crossbow' },
-  { id: 'wight_man', name: 'Wight man', finds: 'Rusted Blade' },
-  { id: 'wight_woman', name: 'Wight woman', finds: 'Worn Crossbow' },
 ];
 
-void test('a new character starts with no hero picked, every hero offered with the weapon each finds, and Enter waits for a pick', (): void => {
+void test('a new character starts with no hero picked, each human offered with the weapon each finds, and Enter waits for a pick', (): void => {
   const fresh: HeroChoice | null = heroChoice(content, { standing: OPEN, chosen: null, entered: false });
   assert.deepEqual(fresh, { kind: 'choose', options: OPTIONS, chosen: null });
   assert.equal(canEnter(fresh), false);

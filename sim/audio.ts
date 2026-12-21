@@ -476,6 +476,7 @@ export function uiActionForCommand(command: Command): UiAction | null {
     case 'talk':
     case 'advance':
     case 'replay':
+    case 'wight_oath':
     case 'dialogue_jump':
     case 'dialogue_close':
     case 'teleport':

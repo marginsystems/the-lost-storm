@@ -1,3 +1,4 @@
+import { plainHero } from '../../sim/appearance.ts';
 import type { Content, HeroDef } from '../../sim/content/types.ts';
 import type { HeroStanding } from '../../sim/hero.ts';
 import { heroFind, heroOf, heroOpen } from '../../sim/hero.ts';
@@ -30,9 +31,13 @@ export interface HeroSituation {
   readonly entered: boolean;
 }
 
+function starters(content: Content): HeroDef[] {
+  return content.player.heroes.filter((hero: HeroDef): boolean => plainHero(hero.id));
+}
+
 export function readHero(store: KeyValueStore, content: Content): string | null {
   const kept: string | null = store.read(HERO_KEY);
-  return content.player.heroes.some((hero: HeroDef): boolean => hero.id === kept) ? kept : null;
+  return starters(content).some((hero: HeroDef): boolean => hero.id === kept) ? kept : null;
 }
 
 export function keepHero(store: KeyValueStore, id: string): void {
@@ -40,22 +45,22 @@ export function keepHero(store: KeyValueStore, id: string): void {
 }
 
 export function heroLocked(situation: HeroSituation): boolean {
-  return situation.entered || !heroOpen(situation.standing);
+  return situation.chosen === 'wight_man' || situation.chosen === 'wight_woman' || situation.entered || !heroOpen(situation.standing);
 }
 
 export function startingHero(content: Content, saved: string | null, kept: string | null): string | null {
   if (saved !== null) return saved;
-  if (kept !== null) return kept;
-  return content.player.heroes.length < 2 ? content.player.hero.id : null;
+  if (kept !== null && plainHero(kept)) return kept;
+  return starters(content).length < 2 ? content.player.hero.id : null;
 }
 
 export function heroChoice(content: Content, situation: HeroSituation): HeroChoice | null {
-  if (content.player.heroes.length < 2) return null;
+  if (starters(content).length < 2) return null;
   if (heroLocked(situation)) {
     const hero: HeroDef = heroOf(content, situation.chosen);
     return { kind: 'fixed', id: hero.id, name: hero.name };
   }
-  const options: HeroOption[] = content.player.heroes.map((hero: HeroDef): HeroOption => {
+  const options: HeroOption[] = starters(content).map((hero: HeroDef): HeroOption => {
     const found: string | null = heroFind(content, hero.id);
     return { id: hero.id, name: hero.name, finds: found === null ? null : (content.itemBases.get(found)?.name ?? null) };
   });

@@ -6,6 +6,7 @@ import { calmTailwind } from './tailwind.ts';
 import type { GlitchDef } from '../content/glitches.ts';
 import { loadGlitches } from '../content/glitches.ts';
 import type { Content, ZoneDef } from '../content/types.ts';
+import { plainHero } from '../appearance.ts';
 import { heroOf } from '../hero.ts';
 import { emptyEquipment, slotOf } from '../items.ts';
 import { emptyLedger, makeItem } from './ledger.ts';
@@ -68,7 +69,7 @@ export function freshPlayer(content: Content, save: SaveData | null, chosen: str
   return {
     kind: 'player',
     party: 0,
-    hero: heroOf(content, save === null ? chosen : save.hero).id,
+    hero: heroOf(content, save === null ? (chosen !== null && plainHero(chosen) ? chosen : null) : save.hero).id,
     ...(save?.appearance === undefined ? {} : { appearance: save.appearance }),
     wielding: heldGroup(content, equipped),
     id: PLAYER_ID,

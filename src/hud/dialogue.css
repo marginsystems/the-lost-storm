@@ -228,3 +228,47 @@ body.touch .dialogue-close {
     transform: translateY(0);
   }
 }
+
+.hud-dialogue:has(.cold-lamps:not([hidden])) {
+  max-height: calc(100dvh - var(--hud-cluster-h, 110px) - 20px);
+  overflow-y: auto;
+}
+
+.cold-lamps {
+  border-top: 1px solid var(--panel-edge);
+  padding: 10px 0;
+  line-height: 1.4;
+  color: #efe3ce;
+  cursor: default;
+}
+
+.cold-lamps strong {
+  color: #efc88a;
+}
+
+.lamp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.lamp-actions button {
+  font: inherit;
+  color: #ffe7c1;
+  background: #35291c;
+  border: 1px solid #977649;
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.lamp-actions button:is(:hover, :focus-visible) {
+  background: #594326;
+}
+
+.lamp-actions button:disabled {
+  color: #a6d9f2;
+  background: #142435;
+  cursor: default;
+}

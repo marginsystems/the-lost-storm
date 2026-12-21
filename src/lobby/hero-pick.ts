@@ -1,3 +1,4 @@
+import { plainHero } from '../../sim/appearance.ts';
 import type { Content } from '../../sim/content/types.ts';
 import type { HeroAppearance } from '../../sim/appearance.ts';
 import { heroRig } from '../../sim/hero.ts';
@@ -31,7 +32,10 @@ export interface HeroPick {
 export function createHeroPick(parts: HeroPickParts): HeroPick {
   let picked: string | null = parts.chosen;
   let previewed: string | null = null;
-  const current = (): string => picked ?? parts.content.player.hero.id;
+  const current = (): string => {
+    const saved: string | undefined = parts.standing().hero;
+    return saved !== undefined && !plainHero(saved) ? saved : picked ?? parts.content.player.hero.id;
+  };
   const situation = (): HeroSituation => ({ standing: parts.standing(), chosen: current(), entered: parts.entered() });
   const choice = (): HeroChoice | null => heroChoice(parts.content, situation());
   return {
@@ -49,7 +53,7 @@ export function createHeroPick(parts: HeroPickParts): HeroPick {
     },
     async choose(id: string, appearance?: HeroAppearance): Promise<void> {
       const switching: boolean = id !== picked;
-      if ((!switching && appearance === undefined) || heroLocked(situation())) return;
+      if (!plainHero(id) || (!switching && appearance === undefined) || heroLocked(situation())) return;
       picked = id;
       parts.keep(id, appearance);
       if (!switching) return;
@@ -60,7 +64,7 @@ export function createHeroPick(parts: HeroPickParts): HeroPick {
       await parts.settled();
     },
     async preview(id: string | null): Promise<void> {
-      if (previewed === id) return;
+      if (previewed === id || (id !== null && !plainHero(id))) return;
       previewed = id;
       parts.restage();
       if (id === null || heroLocked(situation())) return;

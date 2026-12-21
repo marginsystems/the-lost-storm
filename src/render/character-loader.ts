@@ -97,6 +97,7 @@ export const CHARACTER = {
   glowBoost: 2.4,
   metalFrom: 0.5,
   matteRoughness: 0.86,
+  heroAnisotropy: 16,
   specularVariance: 0.16,
   specularLimit: 0.12,
   rimPower: 3.6,
@@ -153,7 +154,11 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
   material.alphaToCoverage = look.feather && material.alphaTest > 0;
   if (material.metalness < CHARACTER.metalFrom) {
     material.roughness = Math.max(material.roughness, CHARACTER.matteRoughness);
-    material.roughnessMap = null;
+    if (entry.userData['heroSurface'] === true) {
+      for (const texture of [material.map, material.normalMap, material.roughnessMap]) {
+        if (texture !== null) texture.anisotropy = CHARACTER.heroAnisotropy;
+      }
+    } else material.roughnessMap = null;
     material.metalness = 0;
     material.metalnessMap = null;
   }

@@ -99,6 +99,7 @@
   "checkpoints": [],
   "waypoint": null,
   "markerSurfaces": {"stone":"lichen_stone"},
+  "triggers": [{"id": "cold_lamp", "x": 41.34, "z": 27.3, "radius": 3.5, "when": [{"type": "hero", "is": "man"}, {"type": "flag", "flag": "wick_freed"}, {"type": "flag", "flag": "first_to_stop_defeated"}, {"type": "flag", "flag": "thread_freed", "not": true}, {"type": "level", "atLeast": 50, "not": true}], "sets": {"wight_lamp": "lit"}}],
   "npcs": [],
   "ambience": {"background":"#474c55","abyss":"#1e2125","fogNear":0,"fogFar":41,"skyColor":"#96a2b0","groundColor":"#50565e","skyIntensity":5.6,"keyColor":"#c6d0dc","keyIntensity":3.1},
   "weather": {"lightning":null,"rain":0,"wet":0.36,"mistWall":null,"embers":0},

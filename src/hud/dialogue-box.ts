@@ -1,3 +1,4 @@
+import { createOath } from './wight-oath.ts';
 import type { NpcDef } from '../../sim/content/types.ts';
 import { canReplay } from '../../sim/world/dialogue.ts';
 import type { WorldEvent } from '../../sim/world/types.ts';
@@ -47,6 +48,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
   dismiss.textContent = '\u00d7';
   dismiss.setAttribute('aria-label', t('Close dialogue'));
   const text: HTMLDivElement = el('div', 'dialogue-text', element);
+  const showOath: () => void = createOath(element, context);
   const foot: HTMLDivElement = el('div', 'dialogue-foot', element);
   const nav: HTMLDivElement = el('div', 'dialogue-nav', foot);
   const count: HTMLDivElement = el('div', 'dialogue-count', nav);
@@ -163,6 +165,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
       const nameChanged: boolean = setText(name, speaker?.name ?? event.line.speaker, false);
       const titleChanged: boolean = setText(title, speaker?.title ?? '', false);
       syncLines(event.index, total);
+      showOath();
       setText(hint, dialogueHint(event.last, context.api.touch), false);
       again.classList.toggle('shown', canReplay(world));
       clearTimers();

@@ -1,3 +1,4 @@
+import { WIGHT, oathExpired } from './wight-oath.ts';
 import { boonTouches } from '../boons.ts';
 import type { Condition, ObjectiveDef, ObjectiveGift, PathObjective, QuestDef } from '../content/types.ts';
 import { refreshHero } from './character.ts';
@@ -31,6 +32,7 @@ export function settleQuests(world: World, hero: PlayerState = world.player): vo
 }
 
 function closes(world: World, quest: QuestDef, hero: PlayerState): boolean {
+  if (quest.id === WIGHT.quest && oathExpired(hero)) return true;
   const when: readonly Condition[] = quest.closes ?? [];
   return when.length > 0 && allHold(world, when, hero);
 }
@@ -132,6 +134,7 @@ function advanceQuests(world: World, events: readonly WorldEvent[], hero: Player
   let changed: boolean = false;
   for (const quest of world.content.quests.values()) {
     const objective: ObjectiveDef | null = currentObjective(world, quest, hero);
+    if (quest.id === WIGHT.quest && objective?.id === WIGHT.last && hero.hero !== WIGHT.form) continue;
     const path: PathObjective | null = objective === null ? null : metPath(world, objective, events, hero);
     if (objective === null || path === null) continue;
     advance(world, quest, objective, path, hero);
