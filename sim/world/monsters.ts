@@ -1,3 +1,4 @@
+import { pursuitGoal, type Pursuit } from './pursuit.ts';
 import { stepClock } from './clock-beams.ts';
 import { attacksHeld } from './glitch-hold.ts';
 import type { AmbushBehaviour, StalkerBehaviour, SummonDef, SwarmBehaviour } from '../content/combat-types.ts';
@@ -132,7 +133,7 @@ function chosenSkill(world: World, monster: MonsterState): SkillDef | null {
   return monster.nextSkill;
 }
 
-function chase(world: World, monster: MonsterState, skill: SkillDef, foe: Actor, dt: number): void {
+function chase(world: World, monster: MonsterState, skill: SkillDef, foe: Actor, dt: number, pursuit: Pursuit | null): void {
   const gap: number = distance(monster.pos, foe.pos) - foe.radius;
   const sight: boolean = gap <= skill.engageRange + MONSTERS.engageBand && canReach(world, monster.pos, foe.pos);
   const inReach: boolean = sight && gap <= skill.engageRange;
@@ -144,7 +145,7 @@ function chase(world: World, monster: MonsterState, skill: SkillDef, foe: Actor,
   }
   passOver(world, monster);
   monster.stance = 'approach';
-  const goal: Vec2 = anchoredGoal(world, monster, foe.pos);
+  const goal: Vec2 = anchoredGoal(world, monster, pursuitGoal(world, pursuit, monster, foe, skill.engageRange));
   if (distance(goal, monster.pos) <= MONSTERS.anchorRest) face(monster, foe.pos, dt);
   else approach(world, monster, goal, dt);
 }
@@ -159,7 +160,7 @@ function rangeStance(monster: MonsterState, behaviour: RangedBehaviour, gap: num
   return gap > behaviour.retreatRange + MONSTERS.retreatBand || !roomBehind ? 'hold' : 'retreat';
 }
 
-function keepRange(world: World, monster: MonsterState, behaviour: RangedBehaviour, skill: SkillDef, foe: Actor, dt: number): void {
+function keepRange(world: World, monster: MonsterState, behaviour: RangedBehaviour, skill: SkillDef, foe: Actor, dt: number, pursuit: Pursuit | null): void {
   const gap: number = distance(monster.pos, foe.pos);
   const toward: Vec2 = towardOf(monster, foe.pos);
   const sight: boolean = canReach(world, monster.pos, foe.pos);
@@ -177,7 +178,7 @@ function keepRange(world: World, monster: MonsterState, behaviour: RangedBehavio
   switch (monster.stance) {
     case 'approach':
     case 'engage':
-      approach(world, monster, foe.pos, dt);
+      approach(world, monster, pursuitGoal(world, pursuit, monster, foe, skill.engageRange), dt);
       return;
     case 'retreat':
       travel(world, monster, { x: -toward.x, z: -toward.z }, monster.def.moveSpeed * MONSTERS.retreatSpeed, foe.pos, dt);
@@ -199,13 +200,13 @@ function circle(world: World, monster: MonsterState, foe: Actor, range: number, 
   travel(world, monster, heading, monster.def.moveSpeed * MONSTERS.orbitSpeed, foe.pos, dt);
 }
 
-function stalk(world: World, monster: MonsterState, behaviour: StalkerBehaviour, skill: SkillDef, foe: Actor, dt: number): void {
+function stalk(world: World, monster: MonsterState, behaviour: StalkerBehaviour, skill: SkillDef, foe: Actor, dt: number, pursuit: Pursuit | null): void {
   const gap: number = distance(monster.pos, foe.pos) - foe.radius;
   const sight: boolean = canReach(world, monster.pos, foe.pos);
   if (sight && gap <= skill.engageRange && attack(world, monster, skill, foe, dt)) return;
   if (!sight || gap > behaviour.orbitRange + MONSTERS.orbitBand) {
     monster.stance = 'approach';
-    approach(world, monster, foe.pos, dt);
+    approach(world, monster, pursuitGoal(world, pursuit, monster, foe, skill.engageRange), dt);
     return;
   }
   circle(world, monster, foe, behaviour.orbitRange, gap, dt);
@@ -234,13 +235,14 @@ function turnTowardSide(monster: MonsterState, foe: Actor): number {
   return fromX * side.z - fromZ * side.x >= 0 ? 1 : -1;
 }
 
-function swarm(world: World, monster: MonsterState, behaviour: SwarmBehaviour, skill: SkillDef, foe: Actor, dt: number): void {
+function swarm(world: World, monster: MonsterState, behaviour: SwarmBehaviour, skill: SkillDef, foe: Actor, dt: number, pursuit: Pursuit | null): void {
   const gap: number = distance(monster.pos, foe.pos) - foe.radius;
   const sight: boolean = canReach(world, monster.pos, foe.pos);
   if (sight && gap <= skill.engageRange && attack(world, monster, skill, foe, dt)) return;
   if (!sight || gap > behaviour.ring + MONSTERS.orbitBand) {
     monster.stance = 'approach';
-    approach(world, monster, sight ? flankOf(world, monster, foe, behaviour.ring) : foe.pos, dt);
+    const route = pursuitGoal(world, pursuit, monster, foe, skill.engageRange);
+    approach(world, monster, sight && route === foe.pos ? flankOf(world, monster, foe, behaviour.ring) : route, dt);
     return;
   }
   const ready: boolean = blockedReason(monster, skill) === null;
@@ -253,14 +255,14 @@ function swarm(world: World, monster: MonsterState, behaviour: SwarmBehaviour, s
   circle(world, monster, foe, behaviour.ring, gap, dt);
 }
 
-function lurk(world: World, monster: MonsterState, behaviour: AmbushBehaviour, skill: SkillDef, foe: Actor, dt: number): void {
+function lurk(world: World, monster: MonsterState, behaviour: AmbushBehaviour, skill: SkillDef, foe: Actor, dt: number, pursuit: Pursuit | null): void {
   const gap: number = distance(monster.pos, foe.pos) - foe.radius;
   const sight: boolean = canReach(world, monster.pos, foe.pos);
   if (sight && gap <= skill.engageRange && attack(world, monster, skill, foe, dt)) return;
   const ready: boolean = blockedReason(monster, skill) === null;
   if (!sight || gap > skill.engageRange || (ready && gap > behaviour.spring)) {
     monster.stance = 'approach';
-    approach(world, monster, foe.pos, dt);
+    approach(world, monster, pursuitGoal(world, pursuit, monster, foe, skill.engageRange), dt);
     return;
   }
   const toward: Vec2 = towardOf(monster, foe.pos);
@@ -473,7 +475,7 @@ function walkHome(world: World, monster: MonsterState, dt: number): void {
   approach(world, monster, monster.home, dt);
 }
 
-export function stepMonster(world: World, monster: MonsterState, dt: number, controlDt: number = dt): void {
+export function stepMonster(world: World, monster: MonsterState, dt: number, controlDt: number = dt, pursuit: Pursuit | null = null): void {
   monster.motion = 'still';
   stepKnock(routedGrid(world.grid), monster, dt);
   monster.moving = false;
@@ -555,19 +557,19 @@ export function stepMonster(world: World, monster: MonsterState, dt: number, con
   const behaviour = monster.def.behaviour;
   switch (behaviour.type) {
     case 'chaser':
-      chase(world, monster, skill, foe, local);
+      chase(world, monster, skill, foe, local, pursuit);
       return;
     case 'ranged':
-      keepRange(world, monster, behaviour, skill, foe, local);
+      keepRange(world, monster, behaviour, skill, foe, local, pursuit);
       return;
     case 'stalker':
-      stalk(world, monster, behaviour, skill, foe, local);
+      stalk(world, monster, behaviour, skill, foe, local, pursuit);
       return;
     case 'swarm':
-      swarm(world, monster, behaviour, skill, foe, local);
+      swarm(world, monster, behaviour, skill, foe, local, pursuit);
       return;
     case 'ambush':
-      lurk(world, monster, behaviour, skill, foe, local);
+      lurk(world, monster, behaviour, skill, foe, local, pursuit);
       return;
   }
 }

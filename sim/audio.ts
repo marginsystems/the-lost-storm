@@ -37,7 +37,7 @@ function cues(table: CueTable, key: string, position: Vec2 | null, weapon: Weapo
   if (list === undefined) return NONE;
   const heard: readonly WeaponCue[] = list.filter((entry: WeaponCue): boolean => heldBy(entry, weapon));
   if (heard.length === 0) return NONE;
-  return heard.map((entry: WeaponCue): SoundCue => ({ sound: entry.sound, volume: entry.volume * (1 - entry.swell * (1 - heat)), maxVoices: entry.maxVoices, cooldown: entry.cooldown, reach: entry.reach, holdForVoice: entry.holdForVoice, pitch: brightened(entry.pitch, entry.brighten * heat), volumeJitter: entry.volumeJitter, startOffset: entry.startOffset, repeat: entry.repeat, position }));
+  return heard.map((entry: WeaponCue): SoundCue => ({ alternates: entry.alternates ?? NO_KEYS, sound: entry.sound, volume: entry.volume * (1 - entry.swell * (1 - heat)), maxVoices: entry.maxVoices, cooldown: entry.cooldown, reach: entry.reach, holdForVoice: entry.holdForVoice, pitch: brightened(entry.pitch, entry.brighten * heat), volumeJitter: entry.volumeJitter, startOffset: entry.startOffset, repeat: entry.repeat, position }));
 }
 
 function bySkill(table: CueTable, skill: SkillDef, position: Vec2 | null, weapon: WeaponKind | null = null, heat: number = 0): readonly SoundCue[] {
@@ -368,12 +368,17 @@ function skillsReachedFrom(skills: ReadonlyMap<string, SkillDef>, held: readonly
   return reached;
 }
 
+function includeCue(ids: Set<string>, cue: CueDef): void {
+  ids.add(cue.sound);
+  for (const alternate of cue.alternates ?? []) ids.add(alternate);
+}
+
 export function skillSoundIds(audio: AudioDef, skills: ReadonlyMap<string, SkillDef>, held: readonly SkillDef[]): readonly string[] {
   const ids: Set<string> = new Set<string>();
   const reached: ReadonlySet<string> = skillsReachedFrom(skills, held);
   for (const name of SKILL_TABLES) {
     for (const key of reached) {
-      for (const cue of audio[name].get(key) ?? []) ids.add(cue.sound);
+      for (const cue of audio[name].get(key) ?? []) includeCue(ids, cue);
     }
   }
   return [...ids];
@@ -383,7 +388,7 @@ export function warmSoundIds(audio: AudioDef): readonly string[] {
   const ids: Set<string> = new Set<string>();
   for (const name of WARM_TABLES) {
     for (const list of audio[name].values()) {
-      for (const cue of list) ids.add(cue.sound);
+      for (const cue of list) includeCue(ids, cue);
     }
   }
   return [...ids];

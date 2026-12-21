@@ -5,6 +5,7 @@ export const VARIATION = {
   volumeSpread: 0.12,
   centsPerOctave: 1200,
   recentBarred: 2,
+  sequencePauseSeconds: 45,
   offsetShareMax: 0.25,
 } as const;
 
@@ -14,7 +15,7 @@ export interface RepeatState {
 }
 
 export interface VariantBag {
-  next(sound: string, count: number): number;
+  next(sound: string, count: number, castTime?: number): number;
 }
 
 function barredCount(count: number): number {
@@ -46,13 +47,19 @@ export function pickVariant(count: number, recent: readonly number[], random: ()
 }
 
 export function createVariantBag(random: () => number): VariantBag {
+  const lastCast = new Map<string, number>();
   const recent: Map<string, number[]> = new Map<string, number[]>();
   return {
-    next(sound: string, count: number): number {
+    next(sound: string, count: number, castTime?: number): number {
       let history: number[] | undefined = recent.get(sound);
       if (history === undefined) {
         history = [];
         recent.set(sound, history);
+      }
+      if (castTime !== undefined) {
+        const previous = lastCast.get(sound);
+        if (previous !== undefined && castTime - previous >= VARIATION.sequencePauseSeconds) history.length = 0;
+        lastCast.set(sound, castTime);
       }
       let kept: number = 0;
       for (const index of history) {
@@ -62,7 +69,7 @@ export function createVariantBag(random: () => number): VariantBag {
         }
       }
       history.length = kept;
-      const variant: number = pickVariant(count, history, random);
+      const variant: number = castTime !== undefined && history.length === 0 ? 0 : pickVariant(count, history, random);
       history.push(variant);
       while (history.length > VARIATION.recentBarred) history.shift();
       return variant;
@@ -123,4 +130,17 @@ export function pickReadyPath(paths: readonly string[], preferred: number, isCac
 
 export function delayBetween(minimum: number, maximum: number, random: () => number): number {
   return minimum + random() * (maximum - minimum);
+}
+
+export function chooseTake(bag: VariantBag, banks: ReadonlyMap<string, readonly string[]>, sound: string, alternates: readonly string[] | undefined, ready: (path: string) => boolean, castTime: number): ReadyPath | null {
+  const primary = banks.get(sound) ?? [];
+  const choices = alternates?.filter((id: string): boolean => (banks.get(id)?.length ?? 0) > 0);
+  const index = choices !== undefined && choices.length > 0 ? bag.next([sound, ...choices].join(':'), choices.length + 1, castTime) : 0;
+  const bank = choices?.[index - 1] ?? sound;
+  const paths = banks.get(bank) ?? [];
+  if (paths.length === 0) return null;
+  const chosen = pickReadyPath(paths, bag.next(bank, paths.length), ready);
+  if (chosen === null || bank === sound || ready(chosen.play)) return chosen;
+  const fallback = primary.find(ready);
+  return fallback === undefined ? chosen : { play: fallback, warm: chosen.play };
 }

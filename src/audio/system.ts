@@ -14,7 +14,7 @@ import type { AssetManifest } from './manifest.ts';
 import { playPlaced } from './spoken.ts';
 import { type Placement } from './mix.ts';
 import type { AudioControls, AudioSettings } from './settings.ts';
-import { createRepeatSoftener, createVariantBag, pickReadyPath, pitchRate, startOffset, volumeScale, type ReadyPath, type RepeatSoftener, type VariantBag } from './variation.ts';
+import { createRepeatSoftener, createVariantBag, chooseTake, pitchRate, startOffset, volumeScale, type RepeatSoftener, type VariantBag } from './variation.ts';
 import { createVoiceLines, type SpokenClip, type VoiceKind, type VoiceLines } from './voice-lines.ts';
 import { createVoiceHold, type VoiceHold } from './voice-hold.ts';
 import { createVoiceLimiter, type VoiceLimiter } from './voices.ts';
@@ -204,13 +204,8 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     }
     const asked: number = clock();
     if (loader.current() === null) await loader.ready();
-    const paths: readonly string[] | undefined = loader.current()?.sfx.get(cue.sound);
-    if (paths === undefined) {
-      drop();
-      return;
-    }
-    const variant: number = variants.next(cue.sound, paths.length);
-    const chosen: ReadyPath | null = pickReadyPath(paths, variant, (candidate: string): boolean => cache.has(candidate));
+    const banks = loader.current()?.sfx;
+    const chosen = banks === undefined ? null : chooseTake(variants, banks, cue.sound, cue.alternates, (candidate: string): boolean => cache.has(candidate), asked);
     if (chosen === null) {
       drop();
       return;

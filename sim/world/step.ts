@@ -1,3 +1,4 @@
+import { pursuitGroup } from './pursuit.ts';
 import { stepMinions } from './minions.ts';
 import { grantPoints, learnSkills } from './learning.ts';
 import { stepBosses } from './boss.ts';
@@ -89,10 +90,11 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   }
   stepVoid(world, dt);
   stepExploration(world);
+  const pursuit = pursuitGroup(world);
   for (const monster of world.monsters) {
     const from: Vec2 = { x: monster.pos.x, z: monster.pos.z };
     starts.set(monster, from);
-    stepMonster(world, monster, dt * timeScaleOf(world, monster), dt);
+    stepMonster(world, monster, dt * timeScaleOf(world, monster), dt, pursuit);
     strides.set(monster, strideOf(monster, from));
   }
   separateActors(world, dt, strides);

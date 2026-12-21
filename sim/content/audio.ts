@@ -66,6 +66,7 @@ export interface RepeatSoften {
 }
 
 export interface CueDef {
+  readonly alternates?: readonly string[];
   readonly sound: string;
   readonly volume: number;
   readonly maxVoices: number;
@@ -218,8 +219,12 @@ function weaponCue(value: unknown, defaults: CueDefaults, where: string): Weapon
 function cueFields(source: Fields, defaults: CueDefaults, where: string): CueDef {
   const maxVoices: number = ranged(source, 'maxVoices', defaults.maxVoices, 1, LIMITS.voicesMax, where);
   if (!Number.isInteger(maxVoices)) throw new ContentError(`${where}.maxVoices`, 'expected a whole number');
+  const sound = soundId(source, 'sound', where);
+  const alternates = source['alternates'] === undefined ? [] : each(source['alternates'], where + '.alternates', (value: unknown, at: string): string => soundId({ sound: value }, 'sound', at));
+  if (new Set([sound, ...alternates]).size !== alternates.length + 1) throw new ContentError(where, 'duplicate sound variant');
   return {
-    sound: soundId(source, 'sound', where),
+    sound,
+    ...(alternates.length === 0 ? {} : { alternates }),
     volume: ranged(source, 'volume', defaults.volume, 0.01, LIMITS.volumeMax, where),
     maxVoices,
     cooldown: ranged(source, 'cooldown', defaults.cooldown, 0, LIMITS.cooldownMax, where),
