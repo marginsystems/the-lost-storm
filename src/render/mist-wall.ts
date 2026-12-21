@@ -93,6 +93,7 @@ export const STORM_WALL: MistWallTone = { color: MIST_WALL.color, lit: MIST_WALL
 
 export interface MistWallView {
   readonly group: Group;
+  tint(color: Color, lit: Color): void;
   update(time: number, flash: number, share?: number): void;
   dispose(): void;
 }
@@ -146,6 +147,12 @@ export function buildMistWall(wall: ZoneMistWall, tone: MistWallTone = STORM_WAL
   }
   return {
     group,
+    tint(color: Color, lit: Color): void {
+      for (const { uniforms } of materials) {
+        if (uniforms['uColor'] !== undefined) uniforms['uColor'].value = color;
+        if (uniforms['uLit'] !== undefined) uniforms['uLit'].value = lit;
+      }
+    },
     update(time: number, flash: number, share: number = 1): void {
       materials.forEach((material: ShaderMaterial, index: number): void => {
         const strength = material.uniforms['uOpacity'];

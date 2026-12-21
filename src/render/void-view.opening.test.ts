@@ -21,7 +21,7 @@ interface Sighting {
   readonly walked: number;
 }
 
-function walkingGlimpses(arrival: 'new' | 'return' | 'act-two' | 'journal-owned' | 'journal-ahead' | 'other-find'): Sighting[] {
+function walkingGlimpses(arrival: 'new' | 'ashore' | 'return' | 'act-two' | 'journal-owned' | 'journal-ahead' | 'other-find'): Sighting[] {
   const world: World = createWorld(loadContent(), { seed: 1, save: null, opening: true });
   const rules = must(world.zone.void, 'opening mist');
   assert.equal(rules.encounters[0]?.id, 'journal');
@@ -40,6 +40,7 @@ function walkingGlimpses(arrival: 'new' | 'return' | 'act-two' | 'journal-owned'
   const view: ZoneView = buildVoidView(world.zone, 'mobile', null, glimpses);
   const focus: ViewFocus = { look: null, figure: { height: 2, reach: 0.5, span: null }, flash: 0 };
   if (arrival === 'return') world.wake = null;
+  if (arrival === 'ashore') world.shore = { at: { x: start + 10, z: world.player.pos.z }, facing: { x: 1, z: 0 }, returned: false };
   if (arrival === 'act-two') world.player.flags['next_count'] = 'flashed';
   if (arrival === 'journal-owned') world.player.flags['first_choice'] = 'took_journal';
   try {
@@ -69,14 +70,11 @@ function walkingGlimpses(arrival: 'new' | 'return' | 'act-two' | 'journal-owned'
   }
 }
 
-void test('the first walking gust after waking frames the broken arch before the journal cue, then returns to distant ruins', (): void => {
-  const [first, second] = walkingGlimpses('new');
-  assert.ok(first !== undefined && second !== undefined);
-  assert.equal(first.set, 0);
-  assert.ok(first.walked > 0 && first.walked < 85);
-  assert.ok(first.distance < 12);
-  assert.notEqual(second.set, first.set);
-  assert.ok(Math.abs(second.distance - MIST.gustReach * VOID_VIEW.glimpseShare) < 1e-6);
+void test('before the shore stands a walking gust shows only distant ruins, and once it stands no ghost ruins are laid over it', (): void => {
+  const [first] = walkingGlimpses('new');
+  assert.ok(first !== undefined);
+  assert.ok(Math.abs(first.distance - MIST.gustReach * VOID_VIEW.glimpseShare) < 1e-6);
+  assert.deepEqual(walkingGlimpses('ashore'), []);
 });
 
 void test('the wake arch and baked shadows emerge together, keep their alignment on a world shift, and clear after standing', (): void => {
@@ -90,7 +88,7 @@ void test('the wake arch and baked shadows emerge together, keep their alignment
     dispose(): void {},
   };
   const view: ZoneView = buildVoidView(world.zone, 'mobile', null, glimpses);
-  const focus: ViewFocus = { look: null, figure: { height: 2, reach: 0.5, span: null }, flash: 0, wakeMist: 1 };
+  const focus: ViewFocus = { look: null, figure: { height: 2, reach: 0.5, span: null }, flash: 0, storm: 1, wakeAir: 1 };
   const receiver = view.group.children.find((node: Object3D): boolean => node instanceof Mesh && node.material instanceof ShaderMaterial && Object.hasOwn(node.material.uniforms, 'uWakeLightAt'));
   assert.ok(receiver instanceof Mesh && receiver.material instanceof ShaderMaterial);
   const baked: unknown = receiver.material.uniforms['uWakeLightAt']?.value;
@@ -143,9 +141,8 @@ void test('a journal ahead takes the first gust and the next ruins use the dista
   assert.ok(Math.abs(first.distance - MIST.gustReach * VOID_VIEW.glimpseShare) < 1e-6);
 });
 
-void test('when another find takes the first gust before the journal appears, the next unaimed gust still frames the arch', (): void => {
+void test('when another find takes the first gust before the journal appears, the next unaimed gust shows distant ruins', (): void => {
   const [first] = walkingGlimpses('other-find');
   assert.ok(first !== undefined && first.walked > 80);
-  assert.equal(first.set, 0);
-  assert.ok(first.distance < 12);
+  assert.ok(Math.abs(first.distance - MIST.gustReach * VOID_VIEW.glimpseShare) < 1e-6);
 });

@@ -1,6 +1,7 @@
 import type { ZoneAmbience } from '../../sim/content/types.ts';
 import { DEFAULT_GRADE, DEFAULT_HAZE } from '../../sim/content/parse-look.ts';
 import { allHold } from '../../sim/world/conditions.ts';
+import { shoreBelongs } from '../../sim/world/shore-early.ts';
 import type { World } from '../../sim/world/types.ts';
 import { shoreEase } from '../render/shore-look.ts';
 
@@ -21,13 +22,16 @@ export const WAKE_AMBIENCE: ZoneAmbience = {
 };
 
 export const WAKE_MIST = {
-  ground: 0x4d5260,
-  groundShade: 0x343944,
-  pale: 0x63646a,
-  mist: 0x6a7788,
-  storm: 0x495869,
-  deep: 0x26323f,
+  ground: 0x3f444f,
+  groundShade: 0x2a2f38,
+  pale: 0x3f434b,
+  mist: 0x465260,
+  storm: 0x333e4b,
+  deep: 0x19212b,
   ruin: 0x78808a,
+  bank: 0x414c59,
+  bankLit: 0x9aa6b5,
+  mote: 0x8b95a3,
   hold: 3,
   fade: 5,
 } as const;
@@ -51,7 +55,15 @@ export function firstWake(world: World): boolean {
   return world.wake !== null && journal?.id === 'journal' && allHold(world, journal.when);
 }
 
-export function wakeMistAfter(elapsed: number): number {
+export function stormOver(world: World): number {
+  return shoreBelongs(world) ? 1 : 0;
+}
+
+export function arrivalColour(world: World): string {
+  return shoreBelongs(world) ? WAKE_VEIL : world.zone.ambience.background;
+}
+
+export function wakeAirAfter(elapsed: number): number {
   return 1 - shoreEase((elapsed - WAKE_MIST.hold) / WAKE_MIST.fade);
 }
 

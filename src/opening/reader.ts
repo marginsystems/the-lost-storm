@@ -7,7 +7,7 @@ import { key, t } from '../../sim/text/translate.ts';
 
 export const READER = {
   addressDelayMs: 1600,
-  hintDelayMs: 2800,
+  hintDelayMs: 1800,
   leaveMs: 520,
   nameSlot: '{name}',
   hint: key('close'),

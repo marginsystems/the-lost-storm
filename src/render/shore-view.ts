@@ -2,7 +2,7 @@ import type { Scene } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, ZoneDef } from '../../sim/content/types.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
-import type { ShoreState, World } from '../../sim/world/types.ts';
+import type { World } from '../../sim/world/types.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
 import { LIFE } from './life-data.ts';
@@ -10,6 +10,7 @@ import { placesFor } from './life-kinds.ts';
 import type { Hero } from './life-motion.ts';
 import type { LifeEvent, LifeView } from './life-view.ts';
 import { createLifeView, lifeDensity } from './life-view.ts';
+import type { ShorePlace } from './shore-place.ts';
 import type { ShoreProps } from './shore-props.ts';
 import { createShoreProps } from './shore-props.ts';
 import { useTerrain } from './terrain-lift.ts';
@@ -54,10 +55,9 @@ export function buildShoreView(loader: GLTFLoader, content: Content, zone: ZoneD
       shoreLife.setDensity(lifeDensity(preset.effectsDensity, quality === 'mobile'));
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
-      rocks.follow(world);
+      const place: ShorePlace | null = rocks.follow(world, dt);
       empty.update(time, dt, world, focus);
-      const shore: ShoreState | null = world.shore;
-      if (shore !== null) shoreLife.update(time, dt, shoreLocal(shore.at, shore.facing, world.player.pos), flatGround, []);
+      if (place !== null) shoreLife.update(time, dt, shoreLocal({ x: place.at.x + world.shift.x, z: place.at.z + world.shift.z }, place.facing, world.player.pos), flatGround, []);
     },
     takeLifeEvents(): LifeEvent[] {
       return shoreLife.takeEvents();

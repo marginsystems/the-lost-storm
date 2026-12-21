@@ -81,6 +81,7 @@ function raiseFor(parts: ZoneTravelParts, warm: ZoneWarm): () => Promise<BuiltZo
     arrived: (): void => {
       sound.startZoneAmbience();
       extras.glitches.refresh();
+      extras.opening.arrived();
     },
   });
 }

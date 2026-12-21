@@ -4,9 +4,9 @@ import { loadContent } from '../../sim/content/content.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { World } from '../../sim/world/types.ts';
 import { wakeLength } from '../../sim/world/wake.ts';
-import { firstWake, WAKE_MIST, wakeMistAfter } from './wake-reveal.ts';
+import { firstWake, WAKE_MIST, wakeAirAfter } from './wake-reveal.ts';
 
-void test('the storm palette is reserved for the first wake before the journal', (): void => {
+void test('the wake reveal is reserved for the first wake before the journal', (): void => {
   const world: World = createWorld(loadContent(), { seed: 18, save: null, opening: true });
   const wake = world.wake;
   assert.ok(wake !== null);
@@ -19,9 +19,9 @@ void test('the storm palette is reserved for the first wake before the journal',
   assert.equal(firstWake(world), false);
 });
 
-void test('the mist retains its storm palette for the first steps and eases back to its normal look', (): void => {
-  assert.equal(wakeMistAfter(0), 1);
-  assert.equal(wakeMistAfter(WAKE_MIST.hold), 1);
-  assert.equal(wakeMistAfter(WAKE_MIST.hold + WAKE_MIST.fade / 2), 0.5);
-  assert.equal(wakeMistAfter(WAKE_MIST.hold + WAKE_MIST.fade), 0);
+void test('the clearing of the wake holds for the first steps and then lets the mist close in', (): void => {
+  assert.equal(wakeAirAfter(0), 1);
+  assert.equal(wakeAirAfter(WAKE_MIST.hold), 1);
+  assert.equal(wakeAirAfter(WAKE_MIST.hold + WAKE_MIST.fade / 2), 0.5);
+  assert.equal(wakeAirAfter(WAKE_MIST.hold + WAKE_MIST.fade), 0);
 });

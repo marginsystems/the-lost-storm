@@ -2,15 +2,17 @@ import type { Buffered } from './press-buffer.ts';
 import type { VoidShore, ZoneVoid } from '../content/story-types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
-import { allHold } from './conditions.ts';
-import { stepEncounters } from './encounters.ts';
+import { clearFinds, stepEncounters } from './encounters.ts';
 import { moveExit } from './exits.ts';
 import { EXPLORE, shiftExplored } from './exploration.ts';
 import { shiftMoments } from './moments.ts';
 import { partyMembers } from './party.ts';
 import { lowerShore, raiseShore } from './shore-props.ts';
+import { shoreDue, strayedFromShore } from './shore-early.ts';
 import type { Command, Intent, PlayerState, World } from './types.ts';
 import { stepWake } from './wake.ts';
+
+const VOID_WALK = { settles: 1.5 } as const;
 
 function moved(point: Vec2, by: Vec2): Vec2 {
   return { x: point.x + by.x, z: point.z + by.z };
@@ -52,22 +54,30 @@ export function shiftWorld(world: World, by: Vec2): void {
 
 function placeShore(world: World, rules: ZoneVoid): void {
   const shore: VoidShore | null = rules.shore;
-  if (shore === null || world.shore !== null || world.wake !== null || !allHold(world, shore.when)) return;
+  if (shore === null || world.shore !== null || world.wake !== null || !shoreDue(world, shore)) return;
   const facing: Vec2 = { x: world.heading.x, z: world.heading.z };
   world.shore = { at: { x: world.player.pos.x + facing.x * shore.ahead, z: world.player.pos.z + facing.z * shore.ahead }, facing, returned: false };
+}
+
+function leaveShore(world: World, rules: ZoneVoid): void {
+  if (!strayedFromShore(world, rules)) return;
+  lowerShore(world);
+  world.shore = null;
+  world.voidWalked = 0;
 }
 
 function steer(world: World, rules: ZoneVoid, dt: number): number {
   const pos: Vec2 = world.player.pos;
   const travelled: number = distance(pos, world.trail);
   if (travelled > 0) {
-    const blend: number = 1 - Math.exp(-rules.heading * dt);
+    const blend: number = world.voidWalked < VOID_WALK.settles ? 1 : 1 - Math.exp(-rules.heading * dt);
     const x: number = world.heading.x + ((pos.x - world.trail.x) / travelled - world.heading.x) * blend;
     const z: number = world.heading.z + ((pos.z - world.trail.z) / travelled - world.heading.z) * blend;
     const size: number = Math.hypot(x, z);
     if (size > 0) world.heading = { x: x / size, z: z / size };
   }
   world.trail = { x: pos.x, z: pos.z };
+  world.voidWalked += travelled;
   return travelled;
 }
 
@@ -77,8 +87,12 @@ export function stepVoid(world: World, dt: number): void {
   if (rules === null) return;
   const zone: string = world.zone.id;
   stepEncounters(world, rules, steer(world, rules, dt), dt);
+  leaveShore(world, rules);
   placeShore(world, rules);
-  raiseShore(world);
+  if (world.shore !== null && world.shoreBlocks === null) {
+    raiseShore(world);
+    clearFinds(world);
+  }
   if (world.zone.id !== zone) return;
   const home: Vec2 = world.zone.playerStart;
   const offX: number = world.player.pos.x - home.x;

@@ -75,6 +75,17 @@ function withdraw(world: World, state: EncounterState): void {
   if (state.groundId !== null) removeGround(world, state.groundId);
 }
 
+export function clearFinds(world: World): void {
+  for (const state of world.encounters) {
+    const lying: GroundItem | null = groundOf(world, state);
+    if (lying === null || isWalkable(world.grid, lying.pos.x, lying.pos.z)) continue;
+    const open: Vec2 = standing(world, lying.pos);
+    lying.pos = { x: open.x, z: open.z };
+    lying.from = { x: open.x, z: open.z };
+    state.pos = { x: open.x, z: open.z };
+  }
+}
+
 function wandered(world: World, rules: ZoneVoid, met: ZoneEncounter, state: EncounterState, pos: Vec2, travelled: number, dt: number): boolean {
   const toward: Vec2 = { x: pos.x - world.player.pos.x, z: pos.z - world.player.pos.z };
   const away: number = length(toward);

@@ -123,6 +123,7 @@ uniform vec3 uPale;
 uniform vec4 uClear;
 uniform sampler2D uWakeEarth;
 uniform float uWakeEarthMetres;
+uniform float uPearl;
 varying vec3 vWorld;
 ${NOISE}
 ${LIGHT_SCATTER}
@@ -144,11 +145,11 @@ void main() {
   float clearing = uClear.y * (1.0 - smoothstep(uClear.x * 0.3, uClear.x, clearAway));
   float seam = smoothstep(0.62, 0.86, voidNoise(q * 0.8 + warp * 2.5));
   float glint = smoothstep(0.7, 1.0, fine) * ripple;
-  vec3 pale = uPale * (1.0 + (fine - 0.5) * uClear.z + (mottle - 0.5) * uClear.z - seam * uClear.z) + glint * uClear.w;
+  vec3 pale = uPale * (1.0 + (fine - 0.5) * uClear.z + (mottle - 0.5) * uClear.z - seam * uClear.z) + glint * uClear.w * uPearl;
   float pearl = smoothstep(0.68, 0.96, ripple) * smoothstep(0.46, 0.8, fine);
   float drift = smoothstep(0.38, 0.76, mottle + 0.21 * (warp - 0.5));
   color *= mix(vec3(0.88, 0.95, 1.06), vec3(1.06, 1.02, 0.97), drift);
-  color += vec3(0.12, 0.16, 0.19) * pearl * (1. - seam);
+  color += vec3(0.12, 0.16, 0.19) * pearl * (1. - seam) * uPearl;
   color = mix(color, pale, clearing);
   float bedAway = distance(vWorld.xz, uHero) + (mottle - 0.5) * uBed.y * 0.5 + (warp - 0.5) * 0.8;
   float bed = uBed.x * (1.0 - smoothstep(uBed.y * 0.3, uBed.y, bedAway));

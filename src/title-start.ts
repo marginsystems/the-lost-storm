@@ -34,7 +34,7 @@ import { createNameStep, wireEnter } from './lobby/name-step.ts';
 import { createBrowserSuggester } from './lobby/name-suggester.ts';
 import type { QualityName } from './mobile/quality.ts';
 import type { Opening } from './opening/opening.ts';
-import { firstWake, WAKE_VEIL } from './opening/opening.ts';
+import { arrivalColour } from './opening/wake-reveal.ts';
 import type { PlaySession } from './play-session.ts';
 import type { PortalSdk } from './portal-sdk.ts';
 import type { CharacterLibrary } from './render/character-library.ts';
@@ -235,7 +235,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
     look: selection.look,
     creator: selection.creator,
     view: (): SheetView => lobbyView(parts),
-    enterColour: (): string => (firstWake(world) ? WAKE_VEIL : world.zone.ambience.background),
+    enterColour: (): string => arrivalColour(world),
     begin: (): void => beginPlay(parts),
     ready: (): Promise<void> => Promise.all([parts.ready(), switcher.ready()]).then((): void => undefined),
     rehearse: (): Promise<void> => parts.hud.rehearsePaint(browserTicks()),

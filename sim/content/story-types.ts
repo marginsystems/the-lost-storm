@@ -96,8 +96,15 @@ export interface ShoreRoom {
   readonly margin: number;
 }
 
+export interface EarlyShore {
+  readonly when: readonly Condition[];
+  readonly after: number;
+  readonly stray: number;
+}
+
 export interface VoidShore {
   readonly when: readonly Condition[];
+  readonly early: EarlyShore | null;
   readonly ahead: number;
   readonly thin: number;
   readonly surface: string | null;

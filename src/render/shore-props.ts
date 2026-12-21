@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry, Color, Euler, Group, InstancedMesh, Ma
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ShorePath, ShorePool, ShoreProp, VoidShore } from '../../sim/content/story-types.ts';
 import type { Content, PropDef, SurfaceDef } from '../../sim/content/types.ts';
-import type { ShoreState, World } from '../../sim/world/types.ts';
+import type { World } from '../../sim/world/types.ts';
 import { loadModel } from './character-loader.ts';
 import { isTall, resetCutaway, setOccluders, withCutaway } from './prop-cutaway.ts';
 import { prepareTrees } from './triangle-tree.ts';
@@ -12,6 +12,10 @@ import { lookOf, withPropLook } from './prop-surface.ts';
 import type { PropLook } from './prop-surface.ts';
 import { dressedProp, surfaceMaterial } from './surfaces.ts';
 import { wetStone } from './shore-rock.ts';
+import type { ShoreRise } from './shore-rise.ts';
+import { createShoreRise, stepShoreRise, sunkBy } from './shore-rise.ts';
+import type { ShorePlace } from './shore-place.ts';
+import { wantedPlace } from './shore-place.ts';
 import type { PropDressing } from './surfaces.ts';
 
 export const SHORE_PROPS: { readonly dressing: PropDressing } = {
@@ -240,7 +244,7 @@ function poolMeshes(content: Content, pools: readonly ShorePool[]): Mesh[] {
 export interface ShoreProps {
   readonly group: Group;
   readonly ready: Promise<void>;
-  follow(world: World): void;
+  follow(world: World, dt: number): ShorePlace | null;
   dispose(): void;
 }
 
@@ -318,6 +322,11 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   if (worn !== null) group.add(worn);
   const pools: Mesh[] = poolMeshes(content, rules?.pools ?? []);
   for (const pool of pools) group.add(pool);
+  const flat: readonly Mesh[] = worn === null ? pools : [worn, ...pools];
+  const raised: Group = new Group();
+  group.add(raised);
+  const rise: ShoreRise = createShoreRise();
+  let share: number = -1;
   const occluders: InstancedMesh[] = [];
   const byProp: Map<string, Placed[]> = new Map<string, Placed[]>();
   const strewn: Placed[] = (path === null ? [] : pathStones(path)).map((stone: PathStone): Placed => ({ placed: { prop: stone.prop, x: stone.x, z: stone.z, rotationDegrees: stone.rotationDegrees, scale: stone.scale }, scale: stone.scale }));
@@ -334,7 +343,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       const batch: ShoreBatch = instancedProp(content, def, gltf.scene, list);
       batches.push(batch);
       for (const mesh of batch.meshes) {
-        group.add(mesh);
+        raised.add(mesh);
         if (isTall(def.height)) occluders.push(mesh);
       }
       prepareTrees(occluders);
@@ -344,14 +353,21 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   return {
     group,
     ready,
-    follow(world: World): void {
-      const shore: ShoreState | null = world.shore;
-      if (shown !== (shore !== null)) setOccluders(shore === null ? [] : occluders);
-      shown = shore !== null;
+    follow(world: World, dt: number): ShorePlace | null {
+      const risen: number = stepShoreRise(rise, wantedPlace(world), dt);
+      const place: ShorePlace | null = rise.place;
+      if (risen !== share) {
+        share = risen;
+        raised.position.y = sunkBy(share);
+        for (const mesh of flat) if (mesh.material instanceof MeshStandardMaterial) mesh.material.opacity = share;
+      }
+      if (shown !== (place !== null)) setOccluders(place === null ? [] : occluders);
+      shown = place !== null;
       group.visible = shown;
-      if (shore === null) return;
-      group.position.set(shore.at.x, floorHeight, shore.at.z);
-      group.rotation.y = Math.atan2(shore.facing.x, shore.facing.z);
+      if (place === null) return null;
+      group.position.set(place.at.x + world.shift.x, floorHeight, place.at.z + world.shift.z);
+      group.rotation.y = Math.atan2(place.facing.x, place.facing.z);
+      return place;
     },
     dispose(): void {
       gone = true;

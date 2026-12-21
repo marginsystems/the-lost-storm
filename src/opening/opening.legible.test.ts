@@ -59,3 +59,12 @@ void test('a hint on its plate reads clearly over the pale In-Between, where the
   assert.ok(plain < LEGIBLE.least, `the plain plate is already legible on the void (${plain.toFixed(2)}), so this rule is not needed`);
   assert.ok(inVoid >= LEGIBLE.least, `hint text on the void reaches only ${inVoid.toFixed(2)}:1`);
 });
+
+const PAGE = { sheet: [0xb8, 0xa8, 0x86], least: 4.5, leastPixels: 14 } as const;
+
+void test('the line that says how to close the page reads clearly on the darkest part of the sheet', (): void => {
+  const hint: string = block(readFileSync(new URL('./reader.css', import.meta.url), 'utf8'), '.reader-hint');
+  const reached: number = contrast(over(rgbaOf(hint, 'color'), PAGE.sheet), PAGE.sheet);
+  assert.ok(reached >= PAGE.least, `the close hint reaches only ${reached.toFixed(2)}:1`);
+  assert.ok(Number(/font-size:\s*(\d+)px/.exec(hint)?.[1] ?? 0) >= PAGE.leastPixels);
+});

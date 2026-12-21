@@ -28,7 +28,7 @@ function walkEast(world: World, seconds: number): void {
   for (let step: number = 0; step < Math.round(seconds / DT); step += 1) stepWorld(world, [command()], DT);
 }
 
-void test('the shore stays out of reach until the opening is read, then lies ahead', (): void => {
+void test('the shore stays down while the hero stands still, and once the opening is read it lies ahead at once', (): void => {
   const world: World = awake();
   stepWorld(world, [], DT);
   assert.equal(placed(world), false);

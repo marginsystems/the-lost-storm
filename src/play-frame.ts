@@ -188,7 +188,8 @@ function drawSurroundings(parts: PlayFrameParts, time: FrameTime): void {
     look: input.look,
     figure: parts.figure().measure(actors.hero(), seconds),
     flash: weather.flash,
-    wakeMist: extras.opening.wakeMist,
+    storm: extras.opening.storm,
+    wakeAir: extras.opening.wakeAir,
     wind: rain.wind,
   });
   sound.lifePlayback.play(zones.view.takeLifeEvents());
@@ -210,7 +211,7 @@ function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   scene.actors.sync(stepping ? time.worldDt : 0, world, input.hoveredId, fxWorld);
   loot.sync(world, hideout?.drops());
   opening.update(parts.travel.transition.blocking);
-  stage.setOpeningEdgeAntialias(opening.wakeMist);
+  stage.setOpeningEdgeAntialias(opening.wakeAir);
   extras.journalCount?.update();
   aimCamera(parts, time, happened, fxWorld);
   if (!hud.coversScene()) overlays.update(time.dt, world, input.hoveredId, hideout?.tags(), hideout?.drops());

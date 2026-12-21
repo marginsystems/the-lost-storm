@@ -41,6 +41,7 @@ export function beginVoid(world: World, arrival: VoidArrival): void {
   world.player.held = [];
   world.trail = { x: world.player.pos.x, z: world.player.pos.z };
   world.heading = { x: Math.sin(world.player.facing), z: Math.cos(world.player.facing) };
+  world.voidWalked = 0;
   world.encounters = [];
   world.shore = null;
   world.shoreBlocks = null;
