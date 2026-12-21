@@ -94,6 +94,12 @@ export function droppable(content: Content): ItemBaseDef[] {
   return [...content.itemBases.values()].filter((base: ItemBaseDef): boolean => base.dropWeight > 0 && !keptAsKeepsake(base));
 }
 
+export function randomDropStandIns(world: World, looks: DropLooks): Object3D[] {
+  const zone = world.zone;
+  if (zone.id === world.content.world.opening && zone.kind === 'void' && zone.packs.length === 0 && zone.surge === null) return [];
+  return looks.standIns();
+}
+
 export function zoneFinds(world: World): ItemBaseDef[] {
   return (world.zone.void?.encounters ?? []).flatMap((met): ItemBaseDef[] => {
     if (met.find.type !== 'item') return [];
@@ -192,7 +198,7 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
         const template: GroundTemplate = templateFor(world, base);
         return template.waiting ? [] : [template.model.clone(true)];
       });
-      return [coinStack(), contactShadow(), keepsakeStandIn.group, ...finds, ...dropLooks.standIns(), ...lights.standIns()];
+      return [coinStack(), contactShadow(), keepsakeStandIn.group, ...finds, ...randomDropStandIns(world, dropLooks), ...lights.standIns()];
     },
     async dropStandIns(world: World, pacer: FramePacer): Promise<Object3D[]> {
       const made: Object3D[] = [];
@@ -206,7 +212,7 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
       );
       const fresh: Object3D[] = newLooks(made);
       dropLooks.remember(fresh);
-      return fresh.map((model: Object3D): Object3D => model.clone(true));
+      return randomDropStandIns(world, dropLooks);
     },
     sync(world: World, extra: readonly GroundItem[] = []): void {
       const dt: number = lastTime === null ? 0 : Math.min(LOOT.longestFrame, Math.max(0, world.time - lastTime));
