@@ -10,7 +10,7 @@ Fight through four acts of an isometric dark-fantasy action RPG, build around bl
 
 The [official build](https://theloststorm.com/play/) has sound, voiced dialogue, cloud saves and live co-op. From the pause menu, use **Invite a friend** to copy a party link. From the Skill Tree or Character Sheet, copy a build link to share your choices.
 
-[Open Web Arcade](https://openwebarcade.com/games/the-lost-storm) lists the game and sends players to the official build. Play the offline solo build on [itch.io](https://marginsystems.itch.io/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm) or [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858). Portal builds save locally and play without sound or the shared world.
+[Open Web Arcade](https://openwebarcade.com/games/the-lost-storm) lists the game and sends players to the official build. It also has a list of [open-source games like Diablo](https://openwebarcade.com/collections/games-like-diablo). Play the offline solo build on [itch.io](https://marginsystems.itch.io/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm) or [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858). Portal builds save locally and play without sound or the shared world.
 
 [![Listed on Open Web Arcade](https://openwebarcade.com/badge.svg)](https://openwebarcade.com/games/the-lost-storm)
 
