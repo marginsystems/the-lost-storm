@@ -14,6 +14,7 @@ function stirs(frames: number): readonly StirredAt[] {
   let frame: number = 0;
   const rehearsal: PaintRehearsal = createPaintRehearsal({
     raise: (): void => undefined,
+    spread: (): void => undefined,
     stir: (turn: number): void => void seen.push({ frame, turn }),
     strike: (): void => undefined,
   });
@@ -22,12 +23,12 @@ function stirs(frames: number): readonly StirredAt[] {
 }
 
 void test('the samples are left alone until their first full drawing is done', (): void => {
-  assert.deepEqual(stirs(PAINT_REHEARSAL.settle), []);
+  assert.deepEqual(stirs(PAINT_REHEARSAL.gather + PAINT_REHEARSAL.settle), []);
 });
 
 void test('every small repaint gets frames of its own before the next one', (): void => {
-  const { settle, hold, turns } = PAINT_REHEARSAL;
-  const expected: readonly StirredAt[] = Array.from({ length: turns }, (_: unknown, at: number): StirredAt => ({ frame: settle + (at + 1) * hold, turn: at + 1 }));
+  const { gather, settle, hold, turns } = PAINT_REHEARSAL;
+  const expected: readonly StirredAt[] = Array.from({ length: turns }, (_: unknown, at: number): StirredAt => ({ frame: gather + settle + (at + 1) * hold, turn: at + 1 }));
   assert.deepEqual(stirs(REHEARSAL_FRAMES * 2), expected);
 });
 

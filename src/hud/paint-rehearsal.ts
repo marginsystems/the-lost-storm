@@ -1,13 +1,14 @@
 import { drawSampleBar } from '../render/health-bars.ts';
 import { el, label } from './dom.ts';
 import { HUD_GATE } from './hud-gate.ts';
-import { laySwatches } from './paint-swatches.ts';
+import { layBusySwatches, layCurvedSwatches, layFlatSwatches } from './paint-swatches.ts';
 
 export const PAINT_REHEARSAL = {
-  settle: 5,
+  gather: 2,
+  settle: 3,
   hold: 2,
   turns: 4,
-  calm: { frames: 4, frameMs: 40, mostMs: 3000 },
+  calm: { frameMs: 60, mostMs: 4000 },
   meter: { '--tw-show': '1', '--tw-fuse': '0.6', '--tw-over': '0.5', '--tw-heat': '0.5' },
   life: 'scaleX(0.6)',
   word: 'Storm 128',
@@ -31,11 +32,7 @@ const FIGHT_STATES: readonly FightState[] = [
   { selector: '.flask-vessel', classes: ['fv-upgrade'] },
 ];
 
-type SampleManner = 'moving' | 'still';
-
-const SAMPLE_MANNERS: readonly SampleManner[] = ['moving', 'still'];
-
-export const REHEARSAL_FRAMES: number = PAINT_REHEARSAL.settle + (PAINT_REHEARSAL.turns + 1) * PAINT_REHEARSAL.hold - 1;
+export const REHEARSAL_FRAMES: number = PAINT_REHEARSAL.gather + PAINT_REHEARSAL.settle + (PAINT_REHEARSAL.turns + 1) * PAINT_REHEARSAL.hold - 1;
 
 export interface FrameTicks {
   next(): Promise<void>;
@@ -50,15 +47,22 @@ export interface PaintRehearsal {
 
 export interface PaintStage {
   raise(): void;
+  spread(): void;
   stir(turn: number): void;
   strike(): void;
 }
 
-async function calm(ticks: FrameTicks, until: number, smooth: number): Promise<void> {
+interface Patience {
+  left: number;
+}
+
+async function smoothFrame(ticks: FrameTicks, patience: Patience): Promise<void> {
   const from: number = ticks.now();
-  if (smooth >= PAINT_REHEARSAL.calm.frames || from >= until) return;
   await ticks.next();
-  await calm(ticks, until, ticks.now() - from <= PAINT_REHEARSAL.calm.frameMs ? smooth + 1 : 0);
+  const length: number = ticks.now() - from;
+  if (length <= PAINT_REHEARSAL.calm.frameMs || patience.left <= 0) return;
+  patience.left -= length;
+  await smoothFrame(ticks, patience);
 }
 
 export function createPaintRehearsal(stage: PaintStage): PaintRehearsal {
@@ -77,14 +81,15 @@ export function createPaintRehearsal(stage: PaintStage): PaintRehearsal {
     if (done) return;
     if (shown === 0) stage.raise();
     shown += 1;
+    if (shown === PAINT_REHEARSAL.gather + 1) stage.spread();
     if (shown > REHEARSAL_FRAMES) strike();
-    else stirAt(shown - PAINT_REHEARSAL.settle);
+    else stirAt(shown - PAINT_REHEARSAL.gather - PAINT_REHEARSAL.settle);
   };
-  const play = async (ticks: FrameTicks): Promise<void> => {
+  const play = async (ticks: FrameTicks, patience: Patience): Promise<void> => {
     step();
     if (done) return;
-    await ticks.next();
-    await play(ticks);
+    await smoothFrame(ticks, patience);
+    await play(ticks, patience);
   };
   return {
     step(): void {
@@ -97,8 +102,7 @@ export function createPaintRehearsal(stage: PaintStage): PaintRehearsal {
       if (done || running) return;
       running = true;
       try {
-        await play(ticks);
-        await calm(ticks, ticks.now() + PAINT_REHEARSAL.calm.mostMs, 0);
+        await play(ticks, { left: PAINT_REHEARSAL.calm.mostMs });
       } finally {
         strike();
         running = false;
@@ -200,8 +204,8 @@ function layGlow(row: HTMLElement, size: number, shift: string): void {
 
 function layGlows(stage: HTMLElement): void {
   const row: HTMLDivElement = el('div', 'hud-cluster rehearsal-glows', stage);
-  for (const shift of PAINT_REHEARSAL.glow.shifts) for (const size of glowSizes()) layGlow(row, size, shift);
   for (const size of glowSizes(PAINT_REHEARSAL.fineGlow)) layGlow(row, size, '0px');
+  for (const shift of PAINT_REHEARSAL.glow.shifts) for (const size of glowSizes()) layGlow(row, size, shift);
 }
 
 function layCover(stage: HTMLElement): void {
@@ -242,8 +246,7 @@ function layScaled(stage: HTMLElement): void {
   pen.drawImage(picture, nudge, nudge, to - 2 * nudge, to - 2 * nudge);
 }
 
-function laySamples(manner: SampleManner, root: HTMLElement, tips: readonly HTMLElement[], stage: HTMLElement): void {
-  const samples: HTMLElement = el('div', `rehearsal-samples ${manner}`, stage);
+function laySamples(root: HTMLElement, tips: readonly HTMLElement[], samples: HTMLElement): void {
   layCluster(samples, root);
   layDescent(samples);
   layTarget(samples);
@@ -262,17 +265,25 @@ export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLEle
       const next: HTMLElement = el('div', `${root.className} paint-rehearsal`, null);
       next.style.cssText = root.style.cssText;
       next.setAttribute('aria-hidden', 'true');
-      for (const manner of SAMPLE_MANNERS) laySamples(manner, root, tips(), next);
-      layGlows(next);
-      el('div', 'rehearsal-wash', next);
+      const flat: HTMLElement = el('div', 'rehearsal-sheet flat', next);
+      laySamples(root, tips(), flat);
+      layGlows(flat);
+      el('div', 'rehearsal-wash', flat);
+      layFlatSwatches(flat);
+      layCurvedSwatches(el('div', 'rehearsal-sheet', next));
+      root.after(next);
+      stage = next;
+    },
+    spread(): void {
+      if (stage === null) return;
+      const next: HTMLElement = stage;
+      laySamples(root, tips(), el('div', 'rehearsal-samples', next));
       layBars(next);
       layScaled(next);
-      laySwatches(next);
-      root.after(next);
+      layBusySwatches(next);
       const over: HTMLElement = el('div', 'paint-rehearsal-over', root.parentElement);
       over.setAttribute('aria-hidden', 'true');
       layCover(over);
-      stage = next;
       cover = over;
     },
     stir(turn: number): void {

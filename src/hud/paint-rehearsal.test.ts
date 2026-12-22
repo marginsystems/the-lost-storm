@@ -14,6 +14,7 @@ function watched(): Watched {
   const acts: string[] = [];
   const rehearsal: PaintRehearsal = createPaintRehearsal({
     raise: (): void => void acts.push('raise'),
+    spread: (): void => undefined,
     stir: (): void => undefined,
     strike: (): void => void acts.push('strike'),
   });
@@ -70,23 +71,45 @@ function clock(lengths: readonly number[], usual: number): Clock {
   };
 }
 
-void test('a cover that waits for the samples lifts once the frames are smooth again', async (): Promise<void> => {
+void test('a slow frame does not count, so every step of the samples is really drawn before the next', async (): Promise<void> => {
   const { rehearsal, acts } = watched();
-  const { calm } = PAINT_REHEARSAL;
-  const slow: number[] = [...Array.from({ length: REHEARSAL_FRAMES }, (): number => 16), 16, 240, 16, 180];
+  const slow: readonly number[] = [16, 240, 180, 16, 300, 16];
   const ticks: Clock = clock(slow, 16);
   await rehearsal.run(ticks);
   assert.deepEqual(acts, ['raise', 'strike']);
-  assert.equal(ticks.frames.length, slow.length + calm.frames);
-  assert.ok(ticks.frames.length > REHEARSAL_FRAMES);
+  assert.equal(ticks.frames.length, REHEARSAL_FRAMES + slow.filter((length: number): boolean => length > PAINT_REHEARSAL.calm.frameMs).length);
 });
 
-void test('a cover never waits for smooth frames longer than its limit', async (): Promise<void> => {
+void test('a cover never waits for slow frames longer than its limit', async (): Promise<void> => {
   const { rehearsal, acts } = watched();
   const ticks: Clock = clock([], 100);
   await rehearsal.run(ticks);
   assert.deepEqual(acts, ['raise', 'strike']);
   assert.ok(ticks.now() <= PAINT_REHEARSAL.calm.mostMs + (REHEARSAL_FRAMES + 1) * 100);
+});
+
+void test('a computer that is slow all the time does not wait for the limit', async (): Promise<void> => {
+  const { rehearsal } = watched();
+  const ticks: Clock = clock([], 50);
+  await rehearsal.run(ticks);
+  assert.equal(ticks.frames.length, REHEARSAL_FRAMES);
+});
+
+void test('the sheets stand alone first, so their programs build together before the live samples ask for them', (): void => {
+  const acts: string[] = [];
+  const rehearsal: PaintRehearsal = createPaintRehearsal({
+    raise: (): void => void acts.push('raise'),
+    spread: (): void => void acts.push('spread'),
+    stir: (): void => void acts.push('stir'),
+    strike: (): void => void acts.push('strike'),
+  });
+  for (let frame: number = 0; frame < PAINT_REHEARSAL.gather; frame += 1) rehearsal.step();
+  assert.deepEqual(acts, ['raise']);
+  rehearsal.step();
+  assert.deepEqual(acts, ['raise', 'spread']);
+  for (let frame: number = 0; frame < REHEARSAL_FRAMES; frame += 1) rehearsal.step();
+  assert.equal(acts.filter((act: string): boolean => act === 'spread').length, 1);
+  assert.equal(acts.at(-1), 'strike');
 });
 
 void test('a frame drawn under the waiting cover does not take the samples away', async (): Promise<void> => {
