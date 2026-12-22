@@ -28,7 +28,7 @@ function width(m: MonsterState): number {
 
 export function pursuitGoal(world: World, group: Pursuit | null, m: MonsterState, foe: Actor, range: number): Vec2 {
   const goal = foe.pos;
-  if (group === null || foe.kind !== 'player' || m.def.boss !== null || m.summonerId !== null || m.root > 0 || m.stuckTime > 0) return goal;
+  if (group === null || foe.kind !== 'player' || m.def.boss !== null || m.summonerId !== null || m.root > 0) return goal;
   const gap = distance(m.pos, goal);
   const remaining = gap - foe.radius - range;
   if (remaining <= PACK.step) return goal;
@@ -36,6 +36,8 @@ export function pursuitGoal(world: World, group: Pursuit | null, m: MonsterState
   const z = (goal.z - m.pos.z) / gap;
   const side = m.id % 2 === 0 ? 1 : -1;
   let pressure = 0;
+  let aligned = 0;
+  let blocked = false;
   let crowd = 0;
   for (const index of neighboursAfter(group.grid, m.pos, -1)) {
     const other = group.members[index];
@@ -47,14 +49,31 @@ export function pursuitGoal(world: World, group: Pursuit | null, m: MonsterState
     const ahead = dx * x + dz * z;
     const across = dz * x - dx * z;
     const room = m.radius + other.radius + PACK.clearance;
+    if (Math.abs(across) < room && Math.abs(ahead) > PACK.step) {
+      aligned++;
+      if (ahead > 0 && ahead < PACK.lookAhead) blocked = true;
+    }
     crowd = Math.max(crowd, Math.min(1, PACK.reach - separation));
     if (ahead < 0 || ahead >= PACK.lookAhead || Math.abs(across) >= room) continue;
     const away = Math.abs(across) < PACK.step ? side : -Math.sign(across);
     pressure += away * (room - Math.abs(across)) * (1 - ahead / PACK.lookAhead);
   }
-  if (crowd === 0 || (!foe.moving && pressure === 0)) return goal;
+  if (crowd === 0) return goal;
   const nav = routedGrid(world.grid);
-  if (!lineWalkable(nav, m.pos, goal)) return goal;
+  if (blocked && aligned >= 2 && remaining > 1) {
+    const forward = Math.min(remaining, PACK.lookAhead);
+    const center = { x: m.pos.x + x * forward, z: m.pos.z + z * forward };
+    const turn = Math.abs(pressure) > PACK.step ? Math.sign(pressure) : side;
+    const shift = turn * Math.min(forward, Math.max(1.1, width(m)));
+    if (lineWalkable(nav, m.pos, center)) {
+      for (const offset of [shift, -shift]) {
+        const shoulder = { x: m.pos.x - z * offset, z: m.pos.z + x * offset };
+        const lane = { x: center.x - z * offset, z: center.z + x * offset };
+        if (lineWalkable(nav, m.pos, shoulder) && lineWalkable(nav, m.pos, lane) && lineWalkable(nav, lane, center)) return lane;
+      }
+    }
+  }
+  if ((!foe.moving && pressure === 0) || m.stuckTime > 0 || !lineWalkable(nav, m.pos, goal)) return goal;
   const spread = width(m);
   const lane = side * spread * (0.5 + 0.5 * ((m.id * PACK.phase) % 1));
   const aim = foe.moving && m.id % 3 === 0 ? ledAim(foe, PACK.lead) : goal;

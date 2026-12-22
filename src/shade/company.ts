@@ -17,7 +17,30 @@ export interface Company {
   tags(world: World): readonly WorldTag[];
 }
 
-export function createCompany(layer: HTMLElement, speak?: Callout): Company {
+const SILENCE_KEY = 'lost-storm.echo-quiet-until';
+let fallback = 0;
+
+function storedSilence(): number {
+  try {
+    return Number(window.sessionStorage.getItem(SILENCE_KEY));
+  } catch {
+    return fallback;
+  }
+}
+
+function silence(until: number): void {
+  fallback = until;
+  try {
+    window.sessionStorage.setItem(SILENCE_KEY, String(until));
+  } catch {
+    return;
+  }
+}
+
+export function createCompany(layer: HTMLElement, speak?: Callout, clock: () => number = Date.now): Company {
+  const start = clock();
+  const saved = storedSilence();
+  let until = Math.max(start + COMPANY.opening * CAPTION.second, saved > start && saved <= start + COMPANY.quiet * CAPTION.second ? saved : start);
   const bubbles: SpeechBubbles = createSpeechBubbles(layer);
   const listen = listenToCompany();
   const strikes = new Set<number>();
@@ -53,10 +76,15 @@ export function createCompany(layer: HTMLElement, speak?: Callout): Company {
   let active: { readonly fighter: MinionState; readonly bubble: Bubble; readonly end: number } | null = null;
   return {
     hear(events: readonly WorldEvent[], world: World): void {
+      if (world.minions.length === 0) return;
+      const time = clock();
+      if (time < until) return;
       strikes.clear();
       for (const event of events) if (event.type === 'minion_strike') strikes.add(event.minionId);
       const idea: Remark | null = listen(world, strikes);
       if (idea === null) return;
+      until = time + COMPANY.quiet * CAPTION.second;
+      silence(until);
       const { fighter, member, cue } = idea;
       const text: string = t('{name} · {words}', { name: t(member.name), words: t(member.words[cue]) });
       const end: number = world.time + COMPANY.read;

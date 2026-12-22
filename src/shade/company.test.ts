@@ -40,7 +40,7 @@ void test('a fresh blink during another remark still gets a response if it remai
   const listen = listenToCompany((): number => 0.99);
   const first = must(world.minions[0], 'first');
   assert.equal(listen(world, new Set([first.id]))?.cue, 'attack');
-  world.time += 69;
+  world.time += 324;
   for (const fighter of world.minions) fighter.recalledAt = world.time;
   assert.equal(listen(world, new Set()), null);
   world.time += 0.9;
@@ -89,7 +89,7 @@ void test('a sustained new habit earns a remark once, without replay on reload',
   assert.equal(listenToCompany()(world, strikes), null);
   for (let i = 0; i < 10; i++) member.memory = learnTactics(member.memory, 'blade', tactics(1, 2, 1, 2, 0, true), 1, -1);
   assert.equal(listen(world, strikes), null);
-  world.time += 105;
+  world.time += 305;
   assert.equal(listen(world, strikes)?.cue, 'far');
 });
 
@@ -112,13 +112,13 @@ void test('routine lines stay rare across attacks, target switches, blinks and r
     const remark = listen(world, strikes);
     if (remark === null) continue;
     const text = remark.member.words[remark.cue];
-    assert.ok(world.time - last >= 45);
+    assert.ok(world.time - last >= 300);
     assert.ok(world.time - (times.get(text) ?? -1000) >= 180);
     times.set(text, world.time);
     last = world.time;
     count++;
   }
-  assert.ok(count > 1 && count <= 14);
+  assert.ok(count === 2);
 });
 
 void test('warnings respect shared spacing and stay silent through sustained danger and defeat', (): void => {
@@ -132,6 +132,10 @@ void test('warnings respect shared spacing and stay silent through sustained dan
   world.time += 19;
   assert.equal(listen(world, strikes), null);
   world.time += 1;
+  assert.equal(listen(world, strikes), null);
+  world.time += 279;
+  assert.equal(listen(world, strikes), null);
+  world.time += 26;
   assert.equal(listen(world, strikes)?.cue, 'guard');
   const company = world.minions;
   world.minions = [];
@@ -141,7 +145,7 @@ void test('warnings respect shared spacing and stay silent through sustained dan
   world.player.life = 1;
   world.time += 60;
   assert.equal(listen(world, strikes), null);
-  world.time += 30;
+  world.time += 265;
   assert.equal(listen(world, strikes)?.cue, 'guard');
   world.time += 120;
   world.minions = world.minions.map((fighter) => ({ ...fighter }));
@@ -183,7 +187,7 @@ void test('only a real loss to this enemy in this zone earns a rare rematch rema
     member.team = { pairs: [], events: [{ enemy: foe.def.id, zone, result: 'loss' }] };
     const listen = listenToCompany((): number => 0.99);
     assert.equal(listen(w, strikes)?.cue, zone === w.zone.id ? 'rematch' : 'attack');
-    w.time += 200;
+    w.time += 325;
     assert.equal(listen(w, strikes)?.cue, 'attack');
   }
 });

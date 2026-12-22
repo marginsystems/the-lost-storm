@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { arena, place } from '../../test/arena-support.ts';
-import { must } from '../../test/support.ts';
+import { arena, place, ARENA_CONTENT } from '../../test/arena-support.ts';
+import { must, worldIn } from '../../test/support.ts';
 import type { Vec2 } from '../math.ts';
-import { withBodies } from '../nav/grid.ts';
+import { withBodies, routedGrid, isWalkable } from '../nav/grid.ts';
 import { pursuitGoal, pursuitGroup } from './pursuit.ts';
 import { stepWorld } from './step.ts';
 
@@ -44,4 +44,22 @@ void test('queued chasers resume through a free pursuit lane but wait in a narro
     for (let frame = 0; frame < 45; frame++) stepWorld(world, [], 1 / 60);
     assert.equal(first.pos.x > 8.01, !narrow);
   }
+});
+
+void test('packed skeletons break formation before the bend on the third floor of Hourfall Caves', (): void => {
+  const world = worldIn(ARENA_CONTENT, 'under_hall_3', 17);
+  world.monsters = [];
+  world.player.pos = { x: 78, z: 104 };
+  const pack = Array.from({ length: 9 }, (_, i: number) => place(world, 'bone_sentinel', { x: 67 + i * 1.04, z: 104 }));
+  const grid = routedGrid(world.grid);
+  for (let tick = 0; tick < 360; tick++) {
+    stepWorld(world, tick === 0 ? [{ type: 'move', held: true, dest: { x: 91, z: 104 } }] : [], 1 / 60);
+    for (const m of pack) assert.ok(isWalkable(grid, m.pos.x, m.pos.z));
+    if (tick === 179) {
+      assert.ok(world.player.pos.x > 90);
+      assert.ok(pack.filter((m) => m.pos.z > 104.7).length >= 3);
+      assert.ok(pack.filter((m) => m.pos.z < 103.3).length >= 3);
+    }
+  }
+  for (const [i, m] of pack.entries()) assert.ok(m.pos.x > 67 + i * 1.04 + 6);
 });

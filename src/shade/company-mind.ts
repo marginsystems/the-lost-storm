@@ -9,9 +9,9 @@ export const COMPANY = {
   observations: 6, trend: 0.45, reflection: 120,
   read: 3,
   visitDelay: 12,
-  quiet: 45,
+  quiet: 300,
   variationSeconds: 25,
-  urgentGap: 20,
+  opening: 120,
   retry: 8,
   repeat: 180,
   warning: 90,
@@ -52,7 +52,6 @@ export function listenToCompany(random: () => number = Math.random): Listen {
   const asked = new WeakSet<MinionState>();
   const minds: WeakMap<MinionState, Memory> = new WeakMap();
   let ready: number = 0;
-  let urgentAt = 0;
   let warned = false;
   let warningAt = 0;
   let retryAt = 0;
@@ -75,9 +74,9 @@ export function listenToCompany(random: () => number = Math.random): Listen {
     const prior = trends.get(member.id);
     if (prior === undefined) trends.set(member.id, direction);
     const learned = prior !== undefined && direction !== 0 && direction !== prior;
-    const alarm = worried && !warned && world.time >= urgentAt && world.time >= warningAt;
+    const alarm = worried && !warned && world.time >= warningAt;
     if (worried && !alarm) return null;
-    if (!alarm && (world.time < ready || world.time < (speakers.get(member.id) ?? 0))) return null;
+    if (world.time < ready || (!alarm && world.time < (speakers.get(member.id) ?? 0))) return null;
     const returned: boolean = fighter.recalledAt !== null && fighter.recalledAt !== memory.recalled && world.time - fighter.recalledAt < COMPANY.fresh;
     const changed: boolean = fighter.targetId !== null && world.time < memory.turnUntil;
     if (world.zone.id === fighter.companyHome && !returned && !strike && !alarm && !changed) {
@@ -145,7 +144,6 @@ export function listenToCompany(random: () => number = Math.random): Listen {
           if (member !== undefined && habit !== undefined && habit.samples >= COMPANY.observations && direction * habit.guard >= COMPANY.trend) trends.set(member.id, direction);
         }
       }
-      urgentAt = world.time + COMPANY.urgentGap;
       ready = world.time + COMPANY.quiet + random() * COMPANY.variationSeconds;
     }
     return best;
