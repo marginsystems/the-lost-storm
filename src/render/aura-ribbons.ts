@@ -337,7 +337,9 @@ export function createAuraRibbons(color: Color, random: () => number = Math.rand
 }
 
 export function auraRibbonKeeper(color: Color): Mesh<BufferGeometry, ShaderMaterial> {
-  return createRibbons(color, Math.random).mesh;
+  const { mesh } = createRibbons(color, Math.random);
+  mesh.add(createGlints(color, Math.random).points);
+  return mesh;
 }
 
 export interface AuraRibbonKit {

@@ -1,5 +1,5 @@
 import type { BoxGeometry, Color, IUniform, Material } from 'three';
-import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, NormalBlending, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, NormalBlending, Points, ShaderMaterial, Vector3 } from 'three';
 import type { MarkDelivery } from '../../sim/content/combat-types.ts';
 import type { Delivery } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
@@ -456,7 +456,7 @@ export function neverCulled(keeper: Mesh): void {
 
 export function rekey(keeper: Mesh): void {
   keeper.traverse((part): void => {
-    if (!(part instanceof Mesh)) return;
+    if (!(part instanceof Mesh || part instanceof Points)) return;
     const held: unknown = part.material;
     const materials: readonly unknown[] = Array.isArray(held) ? held : [held];
     for (const material of materials) if (isMaterial(material)) material.needsUpdate = true;
