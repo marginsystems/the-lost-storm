@@ -1,6 +1,8 @@
 import type { BufferGeometry, InterleavedBufferAttribute, Matrix4 } from 'three';
 import { BufferAttribute, BufferGeometry as Geometry, DoubleSide, Matrix4 as Transform, MeshDepthMaterial, ShaderMaterial, SkinnedMesh, Sphere, Vector3 } from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+import type { Work } from '../../sim/work.ts';
+import { drained } from '../../sim/work.ts';
 
 export const SHADOW_CASTER = {
   mark: 'shadowCaster',
@@ -11,6 +13,7 @@ export const SHADOW_CASTER = {
   keepError: 0.02,
   simplifyFrom: 64,
   verticesPerTriangle: 3,
+  sliceVertices: 8192,
   boundsPadding: 1.5,
   offScreen: 'void main() {\n  gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n}',
   noColour: 'void main() {\n  gl_FragColor = vec4(0.0);\n}',
@@ -83,31 +86,63 @@ export function simplifierReady(): boolean {
   return simplifier.ready;
 }
 
-function vertexKey(arrays: CasterArrays, vertex: number): string {
+const WELD = { spare: 2, spread: 0x9e3779b1, seed: 0x811c9dc5, shift: 15, empty: -1 } as const;
+
+function vertexHash(positionBits: Uint32Array, arrays: CasterArrays, weightBits: Uint32Array, vertex: number): number {
   const width: number = SHADOW_CASTER.jointsPerVertex;
-  const parts: number[] = [];
-  for (let axis: number = 0; axis < 3; axis += 1) parts.push(arrays.positions[vertex * 3 + axis] ?? 0);
-  for (let joint: number = 0; joint < width; joint += 1) parts.push(arrays.joints[vertex * width + joint] ?? 0, arrays.weights[vertex * width + joint] ?? 0);
-  return parts.join(',');
+  let hash: number = WELD.seed;
+  const mix = (bits: number): void => {
+    hash = Math.imul(hash ^ bits, WELD.spread);
+    hash ^= hash >>> WELD.shift;
+  };
+  for (let axis: number = 0; axis < 3; axis += 1) mix(positionBits[vertex * 3 + axis] ?? 0);
+  for (let joint: number = 0; joint < width; joint += 1) {
+    mix(arrays.joints[vertex * width + joint] ?? 0);
+    mix(weightBits[vertex * width + joint] ?? 0);
+  }
+  return hash >>> 0;
+}
+
+function bitsOf(values: Float32Array): Uint32Array {
+  const unsigned: Float32Array = values.map((value: number): number => value + 0);
+  return new Uint32Array(unsigned.buffer);
+}
+
+function sameRun(values: Uint32Array | Uint16Array, width: number, a: number, b: number): boolean {
+  for (let at: number = 0; at < width; at += 1) if (values[a * width + at] !== values[b * width + at]) return false;
+  return true;
 }
 
 export function weldCaster(arrays: CasterArrays): CasterArrays {
+  return drained(weldWork(arrays));
+}
+
+function* weldWork(arrays: CasterArrays): Work<CasterArrays> {
   const width: number = SHADOW_CASTER.jointsPerVertex;
   const count: number = arrays.positions.length / 3;
-  const first: Map<string, number> = new Map<string, number>();
+  const positionBits: Uint32Array = bitsOf(arrays.positions);
+  const weightBits: Uint32Array = bitsOf(arrays.weights);
+  const same = (a: number, b: number): boolean => sameRun(positionBits, 3, a, b) && sameRun(arrays.joints, width, a, b) && sameRun(weightBits, width, a, b);
+  const slots: number = 2 ** Math.ceil(Math.log2(Math.max(1, count) * WELD.spare));
+  const table: Int32Array = new Int32Array(slots).fill(WELD.empty);
   const remap: Uint32Array = new Uint32Array(count);
   const kept: number[] = [];
   for (let vertex: number = 0; vertex < count; vertex += 1) {
-    const key: string = vertexKey(arrays, vertex);
-    const found: number | undefined = first.get(key);
-    if (found !== undefined) {
-      remap[vertex] = found;
-      continue;
+    if (vertex % SHADOW_CASTER.sliceVertices === 0) yield;
+    let slot: number = vertexHash(positionBits, arrays, weightBits, vertex) & (slots - 1);
+    let found: number = table[slot] ?? WELD.empty;
+    while (found !== WELD.empty && !same(kept[found] ?? 0, vertex)) {
+      slot = (slot + 1) & (slots - 1);
+      found = table[slot] ?? WELD.empty;
     }
-    first.set(key, kept.length);
-    remap[vertex] = kept.length;
-    kept.push(vertex);
+    if (found === WELD.empty) {
+      table[slot] = kept.length;
+      found = kept.length;
+      kept.push(vertex);
+    }
+    remap[vertex] = found;
   }
+  yield;
   const positions: Float32Array = new Float32Array(kept.length * 3);
   const joints: Uint16Array = new Uint16Array(kept.length * width);
   const weights: Float32Array = new Float32Array(kept.length * width);
@@ -129,6 +164,10 @@ export function simplifiedIndex(indices: Uint32Array, positions: Float32Array): 
 }
 
 export function casterGeometry(pieces: readonly CasterPiece[], anchorBind: Matrix4): BufferGeometry {
+  return drained(casterWork(pieces, anchorBind));
+}
+
+export function* casterWork(pieces: readonly CasterPiece[], anchorBind: Matrix4): Work<BufferGeometry> {
   const usable: { readonly piece: CasterPiece; readonly parts: Skinned }[] = pieces.flatMap((piece: CasterPiece): { readonly piece: CasterPiece; readonly parts: Skinned }[] => {
     const parts: Skinned | null = skinned(piece.geometry);
     return parts === null ? [] : [{ piece, parts }];
@@ -147,6 +186,7 @@ export function casterGeometry(pieces: readonly CasterPiece[], anchorBind: Matri
     for (let vertex: number = 0; vertex < parts.position.count; vertex += 1) {
       point.fromBufferAttribute(parts.position, vertex).applyMatrix4(toAnchor);
       const at: number = offset + vertex;
+      if (at > 0 && at % SHADOW_CASTER.sliceVertices === 0) yield;
       positions[at * 3] = point.x;
       positions[at * 3 + 1] = point.y;
       positions[at * 3 + 2] = point.z;
@@ -157,13 +197,16 @@ export function casterGeometry(pieces: readonly CasterPiece[], anchorBind: Matri
     }
     for (const drawn of drawnIndices(piece.geometry, parts.position.count, piece.ranges)) indices.push(offset + drawn);
     offset += parts.position.count;
+    yield;
   }
-  const welded: CasterArrays = weldCaster({ positions, joints, weights, indices: new Uint32Array(indices) });
+  const welded: CasterArrays = yield* weldWork({ positions, joints, weights, indices: new Uint32Array(indices) });
+  yield;
   const merged: Geometry = new Geometry();
   merged.setAttribute('position', new BufferAttribute(welded.positions, 3));
   merged.setAttribute('skinIndex', new BufferAttribute(welded.joints, SHADOW_CASTER.jointsPerVertex));
   merged.setAttribute('skinWeight', new BufferAttribute(welded.weights, SHADOW_CASTER.jointsPerVertex));
   merged.setIndex(new BufferAttribute(simplifiedIndex(welded.indices, welded.positions), 1));
+  yield;
   merged.computeBoundingSphere();
   return merged;
 }
@@ -224,6 +267,7 @@ export function fitCaster(caster: SkinnedMesh, geometry: BufferGeometry): void {
 }
 
 export interface CasterCache {
+  has(key: string): boolean;
   take(key: string, build: () => BufferGeometry): BufferGeometry;
   leave(key: string): void;
   readonly size: number;
@@ -242,6 +286,9 @@ export function createCasterCache(idleKept: number = SHADOW_CASTER.idleKept): Ca
     if (at >= 0) idle.splice(at, 1);
   };
   return {
+    has(key: string): boolean {
+      return made.has(key);
+    },
     take(key: string, build: () => BufferGeometry): BufferGeometry {
       const found: SharedCaster = made.get(key) ?? { geometry: build(), users: 0 };
       made.set(key, found);

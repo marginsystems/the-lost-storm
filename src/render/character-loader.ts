@@ -37,7 +37,9 @@ import { wornOn } from './character-library.ts';
 import { RestingGroup } from '../three-kit/resting-group.ts';
 import { markSeeThrough } from './see-through.ts';
 import type { CasterCache, CasterPiece, CasterRange } from './shadow-caster.ts';
-import { casterGeometry, castsTogether, createCasterCache, createShadowCaster, fitCaster } from './shadow-caster.ts';
+import { castsTogether, createCasterCache, createShadowCaster } from './shadow-caster.ts';
+import type { CasterFit } from './caster-fit.ts';
+import { createCasterFit } from './caster-fit.ts';
 import { createAppearanceMaterials, hasCustomIris, type AppearanceMaterials } from './hero-appearance.ts';
 import { createHeroPhysique, type HeroPhysique } from './hero-physique.ts';
 import { createHeroSecondaryMotion, type HeroSecondaryMotion } from './hero-secondary-motion.ts';
@@ -278,7 +280,7 @@ export function findNode(model: Object3D, name: string): Object3D | undefined {
   return model.getObjectByName(PropertyBinding.sanitizeNodeName(name)) ?? model.getObjectByName(name);
 }
 
-export type RigShadows = 'pieces' | 'together';
+export type RigShadows = 'pieces' | 'together' | 'undrawn';
 
 function shownWithin(object: Object3D, top: Object3D): boolean {
   for (let node: Object3D | null = object; node !== null && node !== top; node = node.parent) if (!node.visible) return false;
@@ -301,7 +303,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const lean: boolean = look.enemy !== undefined && look.enemy.boss === null && def.id !== MAGE_RIG;
   if (lean) for (const mesh of skinnedMeshes(model)) mesh.geometry = leanShape(mesh.geometry);
   quietBones(model);
-  if (shadows === 'together') poseOncePerTick(model);
+  if (shadows !== 'pieces') poseOncePerTick(model);
   model.scale.setScalar(def.scale);
   model.rotation.y = def.yawOffsetDegrees * DEGREES;
   const root: Group = new RestingGroup();
@@ -396,7 +398,10 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   };
   const neutralGeometry = (mesh: SkinnedMesh): BufferGeometry => physique?.source(mesh) ?? fullShape(mesh.geometry);
   const caster: SkinnedMesh | null = shadows === 'together' && anchor !== undefined ? createShadowCaster(anchor) : null;
-  let castKey: string | null = null;
+  const casting: CasterFit | null =
+    caster === null || anchor === undefined
+      ? null
+      : createCasterFit({ caster, cache: castersOf(rig), anchorBind: anchor.bindMatrix, unshape: (mesh: SkinnedMesh): void => physique?.detach(mesh), reshape: (mesh: SkinnedMesh): void => physique?.attach(mesh) });
   if (caster !== null && anchor !== undefined) (anchor.parent ?? model).add(caster);
   const worn: Map<string, WornPiece> = new Map<string, WornPiece>();
   let shownParts: readonly string[] = [];
@@ -409,25 +414,18 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   };
   let hairCovered: boolean = false;
   const castTogether = (): void => {
-    if (caster === null || anchor === undefined) return;
-    const key: string = `${[...worn.keys()].join('|')}#${shownParts.join('|')}#${cloth !== null}#${hairCovered}`;
-    if (key === castKey) return;
-    const before: string | null = castKey;
-    castKey = key;
+    if (shadows === 'pieces' || anchor === undefined) return;
     const cast: BodyMesh[] = bodies.filter((body: BodyMesh): boolean => body.mesh !== cloth?.mesh && castsTogether(body.mesh.geometry) && shownWithin(body.mesh, model));
+    const wornCast: SkinnedMesh[] = [...worn.values()].flatMap((piece: WornPiece): SkinnedMesh[] => piece.meshes.filter((mesh: SkinnedMesh): boolean => castsTogether(mesh.geometry)));
     for (const body of cast) body.mesh.castShadow = false;
-    const pieces: CasterPiece[] = cast.map((body: BodyMesh): CasterPiece => ({ geometry: neutralGeometry(body.mesh), bindMatrix: body.mesh.bindMatrix, ranges: shownRanges(body) }));
-    for (const piece of worn.values()) {
-      for (const mesh of piece.meshes) {
-        if (!castsTogether(mesh.geometry)) continue;
-        mesh.castShadow = false;
-        pieces.push({ geometry: neutralGeometry(mesh), bindMatrix: mesh.bindMatrix, ranges: null });
-      }
-    }
-    physique?.detach(caster);
-    fitCaster(caster, castersOf(rig).take(key, (): BufferGeometry => casterGeometry(pieces, anchor.bindMatrix)));
-    physique?.attach(caster);
-    if (before !== null) castersOf(rig).leave(before);
+    for (const mesh of wornCast) mesh.castShadow = false;
+    if (casting === null) return;
+    const key: string = `${[...worn.keys()].join('|')}#${shownParts.join('|')}#${cloth !== null}#${hairCovered}`;
+    const pieces: CasterPiece[] = [
+      ...cast.map((body: BodyMesh): CasterPiece => ({ geometry: neutralGeometry(body.mesh), bindMatrix: body.mesh.bindMatrix, ranges: shownRanges(body) })),
+      ...wornCast.map((mesh: SkinnedMesh): CasterPiece => ({ geometry: neutralGeometry(mesh), bindMatrix: mesh.bindMatrix, ranges: null })),
+    ];
+    casting.want(key, pieces);
   };
   const hide = (parts: readonly string[]): void => {
     shownParts = parts;
@@ -635,6 +633,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     ...(stepMotion === undefined ? {} : { stepSecondaryMotion: stepMotion }),
     ...(dynamics === null ? {} : { restoreSecondaryMotion: dynamics.restore }),
     stepWear(dt: number): void {
+      casting?.step();
       stepWearing(dt);
       stepPlanting(dt);
       if (rests !== null) looks.settle(glowAtRest(glow) && faded === 1 && !shadeSees && !wearMoving);
@@ -679,8 +678,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       cloth?.dispose();
       physique?.dispose();
       eyelids?.dispose();
-      if (castKey !== null) castersOf(rig).leave(castKey);
-      castKey = null;
+      casting?.dispose();
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       for (const material of dressed()) material.dispose();

@@ -14,7 +14,7 @@ import { wakePose } from './wake-pose.ts';
 import type { ActorState, Equipment, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
-import { instantiateRig, type CharacterLibrary, type LoadedRig, type RigInstance } from './character-loader.ts';
+import { instantiateRig, type CharacterLibrary, type LoadedRig, type RigInstance, type RigShadows } from './character-loader.ts';
 import { loadedHeroRig, wornOn } from './character-library.ts';
 import { createGearReady, gearLooks, type GearCompiler, type GearReady, type GearTwin } from './gear-ready.ts';
 import { dressRig, heroClothesReady, holdEquipped } from './hero-gear.ts';
@@ -78,16 +78,16 @@ function stillPose(actor: ActorState): ActorPose {
 export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer(), compileGear: GearCompiler | null = null, warmBodies: BodyWarmer | null = null): Actors {
   const content: Content = world.content;
   const motion: MotionWatch = watchMotion();
-  const dressedHero = (loaded: LoadedRig, hero: PlayerState, equipped: Equipment): RigInstance => {
+  const dressedHero = (loaded: LoadedRig, hero: PlayerState, equipped: Equipment, shadows: RigShadows): RigInstance => {
     const plain: boolean = plainHero(heroOf(content, hero.hero).id);
-    const rig: RigInstance = instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather, secondaryMotion: plain, ...(hero.appearance === undefined ? {} : { appearance: hero.appearance }) }, 'together');
+    const rig: RigInstance = instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather, secondaryMotion: plain, ...(hero.appearance === undefined ? {} : { appearance: hero.appearance }) }, shadows);
     holdEquipped(content, rig, equipped);
     dressRig(content, rig, heroBase(content, loaded.def.id, hero.appearance), equipped);
     return rig;
   };
   const heroView = (loaded: LoadedRig, hero: PlayerState): HeroCombatView => {
     const plain: boolean = plainHero(heroOf(content, hero.hero).id);
-    const view: ActorView = createActorView(dressedHero(loaded, hero, hero.equipped), HERO.size, hero.facing, undefined, undefined, plain);
+    const view: ActorView = createActorView(dressedHero(loaded, hero, hero.equipped, 'together'), HERO.size, hero.facing, undefined, undefined, plain);
     scene.add(view.rig.root);
     return withHeroCombat(view, scene, particles);
   };
@@ -99,7 +99,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     const loaded: LoadedRig | undefined = loadedHeroRig(content, library, world.player);
     if (loaded === undefined || !heroClothesReady(content, library, loaded, { ...world.player, equipped })) return null;
     if (!heldGear(content, equipped).every((id: string): boolean => library.attachments.has(id))) return null;
-    return dressedHero(loaded, world.player, equipped);
+    return dressedHero(loaded, world.player, equipped, 'undrawn');
   };
   const gearPieces = (equipped: Equipment): readonly string[] => {
     const { id, frame } = playerView.rig.def;
