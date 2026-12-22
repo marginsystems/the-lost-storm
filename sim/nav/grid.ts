@@ -6,7 +6,7 @@ import type { ReadonlyVec2, Vec2 } from '../math.ts';
 import { outlineGap } from './outline.ts';
 import { barrierPiecesWork, sizedProp } from './barrier.ts';
 import { cliffRocksWork } from './cliff-rocks.ts';
-import { standsAt, surfacesMeet } from './terrain.ts';
+import { evenTile, standsAt, surfacesMeet } from './terrain.ts';
 import { CORNER_PILLAR_RADIUS, isFloorCell, wallCorners } from './layout.ts';
 import { tileFacts, tileSteps } from './tile-facts.ts';
 import type { TileFacts } from './tile-facts.ts';
@@ -204,8 +204,20 @@ function* floorWork(zone: ZoneDef, facts: TileFacts, columns: number, rows: numb
     yield* flatFloorWork(zone, facts, columns, rows, margin, cells);
     return;
   }
+  const rough: boolean = zone.terrain.rough !== null;
   for (let row: number = 0; row < rows; row += 1) {
-    for (let column: number = 0; column < columns; column += 1) cells[row * columns + column] = insideFloor(zone, (column + 0.5) * NAV.cellSize, (row + 0.5) * NAV.cellSize, margin) ? 1 : 0;
+    const z: number = (row + 0.5) * NAV.cellSize;
+    let tile: number = -1;
+    let even: boolean | null = null;
+    for (let column: number = 0; column < columns; column += 1) {
+      const x: number = (column + 0.5) * NAV.cellSize;
+      const under: number = Math.floor(x / zone.cellSize);
+      if (rough && under !== tile) {
+        tile = under;
+        even = evenTile(zone, under, Math.floor(z / zone.cellSize), margin);
+      }
+      cells[row * columns + column] = (even ?? insideFloor(zone, x, z, margin)) ? 1 : 0;
+    }
     yield;
   }
 }

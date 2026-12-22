@@ -302,7 +302,92 @@ export function floorAt(zone: ZoneDef, x: number, z: number): boolean {
   return isFloorCell(zone, cell.column, cell.row);
 }
 
+const GROUND_KIND = {
+  none: 0,
+  slope: -1,
+  mixed: -1,
+  bare: 0,
+  level: 1,
+  firstLevel: 1,
+  slack: 1e-6,
+} as const;
+
+interface GroundKinds {
+  readonly columns: number;
+  readonly rows: number;
+  readonly kinds: Int16Array;
+  readonly around: Int8Array;
+}
+
+const KINDS: ZoneCache<GroundKinds> = zoneCache<GroundKinds>('ground kinds');
+
+function groundKindsOf(zone: ZoneDef): GroundKinds {
+  const known: GroundKinds | undefined = KINDS.get(zone);
+  if (known !== undefined) return known;
+  const map: TerrainMap | null = terrainMap(zone);
+  const columns: number = zone.tiles.reduce((most: number, line: string): number => Math.max(most, line.length), 0);
+  const rows: number = zone.tiles.length;
+  const kinds: Int16Array = new Int16Array(columns * rows);
+  const levels: Map<number, number> = new Map<number, number>();
+  for (let row: number = 0; row < rows; row += 1) {
+    for (let column: number = 0; column < columns; column += 1) {
+      if (!isFloorCell(zone, column, row)) continue;
+      const surface: TileSurface | undefined = map?.surfaces[row * map.columns + column];
+      if (surface?.kind === 'ramp') {
+        kinds[row * columns + column] = GROUND_KIND.slope;
+        continue;
+      }
+      const height: number = surface?.height ?? 0;
+      const level: number = levels.get(height) ?? GROUND_KIND.firstLevel + levels.size;
+      levels.set(height, level);
+      kinds[row * columns + column] = level;
+    }
+  }
+  const around: Int8Array = new Int8Array(columns * rows);
+  for (let row: number = 0; row < rows; row += 1) {
+    for (let column: number = 0; column < columns; column += 1) around[row * columns + column] = evenTiles({ columns, rows, kinds }, column - 1, column + 1, row - 1, row + 1);
+  }
+  const built: GroundKinds = { columns, rows, kinds, around };
+  KINDS.set(zone, built);
+  return built;
+}
+
+function evenTiles(ground: Pick<GroundKinds, 'columns' | 'rows' | 'kinds'>, firstColumn: number, lastColumn: number, firstRow: number, lastRow: number): number {
+  let only: number | null = null;
+  for (let row: number = firstRow; row <= lastRow; row += 1) {
+    for (let column: number = firstColumn; column <= lastColumn; column += 1) {
+      const inside: boolean = row >= 0 && row < ground.rows && column >= 0 && column < ground.columns;
+      const kind: number = inside ? (ground.kinds[row * ground.columns + column] ?? GROUND_KIND.none) : GROUND_KIND.none;
+      if (kind === GROUND_KIND.slope || (only !== null && kind !== only)) return GROUND_KIND.mixed;
+      only = kind;
+    }
+  }
+  return only === GROUND_KIND.none ? GROUND_KIND.bare : GROUND_KIND.level;
+}
+
+function spreadOf(zone: ZoneDef, margin: number): number {
+  return margin + (zone.terrain?.rough?.reach ?? 0) + GROUND_KIND.slack;
+}
+
+function evenAnswer(even: number): boolean | null {
+  return even === GROUND_KIND.mixed ? null : even === GROUND_KIND.level;
+}
+
+export function evenTile(zone: ZoneDef, column: number, row: number, margin: number): boolean | null {
+  const ground: GroundKinds = groundKindsOf(zone);
+  if (spreadOf(zone, margin) > zone.cellSize || row < 0 || row >= ground.rows || column < 0 || column >= ground.columns) return null;
+  return evenAnswer(ground.around[row * ground.columns + column] ?? GROUND_KIND.mixed);
+}
+
+export function evenGround(zone: ZoneDef, x: number, z: number, margin: number): boolean | null {
+  const size: number = zone.cellSize;
+  const spread: number = spreadOf(zone, margin);
+  return evenTile(zone, Math.floor(x / size), Math.floor(z / size), margin) ?? evenAnswer(evenTiles(groundKindsOf(zone), Math.floor((x - spread) / size), Math.floor((x + spread) / size), Math.floor((z - spread) / size), Math.floor((z + spread) / size)));
+}
+
 export function standsAt(zone: ZoneDef, x: number, z: number, margin: number): boolean {
+  const even: boolean | null = evenGround(zone, x, z, Math.max(0, margin));
+  if (even !== null) return even;
   const centre: TerrainCell = terrainCell(zone, x, z);
   if (!isFloorCell(zone, centre.column, centre.row)) return false;
   if (margin <= 0) return true;
