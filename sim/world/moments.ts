@@ -254,6 +254,11 @@ export function wakeMoment(world: World, moment: MomentState, sure: boolean): vo
   moment.timeLeft = moment.def.awake;
   moment.phaseTime = 0;
   const turned: number[] = turn(world, moment, sure);
+  const player = world.player;
+  if (sure && turned.length > 0 && !staged(world, moment) && player.intent.type === 'move' && distance(player.intent.dest, moment.pos) > moment.def.radius) {
+    player.intent = { type: 'idle' };
+    player.path = [];
+  }
   if (turned.length === 0) moment.transit = startTransit(world, moment);
   world.events.push({ type: 'moment_woke', moment, turned });
   if (turned.length > 0 || !moment.combat || moment.def.chest === null) return;
