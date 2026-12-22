@@ -21,12 +21,20 @@ export function windClear(site: ReadonlyVec2, grid: NavGrid): boolean {
   return lineWalkable(grid, { x: x - BANK.half, z: z + BANK.approach }, { x: x + BANK.half, z: z + BANK.approach }) && lineWalkable(grid, { x, z: z + 1 }, { x, z: z + BANK.approach });
 }
 
+export function windListed(zone: ZoneDef): boolean {
+  return rims.includes(zone.id);
+}
+
+export function forgeListed(zone: ZoneDef): boolean {
+  return forges.includes(zone.id);
+}
+
 export function windSite(content: Content, zone: ZoneDef): ReadonlyVec2 | undefined {
-  return rims.includes(zone.id) ? ridgeSite(content, zone) : undefined;
+  return windListed(zone) ? ridgeSite(content, zone) : undefined;
 }
 
 export function forgeSite(content: Content, zone: ZoneDef): ReadonlyVec2 | undefined {
-  return forges.includes(zone.id) ? ridgeSite(content, zone) : undefined;
+  return forgeListed(zone) ? ridgeSite(content, zone) : undefined;
 }
 
 function ridgeSite(content: Content, zone: ZoneDef): ReadonlyVec2 | undefined {

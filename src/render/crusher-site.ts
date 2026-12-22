@@ -9,8 +9,13 @@ import { zoneGrid } from '../../sim/nav/marker-bodies.ts';
 export const CRUSHER_MODELS = ['works', 'gear', 'motor', 'drum', 'ore'].map((name: string): string => 'models/boundaries/sift_' + name + '.glb');
 export const CRUSHER_SURFACES = { ...MILL_SURFACES, stone: 'basalt' };
 const BANK = { cell: 2, margin: 12, half: 4.8, back: 6, approach: 4 } as const;
+
+export function crusherListed(zone: ZoneDef): boolean {
+  return yards.includes(zone.id);
+}
+
 export function crusherSite(content: Content, zone: ZoneDef): ReadonlyVec2 | undefined {
-  if (!yards.includes(zone.id) || zone.terrain || zone.cellSize !== BANK.cell) return undefined;
+  if (!crusherListed(zone) || zone.terrain || zone.cellSize !== BANK.cell) return undefined;
   const gate = gateSite(content, zone);
   const grid = zoneGrid(content, zone);
   const markers: ReadonlyVec2[] = [...zone.exits, ...zone.checkpoints, zone.playerStart];

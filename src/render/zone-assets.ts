@@ -1,9 +1,11 @@
 import { modelChoices } from './zone-placements.ts';
 import { FORGE_ROCKS } from './forge-bank.ts';
-import { crusherSite, CRUSHER_MODELS, CRUSHER_SURFACES } from './crusher-site.ts';
-import { FORGE_MODELS, FORGE_SURFACES, forgeSite, WIND_MODELS, WIND_SURFACES, windSite } from './wind-site.ts';
-import { MILL_MODELS, MILL_SURFACES, millSite } from './mill-site.ts';
+import { crusherListed, crusherSite, CRUSHER_MODELS, CRUSHER_SURFACES } from './crusher-site.ts';
+import { FORGE_MODELS, FORGE_SURFACES, forgeListed, forgeSite, WIND_MODELS, WIND_SURFACES, windListed, windSite } from './wind-site.ts';
+import { MILL_MODELS, MILL_SURFACES, millListed, millSite } from './mill-site.ts';
+import type { GateStyle } from './gate-sites.ts';
 import { gateModels, gateSite } from './gate-sites.ts';
+import { ROAD_GATES } from '../../sim/content/road-gates.ts';
 import { shoreKit, STONE_ONLY, type BoundaryKit } from './shore-kits.ts';
 import { horizons } from './horizons.ts';
 import type { Content, PropDef, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
@@ -24,7 +26,39 @@ function shownProps(content: Content, zone: ZoneDef): string[] {
   })];
 }
 
+interface Landmarks {
+  readonly mill: (content: Content, zone: ZoneDef) => boolean;
+  readonly crusher: (content: Content, zone: ZoneDef) => boolean;
+  readonly forge: (content: Content, zone: ZoneDef) => boolean;
+  readonly wind: (content: Content, zone: ZoneDef) => boolean;
+  readonly gate: (content: Content, zone: ZoneDef) => GateStyle | undefined;
+}
+
+const STANDING: Landmarks = {
+  mill: (content: Content, zone: ZoneDef): boolean => millSite(content, zone) !== undefined,
+  crusher: (content: Content, zone: ZoneDef): boolean => crusherSite(content, zone) !== undefined,
+  forge: (content: Content, zone: ZoneDef): boolean => forgeSite(content, zone) !== undefined,
+  wind: (content: Content, zone: ZoneDef): boolean => windSite(content, zone) !== undefined,
+  gate: (content: Content, zone: ZoneDef): GateStyle | undefined => gateSite(content, zone)?.style,
+};
+
+const LISTED: Landmarks = {
+  mill: (_content: Content, zone: ZoneDef): boolean => millListed(zone),
+  crusher: (_content: Content, zone: ZoneDef): boolean => crusherListed(zone),
+  forge: (_content: Content, zone: ZoneDef): boolean => forgeListed(zone),
+  wind: (_content: Content, zone: ZoneDef): boolean => windListed(zone),
+  gate: (_content: Content, zone: ZoneDef): GateStyle | undefined => ROAD_GATES.get(zone.id),
+};
+
 export function zoneModels(content: Content, zone: ZoneDef): Set<string> {
+  return modelsWith(STANDING, content, zone);
+}
+
+export function possibleZoneModels(content: Content, zone: ZoneDef): Set<string> {
+  return modelsWith(LISTED, content, zone);
+}
+
+function modelsWith(landmarks: Landmarks, content: Content, zone: ZoneDef): Set<string> {
   const models: Set<string> = new Set<string>();
   for (const propId of shownProps(content, zone)) {
     const def: PropDef | undefined = content.props.get(propId);
@@ -34,21 +68,21 @@ export function zoneModels(content: Content, zone: ZoneDef): Set<string> {
   for (const model of zoneMarkerModels(content, zone)) models.add(model);
   const kit: BoundaryKit | undefined = shoreKit(zone);
   if (kit !== undefined && !STONE_ONLY) {
-    if (millSite(content, zone)) for (const model of MILL_MODELS) models.add(model);
-    const site = gateSite(content, zone);
-    if (site) for (const model of gateModels(site.style)) models.add(model);
+    if (landmarks.mill(content, zone)) for (const model of MILL_MODELS) models.add(model);
+    const style: GateStyle | undefined = landmarks.gate(content, zone);
+    if (style !== undefined) for (const model of gateModels(style)) models.add(model);
     models.add(kit.pier);
     for (const model of kit.courses) models.add(model);
   }
-  if (!STONE_ONLY && crusherSite(content, zone)) for (const model of CRUSHER_MODELS) models.add(model);
-  if (!STONE_ONLY && forgeSite(content, zone)) {
+  if (!STONE_ONLY && landmarks.crusher(content, zone)) for (const model of CRUSHER_MODELS) models.add(model);
+  if (!STONE_ONLY && landmarks.forge(content, zone)) {
     for (const model of FORGE_MODELS) models.add(model);
     for (const id of FORGE_ROCKS) {
       const prop = content.props.get(id);
       if (prop) models.add(prop.model);
     }
   }
-  if (!STONE_ONLY && windSite(content, zone)) for (const model of WIND_MODELS) models.add(model);
+  if (!STONE_ONLY && landmarks.wind(content, zone)) for (const model of WIND_MODELS) models.add(model);
   return models;
 }
 

@@ -21,8 +21,12 @@ export function millClear(site: MillSite, grid: NavGrid): boolean {
   return lineWalkable(grid, millPoint(site, -MILL.flank, MILL.stand), millPoint(site, MILL.flank, MILL.stand)) && lineWalkable(grid, millPoint(site, 0, 1), millPoint(site, 0, 5));
 }
 
+export function millListed(zone: ZoneDef): boolean {
+  return yards.includes(zone.id);
+}
+
 export function millSite(content: Content, zone: ZoneDef): MillSite | undefined {
-  if (!yards.includes(zone.id) || zone.cellSize !== MILL.cell || !zone.outside || zone.outside.barrier || zone.terrain || zone.walls) return undefined;
+  if (!millListed(zone) || zone.cellSize !== MILL.cell || !zone.outside || zone.outside.barrier || zone.terrain || zone.walls) return undefined;
   const grid: NavGrid = zoneGrid(content, zone);
   let best: MillSite | undefined;
   let score: number = Infinity;

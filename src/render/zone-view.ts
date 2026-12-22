@@ -42,7 +42,7 @@ import { preloadNearby } from './near-preload.ts';
 import type { TurnGate } from './paced-work.ts';
 import { browserPacer, workPaced } from './paced-work.ts';
 import { appearance, fadeWholeProp, placeHash, staticPlacements } from './zone-placements.ts';
-import { momentSurfaces, zoneModels, zoneResources } from './zone-assets.ts';
+import { momentSurfaces, possibleZoneModels, zoneResources } from './zone-assets.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
 import type { LifeEvent, LifeView } from './life-view.ts';
@@ -183,7 +183,7 @@ export function releaseOtherZones(content: Content, kept: ReadonlySet<ZoneDef>):
   releaseSurfaces(surfaces);
   for (const zone of content.zones.values()) {
     if (kept.has(zone)) continue;
-    for (const model of zoneModels(content, zone)) if (!models.has(model)) forgetModel(model);
+    for (const model of possibleZoneModels(content, zone)) if (!models.has(model)) forgetModel(model);
   }
 }
 
