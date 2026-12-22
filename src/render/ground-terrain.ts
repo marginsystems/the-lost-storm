@@ -4,6 +4,8 @@ import { isFloorCell, tileAtCell, zoneColumns, zoneRows } from '../../sim/nav/la
 import type { NoiseLattice, TerrainCell, TerrainMap } from '../../sim/nav/terrain.ts';
 import { zoneCache, type ZoneCache } from '../../sim/zone-cache.ts';
 import { latticeNoise, noiseLattice, rampAt, terrainCell, terrainMap, terrainNoise, tileHeight } from '../../sim/nav/terrain.ts';
+import type { Work } from '../../sim/work.ts';
+import { drained } from '../../sim/work.ts';
 import type { Batch } from './ground.ts';
 import { fringeShare, spreadsOnto } from './ground-spill.ts';
 import type { CornerAlphas, FloorStack } from './floor-stack.ts';
@@ -41,7 +43,7 @@ export const GROUND_TERRAIN = {
   nearNoiseScale: 0.35,
 } as const;
 
-const TERRAIN_SALT = { fringe: 51, near: 61 } as const;
+const TERRAIN_SALT = { bump: 5, broad: 6, fine: 7, fringe: 51, near: 61 } as const;
 const FRINGE_CAP: number = Math.fround(GROUND_TERRAIN.fringeReach);
 
 export interface Field {
@@ -70,11 +72,28 @@ function narrowBank(zone: ZoneDef, column: number, row: number): boolean {
   return (up && (down || isFloorCell(zone, column, row + 2))) || (down && isFloorCell(zone, column, row - 2));
 }
 
-function groundHeight(zone: ZoneDef, cell: TerrainCell, floor: boolean, x: number, z: number): number {
+interface GroundNoise {
+  readonly bump: NoiseLattice;
+  readonly broad: NoiseLattice;
+  readonly fine: NoiseLattice;
+}
+
+function groundNoise(zone: ZoneDef): GroundNoise {
+  const width: number = zoneColumns(zone) * zone.cellSize;
+  const depth: number = zoneRows(zone) * zone.cellSize;
+  const scaled = (scale: number, salt: number): NoiseLattice => noiseLattice(width * scale, depth * scale, 1, salt);
+  return { bump: scaled(GROUND_TERRAIN.bumpScale, TERRAIN_SALT.bump), broad: scaled(GROUND_TERRAIN.rockScale, TERRAIN_SALT.broad), fine: scaled(GROUND_TERRAIN.rockFineScale, TERRAIN_SALT.fine) };
+}
+
+function noiseAt(lattice: NoiseLattice | null, x: number, z: number, salt: number): number {
+  return lattice === null ? terrainNoise(x, z, salt) : latticeNoise(lattice, x, z);
+}
+
+function groundHeight(zone: ZoneDef, cell: TerrainCell, floor: boolean, x: number, z: number, noise: GroundNoise | null = null): number {
   const base: number = tileHeight(zone, cell.column, cell.row, x, z) - zone.floorHeight;
-  if (floor) return base - (rampAt(zone, cell.column, cell.row) ? 0 : (GROUND_TERRAIN.bump * (terrainNoise(x * GROUND_TERRAIN.bumpScale, z * GROUND_TERRAIN.bumpScale, 5) + 1)) / 2);
-  const broad: number = (terrainNoise(x * GROUND_TERRAIN.rockScale, z * GROUND_TERRAIN.rockScale, 6) + 1) / 2;
-  const fine: number = terrainNoise(x * GROUND_TERRAIN.rockFineScale, z * GROUND_TERRAIN.rockFineScale, 7);
+  if (floor) return base - (rampAt(zone, cell.column, cell.row) ? 0 : (GROUND_TERRAIN.bump * (noiseAt(noise?.bump ?? null, x * GROUND_TERRAIN.bumpScale, z * GROUND_TERRAIN.bumpScale, TERRAIN_SALT.bump) + 1)) / 2);
+  const broad: number = (noiseAt(noise?.broad ?? null, x * GROUND_TERRAIN.rockScale, z * GROUND_TERRAIN.rockScale, TERRAIN_SALT.broad) + 1) / 2;
+  const fine: number = noiseAt(noise?.fine ?? null, x * GROUND_TERRAIN.rockFineScale, z * GROUND_TERRAIN.rockFineScale, TERRAIN_SALT.fine);
   const rock: number = GROUND_TERRAIN.rock * broad + GROUND_TERRAIN.rockFine * fine;
   const lip: number = narrowBank(zone, cell.column, cell.row) ? 0.88 + 0.24 * fine + 0.36 * broad : 0;
   return base + (lip > 0 ? Math.max(lip, rock) : rock);
@@ -86,20 +105,26 @@ export function drawnGround(zone: ZoneDef, x: number, z: number): number {
 }
 
 export function sampleField(zone: ZoneDef): Field {
+  return drained(sampleFieldWork(zone));
+}
+
+function* sampleFieldWork(zone: ZoneDef): Work<Field> {
   const step: number = GROUND_TERRAIN.step;
   const columns: number = Math.round((zoneColumns(zone) * zone.cellSize) / step) + 1;
   const rows: number = Math.round((zoneRows(zone) * zone.cellSize) / step) + 1;
   const heights: Float32Array = new Float32Array(columns * rows);
   const floor: Uint8Array = new Uint8Array(columns * rows);
   const surfaces: string[] = [];
+  const noise: GroundNoise = groundNoise(zone);
   for (let row: number = 0; row < rows; row += 1) {
+    yield;
     for (let column: number = 0; column < columns; column += 1) {
       const x: number = column * step;
       const z: number = row * step;
       const cell: TerrainCell = terrainCell(zone, x, z);
       const solid: boolean = isFloorCell(zone, cell.column, cell.row);
       const index: number = row * columns + column;
-      heights[index] = groundHeight(zone, cell, solid, x, z);
+      heights[index] = groundHeight(zone, cell, solid, x, z, noise);
       floor[index] = solid ? 1 : 0;
       surfaces.push(solid ? (zone.floors[tileAtCell(zone, cell.column, cell.row)] ?? '') : '');
     }
@@ -110,9 +135,13 @@ export function sampleField(zone: ZoneDef): Field {
 const FIELDS: ZoneCache<Field> = zoneCache<Field>('ground field');
 
 export function groundField(zone: ZoneDef): Field {
+  return drained(groundFieldWork(zone));
+}
+
+function* groundFieldWork(zone: ZoneDef): Work<Field> {
   const known: Field | undefined = FIELDS.get(zone);
   if (known !== undefined) return known;
-  const made: Field = sampleField(zone);
+  const made: Field = yield* sampleFieldWork(zone);
   FIELDS.set(zone, made);
   return made;
 }
@@ -182,7 +211,7 @@ export function blendLattice(zone: ZoneDef, blend: TerrainBlend, salt: number): 
 export function blendShare(zone: ZoneDef, blend: TerrainBlend, salt: number, x: number, z: number, lattice: NoiseLattice | null = null): number {
   const field: number = ((lattice === null ? terrainNoise(x / blend.scale, z / blend.scale, 11 + salt) : latticeNoise(lattice, x, z)) + 1) / 2;
   const mask: number = smooth((field - (1 - blend.cover)) / GROUND_TERRAIN.blendSoft + 0.5);
-  if (blend.near === null) return mask;
+  if (blend.near === null || mask === 0) return mask;
   const ragged: number = terrainNoise(x * GROUND_TERRAIN.nearNoiseScale, z * GROUND_TERRAIN.nearNoiseScale, TERRAIN_SALT.near + salt) * GROUND_TERRAIN.nearNoise;
   return mask * smooth(1 - signedNear(zone, blend.near, x, z, blend.reach) / blend.reach + ragged);
 }
@@ -309,9 +338,18 @@ export interface SurfaceFringe {
 }
 
 export function surfaceFringes(field: Field, spill: SpillOf): SurfaceFringe[] {
+  return drained(surfaceFringesWork(field, spill));
+}
+
+function* surfaceFringesWork(field: Field, spill: SpillOf): Work<SurfaceFringe[]> {
   const present: string[] = [...new Set(field.surfaces)].filter((id: string): boolean => id !== '');
   const spreading: string[] = present.filter((id: string): boolean => present.some((own: string): boolean => spreadsOnto({ id, spill: spill(id) }, { id: own, spill: spill(own) })));
-  return spreading.map((surface: string): SurfaceFringe => ({ surface, reach: surfaceReach(field, surface, FRINGE_CAP) }));
+  const found: SurfaceFringe[] = [];
+  for (const surface of spreading) {
+    yield;
+    found.push({ surface, reach: surfaceReach(field, surface, FRINGE_CAP) });
+  }
+  return found;
 }
 
 export function fringeAt(distance: number, x: number, z: number): number {
@@ -344,29 +382,43 @@ function backdropTile(batch: Batch, vertex: TerrainVertex, x: number, z: number,
 const NO_SPILL: SpillOf = (): number => 0;
 
 export function buildTerrainGround(zone: ZoneDef, batches: TerrainBatches, spill: SpillOf = NO_SPILL): void {
+  drained(terrainGroundWork(zone, batches, spill));
+}
+
+export function* terrainGroundWork(zone: ZoneDef, batches: TerrainBatches, spill: SpillOf): Work {
   const terrain: ZoneTerrain | null = zone.terrain;
   if (terrain === null) return;
-  const field: Field = groundField(zone);
+  const field: Field = yield* groundFieldWork(zone);
   const shown: Uint8Array = shownTiles(zone, terrainReach(zone));
   const detailed: Uint8Array = shownTiles(zone, Math.ceil(zone.outside?.reach ?? 2));
   const tileColumns: number = zoneColumns(zone);
   const step: number = GROUND_TERRAIN.step;
   const perTile: number = zone.cellSize / step;
   const bed: string = zone.outside?.surface ?? terrain.cliff;
-  const fringes: SurfaceFringe[] = surfaceFringes(field, spill);
+  const fringes: SurfaceFringe[] = yield* surfaceFringesWork(field, spill);
   const lattices: (NoiseLattice | null)[] = terrain.blends.map((blend: TerrainBlend, salt: number): NoiseLattice | null => blendLattice(zone, blend, salt));
   const solids: string[] = [...new Set([...field.surfaces.filter((id: string): boolean => id !== ''), bed])];
   const stack: FloorStack | null = batches.floor?.(solids, fringes.map((fringe: SurfaceFringe): string => fringe.surface), terrain.blends.map((blend: TerrainBlend): string => blend.surface)) ?? null;
-  const vertices: Map<number, Vertex> = new Map<number, Vertex>();
+  const vertices: (Vertex | undefined)[] = Array.from({ length: field.columns * field.rows }, (): undefined => undefined);
   const vertex = (column: number, row: number): Vertex => {
     const key: number = row * field.columns + column;
-    const known: Vertex | undefined = vertices.get(key);
+    const known: Vertex | undefined = vertices[key];
     if (known !== undefined) return known;
     const made: Vertex = vertexAt(field, column, row);
-    vertices.set(key, made);
+    vertices[key] = made;
+    return made;
+  };
+  const shares: readonly Float64Array[] = terrain.blends.map((): Float64Array => new Float64Array(field.columns * field.rows).fill(Number.NaN));
+  const shareAt = (blend: TerrainBlend, salt: number, at: number, entry: Vertex): number => {
+    const known: number = shares[salt]?.[at] ?? Number.NaN;
+    if (!Number.isNaN(known)) return known;
+    const made: number = blendShare(zone, blend, salt, entry.x, entry.z, lattices[salt] ?? null);
+    const kept: Float64Array | undefined = shares[salt];
+    if (kept !== undefined) kept[at] = made;
     return made;
   };
   for (let row: number = 0; row < field.rows - 1; row += 1) {
+    yield;
     for (let column: number = 0; column < field.columns - 1; column += 1) {
       const tile: number = Math.floor(row / perTile) * tileColumns + Math.floor(column / perTile);
       if (shown[tile] !== 1) continue;
@@ -408,7 +460,7 @@ export function buildTerrainGround(zone: ZoneDef, batches: TerrainBatches, spill
           return alphas.every((alpha: number): boolean => alpha <= GROUND_TERRAIN.fringeLeast) ? null : cornerAlphas(alphas);
         });
         const blendAlphas: (CornerAlphas | null)[] = terrain.blends.map((blend: TerrainBlend, salt: number): CornerAlphas | null => {
-          const alphas: number[] = corners.map((entry: Vertex): number => blendShare(zone, blend, salt, entry.x, entry.z, lattices[salt] ?? null));
+          const alphas: number[] = corners.map((entry: Vertex, corner: number): number => shareAt(blend, salt, at[corner] ?? index, entry));
           return alphas.every((alpha: number): boolean => alpha <= GROUND_TERRAIN.blendLeast) ? null : cornerAlphas(alphas);
         });
         if (floorQuad(stack, corners, uvs, shades, surface, fringeAlphas, blendAlphas)) continue;
@@ -423,7 +475,7 @@ export function buildTerrainGround(zone: ZoneDef, batches: TerrainBatches, spill
         quad(batches.batchFor(fringe.surface, 'fringe'), corners, uvs, shades, alphas, GROUND_TERRAIN.blendLift);
       }
       terrain.blends.forEach((blend: TerrainBlend, salt: number): void => {
-        const alphas: number[] = corners.map((entry: Vertex): number => blendShare(zone, blend, salt, entry.x, entry.z, lattices[salt] ?? null));
+        const alphas: number[] = corners.map((entry: Vertex, corner: number): number => shareAt(blend, salt, at[corner] ?? index, entry));
         if (alphas.every((alpha: number): boolean => alpha <= GROUND_TERRAIN.blendLeast)) return;
         quad(batches.batchFor(blend.surface, 'overlay'), corners, uvs, shades, alphas, GROUND_TERRAIN.blendLift * (salt + 2));
       });

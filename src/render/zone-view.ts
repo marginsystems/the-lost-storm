@@ -27,7 +27,7 @@ import type { World } from '../../sim/world/types.ts';
 import { forgetModel, loadModel } from './character-loader.ts';
 import type { TerrainSight } from './terrain-sight.ts';
 import { createTerrainSight } from './terrain-sight.ts';
-import { buildGround } from './ground.ts';
+import { buildGround, prepareGround } from './ground.ts';
 import type { MistWallView } from './mist-wall.ts';
 import { buildMistWall } from './mist-wall.ts';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
@@ -306,6 +306,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     group.add(patch.mesh);
     if (patch.roots !== null) group.add(patch.roots);
   }
+  if (renderer !== null) await prepareGround(content, zone);
   const ground: Ground = buildGround(content, zone);
   for (const mesh of ground.meshes) group.add(mesh);
   if (renderer !== null) {

@@ -1,3 +1,6 @@
+import type { Work } from '../../sim/work.ts';
+import { drained } from '../../sim/work.ts';
+
 export const FLOOR_STACK = {
   slots: 8,
   most: 16,
@@ -133,20 +136,39 @@ export function floorPatch(stack: FloorStack, patch: FloorPatch): boolean {
 }
 
 export function shapedFloor(stack: FloorStack): ShapedFloor {
+  return drained(shapedFloorWork(stack));
+}
+
+function* copied(values: readonly number[]): Work<Float32Array> {
+  yield;
+  return Float32Array.from(values);
+}
+
+export function* shapedFloorWork(stack: FloorStack): Work<ShapedFloor> {
+  const positions: Float32Array = yield* copied(stack.positions);
+  const normals: Float32Array = yield* copied(stack.normals);
+  const uvs: Float32Array = yield* copied(stack.uvs);
+  const shades: Float32Array = yield* copied(stack.shades);
+  const solid: Float32Array = yield* copied(stack.solid);
+  const fringeLow: Float32Array = yield* copied(stack.fringeLow);
+  const fringeHigh: Float32Array = yield* copied(stack.fringeHigh);
+  const blendLow: Float32Array = yield* copied(stack.blendLow);
+  const blendHigh: Float32Array = yield* copied(stack.blendHigh);
+  yield;
   return {
     fringes: stack.fringes,
     blends: stack.blends,
     surfaces: [...stack.surfaces],
     blendShade: stack.blendShade,
-    positions: Float32Array.from(stack.positions),
-    normals: Float32Array.from(stack.normals),
-    uvs: Float32Array.from(stack.uvs),
-    shades: Float32Array.from(stack.shades),
-    solid: Float32Array.from(stack.solid),
-    fringeLow: Float32Array.from(stack.fringeLow),
-    fringeHigh: Float32Array.from(stack.fringeHigh),
-    blendLow: Float32Array.from(stack.blendLow),
-    blendHigh: Float32Array.from(stack.blendHigh),
+    positions,
+    normals,
+    uvs,
+    shades,
+    solid,
+    fringeLow,
+    fringeHigh,
+    blendLow,
+    blendHigh,
     indices: Uint32Array.from(stack.indices),
     fringeOrder: [...stack.fringeOrder],
     blendOrder: [...stack.blendOrder],

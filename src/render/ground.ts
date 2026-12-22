@@ -1,6 +1,5 @@
 import { buildRim } from './ground-rim.ts';
 import { shoreKit, STONE_ONLY, weatheredBank } from './shore-kits.ts';
-import { warnInConsole } from '../backend/console-log.ts';
 import type { WebGLRenderer } from 'three';
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute } from 'three';
 import type { ZoneDrift } from '../../sim/content/road-types.ts';
@@ -8,25 +7,27 @@ import { driftShown } from '../../sim/nav/drift.ts';
 import type { Content, SurfaceDef, ZoneDef, ZoneProp } from '../../sim/content/types.ts';
 import { distanceToCell, floorCells, isFloorCell, outsideCells, tileAtCell, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import type { FloorCell, OutsideCell } from '../../sim/nav/layout.ts';
-import { floorArraySizeNow, floorRoughness, floorSources, metalSurface, surfaceMaterial } from './surfaces.ts';
+import { metalSurface, surfaceMaterial } from './surfaces.ts';
 import type { FloorStack, ShapedFloor } from './floor-stack.ts';
-import { createFloorStack, shapedFloor, surfaceLayer } from './floor-stack.ts';
-import type { FloorLayerLook, FloorLayout, FloorMaterial } from './floor-material.ts';
-import { createFloorMaterial } from './floor-material.ts';
-import type { FloorArrays, FloorSource } from './floor-arrays.ts';
-import { bakeFloorArrays } from './floor-arrays.ts';
+import { createFloorStack, shapedFloorWork } from './floor-stack.ts';
+import type { LayeredFloor } from './layered-floor.ts';
+import { compareFringes, GROUND_INDEX, layeredFloor } from './layered-floor.ts';
 import { coverTile, tileFloorStack } from './tile-floor.ts';
 import type { ShareAt, TilePoint } from './tile-floor.ts';
 import { buildCliffs } from './ground-cliffs.ts';
-import { buildTerrainGround } from './ground-terrain.ts';
+import { terrainGroundWork } from './ground-terrain.ts';
 import { tileLift } from './terrain-lift.ts';
 import { wetGround } from './wet-ground.ts';
+import type { FramePacer } from './paced-work.ts';
+import { browserPacer, stepPaced } from './paced-work.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import { fringeShare, spreadsOnto } from './ground-spill.ts';
 import { blendedOutside, nearOpenGround, shelfFade } from './ground-edge.ts';
 import type { SurfaceUse } from './surfaces.ts';
 import type { GroundLayer } from './ground-terrain.ts';
+import type { Work } from '../../sim/work.ts';
+import { drained } from '../../sim/work.ts';
 import { zoneCache, type ZoneCache } from '../../sim/zone-cache.ts';
 
 export const GROUND = {
@@ -59,8 +60,6 @@ export const GROUND = {
 const GROUND_GRID = { spillMargin: 2 } as const;
 
 export const GROUND_ORDER = { solid: 0, fringe: 0.5, overlay: 1 } as const;
-
-const GROUND_INDEX = { narrowLimit: 65535 } as const;
 
 export interface Occluder {
   readonly x: number;
@@ -113,8 +112,13 @@ export function shapedBatch(batch: Batch): ShapedBatch {
   };
 }
 
-function shapedBatches(batches: ReadonlyMap<string, Batch>): ReadonlyMap<string, ShapedBatch> {
-  return new Map<string, ShapedBatch>([...batches].map(([surface, batch]: [string, Batch]): [string, ShapedBatch] => [surface, shapedBatch(batch)]));
+function* shapedBatchesWork(batches: ReadonlyMap<string, Batch>): Work<ReadonlyMap<string, ShapedBatch>> {
+  const shaped: Map<string, ShapedBatch> = new Map<string, ShapedBatch>();
+  for (const [surface, batch] of batches) {
+    yield;
+    shaped.set(surface, shapedBatch(batch));
+  }
+  return shaped;
 }
 
 export interface Grow {
@@ -404,26 +408,43 @@ interface BuiltGround {
   readonly batches: GroundBatches;
 }
 
+const GROUND_PACE = { frameMs: 10 } as const;
+
 const builtBatches: ZoneCache<BuiltGround> = zoneCache<BuiltGround>('ground', { keepsStanding: false });
 
 export function groundBatches(content: Content, zone: ZoneDef): GroundBatches {
+  return drained(groundBatchesWork(content, zone));
+}
+
+export async function prepareGround(content: Content, zone: ZoneDef, pacer: FramePacer = browserPacer()): Promise<void> {
+  await stepPaced(discarded(groundBatchesWork(content, zone)), pacer, GROUND_PACE.frameMs, (): boolean => true);
+}
+
+function* discarded(work: Work<unknown>): Work {
+  yield* work;
+}
+
+function* groundBatchesWork(content: Content, zone: ZoneDef): Work<GroundBatches> {
   const found: BuiltGround | undefined = builtBatches.get(zone);
   if (found !== undefined && found.content === content) return found.batches;
-  const batches: GroundBatches = shapeGround(content, zone);
+  const batches: GroundBatches = yield* shapeGroundWork(content, zone);
   builtBatches.set(zone, { content, batches });
   return batches;
 }
 
-function shapeGround(content: Content, zone: ZoneDef): GroundBatches {
-  const { solid, fringe, overlay, bed, drifting, floor } = rawGround(content, zone);
-  return {
-    floor: floor === null || floor.indices.length === 0 ? null : shapedFloor(floor),
-    solid: shapedBatches(solid),
-    fringe: shapedBatches(fringe),
-    overlay: shapedBatches(overlay),
-    bed: shapedBatches(bed),
-    drifting: new Map<ZoneDrift, ReadonlyMap<string, ShapedBatch>>([...drifting].map(([drift, batches]: [ZoneDrift, ReadonlyMap<string, Batch>]): [ZoneDrift, ReadonlyMap<string, ShapedBatch>] => [drift, shapedBatches(batches)])),
+function* shapeGroundWork(content: Content, zone: ZoneDef): Work<GroundBatches> {
+  const { solid, fringe, overlay, bed, drifting, floor } = yield* rawGroundWork(content, zone);
+  const shaped: ShapedFloor | null = floor === null || floor.indices.length === 0 ? null : yield* shapedFloorWork(floor);
+  const drifts: Map<ZoneDrift, ReadonlyMap<string, ShapedBatch>> = new Map<ZoneDrift, ReadonlyMap<string, ShapedBatch>>();
+  const batches: Omit<GroundBatches, 'drifting'> = {
+    floor: shaped,
+    solid: yield* shapedBatchesWork(solid),
+    fringe: yield* shapedBatchesWork(fringe),
+    overlay: yield* shapedBatchesWork(overlay),
+    bed: yield* shapedBatchesWork(bed),
   };
+  for (const [drift, own] of drifting) drifts.set(drift, yield* shapedBatchesWork(own));
+  return { ...batches, drifting: drifts };
 }
 
 interface RawGround {
@@ -453,7 +474,7 @@ function basin(zone: ZoneDef, batch: Batch): void {
   }
 }
 
-function rawGround(content: Content, zone: ZoneDef): RawGround {
+function* rawGroundWork(content: Content, zone: ZoneDef): Work<RawGround> {
   const solid: Map<string, Batch> = new Map<string, Batch>();
   const fringe: Map<string, Batch> = new Map<string, Batch>();
   const overlay: Map<string, Batch> = new Map<string, Batch>();
@@ -476,7 +497,7 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
         const def: SurfaceDef | undefined = content.surfaces.get(id);
         return def !== undefined && !metalSurface(def);
       });
-    buildTerrainGround(
+    yield* terrainGroundWork(
       zone,
       {
         batchFor: (surface: string, layer: GroundLayer): Batch => batchFor(layers[layer], surface),
@@ -501,6 +522,7 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
   const fallback: FloorCell[] = [];
   const stack: FloorStack | null = tileFloorStack(content, zone, GROUND.outsideShade);
   for (const cell of floorCells(zone)) {
+    yield;
     const own: SurfaceDef | null = spills.at(cell.column, cell.row);
     if (own === null) continue;
     const drift: ZoneDrift | null = driftAt(zone, cell.column, cell.row);
@@ -552,91 +574,16 @@ function rawGround(content: Content, zone: ZoneDef): RawGround {
     };
     const shelf: Batch = batchFor(open ? bed : overlay, outside.surface);
     const cells: OutsideCell[] = outsideCells(zone, outside.reach);
-    for (const cell of cells) cover(shading, shelf, cell.column, cell.row, floorY + GROUND.outsideLift, GROUND.outsideShade, alphaAt);
+    for (const cell of cells) {
+      yield;
+      cover(shading, shelf, cell.column, cell.row, floorY + GROUND.outsideLift, GROUND.outsideShade, alphaAt);
+    }
     for (const cell of open && stack === null ? floorCells(zone) : fallback) {
       if (driftAt(zone, cell.column, cell.row) === null && nearOpenGround(grid, cell.column, cell.row)) cover(shading, batchFor(overlay, outside.surface), cell.column, cell.row, floorY + GROUND.overlayLift, GROUND.outsideShade, shareAt, growAt(zone, cell.column, cell.row));
     }
   }
   if (zone.terrain !== null) buildCliffs(zone, batchFor(solid, zone.terrain.cliff));
   return { solid, fringe, overlay, bed, drifting, floor: stack };
-}
-
-function compareFringes(content: Content, a: string, b: string): number {
-  const difference: number = (content.surfaces.get(a)?.spill ?? 0) - (content.surfaces.get(b)?.spill ?? 0);
-  return difference !== 0 ? difference : a < b ? -1 : a > b ? 1 : 0;
-}
-
-function floorLayout(content: Content, zone: ZoneDef, floor: ShapedFloor): FloorLayout | null {
-  const layers: FloorLayerLook[] = [];
-  for (const id of floor.surfaces) {
-    const def: SurfaceDef | undefined = content.surfaces.get(id);
-    if (def === undefined) return null;
-    layers.push({ tint: def.tint, shade: floor.blends.includes(id) ? floor.blendShade : 1, roughness: floorRoughness(def, zone.weather.wet), normalScale: def.normalScale, scale: 1 / def.metres, glow: def.glow });
-  }
-  const layerOf = (id: string): number => surfaceLayer(floor, id) ?? 0;
-  const fringeOrder: number[] = floor.fringeOrder.toSorted((a: number, b: number): number => compareFringes(content, floor.fringes[a] ?? '', floor.fringes[b] ?? ''));
-  return { layers, fringes: floor.fringes.map(layerOf), blends: floor.blends.map(layerOf), fringeOrder, blendOrder: floor.blendOrder, wet: zone.weather.wet, tiled: zone.terrain === null };
-}
-
-function floorGeometry(floor: ShapedFloor): BufferGeometry {
-  const geometry: BufferGeometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(floor.positions, 3));
-  geometry.setAttribute('normal', new Float32BufferAttribute(floor.normals, 3));
-  geometry.setAttribute('uv', new Float32BufferAttribute(floor.uvs, 2));
-  geometry.setAttribute('floorShade', new Float32BufferAttribute(floor.shades, 1));
-  geometry.setAttribute('floorSolid', new Float32BufferAttribute(floor.solid, 1));
-  geometry.setAttribute('floorFringeLow', new Float32BufferAttribute(floor.fringeLow, 4));
-  geometry.setAttribute('floorFringeHigh', new Float32BufferAttribute(floor.fringeHigh, 4));
-  geometry.setAttribute('floorBlendLow', new Float32BufferAttribute(floor.blendLow, 4));
-  geometry.setAttribute('floorBlendHigh', new Float32BufferAttribute(floor.blendHigh, 4));
-  let widest: number = 0;
-  for (const index of floor.indices) widest = Math.max(widest, index);
-  geometry.setIndex(widest >= GROUND_INDEX.narrowLimit ? new Uint32BufferAttribute(floor.indices, 1) : new Uint16BufferAttribute(floor.indices, 1));
-  return geometry;
-}
-
-interface LayeredFloor {
-  readonly mesh: Mesh;
-  prepare(renderer: WebGLRenderer): Promise<void>;
-  dispose(): void;
-}
-
-function layeredFloor(content: Content, zone: ZoneDef, floor: ShapedFloor): LayeredFloor | null {
-  const layout: FloorLayout | null = floorLayout(content, zone, floor);
-  if (layout === null) return null;
-  const look: FloorMaterial = createFloorMaterial(layout);
-  const mesh: Mesh = new Mesh(floorGeometry(floor), look.material);
-  mesh.receiveShadow = true;
-  mesh.renderOrder = GROUND_ORDER.solid;
-  mesh.visible = false;
-  const state: { arrays: FloorArrays | null; gone: boolean } = { arrays: null, gone: false };
-  const settled = (): boolean => state.arrays !== null || state.gone;
-  return {
-    mesh,
-    async prepare(renderer: WebGLRenderer): Promise<void> {
-      if (settled()) return;
-      const defs: SurfaceDef[] = floor.surfaces.flatMap((id: string): SurfaceDef[] => {
-        const def: SurfaceDef | undefined = content.surfaces.get(id);
-        return def === undefined ? [] : [def];
-      });
-      const sources: FloorSource[] = await floorSources(defs);
-      if (settled()) return;
-      try {
-        const baked: FloorArrays = bakeFloorArrays(renderer, sources, floorArraySizeNow());
-        state.arrays = baked;
-        look.useArrays(baked.colour, baked.detail);
-        mesh.visible = true;
-      } catch (error: unknown) {
-        warnInConsole(`The floor of ${zone.id} could not be drawn into its texture arrays: ${error instanceof Error ? error.message : String(error)}`);
-      }
-    },
-    dispose(): void {
-      state.gone = true;
-      mesh.geometry.dispose();
-      look.material.dispose();
-      state.arrays?.dispose();
-    },
-  };
 }
 
 export function buildGround(content: Content, zone: ZoneDef): Ground {
@@ -666,7 +613,10 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
     if (mesh !== null) meshes.push(mesh);
   }
   const drifts: DriftGround[] = [...drifting].map(([drift, batches]: [ZoneDrift, ReadonlyMap<string, ShapedBatch>]): DriftGround => driftGround(content, drift, batches, zoneWet));
-  if (layered !== null) meshes.push(layered.mesh);
+  if (layered !== null) {
+    layered.mesh.renderOrder = GROUND_ORDER.solid;
+    meshes.push(layered.mesh);
+  }
   return {
     meshes: [...meshes, ...drifts.flatMap((entry: DriftGround): readonly Mesh[] => entry.meshes)],
     drifts,
