@@ -37,6 +37,7 @@ export interface MomentReward {
   readonly items: number;
   readonly itemChance: number;
   readonly rarity: string | null;
+  readonly raisesTo?: number;
 }
 
 export interface MomentChest {
@@ -119,6 +120,7 @@ export interface StrikeNear extends StrikeInterval {
 export interface WeightedMoment {
   readonly moment: string;
   readonly weight: number;
+  readonly when?: readonly Condition[];
 }
 
 export interface MomentField {

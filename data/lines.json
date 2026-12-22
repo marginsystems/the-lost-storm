@@ -94,6 +94,7 @@
   {"id": "warden_appraiser_good_rare", "speaker": "warden_appraiser", "text": "I don't see many like this."},
   {"id": "warden_appraiser_good_hold", "speaker": "warden_appraiser", "text": "Hold on to this one."},
   {"id": "warden_guide_lesson", "speaker": "warden_guide", "text": "You carry the storm and swing it like a stick. Don't swing it. Throw it. It goes where you look."},
+  {"id": "warden_guide_hall", "speaker": "warden_guide", "text": "Fight where the lightning strikes. The Last Gate opens only to the strong."},
   {"id": "warden_guide_fell", "speaker": "warden_guide", "text": "You fell out of your line. So did I."},
   {"id": "warden_guide_counted", "speaker": "warden_guide", "text": "Between two moments there should be nothing. Now there is you. They will come for you."},
   {"id": "warden_guide_born", "speaker": "warden_guide", "text": "You think you were born. You think yesterday happened. You only remember it."},

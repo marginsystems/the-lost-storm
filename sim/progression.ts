@@ -19,6 +19,13 @@ export function xpToNextLevel(curve: XpCurve, level: number): number {
   return Math.round(curve.base * Math.pow(curve.growth, after.from - 1) * Math.pow(after.growth, further.from - after.from) * Math.pow(further.growth, level - further.from));
 }
 
+export function xpToReach(curve: XpCurve, level: number, xp: number, target: number): number {
+  const goal: number = Math.min(target, curve.maxLevel);
+  let needed: number = -xp;
+  for (let step: number = level; step < goal; step += 1) needed += xpToNextLevel(curve, step);
+  return level >= goal ? 0 : Math.max(0, needed);
+}
+
 export function gapBand(gap: XpGap, heroLevel: number): number {
   return gap.band + Math.floor(heroLevel / gap.widenEvery);
 }

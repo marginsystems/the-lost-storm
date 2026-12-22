@@ -8,7 +8,7 @@ import { POLICIES } from './simulate-policies.ts';
 const OVER = {
   hero: 25,
   zone: 20,
-  minutes: 1,
+  minutes: 3,
   seed: 1,
 } as const;
 

@@ -155,6 +155,7 @@ export function roadProblems(content: Content, flags: ReadonlySet<string>): stri
     for (const objective of quest.objectives) {
       const at: string = `quest ${quest.id} objective ${objective.id}`;
       problems.push(...conditionProblems(content, flags, at, objective.when));
+      if (objective.meanwhile !== undefined && !content.zones.has(objective.meanwhile)) problems.push(`${at} waits in unknown zone ${objective.meanwhile}`);
       for (const path of objectivePaths(objective)) {
         const where: string = path === objective ? at : `${at} path ${path.id}`;
         if (path !== objective) problems.push(...conditionProblems(content, flags, where, path.when));

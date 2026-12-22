@@ -22,6 +22,7 @@ import type {
   NpcRoutine,
   NpcStop,
   ObjectiveDef,
+  ObjectiveBase,
   ObjectiveGift,
   PathObjective,
   PackMember,
@@ -557,6 +558,12 @@ function restraintMark(value: unknown, where: string): RestraintMark {
   return { when };
 }
 
+function meanwhile(source: Fields, where: string): Pick<ObjectiveBase, 'meanwhile'> {
+  if (source['meanwhile'] === undefined) return {};
+  if (nullableText(source, 'waiting', where) === null) throw new ContentError(`${where}.meanwhile`, 'a place to go meanwhile needs a waiting line');
+  return { meanwhile: text(source, 'meanwhile', where) };
+}
+
 function pathObjective(value: unknown, where: string): PathObjective {
   const source: Fields = fields(value, where);
   const type: PathObjective['type'] = choice(source, 'type', ['talk', 'reach', 'defeat', 'moment'] as const, where);
@@ -566,10 +573,11 @@ function pathObjective(value: unknown, where: string): PathObjective {
   const when: Condition[] = conditions(source, 'when', where);
   const sets: Record<string, string> = storyFlags(source['sets'], `${where}.sets`);
   const gift: ObjectiveGift | null = objectiveGift(source['gift'], `${where}.gift`);
-  if (type === 'talk') return { type, id, text: shown, waiting, when, sets, gift, npc: text(source, 'npc', where), talk: nullableText(source, 'talk', where) };
-  if (type === 'defeat') return { type, id, text: shown, waiting, when, sets, gift, monster: text(source, 'monster', where) };
-  if (type === 'moment') return { type, id, text: shown, waiting, when, sets, gift };
-  return { type, id, text: shown, waiting, when, sets, gift, zone: text(source, 'zone', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), radius: positive(source, 'radius', where) };
+  const base: ObjectiveBase = { id, text: shown, waiting, ...meanwhile(source, where), when, sets, gift };
+  if (type === 'talk') return { type, ...base, npc: text(source, 'npc', where), talk: nullableText(source, 'talk', where) };
+  if (type === 'defeat') return { type, ...base, monster: text(source, 'monster', where) };
+  if (type === 'moment') return { type, ...base };
+  return { type, ...base, zone: text(source, 'zone', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), radius: positive(source, 'radius', where) };
 }
 
 function objective(value: unknown, where: string): ObjectiveDef {
@@ -577,7 +585,7 @@ function objective(value: unknown, where: string): ObjectiveDef {
   if (source['type'] !== 'either') return pathObjective(value, where);
   const paths: PathObjective[] = [...byId(each(source['paths'], `${where}.paths`, pathObjective), `${where}.paths`).values()];
   if (paths.length < 2) throw new ContentError(`${where}.paths`, 'an either objective needs at least two paths');
-  return { type: 'either', id: text(source, 'id', where), text: text(source, 'text', where), waiting: nullableText(source, 'waiting', where) ?? '', when: conditions(source, 'when', where), sets: storyFlags(source['sets'], `${where}.sets`), gift: objectiveGift(source['gift'], `${where}.gift`), paths };
+  return { type: 'either', id: text(source, 'id', where), text: text(source, 'text', where), waiting: nullableText(source, 'waiting', where) ?? '', ...meanwhile(source, where), when: conditions(source, 'when', where), sets: storyFlags(source['sets'], `${where}.sets`), gift: objectiveGift(source['gift'], `${where}.gift`), paths };
 }
 
 export function quest(value: unknown, where: string): QuestDef {

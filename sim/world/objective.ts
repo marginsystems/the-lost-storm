@@ -1,3 +1,4 @@
+import type { Condition } from '../content/condition-types.ts';
 import type { StrikeArea } from '../content/moment-types.ts';
 import type { ObjectiveDef, PathObjective, QuestDef, ZoneDef, ZoneExit, ZoneNpc, ZonePack, ZoneWaypoint } from '../content/types.ts';
 import { objectivePaths } from '../content/road.ts';
@@ -66,7 +67,19 @@ function openPaths(world: World, objective: ObjectiveDef): readonly PathObjectiv
   return objectivePaths(objective).filter((path: PathObjective): boolean => allHold(world, path.when));
 }
 
+function meanwhileZone(world: World, objective: ObjectiveDef): string | null {
+  return objective.meanwhile !== undefined && openPaths(world, objective).length === 0 ? objective.meanwhile : null;
+}
+
+export function awaitedLevel(world: World, objective: ObjectiveDef): number | null {
+  if (meanwhileZone(world, objective) === null) return null;
+  const gate: Condition | undefined = objective.when.find((entry: Condition): boolean => entry.type === 'level' && !entry.not && entry.atLeast > world.player.level);
+  return gate?.type === 'level' ? gate.atLeast : null;
+}
+
 function destinations(world: World, objective: ObjectiveDef): readonly string[] {
+  const meanwhile: string | null = meanwhileZone(world, objective);
+  if (meanwhile !== null) return [meanwhile];
   return openPaths(world, objective).flatMap((path: PathObjective): readonly string[] => pathDestinations(world, path));
 }
 
@@ -159,7 +172,14 @@ function pathTarget(world: World, objective: PathObjective): LocalTarget | null 
   return target;
 }
 
+function meanwhileTarget(world: World, objective: PathObjective): LocalTarget | null {
+  const fight: MomentState | null = nearestFight(world);
+  return fight === null ? null : { kind: 'spot', pos: fight.pos, radius: fight.def.radius, name: world.zone.name, objective };
+}
+
 function localTarget(world: World, objective: ObjectiveDef): LocalTarget | null {
+  const only: PathObjective | undefined = objectivePaths(objective)[0];
+  if (only !== undefined && meanwhileZone(world, objective) === world.zone.id) return meanwhileTarget(world, only);
   for (const path of openPaths(world, objective)) {
     const target: LocalTarget | null = pathTarget(world, path);
     if (target !== null) return target;

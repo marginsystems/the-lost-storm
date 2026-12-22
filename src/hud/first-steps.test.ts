@@ -40,7 +40,7 @@ void test('the Hall fight earns a point and the optional XP line counts down unt
   stepWorld(world, [], DT);
   const goal: ObjectiveDef = must(content.quests.get('to_the_waystation')?.objectives[0], 'shelter');
   assert.equal(levelGoal(world, goal), '');
-  const moment: MomentState = must(forceStrike(world, { x: 20, z: 30 }, null), 'strike');
+  const moment: MomentState = must(forceStrike(world, { x: 20, z: 30 }, 'campfire'), 'strike');
   for (let step: number = 0; step < 300 && moment.phase === 'mark'; step += 1) stepWorld(world, [], DT);
   standAt(world, moment.pos);
   stepWorld(world, [], DT);

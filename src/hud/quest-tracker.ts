@@ -4,7 +4,7 @@ import { activeQuests, currentObjective } from '../../sim/world/quests.ts';
 import type { TargetSource } from '../../sim/world/objective.ts';
 import { LIVE_TARGETS, nextAction, writtenLine } from '../../sim/world/objective.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
-import { firstSteps, levelGoal } from './first-steps.ts';
+import { climbGoal, firstSteps, levelGoal } from './first-steps.ts';
 import { el, label, retrigger, setText } from './dom.ts';
 import { repeatedSteps } from './shared-steps.ts';
 
@@ -91,7 +91,9 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
         const block: QuestBlock = blocks.get(quest.id) ?? add(world, quest);
         const objective: ObjectiveDef | null = objectives[index] ?? null;
         if (objective !== null && (objective.id !== block.shown || texts[index] !== block.text)) swap(world, quest, block);
-        const progress: string = levelGoal(world, objective);
+        const level: string = levelGoal(world, objective);
+        const line: string = level === '' ? climbGoal(world, objective) : level;
+        const progress: string = line === texts[index] ? '' : line;
         setText(block.progress, progress, true);
         block.progress.classList.toggle('visible', progress !== '');
         block.goal.classList.toggle('shared', repeated[index] === true);

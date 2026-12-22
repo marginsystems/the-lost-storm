@@ -197,6 +197,9 @@
   ],
   "waypoint": {"x": 14, "z": 30, "radius": 1.8},
   "markerSurfaces": {"stone": "hall_stone"},
+  "voices": [
+    {"id": "hall_storm_calls", "x": 72, "z": 30, "radius": 8, "lines": ["warden_guide_hall"], "when": [{"type": "flag", "flag": "fire_lesson", "is": "given"}, {"type": "level", "atLeast": 8, "not": true}]}
+  ],
   "npcs": [],
   "scenes": [
     {
@@ -260,7 +263,7 @@
     "near": {"min": 7, "max": 9, "bearing": {"x": -0.26, "z": -0.97, "spreadDegrees": 60}},
     "start": 0,
     "max": 2,
-    "table": [{"moment": "campfire", "weight": 3}, {"moment": "charge", "weight": 3}, {"moment": "market_street", "weight": 3}, {"moment": "children_at_play", "weight": 1}, {"moment": "funeral", "weight": 1}],
+    "table": [{"moment": "campfire", "weight": 3}, {"moment": "charge", "weight": 3}, {"moment": "market_street", "weight": 3}, {"moment": "children_at_play", "weight": 1}, {"moment": "funeral", "weight": 1}, {"moment": "shipwreck_deck", "weight": 2, "when": [{"type": "level", "atLeast": 3}]}, {"moment": "duel", "weight": 2, "when": [{"type": "level", "atLeast": 5}]}],
     "first": [{"moment": "first_fire", "weight": 1}],
     "sure": [{"type": "flag", "flag": "first_moment", "is": "cleared", "not": true}]
   }

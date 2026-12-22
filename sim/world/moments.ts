@@ -5,6 +5,7 @@ import type { Vec2 } from '../math.ts';
 import { DEGREES_TO_RADIANS, distance } from '../math.ts';
 import { blockerGap, isWalkable, lineWalkable, propBlockers, routedGrid } from '../nav/grid.ts';
 import { findPath, reachFrom } from '../nav/path.ts';
+import { xpToReach } from '../progression.ts';
 import { pickWeighted } from '../rng.ts';
 import { allHold } from './conditions.ts';
 import { bountyReduction, grantXp, killReduction, killXp } from './character.ts';
@@ -153,12 +154,13 @@ function canTurn(def: MomentDef): boolean {
 }
 
 function pickDef(world: World, field: MomentField): MomentDef | null {
-  const fights: WeightedMoment[] = field.table.filter((entry: WeightedMoment): boolean => {
+  const table: WeightedMoment[] = field.table.filter((entry: WeightedMoment): boolean => allHold(world, entry.when ?? []));
+  const fights: WeightedMoment[] = table.filter((entry: WeightedMoment): boolean => {
     const def: MomentDef | undefined = world.content.moments.defs.get(entry.moment);
     return def !== undefined && canTurn(def);
   });
   const sure: boolean = sureHolds(world, field);
-  const entry: WeightedMoment | null = pickWeighted(world.rng, sure && field.first.length > 0 ? field.first : sure && fights.length > 0 ? fights : field.table);
+  const entry: WeightedMoment | null = pickWeighted(world.rng, sure && field.first.length > 0 ? field.first : sure && fights.length > 0 ? fights : table);
   return entry === null ? null : (world.content.moments.defs.get(entry.moment) ?? null);
 }
 
@@ -302,7 +304,8 @@ function end(world: World, moment: MomentState, outcome: MomentOutcome): void {
   if (outcome === 'played' && moment.combat && moment.chest === 'none') reward(world, moment, world.content.moments.playedShare, false);
   if (outcome === 'resolved') {
     reward(world, moment, 1, true);
-    if (moment.bounty > 0) grantXp(world, moment.bounty, bountyReduction(moment.bounty, moment.full, moment.reduced));
+    const earned: number = Math.max(moment.bounty, xpToReach(world.content.player.xp, world.player.level, world.player.xp, moment.def.reward.raisesTo ?? 0));
+    if (earned > 0) grantXp(world, earned, bountyReduction(earned, moment.full, moment.reduced));
     setFlags(world, world.content.moments.cleared);
   }
   if (outcome === 'left' && sureHolds(world, fieldOf(world))) world.strikeTimer = world.content.moments.comeback;

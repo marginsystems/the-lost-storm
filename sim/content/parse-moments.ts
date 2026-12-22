@@ -50,7 +50,8 @@ function reward(value: unknown, where: string): MomentReward {
   const goldMin: number = nonNegative(source, 'goldMin', where);
   const goldMax: number = nonNegative(source, 'goldMax', where);
   if (goldMax < goldMin) throw new ContentError(`${where}.goldMax`, 'goldMax is below goldMin');
-  return { goldMin, goldMax, items: whole(source, 'items', 0, where), itemChance: chance(source, 'itemChance', where), rarity: nullableText(source, 'rarity', where) };
+  const pay: MomentReward = { goldMin, goldMax, items: whole(source, 'items', 0, where), itemChance: chance(source, 'itemChance', where), rarity: nullableText(source, 'rarity', where) };
+  return source['raisesTo'] === undefined ? pay : { ...pay, raisesTo: whole(source, 'raisesTo', 2, where) };
 }
 
 function chest(value: unknown, radius: number, where: string): MomentChest | null {
@@ -149,7 +150,8 @@ function near(value: unknown, where: string): StrikeNear {
 
 function weighted(value: unknown, where: string): WeightedMoment {
   const source: Fields = fields(value, where);
-  return { moment: text(source, 'moment', where), weight: positive(source, 'weight', where) };
+  const entry: WeightedMoment = { moment: text(source, 'moment', where), weight: positive(source, 'weight', where) };
+  return source['when'] === undefined ? entry : { ...entry, when: conditions(source, 'when', where) };
 }
 
 export function momentField(value: unknown, where: string): MomentField | null {

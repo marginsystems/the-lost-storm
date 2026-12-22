@@ -1,6 +1,7 @@
 import type { ObjectiveDef } from '../../sim/content/types.ts';
 import { xpToNextLevel } from '../../sim/progression.ts';
 import { t } from '../../sim/text/translate.ts';
+import { awaitedLevel } from '../../sim/world/objective.ts';
 import type { GroundItem, World } from '../../sim/world/types.ts';
 
 export function firstSteps(world: World, objective: ObjectiveDef): string | null {
@@ -17,4 +18,12 @@ export function levelGoal(world: World, objective: ObjectiveDef | null): string 
   if (objective?.type !== 'reach' || world.zone.moments?.combat !== true || !player.alive || player.level !== 1 || player.xp <= 0) return '';
   const remaining: number = Math.ceil(xpToNextLevel(world.content.player.xp, player.level) - player.xp);
   return remaining > 0 ? t('Fight nearby packs · {xp} XP to level 2', { xp: remaining }) : '';
+}
+
+export function climbGoal(world: World, objective: ObjectiveDef | null): string {
+  if (objective === null || awaitedLevel(world, objective) === null) return '';
+  if (objective.meanwhile !== world.zone.id) return objective.waiting;
+  const player = world.player;
+  const remaining: number = Math.ceil(xpToNextLevel(world.content.player.xp, player.level) - player.xp);
+  return t('Fight where the lightning strikes · {xp} XP to level {level}', { xp: remaining, level: player.level + 1 });
 }

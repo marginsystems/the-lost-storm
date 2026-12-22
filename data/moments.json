@@ -264,7 +264,8 @@
         "goldMax": 16,
         "items": 1,
         "itemChance": 0.5,
-        "rarity": null
+        "rarity": null,
+        "raisesTo": 2
       },
       "chest": null
     },

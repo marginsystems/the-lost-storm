@@ -17,6 +17,7 @@ export const SHALLOWS = {
   ...hall,
   id: 'shallows',
   name: 'The Shallows',
+  voices: [],
   kind: 'wild',
   level: 1,
   ranks: false,
