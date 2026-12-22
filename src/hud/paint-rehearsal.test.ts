@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FrameTicks, PaintRehearsal } from './paint-rehearsal.ts';
-import { PAINT_REHEARSAL, createPaintRehearsal, glowSizes } from './paint-rehearsal.ts';
+import { PAINT_REHEARSAL, REHEARSAL_FRAMES, createPaintRehearsal, glowSizes } from './paint-rehearsal.ts';
 
 interface Watched {
   readonly rehearsal: PaintRehearsal;
@@ -12,6 +12,7 @@ function watched(): Watched {
   const acts: string[] = [];
   const rehearsal: PaintRehearsal = createPaintRehearsal({
     raise: (): void => void acts.push('raise'),
+    stir: (): void => undefined,
     strike: (): void => void acts.push('strike'),
   });
   return { rehearsal, acts };
@@ -19,7 +20,7 @@ function watched(): Watched {
 
 void test('the samples stand for a few frames and are then taken away', (): void => {
   const { rehearsal, acts } = watched();
-  for (let frame: number = 0; frame < PAINT_REHEARSAL.frames; frame += 1) rehearsal.step();
+  for (let frame: number = 0; frame < REHEARSAL_FRAMES; frame += 1) rehearsal.step();
   assert.deepEqual(acts, ['raise']);
   rehearsal.step();
   assert.deepEqual(acts, ['raise', 'strike']);
@@ -27,7 +28,7 @@ void test('the samples stand for a few frames and are then taken away', (): void
 
 void test('the samples are drawn once, however many places follow', (): void => {
   const { rehearsal, acts } = watched();
-  for (let frame: number = 0; frame < PAINT_REHEARSAL.frames * 5; frame += 1) rehearsal.step();
+  for (let frame: number = 0; frame < REHEARSAL_FRAMES * 5; frame += 1) rehearsal.step();
   assert.deepEqual(acts, ['raise', 'strike']);
 });
 
@@ -69,13 +70,13 @@ function clock(lengths: readonly number[], usual: number): Clock {
 
 void test('a cover that waits for the samples lifts once the frames are smooth again', async (): Promise<void> => {
   const { rehearsal, acts } = watched();
-  const { frames, calm } = PAINT_REHEARSAL;
-  const slow: number[] = [16, 16, 16, 16, 16, 240, 16, 180];
+  const { calm } = PAINT_REHEARSAL;
+  const slow: number[] = [...Array.from({ length: REHEARSAL_FRAMES }, (): number => 16), 16, 240, 16, 180];
   const ticks: Clock = clock(slow, 16);
   await rehearsal.run(ticks);
   assert.deepEqual(acts, ['raise', 'strike']);
   assert.equal(ticks.frames.length, slow.length + calm.frames);
-  assert.ok(ticks.frames.length > frames);
+  assert.ok(ticks.frames.length > REHEARSAL_FRAMES);
 });
 
 void test('a cover never waits for smooth frames longer than its limit', async (): Promise<void> => {
@@ -83,7 +84,7 @@ void test('a cover never waits for smooth frames longer than its limit', async (
   const ticks: Clock = clock([], 100);
   await rehearsal.run(ticks);
   assert.deepEqual(acts, ['raise', 'strike']);
-  assert.ok(ticks.now() <= PAINT_REHEARSAL.calm.mostMs + (PAINT_REHEARSAL.frames + 1) * 100);
+  assert.ok(ticks.now() <= PAINT_REHEARSAL.calm.mostMs + (REHEARSAL_FRAMES + 1) * 100);
 });
 
 void test('a frame drawn under the waiting cover does not take the samples away', async (): Promise<void> => {
@@ -99,7 +100,7 @@ void test('a frame drawn under the waiting cover does not take the samples away'
       return inner.next();
     },
   });
-  assert.deepEqual(seen.slice(0, PAINT_REHEARSAL.frames), Array.from({ length: PAINT_REHEARSAL.frames }, (): string[] => ['raise']));
+  assert.deepEqual(seen.slice(0, REHEARSAL_FRAMES), Array.from({ length: REHEARSAL_FRAMES }, (): string[] => ['raise']));
   await rehearsal.run(inner);
   rehearsal.step();
   assert.deepEqual(acts, ['raise', 'strike']);

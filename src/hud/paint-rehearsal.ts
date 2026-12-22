@@ -3,14 +3,19 @@ import { el, label } from './dom.ts';
 import { HUD_GATE } from './hud-gate.ts';
 
 export const PAINT_REHEARSAL = {
-  frames: 4,
+  settle: 5,
+  hold: 2,
+  turns: 4,
   calm: { frames: 4, frameMs: 40, mostMs: 3000 },
   meter: { '--tw-show': '1', '--tw-fuse': '0.6', '--tw-over': '0.5', '--tw-heat': '0.5' },
   life: 'scaleX(0.6)',
   word: 'Storm 128',
-  bars: { width: 220, height: 80, left: 60, top: 40 },
+  heading: 'WARDEN MW',
+  bars: { width: 220, height: 160, places: [{ left: 60, top: 40, strength: 1 }, { left: 60.3, top: 70.3, strength: 1 }, { left: 60.3, top: 100.3, strength: 0.5 }] },
   glow: { steps: 16, least: 0.05, growth: 1.45, spread: 6, shifts: ['0px', '0.2px', '0.4px'] },
   bolt: '20,10 60,50 50,70 90,120',
+  sweep: '200deg',
+  scaled: { from: 40, to: 96 },
 } as const;
 
 interface FightState {
@@ -19,7 +24,7 @@ interface FightState {
 }
 
 const FIGHT_STATES: readonly FightState[] = [
-  { selector: '.slot:not(.empty)', classes: ['press', 'cooling'] },
+  { selector: '.slot', classes: ['press', 'cooling'] },
   { selector: '.hud-globe', classes: ['hit', 'mending', 'low', 'restoring'] },
   { selector: '.flask-vessel', classes: ['fv-upgrade'] },
 ];
@@ -27,6 +32,8 @@ const FIGHT_STATES: readonly FightState[] = [
 type SampleManner = 'moving' | 'still';
 
 const SAMPLE_MANNERS: readonly SampleManner[] = ['moving', 'still'];
+
+export const REHEARSAL_FRAMES: number = PAINT_REHEARSAL.settle + (PAINT_REHEARSAL.turns + 1) * PAINT_REHEARSAL.hold - 1;
 
 export interface FrameTicks {
   next(): Promise<void>;
@@ -41,6 +48,7 @@ export interface PaintRehearsal {
 
 export interface PaintStage {
   raise(): void;
+  stir(turn: number): void;
   strike(): void;
 }
 
@@ -60,11 +68,15 @@ export function createPaintRehearsal(stage: PaintStage): PaintRehearsal {
     done = true;
     stage.strike();
   };
+  const stirAt = (since: number): void => {
+    if (since > 0 && since % PAINT_REHEARSAL.hold === 0) stage.stir(since / PAINT_REHEARSAL.hold);
+  };
   const step = (): void => {
     if (done) return;
     if (shown === 0) stage.raise();
     shown += 1;
-    if (shown > PAINT_REHEARSAL.frames) strike();
+    if (shown > REHEARSAL_FRAMES) strike();
+    else stirAt(shown - PAINT_REHEARSAL.settle);
   };
   const play = async (ticks: FrameTicks): Promise<void> => {
     step();
@@ -114,6 +126,15 @@ function layBoss(stage: HTMLElement): void {
   el('div', 'stagger-charge', el('div', 'stagger-rail', meter)).style.transform = PAINT_REHEARSAL.life;
 }
 
+function layDescent(stage: HTMLElement): void {
+  for (const state of ['', ' warden']) {
+    const status: HTMLDivElement = el('div', `hud-descent visible${state}`, stage);
+    for (const part of ['descent-head', 'descent-clock']) label(part, PAINT_REHEARSAL.word, status);
+    el('div', 'descent-fill', el('div', 'descent-track', status)).style.transform = PAINT_REHEARSAL.life;
+    label('descent-sub', PAINT_REHEARSAL.word, status);
+  }
+}
+
 function layMeter(stage: HTMLElement): void {
   const meter: HTMLDivElement = el('div', 'hud-tailwind shown', stage);
   for (const [name, value] of Object.entries(PAINT_REHEARSAL.meter)) meter.style.setProperty(name, value);
@@ -126,7 +147,9 @@ function layMeter(stage: HTMLElement): void {
 function layNotes(stage: HTMLElement): void {
   label('xp-rise-text', PAINT_REHEARSAL.word, el('div', 'xp-rise in', stage));
   const layer: HTMLDivElement = el('div', 'hud-banners', stage);
-  for (const tone of ['surge', 'level', 'zone']) label('banner-title', PAINT_REHEARSAL.word, el('div', `banner ${tone} in`, layer));
+  for (const tone of ['surge', 'level', 'zone']) {
+    for (const way of ['in', 'out']) label('banner-title', PAINT_REHEARSAL.heading, el('div', `banner ${tone} ${way}`, layer));
+  }
 }
 
 function layLoot(stage: HTMLElement): void {
@@ -138,14 +161,17 @@ function layLoot(stage: HTMLElement): void {
 }
 
 function layBars(stage: HTMLElement): void {
-  const { width, height, left, top } = PAINT_REHEARSAL.bars;
+  const { width, height, places } = PAINT_REHEARSAL.bars;
   const canvas: HTMLCanvasElement = el('canvas', 'health-canvas', stage);
   canvas.width = width * window.devicePixelRatio;
   canvas.height = height * window.devicePixelRatio;
   const pen: CanvasRenderingContext2D | null = canvas.getContext('2d');
   if (pen === null) return;
   pen.scale(window.devicePixelRatio, window.devicePixelRatio);
-  drawSampleBar(pen, PAINT_REHEARSAL.word, left, top);
+  for (const { left, top, strength } of places) {
+    pen.globalAlpha = strength;
+    drawSampleBar(pen, PAINT_REHEARSAL.word, left, top);
+  }
 }
 
 function copyOf(found: Element | null): HTMLElement | null {
@@ -171,6 +197,11 @@ function layGlows(stage: HTMLElement): void {
   }
 }
 
+function layCover(stage: HTMLElement): void {
+  const group: HTMLDivElement = el('div', 'rehearsal-fading', stage);
+  for (const fill of ['chip', 'fill']) el('div', `rehearsal-fading-${fill}`, group);
+}
+
 function layCluster(stage: HTMLElement, root: HTMLElement): void {
   const cluster: HTMLElement | null = copyOf(root.querySelector('.hud-cluster'));
   if (cluster === null) return;
@@ -184,12 +215,29 @@ function layCluster(stage: HTMLElement, root: HTMLElement): void {
     bolt.style.setProperty('--bolt-strength', '1');
     bolt.dataset['flash'] = 'first';
   }
+  for (const sweep of cluster.querySelectorAll<HTMLElement>('.slot-cd')) sweep.style.setProperty('--cd', PAINT_REHEARSAL.sweep);
   stage.append(cluster);
+}
+
+function layScaled(stage: HTMLElement): void {
+  const { from, to } = PAINT_REHEARSAL.scaled;
+  const picture: HTMLCanvasElement = el('canvas', '', null);
+  picture.width = from;
+  picture.height = from;
+  picture.getContext('2d')?.fillRect(0, 0, from / 2, from / 2);
+  const canvas: HTMLCanvasElement = el('canvas', 'rehearsal-scaled', stage);
+  canvas.width = to;
+  canvas.height = to;
+  const pen: CanvasRenderingContext2D | null = canvas.getContext('2d');
+  if (pen === null) return;
+  pen.imageSmoothingQuality = 'high';
+  pen.drawImage(picture, 0, 0, to, to);
 }
 
 function laySamples(manner: SampleManner, root: HTMLElement, tips: readonly HTMLElement[], stage: HTMLElement): void {
   const samples: HTMLElement = el('div', `rehearsal-samples ${manner}`, stage);
   layCluster(samples, root);
+  layDescent(samples);
   layTarget(samples);
   layBoss(samples);
   layMeter(samples);
@@ -200,6 +248,7 @@ function laySamples(manner: SampleManner, root: HTMLElement, tips: readonly HTML
 
 export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLElement[]): PaintStage {
   let stage: HTMLElement | null = null;
+  let cover: HTMLElement | null = null;
   return {
     raise(): void {
       const next: HTMLElement = el('div', `${root.className} paint-rehearsal`, null);
@@ -207,13 +256,24 @@ export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLEle
       next.setAttribute('aria-hidden', 'true');
       for (const manner of SAMPLE_MANNERS) laySamples(manner, root, tips(), next);
       layGlows(next);
+      el('div', 'rehearsal-wash', next);
       layBars(next);
+      layScaled(next);
       root.after(next);
+      const over: HTMLElement = el('div', 'paint-rehearsal-over', root.parentElement);
+      over.setAttribute('aria-hidden', 'true');
+      layCover(over);
       stage = next;
+      cover = over;
+    },
+    stir(turn: number): void {
+      if (stage !== null) stage.dataset['stir'] = String(turn);
     },
     strike(): void {
       stage?.remove();
+      cover?.remove();
       stage = null;
+      cover = null;
     },
   };
 }

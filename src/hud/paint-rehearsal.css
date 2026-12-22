@@ -15,6 +15,27 @@
 .rehearsal-samples {
   position: absolute;
   inset: 0;
+  will-change: transform;
+}
+
+.rehearsal-samples.moving :is(.target-fill, .target-chip, .boss-fill, .boss-chip, .descent-fill, .banner) {
+  will-change: transform, opacity;
+}
+
+.paint-rehearsal:is([data-stir='1'], [data-stir='3']) .rehearsal-samples :is(.globe-readout, .slot-key, .hud-gold, .tw-count, .xp-rise-text, .target-hit, .boss-name, .stagger-label, .descent-clock) {
+  color: #cfd8e2;
+}
+
+.paint-rehearsal:is([data-stir='1'], [data-stir='3']) .rehearsal-samples :is(.target-fill, .boss-fill, .descent-fill, .stagger-charge) {
+  transform: scaleX(0.55) !important;
+}
+
+.paint-rehearsal[data-stir='4'] .rehearsal-samples :is(.target-fill, .boss-fill) {
+  transform: scaleX(0.5) !important;
+}
+
+.paint-rehearsal:is([data-stir='2'], [data-stir='3'], [data-stir='4']) .rehearsal-samples > * {
+  translate: 0.4px 0.4px;
 }
 
 .rehearsal-samples.still *,
@@ -32,6 +53,10 @@
 
 .rehearsal-samples.still .hud-cluster {
   bottom: 220px;
+}
+
+.paint-rehearsal .banner.out {
+  opacity: 0.5;
 }
 
 .paint-rehearsal .rehearsal-glows {
@@ -63,4 +88,60 @@
 
 .paint-rehearsal .loot-label.find {
   left: 70%;
+}
+
+.paint-rehearsal-over {
+  position: absolute;
+  z-index: 67;
+  left: 0;
+  top: 0;
+  width: 96px;
+  height: 48px;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.rehearsal-fading {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 80px;
+  height: 5px;
+  overflow: hidden;
+  opacity: 0.02;
+  will-change: opacity;
+}
+
+.rehearsal-fading > * {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.rehearsal-fading-chip {
+  background: rgba(240, 214, 184, 0.62);
+  transform: scaleX(0.613);
+}
+
+.rehearsal-fading-fill {
+  background: #a8322b;
+  transform: scaleX(0.413);
+}
+
+.rehearsal-wash {
+  position: absolute;
+  left: 160px;
+  top: 660px;
+  width: 60px;
+  height: 40px;
+  will-change: transform;
+  background: radial-gradient(circle, rgba(90, 40, 30, 0.6), rgba(80, 50, 30, 0.5) 20%, rgba(70, 60, 30, 0.4) 40%, rgba(60, 70, 30, 0.3) 60%, rgba(50, 80, 30, 0.2) 80%, transparent);
+}
+
+.rehearsal-scaled {
+  position: absolute;
+  left: 40px;
+  top: 660px;
 }
