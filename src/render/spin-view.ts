@@ -19,8 +19,8 @@ export const SPIN_VIEW = {
   footRadius: 1.25,
   footWidth: 0.16,
   footWobble: 0.12,
-  footGlow: 0.15,
-  footSteady: 0.09,
+  footGlow: 0.1,
+  footSteady: 0.06,
   wakeCount: 6,
   wakeHalf: 0.85,
   wakeLife: 0.6,
@@ -35,7 +35,7 @@ export const SPIN_VIEW = {
   moteHeight: 0.5,
   liftOrder: 0.02,
   bladeOffset: 0,
-  footWhiten: 0.6,
+  footWhiten: 0.25,
   wakeMist: 0.5,
 } as const;
 

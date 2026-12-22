@@ -145,6 +145,14 @@ This repository is meant to become public, so every file in it must be redistrib
 
 Input must answer on the same frame. A hit that lands shows it: flash, knockback, a damage number, particles, and for heavy hits a short hit-stop and screen shake. A hit-stop holds only the struck body (and the hero's swing on a heavy melee hit), never the whole world; the only world-wide slow-down is a rare eased dip on a boss, a pack leader or a huge crit, with a cooldown (`src/render/time-moment.ts`). The camera kicks once per volley, not once per monster. When you add an attack, a skill or a monster, give it all of these through the skill's data (`knockback`, `stagger`, `shake`, `hitStop`, `vfx`).
 
+## Projectiles
+
+Nothing flies at one constant speed. A shot leaves the hand slow, speeds up, cruises and slows down again before it ends. Every shot moves with `flightTravel` from `sim/world/flight.ts`, in the sim and wherever `src/` replays one; `speed` in the data is the mean speed over the whole range, so a change to the curve never changes how long a full flight takes. Never move a shot by `speed * dt`.
+
+A shot looks like the thing it is. Its skill names a `body` in `vfx`: `stone`, `bone`, `needle`, `quarrel` and `thorn` are solid models in true colour with their shade baked in, `comet` and `ember` are a small hot head with a tail that grows with speed. Lightning, waves and the firebird draw their own shape. Never draw a shot as a white oval, a stretched sphere or a glowing ball: a new kind of shot is a new body in `src/render/shot-bodies.ts`. `sim/content/content.shots.test.ts` fails on a shot with no body, and `test/rules.test.ts` on one that moves at a constant speed.
+
+A hero's cast never throws loose strands of light out of its centre; `src/render/spell-trails.ts` draws those for monsters and bosses only. Wide waves are a thin front over a clear floor, never a filled disc of light.
+
 ## Effects on the ground
 
 Ground effects are drawn as light through the shared ground-light shader (`createGroundLight` in `src/render/ground-light.ts`): area markers, reach indicators, novas, telegraphs, roots, wards, click markers. Its fill, band, wave, sector and lane forms are parameters of that one shader. Never draw a ground effect as a flat ring, disc or hard-edged shape, or with a perfect outline: no `RingGeometry`, `CircleGeometry`, `TorusGeometry`, `LineLoop` or full-circle sector mesh. Every edge is feathered, the outline is broken by noise, and strength eases in and out. Radius and timing come from the sim. `test/rules.test.ts` fails on a flat shape outside its short allowlist of non-effect uses.

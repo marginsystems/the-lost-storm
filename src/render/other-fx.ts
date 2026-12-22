@@ -5,6 +5,7 @@ import { stepMinions } from '../../sim/world/minions.ts';
 import { heroOf } from '../../sim/hero.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { isSolid } from '../../sim/nav/grid.ts';
+import { flightTravel } from '../../sim/world/flight.ts';
 import { sameFloor } from '../../sim/world/floors.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
 import type { ActionState, AreaState, Offence, PlayerState, ProjectileState, World, WorldEvent } from '../../sim/world/types.ts';
@@ -236,7 +237,7 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
         projectiles.splice(index, 1);
         continue;
       }
-      let travel: number = Math.min(shot.skill.delivery.speed * dt, shot.distanceLeft);
+      let travel: number = flightTravel(shot.skill.delivery, shot.distanceLeft, dt);
       let blocked: boolean = false;
       while (travel > 0) {
         const step: number = Math.min(travel, SKILLS.projectileStep);

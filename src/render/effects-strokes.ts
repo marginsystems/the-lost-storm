@@ -11,10 +11,12 @@ export const STROKES = {
   slashHeight: 1.15,
   slashTilt: 0.22,
   slashGlow: 0.8,
-  ringGlow: 0.9,
-  ringFill: 0.18,
-  ringWidth: 0.16,
-  ringMinWidth: 0.25,
+  ringGlow: 0.62,
+  ringFill: 0.08,
+  ringWidth: 0.11,
+  ringMinWidth: 0.2,
+  ringMaxWidth: 0.34,
+  ringFillReach: 3,
   ringWobble: 0.08,
   markGlow: 0.55,
   markFill: 0.6,
@@ -41,6 +43,15 @@ function easeOut(t: number): number {
   return 1 - (1 - t) * (1 - t) * (1 - t);
 }
 
+export function ringWidth(radius: number): number {
+  return Math.min(STROKES.ringMaxWidth, Math.max(STROKES.ringMinWidth, radius * STROKES.ringWidth));
+}
+
+export function ringFill(radius: number): number {
+  const wide: number = Math.max(1, radius / STROKES.ringFillReach);
+  return STROKES.ringFill / (wide * wide);
+}
+
 export function createStrokes(add: AddTransient): Strokes {
   return {
     slash: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean): void => {
@@ -59,7 +70,7 @@ export function createStrokes(add: AddTransient): Strokes {
       );
     },
     ring: (x: number, z: number, radius: number, color: Color, duration: number): void => {
-      const wave: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: STROKES.ringFill, band: 1, width: Math.max(STROKES.ringMinWidth, radius * STROKES.ringWidth), wobble: radius * STROKES.ringWobble });
+      const wave: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: ringFill(radius), band: 1, width: ringWidth(radius), wobble: radius * STROKES.ringWobble });
       wave.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + 0.04, z), z);
       add(
         wave.mesh,

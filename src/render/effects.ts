@@ -9,6 +9,8 @@ import { findActor } from '../../sim/world/combat.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
 import type { MonsterState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import { programKeepers } from './effect-shapes.ts';
+import { shotBodyKeepers } from './shot-bodies.ts';
+import { surfWave } from './surf.ts';
 import type { HitSparks } from './effects-hits.ts';
 import { createHitSparks } from './effects-hits.ts';
 import type { CombatFeel } from './effects-feel.ts';
@@ -84,7 +86,8 @@ export const EFFECTS = {
   levelLightHeight: 1.6,
   ringTime: 0.42,
   waveTime: 0.42,
-  boltLight: 40,
+  boltLight: 14,
+  boltLightReach: 1.6,
   flashLights: 3,
   releaseSparks: 5,
   hurtShake: 0.34,
@@ -126,7 +129,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const wake: HeroWake = createHeroWake(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
+  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
   const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
@@ -155,6 +158,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const strokes: Strokes = createStrokes(add);
   const { slash, ring, mark } = strokes;
+  const surf = (x: number, z: number, radius: number, foam: Color, water: Color, duration: number): void => surfWave(add, x, z, radius, foam, water, duration);
 
   const cues: AbilityCues = createAbilityCues({ add, spray, flashLight, gather: riseLight, ring });
   const orbs: GatherOrbs = createGatherOrbs({ add, spray, gather: riseLight, flashLight });
@@ -172,7 +176,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const burst = (x: number, z: number, radius: number, skill: SkillDef): void => {
     const color: Color = colorOf(skill.vfx.color);
     if (skill.vfx.water !== null) {
-      breaker({ spray, ring }, { x, z }, radius, colorOf(skill.vfx.water.foam));
+      breaker({ spray, surf }, { x, z }, radius, colorOf(skill.vfx.water.foam), color);
       return;
     }
     const look: NovaLook = novaLook(skill.vfx.style);
@@ -252,7 +256,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         break;
       case 'projectile':
         spray(event.origin.x + event.direction.x, PROJECTILE_VIEWS.height, event.origin.z + event.direction.z, color, event.skill.vfx.lightning === null ? 10 : EFFECTS.releaseSparks, { dirX: event.direction.x, dirZ: event.direction.z, spread: 0.9, speed: { min: 3, max: 9 }, lift: { min: -1, max: 2 }, gravity: 2 });
-        if (event.team === 'player') flashLight(event.origin.x, 2, event.origin.z, color, EFFECTS.boltLight * event.skill.vfx.light);
+        if (event.team === 'player') flashLight(event.origin.x + event.direction.x * EFFECTS.boltLightReach, PROJECTILE_VIEWS.height, event.origin.z + event.direction.z * EFFECTS.boltLightReach, color, EFFECTS.boltLight * event.skill.vfx.light);
         break;
       case 'dash':
         if (event.skill.vfx.style === 'roll') dashTrails.land(event.origin, event.direction, color, foamOf(event.skill.vfx));
@@ -308,7 +312,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       feel.kick(events, world);
       for (const event of events) {
         fires.take(event);
-        if (!motion.reduced && !(event.type === 'skill_impact' && event.skill.momentum !== null)) trails.take(event, world);
+        if (!motion.reduced) trails.take(event, world);
         storm.handle(event);
         switch (event.type) {
           case 'skill_start':

@@ -79,7 +79,7 @@ void test('a whirlpool that pulls under throws one fountain of drops from its mi
 
 void test('a breaker lays one crest at its full reach and throws its drops out all round', (): void => {
   const seen: Recorded = recorder();
-  breaker(seen.kit, { x: 0, z: 0 }, 5, new Color(1, 1, 1));
+  breaker({ spray: seen.kit.spray, surf: (_x: number, _z: number, radius: number): void => void seen.rings.push(radius) }, { x: 0, z: 0 }, 5, new Color(1, 1, 1), new Color(0, 0, 1));
   assert.deepEqual(seen.rings, [5]);
   assert.equal(seen.sprays.length, WATER_LOOK.breakerDrops);
   let sumX: number = 0;

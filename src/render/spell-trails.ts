@@ -32,15 +32,16 @@ export interface SpellTrails {
 const STEPS = 12;
 const LIMIT = 144;
 const TRAILS = {
-  mobile: 44, volleys: 20, count: [3, 7, 16], dial: 24,
+  mobile: 44, volleys: 20, count: { common: 3, boss: 16 }, dial: 24,
   brief: 0.24, duration: 0.43, bossLife: 1.42, echoDelay: 0.2,
   projectile: 1.1, chain: 0.94, beam: 0.92, blink: 1.13, self: 0.65, launch: 1.45, cast: 1.2,
 } as const;
-type Rank = 0 | 1 | 2;
+type Rank = 'common' | 'boss';
 
-function rankOf(world: World, id: number): Rank {
+function rankOf(world: World, id: number): Rank | null {
   const actor = findActor(world, id);
-  return actor?.kind === 'monster' && actor.def.boss !== null ? 2 : actor?.kind === 'player' ? 1 : 0;
+  if (actor?.kind !== 'monster') return null;
+  return actor.def.boss === null ? 'common' : 'boss';
 }
 const FULL = Math.PI * 2;
 
@@ -118,10 +119,10 @@ export function createSpellTrails(scene: Scene): SpellTrails {
   mesh.material.forceSinglePass = true;
   scene.add(mesh);
 
-  const emit = (skill: SkillDef, pos: Vec2, rank: Rank, radius: number, direction?: Vec2, arc?: number): void => {
-    if (radius <= 0) return;
+  const emit = (skill: SkillDef, pos: Vec2, rank: Rank | null, radius: number, direction?: Vec2, arc?: number): void => {
+    if (radius <= 0 || rank === null) return;
     const shape: Shape = arc !== undefined ? 'cut' : direction !== undefined ? 'lance' : shapeOf(skill);
-    const slot: number = active.findIndex((v: Volley): boolean => v.rank < rank);
+    const slot: number = active.findIndex((v: Volley): boolean => v.rank === 'common' && rank === 'boss');
     if (active.length >= TRAILS.volleys && slot < 0) return;
     const volley: Volley = {
       x: pos.x, z: pos.z, y: floorUp(pos.x, 0, pos.z), shape, rank, age: 0,
@@ -129,7 +130,7 @@ export function createSpellTrails(scene: Scene): SpellTrails {
       seed: Array.from(skill.form).reduce((hash: number, c: string): number => (hash * 31 + c.charCodeAt(0)) % 997, 0),
       angle: direction === undefined ? 0 : Math.atan2(direction.z, direction.x),
       spread: (arc ?? 0) * Math.PI / 180,
-      life: (shape === 'cut' || shape === 'lance' ? TRAILS.brief : TRAILS.duration) * (rank === 2 ? TRAILS.bossLife : 1),
+      life: (shape === 'cut' || shape === 'lance' ? TRAILS.brief : TRAILS.duration) * (rank === 'boss' ? TRAILS.bossLife : 1),
     };
     active.splice(slot < 0 ? active.length : slot, 0, volley);
     if (active.length > TRAILS.volleys) active.pop();
@@ -137,7 +138,7 @@ export function createSpellTrails(scene: Scene): SpellTrails {
 
   let count = 0;
   const strand = (v: Volley, i: number, n: number): void => {
-    const boss: boolean = v.rank === 2;
+    const boss: boolean = v.rank === 'boss';
     const echo: boolean = boss && i >= n / 2;
     const phase: number = i * 2.39996 + v.seed;
     const noise: number = Math.sin(phase * 17.4);
@@ -146,7 +147,7 @@ export function createSpellTrails(scene: Scene): SpellTrails {
     if (t <= 0 || t >= 1) return;
     const head: number = 1 - (1 - t) ** 3;
     const tail: number = t * t;
-    const energy: number = (boss ? 1.15 : v.rank === 1 ? 0.86 : 0.48) * Math.min(1, t * 12) * (1 - t ** 2);
+    const energy: number = (boss ? 1.15 : 0.48) * Math.min(1, t * 12) * (1 - t ** 2);
     const scale: number = (boss ? Math.min(1.65, 0.44 + v.radius * 0.32) : 1) * (echo ? 0.56 : 1) * (1 + noise * 0.24);
     const height: number = Math.min(2.1, v.radius * 0.65) * scale;
     let px = 0, py = 0, pz = 0;
@@ -244,17 +245,18 @@ export function createSpellTrails(scene: Scene): SpellTrails {
     mesh,
     take(event: WorldEvent, world: World): void {
       if (event.type === 'projectile_spawn') {
-        shots.set(event.projectile.id, rankOf(world, event.projectile.ownerId));
+        const rank: Rank | null = rankOf(world, event.projectile.ownerId);
+        if (rank !== null) shots.set(event.projectile.id, rank);
         return;
       }
       if (event.type === 'projectile_end') {
-        const rank: Rank = shots.get(event.id) ?? 0;
+        const rank: Rank | null = shots.get(event.id) ?? null;
         shots.delete(event.id);
         if (event.hit) emit(event.skill, event.pos, rank, TRAILS.projectile);
         return;
       }
       if (event.type === 'chain') {
-        const rank: Rank = rankOf(world, event.actorId);
+        const rank: Rank | null = rankOf(world, event.actorId);
         for (const point of event.points.slice(1)) emit(event.skill, point, rank, TRAILS.chain);
       }
       if (event.type === 'damage' && !event.burn && event.skill.delivery.type === 'beam') emit(event.skill, event.pos, rankOf(world, event.sourceId), TRAILS.beam);
@@ -263,7 +265,7 @@ export function createSpellTrails(scene: Scene): SpellTrails {
       if (event.type === 'hazard' && !event.burst) return;
       if (event.type === 'area' && event.stage !== 'start') return;
       const source = event.type === 'area' ? event.area : event.type === 'hazard' ? event.hazard : event;
-      const rank: Rank = rankOf(world, 'ownerId' in source ? source.ownerId : source.actorId);
+      const rank: Rank | null = rankOf(world, 'ownerId' in source ? source.ownerId : source.actorId);
       const skill: SkillDef = source.skill;
       const d = skill.delivery;
       if (event.type === 'hazard') {
@@ -297,7 +299,7 @@ export function createSpellTrails(scene: Scene): SpellTrails {
           active.splice(i, 1);
           continue;
         }
-        const n: number = v.rank === 2 && v.shape === 'dial' ? TRAILS.dial : TRAILS.count[v.rank];
+        const n: number = v.rank === 'boss' && v.shape === 'dial' ? TRAILS.dial : TRAILS.count[v.rank];
         for (let j = 0; j < n; j++) {
           if (count >= budget) break;
           strand(v, j, n);

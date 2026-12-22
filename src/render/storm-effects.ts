@@ -46,7 +46,9 @@ export const STORM_EFFECTS = {
   poolWobble: 0.14,
   poolTint: 0.08,
   poolEdgeFill: 0.02,
-  poolEdgeGlow: 0.16,
+  poolEdgeGlow: 0.2,
+  poolEdgeWidth: 0.045,
+  poolEdgeGrain: 0.7,
   biteMotes: 10,
   areaFadeOut: 0.3,
   areaGoneBelow: 0.004,
@@ -159,7 +161,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
     const aura: boolean = auras.start(area, color);
     const look: GroundLightLook = cover !== null
       ? { fill: STORM_EFFECTS.coverFill, band: 1, width: delivery.radius * STORM_EFFECTS.coverBandWidth, wobble: delivery.radius * cover.wobble }
-      : { fill: shadow !== null ? STORM_EFFECTS.poolEdgeFill : gap ? STORM_EFFECTS.gapFill : STORM_EFFECTS.areaFill, band: 1, width: delivery.radius * STORM_EFFECTS.areaBandWidth, wobble: delivery.radius * STORM_EFFECTS.areaWobble };
+      : { fill: shadow !== null ? STORM_EFFECTS.poolEdgeFill : gap ? STORM_EFFECTS.gapFill : STORM_EFFECTS.areaFill, band: 1, width: delivery.radius * (shadow !== null ? STORM_EFFECTS.poolEdgeWidth : STORM_EFFECTS.areaBandWidth), wobble: delivery.radius * STORM_EFFECTS.areaWobble, grain: shadow !== null ? STORM_EFFECTS.poolEdgeGrain : 0 };
     const shine: number = cover !== null ? cover.glow : shadow !== null ? STORM_EFFECTS.poolEdgeGlow : gap ? STORM_EFFECTS.gapGlow : STORM_EFFECTS.areaGlow;
     const light: GroundLight | null = aura ? null : createGroundLight(color, round, look);
     if (light !== null) {

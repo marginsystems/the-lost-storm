@@ -13,6 +13,8 @@ import { damageTo, dummy, offset, run, SHAPE_CONTENT, shapeArena, shapeSkill } f
 import { resolveSkill } from '../stats.ts';
 import { generateItem } from '../items.ts';
 import { createRng } from '../rng.ts';
+import type { FlightPlan } from './flight.ts';
+import { flightPlan, flownFor } from './flight.ts';
 import { stepWorld } from './step.ts';
 import type { ActorState, AreaState, Command, MonsterState, ProjectileState, World, WorldEvent } from './types.ts';
 
@@ -412,10 +414,11 @@ void test('a queued shot that leaves partway through a long frame flies only the
   stepWorld(world, [{ type: 'skill', slot: 0, aim: offset(0, 8), targetId: null }], frame);
   for (let index: number = 0; index < 60 && (world.shots.length > 0 || world.projectiles.length < delivery.count); index += 1) stepWorld(world, [], frame);
   assert.equal(world.projectiles.length, delivery.count);
-  const flown: number[] = world.projectiles.map((projectile: ProjectileState): number => delivery.range - projectile.distanceLeft).toSorted((a: number, b: number): number => b - a);
-  for (const [rank, distanceFlown] of flown.entries()) {
-    const lead: number = must(flown[0], 'first wisp') - distanceFlown;
-    assert.ok(Math.abs(lead - rank * delivery.interval * delivery.speed) < 0.05, `wisp ${rank} trails the first by ${lead.toFixed(3)} m`);
+  const plan: FlightPlan = flightPlan(delivery.speed, delivery.range);
+  const ages: number[] = world.projectiles.map((projectile: ProjectileState): number => flownFor(plan, delivery.range - projectile.distanceLeft)).toSorted((a: number, b: number): number => b - a);
+  for (const [rank, age] of ages.entries()) {
+    const lead: number = must(ages[0], 'first wisp') - age;
+    assert.ok(Math.abs(lead - rank * delivery.interval) < 0.002, `wisp ${rank} left ${lead.toFixed(3)} s after the first`);
   }
 });
 

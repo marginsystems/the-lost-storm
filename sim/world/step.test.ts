@@ -325,7 +325,7 @@ void test('Storm Bolt spawns a projectile that travels, hits a monster in its pa
   assert.equal(ofType(events, 'projectile_spawn').length, 1);
   const from: Vec2 = must(spawnedAt, 'spawn position');
   const later: Vec2 = must(movedTo, 'later position');
-  assert.ok(Math.hypot(later.x - from.x, later.z - from.z) > 0.3);
+  assert.ok(Math.hypot(later.x - from.x, later.z - from.z) > 0.1);
   const hit = must(ofType(events, 'damage').find((entry): boolean => entry.skill.id === 'storm_bolt'), 'bolt hit');
   assert.equal(hit.targetId, thrall.id);
   assert.ok(Math.hypot(hit.pos.x - START.x, hit.pos.z - START.z) > 3);

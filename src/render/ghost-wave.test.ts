@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { flightReach } from '../../sim/world/flight.ts';
 import { loadContent } from '../../sim/content/content.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { VfxRipple, VfxWave } from '../../sim/content/vfx-types.ts';
@@ -16,9 +17,10 @@ void test('a wave front eases in over its rise and then holds', (): void => {
   assert.ok(riseIn(GHOST_WAVE.rise / 2) > 0 && riseIn(GHOST_WAVE.rise / 2) < 1);
 });
 
-void test('an after-wave waits for its delay, then travels at the wave speed and fades along the path', (): void => {
-  assert.equal(rippleReach(RIPPLE, 0.5, 10), -5);
-  assert.equal(rippleReach(RIPPLE, 1.5, 10), 5);
+void test('an after-wave waits for its delay, then travels with the wave, gathering and losing speed as it does, and fades along the path', (): void => {
+  assert.equal(rippleReach(RIPPLE, 0.5, 10, 12), -5);
+  assert.equal(rippleReach(RIPPLE, 1.5, 10, 12), flightReach(0.5, 10, 12));
+  assert.ok(Math.abs(rippleReach(RIPPLE, 1 + 1.2, 10, 12) - 12) < 1e-9);
   assert.equal(rippleLevel(RIPPLE, 0.9, 10, 12), 0);
   const near: number = rippleLevel(RIPPLE, 1 + GHOST_WAVE.rise, 10, 12);
   const far: number = rippleLevel(RIPPLE, 2, 10, 12);

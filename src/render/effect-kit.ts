@@ -40,7 +40,7 @@ export const KIT = {
   groundWobble: 0.14,
   groundFrom: 0.55,
   groundHeight: GROUND_LIGHT.height + 0.045,
-  bodyLength: 2.2,
+  bodyLength: 2.9,
   bodyStart: 0.35,
   bodyStrength: 0.9,
   bodyReshape: 1 / 30,
@@ -455,7 +455,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
     carry(id: number, x: number, y: number, z: number, dirX: number, dirZ: number, color: Color, look: VfxLightning | null, trail: number, linger: number, dt: number): void {
       let body: Body | undefined = bodies.get(id);
       if (body === undefined) {
-        body = { handle: look === null ? null : strands.hold(color, look), dice: createDice(), startX: x, startZ: z, lastX: x, lastZ: z, owed: 0, age: 0, reshape: 0, seed: random() };
+        body = { handle: look === null ? null : strands.hold(color, look, true), dice: createDice(), startX: x, startZ: z, lastX: x, lastZ: z, owed: 0, age: 0, reshape: 0, seed: random() };
         bodies.set(id, body);
       }
       body.age += dt;

@@ -4,7 +4,7 @@ import type { BufferAttribute, InterleavedBufferAttribute, Material } from 'thre
 import { BoxGeometry, Color, IcosahedronGeometry, Mesh, MeshBasicMaterial, NormalBlending, ShaderMaterial, Vector3 } from 'three';
 import type { Delivery } from '../../sim/content/types.ts';
 import { loadContent } from '../../sim/content/content.ts';
-import { disposeObject, groundArcs, lightningLine, neverCulled, pillarMesh, programKeepers, projectileMesh, rekey, scorchMesh, showKeepers, skyBolt, slashMesh, SHAPES, spotLook, telegraphFor, telegraphLook } from './effect-shapes.ts';
+import { disposeObject, groundArcs, lightningLine, neverCulled, orbHalo, orbSphere, pillarMesh, programKeepers, rekey, scorchMesh, showKeepers, skyBolt, slashMesh, SHAPES, spotLook, telegraphFor, telegraphLook } from './effect-shapes.ts';
 import type { Telegraph } from './effect-shapes.ts';
 import type { GroundLight } from './ground-light.ts';
 import { createGroundLight, GROUND_LIGHT_FRAGMENT } from './ground-light.ts';
@@ -44,6 +44,12 @@ function variantOf(mesh: Mesh): string {
   return [material.type, shader, material.side, opaque, material.vertexColors, colour?.itemSize ?? 0, mesh.geometry.hasAttribute('normal')].join('|');
 }
 
+function haloed(color: Color): Mesh<IcosahedronGeometry, MeshBasicMaterial> {
+  const core: Mesh<IcosahedronGeometry, MeshBasicMaterial> = new Mesh(orbSphere(), new MeshBasicMaterial({ color }));
+  core.add(orbHalo(color));
+  return core;
+}
+
 function partsOf(object: Mesh | Telegraph): Mesh[] {
   return object instanceof Mesh ? [object] : object.lights.map((light: GroundLight): Mesh => light.mesh);
 }
@@ -51,8 +57,6 @@ function partsOf(object: Mesh | Telegraph): Mesh[] {
 void test('every effect shape draws with a shader a keeper holds, so freeing the last one never relinks mid-fight', (): void => {
   const red: Color = new Color(1, 0, 0);
   const shapes: Mesh[] = [
-    ...partsOf(projectileMesh('orb', red)),
-    ...partsOf(projectileMesh('bolt', red)),
     ...deliveries().flatMap((delivery: Delivery): Mesh[] => partsOf(telegraphFor(delivery, red, 0))),
     skyBolt(red),
     groundArcs(red, 2),
@@ -108,8 +112,8 @@ function disposals(target: { addEventListener(type: 'dispose', listener: () => v
 void test('ending an effect frees its own geometry and materials but never the shared decal box or orb spheres the next one draws with', (): void => {
   const red: Color = new Color(1, 0, 0);
   const ring: GroundLight = createGroundLight(red, { kind: 'round', radius: 2, inner: 0, arc: Math.PI * 2 }, { fill: 0.2, band: 1, width: 0.3, wobble: 0.1 });
-  const orb = projectileMesh('orb', red);
-  const bolt = projectileMesh('bolt', red);
+  const orb = haloed(red);
+  const other = haloed(red);
   const halo: unknown = orb.children[0];
   assert.ok(halo instanceof Mesh);
   const haloGeometry: unknown = halo.geometry;
@@ -118,12 +122,12 @@ void test('ending an effect frees its own geometry and materials but never the s
   assert.ok(haloMaterial instanceof ShaderMaterial);
   const scorch = scorchMesh(red);
   const slash = slashMesh(1, 2, red);
-  assert.equal(orb.geometry, bolt.geometry, 'every shot core draws one sphere');
+  assert.equal(orb.geometry, other.geometry, 'every orb core draws one sphere');
   assert.equal(scorch.mesh.geometry, scorchMesh(red).mesh.geometry, 'every scorch draws one box');
   const shared = [ring.mesh.geometry, orb.geometry, haloGeometry, scorch.mesh.geometry].map(disposals);
   const own = disposals(slash.mesh.geometry);
   const materials = [ring.mesh.material, orb.material, haloMaterial, scorch.material, slash.material].map(disposals);
-  for (const object of [ring.mesh, orb, bolt, scorch.mesh, slash.mesh]) disposeObject(object);
+  for (const object of [ring.mesh, orb, other, scorch.mesh, slash.mesh]) disposeObject(object);
   assert.deepEqual(shared.map((seen: { count: number }): number => seen.count), [0, 0, 0, 0]);
   assert.equal(own.count, 1);
   assert.deepEqual(materials.map((seen: { count: number }): number => seen.count), [1, 1, 1, 1, 1]);
@@ -148,7 +152,7 @@ void test('the keepers are shown for the one render that warms a zone and hidden
 });
 
 void test('a keeper and every part under it is drawn wherever the camera looks, so its halo compiles with its core', (): void => {
-  const orb: Mesh = projectileMesh('orb', new Color(1, 1, 1));
+  const orb: Mesh = haloed(new Color(1, 1, 1));
   neverCulled(orb);
   let parts: number = 0;
   let culled: number = 0;
@@ -173,12 +177,12 @@ function versionsUnder(roots: readonly Mesh[]): number[] {
 }
 
 void test('showing the keepers asks every material under them for a fresh program, since an unlit material never asks by itself when the lights change', (): void => {
-  const keepers: Mesh[] = programKeepers(new Color(1, 1, 1));
+  const keepers: Mesh[] = [...programKeepers(new Color(1, 1, 1)), haloed(new Color(1, 1, 1))];
   const before: number[] = versionsUnder(keepers);
   assert.ok(before.length > keepers.length);
   showKeepers(keepers)();
   assert.deepEqual(versionsUnder(keepers), before.map((version: number): number => version + 1));
-  const orb: Mesh = projectileMesh('orb', new Color(1, 1, 1));
+  const orb: Mesh = haloed(new Color(1, 1, 1));
   const fresh: number[] = versionsUnder([orb]);
   rekey(orb);
   assert.deepEqual(versionsUnder([orb]), fresh.map((version: number): number => version + 1));

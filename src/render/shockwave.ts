@@ -12,7 +12,7 @@ export const SHOCKWAVE = {
   waveTime: 0.42,
   scorchHeight: 0.1,
   waveStrength: 1.1,
-  waveFill: 0.3,
+  waveFill: 0.1,
   waveWidth: 0.2,
   waveWobble: 0.1,
   waveGlow: 0.95,
@@ -35,7 +35,7 @@ export const SHOCKWAVE = {
   firePuffs: 10,
   fireOut: 0.38,
   fireHot: 0xffd27a,
-  fireSoot: 0xff8a30,
+  fireSoot: 0xa84a18,
 } as const;
 
 const FIRE_HOT: Color = new Color(SHOCKWAVE.fireHot);

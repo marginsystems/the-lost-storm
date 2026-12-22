@@ -36,6 +36,8 @@ export const STRANDS = {
   crackleFall: 0.05,
   order: 9,
   fadeShare: 1,
+  trailFrom: 0.06,
+  trailCurve: 1.35,
 } as const;
 
 const KNOT_VERTICES: number = 8;
@@ -145,7 +147,7 @@ export interface StrandHandle {
 
 export interface Strands {
   strike(from: StrandEnds, to: StrandEnds, color: Color, look: StrandLook, delay: number, restrike: boolean): boolean;
-  hold(color: Color, look: StrandLook): StrandHandle | null;
+  hold(color: Color, look: StrandLook, trailing?: boolean): StrandHandle | null;
   update(dt: number): void;
   clear(): void;
   readonly active: number;
@@ -178,6 +180,7 @@ interface Slot {
   restrike: boolean;
   restruck: boolean;
   held: number;
+  trailing: boolean;
   flicker: number;
   flash: number;
   form: StrandForm;
@@ -219,8 +222,12 @@ function knotAt(slot: Slot, knot: number, point: number, weight: number, along: 
   }
 }
 
+export function trailWeight(along: number): number {
+  return STRANDS.trailFrom + (1 - STRANDS.trailFrom) * Math.min(1, Math.max(0, along)) ** STRANDS.trailCurve;
+}
+
 function edgeAt(slot: Slot, vertex: number, point: number): void {
-  slot.data[vertex + LAYOUT.weight] = slot.buffers.weights[point] ?? 0;
+  slot.data[vertex + LAYOUT.weight] = (slot.buffers.weights[point] ?? 0) * (slot.trailing ? trailWeight(slot.buffers.alongs[point] ?? 0) : 1);
   slot.data[vertex + LAYOUT.heat] = slot.buffers.heats[point] ?? 0;
   slot.data[vertex + LAYOUT.along] = slot.buffers.alongs[point] ?? 0;
 }
@@ -246,7 +253,7 @@ function expand(slot: Slot): void {
       edgeAt(slot, right, point);
     }
   }
-  knotAt(slot, 0, 0, STRANDS.knotStart, 0);
+  knotAt(slot, 0, 0, slot.trailing ? 0 : STRANDS.knotStart, 0);
   knotAt(slot, 1, TRUNK_POINTS - 1, STRANDS.knotEnd, 1);
   slot.vertices.needsUpdate = true;
 }
@@ -321,6 +328,7 @@ function createSlot(indices: readonly number[]): Slot {
     restrike: false,
     restruck: false,
     held: 0,
+    trailing: false,
     flicker: 1,
     flash: 0,
     form: { forks: 0, jitter: 0 },
@@ -368,6 +376,7 @@ export function createStrands(parent: Object3D, capacity: number, random: () => 
     slot.delay = 0;
     slot.flicker = 1;
     slot.flash = 0;
+    slot.trailing = false;
   };
 
   const heldLight = (slot: Slot): number => slot.held * (slot.flicker + slot.flash);
@@ -398,11 +407,12 @@ export function createStrands(parent: Object3D, capacity: number, random: () => 
       slot.mesh.visible = true;
       return true;
     },
-    hold(color: Color, look: StrandLook): StrandHandle | null {
+    hold(color: Color, look: StrandLook, trailing: boolean = false): StrandHandle | null {
       const slot: Slot | null = claim();
       if (slot === null) return null;
       dress(slot, color, look);
       slot.mode = 'held';
+      slot.trailing = trailing;
       slot.held = 0;
       slot.strength.value = 0;
       slot.grow.value = 0;

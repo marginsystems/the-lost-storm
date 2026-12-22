@@ -4,6 +4,9 @@ export type VfxStyle = (typeof VFX_STYLES)[number];
 export const VFX_CUES = ['none', 'hand', 'ground', 'blade'] as const;
 export type VfxCue = (typeof VFX_CUES)[number];
 
+export const VFX_BODIES = ['stone', 'needle', 'bone', 'quarrel', 'thorn', 'comet', 'ember'] as const;
+export type VfxBody = (typeof VFX_BODIES)[number];
+
 export const VFX_MAX_FORKS: number = 3;
 
 export interface VfxLightning {
@@ -79,6 +82,7 @@ export interface SkillVfx {
   readonly style: VfxStyle;
   readonly color: string;
   readonly cue: VfxCue;
+  readonly body: VfxBody;
   readonly light: number;
   readonly lightning: VfxLightning | null;
   readonly impact: VfxImpact | null;

@@ -520,6 +520,44 @@ function floorSkipsIn(text: string): readonly string[] {
   return found;
 }
 
+const FLIGHT_MODULE: string = 'sim/world/flight.ts';
+
+const FLIGHT_STEP: RegExp = /\bdistanceLeft\s*-=\s*([^;]+);/g;
+
+function comesFromFlight(before: string, expression: string, seen: ReadonlySet<string>): boolean {
+  if (/\bdt\b/.test(expression.replace(/flightTravel\([^;]*/, ''))) return false;
+  if (expression.includes('flightTravel(')) return true;
+  const names: readonly string[] = [...expression.matchAll(/(?<![.\w])[a-z]\w*/g)].map((match: RegExpMatchArray): string => match[0]);
+  return names.some((name: string): boolean => {
+    if (seen.has(name)) return false;
+    const set: RegExpMatchArray | undefined = [...before.matchAll(new RegExp(`(?<![.\\w])${name}(?:\\s*:\\s*[\\w<>| ]+)?\\s*=(?![=>])([^;]+);`, 'g'))].at(-1);
+    return set?.[1] !== undefined && comesFromFlight(before.slice(0, set.index), set[1], new Set<string>([...seen, name]));
+  });
+}
+
+function steadyFlightIn(text: string): boolean {
+  if (/\bdelivery\.speed\s*\*/.test(text)) return true;
+  return [...text.matchAll(FLIGHT_STEP)].some((match: RegExpExecArray): boolean => !comesFromFlight(text.slice(0, match.index), match[1] ?? '', new Set<string>()));
+}
+
+void test('the flight guard catches a shot moved at one speed and passes one moved along its flight, shot by shot', (): void => {
+  const eased: string = 'let travel: number = flightTravel(delivery, shot.distanceLeft, dt * slow(world)); const step: number = Math.min(travel, STEP); travel -= step; shot.distanceLeft -= step;';
+  assert.ok(steadyFlightIn('const travel = delivery.speed * dt;'));
+  assert.ok(steadyFlightIn('shot.distanceLeft -= pace * dt;'));
+  assert.ok(steadyFlightIn('const step = pace * dt; shot.distanceLeft -= step;'));
+  assert.ok(!steadyFlightIn(eased));
+  assert.ok(steadyFlightIn(`${eased} other.distanceLeft -= pace * dt;`), 'one eased shot does not excuse another in the same file');
+  assert.ok(steadyFlightIn('let step = flightTravel(delivery, shot.distanceLeft, dt); step = pace * dt; shot.distanceLeft -= step;'), 'nor a step set again at one speed');
+  assert.ok(steadyFlightIn(`${eased} const travelled = delivery.speed * dt;`), 'nor a speed stepped by hand beside it');
+});
+
+void test('every shot speeds up out of the hand and slows down at the end, through flightTravel, and no shot is drawn as a stretched glowing ball', (): void => {
+  const shipped: readonly SourceFile[] = typescript.filter(({ path }: SourceFile): boolean => !path.endsWith('.test.ts') && (path.startsWith('src/') || path.startsWith('sim/')) && path !== FLIGHT_MODULE);
+  assert.deepEqual(shipped.filter(({ lines }: SourceFile): boolean => steadyFlightIn(lines.join('\n'))).map(({ path }: SourceFile): string => path), [], `move a shot with flightTravel from ${FLIGHT_MODULE}`);
+  const views: string = readFileSync('src/render/projectile-views.ts', 'utf8');
+  assert.doesNotMatch(views, /SphereGeometry|IcosahedronGeometry|MeshBasicMaterial|orbSphere|orbHalo/, 'give the shot a body in src/render/shot-bodies.ts');
+});
+
 void test('the floor guard catches an effect placed at a fixed height and passes one placed on the floor', (): void => {
   const caught: readonly string[] = ['mesh.position.set(x, 0, z);', 'light.mesh.position.set(at.x, GROUND_LIGHT.height + 0.02, at.z);', 'camera.project(monster.pos.x, heightOf(monster.id) + LIFT, monster.pos.z, point);', 'const to = new Vector3(next.x, STORM.bodyHeight, next.z);'];
   const allowed: readonly string[] = ['mesh.position.set(x, floorUp(x, 0, z), z);', 'camera.project(label.x, label.y, label.z, point);', 'keeper.position.set(0, DEPTH, 0);', 'const at = new Vector3();', 'chargeGlow.position.set(at.x, floorUp(at.x, at.y, at.z), at.z);'];

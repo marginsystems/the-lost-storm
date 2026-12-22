@@ -25,8 +25,7 @@ export const WATER_LOOK = {
   swirlFast: 0.75,
   surgeHeight: 0.3,
   surgeDrops: 28,
-  crestShine: 0.6,
-  crestTime: 0.55,
+  crestTime: 0.62,
   breakerDrops: 36,
   breakerStart: 0.5,
   breakerHeight: 0.3,
@@ -41,6 +40,11 @@ const LAP: Partial<BurstOptions> = { speed: { min: 0.1, max: 0.6 }, lift: { min:
 export interface WaterKit {
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
+}
+
+export interface BreakerKit {
+  readonly spray: WaterKit['spray'];
+  readonly surf: (x: number, z: number, radius: number, foam: Color, water: Color, duration: number) => void;
 }
 
 export function poolOf(vfx: SkillVfx): VfxShadow | null {
@@ -93,8 +97,8 @@ export function breakerHeading(index: number): Vec2 {
   return { x: Math.sin(angle), z: Math.cos(angle) };
 }
 
-export function breaker(kit: WaterKit, center: Vec2, radius: number, foam: Color): void {
-  kit.ring(center.x, center.z, radius, new Color().copy(foam).multiplyScalar(WATER_LOOK.crestShine), WATER_LOOK.crestTime);
+export function breaker(kit: BreakerKit, center: Vec2, radius: number, foam: Color, water: Color): void {
+  kit.surf(center.x, center.z, radius, foam, water, WATER_LOOK.crestTime);
   for (let index: number = 0; index < WATER_LOOK.breakerDrops; index += 1) {
     const heading: Vec2 = breakerHeading(index);
     kit.spray(center.x + heading.x * WATER_LOOK.breakerStart, WATER_LOOK.breakerHeight, center.z + heading.z * WATER_LOOK.breakerStart, foam, 1, { dirX: heading.x, dirZ: heading.z, spread: 0.25, speed: { min: radius * 1.4, max: radius * 2.4 }, lift: { min: 2.5, max: 5 }, life: { min: 0.5, max: 0.8 }, size: { min: 0.14, max: 0.3 }, gravity: 12, drag: 0.4, jitter: 0.1 });

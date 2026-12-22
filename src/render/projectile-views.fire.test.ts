@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Color, Scene } from 'three';
+import { Color, Mesh, Scene } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { ProjectileState } from '../../sim/world/types.ts';
@@ -8,14 +8,11 @@ import type { EffectKit } from './effect-kit.ts';
 import { createEffectKit, KIT_BUDGETS } from './effect-kit.ts';
 import { createGhostWaves } from './ghost-wave.ts';
 import type { ParticleSystem } from './particles.ts';
-import type { BoltShape } from './projectile-views.ts';
-import { boltShape, createProjectileViews } from './projectile-views.ts';
+import { createProjectileViews } from './projectile-views.ts';
 
 const QUIET: ParticleSystem = { burst(): void {}, setDensity(): void {}, update(): void {}, clear(): void {} };
 
-void test('fire projectiles are shaped as round orbs with a glowing halo', (): void => {
-  const shape: BoltShape = boltShape('fire', 0.5);
-  assert.equal(shape.length, shape.girth);
+void test('a firebolt is one camera-facing flame with a tail, and a thrown rock is a solid body with a faint streak', (): void => {
   const skill: SkillDef | undefined = loadContent().skills.get('imp_firebolt');
   assert.ok(skill !== undefined);
   const scene: Scene = new Scene();
@@ -54,5 +51,13 @@ void test('fire projectiles are shaped as round orbs with a glowing halo', (): v
   const spawned = scene.children[scene.children.length - 1];
   assert.ok(spawned !== undefined);
   assert.equal(spawned.children.length, 1);
+  const rock: SkillDef | undefined = loadContent().skills.get('thrower_stone');
+  assert.ok(rock !== undefined);
+  views.spawn({ ...shot, id: 43, skill: rock });
+  const thrown = scene.children[scene.children.length - 1];
+  assert.ok(thrown !== undefined);
+  assert.equal(thrown.children.length, 2);
+  assert.ok(thrown.children.every((part): boolean => part instanceof Mesh));
   views.clear();
+  assert.equal(scene.children.length, baseCount);
 });

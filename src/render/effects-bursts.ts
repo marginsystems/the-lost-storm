@@ -36,7 +36,8 @@ export const EFFECT_BURSTS = {
   echoArcScale: 0.75,
   echoSparks: 16,
   echoHeight: 1.15,
-  echoLight: 22,
+  echoLight: 5,
+  echoRingGlow: 0.1,
   reviveRing: 2.2,
   reviveRingTime: 0.65,
   reviveSparks: 28,
@@ -107,7 +108,7 @@ export function handleEchoBurst(kit: EffectBurstKit, event: Extract<WorldEvent, 
   const delivery = event.skill.delivery;
   const radius: number = delivery.type === 'nova' ? delivery.radius : delivery.type === 'arc' ? delivery.reach * EFFECT_BURSTS.echoArcScale : EFFECT_BURSTS.echoMinRadius;
   const color: Color = ECHO_GLOW;
-  kit.ring(event.origin.x, event.origin.z, radius, color, EFFECT_BURSTS.echoRingTime);
+  kit.ring(event.origin.x, event.origin.z, radius, color.clone().multiplyScalar(EFFECT_BURSTS.echoRingGlow), EFFECT_BURSTS.echoRingTime);
   kit.spray(event.origin.x, EFFECT_BURSTS.echoHeight, event.origin.z, color, EFFECT_BURSTS.echoSparks, { ...ECHO_SPRAY, dirX: event.direction.x, dirZ: event.direction.z });
   kit.flashLight(event.origin.x, EFFECT_BURSTS.echoHeight, event.origin.z, color, EFFECT_BURSTS.echoLight);
 }

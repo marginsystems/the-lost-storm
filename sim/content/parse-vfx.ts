@@ -1,7 +1,7 @@
 import type { Fields } from './read.ts';
 import { choice, colour, ContentError, each, fields, flag, nonNegative, positive, share, text } from './read.ts';
 import type { SkillVfx, VfxBurn, VfxCover, VfxFlare, VfxGather, VfxImpact, VfxLightning, VfxPunch, VfxRipple, VfxShadow, VfxWater, VfxWave } from './vfx-types.ts';
-import { VFX_CUES, VFX_MAX_FORKS, VFX_STYLES } from './vfx-types.ts';
+import { VFX_BODIES, VFX_CUES, VFX_MAX_FORKS, VFX_STYLES } from './vfx-types.ts';
 
 function vfxLightning(value: unknown, where: string): VfxLightning | null {
   if (value === undefined) return null;
@@ -130,6 +130,7 @@ export function skillVfx(value: unknown, where: string): SkillVfx {
     style: choice(source, 'style', VFX_STYLES, where),
     color: text(source, 'color', where),
     cue: source['cue'] === undefined ? 'none' : choice(source, 'cue', VFX_CUES, where),
+    body: source['body'] === undefined ? 'comet' : choice(source, 'body', VFX_BODIES, where),
     light: source['light'] === undefined ? 1 : nonNegative(source, 'light', where),
     lightning: vfxLightning(source['lightning'], `${where}.lightning`),
     impact: vfxImpact(source['impact'], `${where}.impact`),

@@ -2,6 +2,7 @@ import type { Color, Object3D } from 'three';
 import { Group } from 'three';
 import type { VfxRipple, VfxWave } from '../../sim/content/vfx-types.ts';
 import type { Vec2 } from '../../sim/math.ts';
+import { flightReach } from '../../sim/world/flight.ts';
 import { facingOf } from '../../sim/math.ts';
 import { curveAt } from './gather-orb.ts';
 import type { GroundLight, GroundLightForm, GroundLightLook } from './ground-light.ts';
@@ -69,12 +70,12 @@ export function riseIn(age: number): number {
   return t * t * (3 - 2 * t);
 }
 
-export function rippleReach(ripple: VfxRipple, age: number, speed: number): number {
-  return (age - ripple.delay) * speed;
+export function rippleReach(ripple: VfxRipple, age: number, speed: number, reach: number): number {
+  return flightReach(age - ripple.delay, speed, reach);
 }
 
 export function rippleLevel(ripple: VfxRipple, age: number, speed: number, reach: number): number {
-  const travelled: number = rippleReach(ripple, age, speed);
+  const travelled: number = rippleReach(ripple, age, speed, reach);
   if (travelled <= 0 || reach <= 0) return 0;
   const share: number = travelled / reach;
   if (share >= 1) return ripple.strength * Math.max(0, 1 - (travelled - reach) / (speed * GHOST_WAVE.settle)) * (1 - GHOST_WAVE.rippleDim);
@@ -281,7 +282,7 @@ export function createGhostWaves(kit: GhostWaveKit): GhostWaves {
             echo.group.visible = true;
           }
           const level: number = rippleLevel(ripple, wave.age, wave.speed, wave.range) * hushed(wave.look, wave.age);
-          const reach: number = Math.min(wave.range, Math.max(0, rippleReach(ripple, wave.age, wave.speed)));
+          const reach: number = Math.min(wave.range, Math.max(0, rippleReach(ripple, wave.age, wave.speed, wave.range)));
           placeFront(echo.front, wave.look, reach, level, wave.age + index, true, glowing);
           if (level > 0) mist(wave, origin, reach, level, dt);
         });

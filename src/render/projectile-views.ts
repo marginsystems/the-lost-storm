@@ -1,25 +1,45 @@
 import { ownerFinish } from './encounter-finish.ts';
 import { SKILL_FINISHES } from '../../sim/content/encounter-looks.ts';
-import type { Color, Mesh, Scene } from 'three';
-import type { VfxStyle } from '../../sim/content/vfx-types.ts';
+import type { Scene } from 'three';
+import { Color, Group, Mesh } from 'three';
+import type { ProjectileDelivery } from '../../sim/content/types.ts';
+import type { VfxBody } from '../../sim/content/vfx-types.ts';
 import { facingOf } from '../../sim/math.ts';
+import { flightSpeed } from '../../sim/world/flight.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
 import type { ProjectileState, World, WorldEvent } from '../../sim/world/types.ts';
-import { disposeObject, glow, orbHalo, projectileMesh } from './effect-shapes.ts';
+import { disposeObject } from './effect-shapes.ts';
 import type { EffectKit } from './effect-kit.ts';
 import { KIT } from './effect-kit.ts';
 import { beatWings, firebirdMesh } from './firebird.ts';
 import type { GhostWaves } from './ghost-wave.ts';
 import type { BurstOptions } from './particles.ts';
 import { quarterHand } from './quarter-hand.ts';
+import type { ShotTail, TailTone } from './shot-bodies.ts';
+import { isSolid, shotTail, solidShot, TAIL_LOOKS } from './shot-bodies.ts';
 import { floorUp, glideFloor, liftHere } from './terrain-lift.ts';
 
 export const PROJECTILE_VIEWS = {
   height: 1.25,
   slimFrom: 0.35,
-  shortFrom: 0.45,
-  dimFrom: 0.4,
-  spin: 14,
+  dimFrom: 0.62,
+  bodyRadius: 0.42,
+  bodyRadiusMax: 1.9,
+  gatherReach: 0.9,
+  gatherFrom: 0.5,
+  fadeReach: 1.6,
+  fadeTo: 0.35,
+  tailSeconds: 0.15,
+  tailMax: 3.4,
+  tailMin: 0.25,
+  tumble: 9,
+  lob: 0.55,
+  fallFrom: 0.72,
+  fallTo: 0.3,
+  vivid: 1.25,
+  vividLightness: 0.6,
+  hotShare: 0.55,
+  coolShare: 0.45,
   hitSparks: 20,
   missSparks: 8,
   hitRing: 1.6,
@@ -30,25 +50,48 @@ export const PROJECTILE_VIEWS = {
   firebirdScale: 1.18,
   firebirdWingSpan: 0.72,
   firebirdPitch: 0.08,
-  tintPeak: 0.6,
 } as const;
 
 const END_SPRAY: Partial<BurstOptions> = { speed: { min: 2, max: 9 }, lift: { min: -1, max: 5 }, life: { min: 0.2, max: 0.5 }, size: { min: 0.3, max: 0.8 } };
 const FLIGHT_SPRAY: Partial<BurstOptions> = { speed: { min: 0, max: 1.2 }, lift: { min: -0.6, max: 0.8 }, life: { min: 0.12, max: 0.32 }, size: { min: 0.3, max: 0.7 }, gravity: 0, jitter: 0.25 };
 
-export interface BoltShape {
-  readonly glow: number;
-  readonly girth: number;
-  readonly length: number;
+const EMBER_HOT: Color = new Color(0xffd89a);
+const EMBER_COOL: Color = new Color(0xa81e06);
+const PALE: Color = new Color(0xffffff);
+const STREAK: Color = new Color(0xb7b2a8);
+
+export function shotGirth(light: number): number {
+  return PROJECTILE_VIEWS.slimFrom + (1 - PROJECTILE_VIEWS.slimFrom) * Math.min(1, light);
 }
 
-export function boltShape(style: VfxStyle, light: number): BoltShape {
-  const lit: number = Math.min(1, light);
-  const girth: number = PROJECTILE_VIEWS.slimFrom + (1 - PROJECTILE_VIEWS.slimFrom) * lit;
+export function shotGlow(light: number): number {
+  return PROJECTILE_VIEWS.dimFrom + (1 - PROJECTILE_VIEWS.dimFrom) * Math.min(1, light);
+}
+
+function smooth(t: number): number {
+  const clamped: number = Math.min(1, Math.max(0, t));
+  return clamped * clamped * (3 - 2 * clamped);
+}
+
+export interface ShotPose {
+  readonly size: number;
+  readonly show: number;
+  readonly tail: number;
+  readonly drop: number;
+}
+
+export function shotPose(delivery: ProjectileDelivery, distanceLeft: number, solid: boolean, lobbed: boolean): ShotPose {
+  const views = PROJECTILE_VIEWS;
+  const flown: number = Math.max(0, delivery.range - distanceLeft);
+  const share: number = delivery.range > 0 ? Math.min(1, flown / delivery.range) : 1;
+  const gathered: number = views.gatherFrom + (1 - views.gatherFrom) * smooth(flown / views.gatherReach);
+  const leaving: number = solid ? 1 : views.fadeTo + (1 - views.fadeTo) * smooth(distanceLeft / views.fadeReach);
+  const falling: number = solid ? (views.height - views.fallTo) * smooth((share - views.fallFrom) / (1 - views.fallFrom)) : 0;
   return {
-    glow: PROJECTILE_VIEWS.dimFrom + (1 - PROJECTILE_VIEWS.dimFrom) * lit,
-    girth,
-    length: style === 'orb' || style === 'fire' ? girth : PROJECTILE_VIEWS.shortFrom + (1 - PROJECTILE_VIEWS.shortFrom) * lit,
+    size: gathered,
+    show: gathered * leaving,
+    tail: Math.min(views.tailMax, flown + views.tailMin, views.tailMin + flightSpeed(delivery, distanceLeft) * views.tailSeconds),
+    drop: falling - (lobbed ? views.lob * 4 * share * (1 - share) : 0),
   };
 }
 
@@ -57,9 +100,22 @@ export interface ShotTint {
   readonly glow: Color;
 }
 
-export function tintCore(core: Color, light: number): Color {
-  const peak: number = Math.max(core.r, core.g, core.b);
-  return core.clone().multiplyScalar(peak > 0 ? (PROJECTILE_VIEWS.tintPeak * light) / peak : 0);
+function vivid(color: Color): Color {
+  const tone: { h: number; s: number; l: number } = { h: 0, s: 0, l: 0 };
+  color.getHSL(tone);
+  return new Color().setHSL(tone.h, Math.min(1, tone.s * PROJECTILE_VIEWS.vivid), Math.min(PROJECTILE_VIEWS.vividLightness, tone.l));
+}
+
+export function tailTone(body: VfxBody, color: Color, tint: ShotTint | null, light: number): TailTone {
+  const views = PROJECTILE_VIEWS;
+  if (tint !== null) return { color: tint.glow.clone(), hot: tint.core.clone(), cool: tint.glow.clone().multiplyScalar(views.coolShare) };
+  if (isSolid(body)) {
+    const streak: Color = STREAK.clone().lerp(color, views.hotShare).multiplyScalar(shotGlow(light));
+    return { color: streak, hot: streak, cool: streak };
+  }
+  const own: Color = vivid(color).multiplyScalar(shotGlow(light));
+  if (body === 'ember') return { color: own, hot: EMBER_HOT, cool: EMBER_COOL };
+  return { color: own, hot: own.clone().lerp(PALE, views.hotShare), cool: own.clone().multiplyScalar(views.coolShare) };
 }
 
 export interface ProjectileViewDeps {
@@ -81,9 +137,34 @@ export interface ProjectileViews {
 }
 
 interface ProjectileView {
-  readonly mesh: Mesh;
-  readonly hand: boolean;
+  readonly mesh: Mesh | Group;
+  readonly solid: Mesh | null;
+  readonly tail: ShotTail | null;
+  readonly body: VfxBody;
+  readonly size: number;
   readonly color: Color;
+}
+
+function bare(mesh: Mesh, body: VfxBody, color: Color): ProjectileView {
+  return { mesh, solid: null, tail: null, body, size: 1, color };
+}
+
+function birdOf(light: number): Mesh {
+  const bird: Mesh = firebirdMesh();
+  bird.scale.setScalar(PROJECTILE_VIEWS.firebirdScale * shotGirth(light));
+  bird.rotation.x = PROJECTILE_VIEWS.firebirdPitch;
+  return bird;
+}
+
+function bodied(projectile: ProjectileState, body: VfxBody, color: Color, tint: ShotTint | null): ProjectileView {
+  const delivery = projectile.skill.delivery;
+  const size: number = delivery.type === 'projectile' ? Math.min(PROJECTILE_VIEWS.bodyRadiusMax, delivery.radius / PROJECTILE_VIEWS.bodyRadius) : 1;
+  const root: Group = new Group();
+  const tail: ShotTail = shotTail(tint === null ? TAIL_LOOKS[body] : TAIL_LOOKS.comet, tailTone(body, color, tint, projectile.skill.vfx.light), size);
+  root.add(tail.mesh);
+  const solid: Mesh | null = isSolid(body) ? solidShot(body, color) : null;
+  if (solid !== null) root.add(solid);
+  return { mesh: root, solid, tail, body, size, color };
 }
 
 export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews {
@@ -98,22 +179,26 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     if (existing !== undefined) return existing;
     const tint: ShotTint | null = tintOf(projectile.id);
     const color: Color = tint?.glow ?? colorOf(vfx.color);
-    const shape: BoltShape = boltShape(vfx.style, vfx.light);
-    const rounded: boolean = vfx.style === 'orb' || vfx.style === 'fire';
     const hand: boolean = SKILL_FINISHES.get(projectile.skill.id)?.clockHand === true || (projectile.team === 'monster' && ownerFinish(world, projectile.ownerId)?.clockHand === true);
-    const mesh: Mesh = hand ? quarterHand(color) : vfx.style === 'firebird' ? firebirdMesh() : projectileMesh(rounded ? 'orb' : 'bolt', tint === null ? glow(color, shape.glow) : tintCore(tint.core, shape.glow));
-    if (vfx.style === 'firebird') {
-      mesh.scale.setScalar(PROJECTILE_VIEWS.firebirdScale * shape.girth);
-      mesh.rotation.x = PROJECTILE_VIEWS.firebirdPitch;
-    } else if (!hand) {
-      mesh.scale.set(mesh.scale.x * shape.girth, mesh.scale.y * shape.girth, mesh.scale.z * shape.length);
-    }
-    if (tint !== null && !rounded && vfx.style !== 'firebird') mesh.add(orbHalo(tint.glow));
-    mesh.rotation.y = facingOf(projectile.direction);
-    scene.add(mesh);
-    const view: ProjectileView = { mesh, color, hand };
+    const view: ProjectileView = hand ? bare(quarterHand(color), vfx.body, color) : vfx.style === 'firebird' ? bare(birdOf(vfx.light), vfx.body, color) : bodied(projectile, vfx.body, color, tint);
+    view.mesh.rotation.y = facingOf(projectile.direction);
+    scene.add(view.mesh);
     views.set(projectile.id, view);
     return view;
+  };
+
+  const fly = (view: ProjectileView, tail: ShotTail, projectile: ProjectileState, time: number, dt: number): number => {
+    const delivery = projectile.skill.delivery;
+    if (delivery.type !== 'projectile') return 0;
+    const lobbed: boolean = view.body === 'stone' || view.body === 'bone';
+    const pose: ShotPose = shotPose(delivery, projectile.distanceLeft, view.solid !== null, lobbed);
+    tail.pose(pose.tail, pose.show, time);
+    if (view.solid === null) return pose.drop;
+    view.solid.scale.setScalar(pose.size * view.size);
+    const turn: number = dt * PROJECTILE_VIEWS.tumble * (flightSpeed(delivery, projectile.distanceLeft) / Math.max(1, delivery.speed));
+    if (lobbed) view.solid.rotation.x += turn;
+    else view.solid.rotation.z += turn;
+    return pose.drop;
   };
 
   return {
@@ -164,15 +249,14 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
         }
         const view: ProjectileView | null = viewOf(projectile, world);
         if (view === null) continue;
-        view.mesh.position.set(projectile.pos.x, floorUp(projectile.pos.x, flying, projectile.pos.z), projectile.pos.z);
-        if (vfx.style === 'firebird') {
+        const drop: number = view.tail === null ? 0 : fly(view, view.tail, projectile, world.time, dt);
+        view.mesh.position.set(projectile.pos.x, floorUp(projectile.pos.x, flying - drop, projectile.pos.z), projectile.pos.z);
+        if (vfx.style === 'firebird' && view.mesh instanceof Mesh) {
           beatWings(view.mesh, world.time, projectile.id);
           const side: number = projectile.id % 2 === 0 ? 1 : -1;
           const rx: number = projectile.direction.z * side * PROJECTILE_VIEWS.firebirdWingSpan;
           const rz: number = -projectile.direction.x * side * PROJECTILE_VIEWS.firebirdWingSpan;
           spray(projectile.pos.x + rx, flying, projectile.pos.z + rz, view.color, 1, FLIGHT_SPRAY);
-        } else if (!view.hand) {
-          view.mesh.rotation.z += dt * PROJECTILE_VIEWS.spin;
         }
         if (vfx.trail > 0) kit.carry(projectile.id, projectile.pos.x, flying, projectile.pos.z, projectile.direction.x, projectile.direction.z, view.color, null, vfx.trail, vfx.linger, dt);
         else spray(projectile.pos.x, flying, projectile.pos.z, view.color, PROJECTILE_VIEWS.flightMotes, FLIGHT_SPRAY);

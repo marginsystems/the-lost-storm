@@ -11,8 +11,8 @@ const EDGE: Color = new Color(0xffdf9e);
 const STEEL: Color = new Color(0xa2c6d9);
 
 const WHEEL_PULSE = {
-  arms: 3, steelArm: 1, inner: 0.62, arc: 1.92, fill: 0.08, band: 0.85, width: 0.065, wobble: 0.055, hollow: 1,
-  height: 0.045, duration: 0.34, sweep: 0.85, initialScale: 0.42, growth: 0.58, reducedGlow: 0.32, glow: 0.76,
+  arms: 3, steelArm: 1, inner: 0.62, arc: 1.92, fill: 0.03, band: 0.95, width: 0.065, wobble: 0.055, hollow: 1,
+  height: 0.045, duration: 0.42, sweep: 0.85, initialScale: 0.8, growth: 0.2, reducedGlow: 0.32, glow: 0.76,
   sparkRadius: 0.44, sparkHeight: 0.32, sparks: 4, tangent: 0.65, maxSpeed: 2.1,
   spray: {
     spread: 0.42, life: { min: 0.14, max: 0.32 }, lift: { min: 0.25, max: 1.6 },

@@ -5,7 +5,7 @@ import type { Build, Clear, Encounter } from './balance-support.ts';
 import { BALANCE_CONTENT, BUILDS, clearEncounter, ENCOUNTERS } from './balance-support.ts';
 
 const LEVELS: readonly number[] = [3, 4, 5];
-const SEEDS: readonly number[] = [1, 2, 3];
+const SEEDS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const LIMITS = {
   paceSpread: 1.65,
   topShare: 0.7,

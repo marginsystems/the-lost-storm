@@ -12,7 +12,8 @@ export const CUES = {
   handReach: 0.45,
   handMotes: 18,
   handRadius: 1.25,
-  handLight: 14,
+  handLight: 6,
+  handLightReach: 1.5,
   groundFrom: 1.9,
   groundTo: 0.55,
   groundGlow: 0.85,
@@ -144,7 +145,7 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
       const rise: number = (Math.random() - 0.4) * CUES.handRadius;
       kit.spray(x + dirX * CUES.handRadius, CUES.handHeight + rise, z + dirZ * CUES.handRadius, color, 1, { dirX: -dirX, dirZ: -dirZ, spread: 0.1, speed: { min: CUES.handRadius / duration, max: (CUES.handRadius / duration) * 1.15 }, lift: { min: -rise / duration, max: -rise / duration }, life: { min: duration * 0.85, max: duration }, size: { min: 0.14, max: 0.28 }, gravity: 0, drag: 0, jitter: 0 });
     }
-    kit.gather(x, CUES.handHeight, z, color, CUES.handLight, duration);
+    kit.gather(pos.x + direction.x * CUES.handLightReach, CUES.handHeight, pos.z + direction.z * CUES.handLightReach, color, CUES.handLight, duration);
   };
 
   const ground = (owner: number, pos: Vec2, duration: number, color: Color): void => {

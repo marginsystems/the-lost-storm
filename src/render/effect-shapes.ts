@@ -19,8 +19,6 @@ export const SHAPES = {
   boltJitter: 1.5,
   boltWidth: 0.16,
   glowBoost: 3.2,
-  orbBoost: 1.5,
-  orbCore: 0.22,
   orbHalo: 2.6,
   orbHaloBoost: 1.6,
   orbHaloStrength: 0.9,
@@ -110,15 +108,14 @@ void main() {
   float edge = 0.7 + (fbm(dir * 3.0 + uSeed) - 0.5) * 0.4;
   float burn = 1.0 - smoothstep(edge * 0.35, edge, r);
   float soot = burn * (0.5 + 0.5 * fbm(p * 6.0 + uSeed));
-  float crack = pow(max(1.0 - abs(fbm(dir * 6.0 + vec2(uSeed, r * 1.5)) - 0.5) * 7.0, 0.0), 3.0);
-  float ember = crack * burn * smoothstep(0.08, 0.4, r) * uFade * uFade * uFade;
+  float coals = smoothstep(0.42, 0.78, fbm(p * 2.6 + vec2(uSeed, uSeed * 1.3))) * 0.3;
+  float ember = coals * burn * uFade * uFade * uFade;
   vec3 color = mix(vec3(0.015, 0.015, 0.02), uColor * 3.0, clamp(ember, 0.0, 1.0));
   float alpha = clamp(soot * 0.62 * uFade + ember * 0.8, 0.0, 1.0);
   gl_FragColor = vec4(color, alpha * share);
 }
 `;
 
-const CORE_SPHERE: IcosahedronGeometry = sharedGeometry(new IcosahedronGeometry(1, 1));
 const HALO_SPHERE: IcosahedronGeometry = sharedGeometry(new IcosahedronGeometry(1, 2));
 const SCORCH_BOX: BoxGeometry = sharedGeometry(groundDecalBox(1));
 
@@ -328,16 +325,6 @@ export function orbHalo(color: Color): Mesh<IcosahedronGeometry, ShaderMaterial>
   return halo;
 }
 
-export function projectileMesh(style: 'bolt' | 'orb', color: Color): Mesh<IcosahedronGeometry, MeshBasicMaterial> {
-  const mesh: Mesh<IcosahedronGeometry, MeshBasicMaterial> = new Mesh(CORE_SPHERE, new MeshBasicMaterial({ color: glow(color, style === 'orb' ? SHAPES.orbBoost : SHAPES.glowBoost) }));
-  if (style === 'bolt') mesh.scale.set(0.2, 0.2, 1.05);
-  else {
-    mesh.scale.setScalar(SHAPES.orbCore);
-    mesh.add(orbHalo(color));
-  }
-  return mesh;
-}
-
 export interface ShaderPlane {
   readonly mesh: Mesh<BoxGeometry, ShaderMaterial>;
   readonly material: ShaderMaterial;
@@ -445,7 +432,7 @@ export function groundArcs(color: Color, radius: number): Mesh<BufferGeometry, M
 export function programKeepers(color: Color): Mesh[] {
   const bare: BufferGeometry = new BufferGeometry();
   bare.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
-  return [createGroundLight(color, { kind: 'round', radius: 1, inner: 0, arc: Math.PI * 2 }, { fill: 1, band: 1, width: 0.2, wobble: 0.1 }).mesh, scorchMesh(color).mesh, slashMesh(1, 1, color).mesh, new Mesh(bare, additive(color, 0)), new Mesh(bare, flat(color, 0)), projectileMesh('orb', color), pillarMesh(color, 1, 1), archVeilKeeper(color)];
+  return [createGroundLight(color, { kind: 'round', radius: 1, inner: 0, arc: Math.PI * 2 }, { fill: 1, band: 1, width: 0.2, wobble: 0.1 }).mesh, scorchMesh(color).mesh, slashMesh(1, 1, color).mesh, new Mesh(bare, additive(color, 0)), new Mesh(bare, flat(color, 0)), pillarMesh(color, 1, 1), archVeilKeeper(color)];
 }
 
 export function neverCulled(keeper: Mesh): void {

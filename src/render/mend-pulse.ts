@@ -8,10 +8,11 @@ import { floorUp } from './terrain-lift.ts';
 export const MEND_PULSE = {
   waveTime: 0.9,
   waveGlow: 0.65,
-  waveStrength: 0.5,
-  waveFill: 0.08,
+  waveStrength: 0.36,
+  waveFill: 0.03,
   waveWidth: 0.3,
-  waveWobble: 0.12,
+  waveWidthMax: 0.32,
+  waveWobble: 0.07,
   waveGrain: 0.55,
   waveLift: 0.05,
   motesPerMetre: 4,
@@ -53,7 +54,7 @@ export function moteCount(radius: number): number {
 export function createMendPulses(deps: MendKit): MendPulses {
   const pulse = (x: number, z: number, radius: number, color: Color): void => {
     const tint: Color = glow(color, MEND_PULSE.waveGlow);
-    const wave: GroundLight = createGroundLight(tint, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: MEND_PULSE.waveFill, band: 1, width: radius * MEND_PULSE.waveWidth, wobble: radius * MEND_PULSE.waveWobble, grain: MEND_PULSE.waveGrain });
+    const wave: GroundLight = createGroundLight(tint, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: MEND_PULSE.waveFill, band: 1, width: Math.min(MEND_PULSE.waveWidthMax, radius * MEND_PULSE.waveWidth), wobble: radius * MEND_PULSE.waveWobble, grain: MEND_PULSE.waveGrain });
     wave.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + MEND_PULSE.waveLift, z), z);
     deps.add(
       wave.mesh,

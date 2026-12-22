@@ -1,27 +1,59 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Color } from 'three';
-import type { BoltShape } from './projectile-views.ts';
-import { boltShape, PROJECTILE_VIEWS, tintCore } from './projectile-views.ts';
+import type { ProjectileDelivery } from '../../sim/content/types.ts';
+import { loadContent } from '../../sim/content/content.ts';
+import { must } from '../../test/support.ts';
+import type { ShotPose } from './projectile-views.ts';
+import { PROJECTILE_VIEWS, shotGirth, shotGlow, shotPose, tailTone } from './projectile-views.ts';
 
-void test('a bright shot is drawn full size and full glow, a dim one slimmer, shorter and dimmer', (): void => {
-  assert.deepEqual(boltShape('bolt', 1), { glow: 1, girth: 1, length: 1 });
-  assert.deepEqual(boltShape('bolt', 3), boltShape('bolt', 1));
-  const dim: BoltShape = boltShape('bolt', 0);
-  assert.deepEqual(dim, { glow: PROJECTILE_VIEWS.dimFrom, girth: PROJECTILE_VIEWS.slimFrom, length: PROJECTILE_VIEWS.shortFrom });
-  const half: BoltShape = boltShape('bolt', 0.5);
-  assert.ok(half.girth > dim.girth && half.girth < 1);
+function flightOf(id: string): ProjectileDelivery {
+  const delivery = must(loadContent().skills.get(id), id).delivery;
+  assert.ok(delivery.type === 'projectile');
+  return delivery;
+}
+
+const THROWN: ProjectileDelivery = flightOf('thrower_stone');
+
+function poseAt(share: number, solid: boolean, lobbed: boolean): ShotPose {
+  return shotPose(THROWN, THROWN.range * (1 - share), solid, lobbed);
+}
+
+void test('a bright shot is drawn full size and full glow, a dim one slimmer and dimmer', (): void => {
+  assert.equal(shotGirth(1), 1);
+  assert.equal(shotGirth(3), 1);
+  assert.equal(shotGirth(0), PROJECTILE_VIEWS.slimFrom);
+  assert.equal(shotGlow(2), 1);
+  assert.equal(shotGlow(0), PROJECTILE_VIEWS.dimFrom);
 });
 
-void test('an orb shrinks evenly in every direction', (): void => {
-  const orb: BoltShape = boltShape('orb', 0.2);
-  assert.equal(orb.length, orb.girth);
-  assert.ok(orb.girth < 1);
+void test('a shot grows out of the hand and its tail never reaches back past where it left', (): void => {
+  assert.equal(poseAt(0, true, false).size, PROJECTILE_VIEWS.gatherFrom);
+  assert.ok(Math.abs(poseAt(0.5, true, false).size - 1) < 1e-9);
+  for (const share of [0, 0.02, 0.05, 0.1]) assert.ok(poseAt(share, false, false).tail <= THROWN.range * share + PROJECTILE_VIEWS.tailMin + 1e-9);
 });
 
-void test('a tinted core keeps its hue and peaks at the tint level scaled by the shot light', (): void => {
-  const core: Color = tintCore(new Color(0.5, 0.25, 1), 0.5);
-  assert.ok(Math.abs(core.b - PROJECTILE_VIEWS.tintPeak * 0.5) < 1e-9);
-  assert.ok(Math.abs(core.r / core.b - 0.5) < 1e-9 && Math.abs(core.g / core.b - 0.25) < 1e-9);
-  assert.equal(tintCore(new Color(0, 0, 0), 1).r, 0);
+void test('the tail is longest at full speed and draws in as the shot slows down', (): void => {
+  assert.ok(poseAt(0.5, false, false).tail > poseAt(0.99, false, false).tail);
+});
+
+void test('a thrown rock rises on its way and comes down to the floor at the end, and a spell fades out in the air', (): void => {
+  assert.ok(poseAt(0.5, true, true).drop < 0);
+  const landing: number = PROJECTILE_VIEWS.height - PROJECTILE_VIEWS.fallTo;
+  assert.ok(Math.abs(poseAt(1, true, true).drop - landing) < 1e-9);
+  assert.equal(poseAt(1, false, false).drop, 0);
+  assert.ok(poseAt(1, false, false).show < 0.5);
+  assert.ok(Math.abs(poseAt(1, true, true).show - 1) < 1e-9);
+});
+
+void test('a spell keeps its own hue, fire burns down to red, and a mist-bound shot takes the colours of the mist', (): void => {
+  const violet: Color = new Color(0.5, 0.25, 1);
+  const own = tailTone('comet', violet, null, 1);
+  assert.ok(own.color.b > own.color.r && own.color.r > own.color.g);
+  assert.ok(own.hot.g > own.color.g && own.cool.b < own.color.b);
+  const fire = tailTone('ember', new Color(1, 0.4, 0.1), null, 1);
+  assert.ok(fire.cool.r > fire.cool.g * 5);
+  const tint = { core: new Color(0.1, 0.2, 0.3), glow: new Color(0.3, 0.2, 0.1) };
+  const bound = tailTone('stone', violet, tint, 1);
+  assert.ok(bound.hot.equals(tint.core) && bound.color.equals(tint.glow));
 });

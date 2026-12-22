@@ -29,6 +29,7 @@ import type { MomentumStep } from './momentum.ts';
 import { resolveBeam, resolveBlink, resolveChain } from './shapes.ts';
 import { aimChannel, beginChannel, drawCapacity, endChannels } from './channels.ts';
 import { flareAreas } from './flare.ts';
+import { flightTravel } from './flight.ts';
 import { kindleCrossing, kindleUnder } from './kindle.ts';
 import { layWallAcross } from './laid-wall.ts';
 import { needsPivot, turnInPlace, turnRateOf } from './pivot.ts';
@@ -581,7 +582,7 @@ export function steerAction(world: World, actor: Actor, aim: ReadonlyVec2): void
 function stepProjectile(world: World, projectile: ProjectileState, dt: number): boolean {
   const delivery = projectile.skill.delivery;
   if (delivery.type !== 'projectile') return false;
-  let travel: number = Math.min(delivery.speed * dt * timeScaleAt(world, projectile.team, projectile.pos, delivery.radius), projectile.distanceLeft);
+  let travel: number = flightTravel(delivery, projectile.distanceLeft, dt * timeScaleAt(world, projectile.team, projectile.pos, delivery.radius));
   while (travel > 0) {
     const step: number = Math.min(travel, SKILLS.projectileStep);
     const was: Vec2 = { x: projectile.pos.x, z: projectile.pos.z };
