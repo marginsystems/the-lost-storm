@@ -37,10 +37,10 @@ export interface ArtCanvas {
   blob(): Promise<Blob | null>;
 }
 
-function offscreenCanvas(): ArtCanvas | null {
+function offscreenCanvas(size: number): ArtCanvas | null {
   if (typeof OffscreenCanvas === 'undefined') return null;
   try {
-    const canvas: OffscreenCanvas = new OffscreenCanvas(ART_BAKE.size, ART_BAKE.size);
+    const canvas: OffscreenCanvas = new OffscreenCanvas(size, size);
     const pen: OffscreenCanvasRenderingContext2D | null = canvas.getContext('2d', { willReadFrequently: true });
     if (pen === null) return null;
     return { image: canvas, pen, blob: (): Promise<Blob | null> => canvas.convertToBlob({ type: ART_BAKE.type }).catch((): null => null) };
@@ -49,17 +49,17 @@ function offscreenCanvas(): ArtCanvas | null {
   }
 }
 
-function elementCanvas(): ArtCanvas | null {
+function elementCanvas(size: number): ArtCanvas | null {
   const canvas: HTMLCanvasElement = document.createElement('canvas');
-  canvas.width = ART_BAKE.size;
-  canvas.height = ART_BAKE.size;
+  canvas.width = size;
+  canvas.height = size;
   const pen: CanvasRenderingContext2D | null = canvas.getContext('2d', { willReadFrequently: true });
   if (pen === null) return null;
   return { image: canvas, pen, blob: (): Promise<Blob | null> => new Promise<Blob | null>((resolve: (blob: Blob | null) => void): void => canvas.toBlob(resolve, ART_BAKE.type)) };
 }
 
-export function artCanvas(): ArtCanvas | null {
-  return offscreenCanvas() ?? elementCanvas();
+export function artCanvas(size: number = ART_BAKE.size): ArtCanvas | null {
+  return offscreenCanvas(size) ?? elementCanvas(size);
 }
 
 async function blobUrl(canvas: ArtCanvas): Promise<string | null> {
@@ -67,13 +67,13 @@ async function blobUrl(canvas: ArtCanvas): Promise<string | null> {
   return blob === null ? null : URL.createObjectURL(blob);
 }
 
-async function drawnArt(source: string): Promise<ArtCanvas | null> {
+async function drawnArt(source: string, size: number = ART_BAKE.size): Promise<ArtCanvas | null> {
   const image: HTMLImageElement = new Image();
   image.src = source;
-  const canvas: ArtCanvas | null = artCanvas();
+  const canvas: ArtCanvas | null = artCanvas(size);
   if (canvas === null) return null;
   await image.decode();
-  canvas.pen.drawImage(image, 0, 0, ART_BAKE.size, ART_BAKE.size);
+  canvas.pen.drawImage(image, 0, 0, size, size);
   return canvas;
 }
 
@@ -94,9 +94,9 @@ export async function bakeArt(source: string): Promise<BakedArt | null> {
   }
 }
 
-export async function bakePicture(source: string): Promise<string | null> {
+export async function bakePicture(source: string, size: number = ART_BAKE.size): Promise<string | null> {
   try {
-    const canvas: ArtCanvas | null = await drawnArt(source);
+    const canvas: ArtCanvas | null = await drawnArt(source, size);
     const url: string | null = canvas === null ? null : await blobUrl(canvas);
     if (url === null) return null;
     const loaded: HTMLImageElement = new Image();

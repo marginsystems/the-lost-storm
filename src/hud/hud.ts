@@ -47,6 +47,7 @@ import { createHudEvents } from './hud-events.ts';
 import type { HudEvents } from './hud-events.ts';
 import { HUD_STYLES } from './hud-styles.ts';
 import { warmPlates } from './item-art/plate.ts';
+import { bakeSkillArt } from './skill-art/index.ts';
 import { itemTooltip } from './item-tooltip.ts';
 import type { ResolvedKeys } from '../settings/bindings.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
@@ -357,6 +358,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     warm(): void {
       chartPanel.warm();
       void warmPlates(api.world.content.rarities);
+      void bakeSkillArt();
     },
     rehearse(): void {
       rehearsal.step(api.world.zone);
