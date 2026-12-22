@@ -6,8 +6,9 @@ import { loadContent } from '../../sim/content/content.ts';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
 import type { FloorLayout } from './floor-material.ts';
 import { floorProgramKey, glowLayerFunction, patchFloorShader } from './floor-material.ts';
+import { isLava } from './lava-liquid.ts';
 
-const glows: SurfaceGlow[] = [...loadContent().surfaces.values()].flatMap((def): SurfaceGlow[] => (def.glow === null ? [] : [def.glow]));
+const glows: SurfaceGlow[] = [...loadContent().surfaces.values()].flatMap((def): SurfaceGlow[] => (def.glow === null || isLava(def.glow) ? [] : [def.glow]));
 
 function layout(glow: SurfaceGlow | null): FloorLayout {
   return {
@@ -39,7 +40,7 @@ void test('the floor shader replaces every chunk it draws itself, so none of the
   assert.deepEqual(unsafeGlsl(shader.fragmentShader), []);
 });
 
-void test('every lava glow is rewritten to read the colour array at its own layer', (): void => {
+void test('every tinted glow is rewritten to read the colour array at its own layer', (): void => {
   assert.ok(glows.length > 0);
   for (const glow of glows) {
     const source: string = glowLayerFunction(3, glow);

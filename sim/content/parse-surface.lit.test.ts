@@ -10,12 +10,16 @@ void test('a glow names no light source and is lit by its tint', (): void => {
   assert.equal(surface({ ...PLAIN, glow: GLOW }, 'surfaces[0]').glow?.lit, 'tint');
 });
 
-void test('a glow lit by its map reads so, and slows the walkers who wade through it', (): void => {
-  const read = surface({ ...PLAIN, pace: 0.55, glow: { ...GLOW, lit: 'map' } }, 'surfaces[0]');
-  assert.equal(read.glow?.lit, 'map');
+void test('a pool of lava reads so, and slows the walkers who wade through it', (): void => {
+  const read = surface({ ...PLAIN, pace: 0.55, glow: { ...GLOW, lit: 'pool' } }, 'surfaces[0]');
+  assert.equal(read.glow?.lit, 'pool');
   assert.equal(read.pace, 0.55);
 });
 
-void test('a glow lit by anything but its tint or its map is rejected', (): void => {
+void test('lava veins in a crust read as veins', (): void => {
+  assert.equal(surface({ ...PLAIN, glow: { ...GLOW, lit: 'vein' } }, 'surfaces[0]').glow?.lit, 'vein');
+});
+
+void test('a glow lit by anything but its tint, a vein or a pool is rejected', (): void => {
   assert.throws((): unknown => surface({ ...PLAIN, glow: { ...GLOW, lit: 'sun' } }, 'surfaces[0]'), ContentError);
 });

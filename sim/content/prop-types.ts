@@ -23,7 +23,7 @@ export interface GlowLight extends PropLightBase {
 
 export type PropLight = FlameLight | GlowLight;
 
-export type GlowLit = 'tint' | 'map';
+export type GlowLit = 'tint' | 'vein' | 'pool';
 
 export interface SurfaceGlow {
   readonly color: string;

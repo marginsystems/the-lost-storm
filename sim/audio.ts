@@ -91,8 +91,10 @@ function worldCues(audio: AudioDef, event: WorldSoundEvent, position: Vec2 | nul
   return cues(audio.world, event, position);
 }
 
-function stepCues(audio: AudioDef, world: World, position: Vec2): readonly SoundCue[] {
-  const surface: string | null = surfaceAt(world.zone, position.x, position.z);
+export type StepGround = (world: World, position: Vec2) => string | null;
+
+function stepCues(audio: AudioDef, world: World, position: Vec2, ground: StepGround | null): readonly SoundCue[] {
+  const surface: string | null = ground?.(world, position) ?? surfaceAt(world.zone, position.x, position.z);
   const own: readonly SoundCue[] = surface === null ? NONE : cues(audio.steps, surface, position);
   return own.length > 0 ? own : worldCues(audio, 'hero_step', position);
 }
@@ -129,7 +131,7 @@ function areaCues(audio: AudioDef, area: AreaState, stage: AreaStage, hits: numb
   return found;
 }
 
-export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): readonly SoundCue[] {
+export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent, ground: StepGround | null = null): readonly SoundCue[] {
   let found: readonly SoundCue[] = NONE;
   switch (event.type) {
     case 'skill_start':
@@ -193,7 +195,7 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
       if (event.hero === undefined || event.hero === world.player.id) found = cues(audio.notice, event.reason, null);
       break;
     case 'hero_step':
-      found = stepCues(audio, world, event.pos);
+      found = stepCues(audio, world, event.pos, ground);
       break;
     case 'level_up':
       if (event.hero === world.player.id) found = worldCues(audio, 'level_up', null);

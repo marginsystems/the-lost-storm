@@ -1,31 +1,44 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { SurfaceGlow } from '../../sim/content/types.ts';
+import type { IUniform } from 'three';
+import { ShaderLib } from 'three';
+import type { GlowLit, SurfaceGlow } from '../../sim/content/types.ts';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
-import { glowFragment, glowKey } from './surface-glow.ts';
+import { glowKey, patchGlowShader } from './surface-glow.ts';
+import { patchGroundShader } from './wet-ground.ts';
 
 const TINTED: SurfaceGlow = { color: '#ff5a14', strength: 1.5, cover: 0.95, cracks: 0, scale: 3.6, flow: 0.2, pulse: 0.12, lit: 'tint' };
-const MAPPED: SurfaceGlow = { ...TINTED, lit: 'map' };
 
-void test('molten folds retain the texture colour and use its brighter areas as the heat source', (): void => {
-  const fragment: string = glowFragment(MAPPED);
-  assert.deepEqual(unsafeGlsl(fragment), []);
-  assert.match(fragment, /vec2 glowFlowUv = vMapUv \+ .* \+ glowDrift \* /);
-  assert.match(fragment, /vec2 glowFoldUv = vMapUv \* .* \+ glowDrift \* /);
-  assert.match(fragment, /glowSample = mix\( texture2D\( map, glowFlowUv \)\.rgb, texture2D\( map, glowFoldUv \)\.rgb/);
-  assert.match(fragment, /glowLavaHeat = dot\( glowSample, /);
-  assert.match(fragment, /glowColour = glowSample \* .* glowPeak/);
-  assert.doesNotMatch(fragment, /glowPlates\(|glowRiver/);
+interface Patched {
+  vertexShader: string;
+  fragmentShader: string;
+  uniforms: Record<string, IUniform>;
+}
+
+function patched(lit: GlowLit): Patched {
+  const shader: Patched = { vertexShader: ShaderLib.physical.vertexShader, fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {} };
+  patchGroundShader(shader, 0);
+  patchGlowShader(shader, { ...TINTED, lit });
+  return shader;
+}
+
+void test('lava on a ground of its own is the shared liquid, with no plate lines and no glow by tint', (): void => {
+  for (const lit of ['vein', 'pool'] as const) {
+    const { fragmentShader, uniforms } = patched(lit);
+    assert.deepEqual(unsafeGlsl(fragmentShader), []);
+    assert.match(fragmentShader, /lavaPass\( vGroundXZ/);
+    assert.doesNotMatch(fragmentShader, /glowPlates|glowRiver/);
+    assert.ok(uniforms['uLavaField'] !== undefined && uniforms['uLavaDetail'] !== undefined && uniforms['uLavaSteps'] !== undefined);
+  }
+  assert.doesNotMatch(patched('tint').fragmentShader, /lavaPass/);
 });
 
-void test('heat fades into the shore of a mapped surface while its lit crust remains', (): void => {
-  assert.match(glowFragment(MAPPED), /float glowShore = smoothstep\( .* groundShare - groundCut \);/);
-  assert.match(glowFragment(MAPPED), /diffuseColor\.rgb \*= mix\( .* glowLiquid \* glowShore \);/);
-  assert.match(glowFragment(MAPPED), /totalEmissiveRadiance \+= glowColour \* glowShore/);
-  assert.match(glowFragment(TINTED), /diffuseColor\.rgb \*= mix\( 1\.0, 0\.45, glowMolten \);/);
-  assert.doesNotMatch(glowFragment(TINTED), /glowLavaHeat/);
+void test('a vein is cut into its crust and a pool fills its share of the ground', (): void => {
+  assert.match(patched('vein').fragmentShader, /lavaStepY, groundShare, vec2\( -9\.0, 0\.0 \)/);
+  assert.match(patched('pool').fragmentShader, /lavaStepY, 0\.0, vec2\( \( groundShare - groundCut \)/);
 });
 
-void test('a glow lit by its map compiles apart from the same glow lit by its tint', (): void => {
-  assert.notEqual(glowKey(MAPPED), glowKey(TINTED));
+void test('tint, vein and pool compile apart', (): void => {
+  const keys: ReadonlySet<string> = new Set((['tint', 'vein', 'pool'] as const).map((lit: GlowLit): string => glowKey({ ...TINTED, lit })));
+  assert.equal(keys.size, 3);
 });

@@ -212,7 +212,7 @@ void test('every lava floor a hero can walk on steps in ash, and wading through 
     const walked: readonly string[] = [...new Set<string>(Object.values(zone.floors))].filter((surface: string): boolean => content.surfaces.get(surface)?.blocks !== true);
     assert.ok(walked.length > 0, id);
     for (const surface of walked) {
-      const molten: boolean = content.surfaces.get(surface)?.glow?.lit === 'map';
+      const molten: boolean = content.surfaces.get(surface)?.glow?.lit === 'pool';
       assert.deepEqual(audio.steps.get(surface)?.map((cue: CueDef): string => cue.sound), [molten ? 'lava_glop' : 'step_ash'], `${id} ${surface}`);
     }
   }

@@ -2,7 +2,7 @@ import type { GlowLit, SurfaceDef, SurfaceGlow, SurfaceHeat } from './prop-types
 import type { Fields } from './read.ts';
 import { choice, colour, fields, flag, nonNegative, nullableText, numeric, positive, share, text } from './read.ts';
 
-const GLOW_LIT: readonly GlowLit[] = ['tint', 'map'];
+const GLOW_LIT: readonly GlowLit[] = ['tint', 'vein', 'pool'];
 
 function surfaceGlow(value: unknown, where: string): SurfaceGlow | null {
   if (value === null || value === undefined) return null;

@@ -3,6 +3,8 @@ import { Color } from 'three';
 import type { SurfaceGlow } from '../../sim/content/types.ts';
 import { patchGroundShader, wetGroundKey } from './wet-ground.ts';
 import { glsl } from './glsl.ts';
+import { isLava, lavaHelpers, lavaPatchFragment, lavaUniforms } from './lava-liquid.ts';
+import { renderBudget } from '../mobile/quality.ts';
 
 export const SURFACE_GLOW = {
   crustDarken: 0.45,
@@ -49,44 +51,6 @@ export const SURFACE_GLOW = {
   poolFrom: 0.3,
 } as const;
 
-const MAPPED_LAVA = {
-  warp: 0.16,
-  advect: 0.42,
-  foldScale: 0.77,
-  foldDrift: 0.28,
-  foldShift: 0.21,
-  foldShare: 0.26,
-  plateScale: 1.25,
-  plateWarp: 1.15,
-  plateDrift: 0.45,
-  detailScale: 2.35,
-  detailDrift: 0.18,
-  seamFrom: 0.68,
-  seamTo: 0.94,
-  fineFrom: 0.74,
-  fineTo: 0.96,
-  fineShare: 0.56,
-  openFrom: 0.66,
-  openTo: 0.9,
-  meltFrom: 0.28,
-  meltTo: 0.68,
-  hotFrom: 0.66,
-  hotTo: 0.95,
-  mapTintShare: 0.06,
-  fineGlowShare: 0.04,
-  peakLight: 0.3,
-  crustShade: 0.14,
-  liquidShade: 0.04,
-  collarDarken: 0.42,
-  shoreFrom: 0.03,
-  shoreTo: 0.46,
-  leastCover: 0.65,
-  pulseDepth: 0.12,
-  deepRgb: [0.68, 0.055, 0.008] as readonly [number, number, number],
-  midRgb: [1.92, 0.36, 0.018] as readonly [number, number, number],
-  hotRgb: [2.95, 1.62, 0.26] as readonly [number, number, number],
-} as const;
-
 export const GLOW_CLOCK: IUniform<number> = { value: 0 };
 
 export function tickGlow(time: number): void {
@@ -106,46 +70,7 @@ function glslHot(hex: string, strength: number): string {
 }
 
 export function glowKey(glow: SurfaceGlow | null): string {
-  return glow === null ? '' : `:glow-${glow.lit}-${glow.color}-${glow.strength}-${glow.cover}-${glow.cracks}-${glow.scale}-${glow.flow}-${glow.pulse}`;
-}
-
-function mappedLavaFragment(glow: SurfaceGlow): string {
-  const g = MAPPED_LAVA;
-  const drift = SURFACE_GLOW;
-  const pulse: string = glow.pulse === 0 ? '1.0' : `1.0 - ${glsl(g.pulseDepth)} * ( 0.5 + 0.5 * sin( uGlowTime * ${glsl(glow.pulse * Math.PI * 2)} + glowBend.x * 6.2832 ) )`;
-  const coverage: number = g.leastCover + (1 - g.leastCover) * glow.cover;
-  const s: number = glow.strength;
-  return [
-    `vec2 glowDrift = vec2( ${glsl(drift.driftX)}, ${glsl(drift.driftZ)} ) * uGlowTime * ${glsl(glow.flow)};`,
-    `vec2 glowAt = vGroundXZ / ${glsl(glow.scale)};`,
-    `vec2 glowBend = vec2( groundNoise( glowAt + glowDrift ), groundNoise( glowAt - glowDrift + ${glsl(drift.warpShift)} ) ) - 0.5;`,
-    `vec3 glowSample = ${glslColour(glow.color, 1)};`,
-    '#ifdef USE_MAP',
-    `  vec2 glowFlowUv = vMapUv + glowBend * ${glsl(g.warp)} + glowDrift * ${glsl(g.advect)};`,
-    `  vec2 glowFoldUv = vMapUv * ${glsl(g.foldScale)} + glowBend.yx * ${glsl(g.warp)} + glowDrift * ${glsl(g.foldDrift)} + ${glsl(g.foldShift)};`,
-    `  glowSample = mix( texture2D( map, glowFlowUv ).rgb, texture2D( map, glowFoldUv ).rgb, ${glsl(g.foldShare)} );`,
-    '#endif',
-    'float glowLavaHeat = dot( glowSample, vec3( 0.2126, 0.7152, 0.0722 ) );',
-    `vec2 glowPlateUv = glowAt * ${glsl(g.plateScale)} + glowBend * ${glsl(g.plateWarp)} - glowDrift * ${glsl(g.plateDrift)};`,
-    'float glowCrustA = groundFbm( glowPlateUv );',
-    `float glowCrustB = groundFbm( glowPlateUv * ${glsl(g.detailScale)} + vec2( 7.3, -4.1 ) + glowDrift * ${glsl(g.detailDrift)} );`,
-    'float glowRidge = 1.0 - abs( glowCrustA * 2.0 - 1.0 );',
-    `float glowSeam = smoothstep( ${glsl(g.seamFrom)}, ${glsl(g.seamTo)}, glowRidge );`,
-    `float glowFineCrack = smoothstep( ${glsl(g.fineFrom)}, ${glsl(g.fineTo)}, 1.0 - abs( glowCrustB * 2.0 - 1.0 ) );`,
-    `float glowOpenMagma = smoothstep( ${glsl(g.openFrom)}, ${glsl(g.openTo)}, glowCrustA * 0.55 + glowLavaHeat * 0.85 );`,
-    `float glowMagma = clamp( max( max( glowSeam * 0.96, glowFineCrack * ${glsl(g.fineShare)} ), glowOpenMagma ) * ( 0.45 + 0.85 * smoothstep( 0.08, 0.48, glowLavaHeat ) ), 0.0, 1.0 );`,
-    `float glowLiquid = smoothstep( ${glsl(g.meltFrom)}, ${glsl(g.meltTo)}, glowMagma );`,
-    `float glowPeak = smoothstep( ${glsl(g.hotFrom)}, ${glsl(g.hotTo)}, glowMagma * ( 0.75 + 0.55 * glowLavaHeat ) );`,
-    `float glowShore = smoothstep( ${glsl(g.shoreFrom)}, ${glsl(g.shoreTo)}, groundShare - groundCut );`,
-    'float glowCollar = smoothstep( 0.0, 0.42, groundShare - groundCut ) * ( 1.0 - smoothstep( 0.35, 0.82, groundShare - groundCut ) );',
-    `vec3 glowDeepCol = vec3( ${glsl(g.deepRgb[0] * s)}, ${glsl(g.deepRgb[1] * s)}, ${glsl(g.deepRgb[2] * s)} );`,
-    `vec3 glowMidCol = vec3( ${glsl(g.midRgb[0] * s)}, ${glsl(g.midRgb[1] * s)}, ${glsl(g.midRgb[2] * s)} );`,
-    `vec3 glowHotCol = vec3( ${glsl(g.hotRgb[0] * s)}, ${glsl(g.hotRgb[1] * s)}, ${glsl(g.hotRgb[2] * s)} );`,
-    'vec3 glowRamp = mix( mix( glowDeepCol, glowMidCol, glowLiquid ), glowHotCol, glowPeak );',
-    `vec3 glowColour = glowSample * ${glsl(s)} * ${glsl(g.mapTintShare)} * glowLiquid + glowRamp * ( ${glsl(g.fineGlowShare)} * glowFineCrack + ${glsl(1 - g.fineGlowShare)} * glowLiquid ) + glowHotCol * glowPeak * ${glsl(g.peakLight)};`,
-    `diffuseColor.rgb *= mix( ${glsl(g.crustShade)} * mix( 1.0, ${glsl(g.collarDarken)}, glowCollar ), ${glsl(g.liquidShade)}, glowLiquid * glowShore );`,
-    `totalEmissiveRadiance += glowColour * glowShore * ${glsl(coverage)} * ( ${pulse} );`,
-  ].join('\n');
+  return glow === null ? '' : `:glow-${glow.lit}-${glow.color}-${glow.strength}-${glow.cover}-${glow.cracks}-${glow.scale}-${glow.flow}-${glow.pulse}${isLava(glow) ? `-${renderBudget().name}` : ''}`;
 }
 
 export const GLOW_HELPERS: string = [
@@ -170,7 +95,6 @@ export const GLOW_HELPERS: string = [
 ].join('\n');
 
 export function glowFragment(glow: SurfaceGlow): string {
-  if (glow.lit === 'map') return mappedLavaFragment(glow);
   const g = SURFACE_GLOW;
   const width: number = Math.max(glow.cover * g.gapWidth, g.leastGap);
   const riverEdge: number = 1 - glow.cover;
@@ -207,6 +131,11 @@ export function glowFragment(glow: SurfaceGlow): string {
 
 export function patchGlowShader(shader: Pick<WebGLProgramParametersWithUniforms, 'fragmentShader' | 'uniforms'>, glow: SurfaceGlow): void {
   shader.uniforms['uGlowTime'] = GLOW_CLOCK;
+  if (isLava(glow)) {
+    Object.assign(shader.uniforms, lavaUniforms());
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform float uGlowTime;\n${lavaHelpers(renderBudget().name)}\nvoid main() {`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${lavaPatchFragment(glow)}`);
+    return;
+  }
   shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform float uGlowTime;\n${GLOW_HELPERS}\nvoid main() {`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glowFragment(glow)}`);
 }
 

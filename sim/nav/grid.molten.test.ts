@@ -24,7 +24,7 @@ void test('open molten lava is walkable, slows whoever wades in, and burns them'
   assert.ok(molten.pace < 1);
   assert.equal(molten.blocks, false);
   assert.notEqual(molten.heat, null);
-  assert.equal(molten.glow?.lit, 'map');
+  assert.equal(molten.glow?.lit, 'pool');
 });
 
 void test('every lava level has molten pools, and wading through one is slower than the ground around it', (): void => {

@@ -1,5 +1,6 @@
 import { createLifePlayback, type LifePlayback } from './life-audio.ts';
 import { channelSound, cuesForEvent, cuesForUi, skillSoundIds, talkVoiceIds, warmSoundIds, zoneVoiceIds } from '../sim/audio.ts';
+import { lavaStepGround } from './render/lava-steps.ts';
 import type { SoundCue } from '../sim/audio.ts';
 import type { AudioDef, UiAction, ZoneAmbience } from '../sim/content/audio.ts';
 import { loadAudio } from '../sim/content/audio.ts';
@@ -98,7 +99,7 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
       const upcoming: readonly string[] = talkVoiceIds(world);
       if (upcoming.length > 0) audio.warmVoicesFirst(upcoming);
     }
-    playChannelled(held, channelSound(event), cuesForEvent(audioDef, world, event), cuePlayer);
+    playChannelled(held, channelSound(event), cuesForEvent(audioDef, world, event, lavaStepGround), cuePlayer);
   };
   let warmedBar: readonly (SkillDef | null)[] | null = null;
   const updateAudio = (dt: number): void => {

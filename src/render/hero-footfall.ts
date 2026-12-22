@@ -1,6 +1,7 @@
 import { Color } from 'three';
 import { surfaceAt } from '../../sim/world/ground-surface.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
+import { lavaFootfall } from './lava-steps.ts';
 import type { ParticleSystem } from './particles.ts';
 
 const LOOSE: ReadonlySet<string> = new Set(['cave_gravel', 'crag_ground', 'dirt', 'mud', 'silt', 'worn_path']);
@@ -27,7 +28,7 @@ export function footfallAt(
   stride: { readonly x: number; readonly z: number },
   reduced: boolean,
 ): void {
-  if (reduced) return;
+  if (lavaFootfall(particles, world, pos, stride, reduced) || reduced) return;
   const { x, z } = pos;
   const surface: string | null = surfaceAt(world.zone, x, z);
   if (surface === null || !LOOSE.has(surface)) return;
