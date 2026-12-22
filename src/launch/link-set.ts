@@ -5,8 +5,9 @@ import type { Links, OutboundLink } from './links.ts';
 export interface LinkSet {
   readonly outbound: readonly OutboundLink[];
   readonly share: string | null;
+  readonly support: string | null;
 }
 
 const LINKS: Links = readLinks(links);
 
-export const LINK_SET: LinkSet = { outbound: outboundLinks(LINKS), share: LINKS.site };
+export const LINK_SET: LinkSet = { outbound: outboundLinks(LINKS), share: LINKS.site, support: '/support/' };

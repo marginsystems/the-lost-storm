@@ -155,6 +155,17 @@ body.touch #title:has(input:focus) .title-foot {
   height: 18px;
 }
 
+a.title-support {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  padding: 0 8px;
+  color: rgba(239, 230, 214, 0.7);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
 @media (max-width: 600px) {
   :root {
     --title-foot-h: 62px;
@@ -196,6 +207,12 @@ body.touch #title:has(input:focus) .title-foot {
     height: 28px;
   }
 
+  a.title-support {
+    width: auto;
+    gap: 4px;
+    padding: 0 6px;
+  }
+
   .title-icon {
     width: 16px;
     height: 16px;
@@ -212,7 +229,21 @@ body.touch .title-foot .title-keys-desk {
     gap: 0;
   }
 
-  .title-icon-link {
+  .title-icon-link,
+  a.title-support {
     width: 26px;
+    padding: 0;
+  }
+
+  a.title-support {
+    justify-content: center;
+  }
+
+  .title-support span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

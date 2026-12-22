@@ -16,6 +16,8 @@ import type { Hud, HudApi } from './hud/hud-api.ts';
 import { createHud } from './hud/hud.ts';
 import type { PauseMenu, PrivacyControls } from './hud/pause-menu.ts';
 import { createPauseMenu } from './hud/pause-menu.ts';
+import { readServerUrl } from './backend/server-url.ts';
+import { LINK_SET } from './launch/link-set.ts';
 import { createBrowserJournalCountClient } from './journal-count/browser-journal-count.ts';
 import { loadCountLines } from './journal-count/count-lines.ts';
 import type { JournalCount } from './journal-count/journal-count.ts';
@@ -104,6 +106,7 @@ function pauseMenuFor(parts: PlayHudParts, glitches: GlitchSettingsStore): Pause
     audio: sound.controls,
     soundHealth: sound.audio.health,
     feedback: boot.launch.feedback,
+    support: readServerUrl(parts.serverUrl).kind === 'ok' ? LINK_SET.support : null,
     language: services.language((): void => {
       parts.saves().saveNow();
       void fadePageOut().then(reloadPage);

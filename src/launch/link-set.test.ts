@@ -13,8 +13,9 @@ void test('the shipped links lead to the Discord and the repository, and the sit
     ],
   );
   assert.equal(LINK_SET.share, 'https://theloststorm.com');
+  assert.equal(LINK_SET.support, '/support/');
 });
 
 void test('a build that links nowhere has no link out and no address to share', (): void => {
-  assert.deepEqual(NO_LINKS, { outbound: [], share: null });
+  assert.deepEqual(NO_LINKS, { outbound: [], share: null, support: null });
 });

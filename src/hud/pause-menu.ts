@@ -53,6 +53,7 @@ export interface PauseHooks {
   onTitle(): void;
   life(): number;
   readonly feedback: (() => void) | null;
+  readonly support: string | null;
   readonly overlays: OverlayManager;
   readonly language: LanguageSwitch | null;
 }
@@ -72,6 +73,14 @@ function button(parent: HTMLElement, className: string, text: string, onClick: (
   node.textContent = text;
   node.addEventListener('click', onClick);
   return node;
+}
+
+function outward(parent: HTMLElement, className: string, text: string, href: string): void {
+  const anchor: HTMLAnchorElement = el('a', className, parent);
+  anchor.href = href;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener';
+  anchor.textContent = text;
 }
 
 export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu {
@@ -189,19 +198,17 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
       feedback();
     });
   }
+  if (hooks.support !== null) {
+    rows += 1;
+    outward(main, 'pause-btn', t('Supporter Packs'), hooks.support);
+  }
   button(main, 'pause-btn', t('Back to lobby'), (): void => {
     api.close();
     hooks.onTitle();
   });
   const links: readonly OutboundLink[] = LINK_SET.outbound;
   const linkRow: HTMLParagraphElement = el('p', 'pause-links', main);
-  for (const link of links) {
-    const anchor: HTMLAnchorElement = el('a', 'pause-link', linkRow);
-    anchor.href = link.href;
-    anchor.target = '_blank';
-    anchor.rel = 'noopener';
-    anchor.textContent = link.label;
-  }
+  for (const link of links) outward(linkRow, 'pause-link', link.label, link.href);
   card.style.setProperty('--pause-rows', String(rows));
   card.classList.toggle('with-links', links.length > 0);
 

@@ -56,6 +56,18 @@
     visibility 0s;
 }
 
+@media (max-height: 350px) {
+  .pause-hurt {
+    position: absolute;
+    left: calc(12px + env(safe-area-inset-left, 0px));
+    bottom: 10px;
+    max-width: calc(50vw - 124px);
+    height: auto;
+    margin: 0;
+    text-align: left;
+  }
+}
+
 .pause-card {
   position: relative;
   box-sizing: border-box;
@@ -162,6 +174,14 @@
   outline: none;
   background: rgba(255, 255, 255, 0.05);
   transition: background-color var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+a.pause-btn {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
 .pause-btn:hover,

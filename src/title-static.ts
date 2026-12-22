@@ -17,6 +17,7 @@ export const TITLE_STATIC: readonly StaticText[] = [
     attribute: 'text',
     texts: [key('Move'), key('Attack, talk, pick up, travel'), key('Attack, skills, dodge, flasks'), key('Inventory · Character · Skills · Map · Menu'), key('Zoom')],
   },
+  { selector: '#title .title-support span', attribute: 'text', texts: [key('Supporter Packs')] },
   { selector: '#title-feedback', attribute: 'aria-label', texts: [key('Feedback')] },
 ];
 

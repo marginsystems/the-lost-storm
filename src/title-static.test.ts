@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { applyServer } from './launch/page-html.ts';
 import type { StaticText } from './title-static.ts';
 import { staticSource, TITLE_STATIC } from './title-static.ts';
 
@@ -23,6 +24,15 @@ void test('every static text the title translates is written in the page as it i
       assert.ok(PAGE.includes(written), `${entry.selector}: ${text}`);
     }
   }
+});
+
+void test('the Supporter Packs link opens beside the game and is marked to stay out of a build with no server and of a portal build', (): void => {
+  const link: string = /<a\b[^>]*\btitle-support\b[^>]*>/.exec(PAGE)?.[0] ?? '';
+  for (const part of ['href="/support/"', 'target="_blank"', 'rel="noopener"', ' data-server', ' data-outside']) assert.ok(link.includes(part), part);
+  const id: string = 'Supporter Packs</span></a>';
+  assert.ok(PAGE.includes(id));
+  assert.ok(!applyServer(PAGE, false).includes(id));
+  assert.ok(applyServer(PAGE, true).includes(id));
 });
 
 void test('the touch controls list holds exactly the listed rows', (): void => {
