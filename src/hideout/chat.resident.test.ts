@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ChatLine } from '../backend/live-protocol.ts';
-import { isResidentName } from './chat.ts';
+import type { ChatState, ChatStep } from './chat.ts';
+import { command, EMPTY_CHAT, isResidentName, readers, receive } from './chat.ts';
+import { parseChat } from './chat-command.ts';
 
 const LINE: ChatLine = { id: 1, from: null, name: 'Wayfarer', text: 'evening', at: null, own: false };
 
@@ -25,3 +27,18 @@ void test('a whisper to a resident drawn before it answered stops being a player
   assert.equal(isResidentName(toRow.name, toRow.line, known), true);
 });
 
+void test('/help also says the Wayfarer can be asked about gear, and how', (): void => {
+  const state: ChatState = receive(EMPTY_CHAT, { type: 'welcome', you: 'c1', chat: [] });
+  const help: ChatStep = command(state, parseChat('/help', state.names));
+  const notes: readonly string[] = help.state.entries.flatMap((entry): string[] => (entry.kind === 'note' ? [entry.text] : []));
+  assert.equal(notes.length, 2);
+  assert.ok((notes[1] ?? '').includes('/dm Wayfarer'));
+});
+
+void test('a whisper to the Wayfarer says that the people who run the game can read it, and a whisper to a player does not', (): void => {
+  const state: ChatState = { ...receive(EMPTY_CHAT, { type: 'welcome', you: 'c1', chat: [] }), scope: 'everyone' };
+  const said = (name: string): string => readers({ ...state, target: { kind: 'whisper', name } });
+  assert.equal(said('Wayfarer'), 'Wayfarer reads this, and so can the people who run the game.');
+  assert.equal(said('wayfarer'), 'wayfarer reads this, and so can the people who run the game.');
+  assert.equal(said('Wren'), 'Only you and Wren read this.');
+});

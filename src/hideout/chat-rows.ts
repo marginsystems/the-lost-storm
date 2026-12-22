@@ -29,6 +29,7 @@ export interface ChatItemHooks {
 export interface ChatRowHooks {
   readonly items?: ChatItemHooks;
   rename(name: string): void;
+  speakTo(name: string): void;
   pick(name: string, line: ChatLine | null, anchor: HTMLElement, own: boolean): void;
 }
 
@@ -89,17 +90,16 @@ export function createChatRows(hooks: ChatRowHooks, language: ChatLanguage): Cha
 
   const nameButton = (parent: HTMLElement, name: string, line: ChatLine | null, look: '' | 'own' | 'chat-addressee' | 'chat-mentioned' = ''): void => {
     if (line?.resident === true) residents.add(name.toLowerCase());
-    if (isResidentName(name, line, residents)) {
-      make('span', 'chat-name resident', parent).textContent = name;
-      return;
-    }
-    const button: HTMLButtonElement = make('button', look === '' ? 'chat-name' : `chat-name ${look}`, parent);
+    const resident: boolean = isResidentName(name, line, residents);
+    const button: HTMLButtonElement = make('button', look === '' || resident ? 'chat-name' : `chat-name ${look}`, parent);
+    button.classList.toggle('resident', resident);
     button.type = 'button';
     button.textContent = name;
     if (line?.supporter !== undefined) createSupporterCrest(parent, line.supporter);
     button.addEventListener('click', (): void => {
       if (isResidentName(name, line, residents)) {
         button.classList.add('resident');
+        hooks.speakTo(name);
         return;
       }
       hooks.pick(name, line, button, look === 'own');

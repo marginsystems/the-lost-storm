@@ -1756,7 +1756,9 @@
   "Stay inside the circle until the fight is over": "Savaş bitene kadar çemberin içinde kal",
   "A flask upgrade is ready at the Warden Trader": "Muhafız Tüccar'da bir şişe yükseltmesi hazır",
   "Click the chest to open it": "Açmak için sandığa tıkla",
-  "Tap the chest to open it": "Açmak için sandığa dokun"
+  "Tap the chest to open it": "Açmak için sandığa dokun",
+  "Ask the Wayfarer what to wear, what to spend or what to hunt next. Click him, or write /dm Wayfarer and your question.": "Ne giyeceğini, neye harcayacağını ya da sırada ne avlayacağını Yolcu'ya sor. Ona tıkla ya da /dm Wayfarer yazıp sorunu ekle.",
+  "{name} reads this, and so can the people who run the game.": "Bunu {name} okur, oyunu yönetenler de okuyabilir."
  },
  "content": {
   "skills/cleave/name": ["Cleave", "Yarma"],

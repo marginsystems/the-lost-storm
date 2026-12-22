@@ -1,6 +1,9 @@
 .chat-name.resident {
   color: #f3d9a4;
-  cursor: default;
+}
+
+.chat-name.resident:hover {
+  color: #fff0cf;
 }
 
 .chat-whisper .chat-name.resident {

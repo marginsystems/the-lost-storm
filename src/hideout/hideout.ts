@@ -502,7 +502,13 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     hoverPlayer(id: string | null): void {
       menu.hover(id);
     },
-    pressPlayer: (id: string | null): boolean => menu.press(id),
+    pressPlayer: (id: string | null): boolean => {
+      const resident: string | null = id === null ? null : others.residentNamed(id);
+      if (resident === null) return menu.press(id);
+      menu.press(null);
+      chat.openDirect(resident);
+      return true;
+    },
     characters: (): readonly MapCharacter[] => {
       const list: MapCharacter[] = current?.zone.id === LIVE_ZONE ? [...others.residents()] : [];
       if (current !== null && copy.remote()) {

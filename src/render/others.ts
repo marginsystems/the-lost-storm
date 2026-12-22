@@ -119,6 +119,7 @@ export interface Others {
   groundOf(id: string): { readonly x: number; readonly z: number } | null;
   headOf(id: string): OtherHead | null;
   residentId(name: string): string | null;
+  residentNamed(id: string): string | null;
   holderOf(id: string): HTMLElement | null;
   tags(): readonly WorldTag[];
 }
@@ -517,7 +518,7 @@ export function createOthers(options: OthersOptions): Others {
           other.anchor.copy(point);
           const head: boolean = camera.project(pose.x, floor + rise, pose.z, point);
           const feet: boolean = camera.project(pose.x, floor, pose.z, foot);
-          if (head && feet && other.here && !other.resident && shown >= OTHERS.pickableFrom) {
+          if (head && feet && other.here && shown >= OTHERS.pickableFrom) {
             const half: number = Math.max(OTHERS.pickMinWidth, Math.abs(foot.y - point.y) * OTHERS.pickWidth) / 2;
             other.box.minX = foot.x - half - OTHERS.pickPadding;
             other.box.maxX = foot.x + half + OTHERS.pickPadding;
@@ -593,6 +594,10 @@ export function createOthers(options: OthersOptions): Others {
     },
     holderOf(id: string): HTMLElement | null {
       return shownTarget(id)?.holder ?? null;
+    },
+    residentNamed(id: string): string | null {
+      const other: Other | undefined = others.get(id);
+      return other !== undefined && other.here && other.resident ? other.called : null;
     },
     residentId(name: string): string | null {
       const key: string = name.toLowerCase();

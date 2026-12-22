@@ -79,10 +79,10 @@
   <body>
     <main>
       <h1>Privacy</h1>
-      <p class="dated">The Lost Storm, as served at theloststorm.com. Last updated 17 December 2026.</p>
+      <p class="dated">The Lost Storm, as served at theloststorm.com. Last updated 22 December 2026.</p>
 
       <h2>In short</h2>
-      <p>The game keeps your progress so you can come back to it. It has no ads and no third-party analytics or trackers, and nothing about you is sold or shared for marketing. A few services handle data for the parts of the game that need them: Cloudflare delivers the site and runs the bot check for email sign-in, Google handles Google sign-in, Resend delivers sign-in codes and sign-in notices by email, and ElevenLabs makes the voice that speaks your character's name. Each is described below. The game also counts a few anonymous milestones, records what happens in your own play so we can see where players get stuck and keep the game fair, and keeps the feedback you choose to send.</p>
+      <p>The game keeps your progress so you can come back to it. It has no ads and no third-party analytics or trackers, and nothing about you is sold or shared for marketing. A few services handle data for the parts of the game that need them: Cloudflare delivers the site and runs the bot check for email sign-in, Google handles Google sign-in, Resend delivers sign-in codes and sign-in notices by email, ElevenLabs makes the voice that speaks your character's name, Anthropic runs the AI model that speaks for the Wayfarer, and Slack holds a private copy of what players and the Wayfarer say to each other, whispers included. Each is described below. The game also counts a few anonymous milestones, records what happens in your own play so we can see where players get stuck and keep the game fair, and keeps the feedback you choose to send.</p>
 
       <h2>If you just play</h2>
       <p>Your progress is saved in your browser's local storage. The first time the game reaches the server it also creates a guest account so the save can be kept there. For a guest account the server stores:</p>
@@ -109,6 +109,10 @@
 <h2>Voice chat and translation</h2>
       <p>Voice chat starts off. When you choose Party or Nearby and hold the talk button, the game sends audio through the game server to listeners in that channel. Nearby reaches players within 12 metres in the Hideout. The game server does not save live audio or live captions.</p>
       <p>If you turn on caption sharing or use voice typing, your browser may send speech to its recognition provider. Shared captions appear for listeners. Voice typing creates a draft, and sending that draft follows the usual text chat rules. Translation uses your browser's language tools on your device and may download language packs.</p>
+
+<h2>Talking with the Wayfarer</h2>
+      <p>The Wayfarer in the Hideout is not a person. An AI model writes what he says. When you speak to him (by whisper, by name in General or standing beside him) or he speaks to you first, the server sends the model what you wrote, the recent lines between you, the last few lines of General chat, your character's name, level and progress, and what your character wears and keeps in the bag, satchel and stash. The model is run by Anthropic. Your account id, email address and sign-in are never sent.</p>
+      <p>He keeps his own memory of the characters he has met, the lines between you and things you told him about yourself. Your talks with him, whispers included, are also copied with your character's name and level to a private Slack channel, where the operator reads them to see how he does and to improve him. Do not tell him anything you want to keep private.</p>
 
 <h2>The voice that speaks your name</h2>
       <p>At the start of the game a voice may say your character's name. To make it, the server sends the character name, and nothing else about you, to ElevenLabs, which turns it into audio. The audio is kept on the server under a file name made from a hash of the name, so the same name is not sent again. It is not linked to your account. The server keeps at most 4000 of these files and removes the oldest first when it needs room.</p>

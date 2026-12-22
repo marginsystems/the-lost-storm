@@ -1756,7 +1756,9 @@
   "Stay inside the circle until the fight is over": "戦いが終わるまで円の中にとどまろう",
   "A flask upgrade is ready at the Warden Trader": "守人の商人で小瓶を強化できます",
   "Click the chest to open it": "宝箱をクリックして開ける",
-  "Tap the chest to open it": "宝箱をタップして開ける"
+  "Tap the chest to open it": "宝箱をタップして開ける",
+  "Ask the Wayfarer what to wear, what to spend or what to hunt next. Click him, or write /dm Wayfarer and your question.": "何を装備し、何に使い、次に何を狙うべきか、旅人に聞いてみましょう。本人をクリックするか、/dm Wayfarer に続けて質問を書いてください。",
+  "{name} reads this, and so can the people who run the game.": "{name}が読みます。ゲームの運営者も読むことができます。"
  },
  "content": {
   "skills/cleave/name": ["Cleave", "薙ぎ払い"],

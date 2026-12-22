@@ -19,6 +19,7 @@ export const CHAT_WORDS = {
   general: key('General'),
   party: key('Party'),
   hint: key('Whisper with /dm name, reply with /r, back to General with /g.'),
+  wayfarer: key('Ask the Wayfarer what to wear, what to spend or what to hunt next. Click him, or write /dm Wayfarer and your question.'),
   help: key('/dm name message whispers to one player. /r message answers the last whisper. /g goes back to General. /invite Wayfarer asks him along on a Descent. /invite name asks a player into your party, /p message speaks to it, /leave leaves it. The leader can /kick name and /lead name. In a whisper, put a name with spaces in quotes.'),
   noWhispers: key('Whispers are not available yet.'),
   noReply: key('No one has whispered to you yet.'),
@@ -201,8 +202,13 @@ export function dayDivider(previous: string | null, at: string | null, now: numb
   return dayLabel(stamp, now);
 }
 
+const WAYFARER: string = 'wayfarer';
+
 export function readers(state: ChatState): string {
-  if (state.target.kind === 'whisper') return t('Only you and {name} read this.', { name: state.target.name });
+  if (state.target.kind === 'whisper') {
+    const { name } = state.target;
+    return name.toLowerCase() === WAYFARER ? t('{name} reads this, and so can the people who run the game.', { name }) : t('Only you and {name} read this.', { name });
+  }
   if (state.target.kind === 'party') return t('Only your party reads this.');
   return state.scope === 'hideout' ? t('Everyone in the Hideout reads this.') : t('Everyone online reads this.');
 }
@@ -392,7 +398,7 @@ export function command(state: ChatState, parsed: ChatCommand): ChatStep {
     case 'reply':
       return state.replyTo === null ? { state: addNote(state, t(CHAT_WORDS.noReply)), action: { kind: 'none' }, keepOpen: false } : whisperTo(state, state.replyTo, parsed.text);
     case 'help':
-      return { state: addNote(state, t(CHAT_WORDS.help), 'hint'), action: { kind: 'none' }, keepOpen: false };
+      return { state: addNote(addNote(state, t(CHAT_WORDS.help), 'hint'), t(CHAT_WORDS.wayfarer), 'hint'), action: { kind: 'none' }, keepOpen: false };
     case 'no_name':
       return { state: addNote(state, noNameText(parsed.command)), action: { kind: 'none' }, keepOpen: false };
     case 'unknown':

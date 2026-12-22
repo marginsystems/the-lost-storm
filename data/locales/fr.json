@@ -1756,7 +1756,9 @@
   "Stay inside the circle until the fight is over": "Restez dans le cercle jusqu'à la fin du combat",
   "A flask upgrade is ready at the Warden Trader": "Une amélioration de fiole est prête chez le Marchand des gardes",
   "Click the chest to open it": "Cliquez sur le coffre pour l'ouvrir",
-  "Tap the chest to open it": "Touchez le coffre pour l'ouvrir"
+  "Tap the chest to open it": "Touchez le coffre pour l'ouvrir",
+  "Ask the Wayfarer what to wear, what to spend or what to hunt next. Click him, or write /dm Wayfarer and your question.": "Demandez au Voyageur quoi porter, quoi dépenser ou quoi chasser ensuite. Cliquez sur lui, ou écrivez /dm Wayfarer suivi de votre question.",
+  "{name} reads this, and so can the people who run the game.": "{name} lit ceci, et l'équipe du jeu peut le lire aussi."
  },
  "content": {
   "skills/cleave/name": ["Cleave", "Fendre"],

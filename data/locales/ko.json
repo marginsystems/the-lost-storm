@@ -1756,7 +1756,9 @@
   "Stay inside the circle until the fight is over": "전투가 끝날 때까지 원 안에 머무르세요",
   "A flask upgrade is ready at the Warden Trader": "수호대 상인에게서 물약을 강화할 수 있습니다",
   "Click the chest to open it": "상자를 클릭하여 여세요",
-  "Tap the chest to open it": "상자를 탭하여 여세요"
+  "Tap the chest to open it": "상자를 탭하여 여세요",
+  "Ask the Wayfarer what to wear, what to spend or what to hunt next. Click him, or write /dm Wayfarer and your question.": "무엇을 착용하고, 어디에 투자하고, 다음에 무엇을 노릴지 여행자에게 물어보세요. 여행자를 클릭하거나 /dm Wayfarer 뒤에 질문을 적으세요.",
+  "{name} reads this, and so can the people who run the game.": "{name}이(가) 읽으며, 게임 운영자도 볼 수 있습니다."
  },
  "content": {
   "books/journal/title": ["A worn journal", "낡은 일지"],

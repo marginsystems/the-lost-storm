@@ -50,6 +50,7 @@ export interface ChatViewOptions {
   submit(text: string): Submitted;
   canFocus(): boolean;
   rename(name: string): void;
+  speakTo(name: string): void;
   pick(name: string, line: ChatLine | null, anchor: HTMLElement, own: boolean): void;
   general(): void;
   party(): void;

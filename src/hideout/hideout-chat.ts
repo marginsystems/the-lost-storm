@@ -30,7 +30,7 @@ import type { Mutes } from './mute.ts';
 import type { SocialToasts } from './social-toasts.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
-export const HIDEOUT_CHAT = { requestMs: 6000, friendsPollMs: 30_000, hintKey: 'the-lost-storm.chat-hint.v1', unsentText: key('Not connected. Try again in a moment.'), longText: key('That is too long to send.'), noParties: key('Parties are not available here.') } as const;
+export const HIDEOUT_CHAT = { requestMs: 6000, friendsPollMs: 30_000, hintKey: 'the-lost-storm.chat-hint.v2', unsentText: key('Not connected. Try again in a moment.'), longText: key('That is too long to send.'), noParties: key('Parties are not available here.') } as const;
 
 export interface HideoutChat {
   handle(event: LiveEvent): void;
@@ -257,6 +257,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     },
     ...(social?.items === undefined ? {} : { items: social.items }),
     submit,
+    speakTo: message,
     pick,
     general: (): void => {
       show(target(state, GENERAL));
@@ -324,7 +325,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
       shown = true;
       if (store.read(HIDEOUT_CHAT.hintKey) !== null) return;
       store.write(HIDEOUT_CHAT.hintKey, '1');
-      show(addNote(state, t(CHAT_WORDS.hint), 'hint'));
+      show(addNote(addNote(state, t(CHAT_WORDS.hint), 'hint'), t(CHAT_WORDS.wayfarer), 'hint'));
     },
     openDirect: message,
     linkItem(item: ItemInstance): boolean {

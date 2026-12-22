@@ -1756,7 +1756,9 @@
   "Stay inside the circle until the fight is over": "Fique dentro do círculo até o fim da luta",
   "A flask upgrade is ready at the Warden Trader": "Uma melhoria de frasco está pronta no Mercador dos Vigias",
   "Click the chest to open it": "Clique no baú para abri-lo",
-  "Tap the chest to open it": "Toque no baú para abri-lo"
+  "Tap the chest to open it": "Toque no baú para abri-lo",
+  "Ask the Wayfarer what to wear, what to spend or what to hunt next. Click him, or write /dm Wayfarer and your question.": "Pergunte ao Viajante o que vestir, no que gastar ou o que caçar a seguir. Clique nele ou escreva /dm Wayfarer e sua pergunta.",
+  "{name} reads this, and so can the people who run the game.": "{name} lê isto, e a equipe do jogo também pode ler."
  },
  "content": {
   "skills/cleave/name": ["Cleave", "Talho"],
