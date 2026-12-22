@@ -3,7 +3,7 @@ import { BufferGeometry, FogExp2, Light, Line, Material, Mesh, Points, Scene, Sp
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Timers } from '../backend/backend.ts';
 import { within } from '../bounded-wait.ts';
-import type { CostLimit, FramePacer } from './paced-work.ts';
+import type { CostLimit, FrameBudget, FramePacer } from './paced-work.ts';
 import { browserPacer, framesOf, PACED_WORK, workPaced } from './paced-work.ts';
 import { asSeeThrough, opaqueSwitchables } from './see-through.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
@@ -189,11 +189,15 @@ export function textureBytes(texture: Texture): number {
 }
 
 export function drawCost(object: Object3D): number {
+  return WARM_UP.drawFixedCost + freshBytes(object);
+}
+
+function freshBytes(object: Object3D): number {
   const geometry: BufferGeometry | null = geometryOf(object);
-  if (geometry === null || warmedGeometries.has(geometry)) return WARM_UP.drawFixedCost;
+  if (geometry === null || warmedGeometries.has(geometry)) return 0;
   let bytes: number = geometry.index === null ? 0 : geometry.index.array.byteLength;
   for (const attribute of Object.values(geometry.attributes)) bytes += attribute.array.byteLength;
-  return WARM_UP.drawFixedCost + bytes;
+  return bytes;
 }
 
 export interface TextureUploader {
@@ -246,6 +250,11 @@ export function uploadPaced(uploader: TextureUploader, textures: readonly Textur
 }
 
 const DRAW_LIMIT: CostLimit<Object3D> = { perFrame: WARM_UP.drawCostPerFrame, cost: drawCost };
+const SLICE_LIMIT: CostLimit<readonly Object3D[]> = {
+  perFrame: WARM_UP.drawCostPerFrame,
+  cost: (slice: readonly Object3D[]): number => slice.reduce((bytes: number, object: Object3D): number => bytes + freshBytes(object), 0),
+};
+const ONE_A_FRAME: FrameBudget = (): number => 0;
 
 interface SliceStage {
   readonly scene: Scene;
@@ -359,7 +368,7 @@ function compileOne(compiler: ShaderCompiler, stage: SliceStage, camera: Camera,
 
 export type CompileWait = (compiling: Promise<unknown>) => Promise<unknown>;
 
-async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, drawables: readonly Object3D[], pacer: FramePacer, wait: CompileWait | null, active: Active): Promise<void> {
+async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, drawables: readonly Object3D[], pacer: FramePacer, wait: CompileWait | null, active: Active, budget: FrameBudget): Promise<void> {
   const compiling: Promise<Object3D>[] = [];
   const fresh: Object3D[] = [];
   for (const object of drawables) {
@@ -383,34 +392,38 @@ async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera:
   );
   const compiled: Promise<unknown> = Promise.allSettled(compiling);
   await (wait === null ? compiled : wait(compiled));
-  await primePaced(compiler, pacer, active);
+  await primePaced(compiler, pacer, active, budget);
 }
 
-export async function primePaced(compiler: ShaderCompiler, pacer: FramePacer, active: Active = (): boolean => true): Promise<void> {
-  if (!active() || compiler.primeNext === undefined || !compiler.primeNext()) return;
+export async function primePaced(compiler: ShaderCompiler, pacer: FramePacer, active: Active = (): boolean => true, budget: FrameBudget = ONE_A_FRAME): Promise<void> {
+  const budgetMs: number = budget();
+  const started: number = pacer.now();
+  do {
+    if (!active() || compiler.primeNext === undefined || !compiler.primeNext()) return;
+  } while (pacer.now() - started < budgetMs);
   await pacer.next();
-  await primePaced(compiler, pacer, active);
+  await primePaced(compiler, pacer, active, budget);
 }
 
-async function drawPaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer, active: Active): Promise<void> {
+async function drawPaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer, active: Active, budget: FrameBudget): Promise<void> {
   if (!active()) return;
   await uploadTextures(compiler, found.textures.filter(uploadable), (texture: Texture): void => void warmedTextures.set(texture, texture.version), pacer, WARM_UP.textureBytesPerFrame, active);
   if (!active()) return;
   await finishStrips(found.textures, pacer);
   await pacer.next();
   const fresh: readonly Object3D[] = found.drawables.filter((object: Object3D): boolean => warmedDrawables.get(object) !== stage.lit);
-  await workPaced(framesOf(fresh, DRAW_LIMIT), (slice: readonly Object3D[]): void => drawSlice(compiler, stage, camera, slice), pacer, 0, null, active);
+  await workPaced(framesOf(fresh, DRAW_LIMIT), (slice: readonly Object3D[]): void => drawSlice(compiler, stage, camera, slice), pacer, budget, SLICE_LIMIT, active);
 }
 
-async function warmPaced(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer, wait: CompileWait | null, active: Active): Promise<void> {
+async function warmPaced(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer, wait: CompileWait | null, active: Active, budget: FrameBudget): Promise<void> {
   const found: WarmSurvey = await survey(scene, standIns, camera, pacer);
   const stage: SliceStage = sliceStage(scene, standIns, found.lights);
-  await compilePaced(compiler, stage, camera, found.drawables, pacer, wait, active);
-  await drawPaced(compiler, stage, camera, found, pacer, active);
+  await compilePaced(compiler, stage, camera, found.drawables, pacer, wait, active, budget);
+  await drawPaced(compiler, stage, camera, found, pacer, active, budget);
 }
 
-function warmScene(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer, wait: CompileWait | null, active: Active = (): boolean => true): Promise<void> {
-  return warmPaced(compiler, scene, camera, standIns, pacer, wait, active).catch((error: unknown): void => {
+function warmScene(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer, wait: CompileWait | null, active: Active = (): boolean => true, budget: FrameBudget = ONE_A_FRAME): Promise<void> {
+  return warmPaced(compiler, scene, camera, standIns, pacer, wait, active, budget).catch((error: unknown): void => {
     warnInConsole(`Warming the scene in slices failed: ${String(error)}`);
   });
 }
@@ -437,9 +450,9 @@ export function waitWithin(work: Promise<unknown>, timers: Timers, ms: number): 
   return Promise.race([done(), waited]);
 }
 
-export async function warmUpWithin(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], timers: Timers, ms: number, later: Promise<void> | null = null, pacer: FramePacer = browserPacer(), latePacer: FramePacer = pacer): Promise<void> {
+export async function warmUpWithin(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], timers: Timers, ms: number, later: Promise<void> | null = null, pacer: FramePacer = browserPacer(), latePacer: FramePacer = pacer, budget: FrameBudget = ONE_A_FRAME): Promise<void> {
   const wait: CompileWait = (compiling: Promise<unknown>): Promise<unknown> => within(compiling, timers, WARM_UP.compileWaitMs);
-  const warm = (): Promise<void> => warmScene(compiler, scene, camera, standIns, pacer, wait);
+  const warm = (): Promise<void> => warmScene(compiler, scene, camera, standIns, pacer, wait, undefined, budget);
   const arrived: Promise<boolean> = later === null ? Promise.resolve(false) : within(later, timers, ms);
   await warm();
   if (later === null) return;

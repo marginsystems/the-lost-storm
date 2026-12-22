@@ -6,8 +6,8 @@ import type { Actors } from './render/actors.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { LootView } from './render/loot-view.ts';
 import type { MomentEffects } from './render/moment-effects.ts';
-import type { FramePacer } from './render/paced-work.ts';
-import { browserPacer, gpuPaced, heldWhile, warmupPacer } from './render/paced-work.ts';
+import type { FrameBudget, FramePacer, GpuPacer } from './render/paced-work.ts';
+import { PACED_WORK, browserPacer, gpuPaced, heldWhile, warmupPacer } from './render/paced-work.ts';
 import type { Rainfall } from './render/rainfall.ts';
 import type { Stage } from './render/stage.ts';
 import { standLift } from './render/terrain-lift.ts';
@@ -46,11 +46,15 @@ export interface ZoneShowDeps {
 
 export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
   const { world, zones, stage, actors, loot, rain } = deps;
-  return async (waitMs: number, paused: () => boolean = (): boolean => false): Promise<void> => {
+  return async (waitMs: number, inView?: () => boolean): Promise<void> => {
+    const covered: boolean = inView === undefined;
+    const paused: () => boolean = inView ?? ((): boolean => false);
     const pacer: FramePacer = browserPacer();
+    const warming: GpuPacer = warmupPacer(pacer, stage.gpu, paused, covered ? PACED_WORK.coveredBudgetMs : PACED_WORK.warmBudgetMs);
+    const budget: FrameBudget = (): number => (covered && warming.caughtUp() ? PACED_WORK.frameBudgetMs : 0);
     const late: FramePacer = gpuPaced(heldWhile(pacer, paused), stage.gpu);
     const echoes = await actors.prepareZone(world);
-    return warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warmupPacer(pacer, stage.gpu, paused), late);
+    return warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warming, late, budget);
   };
 }
 
