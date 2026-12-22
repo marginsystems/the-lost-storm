@@ -40,12 +40,12 @@ void test('a fresh blink during another remark still gets a response if it remai
   const listen = listenToCompany((): number => 0.99);
   const first = must(world.minions[0], 'first');
   assert.equal(listen(world, new Set([first.id]))?.cue, 'attack');
-  run(world, 5);
+  world.time += 69;
   for (const fighter of world.minions) fighter.recalledAt = world.time;
   assert.equal(listen(world, new Set()), null);
-  run(world, 0.6);
+  world.time += 0.9;
   assert.equal(listen(world, new Set())?.member.id, 'pip');
-  run(world, 5.6);
+  world.time += 80;
   assert.equal(listen(world, new Set()), null);
 });
 
@@ -89,6 +89,83 @@ void test('a sustained new habit earns a remark once, without replay on reload',
   assert.equal(listenToCompany()(world, strikes), null);
   for (let i = 0; i < 10; i++) member.memory = learnTactics(member.memory, 'blade', tactics(1, 2, 1, 2, 0, true), 1, -1);
   assert.equal(listen(world, strikes), null);
-  world.time += 30;
+  world.time += 105;
   assert.equal(listen(world, strikes)?.cue, 'far');
+});
+
+void test('routine lines stay rare across attacks, target switches, blinks and replacement summons', (): void => {
+  const world = shapeArena(['echo_company']);
+  cast(world, 0, offset(3, 0));
+  run(world, 1);
+  const listen = listenToCompany((): number => 0.99);
+  const strikes = new Set(world.minions.map((fighter) => fighter.id));
+  const times = new Map<string, number>();
+  let last = -1000;
+  let count = 0;
+  for (let second = 0; second < 600; second++) {
+    world.time += 1;
+    if (second % 15 === 0) world.minions = world.minions.map((fighter) => ({ ...fighter }));
+    for (const fighter of world.minions) {
+      fighter.targetId = second;
+      if (second % 3 === 0) fighter.recalledAt = world.time;
+    }
+    const remark = listen(world, strikes);
+    if (remark === null) continue;
+    const text = remark.member.words[remark.cue];
+    assert.ok(world.time - last >= 45);
+    assert.ok(world.time - (times.get(text) ?? -1000) >= 180);
+    times.set(text, world.time);
+    last = world.time;
+    count++;
+  }
+  assert.ok(count > 1 && count <= 14);
+});
+
+void test('warnings respect shared spacing and stay silent through sustained danger and defeat', (): void => {
+  const world = shapeArena(['echo_company']);
+  cast(world, 0, offset(3, 0));
+  run(world, 1);
+  const listen = listenToCompany((): number => 0.99);
+  const strikes = new Set(world.minions.map((fighter) => fighter.id));
+  assert.equal(listen(world, strikes)?.cue, 'attack');
+  world.player.life = 1;
+  world.time += 19;
+  assert.equal(listen(world, strikes), null);
+  world.time += 1;
+  assert.equal(listen(world, strikes)?.cue, 'guard');
+  const company = world.minions;
+  world.minions = [];
+  world.player.life = world.player.maxLife;
+  listen(world, strikes);
+  world.minions = structuredClone(company);
+  world.player.life = 1;
+  world.time += 60;
+  assert.equal(listen(world, strikes), null);
+  world.time += 30;
+  assert.equal(listen(world, strikes)?.cue, 'guard');
+  world.time += 120;
+  world.minions = world.minions.map((fighter) => ({ ...fighter }));
+  assert.equal(listen(world, strikes), null);
+  world.player.alive = false;
+  assert.equal(listen(world, strikes), null);
+});
+
+void test('a declined attack leaves one chance for each fresh blink', (): void => {
+  const world = shapeArena(['echo_company']);
+  cast(world, 0, offset(3, 0));
+  run(world, 1);
+  const fighter = must(world.minions[0], 'Ash');
+  world.minions = [fighter];
+  let choice = 0.2;
+  const listen = listenToCompany((): number => choice);
+  assert.equal(listen(world, new Set([fighter.id])), null);
+  world.time += 2;
+  fighter.recalledAt = world.time;
+  assert.equal(listen(world, new Set()), null);
+  choice = 0.99;
+  world.time += 0.1;
+  assert.equal(listen(world, new Set()), null);
+  world.time += 2;
+  fighter.recalledAt = world.time;
+  assert.equal(listen(world, new Set())?.cue, 'return');
 });

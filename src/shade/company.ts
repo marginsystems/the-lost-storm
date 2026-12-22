@@ -20,6 +20,7 @@ export interface Company {
 export function createCompany(layer: HTMLElement, speak?: Callout): Company {
   const bubbles: SpeechBubbles = createSpeechBubbles(layer);
   const listen = listenToCompany();
+  const strikes = new Set<number>();
   const names: Map<number, HTMLElement> = new Map<number, HTMLElement>();
   const visitors = (world: World): WorldTag[] => {
     const tags: WorldTag[] = [];
@@ -52,8 +53,7 @@ export function createCompany(layer: HTMLElement, speak?: Callout): Company {
   let active: { readonly fighter: MinionState; readonly bubble: Bubble; readonly end: number } | null = null;
   return {
     hear(events: readonly WorldEvent[], world: World): void {
-      if (world.minions.length === 0) return;
-      const strikes: Set<number> = new Set<number>();
+      strikes.clear();
       for (const event of events) if (event.type === 'minion_strike') strikes.add(event.minionId);
       const idea: Remark | null = listen(world, strikes);
       if (idea === null) return;
