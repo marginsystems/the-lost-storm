@@ -1,7 +1,7 @@
 import { modelChoices } from './zone-placements.ts';
 import { FORGE_ROCKS } from './forge-bank.ts';
 import { crusherListed, crusherSite, CRUSHER_MODELS, CRUSHER_SURFACES } from './crusher-site.ts';
-import { FORGE_MODELS, FORGE_SURFACES, forgeListed, forgeSite, WIND_MODELS, WIND_SURFACES, windListed, windSite } from './wind-site.ts';
+import { FORGE_MODELS, FORGE_SURFACES, forgeListed, WIND_MODELS, WIND_SURFACES, windListed } from './wind-site.ts';
 import { vaultDress, vaultForms, vaultModel } from './vault-site.ts';
 import { MILL_MODELS, MILL_SURFACES, millListed, millSite } from './mill-site.ts';
 import type { GateStyle } from './gate-sites.ts';
@@ -38,8 +38,8 @@ interface Landmarks {
 const STANDING: Landmarks = {
   mill: (content: Content, zone: ZoneDef): boolean => millSite(content, zone) !== undefined,
   crusher: (content: Content, zone: ZoneDef): boolean => crusherSite(content, zone) !== undefined,
-  forge: (content: Content, zone: ZoneDef): boolean => forgeSite(content, zone) !== undefined,
-  wind: (content: Content, zone: ZoneDef): boolean => windSite(content, zone) !== undefined,
+  forge: (_content: Content, zone: ZoneDef): boolean => forgeListed(zone),
+  wind: (_content: Content, zone: ZoneDef): boolean => windListed(zone),
   gate: (content: Content, zone: ZoneDef): GateStyle | undefined => gateSite(content, zone)?.style,
 };
 
@@ -94,8 +94,8 @@ export function zoneSurfaces(content: Content, zone: ZoneDef): Set<string> {
   const kit: BoundaryKit | undefined = shoreKit(zone);
   if (kit !== undefined && !STONE_ONLY) for (const id of Object.values(kit.surfaces)) ids.add(id);
   if (!STONE_ONLY && crusherSite(content, zone)) for (const id of Object.values(CRUSHER_SURFACES)) ids.add(id);
-  if (!STONE_ONLY && forgeSite(content, zone)) for (const id of Object.values(FORGE_SURFACES)) ids.add(id);
-  if (!STONE_ONLY && windSite(content, zone)) for (const id of Object.values(WIND_SURFACES)) ids.add(id);
+  if (!STONE_ONLY && forgeListed(zone)) for (const id of Object.values(FORGE_SURFACES)) ids.add(id);
+  if (!STONE_ONLY && windListed(zone)) for (const id of Object.values(WIND_SURFACES)) ids.add(id);
   if (kit && !STONE_ONLY && millSite(content, zone)) for (const id of Object.values(MILL_SURFACES)) ids.add(id);
   if (zone.outside !== null) ids.add(zone.outside.surface);
   if (zone.terrain !== null) {
