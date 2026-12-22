@@ -1,5 +1,6 @@
 import type { IUniform, Object3D } from 'three';
 import { Color, Mesh, MeshStandardMaterial } from 'three';
+import { BOUNCE_THREE } from '../three-kit/bounce-light/three-adapter.ts';
 import { EYE_SWATCHES, HAIR_SWATCHES } from './hero-appearance.ts';
 import { CREATOR_HAIR, type HeroAppearance } from '../../sim/appearance.ts';
 import { mageLook, type MageLookId } from '../../sim/mage-looks.ts';
@@ -37,13 +38,58 @@ const DESIGNS: Readonly<Record<Exclude<MageLookId, 'ember'>, MageDesign>> = {
   obsidian: { dye: ['#171725', '#71749b', '#222229', '#65524c', '#bc8668'], hair: 'MageHairSwept' },
 };
 
+interface LightCeiling {
+  readonly knee: number;
+  readonly most: number;
+}
+
+export const MAGE_LIGHT = {
+  hair: { knee: 0.17, most: 0.5 },
+  skin: { knee: 0.45, most: 0.95 },
+  strandShade: 0.55,
+  strandLight: 1.15,
+  strandFrom: 0.05,
+  strandTo: 0.42,
+  sheenWhite: 0.2,
+  sheenStrength: 1.2,
+} as const;
+
 const MORPHS: readonly MageHair[] = ['MageHairSwept', 'MageHairCollar'];
 const HELM_MORPH: string = 'MageHairHelm';
 const CROWN_NODE: string = 'hair_crown';
 const MAP: string = '#include <map_fragment>';
 const LIGHTS_END: string = '#include <lights_fragment_end>';
+const COLOR: string = '#include <color_fragment>';
+const ALL_LIGHT: string = BOUNCE_THREE.fragmentTotalDiffuse;
+const LUMA: string = 'vec3( 0.2126, 0.7152, 0.0722 )';
+
+export function ceilingLight(received: number, ceiling: LightCeiling): number {
+  const room: number = ceiling.most - ceiling.knee;
+  return received <= ceiling.knee ? received : ceiling.knee + room * (1 - Math.exp(-(received - ceiling.knee) / room));
+}
+
+export function ceilingShader(ceiling: LightCeiling): string {
+  const knee: string = ceiling.knee.toFixed(3);
+  const room: string = (ceiling.most - ceiling.knee).toFixed(3);
+  return [
+    '{',
+    `  float received = dot( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, ${LUMA} ) / max( 0.0001, dot( diffuseColor.rgb, ${LUMA} ) );`,
+    `  float held = received <= ${knee} ? 1.0 : ( ${knee} + ${room} * ( 1.0 - exp( ( ${knee} - received ) / ${room} ) ) ) / received;`,
+    '  reflectedLight.directDiffuse *= held;',
+    '  reflectedLight.indirectDiffuse *= held;',
+    '}',
+  ].join('\n');
+}
+
+const HAIR_STRANDS: string = [
+  COLOR,
+  '#ifdef USE_MAP',
+  `  diffuseColor.rgb *= mix( ${MAGE_LIGHT.strandShade.toFixed(2)}, ${MAGE_LIGHT.strandLight.toFixed(2)}, smoothstep( ${MAGE_LIGHT.strandFrom.toFixed(2)}, ${MAGE_LIGHT.strandTo.toFixed(2)}, dot( sampledDiffuseColor.rgb, ${LUMA} ) ) );`,
+  '#endif',
+].join('\n');
+
 export const MAGE_HAIR_SHEEN: string = [
-  LIGHTS_END,
+  ceilingShader(MAGE_LIGHT.hair),
   '{',
   '  vec3 hView = normalize( vViewPosition );',
   '  vec3 hAxis = vec3( 0.0, 1.0, 0.0 );',
@@ -59,9 +105,10 @@ export const MAGE_HAIR_SHEEN: string = [
   '  float sceneLit = dot( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3( 0.299, 0.587, 0.114 ) );',
   '  float strandBias = smoothstep( 0.04, 0.36, dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );',
   '  float frontFace = gl_FrontFacing ? 1.0 : mix(0.20, 1.0, join);',
-  '  vec3 sheenColor = mix( diffuseColor.rgb, vec3( 1.0, 0.96, 0.92 ), 0.40 );',
-  '  reflectedLight.directSpecular += sheenColor * hairHalo * sceneLit * mix( 0.55, 1.15, strandBias ) * frontFace;',
+  '  vec3 sheenColor = mix( diffuseColor.rgb, vec3( 1.0, 0.96, 0.92 ), ' + MAGE_LIGHT.sheenWhite.toFixed(2) + ' );',
+  '  reflectedLight.directSpecular += sheenColor * hairHalo * sceneLit * mix( 0.55, 1.15, strandBias ) * frontFace * ' + MAGE_LIGHT.sheenStrength.toFixed(2) + ';',
   '}',
+  ALL_LIGHT,
 ].join('\n');
 const ROOT_VARYING: string = 'varying vec3 vHairRest;\nvarying vec3 vCrownNormal;';
 export const MAGE_ROOT_VERTEX: string = [
@@ -168,6 +215,16 @@ function shadeBody(dye: string): string {
   ].join('\n');
 }
 
+function holdSkinLight(entry: MeshStandardMaterial): void {
+  const compile: MeshStandardMaterial['onBeforeCompile'] = entry.onBeforeCompile.bind(entry);
+  const key: string = entry.customProgramCacheKey();
+  entry.onBeforeCompile = (shader, renderer): void => {
+    compile(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(ALL_LIGHT, `${ceilingShader(MAGE_LIGHT.skin)}\n${ALL_LIGHT}`);
+  };
+  entry.customProgramCacheKey = (): string => `${key}-mage-bare-skin`;
+}
+
 export function createMageAppearance(model: Object3D, appearance?: HeroAppearance): MageAppearance {
   const enabled: IUniform<number> = { value: 0 };
   const hairShade: IUniform<Color> = { value: new Color() };
@@ -189,8 +246,12 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
     if (dyed.has(entry)) return;
     const isFace: boolean = entry.name === 'skin';
     const recipe: string | undefined = isFace ? FACE_DETAIL : DYE_BODY.get(entry.name);
-    if (recipe === undefined || entry.map === null) return;
+    if (recipe === undefined || (entry.map === null && !isFace)) return;
     dyed.add(entry);
+    if (entry.map === null) {
+      holdSkinLight(entry);
+      return;
+    }
     const compile: MeshStandardMaterial['onBeforeCompile'] = entry.onBeforeCompile.bind(entry);
     const key: string = entry.customProgramCacheKey();
     const body: string = isFace ? `${MAP}\n#ifdef USE_MAP\n${recipe}\n#endif` : shadeBody(recipe);
@@ -203,7 +264,7 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
         .replace(MAP, body);
       if (isFace) {
         shader.vertexShader = FACE_COORDINATE + '\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMageRest = position;');
-        shader.fragmentShader = FACE_COORDINATE + '\n' + shader.fragmentShader;
+        shader.fragmentShader = FACE_COORDINATE + '\n' + shader.fragmentShader.replace(ALL_LIGHT, `${ceilingShader(MAGE_LIGHT.skin)}\n${ALL_LIGHT}`);
       }
       if (entry.name === 'eyes') {
         shader.fragmentShader = shader.fragmentShader.replace(LIGHTS_END, `${LIGHTS_END}\n#ifdef USE_MAP\n${EYE_DETAIL}\n#endif`);
@@ -213,7 +274,8 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
         shader.fragmentShader = ROOT_VARYING + '\n' + shader.fragmentShader
           .replace(MAP, MAGE_ROOT_BLEND)
           .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifdef USE_MAP\nnormal = normalize(mix(normal, normalize(vCrownNormal), join));\n#endif')
-          .replace(LIGHTS_END, MAGE_HAIR_SHEEN);
+          .replace(COLOR, HAIR_STRANDS)
+          .replace(ALL_LIGHT, MAGE_HAIR_SHEEN);
       }
     };
     entry.customProgramCacheKey = (): string => `${key}-mage-${entry.name}`;
