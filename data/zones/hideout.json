@@ -129,6 +129,7 @@
     {"prop": "post_lantern_lit_wide", "x": 12.7, "z": 24.7, "y": 0, "rotationDegrees": 65},
     {"prop": "crate_tall", "x": 19.7, "z": 15, "y": 0, "rotationDegrees": 70},
     {"prop": "hideout_auction_case", "x": 19.43, "z": 14.9, "y": 0.6, "rotationDegrees": 46},
+    {"prop": "patron_stone", "x": 21.5, "z": 9, "y": 0, "rotationDegrees": 30},
     {"prop": "table_long", "x": 42.5, "z": 36.2, "y": 0, "rotationDegrees": 90},
     {"prop": "descent_table", "x": 42.6, "z": 35.8, "y": 0.88, "rotationDegrees": 30, "when": [{"type": "visited", "zone": "under_hall"}]},
     {"prop": "lantern", "x": 42.4, "z": 37.3, "y": 0.88, "rotationDegrees": 0, "when": [{"type": "visited", "zone": "under_hall"}]},

@@ -56,6 +56,6 @@ void test('the reader refuses a posture nobody defined, an unknown way to play, 
 });
 
 void test('the shipped gestures are the ones the data file names', (): void => {
-  assert.equal(GESTURES.gestures.size, 16);
+  assert.equal(GESTURES.gestures.size, 17);
   assert.equal(GESTURES.postures.size, 1);
 });

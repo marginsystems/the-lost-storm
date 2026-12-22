@@ -22,12 +22,15 @@ import type { TurnGate } from '../render/paced-work.ts';
 import { loadNeeds } from '../render/character-loader.ts';
 import type { InputHooks } from '../input.ts';
 import type { IsoCamera } from '../render/iso-camera.ts';
-import type { Others } from '../render/others.ts';
+import type { FloorAt, Others } from '../render/others.ts';
 import { createOthers } from '../render/others.ts';
 import type { Effects } from '../render/effects.ts';
 import { watchMotion } from '../render/effect-kit.ts';
 import type { MotionWatch } from '../render/effect-kit.ts';
 import type { OtherFx } from '../render/other-fx.ts';
+import type { PortalLook } from '../render/portal-look.ts';
+import { createSupporterView } from './supporter-view.ts';
+import type { SupporterView } from './supporter-view.ts';
 import { createOtherFx } from '../render/other-fx.ts';
 import type { ParticleSystem } from '../render/particles.ts';
 import { captureHideoutFx, createFxCaptureState } from './fx-capture.ts';
@@ -128,6 +131,7 @@ export interface HideoutParts {
   readonly speak: (audio: ArrayBuffer, heard: SpeechHeard) => Promise<void>;
   readonly headRiseOf: (actorId: number, dt: number) => number;
   readonly effects: Effects;
+  readonly dressPortal: (look: PortalLook) => void;
   readonly particles: ParticleSystem;
   readonly build?: string | undefined;
   readonly onAuctionSold?: () => void;
@@ -262,7 +266,8 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   startFinderView({ slot: chat.partiesSlot, panels: chat.panels, flow: party, zoneName: (zone: string): string | null => parts.content.zones.get(zone)?.name ?? null, now: (): number => performance.now() });
   startInviteJoin({ live: server.live, party, store: createSessionStore(), selfName: (): string | null => readHeroName(heroStore), notify: (text: string): void => chat.notice(text) });
   const motion: MotionWatch = watchMotion();
-  const otherFx: OtherFx = createOtherFx({ scene: parts.scene, content: parts.content, effects: parts.effects, particles: parts.particles, reducedMotion: (): boolean => motion.reduced });
+  const supporters: SupporterView = createSupporterView({ scene: parts.scene, particles: parts.particles, reducedMotion: (): boolean => motion.reduced, dressPortal: parts.dressPortal });
+  const otherFx: OtherFx = createOtherFx({ arrived: (x: number, z: number): void => supporters.arrived(x, z), portalOf: (id: string): PortalLook => supporters.portalOf(id), scene: parts.scene, content: parts.content, effects: parts.effects, particles: parts.particles, reducedMotion: (): boolean => motion.reduced });
   const fxCapture: FxCaptureState = createFxCaptureState();
   const gestures = createGestureClips(fetchGestureClip(parts.loader, parts.gate));
   const perform = localEmote(gestures, parts.emote);
@@ -406,6 +411,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     if (event.type === 'gone') radio?.lost();
     trip.hear(event);
     others.handle(event);
+    supporters.handle(event);
     speech = heard(speech, event);
     const spoken: SpokenLine | null = spokenOf(speech, event);
     if (spoken !== null && drawnHere(spoken.speaker)) speech = say(speech, spoken, performance.now());
@@ -447,7 +453,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       lastPos = { x: world.player.pos.x, z: world.player.pos.z };
       const moving: boolean = movedPos || world.player.intent.type === 'move';
       const rig = loadedHeroRig(parts.content, parts.library, world.player);
-      emoteBar.frame(inLiveHideout && presenting, Date.now(), moving, world.player.action !== null, rig?.def.gestureSet?.clips);
+      emoteBar.frame(inLiveHideout && presenting, Date.now(), moving, world.player.action !== null, rig?.def.gestureSet?.clips, supporters.tier());
       const activeEmote = emoteBar.active();
       perform(rig, activeEmote);
       const stand: Stand = {
@@ -461,6 +467,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
         enteredZone = world.zone.id;
         resetTrip = true;
         others.clear();
+        supporters.clear();
         bubbles.clear();
         if (world.zone.id !== LIVE_ZONE) drops.clear();
         speech = { ...speech, bubbles: [] };
@@ -486,7 +493,9 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       }
       trip.frame(stand, performance.now(), resetTrip);
       resetTrip = false;
-      others.update(dt, othersFloor(world), world);
+      const floorAt: FloorAt = othersFloor(world);
+      others.update(dt, floorAt, world);
+      supporters.frame(dt, inLiveHideout && world.player.alive ? { x: stand.x, y: floorAt(stand.x, stand.z), z: stand.z, act: activeEmote } : null, others, floorAt);
       menu.frame(inHideout, world.player.pos);
     },
     playerAt: (x: number, y: number): string | null => (current?.zone.id === LIVE_ZONE ? others.playerAt({ x, y }) : null),

@@ -16,6 +16,7 @@ import { createPeerCosmetics, PEER_COSMETICS } from './peer-cosmetics.ts';
 import type { PeerCosmetics, RemotePeer } from './peer-cosmetics.ts';
 import { createPortalBursts, PORTAL_BURST } from './portal-bursts.ts';
 import type { PortalBursts } from './portal-bursts.ts';
+import type { PortalLook } from './portal-look.ts';
 
 export const OTHER_FX = {
   actorIdBase: -1000,
@@ -46,6 +47,8 @@ export interface OtherFxDeps {
   readonly effects: Pick<Effects, 'handle'>;
   readonly particles: ParticleSystem;
   readonly reducedMotion?: () => boolean;
+  readonly arrived?: (x: number, z: number) => void;
+  readonly portalOf?: (id: string) => PortalLook;
 }
 
 export interface OtherFx {
@@ -411,9 +414,12 @@ export function createOtherFx(deps: OtherFxDeps): OtherFx {
         case 'level_up':
           dispatch([{ type: 'level_up', hero: actorId, level: 1 }], world);
           return;
-        case 'portal':
-          portals.spawn(fx.x, fx.z);
+        case 'portal': {
+          const look: PortalLook | undefined = deps.portalOf?.(id);
+          portals.spawn(fx.x, fx.z, look);
+          if (look?.bolt === true) deps.arrived?.(fx.x, fx.z);
           return;
+        }
       }
     },
     step(dt: number, world: World): void {

@@ -112,11 +112,12 @@ export const FALLBACK_SUPPORTER_PACKS: readonly SupporterPack[] = [
     name: 'Wayfarer',
     priceCents: 500,
     currency: 'usd',
-    summary: 'Help keep the servers running and show your Wayfarer crest.',
+    summary: 'Be seen as someone who keeps the servers running.',
     perks: [
-      'Wayfarer supporter badge on your hero profile and forum posts',
-      'Optional listing on the public Supporter Wall',
-      '100% cosmetic and community-only, zero gameplay advantage',
+      'Wayfarer crest beside your name in the Hideout and in chat',
+      'Beta mark on your crest for good, never sold after the beta',
+      'Crest on your hero profile and forum posts',
+      'Optional place on the Supporter Wall',
     ],
   },
   {
@@ -124,11 +125,11 @@ export const FALLBACK_SUPPORTER_PACKS: readonly SupporterPack[] = [
     name: 'Stormkeeper',
     priceCents: 1500,
     currency: 'usd',
-    summary: 'Back ongoing zones, skills, and community features with the Stormkeeper crest.',
+    summary: 'Bring the storm with you into the Hideout.',
     perks: [
-      'Stormkeeper supporter badge on your hero profile and forum posts',
-      'Optional listing on the public Supporter Wall',
-      'Funds server hosting, bandwidth, and open-source development',
+      'Everything in Wayfarer, with the Stormkeeper crest',
+      'Call the storm: an emote that brings lightning down beside you',
+      'Storm-blue town portal, for you and for everyone who sees you arrive',
     ],
   },
   {
@@ -136,11 +137,11 @@ export const FALLBACK_SUPPORTER_PACKS: readonly SupporterPack[] = [
     name: 'Warden Patron',
     priceCents: 3500,
     currency: 'usd',
-    summary: 'Champion The Lost Storm as a Warden Patron with our highest supporter crest.',
+    summary: 'Leave your name in the Hideout itself.',
     perks: [
-      'Warden Patron gold crest on your hero profile and forum posts',
-      'Highlighted optional listing on the public Supporter Wall',
-      'Directly funds new acts, monsters, and open web infrastructure',
+      'Everything in Stormkeeper, with the Warden Patron crest',
+      'Storm aura around your hero in the Hideout',
+      "Your name on the Patrons' Stone in the Hideout, if you like",
     ],
   },
 ];

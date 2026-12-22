@@ -8,6 +8,7 @@
     { "id": "high_wave", "plays": "once", "clip": "High_Wave" },
     { "id": "court_bow", "plays": "once", "clip": "Court_Bow" },
     { "id": "festival_step", "plays": "hold", "clip": "Festival_Step" },
+    { "id": "call_storm", "plays": "once", "clip": "Victory_Cheer", "supporter": "stormkeeper", "effect": "storm_call" },
     { "id": "nod", "plays": "once", "clip": "Yes" },
     { "id": "shake", "plays": "once", "clip": "Idle_No_Loop" },
     { "id": "call", "plays": "once", "clip": "Idle_Rail_Call" },

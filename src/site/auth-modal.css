@@ -208,18 +208,18 @@
 
 .supporter-badge.tier-wayfarer {
   background: rgba(125, 220, 138, 0.14);
-  border: 1px solid rgba(125, 220, 138, 0.34);
+  border: 0;
   color: #8ee59b;
 }
 
 .supporter-badge.tier-stormkeeper {
-  background: rgba(232, 171, 127, 0.14);
+  background: rgba(111, 220, 255, 0.13);
   border: 0;
-  color: #ffc192;
+  color: #8fdcf5;
 }
 
 .supporter-badge.tier-warden {
-  background: rgba(232, 171, 127, 0.18);
+  background: rgba(243, 201, 135, 0.17);
   border: 0;
-  color: #ffc192;
+  color: #f3c987;
 }

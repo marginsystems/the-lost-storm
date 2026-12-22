@@ -11,16 +11,12 @@ import type { GroundLight } from './ground-light.ts';
 import { createGroundLight } from './ground-light.ts';
 import { CAMERA } from './iso-camera.ts';
 import type { ParticleSystem } from './particles.ts';
+import type { PortalLook } from './portal-look.ts';
+import { PORTAL_LOOKS } from './portal-look.ts';
 import { floorUp } from './terrain-lift.ts';
 import { glsl } from './glsl.ts';
 
 export const PORTAL_VIEW = {
-  edge: 0x9a86ff,
-  core: 0xf1ecff,
-  fill: 0x5b4bb8,
-  deep: 0x0d0820,
-  storm: 0x3d2f8a,
-  tint: 0xb9b0ff,
   glimpse: 'textures/portal/hideout-glimpse.webp',
   paneWidth: 3.0,
   paneHeight: 4.6,
@@ -29,6 +25,7 @@ export const PORTAL_VIEW = {
   radiusY: 1.7,
   slit: 0.07,
   lean: 22,
+  dressRate: 3,
   paneOrder: 7,
   glow: 1.5,
   flashFade: 3.2,
@@ -68,6 +65,7 @@ const PANE_FRAGMENT: string = [
   'uniform float uFlash;',
   'uniform float uMirror;',
   'uniform float uSeed;',
+  'uniform float uVein;',
   'uniform sampler2D uGlimpse;',
   'uniform vec3 uCore;',
   'uniform vec3 uEdge;',
@@ -101,7 +99,7 @@ const PANE_FRAGMENT: string = [
   '  seen = mix(seen, seen * uTint, 0.15) * (2.6 - 1.1 * d * d);',
   '  float cloud = fbm(onCircle(a + twist * 2.4) * (0.6 + d * 2.2) + vec2(uSeed, -t * 0.45));',
   '  float vein = pow(1.0 - abs(fbm(onCircle(a - twist * 3.0) * (1.0 + d * 3.0) + vec2(t * 0.3, uSeed)) * 2.0 - 1.0), 8.0);',
-  '  vec3 storm = mix(uDeep, uStorm, cloud) + uEdge * vein * 0.5 * (0.6 + 0.4 * noise(vec2(t * 2.0, uSeed)));',
+  '  vec3 storm = mix(uDeep, uStorm, cloud) + uEdge * vein * uVein * (0.6 + 0.4 * noise(vec2(t * 2.0, uSeed)));',
   '  vec3 inner = mix(storm, seen, uMirror);',
   '  inner += uEdge * smoothstep(0.7, 1.0, d) * 0.4;',
   '  inner += uCore * uFlash * (1.0 - d * 0.6) * 1.4;',
@@ -127,6 +125,7 @@ interface PaneUniforms {
   readonly uFlash: IUniform<number>;
   readonly uMirror: IUniform<number>;
   readonly uSeed: IUniform<number>;
+  readonly uVein: IUniform<number>;
   readonly uGlimpse: IUniform<Texture>;
   readonly uCore: IUniform<Color>;
   readonly uEdge: IUniform<Color>;
@@ -141,6 +140,7 @@ interface PortalEntry {
   kind: PortalEndKind | null;
   readonly group: Group;
   readonly floor: GroundLight;
+  readonly fill: Color;
   readonly pane: Mesh<PlaneGeometry, ShaderMaterial>;
   readonly uniforms: PaneUniforms;
   readonly open: Spring;
@@ -153,6 +153,7 @@ interface PortalEntry {
 export interface PortalView {
   update(dt: number, world: World): void;
   hit(ray: Ray): boolean;
+  dress(look: PortalLook): void;
   clear(): void;
 }
 
@@ -200,9 +201,11 @@ export function createPortalView(scene: Scene, particles: ParticleSystem): Porta
   blank.needsUpdate = true;
   let glimpse: Texture | null = null;
   let asked: boolean = false;
-  const moteColor: Color = new Color(PORTAL_VIEW.core);
-  const edgeColor: Color = new Color(PORTAL_VIEW.edge);
+  let look: PortalLook = PORTAL_LOOKS.plain;
+  const moteColor: Color = new Color(look.core);
+  const edgeColor: Color = new Color(look.edge);
   const plane: Plane = new Plane();
+  const goal: Color = new Color();
   const point: Vector3 = new Vector3();
   const local: Vector3 = new Vector3();
   const normal: Vector3 = new Vector3();
@@ -231,7 +234,7 @@ export function createPortalView(scene: Scene, particles: ParticleSystem): Porta
   const build = (zone: string, pos: Vec2, kind: PortalEndKind | null): PortalEntry => {
     if (glimpseFor(kind)) askGlimpse();
     const round = { kind: 'round', radius: PORTAL_VIEW.floorRadius, inner: 0, arc: Math.PI * 2 } as const;
-    const floor: GroundLight = createGroundLight(new Color(PORTAL_VIEW.fill), round, { fill: PORTAL_VIEW.floorFill, band: 0, width: PORTAL_VIEW.floorWidth, wobble: PORTAL_VIEW.floorWobble });
+    const floor: GroundLight = createGroundLight(new Color(look.fill), round, { fill: PORTAL_VIEW.floorFill, band: 0, width: PORTAL_VIEW.floorWidth, wobble: PORTAL_VIEW.floorWobble });
     floor.mesh.position.y = PORTAL_VIEW.lift;
     const uniforms: PaneUniforms = {
       uTime: { value: 0 },
@@ -241,12 +244,13 @@ export function createPortalView(scene: Scene, particles: ParticleSystem): Porta
       uFlash: { value: 0 },
       uMirror: { value: 0 },
       uSeed: { value: Math.random() * 40 },
+      uVein: { value: look.vein },
       uGlimpse: { value: glimpse ?? blank },
-      uCore: { value: new Color(PORTAL_VIEW.core) },
-      uEdge: { value: new Color(PORTAL_VIEW.edge) },
-      uDeep: { value: new Color(PORTAL_VIEW.deep) },
-      uStorm: { value: new Color(PORTAL_VIEW.storm) },
-      uTint: { value: new Color(PORTAL_VIEW.tint) },
+      uCore: { value: new Color(look.core) },
+      uEdge: { value: new Color(look.edge) },
+      uDeep: { value: new Color(look.deep) },
+      uStorm: { value: new Color(look.storm) },
+      uTint: { value: new Color(look.tint) },
     };
     const material: ShaderMaterial = new ShaderMaterial({ vertexShader: PANE_VERTEX, fragmentShader: PANE_FRAGMENT, uniforms, transparent: true, depthWrite: false, side: DoubleSide, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, premultipliedAlpha: true });
     const pane: Mesh<PlaneGeometry, ShaderMaterial> = new Mesh(paneGeometry, material);
@@ -259,7 +263,7 @@ export function createPortalView(scene: Scene, particles: ParticleSystem): Porta
     group.position.set(pos.x, floorUp(pos.x, 0, pos.z), pos.z);
     group.add(floor.mesh, pane);
     scene.add(group);
-    return { zone, pos: { x: pos.x, z: pos.z }, kind, group, floor, pane, uniforms, open: { value: 0, velocity: 0, target: 0 }, rise: { value: 0, velocity: 0, target: 0 }, mirror: 0, flash: 0, moteIn: 0 };
+    return { zone, pos: { x: pos.x, z: pos.z }, kind, group, floor, fill: new Color(look.fill), pane, uniforms, open: { value: 0, velocity: 0, target: 0 }, rise: { value: 0, velocity: 0, target: 0 }, mirror: 0, flash: 0, moteIn: 0 };
   };
 
   const drop = (entry: PortalEntry): void => {
@@ -289,6 +293,7 @@ export function createPortalView(scene: Scene, particles: ParticleSystem): Porta
   const pose = (entry: PortalEntry, dt: number, floorPeak: number): boolean => {
     stepSpring(entry.open, dt);
     stepSpring(entry.rise, dt);
+    blend(entry, dt);
     const shape: PaneShape = paneShape(entry.open.value, entry.rise.value);
     const wantMirror: number = glimpseFor(entry.kind) && glimpse !== null ? 1 : 0;
     entry.mirror += Math.sign(wantMirror - entry.mirror) * Math.min(Math.abs(wantMirror - entry.mirror), dt * PORTAL_VIEW.mirrorFade);
@@ -313,6 +318,18 @@ export function createPortalView(scene: Scene, particles: ParticleSystem): Porta
     springTo(entry.open, 0);
     springTo(entry.rise, 0);
     fading.push(entry);
+  };
+
+  const blend = (entry: PortalEntry, dt: number): void => {
+    const share: number = Math.min(1, dt * PORTAL_VIEW.dressRate);
+    const { uCore, uEdge, uDeep, uStorm, uTint, uVein } = entry.uniforms;
+    uCore.value.lerp(goal.set(look.core), share);
+    uEdge.value.lerp(goal.set(look.edge), share);
+    uDeep.value.lerp(goal.set(look.deep), share);
+    uStorm.value.lerp(goal.set(look.storm), share);
+    uTint.value.lerp(goal.set(look.tint), share);
+    uVein.value += (look.vein - uVein.value) * share;
+    entry.floor.tint(entry.fill.lerp(goal.set(look.fill), share));
   };
 
   const openUp = (entry: PortalEntry, kind: PortalEndKind): void => {
@@ -380,6 +397,11 @@ export function createPortalView(scene: Scene, particles: ParticleSystem): Porta
       if (ray.intersectPlane(plane, point) === null) return false;
       entry.pane.worldToLocal(local.copy(point));
       return paneHolds(local.x, local.y, paneShape(entry.open.value, entry.rise.value));
+    },
+    dress(next: PortalLook): void {
+      look = next;
+      moteColor.set(look.core);
+      edgeColor.set(look.edge);
     },
     clear(): void {
       if (shown !== null) drop(shown);

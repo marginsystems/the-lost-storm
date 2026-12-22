@@ -7,6 +7,7 @@ import { appendInvite } from './chat-invite-view.ts';
 import type { NamedText } from './chat-names.ts';
 import { splitAtName } from './chat-names.ts';
 import { copyLine } from './chat-select.ts';
+import { createSupporterCrest } from './supporter-crest.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 export const CHAT_ROWS = {
@@ -95,6 +96,7 @@ export function createChatRows(hooks: ChatRowHooks, language: ChatLanguage): Cha
     const button: HTMLButtonElement = make('button', look === '' ? 'chat-name' : `chat-name ${look}`, parent);
     button.type = 'button';
     button.textContent = name;
+    if (line?.supporter !== undefined) createSupporterCrest(parent, line.supporter);
     button.addEventListener('click', (): void => {
       if (isResidentName(name, line, residents)) {
         button.classList.add('resident');

@@ -3,6 +3,7 @@ import { readServerUrl } from '../backend/server-url.ts';
 import type { ServerUrl } from '../backend/server-url.ts';
 import { createSupporterApi, FALLBACK_SUPPORTER_PACKS, formatPackPrice, isSafeCheckoutUrl, OFFLINE_PACKS_PAYLOAD } from '../backend/supporter-api.ts';
 import type { SupporterApi, SupporterMePayload, SupporterPack, SupporterPacksPayload, SupporterWallPayload } from '../backend/supporter-api.ts';
+import { SUPPORTER_PERKS, tierReaches } from '../../sim/content/supporter.ts';
 import { mountSiteHeader } from '../site/header.ts';
 import type { MountedSiteHeader } from '../site/header.ts';
 import { createPixelAvatarSvg } from '../site/pixel-avatar.ts';
@@ -43,7 +44,8 @@ const accountCard: HTMLElement | null = byId('support-account-card', HTMLElement
 const accountHeading: HTMLHeadingElement | null = byId('support-account-heading', HTMLHeadingElement);
 const accountBadge: HTMLDivElement | null = byId('support-account-badge', HTMLDivElement);
 const prefsForm: HTMLFormElement | null = byId('support-prefs-form', HTMLFormElement);
-const wallToggle: HTMLInputElement | null = byId('support-wall-toggle', HTMLInputElement);
+const wallToggle: HTMLButtonElement | null = byId('support-wall-toggle', HTMLButtonElement);
+const wallLabel: HTMLSpanElement | null = byId('support-wall-label', HTMLSpanElement);
 const wallNameInput: HTMLInputElement | null = byId('support-wall-name', HTMLInputElement);
 const prefsSaveBtn: HTMLButtonElement | null = byId('support-prefs-save', HTMLButtonElement);
 const prefsNote: HTMLSpanElement | null = byId('support-prefs-note', HTMLSpanElement);
@@ -63,6 +65,11 @@ let meSeq: number = 0;
 let wallSeq: number = 0;
 let packsSeq: number = 0;
 let lastAuthKey: string = '';
+
+const setWallShown = (shown: boolean): void => wallToggle?.setAttribute('aria-checked', String(shown));
+
+const wallOffer = (tier: SupporterTier | null): string =>
+  tierReaches(tier, SUPPORTER_PERKS.roll) ? "Show my name on the Supporter Wall and on the Patrons' Stone in the Hideout" : 'Show my name on the Supporter Wall';
 
 const authState = (): SiteAuthState | null => header?.auth.snapshot() ?? null;
 
@@ -194,7 +201,8 @@ const renderAccountSection = (): void => {
   if (meState.highestTier !== null) {
     accountBadge.append(createSupporterBadge(meState.highestTier));
   }
-  if (wallToggle !== null) wallToggle.checked = meState.showOnWall;
+  setWallShown(meState.showOnWall);
+  if (wallLabel !== null) wallLabel.textContent = wallOffer(meState.highestTier);
   if (wallNameInput !== null) wallNameInput.value = meState.wallName ?? '';
   if (ordersWrap !== null && ordersList !== null) {
     ordersList.replaceChildren();
@@ -313,13 +321,15 @@ const confirmPendingCheckout = async (token: string): Promise<void> => {
   cleanUrlParams();
   if (res.order.status === 'paid') {
     const tier: SupporterTier = res.highestTier ?? res.order.packId;
-    showBanner(`Thank you. Your ${supporterTierLabel(tier)} crest is now active on your account, heroes, and forum posts.`, 'ok');
+    showBanner(`Thank you. Your ${supporterTierLabel(tier)} pack is active now, in the game too.${tierReaches(tier, SUPPORTER_PERKS.roll) ? " To have your name cut into the Patrons' Stone, turn it on below." : ''}`, 'ok');
   } else {
     showBanner(`Your checkout status is currently "${res.order.status}". Your crest will activate automatically as soon as Stripe completes payment.`, 'info');
   }
   await header?.auth.refresh();
   await Promise.all([loadMe(token), loadWall(), loadPacks()]);
 };
+
+wallToggle?.addEventListener('click', (): void => setWallShown(wallToggle.getAttribute('aria-checked') !== 'true'));
 
 if (prefsForm !== null) {
   prefsForm.addEventListener('submit', (event: SubmitEvent): void => {
@@ -329,7 +339,7 @@ if (prefsForm !== null) {
     if (token === null) return;
     if (prefsSaveBtn !== null) prefsSaveBtn.disabled = true;
     showPrefsNote('Saving...');
-    const showOnWall: boolean = wallToggle.checked;
+    const showOnWall: boolean = wallToggle.getAttribute('aria-checked') === 'true';
     const trimmedName: string = wallNameInput.value.trim();
     const wallName: string | null = trimmedName === '' ? null : trimmedName;
     void (async (): Promise<void> => {

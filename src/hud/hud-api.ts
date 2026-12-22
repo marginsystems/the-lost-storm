@@ -1,3 +1,4 @@
+import type { PatronRoll } from './patron-roll.ts';
 import type { PartyCopy } from '../copy/copy-flow.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
 import type { TeleportFlow } from '../party/teleport-flow.ts';
@@ -33,6 +34,7 @@ export interface HudApi {
   qualityTier(): string;
   readonly overlays: OverlayManager;
   readonly auction: AuctionFlow | null;
+  readonly patrons?: PatronRoll | null;
   readonly linkItem?: (item: ItemInstance) => boolean;
 }
 

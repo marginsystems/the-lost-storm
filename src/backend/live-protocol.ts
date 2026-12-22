@@ -1,6 +1,8 @@
 import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
 import { gestureOf } from '../../sim/content/gestures.ts';
+import { readSupporterMark } from '../../sim/content/supporter.ts';
+import type { SupporterMark } from '../../sim/content/supporter.ts';
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
 import { COPY_VERSION, readCopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
@@ -64,6 +66,7 @@ export interface LivePlayer {
   readonly z: number;
   readonly facing: number;
   readonly resident?: true;
+  readonly supporter?: SupporterMark;
   readonly act?: LiveAct;
 }
 
@@ -103,6 +106,7 @@ export interface ChatLine {
   readonly at: string | null;
   readonly own: boolean | null;
   readonly resident?: true;
+  readonly supporter?: SupporterMark;
   readonly voice?: string;
   readonly to?: string;
   readonly item?: TradeItem;
@@ -135,7 +139,8 @@ export type RadioFrame = { readonly type: 'radio'; readonly channel: VoiceChanne
 
 export type ServerFrame =
   | RadioFrame
-  | { readonly type: 'welcome'; readonly voiceChat?: true; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true; readonly teleport?: true; readonly drops?: true; readonly fx?: true; readonly tradeUnidentified?: true; readonly clientBuild?: string; readonly updateNote?: string }
+  | { readonly type: 'welcome'; readonly voiceChat?: true; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true; readonly teleport?: true; readonly drops?: true; readonly fx?: true; readonly tradeUnidentified?: true; readonly supporter?: SupporterMark; readonly clientBuild?: string; readonly updateNote?: string }
+  | { readonly type: 'supporter'; readonly supporter: SupporterMark | null }
   | { readonly type: 'update_notice'; readonly inSeconds: number; readonly note: string | null }
   | { readonly type: 'present'; readonly zone: string; readonly you: string; readonly players: readonly LivePlayer[]; readonly chat: readonly ChatLine[] | null }
   | { readonly type: 'said'; readonly line: ChatLine }
@@ -143,7 +148,7 @@ export type ServerFrame =
   | { readonly type: 'unsent'; readonly reason: WhisperRefusal; readonly to: string }
   | { readonly type: 'joined'; readonly player: LivePlayer }
   | { readonly type: 'left'; readonly id: string }
-  | { readonly type: 'look'; readonly id: string; readonly name: string | null; readonly hero: string | null; readonly worn: Worn }
+  | { readonly type: 'look'; readonly id: string; readonly name: string | null; readonly hero: string | null; readonly worn: Worn; readonly supporter?: SupporterMark }
   | { readonly type: 'moves'; readonly moves: readonly LiveMove[] }
   | { readonly type: 'full' }
   | { readonly type: 'replaced' }
@@ -180,6 +185,10 @@ export function readAct(id: unknown, at: unknown): LiveAct | null {
   return { id: gesture, at: typeof at === 'number' && Number.isSafeInteger(at) && at >= 0 ? at : 0 };
 }
 
+function withSupporter<T extends object>(value: T, supporter: SupporterMark | null): T & { readonly supporter?: SupporterMark } {
+  return supporter === null ? value : { ...value, supporter };
+}
+
 function withAct<T extends object>(value: T, act: LiveAct | null): T & { readonly act?: LiveAct } {
   return act === null ? value : { ...value, act };
 }
@@ -214,7 +223,7 @@ export function readPlayer(value: unknown): LivePlayer | null {
   const username: string | null = shortText(value['username'], LIVE_LIMITS.nameChars);
   if (id === null || name === null || hero === undefined || worn === null || x === null || z === null || facing === null) return null;
   const player: LivePlayer = withAct({ id, name, username, hero, worn, x, z, facing }, readAct(value['act'], value['actAt']));
-  return value['resident'] === true ? { ...player, resident: true } : player;
+  return value['resident'] === true ? { ...player, resident: true } : withSupporter(player, readSupporterMark(value['supporter']));
 }
 
 const VOICE_KEY: RegExp = /^[0-9a-f]{64}$/;
@@ -248,7 +257,7 @@ export function readLine(value: unknown): ChatLine | null {
   }
   const linked: TradeItem | null = value['item'] === undefined ? null : readTradeItem(value['item']);
   const line: ChatLine = linked === null ? { id, from, name, text, at, own: typeof own === 'boolean' ? own : null } : { id, from, name, text, at, own: typeof own === 'boolean' ? own : null, item: linked };
-  if (value['resident'] !== true) return line;
+  if (value['resident'] !== true) return withSupporter(line, readSupporterMark(value['supporter']));
   const voice: unknown = value['voice'];
   const voiced: ChatLine = typeof voice === 'string' && VOICE_KEY.test(voice) ? { ...line, resident: true, voice } : { ...line, resident: true };
   return to === null ? voiced : { ...voiced, to };
@@ -310,6 +319,7 @@ function readFields(source: Fields): ServerFrame | null {
     case 'welcome': {
       const clientBuild: string | null = readClientBuild(source['clientBuild']);
       const updateNote: string | null = readUpdateNote(source['updateNote']);
+      const supporter: SupporterMark | null = readSupporterMark(source['supporter']);
       return {
         type: 'welcome',
         roaming: readWelcome(source),
@@ -324,10 +334,13 @@ function readFields(source: Fields): ServerFrame | null {
         ...(source['drops'] === HIDEOUT_DROPS_VERSION ? { drops: true } : {}),
         ...(source['fx'] === HIDEOUT_FX_VERSION ? { fx: true } : {}),
         ...(source['tradeUnidentified'] === TRADE_UNIDENTIFIED_VERSION ? { tradeUnidentified: true } : {}),
+        ...(supporter === null ? {} : { supporter }),
         ...(clientBuild === null ? {} : { clientBuild }),
         ...(updateNote === null ? {} : { updateNote }),
       };
     }
+    case 'supporter':
+      return { type: 'supporter', supporter: readSupporterMark(source['supporter']) };
     case 'update_notice': {
       const inSeconds: unknown = source['inSeconds'];
       if (typeof inSeconds !== 'number' || !Number.isSafeInteger(inSeconds) || inSeconds < 0 || inSeconds > UPDATE_SECONDS_MAX) return null;
@@ -395,7 +408,7 @@ function readFields(source: Fields): ServerFrame | null {
       const worn: Worn | null = readWorn(source['worn']);
       const named: boolean = source['name'] !== undefined;
       const name: string | null = named ? shortText(source['name'], LIVE_LIMITS.nameChars) : null;
-      return id === null || hero === undefined || worn === null || (named && name === null) ? null : { type: 'look', id, name, hero, worn };
+      return id === null || hero === undefined || worn === null || (named && name === null) ? null : withSupporter({ type: 'look' as const, id, name, hero, worn }, readSupporterMark(source['supporter']));
     }
     case 'moves': {
       const moves: readonly LiveMove[] | null = readEach(source['players'], readMove);

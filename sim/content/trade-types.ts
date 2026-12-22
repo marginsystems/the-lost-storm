@@ -1,4 +1,4 @@
-export const SERVICE_KINDS = ['vendor', 'porter', 'stash', 'auction', 'descent', 'identify'] as const;
+export const SERVICE_KINDS = ['vendor', 'porter', 'stash', 'auction', 'descent', 'identify', 'patrons'] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 
 export interface TradePricing {

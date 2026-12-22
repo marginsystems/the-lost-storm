@@ -3,7 +3,8 @@ import { Color, Vector2 } from 'three';
 import type { Content } from '../../sim/content/types.ts';
 import type { PlayerState, World } from '../../sim/world/types.ts';
 import type { LiveEvent } from '../backend/live.ts';
-import type { LiveMove, LivePlayer, Worn } from '../backend/live-protocol.ts';
+import type { LiveAct, LiveMove, LivePlayer, Worn } from '../backend/live-protocol.ts';
+import type { SupporterCrest } from '../hideout/supporter-crest.ts';
 import type { ActorPose, ActorView } from './actor-view.ts';
 import { ACTOR, createActorView } from './actor-view.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
@@ -106,6 +107,8 @@ export interface Others {
   update(dt: number, floorAt: FloorAt, world?: World): void;
   clear(): void;
   count(): number;
+  present(): readonly string[];
+  performing(id: string): LiveAct | null;
   playerAt(point: ScreenPoint): string | null;
   light(id: string | null): void;
   target(id: string): OtherTarget | null;
@@ -150,6 +153,7 @@ interface Other {
   readonly track: Track;
   readonly label: HTMLDivElement;
   readonly holder: HTMLDivElement;
+  readonly crest: SupporterCrest;
   name: HTMLElement;
   called: string;
   username: string | null;
@@ -284,13 +288,14 @@ export function createOthers(options: OthersOptions): Others {
       known.resident = player.resident === true;
       known.label.classList.toggle(OTHERS.residentClass, known.resident);
       renamePlate(known, player.name);
+      known.crest.show(player.supporter ?? null);
       placeAct(known.gesture, player.act ?? null);
       known.shown.target = 1;
       if (known.figure !== null) known.figure.presence.target = 1;
       return;
     }
-    const { label, holder, name } = createPlateLabel(options.labels, player.name, player.resident === true);
-    others.set(player.id, { id: player.id, track: createTrack(sample), label, holder, name, called: player.name, username: player.username, resident: player.resident === true, shown: { value: 0, target: 1 }, box: { minX: 0, minY: 0, maxX: 0, maxY: 0, depth: 0 }, pickable: false, anchor: new Vector2(), feet: 0, ground: null, old: [], hero: player.hero, worn: player.worn, here: true, figure: null, plate: null, gesture: createGestureState(), action: createOtherActionState(), shade: { value: 0, speed: 0 }, shadeColor: new Color(), spin: null, spinIdle: 0, tag: { element: label, x: 0, y: 0, z: 0, shown: false } });
+    const { label, holder, name, crest } = createPlateLabel(options.labels, player.name, player.resident === true, player.supporter ?? null);
+    others.set(player.id, { id: player.id, track: createTrack(sample), label, holder, crest, name, called: player.name, username: player.username, resident: player.resident === true, shown: { value: 0, target: 1 }, box: { minX: 0, minY: 0, maxX: 0, maxY: 0, depth: 0 }, pickable: false, anchor: new Vector2(), feet: 0, ground: null, old: [], hero: player.hero, worn: player.worn, here: true, figure: null, plate: null, gesture: createGestureState(), action: createOtherActionState(), shade: { value: 0, speed: 0 }, shadeColor: new Color(), spin: null, spinIdle: 0, tag: { element: label, x: 0, y: 0, z: 0, shown: false } });
     const added: Other | undefined = others.get(player.id);
     if (added !== undefined) placeAct(added.gesture, player.act ?? null);
   };
@@ -382,6 +387,7 @@ export function createOthers(options: OthersOptions): Others {
           if (other === undefined) return;
           other.hero = event.hero;
           other.worn = event.worn;
+          other.crest.show(event.supporter ?? null);
           if (event.name !== null) renamePlate(other, event.name);
           return;
         }
@@ -403,6 +409,7 @@ export function createOthers(options: OthersOptions): Others {
           for (const other of others.values()) depart(other);
           return;
         case 'welcome':
+        case 'supporter':
         case 'said':
         case 'whisper':
         case 'unsent':
@@ -532,6 +539,11 @@ export function createOthers(options: OthersOptions): Others {
     },
     count(): number {
       return [...others.values()].filter((other: Other): boolean => other.here).length;
+    },
+    present: (): readonly string[] => [...others.values()].flatMap((other: Other): string[] => (other.here ? [other.id] : [])),
+    performing(id: string): LiveAct | null {
+      const other: Other | null = shownTarget(id);
+      return other?.gesture.phase.kind === 'once' ? other.gesture.shown : null;
     },
     playerAt(at: ScreenPoint): string | null {
       let best: Other | null = null;

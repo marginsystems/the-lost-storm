@@ -290,6 +290,7 @@ export function receive(state: ChatState, event: LiveEvent): ChatState {
     case 'gone':
       return state.party || state.target.kind === 'party' ? { ...state, party: false, target: state.target.kind === 'party' ? GENERAL : state.target } : state;
     case 'left':
+    case 'supporter':
     case 'moves':
     case 'friends':
     case 'trade':

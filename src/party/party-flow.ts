@@ -101,6 +101,7 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
       case 'joined':
       case 'left':
       case 'look':
+      case 'supporter':
       case 'moves':
       case 'friends':
       case 'auction_sold':

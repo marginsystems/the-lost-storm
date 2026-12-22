@@ -151,6 +151,7 @@ const SERVICE_HINTS: Readonly<Record<ServiceKind, (world: World, item: ItemInsta
   auction: (world: World, item: ItemInstance): readonly Prompt[] => (item.ledger === null || isStoryItem(world.content, item) ? [] : [use(t(AUCTION_PICK))]),
   identify: identifyPrompts,
   porter: wearPrompts,
+  patrons: wearPrompts,
   descent: (world: World, item: ItemInstance): readonly Prompt[] => (usable(world, item) ? inventoryHints('use') : isUnidentified(item) ? [] : inventoryHints('equip')),
 };
 

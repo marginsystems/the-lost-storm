@@ -1,9 +1,14 @@
 import raw from '../../data/gestures.json' with { type: 'json' };
 import type { Fields } from './read.ts';
+import { readNeededTier } from './supporter.ts';
+import type { SupporterTier } from './supporter.ts';
 import { byId, choice, ContentError, each, fields, text, textList } from './read.ts';
 
 export const GESTURE_PLAYS = ['once', 'hold', 'posture'] as const;
 export type GesturePlays = (typeof GESTURE_PLAYS)[number];
+
+export const GESTURE_EFFECTS = ['storm_call'] as const;
+export type GestureEffect = (typeof GESTURE_EFFECTS)[number];
 
 export const GESTURE_LIMITS = { idChars: 32 } as const;
 
@@ -16,10 +21,17 @@ export interface PostureDef {
   readonly plants: readonly string[];
 }
 
+interface GestureBase {
+  readonly id: string;
+  readonly clip: string;
+  readonly supporter: SupporterTier | null;
+  readonly effect: GestureEffect | null;
+}
+
 export type GestureDef =
-  | { readonly id: string; readonly plays: 'once'; readonly clip: string }
-  | { readonly id: string; readonly plays: 'hold'; readonly clip: string }
-  | { readonly id: string; readonly plays: 'posture'; readonly clip: string; readonly posture: PostureDef };
+  | (GestureBase & { readonly plays: 'once' })
+  | (GestureBase & { readonly plays: 'hold' })
+  | (GestureBase & { readonly plays: 'posture'; readonly posture: PostureDef });
 
 export interface Gestures {
   readonly gestures: ReadonlyMap<string, GestureDef>;
@@ -42,11 +54,13 @@ function readGesture(value: unknown, where: string, postures: ReadonlyMap<string
   const id: string = gestureId(source, where);
   const clip: string = text(source, 'clip', where);
   const plays: GesturePlays = choice(source, 'plays', GESTURE_PLAYS, where);
-  if (plays !== 'posture') return { id, plays, clip };
+  const supporter: SupporterTier | null = readNeededTier(source, 'supporter', where);
+  const effect: GestureEffect | null = source['effect'] === undefined ? null : choice(source, 'effect', GESTURE_EFFECTS, where);
+  if (plays !== 'posture') return { id, plays, clip, supporter, effect };
   const named: string = text(source, 'posture', where);
   const posture: PostureDef | undefined = postures.get(named);
   if (posture === undefined) throw new ContentError(`${where}.posture`, `unknown posture ${named}`);
-  return { id, plays, clip, posture };
+  return { id, plays, clip, posture, supporter, effect };
 }
 
 export function readGestures(value: unknown, where: string): Gestures {

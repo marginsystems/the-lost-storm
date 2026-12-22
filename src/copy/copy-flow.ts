@@ -172,6 +172,7 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
       case 'joined':
       case 'left':
       case 'look':
+      case 'supporter':
       case 'moves':
       case 'friends':
       case 'trade':

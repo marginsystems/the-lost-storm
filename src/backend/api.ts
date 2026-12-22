@@ -2,6 +2,8 @@ import type { Operation, TimedExchange } from './request-times.ts';
 import type { Content } from '../../sim/content/types.ts';
 import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
+import { parseSupporterTier } from '../../sim/content/supporter.ts';
+import type { SupporterTier } from '../../sim/content/supporter.ts';
 import type { SaveData } from '../../sim/save.ts';
 import type { ItemSlot } from '../../sim/content/types.ts';
 import type { ItemInstance, RolledAffix } from '../../sim/world/types.ts';
@@ -71,11 +73,8 @@ export type EmailVerifyAnswer =
   | { readonly kind: 'refused'; readonly status: number; readonly code: string; readonly retryAfterMs: number | null }
   | { readonly kind: 'unreachable' };
 
-export type SupporterTier = 'wayfarer' | 'stormkeeper' | 'warden';
-
-export function parseSupporterTier(value: unknown): SupporterTier | null {
-  return value === 'wayfarer' || value === 'stormkeeper' || value === 'warden' ? value : null;
-}
+export { parseSupporterTier };
+export type { SupporterTier };
 
 export interface Profile {
   readonly accountId: string;

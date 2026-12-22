@@ -2,6 +2,8 @@ import type { RadioFrame, VoiceChannel } from './live-protocol.ts';
 import type { Clock, Timers } from './backend.ts';
 import { chatRefusal, enterFrame, helloFrame, leaveFrame, LIVE_ZONE, liveUrl, moveFrame, mutesFrame, nextAct, readServerFrame, sameAct, sayable, sayFrame, whisperFrame } from './live-protocol.ts';
 import type { ChatItemRef, ChatLine, ChatRefusal, FriendEvent, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
+import { sameMark } from '../../sim/content/supporter.ts';
+import type { SupporterMark } from '../../sim/content/supporter.ts';
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { HideoutDropsFrame } from '../hideout/drops-protocol.ts';
 import type { HideoutFxFrame } from '../hideout/fx-protocol.ts';
@@ -43,7 +45,8 @@ export type LiveEvent =
   | { readonly type: 'unsent'; readonly reason: WhisperRefusal; readonly to: string }
   | { readonly type: 'joined'; readonly player: LivePlayer }
   | { readonly type: 'left'; readonly id: string }
-  | { readonly type: 'look'; readonly id: string; readonly name: string | null; readonly hero: string | null; readonly worn: Worn }
+  | { readonly type: 'look'; readonly id: string; readonly name: string | null; readonly hero: string | null; readonly worn: Worn; readonly supporter?: SupporterMark | null }
+  | { readonly type: 'supporter'; readonly supporter: SupporterMark | null }
   | { readonly type: 'moves'; readonly moves: readonly LiveMove[]; readonly at: number }
   | { readonly type: 'friends'; readonly event?: FriendEvent }
   | { readonly type: 'auction_sold'; readonly item: TradeItem; readonly price: number; readonly proceeds: number }
@@ -161,11 +164,12 @@ export function createLive(options: LiveOptions): Live {
   let fxing: boolean = false;
   let elsewhere: boolean = false;
 
+  let supporting: SupporterMark | null = null;
   const emit = (event: LiveEvent): void => {
     if (event.type === 'gone') {
       if (!shown) return;
       shown = false;
-    } else if (event.type !== 'release' && event.type !== 'update_notice') {
+    } else if (event.type !== 'release' && event.type !== 'update_notice' && event.type !== 'supporter') {
       shown = true;
     }
     for (const listener of listeners) {
@@ -175,6 +179,12 @@ export function createLive(options: LiveOptions): Live {
         continue;
       }
     }
+  };
+
+  const ownMark = (next: SupporterMark | null): void => {
+    if (sameMark(supporting, next)) return;
+    supporting = next;
+    emit({ type: 'supporter', supporter: next });
   };
 
   const send = (text: string): boolean => {
@@ -239,10 +249,14 @@ export function createLive(options: LiveOptions): Live {
         if (frame.claimed) options.play?.claimed();
         failures = 0;
         roaming = frame.roaming !== null;
+        ownMark(frame.supporter ?? null);
         if (frame.clientBuild !== undefined) emit({ type: 'release', clientBuild: frame.clientBuild, updateNote: frame.updateNote ?? null });
         if (frame.roaming === null) return;
         send(mutesFrame(muted));
         emit({ type: 'welcome', you: frame.roaming.you, chat: frame.roaming.chat });
+        return;
+      case 'supporter':
+        ownMark(frame.supporter);
         return;
       case 'update_notice':
         emit({ type: 'update_notice', inSeconds: frame.inSeconds, note: frame.note });
@@ -295,7 +309,7 @@ export function createLive(options: LiveOptions): Live {
         emit({ type: 'left', id: frame.id });
         return;
       case 'look':
-        emit({ type: 'look', id: frame.id, name: frame.name, hero: frame.hero, worn: frame.worn });
+        emit({ type: 'look', id: frame.id, name: frame.name, hero: frame.hero, worn: frame.worn, ...(frame.supporter === undefined ? {} : { supporter: frame.supporter }) });
         return;
       case 'moves':
         emit({ type: 'moves', moves: frame.moves, at: clock() });

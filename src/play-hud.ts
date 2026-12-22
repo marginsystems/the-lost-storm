@@ -38,6 +38,8 @@ import { fightNear } from './render/fight-near.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import { startItemPictures } from './render/item-pictures-start.ts';
 import type { MomentEffects } from './render/moment-effects.ts';
+import type { PortalLook } from './render/portal-look.ts';
+import { patronRollFrom } from './hud/patron-roll.ts';
 import type { Overlays } from './render/overlays.ts';
 import type { TurnGate } from './render/paced-work.ts';
 import type { ParticleSystem } from './render/particles.ts';
@@ -146,6 +148,7 @@ function hudApiFor(parts: PlayHudParts, { pictures, pauseMenu, qualityTier, hide
       save: (): void => parts.saves().saveNow(),
       unverified: (item: ItemInstance): boolean => minter?.unverified(world, item) ?? true,
     }),
+    patrons: patronRollFrom(serverUrl),
     linkItem: (item: ItemInstance): boolean => hideout()?.linkItem(item) ?? false,
   };
 }
@@ -220,6 +223,7 @@ function hideoutFor(parts: PlayHudParts, hud: Hud, hudApi: HudApi, pauseMenu: Pa
     speak: sound.speakAt,
     headRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt),
     effects: parts.effects,
+    dressPortal: (look: PortalLook): void => parts.effects.dressPortal(look),
     particles: parts.particles,
     build: import.meta.env.VITE_BUILD_ID,
     onAuctionSold: (): void => hudApi.auction?.refresh(),

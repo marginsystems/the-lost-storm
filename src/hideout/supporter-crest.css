@@ -1,0 +1,53 @@
+.supporter-crest {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 0;
+  opacity: 0;
+  scale: 0.6;
+  overflow: hidden;
+  font-style: normal;
+  vertical-align: -0.14em;
+  color: #9fdcae;
+  transition:
+    max-width var(--spring-smooth-ms) var(--spring-smooth),
+    margin var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    scale var(--spring-smooth-ms) var(--spring-smooth),
+    color var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.supporter-crest.shown {
+  max-width: 28px;
+  opacity: 1;
+  scale: 1;
+}
+
+i.supporter-crest > svg {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.supporter-crest[data-tier="stormkeeper"] {
+  color: #8fdcf5;
+}
+
+.supporter-crest[data-tier="warden"] {
+  color: #f3c987;
+}
+
+.supporter-beta {
+  flex: none;
+  font: 600 11px/1 var(--serif);
+  letter-spacing: 0;
+}
+
+.player-label .supporter-crest.shown {
+  margin-left: 5px;
+}
+
+.chat-row .supporter-crest.shown {
+  margin-right: 5px;
+}

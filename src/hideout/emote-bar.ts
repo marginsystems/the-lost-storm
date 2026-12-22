@@ -1,4 +1,6 @@
 import { gestureOf } from '../../sim/content/gestures.ts';
+import { tierReaches } from '../../sim/content/supporter.ts';
+import type { SupporterTier } from '../../sim/content/supporter.ts';
 import { key, t } from '../../sim/text/translate.ts';
 import { iconSvg } from '../hud/icons.ts';
 
@@ -13,6 +15,7 @@ export const HIDEOUT_EMOTES: readonly EmoteDef[] = [
   { id: 'festival_step', label: key('Dance') },
   { id: 'storm_salute', label: key('Salute') },
   { id: 'victory_cheer', label: key('Cheer') },
+  { id: 'call_storm', label: key('Call the storm') },
   { id: 'nod', label: key('Nod') },
   { id: 'shake', label: key('Shake') },
   { id: 'call', label: key('Call') },
@@ -54,6 +57,11 @@ export function stepEmote(state: EmoteState, now: number, moving: boolean, actin
   return state;
 }
 
+export function offersEmote(id: string, clips: readonly string[] | undefined, tier: SupporterTier | null): boolean {
+  const gesture = gestureOf(id);
+  return gesture !== null && tierReaches(tier, gesture.supporter) && (clips === undefined || clips.includes(gesture.clip));
+}
+
 export interface EmoteBarOptions {
   readonly root: HTMLElement;
   readonly events: Window;
@@ -63,7 +71,7 @@ export interface EmoteBarOptions {
 export interface EmoteBar {
   readonly element: HTMLDivElement;
   active(): ActiveEmote | null;
-  frame(visible: boolean, now: number, moving: boolean, acting: boolean, clips?: readonly string[]): void;
+  frame(visible: boolean, now: number, moving: boolean, acting: boolean, clips?: readonly string[], tier?: SupporterTier | null): void;
 }
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement): HTMLElementTagNameMap[K] {
@@ -87,6 +95,7 @@ export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
   let state: EmoteState = NO_EMOTE;
   let open: boolean = false;
   let shownClips: readonly string[] | undefined;
+  let shownTier: SupporterTier | null = null;
   let shown: boolean = false;
   const buttons: Map<string, HTMLButtonElement> = new Map<string, HTMLButtonElement>();
 
@@ -106,6 +115,7 @@ export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
   for (const emote of HIDEOUT_EMOTES) {
     const button: HTMLButtonElement = make('button', 'emote-btn', tray);
     button.type = 'button';
+    button.hidden = !offersEmote(emote.id, undefined, null);
     button.textContent = t(emote.label);
     button.addEventListener('click', (): void => {
       state = pickEmote(state, emote.id, clock());
@@ -133,10 +143,11 @@ export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
   return {
     element,
     active: (): ActiveEmote | null => state.active,
-    frame(visible: boolean, now: number, moving: boolean, acting: boolean, clips?: readonly string[]): void {
-      if (shownClips !== clips) {
+    frame(visible: boolean, now: number, moving: boolean, acting: boolean, clips?: readonly string[], tier: SupporterTier | null = null): void {
+      if (shownClips !== clips || shownTier !== tier) {
         shownClips = clips;
-        for (const [id, button] of buttons) button.hidden = clips !== undefined && !clips.includes(gestureOf(id)?.clip ?? '');
+        shownTier = tier;
+        for (const [id, button] of buttons) button.hidden = !offersEmote(id, clips, tier);
         state = NO_EMOTE;
         renderState();
       }

@@ -6,6 +6,7 @@ import type { FlameSite } from './torch-flames.ts';
 import type { MomentCompiler } from './moment-warm.ts';
 import type { MomentView, MomentViewDeps } from './moment-view.ts';
 import { createMomentView } from './moment-view.ts';
+import type { PortalLook } from './portal-look.ts';
 import type { PortalView } from './portal-view.ts';
 import { createPortalView } from './portal-view.ts';
 import type { WardView } from './ward-view.ts';
@@ -19,6 +20,7 @@ export interface MomentEffects extends Effects {
   warmMoments(): Promise<void>;
   showWarm(x: number, z: number): () => void;
   portalHit(ray: Ray): boolean;
+  dressPortal(look: PortalLook): void;
   readonly ready: Promise<void>;
 }
 
@@ -64,6 +66,7 @@ export function momentEffects(effects: Effects, deps: MomentViewDeps, compiler: 
     portalHit(ray: Ray): boolean {
       return portals.hit(ray);
     },
+    dressPortal: (look: PortalLook): void => portals.dress(look),
     warmMoments: (): Promise<void> => moments.warm(compiler, camera),
     showWarm(x: number, z: number): () => void {
       const hideMoments: () => void = moments.showWarm(x, z);
