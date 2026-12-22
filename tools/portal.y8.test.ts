@@ -23,9 +23,9 @@ void test('only the Y8 build lets through an address, and only the SDK script Y8
   for (const target of PORTAL_TARGETS) if (target !== Y8) assert.deepEqual(outsideAddresses(text, target.hostAddresses), [Y8_SDK.script, 'https://cdn.y8.com/other.js'], target.mode);
 });
 
-void test('a Y8 build with no App ID in its environment is reported, and other builds need none', (): void => {
-  assert.deepEqual(missingBuildEnv(Y8, {}), [Y8_SDK.appIdEnv]);
-  assert.deepEqual(missingBuildEnv(Y8, { [Y8_SDK.appIdEnv]: ' ' }), [Y8_SDK.appIdEnv]);
-  assert.deepEqual(missingBuildEnv(Y8, { [Y8_SDK.appIdEnv]: 'app-1' }), []);
+void test('a Y8 build with no App ID or no Game ID in its environment is reported, and other builds need neither', (): void => {
+  assert.deepEqual(missingBuildEnv(Y8, {}), [Y8_SDK.appIdEnv, Y8_SDK.gameIdEnv]);
+  assert.deepEqual(missingBuildEnv(Y8, { [Y8_SDK.appIdEnv]: 'app-1', [Y8_SDK.gameIdEnv]: ' ' }), [Y8_SDK.gameIdEnv]);
+  assert.deepEqual(missingBuildEnv(Y8, { [Y8_SDK.appIdEnv]: 'app-1', [Y8_SDK.gameIdEnv]: '7' }), []);
   for (const target of PORTAL_TARGETS.filter((each: PortalTarget): boolean => each !== Y8)) assert.deepEqual(missingBuildEnv(target, {}), [], target.mode);
 });

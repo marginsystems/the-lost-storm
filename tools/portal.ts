@@ -55,7 +55,7 @@ export const Y8: PortalTarget = {
   leftOut: GAMEPIX.leftOut,
   swaps: { ...GAMEPIX.swaps, 'src/portal-sdk.ts': 'src/portal-sdk-y8.ts' },
   hostAddresses: [Y8_SDK.script],
-  buildEnv: [Y8_SDK.appIdEnv],
+  buildEnv: [Y8_SDK.appIdEnv, Y8_SDK.gameIdEnv],
 };
 
 export const YANDEX: PortalTarget = {

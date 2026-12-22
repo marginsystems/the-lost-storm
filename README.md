@@ -208,12 +208,13 @@ The GamePix build made for Playgama, which requires its Bridge SDK: the folder `
 ### Y8 build
 
 ```bash
-VITE_Y8_APP_ID=<app id> npm run build:y8
+VITE_Y8_APP_ID=<app id> VITE_Y8_GAME_ID=<game id> npm run build:y8
 ```
 
 The GamePix build for y8.com: the folder `dist-y8/` and the zip `the-lost-storm-y8.zip`, made by the Vite mode `y8` (`Y8` in `tools/portal.ts`). It has every GamePix difference above, and these:
 
-- It loads the Y8 SDK from `https://cdn.y8.com/minimal-sdk/2-0/y8.min.js` and initialises it with the App ID from the game's SDK Initialization tab in the Y8 Developer Portal, passed in `VITE_Y8_APP_ID`. `src/portal-sdk-y8.ts` does this in place of the quiet `src/portal-sdk.ts`. There are no ads and no Y8 sign-in. Built without the App ID, the SDK stays off and the pack script says so. A blocked or broken SDK never stops the game.
+- It loads the Y8 SDK from `https://cdn.y8.com/minimal-sdk/2-0/y8.min.js` and initialises it with the App ID and the Game ID from the game's SDK Initialization tab in the Y8 Developer Portal, passed in `VITE_Y8_APP_ID` and `VITE_Y8_GAME_ID`. `src/portal-sdk-y8.ts` does this in place of the quiet `src/portal-sdk.ts`. There is no Y8 sign-in. Built without the App ID the SDK stays off, built without the Game ID there are no ads, and the pack script says so.
+- An ad may play when Enter or Continue is pressed on the title and when the player picks a way back on the death screen, both button presses, as Y8 asks; a change of zone asks for none. Y8 decides whether one shows and keeps them apart. The world and the sound hold while an ad is open. No ad ever holds the game: a break waits at most `Y8_SDK.adBeginWaitMs` for an ad to begin and at most `Y8_SDK.adLongestMs` for it to end, and a blocked or broken SDK is skipped.
 - The world also pauses when the game loses focus, a click outside the frame included, and moves again when it gets focus back (`paused()` in `src/portal-sdk-y8.ts`), as Y8 asks.
 - The pack script lets through the SDK address and nothing else outside.
 
