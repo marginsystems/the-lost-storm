@@ -1164,7 +1164,7 @@ node tools/compress-models.ts public/models/cave/mushrooms_grey.glb public/model
 
 Flat patches, piles, wrecks and chains for the caves and the lava levels, made from boxes, rods and noise by `blender/build_cave_dressing.py` (helpers in `blender/environment_kit.py`) and compressed by `tools/compress-models.ts`. They carry no textures of their own: each material has a plain name (`patch`, `moss`, `stone`, `wood`, `iron`) and `data/props.json` dresses it in a surface from `data/surfaces.json`, so one patch is a puddle, a pebble bed, an ash drift or a crust patch.
 
-The two shared puddle meshes also dress ash and pebble beds. The game uses single-sided ground materials for these props, which cast no shadow. The shipped `puddle_a.glb` and `puddle_b.glb` already include a post-export trim that takes them from 160 to 120 and from 240 to 185 triangles, respectively. The Blender builder still includes the caps. After any rebuild, reapply the trim to its export by dropping downward-facing triangles whose three vertices lie at the minimum glTF Y. Keep the original vertices, normals, remaining triangle winding, and material slot.
+The flat patches (`puddle_a`, `puddle_b`, `puddle_c`) and the base of the two moss banks are low mounds, 4 cm at the crown and falling to nothing at the rim. `src/render/loose-bed.ts` reads that height to fade the patch into the ground, breaks the edge with noise and lays the mesh over the terrain, so the height in `PATCH_HEIGHT` of the builder and in `LOOSE_BED.height` must stay equal. They cast no shadow. The builder's export needs no trim: it has no underside.
 
 | File | What it is | Source | Licence |
 |---|---|---|---|

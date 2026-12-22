@@ -2,6 +2,7 @@ import { patchLandscape } from './landscape.ts';
 import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
 import { LIFT_SAMPLER, LIFT_UNIFORMS } from './terrain-lift.ts';
 import { glsl } from './glsl.ts';
+import { patchLooseBed } from './loose-bed.ts';
 
 export const PROP_SURFACE = {
   blendSharpness: 4,
@@ -44,6 +45,7 @@ export interface PropLook {
   readonly wet: number;
   readonly ground: number;
   readonly lift?: boolean;
+  readonly bed?: boolean;
 }
 
 export interface PropUniforms {
@@ -59,7 +61,8 @@ function clamp01(value: number): number {
 }
 
 export function propLookKey(look: PropLook): string {
-  return look.tileMetres === null ? 'prop-look' : 'prop-look-triplanar';
+  const mapping: string = look.tileMetres === null ? 'prop-look' : 'prop-look-triplanar';
+  return look.bed === true ? `${mapping}-bed` : mapping;
 }
 
 export function propUniforms(look: PropLook): PropUniforms {
@@ -187,6 +190,7 @@ export function patchPropShader(shader: ShaderSource, look: PropLook, uniforms: 
     .replace('#include <roughnessmap_fragment>', ROUGHNESS_CHUNK);
   fragment = triplanar ? fragment.replace('#include <normal_fragment_maps>', `${TRIPLANAR_NORMAL}\n${FLATTEN}`).replace('#include <aomap_fragment>', TRIPLANAR_AO) : fragment.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FLATTEN}`);
   shader.fragmentShader = fragment;
+  if (look.bed === true) patchLooseBed(shader);
   patchLandscape(shader, true);
 }
 

@@ -9,6 +9,7 @@ import { assetUrl } from './asset-url.ts';
 import type { SharedImage, SharedImages } from './shared-images.ts';
 import { createSharedImages } from './shared-images.ts';
 import { TEXTURE_SET } from './texture-set.ts';
+import { isLooseBed, layLooseBed } from './loose-bed.ts';
 import { PROP_SURFACE, withPropLook } from './prop-surface.ts';
 import { glowingGround } from './surface-glow.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
@@ -160,14 +161,15 @@ export function looseDressing(zone: ZoneDef): PropDressing {
   return { wet: zone.weather.wet, ground: zone.floorHeight - PROP_SURFACE.contactHeight, lift: zone.kind !== 'void' };
 }
 
-export function propSurfaceMaterial(def: SurfaceDef, dressing: PropDressing): MeshStandardMaterial {
+export function propSurfaceMaterial(def: SurfaceDef, dressing: PropDressing, bed: boolean = false): MeshStandardMaterial {
   const lift: boolean = dressing.lift === true;
-  const key: string = `${def.id}:prop:${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}`;
+  const key: string = `${def.id}:${bed ? 'bed' : 'prop'}:${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}`;
   const cached: Made | undefined = materials.get(key);
   if (cached !== undefined) return cached.material;
   const made: MeshStandardMaterial = surfaceMaterial(def, 'solid').clone();
   made.name = key;
-  withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground, lift });
+  withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground, lift, bed });
+  if (bed) layLooseBed(made);
   patchZoneBounceMaterial(made);
   const used: string[] = [def.color, def.normal, def.orm].filter((path: string | null): path is string => path !== null).map((path: string): string => textureKey(path, def.metres));
   materials.set(key, { surface: def.id, material: made, textures: used });
@@ -179,7 +181,7 @@ const ownLooks: WeakMap<MeshStandardMaterial, Map<string, MeshStandardMaterial>>
 export function dressedProp(content: Content, dress: Readonly<Record<string, string>>, material: Material, dressing: PropDressing): Material {
   const surfaceId: string | undefined = dress[material.name];
   const def: SurfaceDef | undefined = surfaceId === undefined ? undefined : content.surfaces.get(surfaceId);
-  if (def !== undefined) return propSurfaceMaterial(def, dressing);
+  if (def !== undefined) return propSurfaceMaterial(def, dressing, isLooseBed(material));
   const plain: Material = matte(material);
   if (!(plain instanceof MeshStandardMaterial)) return plain;
   const lift: boolean = dressing.lift === true;

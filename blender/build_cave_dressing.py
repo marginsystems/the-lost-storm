@@ -6,7 +6,7 @@ from typing import Callable
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from bmesh.types import BMesh, BMVert
-from mathutils import Vector
+from mathutils import Vector, noise
 
 import environment_kit
 from environment_kit import Kit, export
@@ -104,25 +104,60 @@ def chain_gibbet(kit: Kit) -> None:
     kit.box("iron", 1.13, 0.02, 0.56, 0.2, 0.07, 0.05)
 
 
-def puddle(kit: Kit, lobes: list[tuple[float, float, float, float]], height: float, rough: float) -> None:
+PATCH_HEIGHT: float = 0.04
+PATCH_SPOKES: int = 22
+PATCH_RINGS: tuple[float, ...] = (0.34, 0.62, 0.84, 1.0)
+PATCH_RAGGED: float = 0.13
+
+
+def patch_reach(lobes: list[tuple[float, float, float, float]], angle: float, phase: float) -> float:
+    ahead: Vector = Vector((math.cos(angle), math.sin(angle)))
+    reach: float = 0.0
     for x, y, rx, ry in lobes:
-        kit.blob("patch", x, y, 0.0, rx, ry, height, rough, detail=2, yaw=kit.spread(math.pi))
+        a: float = (ahead.x / rx) ** 2 + (ahead.y / ry) ** 2
+        b: float = -2.0 * (ahead.x * x / rx**2 + ahead.y * y / ry**2)
+        c: float = (x / rx) ** 2 + (y / ry) ** 2 - 1.0
+        inside: float = b * b - 4.0 * a * c
+        if inside > 0.0:
+            reach = max(reach, (-b + math.sqrt(inside)) / (2.0 * a))
+    ragged: float = noise.noise(Vector((ahead.x * 1.7 + phase, ahead.y * 1.7, phase))) + 0.5 * noise.noise(Vector((ahead.x * 4.1, ahead.y * 4.1 + phase, phase)))
+    return reach * (1.0 + ragged * PATCH_RAGGED)
+
+
+def puddle(kit: Kit, lobes: list[tuple[float, float, float, float]], name: str = "patch") -> None:
+    target: BMesh = kit.mesh(name)
+    phase: float = kit.rng.random() * 40.0
+    crown: BMVert = target.verts.new((0.0, 0.0, PATCH_HEIGHT))
+    rings: list[list[BMVert]] = []
+    for part in PATCH_RINGS:
+        height: float = PATCH_HEIGHT * (1.0 - part * part) ** 2
+        ring: list[BMVert] = []
+        for spoke in range(PATCH_SPOKES):
+            angle: float = spoke * math.tau / PATCH_SPOKES
+            reach: float = patch_reach(lobes, angle, phase) * part
+            ring.append(target.verts.new((math.cos(angle) * reach, math.sin(angle) * reach, height)))
+        rings.append(ring)
+    for spoke in range(PATCH_SPOKES):
+        following: int = (spoke + 1) % PATCH_SPOKES
+        target.faces.new((crown, rings[0][spoke], rings[0][following])).smooth = True
+        for inner, outer in zip(rings, rings[1:]):
+            target.faces.new((inner[spoke], outer[spoke], outer[following], inner[following])).smooth = True
 
 
 def puddle_a(kit: Kit) -> None:
-    puddle(kit, [(0.0, 0.0, 0.95, 0.7), (0.55, 0.25, 0.5, 0.4)], 0.03, 0.07)
+    puddle(kit, [(0.0, 0.0, 0.95, 0.7), (0.55, 0.25, 0.5, 0.4)])
 
 
 def puddle_b(kit: Kit) -> None:
-    puddle(kit, [(0.0, 0.0, 1.5, 0.85), (-0.7, 0.4, 0.6, 0.5), (0.9, -0.3, 0.55, 0.45)], 0.03, 0.08)
+    puddle(kit, [(0.0, 0.0, 1.5, 0.85), (-0.7, 0.4, 0.6, 0.5), (0.9, -0.3, 0.55, 0.45)])
 
 
 def puddle_c(kit: Kit) -> None:
-    puddle(kit, [(0.0, 0.0, 0.55, 0.42), (0.35, 0.1, 0.28, 0.24)], 0.025, 0.05)
+    puddle(kit, [(0.0, 0.0, 0.55, 0.42), (0.35, 0.1, 0.28, 0.24)])
 
 
 def moss_bank(kit: Kit, radius: float, tufts: int, tuft_height: float) -> None:
-    kit.blob("moss", 0.0, 0.0, 0.0, radius, radius * 0.78, 0.035, 0.06, detail=2, yaw=kit.spread(math.pi))
+    puddle(kit, [(0.0, 0.0, radius, radius * 0.78), (radius * 0.45, radius * 0.3, radius * 0.6, radius * 0.5)], "moss")
     for _ in range(tufts):
         angle: float = kit.rng.random() * math.tau
         reach: float = math.sqrt(kit.rng.random()) * radius * 0.75
