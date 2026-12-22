@@ -91,6 +91,12 @@ Asks for the largest anisotropy a renderer supports as soon as the renderer exis
 
 Edits `lights_fragment_begin` so the shader skips the direct-light maths for a point or spot light that adds nothing to the pixel: a light at zero intensity, or a pixel past its cutoff distance. three already marks such a light not visible, and every term of the skipped call is scaled by its colour, so the picture does not change. The number of lights and the programs are unchanged.
 
+### point-light-loop.ts
+
+Edits `lights_fragment_begin` so point lights without shadows are read in one real loop instead of one copy of the light maths per light, and a light with no colour is passed over before its struct is read. The scene keeps a fixed set of point lights so that no program is linked in play, and most of them are off at any moment; unrolled, each still cost its distance maths on every lit pixel. A light that is off adds nothing, so the picture does not change: the same frozen frame is identical in every pixel. The loop three unrolls stays for point lights that cast shadows, because a shadow map can only be picked by a constant index. `dark-lights.ts` has to be installed first.
+
+Frame time on an M2, the two versions taking turns in one scene, before and after: Hideout 25.9 to 24.0 ms, Bleeding Street fight 33.9 to 32.4 ms, Holding Vault fight 42.1 to 39.1 ms.
+
 ### safe-normals.ts
 
 Edits `normal_fragment_begin` and `normal_fragment_maps` so `normalize( vNormal )` and `normalize( tbn * mapN )` fall back to a finite normal instead of producing `NaN` when opposite vertex normals interpolate through zero or a degenerate UV collapses a tangent frame. On every well-formed triangle the length is near 1 and the result is identical.

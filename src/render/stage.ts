@@ -29,6 +29,7 @@ import { GPU } from '../gpu-release.ts';
 import { compileWithShadows } from './shadow-warm.ts';
 import { unsorted } from './warm-up.ts';
 import { installDarkLightSkip } from '../three-kit/dark-lights.ts';
+import { installPointLightLoop } from '../three-kit/point-light-loop.ts';
 import { installSafeNormals } from '../three-kit/safe-normals.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import { primeNextProgram } from '../three-kit/program-prime.ts';
@@ -101,6 +102,7 @@ export function installTone(): void {
 
 installTone();
 installDarkLightSkip();
+installPointLightLoop();
 installSafeNormals();
 
 export function rimFor(ambience: ZoneAmbience): Color {
