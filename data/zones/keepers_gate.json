@@ -21,9 +21,9 @@
     "            "
   ],
   "floors": {
-    "s": "black_ledge",
-    "r": "black_rock",
-    "p": "ruined_road",
+    "s": "storm_slab",
+    "r": "storm_bed",
+    "p": "cobble",
     "l": "lichen_stone"
   },
   "outside": {
@@ -366,15 +366,16 @@
   "markerSurfaces": {"stone": "hall_stone"},
   "npcs": [],
   "ambience": {
-    "background": "#1a2030",
+    "background": "#283048",
     "abyss": "#05070b",
     "fogNear": 1,
     "fogFar": 51,
-    "skyColor": "#5c6890",
-    "groundColor": "#303850",
-    "skyIntensity": 5.6,
-    "keyColor": "#aab8e0",
-    "keyIntensity": 3.8
+    "skyColor": "#6f7fb0",
+    "groundColor": "#363f5e",
+    "skyIntensity": 4.4,
+    "keyColor": "#d6def8",
+    "keyIntensity": 6.4,
+    "grade": {"contrast": 1.26, "saturation": 0.82, "warmSaturation": 1.4, "shadowAmount": 0.5}
   },
   "weather": {
     "lightning": {
@@ -383,14 +384,14 @@
       "max": 8
     },
     "rain": 0.6,
-    "wet": 0.75,
+    "wet": 0.55,
     "mistWall": null
   },
   "heroLight": {
-    "strength": 24,
-    "radius": 9,
-    "height": 2.4,
+    "strength": 13,
+    "radius": 12,
+    "height": 2.8,
     "falloff": 1.4,
-    "rim": 0.5
+    "rim": 0.34
   }
 }

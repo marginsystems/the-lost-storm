@@ -24,7 +24,7 @@
     "  lllllll llllll    ",
     "                    "
   ],
-  "floors": {"s": "black_ledge", "r": "black_rock", "p": "ruined_road", "l": "lichen_stone"},
+  "floors": {"s": "storm_slab", "r": "storm_bed", "p": "cobble", "l": "lichen_stone"},
   "outside": {"surface": "crag_ground", "reach": 6, "barrier": {"nearSides": ["south", "east"], "exitClear": 3, "rows": [{"far": {"props": ["crag_a_wide", "crag_b_wide", "crag_spire_wide"], "out": -0.9, "step": 2.6, "turn": 70}, "near": {"props": ["edge_low_a_wide", "edge_low_b_wide"], "out": -0.6, "step": 1.1, "turn": 90}, "collide": true, "shadow": true}, {"far": {"props": ["ridge_a_wide", "ridge_b_wide"], "out": 4, "step": 5, "turn": 120}, "near": {"props": ["crag_low_wide"], "out": 2.2, "step": 2.6, "turn": 90}, "collide": false, "shadow": false}, {"far": {"props": ["ridge_far_wide"], "out": 10, "step": 9, "turn": 180}, "near": {"props": ["crag_a_wide", "crag_b_wide"], "out": 3.6, "step": 4, "turn": 120}, "collide": false, "shadow": false}]}},
   "walls": null,
   "scatter": [
@@ -247,9 +247,9 @@
       }
     }
   ],
-  "ambience": {"background": "#1c2534", "abyss": "#05070b", "fogNear": 1, "fogFar": 57, "skyColor": "#566c92", "groundColor": "#303a50", "skyIntensity": 5.8, "keyColor": "#a9bde2", "keyIntensity": 3.9},
-  "weather": {"lightning": {"first": 1.4, "min": 5, "max": 10}, "rain": 0.6, "wet": 0.75, "mistWall": {"from": {"x": -10, "z": -6}, "to": {"x": -10, "z": 66}, "height": 7}},
-  "heroLight": {"strength": 24, "radius": 9, "height": 2.4, "falloff": 1.4, "rim": 0.5},
+  "ambience": {"background": "#25364a", "abyss": "#05070b", "fogNear": 1, "fogFar": 57, "skyColor": "#6688b2", "groundColor": "#324158", "skyIntensity": 4.4, "keyColor": "#d2e4fc", "keyIntensity": 6.4, "grade": {"contrast": 1.26, "saturation": 0.82, "warmSaturation": 1.4, "shadowAmount": 0.5}},
+  "weather": {"lightning": {"first": 1.4, "min": 5, "max": 10}, "rain": 0.6, "wet": 0.55, "mistWall": {"from": {"x": -10, "z": -6}, "to": {"x": -10, "z": 66}, "height": 7}},
+  "heroLight": {"strength": 13, "radius": 12, "height": 2.8, "falloff": 1.4, "rim": 0.34},
   "moments": {
     "combat": true,
     "areas": [{"x": 40, "z": 47, "radius": 9}, {"x": 40, "z": 13, "radius": 9}, {"x": 24, "z": 47, "radius": 7}, {"x": 24, "z": 13, "radius": 7}],

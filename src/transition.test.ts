@@ -9,17 +9,19 @@ import { cleanFrameLimit, createZoneTransition, isLight, TRANSITION, veilColour 
 
 const content: Content = loadContent();
 const BUILT: BuiltZone = { ready: Promise.resolve() };
+const HALL_NIGHT: string = ambienceOf('hall_of_time').background;
 
 void test('entering the Hall from the white In-Between fades through the Hall night, never through white', (): void => {
-  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'between', to: 'hall_of_time' }]), '#1c2534');
+  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'between', to: 'hall_of_time' }]), HALL_NIGHT);
+  assert.equal(isLight(HALL_NIGHT), false);
 });
 
 void test('leaving a dark zone for a light one fades through the dark side', (): void => {
-  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'hall_of_time', to: 'between' }]), '#1c2534');
+  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'hall_of_time', to: 'between' }]), HALL_NIGHT);
 });
 
 void test('between two dark zones the fade takes the colour of the zone being entered', (): void => {
-  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'hideout', to: 'hall_of_time' }]), '#1c2534');
+  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'hideout', to: 'hall_of_time' }]), HALL_NIGHT);
 });
 
 void test('with no zone change, or an unknown zone on either side, the fade keeps its own dark', (): void => {
