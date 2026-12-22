@@ -119,7 +119,7 @@ export function companyPanel(parent: HTMLElement, context: HudContext, titles: R
     const outfit = companyOutfit(member);
     const weapon = outfit.weapon;
     const kind = weapon === null ? null : baseOf(content, weapon)?.weaponKind ?? null;
-    lessons(member.memory, kind, weapon === null ? '' : itemName(content, weapon), ECHO_LOOKS[selected]?.color ?? '#dfbfff');
+    lessons(member, content, kind, weapon === null ? '' : itemName(content, weapon), ECHO_LOOKS[selected]?.color ?? '#dfbfff');
     for (const slot of COMPANY_STORED) {
       if (slot === 'charm' && member.gear.charm === null) continue;
       const holder: HTMLElement = el('div', 'equip', worn);

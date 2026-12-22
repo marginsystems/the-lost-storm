@@ -91,3 +91,10 @@ void test('a save is urgent for a level, a boss, a quest step, an act, a zone, a
   assert.equal(urgentEvents([{ type: 'death', actorId: 7, team: 'monster', pos: at, direction: at }]), false);
   assert.equal(urgentEvents([{ type: 'xp', hero: 1, amount: 5, reduced: null }, { type: 'explored', hero: 1, zone: 'hall_of_time' }, { type: 'flasks_refilled', hero: 1 }]), false);
 });
+
+void test('boss phase lessons and remembered player defeats mark the save dirty', (): void => {
+  const at: Vec2 = { x: 0, z: 0 };
+  assert.equal(changesSave([{ type: 'boss_phase', monsterId: 1, phase: 1 }]), true);
+  assert.equal(changesSave([{ type: 'death', actorId: 1, team: 'player', pos: at, direction: at }]), true);
+  assert.equal(changesSave([{ type: 'death', actorId: 7, team: 'monster', pos: at, direction: at }]), false);
+});

@@ -1,3 +1,4 @@
+import { readTeam, teamVictory, type TeamMemory } from './rl/echo-team.ts';
 import { finishEncounter } from './rl/echo-experience.ts';
 import { readEchoMemory, type EchoMemory } from './rl/echo-memory.ts';
 import type { Content, ItemSlot } from './content/types.ts';
@@ -16,6 +17,7 @@ export const COMPANY_LIMITS = {
 
 export interface Companion {
   memory?: EchoMemory;
+  team?: TeamMemory;
   readonly id: string;
   readonly gear: Equipment;
   xp: number;
@@ -38,6 +40,8 @@ export function companyCopy(source: readonly Companion[] = []): Companion[] {
     const memory = readEchoMemory(saved?.memory);
     const copy: Companion = { id: member.id, gear: { ...(saved?.gear ?? emptyEquipment()) }, xp: saved?.xp ?? 0, kills: saved?.kills ?? 0, damage: saved?.damage ?? 0 };
     if (memory !== undefined) copy.memory = memory;
+    const team = readTeam(saved?.team, member.id);
+    if (team !== undefined) copy.team = team;
     return copy;
   });
 }
@@ -139,6 +143,7 @@ export function rewardCompany(target: MonsterState, hero: PlayerState, xp: numbe
     const damage: number = score.hits.get(member) ?? 0;
     if (damage <= 0) continue;
     const finished: boolean = member === score.finisher;
+    teamVictory(target, hero, member);
     finishEncounter(target, hero, member, finished);
     if (finished) member.kills += 1;
     const share: number = Math.min(1, damage / Math.max(1, target.maxLife) + (finished ? COMPANY_LIMITS.finish : 0));

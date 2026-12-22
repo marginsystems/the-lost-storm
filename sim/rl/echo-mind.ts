@@ -1,3 +1,4 @@
+import { teamScore } from './echo-team.ts';
 import { focusedEnemy, tactics } from './echo-experience.ts';
 import { personalScore } from './echo-memory.ts';
 import { clamp, directionOf, distance, facingOf, type Vec2 } from '../math.ts';
@@ -69,6 +70,7 @@ function choose(net: ShadeNet, world: World, fighter: MinionState, owner: Player
     if (distance(owner.pos, point) < FORMATION.recall && sameFloor(world, fighter.pos, point) && lineWalkable(world.grid, fighter.pos, point)) points.push(point);
   }
   const memory = owner.company[fighter.member]?.memory;
+  const team = world.setAside === null ? owner.company[fighter.member]?.team : undefined;
   const focus = focusedEnemy(owner, world.time);
   const kind = fighter.technique?.kind;
   let best: Choice | null = null;
@@ -95,7 +97,8 @@ function choose(net: ShadeNet, world: World, fighter: MinionState, owner: Player
       };
       const learned = memory === undefined || kind === undefined ? 0
         : personalScore(memory, kind, tactics(heroGap, option.heroDistance, gap, style.reach, option.flank, target.id === focus));
-      const adjustment = protectInstinct(fighter.member, learned, option);
+      const support = team === undefined ? 0 : teamScore(team, world, allies, target, point, option.heroThreat, gap / Math.max(0.01, style.reach));
+      const adjustment = protectInstinct(fighter.member, clamp(learned + support, -0.35, 0.35), option);
       for (const attack of canStrike ? [true, false] : [false]) {
         const base = shadeLogits(net, echoInput({ ...option, attack }))[fighter.member];
         if (base === undefined) continue;

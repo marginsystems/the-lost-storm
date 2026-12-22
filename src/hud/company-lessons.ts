@@ -1,5 +1,7 @@
-import type { WeaponKind } from '../../sim/content/types.ts';
-import { tacticPreference, type EchoMemory, type Tactics } from '../../sim/rl/echo-memory.ts';
+import { COMPANY_CAST } from '../../sim/echo-lines.ts';
+import type { Companion } from '../../sim/company.ts';
+import type { Content, WeaponKind } from '../../sim/content/types.ts';
+import { tacticPreference, type Tactics } from '../../sim/rl/echo-memory.ts';
 import { key, t } from '../../sim/text/translate.ts';
 import { el, label } from './dom.ts';
 
@@ -17,18 +19,47 @@ function position(value: number): number {
   return MIDPOINT * (1 + value);
 }
 
-export function companyLessons(parent: HTMLElement): (memory: EchoMemory | undefined, kind: WeaponKind | null, weapon: string, color: string) => void {
+function history(body: HTMLElement, member: Companion, content: Content): void {
+  const team = member.team;
+  if (team === undefined) return;
+  if (team.pairs.length > 0) label('lesson-weapon', t('Teamwork'), body);
+  for (const pair of team.pairs) {
+    const ally = COMPANY_CAST.find((entry) => entry.id === pair.ally);
+    if (ally === undefined) continue;
+    const row = el('div', 'lesson-ends', body);
+    label('', t(ally.name), row);
+    const difference = pair.together - pair.apart;
+    const tendency = Math.abs(difference) < 0.05 ? t('Flexible') : difference > 0 ? t('Focus fire') : t('Split targets');
+    label('', t('{tactic} · {count}', { tactic: tendency, count: pair.samples }), row);
+  }
+  let shown = 0;
+  for (const event of team.events) {
+    const zone = content.zones.get(event.zone);
+    const enemy = content.monsters.get(event.enemy);
+    if (zone === undefined || enemy === undefined) continue;
+    if (shown === 0) label('lesson-weapon', t('Recent memories'), body);
+    const row = el('div', 'lesson-ends', body);
+    label('', t('{enemy} · {zone}', { enemy: enemy.name, zone: zone.name }), row);
+    label('', event.result === 'victory' ? t('Victory') : event.result === 'loss' ? t('Defeat') : t('Narrow escape'), row);
+    shown += 1;
+    if (shown === 3) break;
+  }
+}
+
+export function companyLessons(parent: HTMLElement): (member: Companion, content: Content, kind: WeaponKind | null, weapon: string, color: string) => void {
   const sheet = el('details', 'company-lessons', parent);
   const header = el('summary', '', sheet);
   el('span', '', header).textContent = t('Fighting style');
   const counter = el('span', '', header);
   const body = el('div', '', sheet);
-  return (memory, kind, weapon, color): void => {
-    sheet.hidden = kind === null;
-    if (kind === null) return;
+  return (member, content, kind, weapon, color): void => {
+    const memory = member.memory;
+    sheet.hidden = kind === null && member.team === undefined;
     sheet.style.setProperty('--echo', color);
     counter.textContent = t('Lessons · {count}', { count: memory?.lessons ?? 0 });
     body.replaceChildren();
+    history(body, member, content);
+    if (kind === null) return;
     if (memory === undefined) {
       label('company-note', t('Defeat enemies together to learn which tactics work.'), body);
       return;

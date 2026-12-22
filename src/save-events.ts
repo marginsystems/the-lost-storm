@@ -8,6 +8,7 @@ export const SAVE_EVENTS: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['
   'xp',
   'zone_changed',
   'player_respawn',
+  'boss_phase',
   'checkpoint',
   'dialogue_closed',
   'quest_started',
@@ -26,7 +27,7 @@ export const SAVE_EVENTS: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['
 ]);
 
 export function changesSave(events: readonly WorldEvent[]): boolean {
-  return events.some((event: WorldEvent): boolean => SAVE_EVENTS.has(event.type));
+  return events.some((event: WorldEvent): boolean => SAVE_EVENTS.has(event.type) || (event.type === 'death' && event.team === 'player'));
 }
 
 export const URGENT_EVENTS: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>([

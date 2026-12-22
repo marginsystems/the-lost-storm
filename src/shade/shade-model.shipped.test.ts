@@ -1,3 +1,4 @@
+import { teamHit, teamVictory } from '../../sim/rl/echo-team.ts';
 import { learnTactics } from '../../sim/rl/echo-memory.ts';
 import { must } from '../../test/support.ts';
 import { distance } from '../../sim/math.ts';
@@ -146,4 +147,38 @@ void test('a learned retreat changes to a direct advance on a live weapon swap',
   armCompany(world, fighter, world.player);
   const toward = brain(world, fighter);
   assert.ok(toward?.type === 'move' && toward.direct === true && distance(toward.to, foe.pos) < 3);
+});
+
+void test('Pip learns when to join Ash or split after reload without giving up finishing', (): void => {
+  for (const together of [true, false]) {
+    const training = squad();
+    const hero = training.player;
+    const ash = must(hero.company[0], 'Ash');
+    const pip = must(hero.company[1], 'Pip');
+    for (let i = 0; i < 20; i++) {
+      const target = dummy(training, offset(6, -5));
+      const other = together ? target : dummy(training, offset(6, 5));
+      teamHit(training, hero, target, ash, offset(6, 0), 4500);
+      teamHit(training, hero, other, pip, offset(6, 0), 4500);
+      teamVictory(target, hero, ash);
+      teamVictory(other, hero, pip);
+      training.time += 5;
+    }
+    const save = played();
+    save.player.company = hero.company;
+    const world = squad();
+    world.player.company = [...roundTrip(save).company];
+    const free = dummy(world, offset(6, -5));
+    const claimed = dummy(world, offset(6, 5));
+    const partner = must(world.minions[0], 'Ash');
+    partner.age = 1;
+    partner.targetId = claimed.id;
+    const fighter = must(world.minions[1], 'Pip');
+    const brain = shippedShadeBrain(MODEL);
+    assert.deepEqual(brain(world, fighter), { type: 'strike', targetId: together ? claimed.id : free.id });
+    const weak = together ? free : claimed;
+    weak.life = 1;
+    world.time += 1;
+    assert.deepEqual(brain(world, fighter), { type: 'strike', targetId: weak.id });
+  }
 });

@@ -11,7 +11,7 @@ void test('every Echo voice matches its translated caption, including the secret
     const id = pack.id;
     const voices = ECHO_LANGUAGES.get(id);
     assert.ok(voices, id);
-    for (const label of ['Echoes', 'Back to equipment', 'Return to bag', 'Equip', 'Swap', 'After equipping', 'After returning to bag', '{name} · {words}', '{kills} kills · {damage} damage dealt', '{xp} / {needed} XP']) {
+    for (const label of ['{tactic} · {count}', '{enemy} · {zone}', 'Teamwork', 'Focus fire', 'Split targets', 'Flexible', 'Recent memories', 'Victory', 'Narrow escape', 'Defeat', 'Echoes', 'Back to equipment', 'Return to bag', 'Equip', 'Swap', 'After equipping', 'After returning to bag', '{name} · {words}', '{kills} kills · {damage} damage dealt', '{xp} / {needed} XP']) {
       assert.ok(pack.ui.has(label), `${id} ${label}`);
     }
     for (const member of COMPANY_CAST) {

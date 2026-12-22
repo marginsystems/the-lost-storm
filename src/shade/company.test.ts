@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { allocateNode } from '../../sim/world/character.ts';
 import type { World } from '../../sim/world/types.ts';
-import { cast, offset, run, shapeArena } from '../../test/shape-support.ts';
+import { cast, dummy, offset, run, shapeArena } from '../../test/shape-support.ts';
 import { must } from '../../test/support.ts';
 import { listenToCompany } from './company-mind.ts';
 
@@ -168,4 +168,22 @@ void test('a declined attack leaves one chance for each fresh blink', (): void =
   world.time += 2;
   fighter.recalledAt = world.time;
   assert.equal(listen(world, new Set())?.cue, 'return');
+});
+
+void test('only a real loss to this enemy in this zone earns a rare rematch remark', (): void => {
+  const w = shapeArena(['echo_company']);
+  cast(w, 0, offset(3, 0));
+  run(w, 1);
+  const foe = dummy(w, offset(4, 0));
+  const fighter = must(w.minions[0], 'Ash');
+  fighter.targetId = foe.id;
+  const strikes = new Set([fighter.id]);
+  const member = must(w.player.company[0], 'Ash');
+  for (const zone of ['elsewhere', w.zone.id]) {
+    member.team = { pairs: [], events: [{ enemy: foe.def.id, zone, result: 'loss' }] };
+    const listen = listenToCompany((): number => 0.99);
+    assert.equal(listen(w, strikes)?.cue, zone === w.zone.id ? 'rematch' : 'attack');
+    w.time += 200;
+    assert.equal(listen(w, strikes)?.cue, 'attack');
+  }
 });

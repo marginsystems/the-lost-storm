@@ -1,3 +1,4 @@
+import { readTeam } from './rl/echo-team.ts';
 import { readEchoMemory } from './rl/echo-memory.ts';
 import { companyCopy, companySlot, COMPANY_MAX_XP, COMPANY_STORED, type Companion } from './company.ts';
 import { missingRegion } from './content/regions.ts';
@@ -237,6 +238,8 @@ function readCompany(content: Content, value: unknown, held: readonly (ItemInsta
   for (const member of result) {
     const row: unknown = list.find((entry: unknown): boolean => isFields(entry) && entry['id'] === member.id);
     if (!isFields(row)) continue;
+    const team = readTeam(row['team'], member.id);
+    if (team !== undefined) member.team = team;
     const memory = readEchoMemory(row['memory']);
     if (memory !== undefined) member.memory = memory;
     member.xp = Math.min(COMPANY_MAX_XP, Math.floor(count(row, 'xp', 0) ?? 0));

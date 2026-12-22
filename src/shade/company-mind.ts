@@ -1,3 +1,4 @@
+import { recalledFight } from '../../sim/rl/echo-team.ts';
 import { COMPANY_CAST, type EchoCue, type EchoMember } from '../../sim/echo-lines.ts';
 import { distance } from '../../sim/math.ts';
 import { findActor } from '../../sim/world/combat.ts';
@@ -45,6 +46,7 @@ export interface Remark {
 export type Listen = (world: World, strikes: ReadonlySet<number>) => Remark | null;
 
 export function listenToCompany(random: () => number = Math.random): Listen {
+  const remembered = new Set<string>();
   const trends = new Map<string, number>();
   let reflectAt: number = 0;
   const asked = new WeakSet<MinionState>();
@@ -94,6 +96,11 @@ export function listenToCompany(random: () => number = Math.random): Listen {
     const choice: number = random();
     const cue: EchoCue = alarm ? 'guard' : returned ? 'return' : changed && protecting ? 'turn' : choice < COMPANY.rare && strike ? 'secret' : 'attack';
     if (cue === 'attack' && !strike) return null;
+    const team = world.player.company[fighter.member]?.team;
+    if (cue === 'attack' && team !== undefined && foe?.kind === 'monster' && foe.alive && world.time >= reflectAt &&
+        world.setAside === null && !remembered.has(world.zone.id) && recalledFight(team, world.zone.id, foe.def.id)?.result === 'loss') {
+      return { fighter, member, cue: 'rematch', score: COMPANY.urgency };
+    }
     const priorities: Record<typeof cue, number> = {
       guard: COMPANY.urgency + (protecting ? COMPANY.interest : 0),
       return: COMPANY.surprise,
@@ -125,6 +132,10 @@ export function listenToCompany(random: () => number = Math.random): Listen {
       speakers.set(best.member.id, world.time + COMPANY.personal);
       const repeat = best.cue === 'secret' ? COMPANY.secret : best.cue === 'guard' ? COMPANY.warning : COMPANY.repeat;
       lines.set(best.member.words[best.cue], world.time + repeat);
+      if (best.cue === 'rematch') {
+        remembered.add(world.zone.id);
+        reflectAt = world.time + COMPANY.reflection;
+      }
       if (best.cue === 'close' || best.cue === 'far') {
         reflectAt = world.time + COMPANY.reflection;
         const direction = best.cue === 'close' ? 1 : -1;

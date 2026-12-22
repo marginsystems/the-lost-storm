@@ -1,3 +1,4 @@
+import { teamDefeat, teamHit, teamHurt } from './echo-team.ts';
 import { lineOfSight } from '../nav/grid.ts';
 import type { Companion } from '../company.ts';
 import type { SkillDef, WeaponKind } from '../content/types.ts';
@@ -83,6 +84,7 @@ export function observeCombat(world: World, source: Actor | null, target: Actor,
     if (world.minions.length === 0 && !encounters.has(source)) return;
     const record = encounter(source, target);
     record.hurt = true;
+    teamHurt(world, source, target, dealt);
     for (const fighter of world.minions) {
       const style = fighter.technique;
       if (fighter.ownerId !== target.id || fighter.companyHome === undefined || style === undefined ||
@@ -108,6 +110,7 @@ export function observeCombat(world: World, source: Actor | null, target: Actor,
   const kind = weapons.get(skill);
   if (kind === undefined || offence.from === undefined) return;
   const record = encounter(target, source);
+  teamHit(world, source, target, member, offence.from, dealt);
   const attempts = record.attempts.get(member) ?? new Map<WeaponKind, Attempt>();
   record.attempts.set(member, attempts);
   const action = participation(source, target, offence.from, skill, focusedEnemy(source, world.time) === target.id);
@@ -188,7 +191,9 @@ export function phaseLesson(world: World, foe: MonsterState, hero: PlayerState):
 export function defeatLesson(world: World, hero: PlayerState, sourceId: number | null): void {
   if (world.setAside !== null || sourceId === null) return;
   const foe = world.monsters.find((monster: MonsterState): boolean => monster.id === sourceId);
-  const record = foe === undefined ? undefined : encounters.get(foe)?.get(hero);
+  if (foe === undefined) return;
+  teamDefeat(world, foe, hero);
+  const record = encounters.get(foe)?.get(hero);
   if (record === undefined) return;
   if (!record.defeated && record.attempts.size > 0) {
     record.defeated = true;
