@@ -40,6 +40,7 @@ import { strikeHolds, type StrikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
 import { createBodyRemains, type BodyRemains } from './body-remains.ts';
 import { createNpcBodies, type NpcBodies } from './npc-bodies.ts';
+import type { BodyWarmer } from './company-bodies.ts';
 import { createMinionViews, type MinionViews } from './minion-views.ts';
 
 export const ACTORS = {
@@ -74,7 +75,7 @@ function stillPose(actor: ActorState): ActorPose {
   return { pos: actor.pos, facing: actor.facing, motion: 'still', gait: 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
 }
 
-export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer(), compileGear: GearCompiler | null = null): Actors {
+export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer(), compileGear: GearCompiler | null = null, warmBodies: BodyWarmer | null = null): Actors {
   const content: Content = world.content;
   const motion: MotionWatch = watchMotion();
   const dressedHero = (loaded: LoadedRig, hero: PlayerState, equipped: Equipment): RigInstance => {
@@ -140,7 +141,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const npcs: NpcBodies = createNpcBodies(scene, library, content, feather);
   let shownZone: World['zone'] | null = null;
 
-  const minionViews: MinionViews = createMinionViews(scene, library, content, feather);
+  const minionViews: MinionViews = createMinionViews(scene, library, content, feather, pacer, warmBodies);
 
   let raiseRound: number = 0;
 
@@ -182,7 +183,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       await workPaced(current.npcs, (npc: NpcState): void => {
         npcs.prepare(npc)?.rig.root.position.set(npc.pos.x, standHeight(zone, content.props, npc.pos.x, npc.pos.z), npc.pos.z);
       }, pacer, 0, null, live);
-      return live() ? roster.prepareEchoes(current) : [];
+      if (!live()) return [];
+      const company: readonly Object3D[] = await minionViews.prepare(current);
+      return live() ? [...company, ...(await roster.prepareEchoes(current))] : [];
     },
     standIns(zone: ZoneDef): Object3D[] {
       return [...roster.standIns(zone), heroGhost.of(playerView.rig.root)];

@@ -1,3 +1,4 @@
+import { companyOnBar } from './render/company-bodies.ts';
 import { companyNeeds } from './render/company-wear.ts';
 import type { CharacterNeeds } from '../sim/wear.ts';
 import type { World, WorldEvent } from '../sim/world/types.ts';
@@ -52,8 +53,8 @@ export function createPlayEvents(deps: PlayEventsDeps): PlayEvents {
 
 export function companyWearListener(world: World, load: (needs: CharacterNeeds) => Promise<void>, warn: (message: string) => void): (events: readonly WorldEvent[]) => void {
   return (events: readonly WorldEvent[]): void => {
-    if (!events.some((event: WorldEvent): boolean => event.type === 'minion_rise' || event.type === 'character_changed')) return;
-    const needs: CharacterNeeds = companyNeeds(world);
+    if (!events.some((event: WorldEvent): boolean => event.type === 'minion_rise' || event.type === 'character_changed' || event.type === 'zone_changed')) return;
+    const needs: CharacterNeeds = companyNeeds(world, companyOnBar(world));
     if (needs.rigs.size > 0) void load(needs).catch((error: unknown): void => {
       warn(`Loading Echo gear failed: ${String(error)}`);
     });

@@ -1,21 +1,16 @@
-import { echoFooting, type EchoFooting } from './echo-footing.ts';
-import { HUNT } from '../../sim/world/minion-pilot.ts';
-import { echoLook } from '../shade/appearance.ts';
-import type { Scene } from 'three';
-import { Color } from 'three';
+import type { Object3D, Scene } from 'three';
 import type { Content } from '../../sim/content/types.ts';
-import { dressCompany, minionRig } from './company-wear.ts';
-import type { Look } from '../../sim/wear.ts';
-import { heroBase, lookOf } from '../../sim/wear.ts';
+import { HUNT } from '../../sim/world/minion-pilot.ts';
 import { minionShown } from '../../sim/world/minions.ts';
 import type { MinionState } from '../../sim/world/minion-types.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
+import { warnInConsole } from '../backend/console-log.ts';
 import type { ActorPose, ActorView } from './actor-view.ts';
-import { ACTOR, createActorView } from './actor-view.ts';
-import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
-import { hasWear, instantiateRig } from './character-loader.ts';
-import type { GhostUniforms } from './ghost-material.ts';
-import { createGhostUniforms } from './ghost-material.ts';
+import type { CharacterLibrary } from './character-loader.ts';
+import { createCompanyBodies, type BodyWarmer, type CompanyBodies } from './company-bodies.ts';
+import { dressCompany, minionRig } from './company-wear.ts';
+import { createMinionBodyMaker, type MinionBody, type MinionBodyMaker, type MinionFigure } from './minion-body.ts';
+import type { FramePacer } from './paced-work.ts';
 
 export const MINION_VIEWS = {
   turnRate: 18,
@@ -25,13 +20,9 @@ export const MINION_VIEWS = {
   rimEase: 10,
 } as const;
 
-interface MinionEntry {
-  readonly view: ActorView;
-  readonly ghost: GhostUniforms;
+interface MinionEntry extends MinionBody {
   readonly minion: MinionState;
-  readonly feet: EchoFooting | null;
   recalled: number | null;
-  dressed: boolean;
   rim: number;
 }
 
@@ -43,6 +34,7 @@ export interface MinionPlace {
 }
 
 export interface MinionViews {
+  prepare(world: World): Promise<Object3D[]>;
   sync(dt: number, world: World, place: MinionPlace): void;
   handle(events: readonly WorldEvent[]): void;
 }
@@ -66,24 +58,16 @@ function startStrike(entry: MinionEntry): void {
   }
 }
 
-export function createMinionViews(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean): MinionViews {
+export function createMinionViews(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, pacer: FramePacer, warm: BodyWarmer | null): MinionViews {
   const entries: Map<number, MinionEntry> = new Map<number, MinionEntry>();
+  const makeBody: MinionBodyMaker = createMinionBodyMaker(library, content, feather);
+  const company: CompanyBodies<MinionBody> = createCompanyBodies({ make: makeBody, dress: (world: World, figure: MinionFigure, body: MinionBody): boolean => dressCompany(world, figure, library, body.view.rig), pacer, warm, warn: warnInConsole });
 
   const make = (world: World, minion: MinionState): MinionEntry | null => {
-    const rig: LoadedRig | undefined = library.rigs.get(minionRig(content, world, minion));
-    if (rig === undefined) return null;
-    const look: Look = lookOf(content, rig.def.id, heroBase(content, rig.def.id), null);
-    if (!hasWear(library, rig.def.frame, look.wearables, [])) return null;
-    const identity = echoLook(minion);
-    const color: string = identity?.color ?? minion.def.look.color;
-    const ghost: GhostUniforms = createGhostUniforms(new Color(color), minion.def.look.mix);
-    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: '#ffffff', glow: color, ghost, feather }, 'together'), minion.def.look.scale * (identity?.stature ?? 1), minion.facing, ACTOR.friendlyHover);
-    view.rig.setGear([]);
-    view.rig.setWear(look.wearables, look.hidden);
-    view.prime();
-    scene.add(view.rig.root);
-    const feet = identity === undefined ? null : echoFooting(view.rig.root, rig.def.bodyParts['feet'] ?? []);
-    const entry: MinionEntry = { view, ghost, minion, feet, recalled: null, dressed: identity === undefined, rim: MINION_VIEWS.rimRest };
+    const body: MinionBody | null = company.take(world, minion) ?? makeBody(world, minion);
+    if (body === null) return null;
+    scene.add(body.view.rig.root);
+    const entry: MinionEntry = { ...body, minion, recalled: null, rim: MINION_VIEWS.rimRest };
     entries.set(minion.id, entry);
     if (striking(minion)) startStrike(entry);
     return entry;
@@ -95,7 +79,9 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
   };
 
   return {
+    prepare: (world: World): Promise<Object3D[]> => company.prepare(world),
     sync(dt: number, world: World, place: MinionPlace): void {
+      company.watch(world);
       const alive: Set<number> = new Set<number>();
       for (const minion of world.minions) {
         alive.add(minion.id);
@@ -123,6 +109,7 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
     handle(events: readonly WorldEvent[]): void {
       for (const event of events) {
         if (event.type === 'character_changed') {
+          company.changed();
           for (const actor of entries.values()) if (actor.minion.companyHome !== undefined) actor.dressed = false;
         }
         const entry: MinionEntry | undefined = event.type === 'minion_strike' ? entries.get(event.minionId) : undefined;

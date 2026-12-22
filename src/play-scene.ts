@@ -1,4 +1,5 @@
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { Object3D } from 'three';
 import type { World } from '../sim/world/types.ts';
 import type { GameServices } from './game-services.ts';
 import type { Actors } from './render/actors.ts';
@@ -21,6 +22,7 @@ import { cameraSight } from './render/sight.ts';
 import type { Sky } from './render/sky-weather.ts';
 import { createSky } from './render/sky-weather.ts';
 import type { Stage } from './render/stage.ts';
+import { warmUp } from './render/warm-up.ts';
 import type { Ward } from './render/ward.ts';
 import { createWard } from './render/ward.ts';
 import type { TitleBoot } from './title-boot.ts';
@@ -89,6 +91,6 @@ export function createPlayScene(parts: PlaySceneParts): PlayScene {
   const effects: MomentEffects = effectsFor(parts, particles, weather);
   const ward: Ward = createWard(stage.scene);
   const pacer: FramePacer = browserPacer();
-  const actors: Actors = createActors(stage.scene, parts.library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles, pacer, gearCompiler(stage, stage.camera, stage.scene, pacer));
+  const actors: Actors = createActors(stage.scene, parts.library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles, pacer, gearCompiler(stage, stage.camera, stage.scene, pacer), (roots: readonly Object3D[]): Promise<void> => warmUp(stage, stage.scene, stage.camera, roots, null, pacer));
   return { particles, weather, rain, applyWeather, renderScale, effects, ward, actors };
 }
