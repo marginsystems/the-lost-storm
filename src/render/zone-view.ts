@@ -308,7 +308,10 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   }
   const ground: Ground = buildGround(content, zone);
   for (const mesh of ground.meshes) group.add(mesh);
-  if (renderer !== null) await ground.prepare(renderer);
+  if (renderer !== null) {
+    await ground.prepare(renderer);
+    await browserPacer().next();
+  }
   const falls: LavaFalls = buildLavaFalls(content, zone);
   group.add(falls.group);
   const terrainSight: TerrainSight | null = createTerrainSight(zone);

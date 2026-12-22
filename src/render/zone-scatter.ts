@@ -17,6 +17,7 @@ export const ZONE_SCATTER = {
   saltStep: 13,
   ankle: 0.15,
   placeMargin: 1.5,
+  boundsSlack: 1e-6,
 } as const;
 
 export interface ScatterStone {
@@ -44,11 +45,28 @@ function nearPlace(zone: ZoneDef, x: number, z: number): boolean {
   return waypoint || zone.checkpoints.some((checkpoint: ZoneCheckpoint): boolean => Math.hypot(checkpoint.x - x, checkpoint.z - z) < checkpoint.radius + margin);
 }
 
-function clearOf(blockers: readonly Blocker[], x: number, z: number, clear: number): boolean {
-  return blockers.every((blocker: Blocker): boolean => blockerGap(blocker, x, z) >= clear);
+interface Obstacle {
+  readonly blocker: Blocker;
+  readonly left: number;
+  readonly right: number;
+  readonly near: number;
+  readonly far: number;
 }
 
-function zoneBlockers(content: Content, zone: ZoneDef): Blocker[] {
+function obstacleOf(blocker: Blocker): Obstacle {
+  const points: readonly ReadonlyVec2[] = blocker.kind === 'outline' ? blocker.outline : [blocker.from, blocker.to];
+  const reach: number = ZONE_SCATTER.boundsSlack + (blocker.kind === 'outline' ? 0 : blocker.radius);
+  const xs: readonly number[] = points.map((point: ReadonlyVec2): number => point.x);
+  const zs: readonly number[] = points.map((point: ReadonlyVec2): number => point.z);
+  return { blocker, left: Math.min(...xs) - reach, right: Math.max(...xs) + reach, near: Math.min(...zs) - reach, far: Math.max(...zs) + reach };
+}
+
+function clearOf(obstacles: readonly Obstacle[], x: number, z: number, clear: number): boolean {
+  const reach: number = Math.max(0, clear);
+  return obstacles.every(({ blocker, left, right, near, far }: Obstacle): boolean => x < left - reach || x > right + reach || z < near - reach || z > far + reach || blockerGap(blocker, x, z) >= clear);
+}
+
+function zoneObstacles(content: Content, zone: ZoneDef): Obstacle[] {
   const blockers: Blocker[] = [];
   for (const placed of zone.props) {
     const def: PropDef | undefined = content.props.get(placed.prop);
@@ -66,7 +84,7 @@ function zoneBlockers(content: Content, zone: ZoneDef): Blocker[] {
     const def: PropDef | undefined = content.props.get(rock.prop);
     if (def !== undefined) blockers.push(...propBlockers(sizedProp(def, rock.size), rock.x, rock.z, rock.rotationDegrees));
   }
-  return blockers;
+  return blockers.map(obstacleOf);
 }
 
 function sized(size: ScatterSize, amount: number): number {
@@ -77,7 +95,7 @@ function picked(props: readonly string[], amount: number): string | undefined {
   return props[Math.min(props.length - 1, Math.floor(amount * props.length))];
 }
 
-function openStones(zone: ZoneDef, rule: OpenScatter, blockers: readonly Blocker[], salt: number): ScatterStone[] {
+function openStones(zone: ZoneDef, rule: OpenScatter, obstacles: readonly Obstacle[], salt: number): ScatterStone[] {
   const width: number = zoneColumns(zone) * zone.cellSize;
   const depth: number = zoneRows(zone) * zone.cellSize;
   const stones: ScatterStone[] = [];
@@ -85,13 +103,13 @@ function openStones(zone: ZoneDef, rule: OpenScatter, blockers: readonly Blocker
     for (let attempt: number = 0; attempt < ZONE_SCATTER.tries; attempt += 1) {
       const centreX: number = edgeNoise(index, attempt, salt) * width;
       const centreZ: number = edgeNoise(attempt + 31, index, salt + 1) * depth;
-      if (!floorAt(zone, centreX, centreZ) || nearPlace(zone, centreX, centreZ) || !clearOf(blockers, centreX, centreZ, rule.clear)) continue;
+      if (!floorAt(zone, centreX, centreZ) || nearPlace(zone, centreX, centreZ) || !clearOf(obstacles, centreX, centreZ, rule.clear)) continue;
       for (let member: number = 0; member < rule.clump; member += 1) {
         const angle: number = edgeNoise(index + member, attempt + 41, salt + 5) * ZONE_SCATTER.turn;
         const reach: number = member === 0 ? 0 : Math.sqrt(edgeNoise(member, index + 43, salt + 6)) * rule.spread;
         const x: number = centreX + Math.cos(angle) * reach;
         const z: number = centreZ + Math.sin(angle) * reach;
-        if (!floorAt(zone, x, z) || nearPlace(zone, x, z) || !clearOf(blockers, x, z, rule.clear)) continue;
+        if (!floorAt(zone, x, z) || nearPlace(zone, x, z) || !clearOf(obstacles, x, z, rule.clear)) continue;
         const prop: string | undefined = picked(rule.props, edgeNoise(index + member * 3, attempt + 7, salt + 2));
         if (prop !== undefined) stones.push({ prop, x, z, yaw: edgeNoise(index + 5, member, salt + 3) * ZONE_SCATTER.turn, size: sized(rule.size, edgeNoise(member + attempt, index + 9, salt + 4)) });
       }
@@ -111,7 +129,7 @@ function ringOf(def: PropDef, placed: ZoneProp): readonly ReadonlyVec2[] {
   });
 }
 
-function aroundStones(content: Content, zone: ZoneDef, rule: AroundScatter, blockers: readonly Blocker[], salt: number): ScatterStone[] {
+function aroundStones(content: Content, zone: ZoneDef, rule: AroundScatter, obstacles: readonly Obstacle[], salt: number): ScatterStone[] {
   const stones: ScatterStone[] = [];
   zone.props.forEach((placed: ZoneProp, anchor: number): void => {
     const def: PropDef | undefined = content.props.get(placed.prop);
@@ -133,7 +151,7 @@ function aroundStones(content: Content, zone: ZoneDef, rule: AroundScatter, bloc
       const out: number = spill * spill * rule.spread - ZONE_SCATTER.tuck;
       const x: number = edgeX + (awayX / length) * out;
       const z: number = edgeZ + (awayZ / length) * out;
-      if (!floorAt(zone, x, z) || nearPlace(zone, x, z) || !clearOf(blockers, x, z, -ZONE_SCATTER.tuck * 2)) continue;
+      if (!floorAt(zone, x, z) || nearPlace(zone, x, z) || !clearOf(obstacles, x, z, -ZONE_SCATTER.tuck * 2)) continue;
       const prop: string | undefined = picked(rule.props, edgeNoise(anchor + 11, index, salt + 2));
       if (prop !== undefined) stones.push({ prop, x, z, yaw: edgeNoise(index, anchor + 17, salt + 3) * ZONE_SCATTER.turn, size: sized(rule.size, edgeNoise(anchor, index + 23, salt + 4)) });
     }
@@ -141,29 +159,29 @@ function aroundStones(content: Content, zone: ZoneDef, rule: AroundScatter, bloc
   return stones;
 }
 
-function cliffStones(zone: ZoneDef, rule: CliffScatter, blockers: readonly Blocker[], salt: number): ScatterStone[] {
+function cliffStones(zone: ZoneDef, rule: CliffScatter, obstacles: readonly Obstacle[], salt: number): ScatterStone[] {
   return cliffSpots(zone, rule, salt).flatMap((spot: CliffSpot): ScatterStone[] => {
     const prop: string | undefined = picked(rule.props, spot.pick);
-    if (prop === undefined || nearPlace(zone, spot.x, spot.z) || !clearOf(blockers, spot.x, spot.z, 0)) return [];
+    if (prop === undefined || nearPlace(zone, spot.x, spot.z) || !clearOf(obstacles, spot.x, spot.z, 0)) return [];
     return [{ prop, x: spot.x, z: spot.z, yaw: (spot.rotationDegrees * Math.PI) / 180, size: sized(rule.size, spot.grow) }];
   });
 }
 
 export function scatterStones(content: Content, zone: ZoneDef): ScatterStone[] {
   if (zone.scatter.length === 0) return [];
-  const blockers: Blocker[] = zoneBlockers(content, zone);
+  const obstacles: Obstacle[] = zoneObstacles(content, zone);
   return zone.scatter.flatMap((rule: ZoneScatter, index: number): ScatterStone[] => {
     const salt: number = (index + 1) * ZONE_SCATTER.saltStep;
     let stones: ScatterStone[];
     switch (rule.type) {
       case 'open':
-        stones = openStones(zone, rule, blockers, salt);
+        stones = openStones(zone, rule, obstacles, salt);
         break;
       case 'around':
-        stones = aroundStones(content, zone, rule, blockers, salt);
+        stones = aroundStones(content, zone, rule, obstacles, salt);
         break;
       case 'cliff':
-        stones = cliffStones(zone, rule, blockers, salt);
+        stones = cliffStones(zone, rule, obstacles, salt);
         break;
     }
     return stones;
