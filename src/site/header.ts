@@ -3,7 +3,7 @@ import { createSiteSignInModal } from './sign-in-modal.ts';
 import type { SignInModalHandle } from './sign-in-modal.ts';
 import { getSiteAuth } from './site-auth.ts';
 import type { SiteAuthController, SiteAuthState } from './site-auth.ts';
-import { createSupporterBadge } from './supporter-badge.ts';
+import { createSupporterMark } from './supporter-badge.ts';
 
 export interface SiteNavLink {
   readonly href: string;
@@ -233,9 +233,11 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
     sub.textContent = state.signedIn
       ? `${state.characters.length > 0 ? `${state.characters.length} ${state.characters.length === 1 ? 'hero' : 'heroes'}` : 'Signed in'} · ${state.kind}`
       : 'Not signed in';
-    ident.append(name);
-    if (state.supporterTier !== null) ident.append(createSupporterBadge(state.supporterTier));
-    ident.append(sub);
+    const nameLine: HTMLDivElement = document.createElement('div');
+    nameLine.className = 'site-menu-nameline';
+    nameLine.append(name);
+    if (state.supporterTier !== null) nameLine.append(createSupporterMark(state.supporterTier));
+    ident.append(nameLine, sub);
     head.append(createPixelAvatarSvg(state.pixelSeed, 36), ident);
     panel.append(head);
 

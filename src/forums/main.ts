@@ -3,7 +3,7 @@ import type { ServerUrl } from '../backend/server-url.ts';
 import { mountSiteHeader } from '../site/header.ts';
 import type { MountedSiteHeader } from '../site/header.ts';
 import { createPixelAvatarSvg } from '../site/pixel-avatar.ts';
-import { createSupporterBadge } from '../site/supporter-badge.ts';
+import { createSupporterBadge, createSupporterMark } from '../site/supporter-badge.ts';
 import type { SiteAuthState } from '../site/site-auth.ts';
 import { createForumsApi, extractBuildCodes, FORUM_CATEGORY_INFO, formatRelativeTime } from './forums-api.ts';
 import type { ForumCategory, ForumPostItem, ForumsApi, ForumThreadSummary } from './forums-api.ts';
@@ -163,7 +163,7 @@ const renderThreadRows = (): void => {
       const meta: HTMLParagraphElement = el('p', 'forum-thread-meta');
       meta.append(document.createTextNode(thread.authorName));
       if (thread.authorSupporterTier !== null) {
-        meta.append(document.createTextNode(' '), createSupporterBadge(thread.authorSupporterTier));
+        meta.append(document.createTextNode(' '), createSupporterMark(thread.authorSupporterTier));
       }
       meta.append(document.createTextNode(` · ${formatRelativeTime(thread.bumpedAt)}`));
       body.append(badges, titleBtn, preview, meta);

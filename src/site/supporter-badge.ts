@@ -17,3 +17,12 @@ export function createSupporterBadge(tier: SupporterTier): HTMLSpanElement {
   badge.append(createCrestIcon(tier, BADGE_ICON_SIZE), label);
   return badge;
 }
+
+export function createSupporterMark(tier: SupporterTier): HTMLSpanElement {
+  const mark: HTMLSpanElement = document.createElement('span');
+  mark.className = `supporter-mark tier-${tier}`;
+  mark.setAttribute('role', 'img');
+  mark.setAttribute('aria-label', `${supporterTierLabel(tier)} supporter`);
+  mark.append(createCrestIcon(tier, BADGE_ICON_SIZE));
+  return mark;
+}

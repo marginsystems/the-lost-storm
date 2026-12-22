@@ -1,0 +1,36 @@
+.tier-wayfarer {
+  --tier: #9fdcae;
+}
+
+.tier-stormkeeper {
+  --tier: #8fdcf5;
+}
+
+.tier-warden {
+  --tier: #f3c987;
+}
+
+.supporter-badge,
+.supporter-mark {
+  display: inline-flex;
+  align-items: center;
+  color: var(--tier);
+  white-space: nowrap;
+}
+
+.supporter-badge {
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.supporter-mark {
+  vertical-align: -0.1em;
+}
+
+:is(.supporter-badge, .supporter-mark) svg {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+}

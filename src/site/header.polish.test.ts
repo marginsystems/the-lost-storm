@@ -14,6 +14,7 @@ const SITE_HTML: readonly string[] = [
 const SITE_CSS: readonly string[] = [
   'src/site/header.css',
   'src/site/auth-modal.css',
+  'src/site/supporter-badge.css',
   'src/heroes/heroes.css',
   'src/heroes/tree.css',
   'src/forums/forums.css',

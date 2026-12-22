@@ -1,35 +1,29 @@
 import type { FetchFn, SupporterTier } from '../backend/api.ts';
 import { readServerUrl } from '../backend/server-url.ts';
 import type { ServerUrl } from '../backend/server-url.ts';
-import { createSupporterApi, FALLBACK_SUPPORTER_PACKS, formatPackPrice, isSafeCheckoutUrl, OFFLINE_PACKS_PAYLOAD } from '../backend/supporter-api.ts';
-import type { SupporterApi, SupporterMePayload, SupporterPack, SupporterPacksPayload, SupporterWallPayload } from '../backend/supporter-api.ts';
+import { createSupporterApi, formatPackPrice, isSafeCheckoutUrl, OFFLINE_PACKS_PAYLOAD } from '../backend/supporter-api.ts';
+import type { SupporterApi, SupporterMePayload, SupporterOrderView, SupporterPack, SupporterPacksPayload, SupporterWallEntry, SupporterWallPayload } from '../backend/supporter-api.ts';
 import { SUPPORTER_PERKS, tierReaches } from '../../sim/content/supporter.ts';
 import { mountSiteHeader } from '../site/header.ts';
 import type { MountedSiteHeader } from '../site/header.ts';
 import { createPixelAvatarSvg } from '../site/pixel-avatar.ts';
 import type { SiteAuthState } from '../site/site-auth.ts';
-import { createSupporterBadge, supporterTierLabel } from '../site/supporter-badge.ts';
+import { createSupporterMark, supporterTierLabel } from '../site/supporter-badge.ts';
+import { createFold, crossfade, swapText, unfold } from '../armory/motion.ts';
+import type { Fold } from '../armory/motion.ts';
+import { byId, el, formatDate } from './dom.ts';
+import { packAction, receipts, unpaidLine, wallLine } from './pack-action.ts';
+import type { PackAction, Supporter } from './pack-action.ts';
+import { createPacksView } from './packs-view.ts';
+import type { PacksView } from './packs-view.ts';
 
 const FETCH_FN: FetchFn = (url: string, init: RequestInit): Promise<Response> => fetch(url, init);
 const PAID_SESSION_RE: RegExp = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 
-function byId<T extends HTMLElement>(id: string, kind: new () => T): T | null {
-  const found: HTMLElement | null = document.getElementById(id);
-  return found instanceof kind ? found : null;
-}
+const WALL_AVATAR_SIZE: number = 24;
+const WALL_READ_LIMIT: number = 100;
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string = '', text: string = ''): HTMLElementTagNameMap[K] {
-  const node: HTMLElementTagNameMap[K] = document.createElement(tag);
-  if (className !== '') node.className = className;
-  if (text !== '') node.textContent = text;
-  return node;
-}
-
-function formatDate(iso: string): string {
-  const ms: number = Date.parse(iso);
-  if (!Number.isFinite(ms)) return '';
-  return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
+type BannerTone = 'info' | 'ok' | 'error';
 
 const headerTarget: Element | null = document.querySelector('[data-site-header]');
 const header: MountedSiteHeader | null = headerTarget === null ? null : mountSiteHeader(headerTarget);
@@ -37,27 +31,31 @@ const header: MountedSiteHeader | null = headerTarget === null ? null : mountSit
 const server: ServerUrl = readServerUrl(import.meta.env.VITE_SERVER_URL);
 const api: SupporterApi | null = server.kind === 'ok' ? createSupporterApi(server.url, FETCH_FN) : null;
 
-const countEl: HTMLElement | null = byId('support-count', HTMLElement);
+const bannerHost: HTMLDivElement | null = byId('support-banner-fold', HTMLDivElement);
+const bannerFold: Fold | null = bannerHost === null ? null : createFold(bannerHost);
 const bannerEl: HTMLParagraphElement | null = byId('support-banner', HTMLParagraphElement);
 const packsGrid: HTMLDivElement | null = byId('support-packs-grid', HTMLDivElement);
-const accountCard: HTMLElement | null = byId('support-account-card', HTMLElement);
+const accountHost: HTMLDivElement | null = byId('support-account-fold', HTMLDivElement);
+const accountFold: Fold | null = accountHost === null ? null : createFold(accountHost);
 const accountHeading: HTMLHeadingElement | null = byId('support-account-heading', HTMLHeadingElement);
-const accountBadge: HTMLDivElement | null = byId('support-account-badge', HTMLDivElement);
 const prefsForm: HTMLFormElement | null = byId('support-prefs-form', HTMLFormElement);
 const wallToggle: HTMLButtonElement | null = byId('support-wall-toggle', HTMLButtonElement);
 const wallLabel: HTMLSpanElement | null = byId('support-wall-label', HTMLSpanElement);
 const wallNameInput: HTMLInputElement | null = byId('support-wall-name', HTMLInputElement);
 const prefsSaveBtn: HTMLButtonElement | null = byId('support-prefs-save', HTMLButtonElement);
 const prefsNote: HTMLSpanElement | null = byId('support-prefs-note', HTMLSpanElement);
-const ordersWrap: HTMLDivElement | null = byId('support-orders-wrap', HTMLDivElement);
 const ordersList: HTMLUListElement | null = byId('support-orders-list', HTMLUListElement);
 const wallSubtitle: HTMLParagraphElement | null = byId('support-wall-subtitle', HTMLParagraphElement);
-const wallGrid: HTMLDivElement | null = byId('support-wall-grid', HTMLDivElement);
+const wallNames: HTMLDivElement | null = byId('support-wall-names', HTMLDivElement);
 
 let packsState: SupporterPacksPayload = OFFLINE_PACKS_PAYLOAD;
+let packsLoaded: boolean = false;
 let wallLoadedLive: boolean = false;
+let wallShown: string = '';
+let accountShown: string = '';
+let meFailed: boolean = false;
 let meState: SupporterMePayload | null = null;
-let checkoutBusy: boolean = false;
+let checkoutBusy: SupporterTier | null = null;
 let pendingConfirmSessionId: string | null = null;
 let confirmDone: boolean = false;
 let confirmBusy: boolean = false;
@@ -69,33 +67,37 @@ let lastAuthKey: string = '';
 const setWallShown = (shown: boolean): void => wallToggle?.setAttribute('aria-checked', String(shown));
 
 const wallOffer = (tier: SupporterTier | null): string =>
-  tierReaches(tier, SUPPORTER_PERKS.roll) ? "Show my name on the Supporter Wall and on the Patrons' Stone in the Hideout" : 'Show my name on the Supporter Wall';
+  tierReaches(tier, SUPPORTER_PERKS.roll) ? "Show my name on the Supporter Wall and on the Patrons' Stone" : 'Show my name on the Supporter Wall';
 
 const authState = (): SiteAuthState | null => header?.auth.snapshot() ?? null;
 
 const showBanner = (
   message: string,
-  tone: 'info' | 'ok' | 'error' = 'info',
+  tone: BannerTone = 'info',
   action?: { readonly label: string; readonly onClick: () => void },
 ): void => {
-  if (bannerEl === null) return;
-  bannerEl.replaceChildren();
-  bannerEl.className = tone === 'info' ? 'support-banner' : `support-banner ${tone}`;
-  bannerEl.hidden = message === '';
-  if (message === '') return;
-  bannerEl.append(el('span', '', message));
+  if (bannerEl === null || bannerFold === null) return;
+  if (message === '') {
+    bannerFold.close();
+    return;
+  }
+  const line: HTMLSpanElement = el('span', 'support-banner-line');
+  line.append(el('span', '', message));
   if (action !== undefined) {
     const button: HTMLButtonElement = el('button', 'support-banner-btn', action.label);
     button.type = 'button';
     button.addEventListener('click', action.onClick);
-    bannerEl.append(button);
+    line.append(button);
   }
+  bannerEl.dataset['tone'] = tone;
+  if (bannerFold.opened()) crossfade(bannerEl, line);
+  else bannerFold.open((): void => bannerEl.replaceChildren(line));
 };
 
 const showPrefsNote = (message: string, isError: boolean = false): void => {
   if (prefsNote === null) return;
-  prefsNote.textContent = message;
-  prefsNote.className = isError ? 'support-inline-note error' : 'support-inline-note';
+  prefsNote.dataset['tone'] = isError ? 'error' : 'ok';
+  swapText(prefsNote, message);
 };
 
 const cleanUrlParams = (): void => {
@@ -112,10 +114,10 @@ const beginCheckout = (pack: SupporterPack): void => {
     header?.openSignIn();
     return;
   }
-  if (api === null || checkoutBusy) return;
-  checkoutBusy = true;
+  if (api === null || checkoutBusy !== null) return;
+  checkoutBusy = pack.id;
   renderPacks();
-  showBanner(`Starting Stripe Checkout for ${pack.name}...`);
+  showBanner('');
   const token: string = state.token;
   void (async (): Promise<void> => {
     const res = await api.startCheckout({ token, packId: pack.id });
@@ -124,131 +126,81 @@ const beginCheckout = (pack: SupporterPack): void => {
         window.location.assign(res.url);
         return;
       }
-      checkoutBusy = false;
+      checkoutBusy = null;
       renderPacks();
       showBanner('Checkout URL was not recognized as Stripe Checkout.', 'error');
       return;
     }
-    checkoutBusy = false;
+    checkoutBusy = null;
     renderPacks();
     showBanner(res.message, 'error');
   })();
 };
 
-const renderPacks = (): void => {
-  if (packsGrid === null) return;
-  packsGrid.replaceChildren();
+const packsView: PacksView | null = packsGrid === null ? null : createPacksView(packsGrid, beginCheckout);
+
+const supporterNow = (): Supporter => {
   const state: SiteAuthState | null = authState();
-  const signedIn: boolean = state !== null && state.signedIn;
-  const packs: readonly SupporterPack[] = packsState.packs.length > 0 ? packsState.packs : FALLBACK_SUPPORTER_PACKS;
-  const canCheckoutNow: boolean = packsState.enabled && (!signedIn || (meState === null ? !packsState.testMode : meState.canCheckout));
+  if (state === null || !state.signedIn) return { kind: 'guest' };
+  if (meState !== null) return { kind: 'known', highestTier: meState.highestTier, canCheckout: meState.canCheckout };
+  return { kind: meFailed ? 'unknown' : 'unread' };
+};
 
-  for (const pack of packs) {
-    const card: HTMLElement = el('article', pack.id === 'warden' ? 'support-pack-card featured' : 'support-pack-card');
-    const top: HTMLDivElement = el('div', 'support-pack-top');
-    const titleWrap: HTMLDivElement = el('div', 'support-pack-title');
-    titleWrap.append(createSupporterBadge(pack.id), el('h3', '', pack.name));
-    const price: HTMLSpanElement = el('span', 'support-pack-price', formatPackPrice(pack.priceCents, pack.currency));
-    top.append(titleWrap, price);
+function renderPacks(): void {
+  const supporter: Supporter = supporterNow();
+  packsView?.show(packsState.packs, (tier: SupporterTier): PackAction => packAction({ loaded: packsLoaded, packs: packsState, supporter, busyWith: checkoutBusy }, tier));
+}
 
-    const summary: HTMLParagraphElement = el('p', 'support-pack-summary', pack.summary);
-    const perksList: HTMLUListElement = el('ul', 'support-pack-perks');
-    for (const perk of pack.perks) perksList.append(el('li', '', perk));
-
-    const btn: HTMLButtonElement = el('button', pack.id === 'warden' ? 'support-btn' : 'support-btn quiet');
-    btn.type = 'button';
-    if (!packsState.live) {
-      btn.textContent = 'Connect live server to support';
-      btn.disabled = true;
-    } else if (!packsState.enabled) {
-      btn.textContent = 'Checkout opening soon';
-      btn.disabled = true;
-    } else if (!signedIn) {
-      btn.textContent = `Sign in to back (${formatPackPrice(pack.priceCents, pack.currency)})`;
-      btn.disabled = checkoutBusy;
-      btn.addEventListener('click', (): void => header?.openSignIn());
-    } else if (!canCheckoutNow) {
-      btn.textContent = 'Test mode restricted';
-      btn.disabled = true;
-    } else {
-      btn.textContent = checkoutBusy ? 'Redirecting to Stripe...' : `Support as ${pack.name} · ${formatPackPrice(pack.priceCents, pack.currency)}`;
-      btn.disabled = checkoutBusy;
-      btn.addEventListener('click', (): void => beginCheckout(pack));
-    }
-
-    card.append(top, summary, perksList, btn);
-    packsGrid.append(card);
-  }
+const receiptRow = (order: SupporterOrderView): HTMLLIElement => {
+  const row: HTMLLIElement = el('li');
+  const when: string = formatDate(order.paidAt ?? order.createdAt);
+  row.append(
+    el('strong', '', supporterTierLabel(order.packId)),
+    el('span', '', formatPackPrice(order.amountCents, order.currency)),
+    el('span', '', order.status === 'paid' ? when : `${when} · ${order.status}`),
+  );
+  return row;
 };
 
 const renderAccountSection = (): void => {
-  if (accountCard === null || accountHeading === null || accountBadge === null) return;
+  if (accountFold === null || accountHeading === null || ordersList === null) return;
   const state: SiteAuthState | null = authState();
-  if (state === null || !state.signedIn || meState === null) {
-    accountCard.hidden = true;
+  const me: SupporterMePayload | null = meState;
+  if (state === null || !state.signedIn || me === null || (me.highestTier === null && receipts(me.orders).length === 0)) {
+    accountShown = '';
+    accountFold.close();
     return;
   }
-  const hasHistory: boolean = meState.highestTier !== null || meState.orders.length > 0;
-  if (!hasHistory) {
-    accountCard.hidden = true;
-    return;
-  }
-  accountCard.hidden = false;
-  accountHeading.textContent = meState.highestTier !== null
-    ? `Thank you for backing The Lost Storm, ${state.displayName}`
-    : `${state.displayName} Supporter Activity`;
-  accountBadge.replaceChildren();
-  if (meState.highestTier !== null) {
-    accountBadge.append(createSupporterBadge(meState.highestTier));
-  }
-  setWallShown(meState.showOnWall);
-  if (wallLabel !== null) wallLabel.textContent = wallOffer(meState.highestTier);
-  if (wallNameInput !== null) wallNameInput.value = meState.wallName ?? '';
-  if (ordersWrap !== null && ordersList !== null) {
-    ordersList.replaceChildren();
-    if (meState.orders.length === 0) {
-      ordersWrap.hidden = true;
-    } else {
-      ordersWrap.hidden = false;
-      for (const order of meState.orders) {
-        const li: HTMLLIElement = el('li', 'support-order-row');
-        const left: HTMLDivElement = el('div', '');
-        left.append(createSupporterBadge(order.packId), document.createTextNode(` · ${formatPackPrice(order.amountCents, order.currency)}`));
-        const when: string = formatDate(order.paidAt ?? order.createdAt);
-        const statusText: string = `${order.status}${when !== '' ? ` · ${when}` : ''}`;
-        li.append(left, el('span', 'support-order-meta', statusText));
-        ordersList.append(li);
-      }
-    }
-  }
+  const shown: string = JSON.stringify([state.displayName, me]);
+  if (shown === accountShown) return;
+  accountShown = shown;
+  const fill = (): void => {
+    accountHeading.replaceChildren(el('span', '', me.highestTier === null ? 'Your receipts' : `Thank you, ${state.displayName}`));
+    if (me.highestTier !== null) accountHeading.append(createSupporterMark(me.highestTier));
+    setWallShown(me.showOnWall);
+    if (wallLabel !== null) wallLabel.textContent = wallOffer(me.highestTier);
+    if (wallNameInput !== null) wallNameInput.value = me.wallName ?? '';
+    ordersList.replaceChildren(...receipts(me.orders).map(receiptRow));
+  };
+  if (accountFold.opened() && accountHost !== null) unfold(accountHost, fill);
+  else accountFold.open(fill);
+};
+
+const wallEntry = (entry: SupporterWallEntry): HTMLLIElement => {
+  const row: HTMLLIElement = el('li');
+  row.append(createPixelAvatarSvg(entry.avatarSeed, WALL_AVATAR_SIZE), el('strong', '', entry.displayName), createSupporterMark(entry.tier));
+  return row;
 };
 
 const renderWall = (payload: SupporterWallPayload): void => {
-  if (wallGrid === null) return;
-  wallGrid.replaceChildren();
-  if (countEl !== null && payload.totalSupporters > 0) {
-    countEl.textContent = payload.totalSupporters.toLocaleString('en-US');
-  }
-  if (wallSubtitle !== null) {
-    wallSubtitle.textContent =
-      payload.totalSupporters > 0
-        ? `${payload.totalSupporters.toLocaleString('en-US')} ${payload.totalSupporters === 1 ? 'player has' : 'players have'} backed The Lost Storm. Players who opted in appear below.`
-        : 'Players who opt in after grabbing a Supporter Pack appear here.';
-  }
-  if (payload.supporters.length === 0) {
-    wallGrid.append(el('div', 'support-wall-empty', 'Be among the first supporters to claim a spot on the Supporter Wall.'));
-    return;
-  }
-  for (const entry of payload.supporters) {
-    const card: HTMLElement = el('article', `support-wall-card tier-${entry.tier}`);
-    card.append(createPixelAvatarSvg(entry.avatarSeed, 38));
-    const ident: HTMLDivElement = el('div', 'support-wall-ident');
-    ident.append(el('p', 'support-wall-name', entry.displayName), createSupporterBadge(entry.tier));
-    const dateLabel: string = formatDate(entry.since);
-    if (dateLabel !== '') ident.append(el('p', 'support-wall-since', `Since ${dateLabel}`));
-    card.append(ident);
-    wallGrid.append(card);
-  }
+  if (wallNames === null || wallSubtitle === null) return;
+  swapText(wallSubtitle, payload.live ? wallLine(payload.totalSupporters, payload.supporters.length) : 'The names are not reachable right now.');
+  const shown: string = JSON.stringify(payload.supporters);
+  if (shown === wallShown) return;
+  wallShown = shown;
+  const list: HTMLUListElement = el('ul', 'support-wall-list');
+  list.append(...payload.supporters.map(wallEntry));
+  crossfade(wallNames, list);
 };
 
 const loadWall = async (): Promise<void> => {
@@ -257,7 +209,7 @@ const loadWall = async (): Promise<void> => {
     return;
   }
   const reqId: number = ++wallSeq;
-  const payload: SupporterWallPayload = await api.wall(100);
+  const payload: SupporterWallPayload = await api.wall(WALL_READ_LIMIT);
   if (reqId !== wallSeq) return;
   if (!payload.live && wallLoadedLive) return;
   if (payload.live) wallLoadedLive = true;
@@ -266,6 +218,7 @@ const loadWall = async (): Promise<void> => {
 
 const loadPacks = async (): Promise<void> => {
   if (api === null) {
+    packsLoaded = true;
     packsState = OFFLINE_PACKS_PAYLOAD;
     renderPacks();
     return;
@@ -274,11 +227,8 @@ const loadPacks = async (): Promise<void> => {
   const loaded: SupporterPacksPayload = await api.packs();
   if (reqId !== packsSeq) return;
   if (!loaded.live && packsState.live) return;
+  packsLoaded = true;
   packsState = loaded;
-  if (countEl !== null) countEl.textContent = packsState.supporterCount.toLocaleString('en-US');
-  if (packsState.live && !packsState.enabled && pendingConfirmSessionId === null) {
-    showBanner('Supporter Pack checkout is being finalized on this server and will open shortly.', 'info');
-  }
   renderPacks();
 };
 
@@ -290,15 +240,17 @@ const loadMe = async (token: string): Promise<void> => {
   if (res.kind === 'ok') {
     meState = res;
     renderAccountSection();
-    renderPacks();
+  } else {
+    meFailed = true;
   }
+  renderPacks();
 };
 
 const confirmPendingCheckout = async (token: string): Promise<void> => {
   if (api === null || pendingConfirmSessionId === null || confirmDone || confirmBusy) return;
   const sessionId: string = pendingConfirmSessionId;
   confirmBusy = true;
-  showBanner('Confirming your Stripe checkout...', 'info');
+  showBanner('Confirming your payment…', 'info');
   const res = await api.confirmSession({ token, sessionId });
   confirmBusy = false;
   if (res.kind !== 'ok') {
@@ -323,7 +275,7 @@ const confirmPendingCheckout = async (token: string): Promise<void> => {
     const tier: SupporterTier = res.highestTier ?? res.order.packId;
     showBanner(`Thank you. Your ${supporterTierLabel(tier)} pack is active now, in the game too.${tierReaches(tier, SUPPORTER_PERKS.roll) ? " To have your name cut into the Patrons' Stone, turn it on below." : ''}`, 'ok');
   } else {
-    showBanner(`Your checkout status is currently "${res.order.status}". Your crest will activate automatically as soon as Stripe completes payment.`, 'info');
+    showBanner(unpaidLine(res.order.status), 'info');
   }
   await header?.auth.refresh();
   await Promise.all([loadMe(token), loadWall(), loadPacks()]);
@@ -338,7 +290,7 @@ if (prefsForm !== null) {
     const token: string | null = authState()?.token ?? null;
     if (token === null) return;
     if (prefsSaveBtn !== null) prefsSaveBtn.disabled = true;
-    showPrefsNote('Saving...');
+    showPrefsNote('Saving…');
     const showOnWall: boolean = wallToggle.getAttribute('aria-checked') === 'true';
     const trimmedName: string = wallNameInput.value.trim();
     const wallName: string | null = trimmedName === '' ? null : trimmedName;
@@ -349,7 +301,7 @@ if (prefsForm !== null) {
         if (meState !== null) {
           meState = { ...meState, showOnWall: res.showOnWall, wallName: res.wallName, highestTier: res.highestTier };
         }
-        showPrefsNote('Preferences saved.');
+        showPrefsNote('Saved');
         void loadWall();
       } else {
         showPrefsNote(res.message, true);
@@ -374,6 +326,7 @@ const handleAuthChange = (state: SiteAuthState): void => {
   if (!state.signedIn || state.token === null) {
     meSeq += 1;
     meState = null;
+    meFailed = false;
     renderAccountSection();
     renderPacks();
     if (state.status !== 'loading' && pendingConfirmSessionId !== null && !confirmDone) {
@@ -388,8 +341,8 @@ const handleAuthChange = (state: SiteAuthState): void => {
 };
 
 window.addEventListener('pageshow', (event: PageTransitionEvent): void => {
-  if (!event.persisted || !checkoutBusy) return;
-  checkoutBusy = false;
+  if (!event.persisted || checkoutBusy === null) return;
+  checkoutBusy = null;
   showBanner('');
   renderPacks();
 });

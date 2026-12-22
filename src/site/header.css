@@ -1,4 +1,5 @@
 @import "./auth-modal.css";
+@import "./supporter-badge.css";
 @import "./motion.css";
 
 :root {
@@ -285,6 +286,14 @@
   flex: 1 1 auto;
 }
 
+.site-menu-nameline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+}
+
 .site-menu-name {
   margin: 0;
   color: var(--site-text);
@@ -496,7 +505,7 @@ body.site-interior h1 {
   text-shadow: 0 2px 18px #0006;
 }
 
-.site-interior :is(.kicker, .forum-kicker, .heroes-kicker, .story-kicker, .support-kicker, .link-kicker) {
+.site-interior :is(.kicker, .forum-kicker, .heroes-kicker, .story-kicker, .link-kicker) {
   font: 550 10px/1.4 var(--ui-sans);
   color: var(--site-accent-hi);
   letter-spacing: 0.13em;
@@ -567,7 +576,7 @@ body.site-interior h1 {
     margin-inline: auto;
   }
 
-  .site-interior :is(.story-actions, .support-trust) {
+  .site-interior .story-actions {
     justify-content: center;
   }
 

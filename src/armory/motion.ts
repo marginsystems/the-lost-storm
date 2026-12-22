@@ -25,11 +25,52 @@ export function reveal(element: HTMLElement): void {
   element.animate([{ opacity: 0, transform: MOTION.rise }, { opacity: 1, transform: 'none' }], spring('interactive'));
 }
 
-export function unfold(host: HTMLElement, change: () => void): void {
-  const from: number = host.offsetHeight;
+export function unfold(host: HTMLElement, change: () => void, from: number = host.offsetHeight): void {
   change();
   grow(host, from);
   for (const child of host.children) if (child instanceof HTMLElement) reveal(child);
+}
+
+export interface Fold {
+  readonly opened: () => boolean;
+  readonly open: (change: () => void) => void;
+  readonly close: () => void;
+}
+
+export function createFold(host: HTMLElement): Fold {
+  let closing: Animation | null = null;
+  const opened = (): boolean => host.hidden === false && closing === null;
+  return {
+    opened,
+    open: (change: () => void): void => {
+      const from: number = host.offsetHeight;
+      if (closing !== null) closing.cancel();
+      closing = null;
+      unfold(host, (): void => {
+        host.hidden = false;
+        change();
+      }, from);
+    },
+    close: (): void => {
+      if (!opened()) return;
+      const motion: Animation = host.animate([{ height: `${host.offsetHeight}px`, opacity: 1, overflow: 'hidden' }, { height: '0px', opacity: 0, overflow: 'hidden' }], { ...spring('smooth'), fill: 'forwards' });
+      closing = motion;
+      motion.addEventListener('finish', (): void => {
+        if (closing !== motion) return;
+        host.hidden = true;
+        closing = null;
+        motion.cancel();
+      });
+    },
+  };
+}
+
+export function swapText(host: HTMLElement, text: string): void {
+  if (host.dataset['text'] === text) return;
+  host.dataset['text'] = text;
+  const line: HTMLSpanElement = document.createElement('span');
+  line.textContent = text;
+  crossfade(host, line);
 }
 
 export function crossfade(host: HTMLElement, next: HTMLElement): void {

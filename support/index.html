@@ -35,83 +35,53 @@
     <main class="support-main">
       <section class="support-hero">
         <div class="support-hero-copy">
-          <p class="support-kicker">Open-Source Funding · Zero Pay-to-Win</p>
           <h1>Support The Lost Storm</h1>
           <p class="support-lede">
-            The entire game is free to play in the browser and open source under the MIT licence. One-time Supporter Packs fund server hosting, bandwidth, and ongoing development without selling power, loot, or shortcuts.
+            The whole game is free and open source, and nothing that wins a fight is for sale. A Supporter Pack is a one‑time thank you that pays for the servers and changes only how you look to other players.
           </p>
-          <div class="support-trust">
-            <span class="support-trust-pill">Built by Mergestorm</span>
-            <span class="support-trust-pill">Payments processed securely by Mergestorm via Stripe</span>
-            <span class="support-trust-pill">One-time pack · No subscription</span>
-          </div>
         </div>
-        <aside class="support-counter" aria-label="Community supporters">
-          <strong id="support-count">0</strong>
-          <span>Community Supporters</span>
-          <a href="https://mergestorm.ai" class="support-ms-link">Powered by Mergestorm &rarr;</a>
-        </aside>
       </section>
 
-      <p id="support-banner" class="support-banner" role="status" hidden></p>
+      <div id="support-banner-fold" class="support-fold" hidden>
+        <p id="support-banner" class="support-banner" role="status"></p>
+      </div>
 
-      <section class="support-packs-section" aria-label="Supporter Packs">
-        <div class="support-section-head">
-          <h2>Choose a Supporter Pack</h2>
-          <p>Each pack includes everything in the packs before it. Everything is for show, and works for every hero on your account.</p>
-        </div>
+      <section class="support-packs" aria-label="Supporter Packs">
         <div id="support-packs-grid" class="support-packs-grid"></div>
+        <p class="support-terms">
+          One payment, no subscription, for every hero on your account. Checkout runs on Stripe under <a href="https://mergestorm.ai">Mergestorm</a>, who make the game, so we never see your card number.
+        </p>
       </section>
 
-      <section id="support-account-card" class="support-panel" hidden>
-        <div class="support-account-top">
-          <div>
-            <p class="support-kicker">Your Supporter Status</p>
-            <h2 id="support-account-heading">Supporter Settings</h2>
+      <div id="support-account-fold" class="support-fold" hidden>
+        <section class="support-account" aria-labelledby="support-account-heading">
+          <div class="support-account-side">
+            <h2 id="support-account-heading"></h2>
+            <ul id="support-orders-list" class="support-orders-list" aria-label="Your receipts"></ul>
           </div>
-          <div id="support-account-badge"></div>
-        </div>
-        <form id="support-prefs-form" class="support-prefs-form">
-          <button id="support-wall-toggle" class="support-switch-row" type="button" role="switch" aria-checked="false">
-            <span class="support-switch" aria-hidden="true"><span class="support-switch-knob"></span></span>
-            <span id="support-wall-label">Show my name on the Supporter Wall</span>
-          </button>
-          <label class="support-field">
-            <span>Name to show (optional, defaults to your username)</span>
-            <input id="support-wall-name" type="text" class="support-input" maxlength="40" placeholder="Leave blank to use your account username" />
-          </label>
-          <div class="support-form-actions">
-            <button id="support-prefs-save" type="submit" class="support-btn">Save Preferences</button>
-            <span id="support-prefs-note" class="support-inline-note" role="status"></span>
-          </div>
-        </form>
-        <div id="support-orders-wrap" class="support-orders-wrap" hidden>
-          <h3>Your Supporter Receipts</h3>
-          <ul id="support-orders-list" class="support-orders-list"></ul>
-        </div>
-      </section>
+          <form id="support-prefs-form" class="support-prefs-form">
+            <button id="support-wall-toggle" class="support-switch-row" type="button" role="switch" aria-checked="false">
+              <span id="support-wall-label" class="support-switch-label"></span>
+              <span class="support-switch" aria-hidden="true"><span class="support-switch-knob"></span></span>
+            </button>
+            <div class="support-field">
+              <div class="support-field-head">
+                <label for="support-wall-name">Name to show</label>
+                <span id="support-prefs-note" class="support-inline-note" role="status"></span>
+              </div>
+              <div class="support-name-row">
+                <input id="support-wall-name" type="text" class="support-input" maxlength="40" placeholder="Your username" />
+                <button id="support-prefs-save" type="submit" class="support-btn quiet">Save</button>
+              </div>
+            </div>
+          </form>
+        </section>
+      </div>
 
-      <section class="support-pledge-grid" aria-label="Our pledge">
-        <article class="support-pledge-card">
-          <h3>Zero Pay-to-Win Guarantee</h3>
-          <p>Every act, boss, skill, legendary drop, and stash slot is earned in-game. Supporter Packs change only how you look to other players: a crest, an emote, a portal colour, an aura and your name on a stone.</p>
-        </article>
-        <article class="support-pledge-card">
-          <h3>Built &amp; Processed by Mergestorm</h3>
-          <p>Checkout runs on Stripe's hosted page under Mergestorm's Stripe account. The Lost Storm never sees or stores your card number.</p>
-        </article>
-        <article class="support-pledge-card">
-          <h3>Open Source &amp; Open Web</h3>
-          <p>MIT-licenced client source on GitHub and playable on Open Web Arcade. Your support keeps servers fast and new content shipping.</p>
-        </article>
-      </section>
-
-      <section class="support-wall-section" aria-label="Supporter Wall">
-        <div class="support-section-head">
-          <h2>Supporter Wall</h2>
-          <p id="support-wall-subtitle">Players who opted in to be credited for backing The Lost Storm.</p>
-        </div>
-        <div id="support-wall-grid" class="support-wall-grid"></div>
+      <section class="support-wall" aria-label="Supporter Wall">
+        <h2>Supporter Wall</h2>
+        <p id="support-wall-subtitle" class="support-wall-line"></p>
+        <div id="support-wall-names" class="support-wall-names"></div>
       </section>
     </main>
 

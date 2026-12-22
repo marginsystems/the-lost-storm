@@ -189,37 +189,3 @@
 .site-auth-turnstile {
   min-height: 0;
 }
-
-.supporter-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 7px;
-  border-radius: var(--r-sm, 3px);
-  font-family: var(--ui-sans, "Alegreya Sans", sans-serif);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  text-transform: none;
-  line-height: 1.3;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
-.supporter-badge.tier-wayfarer {
-  background: rgba(125, 220, 138, 0.14);
-  border: 0;
-  color: #8ee59b;
-}
-
-.supporter-badge.tier-stormkeeper {
-  background: rgba(111, 220, 255, 0.13);
-  border: 0;
-  color: #8fdcf5;
-}
-
-.supporter-badge.tier-warden {
-  background: rgba(243, 201, 135, 0.17);
-  border: 0;
-  color: #f3c987;
-}

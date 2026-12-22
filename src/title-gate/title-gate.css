@@ -91,7 +91,13 @@ body #title:has(.name-step[data-state='open'], .name-step[data-state='busy']) {
 }
 
 .title-card .title-account .title-account-line {
+  justify-content: center;
+  padding: 0 0 0 8px;
   background: transparent;
+}
+
+.title-card .title-account #title-account-name {
+  flex: 0 1 auto;
 }
 
 #title > .title-backdrop {
