@@ -14,6 +14,8 @@ import type { Mutes } from './mute.ts';
 import { draftWithSpoken } from './push-to-talk.ts';
 import { CHAT_ROWS, createChatRows, make, swapText } from './chat-rows.ts';
 import type { ChatItemHooks, ChatRows } from './chat-rows.ts';
+import type { ThinkingLine } from './chat-thinking.ts';
+import { createThinkingLine } from './chat-thinking.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 export const CHAT_VIEW = {
@@ -114,6 +116,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   foldButton.innerHTML = FOLD_ICON;
   const readerLine: HTMLDivElement = make('div', 'chat-readers', panel);
   const scroller: HTMLDivElement = make('div', 'chat-scroll', panel);
+  const thinking: ThinkingLine = createThinkingLine(scroller);
   const list: HTMLOListElement = make('ol', 'chat-lines', scroller);
   const inputRow: HTMLDivElement = make('div', 'chat-input', panel);
   const to: HTMLSpanElement = make('span', 'chat-to', inputRow);
@@ -338,6 +341,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       whisperTab.classList.toggle('shown', whispering);
       if (state.target.kind === 'whisper') swapText(whisperName, state.target.name);
       panel.classList.toggle('whispering', whispering);
+      thinking.show(state.thinking !== null);
       swapText(readerLine, readers(state));
       swapText(to, destination(state.target));
     },

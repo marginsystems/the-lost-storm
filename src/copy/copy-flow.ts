@@ -174,6 +174,7 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
       case 'look':
       case 'supporter':
       case 'moves':
+      case 'thinking':
       case 'friends':
       case 'trade':
       case 'auction_sold':

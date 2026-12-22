@@ -15,7 +15,8 @@ import { inviteWayfarer } from './wayfarer-trip.ts';
 import type { WayfarerInvite } from './wayfarer-trip.ts';
 import type { ChatAction, ChatState, ChatStep } from './chat.ts';
 import { bringsBacklog } from './chat-fold.ts';
-import { addNote, CHAT_WORDS, command, EMPTY_CHAT, friendText, GENERAL, PARTY, receive, renameText, target } from './chat.ts';
+import { addNote, CHAT_WORDS, command, EMPTY_CHAT, friendText, GENERAL, PARTY, receive, renameText, target, think } from './chat.ts';
+import { CHAT_THINKING } from './chat-thinking.ts';
 import { parseChat } from './chat-command.ts';
 import type { ChatItemHooks, ChatView, Submitted } from './chat-view.ts';
 import { createChatView } from './chat-view.ts';
@@ -93,6 +94,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
   let state: ChatState = EMPTY_CHAT;
   let present: boolean = false;
   let shown: boolean = false;
+  let thinkingTimer: number | undefined;
   let opened: boolean = false;
   let friends: FriendsState = NO_FRIENDS;
   let friendsRefreshedAt: number = 0;
@@ -278,6 +280,14 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
   party.onNote(note);
   return {
     handle(event: LiveEvent): void {
+      if (event.type === 'thinking') {
+        window.clearTimeout(thinkingTimer);
+        if (mutes.has(event.name)) {
+          show(think(state, null));
+          return;
+        }
+        if (event.on) thinkingTimer = window.setTimeout((): void => show(think(state, null)), CHAT_THINKING.longestMs);
+      }
       if (event.type === 'present') present = event.chat !== null;
       if (event.type === 'welcome' || (event.type === 'present' && present) || event.type === 'friends') refreshFriends();
       if (event.type === 'friends' && event.event !== undefined && social !== undefined) {
@@ -347,6 +357,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     unfriend: remove,
     refreshFriends,
     mutesChanged(): void {
+      if (state.thinking !== null && mutes.has(state.thinking)) show(think(state, null));
       server.live.mute(mutes.list());
       view.render(state);
     },

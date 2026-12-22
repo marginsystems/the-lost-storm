@@ -1762,6 +1762,7 @@
   "Click the chest to open it": "点击宝箱将其打开",
   "Tap the chest to open it": "轻点宝箱将其打开",
   "Ask the Wayfarer what to wear, what to spend or what to hunt next. Click him, or write /dm Wayfarer and your question.": "问问旅人该穿什么、点数该花在哪里、接下来该找什么。点击他，或输入 /dm Wayfarer 加上你的问题。",
+  "The Wayfarer is looking through your gear": "旅人正在查看你的装备",
   "{name} reads this, and so can the people who run the game.": "{name}会看到，游戏运营者也能看到。"
  },
  "content": {

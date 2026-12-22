@@ -1,6 +1,6 @@
 import type { RadioFrame, VoiceChannel } from './live-protocol.ts';
 import type { Clock, Timers } from './backend.ts';
-import { chatRefusal, enterFrame, helloFrame, leaveFrame, LIVE_ZONE, liveUrl, moveFrame, mutesFrame, nextAct, readServerFrame, sameAct, sayable, sayFrame, whisperFrame } from './live-protocol.ts';
+import { chatRefusal, enterFrame, helloFrame, leaveFrame, LIVE_ZONE, liveUrl, moveFrame, mutesFrame, nextAct, readServerFrame, sameAct, sayable, sayFrame, thinkFrame, whisperFrame } from './live-protocol.ts';
 import type { ChatItemRef, ChatLine, ChatRefusal, FriendEvent, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
 import { sameMark } from '../../sim/content/supporter.ts';
 import type { SupporterMark } from '../../sim/content/supporter.ts';
@@ -43,6 +43,7 @@ export type LiveEvent =
   | { readonly type: 'refused'; readonly reason: ChatRefusal }
   | { readonly type: 'whisper'; readonly dir: WhisperDirection; readonly with: string; readonly line: ChatLine }
   | { readonly type: 'unsent'; readonly reason: WhisperRefusal; readonly to: string }
+  | { readonly type: 'thinking'; readonly name: string; readonly on: boolean; readonly wear?: readonly string[] }
   | { readonly type: 'joined'; readonly player: LivePlayer }
   | { readonly type: 'left'; readonly id: string }
   | { readonly type: 'look'; readonly id: string; readonly name: string | null; readonly hero: string | null; readonly worn: Worn; readonly supporter?: SupporterMark | null }
@@ -86,6 +87,7 @@ export interface Live {
   update(stand: Stand): void;
   say(text: string, to?: string, item?: ChatItemRef | null): boolean;
   whisper(to: string, text: string, item?: ChatItemRef | null): boolean;
+  think?(to: string, on: boolean, wear?: readonly string[]): boolean;
   mute(names: readonly string[]): void;
   canTrade(): boolean;
   canTradeUnidentified?(): boolean;
@@ -275,6 +277,9 @@ export function createLive(options: LiveOptions): Live {
       case 'unsent':
         emit({ type: 'unsent', reason: frame.reason, to: frame.to });
         return;
+      case 'thinking':
+        emit(frame.wear === undefined ? { type: 'thinking', name: frame.name, on: frame.on } : { type: 'thinking', name: frame.name, on: frame.on, wear: frame.wear });
+        return;
       case 'friends':
         emit(frame.event === undefined ? { type: 'friends' } : { type: 'friends', event: frame.event });
         return;
@@ -458,6 +463,11 @@ export function createLive(options: LiveOptions): Live {
       const line: string | null = sayable(text);
       if (line === null || to === '' || !welcomed || roaming !== true) return false;
       send(whisperFrame(to, line, item));
+      return true;
+    },
+    think(to: string, on: boolean, wear: readonly string[] = []): boolean {
+      if (to === '' || !welcomed || roaming !== true) return false;
+      send(thinkFrame(to, on, wear));
       return true;
     },
     mute(names: readonly string[]): void {

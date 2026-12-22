@@ -1,0 +1,75 @@
+.chat-item-link.named {
+  padding: 0;
+}
+
+.chat-thinking {
+  flex: none;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  color: #d8c08d;
+  text-shadow: var(--legible-shadow);
+  transition:
+    grid-template-rows var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    visibility 0s linear var(--spring-smooth-ms);
+}
+
+.chat-thinking.shown {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s linear 0s;
+}
+
+.chat-thinking-inner {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 2px;
+}
+
+.chat-thinking-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.chat-thinking-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: chat-thinking-drift calc(var(--drift-ms) / 3) var(--drift-ease) infinite;
+}
+
+.chat-thinking-dot:nth-child(2) {
+  animation-delay: calc(var(--drift-ms) / -9);
+}
+
+.chat-thinking-dot:nth-child(3) {
+  animation-delay: calc(var(--drift-ms) / -4.5);
+}
+
+@keyframes chat-thinking-drift {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-thinking-dot {
+    animation: none;
+  }
+}

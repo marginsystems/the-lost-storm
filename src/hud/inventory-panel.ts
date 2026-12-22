@@ -282,6 +282,10 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     for (const view of inventoryCells) view.cell.classList.toggle('offered', view.current !== null && context.sale.uids().includes(view.current.uid));
   };
   context.sale.watch(markOffered);
+  const markPointed = (): void => {
+    for (const view of inventoryCells) view.cell.classList.toggle('pointed', view.current !== null && context.api.pointed?.has(view.current.uid) === true);
+  };
+  context.api.pointed?.watch(markPointed);
   return {
     element,
     refresh(): void {
@@ -297,6 +301,8 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         if (setItem(view, player.inventory[index] ?? null)) changed = true;
       });
       markOffered();
+      context.api.pointed?.worn(ITEM_SLOTS.flatMap((slot: ItemSlot): number[] => (player.equipped[slot] === null ? [] : [player.equipped[slot].uid])));
+      if (changed) markPointed();
       if (armed !== null && (player.inventory[armed.index]?.uid !== armed.uid || !element.classList.contains('open'))) disarm();
       if (changed) context.tooltip.hide();
     },

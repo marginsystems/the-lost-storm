@@ -197,6 +197,21 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
     return view;
   });
 
+  const markPointed = (): void => {
+    for (const view of cells) view.cell.classList.toggle('pointed', view.current !== null && context.api.pointed?.has(view.current.uid) === true);
+  };
+  context.api.pointed?.watch(markPointed);
+  let seen: boolean = false;
+  const bringPointed = (): void => {
+    const open: boolean = element.classList.contains('open');
+    const first: HTMLElement | undefined = open && !seen ? cells.find((view: ItemCell): boolean => view.cell.classList.contains('pointed'))?.cell : undefined;
+    if (first !== undefined) {
+      const below: number = first.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+      if (below < 0 || below + first.offsetHeight > scroll.clientHeight) scroll.scrollTop += below - scroll.clientHeight / 2;
+    }
+    seen = open;
+  };
+
   const applyFilter = (): void => {
     const world: World = context.api.world;
     const storage = porter ? world.satchel : world.stash;
@@ -259,6 +274,8 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       for (const [index, view] of cells.entries()) {
         if (showItem(context, view, storage[index] ?? null)) changed = true;
       }
+      if (changed) markPointed();
+      bringPointed();
       applyFilter();
       if (changed) {
         context.tooltip.hide();

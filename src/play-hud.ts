@@ -1,3 +1,4 @@
+import { createPointedItems } from './hud/pointed-items.ts';
 import { readLocaleId } from './locale/locales.ts';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
@@ -153,6 +154,7 @@ function hudApiFor(parts: PlayHudParts, { pictures, pauseMenu, qualityTier, hide
       unverified: (item: ItemInstance): boolean => minter?.unverified(world, item) ?? true,
     }),
     patrons: patronRollFrom(serverUrl),
+    pointed: createPointedItems(),
     linkItem: (item: ItemInstance): boolean => hideout()?.linkItem(item) ?? false,
     prepareTravel: travelAhead(content),
   };
@@ -231,6 +233,7 @@ function hideoutFor(parts: PlayHudParts, hud: Hud, hudApi: HudApi, pauseMenu: Pa
     dressPortal: (look: PortalLook): void => parts.effects.dressPortal(look),
     particles: parts.particles,
     build: import.meta.env.VITE_BUILD_ID,
+    ...(hudApi.pointed === undefined ? {} : { pointed: hudApi.pointed }),
     onAuctionSold: (): void => hudApi.auction?.refresh(),
     attachPrivacy: (privacy: PrivacyControls): void => pauseMenu.attachPrivacy(privacy),
   });

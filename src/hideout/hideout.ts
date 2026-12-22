@@ -69,6 +69,10 @@ import { createHideoutDrops } from './drops.ts';
 import type { SocialToasts } from './social-toasts.ts';
 import { createSocialToasts } from './social-toasts.ts';
 import type { EmoteBar } from './emote-bar.ts';
+import { createWayfarerItems } from './wayfarer-items.ts';
+import type { WayfarerItems } from './wayfarer-items.ts';
+import { createPointedItems } from '../hud/pointed-items.ts';
+import type { PointedItems } from '../hud/pointed-items.ts';
 import { createEmoteBar, EMOTE_BAR } from './emote-bar.ts';
 import { startFinderView } from '../party/finder-view.ts';
 import { startInviteJoin } from '../party/invite-join.ts';
@@ -134,6 +138,7 @@ export interface HideoutParts {
   readonly dressPortal: (look: PortalLook) => void;
   readonly particles: ParticleSystem;
   readonly build?: string | undefined;
+  readonly pointed?: PointedItems;
   readonly onAuctionSold?: () => void;
   readonly attachPrivacy: (controls: PrivacyControls) => void;
 }
@@ -231,6 +236,14 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     remote: (): boolean => copy.remote(),
   });
   const heroStore = createBrowserStore();
+  const named: WayfarerItems = createWayfarerItems({
+    content: parts.content,
+    world: (): World | null => current,
+    me: (): string | null => readHeroName(heroStore),
+    pointed: parts.pointed ?? createPointedItems(),
+    muted: (name: string): boolean => mutes.has(name),
+    show: (item: ItemInstance, x: number, y: number): void => parts.screen.showLinkedItem(item, x, y),
+  });
   const chat: HideoutChat = startHideoutChat(
     server,
     parts.hud,
@@ -250,6 +263,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       friendsOpen: (): boolean => social.isOpen(),
       content: parts.content,
       items: {
+        ...named.hooks,
         label: (item: TradeItem): { readonly name: string; readonly color: string } => {
           const instance: ItemInstance = tradeItemInstance(item);
           return { name: itemName(parts.content, instance), color: rarityOf(parts.content, instance).color };
@@ -410,6 +424,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   server.live.subscribe((event: LiveEvent): void => {
     if (event.type === 'gone') radio?.lost();
     trip.hear(event);
+    named.hear(event);
     others.handle(event);
     supporters.handle(event);
     speech = heard(speech, event);

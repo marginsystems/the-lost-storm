@@ -1,4 +1,5 @@
 import type { ChatLine } from '../backend/live-protocol.ts';
+import type { ItemInstance } from '../../sim/world/types.ts';
 import type { TradeItem } from '../player-trade/trade-protocol.ts';
 import type { ChatEntry } from './chat.ts';
 import { CHAT_WORDS, dayDivider, isResidentName } from './chat.ts';
@@ -6,6 +7,7 @@ import type { ChatLanguage } from './chat-language.ts';
 import { appendInvite } from './chat-invite-view.ts';
 import type { NamedText } from './chat-names.ts';
 import { splitAtName } from './chat-names.ts';
+import type { NamedPart } from './named-items.ts';
 import { copyLine } from './chat-select.ts';
 import { createSupporterCrest } from './supporter-crest.ts';
 import { key, t } from '../../sim/text/translate.ts';
@@ -20,6 +22,9 @@ export const CHAT_ROWS = {
 } as const;
 
 export interface ChatItemHooks {
+  readonly named?: (line: ChatLine, whispered: boolean) => readonly NamedPart[] | null;
+  readonly labelOwned?: (item: ItemInstance) => string;
+  readonly showOwned?: (item: ItemInstance, x: number, y: number) => void;
   readonly label: (item: TradeItem) => { readonly name: string; readonly color: string };
   readonly show: (item: TradeItem, x: number, y: number) => void;
   readonly move: (x: number, y: number) => void;
@@ -123,22 +128,13 @@ export function createChatRows(hooks: ChatRowHooks, language: ChatLanguage): Cha
     span.append(document.createTextNode(named.after));
   };
 
-  const appendLineText = (parent: HTMLElement, text: string, item: TradeItem | undefined): string | null => {
-    const span: HTMLSpanElement = make('span', 'chat-text', parent);
-    const shownItems: ChatItemHooks | undefined = hooks.items;
-    if (item === undefined || shownItems === undefined) {
-      span.textContent = text;
-      return null;
-    }
-    const info: { readonly name: string; readonly color: string } = shownItems.label(item);
-    const token: string = `[${info.name}]`;
-    const at: number = text.indexOf(token);
+  const itemLink = (shownItems: ChatItemHooks, text: string, color: string, show: (x: number, y: number) => void): HTMLButtonElement => {
     const button: HTMLButtonElement = make('button', 'chat-item-link');
     button.type = 'button';
-    button.textContent = token;
-    button.style.color = info.color;
+    button.textContent = text;
+    button.style.color = color;
     button.addEventListener('pointerenter', (event: PointerEvent): void => {
-      shownItems.show(item, event.clientX, event.clientY);
+      show(event.clientX, event.clientY);
     });
     button.addEventListener('pointermove', (event: PointerEvent): void => {
       shownItems.move(event.clientX, event.clientY);
@@ -155,8 +151,39 @@ export function createChatRows(hooks: ChatRowHooks, language: ChatLanguage): Cha
       }
       pinnedItem = button;
       const rect: DOMRect = button.getBoundingClientRect();
-      shownItems.show(item, rect.right, rect.top);
+      show(rect.right, rect.top);
     });
+    return button;
+  };
+
+  const appendParts = (span: HTMLElement, shownItems: ChatItemHooks, parts: readonly NamedPart[]): void => {
+    for (const { text, item } of parts) {
+      if (item === null) {
+        span.append(document.createTextNode(text));
+        continue;
+      }
+      const link: HTMLButtonElement = itemLink(shownItems, text, shownItems.labelOwned?.(item) ?? '', (x: number, y: number): void => shownItems.showOwned?.(item, x, y));
+      link.classList.add('named');
+      span.append(link);
+    }
+  };
+
+  const appendLineText = (parent: HTMLElement, line: ChatLine, whispered: boolean): string | null => {
+    const { text, item } = line;
+    const span: HTMLSpanElement = make('span', 'chat-text', parent);
+    const shownItems: ChatItemHooks | undefined = hooks.items;
+    if (shownItems === undefined) {
+      span.textContent = text;
+      return null;
+    }
+    if (item === undefined) {
+      appendParts(span, shownItems, shownItems.named?.(line, whispered) ?? [{ text, item: null, points: [] }]);
+      return null;
+    }
+    const info: { readonly name: string; readonly color: string } = shownItems.label(item);
+    const token: string = `[${info.name}]`;
+    const at: number = text.indexOf(token);
+    const button: HTMLButtonElement = itemLink(shownItems, token, info.color, (x: number, y: number): void => shownItems.show(item, x, y));
     if (at >= 0) {
       if (at > 0) span.append(document.createTextNode(text.slice(0, at)));
       span.append(button);
@@ -169,7 +196,7 @@ export function createChatRows(hooks: ChatRowHooks, language: ChatLanguage): Cha
   };
 
   const spoken = (element: HTMLLIElement, inner: HTMLElement, entry: Exclude<ChatEntry, { readonly kind: 'note' }>): HTMLLIElement => {
-    const token: string | null = appendLineText(inner, entry.line.text, entry.line.item);
+    const token: string | null = appendLineText(inner, entry.line, entry.kind === 'whisper' && entry.dir === 'from');
     const invite: string | null = appendInvite(inner, entry.line.text, swapText);
     language.line(inner, entry.line.text);
     copies.set(element, copyLine(entry, token, invite));

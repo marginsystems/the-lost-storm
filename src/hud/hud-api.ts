@@ -1,3 +1,4 @@
+import type { PointedItems } from './pointed-items.ts';
 import type { PatronRoll } from './patron-roll.ts';
 import type { PartyCopy } from '../copy/copy-flow.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
@@ -36,6 +37,7 @@ export interface HudApi {
   readonly overlays: OverlayManager;
   readonly auction: AuctionFlow | null;
   readonly patrons?: PatronRoll | null;
+  readonly pointed?: PointedItems;
   readonly linkItem?: (item: ItemInstance) => boolean;
   readonly prepareTravel?: (zone: ZoneDef) => void;
 }

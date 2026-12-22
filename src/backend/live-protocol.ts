@@ -31,6 +31,8 @@ export const LIVE_LIMITS: {
   readonly lineChars: number;
   readonly history: number;
   readonly muteFrameChars: number;
+  readonly wearItems: number;
+  readonly wearChars: number;
 } = {
   idChars: 64,
   nameChars: 32,
@@ -43,6 +45,8 @@ export const LIVE_LIMITS: {
   lineChars: 800,
   history: 200,
   muteFrameChars: 3800,
+  wearItems: 8,
+  wearChars: 96,
 };
 
 export const LIVE_CHAT_VERSION: number = 1;
@@ -146,6 +150,7 @@ export type ServerFrame =
   | { readonly type: 'said'; readonly line: ChatLine }
   | { readonly type: 'whisper'; readonly dir: WhisperDirection; readonly with: string; readonly line: ChatLine }
   | { readonly type: 'unsent'; readonly reason: WhisperRefusal; readonly to: string }
+  | { readonly type: 'thinking'; readonly name: string; readonly on: boolean; readonly wear?: readonly string[] }
   | { readonly type: 'joined'; readonly player: LivePlayer }
   | { readonly type: 'left'; readonly id: string }
   | { readonly type: 'look'; readonly id: string; readonly name: string | null; readonly hero: string | null; readonly worn: Worn; readonly supporter?: SupporterMark }
@@ -209,6 +214,15 @@ function readWorn(value: unknown): Worn | null {
     worn[slot] = id;
   }
   return worn;
+}
+
+function readWear(value: unknown): readonly string[] {
+  if (!Array.isArray(value)) return [];
+  const list: readonly unknown[] = value;
+  return list.slice(0, LIVE_LIMITS.wearItems).flatMap((entry: unknown): string[] => {
+    const name: string | null = shortText(entry, LIVE_LIMITS.wearChars);
+    return name === null ? [] : [name];
+  });
 }
 
 export function readPlayer(value: unknown): LivePlayer | null {
@@ -394,6 +408,13 @@ function readFields(source: Fields): ServerFrame | null {
       const to: string | null = shortText(source['to'], LIVE_LIMITS.nameChars);
       return reason === undefined || to === null ? null : { type: 'unsent', reason, to };
     }
+    case 'thinking': {
+      const name: string | null = shortText(source['name'], LIVE_LIMITS.nameChars);
+      const on: unknown = source['on'];
+      if (name === null || typeof on !== 'boolean') return null;
+      const wear: readonly string[] = readWear(source['wear']);
+      return wear.length === 0 ? { type: 'thinking', name, on } : { type: 'thinking', name, on, wear };
+    }
     case 'joined': {
       const player: LivePlayer | null = readPlayer(source['player']);
       return player === null ? null : { type: 'joined', player };
@@ -494,6 +515,11 @@ export function sayFrame(text: string, to: string | null = null, item: ChatItemR
 
 export function whisperFrame(to: string, text: string, item: ChatItemRef | null = null): string {
   return JSON.stringify({ type: 'whisper', to, text, ...(item === null ? {} : { item }) });
+}
+
+export function thinkFrame(to: string, on: boolean, wear: readonly string[] = []): string {
+  const named: readonly string[] = readWear(wear);
+  return JSON.stringify({ type: 'thinking', to, on, ...(named.length === 0 ? {} : { wear: named }) });
 }
 
 export function mutesFrame(names: readonly string[]): string {

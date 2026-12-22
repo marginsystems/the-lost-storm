@@ -2,6 +2,7 @@ import type { KeyValueStore } from '../backend/backend.ts';
 import { englishPack, readLocalePack } from './locale-pack.ts';
 import { setUiText } from '../../sim/text/translate.ts';
 import type { LocalePack } from './locale-pack.ts';
+import { keepSourceText } from './source-text.ts';
 import { LANGUAGE_KEY, pickLocale } from './locales.ts';
 import type { LocaleId } from './locales.ts';
 
@@ -48,6 +49,7 @@ export interface LanguageSwitch {
 export async function startLocale(store: KeyValueStore, languages: readonly string[], root: { lang: string }): Promise<LocalePack> {
   const pack: LocalePack = await loadLocale(chosenLocale(store, languages));
   setUiText(pack.ui, pack.id);
+  keepSourceText(pack.content);
   root.lang = pack.id;
   return pack;
 }

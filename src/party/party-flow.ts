@@ -103,6 +103,7 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
       case 'look':
       case 'supporter':
       case 'moves':
+      case 'thinking':
       case 'friends':
       case 'auction_sold':
       case 'trade':

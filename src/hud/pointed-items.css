@@ -1,0 +1,26 @@
+.inv-grid > .cell {
+  transition:
+    background-color var(--spring-smooth-ms) var(--spring-smooth),
+    box-shadow var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.inv-grid > .cell > .cell-item {
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    filter var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.inv-grid > .cell.pointed,
+.stash-grid.filtering > .cell.matched.pointed {
+  z-index: 1;
+  background-color: rgba(255, 206, 122, 0.3);
+  box-shadow:
+    0 0 8px 3px rgba(255, 206, 122, 0.8),
+    0 0 16px 5px rgba(255, 178, 84, 0.34);
+}
+
+.inv-grid > .cell.pointed > .cell-item {
+  filter: brightness(1.2) saturate(1.1);
+}

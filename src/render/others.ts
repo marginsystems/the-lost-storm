@@ -415,6 +415,7 @@ export function createOthers(options: OthersOptions): Others {
         case 'whisper':
         case 'unsent':
         case 'refused':
+        case 'thinking':
         case 'friends':
         case 'trade':
         case 'auction_sold':

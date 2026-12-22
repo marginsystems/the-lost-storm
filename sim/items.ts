@@ -158,12 +158,24 @@ function veiledName(content: Content, item: ItemInstance, def: ItemBaseDef | nul
   return t('{rarity} {slot}', { rarity: rarityOf(content, item).name, slot: slotName(def.slot) });
 }
 
+function namingAffix(content: Content, item: ItemInstance, def: ItemBaseDef | null): AffixDef | undefined {
+  return (def?.power ?? null) === null ? rolledLines(content, item)[0]?.affix : undefined;
+}
+
 export function itemName(content: Content, item: ItemInstance): string {
   const def: ItemBaseDef | null = baseOf(content, item);
   if (isUnidentified(item)) return veiledName(content, item, def);
   const base: string = def?.name ?? item.base;
-  const top: AffixDef | undefined = rolledLines(content, item)[0]?.affix;
-  return top === undefined || (def?.power ?? null) !== null ? base : t('{prefix} {base}', { prefix: top.label, base });
+  const top: AffixDef | undefined = namingAffix(content, item, def);
+  return top === undefined ? base : t('{prefix} {base}', { prefix: top.label, base });
+}
+
+export function sourceItemName(content: Content, item: ItemInstance, source: (path: string, shown: string) => string): string {
+  const def: ItemBaseDef | null = baseOf(content, item);
+  if (def === null || isUnidentified(item)) return itemName(content, item);
+  const base: string = source(`items/bases/${def.id}/name`, def.name);
+  const top: AffixDef | undefined = namingAffix(content, item, def);
+  return top === undefined ? base : `${source(`items/affixes/${top.id}/label`, top.label)} ${base}`;
 }
 
 export function itemLines(content: Content, item: ItemInstance, preview: boolean = false): ItemLine[] {

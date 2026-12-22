@@ -1758,6 +1758,7 @@
   "Click the chest to open it": "Кликни по сундуку, чтобы открыть",
   "Tap the chest to open it": "Коснись сундука, чтобы открыть",
   "Ask the Wayfarer what to wear, what to spend or what to hunt next. Click him, or write /dm Wayfarer and your question.": "Спроси Странника, что надеть, на что потратить очки или что искать дальше. Нажми на него или напиши /dm Wayfarer и свой вопрос.",
+  "The Wayfarer is looking through your gear": "Странник осматривает твоё снаряжение",
   "{name} reads this, and so can the people who run the game.": "Это читает {name}, и это могут прочитать создатели игры."
  },
  "content": {

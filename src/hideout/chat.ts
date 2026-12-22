@@ -20,6 +20,7 @@ export const CHAT_WORDS = {
   party: key('Party'),
   hint: key('Whisper with /dm name, reply with /r, back to General with /g.'),
   wayfarer: key('Ask the Wayfarer what to wear, what to spend or what to hunt next. Click him, or write /dm Wayfarer and your question.'),
+  thinking: key('The Wayfarer is looking through your gear'),
   help: key('/dm name message whispers to one player. /r message answers the last whisper. /g goes back to General. /invite Wayfarer asks him along on a Descent. /invite name asks a player into your party, /p message speaks to it, /leave leaves it. The leader can /kick name and /lead name. In a whisper, put a name with spaces in quotes.'),
   noWhispers: key('Whispers are not available yet.'),
   noReply: key('No one has whispered to you yet.'),
@@ -52,9 +53,10 @@ export interface ChatState {
   readonly replyTo: string | null;
   readonly names: readonly string[];
   readonly party: boolean;
+  readonly thinking: string | null;
 }
 
-export const EMPTY_CHAT: ChatState = { entries: [], you: null, me: null, notes: 0, scope: null, target: GENERAL, replyTo: null, names: [], party: false };
+export const EMPTY_CHAT: ChatState = { entries: [], you: null, me: null, notes: 0, scope: null, target: GENERAL, replyTo: null, names: [], party: false, thinking: null };
 
 export type ChatAction =
   | { readonly kind: 'none' }
@@ -270,10 +272,19 @@ export function addNote(state: ChatState, text: string, note: NoteKind = 'plain'
   return { ...state, notes, entries: kept([...state.entries, { kind: 'note', key: `note-${String(notes)}`, text, note }]) };
 }
 
+export function think(state: ChatState, name: string | null): ChatState {
+  return state.thinking === name ? state : { ...state, thinking: name };
+}
+
+function leaveParty(state: ChatState): ChatState {
+  if (!state.party && state.target.kind !== 'party') return state;
+  return { ...state, party: false, target: state.target.kind === 'party' ? GENERAL : state.target };
+}
+
 export function receive(state: ChatState, event: LiveEvent): ChatState {
   switch (event.type) {
     case 'welcome':
-      return withLines({ ...state, me: event.you, scope: 'everyone' }, event.chat);
+      return withLines({ ...state, me: event.you, scope: 'everyone', thinking: null }, event.chat);
     case 'present':
       return event.chat === null ? state : withLines({ ...state, you: event.you, scope: state.scope ?? 'hideout' }, event.chat);
     case 'said':
@@ -287,14 +298,18 @@ export function receive(state: ChatState, event: LiveEvent): ChatState {
       return addNote(state, unsentText(event.reason, event.to), event.reason === 'name_needed' ? 'name' : 'plain');
     case 'refused':
       return addNote(state, refusalText(event.reason), event.reason === 'name_needed' ? 'name' : 'plain');
+    case 'thinking':
+      return think(state, event.on ? event.name : null);
     case 'joined':
       return withName(state, event.player.name);
     case 'look':
       return event.name === null ? state : withName(state, event.name);
     case 'party':
       return partyReceive(state, event.frame);
+    case 'away':
+      return think(state, null);
     case 'gone':
-      return state.party || state.target.kind === 'party' ? { ...state, party: false, target: state.target.kind === 'party' ? GENERAL : state.target } : state;
+      return leaveParty(think(state, null));
     case 'left':
     case 'supporter':
     case 'moves':
@@ -308,7 +323,6 @@ export function receive(state: ChatState, event: LiveEvent): ChatState {
     case 'fx':
     case 'release':
     case 'update_notice':
-    case 'away':
       return state;
   }
   return state;

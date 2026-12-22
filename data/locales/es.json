@@ -1758,6 +1758,7 @@
   "Click the chest to open it": "Haz clic en el cofre para abrirlo",
   "Tap the chest to open it": "Toca el cofre para abrirlo",
   "Ask the Wayfarer what to wear, what to spend or what to hunt next. Click him, or write /dm Wayfarer and your question.": "Pregunta al Caminante qué equipar, en qué gastar o qué buscar después. Haz clic en él o escribe /dm Wayfarer y tu pregunta.",
+  "The Wayfarer is looking through your gear": "El Caminante está mirando tu equipo",
   "{name} reads this, and so can the people who run the game.": "{name} lee esto, y también puede leerlo el equipo del juego."
  },
  "content": {
