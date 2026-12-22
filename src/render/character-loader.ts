@@ -18,6 +18,7 @@ import { wearKey } from '../../sim/wear.ts';
 import { CHARACTER_INSIDE } from './character-inside.ts';
 import { markUniforms, WEAR_MARK_HEADER, WEAR_MARK_LIGHT, wearAccentFor } from './wear-accent.ts';
 import { fitToSkeleton, maskHidden, skinnedMeshes } from './wearables.ts';
+import { fullShape, leanShape } from './lean-shape.ts';
 import type { GhostUniforms, RigGlow } from './ghost-material.ts';
 import { createRigGlow, FLASH, flashEdge, flashLift, makeGhost } from './ghost-material.ts';
 import { fadeMaterials } from './body-swap.ts';
@@ -289,6 +290,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   boundSkins(rig.template);
   const model: Object3D = cloneSkinned(rig.template);
   shareSkeletons(model);
+  const lean: boolean = look.enemy !== undefined && look.enemy.boss === null && def.id !== MAGE_RIG;
+  if (lean) for (const mesh of skinnedMeshes(model)) mesh.geometry = leanShape(mesh.geometry);
   quietBones(model);
   if (shadows === 'together') poseOncePerTick(model);
   model.scale.setScalar(def.scale);
@@ -383,7 +386,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     secondary?.step(dt, gait, turn, reduced);
     if (root.visible) cloth?.step(dt, gait, turn, sourcePose);
   };
-  const neutralGeometry = (mesh: SkinnedMesh): BufferGeometry => physique?.source(mesh) ?? mesh.geometry;
+  const neutralGeometry = (mesh: SkinnedMesh): BufferGeometry => physique?.source(mesh) ?? fullShape(mesh.geometry);
   const caster: SkinnedMesh | null = shadows === 'together' && anchor !== undefined ? createShadowCaster(anchor) : null;
   let castKey: string | null = null;
   if (caster !== null && anchor !== undefined) (anchor.parent ?? model).add(caster);
@@ -394,7 +397,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const shownRanges = (body: BodyMesh): readonly CasterRange[] | null => {
     const masks: readonly number[] | undefined = rig.bodyMasks.get(body.mesh.name);
     if (shownParts.length === 0 || masks === undefined) return null;
-    return body.mesh.geometry.groups.filter((_group: CasterRange, at: number): boolean => !maskHidden(masks[at] ?? 0, rig.bodyParts, shownParts));
+    return fullShape(body.mesh.geometry).groups.filter((_group: CasterRange, at: number): boolean => !maskHidden(masks[at] ?? 0, rig.bodyParts, shownParts));
   };
   let hairCovered: boolean = false;
   const castTogether = (): void => {
@@ -464,7 +467,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: wearable.def.tint, glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests, { wearable, geometry, index }, appearance);
       const first: MeshStandardMaterial | undefined = cloned[0];
       if (first === undefined) return;
-      const mesh: SkinnedMesh = new SkinnedMesh(geometry, cloned.length === 1 ? first : cloned);
+      const mesh: SkinnedMesh = new SkinnedMesh(lean ? leanShape(geometry) : geometry, cloned.length === 1 ? first : cloned);
       mesh.castShadow = true;
       mesh.frustumCulled = false;
       mesh.position.copy(skinAnchor.position);

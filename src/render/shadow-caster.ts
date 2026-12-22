@@ -79,6 +79,10 @@ export async function casterSimplifierReady(): Promise<boolean> {
   return true;
 }
 
+export function simplifierReady(): boolean {
+  return simplifier.ready;
+}
+
 function vertexKey(arrays: CasterArrays, vertex: number): string {
   const width: number = SHADOW_CASTER.jointsPerVertex;
   const parts: number[] = [];
