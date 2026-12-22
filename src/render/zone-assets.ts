@@ -2,6 +2,7 @@ import { modelChoices } from './zone-placements.ts';
 import { FORGE_ROCKS } from './forge-bank.ts';
 import { crusherListed, crusherSite, CRUSHER_MODELS, CRUSHER_SURFACES } from './crusher-site.ts';
 import { FORGE_MODELS, FORGE_SURFACES, forgeListed, forgeSite, WIND_MODELS, WIND_SURFACES, windListed, windSite } from './wind-site.ts';
+import { vaultDress, vaultForms, vaultModel } from './vault-site.ts';
 import { MILL_MODELS, MILL_SURFACES, millListed, millSite } from './mill-site.ts';
 import type { GateStyle } from './gate-sites.ts';
 import { gateModels, gateSite } from './gate-sites.ts';
@@ -66,6 +67,7 @@ function modelsWith(landmarks: Landmarks, content: Content, zone: ZoneDef): Set<
   }
   for (const horizon of horizons(zone)) models.add(horizon.model);
   for (const model of zoneMarkerModels(content, zone)) models.add(model);
+  for (const form of vaultForms(zone)) models.add(vaultModel(form));
   const kit: BoundaryKit | undefined = shoreKit(zone);
   if (kit !== undefined && !STONE_ONLY) {
     if (landmarks.mill(content, zone)) for (const model of MILL_MODELS) models.add(model);
@@ -111,6 +113,7 @@ export function zoneSurfaces(content: Content, zone: ZoneDef): Set<string> {
     if (def !== undefined) for (const id of Object.values(def.surfaces)) ids.add(id);
   }
   for (const id of zoneMarkerSurfaces(content, zone)) ids.add(id);
+  for (const form of vaultForms(zone)) for (const id of Object.values(vaultDress(zone, form))) ids.add(id);
   for (const attachment of content.attachments.values()) for (const id of Object.values(attachment.surfaces)) ids.add(id);
   for (const wearable of content.wearables.values()) for (const id of Object.values(wearable.surfaces)) ids.add(id);
   return ids;

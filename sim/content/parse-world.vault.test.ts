@@ -11,6 +11,7 @@ void test('the puzzle writes the seal flag and the vault reward records a separa
   const when = [{ type: 'flag', flag: 'puzzle', is: 'yes', not: false }];
   const prize = { ...seal, x: 7, vault: { form: 'folio', seal: 'puzzle' }, when, discovery: { flag: 'gold', note: 'Found' } };
   assert.equal(read([prize, seal]).props[0]?.vault?.seal, 'puzzle');
+  assert.throws((): unknown => read([prize, { ...prize, x: 9 }, seal]), /one vault at most/);
   assert.throws((): ZoneDef => read([prize]), /separate seal/);
   assert.throws((): ZoneDef => read([seal, { ...prize, discovery: seal.discovery }]), /separate seal/);
   assert.throws((): ZoneDef => read([seal, { ...prize, when: [] }]), /seal flag/);

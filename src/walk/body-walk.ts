@@ -89,6 +89,7 @@ export function open(world: World, condition: Condition): boolean {
     case 'gold':
     case 'bag':
     case 'unidentified':
+    case 'vault':
       break;
   }
   return holds(world, condition);

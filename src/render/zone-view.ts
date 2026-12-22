@@ -5,7 +5,7 @@ import { buildWindBell } from './wind-bell.ts';
 import { returnLightSlots, takeLightSlots } from './zone-light-slots.ts';
 import { buildMill } from './yard-mill.ts';
 import { buildGate } from './road-gates.ts';
-import { createVaults } from './seal-vaults.ts';
+import { buildVaults } from './seal-vaults.ts';
 import { floorOf } from '../../sim/world/descent-path.ts';
 import { streetWalls } from './street-walls.ts';
 import { requestLandscape } from './landscape.ts';
@@ -298,7 +298,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const bell = await buildWindBell(loader, content, zone, group);
   if (bell) for (const lamp of bell.lamps) sources.push({ ...lamp, flame: null, flameSite: null, form: 'glow', phase: 0, conditional: null, score: 0 });
   const gate = await buildGate(loader, content, zone, group);
-  const vaults = createVaults(zone, group);
+  const vaults = await buildVaults(loader, content, zone, group);
+  for (const lamp of vaults.lamps) sources.push({ ...lamp, get intensity(): number { return lamp.intensity; }, flame: null, flameSite: null, form: 'glow', phase: 0, conditional: null, score: 0 });
   const verges = createVerges(zone, quality === 'mobile');
   for (const patch of verges?.patches ?? []) {
     group.add(patch.mesh);

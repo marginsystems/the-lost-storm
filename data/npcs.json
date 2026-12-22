@@ -1602,6 +1602,210 @@
     ]
   },
   {
+    "id": "vault_keeper",
+    "name": "Juno Pike",
+    "title": "Locksmith",
+    "faction": null,
+    "tends": "vault",
+    "rig": "human_woman",
+    "scale": 1.0,
+    "tint": "#e8d2bd",
+    "color": "#e0b27a",
+    "gear": [
+      "carpenter_hammer"
+    ],
+    "wear": [
+      "open_jerkin",
+      "short_sleeves",
+      "rough_breeches",
+      "tanner_gloves",
+      "leather_boots",
+      "hair_ponytail"
+    ],
+    "talks": [
+      {
+        "id": "vault_keeper_intro_kiln",
+        "once": true,
+        "when": [
+          {
+            "type": "vault",
+            "form": "kiln"
+          },
+          {
+            "type": "vault",
+            "is": "open",
+            "not": true
+          }
+        ],
+        "lines": [
+          "vault_keeper_intro_kiln_1",
+          "vault_keeper_intro_kiln_2",
+          "vault_keeper_intro_kiln_3"
+        ]
+      },
+      {
+        "id": "vault_keeper_intro_glacier",
+        "once": true,
+        "when": [
+          {
+            "type": "vault",
+            "form": "glacier"
+          },
+          {
+            "type": "vault",
+            "is": "open",
+            "not": true
+          }
+        ],
+        "lines": [
+          "vault_keeper_intro_glacier_1",
+          "vault_keeper_intro_glacier_2"
+        ]
+      },
+      {
+        "id": "vault_keeper_intro_sluice",
+        "once": true,
+        "when": [
+          {
+            "type": "vault",
+            "form": "sluice"
+          },
+          {
+            "type": "vault",
+            "is": "open",
+            "not": true
+          }
+        ],
+        "lines": [
+          "vault_keeper_intro_sluice_1",
+          "vault_keeper_intro_sluice_2"
+        ]
+      },
+      {
+        "id": "vault_keeper_intro_folio",
+        "once": true,
+        "when": [
+          {
+            "type": "vault",
+            "form": "folio"
+          },
+          {
+            "type": "vault",
+            "is": "open",
+            "not": true
+          }
+        ],
+        "lines": [
+          "vault_keeper_intro_folio_1",
+          "vault_keeper_intro_folio_2"
+        ]
+      },
+      {
+        "id": "vault_keeper_here",
+        "once": false,
+        "when": [
+          {
+            "type": "vault",
+            "is": "here"
+          }
+        ],
+        "lines": [
+          "vault_keeper_here"
+        ]
+      },
+      {
+        "id": "vault_keeper_elsewhere",
+        "once": false,
+        "when": [
+          {
+            "type": "vault",
+            "is": "elsewhere"
+          }
+        ],
+        "lines": [
+          "vault_keeper_elsewhere"
+        ]
+      },
+      {
+        "id": "vault_keeper_twin",
+        "once": false,
+        "when": [
+          {
+            "type": "vault",
+            "is": "twin"
+          }
+        ],
+        "lines": [
+          "vault_keeper_twin"
+        ]
+      },
+      {
+        "id": "vault_keeper_ready_kiln",
+        "once": false,
+        "when": [
+          {
+            "type": "vault",
+            "is": "ready",
+            "form": "kiln"
+          }
+        ],
+        "lines": [
+          "vault_keeper_ready_kiln"
+        ]
+      },
+      {
+        "id": "vault_keeper_ready_glacier",
+        "once": false,
+        "when": [
+          {
+            "type": "vault",
+            "is": "ready",
+            "form": "glacier"
+          }
+        ],
+        "lines": [
+          "vault_keeper_ready_glacier"
+        ]
+      },
+      {
+        "id": "vault_keeper_ready_sluice",
+        "once": false,
+        "when": [
+          {
+            "type": "vault",
+            "is": "ready",
+            "form": "sluice"
+          }
+        ],
+        "lines": [
+          "vault_keeper_ready_sluice"
+        ]
+      },
+      {
+        "id": "vault_keeper_ready_folio",
+        "once": false,
+        "when": [
+          {
+            "type": "vault",
+            "is": "ready",
+            "form": "folio"
+          }
+        ],
+        "lines": [
+          "vault_keeper_ready_folio"
+        ]
+      },
+      {
+        "id": "vault_keeper_open",
+        "once": false,
+        "when": [],
+        "lines": [
+          "vault_keeper_open"
+        ]
+      }
+    ]
+  },
+  {
     "id": "warden_lookout",
     "name": "Warden Lookout",
     "title": "Warden",

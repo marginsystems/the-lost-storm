@@ -83,6 +83,7 @@ export interface NpcDef {
   readonly wear: readonly string[];
   readonly talks: readonly TalkDef[];
   readonly service: ServiceKind | null;
+  readonly tends?: 'vault';
   readonly remarks: Readonly<Partial<Record<RemarkKind, readonly string[]>>>;
   readonly faction: string | null;
 }

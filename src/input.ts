@@ -35,12 +35,14 @@ import type { SkillDef } from '../sim/content/types.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import { CAMERA } from './render/iso-camera.ts';
 import { clickThrough } from './render/prop-cutaway.ts';
+import { liftAt } from './render/terrain-lift.ts';
 import { clickFloor, clickHeight, sightReady } from './render/terrain-sight.ts';
 import type { ActionId } from './settings/bindings.ts';
 import { flaskAction, slotAction } from './settings/bindings.ts';
 import type { SettingsStore } from './settings/store.ts';
 import type { SurfaceRect } from './surface-rect.ts';
 import { surfaceRect } from './surface-rect.ts';
+import { vaultKeeperAt } from './vault-pick.ts';
 
 export const INPUT = {
   holdInterval: 0.09,
@@ -309,13 +311,13 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       overUi = hud.isPointerOverUi();
       const raised: boolean = terrainMap(world.zone) !== null && sightReady(world.zone);
       const groundHit: Vector3 | null = camera.groundPoint(pointer, raised ? clickHeight(world.zone) : undefined, clickThrough(pointer), raised ? clickFloor(world.zone) : null);
+      const ground: Vec2 | null = groundHit === null ? null : { x: groundHit.x, z: groundHit.z };
       const picked: PickCandidate | null = pickActors(groundHit);
       const target: MonsterState | PlayerState | null = picked?.kind === 'monster' ? (world.monsters.find((monster: MonsterState): boolean => monster.id === picked.id) ?? world.heroes.find((hero: PlayerState): boolean => hero.id === picked.id) ?? null) : null;
-      const person: NpcState | null = picked?.kind === 'npc' ? (world.npcs.find((npc: NpcState): boolean => npc.id === picked.id) ?? null) : null;
+      const person: NpcState | null = picked?.kind === 'npc' ? (world.npcs.find((npc: NpcState): boolean => npc.id === picked.id) ?? null) : picked === null && pointerInside && !overUi ? vaultKeeperAt(world, ground, (height: number): Vec2 | null => camera.groundPoint(pointer, (x: number, z: number): number => liftAt(world.zone, x, z) + height)) : null;
       hoveredId = target?.id ?? person?.id ?? null;
       const other: string | null = target === null && person === null ? playerAt() : null;
       hooks.hoverPlayer(other);
-      const ground: Vec2 | null = groundHit === null ? null : { x: groundHit.x, z: groundHit.z };
       look = mouse && pointerInside ? ground : null;
       const item: GroundItem | null = target === null && person === null && other === null ? targets.itemAt(ground) : null;
       hooks.aimItem(item?.id ?? null);

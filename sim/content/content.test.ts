@@ -19,7 +19,7 @@ import { startQuests } from '../world/quests.ts';
 import { stepWorld } from '../world/step.ts';
 import type { Command, GroundItem, World, WorldEvent } from '../world/types.ts';
 import { enterZone } from '../world/zones.ts';
-import type { Condition, Content, NpcDef, ObjectiveDef, PathObjective, QuestDef, RigDef, SkillMod, SkillTreeNodeDef, TalkDef, WearableDef, ZoneDef, ZoneExit, ZoneNpc, ZonePack } from './types.ts';
+import type { Condition, Content, NpcDef, ObjectiveDef, PathObjective, QuestDef, RigDef, SkillMod, SkillTreeNodeDef, TalkDef, WearableDef, ZoneDef, ZoneExit, ZoneNpc, ZonePack, ZoneProp } from './types.ts';
 import type { MomentDef, MomentEcho, MomentField, WeightedMoment } from './moment-types.ts';
 
 const ARRIVAL_PUSH = {
@@ -252,8 +252,9 @@ void test('every npc is placed somewhere, has a body, and never falls silent', (
   const placed: Set<string> = new Set<string>([...content.zones.values()].flatMap((zone: ZoneDef): string[] => zone.npcs.map((entry): string => entry.npc)));
   const talkIds: string[] = [...content.npcs.values()].flatMap((npc: NpcDef): string[] => npc.talks.map((talk: TalkDef): string => talk.id));
   assert.equal(new Set<string>(talkIds).size, talkIds.length);
+  const vaults: boolean = [...content.zones.values()].some((zone: ZoneDef): boolean => zone.props.some((prop: ZoneProp): boolean => prop.vault !== undefined));
   for (const npc of content.npcs.values()) {
-    assert.ok(placed.has(npc.id), `${npc.id} is not placed in any zone`);
+    assert.ok(placed.has(npc.id) || (npc.tends === 'vault' && !vaults), `${npc.id} is not placed in any zone`);
     assert.ok(content.rigs.has(npc.rig), `${npc.id} rig`);
     assert.ok(npc.talks.some((talk: TalkDef): boolean => !talk.once), `${npc.id} has no repeatable conversation`);
     assert.ok(npc.name.length > 0 && npc.title.length > 0, `${npc.id} name and title`);

@@ -1,13 +1,16 @@
 import type { Fields } from './read.ts';
 import { choice, each, fields, flag, fraction, nonNegative, positive, text } from './read.ts';
+import { VAULT_STATES } from './condition-types.ts';
+import { VAULTS } from './regalia.ts';
 import type { Condition } from './types.ts';
 import { OBJECTIVE_STATES, QUEST_STATES } from './types.ts';
 
 export function condition(value: unknown, where: string): Condition {
   const source: Fields = fields(value, where);
-  const type: Condition['type'] = choice(source, 'type', ['quest', 'objective', 'flag', 'shore', 'hero', 'level', 'visited', 'zone', 'heard', 'defeated', 'restraint', 'gold', 'bag', 'unidentified'] as const, where);
+  const type: Condition['type'] = choice(source, 'type', ['quest', 'objective', 'flag', 'shore', 'hero', 'level', 'visited', 'zone', 'heard', 'defeated', 'restraint', 'gold', 'bag', 'unidentified', 'vault'] as const, where);
   const not: boolean = source['not'] === undefined ? false : flag(source, 'not', where);
   if (type === 'flag') return { type, flag: text(source, 'flag', where), is: source['is'] === undefined ? null : text(source, 'is', where), not };
+  if (type === 'vault') return { type, is: source['is'] === undefined ? null : choice(source, 'is', VAULT_STATES, where), form: source['form'] === undefined ? null : choice(source, 'form', VAULTS, where), not };
   if (type === 'hero') return { type, is: text(source, 'is', where), not };
   if (type === 'visited') return { type, zone: text(source, 'zone', where), not };
   if (type === 'zone') return { type, is: text(source, 'is', where), not };

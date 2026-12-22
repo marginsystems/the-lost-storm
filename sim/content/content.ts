@@ -78,6 +78,7 @@ import type { Content } from './types.ts';
 import { modelFootprints, withFootprints } from './footprints.ts';
 import type { ModelFootprint } from './footprints.ts';
 import { withMarkerFootprints } from './markers.ts';
+import { withVaultKeepers } from './vault-keepers.ts';
 import { withContentText } from './content-text.ts';
 import type { ContentText, TextEntry } from './content-text.ts';
 
@@ -90,7 +91,7 @@ export const RAW_CONTENT: RawContent = withRegions(BASE_CONTENT, regions);
 export function loadContent(text: ContentText = NO_CONTENT_TEXT): Content {
   const parsed: Content = parseContent(withContentText(RAW_CONTENT, text));
   const measured: ReadonlyMap<string, ModelFootprint> = modelFootprints(footprints, 'footprints');
-  const content: Content = { ...parsed, props: withFootprints(parsed.props, measured), markers: withMarkerFootprints(parsed.markers, measured) };
+  const content: Content = withVaultKeepers({ ...parsed, props: withFootprints(parsed.props, measured), markers: withMarkerFootprints(parsed.markers, measured) });
   const problems: string[] = contentProblems(content);
   if (problems.length > 0) throw new ContentError('content', problems.join('; '));
   return content;

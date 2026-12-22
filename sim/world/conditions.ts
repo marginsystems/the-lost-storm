@@ -2,6 +2,7 @@ import type { Condition, ObjectiveDef, ObjectiveState, QuestDef, QuestState, Res
 import { isUnidentified } from '../identify.ts';
 import { shoreDepth } from './shore.ts';
 import type { ItemInstance, PlayerState, World } from './types.ts';
+import { vaultState, zoneVault, type VaultLock } from './vault-state.ts';
 
 export function questState(world: World, questId: string, hero: PlayerState = world.player): QuestState {
   const quest: QuestDef | undefined = world.content.quests.get(questId);
@@ -81,6 +82,11 @@ export function holds(world: World, condition: Condition, hero: PlayerState = wo
     case 'unidentified':
       held = unidentifiedInBag(hero) >= condition.atLeast;
       break;
+    case 'vault': {
+      const vault: VaultLock | null = zoneVault(world.zone);
+      held = vault !== null && (condition.form === null || condition.form === vault.form) && (condition.is === null || condition.is === vaultState(world, vault, hero));
+      break;
+    }
   }
   return held !== condition.not;
 }

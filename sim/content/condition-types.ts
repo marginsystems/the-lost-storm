@@ -1,8 +1,13 @@
+import type { Vault } from './regalia.ts';
+
 export const QUEST_STATES = ['locked', 'active', 'done'] as const;
 export type QuestState = (typeof QUEST_STATES)[number];
 
 export const OBJECTIVE_STATES = ['pending', 'current', 'done'] as const;
 export type ObjectiveState = (typeof OBJECTIVE_STATES)[number];
+
+export const VAULT_STATES = ['here', 'elsewhere', 'twin', 'ready', 'open'] as const;
+export type VaultState = (typeof VAULT_STATES)[number];
 
 export interface QuestCondition {
   readonly type: 'quest';
@@ -92,4 +97,11 @@ export interface UnidentifiedCondition {
   readonly not: boolean;
 }
 
-export type Condition = QuestCondition | ObjectiveCondition | FlagCondition | ShoreCondition | HeroCondition | LevelCondition | VisitedCondition | ZoneCondition | HeardCondition | DefeatedCondition | RestraintCondition | GoldCondition | BagCondition | UnidentifiedCondition;
+export interface VaultCondition {
+  readonly type: 'vault';
+  readonly is: VaultState | null;
+  readonly form: Vault | null;
+  readonly not: boolean;
+}
+
+export type Condition = VaultCondition | QuestCondition | ObjectiveCondition | FlagCondition | ShoreCondition | HeroCondition | LevelCondition | VisitedCondition | ZoneCondition | HeardCondition | DefeatedCondition | RestraintCondition | GoldCondition | BagCondition | UnidentifiedCondition;

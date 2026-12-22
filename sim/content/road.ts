@@ -39,7 +39,7 @@ export function conditionProblems(content: Content, flags: ReadonlySet<string>, 
       if (!flags.has(entry.flag)) problems.push(`${holder} names flag ${entry.flag}, which nothing sets`);
       continue;
     }
-    if (entry.type === 'shore' || entry.type === 'level' || entry.type === 'restraint' || entry.type === 'gold' || entry.type === 'bag' || entry.type === 'unidentified') continue;
+    if (entry.type === 'shore' || entry.type === 'level' || entry.type === 'restraint' || entry.type === 'gold' || entry.type === 'bag' || entry.type === 'unidentified' || entry.type === 'vault') continue;
     if (entry.type === 'defeated') {
       const def: MonsterDef | undefined = content.monsters.get(entry.monster);
       if (def === undefined) problems.push(`${holder} names unknown monster ${entry.monster}`);

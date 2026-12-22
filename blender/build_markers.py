@@ -664,4 +664,5 @@ def main() -> None:
         print(f"built {name}: {triangles} triangles")
 
 
-main()
+if __name__ == "__main__":
+    main()

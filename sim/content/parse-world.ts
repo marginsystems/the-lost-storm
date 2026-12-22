@@ -85,6 +85,7 @@ function placedProps(value: unknown, where: string): readonly ZoneProp[] {
     target.push(zoneProp(source, path));
   }
   const props: ZoneProp[] = placed.concat(rim);
+  if (props.filter((p: ZoneProp): boolean => p.vault !== undefined).length > 1) throw new ContentError(where, 'a zone holds one vault at most');
   for (const p of props) {
     const seal: string | undefined = p.vault?.seal;
     if (seal === undefined) continue;
@@ -476,6 +477,7 @@ function npc(value: unknown, where: string): NpcDef {
     wear: textList(source, 'wear', where),
     talks: each(source['talks'], `${where}.talks`, talk),
     service: service(source, where),
+    ...(source['tends'] === undefined ? {} : { tends: choice(source, 'tends', ['vault'] as const, where) }),
     remarks: remarks(source, where),
     faction: nullableText(source, 'faction', where),
   };
