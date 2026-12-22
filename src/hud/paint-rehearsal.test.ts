@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import type { FrameTicks, PaintRehearsal } from './paint-rehearsal.ts';
 import { PAINT_REHEARSAL, REHEARSAL_FRAMES, createPaintRehearsal, glowSizes } from './paint-rehearsal.ts';
 
+const INNER_GLOW_BLUR = { from: 1.1, to: 1.33 } as const;
+
 interface Watched {
   readonly rehearsal: PaintRehearsal;
   readonly acts: string[];
@@ -112,4 +114,11 @@ void test('the ready glow is sampled from almost nothing up to its full size', (
   assert.ok(sizes.every((size: number, at: number): boolean => at === 0 || size > (sizes[at - 1] ?? 0)));
   assert.ok((sizes[0] ?? 1) < 0.1);
   assert.ok((sizes.at(-1) ?? 0) >= 12);
+});
+
+void test('the glow is sampled at the size where the inner glow changes its blur, on every screen density', (): void => {
+  const { from, to } = INNER_GLOW_BLUR;
+  const sizes: readonly number[] = glowSizes(PAINT_REHEARSAL.fineGlow);
+  const densities: readonly number[] = [1, 1.25, 1.5, 2, 3];
+  for (const density of densities) assert.ok(sizes.some((size: number): boolean => size * density > from && size * density < to), `no glow sample on a screen of density ${density}`);
 });

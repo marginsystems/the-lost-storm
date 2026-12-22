@@ -1,0 +1,157 @@
+.rehearsal-swatches {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 120px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatch {
+  position: relative;
+  flex: none;
+  width: 100px;
+  height: 40px;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.swatch-paint {
+  position: absolute;
+}
+
+.swatch svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  fill: #8cf;
+}
+
+.swatch:is(.track, .level, .bright, .flow) .swatch-paint {
+  inset: 10px 0 auto;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.swatch:is(.track, .level, .bright, .flow) .swatch-paint::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #3f95cc, #a83);
+}
+
+.swatch.track .swatch-paint::before {
+  border-radius: 3px;
+  transform-origin: left center;
+  transform: scaleX(0.013);
+}
+
+.swatch.level .swatch-paint::before {
+  width: 99%;
+}
+
+.swatch.flow .swatch-paint::before {
+  border-radius: 3px;
+  animation: swatch-flow var(--spring-smooth-ms) var(--drift-ease) infinite alternate;
+}
+
+.swatch.bright .swatch-paint::before {
+  filter: brightness(1.2);
+}
+
+.swatch.mask .swatch-paint {
+  inset: -20px;
+  background: linear-gradient(90deg, rgba(63, 149, 204, 0.6), rgba(160, 130, 50, 0.2));
+  mask-image:
+    linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent),
+    linear-gradient(180deg, transparent, #000 10px);
+  mask-composite: intersect;
+}
+
+.swatch.edge .swatch-paint {
+  inset: 0 -20px -20px;
+  border-radius: 4px;
+  box-shadow: inset 0 1px rgba(227, 208, 168, 0.17);
+}
+
+.swatch.faint .swatch-paint {
+  inset: 10px 0 auto;
+  height: 9px;
+  opacity: 0.5;
+  background: linear-gradient(90deg, #3f95cc, #a83);
+}
+
+.swatch.wash .swatch-paint {
+  inset: 0;
+  background: linear-gradient(90deg, #3f95cc, #a83);
+}
+
+.swatch.flow {
+  background: linear-gradient(90deg, #3f95cc, #a83);
+}
+
+.swatch:is(.lit, .glow) {
+  width: 300px;
+  height: 220px;
+}
+
+.swatch.lit .swatch-paint,
+.swatch.glow .swatch-paint {
+  left: 60px;
+  top: 40px;
+  width: 60px;
+  height: 50px;
+  border-radius: 4px;
+}
+
+.swatch.lit .swatch-paint {
+  box-shadow: inset 0 1px rgba(227, 208, 168, 0.17);
+}
+
+.swatch.lit svg {
+  left: 10px;
+  width: 32px;
+  height: 32px;
+  background-color: rgba(168, 0, 43, 0.6);
+  animation: swatch-lit var(--spring-smooth-ms) var(--drift-ease) infinite alternate;
+}
+
+.swatch.glow .swatch-paint {
+  animation: swatch-glow var(--spring-smooth-ms) var(--drift-ease) infinite alternate;
+}
+
+@keyframes swatch-flow {
+  from {
+    width: 4%;
+  }
+  to {
+    width: 1%;
+  }
+}
+
+@keyframes swatch-lit {
+  from {
+    background-color: rgba(168, 0, 43, 0.6);
+  }
+  to {
+    background-color: rgba(168, 240, 43, 0.6);
+  }
+}
+
+@keyframes swatch-glow {
+  from {
+    box-shadow:
+      inset 0 0 12px 2px rgba(255, 224, 150, 0.42),
+      0 0 12px 2px rgba(255, 206, 120, 0.34);
+  }
+  to {
+    box-shadow:
+      inset 0 0 1px 0.2px rgba(255, 224, 150, 0.42),
+      0 0 1px 0.2px rgba(255, 206, 120, 0.34);
+  }
+}

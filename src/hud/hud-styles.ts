@@ -7,6 +7,7 @@ import lessonsCss from './company-lessons.css?inline';
 import companyCss from './company.css?inline';
 import tipRehearsalCss from './tip-rehearsal.css?inline';
 import paintRehearsalCss from './paint-rehearsal.css?inline';
+import paintSwatchesCss from './paint-swatches.css?inline';
 import itemPlateCss from './item-plate.css?inline';
 import volumeCss from './volume.css?inline';
 import dialogueCss from './dialogue.css?inline';
@@ -65,6 +66,7 @@ const SHEETS: readonly string[] = [
   lessonsCss,
   tipRehearsalCss,
   paintRehearsalCss,
+  paintSwatchesCss,
   itemPlateCss,
   volumeCss,
   dialogueCss,

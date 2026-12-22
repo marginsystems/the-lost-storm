@@ -501,7 +501,8 @@ body[data-overlay-full='off'] .world-layer,
 body[data-overlay-full='off'] .hud-bark,
 body[data-overlay-full='off'] .name-echo,
 body[data-overlay-full='off'] .menu-badge {
-  animation: overlay-chrome-return var(--spring-smooth-ms) var(--spring-smooth) both;
+  isolation: isolate;
+  animation: overlay-chrome-return var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 @keyframes overlay-chrome-yield {

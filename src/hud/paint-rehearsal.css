@@ -133,7 +133,7 @@
 .rehearsal-wash {
   position: absolute;
   left: 160px;
-  top: 660px;
+  bottom: 4px;
   width: 60px;
   height: 40px;
   will-change: transform;
@@ -143,5 +143,5 @@
 .rehearsal-scaled {
   position: absolute;
   left: 40px;
-  top: 660px;
+  bottom: 4px;
 }

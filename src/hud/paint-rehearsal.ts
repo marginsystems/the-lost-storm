@@ -1,6 +1,7 @@
 import { drawSampleBar } from '../render/health-bars.ts';
 import { el, label } from './dom.ts';
 import { HUD_GATE } from './hud-gate.ts';
+import { laySwatches } from './paint-swatches.ts';
 
 export const PAINT_REHEARSAL = {
   settle: 5,
@@ -13,9 +14,10 @@ export const PAINT_REHEARSAL = {
   heading: 'WARDEN MW',
   bars: { width: 220, height: 160, places: [{ left: 60, top: 40, strength: 1 }, { left: 60.3, top: 70.3, strength: 1 }, { left: 60.3, top: 100.3, strength: 0.5 }] },
   glow: { steps: 16, least: 0.05, growth: 1.45, spread: 6, shifts: ['0px', '0.2px', '0.4px'] },
+  fineGlow: { steps: 14, least: 0.18, growth: 1.18 },
   bolt: '20,10 60,50 50,70 90,120',
   sweep: '200deg',
-  scaled: { from: 40, to: 96 },
+  scaled: { from: 40, to: 96, nudge: 0.3 },
 } as const;
 
 interface FightState {
@@ -179,22 +181,27 @@ function copyOf(found: Element | null): HTMLElement | null {
   return copy instanceof HTMLElement ? copy : null;
 }
 
-export function glowSizes(): readonly number[] {
-  const { steps, least, growth } = PAINT_REHEARSAL.glow;
+interface GlowSteps {
+  readonly steps: number;
+  readonly least: number;
+  readonly growth: number;
+}
+
+export function glowSizes({ steps, least, growth }: GlowSteps = PAINT_REHEARSAL.glow): readonly number[] {
   return Array.from({ length: steps }, (_: unknown, at: number): number => least * growth ** at);
 }
 
+function layGlow(row: HTMLElement, size: number, shift: string): void {
+  const slot: HTMLDivElement = el('div', 'slot ready', row);
+  slot.style.setProperty('--rehearsal-glow', `${size.toFixed(2)}px`);
+  slot.style.setProperty('--rehearsal-spread', `${(size / PAINT_REHEARSAL.glow.spread).toFixed(2)}px`);
+  slot.style.translate = `${shift} ${shift}`;
+}
+
 function layGlows(stage: HTMLElement): void {
-  const { shifts, spread } = PAINT_REHEARSAL.glow;
   const row: HTMLDivElement = el('div', 'hud-cluster rehearsal-glows', stage);
-  for (const shift of shifts) {
-    for (const size of glowSizes()) {
-      const slot: HTMLDivElement = el('div', 'slot ready', row);
-      slot.style.setProperty('--rehearsal-glow', `${size.toFixed(2)}px`);
-      slot.style.setProperty('--rehearsal-spread', `${(size / spread).toFixed(2)}px`);
-      slot.style.translate = `${shift} ${shift}`;
-    }
-  }
+  for (const shift of PAINT_REHEARSAL.glow.shifts) for (const size of glowSizes()) layGlow(row, size, shift);
+  for (const size of glowSizes(PAINT_REHEARSAL.fineGlow)) layGlow(row, size, '0px');
 }
 
 function layCover(stage: HTMLElement): void {
@@ -220,7 +227,7 @@ function layCluster(stage: HTMLElement, root: HTMLElement): void {
 }
 
 function layScaled(stage: HTMLElement): void {
-  const { from, to } = PAINT_REHEARSAL.scaled;
+  const { from, to, nudge } = PAINT_REHEARSAL.scaled;
   const picture: HTMLCanvasElement = el('canvas', '', null);
   picture.width = from;
   picture.height = from;
@@ -232,6 +239,7 @@ function layScaled(stage: HTMLElement): void {
   if (pen === null) return;
   pen.imageSmoothingQuality = 'high';
   pen.drawImage(picture, 0, 0, to, to);
+  pen.drawImage(picture, nudge, nudge, to - 2 * nudge, to - 2 * nudge);
 }
 
 function laySamples(manner: SampleManner, root: HTMLElement, tips: readonly HTMLElement[], stage: HTMLElement): void {
@@ -259,6 +267,7 @@ export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLEle
       el('div', 'rehearsal-wash', next);
       layBars(next);
       layScaled(next);
+      laySwatches(next);
       root.after(next);
       const over: HTMLElement = el('div', 'paint-rehearsal-over', root.parentElement);
       over.setAttribute('aria-hidden', 'true');
