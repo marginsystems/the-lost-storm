@@ -112,7 +112,7 @@ export const FALLBACK_SUPPORTER_PACKS: readonly SupporterPack[] = [
     name: 'Wayfarer',
     priceCents: 500,
     currency: 'usd',
-    summary: 'Help keep the open-source servers running and show your Wayfarer crest.',
+    summary: 'Help keep the servers running and show your Wayfarer crest.',
     perks: [
       'Wayfarer supporter badge on your hero profile and forum posts',
       'Optional listing on the public Supporter Wall',
