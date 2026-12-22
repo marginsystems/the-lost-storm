@@ -1,5 +1,6 @@
 import { el } from './dom.ts';
 import type { GlobeHomes } from './globes.ts';
+import { tagPart } from './hud-gate.ts';
 
 export interface HudCluster {
   readonly element: HTMLElement;
@@ -9,7 +10,9 @@ export interface HudCluster {
 
 export function createHudCluster(): HudCluster {
   const element: HTMLDivElement = el('div', 'hud-cluster', null);
-  el('div', 'hud-plate', element);
+  const plate: HTMLDivElement = el('div', 'hud-plate', element);
+  tagPart(el('div', 'hud-socket life', plate), 'life');
+  tagPart(el('div', 'hud-socket mana', plate), 'mana');
   const mid: HTMLDivElement = el('div', 'hud-cluster-mid', element);
   return { element, mid, globes: { life: element, mana: element } };
 }
