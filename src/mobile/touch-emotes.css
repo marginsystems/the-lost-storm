@@ -1,0 +1,81 @@
+body.touch .hud .emote-bar {
+  inset: 0;
+  display: block;
+}
+
+body.touch .emote-toggle {
+  position: absolute;
+  left: var(--ph-emote-x);
+  top: var(--ph-emote-y);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--ph-emote-size);
+  height: var(--ph-emote-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: rgba(10, 16, 24, 0.42);
+  color: rgba(239, 230, 214, 0.86);
+  transition:
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    left var(--spring-smooth-ms) var(--spring-smooth),
+    top var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+body.touch .emote-toggle:active {
+  transform: scale(0.9);
+}
+
+body.touch .emote-toggle .emote-icon {
+  display: grid;
+}
+
+body.touch .emote-toggle .emote-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+body.touch .emote-toggle .emote-label {
+  display: none;
+}
+
+body.touch .emote-tray {
+  position: absolute;
+  left: var(--ph-emote-tray-x);
+  bottom: var(--ph-emote-tray-bottom);
+  box-sizing: border-box;
+  width: var(--ph-emote-tray-w);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 40px;
+}
+
+body.touch .hud.ph-emotes-down .emote-tray {
+  top: var(--ph-emote-tray-y);
+  bottom: auto;
+  translate: 0 -8px;
+}
+
+body.touch .hud.ph-emotes-down .emote-bar.expanded .emote-tray {
+  translate: 0 0;
+}
+
+body.touch .emote-btn {
+  padding: 2px 4px;
+  line-height: 1.15;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+body.touch .hud.ph-no-emotes .emote-bar,
+body.touch.ph-talking .emote-bar {
+  opacity: 0;
+  visibility: hidden;
+}
+
+body.touch .hud.ph-no-emotes .emote-bar :is(.emote-toggle, .emote-tray),
+body.touch.ph-talking .emote-bar :is(.emote-toggle, .emote-tray) {
+  pointer-events: none;
+}

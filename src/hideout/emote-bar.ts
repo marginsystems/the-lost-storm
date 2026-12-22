@@ -1,5 +1,6 @@
 import { gestureOf } from '../../sim/content/gestures.ts';
 import { key, t } from '../../sim/text/translate.ts';
+import { iconSvg } from '../hud/icons.ts';
 
 export interface EmoteDef {
   readonly id: string;
@@ -78,7 +79,9 @@ export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
   const tray: HTMLDivElement = make('div', 'emote-tray', element);
   const toggle: HTMLButtonElement = make('button', 'emote-toggle', element);
   toggle.type = 'button';
-  toggle.textContent = t(EMOTE_BAR.title);
+  make('span', 'emote-icon', toggle).innerHTML = iconSvg('emote');
+  make('span', 'emote-label', toggle).textContent = t(EMOTE_BAR.title);
+  toggle.setAttribute('aria-label', t(EMOTE_BAR.title));
   toggle.setAttribute('aria-expanded', 'false');
 
   let state: EmoteState = NO_EMOTE;

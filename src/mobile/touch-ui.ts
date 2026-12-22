@@ -22,6 +22,9 @@ import type { ButtonInputs, ButtonPlan, FlaskEntry, SkillBarEntry, StickReading,
 import { aimedSkill, autoAimTarget, buttonInputsChanged, buttonKey, createButtonInputs, glideAim, clampKnob, facingVector, isTap, joinsPinch, movedIndex, pinchWheelDelta, planButtons, readStick, startsStick, stickDirection, stickMove, TOUCH, touchButtons } from './touch-map.ts';
 import type { ChatDock } from '../hideout/chat-dock.ts';
 import { CHAT_DOCK, chatDock } from '../hideout/chat-dock.ts';
+import { HIDEOUT_EMOTES } from '../hideout/emote-bar.ts';
+import type { PhoneEmotes } from './phone-emotes.ts';
+import { phoneEmotes } from './phone-emotes.ts';
 import type { PhoneLayout, PhoneScreen, Rect, SafeInsets } from './phone-layout.ts';
 import { PHONE, phoneLayout } from './phone-layout.ts';
 import { paintTouchButtons } from './touch-paint.ts';
@@ -31,6 +34,7 @@ import type { TouchMenu } from './touch-menu.ts';
 import { startRotateHint } from './rotate-hint.ts';
 import touchCss from './touch.css?inline';
 import touchSheetCss from './touch-sheet.css?inline';
+import touchEmotesCss from './touch-emotes.css?inline';
 import touchHeldCss from './touch-held.css?inline';
 import touchCornerCss from './touch-corner.css?inline';
 import { t } from '../../sim/text/translate.ts';
@@ -166,6 +170,20 @@ function applyChatDock(target: HTMLElement, hudRoot: HTMLElement, dock: ChatDock
   set('--ph-chat-chip-h', dock.chip.h);
 }
 
+function applyPhoneEmotes(target: HTMLElement, hudRoot: HTMLElement, emotes: PhoneEmotes | null, height: number): void {
+  hudRoot.classList.toggle('ph-no-emotes', emotes === null);
+  if (emotes === null) return;
+  const set = (name: string, value: number): void => target.style.setProperty(name, `${value.toFixed(1)}px`);
+  hudRoot.classList.toggle('ph-emotes-down', emotes.opens === 'down');
+  set('--ph-emote-x', emotes.button.x);
+  set('--ph-emote-y', emotes.button.y);
+  set('--ph-emote-size', emotes.button.w);
+  set('--ph-emote-tray-x', emotes.tray.x);
+  set('--ph-emote-tray-y', emotes.tray.y);
+  set('--ph-emote-tray-bottom', height - emotes.tray.y - emotes.tray.h);
+  set('--ph-emote-tray-w', emotes.tray.w);
+}
+
 const signature = (buttons: readonly TouchButton[]): string => buttons.map((button: TouchButton): string => `${button.kind}${button.slot}${button.kind === 'flask' || button.filled ? '' : '-'}`).join('|');
 
 function retire(root: HTMLElement): void {
@@ -179,7 +197,7 @@ function retire(root: HTMLElement): void {
 
 export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
-  style.textContent = touchCss + touchSheetCss + touchHeldCss + touchCornerCss;
+  style.textContent = touchCss + touchSheetCss + touchHeldCss + touchCornerCss + touchEmotesCss;
   document.head.append(style);
   const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');
@@ -223,7 +241,9 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     const screen: PhoneScreen = { width, height, safe: readSafe(safeProbe) };
     const layout: PhoneLayout = phoneLayout(screen, { skills: skills.length, flasks: flasks.length, menu: menu.childElementCount });
     applyPhoneLayout(document.documentElement, hudRoot, layout, width, height);
-    applyChatDock(document.documentElement, hudRoot, chatDock(screen, layout), height);
+    const dock: ChatDock | null = chatDock(screen, layout);
+    applyChatDock(document.documentElement, hudRoot, dock, height);
+    applyPhoneEmotes(document.documentElement, hudRoot, phoneEmotes(screen, layout, HIDEOUT_EMOTES.length, dock === null ? [] : [dock.chip, dock.sheet]), height);
     for (const view of views) if (view.spec.kind === 'attack') placeRect(view.root, layout.attack);
     skills.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.skills[index]));
     flasks.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.flasks[index]));
