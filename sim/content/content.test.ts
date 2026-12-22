@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { test } from 'node:test';
+import { progressAt } from '../../test/quest-support.ts';
 import { must, zoneOf } from '../../test/support.ts';
 import type { Vec2 } from '../math.ts';
 import { buildNavGrid, isWalkable, setDriftOpen } from '../nav/grid.ts';
@@ -17,7 +18,7 @@ import { createWorld } from '../world/create.ts';
 import { nextTalk } from '../world/dialogue.ts';
 import { startQuests } from '../world/quests.ts';
 import { stepWorld } from '../world/step.ts';
-import type { Command, GroundItem, World, WorldEvent } from '../world/types.ts';
+import type { Command, GroundItem, World } from '../world/types.ts';
 import { enterZone } from '../world/zones.ts';
 import type { Condition, Content, NpcDef, ObjectiveDef, PathObjective, QuestDef, RigDef, SkillMod, SkillTreeNodeDef, TalkDef, WearableDef, ZoneDef, ZoneExit, ZoneNpc, ZonePack, ZoneProp } from './types.ts';
 import type { MomentDef, MomentEcho, MomentField, WeightedMoment } from './moment-types.ts';
@@ -30,8 +31,6 @@ const ARRIVAL_PUSH = {
 const content: Content = loadContent();
 
 const SKILL_TREE_CROSSING = { maxCentreSteps: 8 } as const;
-
-const SAFE = { seeds: [1, 2, 3], seconds: 1.2, dt: 1 / 60 } as const;
 
 void test('the shipped data loads and has no dangling references', (): void => {
   assert.deepEqual(contentProblems(content), []);
@@ -302,32 +301,6 @@ void test('every zone but a duel ground or a flash, the void included, has one p
   }
 });
 
-function progressAt(quest: QuestDef, index: number): Record<string, number> {
-  const before: Set<string> = new Set<string>();
-  const queue: string[] = [...quest.requires];
-  while (queue.length > 0) {
-    const id: string = must(queue.pop(), 'queued quest');
-    if (before.has(id)) continue;
-    before.add(id);
-    queue.push(...must(content.quests.get(id), `quest ${id}`).requires);
-  }
-  const progress: Record<string, number> = {};
-  for (const other of content.quests.values()) {
-    if (before.has(other.id)) progress[other.id] = other.objectives.length;
-    else if (other.id === quest.id) progress[other.id] = index;
-    else if (other.requires.every((required: string): boolean => before.has(required))) progress[other.id] = 0;
-  }
-  return progress;
-}
-
-function worldAt(zone: ZoneDef, seed: number, progress: Record<string, number> | null): World {
-  const world: World = createWorld(content, { seed, save: null });
-  if (progress !== null) world.player.quests = { ...progress };
-  enterZone(world, zone, { type: 'start' });
-  world.events = [];
-  return world;
-}
-
 function openZones(world: World): Set<string> {
   const reached: Set<string> = new Set<string>([content.world.start]);
   const queue: string[] = [content.world.start];
@@ -371,51 +344,13 @@ void test('every objective, taken in quest order, lies in a zone the exits alrea
   for (const quest of content.quests.values()) {
     quest.objectives.forEach((objective: ObjectiveDef, index: number): void => {
       const world: World = createWorld(content, { seed: 1, save: null });
-      world.player.quests = progressAt(quest, index);
+      world.player.quests = progressAt(content, quest, index);
       world.player.level = Math.max(world.player.level, ...objectivePaths(objective).flatMap((path: PathObjective): number[] => [...objective.when, ...path.when].flatMap((entry: Condition): number[] => (entry.type === 'level' && !entry.not ? [entry.atLeast] : []))));
       if (!allHold(world, quest.when)) return;
       const open: Set<string> = openZones(world);
       const places: string[] = placesOf(world, objective);
       assert.ok(places.some((zone: string): boolean => open.has(zone)), `${quest.id}.${objective.id} is in [${places.join(', ')}] but only [${[...open].join(', ')}] can be entered`);
     });
-  }
-});
-
-function noticed(world: World, at: Vec2): boolean {
-  world.player.pos = { x: at.x, z: at.z };
-  let woke: boolean = false;
-  for (let elapsed: number = 0; elapsed < SAFE.seconds; elapsed += SAFE.dt) {
-    if (stepWorld(world, [], SAFE.dt).some((event: WorldEvent): boolean => event.type === 'aggro')) woke = true;
-  }
-  return woke;
-}
-
-void test('no pack, and no boss while its fight is on, notices the hero at a zone start, an arrival point, a checkpoint or a waypoint', (): void => {
-  for (const zone of content.zones.values()) {
-    const states: (Record<string, number> | null)[] = [null];
-    for (const quest of content.quests.values()) {
-      quest.objectives.forEach((_objective: ObjectiveDef, index: number): void => {
-        const probe: World = createWorld(content, { seed: 1, save: null });
-        probe.player.quests = progressAt(quest, index);
-        if (zone.packs.some((pack: ZonePack): boolean => pack.when.length > 0 && allHold(probe, pack.when))) states.push(probe.player.quests);
-      });
-    }
-    for (const progress of states) {
-      const probe: World = worldAt(zone, 1, progress);
-      const safe: [string, Vec2, readonly string[]][] = [
-        ['start', zone.playerStart, []],
-        ...zone.exits.filter((exit: ZoneExit): boolean => allHold(probe, exit.requires)).map((exit: ZoneExit): [string, Vec2, readonly string[]] => [`arrival ${exit.id}`, exit.arrival, [exit.to]]),
-        ...zone.checkpoints.map((checkpoint): [string, Vec2, readonly string[]] => [`checkpoint ${checkpoint.id}`, checkpoint, []]),
-      ];
-      if (zone.waypoint !== null) safe.push(['waypoint', zone.waypoint, []]);
-      for (const [label, point, from] of safe) {
-        for (const seed of SAFE.seeds) {
-          const world: World = worldAt(zone, seed, progress);
-          world.player.visited.push(...from);
-          assert.equal(noticed(world, point), false, `${zone.id} ${label}, seed ${seed}, quests ${JSON.stringify(progress)}`);
-        }
-      }
-    }
   }
 });
 
