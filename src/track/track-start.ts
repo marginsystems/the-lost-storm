@@ -6,6 +6,8 @@ import type { OverlayId } from '../hud/overlay-table.ts';
 import { buildId } from '../perf/device-facts.ts';
 import type { Command } from '../../sim/world/command-types.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
+import { createDoing } from './doing.ts';
+import type { Doing } from './doing.ts';
 import { emptyEventOutbox, eventsAnswered, eventsDue, queuedEvents, takeEvents } from './event-outbox.ts';
 import type { EventHeader, EventOutbox, TakenEvents } from './event-outbox.ts';
 import { acquisitionSource } from './acquisition.ts';
@@ -26,12 +28,13 @@ export interface Tracker {
   command(command: Command): void;
   overlays(visible: readonly OverlayId[]): void;
   frame(now: number, inPlay: boolean): void;
+  during(since: number): string;
   report(events: readonly PlayerEventBody[]): void;
 }
 
 function nothing(): void {}
 
-const SILENT: Tracker = { entered: nothing, world: nothing, command: nothing, overlays: nothing, frame: nothing, report: nothing };
+const SILENT: Tracker = { entered: nothing, world: nothing, command: nothing, overlays: nothing, frame: nothing, during: (): string => '', report: nothing };
 
 export function startTracking(deps: TrackDeps): Tracker {
   const client: EventsClient | null = createBrowserEventsClient(deps.serverUrl);
@@ -39,12 +42,17 @@ export function startTracking(deps: TrackDeps): Tracker {
   pageRequests.observeZone((): string => deps.world.zone.id);
   let box: EventOutbox = emptyEventOutbox(performance.now());
   const runs: RunTracker = createRunTracker();
+  const doing: Doing = createDoing();
   let open: readonly OverlayId[] = [];
   let lastCommand: number = performance.now();
   let lastPulse: number = performance.now();
   const header = (): EventHeader => ({ play: pagePlay().id, build: buildId(deps.build), device: deps.touch ? 'phone' : 'desktop' });
   const add = (events: readonly PlayerEventBody[]): void => {
     box = queuedEvents(box, events);
+  };
+  const played = (events: readonly PlayerEventBody[]): void => {
+    doing.noted(events, performance.now());
+    add(events);
   };
   const deliver = async (taken: TakenEvents): Promise<void> => {
     const outcome: PerfOutcome = await client.send(taken.batch.text, taken.batch.anonymous);
@@ -80,15 +88,16 @@ export function startTracking(deps: TrackDeps): Tracker {
       pump(true);
     },
     world(events: readonly WorldEvent[]): void {
-      add(worldEvents(events, deps.world, Date.now(), runs));
+      played(worldEvents(events, deps.world, Date.now(), runs));
     },
     command(command: Command): void {
       lastCommand = performance.now();
       const tracked: PlayerEventBody | null = commandEvent(command, deps.world, Date.now());
-      if (tracked !== null) add([tracked]);
+      if (tracked !== null) played([tracked]);
     },
     overlays(visible: readonly OverlayId[]): void {
-      add(openedPanels(open, visible, deps.world, Date.now()));
+      played(openedPanels(open, visible, deps.world, Date.now()));
+      doing.opened(visible);
       open = [...visible];
     },
     frame(now: number, inPlay: boolean): void {
@@ -99,6 +108,7 @@ export function startTracking(deps: TrackDeps): Tracker {
       }
       if (box.queue.length > 0) pump(false);
     },
+    during: (since: number): string => doing.during(since),
     report(events: readonly PlayerEventBody[]): void {
       add(events);
       pump(true);

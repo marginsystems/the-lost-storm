@@ -62,6 +62,10 @@ export function printable(value: string): string {
   return value.replace(NOT_PRINTABLE, '?').slice(0, EVENTS_PROTOCOL.textChars);
 }
 
+export function eventZone(zone: string): string {
+  return ZONE_ID.test(zone) ? zone : 'unknown';
+}
+
 function readMark(value: unknown): AliveMark | null {
   if (!isRecord(value)) return null;
   const play: string | null = text(value['play']);
@@ -111,7 +115,7 @@ export function crashEvent(mark: AliveMark): PlayerEventBody {
   return {
     kind: 'crashed',
     at: Math.round(mark.beatAt),
-    zone: ZONE_ID.test(mark.zone) ? mark.zone : 'unknown',
+    zone: eventZone(mark.zone),
     fields: {
       play: printable(mark.play),
       build: printable(mark.build),
@@ -151,7 +155,7 @@ export function errorEvent(error: ScriptError, zone: string, at: number): Player
   return {
     kind: 'error',
     at: Math.round(at),
-    zone: ZONE_ID.test(zone) ? zone : 'unknown',
+    zone: eventZone(zone),
     fields: { message: printable(error.message), file: sourceFile(error.file), line: Math.max(CRASH_WATCH.unknown, Math.round(error.line)) },
   };
 }

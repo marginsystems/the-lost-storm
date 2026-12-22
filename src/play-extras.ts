@@ -108,6 +108,7 @@ function perfFor(parts: PlayExtrasParts): PerfReports {
     tier: (): QualityName => mobile.quality.tier.name,
     graphics: (): GraphicsSettings => parts.services.gameSettings.get().graphics,
     inPlay: parts.measured,
+    during: (since: number): string => parts.tracker.during(since),
     report: (events: readonly PlayerEventBody[]): void => parts.tracker.report(events),
   });
 }

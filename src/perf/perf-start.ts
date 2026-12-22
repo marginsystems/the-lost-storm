@@ -10,6 +10,9 @@ import type { CrashWatch } from './crash-start.ts';
 import { buildId, readDeviceFacts } from './device-facts.ts';
 import { createFrameSampler } from './frame-sampler.ts';
 import type { FrameSampler, PerfEvent } from './frame-sampler.ts';
+import { createFreezeWatch } from './freeze-watch.ts';
+import type { FreezeWatch, LongFrame } from './freeze-watch.ts';
+import { watchLongFrames } from './long-frames.ts';
 import { answered, due, emptyOutbox, queued, takeBatch } from './perf-outbox.ts';
 import type { PerfHeader, PerfOutbox, Taken } from './perf-outbox.ts';
 
@@ -22,6 +25,7 @@ export interface PerfDeps {
   tier(): QualityName;
   graphics(): GraphicsSettings;
   inPlay(): boolean;
+  during(since: number): string;
   report(events: readonly PlayerEventBody[]): void;
 }
 
@@ -43,10 +47,25 @@ function liveMonsters(world: World): number {
   return live;
 }
 
+function startFreezeWatch(deps: PerfDeps): FreezeWatch {
+  let watch: FreezeWatch | null = null;
+  const explains: boolean = watchLongFrames((frame: LongFrame): void => watch?.longFrame(frame));
+  watch = createFreezeWatch({
+    explains,
+    zone: (): string => deps.world.zone.id,
+    monsters: (): number => liveMonsters(deps.world),
+    during: (since: number): string => deps.during(since),
+    clock: (): number => Date.now(),
+    report: (event: PlayerEventBody): void => deps.report([event]),
+  });
+  return watch;
+}
+
 export function startPerfReports(deps: PerfDeps): PerfReports {
   const client: PerfClient | null = createBrowserPerfClient(deps.serverUrl);
   if (client === null) return SILENT;
   const crashes: CrashWatch = startCrashWatch({ serverUrl: deps.serverUrl, build: deps.build, renderer: deps.renderer, world: deps.world, tier: (): string => deps.tier(), report: (events: readonly PlayerEventBody[]): void => deps.report(events) });
+  const freezes: FreezeWatch = startFreezeWatch(deps);
   const info: WebGLInfo = deps.renderer.info;
   const canvas: HTMLCanvasElement = deps.renderer.domElement;
   let box: PerfOutbox = emptyOutbox(performance.now());
@@ -77,6 +96,7 @@ export function startPerfReports(deps: PerfDeps): PerfReports {
   document.addEventListener('visibilitychange', (): void => {
     if (!document.hidden) return;
     sampler.hidden();
+    freezes.hidden();
     finish('hidden');
   });
   window.addEventListener('pagehide', (): void => finish('page'));
@@ -84,7 +104,9 @@ export function startPerfReports(deps: PerfDeps): PerfReports {
   canvas.addEventListener('webglcontextrestored', (): void => sampler.note('restored'));
   return {
     frame(now: number): void {
-      sampler.frame(now, deps.inPlay() && document.visibilityState === 'visible', deps.world.zone.id, liveMonsters(deps.world));
+      const live: boolean = deps.inPlay() && document.visibilityState === 'visible';
+      sampler.frame(now, live, deps.world.zone.id, liveMonsters(deps.world));
+      freezes.frame(now, live);
       crashes.frame(now);
       if (box.queue.length > 0) pump(false);
     },
