@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-23",
+  "version": "1.6",
+  "stage": "beta",
+  "title": "Ask the Wayfarer",
+  "summary": "The Wayfarer in the Hideout now knows your gear. Ask him what to wear, what to spend and what to hunt next, and he answers from what you really own.",
+  "highlights": [
+    {
+      "title": "Ask the Wayfarer about your gear",
+      "text": "Click him in the Hideout and ask. He checks your gear and stash, names the exact pieces to put on and what you gain, and lights them up in your stash.",
+      "image": {
+        "src": "/changelog/beta-1-6/ask-the-wayfarer.webp",
+        "alt": "The Wayfarer tells a player in chat which items to put on, and those six items glow gold in the open stash."
+      }
+    },
+    {
+      "title": "Shots with weight",
+      "text": "Stones, bones, needles and embers replace the pale ovals monsters used to throw. Every shot leaves slowly, gathers speed and eases off before it ends.",
+      "image": null
+    },
+    {
+      "title": "Sealed vaults, rebuilt",
+      "text": "The vaults are real stonework now, each with its own lock and puzzle. Juno Pike, the locksmith, tells you where to begin.",
+      "image": null
+    },
+    {
+      "title": "Far fewer freezes",
+      "text": "Changing zones, putting on armour, sorting your stash, opening the skill list and calling your Echoes no longer stop the game.",
+      "image": null
+    }
+  ],
+  "sections": [
+    {
+      "heading": "The Wayfarer",
+      "lines": [
+        "Try: what should I upgrade? How do I stop dying? Should I wear this helm? Where do I spend my points?",
+        "Point at an item he names, or tap it, to see its card. You can see when he is still looking through your gear.",
+        "Ask in General and the first line is for everyone. The details come to you in a whisper.",
+        "He is played by an AI model, and the people who run the game can read what you say to him. The Privacy page has the details."
+      ]
+    },
+    {
+      "heading": "World and Echoes",
+      "lines": [
+        "New heroes reach level 2 with their first storm fight, and two more kinds of fight strike the Hall of Time before level 8.",
+        "Lava moves as a thick liquid and answers your footsteps, and moss, puddles and ash settle into the ground.",
+        "The Hall of Time and the Last Gate are lit so you can see the floor.",
+        "Echoes fight as a team, remember your fights between sessions and talk less often.",
+        "Men can earn the Wight form in Act II.",
+        "The Mage casts with her own motions and has fuller hair that swings as she turns."
+      ]
+    },
+    {
+      "heading": "Balance",
+      "lines": [
+        "Staff attacks, long spins and weak Spell Strike hits are rebalanced, and overlapping Storm Bolts are limited.",
+        "The Millwheel stays usable as your attack speed rises, and its spin no longer throws loose arcs of light."
+      ]
+    }
+  ],
+  "tech": [
+    "The game's own fight maths works out every swap the Wayfarer suggests. The model only puts it into words.",
+    "Ordinary enemies are drawn with a quarter of the triangles, and zones load 2 to 4 seconds faster."
+  ]
+}
