@@ -77,6 +77,7 @@ export interface RigChain {
   readonly wind: number;
   readonly radius: number;
   readonly maxAngleDegrees: number;
+  readonly stillWhenCovered?: boolean;
 }
 
 export interface RigCollider {

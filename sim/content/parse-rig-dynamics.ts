@@ -1,6 +1,6 @@
 import type { RigChain, RigCollider, RigDynamics } from './rig-types.ts';
 import type { Fields } from './read.ts';
-import { ContentError, each, fields, nonNegative, numeric, positive, text, textList } from './read.ts';
+import { ContentError, each, fields, flag, nonNegative, numeric, positive, text, textList } from './read.ts';
 
 export const NO_DYNAMICS: RigDynamics = { chains: [], colliders: [] };
 
@@ -20,6 +20,7 @@ function chain(value: unknown, where: string): RigChain {
     wind: nonNegative(source, 'wind', where),
     radius: nonNegative(source, 'radius', where),
     maxAngleDegrees,
+    ...(source['stillWhenCovered'] === undefined ? {} : { stillWhenCovered: flag(source, 'stillWhenCovered', where) }),
   };
 }
 

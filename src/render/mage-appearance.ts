@@ -45,6 +45,9 @@ interface LightCeiling {
 
 export const MAGE_LIGHT = {
   hair: { knee: 0.17, most: 0.5 },
+  hairFloor: 0.15,
+  hairFill: 4,
+  hairFillTo: 0.16,
   skin: { knee: 0.45, most: 0.95 },
   trim: { knee: 0.45, most: 0.95 },
   trimFrom: 0.16,
@@ -95,7 +98,24 @@ const HAIR_STRANDS: string = [
   '#endif',
 ].join('\n');
 
+export function hairFill(struck: number, around: number): number {
+  const gain: number = Math.min(MAGE_LIGHT.hairFill, Math.max(1, MAGE_LIGHT.hairFloor / Math.max(0.0001, around)));
+  const lit: number = Math.min(1, Math.max(0, struck / MAGE_LIGHT.hairFillTo));
+  return gain + (1 - gain) * lit * lit * (3 - 2 * lit);
+}
+
+export const HAIR_FILL: string = [
+  '{',
+  `  float tint = max( 0.0001, dot( diffuseColor.rgb, ${LUMA} ) );`,
+  `  float struck = dot( reflectedLight.directDiffuse, ${LUMA} ) / tint;`,
+  `  float around = max( 0.0001, dot( reflectedLight.indirectDiffuse, ${LUMA} ) / tint );`,
+  `  float gain = clamp( ${MAGE_LIGHT.hairFloor.toFixed(3)} / around, 1.0, ${MAGE_LIGHT.hairFill.toFixed(1)} );`,
+  `  reflectedLight.indirectDiffuse *= mix( gain, 1.0, smoothstep( 0.0, ${MAGE_LIGHT.hairFillTo.toFixed(3)}, struck ) );`,
+  '}',
+].join('\n');
+
 export const MAGE_HAIR_SHEEN: string = [
+  HAIR_FILL,
   ceilingShader(MAGE_LIGHT.hair),
   '{',
   '  vec3 hView = normalize( vViewPosition );',

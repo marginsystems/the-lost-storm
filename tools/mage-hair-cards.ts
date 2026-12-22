@@ -2,11 +2,14 @@ import type { Accessor, Document, Mesh, Primitive } from '@gltf-transform/core';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { longLockStrips, paintedCorners, type LockStrip } from './build-mage-hair-textures.ts';
+import { packWeights } from './mage-hair-shape.ts';
 
 type TypedArray = Float32Array | Uint32Array | Uint16Array | Int16Array | Uint8Array | Int8Array;
 
 const VERTICES_PER_CARD: number = 46;
 const TRIANGLES_PER_CARD: number = VERTICES_PER_CARD - 2;
+const CARD_WEAVE: readonly number[] = [-2, -1, 0, 0, -1, 1];
 
 interface Scalp {
   readonly positions: number[][];
@@ -39,13 +42,43 @@ function resizeHair(part: Primitive, vertices: number, indices: number): void {
   }
 }
 
+function cardCorners(first: number): number[] {
+  const corners: number[] = [];
+  for (let offset: number = 2; offset < VERTICES_PER_CARD; offset += 2) {
+    for (const step of CARD_WEAVE) corners.push(first + offset + step);
+  }
+  return corners;
+}
+
+export function countCards(indices: readonly number[], vertices: number, from: number): number {
+  let cards: number = 0;
+  while (cardCorners(vertices + cards * VERTICES_PER_CARD).every((corner: number, k: number): boolean =>
+    indices[from + cards * TRIANGLES_PER_CARD * 3 + k] === corner)) cards += 1;
+  return cards;
+}
+
+function cut(accessor: Accessor, from: number, count: number): void {
+  const kept: number = accessor.getCount() - count;
+  for (let index: number = from; index < kept; index += 1) accessor.setElement(index, accessor.getElement(index + count, []));
+  resize(accessor, kept);
+}
+
 export function removeMageCards(document: Document): void {
   for (const mesh of document.getRoot().listMeshes()) {
     for (const part of mesh.listPrimitives()) {
       const { scalpVertices, scalpIndices, ...extras } = part.getExtras();
       if (typeof scalpVertices !== 'number' || typeof scalpIndices !== 'number') continue;
-      resizeHair(part, scalpVertices, scalpIndices);
-      part.setExtras(extras);
+      const indices: Accessor = required(part.getIndices());
+      const corners: number[] = Array.from({ length: indices.getCount() }, (_: unknown, i: number): number => indices.getScalar(i));
+      const cards: number = countCards(corners, scalpVertices, scalpIndices);
+      if (cards === 0) throw new Error('Hair cards are marked but not found');
+      const vertices: number = cards * VERTICES_PER_CARD;
+      cut(indices, scalpIndices, cards * TRIANGLES_PER_CARD * 3);
+      for (let i: number = scalpIndices; i < indices.getCount(); i += 1) indices.setScalar(i, indices.getScalar(i) - vertices);
+      for (const group of [part, ...part.listTargets()]) {
+        for (const attribute of group.listAttributes()) cut(attribute, scalpVertices, vertices);
+      }
+      part.setExtras({ paintedCorners: scalpIndices, ...extras });
     }
   }
 }
@@ -53,6 +86,20 @@ export function removeMageCards(document: Document): void {
 function cardRows(value: unknown): value is number[][] {
   return Array.isArray(value) && value.length > 0 && value.length % VERTICES_PER_CARD === 0 && value.every((row: unknown): boolean =>
     Array.isArray(row) && row.length === 18 && row.every(Number.isFinite));
+}
+
+export function onStrip(strip: LockStrip, side: number, along: number): [number, number] {
+  const edge: readonly [number, number] | undefined = strip.edges[Math.round(along * (strip.edges.length - 1))];
+  if (edge === undefined) throw new Error('Hair card runs past its strip');
+  return [edge[0] + (edge[1] - edge[0]) * (side + 1) / 2, strip.top + (strip.bottom - strip.top) * along];
+}
+
+function painted(rows: readonly number[][], strips: readonly LockStrip[], first: number): number[][] {
+  return rows.map((row: number[], index: number): number[] => {
+    const strip: LockStrip | undefined = strips[(first + Math.floor(index / VERTICES_PER_CARD)) % strips.length];
+    if (strip === undefined) throw new Error('No long lock to paint a hair card with');
+    return [...row.slice(0, 3), ...onStrip(strip, row[3] ?? 0, row[4] ?? 0), ...row.slice(5)];
+  });
 }
 
 function append(part: Primitive, rows: number[][]): void {
@@ -90,19 +137,11 @@ function append(part: Primitive, rows: number[][]): void {
         }
       }
     }
-    const strongest: [number, number][] = [...influence].toSorted((a: [number, number], b: [number, number]): number => b[1] - a[1]).slice(0, 4);
-    const total: number = strongest.reduce((n: number, pair: [number, number]): number => n + pair[1], 0);
-    if (total <= 0) throw new Error('Unweighted card vertex');
-    while (strongest.length < 4) strongest.push([0, 0]);
-    joints.setElement(index, strongest.map(([joint]: [number, number]): number => joint));
-    let cumulative: number = 0;
-    weights.setElement(index, strongest.map(([, weight]: [number, number]): number => {
-      const previous: number = Math.round(cumulative);
-      cumulative += 255 * weight / total;
-      return (Math.round(cumulative) - previous) / 255;
-    }));
+    const packed: readonly (readonly [joint: number, weight: number])[] = packWeights(influence);
+    joints.setElement(index, packed.map(([joint]: readonly [number, number]): number => joint));
+    weights.setElement(index, packed.map(([, weight]: readonly [number, number]): number => weight));
     if (offset % 2 === 0 && offset % VERTICES_PER_CARD !== 0) {
-      for (const n of [-2, -1, 0, 0, -1, 1]) indices.setScalar(cursor++, index + n);
+      for (const step of CARD_WEAVE) indices.setScalar(cursor++, index + step);
     }
   }
 }
@@ -110,6 +149,8 @@ function append(part: Primitive, rows: number[][]): void {
 export function bakeMageCards(document: Document, folder: string): void {
   const source: Record<string, Scalp> = {};
   const parts = new Map<string, Primitive>();
+  const meshes: Mesh[] = document.getRoot().listMeshes().filter((mesh: Mesh): boolean => mesh.getName() === 'hair' || mesh.getName() === 'hair_crown');
+  const strips: readonly LockStrip[] = longLockStrips(meshes);
   for (const name of ['hair', 'hair_crown']) {
     const part: Primitive | undefined = document.getRoot().listMeshes().find((mesh: Mesh): boolean => mesh.getName() === name)?.listPrimitives()[0];
     if (part === undefined) throw new Error('Missing ' + name);
@@ -117,7 +158,7 @@ export function bakeMageCards(document: Document, folder: string): void {
     const indices: Accessor = required(part.getIndices());
     source[name] = {
       positions: Array.from({ length: positions.getCount() }, (_: unknown, i: number): number[] => positions.getElement(i, [])),
-      indices: Array.from({ length: indices.getCount() }, (_: unknown, i: number): number => indices.getScalar(i)),
+      indices: Array.from({ length: paintedCorners(part) }, (_: unknown, i: number): number => indices.getScalar(i)),
     };
     parts.set(name, part);
   }
@@ -127,11 +168,13 @@ export function bakeMageCards(document: Document, folder: string): void {
   const result: unknown = JSON.parse(readFileSync(path, 'utf8'));
   if (typeof result !== 'object' || result === null) throw new Error('Missing hair bake');
   let triangles: number = 0;
+  let cards: number = 0;
   for (const [name, part] of parts) {
     const rows: unknown = Reflect.get(result, name);
     if (!cardRows(rows)) throw new Error('Invalid card data for ' + name);
     triangles += rows.length / VERTICES_PER_CARD * TRIANGLES_PER_CARD;
-    append(part, rows);
+    append(part, painted(rows, strips, cards));
+    cards += rows.length / VERTICES_PER_CARD;
   }
   if (triangles > 2000) throw new Error('Hair card triangle budget exceeded');
 }

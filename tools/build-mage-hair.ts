@@ -1,5 +1,6 @@
 import { bakeMageCards, removeMageCards } from './mage-hair-cards.ts';
 import { joinMageHair } from './mage-hair-seam.ts';
+import { fillMageHair, freeFrontLocks } from './mage-hair-shape.ts';
 import type { Accessor, Buffer as GltfBuffer, Document, Material, Mesh, Node, Primitive, Skin, Texture } from '@gltf-transform/core';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions';
@@ -19,6 +20,7 @@ const CONFIG = {
   crownMesh: 'hair_crown',
   hairMaterial: 'hair',
   normalScale: 0.82,
+  endCutoff: 0.5,
   webpQuality: '88',
   normalWebpQuality: '92',
   quantized: /^(NORMAL|TANGENT|JOINTS_\d+|WEIGHTS_\d+|COLOR_\d+)$/,
@@ -97,14 +99,27 @@ function encodeWebp(png: Uint8Array, folder: string, stem: string, quality: stri
   const src: string = join(folder, `${stem}.png`);
   const dst: string = join(folder, `${stem}.webp`);
   writeFileSync(src, png);
-  execFileSync('cwebp', ['-quiet', '-q', quality, '-m', '6', src, '-o', dst]);
+  execFileSync('cwebp', ['-quiet', '-exact', '-q', quality, '-m', '6', src, '-o', dst]);
   return new Uint8Array(readFileSync(dst));
+}
+
+function hairMaterial(document: Document): Material {
+  const found: Material | undefined = document.getRoot().listMaterials().find((entry: Material): boolean => entry.getName() === CONFIG.hairMaterial);
+  if (found === undefined) throw new Error(`Missing material "${CONFIG.hairMaterial}" in dawn-mage.glb`);
+  return found;
+}
+
+function paintColor(document: Document, material: Material, colorPng: Uint8Array, folder: string): void {
+  const texture: Texture = material.getBaseColorTexture() ?? document.createTexture('hair_color');
+  texture.setName('hair_color').setMimeType('image/webp').setURI('hair_color.webp').setImage(encodeWebp(colorPng, folder, 'hair_color', CONFIG.webpQuality));
+  material.setBaseColorTexture(texture).setAlphaMode('MASK').setAlphaCutoff(CONFIG.endCutoff);
 }
 
 async function main(): Promise<void> {
   const args: string[] = process.argv.slice(2);
-  const cardsOnly: boolean = args.includes('--cards-only');
-  if (cardsOnly && args.length !== 1) throw new Error('--cards-only does not accept a source path');
+  const endsOnly: boolean = args.includes('--ends-only');
+  const cardsOnly: boolean = endsOnly || args.includes('--cards-only');
+  if (cardsOnly && args.length !== 1) throw new Error('--cards-only and --ends-only each run alone, on the shipped model');
   const sourcePath: string = cardsOnly ? CONFIG.model : args[0] ?? CONFIG.model;
   await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
   const io: NodeIO = new NodeIO()
@@ -122,8 +137,7 @@ async function main(): Promise<void> {
     removeMageCards(baseDoc);
     const beforeSize: number = statSync(CONFIG.model).size;
     if (!cardsOnly) {
-      const hairMat: Material | undefined = baseDoc.getRoot().listMaterials().find((m: Material): boolean => m.getName() === CONFIG.hairMaterial);
-      if (hairMat === undefined) throw new Error(`Missing material "${CONFIG.hairMaterial}" in dawn-mage.glb`);
+      const hairMat: Material = hairMaterial(baseDoc);
 
       const existingHairNode: Node | undefined = baseDoc.getRoot().listNodes().find((n: Node): boolean => n.getName() === CONFIG.hairMesh);
       const existingCrownNode: Node | undefined = baseDoc.getRoot().listNodes().find((n: Node): boolean => n.getName() === CONFIG.crownMesh);
@@ -181,13 +195,9 @@ async function main(): Promise<void> {
       }
 
       const { colorPng, normalPng } = buildMageHairTextures(textureMeshes);
-      const colorWebp: Uint8Array = encodeWebp(colorPng, workDir, 'hair_color', CONFIG.webpQuality);
       const normalWebp: Uint8Array = encodeWebp(normalPng, workDir, 'hair_normal', CONFIG.normalWebpQuality);
 
-      const oldBaseTex: Texture | null = hairMat.getBaseColorTexture();
-      const colorTex: Texture = oldBaseTex ?? baseDoc.createTexture('hair_color');
-      colorTex.setName('hair_color').setMimeType('image/webp').setURI('hair_color.webp').setImage(colorWebp);
-      hairMat.setBaseColorTexture(colorTex);
+      paintColor(baseDoc, hairMat, colorPng, workDir);
 
       const oldNormTex: Texture | null = hairMat.getNormalTexture();
       const normalTex: Texture = oldNormTex ?? baseDoc.createTexture('hair_normal');
@@ -204,6 +214,12 @@ async function main(): Promise<void> {
         reorder({ encoder: MeshoptEncoder, target: 'size' }),
         quantize({ pattern: CONFIG.quantized }),
       );
+    }
+    fillMageHair(baseDoc);
+    freeFrontLocks(baseDoc);
+    if (endsOnly) {
+      const shown: Mesh[] = baseDoc.getRoot().listMeshes().filter((mesh: Mesh): boolean => mesh.getName() === CONFIG.hairMesh || mesh.getName() === CONFIG.crownMesh);
+      paintColor(baseDoc, hairMaterial(baseDoc), buildMageHairTextures(shown).colorPng, workDir);
     }
     bakeMageCards(baseDoc, workDir);
     baseDoc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });

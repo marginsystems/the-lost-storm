@@ -472,7 +472,7 @@ function carryOver(old: readonly ChainState[], next: ChainState[]): ChainState[]
   return next;
 }
 
-export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?: () => SkinnedMesh | null): BoneDynamics | null {
+export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?: () => SkinnedMesh | null, covered?: () => boolean): BoneDynamics | null {
   if (dynamics.chains.length === 0) return null;
   let chains: ChainState[] | null = null;
   let stale: boolean = false;
@@ -526,7 +526,12 @@ export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?
       }
       const frame: number = Math.min(Math.max(0, dt), BONE_DYNAMICS.longestFrame);
       clock += frame;
+      const underHelmet: boolean = covered?.() ?? false;
       for (const chain of chains) {
+        if (underHelmet && chain.def.stillWhenCovered === true) {
+          chain.seeded = false;
+          continue;
+        }
         readPose(chain);
         measureReach(chain, capsules, scale);
         if (!chain.seeded || chain.root.distanceTo(chain.lastRoot) > BONE_DYNAMICS.jump) seed(chain, capsules);

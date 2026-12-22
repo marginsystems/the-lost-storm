@@ -381,7 +381,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const head: Bone | undefined = anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === def.bodyParts['head']?.[0]);
   const secondary: HeroSecondaryMotion | null = look.secondaryMotion === true && look.ghost === null ? createHeroSecondaryMotion(def.frame, mage === null ? head : anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === 'DEF-spine')) : null;
   const cloth: MageCloth | null = mage !== null && look.secondaryMotion === true ? createMageCloth(model, shadows === 'together') : null;
-  const dynamics: BoneDynamics | null = look.ghost === null ? createBoneDynamics(model, def.dynamics, () => cloth?.shadow ?? null) : null;
+  let hairCovered: boolean = false;
+  const dynamics: BoneDynamics | null = look.ghost === null ? createBoneDynamics(model, def.dynamics, () => cloth?.shadow ?? null, (): boolean => hairCovered) : null;
   const refreshDynamics = (): void => {
     cloth?.reset();
     dynamics?.refresh();
@@ -412,7 +413,6 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     if (shownParts.length === 0 || masks === undefined) return null;
     return fullShape(body.mesh.geometry).groups.filter((_group: CasterRange, at: number): boolean => !maskHidden(masks[at] ?? 0, rig.bodyParts, shownParts));
   };
-  let hairCovered: boolean = false;
   const castTogether = (): void => {
     if (shadows === 'pieces' || anchor === undefined) return;
     const cast: BodyMesh[] = bodies.filter((body: BodyMesh): boolean => body.mesh !== cloth?.mesh && castsTogether(body.mesh.geometry) && shownWithin(body.mesh, model));

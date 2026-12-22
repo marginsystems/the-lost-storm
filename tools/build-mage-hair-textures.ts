@@ -1,4 +1,4 @@
-import type { Accessor, Mesh } from '@gltf-transform/core';
+import type { Accessor, Mesh, Primitive } from '@gltf-transform/core';
 import { deflateSync } from 'node:zlib';
 
 const COLOR_SIZE: number = 2048;
@@ -19,6 +19,30 @@ interface BuiltTextures {
   readonly colorPng: Uint8Array;
   readonly normalPng: Uint8Array;
 }
+
+export interface LockStrip {
+  readonly top: number;
+  readonly bottom: number;
+  readonly edges: readonly (readonly [left: number, right: number])[];
+}
+
+export const HAIR_ENDS = {
+  clumps: 2.1,
+  strands: 8.5,
+  shortest: 0.74,
+  clumpReach: 0.17,
+  strandReach: 0.13,
+  middleReach: 0.06,
+  longest: 0.975,
+  softAbove: 0.05,
+  softBelow: 0.015,
+  frayFrom: 0.38,
+  frayTo: 0.9,
+  frayDepth: 0.5,
+  frayPitch: 11,
+  frayAbove: 0.1,
+  frayBelow: 0.04,
+} as const;
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -53,6 +77,17 @@ function valueNoise2(x: number, y: number): number {
   return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
 }
 
+export function strandEnd(across: number, along: number, seed: number, frayed: boolean): number {
+  const ends = HAIR_ENDS;
+  const clump: number = valueNoise2((across + 1) * ends.clumps + seed, seed * 0.7);
+  const strand: number = valueNoise2((across + 1) * ends.strands + seed * 1.9, seed * 1.3);
+  const reach: number = Math.min(ends.longest, ends.shortest + clump * ends.clumpReach + strand * ends.strandReach + (1 - across * across) * ends.middleReach);
+  const length: number = 1 - smoothstep(reach - ends.softAbove, reach + ends.softBelow, along);
+  const bite: number = valueNoise2(along * ends.frayPitch + seed * 2.3, across < 0 ? seed : seed + 31) * ends.frayDepth * smoothstep(ends.frayFrom, ends.frayTo, along);
+  if (bite === 0 || !frayed) return length;
+  return length * smoothstep(bite - ends.frayAbove, bite + ends.frayBelow, 1 - Math.abs(across));
+}
+
 function periodicStrandNoise(angle: number, r: number, cycles: number, seed: number): number {
   const a: number = ((angle % TWO_PI) + TWO_PI) % TWO_PI;
   const pos: number = (a / TWO_PI) * cycles;
@@ -70,6 +105,11 @@ function periodicStrandNoise(angle: number, r: number, cycles: number, seed: num
   return lerp(lerp(n00, n10, u), lerp(n01, n11, u), vr);
 }
 
+export function paintedCorners(part: Primitive): number {
+  const marked: unknown = part.getExtras()['paintedCorners'];
+  return typeof marked === 'number' ? marked : part.getIndices()?.getCount() ?? 0;
+}
+
 function rasterizeMask(meshes: readonly Mesh[], size: number): Uint8Array {
   const mask: Uint8Array = new Uint8Array(size * size);
   const uv0: number[] = [0, 0];
@@ -80,7 +120,7 @@ function rasterizeMask(meshes: readonly Mesh[], size: number): Uint8Array {
       const uv: Accessor | null = prim.getAttribute('TEXCOORD_0');
       const idx: Accessor | null = prim.getIndices();
       if (uv === null || idx === null) continue;
-      for (let i: number = 0; i + 2 < idx.getCount(); i += 3) {
+      for (let i: number = 0; i + 2 < paintedCorners(prim); i += 3) {
         uv.getElement(idx.getScalar(i), uv0);
         uv.getElement(idx.getScalar(i + 1), uv1);
         uv.getElement(idx.getScalar(i + 2), uv2);
@@ -284,6 +324,15 @@ function sampleField(u: number, v: number, island: Island, px: number, py: numbe
   return [shade, height];
 }
 
+function lockEnd(v: number, island: Island, px: number, py: number, size: number, rowMinX: Int16Array, rowMaxX: Int16Array): number {
+  if (island.kind !== 'long' && island.kind !== 'side' && island.kind !== 'bang') return 1;
+  const slot: number = island.id * size + py;
+  const left: number = rowMinX[slot] ?? px;
+  const right: number = rowMaxX[slot] ?? px;
+  const across: number = ((px - left) / Math.max(4, right - left)) * 2 - 1;
+  return strandEnd(across, clamp((v - island.v0) / Math.max(0.01, island.v1 - island.v0), 0, 1), island.id * 17.31, island.kind === 'long');
+}
+
 function dilateRgba(buf: Uint8Array, mask: Uint8Array, size: number, passes: number): void {
   let active: Uint8Array = Uint8Array.from(mask);
   const nextActive: Uint8Array = new Uint8Array(size * size);
@@ -299,6 +348,7 @@ function dilateRgba(buf: Uint8Array, mask: Uint8Array, size: number, passes: num
         let r: number = 0;
         let g: number = 0;
         let b: number = 0;
+        let a: number = 0;
         let cnt: number = 0;
         for (let dy: number = -1; dy <= 1; dy += 1) {
           const ny: number = y + dy;
@@ -313,6 +363,7 @@ function dilateRgba(buf: Uint8Array, mask: Uint8Array, size: number, passes: num
             r += copy[off] ?? 0;
             g += copy[off + 1] ?? 0;
             b += copy[off + 2] ?? 0;
+            a += copy[off + 3] ?? 0;
             cnt += 1;
           }
         }
@@ -321,7 +372,7 @@ function dilateRgba(buf: Uint8Array, mask: Uint8Array, size: number, passes: num
           buf[off] = Math.round(r / cnt);
           buf[off + 1] = Math.round(g / cnt);
           buf[off + 2] = Math.round(b / cnt);
-          buf[off + 3] = 255;
+          buf[off + 3] = Math.round(a / cnt);
           nextActive[i] = 1;
           filled += 1;
         }
@@ -427,6 +478,22 @@ function encodePngRgba(rgba: Uint8Array, width: number, height: number): Uint8Ar
   return out;
 }
 
+export function longLockStrips(meshes: readonly Mesh[]): readonly LockStrip[] {
+  const { islands, rowMinX, rowMaxX } = detectIslands(rasterizeMask(meshes, COLOR_SIZE), COLOR_SIZE);
+  return islands.filter((island: Island): boolean => island.kind === 'long').map((island: Island): LockStrip => {
+    const first: number = Math.round(island.v0 * COLOR_SIZE);
+    const count: number = Math.round(island.v1 * COLOR_SIZE) - first + 1;
+    return {
+      top: island.v0,
+      bottom: island.v1,
+      edges: Array.from({ length: count }, (_: unknown, row: number): readonly [number, number] => {
+        const slot: number = island.id * COLOR_SIZE + first + row;
+        return [((rowMinX[slot] ?? 0) + 1.5) / COLOR_SIZE, ((rowMaxX[slot] ?? 0) - 0.5) / COLOR_SIZE];
+      }),
+    };
+  });
+}
+
 export function buildMageHairTextures(meshes: readonly Mesh[]): BuiltTextures {
   const mask: Uint8Array = rasterizeMask(meshes, COLOR_SIZE);
   const { islandMap, islands, rowMinX, rowMaxX } = detectIslands(mask, COLOR_SIZE);
@@ -453,6 +520,7 @@ export function buildMageHairTextures(meshes: readonly Mesh[]): BuiltTextures {
       colorBuf[off] = r;
       colorBuf[off + 1] = g;
       colorBuf[off + 2] = b;
+      colorBuf[off + 3] = Math.round(lockEnd(v, island, x, y, COLOR_SIZE, rowMinX, rowMaxX) * 255);
       heightField[idx] = height;
     }
   }
