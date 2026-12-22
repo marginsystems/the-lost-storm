@@ -184,13 +184,22 @@ const INLAY: string = `
   totalEmissiveRadiance += royal*(uEdging*metal*${CRAFT.rimGlow} + uStone*(face*(${CRAFT.gemGlow}+facet)+studs*${CRAFT.studGlow}+piping*${CRAFT.pipingGlow}));
 }`;
 
+export type ArmourPanel = 'plainPanel' | '1.0' | '0.0';
+
+export function armourPanel(material: string, region: string, geometry: BufferGeometry): ArmourPanel | null {
+  if (BARE.has(material)) return null;
+  if (region === 'neck' || BINDINGS.has(material)) return '1.0';
+  return geometry.hasAttribute('plainPanel') ? 'plainPanel' : '0.0';
+}
+
 export function hasTailoredHem(def: WearableDef): boolean {
   return def.region === 'chest' && def.model === 'models/wear/mage/wardrobe.glb';
 }
 
 export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeometry, worn: LoadedWearable): void {
   const finish: ArmourFinish | undefined = worn.finish;
-  if (finish === undefined || BARE.has(material.name)) return;
+  const panelInput: ArmourPanel | null = armourPanel(material.name, worn.def.region, geometry);
+  if (finish === undefined || panelInput === null) return;
   if (geometry.boundingBox === null) geometry.computeBoundingBox();
   const bounds = geometry.boundingBox;
   if (bounds === null || bounds.isEmpty()) return;
@@ -210,9 +219,6 @@ export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeo
   const hard: boolean = finish.material === 'plate' || finish.material === 'mail';
   const craft: Vector4 = new Vector4(enamel === undefined ? 0 : 1, hands ? bounds.max.x : 0, leg ? CRAFT.legSlope : CRAFT.slope, hard ? CRAFT.armourMetal : 0);
   const previous: MeshStandardMaterial['onBeforeCompile'] = material.onBeforeCompile.bind(material);
-  const marked: boolean = geometry.hasAttribute('plainPanel');
-  const plain: boolean = region === 'neck' || BINDINGS.has(material.name);
-  const panelInput: string = marked && !plain ? 'plainPanel' : plain ? '1.0' : '0.0';
   const key: string = material.customProgramCacheKey();
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previous(shader, renderer);
@@ -222,7 +228,7 @@ export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeo
     shader.uniforms['uCraft'] = { value: craft };
     shader.uniforms['uEdging'] = { value: new Color(enamel?.metal ?? EDGING[finish.material]) };
     shader.uniforms['uStone'] = { value: new Color(enamel?.stone ?? '#000000') };
-    const attribute: string = marked && !plain ? 'attribute float plainPanel;' : '';
+    const attribute: string = panelInput === 'plainPanel' ? 'attribute float plainPanel;' : '';
     shader.vertexShader = shader.vertexShader.replace('void main() {', `${attribute}
 varying float vPlainPanel;
 varying vec3 vArmour;

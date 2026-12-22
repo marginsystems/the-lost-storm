@@ -1,9 +1,11 @@
 import type { Camera, Material, Object3D, Scene, Texture } from 'three';
-import { Mesh } from 'three';
+import { Mesh, MeshStandardMaterial } from 'three';
 import type { ItemSlot } from '../../sim/content/types.ts';
 import type { WearableDef } from '../../sim/content/wear-types.ts';
 import { wearKey, type Look } from '../../sim/wear.ts';
 import type { Equipment } from '../../sim/world/types.ts';
+import { armourPanel } from './armour-finish.ts';
+import { keptMaps } from './character-loader.ts';
 import { warmRoots, type MomentCompiler } from './moment-warm.ts';
 import type { FramePacer } from './paced-work.ts';
 import { looksOf, programLook } from './program-look.ts';
@@ -111,6 +113,11 @@ export interface GearModels {
   readonly attachments: ReadonlyMap<string, { readonly template: Object3D }>;
 }
 
+function dressedAs({ material, geometry }: Mesh, { def, finish }: WornModel): string {
+  const materials: readonly Material[] = Array.isArray(material) ? material : [material];
+  return materials.map((entry: Material): string => `${finish === undefined ? null : armourPanel(entry.name, def.region, geometry)} ${entry instanceof MeshStandardMaterial ? keptMaps(entry) : null}`).join(' ');
+}
+
 export function gearLooks(library: GearModels, frame: string, look: Pick<Look, 'wearables' | 'held'>): string[] {
   const looks: Set<string> = new Set<string>();
   for (const id of look.wearables) {
@@ -120,7 +127,7 @@ export function gearLooks(library: GearModels, frame: string, look: Pick<Look, '
       continue;
     }
     const cut: string = [model.def.region, model.def.accent !== undefined, model.def.pieceTints !== undefined, model.finish !== undefined].join(' ');
-    for (const mesh of model.drawn) looks.add(`worn ${cut} ${programLook(mesh)}`);
+    for (const mesh of model.drawn) looks.add(`worn ${cut} ${dressedAs(mesh, model)} ${programLook(mesh)}`);
   }
   for (const id of look.held) {
     const template: Object3D | undefined = library.attachments.get(id)?.template;

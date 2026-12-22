@@ -149,13 +149,21 @@ function recolourEmissiveMap(material: MeshStandardMaterial, glow: string): void
   material.emissiveIntensity = CHARACTER.glowBoost;
 }
 
+export type KeptMaps = 'all' | 'roughness' | 'none';
+
+export function keptMaps(material: MeshStandardMaterial): KeptMaps {
+  if (material.metalness >= CHARACTER.metalFrom) return 'all';
+  return material.userData['heroSurface'] === true ? 'roughness' : 'none';
+}
+
 function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, accent?: WearAccent, appearance?: AppearanceMaterials): MeshStandardMaterial {
   const material: MeshStandardMaterial = entry.clone();
   material.color.multiply(new Color(entry.name === CHARACTER.skinMaterial ? skinTint : look.tint));
   material.alphaToCoverage = look.feather && material.alphaTest > 0;
-  if (material.metalness < CHARACTER.metalFrom) {
+  const maps: KeptMaps = keptMaps(entry);
+  if (maps !== 'all') {
     material.roughness = Math.max(material.roughness, CHARACTER.matteRoughness);
-    if (entry.userData['heroSurface'] === true) {
+    if (maps === 'roughness') {
       for (const texture of [material.map, material.normalMap, material.roughnessMap]) {
         if (texture !== null) texture.anisotropy = CHARACTER.heroAnisotropy;
       }
