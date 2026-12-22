@@ -18,6 +18,7 @@ export { poseOf } from './actor-pose.ts';
 import type { Chance } from './actor-clips.ts';
 import { actionClip, bodyClip, gaitClip, idleClip } from './actor-clips.ts';
 import { strideTurn, type StrideTurn } from './stride-turn.ts';
+import { createTurnStep, TURN_STEP, type TurnStep } from './turn-step.ts';
 import { angleBetween } from '../../sim/world/movement.ts';
 import { bodyJoints, type BodyJoints } from './body-joints.ts';
 import { createSpinLean, type SpinLean } from './spin-lean.ts';
@@ -130,7 +131,7 @@ function gaitTransition(rig: RigInstance, previous: AnimationAction, played: Ani
 }
 
 interface StridePlayer {
-  play(actor: ActorPose, weighted: boolean, recovering: boolean, stand: AnimationClip | null, pace: number): void;
+  play(actor: ActorPose, weighted: boolean, recovering: boolean, stand: AnimationClip | null, pace: number, turning: number): void;
   jog(): number;
 }
 
@@ -139,12 +140,13 @@ function stridePlayer(rig: RigInstance, clips: ClipPlayer, scale: number, ground
   let gaitIndex: number = -1;
   let jogging: AnimationAction | undefined;
   let playedGait: AnimationClip | null = null;
-  const play = (actor: ActorPose, weighted: boolean, recovering: boolean, stand: AnimationClip | null, pace: number): void => {
+  const play = (actor: ActorPose, weighted: boolean, recovering: boolean, stand: AnimationClip | null, pace: number, turning: number): void => {
+    const gaitSpeed: number = Math.max(actor.gait, turning * TURN_STEP.gait);
     const held: GaitClip | undefined = rig.clips.gaits[gaitIndex];
     const finishing: boolean = weighted && grounded && actor.stoppingIn !== undefined && actor.stoppingIn < ACTOR.plantFade * 2;
     const choice: GaitChoice | null = finishing && held !== undefined && held.clip.name === 'Jog_Fwd_Loop' && actor.gait > 0
       ? { index: gaitIndex, rate: actor.gait / (held.groundSpeed * scale) }
-      : chooseGait(rig.clips.gaits, scale, actor.gait, gaitIndex);
+      : chooseGait(rig.clips.gaits, scale, gaitSpeed, gaitIndex);
     const gait: GaitClip | undefined = choice === null ? undefined : rig.clips.gaits[choice.index];
     const fade: number = recovering ? ACTOR.recoverFade : gaitTransition(rig, clips.current(), playedGait, choice, weighted);
     if (choice === null || gait === undefined) {
@@ -158,10 +160,10 @@ function stridePlayer(rig: RigInstance, clips: ClipPlayer, scale: number, ground
     gaitIndex = choice.index;
     playedGait = next;
     const short: number = rig.clips.gaits.length === 1 ? ACTOR.shortStride : next.name === 'Jog_Fwd_Loop' ? ACTOR.jogStride : ACTOR.walkStride;
-    const target: number = weighted && grounded ? Math.min(1, actor.gait / short) : 1;
+    const target: number = weighted && grounded ? Math.min(1, gaitSpeed / short) : 1;
     if (actor.plant === undefined) lastWeight = target;
     const amount: number = Math.max(target, lastWeight * (actor.plant ?? 0));
-    const rate: number = choice.rate / amount;
+    const rate: number = (choice.rate / amount) * (1 + turning * (TURN_STEP.quicken - 1));
     clips.play(next, fade, rate / (weighted && grounded ? pace : 1), false, false, keepPhase);
     if (grounded && next.name === 'Jog_Fwd_Loop') jogging = clips.current();
     if (grounded) clips.stride(stand ?? idleClip(rig), amount);
@@ -200,6 +202,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   let turned: number = 0;
   let spinning: boolean = false;
   const lean: SpinLean = createSpinLean();
+  const turnStep: TurnStep = createTurnStep();
   const compatible: boolean = sharedGaits(rig.def);
   const stride: StridePlayer = stridePlayer(rig, clips, scale, heroTiming || compatible);
   let lastKind: ClipKind = 'idle';
@@ -323,11 +326,12 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         const knocked: KnockPose = knockPose(knockSpan, actor.knockTime);
         rig.root.position.y += knocked.lift;
         lean.step(dt, spinning);
-        turnX = -knocked.lean + lean.pitch(turnY);
-        turnZ = lean.roll(turnY);
+        turnStep.step(dt, angleBetween(beforeYaw, yaw), walking && heroTiming && oneShot <= 0 && flinchLeft <= 0);
+        turnX = -knocked.lean + lean.pitch(turnY) + turnStep.pitch;
+        turnZ = lean.roll(turnY) + turnStep.roll;
         lastKind = kind;
         if (oneShot <= 0 && flinchLeft <= 0) {
-          stride.play(actor, weighted, recovering, stand, pace.value);
+          stride.play(actor, weighted, recovering, stand, pace.value, turnStep.share);
           acting = null;
           recovering = false;
         }

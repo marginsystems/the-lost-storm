@@ -49,6 +49,7 @@ export function strideSample(): StrideSample {
     seeded = active;
     const dx: number = pose.pos.x - x;
     const dz: number = pose.pos.z - z;
+    if (tracking && dt <= 0 && travelX === 0 && travelZ === 0) return { ...pose, pos: { x, z } };
     if (!tracking || dt <= 0 || Math.hypot(dx, dz) > SAMPLE.cut) {
       support = 0;
       x = pose.pos.x;

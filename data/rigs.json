@@ -641,10 +641,10 @@
       }
     ],
     "clips": {
-      "idle": "combat_idle_01",
+      "idle": "mage_stand",
       "run": "combat_run_01",
       "unarmed": {
-        "idle": "idle",
+        "idle": "mage_stand_bare",
         "actions": {}
       },
       "hit": [
@@ -680,55 +680,55 @@
           "impactFraction": 0.3
         },
         "cast": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_raise",
           "impactFraction": 0.3
         },
         "cast_storm_bolt": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_bolt",
           "impactFraction": 0.3
         },
         "cast_storm_bolt_echo": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_bolt",
           "impactFraction": 0.3
         },
         "cast_storm_bolt_lance": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_beam",
           "impactFraction": 0.3
         },
         "cast_forkline": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_jab",
           "impactFraction": 0.3
         },
         "cast_static_brand": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_bolt",
           "impactFraction": 0.3
         },
         "cast_static_brand_burst": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_jab",
           "impactFraction": 0.3
         },
         "cast_downdraught": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_hurl",
           "impactFraction": 0.3
         },
         "cast_downdraught_updraught": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_raise",
           "impactFraction": 0.3
         },
         "cast_squall": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_rake",
           "impactFraction": 0.3
         },
         "cast_held_breath": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_raise",
           "impactFraction": 0.3
         },
         "cast_living_wire": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_beam",
           "impactFraction": 0.3
         },
         "cast_ghost_wave": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_rake",
           "impactFraction": 0.3
         },
         "slam_thunderclap": {
@@ -776,7 +776,7 @@
           "impactFraction": 0.44
         },
         "cast_fire_burst": {
-          "clip": "combat_attack_02",
+          "clip": "mage_cast_hurl",
           "impactFraction": 0.3
         },
         "slam_fire_slam": {
@@ -798,13 +798,19 @@
       },
       "stances": {
         "crossbow": {
-          "idle": "mage_crossbow_rest",
+          "idle": "mage_crossbow_stand",
           "run": "mage_crossbow_carry_run",
           "actionClipOverrides": {
             "combat_attack_01": "mage_crossbow_cast",
             "combat_attack_02": "mage_crossbow_cast",
             "combat_attack_03": "mage_crossbow_cast",
-            "combat_attack_04": "mage_crossbow_cast"
+            "combat_attack_04": "mage_crossbow_cast",
+            "mage_cast_bolt": "mage_crossbow_cast",
+            "mage_cast_jab": "mage_crossbow_cast",
+            "mage_cast_beam": "mage_crossbow_cast",
+            "mage_cast_hurl": "mage_crossbow_cast",
+            "mage_cast_rake": "mage_crossbow_cast",
+            "mage_cast_raise": "mage_crossbow_cast"
           },
           "actions": {
             "shoot": {
@@ -830,7 +836,7 @@
           }
         },
         "heavy": {
-          "idle": "combat_idle_01",
+          "idle": "mage_stand",
           "actions": {
             "attack_b": {
               "clip": "combat_attack_02",
