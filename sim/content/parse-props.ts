@@ -41,6 +41,7 @@ export function prop(value: unknown, where: string): PropDef {
     shadow: source['shadow'] === undefined ? true : flag(source, 'shadow', where),
     occluder: source['occluder'] === undefined ? false : flag(source, 'occluder', where),
     ...(source['float'] === undefined ? {} : { float: flag(source, 'float', where) }),
+    ...(source['groundPatch'] === undefined ? {} : { groundPatch: flag(source, 'groundPatch', where) }),
     footprints: [],
     height: 0,
     light: propLight(source['light'], `${where}.light`),
@@ -54,6 +55,9 @@ export function prop(value: unknown, where: string): PropDef {
   };
   if (def.float === true && (def.solid !== false || def.blockRadius > 0 || def.shadow || def.rises !== null || def.light !== null || def.service !== null || def.cache !== null || def.lid !== null || def.seat !== null)) {
     throw new ContentError(`${where}.float`, 'a floating prop must be non-solid scenery without a shadow, rise, light, service, cache, lid or seat');
+  }
+  if (def.groundPatch === true && (def.solid !== false || def.blockRadius > 0 || def.shadow || def.occluder || def.float === true || def.tint !== null || def.rises !== null || def.light !== null || def.service !== null || def.cache !== null || def.lid !== null || def.seat !== null)) {
+    throw new ContentError(`${where}.groundPatch`, 'a ground patch lies flat on the floor, so it must be non-solid scenery without a shadow, occluder, float, tint, rise, light, service, cache, lid or seat');
   }
   return def;
 }

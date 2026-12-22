@@ -36,6 +36,7 @@ import type { Ground } from './ground.ts';
 import type { PropDressing } from './surfaces.ts';
 import { dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfaces, surfaceMaterial } from './surfaces.ts';
 import type { PropLook } from './prop-surface.ts';
+import { withPatchShares } from './ground-patch.ts';
 import { lookOf, withPropLook } from './prop-surface.ts';
 import { tintProp } from './prop-tint.ts';
 import { preloadNearby } from './near-preload.ts';
@@ -372,7 +373,9 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       const lookKey: string = `${propId}:${object.uuid}`;
       let look: Material | undefined = looks.get(lookKey);
       if (look === undefined) {
-        const surface: Material = dressedProp(content, dress, material, scattered.has(propId) ? loose : dressing);
+        const patch: boolean = def?.groundPatch === true;
+        const base: PropDressing = patch || scattered.has(propId) ? loose : dressing;
+        const surface: Material = dressedProp(content, dress, material, patch ? { ...base, patch } : base);
         if (batch.horizon?.foreground === true && surface instanceof MeshStandardMaterial) {
           const own: MeshStandardMaterial = carryLook(surface, surface.clone());
           tintedMaterials.push(own);
@@ -382,6 +385,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         }
       }
       looks.set(lookKey, look);
+      if (def?.groundPatch === true) withPatchShares(geometry);
       const awning: AwningPlacement | undefined = batch.awning;
       const flutter: AwningFlutter | null = awning !== undefined && material.name === awning.def.material ? createAwningFlutter(geometry, awning.def) : null;
       if (flutter !== null && awning !== undefined) awnings.push({ flutter, windX: Math.sin(awning.yaw), windZ: Math.cos(awning.yaw) });

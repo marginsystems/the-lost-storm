@@ -103,6 +103,7 @@ export interface PropDef {
   readonly shadow: boolean;
   readonly occluder: boolean;
   readonly float?: boolean;
+  readonly groundPatch?: boolean;
   readonly footprints: readonly (readonly ReadonlyVec2[])[];
   readonly height: number;
   readonly light: PropLight | null;

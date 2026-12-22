@@ -20,6 +20,7 @@ import { postBufferTarget, scenePass, singleSampleAntialias } from './scene-pass
 import { RIM_LIGHT } from './character-loader.ts';
 import { aimCutaway } from './prop-cutaway.ts';
 import { aimFade } from './prop-fade.ts';
+import { setPatchSamples } from './ground-patch.ts';
 import type { GradeUniforms } from './grade.ts';
 import { applyGrade, createGradeUniforms, gradedOutputPass } from './grade.ts';
 import type { Haze } from './haze.ts';
@@ -244,6 +245,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
 
   const buildComposer = (): EffectComposer => {
     const samples: number = msaaSamples();
+    setPatchSamples(samples);
     const made: EffectComposer = new EffectComposer(renderer, postBufferTarget(false));
     const drawn: ScenePass = scenePass(scene, camera, samples, builtBloom);
     sceneTarget = drawn.target;

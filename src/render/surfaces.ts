@@ -10,6 +10,7 @@ import type { SharedImage, SharedImages } from './shared-images.ts';
 import { createSharedImages } from './shared-images.ts';
 import { TEXTURE_SET } from './texture-set.ts';
 import { PROP_SURFACE, withPropLook } from './prop-surface.ts';
+import { groundPatchMaterial } from './ground-patch.ts';
 import { glowingGround } from './surface-glow.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
@@ -150,6 +151,7 @@ export interface PropDressing {
   readonly wet: number;
   readonly ground: number;
   readonly lift?: boolean;
+  readonly patch?: boolean;
 }
 
 export function propDressing(zone: ZoneDef): PropDressing {
@@ -162,13 +164,14 @@ export function looseDressing(zone: ZoneDef): PropDressing {
 
 export function propSurfaceMaterial(def: SurfaceDef, dressing: PropDressing): MeshStandardMaterial {
   const lift: boolean = dressing.lift === true;
-  const key: string = `${def.id}:prop:${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}`;
+  const key: string = `${def.id}:prop:${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}${dressing.patch === true ? ':patch' : ''}`;
   const cached: Made | undefined = materials.get(key);
   if (cached !== undefined) return cached.material;
   const made: MeshStandardMaterial = surfaceMaterial(def, 'solid').clone();
   made.name = key;
   withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground, lift });
   patchZoneBounceMaterial(made);
+  if (dressing.patch === true) groundPatchMaterial(made, def);
   const used: string[] = [def.color, def.normal, def.orm].filter((path: string | null): path is string => path !== null).map((path: string): string => textureKey(path, def.metres));
   materials.set(key, { surface: def.id, material: made, textures: used });
   return made;
