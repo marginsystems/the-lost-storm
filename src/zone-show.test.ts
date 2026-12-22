@@ -66,10 +66,14 @@ void test('a zone change includes moment figures in the warm pass and hides them
     weather: note('weather'),
     graphics: (): GraphicsPreset => PRESETS.high,
     waitMs: (): number => 5,
+    clearOut: (): Promise<void> => {
+      log.push('clear out');
+      return Promise.resolve();
+    },
     cleared: note('cleared'),
     arrived: note('arrived'),
   });
   const built: BuiltZone = await show();
   await built.ready;
-  assert.deepEqual(log, ['clear', 'cleared', 'characters', 'bodies', 'raise', 'ambience', 'edges', 'hero light', 'weather', 'graphics', 'torches', 'moments', 'snap', 'follow', 'show warm', 'warm 5', 'prepare near', 'arrived', 'render', 'hide warm']);
+  assert.deepEqual(log, ['clear', 'cleared', 'characters', 'bodies', 'raise', 'ambience', 'edges', 'hero light', 'weather', 'graphics', 'torches', 'moments', 'snap', 'follow', 'show warm', 'warm 5', 'clear out', 'prepare near', 'arrived', 'render', 'hide warm']);
 });

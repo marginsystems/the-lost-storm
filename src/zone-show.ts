@@ -40,6 +40,7 @@ export interface ZoneShowDeps {
   readonly weather: (zone: ZoneDef) => void;
   readonly graphics: () => GraphicsPreset;
   readonly waitMs: () => number;
+  readonly clearOut: () => Promise<void>;
   readonly cleared: () => void;
   readonly arrived: () => void;
 }
@@ -81,6 +82,7 @@ export function createZoneShow(deps: ZoneShowDeps): () => Promise<BuiltZone> {
     const hideWarm: () => void = world.zone.moments === null ? effects.showKeepers() : effects.showWarm(x, z);
     try {
       await deps.warm(deps.waitMs());
+      await deps.clearOut();
       zones.prepareNear();
       deps.arrived();
       stage.render();
