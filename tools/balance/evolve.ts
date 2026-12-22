@@ -25,6 +25,7 @@ interface Measurement {
 }
 
 interface Entry extends Measurement {
+  readonly founderId: number;
   readonly id: number;
   readonly generation: number;
   readonly parent: number | null;
@@ -177,7 +178,8 @@ export function search(content: Content, settings: Settings): Report {
     const key: string = JSON.stringify(candidate);
     if (seen.has(key)) return false;
     seen.add(key);
-    history.push({ id: history.length, generation, parent, kind, candidate, ...measure(content, level, candidate, seed) });
+    const founderId: number = parent === null ? history.length : must(history[parent], 'parent').founderId;
+    history.push({ id: history.length, founderId, generation, parent, kind, candidate, ...measure(content, level, candidate, seed) });
     return true;
   }
   for (let i = 0; i < width; i += 1) {

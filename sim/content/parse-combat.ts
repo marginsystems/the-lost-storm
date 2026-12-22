@@ -345,8 +345,15 @@ export function combatProblems(content: Content): string[] {
   return problems;
 }
 
-function damageGrowth(damage: Fields, where: string): Pick<SkillDamage, 'flatPerLevel' | 'fullGrowthLevel'> {
-  if (damage['flatPerLevel'] === undefined && damage['fullGrowthLevel'] === undefined) return {};
+function damageGrowth(damage: Fields, where: string): Pick<SkillDamage, 'flatPerLevel' | 'fullGrowthLevel' | 'shortfall'> {
+  const rule = damage['shortfall'] === undefined ? null : fields(damage['shortfall'], where + '.shortfall');
+  const bonus = rule === null ? {} : { shortfall: {
+    startLevel: positive(rule, 'startLevel', where),
+    perLevel: positive(rule, 'perLevel', where),
+    limit: positive(rule, 'limit', where),
+    share: fraction(rule, 'share', where),
+  } };
+  if (damage['flatPerLevel'] === undefined && damage['fullGrowthLevel'] === undefined) return bonus;
   const flatPerLevel: number = nonNegative(damage, 'flatPerLevel', where);
-  return damage['fullGrowthLevel'] === undefined ? { flatPerLevel } : { flatPerLevel, fullGrowthLevel: positive(damage, 'fullGrowthLevel', where) };
+  return damage['fullGrowthLevel'] === undefined ? { ...bonus, flatPerLevel } : { ...bonus, flatPerLevel, fullGrowthLevel: positive(damage, 'fullGrowthLevel', where) };
 }

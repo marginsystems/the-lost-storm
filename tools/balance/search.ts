@@ -15,20 +15,32 @@ const totals = (labels: readonly string[]): string => ['strong', 'weak', 'unconf
 
 function summary(report: Report): string {
   const { settings, history, validation } = report;
+  function families(label: string): string {
+    const counts = new Map<number, number>();
+    for (const row of validation) {
+      if (row.label !== label) continue;
+      const id: number = must(history[row.id], 'candidate').founderId;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return counts.size === 0 ? 'none' : [...counts].map(([id, count]): string => '#' + id + ' (' + count + ')').join(', ');
+  }
   const rows: string[] = [
     '# Balance Lab search', '',
     'Level ' + settings.level + ' · ' + history.length + ' builds · ' + settings.rounds + ' rounds · seed ' + settings.seed, '',
     'Composite score · ' + totals(validation.map((row): string => row.label)), '',
     'Clear rate · ' + totals(validation.map((row): string => row.rateLabel)), '',
+    'Composite flags grouped by founding build, with counts in parentheses. Related builds share gear or skills and can magnify a single weakness.', '',
+    'Strong families · ' + families('strong'), '',
+    'Weak families · ' + families('weak'), '',
     'Flags require a score more than 30% above or below the initial cohort median on all three fresh seeds. Every candidate replays the strategies selected by median score over three training seeds. Rate measures the geometric mean of boss and pack progress per second, separately from survival. The table shows up to 40 builds from each end of the composite ranking. The full results are in search.json.', '',
-    '| Build | Result | Median ratio | Rate flag | Boss / pack strategy | Weapon | Skills | Legendary gear | Parent · score change | Mutations |',
-    '|---|---|---:|---|---|---|---|---|---|---|',
+    '| Build | Founder | Result | Median ratio | Rate flag | Boss / pack strategy | Weapon | Skills | Legendary gear | Parent · score change | Mutations |',
+    '|---|---|---|---:|---|---|---|---|---|---|---|',
   ];
   for (const row of new Set([...validation.slice(0, 40), ...validation.slice(-40)])) {
     const entry = must(history[row.id], 'candidate');
     const { build, gear } = entry.candidate;
     const powers = Object.values(gear).flatMap((item): string[] => item?.rarity === 'stormtouched' ? [item.base] : []);
-    rows.push('| ' + [row.id, row.label, row.ratio.toFixed(2), row.rateLabel, row.plan.join(' / '), gear.weapon?.base, build.skills.join(', '), powers.join(', '), row.parentDelta === null ? 'founder' : String(entry.parent) + ' · ' + row.parentDelta.toFixed(3), row.changes.join(', ')].join(' | ') + ' |');
+    rows.push('| ' + [row.id, entry.founderId, row.label, row.ratio.toFixed(2), row.rateLabel, row.plan.join(' / '), gear.weapon?.base, build.skills.join(', '), powers.join(', '), row.parentDelta === null ? 'founder' : String(entry.parent) + ' · ' + row.parentDelta.toFixed(3), row.changes.join(', ')].join(' | ') + ' |');
   }
   rows.push('', '## One-skill comparisons', '', 'The highest and lowest validated builds keep the same equipment and passives. Both sides use the active rotation on five new paired seeds. Positive values favor the replacement. The change is measured in raw score points.', '');
   if (report.swaps.length === 0) rows.push('Neither extreme had a spare unlocked skill.');

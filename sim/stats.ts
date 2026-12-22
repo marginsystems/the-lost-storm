@@ -235,9 +235,16 @@ export function cooldownAtLevel(content: Content, skill: SkillDef, hero: SkillPr
   return skill.cooldown * scaleOf(reduction);
 }
 
-export function resolveSkill(content: Content, base: SkillDef, allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}, level: number = 1): SkillDef {
+export function resolveSkill(content: Content, base: SkillDef, allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}, level: number = 1, stats?: StatBlock): SkillDef {
   const placed: readonly SkillTreeNodeDef[] = allocatedNodes(content, allocated, held);
-  return modded(content, chainFrom(content, base, placed, allocated, powers, worn, chosen), base, placed, powers, held, { allocated, level });
+  const skill = modded(content, chainFrom(content, base, placed, allocated, powers, worn, chosen), base, placed, powers, held, { allocated, level });
+  const rule = skill.damage.shortfall;
+  if (rule === undefined || stats === undefined || level <= rule.startLevel) return skill;
+  const target: number = Math.min(rule.limit, (level - rule.startLevel) * rule.perLevel);
+  const damage = skill.damage;
+  const bonus: number = Math.max(0, target - normalHit(stats, skill)) * rule.share;
+  if (bonus === 0) return skill;
+  return { ...skill, damage: { ...damage, flatMin: damage.flatMin + bonus, flatMax: damage.flatMax + bonus } };
 }
 
 export function resolveLeft(content: Content, parent: SkillDef, left: SkillDef, allocated: readonly string[], powers: readonly PowerDef[] = [], held: string | null = ANY_WEAPON, level: number = 1): SkillDef {
@@ -278,7 +285,7 @@ function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDe
     delivery,
     press: scaledPress(skill.press, duration),
     vfx: widerWave(skill.vfx, area),
-    damage: { type: skill.damage.type, weaponPercent: skill.damage.weaponPercent * damageScale, flatMin: (skill.damage.flatMin + growth) * damageScale, flatMax: (skill.damage.flatMax + growth) * damageScale },
+    damage: { ...(skill.damage.shortfall === undefined ? {} : { shortfall: skill.damage.shortfall }), type: skill.damage.type, weaponPercent: skill.damage.weaponPercent * damageScale, flatMin: (skill.damage.flatMin + growth) * damageScale, flatMax: (skill.damage.flatMax + growth) * damageScale },
     cooldown,
     manaCost,
     knockback: pulled(skill, sum),
@@ -298,10 +305,10 @@ function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDe
   };
 }
 
-export function resolveSkillBar(content: Content, bar: readonly (string | null)[], allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}, level: number = 1): (SkillDef | null)[] {
+export function resolveSkillBar(content: Content, bar: readonly (string | null)[], allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}, level: number = 1, stats?: StatBlock): (SkillDef | null)[] {
   return bar.map((id: string | null): SkillDef | null => {
     const skill: SkillDef | undefined = id === null ? undefined : content.skills.get(id);
-    return skill === undefined ? null : resolveSkill(content, skill, allocated, powers, worn, held, chosen, level);
+    return skill === undefined ? null : resolveSkill(content, skill, allocated, powers, worn, held, chosen, level, stats);
   });
 }
 
@@ -353,11 +360,15 @@ export function skillCycle(stats: StatBlock, skill: SkillDef): number {
   return Math.max((skill.windup + skill.recovery) / speed, skill.cooldown, MIN_CYCLE);
 }
 
-export function expectedHit(stats: StatBlock, skill: SkillDef): number {
+function normalHit(stats: StatBlock, skill: SkillDef): number {
   const weapon: number = ((stats.damageMin + stats.damageMax) / 2) * (1 + stats.damagePercent) * skill.damage.weaponPercent;
   const flat: number = (skill.damage.flatMin + skill.damage.flatMax) / 2;
+  return weapon + flat;
+}
+
+export function expectedHit(stats: StatBlock, skill: SkillDef): number {
   const crit: number = 1 + Math.min(1, stats.critChance) * (stats.critMultiplier - 1);
-  return (weapon + flat) * crit;
+  return normalHit(stats, skill) * crit;
 }
 
 export function damagePerSecond(stats: StatBlock, skill: SkillDef): number {

@@ -2382,6 +2382,7 @@
     "damage": {
       "weaponPercent": 1.05,
       "flatPerLevel": 13,
+      "shortfall": { "startLevel": 10, "perLevel": 77, "limit": 770, "share": 0.8 },
       "fullGrowthLevel": 20,
       "flatMin": 1,
       "flatMax": 3

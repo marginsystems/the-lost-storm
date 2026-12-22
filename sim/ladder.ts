@@ -35,12 +35,12 @@ export function mainSlot(content: Content): number {
   return slot < 0 ? 0 : slot;
 }
 
-export function mainAttack(content: Content, subject: LadderSubject): SkillDef | null {
+export function mainAttack(content: Content, subject: LadderSubject, stats: StatBlock = computeStats(content, subject.level, subject.equipped, subject.allocated)): SkillDef | null {
   const slot: number = mainSlot(content);
   const id: string | null = subject.bar[slot] ?? content.player.skillBar[slot]?.skill ?? null;
   const base: SkillDef | undefined = id === null ? undefined : content.skills.get(id);
   if (base === undefined) return null;
-  return resolveSkill(content, base, subject.allocated, wornPowers(content, subject.equipped), wornVariants(content, subject.equipped), heldGroup(content, subject.equipped), subject.changes, subject.level);
+  return resolveSkill(content, base, subject.allocated, wornPowers(content, subject.equipped), wornVariants(content, subject.equipped), heldGroup(content, subject.equipped), subject.changes, subject.level, stats);
 }
 
 export function chainOf(skill: SkillDef): readonly SkillDef[] {
@@ -57,7 +57,7 @@ export function sustainedDamage(stats: StatBlock, skill: SkillDef): number {
 export function ladderFigures(content: Content, subject: LadderSubject): LadderFigures {
   const extra = [...(subject.run === undefined ? [] : temperMods(content.runTable.temper, subject.run.temper)), ...boonStatMods(content, subject.flags)];
   const stats: StatBlock = computeStats(content, subject.level, subject.equipped, subject.allocated, extra);
-  const skill: SkillDef | null = mainAttack(content, subject);
+  const skill: SkillDef | null = mainAttack(content, subject, stats);
   return {
     damage: skill === null ? 0 : bounded(sustainedDamage(stats, skill)),
     life: bounded(stats.maxLife),

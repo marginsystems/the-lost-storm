@@ -25,14 +25,21 @@ void test('all confirmation fights must support a flag', (): void => {
 
 void test('a replayable generation descends from both tails with legal gear, skills and point budgets', (): void => {
   const content = loadContent();
-  const settings = { level: 20, width: 4, rounds: 1, seed: 51 };
+  const settings = { level: 20, width: 4, rounds: 2, seed: 51 };
   const result = search(content, settings);
   assert.deepEqual(search(content, settings), result);
-  assert.equal(result.history.length, 8);
+  assert.equal(result.history.length, 12);
   assert.deepEqual(new Set(result.validation.map((row): number => row.id)), new Set(result.history.map((entry): number => entry.id)));
-  const parents = result.history.slice(4).map((child): number => must(child.parent, 'parent'));
+  const parents = result.history.slice(4, 8).map((child): number => must(child.parent, 'parent'));
   assert.equal(new Set(parents).size, 4);
+  assert.ok(result.history.some((entry): boolean => entry.parent !== null && entry.parent >= settings.width));
   for (const entry of result.history) {
+    let ancestor = entry;
+    while (ancestor.parent !== null) {
+      assert.ok(ancestor.parent < ancestor.id);
+      ancestor = must(result.history[ancestor.parent], 'ancestor');
+    }
+    assert.equal(entry.founderId, ancestor.id);
     const { build, gear } = entry.candidate;
     assert.deepEqual(buildProblems(content, DUEL_KIT, build, settings.level), []);
     assert.equal(build.route.length, buildPoints(content, settings.level));

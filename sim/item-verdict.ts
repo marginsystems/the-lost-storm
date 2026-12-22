@@ -145,11 +145,12 @@ function bonuses(content: Content, subject: VerdictSubject): StatMod[] {
 
 export function buildOf(content: Content, subject: VerdictSubject, equipped: Equipment): Build {
   const held: string | null = heldGroup(content, equipped);
+  const stats = computeStats(content, subject.level, equipped, subject.allocated, bonuses(content, subject), held);
   return {
     level: subject.level,
     ...(subject.attackSlot === undefined ? {} : { attackSlot: subject.attackSlot }),
-    stats: computeStats(content, subject.level, equipped, subject.allocated, bonuses(content, subject), held),
-    skills: resolveSkillBar(content, subject.bar, subject.allocated, wornPowers(content, equipped), wornVariants(content, equipped), held, subject.changes, subject.level),
+    stats,
+    skills: resolveSkillBar(content, subject.bar, subject.allocated, wornPowers(content, equipped), wornVariants(content, equipped), held, subject.changes, subject.level, stats),
   };
 }
 

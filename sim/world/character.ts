@@ -28,7 +28,7 @@ export function refreshHero(world: World, player: PlayerState): void {
   const temper = player === world.player && world.setAside === null ? temperMods(world.content.runTable.temper, world.run.temper) : [];
   const boons = world.setAside === null ? boonStatMods(world.content, player.flags) : [];
   player.stats = computeStats(world.content, player.level, player.equipped, player.allocated, [...buffMods(player.powers), ...heroStanceMods(world.content, player), ...temper, ...boons], player.wielding);
-  player.skills = resolveSkillBar(world.content, player.bar, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level);
+  player.skills = resolveSkillBar(world.content, player.bar, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level, player.stats);
   player.maxLife = player.stats.maxLife;
   player.life = Math.min(player.life, player.maxLife);
   player.mana = Math.min(player.mana, player.stats.maxMana);
@@ -36,7 +36,7 @@ export function refreshHero(world: World, player: PlayerState): void {
 }
 
 export function heldForm(content: Content, player: PlayerState, base: SkillDef): SkillDef {
-  return resolveSkill(content, base, player.allocated, heldPowers(content, player.equipped, player.powers), wornVariants(content, player.equipped), player.wielding, player.changes, player.level);
+  return resolveSkill(content, base, player.allocated, heldPowers(content, player.equipped, player.powers), wornVariants(content, player.equipped), player.wielding, player.changes, player.level, player.stats);
 }
 
 export function heldLook(world: World, skillId: string): EmpowerLook | null {
