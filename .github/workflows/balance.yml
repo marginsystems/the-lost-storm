@@ -21,7 +21,15 @@ on:
   pull_request:
     paths:
       - 'data/**'
+      - '!data/locales/**'
+      - '!data/changelog/**'
+      - '!data/audio.json'
+      - '!data/light-bakes.json'
+      - '!data/sound-ids.json'
+      - '!data/soundstage.json'
       - 'sim/**'
+      - '!sim/audio.ts'
+      - '!sim/**/*.test.ts'
       - 'tools/balance/**'
       - 'spec/Balance.*'
       - '.github/workflows/balance.yml'
@@ -29,18 +37,35 @@ on:
     branches: [main]
     paths:
       - 'data/**'
+      - '!data/locales/**'
+      - '!data/changelog/**'
+      - '!data/audio.json'
+      - '!data/light-bakes.json'
+      - '!data/sound-ids.json'
+      - '!data/soundstage.json'
       - 'sim/**'
+      - '!sim/audio.ts'
+      - '!sim/**/*.test.ts'
       - 'tools/balance/**'
       - 'spec/Balance.*'
       - '.github/workflows/balance.yml'
+
+concurrency:
+  group: balance-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   search:
+    name: search, level ${{ matrix.level }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        level: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('[{0}]', inputs.level) || '[20, 50, 80]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,23 +74,16 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Evolve and recheck every build
         env:
-          SEED: ${{ inputs.seed }}
-          LEVEL: ${{ inputs.level }}
-          ROUNDS: ${{ inputs.rounds }}
-          WIDTH: ${{ inputs.width }}
+          SEED: ${{ inputs.seed || 31415 }}
+          LEVEL: ${{ matrix.level }}
+          ROUNDS: ${{ inputs.rounds || 4 }}
+          WIDTH: ${{ inputs.width || 12 }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            node tools/balance/search.ts "$SEED" "$LEVEL" "$ROUNDS" "$WIDTH"
-            cat simulate-out/search/summary.md >> "$GITHUB_STEP_SUMMARY"
-          else
-            for level in 20 50 80; do
-              node tools/balance/search.ts 31415 "$level" 4 12 "simulate-out/search/$level"
-              cat "simulate-out/search/$level/summary.md" >> "$GITHUB_STEP_SUMMARY"
-            done
-          fi
+          node tools/balance/search.ts "$SEED" "$LEVEL" "$ROUNDS" "$WIDTH" "simulate-out/search/$LEVEL"
+          cat "simulate-out/search/$LEVEL/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: balance-search-${{ github.sha }}
+          name: balance-search-${{ matrix.level }}-${{ github.sha }}
           path: simulate-out/search/
           retention-days: 14

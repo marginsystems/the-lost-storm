@@ -46,7 +46,6 @@ jobs:
       install: ${{ steps.install.outcome }}
       typecheck: ${{ steps.typecheck.outcome }}
       lint: ${{ steps.lint.outcome }}
-      tree: ${{ steps.tree.outcome }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -72,6 +71,34 @@ jobs:
       - id: lint
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
         run: npm run lint
+
+  frames:
+    name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'Skill tree frames (not run)' || 'Skill tree frames' }}
+    if: ${{ !((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      install: ${{ steps.install.outcome }}
+      tree: ${{ steps.tree.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - id: modules
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules
+          key: modules-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - id: install
+        if: steps.modules.outputs.cache-hit != 'true'
+        continue-on-error: ${{ vars.CI_GATE != 'on' }}
+        run: npm ci --no-audit --no-fund
+      - if: steps.install.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: node_modules
+          key: ${{ steps.modules.outputs.cache-primary-key }}
       - id: tree
         name: Skill tree frame budgets in Chrome
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
@@ -95,7 +122,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ needs.scope.outputs.tests == 'affected' && '0' || '1' }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -144,7 +171,7 @@ jobs:
 
   result:
     name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'CI result (not run)' || 'CI result' }}
-    needs: [scope, static, tests]
+    needs: [scope, static, frames, tests]
     if: ${{ always() && !((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -156,7 +183,8 @@ jobs:
             install=${{ needs.static.outputs.install }}
             typecheck=${{ needs.static.outputs.typecheck }}
             lint=${{ needs.static.outputs.lint }}
-            tree=${{ needs.static.outputs.tree }}
+            frames-install=${{ needs.frames.outputs.install }}
+            tree=${{ needs.frames.outputs.tree }}
             tests-part-1=${{ needs.tests.outputs.part1 }}
             tests-part-2=${{ needs.tests.outputs.part2 }}
             tests-part-3=${{ needs.tests.outputs.part3 }}

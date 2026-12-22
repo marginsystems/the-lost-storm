@@ -29,6 +29,7 @@
     { "kind": "importers", "paths": ["src/backend/**"], "alsoRun": ["src/backend/**/*.test.ts"] },
     { "kind": "importers", "paths": ["src/**/*.css"], "alsoRun": ["src/title-screen.test.ts", "src/landing/leave.test.ts", "src/hud/panel-cover.test.ts", "src/opening/opening.test.ts", "src/opening/opening.legible.test.ts", "src/lobby/lobby-screen.layout.test.ts", "src/title-account.test.ts", "src/veil.test.ts", "src/veil.faded.test.ts", "src/hud/tree-panel.pause.test.ts", "src/site/header.polish.test.ts"] },
     { "kind": "importers", "paths": ["src/input.ts"], "alsoRun": ["src/input.test.ts"] },
+    { "kind": "importers", "paths": ["tools/balance/**"], "alsoRun": ["tools/affected.balance.test.ts"] },
     { "kind": "importers", "paths": ["src/three-kit/**"], "alsoRun": ["src/three-kit/**/*.test.ts"] },
     { "kind": "only", "paths": ["index.html", "play/**", "armory/**", "auction/**", "heroes/**", "forums/**", "support/**", "story/**", "link/**"], "run": ["src/launch/data.test.ts", "src/title-static.test.ts", "src/site/header.polish.test.ts", "tools/site/head.test.ts", "tools/site/head.answers.test.ts", "tools/changelog/page.test.ts", "tools/changelog/play.test.ts"] },
     { "kind": "only", "paths": ["changelog/**", "data/changelog/**"], "run": ["src/site/header.polish.test.ts", "tools/changelog/read.test.ts", "tools/changelog/read.versions.test.ts", "tools/changelog/page.test.ts", "tools/changelog/play.test.ts"] },

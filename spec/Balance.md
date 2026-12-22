@@ -34,7 +34,7 @@ Balance.lean proves a capped pool bound for any finite request sequence, a finit
 
 ## Search for unusually strong and weak combinations
 
-Use **Actions → Balance Lab → Run workflow**. Choose a seed, hero level, round count and builds per round. The job summary ranks the candidates. Download the balance-search artifact for the full routes, rolled gear, lineages and combat logs. Pull requests and pushes to main touching game data, the simulator, search tools, Balance specifications or the workflow run the same search at levels 20, 50 and 80. A flagged build calls for review. A simulator error fails the job. No player data or learned checkpoint is needed.
+Use **Actions → Balance Lab → Run workflow**. Choose a seed, hero level, round count and builds per round. The job summary ranks the candidates. Download the balance-search artifact of a level for the full routes, rolled gear, lineages and combat logs. Pull requests and pushes to main touching game data, the simulator, search tools, Balance specifications or the workflow run the same search at levels 20, 50 and 80, each on its own machine. A change to only translations, the changelog, sounds, light bakes or simulator tests does not start it, because the search never loads those files; `tools/affected.balance.test.ts` fails if it ever does. A newer push to a pull request cancels the search it replaces. A flagged build calls for review. A simulator error fails the job. No player data or learned checkpoint is needed.
 
 From the root of a clean checkout with dependencies installed, run the default level-20 search or choose a budget and output folder.
 
