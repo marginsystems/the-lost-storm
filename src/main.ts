@@ -390,6 +390,7 @@ async function start(): Promise<void> {
     leavePlay,
     wantCarried,
     dress: (hero: string): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, hero, world.player.appearance), loadGate),
+    fetchBody: (hero: string, gear: WornBases, appearance?: HeroAppearance): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(gear, hero, appearance)),
     regauge: (): void => {
       figureGauge = gaugeHero();
     },

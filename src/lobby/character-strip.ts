@@ -21,7 +21,7 @@ export interface StripActions {
 export interface CharacterStrip {
   readonly root: HTMLElement;
   render(cards: readonly CardView[]): void;
-  setBusy(busy: boolean): void;
+  setBusy(busy: boolean, picks: boolean): void;
   close(): void;
 }
 
@@ -55,6 +55,7 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
   const list: HTMLDivElement = el('div', 'strip-list', root);
   const cards: Map<string, CardParts> = new Map<string, CardParts>();
   let busy: boolean = false;
+  let picks: boolean = true;
   let creating: boolean = false;
   let drawn: readonly CardView[] | null = null;
 
@@ -166,7 +167,7 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
               known ??
               cardParts(
                 button(list, `strip-card ${STRIP.enteringClass}`, '', (): void => {
-                  if (!busy && !parts.button.classList.contains(STRIP.litClass)) actions.pick(card.key);
+                  if (picks && !parts.button.classList.contains(STRIP.litClass)) actions.pick(card.key);
                 }),
               );
             if (known === undefined) arrived.push(parts);
@@ -195,9 +196,10 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
       list.getBoundingClientRect();
       for (const parts of arrived) parts.button.classList.remove(STRIP.enteringClass);
     },
-    setBusy(next: boolean): void {
+    setBusy(next: boolean, pickable: boolean): void {
       busy = next;
-      root.classList.toggle('busy', next);
+      picks = pickable;
+      root.classList.toggle('busy', !pickable);
       for (const control of [submit, choose, cancel]) control.disabled = next || (control === submit && creating);
       field.disabled = next;
     },

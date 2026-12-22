@@ -10,13 +10,17 @@ import { createBrowserStore } from '../storage.ts';
 import { reloadPage } from '../gpu-release.ts';
 import { createCharacterDesk } from './character-desk.ts';
 import type { CharacterDesk, CreateCheck } from './character-desk.ts';
-import { removeRefusalText, rosterHeroes, stripCards } from './character-strip-model.ts';
+import { removeRefusalText, stripCards } from './character-strip-model.ts';
 import type { CardView, LiveCharacter } from './character-strip-model.ts';
 import type { NameBody, PickedName } from './name-pool.ts';
 import { createBrowserSuggester } from './name-suggester.ts';
 import type { NameSuggester } from './name-suggester.ts';
 import { markResume, takeResume } from './lobby-resume.ts';
 import type { FlagStore } from './lobby-resume.ts';
+import { peekCharacter } from './character-peek.ts';
+import type { PeekedCharacter } from './character-peek.ts';
+import { loadRoster, parkedStore } from '../backend/roster-store.ts';
+import type { Roster, Slot } from '../backend/roster.ts';
 
 export const CHARACTER_CONTROLS: { readonly retries: number } = { retries: 3 };
 
@@ -29,6 +33,7 @@ export interface CharacterHooks {
   switched(): Promise<void>;
   level(): number | null;
   hero(): string | null;
+  zone(): string;
 }
 
 export interface CharacterView {
@@ -40,7 +45,9 @@ export interface CharacterView {
 export interface CharacterControls {
   readonly resuming: boolean;
   view(name: string | null): CharacterView;
-  heroes(): readonly string[];
+  others(): readonly PeekedCharacter[];
+  peek(key: string): PeekedCharacter | null;
+  username(): string | null;
   pick(key: string): Promise<boolean>;
   check(name: string): Promise<CreateCheck>;
   enterNew(name: string, id: string | null): Promise<boolean>;
@@ -106,6 +113,7 @@ export function createCharacterControls(content: Content, hooks: CharacterHooks)
     hooks.hold(false);
     return moved;
   };
+  const peekSlot = (slot: Slot): PeekedCharacter | null => peekCharacter(content, parkedStore(place.store, slot.key), slot.name, hooks.zone());
   return {
     resuming: takeResume(SESSION_FLAGS),
     view(name: string | null): CharacterView {
@@ -113,9 +121,16 @@ export function createCharacterControls(content: Content, hooks: CharacterHooks)
       desk.note(live);
       return { cards: stripCards(desk.facts(live)), username: desk.username(), only: desk.only() };
     },
-    heroes(): readonly string[] {
-      return rosterHeroes(desk.facts({ name: null, hero: hooks.hero(), level: hooks.level() }).roster.slots);
+    others(): readonly PeekedCharacter[] {
+      const roster: Roster = loadRoster(place.store);
+      return roster.slots.filter((slot: Slot): boolean => slot.key !== roster.active).map(peekSlot).filter((peeked: PeekedCharacter | null): peeked is PeekedCharacter => peeked !== null);
     },
+    peek(key: string): PeekedCharacter | null {
+      const roster: Roster = loadRoster(place.store);
+      const slot: Slot | undefined = roster.slots.find((each: Slot): boolean => each.key === key && key !== roster.active);
+      return slot === undefined ? null : peekSlot(slot);
+    },
+    username: (): string | null => desk.username(),
     pick: (key: string): Promise<boolean> => switchOut((): boolean => desk.pick(key)),
     check: (name: string): Promise<CreateCheck> => check(name, 0),
     enterNew: (name: string, id: string | null): Promise<boolean> => switchOut((): boolean => desk.open(name, id)),

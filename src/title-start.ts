@@ -1,5 +1,7 @@
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { HeroAppearance } from '../sim/appearance.ts';
 import type { SaveData } from '../sim/save.ts';
+import type { WornBases } from '../sim/wear.ts';
 import type { Command, World } from '../sim/world/types.ts';
 import { afterBreak } from './ad-break.ts';
 import type { Timers } from './backend/backend.ts';
@@ -21,6 +23,7 @@ import { startKeepPrompt } from './keep/keep-start.ts';
 import { fadePageOut } from './landing/leave.ts';
 import { PLAYED_KEY, readPlayed } from './launch/played.ts';
 import { untilCycleEnds } from './loading-mark.ts';
+import type { PeekedCharacter } from './lobby/character-peek.ts';
 import type { GameBoard } from './lobby/game-board.ts';
 import { readHeroName } from './lobby/hero-name.ts';
 import type { HeroPick } from './lobby/hero-pick.ts';
@@ -85,6 +88,7 @@ export interface TitleParts {
   readonly leavePlay: () => LobbyFlow | null;
   readonly wantCarried: () => void;
   readonly dress: (hero: string) => Promise<void>;
+  readonly fetchBody: (hero: string, gear: WornBases, appearance?: HeroAppearance) => Promise<void>;
   readonly regauge: () => void;
   readonly rebuild: () => Promise<BuiltZone>;
   readonly watched: (() => void) | null;
@@ -233,6 +237,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
     loader: parts.loader,
     lobby: services.lobby,
     look: selection.look,
+    fetchBody: ({ hero, look }: PeekedCharacter): Promise<void> => parts.fetchBody(hero, look.equipped, look.appearance),
     creator: selection.creator,
     view: (): SheetView => lobbyView(parts),
     enterColour: (): string => arrivalColour(world),
@@ -252,6 +257,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
       switched: (): Promise<void> => switcher.switched(),
       level: (): number | null => (session.entered ? world.player.level : null),
       hero: (): string | null => pick.chosen,
+      zone: (): string => world.zone.id,
     },
     chooseHero: (id: string): void => void pick.choose(id),
     previewHero: (id: string | null): void => void pick.preview(id),

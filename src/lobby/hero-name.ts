@@ -4,7 +4,7 @@ import { asksForName, nameProblem, tidyName } from './lobby-model.ts';
 
 export const HERO_NAME_KEY: string = 'lost-storm.hero-name';
 
-export function readHeroName(store: KeyValueStore): string | null {
+export function readHeroName(store: Pick<KeyValueStore, 'read'>): string | null {
   const raw: string | null = store.read(HERO_NAME_KEY);
   if (raw === null) return null;
   const name: string = tidyName(raw);

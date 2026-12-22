@@ -5,7 +5,7 @@ import { heroRig } from '../../sim/hero.ts';
 import type { HeroStanding } from '../../sim/hero.ts';
 import { heroChoice, heroLocked, nameBodyOf, shownHero } from './hero-choice.ts';
 import type { HeroChoice, HeroSituation } from './hero-choice.ts';
-import type { LobbyLook } from './lobby-stage.ts';
+import type { LobbyLook } from './lobby-body.ts';
 import type { NameBody } from './name-pool.ts';
 
 export interface HeroPickParts {

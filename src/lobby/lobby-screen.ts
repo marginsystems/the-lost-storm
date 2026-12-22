@@ -80,7 +80,7 @@ export interface LobbyScreen {
   readonly shown: boolean;
   show(view: LobbyView): void;
   hide(): void;
-  setBusy(busy: boolean): void;
+  setBusy(busy: boolean, picks?: boolean): void;
   setHeroes(choice: HeroChoice | null): void;
   setCards(cards: readonly CardView[]): void;
   setUsername(username: string | null): void;
@@ -367,11 +367,11 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
       root.classList.remove(LOBBY_SCREEN.shownClass);
       clearCreator();
     },
-    setBusy(busy: boolean): void {
+    setBusy(busy: boolean, picks: boolean = !busy): void {
       busyNow = busy;
       for (const control of [reset, settings, ...(feedbackLink === null ? [] : [feedbackLink]), back, yes, no, ...heroButtons.values()]) control.disabled = busy;
       primary.disabled = busy || !enterable;
-      strip.setBusy(busy);
+      strip.setBusy(busy, picks);
       creator?.setBusy(busy);
     },
     setHeroes,

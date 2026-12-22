@@ -34,6 +34,10 @@ export function parkedKey(key: string, slot: string): string {
   return `${key}.slot.${slot}`;
 }
 
+export function parkedStore(store: KeyValueStore, slot: string): Pick<KeyValueStore, 'read'> {
+  return { read: (key: string): string | null => store.read(parkedKey(key, slot)) };
+}
+
 export const UNREADABLE_ROSTER_KEY: string = `${ROSTER_KEY}.unreadable`;
 
 export function loadRoster(store: KeyValueStore): Roster {

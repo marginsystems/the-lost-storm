@@ -9,7 +9,7 @@ import { zoneCharacterNeeds, type CharacterNeeds } from '../../sim/wear.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { PlayerState, World } from '../../sim/world/types.ts';
 import { createHeroSelection, type HeroSelection } from './hero-selection.ts';
-import type { LobbyLook } from './lobby-stage.ts';
+import type { LobbyLook } from './lobby-body.ts';
 
 interface Load {
   readonly rig: string;

@@ -1,16 +1,12 @@
-import type { AnimationClip, Group, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
-import { AdditiveBlending, Color, DataTexture, Fog, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RGBAFormat, Scene, Vector2, Vector3 } from 'three';
+import type { Group, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
+import { AdditiveBlending, Color, DataTexture, Fog, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RGBAFormat, Scene, Vector2 } from 'three';
 import type { Object3D } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { Content, HeroDef, SurfaceDef } from '../../sim/content/types.ts';
-import type { HeroAppearance } from '../../sim/appearance.ts';
-import { plainHero } from '../../sim/appearance.ts';
-import { MAGE_RIG } from '../../sim/mage-looks.ts';
+import type { Content, SurfaceDef } from '../../sim/content/types.ts';
 import type { Look } from '../../sim/wear.ts';
-import { heroBase, lookOf } from '../../sim/wear.ts';
-import type { Equipment } from '../../sim/world/types.ts';
-import { hasWear, instantiateRig, RIM_LIGHT, updateRigAnimation } from '../render/character-loader.ts';
-import type { CharacterLibrary, LoadedRig, RigInstance } from '../render/character-loader.ts';
+import { warnInConsole } from '../backend/console-log.ts';
+import { hasWear, RIM_LIGHT } from '../render/character-loader.ts';
+import type { CharacterLibrary, LoadedRig } from '../render/character-loader.ts';
 import { contactShadow } from '../render/contact-shadow.ts';
 import { surfaceMaterial } from '../render/surfaces.ts';
 import type { QualityName } from '../mobile/quality.ts';
@@ -34,24 +30,19 @@ import type { LobbyShaft } from './lobby-shaft.ts';
 import { createLobbyLights } from './lobby-lights.ts';
 import type { LobbyLights } from './lobby-lights.ts';
 import { createLobbyMist } from './lobby-mist.ts';
-import { bodyRoles, createLobbyLife } from './lobby-life.ts';
-import type { BodyRoles, LobbyLife } from './lobby-life.ts';
+import { bodyKey, createLobbyBody, wornLook } from './lobby-body.ts';
+import type { LobbyBody, LobbyLook } from './lobby-body.ts';
 import type { LobbyMist } from './lobby-mist.ts';
 import { arrivingFraming, createLobbyArrival } from './lobby-arrival.ts';
 import type { LobbyArrival } from './lobby-arrival.ts';
-import { createLobbyOrbit, grab, LOBBY_ORBIT, lobbyWheel, orbitBy, release, steered, stepOrbit, stepSpring, zoomBy } from './lobby-orbit.ts';
-import type { LobbyOrbit, LobbyWheel, OrbitView, Spring } from './lobby-orbit.ts';
-import { createHeroGate, holdFor } from './hero-hold.ts';
-import type { HeroGate } from './hero-hold.ts';
-import { createHeroAhead } from './hero-ahead.ts';
-import type { AheadBody, HeroAhead } from './hero-ahead.ts';
-import { createHeroPrep } from './hero-prep.ts';
-import type { HeroLooks, HeroPrep } from './hero-prep.ts';
+import { createLobbyOrbit, grab, LOBBY_ORBIT, lobbyWheel, orbitBy, release, steered, stepOrbit, zoomBy } from './lobby-orbit.ts';
+import type { LobbyOrbit, LobbyWheel, OrbitView } from './lobby-orbit.ts';
+import { createHeroCast } from './hero-cast.ts';
+import type { HeroCast } from './hero-cast.ts';
+import type { PeekedCharacter } from './character-peek.ts';
 import { within } from '../bounded-wait.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
-import { placedWithin, unwarm, WARM_UP } from '../render/warm-up.ts';
-import { footing, lowestOf } from './foot-plant.ts';
-import type { Footing } from './foot-plant.ts';
+import { placedWithin, WARM_UP } from '../render/warm-up.ts';
 import { REDUCED_MOTION } from '../render/effect-kit.ts';
 
 export const LOBBY_STAGE = {
@@ -62,7 +53,6 @@ export const LOBBY_STAGE = {
   lookHeight: 0.98,
   near: 0.1,
   far: 96,
-  facing: -0.34,
   rimGlow: 0x000000,
   groundWet: 0.12,
   groundShade: 0.6,
@@ -84,22 +74,7 @@ export const LOBBY_STAGE = {
   mistWispRise: 2.2,
   rootId: 'lobby',
   zoomProperty: '--lobby-zoom',
-  footSamples: 16,
-  soleClearance: 0.002,
-  swapSpring: { freq: 1.8, damping: 1 },
-  presenceSpring: { freq: 1.6, damping: 1 },
-  presenceGone: 0.01,
-  warmFade: 0.5,
-  swapAt: 0.985,
-  swapClear: 0.004,
-  coverColor: 0x070a10,
-  coverWide: 2.8,
-  coverTall: 4.1,
-  coverAhead: 1.2,
-  coverHeight: 1.05,
-  coverPlateau: 0.6,
-  coverTextureSize: 64,
-  coverOrder: 20,
+  heldBodies: { desktop: 7, mobile: 6 },
 } as const;
 
 export const LOBBY_ORBIT_UI: string = '.lobby-column, .lobby-side, .lobby-sheet, .lobby-ladder, .lobby-dock, #title, button, a, input, select, textarea, [role="dialog"]:not(#lobby)';
@@ -121,52 +96,16 @@ export function lobbyFraming(width: number, height: number): Framing {
   return width / height >= LOBBY_FRAMING.tallBelow ? LOBBY_FRAMING.wide : LOBBY_FRAMING.tall;
 }
 
-export interface LobbyLook {
-  readonly equipped: Equipment;
-  readonly rig: string;
-  readonly appearance?: HeroAppearance;
-}
-
-export function coverShare(radius: number, plateau: number): number {
-  const fall: number = Math.min(1, Math.max(0, (1 - radius) / (1 - plateau)));
-  return fall * fall * (3 - 2 * fall);
-}
-
 export interface LobbyStage {
-  dress(look: LobbyLook): void;
+  dress(look: LobbyLook, whole?: boolean): void;
   render(renderer: WebGLRenderer, dt: number, tier: QualityName, devicePixelRatio: number): boolean;
   readonly arrival: LobbyArrival;
   warm(renderer: WebGLRenderer, tier: QualityName): Promise<void>;
-  warmOthers(renderer: WebGLRenderer, tier: QualityName, looks: readonly LobbyLook[]): Promise<void>;
-  warmAhead(renderer: WebGLRenderer, tier: QualityName, look: LobbyLook): Promise<void>;
+  prepareOthers(others: readonly PeekedCharacter[], load: (character: PeekedCharacter) => Promise<void>): Promise<void>;
+  prepare(look: LobbyLook): Promise<void>;
   steered(): boolean;
   preparing(): boolean;
   release(): void;
-}
-
-function coverTexture(): DataTexture {
-  const size: number = LOBBY_STAGE.coverTextureSize;
-  const data: Uint8Array = new Uint8Array(size * size * 4);
-  for (let y: number = 0; y < size; y += 1) {
-    for (let x: number = 0; x < size; x += 1) {
-      const value: number = Math.round(coverShare(Math.hypot(((x + 0.5) / size) * 2 - 1, ((y + 0.5) / size) * 2 - 1), LOBBY_STAGE.coverPlateau) * 255);
-      data.fill(value, (y * size + x) * 4, (y * size + x) * 4 + 3);
-      data[(y * size + x) * 4 + 3] = 255;
-    }
-  }
-  const texture: DataTexture = new DataTexture(data, size, size, RGBAFormat);
-  texture.magFilter = LinearFilter;
-  texture.minFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-function coverMesh(): Mesh<PlaneGeometry, MeshBasicMaterial> {
-  const material: MeshBasicMaterial = new MeshBasicMaterial({ color: LOBBY_STAGE.coverColor, alphaMap: coverTexture(), transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false });
-  const mesh: Mesh<PlaneGeometry, MeshBasicMaterial> = new Mesh(new PlaneGeometry(LOBBY_STAGE.coverWide, LOBBY_STAGE.coverTall), material);
-  mesh.renderOrder = LOBBY_STAGE.coverOrder;
-  mesh.visible = false;
-  return mesh;
 }
 
 export function mistShare(across: number, up: number, wisp: number): number {
@@ -198,13 +137,6 @@ function mistTexture(): DataTexture {
   return texture;
 }
 
-function castShadows(root: Object3D): void {
-  root.traverse((node: Object3D): void => {
-    if (node instanceof Mesh && node.material instanceof MeshBasicMaterial) return;
-    node.castShadow = true;
-  });
-}
-
 function quietGround(shared: MeshStandardMaterial): MeshStandardMaterial {
   const material: MeshStandardMaterial = shared.clone();
   material.color.multiplyScalar(LOBBY_STAGE.groundShade);
@@ -231,24 +163,16 @@ function skirtGround(material: MeshBasicMaterial | MeshStandardMaterial, def: Su
   return { map: material.map, color: material.color, metres: def.metres };
 }
 
-export function floorLift(lows: readonly number[], clearance: number): number {
-  if (lows.length === 0) return 0;
-  return clearance - Math.min(...lows);
-}
-
-export type IdleSource = Pick<RigInstance, 'clips' | 'armed' | 'stance'>;
-
-export function lobbyIdle(rig: IdleSource, weaponEquipped: boolean): AnimationClip {
-  if (!weaponEquipped) return rig.clips.unarmed?.idle ?? rig.clips.idle;
-  return rig.armed() ? (rig.stance()?.idle ?? rig.clips.idle) : rig.clips.idle;
-}
-
 function fromStage(event: Event): boolean {
   return !(event.target instanceof Element && event.target.closest(LOBBY_ORBIT_UI) !== null);
 }
 
 function take(event: Event): void {
   event.stopImmediatePropagation();
+}
+
+function fits(look: LobbyLook, body: LobbyBody): boolean {
+  return body.rigId === look.rig && body.shaped === (look.appearance !== undefined);
 }
 
 export function createLobbyStage(content: Content, library: CharacterLibrary, loader: GLTFLoader, pacer: FramePacer, random: () => number = Math.random): LobbyStage {
@@ -283,11 +207,8 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     return mist;
   });
 
-  let hero: RigInstance | null = null;
-  let heroKey: string = '';
   const rimGlow: Color = new Color(LOBBY_STAGE.rimGlow);
   const size: Vector2 = new Vector2();
-  const toCamera: Vector3 = new Vector3();
   let pipeline: LobbyPipeline | null = null;
   const dressing: SetDressing = createSetDressing(set, content, loader, contact, skirtGround(floor, groundDef), random);
   scene.add(dressing.lamps);
@@ -308,7 +229,6 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     return placing;
   };
   const emotes = createLobbyEmotes(createGestureClips(fetchGestureClip(loader, turnGate(pacer)), LOBBY_CLIPS));
-  let life: LobbyLife | null = null;
   const orbit: LobbyOrbit = createLobbyOrbit();
   const arrival: LobbyArrival = createLobbyArrival();
   let drawnAt: number = Number.NEGATIVE_INFINITY;
@@ -367,202 +287,100 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     }, { capture: true, passive: false });
   };
 
-  const plantFeet = (rig: RigInstance, clip: AnimationClip): void => {
-    const action = rig.mixer.clipAction(clip);
-    rig.root.position.y = 0;
-    const lows: number[] = [];
-    let found: Footing | null = null;
-    for (let sample: number = 0; sample < LOBBY_STAGE.footSamples; sample += 1) {
-      action.time = (clip.duration * sample) / LOBBY_STAGE.footSamples;
-      updateRigAnimation(rig, 0);
-      found ??= footing(rig.root);
-      const low: number = sample === 0 ? found.lowest : lowestOf(rig.root, found.low);
-      if (Number.isFinite(low)) lows.push(low);
-    }
-    action.time = 0;
-    rig.root.position.y = floorLift(lows, LOBBY_STAGE.soleClearance);
-  };
-
-  const cover: Mesh<PlaneGeometry, MeshBasicMaterial> = coverMesh();
-  scene.add(cover);
-  const veil: Spring = { x: 0, v: 0 };
-  const presence: Spring = { x: 1, v: 0 };
-  let shadowMesh: Object3D | null = null;
-  let veiling: boolean = false;
-  let wanted: LobbyLook | null = null;
-  let waitingForWardrobe: number | null = null;
-  const wardrobeSize = (): number => library.rigs.size + library.wearables.size;
-  let heroAppearance: HeroAppearance | undefined;
-  const gate: HeroGate = createHeroGate();
-
-  const prep: HeroPrep = createHeroPrep(gate, (work: Promise<void>): Promise<boolean> => within(work, createBrowserTimers(), WARM_UP.compileWaitMs));
-
-  const looksOf = (made: LobbyPipeline, rig: RigInstance, tier: QualityName): HeroLooks => ({
-    faded(): Promise<void> {
-      rig.setFade(LOBBY_STAGE.warmFade);
-      return made.warm(tier, window.devicePixelRatio, []);
-    },
-    solid(): Promise<void> {
-      unwarm(rig.root);
-      rig.setFade(1);
-      return made.warm(tier, window.devicePixelRatio, []);
-    },
-  });
-
-  const readyHero = (made: LobbyPipeline, tier: QualityName): Promise<void> => prep.ready(hero === null ? null : looksOf(made, hero, tier));
-
-  const rigFor = (loaded: LoadedRig, look: LobbyLook): RigInstance => {
-    const secondaryMotion: boolean = look.rig === MAGE_RIG || content.player.heroes.some((entry: HeroDef): boolean => entry.rig === look.rig && plainHero(entry.id));
-    return instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather: true, secondaryMotion, ...(look.appearance === undefined ? {} : { appearance: look.appearance }) });
-  };
-
-  let otherWork: Promise<void> = Promise.resolve();
-  let rosterGeneration: number = 0;
-  const warmedOthers: Set<string> = new Set<string>();
-
-  const warmRig = async (made: LobbyPipeline, loaded: LoadedRig, look: LobbyLook, worn: Look, tier: QualityName): Promise<void> => {
-    const rig: RigInstance = rigFor(loaded, look);
-    try {
-      rig.setWear(worn.wearables, worn.hidden);
-      rig.setGear(worn.held);
-      castShadows(rig.root);
-      rig.setFade(LOBBY_STAGE.warmFade);
-      await made.warm(tier, window.devicePixelRatio, [rig.root]);
-      unwarm(rig.root);
-      rig.setFade(1);
-      await made.warm(tier, window.devicePixelRatio, [rig.root]);
-    } finally {
-      rig.dispose();
-    }
-  };
-
-  const warmOther = async (made: LobbyPipeline, look: LobbyLook, tier: QualityName): Promise<void> => {
-    const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
-    if (loaded === undefined) return;
-    const worn: Look = lookOf(content, look.rig, heroBase(content, look.rig, look.appearance), look.equipped);
-    const key: string = `${tier}#${look.rig}#${worn.wearables.join('|')}#${worn.held.join('|')}`;
-    if (warmedOthers.has(key) || !hasWear(library, loaded.def.frame, worn.wearables, worn.held)) return;
-    warmedOthers.add(key);
-    try {
-      await warmRig(made, loaded, look, worn, tier);
-    } catch (error: unknown) {
-      warmedOthers.delete(key);
-      throw error;
-    }
-  };
-
-  const ahead: HeroAhead = createHeroAhead((work: Promise<void>): Promise<boolean> => within(work, createBrowserTimers(), WARM_UP.compileWaitMs));
-
-  const aheadBody = (made: LobbyPipeline, look: LobbyLook, tier: QualityName): AheadBody | null => {
-    const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
-    const worn: Look = lookOf(content, look.rig, heroBase(content, look.rig, look.appearance), look.equipped);
-    if (look.rig === wanted?.rig || loaded === undefined || !hasWear(library, loaded.def.frame, worn.wearables, worn.held)) return null;
-    const rig: RigInstance = rigFor(loaded, look);
-    rig.setWear(worn.wearables, worn.hidden);
-    rig.setGear(worn.held);
-    castShadows(rig.root);
-    rig.setFade(1);
-    return { warm: (): Promise<void> => made.warm(tier, window.devicePixelRatio, [rig.root]), dispose: (): void => rig.dispose() };
-  };
-
-  const stand = (look: LobbyLook): RigInstance | null => {
-    const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
-    if (loaded === undefined) return null;
-    if (hero !== null) {
-      emotes.reset();
-      hero.root.removeFromParent();
-      hero.dispose();
-    }
-    const made: RigInstance = rigFor(loaded, look);
-    made.root.rotation.y = LOBBY_STAGE.facing;
-    castShadows(made.root);
-    const roles: BodyRoles = bodyRoles(loaded.def.bodyParts);
-    const mage: boolean = look.rig === MAGE_RIG;
-    life = createLobbyLife(made.root, random(), mage ? { head: roles.head, torso: loaded.def.bodyParts['chest'] ?? roles.torso } : roles, mage || look.rig === 'hero_man');
-    if (shadowMesh === null) {
-      shadowMesh = contactShadow();
-      scene.add(shadowMesh);
-    }
-    scene.add(made.root);
-    hero = made;
-    heroAppearance = look.appearance;
-    heroKey = '';
+  let tierShown: QualityName = 'desktop';
+  const waitingForPipeline: ((made: LobbyPipeline) => void)[] = [];
+  const pipelineOpened = (): Promise<LobbyPipeline> => (pipeline === null ? new Promise<LobbyPipeline>((resolve: (made: LobbyPipeline) => void): void => void waitingForPipeline.push(resolve)) : Promise.resolve(pipeline));
+  const opened = (renderer: WebGLRenderer, tier: QualityName): LobbyPipeline => {
+    tierShown = tier;
+    const made: LobbyPipeline = pipelineFor(renderer);
+    for (const tell of waitingForPipeline.splice(0, waitingForPipeline.length)) tell(made);
     return made;
   };
+  let shadowMesh: Object3D | null = null;
+  let wanted: LobbyLook | null = null;
+  let wantedWhole: boolean = false;
+  let waitingForWardrobe: number | null = null;
+  const wardrobeSize = (): number => library.rigs.size + library.wearables.size + library.attachments.size;
+  const lookAlive = (body: LobbyBody): void => {
+    if (cast.lead === body) emotes.dress(body.rig, body.loaded, body.idle, body.held);
+  };
+  const cast: HeroCast<LobbyBody> = createHeroCast<LobbyBody>({
+    capacity: (): number => LOBBY_STAGE.heldBodies[tierShown],
+    leads(body: LobbyBody): void {
+      if (shadowMesh === null) {
+        shadowMesh = contactShadow();
+        scene.add(shadowMesh);
+      }
+      lookAlive(body);
+    },
+    failed: (error: unknown): void => warnInConsole(`Preparing a character for the lobby failed: ${String(error)}`),
+  });
 
-  const wear = (rig: RigInstance, look: LobbyLook, underCover: boolean = false): void => {
-    if (look.appearance !== undefined && look.appearance !== heroAppearance) {
-      rig.setAppearance(look.appearance);
-      heroAppearance = look.appearance;
-    }
-    const worn: Look = lookOf(content, look.rig, heroBase(content, look.rig, look.appearance), look.equipped);
-    const lookKey: string = `${look.rig}#${worn.wearables.join('|')}#${worn.held.join('|')}#${library.wearables.size}`;
-    if (lookKey === heroKey) return;
-    emotes.reset();
-    heroKey = lookKey;
-    gate.change(holdFor(presence.x, LOBBY_STAGE.presenceGone, underCover));
-    rig.setWear(worn.wearables, worn.hidden);
-    rig.setGear(worn.held);
-    castShadows(rig.root);
-    rig.restoreSecondaryMotion?.();
-    rig.mixer.stopAllAction();
-    const clip: AnimationClip = lobbyIdle(rig, look.equipped.weapon !== null);
-    rig.mixer.clipAction(clip).play();
-    plantFeet(rig, clip);
+  const loadedFor = (look: LobbyLook, held: boolean): LoadedRig | null => {
     const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
-    if (loaded !== undefined) emotes.dress(rig, loaded, clip, worn.held);
+    const worn: Look = wornLook(content, look);
+    return loaded !== undefined && hasWear(library, loaded.def.frame, worn.wearables, held ? worn.held : []) ? loaded : null;
   };
 
-  const dress = (look: LobbyLook): void => {
+  const bodyFor = (loaded: LoadedRig, look: LobbyLook): LobbyBody => createLobbyBody({
+    content,
+    library,
+    loaded,
+    look,
+    seed: random(),
+    turn: (): Promise<void> => pacer.next(),
+    async warm(root: Object3D): Promise<void> {
+      const made: LobbyPipeline = await pipelineOpened();
+      await within(made.warm(tierShown, window.devicePixelRatio, [root]), createBrowserTimers(), WARM_UP.compileWaitMs);
+    },
+    stage: (root: Object3D): void => void scene.add(root),
+    worn: lookAlive,
+  });
+
+  const dress = (look: LobbyLook, whole: boolean = false): void => {
     wanted = look;
-    const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
-    const worn: Look = lookOf(content, look.rig, heroBase(content, look.rig, look.appearance), look.equipped);
-    if (loaded === undefined || !hasWear(library, loaded.def.frame, worn.wearables, [])) {
+    wantedWhole = whole;
+    const loaded: LoadedRig | null = loadedFor(look, whole);
+    if (loaded === null) {
       waitingForWardrobe = wardrobeSize();
-      veiling = false;
       return;
     }
     waitingForWardrobe = null;
-    if (hero === null) {
-      const made: RigInstance | null = stand(look);
-      if (made !== null) wear(made, look);
-      return;
+    const next: string = bodyKey(content, library, look);
+    const standing: LobbyBody | null = cast.wanted;
+    const restyled: LobbyBody | null = standing !== null && fits(look, standing) ? standing : cast.find((body: LobbyBody): boolean => body.live && fits(look, body));
+    if (restyled !== null && (look.live === true || (!active() && !cast.has(next)))) {
+      restyled.wear(look);
+      cast.rename(restyled, next);
     }
-    const bodyChanged: boolean = hero.def.id !== look.rig || (heroAppearance === undefined) !== (look.appearance === undefined);
-    if (bodyChanged && presence.x <= LOBBY_STAGE.presenceGone) {
-      const made: RigInstance | null = stand(look);
-      if (made !== null) wear(made, look);
-      veiling = false;
-      return;
-    }
-    if (bodyChanged) {
-      veiling = true;
-      return;
-    }
-    veiling = false;
-    wear(hero, look);
+    cast.want(next, (): LobbyBody => bodyFor(loaded, look), active());
   };
 
-  const stepPresence = (dt: number): void => {
-    const shown: number = Math.min(1, Math.max(0, stepSpring(presence, gate.hold === 'presence' ? 0 : 1, LOBBY_STAGE.presenceSpring.freq, LOBBY_STAGE.presenceSpring.damping, dt)));
-    lights.shadows(shown);
-    shadowMesh?.scale.setScalar(Math.max(LOBBY_STAGE.presenceGone, shown));
-    if (hero === null) return;
-    if (!prep.running) hero.setFade(shown);
-    hero.root.visible = shown > LOBBY_STAGE.presenceGone && gate.hold !== 'cover';
+  const prepare = (look: LobbyLook): Promise<void> => {
+    const loaded: LoadedRig | null = loadedFor(look, true);
+    return loaded === null ? Promise.resolve() : cast.ahead(bodyKey(content, library, look), (): LobbyBody => bodyFor(loaded, look));
   };
 
-  const stepVeil = (dt: number): void => {
-    const covered: number = Math.min(1, Math.max(0, stepSpring(veil, veiling || gate.hold === 'cover' ? 1 : 0, LOBBY_STAGE.swapSpring.freq, LOBBY_STAGE.swapSpring.damping, dt)));
-    if (veiling && covered >= LOBBY_STAGE.swapAt && wanted !== null) {
-      const made: RigInstance | null = stand(wanted);
-      if (made !== null) wear(made, wanted, true);
-      veiling = false;
-    }
-    cover.visible = covered > LOBBY_STAGE.swapClear;
-    cover.material.opacity = covered;
-    cover.quaternion.copy(camera.quaternion);
-    cover.position.set(0, LOBBY_STAGE.coverHeight, 0).addScaledVector(toCamera.copy(camera.position).setY(LOBBY_STAGE.coverHeight).normalize(), LOBBY_STAGE.coverAhead);
+  let rosterGeneration: number = 0;
+  const prepareOthers = async (others: readonly PeekedCharacter[], load: (character: PeekedCharacter) => Promise<void>): Promise<void> => {
+    rosterGeneration += 1;
+    const generation: number = rosterGeneration;
+    const next = async (index: number): Promise<void> => {
+      const other: PeekedCharacter | undefined = others[index];
+      if (other === undefined || generation !== rosterGeneration) return;
+      await load(other).catch((): void => undefined);
+      if (generation === rosterGeneration) await prepare(other.look);
+      await next(index + 1);
+    };
+    await next(0);
+  };
+
+  const stepCast = (dt: number): void => {
+    const share: number = cast.step(dt, motion.matches);
+    lights.shadows(share);
+    shadowMesh?.scale.setScalar(cast.lead === null ? 0 : 1);
+    emotes.step(dt);
+    for (const body of cast.staged()) body.step(dt, motion.matches ? 0 : body === cast.lead ? emotes.resting() : 1, motion.matches);
   };
 
   return {
@@ -570,28 +388,18 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     arrival,
     render(renderer: WebGLRenderer, dt: number, tier: QualityName, devicePixelRatio: number): boolean {
       if (document.hidden) return false;
-      if (wanted !== null && waitingForWardrobe !== null && waitingForWardrobe !== wardrobeSize()) dress(wanted);
+      if (wanted !== null && waitingForWardrobe !== null && waitingForWardrobe !== wardrobeSize()) dress(wanted, wantedWhole);
       lights.step(dt);
       mists.forEach((mist: Mesh<PlaneGeometry, MeshBasicMaterial>, index: number): void => {
         mist.position.x += LOBBY_STAGE.mistDrift * dt * (index % 2 === 0 ? 1 : -1) * (1 + index * 0.12);
         if (Math.abs(mist.position.x) > LOBBY_STAGE.mistWidth * 0.5) mist.position.x = -mist.position.x * 0.9;
         mist.rotation.y = Math.atan2(camera.position.x - mist.position.x, camera.position.z - mist.position.z);
       });
-      if (hero !== null) {
-        emotes.step(dt);
-        updateRigAnimation(hero, dt);
-        life?.step(dt, motion.matches ? 0 : emotes.resting());
-        hero.stepSecondaryMotion?.(dt, 0, 0, motion.matches);
-        hero.stepWear(dt);
-        hero.root.rotation.y = LOBBY_STAGE.facing;
-      }
+      stepCast(dt);
       listen(window);
       drawnAt = performance.now();
       const view: OrbitView = stepOrbit(orbit, dt);
       camera.position.set(view.x, view.y, view.z);
-      if (gate.hold !== 'none') void readyHero(pipelineFor(renderer), tier);
-      stepVeil(dt);
-      stepPresence(dt);
       const lobby: HTMLElement | null = document.getElementById(LOBBY_STAGE.rootId);
       lobby?.style.setProperty(LOBBY_STAGE.zoomProperty, view.zoom.toFixed(3));
       camera.lookAt(0, view.lookHeight, 0);
@@ -608,7 +416,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       sky.flash(lightning);
       sky.draw(renderer, dt, size.x, size.y, devicePixelRatio);
       RIM_LIGHT.value.copy(rimGlow);
-      pipelineFor(renderer).render(tier, devicePixelRatio);
+      opened(renderer, tier).render(tier, devicePixelRatio);
       drawnOnce = true;
       return true;
     },
@@ -616,34 +424,21 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       return active() && steered(orbit);
     },
     preparing(): boolean {
-      return active() && (veiling || gate.hold !== 'none' || ahead.running);
+      return active() && cast.busy;
     },
     release(): void {
       rosterGeneration += 1;
-      ahead.release();
+      cast.release();
       emotes.reset();
       pipeline?.release();
       sky.release();
     },
     async warm(renderer: WebGLRenderer, tier: QualityName): Promise<void> {
-      if (hero === null && wanted !== null) dress(wanted);
-      const made: LobbyPipeline = pipelineFor(renderer);
-      await Promise.all([sky.compile(renderer), made.warm(tier, window.devicePixelRatio, []), placedWithin(dressing.build(), place(made, tier), createBrowserTimers(), QUALITY_TIERS[tier].entryWaitMs)]);
-      await readyHero(made, tier);
+      if (cast.wanted === null && wanted !== null) dress(wanted);
+      const made: LobbyPipeline = opened(renderer, tier);
+      await Promise.all([sky.compile(renderer), made.warm(tier, window.devicePixelRatio, []), cast.settled(), placedWithin(dressing.build(), place(made, tier), createBrowserTimers(), QUALITY_TIERS[tier].entryWaitMs)]);
     },
-    warmOthers(renderer: WebGLRenderer, tier: QualityName, looks: readonly LobbyLook[]): Promise<void> {
-      const made: LobbyPipeline = pipelineFor(renderer);
-      const generation: number = ++rosterGeneration;
-      for (const look of looks) {
-        otherWork = otherWork.then((): Promise<void> => {
-          if (generation !== rosterGeneration || look.rig === wanted?.rig) return Promise.resolve();
-          return warmOther(made, look, tier);
-        }).catch((): void => undefined);
-      }
-      return otherWork;
-    },
-    warmAhead(renderer: WebGLRenderer, tier: QualityName, look: LobbyLook): Promise<void> {
-      return ahead.ready(look.rig, (): AheadBody | null => aheadBody(pipelineFor(renderer), look, tier));
-    },
+    prepareOthers,
+    prepare,
   };
 }

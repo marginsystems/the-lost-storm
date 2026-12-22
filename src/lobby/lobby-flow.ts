@@ -1,8 +1,6 @@
 import type { WebGLRenderer } from 'three';
 import type { HeroAppearance } from '../../sim/appearance.ts';
-import { DEFAULT_APPEARANCE, plainHero } from '../../sim/appearance.ts';
 import type { Content } from '../../sim/content/types.ts';
-import { heroRig } from '../../sim/hero.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { CharacterLibrary } from '../render/character-loader.ts';
@@ -26,7 +24,13 @@ import { createLobbyScreen, LOBBY_SCREEN } from './lobby-screen.ts';
 import { t } from '../../sim/text/translate.ts';
 import type { LobbyCreatorActions, LobbyScreen, LobbyView, SheetView } from './lobby-screen.ts';
 import { createLobbyStage } from './lobby-stage.ts';
-import type { LobbyLook, LobbyStage } from './lobby-stage.ts';
+import type { LobbyStage } from './lobby-stage.ts';
+import type { LobbyLook } from './lobby-body.ts';
+import { createCharacterChange } from './character-change.ts';
+import type { CharacterChange } from './character-change.ts';
+import type { PeekedCharacter } from './character-peek.ts';
+import { litCards } from './character-strip-model.ts';
+import type { CardView } from './character-strip-model.ts';
 import { enterThroughGate } from './gate-entry.ts';
 import { loaderExitAt } from '../loader-cycle.ts';
 import { createLoadingMark } from '../loading-mark.ts';
@@ -65,6 +69,7 @@ export interface LobbyFlowParts {
   readonly loader: GLTFLoader;
   readonly lobby: Lobby | null;
   readonly look: () => LobbyLook;
+  readonly fetchBody: (character: PeekedCharacter) => Promise<void>;
   readonly view: () => SheetView;
   readonly begin: () => void;
   readonly ready: () => Promise<void>;
@@ -164,23 +169,18 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     return next;
   };
 
+  const lobbyAhead = (): boolean => active || !parts.title.classList.contains(LOBBY_FLOW.goneClass);
   let rosterPending: boolean = false;
   const warmOthers = (): void => {
-    if (!active || busy || !rosterPending) return;
+    if (!lobbyAhead() || busy || !rosterPending) return;
     rosterPending = false;
-    const shown: LobbyLook = parts.look();
-    const lookFor = (id: string): LobbyLook => {
-      const rig: string = heroRig(parts.content, id);
-      return plainHero(id) ? { equipped: shown.equipped, rig, appearance: DEFAULT_APPEARANCE } : { equipped: shown.equipped, rig };
-    };
-    const looks: readonly LobbyLook[] = characters.heroes().map(lookFor);
-    void stage.warmOthers(parts.renderer, parts.tier(), looks).catch((): void => undefined);
+    void stage.prepareOthers(characters.others(), parts.fetchBody).catch((): void => undefined);
   };
 
   const scheduleRoster = (): void => {
     const current: Promise<void> | null = warming;
     void (current ?? Promise.resolve()).then((): void => {
-      if (!active || current !== warming) return undefined;
+      if (!lobbyAhead() || current !== warming) return undefined;
       rosterPending = true;
       warmOthers();
       return undefined;
@@ -220,7 +220,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
 
   const refresh = async (): Promise<void> => {
     await characters.refresh();
-    if (!active) return;
+    if (!active || changing.running) return;
     const next: LobbyView = view();
     screen.setCards(next.cards);
     screen.setUsername(next.username);
@@ -240,25 +240,43 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     await veil.lift();
   };
 
-  const change = async (go: () => Promise<boolean>): Promise<void> => {
-    if (busy) return;
-    busy = true;
-    holdControls(true);
-    screen.fadeSheet(true);
-    clearPreview();
-    try {
-      await Promise.all([go(), settled(screen.sheet)]);
-    } finally {
+  let cards: readonly CardView[] = [];
+  const changing: CharacterChange = createCharacterChange({
+    begin(): void {
+      busy = true;
+      held = true;
+      cards = view().cards;
+      screen.setBusy(true, true);
+      clearPreview();
+    },
+    light(key: string): void {
+      cards = litCards(cards, key);
+      screen.setCards(cards);
+    },
+    foresee(peeked: PeekedCharacter): void {
+      stage.dress(peeked.look, true);
+      void parts.fetchBody(peeked).catch((): void => undefined);
+    },
+    fade: (away: boolean): void => screen.fadeSheet(away),
+    faded: (): Promise<void> => settled(screen.sheet),
+    preview(peeked: PeekedCharacter): void {
+      screen.clearCreator();
+      screen.show({ ...peeked.sheet, cards, username: characters.username(), only: false });
+    },
+    settle(): void {
       screen.clearCreator();
       stage.dress(parts.look());
       holdControls(false);
       if (active) screen.show(view());
       screen.fadeSheet(false);
+    },
+    end(): void {
       busy = false;
       scheduleRoster();
       void refresh();
-    }
-  };
+    },
+  });
+  const mayChange = (): boolean => !busy || changing.running;
 
   const drawnFrames = (): Promise<boolean> => {
     undrawn = LOBBY_FLOW.drawnFrames;
@@ -392,13 +410,13 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
       if (choiceCounts({ shown: screen.shown, held })) parts.previewHero(id);
     },
     pick: (key: string): void => {
-      void change((): Promise<boolean> => characters.pick(key));
+      if (mayChange()) void changing.move({ key, peeked: characters.peek(key), go: (): Promise<boolean> => characters.pick(key) });
     },
     create: async (name: string): Promise<string | null> => {
       if (busy) return null;
       const checked: CreateCheck = await characters.check(name);
       if (checked.kind !== 'ready') return checked.text;
-      void change((): Promise<boolean> => characters.enterNew(checked.name, checked.id));
+      if (mayChange()) void changing.move({ key: null, peeked: null, go: (): Promise<boolean> => characters.enterNew(checked.name, checked.id) });
       return null;
     },
     suggest: (): string | null => characters.suggest(),
@@ -479,16 +497,20 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     straight,
     toTitle,
     warm(): Promise<void> {
-      return straight() || wentStraight ? Promise.resolve() : warmStage();
+      if (straight() || wentStraight) return Promise.resolve();
+      const warmed: Promise<void> = warmStage();
+      scheduleRoster();
+      return warmed;
     },
     steered(): boolean {
       return active && (stage.steered() || stage.preparing());
     },
     ahead(look: LobbyLook): void {
       if (!active) return;
-      void stage.warmAhead(parts.renderer, parts.tier(), look).catch((): void => undefined);
+      void stage.prepare(look).catch((): void => undefined);
     },
     restage(): void {
+      if (changing.running) return;
       stage.dress(parts.look());
       if (!active || !screen.shown) return;
       const next: LobbyView = view();

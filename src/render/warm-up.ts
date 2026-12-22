@@ -293,6 +293,11 @@ function attached(stage: SliceStage, object: Object3D): boolean {
   return root === stage.scene || stage.standIns.includes(root);
 }
 
+function emptied(object: Object3D): boolean {
+  const geometry: BufferGeometry | null = geometryOf(object);
+  return geometry !== null && geometry.attributes['position'] === undefined && geometry.morphAttributes.position !== undefined;
+}
+
 function heldByAnother(object: Object3D, own: ReadonlySet<Object3D>): boolean {
   for (let holder: Object3D | null = object.parent; holder !== null; holder = holder.parent) {
     if (own.has(holder)) return true;
@@ -331,7 +336,7 @@ function inSlice<T>(stage: SliceStage, drawn: readonly Object3D[], work: (proxy:
 }
 
 function drawSlice(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, slice: readonly Object3D[]): void {
-  const drawn: Object3D[] = slice.filter((object: Object3D): boolean => attached(stage, object));
+  const drawn: Object3D[] = slice.filter((object: Object3D): boolean => attached(stage, object) && !emptied(object));
   if (drawn.length === 0) return;
   inSlice(stage, drawn, (proxy: Scene): void => compiler.drawOnce(proxy, camera));
   const switchable: Material[] = [...new Set(drawn.flatMap((object: Object3D): Material[] => opaqueSwitchables(object)))];
@@ -354,7 +359,7 @@ function alone<T>(object: Object3D, work: () => T): T {
 }
 
 function compileOne(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, object: Object3D): Promise<Object3D> | null {
-  if (!attached(stage, object)) return null;
+  if (!attached(stage, object) || emptied(object)) return null;
   try {
     const opaque: Promise<Object3D> = inSlice(stage, [object], (proxy: Scene): Promise<Object3D> => alone(object, (): Promise<Object3D> => compiler.compileAsync(proxy, camera)));
     const switchable: Material[] = opaqueSwitchables(object);

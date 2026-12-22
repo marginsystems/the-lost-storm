@@ -70,6 +70,11 @@ export function createLobbyEmotes(clips: GestureClips): LobbyEmotes {
       root.append(bar);
     },
     dress(rig: RigInstance, loaded: LoadedRig, idle: AnimationClip, held: readonly string[]): void {
+      if (subject !== null && subject.rig !== rig) {
+        action = null;
+        weight = 0;
+        fading = false;
+      }
       subject = { rig, loaded, idle: rig.mixer.clipAction(idle), held };
       bar.hidden = loaded.def.gestureSet === undefined && loaded.def.clipFolder === '';
       select(null);

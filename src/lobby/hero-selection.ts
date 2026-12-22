@@ -7,7 +7,7 @@ import type { HeroCommand, PlayerState } from '../../sim/world/types.ts';
 import { createHeroPick } from './hero-pick.ts';
 import type { HeroPick, HeroPickParts } from './hero-pick.ts';
 import type { LobbyCreatorParts } from './lobby-flow.ts';
-import type { LobbyLook } from './lobby-stage.ts';
+import type { LobbyLook } from './lobby-body.ts';
 import type { CreatorDraft } from './character-creator-model.ts';
 
 const OTHER_FRAME: Readonly<Record<CreatorFrame, CreatorFrame>> = { man: 'woman', woman: 'man' };
@@ -61,7 +61,7 @@ export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
       await loadHero(shown);
       const other: CreatorFrame = OTHER_FRAME[shown];
       await loadHero(other);
-      parts.ahead({ equipped: pick.look().equipped, rig: heroRig(parts.content, other), appearance: DEFAULT_APPEARANCE });
+      parts.ahead({ equipped: pick.look().equipped, rig: heroRig(parts.content, other), appearance: DEFAULT_APPEARANCE, live: true });
     } catch {
       bothAsked = false;
     }
@@ -101,7 +101,8 @@ export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
     look(): LobbyLook {
       const base: LobbyLook = pick.look();
       const appearance: HeroAppearance | undefined = draft?.appearance ?? parts.standing().appearance;
-      return appearance === undefined ? base : { ...base, appearance };
+      const drafted: LobbyLook = draft === null ? base : { ...base, live: true };
+      return appearance === undefined ? drafted : { ...drafted, appearance };
     },
     reset(): void {
       draft = null;
