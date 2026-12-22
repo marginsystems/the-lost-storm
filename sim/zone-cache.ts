@@ -15,6 +15,7 @@ export interface ZoneCache<V> {
   get(zone: ZoneDef): V | undefined;
   set(zone: ZoneDef, value: V): void;
   has(zone: ZoneDef): boolean;
+  drop(zone: ZoneDef): void;
   zones(): readonly ZoneDef[];
 }
 
@@ -60,6 +61,10 @@ export function zoneCache<V>(name: string, options: Partial<ZoneCacheOptions> = 
     },
     has(zone: ZoneDef): boolean {
       return entries.has(zone);
+    },
+    drop(zone: ZoneDef): void {
+      entries.delete(zone);
+      if (newest === zone) newest = null;
     },
     zones(): readonly ZoneDef[] {
       return [...entries.keys()];

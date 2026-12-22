@@ -244,11 +244,16 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     tip.style.transform = `translate(${Math.round(left ? at.x - reach - tip.offsetWidth : at.x + reach)}px, ${Math.round(at.y - tip.offsetHeight / 2)}px)`;
   };
 
+  const headFor = (node: NodeView | null): void => {
+    if (node !== null && canTeleport(world, node.zone.id)) context.api.prepareTravel?.(node.zone);
+  };
+
   const hover = (node: NodeView | null): void => {
     if (node === hovered) return;
     hovered = node;
     tip.classList.toggle('visible', node !== null);
     if (node === null) return;
+    headFor(node);
     describe(node);
     placeTip();
   };
@@ -372,7 +377,9 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
       pinch = fingerPinch();
       return;
     }
-    drag = { pressed: nodeAt(event.target), x: event.clientX, y: event.clientY, travelled: 0, time: event.timeStamp, vx: 0, vy: 0 };
+    const pressed: NodeView | null = nodeAt(event.target);
+    if (pressed !== hovered) headFor(pressed);
+    drag = { pressed, x: event.clientX, y: event.clientY, travelled: 0, time: event.timeStamp, vx: 0, vy: 0 };
     element.setPointerCapture(event.pointerId);
   });
   element.addEventListener('pointermove', (event: PointerEvent): void => {

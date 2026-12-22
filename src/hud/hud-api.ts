@@ -5,6 +5,7 @@ import type { TeleportFlow } from '../party/teleport-flow.ts';
 import type { PlayerTrade } from '../player-trade/trade-flow.ts';
 import type { FrameTargets } from '../../sim/world/objective.ts';
 import type { UiAction } from '../../sim/content/audio.ts';
+import type { ZoneDef } from '../../sim/content/types.ts';
 import type { Command, ItemInstance, World, WorldEvent } from '../../sim/world/types.ts';
 import type { AuctionFlow } from '../auction/auction-flow.ts';
 import type { AudioControls } from '../audio/settings.ts';
@@ -36,6 +37,7 @@ export interface HudApi {
   readonly auction: AuctionFlow | null;
   readonly patrons?: PatronRoll | null;
   readonly linkItem?: (item: ItemInstance) => boolean;
+  readonly prepareTravel?: (zone: ZoneDef) => void;
 }
 
 export interface Hud {

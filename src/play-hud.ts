@@ -50,6 +50,7 @@ import type { SettingsSection } from './settings/settings.ts';
 import { companyVoice } from './shade/company-voice.ts';
 import { createBrowserStore } from './storage.ts';
 import type { TitleBoot } from './title-boot.ts';
+import { travelAhead } from './travel-ahead.ts';
 
 type ItemPictures = ReturnType<typeof startItemPictures>;
 type CompanyVoice = ReturnType<typeof companyVoice>;
@@ -150,6 +151,7 @@ function hudApiFor(parts: PlayHudParts, { pictures, pauseMenu, qualityTier, hide
     }),
     patrons: patronRollFrom(serverUrl),
     linkItem: (item: ItemInstance): boolean => hideout()?.linkItem(item) ?? false,
+    prepareTravel: travelAhead(content),
   };
 }
 

@@ -311,6 +311,13 @@ interface GridTemplate {
 
 const TEMPLATES: ZoneCache<GridTemplate> = zoneCache<GridTemplate>('nav grids');
 
+interface GridUnderWay extends Omit<GridTemplate, 'grid'> {
+  readonly work: Generator<void, NavGrid>;
+  grid: NavGrid | null;
+}
+
+const UNDER_WAY: ZoneCache<GridUnderWay> = zoneCache<GridUnderWay>('nav grids under way', { keepsStanding: false, most: 2 });
+
 export function copyGrid(grid: NavGrid): NavGrid {
   return { ...grid, walkable: grid.walkable.slice(), solid: grid.solid.slice(), ground: grid.ground.slice(), drifts: grid.drifts.map((drift: DriftCells): DriftCells => ({ ...drift })) };
 }
@@ -318,7 +325,7 @@ export function copyGrid(grid: NavGrid): NavGrid {
 function templateFor(zone: ZoneDef, props: ReadonlyMap<string, PropDef>, surfaces: ReadonlyMap<string, SurfaceDef>, agentRadius: number): NavGrid {
   const template: GridTemplate | undefined = TEMPLATES.get(zone);
   if (template !== undefined && template.props === props && template.surfaces === surfaces && template.radius === agentRadius) return template.grid;
-  const grid: NavGrid = freshNavGrid(zone, props, surfaces, agentRadius);
+  const grid: NavGrid = drained(finishedGrid(zone, gridUnderWay(zone, props, surfaces, agentRadius)));
   TEMPLATES.set(zone, { props, surfaces, radius: agentRadius, grid });
   return grid;
 }
@@ -362,20 +369,28 @@ function* freshNavGridWork(zone: ZoneDef, props: ReadonlyMap<string, PropDef>, s
   return { cellSize: NAV.cellSize, columns, rows, walkable, solid, pace, drifts, ground, bodies: obstacles, near, radius: agentRadius, routed: false };
 }
 
-function freshNavGrid(zone: ZoneDef, props: ReadonlyMap<string, PropDef>, surfaces: ReadonlyMap<string, SurfaceDef>, agentRadius: number): NavGrid {
-  return drained(freshNavGridWork(zone, props, surfaces, agentRadius));
+function gridUnderWay(zone: ZoneDef, props: ReadonlyMap<string, PropDef>, surfaces: ReadonlyMap<string, SurfaceDef>, agentRadius: number): GridUnderWay {
+  const begun: GridUnderWay | undefined = UNDER_WAY.get(zone);
+  if (begun !== undefined && begun.props === props && begun.surfaces === surfaces && begun.radius === agentRadius) return begun;
+  const made: GridUnderWay = { props, surfaces, radius: agentRadius, work: freshNavGridWork(zone, props, surfaces, agentRadius), grid: null };
+  UNDER_WAY.set(zone, made);
+  return made;
+}
+
+function* finishedGrid(zone: ZoneDef, begun: GridUnderWay): Generator<void, NavGrid> {
+  while (begun.grid === null) {
+    const step: IteratorResult<void, NavGrid> = begun.work.next();
+    if (step.done === true) begun.grid = step.value;
+    else yield;
+  }
+  UNDER_WAY.drop(zone);
+  return begun.grid;
 }
 
 export function* navGridWork(zone: ZoneDef, props: ReadonlyMap<string, PropDef>, surfaces: ReadonlyMap<string, SurfaceDef>, agentRadius: number): Generator<void, void> {
   if (navGridPrepared(zone, props, surfaces, agentRadius)) return;
-  const work: Generator<void, NavGrid> = freshNavGridWork(zone, props, surfaces, agentRadius);
-  let step: IteratorResult<void, NavGrid> = work.next();
-  while (step.done !== true) {
-    yield;
-    if (navGridPrepared(zone, props, surfaces, agentRadius)) return;
-    step = work.next();
-  }
-  if (!navGridPrepared(zone, props, surfaces, agentRadius)) TEMPLATES.set(zone, { props, surfaces, radius: agentRadius, grid: step.value });
+  const grid: NavGrid = yield* finishedGrid(zone, gridUnderWay(zone, props, surfaces, agentRadius));
+  if (!navGridPrepared(zone, props, surfaces, agentRadius)) TEMPLATES.set(zone, { props, surfaces, radius: agentRadius, grid });
 }
 
 function nearBodies(bodies: readonly Blocker[], agentRadius: number, columns: number, rows: number): Map<number, number[]> {
