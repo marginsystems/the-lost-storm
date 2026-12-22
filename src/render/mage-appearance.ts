@@ -46,6 +46,9 @@ interface LightCeiling {
 export const MAGE_LIGHT = {
   hair: { knee: 0.17, most: 0.5 },
   skin: { knee: 0.45, most: 0.95 },
+  trim: { knee: 0.45, most: 0.95 },
+  trimFrom: 0.16,
+  trimTo: 0.42,
   strandShade: 0.55,
   strandLight: 1.15,
   strandFrom: 0.05,
@@ -68,18 +71,22 @@ export function ceilingLight(received: number, ceiling: LightCeiling): number {
   return received <= ceiling.knee ? received : ceiling.knee + room * (1 - Math.exp(-(received - ceiling.knee) / room));
 }
 
-export function ceilingShader(ceiling: LightCeiling): string {
+export function ceilingShader(ceiling: LightCeiling, share: string | null = null): string {
   const knee: string = ceiling.knee.toFixed(3);
   const room: string = (ceiling.most - ceiling.knee).toFixed(3);
   return [
     '{',
     `  float received = dot( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, ${LUMA} ) / max( 0.0001, dot( diffuseColor.rgb, ${LUMA} ) );`,
     `  float held = received <= ${knee} ? 1.0 : ( ${knee} + ${room} * ( 1.0 - exp( ( ${knee} - received ) / ${room} ) ) ) / received;`,
+    ...(share === null ? [] : [`  held = mix( 1.0, held, ${share} );`]),
     '  reflectedLight.directDiffuse *= held;',
     '  reflectedLight.indirectDiffuse *= held;',
     '}',
   ].join('\n');
 }
+
+const TRIM_SHARE: string = `smoothstep( ${MAGE_LIGHT.trimFrom.toFixed(2)}, ${MAGE_LIGHT.trimTo.toFixed(2)}, dot( diffuseColor.rgb, ${LUMA} ) )`;
+export const TRIM_CEILING: string = ceilingShader(MAGE_LIGHT.trim, TRIM_SHARE);
 
 const HAIR_STRANDS: string = [
   COLOR,
@@ -266,6 +273,7 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
         shader.vertexShader = FACE_COORDINATE + '\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMageRest = position;');
         shader.fragmentShader = FACE_COORDINATE + '\n' + shader.fragmentShader.replace(ALL_LIGHT, `${ceilingShader(MAGE_LIGHT.skin)}\n${ALL_LIGHT}`);
       }
+      if (entry.name === 'outfit') shader.fragmentShader = shader.fragmentShader.replace(ALL_LIGHT, `${TRIM_CEILING}\n${ALL_LIGHT}`);
       if (entry.name === 'eyes') {
         shader.fragmentShader = shader.fragmentShader.replace(LIGHTS_END, `${LIGHTS_END}\n#ifdef USE_MAP\n${EYE_DETAIL}\n#endif`);
       }
