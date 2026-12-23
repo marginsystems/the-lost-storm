@@ -16,17 +16,26 @@
     {
       "title": "Shots with weight",
       "text": "Stones, bones, needles and embers replace the pale ovals monsters used to throw. Every shot leaves slowly, gathers speed and eases off before it ends.",
-      "image": null
+      "image": {
+        "src": "/changelog/beta-1-6/shots-with-weight.webp",
+        "alt": "A thrown stone, two bones, a fan of needles and two burning embers fly at the hero in the lava caves."
+      }
     },
     {
       "title": "Sealed vaults, rebuilt",
       "text": "The vaults are real stonework now, each with its own lock and puzzle. Juno Pike, the locksmith, tells you where to begin.",
-      "image": null
+      "image": {
+        "src": "/changelog/beta-1-6/sealed-vaults.webp",
+        "alt": "Juno Pike, the locksmith, stands beside a round stone vault with a heavy lock, next to a pool of lava."
+      }
     },
     {
       "title": "Far fewer freezes",
       "text": "Changing zones, putting on armour, sorting your stash, opening the skill list and calling your Echoes no longer stop the game.",
-      "image": null
+      "image": {
+        "src": "/changelog/beta-1-6/far-fewer-freezes.webp",
+        "alt": "Lightning strikes beside the hero in the middle of a crowded fight, as burning hounds fall and a helm drops."
+      }
     }
   ],
   "sections": [
