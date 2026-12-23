@@ -28,17 +28,19 @@ export const KIT = {
   sparkSizeMax: 0.26,
   sparkGravity: 10,
   sparkDrag: 2.5,
-  popMotes: 2,
+  popMotes: 1,
   popLifeMin: 0.12,
   popLifeMax: 0.2,
-  popSizeMin: 1.1,
-  popSizeMax: 1.5,
-  groundTime: 0.38,
-  groundGlow: 0.45,
-  groundFill: 0.35,
-  groundWidth: 0.35,
-  groundWobble: 0.14,
-  groundFrom: 0.55,
+  popSizeMin: 0.8,
+  popSizeMax: 1.05,
+  groundTime: 0.28,
+  groundGlow: 0.32,
+  groundFill: 1,
+  groundWidth: 0.62,
+  groundWobble: 0.2,
+  groundGrain: 0.35,
+  groundFrom: 0.35,
+  groundTo: 0.6,
   groundHeight: GROUND_LIGHT.height + 0.045,
   bodyLength: 2.9,
   bodyStart: 0.35,
@@ -274,7 +276,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
   motes.jitter = KIT.trailJitter;
   const ground: GroundFlash[] = [];
   for (let index: number = 0; index < start.groundFlashes; index += 1) {
-    const light: GroundLight = createGroundLight(new Color(), { kind: 'round', radius: 1, inner: 0, arc: Math.PI * 2 }, { fill: KIT.groundFill, band: 1, width: KIT.groundWidth, wobble: KIT.groundWobble });
+    const light: GroundLight = createGroundLight(new Color(), { kind: 'round', radius: 1, inner: 0, arc: Math.PI * 2 }, { fill: KIT.groundFill, band: 0, width: KIT.groundWidth, wobble: KIT.groundWobble, grain: KIT.groundGrain });
     light.mesh.visible = false;
     light.mesh.position.y = KIT.groundHeight;
     parent.add(light.mesh);
@@ -548,7 +550,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
           slot.light.mesh.visible = false;
           continue;
         }
-        slot.light.front(KIT.groundFrom + (1 - KIT.groundFrom) * spread(t));
+        slot.light.front(KIT.groundFrom + (KIT.groundTo - KIT.groundFrom) * spread(t));
         slot.light.pose(KIT.groundGlow * flare(t), clock);
       }
     },

@@ -6,7 +6,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { EffectKit } from './effect-kit.ts';
 import { createEffectKit, KIT_BUDGETS } from './effect-kit.ts';
 import type { ParticleSystem } from './particles.ts';
-import { crestShare, createShockwave, SHOCKWAVE } from './shockwave.ts';
+import { crestShare, createShockwave, SHOCKWAVE, waveShare } from './shockwave.ts';
 
 const QUIET: ParticleSystem = { burst(): void {}, setDensity(): void {}, update(): void {}, clear(): void {} };
 
@@ -43,6 +43,13 @@ void test('the hot crests of a wave come in only once its front has left the mid
   assert.equal(crestShare(1), 1);
   const half: number = crestShare((SHOCKWAVE.crestFrom + SHOCKWAVE.crestFull) / 2);
   assert.ok(half > 0.4 && half < 0.6);
+});
+
+void test('the wave itself stays dark while it is still a disc under the hero, and is full once it has opened', (): void => {
+  assert.equal(waveShare(0), 0);
+  assert.equal(waveShare(SHOCKWAVE.waveFrom), 0);
+  assert.equal(waveShare(SHOCKWAVE.waveFull), 1);
+  assert.ok(waveShare(SHOCKWAVE.waveFull) > crestShare(SHOCKWAVE.waveFull), 'the wave leads, its hot crests follow');
 });
 
 void test('a shockwave with no lightning slams up dust and draws neither a strike in the sky nor hot crests', (): void => {
