@@ -71,6 +71,21 @@ void test('what water mirrors stays far below white and keeps its colour, so a p
   assert.ok(FILM_SHINE.includes(`filmMirror *= min( 1.0, ${String(GROUND_FILM.mirrorMost)} / max( max( filmMirror.r`));
 });
 
+void test('water carries the sky where no lamp reaches it, greyed and kept below the light of the floor, so a puddle at night is no hole', () => {
+  const start: number = FILM_SHINE.indexOf('#if NUM_HEMI_LIGHTS > 0');
+  const end: number = FILM_SHINE.indexOf('#endif');
+  assert.ok(start > FILM_SHINE.indexOf('vec3 filmMirror') && end < FILM_SHINE.indexOf('vec3 filmGlint'));
+  assert.match(FILM_SHINE.slice(start, end), /filmMirror = max\( filmMirror, filmSky \* min\( 1\.0,/);
+  assert.ok(GROUND_FILM.skyLeast > 0);
+  assert.ok(GROUND_FILM.skyMost < 0.06);
+  assert.ok(GROUND_FILM.skyGrey > 0.3);
+});
+
+void test('the lip of a puddle leans so little that no lamp draws a bright line round the whole shore', () => {
+  assert.ok(GROUND_FILM.lipTilt < 0.2);
+  assert.ok(GROUND_FILM.lip > GROUND_FILM.shoreSoft * 2);
+});
+
 void test('the ring of a drop is gone before the edge of its cell, so no ring is cut off, and every drop falls where its ring is whole', () => {
   assert.ok(FILM_HEAD.includes('min( inside.x, inside.y )'));
   assert.ok(GROUND_FILM.dripFade > 0);

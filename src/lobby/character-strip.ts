@@ -57,6 +57,7 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
   let busy: boolean = false;
   let picks: boolean = true;
   let creating: boolean = false;
+  let spent: boolean = false;
   let drawn: readonly CardView[] | null = null;
 
   const fresh: HTMLDivElement = el('div', 'strip-new', null);
@@ -98,6 +99,8 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
   };
 
   function open(): void {
+    if (spent) field.value = '';
+    spent = false;
     fresh.classList.add(STRIP.openClass);
     form.inert = false;
     freshCard.button.setAttribute('aria-expanded', 'true');
@@ -124,8 +127,13 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
     const problem: string | null = await actions.create(field.value);
     creating = false;
     submit.disabled = busy;
+    if (problem === null) {
+      spent = true;
+      close();
+      return;
+    }
     showError(problem);
-    if (problem !== null) field.focus();
+    field.focus();
   };
   form.addEventListener('submit', (event: SubmitEvent): void => {
     event.preventDefault();

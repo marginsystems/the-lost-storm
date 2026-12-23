@@ -29,6 +29,8 @@ export const PROMPT_WORDS: Readonly<Record<'desk' | 'touch', DeviceWords>> = {
   touch: { gestures: { use: { plain: key('Tap to {action}'), keyed: key('Tap to {action}') }, alternate: null }, join: ' · ' },
 };
 
+export const TAP_TO_SELL: string = key('Tap an item in your bag to sell it');
+
 export function use(does: string, keyName: string | null = null): Prompt {
   return { gesture: 'use', does, key: keyName };
 }

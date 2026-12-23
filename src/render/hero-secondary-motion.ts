@@ -3,6 +3,7 @@ import { BufferAttribute, Quaternion } from 'three';
 import type { WearRegion } from '../../sim/content/types.ts';
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
+import { isBareSkin } from './bare-skin.ts';
 import { shareWearGeometry } from './wearables.ts';
 
 const SECONDARY = {
@@ -36,13 +37,13 @@ function smooth(lo: number, hi: number, value: number): number {
 }
 
 function fixedSkin(material: Material | Material[], geometry: BufferGeometry, count: number): Uint8Array | 'all' | null {
-  if (!Array.isArray(material)) return material.name === 'skin' ? 'all' : null;
-  if (!material.some((entry: Material): boolean => entry.name === 'skin')) return null;
+  if (!Array.isArray(material)) return isBareSkin(material.name) ? 'all' : null;
+  if (!material.some((entry: Material): boolean => isBareSkin(entry.name))) return null;
   if (geometry.groups.length === 0) return 'all';
   const fixed: Uint8Array = new Uint8Array(count);
   const indices: BufferGeometry['index'] = geometry.index;
   for (const group of geometry.groups) {
-    if (material[group.materialIndex ?? 0]?.name !== 'skin') continue;
+    if (!isBareSkin(material[group.materialIndex ?? 0]?.name ?? '')) continue;
     const end: number = Math.min(group.start + group.count, indices?.count ?? count);
     for (let slot = group.start; slot < end; slot += 1) fixed[indices?.getX(slot) ?? slot] = 1;
   }

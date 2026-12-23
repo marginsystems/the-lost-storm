@@ -19,6 +19,7 @@ interface Rig {
   readonly load: LoadProgress<ArrivalPart>;
   readonly switcher: CharacterSwitch;
   readonly building: { report: Report | null; finish: () => void };
+  readonly steps: string[];
 }
 
 function rig(): Rig {
@@ -26,6 +27,7 @@ function rig(): Rig {
   const world: World = createWorld(content, { seed: 1, save: makeSave(5, 0) });
   const load: LoadProgress<ArrivalPart> = createLoadProgress(ARRIVAL_LOAD);
   const building: { report: Report | null; finish: () => void } = { report: null, finish: (): void => undefined };
+  const steps: string[] = [];
   const switcher: CharacterSwitch = createCharacterSwitch({
     content,
     world,
@@ -45,8 +47,13 @@ function rig(): Rig {
     titleBar: { current: [] },
     rereads: [],
     forget: (): void => undefined,
-    dress: (): Promise<void> => Promise.resolve(),
+    dress: async (): Promise<void> => {
+      await Promise.resolve();
+      steps.push(`dressed for ${world.zone.id}`);
+    },
+    areaAhead: (): void => void steps.push(`loading ${world.zone.id}`),
     rebuild: (): Promise<BuiltZone> => {
+      steps.push('building');
       building.report = load.reporter('world');
       return new Promise<BuiltZone>((resolve: (built: BuiltZone) => void): void => {
         building.finish = (): void => resolve({ ready: Promise.resolve() });
@@ -54,7 +61,7 @@ function rig(): Rig {
     },
   });
   load.report('world', 1, 1);
-  return { store, load, switcher, building };
+  return { store, load, switcher, building, steps };
 }
 
 void test('the area behind the title is not waited for again when the same character goes on', (): void => {
@@ -81,4 +88,14 @@ void test('a character with an area of their own starts the light from nothing, 
   load.begin(switcher.carried());
   load.report('interface', 1, 2);
   assert.equal(load.share, 0.5);
+});
+
+void test('the area of the new character starts to load once the body is up, long before it has to be built', async (): Promise<void> => {
+  const { store, switcher, steps } = rig();
+  store.write(SAVE_KEY, storedLocal(makeSave(8, 0)));
+  await switcher.switched();
+  assert.equal(steps.length, 2);
+  assert.match(steps[0] ?? '', /^dressed for /);
+  assert.match(steps[1] ?? '', /^loading /);
+  assert.equal(steps[0]?.replace('dressed for', 'loading'), steps[1]);
 });

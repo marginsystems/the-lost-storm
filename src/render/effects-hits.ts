@@ -6,6 +6,9 @@ import type { EffectKit } from './effect-kit.ts';
 import { heft } from './effect-kit.ts';
 import type { BurstOptions } from './particles.ts';
 import { DUST } from './effects-palette.ts';
+import { deathElementOf } from './death-bursts.ts';
+import type { GroundStains } from './ground-stains.ts';
+import { CHAR, createGroundStains, GROUND_STAINS, killStain, STAIN_LOOKS } from './ground-stains.ts';
 import type { HitBurst } from './hit-burst.ts';
 import type { RootHolds } from './root-hold.ts';
 import { createRootHolds } from './root-hold.ts';
@@ -40,6 +43,7 @@ export interface HitSparks {
   struck(event: DamageEvent, color: Color, material: BodyMaterial): void;
   loosed(origin: Vec2, direction: Vec2): void;
   landed(this: void, shot: ShotLanding): void;
+  char(x: number, z: number, radius: number): void;
   update(dt: number, world: World): void;
   clear(): void;
 }
@@ -50,6 +54,20 @@ export function strikesAround(delivery: Delivery): boolean {
 
 export function createHitSparks({ kit, spray, flashLight, parent, burst, density }: HitKit): HitSparks {
   const holds: RootHolds = createRootHolds(parent);
+  const stains: GroundStains = createGroundStains(parent);
+  const stain = (event: DamageEvent, dirX: number, dirZ: number, weight: number, material: BodyMaterial): void => {
+    if (!event.killed && !event.crit && weight < GROUND_STAINS.hitFrom) return;
+    const ahead: number = event.killed ? GROUND_STAINS.killAhead : GROUND_STAINS.hitAhead;
+    stains.lay(event.killed ? killStain(material, deathElementOf(event)) : STAIN_LOOKS[material], {
+      x: event.pos.x + dirX * ahead,
+      z: event.pos.z + dirZ * ahead,
+      dirX,
+      dirZ,
+      radius: event.killed ? GROUND_STAINS.killReach : GROUND_STAINS.hitReach,
+      strength: event.killed ? 1 : GROUND_STAINS.hitStrength,
+      wait: GROUND_STAINS.wait,
+    });
+  };
   return {
     heftReach(weight: number): number {
       return 1 + HITS.heftReach * weight;
@@ -69,7 +87,10 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       const { x, z } = event.direction;
       const length: number = Math.hypot(x, z);
       const weight: number = Math.max(heft(event.skill.shake), event.killed ? HITS.killWeight : 0);
-      burst.strike({ x: event.pos.x, z: event.pos.z, dirX: length > 0 ? x / length : 0, dirZ: length > 0 ? z / length : 1, material, weight, crit: event.crit, tint: skillColor.getHex() }, density());
+      const dirX: number = length > 0 ? x / length : 0;
+      const dirZ: number = length > 0 ? z / length : 1;
+      stain(event, dirX, dirZ, weight, material);
+      burst.strike({ x: event.pos.x, z: event.pos.z, dirX, dirZ, material, weight, crit: event.crit, tint: skillColor.getHex() }, density());
       if (event.crit) flashLight(event.pos.x, HITS.critHeight, event.pos.z, skillColor, HITS.critLight);
     },
     loosed(origin: Vec2, direction: Vec2): void {
@@ -78,12 +99,19 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
     landed(shot: ShotLanding): void {
       burst.scatter(shot.x, shot.z, landingMotes(shot, density(), Math.random));
     },
+    char(x: number, z: number, radius: number): void {
+      const turn: number = Math.random() * Math.PI * 2;
+      const reach: number = Math.min(GROUND_STAINS.charMost, Math.max(GROUND_STAINS.charLeast, radius * GROUND_STAINS.charReach));
+      stains.lay(CHAR, { x, z, dirX: Math.sin(turn), dirZ: Math.cos(turn), radius: reach, strength: 1, wait: GROUND_STAINS.charWait });
+    },
     update(dt: number, world: World): void {
       burst.update(dt);
+      stains.update(dt);
       holds.update(dt, world);
     },
     clear(): void {
       burst.clear();
+      stains.clear();
       holds.clear();
     },
   };

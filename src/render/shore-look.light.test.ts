@@ -12,7 +12,8 @@ void test('the storm light is still away where the shore first rises ahead of th
   assert.equal(shoreLight(null), 0);
   assert.equal(shoreLight(-ahead), 0);
   assert.equal(shoreLight(SHORE_LIGHT.to), 1);
-  assert.ok(SHORE_LIGHT.to < 3);
+  const full: number = SHORE_LIGHT.to;
+  assert.ok(full < 3);
 });
 
 void test('the light comes up without a step on the way in, and goes down the same way on the way back', (): void => {

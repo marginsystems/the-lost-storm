@@ -15,14 +15,14 @@ export const GATE_DRAWN = {
   dust: 260,
   puffs: 70,
   rain: 420,
-  slide: 1.07,
+  slide: 1.4,
   shaftFrom: 0.02,
   rushFrom: 0.002,
   frameUnit: 11,
   posts: [-3.98, 3.98],
   post: -1.74,
   depth: [0.009, 0.25],
-  bars: { low: [-1.12, 1.12, 1.02, 1.42], high: [-1.12, 1.12, 4.72, 5.12] },
+  bars: { low: [-1.37, 1.37, 0.94, 1.5], high: [-1.37, 1.37, 4.65, 5.21] },
   barCells: { low: [0, 1, 0, 0.5], high: [0, 1, 0.5, 1] },
 } as const;
 

@@ -72,6 +72,10 @@ function bench(): Bench {
       log.push('preload');
       live.push(still);
     },
+    preloadHere: (still: () => boolean): void => {
+      log.push('preload here');
+      live.push(still);
+    },
     prepare: (): void => void log.push('prepare'),
   };
   return { zones: createZoneStage(parts, first), log, first, next, live };

@@ -8,6 +8,8 @@ import type { Command, WakeBeat, WakeState, World } from './types.ts';
 
 export type VoidArrival = 'first' | 'return';
 
+export const WAKE_FACING: number = Math.PI;
+
 const RETURN = {
   exitGap: 2,
   inland: 16,
@@ -37,6 +39,7 @@ export function beginVoid(world: World, arrival: VoidArrival): void {
   const rules: ZoneVoid | null = world.zone.void;
   world.wake = rules === null || rules.wake === null || arrival === 'return' ? null : { elapsed: 0, rate: 1, plan: rules.wake };
   if (rules === null) return;
+  if (world.wake !== null) world.player.facing = WAKE_FACING;
   world.player.buffered = EMPTY_BUFFER;
   world.player.held = [];
   world.trail = { x: world.player.pos.x, z: world.player.pos.z };

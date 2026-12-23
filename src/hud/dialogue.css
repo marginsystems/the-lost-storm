@@ -317,10 +317,11 @@ body.touch .dialogue-text {
 }
 
 body.touch .dialogue-close {
-  top: 18px;
-  right: calc(var(--dialogue-side) - 10px);
-  width: 40px;
-  height: 40px;
+  top: 16px;
+  right: calc(var(--dialogue-side) - 12px);
+  width: 44px;
+  height: 44px;
+  color: rgba(239, 230, 214, 0.7);
 }
 
 body.touch .dialogue-foot {
