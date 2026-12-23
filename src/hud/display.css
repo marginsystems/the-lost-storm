@@ -10,18 +10,19 @@
 .display-settings .display-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   margin-bottom: 6px;
 }
 
 .pause .display-settings .display-foot .set-detail {
-  min-width: 0;
+  flex: 1 1 240px;
   margin-bottom: 0;
 }
 
 .display-settings .display-reset {
   flex: none;
+  margin-left: auto;
 }
 
 .display-settings .display-status {
