@@ -1257,7 +1257,7 @@ node tools/simplify-models.ts 0.55 0.008 public/models/shore/statue_stag_plinth.
 node tools/compress-models.ts public/models/shore/statue_stag_plinth.glb
 ```
 
-The shore's crags, loose stones and standing stones are rounded from the compressed originals in commit `33fd6aa` by `tools/round-models.ts`. It joins the split points, rounds the shape twice while holding a part of each hard edge, thins it to the triangle count given, puts it back in the original's bounds and works the shading out again, so no torn edge or sliver is left. The files carry no pictures and no picture coordinates: `data/props.json` lays a shared surface over them. The outlines in `data/footprints.json` are those of the originals. In the commands below, a name without a folder is an original from that commit.
+The shore's crags, loose stones and standing stones are rounded from the compressed originals in commit `33fd6aa` by `tools/round-models.ts`. It joins the split points, rounds the shape twice while holding a part of each hard edge, thins it to the triangle count given, puts it back in the original's bounds and works the shading out again, so no torn edge or sliver is left. Loose flaps of a few faces are dropped, and faces that meet at less than 50 degrees share their shading. The files carry no pictures and no picture coordinates: `data/props.json` lays a shared surface over them. The outlines in `data/footprints.json` are those of the originals. In the commands below, a name without a folder is an original from that commit.
 
 ```bash
 node tools/round-models.ts 1800 0.002 rock_set_1.glb public/models/shore/crag_split.glb rock_set_2.glb public/models/shore/crag_slab.glb rock_set_5.glb public/models/shore/crag_low.glb

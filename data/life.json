@@ -23,7 +23,7 @@
       {"kind": "crow", "x": 8.4, "z": 34, "count": 9, "spread": 2.6, "flee": 10, "perches": [[9.05, 2.48, 34.13], [9.48, 2.42, 34.91], [8.28, 2.07, 32.86], [9.91, 1.98, 35.95]]},
       {"kind": "crow", "x": -1, "z": 36, "count": 2, "flee": 9, "perches": [[-2.16, 5.98, 35.95], [1.06, 4.49, 36.04]]},
       {"kind": "crow", "x": -6, "z": 50, "count": 1, "flee": 7, "perches": [[-5.48, 4.6, 49.8]]},
-      {"kind": "crow", "x": 0, "z": 56, "y": 0, "count": 3, "spread": 0, "habit": "circle"},
+      {"kind": "crow", "x": 0, "z": 56, "y": -2, "count": 3, "spread": 0, "habit": "circle"},
       {"kind": "spider", "x": 3, "z": 8, "count": 3, "spread": 1.2},
       {"kind": "beetle", "x": -3, "z": 20, "count": 3, "spread": 1.5},
       {"kind": "moth", "x": 0, "z": 54, "count": 6, "spread": 2}
