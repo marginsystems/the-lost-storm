@@ -37,7 +37,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--text-dim);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     color var(--spring-smooth-ms) var(--spring-smooth),
     background var(--spring-smooth-ms) var(--spring-smooth);
@@ -341,7 +341,7 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--ember);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
@@ -359,7 +359,7 @@
 
 .auction-act:disabled {
   opacity: 0.38;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .auction-act.busy {
@@ -566,7 +566,7 @@
 }
 
 .auction-stash .cell {
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     background var(--spring-smooth-ms) var(--spring-smooth);

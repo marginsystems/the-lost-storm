@@ -7,7 +7,7 @@
   padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   background: rgba(6, 8, 12, 0.66);
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   animation: reader-veil-in var(--spring-smooth-ms) var(--spring-smooth) both;
 }
 

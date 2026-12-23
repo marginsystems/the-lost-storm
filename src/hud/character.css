@@ -94,7 +94,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .cs-row:hover,

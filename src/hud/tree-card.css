@@ -39,7 +39,7 @@
   padding-left: 0;
   color: var(--text-dim);
   background: transparent;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   pointer-events: none;
 }
 

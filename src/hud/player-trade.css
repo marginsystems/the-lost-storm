@@ -149,7 +149,7 @@
 }
 
 .swap-bag .cell {
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .swap-bag .cell .cell-item {
@@ -164,7 +164,7 @@
 }
 
 .swap-bag .cell.swap-blocked {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .swap-bag .cell.swap-blocked .cell-item {
@@ -172,7 +172,7 @@
 }
 
 .swap-panel.swapping .swap-bag .cell {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .swap-actions {

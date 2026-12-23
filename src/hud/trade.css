@@ -176,7 +176,7 @@ body:not(.touch) .trade-head {
   font-weight: 700;
   color: #1b1206;
   background: linear-gradient(180deg, #efca86, #c99a52);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   opacity: 0;
   pointer-events: none;
   transform: scale(0.9);
@@ -360,7 +360,7 @@ body:not(.touch) .trade-head {
   font-weight: 700;
   color: var(--ember);
   background: rgba(232, 184, 102, 0.1);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
@@ -405,7 +405,7 @@ body:not(.touch) .trade-head {
 .appraise-all[aria-disabled='true'] {
   color: var(--text-dim);
   background: transparent;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   pointer-events: none;
 }
 
@@ -607,7 +607,7 @@ body:not(.touch) .trade-head {
   font-weight: 700;
   color: var(--ember);
   background: rgba(232, 184, 102, 0.1);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   opacity: 0;
   pointer-events: none;
   transform: scale(0.9);

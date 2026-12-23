@@ -48,7 +48,7 @@
   background: rgba(127, 212, 255, 0.16);
   color: var(--text);
   font: 600 13px/1 var(--sans);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   opacity: 0;
   pointer-events: none;
   transition:

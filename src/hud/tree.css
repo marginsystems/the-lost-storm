@@ -216,7 +216,7 @@ body.touch .tree-points-count {
   border-radius: 50%;
   background: none;
   outline: none;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   color: #9aa4b2;
   transition:
     transform var(--spring-bouncy-ms) var(--spring-bouncy),
@@ -316,7 +316,7 @@ body.touch .tree-points-count {
 }
 
 .tree-socket.available {
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   color: #e6ebf2;
 }
 
@@ -428,7 +428,7 @@ body.touch .tree-points-count {
   font-size: 12px;
   color: var(--text);
   background: rgba(255, 255, 255, 0.06);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
@@ -464,7 +464,7 @@ body.touch .tree-points-count {
   line-height: 1;
   color: var(--text);
   background: rgba(255, 255, 255, 0.06);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     transform var(--spring-bouncy-ms) var(--spring-bouncy);

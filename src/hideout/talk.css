@@ -18,7 +18,7 @@
   color: var(--text-dim);
   opacity: 0;
   pointer-events: none;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   touch-action: none;
   transform: scale(0.85);
   transition:

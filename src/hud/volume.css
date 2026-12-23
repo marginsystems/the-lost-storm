@@ -100,7 +100,7 @@
   height: 100%;
   margin: 0;
   padding: 0;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   background: transparent;
   -webkit-appearance: none;
   appearance: none;

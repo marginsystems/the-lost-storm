@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createStrideWatch, STRIDE } from './stride-watch.ts';
+import { createStrideWatch, hasFought, STRIDE } from './stride-watch.ts';
 import type { StrideWatch } from './stride-watch.ts';
 
 void test('a hero who has walked far enough by any means has learned to walk', (): void => {
@@ -15,6 +15,12 @@ void test('a hero who has walked far enough by any means has learned to walk', (
   }
   for (let more: number = 0; more < 4; more += 1) learned = watch.step({ x: x += 0.5, z: 3 }, true);
   assert.equal(learned, true);
+});
+
+void test('a hero with a fight behind them is never told how to walk, on whatever phone they come back', (): void => {
+  assert.equal(hasFought({ level: 1, xp: 0 }), false);
+  assert.equal(hasFought({ level: 1, xp: 12 }), true);
+  assert.equal(hasFought({ level: 3, xp: 0 }), true);
 });
 
 void test('being thrown, pushed or carried to another place is not walking', (): void => {
