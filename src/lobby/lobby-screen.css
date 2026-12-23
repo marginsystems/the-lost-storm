@@ -603,6 +603,34 @@ body[data-lobby] #vignette {
     padding: 0;
     overflow: visible;
   }
+
+  .lobby-sheet[data-state='known'] {
+    padding: 14px 16px 12px;
+  }
+
+  .lobby-sheet[data-state='known'] :is(.lobby-name, .lobby-level-text, .lobby-hero-box[data-kind='fixed']) {
+    display: none;
+  }
+
+  .lobby-sheet[data-state='known'] .lobby-level {
+    margin-bottom: 8px;
+  }
+
+  .lobby-sheet[data-state='known'] .lobby-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+  }
+
+  .lobby-sheet[data-state='known'] .lobby-stat {
+    padding: 3px 0;
+    font-size: 13px;
+  }
+
+  .lobby-sheet[data-state='known'] .lobby-facts {
+    margin-top: 8px;
+    padding-top: 8px;
+    font-size: 12px;
+  }
 }
 
 @media (max-width: 860px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {

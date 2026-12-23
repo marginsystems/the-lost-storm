@@ -37,6 +37,16 @@ void test('on a phone the panels share one scroller, and no panel inside it can 
   assert.match(rule(css, '.lobby-side'), /overflow: visible;/);
 });
 
+void test('on a phone the sheet leaves the name, the level and who woke to the lit card above it, and its numbers stand in two columns', (): void => {
+  const css: string = read('lobby-screen.css');
+  const from: number = css.indexOf('(orientation: landscape) {\n  .lobby-column {');
+  assert.ok(from >= 0);
+  const phone: string = css.slice(from, css.indexOf('\n}\n', from));
+  assert.match(phone, /\[data-state='known'\] :is\(\.lobby-name, \.lobby-level-text, \.lobby-hero-box\[data-kind='fixed'\]\) \{\s+display: none;/);
+  assert.match(phone, /\[data-state='known'\] \.lobby-stats \{\s+grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.doesNotMatch(phone, /data-state='fresh'/);
+});
+
 void test('setting out moves the panels aside on a compositor-only path and leaves the button lit until the storm covers it', (): void => {
   const css: string = read('lobby-leave.css');
   assert.doesNotMatch(css, /^\s+(filter|width|height|margin|left|top|right|bottom):/m);
