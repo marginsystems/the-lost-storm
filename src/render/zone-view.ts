@@ -507,7 +507,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const localWind: Vector2 = new Vector2();
   let effectsDensity: number = 1;
   scene.add(group);
-  void dressLate().catch((): void => undefined);
+  const dressed: Promise<void> = dressLate().catch((): void => undefined);
 
   const cutaway: symbol = claimCutaway(occluders, terrainSight);
   const fadeClaim: symbol = claimFade(fadeSets);
@@ -523,7 +523,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   return {
     zone,
     group,
-    ready: Promise.resolve(),
+    ready: dressed,
     setGraphics(preset: GraphicsPreset): void {
       activeLights = showLightSlots(pool, preset.lights);
       effectsDensity = preset.effectsDensity;
