@@ -6,7 +6,8 @@ import type { Threat } from '../../sim/threat.ts';
 import { threatNear, zoneDamageMix } from '../../sim/threat.ts';
 import { depthLevel } from '../../sim/world/run-state.ts';
 import { t } from '../../sim/text/translate.ts';
-import { el } from './dom.ts';
+import type { GearStepper } from './gear-stepper.ts';
+import { createGearStepper } from './gear-stepper.ts';
 import type { HudApi } from './hud-api.ts';
 
 interface Focus {
@@ -30,37 +31,44 @@ export function focusName(priority: Priority): string {
   return t('Balanced');
 }
 
+const PRIORITIES: readonly Priority[] = ['balanced', 'damage', 'survival'];
+const CHOICE_FROM: { readonly attacks: number } = { attacks: 2 };
+
+export interface AttackChoice {
+  readonly slot: number;
+  readonly name: string;
+}
+
+export function attackChoices(skills: readonly (SkillDef | null)[]): readonly AttackChoice[] {
+  const attacks: readonly AttackChoice[] = skills.flatMap((entry: SkillDef | null, slot: number): AttackChoice[] => (entry !== null && deals(entry) ? [{ slot, name: entry.name }] : []));
+  return attacks.length < CHOICE_FROM.attacks ? [] : attacks;
+}
+
+export function nextAttack(attacks: readonly AttackChoice[], held: number | null): number | null {
+  return attacks.find((attack: AttackChoice): boolean => attack.slot > (held ?? -1))?.slot ?? null;
+}
+
 export function focusControls(head: HTMLElement, api: HudApi, hide: () => void): () => void {
   const focus: Focus = focusOf(api);
-  const mode: HTMLButtonElement = el('button', 'trade-sort gear-focus', head);
-  const skill: HTMLButtonElement = el('button', 'trade-sort gear-focus', head);
-  mode.type = skill.type = 'button';
+  const mode: GearStepper = createGearStepper(head, (): void => {
+    hide();
+    focus.priority = PRIORITIES[(PRIORITIES.indexOf(focus.priority) + 1) % PRIORITIES.length] ?? 'balanced';
+    refresh();
+  });
+  const skill: GearStepper = createGearStepper(head, (): void => {
+    hide();
+    focus.attack = nextAttack(attackChoices(api.world.player.skills), focus.attack);
+    refresh();
+  });
   const refresh = (): void => {
-    const chosen: SkillDef | null = focus.attack === null ? null : api.world.player.skills[focus.attack] ?? null;
-    if (chosen === null || !deals(chosen)) focus.attack = null;
-    const name: string = focusName(focus.priority);
-    const attack: string = focus.attack === null || chosen === null ? t('Best skill') : chosen.name;
-    if (mode.textContent !== name) {
-      mode.textContent = name;
-      mode.setAttribute('aria-label', t('Compare gear for {focus}', { focus: name }));
-    }
-    if (skill.textContent !== attack) {
-      skill.textContent = attack;
-      skill.setAttribute('aria-label', t('Compare with {skill}', { skill: attack }));
-    }
+    const attacks: readonly AttackChoice[] = attackChoices(api.world.player.skills);
+    const held: number = attacks.findIndex((attack: AttackChoice): boolean => attack.slot === focus.attack);
+    if (held < 0) focus.attack = null;
+    const names: readonly string[] = [t('Best skill'), ...attacks.map((attack: AttackChoice): string => attack.name)];
+    mode.show(PRIORITIES.map((priority: Priority): string => focusName(priority)), PRIORITIES.indexOf(focus.priority), t('Compare gear for {focus}', { focus: focusName(focus.priority) }));
+    skill.offer(attacks.length > 0);
+    if (attacks.length > 0) skill.show(names, held + 1, t('Compare with {skill}', { skill: names[held + 1] ?? '' }));
   };
-  mode.addEventListener('click', (): void => {
-    hide();
-    focus.priority = focus.priority === 'balanced' ? 'damage' : focus.priority === 'damage' ? 'survival' : 'balanced';
-    refresh();
-  });
-  skill.addEventListener('click', (): void => {
-    hide();
-    const from: number = focus.attack ?? -1;
-    const next: number = api.world.player.skills.findIndex((entry: SkillDef | null, index: number): boolean => index > from && entry !== null && deals(entry));
-    focus.attack = next < 0 ? null : next;
-    refresh();
-  });
   refresh();
   return refresh;
 }
