@@ -28,7 +28,8 @@ void test('a wide burst is drawn once, in the look its skill names, and a wave o
   for (const skill of skills) {
     const drawn: string[] = [];
     createNovaBurst(recorder(drawn))(1, 2, 3, skill);
-    if (skill.vfx.water === null) assert.deepEqual(drawn, [novaLook(skill.vfx.style)], skill.id);
+    const look: string = novaLook(skill.vfx.style);
+    if (skill.vfx.water === null) assert.deepEqual(drawn, look === 'claw' ? [] : [look], skill.id);
     else assert.deepEqual([...new Set(drawn)], ['surf', 'spray'], skill.id);
   }
 });

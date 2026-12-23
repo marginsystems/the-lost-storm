@@ -50,6 +50,8 @@ export function createNovaBurst(kit: NovaBurstKit): NovaBurst {
       case 'ring':
         kit.ring(x, z, radius, color, kit.ringTime);
         break;
+      case 'claw':
+        break;
     }
   };
 }

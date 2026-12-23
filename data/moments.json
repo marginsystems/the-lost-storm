@@ -73,7 +73,9 @@
             "wear": [
               "leather_vest",
               "wool_trousers",
-              "worn_boots"
+              "worn_boots",
+              "hair_man_long",
+              "beard_full"
             ]
           }
         },
@@ -94,7 +96,8 @@
             "wear": [
               "linen_shirt",
               "rag_trousers",
-              "worn_boots"
+              "worn_boots",
+              "hair_man_low_tie"
             ]
           }
         },
@@ -114,7 +117,8 @@
             "gear": [],
             "wear": [
               "sackcloth_robe",
-              "sackcloth_cowl"
+              "sackcloth_cowl",
+              "beard_full"
             ]
           }
         }
@@ -192,7 +196,9 @@
             "wear": [
               "leather_vest",
               "wool_trousers",
-              "worn_boots"
+              "worn_boots",
+              "hair_man_long",
+              "beard_full"
             ]
           }
         },
@@ -213,7 +219,8 @@
             "wear": [
               "linen_shirt",
               "rag_trousers",
-              "worn_boots"
+              "worn_boots",
+              "hair_man_half_tie"
             ]
           }
         },
@@ -233,7 +240,8 @@
             "gear": [],
             "wear": [
               "sackcloth_robe",
-              "sackcloth_cowl"
+              "sackcloth_cowl",
+              "beard_full"
             ]
           }
         },
@@ -254,7 +262,8 @@
             "wear": [
               "linen_shirt",
               "rag_trousers",
-              "worn_boots"
+              "worn_boots",
+              "hair_man_quiff"
             ]
           }
         }
@@ -317,7 +326,8 @@
             "gear": [],
             "wear": [
               "linen_shirt",
-              "wool_trousers"
+              "wool_trousers",
+              "hair_man_low_tie"
             ]
           }
         },
@@ -337,7 +347,9 @@
             "gear": [],
             "wear": [
               "leather_vest",
-              "wool_trousers"
+              "wool_trousers",
+              "hair_short",
+              "beard_full"
             ]
           }
         },
@@ -358,7 +370,8 @@
             "wear": [
               "rag_shirt",
               "rag_trousers",
-              "worn_boots"
+              "worn_boots",
+              "hair_man_quiff"
             ]
           }
         },
@@ -381,7 +394,9 @@
             "wear": [
               "dirty_shirt",
               "dirty_trousers",
-              "leather_boots"
+              "leather_boots",
+              "hair_short",
+              "beard_short"
             ]
           }
         },
@@ -401,7 +416,8 @@
             "gear": [],
             "wear": [
               "linen_shirt",
-              "rag_trousers"
+              "rag_trousers",
+              "hair_man_half_tie"
             ]
           }
         }
@@ -460,7 +476,8 @@
             "wear": [
               "ringmail_hauberk",
               "rough_breeches",
-              "leather_boots"
+              "leather_boots",
+              "hair_cropped"
             ]
           }
         },
@@ -483,7 +500,9 @@
             "wear": [
               "leather_vest",
               "leather_leggings",
-              "worn_boots"
+              "worn_boots",
+              "hair_man_low_tie",
+              "beard_short"
             ]
           }
         },
@@ -506,7 +525,9 @@
             "wear": [
               "linen_shirt",
               "wool_trousers",
-              "worn_boots"
+              "worn_boots",
+              "hair_man_half_tie",
+              "beard_full"
             ]
           }
         }
@@ -569,7 +590,8 @@
             "gear": [],
             "wear": [
               "sackcloth_robe",
-              "sackcloth_cowl"
+              "sackcloth_cowl",
+              "beard_full"
             ]
           }
         },
@@ -589,7 +611,8 @@
             "gear": [],
             "wear": [
               "linen_shirt",
-              "wool_trousers"
+              "wool_trousers",
+              "hair_man_low_tie"
             ]
           }
         },
@@ -610,7 +633,8 @@
             "wear": [
               "dirty_shirt",
               "dirty_trousers",
-              "worn_boots"
+              "worn_boots",
+              "hair_short"
             ]
           }
         },
@@ -630,7 +654,8 @@
             "gear": [],
             "wear": [
               "rag_shirt",
-              "rag_trousers"
+              "rag_trousers",
+              "hair_man_half_tie"
             ]
           }
         }
@@ -689,7 +714,9 @@
             "wear": [
               "leather_vest",
               "leather_leggings",
-              "leather_boots"
+              "leather_boots",
+              "hair_cropped",
+              "beard_short"
             ]
           }
         },
@@ -712,7 +739,9 @@
             "wear": [
               "ringmail_hauberk",
               "rough_breeches",
-              "worn_boots"
+              "worn_boots",
+              "hair_man_long",
+              "beard_full"
             ]
           }
         },
@@ -732,7 +761,9 @@
             "gear": [],
             "wear": [
               "leather_vest",
-              "wool_trousers"
+              "wool_trousers",
+              "hair_short",
+              "beard_full"
             ]
           }
         }
@@ -794,7 +825,8 @@
             "gear": [],
             "wear": [
               "linen_shirt",
-              "rag_trousers"
+              "rag_trousers",
+              "hair_man_low_tie"
             ]
           }
         },
@@ -814,7 +846,8 @@
             "gear": [],
             "wear": [
               "rag_shirt",
-              "wool_trousers"
+              "wool_trousers",
+              "hair_short"
             ]
           }
         }
@@ -884,7 +917,9 @@
             "wear": [
               "rag_shirt",
               "odd_breeches",
-              "worn_boots"
+              "worn_boots",
+              "hair_short",
+              "beard_short"
             ]
           }
         },
@@ -907,7 +942,8 @@
             "wear": [
               "leather_vest",
               "rag_trousers",
-              "worn_boots"
+              "worn_boots",
+              "hair_cropped"
             ]
           }
         },
@@ -928,7 +964,9 @@
             "wear": [
               "dirty_shirt",
               "faded_trousers",
-              "cast_off_boots"
+              "cast_off_boots",
+              "hair_man_low_tie",
+              "beard_short"
             ]
           }
         },
@@ -949,7 +987,8 @@
             "wear": [
               "leather_hood",
               "linen_shirt",
-              "wool_trousers"
+              "wool_trousers",
+              "beard_full"
             ]
           }
         }
@@ -1008,7 +1047,9 @@
             "wear": [
               "ringmail_hauberk",
               "rough_breeches",
-              "leather_boots"
+              "leather_boots",
+              "hair_short",
+              "beard_short"
             ]
           }
         },
@@ -1029,7 +1070,8 @@
             "wear": [
               "leather_vest",
               "leather_leggings",
-              "leather_boots"
+              "leather_boots",
+              "hair_man_half_tie"
             ]
           }
         },
@@ -1051,7 +1093,8 @@
             ],
             "wear": [
               "sackcloth_robe",
-              "sackcloth_cowl"
+              "sackcloth_cowl",
+              "beard_full"
             ]
           }
         }
