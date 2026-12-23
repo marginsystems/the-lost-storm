@@ -45,3 +45,13 @@ void test('a phone never shrinks words with zoom, only the globes and their plat
     .map((rule: PhoneRule): string => rule.selector.split(/\s+/).at(-1) ?? '');
   assert.deepEqual(zoomed.filter((piece: string): boolean => !DRAWN_SMALLER.has(piece)), []);
 });
+
+void test('on an upright phone a friend notice stands above the hint line, not over the life orb and the map', (): void => {
+  const upright: PhoneRule | undefined = phoneRules().find((rule: PhoneRule): boolean => rule.selector === 'body.touch .hud .social-toasts');
+  for (const wanted of ['top: auto;', 'bottom: var(--ph-toast-bottom', 'flex-direction: column-reverse;']) assert.ok(upright?.body.includes(wanted), wanted);
+});
+
+void test('the small cards give their place to a friend notice', (): void => {
+  const giving: PhoneRule | undefined = phoneRules().find((rule: PhoneRule): boolean => rule.selector.includes(':has(> .social-toasts > .social-toast:not(.leaving))'));
+  assert.ok(giving?.body.includes('opacity: 0;'));
+});
