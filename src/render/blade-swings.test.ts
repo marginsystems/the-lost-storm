@@ -16,7 +16,7 @@ import { instantiateRig } from './character-loader.ts';
 const content: Content = loadContent();
 const def: RigDef = must(content.rigs.get(heroOf(content, 'man').rig), 'the man');
 const HERO: number = 1;
-const SWING = { length: 1, from: 0.4, to: 0.5, impact: 0.48, weapon: 1 } as const;
+const SWING = { length: 1, from: 0.4, to: 0.5, impact: 0.48, weapon: 1, longer: 1.6 } as const;
 
 function turnAt(angle: number): number[] {
   return new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), angle).toArray();
@@ -48,7 +48,18 @@ function armed(turn: number, weapon: string | null = 'rusted_blade'): RigInstanc
   steel.position.y = SWING.weapon / 2;
   sword.add(steel);
   const attachment: AttachmentDef = must(content.attachments.get('rusted_blade'), 'blade');
-  const library: CharacterLibrary = { rigs: new Map([[def.id, loaded]]), attachments: new Map([['rusted_blade', { def: attachment, template: sword }]]), wearables: new Map() };
+  const longer: Group = new Group();
+  const longSteel: Mesh = new Mesh(new BoxGeometry(0.1, SWING.longer, 0.02), new MeshStandardMaterial());
+  longSteel.position.y = SWING.longer / 2;
+  longer.add(longSteel);
+  const library: CharacterLibrary = {
+    rigs: new Map([[def.id, loaded]]),
+    attachments: new Map([
+      ['rusted_blade', { def: attachment, template: sword }],
+      ['longer_blade', { def: attachment, template: longer }],
+    ]),
+    wearables: new Map(),
+  };
   const rig: RigInstance = instantiateRig(loaded, library, { tint: '#ffffff', glow: '#ffffff', ghost: null, feather: false });
   rig.setGear(weapon === null ? [] : [weapon]);
   return rig;
@@ -93,6 +104,14 @@ void test('the blade is measured from the model in the hand, tip and hilt', (): 
   assert.ok(Math.abs(blade.tip.y - SWING.weapon) < 1e-6);
   assert.ok(blade.hilt.y > 0 && blade.hilt.y < blade.tip.y / 2);
   assert.equal(heldBlade(armed(2, null)), null);
+});
+
+void test('the moment weapons change the new one is the blade, though the old one is still shrinking away in the hand', (): void => {
+  const rig: RigInstance = armed(2);
+  rig.setGear(['longer_blade']);
+  assert.ok(Math.abs(must(heldBlade(rig), 'blade').tip.y - SWING.longer) < 1e-6);
+  rig.setGear([]);
+  assert.equal(heldBlade(rig), null);
 });
 
 void test('the path follows the hand of the clip and covers its strike', (): void => {
@@ -150,4 +169,30 @@ void test('a cast after a swing no longer counts as drawn, and a new zone clears
   shown.swing.clear();
   assert.equal(shown.seen(), 0);
   assert.equal(shown.swings.drew(HERO), false);
+});
+
+void test('a swing cut short before its strike hands the drawing back to the skill', (): void => {
+  const interrupted: Shown = fighting(armed(2.4));
+  interrupted.swing.begin('attack');
+  interrupted.swing.aim(HERO, acting(cleave));
+  interrupted.swing.release();
+  assert.equal(interrupted.swings.drew(HERO), false);
+
+  const rig: RigInstance = armed(2.4);
+  const faded: Shown = fighting(rig);
+  faded.swing.begin('attack');
+  faded.swing.aim(HERO, acting(cleave));
+  faded.play(0.44, 0.46);
+  assert.equal(faded.swings.drew(HERO), true);
+  must(rig.mixer.existingAction(must(rig.clips.actions.get('attack'), 'attack').clip), 'action').setEffectiveWeight(0);
+  faded.play(0.47, 0.47);
+  assert.equal(faded.swings.drew(HERO), false);
+});
+
+void test('a swing that finished its strike stays drawn until the next one', (): void => {
+  const shown: Shown = fighting(armed(2.4));
+  shown.swing.begin('attack');
+  shown.swing.aim(HERO, acting(cleave));
+  shown.play(0.3, 0.99);
+  assert.equal(shown.swings.drew(HERO), true);
 });
