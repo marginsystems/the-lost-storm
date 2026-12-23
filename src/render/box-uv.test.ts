@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { BufferGeometry } from 'three';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { addBoxUvs, boxUv, facingAxis, withBoxUvs } from './box-uv.ts';
+import { OPEN_GATE } from './paced-work.ts';
 
 function bareBox(): BufferGeometry {
   const box: BoxGeometry = new BoxGeometry(1, 1, 1);
@@ -37,12 +38,12 @@ void test('a model with no UVs gets them in scaled metres, one projection per fa
   assert.equal(withBoxUvs(textured, new Vector3(1, 1, 1)), textured);
 });
 
-void test('a loaded scene has every bare mesh projected using its own node scale', (): void => {
+void test('a loaded scene has every bare mesh projected using its own node scale', async (): Promise<void> => {
   const root: Group = new Group();
   const mesh: Mesh = new Mesh(bareBox(), new MeshStandardMaterial());
   mesh.scale.set(3, 3, 3);
   root.add(mesh);
-  addBoxUvs(root);
+  await addBoxUvs(root, OPEN_GATE);
   const uv = mesh.geometry.getAttribute('uv');
   let spread: number = 0;
   for (let index: number = 0; index < uv.count; index += 1) spread = Math.max(spread, Math.abs(uv.getX(index)));

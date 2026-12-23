@@ -1,6 +1,5 @@
 import type { Content, ItemSlot } from '../../sim/content/types.ts';
 import { heroRig } from '../../sim/hero.ts';
-import { gearFrame } from '../../sim/wear.ts';
 import { key, t } from '../../sim/text/translate.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
 import type { CharacterProfile, ProfileBuild, ProfileLookup } from '../backend/api.ts';
@@ -92,9 +91,9 @@ export function createProfilePanel(deps: ProfilePanelDeps): ProfilePanel {
   const { content } = deps;
   const layer: HTMLDivElement = el('div', 'hud profile-layer', deps.hosts.lobby);
   const tooltip: Tooltip = createTooltip(layer);
-  let frame: string = gearFrame(content, heroRig(content, null));
+  let rig: string = heroRig(content, null);
   let shown: CharacterProfile | null = null;
-  const api: HudApi = { ...deps.api, itemImage: (item: ItemInstance): string | null => deps.pictures.imageOn(frame, item), unverified: (): boolean => false };
+  const api: HudApi = { ...deps.api, itemImage: (item: ItemInstance): string | null => deps.pictures.imageOn(rig, item), unverified: (): boolean => false };
   const context: HudContext = { api, tooltip, sale: createSaleOffer() };
 
   const sheet: HTMLElement = el('section', 'profile-sheet', layer);
@@ -195,7 +194,7 @@ export function createProfilePanel(deps: ProfilePanelDeps): ProfilePanel {
     setClass(dot, 'on', profile?.online === true);
     if (profile !== shown) batch += 1;
     shown = profile;
-    frame = gearFrame(content, heroRig(content, profile?.hero ?? null));
+    rig = heroRig(content, profile?.hero ?? null);
     showSlots(profile);
     showRecord(profile);
     const build: ProfileBuild | null = profile?.build ?? null;

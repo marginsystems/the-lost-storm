@@ -19,6 +19,7 @@ import { withoutMoonEdge } from './moon-edge.ts';
 import type { Keepsake } from './keepsake.ts';
 import { createKeepsake } from './keepsake.ts';
 import { KEEPSAKE_MODELS } from './keepsake-models.ts';
+import { BARE_SKIN, isFittedSkin } from './bare-skin.ts';
 import type { FramePacer } from './paced-work.ts';
 import { browserPacer } from './paced-work.ts';
 import type { FirstDraws } from './picture-first-draw.ts';
@@ -66,6 +67,7 @@ export const THUMBNAIL = {
   charmShare: 0.22,
   cordReach: 0.8,
   wideFrom: 2,
+  trunkFrom: 1.6,
   sleeveLift: Math.PI / 2,
   sleeveHang: -Math.PI / 2,
   handShare: 0.24,
@@ -75,7 +77,6 @@ export const THUMBNAIL = {
   gloveTurn: 1.05,
   gloveLean: -0.32,
   gloveUnder: 0.2,
-  skinMaterial: 'skin',
   gapMs: 0,
 } as const;
 
@@ -229,7 +230,7 @@ function dressed(wearable: LoadedWearable, skinTint: string, made: Made): Group 
   else turned.rotation.set(THUMBNAIL.wornTilt, THUMBNAIL.wornTurn, 0);
   let cuff: { readonly from: number; readonly inner: number; readonly outer: number } | null = null;
   for (const piece of wearable.pieces) {
-    if (!(piece.material instanceof MeshStandardMaterial)) continue;
+    if (!(piece.material instanceof MeshStandardMaterial) || isFittedSkin(wearable.def, piece.material.name)) continue;
     cuff ??= side(piece.geometry);
     const material: MeshStandardMaterial = tinted(piece.material, wearable.def.tint, made);
     finishArmour(material, piece.geometry, wearable);
@@ -241,7 +242,7 @@ function dressed(wearable: LoadedWearable, skinTint: string, made: Made): Group 
       if (!(piece.material instanceof MeshStandardMaterial)) continue;
       const hand: BufferGeometry = beyond(piece.geometry, cut);
       made.geometries.push(hand);
-      turned.add(new Mesh(hand, tinted(piece.material, piece.material.name === THUMBNAIL.skinMaterial ? skinTint : wearable.def.tint, made)));
+      turned.add(new Mesh(hand, tinted(piece.material, piece.material.name === BARE_SKIN ? skinTint : wearable.def.tint, made)));
     }
   }
   const upright: Group = new Group();
@@ -288,7 +289,7 @@ function oneSleeve(posed: Group): Box3 {
 export function trunk(posed: Group): Box3 {
   const whole: Box3 = boundsOf(posed);
   const size: Vector3 = whole.getSize(new Vector3());
-  if (size.x < size.y * THUMBNAIL.wideFrom) return whole;
+  if (size.x < size.y * THUMBNAIL.trunkFrom) return whole;
   const middle: number = whole.getCenter(new Vector3()).x;
   const half: number = (size.y * THUMBNAIL.trunkWide) / 2;
   return new Box3(new Vector3(middle - half, whole.min.y, whole.min.z), new Vector3(middle + half, whole.max.y, whole.max.z));
@@ -345,7 +346,7 @@ export function hanging(posed: Group): Box3 {
   return box.isEmpty() ? whole : box;
 }
 
-function framing(wearable: LoadedWearable): (posed: Group) => Box3 {
+export function framing(wearable: LoadedWearable): (posed: Group) => Box3 {
   let frame: (posed: Group) => Box3 = oneSleeve;
   switch (wearable.def.region) {
     case 'hands':
@@ -357,6 +358,9 @@ function framing(wearable: LoadedWearable): (posed: Group) => Box3 {
     case 'hair':
     case 'beard':
     case 'head':
+    case 'legs':
+    case 'stockings':
+    case 'feet':
       frame = boundsOf;
       break;
     case 'neck':
@@ -364,9 +368,6 @@ function framing(wearable: LoadedWearable): (posed: Group) => Box3 {
       break;
     case 'shoulders':
     case 'arms':
-    case 'legs':
-    case 'stockings':
-    case 'feet':
       break;
   }
   return frame;

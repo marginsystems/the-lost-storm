@@ -21,7 +21,7 @@ interface Rig {
   readonly loads: CharacterNeeds[];
   readonly refreshes: number[];
   readonly failures: unknown[];
-  frame: string;
+  body: string;
   breakLoad: boolean;
 }
 
@@ -34,7 +34,7 @@ function rig(): Rig {
   const loads: CharacterNeeds[] = [];
   const refreshes: number[] = [];
   const failures: unknown[] = [];
-  const state: { frame: string; breakLoad: boolean } = { frame: 'man', breakLoad: false };
+  const state: { body: string; breakLoad: boolean } = { body: 'hero_man', breakLoad: false };
   const studio: PictureStudio = {
     paint(frame: string, pictures: readonly Picture[]): Promise<ReadonlyMap<string, string>> {
       paints.push({ frame, keys: pictures.map((picture: Picture): string => picture.key) });
@@ -48,7 +48,7 @@ function rig(): Rig {
       loads.push(needs);
       return state.breakLoad ? Promise.reject(new Error('offline')) : Promise.resolve();
     },
-    frame: (): string => state.frame,
+    rig: (): string => state.body,
     schedule: (task: () => void): void => task(),
     busy: (): boolean => false,
     painted: (): void => void refreshes.push(refreshes.length),
@@ -60,11 +60,11 @@ function rig(): Rig {
     loads,
     refreshes,
     failures,
-    get frame(): string {
-      return state.frame;
+    get body(): string {
+      return state.body;
     },
-    set frame(value: string) {
-      state.frame = value;
+    set body(value: string) {
+      state.body = value;
     },
     get breakLoad(): boolean {
       return state.breakLoad;
@@ -139,7 +139,7 @@ void test('worn pieces are made again for another hero, held models and the book
   const pack: ItemInstance[] = [item('warden_jerkin', 1), item('stormsteel_sword', 2), item('worn_journal', 3)];
   made.pictures.want(carriedPictures(content, { equipped: emptyEquipment(), inventory: pack }));
   await made.pictures.settled();
-  made.frame = 'woman';
+  made.body = 'hero_wight_woman';
   assert.equal(made.pictures.image(pack[0] ?? item('warden_jerkin', 1)), null);
   made.pictures.want(carriedPictures(content, { equipped: emptyEquipment(), inventory: pack }));
   await made.pictures.settled();

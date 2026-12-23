@@ -41,8 +41,33 @@ export function gearFrame(content: Content, rig: string): string {
   return like === undefined ? '' : frameOf(content, like.rig);
 }
 
+export interface FramedPiece {
+  readonly frame: string;
+  readonly piece: string;
+}
+
+export function ownPiece(content: Content, base: ItemBaseDef, rig: string): FramedPiece | null {
+  const borrows: boolean = content.rigs.get(rig)?.pictureFrame !== undefined;
+  const piece: string | undefined = borrows ? base.wearByRig?.get(rig)?.[0] : undefined;
+  return piece === undefined ? null : { frame: frameOf(content, rig), piece };
+}
+
+export function drawnPiece(content: Content, base: ItemBaseDef, rig: string): FramedPiece | null {
+  const shared: string | undefined = base.wear[0];
+  return ownPiece(content, base, rig) ?? (shared === undefined ? null : { frame: gearFrame(content, rig), piece: shared });
+}
+
 export function wearKey(frame: string, id: string): string {
   return `${frame}/${id}`;
+}
+
+export function droppedWear(content: Content, rig: string): Set<string> {
+  const keys: Set<string> = new Set<string>();
+  for (const base of content.itemBases.values()) {
+    const drawn: FramedPiece | null = base.dropWeight > 0 && base.ground.model === 'worn' ? drawnPiece(content, base, rig) : null;
+    if (drawn !== null) keys.add(wearKey(drawn.frame, drawn.piece));
+  }
+  return keys;
 }
 
 export function wearModel(def: WearableDef, frame: string): string {
