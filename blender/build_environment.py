@@ -10,7 +10,7 @@ from mathutils import Vector
 
 from environment_kit import Kit, export
 from winter_trees import COMMON_ASH, ENGLISH_OAK, WHITE_WILLOW, grow
-from masonry import UNDER, Profile, broken_wall, crown, fallen, fluted, heap, pillar_shaft, stone, turned
+from masonry import UNDER, Profile, broken_wall, course, crown, fallen, fluted, heap, pillar_shaft, stone, turned
 from stonework import gate, lantern_mount, slate_roof, votive
 
 WALL_LENGTH: float = 4.0
@@ -21,6 +21,7 @@ LOW_HEIGHT: float = 1.0
 DRY_HEIGHT: float = 1.45
 FRONT: float = -1.0
 RUIN_PROFILE: Profile = ((-2.0, 3.4), (-1.5, 3.4), (-1.1, 2.95), (-0.75, 2.2), (-0.3, 1.7), (0.15, 1.2), (0.6, 1.35), (0.95, 1.9), (1.3, 2.6), (1.6, 3.15), (2.0, 3.3))
+LOW_RUIN_ROWS: tuple[tuple[float, float, float, float], ...] = ((-2.0, 2.0, 0.24, 0.36), (-2.0, 0.28, 0.6, 0.34), (0.98, 1.92, 0.6, 0.32), (-1.98, -0.92, 0.94, 0.3))
 
 
 def level(kit: Kit, count: int, height: float, wobble: float) -> list[float]:
@@ -103,6 +104,16 @@ def wall_works(kit: Kit) -> None:
 def wall_low(kit: Kit) -> None:
     kit.courses("stone", -WALL_HALF, WALL_HALF, 0.0, 0.6, level(kit, 8, LOW_HEIGHT, 0.03))
     coping(kit, LOW_HEIGHT, 0.6, 6)
+
+
+def wall_low_ruin(kit: Kit) -> None:
+    for left, width in ((-WALL_HALF, 0.96), (-1.04, 1.1), (0.06, 0.88), (0.94, 1.06)):
+        stone(kit, (left + width / 2.0, kit.spread(0.02), -0.06), (width + 0.02, 0.8, 0.32 + kit.spread(0.02)), worn=0.016)
+    for start, stop, bottom, rise in LOW_RUIN_ROWS:
+        for left, width in course(kit, start, stop):
+            stone(kit, (left + width / 2.0, kit.spread(0.025), bottom), (width - 0.004, 0.62 + kit.spread(0.04), rise + kit.spread(0.014)), (kit.spread(0.025), 0.0, 0.0), worn=0.024, chips=2)
+    stone(kit, (0.66, -0.05, 0.58), (0.52, 0.42, 0.28), (0.5, 0.06, 0.1), worn=0.026, chips=2)
+    fallen(kit, 5, -0.2, 1.5, FRONT * 0.6, FRONT * 0.5, 0.2, 0.36)
 
 
 def wall_low_piers(kit: Kit) -> None:
@@ -751,6 +762,7 @@ MODELS: dict[str, Callable[[Kit], None]] = {
     "edge_rubble_long": edge_rubble_long,
     "edge_rubble_wide": edge_rubble_wide,
     "edge_rubble_drum": edge_rubble_drum,
+    "wall_low_ruin": wall_low_ruin,
 }
 
 

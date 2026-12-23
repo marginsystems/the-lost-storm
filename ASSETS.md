@@ -652,6 +652,7 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/wall_b.glb` | Wall section with a buttress | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_low.glb` | Low wall | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_low_piers.glb` | Low wall with piers | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/wall_low_ruin.glb` | Low broken wall laid stone by stone | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_ruin.glb` | Broken wall section | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_scaffold.glb` | Wall section with scaffolding | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_window.glb` | Wall section with a barred window | Built by `blender/build_environment.py` | MIT |
@@ -753,8 +754,8 @@ node tools/compress-models.ts public/models/world/great_doors.glb
 The ruined wall, the square pillar, the columns and both rubble heaps are laid stone by stone by `blender/masonry.py`: every block has its own worn edges and knocked-off corners, a column stands in fluted drums with joints, a break is slanted, and the faces no one can see are left out. They stay inside the outlines in `data/footprints.json`. Triangles: wall 2,886, pillar 1,049, column 1,822, its stump 1,512, great column 3,034, its stump 2,128, the fallen one 3,388, large heap 4,124, small heap 2,185, the three edge heaps about 1,000 each.
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=wall_ruin,pillar,column,column_broken,hall_column,hall_column_broken,hall_column_fallen,rubble_large,rubble_small,edge_rubble_long,edge_rubble_wide,edge_rubble_drum
-cd public/models/world && node ../../../tools/compress-models.ts wall_ruin.glb pillar.glb column.glb column_broken.glb hall_column.glb hall_column_broken.glb hall_column_fallen.glb rubble_large.glb rubble_small.glb edge_rubble_long.glb edge_rubble_wide.glb edge_rubble_drum.glb
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=wall_ruin,wall_low_ruin,pillar,column,column_broken,hall_column,hall_column_broken,hall_column_fallen,rubble_large,rubble_small,edge_rubble_long,edge_rubble_wide,edge_rubble_drum
+cd public/models/world && node ../../../tools/compress-models.ts wall_ruin.glb wall_low_ruin.glb pillar.glb column.glb column_broken.glb hall_column.glb hall_column_broken.glb hall_column_fallen.glb rubble_large.glb rubble_small.glb edge_rubble_long.glb edge_rubble_wide.glb edge_rubble_drum.glb
 ```
 
 The broad stair goes from 792 to 678 triangles. The slag heap goes from 1,164 to 1,080 triangles. Together they use 1,758 triangles, down from 1,956. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
