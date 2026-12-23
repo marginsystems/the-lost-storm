@@ -182,11 +182,11 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
   let bagTimer: number | null = null;
   const acknowledgeBag = (): void => {
     if (bagTimer !== null) window.clearTimeout(bagTimer);
-    root.classList.add(PICKUP_NOTE.bagClass);
+    root.classList.remove(PICKUP_NOTE.bagClass);
     bagTimer = window.setTimeout((): void => {
-      root.classList.remove(PICKUP_NOTE.bagClass);
-      bagTimer = null;
-    }, PICKUP_NOTE.bagMs);
+      root.classList.add(PICKUP_NOTE.bagClass);
+      bagTimer = window.setTimeout((): void => root.classList.remove(PICKUP_NOTE.bagClass), PICKUP_NOTE.bagMs);
+    }, PICKUP_NOTE.bagWaitMs);
   };
   if (cluster !== null) bottom.appendChild(cluster.element);
   const mid: HTMLElement = cluster?.mid ?? bottom;

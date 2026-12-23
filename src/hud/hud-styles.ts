@@ -54,6 +54,7 @@ import pickerCss from './skill-picker.css?inline';
 import skillArtCss from './skill-art.css?inline';
 import auraSignCss from './aura-sign.css?inline';
 import menuCss from './menu.css?inline';
+import rewardFlightCss from './reward-flight.css?inline';
 import weaponHudCss from './weapon-hud.css?inline';
 import clusterCss from './hud-cluster.css?inline';
 
@@ -114,6 +115,7 @@ const SHEETS: readonly string[] = [
   skillArtCss,
   auraSignCss,
   menuCss,
+  rewardFlightCss,
   weaponHudCss,
   clusterCss,
 ];

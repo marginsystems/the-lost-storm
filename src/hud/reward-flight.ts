@@ -1,0 +1,91 @@
+import type { HudPart } from '../../sim/world/hud.ts';
+import { el } from './dom.ts';
+import { HUD_GATE } from './hud-gate.ts';
+
+export const REWARD_FLIGHT = {
+  steps: 18,
+  ms: 520,
+  bow: 0.3,
+  lift: 74,
+  swell: 0.22,
+  landScale: 0.42,
+  fadeFrom: 0.9,
+  landMs: 720,
+  layer: 'reward-flights',
+  landed: 'reward-landed',
+} as const;
+
+export interface FlightPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface FlightStep extends FlightPoint {
+  readonly scale: number;
+  readonly opacity: number;
+}
+
+export interface RewardFlight {
+  readonly from: FlightPoint;
+  readonly to: HudPart;
+  readonly tint: string;
+  readonly look: 'item' | 'mote';
+  readonly dress?: (face: HTMLElement) => void;
+  readonly landed?: () => void;
+}
+
+function eased(t: number): number {
+  return t * t * (1.9 - 0.9 * t);
+}
+
+export function flightSteps(from: FlightPoint, to: FlightPoint, count: number = REWARD_FLIGHT.steps): readonly FlightStep[] {
+  const middle: FlightPoint = {
+    x: from.x + (to.x - from.x) * REWARD_FLIGHT.bow,
+    y: Math.min(from.y, to.y) - REWARD_FLIGHT.lift,
+  };
+  return Array.from({ length: count + 1 }, (_: unknown, index: number): FlightStep => {
+    const time: number = index / count;
+    const t: number = eased(time);
+    const back: number = 1 - t;
+    const swell: number = 1 + REWARD_FLIGHT.swell * Math.sin(Math.min(1, time * 2.4) * Math.PI);
+    return {
+      x: back * back * from.x + 2 * back * t * middle.x + t * t * to.x,
+      y: back * back * from.y + 2 * back * t * middle.y + t * t * to.y,
+      scale: swell * (1 - (1 - REWARD_FLIGHT.landScale) * t * t),
+      opacity: time <= REWARD_FLIGHT.fadeFrom ? 1 : (1 - time) / (1 - REWARD_FLIGHT.fadeFrom),
+    };
+  });
+}
+
+function shownPart(part: HudPart): HTMLElement | null {
+  for (const found of document.querySelectorAll<HTMLElement>(`[${HUD_GATE.partAttribute}~='${part}']`)) if (found.getClientRects().length > 0) return found;
+  return null;
+}
+
+function layer(): HTMLElement {
+  return document.querySelector<HTMLElement>(`.${REWARD_FLIGHT.layer}`) ?? el('div', REWARD_FLIGHT.layer, document.body);
+}
+
+function keyframes(steps: readonly FlightStep[]): Keyframe[] {
+  return steps.map((step: FlightStep): Keyframe => ({ transform: `translate(${step.x.toFixed(1)}px, ${step.y.toFixed(1)}px) scale(${step.scale.toFixed(3)})`, opacity: step.opacity }));
+}
+
+export function flyReward(flight: RewardFlight): boolean {
+  const target: HTMLElement | null = shownPart(flight.to);
+  if (target === null) return false;
+  const box: DOMRect = target.getBoundingClientRect();
+  const body: HTMLDivElement = el('div', `reward-flight ${flight.look}`, layer());
+  body.style.setProperty('--tint', flight.tint);
+  flight.dress?.(el('div', 'reward-face', body));
+  const motion: Animation = body.animate(keyframes(flightSteps(flight.from, { x: box.left + box.width / 2, y: box.top + box.height / 2 })), { duration: REWARD_FLIGHT.ms, easing: 'linear', fill: 'both' });
+  motion.addEventListener('finish', (): void => {
+    body.remove();
+    target.style.setProperty('--tint', flight.tint);
+    target.classList.remove(REWARD_FLIGHT.landed);
+    target.getBoundingClientRect();
+    target.classList.add(REWARD_FLIGHT.landed);
+    window.setTimeout((): void => target.classList.remove(REWARD_FLIGHT.landed), REWARD_FLIGHT.landMs);
+    flight.landed?.();
+  });
+  return true;
+}

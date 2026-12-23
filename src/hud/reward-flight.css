@@ -1,0 +1,69 @@
+.reward-flights {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.reward-flight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform, opacity;
+}
+
+.reward-flight::before {
+  content: '';
+  position: absolute;
+  left: -46px;
+  top: -46px;
+  width: 92px;
+  height: 92px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 62%, transparent), color-mix(in srgb, var(--tint) 18%, transparent) 45%, transparent);
+}
+
+.reward-flight.mote::after {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(closest-side, #fffaf0, color-mix(in srgb, var(--tint) 80%, #ffffff) 42%, transparent);
+}
+
+.reward-face {
+  position: absolute;
+  left: -26px;
+  top: -26px;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: var(--tint);
+}
+
+.reward-face :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.reward-landed {
+  animation: reward-landed var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+@keyframes reward-landed {
+  from {
+    scale: 1.16;
+    filter: brightness(1.9);
+  }
+  to {
+    scale: 1;
+    filter: brightness(1);
+  }
+}
