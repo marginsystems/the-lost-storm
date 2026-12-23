@@ -37,6 +37,10 @@ function tierText(base: FlaskDef, tier: number): string {
   return tier === 0 ? tn('Base, {count} upgrades', 'Base, {count} upgrades', base.tiers.length) : t('Tier {tier} of {count}', { tier, count: base.tiers.length });
 }
 
+export function tierRose(before: number | null, now: number): boolean {
+  return before !== null && now > before;
+}
+
 export function flaskOfferView(base: FlaskDef, offer: FlaskOffer, maximum: number, gold: number): FlaskOfferView {
   const now: FlaskDef = tieredFlask(base, offer.tier);
   const shared: Pick<FlaskOfferView, 'name' | 'tier' | 'state'> = { name: base.name, tier: tierText(base, offer.tier), state: offer.kind };

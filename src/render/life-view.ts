@@ -12,12 +12,12 @@ import { batGeometry } from './bat-look.ts';
 import { addBirdParts, BIRD_VERTEX, dipOf } from './bird-perch.ts';
 import type { BatKind, LifeForm, LifeGroup, LifeKind, LifeRules } from './life-kinds.ts';
 import type { Creature, Hero } from './life-motion.ts';
-import { lifeCount, spawnGroup, stepCreature } from './life-motion.ts';
+import { asleep, lifeCount, spawnGroup, stepCreature } from './life-motion.ts';
 
 export const LIFE_VIEW = {
   phoneShare: 0.5,
   longestStep: 1 / 20,
-  bird: { swing: 0.84, rest: 0.06, roughness: 0.82, pitch: 0.18 },
+  bird: { swing: 0.84, rest: 0.06, roughness: 1, dull: 0.9, pitch: 0.18 },
   crawler: { stride: 0.16, lift: 0.08, roughness: 0.3, ride: 0.07 },
   moth: { swing: 1.1, rest: 0.3, opacity: 0.9 },
   bat: { rest: 0.02, roughness: 0.8, fold: 0.3, hangPitch: Math.PI / 2, pitch: 0.08 },
@@ -243,7 +243,7 @@ function materialFor(kind: LifeKind): Material {
   const colour: Color = new Color(kind.colour);
   switch (kind.form) {
     case 'bird':
-      return animated(new MeshStandardMaterial({ color: colour, vertexColors: true, roughness: LIFE_VIEW.bird.roughness, metalness: 0, side: DoubleSide }), kind.form, uniforms);
+      return animated(new MeshStandardMaterial({ color: colour, vertexColors: true, roughness: LIFE_VIEW.bird.roughness, metalness: LIFE_VIEW.bird.dull, side: DoubleSide }), kind.form, uniforms);
     case 'crawler':
       return animated(new MeshStandardMaterial({ color: colour, roughness: LIFE_VIEW.crawler.roughness, metalness: 0, side: DoubleSide }), kind.form, uniforms);
     case 'bat':
@@ -365,6 +365,7 @@ export function createLifeView(rules: LifeRules, groups: readonly LifeGroup[], d
         }
         let visible: number = 0;
         for (const creature of herd.creatures) {
+          if (asleep(creature, hero)) continue;
           stepCreature(creature, hero, time, step);
           if (creature.flyby?.visible === false) continue;
           place(herd, creature, visible, groundAt);

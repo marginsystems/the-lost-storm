@@ -50,7 +50,7 @@
     ]
   },
   "floors": {"s": "black_ledge", "r": "black_rock", "p": "ruined_road", "m": "pale_flagstone", "d": "wet_planks", "l": "lichen_stone"},
-  "outside": {"surface": "crag_ground", "reach": 6, "barrier": {"nearSides": ["south", "east"], "exitClear": 3, "rows": [{"far": {"props": ["crag_a_wide", "crag_b_wide", "crag_spire_wide"], "out": -0.9, "step": 2.6, "turn": 70}, "near": {"props": ["edge_low_a_wide", "edge_low_b_wide"], "out": -0.6, "step": 1.1, "turn": 90}, "collide": true, "shadow": true}, {"far": {"props": ["ridge_a_wide", "ridge_b_wide"], "out": 4, "step": 5, "turn": 120}, "near": {"props": ["crag_low_wide"], "out": 2.2, "step": 2.6, "turn": 90}, "collide": false, "shadow": false}, {"far": {"props": ["ridge_far_wide"], "out": 10, "step": 9, "turn": 180}, "near": {"props": ["crag_a_wide", "crag_b_wide"], "out": 3.6, "step": 4, "turn": 120}, "collide": false, "shadow": false}]}},
+  "outside": {"surface": "crag_ground", "reach": 6, "barrier": {"nearSides": ["south", "east"], "exitClear": 3, "rows": [{"far": {"props": ["crag_a_wide", "crag_b_wide", "crag_spire_wide"], "out": -0.9, "step": 2.6, "turn": 70}, "near": {"props": ["edge_low_a_wide", "edge_low_b_wide", "edge_low_c_wide"], "out": -0.6, "step": 1.1, "turn": 360}, "collide": true, "shadow": true}, {"far": {"props": ["ridge_a_wide", "ridge_b_wide"], "out": 4, "step": 5, "turn": 120}, "near": {"props": ["crag_low_wide"], "out": 2.2, "step": 2.6, "turn": 90}, "collide": false, "shadow": false}, {"far": {"props": ["ridge_far_wide"], "out": 10, "step": 9, "turn": 180}, "near": {"props": ["crag_a_wide", "crag_b_wide"], "out": 3.6, "step": 4, "turn": 120}, "collide": false, "shadow": false}]}},
   "walls": null,
   "scatter": [
     {"type":"cliff","props":["rubble_chip","rubble_shard","hideout_moss_a","hideout_moss_b"],"side":"foot","step":1.4,"drop":0.85,"cover":0.65,"tuck":0.25,"size":{"least":0.7,"most":1.05}},
@@ -280,7 +280,8 @@
   "voices": [
     {"id": "hideout_first_page", "x": 24, "z": 7, "radius": 6, "lines": ["timekeeper_seeker_first_page"], "when": [{"type": "objective", "quest": "the_next_count", "objective": "out", "is": "current"}]}
   ],
-  "ambience": {"background": "#232d40", "abyss": "#05070b", "fogNear": -1, "fogFar": 53, "skyColor": "#4f6690", "groundColor": "#2a3346", "skyIntensity": 5.6, "keyColor": "#a6bde6", "keyIntensity": 3.6},
+  "ambience": {"background": "#232d40", "abyss": "#05070b", "fogNear": -1, "fogFar": 53, "skyColor": "#4f6690", "groundColor": "#2a3346", "skyIntensity": 3, "keyColor": "#a6bde6", "keyIntensity": 2.2, "haze": {"color": "#3c5078", "density": 0.36, "lit": 0.05}},
   "heroLight": {"strength": 24, "radius": 9, "height": 2.4, "falloff": 1.4, "rim": 0.5},
+  "fires": {"gain": 2, "reach": 1.4},
   "weather": {"lightning": {"first": 3, "min": 7, "max": 14}, "rain": 0.45, "wet": 0.7, "mistWall": null, "embers": 0.16}
 }

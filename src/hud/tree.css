@@ -113,6 +113,14 @@
   visibility: hidden;
 }
 
+body.touch :is(.tree-title, .tree-points) {
+  font-size: 12.5px;
+}
+
+body.touch .tree-points-count {
+  font-size: 14px;
+}
+
 .tree-points.spendable {
   color: var(--tree-lit);
 }
@@ -627,6 +635,10 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
   margin-top: 3px;
   font-size: 11px;
   color: var(--text-dim);
+}
+
+body.touch :is(.tree-tip-status, .tree-tip-holding, .chart-card-path) {
+  font-size: 12px;
 }
 
 .tree-tip-status.available {

@@ -19,6 +19,7 @@ export interface ZoneHaze {
   readonly drift: number;
   readonly scale: number;
   readonly clear: number;
+  readonly lit: number;
 }
 
 export interface ZoneAmbience {

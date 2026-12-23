@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Material } from 'three';
-import { Group, Mesh, MeshStandardMaterial } from 'three';
+import { DoubleSide, Group, Mesh, MeshStandardMaterial } from 'three';
 import { asSeeThrough, markSeeThrough, opaqueSwitchables } from './see-through.ts';
 
 void test('a mesh offers each of its marked opaque materials once', (): void => {
@@ -13,6 +13,14 @@ void test('a mesh offers each of its marked opaque materials once', (): void => 
   const mesh: Mesh = new Mesh(undefined, [marked, clear, plain, marked]);
   assert.deepEqual(opaqueSwitchables(mesh), [marked]);
   assert.deepEqual(opaqueSwitchables(new Group()), []);
+});
+
+void test('a marked material fades with one shader, not with one for its back and one for its front', (): void => {
+  const material: MeshStandardMaterial = new MeshStandardMaterial({ side: DoubleSide });
+  assert.equal(material.forceSinglePass, false);
+  markSeeThrough(material);
+  assert.equal(material.forceSinglePass, true);
+  assert.equal(material.clone().forceSinglePass, true);
 });
 
 void test('work done see-through finds the materials see-through and leaves them opaque', (): void => {

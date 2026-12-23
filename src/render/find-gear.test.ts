@@ -54,6 +54,8 @@ void test('a place with nothing laid out asks for nothing', (): void => {
 void test('a failed load is told and does not stop the game', async (): Promise<void> => {
   const told: string[] = [];
   findGearListener(opening(), (): Promise<void> => Promise.reject(new Error('offline')), (message: string): void => void told.push(message));
-  await new Promise<void>((resolve: () => void): void => setImmediate(resolve));
+  await new Promise<void>((resolve: () => void): void => {
+    setImmediate(resolve);
+  });
   assert.equal(told.length, 1);
 });
