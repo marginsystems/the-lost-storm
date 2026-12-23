@@ -6,6 +6,7 @@ import type { DitherLayer } from '../dither/layer.ts';
 import { mountDither } from '../dither/layer.ts';
 import { keyLabel } from '../settings/bindings.ts';
 import { el, label, setText } from './dom.ts';
+import { drawHintGlyph } from './hint-glyph.ts';
 import type { HudApi } from './hud-api.ts';
 import type { WorldStatus } from './status.ts';
 import { key, t } from '../../sim/text/translate.ts';
@@ -71,8 +72,11 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
   for (const entry of CHOICES) {
     const button: HTMLButtonElement = el('button', 'death-button', actions);
     button.type = 'button';
+    if (entry.hint !== '' && !api.touch) {
+      const name: string = keyLabel(entry.hint);
+      drawHintGlyph(button, { kind: 'keys', caps: [name], held: false, name });
+    }
     el('span', 'death-button-text', button).textContent = t(entry.text);
-    if (entry.hint !== '') el('span', 'death-button-hint', button).textContent = keyLabel(entry.hint);
     button.addEventListener('click', (): void => {
       choose(entry.choice);
     });

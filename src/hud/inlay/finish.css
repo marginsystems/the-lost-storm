@@ -30,7 +30,6 @@ body .threshold-button {
 
 body:not(.touch) .hud .hud-panel:not(.tree-panel),
 body .pause .pause-card,
-body .death-screen .death-panel,
 body .whats-new .whats-new-panel,
 body .hud .emote-tray {
   background: var(--inlay-surface);
