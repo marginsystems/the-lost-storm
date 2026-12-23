@@ -173,6 +173,10 @@
   border-left: 6px solid rgba(8, 10, 16, 0.8);
 }
 
+.loot-label.find .loot-arrow::before {
+  border-left-color: rgba(239, 230, 214, 0.78);
+}
+
 .loot-label.away .loot-arrow {
   opacity: 1;
 }
