@@ -1,6 +1,7 @@
 import type { Camera, IUniform, Texture } from 'three';
 import { DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, NoBlending, OrthographicCamera, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget } from 'three';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
+import { isDryRun } from '../three-kit/dry-draw.ts';
 import { filledShader } from './glsl.ts';
 import { CAMERA } from './iso-camera.ts';
 import type { ShadeRenderer } from './shore-shade.ts';
@@ -111,8 +112,8 @@ export function createShoreMirror(phone: boolean): ShoreMirror {
     bake(renderer: ShadeRenderer): boolean {
       if (!stale || made.length === 0) return false;
       drawInto(renderer, target, scene, camera);
-      stale = false;
-      return true;
+      stale = isDryRun(renderer);
+      return !stale;
     },
     dispose(): void {
       for (const mesh of made) mesh.dispose();
