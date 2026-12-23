@@ -30,6 +30,7 @@ import type { Shockwave } from './shockwave.ts';
 import { createShockwave } from './shockwave.ts';
 import type { Telegraphs } from './telegraphs.ts';
 import { createTelegraphs } from './telegraphs.ts';
+import { hurtKick } from './volley-kick.ts';
 import type { DashTrails } from './dash-trail.ts';
 import { createDashTrails, dashTrailKeeper } from './dash-trail.ts';
 import type { IsoCamera } from './iso-camera.ts';
@@ -90,7 +91,6 @@ export const EFFECTS = {
   boltLightReach: 1.6,
   flashLights: 3,
   releaseSparks: 5,
-  hurtShake: 0.34,
   phaseRing: 9,
   phaseShake: 0.5,
   defeatRing: 12,
@@ -280,7 +280,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       hits.flash(event, skillColor);
       if (event.targetId === world.player.id) {
         wash = washHit(wash);
-        camera.addTrauma(Math.max(EFFECTS.hurtShake, event.skill.shake));
+        camera.punch(event.direction.x, event.direction.z, hurtKick(event.amount / world.player.maxLife));
       }
       hits.rooted(event);
       spray(event.pos.x, 1.3, event.pos.z, BLOOD, 14, { dirX: event.direction.x, dirZ: event.direction.z, spread: 1.4, speed: { min: 2, max: 7 } });
