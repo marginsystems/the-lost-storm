@@ -10,8 +10,8 @@ export const HUD_GATE = {
   above: ['.ctx-notice'],
   keep: ['pause', 'hud-fps', 'ctx-notice', 'stall-notice', 'save-notice', 'update-notice', 'elsewhere-card', 'name-echo', 'reader-veil', 'tc-stick', 'fb', 'hud-bottom', 'hud-hint'],
   faint: 'tc-stick',
-  faintIdle: 0.12,
-  faintHeld: 0.3,
+  faintIdle: 0.3,
+  faintHeld: 0.85,
   revealAnimation: 'hud-gate-reveal',
   hideAnimation: 'hud-gate-hide',
   partAnimation: 'hud-part-in',
@@ -21,6 +21,10 @@ export const HUD_GATE = {
 } as const;
 
 export type HudGateState = 'closed' | 'opening' | 'open' | 'closing';
+
+export function hudSeen(gate: string | undefined): boolean {
+  return gate !== 'closed' && gate !== 'closing';
+}
 
 export interface HudGateTarget {
   readonly dataset: DOMStringMap;

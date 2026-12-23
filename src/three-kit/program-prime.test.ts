@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { missingLines, threeFunction, threeSource } from '../../test/three-source-support.ts';
 import type { PrimeOwner, PrimeProgram } from './program-prime.ts';
-import { primeNextProgram } from './program-prime.ts';
+import { primeNextProgram, programsLeft } from './program-prime.ts';
 
 interface FakeProgram extends PrimeProgram {
   ready: boolean;
@@ -42,6 +42,20 @@ void test('a program still compiling is passed over and used once it is ready', 
   compiling.ready = true;
   assert.equal(primeNextProgram(owner), true);
   assert.equal(compiling.firstUses, 1);
+});
+
+void test('the programs still compiling and the programs not used yet can be counted at any time', (): void => {
+  const built: FakeProgram = program(true);
+  const compiling: FakeProgram = program(false);
+  const owner: PrimeOwner = { info: { programs: [built, compiling] } };
+  assert.deepEqual(programsLeft(owner), { compiling: 1, unused: 2 });
+  primeNextProgram(owner);
+  assert.deepEqual(programsLeft(owner), { compiling: 1, unused: 1 });
+  compiling.ready = true;
+  assert.deepEqual(programsLeft(owner), { compiling: 0, unused: 1 });
+  primeNextProgram(owner);
+  assert.deepEqual(programsLeft(owner), { compiling: 0, unused: 0 });
+  assert.deepEqual(programsLeft({ info: { programs: null } }), { compiling: 0, unused: 0 });
 });
 
 void test('a program that cannot say whether it is ready, and a renderer with no programs, are left alone', (): void => {

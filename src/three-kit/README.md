@@ -35,7 +35,7 @@ The fix is nearly always to stop sharing: give each kind of draw its own materia
 
 ### dry-draw.ts
 
-Compiles what a draw would draw, without drawing it. `compileWhatDraws(renderer, skip, draw)` runs `draw` with the renderer instance's `render` field swapped for `compileAsync` and its `clear` field made a no-op, then puts both back. A post-processing chain run this way compiles each pass's program in the background, for the render target that pass really draws into and with the defines the pass sets on its first render, so nothing reaches the screen and nothing links on the main thread later. The stage uses it before the title's one real draw (`compileFrame`), skipping the world scene, which its warm-up already compiled. The anchor test checks that `render`, `clear` and `compileAsync` are still fields of the renderer and that a full-screen pass still draws through `render`.
+Compiles what a draw would draw, without drawing it. `compileWhatDraws(renderer, skip, draw)` runs `draw` with the renderer instance's `render` field swapped for `compileAsync` and its `clear` field made a no-op, then puts both back. A post-processing chain run this way compiles each pass's program in the background, for the render target that pass really draws into and with the defines the pass sets on its first render, so nothing reaches the screen and nothing links on the main thread later. The stage uses it before the title's one real draw (`compileFrame`), skipping the world scene, which its warm-up already compiled. A step that draws once and then remembers that it is done, such as a shade baked for a whole area, asks `isDryRun(renderer)` and stays undone when it was only rehearsed. The picture studio bakes its reflections through the same helper (`src/render/baked-in-steps.ts`). The anchor test checks that `render`, `clear` and `compileAsync` are still fields of the renderer and that a full-screen pass still draws through `render`.
 
 ### shadow-pass.ts
 
@@ -74,11 +74,15 @@ Keeps built-in shader programs with stable keys for the rest of the session. Cus
 
 ### program-prime.ts
 
-Moves the first use of each new shader program off the frames that draw. In Chrome the first time three reads a program's uniforms (`getUniforms`, on its first draw) costs 5 to 25 ms of blocking work in the GPU process, even when the parallel compile reported the program complete long before. A warm-up draw that met several new programs in one frame dropped that frame. `primeNextProgram(renderer)` reads the uniforms of one ready program the renderer has not used yet, and the warm-up calls it, up to its time in the frame, for the programs that are ready before it draws with them. The programs, the draws and the picture are unchanged; only the frame each first use lands on moves.
+Moves the first use of each new shader program off the frames that draw. In Chrome the first time three reads a program's uniforms (`getUniforms`, on its first draw) costs 5 to 25 ms of blocking work in the GPU process, even when the parallel compile reported the program complete long before. A warm-up draw that met several new programs in one frame dropped that frame. `primeNextProgram(renderer)` reads the uniforms of one ready program the renderer has not used yet, and the warm-up calls it, up to its time in the frame, for the programs that are ready before it draws with them. `programsLeft(renderer)` counts the programs that are still compiling and the ones not used yet, which is what the loading cover shows as progress. The programs, the draws and the picture are unchanged; only the frame each first use lands on moves.
 
 ### compile-ready.ts
 
 Says when everything a target draws with is compiled. three keeps every version of a material it has compiled (solid, see-through, back faces first), but its own `compileAsync` waits only for the last one, so a draw could start with a version still in the queue and block the graphics process until the queue emptied: 2 to 3 seconds for a player whose shaders are not stored yet. `compileUntilReady(renderer, target, camera, scene, timers)` compiles in the same way and resolves once every kept version is ready. The programs, the draws and the picture are unchanged.
+
+### drawn-programs.ts
+
+Knows which shader programs have been drawn with. The first draw with a program makes the graphics card build a pipeline for it, 30 to 200 ms of work on a first visit, while every later draw is almost free. `createDrawnPrograms(renderer)` reads the programs three keeps for a material (through `programsOf` in `compile-ready.ts`) and says which material of a load is the first to bring a program nothing was drawn with yet. The loading cover paces only those materials and counts them as the work that is left. The programs, the draws and the picture are unchanged.
 
 ### strip-upload.ts
 

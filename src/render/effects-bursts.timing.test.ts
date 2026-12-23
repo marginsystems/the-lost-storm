@@ -5,11 +5,13 @@ import { dummy, offset, shapeArena } from '../../test/shape-support.ts';
 import { must } from '../../test/support.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import type { EffectBurstKit } from './effects-bursts.ts';
-import { EFFECT_BURSTS, handleEchoBurst, handleHazardBurst, handleReviveBurst } from './effects-bursts.ts';
+import { EFFECT_BURSTS, FLASK_BURST, handleEchoBurst, handleHazardBurst, handleReviveBurst, handleWorldBurst } from './effects-bursts.ts';
 import type { BurstOptions } from './particles.ts';
 import type { Telegraphs } from './telegraphs.ts';
 
 interface Recorded {
+  readonly gathers: number[];
+  readonly fronts: number[];
   readonly rings: { readonly radius: number; readonly duration: number }[];
   readonly sprays: number[];
   readonly bursts: number[];
@@ -19,7 +21,7 @@ interface Recorded {
 }
 
 function makeKit(): { readonly kit: EffectBurstKit; readonly recorded: Recorded } {
-  const recorded: Recorded = { rings: [], sprays: [], bursts: [], flashes: [], traumas: [], cancelled: [] };
+  const recorded: Recorded = { gathers: [], fronts: [], rings: [], sprays: [], bursts: [], flashes: [], traumas: [], cancelled: [] };
   const telegraphs: Telegraphs = {
     start(): void {
       return;
@@ -42,6 +44,12 @@ function makeKit(): { readonly kit: EffectBurstKit; readonly recorded: Recorded 
     active: 0,
   };
   const kit: EffectBurstKit = {
+    gather(_x: number, _z: number, _color: Color, duration: number): void {
+      recorded.gathers.push(duration);
+    },
+    front(_x: number, _z: number, radius: number): void {
+      recorded.fronts.push(radius);
+    },
     ring(_x: number, _z: number, radius: number, _color: Color, duration: number): void {
       recorded.rings.push({ radius, duration });
     },
@@ -68,6 +76,41 @@ function makeKit(): { readonly kit: EffectBurstKit; readonly recorded: Recorded 
   };
   return { kit, recorded };
 }
+
+void test('a flask draws its light in to whoever drinks and never lays a coloured spot that reads as a warning', (): void => {
+  const world: World = shapeArena([]);
+  const { kit, recorded } = makeKit();
+  handleWorldBurst(kit, { type: 'flask_used', slot: 0, flask: 'life_flask', resource: 'life', pos: { ...world.player.pos } }, world);
+  assert.deepEqual(recorded.rings, []);
+  assert.deepEqual(recorded.gathers, [FLASK_BURST.drawTime]);
+  assert.deepEqual(recorded.sprays, [FLASK_BURST.count]);
+});
+
+void test('a new level throws arms of light out along the floor and never a ring, and only your own level moves your camera', (): void => {
+  const world: World = shapeArena([]);
+  const { kit, recorded } = makeKit();
+  handleWorldBurst(kit, { type: 'level_up', hero: world.player.id, level: 2 }, world);
+  assert.deepEqual(recorded.rings, []);
+  assert.deepEqual(recorded.fronts, [EFFECT_BURSTS.levelReach]);
+  assert.deepEqual(recorded.flashes, [EFFECT_BURSTS.levelLight]);
+  assert.deepEqual(recorded.traumas, [EFFECT_BURSTS.levelShake]);
+  const friend = { ...world.player, id: world.player.id + 100 };
+  handleWorldBurst(kit, { type: 'level_up', hero: friend.id, level: 2 }, { ...world, heroes: [world.player, friend] });
+  assert.equal(recorded.fronts.length, 2);
+  assert.equal(recorded.traumas.length, 1);
+});
+
+void test('a checkpoint, a new phase and the fall of a boss send broken arms of light out, never a closed ring, and the fall is the widest', (): void => {
+  const world: World = shapeArena([]);
+  const boss: MonsterState = dummy(world, offset(3, 0));
+  const { kit, recorded } = makeKit();
+  handleWorldBurst(kit, { type: 'checkpoint', hero: world.player.id, checkpoint: 'gate', pos: { ...world.player.pos } }, world);
+  handleWorldBurst(kit, { type: 'boss_phase', monsterId: boss.id, phase: 1 }, world);
+  handleWorldBurst(kit, { type: 'boss_defeated', monsterId: boss.id, monster: boss.def.id, heroes: [world.player.id], firstFor: [], yielded: false }, world);
+  assert.deepEqual(recorded.rings, []);
+  assert.deepEqual(recorded.fronts, [EFFECT_BURSTS.checkpointReach, EFFECT_BURSTS.phaseReach, ...EFFECT_BURSTS.defeatReaches]);
+  assert.equal(Math.max(...recorded.fronts), EFFECT_BURSTS.defeatReaches[0]);
+});
 
 void test('handleEchoBurst draws an after-image ring, sparks, and light flash for replayed blows', (): void => {
   const world: World = shapeArena([]);

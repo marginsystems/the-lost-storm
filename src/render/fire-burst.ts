@@ -98,6 +98,11 @@ export function bedPoint(bed: FireBed, spread: number, along: number, across: nu
   return { x: bed.x + bed.toward.x * forward + bed.toward.z * side, z: bed.z + bed.toward.z * forward - bed.toward.x * side };
 }
 
+export function struckLane(skill: SkillDef): boolean {
+  const delivery: AreaDelivery | null = areaOf(skill);
+  return delivery !== null && delivery.length > 0 && !delivery.pushForward && skill.vfx.punch !== null;
+}
+
 export function walled(skill: SkillDef): boolean {
   const delivery: AreaDelivery | null = areaOf(skill);
   return skill.vfx.style === 'fire' && delivery !== null && delivery.blocks && delivery.length > 0;
@@ -272,7 +277,7 @@ export function createFireBursts(kit: FireKit): FireBursts {
       const bed: FireBed = { x, z, radius: delivery.radius, toward: { x: area.toward.x, z: area.toward.z }, reach: delivery.length > 0 ? area.reach : 0 };
       const middle: ReadonlyVec2 = bedPoint(bed, 0, 0.5, 0.5, 0);
       const impact: VfxImpact | null = area.skill.vfx.impact;
-      if (impact !== null) kit.kit.impact(x, z, color, impact, area.skill.vfx.light, 0);
+      if (impact !== null && !struckLane(area.skill)) kit.kit.impact(x, z, color, impact, area.skill.vfx.light, 0);
       if (impact !== null) {
         const contact: ReadonlyVec2 = delivery.pushForward ? area.pos : middle;
         kit.flashLight(contact.x, FIRE.lightHeight, contact.z, FLASH, FIRE.blastLight * area.skill.vfx.light);

@@ -2,12 +2,13 @@ import { arrange, el, label, retrigger, setAttr, setClass, setText } from '../hu
 import { EMPTY_KEY, sameCards, STRIP_TEXT } from './character-strip-model.ts';
 import type { CardView } from './character-strip-model.ts';
 import { NAME_RULES } from './lobby-model.ts';
+import { glideRows } from './row-glide.ts';
 import { t } from '../../sim/text/translate.ts';
 
 export const STRIP = {
   litClass: 'lit',
   openClass: 'open',
-  enteringClass: 'entering',
+  arrivingClass: 'arriving',
   shownClass: 'shown',
   heldClass: 'held',
 } as const;
@@ -16,6 +17,7 @@ export interface StripActions {
   pick(key: string): void;
   create(name: string): Promise<string | null>;
   suggest(): string | null;
+  naming(): void;
 }
 
 export interface CharacterStrip {
@@ -105,6 +107,7 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
     form.inert = false;
     freshCard.button.setAttribute('aria-expanded', 'true');
     showError(null);
+    actions.naming();
     field.focus({ preventScroll: true });
   }
 
@@ -154,55 +157,58 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
     setClass(parts.note, STRIP.shownClass, card.note !== null);
   };
 
+  const arriving = (key: string): CardParts => {
+    const made: HTMLButtonElement = button(list, `strip-card ${STRIP.arrivingClass}`, '', (): void => {
+      if (picks && !made.classList.contains(STRIP.litClass)) actions.pick(key);
+    });
+    made.addEventListener('animationend', (event: AnimationEvent): void => {
+      if (event.target === made) made.classList.remove(STRIP.arrivingClass);
+    });
+    return cardParts(made);
+  };
+
+  const draw = (next: readonly CardView[]): void => {
+    const keep: Set<string> = new Set<string>(next.filter((card: CardView): boolean => card.kind === 'character').map((card: CardView): string => card.key));
+    for (const [key, parts] of cards) {
+      if (keep.has(key)) continue;
+      cards.delete(key);
+      parts.button.remove();
+    }
+    const order: HTMLElement[] = [];
+    for (const card of next) {
+      switch (card.kind) {
+        case 'character': {
+          const parts: CardParts = cards.get(card.key) ?? arriving(card.key);
+          cards.set(card.key, parts);
+          fill(parts, card);
+          setClass(parts.button, STRIP.litClass, card.active);
+          setAttr(parts.button, 'aria-current', String(card.active));
+          order.push(parts.button);
+          break;
+        }
+        case 'empty':
+          fill(freshCard, card);
+          setClass(fresh, STRIP.heldClass, !card.open);
+          setAttr(freshCard.button, 'aria-disabled', String(!card.open));
+          if (!card.open) close();
+          order.push(fresh);
+          break;
+      }
+    }
+    if (!next.some((card: CardView): boolean => card.key === EMPTY_KEY)) {
+      close();
+      if (fresh.parentElement !== null) fresh.remove();
+    }
+    arrange(list, order);
+  };
+
   return {
     root,
     render(next: readonly CardView[]): void {
       if (sameCards(drawn, next)) return;
       drawn = next;
-      const keep: Set<string> = new Set<string>(next.filter((card: CardView): boolean => card.kind === 'character').map((card: CardView): string => card.key));
-      for (const [key, parts] of cards) {
-        if (keep.has(key)) continue;
-        cards.delete(key);
-        parts.button.remove();
-      }
-      const order: HTMLElement[] = [];
-      const arrived: CardParts[] = [];
-      for (const card of next) {
-        switch (card.kind) {
-          case 'character': {
-            const known: CardParts | undefined = cards.get(card.key);
-            const parts: CardParts =
-              known ??
-              cardParts(
-                button(list, `strip-card ${STRIP.enteringClass}`, '', (): void => {
-                  if (picks && !parts.button.classList.contains(STRIP.litClass)) actions.pick(card.key);
-                }),
-              );
-            if (known === undefined) arrived.push(parts);
-            cards.set(card.key, parts);
-            fill(parts, card);
-            setClass(parts.button, STRIP.litClass, card.active);
-            setAttr(parts.button, 'aria-current', String(card.active));
-            order.push(parts.button);
-            break;
-          }
-          case 'empty':
-            fill(freshCard, card);
-            setClass(fresh, STRIP.heldClass, !card.open);
-            setAttr(freshCard.button, 'aria-disabled', String(!card.open));
-            if (!card.open) close();
-            order.push(fresh);
-            break;
-        }
-      }
-      if (!next.some((card: CardView): boolean => card.key === EMPTY_KEY)) {
-        close();
-        if (fresh.parentElement !== null) fresh.remove();
-      }
-      arrange(list, order);
-      if (arrived.length === 0) return;
-      list.getBoundingClientRect();
-      for (const parts of arrived) parts.button.classList.remove(STRIP.enteringClass);
+      const standing: readonly HTMLElement[] = [...cards.values()].map((parts: CardParts): HTMLElement => parts.button);
+      glideRows(list, fresh.isConnected ? [...standing, fresh] : standing, (): void => draw(next));
     },
     setBusy(next: boolean, pickable: boolean): void {
       busy = next;

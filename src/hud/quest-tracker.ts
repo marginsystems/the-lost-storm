@@ -6,11 +6,11 @@ import { LIVE_TARGETS, nextAction, writtenLine } from '../../sim/world/objective
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import { climbGoal, firstSteps, levelGoal } from './first-steps.ts';
 import { el, label, retrigger, setText } from './dom.ts';
+import { easeFrom, foldAway, QUEST_FOLD, wasSeen } from './quest-fold.ts';
 import { repeatedSteps } from './shared-steps.ts';
 
 const TRACKER = {
   swapMs: 520,
-  leaveMs: 900,
   restMs: 2400,
 } as const;
 
@@ -20,6 +20,7 @@ interface QuestBlock {
   readonly progress: HTMLDivElement;
   shown: string;
   text: string;
+  readonly born: number;
   since: number;
   swapping: boolean;
   leaving: boolean;
@@ -50,20 +51,27 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
     block.getBoundingClientRect();
     block.classList.add('in');
     const progress: HTMLDivElement = el('div', 'quest-progress', block);
-    const entry: QuestBlock = { element: block, goal, progress, shown: objective?.id ?? '', text, since: performance.now(), swapping: false, leaving: false };
+    const entry: QuestBlock = { element: block, goal, progress, shown: objective?.id ?? '', text, born: world.time, since: performance.now(), swapping: false, leaving: false };
     blocks.set(quest.id, entry);
     return entry;
   };
 
-  const leave = (questId: string, block: QuestBlock): void => {
+  const remove = (questId: string, block: QuestBlock): void => {
+    block.element.remove();
+    if (blocks.get(questId) === block) blocks.delete(questId);
+  };
+
+  const leave = (world: World, questId: string, block: QuestBlock): void => {
     if (block.leaving) return;
     block.leaving = true;
+    if (!wasSeen(world.time - block.born)) {
+      remove(questId, block);
+      return;
+    }
     block.goal.classList.add('done');
     block.element.classList.add('complete');
-    window.setTimeout((): void => {
-      block.element.remove();
-      if (blocks.get(questId) === block) blocks.delete(questId);
-    }, TRACKER.leaveMs);
+    foldAway(block.element);
+    window.setTimeout((): void => remove(questId, block), QUEST_FOLD.leaveMs);
   };
 
   const swap = (world: World, quest: QuestDef, block: QuestBlock): void => {
@@ -77,7 +85,9 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
       block.shown = objective.id;
       block.since = performance.now();
       block.text = actionText(world, quest, objective, LIVE_TARGETS);
+      const before: number = block.goal.offsetHeight;
       block.goal.textContent = block.text;
+      easeFrom(block.goal, before);
       block.goal.classList.remove('done');
       retrigger(block.goal, 'next');
     }, TRACKER.swapMs);
@@ -102,7 +112,7 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
         block.goal.classList.toggle('shared', repeated[index] === true);
       });
       for (const [questId, block] of blocks) {
-        if (!active.some((quest: QuestDef): boolean => quest.id === questId)) leave(questId, block);
+        if (!active.some((quest: QuestDef): boolean => quest.id === questId)) leave(world, questId, block);
       }
     },
     handle(event: WorldEvent, world: World): void {

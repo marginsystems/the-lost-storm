@@ -1,0 +1,79 @@
+.title-card .name-step {
+  --name-rule: linear-gradient(90deg, transparent, #b98d56 22%, #f0d29c 50%, #b98d56 78%, transparent);
+  position: relative;
+  width: min(340px, 100%);
+}
+
+.title-card .name-step::before {
+  content: '';
+  position: absolute;
+  inset: -34px -48px -30px;
+  background: radial-gradient(closest-side, rgba(4, 7, 13, 0.9), rgba(4, 7, 13, 0.7) 52%, transparent);
+  pointer-events: none;
+}
+
+.title-card .name-step .name-step-inner {
+  position: relative;
+}
+
+.title-card .name-step .name-step-note {
+  margin: 2px 0 0;
+  color: rgba(232, 236, 242, 0.92);
+  text-shadow: var(--title-depth);
+}
+
+.title-card .name-step .name-step-note:not(.problem) {
+  font-family: var(--serif);
+  letter-spacing: 0.1em;
+}
+
+.title-card .name-step .name-step-note.problem {
+  color: #f2b8a2;
+}
+
+.title-card .name-step .name-step-field {
+  height: 50px;
+  padding: 0 8px;
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fbf4e6;
+  caret-color: #f0d29c;
+  text-shadow: var(--title-depth);
+  background: var(--name-rule) 50% calc(100% - 4px) / 52% 1px no-repeat;
+  border-radius: 0;
+  box-shadow: none;
+  transition: background-size var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.title-card .name-step .name-step-field:focus {
+  background-size: 100% 1px;
+}
+
+.title-card .name-step .name-step-field::placeholder {
+  font-weight: 500;
+  color: rgba(236, 230, 218, 0.44);
+}
+
+body .title-card .name-step button.name-step-choose {
+  height: 28px;
+  font-size: 14px;
+  color: rgba(244, 236, 220, 0.86);
+  text-shadow: var(--title-depth);
+}
+
+body .title-card .name-step button.name-step-choose.offer {
+  color: #f0d29c;
+}
+
+@media (pointer: coarse) and (min-height: 521px) {
+  body .title-card .name-step button.name-step-choose {
+    height: 44px;
+  }
+
+  .title-card .name-step .name-step-row {
+    gap: 0;
+    margin-bottom: 4px;
+  }
+}

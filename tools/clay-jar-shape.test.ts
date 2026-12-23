@@ -29,7 +29,7 @@ void test('every face of a jar looks outwards, the same way as its normals', ():
   for (const plan of JARS) {
     const { positions, normals, indices }: JarMesh = clayJar(plan);
     for (let corner: number = 0; corner < indices.length; corner += 3) {
-      const [a, b, c]: readonly number[] = indices.subarray(corner, corner + 3);
+      const [a, b, c]: Uint16Array<ArrayBuffer> = indices.subarray(corner, corner + 3);
       assert.ok(a !== undefined && b !== undefined && c !== undefined);
       const from: Vector3 = vector(positions, a);
       const face: Vector3 = vector(positions, b).sub(from).cross(vector(positions, c).sub(from));

@@ -53,6 +53,7 @@ export interface Hud {
   rehearse(): void;
   rehearsePaint(ticks: FrameTicks, tally?: RehearsalTally): Promise<void>;
   coversScene(): boolean;
+  hidesHero(): boolean;
   handleEvents(events: readonly WorldEvent[]): void;
   isPointerOverUi(): boolean;
   togglePanel(panel: HudPanel): void;

@@ -11,10 +11,10 @@ import { createTargetBar, type TargetBar } from '../hud/target-bar.ts';
 import { createHealthBars, type HealthBars } from './health-bars.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import { floorUp } from './terrain-lift.ts';
-import { anchorInView, type EdgeStack, type EdgeTag, heldReach, keepApart, keepTagInView, LABEL_EDGE, placeTag, stackAtEdges, type TagPlace, type ViewSize } from './label-edge.ts';
+import { anchorInView, type EdgeStack, type EdgeTag, gapToName, heldReach, keepApart, keepTagInView, LABEL_EDGE, placeTag, stackAtEdges, strayName, type TagPlace, type ViewSize } from './label-edge.ts';
 import { headTagRect, markEdge, plateSize, showHeadTag } from './head-tag.ts';
 import type { ScreenRect } from './label-stack.ts';
-import { LABEL_ROOM, notchBands, withAir } from './label-room.ts';
+import { notchBands, SMALL_CARDS, SPOKEN_LINES, textRoom } from './label-room.ts';
 import { pageSafe } from '../mobile/safe-area.ts';
 import { type ItemNames, createItemNames, ITEM_NAMES, sessionFlag, watchItemNames } from './item-names.ts';
 import { type LabelGlide, createGlide, glideToward } from './label-glide.ts';
@@ -36,9 +36,9 @@ export const OVERLAYS = {
   goldHeight: 1.2,
   numberHeight: 0.75,
   npcLeave: 0.52,
-  staticHudBlockers: ['.hud-bottom', '.hud-volume-wrap', '.hud-globe-group', '.hud-xp', '.tc-btn', '.tc-stick', '.tc-menu', '.minimap-corner'],
+  staticHudBlockers: ['.hud-bottom', '.hud-volume-wrap', '.hud-globe-group', '.hud-gold', '.hud-xp', '.tc-btn', '.tc-stick', '.tc-menu', '.minimap-corner'],
   textHudBlockers: ['.hud-quests'],
-  combatHudBlockers: ['.hud-target.visible', '.hud-boss.visible', '.hud-hint.visible', '.tc-stick.intro:not(.on) .tc-stick-hint', '.hud > .hud-banners'],
+  combatHudBlockers: ['.hud-target.visible', '.hud-boss.visible', '.hud-dialogue.open', '.hud-hint.visible', '.tc-stick.intro:not(.on) .tc-stick-hint', '.hud > .hud-banners'],
   hudReadSeconds: 0.25,
 } as const;
 
@@ -101,7 +101,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     const bound: TagBound | null = shown ? keepClear(element) : null;
     glideAt(glide, anchor, point, dt, bound);
     if (bound === null || !shown) {
-      element.classList.remove('quiet');
+      element.classList.remove('quiet', 'astray');
       const plate: Element | null = element.firstElementChild;
       if (plate instanceof HTMLElement) plate.style.scale = '';
       place(element, point);
@@ -109,7 +109,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     }
     const reach: number = heldReach(reaches.get(element), Math.hypot(point.x - anchor.x, point.y - anchor.y));
     reaches.set(element, reach);
-    pending.push({ element, stack, x: point.x, y: point.y, home: anchor.y, width: bound.size.width, height: bound.size.height, reach, offscreen: !anchorInView(anchor.x, anchor.y, view) });
+    pending.push({ element, stack, x: point.x, y: point.y, home: anchor.y, homeX: anchor.x, width: bound.size.width, height: bound.size.height, reach, offscreen: !anchorInView(anchor.x, anchor.y, view) });
   };
   const stackTags = (dt: number): void => {
     const stacked: EdgeStack = stackAtEdges(pending.map((tag: PendingTag, id: number): EdgeTag => ({ id, x: tag.x, y: tag.y, home: tag.home, width: tag.width, height: tag.height, reach: tag.reach, offscreen: tag.offscreen })), view);
@@ -124,9 +124,11 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     });
     const apart: ReadonlyMap<number, number> = keepApart(shown, hudRects, view);
     for (const tag of shown) {
-      const element: HTMLElement | undefined = pending[tag.id]?.element;
-      if (element === undefined) continue;
+      const owner: PendingTag | undefined = pending[tag.id];
+      if (owner === undefined) continue;
+      const element: HTMLElement = owner.element;
       const [x, y] = keepTagInView(tag.x, tag.y + glideApart(element, apart.get(tag.id) ?? 0, dt), tag.width, tag.height, view);
+      element.classList.toggle('astray', strayName(gapToName(owner.homeX, owner.home, x, y, tag.width, tag.height), owner.offscreen || element.classList.contains('pinned'), element.classList.contains('astray')));
       point.set(x, y);
       place(element, point);
     }
@@ -333,11 +335,11 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     readHud(dt: number): void {
       sinceHudRead += dt;
       if (sinceHudRead < OVERLAYS.hudReadSeconds) return;
-      const text: ScreenRect[] = blockersIn(root, OVERLAYS.textHudBlockers).map((rect: ScreenRect): ScreenRect => withAir(rect, LABEL_ROOM.textAir));
+      const text: ScreenRect[] = blockersIn(root, OVERLAYS.textHudBlockers).map(textRoom);
       const staticHudRects: readonly ScreenRect[] = [...blockersIn(root, OVERLAYS.staticHudBlockers), ...text];
       notch = notchBands(pageSafe(), view);
       lootRects = [...staticHudRects, ...notch];
-      hudRects = [...staticHudRects, ...blockersIn(root, OVERLAYS.combatHudBlockers)];
+      hudRects = [...staticHudRects, ...blockersIn(root, [...OVERLAYS.combatHudBlockers, ...SMALL_CARDS]), ...blockersIn(root, SPOKEN_LINES).map(textRoom)];
       sinceHudRead = 0;
     },
     update(dt: number, world: World, hoveredId: number | null, tags: readonly WorldTag[] = [], extraGround: readonly GroundItem[] = []): void {

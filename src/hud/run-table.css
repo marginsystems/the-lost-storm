@@ -28,11 +28,11 @@
   color: var(--text);
   border: 0;
   border-radius: 4px;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    opacity 150ms ease,
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
     transform var(--spring-snappy-ms) var(--spring-snappy);
 }
 
@@ -167,7 +167,7 @@
 
 .rt-step.off {
   opacity: 0.3;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .rt-depth-readout {
@@ -313,7 +313,7 @@
 
 .rt-floor.locked {
   opacity: 0.32;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .rt-left {
@@ -600,7 +600,7 @@
 .rt-temper-btn.off,
 .rt-reset.off {
   opacity: 0.42;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .rt-go.short {

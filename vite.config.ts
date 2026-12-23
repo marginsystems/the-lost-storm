@@ -13,6 +13,7 @@ import { loadContent } from './sim/content/content.ts';
 import { buildPage } from './src/launch/page-html.ts';
 import { defaultBar } from './sim/skill-book.ts';
 import { defaultKeys, titleKeyRows, titleKeysHtml, titleNames } from './src/title-keys.ts';
+import { firstFrame } from './tools/first-frame.ts';
 import { fillShell, guideInputs } from './tools/guide/site.ts';
 import { fillHome } from './tools/site/head.ts';
 import { robotsTxt, sitemapXml } from './tools/site/crawl.ts';
@@ -96,7 +97,7 @@ const PORTAL_PAGE: string = PORTAL.page.from;
 function siteConfig(): UserConfig {
   return {
     server: SERVER,
-    plugins: [guidePages(), changelogPages('with-notes'), siteFiles(), pageLinks(true), assetVersions(), devJsonImports()],
+    plugins: [guidePages(), changelogPages('with-notes'), siteFiles(), pageLinks(true), assetVersions(), devJsonImports(), firstFrame(ROOT)],
     build: {
       target: BUILD_TARGET,
       chunkSizeWarningLimit: CHUNK_WARNING_KB,
@@ -124,7 +125,7 @@ function portalConfig(target: PortalTarget): UserConfig {
     base: './',
     envDir: false,
     publicDir: false,
-    plugins: [pageLinks(!target.sealed), changelogPages('tag-only'), assetVersions(), swapModules(ROOT, target.swaps), portalPage(resolve(ROOT, 'public'), readLinks(links).site, target)],
+    plugins: [pageLinks(!target.sealed), changelogPages('tag-only'), assetVersions(), firstFrame(ROOT), swapModules(ROOT, target.swaps), portalPage(resolve(ROOT, 'public'), readLinks(links).site, target)],
     build: {
       target: BUILD_TARGET,
       chunkSizeWarningLimit: CHUNK_WARNING_KB,

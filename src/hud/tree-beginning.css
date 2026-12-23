@@ -81,7 +81,7 @@
   color: var(--text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   opacity: 0;
   translate: calc(var(--x) - 50%) calc(var(--y) - 50%);
   scale: 0.86;
@@ -156,6 +156,7 @@
   margin-top: 5px;
   font-size: 13.5px;
   line-height: 1.36;
+  text-wrap: pretty;
 }
 
 .tree-beginning-foot {

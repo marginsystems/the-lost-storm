@@ -99,6 +99,7 @@ export interface PhoneLayout {
   readonly minimap: Rect;
   readonly caption: Rect | null;
   readonly quests: Rect | null;
+  readonly questsWithoutMap: number;
   readonly hint: Rect;
   readonly toast: Rect;
   readonly bark: Rect;
@@ -312,6 +313,7 @@ export function phoneLayout(screen: PhoneScreen, counts: PhoneCounts): PhoneLayo
   const sharesColumn: boolean = !menu.rail && sharesColumns(menu.rect, column.x, right(column));
   const questTop: number = menu.rail ? menu.rect.y : Math.max(bottom(mapFoot), sharesColumn ? bottom(menu.rect) : 0) + PHONE.gap;
   const quests: Rect | null = questWidth < PHONE.questMinWidth ? null : questsRect(column, questTop, below, height);
+  const questsWithoutMap: number = sharesColumn ? bottom(menu.rect) + PHONE.gap : top;
 
   const taken: readonly Rect[] = [life, mana, menu.rect, zone, minimap, mapFoot, hint, toast, dialogue, ...controls, ...(quests === null ? [] : [quests])];
   const underCluster: number = Math.ceil(Math.max(clusterBottom, menu.rail ? 0 : bottom(menu.rect)) + PHONE.gap);
@@ -343,7 +345,7 @@ export function phoneLayout(screen: PhoneScreen, counts: PhoneCounts): PhoneLayo
   const inviteClear = (rect: Rect): boolean => rect.y >= top && !inviteBlockers.some((other: Rect): boolean => overlaps(other, rect));
   const invite: Rect = [above(bark), above(toast)].find(inviteClear) ?? toast;
 
-  return { life, mana, menu, zone, minimap, caption, quests, hint, toast, bark, dialogue, card, banner, title, target, meter, party, invite, xp, stick, attack, skills, flasks };
+  return { life, mana, menu, zone, minimap, caption, quests, questsWithoutMap, hint, toast, bark, dialogue, card, banner, title, target, meter, party, invite, xp, stick, attack, skills, flasks };
 }
 
 export function layoutRects(layout: PhoneLayout): NamedRect[] {

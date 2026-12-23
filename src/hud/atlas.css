@@ -65,13 +65,13 @@
 }
 
 .atlas-waves {
-  stroke: rgba(120, 150, 170, 0.2);
+  stroke: rgba(134, 178, 200, 0.26);
   stroke-width: 1;
   stroke-linecap: round;
 }
 
 .atlas-shore-line {
-  stroke: rgba(120, 150, 170, 0.2);
+  stroke: rgba(134, 182, 206, 0.3);
   stroke-linejoin: round;
 }
 
@@ -83,8 +83,8 @@
 .atlas-chart .atlas-land {
   fill: var(--atlas-land);
   stroke: var(--atlas-ink);
-  stroke-width: 1.6;
-  stroke-opacity: 0.7;
+  stroke-width: 2;
+  stroke-opacity: 0.9;
 }
 
 .atlas-river-bank {
@@ -100,7 +100,7 @@
 }
 
 .atlas-reeds {
-  stroke: rgba(118, 140, 128, 0.42);
+  stroke: rgba(150, 178, 160, 0.55);
   stroke-width: 1;
   stroke-linecap: round;
 }
@@ -108,7 +108,7 @@
 .atlas-chart .atlas-peak {
   fill: var(--atlas-land);
   stroke: var(--atlas-ink);
-  stroke-opacity: 0.62;
+  stroke-opacity: 0.8;
   stroke-width: 1.3;
   stroke-linejoin: round;
 }
@@ -125,8 +125,8 @@
 }
 
 .atlas-chart .atlas-trees {
-  fill: #1a1f17;
-  stroke: rgba(132, 148, 104, 0.6);
+  fill: #26301f;
+  stroke: rgba(160, 182, 122, 0.75);
   stroke-width: 1;
 }
 
@@ -143,7 +143,7 @@
   font-family: var(--serif);
   font-style: italic;
   font-weight: 500;
-  fill: rgba(183, 154, 102, 0.34);
+  fill: rgba(222, 190, 132, 0.46);
   pointer-events: none;
 }
 
@@ -154,6 +154,13 @@
 
 .atlas-frame.thin {
   stroke-width: 1;
+}
+
+@media (max-aspect-ratio: 4 / 5) {
+  .atlas-frame,
+  .atlas-rose {
+    visibility: hidden;
+  }
 }
 
 .atlas-rose-ring {
@@ -201,7 +208,7 @@
 }
 
 .atlas-road-bed {
-  stroke: #0a0907;
+  stroke: #140f0a;
   stroke-width: 4.6;
 }
 
@@ -237,7 +244,8 @@
 }
 
 .atlas-chart .atlas-fog {
-  fill: rgba(10, 11, 13, 0.86);
+  fill: var(--atlas-sea);
+  fill-opacity: 0.72;
   pointer-events: none;
 }
 
@@ -438,7 +446,7 @@
 }
 
 .atlas-node.travel {
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .atlas-node.travel .atlas-way {
@@ -513,9 +521,9 @@
 
 .atlas-act {
   font-family: var(--serif);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--atlas-ink);
 }
@@ -545,8 +553,8 @@
 
 .atlas-legend {
   position: absolute;
-  right: 16px;
-  top: 12px;
+  right: 18px;
+  top: 50px;
   display: flex;
   flex-direction: column;
   pointer-events: none;

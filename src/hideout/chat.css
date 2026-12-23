@@ -86,7 +86,7 @@
 
 .chat-general {
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .chat-general:hover {
@@ -95,7 +95,7 @@
 
 .chat-general.active {
   color: var(--text);
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .chat-channel-slot {
@@ -230,7 +230,7 @@
   background: none;
   border: 0;
   padding: 0 6px 0 0;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   pointer-events: auto;
   transition: color var(--spring-snappy-ms) var(--spring-snappy);
 }
@@ -303,7 +303,7 @@
   font: inherit;
   font-weight: 700;
   text-shadow: var(--legible-shadow);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: background-color var(--spring-snappy-ms) var(--spring-snappy);
 }
 
@@ -391,7 +391,7 @@
   border: 0;
   border-radius: 3px;
   padding: 5px 8px;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: background-color var(--spring-snappy-ms) var(--spring-snappy);
 }
 
@@ -430,7 +430,7 @@
   font: inherit;
   border-radius: 3px;
   min-height: 24px;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   pointer-events: auto;
 }
 
@@ -496,13 +496,13 @@
 .chat-language-row { border-top: 1px solid #79604366; padding-top: 8px; }
 .chat-language-name { overflow-wrap: anywhere; }
 .chat-language-row .language-picker { max-width: 62%; min-width: 0; flex: none; height: 32px; }
-.chat-language-menu label { display: flex; align-items: center; gap: 6px; min-height: 26px; cursor: pointer; }
+.chat-language-menu label { display: flex; align-items: center; gap: 6px; min-height: 26px; cursor: var(--pointer-act, pointer); }
 .chat-language-menu input { accent-color: #f6c77a; width: 16px; height: 16px; margin: 0; flex: none; }
 .chat-original, .chat-result { overflow-wrap: anywhere; line-height: 1.45; font-size: 13px; }
 .chat-original { color: #bbc4d1; max-height: 10dvh; overflow-y: auto; }
 .chat-result { color: #b6e2ea; padding: 8px; background: #1b2935; border-radius: 4px; }
 .chat-language .chat-draft { min-height: 30px; }
-.chat-draft:disabled { opacity: 0.55; cursor: default; }
+.chat-draft:disabled { opacity: 0.55; cursor: var(--pointer-calm, default); }
 .chat-language > .auto-enabled { color: #b3ffcd; }
 .set-row .language-picker { max-width: 65%; color: #f6d9a4; border: 1px solid #a48a5759; }
 .set-row .language-picker .dropdown-current { overflow: hidden; text-overflow: ellipsis; }
@@ -541,7 +541,7 @@
 .chat-language .dropdown-current { overflow: hidden; text-overflow: ellipsis; }
 .chat-language > .dropdown-button .dropdown-face { min-width: 0 !important; }
 .chat-choice-layer { position: fixed; inset: 0; overflow: clip; pointer-events: none; z-index: 240; }
-.chat-preview { color: #b6e2ea; background: #10151df5; padding: 6px; border: 1px solid #79604388; pointer-events: auto; cursor: pointer; overflow-wrap: anywhere; }
+.chat-preview { color: #b6e2ea; background: #10151df5; padding: 6px; border: 1px solid #79604388; pointer-events: auto; cursor: var(--pointer-act, pointer); overflow-wrap: anywhere; }
 .chat-preview:empty, .hideout-chat.minimized:not(.ph-chat-dock > *) > .chat-preview { display: none; }
 .chat-caption, .chat-preview { max-height: 15dvh; overflow-y: auto; }
 @media (height <= 500px) and (orientation: landscape) {

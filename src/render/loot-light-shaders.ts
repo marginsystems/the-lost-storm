@@ -20,8 +20,12 @@ export const LIGHT_SHAPE = {
   strandRate: 0.95,
   pulseRate: 1.5,
   motes: 7,
-  moteSharpness: 1500,
-  moteShare: 2.6,
+  moteThin: 2600,
+  moteLong: 620,
+  moteShare: 1.25,
+  moteWhite: 0.14,
+  moteDim: 0.4,
+  moteBlink: 2.3,
   moteSpeed: 0.1,
   moteSpeedSpread: 0.1,
   moteSpread: 0.42,
@@ -184,11 +188,13 @@ void main() {
     float rise = fract(lightHash(vec2(vSeed, fi * 1.3)) + uTime * speed);
     float side = (lightHash(vec2(fi * 2.1, vSeed + 3.0)) * 2.0 - 1.0) * ${glsl(S.moteSpread)} * (1.0 - 0.5 * rise) + 0.05 * sin(uTime * 1.1 + fi * 2.0);
     vec2 d = vec2(across * 0.5 * vSize.x - side, y - rise * vSize.y);
-    motes += exp(-dot(d, d) * ${glsl(S.moteSharpness)}) * smoothstep(0.0, 0.08, rise) * (1.0 - smoothstep(0.5, 0.92, rise));
+    float size = 0.75 + 0.7 * lightHash(vec2(fi * 3.7, vSeed + 1.0));
+    float blink = mix(${glsl(S.moteDim)}, 1.0, 0.5 + 0.5 * sin(uTime * ${glsl(S.moteBlink)} * (0.7 + size) + fi * 4.1));
+    motes += exp(-(d.x * d.x * ${glsl(S.moteThin)} + d.y * d.y * ${glsl(S.moteLong)}) / (size * size)) * blink * smoothstep(0.0, 0.14, rise) * (1.0 - smoothstep(0.4, 0.92, rise));
   }
   float body = sheath * (${glsl(S.sheathShare)} * max(vSize.z, 0.35) + ${glsl(S.strandShare)} * strands * max(vSize.z, 0.25)) + halo * ${glsl(S.haloShare)};
   vec3 hot = mix(vTint, vec3(1.0), ${glsl(S.coreWhite)});
-  vec3 light = (vTint * body * pulse + hot * core * ${glsl(S.coreShare)} * pulse) * fade * edge + mix(vTint, vec3(1.0), 0.35) * motes * ${glsl(S.moteShare)} * edge;
+  vec3 light = (vTint * body * pulse + hot * core * ${glsl(S.coreShare)} * pulse) * fade * edge + mix(vTint, vec3(1.0), ${glsl(S.moteWhite)}) * motes * ${glsl(S.moteShare)} * edge;
   float shade = halo * exp(-h * ${glsl(S.shadeFade)}) * fade * edge * vShade;
   gl_FragColor = vec4(light * vGlow, clamp(shade, 0.0, 1.0));
 ${FINISH}

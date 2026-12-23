@@ -7,9 +7,10 @@ export const GHOST_STORM = {
   sheet: { across: 8, along: 1.7, speed: 2.3, dark: 0.45, bright: 1.35 },
   rim: { least: 0.35, most: 1.5 },
   vein: { size: 3.6, drift: 0.55, thin: 16, bright: 2.6, beat: 7, quiet: 0.42 },
+  eye: { bright: 6.5, waver: 0.3, speed: 5.7 },
   heart: { height: 0.66, reach: 0.17, bright: 1.1, pulse: 3.1, swing: 0.22 },
   mist: { height: 0.3, torn: 0.34 },
-  burn: { size: 7, soft: 0.1, edge: 0.2, bright: 4.2, over: 1.25 },
+  burn: { size: 7, fine: 19, lace: 0.32, soft: 0.1, edge: 0.18, lastEdge: 0.05, bright: 3.4, lastBright: 0.3, over: 1.08, closing: 0.62 },
   lifeFade: 0.35,
   apart: 7.31,
   round: 60,
@@ -48,7 +49,7 @@ export function stirStorm(storm: GhostStorm, dt: number, amount: number, body: S
   storm.stand.value.set(body.x, body.y, body.z, Math.max(0.1, body.height));
 }
 
-const { sheet, rim, vein, heart, mist, burn } = GHOST_STORM;
+const { sheet, rim, vein, eye, heart, mist, burn } = GHOST_STORM;
 
 function glsl(value: number): string {
   return value.toFixed(3);
@@ -56,6 +57,7 @@ function glsl(value: number): string {
 
 export const STORM_DECLARE: string = [
   'uniform vec3 uGhostStorm;',
+  'uniform float uGhostEye;',
   'uniform vec4 uGhostStand;',
   'float stormHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ) * 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }',
   'float stormNoise( vec3 p ) {',
@@ -82,6 +84,7 @@ export const STORM_SHADE: string = [
   `  float stormOff = ( stormHigh - ${glsl(heart.height)} ) / ${glsl(heart.reach)};`,
   '  float stormHeart = exp( -stormOff * stormOff ) * ( 1.0 - ghostFacing ) * stormSheet * stormBeats * uGhostStorm.z;',
   `  totalEmissiveRadiance += uGhostTint * uGhostStorm.x * ( pow( stormRidge, ${glsl(vein.thin)} ) * stormBeat * ${glsl(vein.bright)} + stormHeart * ${glsl(heart.bright)} );`,
+  `  totalEmissiveRadiance += uGhostTint * uGhostEye * uGhostStorm.x * uGhostStorm.z * ${glsl(eye.bright)} * ( 1.0 - ${glsl(eye.waver)} * stormNoise( vec3( stormTime * ${glsl(eye.speed)}, 0.0, 0.0 ) ) );`,
   `  float stormFeet = smoothstep( 0.0, ${glsl(mist.height)}, stormHigh + ( stormSheet - 0.5 ) * ${glsl(mist.torn)} );`,
   '  diffuseColor.a *= mix( 1.0, stormFeet, uGhostStorm.x * uGhostStorm.z );',
   '}',
@@ -89,9 +92,12 @@ export const STORM_SHADE: string = [
 
 export const STORM_BURN: string = [
   'if ( uGhostStorm.x > 0.0 && uGhostDissolve > 0.0 ) {',
-  `  float stormLeft = stormNoise( ( vGhostWorld - uGhostStand.xyz ) * ${glsl(burn.size)} ) - uGhostDissolve * ${glsl(burn.over)} + ${glsl(burn.soft)};`,
-  `  diffuseColor.a *= smoothstep( 0.0, ${glsl(burn.soft)}, stormLeft );`,
-  `  totalEmissiveRadiance += uGhostTint * ( 1.0 - smoothstep( 0.0, ${glsl(burn.edge)}, stormLeft ) ) * ${glsl(burn.bright)} * smoothstep( 0.0, 0.1, uGhostDissolve );`,
+  '  vec3 stormSpot = vGhostWorld - uGhostStand.xyz;',
+  `  float stormGrain = mix( stormNoise( stormSpot * ${glsl(burn.size)} ), stormNoise( stormSpot * ${glsl(burn.fine)} ), ${glsl(burn.lace)} );`,
+  `  float stormLeft = stormGrain - uGhostDissolve * ${glsl(burn.over)} + ${glsl(burn.soft)};`,
+  `  diffuseColor.a *= smoothstep( 0.0, ${glsl(burn.soft)}, stormLeft ) * ( 1.0 - smoothstep( ${glsl(burn.closing)}, 1.0, uGhostDissolve ) );`,
+  `  float stormEdge = 1.0 - smoothstep( 0.0, mix( ${glsl(burn.edge)}, ${glsl(burn.lastEdge)}, uGhostDissolve ), stormLeft );`,
+  `  totalEmissiveRadiance += uGhostTint * stormEdge * ${glsl(burn.bright)} * mix( 1.0, ${glsl(burn.lastBright)}, uGhostDissolve ) * smoothstep( 0.0, 0.1, uGhostDissolve );`,
   '} else {',
   '  diffuseColor.a *= clamp( 1.0 - uGhostDissolve, 0.0, 1.0 );',
   '}',

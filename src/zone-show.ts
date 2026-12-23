@@ -7,13 +7,14 @@ import type { Actors } from './render/actors.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { LootView } from './render/loot-view.ts';
 import type { MomentEffects } from './render/moment-effects.ts';
-import type { FrameBudget, FramePacer, GpuPacer } from './render/paced-work.ts';
-import { PACED_WORK, browserPacer, gpuPaced, heldWhile, warmupPacer } from './render/paced-work.ts';
+import type { CoverPace, FramePacer, WarmPace } from './render/paced-work.ts';
+import { browserPacer, coverPace, gpuPaced, heldWhile, STEADY_PACE } from './render/paced-work.ts';
 import type { Rainfall } from './render/rainfall.ts';
+import { lastShaders } from './render/shader-share.ts';
 import type { Stage } from './render/stage.ts';
 import { standLift } from './render/terrain-lift.ts';
 import type { WarmTally } from './render/warm-up.ts';
-import { primePaced, WARM_UP, waitWithin, warmUpWithin } from './render/warm-up.ts';
+import { primeUnderCover, WARM_UP, waitWithin, warmUpWithin } from './render/warm-up.ts';
 import type { GraphicsPreset } from './settings/settings.ts';
 import type { BuiltZone } from './transition.ts';
 import type { ZoneStage } from './zone-stage.ts';
@@ -27,7 +28,7 @@ export interface ZoneWarmDeps {
   readonly rain: Pick<Rainfall, 'standIns'>;
 }
 
-export type ZoneWarm = (waitMs: number, paused?: () => boolean, tally?: WarmTally) => Promise<void>;
+export type ZoneWarm = (waitMs: number, paused?: () => boolean, tally?: WarmTally, rhythm?: WarmPace) => Promise<void>;
 
 export interface ZoneShowDeps {
   readonly timers: Timers;
@@ -48,6 +49,8 @@ export interface ZoneShowDeps {
   readonly progress?: LoadProgress<ZonePart>;
 }
 
+export const ZONE_WARM = { sceneShare: 0.9 } as const;
+
 export async function compilePasses(stage: Pick<Stage, 'compileFrame'>, timers: Timers): Promise<void> {
   const compiling = async (): Promise<void> => {
     await stage.compileFrame();
@@ -57,19 +60,24 @@ export async function compilePasses(stage: Pick<Stage, 'compileFrame'>, timers: 
 
 export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
   const { world, zones, stage, actors, loot, rain } = deps;
-  return async (waitMs: number, inView?: () => boolean, tally?: WarmTally): Promise<void> => {
+  return async (waitMs: number, inView?: () => boolean, tally?: WarmTally, { hurried, yielding }: WarmPace = STEADY_PACE): Promise<void> => {
     const covered: boolean = inView === undefined;
     const paused: () => boolean = inView ?? ((): boolean => false);
     const pacer: FramePacer = browserPacer();
-    const warming: GpuPacer = warmupPacer(pacer, stage.gpu, paused, covered ? PACED_WORK.coveredBudgetMs : PACED_WORK.warmBudgetMs);
-    const budget: FrameBudget = (): number => (covered && warming.caughtUp() ? PACED_WORK.frameBudgetMs : 0);
-    const late: FramePacer = gpuPaced(heldWhile(pacer, paused), stage.gpu);
+    const pace: CoverPace = coverPace(pacer, stage.gpu, (): boolean => covered || hurried(), paused, yielding);
+    const late: FramePacer = gpuPaced(heldWhile(pacer, (): boolean => paused() || yielding()), stage.gpu);
     const echoes = await actors.prepareZone(world);
-    const passes: Promise<void> = covered ? compilePasses(stage, createBrowserTimers()) : Promise.resolve();
-    await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warming, late, budget, tally);
-    await passes;
-    const primeUntil: number = pacer.now() + WARM_UP.compileWaitMs;
-    if (covered) await primePaced(stage, warming, (): boolean => pacer.now() < primeUntil, budget);
+    const compile = (): Promise<void> => (covered ? compilePasses(stage, createBrowserTimers()) : Promise.resolve());
+    const passes: Promise<void> = compile();
+    const sceneShare: number = covered ? ZONE_WARM.sceneShare : 1;
+    await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), pace.pacer, late, pace.budget, (done: number, total: number): void => tally?.(sceneShare * done, total));
+    if (!covered) return;
+    const finish = async (): Promise<void> => {
+      await passes;
+      await compile();
+      await primeUnderCover(stage, pace);
+    };
+    await lastShaders(finish, stage.shadersLeft, (done: number, total: number): void => tally?.(sceneShare * total + (1 - sceneShare) * done, total), pacer);
   };
 }
 

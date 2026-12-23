@@ -8,11 +8,12 @@ export const SPARK_SPRAY = {
   slowest: 2.4,
   thin: 0.07,
   thinnest: 0.01,
-  thickest: 0.03,
+  thickest: 0.02,
+  slender: 0.18,
   stretch: 0.034,
-  glow: 2.7,
-  hotShare: 0.45,
-  hotMix: 0.6,
+  glow: 1.8,
+  hotShare: 0.3,
+  hotMix: 0.36,
   brief: 0.68,
 } as const;
 
@@ -36,8 +37,9 @@ function pick(range: Range, random: () => number): number {
   return range.min + (range.max - range.min) * random();
 }
 
-function thinned(size: number): number {
-  return Math.min(SPARK_SPRAY.thickest, Math.max(SPARK_SPRAY.thinnest, size * SPARK_SPRAY.thin));
+export function sparkWidth(size: number, pace: number): number {
+  const wide: number = Math.min(SPARK_SPRAY.thickest, size * SPARK_SPRAY.thin, pace * SPARK_SPRAY.stretch * SPARK_SPRAY.slender);
+  return Math.max(SPARK_SPRAY.thinnest, wide);
 }
 
 export function sparkMotes(burst: BurstOptions, density: number, random: () => number): Mote[] {
@@ -47,16 +49,17 @@ export function sparkMotes(burst: BurstOptions, density: number, random: () => n
   return Array.from({ length: burstCount(burst.count, density, random()) }, (): Mote => {
     const angle: number = heading + (random() - 0.5) * burst.spread;
     const speed: number = pick(burst.speed, random);
+    const rise: number = pick(burst.lift, random);
     return {
       kind: 'streak',
       x: burst.x + (random() - 0.5) * burst.jitter,
       y: burst.y + (random() - 0.5) * burst.jitter,
       z: burst.z + (random() - 0.5) * burst.jitter,
       vx: Math.sin(angle) * speed,
-      vy: pick(burst.lift, random),
+      vy: rise,
       vz: Math.cos(angle) * speed,
       life: pick(burst.life, random) * SPARK_SPRAY.brief,
-      size: thinned(pick(burst.size, random)),
+      size: sparkWidth(pick(burst.size, random), Math.hypot(speed, rise)),
       stretch: SPARK_SPRAY.stretch,
       gravity: burst.gravity,
       drag: burst.drag,

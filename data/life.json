@@ -1,6 +1,6 @@
 {
   "kinds": [
-    {"id": "crow", "form": "bird", "size": 0.7, "colour": "#1b1e25", "flee": 6.5, "speed": 6.5, "circleRadius": 6, "circleHeight": 7, "circleSpeed": 0.55, "settle": 7, "flapRate": 3.2},
+    {"id": "crow", "form": "bird", "size": 0.7, "colour": "#23272f", "flee": 6.5, "speed": 6.5, "circleRadius": 6, "circleHeight": 7, "circleSpeed": 0.55, "settle": 7, "flapRate": 3.2},
     {"id": "spider", "form": "crawler", "size": 0.42, "colour": "#6b5546", "flee": 3.2, "speed": 2.4, "amble": 0.35, "roam": 1.4, "pause": 2.6, "legs": 8, "stride": 0.16},
     {"id": "beetle", "form": "crawler", "size": 0.3, "colour": "#77653f", "flee": 2.4, "speed": 1.3, "amble": 0.22, "roam": 1.1, "pause": 3.5, "legs": 6, "stride": 0.12},
     {"id": "moth", "form": "moth", "size": 0.14, "colour": "#eadcb6", "roam": 0.9, "height": 1.5, "speed": 0.55, "flapRate": 13},
@@ -23,7 +23,7 @@
       {"kind": "crow", "x": 8.4, "z": 34, "count": 9, "spread": 2.6, "flee": 10, "perches": [[9.05, 2.48, 34.13], [9.48, 2.42, 34.91], [8.28, 2.07, 32.86], [9.91, 1.98, 35.95]]},
       {"kind": "crow", "x": -1, "z": 36, "count": 2, "flee": 9, "perches": [[-2.16, 5.98, 35.95], [1.06, 4.49, 36.04]]},
       {"kind": "crow", "x": -6, "z": 50, "count": 1, "flee": 7, "perches": [[-5.48, 4.6, 49.8]]},
-      {"kind": "crow", "x": 0, "z": 56, "y": 0, "count": 3, "spread": 0, "habit": "circle"},
+      {"kind": "crow", "x": 0, "z": 56, "y": -2, "count": 3, "spread": 0, "habit": "circle"},
       {"kind": "spider", "x": 3, "z": 8, "count": 3, "spread": 1.2},
       {"kind": "beetle", "x": -3, "z": 20, "count": 3, "spread": 1.5},
       {"kind": "moth", "x": 0, "z": 54, "count": 6, "spread": 2}

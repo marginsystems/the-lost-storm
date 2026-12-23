@@ -4,6 +4,20 @@ import { ShaderLib } from 'three';
 import type { ShoreGroundParts, ShoreGroundShader } from './shore-ground-shader.ts';
 import { patchShoreGround, shoreGroundParts } from './shore-ground-shader.ts';
 
+function onPhone(text: string): string {
+  return text.replace(/#ifdef SHORE_FINE[\s\S]*?(#else|#endif)/g, '');
+}
+
+function branchOf(text: string, opening: string): string {
+  const from: number = text.indexOf(opening);
+  assert.ok(from >= 0, opening);
+  return text.slice(from, text.indexOf('\n}', from));
+}
+
+function count(text: string, call: string): number {
+  return text.split(call).length - 1;
+}
+
 void test('every tuning value lands in the shader as a number', (): void => {
   const parts: ShoreGroundParts = shoreGroundParts();
   for (const part of Object.values(parts)) assert.doesNotMatch(String(part), /\$|undefined|NaN/);
@@ -18,11 +32,16 @@ void test('the ground finds every place in the three.js material it writes to', 
   for (const chunk of ['map_fragment', 'roughnessmap_fragment', 'normal_fragment_maps', 'emissivemap_fragment']) assert.ok(!shader.fragmentShader.includes(`#include <${chunk}>`), chunk);
 });
 
-void test('a phone reads few textures a pixel, and the surf pays for its own reads only at the water', (): void => {
+void test('a phone reads few textures a pixel: one shade everywhere, two more only at the water, one more only in a pool', (): void => {
   const parts: ShoreGroundParts = shoreGroundParts();
-  const phone: string = `${parts.surface}${parts.glow}`.replace(/#ifdef SHORE_FINE[\s\S]*?(#else|#endif)/g, '');
-  assert.equal(phone.split('textureLod(').length - 1, 3);
-  const reads: number = phone.split('texture2D(').length - 1;
+  const surface: string = onPhone(parts.surface);
+  const glow: string = onPhone(parts.glow);
+  const water: string = branchOf(surface, 'if ( seaFilm > -');
+  const pool: string = branchOf(glow, 'if ( stillPool >');
+  assert.equal(count(water, 'textureLod('), 2);
+  assert.equal(count(pool, 'textureLod('), 1);
+  assert.equal(count(`${surface}${glow}`, 'textureLod('), 1 + 2 + 1);
+  const reads: number = count(`${surface}${glow}`, 'texture2D(');
   assert.ok(reads <= 14, `${reads} reads`);
 });
 

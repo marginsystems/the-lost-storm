@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { GATE_WINDOWS, gateAside, gateView } from './frame.ts';
 
-const CSS: string = readFileSync(new URL('./title-gate.css', import.meta.url), 'utf8');
+const CSS: string = readFileSync(new URL('./first-frame.css', import.meta.url), 'utf8');
 const NUMBER: string = '([\\d.]+)';
 
 function posterTops(): readonly (readonly number[])[] {

@@ -89,7 +89,7 @@ export function hudHidden(world: World): boolean {
 }
 
 export function hintShown(world: World): boolean {
-  return world.dialogue === null && world.zone.flash === null;
+  return world.dialogue === null && world.service === null && world.zone.flash === null;
 }
 
 export function partShown(world: World, part: HudPart): boolean {

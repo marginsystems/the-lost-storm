@@ -16,8 +16,8 @@ interface PartState {
   load: number;
 }
 
-export const ARRIVAL_LOAD = { world: 0.72, interface: 0.28 } as const;
-export const ZONE_LOAD = { ground: 0.4, world: 0.6 } as const;
+export const ARRIVAL_LOAD = { world: 0.8, interface: 0.06, finish: 0.14 } as const;
+export const ZONE_LOAD = { ground: 0.2, world: 0.8 } as const;
 
 export type ArrivalPart = keyof typeof ARRIVAL_LOAD;
 export type ZonePart = keyof typeof ZONE_LOAD;

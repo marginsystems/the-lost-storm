@@ -1,6 +1,6 @@
-import type { BodyMaterial } from '../../sim/content/types.ts';
 import type { Mote, Shed, Source } from './hit-matter.ts';
 import { HIT_LOOKS, shed } from './hit-matter.ts';
+import type { Matter } from './struck-matter.ts';
 
 export const FALL_PIECES = {
   height: 1,
@@ -28,7 +28,7 @@ export interface FallenBody {
   readonly z: number;
   readonly dirX: number;
   readonly dirZ: number;
-  readonly material: BodyMaterial;
+  readonly material: Matter;
   readonly big: number;
 }
 
@@ -43,7 +43,7 @@ export function isMatter(look: Shed): boolean {
 export function fallPieces(body: FallenBody, density: number, random: () => number): Mote[] {
   const from: Source = { x: body.x, y: FALL_PIECES.height, z: body.z, dirX: body.dirX, dirZ: body.dirZ, weight: FALL_PIECES.weight + (1 - FALL_PIECES.weight) * body.big, crit: body.big > 0 };
   const share: number = density * FALL_PIECES.share * (1 + body.big);
-  return HIT_LOOKS[body.material].filter(isMatter).flatMap((look: Shed): Mote[] => shed(look, from, share, random));
+  return HIT_LOOKS[body.material].filter((look: Shed): boolean => body.material === 'storm' || isMatter(look)).flatMap((look: Shed): Mote[] => shed(look, from, share, random));
 }
 
 export function fallWisps(x: number, z: number, tint: number, density: number, random: () => number): Mote[] {

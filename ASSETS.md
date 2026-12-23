@@ -673,16 +673,6 @@ The brazier keeps the outline it has in `data/footprints.json` from commit `1836
 node tools/compress-models.ts public/models/world/brazier.glb
 ```
 
-Only the broken and fallen hall columns still use the following simplification passes.
-
-```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=hall_column_broken,hall_column_fallen
-node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
-node tools/simplify-models.ts 0.60 0.005 public/models/world/hall_column_fallen.glb
-node tools/simplify-models.ts 0.60 0.0065 public/models/world/hall_column_broken.glb
-node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
-```
-
 Keep the existing hall column entries in `data/footprints.json` so collision uses the original outlines.
 
 The standing figure in the Stilled Reach goes from 1,380 to 958 triangles, and the bowed figure goes from 1,378 to 954. Together they use 1,912 triangles, down from 2,758. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress.
@@ -980,6 +970,7 @@ sh tools/half-textures.sh
 |---|---|---|---|
 | `public/textures/cobble_color.webp`, `public/textures/cobble_normal.webp`, `public/textures/cobble_orm.webp`, `public/textures/half/cobble_color.webp`, `public/textures/half/cobble_normal.webp`, `public/textures/half/cobble_orm.webp` | "Cobblestone Floor 08" (`cobblestone_floor_08`) | Rob Tuytel | CC0 1.0 |
 | `public/textures/flagstone_color.webp`, `public/textures/flagstone_normal.webp`, `public/textures/flagstone_orm.webp`, `public/textures/half/flagstone_color.webp`, `public/textures/half/flagstone_normal.webp`, `public/textures/half/flagstone_orm.webp` | "Monastery Stone Floor" (`monastery_stone_floor`) | Amal Kumar | CC0 1.0 |
+| `public/textures/shore_paving_color.webp`, `public/textures/half/shore_paving_color.webp` | "Monastery Stone Floor" (`monastery_stone_floor`), with its own shade map worked into the joints and its palest chips toned down for the shore road | Amal Kumar, edited for this game | CC0 1.0 |
 | `public/textures/ashlar_color.webp`, `public/textures/ashlar_normal.webp`, `public/textures/ashlar_orm.webp`, `public/textures/half/ashlar_color.webp`, `public/textures/half/ashlar_normal.webp`, `public/textures/half/ashlar_orm.webp` | "Rock Tile Floor" (`rock_tile_floor`) | Charlotte Baglioni | CC0 1.0 |
 | `public/textures/mud_color.webp`, `public/textures/mud_normal.webp`, `public/textures/mud_orm.webp`, `public/textures/half/mud_color.webp`, `public/textures/half/mud_normal.webp`, `public/textures/half/mud_orm.webp` | "Brown Mud 03" (`brown_mud_03`) | Rob Tuytel | CC0 1.0 |
 | `public/textures/dirt_color.webp`, `public/textures/dirt_normal.webp`, `public/textures/half/dirt_color.webp`, `public/textures/half/dirt_normal.webp` | "Brown Mud Rocks 01" (`brown_mud_rocks_01`) | Rob Tuytel | CC0 1.0 |
@@ -1059,7 +1050,7 @@ node tools/simplify-models.ts 0.50 0.007 public/models/cave/gold_bag.glb
 node tools/compress-models.ts public/models/cave/basket_lidded.glb public/models/cave/jug_white.glb public/models/cave/gold_bag.glb
 ```
 
-Seven small cave models carry pictures no larger than the camera can show: 512 pixels, and 384 for the basket. Together they go from 624 KB to 318 KB. Run this last, once, after the passes in this section.
+Seven small cave models carry pictures no larger than the camera can show: 512 pixels, and 384 for the basket. Together they go from 624 KB to 318 KB. Run this last, once, after every other pass in this section, the ribcage pass below included.
 
 ```bash
 node tools/shrink-textures.ts 512 public/models/cave/jug_white.glb public/models/cave/mushroom_shelf.glb public/models/cave/lantern.glb public/models/cave/ribcage.glb public/models/cave/skull_a.glb public/models/cave/bone_b.glb
@@ -1247,7 +1238,7 @@ node tools/simplify-models.ts 0.55 0.008 public/models/shore/statue_stag_plinth.
 node tools/compress-models.ts public/models/shore/statue_stag_plinth.glb
 ```
 
-The shore's crags, loose stones and standing stones are rounded from the compressed originals in commit `33fd6aa` by `tools/round-models.ts`. It joins the split points, rounds the shape twice while holding a part of each hard edge, thins it to the triangle count given, puts it back in the original's bounds and works the shading out again, so no torn edge or sliver is left. The files carry no pictures and no picture coordinates: `data/props.json` lays a shared surface over them. The outlines in `data/footprints.json` are those of the originals. In the commands below, a name without a folder is an original from that commit.
+The shore's crags, loose stones and standing stones are rounded from the compressed originals in commit `33fd6aa` by `tools/round-models.ts`. It joins the split points, rounds the shape twice while holding a part of each hard edge, thins it to the triangle count given, puts it back in the original's bounds and works the shading out again, so no torn edge or sliver is left. Loose flaps of a few faces are dropped, and faces that meet at less than 50 degrees share their shading. The files carry no pictures and no picture coordinates: `data/props.json` lays a shared surface over them. The outlines in `data/footprints.json` are those of the originals. In the commands below, a name without a folder is an original from that commit.
 
 ```bash
 node tools/round-models.ts 1800 0.002 rock_set_1.glb public/models/shore/crag_split.glb rock_set_2.glb public/models/shore/crag_slab.glb rock_set_5.glb public/models/shore/crag_low.glb

@@ -7,6 +7,8 @@ import { CAST_GATHER, createCastGather, gatherScale } from './cast-gather.ts';
 import type { GroundLight, GroundLightForm } from './ground-light.ts';
 import { createGroundLight } from './ground-light.ts';
 import type { BurstOptions } from './particles.ts';
+import type { Sweep, SweepKind } from './sweep-light.ts';
+import { bladeOrClaw, createSweep } from './sweep-light.ts';
 import { floorUp } from './terrain-lift.ts';
 
 export const CUES = {
@@ -18,23 +20,19 @@ export const CUES = {
   handLightReach: 1.5,
   groundMotes: 9,
   shadeHeight: 0.055,
+  sweepLift: 0.03,
   shadeDepth: 0.38,
   shadeTime: 0.32,
   shadeGrow: 1.15,
   whirlTime: 0.22,
   whirlSparks: 24,
   whirlHeight: 1.05,
-  whirlFrom: 0.35,
-  whirlGlow: 0.4,
   gustMotes: 26,
   releaseLight: 12,
   shadeSoft: 0.35,
   shadeWobble: 0.1,
   groundUnder: 1.1,
   groundUnderWobble: 0.3,
-  whirlWidth: 0.12,
-  whirlWobble: 0.08,
-  whirlFill: 0.03,
   whirlSparkMin: 0.14,
   whirlSparkMax: 0.28,
   galeSparks: 7,
@@ -46,22 +44,17 @@ export const CUES = {
   blazeLight: 1.8,
   blazeLightHeight: 1.1,
   blazeTime: 0.26,
-  blazeFrom: 0.2,
-  blazeGlow: 0.85,
-  blazeWidth: 0.16,
-  blazeWobble: 0.1,
-  blazeFill: 0.06,
 } as const;
 
 function round(radius: number): GroundLightForm {
   return { kind: 'round', radius, inner: 0, arc: Math.PI * 2 };
 }
 
-export type NovaLook = 'shockwave' | 'whirl' | 'gust' | 'ring' | 'gale' | 'blaze' | 'mend';
+export type NovaLook = 'shockwave' | 'whirl' | 'gust' | 'ring' | 'gale' | 'blaze' | 'mend' | 'claw';
 
 const NOVA_LOOK: Readonly<Record<VfxStyle, NovaLook>> = {
   slash: 'whirl',
-  claw: 'whirl',
+  claw: 'claw',
   heave: 'whirl',
   shockwave: 'shockwave',
   storm: 'shockwave',
@@ -127,6 +120,12 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
     );
   };
 
+  const sweep = (x: number, z: number, radius: number, color: Color, kind: SweepKind, duration: number): void => {
+    const light: Sweep = createSweep(color, radius, Math.random() * Math.PI * 2, kind, duration);
+    light.place(x, floorUp(x, CUES.shadeHeight + CUES.sweepLift, z), z);
+    for (const mesh of light.meshes) kit.add(mesh, duration, light.pose, null);
+  };
+
   const hand = (pos: Vec2, direction: Vec2, duration: number, color: Color): void => {
     const x: number = pos.x + direction.x * CUES.handReach;
     const z: number = pos.z + direction.z * CUES.handReach;
@@ -173,18 +172,7 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
     shade,
     whirl(x: number, z: number, radius: number, color: Color): void {
       shade(x, z, radius * 1.05);
-      const band: GroundLight = createGroundLight(color, round(radius), { fill: CUES.whirlFill, band: 1, width: radius * CUES.whirlWidth, wobble: radius * CUES.whirlWobble });
-      band.mesh.position.set(x, floorUp(x, CUES.shadeHeight + 0.03, z), z);
-      kit.add(
-        band.mesh,
-        CUES.whirlTime,
-        (t: number): void => {
-          const opened: number = 1 - (1 - t) * (1 - t);
-          band.front(CUES.whirlFrom + (1 - CUES.whirlFrom) * opened);
-          band.pose(CUES.whirlGlow * (1 - t * t) * Math.min(1, t * 8), t * CUES.whirlTime);
-        },
-        null,
-      );
+      sweep(x, z, radius, color, bladeOrClaw(radius), CUES.whirlTime);
       for (let index: number = 0; index < CUES.whirlSparks; index += 1) {
         const angle: number = (index / CUES.whirlSparks) * Math.PI * 2;
         const reach: number = radius * (0.55 + Math.random() * 0.4);
@@ -205,18 +193,7 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
     },
     blaze(x: number, z: number, radius: number, color: Color): void {
       const turn: number = Math.random() * Math.PI * 2;
-      const wheel: GroundLight = createGroundLight(color, round(radius), { fill: CUES.blazeFill, band: 1, width: radius * CUES.blazeWidth, wobble: radius * CUES.blazeWobble });
-      wheel.mesh.position.set(x, floorUp(x, CUES.shadeHeight + 0.03, z), z);
-      kit.add(
-        wheel.mesh,
-        CUES.blazeTime,
-        (t: number): void => {
-          const opened: number = 1 - (1 - t) * (1 - t);
-          wheel.front(CUES.blazeFrom + (1 - CUES.blazeFrom) * opened);
-          wheel.pose(CUES.blazeGlow * (1 - t * t) * Math.min(1, t * 10), t * CUES.blazeTime);
-        },
-        null,
-      );
+      sweep(x, z, radius, color, 'fire', CUES.blazeTime);
       for (let index: number = 0; index < CUES.blazeSparks; index += 1) {
         const angle: number = turn + (index / CUES.blazeSparks) * Math.PI * 2;
         const reach: number = radius * (0.6 + Math.random() * 0.4);

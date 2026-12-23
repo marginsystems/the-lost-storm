@@ -1,6 +1,6 @@
 import type { Timers } from '../backend/backend.ts';
 import type { LiveEvent } from '../backend/live.ts';
-import { el } from './dom.ts';
+import { el, setText } from './dom.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 export const UPDATE_NOTICE = {
@@ -145,12 +145,13 @@ export function createUpdateNotice(options: UpdateNoticeOptions): UpdateNotice {
   dismissButton.tabIndex = -1;
 
   const render = (): void => {
+    const wasShown: boolean = root.classList.contains(UPDATE_NOTICE.shownClass);
     const shown: boolean = state.view.kind !== 'hidden';
     const live: boolean = state.view.kind === 'live';
-    if (state.view.kind !== 'hidden') words.textContent = state.view.text;
+    if (state.view.kind !== 'hidden') setText(words, state.view.text, wasShown);
     root.classList.toggle(UPDATE_NOTICE.shownClass, shown);
     root.classList.toggle(UPDATE_NOTICE.liveClass, live);
-    dismissButton.textContent = t(live ? UPDATE_NOTICE.laterLabel : UPDATE_NOTICE.dismissLabel);
+    if (shown) setText(dismissButton, t(live ? UPDATE_NOTICE.laterLabel : UPDATE_NOTICE.dismissLabel), wasShown);
     reloadButton.tabIndex = live ? 0 : -1;
     dismissButton.tabIndex = shown ? 0 : -1;
   };

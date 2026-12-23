@@ -8,7 +8,7 @@
 }
 
 .company-lessons summary {
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   padding: 7px 0;
   color: var(--echo);
 }

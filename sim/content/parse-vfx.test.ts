@@ -46,7 +46,7 @@ void test('an effect the kit cannot draw is refused with the field that is wrong
   const refused: readonly [Readonly<Record<string, unknown>>, string][] = [
     [{ lightning: { forks: 1.5, glow: 0.5, afterglow: 0.2, jitter: 0.3 } }, 'vfx.lightning.forks'],
     [{ lightning: { forks: 9, glow: 0.5, afterglow: 0.2, jitter: 0.3 } }, 'vfx.lightning.forks'],
-    [{ lightning: { forks: 1, glow: 2, afterglow: 0.2, jitter: 0.3 } }, 'vfx.lightning.glow'],
+    [{ lightning: { forks: 1, glow: -0.1, afterglow: 0.2, jitter: 0.3 } }, 'vfx.lightning.glow'],
     [{ lightning: { forks: 1, glow: 0.5, afterglow: 0, jitter: 0.3 } }, 'vfx.lightning.afterglow'],
     [{ lightning: { forks: 1, glow: 0.5, afterglow: 0.2 } }, 'vfx.lightning.jitter'],
     [{ impact: { sparks: -1, flash: 1 } }, 'vfx.impact.sparks'],

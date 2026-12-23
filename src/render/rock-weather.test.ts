@@ -19,7 +19,7 @@ function stone(): ShaderSource {
 void test('a weathered rock is drawn on top of the stone every prop shares, after its own bumps and before the light', (): void => {
   const shader: ShaderSource = stone();
   const uniform: IUniform<Texture> = { value: noise };
-  patchRock(shader, uniform);
+  patchRock(shader, uniform, 3);
   assert.equal(shader.uniforms['uRockNoise'], uniform);
   const at: number = shader.fragmentShader.indexOf('float rockMoss =');
   assert.ok(at > shader.fragmentShader.indexOf('vec3 propWorldNormal ='));
@@ -31,12 +31,12 @@ void test('a weathered rock is drawn on top of the stone every prop shares, afte
 void test('a weathered rock keeps what was done to its material before and gets a program of its own', (): void => {
   const material: MeshStandardMaterial = new MeshStandardMaterial();
   material.customProgramCacheKey = (): string => 'stone';
-  assert.equal(weatheredRock(material, noise, true).customProgramCacheKey(), 'stone|rock');
+  assert.equal(weatheredRock(material, noise, true, 3).customProgramCacheKey(), 'stone|rock');
   assert.ok(material.defines !== undefined && ROCK_FINE in material.defines);
 });
 
 void test('the finer cracks go away with the detail setting, and an unchanged setting compiles nothing', (): void => {
-  const material: MeshStandardMaterial = weatheredRock(new MeshStandardMaterial(), noise, true);
+  const material: MeshStandardMaterial = weatheredRock(new MeshStandardMaterial(), noise, true, 3);
   const before: number = material.version;
   setRockFine(material, true);
   assert.equal(material.version, before);
