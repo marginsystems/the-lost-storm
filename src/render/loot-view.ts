@@ -80,7 +80,7 @@ type LootEntry = GoldEntry | ModelEntry | KeepsakeEntry;
 export interface LootView {
   sync(world: World, happened: readonly WorldEvent[], extra?: readonly GroundItem[]): readonly LootTouch[];
   standIns(world: World): Object3D[];
-  dropStandIns(world: World, pacer: FramePacer): Promise<Object3D[]>;
+  dropStandIns(world: World, rig: string, pacer: FramePacer): Promise<Object3D[]>;
   aheadStandIns(): Object3D[];
 }
 
@@ -137,8 +137,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
   const turned: Quaternion = new Quaternion();
   let floorHeight: number = 0;
 
-  const templateFor = (world: World, base: ItemBaseDef): GroundTemplate => {
-    const hero: string = heroRig(world.content, world.player.hero);
+  const templateFor = (world: World, base: ItemBaseDef, hero: string = heroRig(world.content, world.player.hero)): GroundTemplate => {
     const key: string = `${hero}|${base.id}`;
     const cached: GroundTemplate | undefined = templates.get(key);
     if (cached !== undefined && (!cached.waiting || !groundModelReady(world.content, library, base, hero))) return cached;
@@ -243,12 +242,12 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
       return [heap.standIn(), contactShadow(), keepsakeStandIn.group, ...finds, ...randomDropStandIns(world, dropLooks), ...lights.standIns()];
     },
     aheadStandIns: (): Object3D[] => [heap.standIn(), keepsakeStandIn.group, ...dropLooks.standIns()],
-    async dropStandIns(world: World, pacer: FramePacer): Promise<Object3D[]> {
+    async dropStandIns(world: World, rig: string, pacer: FramePacer): Promise<Object3D[]> {
       const made: Object3D[] = [];
       await workPaced(
         droppable(world.content),
         (base: ItemBaseDef): void => {
-          const template: GroundTemplate = templateFor(world, base);
+          const template: GroundTemplate = templateFor(world, base, rig);
           if (!template.waiting) made.push(template.model);
         },
         pacer,

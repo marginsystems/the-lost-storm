@@ -6,6 +6,7 @@ export const FRAMING = {
   charmShare: 0.22,
   cordReach: 0.8,
   wideFrom: 2,
+  trunkFrom: 1.6,
   sleeveLift: Math.PI / 2,
   sleeveHang: -Math.PI / 2,
   handShare: 0.24,
@@ -51,7 +52,7 @@ function oneSleeve(posed: Group): Box3 {
 export function trunk(posed: Group): Box3 {
   const whole: Box3 = boundsOf(posed);
   const size: Vector3 = whole.getSize(new Vector3());
-  if (size.x < size.y * FRAMING.wideFrom) return whole;
+  if (size.x < size.y * FRAMING.trunkFrom) return whole;
   const middle: number = whole.getCenter(new Vector3()).x;
   const half: number = (size.y * FRAMING.trunkWide) / 2;
   return new Box3(new Vector3(middle - half, whole.min.y, whole.min.z), new Vector3(middle + half, whole.max.y, whole.max.z));
@@ -120,6 +121,9 @@ export function framing(wearable: LoadedWearable): (posed: Group) => Box3 {
     case 'hair':
     case 'beard':
     case 'head':
+    case 'legs':
+    case 'stockings':
+    case 'feet':
       frame = boundsOf;
       break;
     case 'neck':
@@ -127,9 +131,6 @@ export function framing(wearable: LoadedWearable): (posed: Group) => Box3 {
       break;
     case 'shoulders':
     case 'arms':
-    case 'legs':
-    case 'stockings':
-    case 'feet':
       break;
   }
   return frame;

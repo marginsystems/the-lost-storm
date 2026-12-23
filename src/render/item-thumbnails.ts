@@ -20,6 +20,7 @@ import { withoutMoonEdge } from './moon-edge.ts';
 import type { Keepsake } from './keepsake.ts';
 import { createKeepsake } from './keepsake.ts';
 import { KEEPSAKE_MODELS } from './keepsake-models.ts';
+import { BARE_SKIN, isFittedSkin } from './bare-skin.ts';
 import type { FramePacer } from './paced-work.ts';
 import { browserPacer } from './paced-work.ts';
 import type { FirstDraws } from './picture-first-draw.ts';
@@ -68,7 +69,6 @@ export const THUMBNAIL = {
   gloveTurn: 1.05,
   gloveLean: -0.32,
   gloveUnder: 0.2,
-  skinMaterial: 'skin',
   gapMs: 0,
 } as const;
 
@@ -222,7 +222,7 @@ function dressed(wearable: LoadedWearable, skinTint: string, made: Made): Group 
   else turned.rotation.set(THUMBNAIL.wornTilt, THUMBNAIL.wornTurn, 0);
   let cuff: { readonly from: number; readonly inner: number; readonly outer: number } | null = null;
   for (const piece of wearable.pieces) {
-    if (!(piece.material instanceof MeshStandardMaterial)) continue;
+    if (!(piece.material instanceof MeshStandardMaterial) || isFittedSkin(wearable.def, piece.material.name)) continue;
     cuff ??= side(piece.geometry);
     const material: MeshStandardMaterial = tinted(piece.material, wearable.def.tint, made);
     finishArmour(material, piece.geometry, wearable);
@@ -234,7 +234,7 @@ function dressed(wearable: LoadedWearable, skinTint: string, made: Made): Group 
       if (!(piece.material instanceof MeshStandardMaterial)) continue;
       const hand: BufferGeometry = beyond(piece.geometry, cut);
       made.geometries.push(hand);
-      turned.add(new Mesh(hand, tinted(piece.material, piece.material.name === THUMBNAIL.skinMaterial ? skinTint : wearable.def.tint, made)));
+      turned.add(new Mesh(hand, tinted(piece.material, piece.material.name === BARE_SKIN ? skinTint : wearable.def.tint, made)));
     }
   }
   const upright: Group = new Group();
