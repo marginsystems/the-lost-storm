@@ -29,7 +29,6 @@ body .threshold-button {
 }
 
 body:not(.touch) .hud .hud-panel:not(.tree-panel),
-body .hud .hud-dialogue,
 body .pause .pause-card,
 body .death-screen .death-panel,
 body .whats-new .whats-new-panel,
@@ -65,7 +64,6 @@ body .hud :is(.hud-tooltip, .atlas-tip, .dropdown-list, .cs-tip) {
 .hud .inv-head,
 .hud .trade-head,
 .hud .cs-head,
-.hud .dialogue-head,
 .hud .chat-head,
 .hud .finder-header,
 .pause .set-head,
