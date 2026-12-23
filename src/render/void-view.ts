@@ -313,6 +313,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
       depthWrite: false,
     });
     shadeMaterial.uniforms['uWakeAir'] = wakeAir;
+    shadeMaterial.uniforms['uBankCrest'] = color(WAKE_MIST.crest);
     const target: WebGLRenderTarget = postBufferTarget(false);
     const material: ShaderMaterial = new ShaderMaterial({
       uniforms: { uShade: { value: target.texture }, uScreen: screen, uShift: shift, uEyeFade: eyeFade, uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uLandGone: landGone, uHeight: height, uSeed: seed, uDither: dither },

@@ -1,4 +1,5 @@
 import { VOID_NOISE } from './void-noise.ts';
+import { WAKE_BANKS_LIT, WAKE_BANKS_SHAPE } from './wake-banks.ts';
 import { WAKE_BAKE_LIGHT } from './wake-light-bake.ts';
 
 export const MIST_SKIP = {
@@ -23,11 +24,14 @@ const LAND_GONE: string = 'if (uShoreLook.y >= uLandGone.x && dot(q - uShore.xy,
 const NOISE: string = `
 #ifdef VOID_NOISE_SIZE
 uniform sampler2D uNoise;
-float voidNoise(vec2 p) {
+vec2 voidPair(vec2 p) {
   vec2 i = floor(p);
   vec2 f = p - i;
   vec2 u = f * f * (3.0 - 2.0 * f);
-  return texture2D(uNoise, (mod(i, VOID_NOISE_SIZE) + 0.5 + u) / VOID_NOISE_SIZE).r;
+  return texture2D(uNoise, (mod(i, VOID_NOISE_SIZE) + 0.5 + u) / VOID_NOISE_SIZE).rg;
+}
+float voidNoise(vec2 p) {
+  return voidPair(p).r;
 }
 #else
 float voidHash(vec2 p) {
@@ -46,6 +50,9 @@ float voidNoise(vec2 p) {
   float d = voidHash(i + vec2(1.0, 1.0));
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
+vec2 voidPair(vec2 p) {
+  return vec2(voidNoise(p), voidNoise(p + vec2(${VOID_NOISE.apart[0].toFixed(1)}, ${VOID_NOISE.apart[1].toFixed(1)})));
+}
 #endif
 
 float voidFbm(vec2 p) {
@@ -53,6 +60,17 @@ float voidFbm(vec2 p) {
   float amplitude = 0.5;
   for (int octave = 0; octave < VOID_OCTAVES; octave++) {
     total += voidNoise(p) * amplitude;
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p;
+    amplitude *= 0.5;
+  }
+  return total;
+}
+
+vec2 voidFbmPair(vec2 p) {
+  vec2 total = vec2(0.0);
+  float amplitude = 0.5;
+  for (int octave = 0; octave < VOID_OCTAVES; octave++) {
+    total += voidPair(p) * amplitude;
     p = mat2(1.6, 1.2, -1.2, 1.6) * p;
     amplitude *= 0.5;
   }
@@ -263,6 +281,7 @@ uniform vec2 uLandGone;
 varying vec3 vWorld;
 ${NOISE}
 ${LIGHT_SCATTER}
+${WAKE_BANKS_SHAPE}
 float figureDistance(vec2 p, vec2 feet, vec2 head) {
   vec2 span = head - feet;
   float t = clamp(dot(p - feet, span) / max(dot(span, span), 0.0001), 0.0, 1.0);
@@ -312,7 +331,7 @@ void main() {
   float body = voidFbm(at);
   float lit = voidFbm(at + vec2(0.35, 0.22));
   float storm = voidFbm(q * uScale * 0.38 - roll * 0.8 + uSeed * 1.7 + vec2(body * 1.6));
-  vec2 warp = vec2(voidFbm(swirled * 0.3 + uSeed + roll * 1.7), voidFbm(swirled * 0.3 - uSeed * 0.7 - roll * 1.3)) - 0.5;
+  vec2 warp = voidFbmPair(swirled * 0.3 + uSeed + roll * 1.7) - 0.5;
   vec2 rel = p - uHero;
   float breathe = voidFbm(rel * 0.42 + vec2(uTime * 0.06, -uTime * 0.045) + uSeed * 0.31);
   float curl = voidNoise(rel * 1.3 - vec2(uTime * 0.11, uTime * 0.08) + uSeed);
@@ -378,6 +397,7 @@ void main() {
   color = mix(color, uMist * 1.06, wall * uWall);
   color = mix(color, uMist * 1.08, rim * 0.6);
   color = mix(color, uMist, uShoreLook.y * (1.0 - smoothstep(uLand.x - 7.0, uLand.x + 3.0, ashore)) * 0.8);
+  ${WAKE_BANKS_LIT}
   vec2 toFlash = vWorld.xz - uFlashPos;
   float glow = uFlash * exp(-dot(toFlash, toFlash) / (uFlashReach * uFlashReach));
   color = mix(color, uFlashColor, clamp(glow * (0.35 + storm * 0.9) + uFlash * wall * 0.6, 0.0, 1.0));

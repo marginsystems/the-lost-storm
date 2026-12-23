@@ -31,6 +31,7 @@ export const WAKE_MIST = {
   ruin: 0x78808a,
   bank: 0x414c59,
   bankLit: 0x9aa6b5,
+  crest: 0x9aabbf,
   mote: 0x8b95a3,
   hold: 3,
   fade: 5,
