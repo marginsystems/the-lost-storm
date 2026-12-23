@@ -404,7 +404,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       labels.classList.toggle(CALM.underFireClass, !rested);
       root.classList.toggle(CALM.underFireClass, !rested);
       root.classList.toggle(FIRST_SIGHT.hudClass, firstSight.step(world.player.visited.length, banners.naming(), view === 'shown' ? dt : 0));
-      hints.update(world, pending.splice(0, pending.length));
+      hints.update(world, pending.splice(0, pending.length), dt);
       bossBar.update(world);
       buttons.tree?.setBadge(world.player.skillPoints);
       chartCalling = nextCalling(chartCalling, chartPoints, world.player.skillPoints, isLive('tree'));

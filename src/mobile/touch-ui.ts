@@ -230,7 +230,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
 
   const { menu }: TouchMenu = createTouchMenu(setup, (): void => reset());
 
-  startRotateHint();
+  startRotateHint(hudRoot, stick);
 
   let views: ButtonView[] = [];
   let shownSignature: string = '';
