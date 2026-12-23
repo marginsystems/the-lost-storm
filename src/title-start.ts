@@ -32,6 +32,8 @@ import { readHeroName } from './lobby/hero-name.ts';
 import type { HeroPick } from './lobby/hero-pick.ts';
 import type { HeroSelection } from './lobby/hero-selection.ts';
 import { wireStartOver } from './lobby/hero-selection.ts';
+import type { LobbyDetail } from './lobby/lobby-detail.ts';
+import { lobbyDetail } from './lobby/lobby-detail.ts';
 import type { LobbyFlow } from './lobby/lobby-flow.ts';
 import { createLobbyFlow } from './lobby/lobby-flow.ts';
 import type { SheetView } from './lobby/lobby-screen.ts';
@@ -236,6 +238,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
     entered: (): boolean => session.entered,
     warmPacer: gpuPaced(browserPacer(), stage.gpu),
     tier: (): QualityName => boot.mobile.quality.tier.name,
+    detail: (): LobbyDetail => lobbyDetail(services.gameSettings.preset()),
     restore: (): void => stage.resize(),
     clearOut: (): Promise<void> => clearOutOn(boot.mobile.quality.tier, browserPacer()),
     showFps: (): boolean => services.gameSettings.get().graphics.showFps,

@@ -8,7 +8,8 @@ import type { FramePacer } from '../render/paced-work.ts';
 import { WARM_UP } from '../render/warm-up.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { ArrivalPart, LoadProgress } from '../cover/load-progress.ts';
-import type { Veil } from '../transition.ts';
+import { watchVeil } from '../cover/watched-veil.ts';
+import type { WatchedVeil } from '../cover/watched-veil.ts';
 import { createVeil, VEIL } from '../veil.ts';
 import { BOUNDED_WAIT, framesWithin, within } from '../bounded-wait.ts';
 import { createBrowserFrames, createBrowserTimers } from '../browser-timers.ts';
@@ -24,6 +25,7 @@ import type { LobbyFps } from './lobby-fps.ts';
 import { createLobbyScreen, LOBBY_SCREEN } from './lobby-screen.ts';
 import { t } from '../../sim/text/translate.ts';
 import type { LobbyCreatorActions, LobbyScreen, LobbyView, SheetView } from './lobby-screen.ts';
+import type { LobbyDetail } from './lobby-detail.ts';
 import { createLobbyStage } from './lobby-stage.ts';
 import type { LobbyStage } from './lobby-stage.ts';
 import type { LobbyLook } from './lobby-body.ts';
@@ -85,6 +87,7 @@ export interface LobbyFlowParts {
   readonly openSettings: () => void;
   readonly openFeedback: (() => void) | null;
   readonly tier: () => QualityName;
+  readonly detail: () => LobbyDetail;
   readonly warmPacer: FramePacer;
   readonly restore: () => void;
   readonly clearOut: () => Promise<void>;
@@ -143,8 +146,8 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     const sheet: SheetView = parts.view();
     return { ...sheet, ...characters.view(sheet.name) };
   };
-  const stage: LobbyStage = createLobbyStage(parts.content, parts.library, parts.loader, parts.warmPacer);
-  const veil: Veil = createVeil(parts.veil);
+  const stage: LobbyStage = createLobbyStage(parts.content, parts.library, parts.loader, parts.warmPacer, parts.detail);
+  const veil: WatchedVeil = watchVeil(createVeil(parts.veil));
   parts.load.follow(veil.progress);
   let active: boolean = false;
   let busy: boolean = false;
@@ -475,6 +478,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     render(dt: number): boolean {
       fps.frame(performance.now(), active, busy);
       if (!active) return false;
+      if (veil.closed && held && undrawn === 0) return true;
       const shown: boolean = stage.render(parts.renderer, dt, parts.tier(), window.devicePixelRatio);
       if (shown && undrawn > 0) {
         undrawn -= 1;

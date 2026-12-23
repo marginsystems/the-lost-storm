@@ -136,9 +136,11 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
   sheet.setAttribute('aria-label', t('Your character'));
   const name: HTMLHeadingElement = el('h2', 'lobby-name', sheet);
   const account: HTMLDivElement = label('lobby-account', '', sheet);
+  let heroName: string | null = null;
   const setUsername = (username: string | null): void => {
-    if (username !== null) setText(account, username, false);
-    setClass(account, LOBBY_SCREEN.shownClass, username !== null);
+    const apart: boolean = username !== null && username !== heroName;
+    if (username !== null && apart) setText(account, username, false);
+    setClass(account, LOBBY_SCREEN.shownClass, apart);
   };
   const level: HTMLDivElement = el('div', 'lobby-level', sheet);
   const levelText: HTMLSpanElement = el('span', 'lobby-level-text', level);
@@ -319,6 +321,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
       known = view.known;
       const hadCreator: boolean = (creator?.draft ?? null) !== null;
       setText(name, view.name ?? t(LOBBY_SCREEN.unnamed), false);
+      heroName = view.name;
       setUsername(view.username);
       wording = deleteWording(view.name ?? t(LOBBY_SCREEN.unnamed), view.only);
       setText(ask, wording.ask, false);
