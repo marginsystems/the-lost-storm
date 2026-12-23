@@ -66,6 +66,8 @@ import { breaker } from './water-look.ts';
 import { bladeTrailKeeper } from './blade-trail.ts';
 import type { TailwindGlow } from './tailwind-glow.ts';
 import { createTailwindGlow } from './tailwind-glow.ts';
+import type { HitBurst } from './hit-burst.ts';
+import { createHitBurst, hitBurstKeeper } from './hit-burst.ts';
 import type { DeathBursts } from './death-bursts.ts';
 import { createDeathBursts } from './death-bursts.ts';
 import type { FlightFx } from './flight-fx.ts';
@@ -133,7 +135,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const wake: HeroWake = createHeroWake(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
+  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
   const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
@@ -207,7 +209,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const streakGlow: TailwindGlow = createTailwindGlow({ scene, ring, mark, spray, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), soft: streakSoft });
 
-  const hits: HitSparks = createHitSparks({ kit, spray, flashLight, mark });
+  const hitBurst: HitBurst = createHitBurst(scene);
+  const hits: HitSparks = createHitSparks({ kit, spray, flashLight, mark, burst: hitBurst, density: (): number => kitBudget(renderBudget().name, motion.reduced).sparkScale });
 
   const monsterWindup: MonsterWindup = createMonsterWindup({ fightLight, tethers, telegraphs, spray, colorOf });
 
@@ -288,11 +291,11 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         camera.addTrauma(Math.max(EFFECTS.hurtShake, event.skill.shake));
       }
       hits.rooted(event);
-      spray(event.pos.x, 1.3, event.pos.z, BLOOD, 14, { dirX: event.direction.x, dirZ: event.direction.z, spread: 1.4, speed: { min: 2, max: 7 } });
+      hits.struck(event, skillColor, 'flesh');
       return;
     }
     hits.flash(event, skillColor);
-    hits.fleshed(event, skillColor);
+    hits.struck(event, skillColor, world.monsters.find((monster: MonsterState): boolean => monster.id === event.targetId)?.def.bodyMaterial ?? 'flesh');
   };
 
   const falls: DeathBursts = createDeathBursts({ spray, ring, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), bone: BONE, blood: BLOOD });
@@ -474,6 +477,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       dashTrails.clear();
       wake.clear();
       falls.clear();
+      hitBurst.clear();
       storm.clear();
       waves.clear();
       fires.clear();
@@ -508,6 +512,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       transients.update(dt);
       kit.update(dt);
       falls.update(dt);
+      hitBurst.update(dt);
       shots.update(dt, world);
       warmup.update(dt);
       flashes.update(dt);
