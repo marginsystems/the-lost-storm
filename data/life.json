@@ -35,7 +35,8 @@
     {"zone": "keepers_gate", "frame": "zone", "groups": [
       {"kind": "crow", "x": 24, "z": 27, "count": 3, "spread": 1.4},
       {"kind": "moth", "x": 13.5, "z": 10.5, "count": 4, "spread": 0.6},
-      {"kind": "moth", "x": 12, "z": 24.5, "count": 3, "spread": 0.6}
+      {"kind": "moth", "x": 12, "z": 24.5, "count": 3, "spread": 0.6},
+      {"kind": "moth", "x": 28.4, "z": 32, "count": 4, "spread": 0.6}
     ]},
     {"zone": "under_hall", "frame": "zone", "groups": [
       {"kind": "moth", "x": 125, "z": 19, "count": 4, "spread": 0.7},

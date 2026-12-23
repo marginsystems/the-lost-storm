@@ -341,6 +341,104 @@
       "z": 6.9,
       "y": 0,
       "rotationDegrees": 70
+    },
+    {
+      "prop": "brazier",
+      "x": 19.6,
+      "z": 32,
+      "y": 0,
+      "rotationDegrees": 20
+    },
+    {
+      "prop": "brazier",
+      "x": 28.4,
+      "z": 32,
+      "y": 0,
+      "rotationDegrees": 200
+    },
+    {
+      "prop": "cut_pillar",
+      "x": 16.5,
+      "z": 28.6,
+      "y": 0,
+      "rotationDegrees": 0
+    },
+    {
+      "prop": "cut_pillar",
+      "x": 31.5,
+      "z": 28.6,
+      "y": 0,
+      "rotationDegrees": 180
+    },
+    {
+      "prop": "banner_red",
+      "x": 16.5,
+      "z": 28.85,
+      "y": 0,
+      "rotationDegrees": 0,
+      "wind": {
+        "form": "awning",
+        "material": "cloth",
+        "edgeZ": 0.4,
+        "pinY": 3.3,
+        "hemDepth": 2.2
+      }
+    },
+    {
+      "prop": "banner_red",
+      "x": 31.5,
+      "z": 28.85,
+      "y": 0,
+      "rotationDegrees": 0,
+      "wind": {
+        "form": "awning",
+        "material": "cloth",
+        "edgeZ": 0.4,
+        "pinY": 3.3,
+        "hemDepth": 2.2
+      }
+    },
+    {
+      "prop": "castle_column_broken",
+      "x": 30.6,
+      "z": 35.4,
+      "y": 0,
+      "rotationDegrees": 205
+    },
+    {
+      "prop": "withered_sedge",
+      "x": 15.4,
+      "z": 29.7,
+      "y": -0.03,
+      "rotationDegrees": 40
+    },
+    {
+      "prop": "withered_sedge",
+      "x": 17.9,
+      "z": 29.6,
+      "y": -0.03,
+      "rotationDegrees": 210
+    },
+    {
+      "prop": "withered_sedge",
+      "x": 32.9,
+      "z": 29.5,
+      "y": -0.03,
+      "rotationDegrees": 120
+    },
+    {
+      "prop": "withered_sedge",
+      "x": 31.9,
+      "z": 36.3,
+      "y": -0.03,
+      "rotationDegrees": 300
+    },
+    {
+      "prop": "withered_sedge",
+      "x": 18.4,
+      "z": 33.1,
+      "y": -0.13,
+      "rotationDegrees": 75
     }
   ],
   "packs": [
