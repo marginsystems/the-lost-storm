@@ -17,6 +17,7 @@ export interface ItemPicturesDeps {
   readonly frame: () => string;
   readonly schedule: (task: () => void) => void;
   readonly busy: () => boolean;
+  readonly arriving?: () => boolean;
   readonly painted: () => void;
   readonly failed: (error: unknown) => void;
 }
@@ -68,7 +69,8 @@ export function createItemPictures(deps: ItemPicturesDeps): ItemPictures {
   const turn = (): Promise<void> => new Promise<void>((resolve: () => void): void => deps.schedule(resolve));
   const waitForCalm = async (): Promise<void> => {
     await turn();
-    if (deps.busy() && !urgent.some(looked) && !lazy.some(looked)) await waitForCalm();
+    const mayWait: boolean = deps.busy() && !urgent.some(looked) && !lazy.some(looked);
+    if (mayWait || deps.arriving?.() === true) await waitForCalm();
   };
 
   const round = async (): Promise<void> => {

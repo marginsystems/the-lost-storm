@@ -48,6 +48,7 @@ import type { CharacterLibrary } from './render/character-library.ts';
 import { browserPacer, gpuPaced } from './render/paced-work.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { Stage } from './render/stage.ts';
+import { WARM_UP, waitWithin } from './render/warm-up.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import { createBrowserStore } from './storage.ts';
 import type { TitleBoot } from './title-boot.ts';
@@ -105,6 +106,7 @@ export interface TitleParts {
   readonly fetchBody: (hero: string, gear: WornBases, appearance?: HeroAppearance) => Promise<void>;
   readonly regauge: () => void;
   readonly rebuild: () => Promise<BuiltZone>;
+  readonly standHero: () => Promise<void>;
   readonly watched: (() => void) | null;
 }
 
@@ -126,7 +128,8 @@ function startKeep(parts: TitleParts): KeepPrompt | null {
     },
     save: parts.saves.saveNow,
     cloud: (): boolean => services.backend.state() === 'cloud',
-    inPlay: (): boolean => session.playing && !pauseMenu.isOpen && !transition.blocking,
+    inPlay: (): boolean => session.playing && !pauseMenu.isOpen && !transition.blocking && !boot.overlayManager.hasTop(),
+    onAsking: (asking: boolean): void => boot.launch.yieldSeat(asking),
     toTitle: (): void => void (session.playing ? parts.leavePlay() : session.lobby)?.toTitle(),
   });
 }
@@ -192,6 +195,7 @@ function wireSwitch(parts: TitleParts, keep: KeepPrompt | null): CharacterSwitch
     dress: parts.dress,
     rebuild: parts.rebuild,
     areaAhead: parts.zones.preloadHere,
+    standHero: (): Promise<void> => waitWithin(parts.standHero(), createBrowserTimers(), WARM_UP.bodiesWaitMs),
   });
 }
 

@@ -10,10 +10,11 @@ export const SHORE_GROUND_LOOK = {
   relief: { wide: 0.3, mid: 0.16 },
   sand: { dark: 0.85, light: 1.55, normal: 0.9, ripples: 5.6, rippleWarp: 7, rippleDepth: 0.3, rippleFrom: 9, rippleTo: 26, rough: 0.8 },
   pebbles: { wrackAt: 7.5, wrackWide: 2.2, wrackSway: 9, drifts: 0.6, driftSoft: 0.14, beside: 0.62, besideWide: 1.5, turnCos: 0.921, turnSin: 0.389, normal: 1, rough: 0.7, dark: 0.5, light: 1.1, offRoad: 0.85 },
-  shelf: { from: 0.55, to: 0.68, inland: 0.17, inlandFrom: 6, inlandTo: 34, turnCos: 0.883, turnSin: -0.469, normal: 1.05, rough: 0.78, dark: 1, light: 2.1, ragged: 0.24, slopeFrom: 0.985, slopeTo: 0.93 },
+  shelf: { from: 0.55, to: 0.68, inland: 0.17, inlandFrom: 6, inlandTo: 34, turn: -0.488, normal: 1.05, rough: 0.78, dark: 1, light: 2.1, ragged: 0.24, slopeFrom: 0.985, slopeTo: 0.93 },
+  slab: { scale: 0.36, warp: 0.42, loose: 0.95, turn: 0.8, seam: 0.045, closed: 0.12, openFrom: 0.38, openTo: 0.62, dark: 0.62, bevel: 0.45, bevelWide: 0.16, tilt: 0.36, low: 0.78, high: 1.24, apart: 9.7, sunk: 0.22 },
   road: { ragged: 1, grain: 0.7, soft: 0.45, broken: 0.6, brokenFrom: 0.26, brokenTo: 0.46, normal: 1, rough: 0.76, dark: 1.05, light: 1.7, raised: 0.1 },
   moss: { from: 0.56, to: 0.78, amount: 0.62 },
-  pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, dampDark: 0.72, dark: 0.3, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
+  pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, soaked: 0.55, dampDark: 0.72, dark: 0.3, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
   shore: { damp: 0.5, dampFrom: 2, dampTo: 13, gloss: 0.66, glint: 0.5, lampGlint: 0.13 },
   sky: { height: 14, choppy: 0.4, scale: 0.03, drift: 0.012, floor: 0.27, power: 3, gain: 1.15, from: 0.3, to: 0.78, still: 0.3 },
   shade: { phoneSoft: 1.2, cast: 0.86, soften: 9, softest: 2.6, touch: 0.72, touchWide: 3.4, touchNear: 1.4, touchLit: 0.6, sky: 0.28, glow: 0.7 },
@@ -79,9 +80,10 @@ float shoreOver( float share, float height ) {
 }
 float shoreLuma( vec3 c ) { return dot( c, vec3( 0.3, 0.59, 0.11 ) ); }
 vec2 shoreLean( vec3 texel, float amount ) { vec2 n = texel.xy * 2.0 - 1.0; return vec2( n.x, - n.y ) * amount; }
+vec2 shoreDice( vec2 cell ) { return fract( sin( vec2( dot( cell, vec2( 127.1, 311.7 ) ), dot( cell, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 ); }
 vec2 shoreRing( vec2 p, float turn ) {
   vec2 cell = floor( p );
-  vec2 dice = fract( sin( vec2( dot( cell, vec2( 127.1, 311.7 ) ), dot( cell, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 );
+  vec2 dice = shoreDice( cell );
   float age = fract( turn + dice.x );
   vec2 away = fract( p ) - 0.34 - dice * 0.32;
   float reach = length( away );
@@ -128,21 +130,57 @@ float gap = 1.0 - $road.broken$ * ( 1.0 - smoothstep( $road.brokenFrom$, $road.b
 float ends = smoothstep( uRoadEnds.x, uRoadEnds.y, inland ) * ( 1.0 - smoothstep( uRoadEnds.z, uRoadEnds.w, inland ) );
 float road = ( 1.0 - smoothstep( uRoad.z - $road.soft$, uRoad.z + $road.soft$, aside ) ) * ends * gap;
 
-vec2 shelfAt = vec2( shoreAt.x * $shelf.turnCos$ - shoreAt.y * $shelf.turnSin$, shoreAt.x * $shelf.turnSin$ + shoreAt.y * $shelf.turnCos$ );
-vec2 shelfUv = vec2( shelfAt.x, - shelfAt.y ) * uShoreTile.z;
-vec3 shelfTexel = texture2D( uShelfColor, shelfUv ).rgb;
 float shelfShare = smoothstep( $shelf.from$, $shelf.to$, wide.g * 0.7 + mid.g * 0.3 + ( fine.g - 0.5 ) * $shelf.ragged$ + $shelf.inland$ * ( smoothstep( $shelf.inlandFrom$, $shelf.inlandTo$, inland ) - 0.5 ) );
 shelfShare = max( shelfShare, steep );
-vec3 shelfBump = texture2D( uShelfNormal, shelfUv ).xyz;
-float shelfHigh = clamp( 0.5 + ( shoreLuma( shelfTexel ) - 0.03 ) * 7.0 + ( fine.g - 0.5 ) * 0.5, 0.0, 1.0 );
-float shelf = shoreOver( shelfShare, shelfHigh );
-vec2 shelfTilt = shoreLean( shelfBump, $shelf.normal$ );
-vec2 shelfLean = vec2( shelfTilt.x * $shelf.turnCos$ + shelfTilt.y * $shelf.turnSin$, - shelfTilt.x * $shelf.turnSin$ + shelfTilt.y * $shelf.turnCos$ );
-vec3 stone = shelfTexel * uShelfTint * mix( $shelf.dark$, $shelf.light$, mid.r );
-ground = mix( ground, stone, shelf );
-lean = mix( lean, shelfLean, shelf );
-groundRough = mix( groundRough, $shelf.rough$, shelf );
-height = mix( height, 0.42 + shelfHigh * 0.2, shelf );
+float shelf = 0.0;
+vec2 shoreAcross = dFdx( shoreAt );
+vec2 shoreDown = dFdy( shoreAt );
+if ( shelfShare > 0.0 ) {
+  vec2 slabAt = shoreTurned * $slab.scale$ + ( mid.rg - 0.5 ) * $slab.warp$;
+  vec2 slabCell = floor( slabAt );
+  vec2 slabNear = vec2( 9.0 );
+  vec2 slabMiddle = vec2( 0.0 );
+  vec2 slabBeside = vec2( 0.0 );
+  vec2 slabDice = vec2( 0.0 );
+  for ( int row = - 1; row <= 1; row ++ ) {
+    for ( int column = - 1; column <= 1; column ++ ) {
+      vec2 aim = vec2( float( column ), float( row ) );
+      vec2 dice = shoreDice( slabCell + aim );
+      vec2 away = aim + 0.5 + ( dice - 0.5 ) * $slab.loose$ - ( slabAt - slabCell );
+      float reach = dot( away, away );
+      if ( reach < slabNear.x ) {
+        slabNear = vec2( reach, slabNear.x );
+        slabBeside = slabMiddle;
+        slabMiddle = away;
+        slabDice = dice;
+      } else if ( reach < slabNear.y ) {
+        slabNear.y = reach;
+        slabBeside = away;
+      }
+    }
+  }
+  vec2 slabOut = normalize( slabBeside - slabMiddle + vec2( 0.00001, 0.0 ) );
+  float slabEdge = dot( 0.5 * ( slabMiddle + slabBeside ), slabOut );
+  float slabOpen = smoothstep( $slab.openFrom$, $slab.openTo$, fine.r * 0.6 + mid.g * 0.4 );
+  float slabSeam = ( 1.0 - smoothstep( 0.0, $slab.seam$ * ( 0.35 + slabOpen ), slabEdge ) ) * mix( $slab.closed$, 1.0, slabOpen );
+  float slabBevel = ( 1.0 - smoothstep( 0.0, $slab.bevelWide$, slabEdge ) ) * mix( 0.4, 1.0, slabOpen ) * $slab.bevel$;
+  float slabTurn = $shelf.turn$ + ( fract( slabDice.x * 7.31 ) * 2.0 - 1.0 ) * $slab.turn$;
+  mat2 slabFrame = mat2( cos( slabTurn ), - sin( slabTurn ), sin( slabTurn ), cos( slabTurn ) );
+  vec2 slabUv = ( shoreAt * slabFrame + slabDice * $slab.apart$ ) * vec2( 1.0, - 1.0 ) * uShoreTile.z;
+  vec2 slabAcross = ( shoreAcross * slabFrame ) * vec2( 1.0, - 1.0 ) * uShoreTile.z;
+  vec2 slabDown = ( shoreDown * slabFrame ) * vec2( 1.0, - 1.0 ) * uShoreTile.z;
+  vec3 shelfTexel = textureGrad( uShelfColor, slabUv, slabAcross, slabDown ).rgb;
+  vec3 shelfBump = textureGrad( uShelfNormal, slabUv, slabAcross, slabDown ).xyz;
+  float shelfHigh = clamp( 0.5 + ( shoreLuma( shelfTexel ) - 0.03 ) * 7.0 + ( fine.g - 0.5 ) * 0.5, 0.0, 1.0 );
+  shelf = shoreOver( shelfShare, shelfHigh );
+  vec2 slabEdgeLean = vec2( slabOut.x * $noise.turnCos$ + slabOut.y * $noise.turnSin$, - slabOut.x * $noise.turnSin$ + slabOut.y * $noise.turnCos$ ) * slabBevel;
+  vec2 shelfLean = slabFrame * shoreLean( shelfBump, $shelf.normal$ ) + slabEdgeLean + ( slabDice - 0.5 ) * $slab.tilt$;
+  vec3 stone = shelfTexel * uShelfTint * mix( $shelf.dark$, $shelf.light$, mid.r ) * mix( $slab.low$, $slab.high$, slabDice.y ) * ( 1.0 - $slab.dark$ * slabSeam );
+  ground = mix( ground, stone, shelf );
+  lean = mix( lean, shelfLean, shelf );
+  groundRough = mix( groundRough, $shelf.rough$, shelf );
+  height = mix( height, 0.42 + shelfHigh * 0.2 - slabSeam * $slab.sunk$, shelf );
+}
 
 vec2 pebbleAt = vec2( shoreAt.x * $pebbles.turnCos$ - shoreAt.y * $pebbles.turnSin$, shoreAt.x * $pebbles.turnSin$ + shoreAt.y * $pebbles.turnCos$ );
 vec2 pebbleUv = vec2( pebbleAt.x, - pebbleAt.y ) * uShoreTile.y;
@@ -180,9 +218,9 @@ groundRough = mix( groundRough, 0.95, moss );
 vec2 swell = ( wide.ba * 2.0 - 1.0 ) * $relief.wide$ + vec2( mid.b * 2.0 - 1.0, mid.a * 2.0 - 1.0 ) * $relief.mid$;
 float hollow = wide.r * 0.55 + mid.r * 0.45;
 float level = ( 1.0 - hollow ) - $pool.from$ - height * $pool.stone$ - ( 1.0 - smoothstep( uRoad.z - $road.soft$, uRoad.z + $road.soft$, aside ) ) * $road.raised$ + 0.08;
-level = max( level, 0.0 - steep ) - steep;
+level -= steep;
 float pool = smoothstep( 0.0, $pool.edge$, level );
-float damp = max( smoothstep( - $pool.damp$, 0.0, level ), $shore.damp$ * ( 1.0 - smoothstep( $shore.dampFrom$, $shore.dampTo$, inland ) ) );
+float damp = max( max( smoothstep( - $pool.damp$, 0.0, level ), $pool.soaked$ * ( 1.0 - steep ) ), $shore.damp$ * ( 1.0 - smoothstep( $shore.dampFrom$, $shore.dampTo$, inland ) ) );
 ground *= mix( 1.0, $pool.dampDark$, damp ) * mix( 1.0, $pool.dark$, pool );
 groundRough = mix( mix( groundRough, groundRough * $shore.gloss$, damp ), $pool.rough$, pool );
 lean = mix( lean, vec2( 0.0 ), pool * $pool.flat$ );

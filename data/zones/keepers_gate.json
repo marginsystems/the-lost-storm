@@ -50,11 +50,12 @@
           "near": {
             "props": [
               "edge_low_a_wide",
+              "edge_low_c_wide",
               "edge_low_b_wide"
             ],
             "out": -0.6,
             "step": 1.1,
-            "turn": 90
+            "turn": 360
           },
           "collide": true,
           "shadow": true
@@ -113,14 +114,14 @@
         "rubble_shard"
       ],
       "anchors": [
-        "castle_wall_ruin",
+        "cut_wall_ruin",
         "castle_column_broken",
-        "castle_rubble_large",
+        "cut_rubble_large",
         "castle_rubble_small",
         "castle_loose_blocks_wide",
-        "castle_statue_base",
+        "gate_statue_base",
         "mossy_wall_low",
-        "castle_pillar",
+        "cut_pillar",
         "castle_column"
       ],
       "each": 12,
@@ -157,9 +158,9 @@
       "anchors": [
         "castle_column",
         "castle_column_broken",
-        "castle_pillar",
-        "castle_wall_ruin",
-        "castle_statue_base"
+        "cut_pillar",
+        "cut_wall_ruin",
+        "gate_statue_base"
       ],
       "each": 2,
       "spread": 1.8,
@@ -184,7 +185,7 @@
         "most": 0.85
       }
     },
-    {"type": "around", "props": ["rubble_chip", "rubble_shard", "hideout_moss_a", "hideout_moss_b"], "anchors": ["castle_column", "castle_pillar", "castle_column_broken", "castle_rubble_small", "castle_loose_blocks_wide", "brazier"], "each": 13, "spread": 1.55, "size": {"least": 0.24, "most": 0.56}},
+    {"type": "around", "props": ["rubble_chip", "rubble_shard", "hideout_moss_a", "hideout_moss_b"], "anchors": ["castle_column", "cut_pillar", "castle_column_broken", "castle_rubble_small", "castle_loose_blocks_wide", "brazier"], "each": 13, "spread": 1.55, "size": {"least": 0.24, "most": 0.56}},
     {"type": "around", "props": ["rubble_chip", "hideout_moss_a", "rubble_shard"], "anchors": ["mended_dead_tree_near", "mended_dead_tree_near_small"], "each": 12, "spread": 2.3, "size": {"least": 0.32, "most": 0.55}}
   ],
   "playerStart": {
@@ -193,7 +194,7 @@
   },
   "props": [
     {
-      "prop": "castle_statue_base",
+      "prop": "gate_statue_base",
       "x": 24,
       "z": 4.4,
       "y": 0,
@@ -214,14 +215,14 @@
       "rotationDegrees": 200
     },
     {
-      "prop": "castle_pillar",
+      "prop": "cut_pillar",
       "x": 8.5,
       "z": 16,
       "y": 0,
       "rotationDegrees": 90
     },
     {
-      "prop": "castle_pillar",
+      "prop": "cut_pillar",
       "x": 39.5,
       "z": 16,
       "y": 0,
@@ -270,7 +271,7 @@
       "rotationDegrees": 200
     },
     {
-      "prop": "castle_wall_ruin",
+      "prop": "cut_wall_ruin",
       "x": 24,
       "z": 2.6,
       "y": 0,
@@ -305,7 +306,140 @@
     {"prop": "withered_sedge", "x": 10.76, "z": 16.71, "y": -0.03, "rotationDegrees": 182},
     {"prop": "withered_sedge", "x": 35.35, "z": 12.55, "y": -0.13, "rotationDegrees": 79},
     {"prop": "withered_sedge", "x": 36.04, "z": 12.24, "y": -0.03, "rotationDegrees": 140},
-    {"prop": "withered_sedge", "x": 37.23, "z": 13.13, "y": -0.03, "rotationDegrees": 78}
+    {"prop": "withered_sedge", "x": 37.23, "z": 13.13, "y": -0.03, "rotationDegrees": 78},
+    {
+      "prop": "gate_statue",
+      "x": 24,
+      "z": 4.4,
+      "y": 1.82,
+      "rotationDegrees": 0
+    },
+    {
+      "prop": "candles",
+      "x": 22.7,
+      "z": 5.9,
+      "y": 0,
+      "rotationDegrees": 40
+    },
+    {
+      "prop": "candles",
+      "x": 23.3,
+      "z": 6.3,
+      "y": 0,
+      "rotationDegrees": 190
+    },
+    {
+      "prop": "candles",
+      "x": 25.2,
+      "z": 6.0,
+      "y": 0,
+      "rotationDegrees": 300
+    },
+    {
+      "prop": "brazier",
+      "x": 20.1,
+      "z": 6.9,
+      "y": 0,
+      "rotationDegrees": 70
+    },
+    {
+      "prop": "brazier",
+      "x": 19.6,
+      "z": 32,
+      "y": 0,
+      "rotationDegrees": 20
+    },
+    {
+      "prop": "brazier",
+      "x": 28.4,
+      "z": 32,
+      "y": 0,
+      "rotationDegrees": 200
+    },
+    {
+      "prop": "cut_pillar",
+      "x": 16.5,
+      "z": 28.6,
+      "y": 0,
+      "rotationDegrees": 0
+    },
+    {
+      "prop": "cut_pillar",
+      "x": 31.5,
+      "z": 28.6,
+      "y": 0,
+      "rotationDegrees": 180
+    },
+    {
+      "prop": "banner_red",
+      "x": 16.5,
+      "z": 28.85,
+      "y": 0,
+      "rotationDegrees": 0,
+      "wind": {
+        "form": "awning",
+        "material": "cloth",
+        "edgeZ": 0.4,
+        "pinY": 3.3,
+        "hemDepth": 2.2
+      }
+    },
+    {
+      "prop": "banner_red",
+      "x": 31.5,
+      "z": 28.85,
+      "y": 0,
+      "rotationDegrees": 0,
+      "wind": {
+        "form": "awning",
+        "material": "cloth",
+        "edgeZ": 0.4,
+        "pinY": 3.3,
+        "hemDepth": 2.2
+      }
+    },
+    {
+      "prop": "castle_column_broken",
+      "x": 30.6,
+      "z": 35.4,
+      "y": 0,
+      "rotationDegrees": 205
+    },
+    {
+      "prop": "withered_sedge",
+      "x": 15.4,
+      "z": 29.7,
+      "y": -0.03,
+      "rotationDegrees": 40
+    },
+    {
+      "prop": "withered_sedge",
+      "x": 17.9,
+      "z": 29.6,
+      "y": -0.03,
+      "rotationDegrees": 210
+    },
+    {
+      "prop": "withered_sedge",
+      "x": 32.9,
+      "z": 29.5,
+      "y": -0.03,
+      "rotationDegrees": 120
+    },
+    {
+      "prop": "withered_sedge",
+      "x": 31.9,
+      "z": 36.3,
+      "y": -0.03,
+      "rotationDegrees": 300
+    },
+    {
+      "prop": "withered_sedge",
+      "x": 18.4,
+      "z": 33.1,
+      "y": -0.13,
+      "rotationDegrees": 75
+    }
   ],
   "packs": [
     {
@@ -372,9 +506,9 @@
     "fogFar": 51,
     "skyColor": "#6f7fb0",
     "groundColor": "#363f5e",
-    "skyIntensity": 4.4,
+    "skyIntensity": 2.2,
     "keyColor": "#d6def8",
-    "keyIntensity": 6.4,
+    "keyIntensity": 3.4, "haze": {"color": "#4d5a84", "density": 0.36, "lit": 0.05},
     "grade": {"contrast": 1.26, "saturation": 0.82, "warmSaturation": 1.4, "shadowAmount": 0.5}
   },
   "weather": {
@@ -388,10 +522,14 @@
     "mistWall": null
   },
   "heroLight": {
-    "strength": 13,
-    "radius": 12,
+    "strength": 17,
+    "radius": 9,
     "height": 2.8,
     "falloff": 1.4,
     "rim": 0.34
+  },
+  "fires": {
+    "gain": 2.3,
+    "reach": 1.5
   }
 }

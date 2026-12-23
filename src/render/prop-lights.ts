@@ -13,6 +13,7 @@ export function flamePoint(light: PropLight, x: number, y: number, z: number, ya
     case 'flame':
       return new Vector3(x + Math.sin(yaw) * light.reach, y + light.height, z + Math.cos(yaw) * light.reach);
     case 'glow':
+    case 'beam':
       break;
   }
   return null;
@@ -23,6 +24,7 @@ export function lightPoint(light: PropLight, x: number, y: number, z: number, ya
     case 'flame':
       return new Vector3(x + Math.sin(yaw) * light.reach, y + light.height + light.lift, z + Math.cos(yaw) * light.reach);
     case 'glow':
+    case 'beam':
       break;
   }
   return new Vector3(x, y + light.height, z);
@@ -35,6 +37,7 @@ export function lightLevel(form: PropLight['form'], time: number, phase: number)
       return 1 - PROP_LIGHTS.flickerDepth * 0.5 + wobble * PROP_LIGHTS.flickerDepth * 0.5;
     }
     case 'glow':
+    case 'beam':
       break;
   }
   return 1 - PROP_LIGHTS.breatheDepth * 0.5 + Math.sin(time * PROP_LIGHTS.breatheSpeed + phase) * PROP_LIGHTS.breatheDepth * 0.5;

@@ -9,14 +9,15 @@ import type { BatEvent, Colony } from './bat-colony.ts';
 import type { LidEvent } from './prop-lid.ts';
 import { createColony, settleRoosts, stepColony } from './bat-colony.ts';
 import { batGeometry } from './bat-look.ts';
+import { addBirdParts, BIRD_VERTEX, dipOf } from './bird-perch.ts';
 import type { BatKind, LifeForm, LifeGroup, LifeKind, LifeRules } from './life-kinds.ts';
 import type { Creature, Hero } from './life-motion.ts';
-import { lifeCount, spawnGroup, stepCreature } from './life-motion.ts';
+import { asleep, lifeCount, spawnGroup, stepCreature } from './life-motion.ts';
 
 export const LIFE_VIEW = {
   phoneShare: 0.5,
   longestStep: 1 / 20,
-  bird: { swing: 0.84, rest: 0.06, roughness: 0.82, pitch: 0.18 },
+  bird: { swing: 0.84, rest: 0.06, roughness: 1, dull: 0.9, pitch: 0.18 },
   crawler: { stride: 0.16, lift: 0.08, roughness: 0.3, ride: 0.07 },
   moth: { swing: 1.1, rest: 0.3, opacity: 0.9 },
   bat: { rest: 0.02, roughness: 0.8, fold: 0.3, hangPitch: Math.PI / 2, pitch: 0.08 },
@@ -117,6 +118,7 @@ function birdGeometry(): BufferGeometry {
   shape.triangle(BIRD_SHAPE.tail, left, middle);
   shape.triangle(BIRD_SHAPE.tail, middle, right);
   shape.triangle(...BIRD_SHAPE.bill);
+  addBirdParts((a: Triple, b: Triple, c: Triple, limbs?: Triple): void => shape.triangle(a, b, c, limbs));
   for (const side of [-1, 1]) {
     const [rootFront, rootBack] = BIRD_SHAPE.wing.root.map((point: Triple): Triple => mirror(point, side));
     const [midFront, midBack] = BIRD_SHAPE.wing.mid.map((point: Triple): Triple => mirror(point, side));
@@ -194,12 +196,14 @@ transformed.z += lifeWeight * sin(lifeStep) * uStride * aPose.y;
 transformed.y += lifeWeight * max(0.0, cos(lifeStep)) * uLift * aPose.y;
 `;
 
+const LIMB_VERTEX: Readonly<Record<LifeForm, string>> = { bird: BIRD_VERTEX, crawler: LEG_VERTEX, moth: WING_VERTEX, bat: WING_VERTEX };
+
 function animated<T extends Material>(material: T, form: LifeForm, uniforms: LifeUniforms): T {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float limb;\nattribute vec2 aPose;\nuniform float uSwing;\nuniform float uRest;\nuniform float uStride;\nuniform float uLift;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${form === 'crawler' ? LEG_VERTEX : WING_VERTEX}`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${LIMB_VERTEX[form]}`);
     if (form === 'bat') shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGlow;').replace('#include <emissivemap_fragment>', GLOW_FRAGMENT);
   };
   material.customProgramCacheKey = (): string => `life-${form}`;
@@ -239,7 +243,7 @@ function materialFor(kind: LifeKind): Material {
   const colour: Color = new Color(kind.colour);
   switch (kind.form) {
     case 'bird':
-      return animated(new MeshStandardMaterial({ color: colour, vertexColors: true, roughness: LIFE_VIEW.bird.roughness, metalness: 0, side: DoubleSide }), kind.form, uniforms);
+      return animated(new MeshStandardMaterial({ color: colour, vertexColors: true, roughness: LIFE_VIEW.bird.roughness, metalness: LIFE_VIEW.bird.dull, side: DoubleSide }), kind.form, uniforms);
     case 'crawler':
       return animated(new MeshStandardMaterial({ color: colour, roughness: LIFE_VIEW.crawler.roughness, metalness: 0, side: DoubleSide }), kind.form, uniforms);
     case 'bat':
@@ -279,7 +283,7 @@ function place(herd: Herd, creature: Creature, index: number, groundAt: (x: numb
   const kind: LifeKind = creature.kind;
   const ground: number = groundAt(creature.pos.x, creature.pos.z);
   const lift: number = kind.form === 'crawler' ? ground : ground + creature.pos.y;
-  const pitch: number = kind.form === 'bird' ? -Math.atan2(creature.velocity.y, Math.max(kind.size, Math.hypot(creature.velocity.x, creature.velocity.z))) * LIFE_VIEW.bird.pitch : 0;
+  const pitch: number = kind.form === 'bird' ? -Math.atan2(creature.velocity.y, Math.max(kind.size, Math.hypot(creature.velocity.x, creature.velocity.z))) * LIFE_VIEW.bird.pitch + dipOf(creature) : 0;
   scratch.position.set(creature.pos.x, lift, creature.pos.z);
   scratch.euler.set(pitch, creature.yaw, creature.flyby?.bank ?? 0);
   scratch.turn.setFromEuler(scratch.euler);
@@ -361,6 +365,7 @@ export function createLifeView(rules: LifeRules, groups: readonly LifeGroup[], d
         }
         let visible: number = 0;
         for (const creature of herd.creatures) {
+          if (asleep(creature, hero)) continue;
           stepCreature(creature, hero, time, step);
           if (creature.flyby?.visible === false) continue;
           place(herd, creature, visible, groundAt);

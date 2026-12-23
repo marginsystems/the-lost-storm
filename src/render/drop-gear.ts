@@ -3,8 +3,7 @@ import { baseOf } from '../../sim/items.ts';
 import type { Content, ItemBaseDef } from '../../sim/content/types.ts';
 import { gearFrame, wearKey, type CharacterNeeds } from '../../sim/wear.ts';
 import type { GroundItem, World, WorldEvent } from '../../sim/world/types.ts';
-
-export type LoadGear = (needs: CharacterNeeds) => Promise<void>;
+import type { LoadGear } from './find-gear.ts';
 
 export function groundNeeds(content: Content, hero: string | null, lying: readonly GroundItem[]): CharacterNeeds {
   const frame: string = gearFrame(content, heroRig(content, hero));

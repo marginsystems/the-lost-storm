@@ -5,9 +5,9 @@ import { MeshStandardMaterial, ShaderLib } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
 import type { Content, PropDef, SurfaceDef } from '../../sim/content/types.ts';
-import type { PatchShader } from './ground-patch.ts';
+import type { FlatPoint, PatchForm, PatchShader } from './ground-patch.ts';
 import { FILM_EDGE, FILM_HEAD, FILM_SHINE, FILM_TILT, GROUND_FILM, liesAsFilm } from './ground-film.ts';
-import { groundPatchMaterial, patchGloss, patchGroundPatchShader } from './ground-patch.ts';
+import { groundPatchMaterial, patchForm, patchGloss, patchGroundPatchShader } from './ground-patch.ts';
 import { patchPropShader } from './prop-surface.ts';
 import { GLOW_CLOCK } from './surface-glow.ts';
 
@@ -50,8 +50,23 @@ void test('a glint brighter than the film is thick makes the water solid there, 
   assert.ok(solid > 0);
 });
 
+void test('a puddle is round: its shore is measured from a smooth place in the mesh, not from the corners of the outline', () => {
+  const square: readonly FlatPoint[] = [{ x: 4, z: 4 }, { x: 8, z: 4 }, { x: 8, z: 8 }, { x: 4, z: 8 }, { x: 6, z: 6 }];
+  const { places }: PatchForm = patchForm(square, [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]);
+  assert.deepEqual(places.slice(8), [0, 0]);
+  const corner: number = Math.hypot(places[0] ?? 0, places[1] ?? 0);
+  assert.ok(corner > 1.1 && corner < Math.SQRT2, String(corner));
+  assert.ok(patchedShader(0.94).vertexShader.includes('vPatchPlace = patchPlace;'));
+  assert.doesNotMatch(patchedShader(0).vertexShader, /patchPlace/);
+});
+
+void test('the mirror fades in with the depth, so the shore shows the floor', () => {
+  assert.ok(GROUND_FILM.mirrorDepth > GROUND_FILM.shoreSoft);
+  assert.ok(FILM_SHINE.includes(`smoothstep( 0.0, ${String(GROUND_FILM.mirrorDepth)}, filmShape )`));
+});
+
 void test('what water mirrors stays far below white and keeps its colour, so a puddle never reads as a pale stain', () => {
-  assert.ok(GROUND_FILM.mirrorMost < 0.2);
+  assert.ok(GROUND_FILM.mirrorMost < 0.06);
   assert.ok(GROUND_FILM.mirrorLeast + GROUND_FILM.mirror < 0.05);
   assert.ok(FILM_SHINE.includes(`filmMirror *= min( 1.0, ${String(GROUND_FILM.mirrorMost)} / max( max( filmMirror.r`));
 });

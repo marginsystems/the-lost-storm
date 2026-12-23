@@ -1,6 +1,6 @@
 import type { Fields } from './read.ts';
 import { ContentError, fields, nonNegative, numeric, positive, share } from './read.ts';
-import type { LightningCluster, LightningKinds, ZoneHeroLight, ZoneLightning, ZoneMistWall, ZoneWeather } from './road-types.ts';
+import type { LightningCluster, LightningKinds, ZoneFires, ZoneHeroLight, ZoneLightning, ZoneMistWall, ZoneWeather } from './road-types.ts';
 
 export const LIGHTNING_CLUSTER: LightningCluster = { chance: 0.4, most: 3, min: 1.4, max: 3.2 };
 
@@ -9,6 +9,8 @@ export const LIGHTNING_KINDS: LightningKinds = { sheet: 4, near: 3, fork: 1 };
 export const STRIKE_SPACING: number = 1.4;
 
 export const DEFAULT_HERO_LIGHT: ZoneHeroLight = { strength: 14, radius: 21, height: 3.6, falloff: 1.6, rim: 0 };
+
+export const DEFAULT_FIRES: ZoneFires = { gain: 1, reach: 1 };
 
 export const DEFAULT_WEATHER: ZoneWeather = {
   lightning: { first: 7, min: 7, max: 16, cluster: LIGHTNING_CLUSTER, kinds: LIGHTNING_KINDS },
@@ -66,6 +68,12 @@ export function zoneWeather(value: unknown, where: string): ZoneWeather {
     mistWall: mistWall(source['mistWall'], `${where}.mistWall`),
     embers: source['embers'] === undefined ? 0 : share(source, 'embers', where),
   };
+}
+
+export function zoneFires(value: unknown, where: string): ZoneFires {
+  if (value === undefined) return DEFAULT_FIRES;
+  const source: Fields = fields(value, where);
+  return { gain: positive(source, 'gain', where), reach: positive(source, 'reach', where) };
 }
 
 export function zoneHeroLight(value: unknown, where: string): ZoneHeroLight {

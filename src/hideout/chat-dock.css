@@ -104,6 +104,10 @@ body.touch.ph-talking .ph-chat-dock > .hideout-chat.open {
 }
 
 .ph-chat-dock > .hideout-chat > .chat-chip::after {
+  inset: -16px 0 0;
+}
+
+.ph-chat-dock.ph-chat-over > .hideout-chat > .chat-chip::after {
   inset: -8px 0;
 }
 

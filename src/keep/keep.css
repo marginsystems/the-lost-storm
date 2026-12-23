@@ -117,3 +117,10 @@
   letter-spacing: 0.1em;
   color: var(--text);
 }
+
+@media (pointer: coarse) {
+  .keep-note .keep-go,
+  .keep-note .keep-later {
+    min-height: 44px;
+  }
+}

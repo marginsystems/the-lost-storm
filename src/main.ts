@@ -62,7 +62,6 @@ import { standLift } from './render/terrain-lift.ts';
 import type { LootView } from './render/loot-view.ts';
 import { createLootView } from './render/loot-view.ts';
 import { placeLabelId } from './render/place-label.ts';
-import { dropGearListener } from './render/drop-gear.ts';
 import { createStage, type Stage } from './render/stage.ts';
 import type { TurnGate } from './render/paced-work.ts';
 import { browserPacer, heldWhile, turnGate } from './render/paced-work.ts';
@@ -86,7 +85,7 @@ import { createTitleWarm, titleWork, type TitleWarm } from './title-warm.ts';
 import { createArrivalLoad, startTitle, type ArrivalLoad } from './title-start.ts';
 import { createPlayHud, type PlayHud } from './play-hud.ts';
 import { createPlayScene, type PlayScene } from './play-scene.ts';
-import { companyWearListener, createPlayEvents, type PlayEvents } from './play-events.ts';
+import { createPlayEvents, gearListener, type PlayEvents } from './play-events.ts';
 import { createPlayFrame, type PlayFrame } from './play-frame.ts';
 import { createZoneTravel, type ZoneTravel } from './zone-travel.ts';
 import { createPlayExtras, type PlayExtras } from './play-extras.ts';
@@ -166,6 +165,8 @@ async function start(): Promise<void> {
     warnInConsole(`Loading the body of hero ${other.id} failed: ${String(error)}`);
   })));
   const loot: LootView = createLootView(stage.scene, library);
+  const loadGear = (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate);
+  const gearAhead: (events: readonly WorldEvent[]) => void = gearListener(world, loadGear, (needs: CharacterNeeds): Promise<void> => loadNeedsPaced(loader, content, dresser, library, needs, loadGate), warnInConsole);
   boot.progress.report('scene', 1, 4);
   loadingStarter = false;
   const zones: ZoneStage = createZoneStage(parts, firstView);
@@ -291,12 +292,11 @@ async function start(): Promise<void> {
   const events: PlayEvents = createPlayEvents({
     listeners: [
       (happened: readonly WorldEvent[]): void => tracker.world(happened),
-      companyWearListener(world, (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate), warnInConsole),
+      gearAhead,
       (happened: readonly WorldEvent[]): void => actors.handle(happened, world),
       (happened: readonly WorldEvent[]): void => effects.handle(happened, world),
       (happened: readonly WorldEvent[]): void => overlays.handle(happened, world),
       (happened: readonly WorldEvent[]): void => glitches.handle(happened),
-      dropGearListener(world, (needs: CharacterNeeds): Promise<void> => loadNeedsPaced(loader, content, dresser, library, needs, loadGate), warnInConsole),
     ],
     play: playEvent,
     hud: (happened: readonly WorldEvent[]): void => hud.handleEvents(happened),
@@ -365,7 +365,8 @@ async function start(): Promise<void> {
   const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
   const arrivalLoad: ArrivalLoad = createArrivalLoad();
   const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'));
-  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered: pauseBackground }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
+  const steered = (): boolean => pauseBackground() || session.arriving;
+  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
   requestAnimationFrame((): void => hud.warm());
   void titleWarm.behind(bootWarm);
   wantCarried();
@@ -409,6 +410,7 @@ async function start(): Promise<void> {
       figureGauge = gaugeHero();
     },
     rebuild: (): Promise<BuiltZone> => showZone([], arrivalLoad.reporter('world')),
+    standHero: (): Promise<void> => loadWorn(world.player).then((): Promise<void> => actors.prepareHero(world)),
     watched: watching === null ? null : (): void => {
       watchCaptionView = createWatchCaption(duelWatch?.captionHolder ?? element('hud', HTMLDivElement));
     },

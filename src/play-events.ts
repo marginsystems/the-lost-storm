@@ -2,6 +2,8 @@ import { companyOnBar } from './render/company-bodies.ts';
 import { companyNeeds } from './render/company-wear.ts';
 import type { CharacterNeeds } from '../sim/wear.ts';
 import type { World, WorldEvent } from '../sim/world/types.ts';
+import { dropGearListener } from './render/drop-gear.ts';
+import { findGearListener, type LoadGear } from './render/find-gear.ts';
 import type { Moment } from './render/time-moment.ts';
 import { momentScale, NO_MOMENT, startMoment } from './render/time-moment.ts';
 import { changesSave, urgentEvents } from './save-events.ts';
@@ -58,5 +60,16 @@ export function companyWearListener(world: World, load: (needs: CharacterNeeds) 
     if (needs.rigs.size > 0) void load(needs).catch((error: unknown): void => {
       warn(`Loading Echo gear failed: ${String(error)}`);
     });
+  };
+}
+
+export function gearListener(world: World, load: LoadGear, loadPaced: LoadGear, warn: (message: string) => void): (events: readonly WorldEvent[]) => void {
+  const company: (events: readonly WorldEvent[]) => void = companyWearListener(world, load, warn);
+  const finds: (events: readonly WorldEvent[]) => void = findGearListener(world, load, warn);
+  const drops: (events: readonly WorldEvent[]) => void = dropGearListener(world, loadPaced, warn);
+  return (events: readonly WorldEvent[]): void => {
+    company(events);
+    finds(events);
+    drops(events);
   };
 }

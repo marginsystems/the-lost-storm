@@ -1,5 +1,5 @@
 import type { LoadedModel } from './loaded-model.ts';
-import type { Material, Object3D, Scene, WebGLRenderer } from 'three';
+import type { Material, Object3D, Scene, Texture, WebGLRenderer } from 'three';
 import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ShorePath, ShoreProp, VoidShore } from '../../sim/content/story-types.ts';
@@ -11,6 +11,7 @@ import { loadModel } from './character-loader.ts';
 import { isTall, resetCutaway, setOccluders, withCutaway } from './prop-cutaway.ts';
 import { prepareTrees } from './triangle-tree.ts';
 import { carryLook, dressedProp } from './surfaces.ts';
+import { setRockFine, weatheredRock } from './rock-weather.ts';
 import type { ShoreGround } from './shore-ground.ts';
 import { createShoreGround } from './shore-ground.ts';
 import type { ShoreGrass } from './shore-grass.ts';
@@ -176,11 +177,22 @@ export interface Placed {
 export interface ShoreBatch {
   readonly meshes: readonly InstancedMesh[];
   readonly owned: readonly Material[];
+  readonly rocks: readonly MeshStandardMaterial[];
 }
 
-export function instancedProp(content: Content, def: PropDef, model: Object3D, list: readonly Placed[]): ShoreBatch {
+export interface RockDetail {
+  readonly noise: Texture;
+  readonly fine: boolean;
+}
+
+function isWeathered(content: Content, def: PropDef, source: Material): boolean {
+  return content.surfaces.get(def.surfaces[source.name] ?? '')?.weathered === true;
+}
+
+export function instancedProp(content: Content, def: PropDef, model: Object3D, list: readonly Placed[], detail: RockDetail | null = null): ShoreBatch {
   const made: InstancedMesh[] = [];
   const owned: Material[] = [];
+  const rocks: MeshStandardMaterial[] = [];
   model.updateMatrixWorld(true);
   model.traverse((node: Object3D): void => {
     if (!(node instanceof Mesh)) return;
@@ -190,9 +202,11 @@ export function instancedProp(content: Content, def: PropDef, model: Object3D, l
     const dressed: Material = dress(content, def, source, owned);
     const sway: number = def.sway ?? 0;
     const tall: boolean = isTall(def.height);
-    const own: MeshStandardMaterial | null = dressed instanceof MeshStandardMaterial && (tall || sway > 0) ? carryLook(dressed, dressed.clone()) : null;
+    const weathered: boolean = detail !== null && isWeathered(content, def, source);
+    const own: MeshStandardMaterial | null = dressed instanceof MeshStandardMaterial && (tall || sway > 0 || weathered) ? carryLook(dressed, dressed.clone()) : null;
     if (own !== null) owned.push(own);
     const material: Material = own === null ? dressed : swayed(tall ? withCutaway(own, propWidth(def)) : own, sway, def.height);
+    if (own !== null && detail !== null && weathered) rocks.push(weatheredRock(own, detail.noise, detail.fine));
     const mesh: InstancedMesh = new InstancedMesh(geometry, material, list.length);
     list.forEach((item: Placed, index: number): void => {
       mesh.setMatrixAt(index, new Matrix4().multiplyMatrices(shoreMatrix(item.placed, def.scale * item.scale), node.matrixWorld));
@@ -203,7 +217,7 @@ export function instancedProp(content: Content, def: PropDef, model: Object3D, l
     mesh.computeBoundingSphere();
     made.push(mesh);
   });
-  return { meshes: made, owned };
+  return { meshes: made, owned, rocks };
 }
 
 export function releaseShoreBatch(batch: ShoreBatch): void {
@@ -235,6 +249,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   const strewn: Placed[] = (path === null ? [] : pathStones(path)).map((stone: PathStone): Placed => ({ placed: { prop: stone.prop, x: stone.x, z: stone.z, sink: 0, rotationDegrees: stone.rotationDegrees, scale: stone.scale }, scale: stone.scale }));
   for (const item of [...(rules?.props ?? []).map((placed: ShoreProp): Placed => ({ placed, scale: placed.scale })), ...strewn]) byProp.set(item.placed.prop, [...(byProp.get(item.placed.prop) ?? []), item]);
   const batches: ShoreBatch[] = [];
+  let fine: boolean = !phone;
   let gone: boolean = false;
   let unhook: (() => void) | null = null;
   const shadeBeforeScene = (): void => {
@@ -249,7 +264,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       if (def === undefined || (phone && isClutter(def))) return;
       const gltf: LoadedModel | null = await loadModel(loader, def.model).catch((): null => null);
       if (gltf === null || gone) return;
-      const batch: ShoreBatch = instancedProp(content, def, gltf.scene, list);
+      const batch: ShoreBatch = instancedProp(content, def, gltf.scene, list, ground === null ? null : { noise: ground.noise, fine });
       batches.push(batch);
       ground?.shade.cast(batch.meshes);
       for (const mesh of batch.meshes) {
@@ -264,7 +279,9 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
     group,
     ready,
     setGraphics(preset: GraphicsPreset): void {
-      ground?.setFine(preset.effectsDensity >= SHORE_DETAIL.fineFrom);
+      fine = !phone && preset.effectsDensity >= SHORE_DETAIL.fineFrom;
+      ground?.setFine(fine);
+      for (const batch of batches) for (const rock of batch.rocks) setRockFine(rock, fine);
       grass?.thin(preset.effectsDensity);
     },
     follow(world: World, dt: number): ShorePlace | null {
