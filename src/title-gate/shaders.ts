@@ -146,7 +146,7 @@ float shed(vec2 at, vec3 light) {
 }
 vec3 lit(vec2 at, vec3 world, vec3 light) {
   float warm = texture(u_shares, cell(at, vec2(0.0, 0.0), FRONT_TILES)).r;
-  float gap = shed(at, light);
+  float gap = u_dawn + u_seam > 0.001 ? shed(at, light) : 0.0;
   float bolt = texture(u_shares, cell(at, vec2(0.0, 1.0), FRONT_TILES)).r;
   float side = world.x < 0.0 ? 0.0 : 0.37;
   float flicker = u_fire * (0.86 + 0.34 * noise(vec2(u_time * 0.21 + side, side)));
