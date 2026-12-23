@@ -428,6 +428,7 @@
   "Drop it?": "确定丢弃？",
   "Inventory full": "背包已满",
   "Make room to pick this up": "腾出空间才能拾取",
+  "Make room in your inventory first": "请先在背包中腾出空间",
   "physical": "物理",
   "storm": "风暴",
   "frost": "冰霜",
