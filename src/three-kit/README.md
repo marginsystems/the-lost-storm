@@ -74,7 +74,7 @@ Keeps built-in shader programs with stable keys for the rest of the session. Cus
 
 ### program-prime.ts
 
-Moves the first use of each new shader program off the frames that draw. In Chrome the first time three reads a program's uniforms (`getUniforms`, on its first draw) costs 5 to 25 ms of blocking work in the GPU process, even when the parallel compile reported the program complete long before. A warm-up draw that met several new programs in one frame dropped that frame. `primeNextProgram(renderer)` reads the uniforms of one ready program the renderer has not used yet, and the warm-up calls it, up to its time in the frame, for the programs that are ready before it draws with them. The programs, the draws and the picture are unchanged; only the frame each first use lands on moves.
+Moves the first use of each new shader program off the frames that draw. In Chrome the first time three reads a program's uniforms (`getUniforms`, on its first draw) costs 5 to 25 ms of blocking work in the GPU process, even when the parallel compile reported the program complete long before. A warm-up draw that met several new programs in one frame dropped that frame. `primeNextProgram(renderer)` reads the uniforms of one ready program the renderer has not used yet, and the warm-up calls it, up to its time in the frame, for the programs that are ready before it draws with them. `programsLeft(renderer)` counts the programs that are still compiling and the ones not used yet, which is what the loading cover shows as progress. The programs, the draws and the picture are unchanged; only the frame each first use lands on moves.
 
 ### compile-ready.ts
 

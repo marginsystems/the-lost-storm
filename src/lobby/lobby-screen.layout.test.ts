@@ -37,6 +37,22 @@ void test('on a phone the panels share one scroller, and no panel inside it can 
   assert.match(rule(css, '.lobby-side'), /overflow: visible;/);
 });
 
+void test('the cards hang from one height on every screen, so nothing that opens or closes under them can move them', (): void => {
+  const css: string = read('lobby-screen.css');
+  const column: string = css.slice(css.indexOf('\n.lobby-side {'));
+  const wide: string = column.slice(0, column.indexOf('}'));
+  assert.match(wide, /align-self: start;\s+margin-top: var\(--lobby-top\);/);
+  assert.match(wide, /max-height: calc\(100% - var\(--lobby-top\)\);/);
+  assert.match(portrait(css), /--lobby-top: 0px;/);
+});
+
+void test('a new card makes room by a glide of the rows under it and only then shows its name', (): void => {
+  const css: string = read('lobby-screen.css');
+  assert.match(css, /\.row-gliding \{\s+animation: row-glide var\(--spring-smooth-ms\) var\(--spring-smooth\);/);
+  assert.match(css, /translate: 0 var\(--row-from, 0px\);/);
+  assert.match(css, /\.strip-card\.arriving \{\s+animation: strip-arrive [^;]*calc\(var\(--spring-snappy-ms\) \* 0\.5\) backwards;/);
+});
+
 void test('on every screen the sheet leaves the name, the level and who woke to the lit card above it', (): void => {
   const css: string = read('lobby-screen.css');
   const everywhere: string = css.slice(0, css.indexOf('@media'));

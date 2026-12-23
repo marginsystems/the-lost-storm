@@ -398,7 +398,7 @@ async function start(): Promise<void> {
     pauseMenu,
     queue,
     titleWarm,
-    ready: (): Promise<unknown> => Promise.all([effects.ready, titleWarm.arrive()]),
+    ready: (): Promise<unknown> => Promise.all([effects.ready, titleWarm.arrive(arrivalLoad.reporter('finish'))]),
     load: arrivalLoad,
     qualityTier,
     leavePlay,
