@@ -1,12 +1,70 @@
 .bag-foot .gear-focus {
+  position: relative;
   min-width: 0;
-  max-width: 50%;
+  max-width: 150px;
+  padding-bottom: 8px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--text);
+  transition:
+    background var(--spring-smooth-ms) var(--spring-smooth),
+    color var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-snappy-ms) var(--spring-snappy),
+    max-width var(--spring-smooth-ms) var(--spring-smooth),
+    padding var(--spring-smooth-ms) var(--spring-smooth),
+    margin var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .bag-foot .gear-focus:hover, .bag-foot .gear-focus:focus-visible {
   color: #ffe2aa;
+}
+
+.bag-foot .gear-focus.away {
+  max-width: 0;
+  margin-left: -6px;
+  padding-inline: 0;
+  opacity: 0;
+}
+
+.gear-words {
+  display: grid;
+}
+
+.gear-word {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  translate: 0 -5px;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    translate var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.gear-word.on {
+  opacity: 1;
+  translate: none;
+}
+
+.gear-pips {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  display: flex;
+  gap: 3px;
+  translate: -50% 0;
+}
+
+.gear-pip {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.24);
+  transition: background var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.gear-pip.on {
+  background: var(--ember);
 }
