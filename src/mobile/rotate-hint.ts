@@ -8,13 +8,17 @@ import { VEIL } from '../veil.ts';
 import { t } from '../../sim/text/translate.ts';
 
 const STORMS: string = '#fade, #lobby-veil';
-const LESSON: string = '.hud-hint';
-const LESSON_SHOWN: string = 'visible';
+const LESSON = { hint: '.hud-hint', hintShown: 'visible', walkShown: 'intro' } as const;
 const ROTATE_ICON: string = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="2"/><path d="M14.5 24.5h3"/></svg>';
 
-export function startRotateHint(hudRoot: HTMLElement): void {
+interface Lesson {
+  readonly element: Element;
+  readonly shown: string;
+}
+
+export function startRotateHint(hudRoot: HTMLElement, stick: HTMLElement): void {
   const storms: readonly Element[] = [...document.querySelectorAll(STORMS)];
-  const lessons: readonly Element[] = [...hudRoot.querySelectorAll(LESSON)];
+  const lessons: readonly Lesson[] = [{ element: stick, shown: LESSON.walkShown }, ...[...hudRoot.querySelectorAll(LESSON.hint)].map((element: Element): Lesson => ({ element, shown: LESSON.hintShown }))];
   const inSight = (): boolean => document.body.classList.contains(TITLE_SCREEN.playingClass) && !storms.some((storm: Element): boolean => storm.classList.contains(VEIL.coverClass));
   const rotate: HTMLDivElement = el('div', 'tc-rotate', document.body);
   rotate.setAttribute('role', 'status');
@@ -28,7 +32,7 @@ export function startRotateHint(hudRoot: HTMLElement): void {
   let rotateDismissed: boolean = seenStore.read(TOUCH.rotateSeenKey) !== null;
   let rotateShown: boolean = false;
   let rotateTimer: number | undefined;
-  const busy = (): boolean => hudRoot.classList.contains(CALM.underFireClass) || lessons.some((lesson: Element): boolean => lesson.classList.contains(LESSON_SHOWN));
+  const busy = (): boolean => hudRoot.classList.contains(CALM.underFireClass) || lessons.some(({ element, shown }: Lesson): boolean => element.classList.contains(shown));
   const free = (): boolean => rotateHintFree(inSight(), busy(), rotateShown);
   let wasFree: boolean = free();
   const showRotate = (): void => {
@@ -59,6 +63,6 @@ export function startRotateHint(hudRoot: HTMLElement): void {
     portraitSince = performance.now() + (now ? TOUCH.rotateAfterMs : 0);
     showRotate();
   });
-  for (const watched of [document.body, hudRoot, ...storms, ...lessons]) watch.observe(watched, { attributes: true, attributeFilter: ['class'] });
+  for (const watched of [document.body, hudRoot, ...storms, ...lessons.map(({ element }: Lesson): Element => element)]) watch.observe(watched, { attributes: true, attributeFilter: ['class'] });
   showRotate();
 }

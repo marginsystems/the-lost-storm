@@ -65,3 +65,10 @@ void test('in a fight on an upright phone a quest folds down to its name and cou
   const folded: PhoneRule | undefined = phoneRules().find((rule: PhoneRule): boolean => rule.selector === 'body.touch .under-fire > .hud-quests > .quest > .quest-goal');
   for (const wanted of ['max-height: 0;', 'margin-top: 0;', 'opacity: 0;']) assert.ok(folded?.body.includes(wanted), wanted);
 });
+
+void test('the turn-your-phone card waits for the walking lesson on the stick as well as for a hint line', (): void => {
+  const card: string = readFileSync(new URL('./mobile/rotate-hint.ts', SOURCE), 'utf8');
+  const controls: string = readFileSync(new URL('./mobile/touch-ui.ts', SOURCE), 'utf8');
+  assert.ok(controls.includes("stick.classList.toggle('intro'") && controls.includes('startRotateHint(hudRoot, stick);'));
+  assert.ok(card.includes("walkShown: 'intro'") && card.includes('element: stick, shown: LESSON.walkShown'));
+});
