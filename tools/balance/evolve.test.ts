@@ -7,7 +7,10 @@ import { DUEL_KIT } from '../../sim/rl/kit.ts';
 import { weaponGroupId } from '../../sim/rl/tree-build.ts';
 import { must } from '../../test/support.ts';
 import { progressRate } from './search-fight.ts';
-import { classify, search } from './evolve.ts';
+import { classify, inTurn, search } from './evolve.ts';
+import type { FightAll } from './evolve.ts';
+import type { Fight } from './search-fight.ts';
+import type { FightJob } from './search-job.ts';
 
 void test('clear rate scales with speed and early death cannot shorten the damage window', (): void => {
   assert.equal(progressRate(1, true, 1), 2 * progressRate(1, true, 2));
@@ -23,11 +26,13 @@ void test('all confirmation fights must support a flag', (): void => {
   assert.throws((): string => classify([1, NaN, 1]));
 });
 
-void test('a replayable generation descends from both tails with legal gear, skills and point budgets', (): void => {
+void test('a replayable generation descends from both tails with legal gear, skills and point budgets, in whatever order its fights are played', async (): Promise<void> => {
   const content = loadContent();
   const settings = { level: 20, width: 4, rounds: 2, seed: 51 };
-  const result = search(content, settings);
-  assert.deepEqual(search(content, settings), result);
+  const played: FightAll = inTurn(content);
+  const backwards: FightAll = async (jobs: readonly FightJob[]): Promise<readonly Fight[]> => (await played(jobs.toReversed())).toReversed();
+  const result = await search(content, settings);
+  assert.deepEqual(await search(content, settings, backwards), result);
   assert.equal(result.history.length, 12);
   assert.deepEqual(new Set(result.validation.map((row): number => row.id)), new Set(result.history.map((entry): number => entry.id)));
   const parents = result.history.slice(4, 8).map((child): number => must(child.parent, 'parent'));
