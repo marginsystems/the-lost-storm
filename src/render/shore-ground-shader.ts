@@ -18,7 +18,7 @@ export const SHORE_GROUND_LOOK = {
   pool: { from: 0.655, stone: 0.16, edge: 0.1, grain: 3.5, damp: 0.16, soaked: 0.55, dampDark: 0.72, shallow: 0.62, dark: 0.22, depth: 0.16, glossFrom: 0.6, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
   shore: { damp: 0.5, dampFrom: 2, dampTo: 13, gloss: 0.66, glint: 0.5, calm: 6.5, lampGlint: 0.13 },
   sky: { height: 14, choppy: 0.4, scale: 0.03, drift: 0.012, floor: 0.27, power: 3, gain: 1.15, from: 0.3, to: 0.78, still: 0.3 },
-  still: { scale: 5.2, share: 0.62, low: 0.12, from: 0.36, to: 0.72, shallow: 0.45, film: 0.05, filmFull: 0.3 },
+  still: { scale: 5.2, share: 0.62, low: 0.12, from: 0.36, to: 0.72, shallow: 0.45, film: 0.05, filmFull: 0.3, level: 0.93, soft: 1.5 },
   mirror: { tallest: SHORE_MIRROR.tallest, first: 1.5, soft: 0.8, blur: 0.28, from: 0.1, to: 0.62, most: 0.94, steep: 0.34, least: 0.04, open: 0.55 },
   shade: { phoneSoft: 1.2, cast: 0.86, soften: 9, softest: 2.6, touch: 0.72, touchWide: 3.4, touchNear: 1.4, touchLit: 0.6, sky: 0.28, glow: 0.7 },
   cloud: { scale: 0.0165, drift: 0.0105, low: 0.62, high: 1.22, from: 0.3, to: 0.7 },
@@ -253,17 +253,17 @@ diffuseColor.a *= seaMist;
 
 const GLOW: string = `
 vec3 shoreEye = normalize( vViewPosition );
-float shoreFilm = smoothstep( $still.film$, $still.filmFull$, pool ) * ( 1.0 - smoothstep( $pool.glossFrom$, 1.0, pool ) ) * ( 1.0 - sea );
-vec3 shoreLevel = normalize( mix( normal, normalize( normalMatrix * vShoreUp ), shoreFilm ) );
-vec3 shoreBounce = inverseTransformDirection( reflect( - shoreEye, shoreLevel ), viewMatrix );
+float shoreFilm = smoothstep( $still.film$, $still.filmFull$, pool ) * ( 1.0 - sea );
+vec3 shoreLevel = normalize( normalMatrix * vShoreUp );
+vec3 shoreBounce = inverseTransformDirection( reflect( - shoreEye, normalize( mix( normal, shoreLevel, shoreFilm * $still.level$ ) ) ), viewMatrix );
 vec2 shoreSkyAt = ( vShoreWorld + shoreBounce.xz / max( shoreBounce.y, 0.25 ) * $sky.height$ * mix( 1.0, $sky.choppy$, sea ) ) * $sky.scale$ + uShoreTime * $sky.drift$;
 float shoreCloud = texture2D( uShoreNoise, shoreSkyAt ).r;
-float shoreFacing = clamp( dot( shoreLevel, shoreEye ), 0.0, 1.0 );
+float shoreFacing = clamp( dot( normalize( mix( normal, shoreLevel, shoreFilm * ( 1.0 - smoothstep( $pool.glossFrom$, 1.0, pool ) ) ) ), shoreEye ), 0.0, 1.0 );
 float shoreMirror = $sky.floor$ + ( 1.0 - $sky.floor$ ) * pow( 1.0 - shoreFacing, $sky.power$ );
 vec3 shoreSeen = mix( uSkyLow, uSkyHigh, mix( $sky.still$ * ( 1.0 - sea ), 1.0, smoothstep( $sky.from$, $sky.to$, shoreCloud ) ) );
 float stillPool = pool * ( 1.0 - sea );
 if ( stillPool > $mirror.least$ ) {
-  float stillCloud = mix( shoreCloud, textureLod( uShoreNoise, shoreSkyAt * $still.scale$, 0.0 ).g, $still.share$ );
+  float stillCloud = mix( shoreCloud, textureLod( uShoreNoise, shoreSkyAt * $still.scale$, $still.soft$ ).g, $still.share$ );
   shoreSeen = mix( shoreSeen, mix( uSkyLow, uSkyHigh, mix( $still.low$, 1.0, smoothstep( $still.from$, $still.to$, stillCloud ) ) ), stillPool );
   shoreMirror *= mix( 1.0, mix( $still.shallow$, 1.0, poolDeep ), stillPool );
   vec2 mirrorWay = shoreBounce.xz / max( shoreBounce.y, $mirror.steep$ );
