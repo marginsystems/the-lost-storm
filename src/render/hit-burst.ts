@@ -13,9 +13,12 @@ export const HIT_BURST = {
   flashThin: 0.16,
   order: 10,
   rewindAfter: 600,
+  landingSteps: 20,
 } as const;
 
 const STRIDE: number = 20;
+
+const LEAST_DRAG: string = '0.0001';
 
 const KINDS: Readonly<Record<MoteKind, number>> = { streak: 0, flash: 1, puff: 2 };
 
@@ -44,13 +47,18 @@ void main() {
   vec3 place = iFrom.xyz;
   vec3 speed = iVelocity.xyz;
   if (iLook.w != 1.0) {
-    place += iVelocity.xyz * (1.0 - slowed) / max(iMove.x, 0.0001);
-    place.y -= 0.5 * iMove.y * age * age;
+    float falling = min(age, iVelocity.w);
+    float eased = exp(-iMove.x * falling);
+    place.xz += iVelocity.xz * (1.0 - slowed) / max(iMove.x, ${LEAST_DRAG});
+    place.y += iVelocity.y * (1.0 - eased) / max(iMove.x, ${LEAST_DRAG}) - 0.5 * iMove.y * falling * falling;
     speed = iVelocity.xyz * slowed;
-    speed.y -= iMove.y * age;
-    if (place.y < iFrom.w) {
-      place.y = iFrom.w + (iFrom.w - place.y) * ${HIT_BURST.bounce.toFixed(2)};
-      speed.y = abs(speed.y) * ${HIT_BURST.bounce.toFixed(2)};
+    speed.y = iVelocity.y * eased - iMove.y * falling;
+    if (age > iVelocity.w) {
+      float since = age - iVelocity.w;
+      float up = -speed.y * ${HIT_BURST.bounce.toFixed(2)};
+      float rise = up * since - 0.5 * iMove.y * since * since;
+      place.y = iFrom.w + max(0.0, rise);
+      speed.y = rise > 0.0 ? up - iMove.y * since : 0.0;
     }
   }
   vec4 seen = viewMatrix * vec4(place, 1.0);
@@ -125,6 +133,23 @@ export interface HitBurst {
   clear(): void;
 }
 
+export function heightInAir(mote: Mote, age: number): number {
+  const drag: number = Math.max(mote.drag, Number(LEAST_DRAG));
+  return mote.y + (mote.vy * (1 - Math.exp(-drag * age))) / drag - 0.5 * mote.gravity * age * age;
+}
+
+export function landsAfter(mote: Mote): number {
+  if (heightInAir(mote, mote.life) >= HIT_BURST.floorGap) return mote.life;
+  let above: number = 0;
+  let below: number = mote.life;
+  for (let step: number = 0; step < HIT_BURST.landingSteps; step += 1) {
+    const middle: number = (above + below) / 2;
+    if (heightInAir(mote, middle) >= HIT_BURST.floorGap) above = middle;
+    else below = middle;
+  }
+  return above;
+}
+
 interface BurstParts {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   readonly data: Float32Array;
@@ -172,7 +197,7 @@ export function createHitBurst(parent: Object3D, random: () => number = Math.ran
   const write = (mote: Mote, lift: number): void => {
     tint.set(mote.color).multiplyScalar(mote.glow);
     const at: number = cursor * STRIDE;
-    data.set([mote.x, mote.y + lift, mote.z, lift + HIT_BURST.floorGap, mote.vx, mote.vy, mote.vz, 0, time.value, mote.life, mote.size, KINDS[mote.kind], tint.r, tint.g, tint.b, mote.cover, mote.drag, mote.gravity, mote.stretch, random() * 40], at);
+    data.set([mote.x, mote.y + lift, mote.z, lift + HIT_BURST.floorGap, mote.vx, mote.vy, mote.vz, landsAfter(mote), time.value, mote.life, mote.size, KINDS[mote.kind], tint.r, tint.g, tint.b, mote.cover, mote.drag, mote.gravity, mote.stretch, random() * 40], at);
     buffer.addUpdateRange(at, STRIDE);
     until[cursor] = time.value + mote.life;
     cursor = (cursor + 1) % HIT_BURST.capacity;

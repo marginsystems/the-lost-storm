@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group } from 'three';
 import type { HitBurst } from './hit-burst.ts';
-import { createHitBurst, HIT_BURST, hitBurstKeeper } from './hit-burst.ts';
-import type { Contact } from './hit-matter.ts';
+import { createHitBurst, heightInAir, HIT_BURST, hitBurstKeeper, landsAfter } from './hit-burst.ts';
+import type { Contact, Mote } from './hit-matter.ts';
+import { motesOf } from './hit-matter.ts';
 
 const HIT: Contact = { x: 2, z: 3, dirX: 0, dirZ: 1, material: 'flesh', weight: 0, crit: false, tint: 0xffffff };
 
@@ -44,6 +45,30 @@ void test('a crowd of hits never takes a piece out of the air before it has land
   hits.update(1);
   hits.strike({ ...heavy, x: 90 }, 1);
   assert.ok(Array.from({ length: HIT_BURST.capacity }, (_: unknown, index: number): number => from.getX(index)).some((x: number): boolean => x > 80));
+});
+
+void test('a thrown piece knows when it touches the floor, so its bounce starts there and not from a fall that never ends', (): void => {
+  const longLived = (mote: Mote): Mote => ({ ...mote, life: 2 });
+  const landing: Mote[] = [0.1, 0.5, 0.9].flatMap((roll: number): Mote[] => motesOf({ ...HIT, material: 'armour', weight: 1 }, 1, (): number => roll)).filter((mote: Mote): boolean => mote.kind === 'streak').map(longLived);
+  assert.ok(landing.length > 10);
+  for (const mote of landing) {
+    const lands: number = landsAfter(mote);
+    assert.ok(lands > 0 && lands < mote.life);
+    assert.ok(Math.abs(heightInAir(mote, lands) - HIT_BURST.floorGap) < 1e-3, `it is at ${heightInAir(mote, lands)} m when it lands`);
+  }
+  const brief: Mote | undefined = landing[0];
+  assert.ok(brief !== undefined);
+  assert.equal(landsAfter({ ...brief, y: 5, life: 0.1 }), 0.1);
+  assert.ok(landsAfter({ ...brief, y: 0, vy: 0 }) < 1e-3);
+});
+
+void test('every piece carries its own landing moment to the shader', (): void => {
+  const hits: HitBurst = burst();
+  hits.strike({ ...HIT, material: 'armour', weight: 1 }, 1);
+  const speed = hits.mesh.geometry.getAttribute('iVelocity');
+  const look = hits.mesh.geometry.getAttribute('iLook');
+  for (let index: number = 0; index < HIT_BURST.capacity; index += 1) assert.ok(speed.getW(index) <= look.getY(index));
+  assert.ok(Array.from({ length: HIT_BURST.capacity }, (_: unknown, index: number): number => speed.getW(index)).some((lands: number): boolean => lands > 0));
 });
 
 void test('clearing the air takes every mote with it', (): void => {

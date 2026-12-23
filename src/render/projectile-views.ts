@@ -4,8 +4,11 @@ import type { Scene } from 'three';
 import { Color, Group, Mesh } from 'three';
 import type { ProjectileDelivery } from '../../sim/content/types.ts';
 import type { VfxBody, VfxImpact } from '../../sim/content/vfx-types.ts';
-import { facingOf } from '../../sim/math.ts';
+import type { Vec2 } from '../../sim/math.ts';
+import { directionOf, facingOf } from '../../sim/math.ts';
+import { isSolid as isWall } from '../../sim/nav/grid.ts';
 import { flightSpeed } from '../../sim/world/flight.ts';
+import { sameFloor } from '../../sim/world/floors.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
 import type { ProjectileState, World, WorldEvent } from '../../sim/world/types.ts';
 import { disposeObject } from './effect-shapes.ts';
@@ -68,9 +71,18 @@ export function shotGlow(light: number): number {
   return PROJECTILE_VIEWS.dimFrom + (1 - PROJECTILE_VIEWS.dimFrom) * Math.min(1, light);
 }
 
-export function impactOfEnd(impact: VfxImpact, hit: boolean, body: VfxBody): VfxImpact {
-  if (!hit) return { sparks: impact.sparks * KIT.impactMiss, flash: impact.flash * KIT.impactMiss };
-  return isSolid(body) ? { ...impact, sparks: 0 } : impact;
+export type ShotEnd = 'body' | 'wall' | 'air';
+
+export function impactOfEnd(impact: VfxImpact, end: ShotEnd, body: VfxBody): VfxImpact {
+  if (end === 'air') return { sparks: impact.sparks * KIT.impactMiss, flash: impact.flash * KIT.impactMiss };
+  return end === 'body' && isSolid(body) ? { ...impact, sparks: 0 } : impact;
+}
+
+export function endOf(world: World, at: Vec2, facing: number, hit: boolean): ShotEnd {
+  if (!hit) return 'air';
+  const along: Vec2 = directionOf(facing);
+  const before: Vec2 = { x: at.x - along.x * SKILLS.projectileStep, z: at.z - along.z * SKILLS.projectileStep };
+  return isWall(world.grid, at.x, at.z) || !sameFloor(world, before, at) ? 'wall' : 'body';
 }
 
 function smooth(t: number): number {
@@ -136,7 +148,7 @@ export interface ProjectileViewDeps {
 
 export interface ProjectileViews {
   spawn(projectile: ProjectileState, world?: World): void;
-  end(event: Extract<WorldEvent, { type: 'projectile_end' }>): void;
+  end(event: Extract<WorldEvent, { type: 'projectile_end' }>, world: World): void;
   update(dt: number, world: World): void;
   clear(): void;
 }
@@ -215,7 +227,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       const water = projectile.skill.vfx.water;
       waves.launch(projectile.id, projectile.ownerId, projectile.from, projectile.direction, look, colorOf(projectile.skill.vfx.color), delivery.speed, delivery.range + SKILLS.projectileOrigin, water === null ? null : { foam: colorOf(water.foam), power: projectile.skill.spent });
     },
-    end(event: Extract<WorldEvent, { type: 'projectile_end' }>): void {
+    end(event: Extract<WorldEvent, { type: 'projectile_end' }>, world: World): void {
       const view: ProjectileView | undefined = views.get(event.id);
       const color: Color = view?.color ?? colorOf(event.skill.vfx.color);
       if (view !== undefined) {
@@ -230,7 +242,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       }
       const impact = event.skill.vfx.impact;
       if (impact !== null) {
-        kit.impact(event.pos.x, event.pos.z, color, impactOfEnd(impact, event.hit, event.skill.vfx.body), event.skill.vfx.light * (event.hit ? 1 : KIT.impactMiss), 0);
+        kit.impact(event.pos.x, event.pos.z, color, impactOfEnd(impact, endOf(world, event.pos, view?.mesh.rotation.y ?? 0, event.hit), event.skill.vfx.body), event.skill.vfx.light * (event.hit ? 1 : KIT.impactMiss), 0);
         return;
       }
       spray(event.pos.x, PROJECTILE_VIEWS.height, event.pos.z, color, event.hit ? PROJECTILE_VIEWS.hitSparks : PROJECTILE_VIEWS.missSparks, END_SPRAY);
