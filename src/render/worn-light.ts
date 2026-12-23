@@ -11,6 +11,7 @@ export const WORN_LIGHT = {
   bodyFlash: 0.42,
   front: 0.7,
   intensity: 38,
+  weaponIntensity: 11,
   rise: 0.05,
   decay: 3.4,
   motes: 16,
@@ -75,7 +76,7 @@ export function lightWorn(lights: Pick<FlashLights, 'flash'>, spray: WornSpray |
   for (const { slot, item } of pieces) {
     tint = wornTint(world.content, item);
     const height: number = WORN_LIGHT.height[slot];
-    lights.flash(x, height, z, tint, WORN_LIGHT.intensity, WORN_LIGHT.rise, WORN_LIGHT.decay);
+    lights.flash(x, height, z, tint, slot === 'weapon' ? WORN_LIGHT.weaponIntensity : WORN_LIGHT.intensity, WORN_LIGHT.rise, WORN_LIGHT.decay);
     spray?.(pos.x, height, pos.z, tint, WORN_LIGHT.motes, WORN_MOTES);
   }
   return tint;

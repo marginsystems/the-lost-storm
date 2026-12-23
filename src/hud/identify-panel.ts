@@ -51,7 +51,7 @@ function showLines(node: HTMLElement, lines: readonly RevealLine[], after: numbe
 }
 
 export function createIdentifyPanel(parent: HTMLElement, context: HudContext): PanelView {
-  const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel appraise-panel', parent);
+  const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel appraise-panel nothing', parent);
   element.dataset['tab'] = t('Identify');
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();
@@ -63,15 +63,19 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
   const purse: HTMLDivElement = el('div', 'trade-gold', head);
   el('span', 'gold-icon', purse).innerHTML = iconSvg('coin');
   const gold: PurseCount = createPurseCount(purse, el('span', 'gold-text', purse), true);
+  const refuse = (button: HTMLButtonElement): void => {
+    retrigger(button, 'deny');
+    gold.refuse();
+  };
   const list: HTMLDivElement = el('div', 'appraise-list', element);
-  const empty: HTMLDivElement = label('appraise-empty', t(IDENTIFY_TEXT.empty), list);
+  const empty: HTMLDivElement = label('shelf-empty', t(IDENTIFY_TEXT.empty), list);
   const foot: HTMLDivElement = el('div', 'appraise-foot', element);
   const allShort: HTMLDivElement = label('appraise-short', '', foot);
   const allButton: HTMLButtonElement = el('button', 'appraise-all', foot);
   allButton.type = 'button';
   allButton.addEventListener('click', (): void => {
     if (allButton.getAttribute('aria-disabled') === 'true') return;
-    if (allButton.classList.contains('short')) retrigger(allButton, 'deny');
+    if (allButton.classList.contains('short')) refuse(allButton);
     context.tooltip.hide();
     context.api.send({ type: 'trade', action: { type: 'identify_all' } });
   });
@@ -83,6 +87,7 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
     if (row.leaving) return;
     row.spot = null;
     row.leaving = true;
+    row.element.style.setProperty('--tall', `${row.element.offsetHeight}px`);
     row.element.classList.add('leaving');
   };
 
@@ -100,7 +105,7 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
     const row: Row = { uid: item.uid, element: box, view, name, kind, lines, button, short, spot: null, revealed: false, leaving: false };
     const identify = (): void => {
       if (row.spot === null || row.revealed) return;
-      if (button.classList.contains('short')) retrigger(button, 'deny');
+      if (button.classList.contains('short')) refuse(button);
       context.tooltip.hide();
       context.api.send({ type: 'trade', action: { type: 'identify', place: row.spot.place, index: row.spot.index } });
     };
@@ -165,7 +170,8 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
         setText(role, shownTitle(npc), false);
       }
       const view: IdentifyView = identifyView(world);
-      gold.show(view.gold, element.classList.contains('open'));
+      const change: number = gold.show(view.gold, element.classList.contains('open'));
+      if (change !== 0) context.api.playCoins(change > 0);
       for (const item of justRevealed(world, hidden)) {
         const row: Row | undefined = rows.get(item.uid);
         if (row !== undefined && !row.revealed) reveal(world, row, item);
@@ -182,7 +188,9 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
       }
       hidden = listed;
       const any: boolean = view.rows.length > 0;
-      if (empty.hidden !== (rows.size > 0)) empty.hidden = rows.size > 0;
+      const bare: boolean = [...rows.values()].every((row: Row): boolean => row.leaving);
+      setClass(element, 'nothing', bare);
+      setClass(empty, 'shown', bare);
       setText(allButton, any ? IDENTIFY_TEXT.all(view.total) : t(IDENTIFY_TEXT.allIdle), any);
       setAttr(allButton, 'aria-disabled', String(!any));
       setClass(allButton, 'short', view.allShort > 0);

@@ -1,5 +1,5 @@
 import type { FlaskResource } from '../../sim/content/flasks.ts';
-import { el, pulseClass, setText } from './dom.ts';
+import { el, pulseClass, replay, setText } from './dom.ts';
 import type { FlaskCue, FlaskGauge, FlaskReading } from './flask-gauge.ts';
 import { flaskCue, flaskGauge, flaskTicks, sameGauge } from './flask-gauge.ts';
 import type { FlaskArt, FlaskLayer } from './flask-glass.ts';
@@ -34,6 +34,7 @@ export interface FlaskVessel {
   setKey(text: string, animate: boolean): void;
   setMark(on: boolean): void;
   refuse(): void;
+  raise(): void;
 }
 
 const prepared: Map<string, PreparedArt> = new Map<string, PreparedArt>();
@@ -147,6 +148,9 @@ export function createVessel(parent: HTMLElement, resource: FlaskResource, keyed
     },
     refuse(): void {
       pulseClass(root, 'fv-refused', VESSEL.refusedMs);
+    },
+    raise(): void {
+      replay(stage, 'fv-raised');
     },
   };
 }

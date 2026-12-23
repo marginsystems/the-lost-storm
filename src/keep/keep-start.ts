@@ -25,6 +25,7 @@ export interface KeepStartDeps {
   readonly save: () => void;
   readonly cloud: () => boolean;
   readonly inPlay: () => boolean;
+  readonly onAsking: (asking: boolean) => void;
   readonly toTitle: () => void;
 }
 
@@ -40,6 +41,7 @@ export function startKeepPrompt(deps: KeepStartDeps): KeepView {
     cloud: deps.cloud,
     online: (): boolean => window.navigator.onLine,
     inPlay: deps.inPlay,
+    onAsking: deps.onAsking,
     signIn: (): void => {
       deps.save();
       signIn.ask(KEEP_PROMPT.titleNote);

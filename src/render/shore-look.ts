@@ -48,6 +48,7 @@ export function blendHaze(from: ZoneHaze, to: ZoneHaze, t: number): ZoneHaze {
     drift: mixNumber(from.drift, to.drift, t),
     scale: mixNumber(from.scale, to.scale, t),
     clear: mixNumber(from.clear, to.clear, t),
+    lit: mixNumber(from.lit, to.lit, t),
   };
 }
 

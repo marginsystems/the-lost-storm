@@ -13,6 +13,7 @@ export const HAZE = {
   broad: 0.65,
   clearInner: 0.45,
   clearSoft: 0.001,
+  litLeast: 0.00001,
   hashA: [127.1, 311.7],
   hashB: 43758.5453,
 } as const;
@@ -69,7 +70,9 @@ export function hazeChunk(): string {
     `  vec2 at = world.xz * hazeDrift.y + hazeShape.w * vec2( ${glsl(HAZE.flowX)}, ${glsl(HAZE.flowZ)} ) * hazeDrift.y;`,
     `  float wisps = mix( hazeNoise( at * ${glsl(HAZE.detail)} + ${glsl(HAZE.detailShift)} + hazeShape.w * ${glsl(HAZE.detailFlow)} * hazeDrift.y ), hazeNoise( at ), ${glsl(HAZE.broad)} );`,
     '  float clear = smoothstep( hazeClear.z, hazeClear.w, distance( world.xz, hazeClear.xy ) );',
-    '  float amount = hazeShape.z * rise * mix( 1.0, wisps, hazeDrift.x ) * clear;',
+    '  float peak = max( colour.r, max( colour.g, colour.b ) );',
+    `  float shown = hazeDrift.w > 0.0 ? clamp( peak / max( hazeDrift.w, ${glsl(HAZE.litLeast)} ), 0.0, 1.0 ) : 1.0;`,
+    '  float amount = hazeShape.z * rise * mix( 1.0, wisps, hazeDrift.x ) * clear * shown;',
     '  return mix( colour, hazeColour + hazeDrift.z * colour, amount );',
     '}',
   ].join('\n');
@@ -109,7 +112,7 @@ export function createHaze(): Haze {
       const inner: number = haze.clear * HAZE.clearInner;
       uniforms.hazeClear.value.z = inner;
       uniforms.hazeClear.value.w = inner + Math.max(HAZE.clearSoft, haze.clear - inner);
-      uniforms.hazeDrift.value.set(haze.drift, 1 / haze.scale, haze.glow, 0);
+      uniforms.hazeDrift.value.set(haze.drift, 1 / haze.scale, haze.glow, haze.lit);
     },
     follow(x: number, z: number, floor: number): void {
       uniforms.hazeShape.value.x = floor + height;

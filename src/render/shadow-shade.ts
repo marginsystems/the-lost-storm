@@ -10,9 +10,9 @@ import type { ActorState, EmpowerState, PowerState } from '../../sim/world/types
 export const SHADOW_SHADE = {
   floor: 0.06,
   luma: 0.3,
-  see: 0.45,
-  rim: 1,
-  rimPower: 2,
+  see: 0.28,
+  rim: 1.5,
+  rimPower: 3.6,
   maxStep: 1 / 60,
   stiffness: 600,
   damping: 46,

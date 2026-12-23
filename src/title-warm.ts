@@ -12,7 +12,7 @@ import type { LootView } from './render/loot-view.ts';
 import type { CoverPace, FramePacer, TurnGate, WarmPace } from './render/paced-work.ts';
 import { browserPacer, coverPace, gpuPaced, heldWhile } from './render/paced-work.ts';
 import type { Stage } from './render/stage.ts';
-import { primePaced, warmOnTitle } from './render/warm-up.ts';
+import { primePaced, primeUnderCover, warmOnTitle } from './render/warm-up.ts';
 import { whenIdle } from './when-idle.ts';
 import { compilePasses } from './zone-show.ts';
 
@@ -58,10 +58,7 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
       const { pacer, budget }: CoverPace = coverPace(browserPacer(), stage.gpu, (): boolean => false, deps.steered);
       return primePaced(stage, pacer, onTitle, budget);
     },
-    primeCovered: (): Promise<void> => {
-      const { pacer, budget }: CoverPace = coverPace(browserPacer(), stage.gpu, (): boolean => true);
-      return primePaced(stage, pacer, undefined, budget);
-    },
+    primeCovered: (): Promise<void> => primeUnderCover(stage, coverPace(browserPacer(), stage.gpu, (): boolean => true)),
     draw: (): void => stage.render(),
     loadRest: async (onTitle: () => boolean): Promise<void> => {
       const pacer: FramePacer = heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);

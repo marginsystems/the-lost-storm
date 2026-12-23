@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GATE_MOTION } from './motion.ts';
+import { GATE_MOTION, thinning } from './motion.ts';
 import type { GateBeat } from './orders.ts';
 import { GATE_PLAYER, boltLight, createGatePlayer } from './player.ts';
 import type { GatePlayer } from './player.ts';
@@ -65,7 +65,7 @@ void test('mist asked to thin before it is full grows full first', (): void => {
   assert.equal(made.said.at(-1), 'settled');
   const from: number = made.drawn.findIndex((moment: GateMoment): boolean => moment.mistAlone !== null);
   assert.ok((made.drawn[from - 1]?.pose.mist ?? 0) > 0.999);
-  assert.ok((made.drawn[from]?.mistAlone ?? 1) < 0.001);
+  assert.ok((made.drawn[from]?.mistAlone ?? 1) <= thinning(1 / 60));
 });
 
 void test('coming back is said on its first frame and leaves the gate at rest', (): void => {

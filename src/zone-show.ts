@@ -13,7 +13,7 @@ import type { Rainfall } from './render/rainfall.ts';
 import type { Stage } from './render/stage.ts';
 import { standLift } from './render/terrain-lift.ts';
 import type { WarmTally } from './render/warm-up.ts';
-import { primePaced, WARM_UP, waitWithin, warmUpWithin } from './render/warm-up.ts';
+import { primeUnderCover, WARM_UP, waitWithin, warmUpWithin } from './render/warm-up.ts';
 import type { GraphicsPreset } from './settings/settings.ts';
 import type { BuiltZone } from './transition.ts';
 import type { ZoneStage } from './zone-stage.ts';
@@ -67,7 +67,7 @@ export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
     const passes: Promise<void> = covered ? compilePasses(stage, createBrowserTimers()) : Promise.resolve();
     await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), pace.pacer, late, pace.budget, tally);
     await passes;
-    if (covered) await primePaced(stage, pace.pacer, undefined, pace.budget);
+    if (covered) await primeUnderCover(stage, pace);
   };
 }
 

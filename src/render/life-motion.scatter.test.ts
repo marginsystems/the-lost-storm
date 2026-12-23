@@ -56,3 +56,15 @@ void test('crows settle on their old place once the hero is far off', (): void =
     assert.deepEqual({ x: bird.pos.x, z: bird.pos.z }, home);
   }
 });
+
+void test('a flock told to keep further off never comes home to a place it would leave again at once', (): void => {
+  const wary: LifeGroup = { ...FLOCK, flee: 10 };
+  for (const bird of spawnGroup(crow(), wary, 1, 9)) {
+    const beside: Hero = { x: bird.home.x + 8, z: bird.home.z };
+    for (let time: number = 0; time < FIGHT.away; time += DT) stepCreature(bird, { x: 1, z: 1 }, time, DT);
+    for (let time: number = FIGHT.away; time < FIGHT.away + FIGHT.rest; time += DT) {
+      stepCreature(bird, beside, time, DT);
+      assert.notEqual(bird.birdMode, 'perched');
+    }
+  }
+});

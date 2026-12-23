@@ -128,7 +128,8 @@ function startKeep(parts: TitleParts): KeepPrompt | null {
     },
     save: parts.saves.saveNow,
     cloud: (): boolean => services.backend.state() === 'cloud',
-    inPlay: (): boolean => session.playing && !pauseMenu.isOpen && !transition.blocking,
+    inPlay: (): boolean => session.playing && !pauseMenu.isOpen && !transition.blocking && !boot.overlayManager.hasTop(),
+    onAsking: (asking: boolean): void => boot.launch.yieldSeat(asking),
     toTitle: (): void => void (session.playing ? parts.leavePlay() : session.lobby)?.toTitle(),
   });
 }

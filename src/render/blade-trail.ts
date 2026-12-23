@@ -12,18 +12,21 @@ export const BLADE_TRAIL = {
   spanHeavy: 0.8,
   lag: 0.012,
   lagHeavy: 0.04,
-  drain: 0.15,
+  drain: 0.18,
   drainHeavy: 0.24,
   released: 0.07,
   part: 0.028,
   point: 0.19,
-  glow: 0.42,
-  glowHeavy: 0.7,
-  heat: 1.7,
+  glow: 0.95,
+  glowHeavy: 1.5,
+  heat: 1.9,
   heatHeavy: 2.8,
   whiten: 0.45,
   front: 0.16,
-  cover: 0.24,
+  cover: 0.36,
+  second: 0.3,
+  secondIn: 0.8,
+  secondThin: 0.7,
   coreWide: 0.034,
   coreThin: 0.012,
   order: 8,
@@ -67,7 +70,8 @@ void main() {
   float inner = mix(0.1, uEdge - 0.05, max(pow(age, 0.62), left));
   float outer = mix(1.0, uEdge + 0.04, max(sqrt(age), left));
   float v = vBlade.y;
-  float body = smoothstep(inner, uEdge, v) * (1.0 - smoothstep(uEdge, outer, v));
+  float share = clamp((v - inner) / max(uEdge - inner, 0.001), 0.0, 1.0);
+  float body = share * share * (2.0 - share) * (1.0 - smoothstep(uEdge, outer, v));
   float streak = noise(vec2(vBlade.x * 4.0 + uSeed, v * 24.0)) * 0.6 + noise(vec2(vBlade.x * 9.0 - uSeed, v * 52.0)) * 0.4;
   float worn = max(age * 0.55, uDrain * 0.95);
   float whole = smoothstep(worn - 0.2, worn + 0.16, streak);
@@ -75,10 +79,12 @@ void main() {
   float off = (v - uEdge) / width;
   float core = exp(-off * off) * (1.0 - age * 0.75) * (1.0 - uDrain);
   float front = exp(-(uHead - vBlade.x) * 11.0) * (1.0 - uDrain) * smoothstep(0.0, uEdge, v) * (1.0 - smoothstep(uEdge, 1.0, v));
-  float cloth = body * whole * (0.12 + 1.1 * streak * streak) * (1.0 - age * 0.5);
+  float cloth = body * whole * (0.2 + 1.25 * streak * streak) * (1.0 - age * 0.45);
+  float behind = (v - mix(uEdge * ${BLADE_TRAIL.secondIn.toFixed(2)}, uEdge - 0.02, max(age, left))) / (width * ${BLADE_TRAIL.secondThin.toFixed(2)});
+  float second = exp(-behind * behind) * (1.0 - age) * (1.0 - uDrain) * whole * ${BLADE_TRAIL.second.toFixed(2)};
   float shown = drawn * closing * (1.0 - left);
   vec3 hot = mix(uColor, vec3(1.0), ${BLADE_TRAIL.whiten.toFixed(2)});
-  vec3 light = uColor * uColor * cloth * uGlow + hot * (core + front * ${BLADE_TRAIL.front.toFixed(2)}) * uHeat;
+  vec3 light = uColor * uColor * cloth * uGlow + hot * (core + second + front * ${BLADE_TRAIL.front.toFixed(2)}) * uHeat;
   float cover = clamp(cloth * 0.8 + core, 0.0, 1.0) * ${BLADE_TRAIL.cover.toFixed(2)};
   gl_FragColor = vec4(light * shown, cover * shown);
 }

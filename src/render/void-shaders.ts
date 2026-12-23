@@ -1,5 +1,6 @@
 import { VOID_NOISE } from './void-noise.ts';
 import { WAKE_BANKS_LIT, WAKE_BANKS_SHAPE } from './wake-banks.ts';
+import { WAKE_GROUND_COVER, WAKE_GROUND_HEAD } from './wake-ground-shader.ts';
 import { WAKE_BAKE_LIGHT } from './wake-light-bake.ts';
 
 export const MIST_SKIP = {
@@ -139,13 +140,12 @@ uniform vec4 uBody;
 uniform vec4 uBed;
 uniform vec3 uPale;
 uniform vec4 uClear;
-uniform sampler2D uWakeEarth;
-uniform float uWakeEarthMetres;
 uniform float uPearl;
 varying vec3 vWorld;
 ${NOISE}
 ${LIGHT_SCATTER}
 ${WAKE_BAKE_LIGHT}
+${WAKE_GROUND_HEAD}
 float bodyDistance(vec2 p) {
   vec2 span = uBody.xy - uBody.zw;
   float t = clamp(dot(p - uBody.zw, span) / max(dot(span, span), 0.0001), 0.0, 1.0);
@@ -173,15 +173,7 @@ void main() {
   float bed = uBed.x * (1.0 - smoothstep(uBed.y * 0.3, uBed.y, bedAway));
   vec3 bedStone = uPale * (0.95 + (fine - 0.5) * uClear.z * 1.5 - seam * uClear.z * 1.5) + glint * uClear.w * 2.0;
   color = mix(color, bedStone, bed * 0.6);
-  if (uWakeLightAt.z > 0.0 && uWakeEarthMetres > 0.0) {
-    vec2 threshold = vWorld.xz - uWakeLightAt.xy - vec2(1.65, 1.2);
-    vec2 clearingAxes = vec2(threshold.x - threshold.y, threshold.x + threshold.y) * vec2(0.065, 0.11);
-    float exposedEarth = (1.0 - smoothstep(0.33, 1.12, length(clearingAxes) + (warp - 0.5) * 0.48)) * uWakeLightAt.z;
-    vec3 soil = texture2D(uWakeEarth, vec2(q.x, -q.y) / uWakeEarthMetres, 0.65).rgb;
-    float wetHollow = smoothstep(0.3, 0.67, voidNoise(q * 0.36 + warp));
-    vec3 dampEarth = soil * mix(vec3(0.43, 0.46, 0.49), vec3(0.26, 0.31, 0.38), wetHollow) + vec3(0.026, 0.03, 0.035);
-    color = mix(color, dampEarth, exposedEarth);
-  }
+  ${WAKE_GROUND_COVER.trim()}
   vec2 toHero = vWorld.xz - uHero - vec2(-0.25, 0.1);
   color *= 1.0 - uShadow * exp(-dot(toHero, toHero) / 0.9);
   float touch = bodyDistance(vWorld.xz);
