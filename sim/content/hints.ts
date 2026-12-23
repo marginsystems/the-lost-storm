@@ -44,6 +44,9 @@ export type HintDone =
   | { readonly type: 'moment_over' }
   | { readonly type: 'flask_upgraded' };
 
+export const WHEN_IGNORED = ['passes', 'stays', 'returns'] as const;
+export type WhenIgnored = (typeof WHEN_IGNORED)[number];
+
 export type HintInputDef = { readonly type: 'none' } | { readonly type: 'walk' } | { readonly type: 'point' } | { readonly type: 'press'; readonly key: string } | { readonly type: 'hold'; readonly key: string };
 
 export interface HintDef {
@@ -55,6 +58,7 @@ export interface HintDef {
   readonly after: readonly string[];
   readonly forNewPlayers: boolean;
   readonly lapses: boolean;
+  readonly whenIgnored: WhenIgnored;
   readonly perSession: boolean;
 }
 
@@ -151,6 +155,7 @@ function readHint(value: unknown, where: string): HintDef {
     after: textList(source, 'after', where),
     forNewPlayers: flag(source, 'forNewPlayers', where),
     lapses: flag(source, 'lapses', where),
+    whenIgnored: source['whenIgnored'] === undefined ? 'passes' : choice(source, 'whenIgnored', WHEN_IGNORED, where),
     perSession: source['perSession'] === undefined ? false : flag(source, 'perSession', where),
   };
 }
