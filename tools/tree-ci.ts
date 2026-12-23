@@ -28,6 +28,10 @@ const SWEEP: string = `(async () => {
   await new Promise(requestAnimationFrame);
   await document.fonts.ready;
   await new Promise(requestIdleCallback);
+  panel.warm();
+  if (!panel.element.classList.contains('warming')) throw Error('The tree was not prepared as the game prepares it');
+  while (panel.element.classList.contains('warming')) await new Promise(requestAnimationFrame);
+  await new Promise(requestIdleCallback);
   const setupMs = performance.now() - setup;
   const frames = [];
   const observer = new PerformanceObserver(list => {
@@ -62,6 +66,7 @@ async function run(url: string): Promise<void> {
         await evaluate(page, `location.href === ${JSON.stringify(target)} && document.readyState === 'complete'`) === true ? true : null);
       console.log('Tree sweep', pass, await evaluate(page, SWEEP, 90000));
     };
+    await sweep(0).catch((error: unknown): void => console.log('Tree rehearsal, not judged:', error instanceof Error ? error.message : String(error)));
     await sweep(1);
     await sweep(2);
     await sweep(3);
