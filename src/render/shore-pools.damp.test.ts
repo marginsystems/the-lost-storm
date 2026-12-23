@@ -12,7 +12,8 @@ void test('the dark rim of a pool ends, so the ground between pools is lighter t
   for (let x: number = -26; x <= 26; x += 1) for (let z: number = 14; z <= 62; z += 1) levels.push(poolLevel(noise, x, z));
   const past: number = levels.filter((level: number): boolean => level < -SHORE_GROUND_LOOK.pool.damp).length / levels.length;
   assert.ok(past > 0.25 && past < 0.75, `${past} of the shore lies past the rim of a pool`);
-  assert.ok(SHORE_GROUND_LOOK.pool.soaked > 0 && SHORE_GROUND_LOOK.pool.soaked < 1);
+  const soaked: number = SHORE_GROUND_LOOK.pool.soaked;
+  assert.ok(soaked > 0 && soaked < 1);
 });
 
 void test('the height under a pool is not cut off at its edge', (): void => {

@@ -25,8 +25,9 @@ void test('the weapons ahead load at once at the start and again when the place 
   const asked: number[] = [];
   const listen = findGearListener(
     world,
-    async (needs: CharacterNeeds): Promise<void> => {
+    (needs: CharacterNeeds): Promise<void> => {
       asked.push(needs.attachments.size);
+      return Promise.resolve();
     },
     (): void => undefined,
   );
@@ -41,8 +42,9 @@ void test('a place with nothing laid out asks for nothing', (): void => {
   let asked: number = 0;
   findGearListener(
     worldIn(content, 'hall_of_time', 1),
-    async (): Promise<void> => {
+    (): Promise<void> => {
       asked += 1;
+      return Promise.resolve();
     },
     (): void => undefined,
   );
