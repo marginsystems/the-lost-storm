@@ -1,11 +1,11 @@
 export const GATE_MOTION = {
   attention: { rate: 7, angle: 0.012, glow: 0.7, seam: 0.4 },
   ring: { at: 0.05, rate: 9, damping: 0.82, turn: Math.PI / 2, lands: 0.42 },
-  bars: { low: 0.4, high: 0.5, takes: 0.26, power: 1.8, bounce: 0.05, bounceRate: 13, bounceSpeed: 20 },
+  bars: { low: 0.36, high: 0.46, takes: 0.32, power: 1.8, bounce: 0.05, bounceRate: 13, bounceSpeed: 20 },
   strain: { at: 0.84, holds: 0.22, rate: 5, angle: 0.026, tremble: 0.0016, tremors: [31, 47] },
   swing: { rate: 3.1, angle: 1.4 },
   walk: { after: 0.26, rate: 2.7, from: -17, to: 1.4 },
-  cross: { passes: { lobby: 0.55, mist: 0.85 }, takes: { lobby: 1.7, mist: 1.15 }, clearFrom: 0.5, clearTo: 1.35, mistFrom: 0.44, mistTo: 1.15 },
+  cross: { passes: { lobby: 0.55, mist: 0.8 }, takes: { lobby: 1.7, mist: 1.02 }, clearFrom: 0.5, clearTo: 1.35, mistFrom: 0.44, mistTo: 1.02 },
   thin: { takes: 1.2 },
   rush: { farShutter: 0.012, nearShutter: 0.026, farEye: -14, nearEye: -6.5, nearest: 1.6, arch: 0.2, most: 0.085 },
   back: { takes: 1.7, walkRate: 3.6, swingAfter: 0.12, swingRate: 4.2, clearTo: 0.55, barsAfter: 1.05, ringAfter: 1.1, ringRate: 9 },
