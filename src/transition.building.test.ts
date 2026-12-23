@@ -17,7 +17,7 @@ void test('a zone counts as building from the moment the veil covers the screen 
       new Promise<void>((resolve: () => void): void => {
         covers.push(resolve);
       }),
-    hold: (): Promise<void> => Promise.resolve(),
+    progress: (): void => undefined,
     lift: (): Promise<void> => Promise.resolve(),
   };
   const transition: ZoneTransition = createZoneTransition({ veil, timers: { after: (): (() => void) => (): void => undefined }, now: (): number => 0, onError: (): void => undefined, onReport: (): void => undefined });

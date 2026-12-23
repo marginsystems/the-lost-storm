@@ -48,6 +48,7 @@ void test('presets get cheaper from high to low', (): void => {
   assert.ok(low.effectsDensity < medium.effectsDensity && medium.effectsDensity < high.effectsDensity);
   assert.equal(low.shadows, false);
   assert.equal(low.bloom, false);
+  assert.deepEqual([low.samples, medium.samples, high.samples], [0, 0, 4]);
   assert.ok(describePreset(high).includes('2048'));
 });
 
@@ -82,6 +83,9 @@ void test('software and integrated laptop GPUs default to lighter graphics while
   assert.deepEqual(defaultGraphicsForGpu('ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11)'), { ...DEFAULT_GRAPHICS, quality: 'low', lensWater: false });
   assert.deepEqual(defaultGraphicsForGpu('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))'), { ...DEFAULT_GRAPHICS, quality: 'low', lensWater: false });
   assert.deepEqual(defaultGraphicsForGpu('ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)'), { ...DEFAULT_GRAPHICS, quality: 'low', lensWater: false });
+  for (const name of ['ANGLE (Intel, Vulkan 1.3.289 (Intel(R) Graphics (ADL-N) (0x000046D1)), Intel open-source Mesa driver)', 'ANGLE (Intel, Intel(R) Graphics (0x0000A7AC) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11)']) assert.equal(defaultGraphicsForGpu(name).quality, 'medium', name);
+  for (const name of ['ANGLE (Intel, Mesa Intel(R) UHD Graphics 600 (GLK 2), OpenGL ES 3.2)', 'ANGLE (Intel, Intel(R) UHD Graphics 605 Direct3D11)', 'ANGLE (Intel, Intel(R) UHD Graphics 610 Direct3D11)']) assert.equal(defaultGraphicsForGpu(name).quality, 'low', name);
+  for (const name of ['ANGLE (Intel, Intel(R) Arc(TM) Graphics (0x00007D55) Direct3D11)', 'ANGLE (Intel, Intel(R) Arc(TM) B390 GPU (0x0000B082) Direct3D11)']) assert.equal(defaultGraphicsForGpu(name).quality, 'high', name);
   assert.equal(hasStoredGraphics(null), false);
   assert.equal(hasStoredGraphics(JSON.stringify({ movement: 'keys' })), false);
   assert.equal(hasStoredGraphics(JSON.stringify({ graphics: { quality: 'high' } })), true);

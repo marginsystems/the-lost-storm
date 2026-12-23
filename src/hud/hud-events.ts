@@ -116,7 +116,7 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
           case 'triggered':
             break;
           case 'waypoint_unlocked':
-            if (event.hero === api.world.player.id) banners.show(t('Waypoint'), api.touch ? t('Open the map from the top bar to travel between waypoints') : t('Open the map with {key} to travel between waypoints', { key: deps.keyOf('map') }), 'checkpoint');
+            if (event.hero === api.world.player.id) banners.show(t('Waypoint'), t('Travel from your map'), 'checkpoint');
             break;
           case 'exit_locked':
             notices.say(event.hint);

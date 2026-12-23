@@ -36,11 +36,10 @@ function controls(layout: PhoneLayout): readonly Rect[] {
   return [layout.stick, layout.attack, ...layout.skills, ...layout.flasks, layout.xp];
 }
 
-void test('a short landscape phone docks the chat, a portrait phone, a tablet and a desktop keep the full panel', (): void => {
+void test('a phone docks the chat either way up, a tablet and a desktop keep the full panel', (): void => {
   for (const screen of SHORT_LANDSCAPE) assert.equal(docksChat(screen), true, `${String(screen.width)}x${String(screen.height)}`);
   for (const screen of [
-    { width: 412, height: 915, safe: NO_INSETS },
-    { width: 390, height: 844, safe: NO_INSETS },
+    { width: 768, height: 1024, safe: NO_INSETS },
     { width: 1180, height: 820, safe: NO_INSETS },
     { width: 1920, height: 1080, safe: NO_INSETS },
     { width: 1024, height: 600, safe: NO_INSETS },

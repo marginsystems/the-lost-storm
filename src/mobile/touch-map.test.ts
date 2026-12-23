@@ -101,6 +101,7 @@ void test('the rotate hint shows only in portrait while playing, until dismissed
   assert.equal(rotateHintShows(false, 0, false, true), false);
   assert.equal(rotateHintShows(true, 0, true, true), false);
   assert.equal(rotateHintShows(true, TOUCH.rotateHintMs + 1, false, true), false);
+  assert.equal(rotateHintShows(true, -1, false, true), false);
 });
 
 void test('a short still touch is a tap, a drag or a long press is not', (): void => {

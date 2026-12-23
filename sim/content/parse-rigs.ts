@@ -1,4 +1,4 @@
-import type { RigRest, RigRestMoment } from './rig-types.ts';
+import type { InnerLight, RigRest, RigRestMoment } from './rig-types.ts';
 import type { RigActionClip, RigClips, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigContact, RigDef, RigSocket, RigStanceClips, Triple } from './types.ts';
 import type { Fields } from './read.ts';
 import { colour, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList } from './read.ts';
@@ -43,6 +43,14 @@ function privateClipSet(value: unknown, where: string): RigPrivateClips {
   };
 }
 
+function innerLight(value: unknown, where: string): InnerLight {
+  const source: Fields = fields(value, where);
+  const [from, full, low, high] = [numeric(source, 'from', where), numeric(source, 'full', where), numeric(source, 'low', where), numeric(source, 'high', where)];
+  if (full <= from) throw new ContentError(`${where}.full`, 'expected a number above from');
+  if (high <= low) throw new ContentError(`${where}.high`, 'expected a number above low');
+  return { color: colour(source, 'color', where), paint: triple(source, 'paint', where), strength: positive(source, 'strength', where), core: positive(source, 'core', where), coreGain: positive(source, 'coreGain', where), from, full, low, high };
+}
+
 function privateBody(value: unknown, where: string): RigPrivateBody {
   const source: Fields = fields(value, where);
   return {
@@ -51,6 +59,8 @@ function privateBody(value: unknown, where: string): RigPrivateBody {
     ...(source['yawOffsetDegrees'] === undefined ? {} : { yawOffsetDegrees: numeric(source, 'yawOffsetDegrees', where) }),
     ...(source['height'] === undefined ? {} : { height: positive(source, 'height', where) }),
     ...(source['lift'] === undefined ? {} : { lift: lift(source, where) }),
+    ...(source['kneels'] === undefined ? {} : { kneels: flag(source, 'kneels', where) }),
+    ...(source['innerLight'] === undefined ? {} : { innerLight: innerLight(source['innerLight'], `${where}.innerLight`) }),
     ...(source['gaits'] === undefined ? {} : { gaits: rigGaits(source['gaits'], `${where}.gaits`) }),
     clips: privateClipSet(source['clips'], `${where}.clips`),
   };

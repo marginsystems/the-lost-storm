@@ -1,3 +1,4 @@
+import { lightChest } from './chest-light.ts';
 import { ownerFinish } from './encounter-finish.ts';
 import { Color } from 'three';
 import type { FlaskResource } from '../../sim/content/flasks.ts';
@@ -64,8 +65,6 @@ const LEVEL_BLAST: Partial<BurstOptions> = { speed: { min: 3.2, max: 6.4 }, lift
 const FLASK_GLOW: Readonly<Record<FlaskResource, Color>> = { life: new Color(0xd8402e), mana: new Color(0x4f9be0) };
 const FLASK_SPRAY: Partial<BurstOptions> = { speed: { min: 0.3, max: 1.4 }, lift: { min: 1.5, max: 4 }, life: { min: 0.5, max: 1 }, size: { min: 0.15, max: 0.35 }, gravity: 1, drag: 1.4, jitter: 0.6 };
 const FLASK_BURST = { height: 0.5, count: 22, ring: 1.6, ringTime: 0.5 } as const;
-const CHEST_SPRAY: Partial<BurstOptions> = { speed: { min: 0.4, max: 2.2 }, lift: { min: 3, max: 7 }, life: { min: 0.6, max: 1.2 }, size: { min: 0.15, max: 0.4 }, gravity: 5, drag: 0.8, jitter: 0.3 };
-const CHEST_BURST = { height: 0.8, count: 34, ring: 2.2, ringTime: 0.9, shake: 0.12 } as const;
 
 export interface EffectBurstKit {
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
@@ -203,9 +202,7 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
     }
     case 'chest_opened':
     case 'cache_opened':
-      kit.spray(event.pos.x, CHEST_BURST.height, event.pos.z, GOLD, CHEST_BURST.count, CHEST_SPRAY);
-      kit.ring(event.pos.x, event.pos.z, CHEST_BURST.ring, GOLD, CHEST_BURST.ringTime);
-      kit.trauma(CHEST_BURST.shake);
+      lightChest(kit, event.pos);
       return;
     case 'flask_used':
       kit.spray(event.pos.x, FLASK_BURST.height, event.pos.z, FLASK_GLOW[event.resource], FLASK_BURST.count, FLASK_SPRAY);

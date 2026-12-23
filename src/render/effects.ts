@@ -4,7 +4,6 @@ import type { LevelLight } from './level-light.ts';
 import { createLevelLight, flashLevel } from './level-light.ts';
 import { createHeroWake, type HeroWake } from './hero-wake.ts';
 import type { Color, Mesh, Object3D, Scene } from 'three';
-import type { SkillDef } from '../../sim/content/types.ts';
 import type { SkillVfx, VfxGather } from '../../sim/content/vfx-types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { findActor } from '../../sim/world/combat.ts';
@@ -32,6 +31,7 @@ import type { Shockwave } from './shockwave.ts';
 import { createShockwave } from './shockwave.ts';
 import type { Telegraphs } from './telegraphs.ts';
 import { createTelegraphs } from './telegraphs.ts';
+import { hurtKick } from './volley-kick.ts';
 import type { DashTrails } from './dash-trail.ts';
 import { createDashTrails, dashTrailKeeper } from './dash-trail.ts';
 import type { IsoCamera } from './iso-camera.ts';
@@ -40,7 +40,7 @@ import { createStormEffects } from './storm-effects.ts';
 import type { BurstOptions, ParticleSystem } from './particles.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { AbilityCues } from './ability-cues.ts';
-import { createAbilityCues, novaLook } from './ability-cues.ts';
+import { createAbilityCues } from './ability-cues.ts';
 import type { GatherOrbs } from './gather-orb.ts';
 import { createGatherOrbs, gatherOrbKeepers } from './gather-orb.ts';
 import { lightPoolKeeper } from './light-pool.ts';
@@ -55,7 +55,6 @@ import { clearSkillLights, SKILL_LIGHTS, syncSkillLights } from './skill-lights.
 import { createGhostWaves, type GhostWaves } from './ghost-wave.ts';
 import type { HurtWash } from './hurt-wash.ts';
 import { CALM_WASH, stepWash, washHit } from './hurt-wash.ts';
-import type { NovaLook } from './ability-cues.ts';
 import type { EffectKit, KitBudget, MotionWatch } from './effect-kit.ts';
 import { createEffectKit, heft, KIT, kitBudget, watchMotion } from './effect-kit.ts';
 import type { FlashLights } from './flash-lights.ts';
@@ -66,9 +65,13 @@ import type { ProjectileViews, ShotTint } from './projectile-views.ts';
 import { createProjectileViews, PROJECTILE_VIEWS } from './projectile-views.ts';
 import type { FlameSite, TorchFlames } from './torch-flames.ts';
 import { createTorchFlames } from './torch-flames.ts';
-import { breaker } from './water-look.ts';
+import type { NovaBurst } from './nova-burst.ts';
+import { createNovaBurst } from './nova-burst.ts';
+import { bladeTrailKeeper } from './blade-trail.ts';
 import type { TailwindGlow } from './tailwind-glow.ts';
 import { createTailwindGlow } from './tailwind-glow.ts';
+import type { HitBurst } from './hit-burst.ts';
+import { createHitBurst, hitBurstKeeper } from './hit-burst.ts';
 import type { DeathBursts } from './death-bursts.ts';
 import { createDeathBursts } from './death-bursts.ts';
 import type { FlightFx } from './flight-fx.ts';
@@ -82,6 +85,8 @@ import { createGuardShimmers, GUARD_SHIMMERS } from './guard-shimmer.ts';
 import type { ReviveTethers } from './revive-tether.ts';
 import { createReviveTethers } from './revive-tether.ts';
 import { heroFootfall } from './hero-footfall.ts';
+import type { LootTouch } from './loot-landing.ts';
+import { showTouch } from './loot-landing.ts';
 import { handleEchoBurst, handleGuardedBurst, handleHazardBurst, handleReviveBurst, handleWorldBurst } from './effects-bursts.ts';
 import type { EffectBurstKit } from './effects-bursts.ts';
 export const EFFECTS = {
@@ -91,10 +96,12 @@ export const EFFECTS = {
   ringTime: 0.42,
   waveTime: 0.42,
   boltLight: 14,
+  bladeLight: 9,
+  bladeAhead: 0.5,
+  bladeHeight: 1.1,
   boltLightReach: 1.6,
   flashLights: 3,
   releaseSparks: 5,
-  hurtShake: 0.34,
   phaseRing: 9,
   phaseShake: 0.5,
   defeatRing: 12,
@@ -116,6 +123,7 @@ export interface Effects {
   handle(events: readonly WorldEvent[], world: World): void;
   update(dt: number, world: World): void;
   clickMarker(x: number, z: number, hostile: boolean): void;
+  lootTouched(touches: readonly LootTouch[]): void;
   takeMoment(): boolean;
   setTorches(points: readonly FlameSite[]): void;
   clear(): void;
@@ -126,7 +134,7 @@ export interface Effects {
 
 const launchPoint = (from: { readonly x: number; readonly z: number }, direction: { readonly x: number; readonly z: number }): Vec2 => ({ x: from.x + direction.x * SKILLS.projectileOrigin, z: from.z + direction.z * SKILLS.projectileOrigin });
 
-export function createEffects(scene: Scene, particles: ParticleSystem, camera: IsoCamera, onFlash: (power: number) => void, streakSoft: () => boolean): Effects {
+export function createEffects(scene: Scene, particles: ParticleSystem, camera: IsoCamera, onFlash: (power: number) => void, streakSoft: () => boolean, bladeDrew: (actorId: number) => boolean = (): boolean => false): Effects {
   const transients: Transients = createTransients(scene);
   const feel: CombatFeel = createCombatFeel(camera);
   let wash: HurtWash = CALM_WASH;
@@ -135,7 +143,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const levelLight: LevelLight = createLevelLight(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), levelLight.keeper];
+  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), levelLight.keeper];
   const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
@@ -179,21 +187,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const fightLight: FightLight = createFightLight({ parent: scene, flash: flashLight, spray, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), colorOf, glows: (): number => FIGHT_GLOWS[renderBudget().name] });
   const shockwave: Shockwave = createShockwave({ add, spray, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), kit, dust: DUST });
 
-  const burst = (x: number, z: number, radius: number, skill: SkillDef): void => {
-    const color: Color = colorOf(skill.vfx.color);
-    if (skill.vfx.water !== null) {
-      breaker({ spray, surf }, { x, z }, radius, colorOf(skill.vfx.water.foam), color);
-      return;
-    }
-    const look: NovaLook = novaLook(skill.vfx.style);
-    if (look === 'shockwave') shockwave(x, z, radius, color, skill);
-    else if (look === 'whirl') cues.whirl(x, z, radius, color);
-    else if (look === 'gust') cues.gust(x, z, radius, color, skill.vfx.light);
-    else if (look === 'gale') cues.gale(x, z, radius, color);
-    else if (look === 'blaze') cues.blaze(x, z, radius, color);
-    else if (look === 'mend') mends.pulse(x, z, radius, color);
-    else ring(x, z, radius, color, EFFECTS.ringTime);
-  };
+  const burst: NovaBurst = createNovaBurst({ spray, surf, ring, ringTime: EFFECTS.ringTime, cues, mends, shockwave, colorOf });
 
   const burstKit: EffectBurstKit = {
     ring,
@@ -209,7 +203,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const streakGlow: TailwindGlow = createTailwindGlow({ scene, ring, mark, spray, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), soft: streakSoft });
 
-  const hits: HitSparks = createHitSparks({ kit, spray, flashLight, mark });
+  const hitBurst: HitBurst = createHitBurst(scene);
+  const hits: HitSparks = createHitSparks({ kit, spray, flashLight, mark, burst: hitBurst, density: (): number => kitBudget(renderBudget().name, motion.reduced).sparkScale });
 
   const monsterWindup: MonsterWindup = createMonsterWindup({ fightLight, tethers, telegraphs, spray, colorOf });
 
@@ -247,7 +242,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     switch (delivery.type) {
       case 'arc': {
         const weight: number = heft(event.skill.shake);
-        slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, color, event.team === 'monster');
+        if (event.echo || !bladeDrew(event.actorId)) slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, color, event.team === 'monster');
+        else flashLight(event.origin.x + event.direction.x * delivery.reach * EFFECTS.bladeAhead, EFFECTS.bladeHeight, event.origin.z + event.direction.z * delivery.reach * EFFECTS.bladeAhead, color, EFFECTS.bladeLight * (1 + weight));
         if (weight <= 0) break;
         hits.thump(event.origin, event.direction, delivery.reach, weight, color);
         break;
@@ -286,14 +282,14 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       hits.flash(event, skillColor);
       if (event.targetId === world.player.id) {
         wash = washHit(wash);
-        camera.addTrauma(Math.max(EFFECTS.hurtShake, event.skill.shake));
+        camera.punch(event.direction.x, event.direction.z, hurtKick(event.amount / world.player.maxLife));
       }
       hits.rooted(event);
-      spray(event.pos.x, 1.3, event.pos.z, BLOOD, 14, { dirX: event.direction.x, dirZ: event.direction.z, spread: 1.4, speed: { min: 2, max: 7 } });
+      hits.struck(event, skillColor, 'flesh');
       return;
     }
     hits.flash(event, skillColor);
-    hits.fleshed(event, skillColor);
+    hits.struck(event, skillColor, world.monsters.find((monster: MonsterState): boolean => monster.id === event.targetId)?.def.bodyMaterial ?? 'flesh');
   };
 
   const falls: DeathBursts = createDeathBursts({ spray, ring, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), bone: BONE, blood: BLOOD });
@@ -308,6 +304,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     },
     takeMoment(): boolean {
       return feel.take();
+    },
+    lootTouched(touches: readonly LootTouch[]): void {
+      for (const touch of touches) showTouch(burstKit, touch);
     },
     clickMarker(x: number, z: number, hostile: boolean): void {
       strokes.clickMarker(x, z, hostile);
@@ -477,6 +476,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       wake.clear();
       levelLight.clear();
       falls.clear();
+      hitBurst.clear();
       storm.clear();
       waves.clear();
       fires.clear();
@@ -511,6 +511,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       transients.update(dt);
       kit.update(dt);
       falls.update(dt);
+      hitBurst.update(dt);
       shots.update(dt, world);
       warmup.update(dt);
       flashes.update(dt);

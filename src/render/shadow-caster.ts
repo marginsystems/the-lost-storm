@@ -1,4 +1,4 @@
-import type { BufferGeometry, InterleavedBufferAttribute, Matrix4 } from 'three';
+import type { BufferGeometry, InterleavedBufferAttribute, Matrix4, Object3D } from 'three';
 import { BufferAttribute, BufferGeometry as Geometry, DoubleSide, Matrix4 as Transform, MeshDepthMaterial, ShaderMaterial, SkinnedMesh, Sphere, Vector3 } from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import type { Work } from '../../sim/work.ts';
@@ -317,3 +317,15 @@ export function createCasterCache(idleKept: number = SHADOW_CASTER.idleKept): Ca
   };
 }
 
+export function shownWithin(object: Object3D, top: Object3D): boolean {
+  for (let node: Object3D | null = object; node !== null && node !== top; node = node.parent) if (!node.visible) return false;
+  return true;
+}
+
+const casters: WeakMap<object, CasterCache> = new WeakMap<object, CasterCache>();
+
+export function castersOf(rig: object): CasterCache {
+  const found: CasterCache = casters.get(rig) ?? createCasterCache();
+  casters.set(rig, found);
+  return found;
+}

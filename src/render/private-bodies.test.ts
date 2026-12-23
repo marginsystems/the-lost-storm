@@ -37,6 +37,7 @@ function brute(body: unknown): RigDef {
 
 const FULL: unknown = {
   model: 'brute',
+  kneels: true,
   height: 2.1,
   gaits: [{ clip: 'mixamo_monster_brute_walk', groundSpeed: 1.2 }],
   clips: { idle: 'mixamo_monster_brute_idle', death: ['mixamo_monster_brute_death', 'mixamo_monster_brute_fall'], rise: 'mixamo_monster_wake_rise', actions: { slam: { clip: 'mixamo_monster_brute_slam', impactFraction: 0.42 } } },
@@ -100,6 +101,7 @@ void test('with every private clip present the body takes its size and the slots
   assert.deepEqual(resolved.clips.hit, ['Hit_Head']);
   assert.deepEqual(resolved.clips.death, ['mixamo_monster_brute_death', 'mixamo_monster_brute_fall']);
   assert.equal(resolved.clips.rise, 'mixamo_monster_wake_rise');
+  assert.equal(resolved.kneels, true);
   assert.deepEqual(resolved.clips.actions['slam'], { clip: 'mixamo_monster_brute_slam', impactFraction: 0.42, private: null });
   assert.deepEqual(resolved.clips.actions['throw'], def.clips.actions['throw']);
   assert.deepEqual(resolved.gaits.map((gait): string => gait.clip), ['mixamo_monster_brute_walk']);
@@ -113,6 +115,7 @@ void test('a slot whose private clip is missing plays the public clip, and gaits
   assert.equal(resolved.clips.idle, 'Zombie_Idle_Loop');
   assert.deepEqual(resolved.clips.death, ['mixamo_monster_brute_fall']);
   assert.equal(resolved.clips.rise, null);
+  assert.equal(resolved.kneels, false);
   assert.deepEqual(resolved.clips.actions['slam'], def.clips.actions['slam']);
   assert.deepEqual(resolved.gaits, def.gaits);
 });

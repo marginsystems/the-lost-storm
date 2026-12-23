@@ -37,13 +37,22 @@ void test('a swing aimed behind the hero waits while he turns at his turn rate, 
   assert.equal(started(events), false);
   assert.notEqual(world.player.pivot, null);
   const turnedFirst: number = Math.abs(angleBetween(0, world.player.facing));
-  assert.ok(turnedFirst > 0 && turnedFirst <= world.content.player.turnRate * SHAPE_DT + 1e-9, `turned ${turnedFirst} in the first tick`);
+  assert.ok(turnedFirst > 0 && turnedFirst <= world.content.player.strikeTurnRate * SHAPE_DT + 1e-9, `turned ${turnedFirst} in the first tick`);
   const ticks: number = ticksToStart(world) + 1;
-  const expected: number = (Math.PI - TURNING.castCone) / world.content.player.turnRate;
+  const expected: number = (Math.PI - TURNING.castCone) / world.content.player.strikeTurnRate;
   assert.ok(Math.abs(ticks * SHAPE_DT - expected) <= SHAPE_DT * 2, `started after ${ticks * SHAPE_DT} s, expected about ${expected} s`);
   assert.equal(world.player.pivot, null);
   const want: number = facingOf({ x: aim.x - world.player.pos.x, z: aim.z - world.player.pos.z });
   assert.ok(Math.abs(angleBetween(world.player.facing, want)) < 1e-6);
+});
+
+void test('a swing at a foe straight behind the hero starts within a seventh of a second, and beside him within four frames', (): void => {
+  const waits = [offset(0, -3), offset(3, 0)].map((aim: Vec2): number => {
+    const world: World = castBehind(['cleave']);
+    return started(stepWorld(world, [{ type: 'skill', slot: 0, aim, targetId: null }], SHAPE_DT)) ? 0 : ticksToStart(world);
+  });
+  assert.ok((waits[0] ?? Infinity) * SHAPE_DT <= 1 / 7, `behind: ${waits[0]} frames`);
+  assert.ok((waits[1] ?? Infinity) <= 4, `beside: ${waits[1]} frames`);
 });
 
 void test('a swing at what the hero already faces starts on the same frame', (): void => {

@@ -16,7 +16,7 @@ import { readHeroName } from './lobby/hero-name.ts';
 import type { QualityName } from './mobile/quality.ts';
 import type { Opening } from './opening/opening.ts';
 import { createOpening } from './opening/opening.ts';
-import type { PerfReports } from './perf/perf-start.ts';
+import type { DrawnScene, PerfReports } from './perf/perf-start.ts';
 import { startPerfReports } from './perf/perf-start.ts';
 import type { PlayHud } from './play-hud.ts';
 import { startJournalCount } from './play-hud.ts';
@@ -107,6 +107,7 @@ function perfFor(parts: PlayExtrasParts): PerfReports {
     world: parts.world,
     touch: mobile.touch,
     tier: (): QualityName => mobile.quality.tier.name,
+    drawn: (): DrawnScene => parts.stage.drawnScene(),
     graphics: (): GraphicsSettings => parts.services.gameSettings.get().graphics,
     inPlay: parts.measured,
     during: (since: number): string => parts.tracker.during(since),

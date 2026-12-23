@@ -21,7 +21,7 @@ export type HintTrigger =
   | { readonly type: 'monster_near'; readonly range: number }
   | { readonly type: 'item_near'; readonly range: number }
   | { readonly type: 'skill_point' }
-  | { readonly type: 'skill_learned'; readonly skill: string }
+  | { readonly type: 'skill_learned'; readonly skill: string; readonly threat: number | null }
   | { readonly type: 'slot_filled'; readonly slot: number }
   | { readonly type: 'gear_in_bag' }
   | { readonly type: 'low_life'; readonly fraction: number; readonly flask: FlaskResource | null }
@@ -84,7 +84,7 @@ function readTrigger(value: unknown, where: string): HintTrigger {
       trigger = { type, range: numeric(source, 'range', where) };
       break;
     case 'skill_learned':
-      trigger = { type, skill: text(source, 'skill', where) };
+      trigger = { type, skill: text(source, 'skill', where), threat: source['threat'] === undefined ? null : numeric(source, 'threat', where) };
       break;
     case 'slot_filled':
       trigger = { type, slot: numeric(source, 'slot', where) };

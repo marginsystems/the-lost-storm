@@ -23,6 +23,7 @@ import { type TagBound, blockersIn, glideApart, glideAt, glidePlace, place } fro
 import type { WorldTag } from './world-tag.ts';
 import type { Callout } from '../shade/company-voice.ts';
 import { createCompany, type Company } from '../shade/company.ts';
+import { heft } from './effect-kit.ts';
 import { createFloatingNumbers, type FloatingNumbers } from './floating-numbers.ts';
 import { createExitLabels, EXIT_LABELS, type ExitLabels } from './exit-labels.ts';
 import { createLootLabels, type LootLabels } from './loot-labels.ts';
@@ -30,7 +31,6 @@ import type { NumberKind } from './number-crowd.ts';
 
 export const OVERLAYS = {
   pinGlyph: EXIT_LABELS.pinGlyph,
-  chestHeight: 1.6,
   goldHeight: 1.2,
   numberHeight: 0.75,
   npcLeave: 0.52,
@@ -215,7 +215,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
             if (event.amount === 0 && event.targetTeam === 'monster') break;
             const y: number = floorUp(event.pos.x, hooks.heightOf(event.targetId) * OVERLAYS.numberHeight, event.pos.z);
             const kind: NumberKind = event.burn ? (event.skill.burn?.kind === 'venom' ? 'venom' : 'burn') : event.targetId === world.player.id ? 'hurt' : event.crit ? 'crit' : 'plain';
-            floating.show({ amount: event.amount, kind, key: event.targetId, x: event.pos.x, y, z: event.pos.z });
+            floating.show({ amount: event.amount, kind, key: event.targetId, x: event.pos.x, y, z: event.pos.z, blow: { x: event.direction.x, z: event.direction.z, weight: heft(event.skill.shake) } });
             break;
           }
           case 'heal': {
@@ -225,10 +225,6 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
           }
           case 'drop':
             lootLabels.add(world, event.ground);
-            break;
-          case 'chest_opened':
-          case 'cache_opened':
-            if (event.gold > 0) floating.show({ amount: event.gold, kind: 'gold', key: null, x: event.pos.x, y: OVERLAYS.chestHeight, z: event.pos.z });
             break;
           case 'pickup': {
             lootLabels.take(event.ground.id);
@@ -284,6 +280,8 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
           case 'item_identified':
           case 'moment_gone':
           case 'moment_chest':
+          case 'chest_opened':
+          case 'cache_opened':
           case 'run_set':
           case 'descent_warden':
           case 'run_ended':

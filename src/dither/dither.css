@@ -22,8 +22,7 @@
   position: fixed;
 }
 
-#vignette.dithered-hurt::after,
-#fade.dithered::before {
+#vignette.dithered-hurt::after {
   display: none;
 }
 
@@ -65,16 +64,4 @@ body:not([data-zone-kind='void']) .vignette-lit {
 
 #vignette:not([data-hurt]) .vignette-hurt {
   visibility: hidden;
-}
-
-#fade > .veil-mist {
-  inset: -20%;
-  width: 140%;
-  height: 140%;
-  will-change: transform;
-  animation: veil-drift var(--drift-ms) var(--drift-ease) infinite alternate;
-}
-
-#fade:not(.on) > .veil-mist {
-  animation-play-state: paused;
 }

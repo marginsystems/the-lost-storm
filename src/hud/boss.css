@@ -3,6 +3,7 @@
   top: 18px;
   left: 50%;
   width: min(560px, 62vw);
+  isolation: isolate;
   text-align: center;
   opacity: 0;
   visibility: hidden;
@@ -73,13 +74,12 @@
 }
 
 .boss-fill {
-  background: #a8322b;
   transition: transform var(--spring-snappy-ms) var(--spring-snappy);
 }
 
 .boss-chip {
   background: rgba(240, 214, 184, 0.62);
-  transition: transform var(--spring-smooth-ms) var(--spring-smooth);
+  transition: transform var(--spring-smooth-ms) var(--spring-smooth) calc(var(--spring-exit-ms) * 1.5);
 }
 
 .boss-marks {
@@ -101,6 +101,7 @@
   left: 50%;
   bottom: calc(var(--hud-cluster-h, 110px) + 14px);
   width: min(640px, 86vw);
+  isolation: isolate;
   text-align: center;
   pointer-events: none;
   opacity: 0;
@@ -134,24 +135,20 @@
 
 .bark-text {
   margin-top: 2px;
-  font-size: 19px;
-  line-height: 1.4;
+  font-size: 20px;
+  line-height: 1.35;
+  text-wrap: balance;
   color: var(--text);
   text-shadow: var(--legible-shadow);
-}
-
-.bark-text.line {
-  animation: dialogue-line var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .bark-text.leaving {
   opacity: 0;
   transform: translateY(-5px);
-  transition: opacity var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-snappy-ms) var(--spring-snappy);
 }
 
 .hud-dialogue.open ~ .hud-bark {
-  bottom: calc(var(--hud-cluster-h, 110px) + 142px);
+  bottom: calc(var(--hud-cluster-h, 110px) + 176px);
 }
 
 body.touch .hud-boss {

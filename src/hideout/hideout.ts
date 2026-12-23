@@ -77,7 +77,7 @@ import { createEmoteBar, EMOTE_BAR } from './emote-bar.ts';
 import { startFinderView } from '../party/finder-view.ts';
 import { startInviteJoin } from '../party/invite-join.ts';
 import { createSessionStore } from '../party/invite-link.ts';
-import { hudHidden } from '../../sim/world/hud.ts';
+import { hudHidden, metOthers } from '../../sim/world/hud.ts';
 import { readHeroName } from '../lobby/hero-name.ts';
 import type { PrivacyControls } from '../social/privacy-page.ts';
 import type { SocialFlow } from '../social/social-flow.ts';
@@ -495,7 +495,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
         fxCapture.travelSkill = null;
       }
       if (playing) party.where(world.zone.id, world.player.level);
-      chat.frame(playing, world.zone.id === LIVE_ZONE);
+      chat.frame(playing && metOthers(world), world.zone.id === LIVE_ZONE);
       social.setPlaying(playing && !hudHidden(world));
       people.frame(playing, social.isOpen());
       toasts.frame(Date.now());

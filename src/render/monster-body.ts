@@ -4,10 +4,12 @@ import { wornWearables } from '../../sim/wear.ts';
 import { momentOfEcho } from '../../sim/world/moments.ts';
 import type { MomentState, MonsterState, World } from '../../sim/world/types.ts';
 import { createActorView, type ActorView } from './actor-view.ts';
+import { bodyBuild, lookOf, PLAIN_BUILD, shapeBody, tintedBy, varies, type BodyBuild, type BodyLook } from './body-build.ts';
 import { crustBody } from './body-crust.ts';
+import { bodyJoints } from './body-joints.ts';
 import { crowned } from './boss-crest.ts';
 import { wornOn } from './character-library.ts';
-import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig } from './character-loader.ts';
+import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig, type RigInstance } from './character-loader.ts';
 import { createGhostUniforms, type GhostUniforms } from './ghost-material.ts';
 import { dressRig } from './hero-gear.ts';
 import { sharesLook } from './rest-looks.ts';
@@ -33,15 +35,20 @@ export interface MonsterBodyOrder {
 
 export type MonsterBodyMaker = (order: MonsterBodyOrder) => ActorView | null;
 
-export function showBody(view: ActorView, echo: EchoLook | null, amount: number): void {
-  view.rig.setFade(amount);
-  view.rig.setOpacity(ECHO.opacity * amount);
-  view.setShadowOpacity(echo === null ? amount : ECHO.opacity * amount);
+function thinned(ghost: GhostUniforms | null, gone: number): number {
+  return ghost !== null && ghost.storm.state.value.x > 0 ? 1 : 1 - gone;
+}
+
+export function showBody(view: ActorView, echo: EchoLook | null, amount: number, gone: number = 0): void {
+  const body: number = amount * thinned(echo?.ghost ?? null, gone);
+  view.rig.setFade(body);
+  view.rig.setOpacity(ECHO.opacity * body);
+  view.setShadowOpacity((echo === null ? 1 : ECHO.opacity) * amount * (1 - gone));
 }
 
 export function fadeEcho(view: ActorView, ghost: GhostUniforms, fade: number): void {
   ghost.dissolve.value = fade;
-  view.rig.setOpacity(ECHO.opacity * (1 - fade));
+  view.rig.setOpacity(ECHO.opacity * thinned(ghost, fade));
   view.setShadowOpacity(ECHO.opacity * (1 - fade));
 }
 
@@ -58,9 +65,19 @@ export function ghostLook(current: World, tint: string): EchoLook {
 }
 
 export function createMonsterBodyMaker(library: CharacterLibrary, content: Content, feather: boolean): MonsterBodyMaker {
+  const made: Map<string, number> = new Map<string, number>();
+  const nextBuild = (def: MonsterDef): BodyBuild => {
+    const count: number = made.get(def.id) ?? 0;
+    made.set(def.id, count + 1);
+    return varies(def) ? bodyBuild(count) : PLAIN_BUILD;
+  };
   return ({ def, facing, echo = null, partial = false, rig = library.rigs.get(def.rig) }: MonsterBodyOrder): ActorView | null => {
     if (rig === undefined || (!partial && !hasWear(library, rig.def.frame, wornOn(rig, wornWearables(content, def.rig, def.wear, null)), def.gear))) return null;
-    const view: ActorView = createActorView(instantiateRig(rig, library, { enemy: def, tint: echo === null ? def.tint : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather }, 'together', sharesLook(def, echo !== null)), def.scale, facing);
+    const build: BodyBuild = nextBuild(def);
+    const look: BodyLook = lookOf(build);
+    const instance: RigInstance = instantiateRig(rig, library, { enemy: def, wear: look, tint: echo === null ? tintedBy(def.tint, look) : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather, inner: rig.def.innerLight }, 'together', sharesLook(def, echo !== null));
+    shapeBody(bodyJoints(instance.root, rig.def.bodyParts), build);
+    const view: ActorView = createActorView(instance, def.scale * build.size, facing, undefined, undefined, undefined, build.stand);
     if (echo === null && def.crust !== null) crustBody(view.rig.root, def.crust, def.color);
     view.rig.setGear(partial ? def.gear.filter((id: string): boolean => library.attachments.has(id)) : def.gear);
     dressRig(content, view.rig, wornOn(rig, def.wear), null, partial ? library : undefined);

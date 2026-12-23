@@ -18,11 +18,15 @@ void test('the small life in data reads, every group names a kind, and every pla
 
 void test('the caves hold bat roosts in zone coordinates, and a bat reads its flight and roosting numbers', (): void => {
   const rules: LifeRules = readLife(life);
-  const roosts: readonly LifeGroup[] = placesFor(rules, 'under_hall', 'zone');
+  const roosts: readonly LifeGroup[] = placesFor(rules, 'under_hall', 'zone').filter((group: LifeGroup): boolean => rules.kinds.get(group.kind)?.form === 'bat');
   assert.ok(roosts.length >= 6);
-  for (const roost of roosts) assert.equal(rules.kinds.get(roost.kind)?.form, 'bat');
   const bat: LifeKind | undefined = rules.kinds.get('bat');
   assert.ok(bat !== undefined && bat.form === 'bat' && bat.most <= 4 && bat.wake > 0 && bat.cross > 0);
+});
+
+void test('something lives in every area a new player walks through', (): void => {
+  const rules: LifeRules = readLife(life);
+  for (const zone of ['hall_of_time', 'hideout', 'keepers_gate', 'under_hall']) assert.ok(placesFor(rules, zone, 'zone').length > 0, zone);
 });
 
 void test('a group of an unknown kind, a broken count or an unknown form is refused', (): void => {

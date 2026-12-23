@@ -4,6 +4,8 @@ import type { World } from '../sim/world/types.ts';
 import type { GameServices } from './game-services.ts';
 import type { Actors } from './render/actors.ts';
 import { createActors } from './render/actors.ts';
+import type { BladeSwings } from './render/blade-swings.ts';
+import { createBladeSwings } from './render/blade-swings.ts';
 import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
 import { createEffects } from './render/effects.ts';
 import { gearCompiler } from './render/gear-ready.ts';
@@ -51,7 +53,7 @@ export interface PlayScene {
   readonly actors: Actors;
 }
 
-function effectsFor(parts: PlaySceneParts, particles: ParticleSystem, weather: Sky): MomentEffects {
+function effectsFor(parts: PlaySceneParts, particles: ParticleSystem, weather: Sky, blades: BladeSwings): MomentEffects {
   const { boot, services, stage, camera, zones } = parts;
   const drawn = createEffects(
     stage.scene,
@@ -59,6 +61,7 @@ function effectsFor(parts: PlaySceneParts, particles: ParticleSystem, weather: S
     camera,
     (power: number): void => weather.pulse(power),
     (): boolean => !services.gameSettings.get().graphics.streakEffects,
+    (actorId: number): boolean => blades.drew(actorId),
   );
   const moments = {
     scene: stage.scene,
@@ -88,9 +91,10 @@ export function createPlayScene(parts: PlaySceneParts): PlayScene {
   };
   applyWeather(world.zone);
   const renderScale: RenderScale = createRenderScale(stage.renderer.getPixelRatio(), quality.tier.frameRate);
-  const effects: MomentEffects = effectsFor(parts, particles, weather);
+  const blades: BladeSwings = createBladeSwings(stage.scene);
+  const effects: MomentEffects = effectsFor(parts, particles, weather, blades);
   const ward: Ward = createWard(stage.scene);
   const pacer: FramePacer = browserPacer();
-  const actors: Actors = createActors(stage.scene, parts.library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles, pacer, gearCompiler(stage, stage.camera, stage.scene, pacer), (roots: readonly Object3D[]): Promise<void> => warmUp(stage, stage.scene, stage.camera, roots, null, pacer));
+  const actors: Actors = createActors(stage.scene, parts.library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles, pacer, gearCompiler(stage, stage.camera, stage.scene, pacer), (roots: readonly Object3D[]): Promise<void> => warmUp(stage, stage.scene, stage.camera, roots, null, pacer), blades);
   return { particles, weather, rain, applyWeather, renderScale, effects, ward, actors };
 }

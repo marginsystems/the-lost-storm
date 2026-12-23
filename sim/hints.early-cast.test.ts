@@ -19,7 +19,9 @@ void test('firing the starting crossbow during the roll lesson completes the lat
   world.player.learned.push('dodge_roll');
   world.player.bar[5] = 'dodge_roll';
   refreshPlayer(world);
-  const defs: HintsDef = loadHints(content);
+  const loaded: HintsDef = loadHints(content);
+  const roll: HintDef = { ...must(loaded.hints.find((hint: HintDef): boolean => hint.id === 'roll'), 'roll lesson'), trigger: { type: 'skill_learned', skill: 'dodge_roll', threat: null }, lapses: false };
+  const defs: HintsDef = { hints: loaded.hints.map((hint: HintDef): HintDef => (hint.id === 'roll' ? roll : hint)) };
   const state: HintState = createHintState(defs.hints.filter((hint: HintDef): boolean => hint.id !== 'attack' && hint.id !== 'roll').map((hint: HintDef): string => hint.id));
   const idle: HintInput = { enabled: true, open: new Set(), events: [] };
   const monster: MonsterState = must(world.monsters[0], 'Hall monster');

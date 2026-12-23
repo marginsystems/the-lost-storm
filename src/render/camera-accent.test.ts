@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CAMERA_ACCENT, sampleAccent, stepAccent, STILL_ACCENT_POSE, stillAccent, triggerHitAccent, triggerLevelAccent } from './camera-accent.ts';
 
-void test('heavy hit accent stays within 1.2% pullback and 0.10 world units and never stacks on repeated hits', (): void => {
+void test('the hardest hit moves the camera at most 1.2% back and 0.22 units along, and repeated hits never stack', (): void => {
   let state = triggerHitAccent(stillAccent(), 1, 3, 4);
   state = stepAccent(state, CAMERA_ACCENT.hitRise);
   const peak = sampleAccent(state);
@@ -47,4 +47,21 @@ void test('a stronger hit arriving mid-fall blends smoothly toward the new direc
   assert.ok(Math.abs(peak.shiftX) < 1e-9);
   assert.ok(Math.abs(peak.shiftZ - CAMERA_ACCENT.hitShift) < 1e-9);
   assert.ok(Math.abs(peak.zoomScale - (1 + CAMERA_ACCENT.hitPullback)) < 1e-9);
+});
+
+void test('a kick is at its peak within three frames and mostly gone in a fifth of a second', (): void => {
+  const struck = triggerHitAccent(stillAccent(), 1, 1, 0);
+  assert.ok(sampleAccent(stepAccent(struck, 3 / 60)).shiftX > CAMERA_ACCENT.hitShift * 0.99);
+  assert.ok(sampleAccent(stepAccent(struck, 0.2)).shiftX < CAMERA_ACCENT.hitShift * 0.4);
+});
+
+void test('every swing of a chain kicks again, and hits inside one swing do not', (): void => {
+  const struck = triggerHitAccent(stillAccent(), 0.3, 1, 0);
+  const sameSwing = stepAccent(struck, 0.02);
+  assert.equal(triggerHitAccent(sameSwing, 0.3, 1, 0), sameSwing);
+  const nextSwing = stepAccent(struck, 0.35);
+  const again = triggerHitAccent(nextSwing, 0.3, 1, 0);
+  assert.notEqual(again, nextSwing);
+  assert.ok(Math.abs(sampleAccent(again).shiftX - sampleAccent(nextSwing).shiftX) < 1e-9);
+  assert.ok(sampleAccent(stepAccent(again, CAMERA_ACCENT.hitRise)).shiftX > sampleAccent(nextSwing).shiftX * 3);
 });

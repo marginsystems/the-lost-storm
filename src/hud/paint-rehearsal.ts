@@ -42,10 +42,12 @@ export interface FrameTicks {
   now(): number;
 }
 
+export type RehearsalTally = (done: number, total: number) => void;
+
 export interface PaintRehearsal {
   step(): void;
   clear(): void;
-  run(ticks: FrameTicks): Promise<void>;
+  run(ticks: FrameTicks, tally?: RehearsalTally): Promise<void>;
 }
 
 export interface PaintStage {
@@ -88,11 +90,12 @@ export function createPaintRehearsal(stage: PaintStage): PaintRehearsal {
     if (shown > REHEARSAL_FRAMES) strike();
     else stirAt(shown - PAINT_REHEARSAL.gather - PAINT_REHEARSAL.settle);
   };
-  const play = async (ticks: FrameTicks, patience: Patience): Promise<void> => {
+  const play = async (ticks: FrameTicks, patience: Patience, tally: RehearsalTally | undefined): Promise<void> => {
     step();
     if (done) return;
     await smoothFrame(ticks, patience);
-    await play(ticks, patience);
+    tally?.(shown, REHEARSAL_FRAMES);
+    await play(ticks, patience, tally);
   };
   return {
     step(): void {
@@ -101,11 +104,11 @@ export function createPaintRehearsal(stage: PaintStage): PaintRehearsal {
     clear(): void {
       if (!running) strike();
     },
-    async run(ticks: FrameTicks): Promise<void> {
+    async run(ticks: FrameTicks, tally?: RehearsalTally): Promise<void> {
       if (done || running) return;
       running = true;
       try {
-        await play(ticks, { left: PAINT_REHEARSAL.calm.mostMs });
+        await play(ticks, { left: PAINT_REHEARSAL.calm.mostMs }, tally);
       } finally {
         strike();
         running = false;
@@ -162,7 +165,7 @@ function layNotes(stage: HTMLElement): void {
 }
 
 function layLoot(stage: HTMLElement): void {
-  for (const look of ['', ' wanted', ' aimed', ' find aimed', ' picking', ' away']) {
+  for (const look of [' plain', ' fine', ' great', ' mighty', ' great wanted', ' mighty aimed', ' find aimed', ' great picking', ' plain away']) {
     const tag: HTMLDivElement = el('div', `loot-label${look}`, stage);
     el('span', '', tag).textContent = PAINT_REHEARSAL.word;
     el('i', 'loot-arrow', tag);

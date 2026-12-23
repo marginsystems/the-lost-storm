@@ -7,7 +7,11 @@ import { latticeNoise, noiseLattice, rampAt, terrainCell, terrainMap, terrainNoi
 import type { Work } from '../../sim/work.ts';
 import { drained } from '../../sim/work.ts';
 import type { Batch } from './ground.ts';
+import type { SunkEnds } from './ground-sink.ts';
+import { coverOf, dropOf, sinkEndsWork } from './ground-sink.ts';
 import { fringeShare, spreadsOnto } from './ground-spill.ts';
+import { nearestSampleWork } from './sample-reach.ts';
+import { liftAt } from './terrain-lift.ts';
 import type { CornerAlphas, FloorStack } from './floor-stack.ts';
 import { floorQuad } from './floor-stack.ts';
 
@@ -33,7 +37,7 @@ export const GROUND_TERRAIN = {
   faceTop: 0.78,
   faceFoot: 0.32,
   outsideShade: 0.72,
-  backdropReach: 18,
+  backdropReach: 28,
   fringeReach: 1.9,
   fringeNoise: 0.38,
   fringeNoiseScale: 0.45,
@@ -46,7 +50,7 @@ export const GROUND_TERRAIN = {
 const TERRAIN_SALT = { bump: 5, broad: 6, fine: 7, fringe: 51, near: 61 } as const;
 const FRINGE_CAP: number = Math.fround(GROUND_TERRAIN.fringeReach);
 
-export interface Field {
+export interface Field extends SunkEnds {
   readonly columns: number;
   readonly rows: number;
   readonly heights: Float32Array;
@@ -129,7 +133,8 @@ function* sampleFieldWork(zone: ZoneDef): Work<Field> {
       surfaces.push(solid ? (zone.floors[tileAtCell(zone, cell.column, cell.row)] ?? '') : '');
     }
   }
-  return { columns, rows, heights, floor, surfaces };
+  const ends: SunkEnds = yield* sinkEndsWork(zone, { columns, rows, step }, heights, floor, shownTiles(zone, terrainReach(zone)));
+  return { columns, rows, heights, floor, surfaces, ...ends };
 }
 
 const FIELDS: ZoneCache<Field> = zoneCache<Field>('ground field');
@@ -144,6 +149,14 @@ function* groundFieldWork(zone: ZoneDef): Work<Field> {
   const made: Field = yield* sampleFieldWork(zone);
   FIELDS.set(zone, made);
   return made;
+}
+
+export function sunkBy(zone: ZoneDef, x: number, z: number): number {
+  if (zone.terrain === null || zone.terrain.rough === null) return 0;
+  const field: Field = groundField(zone);
+  const first: number = Math.floor(z / GROUND_TERRAIN.step) * field.columns + Math.floor(x / GROUND_TERRAIN.step);
+  const sinks: boolean = [first, first + 1, first + field.columns, first + field.columns + 1].some((at: number): boolean => dropOf(field, at) > 0);
+  return sinks ? Math.max(0, liftAt(zone, x, z) - fieldHeight(field, x, z)) : 0;
 }
 
 export function terrainReach(zone: ZoneDef): number {
@@ -232,7 +245,7 @@ function heightOf(field: Field, column: number, row: number): number {
   return field.heights[r * field.columns + c] ?? 0;
 }
 
-function fieldHeight(field: Field, x: number, z: number): number {
+export function fieldHeight(field: Field, x: number, z: number): number {
   const u: number = x / GROUND_TERRAIN.step;
   const v: number = z / GROUND_TERRAIN.step;
   const column: number = Math.floor(u);
@@ -284,7 +297,7 @@ function quad(batch: Batch, corners: readonly [Vertex, Vertex, Vertex, Vertex], 
   batch.indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
 }
 
-export type GroundLayer = 'solid' | 'fringe' | 'overlay';
+export type GroundLayer = 'solid' | 'fringe' | 'overlay' | 'bed';
 
 export interface TerrainBatches {
   batchFor(surface: string, layer: GroundLayer): Batch;
@@ -298,38 +311,7 @@ function cornerAlphas(values: readonly number[]): CornerAlphas {
 export type SpillOf = (surface: string) => number;
 
 export function surfaceReach(field: Field, surface: string, cap: number): Float32Array {
-  const step: number = GROUND_TERRAIN.step;
-  const diagonal: number = step * Math.SQRT2;
-  const { columns, rows } = field;
-  const reach: Float32Array = new Float32Array(columns * rows).fill(cap);
-  for (let at: number = 0; at < reach.length; at += 1) if (field.surfaces[at] === surface) reach[at] = 0;
-  const relax = (at: number, from: number, cost: number): void => {
-    const through: number = (reach[from] ?? cap) + cost;
-    if (through < (reach[at] ?? cap)) reach[at] = through;
-  };
-  for (let row: number = 0; row < rows; row += 1) {
-    for (let column: number = 0; column < columns; column += 1) {
-      const at: number = row * columns + column;
-      if (column > 0) relax(at, at - 1, step);
-      if (row > 0) {
-        relax(at, at - columns, step);
-        if (column > 0) relax(at, at - columns - 1, diagonal);
-        if (column < columns - 1) relax(at, at - columns + 1, diagonal);
-      }
-    }
-  }
-  for (let row: number = rows - 1; row >= 0; row -= 1) {
-    for (let column: number = columns - 1; column >= 0; column -= 1) {
-      const at: number = row * columns + column;
-      if (column < columns - 1) relax(at, at + 1, step);
-      if (row < rows - 1) {
-        relax(at, at + columns, step);
-        if (column < columns - 1) relax(at, at + columns + 1, diagonal);
-        if (column > 0) relax(at, at + columns - 1, diagonal);
-      }
-    }
-  }
-  return reach;
+  return drained(nearestSampleWork({ columns: field.columns, rows: field.rows, step: GROUND_TERRAIN.step }, cap, (at: number): boolean => field.surfaces[at] === surface)).reach;
 }
 
 export interface SurfaceFringe {
@@ -358,23 +340,34 @@ export function fringeAt(distance: number, x: number, z: number): number {
   return fringeShare(distance, GROUND_TERRAIN.fringeReach, ragged);
 }
 
-type TerrainVertex = (column: number, row: number) => Vertex;
+interface GroundSample {
+  readonly vertex: Vertex;
+  readonly cover: number;
+}
 
-function backdropTile(batch: Batch, vertex: TerrainVertex, x: number, z: number, size: number, detailed: Uint8Array, tile: number, columns: number): void {
-  const ring: Vertex[] = [];
+type SampleAt = (column: number, row: number) => GroundSample;
+
+function coverLayer(covers: readonly number[]): GroundLayer {
+  return covers.every((cover: number): boolean => cover === 1) ? 'solid' : 'bed';
+}
+
+function backdropTile(batchFor: (layer: GroundLayer) => Batch, sample: SampleAt, x: number, z: number, size: number, detailed: Uint8Array, tile: number, columns: number): void {
+  const ring: GroundSample[] = [];
   const edge = (c: number, r: number, dx: number, dz: number, neighbour: number): void => {
     const stride = detailed[neighbour] === 1 ? 1 : size;
-    for (let i = 0; i < size; i += stride) ring.push(vertex(c + dx * i, r + dz * i));
+    for (let i = 0; i < size; i += stride) ring.push(sample(c + dx * i, r + dz * i));
   };
   edge(x, z, 0, 1, tile - 1);
   edge(x, z + size, 1, 0, tile + columns);
   edge(x + size, z + size, 0, -1, tile + 1);
   edge(x + size, z, -1, 0, tile - columns);
+  const centre: GroundSample = sample(x + Math.floor(size / 2), z + Math.floor(size / 2));
+  const batch: Batch = batchFor(coverLayer([centre, ...ring].map((entry: GroundSample): number => entry.cover)));
   const base = batch.positions.length / 3;
-  const add = (v: Vertex): void => pushVertex(batch, v, v.x, v.z, v.shade * GROUND_TERRAIN.outsideShade, 1, 0);
-  add(vertex(x + Math.floor(size / 2), z + Math.floor(size / 2)));
-  for (const [i, v] of ring.entries()) {
-    add(v);
+  const add = (entry: GroundSample): void => pushVertex(batch, entry.vertex, entry.vertex.x, entry.vertex.z, entry.vertex.shade * GROUND_TERRAIN.outsideShade, entry.cover, 0);
+  add(centre);
+  for (const [i, entry] of ring.entries()) {
+    add(entry);
     batch.indices.push(base, base + 1 + i, base + 1 + ((i + 1) % ring.length));
   }
 }
@@ -408,6 +401,7 @@ export function* terrainGroundWork(zone: ZoneDef, batches: TerrainBatches, spill
     vertices[key] = made;
     return made;
   };
+  const sample = (column: number, row: number): GroundSample => ({ vertex: vertex(column, row), cover: coverOf(field, row * field.columns + column) });
   const shares: readonly Float64Array[] = terrain.blends.map((): Float64Array => new Float64Array(field.columns * field.rows).fill(Number.NaN));
   const shareAt = (blend: TerrainBlend, salt: number, at: number, entry: Vertex): number => {
     const known: number = shares[salt]?.[at] ?? Number.NaN;
@@ -424,7 +418,7 @@ export function* terrainGroundWork(zone: ZoneDef, batches: TerrainBatches, spill
       if (shown[tile] !== 1) continue;
       if (detailed[tile] !== 1 && perTile > 1 && Number.isInteger(perTile)) {
         if (column % perTile === 0 && row % perTile === 0) {
-          backdropTile(batches.batchFor(bed, 'solid'), vertex, column, row, perTile, detailed, tile, tileColumns);
+          backdropTile((layer: GroundLayer): Batch => batches.batchFor(bed, layer), sample, column, row, perTile, detailed, tile, tileColumns);
         }
         continue;
       }
@@ -433,28 +427,31 @@ export function* terrainGroundWork(zone: ZoneDef, batches: TerrainBatches, spill
       const low: number = Math.min(...ys);
       const high: number = Math.max(...ys);
       const index: number = row * field.columns + column;
-      const floors: number = [index, index + 1, index + field.columns, index + field.columns + 1].filter((at: number): boolean => field.floor[at] === 1).length;
-      if (high - low > GROUND_TERRAIN.steep) {
+      const at: readonly number[] = [index, index + 1, index + field.columns, index + field.columns + 1];
+      const floors: number = at.filter((spot: number): boolean => field.floor[spot] === 1).length;
+      const covers: number[] = at.map((spot: number): number => (floors > 0 ? 1 : coverOf(field, spot)));
+      const relief: number[] = at.map((spot: number): number => (field.heights[spot] ?? 0) + dropOf(field, spot));
+      const layer: GroundLayer = coverLayer(covers);
+      if (Math.min(high - low, Math.max(...relief) - Math.min(...relief)) > GROUND_TERRAIN.steep) {
         const gx: number = corners[1].y + corners[3].y - corners[0].y - corners[2].y;
         const gz: number = corners[2].y + corners[3].y - corners[0].y - corners[1].y;
         const span: number = Math.max(Math.hypot(gx, gz), Number.EPSILON);
         const uvs: number[] = corners.flatMap((entry: Vertex): number[] => [(-gz * entry.x + gx * entry.z) / span, entry.y]);
         const shades: number[] = corners.map((entry: Vertex): number => (GROUND_TERRAIN.faceFoot + (GROUND_TERRAIN.faceTop - GROUND_TERRAIN.faceFoot) * smooth((entry.y - low) / (high - low))) * entry.shade);
-        quad(batches.batchFor(terrain.cliff, 'solid'), corners, uvs, shades, [1, 1, 1, 1], 0);
+        quad(batches.batchFor(terrain.cliff, layer), corners, uvs, shades, covers, 0);
         continue;
       }
       const uvs: number[] = corners.flatMap((entry: Vertex): number[] => [entry.x, entry.z]);
       const shades: number[] = corners.map((entry: Vertex): number => entry.shade);
       if (floors === 0) {
-        quad(batches.batchFor(bed, 'solid'), corners, uvs, shades.map((shade: number): number => shade * GROUND_TERRAIN.outsideShade), [1, 1, 1, 1], 0);
+        quad(batches.batchFor(bed, layer), corners, uvs, shades.map((shade: number): number => shade * GROUND_TERRAIN.outsideShade), covers, 0);
         continue;
       }
-      const surface: string = [index, index + 1, index + field.columns, index + field.columns + 1].map((at: number): string => field.surfaces[at] ?? '').find((id: string): boolean => id !== '') ?? bed;
-      const at: readonly number[] = [index, index + 1, index + field.columns, index + field.columns + 1];
+      const surface: string = at.map((spot: number): string => field.surfaces[spot] ?? '').find((id: string): boolean => id !== '') ?? bed;
       if (stack !== null) {
         const fringeAlphas: (CornerAlphas | null)[] = fringes.map((fringe: SurfaceFringe): CornerAlphas | null => {
           if (!spreadsOnto({ id: fringe.surface, spill: spill(fringe.surface) }, { id: surface, spill: spill(surface) })) return null;
-          const distances: number[] = at.map((sample: number): number => fringe.reach[sample] ?? FRINGE_CAP);
+          const distances: number[] = at.map((spot: number): number => fringe.reach[spot] ?? FRINGE_CAP);
           if (Math.min(...distances) >= FRINGE_CAP) return null;
           const alphas: number[] = corners.map((entry: Vertex, corner: number): number => fringeAt(distances[corner] ?? FRINGE_CAP, entry.x, entry.z));
           return alphas.every((alpha: number): boolean => alpha <= GROUND_TERRAIN.fringeLeast) ? null : cornerAlphas(alphas);
@@ -468,7 +465,7 @@ export function* terrainGroundWork(zone: ZoneDef, batches: TerrainBatches, spill
       quad(batches.batchFor(surface, 'solid'), corners, uvs, shades, [1, 1, 1, 1], 0);
       for (const fringe of fringes) {
         if (!spreadsOnto({ id: fringe.surface, spill: spill(fringe.surface) }, { id: surface, spill: spill(surface) })) continue;
-        const distances: number[] = at.map((sample: number): number => fringe.reach[sample] ?? FRINGE_CAP);
+        const distances: number[] = at.map((spot: number): number => fringe.reach[spot] ?? FRINGE_CAP);
         if (Math.min(...distances) >= FRINGE_CAP) continue;
         const alphas: number[] = corners.map((entry: Vertex, corner: number): number => fringeAt(distances[corner] ?? FRINGE_CAP, entry.x, entry.z));
         if (alphas.every((alpha: number): boolean => alpha <= GROUND_TERRAIN.fringeLeast)) continue;

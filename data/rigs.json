@@ -965,7 +965,12 @@
         {"bones": ["DEF-breast.L", "DEF-breast.L.001"], "stiffness": 160, "tipStiffness": 160, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 25},
         {"bones": ["DEF-breast.R", "DEF-breast.R.001"], "stiffness": 160, "tipStiffness": 160, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 25},
         {"bones": ["DEF-pelvis.L"], "stiffness": 170, "tipStiffness": 170, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 14},
-        {"bones": ["DEF-pelvis.R"], "stiffness": 170, "tipStiffness": 170, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 14}
+        {"bones": ["DEF-pelvis.R"], "stiffness": 170, "tipStiffness": 170, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 14},
+        {"bones": ["DEF-drape_front.001", "DEF-drape_front.002", "DEF-drape_front.003", "DEF-drape_front.004"], "stiffness": 46, "tipStiffness": 12, "damping": 5, "drag": 1.4, "gravity": 0.7, "wind": 0.5, "radius": 0.016, "maxAngleDegrees": 26, "hangs": true},
+        {"bones": ["DEF-drape_side.L.001", "DEF-drape_side.L.002", "DEF-drape_side.L.003", "DEF-drape_side.L.004"], "stiffness": 46, "tipStiffness": 12, "damping": 5, "drag": 1.4, "gravity": 0.7, "wind": 0.5, "radius": 0.016, "maxAngleDegrees": 26, "hangs": true},
+        {"bones": ["DEF-drape_back.L.001", "DEF-drape_back.L.002", "DEF-drape_back.L.003", "DEF-drape_back.L.004"], "stiffness": 46, "tipStiffness": 12, "damping": 5, "drag": 1.4, "gravity": 0.7, "wind": 0.5, "radius": 0.016, "maxAngleDegrees": 26, "hangs": true},
+        {"bones": ["DEF-drape_back.R.001", "DEF-drape_back.R.002", "DEF-drape_back.R.003", "DEF-drape_back.R.004"], "stiffness": 46, "tipStiffness": 12, "damping": 5, "drag": 1.4, "gravity": 0.7, "wind": 0.5, "radius": 0.016, "maxAngleDegrees": 26, "hangs": true},
+        {"bones": ["DEF-drape_side.R.001", "DEF-drape_side.R.002", "DEF-drape_side.R.003", "DEF-drape_side.R.004"], "stiffness": 46, "tipStiffness": 12, "damping": 5, "drag": 1.4, "gravity": 0.7, "wind": 0.5, "radius": 0.016, "maxAngleDegrees": 26, "hangs": true}
       ],
       "colliders": [
         {"from": "DEF-spine.002", "to": "DEF-spine.004", "radius": 0.1},
@@ -2560,8 +2565,11 @@
           "groundSpeed": 3.27
         }
       ],
+      "kneels": true,
+      "innerLight": { "color": "#0fc4b4", "paint": [-1, 0.5, 0.5], "strength": 0.4, "core": 0.17, "coreGain": 3.5, "from": 0.1, "full": 0.24, "low": 0, "high": 3 },
       "clips": {
         "idle": "mixamo_monster_brute_idle",
+        "rise": "mixamo_monster_wake_rise_kneel",
         "hit": [
           "mixamo_monster_brute_hit"
         ],
@@ -3114,8 +3122,11 @@
           "groundSpeed": 4.56
         }
       ],
+      "kneels": true,
+      "innerLight": { "color": "#ff4a14", "paint": [1, -1.6, -1.2], "strength": 3.4, "core": 1, "coreGain": 1, "from": 0.008, "full": 0.05, "low": 1.28, "high": 1.93 },
       "clips": {
         "idle": "mixamo_monster_stalker_idle",
+        "rise": "mixamo_monster_wake_rise_kneel",
         "hit": [
           "mixamo_monster_stalker_hit"
         ],
@@ -3289,8 +3300,11 @@
           "groundSpeed": 5.38
         }
       ],
+      "kneels": true,
+      "innerLight": { "color": "#4dffb0", "paint": [-1, 0.8, 0.2], "strength": 4, "core": 1, "coreGain": 1, "from": 0.006, "full": 0.02, "low": 1.88, "high": 2.02 },
       "clips": {
         "idle": "mixamo_monster_caster_idle",
+        "rise": "mixamo_monster_wake_rise_kneel",
         "hit": [
           "mixamo_monster_caster_hit_small"
         ],

@@ -3,6 +3,7 @@ import type { IUniform, Texture, WebGLProgramParametersWithUniforms } from 'thre
 import { Color, DataTexture, MeshStandardMaterial, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2 } from 'three';
 import type { SurfaceGlow } from '../../sim/content/types.ts';
 import { FLOOR_STACK } from './floor-stack.ts';
+import { dimHeroGlint, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS } from './hero-glint.ts';
 import { GLOW_CLOCK, GLOW_HELPERS, glowFragment, glowKey } from './surface-glow.ts';
 import { clampedWet, GROUND_EDGE, WET_GROUND, wetGroundFragment } from './wet-ground.ts';
 import type { WetGroundParts } from './wet-ground.ts';
@@ -265,10 +266,11 @@ export function patchFloorShader(shader: Pick<WebGLProgramParametersWithUniforms
   const parts: WetGroundParts = wetGroundFragment(layout.wet);
   shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace('#include <fog_vertex>', `#include <fog_vertex>\n${VERTEX_BODY}`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('void main() {', `${floorHead(layout, parts)}\nvoid main() {`)
+    .replace('void main() {', `${HERO_GLINT_HEAD}\n${floorHead(layout, parts)}\nvoid main() {`)
     .replace('#include <map_fragment>', floorBody(layout))
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = floorRough;')
     .replace('#include <normal_fragment_maps>', `normal = normalize( tbn * floorNormal );\n${parts.normalAfter}`)
+    .replace('#include <lights_fragment_begin>', dimHeroGlint())
     .replace('#include <aomap_fragment>', ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r', 'floorAo'))
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += floorGlow;');
 }
@@ -294,6 +296,7 @@ export function createFloorMaterial(layout: FloorLayout): FloorMaterial {
     uFringeOrder: { value: padded(layout.fringeOrder, FLOOR_STACK.slots) },
     uBlendOrder: { value: padded(layout.blendOrder, FLOOR_STACK.slots) },
     uGlowTime: GLOW_CLOCK,
+    ...HERO_GLINT_UNIFORMS,
     ...(hasLava(layout) ? { uLayerLava: { value: Array.from({ length: most }, (_: unknown, at: number): Vector2 => lavaLayer(layout.layers[at])) }, ...lavaUniforms() } : {}),
   };
   const material: MeshStandardMaterial = new MeshStandardMaterial({ name: 'floor:layered', color: 0xffffff, roughness: 1, metalness: 0, normalMap: FLAT_NORMAL, aoMap: FULL_LIGHT, aoMapIntensity: FLOOR_MATERIAL.occlusion });

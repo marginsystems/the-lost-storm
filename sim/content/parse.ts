@@ -355,6 +355,7 @@ function player(value: unknown, where: string): PlayerDef {
     knockGrace: nonNegative(source, 'knockGrace', where),
     turnRate: positive(source, 'turnRate', where),
     walkTurnRate: positive(source, 'walkTurnRate', where),
+    strikeTurnRate: positive(source, 'strikeTurnRate', where),
     goldMagnetRadius: numeric(source, 'goldMagnetRadius', where),
     respawnDelay: numeric(source, 'respawnDelay', where),
     respawnInvulnerability: numeric(source, 'respawnInvulnerability', where),

@@ -1,5 +1,5 @@
-import type { Scene } from 'three';
-import type { Content } from '../../sim/content/types.ts';
+import type { Object3D, Scene } from 'three';
+import type { Content, NpcDef } from '../../sim/content/types.ts';
 import { wornWearables } from '../../sim/wear.ts';
 import type { NpcState } from '../../sim/world/types.ts';
 import { ACTOR, createActorView, type ActorView } from './actor-view.ts';
@@ -19,6 +19,7 @@ export interface NpcFrame {
 
 export interface NpcBodies {
   prepare(npc: NpcState): ActorView | null;
+  expect(people: readonly NpcDef[]): Object3D[];
   view(id: number): ActorView | null;
   sync(dt: number, npcs: readonly NpcState[], frame: NpcFrame): void;
 }
@@ -26,14 +27,29 @@ export interface NpcBodies {
 export function createNpcBodies(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean): NpcBodies {
   const entries: Map<number, NpcEntry> = new Map<number, NpcEntry>();
 
+  const awaited: Map<string, ActorView> = new Map<string, ActorView>();
+
+  const bodyOf = (def: NpcDef, facing: number): ActorView | null => {
+    const rig: LoadedRig | undefined = library.rigs.get(def.rig);
+    if (rig === undefined || !hasWear(library, rig.def.frame, wornWearables(content, def.rig, def.wear, null), def.gear)) return null;
+    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: def.tint, glow: def.color, ghost: null, feather }, 'together', true), def.scale, facing, ACTOR.friendlyHover);
+    view.rig.setGear(def.gear);
+    dressRig(content, view.rig, def.wear, null);
+    return view;
+  };
+  const arriving = (npc: NpcState): ActorView | null => {
+    const view: ActorView | undefined = awaited.get(npc.def.id);
+    if (view === undefined) return bodyOf(npc.def, npc.facing);
+    awaited.delete(npc.def.id);
+    view.face(npc.facing);
+    return view;
+  };
+
   const npcEntry = (npc: NpcState, fadesIn: boolean): NpcEntry | null => {
     const existing: NpcEntry | undefined = entries.get(npc.id);
     if (existing !== undefined) return existing;
-    const rig: LoadedRig | undefined = library.rigs.get(npc.def.rig);
-    if (rig === undefined || !hasWear(library, rig.def.frame, wornWearables(content, npc.def.rig, npc.def.wear, null), npc.def.gear)) return null;
-    const view: ActorView = createActorView(instantiateRig(rig, library, { tint: npc.def.tint, glow: npc.def.color, ghost: null, feather }, 'together', true), npc.def.scale, npc.facing, ACTOR.friendlyHover);
-    view.rig.setGear(npc.def.gear);
-    dressRig(content, view.rig, npc.def.wear, null);
+    const view: ActorView | null = arriving(npc);
+    if (view === null) return null;
     scene.add(view.rig.root);
     const entry: NpcEntry = createNpcEntry(npc, view, fadesIn);
     entries.set(npc.id, entry);
@@ -42,6 +58,19 @@ export function createNpcBodies(scene: Scene, library: CharacterLibrary, content
 
   return {
     prepare: (npc: NpcState): ActorView | null => npcEntry(npc, false)?.view ?? null,
+    expect(people: readonly NpcDef[]): Object3D[] {
+      for (const [id, view] of awaited) {
+        if (people.some((def: NpcDef): boolean => def.id === id)) continue;
+        view.dispose();
+        awaited.delete(id);
+      }
+      return people.flatMap((def: NpcDef): Object3D[] => {
+        const view: ActorView | null = awaited.get(def.id) ?? bodyOf(def, 0);
+        if (view === null) return [];
+        awaited.set(def.id, view);
+        return [view.rig.root];
+      });
+    },
     view(id: number): ActorView | null {
       return entries.get(id)?.view ?? null;
     },

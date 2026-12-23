@@ -73,6 +73,10 @@ export function hudView(world: World): HudView {
   return { parts: HUD_PARTS.filter((part: HudPart): boolean => earned[part]), slots: filledSlots(player) };
 }
 
+export function metOthers(world: World): boolean {
+  return seasoned(world.player) || world.player.visited.length > 1;
+}
+
 export function hudBegun(world: World): boolean {
   const player: PlayerState = world.player;
   const found = (item: ItemInstance | null): boolean => earnedGear(world, item);

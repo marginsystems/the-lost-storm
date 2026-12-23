@@ -3,6 +3,7 @@ import { mageCharm } from './mage-charm.ts';
 import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
 import { finishCrest, finishEnemy } from './enemy-finish.ts';
 import { finishArmour } from './armour-finish.ts';
+import type { BodyLook } from './body-build.ts';
 import { MONSTER_FINISHES, RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { Bone, BufferGeometry, Group, IUniform, Material, Object3D } from 'three';
@@ -12,6 +13,7 @@ import { boundSkins, disposeSkeletons, shareSkeletons } from './skeletons.ts';
 import { poseOncePerTick } from '../three-kit/pose-once.ts';
 import { quietBones } from '../three-kit/quiet-bones.ts';
 import { seatFor } from '../../sim/content/seat.ts';
+import type { InnerLight } from '../../sim/content/rig-types.ts';
 import type { MonsterDef, RigDef, RigSocket, WearAccent, WearableDef } from '../../sim/content/types.ts';
 import type { HeroAppearance } from '../../sim/appearance.ts';
 import { bodyProportions } from '../../sim/appearance.ts';
@@ -27,7 +29,7 @@ import { anyUnsettled, dropSettled, sameIds, springTo, WEAR_FADE } from './wear-
 import type { Springy } from './wear-spring.ts';
 import { plantHeld } from './held-plant.ts';
 import type { HeldPiece } from './held-piece.ts';
-import { createHeldPiece, heldIn, heldStance, reclaimHeldPiece, showHeldWeapon, stepHeldPiece } from './held-piece.ts';
+import { createHeldPiece, heldIn, heldStance, inHands, reclaimHeldPiece, showHeldWeapon, stepHeldPiece } from './held-piece.ts';
 import { bindShade, seeThrough, shadedCopy, shadeHeld, SHADOW_BODY, SHADOW_LIGHT, SHADOW_UNIFORMS, shadowRim } from './shadow-shade.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
@@ -37,8 +39,8 @@ import type { CharacterLibrary, LoadedAttachment, LoadedRig, LoadedWearable, Rig
 import { wornOn } from './character-library.ts';
 import { RestingGroup } from '../three-kit/resting-group.ts';
 import { markSeeThrough } from './see-through.ts';
-import type { CasterCache, CasterPiece, CasterRange } from './shadow-caster.ts';
-import { castsTogether, createCasterCache, createShadowCaster } from './shadow-caster.ts';
+import type { CasterPiece, CasterRange } from './shadow-caster.ts';
+import { castersOf, castsTogether, createShadowCaster, shownWithin } from './shadow-caster.ts';
 import type { CasterFit } from './caster-fit.ts';
 import { createCasterFit } from './caster-fit.ts';
 import { createAppearanceMaterials, hasCustomIris, type AppearanceMaterials } from './hero-appearance.ts';
@@ -47,7 +49,7 @@ import { createHeroSecondaryMotion, type HeroSecondaryMotion } from './hero-seco
 import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import { createMageAppearance, type MageAppearance } from './mage-appearance.ts';
 import { createMageFace, type MageFace } from './mage-face.ts';
-import { createBoneDynamics, type BoneDynamics } from './bone-dynamics.ts';
+import { createBoneDynamics, hangingDynamics, type BoneDynamics } from './bone-dynamics.ts';
 import { createMageCloth, type MageCloth } from './mage-cloth.ts';
 
 export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
@@ -57,12 +59,14 @@ const PORTRAIT = { millisecondsPerSecond: 1000 } as const;
 
 export interface RigLook {
   readonly enemy?: MonsterDef;
+  readonly wear?: BodyLook;
   readonly tint: string;
   readonly glow: string;
   readonly ghost: GhostUniforms | null;
   readonly feather: boolean;
   readonly appearance?: HeroAppearance;
   readonly secondaryMotion?: boolean;
+  readonly inner?: InnerLight | undefined;
 }
 
 export interface RigInstance {
@@ -75,6 +79,7 @@ export interface RigInstance {
   setPlanted(attachmentIds: readonly string[]): void;
   showWeapon?(visible: boolean): void;
   armed(): boolean;
+  inHands?(this: void): readonly Object3D[];
   holding(this: void, socket: string): boolean;
   stance(): StanceClipSet | null;
   setWear(wearableIds: readonly string[], hiddenParts: readonly string[]): void;
@@ -89,6 +94,7 @@ export interface RigInstance {
   setFade(amount: number): void;
   setShade(color: Color, amount: number, see: boolean, wet: number): void;
   setRankRim(color: Color, amount: number): void;
+  setInnerLight(level: number): void;
   dispose(): void;
 }
 
@@ -237,14 +243,14 @@ function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: numb
     const make = (light: RigGlow): MeshStandardMaterial => {
       const result: MeshStandardMaterial = flashOne(entry, look, light, wakeLamps, skinTint, accent, appearance);
       if (surface !== undefined) finishArmour(result, surface.geometry, surface.wearable);
-      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy);
+      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear, surface === undefined ? look.inner : undefined, light.inner);
       return result;
     };
     const material: MeshStandardMaterial = make(glow);
     appearance?.add(material, wearable?.region);
     if (rests !== null && look.ghost === null) {
       const piece: string = surface === undefined ? '' : `${surface.wearable.frame}|${surface.wearable.def.id}|${surface.index}`;
-      const key: string = `flash|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${look.enemy?.id ?? ''}|${piece}`;
+      const key: string = `flash|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${look.enemy?.id ?? ''}|${look.wear?.grain ?? 1}|${piece}`;
       rests.set(material, restLook(entry, key, (): MeshStandardMaterial => make(REST_GLOW)));
     }
     cloned.push(material);
@@ -285,19 +291,6 @@ export function findNode(model: Object3D, name: string): Object3D | undefined {
 }
 
 export type RigShadows = 'pieces' | 'together' | 'undrawn';
-
-function shownWithin(object: Object3D, top: Object3D): boolean {
-  for (let node: Object3D | null = object; node !== null && node !== top; node = node.parent) if (!node.visible) return false;
-  return true;
-}
-
-const casters: WeakMap<LoadedRig, CasterCache> = new WeakMap<LoadedRig, CasterCache>();
-
-function castersOf(rig: LoadedRig): CasterCache {
-  const found: CasterCache = casters.get(rig) ?? createCasterCache();
-  casters.set(rig, found);
-  return found;
-}
 
 export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: RigLook, shadows: RigShadows = 'pieces', share: boolean = false): RigInstance {
   const def: RigDef = rig.def;
@@ -387,12 +380,12 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const secondary: HeroSecondaryMotion | null = look.secondaryMotion === true && look.ghost === null ? createHeroSecondaryMotion(def.frame, mage === null ? head : anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === 'DEF-spine')) : null;
   const cloth: MageCloth | null = mage !== null && look.secondaryMotion === true ? createMageCloth(model, shadows === 'together') : null;
   let hairCovered: boolean = false;
-  const dynamics: BoneDynamics | null = look.ghost === null ? createBoneDynamics(model, def.dynamics, () => cloth?.shadow ?? null, (): boolean => hairCovered) : null;
+  const dynamics: BoneDynamics | null = createBoneDynamics(model, look.ghost === null ? def.dynamics : hangingDynamics(def.dynamics), () => cloth?.shadow ?? null, (): boolean => hairCovered);
   const refreshDynamics = (): void => {
     cloth?.reset();
     dynamics?.refresh();
   };
-  const stepMotion: RigInstance['stepSecondaryMotion'] = dynamics === null && eyelids === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void => {
+  const stepMotion: RigInstance['stepSecondaryMotion'] = look.ghost !== null && dynamics !== null ? (dt: number, _gait: number, _turn: number | null, reduced?: boolean): void => dynamics.step(dt, reduced === true) : dynamics === null && eyelids === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void => {
     face?.step(dt, reduced === true, sourcePose === true);
     if (eyelids !== null) {
       blinkTime = reduced === true ? 0 : blinkTime + dt * PORTRAIT.millisecondsPerSecond;
@@ -584,6 +577,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     showWeapon(visible: boolean): void {
       showHeldWeapon(held.values(), visible);
     },
+    inHands: (): readonly Object3D[] => inHands(library.attachments, held),
     armed(): boolean {
       return held.size > 0;
     },
@@ -678,6 +672,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     },
     setRankRim(color: Color, amount: number): void {
       glow.rankRim.value.copy(color).multiplyScalar(amount);
+    },
+    setInnerLight(level: number): void {
+      glow.inner.value = level;
     },
     dispose(): void {
       removePendant();

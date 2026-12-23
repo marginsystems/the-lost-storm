@@ -21,6 +21,7 @@ function chain(value: unknown, where: string): RigChain {
     radius: nonNegative(source, 'radius', where),
     maxAngleDegrees,
     ...(source['stillWhenCovered'] === undefined ? {} : { stillWhenCovered: flag(source, 'stillWhenCovered', where) }),
+    ...(source['hangs'] === undefined ? {} : { hangs: flag(source, 'hangs', where) }),
   };
 }
 

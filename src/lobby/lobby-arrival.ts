@@ -5,6 +5,7 @@ export const LOBBY_ARRIVAL = {
   spring: { freq: 0.5, damping: 1 },
   across: 0.5,
   zoom: 0.66,
+  carry: { freq: 0.62, damping: 1, across: 0.5, down: 0.02, zoom: 1.45 },
 } as const;
 
 export interface ArrivalFraming {
@@ -17,6 +18,9 @@ export interface LobbyArrival {
   wait(): void;
   approach(): void;
   withdraw(): void;
+  carry(): void;
+  settle(): void;
+  readonly carried: number;
   step(dt: number, still: boolean): number;
 }
 
@@ -28,7 +32,18 @@ export function arrivingFraming(framing: ArrivalFraming, share: number): Arrival
   };
 }
 
+export function carriedFraming(framing: ArrivalFraming, share: number): ArrivalFraming {
+  const { across, down, zoom } = LOBBY_ARRIVAL.carry;
+  return {
+    across: framing.across + (across - framing.across) * share,
+    down: framing.down + (down - framing.down) * share,
+    zoom: framing.zoom * (1 + (zoom - 1) * share),
+  };
+}
+
 export function createLobbyArrival(): LobbyArrival {
+  const leaving: Spring = { x: 0, v: 0 };
+  let onward: boolean = false;
   const spring: Spring = { x: 1, v: 0 };
   let target: number = 1;
   return {
@@ -43,7 +58,19 @@ export function createLobbyArrival(): LobbyArrival {
     withdraw(): void {
       target = 0;
     },
+    carry(): void {
+      onward = true;
+    },
+    settle(): void {
+      onward = false;
+      leaving.x = 0;
+      leaving.v = 0;
+    },
+    get carried(): number {
+      return leaving.x;
+    },
     step(dt: number, still: boolean): number {
+      if (onward && !still) stepSpring(leaving, 1, LOBBY_ARRIVAL.carry.freq, LOBBY_ARRIVAL.carry.damping, dt);
       if (still) {
         spring.x = 1;
         spring.v = 0;

@@ -86,6 +86,16 @@ export interface Lamp {
   readonly flicker: number;
 }
 
+export interface StormRing {
+  readonly radius: number;
+  readonly lift: number;
+  readonly height: number;
+  readonly panels: number;
+  readonly color: string;
+  readonly light: string;
+  readonly rifts: readonly number[];
+}
+
 export interface LobbySet {
   readonly id: string;
   readonly ground: string;
@@ -97,6 +107,7 @@ export interface LobbySet {
   readonly haze: number;
   readonly pieces: readonly SetPiece[];
   readonly skylines: readonly Skyline[];
+  readonly storm: StormRing | null;
   readonly skirt: Skirt | null;
   readonly flash: Flash | null;
   readonly roosts: readonly Roost[];
@@ -142,6 +153,15 @@ function readSkylinePiece(value: unknown, where: string): SkylinePiece {
 function readSkyline(value: unknown, where: string): Skyline {
   const source: Fields = fields(value, where);
   return { radius: positive(source, 'radius', where), sink: optional(source, 'sink', 0, where), color: source['color'] === undefined ? LOBBY_SET_PICK.skylineColor : colour(source, 'color', where), pieces: each(source['pieces'], `${where} pieces`, readSkylinePiece) };
+}
+
+function readStorm(value: unknown, where: string): StormRing | null {
+  if (value === null || value === undefined) return null;
+  const source: Fields = fields(value, where);
+  const rifts: readonly number[] = each(source['rifts'], `${where} rifts`, (rift: unknown, at: string): number => numeric({ rift }, 'rift', at));
+  const storm: StormRing = { radius: positive(source, 'radius', where), lift: numeric(source, 'lift', where), height: positive(source, 'height', where), panels: positive(source, 'panels', where), color: colour(source, 'color', where), light: colour(source, 'light', where), rifts };
+  if (storm.panels % 2 !== 0) throw new ContentError(where, 'a storm needs an even number of panels, so that neighbours mirror each other all the way round');
+  return storm;
 }
 
 function readRubble(value: unknown, where: string): Rubble | null {
@@ -213,6 +233,7 @@ function readSet(value: unknown, where: string): LobbySet {
     pieces: each(source['pieces'], `${at} pieces`, readPiece),
     skylines: source['skylines'] === undefined ? [] : each(source['skylines'], `${at} skylines`, readSkyline),
     skirt: readSkirt(source['skirt'], `${at} skirt`),
+    storm: readStorm(source['storm'], `${at} storm`),
     flash: readFlash(source['flash'], `${at} flash`),
     roosts: source['roosts'] === undefined ? [] : each(source['roosts'], `${at} roosts`, readRoost),
     glows: source['glows'] === undefined ? [] : each(source['glows'], `${at} glows`, readGlow),

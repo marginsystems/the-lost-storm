@@ -65,8 +65,12 @@ function canDrink(world: World, resource: FlaskResource | null): boolean {
   return resource === null || world.player.flasks.some((flask: FlaskState): boolean => flask.def.resource === resource && flask.charges >= flask.def.chargesPerUse);
 }
 
+function threatened(world: World, range: number): boolean {
+  return world.monsters.some((monster: MonsterState): boolean => monster.alive && monster.aggro && near(world, range, monster.pos));
+}
+
 function quiet(world: World, range: number): boolean {
-  return world.dialogue === null && !world.monsters.some((monster: MonsterState): boolean => monster.alive && monster.aggro && near(world, range, monster.pos));
+  return world.dialogue === null && !threatened(world, range);
 }
 
 export function rememberedSeen(defs: HintsDef, seen: Iterable<string>): string[] {
@@ -106,7 +110,7 @@ function triggered(trigger: HintTrigger, world: World, objective: ObjectiveTarge
       holds = player.skillPoints > 0;
       break;
     case 'skill_learned':
-      holds = player.learned.includes(trigger.skill);
+      holds = player.learned.includes(trigger.skill) && (trigger.threat === null || threatened(world, trigger.threat));
       break;
     case 'slot_filled':
       holds = (player.bar[trigger.slot] ?? null) !== null;

@@ -17,6 +17,7 @@ import type { ChatItemHooks, ChatRows } from './chat-rows.ts';
 import type { ThinkingLine } from './chat-thinking.ts';
 import { createThinkingLine } from './chat-thinking.ts';
 import { key, t } from '../../sim/text/translate.ts';
+import { TITLE_SCREEN } from '../title-screen.ts';
 
 export const CHAT_VIEW = {
   placeholder: key('Press Enter to talk'),
@@ -74,6 +75,10 @@ function typingIn(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable);
 }
 
+function resting(): string {
+  return t(document.body.classList.contains(TITLE_SCREEN.touchClass) ? CHAT_VIEW.typingPlaceholder : CHAT_VIEW.placeholder);
+}
+
 function onControl(target: EventTarget | null): boolean {
   return target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement;
 }
@@ -123,7 +128,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const field: HTMLInputElement = make('input', 'chat-field', inputRow);
   field.type = 'text';
   field.maxLength = LIVE_LIMITS.sayChars + LIVE_LIMITS.nameChars + 8;
-  field.placeholder = t(CHAT_VIEW.placeholder);
+  field.placeholder = resting();
   field.autocomplete = 'off';
   field.spellcheck = false;
   const language = chatLanguage(panel, field);
@@ -271,7 +276,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   }).observe(panel);
   field.addEventListener('blur', (): void => {
     panel.classList.remove('typing');
-    field.placeholder = t(CHAT_VIEW.placeholder);
+    field.placeholder = resting();
     pointer.home();
   });
 

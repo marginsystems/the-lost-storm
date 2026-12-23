@@ -157,7 +157,8 @@ void test('the lobby pipeline compiles frame guard, sanitizes before bloom and o
   const scene: ThreeScene = new ThreeScene();
   const camera: PerspectiveCamera = new PerspectiveCamera();
   const pacer = { now: (): number => 0, next: (): Promise<void> => Promise.resolve() };
-  const pipeline = createLobbyPipeline(fakeRenderer, scene, camera, new Texture(), pacer);
+  let blooms: boolean = true;
+  const pipeline = createLobbyPipeline(fakeRenderer, scene, camera, new Texture(), pacer, (): { readonly bloom: boolean; readonly samples: number } => ({ bloom: blooms, samples: 4 }));
 
   const savedBounce: number = ZONE_BOUNCE_UNIFORMS.uBounceStrength.value;
   const savedLight: number = ZONE_LIGHT_UNIFORMS.uZoneLightOn.value;
@@ -207,6 +208,11 @@ void test('the lobby pipeline compiles frame guard, sanitizes before bloom and o
     });
     pipeline.release();
     assert.equal(disposedGuarded, 1);
+
+    blooms = false;
+    drawnOrder.length = 0;
+    pipeline.render('desktop', 2);
+    assert.equal(drawnOrder.length, 4, 'with the bloom off a frame is the sky, the scene, the guard and the output, and not one blur');
   } finally {
     ZONE_BOUNCE_UNIFORMS.uBounceStrength.value = savedBounce;
     ZONE_LIGHT_UNIFORMS.uZoneLightOn.value = savedLight;

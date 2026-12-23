@@ -9,6 +9,7 @@ const SHADOW_SIDE: Readonly<Record<Side, Side>> = { [FrontSide]: BackSide, [Back
 
 export interface SteadyShadows {
   steady(root: Object3D): void;
+  watch(root: Object3D, active: () => boolean): void;
   sweep(root: Object3D): void;
   depthFor(mesh: Mesh): MeshDepthMaterial | null;
 }
@@ -45,6 +46,7 @@ export function createSteadyShadows(objectsPerFrame: number = STEADY_SHADOWS.obj
   const pool: Map<string, MeshDepthMaterial> = new Map<string, MeshDepthMaterial>();
   const unsteady: WeakMap<Mesh, Material | Material[]> = new WeakMap<Mesh, Material | Material[]>();
   const pending: Object3D[] = [];
+  const arrived: Object3D[] = [];
   const depthFor = (mesh: Mesh): MeshDepthMaterial | null => {
     const key: string | null = depthKey(mesh);
     if (key === null) return null;
@@ -61,24 +63,33 @@ export function createSteadyShadows(objectsPerFrame: number = STEADY_SHADOWS.obj
     if (depth === null) unsteady.set(object, object.material);
     else object.customDepthMaterial = depth;
   };
+  const settleShown = (queue: Object3D[], limit: number): void => {
+    for (let left: number = limit; left > 0; left -= 1) {
+      const object: Object3D | undefined = queue.pop();
+      if (object === undefined) return;
+      if (!object.visible) continue;
+      settle(object);
+      const children: readonly Object3D[] = object.children;
+      for (let index: number = 0; index < children.length; index += 1) {
+        const child: Object3D | undefined = children[index];
+        if (child !== undefined) queue.push(child);
+      }
+    }
+  };
   return {
     depthFor,
     steady(root: Object3D): void {
       root.traverse(settle);
     },
+    watch(root: Object3D, active: () => boolean): void {
+      root.addEventListener('childadded', ({ child }: { readonly child: Object3D }): void => {
+        if (active()) arrived.push(child);
+      });
+    },
     sweep(root: Object3D): void {
+      settleShown(arrived, Infinity);
       if (pending.length === 0) pending.push(root);
-      for (let left: number = objectsPerFrame; left > 0; left -= 1) {
-        const object: Object3D | undefined = pending.pop();
-        if (object === undefined) return;
-        if (!object.visible) continue;
-        settle(object);
-        const children: readonly Object3D[] = object.children;
-        for (let index: number = 0; index < children.length; index += 1) {
-          const child: Object3D | undefined = children[index];
-          if (child !== undefined) pending.push(child);
-        }
-      }
+      settleShown(pending, objectsPerFrame);
     },
   };
 }

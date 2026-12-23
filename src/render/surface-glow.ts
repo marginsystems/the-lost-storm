@@ -1,6 +1,7 @@
 import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three';
 import { Color } from 'three';
 import type { SurfaceGlow } from '../../sim/content/types.ts';
+import { HERO_GLINT_UNIFORMS } from './hero-glint.ts';
 import { patchGroundShader, wetGroundKey } from './wet-ground.ts';
 import { glsl } from './glsl.ts';
 import { isLava, lavaHelpers, lavaPatchFragment, lavaUniforms } from './lava-liquid.ts';
@@ -142,6 +143,7 @@ export function patchGlowShader(shader: Pick<WebGLProgramParametersWithUniforms,
 export function glowingGround(material: MeshStandardMaterial, wet: number, glow: SurfaceGlow | null): void {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     patchGroundShader(shader, wet);
+    Object.assign(shader.uniforms, HERO_GLINT_UNIFORMS);
     if (glow !== null) patchGlowShader(shader, glow);
   };
   material.customProgramCacheKey = (): string => `${wetGroundKey(wet)}${glowKey(glow)}`;

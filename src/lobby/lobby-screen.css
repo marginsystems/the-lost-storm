@@ -279,35 +279,6 @@ body[data-lobby] #vignette {
   visibility: hidden;
 }
 
-.lobby-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 66;
-  pointer-events: none;
-  background: #05070b;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity var(--spring-smooth-ms) var(--spring-smooth),
-    visibility 0s linear var(--spring-smooth-ms);
-}
-
-.lobby-veil.on {
-  opacity: 1;
-  visibility: visible;
-  transition:
-    opacity var(--spring-smooth-ms) var(--spring-smooth),
-    visibility 0s;
-}
-
-.lobby-veil::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--dither);
-  background-size: var(--dither-size);
-}
-
 @media (max-height: 520px) and (orientation: landscape) {
   .lobby-screen {
     grid-template-columns: minmax(190px, 230px) minmax(0, 1fr) minmax(190px, 230px);
@@ -631,6 +602,34 @@ body[data-lobby] #vignette {
     margin-inline: 0;
     padding: 0;
     overflow: visible;
+  }
+
+  .lobby-sheet[data-state='known'] {
+    padding: 14px 16px 12px;
+  }
+
+  .lobby-sheet[data-state='known'] :is(.lobby-name, .lobby-level-text, .lobby-hero-box[data-kind='fixed']) {
+    display: none;
+  }
+
+  .lobby-sheet[data-state='known'] .lobby-level {
+    margin-bottom: 8px;
+  }
+
+  .lobby-sheet[data-state='known'] .lobby-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+  }
+
+  .lobby-sheet[data-state='known'] .lobby-stat {
+    padding: 3px 0;
+    font-size: 13px;
+  }
+
+  .lobby-sheet[data-state='known'] .lobby-facts {
+    margin-top: 8px;
+    padding-top: 8px;
+    font-size: 12px;
   }
 }
 

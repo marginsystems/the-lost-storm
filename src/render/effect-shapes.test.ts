@@ -41,7 +41,7 @@ function variantOf(mesh: Mesh): string {
   const colour: BufferAttribute | InterleavedBufferAttribute | undefined = mesh.geometry.hasAttribute('color') ? mesh.geometry.getAttribute('color') : undefined;
   const shader: string = material instanceof ShaderMaterial ? `${material.vertexShader}${material.fragmentShader}` : '';
   const opaque: boolean = !material.transparent && material.blending === NormalBlending;
-  return [material.type, shader, material.side, opaque, material.vertexColors, colour?.itemSize ?? 0, mesh.geometry.hasAttribute('normal')].join('|');
+  return [material.type, shader, material.side, opaque, material.blending, material.premultipliedAlpha, material.vertexColors, colour?.itemSize ?? 0, mesh.geometry.hasAttribute('normal')].join('|');
 }
 
 function haloed(color: Color): Mesh<IcosahedronGeometry, MeshBasicMaterial> {

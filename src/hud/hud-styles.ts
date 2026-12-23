@@ -1,5 +1,6 @@
 import hudCss from './hud.css?inline';
 import globesCss from './globes.css?inline';
+import vitalsCss from './vitals.css?inline';
 import fpsCss from './fps.css?inline';
 import bannersCss from './banners.css?inline';
 import panelsCss from './panels.css?inline';
@@ -10,6 +11,7 @@ import paintFadesCss from './paint-fades.css?inline';
 import paintRehearsalCss from './paint-rehearsal.css?inline';
 import paintSwatchesCss from './paint-swatches.css?inline';
 import itemPlateCss from './item-plate.css?inline';
+import itemCardCss from './item-card.css?inline';
 import volumeCss from './volume.css?inline';
 import dialogueCss from './dialogue.css?inline';
 import questsCss from './quests.css?inline';
@@ -21,6 +23,8 @@ import chartStormCss from './chart-storm.css?inline';
 import chartOverviewCss from './chart-overview.css?inline';
 import treeShapeCss from './tree-shape.css?inline';
 import treeSpecialtyCss from './tree-specialty.css?inline';
+import treeTakeCss from './tree-take.css?inline';
+import treeBeginningCss from './tree-beginning.css?inline';
 import treeCapstoneCss from './tree-capstone.css?inline';
 import treeCardCss from './tree-card.css?inline';
 import atlasCss from './atlas.css?inline';
@@ -33,6 +37,7 @@ import patronsPanelCss from './patrons-panel.css?inline';
 import stashToolsCss from './stash-tools.css?inline';
 import pointedItemsCss from './pointed-items.css?inline';
 import gearFocusCss from './gear-focus.css?inline';
+import bagCss from './bag.css?inline';
 import forgeRoutesCss from './forge-routes.css?inline';
 import runTableCss from './run-table.css?inline';
 import descentStartCss from './descent-start.css?inline';
@@ -62,6 +67,7 @@ import hudArrivalCss from './hud-arrival.css?inline';
 const SHEETS: readonly string[] = [
   hudCss,
   globesCss,
+  vitalsCss,
   fpsCss,
   bannersCss,
   panelsCss,
@@ -72,6 +78,7 @@ const SHEETS: readonly string[] = [
   paintRehearsalCss,
   paintSwatchesCss,
   itemPlateCss,
+  itemCardCss,
   volumeCss,
   dialogueCss,
   questsCss,
@@ -84,6 +91,8 @@ const SHEETS: readonly string[] = [
   treeShapeCss,
   treeSpecialtyCss,
   treeCapstoneCss,
+  treeBeginningCss,
+  treeTakeCss,
   treeCardCss,
   atlasCss,
   atlasActsCss,
@@ -95,6 +104,7 @@ const SHEETS: readonly string[] = [
   stashToolsCss,
   pointedItemsCss,
   gearFocusCss,
+  bagCss,
   forgeRoutesCss,
   runTableCss,
   descentStartCss,

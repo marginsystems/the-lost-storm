@@ -1,10 +1,12 @@
 import type { Color } from 'three';
-import type { Delivery } from '../../sim/content/types.ts';
+import type { BodyMaterial, Delivery } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import type { WorldEvent } from '../../sim/world/types.ts';
 import type { EffectKit } from './effect-kit.ts';
+import { heft } from './effect-kit.ts';
 import type { BurstOptions } from './particles.ts';
-import { BONE, DUST, ROOT } from './effects-palette.ts';
+import { DUST, ROOT } from './effects-palette.ts';
+import type { HitBurst } from './hit-burst.ts';
 
 export const HITS = {
   rootRing: 1.1,
@@ -15,6 +17,7 @@ export const HITS = {
   heftDust: 8,
   critLight: 16,
   critHeight: 2.6,
+  killWeight: 0.6,
 } as const;
 
 export type DamageEvent = Extract<WorldEvent, { type: 'damage' }>;
@@ -24,6 +27,8 @@ export interface HitKit {
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
   readonly mark: (x: number, z: number, radius: number, color: Color, duration: number) => void;
+  readonly burst: HitBurst;
+  readonly density: () => number;
 }
 
 export interface HitSparks {
@@ -31,14 +36,14 @@ export interface HitSparks {
   thump(origin: Vec2, direction: Vec2, reach: number, weight: number, color: Color): void;
   flash(event: DamageEvent, color: Color): void;
   rooted(event: DamageEvent): void;
-  fleshed(event: DamageEvent, color: Color): void;
+  struck(event: DamageEvent, color: Color, material: BodyMaterial): void;
 }
 
 export function strikesAround(delivery: Delivery): boolean {
   return delivery.type === 'arc' || (delivery.type === 'area' && delivery.pushForward);
 }
 
-export function createHitSparks({ kit, spray, flashLight, mark }: HitKit): HitSparks {
+export function createHitSparks({ kit, spray, flashLight, mark, burst, density }: HitKit): HitSparks {
   return {
     heftReach(weight: number): number {
       return 1 + HITS.heftReach * weight;
@@ -51,7 +56,7 @@ export function createHitSparks({ kit, spray, flashLight, mark }: HitKit): HitSp
     },
     flash(event: DamageEvent, color: Color): void {
       const struck = event.skill.vfx.impact;
-      if (struck !== null && strikesAround(event.skill.delivery)) kit.impact(event.pos.x, event.pos.z, color, struck, event.skill.vfx.light, 0);
+      if (struck !== null && strikesAround(event.skill.delivery)) kit.glow(event.pos.x, event.pos.z, color, struck.flash, event.skill.vfx.light);
     },
     rooted(event: DamageEvent): void {
       if (event.skill.root > 0 && !event.killed) {
@@ -59,10 +64,11 @@ export function createHitSparks({ kit, spray, flashLight, mark }: HitKit): HitSp
         spray(event.pos.x, 0.3, event.pos.z, ROOT, HITS.rootSpray, { speed: { min: 0.3, max: 1.4 }, lift: { min: 0.2, max: 1.6 }, life: { min: 0.4, max: event.skill.root }, gravity: 1, size: { min: 0.3, max: 0.7 } });
       }
     },
-    fleshed(event: DamageEvent, skillColor: Color): void {
-      const count: number = event.crit ? 22 : 11;
-      spray(event.pos.x, 1.25, event.pos.z, BONE, count, { dirX: event.direction.x, dirZ: event.direction.z, spread: 1.1, speed: { min: 4, max: event.crit ? 15 : 10 }, lift: { min: 0.5, max: 6 } });
-      spray(event.pos.x, 1.25, event.pos.z, skillColor, Math.ceil(count / 2), { dirX: event.direction.x, dirZ: event.direction.z, spread: 1.8, speed: { min: 2, max: 8 }, size: { min: 0.3, max: 0.8 }, life: { min: 0.15, max: 0.4 } });
+    struck(event: DamageEvent, skillColor: Color, material: BodyMaterial): void {
+      const { x, z } = event.direction;
+      const length: number = Math.hypot(x, z);
+      const weight: number = Math.max(heft(event.skill.shake), event.killed ? HITS.killWeight : 0);
+      burst.strike({ x: event.pos.x, z: event.pos.z, dirX: length > 0 ? x / length : 0, dirZ: length > 0 ? z / length : 1, material, weight, crit: event.crit, tint: skillColor.getHex() }, density());
       if (event.crit) flashLight(event.pos.x, HITS.critHeight, event.pos.z, skillColor, HITS.critLight);
     },
   };

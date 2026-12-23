@@ -5,6 +5,7 @@ import type { WorldEvent } from '../../sim/world/types.ts';
 import type { HudContext } from './context.ts';
 import { el, retrigger, setAttr, setText } from './dom.ts';
 import { promptText, use } from './prompts.ts';
+import { revealWords } from './word-reveal.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 const DIALOGUE_BOX = {
@@ -50,10 +51,8 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
   const text: HTMLDivElement = el('div', 'dialogue-text', element);
   const showOath: () => void = createOath(element, context);
   const foot: HTMLDivElement = el('div', 'dialogue-foot', element);
-  const nav: HTMLDivElement = el('div', 'dialogue-nav', foot);
-  const count: HTMLDivElement = el('div', 'dialogue-count', nav);
-  const lines: HTMLDivElement = el('div', 'dialogue-lines', nav);
   const again: HTMLButtonElement = el('button', 'dialogue-again', foot);
+  const lines: HTMLDivElement = el('div', 'dialogue-lines', foot);
   const hint: HTMLDivElement = el('div', 'dialogue-hint', foot);
   again.type = 'button';
   again.tabIndex = -1;
@@ -72,13 +71,11 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
   };
 
   const write = (line: string): void => {
-    text.textContent = line;
+    revealWords(text, line);
     text.classList.remove('leaving');
-    retrigger(text, 'line');
   };
 
   const syncLines = (current: number, total: number): void => {
-    setText(count, `${current + 1} / ${total}`, false);
     lines.classList.toggle('hidden', total <= 1);
     if (lineButtons.length !== total) {
       lines.replaceChildren();
@@ -86,7 +83,6 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
         const button: HTMLButtonElement = el('button', 'dialogue-step', lines);
         button.type = 'button';
         button.tabIndex = -1;
-        button.textContent = String(index + 1);
         button.setAttribute('aria-label', t('Line {number}', { number: index + 1 }));
         button.addEventListener('pointerdown', (event: PointerEvent): void => {
           event.stopPropagation();
@@ -105,6 +101,7 @@ export function createDialogueBox(root: HTMLElement, context: HudContext): Dialo
     lineButtons.forEach((button: HTMLButtonElement, index: number): void => {
       const active: boolean = index === current;
       button.classList.toggle('active', active);
+      button.classList.toggle('past', index < current);
       setAttr(button, 'aria-current', active ? 'step' : 'false');
     });
   };

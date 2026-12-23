@@ -8,6 +8,7 @@ import { startSwap, type BodySwap } from './body-swap.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
 import { createEchoBodies, type EchoBodies } from './echo-bodies.ts';
 import { restAccent } from './monster-accent.ts';
+import { INNER_LIGHT } from './inner-light.ts';
 import { createMonsterBodyMaker, echoLook, showBody, type EchoLook, type MonsterBodyMaker } from './monster-body.ts';
 import { createMonsterPool, type MonsterPool } from './monster-pool.ts';
 import type { FramePacer } from './paced-work.ts';
@@ -66,6 +67,7 @@ export function createMonsterRoster(scene: Scene, library: CharacterLibrary, con
     rest(view: ActorView): void {
       view.detach();
       restAccent(view.rig, REST_SHADE);
+      view.rig.setInnerLight(INNER_LIGHT.steady);
       view.rig.setShade(REST_SHADE, 0, false, 0);
     },
     pacer,

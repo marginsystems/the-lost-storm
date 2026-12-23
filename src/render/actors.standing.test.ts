@@ -8,6 +8,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { Content, RigDef } from '../../sim/content/types.ts';
 import { adoptWorld } from '../../sim/world/adopt.ts';
 import { createWorld } from '../../sim/world/create.ts';
+import { npcAt } from '../../sim/world/dialogue.ts';
 import { echoMonsters, forceStrike, wakeMoment } from '../../sim/world/moments.ts';
 import { spawnPackNear } from '../../sim/world/monsters.ts';
 import type { NpcState } from '../../sim/world/npc-types.ts';
@@ -177,11 +178,23 @@ void test('monsters placed with a zone stand there and one summoned in play stil
 void test('the Hideout residents in the shader survey are the bodies shown on arrival', async (t: TestContext): Promise<void> => {
   const world: World = worldIn(bare(loadContent()), 'hideout', 1);
   const stage: Stage = stageIn(t, world);
-  assert.deepEqual(await stage.actors.prepareZone(world), []);
+  const awaited: Object3D[] = await stage.actors.prepareZone(world);
+  assert.ok(awaited.every((root: Object3D): boolean => root.parent === null));
   const residents: Object3D[] = world.npcs.map((npc: NpcState): Object3D => must(bodyAt(stage, npc), npc.def.id));
   assert.ok(residents.length >= 5);
   stage.actors.sync(0, world, null);
   for (const [index, npc] of world.npcs.entries()) assert.equal(bodyAt(stage, npc), residents[index]);
+});
+
+void test('the Warden who steps into the first fight is made ready before it and is the body that arrives', async (t: TestContext): Promise<void> => {
+  const world: World = worldIn(bare(loadContent()), 'hall_of_time', 2);
+  const stage: Stage = stageIn(t, world);
+  const prepared: Object3D[] = await stage.actors.prepareZone(world);
+  const warden: NpcState = must(npcAt(world, { npc: 'warden_guide', x: world.player.pos.x + 2, z: world.player.pos.z, facingDegrees: 0, when: [], leave: 0 }), 'the Warden');
+  world.npcs = [warden];
+  stage.actors.sync(0, world, null);
+  stage.actors.sync(DT, world, null);
+  assert.equal(prepared.filter((root: Object3D): boolean => root.parent === stage.scene && root === bodyAt(stage, warden)).length, 1);
 });
 
 void test('the first fire wakes separate prepared combat bodies without rebuilding the three Echoes', async (t: TestContext): Promise<void> => {
@@ -190,6 +203,7 @@ void test('the first fire wakes separate prepared combat bodies without rebuildi
   const fire = must(defs.get('first_fire'), 'first fire');
   defs.set(fire.id, { ...fire, echoes: fire.echoes.map((entry: MomentEcho): MomentEcho => ({ ...entry, look: entry.look === null ? null : { ...entry.look, gear: [], wear: [] } })) });
   const world: World = worldIn({ ...source, moments: { ...source.moments, defs } }, 'hall_of_time', 2);
+  world.player.flags['warden_met'] = 'met';
   const stage: Stage = stageIn(t, world);
   const prepared: Object3D[] = await stage.actors.prepareZone(world);
   assert.equal(new Set(prepared).size, 3);

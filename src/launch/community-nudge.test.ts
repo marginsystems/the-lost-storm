@@ -18,21 +18,22 @@ function memoryStore(): KeyValueStore {
 
 void test('community nudges wait for calm play at milestone moments and never repeat once seen', (): void => {
   assert.equal(eligibleNudge({ zone: 'hall_of_time', level: 1, endedActs: 0 }, []), null);
-  assert.equal(eligibleNudge({ zone: 'hideout', level: 2, endedActs: 0 }, []), 'hideout');
+  assert.equal(eligibleNudge({ zone: 'hideout', level: COMMUNITY_NUDGE.hideoutMinLevel - 1, endedActs: 0 }, []), null);
+  assert.equal(eligibleNudge({ zone: 'hideout', level: COMMUNITY_NUDGE.hideoutMinLevel, endedActs: 0 }, []), 'hideout');
   assert.equal(eligibleNudge({ zone: 'hideout', level: 10, endedActs: 1 }, []), 'act_clear');
 
   let state: NudgeState = IDLE_NUDGE;
-  state = stepNudge(state, { zone: 'hideout', level: 2, endedActs: 0, onScreen: true, calm: false, dt: 1 });
+  state = stepNudge(state, { zone: 'hideout', level: COMMUNITY_NUDGE.hideoutMinLevel, endedActs: 0, onScreen: true, calm: false, dt: 1 });
   assert.equal(state.active, null);
-  state = stepNudge(state, { zone: 'hideout', level: 2, endedActs: 0, onScreen: true, calm: true, dt: 1 });
+  state = stepNudge(state, { zone: 'hideout', level: COMMUNITY_NUDGE.hideoutMinLevel, endedActs: 0, onScreen: true, calm: true, dt: 1 });
   assert.equal(state.active, null);
-  state = stepNudge(state, { zone: 'hideout', level: 2, endedActs: 0, onScreen: true, calm: true, dt: COMMUNITY_NUDGE.calmDelay });
+  state = stepNudge(state, { zone: 'hideout', level: COMMUNITY_NUDGE.hideoutMinLevel, endedActs: 0, onScreen: true, calm: true, dt: COMMUNITY_NUDGE.calmDelay });
   assert.equal(state.active, 'hideout');
   assert.deepEqual(state.seen, ['hideout']);
 
   state = dismissNudge(state);
   assert.equal(state.active, null);
-  state = stepNudge(state, { zone: 'hideout', level: 3, endedActs: 0, onScreen: true, calm: true, dt: COMMUNITY_NUDGE.calmDelay + 1 });
+  state = stepNudge(state, { zone: 'hideout', level: COMMUNITY_NUDGE.hideoutMinLevel, endedActs: 0, onScreen: true, calm: true, dt: COMMUNITY_NUDGE.calmDelay + 1 });
   assert.equal(state.active, null);
 
   const store: KeyValueStore = memoryStore();

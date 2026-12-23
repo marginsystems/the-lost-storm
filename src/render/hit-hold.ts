@@ -5,6 +5,7 @@ export const HOLD = {
   floor: 0.05,
   min: 0.04,
   max: 0.08,
+  fall: 0.12,
   crit: 1.6,
   kill: 0.02,
   release: 0.06,

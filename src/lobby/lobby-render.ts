@@ -21,6 +21,7 @@ import { holdPrograms } from '../three-kit/held-programs.ts';
 import { primeNextProgram } from '../three-kit/program-prime.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripUpload } from '../three-kit/strip-upload.ts';
+import type { LobbyDetail } from './lobby-detail.ts';
 
 export interface LobbyBloom {
   readonly strength: number;
@@ -267,7 +268,7 @@ function free(built: Built | null): void {
   built.bloomed?.quad.dispose();
 }
 
-export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camera: Camera, backdrop: Texture, pacer: FramePacer): LobbyPipeline {
+export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camera: Camera, backdrop: Texture, pacer: FramePacer, detail: () => Pick<LobbyDetail, 'bloom' | 'samples'>): LobbyPipeline {
   let built: Built | null = null;
   let sharpened: number = 0;
   let ratio: number = 0;
@@ -286,7 +287,8 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
 
   const tierBuilt = (name: QualityName): Built => {
     const tier: LobbyRenderTier = LOBBY_RENDER.tiers[name];
-    return ready(lobbySamples(tier.samples, renderer.capabilities.maxSamples), tier.bloom);
+    const { bloom, samples }: Pick<LobbyDetail, 'bloom' | 'samples'> = detail();
+    return ready(lobbySamples(Math.min(tier.samples, samples), renderer.capabilities.maxSamples), bloom ? tier.bloom : null);
   };
 
   const anisotropyFor = (name: QualityName): number => Math.min(LOBBY_RENDER.tiers[name].anisotropy, renderer.capabilities.getMaxAnisotropy());

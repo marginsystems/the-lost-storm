@@ -13,6 +13,7 @@ import { lookOf, PROP_SURFACE, withPropLook } from './prop-surface.ts';
 import type { PropLook } from './prop-surface.ts';
 import { groundPatchMaterial } from './ground-patch.ts';
 import { glowingGround } from './surface-glow.ts';
+import { GROUND_FEATHER } from './wet-ground.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import type { FloorSource } from './floor-arrays.ts';
@@ -42,7 +43,7 @@ export function matte(material: Material): Material {
   return material;
 }
 
-export type SurfaceUse = 'solid' | 'ground' | 'overlay' | 'bed';
+export type SurfaceUse = 'solid' | 'ground' | 'overlay' | 'bed' | 'feather';
 
 interface Loading {
   readonly texture: Texture;
@@ -135,11 +136,12 @@ export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 
   if (use !== 'solid') glowingGround(made, wet, def.glow);
   patchZoneBounceMaterial(made);
   if (use !== 'solid') patchZoneLightMaterial(made);
-  if (use === 'overlay' || use === 'bed') {
+  if (use === 'feather') made.defines = { ...made.defines, [GROUND_FEATHER.define]: '' };
+  if (use === 'overlay' || use === 'bed' || use === 'feather') {
     made.transparent = true;
-    made.depthWrite = use === 'bed';
-    made.alphaTest = use === 'bed' ? SURFACES.bedCutoff : 0;
-    made.polygonOffset = true;
+    made.depthWrite = use !== 'overlay';
+    made.alphaTest = use === 'overlay' ? 0 : SURFACES.bedCutoff;
+    made.polygonOffset = use !== 'feather';
     made.polygonOffsetFactor = SURFACES.overlayOffset;
     made.polygonOffsetUnits = SURFACES.overlayOffset;
   }

@@ -11,6 +11,7 @@ import { repeatedSteps } from './shared-steps.ts';
 const TRACKER = {
   swapMs: 520,
   leaveMs: 900,
+  restMs: 2400,
 } as const;
 
 interface QuestBlock {
@@ -19,6 +20,7 @@ interface QuestBlock {
   readonly progress: HTMLDivElement;
   shown: string;
   text: string;
+  since: number;
   swapping: boolean;
   leaving: boolean;
 }
@@ -48,7 +50,7 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
     block.getBoundingClientRect();
     block.classList.add('in');
     const progress: HTMLDivElement = el('div', 'quest-progress', block);
-    const entry: QuestBlock = { element: block, goal, progress, shown: objective?.id ?? '', text, swapping: false, leaving: false };
+    const entry: QuestBlock = { element: block, goal, progress, shown: objective?.id ?? '', text, since: performance.now(), swapping: false, leaving: false };
     blocks.set(quest.id, entry);
     return entry;
   };
@@ -65,7 +67,7 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
   };
 
   const swap = (world: World, quest: QuestDef, block: QuestBlock): void => {
-    if (block.swapping || block.leaving) return;
+    if (block.swapping || block.leaving || performance.now() - block.since < TRACKER.restMs) return;
     block.swapping = true;
     block.goal.classList.add('done');
     window.setTimeout((): void => {
@@ -73,6 +75,7 @@ export function createQuestTracker(root: HTMLElement, targets: TargetSource = LI
       const objective: ObjectiveDef | null = currentObjective(world, quest);
       if (objective === null || block.leaving) return;
       block.shown = objective.id;
+      block.since = performance.now();
       block.text = actionText(world, quest, objective, LIVE_TARGETS);
       block.goal.textContent = block.text;
       block.goal.classList.remove('done');

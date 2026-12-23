@@ -5,6 +5,7 @@ import type { Actor, Motion } from '../../sim/world/types.ts';
 import { isTimeHeld, knockTime } from '../../sim/world/movement.ts';
 import type { Blow } from './body-recoil.ts';
 import type { RigInstance } from './character-loader.ts';
+import type { Landing } from './fall-dust.ts';
 import type { SpinPose } from './spin-view.ts';
 import type { WakePose } from './wake-pose.ts';
 
@@ -65,13 +66,15 @@ export interface ActorView {
   readonly headRise: (dt: number) => number;
   sync(dt: number, actor: ActorPose, options: SyncOptions): void;
   setShadowOpacity(amount: number): void;
-  startAction(animation: string, windup: number, recovery: number): boolean;
+  startAction(animation: string, windup: number, recovery: number, coiled?: boolean): boolean;
   gesture(clip: AnimationClip | null, hold: AnimationClip | null, armed: boolean): void;
   interrupt(): void;
   hit(color: Color, strength: number, stagger: boolean, blow?: Blow | null): void;
+  startle(from: Blow): void;
   glance(span: number): void;
   flinch(span: number): void;
-  die(): void;
+  die(thrown?: boolean): void;
+  landed(): Landing | null;
   standDown(): void;
   revive(): void;
   detach(): void;

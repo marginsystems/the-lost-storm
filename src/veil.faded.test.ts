@@ -9,7 +9,6 @@ interface FadedPiece {
 }
 
 const PIECES: readonly FadedPiece[] = [
-  { file: './lobby/lobby-screen.css', rest: '.lobby-veil', shown: '.lobby-veil.on' },
   { file: './hud/target.css', rest: '.hud-target', shown: '.hud-target.visible' },
   { file: './minimap/minimap.css', rest: '.minimap-overlay', shown: '.minimap.overlay .minimap-overlay' },
   { file: './hud/weapon-hud.css', rest: '.slot-changes', shown: '.slot.changes .slot-changes' },
@@ -59,11 +58,4 @@ void test('a piece that fades out leaves hit testing once its fade ends and is b
     assert.ok(shown.includes('visibility: visible;'), piece.shown);
     assert.deepEqual(shownList, restList.map((part: string): string => (part.startsWith('visibility ') ? 'visibility 0s' : part)), piece.shown);
   }
-});
-
-void test('a lobby resumed after a reload starts under a veil that can be seen', (): void => {
-  const css: string = readFileSync(new URL('./veil.css', import.meta.url), 'utf8');
-  const resumed: string = ruleBody(css, 'html.lobby-resume .lobby-veil');
-  assert.ok(resumed.includes('opacity: 1;'), resumed);
-  assert.ok(resumed.includes('visibility: visible;'), resumed);
 });

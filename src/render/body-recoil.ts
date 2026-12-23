@@ -20,6 +20,7 @@ export const RECOIL = {
   braced: 0.45,
   start: 0.7,
   kick: 6.5,
+  rear: 9.5,
   bend: 0.62,
   root: 0.17,
   twist: 0.34,
@@ -60,6 +61,7 @@ export function blowOn(world: World, monster: MonsterState, event: Pick<DamageEv
 
 export interface BodyRecoil {
   strike(blow: Blow): void;
+  rear(from: Blow): void;
   step(dt: number): void;
   restore(): void;
   apply(): void;
@@ -77,13 +79,13 @@ function loose(bone: Object3D): Loose {
   return { bone, beneath: new Quaternion() };
 }
 
-function push(x: Spring, z: Spring, blow: Blow): void {
+function push(x: Spring, z: Spring, blow: Blow, start: number, kick: number): void {
   const bent: number = x.value * blow.x + z.value * blow.z;
-  const further: number = Math.max(0, blow.strength * RECOIL.start - bent);
+  const further: number = Math.max(0, blow.strength * start - bent);
   x.value += blow.x * further;
   z.value += blow.z * further;
   const moving: number = x.velocity * blow.x + z.velocity * blow.z;
-  const faster: number = Math.max(0, blow.strength * RECOIL.kick - moving);
+  const faster: number = Math.max(0, blow.strength * kick - moving);
   x.velocity += blow.x * faster;
   z.velocity += blow.z * faster;
 }
@@ -117,9 +119,10 @@ export function createBodyRecoil(joints: Pick<BodyJoints, 'chest' | 'head' | 'ar
 
   return {
     strike(blow: Blow): void {
-      push(bendX, bendZ, blow);
+      push(bendX, bendZ, blow, RECOIL.start, RECOIL.kick);
       side = -side;
     },
+    rear: (from: Blow): void => push(bendX, bendZ, from, 0, RECOIL.rear),
     step(dt: number): void {
       restore();
       springTo(bendX, 0);

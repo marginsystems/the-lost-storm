@@ -12,6 +12,8 @@ export const MONSTER_ACCENT = {
   curve: 2,
   releaseHold: 0.12,
   deathFade: 0.8,
+  noticeSpan: 0.22,
+  noticeShare: 0.7,
 } as const;
 
 export type AccentMonster = Pick<MonsterState, 'alive' | 'deadTime' | 'action'>;
@@ -19,6 +21,7 @@ export type AccentMonster = Pick<MonsterState, 'alive' | 'deadTime' | 'action'>;
 export interface AccentMotion {
   readonly share: ShadeMotion;
   readonly life: ShadeMotion;
+  alert: number;
 }
 
 function smooth(t: number): number {
@@ -45,11 +48,13 @@ export function bodyLife(monster: AccentMonster): number {
 }
 
 export function restingAccent(): AccentMotion {
-  return { share: { value: 0, speed: 0 }, life: { value: 1, speed: 0 } };
+  return { share: { value: 0, speed: 0 }, life: { value: 1, speed: 0 }, alert: 0 };
 }
 
 export function stepAccent(motion: AccentMotion, monster: AccentMonster, dt: number): void {
-  stepShade(motion.share, windupShare(monster), dt);
+  const noticing: number = monster.alive && motion.alert > 0 ? MONSTER_ACCENT.noticeShare : 0;
+  motion.alert = Math.max(0, motion.alert - dt);
+  stepShade(motion.share, Math.max(windupShare(monster), noticing), dt);
   stepShade(motion.life, bodyLife(monster), dt);
 }
 
@@ -62,7 +67,7 @@ export function shownRim(motion: AccentMotion): number {
 }
 
 export function accentAtRest(motion: AccentMotion): boolean {
-  return motion.share.value === 0 && motion.life.value === 1;
+  return motion.alert === 0 && motion.share.value === 0 && motion.life.value === 1;
 }
 
 export function composeRim(into: Color, ranked: RankRim | null, accent: Color, amount: number): Color {
@@ -83,6 +88,7 @@ export interface AccentRig {
 
 export interface MonsterAccents {
   show(monster: MonsterState, rig: AccentRig, ranked: RankRim | null, dt: number): void;
+  rouse(monster: MonsterState): void;
 }
 
 export function restAccent(rig: AccentRig, white: Color): void {
@@ -112,6 +118,11 @@ export function createMonsterAccents(): MonsterAccents {
       if (ranked !== null || moving !== undefined || shownRim(motion) > 0) rig.setRankRim(composeRim(rim, ranked, colorOf(monster.def.color), shownRim(motion)), 1);
       if (accentAtRest(motion)) motions.delete(monster);
       else motions.set(monster, motion);
+    },
+    rouse(monster: MonsterState): void {
+      const motion: AccentMotion = motions.get(monster) ?? restingAccent();
+      motion.alert = MONSTER_ACCENT.noticeSpan;
+      motions.set(monster, motion);
     },
   };
 }

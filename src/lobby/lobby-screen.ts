@@ -16,12 +16,14 @@ import type { LobbyHero, LobbyStat } from './lobby-sheet.ts';
 import creatorCss from './character-creator.css?inline';
 import heroCss from './hero-choice.css?inline';
 import emotesCss from './lobby-emotes.css?inline';
+import leaveCss from './lobby-leave.css?inline';
 import screenCss from './lobby-screen.css?inline';
 import { mountTitleLobby } from './title-lobby.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 export const LOBBY_SCREEN = {
   shownClass: 'shown',
+  leavingClass: 'leaving',
   confirmClass: 'confirming',
   unnamed: key('The one who woke'),
   fresh: key('Not yet woken. Everything starts in the storm.'),
@@ -79,7 +81,7 @@ export interface LobbyScreen {
   readonly sheet: HTMLElement;
   readonly shown: boolean;
   show(view: LobbyView): void;
-  hide(): void;
+  hide(onward?: boolean): void;
   setBusy(busy: boolean, picks?: boolean): void;
   setHeroes(choice: HeroChoice | null): void;
   setCards(cards: readonly CardView[]): void;
@@ -104,7 +106,7 @@ function ensureStyles(): void {
   if (document.getElementById(id) !== null) return;
   const style: HTMLStyleElement = document.createElement('style');
   style.id = id;
-  style.textContent = `${screenCss}\n${emotesCss}\n${heroCss}\n${creatorCss}`;
+  style.textContent = `${screenCss}\n${emotesCss}\n${heroCss}\n${creatorCss}\n${leaveCss}`;
   document.head.appendChild(style);
 }
 
@@ -134,9 +136,11 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
   sheet.setAttribute('aria-label', t('Your character'));
   const name: HTMLHeadingElement = el('h2', 'lobby-name', sheet);
   const account: HTMLDivElement = label('lobby-account', '', sheet);
+  let heroName: string | null = null;
   const setUsername = (username: string | null): void => {
-    if (username !== null) setText(account, username, false);
-    setClass(account, LOBBY_SCREEN.shownClass, username !== null);
+    const apart: boolean = username !== null && username !== heroName;
+    if (username !== null && apart) setText(account, username, false);
+    setClass(account, LOBBY_SCREEN.shownClass, apart);
   };
   const level: HTMLDivElement = el('div', 'lobby-level', sheet);
   const levelText: HTMLSpanElement = el('span', 'lobby-level-text', level);
@@ -317,6 +321,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
       known = view.known;
       const hadCreator: boolean = (creator?.draft ?? null) !== null;
       setText(name, view.name ?? t(LOBBY_SCREEN.unnamed), false);
+      heroName = view.name;
       setUsername(view.username);
       wording = deleteWording(view.name ?? t(LOBBY_SCREEN.unnamed), view.only);
       setText(ask, wording.ask, false);
@@ -351,6 +356,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
       }
       shown = true;
       if (root.inert) root.inert = false;
+      setClass(root, LOBBY_SCREEN.leavingClass, false);
       setClass(root, LOBBY_SCREEN.shownClass, true);
       const draft: CreatorDraft | null = creator?.draft ?? null;
       if (draft !== null) {
@@ -361,7 +367,8 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
         }
       } else if (enterable && document.activeElement !== primary) primary.focus({ preventScroll: true });
     },
-    hide(): void {
+    hide(onward: boolean = false): void {
+      setClass(root, LOBBY_SCREEN.leavingClass, shown && onward);
       shown = false;
       root.inert = true;
       root.classList.remove(LOBBY_SCREEN.shownClass);
