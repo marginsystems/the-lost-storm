@@ -163,6 +163,18 @@ void test('a HUD part the hero has not earned is taken out of the layout, and ea
   assert.doesNotMatch(fade, /translate|transform|scale/);
 });
 
+void test('a seated part keeps its place while it waits, so nothing beside it moves when it comes', (): void => {
+  const css: string = hudGateCss();
+  for (const part of HUD_PARTS) {
+    assert.ok(css.includes(`[data-hud-show~='${part}']) [${HUD_GATE.partAttribute}~='${part}']:not(.${HUD_GATE.seatClass})`), part);
+    assert.ok(css.includes(`[data-hud-show~='${part}']) [${HUD_GATE.partAttribute}~='${part}'].${HUD_GATE.seatClass}`), part);
+  }
+  const seated: string = css.slice(css.indexOf(`'].${HUD_GATE.seatClass}`));
+  const rule: string = seated.slice(0, seated.indexOf('}'));
+  assert.match(rule, /visibility: hidden !important/);
+  assert.doesNotMatch(rule, /display: none/);
+});
+
 void test('the gate writes the shown parts to the page', (): void => {
   const page: HudGateTarget = { dataset: {} };
   const gate: HudGate = createHudGate(page, false);
@@ -193,7 +205,7 @@ function lying(world: World): GroundItem | null {
   return world.ground.find((ground: GroundItem): boolean => ground.find !== null) ?? null;
 }
 
-void test('picking up the journal in the mist opens the gate on the life globe and the bag, and nothing else', (): void => {
+void test('picking up the journal in the mist opens the gate on no frame at all, and the first weapon brings the life globe and the bag', (): void => {
   const content: Content = loadContent();
   const world: World = createWorld(content, { seed: 4, save: null, opening: true });
   const page: HudGateTarget = { dataset: {} };
@@ -213,6 +225,9 @@ void test('picking up the journal in the mist opens the gate on the life globe a
   assert.equal(world.player.equipped.weapon, null);
   followWorld(gate, world, false);
   assert.notEqual(gate.state(), 'closed');
+  assert.equal(page.dataset['hudShow'], '');
+  world.player.equipped.weapon = generateItem(content, world.rng, world.nextItemUid, 1, 'rusted_blade', null);
+  followWorld(gate, world, false);
   assert.equal(page.dataset['hudShow'], HUD_FRAME.join(' '));
 });
 

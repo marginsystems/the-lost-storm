@@ -2,11 +2,12 @@ import type { SkillDef } from '../content/types.ts';
 import { activeQuests } from './quests.ts';
 import type { ItemInstance, PlayerState, World } from './types.ts';
 
-
-export const HUD_PARTS = ['life', 'mana', 'xp', 'gold', 'quests', 'inventory', 'character', 'chart', 'map', 'minimap'] as const;
+export const HUD_PARTS = ['frame', 'life', 'mana', 'xp', 'gold', 'quests', 'inventory', 'character', 'chart', 'map', 'minimap'] as const;
 export type HudPart = (typeof HUD_PARTS)[number];
 
-export const HUD_FRAME: readonly HudPart[] = ['life', 'xp', 'inventory', 'character', 'chart', 'map'];
+export const HUD_FRAME: readonly HudPart[] = ['frame', 'life', 'inventory'];
+
+const MAP_AFTER: number = 2;
 
 export interface HudView {
   readonly parts: readonly HudPart[];
@@ -27,8 +28,26 @@ function costly(skill: SkillDef | null): boolean {
   return skill !== null && skill.manaCost > 0;
 }
 
-function manaShown(world: World): boolean {
+export function manaShown(world: World): boolean {
   return world.content.player.manaShows === 'always' || world.player.skills.some(costly);
+}
+
+function armed(world: World, item: ItemInstance | null): boolean {
+  return item !== null && earnedGear(world, item) && (world.content.itemBases.get(item.base)?.book ?? null) === null;
+}
+
+function dressed(world: World): boolean {
+  return Object.entries(world.player.equipped).some(([slot, item]: [string, ItemInstance | null]): boolean => slot !== 'weapon' && armed(world, item));
+}
+
+function seasoned(player: PlayerState): boolean {
+  return player.level > 1;
+}
+
+function fighting(world: World): boolean {
+  const player: PlayerState = world.player;
+  const holds = (item: ItemInstance | null): boolean => armed(world, item);
+  return seasoned(player) || player.xp > 0 || player.gold > 0 || player.visited.length > 1 || filledSlots(player).length > 0 || player.inventory.some(holds) || Object.values(player.equipped).some(holds);
 }
 
 function filledSlots(player: PlayerState): number[] {
@@ -37,17 +56,19 @@ function filledSlots(player: PlayerState): number[] {
 
 export function hudView(world: World): HudView {
   const player: PlayerState = world.player;
+  const frame: boolean = fighting(world);
   const earned: Readonly<Record<HudPart, boolean>> = {
-    life: true,
-    mana: manaShown(world),
-    xp: true,
+    frame,
+    life: frame,
+    mana: frame && manaShown(world),
+    xp: seasoned(player) || player.xp > 0,
     gold: player.gold > 0,
     quests: activeQuests(world).length > 0,
-    inventory: true,
-    character: true,
-    chart: true,
-    map: true,
-    minimap: world.player.visited.length > 1,
+    inventory: frame,
+    character: seasoned(player) || dressed(world),
+    chart: seasoned(player) || player.skillPoints > 0 || player.allocated.length > 0,
+    map: player.waypoints.length > 0 || player.visited.length > MAP_AFTER,
+    minimap: player.visited.length > 1,
   };
   return { parts: HUD_PARTS.filter((part: HudPart): boolean => earned[part]), slots: filledSlots(player) };
 }
