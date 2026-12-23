@@ -11,6 +11,8 @@ export const SHORE_SEA_LOOK = {
   mist: { from: -26, to: -13, sway: 5 },
 } as const;
 
+export const SHORE_SOLID_FROM: number = SHORE_SEA_LOOK.mist.to + SHORE_SEA_LOOK.mist.sway / 2;
+
 const HEAD: string = `
 uniform vec3 uSeaDeep;
 uniform vec3 uSeaCrest;
