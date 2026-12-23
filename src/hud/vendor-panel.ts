@@ -13,6 +13,8 @@ import { flaskOfferView, tierRose } from './flask-offer.ts';
 import { askForBag } from './ask-for-bag.ts';
 import type { BuyRefusal } from './bag-card.ts';
 import { buyRefusal } from './bag-card.ts';
+import type { BetterMarks } from './better-marks.ts';
+import { betterThanWorn, createBetterMarks, wornKey } from './better-marks.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, replay, retrigger, setAttr, setClass, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
@@ -29,6 +31,10 @@ import { junkUids, offeredItem, SALE_WORDS, saleCommand, saleEmptyText } from '.
 import { key, t, tn } from '../../sim/text/translate.ts';
 
 const SALE_HINT: string = key('take back');
+
+const SHELF_MARKS = {
+  paceMs: 70,
+} as const;
 
 const PRICE_HINTS = {
   buy: key('buy for {price} gold'),
@@ -239,6 +245,20 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
     pricedCell(context, backGrid, PRICE_HINTS.buyBack, (item: ItemInstance): number => sellPrice(content, item), (item: ItemInstance, view: ItemCell): void => send(view, item, sellPrice(content, item), { type: 'buy_back', index })),
   );
   card = createShelfCard(element, context);
+  const shelves: readonly PricedCell[] = [...stockCells, ...backCells];
+  for (const { view } of shelves) el('div', 'cell-better', view.cell);
+  const better: BetterMarks = createBetterMarks(
+    {
+      next: (task: () => void): number => window.setTimeout(task, SHELF_MARKS.paceMs),
+      cancel: (id: number): void => window.clearTimeout(id),
+    },
+    (): string => wornKey(context.api),
+    (item: ItemInstance): boolean => betterThanWorn(context.api, item),
+    (): void => markBetter(),
+  );
+  const markBetter = (): void => {
+    for (const { view } of shelves) setClass(view.cell, 'better', view.current !== null && better.has(view.current.uid));
+  };
 
   return {
     element,
@@ -268,7 +288,11 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
         if (showPriced(context, cell, item, item === null ? 0 : sellPrice(world.content, item), coins)) changed = true;
       }
       card.check();
-      setClass(backEmpty, 'shown', stock === null || stock.buyback.length === 0);
+      better.ask(shelves.map(({ view }: PricedCell): ItemInstance | null => view.current));
+      markBetter();
+      const unsold: boolean = stock === null || stock.buyback.length === 0;
+      setClass(backEmpty, 'shown', unsold);
+      setClass(backGrid, 'bare', unsold);
       const selected: ItemInstance[] = [];
       for (const uid of context.sale.uids()) {
         const item = offeredItem(world, uid);

@@ -30,11 +30,11 @@ export function createTreeHead(element: HTMLDivElement, title: string, close: ()
   search.type = 'search';
   search.placeholder = t('Find a place');
   search.setAttribute('aria-label', t('Find a place on the skill tree'));
-  const zoomOut: HTMLButtonElement = el('button', 'chart-zoom', head);
+  const zoomOut: HTMLButtonElement = el('button', 'chart-zoom chart-step', head);
   zoomOut.type = 'button';
   zoomOut.textContent = '−';
   zoomOut.setAttribute('aria-label', t('Zoom out'));
-  const zoomIn: HTMLButtonElement = el('button', 'chart-zoom', head);
+  const zoomIn: HTMLButtonElement = el('button', 'chart-zoom chart-step', head);
   zoomIn.type = 'button';
   zoomIn.textContent = '+';
   zoomIn.setAttribute('aria-label', t('Zoom in'));

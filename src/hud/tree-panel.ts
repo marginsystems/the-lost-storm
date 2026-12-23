@@ -47,6 +47,8 @@ import { createTreeTaking } from './tree-take.ts';
 import type { TreeBeginning } from './tree-beginning.ts';
 import { createTreeBeginning } from './tree-beginning.ts';
 import type { TreeCamera } from './tree-camera.ts';
+import { nodePress } from './tree-press.ts';
+import type { NodePress } from './tree-press.ts';
 import { createTreeRestart } from './tree-restart.ts';
 import type { TreeRestart } from './tree-restart.ts';
 import { key, t, tn } from '../../sim/text/translate.ts';
@@ -142,6 +144,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     (id: string): NodeView | null => viewOf.get(id) ?? null,
     (id: string | null): number => showRoute(camera.resting() && !viewport.classList.contains('dragging') ? id : null),
     (): void => placeCard(),
+    (id: string): void => taking.spend(id),
   );
 
   const player = (): PlayerState => context.api.world.player;
@@ -235,22 +238,10 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   });
 
   const press = (view: NodeView): void => {
-    const node: SkillTreeNodeDef = view.def;
-    card.send({ type: 'pin', node: node.id });
-    const status: TreeNodeStatus = statusOf(node);
-    switch (status.kind) {
-      case 'available':
-        taking.spend(node.id);
-        break;
-      case 'no_points':
-      case 'locked':
-      case 'closed':
-        retrigger(view.button, 'deny');
-        retrigger(card.element, 'deny');
-        break;
-      case 'allocated':
-        break;
-    }
+    card.send({ type: 'pin', node: view.def.id });
+    const outcome: NodePress = nodePress(statusOf(view.def).kind, context.api.touch);
+    if (outcome === 'take') taking.spend(view.def.id);
+    if (outcome === 'refuse') for (const refused of [view.button, card.element]) retrigger(refused, 'deny');
     card.fill();
   };
   const takeBack = (view: NodeView): void => {

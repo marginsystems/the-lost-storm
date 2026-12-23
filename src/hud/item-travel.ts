@@ -15,6 +15,7 @@ const ITEM_TRAVEL = {
 } as const;
 
 const UNSEEN: Keyframe[] = [{ opacity: 0 }, { opacity: 0 }];
+const AFTER_LANDING: Keyframe[] = [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 1 / ITEM_TRIP.settling }];
 
 type Stop = ItemStop<HTMLElement, HTMLElement>;
 type Trip = ItemTrip<HTMLElement, HTMLElement>;
@@ -104,7 +105,10 @@ function fly(layer: HTMLElement, { trip, from, to, tab }: Route, order: number):
   body.appendChild(item.cloneNode(true));
   const frames: Keyframe[] = tripSteps(from, to, tab !== null).map((step: TripStep): Keyframe => ({ transform: `translate(${(step.x - size / 2).toFixed(1)}px, ${(step.y - size / 2).toFixed(1)}px) scale(${(step.size / size).toFixed(3)})`, opacity: step.opacity }));
   leaveBare(trip.from.cell, ITEM_TRIP.ms);
-  if (tab === null && !trip.joins) item.animate(UNSEEN, timing);
+  if (tab === null && !trip.joins) {
+    item.animate(UNSEEN, timing);
+    for (const mark of trip.to.cell.children) if (mark !== item) mark.animate(AFTER_LANDING, { ...timing, duration: ITEM_TRIP.ms * ITEM_TRIP.settling });
+  }
   const motion: Animation = body.animate(frames, { ...timing, fill: 'both' });
   motion.addEventListener('finish', (): void => {
     body.remove();

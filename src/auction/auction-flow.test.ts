@@ -220,6 +220,21 @@ void test('buying takes a second click on the same row, flushes the save first a
   assert.deepEqual(state.flow.state().line, AUCTION_LINES.bought);
 });
 
+void test('a listing the hero cannot pay for is refused at the first click, and one they can pay for clears that answer', async (): Promise<void> => {
+  const state: Rig = await opened();
+  state.world.player.gold = 39;
+  state.flow.ask(LISTING.id);
+  assert.equal(state.flow.state().confirm, null);
+  assert.equal(state.flow.state().line?.tone, 'refusal');
+  assert.match(state.flow.state().line?.text ?? '', /gold/);
+  await state.flow.buy(LISTING.id);
+  assert.equal(named(state.calls, 'buy').length, 0);
+  state.world.player.gold = 40;
+  state.flow.ask(LISTING.id);
+  assert.equal(state.flow.state().confirm, LISTING.id);
+  assert.equal(state.flow.state().line, null);
+});
+
 void test('a buy with no room in the bags or stash is not sent', async (): Promise<void> => {
   const state: Rig = await opened();
   state.world.player.inventory = state.world.player.inventory.map((_: ItemInstance | null, index: number): ItemInstance => ({ uid: 600 + index, base: 'rusted_blade', rarity: 'common', level: 1, affixes: [], ledger: null }));

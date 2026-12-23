@@ -1,5 +1,5 @@
 import { ATLAS_VIEW, toMap } from './atlas-view.ts';
-import type { AtlasFrame, AtlasView, ScreenPoint } from './atlas-view.ts';
+import type { AtlasFrame, AtlasView, Pinch, ScreenPoint } from './atlas-view.ts';
 
 export const CHART_VIEW = {
   openScale: 0.9,
@@ -80,6 +80,24 @@ export function zoomChart(view: AtlasView, frame: AtlasFrame, cursor: ScreenPoin
   const scale: number = between(view.scale * Math.exp(-wheelDelta * ATLAS_VIEW.wheelRate), fitScale(frame), topScale(frame));
   const held: ScreenPoint = toMap(view, frame, cursor);
   return clampChart({ scale, x: held.x - (cursor.x - frame.width / 2) / scale, y: held.y - (cursor.y - frame.height / 2) / scale }, frame);
+}
+
+function middleOf(pinch: Pinch): ScreenPoint {
+  return { x: (pinch.a.x + pinch.b.x) / 2, y: (pinch.a.y + pinch.b.y) / 2 };
+}
+
+function spreadOf(pinch: Pinch): number {
+  return Math.hypot(pinch.a.x - pinch.b.x, pinch.a.y - pinch.b.y);
+}
+
+export function pinchChart(view: AtlasView, frame: AtlasFrame, from: Pinch, to: Pinch): AtlasView {
+  const before: number = spreadOf(from);
+  const after: number = spreadOf(to);
+  const ratio: number = before > 0 && after > 0 ? after / before : 1;
+  const scale: number = between(view.scale * ratio, fitScale(frame), topScale(frame));
+  const held: ScreenPoint = toMap(view, frame, middleOf(from));
+  const middle: ScreenPoint = middleOf(to);
+  return clampChart({ scale, x: held.x - (middle.x - frame.width / 2) / scale, y: held.y - (middle.y - frame.height / 2) / scale }, frame);
 }
 
 export function panChart(view: AtlasView, frame: AtlasFrame, dx: number, dy: number): AtlasView {
