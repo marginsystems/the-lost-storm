@@ -25,7 +25,7 @@ async function walkWith(opensAfter: number): Promise<{ readonly world: World; re
     }
     enterZone(world, must(content.zones.get(exit.to), exit.to), { type: 'start' });
   };
-  const report: WalkReport = await walkBodies({ world, scene: new Group(), send, sleep: (): Promise<void> => Promise.resolve() });
+  const report: WalkReport = await walkBodies({ world, scene: new Group(), send, loading: (): boolean => false, sleep: (): Promise<void> => Promise.resolve() });
   return { world, report, asked };
 }
 

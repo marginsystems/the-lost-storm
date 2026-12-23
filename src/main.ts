@@ -253,6 +253,7 @@ async function start(): Promise<void> {
     watching,
     send,
     measured: (): boolean => session.inWorld && !elsewhere.replaced && !transition.blocking && !touch.lost,
+    loading: (): boolean => transition.blocking,
   });
   const { opening, glitches, perf, duelWatch } = extras;
   let watchCaptionView: WatchCaption | null = null;

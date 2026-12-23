@@ -16,7 +16,8 @@ export const BODY_WALK = {
   ],
   arriveWithinMs: 30000,
   askAgainMs: 1000,
-  looks: [2500, 9000],
+  loadsWithinMs: 120_000,
+  looks: [0, 2500, 9000],
   pollMs: 250,
   near: 0.8,
   flagValue: 'yes',
@@ -45,6 +46,10 @@ export interface WalkDeps {
   readonly scene: Object3D;
   readonly send: (command: Command) => void;
   readonly sleep: (ms: number) => Promise<void>;
+}
+
+export interface BodyWalkDeps extends WalkDeps {
+  readonly loading: () => boolean;
 }
 
 export function walkRoute(content: Content): { readonly steps: readonly WalkStep[]; readonly problems: readonly string[] } {
@@ -121,6 +126,19 @@ async function looksIn(deps: WalkDeps, into: BodyLook[], from: number = 0, waite
   await looksIn(deps, into, from + 1, at);
 }
 
+async function loaded(deps: BodyWalkDeps, waited: number = 0): Promise<boolean> {
+  if (!deps.loading()) return true;
+  if (waited >= BODY_WALK.loadsWithinMs) return false;
+  await rest(deps, BODY_WALK.pollMs);
+  return loaded(deps, waited + BODY_WALK.pollMs);
+}
+
+async function visit(deps: BodyWalkDeps, looks: BodyLook[]): Promise<string | null> {
+  if (!(await loaded(deps))) return `${deps.world.zone.id} was still loading after ${BODY_WALK.loadsWithinMs} ms`;
+  await looksIn(deps, looks);
+  return null;
+}
+
 async function arrive(deps: WalkDeps, exit: ZoneExit, waited: number = 0): Promise<boolean> {
   if (deps.world.zone.id === exit.to) return true;
   if (waited >= BODY_WALK.arriveWithinMs) return false;
@@ -129,7 +147,7 @@ async function arrive(deps: WalkDeps, exit: ZoneExit, waited: number = 0): Promi
   return arrive(deps, exit, waited + BODY_WALK.pollMs);
 }
 
-async function walkFrom(deps: WalkDeps, steps: readonly WalkStep[], looks: BodyLook[]): Promise<string | null> {
+async function walkFrom(deps: BodyWalkDeps, steps: readonly WalkStep[], looks: BodyLook[]): Promise<string | null> {
   const [step, ...later] = steps;
   if (step === undefined) return null;
   const { world } = deps;
@@ -140,16 +158,14 @@ async function walkFrom(deps: WalkDeps, steps: readonly WalkStep[], looks: BodyL
   world.player.pos.x = step.exit.x;
   world.player.pos.z = step.exit.z;
   if (!(await arrive(deps, step.exit))) return `travel through ${step.exit.id} never reached ${step.exit.to}`;
-  await looksIn(deps, looks);
-  return walkFrom(deps, later, looks);
+  return (await visit(deps, looks)) ?? walkFrom(deps, later, looks);
 }
 
-export async function walkBodies(deps: WalkDeps): Promise<WalkReport> {
+export async function walkBodies(deps: BodyWalkDeps): Promise<WalkReport> {
   const route = walkRoute(deps.world.content);
   const looks: BodyLook[] = [];
-  await looksIn(deps, looks);
-  const stopped: string | null = await walkFrom(deps, route.steps, looks);
-  const blind: string[] = looks.filter((entry: BodyLook): boolean => entry.missing.length > 0).map((entry: BodyLook): string => `${entry.zone} after ${entry.afterMs} ms: ${entry.missing.length} of ${entry.live} live monsters have no body (${entry.missing.join(', ')})`);
+  const stopped: string | null = (await visit(deps, looks)) ?? (await walkFrom(deps, route.steps, looks));
+  const blind: string[] = looks.filter((entry: BodyLook): boolean => entry.missing.length > 0).map((entry: BodyLook): string => `${entry.zone} ${entry.afterMs} ms after it loaded: ${entry.missing.length} of ${entry.live} live monsters have no body (${entry.missing.join(', ')})`);
   const problems: string[] = [...route.problems, ...(stopped === null ? [] : [stopped]), ...blind];
   return { ok: problems.length === 0, looks, problems };
 }

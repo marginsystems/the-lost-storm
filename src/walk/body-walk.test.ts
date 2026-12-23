@@ -67,7 +67,7 @@ void test('the walk travels the whole route, looks after each arrival, and fails
     for (const monster of world.monsters) if (monster.def.id !== 'timekeeper_gatekeeper') scene.add(bodyAt(monster.pos.x, monster.pos.z));
   };
   const slept: number[] = [];
-  const report: WalkReport = await walkBodies({ world, scene, send: travel, sleep: (ms: number): Promise<void> => {
+  const report: WalkReport = await walkBodies({ world, scene, send: travel, loading: (): boolean => false, sleep: (ms: number): Promise<void> => {
     slept.push(ms);
     return Promise.resolve();
   } });

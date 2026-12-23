@@ -53,6 +53,7 @@ export interface PlayExtrasParts {
   readonly watching: Watching | null;
   readonly send: (command: Command) => void;
   readonly measured: () => boolean;
+  readonly loading: () => boolean;
 }
 
 export interface PlayExtras {
@@ -138,6 +139,6 @@ export function createPlayExtras(parts: PlayExtrasParts): PlayExtras {
   const glitches: GlitchView = glitchesFor(parts);
   const journalCount: JournalCount | null = startJournalCount({ world, serverUrl, session, pauseMenu: play.pauseMenu });
   const perf: PerfReports = perfFor(parts);
-  const debug: DebugHooks = attachDebug({ world, scene: stage.scene, renderer: stage.renderer, audio: sound.audio, sounds: sound.sounds, camera, send });
+  const debug: DebugHooks = attachDebug({ world, scene: stage.scene, renderer: stage.renderer, audio: sound.audio, sounds: sound.sounds, camera, send, loading: parts.loading });
   return { opening, glitches, journalCount, perf, debug, duelWatch: duelFor(parts), rivalPlay: rivalFor(parts) };
 }
