@@ -129,7 +129,7 @@ void main() {
 export interface HitBurst {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   strike(at: Contact, density: number): void;
-  scatter(x: number, z: number, motes: readonly Mote[]): void;
+  scatter(this: void, x: number, z: number, motes: readonly Mote[]): void;
   update(dt: number): void;
   clear(): void;
 }
