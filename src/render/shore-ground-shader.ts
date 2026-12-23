@@ -15,8 +15,8 @@ export const SHORE_GROUND_LOOK = {
   slab: { scale: 0.36, warp: 0.42, loose: 0.95, turn: 0.8, seam: 0.045, closed: 0.12, openFrom: 0.38, openTo: 0.62, dark: 0.62, bevel: 0.45, bevelWide: 0.16, tilt: 0.36, low: 0.78, high: 1.24, apart: 9.7, sunk: 0.22 },
   road: { ragged: 1, grain: 0.7, soft: 0.45, broken: 0.6, brokenFrom: 0.26, brokenTo: 0.46, normal: 1, rough: 0.76, dark: 1.05, light: 1.7, raised: 0.1 },
   moss: { from: 0.56, to: 0.78, amount: 0.62 },
-  pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, soaked: 0.55, dampDark: 0.72, shallow: 0.62, dark: 0.22, depth: 0.16, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
-  shore: { damp: 0.5, dampFrom: 2, dampTo: 13, gloss: 0.66, glint: 0.5, lampGlint: 0.13 },
+  pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, soaked: 0.55, dampDark: 0.72, shallow: 0.62, dark: 0.22, depth: 0.16, glossFrom: 0.6, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
+  shore: { damp: 0.5, dampFrom: 2, dampTo: 13, gloss: 0.66, glint: 0.5, calm: 6.5, lampGlint: 0.13 },
   sky: { height: 14, choppy: 0.4, scale: 0.03, drift: 0.012, floor: 0.27, power: 3, gain: 1.15, from: 0.3, to: 0.78, still: 0.3 },
   still: { scale: 5.2, share: 0.62, low: 0.12, from: 0.36, to: 0.72, shallow: 0.45 },
   mirror: { tallest: SHORE_MIRROR.tallest, first: 1.5, soft: 0.8, blur: 0.28, from: 0.1, to: 0.62, most: 0.94, steep: 0.34, least: 0.04, open: 0.55 },
@@ -232,8 +232,8 @@ float pool = smoothstep( 0.0, $pool.edge$, level );
 float poolDeep = smoothstep( 0.0, $pool.depth$, level );
 float damp = max( max( smoothstep( - $pool.damp$, 0.0, level ), $pool.soaked$ * ( 1.0 - steep ) ), $shore.damp$ * ( 1.0 - smoothstep( $shore.dampFrom$, $shore.dampTo$, inland ) ) );
 ground *= mix( 1.0, $pool.dampDark$, damp ) * mix( 1.0, mix( $pool.shallow$, $pool.dark$, poolDeep ), pool );
-groundRough = mix( mix( groundRough, groundRough * $shore.gloss$, damp ), $pool.rough$, pool );
-lean = mix( lean, vec2( 0.0 ), pool * $pool.flat$ );
+groundRough = mix( mix( groundRough, groundRough * $shore.gloss$, damp ), $pool.rough$, smoothstep( $pool.glossFrom$, 1.0, pool ) );
+lean = mix( lean, vec2( 0.0 ), smoothstep( 0.0, $pool.glossFrom$, pool ) * $pool.flat$ );
 #ifdef SHORE_FINE
 if ( pool > 0.01 ) lean += ( shoreRing( shoreAt * $pool.ringCell$, uShoreTime * $pool.ringRate$ ) + shoreRing( shoreTurned * $pool.ringCell$ * 1.31, uShoreTime * $pool.ringRate$ * 1.13 + 0.4 ) ) * $pool.ring$ * pool;
 #endif
@@ -294,7 +294,7 @@ export type ShoreGroundShader = Pick<WebGLProgramParametersWithUniforms, 'vertex
 const AMBIENT: string = `#include <lights_fragment_end>
 reflectedLight.indirectDiffuse *= shoreTouch * mix( 1.0, shoreCast, $shade.sky$ );
 reflectedLight.directDiffuse *= mix( 1.0, shoreTouch, $shade.touchLit$ );
-reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( $shore.glint$ ) );
+reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( $shore.glint$ * min( 1.0, $shore.calm$ / max( shoreBlaze, 0.01 ) ) ) );
 `;
 
 const SUN: string = 'getDirectionalLightInfo( directionalLight, directLight );';
@@ -303,8 +303,8 @@ const SUNS: string = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )';
 
 export function shadedLights(): string {
   return ShaderChunk.lights_fragment_begin
-    .replace(SUN, `${SUN}\n\t\tdirectLight.color *= shoreCast;`)
-    .replace(SUNS, `reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( $shore.lampGlint$ ) );\n${SUNS}`);
+    .replace(SUN, `${SUN}\n\t\tshoreBlaze += shoreLuma( directLight.color );\n\t\tdirectLight.color *= shoreCast;`)
+    .replace(SUNS, `reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( $shore.lampGlint$ ) );\nfloat shoreBlaze = 0.0;\n${SUNS}`);
 }
 
 export function patchShoreGround(shader: ShoreGroundShader, parts: ShoreGroundParts): void {

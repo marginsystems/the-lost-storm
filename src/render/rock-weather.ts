@@ -5,7 +5,7 @@ export const ROCK_WEATHER = {
   tone: { wide: 0.11, mid: 0.45, wideShift: 0.37, midShift: 0.11, dark: 0.75, light: 1.35, wideSlope: 0.7, midSlope: 0.5 },
   layer: { scale: 0.3, along: 0.035, shift: 0.2, tilt: 0.22, bend: 0.5, slope: 0.45, dark: 0.72, light: 1.2, seam: 0.035, seamDark: 0.45 },
   crack: { across: 0.22, down: 0.06, bend: 0.1, wide: 0.03, from: 0.35, to: 0.55, dark: 0.6, slope: 0.25 },
-  rain: { from: 0.55, to: 0.75, dark: 0.62, gloss: 0.7, rough: 0.32 },
+  rain: { from: 0.55, to: 0.75, dark: 0.62, gloss: 0.7, rough: 0.46 },
   foot: { high: 0.25, soft: 0.35, ragged: 0.9, dark: 0.55, whole: 2 },
   moss: { from: 0.66, to: 0.84, ragged: 0.7, amount: 0.72, least: 0.35, gain: 9, rough: 0.95 },
   lichen: { from: 0.72, to: 0.82, wideFrom: 0.45, wideTo: 0.6, amount: 0.35 },
