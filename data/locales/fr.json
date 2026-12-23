@@ -850,6 +850,7 @@
   "Taken · everything you hold grows from here": "Pris · tout ce que vous détenez s'étend à partir d'ici",
   "Choose where you begin": "Choisissez où commencer",
   "Cost {count} skill points": {"one":"Coûte {count} point de compétence","other":"Coûte {count} points de compétence"},
+  "Take · {count} points": {"one":"Prendre · {count} point","other":"Prendre · {count} points"},
   "{line} · {count} points along the lit route": {"one":"{line} · {count} point le long du chemin allumé","other":"{line} · {count} points le long du chemin allumé"},
   "{count} points: choose a place": {"one":"{count} point : choisissez un nœud","other":"{count} points : choisissez un nœud"},
   "take back": "reprendre",
