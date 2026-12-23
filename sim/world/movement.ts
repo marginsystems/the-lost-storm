@@ -309,20 +309,21 @@ function yieldTo(grid: NavGrid, budget: Yield, actor: Actor, wanted: number, awa
   moveWithCollision(grid, actor.pos, (-step.x / length) * back, (-step.z / length) * back);
 }
 
-function pushApart(grid: NavGrid, a: Actor, b: Actor, shareA: number, budget: Yield, moveBoth: boolean = true): void {
+function pushApart(grid: NavGrid, a: Actor, b: Actor, shareA: number, budget: Yield, moveBoth: boolean = true): boolean {
   const aMoves: boolean = movable(a);
   const bMoves: boolean = movable(b);
-  if (!aMoves && !bMoves) return;
+  if (!aMoves && !bMoves) return false;
   const dx: number = b.pos.x - a.pos.x;
   const dz: number = b.pos.z - a.pos.z;
   const gap: number = Math.hypot(dx, dz);
   const overlap: number = a.radius + b.radius - gap;
-  if (overlap <= 0) return;
+  if (overlap <= 0) return false;
   const nx: number = gap > MOVEMENT.arrive ? dx / gap : 1;
   const nz: number = gap > MOVEMENT.arrive ? dz / gap : 0;
   const share: number = !bMoves ? 1 : !aMoves ? 0 : shareA;
   if (share > 0) yieldTo(grid, budget, a, overlap * share, -nx, -nz);
   if (moveBoth && share < 1) yieldTo(grid, budget, b, overlap * (1 - share), nx, nz);
+  return true;
 }
 
 function apart(a: Actor, b: Actor): boolean {
@@ -330,37 +331,55 @@ function apart(a: Actor, b: Actor): boolean {
   return Math.abs(b.pos.x - a.pos.x) >= reach || Math.abs(b.pos.z - a.pos.z) >= reach;
 }
 
-function separateFrom(grid: NavGrid, crowd: CrowdGrid, living: readonly MonsterState[], first: number, a: MonsterState, budget: Yield): void {
+function separateFrom(grid: NavGrid, crowd: CrowdGrid, living: readonly MonsterState[], first: number, a: MonsterState, budget: Yield): boolean {
   let near: number[] = neighboursAfter(crowd, a.pos, first);
   let next: number = 0;
+  let pushed: boolean = false;
   while (next < near.length) {
     const second: number | undefined = near[next];
     next += 1;
     const b: MonsterState | undefined = second === undefined ? undefined : living[second];
     if (second === undefined || b === undefined || apart(a, b)) continue;
-    pushApart(grid, a, b, pushShare(a, b), budget);
+    if (!pushApart(grid, a, b, pushShare(a, b), budget)) continue;
+    pushed = true;
     moveInGrid(crowd, second, b.pos);
     if (!moveInGrid(crowd, first, a.pos)) continue;
     near = neighboursAfter(crowd, a.pos, second);
     next = 0;
   }
+  return pushed;
+}
+
+function holdAgainst(grid: NavGrid, crowd: CrowdGrid, living: readonly MonsterState[], movers: readonly number[], first: number, a: MonsterState, budget: Yield): boolean {
+  let pushed: boolean = false;
+  for (const second of movers) {
+    const b: MonsterState | undefined = second > first ? living[second] : undefined;
+    if (b === undefined || apart(a, b) || !pushApart(grid, a, b, pushShare(a, b), budget)) continue;
+    pushed = true;
+    moveInGrid(crowd, second, b.pos);
+  }
+  return pushed;
 }
 
 export function separateActors(world: World, dt: number, strides: Strides): void {
   const living: MonsterState[] = world.monsters.filter((monster: MonsterState): boolean => monster.alive && (monster.def.boss !== null || monster.motion !== 'lunge') && !passesThrough(monster));
   const budget: Yield = { dt, strides, left: new Map<ActorState, number>() };
   const heroes: PlayerState[] = world.heroes.filter((hero: PlayerState): boolean => hero.alive && !passesThrough(hero));
+  const movers: readonly number[] = living.flatMap((monster: MonsterState, index: number): number[] => (movable(monster) ? [index] : []));
   let widest: number = 0;
   for (const monster of living) widest = Math.max(widest, monster.radius);
-  const crowd: CrowdGrid | null = widest > 0 ? crowdGrid(living.map((monster: MonsterState): Vec2 => monster.pos), 2 * widest) : null;
-  for (let pass: number = 0; pass < MOVEMENT.separationPasses; pass += 1) {
+  const crowd: CrowdGrid | null = movers.length > 0 && widest > 0 ? crowdGrid(living.map((monster: MonsterState): Vec2 => monster.pos), 2 * widest) : null;
+  let pushed: boolean = true;
+  for (let pass: number = 0; pushed && pass < MOVEMENT.separationPasses; pass += 1) {
+    pushed = false;
     for (let first: number = 0; first < living.length; first += 1) {
       const a: MonsterState | undefined = living[first];
       if (a === undefined) continue;
-      if (crowd !== null) separateFrom(world.grid, crowd, living, first, a, budget);
+      if (crowd !== null && (movable(a) ? separateFrom(world.grid, crowd, living, first, a, budget) : holdAgainst(world.grid, crowd, living, movers, first, a, budget))) pushed = true;
       for (const hero of heroes) {
         if (apart(hero, a)) continue;
-        pushApart(world.grid, hero, a, heroShare(a), budget);
+        if (!pushApart(world.grid, hero, a, heroShare(a), budget)) continue;
+        pushed = true;
         if (crowd !== null) moveInGrid(crowd, first, a.pos);
       }
     }
@@ -369,7 +388,7 @@ export function separateActors(world: World, dt: number, strides: Strides): void
       if (a === undefined) continue;
       for (let second: number = first + 1; second < heroes.length; second += 1) {
         const b: PlayerState | undefined = heroes[second];
-        if (b !== undefined && !apart(a, b)) pushApart(world.grid, a, b, MOVEMENT.heroPairShare, budget);
+        if (b !== undefined && !apart(a, b) && pushApart(world.grid, a, b, MOVEMENT.heroPairShare, budget)) pushed = true;
       }
     }
   }
