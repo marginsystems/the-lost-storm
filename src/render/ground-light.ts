@@ -10,6 +10,7 @@ export const GROUND_LIGHT = {
   hourMarks: { count: 12, inset: 0.21, length: 0.48, quarter: 0.34, halfWidth: 0.085, feather: 0.075, unlit: 0.65, lit: 3.3 },
   reachWidths: 3.2,
   minWidth: 0.12,
+  fineWidth: 0.05,
   outlineScale: 1.5,
   outlineSpeed: 0.18,
   insideScale: 0.55,
@@ -36,6 +37,7 @@ export const GROUND_LIGHT = {
   holdFall: 0.3,
   hollowFloor: 0.3,
   fillEdge: 1.5,
+  endWidth: 0.35,
   boxSlack: 0.02,
 } as const;
 
@@ -71,6 +73,8 @@ export interface GroundLightLook {
   readonly wobble: number;
   readonly hollow?: number;
   readonly grain?: number;
+  readonly taper?: number;
+  readonly fine?: boolean;
 }
 
 export interface GroundLight {
@@ -105,6 +109,7 @@ interface GroundUniforms extends GroundDecalUniforms {
   readonly uShade: IUniform<number>;
   readonly uHollow: IUniform<number>;
   readonly uGrain: IUniform<number>;
+  readonly uTaper: IUniform<number>;
 }
 
 const glsl = (value: number): string => value.toFixed(4);
@@ -156,6 +161,7 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   'uniform float uShade;',
   'uniform float uHollow;',
   'uniform float uGrain;',
+  'uniform float uTaper;',
   ...groundDecalFragment(LIT_BOX),
   'float groundHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
   'float groundNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);',
@@ -182,10 +188,11 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   `  float along = vSpot.y + outline * uWobble * ${glsl(GROUND_LIGHT.laneSoftening)};`,
   `  float roundFill = soft(reach, w * ${glsl(GROUND_LIGHT.fillEdge)}, at) * (1.0 - soft(uInner, w, at));`,
   '  float off = at - reach;',
-  `  float spreadW = w * (off < 0.0 ? ${glsl(GROUND_LIGHT.innerSpread)} : ${glsl(GROUND_LIGHT.outerSpread)});`,
-  '  float roundBand = exp(-(off * off) / (spreadW * spreadW));',
   '  float angle = abs(atan(vSpot.x, vSpot.y));',
-  '  float sector = uArc >= 6.28 ? 1.0 : soft(uArc * 0.5, w / max(r, w), angle);',
+  '  float ends = uTaper > 0.0 ? 1.0 - smoothstep(1.0 - uTaper, 1.0, angle / max(uArc * 0.5, 0.001)) : 1.0;',
+  `  float spreadW = w * (off < 0.0 ? ${glsl(GROUND_LIGHT.innerSpread)} : ${glsl(GROUND_LIGHT.outerSpread)}) * mix(${glsl(GROUND_LIGHT.endWidth)}, 1.0, ends);`,
+  '  float roundBand = exp(-(off * off) / (spreadW * spreadW));',
+  '  float sector = uArc >= 6.28 ? 1.0 : soft(uArc * 0.5, w / max(r, w), angle) * ends;',
   '  float laneSide = soft(uRadius, w, across);',
   `  float laneEnds = (1.0 - soft(uLaneStart, w, along)) * soft(uLaneStart + uLaneSpan * uFront, w * ${glsl(GROUND_LIGHT.fillEdge)}, along);`,
   '  float laneFill = laneSide * laneEnds;',
@@ -218,8 +225,12 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   '}',
 ].join('\n');
 
+function widthOf(look: GroundLightLook): number {
+  return Math.max(look.width, look.fine === true ? GROUND_LIGHT.fineWidth : GROUND_LIGHT.minWidth);
+}
+
 export function groundLightExtent(form: GroundLightForm, look: GroundLightLook): number {
-  const margin: number = Math.max(look.width, GROUND_LIGHT.minWidth) * GROUND_LIGHT.reachWidths + look.wobble * GROUND_LIGHT.wobbleBoost;
+  const margin: number = widthOf(look) * GROUND_LIGHT.reachWidths + look.wobble * GROUND_LIGHT.wobbleBoost;
   const reach: number = form.kind === 'round' ? form.radius : Math.max(form.halfWidth, Math.abs(form.start), form.start + form.length);
   return reach + margin;
 }
@@ -241,12 +252,13 @@ export function groundLightMaterial(color: Color, form: GroundLightForm, look: G
     uLaneStart: { value: form.kind === 'lane' ? form.start : 0 },
     uFill: { value: look.fill },
     uBand: { value: look.band },
-    uWidth: { value: Math.max(look.width, GROUND_LIGHT.minWidth) },
+    uWidth: { value: widthOf(look) },
     uWobble: { value: look.wobble },
     uFront: { value: 1 },
     uShade: { value: tone === 'shade' ? 1 : 0 },
     uHollow: { value: look.hollow ?? 0 },
     uGrain: { value: look.grain ?? GROUND_LIGHT.insideDepth },
+    uTaper: { value: look.taper ?? 0 },
   };
   return new ShaderMaterial({ uniforms, vertexShader: GROUND_LIGHT_VERTEX, fragmentShader: GROUND_LIGHT_FRAGMENT, transparent: true, depthWrite: false, blending: tone === 'shade' ? NormalBlending : CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, side: BackSide, depthTest: false, forceSinglePass: true });
 }
