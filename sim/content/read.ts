@@ -1,3 +1,5 @@
+import type { Triple } from './rig-types.ts';
+
 export type Fields = Readonly<Record<string, unknown>>;
 
 export class ContentError extends Error {
@@ -112,4 +114,14 @@ export function fraction(source: Fields, key: string, where: string): number {
   const value: number = numeric(source, key, where);
   if (value <= 0 || value > 1) throw new ContentError(`${where}.${key}`, 'expected a number above 0 and at most 1');
   return value;
+}
+
+export function triple(source: Fields, key: string, where: string): Triple {
+  const values: number[] = each(source[key], `${where}.${key}`, (entry: unknown, entryWhere: string): number => {
+    if (typeof entry !== 'number' || !Number.isFinite(entry)) throw new ContentError(entryWhere, 'expected a number');
+    return entry;
+  });
+  const [x, y, z] = values;
+  if (values.length !== 3 || x === undefined || y === undefined || z === undefined) throw new ContentError(`${where}.${key}`, 'expected three numbers');
+  return [x, y, z];
 }

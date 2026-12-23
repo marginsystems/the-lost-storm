@@ -4,14 +4,10 @@ import { ContentError, each, fields, flag, nonNegative, numeric, positive, text,
 
 export const NO_DYNAMICS: RigDynamics = { chains: [], colliders: [] };
 
-function chain(value: unknown, where: string): RigChain {
-  const source: Fields = fields(value, where);
-  const bones: string[] = textList(source, 'bones', where);
-  if (bones.length === 0) throw new ContentError(`${where}.bones`, 'expected at least one bone');
+export function chainSwing(source: Fields, where: string): Omit<RigChain, 'bones'> {
   const maxAngleDegrees: number = positive(source, 'maxAngleDegrees', where);
   if (maxAngleDegrees > 180) throw new ContentError(`${where}.maxAngleDegrees`, 'expected an angle up to 180');
   return {
-    bones,
     stiffness: nonNegative(source, 'stiffness', where),
     tipStiffness: nonNegative(source, 'tipStiffness', where),
     damping: nonNegative(source, 'damping', where),
@@ -25,7 +21,14 @@ function chain(value: unknown, where: string): RigChain {
   };
 }
 
-function collider(value: unknown, where: string): RigCollider {
+function chain(value: unknown, where: string): RigChain {
+  const source: Fields = fields(value, where);
+  const bones: string[] = textList(source, 'bones', where);
+  if (bones.length === 0) throw new ContentError(`${where}.bones`, 'expected at least one bone');
+  return { bones, ...chainSwing(source, where) };
+}
+
+export function collider(value: unknown, where: string): RigCollider {
   const source: Fields = fields(value, where);
   return { from: text(source, 'from', where), to: text(source, 'to', where), radius: positive(source, 'radius', where) };
 }
