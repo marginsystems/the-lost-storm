@@ -5,7 +5,7 @@ import { createBirdFlyby, stepBirdFlyby } from './bird-flyby.ts';
 export const LIFE_MOTION = {
   offBelow: 0.5,
   turnRate: 7,
-  bird: { steer: 2.6, arrive: 0.12, landSlow: 2.2, climbFlap: 0.25, glideFlap: 0.18, flapUp: 6, flapDown: 1.6, preenEvery: 3.5, preenTurn: 0.9, leave: 3, scatter: 22, clear: 17, wobble: 0.35, wobbleRate: 0.7, groundFlap: 0 },
+  bird: { steer: 2.6, arrive: 0.12, landSlow: 2.2, climbFlap: 0.25, glideFlap: 0.18, flapUp: 6, flapDown: 1.6, preenEvery: 3.5, preenTurn: 0.9, leave: 3, scatter: 22, clear: 17, way: 11, wobble: 0.35, wobbleRate: 0.7, groundFlap: 0 },
   crawler: { arrive: 0.05, leash: 3, fleeTurn: 0.6, safe: 1.8, stepRate: 2.2, jitter: 0.35, pauseShare: 0.6 },
   moth: { rateX: 1.3, rateY: 2.1, rateZ: 1.7, drift: 0.4, rise: 0.35, flap: 1 },
   seed: { a: 12.9898, b: 78.233, c: 43758.5453, group: 97, member: 13, draws: 10 },
@@ -161,6 +161,15 @@ function centreGap(creature: Creature, hero: Hero): number {
   return Math.hypot(creature.centre.x - hero.x, creature.centre.z - hero.z);
 }
 
+function wayHomeGap(creature: Creature, hero: Hero): number {
+  const dx: number = creature.home.x - creature.pos.x;
+  const dz: number = creature.home.z - creature.pos.z;
+  const length: number = dx * dx + dz * dz;
+  const along: number = length > 0 ? ((hero.x - creature.pos.x) * dx + (hero.z - creature.pos.z) * dz) / length : 0;
+  const share: number = Math.max(0, Math.min(1, along));
+  return Math.hypot(creature.pos.x + dx * share - hero.x, creature.pos.z + dz * share - hero.z);
+}
+
 export function stepBird(creature: Creature, kind: BirdKind, hero: Hero, time: number, dt: number): void {
   switch (creature.birdMode) {
     case 'perched': {
@@ -185,7 +194,7 @@ export function stepBird(creature: Creature, kind: BirdKind, hero: Hero, time: n
       fly(creature, kind, goal, kind.speed, dt);
       settleFlap(creature, creature.velocity.y > LIFE_MOTION.bird.climbFlap ? 1 : LIFE_MOTION.bird.glideFlap + LIFE_MOTION.bird.glideFlap * Math.max(0, Math.sin(time * LIFE_MOTION.bird.wobbleRate + creature.seed)), dt);
       creature.timer -= dt;
-      if (creature.habit === 'perch' && creature.timer <= 0 && homeGap(creature, hero) > kind.flee * LIFE_MOTION.bird.leave) creature.birdMode = 'landing';
+      if (creature.habit === 'perch' && creature.timer <= 0 && homeGap(creature, hero) > kind.flee * LIFE_MOTION.bird.leave && wayHomeGap(creature, hero) > LIFE_MOTION.bird.way) creature.birdMode = 'landing';
       break;
     }
     case 'landing': {
