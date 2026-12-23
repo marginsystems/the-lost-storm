@@ -260,8 +260,11 @@ void test('a peaceful moment holding a chest says to click the chest instead of 
   assert.equal(state.active, null);
 });
 
-void test('learning the roll shows its hint, and the first roll puts it away for good', (): void => {
-  const world: World = fresh();
+void test('the roll hint shows once an enemy is awake and close, and the first roll puts it away for good', (): void => {
+  const world: World = worldIn(content, 'hall_of_time', 1);
+  const foe: MonsterState = must(world.monsters[0], 'a Hall monster');
+  foe.aggro = true;
+  foe.pos = { x: world.player.pos.x + 3, z: world.player.pos.z };
   const state: HintState = createHintState(earlyIds().filter((id: string): boolean => id !== 'roll'));
   const roll = must(content.skills.get('dodge_roll'), 'the roll');
   world.player.learned.push(roll.id);
