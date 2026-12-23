@@ -13,20 +13,23 @@ import { createMapActRail } from './map-act-rail.ts';
 import type { MapActRail } from './map-act-rail.ts';
 import { drawNode, NODE } from './atlas-nodes.ts';
 import type { NodeParts } from './atlas-nodes.ts';
-import { atRest, clampView, markerScale, openView, panBy, pinchTo, placeBox, settleView, stepMotion, still, toScreen, zoomAt } from './atlas-view.ts';
+import { atRest, clampView, markerScale, nearestPlace, openView, panBy, pinchTo, placeBox, settleView, stepMotion, still, tipSpot, toScreen, zoomAt } from './atlas-view.ts';
 import type { AtlasMotion, AtlasView, MapFrame, Pinch, ScreenPoint } from './atlas-view.ts';
 import { ATLAS_VIEW } from './atlas-view.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, setText } from './dom.ts';
+import { el, label, setText, tick } from './dom.ts';
 import { svg } from './svg.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 const MAP = {
   fogRadius: 235,
   dragThreshold: 5,
+  thumbDragThreshold: 12,
   wheelLine: 16,
   velocityBlend: 0.35,
   tipGap: 10,
+  tipMargin: 8,
+  thumbReach: 30,
   legendSize: 44,
   labelStroke: 2,
   labelMargin: 3,
@@ -77,6 +80,7 @@ interface ActView {
 }
 
 interface Drag {
+  readonly threshold: number;
   readonly pressed: NodeView | null;
   x: number;
   y: number;
@@ -240,8 +244,8 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     if (hovered === null) return;
     const at: ScreenPoint = toScreen(motion.view, frame, hovered.place);
     const reach: number = (hovered.parts.radius + NODE.wayGap) * motion.view.scale * markerScale(motion.view.scale) + MAP.tipGap;
-    const left: boolean = at.x + reach + tip.offsetWidth > frame.width;
-    tip.style.transform = `translate(${Math.round(left ? at.x - reach - tip.offsetWidth : at.x + reach)}px, ${Math.round(at.y - tip.offsetHeight / 2)}px)`;
+    const spot: ScreenPoint = tipSpot(at, reach, { width: tip.offsetWidth, height: tip.offsetHeight }, frame, MAP.tipMargin);
+    tip.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
   };
 
   const headFor = (node: NodeView | null): void => {
@@ -250,6 +254,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
 
   const hover = (node: NodeView | null): void => {
     if (node === hovered) return;
+    if (node !== null && hovered !== null) tick(tip);
     hovered = node;
     tip.classList.toggle('visible', node !== null);
     if (node === null) return;
@@ -355,6 +360,13 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     return { x: event.clientX - box.left, y: event.clientY - box.top };
   };
 
+  const pressedAt = (event: PointerEvent): NodeView | null => {
+    const under: NodeView | null = nodeAt(event.target);
+    if (under !== null || view === null || event.pointerType !== 'touch') return under;
+    const nearest: number | null = nearestPlace(local(event), view.nodes.map((node: NodeView): ScreenPoint => toScreen(motion.view, frame, node.place)), MAP.thumbReach);
+    return nearest === null ? null : view.nodes[nearest] ?? null;
+  };
+
   const fingerPinch = (): Pinch | null => {
     const [a, b] = [...fingers.values()];
     if (a === undefined || b === undefined) return null;
@@ -377,9 +389,9 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
       pinch = fingerPinch();
       return;
     }
-    const pressed: NodeView | null = nodeAt(event.target);
+    const pressed: NodeView | null = pressedAt(event);
     if (pressed !== hovered) headFor(pressed);
-    drag = { pressed, x: event.clientX, y: event.clientY, travelled: 0, time: event.timeStamp, vx: 0, vy: 0 };
+    drag = { threshold: event.pointerType === 'touch' ? MAP.thumbDragThreshold : MAP.dragThreshold, pressed, x: event.clientX, y: event.clientY, travelled: 0, time: event.timeStamp, vx: 0, vy: 0 };
     element.setPointerCapture(event.pointerId);
   });
   element.addEventListener('pointermove', (event: PointerEvent): void => {
@@ -406,7 +418,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     drag.x = event.clientX;
     drag.y = event.clientY;
     drag.time = event.timeStamp;
-    if (drag.travelled < MAP.dragThreshold) return;
+    if (drag.travelled < drag.threshold) return;
     element.classList.add('dragging');
     hover(null);
     target = panBy(target, frame, dx, dy);
@@ -418,26 +430,30 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     if (pinch !== null) {
       pinch = fingerPinch();
       const [left] = [...fingers.values()];
-      if (pinch === null && left !== undefined) drag = { pressed: null, x: left.x, y: left.y, travelled: MAP.dragThreshold, time: event.timeStamp, vx: 0, vy: 0 };
+      if (pinch === null && left !== undefined) drag = { threshold: MAP.dragThreshold, pressed: null, x: left.x, y: left.y, travelled: MAP.dragThreshold, time: event.timeStamp, vx: 0, vy: 0 };
       return;
     }
     if (drag === null) return;
     const ended: Drag = drag;
     endDrag();
     if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
-    if (ended.travelled >= MAP.dragThreshold) {
+    if (ended.travelled >= ended.threshold) {
       target = panBy(target, frame, ended.vx * ATLAS_VIEW.flingSeconds, ended.vy * ATLAS_VIEW.flingSeconds);
       return;
     }
-    if (event.type !== 'pointerup' || ended.pressed === null || !canTeleport(world, ended.pressed.zone.id)) return;
+    if (event.type !== 'pointerup') return;
+    if (ended.pressed === null || !canTeleport(world, ended.pressed.zone.id)) {
+      if (event.pointerType === 'touch') hover(ended.pressed === hovered ? null : ended.pressed);
+      return;
+    }
     context.api.playUi('click');
     context.api.send({ type: 'teleport', zone: ended.pressed.zone.id });
     close();
   };
   element.addEventListener('pointerup', release);
   element.addEventListener('pointercancel', release);
-  element.addEventListener('pointerleave', (): void => {
-    if (drag === null) hover(null);
+  element.addEventListener('pointerleave', (event: PointerEvent): void => {
+    if (drag === null && event.pointerType !== 'touch') hover(null);
   });
   element.addEventListener(
     'wheel',

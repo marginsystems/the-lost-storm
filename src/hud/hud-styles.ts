@@ -35,6 +35,7 @@ import flasksCss from './flasks.css?inline';
 import tradeCss from './trade.css?inline';
 import patronsPanelCss from './patrons-panel.css?inline';
 import stashToolsCss from './stash-tools.css?inline';
+import tradeMotionCss from './trade-motion.css?inline';
 import pointedItemsCss from './pointed-items.css?inline';
 import gearFocusCss from './gear-focus.css?inline';
 import bagCss from './bag.css?inline';
@@ -102,6 +103,7 @@ const SHEETS: readonly string[] = [
   tradeCss,
   patronsPanelCss,
   stashToolsCss,
+  tradeMotionCss,
   pointedItemsCss,
   gearFocusCss,
   bagCss,
