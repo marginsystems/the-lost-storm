@@ -13,6 +13,7 @@ import { el } from '../hud/dom.ts';
 import { flaskGauge, readFlask } from '../hud/flask-gauge.ts';
 import { createVessel } from '../hud/flask-vessel.ts';
 import type { Hud } from '../hud/hud-api.ts';
+import { FINGER } from '../hud/hint-glyph.ts';
 import { iconSvg } from '../hud/icons.ts';
 import type { Input } from '../input.ts';
 import type { ItemNames } from '../render/item-names.ts';
@@ -33,6 +34,7 @@ import { createTouchMenu } from './touch-menu.ts';
 import type { TouchMenu } from './touch-menu.ts';
 import { startRotateHint } from './rotate-hint.ts';
 import touchCss from './touch.css?inline';
+import touchStickCss from './touch-stick.css?inline';
 import touchSheetCss from './touch-sheet.css?inline';
 import touchEmotesCss from './touch-emotes.css?inline';
 import touchHeldCss from './touch-held.css?inline';
@@ -197,7 +199,7 @@ function retire(root: HTMLElement): void {
 
 export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
-  style.textContent = touchCss + touchSheetCss + touchHeldCss + touchCornerCss + touchEmotesCss;
+  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchEmotesCss;
   document.head.append(style);
   const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');
@@ -209,6 +211,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   const knob: HTMLElement = el('i', 'tc-knob', stick);
   const moveHint: HTMLElement = el('span', 'tc-stick-hint', stick);
   moveHint.textContent = t(TOUCH.moveHint);
+  el('i', 'tc-stick-thumb', el('i', 'tc-stick-lesson', stick)).innerHTML = FINGER;
   const learnStore: KeyValueStore = createBrowserStore();
   stick.classList.toggle('intro', learnStore.read(TOUCH.moveLearnedKey) === null);
   const learnedMove = (): void => {

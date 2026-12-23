@@ -36,7 +36,7 @@ export interface HintInput {
   readonly enabled: boolean;
 }
 
-export type HintChange = { readonly type: 'show'; readonly hint: HintDef } | { readonly type: 'hide'; readonly hint: HintDef; readonly done: boolean };
+export type HintChange = { readonly type: 'show'; readonly hint: HintDef } | { readonly type: 'hide'; readonly hint: HintDef; readonly done: boolean; readonly achieved: boolean };
 
 function wornUids(world: World): number[] {
   return Object.values(world.player.equipped).flatMap((item: ItemInstance | null): number[] => (item === null ? [] : [item.uid]));
@@ -100,7 +100,7 @@ function triggered(trigger: HintTrigger, world: World, objective: ObjectiveTarge
       holds = world.monsters.some((monster: MonsterState): boolean => monster.alive && near(world, trigger.range, monster.pos));
       break;
     case 'item_near':
-      holds = world.ground.some((ground: GroundItem): boolean => ground.content.kind === 'item' && near(world, trigger.range, ground.pos));
+      holds = world.ground.some((ground: GroundItem): boolean => ground.content.kind === 'item' && ground.find === null && near(world, trigger.range, ground.pos));
       break;
     case 'skill_point':
       holds = player.skillPoints > 0;
@@ -208,6 +208,11 @@ export function stillTeaches(defs: HintsDef, state: HintState, trigger: HintTrig
   return enabled && defs.hints.some((hint: HintDef): boolean => hint.trigger.type === trigger && !state.seen.has(hint.id));
 }
 
+export function stillTeachesSkill(defs: HintsDef, state: HintState, skill: string, slot: number | null, enabled: boolean): boolean {
+  const covers = (trigger: HintTrigger): boolean => (trigger.type === 'skill_learned' && trigger.skill === skill) || (trigger.type === 'slot_filled' && trigger.slot === slot);
+  return enabled && defs.hints.some((hint: HintDef): boolean => covers(hint.trigger) && !state.seen.has(hint.id));
+}
+
 function firstPoint(defs: HintsDef, world: World, state: HintState): HintDef | undefined {
   const player = world.player;
   if (!player.alive || player.level !== 1 || player.skillPoints <= 0 || insideAwakeMoment(world)) return undefined;
@@ -234,20 +239,20 @@ export function stepHints(defs: HintsDef, world: World, state: HintState, input:
     if (finished(current.done, world, state, input.open)) {
       state.seen.add(current.id);
       state.active = null;
-      changes.push({ type: 'hide', hint: current, done: true });
+      changes.push({ type: 'hide', hint: current, done: true, achieved: true });
     } else if (state.visibleFor >= HINTS.maxShowSeconds && !(world.player.level === 1 && current.trigger.type === 'skill_point')) {
       state.seen.add(current.id);
       state.active = null;
-      changes.push({ type: 'hide', hint: current, done: true });
+      changes.push({ type: 'hide', hint: current, done: true, achieved: false });
     } else if (urgent !== undefined && current.trigger.type === 'skill_point') {
       state.active = null;
-      changes.push({ type: 'hide', hint: current, done: false });
+      changes.push({ type: 'hide', hint: current, done: false, achieved: false });
     } else if (point !== undefined && ['skill_learned', 'item_near', 'gear_in_bag'].includes(current.trigger.type)) {
       state.active = null;
-      changes.push({ type: 'hide', hint: current, done: false });
+      changes.push({ type: 'hide', hint: current, done: false, achieved: false });
     } else if (!input.enabled || (!world.player.alive && current.trigger.type !== 'player_dead') || (current.lapses && !triggered(current.trigger, world, objectiveTarget(world)))) {
       state.active = null;
-      changes.push({ type: 'hide', hint: current, done: false });
+      changes.push({ type: 'hide', hint: current, done: false, achieved: false });
     }
     return changes;
   }
@@ -257,7 +262,7 @@ export function stepHints(defs: HintsDef, world: World, state: HintState, input:
   if (next === undefined) return changes;
   if (next.done.type === 'skills_used' && finished(next.done, world, state, input.open)) {
     state.seen.add(next.id);
-    return [{ type: 'hide', hint: next, done: true }];
+    return [{ type: 'hide', hint: next, done: true, achieved: false }];
   }
   begin(state, world, next);
   changes.push({ type: 'show', hint: next });
