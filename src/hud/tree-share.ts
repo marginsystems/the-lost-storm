@@ -10,7 +10,7 @@ import type { BuildCardStats } from './build-card.ts';
 import { downloadBuildCard } from './build-card.ts';
 import type { BuildSummary, SharedBuild } from './build-share.ts';
 import { BUILD_SHARE, buildShareUrl, captureSharedBuild, readStoredBuild, summarizeBuild } from './build-share.ts';
-import { el, label } from './dom.ts';
+import { el, label, setText } from './dom.ts';
 import { forgetSharedBuild } from './title-build-line.ts';
 import shareCss from './tree-share.css?inline';
 import { t, tn } from '../../sim/text/translate.ts';
@@ -81,11 +81,11 @@ export function attachBuildShareButtons(container: HTMLElement, getWorld: () => 
       const world: World = getWorld();
       const url: string | null = buildShareUrl(LINK_SET.share, world.content, currentBuildOf(world));
       if (url === null || !(await copyToClipboard(url))) return;
-      copyBtn.textContent = t('Build copied');
+      setText(copyBtn, t('Build copied'), true);
       copyBtn.classList.add('done');
       window.clearTimeout(resetCopy);
       resetCopy = window.setTimeout((): void => {
-        copyBtn.textContent = t('Copy build');
+        setText(copyBtn, t('Copy build'), true);
         copyBtn.classList.remove('done');
       }, INVITE_LINK.copiedMs);
     };
@@ -103,11 +103,11 @@ export function attachBuildShareButtons(container: HTMLElement, getWorld: () => 
     event.stopPropagation();
     const world: World = getWorld();
     if (!downloadBuildCard(world.content, currentBuildOf(world), currentStatsOf(world), siteLabel())) return;
-    cardBtn.textContent = t('Card saved');
+    setText(cardBtn, t('Card saved'), true);
     cardBtn.classList.add('done');
     window.clearTimeout(resetCard);
     resetCard = window.setTimeout((): void => {
-      cardBtn.textContent = t('Build card');
+      setText(cardBtn, t('Build card'), true);
       cardBtn.classList.remove('done');
     }, TREE_SHARE.feedbackMs);
   });
