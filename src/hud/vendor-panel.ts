@@ -9,12 +9,12 @@ import type { FlaskOffer } from '../../sim/world/flask-tiers.ts';
 import { baseFlask, offerFor } from '../../sim/world/flask-tiers.ts';
 import type { FlaskState, ItemInstance, VendorStock, World } from '../../sim/world/types.ts';
 import type { FlaskOfferState, FlaskOfferView } from './flask-offer.ts';
-import { flaskOfferView } from './flask-offer.ts';
+import { flaskOfferView, tierRose } from './flask-offer.ts';
 import { askForBag } from './ask-for-bag.ts';
 import type { BuyRefusal } from './bag-card.ts';
 import { buyRefusal } from './bag-card.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, retrigger, setAttr, setClass, setText } from './dom.ts';
+import { el, label, replay, retrigger, setAttr, setClass, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
@@ -82,6 +82,7 @@ interface FlaskRow {
   readonly need: HTMLDivElement;
   readonly buy: HTMLButtonElement;
   readonly price: HTMLSpanElement;
+  held: number | null;
 }
 
 function flaskRow(context: HudContext, parent: HTMLElement, base: FlaskDef, refuse: () => void): FlaskRow {
@@ -106,7 +107,7 @@ function flaskRow(context: HudContext, parent: HTMLElement, base: FlaskDef, refu
     if (offer.kind === 'short') refuse();
     context.api.send({ type: 'trade', action: { type: 'upgrade_flask', flask: base.id } });
   });
-  return { id: base.id, root, tier, next, need, buy, price };
+  return { id: base.id, root, tier, next, need, buy, price, held: null };
 }
 
 function showFlaskRow(row: FlaskRow, world: World): void {
@@ -115,6 +116,8 @@ function showFlaskRow(row: FlaskRow, world: World): void {
   if (flask === undefined || base === null) return;
   const maximum: number = flask.def.resource === 'life' ? world.player.maxLife : world.player.stats.maxMana;
   const view: FlaskOfferView = flaskOfferView(base, offerFor(world.content, world.player, flask), maximum, world.player.gold);
+  if (tierRose(row.held, flask.tier)) replay(row.root, 'raised');
+  row.held = flask.tier;
   for (const state of FLASK_STATES) row.root.classList.toggle(state, state === view.state);
   setText(row.tier, view.tier, true);
   setText(row.next, view.next, true);

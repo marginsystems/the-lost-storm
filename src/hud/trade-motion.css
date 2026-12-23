@@ -94,6 +94,46 @@
   }
 }
 
+.flask-offer {
+  --flask-light: #e0705c;
+}
+
+.flask-offer.mana {
+  --flask-light: #7fa6ee;
+}
+
+.flask-offer.raised {
+  animation: flask-offer-raised calc(var(--spring-smooth-ms) * 2) var(--spring-smooth);
+}
+
+@keyframes flask-offer-raised {
+  from {
+    background-color: color-mix(in srgb, var(--flask-light) 44%, transparent);
+    box-shadow: inset 0 0 26px color-mix(in srgb, var(--flask-light) 60%, transparent);
+  }
+
+  to {
+    box-shadow: inset 0 0 26px transparent;
+  }
+}
+
+.fv-art.fv-raised {
+  transform-origin: 50% 100%;
+  animation: flask-raised calc(var(--spring-bouncy-ms) * 1.4) var(--spring-bouncy);
+}
+
+@keyframes flask-raised {
+  from {
+    filter: brightness(2.1) saturate(1.25);
+    scale: 1.24;
+  }
+
+  to {
+    filter: brightness(1) saturate(1);
+    scale: 1;
+  }
+}
+
 .trade-shelf {
   position: relative;
 }
