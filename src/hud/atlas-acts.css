@@ -138,6 +138,7 @@
 
 body.touch .atlas-act-tab,
 body.touch .atlas-town {
-  min-height: 36px;
+  min-height: 44px;
   padding: 8px 14px 8px 10px;
+  font-size: 12px;
 }
