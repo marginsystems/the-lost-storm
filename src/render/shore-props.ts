@@ -1,15 +1,22 @@
 import type { LoadedModel } from './loaded-model.ts';
-import type { Material, Object3D } from 'three';
-import { BufferAttribute, BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import type { Material, Object3D, Scene, WebGLRenderer } from 'three';
+import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { ShorePath, ShorePool, ShoreProp, VoidShore } from '../../sim/content/story-types.ts';
-import type { Content, PropDef, SurfaceDef } from '../../sim/content/types.ts';
+import type { ShorePath, ShoreProp, VoidShore } from '../../sim/content/story-types.ts';
+import type { Content, PropDef } from '../../sim/content/types.ts';
 import type { World } from '../../sim/world/types.ts';
 import { loadModel } from './character-loader.ts';
 import { isTall, resetCutaway, setOccluders, withCutaway } from './prop-cutaway.ts';
 import { prepareTrees } from './triangle-tree.ts';
-import { carryLook, dressedProp, surfaceMaterial } from './surfaces.ts';
-import { wetStone } from './shore-rock.ts';
+import { carryLook, dressedProp } from './surfaces.ts';
+import type { ShoreGround } from './shore-ground.ts';
+import { createShoreGround } from './shore-ground.ts';
+import type { ShoreGrass } from './shore-grass.ts';
+import { createShoreGrass } from './shore-grass.ts';
+import { SHORE_GUST_TIME, swayed } from './shore-wind.ts';
+import type { GraphicsPreset } from '../settings/settings.ts';
+import { toShore } from './shore-place.ts';
+import { beforeScene, sceneOf } from './scene-hooks.ts';
 import type { ShoreRise } from './shore-rise.ts';
 import { createShoreRise, stepShoreRise, sunkBy } from './shore-rise.ts';
 import type { ShorePlace } from './shore-place.ts';
@@ -20,6 +27,10 @@ export const SHORE_PROPS: { readonly dressing: PropDressing } = {
   dressing: { wet: 0.6, ground: 0 },
 };
 
+export const SHORE_DETAIL = {
+  fineFrom: 1,
+} as const;
+
 export const SHORE_PHONE = {
   clutterBelow: 0.9,
 } as const;
@@ -29,7 +40,6 @@ export function isClutter(def: PropDef): boolean {
 }
 
 export const SHORE_PATH = {
-  across: 16,
   edge: 0.72,
   feather: 0.1,
   strength: 1,
@@ -45,14 +55,10 @@ export const SHORE_PATH = {
   breakFrom: 0.35,
   breakTo: 0.9,
   noise: { fast: 1.7, slow: 0.63, phase: 1.3 },
-  step: 0.5,
   start: 1,
   fadeIn: 5,
   fadeOut: 12,
   wave: 0.11,
-  lift: 0.03,
-  wet: 0.35,
-  renderOrder: 3,
 } as const;
 
 export const SHORE_RUBBLE = {
@@ -95,6 +101,10 @@ export function pathAlpha(across: number, along: number, length: number): number
   return SHORE_PATH.strength * toward * broken * (1 - smoothstep(ragged - SHORE_PATH.feather, ragged, side)) * smoothstep(0, SHORE_PATH.fadeIn, along) * (1 - smoothstep(length - SHORE_PATH.fadeOut, length, along));
 }
 
+export function roadCentre(path: ShorePath | null): (z: number) => number {
+  return (z: number): number => (path === null ? 0 : path.sway * Math.sin((z - SHORE_PATH.start) * SHORE_PATH.wave));
+}
+
 function chance(n: number, salt: number): number {
   const v: number = Math.sin(n * SHORE_RUBBLE.seed.a + salt * SHORE_RUBBLE.seed.b) * SHORE_RUBBLE.seed.c;
   return v - Math.floor(v);
@@ -119,129 +129,12 @@ export function pathStones(path: ShorePath): PathStone[] {
   return stones;
 }
 
-export function pathGeometry(path: ShorePath): BufferGeometry {
-  const rows: number = Math.max(1, Math.round(path.length / SHORE_PATH.step));
-  const columns: number = SHORE_PATH.across;
-  const count: number = (rows + 1) * (columns + 1);
-  const positions: Float32Array = new Float32Array(count * 3);
-  const uvs: Float32Array = new Float32Array(count * 2);
-  const colours: Float32Array = new Float32Array(count * 4).fill(1);
-  const index: number[] = [];
-  for (let row: number = 0; row <= rows; row += 1) {
-    const along: number = (row / rows) * path.length;
-    const sway: number = path.sway * Math.sin(along * SHORE_PATH.wave);
-    for (let column: number = 0; column <= columns; column += 1) {
-      const at: number = row * (columns + 1) + column;
-      const across: number = column / columns;
-      const x: number = (across - 0.5) * pathWidth(path, along) + sway;
-      const z: number = SHORE_PATH.start + along;
-      positions.set([x, 0, z], at * 3);
-      uvs.set([x, -z], at * 2);
-      colours[at * 4 + 3] = pathAlpha(across, along, path.length);
-      if (row < rows && column < columns) {
-        const next: number = at + columns + 1;
-        index.push(at, next, at + 1, at + 1, next, next + 1);
-      }
-    }
-  }
-  const geometry: BufferGeometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new BufferAttribute(uvs, 2));
-  geometry.setAttribute('color', new BufferAttribute(colours, 4));
-  geometry.setIndex(index);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-function pathMesh(path: ShorePath, surface: SurfaceDef): Mesh {
-  const mesh: Mesh = new Mesh(pathGeometry(path), wetStone(surfaceMaterial(surface, 'overlay', SHORE_PATH.wet), SHORE_PATH.wet));
-  mesh.position.y = SHORE_PATH.lift;
-  mesh.renderOrder = SHORE_PATH.renderOrder;
-  return mesh;
-}
-
 const RADIANS: number = Math.PI / 180;
-
-export const SHORE_POOL = {
-  rings: 7,
-  spokes: 28,
-  edge: 0.72,
-  feather: 0.28,
-  ragged: 0.22,
-  raggedEvery: 3,
-  wet: 1,
-  gloss: 0.06,
-  darken: 0.55,
-  sheen: '#262a31',
-  sheenStrength: 0.3,
-  lift: 0.045,
-  renderOrder: 4,
-} as const;
-
-export function poolAlpha(ring: number, angle: number, seed: number): number {
-  const reach: number = SHORE_POOL.edge + SHORE_POOL.ragged * (wobble(angle * SHORE_POOL.raggedEvery + seed) * 2 - 1);
-  return 1 - smoothstep(reach - SHORE_POOL.feather, reach, ring);
-}
-
-export function poolGeometry(pools: readonly ShorePool[]): BufferGeometry {
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const colours: number[] = [];
-  const index: number[] = [];
-  pools.forEach((pool: ShorePool, which: number): void => {
-    const turn: number = pool.rotationDegrees * RADIANS;
-    const cos: number = Math.cos(turn);
-    const sin: number = Math.sin(turn);
-    const first: number = positions.length / 3;
-    for (let ring: number = 0; ring <= SHORE_POOL.rings; ring += 1) {
-      for (let spoke: number = 0; spoke < SHORE_POOL.spokes; spoke += 1) {
-        const share: number = ring / SHORE_POOL.rings;
-        const angle: number = (spoke / SHORE_POOL.spokes) * Math.PI * 2;
-        const across: number = (Math.cos(angle) * share * pool.width) / 2;
-        const along: number = (Math.sin(angle) * share * pool.length) / 2;
-        const x: number = pool.x + across * cos + along * sin;
-        const z: number = pool.z - across * sin + along * cos;
-        positions.push(x, 0, z);
-        uvs.push(x, -z);
-        colours.push(1, 1, 1, poolAlpha(share, angle, which + pool.x));
-        if (ring < SHORE_POOL.rings) {
-          const at: number = first + ring * SHORE_POOL.spokes + spoke;
-          const side: number = first + ring * SHORE_POOL.spokes + ((spoke + 1) % SHORE_POOL.spokes);
-          index.push(at, side, at + SHORE_POOL.spokes, side, side + SHORE_POOL.spokes, at + SHORE_POOL.spokes);
-        }
-      }
-    }
-  });
-  const geometry: BufferGeometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2));
-  geometry.setAttribute('color', new BufferAttribute(new Float32Array(colours), 4));
-  geometry.setIndex(index);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-function poolMeshes(content: Content, pools: readonly ShorePool[]): Mesh[] {
-  const bySurface: Map<string, ShorePool[]> = new Map<string, ShorePool[]>();
-  for (const pool of pools) bySurface.set(pool.surface, [...(bySurface.get(pool.surface) ?? []), pool]);
-  return [...bySurface].flatMap(([id, list]: [string, ShorePool[]]): Mesh[] => {
-    const surface: SurfaceDef | undefined = content.surfaces.get(id);
-    if (surface === undefined) return [];
-    const material: MeshStandardMaterial = wetStone(surfaceMaterial(surface, 'overlay', SHORE_POOL.wet), SHORE_POOL.wet);
-    material.roughness = SHORE_POOL.gloss;
-    material.color.multiplyScalar(SHORE_POOL.darken);
-    material.emissive.set(SHORE_POOL.sheen);
-    material.emissiveIntensity = SHORE_POOL.sheenStrength;
-    const mesh: Mesh = new Mesh(poolGeometry(list), material);
-    mesh.position.y = SHORE_POOL.lift;
-    mesh.renderOrder = SHORE_POOL.renderOrder;
-    return [mesh];
-  });
-}
 
 export interface ShoreProps {
   readonly group: Group;
   readonly ready: Promise<void>;
+  setGraphics(preset: GraphicsPreset): void;
   follow(world: World, dt: number): ShorePlace | null;
   dispose(): void;
 }
@@ -256,7 +149,7 @@ function dress(content: Content, def: PropDef, material: Material, owned: Materi
 }
 
 export function shoreMatrix(placed: ShoreProp, scale: number): Matrix4 {
-  return new Matrix4().compose(new Vector3(placed.x, 0, placed.z), new Quaternion().setFromEuler(new Euler(0, placed.rotationDegrees * RADIANS, 0)), new Vector3(scale, scale, scale));
+  return new Matrix4().compose(new Vector3(placed.x, -placed.sink, placed.z), new Quaternion().setFromEuler(new Euler(0, placed.rotationDegrees * RADIANS, 0)), new Vector3(scale, scale, scale));
 }
 
 function propWidth(def: PropDef): number {
@@ -289,9 +182,11 @@ export function instancedProp(content: Content, def: PropDef, model: Object3D, l
     const source: unknown = node.material;
     if (!(source instanceof MeshStandardMaterial) || !isGeometry(geometry)) return;
     const dressed: Material = dress(content, def, source, owned);
-    const cut: Material | null = isTall(def.height) && dressed instanceof MeshStandardMaterial ? withCutaway(carryLook(dressed, dressed.clone()), propWidth(def)) : null;
-    if (cut !== null) owned.push(cut);
-    const material: Material = cut ?? dressed;
+    const sway: number = def.sway ?? 0;
+    const tall: boolean = isTall(def.height);
+    const own: MeshStandardMaterial | null = dressed instanceof MeshStandardMaterial && (tall || sway > 0) ? carryLook(dressed, dressed.clone()) : null;
+    if (own !== null) owned.push(own);
+    const material: Material = own === null ? dressed : swayed(tall ? withCutaway(own, propWidth(def)) : own, sway, def.height);
     const mesh: InstancedMesh = new InstancedMesh(geometry, material, list.length);
     list.forEach((item: Placed, index: number): void => {
       mesh.setMatrixAt(index, new Matrix4().multiplyMatrices(shoreMatrix(item.placed, def.scale * item.scale), node.matrixWorld));
@@ -314,22 +209,26 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   const group: Group = new Group();
   group.visible = false;
   const path: ShorePath | null = rules?.path ?? null;
-  const surface: SurfaceDef | undefined = path === null ? undefined : content.surfaces.get(path.surface);
-  const worn: Mesh | null = path === null || surface === undefined ? null : pathMesh(path, surface);
-  if (worn !== null) group.add(worn);
-  const pools: Mesh[] = poolMeshes(content, rules?.pools ?? []);
-  for (const pool of pools) group.add(pool);
-  const flat: readonly Mesh[] = worn === null ? pools : [worn, ...pools];
+  const ground: ShoreGround | null = rules === null || rules.ground === null ? null : createShoreGround(content, rules.ground, path, rules.room, phone);
+  if (ground !== null) group.add(ground.mesh);
   const raised: Group = new Group();
   group.add(raised);
+  const grass: ShoreGrass | null = rules === null || rules.room === null || ground === null ? null : createShoreGrass({ path, room: rules.room, props: rules.props, defs: content.props, centre: roadCentre(path) }, ground.shade, phone);
+  if (grass !== null) raised.add(grass.mesh);
   const rise: ShoreRise = createShoreRise();
   let share: number = -1;
   const occluders: InstancedMesh[] = [];
   const byProp: Map<string, Placed[]> = new Map<string, Placed[]>();
-  const strewn: Placed[] = (path === null ? [] : pathStones(path)).map((stone: PathStone): Placed => ({ placed: { prop: stone.prop, x: stone.x, z: stone.z, rotationDegrees: stone.rotationDegrees, scale: stone.scale }, scale: stone.scale }));
+  const strewn: Placed[] = (path === null ? [] : pathStones(path)).map((stone: PathStone): Placed => ({ placed: { prop: stone.prop, x: stone.x, z: stone.z, sink: 0, rotationDegrees: stone.rotationDegrees, scale: stone.scale }, scale: stone.scale }));
   for (const item of [...(rules?.props ?? []).map((placed: ShoreProp): Placed => ({ placed, scale: placed.scale })), ...strewn]) byProp.set(item.placed.prop, [...(byProp.get(item.placed.prop) ?? []), item]);
   const batches: ShoreBatch[] = [];
   let gone: boolean = false;
+  let unhook: (() => void) | null = null;
+  const shadeBeforeScene = (): void => {
+    if (ground === null || unhook !== null) return;
+    const scene: Scene | null = sceneOf(group);
+    if (scene !== null) unhook = beforeScene(scene, (renderer: WebGLRenderer): void => void ground.shade.bake(renderer));
+  };
   let shown: boolean = false;
   const ready: Promise<void> = Promise.all(
     [...byProp].map(async ([propId, list]: [string, Placed[]]): Promise<void> => {
@@ -339,6 +238,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       if (gltf === null || gone) return;
       const batch: ShoreBatch = instancedProp(content, def, gltf.scene, list);
       batches.push(batch);
+      ground?.shade.cast(batch.meshes);
       for (const mesh of batch.meshes) {
         raised.add(mesh);
         if (isTall(def.height)) occluders.push(mesh);
@@ -350,33 +250,39 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   return {
     group,
     ready,
+    setGraphics(preset: GraphicsPreset): void {
+      ground?.setFine(preset.effectsDensity >= SHORE_DETAIL.fineFrom);
+      grass?.thin(preset.effectsDensity);
+    },
     follow(world: World, dt: number): ShorePlace | null {
+      shadeBeforeScene();
       const risen: number = stepShoreRise(rise, wantedPlace(world), dt);
       const place: ShorePlace | null = rise.place;
       if (risen !== share) {
         share = risen;
         raised.position.y = sunkBy(share);
-        for (const mesh of flat) if (mesh.material instanceof MeshStandardMaterial) mesh.material.opacity = share;
+        ground?.show(share);
       }
       if (shown !== (place !== null)) setOccluders(place === null ? [] : occluders);
       shown = place !== null;
       group.visible = shown;
       if (place === null) return null;
+      ground?.shade.face(place.facing);
+      ground?.update(world.time);
+      SHORE_GUST_TIME.value = world.time;
+      grass?.follow(toShore(place, { x: world.player.pos.x - world.shift.x, z: world.player.pos.z - world.shift.z }));
       group.position.set(place.at.x + world.shift.x, floorHeight, place.at.z + world.shift.z);
       group.rotation.y = Math.atan2(place.facing.x, place.facing.z);
       return place;
     },
     dispose(): void {
       gone = true;
+      unhook?.();
       resetCutaway();
       group.removeFromParent();
       for (const batch of batches) releaseShoreBatch(batch);
-      worn?.geometry.dispose();
-      for (const pool of pools) {
-        pool.geometry.dispose();
-        if (pool.material instanceof MeshStandardMaterial) pool.material.dispose();
-      }
-      if (worn !== null && worn.material instanceof MeshStandardMaterial) worn.material.dispose();
+      grass?.dispose();
+      ground?.dispose();
     },
   };
 }
