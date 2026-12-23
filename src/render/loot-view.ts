@@ -1,52 +1,62 @@
 import { standLift } from './terrain-lift.ts';
-import type { Object3D, Scene } from 'three';
-import { Group, Mesh } from 'three';
-import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { Mesh, Object3D, Scene } from 'three';
+import { Group, Quaternion, Vector3 } from 'three';
 import type { Content, ItemBaseDef } from '../../sim/content/types.ts';
 import { baseOf } from '../../sim/items.ts';
 import type { GroundItem, World } from '../../sim/world/types.ts';
 import type { CharacterLibrary } from './character-loader.ts';
-import { createCoinStacks } from './coin-stack.ts';
+import { coinCount, coinSlots, firstLanding } from './coin-fall.ts';
+import type { CoinSlot } from './coin-fall.ts';
+import type { CoinHeap, CoinPile } from './coin-heap.ts';
+import { COIN_LOOK, createCoinHeap } from './coin-heap.ts';
 import { CONTACT_SHADOW, contactShadow } from './contact-shadow.ts';
 import type { DropLooks } from './drop-looks.ts';
 import { createDropLooks } from './drop-looks.ts';
 import type { GroundTemplate } from './ground-models.ts';
 import { groundModelReady, groundTemplate } from './ground-models.ts';
-import { loadKeptModel } from './character-loader.ts';
 import type { Keepsake } from './keepsake.ts';
 import { createKeepsake } from './keepsake.ts';
 import type { LootLight, LootLights } from './loot-lights.ts';
 import { heroRig } from '../../sim/hero.ts';
 import { createLootLights } from './loot-lights.ts';
+import type { LootTouch } from './loot-landing.ts';
 import type { MarkerChoice } from './loot-marker.ts';
 import { markerFor } from './loot-marker.ts';
+import type { TossPose } from './loot-toss.ts';
+import { impactIn, TOSS, tossPose } from './loot-toss.ts';
 import type { FramePacer } from './paced-work.ts';
 import { workPaced } from './paced-work.ts';
 import { newLooks } from './program-look.ts';
 
 export const LOOT = {
-  coinModel: 'models/world/coins.glb',
-  coinScale: 0.85,
-  tossTime: 0.42,
-  tossHeight: 2.6,
-  bounceTime: 0.3,
-  bounceHeight: 0.35,
   lightSeedStep: 0.137,
   longestFrame: 0.1,
-  tumbleTurns: 2,
   yawSeedStep: 0.618034,
   shadowFallScale: 0.5,
+  reachPerFootprint: 0.66,
+  clearedBy: 0.5,
+  coinShadow: 0.85,
+  coinShadowIn: 0.14,
+  trailFrom: 0.05,
 } as const;
 
-const FULL_TURN: number = Math.PI * 2;
 const DEGREES: number = Math.PI / 180;
+const UP: Vector3 = new Vector3(0, 1, 0);
 
-interface GoldEntry {
-  readonly kind: 'gold';
-  readonly group: Group;
+interface Lit {
+  readonly marker: MarkerChoice;
+  readonly light: LootLight | null;
 }
 
-interface ModelEntry {
+interface GoldEntry extends Lit {
+  readonly kind: 'gold';
+  readonly group: Group;
+  readonly pile: CoinPile;
+  readonly landsAt: number;
+  seenAge: number;
+}
+
+interface ModelEntry extends Lit {
   readonly kind: 'model';
   readonly group: Group;
   readonly pivot: Group;
@@ -54,32 +64,22 @@ interface ModelEntry {
   readonly footprint: number;
   readonly yaw: number;
   readonly waiting: boolean;
-  readonly light: LootLight | null;
+  seenAge: number;
 }
 
-interface KeepsakeEntry {
+interface KeepsakeEntry extends Lit {
   readonly kind: 'keepsake';
   readonly group: Group;
   readonly keepsake: Keepsake;
-  readonly light: LootLight | null;
+  seenAge: number;
 }
 
 type LootEntry = GoldEntry | ModelEntry | KeepsakeEntry;
 
 export interface LootView {
-  sync(world: World, extra?: readonly GroundItem[]): void;
+  sync(world: World, extra?: readonly GroundItem[]): readonly LootTouch[];
   standIns(world: World): Object3D[];
   dropStandIns(world: World, pacer: FramePacer): Promise<Object3D[]>;
-}
-
-function tossOffset(age: number): number {
-  if (age < LOOT.tossTime) {
-    const t: number = age / LOOT.tossTime;
-    return 4 * LOOT.tossHeight * t * (1 - t);
-  }
-  const bounce: number = (age - LOOT.tossTime) / LOOT.bounceTime;
-  if (bounce >= 1) return 0;
-  return 4 * LOOT.bounceHeight * bounce * (1 - bounce);
 }
 
 function baseFor(world: World, ground: GroundItem): ItemBaseDef | null {
@@ -113,12 +113,9 @@ function seededYaw(id: number, jitterDegrees: number): number {
   return (unit * 2 - 1) * jitterDegrees * DEGREES;
 }
 
-export async function createLootView(loader: GLTFLoader, scene: Scene, library: CharacterLibrary): Promise<LootView> {
-  const coins: Object3D = (await loadKeptModel(loader, LOOT.coinModel)).scene;
-  coins.traverse((object: Object3D): void => {
-    if (object instanceof Mesh) object.castShadow = true;
-  });
-  const coinStack: () => Object3D = createCoinStacks(coins);
+export function createLootView(scene: Scene, library: CharacterLibrary): LootView {
+  const heap: CoinHeap = createCoinHeap();
+  scene.add(heap.mesh);
   const entries: Map<number, LootEntry> = new Map<number, LootEntry>();
 
   const lights: LootLights = createLootLights();
@@ -128,6 +125,10 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
   const templates: Map<string, GroundTemplate> = new Map<string, GroundTemplate>();
   const dropLooks: DropLooks = createDropLooks();
   const keepsakeStandIn: Keepsake = createKeepsake();
+  const travel: Vector3 = new Vector3();
+  const across: Vector3 = new Vector3();
+  const turned: Quaternion = new Quaternion();
+  let floorHeight: number = 0;
 
   const templateFor = (world: World, base: ItemBaseDef): GroundTemplate => {
     const hero: string = heroRig(world.content, world.player.hero);
@@ -139,14 +140,15 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
     return cached !== undefined && made.waiting ? cached : made;
   };
 
-  const lightFor = (world: World, ground: GroundItem): LootLight | null => {
-    const marker: MarkerChoice = markerFor(world.content, world.zone, ground);
-    const seed: number = (Math.abs(ground.id) * LOOT.lightSeedStep) % 1;
+  const lightFor = (marker: MarkerChoice, id: number): LootLight | null => {
+    const seed: number = (Math.abs(id) * LOOT.lightSeedStep) % 1;
     switch (marker.kind) {
       case 'none':
         return null;
       case 'bolt':
         return lights.add('bolt', '', 0, seed);
+      case 'gold':
+        return lights.add('glint', COIN_LOOK.shine, 0, seed);
       case 'glow':
         return lights.add('glow', marker.color, 0, seed);
       case 'shaft':
@@ -158,17 +160,20 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
   const build = (world: World, ground: GroundItem): LootEntry => {
     const group: Group = new Group();
     scene.add(group);
+    const marker: MarkerChoice = markerFor(world.content, world.zone, ground);
+    const lit: Lit & { seenAge: number } = { marker, light: lightFor(marker, ground.id), seenAge: ground.age };
     if (ground.content.kind === 'gold') {
-      const stack: Object3D = coinStack();
-      stack.scale.setScalar(LOOT.coinScale);
-      group.add(stack);
-      return { kind: 'gold', group };
+      const slots: readonly CoinSlot[] = coinSlots(ground.id, coinCount(ground.content.amount));
+      const shade: Mesh = contactShadow();
+      shade.position.y += world.zone.floorHeight;
+      group.add(shade);
+      return { kind: 'gold', group, pile: heap.add(slots), landsAt: firstLanding(slots), ...lit };
     }
     const base: ItemBaseDef | null = baseFor(world, ground);
     if (ground.find !== null && keptAsKeepsake(base)) {
       const keepsake: Keepsake = createKeepsake();
       group.add(keepsake.group);
-      return { kind: 'keepsake', group, keepsake, light: lightFor(world, ground) };
+      return { kind: 'keepsake', group, keepsake, ...lit };
     }
     const shadow: Mesh = contactShadow();
     shadow.position.y += world.zone.floorHeight;
@@ -177,27 +182,43 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
     pivot.rotation.order = 'YXZ';
     pivot.position.y = world.zone.floorHeight;
     group.add(pivot);
-    if (base === null) return { kind: 'model', group, pivot, shadow, footprint: 1, yaw: 0, waiting: false, light: lightFor(world, ground) };
+    if (base === null) return { kind: 'model', group, pivot, shadow, footprint: 1, yaw: 0, waiting: false, ...lit };
     const template: GroundTemplate = templateFor(world, base);
     pivot.add(template.model.clone(true));
-    return { kind: 'model', group, pivot, shadow, footprint: template.footprint, yaw: seededYaw(ground.id, base.ground.yawJitter), waiting: template.waiting, light: lightFor(world, ground) };
+    return { kind: 'model', group, pivot, shadow, footprint: template.footprint, yaw: seededYaw(ground.id, base.ground.yawJitter), waiting: template.waiting, ...lit };
   };
 
   const release = (entry: LootEntry): void => {
-    switch (entry.kind) {
-      case 'gold':
-        entry.group.removeFromParent();
-        break;
-      case 'model':
-        entry.light?.release();
-        entry.group.removeFromParent();
-        break;
-      case 'keepsake':
-        entry.light?.release();
-        entry.keepsake.dispose();
-        entry.group.removeFromParent();
-        break;
+    entry.light?.release();
+    entry.group.removeFromParent();
+    if (entry.kind === 'gold') entry.pile.release();
+    if (entry.kind === 'keepsake') entry.keepsake.dispose();
+  };
+
+  const tumble = (entry: ModelEntry, pose: TossPose, height: number, ground: GroundItem): void => {
+    const dx: number = ground.pos.x - ground.from.x;
+    const dz: number = ground.pos.z - ground.from.z;
+    const way: number = Math.hypot(dx, dz);
+    if (way > 0) {
+      travel.set(dx / way, 0, dz / way);
+      across.set(travel.z, 0, -travel.x);
+    } else {
+      travel.set(0, 0, 1);
+      across.set(1, 0, 0);
     }
+    entry.pivot.quaternion
+      .setFromAxisAngle(across, pose.tilt)
+      .multiply(turned.setFromAxisAngle(travel, pose.roll))
+      .multiply(turned.setFromAxisAngle(UP, entry.yaw));
+    const near: number = 1 - Math.min(1, height / LOOT.clearedBy);
+    entry.pivot.position.y = floorHeight + near * entry.footprint * LOOT.reachPerFootprint * Math.max(Math.abs(Math.sin(pose.tilt)), Math.abs(Math.sin(pose.roll)));
+  };
+
+  const touchOf = (entry: LootEntry, ground: GroundItem, height: number, x: number, z: number): LootTouch | null => {
+    const strength: number = entry.kind === 'gold' ? Number(entry.seenAge < entry.landsAt && ground.age >= entry.landsAt) : impactIn(entry.seenAge, ground.age);
+    if (strength > 0) return { kind: 'land', marker: entry.marker, strength, x, y: 0, z };
+    const flying: boolean = entry.kind !== 'gold' && height > LOOT.trailFrom && ground.age < TOSS.flight && ground.age > entry.seenAge;
+    return flying ? { kind: 'trail', marker: entry.marker, strength: 1, x, y: height, z } : null;
   };
 
   return {
@@ -207,7 +228,7 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
         const template: GroundTemplate = templateFor(world, base);
         return template.waiting ? [] : [template.model.clone(true)];
       });
-      return [coinStack(), contactShadow(), keepsakeStandIn.group, ...finds, ...randomDropStandIns(world, dropLooks), ...lights.standIns()];
+      return [heap.standIn(), contactShadow(), keepsakeStandIn.group, ...finds, ...randomDropStandIns(world, dropLooks), ...lights.standIns()];
     },
     async dropStandIns(world: World, pacer: FramePacer): Promise<Object3D[]> {
       const made: Object3D[] = [];
@@ -223,7 +244,9 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
       dropLooks.remember(fresh);
       return randomDropStandIns(world, dropLooks);
     },
-    sync(world: World, extra: readonly GroundItem[] = []): void {
+    sync(world: World, extra: readonly GroundItem[] = []): readonly LootTouch[] {
+      const touches: LootTouch[] = [];
+      floorHeight = world.zone.floorHeight;
       const dt: number = lastTime === null ? 0 : Math.min(LOOT.longestFrame, Math.max(0, world.time - lastTime));
       lastTime = world.time;
       if (lastZone !== world.zone.id) {
@@ -245,26 +268,33 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
           entry = build(world, ground);
           entries.set(ground.id, entry);
         }
-        const t: number = Math.min(1, ground.age / LOOT.tossTime);
-        const x: number = ground.from.x + (ground.pos.x - ground.from.x) * t;
-        const z: number = ground.from.z + (ground.pos.z - ground.from.z) * t;
-        entry.group.position.set(x, tossOffset(ground.age) + standLift(world.zone, world.content.props, x, z), z);
-        const landed: boolean = ground.age > LOOT.tossTime;
-        if (entry.kind !== 'gold' && entry.light !== null) {
-          entry.light.place(ground.pos.x, world.zone.floorHeight + standLift(world.zone, world.content.props, ground.pos.x, ground.pos.z), ground.pos.z);
-          entry.light.show(landed);
+        const pose: TossPose = tossPose(ground.age, (Math.abs(ground.id) * LOOT.yawSeedStep) % 1);
+        const x: number = ground.from.x + (ground.pos.x - ground.from.x) * pose.share;
+        const z: number = ground.from.z + (ground.pos.z - ground.from.z) * pose.share;
+        const rest: number = standLift(world.zone, world.content.props, ground.pos.x, ground.pos.z);
+        const lift: number = standLift(world.zone, world.content.props, x, z);
+        if (entry.light !== null) {
+          entry.light.place(ground.pos.x, floorHeight + rest, ground.pos.z);
+          entry.light.show(ground.age >= (entry.kind === 'gold' ? entry.landsAt : TOSS.flight));
         }
+        const touch: LootTouch | null = touchOf(entry, ground, pose.height, x, z);
+        if (touch !== null) touches.push(touch);
+        entry.seenAge = ground.age;
         switch (entry.kind) {
-          case 'gold':
+          case 'gold': {
+            entry.pile.place(ground.age, ground.from.x, ground.from.z, ground.pos.x, floorHeight + rest, ground.pos.z);
+            entry.group.position.set(ground.pos.x, rest, ground.pos.z);
+            entry.group.scale.setScalar(LOOT.coinShadow * Math.min(1, Math.max(0.001, (ground.age - entry.landsAt) / LOOT.coinShadowIn)));
+            break;
+          }
           case 'keepsake':
+            entry.group.position.set(x, pose.height + lift, z);
             break;
           case 'model': {
-            const remaining: number = (1 - t) * (1 - t);
-            const height: number = entry.group.position.y - standLift(world.zone, world.content.props, x, z);
-            entry.pivot.rotation.y = entry.yaw;
-            entry.pivot.rotation.x = remaining * LOOT.tumbleTurns * FULL_TURN;
-            entry.shadow.position.y = world.zone.floorHeight - height + CONTACT_SHADOW.lift;
-            entry.shadow.scale.setScalar(entry.footprint / (1 + height * LOOT.shadowFallScale));
+            entry.group.position.set(x, pose.height + lift, z);
+            tumble(entry, pose, pose.height, ground);
+            entry.shadow.position.y = floorHeight - pose.height + CONTACT_SHADOW.lift;
+            entry.shadow.scale.setScalar(entry.footprint / (1 + pose.height * LOOT.shadowFallScale));
             break;
           }
         }
@@ -274,7 +304,9 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
         release(entry);
         entries.delete(id);
       }
+      heap.update();
       lights.update(world.time, dt);
+      return touches;
     },
   };
 }
