@@ -680,16 +680,6 @@ The brazier keeps the outline it has in `data/footprints.json` from commit `1836
 node tools/compress-models.ts public/models/world/brazier.glb
 ```
 
-Only the broken and fallen hall columns still use the following simplification passes.
-
-```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=hall_column_broken,hall_column_fallen
-node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
-node tools/simplify-models.ts 0.60 0.005 public/models/world/hall_column_fallen.glb
-node tools/simplify-models.ts 0.60 0.0065 public/models/world/hall_column_broken.glb
-node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
-```
-
 Keep the existing hall column entries in `data/footprints.json` so collision uses the original outlines.
 
 The standing figure in the Stilled Reach goes from 1,380 to 958 triangles, and the bowed figure goes from 1,378 to 954. Together they use 1,912 triangles, down from 2,758. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress.
@@ -1068,7 +1058,7 @@ node tools/simplify-models.ts 0.50 0.007 public/models/cave/gold_bag.glb
 node tools/compress-models.ts public/models/cave/basket_lidded.glb public/models/cave/jug_white.glb public/models/cave/gold_bag.glb
 ```
 
-Seven small cave models carry pictures no larger than the camera can show: 512 pixels, and 384 for the basket. Together they go from 624 KB to 318 KB. Run this last, once, after the passes in this section.
+Seven small cave models carry pictures no larger than the camera can show: 512 pixels, and 384 for the basket. Together they go from 624 KB to 318 KB. Run this last, once, after every other pass in this section, the ribcage pass below included.
 
 ```bash
 node tools/shrink-textures.ts 512 public/models/cave/jug_white.glb public/models/cave/mushroom_shelf.glb public/models/cave/lantern.glb public/models/cave/ribcage.glb public/models/cave/skull_a.glb public/models/cave/bone_b.glb

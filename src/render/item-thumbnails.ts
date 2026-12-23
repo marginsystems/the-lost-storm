@@ -491,13 +491,13 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     };
   };
   const learn = async (frame: string, picture: Picture): Promise<void> => {
-    const open: Studio | null = await opened();
-    if (open === null) return;
+    if (shut()) return;
     const made: Made = { materials: [], geometries: [] };
     const keepsakes: Keepsake[] = [];
     const shot: Shot | null = shotFor(frame, picture, made, keepsakes);
     const letGo = (): void => discard(made, keepsakes);
-    if (shot === null) {
+    const open: Studio | null = shot === null ? null : await opened();
+    if (shot === null || open === null) {
       letGo();
       return;
     }
