@@ -38,6 +38,14 @@ void test('with nothing left to do at all the share is whole', (): void => {
   near(createWarmShare({ uploads: 0, looks: (): number => 0, shaders: null }).share(), 1);
 });
 
+void test('a pass with nothing to draw follows its shaders alone', (): void => {
+  let built: number = 0;
+  const warmed: WarmShare = createWarmShare({ uploads: 0, looks: (): number => 0, shaders: (): number => built });
+  near(warmed.share(), 0);
+  built = 0.5;
+  near(warmed.share(), 0.5);
+});
+
 void test('until every material has been asked for, those drawn already do not count, so the share never has to go back', (): void => {
   let total: number = Infinity;
   const warmed: WarmShare = createWarmShare({ uploads: 0, looks: (): number => total, shaders: null });

@@ -100,6 +100,7 @@ export interface LobbyFlowParts {
 export interface LobbyFlow {
   readonly active: boolean;
   readonly moving: boolean;
+  readonly covering: boolean;
   render(dt: number): boolean;
   open(pass?: GatePass): Promise<void>;
   straight(): boolean;
@@ -469,6 +470,9 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     },
     get moving(): boolean {
       return busy || crossing;
+    },
+    get covering(): boolean {
+      return busy && !active && !veil.closed;
     },
     render(dt: number): boolean {
       fps.frame(performance.now(), active, busy);

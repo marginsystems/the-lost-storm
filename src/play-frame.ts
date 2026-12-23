@@ -2,7 +2,7 @@ import type { Color } from 'three';
 import { insideAwakeMoment } from '../sim/world/moments.ts';
 import { stepWorld } from '../sim/world/step.ts';
 import type { Command, World, WorldEvent } from '../sim/world/types.ts';
-import type { BreakState, FrameGate, SceneDraw } from './frame-gate.ts';
+import type { BreakState, FrameGate, FrameState, SceneDraw } from './frame-gate.ts';
 import { createSceneDraw, frameGate, sparesFrame, stoppedAtBreak } from './frame-gate.ts';
 import { element } from './dom-element.ts';
 import type { FramePace } from './frame-pace.ts';
@@ -15,6 +15,8 @@ import { createHurtEdge } from './hurt-edge.ts';
 import type { Input } from './input.ts';
 import type { Mobile } from './mobile/mobile.ts';
 import type { QualityTier } from './mobile/quality.ts';
+import type { PartingView } from './parting-view.ts';
+import { createPartingView, partingGate, worldMoves } from './parting-view.ts';
 import type { PlayEvents } from './play-events.ts';
 import type { PlayExtras } from './play-extras.ts';
 import type { PlayHud } from './play-hud.ts';
@@ -102,13 +104,14 @@ function stopState({ session, travel, touch, play, replaced }: PlayFrameParts): 
   };
 }
 
-function gateFor(parts: PlayFrameParts, gpuQueued: number): FrameGate {
-  return frameGate({
+function gateFor(parts: PlayFrameParts, gpuQueued: number, parting: boolean): FrameGate {
+  const state: FrameState = {
     ...stopState(parts),
     hidden: (HOST.pauseWhenHidden && document.hidden) || parts.portal.paused(),
     presenting: parts.travel.transition.presenting,
     gpuQueued,
-  });
+  };
+  return partingGate(frameGate(state), parting && !state.hidden && !state.lost);
 }
 
 function collectCommands({ input, touch, queue, tracker, watching }: PlayFrameParts, gate: FrameGate, dt: number): void {
@@ -281,6 +284,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
   const { quality } = boot.mobile;
   let last: number = performance.now();
   const draw: SceneDraw = createSceneDraw();
+  const leaving: PartingView = createPartingView();
   const hurtEdge: HurtEdge = createHurtEdge(element('overlays', HTMLDivElement), parts.camera);
   const pace: FramePace = createFramePace(quality.tier.frameRate);
   quality.subscribe((tier: QualityTier): void => {
@@ -299,7 +303,8 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
     frame(now: number, firstFallback: boolean): void {
       if (!pace.due(now)) return;
       const time: FrameTime = timeAt(now);
-      const gate: FrameGate = gateFor(parts, time.gpuQueued);
+      const parting: boolean = leaving.step(parts.session.playing, parts.session.covering);
+      const gate: FrameGate = gateFor(parts, time.gpuQueued, parting);
       if (gate.present && !play.hud.coversScene()) {
         play.overlays.readHud(time.dt);
         play.objectiveMarker.readHud(time.dt);
@@ -309,7 +314,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
       routeEvents(parts, happened, gate, time.dt);
       const presenting: boolean = gate.present && travel.transition.presenting;
       if (presenting) {
-        drawWorld(parts, time, happened, gate.step);
+        drawWorld(parts, time, happened, worldMoves(gate, parting));
         hurtEdge.show(happened, parts.world, play.glitchSettings.get().reduceFlashes);
       } else sound.lifePlayback.stopGate();
       updateAround(parts, time, gate, presenting);

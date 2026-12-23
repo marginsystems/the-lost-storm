@@ -21,6 +21,7 @@ import type { Banners } from './banners.ts';
 import { noticesHeld } from './notice-hold.ts';
 import { createFirstSight, FIRST_SIGHT } from './first-sight.ts';
 import type { FirstSight } from './first-sight.ts';
+import { TITLE_ROOM, titleDue } from './title-room.ts';
 import { CALM, createCalmWatch } from './calm.ts';
 import type { CalmWatch } from './calm.ts';
 import type { ActionId } from '../settings/bindings.ts';
@@ -410,6 +411,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       labels.classList.toggle(CALM.underFireClass, !rested);
       root.classList.toggle(CALM.underFireClass, !rested);
       root.classList.toggle(FIRST_SIGHT.hudClass, firstSight.step(world.player.visited.length, banners.naming(), view === 'shown' ? dt : 0));
+      root.classList.toggle(TITLE_ROOM.hudClass, titleDue(view, banners.naming()));
       hints.update(world, pending.splice(0, pending.length), dt);
       bossBar.update(world);
       buttons.tree?.setBadge(world.player.skillPoints);
