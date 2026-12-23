@@ -17,7 +17,7 @@ import { createRootHolds } from './root-hold.ts';
 import type { ShotLanding } from './shot-dust.ts';
 import { landingMotes, looseMotes } from './shot-dust.ts';
 import { type Slam, slamMotes, slamOf } from './slam-matter.ts';
-import type { Matter } from './struck-matter.ts';
+import { type Matter, matterOf } from './struck-matter.ts';
 
 export const HITS = {
   heftReach: 0.35,

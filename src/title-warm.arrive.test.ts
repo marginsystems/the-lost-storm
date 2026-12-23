@@ -75,7 +75,7 @@ void test('the light of the cover hears of the last stretch, and only once the a
     shares.push(done / total);
   });
   await settle();
-  assert.deepEqual(shares, []);
+  assert.equal(shares.length, 0);
   finishBoot();
   await arriving;
   assert.equal(shares.at(-1), 1);
