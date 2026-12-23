@@ -203,7 +203,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const burstKit: EffectBurstKit = {
     ring,
-    spray,
+    spray: sparkle,
     burst,
     flashLight,
     colorOf,

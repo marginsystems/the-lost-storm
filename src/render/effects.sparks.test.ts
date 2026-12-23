@@ -61,6 +61,21 @@ void test('a burst of the ground throws its rays as streaks and keeps its dust s
   assert.ok(dots.length > 0);
 });
 
+void test('a level, a flask and a return to life rise in streaks and throw no small fast dots', (): void => {
+  const moments: readonly ((world: World) => WorldEvent)[] = [
+    (world: World): WorldEvent => ({ type: 'level_up', hero: world.player.id, level: 2 }),
+    (world: World): WorldEvent => ({ type: 'flask_used', slot: 0, flask: 'life_flask', resource: 'life', pos: { ...world.player.pos } }),
+    (world: World): WorldEvent => ({ type: 'player_respawn', hero: world.player.id }),
+  ];
+  for (const moment of moments) {
+    const { effects, dots, world, streaming } = stage();
+    const event: WorldEvent = moment(world);
+    effects.handle([event], world);
+    assert.equal(streaming(), true, event.type);
+    assert.deepEqual(dots.filter(isSpark), [], event.type);
+  }
+});
+
 void test('a spell laid on the ground still gathers as round motes, through the plain spray', (): void => {
   const { effects, dots, world, streaming } = stage();
   effects.handle([impactOf('storm_call', world)], world);
