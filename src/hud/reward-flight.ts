@@ -13,6 +13,7 @@ export const REWARD_FLIGHT = {
   landMs: 720,
   layer: 'reward-flights',
   landed: 'reward-landed',
+  still: '(prefers-reduced-motion: reduce)',
 } as const;
 
 export interface FlightPoint {
@@ -70,9 +71,22 @@ function keyframes(steps: readonly FlightStep[]): Keyframe[] {
   return steps.map((step: FlightStep): Keyframe => ({ transform: `translate(${step.x.toFixed(1)}px, ${step.y.toFixed(1)}px) scale(${step.scale.toFixed(3)})`, opacity: step.opacity }));
 }
 
+function land(target: HTMLElement, flight: RewardFlight): void {
+  target.style.setProperty('--tint', flight.tint);
+  target.classList.remove(REWARD_FLIGHT.landed);
+  target.getBoundingClientRect();
+  target.classList.add(REWARD_FLIGHT.landed);
+  window.setTimeout((): void => target.classList.remove(REWARD_FLIGHT.landed), REWARD_FLIGHT.landMs);
+  flight.landed?.();
+}
+
 export function flyReward(flight: RewardFlight): boolean {
   const target: HTMLElement | null = shownPart(flight.to);
   if (target === null) return false;
+  if (window.matchMedia(REWARD_FLIGHT.still).matches) {
+    land(target, flight);
+    return true;
+  }
   const box: DOMRect = target.getBoundingClientRect();
   const body: HTMLDivElement = el('div', `reward-flight ${flight.look}`, layer());
   body.style.setProperty('--tint', flight.tint);
@@ -80,12 +94,7 @@ export function flyReward(flight: RewardFlight): boolean {
   const motion: Animation = body.animate(keyframes(flightSteps(flight.from, { x: box.left + box.width / 2, y: box.top + box.height / 2 })), { duration: REWARD_FLIGHT.ms, easing: 'linear', fill: 'both' });
   motion.addEventListener('finish', (): void => {
     body.remove();
-    target.style.setProperty('--tint', flight.tint);
-    target.classList.remove(REWARD_FLIGHT.landed);
-    target.getBoundingClientRect();
-    target.classList.add(REWARD_FLIGHT.landed);
-    window.setTimeout((): void => target.classList.remove(REWARD_FLIGHT.landed), REWARD_FLIGHT.landMs);
-    flight.landed?.();
+    land(target, flight);
   });
   return true;
 }
