@@ -49,7 +49,7 @@ export interface ZoneShowDeps {
   readonly progress?: LoadProgress<ZonePart>;
 }
 
-export const ZONE_WARM = { sceneShare: 0.8 } as const;
+export const ZONE_WARM = { sceneShare: 0.9 } as const;
 
 export async function compilePasses(stage: Pick<Stage, 'compileFrame'>, timers: Timers): Promise<void> {
   const compiling = async (): Promise<void> => {

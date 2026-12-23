@@ -6,12 +6,15 @@ export const COMPILE_READY = {
   longestMs: 60_000,
 } as const;
 
-export interface CompileOwner {
-  compile(target: Object3D, viewer: Camera, lit: Scene): ReadonlySet<Material>;
+export interface MaterialKeeper {
   readonly properties: { get(object: unknown): unknown };
 }
 
-function programsOf(owner: CompileOwner, material: Material): readonly unknown[] {
+export interface CompileOwner extends MaterialKeeper {
+  compile(target: Object3D, viewer: Camera, lit: Scene): ReadonlySet<Material>;
+}
+
+export function programsOf(owner: MaterialKeeper, material: Material): readonly unknown[] {
   const kept: unknown = owner.properties.get(material);
   const programs: unknown = typeof kept === 'object' && kept !== null ? Reflect.get(kept, 'programs') : undefined;
   return programs instanceof Map ? [...programs.values()] : [];

@@ -6,7 +6,8 @@ import type { Timers } from '../backend/backend.ts';
 import type { FramePacer } from './paced-work.ts';
 import type { ShadersLeft } from './shader-share.ts';
 import type { ShaderCompiler } from './warm-up.ts';
-import { WARM_UP, warmUpWithin } from './warm-up.ts';
+import { WARM_SHARE } from './warm-share.ts';
+import { warmUpWithin } from './warm-up.ts';
 
 const SHADERS: number = 24;
 const TIMERS: Timers = { after: (): (() => void) => (): void => undefined };
@@ -46,7 +47,7 @@ void test('while the graphics card builds the shaders the share grows with each 
   };
   const shares: number[] = [];
   await warmUpWithin(compiler, meshes(3), new PerspectiveCamera(), [], TIMERS, 1, null, PACER, PACER, undefined, (done: number, total: number): void => void shares.push(done / total));
-  const built: readonly number[] = shares.filter((share: number): boolean => share > 0 && share < WARM_UP.shaderShare);
+  const built: readonly number[] = shares.filter((share: number): boolean => share > 0 && share < WARM_SHARE.shaders);
   assert.ok(new Set<number>(built).size >= 4, shares.join(' '));
   for (let at: number = 1; at < shares.length; at += 1) assert.ok((shares[at] ?? 0) >= (shares[at - 1] ?? 0), shares.join(' '));
   assert.ok(Math.abs((shares.at(-1) ?? 0) - 1) < 1e-9, shares.join(' '));
