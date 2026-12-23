@@ -33,6 +33,13 @@ export const GROUND_EDGE = {
   solid: 0.999,
 } as const;
 
+export const GROUND_FEATHER = {
+  define: 'GROUND_FEATHER',
+  scale: 0.55,
+  shift: 11.3,
+  wisp: 0.55,
+} as const;
+
 export function clampedWet(wet: number): number {
   return Math.round(Math.min(1, Math.max(0, wet)) * 100) / 100;
 }
@@ -61,11 +68,16 @@ export interface WetGroundParts {
 
 export function groundEdgeFragment(): string {
   const e = GROUND_EDGE;
+  const f = GROUND_FEATHER;
   return [
     'float groundShare = 1.0;',
     'float groundCut = 0.0;',
     'float groundEdge = 1.0;',
-    '#ifdef USE_COLOR_ALPHA',
+    `#if defined( USE_COLOR_ALPHA ) && defined( ${f.define} )`,
+    `float groundWisp = groundFbm( vGroundXZ * ${glsl(f.scale)} + ${glsl(f.shift)} ) - 0.5;`,
+    `groundShare = clamp( vColor.a + groundWisp * ${glsl(f.wisp)} * 4.0 * vColor.a * ( 1.0 - vColor.a ), 0.0, 1.0 );`,
+    'diffuseColor.a = groundShare;',
+    '#elif defined( USE_COLOR_ALPHA )',
     `if ( vColor.a < ${glsl(e.solid)} ) {`,
     '  groundShare = vColor.a;',
     '#ifdef USE_MAP',
