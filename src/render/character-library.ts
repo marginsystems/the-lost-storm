@@ -7,7 +7,7 @@ import { BufferGeometry, FileLoader, LoaderUtils, Material, Mesh, MeshStandardMa
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { RigRest, RigRestMoment } from '../../sim/content/rig-types.ts';
-import type { AttachmentDef, Content, HeroDef, RigActionClip, RigDef, RigGait, RigStanceClips, WearableDef } from '../../sim/content/types.ts';
+import type { AttachmentDef, Content, HeroDef, RigActionClip, RigDef, RigGait, RigStanceClips, RigStrikeClip, WearableDef } from '../../sim/content/types.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
 import { wearFrames, wearKey, wearModel, wearsOnFrame } from '../../sim/wear.ts';
 import { heroRig } from '../../sim/hero.ts';
@@ -39,9 +39,13 @@ import type { TurnGate } from './paced-work.ts';
 import { eachInTurn, OPEN_GATE } from './paced-work.ts';
 import { casterSimplifierReady } from './shadow-caster.ts';
 
-export interface ActionClip {
+export interface StrikeClip {
   readonly clip: AnimationClip;
   readonly impactTime: number;
+}
+
+export interface ActionClip extends StrikeClip {
+  readonly others?: readonly StrikeClip[];
 }
 
 export interface GaitClip {
@@ -294,11 +298,15 @@ async function buildRig(loader: GLTFLoader, publicDef: RigDef, own: PrivateBodyF
   const fitted: AnimationClip[] = await eachInTurn(sources, gate, (source: ClipSource): AnimationClip => fitClip(source.clip, source.scene, main.scene));
   const available: AnimationClip[] = [...main.animations, ...fitted].map((entry: AnimationClip): AnimationClip => weightJog(def, entry));
   const clip = (key: string, wanted: string): AnimationClip => pickClip(def, key, wanted, available);
+  const strike = (key: string, entry: RigStrikeClip): StrikeClip => {
+    const found: AnimationClip = clip(key, entry.clip);
+    return { clip: found, impactTime: found.duration * entry.impactFraction };
+  };
   const actionSet = (entries: Readonly<Record<string, RigActionClip>>): Map<string, ActionClip> => {
     const actions: Map<string, ActionClip> = new Map<string, ActionClip>();
     for (const [key, entry] of Object.entries(entries)) {
-      const found: AnimationClip = clip(key, entry.clip);
-      actions.set(key, { clip: found, impactTime: found.duration * entry.impactFraction });
+      const others: readonly StrikeClip[] | undefined = entry.others?.map((other: RigStrikeClip): StrikeClip => strike(key, other));
+      actions.set(key, { ...strike(key, entry), ...(others === undefined ? {} : { others }) });
     }
     return actions;
   };

@@ -16,7 +16,7 @@ import type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
 export type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
 export { poseOf } from './actor-pose.ts';
 import type { Chance } from './actor-clips.ts';
-import { actionClip, bodyClip, gaitClip, idleClip, restSet, standingClip } from './actor-clips.ts';
+import { actionClip, bodyClip, gaitClip, idleClip, nextActionClip, restSet, standingClip } from './actor-clips.ts';
 import { createStandRest, type RestCue, type StandRest } from './stand-rest.ts';
 import { strideTurn, type StrideTurn } from './stride-turn.ts';
 import { createTurnStep, TURN_STEP, type TurnStep } from './turn-step.ts';
@@ -477,7 +477,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       spinPose = clips.current();
     },
     startAction(animation: string, windup: number, recovery: number, coiled: boolean = false): boolean {
-      const entry: ActionClip | undefined = actionClip(rig, animation);
+      const entry: ActionClip | undefined = nextActionClip(rig, animation);
       if (dead || entry === undefined) return false;
       const timed: boolean = entry.impactTime > 0 && windup > 0;
       const tail: number = heroTiming ? ACTOR.heroTail : ACTOR.actionTail;

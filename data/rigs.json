@@ -3146,7 +3146,13 @@
         "actions": {
           "lunge": {
             "clip": "mixamo_monster_stalker_lunge_2",
-            "impactFraction": 0.33
+            "impactFraction": 0.33,
+            "others": [
+              {
+                "clip": "mixamo_monster_stalker_lunge",
+                "impactFraction": 0.42
+              }
+            ]
           },
           "grab": {
             "clip": "mixamo_monster_stalker_punch",

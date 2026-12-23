@@ -1,12 +1,15 @@
-export interface RigPrivateClip {
+export interface RigStrikeClip {
   readonly clip: string;
   readonly impactFraction: number;
 }
 
-export interface RigActionClip {
-  readonly clip: string;
-  readonly impactFraction: number;
+export interface RigPrivateClip extends RigStrikeClip {
+  readonly others?: readonly RigStrikeClip[];
+}
+
+export interface RigActionClip extends RigStrikeClip {
   readonly private: RigPrivateClip | null;
+  readonly others?: readonly RigStrikeClip[];
 }
 
 export interface RigPrivateClips {
