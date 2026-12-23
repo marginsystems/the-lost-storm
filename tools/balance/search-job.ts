@@ -16,16 +16,6 @@ export interface FightJob {
   readonly policy: Policy;
 }
 
-export interface FightMessage {
-  readonly index: number;
-  readonly job: FightJob;
-}
-
-export interface FoughtMessage {
-  readonly index: number;
-  readonly fight: Fight;
-}
-
 function isGear(value: unknown): value is Equipment {
   return isFields(value) && ITEM_SLOTS.every((slot: ItemSlot): boolean => {
     const piece: unknown = value[slot];
@@ -40,7 +30,8 @@ function readCandidate(value: unknown, where: string): Candidate {
   return { build: readBuild(source['build'], `${where}.build`), gear };
 }
 
-function readFight(value: unknown, where: string): Fight {
+export function readFight(value: unknown): Fight {
+  const where: string = 'fight';
   const source: Fields = fields(value, where);
   return {
     policy: choice(source, 'policy', POLICIES, where),
@@ -58,22 +49,14 @@ function readFight(value: unknown, where: string): Fight {
   };
 }
 
-export function readFightMessage(value: unknown): FightMessage {
-  const source: Fields = fields(value, 'message');
-  const job: Fields = fields(source['job'], 'message.job');
+export function readFightJob(value: unknown): FightJob {
+  const where: string = 'job';
+  const source: Fields = fields(value, where);
   return {
-    index: numeric(source, 'index', 'message'),
-    job: {
-      level: numeric(job, 'level', 'job'),
-      candidate: readCandidate(job['candidate'], 'job.candidate'),
-      seed: numeric(job, 'seed', 'job'),
-      pack: flag(job, 'pack', 'job'),
-      policy: choice(job, 'policy', POLICIES, 'job'),
-    },
+    level: numeric(source, 'level', where),
+    candidate: readCandidate(source['candidate'], `${where}.candidate`),
+    seed: numeric(source, 'seed', where),
+    pack: flag(source, 'pack', where),
+    policy: choice(source, 'policy', POLICIES, where),
   };
-}
-
-export function readFoughtMessage(value: unknown): FoughtMessage {
-  const source: Fields = fields(value, 'message');
-  return { index: numeric(source, 'index', 'message'), fight: readFight(source['fight'], 'message.fight') };
 }

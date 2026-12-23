@@ -8,16 +8,16 @@ import { must } from '../../test/support.ts';
 import { founder } from './search-build.ts';
 import type { Candidate } from './search-build.ts';
 import type { Fight } from './search-fight.ts';
-import type { FightJob, FightMessage } from './search-job.ts';
+import type { FightJob } from './search-job.ts';
 import { openPool } from './search-pool.ts';
 import type { FightPool } from './search-pool.ts';
 
 class FakeThread extends EventEmitter {
-  readonly asked: FightMessage[] = [];
+  readonly asked: FightJob[] = [];
   ended: boolean = false;
 
-  postMessage(message: FightMessage): void {
-    this.asked.push(message);
+  postMessage(job: FightJob): void {
+    this.asked.push(job);
   }
 
   terminate(): void {
@@ -26,9 +26,9 @@ class FakeThread extends EventEmitter {
   }
 
   answer(): void {
-    const { index, job }: FightMessage = must(this.asked.shift(), 'a fight to answer');
+    const job: FightJob = must(this.asked.shift(), 'a fight to answer');
     const fight: Fight = { policy: job.policy, monster: 'dummy', seed: job.seed, clear: true, seconds: 1, remainingLife: 1, mana: 0, damage: 1, targetLife: 1, rate: 1, casts: [], score: 1 };
-    this.emit('message', { index, fight });
+    this.emit('message', fight);
   }
 }
 
@@ -65,6 +65,19 @@ void test('a free thread takes the next fight, and the fights come back in the o
   assert.ok(first.ended && second.ended);
 });
 
+void test('two searches share the threads, and each gets its own fights back', async (): Promise<void> => {
+  const { pool, first, second } = opened();
+  const low: Promise<readonly Fight[]> = pool.fightAll(jobs([11, 12, 13]));
+  const high: Promise<readonly Fight[]> = pool.fightAll(jobs([51, 52]));
+  first.answer();
+  first.answer();
+  second.answer();
+  second.answer();
+  first.answer();
+  assert.deepEqual(seedsOf(await low), [11, 12, 13]);
+  assert.deepEqual(seedsOf(await high), [51, 52]);
+});
+
 void test('a thread that stops in the middle of a round fails the round and every later one instead of leaving it waiting', async (): Promise<void> => {
   const { pool, first, second } = opened();
   const round: Promise<readonly Fight[]> = pool.fightAll(jobs([11, 12, 13]));
@@ -81,6 +94,6 @@ void test('an error in a thread and an answer that cannot be read each fail the 
   await assert.rejects(round, /Invalid combat result/);
   const garbled = opened();
   const other: Promise<readonly Fight[]> = garbled.pool.fightAll(jobs([11]));
-  garbled.first.emit('message', { index: 0 });
-  await assert.rejects(other, /message\.fight/);
+  garbled.first.emit('message', { policy: 'kite' });
+  await assert.rejects(other, /fight\.monster/);
 });
