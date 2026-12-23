@@ -1,6 +1,6 @@
 import type { ContextPhase, ContextSignal } from './context-phase.ts';
 import { contextNoticeShown, contextPolls, contextReloadOffered, contextWaits, nextContextPhase } from './context-phase.ts';
-import { el, label } from './dom.ts';
+import { el, label, setText } from './dom.ts';
 import { GPU, reloadPage } from '../gpu-release.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
@@ -35,10 +35,12 @@ export function watchContext(canvas: HTMLCanvasElement, parent: HTMLElement, isL
   reload.addEventListener('click', reloadPage);
 
   const show = (): void => {
-    note.classList.toggle('on', contextNoticeShown(phase));
+    const wasShown: boolean = note.classList.contains('on');
+    const shown: boolean = contextNoticeShown(phase);
+    note.classList.toggle('on', shown);
     note.classList.toggle('failed', contextReloadOffered(phase));
     reload.tabIndex = contextReloadOffered(phase) ? 0 : -1;
-    text.textContent = noticeText(phase);
+    if (shown) setText(text, noticeText(phase), wasShown);
   };
 
   const poll = (): void => {
