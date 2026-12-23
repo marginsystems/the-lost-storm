@@ -10,6 +10,7 @@ import { baseFlask, offerFor } from '../../sim/world/flask-tiers.ts';
 import type { FlaskState, ItemInstance, VendorStock, World } from '../../sim/world/types.ts';
 import type { FlaskOfferState, FlaskOfferView } from './flask-offer.ts';
 import { flaskOfferView } from './flask-offer.ts';
+import { askForBag } from './ask-for-bag.ts';
 import type { BuyRefusal } from './bag-card.ts';
 import { buyRefusal } from './bag-card.ts';
 import type { HudContext, PanelView } from './context.ts';
@@ -176,6 +177,9 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
     if (saleCell.current === null) return;
     context.tooltip.hide();
     context.sale.toggle(saleCell.current.uid);
+  });
+  sale.addEventListener('click', (): void => {
+    if (context.api.touch && context.sale.uids().length === 0 && saleCell.current === null) askForBag(sale);
   });
   sellButton.addEventListener('click', (event: MouseEvent): void => {
     event.stopPropagation();

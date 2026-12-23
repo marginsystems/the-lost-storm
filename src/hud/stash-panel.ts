@@ -2,6 +2,7 @@ import type { Content, ItemBaseDef, ItemSlot } from '../../sim/content/types.ts'
 import { isUnidentified } from '../../sim/identify.ts';
 import { baseOf, itemLines, itemName, rarityOf, rarityRank, slotName, slotOf } from '../../sim/items.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
+import { askForBag } from './ask-for-bag.ts';
 import { attachBagDrag } from './bag-drag.ts';
 import type { BagDragHandle, BagHandOff } from './bag-drag.ts';
 import type { HudContext, PanelView } from './context.ts';
@@ -201,7 +202,8 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
         if (!context.api.linkItem(view.current)) retrigger(view.cell, 'deny');
         return;
       }
-      if (context.api.touch) card.read(view, String(index), { name: t(STASH.packWord), refusal: null, run: take });
+      if (context.api.touch && view.current === null) askForBag(view.cell);
+      else if (context.api.touch) card.read(view, String(index), { name: t(STASH.packWord), refusal: null, run: take });
       else take();
     });
     view.cell.addEventListener('contextmenu', take);
