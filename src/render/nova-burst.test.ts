@@ -8,7 +8,7 @@ import type { NovaBurstKit } from './nova-burst.ts';
 import { createNovaBurst } from './nova-burst.ts';
 
 function recorder(drawn: string[]): NovaBurstKit {
-  const note = (name: string) => (): void => void drawn.push(name);
+  const note = (name: string): (() => void) => (): void => void drawn.push(name);
   return {
     spray: note('spray'),
     surf: note('surf'),
