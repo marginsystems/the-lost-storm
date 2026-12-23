@@ -8,10 +8,12 @@ import type { Content } from './types.ts';
 const CONTENT: Content = loadContent();
 const URNS: readonly string[] = ['cache_urn', 'cache_urn_square'];
 
-void test('the urns of the caves are fired clay, not bare grey blocks', (): void => {
+void test('the urns of the caves are fired clay, not bare grey blocks, and break into clay', (): void => {
   for (const id of URNS) {
     const urn: PropDef = must(CONTENT.props.get(id), id);
     assert.deepEqual(Object.values(urn.surfaces), ['fired_clay'], id);
+    const shards: PropDef = must(CONTENT.props.get(must(urn.cache?.opened, `${id} leaves shards`)), 'shards');
+    assert.deepEqual(Object.values(shards.surfaces), ['fired_clay'], id);
   }
 });
 
