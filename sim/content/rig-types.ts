@@ -105,6 +105,7 @@ export interface RigChain {
   readonly radius: number;
   readonly maxAngleDegrees: number;
   readonly stillWhenCovered?: boolean;
+  readonly hangs?: boolean;
 }
 
 export interface RigCollider {

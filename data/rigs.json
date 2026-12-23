@@ -965,7 +965,12 @@
         {"bones": ["DEF-breast.L", "DEF-breast.L.001"], "stiffness": 160, "tipStiffness": 160, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 25},
         {"bones": ["DEF-breast.R", "DEF-breast.R.001"], "stiffness": 160, "tipStiffness": 160, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 25},
         {"bones": ["DEF-pelvis.L"], "stiffness": 170, "tipStiffness": 170, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 14},
-        {"bones": ["DEF-pelvis.R"], "stiffness": 170, "tipStiffness": 170, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 14}
+        {"bones": ["DEF-pelvis.R"], "stiffness": 170, "tipStiffness": 170, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 14},
+        {"bones": ["DEF-drape_front.001", "DEF-drape_front.002", "DEF-drape_front.003", "DEF-drape_front.004"], "stiffness": 46, "tipStiffness": 12, "damping": 5, "drag": 1.4, "gravity": 0.7, "wind": 0.5, "radius": 0.016, "maxAngleDegrees": 26, "hangs": true},
+        {"bones": ["DEF-drape_side.L.001", "DEF-drape_side.L.002", "DEF-drape_side.L.003", "DEF-drape_side.L.004"], "stiffness": 46, "tipStiffness": 12, "damping": 5, "drag": 1.4, "gravity": 0.7, "wind": 0.5, "radius": 0.016, "maxAngleDegrees": 26, "hangs": true},
+        {"bones": ["DEF-drape_back.L.001", "DEF-drape_back.L.002", "DEF-drape_back.L.003", "DEF-drape_back.L.004"], "stiffness": 46, "tipStiffness": 12, "damping": 5, "drag": 1.4, "gravity": 0.7, "wind": 0.5, "radius": 0.016, "maxAngleDegrees": 26, "hangs": true},
+        {"bones": ["DEF-drape_back.R.001", "DEF-drape_back.R.002", "DEF-drape_back.R.003", "DEF-drape_back.R.004"], "stiffness": 46, "tipStiffness": 12, "damping": 5, "drag": 1.4, "gravity": 0.7, "wind": 0.5, "radius": 0.016, "maxAngleDegrees": 26, "hangs": true},
+        {"bones": ["DEF-drape_side.R.001", "DEF-drape_side.R.002", "DEF-drape_side.R.003", "DEF-drape_side.R.004"], "stiffness": 46, "tipStiffness": 12, "damping": 5, "drag": 1.4, "gravity": 0.7, "wind": 0.5, "radius": 0.016, "maxAngleDegrees": 26, "hangs": true}
       ],
       "colliders": [
         {"from": "DEF-spine.002", "to": "DEF-spine.004", "radius": 0.1},

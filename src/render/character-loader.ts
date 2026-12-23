@@ -49,7 +49,7 @@ import { createHeroSecondaryMotion, type HeroSecondaryMotion } from './hero-seco
 import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import { createMageAppearance, type MageAppearance } from './mage-appearance.ts';
 import { createMageFace, type MageFace } from './mage-face.ts';
-import { createBoneDynamics, type BoneDynamics } from './bone-dynamics.ts';
+import { createBoneDynamics, hangingDynamics, type BoneDynamics } from './bone-dynamics.ts';
 import { createMageCloth, type MageCloth } from './mage-cloth.ts';
 
 export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
@@ -380,12 +380,12 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const secondary: HeroSecondaryMotion | null = look.secondaryMotion === true && look.ghost === null ? createHeroSecondaryMotion(def.frame, mage === null ? head : anchor?.skeleton.bones.find((bone: Bone): boolean => bone.name === 'DEF-spine')) : null;
   const cloth: MageCloth | null = mage !== null && look.secondaryMotion === true ? createMageCloth(model, shadows === 'together') : null;
   let hairCovered: boolean = false;
-  const dynamics: BoneDynamics | null = look.ghost === null ? createBoneDynamics(model, def.dynamics, () => cloth?.shadow ?? null, (): boolean => hairCovered) : null;
+  const dynamics: BoneDynamics | null = createBoneDynamics(model, look.ghost === null ? def.dynamics : hangingDynamics(def.dynamics), () => cloth?.shadow ?? null, (): boolean => hairCovered);
   const refreshDynamics = (): void => {
     cloth?.reset();
     dynamics?.refresh();
   };
-  const stepMotion: RigInstance['stepSecondaryMotion'] = dynamics === null && eyelids === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void => {
+  const stepMotion: RigInstance['stepSecondaryMotion'] = look.ghost !== null && dynamics !== null ? (dt: number, _gait: number, _turn: number | null, reduced?: boolean): void => dynamics.step(dt, reduced === true) : dynamics === null && eyelids === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void => {
     face?.step(dt, reduced === true, sourcePose === true);
     if (eyelids !== null) {
       blinkTime = reduced === true ? 0 : blinkTime + dt * PORTRAIT.millisecondsPerSecond;

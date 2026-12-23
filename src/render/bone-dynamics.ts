@@ -339,7 +339,7 @@ function blowing(chain: ChainState, index: number, clock: number, into: Vector3)
   return into.set(across, 0, along).multiplyScalar(chain.def.wind * share);
 }
 
-function relax(chain: ChainState, capsules: readonly Capsule[], h: number, clock: number, windy: boolean, rootShare: number, damping: number): void {
+function relax(chain: ChainState, capsules: readonly Capsule[], h: number, clock: number, windy: boolean, rootShare: number, damping: number, floor: number): void {
   const root: Vector3 | undefined = chain.at[0];
   if (root === undefined) return;
   const carried: Vector3 = scratch.carried.copy(root);
@@ -375,6 +375,7 @@ function relax(chain: ChainState, capsules: readonly Capsule[], h: number, clock
         pushOut(point.add(lag), capsule, reach);
         point.sub(lag);
       }
+      if (chain.def.hangs === true) point.y = Math.max(point.y, floor);
     }
   }
   for (let index: number = 1; index < chain.at.length - 1; index += 1) {
@@ -414,19 +415,19 @@ function measureReach(chain: ChainState, capsules: readonly Capsule[], scale: nu
       if (capsule === undefined) continue;
       const wanted: number = (capsule.radius + chain.def.radius) * scale;
       const authored: number = target.distanceTo(closestOn(capsule, target, scratch.closest));
-      chain.reach[index * capsules.length + order] = Math.min(wanted, authored);
+      chain.reach[index * capsules.length + order] = chain.def.hangs === true ? wanted : Math.min(wanted, authored);
     }
   }
 }
 
-function seed(chain: ChainState, capsules: readonly Capsule[]): void {
+function seed(chain: ChainState, capsules: readonly Capsule[], floor: number): void {
   chain.target.forEach((target: Vector3, index: number): void => {
     chain.at[index]?.copy(target);
     chain.before[index]?.copy(target);
   });
   chain.lastRoot.copy(chain.root);
   const steps: number = Math.round(BONE_DYNAMICS.settleSeconds / BONE_DYNAMICS.substep);
-  for (let step: number = 0; step < steps; step += 1) relax(chain, capsules, BONE_DYNAMICS.substep, 0, false, 1, BONE_DYNAMICS.settleDamping);
+  for (let step: number = 0; step < steps; step += 1) relax(chain, capsules, BONE_DYNAMICS.substep, 0, false, 1, BONE_DYNAMICS.settleDamping, floor);
   chain.seeded = true;
 }
 
@@ -470,6 +471,10 @@ function carryOver(old: readonly ChainState[], next: ChainState[]): ChainState[]
     chain.seeded = true;
   }
   return next;
+}
+
+export function hangingDynamics(dynamics: RigDynamics): RigDynamics {
+  return { ...dynamics, chains: dynamics.chains.filter((chain: RigChain): boolean => chain.hangs === true) };
 }
 
 export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?: () => SkinnedMesh | null, covered?: () => boolean): BoneDynamics | null {
@@ -520,6 +525,7 @@ export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?
       if (chains.length === 0) return;
       model.updateWorldMatrix(true, true);
       const scale: number = scratch.scale.setFromMatrixScale(model.matrixWorld).x;
+      const ground: number = scratch.offset.setFromMatrixPosition(model.matrixWorld).y;
       for (const capsule of capsules) {
         capsule.a.setFromMatrixPosition(capsule.from.matrixWorld);
         capsule.b.setFromMatrixPosition(capsule.to.matrixWorld);
@@ -534,9 +540,10 @@ export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?
         }
         readPose(chain);
         measureReach(chain, capsules, scale);
-        if (!chain.seeded || chain.root.distanceTo(chain.lastRoot) > BONE_DYNAMICS.jump) seed(chain, capsules);
+        const floor: number = ground + chain.def.radius * scale;
+        if (!chain.seeded || chain.root.distanceTo(chain.lastRoot) > BONE_DYNAMICS.jump) seed(chain, capsules, floor);
         const slices: number = Math.ceil(frame / BONE_DYNAMICS.substep);
-        for (let slice: number = 1; slice <= slices; slice += 1) relax(chain, capsules, frame / slices, clock - frame + frame * slice / slices, !calm, slice / slices, chain.def.damping);
+        for (let slice: number = 1; slice <= slices; slice += 1) relax(chain, capsules, frame / slices, clock - frame + frame * slice / slices, !calm, slice / slices, chain.def.damping, floor);
         chain.lastRoot.copy(chain.root);
         writePose(chain);
       }
