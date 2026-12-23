@@ -9,6 +9,7 @@ export const REWARD_FLIGHT = {
   lift: 74,
   swell: 0.22,
   landScale: 0.42,
+  shrinkLate: 4,
   fadeFrom: 0.9,
   landMs: 720,
   layer: 'reward-flights',
@@ -52,7 +53,7 @@ export function flightSteps(from: FlightPoint, to: FlightPoint, count: number = 
     return {
       x: back * back * from.x + 2 * back * t * middle.x + t * t * to.x,
       y: back * back * from.y + 2 * back * t * middle.y + t * t * to.y,
-      scale: swell * (1 - (1 - REWARD_FLIGHT.landScale) * t * t),
+      scale: swell * (1 - (1 - REWARD_FLIGHT.landScale) * t ** REWARD_FLIGHT.shrinkLate),
       opacity: time <= REWARD_FLIGHT.fadeFrom ? 1 : (1 - time) / (1 - REWARD_FLIGHT.fadeFrom),
     };
   });
