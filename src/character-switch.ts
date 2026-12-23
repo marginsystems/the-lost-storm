@@ -37,6 +37,7 @@ export interface CharacterSwitch {
 export function createCharacterSwitch(deps: CharacterSwitchDeps): CharacterSwitch {
   const { content, world, queue } = deps;
   let stale: boolean = false;
+  const outOfDate = (): boolean => stale;
   return {
     carried: (): readonly ArrivalPart[] => (stale ? [] : ['world']),
     async switched(): Promise<void> {
@@ -54,7 +55,7 @@ export function createCharacterSwitch(deps: CharacterSwitchDeps): CharacterSwitc
       await deps.dress(deps.pick.chosen).catch((error: unknown): void => {
         warnInConsole(`Loading the body of the chosen character failed: ${String(error)}`);
       });
-      if (stale) deps.areaAhead();
+      if (outOfDate()) deps.areaAhead();
     },
     async ready(): Promise<void> {
       const chose: boolean = chooseAhead(world, queue);

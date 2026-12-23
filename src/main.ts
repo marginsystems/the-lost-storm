@@ -361,8 +361,8 @@ async function start(): Promise<void> {
   });
   const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
   const arrivalLoad: ArrivalLoad = createArrivalLoad();
-  const pauseLater = (): boolean => pauseBackground() || session.arriving;
-  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered: pauseLater }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
+  const steered = (): boolean => pauseBackground() || session.arriving;
+  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
   requestAnimationFrame((): void => hud.warm());
   void titleWarm.behind((hurried: () => boolean): Promise<void> => warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'), hurried));
   wantCarried();

@@ -71,8 +71,11 @@ void test('setting out leaves the creator on the panel while the storm closes ov
   assert.match(source, /if \(spent\) clearCreator\(\);/);
 });
 
+function side(text: string): string | undefined {
+  return text.trim().split(/\s+/)[1];
+}
+
 void test('the text of the character cards and of the panel under them starts on one line', (): void => {
-  const side = (text: string): string | undefined => text.trim().split(/\s+/)[1];
   const paddings: string[] = [];
   for (const name of ['lobby-screen.css', 'character-creator.css']) {
     for (const found of read(name).matchAll(/(?:\.lobby-sheet|\.strip-card)(?:\[[^\]]*\])? \{([^}]*)\}/g)) {
