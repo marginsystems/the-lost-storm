@@ -228,7 +228,7 @@ body.touch .bag-sheet {
   display: block;
   margin: 12px -12px 0;
   padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(180deg, rgba(17, 24, 35, 0.97), rgba(9, 13, 20, 0.99));
+  background: linear-gradient(180deg, #111823, #090d14);
   box-shadow: 0 -16px 34px rgba(0, 0, 0, 0.5);
   opacity: 0;
   visibility: hidden;
