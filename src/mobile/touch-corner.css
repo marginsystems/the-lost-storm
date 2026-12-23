@@ -12,6 +12,24 @@
     opacity var(--spring-snappy-ms) var(--spring-snappy);
 }
 
+body.touch .tc-menu .tc-menu-btn {
+  flex: 0 0 var(--ph-menu-btn, 44px);
+  min-width: 0;
+  min-height: 0;
+}
+
+body.touch .tc-menu .tc-menu-btn[data-hud-part] {
+  animation: rail-arrive var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+@keyframes rail-arrive {
+  from {
+    flex-basis: 0;
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
 body.touch .minimap-frame {
   background: radial-gradient(circle at 50% 50%, rgba(10, 13, 18, 0.88), rgba(3, 4, 7, 0.95));
 }

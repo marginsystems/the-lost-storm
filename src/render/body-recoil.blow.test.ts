@@ -25,6 +25,8 @@ void test('a push bends the body along the blow and a pull bends it toward the p
   assert.equal(struck(world, monster, 3).x, 1);
   assert.equal(struck(world, monster, 0).x, 1);
   assert.equal(struck(world, monster, -3).x, -1);
+  assert.equal(struck(world, monster, -3).pulled, true);
+  assert.equal(struck(world, monster, 3).pulled, false);
 });
 
 void test('a body the pull cannot move takes it as a blow instead of leaning toward the puller', (): void => {
