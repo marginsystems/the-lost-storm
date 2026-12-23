@@ -74,7 +74,10 @@ export interface GroundLightLook {
   readonly hollow?: number;
   readonly grain?: number;
   readonly taper?: number;
+  readonly arms?: number;
+  readonly pitch?: number;
   readonly fine?: boolean;
+  readonly seed?: number;
 }
 
 export interface GroundLight {
@@ -110,6 +113,8 @@ interface GroundUniforms extends GroundDecalUniforms {
   readonly uHollow: IUniform<number>;
   readonly uGrain: IUniform<number>;
   readonly uTaper: IUniform<number>;
+  readonly uArms: IUniform<number>;
+  readonly uPitch: IUniform<number>;
 }
 
 const glsl = (value: number): string => value.toFixed(4);
@@ -128,9 +133,11 @@ const LIT_BOX: readonly string[] = [
   'uniform float uLane;',
   'uniform float uLaneSpan;',
   'uniform float uLaneStart;',
+  'uniform float uArc;',
+  'uniform float uPitch;',
   'float litReach() {',
   '  float w = max(uWidth, 0.001);',
-  '  float reach = uRadius * mix(uFront, 1.0, uLane);',
+  '  float reach = uRadius * mix(uFront, 1.0, uLane) * (1.0 + abs(uPitch) * uArc * 0.5);',
   `  float edge = max(uFill > 0.0 ? w * mix(${glsl(GROUND_LIGHT.fillEdge)}, 1.0, uLane) : 0.0, uBand > 0.0 ? w * ${glsl(GROUND_LIGHT.reachWidths)} : 0.0);`,
   '#ifdef HOUR_MARKS',
   '  reach = max(reach, uRadius);',
@@ -157,11 +164,11 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   'uniform float uTime;',
   'uniform float uSeed;',
   'uniform float uInner;',
-  'uniform float uArc;',
   'uniform float uShade;',
   'uniform float uHollow;',
   'uniform float uGrain;',
   'uniform float uTaper;',
+  'uniform float uArms;',
   ...groundDecalFragment(LIT_BOX),
   'float groundHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
   'float groundNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);',
@@ -180,7 +187,10 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   `  float outline = groundFbm(scaled * ${glsl(GROUND_LIGHT.outlineScale)} + vec2(uSeed, uTime * ${glsl(GROUND_LIGHT.outlineSpeed)})) - 0.5;`,
   `  float inside = groundFbm(vSpot * ${glsl(GROUND_LIGHT.insideScale)} + vec2(uSeed * 1.7 + uTime * ${glsl(GROUND_LIGHT.insideSpeed)}, -uTime * ${glsl(GROUND_LIGHT.insideSpeed * 0.6)}));`,
   '  float w = max(uWidth, 0.001);',
-  '  float reach = uRadius * uFront;',
+  '  float around = atan(vSpot.x, vSpot.y);',
+  `  float slice = ${glsl(Math.PI * 2)} / max(uArms, 1.0);`,
+  '  float turned = uArms > 1.0 ? mod(around + slice * 0.5, slice) - slice * 0.5 : around;',
+  '  float reach = uRadius * uFront * (1.0 + uPitch * turned);',
   `  float meander = groundFbm(vSpot * ${glsl(GROUND_LIGHT.meanderScale)} + vec2(uSeed * 0.7, uTime * ${glsl(GROUND_LIGHT.meanderSpeed)})) - 0.5;`,
   `  float wobble = (outline + meander * ${glsl(GROUND_LIGHT.meanderShare)}) * uWobble * ${glsl(GROUND_LIGHT.wobbleBoost)};`,
   '  float at = r + wobble;',
@@ -188,7 +198,7 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   `  float along = vSpot.y + outline * uWobble * ${glsl(GROUND_LIGHT.laneSoftening)};`,
   `  float roundFill = soft(reach, w * ${glsl(GROUND_LIGHT.fillEdge)}, at) * (1.0 - soft(uInner, w, at));`,
   '  float off = at - reach;',
-  '  float angle = abs(atan(vSpot.x, vSpot.y));',
+  '  float angle = abs(turned);',
   '  float ends = uTaper > 0.0 ? 1.0 - smoothstep(1.0 - uTaper, 1.0, angle / max(uArc * 0.5, 0.001)) : 1.0;',
   `  float spreadW = w * (off < 0.0 ? ${glsl(GROUND_LIGHT.innerSpread)} : ${glsl(GROUND_LIGHT.outerSpread)}) * mix(${glsl(GROUND_LIGHT.endWidth)}, 1.0, ends);`,
   '  float roundBand = exp(-(off * off) / (spreadW * spreadW));',
@@ -231,7 +241,7 @@ function widthOf(look: GroundLightLook): number {
 
 export function groundLightExtent(form: GroundLightForm, look: GroundLightLook): number {
   const margin: number = widthOf(look) * GROUND_LIGHT.reachWidths + look.wobble * GROUND_LIGHT.wobbleBoost;
-  const reach: number = form.kind === 'round' ? form.radius : Math.max(form.halfWidth, Math.abs(form.start), form.start + form.length);
+  const reach: number = form.kind === 'round' ? form.radius * (1 + Math.abs(look.pitch ?? 0) * form.arc * 0.5) : Math.max(form.halfWidth, Math.abs(form.start), form.start + form.length);
   return reach + margin;
 }
 
@@ -242,7 +252,7 @@ export function groundLightMaterial(color: Color, form: GroundLightForm, look: G
     uColor: { value: color.clone() },
     uStrength: { value: 0 },
     uTime: { value: 0 },
-    uSeed: { value: Math.random() * 40 },
+    uSeed: { value: look.seed ?? Math.random() * 40 },
     uExtent: { value: groundLightExtent(form, look) },
     uRadius: { value: form.kind === 'round' ? form.radius : form.halfWidth },
     uInner: { value: form.kind === 'round' ? form.inner : 0 },
@@ -259,6 +269,8 @@ export function groundLightMaterial(color: Color, form: GroundLightForm, look: G
     uHollow: { value: look.hollow ?? 0 },
     uGrain: { value: look.grain ?? GROUND_LIGHT.insideDepth },
     uTaper: { value: look.taper ?? 0 },
+    uArms: { value: look.arms ?? 1 },
+    uPitch: { value: look.pitch ?? 0 },
   };
   return new ShaderMaterial({ uniforms, vertexShader: GROUND_LIGHT_VERTEX, fragmentShader: GROUND_LIGHT_FRAGMENT, transparent: true, depthWrite: false, blending: tone === 'shade' ? NormalBlending : CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, side: BackSide, depthTest: false, forceSinglePass: true });
 }

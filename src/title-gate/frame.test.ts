@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GATE_EYE, GATE_WINDOWS, gateLens, gateView, pictureSpot } from './frame.ts';
+import { GATE_EYE, GATE_FRAME, GATE_WINDOWS, gateAside, gateLens, gateView, pictureSpot } from './frame.ts';
 import type { GateView } from './frame.ts';
 
 function onScreen(view: GateView, x: number, y: number, z: number): readonly [number, number] {
@@ -23,6 +23,24 @@ void test('the view always covers the page from inside the picture', (): void =>
     assert.ok(window.left >= whole.left - 1e-9 && window.right <= whole.right + 1e-9 && window.low >= whole.low - 1e-9 && window.high <= whole.high + 1e-9, `${width}x${height}`);
     assert.ok(Math.abs((window.right - window.left) / (window.high - window.low) - width / height) < 1e-9);
     assert.ok(window.right > 3.6 && window.high > 7, `${width}x${height} shows the whole gate`);
+  }
+});
+
+void test('the arch stays under the name and the door stays above Enter in every window with the name in the middle', (): void => {
+  for (const [width, height] of [[1720, 967], [1440, 789], [1920, 945], [1920, 911], [1920, 1080], [2560, 1300], [1280, 1024], [1024, 768]] as const) {
+    assert.ok(!gateAside(width, height), `${width}x${height}`);
+    const { window } = gateView(width, height);
+    const down = (z: number): number => ((window.high - z) / (window.high - window.low)) * height;
+    assert.ok(down(GATE_FRAME.keystone) >= height * 0.119, `${width}x${height} leaves room for the name`);
+    assert.ok(down(0.13) <= height - 115, `${width}x${height} keeps Enter off the door`);
+  }
+});
+
+void test('a window too wide or too short for that puts the name beside the gate and shows the whole arch', (): void => {
+  for (const [width, height] of [[1366, 657], [1536, 730], [844, 390], [2560, 1080], [3440, 1440]] as const) {
+    assert.ok(gateAside(width, height), `${width}x${height}`);
+    const { window } = gateView(width, height);
+    assert.ok(window.high > GATE_FRAME.keystone + 0.6 && window.low < -0.6, `${width}x${height}`);
   }
 });
 

@@ -1,0 +1,31 @@
+.title-loader {
+  position: relative;
+  top: 44px;
+  width: 216px;
+  height: 1px;
+  margin: 0 auto -1px;
+  background: linear-gradient(90deg, transparent, rgba(206, 226, 246, 0.22) 22%, rgba(206, 226, 246, 0.22) 78%, transparent);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.title-loader i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(150, 210, 255, 0.85) 22%, #e2f3ff 50%, rgba(150, 210, 255, 0.85) 78%, transparent);
+  box-shadow: 0 0 12px rgba(127, 200, 255, 0.45);
+  transform: scaleX(var(--share, 0));
+  transition: transform var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.title-loader.done {
+  opacity: 0;
+  transform: scaleX(0.52);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-loader.done {
+    transform: none;
+  }
+}

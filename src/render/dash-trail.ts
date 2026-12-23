@@ -4,7 +4,10 @@ import type { Vec2 } from '../../sim/math.ts';
 import { findActor } from '../../sim/world/combat.ts';
 import { isDashing } from '../../sim/world/dash.ts';
 import type { Actor, World } from '../../sim/world/types.ts';
+import type { Shed } from './hit-matter.ts';
+import { shed } from './hit-matter.ts';
 import type { BurstOptions, ParticleSystem } from './particles.ts';
+import type { Scatter } from './spark-spray.ts';
 import { floorUp } from './terrain-lift.ts';
 
 export const DASH_TRAIL = {
@@ -17,7 +20,7 @@ export const DASH_TRAIL = {
   puffLift: 0.15,
   kickEvery: 0.6,
   kickCount: 3,
-  dustShade: 0.55,
+  dustShade: 0.85,
   footFade: 0.4,
   feather: 0.45,
   wakeSpread: Math.PI * 0.9,
@@ -32,17 +35,9 @@ export const DASH_TRAIL = {
     spread: Math.PI * 2,
     jitter: 0.2,
   },
-  dust: {
-    speed: { min: 0.6, max: 2.4 },
-    lift: { min: 0.4, max: 1.6 },
-    life: { min: 0.35, max: 0.75 },
-    size: { min: 0.6, max: 1.3 },
-    gravity: 1.2,
-    drag: 3,
-    spread: Math.PI * 2,
-    jitter: 0.5,
-  },
 } as const;
+
+export const DASH_DUST: Shed = { kind: 'puff', count: DASH_TRAIL.puffCount, colors: [], speed: { from: 0.8, to: 2.8 }, lift: { from: 0.1, to: 0.8 }, life: { from: 0.4, to: 0.8 }, size: { from: 0.2, to: 0.42 }, spread: Math.PI * 0.45, stretch: 0, gravity: 0.3, drag: 3.2, glow: 0.6, cover: 0.5 };
 
 interface Sample {
   readonly x: number;
@@ -55,7 +50,7 @@ interface Trail {
   readonly positions: Float32Array;
   readonly alphas: Float32Array;
   readonly samples: Sample[];
-  readonly color: Color;
+  readonly dust: Color;
   readonly foam: Color | null;
   readonly direction: Vec2;
   travelled: number;
@@ -63,8 +58,8 @@ interface Trail {
 }
 
 export interface DashTrails {
-  start(actorId: number, from: Vec2, direction: Vec2, color: Color, foam: Color | null): void;
-  land(at: Vec2, direction: Vec2, color: Color, foam: Color | null): void;
+  start(actorId: number, from: Vec2, direction: Vec2, color: Color, dust: Color, foam: Color | null): void;
+  land(at: Vec2, direction: Vec2, dust: Color, foam: Color | null): void;
   update(dt: number, world: World): void;
   clear(): void;
 }
@@ -119,7 +114,7 @@ function trailMesh(color: Color): Trail {
   });
   const mesh: Mesh<BufferGeometry, ShaderMaterial> = new Mesh(geometry, material);
   mesh.frustumCulled = false;
-  return { mesh, positions, alphas, samples: [], color, foam: null, direction: { x: 0, z: 1 }, travelled: 0, live: true };
+  return { mesh, positions, alphas, samples: [], dust: color, foam: null, direction: { x: 0, z: 1 }, travelled: 0, live: true };
 }
 
 export function dashTrailKeeper(color: Color): Mesh<BufferGeometry, ShaderMaterial> {
@@ -149,19 +144,17 @@ function writeTrail(trail: Trail): void {
   if (alpha instanceof BufferAttribute) alpha.needsUpdate = true;
 }
 
-export function createDashTrails(scene: Scene, particles: ParticleSystem): DashTrails {
+export function createDashTrails(scene: Scene, particles: ParticleSystem, scatter: Scatter, random: () => number = Math.random): DashTrails {
   const trails: Map<number, Trail> = new Map<number, Trail>();
 
-  const dust = (x: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>): void => {
-    particles.burst({ x, y: DASH_TRAIL.puffLift, z, count, color, dirX: 0, dirZ: 1, ...DASH_TRAIL.dust, ...overrides });
-  };
-
-  const kick = (x: number, z: number, color: Color, foam: Color | null, count: number, overrides: Partial<BurstOptions>): void => {
+  const kick = (x: number, z: number, dust: Color, foam: Color | null, count: number, toward: Vec2, spread: number): void => {
     if (foam === null) {
-      dust(x, z, color.clone().multiplyScalar(DASH_TRAIL.dustShade), count, overrides);
+      const look: Shed = { ...DASH_DUST, count, spread: spread / 2, colors: [dust.clone().multiplyScalar(DASH_TRAIL.dustShade).getHex()] };
+      scatter(x, z, shed(look, { x, y: DASH_TRAIL.puffLift, z, dirX: toward.x, dirZ: toward.z, weight: 0, crit: false }, 1, random));
       return;
     }
-    particles.burst({ x, y: DASH_TRAIL.puffLift, z, count, color: foam, dirX: 0, dirZ: 1, ...DASH_TRAIL.splash, ...overrides });
+    const splash: BurstOptions = { x, y: DASH_TRAIL.puffLift, z, count, color: foam, dirX: toward.x, dirZ: toward.z, ...DASH_TRAIL.splash, spread };
+    particles.burst(splash);
   };
 
   const drop = (actorId: number, trail: Trail): void => {
@@ -172,17 +165,17 @@ export function createDashTrails(scene: Scene, particles: ParticleSystem): DashT
   };
 
   return {
-    start(actorId: number, from: Vec2, direction: Vec2, color: Color, foam: Color | null): void {
+    start(actorId: number, from: Vec2, direction: Vec2, color: Color, dust: Color, foam: Color | null): void {
       const old: Trail | undefined = trails.get(actorId);
       if (old !== undefined) drop(actorId, old);
-      const trail: Trail = { ...trailMesh(color), foam, direction: { x: direction.x, z: direction.z } };
+      const trail: Trail = { ...trailMesh(color), dust, foam, direction: { x: direction.x, z: direction.z } };
       trail.samples.push({ x: from.x, z: from.z, age: 0 });
       scene.add(trail.mesh);
       trails.set(actorId, trail);
-      kick(from.x, from.z, color, foam, DASH_TRAIL.puffCount, { dirX: -direction.x, dirZ: -direction.z, spread: DASH_TRAIL.wakeSpread });
+      kick(from.x, from.z, dust, foam, DASH_TRAIL.puffCount, { x: -direction.x, z: -direction.z }, DASH_TRAIL.wakeSpread);
     },
-    land(at: Vec2, direction: Vec2, color: Color, foam: Color | null): void {
-      kick(at.x, at.z, color, foam, DASH_TRAIL.puffCount, { dirX: direction.x, dirZ: direction.z, spread: DASH_TRAIL.wakeSpread });
+    land(at: Vec2, direction: Vec2, dust: Color, foam: Color | null): void {
+      kick(at.x, at.z, dust, foam, DASH_TRAIL.puffCount, direction, DASH_TRAIL.wakeSpread);
     },
     update(dt: number, world: World): void {
       for (const [actorId, trail] of trails) {
@@ -196,7 +189,7 @@ export function createDashTrails(scene: Scene, particles: ParticleSystem): DashT
           trail.travelled += step;
           if (trail.travelled >= DASH_TRAIL.kickEvery) {
             trail.travelled = 0;
-            kick(actor.pos.x, actor.pos.z, trail.color, trail.foam, DASH_TRAIL.kickCount, { dirX: -trail.direction.x, dirZ: -trail.direction.z, spread: DASH_TRAIL.kickSpread });
+            kick(actor.pos.x, actor.pos.z, trail.dust, trail.foam, DASH_TRAIL.kickCount, { x: -trail.direction.x, z: -trail.direction.z }, DASH_TRAIL.kickSpread);
           }
         }
         if (trail.samples.length > DASH_TRAIL.samples) trail.samples.length = DASH_TRAIL.samples;

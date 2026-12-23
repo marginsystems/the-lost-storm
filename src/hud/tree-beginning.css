@@ -1,6 +1,5 @@
 .tree-beginning {
   position: absolute;
-  inset: 0;
   z-index: 4;
   opacity: 0;
   visibility: hidden;
@@ -11,7 +10,7 @@
     visibility 0s linear var(--spring-smooth-ms);
 }
 
-.tree-viewport.beginning .tree-beginning {
+.tree-beginning.shown {
   opacity: 1;
   visibility: visible;
   transition:
@@ -19,7 +18,11 @@
     visibility 0s;
 }
 
-.tree-viewport.beginning :is(.chart-path-name, .chart-prompt) {
+.tree-viewport .tree-guide-pill {
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.tree-viewport.beginning :is(.chart-path-name, .chart-prompt, .tree-guide-pill) {
   opacity: 0;
 }
 
@@ -32,11 +35,9 @@
     transform var(--spring-bouncy-ms) var(--spring-bouncy);
 }
 
-@media (min-width: 1000px) {
-  .tree-head.calm > :is(.chart-search, .chart-zoom, .chart-share-host) {
-    opacity: 0;
-    visibility: hidden;
-  }
+.tree-head.calm > :is(.chart-search, .chart-zoom, .chart-share-host) {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .tree-beginning-head {
@@ -60,6 +61,7 @@
   margin-top: 2px;
   color: var(--text-dim);
   font-size: 13.5px;
+  text-wrap: balance;
 }
 
 .tree-beginning-card {
@@ -90,7 +92,7 @@
     box-shadow var(--spring-smooth-ms) var(--spring-smooth);
 }
 
-.tree-viewport.beginning .tree-beginning-card {
+.tree-beginning.shown .tree-beginning-card {
   opacity: 1;
   pointer-events: auto;
   scale: 1;
@@ -104,7 +106,7 @@
     0 0 54px color-mix(in srgb, var(--tint) 26%, transparent);
 }
 
-.tree-viewport.beginning .tree-beginning-card:is(:hover, :focus-visible) {
+.tree-beginning.shown .tree-beginning-card:is(:hover, :focus-visible) {
   background-color: rgba(24, 31, 45, 0.97);
   box-shadow:
     0 18px 40px rgba(0, 0, 0, 0.56),
@@ -113,12 +115,12 @@
   transition-delay: 0ms;
 }
 
-.tree-viewport.beginning .tree-beginning-card:active {
+.tree-beginning.shown .tree-beginning-card:active {
   scale: 0.98;
 }
 
-.tree-viewport .tree-beginning-card.chosen,
-.tree-viewport.beginning .tree-beginning-card.chosen {
+.tree-beginning .tree-beginning-card.chosen,
+.tree-beginning.shown .tree-beginning-card.chosen {
   background-color: color-mix(in srgb, var(--tint) 30%, rgba(24, 31, 45, 0.97));
   scale: 1.12;
 }
@@ -202,6 +204,13 @@
   opacity: 1;
 }
 
+.tree-beginning:not([data-layout='ring']) {
+  background:
+    var(--inlay-edge) center top / 100% 1px no-repeat,
+    linear-gradient(#060911 var(--cover), rgba(6, 9, 17, 0) calc(var(--cover) + 60px)),
+    radial-gradient(ellipse 72% 78% at 50% 50%, rgba(4, 6, 11, 0.4) 8%, rgba(4, 6, 11, 0.76) 40%, rgba(4, 6, 11, 0.88));
+}
+
 .tree-beginning:not([data-layout='ring']) .tree-beginning-spokes {
   display: none;
 }
@@ -251,7 +260,7 @@
 .tree-beginning:not([data-layout='ring']) .tree-beginning-suits {
   left: auto;
   right: 10px;
-  top: -8px;
+  top: -11px;
   padding: 2px 7px;
   font-size: 11px;
 }
@@ -260,8 +269,12 @@
   display: none;
 }
 
+.tree-beginning[data-layout='row'] .tree-beginning-head {
+  top: 12px;
+}
+
 .tree-beginning[data-layout='row'] .tree-beginning-cards {
-  inset: 56px 12px 10px;
+  inset: 48px 12px 10px;
   flex-direction: row;
   align-items: stretch;
 }
@@ -298,12 +311,33 @@
   font-size: 16px;
 }
 
+.tree-beginning[data-layout='row'] .tree-beginning-words {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tree-beginning[data-layout='row'] .tree-beginning-words > * {
+  flex: none;
+}
+
+.tree-beginning[data-layout='row'] .tree-beginning-words > .tree-beginning-about {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
 .tree-beginning[data-layout='row'] .tree-beginning-about {
   margin-top: 4px;
   -webkit-line-clamp: 6;
 }
 
 @media (max-height: 375px) {
+  .tree-beginning[data-layout='row'] .tree-beginning-about {
+    -webkit-line-clamp: 5;
+  }
+}
+
+@media (max-height: 355px) {
   .tree-beginning[data-layout='row'] .tree-beginning-about {
     -webkit-line-clamp: 3;
   }

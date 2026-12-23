@@ -62,6 +62,7 @@ function effectsFor(parts: PlaySceneParts, particles: ParticleSystem, weather: S
     (power: number): void => weather.pulse(power),
     (): boolean => !services.gameSettings.get().graphics.streakEffects,
     (actorId: number): boolean => blades.drew(actorId),
+    (): number => services.gameSettings.preset().effectsDensity,
   );
   const moments = {
     scene: stage.scene,

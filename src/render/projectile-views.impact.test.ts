@@ -5,6 +5,8 @@ import { must } from '../../test/support.ts';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, SkillDef } from '../../sim/content/types.ts';
 import type { VfxImpact } from '../../sim/content/vfx-types.ts';
+import { createWorld } from '../../sim/world/create.ts';
+import type { World } from '../../sim/world/types.ts';
 import { createEffectKit, KIT_BUDGETS } from './effect-kit.ts';
 import { createGhostWaves } from './ghost-wave.ts';
 import type { BurstOptions, ParticleSystem } from './particles.ts';
@@ -14,6 +16,7 @@ import { createProjectileViews, impactOfEnd } from './projectile-views.ts';
 const IMPACT: VfxImpact = { sparks: 10, flash: 1 };
 const content: Content = loadContent();
 const quarrel: SkillDef = must(content.skills.get('quarrel'), 'quarrel');
+const world: World = createWorld(content, { seed: 1, save: null });
 const bolt: SkillDef = must(content.skills.get('storm_bolt'), 'storm_bolt');
 
 function endAt(skill: SkillDef, hit: boolean, hurt: boolean = false): ShotEnd {
@@ -43,8 +46,10 @@ function thrownBy(end: ShotEnd): { readonly motes: number; readonly lights: numb
     flashLight: (): void => {},
     colorOf: (hex: string): Color => new Color(hex),
     tintOf: (): null => null,
+    landed: (): void => {},
+    still: (): boolean => false,
   });
-  views.end(end);
+  views.end(end, world);
   return seen;
 }
 
@@ -52,7 +57,7 @@ void test('a solid shot that hurts a body leaves the pieces to the body, and kee
   assert.deepEqual(thrownBy(endAt(quarrel, true, true)), { motes: 0, lights: 1 });
 });
 
-void test('a solid shot that ends on a wall, or on a hero who dodges it, throws its own sparks, because no hurt body is there to throw any', (): void => {
+void test('a solid shot that ends on a hero who dodges it throws its own sparks, because no hurt body is there to throw any', (): void => {
   const { motes, lights } = thrownBy(endAt(quarrel, true));
   assert.ok(motes > 0);
   assert.equal(lights, 1);
@@ -66,5 +71,5 @@ void test('a shot that hits nothing ends with a smaller burst of its own', (): v
   const missed: VfxImpact = impactOfEnd(IMPACT, false);
   assert.ok(missed.sparks > 0 && missed.sparks < IMPACT.sparks);
   assert.deepEqual(impactOfEnd(IMPACT, true), IMPACT);
-  assert.ok(thrownBy(endAt(quarrel, false)).motes > 0);
+  assert.ok(thrownBy(endAt(bolt, false)).motes > 0);
 });

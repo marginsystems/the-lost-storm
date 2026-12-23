@@ -52,6 +52,7 @@ export function buildShoreView(loader: GLTFLoader, content: Content, zone: ZoneD
     ready: Promise.all([empty.ready, rocks.ready]).then((): void => undefined),
     setGraphics(preset: GraphicsPreset): void {
       empty.setGraphics(preset);
+      rocks.setGraphics(preset);
       shoreLife.setDensity(lifeDensity(preset.effectsDensity, quality === 'mobile'));
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {

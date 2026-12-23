@@ -24,9 +24,17 @@ export const HERO_AURA = {
   rise: 2.3,
   riseRate: 0.32,
   spin: 0.45,
-  size: 0.2,
+  size: 0.56,
+  slim: 5.5,
+  tailSlim: 0.25,
+  tailFade: 1.6,
+  lean: 0.14,
   pointScale: 520,
-  moteGlow: 3.2,
+  moteGlow: 2.4,
+  headAt: 0.2,
+  headSharp: 9,
+  headGlow: 1.1,
+  headWhite: 0.6,
   fadeRate: 2.5,
   flickerRate: 3.1,
   flickerDepth: 0.4,
@@ -53,13 +61,14 @@ export function breath(time: number): number {
   return 1 - HERO_AURA.breathDepth * (0.5 + 0.5 * Math.sin(time * HERO_AURA.breathRate * Math.PI * 2));
 }
 
-const VERTEX: string = `
+export const HERO_AURA_VERTEX: string = `
 attribute vec4 seed;
 uniform float uTime;
 uniform vec3 uCentre;
 uniform float uScale;
 uniform float uStrength;
 varying float vAlpha;
+varying float vLean;
 void main() {
   float rise = fract(seed.y + uTime * ${glsl(HERO_AURA.riseRate)} * (0.6 + seed.w * 0.8));
   float turn = seed.x * 6.2832 + uTime * ${glsl(HERO_AURA.spin)} * (seed.w - 0.4);
@@ -67,18 +76,26 @@ void main() {
   vec3 at = uCentre + vec3(cos(turn) * reach, rise * ${glsl(HERO_AURA.rise)}, sin(turn) * reach);
   float life = smoothstep(0.0, 0.15, rise) * (1.0 - smoothstep(0.5, 1.0, rise));
   vAlpha = life * uStrength * (${glsl(1 - HERO_AURA.flickerDepth)} + ${glsl(HERO_AURA.flickerDepth)} * sin(uTime * ${glsl(HERO_AURA.flickerRate)} * (0.7 + seed.w) + seed.x * 30.0));
+  vLean = (seed.x - 0.5) * 2.0 * ${glsl(HERO_AURA.lean)};
   vec4 view = modelViewMatrix * vec4(at, 1.0);
   gl_PointSize = ${glsl(HERO_AURA.size)} * (0.6 + seed.w * 0.8) * uScale / max(0.1, -view.z);
   gl_Position = projectionMatrix * view;
 }
 `;
 
-const FRAGMENT: string = `
+export const HERO_AURA_FRAGMENT: string = `
 uniform vec3 uColor;
 varying float vAlpha;
+varying float vLean;
 void main() {
-  float falloff = 1.0 - smoothstep(0.0, 0.5, length(gl_PointCoord - vec2(0.5)));
-  gl_FragColor = vec4(uColor * ${glsl(HERO_AURA.moteGlow)} * falloff * vAlpha, falloff * vAlpha);
+  float down = gl_PointCoord.y;
+  float wide = mix(1.0, ${glsl(HERO_AURA.tailSlim)}, smoothstep(0.15, 1.0, down));
+  float side = abs(gl_PointCoord.x - 0.5 - vLean * down * down) * 2.0 * ${glsl(HERO_AURA.slim)} / wide;
+  float wisp = (1.0 - smoothstep(0.1, 1.0, side)) * smoothstep(0.0, 0.16, down) * pow(max(0.0, 1.0 - down), ${glsl(HERO_AURA.tailFade)});
+  float fromHead = (down - ${glsl(HERO_AURA.headAt)}) * ${glsl(HERO_AURA.headSharp)};
+  float head = (1.0 - smoothstep(0.0, 0.7, side)) * exp(-fromHead * fromHead);
+  vec3 light = uColor * ${glsl(HERO_AURA.moteGlow)} * wisp + mix(uColor, vec3(1.0), ${glsl(HERO_AURA.headWhite)}) * ${glsl(HERO_AURA.headGlow)} * head;
+  gl_FragColor = vec4(light * vAlpha, max(wisp, head) * vAlpha);
 }
 `;
 
@@ -101,8 +118,8 @@ function createMotes(random: () => number): Motes {
   const time: IUniform<number> = { value: 0 };
   const strength: IUniform<number> = { value: 0 };
   const material: ShaderMaterial = new ShaderMaterial({
-    vertexShader: VERTEX,
-    fragmentShader: FRAGMENT,
+    vertexShader: HERO_AURA_VERTEX,
+    fragmentShader: HERO_AURA_FRAGMENT,
     uniforms: { uTime: time, uCentre: centre, uScale: { value: HERO_AURA.pointScale }, uStrength: strength, uColor: color },
     transparent: true,
     depthWrite: false,
