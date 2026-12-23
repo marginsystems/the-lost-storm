@@ -39,6 +39,7 @@ interface Face extends HintFace<string> {
   readonly frames: string[];
   text: string;
   shown: boolean;
+  finished: number;
 }
 
 function face(): Face {
@@ -46,6 +47,10 @@ function face(): Face {
     frames: [],
     text: '',
     shown: false,
+    finished: 0,
+    finish(): void {
+      made.finished += 1;
+    },
     fill(hint: string): void {
       made.text = hint;
       made.frames.push(`${made.shown ? 'shown' : 'hidden'}:${hint}`);
@@ -101,4 +106,46 @@ void test('only the latest of several quick hints is shown, and a hide during th
   clock.advance(HINT_SWAP.outMs);
   assert.equal(plate.text, 'three');
   assert.equal(plate.shown, false);
+});
+
+void test('a finished hint is marked while it still stands, then eases out', (): void => {
+  const plate: Face = face();
+  const clock: Clock = fakeClock();
+  const swap: HintSwap<string> = createHintSwap(plate, clock);
+  swap.show('Attack a monster');
+  swap.hide(true);
+  assert.equal(plate.finished, 1);
+  assert.equal(plate.shown, true);
+  clock.advance(HINT_SWAP.finishMs);
+  assert.equal(plate.shown, false);
+  assert.equal(plate.text, 'Attack a monster');
+});
+
+void test('the next hint waits for the finished one to leave, even when it is asked for on the same frame', (): void => {
+  const plate: Face = face();
+  const clock: Clock = fakeClock();
+  const swap: HintSwap<string> = createHintSwap(plate, clock);
+  swap.show('Attack a monster');
+  swap.hide(true);
+  swap.show('Pick up the item');
+  assert.equal(plate.text, 'Attack a monster');
+  clock.advance(HINT_SWAP.finishMs);
+  assert.equal(plate.text, 'Attack a monster');
+  clock.advance(HINT_SWAP.outMs);
+  assert.equal(plate.text, 'Pick up the item');
+  assert.equal(plate.shown, true);
+  assert.ok(plate.frames.every((frame: string): boolean => frame.startsWith('hidden:')));
+});
+
+void test('a hint that is only withdrawn is never marked finished, and the next one does not swap its words in view', (): void => {
+  const plate: Face = face();
+  const clock: Clock = fakeClock();
+  const swap: HintSwap<string> = createHintSwap(plate, clock);
+  swap.show('Attack a monster');
+  swap.hide();
+  swap.show('Pick up the item');
+  assert.equal(plate.finished, 0);
+  assert.equal(plate.text, 'Attack a monster');
+  clock.advance(HINT_SWAP.outMs);
+  assert.equal(plate.text, 'Pick up the item');
 });

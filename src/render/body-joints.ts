@@ -9,7 +9,16 @@ export interface BodyJoints {
   readonly neck: Object3D | undefined;
   readonly chest: readonly Object3D[];
   readonly upperChest: Object3D | undefined;
+  readonly arms: readonly Object3D[];
   readonly hips: Object3D | null;
+}
+
+function upperArms(root: Object3D, names: readonly string[]): Object3D[] {
+  const arms: Object3D[] = names.flatMap((name: string): Object3D[] => {
+    const bone: Object3D | null = boneNamed(root, name);
+    return bone === null ? [] : [bone];
+  });
+  return arms.filter((bone: Object3D): boolean => bone.parent === null || !arms.includes(bone.parent));
 }
 
 export function bodyJoints(root: Object3D, parts: RigDef['bodyParts']): BodyJoints {
@@ -20,5 +29,5 @@ export function bodyJoints(root: Object3D, parts: RigDef['bodyParts']): BodyJoin
   const neck: Object3D | undefined = above === null || spine.includes(above) ? undefined : above;
   const chest: Object3D[] = spine.slice(-CHEST_JOINTS);
   const upperChest: Object3D | undefined = chest.at(-1) ?? spineBelow(head ?? null, parts['chest'] ?? []).at(-1);
-  return { head, neck, chest, upperChest, hips: spine[0]?.parent ?? null };
+  return { head, neck, chest, upperChest, arms: upperArms(root, parts['arms'] ?? []), hips: spine[0]?.parent ?? null };
 }

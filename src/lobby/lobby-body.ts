@@ -12,6 +12,7 @@ import type { CharacterLibrary, LoadedRig, RigInstance } from '../render/charact
 import { footing, lowestOf } from './foot-plant.ts';
 import type { Footing } from './foot-plant.ts';
 import type { CastBody } from './hero-cast.ts';
+import { createLobbyRest, type LobbyRest, type LobbyStanding } from './lobby-rest.ts';
 import { bodyRoles, createLobbyLife } from './lobby-life.ts';
 import type { BodyRoles, LobbyLife } from './lobby-life.ts';
 
@@ -31,9 +32,9 @@ export interface LobbyLook {
 
 export type IdleSource = Pick<RigInstance, 'clips' | 'armed' | 'stance'>;
 
-export function lobbyIdle(rig: IdleSource, weaponEquipped: boolean): AnimationClip {
-  if (!weaponEquipped) return rig.clips.unarmed?.idle ?? rig.clips.idle;
-  return rig.armed() ? (rig.stance()?.idle ?? rig.clips.idle) : rig.clips.idle;
+export function lobbyStanding(rig: IdleSource, weaponEquipped: boolean): LobbyStanding {
+  const { idle, rest } = weaponEquipped ? ((rig.armed() ? rig.stance() : null) ?? rig.clips) : (rig.clips.unarmed ?? rig.clips);
+  return { idle: rest?.loop ?? idle, rest };
 }
 
 export function floorLift(lows: readonly number[], clearance: number): number {
@@ -60,10 +61,9 @@ export interface LobbyBody extends CastBody {
   readonly live: boolean;
   readonly rig: RigInstance;
   readonly loaded: LoadedRig;
-  readonly idle: AnimationClip;
   readonly held: readonly string[];
   wear(look: LobbyLook): void;
-  step(dt: number, resting: number, still: boolean): void;
+  step(dt: number, share: number, still: boolean): void;
 }
 
 export interface LobbyBodyParts {
@@ -92,7 +92,7 @@ function setCasting(root: Object3D, casts: boolean): void {
 
 type FitStep = 'unseen' | 'dressed';
 
-export function* footSteps(rig: Pick<RigInstance, 'mixer' | 'root' | 'restoreSecondaryMotion'>, clip: AnimationClip): Generator<FitStep, void, void> {
+export function* footSteps(rig: Pick<RigInstance, 'mixer' | 'root' | 'restoreSecondaryMotion'>, clip: AnimationClip, layers?: Pick<LobbyRest, 'solo' | 'show'>): Generator<FitStep, void, void> {
   const action = rig.mixer.clipAction(clip);
   let time: number = action.time;
   let height: number = rig.root.position.y;
@@ -102,7 +102,9 @@ export function* footSteps(rig: Pick<RigInstance, 'mixer' | 'root' | 'restoreSec
     rig.root.position.y = 0;
     action.time = (clip.duration * sample) / LOBBY_BODY.footSamples;
     rig.restoreSecondaryMotion?.();
+    layers?.solo(clip);
     rig.mixer.update(0);
+    layers?.show();
     found ??= footing(rig.root);
     const low: number = sample === 0 ? found.lowest : lowestOf(rig.root, found.low);
     if (Number.isFinite(low)) lows.push(low);
@@ -123,7 +125,8 @@ export function createLobbyBody(parts: LobbyBodyParts): LobbyBody {
   let look: LobbyLook = parts.look;
   let rig: RigInstance | null = null;
   let life: LobbyLife | null = null;
-  let idle: AnimationClip = loaded.clips.idle;
+  let resting: LobbyRest | null = null;
+  let standing: LobbyStanding = { idle: loaded.clips.idle, rest: undefined };
   let held: readonly string[] = [];
   let fitted: LobbyLook | null = null;
   let clothes: string = '';
@@ -139,13 +142,9 @@ export function createLobbyBody(parts: LobbyBodyParts): LobbyBody {
     const roles: BodyRoles = bodyRoles(loaded.def.bodyParts);
     const mage: boolean = look.rig === MAGE_RIG;
     life = createLobbyLife(next.root, parts.seed, mage ? { head: roles.head, torso: loaded.def.bodyParts['chest'] ?? roles.torso } : roles, mage || look.rig === 'hero_man');
+    resting = createLobbyRest(next, Math.random);
     rig = next;
     return next;
-  };
-
-  const stand = (body: RigInstance): void => {
-    body.mixer.stopAllAction();
-    body.mixer.clipAction(idle).reset().play();
   };
 
   const fit = function* fit(): Generator<FitStep, void, void> {
@@ -164,10 +163,11 @@ export function createLobbyBody(parts: LobbyBodyParts): LobbyBody {
     held = worn.held;
     setCasting(body.root, casting);
     body.restoreSecondaryMotion?.();
-    idle = lobbyIdle(body, asked.equipped.weapon !== null);
-    stand(body);
+    standing = lobbyStanding(body, asked.equipped.weapon !== null);
+    if (resting?.interrupted === false) resting.turnTo(standing);
+    else resting?.cut(standing);
     parts.worn(self);
-    yield* footSteps(body, idle);
+    yield* footSteps(body, standing.idle, resting ?? undefined);
     yield 'dressed';
     body.stepSecondaryMotion?.(0, 0, 0, false);
   };
@@ -194,9 +194,6 @@ export function createLobbyBody(parts: LobbyBodyParts): LobbyBody {
       return made();
     },
     loaded,
-    get idle(): AnimationClip {
-      return idle;
-    },
     get held(): readonly string[] {
       return held;
     },
@@ -214,7 +211,7 @@ export function createLobbyBody(parts: LobbyBodyParts): LobbyBody {
       const left: RigInstance = made();
       left.root.removeFromParent();
       left.setGear(held);
-      stand(left);
+      resting?.cut(standing);
     },
     show(amount: number, casts: boolean): void {
       const shown: RigInstance = made();
@@ -239,10 +236,11 @@ export function createLobbyBody(parts: LobbyBodyParts): LobbyBody {
       const dressed: string = clothes;
       if (step.done !== true) void parts.turn().then((): Promise<void> => finish(work, (): boolean => rig !== null && clothes === dressed));
     },
-    step(dt: number, resting: number, still: boolean): void {
+    step(dt: number, share: number, still: boolean): void {
       const moved: RigInstance = made();
+      resting?.step(dt, share, still);
       updateRigAnimation(moved, dt);
-      life?.step(dt, resting);
+      life?.step(dt, still ? 0 : share);
       moved.stepSecondaryMotion?.(dt, 0, 0, still);
       moved.stepWear(dt);
     },

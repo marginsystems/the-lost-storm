@@ -68,14 +68,19 @@ const DECAL_COMMON: readonly string[] = [
   'float groundLevel(vec2 xz) { return uLiftOn > 0.5 ? liftOf(xz) : 0.0; }',
 ];
 
-export const GROUND_DECAL_VERTEX: string = [
+const WHOLE_BOX: readonly string[] = ['vec4 decalBox() { return vec4(-uDecalHalf, -uDecalHalf, uDecalHalf, uDecalHalf); }'];
+
+export const groundDecalVertex = (box: readonly string[]): string => [
   ...DECAL_COMMON,
+  ...box,
   'void main() {',
+  '  vec4 box = decalBox();',
+  '  vec2 corner = mix(box.xy, box.zw, step(0.0, position.xy));',
   '  vec3 centre = modelMatrix[3].xyz;',
   '  vec2 across = modelMatrix[0].xz;',
   '  vec2 along = modelMatrix[1].xz;',
   `  float tall = flatFloor() ? ${glsl(GROUND_DECAL.headroom)} : uDecalHalf * max(length(across), length(along)) * ${glsl(GROUND_DECAL.walkSlope)} + ${glsl(GROUND_DECAL.headroom)};`,
-  '  vec3 world = vec3(centre.x, uDecalLevel + sign(position.z) * tall, centre.z) + vec3(across.x, 0.0, across.y) * position.x + vec3(along.x, 0.0, along.y) * position.y;',
+  '  vec3 world = vec3(centre.x, uDecalLevel + sign(position.z) * tall, centre.z) + vec3(across.x, 0.0, across.y) * corner.x + vec3(along.x, 0.0, along.y) * corner.y;',
   '  vDecalAxes = vec4(across, along);',
   '  vDecalCentre = centre.xz;',
   '  vDecalWorld = world;',
@@ -85,8 +90,11 @@ export const GROUND_DECAL_VERTEX: string = [
   '}',
 ].join('\n');
 
-export const GROUND_DECAL_FRAGMENT: readonly string[] = [
+export const GROUND_DECAL_VERTEX: string = groundDecalVertex(WHOLE_BOX);
+
+export const groundDecalFragment = (box: readonly string[]): readonly string[] => [
   ...DECAL_COMMON,
+  ...box,
   'uniform sampler2D uSceneDepth;',
   'uniform float uDepthNear;',
   'uniform float uDepthFar;',
@@ -105,7 +113,8 @@ export const GROUND_DECAL_FRAGMENT: readonly string[] = [
   '  vec3 p = cameraPosition + (vDecalWorld - cameraPosition) * (viewZ / vDecalDepth);',
   '  vec2 rel = p.xz - vDecalCentre;',
   '  local = vec2(dot(rel, vDecalAxes.xy) / dot(vDecalAxes.xy, vDecalAxes.xy), dot(rel, vDecalAxes.zw) / dot(vDecalAxes.zw, vDecalAxes.zw));',
-  '  if (abs(local.x) > uDecalHalf || abs(local.y) > uDecalHalf) discard;',
+  '  vec4 box = decalBox();',
+  '  if (any(lessThan(local, box.xy)) || any(greaterThan(local, box.zw))) discard;',
   '  if (flatFloor()) return floorHug(p.y, 0.0);',
   `  float s = ${glsl(GROUND_DECAL.feel)};`,
   '  float here = groundLevel(p.xz);',
@@ -117,6 +126,7 @@ export const GROUND_DECAL_FRAGMENT: readonly string[] = [
   '  vec3 facing = normalize(cross(dFdx(p), dFdy(p)));',
   `  float steep = smoothstep(${glsl(GROUND_DECAL.cliffFrom)}, ${glsl(GROUND_DECAL.cliffTo)}, slope);`,
   `  hug *= mix(1.0, smoothstep(${glsl(GROUND_DECAL.faceFrom)}, ${glsl(GROUND_DECAL.faceTo)}, abs(facing.y)), steep);`,
+  '  if (hug <= 0.0) return 0.0;',
   '  float last = uDecalLevel;',
   '  float jump = 0.0;',
   `  for (int tap = 1; tap <= ${GROUND_DECAL.ledgeTaps}; tap++) {`,
@@ -129,6 +139,8 @@ export const GROUND_DECAL_FRAGMENT: readonly string[] = [
   `  return hug * (1.0 - smoothstep(${glsl(GROUND_DECAL.cliffFrom)}, ${glsl(GROUND_DECAL.cliffTo)}, jump / gap * broken));`,
   '}',
 ];
+
+export const GROUND_DECAL_FRAGMENT: readonly string[] = groundDecalFragment(WHOLE_BOX);
 
 export function groundDecalBox(half: number): BoxGeometry {
   return new BoxGeometry(half * 2, half * 2, 1);

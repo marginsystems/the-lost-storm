@@ -1,3 +1,4 @@
+import type { RigRest, RigRestMoment } from './rig-types.ts';
 import type { RigActionClip, RigClips, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigContact, RigDef, RigSocket, RigStanceClips, Triple } from './types.ts';
 import type { Fields } from './read.ts';
 import { colour, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList } from './read.ts';
@@ -73,13 +74,35 @@ function socketSet(value: unknown, where: string): Record<string, RigSocket> {
   return sockets;
 }
 
+function restMoment(value: unknown, where: string): RigRestMoment {
+  const source: Fields = fields(value, where);
+  return { clip: text(source, 'clip', where), free: source['free'] === undefined ? [] : textList(source, 'free', where) };
+}
+
+function restClips(source: Fields, where: string): { readonly rest?: RigRest } {
+  if (source['rest'] === undefined) return {};
+  const at: string = `${where}.rest`;
+  const rest: Fields = fields(source['rest'], at);
+  return { rest: { enter: text(rest, 'enter', at), loop: text(rest, 'loop', at), moments: each(rest['moments'], `${at}.moments`, restMoment) } };
+}
+
+function checkFreeSockets(clips: RigClips, sockets: Readonly<Record<string, RigSocket>>, where: string): void {
+  const unarmed: readonly RigStanceClips[] = clips.unarmed === null ? [] : [clips.unarmed];
+  for (const set of [{ rest: clips.rest, sockets: {} }, ...unarmed, ...Object.values(clips.stances)]) {
+    for (const moment of set.rest?.moments ?? []) {
+      const unknown: string | undefined = moment.free.find((socket: string): boolean => !(socket in sockets) && !(socket in set.sockets));
+      if (unknown !== undefined) throw new ContentError(`${where}.clips`, `the moment ${moment.clip} wants the socket ${unknown} free, but the rig has no such socket`);
+    }
+  }
+}
+
 function stanceClips(value: unknown, where: string): RigStanceClips {
   const source: Fields = fields(value, where);
   const run: Pick<RigStanceClips, 'run'> = source['run'] === undefined ? {} : { run: text(source, 'run', where) };
   const overrides: Pick<RigStanceClips, 'actionClipOverrides'> = source['actionClipOverrides'] === undefined ? {} : {
     actionClipOverrides: clipOverrides(source['actionClipOverrides'], `${where}.actionClipOverrides`),
   };
-  return { idle: text(source, 'idle', where), ...run, ...overrides, actions: actionClips(source['actions'], `${where}.actions`), sockets: socketSet(source['sockets'], `${where}.sockets`) };
+  return { idle: text(source, 'idle', where), ...restClips(source, where), ...run, ...overrides, actions: actionClips(source['actions'], `${where}.actions`), sockets: socketSet(source['sockets'], `${where}.sockets`) };
 }
 
 function clipOverrides(value: unknown, where: string): Record<string, string> {
@@ -104,7 +127,7 @@ function rigClips(value: unknown, where: string): RigClips {
   const actions: Record<string, RigActionClip> = actionClips(source['actions'], `${where}.actions`);
   const hit: string[] = source['hit'] === undefined ? [] : textList(source, 'hit', where);
   const death: string[] = source['death'] === undefined ? [] : textList(source, 'death', where);
-  return { idle: text(source, 'idle', where), run: text(source, 'run', where), hit, death, rise: source['rise'] === undefined ? null : nullableText(source, 'rise', where), actions, unarmed: unarmedClips(source['unarmed'], `${where}.unarmed`), stances: stanceSets(source['stances'], `${where}.stances`) };
+  return { idle: text(source, 'idle', where), ...restClips(source, where), run: text(source, 'run', where), hit, death, rise: source['rise'] === undefined ? null : nullableText(source, 'rise', where), actions, unarmed: unarmedClips(source['unarmed'], `${where}.unarmed`), stances: stanceSets(source['stances'], `${where}.stances`) };
 }
 
 function triple(source: Fields, key: string, where: string): Triple {
@@ -144,6 +167,7 @@ export function rig(value: unknown, where: string): RigDef {
   const gestures: Fields | undefined = source['gestureSet'] === undefined ? undefined : fields(source['gestureSet'], `${where}.gestureSet`);
   const clips: RigClips = rigClips(source['clips'], `${where}.clips`);
   const sockets: Record<string, RigSocket> = socketSet(fields(source['sockets'], `${where}.sockets`), `${where}.sockets`);
+  checkFreeSockets(clips, sockets, where);
   const partFields: Fields = fields(source['bodyParts'], `${where}.bodyParts`);
   const bodyParts: Record<string, readonly string[]> = {};
   for (const key of Object.keys(partFields)) bodyParts[key] = textList(partFields, key, `${where}.bodyParts`);
