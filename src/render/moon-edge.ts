@@ -14,7 +14,7 @@ interface MoonEdgeTuning {
 }
 
 export const MOON_EDGE_LOOK: MoonEdgeTuning = {
-  strength: 0.36,
+  strength: 0.66,
   keyFull: 2,
   falloff: 5,
   from: [-0.67, 0.73, 0.13],
