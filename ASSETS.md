@@ -578,13 +578,6 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 
 The four sealed vaults are built by `blender/build_vaults.py`, which shares the stonework of `blender/build_markers.py`. Run it with an output folder, compress each `vault_*.glb` with `node tools/compress-models.ts` and copy them to `public/models/world/`.
 
-When rebuilding the checkpoint stone, run this additional pass after its first compression to reach 796 triangles.
-
-```bash
-node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/checkpoint_stone.glb
-node tools/compress-models.ts public/models/world/checkpoint_stone.glb
-```
-
 | File | What it is | Source | Licence |
 |---|---|---|---|
 | `public/models/world/banner.glb` | Hanging banner | Built by `blender/build_environment.py` | MIT |
@@ -593,7 +586,7 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/brazier.glb` | Wrought iron fire basket on three bent legs, with a bed of embers, heaped coals and two charred logs | Built by `blender/build_environment.py` from `blender/fire_basket.py` | MIT |
 | `public/models/world/bridge_broken.glb` | Broken timber bridge | Built by `blender/build_road.py` | MIT |
 | `public/models/world/cairn.glb` | Octagonal stone votive with iron bands | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle sunk among cracked flagstones, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
+| `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/candles.glb` | Three candles | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/column.glb` | Round column | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/column_broken.glb` | Broken column | Built by `blender/build_environment.py` | MIT |
@@ -662,12 +655,12 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/waypoint_obelisk.glb` | Waypoint: an obelisk on a cracked two-piece plinth behind a sunken ring of broken flagstones, its shaft in three stones (a standing stump, then `drum` and `crown` on their own nodes, which lie fallen at `drum_fallen` and `crown_fallen` until the waypoint wakes), a lit channel and cross marks down its face and on the centre stone (`glyph`), rubble, and a crystal shard on its own node (`focal`) above the top | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/waypoint_columns.glb` | Waypoint: two broken columns, one tall and one a stump with a fallen drum, lit bands around them (`glyph`), flanking a sunken ring of broken flagstones around a carved centre stone, and a crystal shard on its own node (`focal`) | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/waypoint_cairn.glb` | Waypoint: a cairn of rough stacked boulders with a carved face stone leaning on it (`glyph` marks), a sunken ring of broken flagstones around a carved centre stone, rubble, and a crystal shard on its own node (`focal`) on top | Made for this game: built by `blender/build_markers.py` | MIT |
-| `public/models/world/way_down.glb` | Way down: a stone well sunk in broken, heaved flagstones, its coping laid in separate settled blocks with one slumped, corner posts at three heights and one fallen beside its stump, lit marks on the coping, the posts and a chevron on the back stone (`glyph`), rubble around it, a floor and back plane for the shader inside (`veil`), and a lid that closes it (`seal`) | Made for this game: built by `blender/build_markers.py` | MIT |
+| `public/models/world/way_down.glb` | Way down: a stone well, its coping laid in separate settled blocks with one slumped, corner posts at three heights and one fallen beside its stump, lit marks on the coping, the posts and a chevron on the back stone (`glyph`), rubble around it, a floor and back plane for the shader inside (`veil`), and a lid that closes it (`seal`) | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/vault_kiln.glb` | Sealed vault: stone furnace banded in riveted iron, with a barred ember grate, an ember showing through one wall and iron lid plates over glowing seams; separate nodes for the broken flagstone apron (`base`), four wall panels, `lid`, chains (`bonds`), padlock (`lock`, `shackle`) and its lit `keyhole` | Made for this game: built by `blender/build_vaults.py` | MIT |
 | `public/models/world/vault_glacier.glb` | Sealed vault: stone ring grown over with ice shards and icicles, closed by slabs of ice; separate nodes for the broken flagstone apron (`base`), four wall panels, `lid`, chains (`bonds`), padlock (`lock`, `shackle`) and its lit `keyhole` | Made for this game: built by `blender/build_vaults.py` | MIT |
 | `public/models/world/vault_sluice.glb` | Sealed vault: tarred plank walls braced with iron straps and a valve wheel, closed by a plank deck; separate nodes for the broken flagstone apron (`base`), four wall panels, `lid`, chains (`bonds`), padlock (`lock`, `shackle`) and its lit `keyhole` | Made for this game: built by `blender/build_vaults.py` | MIT |
 | `public/models/world/vault_folio.glb` | Sealed vault: stone bookcase wall with worn books on its shelves, closed by stone slabs under a clasped book; separate nodes for the broken flagstone apron (`base`), four wall panels, `lid`, chains (`bonds`), padlock (`lock`, `shackle`) and its lit `keyhole` | Made for this game: built by `blender/build_vaults.py` | MIT |
-| `public/models/world/way_up.glb` | Way up: a round arch of uneven voussoirs, one broken and the keystone slipped, on piers laid in courses, standing on a cracked plinth above worn, broken steps in an apron of sunken flagstones, lit marks on the piers and a chevron over the key (`glyph`), a fallen block and rubble at its foot, a plane filling the opening for the shader (`veil`), and a slab that closes it (`seal`) | Made for this game: built by `blender/build_markers.py` | MIT |
+| `public/models/world/way_up.glb` | Way up: a round arch of uneven voussoirs, one broken and the keystone slipped, on piers laid in courses, standing on a cracked plinth above worn, broken steps, lit marks on the piers and a chevron over the key (`glyph`), a fallen block and rubble at its foot, a plane filling the opening for the shader (`veil`), and a slab that closes it (`seal`) | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/warden_stone.glb` | Road marker stone with a lantern hook | Built by `blender/build_road.py` | MIT |
 | `public/models/world/wide_stair.glb` | Broad flight of worn steps | Built by `blender/build_road.py` | MIT |
 

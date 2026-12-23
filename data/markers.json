@@ -5,7 +5,7 @@
     {
       "id": "waypoint",
       "model": "models/world/waypoint.glb",
-      "surfaces": { "stone": "ashlar" },
+      "surfaces": { "stone": "monument_stone" },
       "solid": [],
       "color": "#5ee8c8",
       "glow": ["glyph", "crystal"],
@@ -23,7 +23,7 @@
     {
       "id": "waypoint_circle",
       "model": "models/world/waypoint_circle.glb",
-      "surfaces": { "stone": "ashlar", "monument": "ashlar" },
+      "surfaces": { "stone": "monument_stone", "monument": "monument_stone" },
       "solid": ["monument"],
       "color": "#5ee8c8",
       "glow": ["glyph", "crystal"],
@@ -41,7 +41,7 @@
     {
       "id": "waypoint_obelisk",
       "model": "models/world/waypoint_obelisk.glb",
-      "surfaces": { "stone": "ashlar", "monument": "ashlar", "gold": "bronze" },
+      "surfaces": { "stone": "monument_stone", "monument": "monument_stone", "gold": "bronze" },
       "solid": ["monument"],
       "color": "#5ee8c8",
       "glow": ["glyph", "crystal"],
@@ -59,7 +59,7 @@
     {
       "id": "waypoint_columns",
       "model": "models/world/waypoint_columns.glb",
-      "surfaces": { "stone": "ashlar", "monument": "ashlar", "gold": "bronze" },
+      "surfaces": { "stone": "monument_stone", "monument": "monument_stone", "gold": "bronze" },
       "solid": ["monument"],
       "color": "#5ee8c8",
       "glow": ["glyph", "crystal"],
@@ -77,7 +77,7 @@
     {
       "id": "waypoint_cairn",
       "model": "models/world/waypoint_cairn.glb",
-      "surfaces": { "stone": "ashlar", "monument": "ashlar", "gold": "bronze" },
+      "surfaces": { "stone": "monument_stone", "monument": "monument_stone", "gold": "bronze" },
       "solid": ["monument"],
       "color": "#5ee8c8",
       "glow": ["glyph", "crystal"],
@@ -95,7 +95,7 @@
     {
       "id": "way_down",
       "model": "models/world/way_down.glb",
-      "surfaces": { "stone": "ashlar", "monument": "ashlar", "gold": "bronze" },
+      "surfaces": { "stone": "monument_stone", "monument": "monument_stone", "gold": "bronze" },
       "solid": [],
       "color": "#86a6ff",
       "glow": ["glyph"],
@@ -112,7 +112,7 @@
     {
       "id": "way_up",
       "model": "models/world/way_up.glb",
-      "surfaces": { "stone": "ashlar", "monument": "ashlar", "gold": "bronze" },
+      "surfaces": { "stone": "monument_stone", "monument": "monument_stone", "gold": "bronze" },
       "solid": [],
       "color": "#9ab0ff",
       "glow": ["glyph"],
@@ -129,7 +129,7 @@
     {
       "id": "way_home",
       "model": "models/world/way_up.glb",
-      "surfaces": { "stone": "ashlar", "monument": "ashlar", "gold": "bronze" },
+      "surfaces": { "stone": "monument_stone", "monument": "monument_stone", "gold": "bronze" },
       "solid": [],
       "color": "#9a86ff",
       "glow": ["glyph"],
@@ -146,7 +146,7 @@
     {
       "id": "way_duel",
       "model": "models/world/way_up.glb",
-      "surfaces": { "stone": "ashlar", "monument": "ashlar", "gold": "bronze" },
+      "surfaces": { "stone": "monument_stone", "monument": "monument_stone", "gold": "bronze" },
       "solid": [],
       "color": "#ff7a6a",
       "glow": ["glyph"],
@@ -163,7 +163,7 @@
     {
       "id": "checkpoint",
       "model": "models/world/checkpoint_stone.glb",
-      "surfaces": { "stone": "ashlar", "monument": "ashlar" },
+      "surfaces": { "monument": "monument_stone" },
       "solid": [],
       "color": "#ffaa52",
       "glow": ["glyph"],

@@ -8,6 +8,7 @@ import type { Content } from './types.ts';
 const CONTENT: Content = loadContent();
 const LAID: readonly string[] = ['wall_ruin', 'wall_low_ruin', 'pillar', 'rubble_large', 'rubble_small', 'loose_blocks'].map((name: string): string => `models/world/${name}.glb`);
 const WHOLE_WALL: string = 'textures/castle_wall_color.webp';
+const LAID_WALL: string = 'textures/ashlar_color.webp';
 
 function surface(id: string): SurfaceDef {
   return must(CONTENT.surfaces.get(id), id);
@@ -24,4 +25,11 @@ void test('the blocks of the Hall and of the streets are one stone in two shades
   const [hall, street]: readonly [SurfaceDef, SurfaceDef] = [surface('cut_block'), surface('street_block')];
   assert.deepEqual([hall.color, hall.normal, hall.metres], [street.color, street.normal, street.metres]);
   assert.notEqual(hall.tint, street.tint);
+});
+
+void test('an arch, a well and a waypoint wear plain stone on every block, not the picture of a laid wall', (): void => {
+  for (const kind of CONTENT.markers.kinds.values()) {
+    const wall: readonly string[] = Object.values(kind.surfaces).filter((id: string): boolean => surface(id).color === LAID_WALL);
+    assert.deepEqual(wall, [], kind.id);
+  }
 });
