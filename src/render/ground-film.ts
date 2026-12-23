@@ -36,6 +36,10 @@ interface FilmTuning {
   readonly mirrorLeast: number;
   readonly mirror: number;
   readonly mirrorMost: number;
+  readonly skyLeast: number;
+  readonly sky: number;
+  readonly skyMost: number;
+  readonly skyGrey: number;
   readonly mirrorFrom: number;
   readonly mirrorTo: number;
   readonly mirrorAcross: number;
@@ -69,13 +73,13 @@ export const GROUND_FILM: FilmTuning = {
   guardSoft: 0.22,
   shoreScale: 1.5,
   shoreShift: 3.7,
-  shoreFrom: 0.12,
-  shoreTo: 0.88,
-  shoreLow: 0.14,
-  shoreHigh: 0.5,
+  shoreFrom: 0.28,
+  shoreTo: 0.72,
+  shoreLow: 0.2,
+  shoreHigh: 0.58,
   shorePixels: 1.5,
   shoreSoft: 0.05,
-  damp: 0.135,
+  damp: 0.19,
   dampShare: 0.42,
   dampBody: 0.5,
   dampRough: 0.55,
@@ -84,14 +88,18 @@ export const GROUND_FILM: FilmTuning = {
   shallow: 0.46,
   deep: 0.84,
   body: 0.3,
-  lip: 0.1,
-  lipTilt: 0.5,
+  lip: 0.2,
+  lipTilt: 0.12,
   mirrorDepth: 0.2,
   mirrorLeast: 0.0015,
   mirror: 0.012,
   mirrorMost: 0.05,
-  mirrorFrom: 0.42,
-  mirrorTo: 0.86,
+  skyLeast: 0.016,
+  sky: 0.062,
+  skyMost: 0.075,
+  skyGrey: 0.55,
+  mirrorFrom: 0.32,
+  mirrorTo: 0.8,
   mirrorAcross: 3.4,
   mirrorAlong: 0.7,
   mirrorBend: 5,
@@ -167,6 +175,11 @@ export const FILM_SHINE: string = [
   `float filmSheen = smoothstep( ${glsl(GROUND_FILM.mirrorFrom)}, ${glsl(GROUND_FILM.mirrorTo)}, patchNoise( vec2( ( filmLie.x - filmLie.y ) * ${glsl(GROUND_FILM.mirrorAcross)}, ( filmLie.x + filmLie.y ) * ${glsl(GROUND_FILM.mirrorAlong)} ) ) );`,
   `vec3 filmMirror = filmLight * ( ${glsl(GROUND_FILM.mirrorLeast)} + ${glsl(GROUND_FILM.mirror)} * filmSheen ) * smoothstep( 0.0, ${glsl(GROUND_FILM.mirrorDepth)}, filmShape );`,
   `filmMirror *= min( 1.0, ${glsl(GROUND_FILM.mirrorMost)} / max( max( filmMirror.r, max( filmMirror.g, filmMirror.b ) ), ${glsl(GROUND_FILM.least)} ) );`,
+  '#if NUM_HEMI_LIGHTS > 0',
+  'vec3 filmSky = hemisphereLights[ 0 ].skyColor;',
+  `filmSky = mix( filmSky, vec3( dot( filmSky, vec3( 0.333 ) ) ), ${glsl(GROUND_FILM.skyGrey)} ) * ( ${glsl(GROUND_FILM.skyLeast)} + ${glsl(GROUND_FILM.sky)} * filmSheen ) * smoothstep( 0.0, ${glsl(GROUND_FILM.mirrorDepth)}, filmShape );`,
+  `filmMirror += filmSky * min( 1.0, ${glsl(GROUND_FILM.skyMost)} / max( max( filmSky.r, max( filmSky.g, filmSky.b ) ), ${glsl(GROUND_FILM.least)} ) );`,
+  '#endif',
   'vec3 filmGlint = ( totalSpecular + filmMirror ) * patchCover;',
   'vec3 filmBody = ( outgoingLight - totalSpecular ) * diffuseColor.a;',
   'diffuseColor.a = max( diffuseColor.a, min( 1.0, max( filmGlint.r, max( filmGlint.g, filmGlint.b ) ) ) );',
