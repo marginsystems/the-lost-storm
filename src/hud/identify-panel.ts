@@ -3,7 +3,7 @@ import { itemName, rarityOf } from '../../sim/items.ts';
 import type { ItemPlace } from '../../sim/world/service-types.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, retrigger, setAttr, setClass, setText } from './dom.ts';
+import { el, label, retrigger, setAttr, setClass, setText, tick } from './dom.ts';
 import { iconSvg } from './icons.ts';
 import type { IdentifyRow, IdentifyView, RevealLine } from './identify-view.ts';
 import { IDENTIFY_TEXT, identifyView, justRevealed, revealLines } from './identify-view.ts';
@@ -110,7 +110,10 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
       context.api.send({ type: 'trade', action: { type: 'identify', place: row.spot.place, index: row.spot.index } });
     };
     button.addEventListener('click', identify);
-    view.cell.addEventListener('click', identify);
+    view.cell.addEventListener('click', (): void => {
+      if (!context.api.touch) identify();
+      else if (!row.revealed) tick(button);
+    });
     box.addEventListener('animationend', (event: AnimationEvent): void => {
       if (event.target !== box || event.animationName !== 'appraise-out' || !row.leaving || rows.get(row.uid) !== row) return;
       box.remove();

@@ -49,6 +49,8 @@ import type { AuraSign } from './aura-sign.ts';
 import type { Hud, HudApi, HudPanel } from './hud-api.ts';
 import { createHudEvents } from './hud-events.ts';
 import type { HudEvents } from './hud-events.ts';
+import { createSkillArrival } from './skill-arrival.ts';
+import type { SkillArrival } from './skill-arrival.ts';
 import { HUD_STYLES } from './hud-styles.ts';
 import { warmPlates } from './item-art/plate.ts';
 import { bakeSkillArt } from './skill-art/index.ts';
@@ -83,7 +85,7 @@ import { createPaintRehearsal, createPaintStage } from './paint-rehearsal.ts';
 import type { FrameTicks, PaintRehearsal, RehearsalTally } from './paint-rehearsal.ts';
 import { createTooltip } from './tooltip.ts';
 import type { Tooltip } from './tooltip.ts';
-import { sceneCovered } from './scene-cover.ts';
+import { heroHidden, sceneCovered } from './scene-cover.ts';
 import { createTreePanel } from './tree-panel.ts';
 import type { ChartPanel } from './tree-panel.ts';
 import { applyCover, coverOf, HUD_PANELS } from './panel-cover.ts';
@@ -319,6 +321,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
   let chartCalling: boolean = false;
   let chartPoints: number = 0;
 
+  const arrival: SkillArrival = createSkillArrival();
   const hudEvents: HudEvents = createHudEvents({
     api,
     banners,
@@ -378,6 +381,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     coversScene(): boolean {
       return sceneCovered(overlays.state());
     },
+    hidesHero: (): boolean => heroHidden(overlays.state()),
     readInput(source: () => string): void {
       fps.readInput(source);
     },
@@ -393,6 +397,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       globes.setWaiting(waitingCue(api.auction?.waitingGold() ?? 0));
       flasks.update(world.player);
       skillBar.update(world.player);
+      hudEvents.handle(arrival.release(world.player, isLive('tree')));
       auraSign.update(world, world.player, dt);
       xp.update(world.player, world.content);
       surge.update(world);
@@ -427,7 +432,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     },
     handleEvents(events: readonly WorldEvent[]): void {
       pending.push(...events);
-      hudEvents.handle(events);
+      hudEvents.handle(arrival.pass(events, isLive('tree')));
     },
     showGroundItem(item: ItemInstance, x: number, y: number): void {
       tooltip.show(groundTip(api, item), x, y, null);

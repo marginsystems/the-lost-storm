@@ -230,7 +230,7 @@ function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   opening.update(parts.travel.transition.blocking);
   stage.setOpeningEdgeAntialias(opening.wakeAir);
   extras.journalCount?.update();
-  const tint: Color | null = scene.effects.showWorn(scene.actors.takeWorn(world), world);
+  const tint: Color | null = hud.hidesHero() ? null : scene.effects.showWorn(scene.actors.takeWorn(world), world);
   if (tint !== null) scene.actors.lightBody(tint, WORN_LIGHT.bodyFlash);
   aimCamera(parts, time, happened, fxWorld);
   if (!hud.coversScene()) overlays.update(time.dt, world, input.hoveredId, hideout?.tags(), hideout?.drops());

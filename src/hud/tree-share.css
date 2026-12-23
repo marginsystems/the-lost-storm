@@ -5,6 +5,7 @@
 }
 
 .chart-share-btn {
+  min-width: 8.2em;
   padding: 4px 9px;
   border-radius: 3px;
   border: 0;

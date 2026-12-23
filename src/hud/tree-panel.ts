@@ -29,7 +29,7 @@ import type { OverviewPlace } from './chart-overview.ts';
 import { buildTreeLinks } from './tree-links.ts';
 import type { LinkView, TreeLinks } from './tree-links.ts';
 import { wireTreeSearch } from './tree-search.ts';
-import type { SearchPlace } from './tree-search.ts';
+import type { SearchPlace, TreeSearch } from './tree-search.ts';
 import { createTreeFar } from './tree-far.ts';
 import type { FarChange, TreeFar } from './tree-far.ts';
 import { createSocket, createTreeIcons } from './tree-sockets.ts';
@@ -300,7 +300,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   });
 
   const treeShare = attachTreeShare(head, viewport, content, () => context.api.world, views.map((view: NodeView) => ({ id: view.def.id, button: view.button })));
-  wireTreeSearch(search, viewport, context.api, views.map((view: NodeView): SearchPlace => ({ id: view.def.id, button: view.button })), (id: string): void => {
+  const treeSearch: TreeSearch = wireTreeSearch(search, viewport, context.api, views.map((view: NodeView): SearchPlace => ({ id: view.def.id, button: view.button })), (id: string): void => {
     const node: SkillTreeNodeDef | undefined = byId.get(id);
     if (node === undefined) return;
     camera.centreOn(centreOf(node));
@@ -333,6 +333,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const opened = (): void => {
     wasOpen = true;
     remeasure = true;
+    treeSearch.rest();
     camera.open(openingView());
     beginning.back();
     if (raster.phase !== 'held') redraw(true);
@@ -391,6 +392,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       link.track.classList.toggle('closed', shut);
     }
     treeFar.remark();
+    treeSearch.rest();
     lastState = state;
   };
 
