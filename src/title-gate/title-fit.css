@@ -31,45 +31,6 @@ body #title {
   }
 }
 
-@media (max-height: 520px) {
-  .title-card .title-sync {
-    margin-top: 4px;
-  }
-
-  .title-card .title-account {
-    --signin-height: 26px;
-    --signin-gap: 2px;
-    margin-top: 4px;
-  }
-
-  .title-card .title-account button.title-everywhere {
-    height: 24px;
-    line-height: 24px;
-  }
-
-  .title-methods {
-    transition:
-      opacity var(--spring-snappy-ms) var(--spring-snappy),
-      visibility 0s linear 0s;
-  }
-
-  .title-account.emailing {
-    grid-template-rows: 0px calc(var(--signin-height) + var(--signin-gap) + 6px) 24px;
-  }
-
-  .title-account.emailing .title-methods {
-    opacity: 0;
-    visibility: hidden;
-    transition:
-      opacity var(--spring-snappy-ms) var(--spring-snappy),
-      visibility 0s linear var(--spring-snappy-ms);
-  }
-
-  .title-turnstile {
-    top: 36px;
-  }
-}
-
 @media (max-height: 380px) {
   #title:has(.name-step[data-state='open'], .name-step[data-state='busy']) .title-head {
     opacity: 0;

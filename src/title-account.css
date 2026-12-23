@@ -1,14 +1,19 @@
 .title-account {
-  --signin-width: 220px;
-  --signin-height: 32px;
-  --signin-gap: 6px;
+  --signin-width: max-content;
+  --signin-height: 36px;
+  --signin-gap: 8px;
+  --signin-field: 32px;
+  --signin-row: 420px;
+  --signin-line: min(316px, 100%);
   --signin-fill: #131314;
   --signin-fill-active: #202124;
   --signin-stroke: #8e918f;
   --signin-text: #e3e3e3;
   position: relative;
   display: grid;
-  grid-template-rows: calc(var(--signin-height) * 2 + var(--signin-gap)) 0px 24px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--signin-height) 0px 24px;
+  width: min(var(--signin-row), 100%);
   justify-items: center;
   margin: 12px 0 0;
   opacity: 0;
@@ -33,20 +38,21 @@
 }
 
 .title-account.emailing {
-  grid-template-rows: calc(var(--signin-height) * 2 + var(--signin-gap)) calc(var(--signin-height) + var(--signin-gap)) 24px;
+  grid-template-rows: var(--signin-height) calc(var(--signin-height) + var(--signin-gap)) 24px;
 }
 
-.title-account[data-state='browser'] {
-  grid-template-rows: var(--signin-height) 0px 24px;
+.title-account[data-everywhere='on'] {
+  grid-template-rows: calc(var(--signin-height) + var(--signin-gap) + 28px) 0px 24px;
 }
 
 .title-methods {
   grid-area: 1 / 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: var(--signin-gap);
+  width: var(--signin-width);
+  max-width: 100%;
 }
 
 .title-card .title-methods > [hidden] {
@@ -56,7 +62,7 @@
 .title-card .title-signin {
   position: relative;
   display: block;
-  width: var(--signin-width);
+  min-width: 0;
   height: var(--signin-height);
   margin: 0;
   padding: 0;
@@ -82,9 +88,9 @@
 .title-card .title-browser.title-signin,
 .title-card .title-email-open.title-signin {
   --signin-text: rgba(239, 230, 214, 0.78);
-  background: rgba(8, 13, 22, 0.66);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
-  border-radius: 2px;
+  background: rgba(9, 14, 22, 0.62);
+  box-shadow: none;
+  border-radius: 3px;
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-smooth-ms) var(--spring-smooth);
@@ -106,9 +112,10 @@
 .title-signin-face {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
   height: 100%;
-  padding: 0 12px;
+  padding: 0 14px;
   font-family: var(--sans);
   font-size: 14px;
   font-weight: 500;
@@ -125,9 +132,11 @@
 }
 
 .title-signin-text {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   text-align: center;
-  margin: 0 18px 0 0;
+  text-overflow: ellipsis;
 }
 
 .title-google-mark {
@@ -176,8 +185,8 @@
   grid-area: 2 / 1;
   align-self: end;
   position: relative;
-  width: min(316px, 100%);
-  height: 32px;
+  width: var(--signin-line);
+  height: var(--signin-field);
   margin: 0;
   opacity: 0;
   visibility: hidden;
@@ -230,7 +239,7 @@
 
 .title-email input {
   appearance: none;
-  height: 32px;
+  height: var(--signin-field);
   margin: 0;
   padding: 0 10px;
   font-family: var(--sans);
@@ -271,7 +280,7 @@
 
 .title-card .title-email button.title-email-action {
   flex: 0 0 auto;
-  height: 32px;
+  height: var(--signin-field);
   margin: 0 0 0 auto;
   padding: 0 12px;
   font-family: var(--sans);
@@ -287,7 +296,7 @@
   top: 0;
   right: 0;
   width: 24px;
-  height: 32px;
+  height: var(--signin-field);
   margin: 0;
   padding: 0;
   font-family: var(--sans);
@@ -332,7 +341,7 @@
 
 .title-turnstile {
   position: absolute;
-  top: calc(var(--signin-height) * 3 + var(--signin-gap) * 3);
+  top: calc(var(--signin-height) * 2 + var(--signin-gap) * 2);
   left: 50%;
   z-index: 2;
   width: 300px;
@@ -372,7 +381,7 @@
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  width: var(--signin-width);
+  width: var(--signin-line);
   height: var(--signin-height);
   margin: 0;
   padding: 0 4px 0 12px;
@@ -397,7 +406,7 @@
 
 .title-account-method {
   margin: 0 6px 0 0;
-  color: rgba(239, 230, 214, 0.45);
+  color: rgba(239, 230, 214, 0.62);
 }
 
 .title-account-method::after {
@@ -469,3 +478,56 @@
   opacity: 0;
 }
 
+@media (width < 600px) and (min-height: 521px) {
+  .title-account {
+    --signin-width: 100%;
+    --signin-height: 42px;
+    --signin-field: 38px;
+  }
+
+  .title-signin-face {
+    gap: 6px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  .title-email input {
+    font-size: 16px;
+  }
+}
+
+@media (max-height: 520px) {
+  .title-account {
+    --signin-height: 30px;
+    --signin-field: 30px;
+    --signin-gap: 4px;
+    margin-top: 4px;
+  }
+
+  .title-card .title-account button.title-everywhere {
+    height: 24px;
+    line-height: 24px;
+  }
+
+  .title-methods {
+    transition:
+      opacity var(--spring-snappy-ms) var(--spring-snappy),
+      visibility 0s linear 0s;
+  }
+
+  .title-account.emailing {
+    grid-template-rows: 0px calc(var(--signin-height) + var(--signin-gap) + 6px) 24px;
+  }
+
+  .title-account.emailing .title-methods {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--spring-snappy-ms) var(--spring-snappy),
+      visibility 0s linear var(--spring-snappy-ms);
+  }
+
+  .title-turnstile {
+    top: 36px;
+  }
+}
