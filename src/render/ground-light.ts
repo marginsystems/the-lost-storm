@@ -4,7 +4,7 @@ import { BackSide, Color, CustomBlending, Mesh, NormalBlending, OneFactor, OneMi
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
 import type { GroundDecalUniforms } from './ground-decal.ts';
-import { GROUND_DECAL_FRAGMENT, GROUND_DECAL_VERTEX, groundDecalBox, groundDecalUniforms, layOnGround, liftOffGround, sharedGeometry } from './ground-decal.ts';
+import { groundDecalBox, groundDecalFragment, groundDecalUniforms, groundDecalVertex, layOnGround, liftOffGround, sharedGeometry } from './ground-decal.ts';
 
 export const GROUND_LIGHT = {
   hourMarks: { count: 12, inset: 0.21, length: 0.48, quarter: 0.34, halfWidth: 0.085, feather: 0.075, unlit: 0.65, lit: 3.3 },
@@ -35,6 +35,8 @@ export const GROUND_LIGHT = {
   holdRise: 0.18,
   holdFall: 0.3,
   hollowFloor: 0.3,
+  fillEdge: 1.5,
+  boxSlack: 0.02,
 } as const;
 
 function smooth(t: number): number {
@@ -105,31 +107,54 @@ interface GroundUniforms extends GroundDecalUniforms {
 
 const glsl = (value: number): string => value.toFixed(4);
 
-export const GROUND_LIGHT_VERTEX: string = GROUND_DECAL_VERTEX;
+const SWAY: number = (0.5 + 0.5 * GROUND_LIGHT.meanderShare) * GROUND_LIGHT.wobbleBoost;
+
+const LIT_BOX: readonly string[] = [
+  'uniform float uStrength;',
+  'uniform float uExtent;',
+  'uniform float uRadius;',
+  'uniform float uFront;',
+  'uniform float uWidth;',
+  'uniform float uWobble;',
+  'uniform float uFill;',
+  'uniform float uBand;',
+  'uniform float uLane;',
+  'uniform float uLaneSpan;',
+  'uniform float uLaneStart;',
+  'float litReach() {',
+  '  float w = max(uWidth, 0.001);',
+  '  float reach = uRadius * mix(uFront, 1.0, uLane);',
+  `  float edge = max(uFill > 0.0 ? w * mix(${glsl(GROUND_LIGHT.fillEdge)}, 1.0, uLane) : 0.0, uBand > 0.0 ? w * ${glsl(GROUND_LIGHT.reachWidths)} : 0.0);`,
+  '#ifdef HOUR_MARKS',
+  '  reach = max(reach, uRadius);',
+  '#endif',
+  `  return reach + edge + uWobble * ${glsl(SWAY)} + ${glsl(GROUND_LIGHT.boxSlack)};`,
+  '}',
+  'vec4 decalBox() {',
+  '  if (uStrength <= 0.0) return vec4(0.0);',
+  '  float side = min(litReach(), uExtent);',
+  '  float w = max(uWidth, 0.001);',
+  `  float sway = uWobble * ${glsl(GROUND_LIGHT.laneSoftening * 0.5)} + ${glsl(GROUND_LIGHT.boxSlack)};`,
+  '  float near = max(uLaneStart - w - sway, -uExtent);',
+  `  float far = min(uLaneStart + uLaneSpan * uFront + w * ${glsl(GROUND_LIGHT.fillEdge)} + sway, uExtent);`,
+  '  return (uLane > 0.5 ? vec4(-side, near, side, max(near, far)) : vec4(-side, -side, side, side)) / (2.0 * uExtent);',
+  '}',
+];
+
+export const GROUND_LIGHT_VERTEX: string = groundDecalVertex(LIT_BOX);
 
 const DECAL_BOX: BoxGeometry = sharedGeometry(groundDecalBox(0.5));
 
 export const GROUND_LIGHT_FRAGMENT: string = [
   'uniform vec3 uColor;',
-  'uniform float uStrength;',
   'uniform float uTime;',
   'uniform float uSeed;',
-  'uniform float uRadius;',
   'uniform float uInner;',
   'uniform float uArc;',
-  'uniform float uLane;',
-  'uniform float uLaneSpan;',
-  'uniform float uLaneStart;',
-  'uniform float uFill;',
-  'uniform float uBand;',
-  'uniform float uWidth;',
-  'uniform float uWobble;',
-  'uniform float uFront;',
   'uniform float uShade;',
   'uniform float uHollow;',
   'uniform float uGrain;',
-  'uniform float uExtent;',
-  ...GROUND_DECAL_FRAGMENT,
+  ...groundDecalFragment(LIT_BOX),
   'float groundHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
   'float groundNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);',
   '  return mix(mix(groundHash(i), groundHash(i + vec2(1.0, 0.0)), u.x), mix(groundHash(i + vec2(0.0, 1.0)), groundHash(i + vec2(1.0, 1.0)), u.x), u.y); }',
@@ -139,7 +164,9 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   '  vec2 local;',
   '  float floorShare = onGround(local);',
   '  vec2 vSpot = local * 2.0 * uExtent;',
+  '  if (floorShare <= 0.0) discard;',
   '  float r = length(vSpot);',
+  '  if (uLane <= 0.5 && r > litReach()) discard;',
   '  vec2 dir = vSpot / max(r, 0.001);',
   '  vec2 scaled = vSpot / max(uRadius, 0.5);',
   `  float outline = groundFbm(scaled * ${glsl(GROUND_LIGHT.outlineScale)} + vec2(uSeed, uTime * ${glsl(GROUND_LIGHT.outlineSpeed)})) - 0.5;`,
@@ -151,14 +178,14 @@ export const GROUND_LIGHT_FRAGMENT: string = [
   '  float at = r + wobble;',
   '  float across = abs(vSpot.x) + wobble;',
   `  float along = vSpot.y + outline * uWobble * ${glsl(GROUND_LIGHT.laneSoftening)};`,
-  '  float roundFill = soft(reach, w * 1.5, at) * (1.0 - soft(uInner, w, at));',
+  `  float roundFill = soft(reach, w * ${glsl(GROUND_LIGHT.fillEdge)}, at) * (1.0 - soft(uInner, w, at));`,
   '  float off = at - reach;',
   `  float spreadW = w * (off < 0.0 ? ${glsl(GROUND_LIGHT.innerSpread)} : ${glsl(GROUND_LIGHT.outerSpread)});`,
   '  float roundBand = exp(-(off * off) / (spreadW * spreadW));',
   '  float angle = abs(atan(vSpot.x, vSpot.y));',
   '  float sector = uArc >= 6.28 ? 1.0 : soft(uArc * 0.5, w / max(r, w), angle);',
   '  float laneSide = soft(uRadius, w, across);',
-  '  float laneEnds = (1.0 - soft(uLaneStart, w, along)) * soft(uLaneStart + uLaneSpan * uFront, w * 1.5, along);',
+  `  float laneEnds = (1.0 - soft(uLaneStart, w, along)) * soft(uLaneStart + uLaneSpan * uFront, w * ${glsl(GROUND_LIGHT.fillEdge)}, along);`,
   '  float laneFill = laneSide * laneEnds;',
   '  float laneBand = exp(-((across - uRadius) * (across - uRadius)) / (w * w)) * laneEnds;',
   `  float centre = mix(1.0, ${glsl(GROUND_LIGHT.hollowFloor)} + ${glsl(1 - GROUND_LIGHT.hollowFloor)} * smoothstep(0.0, max(reach, 0.001), at), uHollow * (1.0 - uLane));`,
