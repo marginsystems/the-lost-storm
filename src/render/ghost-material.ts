@@ -1,6 +1,8 @@
 import type { IUniform, MeshStandardMaterial } from 'three';
 import { Color, Vector3 } from 'three';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
+import type { GhostStorm } from './ghost-storm.ts';
+import { calmStorm, STORM_BURN, STORM_DECLARE, STORM_SHADE } from './ghost-storm.ts';
 
 export const GHOST = {
   programKey: 'storm-ghost',
@@ -75,6 +77,7 @@ export interface GhostUniforms {
   readonly dissolve: IUniform<number>;
   readonly bound: IUniform<Vector3>;
   readonly phases: IUniform<Vector3>;
+  readonly storm: GhostStorm;
 }
 
 export interface RigGlow {
@@ -93,10 +96,10 @@ export function createRigGlow(): RigGlow {
 }
 
 export function createGhostUniforms(tint: Color, mix: number): GhostUniforms {
-  return { tint: { value: tint.clone() }, mix: { value: mix }, rim: { value: 1 }, dissolve: { value: 0 }, bound: { value: new Vector3() }, phases: { value: new Vector3() } };
+  return { tint: { value: tint.clone() }, mix: { value: mix }, rim: { value: 1 }, dissolve: { value: 0 }, bound: { value: new Vector3() }, phases: { value: new Vector3() }, storm: calmStorm() };
 }
 
-const DECLARE: string = [FLASH_UNIFORMS, 'uniform vec3 uHover;', 'uniform vec3 uGhostTint;', 'uniform float uGhostMix;', 'uniform float uGhostRim;', 'uniform float uGhostDissolve;', 'uniform vec3 uGhostBound;', 'uniform vec3 uGhostPhases;', 'varying vec3 vGhostWorld;', 'void main() {'].join('\n');
+const DECLARE: string = [FLASH_UNIFORMS, 'uniform vec3 uHover;', 'uniform vec3 uGhostTint;', 'uniform float uGhostMix;', 'uniform float uGhostRim;', 'uniform float uGhostDissolve;', 'uniform vec3 uGhostBound;', 'uniform vec3 uGhostPhases;', 'varying vec3 vGhostWorld;', STORM_DECLARE, 'void main() {'].join('\n');
 
 const [EDGE_ONE, EDGE_TWO, EDGE_THREE] = RIM_EDGE.waves;
 
@@ -127,8 +130,9 @@ export const GHOST_SHADE: string = [
   'float ghostLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));',
   `diffuseColor.rgb = mix(diffuseColor.rgb, uGhostTint * (${GHOST.shadeFloor.toFixed(2)} + ghostLuma), uGhostMix);`,
   'float ghostFacing = clamp(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);',
-  `totalEmissiveRadiance += ${flashEdge('ghostFacing', 'uGhostTint')} + uHover * pow(ghostFacing, ${GHOST.hoverPower.toFixed(2)}) + uGhostTint * pow(ghostFacing, ${GHOST.rimPower.toFixed(2)}) * ${GHOST.rimBoost.toFixed(2)} * uGhostRim;`,
-  'diffuseColor.a *= clamp(1.0 - uGhostDissolve, 0.0, 1.0);',
+  STORM_SHADE,
+  `totalEmissiveRadiance += ${flashEdge('ghostFacing', 'uGhostTint')} + uHover * pow(ghostFacing, ${GHOST.hoverPower.toFixed(2)}) + uGhostTint * pow(ghostFacing, ${GHOST.rimPower.toFixed(2)}) * ${GHOST.rimBoost.toFixed(2)} * uGhostRim * stormRim;`,
+  STORM_BURN,
   GHOST_BOUND,
   `if (diffuseColor.a < ${GHOST.vanish.toFixed(3)}) discard;`,
 ].join('\n');
@@ -148,6 +152,8 @@ export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: 
     shader.uniforms['uGhostDissolve'] = ghost.dissolve;
     shader.uniforms['uGhostBound'] = ghost.bound;
     shader.uniforms['uGhostPhases'] = ghost.phases;
+    shader.uniforms['uGhostStorm'] = ghost.storm.state;
+    shader.uniforms['uGhostStand'] = ghost.storm.stand;
     shader.vertexShader = ghostVertex(shader.vertexShader);
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', DECLARE).replace('#include <emissivemap_fragment>', GHOST_SHADE);
   };

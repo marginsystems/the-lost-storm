@@ -31,6 +31,7 @@ import { createActorGuard, readyToInspect, setOffView, type ActorGuard } from '.
 import { warnInConsole } from '../backend/console-log.ts';
 import { createMonsterTints, type MonsterTints } from './monster-tints.ts';
 import { createMonsterRoster, standDown, type MonsterEntry, type MonsterRoster } from './monster-roster.ts';
+import { stirStorm, stormRise } from './ghost-storm.ts';
 import { createLeavingEchoes, type LeavingEchoes } from './leaving-echoes.ts';
 import { createCountLook, type CountLook } from './count-look.ts';
 import { createPresenceLook } from './presence-look.ts';
@@ -280,13 +281,14 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         const held: number = dt * strikes.rate(monster.id);
         entry.view.wake(entry.echo !== null || !entry.placed || entry.view.rig.def.kneels !== true ? null : kneelers.poseOf(current, monster, dt));
         entry.view.sync(held, pose, placed);
+        if (entry.echo !== null) stirStorm(entry.echo.ghost.storm, dt, stormRise(turning), { x: monster.pos.x, y: floor, z: monster.pos.z, height: entry.view.height, alive: monster.alive });
         const landing: Landing | null = particles === null ? null : entry.view.landed();
         if (particles !== null && landing !== null) raiseFallDust(particles, landing);
         if (entry.swap !== null) {
           const mix: SwapMix = stepSwap(entry.swap, dt);
-          const shown: number = 1 - (entry.echo === null ? 0 : echoFade(current, monster.id));
-          showBody(entry.view, entry.echo, mix.incoming * shown);
-          showBody(entry.swap.old, entry.echo, mix.outgoing * shown);
+          const gone: number = entry.echo === null ? 0 : echoFade(current, monster.id);
+          showBody(entry.view, entry.echo, mix.incoming, gone);
+          showBody(entry.swap.old, entry.echo, mix.outgoing, gone);
           entry.swap.old.sync(held, pose, placed);
           if (mix.done) {
             entry.swap.old.dispose();

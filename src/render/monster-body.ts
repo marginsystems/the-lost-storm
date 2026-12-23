@@ -35,15 +35,20 @@ export interface MonsterBodyOrder {
 
 export type MonsterBodyMaker = (order: MonsterBodyOrder) => ActorView | null;
 
-export function showBody(view: ActorView, echo: EchoLook | null, amount: number): void {
-  view.rig.setFade(amount);
-  view.rig.setOpacity(ECHO.opacity * amount);
-  view.setShadowOpacity(echo === null ? amount : ECHO.opacity * amount);
+function thinned(ghost: GhostUniforms | null, gone: number): number {
+  return ghost !== null && ghost.storm.state.value.x > 0 ? 1 : 1 - gone;
+}
+
+export function showBody(view: ActorView, echo: EchoLook | null, amount: number, gone: number = 0): void {
+  const body: number = amount * thinned(echo?.ghost ?? null, gone);
+  view.rig.setFade(body);
+  view.rig.setOpacity(ECHO.opacity * body);
+  view.setShadowOpacity((echo === null ? 1 : ECHO.opacity) * amount * (1 - gone));
 }
 
 export function fadeEcho(view: ActorView, ghost: GhostUniforms, fade: number): void {
   ghost.dissolve.value = fade;
-  view.rig.setOpacity(ECHO.opacity * (1 - fade));
+  view.rig.setOpacity(ECHO.opacity * thinned(ghost, fade));
   view.setShadowOpacity(ECHO.opacity * (1 - fade));
 }
 

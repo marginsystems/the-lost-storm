@@ -1,4 +1,5 @@
 import type { GhostUniforms } from './ghost-material.ts';
+import { stirStorm } from './ghost-storm.ts';
 import { fadeEcho } from './monster-body.ts';
 import type { MonsterEntry } from './monster-roster.ts';
 
@@ -29,6 +30,7 @@ export function createLeavingEchoes(retire: (entry: MonsterEntry) => void): Leav
         const echo: LeavingEcho | undefined = leaving[index];
         if (echo === undefined) continue;
         echo.age += dt;
+        stirStorm(echo.ghost.storm, dt, echo.ghost.storm.state.value.x, null);
         fadeEcho(echo.entry.view, echo.ghost, Math.min(1, echo.age / LEAVING_ECHOES.leaveTime));
         if (echo.entry.swap !== null) fadeEcho(echo.entry.swap.old, echo.ghost, Math.min(1, echo.age / LEAVING_ECHOES.leaveTime));
         if (echo.age < LEAVING_ECHOES.leaveTime) continue;
