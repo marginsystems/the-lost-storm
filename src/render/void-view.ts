@@ -34,7 +34,7 @@ import { createWakeWisps } from './wake-wisps.ts';
 import { stormTint } from './void-tint.ts';
 import { createVoidNoise, VOID_NOISE } from './void-noise.ts';
 import { surfaceColourMap } from './surfaces.ts';
-import { firstWake, WAKE_ARCH, wakeArchAt, WAKE_MIST } from '../opening/wake-reveal.ts';
+import { firstWake, WAKE_ARCH, wakeArchAt, wakeArchLeft, WAKE_MIST } from '../opening/wake-reveal.ts';
 import { createWakeLightBake, type WakeLightBake } from './wake-light-bake.ts';
 
 export const VOID_VIEW = {
@@ -390,7 +390,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
   let glimpseFor: MistDrive['gust'] = null;
   let glimpseWhich: number = -1;
   let wakeArch: boolean = false;
-  let wakeArchRest: number = 0;
+  let wakeArchGone: boolean = false;
   let onLand: number = 0;
   let shorePlace: ShorePlace | null = null;
 
@@ -447,10 +447,10 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
         wakeArch = true;
       }
       glimpseAlpha = waking * VOID_VIEW.glimpseOpacity;
-      wakeArchRest = WAKE_ARCH.hold;
+      wakeArchGone = false;
     } else if (wakeArch) {
-      wakeArchRest -= dt;
-      glimpseAlpha = Math.max(0, glimpseAlpha - Math.min(dt, Math.max(0, -wakeArchRest)) * WAKE_ARCH.fadeRate);
+      wakeArchGone ||= wakeArchLeft(Math.hypot(world.player.pos.x - shown.group.position.x, world.player.pos.z - shown.group.position.z));
+      if (wakeArchGone) glimpseAlpha = Math.max(0, glimpseAlpha - dt * WAKE_ARCH.fadeRate);
       wakeArch = glimpseAlpha > 0;
       if (!wakeArch) {
         shown.group.scale.setScalar(1);
@@ -554,6 +554,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
       landFlash.target.position.set(pos.x, zone.floorHeight, pos.z);
       landFlash.position.set(pos.x + (lightning.at.x - pos.x) * VOID_VIEW.landFlash.lean, zone.floorHeight + VOID_VIEW.landFlash.height, pos.z + (lightning.at.y - pos.z) * VOID_VIEW.landFlash.lean);
       if (glimpse !== null) stepGlimpse(glimpse, world, dt);
+      if (wakeArch) wakeAir.value = Math.max(wakeAir.value, (glimpseAlpha / VOID_VIEW.glimpseOpacity) * (1 - shoreLook.value.y));
       light.update(world, now, dt);
       ground.position.set(world.player.pos.x, zone.floorHeight, world.player.pos.z);
       for (const layer of layers) layer.mesh.position.set(world.player.pos.x, layer.mesh.position.y, world.player.pos.z);
