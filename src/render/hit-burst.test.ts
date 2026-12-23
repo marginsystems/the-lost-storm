@@ -12,6 +12,10 @@ function burst(): HitBurst {
   return createHitBurst(new Group(), (): number => 0.5);
 }
 
+function longLived(mote: Mote): Mote {
+  return { ...mote, life: 2 };
+}
+
 void test('nothing is drawn until something is hit, and nothing after it has settled', (): void => {
   const hits: HitBurst = burst();
   assert.equal(hits.mesh.visible, false);
@@ -48,7 +52,6 @@ void test('a crowd of hits never takes a piece out of the air before it has land
 });
 
 void test('a thrown piece knows when it touches the floor, so its bounce starts there and not from a fall that never ends', (): void => {
-  const longLived = (mote: Mote): Mote => ({ ...mote, life: 2 });
   const landing: Mote[] = [0.1, 0.5, 0.9].flatMap((roll: number): Mote[] => motesOf({ ...HIT, material: 'armour', weight: 1 }, 1, (): number => roll)).filter((mote: Mote): boolean => mote.kind === 'streak').map(longLived);
   assert.ok(landing.length > 10);
   for (const mote of landing) {
