@@ -58,12 +58,13 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
       let owner: number | null = null;
       let running: Running | null = null;
       let next: number = 0;
-      let held: Object3D | null | undefined;
+      let held: readonly Object3D[] | null = null;
       const watchHand = (dt: number): void => {
-        const now: Object3D | null = rig.inHands?.()[0] ?? null;
-        const blade: Blade | null = held === undefined || now === held || now === null ? null : heldBlade(rig);
+        const now: readonly Object3D[] = rig.inHands?.() ?? [];
+        const before: readonly Object3D[] = held ?? now;
         held = now;
-        if (blade !== null) gleam.start(blade);
+        const blade: Blade | null = now.every((piece: Object3D): boolean => before.includes(piece)) ? null : heldBlade(rig);
+        if (blade !== null && !before.includes(blade.holder)) gleam.start(blade);
         gleam.step(dt);
       };
       const forget = (): void => {

@@ -3,6 +3,7 @@ import { ownerFinish } from './encounter-finish.ts';
 import { Color } from 'three';
 import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
+import { baseOf } from '../../sim/items.ts';
 import type { MonsterState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { BurstOptions } from './particles.ts';
 import type { Telegraphs } from './telegraphs.ts';
@@ -183,7 +184,9 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
       return;
     }
     case 'pickup': {
-      const armed: PlayerState | undefined = event.ground.find === null || event.ground.content.kind !== 'item' ? undefined : world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
+      const { find, content: found } = event.ground;
+      const weapon: boolean = find !== null && found.kind === 'item' && (baseOf(world.content, found.item)?.weaponKind ?? null) !== null;
+      const armed: PlayerState | undefined = !weapon ? undefined : world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
       if (armed !== undefined) {
         kit.ring(armed.pos.x, armed.pos.z, EFFECT_BURSTS.armedRing, ARMED_GLOW, EFFECT_BURSTS.armedRingTime);
         kit.flashLight(armed.pos.x, EFFECT_BURSTS.armedHeight, armed.pos.z, ARMED_GLOW, EFFECT_BURSTS.armedLight);
