@@ -456,6 +456,8 @@ function soundOfTrade(action: TradeAction): UiAction | null {
     case 'buy_back':
     case 'buy_good':
     case 'upgrade_flask':
+    case 'identify':
+    case 'identify_all':
     case 'sell':
     case 'sell_many':
     case 'close':
@@ -468,8 +470,6 @@ function soundOfTrade(action: TradeAction): UiAction | null {
     case 'sort_stash':
     case 'take_satchel':
     case 'hire_porter':
-    case 'identify':
-    case 'identify_all':
       return 'equip';
   }
   return null;
