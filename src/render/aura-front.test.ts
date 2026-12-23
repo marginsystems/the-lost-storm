@@ -10,8 +10,8 @@ import type { AreaState, World } from '../../sim/world/types.ts';
 import type { AuraFront } from './aura-front.ts';
 import { AURA_FRONT, createAuraFront, frontReach, frontShape } from './aura-front.ts';
 import type { AuraRibbonSet } from './aura-ribbons.ts';
-import type { ArmShape } from './light-arms.ts';
 import { createAuraRibbonSet } from './aura-ribbons.ts';
+import type { ArmShape } from './light-arms.ts';
 
 const STORM: Color = new Color('#8fd8ff');
 
