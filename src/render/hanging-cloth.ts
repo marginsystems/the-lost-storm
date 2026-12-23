@@ -11,10 +11,14 @@ export const HANGING_CLOTH = { liesStill: 6 } as const;
 
 const DYNAMICS: WeakMap<RigCloth, RigDynamics> = new WeakMap<RigCloth, RigDynamics>();
 
+function hungFrom(cloth: RigCloth, bones: readonly string[]): RigChain {
+  return { ...cloth.hang, bones, hangs: true };
+}
+
 export function clothDynamics(cloth: RigCloth): RigDynamics {
   const known: RigDynamics | undefined = DYNAMICS.get(cloth);
   if (known !== undefined) return known;
-  const made: RigDynamics = { chains: panelChains(cloth).map((bones: readonly string[]): RigChain => ({ ...cloth.hang, bones, hangs: true })), colliders: cloth.colliders, sharesRest: true };
+  const made: RigDynamics = { chains: panelChains(cloth).map((bones: readonly string[]): RigChain => hungFrom(cloth, bones)), colliders: cloth.colliders, sharesRest: true };
   DYNAMICS.set(cloth, made);
   return made;
 }
