@@ -50,7 +50,8 @@ export const EFFECT_BURSTS = {
   armedRingTime: 0.8,
   armedHeight: 1.1,
   armedSparks: 40,
-  armedLight: 40,
+  armedLight: 8,
+  armedLightHeight: 1.9,
   armedShake: 0.14,
   fieldEndRingTime: 0.72,
   fieldEndHeight: 0.35,
@@ -186,7 +187,7 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
       const armed: PlayerState | undefined = event.ground.find === null || event.ground.content.kind !== 'item' ? undefined : world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
       if (armed !== undefined) {
         kit.ring(armed.pos.x, armed.pos.z, EFFECT_BURSTS.armedRing, ARMED_GLOW, EFFECT_BURSTS.armedRingTime);
-        kit.flashLight(armed.pos.x, EFFECT_BURSTS.armedHeight, armed.pos.z, ARMED_GLOW, EFFECT_BURSTS.armedLight);
+        kit.flashLight(armed.pos.x, EFFECT_BURSTS.armedLightHeight, armed.pos.z, ARMED_GLOW, EFFECT_BURSTS.armedLight);
         kit.spray(armed.pos.x, EFFECT_BURSTS.armedHeight, armed.pos.z, ARMED_GLOW, EFFECT_BURSTS.armedSparks, ARMED_SPRAY);
         kit.trauma(EFFECT_BURSTS.armedShake);
         return;

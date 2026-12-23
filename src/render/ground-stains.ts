@@ -21,8 +21,8 @@ export const GROUND_STAINS = {
   hitStrength: 0.75,
   killAhead: 0.55,
   hitAhead: 0.8,
-  charReach: 0.62,
-  charMost: 2.4,
+  charReach: 0.5,
+  charMost: 1.9,
   charLeast: 0.7,
   charWait: 0.02,
 } as const;
@@ -35,7 +35,7 @@ export interface StainLook {
   readonly size: number;
 }
 
-export const CHAR: StainLook = { shape: 'char', tint: [0.13, 0.12, 0.14], size: 1 };
+export const CHAR: StainLook = { shape: 'char', tint: [0.42, 0.38, 0.37], size: 1 };
 
 export const STAIN_LOOKS: Readonly<Record<BodyMaterial, StainLook>> = {
   flesh: { shape: 'splash', tint: [0.24, 0.045, 0.04], size: 1 },
@@ -79,7 +79,8 @@ float charred(vec2 p, float rough) {
   float ray = decalNoise(way * 3.6 + uSeed);
   float edge = (0.3 + 0.62 * ray * ray) * uGrown;
   float body = 1.0 - smoothstep(edge * 0.3, edge + 0.06, far + (rough - 0.5) * 0.24);
-  return min(1.0, body * (0.8 + 0.7 * rough));
+  float flakes = smoothstep(0.34, 0.62, rough + (1.0 - far) * 0.22);
+  return min(1.0, body * mix(0.35, 1.0, flakes));
 }
 void main() {
   vec2 p;
