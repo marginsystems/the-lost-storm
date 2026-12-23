@@ -53,6 +53,13 @@ function privateClipSet(value: unknown, where: string): RigPrivateClips {
   };
 }
 
+function jointLists(value: unknown, where: string): Readonly<Record<string, readonly string[]>> {
+  const source: Fields = fields(value, where);
+  const lists: Record<string, readonly string[]> = {};
+  for (const key of Object.keys(source)) lists[key] = textList(source, key, where);
+  return lists;
+}
+
 function innerLight(value: unknown, where: string): InnerLight {
   const source: Fields = fields(value, where);
   const [from, full, low, high] = [numeric(source, 'from', where), numeric(source, 'full', where), numeric(source, 'low', where), numeric(source, 'high', where)];
@@ -179,9 +186,7 @@ export function rig(value: unknown, where: string): RigDef {
   const clips: RigClips = rigClips(source['clips'], `${where}.clips`);
   const sockets: Record<string, RigSocket> = socketSet(fields(source['sockets'], `${where}.sockets`), `${where}.sockets`);
   checkFreeSockets(clips, sockets, where);
-  const partFields: Fields = fields(source['bodyParts'], `${where}.bodyParts`);
-  const bodyParts: Record<string, readonly string[]> = {};
-  for (const key of Object.keys(partFields)) bodyParts[key] = textList(partFields, key, `${where}.bodyParts`);
+  const bodyParts: Readonly<Record<string, readonly string[]>> = jointLists(source['bodyParts'], `${where}.bodyParts`);
   return {
     id: text(source, 'id', where),
     url: text(source, 'url', where),
@@ -200,6 +205,7 @@ export function rig(value: unknown, where: string): RigDef {
     sockets,
     hiddenNodes: textList(source, 'hiddenNodes', where),
     bodyParts,
+    ...(source['flex'] === undefined ? {} : { flex: jointLists(source['flex'], `${where}.flex`) }),
     base: source['base'] === undefined ? [] : textList(source, 'base', where),
     contacts: source['contacts'] === undefined ? [] : each(source['contacts'], `${where}.contacts`, rigContact),
     dynamics: rigDynamics(source['dynamics'], `${where}.dynamics`),

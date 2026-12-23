@@ -6013,7 +6013,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso3", "Neck1"], "arms": ["Tail1"]}
   },
   {
     "id": "rat",
@@ -6049,7 +6049,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Shoulders", "Neck"], "arms": ["Tail1"]}
   },
   {
     "id": "bat",
@@ -6084,7 +6084,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Body", "Neck"]}
   },
   {
     "id": "spider",
@@ -6120,7 +6120,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Thorax"], "arms": ["Abdomen"]}
   },
   {
     "id": "stegosaurus",
@@ -6156,7 +6156,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Shoulders", "Neck"], "arms": ["Tail1"]}
   },
   {
     "id": "crawler",
@@ -6224,7 +6224,7 @@
     "hiddenNodes": [
       "Green_Blob.001"
     ],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head3"], "torso": ["Head", "Head2"]}
   },
   {
     "id": "spined_ooze",
@@ -6260,7 +6260,7 @@
     "hiddenNodes": [
       "GreenSpiky_Blob.002"
     ],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head3"], "torso": ["Head", "Head2"]}
   },
   {
     "id": "sporecap",
@@ -6296,7 +6296,7 @@
     "hiddenNodes": [
       "Mushnub_Evolved.001"
     ],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head3"], "torso": ["Head", "Head2"]}
   },
   {
     "id": "cave_shade",
@@ -6331,7 +6331,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["UpperArm.L", "UpperArm.R", "Body1"]}
   },
   {
     "id": "drifter",
@@ -6366,7 +6366,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["UpperArm.L", "UpperArm.R", "Body1"]}
   },
   {
     "id": "skeleton_thrall",
@@ -6772,7 +6772,7 @@
     "hiddenNodes": [
       "Trident"
     ],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Abdomen", "Torso"], "arms": ["UpperArm.L", "UpperArm.R"]}
   },
   {
     "id": "imp_trident",
@@ -6814,7 +6814,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Abdomen", "Torso"], "arms": ["UpperArm.L", "UpperArm.R"]}
   },
   {
     "id": "golem",
@@ -6853,7 +6853,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["Wing1.L", "Wing1.R"]}
   },
   {
     "id": "beetle",
@@ -6896,7 +6896,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["Body1"]}
   },
   {
     "id": "rime_hart",

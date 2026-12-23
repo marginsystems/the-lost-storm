@@ -172,6 +172,7 @@ export interface RigDef {
   readonly hiddenNodes: readonly string[];
   readonly idleRate: number;
   readonly bodyParts: Readonly<Record<string, readonly string[]>>;
+  readonly flex?: Readonly<Record<string, readonly string[]>>;
   readonly base: readonly string[];
   readonly contacts: readonly RigContact[];
   readonly dynamics: RigDynamics;

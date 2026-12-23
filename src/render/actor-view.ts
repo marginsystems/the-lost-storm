@@ -21,7 +21,7 @@ import { createStandRest, type RestCue, type StandRest } from './stand-rest.ts';
 import { strideTurn, type StrideTurn } from './stride-turn.ts';
 import { createTurnStep, TURN_STEP, type TurnStep } from './turn-step.ts';
 import { angleBetween } from '../../sim/world/movement.ts';
-import { bodyJoints, type BodyJoints } from './body-joints.ts';
+import { bodyJoints, struckJoints, type BodyJoints } from './body-joints.ts';
 import { createBodyFall, type BodyFall, type FallStart, type Tumble } from './body-fall.ts';
 import type { Landing } from './fall-dust.ts';
 import { createBodyRecoil, type Blow, type BodyRecoil } from './body-recoil.ts';
@@ -219,7 +219,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   let risen: boolean = false;
   const joints: BodyJoints = bodyJoints(rig.root, rig.def.bodyParts);
   const { head, hips, upperChest } = joints;
-  const recoil: BodyRecoil = createBodyRecoil(joints);
+  const recoil: BodyRecoil = createBodyRecoil(struckJoints(rig.root, rig.def.flex, joints));
   const fall: BodyFall = createBodyFall(rig.root, rig.clips.death, hips ?? null, head ?? null, rig.inHands, floorBody(rig.root, rig.def));
   let runningLean: RunningLean | undefined;
   const centre: SpinCentre = createSpinCentre();
@@ -404,7 +404,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const running: boolean = canLean && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;
       if (running && runningLean === undefined && upperChest !== undefined) runningLean = createRunningLean(upperChest);
       runningLean?.apply(canLean, actor.gait, beforeYaw, yaw, dt, actor.stoppingIn);
-      if (!posing) recoil.apply();
+      if (!posing) recoil.apply(turnY);
       if (centring && hips !== null) followPivot(centre, rig.root, pivot ?? hips);
       if (walking && canLean && actor.gait > 0) contacts ??= strideContact(rig.root, shared ? scale : 1);
       const contact: number = walking && canLean ? Math.max(actor.plant ?? 0, easeInOut(actor.gait / ACTOR.plantRelease)) : 0;
