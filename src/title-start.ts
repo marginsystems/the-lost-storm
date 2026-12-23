@@ -25,7 +25,6 @@ import type { PauseMenu } from './hud/pause-menu.ts';
 import { startKeepPrompt } from './keep/keep-start.ts';
 import { fadePageOut } from './landing/leave.ts';
 import { PLAYED_KEY, readPlayed } from './launch/played.ts';
-import { untilCycleEnds } from './loading-mark.ts';
 import type { PeekedCharacter } from './lobby/character-peek.ts';
 import type { GameBoard } from './lobby/game-board.ts';
 import { readHeroName } from './lobby/hero-name.ts';
@@ -266,6 +265,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
       return parts.hud.rehearsePaint(browserTicks(), drawn).then((): void => drawn(1, 1));
     },
     load: parts.load,
+    carried: switcher.carried,
     startOver: (): void => void startOver(),
     characters: {
       serverUrl: parts.serverUrl,
@@ -311,12 +311,10 @@ function wireEnterButton(parts: TitleParts, flow: LobbyFlow): void {
   });
 }
 
-export async function startTitle(parts: TitleParts): Promise<void> {
+export function startTitle(parts: TitleParts): void {
   const { boot, services, session } = parts;
-  const titleLoader: HTMLDivElement = element('title-loader', HTMLDivElement);
   parts.zones.prepareNear();
-  await untilCycleEnds(titleLoader);
-  titleLoader.classList.add('done');
+  boot.progress.finish();
   followSync(services.backend, services.showSync, readServerUrl(parts.serverUrl).kind === 'ok');
   const keep: KeepPrompt | null = startKeep(parts);
   showReady(parts);
@@ -330,5 +328,6 @@ export async function startTitle(parts: TitleParts): Promise<void> {
     parts.watched();
     beginPlay(parts);
   }
+  boot.gate.voice(parts.sound.playUi);
   wireEnterButton(parts, flow);
 }

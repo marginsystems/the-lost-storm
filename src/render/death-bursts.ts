@@ -2,20 +2,22 @@ import { Color } from 'three';
 import type { BodyMaterial } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import type { MonsterState, World, WorldEvent } from '../../sim/world/types.ts';
+import { fallPieces, fallWisps } from './fall-pieces.ts';
 import type { Fallen, Later } from './hit-hold.ts';
 import { createLater, rippleDelays } from './hit-hold.ts';
 import type { BurstOptions } from './particles.ts';
+import type { Scatter } from './spark-spray.ts';
 
 export const FALL = {
   bigFrom: 1.5,
   bigFull: 4,
-  bigSparks: 34,
   bigLight: 26,
   bigHeight: 1.5,
   bigRing: 1.2,
   ringRadius: 2.2,
   ringTime: 0.3,
   playerShake: 0.6,
+  heroMaterial: 'flesh',
   burnEmbers: 22,
   burnFlames: 14,
   burnLight: 22,
@@ -32,9 +34,6 @@ export const FALL = {
   shadowRingTime: 0.42,
   eliteSparks: 16,
   eliteRingBoost: 0.35,
-  chitinTint: 0x6b563e,
-  armourTint: 0xffd28a,
-  fleshTint: 0x8a2822,
   emberTint: 0xff7a1a,
   flameTint: 0xffd27a,
   lightningTint: 0x9be1ff,
@@ -44,9 +43,6 @@ export const FALL = {
 
 export type DeathElement = 'none' | 'burn' | 'lightning' | 'water' | 'shadow';
 
-const CHITIN: Color = new Color(FALL.chitinTint);
-const ARMOUR: Color = new Color(FALL.armourTint);
-const FLESH: Color = new Color(FALL.fleshTint);
 const EMBER: Color = new Color(FALL.emberTint);
 const FLAME: Color = new Color(FALL.flameTint);
 const LIGHTNING: Color = new Color(FALL.lightningTint);
@@ -61,30 +57,15 @@ export function deathElementOf(event: Extract<WorldEvent, { type: 'damage' }>): 
   return 'none';
 }
 
-export function debrisColor(material: BodyMaterial | null, bone: Color): Color {
-  if (material === null) return bone;
-  switch (material) {
-    case 'bone':
-      return bone;
-    case 'chitin':
-      return CHITIN;
-    case 'armour':
-      return ARMOUR;
-    case 'hide':
-    case 'flesh':
-      return FLESH;
-  }
-  return bone;
-}
-
 export interface DeathBurstDeps {
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
   readonly colorOf: (hex: string) => Color;
   readonly trauma: (amount: number) => void;
+  readonly scatter: Scatter;
+  readonly density: () => number;
   readonly bone: Color;
-  readonly blood: Color;
 }
 
 export interface DeathBursts {
@@ -96,7 +77,7 @@ export interface DeathBursts {
 interface Fall {
   readonly pos: Vec2;
   readonly direction: Vec2;
-  readonly debris: Color;
+  readonly material: BodyMaterial;
   readonly tint: Color;
   readonly big: number;
   readonly element: DeathElement;
@@ -121,7 +102,7 @@ export function bigBurst(share: number): number {
 
 export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
   const falls: Later<Fall> = createLater<Fall>();
-  const { spray, ring, flashLight, bone } = deps;
+  const { spray, ring, flashLight, scatter, density, bone } = deps;
 
   const drawElement = (pos: Vec2, element: DeathElement): void => {
     switch (element) {
@@ -148,9 +129,8 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
   };
 
   const draw = (fall: Fall): void => {
-    const { pos, direction, debris, tint, big, element, elite } = fall;
-    spray(pos.x, 1.1, pos.z, debris, 26, { dirX: direction.x, dirZ: direction.z, spread: 2.4, speed: { min: 3, max: 12 }, lift: { min: 2, max: 9 }, life: { min: 0.4, max: 0.95 }, size: { min: 0.3, max: 0.7 } });
-    spray(pos.x, 1.4, pos.z, tint, 18, { speed: { min: 0.5, max: 3 }, lift: { min: 2, max: 7 }, life: { min: 0.5, max: 1.1 }, gravity: -2, size: { min: 0.35, max: 0.9 } });
+    const { pos, direction, material, tint, big, element, elite } = fall;
+    scatter(pos.x, pos.z, [...fallPieces({ x: pos.x, z: pos.z, dirX: direction.x, dirZ: direction.z, material, big }, density(), Math.random), ...fallWisps(pos.x, pos.z, tint.getHex(), density(), Math.random)]);
     const ringScale: number = 1 + FALL.bigRing * big + (elite ? FALL.eliteRingBoost : 0);
     const wave = ringLook(element, tint);
     ring(pos.x, pos.z, FALL.ringRadius * ringScale, wave.color, wave.duration);
@@ -158,9 +138,7 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
     if (elite) {
       spray(pos.x, 1.3, pos.z, tint, FALL.eliteSparks, { speed: { min: 1.5, max: 5.5 }, lift: { min: 3, max: 8.5 }, life: { min: 0.45, max: 0.95 }, size: { min: 0.25, max: 0.55 }, gravity: -0.8, drag: 1.2, jitter: 0.5 });
     }
-    if (big <= 0) return;
-    spray(pos.x, FALL.bigHeight, pos.z, debris, Math.round(FALL.bigSparks * big), { dirX: direction.x, dirZ: direction.z, spread: 1.2, speed: { min: 6, max: 18 }, lift: { min: 1, max: 7 }, life: { min: 0.3, max: 0.8 }, size: { min: 0.25, max: 0.6 } });
-    flashLight(pos.x, FALL.bigHeight, pos.z, tint, FALL.bigLight * big);
+    if (big > 0) flashLight(pos.x, FALL.bigHeight, pos.z, tint, FALL.bigLight * big);
   };
 
   return {
@@ -178,7 +156,7 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
         if (event.type !== 'death') continue;
         if (event.team === 'player') {
           if (event.actorId === world.player.id) deps.trauma(FALL.playerShake);
-          spray(event.pos.x, 1.2, event.pos.z, deps.blood, 50, { speed: { min: 2, max: 9 }, lift: { min: 2, max: 9 }, life: { min: 0.4, max: 1 } });
+          scatter(event.pos.x, event.pos.z, fallPieces({ x: event.pos.x, z: event.pos.z, dirX: event.direction.x, dirZ: event.direction.z, material: FALL.heroMaterial, big: 1 }, density(), Math.random));
           continue;
         }
         fallen.push({ id: event.actorId, pos: event.pos });
@@ -188,11 +166,11 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
         if (event.type !== 'death' || event.team === 'player') continue;
         const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.actorId);
         const tint: Color = monster === undefined ? bone : deps.colorOf(monster.def.color);
-        const debris: Color = debrisColor(monster?.def.bodyMaterial ?? null, bone);
+        const material: BodyMaterial = monster?.def.bodyMaterial ?? 'bone';
         const killedBy: DeathElement = elements.get(event.actorId) ?? 'none';
         const element: DeathElement = killedBy !== 'none' ? killedBy : monster !== undefined && monster.burn !== null ? 'burn' : 'none';
         const elite: boolean = monster !== undefined && (monster.def.mods.length > 0 || monster.def.boss !== null);
-        falls.add(delays.get(event.actorId) ?? 0, { pos: event.pos, direction: event.direction, debris, tint, big: bigBurst(shares.get(event.actorId) ?? 0), element, elite });
+        falls.add(delays.get(event.actorId) ?? 0, { pos: event.pos, direction: event.direction, material, tint, big: bigBurst(shares.get(event.actorId) ?? 0), element, elite });
       }
       for (const fall of falls.take(0)) draw(fall);
     },

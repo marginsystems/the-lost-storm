@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Object3D } from 'three';
 import { Color, Mesh, Scene, ShaderMaterial } from 'three';
+import type { Mote } from './hit-matter.ts';
 import type { BurstOptions, ParticleSystem } from './particles.ts';
-import { createDashTrails, DASH_TRAIL, dashTrailKeeper } from './dash-trail.ts';
+import { createDashTrails, DASH_DUST, DASH_TRAIL, dashTrailKeeper } from './dash-trail.ts';
 import type { DashTrails } from './dash-trail.ts';
 
 function quietParticles(bursts: BurstOptions[]): ParticleSystem {
@@ -35,8 +36,8 @@ function programOf(material: ShaderMaterial): string {
 
 void test('the dash trail keeper is built like a live trail, so it holds the trail shader that every dash draws with', (): void => {
   const scene: Scene = new Scene();
-  const trails = createDashTrails(scene, quietParticles([]));
-  trails.start(1, { x: 2, z: 3 }, { x: 0, z: 1 }, new Color(0xff0000), null);
+  const trails = createDashTrails(scene, quietParticles([]), (): void => {});
+  trails.start(1, { x: 2, z: 3 }, { x: 0, z: 1 }, new Color(0xff0000), new Color(0x8a7a62), null);
   const live: ShaderMaterial = trailMaterial(scene.children[0]);
   const keeper = dashTrailKeeper(new Color(0xffffff));
   assert.equal(programOf(keeper.material), programOf(live));
@@ -50,11 +51,13 @@ void test('the dash trail keeper is built like a live trail, so it holds the tra
 
 interface Recorded {
   readonly bursts: BurstOptions[];
+  readonly puffs: Mote[];
   readonly trails: DashTrails;
 }
 
 function recorder(): Recorded {
   const bursts: BurstOptions[] = [];
+  const puffs: Mote[] = [];
   const particles: ParticleSystem = {
     burst(options: BurstOptions): void {
       bursts.push(options);
@@ -63,15 +66,17 @@ function recorder(): Recorded {
     update(): void {},
     clear(): void {},
   };
-  return { bursts, trails: createDashTrails(new Scene(), particles) };
+  const scatter = (_x: number, _z: number, motes: readonly Mote[]): void => void puffs.push(...motes);
+  return { bursts, puffs, trails: createDashTrails(new Scene(), particles, scatter, (): number => 0.5) };
 }
 
 void test('a roll on water throws foam that falls back where a plain roll kicks up dust', (): void => {
   const foam: Color = new Color(0.8, 0.9, 1);
   const wet: Recorded = recorder();
-  wet.trails.start(1, { x: 0, z: 0 }, { x: 1, z: 0 }, new Color(0.2, 0.5, 0.8), foam);
+  wet.trails.start(1, { x: 0, z: 0 }, { x: 1, z: 0 }, new Color(0.2, 0.5, 0.8), new Color(0.5, 0.4, 0.3), foam);
   wet.trails.land({ x: 5, z: 0 }, { x: 1, z: 0 }, new Color(0.2, 0.5, 0.8), foam);
   assert.equal(wet.bursts.length, 2);
+  assert.equal(wet.puffs.length, 0);
   for (const burst of wet.bursts) {
     assert.ok(burst.color.equals(foam));
     assert.equal(burst.gravity, DASH_TRAIL.splash.gravity);
@@ -79,11 +84,15 @@ void test('a roll on water throws foam that falls back where a plain roll kicks 
   }
   const dry: Recorded = recorder();
   const dust: Color = new Color(0.5, 0.4, 0.3);
-  dry.trails.start(1, { x: 0, z: 0 }, { x: 1, z: 0 }, dust, null);
-  const puff: BurstOptions | undefined = dry.bursts[0];
-  assert.ok(puff !== undefined);
-  assert.ok(puff.color.equals(dust.clone().multiplyScalar(DASH_TRAIL.dustShade)));
-  assert.equal(puff.gravity, DASH_TRAIL.dust.gravity);
+  dry.trails.start(1, { x: 0, z: 0 }, { x: 1, z: 0 }, new Color(0x5a2fc0), dust, null);
+  assert.equal(dry.bursts.length, 0);
+  assert.equal(dry.puffs.length, DASH_TRAIL.puffCount);
+  for (const puff of dry.puffs) {
+    assert.equal(puff.kind, 'puff');
+    assert.equal(puff.color, dust.clone().multiplyScalar(DASH_TRAIL.dustShade).getHex());
+    assert.equal(puff.gravity, DASH_DUST.gravity);
+    assert.ok(puff.vx < 0, 'the dust is thrown back from where the roll leaves');
+  }
   dry.trails.clear();
   wet.trails.clear();
 });

@@ -35,7 +35,8 @@ import type { PeekedCharacter } from './character-peek.ts';
 import { litCards } from './character-strip-model.ts';
 import type { CardView } from './character-strip-model.ts';
 import { enterThroughGate } from './gate-entry.ts';
-import { misted, veiled } from './passage-cover.ts';
+import { misted, startCrossing, veiled } from './passage-cover.ts';
+import type { Crossing } from './passage-cover.ts';
 import type { PassageCover } from './passage-cover.ts';
 import type { GatePass } from '../title-gate.ts';
 import { HOST } from '../host.ts';
@@ -76,6 +77,7 @@ export interface LobbyFlowParts {
   readonly ready: () => Promise<void>;
   readonly rehearse: () => Promise<void>;
   readonly load: LoadProgress<ArrivalPart>;
+  readonly carried: () => readonly ArrivalPart[];
   readonly enterColour: () => string | null;
   readonly startOver: () => void;
   readonly chooseHero: (id: string) => void;
@@ -200,7 +202,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
       screen.hide(fromLobby);
       if (fromLobby) stage.arrival.carry();
     }
-    parts.load.begin(['world']);
+    parts.load.begin(parts.carried());
     await cover.close();
     await cover.during(
       within(hold(), createBrowserTimers(), WARM_UP.compileWaitMs)
@@ -481,8 +483,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
         return;
       }
       wentStraight = true;
-      await pass?.opened;
-      await pass?.cross((): void => undefined);
+      const { passed }: Crossing = await startCrossing(pass);
       const colour: string | null = parts.enterColour();
       await swap(
         false,
@@ -490,7 +491,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
           leaveTitle();
           parts.begin();
         },
-        pass?.drawn === true ? misted({ pass, veil, colour, share: (): number => parts.load.share, timers: createBrowserTimers() }) : veiled(veil, colour),
+        pass?.drawn === true ? misted({ pass, passed, veil, colour, share: (): number => parts.load.share, timers: createBrowserTimers() }) : veiled(veil, colour),
         parts.ready,
         parts.rehearse,
       );

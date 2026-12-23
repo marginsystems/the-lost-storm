@@ -25,7 +25,7 @@ interface Span {
   readonly to: number;
 }
 
-interface Shed {
+export interface Shed {
   readonly kind: 'streak' | 'puff';
   readonly count: number;
   readonly colors: readonly number[];
@@ -86,6 +86,16 @@ export const HIT_LOOKS: Readonly<Record<BodyMaterial, readonly Shed[]>> = {
   ],
 };
 
+export interface Source {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly dirX: number;
+  readonly dirZ: number;
+  readonly weight: number;
+  readonly crit: boolean;
+}
+
 export interface Contact {
   readonly x: number;
   readonly z: number;
@@ -105,7 +115,7 @@ function centred(random: () => number): number {
   return random() * 2 - 1;
 }
 
-function shed(look: Shed, at: Contact, density: number, random: () => number): Mote[] {
+export function shed(look: Shed, at: Source, density: number, random: () => number): Mote[] {
   const heavy: number = Math.min(1, Math.max(0, at.weight));
   const wanted: number = look.count * (1 + (HIT_MATTER.heavyCount - 1) * heavy) * (at.crit ? HIT_MATTER.critCount : 1) * density;
   const heading: number = Math.atan2(at.dirX, at.dirZ);
@@ -116,9 +126,9 @@ function shed(look: Shed, at: Contact, density: number, random: () => number): M
     const speed: number = within(look.speed, random) * fast;
     return {
       kind: look.kind,
-      x: at.x - at.dirX * HIT_MATTER.back + centred(random) * HIT_MATTER.jitter,
-      y: HIT_MATTER.height + centred(random) * HIT_MATTER.jitter * 2,
-      z: at.z - at.dirZ * HIT_MATTER.back + centred(random) * HIT_MATTER.jitter,
+      x: at.x + centred(random) * HIT_MATTER.jitter,
+      y: at.y + centred(random) * HIT_MATTER.jitter * 2,
+      z: at.z + centred(random) * HIT_MATTER.jitter,
       vx: Math.sin(angle) * speed,
       vy: within(look.lift, random) * fast,
       vz: Math.cos(angle) * speed,
@@ -141,5 +151,6 @@ export function contactFlash(at: Contact): Mote {
 }
 
 export function motesOf(at: Contact, density: number, random: () => number): Mote[] {
-  return [contactFlash(at), ...HIT_LOOKS[at.material].flatMap((look: Shed): Mote[] => shed(look, at, density, random))];
+  const from: Source = { x: at.x - at.dirX * HIT_MATTER.back, y: HIT_MATTER.height, z: at.z - at.dirZ * HIT_MATTER.back, dirX: at.dirX, dirZ: at.dirZ, weight: at.weight, crit: at.crit };
+  return [contactFlash(at), ...HIT_LOOKS[at.material].flatMap((look: Shed): Mote[] => shed(look, from, density, random))];
 }

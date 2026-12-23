@@ -4,8 +4,11 @@ import type { Scene } from 'three';
 import { Color, Group, Mesh } from 'three';
 import type { ProjectileDelivery } from '../../sim/content/types.ts';
 import type { VfxBody, VfxImpact } from '../../sim/content/vfx-types.ts';
-import { facingOf } from '../../sim/math.ts';
-import { flightSpeed } from '../../sim/world/flight.ts';
+import type { Vec2 } from '../../sim/math.ts';
+import { directionOf, facingOf } from '../../sim/math.ts';
+import { isSolid as isWall } from '../../sim/nav/grid.ts';
+import { flightSpeed, flightTravel } from '../../sim/world/flight.ts';
+import { sameFloor } from '../../sim/world/floors.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
 import type { ProjectileState, World, WorldEvent } from '../../sim/world/types.ts';
 import { disposeObject } from './effect-shapes.ts';
@@ -16,7 +19,10 @@ import type { GhostWaves } from './ghost-wave.ts';
 import type { BurstOptions } from './particles.ts';
 import { quarterHand } from './quarter-hand.ts';
 import type { ShotTail, TailTone } from './shot-bodies.ts';
-import { isSolid, shotTail, solidShot, TAIL_LOOKS } from './shot-bodies.ts';
+import { isSolid, noseOf, shotTail, solidShot, TAIL_LOOKS } from './shot-bodies.ts';
+import type { ShotLanding } from './shot-dust.ts';
+import type { Landing, SpentShots } from './spent-shots.ts';
+import { createSpentShots, landingOf, SPENT_SHOTS, staysAfter } from './spent-shots.ts';
 import { floorUp, glideFloor, liftHere } from './terrain-lift.ts';
 
 export const PROJECTILE_VIEWS = {
@@ -72,6 +78,11 @@ export type ShotEnd = Extract<WorldEvent, { type: 'projectile_end' }>;
 
 export function impactOfEnd(impact: VfxImpact, hit: boolean): VfxImpact {
   return hit ? impact : { sparks: impact.sparks * KIT.impactMiss, flash: impact.flash * KIT.impactMiss };
+}
+
+function blockedAt(world: World, at: Vec2, along: Vec2): boolean {
+  const before: Vec2 = { x: at.x - along.x * SKILLS.projectileStep, z: at.z - along.z * SKILLS.projectileStep };
+  return isWall(world.grid, at.x, at.z) || !sameFloor(world, before, at);
 }
 
 function smooth(t: number): number {
@@ -133,11 +144,13 @@ export interface ProjectileViewDeps {
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
   readonly colorOf: (hex: string) => Color;
   readonly tintOf: (projectileId: number) => ShotTint | null;
+  readonly landed: (shot: ShotLanding) => void;
+  readonly still: () => boolean;
 }
 
 export interface ProjectileViews {
   spawn(projectile: ProjectileState, world?: World): void;
-  end(event: ShotEnd): void;
+  end(event: ShotEnd, world: World): void;
   update(dt: number, world: World): void;
   clear(): void;
 }
@@ -149,10 +162,12 @@ interface ProjectileView {
   readonly body: VfxBody;
   readonly size: number;
   readonly color: Color;
+  tailLength: number;
+  left: number;
 }
 
 function bare(mesh: Mesh, body: VfxBody, color: Color): ProjectileView {
-  return { mesh, solid: null, tail: null, body, size: 1, color };
+  return { mesh, solid: null, tail: null, body, size: 1, color, tailLength: 0, left: 0 };
 }
 
 function birdOf(light: number): Mesh {
@@ -170,11 +185,12 @@ function bodied(projectile: ProjectileState, body: VfxBody, color: Color, tint: 
   root.add(tail.mesh);
   const solid: Mesh | null = isSolid(body) ? solidShot(body, color) : null;
   if (solid !== null) root.add(solid);
-  return { mesh: root, solid, tail, body, size, color };
+  return { mesh: root, solid, tail, body, size, color, tailLength: 0, left: projectile.distanceLeft };
 }
 
 export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews {
-  const { scene, kit, waves, spray, ring, flashLight, colorOf, tintOf } = deps;
+  const { scene, kit, waves, spray, ring, flashLight, colorOf, tintOf, landed, still } = deps;
+  const spent: SpentShots = createSpentShots();
   const views: Map<number, ProjectileView> = new Map<number, ProjectileView>();
   const flights: Map<number, number> = new Map<number, number>();
 
@@ -199,12 +215,37 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     const lobbed: boolean = view.body === 'stone' || view.body === 'bone';
     const pose: ShotPose = shotPose(delivery, projectile.distanceLeft, view.solid !== null, lobbed);
     tail.pose(pose.tail, pose.show, time);
+    view.tailLength = pose.tail;
+    view.left = projectile.distanceLeft;
     if (view.solid === null) return pose.drop;
     view.solid.scale.setScalar(pose.size * view.size);
     const turn: number = dt * PROJECTILE_VIEWS.tumble * (flightSpeed(delivery, projectile.distanceLeft) / Math.max(1, delivery.speed));
     if (lobbed) view.solid.rotation.x += turn;
     else view.solid.rotation.z += turn;
     return pose.drop;
+  };
+
+  const rest = (view: ProjectileView, event: ShotEnd, world: World): boolean => {
+    const { body, tail, mesh } = view;
+    if (tail === null || view.solid === null || !isSolid(body)) {
+      disposeObject(mesh);
+      return false;
+    }
+    const { x, z } = event.pos;
+    const direction: Vec2 = directionOf(mesh.rotation.y);
+    const { delivery } = event.skill;
+    const landing: Landing = landingOf({
+      hit: event.hit,
+      blocked: blockedAt(world, event.pos, direction),
+      cutShort: delivery.type === 'projectile' && view.left > flightTravel(delivery, view.left, SPENT_SHOTS.longestFrame),
+    });
+    const up: number = mesh.position.y - liftHere(x, z);
+    mesh.position.set(x, mesh.position.y, z);
+    if (landing === 'wall' || landing === 'floor') landed({ body, landing, x, up, z, direction });
+    const stays: boolean = staysAfter(body, landing);
+    if (!stays) disposeObject(view.solid);
+    spent.keep({ mesh, solid: stays ? view.solid : null, tail, tailLength: view.tailLength, size: view.size, nose: noseOf(body) * view.size, drop: up, landing });
+    return landing !== 'body';
   };
 
   return {
@@ -216,13 +257,11 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       const water = projectile.skill.vfx.water;
       waves.launch(projectile.id, projectile.ownerId, projectile.from, projectile.direction, look, colorOf(projectile.skill.vfx.color), delivery.speed, delivery.range + SKILLS.projectileOrigin, water === null ? null : { foam: colorOf(water.foam), power: projectile.skill.spent });
     },
-    end(event: ShotEnd): void {
+    end(event: ShotEnd, world: World): void {
       const view: ProjectileView | undefined = views.get(event.id);
       const color: Color = view?.color ?? colorOf(event.skill.vfx.color);
-      if (view !== undefined) {
-        disposeObject(view.mesh);
-        views.delete(event.id);
-      }
+      const spentWhole: boolean = view !== undefined && rest(view, event, world);
+      views.delete(event.id);
       flights.delete(event.id);
       kit.drop(event.id);
       if (event.skill.vfx.wave !== null) {
@@ -233,8 +272,10 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       if (impact !== null) {
         const { x, z } = event.pos;
         const { body, light } = event.skill.vfx;
-        if (isSolid(body) && event.hurt === true) kit.glow(x, z, color, impact.flash, light);
-        else kit.impact(x, z, color, impactOfEnd(impact, event.hit), light * (event.hit ? 1 : KIT.impactMiss), 0);
+        const shown: VfxImpact = impactOfEnd(impact, event.hit);
+        const lit: number = light * (event.hit ? 1 : KIT.impactMiss);
+        if (isSolid(body) && (spentWhole || event.hurt === true)) kit.glow(x, z, color, shown.flash, lit);
+        else kit.impact(x, z, color, shown, lit, 0);
         return;
       }
       spray(event.pos.x, PROJECTILE_VIEWS.height, event.pos.z, color, event.hit ? PROJECTILE_VIEWS.hitSparks : PROJECTILE_VIEWS.missSparks, END_SPRAY);
@@ -243,6 +284,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       flashLight(event.pos.x, PROJECTILE_VIEWS.hitLightHeight, event.pos.z, color, PROJECTILE_VIEWS.hitLight);
     },
     update(dt: number, world: World): void {
+      spent.update(dt, still());
       for (const projectile of world.projectiles) {
         const vfx = projectile.skill.vfx;
         if (vfx.wave !== null) {
@@ -274,6 +316,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     clear(): void {
       for (const view of views.values()) disposeObject(view.mesh);
       views.clear();
+      spent.clear();
       flights.clear();
     },
   };
