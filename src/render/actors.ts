@@ -1,3 +1,4 @@
+import { awaitedPeople } from '../../sim/world/awaited.ts';
 import { findHero } from '../../sim/world/heroes.ts';
 import { withHeroCombat, type HeroCombatView } from './hero-combat.ts';
 import { standHeight } from '../../sim/nav/climb.ts';
@@ -193,8 +194,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         npcs.prepare(npc)?.rig.root.position.set(npc.pos.x, standHeight(zone, content.props, npc.pos.x, npc.pos.z), npc.pos.z);
       }, pacer, 0, null, live);
       if (!live()) return [];
+      const awaited: readonly Object3D[] = npcs.expect(awaitedPeople(current));
       const company: readonly Object3D[] = await minionViews.prepare(current);
-      return live() ? [...company, ...(await roster.prepareEchoes(current))] : [];
+      return live() ? [...awaited, ...company, ...(await roster.prepareEchoes(current))] : [];
     },
     standIns(zone: ZoneDef): Object3D[] {
       return [...roster.standIns(zone), heroGhost.of(playerView.rig.root)];
