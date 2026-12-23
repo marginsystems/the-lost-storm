@@ -56,9 +56,7 @@ import bagFullCss from './bag-full.css?inline';
 import cellUnreadCss from './cell-unread.css?inline';
 import bagDragCss from './bag-drag.css?inline';
 import bagHoldCss from './bag-hold.css?inline';
-import stallCss from './stall-notice.css?inline';
-import saveNoticeCss from './save-notice.css?inline';
-import updateNoticeCss from './update-notice.css?inline';
+import systemNoticeCss from './system-notice.css?inline';
 import elsewhereCss from './elsewhere-card.css?inline';
 import pickerCss from './skill-picker.css?inline';
 import skillArtCss from './skill-art.css?inline';
@@ -129,9 +127,7 @@ const SHEETS: readonly string[] = [
   cellUnreadCss,
   bagDragCss,
   bagHoldCss,
-  stallCss,
-  saveNoticeCss,
-  updateNoticeCss,
+  systemNoticeCss,
   elsewhereCss,
   pickerCss,
   skillArtCss,

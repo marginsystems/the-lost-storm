@@ -1,0 +1,159 @@
+.hud > :is(.save-notice, .stall-notice, .update-notice) {
+  position: absolute;
+  left: 50%;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  max-width: min(calc(100% - 32px), 34rem);
+  min-height: 44px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 4px;
+  background: rgba(8, 11, 17, 0.72);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  font: 14px/1.3 var(--sans);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  translate: -50% -10px;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    translate var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s linear var(--spring-smooth-ms);
+}
+
+.hud > .update-notice {
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  z-index: 82;
+}
+
+.hud > .stall-notice {
+  top: calc(116px + env(safe-area-inset-top, 0px));
+}
+
+.hud > .save-notice {
+  top: calc(168px + env(safe-area-inset-top, 0px));
+  z-index: 81;
+}
+
+.hud > :is(.save-notice, .stall-notice, .update-notice).on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  translate: -50% 0;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    translate var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s;
+}
+
+.stall-text,
+.save-notice-text,
+.update-notice-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.update-notice-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.stall-resume,
+.save-notice-reload,
+.update-notice-reload,
+.update-notice-dismiss {
+  flex: none;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 2px;
+  outline: none;
+  background: rgba(232, 184, 102, 0.16);
+  color: var(--ember);
+  font: 600 13px/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    max-width var(--spring-smooth-ms) var(--spring-smooth),
+    padding var(--spring-smooth-ms) var(--spring-smooth),
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+:is(.stall-resume, .save-notice-reload, .update-notice-reload):is(:hover, :focus-visible) {
+  background: rgba(232, 184, 102, 0.26);
+}
+
+.update-notice-reload {
+  max-width: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.update-notice.live .update-notice-reload {
+  max-width: 160px;
+  padding: 0 12px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.update-notice-dismiss {
+  background: none;
+  color: var(--text-dim);
+}
+
+.update-notice-dismiss:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+
+:is(.save-notice-reload, .update-notice-reload, .update-notice-dismiss):disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+body.touch .hud > :is(.save-notice, .stall-notice, .update-notice) {
+  top: auto;
+  bottom: var(--ph-toast-bottom, 40%);
+  left: var(--ph-toast-x, 16px);
+  width: var(--ph-toast-w, 300px);
+  max-width: none;
+  min-height: 60px;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  translate: 0 10px;
+}
+
+body.touch .hud > :is(.save-notice, .stall-notice, .update-notice).on {
+  translate: 0 0;
+}
+
+body.touch :is(.stall-text, .save-notice-text, .update-notice-text) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+body.touch :is(.stall-resume, .save-notice-reload, .update-notice-reload, .update-notice-dismiss) {
+  min-height: 44px;
+}
+
+body.touch .hud:has(> .save-notice.on) > :is(.stall-notice, .update-notice),
+body.touch .hud:has(> .stall-notice.on) > .update-notice,
+body.touch .hud:is(.barking, .minimap-overlaid, .chart-open, :has(> .hud-panel.open), :has(> .atlas.open), :has(> .hud-bottom > .hud-notice.visible), :has(> .hud-bottom > .hud-xp > .progress-rise > .level-rise.in)) > :is(.save-notice, .stall-notice, .update-notice) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.touch .hud:has(> :is(.save-notice, .stall-notice, .update-notice).on) > :is(.ask-line, .keep-card, .community-nudge) {
+  opacity: 0;
+  pointer-events: none;
+}

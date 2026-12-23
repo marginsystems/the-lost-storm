@@ -645,6 +645,8 @@ body.touch .atlas-tip-state {
     flex-flow: row wrap;
     justify-content: center;
     gap: 0 14px;
+    padding: 4px 0;
+    background: linear-gradient(90deg, transparent, rgba(5, 12, 18, 0.88) 12%, rgba(5, 12, 18, 0.88) 88%, transparent);
   }
 }
 
