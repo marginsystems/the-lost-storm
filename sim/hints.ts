@@ -114,7 +114,7 @@ function triggered(trigger: HintTrigger, world: World, objective: ObjectiveTarge
       holds = player.skillPoints > 0;
       break;
     case 'skill_learned':
-      holds = player.learned.includes(trigger.skill) && (trigger.threat === null || threatened(world, trigger.threat));
+      holds = player.learned.includes(trigger.skill) && player.bar.includes(trigger.skill) && (trigger.threat === null || threatened(world, trigger.threat));
       break;
     case 'slot_filled':
       holds = (player.bar[trigger.slot] ?? null) !== null;
