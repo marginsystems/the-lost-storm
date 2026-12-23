@@ -360,7 +360,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             shots.spawn(event.projectile, world);
             break;
           case 'projectile_end':
-            shots.end(event, world);
+            shots.end(event, events);
             break;
           case 'minion_rise':
           case 'minion_fade':
