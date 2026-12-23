@@ -390,6 +390,16 @@ body .title-card .name-step button.name-step-choose.offer {
     justify-content: flex-end;
     padding: 0;
   }
+
+  .title-account {
+    --signin-line: min(333px, 100%);
+  }
+}
+
+@media (width >= 600px) and (max-height: 520px) {
+  .title-account {
+    --signin-line: min(329px, 100%);
+  }
 }
 
 @media (min-aspect-ratio: 212/100) and (width >= 600px), (min-aspect-ratio: 195/100) and (max-height: 840px) and (width >= 600px) {
