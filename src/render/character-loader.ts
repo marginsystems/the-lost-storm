@@ -97,7 +97,7 @@ export interface RigInstance {
   setFade(amount: number): void;
   setShade(color: Color, amount: number, see: boolean, wet: number): void;
   setRankRim(color: Color, amount: number): void;
-  setInnerLight(level: number): void;
+  setInnerLight(level: number, wounds?: number): void;
   dispose(): void;
 }
 
@@ -248,7 +248,7 @@ function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: numb
     const make = (light: RigGlow): MeshStandardMaterial => {
       const result: MeshStandardMaterial = flashOne(entry, look, light, wakeLamps, skinTint, accent, appearance);
       if (surface !== undefined) finishArmour(result, surface.geometry, surface.wearable);
-      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear, surface === undefined ? look.inner : undefined, light.inner);
+      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear, surface === undefined ? look.inner : undefined, light.inner, light.wounds);
       return result;
     };
     const material: MeshStandardMaterial = make(glow);
@@ -678,8 +678,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     setRankRim(color: Color, amount: number): void {
       glow.rankRim.value.copy(color).multiplyScalar(amount);
     },
-    setInnerLight(level: number): void {
-      glow.inner.value = level;
+    setInnerLight(level: number, wounds: number = 0): void {
+      [glow.inner.value, glow.wounds.value] = [level, wounds];
     },
     dispose(): void {
       removePendant();
