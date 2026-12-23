@@ -36,7 +36,7 @@ function fight(): Fight {
     content,
     studio,
     load: (): Promise<void> => Promise.resolve(),
-    frame: (): string => 'man',
+    rig: (): string => 'hero_man',
     schedule: (task: () => void): void => void waiting.push(task),
     busy: (): boolean => state.busy,
     painted: (): void => undefined,

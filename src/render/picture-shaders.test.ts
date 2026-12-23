@@ -34,7 +34,7 @@ void test('pictures are learned one per frame and never two at once', async (): 
       return Promise.resolve();
     },
   };
-  await learnPaced([picture('axe'), { key: 'helm', source: { kind: 'worn', piece: 'helm' } }], new Set(['a', 'b']), async (frame: string, learned: Picture): Promise<void> => {
+  await learnPaced([{ frame: 'a', picture: picture('axe') }, { frame: 'a', picture: picture('helm') }, { frame: 'b', picture: picture('helm') }], async (frame: string, learned: Picture): Promise<void> => {
     log.push(`start ${frame} ${learned.key}`);
     await Promise.resolve();
     log.push(`end ${learned.key}`);

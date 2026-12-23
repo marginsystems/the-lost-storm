@@ -216,7 +216,11 @@ async function start(): Promise<void> {
     },
   });
   boot.progress.report('scene', 3, 4);
-  const { pictures, wantCarried, pauseMenu, qualityTier, hud, overlays, hideout, ladder } = play;
+  const { pictures, pauseMenu, qualityTier, hud, overlays, hideout, ladder } = play;
+  const wantCarried = (): void => {
+    play.wantCarried();
+    void titleWarm.followHero().catch((error: unknown): void => warnInConsole(`Loading the chosen hero's drops failed: ${String(error)}`));
+  };
   if (watching === null && hideout?.copy.remote() !== true) services.minter?.prime();
   const input: Input = createInput(canvas, window, world, camera, hud, gameSettings, {
     ...playerHooks(hideout),
@@ -366,7 +370,8 @@ async function start(): Promise<void> {
   const arrivalLoad: ArrivalLoad = createArrivalLoad();
   const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'));
   const steered = (): boolean => pauseBackground() || session.arriving;
-  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
+  const chosenRig = (): string => heroRig(content, selection.pick.chosen);
+  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, rig: chosenRig, stage, actors, loot, pictures, hud, steered }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
   requestAnimationFrame((): void => hud.warm());
   void titleWarm.behind(bootWarm);
   wantCarried();

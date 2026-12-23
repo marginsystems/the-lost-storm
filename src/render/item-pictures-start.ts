@@ -1,21 +1,20 @@
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { Content } from '../../sim/content/types.ts';
-import { dropPictures } from '../../sim/pictures.ts';
+import type { Content, HeroDef } from '../../sim/content/types.ts';
 import type { Picture } from '../../sim/pictures.ts';
-import { frameOf, gearFrame, wearKey } from '../../sim/wear.ts';
+import { frameOf, wearKey } from '../../sim/wear.ts';
 import type { CharacterNeeds, Look } from '../../sim/wear.ts';
 import { heroRig } from '../../sim/hero.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { CharacterLibrary, Dresser, LoadedRig } from './character-loader.ts';
 import { hasWear, loadNeeds } from './character-loader.ts';
-import type { ItemPictures } from './item-pictures.ts';
-import { createItemPictures } from './item-pictures.ts';
+import type { FramedPicture, ItemPictures } from './item-pictures.ts';
+import { createItemPictures, pictureCacheKey, pictureNeeds } from './item-pictures.ts';
 import { createThumbnailStudio } from './item-thumbnails.ts';
 import type { ThumbnailStudio, Turntable } from './item-thumbnails.ts';
 import type { FramePacer } from './paced-work.ts';
 import { heldWhile } from './paced-work.ts';
-import { learnPaced } from './picture-shaders.ts';
+import { dropsToLearn, learnPaced } from './picture-shaders.ts';
 
 export const PICTURES = {
   startMs: 50,
@@ -65,12 +64,18 @@ export function startItemPictures(start: ItemPicturesStart): Pictures {
     if (rig === undefined || !hasWear(library, frameOf(content, figure.rig), figure.look.wearables, figure.look.held)) return null;
     return studio.turntable(rig, figure.look, { tint: content.player.tint, glow: content.player.color });
   };
-  const frame = (): string => gearFrame(content, heroRig(content, start.hero()));
+  const rig = (): string => heroRig(content, start.hero());
+  const learned: Set<string> = new Set<string>();
+  const learnable = ({ frame, picture }: FramedPicture): boolean => !learned.has(pictureCacheKey(frame, picture)) && [...pictureNeeds(frame, [picture]).wearables].every((key: string): boolean => library.wearables.has(key));
+  const learn = (frame: string, picture: Picture): Promise<void> => {
+    learned.add(pictureCacheKey(frame, picture));
+    return studio.learn(frame, picture);
+  };
   const items: ItemPictures = createItemPictures({
     content,
     studio,
     load: (needs: CharacterNeeds): Promise<void> => loadNeeds(start.loader, content, start.dresser, library, needs),
-    frame,
+    rig,
     schedule: (task: () => void): void => void window.setTimeout(task, PICTURES.startMs),
     busy: start.busy,
     arriving: start.arriving,
@@ -80,9 +85,8 @@ export function startItemPictures(start: ItemPicturesStart): Pictures {
   return {
     items,
     learnDrops: (pacer: FramePacer): Promise<void> => {
-      const frames: Set<string> = new Set([frame()]);
-      for (const hero of content.player.heroes) frames.add(gearFrame(content, hero.rig));
-      return learnPaced(dropPictures(content), frames, (gear: string, picture: Picture): Promise<void> => studio.learn(gear, picture), heldWhile(pacer, start.busy));
+      const rigs: readonly string[] = [rig(), ...content.player.heroes.map((hero: HeroDef): string => hero.rig)];
+      return learnPaced(dropsToLearn(content, rigs).filter(learnable), learn, heldWhile(pacer, start.busy));
     },
     primeShaders: (): void => void studio.prime(),
     turntable(figure: PortraitFigure): Promise<Turntable | null> {
