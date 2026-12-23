@@ -89,7 +89,7 @@
 .skill-picker-title {
   margin: 0 2px 6px;
   font-family: var(--serif);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   color: var(--text-dim);
 }
@@ -175,7 +175,7 @@
   position: absolute;
   right: 3px;
   bottom: 1px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-dim);
   opacity: 0;
