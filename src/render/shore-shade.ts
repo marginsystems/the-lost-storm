@@ -14,11 +14,13 @@ export const SHORE_SHADE = {
   turned: 0.002,
 } as const;
 
+export type ShadeRenderer = Pick<WebGLRenderer, 'autoClear' | 'getClearAlpha' | 'getClearColor' | 'getRenderTarget' | 'render' | 'setClearColor' | 'setRenderTarget'>;
+
 export interface ShoreShade {
   readonly uniforms: { readonly uShade: IUniform<Texture>; readonly uShadeArea: IUniform<Vector4> };
   cast(meshes: readonly InstancedMesh[]): void;
   face(facing: ReadonlyVec2): void;
-  bake(renderer: WebGLRenderer): boolean;
+  bake(renderer: ShadeRenderer): boolean;
   dispose(): void;
 }
 
@@ -89,20 +91,23 @@ export function createShoreShade(phone: boolean): ShoreShade {
       slant.value.copy(wanted);
       stale = true;
     },
-    bake(renderer: WebGLRenderer): boolean {
+    bake(renderer: ShadeRenderer): boolean {
       if (!stale || made.length === 0) return false;
-      stale = false;
       const outer: WebGLRenderTarget | null = renderer.getRenderTarget();
       const autoClear: boolean = renderer.autoClear;
       const alpha: number = renderer.getClearAlpha();
       renderer.getClearColor(cleared);
-      renderer.autoClear = true;
-      renderer.setClearColor(0x000000, 0);
-      renderer.setRenderTarget(target);
-      renderer.render(scene, camera);
-      renderer.setRenderTarget(outer);
-      renderer.setClearColor(cleared, alpha);
-      renderer.autoClear = autoClear;
+      try {
+        renderer.autoClear = true;
+        renderer.setClearColor(0x000000, 0);
+        renderer.setRenderTarget(target);
+        renderer.render(scene, camera);
+        stale = false;
+      } finally {
+        renderer.setRenderTarget(outer);
+        renderer.setClearColor(cleared, alpha);
+        renderer.autoClear = autoClear;
+      }
       return true;
     },
     dispose(): void {
