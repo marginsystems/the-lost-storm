@@ -5,11 +5,12 @@ import { dummy, offset, shapeArena } from '../../test/shape-support.ts';
 import { must } from '../../test/support.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import type { EffectBurstKit } from './effects-bursts.ts';
-import { EFFECT_BURSTS, handleEchoBurst, handleHazardBurst, handleReviveBurst } from './effects-bursts.ts';
+import { EFFECT_BURSTS, handleEchoBurst, handleHazardBurst, handleReviveBurst, handleWorldBurst } from './effects-bursts.ts';
 import type { BurstOptions } from './particles.ts';
 import type { Telegraphs } from './telegraphs.ts';
 
 interface Recorded {
+  readonly fronts: number[];
   readonly rings: { readonly radius: number; readonly duration: number }[];
   readonly sprays: number[];
   readonly bursts: number[];
@@ -19,7 +20,7 @@ interface Recorded {
 }
 
 function makeKit(): { readonly kit: EffectBurstKit; readonly recorded: Recorded } {
-  const recorded: Recorded = { rings: [], sprays: [], bursts: [], flashes: [], traumas: [], cancelled: [] };
+  const recorded: Recorded = { fronts: [], rings: [], sprays: [], bursts: [], flashes: [], traumas: [], cancelled: [] };
   const telegraphs: Telegraphs = {
     start(): void {
       return;
@@ -42,6 +43,9 @@ function makeKit(): { readonly kit: EffectBurstKit; readonly recorded: Recorded 
     active: 0,
   };
   const kit: EffectBurstKit = {
+    front(_x: number, _z: number, radius: number): void {
+      recorded.fronts.push(radius);
+    },
     ring(_x: number, _z: number, radius: number, _color: Color, duration: number): void {
       recorded.rings.push({ radius, duration });
     },
@@ -68,6 +72,20 @@ function makeKit(): { readonly kit: EffectBurstKit; readonly recorded: Recorded 
   };
   return { kit, recorded };
 }
+
+void test('a new level throws arms of light out along the floor and never a ring, and only your own level moves your camera', (): void => {
+  const world: World = shapeArena([]);
+  const { kit, recorded } = makeKit();
+  handleWorldBurst(kit, { type: 'level_up', hero: world.player.id, level: 2 }, world);
+  assert.deepEqual(recorded.rings, []);
+  assert.deepEqual(recorded.fronts, [EFFECT_BURSTS.levelReach]);
+  assert.deepEqual(recorded.flashes, [EFFECT_BURSTS.levelLight]);
+  assert.deepEqual(recorded.traumas, [EFFECT_BURSTS.levelShake]);
+  const friend = { ...world.player, id: world.player.id + 100 };
+  handleWorldBurst(kit, { type: 'level_up', hero: friend.id, level: 2 }, { ...world, heroes: [world.player, friend] });
+  assert.equal(recorded.fronts.length, 2);
+  assert.equal(recorded.traumas.length, 1);
+});
 
 void test('handleEchoBurst draws an after-image ring, sparks, and light flash for replayed blows', (): void => {
   const world: World = shapeArena([]);

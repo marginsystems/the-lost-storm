@@ -9,8 +9,10 @@ import type { BurstOptions } from './particles.ts';
 import type { Telegraphs } from './telegraphs.ts';
 
 export const EFFECT_BURSTS = {
-  levelRing: 6.4,
-  levelRingTime: 0.95,
+  levelReach: 4.4,
+  levelLight: 14,
+  levelLightHeight: 2.4,
+  levelShake: 0.12,
   levelMotes: 54,
   levelDust: 26,
   waveTime: 0.42,
@@ -81,6 +83,7 @@ const ARMED_SPRAY: Partial<BurstOptions> = { speed: { min: 0.8, max: 4.2 }, lift
 const FLASK_BURST = { height: 0.5, count: 22, ring: 1.6, ringTime: 0.5 } as const;
 
 export interface EffectBurstKit {
+  readonly front: (x: number, z: number, radius: number, color: Color) => void;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
   readonly burst: (x: number, z: number, radius: number, skill: SkillDef) => void;
@@ -173,7 +176,9 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
     case 'level_up': {
       const hero: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
       if (hero !== undefined) {
-        kit.ring(hero.pos.x, hero.pos.z, EFFECT_BURSTS.levelRing, LEVEL_WAVE, EFFECT_BURSTS.levelRingTime);
+        kit.front(hero.pos.x, hero.pos.z, EFFECT_BURSTS.levelReach, LEVEL_WAVE);
+        kit.flashLight(hero.pos.x, EFFECT_BURSTS.levelLightHeight, hero.pos.z, LEVEL_WAVE, EFFECT_BURSTS.levelLight);
+        if (hero.id === world.player.id) kit.trauma(EFFECT_BURSTS.levelShake);
         kit.spray(hero.pos.x, 0.12, hero.pos.z, LEVEL_DUST, EFFECT_BURSTS.levelDust, LEVEL_BLAST);
         kit.spray(hero.pos.x, 0.3, hero.pos.z, GOLD, EFFECT_BURSTS.levelMotes, LEVEL_MOTES);
       }

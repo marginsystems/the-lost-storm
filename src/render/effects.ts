@@ -178,7 +178,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const sparkle: Spray = sprayInto(sparking(particles, hitBurst.scatter, (): number => sparkScale() * detail()));
 
   const strokes: Strokes = createStrokes(add);
-  const { slash, rake, ring, mark } = strokes;
+  const { slash, front, rake, ring, mark } = strokes;
   const surf = (x: number, z: number, radius: number, foam: Color, water: Color, duration: number): void => surfWave(add, x, z, radius, foam, water, duration);
 
   const cues: AbilityCues = createAbilityCues({ add, spray, flashLight, gather: riseLight, ring });
@@ -197,6 +197,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const burst: NovaBurst = createNovaBurst({ spray, surf, ring, ringTime: EFFECTS.ringTime, cues, mends, shockwave, colorOf });
 
   const burstKit: EffectBurstKit = {
+    front,
     ring,
     spray: sparkle,
     burst,

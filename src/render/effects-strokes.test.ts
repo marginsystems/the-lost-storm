@@ -4,6 +4,7 @@ import { must } from '../../test/support.ts';
 import { Color, Mesh } from 'three';
 import type { Group } from 'three';
 import type { AddTransient } from './effects-transients.ts';
+import { AURA_FRONT } from './aura-front.ts';
 import { createStrokes, ringLook, ringWidth, STROKES } from './effects-strokes.ts';
 
 interface Added {
@@ -47,6 +48,16 @@ void test('a small ring is a soft burst of light with a ragged edge, and only a 
   assert.ok(wide.fill < 0.1);
   assert.equal(wide.width, ringWidth(STROKES.waveRadius * 2));
   for (let radius: number = 1; radius < STROKES.waveRadius; radius += 0.5) assert.ok(ringLook(radius).band <= ringLook(radius + 0.5).band, String(radius));
+});
+
+void test('a front spreads out from where it was asked for, in parts that all end together', (): void => {
+  const { added, add } = recorder();
+  createStrokes(add).front(3, 4, 4.4, new Color(0xffbd54));
+  assert.ok(added.length > 1);
+  for (const { object, duration, owner, tick } of added) {
+    assert.deepEqual([duration, owner, object.position.x, object.position.z], [AURA_FRONT.time, null, 3, 4]);
+    for (const t of [0, 0.5, 1]) tick(t);
+  }
 });
 
 void test('a rake cuts three claw marks side by side, each reaching further than the last', (): void => {
