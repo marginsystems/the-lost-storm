@@ -11,6 +11,7 @@ import type { GroundStains, StainLook } from './ground-stains.ts';
 import { CHAR, CRACKS, createGroundStains, FALLEN_POOL, GROUND_STAINS, stainOf } from './ground-stains.ts';
 import { landingTreads, takeTreads, type Tread, treadMotes, wetFloor } from './heavy-tread.ts';
 import type { HitBurst } from './hit-burst.ts';
+import { shakeMotes, takeShakes } from './notice-shake.ts';
 import type { RootHolds } from './root-hold.ts';
 import { createRootHolds } from './root-hold.ts';
 import type { ShotLanding } from './shot-dust.ts';
@@ -126,6 +127,7 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
     },
     update(dt: number, world: World): void {
       for (const foot of takeTreads()) tread(foot, world);
+      for (const beat of takeShakes()) burst.scatter(beat.monster.pos.x, beat.monster.pos.z, shakeMotes(beat, matterOf(world, beat.monster.id, 'flesh'), wetFloor(world), density(), Math.random));
       burst.update(dt);
       stains.update(dt);
       holds.update(dt, world);

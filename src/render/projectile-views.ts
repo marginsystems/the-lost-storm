@@ -21,6 +21,7 @@ import { quarterHand } from './quarter-hand.ts';
 import type { ShotTail, TailTone } from './shot-bodies.ts';
 import { isSolid, noseOf, shotTail, solidShot, TAIL_LOOKS } from './shot-bodies.ts';
 import type { ShotLanding } from './shot-dust.ts';
+import { followSceneLight } from './solid-light.ts';
 import type { Landing, SpentShots } from './spent-shots.ts';
 import { createSpentShots, landingOf, SPENT_SHOTS, staysAfter } from './spent-shots.ts';
 import { floorUp, glideFloor, liftHere } from './terrain-lift.ts';
@@ -197,6 +198,7 @@ function bodied(projectile: ProjectileState, body: VfxBody, color: Color, tint: 
 export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews {
   const { scene, kit, waves, spray, ring, flashLight, colorOf, tintOf, landed, still } = deps;
   const spent: SpentShots = createSpentShots();
+  const lightShots: () => void = followSceneLight(scene);
   const torn: TornStones = createTornStones({ scene, height: PROJECTILE_VIEWS.height, sizeOf, colorOf, landed, still });
   const views: Map<number, ProjectileView> = new Map<number, ProjectileView>();
   const flights: Map<number, number> = new Map<number, number>();
@@ -291,6 +293,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       flashLight(event.pos.x, PROJECTILE_VIEWS.hitLightHeight, event.pos.z, color, PROJECTILE_VIEWS.hitLight);
     },
     update(dt: number, world: World): void {
+      lightShots();
       spent.update(dt, still());
       torn.update(dt, world);
       for (const projectile of world.projectiles) {
