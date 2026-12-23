@@ -51,8 +51,9 @@ void test('a wide window lays the cards around the eye without touching, and a p
   }
 });
 
-void test('the choice covers the spare rows of a tall header and never reaches above the first', (): void => {
+void test('on a phone the choice covers the spare rows of a tall header, and a ring of cards stays around the eye', (): void => {
   assert.deepEqual(beginningArea({ left: 0, top: 101, width: 390, height: 743 }, 43), { left: 0, top: 43, width: 390, height: 801 });
   assert.deepEqual(beginningArea({ left: 44, top: 72, width: 756, height: 318 }, 43), { left: 44, top: 43, width: 756, height: 347 });
-  assert.deepEqual(beginningArea({ left: 0, top: 39, width: 1720, height: 961 }, 41), { left: 0, top: 39, width: 1720, height: 961 });
+  assert.deepEqual(beginningArea({ left: 0, top: 39, width: 700, height: 600 }, 41), { left: 0, top: 39, width: 700, height: 600 });
+  assert.deepEqual(beginningArea({ left: 0, top: 72, width: 1000, height: 660 }, 41), { left: 0, top: 72, width: 1000, height: 660 });
 });

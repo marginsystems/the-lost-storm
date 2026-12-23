@@ -62,14 +62,15 @@ export interface BeginningArea {
   readonly height: number;
 }
 
-export function beginningArea(chart: BeginningArea, firstRow: number): BeginningArea {
-  const top: number = Math.min(chart.top, firstRow);
-  return { left: chart.left, top, width: chart.width, height: chart.top + chart.height - top };
-}
-
 export function beginningLayout(width: number, height: number): BeginningLayout {
   if (width >= TREE_BEGINNING.ringWidth && height >= TREE_BEGINNING.ringHeight) return 'ring';
   return height < TREE_BEGINNING.rowHeight ? 'row' : 'column';
+}
+
+export function beginningArea(chart: BeginningArea, firstRow: number): BeginningArea {
+  if (beginningLayout(chart.width, chart.height) === 'ring') return chart;
+  const top: number = Math.min(chart.top, firstRow);
+  return { left: chart.left, top, width: chart.width, height: chart.top + chart.height - top };
 }
 
 export function beginningSpot(index: number, count: number, width: number, height: number): BeginningSpot {
@@ -184,7 +185,7 @@ export function createTreeBeginning(host: BeginningHost, content: Content, choos
       const chart: BeginningArea = { left: viewport.offsetLeft, top: viewport.offsetTop, width: viewport.offsetWidth, height: viewport.offsetHeight };
       const area: BeginningArea = beginningArea(chart, firstRow.offsetTop + firstRow.offsetHeight + TREE_BEGINNING.rowGap);
       const { width, height } = area;
-      element.dataset['layout'] = beginningLayout(width, height);
+      element.dataset['layout'] = beginningLayout(chart.width, chart.height);
       element.style.left = `${area.left}px`;
       element.style.top = `${area.top}px`;
       element.style.width = `${width}px`;
