@@ -10,6 +10,7 @@ from mathutils import Vector
 
 import environment_kit
 from environment_kit import Kit, export
+from quartz import quartz_cluster
 
 environment_kit.PALETTE["patch"] = ((0.34, 0.33, 0.31), 0.0, 0.9, False)
 environment_kit.PALETTE["bone"] = ((0.72, 0.68, 0.58), 0.0, 0.9, False)
@@ -312,6 +313,7 @@ MODELS: dict[str, Callable[[Kit], None]] = {
     "stalagmite_cluster_a": stalagmite_cluster_a,
     "stalagmite_cluster_b": stalagmite_cluster_b,
     "mine_support": mine_support,
+    "mineral_pink": quartz_cluster,
 }
 
 

@@ -1020,12 +1020,11 @@ node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/cav
 node tools/compress-models.ts public/models/cave/chain_gibbet.glb public/models/cave/debris_pile.glb
 ```
 
-The pink cave mineral goes from 896 to 798 triangles. The skull and crossbones goes from 1,664 to 1,296 triangles. Together they use 2,094 triangles, down from 2,560. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
+The skull and crossbones goes from 1,664 to 1,296 triangles. Start with the compressed GLB from commit `9b7435d`, apply the listed pass once, then recompress.
 
 ```bash
-node tools/simplify-models.ts 0.78 0.014 --allow-seam-collapse public/models/cave/mineral_pink.glb
 node tools/simplify-models.ts 0.78 0.006 --allow-seam-collapse public/models/cave/skull_crossbones.glb
-node tools/compress-models.ts public/models/cave/mineral_pink.glb public/models/cave/skull_crossbones.glb
+node tools/compress-models.ts public/models/cave/skull_crossbones.glb
 ```
 
 The two loose rock chunks and scree shards use an additional simplification pass on their initially compressed versions from commit `7fd29ef`. Apply the pass once and recompress the three outputs.
@@ -1122,7 +1121,6 @@ Poly Pizza (https://poly.pizza) lists each model below with the licence CC0 1.0 
 | `public/models/cave/spire_grey.glb` | "Rock" (https://poly.pizza/m/4MUaQTcDdc) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/crystal_purple.glb` | "Crystal" (https://poly.pizza/m/nBlnK8G6xw) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/crystal_cluster.glb` | "Big Crystal" (https://poly.pizza/m/pf5lzmgr2J) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
-| `public/models/cave/mineral_pink.glb` | "Mineral" (https://poly.pizza/m/STixpWYaTd) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/bone_a.glb` | "Bone" (https://poly.pizza/m/uMs0lDp1u3) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/bone_b.glb` | "Bone" (https://poly.pizza/m/2jLwMoAb2y) | Kay Lousberg | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/giant_ribs.glb` | "Large Bone" (https://poly.pizza/m/A67un3x9nV) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
@@ -1172,6 +1170,7 @@ The two shared puddle meshes also dress ash and pebble beds. The game uses singl
 
 | File | What it is | Source | Licence |
 |---|---|---|---|
+| `public/models/cave/mineral_pink.glb` | Cluster of six-sided quartz shafts growing from a broken rock foot | Built by `blender/build_cave_dressing.py` from `blender/quartz.py` | MIT |
 | `public/models/cave/puddle_a.glb` | Thin irregular patch, two lobes | Built by `blender/build_cave_dressing.py` | MIT |
 | `public/models/cave/puddle_b.glb` | Wide thin irregular patch, three lobes | Built by `blender/build_cave_dressing.py` | MIT |
 | `public/models/cave/puddle_c.glb` | Small thin patch | Built by `blender/build_cave_dressing.py` | MIT |

@@ -16,7 +16,6 @@ public/models/cave/shards_grey.glb  <-  https://poly.pizza/m/JmFMh7ztL9  ("Rock"
 public/models/cave/spire_grey.glb  <-  https://poly.pizza/m/4MUaQTcDdc  ("Rock")
 public/models/cave/crystal_purple.glb  <-  https://poly.pizza/m/nBlnK8G6xw  ("Crystal")
 public/models/cave/crystal_cluster.glb  <-  https://poly.pizza/m/pf5lzmgr2J  ("Big Crystal")
-public/models/cave/mineral_pink.glb  <-  https://poly.pizza/m/STixpWYaTd  ("Mineral")
 public/models/cave/bone_a.glb  <-  https://poly.pizza/m/uMs0lDp1u3  ("Bone")
 public/models/cave/giant_ribs.glb  <-  https://poly.pizza/m/A67un3x9nV  ("Large Bone")
 public/models/cave/skull_b.glb  <-  https://poly.pizza/m/YgmRBtFlcF  ("Skull")
