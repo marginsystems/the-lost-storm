@@ -7,12 +7,21 @@ export const COINS = {
   spread: 0.4,
   heart: 0.13,
   stacked: 0.3,
+  firstRing: 0.4,
+  ringLeast: 0.75,
+  ringSpread: 0.4,
+  flatRest: 0.5,
+  stackRest: 1.5,
+  stackStep: 0.55,
+  flatLean: 0.18,
+  leanLeast: 0.4,
   flight: 0.36,
   flightSpread: 0.16,
   delay: 0.09,
   height: 1.5,
   heightSpread: 1.1,
   spins: 2.5,
+  spinSpread: 2,
   bounceTime: 0.19,
   bounceHeight: 0.24,
   hopTime: 0.12,
@@ -22,6 +31,7 @@ export const COINS = {
   wobbleRate: 34,
   wobbleFade: 6.5,
   rest: 1.6,
+  settle: 0.3,
 } as const;
 
 export interface CoinSlot {
@@ -65,18 +75,18 @@ export function coinSlots(seed: number, count: number): readonly CoinSlot[] {
   const upper: number = Math.floor(count * COINS.stacked);
   return Array.from({ length: count }, (_: unknown, index: number): CoinSlot => {
     const above: boolean = index >= count - upper;
-    const along: number = above ? roll() * COINS.heart : Math.sqrt((index + 0.4) / Math.max(1, count - upper)) * COINS.spread * (0.75 + roll() * 0.4);
+    const along: number = above ? roll() * COINS.heart : Math.sqrt((index + COINS.firstRing) / Math.max(1, count - upper)) * COINS.spread * (COINS.ringLeast + roll() * COINS.ringSpread);
     const angle: number = first + index * GOLDEN_TURN;
     return {
       x: Math.cos(angle) * along,
-      y: COINS.thickness * (above ? 1.5 + (index - (count - upper)) * 0.55 : 0.5),
+      y: COINS.thickness * (above ? COINS.stackRest + (index - (count - upper)) * COINS.stackStep : COINS.flatRest),
       z: Math.sin(angle) * along,
       way: roll() * FULL_TURN,
-      lean: (above ? 1 : 0.18) * COINS.lean * (0.4 + roll()),
+      lean: (above ? 1 : COINS.flatLean) * COINS.lean * (COINS.leanLeast + roll()),
       delay: roll() * COINS.delay,
       flight: COINS.flight + roll() * COINS.flightSpread,
       height: COINS.height + roll() * COINS.heightSpread,
-      spins: Math.round(COINS.spins + roll() * 2),
+      spins: Math.round(COINS.spins + roll() * COINS.spinSpread),
     };
   });
 }
@@ -95,7 +105,7 @@ export function coinPose(age: number, slot: CoinSlot): CoinPose {
   const down: number = since - slot.flight;
   const hop: number = down - COINS.bounceTime;
   const height: number = hop < 0 ? arch(down / COINS.bounceTime, COINS.bounceHeight) : hop < COINS.hopTime ? arch(hop / COINS.hopTime, COINS.hopHeight) : 0;
-  const left: number = Math.min(1, Math.max(0, (COINS.rest - age) / 0.3));
+  const left: number = Math.min(1, Math.max(0, (COINS.rest - age) / COINS.settle));
   return { share: 1, height, turn: slot.lean + COINS.wobble * Math.exp(-COINS.wobbleFade * down) * Math.sin(COINS.wobbleRate * down) * left };
 }
 

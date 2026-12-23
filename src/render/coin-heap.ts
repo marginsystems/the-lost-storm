@@ -77,7 +77,7 @@ const SHINE: string = `
   vec3 coinWay = inverseTransformDirection( reflect( - coinEye, normal ), viewMatrix );
   float coinSky = smoothstep( -0.15, 0.95, coinWay.y );
   float coinKey = pow( max( 0.0, dot( coinWay, normalize( vec3( ${glsl(COIN_LOOK.key.x)}, ${glsl(COIN_LOOK.key.y)}, ${glsl(COIN_LOOK.key.z)} ) ) ) ), ${glsl(COIN_LOOK.keyTight)} );
-  float coinEdge = pow( 1.0 - max( 0.0, dot( coinEye, normal ) ), 3.0 );
+  float coinEdge = pow( max( 0.0, 1.0 - max( 0.0, dot( coinEye, normal ) ) ), 3.0 );
   totalEmissiveRadiance += uCoinShine * diffuseColor.rgb * ( coinSky * coinSky * ${glsl(COIN_LOOK.skyGain)} + coinKey * ${glsl(COIN_LOOK.keyGain)} + coinEdge * ${glsl(COIN_LOOK.edgeGain)} );
 `;
 
