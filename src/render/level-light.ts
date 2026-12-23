@@ -92,7 +92,7 @@ void main() {
   float ray = smoothstep( 0.52, 0.92, fine ) * ( 0.35 + body );
   float ragged = ( body - 0.5 ) * 0.34;
   float under = 1.0 - smoothstep( uHead - 0.22, uHead + 0.02, vHigh + ragged * uHead );
-  float over = smoothstep( uTail - 0.24, uTail + 0.1, vHigh + ragged ) * step( 0.0001, 1.0 - uTail ) + ( 1.0 - step( 0.0001, uTail ) );
+  float over = mix( 1.0, smoothstep( uTail - 0.24, uTail + 0.1, vHigh + ragged ), smoothstep( 0.0, 0.06, uTail ) );
   float thin = pow( 1.0 - vHigh, 1.25 );
   float edge = pow( smoothstep( 0.1, 1.0, vFacing ), 1.7 );
   float foot = smoothstep( 0.0, 0.2, vHigh + ragged * 0.42 );
@@ -103,6 +103,7 @@ void main() {
 `;
 
 export interface LevelLight {
+  readonly keeper: Mesh;
   rise(hero: number): void;
   update(dt: number, world: World): void;
   clear(): void;
@@ -136,6 +137,7 @@ export function createLevelLight(parent: Object3D): LevelLight {
     mesh.visible = false;
   };
   return {
+    keeper: new Mesh(mesh.geometry, material),
     clear,
     rise(hero: number): void {
       rising = hero;
