@@ -15,6 +15,8 @@ export function propLight(value: unknown, where: string): PropLight | null {
   switch (form) {
     case 'flame':
       return { form, color, intensity, distance, height, decay, reach: numeric(source, 'reach', where), lift: nonNegative(source, 'lift', where) };
+    case 'beam':
+      return { form, color, intensity, distance, height, decay, radius: positive(source, 'radius', where) };
     case 'glow':
       break;
   }

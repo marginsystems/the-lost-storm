@@ -21,6 +21,7 @@ import { claimFade, createFadeSet, fadeGeometry, fadeTargets, resetFade, setFade
 import type { Material, Object3D, PointLight, Scene, WebGLRenderer } from 'three';
 import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector2, Vector3 } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DEFAULT_FIRES } from '../../sim/content/parse-weather.ts';
 import type { ZoneFires } from '../../sim/content/road-types.ts';
 import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter } from '../../sim/content/types.ts';
 import type { AwningWind, PropWind } from '../../sim/content/zone-types.ts';
@@ -35,6 +36,8 @@ import type { MistWallView } from './mist-wall.ts';
 import { buildMistWall } from './mist-wall.ts';
 import type { FloorDialView } from './floor-dial.ts';
 import { createFloorDial } from './floor-dial.ts';
+import type { LightBeams } from './light-beam.ts';
+import { createLightBeams } from './light-beam.ts';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { Ground } from './ground.ts';
@@ -199,7 +202,8 @@ function lightSource(def: Pick<PropDef, 'model' | 'scale'>, light: PropLight, fi
     flame !== null && light.form === 'flame'
       ? { point: flame, color, ...flameProfile(def, light), ...(conditional === null ? {} : { shown: (): number => conditional.shown }) }
       : null;
-  return { point: lightPoint(light, x, y, z, yaw), flame, flameSite, color, intensity: light.intensity * fires.gain, distance: light.distance * fires.reach, decay: light.decay, form: light.form, phase: placeHash(x, z, 1) * 40, conditional, score: 0 };
+  const burns: ZoneFires = light.form === 'beam' ? DEFAULT_FIRES : fires;
+  return { point: lightPoint(light, x, y, z, yaw), flame, flameSite, color, intensity: light.intensity * burns.gain, distance: light.distance * burns.reach, decay: light.decay, form: light.form, phase: placeHash(x, z, 1) * 40, conditional, score: 0 };
 }
 
 function standardMaterials(value: unknown): MeshStandardMaterial[] {
@@ -486,6 +490,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   if (dial !== null) group.add(dial.mesh);
   const air: CaveAir | null = createCaveAir(zone, quality === 'mobile');
   if (air !== null) group.add(air.points);
+  const beams: LightBeams | null = createLightBeams(content, zone);
+  if (beams !== null) group.add(beams.mesh);
   const smoke: CampSmoke | null = createCampSmoke(smokeFires);
   if (smoke !== null) group.add(smoke.mesh);
   const localWind: Vector2 = new Vector2();
@@ -560,6 +566,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       embers.dispose();
       dial?.dispose();
       air?.dispose();
+      beams?.dispose();
       smoke?.dispose();
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
@@ -576,6 +583,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       tickGlow(time);
       for (const update of floating) update(GLOW_CLOCK.value);
       air?.update(time, world.player.pos.x, world.player.pos.z);
+      beams?.update(time);
       embers.update(time, world.player.pos.x, groundAt(world.player.pos.x, world.player.pos.z), world.player.pos.z);
       if (smoke !== null || awnings.length > 0) {
         const wind: Readonly<Vector2> = focus.wind ?? windAt(time, localWind);

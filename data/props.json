@@ -178,6 +178,7 @@
   {"id": "torch", "model": "models/world/torch.glb", "scale": 1, "blockRadius": 0, "light": {"form": "flame", "color": "#ffb060", "intensity": 30, "distance": 17, "height": 0.6, "decay": 1.7, "reach": 0.8, "lift": 0}, "surfaces": {"wood": "planks", "iron": "iron", "stone": "castle_wall"}},
   {"id": "tree_dead_large", "model": "models/world/dead_tree_large.glb", "scale": 1, "blockRadius": 0.7, "light": null, "surfaces": {"bark": "winter_bark"}},
   {"id": "tree_dead_medium", "model": "models/world/dead_tree_medium.glb", "scale": 1, "blockRadius": 0.5, "light": null, "surfaces": {"bark": "winter_bark"}},
+  {"id": "skylight_tree", "model": "models/world/dead_tree_medium.glb", "scale": 0.95, "blockRadius": 0.5, "light": {"form": "beam", "color": "#b9d3e8", "intensity": 70, "distance": 17, "height": 5.6, "decay": 1.6, "radius": 2.6}, "surfaces": {"bark": "winter_bark"}, "tint": "#d6dcdc"},
   {"id": "tree_dead_small", "model": "models/world/dead_tree_small.glb", "scale": 1, "blockRadius": 0.4, "light": null, "surfaces": {"bark": "winter_bark"}},
   {"id": "warden_stone", "model": "models/world/warden_stone.glb", "scale": 1, "blockRadius": 0.45, "light": null, "surfaces": {"stone": "drystone", "iron": "iron"}},
   {"id": "wide_stair", "model": "models/world/wide_stair.glb", "rises": "-z", "scale": 1, "blockRadius": 0, "walkOn": true, "light": null, "surfaces": {"stone": "ashlar"}},

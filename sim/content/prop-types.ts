@@ -1,7 +1,7 @@
 import type { ReadonlyVec2 } from '../math.ts';
 import type { ServiceKind } from './trade-types.ts';
 
-export const PROP_LIGHT_FORMS = ['flame', 'glow'] as const;
+export const PROP_LIGHT_FORMS = ['flame', 'glow', 'beam'] as const;
 
 interface PropLightBase {
   readonly color: string;
@@ -21,7 +21,12 @@ export interface GlowLight extends PropLightBase {
   readonly form: 'glow';
 }
 
-export type PropLight = FlameLight | GlowLight;
+export interface BeamLight extends PropLightBase {
+  readonly form: 'beam';
+  readonly radius: number;
+}
+
+export type PropLight = FlameLight | GlowLight | BeamLight;
 
 export type GlowLit = 'tint' | 'vein' | 'pool';
 

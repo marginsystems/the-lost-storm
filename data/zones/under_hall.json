@@ -553,7 +553,7 @@
     {"prop":"cave_shards","x":82.02,"z":30.54,"y":0,"rotationDegrees":164},
     {"prop":"cave_shards","x":68.27,"z":36.91,"y":0,"rotationDegrees":53},
     {"prop":"cave_shards","x":80.36,"z":43.47,"y":0,"rotationDegrees":290},
-    {"prop":"cave_rock_chunk_a","x":72.98,"z":34.01,"y":0,"rotationDegrees":65},
+    {"prop":"skylight_tree","x":72.9,"z":32.8,"y":0,"rotationDegrees":30},
     {"prop":"cave_rock_chunk_a","x":78.35,"z":33.22,"y":0,"rotationDegrees":150},
     {"prop":"cave_rock_chunk_a","x":71.86,"z":37.18,"y":0,"rotationDegrees":10},
     {"prop":"cave_ladder","x":72.74,"z":20.92,"y":0,"rotationDegrees":309},
