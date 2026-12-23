@@ -450,7 +450,7 @@ body.touch .hud-gold-waiting.shown {
   margin-bottom: 4px;
   padding: 0 10px;
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   border-radius: 4px;
   color: var(--text);
   background: var(--row-bg);

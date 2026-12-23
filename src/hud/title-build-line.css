@@ -64,7 +64,7 @@
   background: rgba(255, 255, 255, 0.06);
   color: #dce4f0;
   font: 400 17px/1 var(--sans, system-ui, sans-serif);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: background var(--spring-snappy-ms) var(--spring-snappy);
 }
 

@@ -7,7 +7,7 @@
   padding: 6px 28px 4px;
   isolation: isolate;
   text-align: center;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -133,7 +133,7 @@
   color: rgba(239, 230, 214, 0.42);
   font-size: 20px;
   line-height: 1;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: color var(--spring-snappy-ms) var(--spring-snappy), background-color var(--spring-snappy-ms) var(--spring-snappy);
 }
 
@@ -172,7 +172,7 @@
   padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .dialogue-step::before {
@@ -214,7 +214,7 @@
   color: rgba(239, 230, 214, 0.72);
   font-family: var(--sans);
   font-size: 13px;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   visibility: hidden;
   pointer-events: none;
   opacity: 0;
@@ -354,7 +354,7 @@ body.touch .dialogue-again {
   padding: 10px 0;
   line-height: 1.4;
   color: #efe3ce;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .cold-lamps strong {
@@ -375,7 +375,7 @@ body.touch .dialogue-again {
   border: 1px solid #977649;
   padding: 8px 12px;
   border-radius: 4px;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .lamp-actions button:is(:hover, :focus-visible) {
@@ -385,5 +385,5 @@ body.touch .dialogue-again {
 .lamp-actions button:disabled {
   color: #a6d9f2;
   background: #142435;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }

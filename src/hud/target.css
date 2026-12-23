@@ -230,7 +230,7 @@ body.touch .hud-target.in-descent, body.touch .hud-boss.in-descent {
 
 .target-head .target-inspect {
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   flex: none;
   width: 32px;
   height: 26px;

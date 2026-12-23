@@ -30,6 +30,8 @@ import type { ItemPress } from './item-press.ts';
 import { itemPress } from './item-press.ts';
 import type { KeyWalk, MoveKeys } from './move-keys.ts';
 import { createKeyWalk, keysDirection } from './move-keys.ts';
+import type { PointerKind } from './pointer.ts';
+import { createPointer } from './pointer.ts';
 import { heroMotion, motionAim } from './skill-steer.ts';
 import type { SkillDef } from '../sim/content/types.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
@@ -119,6 +121,7 @@ export type InputHud = Pick<Hud, 'isPointerOverUi' | 'closePanels' | 'togglePane
 
 export function createInput(canvas: InputSurface, windowEvents: KeySource, world: World, camera: InputCamera, hud: InputHud, settings: SettingsStore, hooks: InputHooks): Input {
   const pointer: Vector2 = new Vector2(0, 0);
+  const point: (kind: PointerKind) => void = createPointer(canvas);
   const bindings: BindingTracker = createBindingTracker();
   let hoveredId: number | null = null;
   let pointerInside: boolean = false;
@@ -334,7 +337,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
         tapping = false;
         pointerInside = false;
       }
-      canvas.style.cursor = target !== null ? 'crosshair' : item !== null || exit !== null || person !== null || other !== null || chest !== null || station !== null || portal !== null || marked ? 'pointer' : 'default';
+      point(target !== null ? 'attack' : item !== null || exit !== null || person !== null || other !== null || chest !== null || station !== null || portal !== null || marked ? 'act' : 'calm');
       const aim: Vec2 | null = target === null ? ground : { x: target.pos.x, z: target.pos.z };
       const byKeys: boolean = settings.get().movement === 'keys' && !touching;
       const leftSlot: number = slotFor(INPUT.leftBinding);

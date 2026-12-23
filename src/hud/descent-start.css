@@ -41,7 +41,7 @@
 
 .path-start .rt-go:disabled, .path-guide .rt-go:disabled {
   opacity: 0.38;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .path-muted, .path-marks {

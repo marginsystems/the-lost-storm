@@ -27,7 +27,7 @@ body:not(.touch) .inv-head {
   font-weight: 700;
   color: var(--text-dim);
   background: rgba(255, 255, 255, 0.06);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
@@ -94,7 +94,7 @@ body:not(.touch) .inv-head {
   line-height: 1;
   color: var(--text-dim);
   background: transparent;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .stash-search-clear:hover {
@@ -117,7 +117,7 @@ body:not(.touch) .inv-head {
   font-weight: 700;
   color: var(--text-dim);
   background: rgba(255, 255, 255, 0.05);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
@@ -189,7 +189,7 @@ body:not(.touch) .inv-head {
   font-weight: 700;
   color: #c9ccd1;
   background: rgba(255, 255, 255, 0.06);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),

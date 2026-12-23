@@ -104,7 +104,7 @@
   position: relative;
   display: grid;
   min-width: 0;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .creator-frame-name,
@@ -127,7 +127,7 @@
 .creator-step {
   font-family: var(--sans);
   font-size: 23px;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .creator-frame:hover .creator-frame-name,
@@ -197,7 +197,7 @@
   margin: 0;
   appearance: none;
   background: none;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .creator-range::-webkit-slider-runnable-track {

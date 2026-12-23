@@ -123,7 +123,7 @@ body.touch .tree-viewport {
   border: 0;
   background: none;
   color: rgba(239, 230, 214, 0.78);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: color var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-bouncy-ms) var(--spring-bouncy);
 }
 
@@ -558,7 +558,7 @@ body.touch:has(> :where(#app) > :where(#hud) > .reader-veil:not(.leaving)) .tc-s
   font: 600 13px/36px var(--serif);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy),

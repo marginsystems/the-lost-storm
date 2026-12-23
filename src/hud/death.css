@@ -206,7 +206,7 @@ body.touch:has(> :where(#app) > :where(#hud) > .death-screen.visible) .tc-rotate
   font-family: var(--sans);
   font-size: 18px;
   text-shadow: var(--legible-shadow);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   opacity: 0.3;
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth), color var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-snappy-ms) var(--spring-snappy);
 }

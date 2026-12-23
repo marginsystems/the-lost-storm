@@ -21,7 +21,7 @@
   --tint: var(--rarity, #c9ccd1);
   display: block;
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transform: translate(-50%, -100%);
   transform-origin: 50% 100%;
   padding: 3px 10px;

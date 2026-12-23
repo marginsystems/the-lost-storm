@@ -60,7 +60,7 @@
   font-size: 13.5px;
   line-height: 30px;
   color: var(--text-dim);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: color var(--spring-snappy-ms) var(--spring-snappy);
 }
 
@@ -167,7 +167,7 @@
   background: transparent;
   color: var(--text);
   text-align: left;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: background-color var(--spring-snappy-ms) var(--spring-snappy);
 }
 
@@ -291,7 +291,7 @@
   font-size: 12px;
   white-space: nowrap;
   color: var(--text);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     opacity var(--spring-snappy-ms) var(--spring-snappy);
@@ -313,7 +313,7 @@
 
 .social-action:disabled {
   opacity: 0.4;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .social-action.away {
@@ -332,7 +332,7 @@
   border-radius: 3px;
   background: transparent;
   color: var(--text-dim);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy);
