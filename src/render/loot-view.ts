@@ -9,6 +9,7 @@ import { coinCount, coinSlots, firstLanding } from './coin-fall.ts';
 import type { CoinSlot } from './coin-fall.ts';
 import type { CoinHeap, CoinPile } from './coin-heap.ts';
 import { COIN_LOOK, createCoinHeap } from './coin-heap.ts';
+import { COIN_PULL } from './coin-pull.ts';
 import { CONTACT_SHADOW, contactShadow } from './contact-shadow.ts';
 import type { DropLooks } from './drop-looks.ts';
 import { createDropLooks } from './drop-looks.ts';
@@ -126,6 +127,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
   const dropLooks: DropLooks = createDropLooks();
   const keepsakeStandIn: Keepsake = createKeepsake();
   const travel: Vector3 = new Vector3();
+  const taker: Vector3 = new Vector3();
   const across: Vector3 = new Vector3();
   const turned: Quaternion = new Quaternion();
   let floorHeight: number = 0;
@@ -188,10 +190,13 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
     return { kind: 'model', group, pivot, shadow, footprint: template.footprint, yaw: seededYaw(ground.id, base.ground.yawJitter), waiting: template.waiting, ...lit };
   };
 
-  const release = (entry: LootEntry): void => {
+  const release = (entry: LootEntry, taken: boolean = false): void => {
     entry.light?.release();
     entry.group.removeFromParent();
-    if (entry.kind === 'gold') entry.pile.release();
+    if (entry.kind === 'gold') {
+      if (taken) entry.pile.pull();
+      else entry.pile.release();
+    }
     if (entry.kind === 'keepsake') entry.keepsake.dispose();
   };
 
@@ -249,8 +254,10 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
       floorHeight = world.zone.floorHeight;
       const dt: number = lastTime === null ? 0 : Math.min(LOOT.longestFrame, Math.max(0, world.time - lastTime));
       lastTime = world.time;
-      if (lastZone !== world.zone.id) {
+      const moved: boolean = lastZone !== world.zone.id;
+      if (moved) {
         lights.clear();
+        heap.forgetPulled();
         lastZone = world.zone.id;
       }
       const seen: Set<number> = new Set<number>();
@@ -301,10 +308,10 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
       }
       for (const [id, entry] of entries) {
         if (seen.has(id)) continue;
-        release(entry);
+        release(entry, !moved && Math.hypot(entry.group.position.x - world.player.pos.x, entry.group.position.z - world.player.pos.z) < COIN_PULL.reach);
         entries.delete(id);
       }
-      heap.update();
+      heap.update(dt, taker.set(world.player.pos.x, floorHeight + standLift(world.zone, world.content.props, world.player.pos.x, world.player.pos.z), world.player.pos.z));
       lights.update(world.time, dt);
       return touches;
     },
