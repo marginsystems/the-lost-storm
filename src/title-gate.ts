@@ -1,104 +1,140 @@
 import type { Timers } from './backend/backend.ts';
-import { BOUNDED_WAIT, framesWithin } from './bounded-wait.ts';
-import { createBrowserFrames } from './browser-timers.ts';
+import type { GateWindowName } from './title-gate/frame.ts';
+import { createGateHost } from './title-gate/host.ts';
+import type { GateHost, GateSize, GateWire } from './title-gate/host.ts';
+import type { GateEnding } from './title-gate/motion.ts';
+import type { GateBeat, GateColour, GateOrder } from './title-gate/orders.ts';
+import { openGateWire } from './title-gate/wire.ts';
 
 export const TITLE_GATE = {
-  passMs: 600,
-  crossMs: 760,
-  backMs: 900,
+  strainWithinMs: 2600,
+  passWithinMs: 5200,
+  clearWithinMs: 3600,
+  turnWithinMs: 400,
+  backWithinMs: 3400,
+  standWithinMs: 2500,
   awayMs: 2000,
-  styledFrames: 2,
-  crossingClass: 'crossing',
-  clearClass: 'clear',
   goneClass: 'gone',
-  raisedClass: 'raised',
   awayClass: 'away',
-  paintedSelector: '.gate-beyond, .gate-scene, .gate-leaf',
+  liveClass: 'live',
+  marks: { opening: 'opening', clear: 'clear', misty: 'misty' },
   stillQuery: '(prefers-reduced-motion: reduce)',
 } as const;
 
-export type GatePose = 'shut' | 'ajar' | 'open';
+export type GateMark = keyof typeof TITLE_GATE.marks;
 
 export interface GateAttention {
   readonly hovered: boolean;
   readonly focused: boolean;
 }
 
-export interface TitleGateParts {
-  readonly show: (pose: GatePose) => void;
-  readonly push: (through: boolean) => void;
-  readonly clear: (clear: boolean) => void;
-  readonly left: () => boolean;
-  readonly still: () => boolean;
-  readonly painted: () => boolean;
-  readonly prepare: () => Promise<void>;
-  readonly styled: () => Promise<void>;
-  readonly timers: Timers;
+export interface GateWay {
+  readonly ending: GateEnding;
+  readonly colour: GateColour;
 }
 
 export interface GatePass {
+  readonly drawn: boolean;
   readonly opened: Promise<void>;
-  cross(): Promise<void>;
+  cross(passing: () => void): Promise<void>;
+  clear(): Promise<void>;
+}
+
+export interface TitleGateParts {
+  readonly live: () => boolean;
+  readonly send: (order: GateOrder) => void;
+  readonly heard: (beat: GateBeat, withinMs: number) => Promise<boolean>;
+  readonly mark: (mark: GateMark, on: boolean) => void;
+  readonly stand: () => Promise<void>;
+  readonly left: () => boolean;
 }
 
 export interface TitleGate {
   attend(change: Partial<GateAttention>): void;
-  through(go: (pass: GatePass) => Promise<void>): Promise<void>;
+  through(go: (pass: GatePass) => Promise<void>, way: GateWay): Promise<void>;
   back(show: () => void): Promise<void>;
   returned(now: GateAttention): void;
+  moving(): boolean;
 }
 
 export interface GateStageParts {
   readonly put: (away: boolean) => void;
-  readonly raise: () => void;
-  readonly decode: () => Promise<void>;
-  readonly stand: () => void;
   readonly timers: Timers;
 }
 
 export interface GateStage {
   left(): void;
   returned(): void;
-  prepare(): Promise<void>;
 }
 
-export function restPose(attention: GateAttention): GatePose {
-  return attention.hovered || attention.focused ? 'ajar' : 'shut';
+export const LOBBY_WAY: GateWay = { ending: 'lobby', colour: [0, 0, 0] };
+
+function channel(colour: string, from: number): number {
+  const read: number = Number.parseInt(colour.slice(from, from + 2), 16);
+  return Number.isNaN(read) ? 0 : read / 255;
 }
 
-export function imageUrls(backgroundImage: string): readonly string[] {
-  return [...backgroundImage.matchAll(/url\("([^"]+)"\)/g)].flatMap((found: RegExpMatchArray): readonly string[] => (found[1] === undefined ? [] : [found[1]]));
+export function mistWay(colour: string): GateWay {
+  return { ending: 'mist', colour: [channel(colour, 1), channel(colour, 3), channel(colour, 5)] };
 }
 
 export function createTitleGate(parts: TitleGateParts): TitleGate {
   let attention: GateAttention = { hovered: false, focused: false };
   let passing: boolean = false;
   let backing: boolean = false;
-  const after = (ms: number): Promise<void> => new Promise<void>((resolve: () => void): void => void parts.timers.after(ms, resolve));
-  const rest = (): void => parts.show(restPose(attention));
+  const lean = (): void => parts.send({ kind: 'attend', held: attention.hovered || attention.focused });
   const settle = (): void => {
-    parts.push(false);
-    if (!backing) parts.clear(false);
-    rest();
+    parts.mark('opening', false);
+    parts.mark('misty', false);
+    if (backing) return;
+    parts.mark('clear', false);
+    parts.send({ kind: 'rest' });
+    lean();
   };
-  const moves = (): boolean => parts.painted() && !parts.still();
-  const cross = async (): Promise<void> => {
-    if (!moves()) return;
-    parts.clear(true);
-    parts.push(true);
-    await after(TITLE_GATE.crossMs);
+  const passFor = (way: GateWay): GatePass => {
+    const drawn: boolean = parts.live();
+    if (!drawn) {
+      return {
+        drawn,
+        opened: Promise.resolve(),
+        cross(through: () => void): Promise<void> {
+          through();
+          return Promise.resolve();
+        },
+        clear: (): Promise<void> => Promise.resolve(),
+      };
+    }
+    parts.send({ kind: 'press', ending: way.ending, colour: way.colour });
+    return {
+      drawn,
+      opened: parts.heard('strained', TITLE_GATE.strainWithinMs).then((): void => undefined),
+      async cross(through: () => void): Promise<void> {
+        parts.mark('clear', true);
+        if (way.ending === 'mist') parts.mark('misty', true);
+        const passed: Promise<boolean> = parts.heard('passed', TITLE_GATE.passWithinMs);
+        void parts.heard('passing', TITLE_GATE.passWithinMs).then(through);
+        parts.send({ kind: 'part' });
+        await passed;
+      },
+      async clear(): Promise<void> {
+        const cleared: Promise<boolean> = parts.heard('settled', TITLE_GATE.clearWithinMs);
+        parts.send({ kind: 'thin' });
+        await cleared;
+        parts.mark('misty', false);
+      },
+    };
   };
   return {
     attend(change: Partial<GateAttention>): void {
       attention = { ...attention, ...change };
-      if (!passing && !parts.left()) rest();
+      if (!passing && !parts.left()) lean();
     },
-    async through(go: (pass: GatePass) => Promise<void>): Promise<void> {
+    async through(go: (pass: GatePass) => Promise<void>, way: GateWay): Promise<void> {
       if (passing) return;
       passing = true;
-      parts.show('open');
+      parts.mark('opening', true);
       try {
-        await go({ opened: parts.still() ? Promise.resolve() : after(TITLE_GATE.passMs), cross });
+        await go(passFor(way));
       } finally {
         passing = false;
         if (!parts.left()) settle();
@@ -107,37 +143,38 @@ export function createTitleGate(parts: TitleGateParts): TitleGate {
     async back(show: () => void): Promise<void> {
       backing = true;
       try {
-        await parts.prepare();
-        if (moves()) {
-          parts.show('open');
-          parts.clear(true);
-          parts.push(true);
-          await parts.styled();
+        await parts.stand();
+        if (!parts.live()) {
+          show();
+          return;
         }
+        const turned: Promise<boolean> = parts.heard('turned', TITLE_GATE.turnWithinMs);
+        parts.send({ kind: 'back' });
+        parts.mark('clear', true);
+        await turned;
+        const settled: Promise<boolean> = parts.heard('settled', TITLE_GATE.backWithinMs);
         show();
-        await after(TITLE_GATE.backMs);
+        await settled;
       } finally {
         backing = false;
-        parts.clear(false);
+        parts.mark('clear', false);
+        lean();
       }
     },
     returned(now: GateAttention): void {
       attention = now;
       settle();
     },
+    moving: (): boolean => passing || backing,
   };
 }
 
 export function createGateStage(parts: GateStageParts): GateStage {
   let away: boolean = false;
   let cancel: (() => void) | null = null;
-  const stay = (): void => {
-    cancel?.();
-    cancel = null;
-  };
   return {
     left(): void {
-      stay();
+      cancel?.();
       cancel = parts.timers.after(TITLE_GATE.awayMs, (): void => {
         cancel = null;
         away = true;
@@ -145,87 +182,76 @@ export function createGateStage(parts: GateStageParts): GateStage {
       });
     },
     returned(): void {
-      stay();
+      cancel?.();
+      cancel = null;
       if (!away) return;
       away = false;
       parts.put(false);
-      parts.raise();
-    },
-    async prepare(): Promise<void> {
-      stay();
-      if (!away) return;
-      await parts.decode();
-      away = false;
-      parts.put(false);
-      parts.stand();
     },
   };
 }
 
-async function decodePictures(root: HTMLElement): Promise<boolean> {
-  const painted: readonly Element[] = [...root.querySelectorAll(TITLE_GATE.paintedSelector)];
-  const urls: readonly string[] = painted.flatMap((layer: Element): readonly string[] => {
-    const style: CSSStyleDeclaration = getComputedStyle(layer);
-    return imageUrls(style.backgroundImage).concat(imageUrls(style.maskImage));
-  });
-  const decoded: readonly PromiseSettledResult<void>[] = await Promise.allSettled(
-    urls.map((url: string): Promise<void> => {
-      const image: HTMLImageElement = new Image();
-      image.src = url;
-      return image.decode();
-    }),
-  );
-  return decoded.every((one: PromiseSettledResult<void>): boolean => one.status === 'fulfilled');
+function still(): boolean {
+  return window.matchMedia(TITLE_GATE.stillQuery).matches;
 }
 
 export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTMLButtonElement, timers: Timers): TitleGate {
   const left = (): boolean => title.classList.contains(TITLE_GATE.goneClass);
-  let painted: boolean = false;
-  const decode = async (): Promise<void> => {
-    painted = await decodePictures(root);
+  const host: GateHost = createGateHost({
+    timers,
+    show: (live: boolean): void => void root.classList.toggle(TITLE_GATE.liveClass, live),
+    wire: (plate: GateWindowName, size: GateSize): GateWire | null => openGateWire(root, plate, size),
+    size: (): GateSize & { readonly ratio: number } => ({ width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio }),
+  });
+  const raise = (): void => {
+    if (!still()) host.start();
   };
-  const stand = (): void => {
-    if (!root.classList.contains(TITLE_GATE.awayClass)) root.classList.add(TITLE_GATE.raisedClass);
-  };
-  const lift = (): void => void decode().then(stand).catch((): void => undefined);
   const stage: GateStage = createGateStage({
-    put: (away: boolean): void => {
+    put(away: boolean): void {
       root.classList.toggle(TITLE_GATE.awayClass, away);
-      if (away) root.classList.remove(TITLE_GATE.raisedClass);
+      if (away) host.stop();
+      else raise();
     },
-    raise: lift,
-    decode,
-    stand,
     timers,
   });
   const gate: TitleGate = createTitleGate({
-    show: (pose: GatePose): void => void (root.dataset['pose'] = pose),
-    push: (through: boolean): void => void title.classList.toggle(TITLE_GATE.crossingClass, through),
-    clear: (clear: boolean): void => void title.classList.toggle(TITLE_GATE.clearClass, clear),
-    painted: (): boolean => painted && root.classList.contains(TITLE_GATE.raisedClass),
-    prepare: (): Promise<void> => stage.prepare(),
-    styled: (): Promise<void> => framesWithin(createBrowserFrames(), timers, TITLE_GATE.styledFrames, BOUNDED_WAIT.frameMs),
+    live: (): boolean => host.live() && !still(),
+    send: (order: GateOrder): void => host.send(order),
+    heard: (beat: GateBeat, withinMs: number): Promise<boolean> => host.heard(beat, withinMs),
+    mark: (mark: GateMark, on: boolean): void => void title.classList.toggle(TITLE_GATE.marks[mark], on),
+    async stand(): Promise<void> {
+      stage.returned();
+      await host.heard('drawn', TITLE_GATE.standWithinMs);
+    },
     left,
-    still: (): boolean => window.matchMedia(TITLE_GATE.stillQuery).matches,
-    timers,
   });
   enter.addEventListener('pointerenter', (): void => gate.attend({ hovered: true }));
   enter.addEventListener('pointerleave', (): void => gate.attend({ hovered: false }));
   enter.addEventListener('focus', (): void => gate.attend({ focused: enter.matches(':focus-visible') }));
   enter.addEventListener('blur', (): void => gate.attend({ focused: false }));
+  window.addEventListener('resize', (): void => host.fit());
   let gone: boolean = left();
   if (gone) stage.left();
+  else raise();
   new MutationObserver((): void => {
     const now: boolean = left();
     if (now === gone) return;
     gone = now;
     if (now) {
-      stage.left();
+      if (!gate.moving()) stage.left();
       return;
     }
-    gate.returned({ hovered: enter.matches(':hover'), focused: enter.matches(':focus-visible') });
     stage.returned();
+    gate.returned({ hovered: enter.matches(':hover'), focused: enter.matches(':focus-visible') });
   }).observe(title, { attributes: true, attributeFilter: ['class'] });
-  lift();
-  return gate;
+  return {
+    ...gate,
+    async through(go: (pass: GatePass) => Promise<void>, way: GateWay): Promise<void> {
+      try {
+        await gate.through(go, way);
+      } finally {
+        if (left() && !gate.moving()) stage.left();
+      }
+    },
+  };
 }

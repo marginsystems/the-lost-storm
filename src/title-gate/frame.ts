@@ -1,0 +1,58 @@
+export type GateWindowName = 'wide' | 'tall';
+
+export interface GateWindow {
+  readonly left: number;
+  readonly right: number;
+  readonly low: number;
+  readonly high: number;
+}
+
+export interface GateView {
+  readonly name: GateWindowName;
+  readonly window: GateWindow;
+}
+
+export const GATE_EYE = { y: -17, z: 1.55 } as const;
+
+export const GATE_WINDOWS: Readonly<Record<GateWindowName | 'door' | 'passage', GateWindow>> = {
+  wide: { left: -12.6, right: 12.6, low: -3.1, high: 11.075 },
+  tall: { left: -5.3, right: 5.3, low: -7.2, high: 15.74 },
+  door: { left: -3.75, right: 3.75, low: -0.2, high: 7 },
+  passage: { left: -3.2, right: 3.2, low: 0.1, high: 6.4 },
+};
+
+export const GATE_PASSAGE_EYE = -6;
+
+export const GATE_FRAME = { tallBelow: 0.7, near: 0.2, far: 160 } as const;
+
+export function gateView(width: number, height: number): GateView {
+  const aspect: number = width / Math.max(1, height);
+  const name: GateWindowName = aspect < GATE_FRAME.tallBelow ? 'tall' : 'wide';
+  const whole: GateWindow = GATE_WINDOWS[name];
+  const across: number = whole.right - whole.left;
+  const up: number = whole.high - whole.low;
+  const metre: number = Math.max(width / across, height / up);
+  const halfAcross: number = width / metre / 2;
+  const halfUp: number = height / metre / 2;
+  const middle: number = (whole.low + whole.high) / 2;
+  return { name, window: { left: -halfAcross, right: halfAcross, low: middle - halfUp, high: middle + halfUp } };
+}
+
+export function gateLens(window: GateWindow): Float32Array {
+  const { near, far } = GATE_FRAME;
+  const reach: number = -GATE_EYE.y;
+  const across: number = window.right - window.left;
+  const up: number = window.high - window.low;
+  const rise: number = window.high + window.low - 2 * GATE_EYE.z;
+  return new Float32Array([
+    (2 * reach) / across, 0, 0, 0,
+    -(window.right + window.left) / across, -rise / up, (far + near) / (far - near), 1,
+    0, (2 * reach) / up, 0, 0,
+    0, 0, (-2 * far * near) / (far - near), 0,
+  ]);
+}
+
+export function pictureSpot(window: GateWindow, x: number, y: number, z: number): readonly [number, number] {
+  const share: number = -GATE_EYE.y / (y - GATE_EYE.y);
+  return [(x * share - window.left) / (window.right - window.left), (GATE_EYE.z + (z - GATE_EYE.z) * share - window.low) / (window.high - window.low)];
+}

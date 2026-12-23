@@ -1,114 +1,119 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createTitleGate, imageUrls, restPose, TITLE_GATE, type GatePass, type GatePose, type TitleGate } from './title-gate.ts';
+import type { GateBeat, GateOrder } from './title-gate/orders.ts';
+import { createTitleGate, LOBBY_WAY, mistWay, type GateMark, type GatePass, type TitleGate } from './title-gate.ts';
 
 interface Rig {
   readonly gate: TitleGate;
-  readonly poses: GatePose[];
-  readonly waits: { readonly ms: number; readonly task: () => void }[];
-  readonly moves: string[];
+  readonly did: string[];
+  readonly say: (beat: GateBeat) => Promise<void>;
   gone: boolean;
-  still: boolean;
-  painted: boolean;
+  live: boolean;
+}
+
+const settle = async (turns: number = 8): Promise<void> => {
+  if (turns === 0) return;
+  await Promise.resolve();
+  await settle(turns - 1);
+};
+
+function told(order: GateOrder): string {
+  if (order.kind === 'attend') return order.held ? 'lean' : 'stand';
+  return order.kind === 'press' ? `press ${order.ending}` : order.kind;
 }
 
 function rig(): Rig {
-  const poses: GatePose[] = [];
-  const waits: { readonly ms: number; readonly task: () => void }[] = [];
-  const moves: string[] = [];
-  const state = { gone: false, still: false, painted: true };
+  const did: string[] = [];
+  const waits: { readonly beat: GateBeat; readonly done: (heard: boolean) => void }[] = [];
+  const state = { gone: false, live: true };
   const gate: TitleGate = createTitleGate({
-    show: (pose: GatePose): void => void poses.push(pose),
-    push: (through: boolean): void => void moves.push(through ? 'push' : 'rest'),
-    clear: (clear: boolean): void => void moves.push(clear ? 'clear' : 'solid'),
-    painted: (): boolean => state.painted,
-    prepare: (): Promise<void> => Promise.resolve(void moves.push('prepare')),
-    styled: (): Promise<void> => Promise.resolve(void moves.push('styled')),
+    live: (): boolean => state.live,
+    send: (order: GateOrder): void => void did.push(told(order)),
+    heard: (beat: GateBeat): Promise<boolean> => new Promise<boolean>((done: (heard: boolean) => void): void => void waits.push({ beat, done })),
+    mark: (mark: GateMark, on: boolean): void => void did.push(`${on ? '+' : '-'}${mark}`),
+    stand: (): Promise<void> => Promise.resolve(void did.push('raise')),
     left: (): boolean => state.gone,
-    still: (): boolean => state.still,
-    timers: {
-      after: (ms: number, task: () => void): (() => void) => {
-        waits.push({ ms, task });
-        return (): void => undefined;
-      },
-    },
   });
-  return Object.assign(state, { gate, poses, waits, moves });
+  const say = async (beat: GateBeat): Promise<void> => {
+    await settle();
+    waits.splice(0).forEach((wait: (typeof waits)[number]): void => {
+      if (wait.beat === beat) wait.done(true);
+      else waits.push(wait);
+    });
+    await settle();
+  };
+  return Object.assign(state, { gate, did, say });
 }
 
-void test('the gate stands ajar while the button is hovered or focused and shuts after', (): void => {
-  assert.equal(restPose({ hovered: false, focused: false }), 'shut');
+const through = (made: Rig): Promise<void> => made.gate.through(async (pass: GatePass): Promise<void> => {
+  made.did.push('get ready');
+  await pass.opened;
+  made.did.push('strained');
+  await pass.cross((): void => void made.did.push('in sight'));
+  made.did.push('handed over');
+  made.gone = true;
+}, LOBBY_WAY);
+
+void test('the gate leans on its lock while the button is hovered or focused and stands after', (): void => {
   const made: Rig = rig();
   made.gate.attend({ hovered: true });
   made.gate.attend({ focused: true });
   made.gate.attend({ hovered: false });
   made.gate.attend({ focused: false });
-  assert.deepEqual(made.poses, ['ajar', 'ajar', 'ajar', 'shut']);
+  assert.deepEqual(made.did, ['lean', 'lean', 'lean', 'stand']);
 });
 
-void test('a press opens the gate at once, starts the way on beside it and says when the leaves have swung', async (): Promise<void> => {
+void test('a press works the locks at once, and the leaves swing only when they are asked to', async (): Promise<void> => {
   const made: Rig = rig();
-  let went: number = 0;
-  let swung: boolean = false;
-  const passed: Promise<void> = made.gate.through(async (pass: GatePass): Promise<void> => {
-    went += 1;
-    await pass.opened;
-    swung = true;
-    made.gone = true;
-  });
-  assert.deepEqual(made.poses, ['open']);
-  assert.equal(went, 1);
-  await Promise.resolve();
-  assert.equal(swung, false);
-  const wait: Rig['waits'][number] | undefined = made.waits[0];
-  assert.ok(wait !== undefined);
-  assert.equal(wait.ms, TITLE_GATE.passMs);
-  made.gate.attend({ hovered: false });
-  void made.gate.through((): Promise<void> => Promise.resolve(void (went += 1)));
-  wait.task();
+  const passed: Promise<void> = through(made);
+  assert.deepEqual(made.did, ['+opening', 'press lobby', 'get ready']);
+  await settle();
+  assert.equal(made.did.at(-1), 'get ready');
+  await made.say('strained');
+  assert.deepEqual(made.did.slice(3), ['strained', '+clear', 'part']);
+  await made.say('passing');
+  assert.equal(made.did.at(-1), 'in sight');
+  await made.say('passed');
   await passed;
-  assert.equal(went, 1);
-  assert.ok(swung);
-  assert.deepEqual(made.poses, ['open']);
+  assert.deepEqual(made.did.slice(6), ['in sight', 'handed over']);
 });
 
-void test('the gate shuts again when the title comes back, or when the way on never left it', async (): Promise<void> => {
+void test('a second press while the gate is moving does nothing', async (): Promise<void> => {
   const made: Rig = rig();
-  made.still = true;
+  void through(made);
+  const before: number = made.did.length;
+  await through(made);
   made.gate.attend({ hovered: true });
-  await made.gate.through((): Promise<void> => Promise.resolve());
-  assert.equal(made.poses.at(-1), 'ajar');
-  await assert.rejects(made.gate.through((): Promise<void> => Promise.reject(new Error('lost'))));
-  assert.equal(made.poses.at(-1), 'ajar');
-  made.gate.returned({ hovered: false, focused: false });
-  assert.equal(made.poses.at(-1), 'shut');
+  assert.equal(made.did.length, before);
 });
 
-void test('the gate comes back ajar when the pointer or the focus is still on the button', (): void => {
+void test('a gate that is not drawn goes on at once and clears nothing', async (): Promise<void> => {
   const made: Rig = rig();
-  made.gate.returned({ hovered: true, focused: false });
-  assert.equal(made.poses.at(-1), 'ajar');
-  made.gate.attend({ hovered: false });
-  assert.equal(made.poses.at(-1), 'shut');
-  made.gate.returned({ hovered: false, focused: true });
-  assert.equal(made.poses.at(-1), 'ajar');
+  made.live = false;
+  await through(made);
+  assert.deepEqual(made.did, ['+opening', 'get ready', 'strained', 'in sight', 'handed over']);
 });
 
-void test('reduced motion goes on without waiting for a swing that is not drawn', async (): Promise<void> => {
+void test('the gate shuts again when the way on never left it', async (): Promise<void> => {
   const made: Rig = rig();
-  made.still = true;
-  let went: boolean = false;
-  await made.gate.through(async (pass: GatePass): Promise<void> => {
+  await assert.rejects(made.gate.through((): Promise<void> => Promise.reject(new Error('lost')), LOBBY_WAY));
+  assert.deepEqual(made.did, ['+opening', 'press lobby', '-opening', '-misty', '-clear', 'rest', 'stand']);
+});
+
+void test('the way into play ends in mist that stays until it is told to thin', async (): Promise<void> => {
+  const made: Rig = rig();
+  assert.deepEqual(mistWay('#101925'), { ending: 'mist', colour: [16 / 255, 25 / 255, 37 / 255] });
+  const passed: Promise<void> = made.gate.through(async (pass: GatePass): Promise<void> => {
     await pass.opened;
-    await pass.cross();
-    went = true;
-  });
-  assert.ok(went);
-  assert.equal(made.waits.length, 0);
-  assert.ok(!made.moves.includes('push') && !made.moves.includes('clear'));
-});
-
-void test('the painted layers name the pictures to wait for', (): void => {
-  assert.deepEqual(imageUrls('url("https://x.test/a.webp"), none, url("data:image/webp;base64,AA")'), ['https://x.test/a.webp', 'data:image/webp;base64,AA']);
-  assert.deepEqual(imageUrls('none'), []);
+    await pass.cross((): void => undefined);
+    made.gone = true;
+    made.did.push('playing');
+    await pass.clear();
+  }, mistWay('#101925'));
+  await made.say('strained');
+  await made.say('passed');
+  assert.deepEqual(made.did, ['+opening', 'press mist', '+clear', '+misty', 'part', 'playing', 'thin']);
+  await made.say('settled');
+  await passed;
+  assert.equal(made.did.at(-1), '-misty');
 });

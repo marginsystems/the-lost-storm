@@ -42,15 +42,20 @@ function rig(): Rig {
   const did: string[] = [];
   const opened: Later<void> = later<void>();
   const ready: Later<boolean> = later<boolean>();
-  const pass: GatePass = { opened: opened.promise, cross: (): Promise<void> => Promise.resolve(void did.push('cross')) };
+  const pass: GatePass = {
+    drawn: true,
+    opened: opened.promise,
+    cross(passing: () => void): Promise<void> {
+      did.push('cross');
+      passing();
+      return Promise.resolve();
+    },
+    clear: (): Promise<void> => Promise.resolve(),
+  };
   const entered: Promise<void> = enterThroughGate(pass, {
     ready: (): Promise<boolean> => {
       did.push('get ready');
       return ready.promise;
-    },
-    hold: async (wait: Promise<boolean>): Promise<void> => {
-      did.push('hold');
-      await wait;
     },
     approach: (): void => void did.push('approach'),
     reveal: (): void => void did.push('reveal'),
@@ -59,18 +64,18 @@ function rig(): Rig {
   return { did, pass, entered, open: opened.resolve, draw: ready.resolve, fail: (): void => ready.reject(new Error('lost')) };
 }
 
-void test('the lobby gets ready beside the swing, and the title leaves only after the lobby has drawn', async (): Promise<void> => {
+void test('the lobby gets ready while the gates strain, and they swing only after it has drawn', async (): Promise<void> => {
   const made: Rig = rig();
   assert.deepEqual(made.did, ['get ready']);
   made.open();
   await settle();
-  assert.deepEqual(made.did, ['get ready', 'hold']);
+  assert.deepEqual(made.did, ['get ready']);
   made.draw(true);
   await made.entered;
-  assert.deepEqual(made.did, ['get ready', 'hold', 'approach', 'cross', 'reveal']);
+  assert.deepEqual(made.did, ['get ready', 'cross', 'approach', 'reveal']);
 });
 
-void test('a lobby that is ready first still waits for the gate to open', async (): Promise<void> => {
+void test('a lobby that is ready first still waits for the locks to turn', async (): Promise<void> => {
   const made: Rig = rig();
   made.draw(true);
   await settle();
@@ -85,7 +90,7 @@ async function lost(lose: (made: Rig) => void): Promise<void> {
   made.open();
   lose(made);
   await made.entered;
-  assert.deepEqual(made.did, ['get ready', 'hold', 'covered']);
+  assert.deepEqual(made.did, ['get ready', 'covered']);
 }
 
 void test('a lobby that never draws goes in under the cover instead of showing an empty scene', async (): Promise<void> => {

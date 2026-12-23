@@ -35,9 +35,8 @@ import type { PeekedCharacter } from './character-peek.ts';
 import { litCards } from './character-strip-model.ts';
 import type { CardView } from './character-strip-model.ts';
 import { enterThroughGate } from './gate-entry.ts';
-import { loaderExitAt } from '../loader-cycle.ts';
-import { createLoadingMark } from '../loading-mark.ts';
-import type { LoadingMark } from '../loading-mark.ts';
+import { misted, veiled } from './passage-cover.ts';
+import type { PassageCover } from './passage-cover.ts';
 import type { GatePass } from '../title-gate.ts';
 import { HOST } from '../host.ts';
 import { startsInPlay } from '../quick-start.ts';
@@ -45,7 +44,6 @@ import { startsInPlay } from '../quick-start.ts';
 export const LOBBY_FLOW = {
   settleFrames: 2,
   drawnFrames: 3,
-  gateMark: 'gate-mark',
   goneClass: 'gone',
   pauseSelector: '#hud > .pause',
   cardSelector: '#hud > .fb',
@@ -156,7 +154,6 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
   let turning: Promise<void> = Promise.resolve();
   let undrawn: number = 0;
   let drawn: (() => void) | null = null;
-  const gateMark: LoadingMark = createLoadingMark(parts.title, LOBBY_FLOW.gateMark);
   const creator: LobbyCreatorParts | undefined = parts.creator;
   const clearPreview = (): void => {
     if (creator === undefined || !previewing) return;
@@ -194,7 +191,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     }).catch((): void => undefined);
   };
 
-  const swap = async (into: boolean, middle: () => void, colour: string | null, hold: () => Promise<void> = (): Promise<void> => Promise.resolve(), covered: boolean = false, rehearse: () => Promise<void> = (): Promise<void> => Promise.resolve()): Promise<void> => {
+  const swap = async (into: boolean, middle: () => void, cover: PassageCover, hold: () => Promise<void> = (): Promise<void> => Promise.resolve(), rehearse: () => Promise<void> = (): Promise<void> => Promise.resolve()): Promise<void> => {
     if (busy) return;
     busy = true;
     const fromLobby: boolean = !into && active;
@@ -204,9 +201,12 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
       if (fromLobby) stage.arrival.carry();
     }
     parts.load.begin(['world']);
-    if (!covered) await veil.cover(colour);
-    await within(hold(), createBrowserTimers(), WARM_UP.compileWaitMs);
-    await rehearse().catch((error: unknown): void => warnInConsole(`Drawing the interface ahead failed: ${String(error)}`));
+    await cover.close();
+    await cover.during(
+      within(hold(), createBrowserTimers(), WARM_UP.compileWaitMs)
+        .then(rehearse)
+        .catch((error: unknown): void => warnInConsole(`Drawing the interface ahead failed: ${String(error)}`)),
+    );
     middle();
     if (!into) active = false;
     document.body.toggleAttribute(`data-${LOBBY_FLOW.bodyMark}`, into);
@@ -227,7 +227,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     busy = false;
     holdControls(false);
     if (into) parts.bed(true);
-    await veil.lift();
+    await cover.lift();
     if (into) scheduleRoster();
   };
 
@@ -302,18 +302,6 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     );
   };
 
-  const holdAtGate = async (ready: Promise<boolean>): Promise<void> => {
-    const already: boolean = await Promise.race([ready.then((): boolean => true), frames(1).then((): boolean => false)]);
-    if (already) return;
-    const startedAt: number = await gateMark.start();
-    await ready;
-    const doneAt: number = performance.now() - startedAt;
-    const exitAt: number = loaderExitAt(doneAt);
-    gateMark.endAfter(exitAt);
-    await new Promise<void>((resolve: () => void): void => void createBrowserTimers().after(Math.max(0, exitAt - doneAt), resolve));
-    gateMark.stop();
-  };
-
   const enterLobby = async (pass: GatePass): Promise<void> => {
     if (busy) return;
     busy = true;
@@ -338,7 +326,6 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
         document.body.toggleAttribute(`data-${LOBBY_FLOW.bodyMark}`, true);
         return drawnFrames();
       },
-      hold: holdAtGate,
       approach: (): void => stage.arrival.approach(),
       reveal: arrive,
       covered: async (): Promise<void> => {
@@ -377,7 +364,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     }
     return swap(false, (): void => {
       parts.title.classList.remove(LOBBY_FLOW.goneClass);
-    }, null);
+    }, veiled(veil, null));
   };
 
   const creatorActions: LobbyCreatorActions | null = creator === undefined ? null : {
@@ -399,7 +386,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
         previewing = false;
         parts.previewHero(null);
       }
-      void swap(false, parts.begin, parts.enterColour(), parts.ready, false, parts.rehearse);
+      void swap(false, parts.begin, veiled(veil, parts.enterColour()), parts.ready, parts.rehearse);
     },
     startOver: (): void => {
       holdControls(true);
@@ -459,12 +446,11 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     return swap(
       true,
       leaveTitle,
-      null,
+      { ...veiled(veil, null), close: (): Promise<void> => Promise.resolve() },
       async (): Promise<void> => {
         leaveTitle();
         await settled(parts.title);
       },
-      true,
     );
   };
 
@@ -490,21 +476,22 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
       await turning;
       if (active) return;
       if (!straight()) {
-        if (pass === undefined) await swap(true, leaveTitle, null);
+        if (pass === undefined) await swap(true, leaveTitle, veiled(veil, null));
         else await enterLobby(pass);
         return;
       }
       wentStraight = true;
       await pass?.opened;
+      await pass?.cross((): void => undefined);
+      const colour: string | null = parts.enterColour();
       await swap(
         false,
         (): void => {
           leaveTitle();
           parts.begin();
         },
-        parts.enterColour(),
+        pass?.drawn === true ? misted({ pass, veil, colour, share: (): number => parts.load.share, timers: createBrowserTimers() }) : veiled(veil, colour),
         parts.ready,
-        false,
         parts.rehearse,
       );
     },
