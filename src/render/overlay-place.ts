@@ -6,13 +6,17 @@ import type { LabelGlide } from './label-glide.ts';
 import type { ScreenRect } from './label-stack.ts';
 import type { TagSize } from './tag-sizes.ts';
 
+export function drawn(style: Pick<CSSStyleDeclaration, 'visibility' | 'opacity'>): boolean {
+  return style.visibility !== 'hidden' && style.opacity !== '0';
+}
+
 export function blockersIn(root: HTMLElement, selectors: readonly string[]): ScreenRect[] {
   const origin: DOMRect = root.getBoundingClientRect();
   const rects: ScreenRect[] = [];
   for (const selector of selectors) {
     for (const element of document.querySelectorAll(selector)) {
       const box: DOMRect = element.getBoundingClientRect();
-      if (box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== 'hidden') rects.push({ left: box.left - origin.left, top: box.top - origin.top, right: box.right - origin.left, bottom: box.bottom - origin.top });
+      if (box.width > 0 && box.height > 0 && drawn(getComputedStyle(element))) rects.push({ left: box.left - origin.left, top: box.top - origin.top, right: box.right - origin.left, bottom: box.bottom - origin.top });
     }
   }
   return rects;

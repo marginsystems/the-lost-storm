@@ -14,7 +14,7 @@ import { floorUp } from './terrain-lift.ts';
 import { anchorInView, type EdgeStack, type EdgeTag, heldReach, keepApart, keepTagInView, LABEL_EDGE, placeTag, stackAtEdges, type TagPlace, type ViewSize } from './label-edge.ts';
 import { headTagRect, markEdge, plateSize, showHeadTag } from './head-tag.ts';
 import type { ScreenRect } from './label-stack.ts';
-import { notchBands, SPOKEN_LINES, textRoom } from './label-room.ts';
+import { notchBands, SMALL_CARDS, SPOKEN_LINES, textRoom } from './label-room.ts';
 import { pageSafe } from '../mobile/safe-area.ts';
 import { type ItemNames, createItemNames, ITEM_NAMES, sessionFlag, watchItemNames } from './item-names.ts';
 import { type LabelGlide, createGlide, glideToward } from './label-glide.ts';
@@ -337,7 +337,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       const staticHudRects: readonly ScreenRect[] = [...blockersIn(root, OVERLAYS.staticHudBlockers), ...text];
       notch = notchBands(pageSafe(), view);
       lootRects = [...staticHudRects, ...notch];
-      hudRects = [...staticHudRects, ...blockersIn(root, OVERLAYS.combatHudBlockers), ...blockersIn(root, SPOKEN_LINES).map(textRoom)];
+      hudRects = [...staticHudRects, ...blockersIn(root, [...OVERLAYS.combatHudBlockers, ...SMALL_CARDS]), ...blockersIn(root, SPOKEN_LINES).map(textRoom)];
       sinceHudRead = 0;
     },
     update(dt: number, world: World, hoveredId: number | null, tags: readonly WorldTag[] = [], extraGround: readonly GroundItem[] = []): void {

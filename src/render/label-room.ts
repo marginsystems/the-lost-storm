@@ -8,6 +8,14 @@ export const LABEL_ROOM = {
 
 export const SPOKEN_LINES: readonly string[] = ['.hud-bark.visible > .bark-name', '.hud-bark.visible > .bark-text'];
 
+export const SMALL_CARDS: readonly string[] = [
+  '.tc-rotate.on',
+  '.party-invite.shown',
+  '.social-toast:not(.leaving)',
+  ...['.ask-line', '.keep-card', '.community-nudge'].map((card: string): string => `${card}[data-shown='on']`),
+  '.ph-chat-dock > .hideout-chat > .chat-chip',
+];
+
 export function withAir(rect: ScreenRect, air: number): ScreenRect {
   return { left: rect.left, top: rect.top - air, right: rect.right, bottom: rect.bottom + air };
 }
