@@ -2,6 +2,7 @@ import type { ZoneDef } from '../../sim/content/types.ts';
 import { zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import { terrainNoise } from '../../sim/nav/terrain.ts';
 import type { Work } from '../../sim/work.ts';
+import type { GroundMargin } from './ground-margin.ts';
 import { fringeShare } from './ground-spill.ts';
 import type { NearestSample, SampleGrid } from './sample-reach.ts';
 import { nearestSampleWork } from './sample-reach.ts';
@@ -25,14 +26,19 @@ export const GROUND_SINK = {
 
 const SINK_SALT = 71;
 
+export interface PlacedGrid extends SampleGrid {
+  readonly left: number;
+  readonly top: number;
+}
+
 function smooth(t: number): number {
   const c: number = Math.min(1, Math.max(0, t));
   return c * c * (3 - 2 * c);
 }
 
-export function endSamples(zone: ZoneDef, grid: SampleGrid, shown: Uint8Array): Uint8Array {
-  const columns: number = zoneColumns(zone);
-  const rows: number = zoneRows(zone);
+export function endSamples(zone: ZoneDef, grid: SampleGrid, shown: Uint8Array, margin: GroundMargin): Uint8Array {
+  const columns: number = zoneColumns(zone) + margin.left + margin.right;
+  const rows: number = zoneRows(zone) + margin.top + margin.bottom;
   const size: number = zone.cellSize;
   const ends: Uint8Array = new Uint8Array(grid.columns * grid.rows);
   for (let row: number = -1; row <= rows; row += 1) {
@@ -48,12 +54,12 @@ export function endSamples(zone: ZoneDef, grid: SampleGrid, shown: Uint8Array): 
   return ends;
 }
 
-export function standingSamples(zone: ZoneDef, grid: SampleGrid, floor: Uint8Array): Uint8Array {
+export function standingSamples(zone: ZoneDef, grid: PlacedGrid, floor: Uint8Array): Uint8Array {
   const standing: Uint8Array = floor.slice();
   const reach: number = GROUND_SINK.stand / grid.step;
   for (const prop of zone.props) {
-    const middle: number = prop.x / grid.step;
-    const centre: number = prop.z / grid.step;
+    const middle: number = prop.x / grid.step + grid.left;
+    const centre: number = prop.z / grid.step + grid.top;
     if (floor[Math.round(centre) * grid.columns + Math.round(middle)] === 1) continue;
     for (let row: number = Math.max(0, Math.ceil(centre - reach)); row <= Math.min(grid.rows - 1, centre + reach); row += 1) {
       for (let column: number = Math.max(0, Math.ceil(middle - reach)); column <= Math.min(grid.columns - 1, middle + reach); column += 1) {
@@ -131,28 +137,28 @@ export function dropOf(ends: SunkEnds, at: number): number {
   return (ends.drop[at] ?? 0) * GROUND_SINK.dropStep;
 }
 
-export function* sinkEndsWork(zone: ZoneDef, grid: SampleGrid, heights: Float32Array, floor: Uint8Array, shown: Uint8Array): Work<SunkEnds> {
+export function* sinkEndsWork(zone: ZoneDef, grid: PlacedGrid, heights: Float32Array, floor: Uint8Array, shown: Uint8Array, margin: GroundMargin): Work<SunkEnds> {
   if ((zone.outside?.barrier ?? null) !== null) return { cover: new Uint8Array(0), drop: new Uint16Array(0) };
   const cover: Uint8Array = new Uint8Array(heights.length).fill(GROUND_SINK.coverFull);
   const drop: Uint16Array = new Uint16Array(heights.length);
-  const ends: Uint8Array = endSamples(zone, grid, shown);
+  const ends: Uint8Array = endSamples(zone, grid, shown, margin);
   yield;
   const end: NearestSample = yield* nearestSampleWork(grid, GROUND_SINK.width, (at: number): boolean => ends[at] === 1);
   yield;
   const standing: Uint8Array = standingSamples(zone, grid, floor);
   const path: NearestSample = yield* nearestSampleWork(grid, Number.POSITIVE_INFINITY, (at: number): boolean => standing[at] === 1);
   yield;
-  const right: number = (grid.columns - 1) * grid.step;
-  const bottom: number = (grid.rows - 1) * grid.step;
+  const right: number = zoneColumns(zone) * zone.cellSize;
+  const bottom: number = zoneRows(zone) * zone.cellSize;
   for (let at: number = 0; at < heights.length; at += 1) {
     const column: number = at % grid.columns;
     if (column === 0) yield;
     const source: number = path.source[at] ?? -1;
     if (standing[at] === 1 || source < 0) continue;
-    const x: number = column * grid.step;
+    const x: number = (column - grid.left) * grid.step;
     const row: number = (at - column) / grid.columns;
-    const z: number = row * grid.step;
-    const toBorder: number = Math.min(right - x, bottom - z);
+    const z: number = (row - grid.top) * grid.step;
+    const toBorder: number = Math.max(0, Math.min(right - x, bottom - z));
     const toEnd: number = end.reach[at] ?? 0;
     if (toEnd >= GROUND_SINK.width && toBorder >= GROUND_SINK.borderReach) continue;
     const level: number = heights[source] ?? 0;

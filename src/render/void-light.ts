@@ -2,6 +2,7 @@ import type { BufferGeometry, IUniform } from 'three';
 import { AdditiveBlending, Color, DoubleSide, Group, Mesh, PlaneGeometry, PointLight, ShaderMaterial, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ZoneExit } from '../../sim/content/types.ts';
+import type { ReadonlyVec2 } from '../../sim/math.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import type { EncounterState, ShoreState, World } from '../../sim/world/types.ts';
 
@@ -27,7 +28,7 @@ export const VOID_LIGHT = {
   fireDistance: 30,
   fireDecay: 1.2,
   fireHeight: 3,
-  land: { from: -1, to: 3, pool: 0.15, pillar: 0.35, fire: 1.6 },
+  land: { from: -1, to: 3, pool: 0.15, pillar: 0.8, fire: 6, inland: 2.4, lift: 1.4 },
 } as const;
 
 export interface VoidLight {
@@ -106,12 +107,18 @@ export interface LightLook {
   readonly pool: number;
   readonly pillar: number;
   readonly fire: number;
+  readonly land: number;
 }
 
 export function lightLook(ashore: number | null): LightLook {
   const t: number = ashore === null ? 0 : Math.min(1, Math.max(0, (ashore - VOID_LIGHT.land.from) / (VOID_LIGHT.land.to - VOID_LIGHT.land.from)));
   const land: number = t * t * (3 - 2 * t);
-  return { pool: 1 + (VOID_LIGHT.land.pool - 1) * land, pillar: 1 + (VOID_LIGHT.land.pillar - 1) * land, fire: 1 + (VOID_LIGHT.land.fire - 1) * land };
+  return { pool: 1 + (VOID_LIGHT.land.pool - 1) * land, pillar: 1 + (VOID_LIGHT.land.pillar - 1) * land, fire: 1 + (VOID_LIGHT.land.fire - 1) * land, land };
+}
+
+export function firePlace(facing: ReadonlyVec2 | null, land: number): { readonly x: number; readonly y: number; readonly z: number } {
+  const inland: number = VOID_LIGHT.land.inland * land;
+  return { x: (facing?.x ?? 0) * inland, y: VOID_LIGHT.fireHeight + VOID_LIGHT.land.lift * land, z: (facing?.z ?? 0) * inland };
 }
 
 function exitAshore(world: World, exit: ZoneExit): number | null {
@@ -173,6 +180,8 @@ export function createVoidLight(floor: number): VoidLight {
         group.position.set(exit.x, floor, exit.z);
         uniform.value.set(exit.x, exit.z, strength);
         look = lightLook(exitAshore(world, exit));
+        const { x, y, z } = firePlace(world.shore?.facing ?? null, look.land);
+        fire.position.set(x, floor + y, z);
       } else {
         uniform.value.z = strength;
       }

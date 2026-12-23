@@ -98,8 +98,8 @@ void test('a fringe is whole where its surface is drawn on the warped ground, so
   let checked: number = 0;
   for (const [surface, batch] of fringe) {
     for (let vertex: number = 0; vertex < batch.positions.length / 3; vertex += 1) {
-      const column: number = Math.round((batch.positions[vertex * 3] ?? 0) / GROUND_TERRAIN.step);
-      const row: number = Math.round((batch.positions[vertex * 3 + 2] ?? 0) / GROUND_TERRAIN.step);
+      const column: number = Math.round((batch.positions[vertex * 3] ?? 0) / GROUND_TERRAIN.step) + lavaField.left;
+      const row: number = Math.round((batch.positions[vertex * 3 + 2] ?? 0) / GROUND_TERRAIN.step) + lavaField.top;
       if (lavaField.surfaces[row * lavaField.columns + column] !== surface) continue;
       assert.equal(batch.colors[vertex * 4 + 3], 1, `${surface} at ${column},${row}`);
       checked += 1;

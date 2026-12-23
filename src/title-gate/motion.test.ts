@@ -77,9 +77,9 @@ void test('the leaves start slowly, gather speed and lose it again', (): void =>
 });
 
 void test('the way into the lobby ends clear, and the way into play ends in mist until it is thinned', (): void => {
-  const at: number = 1.1 + GATE_MOTION.cross.takes + FRAME;
+  const at: number = 1.1 + GATE_MOTION.cross.takes.lobby + FRAME;
   assert.ok(!passed(PARTED, at - 2 * FRAME) && passed(PARTED, at));
-  assert.ok(passing(PARTED, 1.1 + GATE_MOTION.cross.passes + FRAME));
+  assert.ok(passing(PARTED, 1.1 + GATE_MOTION.cross.passes.lobby + FRAME));
   assert.deepEqual([gatePose(PARTED, at, 0).clear, gatePose(PARTED, at, 0).mist], [1, 0]);
   assert.deepEqual([gatePose(MISTED, at + 5, 0).clear, gatePose(MISTED, at + 5, 0).mist], [0, 1]);
   const thinned: GateTimes = { ...MISTED, thinned: 9 };
