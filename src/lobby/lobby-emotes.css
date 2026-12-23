@@ -1,7 +1,7 @@
 .lobby-emotes:not([hidden]) {
   grid-area: ladder;
   align-self: end;
-  justify-self: center;
+  justify-self: end;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

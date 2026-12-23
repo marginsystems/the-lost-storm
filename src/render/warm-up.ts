@@ -5,7 +5,7 @@ import type { Timers } from '../backend/backend.ts';
 import { within } from '../bounded-wait.ts';
 import type { FreshPace } from './fresh-pace.ts';
 import { createFreshPace } from './fresh-pace.ts';
-import type { CostLimit, FrameBudget, FramePacer } from './paced-work.ts';
+import type { CostLimit, CoverPace, FrameBudget, FramePacer } from './paced-work.ts';
 import { browserPacer, framesOf, PACED_WORK, workPaced } from './paced-work.ts';
 import { asSeeThrough, opaqueSwitchables } from './see-through.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
@@ -429,6 +429,11 @@ export async function primePaced(compiler: ShaderCompiler, pacer: FramePacer, ac
   } while (pacer.now() - started < budgetMs);
   await pacer.next();
   await primePaced(compiler, pacer, active, budget);
+}
+
+export function primeUnderCover(compiler: ShaderCompiler, { pacer, budget }: CoverPace): Promise<void> {
+  const until: number = pacer.now() + WARM_UP.compileWaitMs;
+  return primePaced(compiler, pacer, (): boolean => pacer.now() < until, budget);
 }
 
 async function uploadFound(compiler: ShaderCompiler, found: WarmSurvey, pacer: FramePacer, active: Active, sent: () => void = (): void => undefined): Promise<void> {

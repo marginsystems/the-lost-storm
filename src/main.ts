@@ -63,7 +63,7 @@ import type { LootView } from './render/loot-view.ts';
 import { createLootView } from './render/loot-view.ts';
 import { placeLabelId } from './render/place-label.ts';
 import { createStage, type Stage } from './render/stage.ts';
-import type { TurnGate } from './render/paced-work.ts';
+import type { TurnGate, WarmPace } from './render/paced-work.ts';
 import { browserPacer, heldWhile, turnGate } from './render/paced-work.ts';
 import type { PlaceRef } from '../sim/content/markers.ts';
 import { dressed, dressedProp, propDressing } from './render/surfaces.ts';
@@ -364,11 +364,10 @@ async function start(): Promise<void> {
   });
   const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
   const arrivalLoad: ArrivalLoad = createArrivalLoad();
-  const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'));
   const steered = (): boolean => pauseBackground() || session.arriving;
   const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
   requestAnimationFrame((): void => hud.warm());
-  void titleWarm.behind(bootWarm);
+  void titleWarm.behind((pace: WarmPace): Promise<void> => warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'), pace));
   wantCarried();
 
   status.classList.remove('failed');
@@ -399,7 +398,7 @@ async function start(): Promise<void> {
     pauseMenu,
     queue,
     titleWarm,
-    ready: (): Promise<unknown> => Promise.all([effects.ready, bootWarm]),
+    ready: (): Promise<unknown> => Promise.all([effects.ready, titleWarm.arrive()]),
     load: arrivalLoad,
     qualityTier,
     leavePlay,

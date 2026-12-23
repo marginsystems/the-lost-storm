@@ -19,25 +19,25 @@ function bench(leavesDuring: string | null, starts: boolean = true): Bench {
     did(what);
     return Promise.resolve();
   };
-  const work: TitleWork = { compile: step('compile'), prime: step('prime'), draw: (): void => did('draw'), loadRest: step('load rest'), warmHud: (): void => did('warm hud') };
+  const work: TitleWork = { steered: (): boolean => false, compile: step('compile'), prime: step('prime'), primeCovered: step('prime covered'), draw: (): void => did('draw'), loadRest: step('load rest'), warmHud: (): void => did('warm hud') };
   return { warm: createTitleWarm(work, (): boolean => onTitle), log };
 }
 
 void test('behind the title the first frame is compiled, primed and drawn in that order', async (): Promise<void> => {
   const { warm, log } = bench(null);
-  await warm.behind(Promise.resolve());
+  await warm.behind((): Promise<void> => Promise.resolve());
   assert.deepEqual(log, ['compile', 'prime', 'draw']);
 });
 
 void test('a player who already left the title gets no compile, shader priming or extra frame', async (): Promise<void> => {
   const { warm, log } = bench(null, false);
-  await warm.behind(Promise.resolve());
+  await warm.behind((): Promise<void> => Promise.resolve());
   assert.deepEqual(log, []);
 });
 
 void test('a player who leaves while the stage is primed is not drawn over', async (): Promise<void> => {
   const { warm, log } = bench('prime');
-  await warm.behind(Promise.resolve());
+  await warm.behind((): Promise<void> => Promise.resolve());
   assert.deepEqual(log, ['compile', 'prime']);
 });
 

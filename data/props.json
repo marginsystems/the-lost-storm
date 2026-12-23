@@ -1,6 +1,7 @@
 [
   {"id": "axe", "model": "models/props/axe.glb", "scale": 1.3, "blockRadius": 0, "light": null, "surfaces": {}},
   {"id": "banner_blue", "model": "models/world/banner.glb", "scale": 1, "blockRadius": 0.15, "blockLength": 1.2, "light": null, "surfaces": {"cloth": "burlap_blue", "iron": "iron"}},
+  {"id": "banner_linen", "model": "models/world/banner.glb", "scale": 1, "blockRadius": 0, "light": null, "surfaces": {"cloth": "linen_worn", "iron": "iron"}},
   {"id": "banner_pale", "model": "models/world/banner.glb", "scale": 1, "blockRadius": 0, "light": null, "surfaces": {"cloth": "burlap_pale", "iron": "iron"}},
   {"id": "banner_red", "model": "models/world/banner.glb", "scale": 1, "blockRadius": 0.15, "blockLength": 1.2, "light": null, "surfaces": {"cloth": "burlap_red", "iron": "iron"}},
   {"id": "banner_wide_blue", "model": "models/world/banner_wide.glb", "scale": 1, "blockRadius": 0, "light": null, "surfaces": {"cloth": "burlap_blue", "iron": "iron"}},
