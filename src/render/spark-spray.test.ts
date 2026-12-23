@@ -63,6 +63,13 @@ void test('a phone or reduced motion throws fewer sparks', (): void => {
   assert.equal(sent.streaks.length, SPARKS.count / 2);
 });
 
+void test('a burst of a single spark is thinned by its share of the bursts and never thrown empty', (): void => {
+  const thrown: number[] = [];
+  const particles: ParticleSystem = { burst: (): void => undefined, setDensity: (): void => undefined, update: (): void => undefined, clear: (): void => undefined };
+  for (const roll of [0.2, 0.7]) sparking(particles, (_x: number, _z: number, motes: readonly Mote[]): void => void thrown.push(motes.length), (): number => 0.35, (): number => roll).burst({ ...SPARKS, count: 1 });
+  assert.deepEqual(thrown, [1]);
+});
+
 void test('a skill that lands throws streaks and keeps one soft bloom of light', (): void => {
   const sent: Sent = sender(1);
   const kit: EffectKit = createEffectKit(new Group(), sent.system, (): void => undefined, () => KIT_BUDGETS.desktop);

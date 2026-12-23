@@ -1,6 +1,7 @@
 import { Color } from 'three';
 import type { Mote } from './hit-matter.ts';
 import type { BurstOptions, ParticleSystem, Range } from './particles.ts';
+import { burstCount } from './particles.ts';
 
 export const SPARK_SPRAY = {
   largest: 0.6,
@@ -43,7 +44,7 @@ export function sparkMotes(burst: BurstOptions, density: number, random: () => n
   const heading: number = Math.atan2(burst.dirX, burst.dirZ);
   const plain: number = burst.color.getHex();
   const hot: number = burst.color.clone().lerp(HOT, SPARK_SPRAY.hotMix).getHex();
-  return Array.from({ length: Math.max(0, Math.round(burst.count * density)) }, (): Mote => {
+  return Array.from({ length: burstCount(burst.count, density, random()) }, (): Mote => {
     const angle: number = heading + (random() - 0.5) * burst.spread;
     const speed: number = pick(burst.speed, random);
     return {
@@ -70,8 +71,12 @@ export function sparking(particles: ParticleSystem, scatter: Scatter, density: (
   return {
     ...particles,
     burst(burst: BurstOptions): void {
-      if (isSpark(burst)) scatter(burst.x, burst.z, sparkMotes(burst, density(), random));
-      else particles.burst(burst);
+      if (!isSpark(burst)) {
+        particles.burst(burst);
+        return;
+      }
+      const motes: readonly Mote[] = sparkMotes(burst, density(), random);
+      if (motes.length > 0) scatter(burst.x, burst.z, motes);
     },
   };
 }
