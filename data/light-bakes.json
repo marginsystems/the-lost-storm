@@ -39,7 +39,7 @@
       "width": 80,
       "depth": 60,
       "texel": 0.5,
-      "fingerprint": "0e7297f41960ed96",
+      "fingerprint": "1b674b1e368627ec",
       "directions": true
     },
     "hideout": {
@@ -48,7 +48,7 @@
       "width": 56,
       "depth": 44,
       "texel": 0.5,
-      "fingerprint": "12ebce71949db583",
+      "fingerprint": "15810cee7dfa24a4",
       "directions": true
     },
     "holding_vault": {
@@ -65,7 +65,7 @@
       "width": 48,
       "depth": 44,
       "texel": 0.5,
-      "fingerprint": "1a77f9e76066e0ed",
+      "fingerprint": "bdd25cf3f4cb80b1",
       "directions": true
     },
     "lampbreak_road": {
