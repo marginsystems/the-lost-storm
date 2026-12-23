@@ -218,11 +218,11 @@ body.touch .tc .tc-menu-btn {
 }
 
 .hud .atlas {
-  --atlas-sea: #07141e;
-  --atlas-land: #30271e;
-  --atlas-ink: #d0ae71;
-  --atlas-ink-dim: #bea06b87;
-  --atlas-water: #50849a;
+  --atlas-sea: #0a1c28;
+  --atlas-land: #4b3c2b;
+  --atlas-ink: #dcbc80;
+  --atlas-ink-dim: #d6b67a8c;
+  --atlas-water: #5f9cb4;
   --atlas-label: #efdaab;
   --atlas-unseen: #c1a675ce;
   --atlas-travel: #90deee;
