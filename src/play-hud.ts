@@ -176,7 +176,7 @@ function calloutFor(parts: PlayHudParts, pauseMenu: PauseMenu, hud: Hud): Compan
   });
 }
 
-function overlaysFor(parts: PlayHudParts, hud: Hud, callout: CompanyVoice, hideout: () => Hideout | null): Overlays {
+function overlaysFor(parts: PlayHudParts, hud: Hud, callout: CompanyVoice, hideout: () => Hideout | null, itemImage: HudApi['itemImage']): Overlays {
   return createPlayOverlays({
     callout,
     world: parts.world,
@@ -184,6 +184,7 @@ function overlaysFor(parts: PlayHudParts, hud: Hud, callout: CompanyVoice, hideo
     gameSettings: parts.services.gameSettings,
     actors: parts.actors,
     hud,
+    itemImage,
     send: parts.send,
     clickMarker: (x: number, z: number, hostile: boolean): void => parts.effects.clickMarker(x, z, hostile),
     dropAt: (id: number): GroundItem | null => hideout()?.dropAt(id) ?? null,
@@ -285,7 +286,7 @@ export function createPlayHud(parts: PlayHudParts): PlayHud {
   const hudApi: HudApi = hudApiFor(parts, { pictures, pauseMenu, qualityTier, hideout: currentHideout });
   const hud: Hud = createHud(hudRoot(), element('overlays', HTMLDivElement), hudApi);
   const profilePanel = startProfile(services.lobby, { api: hudApi, content, pictures, hosts: { play: hudRoot(), lobby: element('lobby', HTMLDivElement) } });
-  const overlays: Overlays = overlaysFor(parts, hud, calloutFor(parts, pauseMenu, hud), currentHideout);
+  const overlays: Overlays = overlaysFor(parts, hud, calloutFor(parts, pauseMenu, hud), currentHideout, (item: ItemInstance): string | null => hudApi.itemImage(item));
   const hideout: Hideout | null = hideoutFor(parts, hud, hudApi, pauseMenu);
   const objectiveMarker: ObjectiveMarker = createObjectiveMarker(stage.scene, parts.camera, hudRoot(), hud.targets);
   const ladder: GameBoard | null = ladderFor(parts);
