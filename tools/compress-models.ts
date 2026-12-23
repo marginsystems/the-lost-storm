@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { addMissingNormals } from './model-normals.ts';
 
 const COMPRESS = {
   quantized: /^(NORMAL|TANGENT|JOINTS_\d+|WEIGHTS_\d+|COLOR_\d+)$/,
@@ -52,6 +53,7 @@ async function compress(io: NodeIO, path: string): Promise<void> {
     .map((texture: Texture, index: number): boolean => toWebp(texture, folder, index));
   if (converted.some((done: boolean): boolean => done)) document.createExtension(EXTTextureWebP).setRequired(true);
   dropCustomAttributes(document);
+  addMissingNormals(document);
   await document.transform(dedup(), prune({ keepLeaves: true }), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ pattern: COMPRESS.quantized }));
   document.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   await io.write(path, document);

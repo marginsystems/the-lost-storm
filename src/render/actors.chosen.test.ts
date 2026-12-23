@@ -26,6 +26,7 @@ function loaded(def: RigDef): LoadedRig {
 function undressed(content: Content): Content {
   return {
     ...content,
+    wearables: new Map(),
     baseLayers: new Map(),
     rigs: new Map([...content.rigs].map(([id, def]): [string, RigDef] => [id, { ...def, base: [] }])),
     npcs: new Map([...content.npcs].map(([id, def]) => [id, { ...def, wear: [], gear: [] }])),
