@@ -118,7 +118,7 @@
         "castle_rubble_large",
         "castle_rubble_small",
         "castle_loose_blocks_wide",
-        "castle_statue_base",
+        "gate_statue_base",
         "mossy_wall_low",
         "castle_pillar",
         "castle_column"
@@ -159,7 +159,7 @@
         "castle_column_broken",
         "castle_pillar",
         "castle_wall_ruin",
-        "castle_statue_base"
+        "gate_statue_base"
       ],
       "each": 2,
       "spread": 1.8,
@@ -193,7 +193,7 @@
   },
   "props": [
     {
-      "prop": "castle_statue_base",
+      "prop": "gate_statue_base",
       "x": 24,
       "z": 4.4,
       "y": 0,
@@ -305,7 +305,42 @@
     {"prop": "withered_sedge", "x": 10.76, "z": 16.71, "y": -0.03, "rotationDegrees": 182},
     {"prop": "withered_sedge", "x": 35.35, "z": 12.55, "y": -0.13, "rotationDegrees": 79},
     {"prop": "withered_sedge", "x": 36.04, "z": 12.24, "y": -0.03, "rotationDegrees": 140},
-    {"prop": "withered_sedge", "x": 37.23, "z": 13.13, "y": -0.03, "rotationDegrees": 78}
+    {"prop": "withered_sedge", "x": 37.23, "z": 13.13, "y": -0.03, "rotationDegrees": 78},
+    {
+      "prop": "gate_statue",
+      "x": 24,
+      "z": 4.4,
+      "y": 1.82,
+      "rotationDegrees": 0
+    },
+    {
+      "prop": "candles",
+      "x": 22.7,
+      "z": 5.9,
+      "y": 0,
+      "rotationDegrees": 40
+    },
+    {
+      "prop": "candles",
+      "x": 23.3,
+      "z": 6.3,
+      "y": 0,
+      "rotationDegrees": 190
+    },
+    {
+      "prop": "candles",
+      "x": 25.2,
+      "z": 6.0,
+      "y": 0,
+      "rotationDegrees": 300
+    },
+    {
+      "prop": "brazier",
+      "x": 20.1,
+      "z": 6.9,
+      "y": 0,
+      "rotationDegrees": 70
+    }
   ],
   "packs": [
     {
