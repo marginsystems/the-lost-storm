@@ -6,6 +6,7 @@ import type { Command, ItemInstance, World } from '../sim/world/types.ts';
 import { warnInConsole } from './backend/console-log.ts';
 import type { KeyValueStore } from './backend/backend.ts';
 import type { SwitchableBackend } from './backend/switchable.ts';
+import type { ArrivalPart } from './cover/load-progress.ts';
 import { readHero, startingHero } from './lobby/hero-choice.ts';
 import type { HeroPick } from './lobby/hero-pick.ts';
 import type { BuiltZone } from './transition.ts';
@@ -25,6 +26,7 @@ export interface CharacterSwitchDeps {
 }
 
 export interface CharacterSwitch {
+  carried(): readonly ArrivalPart[];
   switched(): Promise<void>;
   ready(): Promise<void>;
 }
@@ -33,6 +35,7 @@ export function createCharacterSwitch(deps: CharacterSwitchDeps): CharacterSwitc
   const { content, world, queue } = deps;
   let stale: boolean = false;
   return {
+    carried: (): readonly ArrivalPart[] => (stale ? [] : ['world']),
     async switched(): Promise<void> {
       const next: SaveData | null = await deps.backend.reopen();
       const kept: string | null = next === null ? readHero(deps.store, content) : null;

@@ -76,6 +76,7 @@ export interface LobbyFlowParts {
   readonly ready: () => Promise<void>;
   readonly rehearse: () => Promise<void>;
   readonly load: LoadProgress<ArrivalPart>;
+  readonly carried: () => readonly ArrivalPart[];
   readonly enterColour: () => string | null;
   readonly startOver: () => void;
   readonly chooseHero: (id: string) => void;
@@ -200,7 +201,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
       screen.hide(fromLobby);
       if (fromLobby) stage.arrival.carry();
     }
-    parts.load.begin(['world']);
+    parts.load.begin(parts.carried());
     await cover.close();
     await cover.during(
       within(hold(), createBrowserTimers(), WARM_UP.compileWaitMs)

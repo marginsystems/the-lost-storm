@@ -16,7 +16,7 @@ import { browserPacer } from './render/paced-work.ts';
 import type { Stage } from './render/stage.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import type { GraphicsPreset } from './settings/settings.ts';
-import type { LoadProgress, ZonePart } from './cover/load-progress.ts';
+import type { LoadProgress, Report, ZonePart } from './cover/load-progress.ts';
 import { createLoadProgress, ZONE_LOAD } from './cover/load-progress.ts';
 import type { TitleBoot } from './title-boot.ts';
 import { markPlaying } from './title-screen.ts';
@@ -51,7 +51,7 @@ export type Company = Pick<ZoneTravelParts, 'loadWorn'> & { readonly world: Pick
 
 export interface ZoneTravel {
   readonly warmZone: ZoneWarm;
-  readonly showZone: (events: readonly WorldEvent[]) => Promise<BuiltZone>;
+  readonly showZone: (events: readonly WorldEvent[], report?: Report) => Promise<BuiltZone>;
   readonly transition: ZoneTransition;
 }
 
@@ -110,16 +110,22 @@ export function createZoneTravel(parts: ZoneTravelParts): ZoneTravel {
   const progress: LoadProgress<ZonePart> = createLoadProgress(ZONE_LOAD);
   const raiseZone: () => Promise<BuiltZone> = raiseFor(parts, warmZone, progress);
   const veil: Veil = createVeil(element('fade', HTMLDivElement));
-  progress.follow(veil.progress);
+  let reported: Report | undefined;
+  progress.follow((share: number): void => {
+    veil.progress(share);
+    reported?.(share, 1);
+  });
   return {
     warmZone,
-    showZone: async (changes: readonly WorldEvent[]): Promise<BuiltZone> => {
+    showZone: async (changes: readonly WorldEvent[], report?: Report): Promise<BuiltZone> => {
+      reported = report;
       progress.begin();
       events.presentScene(changes);
       scene.effects.clear();
       scene.particles.clear();
       sound.lifePlayback.stopGate();
       const built: BuiltZone = await raiseZone();
+      report?.(1, 1);
       queue.length = 0;
       events.clearMoment();
       saves.hold(false);

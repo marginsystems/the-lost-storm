@@ -266,6 +266,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
       return parts.hud.rehearsePaint(browserTicks(), drawn).then((): void => drawn(1, 1));
     },
     load: parts.load,
+    carried: switcher.carried,
     startOver: (): void => void startOver(),
     characters: {
       serverUrl: parts.serverUrl,
