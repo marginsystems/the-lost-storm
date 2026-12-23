@@ -55,6 +55,14 @@ body.touch .under-fire > .hud-quests > .quest.in:not(.complete) {
   opacity: 0.4;
 }
 
+@media (orientation: portrait) {
+  body.touch .under-fire > .hud-quests > .quest > .quest-goal {
+    max-height: 0;
+    margin-top: 0;
+    opacity: 0;
+  }
+}
+
 .quest.complete {
   opacity: 0;
   transform: translateX(26px);
