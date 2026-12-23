@@ -1,4 +1,4 @@
-import type { RigCoat } from './coat-types.ts';
+import type { BodyGloss, RigCoat } from './coat-types.ts';
 
 export interface RigStrikeClip {
   readonly clip: string;
@@ -68,6 +68,7 @@ export interface RigPrivateBody {
   readonly lift?: number;
   readonly kneels?: boolean;
   readonly innerLight?: InnerLight;
+  readonly gloss?: BodyGloss;
   readonly cloth?: RigCloth;
   readonly gaits?: readonly RigGait[];
   readonly clips: RigPrivateClips;
@@ -189,6 +190,7 @@ export interface RigDef {
   readonly lift: number;
   readonly kneels?: boolean;
   readonly innerLight?: InnerLight;
+  readonly gloss?: BodyGloss;
   readonly cloth?: RigCloth;
   readonly skin: string;
   readonly private?: RigPrivateBody;

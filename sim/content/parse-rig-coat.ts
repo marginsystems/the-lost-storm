@@ -1,4 +1,4 @@
-import type { CoatEyes, RigCoat } from './coat-types.ts';
+import type { BodyGloss, CoatEyes, RigCoat } from './coat-types.ts';
 import { COAT_KINDS } from './coat-types.ts';
 import type { Fields } from './read.ts';
 import { choice, colour, ContentError, fields, nonNegative, positive, share, text, textList, triple } from './read.ts';
@@ -27,4 +27,11 @@ export function rigCoat(value: unknown, where: string): RigCoat {
     bare: source['bare'] === undefined ? [] : textList(source, 'bare', where),
     eyes: coatEyes(source['eyes'], `${where}.eyes`),
   };
+}
+
+export function bodyGloss(value: unknown, where: string): BodyGloss {
+  const source: Fields = fields(value, where);
+  const cloth: number = share(source, 'cloth', where);
+  if (cloth <= 0) throw new ContentError(`${where}.cloth`, 'expected a number above 0');
+  return { cloth, skin: share(source, 'skin', where), raw: share(source, 'raw', where), gilt: share(source, 'gilt', where) };
 }

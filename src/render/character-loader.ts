@@ -14,7 +14,7 @@ import { boundSkins, disposeSkeletons, shareSkeletons } from './skeletons.ts';
 import { poseOncePerTick } from '../three-kit/pose-once.ts';
 import { quietBones } from '../three-kit/quiet-bones.ts';
 import { seatFor } from '../../sim/content/seat.ts';
-import type { RigCoat } from '../../sim/content/coat-types.ts';
+import type { BodyGloss, RigCoat } from '../../sim/content/coat-types.ts';
 import type { InnerLight } from '../../sim/content/rig-types.ts';
 import type { MonsterDef, RigDef, RigSocket, WearAccent, WearableDef } from '../../sim/content/types.ts';
 import type { HeroAppearance } from '../../sim/appearance.ts';
@@ -72,6 +72,7 @@ export interface RigLook {
   readonly secondaryMotion?: boolean;
   readonly inner?: InnerLight | undefined;
   readonly coat?: RigCoat | undefined;
+  readonly gloss?: BodyGloss | undefined;
 }
 
 export interface RigInstance {
@@ -250,7 +251,7 @@ function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: numb
     const make = (light: RigGlow): MeshStandardMaterial => {
       const result: MeshStandardMaterial = flashOne(entry, look, light, wakeLamps, skinTint, accent, appearance);
       if (surface !== undefined) finishArmour(result, surface.geometry, surface.wearable);
-      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear, surface === undefined ? look.inner : undefined, light.inner, light.wounds, surface === undefined ? look.coat : undefined);
+      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear, surface === undefined ? look.inner : undefined, light.inner, light.wounds, surface === undefined ? look : {});
       return result;
     };
     const material: MeshStandardMaterial = make(glow);

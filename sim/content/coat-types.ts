@@ -18,3 +18,10 @@ export interface RigCoat {
   readonly bare: readonly string[];
   readonly eyes: CoatEyes;
 }
+
+export interface BodyGloss {
+  readonly cloth: number;
+  readonly skin: number;
+  readonly raw: number;
+  readonly gilt: number;
+}

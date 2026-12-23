@@ -4,7 +4,7 @@ import type { Fields } from './read.ts';
 import { colour, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList, triple } from './read.ts';
 import { rigGaits } from './parse-gaits.ts';
 import { rigCloth } from './parse-rig-cloth.ts';
-import { rigCoat } from './parse-rig-coat.ts';
+import { bodyGloss, rigCoat } from './parse-rig-coat.ts';
 import { rigDynamics } from './parse-rig-dynamics.ts';
 
 export const RIG_DEFAULTS = { skin: '#ffffff' } as const;
@@ -84,6 +84,7 @@ function privateBody(value: unknown, where: string): RigPrivateBody {
     ...(source['lift'] === undefined ? {} : { lift: lift(source, where) }),
     ...(source['kneels'] === undefined ? {} : { kneels: flag(source, 'kneels', where) }),
     ...(source['innerLight'] === undefined ? {} : { innerLight: innerLight(source['innerLight'], `${where}.innerLight`) }),
+    ...(source['gloss'] === undefined ? {} : { gloss: bodyGloss(source['gloss'], `${where}.gloss`) }),
     ...(source['cloth'] === undefined ? {} : { cloth: rigCloth(source['cloth'], `${where}.cloth`) }),
     ...(source['gaits'] === undefined ? {} : { gaits: rigGaits(source['gaits'], `${where}.gaits`) }),
     clips: privateClipSet(source['clips'], `${where}.clips`),
