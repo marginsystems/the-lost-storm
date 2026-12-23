@@ -215,7 +215,7 @@ export function instancedProp(content: Content, def: PropDef, model: Object3D, l
     const own: MeshStandardMaterial | null = dressed instanceof MeshStandardMaterial && (tall || sway > 0 || weathered) ? carryLook(dressed, dressed.clone()) : null;
     if (own !== null) owned.push(own);
     const material: Material = own === null ? dressed : swayed(tall ? withCutaway(own, propWidth(def)) : own, sway, def.height);
-    if (own !== null && detail !== null && weathered) rocks.push(weatheredRock(own, detail.noise, detail.fine));
+    if (own !== null && detail !== null && weathered) rocks.push(weatheredRock(own, detail.noise, detail.fine, def.height));
     const mesh: InstancedMesh = new InstancedMesh(geometry, material, list.length);
     list.forEach((item: Placed, index: number): void => {
       mesh.setMatrixAt(index, new Matrix4().multiplyMatrices(shoreMatrix(item.placed, def.scale * item.scale), node.matrixWorld));

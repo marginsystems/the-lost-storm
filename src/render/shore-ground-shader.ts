@@ -10,7 +10,7 @@ export const SHORE_GROUND_LOOK = {
   over: { soft: 0.1, spread: 1.44, height: 0.62 },
   relief: { wide: 0.3, mid: 0.16 },
   sand: { dark: 0.85, light: 1.55, normal: 0.9, ripples: 5.6, rippleWarp: 7, rippleDepth: 0.3, rippleFrom: 9, rippleTo: 26, rough: 0.8 },
-  pebbles: { wrackAt: 7.5, wrackWide: 2.2, wrackSway: 9, drifts: 0.6, driftSoft: 0.14, beside: 0.62, besideWide: 1.5, turnCos: 0.921, turnSin: 0.389, normal: 1, rough: 0.7, dark: 0.5, light: 1.1, offRoad: 0.85 },
+  pebbles: { wrackAt: 7.5, wrackWide: 2.2, wrackSway: 9, drifts: 0.6, driftSoft: 0.14, beside: 0.62, besideWide: 1.5, turnCos: 0.921, turnSin: 0.389, normal: 1, rough: 0.7, dark: 0.5, light: 1.1, offRoad: 0.85, heapFrom: 0.05, heapTo: 0.3, heapLow: 0.28, heapHigh: 0.56, heaped: 0.92 },
   shelf: { from: 0.55, to: 0.68, inland: 0.17, inlandFrom: 6, inlandTo: 34, turn: -0.488, normal: 1.05, rough: 0.78, dark: 1, light: 2.1, ragged: 0.24, slopeFrom: 0.985, slopeTo: 0.93 },
   slab: { scale: 0.36, warp: 0.42, loose: 0.95, turn: 0.8, seam: 0.045, closed: 0.12, openFrom: 0.38, openTo: 0.62, dark: 0.62, bevel: 0.45, bevelWide: 0.16, tilt: 0.36, low: 0.78, high: 1.24, apart: 9.7, sunk: 0.22 },
   road: { ragged: 1, grain: 0.7, soft: 0.45, broken: 0.6, brokenFrom: 0.26, brokenTo: 0.46, normal: 1, rough: 0.76, dark: 1.05, light: 1.7, raised: 0.1 },
@@ -198,6 +198,7 @@ float drifts = smoothstep( $pebbles.drifts$ - $pebbles.driftSoft$, $pebbles.drif
 float verge = ends * $pebbles.beside$ * ( 1.0 - smoothstep( 0.0, $pebbles.besideWide$, abs( aside - uRoad.z ) ) );
 float pebbleShare = clamp( max( max( wrack, drifts * ( 1.0 - steep ) ), verge * smoothstep( 0.3, 0.62, fine.g ) ), 0.0, 1.0 );
 float pebbleHigh = clamp( shoreLuma( pebbleTexel ) * 2.4 + 0.1, 0.0, 1.0 );
+pebbleShare = max( pebbleShare, smoothstep( $pebbles.heapFrom$, $pebbles.heapTo$, 1.0 - shoreTouch ) * smoothstep( $pebbles.heapLow$, $pebbles.heapHigh$, mid.g ) * $pebbles.heaped$ );
 pebbleShare *= 1.0 - $pebbles.offRoad$ * road;
 float pebbles = shoreOver( pebbleShare, pebbleHigh );
 vec2 pebbleTilt = shoreLean( texture2D( uPebbleNormal, pebbleUv ).xyz, $pebbles.normal$ );
