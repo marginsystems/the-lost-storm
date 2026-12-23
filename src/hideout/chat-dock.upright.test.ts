@@ -31,6 +31,7 @@ void test('an upright phone folds the chat into one line beside the flasks or th
       assert.ok(dock !== null, at);
       assert.ok(dock.chip.w >= CHAT_DOCK.chipMinWidth, at);
       for (const { name, rect } of layoutRects(layout)) assert.equal(overlaps(dock.chip, rect), false, `${at}: chip over ${name}`);
+      for (const button of layout.flasks) assert.ok(dock.chip.x - button.x - button.w >= CHAT_DOCK.thumbGap || dock.chip.w === CHAT_DOCK.chipMinWidth, `${at}: a thumb on the flask reaches the chat`);
     }
   }
 });

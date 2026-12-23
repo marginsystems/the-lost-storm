@@ -28,8 +28,9 @@ import { CHAT_DOCK, chatDock } from '../hideout/chat-dock.ts';
 import { HIDEOUT_EMOTES } from '../hideout/emote-bar.ts';
 import type { PhoneEmotes } from './phone-emotes.ts';
 import { phoneEmotes } from './phone-emotes.ts';
-import type { PhoneLayout, PhoneScreen, Rect, SafeInsets } from './phone-layout.ts';
+import type { PhoneLayout, PhoneScreen, Rect } from './phone-layout.ts';
 import { overlaps, PHONE, phoneLayout } from './phone-layout.ts';
+import { readSafe, SAFE_AREA } from './safe-area.ts';
 import { paintTouchButtons } from './touch-paint.ts';
 import type { ButtonView } from './touch-paint.ts';
 import { createTouchMenu } from './touch-menu.ts';
@@ -71,16 +72,6 @@ type Track =
   | { readonly kind: 'stick'; readonly ox: number; readonly oy: number; readonly at: number; moved: boolean; reading: StickReading }
   | { readonly kind: 'world'; readonly ox: number; readonly oy: number; readonly at: number; x: number; y: number }
   | { readonly kind: 'button'; readonly index: number };
-
-const px = (value: string): number => {
-  const parsed: number = Number.parseFloat(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
-
-function readSafe(probe: HTMLElement): SafeInsets {
-  const style: CSSStyleDeclaration = getComputedStyle(probe);
-  return { top: px(style.paddingTop), right: px(style.paddingRight), bottom: px(style.paddingBottom), left: px(style.paddingLeft) };
-}
 
 function placeRect(element: HTMLElement, rect: Rect | undefined): void {
   if (rect === undefined) return;
@@ -251,7 +242,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   let stopPending: boolean = false;
   let pinch: number | null = null;
 
-  const safeProbe: HTMLDivElement = el('div', 'tc-safe', layer);
+  const safeProbe: HTMLDivElement = el('div', SAFE_AREA.probeClass, layer);
   const place = (): void => {
     const width: number = hudRoot.clientWidth;
     const height: number = hudRoot.clientHeight;
