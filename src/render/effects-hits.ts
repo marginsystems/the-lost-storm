@@ -65,7 +65,7 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       if (struck !== null && strikesAround(event.skill.delivery)) kit.glow(event.pos.x, event.pos.z, color, struck.flash, event.skill.vfx.light);
     },
     struck(event: DamageEvent, skillColor: Color, material: BodyMaterial): void {
-      if (event.skill.root > 0 && event.targetTeam === 'player') holds.catch(event.targetId, skillColor);
+      if (event.skill.root > 0 && event.targetTeam === 'player') holds.seize(event.targetId, skillColor);
       const { x, z } = event.direction;
       const length: number = Math.hypot(x, z);
       const weight: number = Math.max(heft(event.skill.shake), event.killed ? HITS.killWeight : 0);

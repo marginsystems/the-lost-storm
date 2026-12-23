@@ -27,7 +27,7 @@ export interface HoldPose {
 }
 
 export interface RootHolds {
-  catch(actorId: number, color: Color): void;
+  seize(actorId: number, color: Color): void;
   update(dt: number, world: World): void;
   clear(): void;
 }
@@ -69,7 +69,7 @@ export function createRootHolds(parent: Object3D): RootHolds {
   };
 
   return {
-    catch(actorId: number, color: Color): void {
+    seize(actorId: number, color: Color): void {
       colors.set(actorId, color);
     },
     update(dt: number, world: World): void {

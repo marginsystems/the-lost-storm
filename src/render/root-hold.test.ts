@@ -36,7 +36,7 @@ function heldHero(): Held {
     holds,
     strike: (): void => {
       applyHit(world, offenceOf(shambler), world.player, grab, { x: 0, z: -1 });
-      holds.catch(world.player.id, AMBER);
+      holds.seize(world.player.id, AMBER);
     },
     step: (seconds: number): void => {
       for (let frame: number = 0; frame < Math.round(seconds / DT); frame += 1) {
