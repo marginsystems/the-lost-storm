@@ -25,11 +25,16 @@ export const STROKES = {
   waveRadius: 4,
   burst: { fill: 0.75, band: 0.3, width: 0.24, wobble: 0.3, hollow: 0.9, grain: 0.75 },
   markGlow: 0.55,
-  markFill: 0.6,
+  markFill: 0.8,
+  markBand: 0.4,
   markWidth: 0.35,
   markerSize: 0.75,
-  markerFill: 0.3,
-  markerWidth: 0.22,
+  markerFill: 0.8,
+  markerBand: 0.45,
+  markerWidth: 0.26,
+  markerWobble: 0.18,
+  markerHollow: 0.8,
+  markerGrain: 0.4,
   markerClose: 0.55,
   markerGlow: 0.8,
   markerTime: 0.4,
@@ -37,6 +42,15 @@ export const STROKES = {
 
 const MOVE_MARK: Color = new Color(0xb9c6d6);
 const ATTACK_MARK: Color = new Color(0xd9705a);
+
+const MARKER_LOOK: GroundLightLook = {
+  fill: STROKES.markerFill,
+  band: STROKES.markerBand,
+  width: STROKES.markerSize * STROKES.markerWidth,
+  wobble: STROKES.markerSize * STROKES.markerWobble,
+  hollow: STROKES.markerHollow,
+  grain: STROKES.markerGrain,
+};
 
 export interface Strokes {
   readonly slash: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean) => void;
@@ -107,7 +121,7 @@ export function createStrokes(add: AddTransient): Strokes {
       );
     },
     mark: (x: number, z: number, radius: number, color: Color, duration: number): void => {
-      const spot: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: STROKES.markFill, band: 1, width: radius * STROKES.markWidth, wobble: radius * STROKES.ringWobble });
+      const spot: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: STROKES.markFill, band: STROKES.markBand, width: radius * STROKES.markWidth, wobble: radius * STROKES.ringWobble });
       spot.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + 0.03, z), z);
       add(
         spot.mesh,
@@ -119,7 +133,7 @@ export function createStrokes(add: AddTransient): Strokes {
       );
     },
     clickMarker: (x: number, z: number, hostile: boolean): void => {
-      const marker: GroundLight = createGroundLight(hostile ? ATTACK_MARK : MOVE_MARK, { kind: 'round', radius: STROKES.markerSize, inner: 0, arc: Math.PI * 2 }, { fill: STROKES.markerFill, band: 1, width: STROKES.markerSize * STROKES.markerWidth, wobble: STROKES.markerSize * STROKES.ringWobble });
+      const marker: GroundLight = createGroundLight(hostile ? ATTACK_MARK : MOVE_MARK, { kind: 'round', radius: STROKES.markerSize, inner: 0, arc: Math.PI * 2 }, MARKER_LOOK);
       marker.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + 0.05, z), z);
       add(
         marker.mesh,
