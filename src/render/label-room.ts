@@ -10,6 +10,9 @@ export const SPOKEN_LINES: readonly string[] = ['.hud-bark.visible > .bark-name'
 
 export const SMALL_CARDS: readonly string[] = [
   '.tc-rotate.on',
+  '.save-notice.on',
+  '.stall-notice.on',
+  '.update-notice.on',
   '.party-invite.shown',
   '.social-toast:not(.leaving)',
   ...['.ask-line', '.keep-card', '.community-nudge'].map((card: string): string => `${card}[data-shown='on']`),
