@@ -1,5 +1,5 @@
 import type { Camera, Object3D } from 'three';
-import { BufferGeometry, FogExp2, Light, Line, Material, Mesh, Points, Scene, Sprite, Texture } from 'three';
+import { BufferGeometry, FogExp2, InstancedMesh, Light, Line, Material, Mesh, Points, Scene, Sprite, Texture } from 'three';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Timers } from '../backend/backend.ts';
 import { within } from '../bounded-wait.ts';
@@ -590,6 +590,46 @@ function warmScene(compiler: ShaderCompiler, scene: Scene, camera: Camera, stand
 export function warmOnTitle(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer, onTitle: Active): Promise<void> {
   if (!onTitle()) return Promise.resolve();
   return warmScene(compiler, scene, camera, standIns, pacer, null, onTitle);
+}
+
+export function drawablesOf(roots: readonly Object3D[]): Object3D[] {
+  const drawables: Object3D[] = [];
+  const keep = (object: Object3D): void => {
+    if (materialsOf(object).length > 0) drawables.push(object);
+  };
+  for (const root of roots) root.traverse(keep);
+  return drawables;
+}
+
+function buildKey(object: Object3D): string {
+  const geometry: BufferGeometry | null = geometryOf(object);
+  const attributes: readonly string[] = geometry === null ? [] : [...Object.keys(geometry.attributes), ...Object.keys(geometry.morphAttributes)].toSorted();
+  return [object.type, object instanceof InstancedMesh, object.castShadow, object.receiveShadow, ...attributes, ...materialsOf(object).map((material: Material): string => material.uuid)].join('|');
+}
+
+function unbuilt(drawables: readonly Object3D[], lit: string): Object3D[] {
+  const seen: Set<string> = new Set<string>();
+  return drawables.filter((object: Object3D): boolean => {
+    if (compiledDrawables.get(object)?.lit === lit) return false;
+    const key: string = buildKey(object);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export async function compileAhead(compiler: ShaderCompiler, scene: Scene, lights: readonly Light[], drawables: readonly Object3D[], camera: Camera, pacer: FramePacer, live: Active): Promise<void> {
+  const stage: SliceStage = sliceStage(scene, [...new Set<Object3D>(drawables.map(rootOf)), ...lights], lights);
+  const left: readonly Object3D[] = unbuilt(drawables, stage.lit);
+  const build = async (at: number): Promise<void> => {
+    const object: Object3D | undefined = left[at];
+    if (object === undefined) return;
+    await pacer.next();
+    if (!live()) return;
+    await Promise.allSettled([compileOnce(compiler, stage, camera, object)]);
+    await build(at + 1);
+  };
+  await build(0);
 }
 
 export async function warmInView(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer): Promise<void> {

@@ -5,11 +5,17 @@ import type { World } from '../sim/world/types.ts';
 import { prepareZonesWork } from '../sim/world/zones.ts';
 import { keepZones } from '../sim/zone-cache.ts';
 import { warnInConsole } from './backend/console-log.ts';
+import { sparesData } from './connection.ts';
 import type { Quality } from './mobile/quality.ts';
+import { areaFiles } from './render/area-files.ts';
+import { keepFile } from './render/character-library.ts';
+import type { AreaFiles, FetchAhead } from './render/fetch-ahead.ts';
+import { createFetchAhead } from './render/fetch-ahead.ts';
 import type { LatestPaced, TurnGate } from './render/paced-work.ts';
 import { browserPacer, latestPaced, turnGate } from './render/paced-work.ts';
 import type { PlaceMarkers } from './render/place-markers.ts';
 import { createPlaceMarkers, settledMarkers } from './render/place-markers.ts';
+import { surfacePath } from './render/surfaces.ts';
 import type { FlameSite } from './render/torch-flames.ts';
 import { keptZonesOf, nearZonesOf } from './render/zone-assets.ts';
 import type { ZoneView } from './render/zone-view.ts';
@@ -57,6 +63,8 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
       warnInConsole(`Preloading the next zones failed: ${String(error)}`);
     });
   };
+  const fetchAhead: FetchAhead = createFetchAhead({ keep: keepFile, thrifty: (): boolean => sparesData(navigator) });
+  const filesOf = (zone: ZoneDef): AreaFiles => (): ReadonlySet<string> => areaFiles(content, zone, surfacePath);
   const keptNow = (): Set<ZoneDef> => keptZonesOf(world, quality.tier.releaseOtherZones);
   return {
     build: (): Promise<ZoneView> => buildZoneView(loader, content, world.zone, scene, quality.tier.name, renderer),
@@ -69,6 +77,7 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
     },
     preload: (live: () => boolean): void => {
       if (quality.tier.preloadNearZones) load(nearZonesOf(world), gate, live);
+      else void fetchAhead(filesOf(world.zone), nearZonesOf(world).map(filesOf), live);
     },
     preloadHere: (live: () => boolean): void => load([world.zone], hereGate, live),
     prepare: (): void => void paced(prepareZonesWork(content, nearZonesOf(world))),

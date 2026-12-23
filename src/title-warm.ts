@@ -3,6 +3,7 @@ import type { Content } from '../sim/content/types.ts';
 import type { World } from '../sim/world/types.ts';
 import { warnInConsole } from './backend/console-log.ts';
 import { createBrowserTimers } from './browser-timers.ts';
+import { fighting } from './hud/calm.ts';
 import type { Hud } from './hud/hud-api.ts';
 import type { Actors } from './render/actors.ts';
 import type { CharacterLibrary, Dresser } from './render/character-library.ts';
@@ -13,10 +14,14 @@ import type { CoverPace, FramePacer, TurnGate, WarmPace } from './render/paced-w
 import { browserPacer, coverPace, gpuPaced, heldWhile } from './render/paced-work.ts';
 import type { ShaderReport } from './render/shader-share.ts';
 import { lastShaders } from './render/shader-share.ts';
+import type { ShadersAhead } from './render/shaders-ahead.ts';
+import { createShadersAhead } from './render/shaders-ahead.ts';
 import type { Stage } from './render/stage.ts';
 import { primePaced, primeUnderCover, warmOnTitle } from './render/warm-up.ts';
+import type { SettingsStore } from './settings/store.ts';
 import { whenIdle } from './when-idle.ts';
 import { compilePasses } from './zone-show.ts';
+import type { ZoneStage } from './zone-stage.ts';
 
 export interface TitleWorkDeps {
   readonly world: World;
@@ -27,7 +32,9 @@ export interface TitleWorkDeps {
   readonly gate: TurnGate;
   readonly stage: Stage;
   readonly actors: Pick<Actors, 'refreshWear'>;
-  readonly loot: Pick<LootView, 'standIns' | 'dropStandIns'>;
+  readonly loot: Pick<LootView, 'standIns' | 'dropStandIns' | 'aheadStandIns'>;
+  readonly zones: Pick<ZoneStage, 'view'>;
+  readonly settings: Pick<SettingsStore, 'preset'>;
   readonly pictures: Pick<Pictures, 'learnDrops'>;
   readonly hud: Pick<Hud, 'warm'>;
   readonly steered: () => boolean;
@@ -53,7 +60,8 @@ export interface TitleWarm {
 }
 
 export function titleWork(deps: TitleWorkDeps): TitleWork {
-  const { world, stage, loot } = deps;
+  const { world, stage, loot, zones, settings } = deps;
+  const ahead: ShadersAhead = createShadersAhead({ stage, zones, loot, settings });
   return {
     steered: deps.steered,
     compile: (): Promise<void> => compilePasses(stage, createBrowserTimers()),
@@ -71,7 +79,11 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
       await pacer.next();
       deps.actors.refreshWear(world);
       const drops = await loot.dropStandIns(world, pacer);
-      if (onTitle()) await warmOnTitle(stage, stage.scene, stage.camera, [...loot.standIns(world), ...drops], pacer, onTitle);
+      const titled: boolean = onTitle();
+      if (titled) await warmOnTitle(stage, stage.scene, stage.camera, [...loot.standIns(world), ...drops], pacer, onTitle);
+      const quiet: FramePacer = heldWhile(pacer, (): boolean => fighting(world));
+      await ahead.carried(quiet);
+      if (drops.length === 0 || !titled || !onTitle()) await ahead.drops(quiet);
       await deps.pictures.learnDrops(pacer);
     },
     warmHud: (): void => deps.hud.warm(),
