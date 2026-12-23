@@ -24,9 +24,13 @@ void test('the light is softened before it reaches the surface', (): void => {
   assert.equal(soft.split('directLight.color /= sqrt').length, 2);
 });
 
-void test('the loop the game installs is the one that is softened', (): void => {
-  const soft: string = softNearFires(loopPointLights(skipDarkLights(CHUNK)));
-  assert.ok(soft.indexOf('directLight.color /= sqrt') < soft.indexOf('#pragma unroll_loop_start', soft.indexOf('PointLight pointLight;')));
+void test('both ways the game reads a point light are softened, with and without shadows', (): void => {
+  const looped: string = loopPointLights(skipDarkLights(CHUNK));
+  const soft: string = softNearFires(looped);
+  const reads: number = looped.split(NEAR_FIRE.read).length;
+  assert.equal(reads, 3);
+  assert.equal(soft.split('directLight.color /= sqrt').length, reads);
+  assert.ok(soft.split(NEAR_FIRE.read).slice(1).every((after: string): boolean => after.trimStart().startsWith('directLight.color /= sqrt')));
 });
 
 void test('a chunk without point lights is refused', (): void => {

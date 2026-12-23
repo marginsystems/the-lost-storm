@@ -16,7 +16,7 @@ export function nearFireShare(light: number): number {
 
 export function softNearFires(chunk: string): string {
   if (!chunk.includes(NEAR_FIRE.read)) throw new Error('The lights chunk has no point light to soften up close');
-  return chunk.replace(
+  return chunk.replaceAll(
     NEAR_FIRE.read,
     `${NEAR_FIRE.read}\n\t\tdirectLight.color /= sqrt( 1.0 + pow2( max( max( directLight.color.r, directLight.color.g ), directLight.color.b ) / ${glsl(NEAR_FIRE.most)} ) );`,
   );
