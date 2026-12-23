@@ -34,10 +34,8 @@ import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { Ground } from './ground.ts';
 import type { PropDressing } from './surfaces.ts';
-import { dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfaces, surfaceMaterial } from './surfaces.ts';
-import type { PropLook } from './prop-surface.ts';
+import { carryLook, dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfaces, surfaceMaterial } from './surfaces.ts';
 import { withPatchShares } from './ground-patch.ts';
-import { lookOf, withPropLook } from './prop-surface.ts';
 import { tintProp } from './prop-tint.ts';
 import { preloadNearby } from './near-preload.ts';
 import type { TurnGate } from './paced-work.ts';
@@ -202,11 +200,6 @@ function standardMaterials(value: unknown): MeshStandardMaterial[] {
   if (value instanceof MeshStandardMaterial) return [value];
   if (!Array.isArray(value)) return [];
   return value.filter((entry: unknown): entry is MeshStandardMaterial => entry instanceof MeshStandardMaterial);
-}
-
-function carryLook(from: MeshStandardMaterial, to: MeshStandardMaterial): MeshStandardMaterial {
-  const look: PropLook | undefined = lookOf(from);
-  return patchZoneBounceMaterial(look === undefined ? to : withPropLook(to, look));
 }
 
 function propWidth(def: PropDef): number {

@@ -9,7 +9,8 @@ import { assetUrl } from './asset-url.ts';
 import type { SharedImage, SharedImages } from './shared-images.ts';
 import { createSharedImages } from './shared-images.ts';
 import { TEXTURE_SET } from './texture-set.ts';
-import { PROP_SURFACE, withPropLook } from './prop-surface.ts';
+import { lookOf, PROP_SURFACE, withPropLook } from './prop-surface.ts';
+import type { PropLook } from './prop-surface.ts';
 import { groundPatchMaterial } from './ground-patch.ts';
 import { glowingGround } from './surface-glow.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
@@ -178,6 +179,11 @@ export function propSurfaceMaterial(def: SurfaceDef, dressing: PropDressing): Me
 }
 
 const ownLooks: WeakMap<MeshStandardMaterial, Map<string, MeshStandardMaterial>> = new WeakMap<MeshStandardMaterial, Map<string, MeshStandardMaterial>>();
+
+export function carryLook(from: MeshStandardMaterial, to: MeshStandardMaterial): MeshStandardMaterial {
+  const look: PropLook | undefined = lookOf(from);
+  return patchZoneBounceMaterial(look === undefined ? to : withPropLook(to, look));
+}
 
 export function dressedProp(content: Content, dress: Readonly<Record<string, string>>, material: Material, dressing: PropDressing): Material {
   const surfaceId: string | undefined = dress[material.name];

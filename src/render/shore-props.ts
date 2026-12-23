@@ -8,9 +8,7 @@ import type { World } from '../../sim/world/types.ts';
 import { loadModel } from './character-loader.ts';
 import { isTall, resetCutaway, setOccluders, withCutaway } from './prop-cutaway.ts';
 import { prepareTrees } from './triangle-tree.ts';
-import { lookOf, withPropLook } from './prop-surface.ts';
-import type { PropLook } from './prop-surface.ts';
-import { dressedProp, surfaceMaterial } from './surfaces.ts';
+import { carryLook, dressedProp, surfaceMaterial } from './surfaces.ts';
 import { wetStone } from './shore-rock.ts';
 import type { ShoreRise } from './shore-rise.ts';
 import { createShoreRise, stepShoreRise, sunkBy } from './shore-rise.ts';
@@ -251,8 +249,7 @@ export interface ShoreProps {
 function dress(content: Content, def: PropDef, material: Material, owned: Material[]): Material {
   const made: Material = dressedProp(content, def.surfaces, material, SHORE_PROPS.dressing);
   if (def.tint === null || !(made instanceof MeshStandardMaterial)) return made;
-  const look: PropLook | undefined = lookOf(made);
-  const own: MeshStandardMaterial = look === undefined ? made.clone() : withPropLook(made.clone(), look);
+  const own: MeshStandardMaterial = carryLook(made, made.clone());
   own.color.multiply(new Color(def.tint));
   owned.push(own);
   return own;
@@ -292,7 +289,7 @@ export function instancedProp(content: Content, def: PropDef, model: Object3D, l
     const source: unknown = node.material;
     if (!(source instanceof MeshStandardMaterial) || !isGeometry(geometry)) return;
     const dressed: Material = dress(content, def, source, owned);
-    const cut: Material | null = isTall(def.height) && dressed instanceof MeshStandardMaterial ? withCutaway(dressed.clone(), propWidth(def)) : null;
+    const cut: Material | null = isTall(def.height) && dressed instanceof MeshStandardMaterial ? withCutaway(carryLook(dressed, dressed.clone()), propWidth(def)) : null;
     if (cut !== null) owned.push(cut);
     const material: Material = cut ?? dressed;
     const mesh: InstancedMesh = new InstancedMesh(geometry, material, list.length);
