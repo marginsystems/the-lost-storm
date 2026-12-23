@@ -1,5 +1,7 @@
 import { wheelClap, wheelPulse } from './wheel-pulse.ts';
 import { createSpellTrails, type SpellTrails } from './spell-trails.ts';
+import type { LevelLight } from './level-light.ts';
+import { createLevelLight } from './level-light.ts';
 import { createHeroWake, type HeroWake } from './hero-wake.ts';
 import type { Color, Mesh, Object3D, Scene } from 'three';
 import type { SkillDef } from '../../sim/content/types.ts';
@@ -108,6 +110,9 @@ export const EFFECTS = {
   guardBack: 0.5,
 } as const;
 
+const LEVEL_GLOW = { height: 2.2, intensity: 80, rise: 0.09, decay: 2.3 } as const;
+const LEVEL_GOLD: Color = new Color(0xffc265);
+
 export interface Effects {
   handle(events: readonly WorldEvent[], world: World): void;
   update(dt: number, world: World): void;
@@ -127,6 +132,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   let wash: HurtWash = CALM_WASH;
   const dashTrails: DashTrails = createDashTrails(scene, particles);
   const wake: HeroWake = createHeroWake(scene);
+  const levelLight: LevelLight = createLevelLight(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
   const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
@@ -365,7 +371,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'level_up':
             if (event.hero === world.player.id) {
               camera.levelUp();
-              wake.ascend();
+              if (!motion.reduced) levelLight.rise(event.hero);
+              const { x, z } = world.player.pos;
+              flashes.flash(x, LEVEL_GLOW.height, z, LEVEL_GOLD, LEVEL_GLOW.intensity, LEVEL_GLOW.rise, LEVEL_GLOW.decay);
             }
             handleWorldBurst(burstKit, event, world);
             break;
@@ -468,6 +476,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       kit.clear();
       dashTrails.clear();
       wake.clear();
+      levelLight.clear();
       falls.clear();
       storm.clear();
       waves.clear();
@@ -490,6 +499,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       else trails.update(dt, renderBudget().name === 'mobile');
       if (motion.reduced) wake.clear();
       else wake.update(dt, world);
+      levelLight.update(dt, world);
       waves.update(dt, (owner: number): Vec2 | null => findActor(world, owner)?.pos ?? null);
       fires.update(dt, world);
       curtains.update(dt, world);
