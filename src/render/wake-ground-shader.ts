@@ -4,12 +4,12 @@ export const WAKE_GROUND_LOOK = {
   at: { x: 27.1, z: -8.8 },
   clearing: { x: 1.65, z: 1.2, across: 0.065, down: 0.11, from: 0.33, to: 1.12, fray: 0.48 },
   noise: { fine: 1.7, frag: 0.9, fragShift: 31, broad: 0.36, broadShift: 7.5 },
-  slab: { across: 0.4, along: 0.2, gain: 0.72, grey: 0.8, flatFrom: 0.86, flatGain: 9, dark: 0.8, light: 1.15 },
+  slab: { across: 0.4, along: 0.2, gain: 0.72, grey: 0.8, flatFrom: 0.86, flatGain: 9, calm: 3, dark: 0.8, light: 1.15 },
   way: { half: 1.1, soft: 0.35, sway: 0.8, ragged: 1.3, grain: 0.25, endFrom: 4, endTo: 8, endFray: 3, strewn: 0.42, strewnFrom: 0.45, strewnTo: 0.8, bite: 1.5, blend: 0.35, seam: 0.55 },
   shard: { metres: 1.15, from: 0.42, to: 0.6, gain: 0.75, high: 0.3 },
   earth: { gain: 0.75, mud: 0.8, wet: 0.6, fine: 0.7, frag: 0.7, wetFrom: 0.3, wetTo: 0.67 },
   light: { base: 0.95, relief: 2.6, least: 0.1 },
-  pool: { right: 0.75, down: 1.9, wide: 4.2, deep: 1.9, sideRight: -3.9, sideDown: 4.4, sideWide: 1.3, sideDeep: 0.6, gain: 0.8, frag: 0.62, fine: 0.5, wild: 0.3, wildFrom: 0.62, stand: 0.33, silt: 0.12, shift: 0.02, edge: 0.045, rim: 0.25, rimDark: 0.55, bed: 0.25, shallow: 0.55, deepAt: 0.3 },
+  pool: { right: 0.75, down: 1.9, wide: 4.2, deep: 1.9, sideRight: -3.9, sideDown: 4.4, sideWide: 1.3, sideDeep: 0.6, gain: 0.8, frag: 0.62, fine: 0.5, wild: 0.3, wildFrom: 0.62, stand: 0.33, silt: 0.07, shift: 0.02, edge: 0.09, rim: 0.25, rimDark: 0.55, bed: 0.25, shallow: 0.55, deepAt: 0.3 },
   sky: { mirror: 0.6, height: 8, scale: 0.5, drift: 0.035, from: 0.33, to: 0.73, sheen: 0.03, ripple: 0.05, rippleCell: 5, rippleRate: 0.6 },
   arch: { pillar: 1.24, half: 0.2, spring: 1.6, gapFrom: 0.4, gapTo: 1.1, stump: 2.05, soft: 0.03, course: 0.21, joint: 0.09, mortar: 0.5, dim: 0.7, bright: 1.25 },
 } as const;
@@ -82,7 +82,9 @@ vec3 wakeGround( vec2 fromArch, vec3 point ) {
 
   vec2 seen = vec2( fromArch.x - fromArch.y, fromArch.x + fromArch.y ) * 0.70710678;
   float place = max( wakePlace( seen, vec2( $pool.right$, $pool.down$ ), vec2( $pool.wide$, $pool.deep$ ) ), wakePlace( seen, vec2( $pool.sideRight$, $pool.sideDown$ ), vec2( $pool.sideWide$, $pool.sideDeep$ ) ) );
-  float stands = paved * slabHigh * $pool.stand$ + ( 1.0 - paved ) * clamp( earth.g * 14.0, 0.0, 1.0 ) * $pool.silt$;
+  float calmHigh = clamp( ( texture2D( uWakeStoneBump, slabUv, $slab.calm$ ).z - $slab.flatFrom$ ) * $slab.flatGain$, 0.0, 1.0 );
+  float calmPaved = clamp( ( way * ( 1.0 + $way.bite$ ) - ( 1.0 - calmHigh ) * $way.bite$ - 0.02 ) / $way.blend$, 0.0, 1.0 );
+  float stands = calmPaved * calmHigh * $pool.stand$ + ( 1.0 - calmPaved ) * $pool.silt$;
   float level = clamp( place, -0.5, 0.4 ) * $pool.gain$ + ( frag - 0.5 ) * $pool.frag$ + ( fine - 0.5 ) * $pool.fine$ + ( broad - $pool.wildFrom$ ) * $pool.wild$ - stands + $pool.shift$;
   float pool = smoothstep( 0.0, $pool.edge$, level );
   ground *= mix( 1.0, $pool.rimDark$, smoothstep( - $pool.rim$, 0.0, level ) );
