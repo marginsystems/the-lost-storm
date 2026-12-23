@@ -45,6 +45,7 @@ import type { PlaySession } from './play-session.ts';
 import type { PortalSdk } from './portal-sdk.ts';
 import type { CharacterLibrary } from './render/character-library.ts';
 import { browserPacer, gpuPaced } from './render/paced-work.ts';
+import type { IsoCamera } from './render/iso-camera.ts';
 import type { Stage } from './render/stage.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import { createBrowserStore } from './storage.ts';
@@ -82,6 +83,7 @@ export interface TitleParts {
   readonly portal: PortalSdk;
   readonly tracker: Tracker;
   readonly stage: Stage;
+  readonly camera: Pick<IsoCamera, 'arrive'>;
   readonly loader: GLTFLoader;
   readonly library: CharacterLibrary;
   readonly zones: ZoneStage;
@@ -149,6 +151,7 @@ function beginPlay(parts: TitleParts): void {
   parts.tracker.entered();
   parts.session.begin();
   markPlaying(document.body, true);
+  parts.camera.arrive();
   parts.ladder?.setPlaying(true);
   sound.unlockAudio();
   sound.playUi('title_gone');

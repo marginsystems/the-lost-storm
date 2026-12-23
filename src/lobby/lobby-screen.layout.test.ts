@@ -37,6 +37,14 @@ void test('on a phone the panels share one scroller, and no panel inside it can 
   assert.match(rule(css, '.lobby-side'), /overflow: visible;/);
 });
 
+void test('setting out moves the panels aside on a compositor-only path and leaves the button lit until the storm covers it', (): void => {
+  const css: string = read('lobby-leave.css');
+  assert.doesNotMatch(css, /^\s+(filter|width|height|margin|left|top|right|bottom):/m);
+  assert.match(css, /\.lobby-screen\.leaving \.lobby-primary \{[^}]*opacity: 1;/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(read('lobby-screen.ts'), /leavingClass, shown && onward/);
+});
+
 void test('no other lobby stylesheet lays the phone screen out again', (): void => {
   for (const name of ['hero-choice.css', 'character-creator.css']) assert.doesNotMatch(portrait(read(name)), /grid-template-(areas|rows)/, name);
 });

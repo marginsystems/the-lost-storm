@@ -150,7 +150,10 @@ function routeEvents(parts: PlayFrameParts, happened: readonly WorldEvent[], gat
   travel.transition.begin(
     (): Promise<BuiltZone> => travel.showZone(happened),
     veilColour(services.content.zones, happened),
-    (): void => hud.handleEvents(happened),
+    (): void => {
+      parts.camera.arrive();
+      hud.handleEvents(happened);
+    },
   );
 }
 

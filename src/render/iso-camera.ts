@@ -21,6 +21,7 @@ export const CAMERA = {
   zoomStep: 0.0016,
   zoomRate: 16,
   followRate: 11,
+  arrival: { nearer: 0.17, rate: 3.4 },
   lookHeight: -1.2,
 } as const;
 
@@ -48,6 +49,7 @@ export interface IsoCamera {
   frame(shot: CameraShot | null): void;
   zoomBy(wheelDelta: number): void;
   holdDistance(reach: number): void;
+  arrive(): void;
   addTrauma(amount: number): void;
   punch(dirX: number, dirZ: number, amount: number): void;
   levelUp(): void;
@@ -74,6 +76,8 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
   let wantedDistance: number = CAMERA.distance;
   let accent: CameraAccent = stillAccent();
   let zoomVelocity: number = 0;
+  let near: number = 0;
+  let nearVelocity: number = 0;
   let followingFraming: boolean = false;
   let shot: CameraShot | null = null;
   let lookHeight: number = CAMERA.lookHeight;
@@ -113,7 +117,8 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
 
   const place = (): void => {
     const poseAccent: AccentPose = shot !== null || isReduced() ? STILL_ACCENT_POSE : sampleAccent(accent);
-    const reach: number = pose() * poseAccent.zoomScale;
+    const arriving: number = 1 - CAMERA.arrival.nearer * near;
+    const reach: number = pose() * poseAccent.zoomScale * arriving;
     const lookX: number = focus.x + poseAccent.shiftX + right.x * swayX;
     const lookY: number = focus.y + lookHeight + poseAccent.liftY + swayY;
     const lookZ: number = focus.z + poseAccent.shiftZ + right.z * swayX;
@@ -143,6 +148,10 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
       const decay: number = Math.exp(-CAMERA.zoomRate * dt);
       distance = wantedDistance + (offsetDistance + speed * dt) * decay;
       zoomVelocity = (zoomVelocity - CAMERA.zoomRate * speed * dt) * decay;
+      const pull: number = nearVelocity + CAMERA.arrival.rate * near;
+      const settle: number = Math.exp(-CAMERA.arrival.rate * dt);
+      near = (near + pull * dt) * settle;
+      nearVelocity = (nearVelocity - CAMERA.arrival.rate * pull * dt) * settle;
       accent = isReduced() ? stillAccent() : stepAccent(accent, dt);
       place();
     },
@@ -165,6 +174,10 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
         zoomVelocity = 0;
       }
       shot = next;
+      if (next !== null) {
+        near = 0;
+        nearVelocity = 0;
+      }
       place();
     },
     zoomBy(wheelDelta: number): void {
@@ -174,6 +187,11 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
       wantedDistance = reach;
       distance = reach;
       zoomVelocity = 0;
+    },
+    arrive(): void {
+      if (shot !== null || isReduced()) return;
+      near = 1;
+      nearVelocity = 0;
     },
     addTrauma(amount: number): void {
       if (isReduced()) return;

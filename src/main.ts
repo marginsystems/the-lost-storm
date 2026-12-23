@@ -377,6 +377,7 @@ async function start(): Promise<void> {
     portal,
     tracker,
     stage,
+    camera,
     loader,
     library,
     zones,

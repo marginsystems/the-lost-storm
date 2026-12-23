@@ -33,7 +33,7 @@ import { createLobbyMist } from './lobby-mist.ts';
 import { bodyKey, createLobbyBody, wornLook } from './lobby-body.ts';
 import type { LobbyBody, LobbyLook } from './lobby-body.ts';
 import type { LobbyMist } from './lobby-mist.ts';
-import { arrivingFraming, createLobbyArrival } from './lobby-arrival.ts';
+import { arrivingFraming, carriedFraming, createLobbyArrival } from './lobby-arrival.ts';
 import type { LobbyArrival } from './lobby-arrival.ts';
 import { createLobbyOrbit, grab, LOBBY_ORBIT, lobbyWheel, orbitBy, release, steered, stepOrbit, zoomBy } from './lobby-orbit.ts';
 import type { LobbyOrbit, LobbyWheel, OrbitView } from './lobby-orbit.ts';
@@ -406,7 +406,8 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       renderer.getSize(size);
       if (size.x <= 0 || size.y <= 0) return false;
       camera.aspect = size.x / size.y;
-      const framing: Framing = arrivingFraming(lobbyFraming(size.x, size.y), arrival.step(dt, motion.matches));
+      const arrived: number = arrival.step(dt, motion.matches);
+      const framing: Framing = carriedFraming(arrivingFraming(lobbyFraming(size.x, size.y), arrived), arrival.carried);
       camera.zoom = framing.zoom;
       camera.setViewOffset(size.x, size.y, (0.5 - framing.across) * size.x, framing.down * size.y, size.x, size.y);
       camera.updateProjectionMatrix();
@@ -430,6 +431,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       rosterGeneration += 1;
       cast.release();
       emotes.reset();
+      arrival.settle();
       pipeline?.release();
       sky.release();
     },

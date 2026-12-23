@@ -196,7 +196,10 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     busy = true;
     const fromLobby: boolean = !into && active;
     holdControls(true);
-    if (!into) screen.hide();
+    if (!into) {
+      screen.hide(fromLobby);
+      if (fromLobby) stage.arrival.carry();
+    }
     parts.load.begin(['world']);
     if (!covered) await veil.cover(colour);
     await within(hold(), createBrowserTimers(), WARM_UP.compileWaitMs);
