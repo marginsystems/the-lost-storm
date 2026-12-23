@@ -18,6 +18,7 @@ export const SHORE_GRASS = {
   droop: 0.42,
   most: 2400,
   phoneMost: 900,
+  thinSalt: 41,
   from: 6.5,
   push: { reach: 0.62, near: 0.2, far: 0.95 },
   exitClear: { x: -0.5, z: 55, radius: 3 },
@@ -41,6 +42,7 @@ export interface GrassTuft {
 
 export interface ShoreGrass {
   readonly mesh: InstancedMesh;
+  thin(share: number): void;
   follow(hero: ReadonlyVec2): void;
   dispose(): void;
 }
@@ -199,8 +201,15 @@ export function patchGrass(shader: Pick<WebGLProgramParametersWithUniforms, 'ver
   shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <project_vertex>', PROJECT);
 }
 
+export function thinnable(tufts: readonly GrassTuft[]): GrassTuft[] {
+  return tufts
+    .map((tuft: GrassTuft, index: number): readonly [number, GrassTuft] => [dice(index, SHORE_GRASS.thinSalt), tuft])
+    .toSorted(([a]: readonly [number, GrassTuft], [b]: readonly [number, GrassTuft]): number => a - b)
+    .map(([, tuft]: readonly [number, GrassTuft]): GrassTuft => tuft);
+}
+
 export function createShoreGrass(place: GrassPlace, shade: ShoreShade, phone: boolean): ShoreGrass {
-  const tufts: GrassTuft[] = grassTufts(place, phone ? SHORE_GRASS.phoneMost : SHORE_GRASS.most);
+  const tufts: GrassTuft[] = thinnable(grassTufts(place, phone ? SHORE_GRASS.phoneMost : SHORE_GRASS.most));
   const geometry: BufferGeometry = tuftGeometry(phone ? SHORE_GRASS.phoneBlades : SHORE_GRASS.blades);
   const hero: IUniform<Vector2> = { value: new Vector2(0, -1000) };
   const material: MeshLambertMaterial = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
@@ -224,6 +233,9 @@ export function createShoreGrass(place: GrassPlace, shade: ShoreShade, phone: bo
   mesh.receiveShadow = false;
   return {
     mesh,
+    thin(share: number): void {
+      mesh.count = Math.round(tufts.length * Math.min(1, share));
+    },
     follow(at: ReadonlyVec2): void {
       hero.value.set(at.x, at.z);
     },

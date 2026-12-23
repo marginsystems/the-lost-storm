@@ -14,6 +14,7 @@ import { createShoreGround } from './shore-ground.ts';
 import type { ShoreGrass } from './shore-grass.ts';
 import { createShoreGrass } from './shore-grass.ts';
 import { SHORE_GUST_TIME, swayed } from './shore-wind.ts';
+import type { GraphicsPreset } from '../settings/settings.ts';
 import { toShore } from './shore-place.ts';
 import { beforeScene, sceneOf } from './scene-hooks.ts';
 import type { ShoreRise } from './shore-rise.ts';
@@ -25,6 +26,10 @@ import type { PropDressing } from './surfaces.ts';
 export const SHORE_PROPS: { readonly dressing: PropDressing } = {
   dressing: { wet: 0.6, ground: 0 },
 };
+
+export const SHORE_DETAIL = {
+  fineFrom: 1,
+} as const;
 
 export const SHORE_PHONE = {
   clutterBelow: 0.9,
@@ -129,6 +134,7 @@ const RADIANS: number = Math.PI / 180;
 export interface ShoreProps {
   readonly group: Group;
   readonly ready: Promise<void>;
+  setGraphics(preset: GraphicsPreset): void;
   follow(world: World, dt: number): ShorePlace | null;
   dispose(): void;
 }
@@ -244,6 +250,10 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   return {
     group,
     ready,
+    setGraphics(preset: GraphicsPreset): void {
+      ground?.setFine(preset.effectsDensity >= SHORE_DETAIL.fineFrom);
+      grass?.thin(preset.effectsDensity);
+    },
     follow(world: World, dt: number): ShorePlace | null {
       shadeBeforeScene();
       const risen: number = stepShoreRise(rise, wantedPlace(world), dt);

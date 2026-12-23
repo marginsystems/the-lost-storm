@@ -39,6 +39,7 @@ import { createWakeLightBake, type WakeLightBake } from './wake-light-bake.ts';
 
 export const VOID_VIEW = {
   groundSize: 240,
+  groundOrder: 1,
   groundColor: 0xbabfc4,
   groundShade: 0x959ba2,
   ripple: 0.06,
@@ -292,6 +293,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
   const ground: Mesh = new Mesh(groundGeometry, groundMaterial);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = zone.floorHeight;
+  ground.renderOrder = VOID_VIEW.groundOrder;
   group.add(ground);
 
   const mistGeometry: PlaneGeometry = new PlaneGeometry(VOID_VIEW.mistSize, VOID_VIEW.mistSize);

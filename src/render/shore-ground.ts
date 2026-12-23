@@ -1,5 +1,5 @@
-import type { IUniform, Texture } from 'three';
-import { BufferAttribute, BufferGeometry, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, RepeatWrapping, RGBAFormat, Vector4 } from 'three';
+import type { InterleavedBufferAttribute, IUniform, Texture } from 'three';
+import { BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, RepeatWrapping, RGBAFormat, Vector4 } from 'three';
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import type { ShoreGroundDef, ShorePath, ShoreRoom } from '../../sim/content/story-types.ts';
 import type { Content, SurfaceDef } from '../../sim/content/types.ts';
@@ -7,6 +7,7 @@ import { createShoreShade } from './shore-shade.ts';
 import type { ShoreShade } from './shore-shade.ts';
 import { patchShoreGround, shoreGroundParts } from './shore-ground-shader.ts';
 import type { ShoreGroundParts } from './shore-ground-shader.ts';
+import { SHORE_SOLID_FROM } from './shore-sea-shader.ts';
 import { surfaceMaterial } from './surfaces.ts';
 
 export const SHORE_GROUND = {
@@ -17,7 +18,7 @@ export const SHORE_GROUND = {
   flatCells: 6,
   rows: 62,
   lift: 0.015,
-  renderOrder: 0.5,
+  order: { solid: 0.5, fading: 2 },
   name: 'shore-ground',
 } as const;
 
@@ -109,6 +110,30 @@ export function shoreGroundGeometry(room: ShoreRoom | null): BufferGeometry {
   return geometry;
 }
 
+export interface GroundParts {
+  readonly land: BufferGeometry;
+  readonly edge: BufferGeometry;
+}
+
+export function splitGround(whole: BufferGeometry, solidFrom: number): GroundParts {
+  const positions: BufferAttribute | InterleavedBufferAttribute = whole.getAttribute('position');
+  const corners: readonly number[] = Array.from(whole.getIndex()?.array ?? []);
+  const land: number[] = [];
+  const edge: number[] = [];
+  for (let at: number = 0; at < corners.length; at += 3) {
+    const triangle: readonly number[] = corners.slice(at, at + 3);
+    (triangle.every((corner: number): boolean => positions.getZ(corner) >= solidFrom) ? land : edge).push(...triangle);
+  }
+  const part = (index: number[]): BufferGeometry => {
+    const geometry: BufferGeometry = new BufferGeometry();
+    for (const name of ['position', 'normal']) geometry.setAttribute(name, whole.getAttribute(name));
+    geometry.setIndex(index);
+    geometry.computeBoundingSphere();
+    return geometry;
+  };
+  return { land: part(land), edge: part(edge) };
+}
+
 function lattice(x: number, y: number, cells: number, seed: number): number {
   const wrappedX: number = ((x % cells) + cells) % cells;
   const wrappedY: number = ((y % cells) + cells) % cells;
@@ -186,17 +211,34 @@ export class ShoreGroundMaterial extends MeshStandardMaterial {
   readonly uniforms: Readonly<Record<string, IUniform>>;
 
   constructor(uniforms: Readonly<Record<string, IUniform>>) {
-    super({ name: SHORE_GROUND.name, transparent: true, metalness: 0 });
+    super({ name: SHORE_GROUND.name, blending: CustomBlending, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor, metalness: 0 });
     this.uniforms = uniforms;
   }
+
+  get fine(): boolean {
+    return this.defines !== undefined && 'SHORE_FINE' in this.defines;
+  }
+
+  setFine(fine: boolean): void {
+    if (fine === this.fine) return;
+    const { SHORE_FINE: _dropped, ...rest }: Record<string, unknown> = this.defines ?? {};
+    this.defines = fine ? { ...rest, SHORE_FINE: '' } : rest;
+    this.needsUpdate = true;
+  }
+}
+
+export function landOrder(share: number): number {
+  return share < 1 ? SHORE_GROUND.order.fading : SHORE_GROUND.order.solid;
 }
 
 export interface ShoreGround {
   readonly mesh: Mesh;
+  readonly edge: Mesh;
   readonly material: ShoreGroundMaterial;
   readonly shade: ShoreShade;
   update(time: number): void;
   show(share: number): void;
+  setFine(fine: boolean): void;
   dispose(): void;
 }
 
@@ -257,31 +299,42 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
   };
   const parts: ShoreGroundParts = shoreGroundParts();
   const material: ShoreGroundMaterial = new ShoreGroundMaterial(uniforms);
-  if (!phone) material.defines = { ...material.defines, SHORE_FINE: '' };
+  material.setFine(!phone);
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     Object.assign(shader.uniforms, uniforms);
     patchShoreGround(shader, parts);
   };
   material.customProgramCacheKey = (): string => SHORE_GROUND.name;
-  const mesh: Mesh = new Mesh(shoreGroundGeometry(room), material);
+  const { land, edge: rim }: GroundParts = splitGround(shoreGroundGeometry(room), SHORE_SOLID_FROM);
+  const mesh: Mesh = new Mesh(land, material);
+  const edge: Mesh = new Mesh(rim, material);
+  mesh.add(edge);
   mesh.name = SHORE_GROUND.name;
   mesh.position.y = SHORE_GROUND.lift;
-  mesh.renderOrder = SHORE_GROUND.renderOrder;
+  mesh.renderOrder = landOrder(0);
+  edge.renderOrder = SHORE_GROUND.order.fading;
   mesh.receiveShadow = true;
+  edge.receiveShadow = true;
   return {
     mesh,
+    edge,
     material,
     shade,
     show(share: number): void {
       material.opacity = share;
       shown.value = share * share;
+      mesh.renderOrder = landOrder(share);
+    },
+    setFine(fine: boolean): void {
+      material.setFine(fine && !phone);
     },
     update(now: number): void {
       time.value = now;
     },
     dispose(): void {
       mesh.removeFromParent();
-      mesh.geometry.dispose();
+      land.dispose();
+      rim.dispose();
       material.dispose();
       noise.dispose();
       shade.dispose();
