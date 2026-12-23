@@ -3,6 +3,8 @@ import { BufferGeometry, FogExp2, Light, Line, Material, Mesh, Points, Scene, Sp
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Timers } from '../backend/backend.ts';
 import { within } from '../bounded-wait.ts';
+import type { FreshPace } from './fresh-pace.ts';
+import { createFreshPace } from './fresh-pace.ts';
 import type { CostLimit, FrameBudget, FramePacer } from './paced-work.ts';
 import { browserPacer, framesOf, PACED_WORK, workPaced } from './paced-work.ts';
 import { asSeeThrough, opaqueSwitchables } from './see-through.ts';
@@ -515,28 +517,36 @@ async function warmTogether(compiler: ShaderCompiler, stage: SliceStage, camera:
     await wait(Promise.allSettled(compiling));
     for (const object of found.drawables) settle(object);
   };
-  const drawFrame = (): boolean => {
+  const pace: FreshPace = createFreshPace();
+  const drawFrame = (): number | null => {
     const budgetMs: number = budget();
     const started: number = pacer.now();
     let sent: number = 0;
+    let brought: number = 0;
     let worked: boolean = false;
     do {
       if (compiler.primeNext?.() !== true) {
         const next: Object3D | undefined = ready[0];
         if (next === undefined || (sent > 0 && sent + freshBytes(next) > WARM_UP.drawCostPerFrame)) break;
-        const slice: readonly Object3D[] = readySlice(ready, seen);
+        const met: number = seen.size;
+        const slice: readonly Object3D[] = readySlice(ready, seen, Math.min(WARM_UP.freshMaterialsPerDraw, pace.allowed));
+        brought += seen.size - met;
         sent += SLICE_LIMIT.cost(slice);
         drawSlice(compiler, stage, camera, slice);
         count(slice.length);
       }
       worked = true;
-    } while (pacer.now() - started < budgetMs);
-    return worked;
+    } while (brought < pace.allowed && pacer.now() - started < budgetMs);
+    return worked ? brought : null;
   };
   const drawReady = async (): Promise<void> => {
     if (!active()) return;
-    if (drawFrame()) await pacer.next();
-    else if (waiting.size > 0) await settledNext();
+    const brought: number | null = drawFrame();
+    if (brought !== null) {
+      const sentAt: number = pacer.now();
+      await pacer.next();
+      pace.learn(brought, pacer.now() - sentAt);
+    } else if (waiting.size > 0) await settledNext();
     else return;
     await drawReady();
   };
