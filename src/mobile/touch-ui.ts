@@ -2,6 +2,8 @@ import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { HudView } from '../../sim/world/hud.ts';
 import { hudView, manaShown } from '../../sim/world/hud.ts';
 import { HUD_GATE, tagPart } from '../hud/hud-gate.ts';
+import { createStrideWatch } from './stride-watch.ts';
+import type { StrideWatch } from './stride-watch.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { readyToRepeat } from '../../sim/world/skills.ts';
@@ -214,6 +216,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   el('i', 'tc-stick-thumb', el('i', 'tc-stick-lesson', stick)).innerHTML = FINGER;
   const learnStore: KeyValueStore = createBrowserStore();
   stick.classList.toggle('intro', learnStore.read(TOUCH.moveLearnedKey) === null);
+  const strides: StrideWatch = createStrideWatch();
   const learnedMove = (): void => {
     if (!stick.classList.contains('intro')) return;
     stick.classList.remove('intro');
@@ -536,6 +539,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       return commands;
     },
     update(): void {
+      if (stick.classList.contains('intro') && strides.step(world.player.pos, world.player.moving)) learnedMove();
       refreshButtons();
       const talking: boolean = world.dialogue !== null;
       if (talking !== document.body.classList.contains(TOUCH.talkingClass)) document.body.classList.toggle(TOUCH.talkingClass, talking);
