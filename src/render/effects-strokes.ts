@@ -1,8 +1,8 @@
-import { Color } from 'three';
+import { Color, MathUtils } from 'three';
 import { DEGREES_TO_RADIANS, facingOf } from '../../sim/math.ts';
 import { glow, slashMesh } from './effect-shapes.ts';
 import type { AddTransient } from './effects-transients.ts';
-import type { GroundLight } from './ground-light.ts';
+import type { GroundLight, GroundLightLook } from './ground-light.ts';
 import { createGroundLight, flare, GROUND_LIGHT, held, spread } from './ground-light.ts';
 import { floorUp } from './terrain-lift.ts';
 
@@ -18,6 +18,10 @@ export const STROKES = {
   ringMaxWidth: 0.34,
   ringFillReach: 3,
   ringWobble: 0.08,
+  waveWobble: 0.13,
+  burstRadius: 2,
+  waveRadius: 4,
+  burst: { fill: 0.75, band: 0.3, width: 0.24, wobble: 0.3, hollow: 0.9, grain: 0.75 },
   markGlow: 0.55,
   markFill: 0.6,
   markWidth: 0.35,
@@ -52,6 +56,19 @@ export function ringFill(radius: number): number {
   return STROKES.ringFill / (wide * wide);
 }
 
+export function ringLook(radius: number): GroundLightLook {
+  const { burst } = STROKES;
+  const wide: number = MathUtils.smoothstep(radius, STROKES.burstRadius, STROKES.waveRadius);
+  return {
+    fill: MathUtils.lerp(burst.fill, ringFill(radius), wide),
+    band: MathUtils.lerp(burst.band, 1, wide),
+    width: MathUtils.lerp(radius * burst.width, ringWidth(radius), wide),
+    wobble: radius * MathUtils.lerp(burst.wobble, STROKES.waveWobble, wide),
+    hollow: burst.hollow * (1 - wide),
+    grain: burst.grain * (1 - wide),
+  };
+}
+
 export function createStrokes(add: AddTransient): Strokes {
   return {
     slash: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean): void => {
@@ -70,7 +87,7 @@ export function createStrokes(add: AddTransient): Strokes {
       );
     },
     ring: (x: number, z: number, radius: number, color: Color, duration: number): void => {
-      const wave: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: ringFill(radius), band: 1, width: ringWidth(radius), wobble: radius * STROKES.ringWobble });
+      const wave: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, ringLook(radius));
       wave.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + 0.04, z), z);
       add(
         wave.mesh,

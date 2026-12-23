@@ -4,7 +4,7 @@ import { must } from '../../test/support.ts';
 import { Color } from 'three';
 import type { Group, Mesh } from 'three';
 import type { AddTransient } from './effects-transients.ts';
-import { createStrokes } from './effects-strokes.ts';
+import { createStrokes, ringLook, ringWidth, STROKES } from './effects-strokes.ts';
 
 interface Added {
   readonly object: Mesh | Group;
@@ -36,6 +36,17 @@ void test('a ring lasts the asked time, belongs to nobody and can be ticked thro
   assert.equal(at(added, 0).object.position.x, 3);
   assert.equal(at(added, 0).object.position.z, 4);
   for (const t of [0, 0.5, 1]) at(added, 0).tick(t);
+});
+
+void test('a small ring is a soft burst of light with a ragged edge, and only a wide one is a thin wave over a clear floor', (): void => {
+  const small = ringLook(1.6);
+  const wide = ringLook(STROKES.waveRadius * 2);
+  assert.ok(small.fill > small.band * 2);
+  assert.ok(small.wobble / 1.6 > STROKES.burst.wobble * 0.99);
+  assert.equal(wide.band, 1);
+  assert.ok(wide.fill < 0.1);
+  assert.equal(wide.width, ringWidth(STROKES.waveRadius * 2));
+  for (let radius: number = 1; radius < STROKES.waveRadius; radius += 0.5) assert.ok(ringLook(radius).band <= ringLook(radius + 0.5).band, String(radius));
 });
 
 void test('a mirrored slash flips its scale and a click marker lasts its own time', (): void => {
