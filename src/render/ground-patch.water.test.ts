@@ -75,9 +75,9 @@ void test('water carries the sky where no lamp reaches it, greyed and kept below
   const start: number = FILM_SHINE.indexOf('#if NUM_HEMI_LIGHTS > 0');
   const end: number = FILM_SHINE.indexOf('#endif');
   assert.ok(start > FILM_SHINE.indexOf('vec3 filmMirror') && end < FILM_SHINE.indexOf('vec3 filmGlint'));
-  assert.match(FILM_SHINE.slice(start, end), /filmMirror \+= filmSky \* min\( 1\.0,/);
+  assert.match(FILM_SHINE.slice(start, end), /filmMirror = max\( filmMirror, filmSky \* min\( 1\.0,/);
   assert.ok(GROUND_FILM.skyLeast > 0);
-  assert.ok(GROUND_FILM.skyMost < 0.1);
+  assert.ok(GROUND_FILM.skyMost < 0.06);
   assert.ok(GROUND_FILM.skyGrey > 0.3);
 });
 
