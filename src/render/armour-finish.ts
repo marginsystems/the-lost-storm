@@ -1,6 +1,7 @@
 import { Color, Vector4 } from 'three';
 import type { BufferGeometry, MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
 import type { ArmourMaterial, Content, WearableDef } from '../../sim/content/types.ts';
+import { BARE_SKIN, NETTED_SKIN } from './bare-skin.ts';
 import type { LoadedWearable } from './character-library.ts';
 
 interface Enamel {
@@ -32,8 +33,6 @@ const CRAFT = {
   wristCenter: 0.294,
   wristWidth: 0.6,
   peak: 0.27,
-  hem: 0.072,
-  hemScale: 1.65,
   rim: 0.007,
   widerRim: 0.006,
   pipingGap: 0.037,
@@ -84,7 +83,7 @@ const EDGING: Record<ArmourMaterial, string> = { cloth: '#bda27f', leather: '#bf
 const BANDS: Readonly<Record<string, number>> = { head: 0.58, chest: 0.69, legs: 0.32, feet: 0.78, hands: 0.43, neck: 0.29 };
 const WIDTH = { man: 0.095, mage: 0.055, smallest: 0.01 };
 const BINDINGS: ReadonlySet<string> = new Set(['lining', 'trim', 'strap', 'slit', 'oath_Peasant_Arms']);
-const BARE: ReadonlySet<string> = new Set(['skin', 'hair', 'eyes', 'glass', 'lens', 'storm_heel', 'storm_filigree']);
+const BARE: ReadonlySet<string> = new Set([BARE_SKIN, NETTED_SKIN, 'hair', 'eyes', 'glass', 'lens', 'storm_heel', 'storm_filigree']);
 
 export interface ArmourFinish {
   readonly material: ArmourMaterial;
@@ -129,7 +128,6 @@ uniform vec3 uEdging;
 uniform vec3 uStone;
 uniform vec4 uPanel;
 uniform vec4 uCraft;
-uniform bool uShirtHem;
 varying float vPlainPanel;
 uniform bool uFineWeave;
 float armourLine(float d, float w) {
@@ -151,7 +149,7 @@ const INLAY: string = `
   }
   float rise = min(across,${CRAFT.peak});
   float seam = h - uPanel.w - rise * uCraft.z;
-  float edge = uShirtHem ? min(abs(seam),abs(h-${CRAFT.hem})*${CRAFT.hemScale}) : abs(seam);
+  float edge = abs(seam);
   float rim = armourLine(edge,${CRAFT.rim} + royal*${CRAFT.widerRim});
   float piping = royal * armourLine(abs(seam)-${CRAFT.pipingGap},${CRAFT.pipingWidth});
   float shield = across*${CRAFT.gemAspect} + abs(h-uPanel.w);
@@ -192,10 +190,6 @@ export function armourPanel(material: string, region: string, geometry: BufferGe
   return geometry.hasAttribute('plainPanel') ? 'plainPanel' : '0.0';
 }
 
-export function hasTailoredHem(def: WearableDef): boolean {
-  return def.region === 'chest' && def.model === 'models/wear/mage/wardrobe.glb';
-}
-
 export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeometry, worn: LoadedWearable): void {
   const finish: ArmourFinish | undefined = worn.finish;
   const panelInput: ArmourPanel | null = armourPanel(material.name, worn.def.region, geometry);
@@ -224,7 +218,6 @@ export function finishArmour(material: MeshStandardMaterial, geometry: BufferGeo
     previous(shader, renderer);
     shader.uniforms['uPanel'] = { value: panel };
     shader.uniforms['uFineWeave'] = { value: finish.material === 'cloth' };
-    shader.uniforms['uShirtHem'] = { value: !hasTailoredHem(worn.def) && worn.def.pieces.includes('Mage_Top') };
     shader.uniforms['uCraft'] = { value: craft };
     shader.uniforms['uEdging'] = { value: new Color(enamel?.metal ?? EDGING[finish.material]) };
     shader.uniforms['uStone'] = { value: new Color(enamel?.stone ?? '#000000') };
