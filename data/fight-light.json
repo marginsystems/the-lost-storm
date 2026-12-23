@@ -1,5 +1,6 @@
 {
   "fallback": "ember",
+  "echoes": "storm",
   "palettes": [
     {
       "id": "ember",

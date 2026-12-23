@@ -55,7 +55,7 @@
   background: rgba(127, 212, 255, 0.16);
   color: var(--text);
   font: 600 14px/1 var(--sans);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   outline: none;
   transition: background-color var(--spring-snappy-ms) var(--spring-snappy);
 }
@@ -66,7 +66,7 @@
 }
 
 .elsewhere-here:disabled {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   opacity: 0.6;
 }
 
@@ -107,7 +107,7 @@
   background: transparent;
   color: var(--text);
   font: 500 13px/28px var(--sans);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   outline: none;
   transition: background-color var(--spring-snappy-ms) var(--spring-snappy);
 }
@@ -118,6 +118,6 @@
 }
 
 .elsewhere-everywhere:disabled {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   opacity: 0.6;
 }

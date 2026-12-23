@@ -23,7 +23,7 @@
 }
 
 .tree-tip-capstone {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   color: color-mix(in srgb, var(--tint) 60%, #e6ebf2);
 }

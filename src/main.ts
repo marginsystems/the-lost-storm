@@ -365,7 +365,7 @@ async function start(): Promise<void> {
   const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
   const arrivalLoad: ArrivalLoad = createArrivalLoad();
   const steered = (): boolean => pauseBackground() || session.arriving;
-  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
+  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered, zones, settings: gameSettings }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
   requestAnimationFrame((): void => hud.warm());
   void titleWarm.behind((pace: WarmPace): Promise<void> => warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'), pace));
   wantCarried();
@@ -398,7 +398,7 @@ async function start(): Promise<void> {
     pauseMenu,
     queue,
     titleWarm,
-    ready: (): Promise<unknown> => Promise.all([effects.ready, titleWarm.arrive()]),
+    ready: (): Promise<unknown> => Promise.all([effects.ready, titleWarm.arrive(arrivalLoad.reporter('finish'))]),
     load: arrivalLoad,
     qualityTier,
     leavePlay,

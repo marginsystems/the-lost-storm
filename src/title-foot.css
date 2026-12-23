@@ -63,7 +63,7 @@ body.touch #title:has(input:focus) .title-foot {
   background: none;
   font: inherit;
   color: rgba(239, 230, 214, 0.55);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: color var(--spring-snappy-ms) var(--spring-snappy);
 }
 
@@ -137,7 +137,7 @@ body.touch #title:has(input:focus) .title-foot {
   outline: none;
   background: transparent;
   color: rgba(239, 230, 214, 0.5);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     color var(--spring-snappy-ms) var(--spring-snappy),
     background-color var(--spring-snappy-ms) var(--spring-snappy);

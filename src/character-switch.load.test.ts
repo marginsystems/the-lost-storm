@@ -69,6 +69,7 @@ void test('the area behind the title is not waited for again when the same chara
   const { load, switcher } = rig();
   load.begin(switcher.carried());
   load.report('interface', 1, 2);
+  load.report('finish', 1, 2);
   assert.equal(load.share, 0.5);
 });
 
@@ -85,9 +86,11 @@ void test('a character with an area of their own starts the light from nothing, 
   building.finish();
   await ready;
   load.report('interface', 1, 1);
+  load.report('finish', 1, 1);
   assert.equal(load.share, 1);
   load.begin(switcher.carried());
   load.report('interface', 1, 2);
+  load.report('finish', 1, 2);
   assert.equal(load.share, 0.5);
 });
 

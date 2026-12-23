@@ -61,7 +61,7 @@
   color: var(--lobby-dim);
   font-variant-numeric: tabular-nums;
   opacity: 0;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-snappy-ms) var(--spring-snappy),
@@ -77,7 +77,7 @@
 }
 
 .lobby-online.listable {
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .lobby-online.listable:is(:hover, :focus-visible),
@@ -360,7 +360,7 @@
 }
 
 .board-row[data-account] {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .board-row[data-account]:focus-visible {
@@ -374,7 +374,7 @@
 }
 
 .lobby .profile-pick {
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   outline: none;
 }
 
@@ -650,7 +650,7 @@
   font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--lobby-dim);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     color var(--spring-snappy-ms) var(--spring-snappy),
     background-color var(--spring-snappy-ms) var(--spring-snappy);

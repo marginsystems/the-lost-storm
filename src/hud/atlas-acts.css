@@ -40,11 +40,11 @@
   background: rgba(8, 7, 6, 0.78);
   color: var(--text-dim);
   font-family: var(--serif);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   transition:
     color var(--spring-snappy-ms) var(--spring-snappy),
@@ -103,11 +103,11 @@
   background: rgba(8, 7, 6, 0.82);
   color: var(--text-dim);
   font-family: var(--serif);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   pointer-events: auto;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   transition:

@@ -3,6 +3,7 @@ import { distance } from '../../sim/math.ts';
 import type { Blow } from './body-recoil.ts';
 import type { Later } from './hit-hold.ts';
 import { createLater } from './hit-hold.ts';
+import { leaveShake } from './notice-shake.ts';
 
 export const NOTICE = {
   apart: 0.075,
@@ -57,7 +58,9 @@ export function createNoticeBeats(): NoticeBeats {
       }
     },
     step(dt: number, world: World): NoticeBeat[] {
-      return waiting.take(dt).filter((monster: MonsterState): boolean => monster.alive && monster.aggro).map((monster: MonsterState): NoticeBeat => ({ monster, from: rearedFrom(monster, world.player.pos) }));
+      const beats: NoticeBeat[] = waiting.take(dt).filter((monster: MonsterState): boolean => monster.alive && monster.aggro).map((monster: MonsterState): NoticeBeat => ({ monster, from: rearedFrom(monster, world.player.pos) }));
+      for (const beat of beats) leaveShake(beat);
+      return beats;
     },
     clear: (): void => waiting.clear(),
   };

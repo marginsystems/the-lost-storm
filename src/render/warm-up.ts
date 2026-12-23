@@ -1,5 +1,5 @@
 import type { Camera, Object3D } from 'three';
-import { BufferGeometry, FogExp2, Light, Line, Material, Mesh, Points, Scene, Sprite, Texture } from 'three';
+import { BufferGeometry, FogExp2, InstancedMesh, Light, Line, Material, Mesh, Points, Scene, Sprite, Texture } from 'three';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Timers } from '../backend/backend.ts';
 import { within } from '../bounded-wait.ts';
@@ -8,6 +8,8 @@ import { createFreshPace } from './fresh-pace.ts';
 import type { CostLimit, CoverPace, FrameBudget, FramePacer } from './paced-work.ts';
 import { browserPacer, framesOf, PACED_WORK, workPaced } from './paced-work.ts';
 import { asSeeThrough, opaqueSwitchables } from './see-through.ts';
+import type { ShaderShare, ShadersLeft } from './shader-share.ts';
+import { createShaderShare, lookingOn } from './shader-share.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripPlan } from '../three-kit/strip-upload.ts';
 
@@ -23,6 +25,7 @@ export const WARM_UP = {
   freshMaterialsPerDraw: 4,
   freshMaterialsInView: 1,
   firstPassShare: 0.8,
+  shaderShare: 0.6,
 } as const;
 
 type Active = () => boolean;
@@ -34,6 +37,7 @@ export interface ShaderCompiler extends TextureUploader {
   compileAsync(target: Object3D, viewer: Camera): Promise<Object3D>;
   drawOnce(target: Object3D, viewer: Camera): void;
   readonly primeNext?: () => boolean;
+  readonly shadersLeft?: () => ShadersLeft;
 }
 
 export interface Sortable {
@@ -488,11 +492,17 @@ async function drawInView(compiler: ShaderCompiler, stage: SliceStage, camera: C
 }
 
 async function warmTogether(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer, wait: CompileWait, active: Active, budget: FrameBudget, tally: WarmTally): Promise<void> {
-  const total: number = found.textures.filter(uploadable).length + found.drawables.length * 2;
+  const { shadersLeft }: ShaderCompiler = compiler;
+  const steps: number = found.textures.filter(uploadable).length + found.drawables.length * 2;
+  const shaders: ShaderShare | null = shadersLeft === undefined ? null : createShaderShare((): number => shadersLeft().compiling);
   let done: number = 0;
+  const tell = (): void => {
+    if (shaders === null) tally(done, steps);
+    else tally(done * (1 - WARM_UP.shaderShare) + steps * WARM_UP.shaderShare * shaders.share(), steps);
+  };
   const count = (by: number): void => {
     done += by;
-    tally(done, total);
+    tell();
   };
   const ready: Object3D[] = [];
   const seen: Set<Material> = new Set<Material>();
@@ -519,6 +529,7 @@ async function warmTogether(compiler: ShaderCompiler, stage: SliceStage, camera:
   };
   const askAll = async (): Promise<void> => {
     await workPaced(found.drawables, ask, pacer.unheld ?? pacer, PACED_WORK.frameBudgetMs, null, active);
+    shaders?.allAsked();
     await wait(Promise.allSettled(compiling));
     for (const object of found.drawables) settle(object);
   };
@@ -555,7 +566,8 @@ async function warmTogether(compiler: ShaderCompiler, stage: SliceStage, camera:
     else return;
     await drawReady();
   };
-  await Promise.all([askAll(), uploadFound(compiler, found, pacer, active, (): void => count(1)).then(drawReady)]);
+  const work: Promise<unknown> = Promise.all([askAll(), uploadFound(compiler, found, pacer, active, (): void => count(1)).then(drawReady)]);
+  await (shaders === null ? work : lookingOn(work, tell, pacer.unheld ?? pacer));
 }
 
 async function warmPaced(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer, wait: CompileWait | null, active: Active, budget: FrameBudget, tally: WarmTally): Promise<void> {
@@ -578,6 +590,46 @@ function warmScene(compiler: ShaderCompiler, scene: Scene, camera: Camera, stand
 export function warmOnTitle(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer, onTitle: Active): Promise<void> {
   if (!onTitle()) return Promise.resolve();
   return warmScene(compiler, scene, camera, standIns, pacer, null, onTitle);
+}
+
+export function drawablesOf(roots: readonly Object3D[]): Object3D[] {
+  const drawables: Object3D[] = [];
+  const keep = (object: Object3D): void => {
+    if (materialsOf(object).length > 0) drawables.push(object);
+  };
+  for (const root of roots) root.traverse(keep);
+  return drawables;
+}
+
+function buildKey(object: Object3D): string {
+  const geometry: BufferGeometry | null = geometryOf(object);
+  const attributes: readonly string[] = geometry === null ? [] : [...Object.keys(geometry.attributes), ...Object.keys(geometry.morphAttributes)].toSorted();
+  return [object.type, object instanceof InstancedMesh, object.castShadow, object.receiveShadow, ...attributes, ...materialsOf(object).map((material: Material): string => material.uuid)].join('|');
+}
+
+function unbuilt(drawables: readonly Object3D[], lit: string): Object3D[] {
+  const seen: Set<string> = new Set<string>();
+  return drawables.filter((object: Object3D): boolean => {
+    if (compiledDrawables.get(object)?.lit === lit) return false;
+    const key: string = buildKey(object);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export async function compileAhead(compiler: ShaderCompiler, scene: Scene, lights: readonly Light[], drawables: readonly Object3D[], camera: Camera, pacer: FramePacer, live: Active): Promise<void> {
+  const stage: SliceStage = sliceStage(scene, [...new Set<Object3D>(drawables.map(rootOf)), ...lights], lights);
+  const left: readonly Object3D[] = unbuilt(drawables, stage.lit);
+  const build = async (at: number): Promise<void> => {
+    const object: Object3D | undefined = left[at];
+    if (object === undefined) return;
+    await pacer.next();
+    if (!live()) return;
+    await Promise.allSettled([compileOnce(compiler, stage, camera, object)]);
+    await build(at + 1);
+  };
+  await build(0);
 }
 
 export async function warmInView(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer): Promise<void> {

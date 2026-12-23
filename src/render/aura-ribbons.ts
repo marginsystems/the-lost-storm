@@ -25,6 +25,7 @@ export const AURA_RIBBONS = {
   sweepSpread: 0.5,
   tail: 0.55,
   width: 0.1,
+  leastWidth: 0.0022,
   flare: 0.11,
   flareRate: 2.3,
   coreGain: 2.6,
@@ -89,12 +90,15 @@ void main() {
   float tall = ${glsl(AURA_RIBBONS.height)} * (1.0 - ${glsl(AURA_RIBBONS.heightSpread)} * 0.5 + seed.w * ${glsl(AURA_RIBBONS.heightSpread)});
   vec3 radial = vec3(cos(turn), 0.0, sin(turn));
   vec3 along = normalize(vec3(-sin(turn) * reach * 6.2832 * ${glsl(AURA_RIBBONS.turns)}, tall, cos(turn) * reach * 6.2832 * ${glsl(AURA_RIBBONS.turns)}));
-  vec3 across = normalize(cross(along, radial));
   float head = 1.0 - smoothstep(0.0, ${glsl(AURA_RIBBONS.tail)}, behind);
   float width = ${glsl(AURA_RIBBONS.width)} * (0.35 + 0.65 * head) * (0.6 + 0.4 * seed.w);
-  vec3 at = uCentre + radial * reach + vec3(0.0, 0.06 + u * tall, 0.0) + across * strip.y * width;
+  vec3 spine = uCentre + radial * reach + vec3(0.0, 0.06 + u * tall, 0.0);
+  vec3 toEye = cameraPosition - spine;
+  float seen = max(width, length(toEye) * ${glsl(AURA_RIBBONS.leastWidth)});
+  vec3 across = normalize(cross(along, toEye));
+  vec3 at = spine + across * strip.y * seen;
   vAcross = strip.y;
-  vAlpha = streak * uStrength;
+  vAlpha = streak * uStrength * width / seen;
   vHeat = head;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
 }

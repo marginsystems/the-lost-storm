@@ -1,5 +1,5 @@
 import { Vector2 } from 'three';
-import type { ZoneDef } from '../../sim/content/types.ts';
+import type { Content, ZoneDef } from '../../sim/content/types.ts';
 import { itemName, rarityOf } from '../../sim/items.ts';
 import { matchLoot } from '../../sim/loot-filter.ts';
 import type { GroundItem, ItemInstance, World } from '../../sim/world/types.ts';
@@ -16,6 +16,7 @@ import type { TagSize, TagSizes } from './tag-sizes.ts';
 
 export const LOOT_LABELS = {
   labelLift: 1.35,
+  plainLift: 0.8,
   findLift: 3.15,
   itemLift: 0.15,
   labelExit: 0.52,
@@ -42,6 +43,12 @@ export interface LootLabels {
   aim(groundId: number | null): void;
   take(groundId: number): void;
   update(dt: number, world: World, extraGround: readonly GroundItem[], view: ViewSize, staticHudRects: readonly ScreenRect[]): void;
+}
+
+export function labelLift(content: Content, ground: GroundItem): number {
+  if (ground.find !== null) return LOOT_LABELS.findLift;
+  if (ground.content.kind !== 'item') return LOOT_LABELS.labelLift;
+  return rarityOf(content, ground.content.item).marker === 'none' ? LOOT_LABELS.plainLift : LOOT_LABELS.labelLift;
 }
 
 interface HungItem extends ItemPoint {
@@ -108,7 +115,7 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
       tip.leave(ground.id);
     });
     layer.append(element);
-    labels.set(ground.id, { element, inner, ground, folded: false, more: 0, leaving: -1, rank, width: LOOT_LABELS.labelWidth, height: LOOT_LABELS.labelHeight, shown: true });
+    labels.set(ground.id, { element, inner, ground, lift: labelLift(world.content, ground), folded: false, more: 0, leaving: -1, rank, width: LOOT_LABELS.labelWidth, height: LOOT_LABELS.labelHeight, shown: true });
   };
 
   return {
@@ -160,7 +167,7 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
           label.element.classList.add('taken');
         }
         const near: boolean = squaredDistance(label.ground.pos.x - world.player.pos.x, label.ground.pos.z - world.player.pos.z) <= LOOT_LABELS.labelNear * LOOT_LABELS.labelNear;
-        camera.project(label.ground.pos.x, floorUp(label.ground.pos.x, label.ground.find === null ? LOOT_LABELS.labelLift : LOOT_LABELS.findLift, label.ground.pos.z), label.ground.pos.z, point);
+        camera.project(label.ground.pos.x, floorUp(label.ground.pos.x, label.lift, label.ground.pos.z), label.ground.pos.z, point);
         const match = label.ground.find === null && label.ground.content.kind === 'item' ? matchLoot(world.content, world.lootFilter, label.ground.content.item) : 'essential';
         const wanted: boolean = match === 'wanted';
         label.element.classList.toggle('wanted', wanted);

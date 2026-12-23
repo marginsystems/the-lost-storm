@@ -1,0 +1,14 @@
+:root {
+  --pointer-calm: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg stroke-linejoin='round'%3E%3Cpath d='M3 2Q13.6 7.6 22.4 15L13.2 16 9.6 24.6Q5.4 13.8 3 2Z' fill='%235d5a56' stroke='%2305080d' stroke-width='2.7' stroke-opacity='.92'/%3E%3Cpath d='M3 2Q13.6 7.6 22.4 15L13.2 16Z' fill='%23e9e2d2'/%3E%3Cpath d='M3 2Q13.6 7.6 22.4 15L13.2 16 9.6 24.6Q5.4 13.8 3 2Z' fill='none' stroke='%23e3bf7d' stroke-width='.8'/%3E%3Cpath d='M4.4 4.6L12.6 15.2' stroke='%23fff' stroke-opacity='.55' stroke-width='.6'/%3E%3C/g%3E%3C/svg%3E") 3 2, default;
+  --pointer-act: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg stroke-linejoin='round'%3E%3Cpath d='M3 2Q13.6 7.6 22.4 15L13.2 16 9.6 24.6Q5.4 13.8 3 2Z' fill='%23a86a22' stroke='%2305080d' stroke-width='2.7' stroke-opacity='.92'/%3E%3Cpath d='M3 2Q13.6 7.6 22.4 15L13.2 16Z' fill='%23ffdf9b'/%3E%3Cpath d='M3 2Q13.6 7.6 22.4 15L13.2 16 9.6 24.6Q5.4 13.8 3 2Z' fill='none' stroke='%23ffe9b8' stroke-width='.8'/%3E%3Cpath d='M4.4 4.6L12.6 15.2' stroke='%23fff' stroke-opacity='.55' stroke-width='.6'/%3E%3Cpath d='M18 19.6l2.5 3.1-2.5 3.1-2.5-3.1z' fill='%238fdcff' stroke='%2305080d' stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E") 3 2, pointer;
+  --pointer-attack: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg stroke-linejoin='round'%3E%3Cpath d='M3 2Q13.6 7.6 22.4 15L13.2 16 9.6 24.6Q5.4 13.8 3 2Z' fill='%237d170f' stroke='%2305080d' stroke-width='2.7' stroke-opacity='.92'/%3E%3Cpath d='M3 2Q13.6 7.6 22.4 15L13.2 16Z' fill='%23ff8f6a'/%3E%3Cpath d='M3 2Q13.6 7.6 22.4 15L13.2 16 9.6 24.6Q5.4 13.8 3 2Z' fill='none' stroke='%23ffc3a6' stroke-width='.8'/%3E%3Cpath d='M4.4 4.6L12.6 15.2' stroke='%23fff' stroke-opacity='.55' stroke-width='.6'/%3E%3Cpath d='M18 19.6l2.5 3.1-2.5 3.1-2.5-3.1z' fill='%23ff5a3a' stroke='%2305080d' stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E") 3 2, crosshair;
+  cursor: var(--pointer-calm);
+}
+
+:where(button, label, summary) {
+  cursor: inherit;
+}
+
+:where(a[href]) {
+  cursor: var(--pointer-act, pointer);
+}

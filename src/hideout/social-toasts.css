@@ -113,7 +113,7 @@
   font: inherit;
   font-size: 18px;
   line-height: 1;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy);
@@ -154,7 +154,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy),

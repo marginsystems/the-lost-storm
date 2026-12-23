@@ -2,6 +2,7 @@ import { GATE_HEAD, GATE_PAINT, GATE_SCENE } from './shaders.ts';
 
 export const MIST_STREAM = { rate: 0.42, far: 0.62, octaves: 2.1, dawns: 0.7 } as const;
 export const MIST_POUR = { edge: 0.5, reach: 0.85, roll: 0.32, wisp: 0.55, door: -0.08 } as const;
+export const MIST_BANKS = { low: 0.12, high: 0.92, dark: 0.36, gain: 1.2 } as const;
 const MIST_WHOLE: number = MIST_POUR.edge + MIST_POUR.reach + MIST_POUR.roll + MIST_POUR.wisp;
 
 export const FLAME_VERTEX: string = `${GATE_HEAD}${GATE_SCENE}
@@ -208,7 +209,8 @@ void main() {
   float wisp = streamed(at);
   float kept = 1.0 - smoothstep(0.0, 0.5, u_thin * 1.7 - max(roll * 0.6 + wisp * 0.35 - 0.25, 0.0) - length(at) * 0.25);
   vec3 bright = DAWN * (0.5 + 0.7 * exp(-dot(at, at) * 2.4));
-  vec3 light = mix(bright, u_mistColour * (0.86 + (0.4 + ${MIST_STREAM.dawns.toFixed(3)} * (1.0 - exp(-u_waited))) * exp(-dot(at, at) * 2.0)), settled) * (0.72 + 0.62 * wisp * (0.6 + roll));
+  float banks = ${MIST_BANKS.dark.toFixed(3)} + ${MIST_BANKS.gain.toFixed(3)} * smoothstep(${MIST_BANKS.low.toFixed(3)}, ${MIST_BANKS.high.toFixed(3)}, wisp) * (0.6 + roll);
+  vec3 light = mix(bright, u_mistColour * (0.86 + (0.4 + ${MIST_STREAM.dawns.toFixed(3)} * (1.0 - exp(-u_waited))) * exp(-dot(at, at) * 2.0)), settled) * mix(0.72 + 0.62 * wisp * (0.6 + roll), banks, settled);
   float alpha = u_thin >= 0.0 ? kept : poured(at, roll, wisp);
   o_colour = shown(light, alpha);
 }

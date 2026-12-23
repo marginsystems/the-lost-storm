@@ -60,7 +60,7 @@ body.touch .minimap-close {
   border: 0;
   background: none;
   color: rgba(239, 230, 214, 0.82);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
