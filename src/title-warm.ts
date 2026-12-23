@@ -9,7 +9,7 @@ import type { CharacterLibrary, Dresser } from './render/character-library.ts';
 import { loadRemainingCharacters } from './render/character-loader.ts';
 import type { Pictures } from './render/item-pictures-start.ts';
 import type { LootView } from './render/loot-view.ts';
-import type { CoverPace, FramePacer, TurnGate } from './render/paced-work.ts';
+import type { CoverPace, FramePacer, TurnGate, WarmPace } from './render/paced-work.ts';
 import { browserPacer, coverPace, gpuPaced, heldWhile } from './render/paced-work.ts';
 import type { Stage } from './render/stage.ts';
 import { primePaced, warmOnTitle } from './render/warm-up.ts';
@@ -32,6 +32,7 @@ export interface TitleWorkDeps {
 }
 
 export interface TitleWork {
+  readonly steered: () => boolean;
   readonly compile: () => Promise<void>;
   readonly prime: (onTitle: () => boolean) => Promise<void>;
   readonly primeCovered: () => Promise<void>;
@@ -40,7 +41,7 @@ export interface TitleWork {
   readonly warmHud: () => void;
 }
 
-export type BootWarm = (hurried: () => boolean) => Promise<void>;
+export type BootWarm = (pace: WarmPace) => Promise<void>;
 
 export interface TitleWarm {
   readonly behind: (boot: BootWarm) => Promise<void>;
@@ -51,8 +52,12 @@ export interface TitleWarm {
 export function titleWork(deps: TitleWorkDeps): TitleWork {
   const { world, stage, loot } = deps;
   return {
+    steered: deps.steered,
     compile: (): Promise<void> => compilePasses(stage, createBrowserTimers()),
-    prime: (onTitle: () => boolean): Promise<void> => primePaced(stage, browserPacer(), onTitle),
+    prime: (onTitle: () => boolean): Promise<void> => {
+      const { pacer, budget }: CoverPace = coverPace(browserPacer(), stage.gpu, (): boolean => false, deps.steered);
+      return primePaced(stage, pacer, onTitle, budget);
+    },
     primeCovered: (): Promise<void> => {
       const { pacer, budget }: CoverPace = coverPace(browserPacer(), stage.gpu, (): boolean => true);
       return primePaced(stage, pacer, undefined, budget);
@@ -82,7 +87,7 @@ export function createTitleWarm(work: TitleWork, onTitle: () => boolean): TitleW
   };
   return {
     behind: async (boot: BootWarm): Promise<void> => {
-      booted = boot((): boolean => hurried);
+      booted = boot({ hurried: (): boolean => hurried, yielding: (): boolean => !hurried && work.steered() });
       await booted;
       if (onTitle()) await compile();
       if (onTitle()) await work.prime(onTitle);

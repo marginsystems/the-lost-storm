@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { settle } from '../test/backend-support.ts';
+import type { WarmPace } from './render/paced-work.ts';
+import { STEADY_PACE } from './render/paced-work.ts';
 import type { TitleWarm, TitleWork } from './title-warm.ts';
 import { createTitleWarm } from './title-warm.ts';
 
@@ -9,10 +11,9 @@ interface Bench {
   readonly log: string[];
   readonly leave: () => void;
   readonly finishBoot: () => void;
-  readonly hurried: () => boolean;
+  readonly enter: () => void;
+  readonly pace: () => WarmPace;
 }
-
-const never = (): boolean => false;
 
 function unset(): void {
   assert.fail('the boot warm-up has not started');
@@ -22,12 +23,13 @@ function bench(): Bench {
   const log: string[] = [];
   let onTitle: boolean = true;
   let finish: () => void = unset;
-  let hurried: () => boolean = never;
+  let entering: boolean = false;
+  let given: WarmPace = STEADY_PACE;
   const step = (what: string): (() => Promise<void>) => (): Promise<void> => Promise.resolve(void log.push(what));
-  const work: TitleWork = { compile: step('compile'), prime: step('prime'), primeCovered: step('prime covered'), draw: (): void => void log.push('draw'), loadRest: step('load rest'), warmHud: (): void => void log.push('warm hud') };
+  const work: TitleWork = { steered: (): boolean => entering, compile: step('compile'), prime: step('prime'), primeCovered: step('prime covered'), draw: (): void => void log.push('draw'), loadRest: step('load rest'), warmHud: (): void => void log.push('warm hud') };
   const warm: TitleWarm = createTitleWarm(work, (): boolean => onTitle);
-  void warm.behind((rushing: () => boolean): Promise<void> => {
-    hurried = rushing;
+  void warm.behind((pace: WarmPace): Promise<void> => {
+    given = pace;
     return new Promise<void>((resolve: () => void): void => {
       finish = resolve;
     });
@@ -39,20 +41,23 @@ function bench(): Bench {
       onTitle = false;
     },
     finishBoot: (): void => finish(),
-    hurried: (): boolean => hurried(),
+    enter: (): void => {
+      entering = true;
+    },
+    pace: (): WarmPace => given,
   };
 }
 
 void test('a player who enters before the area is ready makes it hurry, and arrives only once the passes are compiled and primed', async (): Promise<void> => {
-  const { warm, log, leave, finishBoot, hurried } = bench();
-  assert.equal(hurried(), false);
+  const { warm, log, leave, finishBoot, pace } = bench();
+  assert.equal(pace().hurried(), false);
   leave();
   let arrived: boolean = false;
   const arriving: Promise<void> = warm.arrive().then((): void => {
     arrived = true;
   });
   await settle();
-  assert.equal(hurried(), true);
+  assert.equal(pace().hurried(), true);
   assert.deepEqual(log, ['compile']);
   assert.equal(arrived, false);
   finishBoot();
@@ -69,4 +74,16 @@ void test('a player who waited on the title does not have the passes compiled tw
   await warm.arrive();
   await warm.arrive();
   assert.deepEqual(log.filter((what: string): boolean => what === 'compile'), ['compile']);
+});
+
+void test('the area behind gives way while the gates open, and no longer once the arrival waits for it', async (): Promise<void> => {
+  const { warm, enter, leave, finishBoot, pace } = bench();
+  assert.equal(pace().yielding(), false);
+  enter();
+  assert.equal(pace().yielding(), true);
+  leave();
+  const arriving: Promise<void> = warm.arrive();
+  assert.equal(pace().yielding(), false);
+  finishBoot();
+  await arriving;
 });
