@@ -253,10 +253,11 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     switch (delivery.type) {
       case 'arc': {
         const weight: number = heft(event.skill.shake);
-        if (event.echo || !bladeDrew(event.actorId)) slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, color, event.team === 'monster');
+        const lit: Color = event.skill.vfx.lightning === null ? color : charged(color);
+        if (event.echo || !bladeDrew(event.actorId)) slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, lit, event.team === 'monster');
         else flashLight(event.origin.x + event.direction.x * delivery.reach * EFFECTS.bladeAhead, EFFECTS.bladeHeight, event.origin.z + event.direction.z * delivery.reach * EFFECTS.bladeAhead, color, EFFECTS.bladeLight * (1 + weight));
         if (weight <= 0) break;
-        hits.thump(event.origin, event.direction, delivery.reach, weight, event.skill.vfx.lightning === null ? color : charged(color));
+        hits.thump(event.origin, event.direction, delivery.reach, weight, lit);
         break;
       }
       case 'nova':
