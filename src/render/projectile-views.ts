@@ -20,7 +20,6 @@ import { isSolid, shotTail, solidShot, TAIL_LOOKS } from './shot-bodies.ts';
 import { floorUp, glideFloor, liftHere } from './terrain-lift.ts';
 
 export const PROJECTILE_VIEWS = {
-  bodyReach: 3,
   height: 1.25,
   slimFrom: 0.35,
   dimFrom: 0.62,
@@ -73,10 +72,6 @@ export type ShotEnd = Extract<WorldEvent, { type: 'projectile_end' }>;
 
 export function impactOfEnd(impact: VfxImpact, hit: boolean): VfxImpact {
   return hit ? impact : { sparks: impact.sparks * KIT.impactMiss, flash: impact.flash * KIT.impactMiss };
-}
-
-export function hurtsBody(end: ShotEnd, events: readonly WorldEvent[]): boolean {
-  return end.hit && events.some((event: WorldEvent): boolean => event.type === 'damage' && !event.burn && event.skill.id === end.skill.id && Math.hypot(event.pos.x - end.pos.x, event.pos.z - end.pos.z) <= PROJECTILE_VIEWS.bodyReach);
 }
 
 function smooth(t: number): number {
@@ -142,7 +137,7 @@ export interface ProjectileViewDeps {
 
 export interface ProjectileViews {
   spawn(projectile: ProjectileState, world?: World): void;
-  end(event: ShotEnd, events: readonly WorldEvent[]): void;
+  end(event: ShotEnd): void;
   update(dt: number, world: World): void;
   clear(): void;
 }
@@ -221,7 +216,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       const water = projectile.skill.vfx.water;
       waves.launch(projectile.id, projectile.ownerId, projectile.from, projectile.direction, look, colorOf(projectile.skill.vfx.color), delivery.speed, delivery.range + SKILLS.projectileOrigin, water === null ? null : { foam: colorOf(water.foam), power: projectile.skill.spent });
     },
-    end(event: ShotEnd, events: readonly WorldEvent[]): void {
+    end(event: ShotEnd): void {
       const view: ProjectileView | undefined = views.get(event.id);
       const color: Color = view?.color ?? colorOf(event.skill.vfx.color);
       if (view !== undefined) {
@@ -238,7 +233,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       if (impact !== null) {
         const { x, z } = event.pos;
         const { body, light } = event.skill.vfx;
-        if (isSolid(body) && hurtsBody(event, events)) kit.glow(x, z, color, impact.flash, light);
+        if (isSolid(body) && event.hurt === true) kit.glow(x, z, color, impact.flash, light);
         else kit.impact(x, z, color, impactOfEnd(impact, event.hit), light * (event.hit ? 1 : KIT.impactMiss), 0);
         return;
       }

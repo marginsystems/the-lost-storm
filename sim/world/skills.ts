@@ -601,10 +601,10 @@ function stepProjectile(world: World, projectile: ProjectileState, dt: number): 
       if (Math.hypot(target.pos.x - projectile.pos.x, target.pos.z - projectile.pos.z) > delivery.radius + target.radius) continue;
       projectile.hitIds.push(target.id);
       const companion = projectile.companionId === undefined ? undefined : findHero(world, projectile.ownerId)?.company.find((member): boolean => member.id === projectile.companionId);
-      applyHit(world, { sourceId: projectile.ownerId, ...projectile, ...(companion === undefined ? {} : { companion }) }, target, projectile.skill, projectile.direction);
+      const hurt: boolean = applyHit(world, { sourceId: projectile.ownerId, ...projectile, ...(companion === undefined ? {} : { companion }) }, target, projectile.skill, projectile.direction);
       projectile.pierceLeft -= 1;
       if (projectile.pierceLeft < 0) {
-        world.events.push({ type: 'projectile_end', id: projectile.id, pos: { ...projectile.pos }, hit: true, skill: projectile.skill });
+        world.events.push({ type: 'projectile_end', id: projectile.id, pos: { ...projectile.pos }, hit: true, hurt, skill: projectile.skill });
         return false;
       }
     }
