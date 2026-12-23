@@ -156,6 +156,13 @@
   stroke-width: 1;
 }
 
+@media (max-aspect-ratio: 4 / 5) {
+  .atlas-frame,
+  .atlas-rose {
+    visibility: hidden;
+  }
+}
+
 .atlas-rose-ring {
   stroke: var(--atlas-ink-dim);
   stroke-width: 1.4;
