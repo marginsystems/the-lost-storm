@@ -33,6 +33,12 @@ void test('no phone rule sets text under twelve pixels', (): void => {
   assert.deepEqual(small, []);
 });
 
+void test('words drawn inside the shrunken globes are sized in screen pixels, twelve or more', (): void => {
+  const sizes: number[] = phoneRules().flatMap((rule: PhoneRule): number[] => [...rule.body.matchAll(/font-size: calc\(var\(--glass-unit\) \* ([\d.]+)\)/g)].map((match: RegExpExecArray): number => Number(match[1])));
+  assert.ok(sizes.length >= 4, String(sizes.length));
+  assert.deepEqual(sizes.filter((size: number): boolean => size < SMALLEST), []);
+});
+
 void test('a phone never shrinks words with zoom, only the globes and their plate', (): void => {
   const zoomed: string[] = phoneRules()
     .filter((rule: PhoneRule): boolean => /(^|[\s;])zoom:/.test(rule.body))

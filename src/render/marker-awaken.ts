@@ -1,3 +1,4 @@
+import type { GlowEdit } from './place-carving.ts';
 import type { IUniform, MeshStandardMaterial, Object3D, Quaternion, Vector3, WebGLProgramParametersWithUniforms } from 'three';
 import type { MarkerPiece } from '../../sim/content/marker-types.ts';
 
@@ -150,7 +151,7 @@ export function climbHeight(ground: number, top: number, climb: number, awake: b
   return ground + floor + (top + MARKER_AWAKEN.climbFeather * 2 - floor) * climb;
 }
 
-export function climbingGlow(material: MeshStandardMaterial, uniforms: ClimbUniforms): void {
+export function climbingGlow(material: MeshStandardMaterial, uniforms: ClimbUniforms, edit: GlowEdit | null): void {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     shader.uniforms['uClimb'] = uniforms.uClimb;
     shader.uniforms['uClimbFeather'] = uniforms.uClimbFeather;
@@ -158,6 +159,7 @@ export function climbingGlow(material: MeshStandardMaterial, uniforms: ClimbUnif
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uClimb;\nuniform float uClimbFeather;\nvarying float vClimbHeight;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - smoothstep(uClimb - uClimbFeather, uClimb, vClimbHeight);');
+    edit?.apply(shader);
   };
-  material.customProgramCacheKey = (): string => 'marker-climb';
+  material.customProgramCacheKey = (): string => (edit === null ? 'marker-climb' : `marker-climb|${edit.key}`);
 }
