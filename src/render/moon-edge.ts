@@ -41,3 +41,13 @@ export function moonEdge(normal: string, facing: string): string {
   const from: string = look.from.map(glsl).join(', ');
   return `uMoonEdge * smoothstep( ${glsl(look.faceFrom)}, ${glsl(look.faceFull)}, dot( ${normal}, vec3( ${from} ) ) ) * pow( ${facing}, ${glsl(look.power)} )`;
 }
+
+export function withoutMoonEdge<T>(work: () => T): T {
+  const { r, g, b }: Color = MOON_EDGE.value;
+  MOON_EDGE.value.setRGB(0, 0, 0);
+  try {
+    return work();
+  } finally {
+    MOON_EDGE.value.setRGB(r, g, b);
+  }
+}
