@@ -30,11 +30,15 @@ export interface InnerLight {
   readonly high: number;
 }
 
+export type RigClothColumn = readonly [x: number, z: number];
+
 export interface RigClothPanel {
   readonly bone: string;
   readonly from: Triple;
   readonly to: Triple;
   readonly rows: number;
+  readonly columns?: readonly RigClothColumn[];
+  readonly garment?: Triple;
 }
 
 export interface RigCloth {
@@ -131,6 +135,7 @@ export interface RigCollider {
 export interface RigDynamics {
   readonly chains: readonly RigChain[];
   readonly colliders: readonly RigCollider[];
+  readonly sharesRest?: boolean;
 }
 
 export const PICTURE_VIEWS = ['side', 'above'] as const;

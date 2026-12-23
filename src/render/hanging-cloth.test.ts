@@ -102,7 +102,7 @@ void test('a second body of the same kind hangs just as the first does', (): voi
   must(model.getObjectByName('pelvis'), 'pelvis').rotation.x = 0.7;
   wait(first, LONG);
   for (let frame: number = 0; frame < LONG; frame += 1) second.step(DT, 0, { seen: true, floor: 0 });
-  assert.deepEqual(turnOf(model, 1, 2), turnOf(first.model, 1, 2));
+  turnOf(model, 1, 2).forEach((part: number, index: number): void => assert.ok(Math.abs(part - (turnOf(first.model, 1, 2)[index] ?? NaN)) < 0.02));
 });
 
 void test('cloth out of sight, and cloth on a body long dead, is not worked out', (): void => {

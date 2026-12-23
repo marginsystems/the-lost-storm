@@ -14,7 +14,7 @@ const DYNAMICS: WeakMap<RigCloth, RigDynamics> = new WeakMap<RigCloth, RigDynami
 export function clothDynamics(cloth: RigCloth): RigDynamics {
   const known: RigDynamics | undefined = DYNAMICS.get(cloth);
   if (known !== undefined) return known;
-  const made: RigDynamics = { chains: panelChains(cloth).map((bones: readonly string[]): RigChain => ({ ...cloth.hang, bones, hangs: true })), colliders: cloth.colliders };
+  const made: RigDynamics = { chains: panelChains(cloth).map((bones: readonly string[]): RigChain => ({ ...cloth.hang, bones, hangs: true })), colliders: cloth.colliders, sharesRest: true };
   DYNAMICS.set(cloth, made);
   return made;
 }
@@ -33,6 +33,7 @@ export function createHangingCloth({ def, model }: Pick<RigInstance, 'def' | 'mo
   if (def.cloth === undefined) return null;
   const swing: BoneDynamics | null = createBoneDynamics(model, clothDynamics(def.cloth), (): SkinnedMesh | null => shadowOf(model));
   if (swing === null) return null;
+  swing.ready();
   return {
     step(dt: number, deadTime: number, options: ClothOptions): void {
       if (!options.seen || deadTime > HANGING_CLOTH.liesStill) return;
