@@ -19,6 +19,7 @@ void test('a keeper that joins after the first ones is warmed, hidden and shown 
   const scene: Scene = new Scene();
   const late: Mesh = new Mesh();
   const warmup = createKeeperWarmup(scene, [new Mesh()]);
+  for (let frame: number = 0; frame < WARMUP.warmFrames; frame += 1) warmup.update(0.001);
   warmup.join([late]);
   assert.equal(late.parent, scene);
   assert.equal(late.position.y, WARMUP.warmDepth);

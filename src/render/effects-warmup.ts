@@ -28,6 +28,8 @@ export function createKeeperWarmup(scene: Scene, first: readonly Mesh[]): Keeper
       scene.add(keeper);
       keepers.push(keeper);
     }
+    warmFrames = WARMUP.warmFrames;
+    warming = keepers;
   };
   join(first);
   let lit: string = lightCensus(scene);
