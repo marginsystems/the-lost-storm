@@ -111,8 +111,11 @@
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/app.css" />
+    <link rel="stylesheet" href="/src/render/world-labels.css" />
     <link rel="stylesheet" href="/src/vignette.css" />
+    <link rel="stylesheet" href="/src/hurt-edge.css" />
     <link rel="stylesheet" href="/src/render/loot-label.css" />
+    <link rel="stylesheet" href="/src/render/damage-number.css" />
     <link rel="stylesheet" href="/src/render/heal-number.css" />
     <link rel="stylesheet" href="/src/render/venom-number.css" />
     <link rel="stylesheet" href="/src/render/others.css" />
@@ -147,7 +150,9 @@
     <link rel="stylesheet" href="/src/hud/inlay/finish.css" />
     <link rel="stylesheet" href="/src/hud/inlay/cell-shade.css" />
     <link rel="stylesheet" href="/src/title-foot.css" />
+    <link rel="stylesheet" href="/src/locale/title-language.css" />
     <link rel="stylesheet" href="/src/title-gate/title-gate.css" />
+    <link rel="stylesheet" href="/src/title-gate/gate-hint.css" />
     <link rel="stylesheet" href="/src/title-gate/title-fit.css" />
     <script>
       (function () {
@@ -190,11 +195,24 @@
       <div id="fade"></div>
       <div id="vignette"></div>
       <div id="title" data-lobby="%VITE_SERVER_URL%">
-        <div class="title-gate" id="title-gate" data-pose="shut" aria-hidden="true">
-          <div class="gate-stage"><i class="gate-beyond"></i><i class="gate-scene"></i><i class="gate-dawn"></i><i class="gate-leaf"></i><i class="gate-leaf"></i></div>
-          <i class="gate-mist"></i>
+        <div class="title-gate" id="title-gate" aria-hidden="true">
+          <picture class="gate-poster">
+            <source media="(max-aspect-ratio: 7/10)" srcset="/src/title-gate/scene/tall.webp" />
+            <img id="gate-poster" src="/src/title-gate/scene/wide.webp" alt="" fetchpriority="high" decoding="async" />
+          </picture>
           <i class="gate-shade"></i>
         </div>
+        <script>
+          (function () {
+            var gate = document.getElementById('title-gate');
+            var poster = document.getElementById('gate-poster');
+            var raise = function () {
+              gate.classList.add('raised');
+            };
+            if (poster.decode) poster.decode().then(raise, raise);
+            else poster.addEventListener('load', raise);
+          })();
+        </script>
         <div class="title-card">
           <div class="title-head">
             <h1>The Lost Storm</h1>

@@ -1,4 +1,4 @@
-import type { HintDef, HintDone, HintPanel, HintsDef, HintTrigger } from './content/hints.ts';
+import type { HintDef, HintDone, HintPanel, HintsDef, HintTrigger, WhenIgnored } from './content/hints.ts';
 import { isUnidentified } from './identify.ts';
 import { slotOf } from './items.ts';
 import type { FlaskResource } from './content/flasks.ts';
@@ -28,12 +28,16 @@ export interface HintState {
   started: boolean;
   visibleFor: number;
   lastTime: number;
+  calm: boolean;
+  readonly passedOver: Map<string, Vec2>;
+  readonly resting: Set<string>;
 }
 
 export interface HintInput {
   readonly events: readonly WorldEvent[];
   readonly open: ReadonlySet<HintPanel>;
   readonly enabled: boolean;
+  readonly onScreen?: boolean;
 }
 
 export type HintChange = { readonly type: 'show'; readonly hint: HintDef } | { readonly type: 'hide'; readonly hint: HintDef; readonly done: boolean; readonly achieved: boolean };
@@ -43,7 +47,7 @@ function wornUids(world: World): number[] {
 }
 
 export function createHintState(seen: Iterable<string>): HintState {
-  return { seen: new Set<string>(seen), active: null, anchor: { x: 0, z: 0 }, talked: false, zoneChanged: false, pickedUp: false, drank: new Set<FlaskResource>(), upgraded: false, skillsUsed: new Set<string>(), allocatedBase: 0, equippedUids: new Set<number>(), started: false, visibleFor: 0, lastTime: 0 };
+  return { seen: new Set<string>(seen), active: null, anchor: { x: 0, z: 0 }, talked: false, zoneChanged: false, pickedUp: false, drank: new Set<FlaskResource>(), upgraded: false, skillsUsed: new Set<string>(), allocatedBase: 0, equippedUids: new Set<number>(), started: false, visibleFor: 0, lastTime: 0, calm: false, passedOver: new Map<string, Vec2>(), resting: new Set<string>() };
 }
 
 export function seedVeteran(defs: HintsDef, state: HintState, world: World): void {
@@ -65,8 +69,12 @@ function canDrink(world: World, resource: FlaskResource | null): boolean {
   return resource === null || world.player.flasks.some((flask: FlaskState): boolean => flask.def.resource === resource && flask.charges >= flask.def.chargesPerUse);
 }
 
+function threatened(world: World, range: number): boolean {
+  return world.monsters.some((monster: MonsterState): boolean => monster.alive && monster.aggro && near(world, range, monster.pos));
+}
+
 function quiet(world: World, range: number): boolean {
-  return world.dialogue === null && !world.monsters.some((monster: MonsterState): boolean => monster.alive && monster.aggro && near(world, range, monster.pos));
+  return world.dialogue === null && !threatened(world, range);
 }
 
 export function rememberedSeen(defs: HintsDef, seen: Iterable<string>): string[] {
@@ -106,7 +114,7 @@ function triggered(trigger: HintTrigger, world: World, objective: ObjectiveTarge
       holds = player.skillPoints > 0;
       break;
     case 'skill_learned':
-      holds = player.learned.includes(trigger.skill);
+      holds = player.learned.includes(trigger.skill) && player.bar.includes(trigger.skill) && (trigger.threat === null || threatened(world, trigger.threat));
       break;
     case 'slot_filled':
       holds = (player.bar[trigger.slot] ?? null) !== null;
@@ -202,6 +210,7 @@ function begin(state: HintState, world: World, hint: HintDef): void {
   state.equippedUids = new Set<number>(wornUids(world));
   state.visibleFor = 0;
   state.lastTime = world.time;
+  state.calm = false;
 }
 
 export function stillTeaches(defs: HintsDef, state: HintState, trigger: HintTrigger['type'], enabled: boolean): boolean {
@@ -210,7 +219,7 @@ export function stillTeaches(defs: HintsDef, state: HintState, trigger: HintTrig
 
 export function stillTeachesSkill(defs: HintsDef, state: HintState, skill: string, slot: number | null, enabled: boolean): boolean {
   const covers = (trigger: HintTrigger): boolean => (trigger.type === 'skill_learned' && trigger.skill === skill) || (trigger.type === 'slot_filled' && trigger.slot === slot);
-  return enabled && defs.hints.some((hint: HintDef): boolean => covers(hint.trigger) && !state.seen.has(hint.id));
+  return enabled && slot !== null && defs.hints.some((hint: HintDef): boolean => covers(hint.trigger) && !state.seen.has(hint.id));
 }
 
 function firstPoint(defs: HintsDef, world: World, state: HintState): HintDef | undefined {
@@ -221,7 +230,31 @@ function firstPoint(defs: HintsDef, world: World, state: HintState): HintDef | u
 
 function urgentHint(defs: HintsDef, world: World, state: HintState): HintDef | undefined {
   const objective: ObjectiveTarget | null = objectiveTarget(world);
-  return defs.hints.find((hint: HintDef): boolean => (hint.trigger.type === 'low_life' || hint.trigger.type === 'player_dead') && !state.seen.has(hint.id) && hint.after.every((id: string): boolean => state.seen.has(id)) && triggered(hint.trigger, world, objective));
+  return defs.hints.find((hint: HintDef): boolean => (hint.trigger.type === 'low_life' || hint.trigger.type === 'player_dead') && !state.seen.has(hint.id) && !state.resting.has(hint.id) && hint.after.every((id: string): boolean => state.seen.has(id)) && triggered(hint.trigger, world, objective));
+}
+
+function dueHint(defs: HintsDef, world: World, state: HintState, skipped: ReadonlySet<string> | ReadonlyMap<string, Vec2>): HintDef | undefined {
+  const objective: ObjectiveTarget | null = objectiveTarget(world);
+  return defs.hints.find((hint: HintDef): boolean => !state.seen.has(hint.id) && !state.resting.has(hint.id) && !skipped.has(hint.id) && hint.after.every((id: string): boolean => state.seen.has(id)) && triggered(hint.trigger, world, objective));
+}
+
+function wakeRested(defs: HintsDef, world: World, state: HintState): void {
+  for (const hint of defs.hints) {
+    if (state.resting.has(hint.id) && !triggered(hint.trigger, world, objectiveTarget(world))) state.resting.delete(hint.id);
+  }
+}
+
+function creditWalk(defs: HintsDef, world: World, state: HintState): void {
+  for (const hint of defs.hints) {
+    const from: Vec2 | undefined = state.passedOver.get(hint.id);
+    if (from === undefined || hint.done.type !== 'moved' || distance(world.player.pos, from) < hint.done.distance) continue;
+    state.passedOver.delete(hint.id);
+    state.seen.add(hint.id);
+  }
+}
+
+function whenIgnored(hint: HintDef, world: World): WhenIgnored {
+  return world.player.level === 1 && hint.trigger.type === 'skill_point' ? 'stays' : hint.whenIgnored;
 }
 
 export function stepHints(defs: HintsDef, world: World, state: HintState, input: HintInput): HintChange[] {
@@ -232,33 +265,52 @@ export function stepHints(defs: HintsDef, world: World, state: HintState, input:
   const pending: HintDef | undefined = input.enabled && !flashing ? firstPoint(defs, world, state) : undefined;
   const urgent: HintDef | undefined = pending === undefined ? undefined : urgentHint(defs, world, state);
   const point: HintDef | undefined = urgent === undefined ? pending : undefined;
+  if (!flashing) {
+    wakeRested(defs, world, state);
+    creditWalk(defs, world, state);
+  }
   if (current !== undefined) {
-    if (world.dialogue === null && !flashing) state.visibleFor += world.time - state.lastTime;
+    if (world.dialogue === null && !flashing && input.onScreen !== false) state.visibleFor += world.time - state.lastTime;
     state.lastTime = world.time;
     if (flashing) return changes;
+    const ignored: WhenIgnored | null = state.visibleFor >= HINTS.maxShowSeconds ? whenIgnored(current, world) : null;
+    const leave = (done: boolean, achieved: boolean): void => {
+      if (done) state.seen.add(current.id);
+      state.active = null;
+      state.calm = false;
+      changes.push({ type: 'hide', hint: current, done, achieved });
+    };
     if (finished(current.done, world, state, input.open)) {
-      state.seen.add(current.id);
-      state.active = null;
-      changes.push({ type: 'hide', hint: current, done: true, achieved: true });
-    } else if (state.visibleFor >= HINTS.maxShowSeconds && !(world.player.level === 1 && current.trigger.type === 'skill_point')) {
-      state.seen.add(current.id);
-      state.active = null;
-      changes.push({ type: 'hide', hint: current, done: true, achieved: false });
+      state.passedOver.clear();
+      leave(true, true);
+    } else if (ignored === 'passes') {
+      state.passedOver.clear();
+      leave(true, false);
+    } else if (ignored === 'returns') {
+      state.passedOver.clear();
+      state.resting.add(current.id);
+      leave(false, false);
     } else if (urgent !== undefined && current.trigger.type === 'skill_point') {
-      state.active = null;
-      changes.push({ type: 'hide', hint: current, done: false, achieved: false });
+      leave(false, false);
     } else if (point !== undefined && ['skill_learned', 'item_near', 'gear_in_bag'].includes(current.trigger.type)) {
-      state.active = null;
-      changes.push({ type: 'hide', hint: current, done: false, achieved: false });
-    } else if (!input.enabled || (!world.player.alive && current.trigger.type !== 'player_dead') || (current.lapses && !triggered(current.trigger, world, objectiveTarget(world)))) {
-      state.active = null;
-      changes.push({ type: 'hide', hint: current, done: false, achieved: false });
+      leave(false, false);
+    } else if (!input.enabled || (!world.player.alive && current.trigger.type !== 'player_dead') || ((current.lapses || ignored === 'stays') && !triggered(current.trigger, world, objectiveTarget(world)))) {
+      state.passedOver.clear();
+      leave(false, false);
+    } else if (ignored === 'stays') {
+      state.calm = true;
+      const waiting: HintDef | undefined = current.trigger.type === 'skill_point' ? undefined : (point ?? urgent ?? dueHint(defs, world, state, new Set<string>([...state.passedOver.keys(), current.id])));
+      if (waiting !== undefined) {
+        state.passedOver.set(current.id, state.anchor);
+        leave(false, false);
+      }
     }
     return changes;
   }
   if (!input.enabled || flashing) return changes;
-  const objective: ObjectiveTarget | null = objectiveTarget(world);
-  const next: HintDef | undefined = point ?? urgent ?? defs.hints.find((hint: HintDef): boolean => !state.seen.has(hint.id) && hint.after.every((id: string): boolean => state.seen.has(id)) && triggered(hint.trigger, world, objective));
+  const fresh: HintDef | undefined = point ?? urgent ?? dueHint(defs, world, state, state.passedOver);
+  if (fresh === undefined) state.passedOver.clear();
+  const next: HintDef | undefined = fresh ?? dueHint(defs, world, state, state.passedOver);
   if (next === undefined) return changes;
   if (next.done.type === 'skills_used' && finished(next.done, world, state, input.open)) {
     state.seen.add(next.id);

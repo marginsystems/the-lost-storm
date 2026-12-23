@@ -1,9 +1,9 @@
 {
   "hints": [
-    {"id": "move", "trigger": {"type": "game_started"}, "text": "Walk where you point", "input": {"type": "walk"}, "done": {"type": "moved", "distance": 3}, "after": [], "forNewPlayers": true, "lapses": false},
-    {"id": "talk", "trigger": {"type": "objective_person"}, "text": "Talk to the marked person", "input": {"type": "point"}, "done": {"type": "talked"}, "after": [], "forNewPlayers": true, "lapses": false},
-    {"id": "attack", "trigger": {"type": "monster_near", "range": 16}, "text": "Attack a monster", "input": {"type": "point"}, "done": {"type": "skills_used", "slots": [0]}, "after": [], "forNewPlayers": true, "lapses": true},
-    {"id": "roll", "trigger": {"type": "skill_learned", "skill": "dodge_roll"}, "text": "Roll out of danger", "input": {"type": "press", "key": "slot_6"}, "done": {"type": "skills_used", "slots": [5]}, "after": [], "forNewPlayers": true, "lapses": false},
+    {"id": "move", "trigger": {"type": "game_started"}, "text": "Walk where you point", "input": {"type": "walk"}, "done": {"type": "moved", "distance": 3}, "after": [], "forNewPlayers": true, "lapses": false, "whenIgnored": "stays"},
+    {"id": "talk", "trigger": {"type": "objective_person"}, "text": "Talk to the marked person", "input": {"type": "point"}, "done": {"type": "talked"}, "after": [], "forNewPlayers": true, "lapses": false, "whenIgnored": "stays"},
+    {"id": "attack", "trigger": {"type": "monster_near", "range": 16}, "text": "Attack a monster", "input": {"type": "point"}, "done": {"type": "skills_used", "slots": [0]}, "after": [], "forNewPlayers": true, "lapses": true, "whenIgnored": "stays"},
+    {"id": "roll", "trigger": {"type": "skill_learned", "skill": "dodge_roll", "threat": 12}, "text": "Roll out of danger", "input": {"type": "press", "key": "slot_6"}, "done": {"type": "skills_used", "slots": [5]}, "after": [], "forNewPlayers": true, "lapses": true, "whenIgnored": "returns"},
     {"id": "skills", "trigger": {"type": "slot_filled", "slot": 1}, "text": "Cast your new skill", "input": {"type": "press", "key": "slot_2"}, "done": {"type": "skills_used", "slots": [1]}, "after": [], "forNewPlayers": true, "lapses": false},
     {"id": "bolt", "trigger": {"type": "slot_filled", "slot": 2}, "text": "Cast your second skill", "input": {"type": "press", "key": "slot_3"}, "done": {"type": "skills_used", "slots": [2]}, "after": [], "forNewPlayers": true, "lapses": false},
     {"id": "loot", "trigger": {"type": "item_near", "range": 12}, "text": "Pick up the item", "input": {"type": "point"}, "done": {"type": "picked_up"}, "after": [], "forNewPlayers": true, "lapses": false},
@@ -11,9 +11,9 @@
     {"id": "inventory", "trigger": {"type": "gear_in_bag"}, "text": "Open your inventory", "input": {"type": "press", "key": "inventory"}, "done": {"type": "panel", "panel": "inventory"}, "after": [], "forNewPlayers": true, "lapses": false},
     {"id": "equip", "trigger": {"type": "gear_in_bag"}, "text": "Equip an item from your bag", "input": {"type": "point"}, "done": {"type": "equipped"}, "after": ["inventory"], "forNewPlayers": true, "lapses": false},
     {"id": "skill_point", "trigger": {"type": "skill_point"}, "text": "Spend your points on the Skill Tree", "input": {"type": "press", "key": "tree"}, "done": {"type": "allocated"}, "after": [], "forNewPlayers": false, "lapses": false},
-    {"id": "low_life", "trigger": {"type": "low_life", "fraction": 0.5, "flask": "life"}, "text": "Drink to heal", "input": {"type": "press", "key": "flask"}, "done": {"type": "drank", "flask": "life"}, "after": [], "forNewPlayers": false, "lapses": false},
+    {"id": "low_life", "trigger": {"type": "low_life", "fraction": 0.5, "flask": "life"}, "text": "Drink to heal", "input": {"type": "press", "key": "flask"}, "done": {"type": "drank", "flask": "life"}, "after": [], "forNewPlayers": false, "lapses": false, "whenIgnored": "returns"},
     {"id": "moment_edge", "trigger": {"type": "in_moment"}, "text": "Stay inside the circle", "input": {"type": "none"}, "done": {"type": "moment_over"}, "after": [], "forNewPlayers": true, "lapses": false},
     {"id": "flask_upgrade", "trigger": {"type": "flask_upgrade", "range": 18}, "text": "A flask upgrade is ready at the Warden Trader", "input": {"type": "none"}, "done": {"type": "flask_upgraded"}, "after": [], "forNewPlayers": false, "lapses": false, "perSession": true},
-    {"id": "moment_chest", "trigger": {"type": "chest_moment"}, "text": "Open the chest", "input": {"type": "point"}, "done": {"type": "moment_over"}, "after": [], "forNewPlayers": true, "lapses": false}
+    {"id": "moment_chest", "trigger": {"type": "chest_moment"}, "text": "Open the chest", "input": {"type": "point"}, "done": {"type": "moment_over"}, "after": [], "forNewPlayers": true, "lapses": false, "whenIgnored": "stays"}
   ]
 }

@@ -1,7 +1,8 @@
-import type { Camera, Ray } from 'three';
+import type { Camera, Color, Ray } from 'three';
 import type { WorldEvent, World } from '../../sim/world/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Effects } from './effects.ts';
+import type { LootTouch } from './loot-landing.ts';
 import type { FlameSite } from './torch-flames.ts';
 import type { MomentCompiler } from './moment-warm.ts';
 import type { MomentView, MomentViewDeps } from './moment-view.ts';
@@ -9,6 +10,7 @@ import { createMomentView } from './moment-view.ts';
 import type { PortalLook } from './portal-look.ts';
 import type { PortalView } from './portal-view.ts';
 import { createPortalView } from './portal-view.ts';
+import type { WornPiece } from './worn-light.ts';
 import type { WardView } from './ward-view.ts';
 import { createWardView } from './ward-view.ts';
 
@@ -45,9 +47,11 @@ export function momentEffects(effects: Effects, deps: MomentViewDeps, compiler: 
         warnInConsole(`Moment strikes: ${world.strikeMisses} strikes in a row found no clear spot in ${world.zone.id}`);
       }
     },
+    lootTouched: (touches: readonly LootTouch[]): void => effects.lootTouched(touches),
     clickMarker(x: number, z: number, hostile: boolean): void {
       effects.clickMarker(x, z, hostile);
     },
+    showWorn: (pieces: readonly WornPiece[], world: World): Color | null => effects.showWorn(pieces, world),
     takeMoment(): boolean {
       return effects.takeMoment();
     },

@@ -16,7 +16,10 @@ export const RENDER_SCALE = {
   undoneWithin: 180,
   settle: 15,
   floorRatio: 1,
-  steps: [1, 0.875, 0.75, 0.6875],
+  rescueRatio: 0.6,
+  rescueOver: 1.4,
+  rescueShare: 0.4,
+  steps: [1, 0.875, 0.75, 0.6875, 0.6, 0.5, 0.4],
 } as const;
 
 export interface FrameSample {
@@ -33,7 +36,17 @@ export interface RenderScale {
 }
 
 export function scaleSteps(pixelRatio: number): readonly number[] {
-  return RENDER_SCALE.steps.filter((step: number): boolean => step === 1 || pixelRatio * step >= RENDER_SCALE.floorRatio);
+  return RENDER_SCALE.steps.filter((step: number): boolean => step === 1 || pixelRatio * step >= RENDER_SCALE.rescueRatio);
+}
+
+export function sharpLevel(pixelRatio: number): number {
+  return Math.max(0, scaleSteps(pixelRatio).findLastIndex((step: number): boolean => pixelRatio * step >= RENDER_SCALE.floorRatio));
+}
+
+export function rescueLevel(steps: readonly number[], level: number, meanMs: number, budgetMs: number): number {
+  const wanted: number = (steps[level] ?? 1) * Math.sqrt(budgetMs / meanMs);
+  const fitting: number = steps.findIndex((step: number): boolean => step <= wanted);
+  return Math.max(level + 1, fitting === -1 ? steps.length - 1 : fitting);
 }
 
 export function frameBudgetMs(fps: number | null): number {
@@ -49,6 +62,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
   let settle: number = 0;
   let windowFrames: number = 0;
   let windowMisses: number = 0;
+  let windowMs: number = 0;
   let deepFrames: number = 0;
   let deepDelays: number = 0;
   let calmFrames: number = 0;
@@ -60,6 +74,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
     settle = RENDER_SCALE.settle;
     windowFrames = 0;
     windowMisses = 0;
+    windowMs = 0;
     deepFrames = 0;
     deepDelays = 0;
     calmFrames = 0;
@@ -90,6 +105,7 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
       const missed: boolean = sample.intervalMs > budgetMs * RENDER_SCALE.missedAfter;
       const onGpu: boolean = missed && sample.gpuQueued > 0 && (sample.workMs < budgetMs * RENDER_SCALE.gpuWorkShare || sample.gpuQueued >= RENDER_SCALE.gpuBacklog);
       windowFrames += 1;
+      windowMs += sample.intervalMs;
       const deep: boolean = sample.gpuQueued >= RENDER_SCALE.deepQueue;
       const delayed: boolean = deep && sample.intervalMs > budgetMs * RENDER_SCALE.queuedAfter;
       if (onGpu) windowMisses += 1;
@@ -99,14 +115,19 @@ export function createRenderScale(pixelRatio: number, fps: number | null = null)
       if (missed || delayed) calmMisses += 1;
       if (windowFrames >= RENDER_SCALE.window) {
         const congested: boolean = deepFrames / windowFrames >= RENDER_SCALE.deepShare && deepDelays / windowFrames >= RENDER_SCALE.dropShare;
-        const dropping: boolean = (windowMisses / windowFrames >= RENDER_SCALE.dropShare || congested) && level < steps.length - 1;
+        const meanMs: number = windowMs / windowFrames;
+        const struggling: boolean = windowMisses / windowFrames >= RENDER_SCALE.rescueShare && meanMs > budgetMs * RENDER_SCALE.rescueOver;
+        const lowest: number = struggling ? steps.length - 1 : sharpLevel(base);
+        const dropping: boolean = (windowMisses / windowFrames >= RENDER_SCALE.dropShare || congested) && level < lowest;
         deepFrames = 0;
         deepDelays = 0;
         windowFrames = 0;
         windowMisses = 0;
+        windowMs = 0;
         if (dropping) {
-          if (frame - raisedAt <= RENDER_SCALE.undoneWithin) raiseNeed = Math.min(RENDER_SCALE.raiseMost, raiseNeed * RENDER_SCALE.backoff);
-          level += 1;
+          const undone: boolean = frame - raisedAt <= RENDER_SCALE.undoneWithin;
+          if (undone) raiseNeed = Math.min(RENDER_SCALE.raiseMost, raiseNeed * RENDER_SCALE.backoff);
+          level = struggling && !undone ? rescueLevel(steps, level, meanMs, budgetMs) : level + 1;
           restart();
           return true;
         }

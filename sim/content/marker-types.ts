@@ -36,6 +36,7 @@ export interface MarkerLight {
   readonly intensity: number;
   readonly distance: number;
   readonly height: number;
+  readonly forward: number;
 }
 
 export interface MarkerPick {

@@ -16,10 +16,12 @@ import { browserPacer } from './render/paced-work.ts';
 import type { Stage } from './render/stage.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import type { GraphicsPreset } from './settings/settings.ts';
+import type { LoadProgress, ZonePart } from './cover/load-progress.ts';
+import { createLoadProgress, ZONE_LOAD } from './cover/load-progress.ts';
 import type { TitleBoot } from './title-boot.ts';
 import { markPlaying } from './title-screen.ts';
 import { reloadLabel, unbuiltZoneLine } from './title-status.ts';
-import type { BuiltZone, TransitionReport, ZoneTransition } from './transition.ts';
+import type { BuiltZone, TransitionReport, Veil, ZoneTransition } from './transition.ts';
 import { createZoneTransition, describeTransition } from './transition.ts';
 import { createVeil } from './veil.ts';
 import type { ZoneWarm } from './zone-show.ts';
@@ -64,7 +66,7 @@ export async function loadCompany({ world, loadWorn }: Company): Promise<void> {
   await Promise.all(world.heroes.map(load));
 }
 
-function raiseFor(parts: ZoneTravelParts, warm: ZoneWarm): () => Promise<BuiltZone> {
+function raiseFor(parts: ZoneTravelParts, warm: ZoneWarm, progress: LoadProgress<ZonePart>): () => Promise<BuiltZone> {
   const { boot, services, sound, scene, extras, world, stage, camera, zones } = parts;
   return createZoneShow({
     world,
@@ -86,6 +88,7 @@ function raiseFor(parts: ZoneTravelParts, warm: ZoneWarm): () => Promise<BuiltZo
       extras.glitches.refresh();
       extras.opening.arrived();
     },
+    progress,
   });
 }
 
@@ -104,10 +107,14 @@ function showUnbuilt({ boot, session, play, world }: ZoneTravelParts, error: unk
 export function createZoneTravel(parts: ZoneTravelParts): ZoneTravel {
   const { world, zones, stage, scene, loot, events, saves, sound, queue } = parts;
   const warmZone: ZoneWarm = createZoneWarm({ world, zones, stage, actors: scene.actors, loot, rain: scene.rain });
-  const raiseZone: () => Promise<BuiltZone> = raiseFor(parts, warmZone);
+  const progress: LoadProgress<ZonePart> = createLoadProgress(ZONE_LOAD);
+  const raiseZone: () => Promise<BuiltZone> = raiseFor(parts, warmZone, progress);
+  const veil: Veil = createVeil(element('fade', HTMLDivElement));
+  progress.follow(veil.progress);
   return {
     warmZone,
     showZone: async (changes: readonly WorldEvent[]): Promise<BuiltZone> => {
+      progress.begin();
       events.presentScene(changes);
       scene.effects.clear();
       scene.particles.clear();
@@ -120,7 +127,7 @@ export function createZoneTravel(parts: ZoneTravelParts): ZoneTravel {
       return built;
     },
     transition: createZoneTransition({
-      veil: createVeil(element('fade', HTMLDivElement)),
+      veil,
       timers: createBrowserTimers(),
       now: (): number => performance.now(),
       onReport: (report: TransitionReport): void => {

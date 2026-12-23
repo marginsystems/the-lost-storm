@@ -40,7 +40,7 @@ void test('the Mage wears only her own armour in the lobby and loads those piece
   const look = lookOf(content, MAGE_RIG, base, equipped);
   assert.deepEqual(
     new Set(look.wearables),
-    new Set(['mage_crown_of_the_struck_hour', 'mage_salvaged_hauberk', 'mage_iron_vambraces', 'mage_iron_greaves', 'mage_iron_sabatons', 'mage_gale_charm_coat']),
+    new Set(['mage_crown_of_the_struck_hour', 'mage_salvaged_hauberk', 'mage_salvaged_surcoat', 'mage_iron_vambraces', 'mage_iron_greaves', 'mage_iron_sabatons', 'mage_gale_charm_coat']),
   );
   assert.deepEqual(look.hidden, []);
   const bareCharm = lookOf(content, MAGE_RIG, base, wornBasesOf({ charm: 'gale_charm' }));
@@ -67,7 +67,14 @@ void test('the Mage has her own wearable for every armour and charm base', (): v
   for (const item of content.itemBases.values()) {
     if (item.material === null && item.slot !== 'charm') continue;
     const ids: readonly string[] = must(item.wearByRig?.get(MAGE_RIG), item.id);
-    assert.equal(ids.length, 1, item.id);
+    const over: readonly string[] = ids.slice(1);
+    assert.ok(over.length <= (item.slot === 'chest' ? 1 : 0), item.id);
+    for (const drape of over) {
+      const hung = must(content.wearables.get(drape), drape);
+      assert.equal(hung.region, 'shoulders', item.id);
+      assert.deepEqual(hung.frames, ['mage'], item.id);
+      assert.equal(hung.model, 'models/wear/mage/drapes.glb', item.id);
+    }
     const id: string = must(ids[0], item.id);
     const wearable = must(content.wearables.get(id), id);
     assert.deepEqual(wearable.frames, ['mage'], item.id);

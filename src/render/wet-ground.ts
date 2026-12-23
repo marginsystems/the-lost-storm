@@ -1,3 +1,4 @@
+import { calmGlints, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS } from './hero-glint.ts';
 import { patchLandscape } from './landscape.ts';
 import type { MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three';
 import { ShaderChunk } from 'three';
@@ -33,6 +34,13 @@ export const GROUND_EDGE = {
   solid: 0.999,
 } as const;
 
+export const GROUND_FEATHER = {
+  define: 'GROUND_FEATHER',
+  scale: 0.55,
+  shift: 11.3,
+  wisp: 0.55,
+} as const;
+
 export function clampedWet(wet: number): number {
   return Math.round(Math.min(1, Math.max(0, wet)) * 100) / 100;
 }
@@ -61,11 +69,16 @@ export interface WetGroundParts {
 
 export function groundEdgeFragment(): string {
   const e = GROUND_EDGE;
+  const f = GROUND_FEATHER;
   return [
     'float groundShare = 1.0;',
     'float groundCut = 0.0;',
     'float groundEdge = 1.0;',
-    '#ifdef USE_COLOR_ALPHA',
+    `#if defined( USE_COLOR_ALPHA ) && defined( ${f.define} )`,
+    `float groundWisp = groundFbm( vGroundXZ * ${glsl(f.scale)} + ${glsl(f.shift)} ) - 0.5;`,
+    `groundShare = clamp( vColor.a + groundWisp * ${glsl(f.wisp)} * 4.0 * vColor.a * ( 1.0 - vColor.a ), 0.0, 1.0 );`,
+    'diffuseColor.a = groundShare;',
+    '#elif defined( USE_COLOR_ALPHA )',
     `if ( vColor.a < ${glsl(e.solid)} ) {`,
     '  groundShare = vColor.a;',
     '#ifdef USE_MAP',
@@ -118,16 +131,18 @@ export function patchGroundShader(shader: Pick<WebGLProgramParametersWithUniform
   const normalMaps: string = ShaderChunk.normal_fragment_maps.replace(PLAIN_NORMAL, parts.normal);
   shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec2 vGroundXZ;\nvoid main() {\n  vGroundXZ = uv;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('void main() {', `${parts.head}\nvoid main() {`)
+    .replace('void main() {', `${HERO_GLINT_HEAD}\n${parts.head}\nvoid main() {`)
     .replace('#include <map_fragment>', parts.map)
     .replace('#include <color_fragment>', `#include <color_fragment>\n${groundEdgeFragment()}`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${parts.roughness}`)
-    .replace('#include <normal_fragment_maps>', `${normalMaps}\n${parts.normalAfter}`);
+    .replace('#include <normal_fragment_maps>', `${normalMaps}\n${parts.normalAfter}`)
+    .replace('#include <lights_fragment_begin>', calmGlints());
 }
 
 export function wetGround(material: MeshStandardMaterial, wet: number): void {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     patchGroundShader(shader, wet);
+    Object.assign(shader.uniforms, HERO_GLINT_UNIFORMS);
     patchLandscape(shader, false);
   };
   material.customProgramCacheKey = (): string => wetGroundKey(wet);

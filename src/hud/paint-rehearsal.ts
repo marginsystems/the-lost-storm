@@ -3,7 +3,7 @@ import { el, label } from './dom.ts';
 import { HUD_GATE } from './hud-gate.ts';
 import type { FadeTray } from './paint-fades.ts';
 import { layFades } from './paint-fades.ts';
-import { layBusySwatches, layCurvedSwatches, layFlatSwatches } from './paint-swatches.ts';
+import { layBusySwatches, layCurvedSwatches, layFlatSwatches, laySoftSwatch } from './paint-swatches.ts';
 
 export const PAINT_REHEARSAL = {
   gather: 2,
@@ -24,6 +24,8 @@ export const PAINT_REHEARSAL = {
   scaled: { from: 40, to: 96, nudge: 0.3 },
 } as const;
 
+type CardLook = 'plain' | 'worn';
+
 interface FightState {
   readonly selector: string;
   readonly classes: readonly string[];
@@ -42,10 +44,12 @@ export interface FrameTicks {
   now(): number;
 }
 
+export type RehearsalTally = (done: number, total: number) => void;
+
 export interface PaintRehearsal {
   step(): void;
   clear(): void;
-  run(ticks: FrameTicks): Promise<void>;
+  run(ticks: FrameTicks, tally?: RehearsalTally): Promise<void>;
 }
 
 export interface PaintStage {
@@ -88,11 +92,12 @@ export function createPaintRehearsal(stage: PaintStage): PaintRehearsal {
     if (shown > REHEARSAL_FRAMES) strike();
     else stirAt(shown - PAINT_REHEARSAL.gather - PAINT_REHEARSAL.settle);
   };
-  const play = async (ticks: FrameTicks, patience: Patience): Promise<void> => {
+  const play = async (ticks: FrameTicks, patience: Patience, tally: RehearsalTally | undefined): Promise<void> => {
     step();
     if (done) return;
     await smoothFrame(ticks, patience);
-    await play(ticks, patience);
+    tally?.(shown, REHEARSAL_FRAMES);
+    await play(ticks, patience, tally);
   };
   return {
     step(): void {
@@ -101,11 +106,11 @@ export function createPaintRehearsal(stage: PaintStage): PaintRehearsal {
     clear(): void {
       if (!running) strike();
     },
-    async run(ticks: FrameTicks): Promise<void> {
+    async run(ticks: FrameTicks, tally?: RehearsalTally): Promise<void> {
       if (done || running) return;
       running = true;
       try {
-        await play(ticks, { left: PAINT_REHEARSAL.calm.mostMs });
+        await play(ticks, { left: PAINT_REHEARSAL.calm.mostMs }, tally);
       } finally {
         strike();
         running = false;
@@ -162,7 +167,7 @@ function layNotes(stage: HTMLElement): void {
 }
 
 function layLoot(stage: HTMLElement): void {
-  for (const look of ['', ' wanted', ' aimed', ' find aimed', ' picking', ' away']) {
+  for (const look of [' plain', ' fine', ' great', ' mighty', ' great wanted', ' mighty aimed', ' find aimed', ' great picking', ' plain away']) {
     const tag: HTMLDivElement = el('div', `loot-label${look}`, stage);
     el('span', '', tag).textContent = PAINT_REHEARSAL.word;
     el('i', 'loot-arrow', tag);
@@ -249,7 +254,14 @@ function layScaled(stage: HTMLElement): void {
   pen.drawImage(picture, nudge, nudge, to - 2 * nudge, to - 2 * nudge);
 }
 
-function laySamples(root: HTMLElement, tips: readonly HTMLElement[], samples: HTMLElement): void {
+function layTips(tips: readonly HTMLElement[], samples: HTMLElement, cards: CardLook): void {
+  for (const [at, tip] of tips.entries()) {
+    if (cards === 'worn' && at % 2 === 0) tip.firstElementChild?.classList.add('tip-equipped');
+    el('div', cards === 'worn' ? 'hud-tooltip cards visible' : 'hud-tooltip visible', samples).append(tip);
+  }
+}
+
+function laySamples(root: HTMLElement, tips: readonly HTMLElement[], samples: HTMLElement, cards: CardLook): void {
   layCluster(samples, root);
   layDescent(samples);
   layTarget(samples);
@@ -257,7 +269,7 @@ function laySamples(root: HTMLElement, tips: readonly HTMLElement[], samples: HT
   layMeter(samples);
   layNotes(samples);
   layLoot(samples);
-  for (const tip of tips) el('div', 'hud-tooltip visible', samples).append(tip);
+  layTips(tips, samples, cards);
 }
 
 function layPanels(root: HTMLElement, stage: HTMLElement): void {
@@ -279,7 +291,7 @@ export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLEle
       next.style.cssText = root.style.cssText;
       next.setAttribute('aria-hidden', 'true');
       const flat: HTMLElement = el('div', 'rehearsal-sheet flat', next);
-      laySamples(root, tips(), flat);
+      laySamples(root, tips(), flat, 'plain');
       layGlows(flat);
       el('div', 'rehearsal-wash', flat);
       layFlatSwatches(flat);
@@ -290,10 +302,11 @@ export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLEle
     spread(): void {
       if (stage === null) return;
       const next: HTMLElement = stage;
-      laySamples(root, tips(), el('div', 'rehearsal-samples', next));
+      laySamples(root, tips(), el('div', 'rehearsal-samples', next), 'worn');
       layBars(next);
       layScaled(next);
       layBusySwatches(next);
+      laySoftSwatch(next);
       layPanels(root, next);
       const over: HTMLElement = el('div', 'paint-rehearsal-over', root.parentElement);
       over.setAttribute('aria-hidden', 'true');

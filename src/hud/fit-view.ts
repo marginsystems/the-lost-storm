@@ -1,5 +1,5 @@
 import type { HudFit, HudGauge } from './hud-fit.ts';
-import { GLOBE_GAUGE, hudFit, labelledRow } from './hud-fit.ts';
+import { GLOBE_GAUGE, HUD_FIT, hudFit, labelledRow } from './hud-fit.ts';
 
 export const FIT_VIEW = {
   touchClass: 'touch',
@@ -12,16 +12,19 @@ function applyFit(root: HTMLElement, fit: HudFit | null): void {
   root.classList.toggle('fit-stacked', fit?.stacked === true);
   root.classList.toggle('fit-sheets', fit?.sheets === true);
   root.classList.toggle('fit-tall', fit !== null && !fit.wide);
+  root.classList.toggle('fit-corners', fit !== null && fit.corner !== null);
   root.style.setProperty('--hud-s', String(fit?.scale ?? 1));
   root.style.setProperty('--hud-cluster-h', `${fit?.clusterHeight ?? 0}px`);
   if (fit === null) {
     root.style.removeProperty('--hud-cluster-h');
     root.style.removeProperty('--fit-minimap');
     root.style.removeProperty('--fit-quests');
+    root.style.removeProperty('--fit-corner');
     return;
   }
   root.style.setProperty('--fit-minimap', `${fit.minimap}px`);
   root.style.setProperty('--fit-quests', `${fit.quests}px`);
+  root.style.setProperty('--fit-corner', `${fit.corner ?? HUD_FIT.cornerWidest}px`);
 }
 
 export interface FitWatch {

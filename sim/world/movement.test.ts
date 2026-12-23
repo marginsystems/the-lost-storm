@@ -11,7 +11,7 @@ import type { NavGrid } from '../nav/grid.ts';
 import { MOTION_DT, placedProp, sceneZone } from '../../test/motion-support.ts';
 import { enterZone } from './zones.ts';
 import type { Steering, SteerStep } from './movement.ts';
-import { alignedSpeed, cannotStep, isTimeHeld, separateActors, steerAlong, steerHeading, turnToward } from './movement.ts';
+import { alignedSpeed, angleBetween, cannotStep, isTimeHeld, MOVEMENT, separateActors, steerAlong, steerHeading, turnToward } from './movement.ts';
 import { setTempo } from './combat.ts';
 import { stepWorld } from './step.ts';
 import type { Bot } from '../bot.ts';
@@ -210,6 +210,15 @@ const CONTRACT = {
   fightSeconds: 40,
 } as const;
 
+const WAY_OUT_SLACK: number = 1e-3;
+
+function stepsOutOfWall(grid: NavGrid, from: Vec2, to: Vec2, facing: number): boolean {
+  const moved: number = Math.hypot(to.x - from.x, to.z - from.z);
+  const wide: number = angleBetween(facing, Math.atan2(to.x - from.x, to.z - from.z));
+  const isWayOut: boolean = MOVEMENT.turnOut.some((angle: number): boolean => Math.abs(wide - angle) <= WAY_OUT_SLACK);
+  return isWayOut && !isWalkable(grid, from.x + Math.sin(facing) * moved, from.z + Math.cos(facing) * moved);
+}
+
 interface Breach {
   readonly who: string;
   readonly what: string;
@@ -241,13 +250,25 @@ function fightBreaches(seed: number, fighters: readonly string[]): { readonly br
       if (actor.motion === 'stride' && moved <= CONTRACT.still) breaches.push({ who, what: `strode in place with a gait of ${actor.gait.toFixed(2)} m/s` });
       if (actor.motion !== 'stride' || moved <= CONTRACT.still) continue;
       const along: number = (dx * Math.sin(actor.facing) + dz * Math.cos(actor.facing)) / moved;
-      if (along < CONTRACT.alongFacing) breaches.push({ who, what: `walked ${moved.toFixed(3)} m at ${Math.acos(Math.max(-1, along)).toFixed(2)} rad off his facing` });
+      if (along < CONTRACT.alongFacing && !stepsOutOfWall(routedGrid(world.grid), from, actor.pos, actor.facing)) breaches.push({ who, what: `walked ${moved.toFixed(3)} m at ${Math.acos(Math.max(-1, along)).toFixed(2)} rad off his facing` });
     }
   };
   const bot: Bot = createBot(world, CAREFUL, watch);
   botFight(bot, (): boolean => world.time > CONTRACT.fightSeconds || world.monsters.every((monster: MonsterState): boolean => !monster.alive), null);
   return { breaches, knocked };
 }
+
+void test('only the step out of a corner may leave the facing: a wall straight ahead, and exactly one of the angles that step tries', (): void => {
+  const grid: NavGrid = roadWorld(roadZone({ tiles: ['wwww www', 'wwww www', 'wwww www', 'wwww www'] })).grid;
+  const from: Vec2 = { x: 20.5, z: 14 };
+  const intoWall: number = -Math.PI / 2;
+  const stepped = (facing: number, wide: number): Vec2 => ({ x: from.x + Math.sin(facing + wide) * 0.05, z: from.z + Math.cos(facing + wide) * 0.05 });
+  for (const wide of MOVEMENT.turnOut) {
+    assert.equal(stepsOutOfWall(grid, from, stepped(intoWall, wide), intoWall), true, `a way out at ${wide} rad`);
+    assert.equal(stepsOutOfWall(grid, from, stepped(-intoWall, wide), -intoWall), false, `nothing ahead at ${wide} rad`);
+  }
+  for (const wide of [0.9, -0.9, 0.5, 1.2]) assert.equal(stepsOutOfWall(grid, from, stepped(intoWall, wide), intoWall), false, `a slide at ${wide} rad`);
+});
 
 void test('the locomotion contract: in a fight with knockbacks nobody moves while standing or acting, nobody walks in place, and every walk goes along the walker facing', (): void => {
   for (const seed of CONTRACT.seeds) {

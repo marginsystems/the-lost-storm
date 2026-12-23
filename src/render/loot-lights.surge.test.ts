@@ -49,6 +49,27 @@ void test('a light that waited for its item to land shoots up past its height, t
   assert.ok(Math.abs((heights.at(-1) ?? 0) - LOOT_LIGHT.shaft.height) < 0.001);
 });
 
+void test('a light taken or put out in the middle of its surge fades from where it is, never in one frame', (): void => {
+  const endings: readonly ((light: LootLight) => void)[] = [(light: LootLight): void => light.release(), (light: LootLight): void => light.show(false)];
+  for (const end of endings) {
+    const lights: LootLights = createLootLights();
+    const light: LootLight = lights.add('shaft', '#f1d06b', 0, 0.3);
+    light.show(false);
+    run(lights, 0.4, (): void => undefined);
+    light.show(true);
+    run(lights, 0.12, (): void => undefined);
+    let last: number = drawn(lights, SHAFTS).part('aGlow', 0, 0);
+    assert.ok(last > LOOT_LIGHT.shaft.glow);
+    end(light);
+    run(lights, 1.5, (): void => {
+      const now: number = drawn(lights, SHAFTS).count > 0 ? drawn(lights, SHAFTS).part('aGlow', 0, 0) : 0;
+      assert.ok(last - now < LOOT_LIGHT.shaft.glow * 0.25, `${last} to ${now}`);
+      last = now;
+    });
+    assert.equal(drawn(lights, SHAFTS).count, 0);
+  }
+});
+
 void test('an item already lying there when the hero arrives fades in without a surge', (): void => {
   const lights: LootLights = createLootLights();
   const light: LootLight = lights.add('shaft', '#f1d06b', 0, 0.3);

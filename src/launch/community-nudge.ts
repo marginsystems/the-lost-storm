@@ -13,7 +13,7 @@ export const COMMUNITY_NUDGE = {
   storageKey: 'the-lost-storm.community-nudge.v1',
   styleId: 'community-nudge-style',
   hideoutZone: 'hideout',
-  hideoutMinLevel: 2,
+  hideoutMinLevel: 4,
   calmDelay: 2.5,
   holdSeconds: 24,
   on: 'on',

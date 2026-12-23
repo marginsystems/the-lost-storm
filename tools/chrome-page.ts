@@ -8,9 +8,9 @@ import type { Fields } from '../sim/content/read.ts';
 import { HERO_KEY } from '../src/lobby/hero-choice.ts';
 
 export const CHROME_PAGE = {
-  serverWaitMs: 60000,
-  chromeWaitMs: 20000,
-  stepWaitMs: 30000,
+  serverWaitMs: 300000,
+  chromeWaitMs: 120000,
+  stepWaitMs: 180000,
   pollMs: 500,
   settleMs: 1500,
   audioKey: 'the-lost-storm.audio.v1',

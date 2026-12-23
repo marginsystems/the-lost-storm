@@ -3,11 +3,15 @@ import { el } from '../hud/dom.ts';
 import { createBrowserStore } from '../storage.ts';
 import { TITLE_SCREEN } from '../title-screen.ts';
 import { rotateHintShows, TOUCH } from './touch-map.ts';
+import { VEIL } from '../veil.ts';
 import { t } from '../../sim/text/translate.ts';
 
+const STORMS: string = '#fade, #lobby-veil';
 const ROTATE_ICON: string = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="2"/><path d="M14.5 24.5h3"/></svg>';
 
 export function startRotateHint(): void {
+  const storms: readonly Element[] = [...document.querySelectorAll(STORMS)];
+  const inSight = (): boolean => document.body.classList.contains(TITLE_SCREEN.playingClass) && !storms.some((storm: Element): boolean => storm.classList.contains(VEIL.coverClass));
   const rotate: HTMLDivElement = el('div', 'tc-rotate', document.body);
   rotate.setAttribute('role', 'status');
   rotate.innerHTML = ROTATE_ICON;
@@ -20,9 +24,10 @@ export function startRotateHint(): void {
   let rotateDismissed: boolean = seenStore.read(TOUCH.rotateSeenKey) !== null;
   let rotateShown: boolean = false;
   let rotateTimer: number | undefined;
+  let wasInSight: boolean = inSight();
   const showRotate = (): void => {
     const shownFor: number = performance.now() - portraitSince;
-    const on: boolean = rotateHintShows(portrait.matches, shownFor, rotateDismissed, document.body.classList.contains(TITLE_SCREEN.playingClass));
+    const on: boolean = rotateHintShows(portrait.matches, shownFor, rotateDismissed, wasInSight);
     rotate.classList.toggle('on', on);
     if (on && !rotateShown) {
       rotateShown = true;
@@ -31,22 +36,23 @@ export function startRotateHint(): void {
     if (!on && rotateShown) rotateDismissed = true;
     window.clearTimeout(rotateTimer);
     if (on) rotateTimer = window.setTimeout(showRotate, TOUCH.rotateHintMs - shownFor);
+    else if (wasInSight && !rotateDismissed && shownFor < 0) rotateTimer = window.setTimeout(showRotate, -shownFor);
   };
   portrait.addEventListener('change', (): void => {
-    portraitSince = performance.now();
+    portraitSince = Math.max(portraitSince, performance.now());
     showRotate();
   });
   rotate.addEventListener('pointerdown', (): void => {
     rotateDismissed = true;
     showRotate();
   });
-  let wasPlaying: boolean = document.body.classList.contains(TITLE_SCREEN.playingClass);
-  new MutationObserver((): void => {
-    const playing: boolean = document.body.classList.contains(TITLE_SCREEN.playingClass);
-    if (playing === wasPlaying) return;
-    wasPlaying = playing;
-    portraitSince = performance.now();
+  const watch: MutationObserver = new MutationObserver((): void => {
+    const now: boolean = inSight();
+    if (now === wasInSight) return;
+    wasInSight = now;
+    portraitSince = performance.now() + (now ? TOUCH.rotateAfterMs : 0);
     showRotate();
-  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  });
+  for (const watched of [document.body, ...storms]) watch.observe(watched, { attributes: true, attributeFilter: ['class'] });
   showRotate();
 }

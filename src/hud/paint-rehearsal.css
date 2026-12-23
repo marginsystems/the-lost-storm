@@ -152,6 +152,12 @@
   display: none;
 }
 
+.rehearsal-sheet.flat *,
+.rehearsal-sheet.flat *::before,
+.rehearsal-sheet.flat *::after {
+  clip-path: none !important;
+}
+
 .rehearsal-sheet.flat > :not(.rehearsal-glows, .rehearsal-swatches, .rehearsal-wash) {
   translate: 0.4px 0.4px;
 }

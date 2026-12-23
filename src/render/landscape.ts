@@ -1,6 +1,7 @@
-import { Color, Vector4 } from 'three';
+import { Color, Vector2, Vector4 } from 'three';
 import type { IUniform } from 'three';
 import type { ZoneDef } from '../../sim/content/types.ts';
+import { glsl } from './glsl.ts';
 
 import profiles from '../../data/landscapes.json' with { type: 'json' };
 import { readLandscapes, type Landscape, type Finish } from '../../sim/content/landscapes.ts';
@@ -15,6 +16,7 @@ interface LandscapeUniforms {
   readonly uShaft: IUniform<Color>;
   readonly uLandscape: IUniform<Vector4>;
   readonly uRelief: IUniform<number>;
+  readonly uLandFloor: IUniform<Vector2>;
 }
 
 const uniforms: LandscapeUniforms = {
@@ -22,10 +24,11 @@ const uniforms: LandscapeUniforms = {
   uShaft: { value: new Color() },
   uLandscape: { value: new Vector4() },
   uRelief: { value: 0 },
+  uLandFloor: { value: new Vector2(1, 0) },
 };
 
 export function landscapePalette(zone: ZoneDef): Landscape {
-  return LANDSCAPES.get(zone.id) ?? { id: zone.id, finish: 'salt', deposit: zone.ambience.skyColor, shaft: zone.ambience.keyColor, angle: LIGHT.fallbackAngle, span: LIGHT.fallbackSpan };
+  return LANDSCAPES.get(zone.id) ?? { id: zone.id, finish: 'salt', deposit: zone.ambience.skyColor, shaft: zone.ambience.keyColor, angle: LIGHT.fallbackAngle, span: LIGHT.fallbackSpan, cover: 1, gather: 0 };
 }
 
 let requested = 0;
@@ -45,19 +48,31 @@ export function requestLandscape(zone: ZoneDef, mobile: boolean): () => () => vo
 }
 
 function activateLandscape(zone: ZoneDef, mobile: boolean): void {
-  const { finish, deposit, shaft, angle, span } = landscapePalette(zone);
+  const { finish, deposit, shaft, angle, span, cover, gather } = landscapePalette(zone);
   const radians: number = angle * LIGHT.degrees;
   uniforms.uWeathering.value.set(deposit);
   uniforms.uShaft.value.set(shaft);
   uniforms.uLandscape.value.set(Math.cos(radians), Math.sin(radians), 1 / span, FINISH[finish]);
+  uniforms.uLandFloor.value.set(cover, gather);
   uniforms.uRelief.value = mobile ? LIGHT.mobile : LIGHT.desktop;
 }
+
+interface GrainTuning {
+  readonly flatFrom: number;
+  readonly flatTo: number;
+  readonly along: number;
+  readonly up: number;
+  readonly scale: number;
+}
+
+export const GRAIN: GrainTuning = { flatFrom: 0.2, flatTo: 0.85, along: 1.9, up: 0.63, scale: 4.2 };
 
 const HEAD: string = `
 uniform vec3 uWeathering;
 uniform vec3 uShaft;
 uniform vec4 uLandscape;
 uniform float uRelief;
+uniform vec2 uLandFloor;
 `;
 
 const SURFACE: string = `
@@ -69,8 +84,13 @@ vec2 landUv = vec2(dot(landPlane, landAxis), dot(landPlane, landAcross));
 float landUp = smoothstep(0.12, 0.94, landNormal.y);
 float landFace = max(0., dot(landNormal, vec3(landAxis.x, 0.68, landAxis.y) * 0.825));
 float landBreak = landNoise(landUv * 0.51);
-vec2 landFaceUv = mix(vec2(landUv.x * 1.9, landPoint.y * 0.63), landPlane, smoothstep(0.2, 0.85, inverseTransformDirection(nonPerturbedNormal, viewMatrix).y));
-float landGrain = uRelief < 1. ? landBreak : landNoise(landFaceUv * 4.2 + landBreak);
+float landFlat = smoothstep(${glsl(GRAIN.flatFrom)}, ${glsl(GRAIN.flatTo)}, inverseTransformDirection(nonPerturbedNormal, viewMatrix).y);
+float landGrain = landBreak;
+if (uRelief >= 1.) {
+  float landWallGrain = landFlat < 1. ? landNoise(vec2(landUv.x * ${glsl(GRAIN.along)}, landPoint.y * ${glsl(GRAIN.up)}) * ${glsl(GRAIN.scale)} + landBreak) : 0.;
+  float landFlatGrain = landFlat > 0. ? landNoise(landPlane * ${glsl(GRAIN.scale)} + landBreak) : 0.;
+  landGrain = mix(landWallGrain, landFlatGrain, landFlat);
+}
 float landDetail = 1. - smoothstep(0.1, 0.34, length(fwidth(landPlane)));
 float landCut = mix(landBreak, landGrain, 0.42 * landDetail);
 float landProfile = uLandscape.w;
@@ -96,7 +116,7 @@ if (landProfile < 1.5) {
   landMask *= 0.27 + 0.73 * max(landBase, landUp);
   landPolish = 0.12;
 }
-float landCoat = clamp(landMask * uRelief * (1. - landCrown), 0., 1.);
+float landCoat = clamp(landMask * landCover * uRelief * (1. - landCrown), 0., 1.);
 float landValue = dot(diffuseColor.rgb, vec3(0.25, 0.6, 0.15));
 diffuseColor.rgb = mix(diffuseColor.rgb, uWeathering * (landValue * 1.7 + 0.035), landCoat * 0.69);
 diffuseColor.rgb *= 1. + uRelief * (landCut - 0.5) * 0.34;
@@ -105,7 +125,7 @@ vec2 landSky = landPoint.xz - landAxis * landPoint.y * 0.76;
 vec2 landBeam = vec2(dot(landSky, landAcross), dot(landSky, landAxis)) * uLandscape.z;
 float landPool = landNoise(landBeam * vec2(2.8, 0.95));
 float landBeamCut = landProfile == 4. ? smoothstep(0.09, 0.19, abs(fract(landBeam.x * 2.) - 0.5)) : 1.;
-float landLight = smoothstep(0.32, 0.82, landPool + 0.17 * (landBreak - 0.5)) * landBeamCut;
+float landLight = smoothstep(0.32 + landGather, 0.82 + 0.4 * landGather, landPool + 0.17 * (landBreak - 0.5)) * landBeamCut;
 if (uRelief >= 1.) {
   vec2 reliefGrad = vec2(dFdx(landGrain), dFdy(landGrain));
   vec2 reliefSpan = max(vec2(length(dFdx(vViewPosition)), length(dFdy(vViewPosition))), vec2(0.001));
@@ -138,6 +158,6 @@ export function patchLandscape(shader: LandscapeShader, prop: boolean): void {
   const body: string = SURFACE.replaceAll('landNoise', prop ? 'propNoise' : 'groundNoise');
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', HEAD + '\nvoid main() {')
-    .replace(anchor, `vec3 landPoint = ${point};\nfloat landAbove = ${height};\n${body}\n${anchor}`)
+    .replace(anchor, `vec3 landPoint = ${point};\nfloat landAbove = ${height};\nfloat landCover = ${prop ? '1.' : 'uLandFloor.x'};\nfloat landGather = 0.32 * uLandFloor.y;\n${body}\n${anchor}`)
     .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + LIGHTING);
 }

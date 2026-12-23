@@ -1,7 +1,8 @@
 import type { LineDef } from '../../sim/content/types.ts';
 import { lineSeconds } from '../../sim/world/reading.ts';
 import type { HudContext } from './context.ts';
-import { el, retrigger, setText } from './dom.ts';
+import { el, setText } from './dom.ts';
+import { revealWords } from './word-reveal.ts';
 
 const BARKS = {
   msPerSecond: 1000,
@@ -54,9 +55,8 @@ export function createBarkStrip(root: HTMLElement, context: HudContext): BarkStr
     showing = true;
     root.classList.add(BARKS.speakingClass);
     setText(name, nameOf(bark.speaker), false);
-    text.textContent = bark.line.text;
+    revealWords(text, bark.line.text);
     text.classList.remove('leaving');
-    retrigger(text, 'line');
     element.classList.add('visible');
     shown += 1;
     void holdThenNext(shown, readingTime(bark.line.text), context.api.voice.play(bark.line));

@@ -1,4 +1,4 @@
-import { byId, choice, colour, each, fields, numeric, positive, text } from './read.ts';
+import { byId, choice, colour, each, fields, numeric, positive, share, text } from './read.ts';
 
 const FINISHES = ['moss', 'rime', 'ash', 'gilt', 'salt'] as const;
 export type Finish = (typeof FINISHES)[number];
@@ -10,6 +10,8 @@ export interface Landscape {
   readonly shaft: string;
   readonly angle: number;
   readonly span: number;
+  readonly cover: number;
+  readonly gather: number;
 }
 
 function readLandscape(value: unknown, where: string): Landscape {
@@ -21,6 +23,8 @@ function readLandscape(value: unknown, where: string): Landscape {
     shaft: colour(row, 'shaft', where),
     angle: numeric(row, 'angle', where),
     span: positive(row, 'span', where),
+    cover: row['cover'] === undefined ? 1 : share(row, 'cover', where),
+    gather: row['gather'] === undefined ? 0 : share(row, 'gather', where),
   };
 }
 

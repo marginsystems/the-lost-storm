@@ -14,7 +14,7 @@ export interface MistSize {
 
 export interface LobbyMist {
   readonly texture: Texture;
-  draw(renderer: WebGLRenderer, dt: number, cssWidth: number, cssHeight: number, pixelRatio: number): void;
+  draw(renderer: WebGLRenderer, dt: number, cssWidth: number, cssHeight: number, pixelRatio: number, detail: number): void;
   compile(renderer: WebGLRenderer): Promise<void>;
   flash(amount: number): void;
   haze(amount: number): void;
@@ -102,8 +102,8 @@ void main() {
 }
 `;
 
-export function mistSize(cssWidth: number, cssHeight: number, pixelRatio: number): MistSize {
-  const ratio: number = Math.min(Math.max(pixelRatio, 1), LOBBY_MIST.maxPixelRatio) * LOBBY_MIST.renderScale;
+export function mistSize(cssWidth: number, cssHeight: number, pixelRatio: number, detail: number): MistSize {
+  const ratio: number = Math.min(Math.max(pixelRatio, 1), LOBBY_MIST.maxPixelRatio) * LOBBY_MIST.renderScale * detail;
   const wanted: number = cssWidth * ratio * cssHeight * ratio;
   const shrink: number = wanted > LOBBY_MIST.maxPixels ? Math.sqrt(LOBBY_MIST.maxPixels / wanted) : 1;
   return { width: Math.max(1, Math.round(cssWidth * ratio * shrink)), height: Math.max(1, Math.round(cssHeight * ratio * shrink)) };
@@ -151,9 +151,9 @@ export function createLobbyMist(): LobbyMist {
       }
       return compiling.then((): void => undefined);
     },
-    draw(renderer: WebGLRenderer, dt: number, cssWidth: number, cssHeight: number, pixelRatio: number): void {
+    draw(renderer: WebGLRenderer, dt: number, cssWidth: number, cssHeight: number, pixelRatio: number, detail: number): void {
       time.value += dt;
-      const size: MistSize = mistSize(cssWidth, cssHeight, pixelRatio);
+      const size: MistSize = mistSize(cssWidth, cssHeight, pixelRatio, detail);
       if (surface.width !== size.width || surface.height !== size.height) surface.setSize(size.width, size.height);
       resolution.set(size.width, size.height);
       const previous: WebGLRenderTarget | null = renderer.getRenderTarget();

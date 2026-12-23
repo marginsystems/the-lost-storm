@@ -19,6 +19,8 @@ import { reloadPage } from './gpu-release.ts';
 import { createHintStore } from './hints-store.ts';
 import type { Hud } from './hud/hud-api.ts';
 import type { FrameTicks } from './hud/paint-rehearsal.ts';
+import type { ArrivalPart, LoadProgress, Report } from './cover/load-progress.ts';
+import { ARRIVAL_LOAD, createLoadProgress } from './cover/load-progress.ts';
 import type { PauseMenu } from './hud/pause-menu.ts';
 import { startKeepPrompt } from './keep/keep-start.ts';
 import { fadePageOut } from './landing/leave.ts';
@@ -30,6 +32,8 @@ import { readHeroName } from './lobby/hero-name.ts';
 import type { HeroPick } from './lobby/hero-pick.ts';
 import type { HeroSelection } from './lobby/hero-selection.ts';
 import { wireStartOver } from './lobby/hero-selection.ts';
+import type { LobbyDetail } from './lobby/lobby-detail.ts';
+import { lobbyDetail } from './lobby/lobby-detail.ts';
 import type { LobbyFlow } from './lobby/lobby-flow.ts';
 import { createLobbyFlow } from './lobby/lobby-flow.ts';
 import type { SheetView } from './lobby/lobby-screen.ts';
@@ -43,10 +47,12 @@ import type { PlaySession } from './play-session.ts';
 import type { PortalSdk } from './portal-sdk.ts';
 import type { CharacterLibrary } from './render/character-library.ts';
 import { browserPacer, gpuPaced } from './render/paced-work.ts';
+import type { IsoCamera } from './render/iso-camera.ts';
 import type { Stage } from './render/stage.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import { createBrowserStore } from './storage.ts';
 import type { TitleBoot } from './title-boot.ts';
+import { LOBBY_WAY, mistWay } from './title-gate.ts';
 import type { GatePass } from './title-gate.ts';
 import { markPlaying, wireHudAway, wireTitleKeys } from './title-screen.ts';
 import { enterLabel } from './title-status.ts';
@@ -61,6 +67,12 @@ const TITLE_START = {
   arrivalMs: 1000,
 } as const;
 
+export type ArrivalLoad = LoadProgress<ArrivalPart>;
+
+export function createArrivalLoad(): ArrivalLoad {
+  return createLoadProgress(ARRIVAL_LOAD);
+}
+
 export interface TitleParts {
   readonly boot: TitleBoot;
   readonly services: GameServices;
@@ -74,6 +86,7 @@ export interface TitleParts {
   readonly portal: PortalSdk;
   readonly tracker: Tracker;
   readonly stage: Stage;
+  readonly camera: Pick<IsoCamera, 'arrive'>;
   readonly loader: GLTFLoader;
   readonly library: CharacterLibrary;
   readonly zones: ZoneStage;
@@ -85,6 +98,7 @@ export interface TitleParts {
   readonly queue: Command[];
   readonly titleWarm: TitleWarm;
   readonly ready: () => Promise<unknown>;
+  readonly load: ArrivalLoad;
   readonly qualityTier: () => string;
   readonly leavePlay: () => LobbyFlow | null;
   readonly wantCarried: () => void;
@@ -140,6 +154,7 @@ function beginPlay(parts: TitleParts): void {
   parts.tracker.entered();
   parts.session.begin();
   markPlaying(document.body, true);
+  parts.camera.arrive();
   parts.ladder?.setPlaying(true);
   sound.unlockAudio();
   sound.playUi('title_gone');
@@ -224,6 +239,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
     entered: (): boolean => session.entered,
     warmPacer: gpuPaced(browserPacer(), stage.gpu),
     tier: (): QualityName => boot.mobile.quality.tier.name,
+    detail: (): LobbyDetail => lobbyDetail(services.gameSettings.preset()),
     restore: (): void => stage.resize(),
     clearOut: (): Promise<void> => clearOutOn(boot.mobile.quality.tier, browserPacer()),
     showFps: (): boolean => services.gameSettings.get().graphics.showFps,
@@ -245,7 +261,11 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
     enterColour: (): string => arrivalColour(world),
     begin: (): void => beginPlay(parts),
     ready: (): Promise<void> => Promise.all([parts.ready(), switcher.ready()]).then((): void => undefined),
-    rehearse: (): Promise<void> => parts.hud.rehearsePaint(browserTicks()),
+    rehearse: (): Promise<void> => {
+      const drawn: Report = parts.load.reporter('interface');
+      return parts.hud.rehearsePaint(browserTicks(), drawn).then((): void => drawn(1, 1));
+    },
+    load: parts.load,
     startOver: (): void => void startOver(),
     characters: {
       serverUrl: parts.serverUrl,
@@ -271,7 +291,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
 
 function wireEnterButton(parts: TitleParts, flow: LobbyFlow): void {
   const { boot, services, selection, session } = parts;
-  const openLobby = (): void => afterBreak(parts.portal, 'start', (): void => void boot.gate.through((pass: GatePass): Promise<void> => flow.open(pass)));
+  const openLobby = (): void => afterBreak(parts.portal, 'start', (): void => void boot.gate.through((pass: GatePass): Promise<void> => flow.open(pass), flow.straight() ? mistWay(arrivalColour(parts.world)) : LOBBY_WAY));
   wireEnter({
     enter: boot.enter,
     begin: openLobby,

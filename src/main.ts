@@ -82,7 +82,7 @@ import { createFigureGauge, figureJoints } from './render/figure-gauge.ts';
 import { reloadPage } from './gpu-release.ts';
 import { createPlaySession, type PlaySession } from './play-session.ts';
 import { createTitleWarm, titleWork, type TitleWarm } from './title-warm.ts';
-import { startTitle } from './title-start.ts';
+import { createArrivalLoad, startTitle, type ArrivalLoad } from './title-start.ts';
 import { createPlayHud, type PlayHud } from './play-hud.ts';
 import { createPlayScene, type PlayScene } from './play-scene.ts';
 import { companyWearListener, createPlayEvents, type PlayEvents } from './play-events.ts';
@@ -111,6 +111,7 @@ async function start(): Promise<void> {
   mountTitleBuildLine([title, element('lobby', HTMLDivElement)], content, mobile.touch);
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier, gameSettings.get().graphics.display));
   if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
+  stage.applyGraphics(gameSettings.preset(), gameSettings.get().graphics.display);
   const camera: IsoCamera = createIsoCamera(stage.camera, watchSize(canvas));
   const loader: GLTFLoader = createModelLoader();
   const privateClips: Promise<PrivateClips> = startPrivateAssets(browserClipDeps(readAssetBase(import.meta.env['VITE_ASSET_BASE']), loader), content.rigs.values());
@@ -160,7 +161,7 @@ async function start(): Promise<void> {
   await Promise.all(world.heroes.filter((other: PlayerState): boolean => other.id !== world.player.id).map((other: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(other.equipped, other.hero, other.appearance), loadGate).catch((error: unknown): void => {
     warnInConsole(`Loading the body of hero ${other.id} failed: ${String(error)}`);
   })));
-  const loot: LootView = await createLootView(loader, stage.scene, library);
+  const loot: LootView = createLootView(stage.scene, library);
   loadingStarter = false;
   const zones: ZoneStage = createZoneStage(parts, firstView);
   const placeRay: Raycaster = new Raycaster();
@@ -353,7 +354,8 @@ async function start(): Promise<void> {
     },
   });
   const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
-  const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground);
+  const arrivalLoad: ArrivalLoad = createArrivalLoad();
+  const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'));
   const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered: pauseBackground }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
   requestAnimationFrame((): void => hud.warm());
   void titleWarm.behind(bootWarm);
@@ -376,6 +378,7 @@ async function start(): Promise<void> {
     portal,
     tracker,
     stage,
+    camera,
     loader,
     library,
     zones,
@@ -387,6 +390,7 @@ async function start(): Promise<void> {
     queue,
     titleWarm,
     ready: (): Promise<unknown> => Promise.all([effects.ready, bootWarm]),
+    load: arrivalLoad,
     qualityTier,
     leavePlay,
     wantCarried,

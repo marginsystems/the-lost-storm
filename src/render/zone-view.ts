@@ -8,6 +8,8 @@ import { buildGate } from './road-gates.ts';
 import { buildVaults } from './seal-vaults.ts';
 import { floorOf } from '../../sim/world/descent-path.ts';
 import { streetWalls } from './street-walls.ts';
+import type { CaveAir } from './cave-air.ts';
+import { createCaveAir } from './cave-air.ts';
 import { requestLandscape } from './landscape.ts';
 import { horizonHeight, horizons, type Horizon } from './horizons.ts';
 import { createVerges } from './verges.ts';
@@ -30,12 +32,15 @@ import { createTerrainSight } from './terrain-sight.ts';
 import { buildGround, prepareGround } from './ground.ts';
 import type { MistWallView } from './mist-wall.ts';
 import { buildMistWall } from './mist-wall.ts';
+import type { FloorDialView } from './floor-dial.ts';
+import { createFloorDial } from './floor-dial.ts';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { Ground } from './ground.ts';
 import type { PropDressing } from './surfaces.ts';
 import { carryLook, dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfaces, surfaceMaterial } from './surfaces.ts';
 import { withPatchShares } from './ground-patch.ts';
+import { sunkBy } from './ground-terrain.ts';
 import { tintProp } from './prop-tint.ts';
 import { preloadNearby } from './near-preload.ts';
 import type { TurnGate } from './paced-work.ts';
@@ -311,7 +316,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const terrainSight: TerrainSight | null = createTerrainSight(zone);
   if (terrainSight !== null) for (const mesh of ground.meshes) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) withCutaway(material);
   const authored: boolean = floorOf(zone) === undefined;
-  for (const piece of staticPlacements(content, zone, renderBudget().barrierRows)) place(piece.prop, piece.x, authored ? 0 : -0.68, piece.z, piece.yaw, piece.castShadow, piece.size);
+  for (const piece of staticPlacements(content, zone, renderBudget().barrierRows)) place(piece.prop, piece.x, (authored ? 0 : -0.68) - sunkBy(zone, piece.x, piece.z), piece.z, piece.yaw, piece.castShadow, piece.size);
   const showWhen = (prop: ZoneProp, def: PropDef, wanted: (world: World) => boolean): void => {
     const conditional: Conditional = { placed: prop, wanted, def, materials: [], object: null, shown: 0, on: null };
     conditionals.push(conditional);
@@ -476,6 +481,10 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   if (mistWall !== null) group.add(mistWall.group);
   const embers: Embers = createEmbers(zone.weather.embers);
   if (embers.points !== null) group.add(embers.points);
+  const dial: FloorDialView | null = createFloorDial(content, zone);
+  if (dial !== null) group.add(dial.mesh);
+  const air: CaveAir | null = createCaveAir(zone, quality === 'mobile');
+  if (air !== null) group.add(air.points);
   const smoke: CampSmoke | null = createCampSmoke(smokeFires);
   if (smoke !== null) group.add(smoke.mesh);
   const localWind: Vector2 = new Vector2();
@@ -502,6 +511,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       activeLights = Math.min(pool.length, Math.max(0, preset.lights));
       effectsDensity = preset.effectsDensity;
       verges?.setDensity(preset.effectsDensity);
+      air?.setDensity(preset.effectsDensity);
       life.setDensity(lifeDensity(preset.effectsDensity, quality === 'mobile'));
     },
     get torches(): readonly Vector3[] {
@@ -547,6 +557,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       if (bed === null && abyss.material instanceof MeshStandardMaterial) abyss.material.dispose();
       mistWall?.dispose();
       embers.dispose();
+      dial?.dispose();
+      air?.dispose();
       smoke?.dispose();
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
@@ -562,6 +574,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       ground.update(world.time);
       tickGlow(time);
       for (const update of floating) update(GLOW_CLOCK.value);
+      air?.update(time, world.player.pos.x, world.player.pos.z);
       embers.update(time, world.player.pos.x, groundAt(world.player.pos.x, world.player.pos.z), world.player.pos.z);
       if (smoke !== null || awnings.length > 0) {
         const wind: Readonly<Vector2> = focus.wind ?? windAt(time, localWind);

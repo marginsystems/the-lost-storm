@@ -2,6 +2,8 @@ import { AnimationClip, type AnimationAction } from 'three';
 
 const MOTION = {
   windupBias: 0.26,
+  coilBias: 1.7,
+  coilFull: 0.8,
   compression: 0.083,
   rebound: 0.018,
   release: 0.105,
@@ -13,10 +15,14 @@ export function easeInOut(share: number): number {
   return t * t * (3 - 2 * t);
 }
 
-export function impactScale(left: number, duration: number, step: number): number {
+export function coilBias(windup: number): number {
+  return MOTION.windupBias + (MOTION.coilBias - MOTION.windupBias) * Math.min(1, Math.max(0, windup) / MOTION.coilFull);
+}
+
+export function impactScale(left: number, duration: number, step: number, bias: number = MOTION.windupBias): number {
   const start: number = 1 - left / duration;
   const end: number = start + step / duration;
-  return 1 + MOTION.windupBias * (start * start + start * end + end * end - start - end);
+  return 1 + bias * (start * start + start * end + end * end - start - end);
 }
 
 export function hitCompression(age: number): number {

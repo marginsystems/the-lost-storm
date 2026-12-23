@@ -9,16 +9,18 @@ import type { PropLook } from '../render/prop-surface.ts';
 import { dressedProp } from '../render/surfaces.ts';
 import type { PropDressing } from '../render/surfaces.ts';
 import type { GroundContact } from './lobby-contact.ts';
+import { lanternGlows, windowGlows } from './lobby-glows.ts';
 import { groundHeight } from './lobby-ground.ts';
 import type { Mound } from './lobby-ground.ts';
 import { stepSpring } from './lobby-orbit.ts';
 import type { Spring } from './lobby-orbit.ts';
-import type { Flash, Glow, Lamp, LobbySet, Roost, Rubble, SetPiece, Skyline } from './lobby-sets.ts';
+import type { Flash, Glow, Lamp, LobbySet, Roost, Rubble, SetPiece } from './lobby-sets.ts';
 import { setMounds } from './lobby-sets.ts';
 import { skirtMaterial, skirtRubble, skirtUniforms } from './lobby-skirt.ts';
 import type { SkirtGround, SkirtUniforms } from './lobby-skirt.ts';
-import { skylineGeometry, skylineWindows } from './lobby-skyline.ts';
-import type { RingPoint } from './lobby-skyline.ts';
+import { skylineGeometry } from './lobby-skyline.ts';
+import type { LobbyStorm, StormPictures } from './lobby-storm.ts';
+import { createLobbyStorm, loadStormPictures } from './lobby-storm.ts';
 
 export const LOBBY_SCENERY = {
   wet: 0.12,
@@ -29,12 +31,11 @@ export const LOBBY_SCENERY = {
   roostWidth: 0.4,
   roostSides: 5,
   glowTexture: 64,
-  window: { size: 0.42, strength: 0.95, color: '#ffb766' },
   lamp: { decay: 2, slowHz: 1.3, fastHz: 3.7, fastShare: 0.4, slowPhase: 0.37, fastPhase: 0.61 },
   noContact: 1000,
   presence: { freq: 0.45, damping: 1 },
   solidAt: 0.999,
-  flash: { rise: 0.05, fall: 0.42, echoAfter: 0.16, echo: 0.6 },
+  flash: { rise: 0.05, fall: 0.42, echoAfter: 0.16, echo: 0.6, called: 2.4 },
 } as const;
 
 const DEGREES: number = Math.PI / 180;
@@ -77,6 +78,12 @@ export function strikeShape(since: number): number {
   return Math.min(1, pulse(since) + spec.echo * pulse(since - spec.echoAfter));
 }
 
+export function callFlash(state: FlashState): boolean {
+  if (state.since < LOBBY_SCENERY.flash.called) return false;
+  state.wait = 0;
+  return true;
+}
+
 export function stepFlash(state: FlashState, flash: Flash, dt: number, random: () => number): number {
   state.since += dt;
   state.wait -= dt;
@@ -89,7 +96,7 @@ export function stepFlash(state: FlashState, flash: Flash, dt: number, random: (
 
 export function featherShare(radius: number): number {
   const inside: number = Math.max(0, 1 - radius * radius);
-  return inside * inside;
+  return inside ** 4;
 }
 
 function featherTexture(): DataTexture {
@@ -134,7 +141,8 @@ export interface SetDressing {
   build(): Promise<Group>;
   asSolid<T>(work: () => T): T;
   show(instant: boolean): void;
-  step(dt: number, camera: Camera): number;
+  strike(): void;
+  step(dt: number, camera: Camera, still?: boolean, bothClouds?: boolean): number;
 }
 
 export function lampFlicker(seconds: number, index: number, flicker: number): number {
@@ -150,11 +158,6 @@ export function lampLights(lamps: readonly Lamp[]): readonly PointLight[] {
     light.position.set(lamp.x, lamp.y, lamp.z);
     return light;
   });
-}
-
-export function windowGlows(skylines: readonly Skyline[]): readonly Glow[] {
-  const spec = LOBBY_SCENERY.window;
-  return skylines.flatMap((skyline: Skyline): Glow[] => skylineWindows(skyline).map((point: RingPoint): Glow => ({ x: point.x, y: point.y, z: point.z, size: spec.size, color: spec.color, strength: spec.strength })));
 }
 
 function dressOf(set: LobbySet, def: PropDef, material: MeshStandardMaterial, groundDressed: boolean): Readonly<Record<string, string>> {
@@ -207,7 +210,7 @@ export function footprintOf(gltf: LoadedModel, scale: number): number {
 export function createSetDressing(set: LobbySet, content: Content, loader: GLTFLoader, contact: GroundContact, ground: SkirtGround | null, random: () => number = Math.random): SetDressing {
   const mounds: readonly Mound[] = setMounds(set);
   const skirt: SkirtUniforms | null = set.skirt === null || ground === null ? null : skirtUniforms(set.skirt, ground, contact);
-  const allGlows: readonly Glow[] = [...set.glows, ...windowGlows(set.skylines)];
+  const allGlows: readonly Glow[] = [...set.glows, ...lanternGlows(set, content.props, (piece: SetPiece): Matrix4 => pieceMatrix(piece, 1, mounds, 0)), ...windowGlows(set.skylines)];
   const group: Group = new Group();
   const fading: Fading[] = [];
   const swaying: Swaying[] = [];
@@ -222,6 +225,7 @@ export function createSetDressing(set: LobbySet, content: Content, loader: GLTFL
   let seconds: number = 0;
   let roosts: RoostMesh | null = null;
   let glows: GlowMesh | null = null;
+  let storm: LobbyStorm | null = null;
   const toFade = (material: MeshStandardMaterial | MeshBasicMaterial, keepsBlend: boolean): void => {
     fading.push({ material, base: material.opacity, keepsBlend });
     material.transparent = true;
@@ -255,6 +259,7 @@ export function createSetDressing(set: LobbySet, content: Content, loader: GLTFL
   };
 
   const assemble = async (): Promise<void> => {
+    const clouds: Promise<StormPictures | null> = set.storm === null ? Promise.resolve(null) : loadStormPictures();
     const byKey: Map<string, SetPiece[]> = new Map<string, SetPiece[]>();
     for (const piece of set.pieces) byKey.set(`${piece.prop}:${piece.skirt}`, [...(byKey.get(`${piece.prop}:${piece.skirt}`) ?? []), piece]);
     const rubbleProp: string | null = set.skirt?.rubble?.prop ?? null;
@@ -282,6 +287,12 @@ export function createSetDressing(set: LobbySet, content: Content, loader: GLTFL
       };
       const stones: readonly SetPiece[] = skirtRubble(set.pieces, rubble, footprint);
       if (stones.length > 0) placeProp(rubbleModel.def, rubbleModel.gltf, stones, true);
+    }
+    const pictures: StormPictures | null = await clouds;
+    if (set.storm !== null && pictures !== null) {
+      storm = createLobbyStorm(set.storm, pictures);
+      for (const material of storm.materials) toFade(material, true);
+      group.add(storm.root);
     }
     for (const skyline of set.skylines) {
       const material: MeshBasicMaterial = new MeshBasicMaterial({ color: new Color(skyline.color), fog: false });
@@ -342,7 +353,10 @@ export function createSetDressing(set: LobbySet, content: Content, loader: GLTFL
       presence.x = 1;
       settle(1, true);
     },
-    step(dt: number, camera: Camera): number {
+    strike(): void {
+      if (set.flash !== null) callFlash(flashState);
+    },
+    step(dt: number, camera: Camera, still: boolean = false, bothClouds: boolean = true): number {
       seconds += dt;
       if (shown && !solid) {
         amount = Math.min(1, Math.max(0, stepSpring(presence, 1, LOBBY_SCENERY.presence.freq, LOBBY_SCENERY.presence.damping, dt)));
@@ -377,11 +391,15 @@ export function createSetDressing(set: LobbySet, content: Content, loader: GLTFL
         faced.copy(camera.quaternion);
         for (let index: number = 0; index < allGlows.length; index += 1) {
           const glow: Glow | undefined = allGlows[index];
-          if (glow !== undefined) lit.setMatrixAt(index, at.compose(point.set(glow.x, glow.y, glow.z), camera.quaternion, size.setScalar(glow.size)));
+          if (glow !== undefined) lit.setMatrixAt(index, at.compose(point.set(glow.x, glow.y, glow.z), camera.quaternion, size.set(glow.size, glow.size * glow.tall, glow.size)));
         }
         lit.instanceMatrix.needsUpdate = true;
       }
-      return set.flash === null ? 0 : stepFlash(flashState, set.flash, dt, random);
+      const strike: number = set.flash === null ? 0 : stepFlash(flashState, set.flash, dt, random);
+      storm?.thin(!bothClouds);
+      storm?.step(dt, still);
+      storm?.flash(strike);
+      return strike;
     },
   };
 }

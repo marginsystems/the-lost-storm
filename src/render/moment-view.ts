@@ -45,6 +45,7 @@ export const MOMENT_VIEW = {
   groundRings: 12,
   groundCrumble: 0.55,
   stillMix: 0.45,
+  stillGroundMix: 0.72,
   groundOffset: -2,
   lensWhite: 0.75,
   domeAlpha: 0.07,
@@ -82,6 +83,7 @@ export const MOMENT_VIEW = {
 } as const;
 
 const WHITE: Color = new Color(0xffffff);
+const STILL_GROUND: Color = new Color(0x3a3d47);
 const STRIKE_WHITE: Color = new Color(0xe8f2ff);
 const MARK: Color = new Color(0xb8d2ff);
 
@@ -112,6 +114,14 @@ function glowMaterial(vertex: string, fragment: string, uniforms: SurfaceUniform
   return new ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, transparent: true, depthWrite: false, blending: AdditiveBlending });
 }
 
+export function stillColor(part: 'props' | 'ground'): Color {
+  return part === 'ground' ? STILL_GROUND : STILL;
+}
+
+export function stillMix(part: 'props' | 'ground', awake: number): number {
+  return (part === 'ground' ? MOMENT_VIEW.stillGroundMix : MOMENT_VIEW.stillMix) * (1 - awake);
+}
+
 interface MomentEntry {
   readonly group: Group;
   readonly dome: Mesh<BufferGeometry, ShaderMaterial>;
@@ -121,6 +131,7 @@ interface MomentEntry {
   readonly floorUniforms: SurfaceUniforms;
   readonly props: Group;
   readonly propGhost: GhostUniforms;
+  readonly groundGhost: GhostUniforms;
   readonly propMaterials: MeshStandardMaterial[];
   readonly figures: FigureView[];
   readonly seed: number;
@@ -344,12 +355,14 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     const group: Group = new Group();
     group.position.set(moment.pos.x, 0, moment.pos.z);
     const props: Group = new Group();
-    const propGhost: GhostUniforms = createGhostUniforms(STILL, 0);
+    const propGhost: GhostUniforms = createGhostUniforms(stillColor('props'), 0);
     propGhost.rim.value = 0;
+    const groundGhost: GhostUniforms = createGhostUniforms(stillColor('ground'), 0);
+    groundGhost.rim.value = 0;
     const surface: SurfaceDef | undefined = content.surfaces.get(moment.def.ground);
     const ground: Mesh<BufferGeometry, MeshStandardMaterial> | null = surface === undefined ? null : new Mesh(groundOf(moment.def), groundMaterial(surface));
     if (ground !== null) {
-      makeGhost(ground.material, zeroFlash, propGhost);
+      makeGhost(ground.material, zeroFlash, groundGhost);
       ground.material.depthWrite = false;
       ground.position.y = MOMENT_VIEW.groundLift;
       ground.renderOrder = 2;
@@ -357,7 +370,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       group.add(ground);
     }
     group.add(floor, props, dome);
-    const entry: MomentEntry = { group, dome, floor, ground, domeUniforms, floorUniforms, props, propGhost, propMaterials: [], figures: [], seed: hashOf(moment.def.id), tint, lens, glow: new Color(moment.def.light), light: null, chest: null, shown: 0, awake: 0, press: SLACK };
+    const entry: MomentEntry = { group, dome, floor, ground, domeUniforms, floorUniforms, props, propGhost, groundGhost, propMaterials: [], figures: [], seed: hashOf(moment.def.id), tint, lens, glow: new Color(moment.def.light), light: null, chest: null, shown: 0, awake: 0, press: SLACK };
     scene.add(group);
     return entry;
   };
@@ -440,7 +453,9 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     entry.floorUniforms.uTime.value = clock * MOMENT_VIEW.shimmerSpeed;
     entry.dome.scale.setScalar(moment.def.radius * (0.6 + 0.4 * entry.shown));
     entry.propGhost.dissolve.value = marking ? 1 : Math.max(1 - entry.shown, fade);
-    entry.propGhost.mix.value = MOMENT_VIEW.stillMix * (1 - entry.awake);
+    entry.propGhost.mix.value = stillMix('props', entry.awake);
+    entry.groundGhost.dissolve.value = entry.propGhost.dissolve.value;
+    entry.groundGhost.mix.value = stillMix('ground', entry.awake);
     entry.group.position.set(moment.pos.x, 0, moment.pos.z);
     dressChest(entry, moment, fade, dt);
     if (entry.light === null && !marking) entry.light = freeLights.pop() ?? null;

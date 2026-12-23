@@ -368,9 +368,11 @@ body.touch .hud-notice {
 }
 
 body.touch .minimap {
-  --minimap-size: var(--ph-map-size);
+  --minimap-size: calc(var(--ph-map-size) - var(--minimap-rim) * 2);
+  --minimap-rim: var(--ph-map-rim);
   --minimap-top: var(--ph-map-top);
-  --minimap-right: var(--ph-map-right);
+  --minimap-right: calc(var(--ph-map-right) + var(--minimap-rim));
+  --minimap-air: var(--minimap-rim);
 }
 
 body.touch .minimap-zone {
@@ -417,8 +419,7 @@ body.touch .hud-dialogue.open {
 }
 
 body.touch.ph-talking .tc-stick,
-body.touch.ph-talking .tc-btn.skill,
-body.touch.ph-talking .tc-btn.flask,
+body.touch.ph-talking .tc-btn,
 body.touch.ph-talking .hud-hint,
 body.touch.ph-talking .tc-rotate,
 body.touch.ph-talking .hud-target,
@@ -456,13 +457,6 @@ body.touch:has(> :where(#app) > .hud.chart-open) .tc-rotate {
   pointer-events: none;
 }
 
-body.touch .hud > .hud-banners {
-  left: var(--ph-banner-x);
-  right: auto;
-  top: var(--ph-banner-y);
-  width: var(--ph-banner-w);
-}
-
 body.touch .hud-target {
   top: var(--ph-target-y);
   left: var(--ph-target-x);
@@ -475,27 +469,33 @@ body.touch .hud-target.visible {
 }
 
 body.touch .hud .banner {
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 8px;
+  --banner-size: 17px;
+  --banner-tracking: 0.1em;
   max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
+}
+
+body.touch .hud .banner::before {
+  inset: -18px -14px;
 }
 
 body.touch .hud .banner .banner-title {
-  font-size: 14px;
-  letter-spacing: 0.1em;
-  text-indent: 0;
+  gap: 8px;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+body.touch .hud .banner .banner-title::before,
+body.touch .hud .banner .banner-title::after {
+  width: 28px;
+  min-width: 0;
 }
 
 body.touch .hud .banner .banner-sub {
-  margin-top: 0;
-  overflow: hidden;
+  margin-top: 1px;
   font-size: 13px;
+  line-height: 1.25;
   letter-spacing: 0.02em;
-  text-overflow: ellipsis;
+  text-wrap: balance;
 }
 
 body.touch:has(> :where(#app) > :where(.tc) > .tc-stick.intro) .hud-hint {

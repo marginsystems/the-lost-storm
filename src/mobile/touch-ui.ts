@@ -2,6 +2,8 @@ import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { HudView } from '../../sim/world/hud.ts';
 import { hudView, manaShown } from '../../sim/world/hud.ts';
 import { HUD_GATE, tagPart } from '../hud/hud-gate.ts';
+import { createStrideWatch } from './stride-watch.ts';
+import type { StrideWatch } from './stride-watch.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { readyToRepeat } from '../../sim/world/skills.ts';
@@ -27,7 +29,7 @@ import { HIDEOUT_EMOTES } from '../hideout/emote-bar.ts';
 import type { PhoneEmotes } from './phone-emotes.ts';
 import { phoneEmotes } from './phone-emotes.ts';
 import type { PhoneLayout, PhoneScreen, Rect, SafeInsets } from './phone-layout.ts';
-import { PHONE, phoneLayout } from './phone-layout.ts';
+import { overlaps, PHONE, phoneLayout } from './phone-layout.ts';
 import { paintTouchButtons } from './touch-paint.ts';
 import type { ButtonView } from './touch-paint.ts';
 import { createTouchMenu } from './touch-menu.ts';
@@ -39,6 +41,8 @@ import touchSheetCss from './touch-sheet.css?inline';
 import touchEmotesCss from './touch-emotes.css?inline';
 import touchHeldCss from './touch-held.css?inline';
 import touchCornerCss from './touch-corner.css?inline';
+import touchGlassCss from './touch-glass.css?inline';
+import touchTitleCss from './touch-title.css?inline';
 import { t } from '../../sim/text/translate.ts';
 
 export interface TouchSetup {
@@ -86,7 +90,7 @@ function placeRect(element: HTMLElement, rect: Rect | undefined): void {
 
 function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: PhoneLayout, width: number, height: number): void {
   const vars: CSSStyleDeclaration = target.style;
-  const set = (name: string, value: number): void => vars.setProperty(name, `${value.toFixed(1)}px`);
+  const set = (name: string, value: number): void => vars.setProperty(name, `${value.toFixed(3)}px`);
   vars.setProperty('--ph-globe-zoom', String(PHONE.globeZoom));
   vars.setProperty('--ph-quests-zoom', String(PHONE.questZoom));
   target.dataset['phTarget'] = layout.target.h > PHONE.targetHeight ? 'tall' : 'short';
@@ -101,6 +105,7 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   vars.setProperty('--ph-menu-flow', layout.menu.rail ? 'column' : 'row');
   hudRoot.classList.toggle('ph-map-caption', layout.caption !== null);
   set('--ph-map-size', layout.minimap.w);
+  set('--ph-map-rim', Math.round(layout.minimap.w * PHONE.minimapRim));
   set('--ph-map-top', layout.zone.y);
   set('--ph-map-right', width - layout.minimap.x - layout.minimap.w);
   const quests: Rect | null = layout.quests;
@@ -128,6 +133,10 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   set('--ph-banner-x', layout.banner.x);
   set('--ph-banner-y', layout.banner.y);
   set('--ph-banner-w', layout.banner.w);
+  set('--ph-title-x', layout.title.x);
+  set('--ph-title-y', layout.title.y);
+  set('--ph-title-w', layout.title.w);
+  hudRoot.classList.toggle('ph-title-on-meter', overlaps(layout.title, layout.meter));
   set('--ph-target-x', layout.target.x);
   set('--ph-target-y', layout.target.y);
   set('--ph-target-w', layout.target.w);
@@ -162,12 +171,15 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
 
 function applyChatDock(target: HTMLElement, hudRoot: HTMLElement, dock: ChatDock | null, height: number): void {
   hudRoot.classList.toggle(CHAT_DOCK.className, dock !== null);
+  hudRoot.classList.toggle('ph-chat-over', dock?.over === true);
   if (dock === null) return;
   const set = (name: string, value: number): void => target.style.setProperty(name, `${value.toFixed(1)}px`);
   set('--ph-chat-x', dock.sheet.x);
   set('--ph-chat-bottom', height - dock.sheet.y - dock.sheet.h);
   set('--ph-chat-w', dock.sheet.w);
   set('--ph-chat-h', dock.sheet.h);
+  set('--ph-chat-chip-x', dock.chip.x - dock.sheet.x);
+  set('--ph-chat-chip-y', dock.sheet.y + dock.sheet.h - dock.chip.y - dock.chip.h);
   set('--ph-chat-chip-w', dock.chip.w);
   set('--ph-chat-chip-h', dock.chip.h);
 }
@@ -199,7 +211,7 @@ function retire(root: HTMLElement): void {
 
 export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
-  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchEmotesCss;
+  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchGlassCss + touchTitleCss + touchEmotesCss;
   document.head.append(style);
   const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');
@@ -214,6 +226,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   el('i', 'tc-stick-thumb', el('i', 'tc-stick-lesson', stick)).innerHTML = FINGER;
   const learnStore: KeyValueStore = createBrowserStore();
   stick.classList.toggle('intro', learnStore.read(TOUCH.moveLearnedKey) === null);
+  const strides: StrideWatch = createStrideWatch();
   const learnedMove = (): void => {
     if (!stick.classList.contains('intro')) return;
     stick.classList.remove('intro');
@@ -536,6 +549,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       return commands;
     },
     update(): void {
+      if (stick.classList.contains('intro') && strides.step(world.player.pos, world.player.moving)) learnedMove();
       refreshButtons();
       const talking: boolean = world.dialogue !== null;
       if (talking !== document.body.classList.contains(TOUCH.talkingClass)) document.body.classList.toggle(TOUCH.talkingClass, talking);

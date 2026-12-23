@@ -77,7 +77,7 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
         state = createHintState(record?.seen ?? []);
         if (record === null) seedVeteran(defs, state, world);
       }
-      const changes: HintChange[] = stepHints(defs, world, state, { events, open: openPanels(), enabled: store.isEnabled() });
+      const changes: HintChange[] = stepHints(defs, world, state, { events, open: openPanels(), enabled: store.isEnabled(), onScreen: showing });
       for (const change of changes) {
         if (change.type === 'show') waiting = change.hint;
         else {
@@ -90,6 +90,7 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
         swap.show(waiting);
         waiting = null;
       }
+      element.classList.toggle('calm', state.calm);
       if (!hintShown(world)) setShown(false);
       else if (state.active !== null && waiting === null && !swap.busy()) setShown(true);
     },

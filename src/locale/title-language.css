@@ -1,0 +1,38 @@
+#title > .title-language {
+  position: absolute;
+  inset: max(8px, env(safe-area-inset-top)) auto auto max(8px, env(safe-area-inset-left));
+  z-index: 5;
+}
+
+#title .title-language .dropdown-button {
+  justify-content: flex-start;
+  gap: 7px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-family: var(--sans);
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  color: rgba(239, 230, 214, 0.72);
+  text-shadow: 0 1px 3px rgba(2, 5, 10, 0.9);
+  background: transparent;
+  transition:
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+#title .title-language .dropdown-button:is(:hover, :focus-visible, .open) {
+  color: var(--text);
+  background: rgba(6, 10, 17, 0.56);
+}
+
+.title-language-globe {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+body.touch #title .title-language .dropdown-button {
+  height: 40px;
+}

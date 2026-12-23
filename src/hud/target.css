@@ -6,6 +6,7 @@
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
+  isolation: isolate;
   transform: translate(-50%, -10px);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
@@ -21,6 +22,16 @@
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     transform var(--spring-snappy-ms) var(--spring-snappy),
     visibility 0s;
+}
+
+.hud-target::before,
+.hud-boss::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -26px -70px -22px;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(4, 7, 12, 0.6), rgba(4, 7, 12, 0.46) 46%, rgba(4, 7, 12, 0.14) 80%, rgba(4, 7, 12, 0));
 }
 
 .target-head {
@@ -47,10 +58,10 @@
 
 .target-track {
   position: relative;
-  height: 5px;
+  height: 7px;
   margin-top: 3px;
   overflow: hidden;
-  background: rgba(6, 8, 12, 0.82);
+  background: rgba(6, 8, 12, 0.88);
 }
 
 .target-fill,
@@ -60,14 +71,18 @@
   transform-origin: left center;
 }
 
+.target-fill,
+.boss-fill {
+  background: linear-gradient(180deg, #dc5a49, #b3342b 42%, #84201d);
+}
+
 .target-fill {
-  background: #a8322b;
   transition: transform var(--spring-snappy-ms) var(--spring-snappy);
 }
 
 .target-chip {
   background: rgba(240, 214, 184, 0.62);
-  transition: transform var(--spring-smooth-ms) var(--spring-smooth);
+  transition: transform var(--spring-smooth-ms) var(--spring-smooth) calc(var(--spring-exit-ms) * 1.5);
 }
 
 .target-track.snap .target-fill,
@@ -161,7 +176,6 @@ body.touch .hud-target.in-descent, body.touch .hud-boss.in-descent {
 }
 
 .target-head {
-  background: linear-gradient(90deg, transparent, #0609109c 15%, #0609109c 88%, transparent);
   white-space: nowrap;
   line-height: 24px;
 }
@@ -171,12 +185,12 @@ body.touch .hud-target.in-descent, body.touch .hud-boss.in-descent {
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: left;
-  font-size: 15px;
-  letter-spacing: 0.045em;
+  font-size: 17px;
+  letter-spacing: 0.06em;
 }
 
 .target-hit, .target-info-hit {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #ebd5b3;
@@ -222,8 +236,9 @@ body.touch .hud-target.in-descent, body.touch .hud-boss.in-descent {
   height: 26px;
   padding: 0;
   border: 0;
+  border-radius: 3px;
   color: var(--ember);
-  background: #15131bcc;
+  background: transparent;
   transition: background var(--spring-snappy-ms) var(--spring-snappy);
 }
 
@@ -239,7 +254,7 @@ body.touch .hud-target.in-descent, body.touch .hud-boss.in-descent {
 }
 
 .target-inspect:hover, .target-inspect[aria-expanded="true"] {
-  background: #60452c;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .target-inspect[aria-expanded="true"]::before {

@@ -36,6 +36,7 @@ export interface WakePose {
   readonly turn: number;
   readonly dip: number;
   readonly breath: number;
+  readonly kneeling?: boolean;
 }
 
 interface Knot {

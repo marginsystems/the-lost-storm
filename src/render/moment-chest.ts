@@ -11,16 +11,16 @@ import type { GhostUniforms, RigGlow } from './ghost-material.ts';
 import { createGhostUniforms, makeGhost } from './ghost-material.ts';
 import type { GroundLight } from './ground-light.ts';
 import { createGroundLight, GROUND_LIGHT } from './ground-light.ts';
-import { lidAngle, splitAtSeam } from './prop-lid.ts';
+import { lidAngle, raiseFloor, splitAtSeam } from './prop-lid.ts';
 
 export const MOMENT_CHEST = {
   sink: 0.5,
   startScale: 0.6,
-  glowRadius: 1.5,
-  glowFill: 0.8,
-  glowBand: 0.3,
-  glowWidth: 0.5,
-  glowWobble: 0.25,
+  glowRadius: 0.5,
+  glowFill: 0.75,
+  glowBand: 0,
+  glowWidth: 0.85,
+  glowWobble: 0.12,
   glowClosed: 0.35,
   glowPulse: 0.25,
   glowRate: 2.6,
@@ -97,6 +97,7 @@ export function chestParts(model: Object3D, hinge: PropLid): readonly ChestPart[
     const base: BufferGeometry = splitAtSeam(placed, hinge.seam, false);
     const top: BufferGeometry = splitAtSeam(placed, hinge.seam, true).applyMatrix4(toLid);
     placed.dispose();
+    raiseFloor(base, seamOf(hinge));
     base.computeBoundingSphere();
     top.computeBoundingSphere();
     parts.push({ source, base, top });

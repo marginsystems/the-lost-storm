@@ -5,9 +5,9 @@ import type { Delivery } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { markRow } from '../../sim/world/hazards.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
-import type { GroundLight, GroundLightLook } from './ground-light.ts';
+import type { GroundLight, GroundLightLook, GroundTone } from './ground-light.ts';
 import { GROUND_DECAL_FRAGMENT, GROUND_DECAL_VERTEX, groundDecalBox, groundDecalUniforms, isSharedGeometry, layOnGround, liftOffGround, sharedGeometry } from './ground-decal.ts';
-import { createGroundLight } from './ground-light.ts';
+import { createGroundLight, GROUND_TONES } from './ground-light.ts';
 import { archVeilKeeper } from './place-veil.ts';
 
 export const SHAPES = {
@@ -432,7 +432,8 @@ export function groundArcs(color: Color, radius: number): Mesh<BufferGeometry, M
 export function programKeepers(color: Color): Mesh[] {
   const bare: BufferGeometry = new BufferGeometry();
   bare.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
-  return [createGroundLight(color, { kind: 'round', radius: 1, inner: 0, arc: Math.PI * 2 }, { fill: 1, band: 1, width: 0.2, wobble: 0.1 }).mesh, scorchMesh(color).mesh, slashMesh(1, 1, color).mesh, new Mesh(bare, additive(color, 0)), new Mesh(bare, flat(color, 0)), pillarMesh(color, 1, 1), archVeilKeeper(color)];
+  const ground: Mesh[] = GROUND_TONES.map((tone: GroundTone): Mesh => createGroundLight(color, { kind: 'round', radius: 1, inner: 0, arc: Math.PI * 2 }, { fill: 1, band: 1, width: 0.2, wobble: 0.1 }, tone).mesh);
+  return [...ground, scorchMesh(color).mesh, slashMesh(1, 1, color).mesh, new Mesh(bare, additive(color, 0)), new Mesh(bare, flat(color, 0)), pillarMesh(color, 1, 1), archVeilKeeper(color)];
 }
 
 export function neverCulled(keeper: Mesh): void {

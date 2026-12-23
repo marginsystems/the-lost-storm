@@ -2,6 +2,8 @@ import { tagPart } from './hud-gate.ts';
 import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
 import { approach, clamp01, el, label, pulseClass, setText } from './dom.ts';
+import { FULL_DRAIN, sloshDegrees, stepDrain } from './globe-drain.ts';
+import type { DrainState } from './globe-drain.ts';
 import { globeReadout } from './globe-readout.ts';
 import { iconSvg } from './icons.ts';
 import type { BoltPoint, FlashPhase, FlickerFrame, FlickerState } from './storm-flicker.ts';
@@ -12,6 +14,7 @@ const GLOBES = {
   fillStep: 0.005,
   hitMs: 140,
   mendMs: 260,
+  sloshMs: 1300,
   goldRate: 7,
   low: 0.25,
   box: 132,
@@ -38,11 +41,13 @@ interface Storm {
 
 interface GlobeView {
   readonly globe: HTMLElement;
+  readonly tilt: HTMLElement;
+  readonly loss: HTMLElement;
   readonly liquid: HTMLElement;
   readonly readout: HTMLElement;
   readonly flask: HTMLElement;
   readonly storm: Storm | null;
-  fill: number;
+  drain: DrainState;
 }
 
 export interface Globes {
@@ -69,7 +74,9 @@ function buildStorm(liquid: HTMLElement): Storm {
 function buildGlobe(parent: HTMLElement, kind: FlaskResource): GlobeView {
   const globe: HTMLDivElement = el('div', `hud-globe ${kind}`, parent);
   const glass: HTMLDivElement = el('div', 'globe-glass', globe);
-  const liquid: HTMLDivElement = el('div', 'globe-liquid', glass);
+  const tilt: HTMLDivElement = el('div', 'globe-tilt', glass);
+  const loss: HTMLDivElement = el('div', 'globe-loss', tilt);
+  const liquid: HTMLDivElement = el('div', 'globe-liquid', tilt);
   el('div', 'globe-body', liquid);
   const storm: Storm | null = kind === 'mana' ? buildStorm(liquid) : null;
   const back: HTMLDivElement = el('div', 'globe-wave back', liquid);
@@ -84,7 +91,7 @@ function buildGlobe(parent: HTMLElement, kind: FlaskResource): GlobeView {
   gloss.innerHTML = GLASS;
   const readout: HTMLDivElement = label('globe-readout', '', glass);
   const flask: HTMLDivElement = el('div', 'globe-flask', globe);
-  return { globe, liquid, readout, flask, storm, fill: -1 };
+  return { globe, tilt, loss, liquid, readout, flask, storm, drain: FULL_DRAIN };
 }
 
 function pointsText(points: readonly BoltPoint[]): string {
@@ -109,17 +116,30 @@ function updateStorm(storm: Storm, fraction: number, dt: number): void {
   storm.root.style.setProperty('--bolt-strength', strength.toFixed(2));
 }
 
-function updateGlobe(view: GlobeView, value: number, max: number, dt: number): void {
+function level(fill: number): string {
+  return `translateY(${(1 - fill) * 100}%)`;
+}
+
+function updateGlobe(view: GlobeView, value: number, max: number, dt: number, brief: boolean): void {
   const fraction: number = max > 0 ? clamp01(value / max) : 0;
   const quantised: number = Math.round(fraction / GLOBES.fillStep) * GLOBES.fillStep;
-  if (quantised !== view.fill) {
-    view.fill = quantised;
-    view.liquid.style.transform = `translateY(${(1 - quantised) * 100}%)`;
+  const before: DrainState = view.drain;
+  const drain: DrainState = stepDrain(before, quantised, dt);
+  view.drain = drain;
+  if (drain.fill !== before.fill) {
+    view.liquid.style.transform = level(drain.fill);
+    const slosh: number = view.storm === null ? sloshDegrees(before.fill, drain.fill) : 0;
+    if (slosh > 0 && !view.globe.classList.contains('slosh')) {
+      view.tilt.style.setProperty('--slosh', `${slosh.toFixed(1)}deg`);
+      pulseClass(view.globe, 'slosh', GLOBES.sloshMs);
+    }
   }
+  if (drain.left > 0 !== before.left > 0) view.globe.classList.toggle('draining', drain.left > 0);
+  if (drain.drainTo !== before.drainTo) view.loss.style.transform = level(drain.drainTo);
   view.globe.classList.toggle('low', fraction < GLOBES.low);
   view.globe.classList.toggle('empty', fraction <= 0);
   if (view.storm !== null) updateStorm(view.storm, fraction, dt);
-  setText(view.readout, globeReadout(value, max), false);
+  setText(view.readout, globeReadout(value, max, brief), false);
 }
 
 export interface GlobeHomes {
@@ -127,7 +147,7 @@ export interface GlobeHomes {
   readonly mana: HTMLElement;
 }
 
-export function createGlobes(homes: GlobeHomes): Globes {
+export function createGlobes(homes: GlobeHomes, brief: boolean = false): Globes {
   const lifeGroup: HTMLDivElement = el('div', 'hud-globe-group life', homes.life);
   const manaGroup: HTMLDivElement = el('div', 'hud-globe-group mana', homes.mana);
   tagPart(lifeGroup, 'life');
@@ -147,8 +167,8 @@ export function createGlobes(homes: GlobeHomes): Globes {
 
   return {
     update(player: PlayerState, dt: number): void {
-      updateGlobe(life, player.life, player.maxLife, dt);
-      updateGlobe(mana, player.mana, player.stats.maxMana, dt);
+      updateGlobe(life, player.life, player.maxLife, dt, brief);
+      updateGlobe(mana, player.mana, player.stats.maxMana, dt, brief);
       shownGold = shownGold === null ? player.gold : approach(shownGold, player.gold, dt, GLOBES.goldRate);
       setText(goldText, String(Math.round(shownGold)), false);
     },

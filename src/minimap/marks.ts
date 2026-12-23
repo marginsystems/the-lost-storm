@@ -238,7 +238,7 @@ function placeLabel(context: MarkSurface, at: MapPoint, reach: number, side: Lab
 }
 
 function pointTo(context: MarkSurface, at: MapPoint, options: MarkOptions, colour: string): void {
-  const pinned = edgeMark(at, options.width, options.height, MARKS.edgeMargin * options.unit);
+  const pinned = edgeMark(at, options.width, options.height, MARKS.edgeMargin * options.unit, options.edgeArrows);
   arrow(context, pinned, pinned.angle, MARKS.questArrow * options.unit, colour);
 }
 
@@ -327,7 +327,7 @@ export function drawMarks(context: MarkSurface, matrix: MapMatrix, world: World,
 function drawQuest(context: MarkSurface, matrix: MapMatrix, mark: QuestMark, options: MarkOptions): void {
   const unit: number = options.unit;
   const at: MapPoint = toMap(matrix, mark.pos.x, mark.pos.z);
-  const pinned = edgeMark(at, options.width, options.height, MARKS.edgeMargin * unit);
+  const pinned = edgeMark(at, options.width, options.height, MARKS.edgeMargin * unit, options.edgeArrows);
   if (pinned.inside || !options.edgeArrows) {
     bang(context, at, MARKS.quest * unit, MARKS.questColour);
     context.beginPath();
@@ -343,7 +343,7 @@ function drawQuest(context: MarkSurface, matrix: MapMatrix, mark: QuestMark, opt
 function drawFound(context: MarkSurface, matrix: MapMatrix, mark: EncounterMark, world: World, options: MarkOptions): void {
   const unit: number = options.unit;
   const at: MapPoint = toMap(matrix, mark.pos.x, mark.pos.z);
-  const pinned = edgeMark(at, options.width, options.height, MARKS.edgeMargin * unit);
+  const pinned = edgeMark(at, options.width, options.height, MARKS.edgeMargin * unit, options.edgeArrows);
   const colour: string = mark.kind === 'item' ? MARKS.questColour : mark.open ? MARKS.exitColour : MARKS.lockedExitColour;
   if (pinned.inside || !options.edgeArrows) {
     if (mark.kind === 'item') diamond(context, at, MARKS.quest * unit, colour);

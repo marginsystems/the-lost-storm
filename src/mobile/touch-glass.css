@@ -1,0 +1,54 @@
+body.touch .hud-globe-group {
+  --glass-unit: calc(1px / var(--ph-globe-zoom));
+}
+
+body.touch .hud .hud-globe .globe-readout {
+  font-size: calc(var(--glass-unit) * 14);
+  line-height: 1;
+}
+
+body.touch .hud-globe-group.mana {
+  width: 132px;
+  min-height: 132px;
+}
+
+body.touch .hud-gold {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  gap: calc(var(--glass-unit) * 4);
+  font-size: calc(var(--glass-unit) * 13);
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    0 var(--glass-unit) calc(var(--glass-unit) * 2) rgba(0, 0, 0, 0.9),
+    0 0 calc(var(--glass-unit) * 7) rgba(0, 0, 0, 0.75);
+  transition:
+    left var(--spring-smooth-ms) var(--spring-smooth),
+    top var(--spring-smooth-ms) var(--spring-smooth),
+    translate var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+body.touch[data-hud-show]:not([data-hud-show~='mana']) .hud-gold {
+  left: 0;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+body.touch .hud-gold > .gold-icon {
+  width: calc(var(--glass-unit) * 13);
+  height: calc(var(--glass-unit) * 13);
+}
+
+body.touch .hud-gold-waiting {
+  gap: calc(var(--glass-unit) * 3);
+  padding: calc(var(--glass-unit) * 2) calc(var(--glass-unit) * 5);
+  border-radius: calc(var(--glass-unit) * 3);
+  font-size: calc(var(--glass-unit) * 11);
+}
+
+body.touch .hud-gold-waiting .gold-icon {
+  width: calc(var(--glass-unit) * 11);
+  height: calc(var(--glass-unit) * 11);
+}

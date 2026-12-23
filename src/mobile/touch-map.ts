@@ -6,6 +6,7 @@ import type { PlayerState, SkillCommand, WalkCommand } from '../../sim/world/typ
 import { key } from '../../sim/text/translate.ts';
 
 export const TOUCH = {
+  besideAttack: 'Space',
   stickRadius: 52,
   deadzone: 0.2,
   stickReach: 3.2,
@@ -14,6 +15,7 @@ export const TOUCH = {
   aimConeDegrees: 70,
   repeatSeconds: 0.09,
   moveSideShare: 0.45,
+  rotateAfterMs: 1400,
   rotateHintMs: 5200,
   phoneShortSide: 500,
   phoneLongSide: 932,
@@ -128,7 +130,11 @@ export function touchButtons(skillBar: readonly SkillBarEntry[], attackBinding: 
   skillBar.forEach((entry: SkillBarEntry, slot: number): void => {
     buttons.push(entry.bindings.includes(attackBinding) ? { kind: 'attack', slot, filled: entry.filled } : { kind: 'skill', slot, filled: entry.filled });
   });
-  buttons.sort((a: TouchButton, b: TouchButton): number => (a.kind === 'attack' ? 0 : 1) - (b.kind === 'attack' ? 0 : 1));
+  const reach = (button: TouchButton): number => {
+    if (button.kind === 'attack') return 0;
+    return skillBar[button.slot]?.bindings.includes(TOUCH.besideAttack) === true ? 1 : 2;
+  };
+  buttons.sort((a: TouchButton, b: TouchButton): number => reach(a) - reach(b));
   flasks.forEach((flask: FlaskEntry | null, slot: number): void => {
     if (flask !== null) buttons.push({ kind: 'flask', slot, label: flask.name });
   });
@@ -177,7 +183,7 @@ export function joinsPinch(stickMoved: boolean, msSinceStick: number): boolean {
 }
 
 export function rotateHintShows(portrait: boolean, msInPortrait: number, dismissed: boolean, playing: boolean): boolean {
-  return playing && portrait && !dismissed && msInPortrait < TOUCH.rotateHintMs;
+  return playing && portrait && !dismissed && msInPortrait >= 0 && msInPortrait < TOUCH.rotateHintMs;
 }
 
 export function cooldownTurn(remaining: number, total: number): number {

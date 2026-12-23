@@ -3,112 +3,129 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 22%;
+  top: max(13%, 112px);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
 }
 
 .banner {
+  --banner-ink: var(--ember);
+  --banner-rule: rgba(232, 184, 102, 0.62);
+  --banner-size: 32px;
+  --banner-tracking: 0.2em;
+  position: relative;
+  isolation: isolate;
   grid-area: 1 / 1;
-  max-width: calc(100vw - 32px);
+  width: max-content;
+  max-width: min(1240px, calc(100vw - 32px));
   text-align: center;
   opacity: 0;
-  transform: scale(0.7);
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy);
+  transform: translateY(16px);
+  transition: opacity var(--spring-bouncy-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.banner::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -46px -90px;
+  background: radial-gradient(closest-side, rgba(4, 7, 12, 0.5), rgba(4, 7, 12, 0.36) 40%, rgba(4, 7, 12, 0.12) 74%, rgba(4, 7, 12, 0));
 }
 
 .banner.in {
   opacity: 1;
-  transform: scale(1);
+  transform: translateY(0);
+}
+
+.banner.out {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+
+.banner-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  font-family: var(--serif);
+  font-size: var(--banner-size);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: var(--banner-tracking);
+  text-wrap: balance;
+  translate: calc(var(--banner-tracking) / 2);
+  color: var(--banner-ink);
+  text-shadow: var(--legible-shadow), 0 0 28px rgba(0, 0, 0, 0.6);
+}
+
+.banner-title::before,
+.banner-title::after {
+  content: '';
+  flex: 0 1 auto;
+  width: 96px;
+  min-width: 24px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--banner-rule));
+  transform-origin: right center;
+  transition: transform calc(var(--spring-bouncy-ms) * 1.4) var(--spring-smooth);
+}
+
+.banner-title::after {
+  margin: 0 var(--banner-tracking) 0 calc(var(--banner-tracking) * -1);
+  background: linear-gradient(to left, transparent, var(--banner-rule));
+  transform-origin: left center;
 }
 
 @starting-style {
   .banner.in {
     opacity: 0;
-    transform: scale(0.7);
+    transform: translateY(16px);
   }
-}
 
-.banner.out {
-  opacity: 0;
-  transform: scale(1.1);
-}
-
-.banner-title {
-  font-family: var(--serif);
-  font-size: 40px;
-  letter-spacing: 0.22em;
-  text-indent: 0.22em;
-  text-shadow: 0 0 28px rgba(0, 0, 0, 0.8);
-}
-
-.banner.surge .banner-title {
-  color: var(--storm);
-}
-
-.banner.level .banner-title {
-  color: var(--ember);
-}
-
-.banner.zone .banner-title {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  color: var(--place);
-  font-size: 30px;
-  font-weight: 500;
-  font-variant-caps: small-caps;
-  letter-spacing: var(--place-tracking);
-  text-indent: 0;
-  text-shadow: var(--legible-shadow), 0 0 28px rgba(0, 0, 0, 0.6);
-}
-
-.banner.zone .banner-title::before,
-.banner.zone .banner-title::after {
-  content: '';
-  flex: 0 0 48px;
-  height: 1px;
-  background: linear-gradient(to right, transparent, var(--place-rule));
-  box-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
-}
-
-.banner.zone .banner-title::after {
-  margin-left: calc(var(--place-tracking) * -1);
-  background: linear-gradient(to left, transparent, var(--place-rule));
-}
-
-.banner.quest .banner-title {
-  color: var(--ember);
-  font-size: 24px;
-}
-
-.banner.act .banner-title {
-  color: var(--text);
-  font-size: 48px;
-}
-
-.banner.boss {
-  max-width: max(320px, calc(100vw - 2 * var(--banner-side-clear)));
-}
-
-.banner.boss .banner-title {
-  color: var(--text);
-  font-size: clamp(22px, 2.6vw, 34px);
-  line-height: 1.25;
-  letter-spacing: 0.18em;
-  text-indent: 0.18em;
-}
-
-.banner.checkpoint .banner-title {
-  color: var(--ember);
-  font-size: 30px;
+  .banner.in .banner-title::before,
+  .banner.in .banner-title::after {
+    transform: scaleX(0);
+  }
 }
 
 .banner-sub {
   margin-top: 6px;
-  font-size: 14px;
-  letter-spacing: 0.08em;
+  font-size: 16px;
+  letter-spacing: 0.03em;
   color: var(--text);
-  text-shadow: 0 0 14px rgba(0, 0, 0, 0.8);
+  text-shadow: var(--legible-shadow);
+}
+
+.banner.zone {
+  --banner-ink: var(--place);
+  --banner-rule: rgba(201, 211, 223, 0.72);
+  --banner-size: 40px;
+  --banner-tracking: var(--place-tracking);
+}
+
+.banner.zone .banner-title {
+  font-variant-caps: small-caps;
+}
+
+.banner.surge {
+  --banner-ink: var(--storm);
+  --banner-rule: rgba(136, 216, 255, 0.5);
+}
+
+.banner.quest,
+.banner.checkpoint {
+  --banner-size: 27px;
+}
+
+.banner.act,
+.banner.boss {
+  --banner-ink: var(--text);
+  --banner-size: 46px;
+}
+
+.banner.boss {
+  --banner-size: clamp(22px, 2.6vw, 36px);
+  --banner-tracking: 0.18em;
+  max-width: max(320px, calc(100vw - 2 * var(--banner-side-clear)));
 }

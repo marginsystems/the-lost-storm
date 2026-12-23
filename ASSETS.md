@@ -93,6 +93,7 @@ Humans (the hero, the townsfolk and the unfinished) stand on the Quaternius univ
 | `public/models/characters/dawn-mage.glb` | Mage body with selectable hair and modular fitted clothing | [3D Anime Female Mage Character](https://dawn-to-dusk-games.itch.io/3d-anime-female-mage-character) Tier 1 by Dawn to Dusk Games. Packages the original body and hair maps and adds hair morph targets, layered hair strips with frayed ends, a fuller crown and swinging side locks (`tools/build-mage-hair.ts`, `blender/mage_cards.py`), reshapes the front of the face by a few millimetres and repaints the face and iris textures (`tools/build-mage-face.ts`), plus dodge, slip and recoil clips for the donor rig, whose fingers hold the fist the pack authored in `combat_idle_01`. The crossbow ready and shot poses fit the arms from Quaternius's `Pistol_Idle_Loop` and `Pistol_Shoot` to the Mage. The two-handed low carry fits the arms to the crossbow during the Mage's idle and running cycles. The six casts fit Quaternius motions to her left arm and body: `mage_cast_bolt` from `Punch_Cross`, `mage_cast_jab` from `Punch_Jab`, `mage_cast_beam` from `Spell_Simple_Enter`, `Spell_Simple_Shoot` and `Spell_Simple_Exit`, `mage_cast_hurl` from `Throw`, `mage_cast_rake` from `Zombie_Scratch`, and `mage_cast_raise` from the project's own `Victory_Cheer`. Their open casting hand is the one Quaternius keyed in `Spell_Simple_Shoot`, and the sword hand keeps the pack's fist. `mage_stand`, `mage_stand_bare` and `mage_crossbow_stand` add breathing, a weight shift over planted feet and glances to `combat_idle_01`, `idle` and `mage_crossbow_rest`. The resting stance and its idle moments (`mage_settle*`, `mage_ease*`, `mage_idle_*`) are original motion posed on the pack's skeleton by `tools/build-mage-idles.ts`, with every finger copied from `combat_idle_01`, `idle` and `mage_crossbow_rest`. | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) and CC0 1.0 for the Quaternius clips |
 | `public/models/wear/mage/default.glb` | The fitted top, sleeves, gloves, gold-edged satin shorts and boots. The top is cut at the waist. The boots have tapered heels and gold ankle bands. | The Mage outfit from Dawn to Dusk Games, separated and trimmed by `tools/build-mage-wear.ts` | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) |
 | `public/models/wear/mage/wardrobe.glb` | Heeled boots with gilded bands, mage-specific robes, leather armour, chainmail, plate armour and fitted cowl/hood meshes on the Dawn Mage skeleton, tinted per item in `data/wearables.json` | Original armour geometry sculpted onto `dawn-mage.glb` and the Dawn to Dusk Games base limbs by `blender/build_mage_armor.py`, with cowl and hood crowns fitted from the CC0 Quaternius Woman Ranger hoods, packaged with procedural fabric, leather, chainmail and brushed metal PBR textures by `tools/build-mage-wardrobe.ts` and compressed by `tools/compress-models.ts`. | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) for the base outfit and CC0 1.0 for the Quaternius hood shapes and original armour geometry and textures. |
+| `public/models/wear/mage/drapes.glb` | The Mage's long outfits, worn over a chest piece: a split coat, a surcoat, a battle dress and two capes, each with a lining and bound edges, skinned to her skeleton and to the cloth bones that hang from her hips | Made for this game: original geometry written by `tools/build-mage-drapes.ts` (cuts in `tools/mage-drape-designs.ts`, the cloth in `tools/mage-drape-shape.ts`, the bones in `tools/mage-drape-rig.ts`), fitted to the body and the chest garments already in this repository; no textures, dressed from `data/surfaces.json` | CC0 1.0 |
 | `public/models/wear/mage/peasant.glb`, `public/models/wear/mage/ranger.glb` | The legacy Peasant and Ranger meshes retargeted to the Mage skeleton | Retargeted from the Woman versions listed here by `tools/build-mage-wear.ts` and `tools/fit-mage-wear.ts` | CC0 1.0 |
 | `public/models/characters/wight_man.glb`, `public/models/characters/wight_woman.glb` | The wights' bodies: a bare skull with a glowing eye in each socket and the bones of the neck, on the man's and the woman's skeletons, so every clip, outfit and head piece of those frames fits them | The skull is "Skull downloadable" by martinjario (CC BY 4.0), simplified and set into the head of `man.glb` and `woman.glb`, all of it bound to the head joint; the neck bones are the neck of `skeleton.glb` ("Free Pack - Human Skeleton" by PolyOne Studio, CC BY 4.0); the eyes are spheres made for this project; built by `tools/build-skull-body.ts` from `tools/skull-bodies.json` | CC BY 4.0 |
 | `public/models/wear/man/hair.glb`, `public/models/wear/woman/hair.glb` | The hairstyles with a swept crop and tonal shading on the man, and his three beard styles, one mesh per style | The head-bone hairstyles of Universal Base Characters [Standard] by Quaternius, assembled by `tools/assemble-body.ts`. Side Part and Swept Quiff reshape `Hair_SimpleParted`. High Knot and Half Tie reshape `Hair_Buns`. Low Tie uses its cap and a gathered lock from `Hair_Long`, which also supplies the layered Long Sweep and Long Waves. The man's Short, Cropped, Half Tie, Low Tie and Long Sweep reshape the front hairline to follow the forehead. Stubble and Short reshape `Hair_Beard` over the man's jaw, and the donor supplies Full. The body builder preserves the authored meshes from the tracked GLBs and binds them to the rebuilt head joint and existing hair atlases. | CC0 1.0 |
@@ -475,6 +476,12 @@ node tools/build-helmets.ts <sketchfab-helmets-dir> --frame mage
 node tools/compress-models.ts public/models/wear/mage/headgear.glb public/models/wear/mage/charms.glb public/models/wear/mage/helms/*.glb
 ```
 
+Rebuild the Mage's long outfits after any change to their cut, or after a rebuild of her body or her wardrobe. The first run on a fresh body also adds the cloth bones to `dawn-mage.glb`:
+
+```sh
+node tools/build-mage-drapes.ts
+```
+
 Rebuild the Mage's resting stance and idle moments in place, after any change to `tools/mage-idle-moves.ts`:
 
 ```sh
@@ -578,7 +585,6 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/cairn.glb` | Octagonal stone votive with iron bands | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle sunk among cracked flagstones, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/candles.glb` | Three candles | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/coins.glb` | Pile of coins (gold drops) | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/column.glb` | Round column | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/column_broken.glb` | Broken column | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/dead_tree_large.glb` | Winter English oak (Quercus robur) | Built by `blender/build_environment.py` | MIT |
@@ -680,22 +686,6 @@ node tools/compress-models.ts public/models/world/hall_column_broken.glb public/
 ```
 
 Keep the existing hall column entries in `data/footprints.json` so collision uses the original outlines.
-
-The ground gold pile goes from 484 to 456 triangles. Ordinary gold drops share this pile mesh.
-
-For a source rebuild, run the builder and initial compression below before the simplification pass.
-
-```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=coins
-node tools/compress-models.ts public/models/world/coins.glb
-```
-
-To reproduce the reduction directly, start with the compressed GLBs in commit `183689f`. Apply one pass and recompress.
-
-```bash
-node tools/simplify-models.ts 0.92 0.012 --allow-seam-collapse public/models/world/coins.glb
-node tools/compress-models.ts public/models/world/coins.glb
-```
 
 The standing figure in the Stilled Reach goes from 1,380 to 958 triangles, and the bowed figure goes from 1,378 to 954. Together they use 1,912 triangles, down from 2,758. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress.
 
@@ -997,6 +987,7 @@ sh tools/half-textures.sh
 | `public/textures/planks_color.webp`, `public/textures/planks_normal.webp`, `public/textures/planks_orm.webp`, `public/textures/half/planks_color.webp`, `public/textures/half/planks_normal.webp`, `public/textures/half/planks_orm.webp` | "Old Planks 02" (`old_planks_02`) | Rob Tuytel | CC0 1.0 |
 | `public/textures/iron_color.webp`, `public/textures/iron_normal.webp`, `public/textures/iron_orm.webp`, `public/textures/half/iron_color.webp`, `public/textures/half/iron_normal.webp`, `public/textures/half/iron_orm.webp` | "Rusty Metal 02" (`rusty_metal_02`) | Rob Tuytel | CC0 1.0 |
 | `public/textures/burlap_color.webp`, `public/textures/burlap_normal.webp`, `public/textures/burlap_orm.webp`, `public/textures/half/burlap_color.webp`, `public/textures/half/burlap_normal.webp`, `public/textures/half/burlap_orm.webp` | "Hessian 230" (`hessian_230`) | colormass, Rico Cilliers | CC0 1.0 |
+| `public/textures/pale_weave_color.webp`, `public/textures/half/pale_weave_color.webp` | "Hessian 230" (`hessian_230`), bleached: `burlap_color.webp` in grey with `ffmpeg -vf "scale=512:512:flags=lanczos,format=gray,eq=contrast=0.34:brightness=0.36"`, for cloth that takes any tint | colormass, Rico Cilliers | CC0 1.0 |
 | `public/textures/plaster_color.webp`, `public/textures/plaster_normal.webp`, `public/textures/plaster_orm.webp`, `public/textures/half/plaster_color.webp`, `public/textures/half/plaster_normal.webp`, `public/textures/half/plaster_orm.webp` | "Worn Plaster Wall" (`worn_plaster_wall`) | Dimitrios Savva | CC0 1.0 |
 | `public/textures/slates_color.webp`, `public/textures/slates_normal.webp`, `public/textures/slates_orm.webp`, `public/textures/half/slates_color.webp`, `public/textures/half/slates_normal.webp`, `public/textures/half/slates_orm.webp` | "Roof Slates 02" (`roof_slates_02`) | Rob Tuytel | CC0 1.0 |
 | `public/textures/bark_color.webp`, `public/textures/bark_normal.webp`, `public/textures/bark_orm.webp`, `public/textures/half/bark_color.webp`, `public/textures/half/bark_normal.webp`, `public/textures/half/bark_orm.webp` | "Bark Brown 02" (`bark_brown_02`) | Rob Tuytel | CC0 1.0 |
@@ -1354,7 +1345,9 @@ The [MIT licence](licenses/Road-Gates-MIT.txt) covers these original build123d a
 - `public/models/boundaries/drive_sift_leaf.glb`, `public/models/boundaries/drive_sift_ring.glb`, `public/models/boundaries/drive_sift_motor.glb`
 - `public/models/boundaries/drive_parish_leaf.glb`, `public/models/boundaries/drive_parish_ring.glb`, `public/models/boundaries/drive_parish_motor.glb`
 
-The title screen's gate is not one of these models. It is a picture of a scene this project built for it, with no outside model in it: `src/title-gate/scene.webp` (the piers, walls, road, trees and fog), `src/title-gate/scene-tall.webp` (the middle of the same picture, for phones), `src/title-gate/leaves.webp` (the two leaves, cut out so they can swing), `src/title-gate/stones.webp` (the outline of the piers and walls, so the view past them can give way to the lobby) and `src/title-gate/mist.webp`. `blender/build_title_scene.py` models and renders it, taking the folder of textures, an output folder, the width, the samples and the passes (`3200 192 scene,leaves,mist` for the shipped pictures, `3200 48 stones` for the outline), and `blender/pack_title_scene.sh` crops and packs the renders with `ffmpeg` and `cwebp`. Its surfaces use the `iron`, `lichen_rock` and `dark_cobble` textures listed in this file, all CC0.
+The title screen's gate is not one of these models. It is a scene this project built for it, with no outside model in it, rendered to pictures that the page lays back over the shapes they were rendered from (`src/title-gate/scene/`): `wide.webp` and `tall.webp` (the whole view, for a wide window and for a phone), `wide-shares.webp` and `tall-shares.webp` (how much of that light comes from the fires, from the open gate and from lightning), `wide-depth.webp` and `tall-depth.webp` (how far away each part is), `doors.webp`, `relief.webp` and `bars.webp` (the two leaves, their carving and their crossbars), `posts.webp` (the braziers' outline and the wall behind them), `passage.webp` (the way through), `sky.webp` (the clouds and the moon) and `far.webp` (the keeps on the horizon). `blender/build_title_scene.py` models and renders it with `blender/title_doors.py`, `blender/title_stone.py`, `blender/title_growth.py` (the ivy and the grass) and `blender/title_look.py`, `blender/finish_title_scene.py` turns the renders into pictures, and `blender/pack_title_scene.sh` packs them with `cwebp`. Its surfaces use the `iron`, `lichen_rock`, `ashlar` and `planks` textures listed in this file, all CC0.
+
+The storm that covers a load is this project's own picture too: `src/cover/storm-left.webp` and `src/cover/storm-right.webp`, two banks of cloud computed from noise by `node tools/build-storm-cover.ts`, with no outside picture in them.
 
 ## Sluice Yard waterwheel and piston pump
 

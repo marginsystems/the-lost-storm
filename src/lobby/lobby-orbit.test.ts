@@ -9,25 +9,49 @@ function run(orbit: LobbyOrbit, seconds: number): void {
   for (let t: number = 0; t < seconds; t += FRAME) stepOrbit(orbit, FRAME);
 }
 
-void test('left alone, the camera slowly circles the hero at one turn per orbit period, easing in', (): void => {
+void test('left alone, the camera sways before the hero and always sees his face', (): void => {
   const orbit: LobbyOrbit = createLobbyOrbit();
-  stepOrbit(orbit, FRAME);
-  assert.ok(orbit.auto.x < LOBBY_ORBIT.autoRadiansPerSecond * 0.1, `started at ${orbit.auto.x.toFixed(4)} rad/s`);
-  run(orbit, 6);
-  assert.ok(Math.abs(orbit.auto.x - LOBBY_ORBIT.autoRadiansPerSecond) < 0.01, `turning at ${orbit.auto.x.toFixed(4)} rad/s`);
+  let least: number = 0;
+  let most: number = 0;
+  for (let t: number = 0; t < LOBBY_ORBIT.swaySeconds * 3; t += FRAME) {
+    stepOrbit(orbit, FRAME);
+    least = Math.min(least, orbit.yaw.x);
+    most = Math.max(most, orbit.yaw.x);
+  }
+  assert.ok(most <= LOBBY_ORBIT.swayRadians * 1.02 && least >= -LOBBY_ORBIT.swayRadians * 1.02, `swayed from ${least.toFixed(2)} to ${most.toFixed(2)}`);
+  assert.ok(most > LOBBY_ORBIT.swayRadians * 0.9 && least < -LOBBY_ORBIT.swayRadians * 0.9, `swayed from ${least.toFixed(2)} to ${most.toFixed(2)}`);
 });
 
-void test('a drag stops the slow orbit, and it only comes back after the hero has been left alone', (): void => {
+void test('a drag holds the view it found for a while, then the camera comes round to the front again by the short way', (): void => {
   const orbit: LobbyOrbit = createLobbyOrbit();
   run(orbit, 6);
   grab(orbit);
-  stepOrbit(orbit, FRAME);
-  assert.equal(orbit.auto.x, 0);
+  orbitBy(orbit, -(Math.PI * 0.9 - orbit.yaw.x) / LOBBY_ORBIT.radiansPerPixel, 0, FRAME);
+  run(orbit, 0.3);
   release(orbit);
-  run(orbit, LOBBY_ORBIT.resumeAfterSeconds * 0.5);
-  assert.ok(Math.abs(orbit.auto.x) < 1e-6);
-  run(orbit, LOBBY_ORBIT.resumeAfterSeconds + 3);
-  assert.ok(orbit.auto.x > LOBBY_ORBIT.autoRadiansPerSecond * 0.5);
+  const left: number = orbit.yaw.x;
+  run(orbit, LOBBY_ORBIT.resumeAfterSeconds - 1);
+  assert.equal(orbit.yaw.x, left);
+  let last: number = left;
+  for (let t: number = 0; t < 9; t += FRAME) {
+    stepOrbit(orbit, FRAME);
+    assert.ok(Math.abs(orbit.yaw.x) <= Math.abs(left) + 1e-9 && Math.abs(orbit.yaw.x - last) < 0.03, `turned ${(orbit.yaw.x - last).toFixed(3)} in a frame at ${orbit.yaw.x.toFixed(2)}`);
+    last = orbit.yaw.x;
+  }
+  assert.ok(Math.abs(orbit.yaw.x) <= LOBBY_ORBIT.swayRadians * 1.02, `rested at ${orbit.yaw.x.toFixed(2)}`);
+});
+
+void test('with reduced motion the camera stands still until it is dragged, and stays where the drag left it', (): void => {
+  const orbit: LobbyOrbit = createLobbyOrbit();
+  for (let t: number = 0; t < LOBBY_ORBIT.swaySeconds; t += FRAME) stepOrbit(orbit, FRAME, true);
+  assert.equal(orbit.yaw.x, 0);
+  grab(orbit);
+  orbitBy(orbit, -100, 0, FRAME);
+  stepOrbit(orbit, LOBBY_ORBIT.flingStillSeconds * 2, true);
+  release(orbit);
+  const left: number = orbit.yaw.x;
+  for (let t: number = 0; t < LOBBY_ORBIT.swaySeconds; t += FRAME) stepOrbit(orbit, FRAME, true);
+  assert.equal(orbit.yaw.x, left);
 });
 
 void test('a quick drag flings the camera on and friction brings it to rest; a drag that stopped before letting go does not fling', (): void => {
@@ -46,7 +70,7 @@ void test('a quick drag flings the camera on and friction brings it to rest; a d
   assert.equal(orbit.yaw.v, 0);
 });
 
-void test('the camera never moves more than a small step in one frame while circling or flung', (): void => {
+void test('the camera never moves more than a small step in one frame while swaying or flung', (): void => {
   const orbit: LobbyOrbit = createLobbyOrbit();
   let last = stepOrbit(orbit, FRAME);
   let jump: number = 0;

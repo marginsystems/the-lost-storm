@@ -7,7 +7,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import { must } from '../../test/support.ts';
 import { groundContact } from './lobby-contact.ts';
 import { groundHeight } from './lobby-ground.ts';
-import { createSetDressing, featherShare, lampFlicker, lampLights, LOBBY_SCENERY, pieceMatrix, pieceMatrixInto, pieceSeat, stepFlash, strikeShape, swayAngle } from './lobby-scenery.ts';
+import { callFlash, createSetDressing, featherShare, lampFlicker, lampLights, LOBBY_SCENERY, pieceMatrix, pieceMatrixInto, pieceSeat, stepFlash, strikeShape, swayAngle } from './lobby-scenery.ts';
 import type { FlashState, SetDressing } from './lobby-scenery.ts';
 import { LOBBY_SETS, setMounds } from './lobby-sets.ts';
 import type { Flash, Lamp, LobbySet, SetPiece } from './lobby-sets.ts';
@@ -33,6 +33,18 @@ void test('a piece is placed on the ground under it, turned, tilted and sized fr
   assert.ok(Math.abs(across.z + 1) < 1e-9, 'a quarter turn sends the model\'s width away from the camera');
   const hanging: Vector3 = new Vector3(0, 1, 0).transformDirection(pieceMatrix({ ...piece, pitchDegrees: 180 }, 1, [], 0));
   assert.ok(hanging.y < -0.999, 'a piece turned over hangs down');
+});
+
+void test('a hero who steps in calls the lightning at once, but never twice in quick succession', (): void => {
+  const flash: Flash = { everyMin: 20, everyMax: 20, strength: 1 };
+  const state: FlashState = { wait: 20, since: Number.POSITIVE_INFINITY };
+  assert.equal(callFlash(state), true);
+  stepFlash(state, flash, 1 / 60, (): number => 0);
+  assert.ok(stepFlash(state, flash, LOBBY_SCENERY.flash.rise, (): number => 0) > 0.9);
+  assert.equal(callFlash(state), false);
+  assert.ok(state.wait > 19);
+  stepFlash(state, flash, LOBBY_SCENERY.flash.called, (): number => 0);
+  assert.equal(callFlash(state), true);
 });
 
 void test('a swaying piece is placed into a kept matrix, the same as a fresh one', (): void => {

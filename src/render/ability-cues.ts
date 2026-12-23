@@ -18,8 +18,6 @@ export const CUES = {
   groundTo: 0.55,
   groundGlow: 0.85,
   groundMotes: 16,
-  bladeSparks: 12,
-  bladeBack: 0.5,
   shadeHeight: 0.055,
   shadeDepth: 0.38,
   shadeTime: 0.32,
@@ -179,19 +177,12 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
     }
   };
 
-  const blade = (pos: Vec2, direction: Vec2, duration: number, color: Color): void => {
-    const x: number = pos.x - direction.z * CUES.bladeBack;
-    const z: number = pos.z + direction.x * CUES.bladeBack;
-    kit.spray(x, CUES.handHeight, z, color, CUES.bladeSparks, { dirX: -direction.x, dirZ: -direction.z, spread: 0.6, speed: { min: 0.4, max: 1.4 }, lift: { min: 0.2, max: 1.2 }, life: { min: duration * 0.6, max: duration }, size: { min: 0.22, max: 0.4 }, gravity: 0, drag: 1.5, jitter: 0.1 });
-  };
-
   return {
     windup(owner: number, pos: Vec2, direction: Vec2, skill: SkillDef, duration: number, color: Color): void {
       if (duration <= 0) return;
       const cue: VfxCue = skill.vfx.cue;
       if (cue === 'hand') hand(pos, direction, duration, color);
       else if (cue === 'ground') ground(owner, pos, duration, color);
-      else if (cue === 'blade') blade(pos, direction, duration, color);
     },
     shade,
     whirl(x: number, z: number, radius: number, color: Color): void {

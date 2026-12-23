@@ -64,7 +64,7 @@ void test('in every raised zone no drawn rock stands over a spot the hero can wa
   assert.ok(zones.some((zone: ZoneDef): boolean => zone.id === 'under_hall_2'));
   for (const zone of zones) {
     const batch: Batch = emptyBatch();
-    buildTerrainGround(zone, { batchFor: (_surface: string, layer: GroundLayer): Batch => (layer === 'solid' ? batch : emptyBatch()) });
+    buildTerrainGround(zone, { batchFor: (_surface: string, layer: GroundLayer): Batch => (layer === 'solid' || layer === 'bed' ? batch : emptyBatch()) });
     const grid: NavGrid = buildNavGrid(zone, content.props, content.surfaces, content.player.radius);
     let steep: number = 0;
     for (let at: number = 0; at < batch.indices.length; at += 3) {

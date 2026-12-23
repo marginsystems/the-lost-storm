@@ -21,7 +21,7 @@ export type HintTrigger =
   | { readonly type: 'monster_near'; readonly range: number }
   | { readonly type: 'item_near'; readonly range: number }
   | { readonly type: 'skill_point' }
-  | { readonly type: 'skill_learned'; readonly skill: string }
+  | { readonly type: 'skill_learned'; readonly skill: string; readonly threat: number | null }
   | { readonly type: 'slot_filled'; readonly slot: number }
   | { readonly type: 'gear_in_bag' }
   | { readonly type: 'low_life'; readonly fraction: number; readonly flask: FlaskResource | null }
@@ -44,6 +44,9 @@ export type HintDone =
   | { readonly type: 'moment_over' }
   | { readonly type: 'flask_upgraded' };
 
+export const WHEN_IGNORED = ['passes', 'stays', 'returns'] as const;
+export type WhenIgnored = (typeof WHEN_IGNORED)[number];
+
 export type HintInputDef = { readonly type: 'none' } | { readonly type: 'walk' } | { readonly type: 'point' } | { readonly type: 'press'; readonly key: string } | { readonly type: 'hold'; readonly key: string };
 
 export interface HintDef {
@@ -55,6 +58,7 @@ export interface HintDef {
   readonly after: readonly string[];
   readonly forNewPlayers: boolean;
   readonly lapses: boolean;
+  readonly whenIgnored: WhenIgnored;
   readonly perSession: boolean;
 }
 
@@ -84,7 +88,7 @@ function readTrigger(value: unknown, where: string): HintTrigger {
       trigger = { type, range: numeric(source, 'range', where) };
       break;
     case 'skill_learned':
-      trigger = { type, skill: text(source, 'skill', where) };
+      trigger = { type, skill: text(source, 'skill', where), threat: source['threat'] === undefined ? null : numeric(source, 'threat', where) };
       break;
     case 'slot_filled':
       trigger = { type, slot: numeric(source, 'slot', where) };
@@ -151,6 +155,7 @@ function readHint(value: unknown, where: string): HintDef {
     after: textList(source, 'after', where),
     forNewPlayers: flag(source, 'forNewPlayers', where),
     lapses: flag(source, 'lapses', where),
+    whenIgnored: source['whenIgnored'] === undefined ? 'passes' : choice(source, 'whenIgnored', WHEN_IGNORED, where),
     perSession: source['perSession'] === undefined ? false : flag(source, 'perSession', where),
   };
 }

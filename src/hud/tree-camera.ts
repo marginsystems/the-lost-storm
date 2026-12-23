@@ -9,6 +9,7 @@ const CAMERA = {
   velocityBlend: 0.35,
   wheelLine: 32,
   findZoom: 1.2,
+  firstZoom: 1.55,
 } as const;
 
 export interface TreeCameraSize {
@@ -34,6 +35,7 @@ export interface TreeCamera {
   zoomBy(delta: number): void;
   frameOn(points: readonly ChartPoint[]): void;
   centreOn(at: ChartPoint): void;
+  settleOn(at: ChartPoint): void;
   resting(): boolean;
   step(dt: number): void;
 }
@@ -182,6 +184,10 @@ export function createTreeCamera(viewport: HTMLElement, size: TreeCameraSize, ha
     },
     centreOn(at: ChartPoint): void {
       target = clampChart({ x: at.x, y: at.y, scale: Math.max(target.scale, CAMERA.findZoom) }, frame);
+      handlers.moved();
+    },
+    settleOn(at: ChartPoint): void {
+      target = clampChart({ x: at.x, y: at.y, scale: CAMERA.firstZoom }, frame);
       handlers.moved();
     },
     resting: (): boolean => atRest(motion, target),

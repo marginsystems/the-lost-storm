@@ -57,6 +57,8 @@ export function privateRigDef(def: RigDef, body: RigPrivateBody, path: string, h
     yawOffsetDegrees: body.yawOffsetDegrees ?? def.yawOffsetDegrees,
     height: body.height ?? def.height,
     lift: body.lift ?? def.lift,
+    kneels: body.kneels === true && clips.rise !== undefined && has(clips.rise),
+    ...(body.innerLight === undefined ? {} : { innerLight: body.innerLight }),
     gaits: gaitsOf(body, has, def.gaits),
     clips: {
       ...def.clips,

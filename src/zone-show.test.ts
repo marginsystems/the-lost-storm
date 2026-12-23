@@ -3,17 +3,19 @@ import { test } from 'node:test';
 import { Group } from 'three';
 import { loadContent } from '../sim/content/content.ts';
 import type { World } from '../sim/world/types.ts';
+import type { LoadProgress, ZonePart } from './cover/load-progress.ts';
+import { createLoadProgress, ZONE_LOAD } from './cover/load-progress.ts';
 import { worldIn } from '../test/support.ts';
 import type { PlaceMarkers } from './render/place-markers.ts';
 import type { ZoneView } from './render/zone-view.ts';
 import type { GraphicsPreset } from './settings/settings.ts';
 import { PRESETS } from './settings/settings.ts';
 import type { BuiltZone } from './transition.ts';
+import type { ZoneShowDeps } from './zone-show.ts';
 import { createZoneShow } from './zone-show.ts';
 import type { ZoneStage } from './zone-stage.ts';
 
-void test('a zone change includes moment figures in the warm pass and hides them after the covered draw', async (): Promise<void> => {
-  const log: string[] = [];
+function stageDeps(log: string[]): ZoneShowDeps {
   const note = (what: string): (() => void) => (): void => void log.push(what);
   const world: World = worldIn(loadContent(), 'hall_of_time', 7);
   const view: ZoneView = { zone: world.zone, group: new Group(), torches: [], flames: [], lightsVersion: 0, ready: Promise.resolve(), setGraphics: note('graphics'), update: note('update'), takeLifeEvents: (): [] => [], dispose: note('dispose') };
@@ -31,7 +33,7 @@ void test('a zone change includes moment figures in the warm pass and hides them
     preloadNear: note('preload'),
     prepareNear: note('prepare near'),
   };
-  const show: () => Promise<BuiltZone> = createZoneShow({
+  return {
     timers: { after: (): (() => void) => (): void => undefined },
     world,
     zones,
@@ -72,8 +74,35 @@ void test('a zone change includes moment figures in the warm pass and hides them
     },
     cleared: note('cleared'),
     arrived: note('arrived'),
-  });
+  };
+}
+
+void test('a zone change includes moment figures in the warm pass and hides them after the covered draw', async (): Promise<void> => {
+  const log: string[] = [];
+  const show: () => Promise<BuiltZone> = createZoneShow(stageDeps(log));
   const built: BuiltZone = await show();
   await built.ready;
   assert.deepEqual(log, ['clear', 'cleared', 'characters', 'bodies', 'raise', 'ambience', 'edges', 'hero light', 'weather', 'graphics', 'torches', 'moments', 'snap', 'follow', 'show warm', 'warm 5', 'clear out', 'prepare near', 'arrived', 'render', 'hide warm']);
+});
+
+void test('the ground counts as raised only once the bodies stand on it, even when the wait for them ran out', async (): Promise<void> => {
+  const progress: LoadProgress<ZonePart> = createLoadProgress(ZONE_LOAD);
+  progress.begin();
+  const arrivals: (() => void)[] = [];
+  const show: () => Promise<BuiltZone> = createZoneShow({
+    ...stageDeps([]),
+    progress,
+    timers: {
+      after: (_ms: number, run: () => void): (() => void) => {
+        queueMicrotask(run);
+        return (): void => undefined;
+      },
+    },
+    characters: (): Promise<void> => new Promise<void>((resolve: () => void): void => void arrivals.push(resolve)),
+  });
+  await show();
+  assert.equal(progress.share, ZONE_LOAD.ground / 2);
+  for (const arrive of arrivals) arrive();
+  await new Promise<void>((resolve: () => void): void => void setImmediate(resolve));
+  assert.equal(progress.share, ZONE_LOAD.ground);
 });

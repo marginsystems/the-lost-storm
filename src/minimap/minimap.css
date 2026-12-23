@@ -3,6 +3,9 @@
   --minimap-top: 12px;
   --minimap-right: 16px;
   --minimap-label: 20px;
+  --minimap-rim: calc(var(--minimap-size) * 0.08);
+  --minimap-air: calc(var(--minimap-rim) * 0.7);
+  --minimap-foot: 20px;
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s;
@@ -25,7 +28,7 @@
   width: var(--minimap-size);
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   opacity: 1;
   transform: translateY(0) scale(1);
   transform-origin: top right;
@@ -42,21 +45,18 @@
 }
 
 .minimap-zone {
-  width: fit-content;
-  max-width: 100%;
+  width: max-content;
+  max-width: calc(100% + 2 * var(--minimap-right));
   box-sizing: border-box;
-  margin-left: auto;
-  padding: 0 8px;
-  border-radius: 3px;
-  background: var(--legible-plate);
   height: var(--minimap-label);
   font-family: var(--serif);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   font-variant-caps: small-caps;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
   line-height: var(--minimap-label);
-  text-align: right;
+  text-align: center;
   color: var(--place);
   text-shadow: var(--legible-shadow);
   white-space: nowrap;
@@ -65,17 +65,12 @@
 }
 
 .minimap-level {
-  position: absolute;
-  top: calc(var(--minimap-label) + 6px);
-  right: 6px;
-  padding: 0 6px;
-  border-radius: 3px;
-  background: var(--legible-plate);
+  margin-top: calc(var(--minimap-rim) * 0.8);
   pointer-events: none;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  line-height: 15px;
+  letter-spacing: 0.06em;
+  line-height: var(--minimap-foot);
   color: var(--place);
   text-shadow: var(--legible-shadow);
   white-space: nowrap;
@@ -91,16 +86,13 @@
   max-width: 100%;
   box-sizing: border-box;
   max-height: 0;
-  margin-left: auto;
-  padding: 0 8px;
   overflow: hidden;
-  border-radius: 3px;
-  background: var(--legible-plate);
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.04em;
   line-height: 16px;
-  text-align: right;
+  text-align: center;
+  text-wrap: balance;
   color: var(--ember);
   text-shadow: var(--legible-shadow);
   white-space: normal;
@@ -125,14 +117,18 @@
   transform: translateY(0);
 }
 
+.minimap-frame > .minimap-canvas {
+  border-radius: 50%;
+}
+
 .minimap-frame {
   position: relative;
   width: var(--minimap-size);
   height: var(--minimap-size);
-  border-radius: 2px;
-  overflow: hidden;
+  margin-top: var(--minimap-air);
+  border-radius: 50%;
   background: radial-gradient(circle at 50% 50%, rgba(14, 17, 22, 0.66), rgba(4, 5, 8, 0.86));
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 8px 22px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
   pointer-events: auto;
   cursor: pointer;
   transition:
@@ -179,8 +175,12 @@
     visibility 0s;
 }
 
+.hud {
+  --quests-under: calc(64px + var(--fit-minimap, 188px) * 1.12);
+}
+
 .hud > .hud-quests {
-  top: calc(48px + var(--fit-minimap, 188px));
+  top: var(--quests-under);
   transition:
     top var(--spring-bouncy-ms) var(--spring-bouncy),
     width var(--spring-smooth-ms) var(--spring-smooth),
@@ -189,8 +189,8 @@
 }
 
 .hud.fit > .hud-quests {
-  width: var(--fit-quests, 250px);
-  max-height: calc(100% - 60px - var(--fit-minimap, 188px) - var(--hud-cluster-h, 168px));
+  width: calc(var(--fit-quests, 250px) + 18px);
+  max-height: calc(100% - 12px - var(--quests-under) - var(--hud-cluster-h, 168px));
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -210,7 +210,11 @@
 }
 
 .hud:not(.minimap-overlaid):has(> :where(.minimap) > :where(.minimap-corner) > .minimap-shaped.visible) > .hud-quests {
-  top: calc(56px + var(--fit-minimap, 188px) + var(--minimap-shaped-h, 32px));
+  top: calc(var(--quests-under) + var(--minimap-shaped-h, 32px));
+}
+
+body[data-hud-show]:not([data-hud-show~='minimap']) .hud > .hud-quests {
+  top: 6px;
 }
 
 .hud.minimap-overlaid > .hud-quests {

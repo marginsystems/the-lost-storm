@@ -38,11 +38,11 @@ function orbitPacer(orbit: LobbyOrbit): OrbitPacer {
   };
 }
 
-void test('a lobby left alone is not steered, even while it slowly circles the hero', (): void => {
+void test('a lobby left alone is not steered, even while it sways before the hero', (): void => {
   const orbit: LobbyOrbit = createLobbyOrbit();
   assert.equal(steered(orbit), false);
   run(orbit, LOBBY_ORBIT.resumeAfterSeconds + 6);
-  assert.ok(orbit.auto.x > 0);
+  assert.notEqual(orbit.yaw.x, 0);
   assert.equal(steered(orbit), false);
 });
 

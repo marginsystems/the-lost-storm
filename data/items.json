@@ -3815,7 +3815,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_stitched_tunic"
+          "mage_stitched_tunic",
+          "mage_stitched_dress"
         ]
       },
       "implicit": [
@@ -3853,7 +3854,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_warden_jerkin"
+          "mage_warden_jerkin",
+          "mage_warden_tails"
         ]
       },
       "implicit": [
@@ -3891,7 +3893,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_salvaged_hauberk"
+          "mage_salvaged_hauberk",
+          "mage_salvaged_surcoat"
         ]
       },
       "implicit": [
@@ -3929,7 +3932,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_stormwarden_plate"
+          "mage_stormwarden_plate",
+          "mage_stormwarden_cape"
         ]
       },
       "implicit": [
@@ -4496,7 +4500,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_blackened_plate"
+          "mage_blackened_plate",
+          "mage_blackened_cape"
         ]
       },
       "implicit": [
@@ -4628,7 +4633,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_squallweave_robe"
+          "mage_squallweave_robe",
+          "mage_squallweave_dress"
         ]
       },
       "implicit": [
@@ -4671,7 +4677,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_citadel_plate"
+          "mage_citadel_plate",
+          "mage_citadel_cape"
         ]
       },
       "implicit": [
@@ -5720,7 +5727,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_longsight_coat"
+          "mage_longsight_coat",
+          "mage_longsight_tails"
         ],
         "hero_wight_man": ["legend_traveller_coat_closed"],
         "hero_wight_woman": ["legend_traveller_coat_closed"]
@@ -5989,7 +5997,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_anvilback_hauberk"
+          "mage_anvilback_hauberk",
+          "mage_anvilback_cape"
         ]
       },
       "implicit": [
@@ -6463,7 +6472,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_cairnheart_plate"
+          "mage_cairnheart_plate",
+          "mage_cairnheart_cape"
         ]
       },
       "implicit": [

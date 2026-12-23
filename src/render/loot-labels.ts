@@ -8,7 +8,7 @@ import type { ItemNames } from './item-names.ts';
 import { anchorInView, type ItemPoint, LABEL_EDGE, placeTag, squaredDistance, type TagPlace, type ViewSize } from './label-edge.ts';
 import { type Folding, type LabelSpot, type RankedBox, type ScreenRect, foldPiles, settleLabels } from './label-stack.ts';
 import { type LootTip, type TipCheck, createLootTip } from './loot-tip.ts';
-import { lootShown, pilesFold } from './loot-shown.ts';
+import { labelRisen, labelTier, lootShown, pilesFold } from './loot-shown.ts';
 import type { LootLabel } from './overlay-labels.ts';
 import { place } from './overlay-place.ts';
 import { floorUp } from './terrain-lift.ts';
@@ -30,7 +30,6 @@ export const LOOT_LABELS = {
 } as const;
 
 export interface LootLabelHooks {
-  readonly findLabel: string;
   onPickup(groundId: number): void;
   onLootEnter(item: ItemInstance, x: number, y: number): void;
   onLootMove(x: number, y: number): void;
@@ -73,14 +72,16 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
   const moved: Set<number> = new Set<number>();
 
   const labelFor = (world: World, ground: GroundItem): void => {
-    if (ground.content.kind !== 'item' || labels.has(ground.id)) return;
+    if (ground.content.kind !== 'item' || labels.has(ground.id) || !labelRisen(ground.age, ground.find !== null)) return;
+    const rarityId: string = ground.content.item.rarity;
+    const rank: number = world.content.rarities.findIndex((rarity): boolean => rarity.id === rarityId);
     const element: HTMLDivElement = document.createElement('div');
-    element.className = ground.find === null ? 'loot-label' : 'loot-label find';
+    element.className = ground.find === null ? `loot-label ${labelTier(rank)}` : 'loot-label find';
     const inner: HTMLSpanElement = document.createElement('span');
     const arrow: HTMLElement = document.createElement('i');
     arrow.className = 'loot-arrow';
-    inner.textContent = ground.find === null ? itemName(world.content, ground.content.item) : hooks.findLabel;
-    if (ground.find === null) inner.style.color = rarityOf(world.content, ground.content.item).color;
+    inner.textContent = itemName(world.content, ground.content.item);
+    if (ground.find === null) element.style.setProperty('--rarity', rarityOf(world.content, ground.content.item).color);
     element.append(inner, arrow);
     element.addEventListener('pointerdown', (event: PointerEvent): void => {
       event.preventDefault();
@@ -101,7 +102,6 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
       tip.leave(ground.id);
     });
     layer.append(element);
-    const rank: number = world.content.rarities.findIndex((rarity): boolean => rarity.id === item.rarity);
     labels.set(ground.id, { element, inner, ground, folded: false, more: 0, leaving: -1, rank, width: LOOT_LABELS.labelWidth, height: LOOT_LABELS.labelHeight, shown: true });
   };
 

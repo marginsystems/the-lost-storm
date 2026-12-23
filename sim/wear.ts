@@ -144,7 +144,7 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
     for (const id of wornWearables(content, other, wear, null)) wearables.add(wearKey(frameOf(content, other), id));
     for (const id of gear) attachments.add(id);
   };
-  const people: string[] = zone.npcs.map((placed): string => placed.npc);
+  const people: string[] = [...zone.npcs.map((placed): string => placed.npc), ...zone.scenes.map((scene): string => scene.npc)];
   if (follower !== null) people.push(follower);
   for (const id of people) {
     const npc: NpcDef | undefined = content.npcs.get(id);

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { MarkerKind, MarkerLibrary } from '../sim/content/marker-types.ts';
 import { markerLibrary } from '../sim/content/parse-markers.ts';
+import { each, fields, text as named } from '../sim/content/read.ts';
 import { SHORE_KITS } from '../src/render/shore-kits.ts';
 import { testedSource } from '../tools/affected.ts';
 
@@ -155,6 +156,22 @@ void test('waypoints, ways between levels and checkpoints are solid models, neve
   assert.deepEqual(missing, [], 'every marker kind in data/markers.json names a model under public/models');
   const glowing: string[] = typescript.filter((source: SourceFile): boolean => source.path.startsWith('src') && !source.path.endsWith('.test.ts') && source.lines.some((line: string): boolean => PLACE_GLOW.test(line)) && source.lines.some((line: string): boolean => PLACE_READ.test(line))).map((source: SourceFile): string => source.path);
   assert.deepEqual(glowing, [], 'draw a place with createPlaceMarkers from a marker kind, not with ground light');
+});
+
+const MODEL_FILE: { readonly length: number; readonly json: number } = { length: 12, json: 20 };
+
+function modelMaterials(path: string): string[] {
+  const file: Buffer = readFileSync(path);
+  const text: string = file.subarray(MODEL_FILE.json, MODEL_FILE.json + file.readUInt32LE(MODEL_FILE.length)).toString('utf8');
+  return each(fields(JSON.parse(text), path)['materials'], `${path}.materials`, (value: unknown, where: string): string => named(fields(value, where), 'name', where));
+}
+
+void test('every material of a place model is dressed in a surface, glows or is its veil', (): void => {
+  const library: MarkerLibrary = markerLibrary(JSON.parse(readFileSync('data/markers.json', 'utf8')), 'markers');
+  const plain: string[] = [...library.kinds.values()].flatMap((kind: MarkerKind): string[] =>
+    modelMaterials(join('public', kind.model)).filter((name: string): boolean => kind.surfaces[name] === undefined && !kind.glow.includes(name) && name !== kind.veil?.node).map((name: string): string => `${kind.id}: ${name}`),
+  );
+  assert.deepEqual(plain, [], 'a material with no surface keeps the flat colour of its file');
 });
 
 const WHOLE_OBJECT_BOUNDS: RegExp = /\.(setFromObject|expandByObject)\(/;

@@ -1,0 +1,53 @@
+import type { IUniform } from 'three';
+import { ShaderChunk, Vector3 } from 'three';
+import { glsl } from './glsl.ts';
+
+interface HeroGlintTuning {
+  readonly share: number;
+  readonly near: number;
+  readonly most: number;
+  readonly loop: string;
+  readonly read: string;
+  readonly lit: string;
+  readonly after: string;
+}
+
+export const HERO_GLINT: HeroGlintTuning = {
+  share: 0.1,
+  near: 0.25,
+  most: 1,
+  loop: 'PointLight pointLight;',
+  read: 'getPointLightInfo( pointLight, geometryPosition, directLight );',
+  lit: 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+  after: 'SpotLight spotLight;',
+};
+
+export const HERO_LIGHT_AT: IUniform<Vector3> = { value: new Vector3() };
+
+export const HERO_GLINT_UNIFORMS: Readonly<Record<string, IUniform>> = { uHeroLightAt: HERO_LIGHT_AT };
+
+export const HERO_GLINT_HEAD: string = '#ifndef HERO_GLINT\n#define HERO_GLINT\nuniform vec3 uHeroLightAt;\n#endif';
+
+export function calmGlint(glint: number): number {
+  return glint / Math.sqrt(Math.sqrt(1 + (glint / HERO_GLINT.most) ** 4));
+}
+
+const CALM: string = [
+  'glintNow = reflectedLight.directSpecular - glintBefore;',
+  `glintNow /= sqrt( sqrt( 1.0 + pow4( max( max( glintNow.r, glintNow.g ), glintNow.b ) / ${glsl(HERO_GLINT.most)} ) ) );`,
+  `if ( distance( pointLight.position, heroGlintAt ) < ${glsl(HERO_GLINT.near)} ) glintNow *= ${glsl(HERO_GLINT.share)};`,
+  'reflectedLight.directSpecular = glintBefore + glintNow;',
+].join('\n\t\t');
+
+export function calmGlints(chunk: string = ShaderChunk.lights_fragment_begin): string {
+  const start: number = chunk.indexOf(HERO_GLINT.loop);
+  const end: number = chunk.indexOf(HERO_GLINT.after, start);
+  const loop: string = chunk.slice(start, end);
+  if (start < 0 || end < 0 || !loop.includes(HERO_GLINT.read) || !loop.includes(HERO_GLINT.lit)) throw new Error('The lights chunk has no point light loop to calm the glints of');
+  return [
+    chunk.slice(0, start),
+    'vec3 glintBefore = vec3( 0.0 );\n\tvec3 glintNow = vec3( 0.0 );\n\tvec3 heroGlintAt = ( viewMatrix * vec4( uHeroLightAt, 1.0 ) ).xyz;\n\t',
+    loop.replaceAll(HERO_GLINT.read, `glintBefore = reflectedLight.directSpecular;\n\t\t${HERO_GLINT.read}`).replaceAll(HERO_GLINT.lit, `${HERO_GLINT.lit}\n\t\t${CALM}`),
+    chunk.slice(end),
+  ].join('');
+}

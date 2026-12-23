@@ -18,6 +18,10 @@ import type { BarkStrip } from './bark-strip.ts';
 import { createBossBar } from './boss-bar.ts';
 import type { BossBar } from './boss-bar.ts';
 import type { Banners } from './banners.ts';
+import { createFirstSight, FIRST_SIGHT } from './first-sight.ts';
+import type { FirstSight } from './first-sight.ts';
+import { CALM, createCalmWatch } from './calm.ts';
+import type { CalmWatch } from './calm.ts';
 import type { ActionId } from '../settings/bindings.ts';
 import { flaskAction } from '../settings/bindings.ts';
 import { createBagFull } from './bag-full.ts';
@@ -56,6 +60,7 @@ import type { KeyMoveLine } from './key-move-line.ts';
 import { createHints } from './hints.ts';
 import type { Hints } from './hints.ts';
 import { createInventoryPanel } from './inventory-panel.ts';
+import type { InventoryPanel } from './inventory-panel.ts';
 import { createMapPanel } from './map-panel.ts';
 import type { MapPanel } from './map-panel.ts';
 import { watchFit } from './fit-view.ts';
@@ -75,7 +80,7 @@ import { createSaleOffer } from './sale-offer.ts';
 import { createTipRehearsal, createTipStage, rehearsalItems } from './tip-rehearsal.ts';
 import type { TipRehearsal, TipStage } from './tip-rehearsal.ts';
 import { createPaintRehearsal, createPaintStage } from './paint-rehearsal.ts';
-import type { FrameTicks, PaintRehearsal } from './paint-rehearsal.ts';
+import type { FrameTicks, PaintRehearsal, RehearsalTally } from './paint-rehearsal.ts';
 import { createTooltip } from './tooltip.ts';
 import type { Tooltip } from './tooltip.ts';
 import { sceneCovered } from './scene-cover.ts';
@@ -155,7 +160,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
   const context: HudContext = { api, tooltip, sale: createSaleOffer() };
   const cluster: HudCluster | null = api.touch ? null : createHudCluster();
   if (api.touch) createPhonePlate(root);
-  const globes: Globes = createGlobes(cluster?.globes ?? { life: root, mana: root });
+  const globes: Globes = createGlobes(cluster?.globes ?? { life: root, mana: root }, api.touch);
   const tailwind: TailwindMeter = createTailwindView(globes.group('life'));
   const flaskKey = (slot: number): string => {
     const action: ActionId | null = flaskAction(slot);
@@ -166,6 +171,8 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
   const surge: WorldStatus = createSurgeStatus(root);
   const descentStatus: WorldStatus = createDescentStatus(root);
   const banners: Banners = createBanners(root, labels);
+  const calm: CalmWatch = createCalmWatch();
+  const firstSight: FirstSight = createFirstSight(api.world.player.visited.length);
   const death: WorldStatus = createDeathPanel(root, api);
   const targets: FrameTargets = createFrameTargets();
   const quests: QuestTracker = createQuestTracker(root, targets);
@@ -182,11 +189,11 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
   let bagTimer: number | null = null;
   const acknowledgeBag = (): void => {
     if (bagTimer !== null) window.clearTimeout(bagTimer);
-    root.classList.add(PICKUP_NOTE.bagClass);
+    root.classList.remove(PICKUP_NOTE.bagClass);
     bagTimer = window.setTimeout((): void => {
-      root.classList.remove(PICKUP_NOTE.bagClass);
-      bagTimer = null;
-    }, PICKUP_NOTE.bagMs);
+      root.classList.add(PICKUP_NOTE.bagClass);
+      bagTimer = window.setTimeout((): void => root.classList.remove(PICKUP_NOTE.bagClass), PICKUP_NOTE.bagMs);
+    }, PICKUP_NOTE.bagWaitMs);
   };
   if (cluster !== null) bottom.appendChild(cluster.element);
   const mid: HTMLElement = cluster?.mid ?? bottom;
@@ -203,7 +210,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     overlays.send({ type: 'close', id: 'map' });
   });
   root.insertBefore(map.element, bottom);
-  const inventoryPanel: PanelView = createInventoryPanel(root, context);
+  const inventoryPanel: InventoryPanel = createInventoryPanel(root, context);
   const characterPanel: CharacterPanel = createCharacterPanel(root, context, inventoryPanel.element);
   const chartPanel: ChartPanel = createTreePanel(root, context, (): void => {
     overlays.send({ type: 'close', id: 'chart' });
@@ -350,6 +357,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     },
     rereadCharacter(): void {
       alive = api.world.player.alive;
+      inventoryPanel.rereadCharacter();
       fps.resetDps();
       hints.reread();
       refreshOpen('inventory');
@@ -364,8 +372,8 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       rehearsal.step(api.world.zone);
       painted.step();
     },
-    rehearsePaint(ticks: FrameTicks): Promise<void> {
-      return painted.run(ticks);
+    rehearsePaint(ticks: FrameTicks, tally?: RehearsalTally): Promise<void> {
+      return painted.run(ticks, tally);
     },
     coversScene(): boolean {
       return sceneCovered(overlays.state());
@@ -391,6 +399,11 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       descentStatus.update(world);
       death.update(world);
       quests.update(world);
+      const rested: boolean = calm.step(world, dt);
+      banners.update({ shown: view === 'shown', calm: rested });
+      labels.classList.toggle(CALM.underFireClass, !rested);
+      root.classList.toggle(CALM.underFireClass, !rested);
+      root.classList.toggle(FIRST_SIGHT.hudClass, firstSight.step(world.player.visited.length, banners.naming(), view === 'shown' ? dt : 0));
       hints.update(world, pending.splice(0, pending.length));
       bossBar.update(world);
       buttons.tree?.setBadge(world.player.skillPoints);

@@ -64,7 +64,7 @@ export function headingOnMap(matrix: MapMatrix, facing: number): number {
   return Math.atan2(matrix.b * dx + matrix.d * dz, matrix.a * dx + matrix.c * dz);
 }
 
-export function edgeMark(point: MapPoint, width: number, height: number, margin: number): EdgeMark {
+export function edgeMark(point: MapPoint, width: number, height: number, margin: number, round: boolean = false): EdgeMark {
   const cx: number = width / 2;
   const cy: number = height / 2;
   const dx: number = point.x - cx;
@@ -72,6 +72,12 @@ export function edgeMark(point: MapPoint, width: number, height: number, margin:
   const angle: number = Math.atan2(dy, dx);
   const halfW: number = cx - margin;
   const halfH: number = cy - margin;
+  if (round) {
+    const away: number = Math.hypot(dx, dy);
+    const radius: number = Math.min(halfW, halfH);
+    if (away <= radius) return { x: point.x, y: point.y, angle, inside: true };
+    return { x: cx + (dx / away) * radius, y: cy + (dy / away) * radius, angle, inside: false };
+  }
   if (Math.abs(dx) <= halfW && Math.abs(dy) <= halfH) return { x: point.x, y: point.y, angle, inside: true };
   const reach: number = Math.min(Math.abs(dx) > 0 ? halfW / Math.abs(dx) : Infinity, Math.abs(dy) > 0 ? halfH / Math.abs(dy) : Infinity);
   return { x: cx + dx * reach, y: cy + dy * reach, angle, inside: false };

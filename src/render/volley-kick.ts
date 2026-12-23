@@ -1,9 +1,14 @@
 export const VOLLEY = {
   punch: 0.16,
   punchShake: 0.12,
-  crit: 2,
+  heavy: 0.34,
+  heavyFrom: 0.2,
+  heavyShake: 0.5,
+  crit: 1.6,
   gain: 0.3,
-  ceiling: 0.32,
+  ceiling: 0.55,
+  hurt: 0.16,
+  hurtFull: 0.3,
 } as const;
 
 export interface VolleyHit {
@@ -30,7 +35,13 @@ interface Gathered {
 }
 
 export function hitKick(shake: number, crit: boolean): number {
-  return VOLLEY.punch * (crit ? VOLLEY.crit : 1) * Math.min(1, Math.max(0, shake) / VOLLEY.punchShake);
+  const light: number = VOLLEY.punch * Math.min(1, Math.max(0, shake) / VOLLEY.punchShake);
+  const heavy: number = Math.min(1, Math.max(0, shake - VOLLEY.heavyFrom) / (VOLLEY.heavyShake - VOLLEY.heavyFrom));
+  return (light + (VOLLEY.heavy - VOLLEY.punch) * heavy) * (crit ? VOLLEY.crit : 1);
+}
+
+export function hurtKick(share: number): number {
+  return VOLLEY.hurt + (VOLLEY.ceiling - VOLLEY.hurt) * Math.min(1, Math.max(0, share) / VOLLEY.hurtFull);
 }
 
 export function volleyAmount(strongest: number, count: number): number {

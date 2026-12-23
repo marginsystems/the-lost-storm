@@ -1,8 +1,9 @@
 export const CAMERA_ACCENT = {
   hitPullback: 0.012,
-  hitShift: 0.1,
-  hitRise: 0.12,
-  hitTotal: 0.54,
+  hitShift: 0.22,
+  hitRise: 0.05,
+  hitTotal: 0.46,
+  hitReturn: 2.4,
   levelPushIn: 0.032,
   levelLift: 0.15,
   levelRise: 0.34,
@@ -62,17 +63,27 @@ function smooth(value: number): number {
   return t * t * (3 - 2 * t);
 }
 
+function thrown(value: number): number {
+  const left: number = 1 - clamp01(value);
+  return 1 - left * left;
+}
+
+function settle(age: number): number {
+  const left: number = 1 - clamp01((age - CAMERA_ACCENT.hitRise) / (CAMERA_ACCENT.hitTotal - CAMERA_ACCENT.hitRise));
+  return left ** CAMERA_ACCENT.hitReturn;
+}
+
 function sampleHit(accent: CameraAccent): { readonly pull: number; readonly shiftX: number; readonly shiftZ: number } {
   if (accent.hitStrength <= 0 || accent.hitAge >= CAMERA_ACCENT.hitTotal) return { pull: 0, shiftX: 0, shiftZ: 0 };
   if (accent.hitAge < CAMERA_ACCENT.hitRise) {
-    const u: number = smooth(accent.hitAge / CAMERA_ACCENT.hitRise);
+    const u: number = thrown(accent.hitAge / CAMERA_ACCENT.hitRise);
     return {
       pull: accent.hitFromPull + (accent.hitTargetPull - accent.hitFromPull) * u,
       shiftX: accent.hitFromX + (accent.hitTargetX - accent.hitFromX) * u,
       shiftZ: accent.hitFromZ + (accent.hitTargetZ - accent.hitFromZ) * u,
     };
   }
-  const fall: number = 1 - smooth((accent.hitAge - CAMERA_ACCENT.hitRise) / (CAMERA_ACCENT.hitTotal - CAMERA_ACCENT.hitRise));
+  const fall: number = settle(accent.hitAge);
   return {
     pull: accent.hitTargetPull * fall,
     shiftX: accent.hitTargetX * fall,
@@ -110,7 +121,8 @@ export function triggerHitAccent(accent: CameraAccent, strength: number, dirX: n
       hitTargetZ: nz * clamped * CAMERA_ACCENT.hitShift,
     };
   }
-  if (clamped <= accent.hitStrength) return accent;
+  const left: number = accent.hitAge < CAMERA_ACCENT.hitRise ? 1 : settle(accent.hitAge);
+  if (clamped <= accent.hitStrength * left) return accent;
   const current = sampleHit(accent);
   return {
     ...accent,

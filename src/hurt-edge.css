@@ -1,0 +1,47 @@
+.hurt-edge {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  background: radial-gradient(ellipse 56% 62% at var(--from-x, 50%) var(--from-y, 100%), rgba(158, 24, 16, 0.78) 0%, rgba(128, 18, 14, 0.5) 38%, rgba(104, 14, 12, 0.16) 72%, rgba(96, 12, 12, 0) 100%);
+}
+
+.hurt-edge.strike-a {
+  animation: hurt-edge-a calc(var(--spring-smooth-ms) * 1.25) var(--spring-smooth);
+}
+
+.hurt-edge.strike-b {
+  animation: hurt-edge-b calc(var(--spring-smooth-ms) * 1.25) var(--spring-smooth);
+}
+
+@keyframes hurt-edge-a {
+  0% {
+    opacity: 0;
+    visibility: visible;
+  }
+
+  9% {
+    opacity: var(--strength, 0.5);
+  }
+
+  100% {
+    opacity: 0;
+    visibility: visible;
+  }
+}
+
+@keyframes hurt-edge-b {
+  0% {
+    opacity: 0;
+    visibility: visible;
+  }
+
+  9% {
+    opacity: var(--strength, 0.5);
+  }
+
+  100% {
+    opacity: 0;
+    visibility: visible;
+  }
+}

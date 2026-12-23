@@ -6,22 +6,23 @@
 
 .chart-share-btn {
   padding: 4px 9px;
-  border-radius: 6px;
-  border: 1px solid rgba(220, 196, 148, 0.28);
-  background: rgba(16, 22, 34, 0.72);
-  color: #e7d4ab;
+  border-radius: 3px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
   font: 600 11px/1.2 var(--sans, system-ui, sans-serif);
   letter-spacing: 0.04em;
   cursor: pointer;
+  transition:
+    background var(--spring-smooth-ms) var(--spring-smooth),
+    color var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .chart-share-btn:hover {
-  border-color: rgba(240, 210, 148, 0.62);
-  color: #fff6e2;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .chart-share-btn.done {
-  border-color: rgba(143, 216, 255, 0.65);
   color: #bce9ff;
 }
 

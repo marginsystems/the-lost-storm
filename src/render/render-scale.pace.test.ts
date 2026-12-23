@@ -27,7 +27,7 @@ void test('a game paced to 30 frames a second keeps full resolution while it hol
 void test('a paced game that misses its own pace on the GPU still lowers the scale', (): void => {
   const scale: RenderScale = createRenderScale(1.25, 30);
   assert.equal(feed(scale, PACED_MISSED, RENDER_SCALE.window), 1);
-  assert.equal(scale.scale, 0.875);
+  assert.equal(scale.scale, 0.6875);
 });
 
 void test('pacing an unpaced scale moves its budget', (): void => {

@@ -72,9 +72,12 @@ export interface Glow {
   readonly y: number;
   readonly z: number;
   readonly size: number;
+  readonly tall: number;
   readonly color: string;
   readonly strength: number;
 }
+
+export type Lantern = Pick<Glow, 'size' | 'color' | 'strength'>;
 
 export interface Lamp {
   readonly x: number;
@@ -84,6 +87,16 @@ export interface Lamp {
   readonly intensity: number;
   readonly distance: number;
   readonly flicker: number;
+}
+
+export interface StormRing {
+  readonly radius: number;
+  readonly lift: number;
+  readonly height: number;
+  readonly panels: number;
+  readonly color: string;
+  readonly light: string;
+  readonly rifts: readonly number[];
 }
 
 export interface LobbySet {
@@ -97,10 +110,12 @@ export interface LobbySet {
   readonly haze: number;
   readonly pieces: readonly SetPiece[];
   readonly skylines: readonly Skyline[];
+  readonly storm: StormRing | null;
   readonly skirt: Skirt | null;
   readonly flash: Flash | null;
   readonly roosts: readonly Roost[];
   readonly glows: readonly Glow[];
+  readonly lantern: Lantern | null;
   readonly lamps: readonly Lamp[];
 }
 
@@ -144,6 +159,15 @@ function readSkyline(value: unknown, where: string): Skyline {
   return { radius: positive(source, 'radius', where), sink: optional(source, 'sink', 0, where), color: source['color'] === undefined ? LOBBY_SET_PICK.skylineColor : colour(source, 'color', where), pieces: each(source['pieces'], `${where} pieces`, readSkylinePiece) };
 }
 
+function readStorm(value: unknown, where: string): StormRing | null {
+  if (value === null || value === undefined) return null;
+  const source: Fields = fields(value, where);
+  const rifts: readonly number[] = each(source['rifts'], `${where} rifts`, (rift: unknown, at: string): number => numeric({ rift }, 'rift', at));
+  const storm: StormRing = { radius: positive(source, 'radius', where), lift: numeric(source, 'lift', where), height: positive(source, 'height', where), panels: positive(source, 'panels', where), color: colour(source, 'color', where), light: colour(source, 'light', where), rifts };
+  if (storm.panels % 2 !== 0) throw new ContentError(where, 'a storm needs an even number of panels, so that neighbours mirror each other all the way round');
+  return storm;
+}
+
 function readRubble(value: unknown, where: string): Rubble | null {
   if (value === null || value === undefined) return null;
   const source: Fields = fields(value, where);
@@ -181,7 +205,12 @@ function readRoost(value: unknown, where: string): Roost {
 
 function readGlow(value: unknown, where: string): Glow {
   const source: Fields = fields(value, where);
-  return { x: numeric(source, 'x', where), y: numeric(source, 'y', where), z: numeric(source, 'z', where), size: positive(source, 'size', where), color: colour(source, 'color', where), strength: share(source, 'strength', where) };
+  return { x: numeric(source, 'x', where), y: numeric(source, 'y', where), z: numeric(source, 'z', where), size: positive(source, 'size', where), tall: 1, color: colour(source, 'color', where), strength: share(source, 'strength', where) };
+}
+
+function readLantern(value: unknown, where: string): Lantern {
+  const source: Fields = fields(value, where);
+  return { size: positive(source, 'size', where), color: colour(source, 'color', where), strength: share(source, 'strength', where) };
 }
 
 function readLamp(value: unknown, where: string): Lamp {
@@ -213,9 +242,11 @@ function readSet(value: unknown, where: string): LobbySet {
     pieces: each(source['pieces'], `${at} pieces`, readPiece),
     skylines: source['skylines'] === undefined ? [] : each(source['skylines'], `${at} skylines`, readSkyline),
     skirt: readSkirt(source['skirt'], `${at} skirt`),
+    storm: readStorm(source['storm'], `${at} storm`),
     flash: readFlash(source['flash'], `${at} flash`),
     roosts: source['roosts'] === undefined ? [] : each(source['roosts'], `${at} roosts`, readRoost),
     glows: source['glows'] === undefined ? [] : each(source['glows'], `${at} glows`, readGlow),
+    lantern: source['lantern'] === undefined ? null : readLantern(source['lantern'], `${at} lantern`),
     lamps: source['lamps'] === undefined ? [] : each(source['lamps'], `${at} lamps`, readLamp),
   };
   if (set.fogFar <= set.fogNear) throw new ContentError(at, 'fogFar is not beyond fogNear');

@@ -5,6 +5,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  padding-top: 34vh;
   pointer-events: none;
   background: radial-gradient(ellipse at center, rgba(8, 2, 4, 0) 0%, rgba(8, 2, 4, 0.55) 100%);
   backdrop-filter: none;
@@ -22,102 +24,208 @@
   visibility: visible;
   backdrop-filter: saturate(0.12) brightness(0.42);
   transition:
-    opacity calc(var(--spring-smooth-ms) * 2) var(--spring-smooth),
-    backdrop-filter calc(var(--spring-smooth-ms) * 2) var(--spring-smooth),
+    opacity calc(var(--spring-smooth-ms) * 2) var(--spring-smooth) var(--spring-smooth-ms),
+    backdrop-filter calc(var(--spring-smooth-ms) * 2) var(--spring-smooth) var(--spring-smooth-ms),
     visibility 0s;
 }
 
 .death-panel {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  min-width: 250px;
-  padding: 16px 20px 18px;
-  border-radius: 2px;
-  background: rgba(10, 8, 10, 0.78);
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 0 24px 6vh;
   text-align: center;
-  opacity: 0;
-  transform: translateY(14px) scale(0.97);
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy);
 }
 
-.death-screen.visible .death-panel {
+.death-panel::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -90px -140px -40px;
+  background: radial-gradient(closest-side, rgba(5, 3, 5, 0.72), rgba(5, 3, 5, 0.5) 46%, rgba(5, 3, 5, 0.14) 80%, rgba(5, 3, 5, 0));
+}
+
+.death-title,
+.death-cause,
+.death-actions {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity calc(var(--spring-smooth-ms) * 1.6) var(--spring-smooth), transform calc(var(--spring-bouncy-ms) * 1.4) var(--spring-smooth);
+}
+
+.death-screen.visible :is(.death-title, .death-cause, .death-actions) {
   opacity: 1;
   transform: none;
-  transition-delay: var(--spring-smooth-ms);
+  transition-delay: calc(var(--spring-smooth-ms) * var(--after, 1.7));
+}
+
+.death-screen.visible .death-cause {
+  --after: 2.3;
+}
+
+.death-screen.visible .death-actions {
+  --after: 2.8;
 }
 
 .death-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
   font-family: var(--serif);
-  font-size: 26px;
-  letter-spacing: 0.16em;
-  text-indent: 0.16em;
-  color: #b5403f;
+  font-size: 54px;
+  line-height: 1.15;
+  letter-spacing: 0.2em;
+  text-wrap: balance;
+  color: #cf5049;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9), 0 0 38px rgba(168, 32, 30, 0.45);
+}
+
+.death-title::before,
+.death-title::after {
+  content: '';
+  flex: 0 1 auto;
+  width: 110px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(207, 80, 73, 0.75));
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform calc(var(--spring-bouncy-ms) * 1.8) var(--spring-smooth);
+}
+
+.death-title::after {
+  margin: 0 0.2em 0 -0.2em;
+  background: linear-gradient(to left, transparent, rgba(207, 80, 73, 0.75));
+  transform-origin: left center;
+}
+
+.death-screen.visible .death-title::before,
+.death-screen.visible .death-title::after {
+  transform: none;
+  transition-delay: calc(var(--spring-smooth-ms) * 1.4);
 }
 
 .death-cause {
-  font-size: 14px;
-  color: var(--text-dim);
-  margin-bottom: 4px;
+  margin-top: 12px;
+  font-size: 18px;
+  font-style: italic;
+  text-wrap: balance;
+  color: #d9cdbd;
+  text-shadow: var(--legible-shadow);
 }
 
 .death-cost {
   max-height: 0;
-  margin-top: -10px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--storm);
+  text-shadow: var(--legible-shadow);
   opacity: 0;
   transform: translateY(6px);
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy), max-height var(--spring-smooth-ms) var(--spring-smooth), margin var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .death-screen.visible .death-cost.shown {
-  max-height: 20px;
-  margin-top: -6px;
-  margin-bottom: 4px;
+  max-height: 24px;
+  margin-top: 4px;
   opacity: 1;
   transform: none;
-  transition-delay: calc(var(--spring-smooth-ms) * 2);
+  transition-delay: calc(var(--spring-smooth-ms) * 2.2);
 }
 
 .death-actions {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 40px;
+  margin-top: 44px;
 }
 
 .death-button {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 7px 10px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 4px 2px;
   border: 0;
-  border-radius: 2px;
   outline: none;
-  background: rgba(255, 255, 255, 0.045);
-  color: var(--text);
+  background: none;
+  color: rgba(239, 230, 214, 0.78);
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: 18px;
+  text-shadow: var(--legible-shadow);
   cursor: pointer;
-  opacity: 0.35;
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), background-color var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-snappy-ms) var(--spring-snappy);
+  opacity: 0.3;
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), color var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.death-button:first-child {
+  color: #fbf3e2;
+}
+
+.death-button .hg-face {
+  animation: none;
+}
+
+.death-button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ember) 24%, var(--ember) 76%, transparent);
+  transform: scaleX(0);
+  transition: transform var(--spring-smooth-ms) var(--spring-bouncy);
 }
 
 .death-screen.ready .death-button {
   opacity: 1;
 }
 
-.death-screen.ready .death-button:hover {
-  background: rgba(255, 255, 255, 0.1);
+.death-screen.ready .death-button:is(:hover, :focus-visible) {
+  color: #fff;
+}
+
+.death-screen.ready .death-button:is(:hover, :focus-visible)::after {
+  transform: none;
 }
 
 .death-screen.ready .death-button:active {
-  transform: scale(0.985);
+  transform: scale(0.97);
 }
 
-.death-button-hint {
-  font-size: 12px;
-  color: var(--text-dim);
+body.touch .death-title {
+  gap: 12px;
+  font-size: 30px;
+  letter-spacing: 0.12em;
+}
+
+body.touch .death-title::before,
+body.touch .death-title::after {
+  width: 34px;
+}
+
+body.touch .death-title::after {
+  margin: 0 0.12em 0 -0.12em;
+}
+
+body.touch .death-cause {
+  margin-top: 8px;
+  font-size: 16px;
+}
+
+body.touch .death-actions {
+  gap: 4px 36px;
+  margin-top: 26px;
+}
+
+body.touch .death-button {
+  min-height: 44px;
 }

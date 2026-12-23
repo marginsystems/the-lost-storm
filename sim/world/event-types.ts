@@ -27,7 +27,7 @@ export type WorldEvent =
   | { readonly type: 'skill_interrupt'; readonly actorId: number }
   | { readonly type: 'channel_end'; readonly actorId: number; readonly skill: SkillDef }
   | { readonly type: 'projectile_spawn'; readonly projectile: ProjectileState }
-  | { readonly type: 'projectile_end'; readonly id: number; readonly pos: Vec2; readonly hit: boolean; readonly skill: SkillDef }
+  | { readonly type: 'projectile_end'; readonly id: number; readonly pos: Vec2; readonly hit: boolean; readonly hurt?: boolean; readonly skill: SkillDef }
   | { readonly type: 'damage'; readonly targetId: number; readonly sourceId: number; readonly targetTeam: Team; readonly amount: number; readonly dealt?: number; readonly crit: boolean; readonly killed: boolean; readonly pos: Vec2; readonly direction: Vec2; readonly skill: SkillDef; readonly burn: boolean; readonly staggered?: boolean; readonly shoveGraced: boolean }
   | { readonly type: 'burn'; readonly targetId: number; readonly skill: SkillDef; readonly pos: Vec2; readonly duration: number }
   | { readonly type: 'soak'; readonly targetId: number; readonly skill: SkillDef; readonly pos: Vec2; readonly duration: number }

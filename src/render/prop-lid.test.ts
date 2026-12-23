@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BufferAttribute, BufferGeometry } from 'three';
 import type { LidStep, LidSwing } from './prop-lid.ts';
-import { closedSwing, lidAngle, openAt, PROP_LID, splitAtSeam, stepLid } from './prop-lid.ts';
+import { closedSwing, lidAngle, openAt, PROP_LID, raiseFloor, splitAtSeam, stepLid } from './prop-lid.ts';
 
 const FRAME: number = 1 / 60;
 
@@ -77,4 +77,19 @@ void test('a model splits at the seam into the triangles below and the triangles
   assert.equal(splitAtSeam(geometry, 0.4, false).getAttribute('position').count, 3);
   assert.equal(splitAtSeam(geometry, 0.4, true).getAttribute('position').count, 3);
   assert.equal(splitAtSeam(geometry, 0.4, true).getAttribute('position').getY(0), Math.fround(0.6));
+});
+
+void test('only the bottom of an open box rises to a floor, and its walls and underside stay put', (): void => {
+  const seam: number = 0.4;
+  const low: number = seam * PROP_LID.floorBand * 0.5;
+  const geometry: BufferGeometry = new BufferGeometry();
+  const floor: readonly number[] = [0, low, 0, 1, low, 0, 0, low, 1];
+  const underside: readonly number[] = [0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const wall: readonly number[] = [0, low, 0, 1, low, 0, 0, seam, 0];
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array([...floor, ...underside, ...wall]), 3));
+  geometry.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
+  raiseFloor(geometry, seam);
+  const position = geometry.getAttribute('position');
+  const heights: number[] = Array.from({ length: position.count }, (_: unknown, corner: number): number => position.getY(corner));
+  assert.deepEqual(heights, [...Array.from({ length: 3 }, (): number => Math.fround(seam * PROP_LID.floorShare)), 0, 0, 0, Math.fround(low), Math.fround(low), Math.fround(seam)]);
 });

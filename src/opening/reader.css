@@ -17,24 +17,34 @@
 }
 
 .reader-sheet {
+  position: relative;
+  isolation: isolate;
   box-sizing: border-box;
-  width: min(380px, 100%);
-  padding: 34px 30px 26px;
-  border-radius: 3px;
-  rotate: -0.6deg;
-  background-color: #d8cdb3;
-  background-image:
-    radial-gradient(ellipse at 28% 18%, rgba(255, 250, 236, 0.4), transparent 58%),
-    radial-gradient(ellipse at 82% 88%, rgba(118, 92, 58, 0.24), transparent 52%),
-    radial-gradient(ellipse at 12% 94%, rgba(96, 74, 44, 0.16), transparent 40%),
-    radial-gradient(ellipse at center, transparent 52%, rgba(86, 66, 38, 0.32) 100%);
-  box-shadow:
-    0 26px 60px rgba(0, 0, 0, 0.55),
-    inset 0 0 42px rgba(104, 80, 48, 0.28);
+  width: min(420px, 100%);
+  padding: 44px 34px 32px;
+  rotate: -0.8deg;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4)) drop-shadow(0 24px 34px rgba(0, 0, 0, 0.5));
   color: #2b241b;
   text-align: center;
   font-family: var(--serif);
   animation: reader-sheet-in var(--spring-bouncy-ms) var(--spring-bouncy) both;
+}
+
+.reader-sheet::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  clip-path: polygon(0.0% 0.9%, 7.6% 0.7%, 12.5% 0.9%, 17.8% 0.8%, 25.4% 1.3%, 30.0% 0.5%, 36.2% 1.3%, 44.4% 0.1%, 51.5% 1.5%, 56.7% 1.0%, 61.4% 0.0%, 68.8% 0.1%, 74.0% 0.4%, 79.8% 0.7%, 87.3% 1.3%, 93.8% 1.0%, 99.3% 0.0%, 99.7% 8.2%, 98.9% 18.7%, 99.2% 26.4%, 99.7% 32.6%, 99.9% 40.8%, 99.6% 51.1%, 99.6% 59.8%, 99.1% 68.6%, 99.8% 72.9%, 99.5% 85.0%, 99.6% 93.7%, 100.0% 98.8%, 92.9% 99.5%, 88.8% 99.4%, 79.8% 98.6%, 76.2% 99.5%, 70.0% 99.9%, 61.6% 99.7%, 56.1% 99.1%, 51.0% 98.6%, 44.9% 98.8%, 38.7% 99.2%, 32.1% 99.5%, 23.5% 98.5%, 19.4% 98.3%, 13.4% 99.3%, 5.1% 98.8%, 1.1% 100.0%, 0.3% 92.9%, 0.4% 82.2%, 0.1% 75.8%, 0.6% 68.4%, 0.7% 59.4%, 0.5% 50.5%, 0.5% 39.8%, 1.0% 33.0%, 0.2% 26.3%, 0.9% 15.0%, 0.2% 9.4%);
+  background-color: #d3c7ab;
+  background-image:
+    linear-gradient(90deg, transparent 49.2%, rgba(70, 50, 26, 0.2) 49.9%, rgba(255, 248, 228, 0.34) 50.3%, transparent 51.4%),
+    linear-gradient(180deg, transparent 53.2%, rgba(70, 50, 26, 0.16) 53.9%, rgba(255, 248, 228, 0.28) 54.4%, transparent 55.6%),
+    radial-gradient(ellipse at 28% 18%, rgba(255, 250, 236, 0.5), transparent 58%),
+    radial-gradient(ellipse at 86% 90%, rgba(98, 68, 34, 0.32), transparent 42%),
+    radial-gradient(ellipse at 6% 96%, rgba(82, 58, 30, 0.34), transparent 36%),
+    radial-gradient(ellipse at center, transparent 54%, rgba(78, 56, 28, 0.5) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='p' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .5' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .22 0 0 0 0 .12 .9 0 0 0 -.36'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23p)'/%3E%3C/svg%3E");
 }
 
 .reader-veil.leaving .reader-sheet {
@@ -42,18 +52,32 @@
 }
 
 .reader-title {
-  margin: 0 0 34px;
-  font-size: 10px;
-  letter-spacing: 0.24em;
+  margin: 0 0 32px;
+  font-size: 12px;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(43, 36, 27, 0.45);
+  color: rgba(43, 36, 27, 0.62);
 }
 
 .reader-line {
   margin: 0;
-  font-size: 46px;
+  font-size: 52px;
   line-height: 1.1;
   letter-spacing: 0.03em;
+  color: #231b12;
+  text-shadow: 0 0 1px rgba(35, 27, 18, 0.55), 0 1px 0 rgba(255, 246, 224, 0.3);
+  mask-image: linear-gradient(100deg, #000 42%, transparent 58%);
+  mask-size: 260% 100%;
+  animation: reader-ink calc(var(--spring-bouncy-ms) * 1.5) var(--spring-smooth) calc(var(--spring-snappy-ms) * 1.4) both;
+}
+
+@keyframes reader-ink {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
 }
 
 .reader-address,
@@ -68,16 +92,23 @@
 
 .reader-address {
   margin-top: 30px;
-  font-size: 16px;
+  font-size: 18px;
   font-style: italic;
-  color: rgba(43, 36, 27, 0.72);
+  color: rgba(43, 36, 27, 0.8);
 }
 
 .reader-hint {
   margin-top: 30px;
   font-size: 14px;
   letter-spacing: 0.08em;
-  color: rgba(43, 36, 27, 0.88);
+  color: rgba(26, 19, 12, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-line {
+    animation: none;
+    mask-image: none;
+  }
 }
 
 .reader-address.shown,

@@ -15,6 +15,7 @@ export interface HeldPiece {
   target: number;
 }
 
+const HANDS: ReadonlySet<string> = new Set<string>(['hand_l', 'hand_r']);
 const DEGREES: number = Math.PI / 180;
 
 export function createHeldPiece(socket: RigSocket, id: string, instant: boolean): HeldPiece {
@@ -50,6 +51,10 @@ export function showHeldWeapon(pieces: Iterable<HeldPiece>, visible: boolean): v
 
 export function heldIn(attachments: ReadonlyMap<string, LoadedAttachment>, held: ReadonlyMap<string, HeldPiece>, socket: string): boolean {
   return [...held.keys()].some((id: string): boolean => attachments.get(id)?.def.socket === socket);
+}
+
+export function inHands(attachments: ReadonlyMap<string, LoadedAttachment>, held: ReadonlyMap<string, HeldPiece>): Object3D[] {
+  return [...held.values()].filter((piece: HeldPiece): boolean => HANDS.has(attachments.get(piece.id)?.def.socket ?? '')).map((piece: HeldPiece): Object3D => piece.holder);
 }
 
 export function heldStance(clips: RigClipSet, attachments: ReadonlyMap<string, LoadedAttachment>, held: ReadonlyMap<string, HeldPiece>): StanceClipSet | null {

@@ -46,7 +46,7 @@ void test('brief queues do not accumulate across windows and a normal pipeline s
 
 void test('recurring pressure delays recovery until there is room for more pixels', (): void => {
   const scale: RenderScale = createRenderScale(2);
-  framesToDrop(scale, BACKED_UP, RENDER_SCALE.window);
+  framesToDrop(scale, DEEP, RENDER_SCALE.window);
   const reduced: number = scale.scale;
   for (let index: number = 0; index < RENDER_SCALE.raiseAfter + RENDER_SCALE.settle; index += 1) {
     assert.equal(scale.observe(index % 10 === 0 ? DEEP : CLEAR), false);

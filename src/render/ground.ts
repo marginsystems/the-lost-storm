@@ -479,7 +479,7 @@ function* rawGroundWork(content: Content, zone: ZoneDef): Work<RawGround> {
   const fringe: Map<string, Batch> = new Map<string, Batch>();
   const overlay: Map<string, Batch> = new Map<string, Batch>();
   const bed: Map<string, Batch> = new Map<string, Batch>();
-  const layers: Readonly<Record<GroundLayer, Map<string, Batch>>> = { solid, fringe, overlay };
+  const layers: Readonly<Record<GroundLayer, Map<string, Batch>>> = { solid, fringe, overlay, bed };
   const floorY: number = zone.floorHeight;
   const occluders: Occluder[] = zone.props.flatMap((placed: ZoneProp): Occluder[] => {
     const radius: number = content.props.get(placed.prop)?.blockRadius ?? 0;
@@ -608,8 +608,9 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
     const mesh: Mesh | null = toMesh(content, surfaceId, 'overlay', batch, zoneWet);
     if (mesh !== null) meshes.push(mesh);
   }
+  const shelfUse: SurfaceUse = zone.terrain !== null && zone.terrain.rough !== null ? 'feather' : weatheredBank(zone) ? 'overlay' : 'bed';
   for (const [surfaceId, batch] of bed) {
-    const mesh: Mesh | null = toMesh(content, surfaceId, weatheredBank(zone) ? 'overlay' : 'bed', batch, zoneWet, GROUND_ORDER.overlay);
+    const mesh: Mesh | null = toMesh(content, surfaceId, shelfUse, batch, zoneWet, GROUND_ORDER.overlay);
     if (mesh !== null) meshes.push(mesh);
   }
   const drifts: DriftGround[] = [...drifting].map(([drift, batches]: [ZoneDrift, ReadonlyMap<string, ShapedBatch>]): DriftGround => driftGround(content, drift, batches, zoneWet));

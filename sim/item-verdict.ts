@@ -452,6 +452,18 @@ function typesListed(types: readonly ResistedType[]): string {
 interface Part {
   readonly value: number;
   readonly text: string;
+  readonly turn: ChangeTurn;
+}
+
+export type ChangeTurn = 'gain' | 'loss' | 'mixed';
+
+export interface VerdictChange {
+  readonly text: string;
+  readonly turn: ChangeTurn;
+}
+
+function turnOf(value: number): ChangeTurn {
+  return value < 0 ? 'loss' : 'gain';
 }
 
 function split(verdict: Verdict): Part | null {
@@ -463,26 +475,30 @@ function split(verdict: Verdict): Part | null {
   const aheadText: string = t('{percent} ahead', { percent: signedPercent(verdict.ahead) });
   const hereText: string = t('{percent} here', { percent: signedPercent(verdict.here) });
   const text: string = gainAhead ? t('toughness {gain}, {loss}', { gain: aheadText, loss: hereText }) : t('toughness {gain}, {loss}', { gain: hereText, loss: aheadText });
-  return { value: Math.max(verdict.here, verdict.ahead), text };
+  return { value: Math.max(verdict.here, verdict.ahead), text, turn: 'mixed' };
 }
 
-export function verdictParts(verdict: Verdict): readonly string[] {
+export function verdictChanges(verdict: Verdict): readonly VerdictChange[] {
   const parts: Part[] = [];
-  if (percent(verdict.damage) !== 0) parts.push({ value: verdict.damage, text: t('{percent} damage', { percent: signedPercent(verdict.damage) }) });
+  if (percent(verdict.damage) !== 0) parts.push({ value: verdict.damage, text: t('{percent} damage', { percent: signedPercent(verdict.damage) }), turn: turnOf(verdict.damage) });
   const divided: Part | null = split(verdict);
   if (divided !== null) parts.push(divided);
   else if (percent(verdict.toughness) !== 0) {
     const toughness: string = signedPercent(verdict.toughness);
     const text: string = verdict.against.length === 0 ? t('{percent} toughness', { percent: toughness }) : t('{percent} toughness against {types}', { percent: toughness, types: typesListed(verdict.against) });
-    parts.push({ value: verdict.toughness, text });
+    parts.push({ value: verdict.toughness, text, turn: turnOf(verdict.toughness) });
   }
-  if (percent(verdict.speed) !== 0) parts.push({ value: verdict.speed, text: t('{percent} attack speed', { percent: signedPercent(verdict.speed) }) });
-  if (Math.abs(verdict.move) >= VERDICT.move && percent(verdict.move) !== 0) parts.push({ value: verdict.move, text: t('{percent} movement speed', { percent: signedPercent(verdict.move) }) });
+  if (percent(verdict.speed) !== 0) parts.push({ value: verdict.speed, text: t('{percent} attack speed', { percent: signedPercent(verdict.speed) }), turn: turnOf(verdict.speed) });
+  if (Math.abs(verdict.move) >= VERDICT.move && percent(verdict.move) !== 0) parts.push({ value: verdict.move, text: t('{percent} movement speed', { percent: signedPercent(verdict.move) }), turn: turnOf(verdict.move) });
   const gained: PowerGain | null = verdict.gained;
-  const powers: string[] = [];
-  if (gained !== null) powers.push(gained.of > 1 ? t('{power} power, {count}/{of} worn', { power: gained.name, count: gained.count, of: gained.of }) : t('{power} power', { power: gained.name }));
-  if (verdict.lost !== null) powers.push(t('loses the {power} power', { power: verdict.lost }));
-  return [...parts.toSorted((a: Part, b: Part): number => b.value - a.value).map((part: Part): string => part.text), ...powers];
+  const powers: VerdictChange[] = [];
+  if (gained !== null) powers.push({ text: gained.of > 1 ? t('{power} power, {count}/{of} worn', { power: gained.name, count: gained.count, of: gained.of }) : t('{power} power', { power: gained.name }), turn: 'gain' });
+  if (verdict.lost !== null) powers.push({ text: t('loses the {power} power', { power: verdict.lost }), turn: 'loss' });
+  return [...parts.toSorted((a: Part, b: Part): number => b.value - a.value).map((part: Part): VerdictChange => ({ text: part.text, turn: part.turn })), ...powers];
+}
+
+export function verdictParts(verdict: Verdict): readonly string[] {
+  return verdictChanges(verdict).map((entry: VerdictChange): string => entry.text);
 }
 
 export function placeName(zone: string): string {

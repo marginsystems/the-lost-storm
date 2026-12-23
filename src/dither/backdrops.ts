@@ -1,5 +1,5 @@
 import type { ColourStop, RadialLayer, RadialSize, Rgba } from './paint.ts';
-import { rgba, transparent } from './paint.ts';
+import { rgba } from './paint.ts';
 
 export interface Backdrops {
   readonly title: readonly RadialLayer[];
@@ -9,7 +9,6 @@ export interface Backdrops {
   readonly wakeSoft: readonly RadialLayer[];
   readonly hurt: readonly RadialLayer[];
   readonly death: readonly RadialLayer[];
-  readonly veilMist: readonly RadialLayer[];
   readonly thresholdBloom: readonly RadialLayer[];
 }
 
@@ -31,10 +30,6 @@ export const BACKDROPS: Backdrops = {
   wakeSoft: [{ centre: { x: 0.5, y: 0.52 }, size: { kind: 'fixed', rx: 0.62, ry: 0.58 }, stops: [stop(0.46, rgba(26, 38, 56, 0)), stop(0.82, rgba(26, 38, 56, 0.32)), stop(1, rgba(12, 21, 35, 0.66))] }],
   hurt: [centred([stop(0.68, rgba(108, 46, 40, 0)), stop(0.86, rgba(108, 46, 40, 0.16)), stop(1, rgba(120, 52, 44, 0.34))])],
   death: [centred([stop(0, rgba(8, 2, 4, 0)), stop(1, rgba(8, 2, 4, 0.55))])],
-  veilMist: [
-    { centre: { x: 0.32, y: 0.42 }, size: { kind: 'fixed', rx: 0.42, ry: 0.3 }, stops: [stop(0, rgba(128, 136, 148, 0.16)), stop(1, transparent())] },
-    { centre: { x: 0.68, y: 0.62 }, size: { kind: 'fixed', rx: 0.36, ry: 0.26 }, stops: [stop(0, rgba(128, 136, 148, 0.12)), stop(1, transparent())] },
-  ],
   thresholdBloom: [
     { centre: { x: 0.5, y: 0.5 }, size: { kind: 'fixed', rx: 0.46, ry: 0.38 }, stops: [stop(0, rgba(150, 220, 255, 0.14)), stop(0.2, rgba(150, 220, 255, 0.108)), stop(0.4, rgba(150, 220, 255, 0.066)), stop(0.6, rgba(150, 220, 255, 0.031)), stop(0.8, rgba(150, 220, 255, 0.009)), stop(1, rgba(150, 220, 255, 0))] },
   ],

@@ -20,6 +20,11 @@
   z-index: 3;
 }
 
+.hud.fit-corners .hideout-chat {
+  bottom: 14px;
+  width: var(--fit-corner);
+}
+
 .hideout-chat.open {
   opacity: 1;
   translate: 0 0;
@@ -394,7 +399,7 @@
   background: rgba(255, 255, 255, 0.07);
 }
 
-.title-language, .chat-language, .chat-caption, .chat-language-menu {
+.chat-language, .chat-caption, .chat-language-menu {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -410,14 +415,6 @@
   pointer-events: auto;
 }
 
-#title > .title-language {
-  position: absolute;
-  inset: max(12px, env(safe-area-inset-top)) auto auto max(12px, env(safe-area-inset-left));
-  padding: 0 0 0 10px;
-  gap: 10px;
-  z-index: 5;
-}
-
 .language-picker .dropdown-face {
   min-width: 0 !important;
 }
@@ -426,21 +423,7 @@
   display: none;
 }
 
-#title .title-language .dropdown-button {
-  height: 34px;
-  padding: 0 10px;
-  gap: 10px;
-  border: 0;
-  border-left: 1px solid #79604388;
-  border-radius: 0 4px 4px 0;
-  background: transparent;
-}
-
-#title .title-language .dropdown-button:is(:hover, :focus-visible, .open) {
-  background: #322d25;
-}
-
-.title-language .dropdown-button, .chat-language :is(button,select), .chat-translate {
+.chat-language :is(button,select), .chat-translate {
   background: #242933;
   border: 1px solid #a48a5759;
   color: #f6d9a4;
@@ -455,12 +438,30 @@
   position: relative;
   flex: none;
   width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .chat-language > .dropdown-button { max-width: 33%; }
-.chat-language > button { white-space: nowrap; }
+.chat-language > button {
+  padding-inline: 6px;
+  border-color: transparent;
+  background: none;
+  color: var(--text-dim);
+  text-shadow: var(--legible-shadow);
+  white-space: nowrap;
+  transition:
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
 .chat-language > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-language :is(button, select):hover { border-color: #e8c58a; }
+.chat-language > button:is(:hover, :focus-visible) {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
 .chat-language .sending { color: #b3ffcd; border-color: #7bb792; }
 
 .chat-language-menu {
@@ -502,7 +503,7 @@
 .chat-result { color: #b6e2ea; padding: 8px; background: #1b2935; border-radius: 4px; }
 .chat-language .chat-draft { min-height: 30px; }
 .chat-draft:disabled { opacity: 0.55; cursor: default; }
-.chat-language .auto-enabled { border-color: #7bb792; }
+.chat-language > .auto-enabled { color: #b3ffcd; }
 .set-row .language-picker { max-width: 65%; color: #f6d9a4; border: 1px solid #a48a5759; }
 .set-row .language-picker .dropdown-current { overflow: hidden; text-overflow: ellipsis; }
 .language-list.dropdown-list { max-height: 320px; background: #10161f; }
@@ -516,8 +517,7 @@
 }
 .chat-language-menu small { color: #c7cbd2; line-height: 1.4; font-size: 12px; }
 .chat-language-menu[hidden], .chat-caption:empty,
-.hideout-chat.minimized:not(.ph-chat-dock > *) > :is(.chat-language, .chat-caption),
-.ph-chat-dock > .hideout-chat:not(.unfolded) > :is(.chat-language, .chat-caption) { display: none; }
+.hideout-chat.minimized:not(.ph-chat-dock > *) > :is(.chat-language, .chat-caption) { display: none; }
 .chat-caption { display: block; overflow-wrap: anywhere; }
 .chat-translate { font-size: 12px; min-height: 20px; background: transparent; border: 0; margin-left: 2px; padding: 0 3px; }
 @media (hover: hover) and (pointer: fine) {
@@ -542,7 +542,7 @@
 .chat-language > .dropdown-button .dropdown-face { min-width: 0 !important; }
 .chat-choice-layer { position: fixed; inset: 0; overflow: clip; pointer-events: none; z-index: 240; }
 .chat-preview { color: #b6e2ea; background: #10151df5; padding: 6px; border: 1px solid #79604388; pointer-events: auto; cursor: pointer; overflow-wrap: anywhere; }
-.chat-preview:empty, .hideout-chat.minimized:not(.ph-chat-dock > *) > .chat-preview, .ph-chat-dock > .hideout-chat:not(.unfolded) > .chat-preview { display: none; }
+.chat-preview:empty, .hideout-chat.minimized:not(.ph-chat-dock > *) > .chat-preview { display: none; }
 .chat-caption, .chat-preview { max-height: 15vh; overflow-y: auto; }
 @media (height <= 500px) and (orientation: landscape) {
   .chat-language { gap: 3px; padding: 2px; font-size: 11px; }
