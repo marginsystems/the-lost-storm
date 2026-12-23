@@ -12,7 +12,6 @@ const PEACE: HintInput = { enabled: true, events: [], open: new Set(), fighting:
 const FIGHT: HintInput = { ...PEACE, fighting: true };
 
 interface Lesson {
-  readonly defs: HintsDef;
   readonly world: World;
   readonly state: HintState;
   readonly step: (input: HintInput) => string | null;
@@ -30,7 +29,6 @@ function lesson(...unseen: readonly string[]): Lesson {
   world.player.skillPoints = 1;
   const state: HintState = createHintState(defs.hints.map((hint: HintDef): string => hint.id).filter((id: string): boolean => !unseen.includes(id)));
   return {
-    defs,
     world,
     state,
     step: (input: HintInput): string | null => {
