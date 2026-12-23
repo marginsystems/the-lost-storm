@@ -3,6 +3,10 @@ import { test } from 'node:test';
 import { CLEAR_OUT, clearOut } from './clear-out.ts';
 import type { FramePacer } from './render/paced-work.ts';
 
+const LARGEST_BUFFER_GIVEN_GB: number = 8;
+const LARGEST_BUFFER_ASKED_GB: number = 32;
+const GB: number = 1024 ** 3;
+
 interface Frames extends FramePacer {
   count: number;
 }
@@ -19,26 +23,25 @@ function frames(): Frames {
   return pacer;
 }
 
-void test('it reserves one block a frame and is done after a fixed number of frames', async (): Promise<void> => {
+void test('it asks once for a buffer no browser can give, in a frame of its own', async (): Promise<void> => {
   const pacer: Frames = frames();
-  const reservedAt: number[] = [];
-  await clearOut(pacer, (bytes: number): ArrayBuffer => {
-    assert.equal(bytes, CLEAR_OUT.frameBytes);
-    reservedAt.push(pacer.count);
-    return new ArrayBuffer(0);
+  const asked: { readonly bytes: number; readonly frame: number }[] = [];
+  const cleaned: boolean = await clearOut(pacer, (bytes: number): ArrayBuffer => {
+    asked.push({ bytes, frame: pacer.count });
+    throw new RangeError('Array buffer allocation failed');
   });
-  assert.deepEqual(reservedAt, Array.from({ length: CLEAR_OUT.frames }, (_: unknown, at: number): number => at));
-  assert.equal(pacer.count, CLEAR_OUT.frames);
+  assert.equal(cleaned, true);
+  assert.deepEqual(asked, [{ bytes: CLEAR_OUT.impossibleBytes, frame: 1 }]);
+  assert.equal(pacer.count, 2);
 });
 
-void test('a browser that has no room to reserve just carries on', async (): Promise<void> => {
+void test('the size asked for is over what a browser gives and under what an engine turns away unread', (): void => {
+  assert.ok(CLEAR_OUT.impossibleBytes > LARGEST_BUFFER_GIVEN_GB * GB);
+  assert.ok(CLEAR_OUT.impossibleBytes < LARGEST_BUFFER_ASKED_GB * GB);
+});
+
+void test('a browser that does give the buffer just carries on', async (): Promise<void> => {
   const pacer: Frames = frames();
-  let asked: number = 0;
-  await clearOut(pacer, (): ArrayBuffer => {
-    asked += 1;
-    if (asked === 3) throw new RangeError('Array buffer allocation failed');
-    return new ArrayBuffer(0);
-  });
-  assert.equal(asked, 3);
+  assert.equal(await clearOut(pacer, (): ArrayBuffer => new ArrayBuffer(1)), false);
   assert.equal(pacer.count, 2);
 });
