@@ -404,6 +404,7 @@
   "Drop it?": "本当に捨てる？",
   "Inventory full": "所持品がいっぱい",
   "Make room to pick this up": "拾うには空きを作ってください",
+  "Make room in your inventory first": "先に所持品の空きを作ってください",
   "physical": "物理",
   "storm": "嵐",
   "frost": "霜",

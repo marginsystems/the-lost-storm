@@ -8,7 +8,7 @@ import { surfaceAt } from './world/ground-surface.ts';
 import type { Vec2 } from './math.ts';
 import { WARDEN_MARK } from './world/hazards.ts';
 import { findHero } from './world/heroes.ts';
-import type { AreaStage, AreaState, Command, GroundItem, ItemInstance, MonsterState, PlayerState, WakeBeat, World, WorldEvent } from './world/types.ts';
+import type { AreaStage, AreaState, Command, GroundItem, ItemInstance, MonsterState, PlayerState, TradeAction, WakeBeat, World, WorldEvent } from './world/types.ts';
 
 export interface SoundCue extends CueDef {
   readonly position: Vec2 | null;
@@ -446,6 +446,35 @@ export function cuesForUi(audio: AudioDef, action: UiAction): readonly SoundCue[
   return cues(audio.ui, action, null);
 }
 
+export function cuesForCoins(audio: AudioDef, gained: boolean): readonly SoundCue[] {
+  return cues(gained ? audio.pickup : audio.drop, GOLD_KEY, null);
+}
+
+function soundOfTrade(action: TradeAction): UiAction | null {
+  switch (action.type) {
+    case 'buy':
+    case 'buy_back':
+    case 'buy_good':
+    case 'upgrade_flask':
+    case 'sell':
+    case 'sell_many':
+    case 'close':
+      return null;
+    case 'stash':
+    case 'stash_at':
+    case 'unstash':
+    case 'unstash_at':
+    case 'arrange_stash':
+    case 'sort_stash':
+    case 'take_satchel':
+    case 'hire_porter':
+    case 'identify':
+    case 'identify_all':
+      return 'equip';
+  }
+  return null;
+}
+
 export function uiActionForCommand(command: Command): UiAction | null {
   let action: UiAction | null = null;
   switch (command.type) {
@@ -465,7 +494,7 @@ export function uiActionForCommand(command: Command): UiAction | null {
       action = 'equip';
       break;
     case 'trade':
-      action = command.action.type === 'close' ? null : 'equip';
+      action = soundOfTrade(command.action);
       break;
     case 'purse':
       break;
