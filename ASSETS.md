@@ -590,7 +590,7 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/banner.glb` | Hanging banner | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/banner_wide.glb` | Wide hanging banner with a boss | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/bench.glb` | Bench | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/brazier.glb` | Iron brazier with a flared basin, splayed legs and three curled flames | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/brazier.glb` | Wrought iron fire basket on three bent legs, with a bed of embers, heaped coals and two charred logs | Built by `blender/build_environment.py` from `blender/fire_basket.py` | MIT |
 | `public/models/world/bridge_broken.glb` | Broken timber bridge | Built by `blender/build_road.py` | MIT |
 | `public/models/world/cairn.glb` | Octagonal stone votive with iron bands | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle sunk among cracked flagstones, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
@@ -673,19 +673,10 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 
 For other environment models, use the temporary directory and copy and compression steps above with `only=<id>,<id>` for the selected models. Apply any additional per-model steps below.
 
-The brazier goes from 470 to 454 triangles. Keep its original outline in `data/footprints.json` from commit `183689f`.
-
-For a source rebuild, run the builder and initial compression below before the simplification pass.
+The brazier keeps the outline it has in `data/footprints.json` from commit `183689f`; its feet stand inside it. The flames above it are drawn by the game.
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=brazier
-node tools/compress-models.ts public/models/world/brazier.glb
-```
-
-To reproduce the reduction directly, start with the compressed brazier in commit `183689f`. Apply one pass and recompress.
-
-```bash
-node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/brazier.glb
 node tools/compress-models.ts public/models/world/brazier.glb
 ```
 

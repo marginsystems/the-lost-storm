@@ -5,10 +5,10 @@ from typing import Callable
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from bmesh.types import BMVert
 from mathutils import Vector
 
 from environment_kit import Kit, export
+from fire_basket import brazier
 from winter_trees import COMMON_ASH, ENGLISH_OAK, WHITE_WILLOW, grow
 from masonry import UNDER, Profile, broken_wall, course, crown, fallen, fluted, heap, pillar_shaft, stone, turned
 from stonework import gate, lantern_mount, slate_roof, votive
@@ -335,44 +335,6 @@ def shrine(kit: Kit) -> None:
     for x, y, height in ((-0.28, -0.1, 0.3), (-0.06, 0.02, 0.22), (0.14, -0.14, 0.34), (0.32, 0.0, 0.18)):
         kit.cylinder("wax", x, y, 0.5, 0.04, height, segments=8)
         kit.flame(x, y, 0.53 + height, 0.05)
-
-
-def brazier_flame(kit: Kit, x: float, y: float, radius: float, height: float, yaw: float) -> None:
-    mesh = kit.mesh("brazier_flame")
-    previous: list[BMVert] = []
-    sides: int = 7
-    z: float = 1.19
-    for rise, width, lean in ((0.0, 0.71, 0.0), (0.23, 1.0, -0.24), (0.49, 0.68, -0.4), (0.74, 0.3, 0.36)):
-        ring: list[BMVert] = []
-        center_x: float = x + radius * lean * math.cos(yaw)
-        center_y: float = y + radius * lean * math.sin(yaw)
-        for side in range(sides):
-            angle: float = yaw + math.tau * side / sides
-            ring.append(mesh.verts.new((center_x + radius * width * math.cos(angle), center_y + radius * width * math.sin(angle), z + height * rise)))
-        if previous:
-            for side in range(sides):
-                mesh.faces.new((previous[side - 1], previous[side], ring[side], ring[side - 1])).smooth = True
-        else:
-            mesh.faces.new(tuple(reversed(ring)))
-        previous = ring
-    tip: BMVert = mesh.verts.new((x + radius * 1.7 * math.cos(yaw), y + radius * 1.7 * math.sin(yaw), z + height))
-    for side in range(sides):
-        mesh.faces.new((previous[side - 1], previous[side], tip)).smooth = True
-
-
-def brazier(kit: Kit) -> None:
-    for index in range(3):
-        angle: float = index * math.pi * 2.0 / 3.0
-        kit.rod("iron", (math.cos(angle) * 0.46, math.sin(angle) * 0.46, 0.0), (math.cos(angle) * 0.3, math.sin(angle) * 0.3, 1.02), 0.052, top=0.072)
-    kit.cylinder("iron", 0.0, 0.0, 0.79, 0.19, 0.32, segments=12, top=0.52)
-    kit.cylinder("iron", 0.0, 0.0, 1.11, 0.55, 0.09, segments=12, top=0.53)
-    for index in range(8):
-        angle: float = index * math.tau / 8.0
-        radius: float = 0.30 + kit.spread(0.025)
-        kit.blob("brazier_coals", radius * math.cos(angle), radius * math.sin(angle), 1.20, 0.12, 0.095, 0.075, 0.015, detail=1, yaw=angle)
-    brazier_flame(kit, -0.08, 0.04, 0.18, 0.67, 0.65)
-    brazier_flame(kit, 0.15, 0.02, 0.11, 0.44, -0.38)
-    brazier_flame(kit, -0.01, -0.16, 0.105, 0.32, -1.1)
 
 
 def banner(kit: Kit, half: float, strips: int, emblem: bool) -> None:
