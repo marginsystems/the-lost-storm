@@ -28,7 +28,7 @@ import { createStrokes } from './effects-strokes.ts';
 import { minionBurst } from './minion-bursts.ts';
 import { createMendPulses, type MendPulses } from './mend-pulse.ts';
 import type { Shockwave } from './shockwave.ts';
-import { createShockwave } from './shockwave.ts';
+import { charged, createShockwave } from './shockwave.ts';
 import type { Telegraphs } from './telegraphs.ts';
 import { createTelegraphs } from './telegraphs.ts';
 import { hurtKick } from './volley-kick.ts';
@@ -37,6 +37,7 @@ import { createDashTrails, dashTrailKeeper } from './dash-trail.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import type { StormEffects } from './storm-effects.ts';
 import { createStormEffects } from './storm-effects.ts';
+import { girthOf, matterOf } from './struck-matter.ts';
 import type { ParticleSystem } from './particles.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { AbilityCues } from './ability-cues.ts';
@@ -44,6 +45,7 @@ import { createAbilityCues } from './ability-cues.ts';
 import type { GatherOrbs } from './gather-orb.ts';
 import { createGatherOrbs, gatherOrbKeepers } from './gather-orb.ts';
 import { lightPoolKeeper } from './light-pool.ts';
+import { strikeMemory } from './memory-strike.ts';
 import type { FireBursts } from './fire-burst.ts';
 import { createFireBursts } from './fire-burst.ts';
 import type { FireCurtains } from './fire-curtain.ts';
@@ -89,6 +91,7 @@ import { createGuardShimmers, GUARD_SHIMMERS } from './guard-shimmer.ts';
 import type { ReviveTethers } from './revive-tether.ts';
 import { createReviveTethers } from './revive-tether.ts';
 import { heroFootfall } from './hero-footfall.ts';
+import { wetFloor } from './heavy-tread.ts';
 import type { LootTouch } from './loot-landing.ts';
 import { showTouch } from './loot-landing.ts';
 import { handleEchoBurst, handleGuardedBurst, handleHazardBurst, handleReviveBurst, handleWorldBurst } from './effects-bursts.ts';
@@ -178,7 +181,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const sparkle: Spray = sprayInto(sparking(particles, hitBurst.scatter, (): number => sparkScale() * detail()));
 
   const strokes: Strokes = createStrokes(add);
-  const { slash, rake, ring, mark } = strokes;
+  const { slash, front, gather, rake, ring, mark } = strokes;
   const surf = (x: number, z: number, radius: number, foam: Color, water: Color, duration: number): void => surfWave(add, x, z, radius, foam, water, duration);
 
   const cues: AbilityCues = createAbilityCues({ add, spray, flashLight, gather: riseLight, ring });
@@ -197,6 +200,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const burst: NovaBurst = createNovaBurst({ spray, surf, ring, ringTime: EFFECTS.ringTime, cues, mends, shockwave, colorOf });
 
   const burstKit: EffectBurstKit = {
+    front,
+    gather,
     ring,
     spray: sparkle,
     burst,
@@ -222,7 +227,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     }
     if (event.skill.vfx.style === 'roll') {
       const roller = findActor(world, event.actorId);
-      if (roller !== null) dashTrails.start(event.actorId, roller.pos, event.direction, colorOf(event.skill.vfx.shadow?.color ?? event.skill.vfx.color), colorOf(event.skill.vfx.color), foamOf(event.skill.vfx));
+      if (roller !== null) dashTrails.start(event.actorId, roller.pos, event.direction, colorOf(event.skill.vfx.shadow?.color ?? event.skill.vfx.color), colorOf(event.skill.vfx.color), foamOf(event.skill.vfx), wetFloor(world));
     }
     const hero: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.actorId);
     if (event.skill.press?.type === 'travel' && hero !== undefined) {
@@ -244,14 +249,16 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     if (!event.echo) cancelOwned(event.actorId);
     if (event.echo && !wheel) handleEchoBurst(burstKit, event);
     fightLight.release(event, world);
+    hits.slam(event, world);
     if (event.skill.vfx.gather !== null) orbs.release(launchPoint(event.origin, event.direction), PROJECTILE_VIEWS.height, event.direction, event.skill.vfx.gather, color);
     switch (delivery.type) {
       case 'arc': {
         const weight: number = heft(event.skill.shake);
-        if (event.echo || !bladeDrew(event.actorId)) slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, color, event.team === 'monster');
+        const lit: Color = event.skill.vfx.lightning === null ? color : charged(color);
+        if (event.echo || !bladeDrew(event.actorId)) slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, lit, event.team === 'monster');
         else flashLight(event.origin.x + event.direction.x * delivery.reach * EFFECTS.bladeAhead, EFFECTS.bladeHeight, event.origin.z + event.direction.z * delivery.reach * EFFECTS.bladeAhead, color, EFFECTS.bladeLight * (1 + weight));
         if (weight <= 0) break;
-        hits.thump(event.origin, event.direction, delivery.reach, weight, color);
+        hits.thump(event.origin, event.direction, delivery.reach, weight, lit);
         break;
       }
       case 'nova':
@@ -269,7 +276,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         if (event.team === 'player') flashLight(event.origin.x + event.direction.x * EFFECTS.boltLightReach, PROJECTILE_VIEWS.height, event.origin.z + event.direction.z * EFFECTS.boltLightReach, color, EFFECTS.boltLight * event.skill.vfx.light);
         break;
       case 'dash':
-        if (event.skill.vfx.style === 'roll') dashTrails.land(event.origin, event.direction, color, foamOf(event.skill.vfx));
+        if (event.skill.vfx.style === 'roll') dashTrails.land(event.origin, event.direction, color, foamOf(event.skill.vfx), wetFloor(world));
         break;
       case 'chain':
       case 'area':
@@ -296,7 +303,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       return;
     }
     hits.flash(event, skillColor);
-    hits.struck(event, skillColor, world.monsters.find((monster: MonsterState): boolean => monster.id === event.targetId)?.def.bodyMaterial ?? 'flesh');
+    hits.struck(event, skillColor, matterOf(world, event.targetId, 'flesh'), girthOf(world, event.targetId));
   };
 
   const falls: DeathBursts = createDeathBursts({ spray: sparkle, ring, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), scatter: hitBurst.scatter, density: sparkScale, bone: BONE });
@@ -401,6 +408,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'revive':
             handleReviveBurst(burstKit, event, world);
             break;
+          case 'moment_strike':
+            strikeMemory({ kit, char: (x: number, z: number, radius: number): void => hits.char(x, z, radius) }, event.moment.pos, event.moment.def.radius, event.moment.def.tint);
+            break;
           case 'bark':
           case 'minion_strike':
           case 'scene_lead':
@@ -436,7 +446,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'unison_look':
           case 'unison_flinch':
           case 'moment_mark':
-          case 'moment_strike':
           case 'moment_woke':
           case 'moment_ended':
           case 'item_found':

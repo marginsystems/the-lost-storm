@@ -10,7 +10,7 @@
   background: none;
   color: var(--text-dim);
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   outline: none;
   transition:
     color var(--spring-snappy-ms) var(--spring-snappy),
@@ -60,7 +60,7 @@
   font: inherit;
   text-shadow: var(--legible-shadow);
   pointer-events: none;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   outline: none;
   opacity: 0;
   scale: 0.94;

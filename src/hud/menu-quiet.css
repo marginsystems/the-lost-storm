@@ -1,0 +1,26 @@
+.world-layer,
+.hud-banners {
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+body:has(> :where(#app) > :where(#hud) > .pause.open) .world-layer,
+body:has(> :where(#app) > :where(#hud) > .pause.open) .hud-hint,
+body:has(> :where(#app) > :where(#hud) > .pause.open) .hud-banners,
+body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .hud-bark,
+body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .hud-quests,
+body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .hud-bottom,
+body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .hud-globe-group,
+body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .hud-target,
+body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .minimap,
+body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .tc-stick,
+body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .tc-btn,
+body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .tc-menu,
+body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .tc-rotate {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body:has(> :where(#app) > .hud.minimap-overlaid) :is(.npc-label, .exit-label) {
+  --name-seen: 0;
+  pointer-events: none;
+}

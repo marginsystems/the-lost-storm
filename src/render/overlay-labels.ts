@@ -5,6 +5,7 @@ export interface LootLabel {
   readonly element: HTMLDivElement;
   readonly inner: HTMLSpanElement;
   readonly ground: GroundItem;
+  readonly lift: number;
   folded: boolean;
   more: number;
   leaving: number;
@@ -47,6 +48,7 @@ export interface PendingTag {
   readonly x: number;
   readonly y: number;
   readonly home: number;
+  readonly homeX: number;
   readonly width: number;
   readonly height: number;
   readonly reach: number;

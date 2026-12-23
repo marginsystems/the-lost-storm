@@ -113,7 +113,7 @@
   font: inherit;
   font-size: 18px;
   line-height: 1;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy);
@@ -154,7 +154,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy),
@@ -188,6 +188,22 @@
 body.touch .social-toasts {
   top: calc(12px + env(safe-area-inset-top, 0px));
   width: min(312px, calc(100vw - 24px));
+}
+
+@media (orientation: portrait) {
+  body.touch .hud .social-toasts {
+    flex-direction: column-reverse;
+    top: auto;
+    bottom: var(--ph-toast-bottom, 40%);
+    left: var(--ph-toast-x, 16px);
+    width: var(--ph-toast-w, 300px);
+    transform: none;
+    transition: transform var(--spring-smooth-ms) var(--spring-smooth);
+  }
+
+  body.touch .hud:has(> .hud-bottom > .hud-notice.visible) > .social-toasts {
+    transform: translateY(-72px);
+  }
 }
 
 body.touch .social-toast-btn {

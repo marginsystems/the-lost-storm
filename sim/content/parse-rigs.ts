@@ -1,5 +1,5 @@
 import type { InnerLight, RigRest, RigRestMoment } from './rig-types.ts';
-import type { RigActionClip, RigClips, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigContact, RigDef, RigSocket, RigStanceClips } from './types.ts';
+import type { RigActionClip, RigClips, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigStrikeClip, RigContact, RigDef, RigSocket, RigStanceClips } from './types.ts';
 import type { Fields } from './read.ts';
 import { colour, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList, triple } from './read.ts';
 import { rigGaits } from './parse-gaits.ts';
@@ -14,19 +14,28 @@ function impactOf(entry: Fields, where: string): number {
   return impactFraction;
 }
 
-function privateClip(value: unknown, where: string): RigPrivateClip | null {
-  if (value === undefined) return null;
+function strikeClip(value: unknown, where: string): RigStrikeClip {
   const entry: Fields = fields(value, where);
   return { clip: text(entry, 'clip', where), impactFraction: impactOf(entry, where) };
 }
 
+function privateClip(value: unknown, where: string): RigPrivateClip | null {
+  return value === undefined ? null : strikeClip(value, where);
+}
+
+function otherStrikes(entry: Fields, where: string): Pick<RigPrivateClip, 'others'> {
+  if (entry['others'] === undefined) return {};
+  const others: RigStrikeClip[] = each(entry['others'], `${where}.others`, strikeClip);
+  if (others.length === 0) throw new ContentError(`${where}.others`, 'expected at least one clip');
+  return { others };
+}
 function privateActions(value: unknown, where: string): Record<string, RigPrivateClip> {
   const actions: Record<string, RigPrivateClip> = {};
   if (value === undefined) return actions;
   const source: Fields = fields(value, where);
   for (const key of Object.keys(source)) {
-    const entry: Fields = fields(source[key], `${where}.${key}`);
-    actions[key] = { clip: text(entry, 'clip', `${where}.${key}`), impactFraction: impactOf(entry, `${where}.${key}`) };
+    const at: string = `${where}.${key}`;
+    actions[key] = { ...strikeClip(source[key], at), ...otherStrikes(fields(source[key], at), at) };
   }
   return actions;
 }
@@ -49,7 +58,7 @@ function innerLight(value: unknown, where: string): InnerLight {
   const [from, full, low, high] = [numeric(source, 'from', where), numeric(source, 'full', where), numeric(source, 'low', where), numeric(source, 'high', where)];
   if (full <= from) throw new ContentError(`${where}.full`, 'expected a number above from');
   if (high <= low) throw new ContentError(`${where}.high`, 'expected a number above low');
-  return { color: colour(source, 'color', where), paint: triple(source, 'paint', where), strength: positive(source, 'strength', where), core: positive(source, 'core', where), coreGain: positive(source, 'coreGain', where), from, full, low, high };
+  return { color: colour(source, 'color', where), paint: triple(source, 'paint', where), strength: positive(source, 'strength', where), core: positive(source, 'core', where), coreGain: positive(source, 'coreGain', where), from, full, low, high, ...(source['facets'] === undefined ? {} : { facets: positive(source, 'facets', where) }) };
 }
 
 function privateBody(value: unknown, where: string): RigPrivateBody {

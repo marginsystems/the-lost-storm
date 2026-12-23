@@ -1,6 +1,9 @@
 import { GATE_HEAD, GATE_PAINT, GATE_SCENE } from './shaders.ts';
 
 export const MIST_STREAM = { rate: 0.42, far: 0.62, octaves: 2.1, dawns: 0.7 } as const;
+export const MIST_POUR = { edge: 0.5, reach: 0.85, roll: 0.32, wisp: 0.55, door: -0.08 } as const;
+export const MIST_BANKS = { low: 0.12, high: 0.92, dark: 0.36, gain: 1.2 } as const;
+const MIST_WHOLE: number = MIST_POUR.edge + MIST_POUR.reach + MIST_POUR.roll + MIST_POUR.wisp;
 
 export const FLAME_VERTEX: string = `${GATE_HEAD}${GATE_SCENE}
 in vec2 a_spot;
@@ -193,17 +196,22 @@ float streamed(vec2 at) {
   }
   return clamp(0.5 + sum / sqrt(power), 0.0, 1.0);
 }
+float poured(vec2 at, float roll, float wisp) {
+  vec2 door = vec2(0.0, ${MIST_POUR.door.toFixed(3)});
+  float reach = length(at - door) / length(vec2(0.5 * u_size.x / u_size.y, 0.5) - door);
+  float held = reach * ${MIST_POUR.reach.toFixed(3)} + smoothstep(0.25, 0.75, roll) * ${MIST_POUR.roll.toFixed(3)} + wisp * ${MIST_POUR.wisp.toFixed(3)};
+  return smoothstep(0.0, ${MIST_POUR.edge.toFixed(3)}, u_mist * ${MIST_WHOLE.toFixed(3)} - held);
+}
 void main() {
   vec2 at = (v_screen - 0.5) * vec2(u_size.x / u_size.y, 1.0);
-  float full = u_thin >= 0.0 ? 1.0 : u_mist;
+  float settled = u_thin >= 0.0 ? 1.0 : misted();
   float roll = clouds(at * 0.16 + vec2(u_time * 0.02, -u_time * 0.013));
   float wisp = streamed(at);
-  float near = 1.0 - length(at) * 0.55;
-  float grown = smoothstep(0.0, 0.55, u_mist * 1.75 - (1.0 - near) * 0.5 - roll * 0.45);
   float kept = 1.0 - smoothstep(0.0, 0.5, u_thin * 1.7 - max(roll * 0.6 + wisp * 0.35 - 0.25, 0.0) - length(at) * 0.25);
   vec3 bright = DAWN * (0.5 + 0.7 * exp(-dot(at, at) * 2.4));
-  vec3 light = mix(bright, u_mistColour * (0.86 + (0.4 + ${MIST_STREAM.dawns.toFixed(3)} * (1.0 - exp(-u_waited))) * exp(-dot(at, at) * 2.0)), smoothstep(0.35, 1.0, full)) * (0.72 + 0.62 * wisp * (0.6 + roll));
-  float alpha = u_thin >= 0.0 ? kept : grown;
+  float banks = ${MIST_BANKS.dark.toFixed(3)} + ${MIST_BANKS.gain.toFixed(3)} * smoothstep(${MIST_BANKS.low.toFixed(3)}, ${MIST_BANKS.high.toFixed(3)}, wisp) * (0.6 + roll);
+  vec3 light = mix(bright, u_mistColour * (0.86 + (0.4 + ${MIST_STREAM.dawns.toFixed(3)} * (1.0 - exp(-u_waited))) * exp(-dot(at, at) * 2.0)), settled) * mix(0.72 + 0.62 * wisp * (0.6 + roll), banks, settled);
+  float alpha = u_thin >= 0.0 ? kept : poured(at, roll, wisp);
   o_colour = shown(light, alpha);
 }
 `;

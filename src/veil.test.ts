@@ -8,6 +8,11 @@ const css: string = readFileSync(new URL('./veil.css', import.meta.url), 'utf8')
 const host: string = `.${STORM_COVER.hostClass}`;
 const covered: string = `${host}.${VEIL.coverClass}`;
 
+interface Frame {
+  readonly at: number;
+  readonly body: string;
+}
+
 function ruleBody(selector: string): string {
   const block: string | undefined = css.split('}').find((part: string): boolean => (part.split('{')[0] ?? '').trim() === selector);
   assert.notEqual(block, undefined, selector);
@@ -29,7 +34,7 @@ void test('the storm leaves the render tree once its banks have parted and is ba
   assert.deepEqual(transitions(ruleBody(host)), ['visibility 0s linear var(--spring-bouncy-ms)']);
   assert.ok(ruleBody(covered).includes('visibility: visible;'));
   assert.deepEqual(transitions(ruleBody(covered)), ['visibility 0s']);
-  for (const selector of ['.storm-base', '.storm-light', '.storm-bank', '.storm-grain', '.storm-rule']) {
+  for (const selector of ['.storm-base', '.storm-light', '.storm-flash', '.storm-bank', '.storm-grain', '.storm-rule']) {
     for (const move of transitions(ruleBody(selector))) assert.match(move, /^(opacity|transform) var\(--spring-(bouncy|smooth|snappy)-ms\) var\(--spring-(smooth|snappy)\)( calc\(var\(--spring-bouncy-ms\) - var\(--spring-smooth-ms\)\))?$/, selector);
   }
 });
@@ -59,8 +64,8 @@ void test('the light burns between the banks in the shipped file too: no rule se
   assert.ok(light.includes('height: 150%;') && light.includes('top: -29%;'));
 });
 
-void test('the clouds and the flicker both stand still while the cover is away', (): void => {
-  assert.ok(ruleBody(`${host}:not(.${VEIL.coverClass}) .storm-bank img,\n${host}:not(.${VEIL.coverClass}) .storm-light canvas`).includes('animation-play-state: paused;'));
+void test('the clouds and the lightning both stand still while the cover is away', (): void => {
+  assert.ok(ruleBody(`${host}:not(.${VEIL.coverClass}) .storm-bank img,\n${host}:not(.${VEIL.coverClass}) .storm-flash canvas`).includes('animation-play-state: paused;'));
   assert.doesNotMatch(css, /:(is|where)\([^)]*::/);
 });
 
@@ -69,9 +74,48 @@ void test('the light is one small picture stretched by the graphics card, never 
   assert.doesNotMatch(storm, /gradient|::after|::before/);
 });
 
+function framesOf(name: string): readonly Frame[] {
+  const from: number = css.indexOf(`@keyframes ${name} {`);
+  assert.ok(from >= 0, name);
+  const block: string = css.slice(css.indexOf('{', from) + 1, css.indexOf('\n}\n', from));
+  return [...block.matchAll(/([\d.%,\s]+)\{([^}]*)\}/g)].flatMap(([, at, body]: RegExpMatchArray): readonly Frame[] => (at ?? '').split(',').map((share: string): Frame => ({ at: Number.parseFloat(share), body: body ?? '' })));
+}
+
+function numbersIn(frame: Frame): readonly number[] {
+  return [...(/transform:([^;]*);/.exec(frame.body)?.[1] ?? '').replace('3d', '').matchAll(/-?[\d.]+/g)].map(([found]: RegExpMatchArray): number => Number(found));
+}
+
+void test('the clouds roll on without a halt: they go round and end where they began, and no picture is turned or pushed far enough to show its edge', (): void => {
+  const roll: readonly Frame[] = framesOf('storm-roll');
+  assert.deepEqual(numbersIn(roll[0] ?? { at: 0, body: '' }), numbersIn(roll.at(-1) ?? { at: 1, body: '' }));
+  for (const [index, frame] of roll.entries()) {
+    const [aside = 9, down = 9, , turn = 9, size = 0]: readonly number[] = numbersIn(frame);
+    assert.ok(Math.abs(aside) <= 2 && Math.abs(down) <= 2.4 && Math.abs(turn) <= 1.3 && size >= 1.02, `${frame.at}`);
+    const [, before = down]: readonly number[] = numbersIn(roll[index - 1] ?? frame);
+    const [last = aside]: readonly number[] = numbersIn(roll[index - 1] ?? frame);
+    assert.ok(index === 0 || Math.hypot(aside - last, down - before) > 0.9, `the clouds stand still at ${frame.at}`);
+  }
+});
+
+void test('lightning lights the clouds within two seconds of a wait, however little is loaded, and never flashes three times in one second', (): void => {
+  const tokens: string = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+  const drift: number = Number(/--drift-ms: (\d+)ms/.exec(tokens)?.[1]);
+  const loop: number = drift * Number(/storm-flash calc\(var\(--drift-ms\) \* ([\d.]+)\)/.exec(css)?.[1]);
+  const bright: readonly number[] = framesOf('storm-flash').filter((frame: Frame): boolean => Number(/opacity: ([\d.]+)/.exec(frame.body)?.[1]) > 0.5).map((frame: Frame): number => (frame.at / 100) * loop);
+  assert.ok((bright[0] ?? Infinity) < 2000, `${bright[0]}`);
+  for (const at of bright) assert.ok(bright.filter((other: number): boolean => other >= at && other < at + 1000).length <= 2);
+  assert.doesNotMatch(ruleBody('.storm-flash canvas'), /--storm-share/);
+});
+
+void test('the light takes longer to settle than one step of the load, so it goes on growing while the next step is on its way', (): void => {
+  const settle: string = 'calc(var(--spring-smooth-ms) * 2.5) var(--spring-smooth)';
+  assert.deepEqual(transitions(ruleBody(`${covered} .storm-light`)), [`opacity ${settle}`, `transform ${settle}`]);
+  assert.deepEqual(transitions(ruleBody('.storm-thread')), [`transform ${settle}`]);
+});
+
 void test('a short load never flashes the progress line: it waits until the storm has been closed for a while', (): void => {
   const [shown] = transitions(ruleBody(`${covered} .storm-rule`));
-  assert.equal(shown, 'opacity var(--spring-smooth-ms) var(--spring-smooth) calc(var(--spring-bouncy-ms) + var(--spring-snappy-ms))');
+  assert.equal(shown, 'opacity var(--spring-smooth-ms) var(--spring-smooth) calc(var(--spring-bouncy-ms) + var(--spring-smooth-ms) * 2)');
 });
 
 void test('both covers of the game are the same storm, and a resumed lobby starts under it', (): void => {

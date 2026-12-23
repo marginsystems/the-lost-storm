@@ -27,6 +27,7 @@ import { fullShape, leanShape } from './lean-shape.ts';
 import type { GhostUniforms, RigGlow } from './ghost-material.ts';
 import { aimFlash, createRigGlow, FLASH, FLASH_UNIFORMS, flashEdge, flashLift, makeGhost } from './ghost-material.ts';
 import { fadeMaterials } from './body-swap.ts';
+import { cutCloth } from './cut-cloth.ts';
 import { anyUnsettled, dropSettled, sameIds, springTo, WEAR_FADE } from './wear-spring.ts';
 import type { Springy } from './wear-spring.ts';
 import { plantHeld } from './held-plant.ts';
@@ -55,7 +56,7 @@ import { createBoneDynamics, hangingDynamics, type BoneDynamics } from './bone-d
 import { createMageCloth, type MageCloth } from './mage-cloth.ts';
 
 export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
-export { forgetModel, hasWear, loadCharacters, loadDroppedWear, loadKeptModel, loadModel, loadNeeds, loadRemainingCharacters, startPrivateAssets, usePrivateClips } from './character-library.ts';
+export { forgetModel, hasWear, loadCharacters, loadDroppedWear, loadKeptModel, loadModel, loadNeeds, loadNeedsPaced, loadRemainingCharacters, startPrivateAssets, usePrivateClips } from './character-library.ts';
 
 const PORTRAIT = { millisecondsPerSecond: 1000 } as const;
 
@@ -96,7 +97,7 @@ export interface RigInstance {
   setFade(amount: number): void;
   setShade(color: Color, amount: number, see: boolean, wet: number): void;
   setRankRim(color: Color, amount: number): void;
-  setInnerLight(level: number): void;
+  setInnerLight(level: number, wounds?: number): void;
   dispose(): void;
 }
 
@@ -172,6 +173,7 @@ export function keptMaps(material: MeshStandardMaterial): KeptMaps {
 function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, accent?: WearAccent, appearance?: AppearanceMaterials): MeshStandardMaterial {
   const material: MeshStandardMaterial = entry.clone();
   material.color.multiply(new Color(isBareSkin(entry.name) ? skinTint : look.tint));
+  if (look.ghost === null) cutCloth(material);
   material.alphaToCoverage = look.feather && material.alphaTest > 0;
   const maps: KeptMaps = keptMaps(entry);
   if (maps !== 'all') {
@@ -246,7 +248,7 @@ function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: numb
     const make = (light: RigGlow): MeshStandardMaterial => {
       const result: MeshStandardMaterial = flashOne(entry, look, light, wakeLamps, skinTint, accent, appearance);
       if (surface !== undefined) finishArmour(result, surface.geometry, surface.wearable);
-      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear, surface === undefined ? look.inner : undefined, light.inner);
+      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear, surface === undefined ? look.inner : undefined, light.inner, light.wounds);
       return result;
     };
     const material: MeshStandardMaterial = make(glow);
@@ -676,8 +678,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     setRankRim(color: Color, amount: number): void {
       glow.rankRim.value.copy(color).multiplyScalar(amount);
     },
-    setInnerLight(level: number): void {
-      glow.inner.value = level;
+    setInnerLight(level: number, wounds: number = 0): void {
+      [glow.inner.value, glow.wounds.value] = [level, wounds];
     },
     dispose(): void {
       removePendant();

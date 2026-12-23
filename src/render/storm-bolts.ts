@@ -10,6 +10,7 @@ import { glow, lightningLine } from './effect-shapes.ts';
 import type { BurstOptions } from './particles.ts';
 import type { PunchRoll } from './punch.ts';
 import { dustHeadings, PUNCH, punchRoll, reachedFrom, swungFrom } from './punch.ts';
+import { charged } from './shockwave.ts';
 import { STRAND } from './strand-shape.ts';
 import { floorUp } from './terrain-lift.ts';
 
@@ -26,7 +27,12 @@ export const STORM_BOLTS = {
   beamHold: 0.24,
   hop: 0.035,
   missShare: 0.4,
+  castLight: 24,
+  castReach: 0.7,
+  castSparks: 7,
 } as const;
+
+const CAST_SPARKS: Partial<BurstOptions> = { spread: 0.8, speed: { min: 3, max: 9 }, lift: { min: -1, max: 2 }, gravity: 2 };
 
 export interface BoltKit {
   readonly add: (object: Mesh | Group, duration: number, tick: (t: number) => void, owner: number | null) => void;
@@ -102,6 +108,16 @@ export function createStormBolts(kit: BoltKit): StormBolts {
     });
   };
 
+  const leaveHand = (event: Extract<WorldEvent, { type: 'chain' }>, color: Color): void => {
+    const from: Vec2 | undefined = event.points[0];
+    const to: Vec2 | undefined = event.points[1];
+    if (event.team !== 'player' || from === undefined || to === undefined) return;
+    const hand: Spot = inHand(START, from, to, STORM_BOLTS.castReach);
+    const away: number = Math.max(1e-4, Math.hypot(to.x - from.x, to.z - from.z));
+    kit.flashLight(hand.x, hand.y, hand.z, charged(color), STORM_BOLTS.castLight * event.skill.vfx.light);
+    kit.spray(hand.x, hand.y, hand.z, color, STORM_BOLTS.castSparks, { ...CAST_SPARKS, dirX: (to.x - from.x) / away, dirZ: (to.z - from.z) / away });
+  };
+
   const onChain = (event: Extract<WorldEvent, { type: 'chain' }>): void => {
     const color: Color = kit.colorOf(event.skill.vfx.color);
     const lightning = event.skill.vfx.lightning;
@@ -112,6 +128,7 @@ export function createStormBolts(kit: BoltKit): StormBolts {
     }
     if (lightning !== null) {
       const impact = event.skill.vfx.impact;
+      leaveHand(event, color);
       event.points.forEach((point: Vec2, index: number): void => {
         const next: Vec2 | undefined = event.points[index + 1];
         if (next === undefined) return;

@@ -5,6 +5,21 @@ body .hud .hud-tooltip.cards {
   box-shadow: none;
 }
 
+body .hud .hud-tooltip.past {
+  visibility: visible;
+  animation: card-past var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+:is(.hud-tooltip.past, .bag-sheet-past) .tip {
+  animation: none;
+}
+
+@keyframes card-past {
+  from {
+    opacity: var(--seen, 1);
+  }
+}
+
 .tip-pair {
   display: flex;
   align-items: flex-start;
@@ -49,9 +64,9 @@ body .hud .hud-tooltip.cards {
 
 .tip-worn {
   margin-bottom: 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: rgba(205, 216, 228, 0.6);
 }
@@ -226,7 +241,7 @@ body.touch .tip-worn {
   color: var(--turn);
 }
 
-.tip-verdict-word:only-child {
+.tip-verdict.plain > .tip-verdict-word {
   grid-column: 1;
 }
 

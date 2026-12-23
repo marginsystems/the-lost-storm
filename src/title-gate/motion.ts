@@ -5,8 +5,8 @@ export const GATE_MOTION = {
   strain: { at: 0.84, holds: 0.22, rate: 5, angle: 0.026, tremble: 0.0016, tremors: [31, 47] },
   swing: { rate: 3.1, angle: 1.4 },
   walk: { after: 0.26, rate: 2.7, from: -17, to: 1.4 },
-  cross: { passes: { lobby: 0.55, mist: 0.8 }, takes: { lobby: 1.7, mist: 1.02 }, clearFrom: 0.5, clearTo: 1.35, mistFrom: 0.44, mistTo: 1.02 },
-  thin: { takes: 1.2, slows: 1.3 },
+  cross: { passes: { lobby: 0.55, mist: 0.74 }, takes: { lobby: 1.7, mist: 1.02 }, clearFrom: 0.5, clearTo: 1.35, mistFrom: 0.16, mistTo: 1 },
+  thin: { takes: 1.2, slows: 1.6 },
   rush: { farShutter: 0.012, nearShutter: 0.026, farEye: -14, nearEye: -6.5, nearest: 1.6, arch: 0.2, most: 0.085 },
   back: { takes: 1.7, walkRate: 3.6, swingAfter: 0.12, swingRate: 4.2, clearTo: 0.55, barsAfter: 1.05, ringAfter: 1.1, ringRate: 9 },
   fill: { rate: 5, fullFrom: 0.996, flash: 1.9 },
@@ -176,7 +176,7 @@ export function gatePose(times: GateTimes, now: number, attention: number): Gate
   const released: number = ease(0, strain.at, age);
   const thinned: number = times.thinned === null ? 0 : thinning(now - times.thinned);
   const eye: number = walk.from + (walk.to - walk.from) * springTo(parted - walk.after, walk.rate);
-  const misty: number = times.ending === 'mist' ? ease(cross.mistFrom, cross.mistTo, parted) : 0;
+  const misty: number = times.ending === 'mist' ? clamp((parted - cross.mistFrom) / (cross.mistTo - cross.mistFrom)) : 0;
   return {
     ring: ring.turn * springTo(age - ring.at, ring.rate, ring.damping),
     low: barSlide(age - bars.low),

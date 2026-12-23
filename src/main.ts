@@ -52,7 +52,7 @@ import type { Leaderboard } from './backend/api.ts';
 import type { NameVoiceClient } from './backend/name-voice.ts';
 import { createBrowserNameVoice } from './opening/browser-voice.ts';
 import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
-import { loadCharacters, loadNeeds, startPrivateAssets, usePrivateClips } from './render/character-loader.ts';
+import { loadCharacters, loadNeeds, loadNeedsPaced, startPrivateAssets, usePrivateClips } from './render/character-loader.ts';
 import type { PrivateClips } from './render/private-clips.ts';
 import { browserClipDeps } from './render/private-clips.ts';
 import { readAssetBase } from './audio/manifest.ts';
@@ -63,7 +63,7 @@ import type { LootView } from './render/loot-view.ts';
 import { createLootView } from './render/loot-view.ts';
 import { placeLabelId } from './render/place-label.ts';
 import { createStage, type Stage } from './render/stage.ts';
-import type { TurnGate } from './render/paced-work.ts';
+import type { TurnGate, WarmPace } from './render/paced-work.ts';
 import { browserPacer, heldWhile, turnGate } from './render/paced-work.ts';
 import type { PlaceRef } from '../sim/content/markers.ts';
 import { dressed, dressedProp, propDressing } from './render/surfaces.ts';
@@ -166,7 +166,7 @@ async function start(): Promise<void> {
   })));
   const loot: LootView = createLootView(stage.scene, library);
   const loadGear = (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate);
-  const gearAhead: (events: readonly WorldEvent[]) => void = gearListener(world, loadGear, warnInConsole);
+  const gearAhead: (events: readonly WorldEvent[]) => void = gearListener(world, loadGear, (needs: CharacterNeeds): Promise<void> => loadNeedsPaced(loader, content, dresser, library, needs, loadGate), warnInConsole);
   boot.progress.report('scene', 1, 4);
   loadingStarter = false;
   const zones: ZoneStage = createZoneStage(parts, firstView);
@@ -368,12 +368,14 @@ async function start(): Promise<void> {
   });
   const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
   const arrivalLoad: ArrivalLoad = createArrivalLoad();
-  const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'));
   const steered = (): boolean => pauseBackground() || session.arriving;
   const chosenRig = (): string => heroRig(content, selection.pick.chosen);
-  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, rig: chosenRig, stage, actors, loot, pictures, hud, steered }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
+  const titleWarm: TitleWarm = createTitleWarm(
+    titleWork({ world, content, loader, dresser, library, gate: loadGate, rig: chosenRig, stage, actors, loot, pictures, hud, steered, zones, settings: gameSettings }),
+    (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen,
+  );
   requestAnimationFrame((): void => hud.warm());
-  void titleWarm.behind(bootWarm);
+  void titleWarm.behind((pace: WarmPace): Promise<void> => warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'), pace));
   wantCarried();
 
   status.classList.remove('failed');
@@ -404,7 +406,7 @@ async function start(): Promise<void> {
     pauseMenu,
     queue,
     titleWarm,
-    ready: (): Promise<unknown> => Promise.all([effects.ready, bootWarm]),
+    ready: (): Promise<unknown> => Promise.all([effects.ready, titleWarm.arrive(arrivalLoad.reporter('finish'))]),
     load: arrivalLoad,
     qualityTier,
     leavePlay,

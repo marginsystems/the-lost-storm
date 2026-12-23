@@ -50,6 +50,8 @@ export const BLADE = {
   body: 0.9,
   heat: 1.6,
   whiten: 0.45,
+  opens: 0.06,
+  closes: 0.62,
 } as const;
 
 const ARC_VERTEX: string = `
@@ -75,7 +77,8 @@ void main() {
   float off = (vArc.y - ${BLADE.band.toFixed(2)}) / max(width, 0.001);
   float across = exp(-off * off * ${BLADE.profile.toFixed(2)});
   float hot = smoothstep(head - ${BLADE.hot.toFixed(2)}, head, vArc.x) * front;
-  float alpha = along * across * uOpacity;
+  float ends = smoothstep(0.0, ${BLADE.opens.toFixed(2)}, vArc.x) * (1.0 - smoothstep(${BLADE.closes.toFixed(2)}, 1.0, vArc.x));
+  float alpha = along * across * ends * uOpacity;
   vec3 tint = mix(uColor, vec3(1.0), hot * ${BLADE.whiten.toFixed(2)});
   gl_FragColor = vec4(tint * (${BLADE.body.toFixed(2)} + hot * ${BLADE.heat.toFixed(2)}) * alpha, alpha);
 }

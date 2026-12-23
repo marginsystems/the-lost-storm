@@ -37,30 +37,6 @@ body #title {
   }
 }
 
-.title-card .name-step .name-step-field {
-  background: rgba(8, 13, 22, 0.88);
-}
-
-.title-card .name-step .name-step-field:focus {
-  background: rgba(16, 25, 40, 0.92);
-}
-
-.title-card .name-step .name-step-note,
-.title-card .name-step button.name-step-choose {
-  color: rgba(244, 236, 220, 0.94);
-  text-shadow:
-    0 1px 3px rgba(2, 5, 10, 0.95),
-    0 0 10px rgba(2, 5, 10, 0.85);
-}
-
-.title-card .name-step .name-step-note.problem {
-  color: #f2b8a2;
-}
-
-.title-card .name-step button.name-step-choose.offer {
-  color: #f0d29c;
-}
-
 .title-foot .title-fold {
   max-height: calc(100dvh - 90px);
 }

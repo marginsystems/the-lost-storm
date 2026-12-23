@@ -228,7 +228,7 @@ body.touch .bag-sheet {
   display: block;
   margin: 12px -12px 0;
   padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(180deg, rgba(17, 24, 35, 0.97), rgba(9, 13, 20, 0.99));
+  background: linear-gradient(180deg, #111823, #090d14);
   box-shadow: 0 -16px 34px rgba(0, 0, 0, 0.5);
   opacity: 0;
   visibility: hidden;
@@ -241,7 +241,7 @@ body.touch .bag-sheet {
 
 body.touch .bag-sheet.open {
   opacity: 1;
-  visibility: visible;
+  visibility: inherit;
   translate: none;
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
@@ -283,14 +283,39 @@ body.touch .bag-sheet.open {
   font: inherit;
   font-size: 15px;
   font-weight: 700;
+  min-width: 0;
+  max-height: 46px;
+  overflow: hidden;
   transition:
+    flex-grow var(--spring-smooth-ms) var(--spring-smooth),
+    margin var(--spring-smooth-ms) var(--spring-smooth),
+    padding var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
     background-color var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
     scale var(--spring-snappy-ms) var(--spring-snappy);
 }
 
-.bag-sheet-actions > button[hidden] {
+.bag-sheet-actions.still > button {
+  transition: none;
+}
+
+.bag-sheet-actions.bare {
   display: none;
+}
+
+.bag-sheet-actions > button.away {
+  flex-grow: 0;
+  padding: 0;
+  opacity: 0;
+}
+
+.bag-sheet-actions > .bag-sheet-main.away {
+  margin-right: -10px;
+}
+
+.bag-sheet-actions > .bag-sheet-other.away {
+  margin-left: -10px;
 }
 
 .bag-sheet-actions > .bag-sheet-main {
@@ -319,7 +344,7 @@ body.touch .bag-sheet.open {
   }
 }
 
-@media (max-width: 900px) and (max-height: 500px) {
+@media (max-height: 500px) and (orientation: landscape) {
   body.touch .hud .inventory-panel.open:not(.show-company) {
     display: grid;
     grid-template: auto auto 1fr / auto auto minmax(0, 1fr);

@@ -178,6 +178,7 @@ const WHOLE_OBJECT_BOUNDS: RegExp = /\.(setFromObject|expandByObject)\(/;
 const WHOLE_OBJECT_BOUNDS_ALLOWED: Readonly<Record<string, string>> = {
   'src/lobby/lobby-scenery.ts': 'a static scenery model measured once to size it, no skin',
   'src/render/ground-models.ts': 'static world props measured to fit their footprint, no skin',
+  'src/render/item-framing.ts': 'one item piece measured once to frame its own picture, never a live actor',
   'src/render/item-thumbnails.ts': 'a portrait rig made at the origin and measured vertex by vertex once, never cached',
 };
 

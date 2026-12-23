@@ -2,7 +2,7 @@ import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { HudView } from '../../sim/world/hud.ts';
 import { hudView, manaShown } from '../../sim/world/hud.ts';
 import { HUD_GATE, tagPart } from '../hud/hud-gate.ts';
-import { createStrideWatch } from './stride-watch.ts';
+import { createStrideWatch, hasFought } from './stride-watch.ts';
 import type { StrideWatch } from './stride-watch.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
@@ -11,7 +11,7 @@ import { glidesWith } from '../../sim/world/momentum.ts';
 import type { Command, FlaskState, SkillCommand, World } from '../../sim/world/types.ts';
 import { cannotStep } from '../../sim/world/movement.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
-import { el } from '../hud/dom.ts';
+import { el, pulseClass } from '../hud/dom.ts';
 import { flaskGauge, readFlask } from '../hud/flask-gauge.ts';
 import { createVessel } from '../hud/flask-vessel.ts';
 import type { Hud } from '../hud/hud-api.ts';
@@ -31,6 +31,7 @@ import { phoneEmotes } from './phone-emotes.ts';
 import type { PhoneLayout, PhoneScreen, Rect } from './phone-layout.ts';
 import { overlaps, PHONE, phoneLayout } from './phone-layout.ts';
 import { readSafe, SAFE_AREA } from './safe-area.ts';
+import { arrivedSkills, TOUCH_ARRIVAL } from './touch-arrival.ts';
 import { paintTouchButtons } from './touch-paint.ts';
 import type { ButtonView } from './touch-paint.ts';
 import { createTouchMenu } from './touch-menu.ts';
@@ -42,6 +43,7 @@ import touchSheetCss from './touch-sheet.css?inline';
 import touchEmotesCss from './touch-emotes.css?inline';
 import touchHeldCss from './touch-held.css?inline';
 import touchCornerCss from './touch-corner.css?inline';
+import touchPointsCss from './touch-points.css?inline';
 import touchGlassCss from './touch-glass.css?inline';
 import touchTextCss from './touch-text.css?inline';
 import touchCardsCss from './touch-cards.css?inline';
@@ -104,6 +106,7 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   hudRoot.classList.toggle('ph-no-quests', quests === null);
   if (quests !== null) {
     set('--ph-quests-top', quests.y);
+    set('--ph-quests-without-map', layout.questsWithoutMap);
     set('--ph-quests-right', width - quests.x - quests.w);
     set('--ph-quests-w', quests.w);
     set('--ph-quests-h', quests.h);
@@ -204,7 +207,7 @@ function retire(root: HTMLElement): void {
 
 export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
-  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchGlassCss + touchTitleCss + touchTextCss + touchCardsCss + touchEmotesCss;
+  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchPointsCss + touchGlassCss + touchTitleCss + touchTextCss + touchCardsCss + touchEmotesCss;
   document.head.append(style);
   const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');
@@ -218,7 +221,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   moveHint.textContent = t(TOUCH.moveHint);
   el('i', 'tc-stick-thumb', el('i', 'tc-stick-lesson', stick)).innerHTML = FINGER;
   const learnStore: KeyValueStore = createBrowserStore();
-  stick.classList.toggle('intro', learnStore.read(TOUCH.moveLearnedKey) === null);
+  stick.classList.toggle('intro', learnStore.read(TOUCH.moveLearnedKey) === null && !hasFought(world.player));
   const strides: StrideWatch = createStrideWatch();
   const learnedMove = (): void => {
     if (!stick.classList.contains('intro')) return;
@@ -228,9 +231,9 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   const actions: HTMLDivElement = el('div', 'tc-actions', layer);
   tagPart(actions, 'frame');
 
-  const { menu }: TouchMenu = createTouchMenu(setup, (): void => reset());
+  const { menu, points }: TouchMenu = createTouchMenu(setup, (): void => reset());
 
-  startRotateHint();
+  startRotateHint(hudRoot, stick);
 
   let views: ButtonView[] = [];
   let shownSignature: string = '';
@@ -258,8 +261,11 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     skills.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.skills[index]));
     flasks.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.flasks[index]));
   };
-  new ResizeObserver(place).observe(hudRoot);
+  const sized: ResizeObserver = new ResizeObserver(place);
+  for (const measured of [hudRoot, safeProbe]) sized.observe(measured);
 
+  let shownBar: readonly (string | null)[] = [];
+  let arrived: ReadonlySet<string> = new Set<string>();
   const dress = (view: ButtonView, spec: TouchButton): void => {
     const icon: HTMLElement | null = view.root.querySelector('.tc-icon');
     if (icon === null || spec.kind === 'flask') return;
@@ -272,6 +278,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       next.innerHTML = skill === undefined ? '' : iconSvg(skill.icon);
       icon.replaceWith(next);
     }
+    if (arrived.has(world.player.bar[spec.slot] ?? '')) pulseClass(view.root, TOUCH_ARRIVAL.className, TOUCH_ARRIVAL.glowMs);
     view.root.classList.toggle('empty', skill === undefined);
     view.root.setAttribute('aria-label', skill?.name ?? t('Empty skill slot'));
   };
@@ -296,6 +303,8 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     const shown: Map<string, ButtonView> = new Map<string, ButtonView>(views.map((view: ButtonView): [string, ButtonView] => [buttonKey(view.spec), view]));
     const before: string[] = [...shown.keys()];
     const plan: ButtonPlan = planButtons(before, specs);
+    arrived = arrivedSkills(shownBar, world.player.bar);
+    shownBar = [...world.player.bar];
     for (const dropped of plan.dropped) {
       const gone: ButtonView | undefined = shown.get(dropped);
       if (gone !== undefined) retire(gone.root);
@@ -325,6 +334,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
 
   const buttonInputs: ButtonInputs = createButtonInputs();
   const refreshButtons = (): void => {
+    if (hudRoot.classList.contains(TOUCH_ARRIVAL.coveredClass)) return;
     if (!buttonInputsChanged(buttonInputs, world.player, world.content.player.manaShows)) return;
     const view: HudView = hudView(world);
     const bar: SkillBarEntry[] = world.content.player.skillBar.slice(0, world.player.bar.length).map((entry: { readonly bindings: readonly string[] }, slot: number): SkillBarEntry => ({ bindings: entry.bindings, filled: view.slots.includes(slot) }));
@@ -542,7 +552,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       return commands;
     },
     update(): void {
-      if (stick.classList.contains('intro') && strides.step(world.player.pos, world.player.moving)) learnedMove();
+      if (stick.classList.contains('intro') && (hasFought(world.player) || strides.step(world.player.pos, world.player.moving))) learnedMove();
       refreshButtons();
       const talking: boolean = world.dialogue !== null;
       if (talking !== document.body.classList.contains(TOUCH.talkingClass)) document.body.classList.toggle(TOUCH.talkingClass, talking);
@@ -550,6 +560,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       const stopped: boolean = player.alive && cannotStep(player);
       if (stick.classList.contains(TOUCH.heldClass) !== stopped) stick.classList.toggle(TOUCH.heldClass, stopped);
       paintTouchButtons(world, views);
+      points.show(player.skillPoints);
     },
     reset,
   };

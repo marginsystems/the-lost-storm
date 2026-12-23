@@ -52,6 +52,7 @@ function offlinePage(): string {
   const page: string = html.replace(script, '').replace(/<link\b[^>]+>/g, (tag: string): string => {
     const href: string | undefined = /\bhref="\.\/([^"]+)"/.exec(tag)?.[1];
     if (href === undefined) return tag;
+    if (tag.includes('rel="preload"')) return '';
     if (tag.includes('rel="stylesheet"')) return `<style>${inlineCss(href)}</style>`;
     return tag.replace(`./${href}`, dataUrl(href));
   });

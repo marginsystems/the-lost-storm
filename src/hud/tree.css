@@ -77,9 +77,9 @@
 
 .tree-title {
   font-family: var(--serif);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--ember);
 }
@@ -88,7 +88,7 @@
   display: flex;
   align-items: baseline;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-dim);
   transition: color var(--spring-smooth-ms) var(--spring-smooth);
 }
@@ -216,12 +216,13 @@ body.touch .tree-points-count {
   border-radius: 50%;
   background: none;
   outline: none;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   color: #9aa4b2;
   transition:
     transform var(--spring-bouncy-ms) var(--spring-bouncy),
     filter var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
+    box-shadow var(--spring-smooth-ms) var(--spring-smooth),
     opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 
@@ -315,7 +316,7 @@ body.touch .tree-points-count {
 }
 
 .tree-socket.available {
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   color: #e6ebf2;
 }
 
@@ -427,12 +428,17 @@ body.touch .tree-points-count {
   font-size: 12px;
   color: var(--text);
   background: rgba(255, 255, 255, 0.06);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     transform var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.chart-suggest {
+  min-width: 8.8em;
+  text-align: center;
 }
 
 .chart-zoom:hover,
@@ -458,7 +464,7 @@ body.touch .tree-points-count {
   line-height: 1;
   color: var(--text);
   background: rgba(255, 255, 255, 0.06);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     transform var(--spring-bouncy-ms) var(--spring-bouncy);
@@ -523,7 +529,7 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.32;
 }
 
@@ -533,7 +539,7 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
 
 @keyframes tree-refill {
   from {
-    opacity: 0.7;
+    opacity: 0;
   }
   to {
     opacity: 1;
@@ -541,8 +547,8 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
 }
 
 .chart-card-path {
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--tint, var(--text-dim));
 }
@@ -578,7 +584,7 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
   color: #d98572;
 }
 
-.tree-tip-status {
+.chart-card.deny .tree-tip-status {
   animation: tree-deny var(--spring-snappy-ms) var(--spring-snappy);
 }
 
@@ -633,7 +639,7 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
 
 .tree-tip-status {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-dim);
 }
 

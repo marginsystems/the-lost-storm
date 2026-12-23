@@ -68,6 +68,19 @@ void test('opening the creator loads the body it shows and then the other one, b
   assert.deepEqual(rigs(), [MAN_RIG, MAGE_RIG]);
 });
 
+void test('both bodies are already on their way while the player types a name, and the creator joins those loads', async (): Promise<void> => {
+  const { selection, loads, rigs } = probe();
+  selection.creator.expect();
+  await turns();
+  assert.deepEqual(rigs(), [MAN_RIG]);
+  loads[0]?.done();
+  await turns();
+  assert.deepEqual(rigs(), [MAN_RIG, MAGE_RIG]);
+  void selection.creator.preview({ frame: 'woman', appearance: DEFAULT_APPEARANCE });
+  await turns();
+  assert.deepEqual(rigs(), [MAN_RIG, MAGE_RIG]);
+});
+
 void test('once the other body has loaded, its shaders are prepared ahead of the pick, and only once', async (): Promise<void> => {
   const { selection, loads, warmed } = probe();
   void selection.creator.preview({ frame: 'man', appearance: DEFAULT_APPEARANCE });

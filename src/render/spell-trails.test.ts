@@ -11,7 +11,7 @@ import { placeHazard } from '../../sim/world/hazards.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import type { SpellTrails } from './spell-trails.ts';
-import { createSpellTrails } from './spell-trails.ts';
+import { createSpellTrails, throwsLight } from './spell-trails.ts';
 
 function release(skill: SkillDef, actorId: number): WorldEvent {
   return { type: 'skill_impact', skill, actorId, team: 'monster', origin: ARENA_CENTRE, direction: { x: 1, z: 0 }, hits: 1, echo: false };
@@ -46,7 +46,7 @@ void test('every shipped skill produces finite airborne trails and leaves the ba
 void test('a delayed mark waits for detonation and a boss displaces ordinary hits in a full mobile batch', (): void => {
   const world = arena(2, loadContent());
   const boss = place(world, 'unfinished_colossus', ARENA_CENTRE);
-  const skill = must([...world.content.skills.values()].find((s: SkillDef): boolean => s.delivery.type === 'mark'), 'mark');
+  const skill = must([...world.content.skills.values()].find((s: SkillDef): boolean => s.delivery.type === 'mark' && throwsLight(s)), 'mark');
   const hazard = must(placeHazard(world, offenceOf(boss), skill, ARENA_CENTRE), 'hazard');
   const trails = createSpellTrails(new Scene());
   trails.take({ type: 'hazard', hazard, burst: false, hits: 0 }, world);
@@ -94,14 +94,14 @@ void test('boss chain, blink and projectile arrivals take priority over ordinary
   assert.equal(trails.mesh.visible, false);
 });
 
-void test('a hero cast draws no strands in the air, whatever the skill, and an ordinary monster still does', (): void => {
+void test('a hero cast draws no strands in the air, whatever the skill, and the spell of an ordinary monster still does', (): void => {
   const world = arena(4, loadContent());
   const monster = place(world, 'cinder_mite', ARENA_CENTRE);
   const trails = createSpellTrails(new Scene());
   for (const skill of world.content.skills.values()) trails.take(release(skill, world.player.id), world);
   trails.update(0.12, false);
   assert.equal(trails.mesh.visible, false);
-  trails.take(release(must(world.content.skills.get('quarrel'), 'quarrel'), monster.id), world);
+  trails.take(release(must(world.content.skills.get('grave_hex'), 'grave_hex'), monster.id), world);
   trails.update(0.12, false);
   assert.equal(trails.mesh.visible, true);
 });

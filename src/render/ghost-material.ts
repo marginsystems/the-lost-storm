@@ -7,6 +7,7 @@ import { INNER_LIGHT } from './inner-light.ts';
 
 export const GHOST = {
   programKey: 'storm-ghost',
+  eyes: 'MI_Eyes',
   rimPower: 2.2,
   rimBoost: 1.8,
   hoverPower: 1.6,
@@ -91,10 +92,11 @@ export interface RigGlow {
   readonly shadeWet: IUniform<number>;
   readonly rankRim: IUniform<Color>;
   readonly inner: IUniform<number>;
+  readonly wounds: IUniform<number>;
 }
 
 export function createRigGlow(): RigGlow {
-  return { flash: { value: new Color(0, 0, 0) }, from: { value: new Vector3() }, lift: { value: 0 }, hover: { value: new Color(0, 0, 0) }, shade: { value: new Color(0, 0, 0) }, shadeMix: { value: 0 }, shadeWet: { value: 0 }, rankRim: { value: new Color(0, 0, 0) }, inner: { value: INNER_LIGHT.steady } };
+  return { flash: { value: new Color(0, 0, 0) }, from: { value: new Vector3() }, lift: { value: 0 }, hover: { value: new Color(0, 0, 0) }, shade: { value: new Color(0, 0, 0) }, shadeMix: { value: 0 }, shadeWet: { value: 0 }, rankRim: { value: new Color(0, 0, 0) }, inner: { value: INNER_LIGHT.steady }, wounds: { value: 0 } };
 }
 
 export function createGhostUniforms(tint: Color, mix: number): GhostUniforms {
@@ -143,6 +145,7 @@ export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: 
   material.transparent = true;
   material.forceSinglePass = true;
   material.depthWrite = true;
+  const eye: IUniform<number> = { value: material.name === GHOST.eyes ? 1 : 0 };
   material.onBeforeCompile = (shader): void => {
     shader.uniforms['uFlash'] = glow.flash;
     shader.uniforms['uFlashFrom'] = glow.from;
@@ -156,6 +159,7 @@ export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: 
     shader.uniforms['uGhostPhases'] = ghost.phases;
     shader.uniforms['uGhostStorm'] = ghost.storm.state;
     shader.uniforms['uGhostStand'] = ghost.storm.stand;
+    shader.uniforms['uGhostEye'] = eye;
     shader.vertexShader = ghostVertex(shader.vertexShader);
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', DECLARE).replace('#include <emissivemap_fragment>', GHOST_SHADE);
   };

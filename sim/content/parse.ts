@@ -590,6 +590,7 @@ export function contentProblems(content: Content): string[] {
         if (def !== undefined) need(def.blockRadius === 0 && def.light === null, `${at} scatters ${id}, which blocks or glows; scatter is loose ground cover`);
       }
       if (scatter.type === 'around') for (const anchor of scatter.anchors) need(content.props.has(anchor), `${at} scatters around unknown prop ${anchor}`);
+      if (scatter.type === 'open') for (const id of scatter.avoids?.props ?? []) need(content.props.has(id), `${at} keeps scatter away from unknown prop ${id}`);
     }
     for (const voice of zoneDef.voices) {
       known(`${at} voice ${voice.id}`, voice.when);

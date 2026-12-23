@@ -4,7 +4,6 @@ import type { MonsterState, World } from '../../sim/world/types.ts';
 import type { BurstOptions } from './particles.ts';
 
 export const MONSTER_FX = {
-  aggroSparks: 6,
   aggroEliteSparks: 16,
   aggroHeight: 1.35,
   aggroRing: 1.9,
@@ -98,13 +97,9 @@ export function createMonsterFx(deps: MonsterFxDeps, random: () => number = Math
   return {
     onAggro(monster: MonsterState, world: World): void {
       const mod: MonsterModDef | null = primaryMod(monster, world);
-      const color: Color = deps.colorOf(mod?.color ?? monster.def.color);
       const boss: boolean = monster.def.boss !== null;
-      const elite: boolean = mod !== null;
-      if (!boss && !elite) {
-        deps.spray(monster.pos.x, MONSTER_FX.aggroHeight, monster.pos.z, color, MONSTER_FX.aggroSparks, { speed: { min: 0.4, max: 2 }, lift: { min: 1, max: 3 }, life: { min: 0.2, max: 0.45 }, size: { min: 0.16, max: 0.34 }, gravity: -0.4, drag: 2, jitter: 0.3 });
-        return;
-      }
+      if (!boss && mod === null) return;
+      const color: Color = deps.colorOf(mod?.color ?? monster.def.color);
       deps.ring(monster.pos.x, monster.pos.z, boss ? MONSTER_FX.aggroBossRing : MONSTER_FX.aggroRing, color, MONSTER_FX.aggroRingTime);
       deps.spray(monster.pos.x, MONSTER_FX.aggroHeight, monster.pos.z, color, MONSTER_FX.aggroEliteSparks, { speed: { min: 1.2, max: 4.5 }, lift: { min: 1.8, max: 5.2 }, life: { min: 0.3, max: 0.7 }, size: { min: 0.2, max: 0.46 }, gravity: -0.8, drag: 1.8, jitter: 0.45 });
       deps.flashLight(monster.pos.x, MONSTER_FX.aggroHeight, monster.pos.z, color, boss ? MONSTER_FX.aggroBossLight : MONSTER_FX.aggroLight);

@@ -5,7 +5,7 @@
   border: 1px solid #584a69;
   border-radius: 5px;
   font: inherit;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .company-toggle:not([hidden]) {
@@ -111,7 +111,7 @@
 }
 
 .company-empty {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   opacity: 0.42;
 }
 

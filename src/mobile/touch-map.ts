@@ -182,6 +182,10 @@ export function joinsPinch(stickMoved: boolean, msSinceStick: number): boolean {
   return !stickMoved && msSinceStick <= TOUCH.pinchJoinMs;
 }
 
+export function rotateHintFree(inSight: boolean, busy: boolean, shown: boolean): boolean {
+  return inSight && (shown || !busy);
+}
+
 export function rotateHintShows(portrait: boolean, msInPortrait: number, dismissed: boolean, playing: boolean): boolean {
   return playing && portrait && !dismissed && msInPortrait >= 0 && msInPortrait < TOUCH.rotateHintMs;
 }

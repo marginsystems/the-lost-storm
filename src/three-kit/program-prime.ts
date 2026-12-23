@@ -13,6 +13,22 @@ function ready(program: PrimeProgram): boolean {
   return typeof check === 'function' && Reflect.apply(check, program, []) === true;
 }
 
+export interface ProgramsLeft {
+  readonly compiling: number;
+  readonly unused: number;
+}
+
+export function programsLeft(owner: PrimeOwner): ProgramsLeft {
+  let compiling: number = 0;
+  let unused: number = 0;
+  for (const program of owner.info.programs ?? []) {
+    if (primed.has(program)) continue;
+    unused += 1;
+    if (!ready(program)) compiling += 1;
+  }
+  return { compiling, unused };
+}
+
 export function primeNextProgram(owner: PrimeOwner): boolean {
   for (const program of owner.info.programs ?? []) {
     if (primed.has(program) || !ready(program)) continue;

@@ -1,19 +1,23 @@
 import type { Color, Object3D } from 'three';
-import type { BodyMaterial, Delivery } from '../../sim/content/types.ts';
+import type { Delivery } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
-import type { World, WorldEvent } from '../../sim/world/types.ts';
+import type { MonsterState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { EffectKit } from './effect-kit.ts';
 import { heft } from './effect-kit.ts';
 import type { BurstOptions } from './particles.ts';
 import { DUST } from './effects-palette.ts';
 import { deathElementOf } from './death-bursts.ts';
-import type { GroundStains } from './ground-stains.ts';
-import { CHAR, createGroundStains, FALLEN_POOL, GROUND_STAINS, killStain, STAIN_LOOKS } from './ground-stains.ts';
+import type { GroundStains, StainLook } from './ground-stains.ts';
+import { CHAR, CRACKS, createGroundStains, FALLEN_POOL, GROUND_STAINS, stainOf } from './ground-stains.ts';
+import { landingTreads, takeTreads, type Tread, treadMotes, wetFloor } from './heavy-tread.ts';
 import type { HitBurst } from './hit-burst.ts';
+import { shakeMotes, takeShakes } from './notice-shake.ts';
 import type { RootHolds } from './root-hold.ts';
 import { createRootHolds } from './root-hold.ts';
 import type { ShotLanding } from './shot-dust.ts';
 import { landingMotes, looseMotes } from './shot-dust.ts';
+import { type Slam, slamMotes, slamOf } from './slam-matter.ts';
+import { type Matter, matterOf } from './struck-matter.ts';
 
 export const HITS = {
   heftReach: 0.35,
@@ -26,6 +30,8 @@ export const HITS = {
 } as const;
 
 export type DamageEvent = Extract<WorldEvent, { type: 'damage' }>;
+
+export type ImpactEvent = Extract<WorldEvent, { type: 'skill_impact' }>;
 
 export interface HitKit {
   readonly kit: EffectKit;
@@ -40,7 +46,8 @@ export interface HitSparks {
   heftReach(weight: number): number;
   thump(origin: Vec2, direction: Vec2, reach: number, weight: number, color: Color): void;
   flash(event: DamageEvent, color: Color): void;
-  struck(event: DamageEvent, color: Color, material: BodyMaterial): void;
+  struck(event: DamageEvent, color: Color, material: Matter, girth?: number): void;
+  slam(event: ImpactEvent, world: World): void;
   loosed(origin: Vec2, direction: Vec2): void;
   landed(this: void, shot: ShotLanding): void;
   char(x: number, z: number, radius: number): void;
@@ -55,10 +62,11 @@ export function strikesAround(delivery: Delivery): boolean {
 export function createHitSparks({ kit, spray, flashLight, parent, burst, density }: HitKit): HitSparks {
   const holds: RootHolds = createRootHolds(parent, burst.scatter, density);
   const stains: GroundStains = createGroundStains(parent);
-  const stain = (event: DamageEvent, dirX: number, dirZ: number, weight: number, material: BodyMaterial): void => {
-    if (!event.killed && !event.crit && weight < GROUND_STAINS.hitFrom) return;
+  const stain = (event: DamageEvent, dirX: number, dirZ: number, weight: number, material: Matter): void => {
+    const look: StainLook | null = stainOf(material, event.killed, deathElementOf(event));
+    if (look === null || (!event.killed && !event.crit && weight < GROUND_STAINS.hitFrom)) return;
     const ahead: number = event.killed ? GROUND_STAINS.killAhead : GROUND_STAINS.hitAhead;
-    stains.lay(event.killed ? killStain(material, deathElementOf(event)) : STAIN_LOOKS[material], {
+    stains.lay(look, {
       x: event.pos.x + dirX * ahead,
       z: event.pos.z + dirZ * ahead,
       dirX,
@@ -68,6 +76,7 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       wait: GROUND_STAINS.wait,
     });
   };
+  const tread = (foot: Tread, world: World): void => burst.scatter(foot.x, foot.z, treadMotes(foot, wetFloor(world), density(), Math.random));
   return {
     heftReach(weight: number): number {
       return 1 + HITS.heftReach * weight;
@@ -82,7 +91,7 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       const struck = event.skill.vfx.impact;
       if (struck !== null && strikesAround(event.skill.delivery)) kit.glow(event.pos.x, event.pos.z, color, struck.flash, event.skill.vfx.light, event.direction);
     },
-    struck(event: DamageEvent, skillColor: Color, material: BodyMaterial): void {
+    struck(event: DamageEvent, skillColor: Color, material: Matter, girth: number = 0): void {
       if (event.skill.root > 0 && event.targetTeam === 'player') holds.seize(event.targetId, skillColor);
       const { x, z } = event.direction;
       const length: number = Math.hypot(x, z);
@@ -91,8 +100,19 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       const dirZ: number = length > 0 ? z / length : 1;
       stain(event, dirX, dirZ, weight, material);
       if (event.killed && event.targetTeam === 'player') stains.lay(FALLEN_POOL, { x: event.pos.x, z: event.pos.z, dirX, dirZ, radius: GROUND_STAINS.fallReach, strength: 1, wait: GROUND_STAINS.fallWait });
-      burst.strike({ x: event.pos.x, z: event.pos.z, dirX, dirZ, material, weight, crit: event.crit, tint: skillColor.getHex() }, density());
+      burst.strike({ x: event.pos.x, z: event.pos.z, dirX, dirZ, material, weight, crit: event.crit, tint: skillColor.getHex(), girth }, density());
       if (event.crit) flashLight(event.pos.x, HITS.critHeight, event.pos.z, skillColor, HITS.critLight);
+    },
+    slam(event: ImpactEvent, world: World): void {
+      if (event.echo || event.team !== 'monster') return;
+      const striker: MonsterState | undefined = world.monsters.find((monster: MonsterState): boolean => monster.id === event.actorId);
+      const down: Slam | null = striker === undefined ? null : slamOf(striker, event.skill, event.origin, event.direction);
+      if (down === null) {
+        if (event.skill.leap !== null) for (const foot of landingTreads(event.origin, event.direction)) tread(foot, world);
+        return;
+      }
+      burst.scatter(down.x, down.z, slamMotes(down, density(), Math.random));
+      for (const crack of down.cracks) stains.lay(CRACKS, { ...crack, dirX: down.dirX, dirZ: down.dirZ, strength: 1 });
     },
     loosed(origin: Vec2, direction: Vec2): void {
       burst.scatter(origin.x, origin.z, looseMotes(origin, direction, density(), Math.random));
@@ -106,6 +126,8 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       stains.lay(CHAR, { x, z, dirX: Math.sin(turn), dirZ: Math.cos(turn), radius: reach, strength: 1, wait: GROUND_STAINS.charWait });
     },
     update(dt: number, world: World): void {
+      for (const foot of takeTreads()) tread(foot, world);
+      for (const beat of takeShakes()) burst.scatter(beat.monster.pos.x, beat.monster.pos.z, shakeMotes(beat, matterOf(world, beat.monster.id, 'flesh'), wetFloor(world), density(), Math.random));
       burst.update(dt);
       stains.update(dt);
       holds.update(dt, world);

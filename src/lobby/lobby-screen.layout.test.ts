@@ -37,12 +37,41 @@ void test('on a phone the panels share one scroller, and no panel inside it can 
   assert.match(rule(css, '.lobby-side'), /overflow: visible;/);
 });
 
-void test('on a phone the sheet leaves the name, the level and who woke to the lit card above it, and its numbers stand in two columns', (): void => {
+void test('the cards hang from one height on every screen, so nothing that opens or closes under them can move them', (): void => {
+  const css: string = read('lobby-screen.css');
+  const column: string = css.slice(css.indexOf('\n.lobby-side {'));
+  const wide: string = column.slice(0, column.indexOf('}'));
+  assert.match(wide, /align-self: start;\s+margin-top: var\(--lobby-top\);/);
+  assert.match(wide, /max-height: calc\(100% - var\(--lobby-top\)\);/);
+  assert.match(portrait(css), /--lobby-top: 0px;/);
+});
+
+void test('a new card makes room by a glide of the rows under it and only then shows its name', (): void => {
+  const css: string = read('lobby-screen.css');
+  assert.match(css, /\.row-gliding \{\s+animation: row-glide var\(--spring-smooth-ms\) var\(--spring-smooth\);/);
+  assert.match(css, /translate: 0 var\(--row-from, 0px\);/);
+  assert.match(css, /\.strip-card\.arriving \{\s+animation: strip-arrive [^;]*calc\(var\(--spring-snappy-ms\) \* 0\.5\) backwards;/);
+});
+
+void test('on every screen the sheet leaves the name, the level and who woke to the lit card above it', (): void => {
+  const css: string = read('lobby-screen.css');
+  const everywhere: string = css.slice(0, css.indexOf('@media'));
+  assert.match(everywhere, /\[data-state='known'\] \.lobby-hero-box\[data-kind='fixed'\] \{\s+display: none;/);
+  assert.match(everywhere, /\n\.lobby-name \{[^}]*clip-path: inset\(50%\);/);
+  assert.equal(css.split('.lobby-name').length, 2);
+  assert.doesNotMatch(css, /lobby-level|lobby-xp/);
+});
+
+void test('the emotes end on the same edge as the ladder above them', (): void => {
+  const css: string = read('lobby-emotes.css');
+  assert.match(css.slice(0, css.indexOf('@media')), /grid-area: ladder;[^}]*justify-self: end;/);
+});
+
+void test('on a phone the numbers of the sheet stand in two columns', (): void => {
   const css: string = read('lobby-screen.css');
   const from: number = css.indexOf('(orientation: landscape) {\n  .lobby-column {');
   assert.ok(from >= 0);
   const phone: string = css.slice(from, css.indexOf('\n}\n', from));
-  assert.match(phone, /\[data-state='known'\] :is\(\.lobby-name, \.lobby-level-text, \.lobby-hero-box\[data-kind='fixed'\]\) \{\s+display: none;/);
   assert.match(phone, /\[data-state='known'\] \.lobby-stats \{\s+grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   assert.doesNotMatch(phone, /data-state='fresh'/);
 });
@@ -72,18 +101,19 @@ void test('setting out leaves the creator on the panel while the storm closes ov
 });
 
 function side(text: string): string | undefined {
-  return text.trim().split(/\s+/)[1];
+  const sides: readonly string[] = text.trim().split(/\s+/);
+  return sides[1] ?? sides[0];
 }
 
-void test('the text of the character cards and of the panel under them starts on one line', (): void => {
+void test('the text of the character cards, of the panel under them and of the ladder starts on one line', (): void => {
   const paddings: string[] = [];
   for (const name of ['lobby-screen.css', 'character-creator.css']) {
-    for (const found of read(name).matchAll(/(?:\.lobby-sheet|\.strip-card)(?:\[[^\]]*\])? \{([^}]*)\}/g)) {
+    for (const found of read(name).matchAll(/(?:\.lobby-sheet|\.strip-card|\.lobby-ladder\.offline)(?:\[[^\]]*\])? \{([^}]*)\}/g)) {
       const padding: RegExpExecArray | null = /padding: ([^;]+);/.exec(found[1] ?? '');
       if (padding?.[1] !== undefined) paddings.push(side(padding[1]) ?? '');
     }
   }
-  assert.ok(paddings.length >= 5);
+  assert.ok(paddings.length >= 6);
   assert.deepEqual([...new Set(paddings)], ['14px']);
 });
 
@@ -92,7 +122,7 @@ void test('the rows only one body has fold open and shut, and no control in the 
   assert.match(css, /\.creator-fold \{[^}]*grid-template-rows: 0fr;[^}]*visibility: hidden;[^}]*grid-template-rows var\(--spring-smooth-ms\)/);
   assert.match(css, /\.creator-fold\.open \{[^}]*grid-template-rows: 1fr;/);
   assert.doesNotMatch(css, /border: [1-9]|outline: [1-9]|border-color/);
-  assert.doesNotMatch(read('character-creator.ts'), /(?:mageLooks|beards)\.hidden/);
+  assert.doesNotMatch(read('character-creator.ts'), /(?:mageLooks|beards|failed)\.hidden/);
 });
 
 void test('no other lobby stylesheet lays the phone screen out again', (): void => {

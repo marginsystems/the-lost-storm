@@ -1,11 +1,12 @@
 import { finishArmour } from './armour-finish.ts';
-import type { AnimationClip, Material, Matrix4, Object3D, Texture, WebGLRenderTarget } from 'three';
+import type { AnimationClip, Material, Object3D, Texture, WebGLRenderTarget } from 'three';
 import { ACESFilmicToneMapping, Box3, BufferAttribute, BufferGeometry, Color, InterleavedBufferAttribute, DirectionalLight, Group, Mesh, MeshStandardMaterial, OrthographicCamera, PMREMGenerator, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Timers } from '../backend/backend.ts';
 import { GPU } from '../gpu-release.ts';
 import type { GpuQueue } from './gpu-fence.ts';
 import { STUDIO_UPLOADS, studioPacer, studioQueue } from './studio-uploads.ts';
+import { bakedInSteps } from './baked-in-steps.ts';
 import { askAnisotropyLimit } from '../three-kit/anisotropy-limit.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import { wearKey } from '../../sim/wear.ts';
@@ -14,6 +15,7 @@ import type { PictureView } from '../../sim/content/types.ts';
 import type { Look } from '../../sim/wear.ts';
 import type { CharacterLibrary, LoadedAttachment, LoadedRig, LoadedWearable, RigInstance } from './character-loader.ts';
 import { instantiateRig } from './character-loader.ts';
+import { boundsOf, FRAMING, framing } from './item-framing.ts';
 import { withoutMoonEdge } from './moon-edge.ts';
 import type { Keepsake } from './keepsake.ts';
 import { createKeepsake } from './keepsake.ts';
@@ -31,7 +33,8 @@ import { texturesOf, uploadPaced } from './warm-up.ts';
 import type { PictureReader } from './picture-reader.ts';
 import { createPictureReader, snapCanvas } from './picture-reader.ts';
 import { launchPictureWorker } from './picture-worker-launch.ts';
-import { readPixelsLater, straightRows } from './pixel-readback.ts';
+import { pictureRows } from './picture-lift.ts';
+import { readPixelsLater } from './pixel-readback.ts';
 import { encodePng } from './png.ts';
 import { withZoneBounceSuspended } from './zone-bounce.ts';
 
@@ -62,14 +65,6 @@ export const THUMBNAIL = {
   headTurn: 0.5,
   charmTilt: 0.18,
   charmTurn: -0.25,
-  charmShare: 0.22,
-  wideFrom: 2,
-  trunkFrom: 1.6,
-  sleeveLift: Math.PI / 2,
-  sleeveHang: -Math.PI / 2,
-  handShare: 0.24,
-  trunkWide: 0.92,
-  gloveFrom: 0.12,
   gloveRaise: Math.PI / 2,
   gloveTurn: 1.05,
   gloveLean: -0.32,
@@ -131,7 +126,7 @@ async function readHere(renderer: WebGLRenderer, width: number, height: number, 
   const pixels: Uint8Array | null = await readPixelsLater(gl, { x: 0, y: 0, width, height }, pacer);
   if (pixels === null) return null;
   try {
-    return await encodePng(straightRows(pixels, width, height), width, height);
+    return await encodePng(pictureRows(pixels, width, height), width, height);
   } catch {
     return null;
   }
@@ -166,7 +161,7 @@ function side(geometry: BufferGeometry): { readonly from: number; readonly inner
     most = Math.max(most, positions.getX(index));
   }
   if (most <= least) return null;
-  const from: number = (least + most) / 2 + ((most - least) / 2) * THUMBNAIL.gloveFrom;
+  const from: number = (least + most) / 2 + ((most - least) / 2) * FRAMING.gloveFrom;
   let inner: number = most;
   for (let index: number = 0; index < positions.count; index += 1) {
     const x: number = positions.getX(index);
@@ -248,115 +243,6 @@ function dressed(wearable: LoadedWearable, skinTint: string, made: Made): Group 
   return upright;
 }
 
-function boundsOf(posed: Group): Box3 {
-  posed.updateMatrixWorld(true);
-  return new Box3().setFromObject(posed, true);
-}
-
-function outerPoints(posed: Group, from: number): Vector3[] {
-  const points: Vector3[] = [];
-  posed.updateMatrixWorld(true);
-  posed.traverse((node: Object3D): void => {
-    if (!(node instanceof Mesh)) return;
-    const geometry: unknown = node.geometry;
-    if (!(geometry instanceof BufferGeometry)) return;
-    const positions: unknown = geometry.getAttribute('position');
-    if (!(positions instanceof BufferAttribute) && !(positions instanceof InterleavedBufferAttribute)) return;
-    for (let index: number = 0; index < positions.count; index += 1) {
-      const point: Vector3 = new Vector3().fromBufferAttribute(positions, index).applyMatrix4(node.matrixWorld);
-      if (point.x >= from) points.push(point);
-    }
-  });
-  return points;
-}
-
-function oneSleeve(posed: Group): Box3 {
-  const whole: Box3 = boundsOf(posed);
-  const size: Vector3 = whole.getSize(new Vector3());
-  if (size.x < size.y * THUMBNAIL.wideFrom) return whole;
-  const points: Vector3[] = outerPoints(posed, whole.max.x - (whole.max.x - whole.getCenter(new Vector3()).x) * THUMBNAIL.handShare);
-  if (points.length === 0) return whole;
-  const before: Matrix4 = posed.matrixWorld.clone().invert();
-  posed.rotation.set(THUMBNAIL.sleeveLift, 0, THUMBNAIL.sleeveHang, 'ZYX');
-  posed.updateMatrixWorld(true);
-  const turn: Matrix4 = posed.matrixWorld.clone().multiply(before);
-  return new Box3().setFromPoints(points.map((point: Vector3): Vector3 => point.applyMatrix4(turn)));
-}
-
-export function trunk(posed: Group): Box3 {
-  const whole: Box3 = boundsOf(posed);
-  const size: Vector3 = whole.getSize(new Vector3());
-  if (size.x < size.y * THUMBNAIL.trunkFrom) return whole;
-  const middle: number = whole.getCenter(new Vector3()).x;
-  const half: number = (size.y * THUMBNAIL.trunkWide) / 2;
-  return new Box3(new Vector3(middle - half, whole.min.y, whole.min.z), new Vector3(middle + half, whole.max.y, whole.max.z));
-}
-
-function eachVertex(posed: Group, visit: (local: Vector3, placed: Matrix4) => void): void {
-  const point: Vector3 = new Vector3();
-  posed.traverse((node: Object3D): void => {
-    if (!(node instanceof Mesh)) return;
-    const geometry: unknown = node.geometry;
-    if (!(geometry instanceof BufferGeometry)) return;
-    const positions: unknown = geometry.getAttribute('position');
-    if (!(positions instanceof BufferAttribute) && !(positions instanceof InterleavedBufferAttribute)) return;
-    for (let index: number = 0; index < positions.count; index += 1) visit(point.fromBufferAttribute(positions, index), node.matrixWorld);
-  });
-}
-
-export function oneGlove(posed: Group): Box3 {
-  posed.updateMatrixWorld(true);
-  const modelled: Box3 = new Box3();
-  eachVertex(posed, (local: Vector3): void => {
-    modelled.expandByPoint(local);
-  });
-  if (modelled.isEmpty()) return boundsOf(posed);
-  const from: number = modelled.getCenter(new Vector3()).x + (modelled.max.x - modelled.min.x) * 0.5 * THUMBNAIL.gloveFrom;
-  const box: Box3 = new Box3();
-  eachVertex(posed, (local: Vector3, placed: Matrix4): void => {
-    if (local.x >= from) box.expandByPoint(local.applyMatrix4(placed));
-  });
-  return box.isEmpty() ? boundsOf(posed) : box;
-}
-
-export function hanging(posed: Group): Box3 {
-  const whole: Box3 = boundsOf(posed);
-  const below: number = whole.min.y + (whole.max.y - whole.min.y) * THUMBNAIL.charmShare;
-  const box: Box3 = new Box3();
-  eachVertex(posed, (local: Vector3, placed: Matrix4): void => {
-    const point: Vector3 = local.clone().applyMatrix4(placed);
-    if (point.y <= below) box.expandByPoint(point);
-  });
-  return box.isEmpty() ? whole : box;
-}
-
-export function framing(wearable: LoadedWearable): (posed: Group) => Box3 {
-  let frame: (posed: Group) => Box3 = oneSleeve;
-  switch (wearable.def.region) {
-    case 'hands':
-      frame = oneGlove;
-      break;
-    case 'chest':
-      frame = trunk;
-      break;
-    case 'hair':
-    case 'beard':
-    case 'head':
-    case 'legs':
-    case 'stockings':
-    case 'feet':
-      frame = boundsOf;
-      break;
-    case 'neck':
-      frame = hanging;
-      break;
-    case 'shoulders':
-    case 'arms':
-      break;
-  }
-  return frame;
-}
-
 const BOOK_SHOT = {
   lie: 0.72,
   turn: -0.55,
@@ -386,7 +272,6 @@ export interface ThumbnailStudio {
   turntable(rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable | null>;
   learn(frame: string, picture: Picture): Promise<void>;
   prime(): number;
-  warm(): void;
   dispose(): void;
 }
 
@@ -469,7 +354,7 @@ function studioUploader(renderer: WebGLRenderer): TextureUploader {
   };
 }
 
-function openStudio(): Studio {
+async function openStudio(pacer: FramePacer): Promise<Studio> {
   const renderer: WebGLRenderer = new WebGLRenderer({ alpha: true, antialias: true });
   const letGo: () => void = GPU.hold((): void => renderer.forceContextLoss());
   askAnisotropyLimit(renderer);
@@ -483,7 +368,8 @@ function openStudio(): Studio {
   const firstDraws: FirstDraws = createFirstDraws(renderer);
   const generator: PMREMGenerator = new PMREMGenerator(renderer);
   const room: RoomEnvironment = new RoomEnvironment();
-  const reflections: WebGLRenderTarget = generator.fromScene(room, THUMBNAIL.environmentBlur);
+  const queue: GpuQueue = studioQueue(renderer.getContext());
+  const reflections: WebGLRenderTarget = await bakedInSteps(renderer, (): WebGLRenderTarget => generator.fromScene(room, THUMBNAIL.environmentBlur), studioPacer(pacer, queue));
   return {
     renderer,
     firstDraws,
@@ -491,7 +377,7 @@ function openStudio(): Studio {
     camera: studioCamera(),
     environment: reflections.texture,
     uploaded: new WeakMap<Texture, number>(),
-    queue: studioQueue(renderer.getContext()),
+    queue,
     close: (): void => {
       firstDraws.dispose();
       reflections.dispose();
@@ -515,11 +401,22 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
   const reader: PictureReader<HTMLCanvasElement> = createPictureReader({ launch: launchPictureWorker, snap: snapCanvas, timers });
   let studio: Studio | null = null;
   let closed: boolean = false;
+  const shut = (): boolean => closed;
   let line: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
     const next: Promise<T> = line.then(work);
     line = next.catch((): null => null);
     return next;
+  };
+  const opened = async (): Promise<Studio | null> => {
+    if (closed || studio !== null) return studio;
+    const made: Studio = await openStudio(pacer);
+    if (shut()) {
+      made.close();
+      return null;
+    }
+    studio = made;
+    return made;
   };
   const shotFor = (frame: string, picture: Picture, made: Made, keepsakes: Keepsake[]): Shot | null => {
     const { source } = picture;
@@ -555,9 +452,9 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     return shot;
   };
   const mount = async (rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable | null> => {
-    if (closed) return null;
-    studio ??= openStudio();
-    const stage: Scene = litScene(studio.environment);
+    const open: Studio | null = await opened();
+    if (open === null) return null;
+    const stage: Scene = litScene(open.environment);
     const camera: OrthographicCamera = studioCamera();
     const made: RigInstance = instantiateRig(rig, library, { tint: colours.tint, glow: colours.glow, ghost: null, feather: false });
     made.setWear(look.wearables, look.hidden);
@@ -572,7 +469,6 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     made.root.position.sub(bounds.getCenter(new Vector3()));
     const size: Vector3 = bounds.getSize(new Vector3());
     fit(camera, new Vector3(turnWidth(size), size.y, size.z), PORTRAIT.width, PORTRAIT.height, PORTRAIT.padding);
-    const open: Studio = studio;
     await open.renderer.compileAsync(stage, camera).catch((): Object3D => stage);
     holdPrograms(open.renderer);
     await uploadPaced(studioUploader(open.renderer), texturesOf(stage), open.uploaded, studioPacer(pacer, open.queue), STUDIO_UPLOADS.bytesPerFrame);
@@ -594,18 +490,18 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       },
     };
   };
-  const learn = (frame: string, picture: Picture): void => {
-    if (closed) return;
+  const learn = async (frame: string, picture: Picture): Promise<void> => {
+    if (shut()) return;
     const made: Made = { materials: [], geometries: [] };
     const keepsakes: Keepsake[] = [];
     const shot: Shot | null = shotFor(frame, picture, made, keepsakes);
     const letGo = (): void => discard(made, keepsakes);
-    if (shot === null) {
+    const open: Studio | null = shot === null ? null : await opened();
+    if (shot === null || open === null) {
       letGo();
       return;
     }
-    studio ??= openStudio();
-    const { renderer, scene, camera, firstDraws } = studio;
+    const { renderer, scene, camera, firstDraws } = open;
     scene.add(shot.posed);
     renderer.compile(scene, camera);
     holdPrograms(renderer);
@@ -614,9 +510,9 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
   };
   const paint = async (frame: string, pictures: readonly Picture[]): Promise<ItemThumbnails> => {
     const images: Map<string, string> = new Map<string, string>();
-    if (closed || pictures.length === 0) return images;
-    studio ??= openStudio();
-    const { renderer, scene, camera, uploaded, queue } = studio;
+    const open: Studio | null = pictures.length === 0 ? null : await opened();
+    if (open === null) return images;
+    const { renderer, scene, camera, uploaded, queue } = open;
     const made: Made = { materials: [], geometries: [] };
     const keepsakes: Keepsake[] = [];
     const shots: Shot[] = [];
@@ -669,18 +565,12 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       return inTurn((): Promise<Turntable | null> => mount(rig, look, colours));
     },
     learn(frame: string, picture: Picture): Promise<void> {
-      return inTurn((): Promise<void> => {
-        learn(frame, picture);
-        return Promise.resolve();
-      });
+      return inTurn((): Promise<void> => learn(frame, picture));
     },
     prime(): number {
       const primed: number = primeReady(studio?.renderer ?? null);
       if (studio !== null) drawFirst(studio);
       return primed;
-    },
-    warm(): void {
-      if (!closed) studio ??= openStudio();
     },
     dispose(): void {
       closed = true;

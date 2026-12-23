@@ -100,6 +100,7 @@ Humans (the hero, the townsfolk and the unfinished) stand on the Quaternius univ
 | `public/models/wear/man/hair.glb`, `public/models/wear/woman/hair.glb` | The hairstyles with a swept crop and tonal shading on the man, and his three beard styles, one mesh per style | The head-bone hairstyles of Universal Base Characters [Standard] by Quaternius, assembled by `tools/assemble-body.ts`. Side Part and Swept Quiff reshape `Hair_SimpleParted`. High Knot and Half Tie reshape `Hair_Buns`. Low Tie uses its cap and a gathered lock from `Hair_Long`, which also supplies the layered Long Sweep and Long Waves. The man's Short, Cropped, Half Tie, Low Tie and Long Sweep reshape the front hairline to follow the forehead. Stubble and Short reshape `Hair_Beard` over the man's jaw, and the donor supplies Full. The body builder preserves the authored meshes from the tracked GLBs and binds them to the rebuilt head joint and existing hair atlases. | CC0 1.0 |
 | `public/models/wear/man/peasant.glb`, `public/models/wear/woman/peasant.glb` | The Peasant outfit with a slate tunic and bronze-edged wrist and boot guards on the man | Male and Female Peasant parts of Modular Character Outfits - Fantasy [Standard] by Quaternius, assembled by `tools/assemble-body.ts`, which fits the collar out over the body's neck in one smooth piece and flattens the normal map's baked relief where the fit reshapes the cloth | CC0 1.0 |
 | `public/models/wear/man/ranger.glb`, `public/models/wear/woman/ranger.glb` | The Ranger outfit, open-collar Traveller coat, the woman's cropped Traveller coat, shorts and cuffed boots, Warden field gear, Penitent cowl and Wayfarer hood | Base meshes from the Male and Female Ranger parts of Modular Character Outfits - Fantasy [Standard] by Quaternius, assembled by `tools/assemble-body.ts`. The Traveller coat reshapes the collar and sleeves and fits the chest beneath the opening from the corresponding Universal Base Characters [Standard] body. The woman's shorter outfit hems the Traveller coat and Ranger trousers and fits the exposed waist and legs from `Superhero_Female_FullBody.gltf` in the same CC0 character pack. A Node.js script using Three.js lofts the Woman's Traveller boot shaft from cross-sections of the fitted `Traveller_Leg_Skin` and places the new vamp and sole around the Ranger foot and toe joints. glTF Transform writes the authored `Traveller_Cuffed_Boots` mesh directly to the tracked GLB with the original Ranger skeleton and atlas. Warden field gear reshapes the boot cuffs and shins, the breeches at the thighs, and the glove cuffs using the Ranger parts. The Penitent and Wayfarer variants reshape the Ranger hood crowns with the original face and neck openings. The Ranger build plans in `tools/universal-bodies.json` preserve these authored meshes from the tracked GLBs and bind them to the rebuilt Ranger skeleton and atlases. | CC0 1.0 |
+| `public/models/cave/urn_round.glb`, `public/models/cave/urn_square.glb` | The lidded clay jars of the caves: a tall storage jar and a squat jar with two ears | Made for this game: original geometry turned by `tools/build-clay-jars.ts` (shapes in `tools/clay-jar-shape.ts`); no textures, `surfaces` dresses them in fired clay | CC0 1.0 |
 | `public/models/wear/man/headgear.glb`, `public/models/wear/woman/headgear.glb`, `public/models/wear/mage/headgear.glb` | The head pieces (Lens Mask, Slit Mask, Iron Helm, Circlet, Keeper's Loupe, Crown of the Struck Hour), one mesh per piece, fitted to each body's head and skinned to its skeleton | Made for this game: original geometry written by `tools/build-headgear.ts` (shapes in `tools/headgear-designs.ts` and `tools/headgear-shapes.ts`) from the measured head of each frame's body in `data/rigs.json`; untextured, dressed in game through `surfaces` | CC0 1.0 |
 | `public/models/wear/man/helms/spangenhelm.glb`, `public/models/wear/woman/helms/spangenhelm.glb`, `public/models/wear/man/helms/barbute.glb`, `public/models/wear/woman/helms/barbute.glb`, `public/models/wear/man/helms/visored_barbute.glb`, `public/models/wear/woman/helms/visored_barbute.glb`, `public/models/wear/man/helms/bascinet.glb`, `public/models/wear/woman/helms/bascinet.glb`, `public/models/wear/man/helms/gothic_bascinet.glb`, `public/models/wear/woman/helms/gothic_bascinet.glb`, `public/models/wear/man/helms/great_helm.glb`, `public/models/wear/woman/helms/great_helm.glb`, `public/models/wear/man/helms/hundsgugel.glb`, `public/models/wear/woman/helms/hundsgugel.glb`, `public/models/wear/man/helms/sallet.glb`, `public/models/wear/woman/helms/sallet.glb`, `public/models/wear/man/helms/norman_helm.glb`, `public/models/wear/woman/helms/norman_helm.glb`, `public/models/wear/man/helms/ornamented_great_helm.glb`, `public/models/wear/woman/helms/ornamented_great_helm.glb`, `public/models/wear/man/helms/horned_helm.glb`, `public/models/wear/woman/helms/horned_helm.glb`, `public/models/wear/man/helms/war_helm.glb`, `public/models/wear/woman/helms/war_helm.glb`, `public/models/wear/mage/helms/barbute.glb`, `public/models/wear/mage/helms/bascinet.glb`, `public/models/wear/mage/helms/gothic_bascinet.glb`, `public/models/wear/mage/helms/great_helm.glb`, `public/models/wear/mage/helms/horned_helm.glb`, `public/models/wear/mage/helms/hundsgugel.glb`, `public/models/wear/mage/helms/norman_helm.glb`, `public/models/wear/mage/helms/ornamented_great_helm.glb`, `public/models/wear/mage/helms/sallet.glb`, `public/models/wear/mage/helms/spangenhelm.glb`, `public/models/wear/mage/helms/visored_barbute.glb`, `public/models/wear/mage/helms/war_helm.glb` | The modelled helmets, one file per helmet and body, including the Mage: spangenhelm from "Medieval Helmet"; barbute from "Barbuta Helmet"; visored_barbute from "Visored Barbuta Helmet"; bascinet from "Medieval Bascinet with Visor"; gothic_bascinet from "Gothic Bascinet asset"; great_helm from "Great Helm"; hundsgugel from "Bascinet Hundsgugel"; sallet from "Helmet - Archery"; norman_helm from "Norman Helmet"; ornamented_great_helm from "Ornamented Great Helm"; horned_helm from "Evil Helmet"; war_helm from "Rusty Iron Mask" with "Hel Crown" | Sketchfab models by the authors in Sources, scaled and placed natively over each body's head (including `dawn-mage.glb`) by `tools/build-helmets.ts` (plan in `tools/helmets.json`), bound rigidly to the head joint, textures resized to 512 px; the war_helm mask is also reshaped so its eye and mouth openings meet each body's eyes and mouth, and its left cheek is rebuilt as a mirror of the right | CC BY 4.0 |
 | `public/models/wear/man/charms.glb`, `public/models/wear/woman/charms.glb`, `public/models/wear/mage/charms.glb` | The charms worn at the neck (Gale Charm, Ember Charm, Gilded Token, Tidestone Charm, Storm Idol, Lantern of Second Sounds), each a pendant on a bail and a cord, one mesh per charm and per fit (`_Coat` over the coats and armour chests), fitted to each body and skinned to its skeleton | Made for this game: original geometry written by `tools/build-charms.ts` (pendants in `tools/charm-designs.ts`, the cord fit in `tools/charm-fit.ts`) from the bodies and the chest garments already in this repository; plain coloured materials, no textures | CC0 1.0 |
@@ -589,7 +590,7 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/banner.glb` | Hanging banner | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/banner_wide.glb` | Wide hanging banner with a boss | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/bench.glb` | Bench | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/brazier.glb` | Iron brazier with a flared basin, splayed legs and three curled flames | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/brazier.glb` | Wrought iron fire basket on three bent legs, with a bed of embers, heaped coals and two charred logs | Built by `blender/build_environment.py` from `blender/fire_basket.py` | MIT |
 | `public/models/world/bridge_broken.glb` | Broken timber bridge | Built by `blender/build_road.py` | MIT |
 | `public/models/world/cairn.glb` | Octagonal stone votive with iron bands | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle sunk among cracked flagstones, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
@@ -614,6 +615,9 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/hall_column.glb` | Tall fluted hall column | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_column_broken.glb` | Broken hall column, two drums standing | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_column_fallen.glb` | Fallen hall column, drums and capital on the floor | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/edge_rubble_long.glb` | Long low heap of broken masonry for the near edge of a ruin | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/edge_rubble_wide.glb` | Wide low heap of broken masonry for the near edge of a ruin | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/edge_rubble_drum.glb` | Low heap of broken masonry with a column drum in it | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_gallery.glb` | Tall gallery tiers with a back wall | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_niches.glb` | Wall of identical niches, each holding a sealed tablet | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_shelf.glb` | Stone shelves of sealed tablets | Built by `blender/build_environment.py` | MIT |
@@ -648,6 +652,7 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/wall_b.glb` | Wall section with a buttress | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_low.glb` | Low wall | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_low_piers.glb` | Low wall with piers | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/wall_low_ruin.glb` | Low broken wall laid stone by stone | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_ruin.glb` | Broken wall section | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_scaffold.glb` | Wall section with scaffolding | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_window.glb` | Wall section with a barred window | Built by `blender/build_environment.py` | MIT |
@@ -668,30 +673,11 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 
 For other environment models, use the temporary directory and copy and compression steps above with `only=<id>,<id>` for the selected models. Apply any additional per-model steps below.
 
-The brazier goes from 470 to 454 triangles. Keep its original outline in `data/footprints.json` from commit `183689f`.
-
-For a source rebuild, run the builder and initial compression below before the simplification pass.
+The brazier keeps the outline it has in `data/footprints.json` from commit `183689f`; its feet stand inside it. The flames above it are drawn by the game.
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=brazier
 node tools/compress-models.ts public/models/world/brazier.glb
-```
-
-To reproduce the reduction directly, start with the compressed brazier in commit `183689f`. Apply one pass and recompress.
-
-```bash
-node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/brazier.glb
-node tools/compress-models.ts public/models/world/brazier.glb
-```
-
-Only the broken and fallen hall columns still use the following simplification passes.
-
-```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=hall_column_broken,hall_column_fallen
-node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
-node tools/simplify-models.ts 0.60 0.005 public/models/world/hall_column_fallen.glb
-node tools/simplify-models.ts 0.60 0.0065 public/models/world/hall_column_broken.glb
-node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
 ```
 
 Keep the existing hall column entries in `data/footprints.json` so collision uses the original outlines.
@@ -737,14 +723,20 @@ node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/wor
 node tools/compress-models.ts public/models/world/sunken_cart.glb public/models/world/wall_scaffold.glb
 ```
 
-The great door mesh goes from 4,076 to 3,904 triangles. The large rubble heap goes from 1,904 to 1,800 triangles. The small rubble heap goes from 1,024 to 920 triangles. Together they use 6,624 triangles, down from 7,004. The road builder supplies the great door mesh and the environment builder supplies the rubble. The commands below rebuild all three from source. To reproduce the recorded counts from the compressed GLBs in commit `a3ff580`, begin with the simplify command.
+The great door mesh goes from 4,076 to 3,904 triangles. The road builder supplies it. The commands below rebuild it from source.
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_road.py -- "$PWD/public/models/world" only=great_doors
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=rubble_large,rubble_small
-node tools/compress-models.ts public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
-node tools/simplify-models.ts 0.68 0.011 public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
-node tools/compress-models.ts public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
+node tools/compress-models.ts public/models/world/great_doors.glb
+node tools/simplify-models.ts 0.68 0.011 public/models/world/great_doors.glb
+node tools/compress-models.ts public/models/world/great_doors.glb
+```
+
+The ruined wall, the square pillar, the columns and both rubble heaps are laid stone by stone by `blender/masonry.py`: every block has its own worn edges and knocked-off corners, a column stands in fluted drums with joints, a break is slanted, and the faces no one can see are left out. They stay inside the outlines in `data/footprints.json`. Triangles: wall 2,886, pillar 1,049, column 1,822, its stump 1,512, great column 3,034, its stump 2,128, the fallen one 3,388, large heap 4,124, small heap 2,185, the three edge heaps about 1,000 each.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=wall_ruin,wall_low_ruin,pillar,column,column_broken,hall_column,hall_column_broken,hall_column_fallen,rubble_large,rubble_small,edge_rubble_long,edge_rubble_wide,edge_rubble_drum
+cd public/models/world && node ../../../tools/compress-models.ts wall_ruin.glb wall_low_ruin.glb pillar.glb column.glb column_broken.glb hall_column.glb hall_column_broken.glb hall_column_fallen.glb rubble_large.glb rubble_small.glb edge_rubble_long.glb edge_rubble_wide.glb edge_rubble_drum.glb
 ```
 
 The broad stair goes from 792 to 678 triangles. The slag heap goes from 1,164 to 1,080 triangles. Together they use 1,758 triangles, down from 1,956. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
@@ -985,6 +977,7 @@ sh tools/half-textures.sh
 |---|---|---|---|
 | `public/textures/cobble_color.webp`, `public/textures/cobble_normal.webp`, `public/textures/cobble_orm.webp`, `public/textures/half/cobble_color.webp`, `public/textures/half/cobble_normal.webp`, `public/textures/half/cobble_orm.webp` | "Cobblestone Floor 08" (`cobblestone_floor_08`) | Rob Tuytel | CC0 1.0 |
 | `public/textures/flagstone_color.webp`, `public/textures/flagstone_normal.webp`, `public/textures/flagstone_orm.webp`, `public/textures/half/flagstone_color.webp`, `public/textures/half/flagstone_normal.webp`, `public/textures/half/flagstone_orm.webp` | "Monastery Stone Floor" (`monastery_stone_floor`) | Amal Kumar | CC0 1.0 |
+| `public/textures/shore_paving_color.webp`, `public/textures/half/shore_paving_color.webp` | "Monastery Stone Floor" (`monastery_stone_floor`), with its own shade map worked into the joints and its palest chips toned down for the shore road | Amal Kumar, edited for this game | CC0 1.0 |
 | `public/textures/ashlar_color.webp`, `public/textures/ashlar_normal.webp`, `public/textures/ashlar_orm.webp`, `public/textures/half/ashlar_color.webp`, `public/textures/half/ashlar_normal.webp`, `public/textures/half/ashlar_orm.webp` | "Rock Tile Floor" (`rock_tile_floor`) | Charlotte Baglioni | CC0 1.0 |
 | `public/textures/mud_color.webp`, `public/textures/mud_normal.webp`, `public/textures/mud_orm.webp`, `public/textures/half/mud_color.webp`, `public/textures/half/mud_normal.webp`, `public/textures/half/mud_orm.webp` | "Brown Mud 03" (`brown_mud_03`) | Rob Tuytel | CC0 1.0 |
 | `public/textures/dirt_color.webp`, `public/textures/dirt_normal.webp`, `public/textures/half/dirt_color.webp`, `public/textures/half/dirt_normal.webp` | "Brown Mud Rocks 01" (`brown_mud_rocks_01`) | Rob Tuytel | CC0 1.0 |
@@ -1063,6 +1056,13 @@ The lidded basket, pale jug, and gold bag go from 7,752 to 5,964 triangles. Star
 node tools/simplify-models.ts 0.50 0.009 public/models/cave/basket_lidded.glb public/models/cave/jug_white.glb
 node tools/simplify-models.ts 0.50 0.007 public/models/cave/gold_bag.glb
 node tools/compress-models.ts public/models/cave/basket_lidded.glb public/models/cave/jug_white.glb public/models/cave/gold_bag.glb
+```
+
+Seven small cave models carry pictures no larger than the camera can show: 512 pixels, and 384 for the basket. Together they go from 624 KB to 318 KB. Run this last, once, after every other pass in this section, the ribcage pass below included.
+
+```bash
+node tools/shrink-textures.ts 512 public/models/cave/jug_white.glb public/models/cave/mushroom_shelf.glb public/models/cave/lantern.glb public/models/cave/ribcage.glb public/models/cave/skull_a.glb public/models/cave/bone_b.glb
+node tools/shrink-textures.ts 384 public/models/cave/basket_lidded.glb
 ```
 
 The ribcage, loose bone, and giant ribs go from 3,224 to 2,368 triangles. Start with the compressed originals in commit `fdeca45`, simplify each once, then recompress. Cave, shore, and ash material assignments are defined in `data/props.json`.
@@ -1156,8 +1156,6 @@ node tools/compress-models.ts public/models/cave/mushrooms_grey.glb public/model
 
 | File | Source | Author | Licence | Changes |
 |---|---|---|---|---|
-| `public/models/cave/urn_round.glb` | `urn-round` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled and set on the ground |
-| `public/models/cave/urn_square.glb` | `urn-square` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled and set on the ground |
 | `public/models/world/coffin.glb` | `coffin-old` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled, centred and set on the ground; the colour atlas removed and its faces split into named materials (wood) that `surfaces` dresses |
 | `public/models/world/crypt.glb` | `crypt-small` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled, centred and set on the ground; the colour atlas removed and its faces split into named materials (stone) that `surfaces` dresses |
 | `public/models/world/grave_mound.glb` | `grave` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled, centred and set on the ground; the colour atlas removed and its faces split into named materials (earth) that `surfaces` dresses |
@@ -1248,7 +1246,7 @@ node tools/simplify-models.ts 0.55 0.008 public/models/shore/statue_stag_plinth.
 node tools/compress-models.ts public/models/shore/statue_stag_plinth.glb
 ```
 
-The shore's crags, loose stones and standing stones are rounded from the compressed originals in commit `33fd6aa` by `tools/round-models.ts`. It joins the split points, rounds the shape twice while holding a part of each hard edge, thins it to the triangle count given, puts it back in the original's bounds and works the shading out again, so no torn edge or sliver is left. The files carry no pictures and no picture coordinates: `data/props.json` lays a shared surface over them. The outlines in `data/footprints.json` are those of the originals. In the commands below, a name without a folder is an original from that commit.
+The shore's crags, loose stones and standing stones are rounded from the compressed originals in commit `33fd6aa` by `tools/round-models.ts`. It joins the split points, rounds the shape twice while holding a part of each hard edge, thins it to the triangle count given, puts it back in the original's bounds and works the shading out again, so no torn edge or sliver is left. Loose flaps of a few faces are dropped, and faces that meet at less than 50 degrees share their shading. The files carry no pictures and no picture coordinates: `data/props.json` lays a shared surface over them. The outlines in `data/footprints.json` are those of the originals. In the commands below, a name without a folder is an original from that commit.
 
 ```bash
 node tools/round-models.ts 1800 0.002 rock_set_1.glb public/models/shore/crag_split.glb rock_set_2.glb public/models/shore/crag_slab.glb rock_set_5.glb public/models/shore/crag_low.glb

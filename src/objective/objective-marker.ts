@@ -12,6 +12,7 @@ import { createLightPool } from '../render/light-pool.ts';
 import type { IsoCamera } from '../render/iso-camera.ts';
 import { placeTag } from '../render/label-edge.ts';
 import type { TagPlace } from '../render/label-edge.ts';
+import { SPOKEN_LINES } from '../render/label-room.ts';
 import { arrowToward, bearingOf, easeBearing, insideInset } from './arrow-geometry.ts';
 import { glowsAt } from './objective-glow.ts';
 import type { ArrowPlacement, ArrowView, Point, Rect } from './arrow-geometry.ts';
@@ -32,8 +33,8 @@ export const OBJECTIVE = {
   hudGap: 14,
   hudReadSeconds: 0.25,
   routeSeconds: 0.25,
-  hudBlockers: ['.hud-bottom', '.hud-globe-group', '.minimap-corner', '.hud-quests', '.hud-top', '.hud-boss.visible', '.tc-btn', '.tc-stick', '.tc-rotate', '.npc-label > span'],
-  hintBoxes: ['.hud-hint.visible'],
+  hudBlockers: ['.hud-bottom', '.hud-globe-group', '.minimap-corner', '.hud-quests', '.hud-top', '.hud-boss.visible', '.tc-btn', '.tc-stick', '.tc-rotate', '.npc-label:not(.astray) > span'],
+  hintBoxes: ['.hud-hint.visible', ...SPOKEN_LINES],
 } as const;
 
 function hudRects(root: ParentNode, selectors: readonly string[]): Rect[] {

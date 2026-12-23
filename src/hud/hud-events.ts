@@ -77,7 +77,7 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             if (event.actorId === api.world.player.id) skillBar.press(event.skill.id);
             break;
           case 'surge':
-            banners.show(`SURGE ${event.surge}`, null, 'surge');
+            banners.show(t('Surge {surge}', { surge: event.surge }), null, 'surge');
             break;
           case 'zone_changed':
             banners.show(api.world.zone.name, zoneBannerLine(api.world), 'zone');

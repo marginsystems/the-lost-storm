@@ -1,12 +1,15 @@
-export interface RigPrivateClip {
+export interface RigStrikeClip {
   readonly clip: string;
   readonly impactFraction: number;
 }
 
-export interface RigActionClip {
-  readonly clip: string;
-  readonly impactFraction: number;
+export interface RigPrivateClip extends RigStrikeClip {
+  readonly others?: readonly RigStrikeClip[];
+}
+
+export interface RigActionClip extends RigStrikeClip {
   readonly private: RigPrivateClip | null;
+  readonly others?: readonly RigStrikeClip[];
 }
 
 export interface RigPrivateClips {
@@ -28,13 +31,18 @@ export interface InnerLight {
   readonly full: number;
   readonly low: number;
   readonly high: number;
+  readonly facets?: number;
 }
+
+export type RigClothColumn = readonly [x: number, z: number];
 
 export interface RigClothPanel {
   readonly bone: string;
   readonly from: Triple;
   readonly to: Triple;
   readonly rows: number;
+  readonly columns?: readonly RigClothColumn[];
+  readonly garment?: Triple;
 }
 
 export interface RigCloth {
@@ -131,6 +139,7 @@ export interface RigCollider {
 export interface RigDynamics {
   readonly chains: readonly RigChain[];
   readonly colliders: readonly RigCollider[];
+  readonly sharesRest?: boolean;
 }
 
 export const PICTURE_VIEWS = ['side', 'above'] as const;

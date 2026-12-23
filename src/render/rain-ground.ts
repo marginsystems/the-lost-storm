@@ -16,7 +16,7 @@ export const RAIN_GROUND = {
   sprayRise: 1.25,
   sprayExposure: 0.02,
   sprayWidth: 0.008,
-  sprayMinPixels: 1,
+  sprayMinPixels: 2,
   sprayBright: 0.5,
   mistSpan: [40, 0.55, 40],
   mistLift: 0.12,

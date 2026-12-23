@@ -161,7 +161,7 @@
 }
 
 .profile-worn .cell {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .profile-slot-name {

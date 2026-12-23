@@ -28,6 +28,32 @@ export const MEMORY_EDGE: MemoryEdgeTuning = {
   least: 0.08,
 };
 
+interface MemoryMarkTuning {
+  readonly pulses: number;
+  readonly pace: number;
+  readonly thin: number;
+  readonly arms: number;
+  readonly turn: number;
+  readonly lean: number;
+  readonly bend: number;
+  readonly from: number;
+  readonly to: number;
+  readonly calm: number;
+}
+
+export const MEMORY_MARK: MemoryMarkTuning = {
+  pulses: 2.4,
+  pace: 1.5,
+  thin: 0.03,
+  arms: 4,
+  turn: 2.2,
+  lean: 5,
+  bend: 1.1,
+  from: 0.3,
+  to: 0.95,
+  calm: 0.32,
+};
+
 export const DOME_VERTEX: string = [
   'varying vec3 vNormalView;',
   'varying vec3 vViewDir;',
@@ -100,8 +126,10 @@ export const FLOOR_FRAGMENT: string = [
   `  float shore = exp(-(feathered * feathered) * ${glsl(MEMORY_EDGE.falloff)}) * smoothstep(0.0, uShell * 0.5, depth) * mix(1.0, clear, uInside);`,
   '  float edge = shore * mist;',
   '  float ripple = 0.5 + 0.5 * sin(d * 18.0 - uTime * 2.6);',
-  '  float wave = abs(fract(d * 3.0 - uTime * 1.5) - 0.5);',
-  '  float rings = uMark * exp(-(wave * wave) / 0.03) * (1.0 - d) * (1.0 - smoothstep(0.85, 1.0, d));',
+  `  float wave = abs(fract(d * ${glsl(MEMORY_MARK.pulses)} + uTime * ${glsl(MEMORY_MARK.pace)}) - 0.5);`,
+  `  float arm = 0.5 + 0.5 * sin(around * ${glsl(MEMORY_MARK.arms)} + d * ${glsl(MEMORY_MARK.lean)} + uTime * ${glsl(MEMORY_MARK.turn)} + broad * ${glsl(MEMORY_MARK.bend)});`,
+  `  float gather = exp(-(wave * wave) / ${glsl(MEMORY_MARK.thin)}) * smoothstep(${glsl(MEMORY_MARK.from)}, ${glsl(MEMORY_MARK.to)}, arm);`,
+  `  float rings = uMark * gather * (1.0 - d) * smoothstep(0.0, ${glsl(MEMORY_MARK.calm)}, d) * (1.0 - smoothstep(0.85, 1.0, d));`,
   '  float gap = abs(mod(atan(-vPlane.y, vPlane.x) - uAngle + 3.14159265, 6.2831853) - 3.14159265);',
   '  float push = uPress * exp(-(gap * gap) / max(uPressWidth, 0.001)) * shore * uPressGlow;',
   '  float alpha = max(edge * (0.8 + 0.2 * ripple) * uStrength + rings + push, 0.0);',

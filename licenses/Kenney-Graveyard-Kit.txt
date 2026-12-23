@@ -27,4 +27,4 @@
 	• BlueSky:	 kenney.bsky.social
 	• Instagram: instagram.com/kenney_nl
 
-Files in this repository: public/models/cave/urn_round.glb and public/models/cave/urn_square.glb, from urn-round.glb and urn-square.glb of the pack, scaled, set on the ground and compressed.
+Files in this repository: public/models/world/coffin.glb, crypt.glb, grave_mound.glb, grave_shovel.glb, iron_fence.glb, iron_fence_broken.glb and obelisk.glb, from the pack's coffin-old, crypt-small, grave, shovel-dirt, iron-fence, iron-fence-damaged and pillar-obelisk. ASSETS.md says what was changed in each.

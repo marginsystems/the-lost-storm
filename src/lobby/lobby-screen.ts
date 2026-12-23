@@ -1,3 +1,4 @@
+import { createBrowserTimers } from '../browser-timers.ts';
 import { mountThresholdBloom } from '../dither/mount.ts';
 import { el, label, setAttr, setClass, setData, setText, setVar } from '../hud/dom.ts';
 import type { CreatorFrame, HeroAppearance } from '../../sim/appearance.ts';
@@ -18,6 +19,7 @@ import type { LobbyHero, LobbyStat } from './lobby-sheet.ts';
 import creatorCss from './character-creator.css?inline';
 import heroCss from './hero-choice.css?inline';
 import emotesCss from './lobby-emotes.css?inline';
+import { holdAtTop, sizeOf } from './sheet-hold.ts';
 import glideCss from './lobby-glide.css?inline';
 import leaveCss from './lobby-leave.css?inline';
 import screenCss from './lobby-screen.css?inline';
@@ -76,6 +78,7 @@ export interface LobbyActions {
 
 export interface LobbyCreatorActions {
   readonly appearance: () => HeroAppearance;
+  readonly expect: () => void;
   readonly preview: (draft: CreatorDraft, loadFrame: boolean) => Promise<boolean> | null;
 }
 
@@ -134,7 +137,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
 
   const column: HTMLDivElement = el('div', 'lobby-column', root);
   const side: HTMLDivElement = el('div', 'lobby-side', column);
-  const strip: CharacterStrip = createCharacterStrip(side, { pick: (slot: string): void => actions.pick(slot), create: (text: string): Promise<string | null> => actions.create(text), suggest: (): string | null => actions.suggest() });
+  const strip: CharacterStrip = createCharacterStrip(side, { pick: (slot: string): void => actions.pick(slot), create: (text: string): Promise<string | null> => actions.create(text), suggest: (): string | null => actions.suggest(), naming: (): void => actions.creator?.expect() });
   const sheet: HTMLElement = el('section', 'lobby-sheet', side);
   sheet.setAttribute('aria-label', t('Your character'));
   const name: HTMLHeadingElement = el('h2', 'lobby-name', sheet);
@@ -145,10 +148,6 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
     if (username !== null && apart) setText(account, username, false);
     setClass(account, LOBBY_SCREEN.shownClass, apart);
   };
-  const level: HTMLDivElement = el('div', 'lobby-level', sheet);
-  const levelText: HTMLSpanElement = el('span', 'lobby-level-text', level);
-  const bar: HTMLDivElement = el('div', 'lobby-xp', level);
-  const fill: HTMLDivElement = el('div', 'lobby-xp-fill', bar);
   const empty: HTMLDivElement = label('lobby-fresh', t(LOBBY_SCREEN.fresh), sheet);
   const heroBox: HTMLDivElement = el('div', 'lobby-hero-box', sheet);
   heroBox.dataset['kind'] = 'none';
@@ -245,12 +244,6 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
     setData(heroes, 'chosen', String(at >= 0));
     for (const [id, made] of heroButtons) setAttr(made, 'aria-checked', String(id === choice.chosen));
   };
-  let fillScale: string = '';
-  const setFillScale = (value: string): void => {
-    if (fillScale === value) return;
-    fillScale = value;
-    fill.style.transform = value;
-  };
   const stats: HTMLDivElement = el('div', 'lobby-stats', sheet);
   const facts: HTMLDivElement = el('div', 'lobby-facts', sheet);
   const played: HTMLDivElement = label('lobby-fact', '', facts);
@@ -342,8 +335,6 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
         fillStats(stats, []);
         break;
       case 'known':
-        setText(levelText, t('Level {level}', { level: hero.level }), true);
-        setFillScale(`scaleX(${hero.progress.toFixed(3)})`);
         fillStats(stats, hero.stats);
         setText(played, hero.played === null ? '' : t('Played {time}', { time: hero.played }), false);
         setText(seen, t('Last seen in {place}', { place: hero.seen }), false);
@@ -367,7 +358,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
     const draft: CreatorDraft | null = creator?.draft ?? null;
     if (draft !== null) {
       if (!hadCreator) {
-        if (window.matchMedia(LOBBY_SCREEN.singleColumn).matches) column.scrollTop = sheet.offsetTop;
+        if (window.matchMedia(LOBBY_SCREEN.singleColumn).matches) holdAtTop(column, sheet, { above: sizeOf(sheet.previousElementSibling ?? sheet), timers: createBrowserTimers() });
         creator?.focus();
         creator?.preview();
       }

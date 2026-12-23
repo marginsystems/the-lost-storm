@@ -18,7 +18,7 @@ void test('elite mod moods classify elemental, regen, swift and general modifier
   assert.equal(moodOf(must(world.content.monsterMods.get('brutal'), 'brutal')), 'aura');
 });
 
-void test('aggro gives plain monsters a subtle burst and elites a ring, flare and ambient motes nearby', (): void => {
+void test('an ordinary enemy notices the hero without fireworks, and an elite keeps its ring, flare and motes', (): void => {
   const world: World = shapeArena([]);
   const plain: MonsterState = dummy(world, offset(4, 0));
   const eliteBase: MonsterState = dummy(world, offset(5, 0));
@@ -48,7 +48,7 @@ void test('aggro gives plain monsters a subtle burst and elites a ring, flare an
   fx.onAggro(plain, world);
   assert.equal(rings.length, 0);
   assert.equal(flashes, 0);
-  assert.equal(sprayAt.length, MONSTER_FX.aggroSparks);
+  assert.equal(sprayAt.length, 0);
   fx.onAggro(elite, world);
   assert.deepEqual(rings, [MONSTER_FX.aggroRing]);
   assert.equal(flashes, 1);

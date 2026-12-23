@@ -244,8 +244,9 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       : `${used} / ${storage.length}`;
     setText(tally, text, true);
     const words: string | null = porter ? satchelWords(used) : emptyWords(used, filtering, shown, context.api.touch);
-    if (words !== null) setText(empty, words, false);
+    if (words !== null) setText(empty, words, empty.classList.contains('shown'));
     setClass(empty, 'shown', words !== null);
+    setClass(grid, 'bare', words !== null);
   };
 
   if (searchInput !== null && clearButton !== null) {
