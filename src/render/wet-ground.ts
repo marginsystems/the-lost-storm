@@ -1,4 +1,4 @@
-import { dimHeroGlint, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS } from './hero-glint.ts';
+import { calmGlints, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS } from './hero-glint.ts';
 import { patchLandscape } from './landscape.ts';
 import type { MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three';
 import { ShaderChunk } from 'three';
@@ -136,7 +136,7 @@ export function patchGroundShader(shader: Pick<WebGLProgramParametersWithUniform
     .replace('#include <color_fragment>', `#include <color_fragment>\n${groundEdgeFragment()}`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${parts.roughness}`)
     .replace('#include <normal_fragment_maps>', `${normalMaps}\n${parts.normalAfter}`)
-    .replace('#include <lights_fragment_begin>', dimHeroGlint());
+    .replace('#include <lights_fragment_begin>', calmGlints());
 }
 
 export function wetGround(material: MeshStandardMaterial, wet: number): void {
