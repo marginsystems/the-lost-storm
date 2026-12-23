@@ -53,6 +53,7 @@ export function createTouchMenu(setup: TouchMenuSetup, reset: () => void): Touch
     });
   }
   const names: HTMLButtonElement = el('button', 'tc-menu-btn tc-names', menu);
+  tagPart(names, 'inventory');
   names.type = 'button';
   names.setAttribute('aria-label', t(TOUCH_NAMES.name));
   names.innerHTML = iconSvg(TOUCH_NAMES.icon);

@@ -488,7 +488,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     },
     interrupt: (): void => (dead ? undefined : react(0)),
     hit(color: Color, strength: number, stagger: boolean, blow: Blow | null = null): void {
-      glow.hit(color, strength);
+      glow.hit(color, strength, blow);
       if (blow !== null) recoil.strike(blow);
       if (!dead && stagger) react(0);
     },

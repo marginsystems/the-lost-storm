@@ -1,6 +1,6 @@
 import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { HudView } from '../../sim/world/hud.ts';
-import { hudView } from '../../sim/world/hud.ts';
+import { hudView, manaShown } from '../../sim/world/hud.ts';
 import { HUD_GATE, tagPart } from '../hud/hud-gate.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
@@ -220,6 +220,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     learnStore.write(TOUCH.moveLearnedKey, '1');
   };
   const actions: HTMLDivElement = el('div', 'tc-actions', layer);
+  tagPart(actions, 'frame');
 
   const { menu }: TouchMenu = createTouchMenu(setup, (): void => reset());
 
@@ -321,7 +322,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     if (!buttonInputsChanged(buttonInputs, world.player, world.content.player.manaShows)) return;
     const view: HudView = hudView(world);
     const bar: SkillBarEntry[] = world.content.player.skillBar.slice(0, world.player.bar.length).map((entry: { readonly bindings: readonly string[] }, slot: number): SkillBarEntry => ({ bindings: entry.bindings, filled: view.slots.includes(slot) }));
-    const specs: TouchButton[] = touchButtons(bar, INPUT.leftBinding, world.player.flasks.map((flask: FlaskState): FlaskEntry | null => (view.parts.includes(flask.def.resource) ? flask.def : null)));
+    const specs: TouchButton[] = touchButtons(bar, INPUT.leftBinding, world.player.flasks.map((flask: FlaskState): FlaskEntry | null => (flask.def.resource === 'life' || manaShown(world) ? flask.def : null)));
     const next: string = `${signature(specs)}#${world.player.bar.join(',')}`;
     if (next === shownSignature) return;
     shownSignature = next;
