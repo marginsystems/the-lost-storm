@@ -31,7 +31,6 @@ import type { NumberKind } from './number-crowd.ts';
 
 export const OVERLAYS = {
   pinGlyph: EXIT_LABELS.pinGlyph,
-  chestHeight: 1.6,
   goldHeight: 1.2,
   numberHeight: 0.75,
   npcLeave: 0.52,
@@ -227,10 +226,6 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
           case 'drop':
             lootLabels.add(world, event.ground);
             break;
-          case 'chest_opened':
-          case 'cache_opened':
-            if (event.gold > 0) floating.show({ amount: event.gold, kind: 'gold', key: null, x: event.pos.x, y: OVERLAYS.chestHeight, z: event.pos.z });
-            break;
           case 'pickup': {
             lootLabels.take(event.ground.id);
             if (event.ground.content.kind === 'gold') floating.show({ amount: event.ground.content.amount, kind: 'gold', key: null, x: event.ground.pos.x, y: OVERLAYS.goldHeight, z: event.ground.pos.z });
@@ -285,6 +280,8 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
           case 'item_identified':
           case 'moment_gone':
           case 'moment_chest':
+          case 'chest_opened':
+          case 'cache_opened':
           case 'run_set':
           case 'descent_warden':
           case 'run_ended':

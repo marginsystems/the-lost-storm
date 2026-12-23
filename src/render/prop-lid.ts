@@ -14,6 +14,9 @@ export const PROP_LID = {
   restSpeed: 0.01,
   thudSpeed: 0.35,
   anchorReach: 0.05,
+  floorShare: 0.36,
+  floorBand: 0.08,
+  floorFlat: 0.6,
 } as const;
 
 export interface LidSwing {
@@ -52,6 +55,18 @@ export function splitAtSeam(geometry: BufferGeometry, seam: number, above: boole
   }
   if (flat !== geometry) flat.dispose();
   return part;
+}
+
+export function raiseFloor(base: BufferGeometry, seam: number): void {
+  const position: unknown = base.getAttribute('position');
+  const normal: unknown = base.getAttribute('normal');
+  if (!(position instanceof BufferAttribute) || !(normal instanceof BufferAttribute)) return;
+  for (let corner: number = 0; corner + 2 < position.count; corner += 3) {
+    const face: readonly number[] = [corner, corner + 1, corner + 2];
+    const isFloor: boolean = face.every((vertex: number): boolean => position.getY(vertex) <= seam * PROP_LID.floorBand && normal.getY(vertex) >= PROP_LID.floorFlat);
+    if (isFloor) for (const vertex of face) position.setY(vertex, seam * PROP_LID.floorShare);
+  }
+  position.needsUpdate = true;
 }
 
 export function lidAngle(lid: PropLid, swing: number): number {
