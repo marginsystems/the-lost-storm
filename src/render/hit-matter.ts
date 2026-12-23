@@ -55,6 +55,10 @@ export const HIT_MATTER = {
   flashGlow: 2.1,
   flashAcross: 0.55,
   back: 0.25,
+  splash: 0.5,
+  splashSpread: 1.9,
+  splashSpeed: 0.55,
+  girthRise: 0.6,
 } as const;
 
 const SPARKS: Shed = { kind: 'streak', count: 5, colors: [0xfff0c8, 0xffd08a], speed: { from: 6, to: 13 }, lift: { from: 0.5, to: 5 }, life: { from: 0.12, to: 0.26 }, size: { from: 0.014, to: 0.026 }, spread: 0.9, stretch: 0.03, gravity: 14, drag: 3.2, glow: 3.4, cover: 0 };
@@ -106,6 +110,7 @@ export interface Contact {
   readonly weight: number;
   readonly crit: boolean;
   readonly tint: number;
+  readonly girth?: number;
 }
 
 function within(span: Span, random: () => number): number {
@@ -145,13 +150,27 @@ export function shed(look: Shed, at: Source, density: number, random: () => numb
   });
 }
 
+function splashOf(look: Shed): Shed {
+  const { count, speed } = look;
+  return { ...look, count: count * HIT_MATTER.splash, spread: HIT_MATTER.splashSpread, speed: { from: speed.from * HIT_MATTER.splashSpeed, to: speed.to * HIT_MATTER.splashSpeed } };
+}
+
+function woundOf(at: Contact): Pick<Source, 'x' | 'y' | 'z'> {
+  const girth: number = at.girth ?? 0;
+  const back: number = HIT_MATTER.back + girth;
+  return { x: at.x - at.dirX * back, y: HIT_MATTER.height + girth * HIT_MATTER.girthRise, z: at.z - at.dirZ * back };
+}
+
 export function contactFlash(at: Contact): Mote {
   const heavy: number = Math.min(1, Math.max(0, at.weight));
   const size: number = (HIT_MATTER.flashSize + (HIT_MATTER.flashHeavy - HIT_MATTER.flashSize) * heavy) * (at.crit ? HIT_MATTER.flashCrit : 1);
-  return { kind: 'flash', x: at.x - at.dirX * HIT_MATTER.back, y: HIT_MATTER.height, z: at.z - at.dirZ * HIT_MATTER.back, vx: -at.dirZ, vy: HIT_MATTER.flashAcross, vz: at.dirX, life: HIT_MATTER.flashLife * (1 + heavy * 0.5), size, stretch: 0, gravity: 0, drag: 1, color: at.tint, glow: HIT_MATTER.flashGlow, cover: 0 };
+  return { kind: 'flash', ...woundOf(at), vx: -at.dirZ, vy: HIT_MATTER.flashAcross, vz: at.dirX, life: HIT_MATTER.flashLife * (1 + heavy * 0.5), size, stretch: 0, gravity: 0, drag: 1, color: at.tint, glow: HIT_MATTER.flashGlow, cover: 0 };
 }
 
 export function motesOf(at: Contact, density: number, random: () => number): Mote[] {
   const from: Source = { x: at.x - at.dirX * HIT_MATTER.back, y: HIT_MATTER.height, z: at.z - at.dirZ * HIT_MATTER.back, dirX: at.dirX, dirZ: at.dirZ, weight: at.weight, crit: at.crit };
-  return [contactFlash(at), ...HIT_LOOKS[at.material].flatMap((look: Shed): Mote[] => shed(look, from, density, random))];
+  const through: Mote[] = HIT_LOOKS[at.material].flatMap((look: Shed): Mote[] => shed(look, from, density, random));
+  if ((at.girth ?? 0) <= 0) return [contactFlash(at), ...through];
+  const wound: Source = { ...from, ...woundOf(at), dirX: -at.dirX, dirZ: -at.dirZ };
+  return [contactFlash(at), ...through, ...HIT_LOOKS[at.material].map(splashOf).flatMap((look: Shed): Mote[] => shed(look, wound, density, random))];
 }

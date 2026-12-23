@@ -46,7 +46,7 @@ export interface HitSparks {
   heftReach(weight: number): number;
   thump(origin: Vec2, direction: Vec2, reach: number, weight: number, color: Color): void;
   flash(event: DamageEvent, color: Color): void;
-  struck(event: DamageEvent, color: Color, material: Matter): void;
+  struck(event: DamageEvent, color: Color, material: Matter, girth?: number): void;
   slam(event: ImpactEvent, world: World): void;
   loosed(origin: Vec2, direction: Vec2): void;
   landed(this: void, shot: ShotLanding): void;
@@ -91,7 +91,7 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       const struck = event.skill.vfx.impact;
       if (struck !== null && strikesAround(event.skill.delivery)) kit.glow(event.pos.x, event.pos.z, color, struck.flash, event.skill.vfx.light, event.direction);
     },
-    struck(event: DamageEvent, skillColor: Color, material: Matter): void {
+    struck(event: DamageEvent, skillColor: Color, material: Matter, girth: number = 0): void {
       if (event.skill.root > 0 && event.targetTeam === 'player') holds.seize(event.targetId, skillColor);
       const { x, z } = event.direction;
       const length: number = Math.hypot(x, z);
@@ -100,7 +100,7 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       const dirZ: number = length > 0 ? z / length : 1;
       stain(event, dirX, dirZ, weight, material);
       if (event.killed && event.targetTeam === 'player') stains.lay(FALLEN_POOL, { x: event.pos.x, z: event.pos.z, dirX, dirZ, radius: GROUND_STAINS.fallReach, strength: 1, wait: GROUND_STAINS.fallWait });
-      burst.strike({ x: event.pos.x, z: event.pos.z, dirX, dirZ, material, weight, crit: event.crit, tint: skillColor.getHex() }, density());
+      burst.strike({ x: event.pos.x, z: event.pos.z, dirX, dirZ, material, weight, crit: event.crit, tint: skillColor.getHex(), girth }, density());
       if (event.crit) flashLight(event.pos.x, HITS.critHeight, event.pos.z, skillColor, HITS.critLight);
     },
     slam(event: ImpactEvent, world: World): void {
