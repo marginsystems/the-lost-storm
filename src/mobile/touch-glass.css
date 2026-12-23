@@ -20,7 +20,10 @@ body.touch .hud-globe-group > .hud-tailwind {
   box-sizing: border-box;
   width: calc(var(--glass-unit) * 66);
   padding: 0;
-  background: none;
+}
+
+body.touch .hud-globe-group > .hud-tailwind::before {
+  content: none;
 }
 
 body.touch .hud-tailwind .tw-head {
@@ -39,9 +42,10 @@ body.touch .hud-tailwind .tw-name {
 body.touch .hud-tailwind .tw-name {
   min-width: 0;
   overflow: hidden;
+  font-family: var(--sans);
+  font-variant-caps: normal;
   letter-spacing: 0;
   text-overflow: ellipsis;
-  text-transform: none;
   white-space: nowrap;
 }
 
