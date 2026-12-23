@@ -105,7 +105,7 @@ void test('the rows only one body has fold open and shut, and no control in the 
   assert.match(css, /\.creator-fold \{[^}]*grid-template-rows: 0fr;[^}]*visibility: hidden;[^}]*grid-template-rows var\(--spring-smooth-ms\)/);
   assert.match(css, /\.creator-fold\.open \{[^}]*grid-template-rows: 1fr;/);
   assert.doesNotMatch(css, /border: [1-9]|outline: [1-9]|border-color/);
-  assert.doesNotMatch(read('character-creator.ts'), /(?:mageLooks|beards)\.hidden/);
+  assert.doesNotMatch(read('character-creator.ts'), /(?:mageLooks|beards|failed)\.hidden/);
 });
 
 void test('no other lobby stylesheet lays the phone screen out again', (): void => {

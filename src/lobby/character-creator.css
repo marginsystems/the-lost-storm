@@ -73,6 +73,13 @@
   margin-top: var(--creator-gap);
 }
 
+.creator-failed {
+  margin: var(--creator-gap) 0 0;
+  color: var(--gold, #ffbb61);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .creator-controls:disabled {
   opacity: 0.65;
 }
