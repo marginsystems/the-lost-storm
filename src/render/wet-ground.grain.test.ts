@@ -23,3 +23,9 @@ void test('ground that does not turn keeps the gloss it had, and no ground turns
   assert.ok(gloss(0.3, 10) < 0.7);
   assert.ok(gloss(0.3, 0.2) > gloss(0.3, 0.02));
 });
+
+void test('damp ground keeps most of its colour, its bumps and a broad shine, so it never reads as a black hole', (): void => {
+  assert.ok(WET_GROUND.puddleDarken > 0.8);
+  assert.ok(WET_GROUND.puddleFlatten < 0.5);
+  assert.ok(WET_GROUND.puddleGloss > 0.3);
+});
