@@ -18,9 +18,14 @@ function drop(rarity: string, find: string | null = null): GroundItem {
   return { id: 1, pos: { x: 0, z: 0 }, from: { x: 0, z: 0 }, content: { kind: 'item', item }, age: 0, kept: false, find };
 }
 
-void test('common and magic loot carries no marker', (): void => {
+void test('common loot carries no marker', (): void => {
   assert.equal(markerFor(content, zone('hall_of_time'), drop('common')).kind, 'none');
-  assert.equal(markerFor(content, zone('hall_of_time'), drop('magic')).kind, 'none');
+});
+
+void test('magic loot glows low in its rarity colour and never stands in a shaft', (): void => {
+  const magic = markerFor(content, zone('hall_of_time'), drop('magic'));
+  assert.ok(magic.kind === 'glow');
+  assert.equal(magic.color, content.rarities.find((entry): boolean => entry.id === 'magic')?.color);
 });
 
 void test('rare and stormtouched loot stands in a shaft of its rarity colour, stormtouched one step taller', (): void => {

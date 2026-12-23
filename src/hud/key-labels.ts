@@ -12,11 +12,14 @@ const NAMED: Readonly<Record<string, ActionId>> = {
   names: 'names',
 };
 
-export function keyLabel(keys: ResolvedKeys, name: string): string {
+export function hintAction(name: string): ActionId | null {
   const slot: RegExpMatchArray | null = name.match(/^slot_(\d+)$/);
-  if (slot !== null) return keys.labelOf(slotAction(Number(slot[1]) - 1));
-  const action: ActionId | undefined = NAMED[name];
-  return action === undefined ? '' : keys.labelOf(action);
+  return slot !== null ? slotAction(Number(slot[1]) - 1) : (NAMED[name] ?? null);
+}
+
+export function keyLabel(keys: ResolvedKeys, name: string): string {
+  const action: ActionId | null = hintAction(name);
+  return action === null ? '' : keys.labelOf(action);
 }
 
 export const TOUCH_NAMES = {

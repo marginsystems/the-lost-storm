@@ -16,6 +16,8 @@ export const HUD_GATE = {
   hideAnimation: 'hud-gate-hide',
   partAnimation: 'hud-part-in',
   partAttribute: 'data-hud-part',
+  seatClass: 'hud-seat',
+  seatAnimation: 'hud-seat-in',
 } as const;
 
 export type HudGateState = 'closed' | 'opening' | 'open' | 'closing';
@@ -52,13 +54,31 @@ function scoped(state: HudGateState, selectors: string): string {
 }
 
 export function partCss(): string {
-  const parts: string = HUD_PARTS.map((name: HudPart): string => `body[data-hud-show]:not([data-hud-show~='${name}']) [${HUD_GATE.partAttribute}~='${name}']`).join(',\n');
-  return `${parts} {
+  const unearned = (suffix: string): string => HUD_PARTS.map((name: HudPart): string => `body[data-hud-show]:not([data-hud-show~='${name}']) [${HUD_GATE.partAttribute}~='${name}']${suffix}`).join(',\n');
+  return `${unearned(`:not(.${HUD_GATE.seatClass})`)} {
   display: none !important;
+}
+
+${unearned(`.${HUD_GATE.seatClass}`)} {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  animation: none !important;
 }
 
 [${HUD_GATE.partAttribute}] {
   animation: ${HUD_GATE.partAnimation} var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+[${HUD_GATE.partAttribute}].${HUD_GATE.seatClass} {
+  animation: ${HUD_GATE.seatAnimation} var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+@keyframes ${HUD_GATE.seatAnimation} {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
 }
 
 @keyframes ${HUD_GATE.partAnimation} {
@@ -80,6 +100,11 @@ export function panelPart(panel: HudPanel): HudPart {
 
 export function tagPart(element: HTMLElement, part: HudPart): void {
   element.setAttribute(HUD_GATE.partAttribute, part);
+}
+
+export function seatPart(element: HTMLElement, part: HudPart): void {
+  tagPart(element, part);
+  element.classList.add(HUD_GATE.seatClass);
 }
 
 export function shownData(view: HudView): Readonly<Record<'hudShow', string>> {

@@ -1,9 +1,10 @@
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, MeshLambertMaterial, Object3D } from 'three';
-import type { WebGLProgramParametersWithUniforms } from 'three';
+import { Color, DoubleSide, InstancedMesh, MeshLambertMaterial, Object3D } from 'three';
+import type { BufferGeometry, WebGLProgramParametersWithUniforms } from 'three';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { floorCells, tileAtCell } from '../../sim/nav/layout.ts';
 import { contactShadows, CONTACT_SHADOW } from './contact-shadow.ts';
 import { propCell } from './prop-cells.ts';
+import { vergeBlades } from './verge-blades.ts';
 import { edgeNoise } from './zone-edge.ts';
 import { liftAt } from './terrain-lift.ts';
 
@@ -30,52 +31,7 @@ interface Verges {
 const MARGINS: ReadonlySet<string> = new Set(['lichen_stone', 'silt']);
 const STONE: ReadonlySet<string> = new Set(['cobble', 'pale_flagstone', 'worn_path', 'dirt', 'ruined_road', 'crag_ground', 'cave_pebbles']);
 
-const COVER = { limit: 720, mobile: 180, leaves: 17, lowLeaves: 9, turn: 2 * Math.PI } as const;
-const BLADE = {
-  root: 0x18221c,
-  angle: 2.39996,
-  seedSpacing: 8,
-  lowReach: 0.35,
-  lowSpread: 0.38,
-  seedReach: 0.16,
-  reach: 0.19,
-  spread: 0.32,
-  lowHeight: 0.07,
-  lowLift: 0.12,
-  seedHeight: 0.57,
-  seedLift: 0.18,
-  height: 0.58,
-  droop: 0.66,
-  lift: 0.12,
-  moss: 0x263e32,
-  copper: 0x876136,
-  sage: 0x45624c,
-  straw: 0xafad5a,
-  lowWidth: 0.083,
-  seedStem: 0.012,
-  width: 0.034,
-  flare: 0.032,
-  base: 0.06,
-  sink: 0.03,
-  fold: 0.54,
-  ridge: 1.28,
-  highlight: 1.35,
-  farFold: 0.56,
-  tipHeight: 0.043,
-  tipCurl: 0.35,
-  rootReach: 0.18,
-  depth: 0.075,
-  bend: 0.5,
-  arch: 0.74,
-  tipLight: 1.7,
-  gold: 0xecc37b,
-  seedBase: 0.8,
-  seedDrop: 0.07,
-  seedWidth: 0.033,
-  seedLean: 0.04,
-  seedTip: 0.065,
-  cream: 0xffefbe,
-} as const;
+const COVER = { limit: 720, mobile: 180, turn: 2 * Math.PI } as const;
 const PATCH = {
   step: 0.18,
   margin: 0.55,
@@ -99,8 +55,8 @@ const PATCH = {
   heightRange: 0.58,
   length: 0.6,
   lengthRange: 0.55,
-  cool: 0x85a49a,
-  warm: 0xffe7aa,
+  cool: 0x8fa3a0,
+  warm: 0xe6d3ac,
   shadowScale: 0.85,
   windMargin: 0.4,
 } as const;
@@ -113,57 +69,6 @@ const WIND = {
   ripple: 0.4,
   frequency: 2.3,
 } as const;
-
-function shoots(): BufferGeometry {
-  const positions: number[] = [];
-  const colors: number[] = [];
-  const indices: number[] = [];
-  const root = new Color(BLADE.root);
-  for (let i = 0; i < COVER.leaves + COVER.lowLeaves; i += 1) {
-    const angle: number = i * BLADE.angle;
-    const dx: number = Math.cos(angle);
-    const dz: number = Math.sin(angle);
-    const low: boolean = i >= COVER.leaves;
-    const seed: boolean = !low && i % BLADE.seedSpacing === 0;
-    const reach: number = low ? BLADE.lowReach + edgeNoise(i, 7, 3) * BLADE.lowSpread : seed ? BLADE.seedReach : BLADE.reach + edgeNoise(i, 2, 7) * BLADE.spread;
-    const height: number = low ? BLADE.lowHeight + BLADE.lowLift * edgeNoise(i, 5, 9) : seed ? BLADE.seedHeight + BLADE.seedLift * edgeNoise(i, 3, 1) : BLADE.height - reach * BLADE.droop + edgeNoise(i, 7, 4) * BLADE.lift;
-    const tint = low ? new Color(BLADE.moss).lerp(new Color(BLADE.copper), edgeNoise(i, 4, 8) ** 3) : new Color(BLADE.sage).lerp(new Color(BLADE.straw), edgeNoise(i, 1, 5));
-    const point = (radius: number, y: number, width: number, color: Color): void => {
-      positions.push(dx * radius - dz * width, y, dz * radius + dx * width);
-      colors.push(color.r, color.g, color.b);
-    };
-    const k: number = positions.length / 3;
-    const width: number = low ? BLADE.lowWidth : seed ? BLADE.seedStem : BLADE.width + edgeNoise(i, 5, 3) * BLADE.flare;
-    if (low) {
-      point(BLADE.base, -BLADE.sink, 0, root);
-      point(reach * BLADE.fold, height, -width, tint);
-      point(reach * BLADE.fold, height * BLADE.ridge, 0, tint.clone().multiplyScalar(BLADE.highlight));
-      point(reach * BLADE.farFold, height, width, tint);
-      point(reach, BLADE.tipHeight, width * BLADE.tipCurl, tint.clone().multiplyScalar(BLADE.highlight));
-      indices.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 1, k + 4, k + 2, k + 2, k + 4, k + 3);
-      continue;
-    }
-    point(reach * BLADE.rootReach, -BLADE.depth, -width, root);
-    point(reach * BLADE.rootReach, -BLADE.depth, width, root);
-    point(reach * BLADE.bend, height * BLADE.arch, -width, tint);
-    point(reach * BLADE.bend, height * BLADE.arch, width, tint);
-    point(reach, height, 0, tint.clone().multiplyScalar(BLADE.tipLight));
-    indices.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4);
-    if (seed) {
-      const gold = new Color(BLADE.gold);
-      point(reach * BLADE.seedBase, height - BLADE.seedDrop, -BLADE.seedWidth, gold);
-      point(reach * BLADE.seedBase, height - BLADE.seedDrop, BLADE.seedWidth, gold);
-      point(reach + BLADE.seedLean, height + BLADE.seedTip, 0, new Color(BLADE.cream));
-      indices.push(k + 2, k + 5, k + 6, k + 5, k + 7, k + 6);
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
-}
 
 function clusters(zone: ZoneDef): Clump[] {
   if (!Object.values(zone.floors).some((id: string): boolean => MARGINS.has(id))) return [];
@@ -215,8 +120,9 @@ export function createVerges(zone: ZoneDef, mobile: boolean): Verges | null {
       mvPosition = modelViewMatrix * mvPosition;
       gl_Position = projectionMatrix * mvPosition;
     `);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;');
   };
-  const geometry: BufferGeometry = shoots();
+  const geometry: BufferGeometry = vergeBlades();
   const cells = new Map<string, Clump[]>();
   for (const plant of plants) {
     const key: string = propCell(plant.x, plant.z);

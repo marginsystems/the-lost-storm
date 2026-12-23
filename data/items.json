@@ -27,6 +27,7 @@
       "rollScale": 0.6,
       "name": "Magic",
       "color": "#6fa8ff",
+      "marker": "glow",
       "weight": 29,
       "affixMin": 1,
       "affixMax": 2
