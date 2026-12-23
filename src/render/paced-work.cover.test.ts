@@ -48,3 +48,24 @@ void test('work that used up its waiting in view waits for the graphics card aga
   covered = true;
   assert.ok((await framesFor(pace, timer, 5)) > 5);
 });
+
+void test('the next step is never sent while the graphics card is still busy with a slow one, so nothing piles up behind a cover', async (): Promise<void> => {
+  const timer: FramePacer = clock();
+  const stallMs: number = PACED_WORK.warmHoldMs * 3;
+  const ends: number[] = [];
+  const gpu: GpuWork = {
+    mark(): number {
+      ends.push(Math.max(timer.now(), ends.at(-1) ?? 0) + stallMs);
+      return ends.length - 1;
+    },
+    finished: (ticket: number): boolean => timer.now() >= (ends[ticket] ?? 0),
+  };
+  const pace: CoverPace = coverPace(timer, gpu, (): boolean => true);
+  const sent: number[] = [];
+  await workPaced([0, 1, 2, 3], (step: number): void => {
+    const last: number = ends.at(-1) ?? 0;
+    assert.ok(timer.now() >= last, `step ${step} was sent ${last - timer.now()} ms early`);
+    sent.push(step);
+  }, pace.pacer, pace.budget);
+  assert.deepEqual(sent, [0, 1, 2, 3]);
+});

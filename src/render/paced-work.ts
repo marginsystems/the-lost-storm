@@ -8,6 +8,7 @@ export const PACED_WORK = {
   warmHoldMs: 160,
   slowStepMs: 60,
   warmBudgetMs: 500,
+  viewBudgetMs: 4000,
   coveredBudgetMs: 12_000,
 } as const;
 
@@ -106,8 +107,8 @@ export function gpuPaced(pacer: FramePacer, gpu: GpuWork, holdMs: number = PACED
   return paceFences(pacer, gpu, holdMs, (): number => Infinity, never);
 }
 
-export function warmupPacer(pacer: FramePacer, gpu: GpuWork, paused: () => boolean = never, budget: number | FrameBudget = PACED_WORK.warmBudgetMs, yielding: () => boolean = never): GpuPacer {
-  return paceFences(pacer, gpu, PACED_WORK.warmHoldMs, typeof budget === 'number' ? (): number => budget : budget, paused, yielding);
+export function warmupPacer(pacer: FramePacer, gpu: GpuWork, paused: () => boolean = never, budget: number = PACED_WORK.warmBudgetMs): GpuPacer {
+  return paceFences(pacer, gpu, PACED_WORK.warmHoldMs, (): number => budget, paused);
 }
 
 export interface CoverPace {
@@ -115,8 +116,8 @@ export interface CoverPace {
   readonly budget: FrameBudget;
 }
 
-export function coverPace(pacer: FramePacer, gpu: GpuWork, covered: () => boolean, paused?: () => boolean, yielding?: () => boolean): CoverPace {
-  const warming: GpuPacer = warmupPacer(pacer, gpu, paused, (): number => (covered() ? PACED_WORK.coveredBudgetMs : PACED_WORK.warmBudgetMs), yielding);
+export function coverPace(pacer: FramePacer, gpu: GpuWork, covered: () => boolean, paused: () => boolean = never, yielding: () => boolean = never): CoverPace {
+  const warming: GpuPacer = paceFences(pacer, gpu, PACED_WORK.gpuHoldMs, (): number => (covered() ? PACED_WORK.coveredBudgetMs : PACED_WORK.viewBudgetMs), paused, yielding);
   return { pacer: warming, budget: (): number => (covered() && warming.caughtUp() ? PACED_WORK.frameBudgetMs : 0) };
 }
 
