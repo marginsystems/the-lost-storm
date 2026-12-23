@@ -7,7 +7,7 @@ import type { WalkArgs, WalkFail, WalkHold, WalkSlow, WalkSummary } from './walk
 import { patienceFor, profileFor, readWalk, slowLine, WALK_DEFAULTS, walkArgs, walkLines, withAlarms } from './walk-report.ts';
 
 const WALK = {
-  walkWaitMs: 240000,
+  walkWaitMs: 900000,
   slowLatencyMs: 150,
   bitsPerByte: 8,
   bytesPerKilobyte: 1024,
