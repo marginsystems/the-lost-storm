@@ -6,6 +6,8 @@ import { COINS, coinSlots } from './coin-fall.ts';
 import type { CoinHeap, CoinPile } from './coin-heap.ts';
 import { COIN_LOOK, createCoinHeap, shineCoins } from './coin-heap.ts';
 
+const NOWHERE: Vector3 = new Vector3();
+
 function heightOf(heap: CoinHeap, index: number): number {
   const matrix: Matrix4 = new Matrix4();
   heap.mesh.getMatrixAt(index, matrix);
@@ -19,11 +21,11 @@ void test('every pile on the floor is drawn by one mesh, and a pile picked up le
   const second: CoinPile = heap.add(coinSlots(2, 9));
   first.place(2, 0, 0, 1, 0, 1);
   second.place(2, 0, 0, 3, 0, 1);
-  heap.update();
+  heap.update(0, NOWHERE);
   assert.equal(heap.mesh.count, 15);
   assert.equal(heap.mesh.visible, true);
   first.release();
-  heap.update();
+  heap.update(0, NOWHERE);
   assert.equal(heap.mesh.count, 9);
 });
 
@@ -31,15 +33,15 @@ void test('coins fly while they are young, and a settled pile stops sending its 
   const heap: CoinHeap = createCoinHeap();
   const pile: CoinPile = heap.add(coinSlots(5, 5));
   pile.place(0.25, 0, 0, 2, 0, 0);
-  heap.update();
+  heap.update(0, NOWHERE);
   assert.ok(heightOf(heap, 0) > 0.4);
   pile.place(COINS.rest, 0, 0, 2, 0, 0);
-  heap.update();
+  heap.update(0, NOWHERE);
   assert.ok(heightOf(heap, 0) < 0.2);
   const version: number = heap.mesh.instanceMatrix.version;
   for (let frame: number = 0; frame < 20; frame += 1) {
     pile.place(COINS.rest + frame / 60, 0, 0, 2, 0, 0);
-    heap.update();
+    heap.update(0, NOWHERE);
   }
   assert.equal(heap.mesh.instanceMatrix.version, version);
 });
@@ -47,7 +49,7 @@ void test('coins fly while they are young, and a settled pile stops sending its 
 void test('more gold than the mesh can hold leaves out whole piles and never writes past the end', (): void => {
   const heap: CoinHeap = createCoinHeap();
   for (let index: number = 0; index < 30; index += 1) heap.add(coinSlots(index, 15)).place(2, 0, 0, index, 0, 0);
-  heap.update();
+  heap.update(0, NOWHERE);
   assert.ok(heap.mesh.count <= COIN_LOOK.capacity);
   assert.equal(heap.mesh.count % 15, 0);
 });
