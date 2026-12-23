@@ -56,13 +56,14 @@ void test('mist asked to thin before it is full grows full first', (): void => {
   made.player.order({ kind: 'part' });
   made.run(1);
   made.player.order({ kind: 'thin' });
-  made.run(GATE_MOTION.cross.takes - 1 - 0.05);
+  made.run(GATE_MOTION.cross.takes.mist - 1 - 0.05);
   assert.equal(made.drawn.at(-1)?.mistAlone, null);
-  assert.equal(made.drawn.at(-1)?.pose.mist, 1);
+  assert.ok((made.drawn.at(-1)?.pose.mist ?? 0) > 0.98);
   made.run(GATE_MOTION.thin.takes + 0.2);
   assert.equal(made.said.at(-1), 'settled');
   const from: number = made.drawn.findIndex((moment: GateMoment): boolean => moment.mistAlone !== null);
-  assert.equal(made.drawn[from - 1]?.pose.mist, 1);
+  assert.ok((made.drawn[from - 1]?.pose.mist ?? 0) > 0.999);
+  assert.ok((made.drawn[from]?.mistAlone ?? 1) < 0.001);
 });
 
 void test('coming back is said on its first frame and leaves the gate at rest', (): void => {

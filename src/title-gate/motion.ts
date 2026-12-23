@@ -5,8 +5,8 @@ export const GATE_MOTION = {
   strain: { at: 0.84, holds: 0.22, rate: 5, angle: 0.026, tremble: 0.0016, tremors: [31, 47] },
   swing: { rate: 3.1, angle: 1.4 },
   walk: { after: 0.26, rate: 2.7, from: -17, to: 1.4 },
-  cross: { passes: 0.55, takes: 1.7, clearFrom: 0.5, clearTo: 1.35, mistFrom: 0.42, mistTo: 1.3 },
-  thin: { takes: 1.3 },
+  cross: { passes: { lobby: 0.55, mist: 0.85 }, takes: { lobby: 1.7, mist: 1.15 }, clearFrom: 0.5, clearTo: 1.35, mistFrom: 0.44, mistTo: 1.15 },
+  thin: { takes: 1.2 },
   rush: { farShutter: 0.012, nearShutter: 0.026, farEye: -14, nearEye: -6.5, nearest: 1.6, arch: 0.2, most: 0.085 },
   back: { takes: 1.7, walkRate: 3.6, swingAfter: 0.12, swingRate: 4.2, clearTo: 0.55, barsAfter: 1.05, ringAfter: 1.1, ringRate: 9 },
   light: { eye: 0.55, seam: 1, dawn: 1, swell: 0.75 },
@@ -170,11 +170,11 @@ export function strainReached(times: GateTimes, now: number): boolean {
 }
 
 export function passing(times: GateTimes, now: number): boolean {
-  return times.parted !== null && now - times.parted >= GATE_MOTION.cross.passes;
+  return times.parted !== null && now - times.parted >= GATE_MOTION.cross.passes[times.ending];
 }
 
 export function crossedAt(times: GateTimes): number | null {
-  return times.parted === null ? null : times.parted + GATE_MOTION.cross.takes;
+  return times.parted === null ? null : times.parted + GATE_MOTION.cross.takes[times.ending];
 }
 
 export function passed(times: GateTimes, now: number): boolean {
