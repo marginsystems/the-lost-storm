@@ -114,7 +114,7 @@
 }
 
 .whats-new-lines:has(.whats-new-pick) {
-  gap: 6px;
+  gap: 2px;
   padding-left: 0;
   list-style: none;
 }
@@ -129,8 +129,8 @@
   color: #f4ecdc;
 }
 
-.whats-new-pick-text {
-  color: rgba(239, 230, 214, 0.7);
+.whats-new-pick .whats-new-pick-text {
+  display: none;
 }
 
 .whats-new-all {
@@ -155,12 +155,6 @@
   appearance: none;
   outline: none;
   cursor: pointer;
-}
-
-@media (width >= 1200px) {
-  .whats-new {
-    width: 340px;
-  }
 }
 
 @media (min-aspect-ratio: 212/100) and (width >= 600px) and (height > 520px), (min-aspect-ratio: 195/100) and (width >= 600px) and (height > 520px) and (height <= 840px) {
