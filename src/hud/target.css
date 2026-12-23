@@ -52,8 +52,8 @@
 
 .target-level {
   font-family: var(--sans);
-  font-size: 11px;
-  color: rgba(239, 230, 214, 0.6);
+  font-size: 12px;
+  color: rgba(239, 230, 214, 0.74);
 }
 
 .target-track {
@@ -121,8 +121,8 @@
 
 .target-info-state {
   margin-bottom: 4px;
-  font-size: 10px;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #e8b866;
 }
@@ -145,8 +145,8 @@
 }
 
 .target-info-tags {
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: 12px;
+  letter-spacing: 0.02em;
   color: rgba(143, 216, 255, 0.8);
 }
 
@@ -268,7 +268,7 @@ body.touch .target-level {
 @media (max-width: 900px) {
   .target-level { display: none; }
   .target-head { gap: 4px; }
-  .target-hit { font-size: 11px; }
+  .target-hit { font-size: 12px; }
   .target-head .target-name { font-size: 12px; }
 }
 

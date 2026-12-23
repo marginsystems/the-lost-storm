@@ -70,8 +70,8 @@
 
 .cs-heading {
   margin: 0 0 2px;
-  font-size: 10px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--storm);
 }

@@ -6,10 +6,10 @@
   position: absolute;
   top: 2px;
   right: 3px;
-  min-width: 10px;
-  font-size: 9px;
+  min-width: 12px;
+  font-size: 11px;
   font-weight: 700;
-  line-height: 11px;
+  line-height: 12px;
   text-align: center;
   color: var(--ember);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
@@ -48,9 +48,9 @@
 
 .change-list-title {
   padding: 4px 8px 3px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
@@ -89,12 +89,12 @@
 
 .tree-tip-off-need {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
   color: #d98572;
 }
 
 .tree-tip-holding {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-dim);
 }
 
@@ -106,9 +106,9 @@
 }
 
 .change-seg-title {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
@@ -150,7 +150,7 @@
   border-radius: 3px;
   outline: none;
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -229,7 +229,7 @@
 
 .chart-card-family {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-dim);
 }
 
@@ -240,8 +240,8 @@
 .chart-path-family {
   justify-content: center;
   margin-top: 3px;
-  font-size: 11px;
-  letter-spacing: 0.16em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
 }
 
 .tip-weapon-family {
@@ -294,8 +294,8 @@
 }
 
 .tip-forms-title {
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: rgba(214, 222, 232, 0.55);
 }
@@ -304,7 +304,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: rgba(214, 222, 232, 0.7);
 }
 

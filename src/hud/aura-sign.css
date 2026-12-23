@@ -58,8 +58,8 @@
 
 .hud-aura-name {
   font-family: var(--serif);
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   color: var(--text);
   text-shadow: var(--legible-shadow);
 }
