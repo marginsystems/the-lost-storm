@@ -399,7 +399,7 @@ async function start(): Promise<void> {
     regauge: (): void => {
       figureGauge = gaugeHero();
     },
-    rebuild: (): Promise<BuiltZone> => showZone([]),
+    rebuild: (): Promise<BuiltZone> => showZone([], arrivalLoad.reporter('world')),
     watched: watching === null ? null : (): void => {
       watchCaptionView = createWatchCaption(duelWatch?.captionHolder ?? element('hud', HTMLDivElement));
     },
