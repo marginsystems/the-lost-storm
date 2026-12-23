@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Object3D } from 'three';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from 'three';
+import { must } from '../../test/support.ts';
 import type { FramePacer } from './paced-work.ts';
 import { markSeeThrough } from './see-through.ts';
 import type { ShaderCompiler } from './warm-up.ts';
@@ -90,12 +91,17 @@ void test('a draw that throws ends the warm-up without breaking what called it',
   const body: Group = new Group();
   body.add(part('head', new MeshStandardMaterial()));
   const { compiler, pacer } = watched();
+  let tried: number = 0;
   const broken: ShaderCompiler = {
     ...compiler,
     drawOnce: (): void => {
+      tried += 1;
       throw new Error('context lost');
     },
   };
+  const head: Object3D = must(body.children[0], 'the head');
   await warmInView(broken, new Scene(), new PerspectiveCamera(), [body], pacer);
+  assert.ok(tried > 0);
   assert.equal(body.parent, null);
+  assert.deepEqual([head.visible, head.frustumCulled], [true, true]);
 });
