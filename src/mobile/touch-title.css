@@ -5,8 +5,10 @@ body.touch .hud > .hud-banners {
   width: var(--ph-title-w);
 }
 
-body.touch .hud:has(> .hud-banners > .banner.in) > .hud-quests,
-body.touch .hud.ph-title-on-meter:has(> .hud-banners > .banner.in) > .hud-fps {
+body.touch .hud.title-due > .hud-quests,
+body.touch .hud:has(> .hud-banners > .banner) > .hud-quests,
+body.touch .hud.ph-title-on-meter.title-due > .hud-fps,
+body.touch .hud.ph-title-on-meter:has(> .hud-banners > .banner) > .hud-fps {
   opacity: 0;
   pointer-events: none;
 }
