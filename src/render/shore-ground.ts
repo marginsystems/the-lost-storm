@@ -11,11 +11,11 @@ import { surfaceMaterial } from './surfaces.ts';
 
 export const SHORE_GROUND = {
   half: 74,
-  from: -6,
+  from: -34,
   to: 122,
   bankCells: 26,
   flatCells: 6,
-  rows: 52,
+  rows: 62,
   lift: 0.015,
   renderOrder: 0.5,
   name: 'shore-ground',
@@ -49,6 +49,9 @@ export const SHORE_COLOURS = {
   moss: '#3d4a2c',
   skyLow: '#36475f',
   skyHigh: '#9fb6cf',
+  seaDeep: '#0b1a24',
+  seaCrest: '#2c5a66',
+  seaFoam: '#aebfcc',
 } as const;
 
 const DEFAULT_ROAD = { wave: 0.11, start: 1, fadeIn: 5, fadeOut: 9, widthShare: 0.42 } as const;
@@ -243,6 +246,9 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
     uMossTint: { value: new Color(SHORE_COLOURS.moss) },
     uSkyLow: { value: new Color(SHORE_COLOURS.skyLow) },
     uSkyHigh: { value: new Color(SHORE_COLOURS.skyHigh) },
+    uSeaDeep: { value: new Color(SHORE_COLOURS.seaDeep) },
+    uSeaCrest: { value: new Color(SHORE_COLOURS.seaCrest) },
+    uSeaFoam: { value: new Color(SHORE_COLOURS.seaFoam) },
     uRoad: { value: new Vector4(path?.sway ?? 0, DEFAULT_ROAD.wave, (path?.width ?? 0) * DEFAULT_ROAD.widthShare, DEFAULT_ROAD.start) },
     uRoadEnds: { value: new Vector4(DEFAULT_ROAD.start, DEFAULT_ROAD.start + DEFAULT_ROAD.fadeIn, DEFAULT_ROAD.start + length - DEFAULT_ROAD.fadeOut, DEFAULT_ROAD.start + length) },
     uShoreTime: time,
