@@ -42,6 +42,8 @@ export const PROJECTILE_VIEWS = {
   lob: 0.55,
   fallFrom: 0.72,
   fallTo: 0.3,
+  bowRise: 0.26,
+  bowSettle: 4,
   vivid: 1.25,
   vividLightness: 0.6,
   hotShare: 0.55,
@@ -110,6 +112,11 @@ export function shotPose(delivery: ProjectileDelivery, distanceLeft: number, sol
     tail: Math.min(views.tailMax, flown + views.tailMin, views.tailMin + flightSpeed(delivery, distanceLeft) * views.tailSeconds),
     drop: falling - (lobbed ? views.lob * 4 * share * (1 - share) : 0),
   };
+}
+
+export function bowRise(body: VfxBody, delivery: ProjectileDelivery, distanceLeft: number): number {
+  if (body !== 'quarrel') return 0;
+  return PROJECTILE_VIEWS.bowRise * (1 - smooth(Math.max(0, delivery.range - distanceLeft) / PROJECTILE_VIEWS.bowSettle));
 }
 
 export interface ShotTint {
@@ -222,7 +229,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     const turn: number = dt * PROJECTILE_VIEWS.tumble * (flightSpeed(delivery, projectile.distanceLeft) / Math.max(1, delivery.speed));
     if (lobbed) view.solid.rotation.x += turn;
     else view.solid.rotation.z += turn;
-    return pose.drop;
+    return pose.drop - bowRise(view.body, delivery, projectile.distanceLeft);
   };
 
   const rest = (view: ProjectileView, event: ShotEnd, world: World): boolean => {
