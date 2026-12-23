@@ -7,6 +7,8 @@ import { latticeNoise, noiseLattice, rampAt, terrainCell, terrainMap, terrainNoi
 import type { Work } from '../../sim/work.ts';
 import { drained } from '../../sim/work.ts';
 import type { Batch } from './ground.ts';
+import type { GroundMargin } from './ground-margin.ts';
+import { groundMargin, NO_MARGIN } from './ground-margin.ts';
 import type { SunkEnds } from './ground-sink.ts';
 import { coverOf, dropOf, sinkEndsWork } from './ground-sink.ts';
 import { fringeShare, spreadsOnto } from './ground-spill.ts';
@@ -53,6 +55,9 @@ const FRINGE_CAP: number = Math.fround(GROUND_TERRAIN.fringeReach);
 export interface Field extends SunkEnds {
   readonly columns: number;
   readonly rows: number;
+  readonly left: number;
+  readonly top: number;
+  readonly margin: GroundMargin;
   readonly heights: Float32Array;
   readonly floor: Uint8Array;
   readonly surfaces: readonly string[];
@@ -114,8 +119,12 @@ export function sampleField(zone: ZoneDef): Field {
 
 function* sampleFieldWork(zone: ZoneDef): Work<Field> {
   const step: number = GROUND_TERRAIN.step;
-  const columns: number = Math.round((zoneColumns(zone) * zone.cellSize) / step) + 1;
-  const rows: number = Math.round((zoneRows(zone) * zone.cellSize) / step) + 1;
+  const reach: number = terrainReach(zone);
+  const margin: GroundMargin = groundMargin(zone, reach);
+  const left: number = Math.round((margin.left * zone.cellSize) / step);
+  const top: number = Math.round((margin.top * zone.cellSize) / step);
+  const columns: number = Math.round(((zoneColumns(zone) + margin.left + margin.right) * zone.cellSize) / step) + 1;
+  const rows: number = Math.round(((zoneRows(zone) + margin.top + margin.bottom) * zone.cellSize) / step) + 1;
   const heights: Float32Array = new Float32Array(columns * rows);
   const floor: Uint8Array = new Uint8Array(columns * rows);
   const surfaces: string[] = [];
@@ -123,8 +132,8 @@ function* sampleFieldWork(zone: ZoneDef): Work<Field> {
   for (let row: number = 0; row < rows; row += 1) {
     yield;
     for (let column: number = 0; column < columns; column += 1) {
-      const x: number = column * step;
-      const z: number = row * step;
+      const x: number = (column - left) * step;
+      const z: number = (row - top) * step;
       const cell: TerrainCell = terrainCell(zone, x, z);
       const solid: boolean = isFloorCell(zone, cell.column, cell.row);
       const index: number = row * columns + column;
@@ -133,8 +142,8 @@ function* sampleFieldWork(zone: ZoneDef): Work<Field> {
       surfaces.push(solid ? (zone.floors[tileAtCell(zone, cell.column, cell.row)] ?? '') : '');
     }
   }
-  const ends: SunkEnds = yield* sinkEndsWork(zone, { columns, rows, step }, heights, floor, shownTiles(zone, terrainReach(zone)));
-  return { columns, rows, heights, floor, surfaces, ...ends };
+  const ends: SunkEnds = yield* sinkEndsWork(zone, { columns, rows, step, left, top }, heights, floor, shownTiles(zone, reach, margin), margin);
+  return { columns, rows, left, top, margin, heights, floor, surfaces, ...ends };
 }
 
 const FIELDS: ZoneCache<Field> = zoneCache<Field>('ground field');
@@ -151,10 +160,14 @@ function* groundFieldWork(zone: ZoneDef): Work<Field> {
   return made;
 }
 
+export function sampleAt(field: Pick<Field, 'columns' | 'left' | 'top'>, x: number, z: number): number {
+  return (Math.floor(z / GROUND_TERRAIN.step) + field.top) * field.columns + Math.floor(x / GROUND_TERRAIN.step) + field.left;
+}
+
 export function sunkBy(zone: ZoneDef, x: number, z: number): number {
   if (zone.terrain === null || zone.terrain.rough === null) return 0;
   const field: Field = groundField(zone);
-  const first: number = Math.floor(z / GROUND_TERRAIN.step) * field.columns + Math.floor(x / GROUND_TERRAIN.step);
+  const first: number = sampleAt(field, x, z);
   const sinks: boolean = [first, first + 1, first + field.columns, first + field.columns + 1].some((at: number): boolean => dropOf(field, at) > 0);
   return sinks ? Math.max(0, liftAt(zone, x, z) - fieldHeight(field, x, z)) : 0;
 }
@@ -163,13 +176,13 @@ export function terrainReach(zone: ZoneDef): number {
   return Math.ceil(Math.max(zone.outside?.reach ?? 2, GROUND_TERRAIN.backdropReach / zone.cellSize));
 }
 
-export function shownTiles(zone: ZoneDef, reach: number): Uint8Array {
-  const columns: number = zoneColumns(zone);
-  const rows: number = zoneRows(zone);
+export function shownTiles(zone: ZoneDef, reach: number, margin: GroundMargin = NO_MARGIN): Uint8Array {
+  const columns: number = zoneColumns(zone) + margin.left + margin.right;
+  const rows: number = zoneRows(zone) + margin.top + margin.bottom;
   const shown: Uint8Array = new Uint8Array(columns * rows);
   for (let row: number = 0; row < rows; row += 1) {
     for (let column: number = 0; column < columns; column += 1) {
-      if (!isFloorCell(zone, column, row)) continue;
+      if (!isFloorCell(zone, column - margin.left, row - margin.top)) continue;
       for (let dr: number = -reach; dr <= reach; dr += 1) {
         for (let dc: number = -reach; dc <= reach; dc += 1) {
           const c: number = column + dc;
@@ -246,8 +259,8 @@ function heightOf(field: Field, column: number, row: number): number {
 }
 
 export function fieldHeight(field: Field, x: number, z: number): number {
-  const u: number = x / GROUND_TERRAIN.step;
-  const v: number = z / GROUND_TERRAIN.step;
+  const u: number = x / GROUND_TERRAIN.step + field.left;
+  const v: number = z / GROUND_TERRAIN.step + field.top;
   const column: number = Math.floor(u);
   const row: number = Math.floor(v);
   const fu: number = u - column;
@@ -264,8 +277,8 @@ function vertexAt(field: Field, column: number, row: number): Vertex {
   const gz: number = (heightOf(field, column, row + 1) - heightOf(field, column, row - 1)) / (2 * step);
   const length: number = Math.hypot(gx, 1, gz);
   const steepness: number = smooth((Math.hypot(gx, gz) * step) / GROUND_TERRAIN.steep);
-  const x0: number = column * step;
-  const z0: number = row * step;
+  const x0: number = (column - field.left) * step;
+  const z0: number = (row - field.top) * step;
   const slope: number = Math.max(Math.hypot(gx, gz), Number.EPSILON);
   const push: number = GROUND_TERRAIN.jitter * steepness;
   const along: number = push * terrainNoise(x0 * GROUND_TERRAIN.jitterScale, z0 * GROUND_TERRAIN.jitterScale + here, 21);
@@ -414,9 +427,9 @@ export function* terrainGroundWork(zone: ZoneDef, batches: TerrainBatches, spill
   const terrain: ZoneTerrain | null = zone.terrain;
   if (terrain === null) return;
   const field: Field = yield* groundFieldWork(zone);
-  const shown: Uint8Array = shownTiles(zone, terrainReach(zone));
-  const detailed: Uint8Array = shownTiles(zone, Math.ceil(zone.outside?.reach ?? 2));
-  const tileColumns: number = zoneColumns(zone);
+  const shown: Uint8Array = shownTiles(zone, terrainReach(zone), field.margin);
+  const detailed: Uint8Array = shownTiles(zone, Math.ceil(zone.outside?.reach ?? 2), field.margin);
+  const tileColumns: number = zoneColumns(zone) + field.margin.left + field.margin.right;
   const step: number = GROUND_TERRAIN.step;
   const perTile: number = zone.cellSize / step;
   const bed: string = zone.outside?.surface ?? terrain.cliff;
