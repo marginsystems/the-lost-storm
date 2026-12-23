@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Camera, ColorRepresentation, Object3D, WebGLRenderTarget } from 'three';
-import { BoxGeometry, Color, InstancedMesh, Vector2, Vector3 } from 'three';
+import type { Camera, Color, ColorRepresentation, Object3D, Vector2, WebGLRenderTarget } from 'three';
+import { BoxGeometry, InstancedMesh, Vector3 } from 'three';
 import type { Vec2 } from '../../sim/math.ts';
 import { fromShore } from '../../sim/world/shore.ts';
 import { CAMERA } from './iso-camera.ts';

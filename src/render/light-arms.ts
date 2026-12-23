@@ -45,6 +45,11 @@ export function hotCore(color: Color): Color {
   return color.clone().lerp(color.r > color.b ? FIRE_CORE : COLD_CORE, LIGHT_ARMS.hot);
 }
 
+export function scaledArms(shape: ArmShape, radius: number): ArmShape {
+  const { halo, core } = shape;
+  return { ...shape, wobble: shape.wobble * radius, halo: { ...halo, width: halo.width * radius }, core: { ...core, width: core.width * radius } };
+}
+
 export function createLightArms(color: Color, radius: number, heading: number, shape: ArmShape): LightArms {
   const { arms, arc, pitch, taper, wobble, halo, core } = shape;
   const form: GroundLightForm = { kind: 'round', radius, inner: 0, arc };

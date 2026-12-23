@@ -108,12 +108,12 @@
 
 @keyframes flask-offer-raised {
   from {
-    background-color: color-mix(in srgb, var(--flask-light) 44%, transparent);
-    box-shadow: inset 0 0 26px color-mix(in srgb, var(--flask-light) 60%, transparent);
+    background-color: color-mix(in srgb, var(--flask-light) 12%, transparent);
+    box-shadow: inset 150px 0 110px -90px color-mix(in srgb, var(--flask-light) 58%, transparent);
   }
 
   to {
-    box-shadow: inset 0 0 26px transparent;
+    box-shadow: inset 150px 0 110px -90px transparent;
   }
 }
 
@@ -134,8 +134,20 @@
   }
 }
 
+.trade-goods + .inv-grid {
+  margin-top: 4px;
+}
+
 .trade-shelf {
   position: relative;
+}
+
+.trade-shelf > .inv-grid {
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.trade-shelf > .inv-grid.bare {
+  opacity: 0.38;
 }
 
 .shelf-empty {
@@ -192,6 +204,17 @@
     opacity var(--spring-snappy-ms) var(--spring-snappy),
     transform var(--spring-bouncy-ms) var(--spring-bouncy),
     box-shadow var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.trade-panel .cell-better {
+  top: 3px;
+  bottom: auto;
+}
+
+.trade-panel .cell.better > .cell-item::before {
+  top: 0;
+  bottom: auto;
+  background: radial-gradient(circle at 100% 0, rgba(5, 12, 11, 0.86) 24%, transparent 70%);
 }
 
 .trade-panel .cell.picked > .cell-item {

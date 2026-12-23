@@ -77,6 +77,27 @@ void test('the panel bends at its rows when a joint in it turns', (): void => {
   assert.ok(drawn(mesh, 4).distanceTo(new Vector3(0, 0.2, 0.15)) > 0.1);
 });
 
+void test('a curved panel hands each point to the two columns it lies between', (): void => {
+  const { root, mesh } = body();
+  const [panel] = CLOTH.panels;
+  hangPanels(root, { ...CLOTH, panels: [{ ...must(panel, 'panel'), columns: [[-0.1, 0.15], [0, 0.15], [0.1, 0.15]] }] });
+  const right: readonly string[] = [...sharesOf(mesh, 2).keys()];
+  assert.ok(right.length > 0 && right.every((name: string): boolean => name.startsWith(panelBone(0, 2, 0).slice(0, -1))), right.join(' '));
+  const middle: readonly string[] = [...sharesOf(mesh, 4).keys()];
+  assert.ok(middle.length > 0 && middle.every((name: string): boolean => name.startsWith(panelBone(0, 1, 0).slice(0, -1))), middle.join(' '));
+  root.updateMatrixWorld(true);
+  POINTS.forEach(([x, y, z], vertex: number): void => assert.ok(drawn(mesh, vertex).distanceTo(new Vector3(x, y, z)) < 1e-5, `point ${vertex}`));
+});
+
+void test('a narrow strip may hang from a single column', (): void => {
+  const { root, mesh } = body();
+  const [panel] = CLOTH.panels;
+  const strip: RigCloth = { ...CLOTH, panels: [{ ...must(panel, 'panel'), columns: [[0, 0.15]] }] };
+  hangPanels(root, strip);
+  assert.deepEqual(panelChains(strip), [[0, 1, 2, 3].map((row: number): string => panelBone(0, 0, row))]);
+  assert.ok((sharesOf(mesh, 4).get(panelBone(0, 0, 3)) ?? 0) > 0.9);
+});
+
 void test('a panel has one chain of joints down each side', (): void => {
   assert.deepEqual(panelChains(CLOTH), [0, 1].map((side: number): string[] => [0, 1, 2, 3].map((row: number): string => panelBone(0, side, row))));
 });

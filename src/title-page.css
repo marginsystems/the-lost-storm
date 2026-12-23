@@ -130,30 +130,6 @@ body #title {
   color: rgba(166, 222, 255, 0.86);
 }
 
-.title-card .name-step {
-  position: relative;
-}
-
-.title-card .name-step::before {
-  content: '';
-  position: absolute;
-  inset: -34px -56px -30px;
-  background: radial-gradient(closest-side, rgba(4, 7, 13, 0.86), rgba(4, 7, 13, 0.62) 52%, transparent);
-  pointer-events: none;
-}
-
-.title-card .name-step .name-step-inner {
-  position: relative;
-}
-
-body .title-card .name-step button.name-step-choose {
-  color: rgba(244, 236, 220, 0.86);
-}
-
-body .title-card .name-step button.name-step-choose.offer {
-  color: #f0d29c;
-}
-
 .title-card .title-status {
   color: var(--title-ink);
   text-shadow: var(--title-depth);

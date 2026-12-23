@@ -27,6 +27,7 @@ import treeTakeCss from './tree-take.css?inline';
 import treeBeginningCss from './tree-beginning.css?inline';
 import treeCapstoneCss from './tree-capstone.css?inline';
 import treeCardCss from './tree-card.css?inline';
+import treePhoneCss from './tree-phone.css?inline';
 import atlasCss from './atlas.css?inline';
 import atlasActsCss from './atlas-acts.css?inline';
 import characterCss from './character.css?inline';
@@ -46,11 +47,13 @@ import descentStartCss from './descent-start.css?inline';
 import runTemperCss from './run-temper.css?inline';
 import descentStatusCss from './descent-status.css?inline';
 import auctionCss from './auction.css?inline';
+import auctionPhoneCss from './auction-phone.css?inline';
 import playerTradeCss from './player-trade.css?inline';
 import partyCss from './party.css?inline';
 import partyCopyCss from './party-copy.css?inline';
 import contextCss from './context-notice.css?inline';
 import bagFullCss from './bag-full.css?inline';
+import cellUnreadCss from './cell-unread.css?inline';
 import bagDragCss from './bag-drag.css?inline';
 import bagHoldCss from './bag-hold.css?inline';
 import stallCss from './stall-notice.css?inline';
@@ -61,6 +64,7 @@ import pickerCss from './skill-picker.css?inline';
 import skillArtCss from './skill-art.css?inline';
 import auraSignCss from './aura-sign.css?inline';
 import menuCss from './menu.css?inline';
+import menuQuietCss from './menu-quiet.css?inline';
 import rewardFlightCss from './reward-flight.css?inline';
 import weaponHudCss from './weapon-hud.css?inline';
 import clusterCss from './hud-cluster.css?inline';
@@ -96,6 +100,7 @@ const SHEETS: readonly string[] = [
   treeBeginningCss,
   treeTakeCss,
   treeCardCss,
+  treePhoneCss,
   atlasCss,
   atlasActsCss,
   characterCss,
@@ -115,11 +120,13 @@ const SHEETS: readonly string[] = [
   runTemperCss,
   descentStatusCss,
   auctionCss,
+  auctionPhoneCss,
   playerTradeCss,
   partyCss,
   partyCopyCss,
   contextCss,
   bagFullCss,
+  cellUnreadCss,
   bagDragCss,
   bagHoldCss,
   stallCss,
@@ -130,6 +137,7 @@ const SHEETS: readonly string[] = [
   skillArtCss,
   auraSignCss,
   menuCss,
+  menuQuietCss,
   rewardFlightCss,
   weaponHudCss,
   clusterCss,

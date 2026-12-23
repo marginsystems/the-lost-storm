@@ -99,7 +99,7 @@
 .hud-bark {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--hud-cluster-h, 110px) + 14px);
+  bottom: calc(var(--hud-cluster-h, 110px) + 24px);
   width: min(640px, 86vw);
   isolation: isolate;
   text-align: center;
@@ -126,6 +126,8 @@
 }
 
 .bark-name {
+  width: fit-content;
+  margin: 0 auto;
   font-family: var(--serif);
   font-size: 13.5px;
   letter-spacing: 0.12em;
@@ -134,7 +136,8 @@
 }
 
 .bark-text {
-  margin-top: 2px;
+  width: fit-content;
+  margin: 2px auto 0;
   font-size: 20px;
   line-height: 1.35;
   text-wrap: balance;

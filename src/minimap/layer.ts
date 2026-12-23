@@ -3,6 +3,11 @@ import type { ExploreGrid } from '../../sim/world/exploration.ts';
 import { floorOf } from '../../sim/world/descent-path.ts';
 import { exploreGrid } from '../../sim/world/exploration.ts';
 import type { World } from '../../sim/world/types.ts';
+import { outlineOf, patchesIn } from './outline.ts';
+import type { OutlineGrid, OutlineLines } from './outline.ts';
+import { boxInView } from './projection.ts';
+import type { MapMatrix } from './projection.ts';
+import type { WorldBox } from './zone-fit.ts';
 
 type Rgba = readonly [number, number, number, number];
 
@@ -14,20 +19,13 @@ export interface LayerLook {
 }
 
 export const LAYER = {
-  floor: [112, 118, 126, 84],
-  wall: [214, 204, 184, 235],
-  rubble: [84, 80, 76, 96],
-  wallCells: 1,
+  floor: [128, 140, 158, 92],
+  wall: [6, 9, 14, 170],
+  rubble: [92, 98, 108, 70],
+  wallCells: 3,
   channels: 4,
   softCells: 1,
 } as const;
-
-export const TOUCH_LOOK: LayerLook = {
-  floor: [124, 132, 144, 108],
-  wall: [240, 230, 206, 255],
-  rubble: [100, 96, 90, 132],
-  wallCells: 2,
-};
 
 export interface LayerRect {
   readonly column: number;
@@ -48,7 +46,28 @@ export interface MapLayer {
   readonly width: number;
   readonly height: number;
   refresh(world: World): boolean;
+  trace(context: CanvasRenderingContext2D, matrix: MapMatrix, width: number, height: number, pen: number): void;
 }
+
+interface OutlinePatch {
+  readonly box: WorldBox;
+  readonly clear: Path2D;
+  readonly faint: Path2D;
+}
+
+interface InkPass {
+  readonly colour: string;
+  readonly width: number;
+}
+
+export const INK = {
+  join: 'round',
+  faint: 0.45,
+  passes: [
+    { colour: 'rgba(4, 6, 10, 0.7)', width: 2.5 },
+    { colour: '#ecdfc0', width: 1 },
+  ],
+} as const;
 
 export function mapDiscovery(world: World): Uint8Array | undefined {
   const floor = floorOf(world.zone);
@@ -189,7 +208,31 @@ export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
   };
 }
 
+export function outlineGrid(world: World): OutlineGrid {
+  const nav: NavGrid = world.grid;
+  const explore: ExploreGrid = exploreGrid(world.zone);
+  const seen: Uint8Array = mapDiscovery(world) ?? new Uint8Array(explore.columns * explore.rows);
+  const ratio: number = nav.cellSize / explore.cellSize;
+  return {
+    columns: nav.columns,
+    rows: nav.rows,
+    cellSize: nav.cellSize,
+    solid: (column: number, row: number): boolean => solidAt(nav, column, row),
+    light: (column: number, row: number): number => (column < 0 || row < 0 || column >= nav.columns || row >= nav.rows ? 0 : seenAround(seen, explore, Math.floor(column * ratio), Math.floor(row * ratio))),
+  };
+}
+
+function pathOf(lines: readonly number[]): Path2D {
+  const path: Path2D = new Path2D();
+  for (let at: number = 0; at + 3 < lines.length; at += 4) {
+    path.moveTo(lines[at] ?? 0, lines[at + 1] ?? 0);
+    path.lineTo(lines[at + 2] ?? 0, lines[at + 3] ?? 0);
+  }
+  return path;
+}
+
 export function createMapLayer(look: LayerLook = LAYER): MapLayer {
+  const patches: Map<number, OutlinePatch> = new Map<number, OutlinePatch>();
   const canvas: HTMLCanvasElement = document.createElement('canvas');
   const pixels: LayerPixels = createLayerPixels(look);
   let image: ImageData | null = null;
@@ -208,6 +251,7 @@ export function createMapLayer(look: LayerLook = LAYER): MapLayer {
       const rect: LayerRect | null = pixels.update(world);
       if (rect === null) return false;
       if (image === null || image.data !== pixels.data) {
+        patches.clear();
         canvas.width = pixels.columns;
         canvas.height = pixels.rows;
         image = new ImageData(pixels.data, pixels.columns, pixels.rows);
@@ -217,7 +261,36 @@ export function createMapLayer(look: LayerLook = LAYER): MapLayer {
       context.putImageData(image, 0, 0, rect.column, rect.row, rect.columns, rect.rows);
       width = world.grid.columns * world.grid.cellSize;
       height = world.grid.rows * world.grid.cellSize;
+      const grid: OutlineGrid = outlineGrid(world);
+      for (const patch of patchesIn(rect, grid.columns, grid.rows)) {
+        const id: number = patch.row * grid.columns + patch.column;
+        const lines: OutlineLines = outlineOf(grid, patch);
+        if (lines.clear.length + lines.faint.length === 0) {
+          patches.delete(id);
+          continue;
+        }
+        const size: number = grid.cellSize;
+        const box: WorldBox = { minX: patch.column * size, minZ: patch.row * size, maxX: (patch.column + patch.columns + 1) * size, maxZ: (patch.row + patch.rows + 1) * size };
+        patches.set(id, { box, clear: pathOf(lines.clear), faint: pathOf(lines.faint) });
+      }
       return true;
+    },
+    trace(context: CanvasRenderingContext2D, matrix: MapMatrix, across: number, down: number, pen: number): void {
+      const shown: readonly OutlinePatch[] = [...patches.values()].filter((patch: OutlinePatch): boolean => boxInView(matrix, patch.box, across, down));
+      const metre: number = Math.sqrt(Math.abs(matrix.a * matrix.d - matrix.b * matrix.c));
+      const passes: readonly InkPass[] = INK.passes;
+      context.save();
+      context.lineCap = INK.join;
+      context.lineJoin = INK.join;
+      for (const pass of passes) {
+        context.strokeStyle = pass.colour;
+        context.lineWidth = (pen * pass.width) / metre;
+        context.globalAlpha = 1;
+        for (const patch of shown) context.stroke(patch.clear);
+        context.globalAlpha = INK.faint;
+        for (const patch of shown) context.stroke(patch.faint);
+      }
+      context.restore();
     },
   };
 }

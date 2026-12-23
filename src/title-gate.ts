@@ -6,6 +6,7 @@ import { createGateSound } from './title-gate/gate-sound.ts';
 import type { GateSound, GateSoundAction } from './title-gate/gate-sound.ts';
 import type { GateEnding } from './title-gate/motion.ts';
 import type { GateBeat, GateColour, GateOrder } from './title-gate/orders.ts';
+import { watchRatio } from './title-gate/screen-ratio.ts';
 import { openGateWire } from './title-gate/wire.ts';
 
 export const TITLE_GATE = {
@@ -242,6 +243,7 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
   enter.addEventListener('focus', (): void => gate.attend({ focused: enter.matches(':focus-visible') }));
   enter.addEventListener('blur', (): void => gate.attend({ focused: false }));
   window.addEventListener('resize', (): void => host.fit());
+  watchRatio({ ratio: (): number => window.devicePixelRatio, query: (media: string): MediaQueryList => window.matchMedia(media) }, (): void => host.fit());
   let gone: boolean = left();
   if (gone) stage.left();
   else raise();

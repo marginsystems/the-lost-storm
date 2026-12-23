@@ -153,6 +153,7 @@
   margin-top: 5px;
   font-size: 13.5px;
   line-height: 1.36;
+  text-wrap: pretty;
 }
 
 .tree-beginning-foot {

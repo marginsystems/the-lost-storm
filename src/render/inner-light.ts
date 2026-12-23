@@ -27,6 +27,10 @@ export interface InnerUniforms {
   readonly uInnerClock: IUniform<number>;
 }
 
+export function litWith(light: InnerLight | undefined, color: string | undefined): InnerLight | undefined {
+  return light === undefined || color === undefined ? light : { ...light, color };
+}
+
 export const INNER_CLOCK: IUniform<number> = { value: 0 };
 
 export function stepInnerClock(dt: number): void {

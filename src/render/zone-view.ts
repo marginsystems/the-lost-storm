@@ -82,6 +82,7 @@ import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
 import { flameProfile, type FlameSite } from './torch-flames.ts';
 import type { ZoneBounce } from './zone-bounce.ts';
 import { createZoneBounce, patchZoneBounceMaterial } from './zone-bounce.ts';
+import { stepFires } from './fires-catch.ts';
 import type { ZoneLightBake } from './zone-light-bake.ts';
 import { createZoneLightBake } from './zone-light-bake.ts';
 import { buildShoreView } from './shore-view.ts';
@@ -238,6 +239,10 @@ function backdropMaterial(content: Content, zone: ZoneDef): MeshStandardMaterial
   const surface = zone.terrain === null || zone.outside === null ? undefined : content.surfaces.get(zone.outside.surface);
   if (surface === undefined) return null;
   return surfaceMaterial(surface, 'ground', zone.weather.wet);
+}
+
+function lightShare(cutoff: number, score: number): number {
+  return cutoff === Number.POSITIVE_INFINITY ? 1 : Math.min(1, Math.max(0, (cutoff - score) / ZONE_VIEW.lightFadeBand));
 }
 
 export async function buildZoneView(loader: GLTFLoader, content: Content, zone: ZoneDef, scene: Scene, quality: QualityName, renderer: WebGLRenderer | null = null): Promise<ZoneView> {
@@ -585,6 +590,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       vaults.update(world.player.flags, dt);
       zoneBounce.update(time);
       zoneLight.update(time);
+      const burning: number = stepFires(dt);
       verges?.update(time);
       ground.update(world.time);
       tickGlow(time);
@@ -629,13 +635,12 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
           light.intensity = 0;
           return;
         }
-        const fade: number = cutoff === Number.POSITIVE_INFINITY ? 1 : Math.min(1, Math.max(0, (cutoff - source.score) / ZONE_VIEW.lightFadeBand));
         const shown: number = source.conditional === null ? 1 : source.conditional.shown;
         light.position.copy(source.point);
         light.color.copy(source.color);
         light.distance = source.distance;
         light.decay = source.decay;
-        light.intensity = source.intensity * fade * shown * lightLevel(source.form, time, source.phase);
+        light.intensity = source.intensity * lightShare(cutoff, source.score) * shown * burning * lightLevel(source.form, time, source.phase);
       });
     },
   };

@@ -14,6 +14,7 @@
 
 .exit-label span {
   display: block;
+  opacity: var(--name-seen, 1);
   transform: translate(-50%, -100%);
   padding: 4px 12px 5px;
   color: #cfe6ff;
@@ -84,11 +85,19 @@ div.under-fire :is(.exit-label.waypoint, .exit-label.station, .npc-label) span {
 
 .npc-label.quiet span,
 .exit-label.quiet span {
-  opacity: 0.72;
+  opacity: calc(0.72 * var(--name-seen, 1));
 }
 
 .exit-label.locked span {
-  opacity: 0.5;
+  opacity: calc(0.5 * var(--name-seen, 1));
+}
+
+:is(.npc-label, .exit-label).astray {
+  pointer-events: none;
+}
+
+:is(.npc-label, .exit-label).astray span {
+  opacity: 0;
 }
 
 .exit-label.secret {
@@ -140,6 +149,10 @@ div.zone-banner .exit-label span {
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     scale var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.npc-label span {
+  opacity: var(--name-seen, 1);
 }
 
 .npc-label span,

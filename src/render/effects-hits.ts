@@ -1,19 +1,20 @@
 import type { Color, Object3D } from 'three';
 import type { BodyMaterial, Delivery } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
-import type { World, WorldEvent } from '../../sim/world/types.ts';
+import type { MonsterState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { EffectKit } from './effect-kit.ts';
 import { heft } from './effect-kit.ts';
 import type { BurstOptions } from './particles.ts';
 import { DUST } from './effects-palette.ts';
 import { deathElementOf } from './death-bursts.ts';
 import type { GroundStains } from './ground-stains.ts';
-import { CHAR, createGroundStains, FALLEN_POOL, GROUND_STAINS, killStain, STAIN_LOOKS } from './ground-stains.ts';
+import { CHAR, CRACKS, createGroundStains, FALLEN_POOL, GROUND_STAINS, killStain, STAIN_LOOKS } from './ground-stains.ts';
 import type { HitBurst } from './hit-burst.ts';
 import type { RootHolds } from './root-hold.ts';
 import { createRootHolds } from './root-hold.ts';
 import type { ShotLanding } from './shot-dust.ts';
 import { landingMotes, looseMotes } from './shot-dust.ts';
+import { type Slam, slamMotes, slamOf } from './slam-matter.ts';
 
 export const HITS = {
   heftReach: 0.35,
@@ -26,6 +27,8 @@ export const HITS = {
 } as const;
 
 export type DamageEvent = Extract<WorldEvent, { type: 'damage' }>;
+
+export type ImpactEvent = Extract<WorldEvent, { type: 'skill_impact' }>;
 
 export interface HitKit {
   readonly kit: EffectKit;
@@ -41,6 +44,7 @@ export interface HitSparks {
   thump(origin: Vec2, direction: Vec2, reach: number, weight: number, color: Color): void;
   flash(event: DamageEvent, color: Color): void;
   struck(event: DamageEvent, color: Color, material: BodyMaterial): void;
+  slam(event: ImpactEvent, world: World): void;
   loosed(origin: Vec2, direction: Vec2): void;
   landed(this: void, shot: ShotLanding): void;
   char(x: number, z: number, radius: number): void;
@@ -93,6 +97,14 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       if (event.killed && event.targetTeam === 'player') stains.lay(FALLEN_POOL, { x: event.pos.x, z: event.pos.z, dirX, dirZ, radius: GROUND_STAINS.fallReach, strength: 1, wait: GROUND_STAINS.fallWait });
       burst.strike({ x: event.pos.x, z: event.pos.z, dirX, dirZ, material, weight, crit: event.crit, tint: skillColor.getHex() }, density());
       if (event.crit) flashLight(event.pos.x, HITS.critHeight, event.pos.z, skillColor, HITS.critLight);
+    },
+    slam(event: ImpactEvent, world: World): void {
+      if (event.echo || event.team !== 'monster') return;
+      const striker: MonsterState | undefined = world.monsters.find((monster: MonsterState): boolean => monster.id === event.actorId);
+      const down: Slam | null = striker === undefined ? null : slamOf(striker, event.skill, event.origin, event.direction);
+      if (down === null) return;
+      burst.scatter(down.x, down.z, slamMotes(down, density(), Math.random));
+      for (const crack of down.cracks) stains.lay(CRACKS, { ...crack, dirX: down.dirX, dirZ: down.dirZ, strength: 1 });
     },
     loosed(origin: Vec2, direction: Vec2): void {
       burst.scatter(origin.x, origin.z, looseMotes(origin, direction, density(), Math.random));

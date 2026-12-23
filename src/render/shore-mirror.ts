@@ -1,5 +1,5 @@
-import type { Camera, IUniform, Texture } from 'three';
-import { DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, NoBlending, OrthographicCamera, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget } from 'three';
+import type { Camera, IUniform, Texture, Vector4 } from 'three';
+import { DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, NoBlending, OrthographicCamera, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget } from 'three';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import { isDryRun } from '../three-kit/dry-draw.ts';
 import { filledShader } from './glsl.ts';

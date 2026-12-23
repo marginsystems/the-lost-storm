@@ -222,6 +222,7 @@ body.touch .tree-points-count {
     transform var(--spring-bouncy-ms) var(--spring-bouncy),
     filter var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
+    box-shadow var(--spring-smooth-ms) var(--spring-smooth),
     opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 
@@ -435,6 +436,11 @@ body.touch .tree-points-count {
     transform var(--spring-bouncy-ms) var(--spring-bouncy);
 }
 
+.chart-suggest {
+  min-width: 8.8em;
+  text-align: center;
+}
+
 .chart-zoom:hover,
 .chart-restart:hover,
 .chart-action:hover {
@@ -578,7 +584,7 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
   color: #d98572;
 }
 
-.tree-tip-status {
+.chart-card.deny .tree-tip-status {
   animation: tree-deny var(--spring-snappy-ms) var(--spring-snappy);
 }
 

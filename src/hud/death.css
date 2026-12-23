@@ -255,14 +255,19 @@ body.touch:has(> :where(#app) > :where(#hud) > .death-screen.visible) .tc-rotate
   transform: scale(0.97);
 }
 
+body.touch .death-panel {
+  padding-inline: 8px;
+}
+
 body.touch .death-title {
   gap: 12px;
-  font-size: 30px;
+  font-size: min(30px, 7.2vw);
   letter-spacing: 0.12em;
 }
 
 body.touch .death-title::before,
 body.touch .death-title::after {
+  flex-shrink: 100;
   width: 34px;
 }
 

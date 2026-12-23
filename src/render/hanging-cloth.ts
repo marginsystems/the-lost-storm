@@ -11,11 +11,14 @@ export const HANGING_CLOTH = { liesStill: 6 } as const;
 
 const DYNAMICS: WeakMap<RigCloth, RigDynamics> = new WeakMap<RigCloth, RigDynamics>();
 
+function hungFrom(cloth: RigCloth, bones: readonly string[]): RigChain {
+  return { ...cloth.hang, bones, hangs: true };
+}
+
 export function clothDynamics(cloth: RigCloth): RigDynamics {
   const known: RigDynamics | undefined = DYNAMICS.get(cloth);
   if (known !== undefined) return known;
-  const hung = (bones: readonly string[]): RigChain => ({ ...cloth.hang, bones, hangs: true });
-  const made: RigDynamics = { chains: panelChains(cloth).map(hung), colliders: cloth.colliders };
+  const made: RigDynamics = { chains: panelChains(cloth).map((bones: readonly string[]): RigChain => hungFrom(cloth, bones)), colliders: cloth.colliders, sharesRest: true };
   DYNAMICS.set(cloth, made);
   return made;
 }
@@ -28,17 +31,18 @@ export interface HangingCloth {
   step(this: void, dt: number, deadTime: number, options: ClothOptions): void;
 }
 
-type ClothOptions = Pick<SyncOptions, 'seen' | 'floor' | 'sink' | 'reducePhysiqueMotion'>;
+type ClothOptions = Pick<SyncOptions, 'seen' | 'floor' | 'reducePhysiqueMotion'>;
 
-export function createHangingCloth({ def, model }: Pick<RigInstance, 'def' | 'model'>): HangingCloth | null {
+export function createHangingCloth({ def, model, root }: Pick<RigInstance, 'def' | 'model' | 'root'>): HangingCloth | null {
   if (def.cloth === undefined) return null;
   const swing: BoneDynamics | null = createBoneDynamics(model, clothDynamics(def.cloth), (): SkinnedMesh | null => shadowOf(model));
   if (swing === null) return null;
+  swing.ready();
   return {
     step(dt: number, deadTime: number, options: ClothOptions): void {
       if (!options.seen || deadTime > HANGING_CLOTH.liesStill) return;
       swing.restore();
-      swing.step(dt, options.reducePhysiqueMotion === true, options.floor - (options.sink ?? 0));
+      swing.step(dt, options.reducePhysiqueMotion === true, Math.min(options.floor, root.position.y));
     },
   };
 }

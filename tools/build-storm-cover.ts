@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { STORM_BANKS, stormBank } from './storm-clouds.ts';
 import type { Picture, StormPlan } from './storm-clouds.ts';
 
-const BUILD = { folder: 'src/cover', quality: '78', alphaQuality: '85', effort: '6' } as const;
+const BUILD = { folder: 'src/cover', quality: '88', alphaQuality: '74', effort: '6' } as const;
 
 function portableMap({ width, height, pixels }: Picture): Buffer {
   return Buffer.concat([Buffer.from(`P7\nWIDTH ${width}\nHEIGHT ${height}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n`), pixels]);
@@ -22,7 +22,7 @@ try {
     const source: string = join(work, `${side}.pam`);
     const target: string = join(folder, `storm-${side}.webp`);
     writeFileSync(source, portableMap(stormBank(shrunk(STORM_BANKS[side], Number(shrink)))));
-    execFileSync('cwebp', ['-quiet', '-q', BUILD.quality, '-alpha_q', BUILD.alphaQuality, '-m', BUILD.effort, '-sharp_yuv', source, '-o', target]);
+    execFileSync('cwebp', ['-quiet', '-q', BUILD.quality, '-alpha_q', BUILD.alphaQuality, '-alpha_filter', 'best', '-m', BUILD.effort, '-sharp_yuv', source, '-o', target]);
     console.log(target);
   }
 } finally {

@@ -93,7 +93,7 @@ body.touch .community-nudge-btn {
   }
 }
 
-body.touch .hud:is(.barking, .minimap-overlaid, .ph-chat-over:has(> .hideout-chat.unfolded), :has(> .hud-bottom > .hud-notice.visible)) > :is(.ask-line, .keep-card, .community-nudge) {
+body.touch .hud:is(.barking, .minimap-overlaid, .ph-chat-over:has(> .hideout-chat.unfolded), :has(> .hud-bottom > .hud-notice.visible), :has(> .hud-bottom > .hud-xp > .progress-rise > .level-rise.in), :has(> .social-toasts > .social-toast:not(.leaving))) > :is(.ask-line, .keep-card, .community-nudge) {
   opacity: 0;
   pointer-events: none;
 }

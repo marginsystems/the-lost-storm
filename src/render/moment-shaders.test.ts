@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
-import { DOME_FRAGMENT, DOME_VERTEX, FLOOR_FRAGMENT, FLOOR_VERTEX, MEMORY_EDGE } from './moment-shaders.ts';
+import { DOME_FRAGMENT, DOME_VERTEX, FLOOR_FRAGMENT, FLOOR_VERTEX, MEMORY_EDGE, MEMORY_MARK } from './moment-shaders.ts';
 
 void test('the bubble shaders never take pow of an unclamped value or smoothstep with reversed edges, so bloom never spreads a NaN', (): void => {
   for (const source of [DOME_VERTEX, DOME_FRAGMENT, FLOOR_VERTEX, FLOOR_FRAGMENT]) assert.deepEqual(unsafeGlsl(source), []);
@@ -33,6 +33,24 @@ void test('the edge of a memory is broken mist with gaps, never a closed ring, a
     assert.ok(Math.max(...around) > 0.7, `bright somewhere at ${time}`);
     assert.ok(faint > 90 && faint < 270, `${faint} faint degrees at ${time}`);
     assert.ok(Math.abs(mistAt(-Math.PI, time, 0.95) - mistAt(Math.PI, time, 0.95)) < 1e-9);
+  }
+});
+
+function armAt(around: number, time: number, d: number): number {
+  const broad: number = Math.sin(around * MEMORY_EDGE.wide + time * MEMORY_EDGE.wideDrift + d * MEMORY_EDGE.lean);
+  return 0.5 + 0.5 * Math.sin(around * MEMORY_MARK.arms + d * MEMORY_MARK.lean + time * MEMORY_MARK.turn + broad * MEMORY_MARK.bend);
+}
+
+void test('the place where lightning will strike gathers light inward in broken arms, never a closed ring', (): void => {
+  assert.ok(MEMORY_MARK.pace > 0);
+  assert.equal(MEMORY_MARK.arms % 1, 0);
+  for (const time of [0, 0.4, 1.1]) {
+    for (const d of [0.2, 0.5, 0.8]) {
+      const around: number[] = Array.from({ length: 360 }, (_, degree: number): number => armAt((degree * Math.PI) / 180, time, d));
+      const dark: number = around.filter((value: number): boolean => value < MEMORY_MARK.from).length;
+      assert.ok(dark > 90, `${dark} dark degrees at ${time}, ${d}`);
+      assert.ok(Math.max(...around) > MEMORY_MARK.to);
+    }
   }
 });
 

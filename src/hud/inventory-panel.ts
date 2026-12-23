@@ -10,11 +10,12 @@ import type { BagSheet, SheetAction } from './bag-sheet.ts';
 import { createBagSheet } from './bag-sheet.ts';
 import type { BetterMarks } from './better-marks.ts';
 import { betterThanWorn, createBetterMarks, wornKey } from './better-marks.ts';
-import type { CardVerb } from './bag-card.ts';
+import type { CardVerb, CardVerbs } from './bag-card.ts';
 import { cardVerbs } from './bag-card.ts';
 import { attachBagDrag } from './bag-drag.ts';
 import type { BagDragHandle, BagHandOff } from './bag-drag.ts';
 import { setCount } from './cell-count.ts';
+import { markUnread } from './cell-unread.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, replay, retrigger } from './dom.ts';
 import type { FreshItems } from './fresh-items.ts';
@@ -124,6 +125,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
 
   const setItem = (view: CellView, item: ItemInstance | null): boolean => {
     setCount(view.cell, item === null ? 0 : countOf(item));
+    markUnread(view.cell, item);
     if (item === null && view.current === null) return false;
     const image: string | null = item === null ? null : context.api.itemImage(item);
     if (item !== null && view.current !== null && item.uid === view.current.uid && image === view.image) {
@@ -265,8 +267,8 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       use: (): SheetAction => ({ name: t('Use'), ask: null, refusal: null, run: wear }),
       drop: (): SheetAction => ({ name: t('Drop'), ask: t('Drop it?'), refusal: null, run: (): void => act(index, view, bagAction(context.api.world, index, 'right')) }),
     };
-    const [main, other] = cardVerbs(context.api.world, index).map((verb: CardVerb): SheetAction => actions[verb]());
-    openSheet(String(index), view, wornBeside(item), main ?? null, other ?? null);
+    const { main, other }: CardVerbs = cardVerbs(context.api.world, index);
+    openSheet(String(index), view, wornBeside(item), main === null ? null : actions[main](), other === null ? null : actions[other]());
   };
   for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {
     const view: CellView = buildCell(grid, 'cell');

@@ -139,6 +139,7 @@ function appendVerdict(parent: HTMLElement, verdict: Verdict, api: HudApi, targe
   const block: HTMLDivElement = el('div', `tip-verdict ${kind}`, parent);
   label('tip-verdict-word', verdictWord(kind, focus.priority), block);
   const changes: readonly VerdictChange[] = verdictChanges(verdict);
+  if (changes.length === 0) block.classList.add('plain');
   if (changes.length > 0) {
     const list: HTMLDivElement = el('div', 'tip-changes', block);
     for (const change of changes) label(`tip-change ${change.turn}`, change.text, list);

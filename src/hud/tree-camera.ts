@@ -1,8 +1,8 @@
 import { ATLAS_VIEW, atRest, stepMotion, still } from './atlas-view.ts';
-import type { AtlasFrame, AtlasMotion, AtlasView, ScreenPoint } from './atlas-view.ts';
+import type { AtlasFrame, AtlasMotion, AtlasView, Pinch, ScreenPoint } from './atlas-view.ts';
 import type { ChartPoint } from './chart-model.ts';
 import type { Drag } from './chart-parts.ts';
-import { clampChart, frameChart, panChart, reopenChart, sameFrame, zoomChart } from './chart-view.ts';
+import { clampChart, frameChart, panChart, pinchChart, reopenChart, sameFrame, zoomChart } from './chart-view.ts';
 
 const CAMERA = {
   dragThreshold: 5,
@@ -47,7 +47,7 @@ export function createTreeCamera(viewport: HTMLElement, size: TreeCameraSize, ha
   let motion: AtlasMotion = still(target);
   const pointers: Map<number, ScreenPoint> = new Map<number, ScreenPoint>();
   let drag: Drag | null = null;
-  let pinch: number = 0;
+  let pinch: Pinch | null = null;
   let suppressClick: boolean = false;
   let lastView: AtlasView | null = null;
   let frameDirty: boolean = true;
@@ -62,17 +62,17 @@ export function createTreeCamera(viewport: HTMLElement, size: TreeCameraSize, ha
     if (frameDirty) measured();
     return { x: event.clientX - origin.x, y: event.clientY - origin.y };
   };
-  const spread = (): number => {
-    const [first, second] = [...pointers.values()];
-    return first === undefined || second === undefined ? 0 : Math.hypot(first.x - second.x, first.y - second.y);
+  const twoFingers = (): Pinch | null => {
+    const [a, b] = [...pointers.values()];
+    return a === undefined || b === undefined ? null : { a, b };
   };
 
   viewport.addEventListener('pointerdown', (event: PointerEvent): void => {
     if (pointers.size === 0) suppressClick = false;
     if (event.button !== 0 || handlers.inside(event.target instanceof Node ? event.target : null)) return;
     pointers.set(event.pointerId, local(event));
-    if (pointers.size === 2) {
-      pinch = spread();
+    if (pointers.size > 1) {
+      pinch = twoFingers();
       drag = null;
       return;
     }
@@ -80,12 +80,10 @@ export function createTreeCamera(viewport: HTMLElement, size: TreeCameraSize, ha
   });
   viewport.addEventListener('pointermove', (event: PointerEvent): void => {
     if (pointers.has(event.pointerId)) pointers.set(event.pointerId, local(event));
-    if (pointers.size === 2 && pinch > 0) {
-      const now: number = spread();
-      const [first, second] = [...pointers.values()];
-      if (first === undefined || second === undefined || now <= 0) return;
-      const middle: ScreenPoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
-      target = zoomChart(target, frame, middle, -Math.log(now / pinch) / ATLAS_VIEW.wheelRate);
+    if (pinch !== null) {
+      const now: Pinch | null = twoFingers();
+      if (now === null) return;
+      target = pinchChart(target, frame, pinch, now);
       motion = still(target);
       pinch = now;
       suppressClick = true;
@@ -116,7 +114,14 @@ export function createTreeCamera(viewport: HTMLElement, size: TreeCameraSize, ha
   });
   const release = (event: PointerEvent): void => {
     pointers.delete(event.pointerId);
-    if (pointers.size < 2) pinch = 0;
+    if (pinch !== null) {
+      pinch = twoFingers();
+      const [left] = [...pointers];
+      if (pinch !== null || left === undefined) return;
+      const [pointer, at] = left;
+      drag = { pointer, x: at.x + origin.x, y: at.y + origin.y, time: event.timeStamp, travelled: CAMERA.dragThreshold, vx: 0, vy: 0 };
+      return;
+    }
     if (drag === null || drag.pointer !== event.pointerId) return;
     const ended: Drag = drag;
     drag = null;

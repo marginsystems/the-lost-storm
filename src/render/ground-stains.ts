@@ -2,6 +2,7 @@ import type { BoxGeometry, IUniform, Object3D } from 'three';
 import { AddEquation, BackSide, CustomBlending, Mesh, OneFactor, ShaderMaterial, SrcColorFactor, Vector2, Vector3, ZeroFactor } from 'three';
 import type { BodyMaterial } from '../../sim/content/types.ts';
 import type { DeathElement } from './death-bursts.ts';
+import { FLOOR_CRACKS_GLSL } from './floor-cracks.ts';
 import { GROUND_DECAL_FRAGMENT, GROUND_DECAL_VERTEX, groundDecalBox, groundDecalUniforms, layOnGround, sharedGeometry } from './ground-decal.ts';
 
 export const GROUND_STAINS = {
@@ -30,9 +31,9 @@ export const GROUND_STAINS = {
   fallPace: 0.11,
 } as const;
 
-export type StainShape = 'splash' | 'char' | 'pool';
+export type StainShape = 'splash' | 'char' | 'pool' | 'cracks';
 
-const SHAPES: Readonly<Record<StainShape, number>> = { splash: 0, char: 1, pool: 2 };
+const SHAPES: Readonly<Record<StainShape, number>> = { splash: 0, char: 1, pool: 2, cracks: 3 };
 
 export interface StainLook {
   readonly shape: StainShape;
@@ -42,6 +43,8 @@ export interface StainLook {
 }
 
 export const CHAR: StainLook = { shape: 'char', tint: [0.42, 0.38, 0.37], size: 1 };
+
+export const CRACKS: StainLook = { shape: 'cracks', tint: [0.13, 0.12, 0.13], size: 1 };
 
 export const FALLEN_POOL: StainLook = { shape: 'pool', tint: [0.2, 0.03, 0.03], size: 1, pace: GROUND_STAINS.fallPace };
 
@@ -95,14 +98,16 @@ float pooled(vec2 p, float rough) {
   float edge = 0.72 * uGrown;
   return 1.0 - smoothstep(edge - 0.05, edge + 0.03, length(p * vec2(0.94, 1.1)) + (slow - 0.5) * 0.42 + (rough - 0.5) * 0.1);
 }
-void main() {
+${FLOOR_CRACKS_GLSL}void main() {
   vec2 p;
   float share = onGround(p);
   float rough = decalNoise(p * 4.6 + uSeed) * 0.62 + decalNoise(p * 11.0 - uSeed) * 0.38;
-  float mask = uShape > 1.5 ? pooled(p, rough) : uShape > 0.5 ? charred(p, rough) : splash(p, rough);
-  mask *= 1.0 - smoothstep(0.82, 0.98, length(p));
+  float mask = uShape > 2.5 ? cracked(p) : uShape > 1.5 ? pooled(p, rough) : uShape > 0.5 ? charred(p, rough) : splash(p, rough);
+  float rim = 1.0 - smoothstep(0.82, 0.98, length(p));
+  float lip = uShape > 2.5 ? crackLip(p, mask) * rim * uShown * share : 0.0;
+  mask *= rim;
   float depth = clamp(mask * uShown * share, 0.0, 1.0) * (0.62 + 0.5 * rough);
-  gl_FragColor = vec4(mix(vec3(1.0), uTint, depth), 1.0);
+  gl_FragColor = vec4(mix(vec3(1.0), uTint, depth) * (1.0 + lip), 1.0);
 }
 `;
 

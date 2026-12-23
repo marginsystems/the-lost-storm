@@ -86,61 +86,21 @@ body #title > .title-card {
   z-index: -2;
 }
 
-.title-gate {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  container-type: size;
-}
-
 .title-gate.away {
   display: none;
 }
 
-.gate-poster,
-.gate-poster img,
-.gate-live,
-.gate-shade {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.gate-poster {
-  background: #0a111b center / cover no-repeat;
-}
-
 .gate-poster img {
-  object-fit: cover;
-  object-position: 50% 50%;
-  opacity: 0;
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
-}
-
-@media (min-aspect-ratio: 16/9) {
-  .title-gate {
-    --poster-top: min(0px, 29.722cqh - 16.71cqw, 50cqh - 26.687cqw);
-  }
-
-  .gate-poster,
-  .gate-poster img {
-    background-position: 50% var(--poster-top);
-    object-position: 50% var(--poster-top);
-  }
-}
-
-@media (min-aspect-ratio: 212/100), (min-aspect-ratio: 195/100) and (max-height: 840px) {
-  .title-gate {
-    --poster-top: min(0px, 7cqh - 8.71cqw, 50cqh - 26.687cqw);
-  }
 }
 
 .title-gate.raised .gate-poster img {
   opacity: 1;
+}
+
+.title-gate.raised .gate-poster::before {
+  visibility: hidden;
+  transition: visibility 0s linear var(--spring-smooth-ms);
 }
 
 .gate-live {
@@ -155,9 +115,6 @@ body #title > .title-card {
 
 .gate-shade {
   z-index: 2;
-  background:
-    linear-gradient(to bottom, rgba(3, 5, 9, 0.5), rgba(3, 5, 9, 0.24) 18%, transparent 34%),
-    linear-gradient(to top, rgba(3, 5, 9, 0.78), rgba(3, 5, 9, 0.42) 14%, transparent 32%);
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 

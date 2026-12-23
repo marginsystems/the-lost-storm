@@ -1,5 +1,5 @@
 import { t } from '../../sim/text/translate.ts';
-import { el } from './dom.ts';
+import { el, setText } from './dom.ts';
 import type { HudApi } from './hud-api.ts';
 import { focusOf, placeVerdict } from './gear-focus.ts';
 import { chartMatches } from './chart-model.ts';
@@ -9,9 +9,13 @@ export interface SearchPlace {
   readonly button: HTMLElement;
 }
 
-export function wireTreeSearch(search: HTMLInputElement, viewport: HTMLElement, api: HudApi, places: readonly SearchPlace[], find: (id: string) => void, changed: () => void): void {
+export interface TreeSearch {
+  rest(): void;
+}
+
+export function wireTreeSearch(search: HTMLInputElement, viewport: HTMLElement, api: HudApi, places: readonly SearchPlace[], find: (id: string) => void, changed: () => void): TreeSearch {
   const content = api.world.content;
-  const suggest = el('button', 'chart-zoom', null);
+  const suggest = el('button', 'chart-zoom chart-suggest', null);
   suggest.type = 'button';
   suggest.textContent = t('Suggestions');
   search.after(suggest);
@@ -27,7 +31,7 @@ export function wireTreeSearch(search: HTMLInputElement, viewport: HTMLElement, 
     }).filter((entry): boolean => entry.score > 0).toSorted((a, b): number => b.score - a.score).slice(0, 3);
     const index = (ranked.findIndex((entry): boolean => entry.id === last) + 1) % Math.max(1, ranked.length);
     const next = ranked[index];
-    suggest.textContent = next === undefined ? t('No gains yet') : t('Suggestion {index}/{count}', { index: index + 1, count: ranked.length });
+    setText(suggest, next === undefined ? t('No gains yet') : t('Suggestion {index}/{count}', { index: index + 1, count: ranked.length }), true);
     if (next === undefined) return;
     last = next.id;
     find(next.id);
@@ -54,4 +58,10 @@ export function wireTreeSearch(search: HTMLInputElement, viewport: HTMLElement, 
     find(next.id);
   });
   search.addEventListener('keyup', (event: KeyboardEvent): void => event.stopPropagation());
+  return {
+    rest(): void {
+      last = null;
+      setText(suggest, t('Suggestions'), true);
+    },
+  };
 }

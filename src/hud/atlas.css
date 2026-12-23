@@ -545,8 +545,8 @@
 
 .atlas-legend {
   position: absolute;
-  right: 16px;
-  top: 12px;
+  right: 18px;
+  top: 50px;
   display: flex;
   flex-direction: column;
   pointer-events: none;

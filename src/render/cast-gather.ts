@@ -5,10 +5,10 @@ import { createLightArms } from './light-arms.ts';
 export const CAST_GATHER = {
   from: 1.9,
   to: 0.55,
-  turn: 1.9,
+  turn: 2.4,
   rise: 0.2,
   fall: 0.12,
-  shape: { arms: 3, arc: 1.9, pitch: 0.32, taper: 0.8, wobble: 0.05, halo: { width: 0.17, strength: 0.75 }, core: { width: 0.054, strength: 1.9, grain: 0.2 } },
+  shape: { arms: 3, arc: 2, pitch: 0.7, taper: 0.97, wobble: 0.2, halo: { width: 0.15, strength: 0.8, grain: 0.5 }, core: { width: 0.05, strength: 2, grain: 0.3 } },
 } as const;
 
 export interface CastGather {
