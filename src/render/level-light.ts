@@ -15,7 +15,8 @@ export const LEVEL_LIGHT = {
   foot: 0.62,
   crown: 1.35,
   segments: 44,
-  gain: 1.15,
+  gain: 1.25,
+  front: 0.34,
   order: 8,
   gold: '#ffb648',
   hot: '#fff0cc',
@@ -93,8 +94,10 @@ void main() {
   float under = 1.0 - smoothstep( uHead - 0.22, uHead + 0.02, vHigh + ragged * uHead );
   float over = smoothstep( uTail - 0.24, uTail + 0.1, vHigh + ragged ) * step( 0.0001, 1.0 - uTail ) + ( 1.0 - step( 0.0001, uTail ) );
   float thin = pow( 1.0 - vHigh, 1.25 );
-  float edge = smoothstep( 0.04, 0.95, vFacing );
-  float glow = ( 0.13 + 0.2 * body + 1.25 * ray ) * under * min( 1.0, over ) * thin * edge * uStrength;
+  float edge = pow( smoothstep( 0.1, 1.0, vFacing ), 1.7 );
+  float foot = smoothstep( 0.0, 0.2, vHigh + ragged * 0.42 );
+  float veil = gl_FrontFacing ? mix( ${glsl(LEVEL_LIGHT.front)}, 1.0, smoothstep( 0.2, 0.5, vHigh ) ) : 1.0;
+  float glow = ( 0.05 + 0.17 * body + 1.2 * ray ) * under * min( 1.0, over ) * thin * edge * foot * veil * uStrength;
   gl_FragColor = vec4( mix( uGold, uHot, clamp( ray * 0.9 + ( 1.0 - vHigh ) * 0.12, 0.0, 1.0 ) ) * glow * ${glsl(LEVEL_LIGHT.gain)}, 1.0 );
 }
 `;
