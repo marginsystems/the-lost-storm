@@ -121,7 +121,7 @@ export type InputHud = Pick<Hud, 'isPointerOverUi' | 'closePanels' | 'togglePane
 
 export function createInput(canvas: InputSurface, windowEvents: KeySource, world: World, camera: InputCamera, hud: InputHud, settings: SettingsStore, hooks: InputHooks): Input {
   const pointer: Vector2 = new Vector2(0, 0);
-  const point: (kind: PointerKind) => void = createPointer(canvas);
+  const showPointer: (kind: PointerKind) => void = createPointer(canvas);
   const bindings: BindingTracker = createBindingTracker();
   let hoveredId: number | null = null;
   let pointerInside: boolean = false;
@@ -337,7 +337,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
         tapping = false;
         pointerInside = false;
       }
-      point(target !== null ? 'attack' : item !== null || exit !== null || person !== null || other !== null || chest !== null || station !== null || portal !== null || marked ? 'act' : 'calm');
+      showPointer(target !== null ? 'attack' : item !== null || exit !== null || person !== null || other !== null || chest !== null || station !== null || portal !== null || marked ? 'act' : 'calm');
       const aim: Vec2 | null = target === null ? ground : { x: target.pos.x, z: target.pos.z };
       const byKeys: boolean = settings.get().movement === 'keys' && !touching;
       const leftSlot: number = slotFor(INPUT.leftBinding);

@@ -108,12 +108,13 @@ void test('hands on a weapon stay on it', (): void => {
   for (const arm of body.arms) assert.ok(arm.quaternion.angleTo(new Quaternion()) <= breath);
 });
 
+const most = (): number => 0.999;
+
 void test('both arms hang away from the body, never through it', (): void => {
   const outward: number = BODY_BEARING.arms.roll[0] + BODY_BEARING.arms.roll[1];
   assert.ok(outward > 0);
   const body: Dummy = dummy();
   body.pelvis.rotation.set(0, 0, 0);
-  const most: () => number = (): number => 0.999;
   stand(createBodyBearing(body.root, { chest: [], head: undefined, arms: body.arms }, (): boolean => false, most), 60, 1, false);
   const [left, right]: readonly Vector3[] = body.arms.map((arm: Bone): Vector3 => new Vector3(0, -1, 0).applyQuaternion(arm.quaternion));
   assert.ok((left?.x ?? 0) > 0 && (right?.x ?? 0) < 0);
