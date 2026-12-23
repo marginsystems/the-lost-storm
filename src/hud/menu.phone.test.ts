@@ -17,3 +17,9 @@ void test('the button warms and cools on a spring while points wait', (): void =
   assert.match(css, /\.tc-menu-btn\.calling svg \{\s*background-color:/);
   assert.match(css, /\.tc-menu-btn > \.menu-badge \{/);
 });
+
+void test('the menu buttons leave while a panel fills the phone, so none of them shines through it', (): void => {
+  const css: string = read('../mobile/touch-sheet.css');
+  const filled: string = css.split('@media (max-width: 900px), (max-height: 500px) {')[1] ?? '';
+  assert.match(filled, /\.hud-panel\.open\) \.tc-menu \{\s*opacity: 0;\s*pointer-events: none;/);
+});
