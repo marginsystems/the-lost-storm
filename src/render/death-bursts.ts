@@ -1,8 +1,8 @@
 import { Color } from 'three';
-import type { BodyMaterial } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import type { MonsterState, World, WorldEvent } from '../../sim/world/types.ts';
 import { fallPieces, fallWisps } from './fall-pieces.ts';
+import { type Matter, matterOf } from './struck-matter.ts';
 import type { Fallen, Later } from './hit-hold.ts';
 import { createLater, rippleDelays } from './hit-hold.ts';
 import type { BurstOptions } from './particles.ts';
@@ -81,7 +81,7 @@ export interface DeathBursts {
 interface Fall {
   readonly pos: Vec2;
   readonly direction: Vec2;
-  readonly material: BodyMaterial;
+  readonly material: Matter;
   readonly tint: Color;
   readonly big: number;
   readonly element: DeathElement;
@@ -173,8 +173,8 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
       for (const event of events) {
         if (event.type !== 'death' || event.team === 'player') continue;
         const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.actorId);
-        const tint: Color = monster === undefined ? bone : deps.colorOf(monster.def.color);
-        const material: BodyMaterial = monster?.def.bodyMaterial ?? 'bone';
+        const material: Matter = matterOf(world, event.actorId, 'bone');
+        const tint: Color = material === 'storm' ? deps.colorOf(world.content.moments.hostileTint) : monster === undefined ? bone : deps.colorOf(monster.def.color);
         const killedBy: DeathElement = elements.get(event.actorId) ?? 'none';
         const element: DeathElement = killedBy !== 'none' ? killedBy : monster !== undefined && monster.burn !== null ? 'burn' : 'none';
         const elite: boolean = monster !== undefined && (monster.def.mods.length > 0 || monster.def.boss !== null);

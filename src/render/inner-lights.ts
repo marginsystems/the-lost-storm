@@ -1,6 +1,7 @@
 import type { RigDef } from '../../sim/content/types.ts';
 import type { MonsterState } from '../../sim/world/types.ts';
 import { stepSpring, type Spring } from '../hud/character-spring.ts';
+import { createWounds, type Woundable, type Wounds } from './body-wounds.ts';
 import { INNER_LIGHT, stepInnerClock } from './inner-light.ts';
 import { bodyLife, windupShare } from './monster-accent.ts';
 
@@ -13,11 +14,11 @@ export const INNER_LIGHTS = {
   slow: 17,
 } as const;
 
-export type LitMonster = Pick<MonsterState, 'alive' | 'aggro' | 'deadTime' | 'action'>;
+export type LitMonster = Pick<MonsterState, 'aggro' | 'deadTime' | 'action'> & Woundable;
 
 export interface LitRig {
   readonly def: Pick<RigDef, 'innerLight'>;
-  setInnerLight(level: number): void;
+  setInnerLight(level: number, wounds?: number): void;
 }
 
 interface Lit {
@@ -43,11 +44,12 @@ function firstLight(monster: LitMonster): Lit {
 
 export function createInnerLights(): InnerLights {
   const known: WeakMap<LitMonster, Lit> = new WeakMap<LitMonster, Lit>();
+  const wounds: Wounds = createWounds();
   return {
     step: stepInnerClock,
     show(monster: LitMonster, rig: LitRig, dt: number): void {
       if (rig.def.innerLight === undefined) {
-        rig.setInnerLight(bodyLife(monster));
+        rig.setInnerLight(bodyLife(monster), wounds.of(monster, dt));
         return;
       }
       const lit: Lit = known.get(monster) ?? firstLight(monster);
@@ -58,7 +60,7 @@ export function createInnerLights(): InnerLights {
       lit.spring.target = (lit.aware || !monster.alive ? awake : INNER_LIGHT.asleep) * bodyLife(monster);
       stepSpring(lit.spring, dt);
       lit.flare = Math.max(0, lit.flare - dt / INNER_LIGHTS.flareSpan);
-      rig.setInnerLight(Math.max(0, lit.spring.value) * gutter(monster));
+      rig.setInnerLight(Math.max(0, lit.spring.value) * gutter(monster), wounds.of(monster, dt));
     },
   };
 }

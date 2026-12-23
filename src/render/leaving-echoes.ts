@@ -1,7 +1,11 @@
+import type { MonsterState, World } from '../../sim/world/types.ts';
+import type { ActorView } from './actor-pose.ts';
 import type { GhostUniforms } from './ghost-material.ts';
 import { stirStorm } from './ghost-storm.ts';
 import { fadeEcho } from './monster-body.ts';
 import type { MonsterEntry } from './monster-roster.ts';
+import type { ParticleSystem } from './particles.ts';
+import { createSlainEchoes, echoGone, type SlainEchoes } from './slain-echo.ts';
 
 export const LEAVING_ECHOES = {
   leaveTime: 1.2,
@@ -15,15 +19,22 @@ interface LeavingEcho {
 
 export interface LeavingEchoes {
   add(entry: MonsterEntry, ghost: GhostUniforms): void;
+  burn(world: World, monster: MonsterState, view: ActorView, ghost: GhostUniforms, dt: number): void;
   step(dt: number): void;
   retireAll(): void;
 }
 
-export function createLeavingEchoes(retire: (entry: MonsterEntry) => void): LeavingEchoes {
+export function createLeavingEchoes(retire: (entry: MonsterEntry) => void, particles: Pick<ParticleSystem, 'burst'> | null = null): LeavingEchoes {
+  const slain: SlainEchoes = createSlainEchoes(particles);
   const leaving: LeavingEcho[] = [];
   return {
     add(entry: MonsterEntry, ghost: GhostUniforms): void {
       leaving.push({ entry, ghost, age: ghost.dissolve.value * LEAVING_ECHOES.leaveTime });
+    },
+    burn(world: World, monster: MonsterState, view: ActorView, ghost: GhostUniforms, dt: number): void {
+      const gone: number = echoGone(world, monster);
+      if (gone > 0) fadeEcho(view, ghost, gone);
+      slain.rise(monster, view.rig.root, ghost, dt);
     },
     step(dt: number): void {
       for (let index: number = leaving.length - 1; index >= 0; index -= 1) {

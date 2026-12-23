@@ -91,10 +91,11 @@ export interface RigGlow {
   readonly shadeWet: IUniform<number>;
   readonly rankRim: IUniform<Color>;
   readonly inner: IUniform<number>;
+  readonly wounds: IUniform<number>;
 }
 
 export function createRigGlow(): RigGlow {
-  return { flash: { value: new Color(0, 0, 0) }, from: { value: new Vector3() }, lift: { value: 0 }, hover: { value: new Color(0, 0, 0) }, shade: { value: new Color(0, 0, 0) }, shadeMix: { value: 0 }, shadeWet: { value: 0 }, rankRim: { value: new Color(0, 0, 0) }, inner: { value: INNER_LIGHT.steady } };
+  return { flash: { value: new Color(0, 0, 0) }, from: { value: new Vector3() }, lift: { value: 0 }, hover: { value: new Color(0, 0, 0) }, shade: { value: new Color(0, 0, 0) }, shadeMix: { value: 0 }, shadeWet: { value: 0 }, rankRim: { value: new Color(0, 0, 0) }, inner: { value: INNER_LIGHT.steady }, wounds: { value: 0 } };
 }
 
 export function createGhostUniforms(tint: Color, mix: number): GhostUniforms {
