@@ -195,6 +195,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   const fog: Fog = new Fog(background, 1, 2);
   scene.background = shownBackground;
   scene.fog = fog;
+  steadyShadows.watch(scene, (): boolean => renderer.shadowMap.enabled);
   let pixelRatioCap: number = tier.maxPixelRatio;
   let preset: GraphicsPreset = { pixelRatioCap: tier.maxPixelRatio, shadows: true, shadowSize: STAGE.shadowSize, bloom: true, lights: tier.zoneLights, effectsDensity: 1 };
   let skyIntensity: number = 0;

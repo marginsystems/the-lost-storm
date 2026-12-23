@@ -54,6 +54,8 @@ The fight bench watches its measured window and prints the `shadows` line. Each 
 
 Gives every shadow caster a shared depth material fixed for its kind (skinned or rigid, instanced, morphs, map, side), so the shadow pass never changes a depth program because of draw order. three dresses whichever depth material it uses from the caster's material on every draw, so the shadow does not change. A caster whose material three would give a depth material of its own (alpha-tested map, alpha map, displacement, alpha to coverage, clipping planes) is left to three.
 
+The stage gives casters their material in a sweep over 1,500 objects a frame, so on a big floor a new object could cast its shadow for several frames before its turn. three never copies `customDepthMaterial`, so every dropped item starts without one, and until the sweep came it drew with three's own shared depth material, still holding the program of whatever used it last. The graphics driver had never seen that program with that item's shape and could stop to build it: 100 ms for a skull staff and 133 ms for a heavy crossbow, both in the frame they dropped. `watch(scene, active)` listens for what is added to the scene and `sweep` settles those objects first, before they are drawn.
+
 ### resting-group.ts
 
 A `Group` whose `updateMatrixWorld` does nothing while it rests and is hidden. A monster's rig root is one: every rig is in the scene from the zone's load, and three updates the matrices of hidden objects too, which in the first cave was 11,837 of 14,019 scene objects and 1.84 ms a frame.
