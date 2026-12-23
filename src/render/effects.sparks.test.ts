@@ -80,16 +80,17 @@ void test('a level, a flask, a return to life and a kill streak rise in streaks 
   }
 });
 
+function lit(find: string | null): number {
+  const { effects, scene, world } = stage();
+  const item: ItemInstance = must(generateItem(content, createRng(1), 1, 1, 'rusted_blade', 'common'), 'blade');
+  const { x, z } = world.player.pos;
+  const lights = (): number => scene.children.filter((child: Object3D): boolean => child instanceof PointLight && child.position.x === x && child.position.z === z).length;
+  const before: number = lights();
+  effects.handle([{ type: 'pickup', hero: world.player.id, ground: { id: 1, pos: { ...world.player.pos }, from: { ...world.player.pos }, content: { kind: 'item', item }, find, age: 1, kept: false } }], world);
+  return lights() - before;
+}
+
 void test('the weapon a hero finds lights them up where they stand, and an ordinary item only sheds gold', (): void => {
-  const lit = (find: string | null): number => {
-    const { effects, scene, world } = stage();
-    const item: ItemInstance = must(generateItem(content, createRng(1), 1, 1, 'rusted_blade', 'common'), 'blade');
-    const { x, z } = world.player.pos;
-    const lights = (): number => scene.children.filter((child: Object3D): boolean => child instanceof PointLight && child.position.x === x && child.position.z === z).length;
-    const before: number = lights();
-    effects.handle([{ type: 'pickup', hero: world.player.id, ground: { id: 1, pos: { ...world.player.pos }, from: { ...world.player.pos }, content: { kind: 'item', item }, find, age: 1, kept: false } }], world);
-    return lights() - before;
-  };
   assert.equal(lit(null), 0);
   assert.ok(lit('first_blade') > 0);
 });

@@ -17,9 +17,13 @@ export interface DeathLeaving {
   arrived(): void;
 }
 
+function nothing(): void {
+  return undefined;
+}
+
 export function createDeathLeaving({ timers, send, show }: DeathLeavingDeps): DeathLeaving {
   let chosen: RespawnChoice | null = null;
-  let cancel: () => void = (): void => undefined;
+  let cancel: () => void = nothing;
 
   const reopen = (): void => {
     chosen = null;
