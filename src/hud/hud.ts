@@ -18,6 +18,7 @@ import type { BarkStrip } from './bark-strip.ts';
 import { createBossBar } from './boss-bar.ts';
 import type { BossBar } from './boss-bar.ts';
 import type { Banners } from './banners.ts';
+import { noticesHeld } from './notice-hold.ts';
 import { createFirstSight, FIRST_SIGHT } from './first-sight.ts';
 import type { FirstSight } from './first-sight.ts';
 import { CALM, createCalmWatch } from './calm.ts';
@@ -84,7 +85,6 @@ import type { FrameTicks, PaintRehearsal, RehearsalTally } from './paint-rehears
 import { createTooltip } from './tooltip.ts';
 import type { Tooltip } from './tooltip.ts';
 import { sceneCovered } from './scene-cover.ts';
-import { noticesHeld } from './notice-hold.ts';
 import { createTreePanel } from './tree-panel.ts';
 import type { ChartPanel } from './tree-panel.ts';
 import { applyCover, coverOf, HUD_PANELS } from './panel-cover.ts';
