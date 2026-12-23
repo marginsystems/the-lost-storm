@@ -327,5 +327,6 @@ export function startTitle(parts: TitleParts): void {
     parts.watched();
     beginPlay(parts);
   }
+  boot.gate.voice(parts.sound.playUi);
   wireEnterButton(parts, flow);
 }

@@ -2,6 +2,8 @@ import type { Timers } from './backend/backend.ts';
 import type { GateWindowName } from './title-gate/frame.ts';
 import { createGateHost } from './title-gate/host.ts';
 import type { GateHost, GateSize, GateWire } from './title-gate/host.ts';
+import { createGateSound } from './title-gate/gate-sound.ts';
+import type { GateSound, GateSoundAction } from './title-gate/gate-sound.ts';
 import type { GateEnding } from './title-gate/motion.ts';
 import type { GateBeat, GateColour, GateOrder } from './title-gate/orders.ts';
 import { openGateWire } from './title-gate/wire.ts';
@@ -59,6 +61,7 @@ export interface TitleGate {
 
 export interface MountedGate extends TitleGate {
   fill(share: number): void;
+  voice(play: (action: GateSoundAction) => void): void;
 }
 
 export interface GateStageParts {
@@ -210,6 +213,8 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
   const raise = (): void => {
     if (!still()) host.start();
   };
+  const heard: { play: (action: GateSoundAction) => void } = { play: (): void => undefined };
+  const sound: GateSound = createGateSound({ timers, play: (action: GateSoundAction): void => heard.play(action) });
   const stage: GateStage = createGateStage({
     put(away: boolean): void {
       root.classList.toggle(TITLE_GATE.awayClass, away);
@@ -220,7 +225,10 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
   });
   const gate: TitleGate = createTitleGate({
     live: (): boolean => host.live() && !still(),
-    send: (order: GateOrder): void => host.send(order),
+    send(order: GateOrder): void {
+      host.send(order);
+      sound.follow(order);
+    },
     heard: (beat: GateBeat, withinMs: number): Promise<boolean> => host.heard(beat, withinMs),
     mark: (mark: GateMark, on: boolean): void => void title.classList.toggle(TITLE_GATE.marks[mark], on),
     async stand(): Promise<void> {
@@ -251,6 +259,9 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
   return {
     ...gate,
     fill: (share: number): void => host.fill(share),
+    voice(play: (action: GateSoundAction) => void): void {
+      heard.play = play;
+    },
     async through(go: (pass: GatePass) => Promise<void>, way: GateWay): Promise<void> {
       try {
         await gate.through(go, way);
