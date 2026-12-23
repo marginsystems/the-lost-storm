@@ -23,7 +23,7 @@ import { nearestColumn } from './marker-pick.ts';
 import type { ClimbUniforms, WakePiece, WakePose, WakeState } from './marker-awaken.ts';
 import { advanceWake, climbHeight, climbingGlow, landedBetween, MARKER_AWAKEN, posePiece, pulseFlare, startWake, wakePieces, wakePose, wakeShare } from './marker-awaken.ts';
 import type { PlaceVeil } from './place-veil.ts';
-import { createPlaceVeil } from './place-veil.ts';
+import { createPlaceVeil, fitVeil } from './place-veil.ts';
 import { propDressing, dressedProp } from './surfaces.ts';
 import { floorUp } from './terrain-lift.ts';
 
@@ -180,6 +180,10 @@ function veilAspect(node: Object3D): number {
   return across <= 0 ? 1 : size.y / across;
 }
 
+function isGeometry(value: unknown): value is BufferGeometry {
+  return value instanceof BufferGeometry;
+}
+
 function modelTop(scene: Object3D): number {
   const box: Box3 = new Box3();
   scene.traverse((child: Object3D): void => {
@@ -202,6 +206,8 @@ function dressModel(model: LoadedModel, content: Content, zone: ZoneDef, kind: M
   if (veil !== null && veilNode !== null) {
     veilNode.traverse((child: Object3D): void => {
       if (!(child instanceof Mesh)) return;
+      const geometry: unknown = child.geometry;
+      if (kind.veil !== null && isGeometry(geometry)) fitVeil(geometry, kind.veil.shape);
       child.material = veil.material;
       child.castShadow = false;
       child.receiveShadow = false;
