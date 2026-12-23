@@ -1,3 +1,4 @@
+import type { QualityTier } from './mobile/quality.ts';
 import type { FramePacer } from './render/paced-work.ts';
 
 export const CLEAR_OUT = {
@@ -24,4 +25,8 @@ export async function clearOut(pacer: FramePacer, reserve: Reserve = reserveBuff
   const cleaned: boolean = refused(reserve);
   await pacer.next();
   return cleaned;
+}
+
+export async function clearOutOn(tier: Pick<QualityTier, 'releaseOtherZones'>, pacer: FramePacer, reserve: Reserve = reserveBuffer): Promise<void> {
+  if (!tier.releaseOtherZones) await clearOut(pacer, reserve);
 }

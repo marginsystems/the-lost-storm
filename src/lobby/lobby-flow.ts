@@ -85,6 +85,7 @@ export interface LobbyFlowParts {
   readonly tier: () => QualityName;
   readonly warmPacer: FramePacer;
   readonly restore: () => void;
+  readonly clearOut: () => Promise<void>;
   readonly showFps: () => boolean;
   readonly qualityTier: () => string;
   readonly bed: (shown: boolean) => void;
@@ -190,6 +191,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
   const swap = async (into: boolean, middle: () => void, colour: string | null, hold: () => Promise<void> = (): Promise<void> => Promise.resolve(), covered: boolean = false, rehearse: () => Promise<void> = (): Promise<void> => Promise.resolve()): Promise<void> => {
     if (busy) return;
     busy = true;
+    const fromLobby: boolean = !into && active;
     holdControls(true);
     if (!into) screen.hide();
     if (!covered) await veil.cover(colour);
@@ -202,6 +204,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
       rosterPending = false;
       stage.release();
       parts.restore();
+      if (fromLobby) await parts.clearOut();
     }
     if (into) {
       await within(warmStage(), createBrowserTimers(), WARM_UP.compileWaitMs);

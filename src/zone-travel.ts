@@ -1,7 +1,7 @@
 import type { Command, PlayerState, World, WorldEvent } from '../sim/world/types.ts';
 import { noteInConsole, warnInConsole } from './backend/console-log.ts';
 import { createBrowserTimers } from './browser-timers.ts';
-import { clearOut } from './clear-out.ts';
+import { clearOutOn } from './clear-out.ts';
 import { element } from './dom-element.ts';
 import type { GameAudio } from './game-audio.ts';
 import type { GameServices } from './game-services.ts';
@@ -79,9 +79,7 @@ function raiseFor(parts: ZoneTravelParts, warm: ZoneWarm): () => Promise<BuiltZo
     weather: scene.applyWeather,
     graphics: (): GraphicsPreset => services.gameSettings.preset(),
     waitMs: (): number => boot.mobile.quality.tier.zoneWaitMs,
-    clearOut: async (): Promise<void> => {
-      if (!boot.mobile.quality.tier.releaseOtherZones) await clearOut(browserPacer());
-    },
+    clearOut: (): Promise<void> => clearOutOn(boot.mobile.quality.tier, browserPacer()),
     cleared: (): void => extras.rivalPlay?.enter(),
     arrived: (): void => {
       sound.startZoneAmbience();

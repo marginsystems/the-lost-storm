@@ -11,6 +11,7 @@ import type { FrameSource } from './bounded-wait.ts';
 import { BOUNDED_WAIT, nextFrameWithin } from './bounded-wait.ts';
 import { createBrowserFrames, createBrowserTimers } from './browser-timers.ts';
 import { createCharacterSwitch } from './character-switch.ts';
+import { clearOutOn } from './clear-out.ts';
 import { element } from './dom-element.ts';
 import type { GameAudio } from './game-audio.ts';
 import type { GameServices } from './game-services.ts';
@@ -224,6 +225,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
     warmPacer: gpuPaced(browserPacer(), stage.gpu),
     tier: (): QualityName => boot.mobile.quality.tier.name,
     restore: (): void => stage.resize(),
+    clearOut: (): Promise<void> => clearOutOn(boot.mobile.quality.tier, browserPacer()),
     showFps: (): boolean => services.gameSettings.get().graphics.showFps,
     qualityTier: parts.qualityTier,
     root: element('lobby', HTMLDivElement),

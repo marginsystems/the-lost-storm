@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CLEAR_OUT, clearOut } from './clear-out.ts';
+import { CLEAR_OUT, clearOut, clearOutOn } from './clear-out.ts';
 import type { FramePacer } from './render/paced-work.ts';
 
 const LARGEST_BUFFER_GIVEN_GB: number = 8;
@@ -44,4 +44,15 @@ void test('a browser that does give the buffer just carries on', async (): Promi
   const pacer: Frames = frames();
   assert.equal(await clearOut(pacer, (): ArrayBuffer => new ArrayBuffer(1)), false);
   assert.equal(pacer.count, 2);
+});
+
+void test('a phone, which lets go of other zones as it goes, is never asked', async (): Promise<void> => {
+  const asked: boolean[] = [];
+  const clearOn = (releaseOtherZones: boolean): Promise<void> => clearOutOn({ releaseOtherZones }, frames(), (): ArrayBuffer => {
+    asked.push(releaseOtherZones);
+    return new ArrayBuffer(1);
+  });
+  await clearOn(true);
+  await clearOn(false);
+  assert.deepEqual(asked, [false]);
 });
