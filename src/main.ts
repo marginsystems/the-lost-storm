@@ -160,7 +160,7 @@ async function start(): Promise<void> {
   await Promise.all(world.heroes.filter((other: PlayerState): boolean => other.id !== world.player.id).map((other: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(other.equipped, other.hero, other.appearance), loadGate).catch((error: unknown): void => {
     warnInConsole(`Loading the body of hero ${other.id} failed: ${String(error)}`);
   })));
-  const loot: LootView = await createLootView(loader, stage.scene, library);
+  const loot: LootView = createLootView(stage.scene, library);
   loadingStarter = false;
   const zones: ZoneStage = createZoneStage(parts, firstView);
   const placeRay: Raycaster = new Raycaster();

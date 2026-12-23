@@ -42,7 +42,7 @@ void test('a story find marked in the zone data gets the held bolt whatever its 
   assert.equal(markerFor(content, zone('between'), drop('rare', 'journal')).kind, 'bolt');
 });
 
-void test('gold and an unknown find carry no marker', (): void => {
+void test('an unknown find carries no marker, and gold is marked as gold', (): void => {
   assert.equal(markerFor(content, zone('between'), drop('rare', 'nowhere')).kind, 'none');
-  assert.equal(markerFor(content, zone('between'), { ...drop('rare'), content: { kind: 'gold', amount: 5 } }).kind, 'none');
+  assert.equal(markerFor(content, zone('between'), { ...drop('rare'), content: { kind: 'gold', amount: 5 } }).kind, 'gold');
 });

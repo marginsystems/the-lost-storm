@@ -12,12 +12,13 @@ export const LOOT_LIGHT = {
   renderOrder: 16,
   poolLift: 0.03,
   surgeIn: 14,
+  glint: { width: 0, height: 0, glow: 0, shade: 0, core: 0, pool: 0, poolGlow: 0, poolShade: 0, glint: 0.5, glintGlow: 1.15, steady: 0 },
   glow: { width: 1.1, height: 1.7, glow: 0.85, shade: 0.12, core: 0, pool: 1.9, poolGlow: 0.5, poolShade: 0.1, glint: 0.62, glintGlow: 1.5, steady: 0 },
   shaft: { width: 1.3, height: 4.4, heightPerStep: 1.5, glow: 1.15, glowPerStep: 0.35, shade: 0.5, core: 1, pool: 2.1, poolPerStep: 0.6, poolGlow: 0.42, poolShade: 0.24, glint: 1.1, glintPerStep: 0.5, glintGlow: 1.35, steady: 1 },
   bolt: { color: '#d4e3ff', width: 0.9, height: 2.8, glow: 1.2, shade: 0.6, pool: 2.8, poolGlow: 0.24, poolShade: 0.1 },
 } as const;
 
-export type LightKind = 'glow' | 'shaft' | 'bolt';
+export type LightKind = 'glint' | 'glow' | 'shaft' | 'bolt';
 
 export interface LootLight {
   place(x: number, floor: number, z: number): void;
@@ -79,6 +80,8 @@ function lookOf(kind: LightKind, step: number): Look {
   switch (kind) {
     case 'bolt':
       return { ...LOOT_LIGHT.bolt, core: 1, glint: 0, glintGlow: 0, steady: 0 };
+    case 'glint':
+      return LOOT_LIGHT.glint;
     case 'glow':
       return LOOT_LIGHT.glow;
     case 'shaft':
@@ -191,8 +194,10 @@ export function createLootLights(): LootLights {
     if (seen <= 0) return;
     const shining: number = seen * share * surge.glow;
     const look: Look = lit.look;
-    write(lit.kind === 'bolt' ? bolts : shafts, lit, look.glow * shining, look.shade * seen, lit.floor, look.width, look.height * surge.height, look.core);
-    write(pools, lit, look.glow * look.poolGlow * shining, look.poolShade * seen, lit.floor + LOOT_LIGHT.poolLift, look.pool, look.pool, 0);
+    if (look.width > 0) {
+      write(lit.kind === 'bolt' ? bolts : shafts, lit, look.glow * shining, look.shade * seen, lit.floor, look.width, look.height * surge.height, look.core);
+      write(pools, lit, look.glow * look.poolGlow * shining, look.poolShade * seen, lit.floor + LOOT_LIGHT.poolLift, look.pool, look.pool, 0);
+    }
     if (look.glint > 0) write(glints, lit, look.glintGlow * shining, 0, lit.floor, look.glint, look.glint, look.steady);
   };
 
@@ -220,12 +225,12 @@ export function createLootLights(): LootLights {
       for (const entry of batches) entry.count = 0;
       let shaftIndex: number = 0;
       for (const lit of live) {
-        if (lit.kind === 'glow') continue;
+        if (lit.kind === 'glow' || lit.kind === 'glint') continue;
         const share: number = lit.kind === 'shaft' ? crowdShare(xs, zs, crowd, shaftIndex) : 1;
         if (lit.kind === 'shaft') shaftIndex += 1;
         draw(lit, share, dt);
       }
-      for (const lit of live) if (lit.kind === 'glow') draw(lit, 1, dt);
+      for (const lit of live) if (lit.kind === 'glow' || lit.kind === 'glint') draw(lit, 1, dt);
       for (const entry of batches) flush(entry);
     },
     clear(): void {

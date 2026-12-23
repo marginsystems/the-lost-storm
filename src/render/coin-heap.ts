@@ -1,0 +1,160 @@
+import type { IUniform, WebGLProgramParametersWithUniforms } from 'three';
+import { Color, DynamicDrawUsage, InstancedMesh, LatheGeometry, Matrix4, MeshDepthMaterial, MeshStandardMaterial, Quaternion, Vector2, Vector3 } from 'three';
+import type { CoinPose, CoinSlot } from './coin-fall.ts';
+import { coinPose, COINS } from './coin-fall.ts';
+import { glsl } from './glsl.ts';
+
+export const COIN_LOOK = {
+  capacity: 240,
+  segments: 26,
+  rim: 0.86,
+  dish: 0.42,
+  gold: '#e3a33a',
+  shine: '#ffd98a',
+  metalness: 0.55,
+  roughness: 0.34,
+  skyGain: 0.34,
+  keyGain: 1.5,
+  keyTight: 26,
+  edgeGain: 0.3,
+  key: { x: 0.42, y: 0.8, z: 0.43 },
+} as const;
+
+export interface CoinPile {
+  place(age: number, fromX: number, fromZ: number, x: number, floor: number, z: number): void;
+  release(): void;
+}
+
+export interface CoinHeap {
+  readonly mesh: InstancedMesh;
+  add(slots: readonly CoinSlot[]): CoinPile;
+  update(): void;
+  clear(): void;
+  standIn(): InstancedMesh;
+}
+
+interface Pile {
+  readonly slots: readonly CoinSlot[];
+  readonly matrices: Float32Array;
+  settled: boolean;
+  gone: boolean;
+}
+
+function coinGeometry(): LatheGeometry {
+  const half: number = COINS.thickness / 2;
+  const { radius } = COINS;
+  const dished: number = half * COIN_LOOK.dish;
+  const inner: number = radius * COIN_LOOK.rim;
+  const profile: readonly (readonly [number, number])[] = [
+    [0.0001, -dished],
+    [inner * 0.94, -dished],
+    [inner, -half],
+    [radius * 0.97, -half],
+    [radius, -half * 0.7],
+    [radius, half * 0.7],
+    [radius * 0.97, half],
+    [inner, half],
+    [inner * 0.94, dished],
+    [0.0001, dished],
+  ];
+  return new LatheGeometry(profile.map(([x, y]: readonly [number, number]): Vector2 => new Vector2(x, y)), COIN_LOOK.segments);
+}
+
+const SHINE: string = `
+  vec3 coinEye = normalize( vViewPosition );
+  vec3 coinWay = inverseTransformDirection( reflect( - coinEye, normal ), viewMatrix );
+  float coinSky = smoothstep( -0.15, 0.95, coinWay.y );
+  float coinKey = pow( max( 0.0, dot( coinWay, normalize( vec3( ${glsl(COIN_LOOK.key.x)}, ${glsl(COIN_LOOK.key.y)}, ${glsl(COIN_LOOK.key.z)} ) ) ) ), ${glsl(COIN_LOOK.keyTight)} );
+  float coinEdge = pow( 1.0 - max( 0.0, dot( coinEye, normal ) ), 3.0 );
+  totalEmissiveRadiance += uCoinShine * diffuseColor.rgb * ( coinSky * coinSky * ${glsl(COIN_LOOK.skyGain)} + coinKey * ${glsl(COIN_LOOK.keyGain)} + coinEdge * ${glsl(COIN_LOOK.edgeGain)} );
+`;
+
+export function shineCoins(shader: Pick<WebGLProgramParametersWithUniforms, 'fragmentShader' | 'uniforms'>, shine: IUniform<Color>): void {
+  shader.uniforms['uCoinShine'] = shine;
+  shader.fragmentShader = `uniform vec3 uCoinShine;\n${shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${SHINE}`)}`;
+}
+
+function coinMaterial(): MeshStandardMaterial {
+  const material: MeshStandardMaterial = new MeshStandardMaterial({ color: new Color(COIN_LOOK.gold), metalness: COIN_LOOK.metalness, roughness: COIN_LOOK.roughness });
+  const shine: IUniform<Color> = { value: new Color(COIN_LOOK.shine) };
+  material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => shineCoins(shader, shine);
+  material.customProgramCacheKey = (): string => 'loot-coin';
+  return material;
+}
+
+export function createCoinHeap(): CoinHeap {
+  const geometry: LatheGeometry = coinGeometry();
+  const material: MeshStandardMaterial = coinMaterial();
+  const depth: MeshDepthMaterial = new MeshDepthMaterial();
+  const make = (count: number): InstancedMesh => {
+    const made: InstancedMesh = new InstancedMesh(geometry, material, count);
+    made.castShadow = true;
+    made.receiveShadow = true;
+    made.frustumCulled = false;
+    made.customDepthMaterial = depth;
+    return made;
+  };
+  const mesh: InstancedMesh = make(COIN_LOOK.capacity);
+  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  mesh.count = 0;
+  mesh.visible = false;
+  const stand: InstancedMesh = make(1);
+  const piles: Pile[] = [];
+  let changed: boolean = false;
+  const matrix: Matrix4 = new Matrix4();
+  const at: Vector3 = new Vector3();
+  const axis: Vector3 = new Vector3();
+  const turned: Quaternion = new Quaternion();
+  const size: Vector3 = new Vector3(1, 1, 1);
+
+  return {
+    mesh,
+    add(slots: readonly CoinSlot[]): CoinPile {
+      const pile: Pile = { slots, matrices: new Float32Array(slots.length * 16), settled: false, gone: false };
+      piles.push(pile);
+      changed = true;
+      return {
+        place(age: number, fromX: number, fromZ: number, x: number, floor: number, z: number): void {
+          if (pile.settled) return;
+          for (const [index, slot] of slots.entries()) {
+            const pose: CoinPose = coinPose(age, slot);
+            at.set(fromX + (x + slot.x - fromX) * pose.share, floor + slot.y + pose.height + COINS.radius * Math.abs(Math.sin(pose.turn)), fromZ + (z + slot.z - fromZ) * pose.share);
+            axis.set(Math.cos(slot.way), 0, Math.sin(slot.way));
+            matrix.compose(at, turned.setFromAxisAngle(axis, pose.turn), size).toArray(pile.matrices, index * 16);
+          }
+          pile.settled = age >= COINS.rest;
+          changed = true;
+        },
+        release(): void {
+          pile.gone = true;
+          changed = true;
+        },
+      };
+    },
+    update(): void {
+      if (!changed) return;
+      changed = false;
+      const target = mesh.instanceMatrix.array;
+      let count: number = 0;
+      for (let index: number = piles.length - 1; index >= 0; index -= 1) {
+        const pile: Pile | undefined = piles[index];
+        if (pile === undefined) continue;
+        if (pile.gone) {
+          piles.splice(index, 1);
+          continue;
+        }
+        if (count + pile.slots.length > COIN_LOOK.capacity) continue;
+        target.set(pile.matrices, count * 16);
+        count += pile.slots.length;
+      }
+      mesh.count = count;
+      mesh.visible = count > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+    clear(): void {
+      piles.length = 0;
+      changed = true;
+    },
+    standIn: (): InstancedMesh => stand,
+  };
+}

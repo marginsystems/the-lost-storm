@@ -525,16 +525,6 @@ def dead_tree_small(kit: Kit) -> None:
     grow(kit, COMMON_ASH)
 
 
-def coins(kit: Kit) -> None:
-    for index in range(5):
-        kit.cylinder("gold", kit.spread(0.012), kit.spread(0.012), index * 0.034, 0.15, 0.03, segments=12)
-    for index in range(3):
-        kit.cylinder("gold", 0.3 + kit.spread(0.012), -0.08 + kit.spread(0.012), index * 0.034, 0.15, 0.03, segments=12)
-    kit.cylinder("gold", -0.2, 0.26, 0.0, 0.15, 0.03, segments=12)
-    kit.cylinder("gold", -0.16, -0.24, 0.02, 0.15, 0.03, segments=12, tilt_x=0.5)
-    kit.cylinder("gold", 0.12, 0.3, 0.01, 0.15, 0.03, segments=12, tilt_y=-0.4)
-
-
 HALL_SHAFT_DRUMS: int = 5
 HALL_DRUM: float = 1.1
 HALL_GROOVE: float = 0.05
@@ -760,7 +750,6 @@ MODELS: dict[str, Callable[[Kit], None]] = {
     "dead_tree_large": dead_tree_large,
     "dead_tree_medium": dead_tree_medium,
     "dead_tree_small": dead_tree_small,
-    "coins": coins,
     "hall_column": hall_column,
     "hall_column_broken": hall_column_broken,
     "hall_column_fallen": hall_column_fallen,
