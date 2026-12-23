@@ -5,6 +5,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  padding-top: 34vh;
   pointer-events: none;
   background: radial-gradient(ellipse at center, rgba(8, 2, 4, 0) 0%, rgba(8, 2, 4, 0.55) 100%);
   backdrop-filter: none;
@@ -22,8 +24,8 @@
   visibility: visible;
   backdrop-filter: saturate(0.12) brightness(0.42);
   transition:
-    opacity calc(var(--spring-smooth-ms) * 2) var(--spring-smooth),
-    backdrop-filter calc(var(--spring-smooth-ms) * 2) var(--spring-smooth),
+    opacity calc(var(--spring-smooth-ms) * 2) var(--spring-smooth) var(--spring-smooth-ms),
+    backdrop-filter calc(var(--spring-smooth-ms) * 2) var(--spring-smooth) var(--spring-smooth-ms),
     visibility 0s;
 }
 
@@ -59,15 +61,15 @@
 .death-screen.visible :is(.death-title, .death-cause, .death-actions) {
   opacity: 1;
   transform: none;
-  transition-delay: calc(var(--spring-smooth-ms) * var(--after, 1));
+  transition-delay: calc(var(--spring-smooth-ms) * var(--after, 1.7));
 }
 
 .death-screen.visible .death-cause {
-  --after: 2;
+  --after: 2.3;
 }
 
 .death-screen.visible .death-actions {
-  --after: 2.6;
+  --after: 2.8;
 }
 
 .death-title {

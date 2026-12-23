@@ -5,6 +5,8 @@ import { MathUtils, Plane, Raycaster, Vector3 } from 'three';
 import type { ElementSize } from './element-size.ts';
 import type { AccentPose, CameraAccent } from './camera-accent.ts';
 import { sampleAccent, stepAccent, STILL_ACCENT_POSE, stillAccent, triggerHitAccent, triggerLevelAccent } from './camera-accent.ts';
+import type { CameraFall, FallPose } from './camera-fall.ts';
+import { fallPose, stepFall, UPRIGHT } from './camera-fall.ts';
 import { watchMotion } from './effect-kit.ts';
 import { VOLLEY } from './volley-kick.ts';
 export { liftAt } from './terrain-lift.ts';
@@ -53,6 +55,7 @@ export interface IsoCamera {
   addTrauma(amount: number): void;
   punch(dirX: number, dirZ: number, amount: number): void;
   levelUp(): void;
+  fall(down: boolean): void;
   groundPoint(pointer: Vector2, heightOf?: (x: number, z: number) => number, through?: PassThrough | null, isFloor?: FloorTest | null): Vector3 | null;
   project(x: number, y: number, z: number, out: Vector2): boolean;
 }
@@ -75,6 +78,7 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
   let distance: number = CAMERA.distance;
   let wantedDistance: number = CAMERA.distance;
   let accent: CameraAccent = stillAccent();
+  let fallen: CameraFall = UPRIGHT;
   let zoomVelocity: number = 0;
   let near: number = 0;
   let nearVelocity: number = 0;
@@ -117,10 +121,11 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
 
   const place = (): void => {
     const poseAccent: AccentPose = shot !== null || isReduced() ? STILL_ACCENT_POSE : sampleAccent(accent);
+    const lean: FallPose = fallPose(shot !== null || isReduced() ? UPRIGHT : fallen);
     const arriving: number = 1 - CAMERA.arrival.nearer * near;
-    const reach: number = pose() * poseAccent.zoomScale * arriving;
+    const reach: number = pose() * poseAccent.zoomScale * lean.zoomScale * arriving;
     const lookX: number = focus.x + poseAccent.shiftX + right.x * swayX;
-    const lookY: number = focus.y + lookHeight + poseAccent.liftY + swayY;
+    const lookY: number = focus.y + lookHeight + poseAccent.liftY + swayY - lean.lower;
     const lookZ: number = focus.z + poseAccent.shiftZ + right.z * swayX;
     camera.position.set(lookX + offset.x * reach, lookY + offset.y * reach, lookZ + offset.z * reach);
     camera.up.set(0, 1, 0);
@@ -153,6 +158,7 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
       near = (near + pull * dt) * settle;
       nearVelocity = (nearVelocity - CAMERA.arrival.rate * pull * dt) * settle;
       accent = isReduced() ? stillAccent() : stepAccent(accent, dt);
+      fallen = stepFall(fallen, dt);
       place();
     },
     snap(targetX: number, targetZ: number, targetY: number = 0): void {
@@ -204,6 +210,9 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, re
     levelUp(): void {
       if (isReduced()) return;
       accent = triggerLevelAccent(accent);
+    },
+    fall(down: boolean): void {
+      if (fallen.down !== down) fallen = { ...fallen, down };
     },
     groundPoint(pointer: Vector2, heightOf?: (x: number, z: number) => number, through: PassThrough | null = null, isFloor: FloorTest | null = null): Vector3 | null {
       raycaster.setFromCamera(pointer, camera);

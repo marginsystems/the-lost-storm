@@ -173,6 +173,7 @@ function aimCamera(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   const lift = (x: number, z: number): number => standLift(zone, world.content.props, x, z);
   const aim: GroundSpot = duelWatch?.aim(dt) ?? rivalPlay?.aim(dt) ?? player.pos;
   const follow = cutsCamera(world, happened) ? 'step' : 'motion';
+  camera.fall(!player.alive && zone.duel === null);
   camera.update(dt, aim.x, aim.z, lift(aim.x, aim.z), aim === player.pos ? follow : 'framing', horizons(zone).length > 0);
   duelWatch?.show();
   rivalPlay?.show(!travel.transition.blocking);

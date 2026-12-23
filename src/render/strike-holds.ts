@@ -1,6 +1,6 @@
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import type { Fallen, Holds, Later } from './hit-hold.ts';
-import { createHolds, createLater, heroHolds, holdSpan, rippleDelays } from './hit-hold.ts';
+import { createHolds, createLater, heroHolds, HOLD, holdSpan, rippleDelays } from './hit-hold.ts';
 
 export interface StrikeHolds {
   handle(events: readonly WorldEvent[], world: World): void;
@@ -19,7 +19,14 @@ export function strikeHolds(): StrikeHolds {
       let heroSpan: number = 0;
       for (const event of events) {
         if (event.type === 'death' && event.team === 'monster') fallen.push({ id: event.actorId, pos: event.pos });
-        if (event.type !== 'damage' || event.burn || event.targetTeam === 'player') continue;
+        if (event.type !== 'damage' || event.burn) continue;
+        if (event.targetTeam === 'player') {
+          if (event.killed && event.targetId === world.player.id) {
+            holds.forget(event.targetId);
+            holds.hold(event.targetId, HOLD.fall);
+          }
+          continue;
+        }
         const span: number = holdSpan(event.skill.hitStop, event.crit, event.killed);
         holds.hold(event.targetId, span);
         if (event.sourceId === world.player.id && heroHolds(event.skill)) heroSpan = Math.max(heroSpan, span);
