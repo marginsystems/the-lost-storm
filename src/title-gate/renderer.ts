@@ -4,6 +4,7 @@ import { GATE_EYE, GATE_PASSAGE_EYE, GATE_WINDOWS, gateLens, gateView } from './
 import type { GateView, GateWindow } from './frame.ts';
 import { finishProgram, frameCopy, gridMesh, noiseTexture, pictureTexture, seedMesh, startProgram } from './gl-kit.ts';
 import type { FrameCopy, GateContext, GateMesh, GatePicture, GateProgram, GateTexture, PendingProgram } from './gl-kit.ts';
+import { GATE_MOTION } from './motion.ts';
 import type { GatePose } from './motion.ts';
 
 export const GATE_DRAWN = {
@@ -157,6 +158,7 @@ export function createGateRenderer(gl: GateContext, pictures: GatePictures, plat
     gl.uniform1f(made.spot('u_clear'), pose.clear);
     gl.uniform1f(made.spot('u_mist'), pose.mist);
     gl.uniform1f(made.spot('u_thin'), moment.mistAlone ?? -1);
+    gl.uniform1f(made.spot('u_waited'), Math.max(0, (moment.sincePart ?? 0) - GATE_MOTION.cross.takes.mist));
     gl.uniform3f(made.spot('u_mistColour'), ...moment.mistColour);
     return made;
   };

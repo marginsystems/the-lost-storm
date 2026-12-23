@@ -77,15 +77,23 @@ void test('the leaves start slowly, gather speed and lose it again', (): void =>
 });
 
 void test('the way into the lobby ends clear, and the way into play ends in mist until it is thinned', (): void => {
-  const at: number = 1.1 + GATE_MOTION.cross.takes + FRAME;
+  const at: number = 1.1 + GATE_MOTION.cross.takes.lobby + FRAME;
   assert.ok(!passed(PARTED, at - 2 * FRAME) && passed(PARTED, at));
-  assert.ok(passing(PARTED, 1.1 + GATE_MOTION.cross.passes + FRAME));
+  assert.ok(passing(PARTED, 1.1 + GATE_MOTION.cross.passes.lobby + FRAME));
   assert.deepEqual([gatePose(PARTED, at, 0).clear, gatePose(PARTED, at, 0).mist], [1, 0]);
   assert.deepEqual([gatePose(MISTED, at + 5, 0).clear, gatePose(MISTED, at + 5, 0).mist], [0, 1]);
   const thinned: GateTimes = { ...MISTED, thinned: 9 };
   assert.ok(gatePose(thinned, 9, 0).mist === 1 && !settled(thinned, 9));
   assert.ok(settled(thinned, 9 + GATE_MOTION.thin.takes + FRAME));
   assert.equal(gatePose(thinned, 9 + GATE_MOTION.thin.takes, 0).mist, 0);
+});
+
+void test('play is asked for on the first frame the mist is full, not later', (): void => {
+  const full: number = 1.1 + GATE_MOTION.cross.takes.mist;
+  assert.ok(!passed(MISTED, full - FRAME) && passed(MISTED, full + FRAME));
+  assert.ok(gatePose(MISTED, full - 3 * FRAME, 0).mist < 1);
+  assert.equal(gatePose(MISTED, full + FRAME, 0).mist, 1);
+  assert.ok(gatePose(MISTED, 1.1 + GATE_MOTION.cross.passes.mist, 0).mist > 0.6 && passing(MISTED, 1.1 + GATE_MOTION.cross.passes.mist + FRAME));
 });
 
 void test('coming back starts past the open gate and ends exactly at rest', (): void => {
