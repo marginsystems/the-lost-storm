@@ -77,7 +77,7 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
         state = createHintState(record?.seen ?? []);
         if (record === null) seedVeteran(defs, state, world);
       }
-      const changes: HintChange[] = stepHints(defs, world, state, { events, open: openPanels(), enabled: store.isEnabled() });
+      const changes: HintChange[] = stepHints(defs, world, state, { events, open: openPanels(), enabled: store.isEnabled(), onScreen: showing });
       for (const change of changes) {
         if (change.type === 'show') waiting = change.hint;
         else {

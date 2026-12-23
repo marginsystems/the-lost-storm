@@ -14,6 +14,7 @@ void test('the first skill point interrupts a roll lesson without consuming it, 
   const state: HintState = createHintState(['move', 'attack']);
   const input: HintInput = { enabled: true, events: [], open: new Set() };
   world.player.learned.push('dodge_roll');
+  world.player.bar[5] = 'dodge_roll';
   const foe: MonsterState = must(world.monsters[0], 'a Hall monster');
   foe.aggro = true;
   foe.pos = { x: world.player.pos.x + 3, z: world.player.pos.z };
