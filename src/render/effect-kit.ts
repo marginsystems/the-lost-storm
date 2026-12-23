@@ -321,7 +321,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
   const fire = (x: number, z: number, color: Color, sparksWanted: number, radius: number, light: number): void => {
     const count: number = sparkCount(sparksWanted, budget().sparkScale);
     if (count > 0) particles.burst(aim(sparks, x, KIT.impactHeight, z, count, color));
-    particles.burst(aim(pop, x, KIT.impactHeight, z, KIT.popMotes, color));
+    if (sparksWanted > 0) particles.burst(aim(pop, x, KIT.impactHeight, z, KIT.popMotes, color));
     flash(x, KIT.impactHeight, z, color, KIT.impactLight * light, KIT.impactRise);
     groundFlash(x, z, radius, color);
   };
