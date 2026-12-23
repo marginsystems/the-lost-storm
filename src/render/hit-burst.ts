@@ -5,7 +5,7 @@ import { motesOf } from './hit-matter.ts';
 import { liftHere } from './terrain-lift.ts';
 
 export const HIT_BURST = {
-  capacity: 384,
+  capacity: 640,
   bounce: 0.34,
   floorGap: 0.03,
   longest: 0.7,
@@ -157,20 +157,31 @@ export function createHitBurst(parent: Object3D, random: () => number = Math.ran
   mesh.visible = false;
   parent.add(mesh);
   const tint: Color = new Color();
+  const until: Float64Array = new Float64Array(HIT_BURST.capacity);
   let cursor: number = 0;
   let last: number = 0;
+
+  const findRoom = (): boolean => {
+    for (let tried: number = 0; tried < HIT_BURST.capacity; tried += 1) {
+      if ((until[cursor] ?? 0) <= time.value) return true;
+      cursor = (cursor + 1) % HIT_BURST.capacity;
+    }
+    return false;
+  };
 
   const write = (mote: Mote, lift: number): void => {
     tint.set(mote.color).multiplyScalar(mote.glow);
     const at: number = cursor * STRIDE;
     data.set([mote.x, mote.y + lift, mote.z, lift + HIT_BURST.floorGap, mote.vx, mote.vy, mote.vz, 0, time.value, mote.life, mote.size, KINDS[mote.kind], tint.r, tint.g, tint.b, mote.cover, mote.drag, mote.gravity, mote.stretch, random() * 40], at);
     buffer.addUpdateRange(at, STRIDE);
+    until[cursor] = time.value + mote.life;
     cursor = (cursor + 1) % HIT_BURST.capacity;
     last = Math.max(last, time.value + mote.life);
   };
 
   const rewind = (): void => {
     data.fill(0);
+    until.fill(0);
     buffer.clearUpdateRanges();
     buffer.addUpdateRange(0, data.length);
     buffer.needsUpdate = true;
@@ -183,7 +194,10 @@ export function createHitBurst(parent: Object3D, random: () => number = Math.ran
     mesh,
     strike(at: Contact, density: number): void {
       const lift: number = liftHere(at.x, at.z);
-      for (const mote of motesOf(at, density, random)) write(mote, lift);
+      for (const mote of motesOf(at, density, random)) {
+        if (!findRoom()) break;
+        write(mote, lift);
+      }
       buffer.needsUpdate = true;
       mesh.visible = true;
     },
