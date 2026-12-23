@@ -3132,7 +3132,7 @@
         }
       ],
       "kneels": true,
-      "innerLight": { "color": "#ff4a14", "paint": [1, -1.6, -1.2], "strength": 3.4, "core": 1, "coreGain": 1, "from": 0.008, "full": 0.05, "low": 1.28, "high": 1.93 },
+      "innerLight": { "color": "#ff4a14", "paint": [1, -1.6, -1.2], "strength": 3.4, "core": 1, "coreGain": 1, "from": 0.008, "full": 0.05, "low": 1.28, "high": 1.93, "crown": { "at": [0, 2.06, 0], "reach": 0.17, "cells": 17 } },
       "cloth": {
         "panels": [
           { "bone": "pelvis", "from": [-0.14, 0.19, 0.12], "to": [0.14, 1.05, 0.31], "rows": 4 },

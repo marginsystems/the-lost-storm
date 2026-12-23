@@ -8,6 +8,7 @@ import type { BodyLook } from './body-build.ts';
 import { WOUND_DECLARE, WOUND_SHADE, woundUniforms, type WoundUniforms } from './body-wounds.ts';
 import { crestFor } from './boss-crests.ts';
 import { INNER_DECLARE, INNER_LIGHT, INNER_SHADE, INNER_VERTEX, INNER_VERTEX_DECLARE, innerUniforms, type InnerUniforms } from './inner-light.ts';
+import { CROWN_DECLARE, CROWN_SHADE, crownUniforms, type CrownUniforms } from './split-crown.ts';
 
 const PLAIN_LOOK: Pick<BodyLook, 'grain' | 'vein'> = { grain: 1, vein: 1 };
 
@@ -56,6 +57,7 @@ ${INNER_SHADE}
   diffuseColor.rgb = paint * (uPatina.z + uHide.w*detail*(abs(split)-${FINISH.grain})) + uBlood * fissure * uPatina.y;
   roughnessFactor = clamp(roughnessFactor*uHide.y + grain*${FINISH.crease},${FINISH.sheen},1.0);
   metalnessFactor = max(metalnessFactor,uHide.x);
+${CROWN_SHADE}
 ${coat}${WOUND_SHADE}
   totalEmissiveRadiance += uBlood * ((edge*uPatina.x + fissure*uPatina.y) * smoothstep(0.0,${INNER_LIGHT.asleep.toFixed(3)},uInnerLevel));
 }`;
@@ -68,7 +70,7 @@ const COATED_MARKS: string = marks(`${COAT_SHADE}\n`);
 export function patchEnemyShader(shader: EnemyShader, uniforms: Readonly<Record<string, IUniform>>, coated: boolean = false): void {
   Object.assign(shader.uniforms, uniforms);
   shader.vertexShader = shader.vertexShader.replace('void main() {', `varying vec3 vDread;\n${INNER_VERTEX_DECLARE}\n${coated ? COAT_VERTEX_DECLARE : ''}\nvoid main() {\n${coated ? COAT_VERTEX : 'vDread = position;'}\n${INNER_VERTEX}`);
-  shader.fragmentShader = shader.fragmentShader.replace('void main() {', `varying vec3 vDread;\nuniform vec3 uBlood;\nuniform vec4 uHide;\nuniform vec4 uPatina;\n${INNER_DECLARE}\n${WOUND_DECLARE}\n${coated ? COAT_DECLARE : ''}\nvoid main() {`).replace('#include <normal_fragment_maps>', coated ? COATED_MARKS : MARKS);
+  shader.fragmentShader = shader.fragmentShader.replace('void main() {', `varying vec3 vDread;\nuniform vec3 uBlood;\nuniform vec4 uHide;\nuniform vec4 uPatina;\n${INNER_DECLARE}\n${WOUND_DECLARE}\n${CROWN_DECLARE}\n${coated ? COAT_DECLARE : ''}\nvoid main() {`).replace('#include <normal_fragment_maps>', coated ? COATED_MARKS : MARKS);
 }
 
 export function finishEnemy(material: MeshStandardMaterial, enemy: MonsterDef, look: Pick<BodyLook, 'grain' | 'vein'> = PLAIN_LOOK, light?: InnerLight, level: IUniform<number> = { value: INNER_LIGHT.steady }, wounds: IUniform<number> = { value: 0 }, coat?: RigCoat): void {
@@ -77,7 +79,7 @@ export function finishEnemy(material: MeshStandardMaterial, enemy: MonsterDef, l
   const colour = new Color(crest?.fire ?? PALETTE.get(enemy.faction) ?? enemy.color);
   const hide = new Vector4(surface.metal, surface.polish, surface.scale * look.grain, coat === undefined ? surface.ridge : 0);
   const patina = crest === undefined ? new Vector4(FINISH.rim, coat === undefined ? FINISH.vein * look.vein : 0, FINISH.shade, 0) : new Vector4(FINISH.bossRim, FINISH.bossVein, FINISH.bossShade, 0);
-  const inner: InnerUniforms = innerUniforms(light);
+  const inner: InnerUniforms & CrownUniforms = { ...innerUniforms(light), ...crownUniforms(light) };
   const wounded: WoundUniforms = woundUniforms(enemy.bodyMaterial, look);
   if (coat !== undefined) dulled(material.color, coat.dull);
   const coating: Readonly<Record<string, IUniform>> = coat === undefined ? {} : { ...coatUniforms(coat, material, enemy.tint) };

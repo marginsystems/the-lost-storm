@@ -1,4 +1,4 @@
-import type { InnerLight, RigRest, RigRestMoment } from './rig-types.ts';
+import type { InnerLight, RigRest, RigRestMoment, SplitCrown } from './rig-types.ts';
 import type { RigActionClip, RigClips, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigStrikeClip, RigContact, RigDef, RigSocket, RigStanceClips } from './types.ts';
 import type { Fields } from './read.ts';
 import { colour, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList, triple } from './read.ts';
@@ -61,12 +61,17 @@ function jointLists(value: unknown, where: string): Readonly<Record<string, read
   return lists;
 }
 
+function splitCrown(value: unknown, where: string): SplitCrown {
+  const source: Fields = fields(value, where);
+  return { at: triple(source, 'at', where), reach: positive(source, 'reach', where), cells: positive(source, 'cells', where) };
+}
+
 function innerLight(value: unknown, where: string): InnerLight {
   const source: Fields = fields(value, where);
   const [from, full, low, high] = [numeric(source, 'from', where), numeric(source, 'full', where), numeric(source, 'low', where), numeric(source, 'high', where)];
   if (full <= from) throw new ContentError(`${where}.full`, 'expected a number above from');
   if (high <= low) throw new ContentError(`${where}.high`, 'expected a number above low');
-  return { color: colour(source, 'color', where), paint: triple(source, 'paint', where), strength: positive(source, 'strength', where), core: positive(source, 'core', where), coreGain: positive(source, 'coreGain', where), from, full, low, high, ...(source['facets'] === undefined ? {} : { facets: positive(source, 'facets', where) }) };
+  return { color: colour(source, 'color', where), paint: triple(source, 'paint', where), strength: positive(source, 'strength', where), core: positive(source, 'core', where), coreGain: positive(source, 'coreGain', where), from, full, low, high, ...(source['facets'] === undefined ? {} : { facets: positive(source, 'facets', where) }), ...(source['crown'] === undefined ? {} : { crown: splitCrown(source['crown'], `${where}.crown`) }) };
 }
 
 function privateBody(value: unknown, where: string): RigPrivateBody {

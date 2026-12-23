@@ -23,6 +23,12 @@ export interface RigPrivateClips {
   readonly actions: Readonly<Record<string, RigPrivateClip>>;
 }
 
+export interface SplitCrown {
+  readonly at: Triple;
+  readonly reach: number;
+  readonly cells: number;
+}
+
 export interface InnerLight {
   readonly color: string;
   readonly paint: Triple;
@@ -34,6 +40,7 @@ export interface InnerLight {
   readonly low: number;
   readonly high: number;
   readonly facets?: number;
+  readonly crown?: SplitCrown;
 }
 
 export type RigClothColumn = readonly [x: number, z: number];
