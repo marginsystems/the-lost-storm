@@ -56,7 +56,7 @@ export function createHitSparks({ kit, spray, flashLight, mark, burst, density }
     },
     flash(event: DamageEvent, color: Color): void {
       const struck = event.skill.vfx.impact;
-      if (struck !== null && strikesAround(event.skill.delivery)) kit.glow(event.pos.x, event.pos.z, color, struck.flash, event.skill.vfx.light);
+      if (struck !== null && strikesAround(event.skill.delivery)) kit.glow(event.pos.x, event.pos.z, color, struck.flash, event.skill.vfx.light, event.direction);
     },
     rooted(event: DamageEvent): void {
       if (event.skill.root > 0 && !event.killed) {
