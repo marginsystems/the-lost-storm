@@ -102,52 +102,6 @@ body #title {
   text-shadow: var(--title-depth);
 }
 
-.title-card .title-account {
-  --signin-width: 100%;
-  --signin-height: 36px;
-  --signin-gap: 8px;
-  --signin-row: 420px;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: var(--signin-height) 0px 24px;
-  width: min(var(--signin-row), 100%);
-}
-
-.title-card .title-account.emailing {
-  grid-template-rows: var(--signin-height) calc(var(--signin-height) + var(--signin-gap)) 24px;
-}
-
-.title-card .title-methods {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: stretch;
-  width: 100%;
-}
-
-.title-card .title-methods .title-signin {
-  flex: 0 1 206px;
-  width: auto;
-  min-width: 0;
-  border-radius: 3px;
-  background: rgba(9, 14, 22, 0.62);
-  box-shadow: none;
-}
-
-.title-card .title-methods .title-signin-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.title-card .title-account .title-account-line,
-.title-card .title-account .title-email {
-  width: min(316px, 100%);
-}
-
-.title-card .title-turnstile {
-  top: calc(var(--signin-height) * 2 + var(--signin-gap) * 2);
-}
-
 .title-foot {
   font-size: 13px;
   color: rgba(239, 230, 214, 0.4);
@@ -205,34 +159,6 @@ body #title {
   body #title {
     --head-top: 56px;
     --name-size: min(12.6vw, 56px);
-  }
-
-  .title-card .title-account {
-    --signin-height: 42px;
-  }
-
-  .title-card .title-methods .title-signin {
-    flex-basis: 50%;
-  }
-
-  .title-card .title-signin-face {
-    gap: 6px;
-    padding: 0 8px;
-    font-size: 13px;
-  }
-
-  .title-card .title-signin-text {
-    margin-right: 0;
-  }
-
-  .title-card .title-email input,
-  .title-card .title-email button.title-email-action,
-  .title-card .title-email button.title-email-back {
-    height: 38px;
-  }
-
-  .title-card .title-email input {
-    font-size: 16px;
   }
 }
 
@@ -300,18 +226,5 @@ body #title {
 
   .title-card #title-enter {
     font-size: 19px;
-  }
-
-  .title-card .title-account {
-    --signin-height: 30px;
-    --signin-gap: 4px;
-  }
-
-  .title-card .title-account.emailing {
-    grid-template-rows: 0px calc(var(--signin-height) + var(--signin-gap) + 6px) 24px;
-  }
-
-  .title-card .title-turnstile {
-    top: 36px;
   }
 }
