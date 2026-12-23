@@ -2434,6 +2434,10 @@
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38
         },
+        "haymaker": {
+          "clip": "Sword_Slam_Charged",
+          "impactFraction": 0.38
+        },
         "chop": {
           "clip": "Chop",
           "impactFraction": 0.8
@@ -2575,6 +2579,16 @@
           "slam_charged": {
             "clip": "mixamo_monster_brute_slam",
             "impactFraction": 0.45
+          },
+          "haymaker": {
+            "clip": "mixamo_monster_brute_swipe",
+            "impactFraction": 0.54,
+            "others": [
+              {
+                "clip": "mixamo_monster_brute_slam",
+                "impactFraction": 0.45
+              }
+            ]
           },
           "slam": {
             "clip": "mixamo_monster_brute_slam_2",
