@@ -1,4 +1,5 @@
 import { filledShader } from './glsl.ts';
+import { RUIN_TIDE } from './ruin-tide.ts';
 
 export const SHORE_SEA_LOOK = {
   line: { at: -0.6, sway: 5.2, ragged: 1.5, lag: 0.55 },
@@ -7,6 +8,7 @@ export const SHORE_SEA_LOOK = {
   swell: { length: 0.92, rate: 0.62, warp: 5.2, second: 1.71, secondRate: 0.94, depthFrom: 0.8, depthTo: 7, lean: 0.3, sharp: 3, chop: 0.34, chopDrift: 0.045, nearChop: 0.45, chopTo: 2.6, fray: 0.35, slack: 0.35, along: 0.94, across: 0.34, secondLean: 0.5 },
   crest: { coarse: 0.6, fine: 0.4, open: 0.96, openBy: 0.46, solid: 1.06, solidBy: 0.24, from: 0.72, to: 0.98, near: 2.4, nearSoft: 1.6, fadeFrom: 4.4, far: 13, second: 0.9, base: 0.8, fray: 0.35, glow: 0.55, secondGlow: 0.7 },
   rocks: { wide: 3.7, calm: 0.42, froth: 0.95, from: 0.03, to: 0.3, slack: 0.66, torn: 0.3, tornTo: 0.66, shade: 0.45, dark: 0.6 },
+  ruins: { from: 0, to: 0.62, most: 0.5, footFrom: -0.1, footTo: 0.7 },
   water: { film: 0.8, shallow: 0.5, shallowTo: 4, clear: 0.42, clearTo: 5, deepFrom: 0.5, deepTo: 6.5, rough: 0.3 },
   rain: { cell: 1.25, ring: 0.24, rate: 0.9, secondCell: 1.31, secondRate: 1.02, secondLag: 0.4 },
   mist: { from: -26, to: -13, sway: 5 },
@@ -18,6 +20,9 @@ const HEAD: string = `
 uniform vec3 uSeaDeep;
 uniform vec3 uSeaCrest;
 uniform vec3 uSeaFoam;
+uniform vec4 uRuinAt[ ${RUIN_TIDE.most} ];
+uniform float uRuinWide[ ${RUIN_TIDE.most} ];
+uniform float uRuinShown;
 float seaRun( float age ) {
   return smoothstep( 0.0, $swash.upTo$, age ) * ( 1.0 - smoothstep( $swash.downFrom$, 1.0, age ) );
 }
@@ -63,6 +68,17 @@ float seaRound = seaFoot;
 #ifdef SHORE_FINE
 if ( sea > 0.0 ) seaRound = textureLod( uShade, shadeAt, $rocks.wide$ ).g * uShadeShown;
 #endif
+if ( uRuinShown > 0.0 && sea > 0.0 ) {
+  float ruinGap = $ruins.to$ + $ruins.footTo$;
+  for ( int i = 0; i < ${RUIN_TIDE.most}; i ++ ) {
+    vec2 ruinAway = shoreAt - uRuinAt[ i ].xy;
+    vec2 ruinHalf = uRuinAt[ i ].zw;
+    float ruinAlong = clamp( dot( ruinAway, ruinHalf ) / max( dot( ruinHalf, ruinHalf ), 0.0001 ), -1.0, 1.0 );
+    ruinGap = min( ruinGap, length( ruinAway - ruinHalf * ruinAlong ) - uRuinWide[ i ] );
+  }
+  seaRound = max( seaRound, ( 1.0 - smoothstep( $ruins.from$, $ruins.to$, ruinGap ) ) * $ruins.most$ * uRuinShown );
+  seaFoot = max( seaFoot, ( 1.0 - smoothstep( $ruins.footFrom$, $ruins.footTo$, ruinGap ) ) * uRuinShown );
+}
 float seaCollar = smoothstep( $rocks.from$, $rocks.to$, seaRound ) * mix( $rocks.slack$, 1.0, seaWave );
 seaFoam = max( seaFoam, smoothstep( $rocks.torn$, $rocks.tornTo$, seaCollar * ( $rocks.calm$ + $rocks.froth$ * seaFroth ) ) * sea );
 shoreTouch = mix( shoreTouch, 1.0, sea );

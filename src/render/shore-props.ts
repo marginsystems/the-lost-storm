@@ -12,6 +12,7 @@ import { isTall, resetCutaway, setOccluders, withCutaway } from './prop-cutaway.
 import { prepareTrees } from './triangle-tree.ts';
 import { carryLook, dressedProp } from './surfaces.ts';
 import { setRockFine, weatheredRock } from './rock-weather.ts';
+import type { SeaRuins } from './ruin-tide.ts';
 import type { ShoreGround } from './shore-ground.ts';
 import { createShoreGround } from './shore-ground.ts';
 import type { ShoreGrass } from './shore-grass.ts';
@@ -140,9 +141,11 @@ const RADIANS: number = Math.PI / 180;
 
 export interface ShoreProps {
   readonly group: Group;
+  readonly ruins: SeaRuins | null;
   readonly ready: Promise<void>;
   setGraphics(preset: GraphicsPreset): void;
   follow(world: World, dt: number): ShorePlace | null;
+  risen(): number;
   dispose(): void;
 }
 
@@ -277,6 +280,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   ).then((): void => undefined);
   return {
     group,
+    ruins: ground?.ruins ?? null,
     ready,
     setGraphics(preset: GraphicsPreset): void {
       fine = !phone && preset.effectsDensity >= SHORE_DETAIL.fineFrom;
@@ -307,6 +311,9 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       group.position.set(place.at.x + world.shift.x, floorHeight, place.at.z + world.shift.z);
       group.rotation.y = Math.atan2(place.facing.x, place.facing.z);
       return place;
+    },
+    risen(): number {
+      return Math.max(0, share);
     },
     dispose(): void {
       gone = true;

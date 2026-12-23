@@ -3,6 +3,8 @@ import { BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, Li
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import type { ShoreGroundDef, ShorePath, ShoreRoom } from '../../sim/content/story-types.ts';
 import type { Content, SurfaceDef } from '../../sim/content/types.ts';
+import type { SeaRuins } from './ruin-tide.ts';
+import { createSeaRuins } from './ruin-tide.ts';
 import type { FindLight } from './shore-find.ts';
 import { createFindLight } from './shore-find.ts';
 import { createShoreShade } from './shore-shade.ts';
@@ -240,6 +242,7 @@ export interface ShoreGround {
   readonly shade: ShoreShade;
   readonly noise: DataTexture;
   readonly find: FindLight;
+  readonly ruins: SeaRuins;
   update(time: number): void;
   show(share: number): void;
   setFine(fine: boolean): void;
@@ -273,6 +276,7 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
   const time: IUniform<number> = { value: 0 };
   const shown: IUniform<number> = { value: 0 };
   const find: FindLight = createFindLight();
+  const ruins: SeaRuins = createSeaRuins();
   const shade: ShoreShade = createShoreShade(phone);
   const length: number = path?.length ?? 0;
   const uniforms: Record<string, IUniform> = {
@@ -300,6 +304,9 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
     uRoadEnds: { value: new Vector4(DEFAULT_ROAD.start, DEFAULT_ROAD.start + DEFAULT_ROAD.fadeIn, DEFAULT_ROAD.start + length - DEFAULT_ROAD.fadeOut, DEFAULT_ROAD.start + length) },
     uShoreTime: time,
     uShoreFind: { value: find.shown },
+    uRuinAt: ruins.at,
+    uRuinWide: ruins.wide,
+    uRuinShown: ruins.shown,
     ...shade.uniforms,
     uShadeShown: shown,
   };
@@ -328,6 +335,7 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
     shade,
     noise,
     find,
+    ruins,
     show(share: number): void {
       material.opacity = share;
       shown.value = share * share;
