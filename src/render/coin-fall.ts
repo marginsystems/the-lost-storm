@@ -12,7 +12,7 @@ export const COINS = {
   ringSpread: 0.4,
   flatRest: 0.5,
   stackRest: 1.5,
-  stackStep: 0.55,
+  stackStep: 1,
   flatLean: 0.18,
   leanLeast: 0.4,
   flight: 0.36,
