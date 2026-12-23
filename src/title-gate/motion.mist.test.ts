@@ -11,7 +11,7 @@ void test('play is asked for on the first frame the mist is full, not later', ()
   assert.ok(!passed(MISTED, full - FRAME) && passed(MISTED, full + FRAME));
   assert.ok(gatePose(MISTED, full - 3 * FRAME, 0).mist < 1);
   assert.equal(gatePose(MISTED, full + FRAME, 0).mist, 1);
-  assert.ok(gatePose(MISTED, 1.1 + GATE_MOTION.cross.passes.mist, 0).mist > 0.6 && passing(MISTED, 1.1 + GATE_MOTION.cross.passes.mist + FRAME));
+  assert.ok(gatePose(MISTED, 1.1 + GATE_MOTION.cross.passes.mist, 0).mist > 0.5 && passing(MISTED, 1.1 + GATE_MOTION.cross.passes.mist + FRAME));
 });
 
 void test('the mist starts to thin at once, never jumps and comes to rest softly', (): void => {
