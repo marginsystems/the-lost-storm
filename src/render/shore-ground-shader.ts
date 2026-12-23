@@ -8,13 +8,13 @@ export const SHORE_GROUND_LOOK = {
   noise: { wide: 0.027, mid: 0.107, fine: 0.39, midShift: 0.37, fineShift: 0.61, turnCos: 0.829, turnSin: 0.559 },
   over: { soft: 0.1, spread: 1.44, height: 0.62 },
   relief: { wide: 0.3, mid: 0.16 },
-  sand: { dark: 0.85, light: 1.55, normal: 0.9, ripples: 5.6, rippleWarp: 7, rippleDepth: 0.3, rippleFrom: 26, rippleTo: 9, rough: 0.8 },
+  sand: { dark: 0.85, light: 1.55, normal: 0.9, ripples: 5.6, rippleWarp: 7, rippleDepth: 0.3, rippleFrom: 9, rippleTo: 26, rough: 0.8 },
   pebbles: { wrackAt: 7.5, wrackWide: 2.2, wrackSway: 9, drifts: 0.6, driftSoft: 0.14, beside: 0.62, besideWide: 1.5, turnCos: 0.921, turnSin: 0.389, normal: 1, rough: 0.7, dark: 0.5, light: 1.1, offRoad: 0.85 },
   shelf: { from: 0.55, to: 0.68, inland: 0.17, inlandFrom: 6, inlandTo: 34, turnCos: 0.883, turnSin: -0.469, normal: 1.05, rough: 0.78, dark: 1, light: 2.1, ragged: 0.24, slopeFrom: 0.985, slopeTo: 0.93 },
   road: { ragged: 1, grain: 0.7, soft: 0.45, broken: 0.6, brokenFrom: 0.26, brokenTo: 0.46, normal: 1, rough: 0.76, dark: 1.05, light: 1.7, raised: 0.1 },
   moss: { from: 0.56, to: 0.78, amount: 0.62 },
   pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, dampDark: 0.72, dark: 0.3, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
-  shore: { damp: 0.5, dampFrom: 13, dampTo: 2, gloss: 0.66, glint: 0.5, lampGlint: 0.13 },
+  shore: { damp: 0.5, dampFrom: 2, dampTo: 13, gloss: 0.66, glint: 0.5, lampGlint: 0.13 },
   sky: { height: 14, scale: 0.03, drift: 0.012, floor: 0.16, power: 3, gain: 1.15, from: 0.3, to: 0.78 },
   shade: { phoneSoft: 1.2, cast: 0.86, soften: 9, softest: 2.6, touch: 0.72, touchWide: 3.4, touchNear: 1.4, touchLit: 0.6, sky: 0.28, glow: 0.7 },
   cloud: { scale: 0.0165, drift: 0.0105, low: 0.62, high: 1.22, from: 0.3, to: 0.7 },
@@ -83,7 +83,7 @@ vec2 shoreRing( vec2 p, float turn ) {
   float age = fract( turn + dice.x );
   vec2 away = fract( p ) - 0.34 - dice * 0.32;
   float reach = length( away );
-  float wave = sin( ( reach - age * $pool.ringWide$ ) * $pool.ringTight$ ) * smoothstep( $pool.ringBand$, 0.0, abs( reach - age * $pool.ringWide$ ) ) * ( 1.0 - age ) * ( 1.0 - age );
+  float wave = sin( ( reach - age * $pool.ringWide$ ) * $pool.ringTight$ ) * ( 1.0 - smoothstep( 0.0, $pool.ringBand$, abs( reach - age * $pool.ringWide$ ) ) ) * ( 1.0 - age ) * ( 1.0 - age );
   return away / max( reach, 0.01 ) * wave;
 }
 `;
@@ -111,7 +111,7 @@ vec2 sandUv = vec2( shoreAt.x, - shoreAt.y ) * uShoreTile.x;
 vec3 sand = texture2D( uSandColor, sandUv ).rgb * uSandTint * mix( $sand.dark$, $sand.light$, mid.g * 0.6 + wide.r * 0.4 );
 vec2 lean = shoreLean( texture2D( uSandNormal, sandUv ).xyz, $sand.normal$ );
 float crest = shoreAt.y * $sand.ripples$ + ( mid.r - 0.5 ) * $sand.rippleWarp$ + ( wide.g - 0.5 ) * $sand.rippleWarp$ * 1.7;
-float rippled = smoothstep( $sand.rippleFrom$, $sand.rippleTo$, inland + ( wide.r - 0.5 ) * 12.0 ) * smoothstep( 0.32, 0.6, mid.g );
+float rippled = ( 1.0 - smoothstep( $sand.rippleFrom$, $sand.rippleTo$, inland + ( wide.r - 0.5 ) * 12.0 ) ) * smoothstep( 0.32, 0.6, mid.g );
 float ripple = sin( crest );
 lean.y += cos( crest ) * $sand.rippleDepth$ * rippled;
 sand *= 1.0 + ripple * 0.16 * rippled;
@@ -180,7 +180,7 @@ float hollow = wide.r * 0.55 + mid.r * 0.45;
 float level = ( 1.0 - hollow ) - $pool.from$ - height * $pool.stone$ - ( 1.0 - smoothstep( uRoad.z - $road.soft$, uRoad.z + $road.soft$, aside ) ) * $road.raised$ + 0.08;
 level = max( level, 0.0 - steep ) - steep;
 float pool = smoothstep( 0.0, $pool.edge$, level );
-float damp = max( smoothstep( - $pool.damp$, 0.0, level ), $shore.damp$ * smoothstep( $shore.dampFrom$, $shore.dampTo$, inland ) );
+float damp = max( smoothstep( - $pool.damp$, 0.0, level ), $shore.damp$ * ( 1.0 - smoothstep( $shore.dampFrom$, $shore.dampTo$, inland ) ) );
 ground *= mix( 1.0, $pool.dampDark$, damp ) * mix( 1.0, $pool.dark$, pool );
 groundRough = mix( mix( groundRough, groundRough * $shore.gloss$, damp ), $pool.rough$, pool );
 lean = mix( lean, vec2( 0.0 ), pool * $pool.flat$ );
