@@ -543,12 +543,47 @@
     grid-template-rows: calc(var(--signin-height) * 2 + var(--signin-gap)) 0px var(--signin-note);
   }
 
+  .title-account {
+    --email-rows: calc(var(--signin-field) * 2 + 6px);
+  }
+
   .title-account.emailing {
-    grid-template-rows: 0px var(--signin-height) var(--signin-note);
+    grid-template-rows: 0px var(--email-rows) var(--signin-note);
+  }
+
+  .title-account .title-email {
+    width: 200px;
+    height: var(--email-rows);
+  }
+
+  .title-email .title-email-row {
+    inset: 0;
+    flex-wrap: wrap;
+    align-content: space-between;
+  }
+
+  .title-email .title-email-address input {
+    box-sizing: border-box;
+    flex: 1 0 100%;
+  }
+
+  .title-email .title-email-digits {
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+
+  .title-card .title-email button.title-email-action {
+    flex: 1 1 auto;
+    margin: 0 30px 0 0;
+  }
+
+  .title-card .title-email button.title-email-back {
+    top: auto;
+    bottom: 0;
   }
 
   .title-turnstile {
-    top: calc(var(--signin-height) + var(--signin-gap));
+    top: calc(var(--email-rows) + var(--signin-gap));
     left: calc(100% - 150px);
   }
 }
