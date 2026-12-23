@@ -5,136 +5,117 @@ on:
     types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main, "mq-batch-**"]
+  schedule:
+    - cron: "41 */6 * * *"
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && format('-skip-{0}', github.run_id) || '' }}
+  group: ci-${{ github.event.pull_request.number || format('{0}-{1}', github.event_name, github.sha) }}${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && format('-skip-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  scope:
-    name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'CI scope (not run)' || 'CI scope' }}
+  checks:
+    name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'Checks (not run)' || 'Checks' }}
     if: ${{ !((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     outputs:
-      tests: ${{ steps.scope.outputs.tests }}
+      suite: ${{ steps.suite.outputs.suite }}
+      parts: ${{ steps.plan.outputs.parts }}
+      balance: ${{ steps.plan.outputs.balance }}
+      install: ${{ steps.install.outcome }}
+      plan: ${{ steps.plan.outcome }}
+      typecheck: ${{ steps.typecheck.outcome }}
+      lint: ${{ steps.lint.outcome }}
+      tests: ${{ steps.tests.outcome }}
+      tree: ${{ steps.tree.outcome }}
     steps:
-      - id: scope
+      - id: suite
+        name: Which tests this event still needs
         env:
+          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           ACTION: ${{ github.event.action }}
           QUEUED: ${{ contains(github.event.pull_request.labels.*.name, 'mq-live') || startsWith(github.ref, 'refs/heads/mq-batch-') }}
-          GH_TOKEN: ${{ github.token }}
           MAIN: ${{ github.event.repository.default_branch }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          landed=false
-          if [ "$EVENT" = "pull_request" ] && [ "$ACTION" != "labeled" ]; then
-            position="$(gh api "repos/$GITHUB_REPOSITORY/compare/$MAIN...$HEAD" --jq .status || true)"
-            case "$position" in identical|behind) landed=true ;; esac
-          fi
-          if [ "$landed" = "true" ]; then
-            echo "tests=landed" >> "$GITHUB_OUTPUT"
+          passed() {
+            tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA" --jq .tree.sha || true)"
+            if [ -z "$tree" ]; then return 1; fi
+            for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=100$2" --jq ".workflow_runs[] | select(.head_commit.tree_id == \"$tree\") | .id" || true); do
+              proof="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq "[.jobs[] | select(.name | startswith(\"$1\")) | .conclusion | select(. != \"skipped\")] | length > 0 and all(. == \"success\")" || true)"
+              if [ "$proof" = "true" ]; then
+                echo "Tree $tree passed in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
+                return 0
+              fi
+            done
+            return 1
+          }
+          suite=isolated
+          if [ "$EVENT" = "pull_request" ]; then
+            suite=affected
+            if [ "$QUEUED" = "true" ]; then suite=queue; fi
+            if [ "$ACTION" != "labeled" ]; then
+              position="$(gh api "repos/$GITHUB_REPOSITORY/compare/$MAIN...$HEAD" --jq .status || true)"
+              case "$position" in identical|behind) suite=done ;; esac
+            fi
           elif [ "$QUEUED" = "true" ]; then
-            echo "tests=full" >> "$GITHUB_OUTPUT"
-          elif [ "$EVENT" != "pull_request" ]; then
-            echo "tests=isolated" >> "$GITHUB_OUTPUT"
-          else
-            echo "tests=affected" >> "$GITHUB_OUTPUT"
+            suite=queue
+          elif [ "$EVENT" = "push" ]; then
+            suite=full
+            if passed "Full tests" ""; then suite=done; fi
+          elif [ "$EVENT" = "schedule" ]; then
+            if passed "Isolated tests" "&event=schedule"; then suite=done; fi
           fi
-          echo "event=$EVENT action=$ACTION queued=$QUEUED landed=$landed"
-
-  static:
-    name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'Typecheck and lint (not run)' || 'Typecheck and lint' }}
-    if: ${{ !((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      install: ${{ steps.install.outcome }}
-      typecheck: ${{ steps.typecheck.outcome }}
-      lint: ${{ steps.lint.outcome }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+          echo "suite=$suite" | tee -a "$GITHUB_OUTPUT"
+      - if: steps.suite.outputs.suite != 'done'
+        uses: actions/checkout@v4
         with:
-          node-version: "22"
-      - id: modules
-        uses: actions/cache/restore@v4
-        with:
-          path: node_modules
-          key: modules-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          fetch-depth: 2
       - id: install
-        if: steps.modules.outputs.cache-hit != 'true'
+        if: steps.suite.outputs.suite != 'done'
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
-        run: npm ci --no-audit --no-fund
-      - if: steps.install.outcome == 'success'
-        uses: actions/cache/save@v4
-        with:
-          path: node_modules
-          key: ${{ steps.modules.outputs.cache-primary-key }}
+        uses: ./.github/actions/packages
+      - id: plan
+        if: steps.install.outcome == 'success'
+        name: What the change can move
+        env:
+          SUITE: ${{ steps.suite.outputs.suite }}
+        run: node tools/ci-plan.ts "$SUITE" "HEAD^1" >> "$GITHUB_OUTPUT"
       - id: typecheck
+        if: steps.plan.outcome == 'success'
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
         run: npm run typecheck
       - id: lint
+        if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
         run: npm run lint
-
-  frames:
-    name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'Skill tree frames (not run)' || 'Skill tree frames' }}
-    if: ${{ !((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      install: ${{ steps.install.outcome }}
-      tree: ${{ steps.tree.outcome }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - id: modules
-        uses: actions/cache/restore@v4
-        with:
-          path: node_modules
-          key: modules-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
-      - id: install
-        if: steps.modules.outputs.cache-hit != 'true'
+      - id: tests
+        if: ${{ !cancelled() && steps.plan.outputs.here == 'true' }}
+        name: Affected tests
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
-        run: npm ci --no-audit --no-fund
-      - if: steps.install.outcome == 'success'
-        uses: actions/cache/save@v4
-        with:
-          path: node_modules
-          key: ${{ steps.modules.outputs.cache-primary-key }}
-      - id: landed
-        if: github.event_name == 'pull_request' && github.event.action != 'labeled'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MAIN: ${{ github.event.repository.default_branch }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          position="$(gh api "repos/$GITHUB_REPOSITORY/compare/$MAIN...$HEAD" --jq .status || true)"
-          case "$position" in identical|behind) echo "skip=true" >> "$GITHUB_OUTPUT" ;; esac
+        run: node tools/affected.ts --base "HEAD^1" --jobs 4 --run
       - id: tree
-        if: steps.landed.outputs.skip != 'true'
+        if: ${{ !cancelled() && steps.plan.outputs.frames == 'true' }}
         name: Skill tree frame budgets in Chrome
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
         run: node tools/tree-ci.ts
 
   tests:
-    name: ${{ (needs.scope.outputs.tests == 'landed' || (github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'Tests (not run)' || format('Tests {0} of 4', matrix.part) }}
-    needs: scope
-    if: ${{ needs.scope.outputs.tests != 'landed' && !((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) }}
+    name: ${{ (needs.checks.outputs.parts || '[]') == '[]' && 'Tests (not run)' || format('{0} {1} of {2}', needs.checks.outputs.suite == 'affected' && 'Tests' || vars.CI_GATE != 'on' && 'Tests that report only' || needs.checks.outputs.suite == 'full' && 'Full tests' || 'Isolated tests', matrix.part, strategy.job-total) }}
+    needs: checks
+    if: ${{ (needs.checks.outputs.parts || '[]') != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: ${{ fromJSON(needs.checks.outputs.parts || '[1]') }}
     outputs:
       part1: ${{ steps.outcome.outputs.part1 }}
       part2: ${{ steps.outcome.outputs.part2 }}
@@ -143,57 +124,60 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: ${{ needs.scope.outputs.tests == 'affected' && '0' || '1' }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - id: modules
-        uses: actions/cache/restore@v4
-        with:
-          path: node_modules
-          key: modules-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          fetch-depth: 2
       - id: install
-        if: steps.modules.outputs.cache-hit != 'true'
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
-        run: npm ci --no-audit --no-fund
-      - if: steps.install.outcome == 'success'
-        uses: actions/cache/save@v4
-        with:
-          path: node_modules
-          key: ${{ steps.modules.outputs.cache-primary-key }}
-      - name: Affected tests
-        id: affected
+        uses: ./.github/actions/packages
+      - id: run
+        name: ${{ needs.checks.outputs.suite == 'affected' && 'Affected tests' || needs.checks.outputs.suite == 'full' && 'Full suite' || 'Full suite, one process per file' }}
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
-        if: needs.scope.outputs.tests == 'affected'
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node tools/affected.ts --base "$BASE" --head "$HEAD" --run --part ${{ matrix.part }}/4
-      - name: Full suite
-        id: full
-        continue-on-error: ${{ vars.CI_GATE != 'on' }}
-        if: needs.scope.outputs.tests == 'full'
-        run: npm test -- --part ${{ matrix.part }}/4
-      - name: Full suite, one process per file
-        id: isolated
-        continue-on-error: ${{ vars.CI_GATE != 'on' }}
-        if: needs.scope.outputs.tests == 'isolated'
-        run: npm run test:isolated -- --part ${{ matrix.part }}/4
+          SUITE: ${{ needs.checks.outputs.suite }}
+          PART: ${{ matrix.part }}/${{ strategy.job-total }}
+        run: |
+          case "$SUITE" in
+            affected) node tools/affected.ts --base "HEAD^1" --jobs 4 --part "$PART" --run ;;
+            full) npm test -- --jobs 4 --part "$PART" ;;
+            *) npm run test:isolated -- --part "$PART" ;;
+          esac
       - id: outcome
         if: always()
         env:
           PART: ${{ matrix.part }}
-          OUTCOMES: ${{ steps.install.outcome }} ${{ steps.affected.outcome }} ${{ steps.full.outcome }} ${{ steps.isolated.outcome }}
+          OUTCOMES: ${{ steps.install.outcome }} ${{ steps.run.outcome }}
         run: |
           case " $OUTCOMES " in
             *" failure "*) echo "part$PART=failure" >> "$GITHUB_OUTPUT" ;;
             *) echo "part$PART=success" >> "$GITHUB_OUTPUT" ;;
           esac
 
+  suite:
+    name: Full tests
+    if: ${{ vars.CI_GATE == 'on' && (github.event.action != 'labeled' || github.event.label.name == 'mq-live') && (contains(github.event.pull_request.labels.*.name, 'mq-live') || startsWith(github.ref, 'refs/heads/mq-batch-')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/packages
+      - name: Full suite
+        env:
+          PART: ${{ matrix.part }}/4
+        run: npm test -- --jobs 4 --part "$PART"
+
+  balance:
+    name: ${{ needs.checks.outputs.balance == 'true' && 'Balance Lab' || 'Balance Lab (not run)' }}
+    needs: checks
+    if: ${{ needs.checks.outputs.balance == 'true' }}
+    uses: ./.github/workflows/balance.yml
+
   result:
-    name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'CI result (not run)' || 'CI result' }}
-    needs: [scope, static, frames, tests]
-    if: ${{ always() && !((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) }}
+    name: ${{ (needs.checks.outputs.suite == 'done' || (github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]')) && 'CI result (not run)' || 'CI result' }}
+    needs: [checks, tests, suite, balance]
+    if: ${{ always() && !(needs.checks.outputs.suite == 'done' && needs.checks.result == 'success') && !((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -201,11 +185,12 @@ jobs:
           GATE: ${{ vars.CI_GATE }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
           STEPS: >-
-            install=${{ needs.static.outputs.install }}
-            typecheck=${{ needs.static.outputs.typecheck }}
-            lint=${{ needs.static.outputs.lint }}
-            frames-install=${{ needs.frames.outputs.install }}
-            tree=${{ needs.frames.outputs.tree }}
+            install=${{ needs.checks.outputs.install }}
+            plan=${{ needs.checks.outputs.plan }}
+            typecheck=${{ needs.checks.outputs.typecheck }}
+            lint=${{ needs.checks.outputs.lint }}
+            tests=${{ needs.checks.outputs.tests }}
+            tree=${{ needs.checks.outputs.tree }}
             tests-part-1=${{ needs.tests.outputs.part1 }}
             tests-part-2=${{ needs.tests.outputs.part2 }}
             tests-part-3=${{ needs.tests.outputs.part3 }}
@@ -236,11 +221,3 @@ jobs:
             exit 1
           fi
           echo "::warning::Failed (informational, CI_GATE is off):$failed"
-
-  queue:
-    name: CI result
-    if: ${{ vars.CI_GATE != 'on' && startsWith(github.ref, 'refs/heads/mq-batch-') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - run: echo "CI_GATE is off, so the merge queue's batch is not tested; the pull requests were." >> "$GITHUB_STEP_SUMMARY"

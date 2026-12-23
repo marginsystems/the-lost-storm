@@ -82,6 +82,8 @@ export interface FlybyRoute {
   readonly rest: number;
 }
 
+export type Perch = readonly [number, number, number];
+
 export interface LifeGroup {
   readonly kind: string;
   readonly x: number;
@@ -90,6 +92,8 @@ export interface LifeGroup {
   readonly count: number;
   readonly spread: number;
   readonly habit: FlockHabit;
+  readonly flee?: number;
+  readonly perches?: readonly Perch[];
   readonly flyby?: FlybyRoute;
 }
 
@@ -127,6 +131,15 @@ function readKind(value: unknown, where: string): LifeKind {
   return { form, id, size, colour: shade, roam: positive(source, 'roam', where), height: nonNegative(source, 'height', where), speed: positive(source, 'speed', where), flapRate: positive(source, 'flapRate', where) };
 }
 
+function readPerch(value: unknown, where: string): Perch {
+  if (!Array.isArray(value) || value.length !== 3) throw new ContentError(where, 'expected x, height and z');
+  const [x, y, z]: number[] = value.map((part: unknown): number => {
+    if (typeof part !== 'number' || !Number.isFinite(part)) throw new ContentError(where, 'expected x, height and z');
+    return part;
+  });
+  return [x ?? 0, y ?? 0, z ?? 0];
+}
+
 function readGroup(value: unknown, where: string): LifeGroup {
   const source: Fields = fields(value, where);
   const count: number = positive(source, 'count', where);
@@ -137,6 +150,9 @@ function readGroup(value: unknown, where: string): LifeGroup {
   const end: Fields | undefined = source['flyby'] === undefined ? undefined : fields(source['flyby'], flight);
   const flyby: FlybyRoute | undefined = end === undefined ? undefined : { x: numeric(end, 'x', flight), z: numeric(end, 'z', flight), delay: nonNegative(end, 'delay', flight), rest: positive(end, 'rest', flight) };
   if (flyby !== undefined && x === flyby.x && z === flyby.z) throw new ContentError(flight, 'expected a different endpoint');
+  const flee: number | undefined = source['flee'] === undefined ? undefined : positive(source, 'flee', where);
+  const perches: Perch[] | undefined = source['perches'] === undefined ? undefined : each(source['perches'], `${where}.perches`, readPerch);
+  if (perches !== undefined && perches.length > count) throw new ContentError(`${where}.perches`, 'expected a creature for every perch');
   return {
     kind: text(source, 'kind', where),
     x,
@@ -145,6 +161,8 @@ function readGroup(value: unknown, where: string): LifeGroup {
     count,
     spread: optional(source, 'spread', 0, where),
     habit: source['habit'] === undefined ? 'perch' : choice(source, 'habit', FLOCK_HABITS, where),
+    ...(flee === undefined ? {} : { flee }),
+    ...(perches === undefined ? {} : { perches }),
     ...(flyby === undefined ? {} : { flyby }),
   };
 }

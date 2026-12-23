@@ -2,6 +2,7 @@ import { floorUp } from './terrain-lift.ts';
 import type { Object3D } from 'three';
 import { Color } from 'three';
 import type { VfxImpact, VfxLightning } from '../../sim/content/types.ts';
+import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { GroundLight } from './ground-light.ts';
 import { createGroundLight, flare, GROUND_LIGHT, spread } from './ground-light.ts';
@@ -17,6 +18,8 @@ export const KIT = {
   impactRise: 0.035,
   impactLight: 34,
   impactHeight: 1.5,
+  bodyLightHeight: 2.3,
+  bodyLightBack: 1.1,
   impactMiss: 0.4,
   sparkSpeedMin: 3,
   sparkSpeedMax: 8,
@@ -136,7 +139,7 @@ export type FlashLight = (x: number, y: number, z: number, color: Color, intensi
 
 export interface EffectKit {
   impact(x: number, z: number, color: Color, impact: VfxImpact, light: number, delay: number): void;
-  glow(x: number, z: number, color: Color, radius: number, light: number): void;
+  glow(x: number, z: number, color: Color, radius: number, light: number, along?: ReadonlyVec2): void;
   strike(from: StrandEnds, to: StrandEnds, color: Color, look: VfxLightning, delay: number): void;
   skyStrike(x: number, z: number, color: Color, look: VfxLightning, radius: number, impact: VfxImpact | null, light: number, delay: number): void;
   crawl(x: number, z: number, color: Color, look: VfxLightning, radius: number, forks: number, delay: number): void;
@@ -323,8 +326,10 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
     chosen.light.pose(0, 0);
   };
 
-  const glow = (x: number, z: number, color: Color, radius: number, light: number): void => {
-    flash(x, KIT.impactHeight, z, color, KIT.impactLight * light, KIT.impactRise);
+  const glow = (x: number, z: number, color: Color, radius: number, light: number, along?: ReadonlyVec2): void => {
+    const length: number = along === undefined ? 0 : Math.hypot(along.x, along.z);
+    const back: number = length > 0 ? KIT.bodyLightBack / length : 0;
+    flash(x - (along?.x ?? 0) * back, KIT.bodyLightHeight, z - (along?.z ?? 0) * back, color, KIT.impactLight * light, KIT.impactRise);
     groundFlash(x, z, radius, color);
   };
 
@@ -332,7 +337,8 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
     const count: number = sparkCount(sparksWanted, budget().sparkScale);
     if (count > 0) particles.burst(aim(sparks, x, KIT.impactHeight, z, count, color));
     particles.burst(aim(pop, x, KIT.impactHeight, z, KIT.popMotes, color));
-    glow(x, z, color, radius, light);
+    flash(x, KIT.impactHeight, z, color, KIT.impactLight * light, KIT.impactRise);
+    groundFlash(x, z, radius, color);
   };
 
   const place = (target: Point, from: StrandEnds): Point => {

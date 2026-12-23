@@ -5,7 +5,7 @@ import type { ZoneScatter } from './scatter-types.ts';
 import type { Condition } from './condition-types.ts';
 import type { ZoneAmbience } from './ambience-types.ts';
 import type { StoryFlags, ZoneFlash, ZoneVoid } from './story-types.ts';
-import type { ZoneDrift, ZoneHeroLight, ZoneTrigger, ZoneWeather } from './road-types.ts';
+import type { ZoneDrift, ZoneFires, ZoneHeroLight, ZoneTrigger, ZoneWeather } from './road-types.ts';
 import type { ZoneTunnel } from './tunnel-types.ts';
 import type { ZoneFall } from './fall-types.ts';
 import type { MomentField } from './moment-types.ts';
@@ -218,6 +218,7 @@ export interface ZoneDef {
   readonly moments: MomentField | null;
   readonly weather: ZoneWeather;
   readonly heroLight: ZoneHeroLight;
+  readonly fires: ZoneFires;
   readonly tunnels: readonly ZoneTunnel[];
   readonly falls: readonly ZoneFall[];
 }

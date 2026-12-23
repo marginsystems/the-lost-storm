@@ -98,6 +98,7 @@ export interface LobbyFlowParts {
 
 export interface LobbyFlow {
   readonly active: boolean;
+  readonly moving: boolean;
   render(dt: number): boolean;
   open(pass?: GatePass): Promise<void>;
   straight(): boolean;
@@ -142,6 +143,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
   const characters: CharacterControls = createCharacterControls(parts.content, parts.characters);
   const straight = (): boolean => startsInPlay(HOST, parts.entered());
   let wentStraight: boolean = false;
+  let crossing: boolean = false;
   const view = (): LobbyView => {
     const sheet: SheetView = parts.view();
     return { ...sheet, ...characters.view(sheet.name) };
@@ -463,6 +465,9 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     get active(): boolean {
       return active;
     },
+    get moving(): boolean {
+      return busy || crossing;
+    },
     render(dt: number): boolean {
       fps.frame(performance.now(), active, busy);
       if (!active) return false;
@@ -483,7 +488,10 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
         return;
       }
       wentStraight = true;
-      const { passed }: Crossing = await startCrossing(pass);
+      crossing = true;
+      const { passed }: Crossing = await startCrossing(pass).finally((): void => {
+        crossing = false;
+      });
       const colour: string | null = parts.enterColour();
       await swap(
         false,

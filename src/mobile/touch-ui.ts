@@ -28,8 +28,9 @@ import { CHAT_DOCK, chatDock } from '../hideout/chat-dock.ts';
 import { HIDEOUT_EMOTES } from '../hideout/emote-bar.ts';
 import type { PhoneEmotes } from './phone-emotes.ts';
 import { phoneEmotes } from './phone-emotes.ts';
-import type { PhoneLayout, PhoneScreen, Rect, SafeInsets } from './phone-layout.ts';
+import type { PhoneLayout, PhoneScreen, Rect } from './phone-layout.ts';
 import { overlaps, PHONE, phoneLayout } from './phone-layout.ts';
+import { readSafe, SAFE_AREA } from './safe-area.ts';
 import { paintTouchButtons } from './touch-paint.ts';
 import type { ButtonView } from './touch-paint.ts';
 import { createTouchMenu } from './touch-menu.ts';
@@ -43,6 +44,7 @@ import touchHeldCss from './touch-held.css?inline';
 import touchCornerCss from './touch-corner.css?inline';
 import touchGlassCss from './touch-glass.css?inline';
 import touchTextCss from './touch-text.css?inline';
+import touchCardsCss from './touch-cards.css?inline';
 import touchTitleCss from './touch-title.css?inline';
 import { t } from '../../sim/text/translate.ts';
 
@@ -70,16 +72,6 @@ type Track =
   | { readonly kind: 'stick'; readonly ox: number; readonly oy: number; readonly at: number; moved: boolean; reading: StickReading }
   | { readonly kind: 'world'; readonly ox: number; readonly oy: number; readonly at: number; x: number; y: number }
   | { readonly kind: 'button'; readonly index: number };
-
-const px = (value: string): number => {
-  const parsed: number = Number.parseFloat(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
-
-function readSafe(probe: HTMLElement): SafeInsets {
-  const style: CSSStyleDeclaration = getComputedStyle(probe);
-  return { top: px(style.paddingTop), right: px(style.paddingRight), bottom: px(style.paddingBottom), left: px(style.paddingLeft) };
-}
 
 function placeRect(element: HTMLElement, rect: Rect | undefined): void {
   if (rect === undefined) return;
@@ -123,6 +115,7 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   set('--ph-toast-x', layout.toast.x);
   set('--ph-toast-y', layout.toast.y);
   set('--ph-toast-w', layout.toast.w);
+  set('--ph-toast-bottom', height - layout.toast.y - layout.toast.h);
   set('--ph-bark-x', layout.bark.x);
   set('--ph-bark-bottom', height - layout.bark.y - layout.bark.h);
   set('--ph-bark-w', layout.bark.w);
@@ -211,7 +204,7 @@ function retire(root: HTMLElement): void {
 
 export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
-  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchGlassCss + touchTitleCss + touchTextCss + touchEmotesCss;
+  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchGlassCss + touchTitleCss + touchTextCss + touchCardsCss + touchEmotesCss;
   document.head.append(style);
   const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');
@@ -249,7 +242,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   let stopPending: boolean = false;
   let pinch: number | null = null;
 
-  const safeProbe: HTMLDivElement = el('div', 'tc-safe', layer);
+  const safeProbe: HTMLDivElement = el('div', SAFE_AREA.probeClass, layer);
   const place = (): void => {
     const width: number = hudRoot.clientWidth;
     const height: number = hudRoot.clientHeight;

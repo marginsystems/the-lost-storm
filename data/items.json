@@ -1670,7 +1670,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_stalker_leggings"
+          "mage_stalker_leggings",
+          "mage_fishnets"
         ]
       },
       "implicit": [
@@ -3815,8 +3816,7 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_stitched_tunic",
-          "mage_stitched_dress"
+          "mage_stitched_tunic"
         ]
       },
       "implicit": [
@@ -3854,8 +3854,7 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_warden_jerkin",
-          "mage_warden_tails"
+          "mage_warden_jerkin"
         ]
       },
       "implicit": [
@@ -3893,8 +3892,7 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_salvaged_hauberk",
-          "mage_salvaged_surcoat"
+          "mage_salvaged_hauberk"
         ]
       },
       "implicit": [
@@ -3932,8 +3930,7 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_stormwarden_plate",
-          "mage_stormwarden_cape"
+          "mage_stormwarden_plate"
         ]
       },
       "implicit": [
@@ -4052,7 +4049,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_stitched_trousers"
+          "mage_stitched_trousers",
+          "mage_fishnets"
         ]
       },
       "implicit": [
@@ -4128,7 +4126,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_mailed_chausses"
+          "mage_mailed_chausses",
+          "mage_fishnets"
         ]
       },
       "implicit": [
@@ -4500,8 +4499,7 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_blackened_plate",
-          "mage_blackened_cape"
+          "mage_blackened_plate"
         ]
       },
       "implicit": [
@@ -4633,8 +4631,7 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_squallweave_robe",
-          "mage_squallweave_dress"
+          "mage_squallweave_robe"
         ]
       },
       "implicit": [
@@ -4677,8 +4674,7 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_citadel_plate",
-          "mage_citadel_cape"
+          "mage_citadel_plate"
         ]
       },
       "implicit": [
@@ -5727,8 +5723,7 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_longsight_coat",
-          "mage_longsight_tails"
+          "mage_longsight_coat"
         ],
         "hero_wight_man": ["legend_traveller_coat_closed"],
         "hero_wight_woman": ["legend_traveller_coat_closed"]
@@ -5997,8 +5992,7 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_anvilback_hauberk",
-          "mage_anvilback_cape"
+          "mage_anvilback_hauberk"
         ]
       },
       "implicit": [
@@ -6472,8 +6466,7 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_cairnheart_plate",
-          "mage_cairnheart_cape"
+          "mage_cairnheart_plate"
         ]
       },
       "implicit": [

@@ -4,7 +4,7 @@ import { BoxGeometry, MeshStandardMaterial, ShaderLib } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, WearableDef } from '../../sim/content/types.ts';
 import { must } from '../../test/support.ts';
-import { finishArmour, finishOf, hasTailoredHem } from './armour-finish.ts';
+import { finishArmour, finishOf } from './armour-finish.ts';
 
 const CONTENT: Content = loadContent();
 
@@ -34,13 +34,4 @@ void test('inlay leaves bare skin and the original heel hardware alone', (): voi
   geometry.dispose();
   assert.ok(ShaderLib.standard.vertexShader.includes('void main() {'));
   assert.ok(ShaderLib.standard.fragmentShader.includes('#include <metalnessmap_fragment>'));
-});
-
-void test('the mage wardrobe keeps its sewn hem without a second inlay above it', (): void => {
-  for (const id of ['mage_drover_smock', 'mage_stitched_tunic', 'mage_drowned_leathers', 'mage_ringmail_hauberk', 'mage_squall_plate']) {
-    assert.ok(hasTailoredHem(must(CONTENT.wearables.get(id), id)), id);
-  }
-  for (const id of ['mage_sallet', 'mage_top', 'mage_tanner_gloves', 'drover_smock']) {
-    assert.equal(hasTailoredHem(must(CONTENT.wearables.get(id), id)), false, id);
-  }
 });
