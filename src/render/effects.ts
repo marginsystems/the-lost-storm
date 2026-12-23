@@ -91,6 +91,7 @@ import { createGuardShimmers, GUARD_SHIMMERS } from './guard-shimmer.ts';
 import type { ReviveTethers } from './revive-tether.ts';
 import { createReviveTethers } from './revive-tether.ts';
 import { heroFootfall } from './hero-footfall.ts';
+import { wetFloor } from './heavy-tread.ts';
 import type { LootTouch } from './loot-landing.ts';
 import { showTouch } from './loot-landing.ts';
 import { handleEchoBurst, handleGuardedBurst, handleHazardBurst, handleReviveBurst, handleWorldBurst } from './effects-bursts.ts';
@@ -226,7 +227,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     }
     if (event.skill.vfx.style === 'roll') {
       const roller = findActor(world, event.actorId);
-      if (roller !== null) dashTrails.start(event.actorId, roller.pos, event.direction, colorOf(event.skill.vfx.shadow?.color ?? event.skill.vfx.color), colorOf(event.skill.vfx.color), foamOf(event.skill.vfx));
+      if (roller !== null) dashTrails.start(event.actorId, roller.pos, event.direction, colorOf(event.skill.vfx.shadow?.color ?? event.skill.vfx.color), colorOf(event.skill.vfx.color), foamOf(event.skill.vfx), wetFloor(world));
     }
     const hero: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.actorId);
     if (event.skill.press?.type === 'travel' && hero !== undefined) {
@@ -275,7 +276,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         if (event.team === 'player') flashLight(event.origin.x + event.direction.x * EFFECTS.boltLightReach, PROJECTILE_VIEWS.height, event.origin.z + event.direction.z * EFFECTS.boltLightReach, color, EFFECTS.boltLight * event.skill.vfx.light);
         break;
       case 'dash':
-        if (event.skill.vfx.style === 'roll') dashTrails.land(event.origin, event.direction, color, foamOf(event.skill.vfx));
+        if (event.skill.vfx.style === 'roll') dashTrails.land(event.origin, event.direction, color, foamOf(event.skill.vfx), wetFloor(world));
         break;
       case 'chain':
       case 'area':
