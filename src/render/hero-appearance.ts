@@ -3,6 +3,7 @@ import { Color, Vector4 } from 'three';
 import { DEFAULT_APPEARANCE, type HeroAppearance } from '../../sim/appearance.ts';
 import type { WearRegion } from '../../sim/content/types.ts';
 import { key } from '../../sim/text/translate.ts';
+import { isBareSkin } from './bare-skin.ts';
 
 export interface AppearanceSwatch {
   readonly label: string;
@@ -115,7 +116,7 @@ export function createAppearanceMaterials(initial: HeroAppearance = DEFAULT_APPE
     },
     add(material: MeshStandardMaterial, region?: WearRegion): void {
       let kind: TintTarget['kind'];
-      if (material.name === 'skin') kind = 'skin';
+      if (isBareSkin(material.name)) kind = 'skin';
       else if (material.name === 'brows') kind = 'brow';
       else if ((region === 'hair' || region === 'beard') && (material.name === 'MI_Hair_1' || material.name === 'MI_Hair_2')) kind = 'hair';
       else return;
