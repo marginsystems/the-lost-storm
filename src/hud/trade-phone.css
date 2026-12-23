@@ -52,6 +52,30 @@ body.touch .trade-panel .panel-subtitle {
   font-size: 13px;
 }
 
+body.touch .cell-price {
+  right: 4px;
+  bottom: 2px;
+  font-size: 13px;
+}
+
+body.touch .fo-name {
+  font-size: 14px;
+}
+
+body.touch .fo-next {
+  font-size: 13px;
+}
+
+body.touch .fo-tier,
+body.touch .fo-need,
+body.touch .trade-role {
+  font-size: 12.5px;
+}
+
+body.touch .shelf-empty {
+  font-size: 14px;
+}
+
 @media (max-width: 900px) and (max-height: 500px) {
   body.touch .trade-panel .inv-grid,
   body.touch .trade-panel .inv-grid.stash-grid {
