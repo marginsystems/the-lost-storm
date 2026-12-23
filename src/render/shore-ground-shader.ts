@@ -15,7 +15,7 @@ export const SHORE_GROUND_LOOK = {
   moss: { from: 0.56, to: 0.78, amount: 0.62 },
   pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, dampDark: 0.72, dark: 0.3, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
   shore: { damp: 0.5, dampFrom: 2, dampTo: 13, gloss: 0.66, glint: 0.5, lampGlint: 0.13 },
-  sky: { height: 14, scale: 0.03, drift: 0.012, floor: 0.27, power: 3, gain: 1.15, from: 0.3, to: 0.78 },
+  sky: { height: 14, choppy: 0.4, scale: 0.03, drift: 0.012, floor: 0.27, power: 3, gain: 1.15, from: 0.3, to: 0.78 },
   shade: { phoneSoft: 1.2, cast: 0.86, soften: 9, softest: 2.6, touch: 0.72, touchWide: 3.4, touchNear: 1.4, touchLit: 0.6, sky: 0.28, glow: 0.7 },
   cloud: { scale: 0.0165, drift: 0.0105, low: 0.62, high: 1.22, from: 0.3, to: 0.7 },
 } as const;
@@ -202,7 +202,7 @@ diffuseColor.a *= seaMist;
 const GLOW: string = `
 vec3 shoreEye = normalize( vViewPosition );
 vec3 shoreBounce = inverseTransformDirection( reflect( - shoreEye, normal ), viewMatrix );
-vec2 shoreSkyAt = ( vShoreWorld + shoreBounce.xz / max( shoreBounce.y, 0.25 ) * $sky.height$ ) * $sky.scale$ + uShoreTime * $sky.drift$;
+vec2 shoreSkyAt = ( vShoreWorld + shoreBounce.xz / max( shoreBounce.y, 0.25 ) * $sky.height$ * mix( 1.0, $sky.choppy$, sea ) ) * $sky.scale$ + uShoreTime * $sky.drift$;
 float shoreCloud = texture2D( uShoreNoise, shoreSkyAt ).r;
 float shoreFacing = clamp( dot( normal, shoreEye ), 0.0, 1.0 );
 float shoreMirror = $sky.floor$ + ( 1.0 - $sky.floor$ ) * pow( 1.0 - shoreFacing, $sky.power$ );

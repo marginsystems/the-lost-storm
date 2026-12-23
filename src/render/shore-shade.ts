@@ -5,7 +5,7 @@ import { STAGE } from './stage.ts';
 
 export const SHORE_SHADE = {
   half: 42,
-  from: -6,
+  from: -16,
   to: 78,
   size: 1024,
   phoneSize: 512,

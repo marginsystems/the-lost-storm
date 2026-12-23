@@ -13,6 +13,8 @@ import type { ShoreGround } from './shore-ground.ts';
 import { createShoreGround } from './shore-ground.ts';
 import type { ShoreGrass } from './shore-grass.ts';
 import { createShoreGrass } from './shore-grass.ts';
+import type { ShoreSpray } from './shore-spray.ts';
+import { createShoreSpray, surfRocks } from './shore-spray.ts';
 import { SHORE_GUST_TIME, swayed } from './shore-wind.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
 import { inPool } from './shore-pools.ts';
@@ -216,6 +218,8 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   group.add(raised);
   const grass: ShoreGrass | null = rules === null || rules.room === null || ground === null ? null : createShoreGrass({ path, room: rules.room, props: rules.props, defs: content.props, centre: roadCentre(path), wet: (x: number, z: number): boolean => inPool(ground.noise, x, z) }, ground.shade, phone);
   if (grass !== null) raised.add(grass.mesh);
+  const spray: ShoreSpray | null = rules === null || ground === null ? null : createShoreSpray(surfRocks(rules.props, content.props, ground.noise), ground.noise, phone);
+  if (spray !== null) group.add(spray.mesh);
   const rise: ShoreRise = createShoreRise();
   let share: number = -1;
   const occluders: InstancedMesh[] = [];
@@ -263,6 +267,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
         share = risen;
         raised.position.y = sunkBy(share);
         ground?.show(share);
+        spray?.show(share);
       }
       if (shown !== (place !== null)) setOccluders(place === null ? [] : occluders);
       shown = place !== null;
@@ -270,6 +275,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       if (place === null) return null;
       ground?.shade.face(place.facing);
       ground?.update(world.time);
+      spray?.update(world.time);
       SHORE_GUST_TIME.value = world.time;
       grass?.follow(toShore(place, { x: world.player.pos.x - world.shift.x, z: world.player.pos.z - world.shift.z }));
       group.position.set(place.at.x + world.shift.x, floorHeight, place.at.z + world.shift.z);
@@ -283,6 +289,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       group.removeFromParent();
       for (const batch of batches) releaseShoreBatch(batch);
       grass?.dispose();
+      spray?.dispose();
       ground?.dispose();
     },
   };
