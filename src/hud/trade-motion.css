@@ -194,6 +194,17 @@
     box-shadow var(--spring-smooth-ms) var(--spring-smooth);
 }
 
+.trade-panel .cell-better {
+  top: 3px;
+  bottom: auto;
+}
+
+.trade-panel .cell.better > .cell-item::before {
+  top: 0;
+  bottom: auto;
+  background: radial-gradient(circle at 100% 0, rgba(5, 12, 11, 0.86) 24%, transparent 70%);
+}
+
 .trade-panel .cell.picked > .cell-item {
   box-shadow:
     inset 0 0 18px color-mix(in srgb, var(--rarity, #cfd6df) 46%, transparent),
