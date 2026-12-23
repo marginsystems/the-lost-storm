@@ -36,7 +36,7 @@ export const OVERLAYS = {
   goldHeight: 1.2,
   numberHeight: 0.75,
   npcLeave: 0.52,
-  staticHudBlockers: ['.hud-bottom', '.hud-volume-wrap', '.hud-globe-group', '.hud-xp', '.tc-btn', '.tc-stick', '.tc-menu', '.minimap-corner'],
+  staticHudBlockers: ['.hud-bottom', '.hud-volume-wrap', '.hud-globe-group', '.hud-gold', '.hud-xp', '.tc-btn', '.tc-stick', '.tc-menu', '.minimap-corner'],
   textHudBlockers: ['.hud-quests'],
   combatHudBlockers: ['.hud-target.visible', '.hud-boss.visible', '.hud-hint.visible', '.tc-stick.intro:not(.on) .tc-stick-hint', '.hud > .hud-banners'],
   hudReadSeconds: 0.25,
