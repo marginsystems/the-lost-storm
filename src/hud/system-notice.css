@@ -152,3 +152,8 @@ body.touch .hud:is(.barking, .minimap-overlaid, .chart-open, :has(> .hud-panel.o
   opacity: 0;
   pointer-events: none;
 }
+
+body.touch .hud:has(> :is(.save-notice, .stall-notice, .update-notice).on) > :is(.ask-line, .keep-card, .community-nudge) {
+  opacity: 0;
+  pointer-events: none;
+}

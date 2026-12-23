@@ -9,15 +9,10 @@ interface Rule {
 
 const NOTICES: readonly string[] = ['save-notice', 'stall-notice', 'update-notice'];
 
-function rulesOf(path: string): readonly Rule[] {
-  const css: string = readFileSync(new URL(path, import.meta.url), 'utf8');
-  return css
-    .split('}')
-    .map((part: string): Rule => ({ selector: (part.split('{')[0] ?? '').trim(), body: part.split('{')[1] ?? '' }))
-    .filter((rule: Rule): boolean => rule.selector !== '');
-}
-
-const RULES: readonly Rule[] = rulesOf('./system-notice.css');
+const RULES: readonly Rule[] = readFileSync(new URL('./system-notice.css', import.meta.url), 'utf8')
+  .split('}')
+  .map((part: string): Rule => ({ selector: (part.split('{')[0] ?? '').trim(), body: part.split('{')[1] ?? '' }))
+  .filter((rule: Rule): boolean => rule.selector !== '');
 const bodyOf = (selector: string): string => RULES.find((rule: Rule): boolean => rule.selector === selector)?.body ?? '';
 const place = (name: string): string => /top: calc\((\d+)px/.exec(bodyOf(`.hud > .${name}`))?.[1] ?? 'none';
 
@@ -43,7 +38,5 @@ void test('the Reload button of an update grows in beside the words instead of a
 });
 
 void test('the small cards on a phone give their place to a notice of the game', (): void => {
-  const giving: Rule | undefined = rulesOf('../mobile/touch-cards.css').find((rule: Rule): boolean => rule.selector.includes(':has(> :is(.save-notice, .stall-notice, .update-notice).on)'));
-  assert.ok((giving?.selector ?? '').endsWith(':is(.ask-line, .keep-card, .community-nudge)'));
-  assert.ok((giving?.body ?? '').includes('opacity: 0;'));
+  assert.ok(bodyOf('body.touch .hud:has(> :is(.save-notice, .stall-notice, .update-notice).on) > :is(.ask-line, .keep-card, .community-nudge)').includes('opacity: 0;'));
 });
