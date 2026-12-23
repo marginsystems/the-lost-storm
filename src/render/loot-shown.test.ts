@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { LootShowing } from './loot-shown.ts';
-import { lootShown, pilesFold } from './loot-shown.ts';
+import { LABEL_WAIT, labelRisen, labelTier, lootShown, pilesFold } from './loot-shown.ts';
 
 const FAR_COMMON: LootShowing = { all: false, near: false, find: false, rank: 0, shownRank: 1, inView: true };
 
@@ -25,6 +25,18 @@ void test('magic and better always show their names, with the key up or down', (
       assert.equal(lootShown({ ...FAR_COMMON, rank: 3, all, inView }), true);
     }
   }
+});
+
+void test('a name waits until the item has landed, and a find that was always lying there never waits', (): void => {
+  assert.equal(labelRisen(0, false), false);
+  assert.equal(labelRisen(LABEL_WAIT - 0.01, false), false);
+  assert.equal(labelRisen(LABEL_WAIT, false), true);
+  assert.equal(labelRisen(0, true), true);
+});
+
+void test('each step up in rarity has a stronger label, and anything past the last keeps the strongest', (): void => {
+  assert.deepEqual([0, 1, 2, 3, 9].map(labelTier), ['plain', 'fine', 'great', 'mighty', 'mighty']);
+  assert.equal(labelTier(-1), 'plain');
 });
 
 void test('a find always shows its name', (): void => {

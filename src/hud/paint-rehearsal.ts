@@ -162,7 +162,7 @@ function layNotes(stage: HTMLElement): void {
 }
 
 function layLoot(stage: HTMLElement): void {
-  for (const look of ['', ' wanted', ' aimed', ' find aimed', ' picking', ' away']) {
+  for (const look of [' plain', ' fine', ' great', ' mighty', ' great wanted', ' mighty aimed', ' find aimed', ' great picking', ' plain away']) {
     const tag: HTMLDivElement = el('div', `loot-label${look}`, stage);
     el('span', '', tag).textContent = PAINT_REHEARSAL.word;
     el('i', 'loot-arrow', tag);
