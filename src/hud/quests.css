@@ -1,11 +1,12 @@
 .hud-quests {
   position: absolute;
   top: 44px;
-  right: 18px;
+  right: 0;
   width: 250px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  --quest-edge: 24px;
+  overflow-x: clip;
   text-align: right;
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth), visibility 0s;
 }
@@ -14,12 +15,20 @@
   align-self: flex-end;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 5px 10px 6px;
-  border-radius: 4px;
-  background: var(--legible-plate);
+  margin-right: calc(var(--quest-edge) * -1);
+  padding: 14px calc(var(--quest-edge) + 18px) 16px 52px;
   opacity: 0;
   transform: translateX(26px);
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+body.touch .quest {
+  margin-right: 0;
+  padding: 8px 12px 12px 30px;
+}
+
+body.touch .quest-name {
+  text-wrap: balance;
 }
 
 .quest.in {
@@ -34,8 +43,9 @@
 
 .quest-name {
   font-family: var(--serif);
-  font-size: 14px;
-  letter-spacing: 0.1em;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
   color: var(--ember);
   text-shadow: var(--legible-shadow);
 }
@@ -44,7 +54,9 @@
   margin-top: 2px;
   max-height: 4.5em;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.35;
+  text-wrap: balance;
   color: var(--text);
   text-shadow: var(--legible-shadow);
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-smooth-ms) var(--spring-smooth), color var(--spring-smooth-ms) var(--spring-smooth), max-height var(--spring-smooth-ms) var(--spring-smooth), margin-top var(--spring-smooth-ms) var(--spring-smooth);

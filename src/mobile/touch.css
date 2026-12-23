@@ -368,9 +368,10 @@ body.touch .hud-notice {
 }
 
 body.touch .minimap {
-  --minimap-size: var(--ph-map-size);
+  --minimap-size: calc(var(--ph-map-size) * 0.86);
   --minimap-top: var(--ph-map-top);
-  --minimap-right: var(--ph-map-right);
+  --minimap-right: calc(var(--ph-map-right) + var(--ph-map-size) * 0.07);
+  --minimap-air: var(--minimap-rim);
 }
 
 body.touch .minimap-zone {

@@ -198,8 +198,7 @@ body.touch .tc .tc-menu-btn {
 }
 
 .hud .hud-quests .quest {
-  background-image: linear-gradient(90deg, #07111c3b, #0a131eaa);
-  box-shadow: inset -1px 0 #cba76e87;
+  background: radial-gradient(closest-side, #050a1199, #050a117a 44%, #050a112e 78%, #050a1100);
 }
 
 .hud .hud-panel.tree-panel {
@@ -274,22 +273,30 @@ body.touch .tc .tc-menu-btn {
 }
 
 .hud .minimap .minimap-frame {
-  background: radial-gradient(ellipse, #173144ad, #060c15ed);
-  box-shadow: 0 0 0 1px #ac88565e, 0 6px 16px #0007;
+  background: radial-gradient(circle at 50% 42%, #14293ab8, #060c15e8 72%);
+  box-shadow: 0 8px 20px #0008;
 }
 
 .hud .minimap .minimap-frame::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: calc(var(--minimap-rim) * -1);
   pointer-events: none;
-  box-shadow: inset 0 0 12px #0007;
-  background: var(--inlay-edge) center top / 100% 1px no-repeat,
-    var(--inlay-edge) center bottom / 100% 1px no-repeat;
+  background: url('./bezel.svg') center / contain no-repeat;
+}
+
+.hud .minimap .minimap-frame::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: linear-gradient(160deg, #cfe6ff14, transparent 34%);
+  box-shadow: inset 0 0 0 1px #0009, inset 0 4px 18px #000a;
 }
 
 .hud .minimap .minimap-zone {
-  background: linear-gradient(100deg, #122032c9, #060c15de);
   color: #f5dbab;
 }
 

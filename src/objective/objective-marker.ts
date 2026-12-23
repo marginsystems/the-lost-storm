@@ -6,7 +6,7 @@ import { LIVE_TARGETS, momentEntryCue } from '../../sim/world/objective.ts';
 import { routeCorner } from '../../sim/world/route-corner.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import type { World } from '../../sim/world/types.ts';
-import { el } from '../hud/dom.ts';
+import { el, setText } from '../hud/dom.ts';
 import type { LightPool } from '../render/light-pool.ts';
 import { createLightPool } from '../render/light-pool.ts';
 import type { IsoCamera } from '../render/iso-camera.ts';
@@ -32,7 +32,7 @@ export const OBJECTIVE = {
   hudGap: 14,
   hudReadSeconds: 0.25,
   routeSeconds: 0.25,
-  hudBlockers: ['.hud-bottom', '.hud-globe-group', '.minimap', '.hud-quests', '.hud-top', '.hud-boss.visible', '.tc-btn', '.tc-stick', '.tc-rotate', '.npc-label > span'],
+  hudBlockers: ['.hud-bottom', '.hud-globe-group', '.minimap-corner', '.hud-quests', '.hud-top', '.hud-boss.visible', '.tc-btn', '.tc-stick', '.tc-rotate', '.npc-label > span'],
   hintBoxes: ['.hud-hint.visible'],
 } as const;
 
@@ -66,7 +66,6 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
   const arrow: HTMLDivElement = el('div', 'objective-arrow', hud);
   el('div', 'objective-arrow-head', arrow);
   const moment: HTMLDivElement = el('div', 'objective-moment', hud);
-  moment.hidden = true;
   moment.setAttribute('aria-hidden', 'true');
   const screen: Vector2 = new Vector2();
   const project = (x: number, y: number, z: number): Point | null => (camera.project(x, y, z, screen) ? { x: screen.x, y: screen.y } : null);
@@ -81,6 +80,7 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
   let bearing: number | null = null;
   let cueWidth: number = 0;
   let cueHeight: number = 0;
+  let cued: boolean = false;
   const glide: LabelGlide = createGlide();
   const measureCue = (): void => {
     cueWidth = moment.offsetWidth;
@@ -89,7 +89,7 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
   const readBoxes = (): void => {
     blockers = hudRects(document, OBJECTIVE.hudBlockers);
     hints = hudRects(hud, OBJECTIVE.hintBoxes);
-    if (moment.hidden !== true) measureCue();
+    if (cued) measureCue();
     sinceRead = 0;
     read = true;
   };
@@ -133,14 +133,18 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
         }
       }
       if (cuePoint !== null && cue !== null) {
-        if (moment.hidden === true || moment.textContent !== cue) {
-          moment.hidden = false;
-          moment.textContent = cue;
+        if (!cued || moment.textContent !== cue) {
+          setText(moment, cue, false);
           measureCue();
+          cued = true;
+          moment.classList.add('visible');
         }
         const label: TagPlace = placeTag(cuePoint.x, cuePoint.y + OBJECTIVE.momentPointer, cueWidth, cueHeight, { width: window.innerWidth, height: window.innerHeight }, blockers);
         moment.style.transform = `translate(${label.x.toFixed(2)}px, ${(label.y - OBJECTIVE.momentPointer).toFixed(2)}px) translate(-50%, -100%)`;
-      } else if (moment.hidden !== true) moment.hidden = true;
+      } else if (cued) {
+        cued = false;
+        moment.classList.remove('visible');
+      }
       arrow.classList.toggle('visible', placement !== null);
       if (placement === null) glide.started = false;
       else {

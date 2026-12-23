@@ -39,26 +39,66 @@
   position: absolute;
   left: 0;
   top: 0;
-  padding: 0.24em 0.7em;
-  border-radius: 0.3em;
-  background: rgba(15, 18, 24, 0.93);
+  isolation: isolate;
+  padding: 4px 10px 12px;
   color: var(--ember);
-  font-size: clamp(14px, 1.5vw, 18px);
+  font-family: var(--serif);
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-shadow: var(--legible-shadow);
   white-space: nowrap;
   pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.9;
+  transform-origin: 50% 100%;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    scale var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s linear var(--spring-smooth-ms);
+}
+
+.objective-moment.visible {
+  opacity: 1;
+  visibility: visible;
+  scale: 1;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    scale var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s;
+}
+
+.objective-moment::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -20px -56px;
+  background: radial-gradient(closest-side, rgba(5, 8, 13, 0.44), rgba(5, 8, 13, 0.3) 40%, rgba(5, 8, 13, 0.08) 74%, rgba(5, 8, 13, 0));
 }
 
 .objective-moment::after {
   content: '';
   position: absolute;
   left: 50%;
-  top: 100%;
-  width: 0.44em;
-  height: 0.44em;
+  bottom: 0;
+  width: 12px;
+  height: 7px;
   background: currentColor;
-  transform: translate(-50%, 35%) rotate(45deg);
+  clip-path: polygon(0 0, 50% 58%, 100% 0, 50% 100%);
+  translate: -50% 0;
+  animation: moment-point calc(var(--drift-ms) * 0.22) var(--drift-ease) infinite alternate;
 }
 
-.hud.hud-covered-full .objective-moment {
+@keyframes moment-point {
+  from {
+    translate: -50% -2px;
+  }
+  to {
+    translate: -50% 3px;
+  }
+}
+
+.hud.hud-covered-full .objective-moment.visible {
   visibility: hidden;
 }

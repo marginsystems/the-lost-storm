@@ -35,11 +35,9 @@ body.touch .minimap-frame {
 }
 
 body.touch .hud.ph-map-caption .minimap-level {
-  position: relative;
-  top: auto;
-  right: auto;
-  align-self: flex-end;
-  margin-top: 3px;
+  margin-top: var(--minimap-rim);
+  font-size: 11px;
+  line-height: 14px;
 }
 
 body.touch .minimap-overlay {
