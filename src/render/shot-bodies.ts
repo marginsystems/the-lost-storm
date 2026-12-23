@@ -1,19 +1,20 @@
 import type { IUniform } from 'three';
-import { BufferAttribute, BufferGeometry, Color, ConeGeometry, CustomBlending, CylinderGeometry, DoubleSide, IcosahedronGeometry, Mesh, OctahedronGeometry, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, ConeGeometry, CustomBlending, CylinderGeometry, DoubleSide, Mesh, OctahedronGeometry, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VfxBody } from '../../sim/content/vfx-types.ts';
 import { sharedGeometry } from './ground-decal.ts';
+import { stoneShape } from './shot-stone.ts';
 
 export type SolidBody = Exclude<VfxBody, 'comet' | 'ember'>;
 
 export const SHOT_BODIES = {
   stoneSize: 0.28,
-  stoneRough: 0.34,
-  stoneSquash: 0.82,
-  stoneLump: 0.7,
-  stoneChip: 0.42,
-  stoneLow: 0.78,
-  stoneSpan: 0.42,
+  stoneGrain: 1,
+  grainSize: 34,
+  grainFine: 2.7,
+  grainBump: 0.45,
+  grainShade: 0.45,
+  grainSpeck: 0.6,
   boneLength: 0.56,
   boneGirth: 0.05,
   boneKnob: 0.09,
@@ -38,8 +39,6 @@ export const SHOT_BODIES = {
 } as const;
 
 const ALBEDO = {
-  stone: new Color(0xb0a28b),
-  stoneDark: new Color(0x4b4238),
   bone: new Color(0xbdb08e),
   boneDark: new Color(0x7a6846),
   steel: new Color(0xaeb6bf),
@@ -57,12 +56,14 @@ export interface SolidLook {
 }
 
 export const SOLID_LOOKS: Readonly<Record<SolidBody, SolidLook>> = {
-  stone: { gloss: 10, shine: 0.14, rim: 0.5 },
+  stone: { gloss: 10, shine: 0.07, rim: 0.5 },
   bone: { gloss: 18, shine: 0.22, rim: 0.3 },
   needle: { gloss: 46, shine: 0.95, rim: 0.5 },
   quarrel: { gloss: 34, shine: 0.5, rim: 0.32 },
   thorn: { gloss: 24, shine: 0.32, rim: 0.36 },
 };
+
+const GRAINS: Readonly<Partial<Record<SolidBody, number>>> = { stone: SHOT_BODIES.stoneGrain };
 
 export interface TailLook {
   readonly head: number;
@@ -91,7 +92,9 @@ varying vec3 vNormalW;
 varying vec3 vToEye;
 varying vec3 vAlbedo;
 varying float vCrevice;
+varying vec3 vSpot;
 void main() {
+  vSpot = position;
   vec4 world = modelMatrix * vec4(position, 1.0);
   vNormalW = mat3(modelMatrix) * normal;
   vToEye = cameraPosition - world.xyz;
@@ -106,12 +109,30 @@ uniform vec3 uTint;
 uniform float uGloss;
 uniform float uShine;
 uniform float uRim;
+uniform float uGrain;
 varying vec3 vNormalW;
 varying vec3 vToEye;
 varying vec3 vAlbedo;
 varying float vCrevice;
+varying vec3 vSpot;
+float grainHash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3)) * 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float grainNoise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f);
+  float low = mix(mix(grainHash(i), grainHash(i + vec3(1.0, 0.0, 0.0)), u.x), mix(grainHash(i + vec3(0.0, 1.0, 0.0)), grainHash(i + vec3(1.0, 1.0, 0.0)), u.x), u.y);
+  float high = mix(mix(grainHash(i + vec3(0.0, 0.0, 1.0)), grainHash(i + vec3(1.0, 0.0, 1.0)), u.x), mix(grainHash(i + vec3(0.0, 1.0, 1.0)), grainHash(i + vec3(1.0)), u.x), u.y);
+  return mix(low, high, u.z) - 0.5;
+}
 void main() {
   vec3 n = normalize(vNormalW);
+  vec3 albedo = vAlbedo;
+  if (uGrain > 0.0) {
+    vec3 at = vSpot * ${glsl(SHOT_BODIES.grainSize)};
+    vec3 bump = vec3(grainNoise(at), grainNoise(at + vec3(7.3, 1.7, 4.1)), grainNoise(at + vec3(2.9, 9.2, 6.4)));
+    n = normalize(n + bump * uGrain * ${glsl(SHOT_BODIES.grainBump)});
+    albedo *= 1.0 + uGrain * (bump.x * ${glsl(SHOT_BODIES.grainShade)} + grainNoise(at * ${glsl(SHOT_BODIES.grainFine)}) * ${glsl(SHOT_BODIES.grainSpeck)});
+  }
   vec3 v = normalize(vToEye);
   vec3 key = normalize(vec3(0.42, 0.82, 0.38));
   float lit = max(dot(n, key), 0.0);
@@ -119,7 +140,7 @@ void main() {
   vec3 light = mix(vec3(0.13, 0.11, 0.1), vec3(0.34, 0.39, 0.48), sky) + vec3(1.05, 0.95, 0.8) * lit;
   float spark = pow(max(dot(n, normalize(key + v)), 0.0), uGloss) * uShine;
   float edge = 1.0 - clamp(dot(n, v), 0.0, 1.0);
-  vec3 tone = vAlbedo * light * vCrevice + vec3(1.0, 0.95, 0.86) * spark * vCrevice + uTint * edge * edge * edge * uRim;
+  vec3 tone = albedo * light * vCrevice + vec3(1.0, 0.95, 0.86) * spark * vCrevice + uTint * edge * edge * edge * uRim;
   gl_FragColor = vec4(tone, 1.0);
 }
 `;
@@ -189,11 +210,6 @@ void main() {
 }
 `;
 
-function roughness(x: number, y: number, z: number): number {
-  const raw: number = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
-  return raw - Math.floor(raw);
-}
-
 function paint(geometry: BufferGeometry, tone: (at: Vector3) => { readonly albedo: Color; readonly crevice: number }): BufferGeometry {
   const flat: BufferGeometry = geometry.index === null ? geometry : geometry.toNonIndexed();
   const position = flat.getAttribute('position');
@@ -220,24 +236,6 @@ const CLAY: Color = new Color();
 
 function blend(dark: Color, light: Color, share: number): Color {
   return CLAY.copy(dark).lerp(light, Math.min(1, Math.max(0, share)));
-}
-
-function stone(): BufferGeometry {
-  const rock: BufferGeometry = new IcosahedronGeometry(1, 2);
-  const position = rock.getAttribute('position');
-  const at: Vector3 = new Vector3();
-  for (let index: number = 0; index < position.count; index += 1) {
-    at.set(position.getX(index), position.getY(index), position.getZ(index));
-    const lump: number = Math.sin(at.x * 3.1 + 0.7) * Math.sin(at.y * 2.7 + 1.9) * Math.sin(at.z * 3.4 + 0.3);
-    const chip: number = roughness(Math.round(at.x * 90), Math.round(at.y * 90), Math.round(at.z * 90)) - 0.5;
-    const size: number = SHOT_BODIES.stoneSize * (1 + SHOT_BODIES.stoneRough * (lump * SHOT_BODIES.stoneLump + chip * SHOT_BODIES.stoneChip));
-    position.setXYZ(index, at.x * size, at.y * size * SHOT_BODIES.stoneSquash, at.z * size);
-  }
-  rock.computeVertexNormals();
-  return paint(rock, (spot: Vector3) => {
-    const high: number = (spot.length() / SHOT_BODIES.stoneSize - SHOT_BODIES.stoneLow) / SHOT_BODIES.stoneSpan;
-    return { albedo: blend(ALBEDO.stoneDark, ALBEDO.stone, high), crevice: SHOT_BODIES.creviceFloor + (1 - SHOT_BODIES.creviceFloor) * Math.min(1, Math.max(0, high)) };
-  });
 }
 
 function bone(): BufferGeometry {
@@ -298,7 +296,7 @@ function thorn(): BufferGeometry {
 }
 
 const SOLID_SHAPES: Readonly<Record<SolidBody, BufferGeometry>> = {
-  stone: sharedGeometry(stone()),
+  stone: sharedGeometry(stoneShape(SHOT_BODIES.stoneSize)),
   bone: sharedGeometry(bone()),
   needle: sharedGeometry(needle()),
   quarrel: sharedGeometry(quarrel()),
@@ -350,7 +348,7 @@ export function isSolid(body: VfxBody): body is SolidBody {
 
 export function solidShot(body: SolidBody, tint: Color): Mesh<BufferGeometry, ShaderMaterial> {
   const look: SolidLook = SOLID_LOOKS[body];
-  return new Mesh(SOLID_SHAPES[body], new ShaderMaterial({ vertexShader: SOLID_VERTEX, fragmentShader: SOLID_FRAGMENT, side: DoubleSide, forceSinglePass: true, uniforms: { uTint: { value: tint.clone() }, uGloss: { value: look.gloss }, uShine: { value: look.shine }, uRim: { value: look.rim } } }));
+  return new Mesh(SOLID_SHAPES[body], new ShaderMaterial({ vertexShader: SOLID_VERTEX, fragmentShader: SOLID_FRAGMENT, side: DoubleSide, forceSinglePass: true, uniforms: { uTint: { value: tint.clone() }, uGloss: { value: look.gloss }, uShine: { value: look.shine }, uRim: { value: look.rim }, uGrain: { value: GRAINS[body] ?? 0 } } }));
 }
 
 export interface TailTone {
