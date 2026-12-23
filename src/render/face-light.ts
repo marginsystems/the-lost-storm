@@ -19,5 +19,5 @@ export function faceLitLights(chunk: string = ShaderChunk.lights_fragment_begin)
   if (!chunk.includes(FACE_LIGHT.loop) || !chunk.includes(FACE_LIGHT.read)) throw new Error('The lights chunk has no directional light loop to soften on faces that turn away');
   return chunk
     .replace(FACE_LIGHT.loop, `vec3 faceLightNormal = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) );\n\t${FACE_LIGHT.loop}`)
-    .replace(FACE_LIGHT.read, `${FACE_LIGHT.read}\n\t\tdirectLight.color *= smoothstep( ${glsl(FACE_LIGHT.from)}, ${glsl(FACE_LIGHT.to)}, dot( faceLightNormal, directLight.direction ) );`);
+    .replace(FACE_LIGHT.read, `${FACE_LIGHT.read}\n\t\tdirectLight.color *= receiveShadow ? smoothstep( ${glsl(FACE_LIGHT.from)}, ${glsl(FACE_LIGHT.to)}, dot( faceLightNormal, directLight.direction ) ) : 1.0;`);
 }

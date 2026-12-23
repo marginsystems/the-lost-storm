@@ -31,7 +31,9 @@ interface Edge {
   readonly across: number[];
 }
 
-export const DEFAULT_ROUND: RoundOptions = { levels: 2, keep: 0.35, grid: 0.002, crease: 38, triangles: 1800, error: 0.02 };
+const FLAP: number = 0.01;
+
+export const DEFAULT_ROUND: RoundOptions = { levels: 2, keep: 0.35, grid: 0.002, crease: 50, triangles: 1800, error: 0.02 };
 
 const LOOP = {
   edgeNear: 3 / 8,
@@ -190,24 +192,69 @@ function thin(shape: Shape, triangles: number, error: number): Shape {
   return { points: shape.points, faces: Array.from({ length: flat.length / TRIANGLE }, (_: unknown, face: number): Face => [pick(flat, face * TRIANGLE), pick(flat, face * TRIANGLE + 1), pick(flat, face * TRIANGLE + 2)]) };
 }
 
+function facesByEdge(shape: Shape): ReadonlyMap<string, readonly number[]> {
+  const sides: Map<string, number[]> = new Map<string, number[]>();
+  shape.faces.forEach(([a, b, c]: Face, index: number): void => {
+    for (const key of [edgeKey(a, b), edgeKey(b, c), edgeKey(c, a)]) {
+      const known: number[] | undefined = sides.get(key);
+      if (known === undefined) sides.set(key, [index]);
+      else known.push(index);
+    }
+  });
+  return sides;
+}
+
+function partOf(roots: number[], index: number): number {
+  let part: number = index;
+  while (pick(roots, part) !== part) part = pick(roots, part);
+  roots[index] = part;
+  return part;
+}
+
+export function dropFlaps(shape: Shape): Shape {
+  const roots: number[] = shape.faces.map((_: Face, index: number): number => index);
+  for (const [one, two, ...more] of facesByEdge(shape).values()) {
+    if (one !== undefined && two !== undefined && more.length === 0) roots[partOf(roots, one)] = partOf(roots, two);
+  }
+  const parts: readonly number[] = roots.map((_: number, index: number): number => partOf(roots, index));
+  const sizes: Map<number, number> = new Map<number, number>();
+  for (const part of parts) sizes.set(part, (sizes.get(part) ?? 0) + 1);
+  const least: number = shape.faces.length * FLAP;
+  return { points: shape.points, faces: shape.faces.filter((_: Face, index: number): boolean => (sizes.get(pick(parts, index)) ?? 0) >= least) };
+}
+
 export function roundShape(shape: Shape, options: RoundOptions): Shape {
   const bounds: readonly [Point, Point] = boundsOf(shape.points);
   let round: Shape = shape;
   for (let level = 0; level < options.levels; level += 1) round = roundOnce(round, options.keep);
-  return fitTo(thin(round, options.triangles, options.error), bounds);
+  return fitTo(dropFlaps(thin(round, options.triangles, options.error)), bounds);
+}
+
+function smoothSides(shape: Shape, flats: readonly Point[], least: number): ReadonlyMap<string, readonly number[]> {
+  const sides: Map<string, readonly number[]> = new Map<string, readonly number[]>();
+  for (const [key, faces] of facesByEdge(shape)) {
+    const [one, two]: readonly number[] = faces;
+    if (faces.length === LOOP.closed && one !== undefined && two !== undefined && dot(pick(flats, one), pick(flats, two)) >= least) sides.set(key, faces);
+  }
+  return sides;
+}
+
+function fanAround(shape: Shape, sides: ReadonlyMap<string, readonly number[]>, point: number, start: number): readonly number[] {
+  const fan: Set<number> = new Set<number>([start]);
+  for (const index of fan) {
+    for (const other of pick(shape.faces, index)) {
+      if (other === point) continue;
+      for (const next of sides.get(edgeKey(point, other)) ?? []) fan.add(next);
+    }
+  }
+  return [...fan];
 }
 
 export function cornerNormals(shape: Shape, crease: number): readonly (readonly [Point, Point, Point])[] {
-  const least: number = Math.cos(crease * DEGREE);
   const areas: Point[] = shape.faces.map((face: Face): Point => faceNormal(shape, face));
-  const flats: Point[] = areas.map(unit);
-  const touching: number[][] = shape.points.map((): number[] => []);
-  shape.faces.forEach((face: Face, index: number): void => {
-    for (const point of face) pick(touching, point).push(index);
-  });
+  const sides: ReadonlyMap<string, readonly number[]> = smoothSides(shape, areas.map(unit), Math.cos(crease * DEGREE));
   return shape.faces.map(([a, b, c]: Face, index: number): readonly [Point, Point, Point] => {
-    const own: Point = pick(flats, index);
-    const at = (point: number): Point => unit(pick(touching, point).reduce((total: Point, face: number): Point => (dot(pick(flats, face), own) >= least ? sum(total, pick(areas, face)) : total), [0, 0, 0]));
+    const at = (point: number): Point => unit(fanAround(shape, sides, point, index).reduce((total: Point, face: number): Point => sum(total, pick(areas, face)), [0, 0, 0]));
     return [at(a), at(b), at(c)];
   });
 }
