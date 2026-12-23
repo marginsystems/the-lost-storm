@@ -138,7 +138,7 @@ varying vec3 vColor;
 varying float vAlpha;
 
 void main() {
-  float across = exp(-vCorner.x * vCorner.x * 3.2);
+  float across = 1.0 - abs(vCorner.x);
   float along = smoothstep(0.0, 0.55, vCorner.y) * (1.0 - smoothstep(0.82, 1.0, vCorner.y));
   float alpha = vAlpha * across * along;
   if (alpha < 0.002) discard;
