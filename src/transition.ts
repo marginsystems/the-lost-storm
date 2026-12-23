@@ -2,6 +2,7 @@ export const TRANSITION = {
   cleanFrames: 4,
   cleanFrameMs: 22,
   slackOverTypical: 1.5,
+  steadyFrames: 8,
   typicalWindow: 30,
   settleMaxMs: 3000,
   lightFrom: 0.5,
@@ -87,6 +88,13 @@ export function cleanFrameLimit(recent: readonly number[]): number {
   return Math.max(TRANSITION.cleanFrameMs, median * TRANSITION.slackOverTypical);
 }
 
+export function steadyFrameLimit(shown: readonly number[]): number | null {
+  if (shown.length < TRANSITION.steadyFrames) return null;
+  const last: readonly number[] = shown.slice(-TRANSITION.steadyFrames);
+  const own: number = (last.reduce((sum: number, ms: number): number => sum + ms, 0) / last.length) * TRANSITION.slackOverTypical;
+  return Math.max(...last) <= own ? own : null;
+}
+
 export function describeTransition(report: TransitionReport): string {
   const settle: string = report.settled ? 'settled' : 'gave up settling';
   return `Zone change: covered in ${report.coverMs.toFixed(0)} ms, built in ${report.buildMs.toFixed(0)} ms, ${settle} in ${report.settleMs.toFixed(0)} ms, revealed in ${report.revealMs.toFixed(0)} ms; worst frame ${report.worstShownMs.toFixed(1)} ms in view, ${report.worstHiddenMs.toFixed(1)} ms behind the veil`;
@@ -96,6 +104,7 @@ export function createZoneTransition(deps: TransitionDeps): ZoneTransition {
   const { veil, timers, now } = deps;
   let phase: Phase = 'idle';
   const recent: number[] = [];
+  let shown: number[] = [];
   let limit: number = TRANSITION.cleanFrameMs;
   let clean: number = 0;
   let needed: number = TRANSITION.cleanFrames;
@@ -108,6 +117,7 @@ export function createZoneTransition(deps: TransitionDeps): ZoneTransition {
     new Promise<boolean>((resolve: (settled: boolean) => void): void => {
       clean = 0;
       needed = frames;
+      shown = [];
       const cancel: () => void = timers.after(maxMs, (): void => {
         settledNow = null;
         resolve(false);
@@ -118,6 +128,14 @@ export function createZoneTransition(deps: TransitionDeps): ZoneTransition {
         resolve(true);
       };
     });
+
+  const judge = (dtMs: number): void => {
+    clean = dtMs <= limit ? clean + 1 : 0;
+    shown.push(dtMs);
+    const own: number | null = steadyFrameLimit(shown);
+    if (own !== null) limit = Math.max(limit, own);
+    if (own !== null || clean >= needed) settledNow?.();
+  };
 
   const run = async (swap: () => Promise<BuiltZone>, colour: string | null, reveal: () => void): Promise<void> => {
     worstHidden = 0;
@@ -192,8 +210,7 @@ export function createZoneTransition(deps: TransitionDeps): ZoneTransition {
         case 'settling':
         case 'revealing':
           worstHidden = Math.max(worstHidden, dtMs);
-          clean = dtMs <= limit ? clean + 1 : 0;
-          if (clean >= needed) settledNow?.();
+          judge(dtMs);
           return;
       }
     },
