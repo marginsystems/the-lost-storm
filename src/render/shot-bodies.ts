@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VfxBody } from '../../sim/content/vfx-types.ts';
 import { sharedGeometry } from './ground-decal.ts';
 import { stoneShape } from './shot-stone.ts';
+import { SOLID_LIGHT, SOLID_LIGHT_DECLARE, SOLID_LIGHT_READ } from './solid-light.ts';
 
 export type SolidBody = Exclude<VfxBody, 'comet' | 'ember'>;
 
@@ -117,7 +118,7 @@ uniform float uGloss;
 uniform float uShine;
 uniform float uRim;
 uniform float uGrain;
-varying vec3 vNormalW;
+${SOLID_LIGHT_DECLARE}varying vec3 vNormalW;
 varying vec3 vToEye;
 varying vec3 vAlbedo;
 varying float vCrevice;
@@ -144,10 +145,10 @@ void main() {
   vec3 key = normalize(vec3(0.42, 0.82, 0.38));
   float lit = max(dot(n, key), 0.0);
   float sky = n.y * 0.5 + 0.5;
-  vec3 light = mix(vec3(0.13, 0.11, 0.1), vec3(0.34, 0.39, 0.48), sky) + vec3(1.05, 0.95, 0.8) * lit;
+${SOLID_LIGHT_READ}  vec3 light = mix(groundLight, skyLight, sky) + keyLight * lit;
   float spark = pow(max(dot(n, normalize(key + v)), 0.0), uGloss) * uShine;
   float edge = 1.0 - clamp(dot(n, v), 0.0, 1.0);
-  vec3 tone = albedo * light * vCrevice + vec3(1.0, 0.95, 0.86) * spark * vCrevice + uTint * edge * edge * edge * uRim;
+  vec3 tone = albedo * light * vCrevice + keyLight * spark * vCrevice + uTint * keyLight * edge * edge * edge * uRim;
   gl_FragColor = vec4(tone, 1.0);
 }
 `;
@@ -380,7 +381,7 @@ export function isSolid(body: VfxBody): body is SolidBody {
 
 export function solidShot(body: SolidBody, tint: Color): Mesh<BufferGeometry, ShaderMaterial> {
   const look: SolidLook = SOLID_LOOKS[body];
-  return new Mesh(SOLID_SHAPES[body], new ShaderMaterial({ vertexShader: SOLID_VERTEX, fragmentShader: SOLID_FRAGMENT, side: DoubleSide, forceSinglePass: true, uniforms: { uTint: { value: tint.clone() }, uGloss: { value: look.gloss }, uShine: { value: look.shine }, uRim: { value: look.rim }, uGrain: { value: GRAINS[body] ?? 0 } } }));
+  return new Mesh(SOLID_SHAPES[body], new ShaderMaterial({ vertexShader: SOLID_VERTEX, fragmentShader: SOLID_FRAGMENT, side: DoubleSide, forceSinglePass: true, uniforms: { ...SOLID_LIGHT, uTint: { value: tint.clone() }, uGloss: { value: look.gloss }, uShine: { value: look.shine }, uRim: { value: look.rim }, uGrain: { value: GRAINS[body] ?? 0 } } }));
 }
 
 export interface TailTone {

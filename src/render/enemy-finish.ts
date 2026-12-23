@@ -33,11 +33,12 @@ const SURFACES: Record<BodyMaterial, Surface> = {
 const FINISH = {
   bossRim: 0.22, rim: 0.115, bossVein: 0.26, vein: 0.034, bossShade: 0.77, shade: 0.94,
   crestLight: 1.65, contrast: 1.16, grain: 0.62, crease: 0.062, fade: 0.36,
-  breaks: 0.72, pitch: 0.56, slope: 0.43, fold: 0.79, curl: 0.37, taper: 0.17, sheen: 0.19,
+  breaks: 0.72, pitch: 0.56, slope: 0.43, fold: 0.79, curl: 0.37, taper: 0.17, sheen: 0.19, insideOut: -0.2,
 } as const;
 
 const MARKS = `
 #include <normal_fragment_maps>
+if (dot(normal, normalize(vViewPosition)) < ${FINISH.insideOut.toFixed(1)}) normal = -normal;
 {
   vec3 p = vDread * uHide.z;
   float split = sin(p.x + p.z + sin(p.y * ${FINISH.pitch}));
