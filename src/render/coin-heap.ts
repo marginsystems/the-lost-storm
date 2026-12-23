@@ -68,7 +68,7 @@ const FACE: string = `
   float coinReach = length( vCoin.xz ) / ${glsl(COINS.radius)};
   float coinTurn = atan( vCoin.z, vCoin.x );
   float coinGroove = 1.0 - smoothstep( 0.0, ${glsl(COIN_LOOK.grooveWidth)}, abs( coinReach - ${glsl(COIN_LOOK.groove)} ) );
-  float coinBolt = smoothstep( 0.05, 0.0, coinReach - 0.5 * ( 0.42 + 0.58 * pow( abs( cos( coinTurn * 2.0 ) ), 5.0 ) ) );
+  float coinBolt = 1.0 - smoothstep( 0.0, 0.05, coinReach - 0.5 * ( 0.42 + 0.58 * pow( abs( cos( coinTurn * 2.0 ) ), 5.0 ) ) );
   diffuseColor.rgb *= mix( 1.0, ${glsl(COIN_LOOK.engraved)}, coinGroove ) * mix( ${glsl(COIN_LOOK.worn)}, 1.12, max( coinBolt, smoothstep( 0.8, 0.9, coinReach ) ) );
 `;
 
