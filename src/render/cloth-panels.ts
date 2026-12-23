@@ -1,14 +1,16 @@
 import { Bone, type BufferAttribute, type BufferGeometry, Float32BufferAttribute, type InterleavedBufferAttribute, Matrix4, type Object3D, Skeleton, type SkinnedMesh, Uint16BufferAttribute, Vector3 } from 'three';
-import type { RigCloth, RigClothPanel } from '../../sim/content/rig-types.ts';
+import type { RigCloth, RigClothColumn, RigClothPanel } from '../../sim/content/rig-types.ts';
+import { pieceAt } from './mesh-piece.ts';
 import { shareWearGeometry, skinnedMeshes } from './wearables.ts';
 
-export const CLOTH_PANEL = { slots: 4, held: 0.9, sides: 2 } as const;
+export const CLOTH_PANEL = { slots: 4, held: 0.9 } as const;
 
 type Attribute = BufferAttribute | InterleavedBufferAttribute;
 
 interface HungPanel {
   readonly def: RigClothPanel;
   readonly from: number;
+  readonly columns: readonly RigClothColumn[];
   readonly bones: readonly (readonly number[])[];
 }
 
@@ -18,28 +20,33 @@ interface HungBones {
   readonly panels: readonly HungPanel[];
 }
 
-export function panelBone(panel: number, side: number, row: number): string {
-  return `cloth_${panel}_${side}_${row}`;
+export function panelBone(panel: number, column: number, row: number): string {
+  return `cloth_${panel}_${column}_${row}`;
+}
+
+function columnsOf({ from, to, columns }: RigClothPanel): readonly RigClothColumn[] {
+  const middle: number = (from[2] + to[2]) / 2;
+  return columns ?? [[from[0], middle], [to[0], middle]];
 }
 
 export function panelChains(cloth: RigCloth): readonly (readonly string[])[] {
-  return cloth.panels.flatMap((def: RigClothPanel, panel: number): string[][] => Array.from({ length: CLOTH_PANEL.sides }, (_none: unknown, side: number): string[] => Array.from({ length: def.rows }, (_row: unknown, row: number): string => panelBone(panel, side, row))));
+  return cloth.panels.flatMap((def: RigClothPanel, panel: number): string[][] => columnsOf(def).map((_place: RigClothColumn, column: number): string[] => Array.from({ length: def.rows }, (_row: unknown, row: number): string => panelBone(panel, column, row))));
 }
 
 function rowHeight({ from, to, rows }: RigClothPanel): number {
   return (to[1] - from[1]) / rows;
 }
 
-function panelBones(panel: number, def: RigClothPanel, owner: Bone, inverse: Matrix4): { readonly bones: Bone[]; readonly inverses: Matrix4[] } {
+function panelBones(panel: number, def: RigClothPanel, owner: Bone, inverse: Matrix4): Omit<HungBones, 'panels'> {
   const bones: Bone[] = [];
   const inverses: Matrix4[] = [];
   const fall: number = rowHeight(def);
-  for (let side: number = 0; side < CLOTH_PANEL.sides; side += 1) {
-    const top: Vector3 = new Vector3(side === 0 ? def.from[0] : def.to[0], def.to[1], (def.from[2] + def.to[2]) / 2);
+  columnsOf(def).forEach(([x, z]: RigClothColumn, column: number): void => {
+    const top: Vector3 = new Vector3(x, def.to[1], z);
     let above: Bone = owner;
     for (let row: number = 0; row < def.rows; row += 1) {
       const bone: Bone = new Bone();
-      bone.name = panelBone(panel, side, row);
+      bone.name = panelBone(panel, column, row);
       if (row === 0) new Matrix4().makeTranslation(top).premultiply(inverse).decompose(bone.position, bone.quaternion, bone.scale);
       else bone.position.set(0, -fall, 0);
       above.add(bone);
@@ -47,7 +54,7 @@ function panelBones(panel: number, def: RigClothPanel, owner: Bone, inverse: Mat
       bones.push(bone);
       inverses.push(new Matrix4().makeTranslation(-top.x, fall * row - top.y, -top.z));
     }
-  }
+  });
   return { bones, inverses };
 }
 
@@ -61,10 +68,11 @@ function hungBones(skeleton: Skeleton, cloth: RigCloth): HungBones {
     const inverse: Matrix4 | undefined = skeleton.boneInverses[from];
     if (owner === undefined || inverse === undefined) return;
     const first: number = skeleton.bones.length + bones.length;
-    const hung = panelBones(panel, def, owner, inverse);
+    const hung: Omit<HungBones, 'panels'> = panelBones(panel, def, owner, inverse);
     bones.push(...hung.bones);
     inverses.push(...hung.inverses);
-    panels.push({ def, from, bones: Array.from({ length: CLOTH_PANEL.sides }, (_none: unknown, side: number): number[] => Array.from({ length: def.rows }, (_row: unknown, row: number): number => first + side * def.rows + row)) });
+    const columns: readonly RigClothColumn[] = columnsOf(def);
+    panels.push({ def, from, columns, bones: columns.map((_place: RigClothColumn, column: number): number[] => Array.from({ length: def.rows }, (_row: unknown, row: number): number => first + column * def.rows + row)) });
   });
   return { bones, inverses, panels };
 }
@@ -81,16 +89,50 @@ function heldBy(joints: Attribute, weights: Attribute, vertex: number, joint: nu
 
 type Hold = readonly [joint: number, weight: number];
 
-function holdsOf({ def, from, bones }: HungPanel, point: Vector3): readonly Hold[] {
+interface Between {
+  readonly column: number;
+  readonly share: number;
+}
+
+function between(columns: readonly RigClothColumn[], { x, z }: Vector3): Between {
+  let closest: Between = { column: 0, share: 0 };
+  let gap: number = Infinity;
+  columns.slice(1).forEach(([toX, toZ]: RigClothColumn, column: number): void => {
+    const [fromX, fromZ]: RigClothColumn = columns[column] ?? [toX, toZ];
+    const [wide, deep]: RigClothColumn = [toX - fromX, toZ - fromZ];
+    const share: number = Math.min(1, Math.max(0, ((x - fromX) * wide + (z - fromZ) * deep) / (wide * wide + deep * deep)));
+    const away: number = Math.hypot(x - fromX - wide * share, z - fromZ - deep * share);
+    if (away >= gap) return;
+    gap = away;
+    closest = { column, share };
+  });
+  return closest;
+}
+
+function holdsOf({ def, from, columns, bones }: HungPanel, point: Vector3): readonly Hold[] {
   const at: number = (def.to[1] - point.y) / rowHeight(def) - 0.5;
   const upper: number = Math.floor(at);
-  const across: number = (point.x - def.from[0]) / (def.to[0] - def.from[0]);
-  const row = (order: number, share: number): Hold[] => (order < 0 ? [[from, share]] : bones.map((side: readonly number[], index: number): Hold => [side[Math.min(order, def.rows - 1)] ?? from, share * (index === 0 ? 1 - across : across)]));
+  const { column, share }: Between = between(columns, point);
+  const row = (order: number, weight: number): Hold[] => {
+    if (order < 0) return [[from, weight]];
+    const joint = (side: number): number => bones[side]?.[Math.min(order, def.rows - 1)] ?? from;
+    return [[joint(column), weight * (1 - share)], [joint(column + 1), weight * share]];
+  };
   return [...row(upper, upper + 1 - at), ...row(upper + 1, at - upper)];
 }
 
 function heldAsBefore(joints: Attribute, weights: Attribute, vertex: number): readonly Hold[] {
   return Array.from({ length: CLOTH_PANEL.slots }, (_none: unknown, slot: number): Hold => [joints.getComponent(vertex, slot), weights.getComponent(vertex, slot)]);
+}
+
+interface PanelPart {
+  readonly panel: HungPanel;
+  readonly takes: (vertex: number) => boolean;
+}
+
+function takenBy({ def, from }: HungPanel, mesh: SkinnedMesh, joints: Attribute, weights: Attribute): (vertex: number) => boolean {
+  if (def.garment === undefined) return (vertex: number): boolean => heldBy(joints, weights, vertex, from) >= CLOTH_PANEL.held;
+  return pieceAt(mesh.geometry, mesh.bindMatrix, new Vector3(...def.garment));
 }
 
 function hungGeometry(mesh: SkinnedMesh, panels: readonly HungPanel[]): BufferGeometry | null {
@@ -102,9 +144,10 @@ function hungGeometry(mesh: SkinnedMesh, panels: readonly HungPanel[]): BufferGe
   const skinIndex: Uint16BufferAttribute = new Uint16BufferAttribute(position.count * CLOTH_PANEL.slots, CLOTH_PANEL.slots);
   const skinWeight: Float32BufferAttribute = new Float32BufferAttribute(position.count * CLOTH_PANEL.slots, CLOTH_PANEL.slots);
   const point: Vector3 = new Vector3();
+  const parts: readonly PanelPart[] = panels.map((panel: HungPanel): PanelPart => ({ panel, takes: takenBy(panel, mesh, joints, weights) }));
   for (let vertex: number = 0; vertex < position.count; vertex += 1) {
     point.fromBufferAttribute(position, vertex).applyMatrix4(mesh.bindMatrix);
-    const panel: HungPanel | undefined = panels.find((one: HungPanel): boolean => within(one.def, point) && heldBy(joints, weights, vertex, one.from) >= CLOTH_PANEL.held);
+    const panel: HungPanel | undefined = parts.find((part: PanelPart): boolean => within(part.panel.def, point) && part.takes(vertex))?.panel;
     const holds: readonly Hold[] = panel === undefined ? heldAsBefore(joints, weights, vertex) : holdsOf(panel, point);
     holds.forEach(([joint, weight]: Hold, slot: number): void => {
       skinIndex.setComponent(vertex, slot, joint);

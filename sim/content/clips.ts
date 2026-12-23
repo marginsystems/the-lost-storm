@@ -1,8 +1,8 @@
 import type { RigRest, RigRestMoment } from './rig-types.ts';
-import type { RigActionClip, RigDef, RigGait, RigStanceClips } from './types.ts';
+import type { RigActionClip, RigDef, RigGait, RigStanceClips, RigStrikeClip } from './types.ts';
 
 function actionClipNames(actions: Readonly<Record<string, RigActionClip>>): string[] {
-  return Object.values(actions).map((entry: RigActionClip): string => entry.clip);
+  return Object.values(actions).flatMap((entry: RigActionClip): string[] => [entry.clip, ...(entry.others ?? []).map((other: RigStrikeClip): string => other.clip)]);
 }
 
 function restClipNames(rest: RigRest | undefined): string[] {

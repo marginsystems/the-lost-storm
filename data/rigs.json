@@ -2434,6 +2434,10 @@
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38
         },
+        "leap": {
+          "clip": "Sword_Slam_Charged",
+          "impactFraction": 0.38
+        },
         "chop": {
           "clip": "Chop",
           "impactFraction": 0.8
@@ -2572,9 +2576,19 @@
           "mixamo_monster_brute_death"
         ],
         "actions": {
-          "slam_charged": {
+          "leap": {
             "clip": "mixamo_monster_brute_slam",
             "impactFraction": 0.45
+          },
+          "slam_charged": {
+            "clip": "mixamo_monster_brute_swipe",
+            "impactFraction": 0.54,
+            "others": [
+              {
+                "clip": "mixamo_monster_brute_slam",
+                "impactFraction": 0.45
+              }
+            ]
           },
           "slam": {
             "clip": "mixamo_monster_brute_slam_2",
@@ -3137,7 +3151,8 @@
         "idle": "mixamo_monster_stalker_idle",
         "rise": "mixamo_monster_wake_rise_kneel",
         "hit": [
-          "mixamo_monster_stalker_hit"
+          "mixamo_monster_stalker_hit",
+          "mixamo_monster_stalker_stumble"
         ],
         "death": [
           "mixamo_monster_stalker_death",
@@ -3146,7 +3161,13 @@
         "actions": {
           "lunge": {
             "clip": "mixamo_monster_stalker_lunge_2",
-            "impactFraction": 0.33
+            "impactFraction": 0.33,
+            "others": [
+              {
+                "clip": "mixamo_monster_stalker_lunge",
+                "impactFraction": 0.42
+              }
+            ]
           },
           "grab": {
             "clip": "mixamo_monster_stalker_punch",
@@ -3310,11 +3331,26 @@
         }
       ],
       "kneels": true,
-      "innerLight": { "color": "#4dffb0", "paint": [-1, 0.8, 0.2], "strength": 4, "core": 1, "coreGain": 1, "from": 0.006, "full": 0.02, "low": 1.88, "high": 2.02 },
+      "innerLight": { "color": "#ff6a24", "paint": [-1, 0.8, 0.2], "strength": 4, "core": 1, "coreGain": 1, "from": 0.006, "full": 0.02, "low": 1.88, "high": 2.02 },
+      "cloth": {
+        "panels": [
+          { "bone": "pelvis", "from": [-0.112, 0.34, 0.09], "to": [0.112, 1.3, 0.3], "rows": 4, "columns": [[0, 0.12]], "garment": [0, 0.8, 0.12] },
+          { "bone": "pelvis", "from": [-0.4, 0.08, -0.3], "to": [0.4, 1.3, 0.3], "rows": 5, "columns": [[-0.26, 0.04], [-0.14, -0.17], [0.14, -0.17], [0.26, 0.04]], "garment": [0, 0.8, 0.12] }
+        ],
+        "hang": { "stiffness": 3, "tipStiffness": 1, "damping": 1.5, "drag": 1.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 150 },
+        "colliders": [
+          { "from": "thigh_l", "to": "calf_l", "radius": 0.12 },
+          { "from": "calf_l", "to": "foot_l", "radius": 0.075 },
+          { "from": "thigh_r", "to": "calf_r", "radius": 0.12 },
+          { "from": "calf_r", "to": "foot_r", "radius": 0.075 },
+          { "from": "pelvis", "to": "spine_02", "radius": 0.12 }
+        ]
+      },
       "clips": {
         "idle": "mixamo_monster_caster_idle",
         "rise": "mixamo_monster_wake_rise_kneel",
         "hit": [
+          "mixamo_monster_caster_hit",
           "mixamo_monster_caster_hit_small"
         ],
         "death": [

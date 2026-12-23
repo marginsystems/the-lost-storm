@@ -33,6 +33,12 @@ export const FIGHT_LIGHT = {
   releaseLight: 30,
   releaseLeast: 3,
   releaseHeight: 1.6,
+  strikeHeight: 0.55,
+  strikeArc: 0.4,
+  strikeNova: 0.5,
+  strikeClose: 2.5,
+  strikeFar: 1.5,
+  handAhead: 0.5,
   releaseSparks: 12,
   releaseRange: 24,
   fallLight: 22,
@@ -121,6 +127,18 @@ export function settleGlow(since: number, from: number): number {
 
 export function releaseStrength(skill: SkillDef): number {
   return FIGHT_LIGHT.releaseLight * skill.vfx.light * heft(skill.shake);
+}
+
+export interface StrikeSpot {
+  readonly ahead: number;
+  readonly height: number;
+}
+
+export function strikeSpot({ delivery }: Pick<SkillDef, 'delivery'>): StrikeSpot {
+  if (delivery.type === 'arc') return { ahead: Math.min(FIGHT_LIGHT.strikeFar, delivery.reach * FIGHT_LIGHT.strikeArc), height: FIGHT_LIGHT.strikeHeight };
+  if (delivery.type === 'area') return { ahead: Math.min(FIGHT_LIGHT.strikeFar, delivery.range + delivery.radius), height: FIGHT_LIGHT.strikeHeight };
+  if (delivery.type === 'nova' && delivery.radius <= FIGHT_LIGHT.strikeClose) return { ahead: delivery.radius * FIGHT_LIGHT.strikeNova, height: FIGHT_LIGHT.strikeHeight };
+  return { ahead: delivery.type === 'projectile' ? FIGHT_LIGHT.handAhead : 0, height: FIGHT_LIGHT.releaseHeight };
 }
 
 export function glowRadius(monster: Pick<MonsterState, 'radius'>): number {
@@ -233,8 +251,11 @@ export function createFightLight(deps: FightLightDeps, data: FightLightData = FI
       const strength: number = releaseStrength(event.skill);
       if (strength < FIGHT_LIGHT.releaseLeast || reach(event.origin, world.player.pos) > FIGHT_LIGHT.releaseRange) return;
       const look: FightPalette = paletteOf(world);
-      deps.flash(event.origin.x, FIGHT_LIGHT.releaseHeight, event.origin.z, deps.colorOf(look.strike), strength);
-      deps.spray(event.origin.x, FIGHT_LIGHT.releaseHeight * 0.6, event.origin.z, deps.colorOf(look.spark), Math.round(FIGHT_LIGHT.releaseSparks * heft(event.skill.shake)), { ...SPARKS, dirX: event.direction.x, dirZ: event.direction.z, spread: 1.6 });
+      const { ahead, height }: StrikeSpot = strikeSpot(event.skill);
+      const x: number = event.origin.x + event.direction.x * ahead;
+      const z: number = event.origin.z + event.direction.z * ahead;
+      deps.flash(x, height, z, deps.colorOf(look.strike), strength);
+      deps.spray(x, height * 0.6, z, deps.colorOf(look.spark), Math.round(FIGHT_LIGHT.releaseSparks * heft(event.skill.shake)), { ...SPARKS, dirX: event.direction.x, dirZ: event.direction.z, spread: 1.6 });
     },
     cancel(owner: number): void {
       for (const glow of glows) if (glow.owner === owner) settle(glow);

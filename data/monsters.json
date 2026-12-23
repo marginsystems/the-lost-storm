@@ -26,8 +26,7 @@
     "color": "#d08a5a",
     "tint": "#f2e4d6",
     "gear": [
-      "raider_maul",
-      "scrap_board"
+      "raider_maul"
     ],
     "wear": [
       "salvaged_mail",
@@ -193,6 +192,7 @@
       "itemChance": 0.2
     },
     "color": "#d08a5a",
+    "innerColor": "#4dffb0",
     "tint": "#f2e4d6",
     "gear": [
       "echo_bell_staff"
@@ -1935,7 +1935,7 @@
       }
     }
   },
-  {"id": "first_brute", "name": "Echo", "rig": "unfinished_heavy", "bodyMaterial": "flesh", "faction": "unfinished", "scale": 1.3, "radius": 0.5, "life": 190, "damageMin": 6, "damageMax": 7, "moveSpeed": 2.6, "xp": 18, "aggroRadius": 10, "behaviour": {"type": "chaser"}, "skill": "first_haymaker", "loot": {"goldChance": 0.65, "goldMin": 4, "goldMax": 11, "itemChance": 0.24}, "color": "#d08a5a", "tint": "#f2e4d6", "gear": ["raider_maul", "scrap_board"], "wear": ["salvaged_mail", "faded_trousers", "mismatched_gloves"], "poise": {"knockback": 0.3, "stagger": 0.35}},
+  {"id": "first_brute", "name": "Echo", "rig": "unfinished_heavy", "bodyMaterial": "flesh", "faction": "unfinished", "scale": 1.3, "radius": 0.5, "life": 190, "damageMin": 6, "damageMax": 7, "moveSpeed": 2.6, "xp": 18, "aggroRadius": 10, "behaviour": {"type": "chaser"}, "skill": "first_haymaker", "loot": {"goldChance": 0.65, "goldMin": 4, "goldMax": 11, "itemChance": 0.24}, "color": "#d08a5a", "tint": "#f2e4d6", "gear": ["raider_maul"], "wear": ["salvaged_mail", "faded_trousers", "mismatched_gloves"], "poise": {"knockback": 0.3, "stagger": 0.35}},
   {"id": "first_thrower", "name": "Echo", "rig": "unfinished_thrower", "bodyMaterial": "flesh", "faction": "unfinished", "scale": 1.0, "radius": 0.5, "life": 110, "damageMin": 5, "damageMax": 6, "moveSpeed": 4.0, "xp": 11, "aggroRadius": 10, "behaviour": {"type": "ranged", "preferredRange": 8, "retreatRange": 4}, "skill": "first_stone", "loot": {"goldChance": 0.65, "goldMin": 3, "goldMax": 9, "itemChance": 0.2}, "color": "#d08a5a", "tint": "#f2e4d6", "gear": ["scrap_javelin"], "wear": ["stolen_jerkin", "faded_trousers", "torn_hood", "cast_off_boots"], "poise": {"knockback": 0.6, "stagger": 0}},
   {"id": "wolf", "name": "Wolf", "rig": "wolf", "bodyMaterial": "hide", "faction": "beasts", "scale": 1.0, "radius": 0.6, "life": 48, "damageMin": 6, "damageMax": 10, "moveSpeed": 5.2, "xp": 14, "aggroRadius": 11, "behaviour": {"type": "stalker", "orbitRange": 5}, "skill": "wolf_pounce", "loot": {"goldChance": 0.4, "goldMin": 2, "goldMax": 7, "itemChance": 0.15}, "color": "#c9b48a", "tint": "#a39a8c", "gear": [], "wear": []},
   {"id": "rat", "name": "Rat", "rig": "rat", "bodyMaterial": "hide", "faction": "beasts", "scale": 1.0, "radius": 0.4, "life": 1, "scalesLife": false, "damageMin": 2, "damageMax": 3, "moveSpeed": 4.0, "xp": 2, "aggroRadius": 12, "behaviour": {"type": "swarm", "ring": 2.2}, "skill": "rat_bite", "loot": {"goldChance": 0.1, "goldMin": 1, "goldMax": 2, "itemChance": 0.02}, "color": "#c9b48a", "tint": "#b0a59a", "gear": [], "wear": []},

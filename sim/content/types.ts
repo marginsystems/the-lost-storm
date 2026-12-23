@@ -39,7 +39,7 @@ export { ARMOUR_MATERIALS, CAST_ORIGINS, GROUND_KEEPS, GROUND_MODELS, ITEM_STATS
 export type { AffixDef, ArmourMaterial, DropLean, BuffEffect, CastEffect, EmpowerEffect, EmpowerLook, FlaskEffect, RestoreEffect, CastOrigin, FamilyDef, GroundKeep, GroundLook, GroundModel, ItemBaseDef, ItemScaling, ItemStat, PowerDef, PowerEffect, PowerTarget, PowerTrigger, PowerTriggerDef, RarityDef, RarityMarker, ItemUse, PortalUse } from './item-types.ts';
 export type { ChartCommon, ChartDef, CommonPlace, SpecialtyDef, ChartGroup, ChartPath, ChartRespec, PointGrant, SkillTarget, SkillVariant, WeaponGroup } from './chart-types.ts';
 export type { FlameLight, GlowLight, GlowLit, PropCache, PropClimb, PropDef, PropLid, PropLight, PropSeat, SurfaceDef, SurfaceGlow, SurfaceHeat } from './prop-types.ts';
-export type { AttachmentDef, PictureView, RigActionClip, RigChain, RigClips, RigCollider, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigContact, RigDef, RigDynamics, RigGait, RigSocket, RigStanceClips, Triple } from './rig-types.ts';
+export type { AttachmentDef, PictureView, RigActionClip, RigChain, RigClips, RigCollider, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigStrikeClip, RigContact, RigDef, RigDynamics, RigGait, RigSocket, RigStanceClips, Triple } from './rig-types.ts';
 export { PICTURE_VIEWS } from './rig-types.ts';
 export type { AroundScatter, CliffScatter, OpenScatter, ScatterSize, ZoneScatter } from './scatter-types.ts';
 export { SCATTER_TYPES } from './scatter-types.ts';
