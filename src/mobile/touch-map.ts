@@ -15,6 +15,7 @@ export const TOUCH = {
   aimConeDegrees: 70,
   repeatSeconds: 0.09,
   moveSideShare: 0.45,
+  rotateAfterMs: 1400,
   rotateHintMs: 5200,
   phoneShortSide: 500,
   phoneLongSide: 932,
@@ -182,7 +183,7 @@ export function joinsPinch(stickMoved: boolean, msSinceStick: number): boolean {
 }
 
 export function rotateHintShows(portrait: boolean, msInPortrait: number, dismissed: boolean, playing: boolean): boolean {
-  return playing && portrait && !dismissed && msInPortrait < TOUCH.rotateHintMs;
+  return playing && portrait && !dismissed && msInPortrait >= 0 && msInPortrait < TOUCH.rotateHintMs;
 }
 
 export function cooldownTurn(remaining: number, total: number): number {
