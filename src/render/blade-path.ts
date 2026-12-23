@@ -25,6 +25,9 @@ export const BLADE_PATH = {
   after: 0.42,
   samples: 72,
   smoothing: 5,
+  sameTurn: 0.6,
+  farShare: 0.75,
+  farFall: 1.25,
 } as const;
 
 function gap(from: BladePoint, to: BladePoint): number {
@@ -41,7 +44,46 @@ export function sampleTimes(duration: number, impact: number): number[] {
   return Array.from({ length: BLADE_PATH.samples + 1 }, (_: unknown, index: number): number => from + ((to - from) * index) / BLADE_PATH.samples);
 }
 
-export function strikeOf(sampled: readonly BladeFrame[]): readonly BladeFrame[] {
+function apart(from: BladePoint, to: BladePoint): BladePoint {
+  return { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
+}
+
+function dot(one: BladePoint, other: BladePoint): number {
+  return one.x * other.x + one.y * other.y + one.z * other.z;
+}
+
+function turnOf(from: BladeFrame, to: BladeFrame): BladePoint {
+  const one: BladePoint = apart(from.hilt, from.tip);
+  const other: BladePoint = apart(to.hilt, to.tip);
+  return { x: one.y * other.z - one.z * other.y, y: one.z * other.x - one.x * other.z, z: one.x * other.y - one.y * other.x };
+}
+
+export function drawsBack(sampled: readonly BladeFrame[], step: number, peak: number): boolean {
+  const from: BladeFrame | undefined = sampled[step];
+  const to: BladeFrame | undefined = sampled[step + 1];
+  const peakFrom: BladeFrame | undefined = sampled[peak];
+  const peakTo: BladeFrame | undefined = sampled[peak + 1];
+  if (from === undefined || to === undefined || peakFrom === undefined || peakTo === undefined) return false;
+  if (dot(apart(from.tip, to.tip), apart(peakFrom.tip, peakTo.tip)) >= 0) return false;
+  const turn: BladePoint = turnOf(from, to);
+  const strike: BladePoint = turnOf(peakFrom, peakTo);
+  return dot(turn, strike) < BLADE_PATH.sameTurn * Math.sqrt(dot(turn, turn) * dot(strike, strike));
+}
+
+function strongest(sampled: readonly BladeFrame[], speeds: readonly number[], impact: number | null): number {
+  let best: number = 0;
+  let found: number = 0;
+  speeds.forEach((speed: number, index: number): void => {
+    const away: number = impact === null ? 0 : Math.abs((sampled[index + 1]?.time ?? impact) - impact);
+    const worth: number = speed * Math.max(BLADE_PATH.farShare, 1 - away * BLADE_PATH.farFall);
+    if (worth <= best) return;
+    best = worth;
+    found = index;
+  });
+  return found;
+}
+
+export function strikeOf(sampled: readonly BladeFrame[], impact: number | null = null): readonly BladeFrame[] {
   const speeds: number[] = sampled.slice(1).map((frame: BladeFrame, index: number): number => {
     const before: BladeFrame = sampled[index] ?? frame;
     const step: number = frame.time - before.time;
@@ -49,11 +91,11 @@ export function strikeOf(sampled: readonly BladeFrame[]): readonly BladeFrame[] 
   });
   const peak: number = Math.max(0, ...speeds);
   if (peak <= 0) return [];
-  const top: number = speeds.indexOf(peak);
+  const top: number = strongest(sampled, speeds, impact);
   let first: number = top;
   let last: number = top;
-  while (first > 0 && (speeds[first - 1] ?? 0) >= peak * BLADE_PATH.slowest) first -= 1;
-  while (last + 1 < speeds.length && (speeds[last + 1] ?? 0) >= peak * BLADE_PATH.slowest) last += 1;
+  while (first > 0 && (speeds[first - 1] ?? 0) >= peak * BLADE_PATH.slowest && !drawsBack(sampled, first - 1, top)) first -= 1;
+  while (last + 1 < speeds.length && (speeds[last + 1] ?? 0) >= peak * BLADE_PATH.slowest && !drawsBack(sampled, last + 1, top)) last += 1;
   return sampled.slice(first, last + 2);
 }
 
@@ -75,8 +117,8 @@ export function smoothed(frames: readonly BladeFrame[], passes: number): readonl
   return current;
 }
 
-export function bladePath(sampled: readonly BladeFrame[]): BladePath | null {
-  const strike: readonly BladeFrame[] = strikeOf(sampled);
+export function bladePath(sampled: readonly BladeFrame[], impact: number | null = null): BladePath | null {
+  const strike: readonly BladeFrame[] = strikeOf(sampled, impact);
   const travelled: number[] = [0];
   for (let index: number = 1; index < strike.length; index += 1) {
     const from: BladeFrame | undefined = strike[index - 1];
