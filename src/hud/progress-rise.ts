@@ -1,6 +1,7 @@
 import progressCss from './progress-rise.css?inline';
 import { el, label, setText } from './dom.ts';
 import { t } from '../../sim/text/translate.ts';
+import { flyReward } from './reward-flight.ts';
 import { gainXp, overflow, shownXp, tallyDue } from './xp-tally.ts';
 import type { TallyGain, XpTally } from './xp-tally.ts';
 
@@ -8,6 +9,8 @@ export const PROGRESS_RISE = {
   checkMs: 120,
   removeMs: 900,
   levelHoldMs: 1700,
+  pointLeavesMs: 900,
+  pointTint: '#ffc765',
 } as const;
 
 export interface ProgressRise {
@@ -29,6 +32,12 @@ function leave(element: HTMLElement): void {
   element.classList.remove('in');
   element.classList.add('out');
   window.setTimeout((): void => element.remove(), PROGRESS_RISE.removeMs);
+}
+
+function sendPoint(from: HTMLElement): void {
+  if (!from.isConnected) return;
+  const box: DOMRect = from.getBoundingClientRect();
+  flyReward({ from: { x: box.left + box.width / 2, y: box.top + box.height / 2 }, to: 'chart', tint: PROGRESS_RISE.pointTint, look: 'mote' });
 }
 
 export function createProgressRise(anchor: HTMLElement): ProgressRise {
@@ -98,7 +107,8 @@ export function createProgressRise(anchor: HTMLElement): ProgressRise {
       const element: HTMLDivElement = el('div', 'level-rise', layer);
       label('level-rise-word', t('Level'), element);
       label('level-rise-number', String(level), element);
-      label('level-rise-sub', t('Skill point gained'), element);
+      const point: HTMLDivElement = label('level-rise-sub', t('Skill point gained'), element);
+      window.setTimeout((): void => sendPoint(point), PROGRESS_RISE.pointLeavesMs);
       banner = element;
       enter(element);
       bannerTimer = window.setTimeout((): void => {
