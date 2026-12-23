@@ -213,7 +213,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const streakGlow: TailwindGlow = createTailwindGlow({ scene, ring, mark, spray, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), soft: streakSoft });
 
   const hitBurst: HitBurst = createHitBurst(scene);
-  const hits: HitSparks = createHitSparks({ kit, spray, flashLight, mark, burst: hitBurst, density: (): number => kitBudget(renderBudget().name, motion.reduced).sparkScale });
+  const hits: HitSparks = createHitSparks({ kit, spray, flashLight, parent: scene, burst: hitBurst, density: (): number => kitBudget(renderBudget().name, motion.reduced).sparkScale });
 
   const monsterWindup: MonsterWindup = createMonsterWindup({ fightLight, tethers, telegraphs, spray, colorOf });
 
@@ -293,7 +293,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         wash = washHit(wash);
         camera.punch(event.direction.x, event.direction.z, hurtKick(event.amount / world.player.maxLife));
       }
-      hits.rooted(event);
       hits.struck(event, skillColor, 'flesh');
       return;
     }
@@ -483,7 +482,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       dashTrails.clear();
       wake.clear();
       falls.clear();
-      hitBurst.clear();
+      hits.clear();
       storm.clear();
       waves.clear();
       fires.clear();
@@ -518,7 +517,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       transients.update(dt);
       kit.update(dt);
       falls.update(dt);
-      hitBurst.update(dt);
+      hits.update(dt, world);
       shots.update(dt, world);
       warmup.update(dt);
       flashes.update(dt);
