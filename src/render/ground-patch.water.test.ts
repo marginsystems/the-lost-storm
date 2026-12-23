@@ -36,6 +36,11 @@ void test('the floor shows through water, a damp band runs round it, and the lig
   assert.deepEqual(order.toSorted((a: number, b: number): number => a - b), order);
 });
 
+void test('a third of the floor or more shows through the deepest water, so a puddle never reads as a hole', () => {
+  assert.ok(1 - GROUND_FILM.deep > 1 / 3);
+  assert.ok(GROUND_FILM.body > 0.4);
+});
+
 void test('the shore of a puddle stays inside its mesh, damp band included, and takes no soot-like fringe', () => {
   assert.ok(GROUND_FILM.shoreLow > GROUND_FILM.damp);
   assert.ok(GROUND_FILM.shoreScale < 3);
