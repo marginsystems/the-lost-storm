@@ -39,7 +39,7 @@ import type { QualityName } from '../mobile/quality.ts';
 import type { Ground } from './ground.ts';
 import type { PropDressing } from './surfaces.ts';
 import { carryLook, dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfaces, surfaceMaterial } from './surfaces.ts';
-import { withPatchShares } from './ground-patch.ts';
+import { GROUND_PATCH, withPatchShares } from './ground-patch.ts';
 import { sunkBy } from './ground-terrain.ts';
 import { tintProp } from './prop-tint.ts';
 import { preloadNearby } from './near-preload.ts';
@@ -400,6 +400,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       instanced.instanceMatrix.needsUpdate = true;
       instanced.castShadow = batch.castShadow;
       instanced.receiveShadow = true;
+      if (def?.groundPatch === true && look.transparent) instanced.renderOrder = GROUND_PATCH.filmOrder;
       instanced.computeBoundingSphere();
       if (def?.float === true) {
         const update: PropFloatUpdate = createPropFloat(instanced, list.map((placement: Placement): Matrix4 => placement.matrix), object.matrixWorld);
