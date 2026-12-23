@@ -10,7 +10,7 @@ from mathutils import Vector
 
 from environment_kit import Kit, export
 from winter_trees import COMMON_ASH, ENGLISH_OAK, WHITE_WILLOW, grow
-from masonry import Profile, broken_wall, crown, fallen, heap, pillar_shaft, stone
+from masonry import UNDER, Profile, broken_wall, crown, fallen, fluted, heap, pillar_shaft, stone, turned
 from stonework import gate, lantern_mount, slate_roof, votive
 
 WALL_LENGTH: float = 4.0
@@ -161,26 +161,23 @@ def pillar(kit: Kit) -> None:
     crown(kit, 1.44, 0.62, 3.72, 0.16)
 
 
+def column_foot(kit: Kit) -> None:
+    stone(kit, (0.0, 0.0, -0.02), (1.0, 1.0, 0.3), worn=0.012, chips=2, hidden=(UNDER,))
+    turned(kit, 0.27, ((0.47, 0.0), (0.485, 0.05), (0.46, 0.1), (0.4, 0.12), (0.39, 0.15), (0.42, 0.18), (0.4, 0.22), (0.34, 0.23)), 20)
+
+
 def column(kit: Kit) -> None:
-    for index in range(10):
-        a = index * math.tau / 10
-        x, y = math.cos(a), math.sin(a)
-        kit.rod("stone", (0.36*x, 0.36*y, 0.5), (0.32*x, 0.32*y, 2.99), 0.046, 5)
-    for z in (0.46, 2.94):
-        kit.cylinder("stone", 0, 0, z, 0.416, 0.085, 12)
-    kit.box("stone", 0.0, 0.0, 0.0, 1.0, 1.0, 0.3)
-    kit.cylinder("stone", 0.0, 0.0, 0.3, 0.44, 0.14, segments=14)
-    kit.cylinder("stone", 0.0, 0.0, 0.44, 0.37, 2.6, segments=14, top=0.33)
-    kit.cylinder("stone", 0.0, 0.0, 3.04, 0.42, 0.14, segments=14)
-    kit.box("stone", 0.0, 0.0, 3.18, 0.96, 0.96, 0.26)
+    column_foot(kit)
+    fluted(kit, (0.0, 0.0, 0.46), (0.0, 0.0, 0.0), 0.37, 0.325, (0.66, 0.62, 0.68, 0.62), (0.0, 0.0))
+    turned(kit, 3.02, ((0.3, 0.0), (0.345, 0.02), (0.345, 0.05), (0.32, 0.06), (0.4, 0.12), (0.45, 0.19), (0.3, 0.2)), 20)
+    stone(kit, (0.0, 0.0, 3.2), (0.96, 0.96, 0.24), worn=0.012, chips=2)
 
 
 def column_broken(kit: Kit) -> None:
-    kit.box("stone", 0.0, 0.0, 0.0, 1.0, 1.0, 0.3)
-    kit.cylinder("stone", 0.0, 0.0, 0.3, 0.44, 0.14, segments=14)
-    kit.cylinder("stone", 0.0, 0.0, 0.44, 0.37, 1.0, segments=14, top=0.36, tilt_x=0.03)
-    kit.cylinder("stone", 0.35, -0.45, 0.33, 0.35, 0.8, segments=14, tilt_x=math.pi / 2.0, yaw=0.9)
-    kit.scatter_blocks("stone", 3, -0.5, 0.5, -0.5, 0.5, 0.16, 0.3)
+    column_foot(kit)
+    fluted(kit, (0.0, 0.0, 0.46), (0.0, 0.03, 0.0), 0.37, 0.355, (0.62, 0.5), (0.0, 0.13))
+    fluted(kit, (0.42, -0.5, 0.31), (0.9, math.pi / 2.0, 0.0), 0.345, 0.335, (0.78,), (0.035, 0.09))
+    fallen(kit, 5, -0.5, 0.75, -0.75, 0.5, 0.13, 0.3)
 
 
 def plinth(kit: Kit) -> None:

@@ -747,11 +747,11 @@ node tools/simplify-models.ts 0.68 0.011 public/models/world/great_doors.glb
 node tools/compress-models.ts public/models/world/great_doors.glb
 ```
 
-The ruined wall, the square pillar and both rubble heaps are laid stone by stone by `blender/masonry.py`: every block has its own worn edges and knocked-off corners, and the faces no one can see are left out. They hold 2,886, 1,049, 4,124 and 2,185 triangles and stay inside the outlines in `data/footprints.json`.
+The ruined wall, the square pillar, the fluted column, its broken stump and both rubble heaps are laid stone by stone by `blender/masonry.py`: every block has its own worn edges and knocked-off corners, and the faces no one can see are left out. They hold 2,886, 1,049, 1,782, 1,492, 4,124 and 2,185 triangles and stay inside the outlines in `data/footprints.json`.
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=wall_ruin,pillar,rubble_large,rubble_small
-node tools/compress-models.ts public/models/world/wall_ruin.glb public/models/world/pillar.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=wall_ruin,pillar,column,column_broken,rubble_large,rubble_small
+node tools/compress-models.ts public/models/world/wall_ruin.glb public/models/world/pillar.glb public/models/world/column.glb public/models/world/column_broken.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
 ```
 
 The broad stair goes from 792 to 678 triangles. The slag heap goes from 1,164 to 1,080 triangles. Together they use 1,758 triangles, down from 1,956. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
