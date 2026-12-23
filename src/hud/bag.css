@@ -241,7 +241,7 @@ body.touch .bag-sheet {
 
 body.touch .bag-sheet.open {
   opacity: 1;
-  visibility: visible;
+  visibility: inherit;
   translate: none;
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),

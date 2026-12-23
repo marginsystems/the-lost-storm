@@ -49,14 +49,14 @@
 }
 
 .tree-tip-specialty {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   color: color-mix(in srgb, var(--tint) 45%, #b9c2cc);
 }
 
 @media (max-width: 600px) {
   .chart-path-name.specialty {
-    font-size: 10px;
-    letter-spacing: 0.1em;
+    font-size: 12px;
+    letter-spacing: 0.04em;
   }
 }
