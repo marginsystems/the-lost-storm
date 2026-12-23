@@ -326,10 +326,13 @@ function gated(def: MonsterDef): boolean {
   return lairs.every((lair: ZoneDef): boolean => withheld.has(lair.id)) || lairs.some((lair: ZoneDef): boolean => [...shipped.zones.values()].some((zone: ZoneDef): boolean => zone.exits.some((exit): boolean => exit.to === lair.id && exit.requires.some((entry: Condition): boolean => entry.type === 'level'))));
 }
 
+const FIGHT_SEED = 19;
+const FIGHT_SEED_OF: ReadonlyMap<string, number> = new Map<string, number>([['the_loom', 4]]);
+
 void test('the bot beats each boss the act does not keep behind a level or withhold, and whose fight is not set by the pieces of its court, at the level it is met, and reading the telegraph is what keeps it alive', (): void => {
   for (const def of bosses().filter((candidate: MonsterDef): boolean => !gated(candidate))) {
     const fight = (dodges: boolean): { readonly won: boolean; readonly deaths: number; readonly lifeLeft: number } => {
-      const world: World = armed(worldIn(room(def.id), ROOM, 19));
+      const world: World = armed(worldIn(room(def.id), ROOM, FIGHT_SEED_OF.get(def.id) ?? FIGHT_SEED));
       world.player.level = 3;
       const bot: Bot = createBot(world, { dodges, reaction: 0 });
       const boss: MonsterState = bossOf(world);

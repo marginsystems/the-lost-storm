@@ -55,6 +55,7 @@ export interface PlayerDef {
   readonly knockGrace: number;
   readonly turnRate: number;
   readonly walkTurnRate: number;
+  readonly strikeTurnRate: number;
   readonly goldMagnetRadius: number;
   readonly respawnDelay: number;
   readonly respawnInvulnerability: number;

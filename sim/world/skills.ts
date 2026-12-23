@@ -32,7 +32,7 @@ import { flareAreas } from './flare.ts';
 import { flightTravel } from './flight.ts';
 import { kindleCrossing, kindleUnder } from './kindle.ts';
 import { layWallAcross } from './laid-wall.ts';
-import { needsPivot, turnInPlace, turnRateOf } from './pivot.ts';
+import { needsPivot, strikeTurnRateOf, turnInPlace, turnRateOf } from './pivot.ts';
 import type { PivotState } from './pivot.ts';
 import { turnToward } from './movement.ts';
 import type { ActionState, Actor, MonsterState, ForkedLane, EchoState, NoticeReason, PlayerState, ProjectileState, QueuedShot, Team, World } from './types.ts';
@@ -508,7 +508,7 @@ export function stepPivot(world: World, actor: Actor, dt: number): void {
     return;
   }
   const direction: Vec2 = { x: pivot.at.x - actor.pos.x, z: pivot.at.z - actor.pos.z };
-  turnInPlace(world, actor, direction, dt);
+  turnInPlace(world, actor, direction, dt, strikeTurnRateOf(world, actor));
   if (needsPivot(actor, pivot.skill, direction)) return;
   actor.pivot = null;
   if (blockedReason(actor, pivot.skill) === null) startSkill(world, actor, pivot.skill, direction, pivot.slot);
