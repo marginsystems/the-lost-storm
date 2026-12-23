@@ -5,7 +5,6 @@ import { createClipPlayer, type ClipPlayer, type Resume as HeldClip } from './cl
 import { createWakeLayer, type WakeLayer } from './wake-layer.ts';
 import { RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { AnimationAction, AnimationClip, Box3, Color, Object3D } from 'three';
-import { Vector3 } from 'three';
 import type { FlightBody } from './flight-body.ts';
 import { createFlightBody } from './flight-body.ts';
 import { turnRoot } from './root-turn.ts';
@@ -16,7 +15,8 @@ import type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
 export type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
 export { poseOf } from './actor-pose.ts';
 import type { Chance } from './actor-clips.ts';
-import { actionClip, bodyClip, gaitClip, idleClip } from './actor-clips.ts';
+import { actionClip, bodyClip, gaitClip, idleClip, restSet, standingClip } from './actor-clips.ts';
+import { createStandRest, type RestCue, type StandRest } from './stand-rest.ts';
 import { strideTurn, type StrideTurn } from './stride-turn.ts';
 import { createTurnStep, TURN_STEP, type TurnStep } from './turn-step.ts';
 import { angleBetween } from '../../sim/world/movement.ts';
@@ -33,7 +33,7 @@ import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
 import { headReader } from './head-top.ts';
 import type { SpinCentre } from './spin-centre.ts';
-import { centreShift, createSpinCentre, holdSpinCentre, measurePivot } from './spin-centre.ts';
+import { centreShift, createSpinCentre, followPivot, holdSpinCentre } from './spin-centre.ts';
 import type { SpinPose } from './spin-view.ts';
 import type { ClipSpin } from './spin-clips.ts';
 import { loopDue, SPIN_CLIPS, startClipSpin } from './spin-clips.ts';
@@ -126,21 +126,29 @@ function gaitTransition(rig: RigInstance, previous: AnimationAction, played: Ani
     previous.timeScale = Math.min(previous.timeScale, ACTOR.plantRate);
     return ACTOR.plantFade;
   }
-  if (choice !== null && previous.getClip() === idleClip(rig)) return ACTOR.pushOffFade;
+  if (choice !== null && standingClip(rig, previous.getClip())) return ACTOR.pushOffFade;
   return ACTOR.locomotionFade;
 }
 
+interface CalmStep {
+  readonly dt: number;
+  readonly still: boolean;
+}
+
 interface StridePlayer {
-  play(actor: ActorPose, weighted: boolean, recovering: boolean, stand: AnimationClip | null, pace: number, turning: number): void;
+  begin(): void;
+  play(actor: ActorPose, weighted: boolean, recovering: boolean, stand: AnimationClip | null, pace: number, turning: number, calm: CalmStep | null): void;
   jog(): number;
 }
 
-function stridePlayer(rig: RigInstance, clips: ClipPlayer, scale: number, grounded: boolean): StridePlayer {
+function stridePlayer(rig: RigInstance, clips: ClipPlayer, scale: number, grounded: boolean, chance: Chance): StridePlayer {
+  const rest: StandRest = createStandRest(chance, false);
+  let rested: boolean = false;
   let lastWeight: number = 0;
   let gaitIndex: number = -1;
   let jogging: AnimationAction | undefined;
   let playedGait: AnimationClip | null = null;
-  const play = (actor: ActorPose, weighted: boolean, recovering: boolean, stand: AnimationClip | null, pace: number, turning: number): void => {
+  const play = (actor: ActorPose, weighted: boolean, recovering: boolean, stand: AnimationClip | null, pace: number, turning: number, calm: CalmStep | null): void => {
     const gaitSpeed: number = Math.max(actor.gait, turning * TURN_STEP.gait);
     const held: GaitClip | undefined = rig.clips.gaits[gaitIndex];
     const finishing: boolean = weighted && grounded && actor.stoppingIn !== undefined && actor.stoppingIn < ACTOR.plantFade * 2;
@@ -151,7 +159,10 @@ function stridePlayer(rig: RigInstance, clips: ClipPlayer, scale: number, ground
     const fade: number = recovering ? ACTOR.recoverFade : gaitTransition(rig, clips.current(), playedGait, choice, weighted);
     if (choice === null || gait === undefined) {
       lastWeight = 0;
-      clips.play(stand ?? idleClip(rig), fade, idleClipRate(rig, stand), false, false);
+      rested = calm !== null;
+      const cue: RestCue | null = calm === null ? null : rest.step(calm.dt, { set: restSet(rig), holding: rig.holding, still: calm.still });
+      if (cue === null) clips.play(stand ?? idleClip(rig), fade, idleClipRate(rig, stand), false, false);
+      else clips.play(cue.clip, cue.fade, 1, cue.once, false);
       return;
     }
     const next: AnimationClip = gaitClip(rig, gait);
@@ -168,7 +179,11 @@ function stridePlayer(rig: RigInstance, clips: ClipPlayer, scale: number, ground
     if (grounded && next.name === 'Jog_Fwd_Loop') jogging = clips.current();
     if (grounded) clips.stride(stand ?? idleClip(rig), amount);
   };
-  return { play, jog: (): number => jogging?.getEffectiveWeight() ?? 0 };
+  const begin = (): void => {
+    if (!rested) rest.reset();
+    rested = false;
+  };
+  return { begin, play, jog: (): number => jogging?.getEffectiveWeight() ?? 0 };
 }
 
 export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG): ActorView {
@@ -190,7 +205,6 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   const { head, hips, upperChest } = joints;
   let runningLean: RunningLean | undefined;
   const centre: SpinCentre = createSpinCentre();
-  const hipsAt: Vector3 = new Vector3();
   let centring: boolean = false;
   let spinPose: AnimationAction | null = null;
   let clipSpin: ClipSpin | null = null;
@@ -204,7 +218,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   const lean: SpinLean = createSpinLean();
   const turnStep: TurnStep = createTurnStep();
   const compatible: boolean = sharedGaits(rig.def);
-  const stride: StridePlayer = stridePlayer(rig, clips, scale, heroTiming || compatible);
+  const stride: StridePlayer = stridePlayer(rig, clips, scale, heroTiming || compatible, chance);
   let lastKind: ClipKind = 'idle';
   let knockSpan: number = 0;
   let knockLeft: number = 0;
@@ -265,6 +279,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     },
     sync(dt: number, source: ActorPose, options: SyncOptions): void {
       contacts?.restore();
+      stride.begin();
       const eligible: boolean = compatible && options.sharedStride === true && options.seen && options.rise >= 1 && (options.sink ?? 0) === 0
         && !dead && !lying && !spinning && woke === null && !source.held && source.flightTime === undefined && (source.motion === 'stride' || source.motion === 'still' || source.motion === 'knocked');
       const shared: boolean = eligible && options.striking !== true && oneShot <= 0 && flinchLeft <= 0 && source.knockTime <= 0;
@@ -331,7 +346,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         turnZ = lean.roll(turnY) + turnStep.roll;
         lastKind = kind;
         if (oneShot <= 0 && flinchLeft <= 0) {
-          stride.play(actor, weighted, recovering, stand, pace.value, turnStep.share);
+          const calm: boolean = stand === null && kind === 'idle' && !actor.busy && !actor.held && actor.flightTime === undefined && !spinning && glance === null;
+          stride.play(actor, weighted, recovering, stand, pace.value, turnStep.share, calm ? { dt: dt * pace.value, still: options.reducePhysiqueMotion === true } : null);
           acting = null;
           recovering = false;
         }
@@ -362,11 +378,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const running: boolean = canLean && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;
       if (running && runningLean === undefined && upperChest !== undefined) runningLean = createRunningLean(upperChest);
       runningLean?.apply(canLean, actor.gait, beforeYaw, yaw, dt, actor.stoppingIn);
-      if (centring && hips !== null) {
-        rig.root.updateMatrixWorld(true);
-        (pivot ?? hips).getWorldPosition(hipsAt);
-        measurePivot(centre, { x: hipsAt.x, z: hipsAt.z }, { x: rig.root.position.x, z: rig.root.position.z }, rig.root.rotation.y);
-      }
+      if (centring && hips !== null) followPivot(centre, rig.root, pivot ?? hips);
       if (walking && canLean && actor.gait > 0) contacts ??= strideContact(rig.root, shared ? scale : 1);
       const contact: number = walking && canLean ? Math.max(actor.plant ?? 0, easeInOut(actor.gait / ACTOR.plantRelease)) : 0;
       contacts?.apply(options.floor, dt, contact, contact * stride.jog());
