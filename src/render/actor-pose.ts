@@ -5,6 +5,7 @@ import type { Actor, Motion } from '../../sim/world/types.ts';
 import { isTimeHeld, knockTime } from '../../sim/world/movement.ts';
 import type { Blow } from './body-recoil.ts';
 import type { RigInstance } from './character-loader.ts';
+import type { Landing } from './fall-dust.ts';
 import type { SpinPose } from './spin-view.ts';
 import type { WakePose } from './wake-pose.ts';
 
@@ -72,7 +73,8 @@ export interface ActorView {
   startle(from: Blow): void;
   glance(span: number): void;
   flinch(span: number): void;
-  die(): void;
+  die(thrown?: boolean): void;
+  landed(): Landing | null;
   standDown(): void;
   revive(): void;
   detach(): void;

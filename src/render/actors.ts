@@ -12,7 +12,7 @@ import { heldGear, heroBase, lookOf, wearKey, wornWearables } from '../../sim/we
 import { wakeStage } from '../../sim/world/wake.ts';
 import { wakePose } from './wake-pose.ts';
 import type { ActorState, Equipment, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
-import { blowOn } from './body-recoil.ts';
+import { blowOn, type Blow } from './body-recoil.ts';
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
 import { instantiateRig, type CharacterLibrary, type LoadedRig, type RigInstance, type RigShadows } from './character-loader.ts';
@@ -24,6 +24,8 @@ import { echoFade } from '../../sim/world/moments.ts';
 import { unisonOf } from '../../sim/world/unison.ts';
 import { HERO_PUSH, pushOnHero, reelAnimation, type HeroPush } from '../../sim/world/hero-push.ts';
 import type { ParticleSystem } from './particles.ts';
+import type { Landing } from './fall-dust.ts';
+import { raiseFallDust } from './fall-dust.ts';
 import { watchMotion, type MotionWatch } from './effect-kit.ts';
 import { createActorGuard, readyToInspect, setOffView, type ActorGuard } from './actor-guard.ts';
 import { warnInConsole } from '../backend/console-log.ts';
@@ -172,8 +174,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     const fallen: MonsterState | undefined = current.monsters.find((candidate: MonsterState): boolean => candidate.id === actorId);
     const view: ActorView | null = viewOf(actorId);
     if (fallen?.yielded === true && view !== null) standDown(view);
-    else view?.die();
-    roster.get(actorId)?.swap?.old.die();
+    else view?.die(fallen !== undefined);
+    roster.get(actorId)?.swap?.old.die(fallen !== undefined);
   };
 
   const heroGhost: GhostStandIn = createGhostStandIn();
@@ -275,6 +277,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         const placed: SyncOptions = { wallDt: dt, monsterTurn: true, sharedStride: !motion.reduced && monster.alive && !monster.yielded && monster.spawnTime <= 0, reducePhysiqueMotion: motion.reduced, rise: entry.echo === null && !entry.placed ? turning : 1, floor, turnRate: ACTOR.turnRate, seen: seen(entry.view, monster.pos.x, floor, monster.pos.z), sink: entry.view.rig.def.lift > 0 ? 0 : tints.sink(current, monster, entry.view.height, dt) };
         const held: number = dt * strikes.rate(monster.id);
         entry.view.sync(held, pose, placed);
+        const landing: Landing | null = particles === null ? null : entry.view.landed();
+        if (particles !== null && landing !== null) raiseFallDust(particles, landing);
         if (entry.swap !== null) {
           const mix: SwapMix = stepSwap(entry.swap, dt);
           const shown: number = 1 - (entry.echo === null ? 0 : echoFade(current, monster.id));
@@ -333,8 +337,11 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             const stagger: boolean = hero !== null ? hero.action === null && (!hero.moving || (pushed !== null && pushed.reaction !== 'none')) : event.staggered === true;
             const struck: HeroPush | null = stagger ? pushed : null;
             const reeled: boolean = struck?.reaction === 'reel' && struck.side !== null && (view.startAction(reelAnimation(struck.side), 0, ACTORS.reelTime) || view.startAction(HERO_PUSH.reelAnimation, 0, ACTORS.reelTime));
-            if (event.burn) view.hit(HIT_BURN, ACTORS.burnFlash, false);
-            else view.hit(isPlayer ? HIT_RED : HIT_WHITE, isPlayer ? ACTORS.playerFlash : ACTORS.monsterFlash, stagger && !reeled && !event.killed && !guarded.has(event.targetId), struckMonster === undefined || motion.reduced || guarded.has(event.targetId) ? null : blowOn(current, struckMonster, event));
+            const blow: Blow | null = event.burn || struckMonster === undefined || motion.reduced || guarded.has(event.targetId) ? null : blowOn(current, struckMonster, event);
+            for (const body of [view, roster.get(event.targetId)?.swap?.old]) {
+              if (event.burn) body?.hit(HIT_BURN, ACTORS.burnFlash, false);
+              else body?.hit(isPlayer ? HIT_RED : HIT_WHITE, isPlayer ? ACTORS.playerFlash : ACTORS.monsterFlash, stagger && !reeled && !event.killed && !guarded.has(event.targetId), blow);
+            }
             break;
           }
           case 'guarded': {

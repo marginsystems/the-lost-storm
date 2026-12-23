@@ -21,6 +21,8 @@ import { strideTurn, type StrideTurn } from './stride-turn.ts';
 import { createTurnStep, TURN_STEP, type TurnStep } from './turn-step.ts';
 import { angleBetween } from '../../sim/world/movement.ts';
 import { bodyJoints, type BodyJoints } from './body-joints.ts';
+import { createBodyFall, type BodyFall, type FallStart, type Tumble } from './body-fall.ts';
+import type { Landing } from './fall-dust.ts';
 import { createBodyRecoil, type Blow, type BodyRecoil } from './body-recoil.ts';
 import { createSpinLean, type SpinLean } from './spin-lean.ts';
 import type { ActionClip, GaitClip, RigInstance } from './character-loader.ts';
@@ -62,7 +64,7 @@ export const ACTOR = {
   recoverFade: 0.3,
   flinchFade: 0.08,
   heldPace: 0.04,
-  deathFade: 0.08,
+  deathFade: 0.1,
   hostileHover: 0xff5a3c,
   friendlyHover: 0xffd9a0,
   npcTurnRate: 6,
@@ -187,7 +189,8 @@ function stridePlayer(rig: RigInstance, clips: ClipPlayer, scale: number, ground
   return { begin, play, jog: (): number => jogging?.getEffectiveWeight() ?? 0 };
 }
 
-function primeClips(rig: RigInstance): void {
+function primeClips(rig: RigInstance, fall: BodyFall): void {
+  fall.prepare();
   for (const clip of rig.clips.death) rig.mixer.clipAction(clip);
   for (const clip of rig.clips.hit) rig.mixer.clipAction(clip);
 }
@@ -213,6 +216,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   const joints: BodyJoints = bodyJoints(rig.root, rig.def.bodyParts);
   const { head, hips, upperChest } = joints;
   const recoil: BodyRecoil = createBodyRecoil(joints);
+  const fall: BodyFall = createBodyFall(rig.root, rig.clips.death, hips ?? null, head ?? null);
   let runningLean: RunningLean | undefined;
   const centre: SpinCentre = createSpinCentre();
   let centring: boolean = false;
@@ -246,6 +250,11 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   rig.root.rotation.order = 'YXZ';
   rig.root.rotation.y = yaw;
   const shadow: BodyShadow = createBodyShadow(rig.root);
+
+  const letGo = (): void => {
+    oneShot = flinchLeft = 0;
+    resume = glance = acting = null;
+  };
 
   const react = (span: number): void => {
     if (rig.clips.hit.length === 0) return;
@@ -307,13 +316,15 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       centring = false;
       clock += dt;
       if (fading) {
-        const fall: number = fallAt(actor.deadTime);
-        rig.root.position.y = options.floor + liftAt(rig.def.lift, scale, actor.deadTime, clock) - fall * ACTOR.fallDepth * rig.def.height * rig.def.scale * scale;
-        rig.setFade(1 - fall);
-        shadow.shade(1 - fall);
-        settled = fall >= 1;
+        const gone: number = fallAt(actor.deadTime);
+        rig.root.position.y = options.floor + liftAt(rig.def.lift, scale, actor.deadTime, clock) - gone * ACTOR.fallDepth * rig.def.height * rig.def.scale * scale;
+        rig.setFade(1 - gone);
+        shadow.shade(1 - gone);
+        settled = gone >= 1;
       } else if (dead) {
-        rig.root.position.y = options.floor + liftAt(rig.def.lift, scale, actor.deadTime, clock);
+        const tumble: Tumble | null = fall.step(dt, clips.current());
+        rig.root.position.y = options.floor + liftAt(rig.def.lift, scale, actor.deadTime, clock) + (tumble?.lift ?? 0);
+        if (tumble !== null) [turnX, turnY, turnZ] = tumble.turn;
         settled = actor.deadTime >= ACTOR.settleTime && !clips.current().isRunning();
       } else if (lying) {
         rig.root.position.y = options.floor;
@@ -489,13 +500,13 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     interrupt: (): void => (dead ? undefined : react(0)),
     hit(color: Color, strength: number, stagger: boolean, blow: Blow | null = null): void {
       glow.hit(color, strength, blow);
+      fall.blame(blow);
       if (blow !== null) recoil.strike(blow);
       if (!dead && stagger) react(0);
     },
     startle: (from: Blow): void => (dead || lying ? undefined : recoil.rear(from)),
     glance(span: number): void {
-      if (dead || lying || span <= 0) return;
-      glance = { from: yaw, span, left: span };
+      if (!dead && !lying && span > 0) glance = { from: yaw, span, left: span };
     },
     flinch(span: number): void {
       const clip: AnimationClip | undefined = rig.clips.hit[0];
@@ -505,36 +516,29 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       acting = null;
       flinchLeft = span;
     },
-    die(): void {
+    die(thrown: boolean = false): void {
       if (dead) return;
       dead = true;
-      oneShot = 0;
-      flinchLeft = 0;
-      resume = null;
-      glance = null;
-      acting = null;
-      if (rig.clips.death.length === 0) {
-        fading = true;
+      letGo();
+      fading = rig.clips.death.length === 0;
+      if (fading) {
         clips.freeze(true);
         return;
       }
-      clips.play(bodyClip(rig, 'death', chance), ACTOR.deathFade, ACTOR.deathSpeed, true, true);
+      const down: FallStart | null = thrown ? fall.begin(rig.root.rotation.y, rig.def.height * rig.def.scale * scale, chance) : null;
+      clips.play(down?.clip ?? bodyClip(rig, 'death', chance), ACTOR.deathFade, ACTOR.deathSpeed, true, true);
+      if (down !== null) clips.current().time = down.time;
     },
     standDown(): void {
-      oneShot = 0;
-      flinchLeft = 0;
-      resume = null;
-      glance = null;
-      acting = null;
+      letGo();
       clips.play(idleClip(rig), ACTOR.standFade, rig.def.idleRate, false, true);
     },
     revive(): void {
       dead = false;
       glow.unpunch();
       recoil.reset();
-      flinchLeft = 0;
-      resume = null;
-      glance = null;
+      fall.reset();
+      letGo();
       if (fading) {
         fading = false;
         clips.freeze(false);
@@ -543,7 +547,6 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       }
       settled = false;
       clips.drop();
-      oneShot = 0;
       clips.play(idleClip(rig), ACTOR.locomotionFade, rig.def.idleRate, false, true);
     },
     wake(pose: WakePose | null): void {
@@ -572,7 +575,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     bounds(out: Box3): void {
       actorBounds(rig.root, out);
     },
-    prime: (): void => primeClips(rig),
+    prime: (): void => primeClips(rig, fall),
+    landed: (): Landing | null => fall.landed(),
     setShadowOpacity: (amount: number): void => shadow.shade(amount),
     detach(): void {
       shadow.detach();
