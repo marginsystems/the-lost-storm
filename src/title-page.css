@@ -73,6 +73,14 @@ body #title {
   grid-template-columns: auto 1fr;
 }
 
+#title:not(.ready) .title-where {
+  visibility: hidden;
+}
+
+#title.ready .title-where {
+  animation: arrive var(--spring-smooth-ms) var(--spring-smooth) var(--spring-snappy-ms) backwards;
+}
+
 .title-where .title-sub {
   margin: 0;
   font-size: 15px;
