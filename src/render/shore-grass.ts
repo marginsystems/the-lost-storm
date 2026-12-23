@@ -20,6 +20,7 @@ export const SHORE_GRASS = {
   phoneMost: 900,
   thinSalt: 41,
   from: 6.5,
+  bend: { least: 0.35, most: 0.75, across: 7.31, along: 3.17 },
   push: { reach: 0.62, near: 0.2, far: 0.95, least: 0.05 },
   sway: { across: 5.1, along: 3.7, dip: 0.8 },
   shaded: { cast: 0.6, touch: 0.3 },
@@ -65,6 +66,7 @@ export interface GrassPlace {
   readonly props: readonly ShoreProp[];
   readonly defs: ReadonlyMap<string, PropDef>;
   readonly centre: (z: number) => number;
+  readonly wet: (x: number, z: number) => boolean;
 }
 
 function dice(n: number, salt: number): number {
@@ -88,7 +90,7 @@ export function propReach(def: PropDef): number {
 function allowed(place: GrassPlace, x: number, z: number): boolean {
   const { exitClear } = SHORE_GRASS;
   if (z < SHORE_GRASS.from || z > place.room.depth || Math.abs(x) > place.room.half) return false;
-  if (Math.hypot(x - exitClear.x, z - exitClear.z) < exitClear.radius) return false;
+  if (Math.hypot(x - exitClear.x, z - exitClear.z) < exitClear.radius || place.wet(x, z)) return false;
   return place.path === null || z > place.path.length || Math.abs(x - place.centre(z)) > place.path.width / 2 - SHORE_GRASS.verge.near;
 }
 
@@ -196,7 +198,8 @@ vec2 tuftAt = instanceMatrix[ 3 ].xz;
 vec4 mvPosition = instanceMatrix * vec4( transformed, 1.0 );
 vec2 fromHero = tuftAt - uGrassHero;
 float heroNear = 1.0 - smoothstep( ${glsl(SHORE_GRASS.push.near)}, ${glsl(SHORE_GRASS.push.far)}, length( fromHero ) );
-vec2 bend = windLean( tuftAt, tuftAt.x * ${glsl(SHORE_GRASS.sway.across)} + tuftAt.y * ${glsl(SHORE_GRASS.sway.along)} ) + fromHero / max( length( fromHero ), ${glsl(SHORE_GRASS.push.least)} ) * heroNear * ${glsl(SHORE_GRASS.push.reach)};
+float yields = mix( ${glsl(SHORE_GRASS.bend.least)}, ${glsl(SHORE_GRASS.bend.most)}, fract( tuftAt.x * ${glsl(SHORE_GRASS.bend.across)} + tuftAt.y * ${glsl(SHORE_GRASS.bend.along)} ) );
+vec2 bend = windLean( tuftAt, tuftAt.x * ${glsl(SHORE_GRASS.sway.across)} + tuftAt.y * ${glsl(SHORE_GRASS.sway.along)} ) * yields + fromHero / max( length( fromHero ), ${glsl(SHORE_GRASS.push.least)} ) * heroNear * ${glsl(SHORE_GRASS.push.reach)};
 bend *= aShare * aShare;
 mvPosition.xz += bend;
 mvPosition.y -= dot( bend, bend ) * ${glsl(SHORE_GRASS.sway.dip)};

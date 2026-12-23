@@ -15,6 +15,7 @@ import type { ShoreGrass } from './shore-grass.ts';
 import { createShoreGrass } from './shore-grass.ts';
 import { SHORE_GUST_TIME, swayed } from './shore-wind.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
+import { inPool } from './shore-pools.ts';
 import { toShore } from './shore-place.ts';
 import { beforeScene, sceneOf } from './scene-hooks.ts';
 import type { ShoreRise } from './shore-rise.ts';
@@ -213,7 +214,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   if (ground !== null) group.add(ground.mesh);
   const raised: Group = new Group();
   group.add(raised);
-  const grass: ShoreGrass | null = rules === null || rules.room === null || ground === null ? null : createShoreGrass({ path, room: rules.room, props: rules.props, defs: content.props, centre: roadCentre(path) }, ground.shade, phone);
+  const grass: ShoreGrass | null = rules === null || rules.room === null || ground === null ? null : createShoreGrass({ path, room: rules.room, props: rules.props, defs: content.props, centre: roadCentre(path), wet: (x: number, z: number): boolean => inPool(ground.noise, x, z) }, ground.shade, phone);
   if (grass !== null) raised.add(grass.mesh);
   const rise: ShoreRise = createShoreRise();
   let share: number = -1;

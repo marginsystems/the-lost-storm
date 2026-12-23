@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ShaderLib } from 'three';
+import { DataTexture, ShaderLib } from 'three';
 import { must } from '../../test/support.ts';
 import { loadContent } from '../../sim/content/content.ts';
 import type { ShoreRoom, VoidShore } from '../../sim/content/story-types.ts';
@@ -8,13 +8,16 @@ import type { Content } from '../../sim/content/types.ts';
 import { fromShore } from '../../sim/world/shore.ts';
 import type { GrassPlace, GrassTuft } from './shore-grass.ts';
 import { grassTufts, patchGrass, SHORE_GRASS, tuftGeometry } from './shore-grass.ts';
+import { SHORE_NOISE, shoreNoisePixels } from './shore-ground.ts';
 import { toShore } from './shore-place.ts';
+import { inPool } from './shore-pools.ts';
 import { roadCentre } from './shore-props.ts';
 
 const content: Content = loadContent();
 const shore: VoidShore = must(content.zones.get('between')?.void?.shore, 'shore');
 const room: ShoreRoom = must(shore.room, 'room');
-const place: GrassPlace = { path: shore.path, room, props: shore.props, defs: content.props, centre: roadCentre(shore.path) };
+const noise: DataTexture = new DataTexture(shoreNoisePixels(), SHORE_NOISE.size, SHORE_NOISE.size);
+const place: GrassPlace = { path: shore.path, room, props: shore.props, defs: content.props, centre: roadCentre(shore.path), wet: (x: number, z: number): boolean => inPool(noise, x, z) };
 
 void test('grass grows beside the road and never on it, in the surf or on the way out', (): void => {
   const path = must(shore.path, 'path');
@@ -23,6 +26,7 @@ void test('grass grows beside the road and never on it, in the surf or on the wa
   for (const tuft of tufts) {
     assert.ok(tuft.z >= SHORE_GRASS.from && Math.abs(tuft.x) <= room.half);
     assert.ok(tuft.z > path.length || Math.abs(tuft.x - place.centre(tuft.z)) > path.width / 2 - SHORE_GRASS.verge.near, `on the road at ${tuft.x}, ${tuft.z}`);
+    assert.ok(!inPool(noise, tuft.x, tuft.z), `in a pool at ${tuft.x}, ${tuft.z}`);
     assert.ok(Math.hypot(tuft.x - SHORE_GRASS.exitClear.x, tuft.z - SHORE_GRASS.exitClear.z) >= SHORE_GRASS.exitClear.radius);
   }
 });

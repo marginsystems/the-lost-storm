@@ -236,6 +236,7 @@ export interface ShoreGround {
   readonly edge: Mesh;
   readonly material: ShoreGroundMaterial;
   readonly shade: ShoreShade;
+  readonly noise: DataTexture;
   update(time: number): void;
   show(share: number): void;
   setFine(fine: boolean): void;
@@ -320,6 +321,7 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
     edge,
     material,
     shade,
+    noise,
     show(share: number): void {
       material.opacity = share;
       shown.value = share * share;
