@@ -61,11 +61,12 @@ void test('a burst of the ground throws its rays as streaks and keeps its dust s
   assert.ok(dots.length > 0);
 });
 
-void test('a level, a flask and a return to life rise in streaks and throw no small fast dots', (): void => {
+void test('a level, a flask, a return to life and a kill streak rise in streaks and throw no small fast dots', (): void => {
   const moments: readonly ((world: World) => WorldEvent)[] = [
     (world: World): WorldEvent => ({ type: 'level_up', hero: world.player.id, level: 2 }),
     (world: World): WorldEvent => ({ type: 'flask_used', slot: 0, flask: 'life_flask', resource: 'life', pos: { ...world.player.pos } }),
     (world: World): WorldEvent => ({ type: 'player_respawn', hero: world.player.id }),
+    (world: World): WorldEvent => ({ type: 'tailwind_rise', hero: world.player.id, tier: world.content.tailwind.tiers.length, points: 100 }),
   ];
   for (const moment of moments) {
     const { effects, dots, world, streaming } = stage();
