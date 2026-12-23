@@ -9,6 +9,7 @@ import type { MonsterState, World, WorldEvent } from '../../sim/world/types.ts';
 import { dummy, offset, shapeArena, shapeSkill } from '../../test/shape-support.ts';
 import type { FightLight, FightLightData, FightPalette } from './fight-light.ts';
 import { createFightLight, FIGHT_LIGHT, FIGHT_LIGHTS, paletteFor, readFightLight, releaseGlow, releaseStrength, windupGlow } from './fight-light.ts';
+import { telegraphGlow } from './telegraphs.ts';
 
 const ZONE_IDS: ReadonlySet<string> = new Set<string>(RAW_CONTENT.zones.map((zone: unknown): string => text(fields(zone, 'zone'), 'id', 'zone')));
 
@@ -48,6 +49,10 @@ void test('the windup glow eases up from dark and peaks at the impact moment, th
   assert.ok(windupGlow(0.5, 1) < FIGHT_LIGHT.glowPeak * 0.5);
   assert.ok(releaseGlow(0, FIGHT_LIGHT.glowPeak) > FIGHT_LIGHT.glowPeak);
   assert.equal(releaseGlow(FIGHT_LIGHT.glowFade, FIGHT_LIGHT.glowPeak), 0);
+});
+
+void test('the light under an attacker never outshines the ground it is about to strike', (): void => {
+  for (const share of [0.25, 0.5, 0.75, 1]) assert.ok(windupGlow(share, 1) < telegraphGlow(share, 1 - share, 0) * 0.5, String(share));
 });
 
 interface Seen {

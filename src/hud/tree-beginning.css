@@ -262,7 +262,7 @@
   right: 10px;
   top: -11px;
   padding: 2px 7px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tree-beginning[data-layout='row'] .tree-beginning-line {
@@ -302,8 +302,8 @@
   top: 10px;
   min-height: 40px;
   padding: 0 7px;
-  font-size: 10px;
-  line-height: 1.2;
+  font-size: 12px;
+  line-height: 1.15;
   text-wrap: balance;
 }
 

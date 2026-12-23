@@ -74,7 +74,7 @@ const TEST_FILE: RegExp = /^(.+)\.test\.ts$/;
 const TOPIC: RegExp = /^(.*[^/.])\.[a-z0-9-]+$/;
 
 const SPECIFIERS: readonly RegExp[] = [
-  /\b(?:import|export)\s[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g,
+  /\b(?:import|export)\s(?!\s*type\s)[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g,
   /\bimport\s*['"]([^'"]+)['"]/g,
   /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g,
   /\bnew URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g,

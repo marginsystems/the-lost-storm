@@ -101,6 +101,10 @@ export function randomDropStandIns(world: World, looks: DropLooks): Object3D[] {
   return looks.standIns();
 }
 
+export function hiddenWhileLoading(ground: GroundItem, waiting: boolean): boolean {
+  return waiting && ground.find !== null;
+}
+
 export function zoneFinds(world: World): ItemBaseDef[] {
   return (world.zone.void?.encounters ?? []).flatMap((met): ItemBaseDef[] => {
     if (met.find.type !== 'item') return [];
@@ -187,6 +191,8 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
     if (base === null) return { kind: 'model', group, pivot, shadow, footprint: 1, yaw: 0, waiting: false, ...lit };
     const template: GroundTemplate = templateFor(world, base);
     pivot.add(template.model.clone(true));
+    pivot.visible = !hiddenWhileLoading(ground, template.waiting);
+    shadow.visible = pivot.visible;
     return { kind: 'model', group, pivot, shadow, footprint: template.footprint, yaw: seededYaw(ground.id, base.ground.yawJitter), waiting: template.waiting, ...lit };
   };
 

@@ -1,4 +1,6 @@
-import type { BirdKind, CrawlerKind, FlockHabit, LifeGroup, LifeKind, MothKind } from './life-kinds.ts';
+import type { BirdKind, CrawlerKind, FlockHabit, LifeGroup, LifeKind, MothKind, Perch } from './life-kinds.ts';
+import type { Flock } from './bird-perch.ts';
+import { BIRD_PERCH, flockOf, isStartled, nerveOf, sit } from './bird-perch.ts';
 import type { BirdFlyby } from './bird-flyby.ts';
 import { createBirdFlyby, stepBirdFlyby } from './bird-flyby.ts';
 
@@ -6,7 +8,7 @@ export const LIFE_MOTION = {
   offBelow: 0.5,
   sleepBeyond: 38,
   turnRate: 7,
-  bird: { steer: 2.6, arrive: 0.12, landSlow: 2.2, climbFlap: 0.25, glideFlap: 0.18, flapUp: 6, flapDown: 1.6, preenEvery: 3.5, preenTurn: 0.9, leave: 3, scatter: 22, clear: 17, way: 11, wobble: 0.35, wobbleRate: 0.7, groundFlap: 0 },
+  bird: { steer: 2.6, arrive: 0.1, landSlow: 2.2, climbFlap: 0.25, glideFlap: 0.18, flapUp: 6, flapDown: 1.6, preenEvery: 3.5, preenTurn: 0.9, leave: 3, scatter: 22, clear: 17, way: 11, wobble: 0.35, wobbleRate: 0.7, groundFlap: 0 },
   crawler: { arrive: 0.05, leash: 3, fleeTurn: 0.6, safe: 1.8, stepRate: 2.2, jitter: 0.35, pauseShare: 0.6 },
   moth: { rateX: 1.3, rateY: 2.1, rateZ: 1.7, drift: 0.4, rise: 0.35, flap: 1 },
   seed: { a: 12.9898, b: 78.233, c: 43758.5453, group: 97, member: 13, draws: 10 },
@@ -37,6 +39,9 @@ export interface Creature {
   readonly velocity: Point3;
   readonly target: Point3;
   readonly flyby: BirdFlyby | null;
+  readonly flock: Flock;
+  readonly nerve: number;
+  peck: number;
   yaw: number;
   phase: number;
   flap: number;
@@ -67,14 +72,18 @@ export function lifeCount(count: number, density: number): number {
 export function spawnGroup(kind: LifeKind, group: LifeGroup, density: number, salt: number): Creature[] {
   const made: Creature[] = [];
   const count: number = lifeCount(group.count, density);
+  const flock: Flock = flockOf(group, kind.form === 'bird' || kind.form === 'crawler' ? kind.flee : 0);
   for (let index: number = 0; index < count; index += 1) {
     const seed: number = salt * LIFE_MOTION.seed.group + index * LIFE_MOTION.seed.member + 1;
     const turn: number = chance(seed, 1) * Math.PI * 2;
     const reach: number = Math.sqrt(chance(seed, 2)) * group.spread;
-    const home: Point3 = { x: group.x + Math.cos(turn) * reach, y: group.y, z: group.z + Math.sin(turn) * reach };
+    const perch: Perch = group.perches?.[index] ?? [group.x + Math.cos(turn) * reach, group.y, group.z + Math.sin(turn) * reach];
+    const home: Point3 = { x: perch[0], y: perch[1], z: perch[2] };
     const flyby: BirdFlyby | null = kind.form === 'bird' && group.flyby !== undefined ? createBirdFlyby(kind, group.flyby, home.x, home.z, index, chance(seed, 7)) : null;
     const circling: boolean = kind.form === 'bird' && flyby === null && group.habit === 'circle';
     const angle: number = chance(seed, 3) * Math.PI * 2;
+    const sitting: boolean = kind.form === 'bird' && flyby === null && !circling;
+    const yaw: number = chance(seed, 4) * Math.PI * 2;
     const start: Point3 = circling && kind.form === 'bird' ? { x: group.x + Math.cos(angle) * kind.circleRadius, y: group.y + kind.circleHeight, z: group.z + Math.sin(angle) * kind.circleRadius } : { ...home };
     made.push({
       kind,
@@ -85,12 +94,15 @@ export function spawnGroup(kind: LifeKind, group: LifeGroup, density: number, sa
       velocity: { x: 0, y: 0, z: 0 },
       target: { ...start },
       flyby,
-      yaw: chance(seed, 4) * Math.PI * 2,
+      flock,
+      nerve: nerveOf(index, chance(seed, 8)),
+      peck: 0,
+      yaw,
       phase: chance(seed, 5) * Math.PI * 2,
-      flap: 0,
+      flap: sitting ? BIRD_PERCH.sit.folded : 0,
       pace: 0,
       timer: chance(seed, 6) * (kind.form === 'crawler' ? kind.pause : LIFE_MOTION.bird.preenEvery),
-      angle,
+      angle: sitting ? yaw : angle,
       birdMode: circling ? 'flying' : 'perched',
       crawlerMode: 'still',
       draws: LIFE_MOTION.seed.draws,
@@ -177,10 +189,11 @@ export function stepBird(creature: Creature, kind: BirdKind, hero: Hero, time: n
       creature.timer -= dt;
       if (creature.timer <= 0) {
         creature.timer = LIFE_MOTION.bird.preenEvery * (LIFE_MOTION.preenFrom + nextChance(creature));
-        creature.yaw += (nextChance(creature) * 2 - 1) * LIFE_MOTION.bird.preenTurn;
+        creature.angle += (nextChance(creature) * 2 - 1) * LIFE_MOTION.bird.preenTurn;
+        if (nextChance(creature) < BIRD_PERCH.sit.peckShare) creature.peck = BIRD_PERCH.sit.peck;
       }
-      settleFlap(creature, LIFE_MOTION.bird.groundFlap, dt);
-      if (heroGap(creature, hero) < kind.flee) {
+      sit(creature, dt);
+      if (isStartled(creature, hero, time)) {
         creature.birdMode = 'flying';
         creature.timer = kind.settle;
         scatterFrom(creature, hero);
@@ -195,18 +208,19 @@ export function stepBird(creature: Creature, kind: BirdKind, hero: Hero, time: n
       fly(creature, kind, goal, kind.speed, dt);
       settleFlap(creature, creature.velocity.y > LIFE_MOTION.bird.climbFlap ? 1 : LIFE_MOTION.bird.glideFlap + LIFE_MOTION.bird.glideFlap * Math.max(0, Math.sin(time * LIFE_MOTION.bird.wobbleRate + creature.seed)), dt);
       creature.timer -= dt;
-      if (creature.habit === 'perch' && creature.timer <= 0 && homeGap(creature, hero) > kind.flee * LIFE_MOTION.bird.leave && wayHomeGap(creature, hero) > LIFE_MOTION.bird.way) creature.birdMode = 'landing';
+      if (creature.habit === 'perch' && creature.timer <= 0 && homeGap(creature, hero) > creature.flock.flee * LIFE_MOTION.bird.leave && wayHomeGap(creature, hero) > LIFE_MOTION.bird.way) creature.birdMode = 'landing';
       break;
     }
     case 'landing': {
       const gap: number = fly(creature, kind, creature.home, kind.speed, dt);
       settleFlap(creature, gap < kind.flee ? 1 : LIFE_MOTION.bird.glideFlap, dt);
-      if (heroGap(creature, hero) < kind.flee) {
+      if (heroGap(creature, hero) < creature.flock.flee) {
         creature.birdMode = 'flying';
         creature.timer = kind.settle;
         scatterFrom(creature, hero);
       } else if (gap < LIFE_MOTION.bird.arrive) {
         creature.birdMode = 'perched';
+        creature.angle = creature.yaw;
         creature.pos.x = creature.home.x;
         creature.pos.y = creature.home.y;
         creature.pos.z = creature.home.z;

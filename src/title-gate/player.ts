@@ -1,4 +1,4 @@
-import { GATE_AT_REST, GATE_MOTION, GATE_UNFILLED, crossedAt, ease, fillFlash, fillStep, filledTo, gatePose, passed, passing, settled, springTo, strainReached } from './motion.ts';
+import { GATE_AT_REST, GATE_UNFILLED, crossedAt, fillFlash, fillStep, filledTo, gatePose, passed, passing, settled, springTo, strainReached, thinning } from './motion.ts';
 import type { GateFill, GatePose, GateTimes } from './motion.ts';
 import type { GateBeat, GateColour, GateOrder } from './orders.ts';
 import type { GateMoment } from './renderer.ts';
@@ -108,7 +108,7 @@ export function createGatePlayer(parts: GatePlayerParts): GatePlayer {
         flash: fillFlash(fill, now),
         sinceRelease: times.pressed === null ? null : now - times.pressed,
         sincePart: times.parted === null ? null : now - times.parted,
-        mistAlone: times.thinned === null || now < times.thinned ? null : ease(0, GATE_MOTION.thin.takes, now - times.thinned),
+        mistAlone: times.thinned === null || now < times.thinned ? null : thinning(now - times.thinned),
         mistColour: colour,
       });
       say('drawn', true);

@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-24",
+  "version": "1.7",
+  "stage": "beta",
+  "title": "The first ten minutes, rebuilt",
+  "summary": "The gate, the shore, the first fights and the first caves have been rebuilt. Start a new hero to see all of it, or walk back through the caves with the one you have.",
+  "highlights": [
+    {
+      "title": "The gates open",
+      "text": "The title screen is a real gate now. Its seal turns, the bars slide back, the doors swing open and you walk through the mist into the game.",
+      "image": {
+        "src": "/changelog/beta-1-7/the-gates-open.webp",
+        "alt": "Two heavy carved doors swing open between burning torches, and pale mist shines through the gap."
+      }
+    },
+    {
+      "title": "A new shore",
+      "text": "Surf breaks around the rocks, puddles mirror the sky and grass bends in the wind. A lit path leads you to the way out.",
+      "image": {
+        "src": "/changelog/beta-1-7/a-real-shore.webp",
+        "alt": "A hero walks out of white surf onto a dark, rainy beach with boulders, puddles and driftwood."
+      }
+    },
+    {
+      "title": "Blows with weight",
+      "text": "Swings follow the real blade, hits throw sparks and leave scorch marks and blood on the stone, and dead enemies come to rest on the floor.",
+      "image": {
+        "src": "/changelog/beta-1-7/blows-with-weight.webp",
+        "alt": "A hero strikes an enemy in the rain, and sparks fly off the blade over the wet stone."
+      }
+    },
+    {
+      "title": "Caves by night",
+      "text": "The first caves are darker, with warm fires, shafts of light, moths and bats. You can see the way on from far off.",
+      "image": {
+        "src": "/changelog/beta-1-7/caves-by-night.webp",
+        "alt": "A hero stands in a dark cave camp lit by a campfire and a lantern, with a stone gateway nearby."
+      }
+    }
+  ],
+  "sections": [
+    {
+      "heading": "World and heroes",
+      "lines": [
+        "Finding your first weapon and reaching a new level light up your hero and the ground around them.",
+        "Coming back from a death is one clear moment instead of a sudden cut.",
+        "The Hideout and the Hall of Time have rounder rocks and cut stone, and their puddles are dark water.",
+        "Ways on are lit from the inside, so you can tell a door from a wall.",
+        "The Mage's tops are shorter, her coats and capes are gone, and some of her leg gear comes with fishnets."
+      ]
+    },
+    {
+      "heading": "Bag, trader and hints",
+      "lines": [
+        "Items slide between your bag, your stash and the trader, your gold counts up and down, and a sale sounds like coins.",
+        "The first hints stay on screen until you have done what they ask.",
+        "The markers for where an enemy will strike are clearer and no longer flood the floor with red."
+      ]
+    },
+    {
+      "heading": "On a phone",
+      "lines": [
+        "Text in the menus, the shop, the skill tree and on item cards is larger, and buttons fit a thumb.",
+        "You can read an item in the shop or your stash before you buy or take it.",
+        "Names, quest lines and small cards keep clear of your hero, both thumbs and the notch."
+      ]
+    }
+  ],
+  "tech": [
+    "A new hero's first area loads while you are still choosing.",
+    "The loading screen keeps moving while a new area is prepared, and the first fight no longer freezes."
+  ]
+}

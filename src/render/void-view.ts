@@ -1,6 +1,6 @@
 import type { Camera, IUniform, Scene, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { BufferAttribute, BufferGeometry, Color, DataTexture, DirectionalLight, Group, LinearFilter, Mesh, NoBlending, PlaneGeometry, Points, RedFormat, RepeatWrapping, ShaderMaterial, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4 } from 'three';
-import type { SurfaceDef, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
+import type { ZoneDef, ZoneExit } from '../../sim/content/types.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
@@ -16,11 +16,13 @@ import type { ShorePlace } from './shore-place.ts';
 import { placeToDraw, samePlace, wantedPlace } from './shore-place.ts';
 import { GROUND_FRAGMENT, GROUND_VERTEX, MIST_FRAGMENT, MIST_LAYER_FRAGMENT, MIST_SKIP, MIST_VERTEX, MOTE_FRAGMENT, MOTE_VERTEX } from './void-shaders.ts';
 import { postBufferTarget } from './scene-pass.ts';
-import { beforeScene, sceneOf } from './scene-hooks.ts';
+import { beforeScene, repeatableHook, sceneOf } from './scene-hooks.ts';
 import type { LifeEvent } from './life-view.ts';
 import type { ViewFocus, ZoneView } from './zone-view.ts';
 import { FIGURE_GAUGE } from './figure-gauge.ts';
 import type { BodySpan } from './figure-gauge.ts';
+import type { WakeFloor, WakeGround } from './wake-ground.ts';
+import { createWakeGround } from './wake-ground.ts';
 import type { WakeLights } from './wake-light.ts';
 import { createWakeLights, wakeCameraYaw, wakeLit } from './wake-light.ts';
 import { WAKE_LAMPS } from './character-loader.ts';
@@ -33,7 +35,6 @@ import { glimpseOrder, glimpseTurn, VOID_GLIMPSE } from './void-glimpse.ts';
 import { createWakeWisps } from './wake-wisps.ts';
 import { stormTint } from './void-tint.ts';
 import { createVoidNoise, VOID_NOISE } from './void-noise.ts';
-import { surfaceColourMap } from './surfaces.ts';
 import { firstWake, WAKE_ARCH, wakeArchAt, wakeArchLeft, WAKE_MIST } from '../opening/wake-reveal.ts';
 import { createWakeLightBake, type WakeLightBake } from './wake-light-bake.ts';
 
@@ -208,7 +209,7 @@ export function voidNoiseTexture(): DataTexture {
   return sharedNoise;
 }
 
-export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: SurfaceDef | null, glimpse: VoidGlimpses | null): ZoneView {
+export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFloor | null, glimpse: VoidGlimpses | null): ZoneView {
   const tier: VoidTier = VOID_VIEW.tiers[quality];
   const defines: Record<string, number | string> = { VOID_OCTAVES: tier.octaves, VOID_EDDIES: MIST.eddies, VOID_NOISE_SIZE: VOID_NOISE.size.toFixed(1) };
   const noiseTexture: DataTexture = voidNoiseTexture();
@@ -230,6 +231,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
   const bed: IUniform<Vector4> = { value: new Vector4(0, VOID_VIEW.bed.radius, VOID_VIEW.bed.contact, VOID_VIEW.bed.soft) };
   const wakeLights: WakeLights = createWakeLights();
   const wakeBake: WakeLightBake = createWakeLightBake(zone.id);
+  const wakeGround: WakeGround = createWakeGround(floor, noiseTexture, time);
   const field: MistField = createMistField(tier.cells);
   const drive: MistDrive = createMistDrive();
   const fieldTexture: DataTexture = new DataTexture(field.bytes, tier.cells, tier.cells, RedFormat);
@@ -286,7 +288,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
   const pearl: IUniform<number> = { value: 1 };
   const groundUniforms: Uniforms = UniformsUtils.merge([UniformsLib.fog]);
   Object.assign(groundUniforms, wakeBake.uniforms);
-  Object.assign(groundUniforms, { uWakeEarth: { value: rockSurface === null ? noiseTexture : surfaceColourMap(rockSurface) }, uWakeEarthMetres: { value: rockSurface?.metres ?? 0 } });
+  Object.assign(groundUniforms, wakeGround.uniforms);
   Object.assign(groundUniforms, { uColor: terrainColor, uShade: terrainShade, uFlashColor: flashColor, uShift: shift, uHero: hero, uFlashPos: flashPos, uFlash: flash, uFlashReach: flashReach, uRipple: { value: VOID_VIEW.ripple }, uPearl: pearl, uShadow: { value: VOID_VIEW.heroShadow }, uDither: dither, uHaze: { value: new Vector2(VOID_VIEW.haze.near, VOID_VIEW.haze.far) }, uMist: mistColor, uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uRock: color(VOID_VIEW.rockColor), uRockShade: color(VOID_VIEW.rockShade), uLight: light.uniform, uLightColor: color(VOID_LIGHT.color), uWarmCore: color(VOID_VIEW.lightColor), uWarmGround: { value: new Vector3(VOID_VIEW.warmGround.base, VOID_VIEW.warmGround.glint, VOID_VIEW.warmGround.ripple) }, uScatter: scatter, uScatterHalo: { value: VOID_VIEW.scatter.halo }, uScatterColor: color(VOID_VIEW.scatter.color), uLift: { value: new Vector4(VOID_VIEW.heroPool.radius, VOID_VIEW.heroPool.strength, VOID_VIEW.firePool.sharpness, VOID_VIEW.firePool.radius) }, uLiftColor: color(VOID_VIEW.heroPool.color), uNoise: noise, uBody: body, uBed: bed, uPale: wakePale, uClear: { value: new Vector4(VOID_VIEW.clearing.radius, VOID_VIEW.clearing.amount, VOID_VIEW.clearing.grain, VOID_VIEW.clearing.sheen) } });
   const groundMaterial: ShaderMaterial = new ShaderMaterial({ uniforms: groundUniforms, defines, vertexShader: GROUND_VERTEX, fragmentShader: GROUND_FRAGMENT, fog: true });
   const groundGeometry: PlaneGeometry = new PlaneGeometry(VOID_VIEW.groundSize, VOID_VIEW.groundSize);
@@ -366,7 +368,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     if (scene === hookedScene) return;
     unhook();
     hookedScene = scene;
-    unhook = scene === null ? unhooked : beforeScene(scene, shadeLayers);
+    unhook = scene === null ? unhooked : beforeScene(scene, repeatableHook(shadeLayers));
   };
   group.addEventListener('added', hookScene);
   group.addEventListener('removed', hookScene);
@@ -529,7 +531,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     takeLifeEvents(): LifeEvent[] {
       return [];
     },
-    ready: Promise.all([glimpse?.ready, wakeBake.prepare()]).then((): void => undefined),
+    ready: Promise.all([glimpse?.ready, wakeBake.prepare(), wakeGround.ready]).then((): void => undefined),
     setGraphics(): void {},
     update(now: number, dt: number, world: World, focus: ViewFocus): void {
       time.value = now;

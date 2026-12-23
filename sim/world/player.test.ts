@@ -385,7 +385,7 @@ for (const start of RUIN.starts) {
     world.player.pos = { x: start.x, z: start.z };
     world.trail = { x: start.x, z: start.z };
     for (let step: number = 0; step < Math.round(FACE.seconds / MOTION_DT); step += 1) stepWorld(world, [{ type: 'move', dest: RUIN.at, held: true }], MOTION_DT);
-    const placed = must(world.zone.props.find((prop): boolean => prop.prop === 'castle_wall_ruin' && prop.x === RUIN.at.x && prop.z === RUIN.at.z), 'wall ruin');
+    const placed = must(world.zone.props.find((prop): boolean => prop.prop === 'cut_wall_ruin' && prop.x === RUIN.at.x && prop.z === RUIN.at.z), 'wall ruin');
     const gap: number = Math.min(...propBlockers(must(content.props.get(placed.prop), placed.prop), placed.x, placed.z, placed.rotationDegrees).map((blocker: Blocker): number => blockerGap(blocker, world.player.pos.x, world.player.pos.z)));
     const radius: number = content.player.radius;
     assert.ok(gap <= radius + FACE.reach, `he stopped with his body ${(gap - radius).toFixed(2)} m from the wall ruin`);

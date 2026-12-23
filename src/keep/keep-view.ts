@@ -24,6 +24,7 @@ export interface KeepViewDeps {
   readonly cloud: () => boolean;
   readonly online: () => boolean;
   readonly inPlay: () => boolean;
+  readonly onAsking: (asking: boolean) => void;
   readonly signIn: () => void;
 }
 
@@ -105,11 +106,12 @@ export function createKeepView(deps: KeepViewDeps): KeepView {
       if (levelGained(level, world.player.level)) play = armPlay(play);
       level = world.player.level;
       const worth: boolean = worthAsking({ offered: deps.offered(), cloud: deps.cloud(), online: deps.online(), level: world.player.level, dismissedAt, now: deps.clock() });
-      const onScreen: boolean = deps.inPlay() && world.player.alive && !hudHidden(world);
+      const onScreen: boolean = deps.inPlay() && world.player.alive && world.dialogue === null && !hudHidden(world);
       play = stepPlay(play, { worth, onScreen, calm: calm(world.monsters, world.player.pos, world.time - world.glitch.lastFight), dt });
       note ??= sheetNote();
       setShown(note, worth);
       setShown(card, play.visible);
+      deps.onAsking(play.visible);
     },
   };
 }

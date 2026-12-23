@@ -14,7 +14,7 @@ import type { World } from './types.ts';
 const STEER: Steering = { maxTurnRate: 11.5, minTurnRate: 2, turnGain: 20, fullSpeedAngle: 0.25, sharpAngle: 1, sharpSpeed: 0.3, passRadius: 0.45, settleRadius: 0.2 };
 
 const CORNER = {
-  prop: 'castle_wall_ruin',
+  prop: 'cut_wall_ruin',
   at: { x: 66.5, z: 14 },
   pinned: { x: 2.38174247403319, z: -1.118096781669411 },
   facing: 0.0958079,

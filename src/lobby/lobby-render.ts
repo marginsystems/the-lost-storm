@@ -13,7 +13,7 @@ import { postBufferTarget } from '../render/scene-pass.ts';
 import { shadowLights, withoutFog, withShadowStandIns } from '../render/shadow-warm.ts';
 import type { ShadowLights } from '../render/shadow-warm.ts';
 import { STAGE } from '../render/stage.ts';
-import { unsorted, warmUp } from '../render/warm-up.ts';
+import { unsorted, warmInView, warmUp } from '../render/warm-up.ts';
 import type { ShaderCompiler } from '../render/warm-up.ts';
 import { withZoneBounceSuspended } from '../render/zone-bounce.ts';
 import { withZoneLightSuspended } from '../render/zone-light-bake.ts';
@@ -64,7 +64,7 @@ export interface LobbyPipeline {
   render(name: QualityName, devicePixelRatio: number): void;
   compile(name: QualityName): Promise<void>;
   compileInto(root: Object3D): Promise<void>;
-  warm(name: QualityName, devicePixelRatio: number, standIns: readonly Object3D[]): Promise<void>;
+  warm(name: QualityName, devicePixelRatio: number, standIns: readonly Object3D[], inView?: boolean): Promise<void>;
   release(): void;
 }
 
@@ -373,10 +373,14 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
     },
     compile,
     compileInto,
-    async warm(name: QualityName, devicePixelRatio: number, standIns: readonly Object3D[]): Promise<void> {
+    async warm(name: QualityName, devicePixelRatio: number, standIns: readonly Object3D[], inView: boolean = false): Promise<void> {
       sharpenFor(name);
       for (const root of standIns) sharpenTextures(root, anisotropyFor(name));
       fit(name, devicePixelRatio, tierBuilt(name));
+      if (inView) {
+        await warmInView(compiler, scene, camera, standIns, pacer);
+        return;
+      }
       await compile(name);
       await warmUp(compiler, scene, camera, standIns, null, pacer);
     },

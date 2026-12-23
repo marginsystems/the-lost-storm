@@ -15,7 +15,7 @@ export function changeText(change: number): string {
 }
 
 export interface PurseCount {
-  show(gold: number, live: boolean): void;
+  show(gold: number, live: boolean): number;
   refuse(): void;
 }
 
@@ -39,15 +39,19 @@ export function createPurseCount(purse: HTMLElement, text: HTMLElement, tells: b
   };
 
   return {
-    show(gold: number, live: boolean): void {
-      if (gold === wanted) return;
+    show(gold: number, live: boolean): number {
+      if (gold === wanted) return 0;
       const before: number | null = wanted;
       wanted = gold;
       window.cancelAnimationFrame(frame);
       frame = 0;
-      if (before === null || !live || window.matchMedia(PURSE_COUNT.still).matches) {
+      if (before === null || !live) {
         write(gold);
-        return;
+        return 0;
+      }
+      if (window.matchMedia(PURSE_COUNT.still).matches) {
+        write(gold);
+        return gold - before;
       }
       if (change !== null) {
         change.textContent = changeText(gold - before);
@@ -57,6 +61,7 @@ export function createPurseCount(purse: HTMLElement, text: HTMLElement, tells: b
       from = shown;
       began = performance.now();
       frame = window.requestAnimationFrame(step);
+      return gold - before;
     },
     refuse: (): void => replay(purse, 'refused'),
   };

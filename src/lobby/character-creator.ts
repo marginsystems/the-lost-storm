@@ -1,7 +1,7 @@
 import { BODY_PARTS, bodyProportions, CREATOR_BEARD, CREATOR_HAIR, NEUTRAL_PROPORTION, PROPORTION_LIMIT } from '../../sim/appearance.ts';
 import type { BodyPart, BodyProportions, CreatorFrame, HeroAppearance } from '../../sim/appearance.ts';
 import { mageLook, stepMageLook } from '../../sim/mage-looks.ts';
-import { el, setText, setVar } from '../hud/dom.ts';
+import { el, setClass, setText, setVar } from '../hud/dom.ts';
 import { EYE_SWATCHES, HAIR_SWATCHES, SKIN_SWATCHES } from '../render/hero-appearance.ts';
 import type { AppearanceSwatch } from '../render/hero-appearance.ts';
 import { nextStyle } from './character-creator-model.ts';
@@ -61,6 +61,20 @@ function field(parent: HTMLElement, title: string, className: string): HTMLField
   const group: HTMLFieldSetElement = el('fieldset', className, parent);
   el('legend', 'creator-label', group).textContent = title;
   return group;
+}
+
+interface Fold {
+  readonly body: HTMLElement;
+  readonly open: (on: boolean) => void;
+}
+
+function fold(parent: HTMLElement): Fold {
+  const root: HTMLDivElement = el('div', 'creator-fold', parent);
+  const body: HTMLDivElement = el('div', 'creator-fold-body', root);
+  return {
+    body,
+    open: (on: boolean): void => void setClass(root, 'open', on),
+  };
 }
 
 function radio(parent: HTMLElement, name: string, value: string): HTMLInputElement {
@@ -156,14 +170,14 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     return [option.value, input];
   }));
 
-  const mageLooks: HTMLFieldSetElement = field(controls, t('Look'), 'creator-styles');
+  const lookFold: Fold = fold(controls);
+  const mageLooks: HTMLFieldSetElement = field(lookFold.body, t('Look'), 'creator-styles');
   const mageStatus: HTMLSpanElement = el('span', 'creator-label', mageLooks);
   mageStatus.setAttribute('role', 'status');
   mageStatus.hidden = true;
   const mageStyle: HTMLSpanElement = styleStepper(mageLooks, { previous: t('Previous look'), next: t('Next look') }, (change: -1 | 1): void => {
     if (draft?.frame === 'woman') changeAppearance({ mageLook: stepMageLook(draft.appearance.mageLook, change) });
   });
-  mageLooks.hidden = true;
   const proportions: HTMLFieldSetElement = field(controls, t('Proportions'), 'creator-proportion-group');
   const sliders: HTMLDivElement = el('div', 'creator-proportions', proportions);
   const proportionFields: readonly ProportionField[] = BODY_PARTS.map((part: BodyPart): ProportionField =>
@@ -175,7 +189,8 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
   const hairStyle: HTMLSpanElement = styleStepper(styles, { previous: t('Previous hairstyle'), next: t('Next hairstyle') }, (change: -1 | 1): void => {
     if (draft !== null) changeAppearance({ hairStyle: nextStyle(draft.appearance.hairStyle, change, CREATOR_HAIR[draft.frame]) });
   });
-  const beards: HTMLFieldSetElement = field(controls, t('Beard'), 'creator-beards');
+  const beardFold: Fold = fold(controls);
+  const beards: HTMLFieldSetElement = field(beardFold.body, t('Beard'), 'creator-beards');
   const beardStyle: HTMLSpanElement = styleStepper(beards, { previous: t('Previous beard'), next: t('Next beard') }, (change: -1 | 1): void => {
     if (draft?.frame === 'man') changeAppearance({ beardStyle: nextStyle(draft.appearance.beardStyle ?? 0, change, CREATOR_BEARD) });
   });
@@ -185,8 +200,7 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
 
   const paint = (current: CreatorDraft): void => {
     for (const [frame, input] of frameInputs) input.checked = frame === current.frame;
-    const usesImportedModel: boolean = current.frame === 'woman';
-    mageLooks.hidden = !usesImportedModel;
+    lookFold.open(current.frame === 'woman');
     setText(mageStyle, t(mageLook(current.appearance.mageLook).label), mageStyle.textContent !== '');
     const shape: BodyProportions = bodyProportions(current.appearance);
     for (const { part, input, value } of proportionFields) {
@@ -198,7 +212,7 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
       input.setAttribute('aria-valuetext', spoken);
     }
     setText(hairStyle, t(CREATOR_HAIR[current.frame][current.appearance.hairStyle - 1]?.label ?? 'Original'), hairStyle.textContent !== '');
-    beards.hidden = current.frame !== 'man';
+    beardFold.open(current.frame === 'man');
     setText(beardStyle, t(CREATOR_BEARD[(current.appearance.beardStyle ?? 0) - 1]?.label ?? key('Clean Shaven')), beardStyle.textContent !== '');
     for (const group of swatches) {
       group.inputs.forEach((input: HTMLInputElement, index: number): void => { input.checked = current.appearance[group.key] === index; });

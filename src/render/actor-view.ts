@@ -6,6 +6,7 @@ import { createWakeLayer, type WakeLayer } from './wake-layer.ts';
 import { RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { AnimationAction, AnimationClip, Box3, Color, Object3D } from 'three';
 import type { FlightBody } from './flight-body.ts';
+import { floorBody } from './floor-rest.ts';
 import { createFlightBody } from './flight-body.ts';
 import { turnRoot } from './root-turn.ts';
 import { wakeClipTime, type WakePose } from './wake-pose.ts';
@@ -219,7 +220,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   const joints: BodyJoints = bodyJoints(rig.root, rig.def.bodyParts);
   const { head, hips, upperChest } = joints;
   const recoil: BodyRecoil = createBodyRecoil(joints);
-  const fall: BodyFall = createBodyFall(rig.root, rig.clips.death, hips ?? null, head ?? null, rig.inHands);
+  const fall: BodyFall = createBodyFall(rig.root, rig.clips.death, hips ?? null, head ?? null, rig.inHands, floorBody(rig.root, rig.def));
   let runningLean: RunningLean | undefined;
   const centre: SpinCentre = createSpinCentre();
   let centring: boolean = false;
@@ -409,7 +410,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const contact: number = walking && canLean ? Math.max(actor.plant ?? 0, easeInOut(actor.gait / ACTOR.plantRelease)) : 0;
       contacts?.apply(options.floor, dt, contact, contact * stride.jog());
       rig.stepWear(dt);
-      if (dead) fall.dropHeld(dt, options.floor - sink, settled);
+      if (dead) fall.meetFloor(dt, options.floor - sink, settled);
       rig.showWeapon?.(clips.current().getClip() !== gestureClip && (standArmed || clips.current().getClip() !== stand));
       if (!lying || woke === null) grounded.hide();
       else {
