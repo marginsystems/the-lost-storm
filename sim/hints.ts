@@ -37,6 +37,7 @@ export interface HintInput {
   readonly events: readonly WorldEvent[];
   readonly open: ReadonlySet<HintPanel>;
   readonly enabled: boolean;
+  readonly onScreen?: boolean;
 }
 
 export type HintChange = { readonly type: 'show'; readonly hint: HintDef } | { readonly type: 'hide'; readonly hint: HintDef; readonly done: boolean; readonly achieved: boolean };
@@ -113,7 +114,7 @@ function triggered(trigger: HintTrigger, world: World, objective: ObjectiveTarge
       holds = player.skillPoints > 0;
       break;
     case 'skill_learned':
-      holds = player.learned.includes(trigger.skill) && (trigger.threat === null || threatened(world, trigger.threat));
+      holds = player.learned.includes(trigger.skill) && player.bar.includes(trigger.skill) && (trigger.threat === null || threatened(world, trigger.threat));
       break;
     case 'slot_filled':
       holds = (player.bar[trigger.slot] ?? null) !== null;
@@ -218,7 +219,7 @@ export function stillTeaches(defs: HintsDef, state: HintState, trigger: HintTrig
 
 export function stillTeachesSkill(defs: HintsDef, state: HintState, skill: string, slot: number | null, enabled: boolean): boolean {
   const covers = (trigger: HintTrigger): boolean => (trigger.type === 'skill_learned' && trigger.skill === skill) || (trigger.type === 'slot_filled' && trigger.slot === slot);
-  return enabled && defs.hints.some((hint: HintDef): boolean => covers(hint.trigger) && !state.seen.has(hint.id));
+  return enabled && slot !== null && defs.hints.some((hint: HintDef): boolean => covers(hint.trigger) && !state.seen.has(hint.id));
 }
 
 function firstPoint(defs: HintsDef, world: World, state: HintState): HintDef | undefined {
@@ -269,7 +270,7 @@ export function stepHints(defs: HintsDef, world: World, state: HintState, input:
     creditWalk(defs, world, state);
   }
   if (current !== undefined) {
-    if (world.dialogue === null && !flashing) state.visibleFor += world.time - state.lastTime;
+    if (world.dialogue === null && !flashing && input.onScreen !== false) state.visibleFor += world.time - state.lastTime;
     state.lastTime = world.time;
     if (flashing) return changes;
     const ignored: WhenIgnored | null = state.visibleFor >= HINTS.maxShowSeconds ? whenIgnored(current, world) : null;
