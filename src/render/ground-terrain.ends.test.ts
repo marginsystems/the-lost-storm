@@ -15,7 +15,7 @@ const VIEW = { stride: 3, most: 0.04 } as const;
 
 void test('in the wide raised zones the ground reaches past the screen from almost every spot, with no gap between two areas', (): void => {
   const zones: ReadonlyMap<string, ZoneDef> = loadContent().zones;
-  for (const id of ['under_hall', 'lava_depths', 'still_reach_2', 'mended_ways', 'storm_rim']) {
+  for (const id of ['under_hall_2', 'lava_depths', 'still_reach_2', 'mended_ways', 'storm_rim']) {
     const zone: ZoneDef | undefined = zones.get(id);
     assert.ok(zone !== undefined, id);
     const columns: number = zoneColumns(zone);
