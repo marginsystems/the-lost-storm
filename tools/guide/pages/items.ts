@@ -163,7 +163,7 @@ export function itemsPage(data: GuideData): PageBody {
         'What you wear',
         para(
           `You have ${ITEM_SLOTS.length} slots: ${esc(list(ITEM_SLOTS.map((slot: ItemSlot): string => SLOT_NAMES[slot])))}. Your weapon sets your damage range, and every skill you use starts from it, so it is the slot that matters most. Everything else adds life, armour, speed and the rest.`,
-          `Item level sets the strength of a drop. Non-legendary armour and new rare weapons and charms use a shared curve for each slot. Common, magic and older rare weapons and charms keep their original base stats. Their flat bonuses gain ${growth} of the level 1 value per extra level. Their percentage bonuses scale up to ${ratioCap} times the level 1 value. Legendary items keep their own bonuses and powers. Random rolls have separate ranges by level.`,
+          `Item level sets the strength of a drop. Non-legendary armour and new rare weapons and charms use a shared curve for each slot, unless a weapon's own base hits harder at that level: then the new rare keeps its base stats. Common, magic and older rare weapons and charms keep their original base stats. Their flat bonuses gain ${growth} of the level 1 value per extra level. Their percentage bonuses scale up to ${ratioCap} times the level 1 value. Legendary items keep their own bonuses and powers. Random rolls have separate ranges by level.`,
         ),
       ),
       section(
@@ -203,7 +203,7 @@ export function itemsPage(data: GuideData): PageBody {
         'weapons',
         'Weapons',
         [
-          para(`These original base values apply to common, magic and legacy rare weapons. New rares use the shared weapon stats above. ${quarrel === undefined ? '' : `A crossbow turns Cleave into ${esc(quarrel.name)}, a shot.`} The damage below is for a level 1 item; it grows with the item's level.`),
+          para(`These original base values apply to common, magic and legacy rare weapons. A new rare uses the shared weapon stats above unless its own base hits harder at its level. ${quarrel === undefined ? '' : `A crossbow turns Cleave into ${esc(quarrel.name)}, a shot.`} The damage below is for a level 1 item; it grows with the item's level.`),
           table({ head: ['Weapon', 'From level', 'Damage', 'Attack speed', 'Changes'], rows: weaponRows(data), className: 'wide' }),
         ].join('\n'),
       ),

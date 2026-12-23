@@ -1,6 +1,6 @@
 import { ITEM_SLOTS } from '../../../sim/content/types.ts';
-import type { ItemSlot, RarityDef, StatMod } from '../../../sim/content/types.ts';
-import { slotMods, slotName } from '../../../sim/items.ts';
+import type { ItemBaseDef, ItemSlot, RarityDef, StatMod } from '../../../sim/content/types.ts';
+import { keepsOwnBase, slotMods, slotName } from '../../../sim/items.ts';
 import { describeMod, statLabel } from '../../../sim/stat-text.ts';
 import { ranges } from '../../../src/armory/rolls.ts';
 import type { RollRange } from '../../../src/armory/rolls.ts';
@@ -34,12 +34,15 @@ function slotTable(data: GuideData, slot: ItemSlot, rarity: RarityDef): string {
     return [esc(label), previous === undefined ? '—' : interval(previous), interval(row)];
   });
   const builtIn = (level: number): string => slotMods(content, slot, level).map((mod: StatMod): string => esc(describeMod(mod))).join(' · ');
-  const bases: string[] = [...content.itemBases.values()].filter((base): boolean => base.slot === slot && base.power === null && base.dropWeight > 0)
-    .map((base): string => link(`/armory/?base=${base.id}&level=${max}&rarity=${rarity.id}`, esc(base.name)));
+  const drops: readonly ItemBaseDef[] = [...content.itemBases.values()].filter((base): boolean => base.slot === slot && base.power === null && base.dropWeight > 0);
+  const shared = (level: number): string => (drops.some((base): boolean => keepsOwnBase(content, base, level)) ? 'Shared built-in stats at ' : 'Built in at ') + level;
+  const named = (base: ItemBaseDef): string => link(`/armory/?base=${base.id}&level=${max}&rarity=${rarity.id}`, esc(base.name));
+  const own: readonly ItemBaseDef[] = drops.filter((base): boolean => keepsOwnBase(content, base, max));
   return section('rare-' + slot, slotName(slot), [
-    para(PICKS[slot], `<b>Built in at ${LEVELS.compare}</b> · ${builtIn(LEVELS.compare)}`, `<b>Built in at ${max}</b> · ${builtIn(max)}`),
+    para(PICKS[slot], `<b>${shared(LEVELS.compare)}</b> · ${builtIn(LEVELS.compare)}`, `<b>${shared(max)}</b> · ${builtIn(max)}`),
     table({ head: ['Random roll', 'Level ' + LEVELS.compare, 'Level ' + max], rows }),
-    para('Find these drops in the Armory · ' + bases.join(' · ')),
+    ...(own.length === 0 ? [] : [para(`Keep their own, stronger built-in stats at ${max} · ` + own.map(named).join(' · '))]),
+    para('Find these drops in the Armory · ' + drops.map(named).join(' · ')),
   ].join('\n'));
 }
 
@@ -49,7 +52,7 @@ export function rareGear(data: GuideData): string {
   const { resistance, xp } = data.content.player;
   return section('rare-gear', 'Endgame rare gear', para(
     ITEM_SLOTS.map((slot): string => link('#rare-' + slot, esc(slotName(slot)))).join(' · '),
-    `Equipment stops at level ${xp.maxLevel}. Yellow items share built-in stats by slot and item level. Weapon families still change skills. Legendary powers have their own rules. Older rare weapons and charms keep their original base bonuses. Older rolled lines stay on your gear.`,
+    `Equipment stops at level ${xp.maxLevel}. Yellow items share built-in stats by slot and item level, except a weapon whose plain version hits harder: it keeps the plain version's own stats. Weapon families still change skills. Legendary powers have their own rules. Older rare weapons and charms keep their original base bonuses. Older rolled lines stay on your gear.`,
     `Each new rare rolls ${rarity.affixMin} to ${rarity.affixMax} different stats. Flat and percentage rolls for the same stat are alternatives. Higher levels raise the range, but a great lower-level roll can beat a low roll at the cap.`,
     `Attack speed starts at 100% and stops at ${capPercent(data, 'attackSpeed')}. Only gloves and charms can roll it on new rares. Only boots can roll movement speed. Compare your effective speed in Character. Extra speed above the cap gives no benefit. Critical chance stops at ${capPercent(data, 'critChance')}.`,
     `From item level ${LEVELS.compare}, helmets, body armour and leggings can roll damage, critical strike damage and maximum damage. The tables below show the ranges for new drops. Each resistance roll stops at 35%. Older items keep their original rolls, even above the new limits.`,

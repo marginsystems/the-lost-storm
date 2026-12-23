@@ -1,6 +1,6 @@
 import type { AffixDef, DropLean, ItemBaseDef, ItemSlot, RarityDef } from '../content/types.ts';
 import { ITEM_SLOTS } from '../content/types.ts';
-import { affixValue, leanedWeight, rollPool } from '../items.ts';
+import { affixValue, keepsOwnBase, leanedWeight, rollPool } from '../items.ts';
 import { depthLevel } from '../world/run-state.ts';
 import type { ItemInstance, RolledAffix } from '../world/types.ts';
 import { keepsStyle, wearing } from './owned.ts';
@@ -9,7 +9,8 @@ import type { Bench, Gain } from './scale.ts';
 
 export const HUNT = { roll: 0.75, lines: 4, tried: 5, bases: 2, leastGain: 0.01, uid: -1 } as const;
 
-const FRESH: RolledAffix = { affix: 'fresh', value: 0, slotVersion: 1 };
+const SLOT_STATS: RolledAffix = { affix: 'fresh', value: 0, slotVersion: 1 };
+const OWN_STATS: RolledAffix = { affix: 'fresh', value: 0 };
 
 export interface LineWorth {
   readonly affix: AffixDef;
@@ -109,13 +110,13 @@ interface Bare {
 function bareOf(bench: Bench, base: ItemBaseDef, slot: ItemSlot, level: number): Bare | null {
   const rarity: RarityDef | null = rarityFor(bench, base.power !== null);
   if (rarity === null) return null;
-  const item: ItemInstance = { uid: HUNT.uid, base: base.id, rarity: rarity.id, level, affixes: [FRESH], ledger: null };
+  const item: ItemInstance = { uid: HUNT.uid, base: base.id, rarity: rarity.id, level, affixes: [keepsOwnBase(bench.content, base, level) ? OWN_STATS : SLOT_STATS], ledger: null };
   return keepsStyle(bench, slot, item) ? { base, rarity, item, gain: gainOf(bench.worth({ equipped: wearing(bench.subject.equipped, slot, item) }), bench.now) } : null;
 }
 
 function quarryOf(bench: Bench, bare: Bare, slot: ItemSlot): Quarry {
   const lines: readonly AffixDef[] = bestLines(bench, slot, bare.item, bare.rarity);
-  const full: ItemInstance = { ...bare.item, affixes: [FRESH, ...lines.map((affix: AffixDef): RolledAffix => rolled(affix, bare.item.level))] };
+  const full: ItemInstance = { ...bare.item, affixes: [...bare.item.affixes, ...lines.map((affix: AffixDef): RolledAffix => rolled(affix, bare.item.level))] };
   return { base: bare.base, slot, level: bare.item.level, rarity: bare.rarity, lines, gain: gainOf(bench.worth({ equipped: wearing(bench.subject.equipped, slot, full) }), bench.now), bare: bare.gain, areas: areasFor(bench, bare.base) };
 }
 

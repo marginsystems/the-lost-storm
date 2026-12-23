@@ -165,7 +165,7 @@ export function market(root: HTMLElement, content: Content): void {
     if (item.unidentified === true) body.append(node('p', 'Identify it in game to see its stats.'));
     else {
       body.append(node('p', implicitText(content, item), 'stats'));
-      if (base.slot !== null && legacyRare(item, base.slot)) body.append(node('small', 'Legacy base stats · New rares use shared slot stats.'));
+      if (base.slot !== null && legacyRare(item, base.slot)) body.append(node('small', 'Built-in stats of its own base. Most rares share the stats of their slot.'));
       if (base.power !== null) body.append(node('p', base.power.text, 'power'));
       if (item.affixes.length > 0) body.append(rolled(content, base, item));
       body.append(marketFor(base.id));

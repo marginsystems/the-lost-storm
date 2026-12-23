@@ -404,7 +404,7 @@ function itemScaling(source: Fields): ItemScaling {
       return { stat: choice(entry, 'stat', STAT_IDS, where), start, mid, end };
     }));
   }
-  return { middleLevel, slots, implicitPerLevel: nonNegative(source, 'implicitPerLevel', 'items.scaling'), implicitRatioMax };
+  return { middleLevel, slots, implicitPerLevel: nonNegative(source, 'implicitPerLevel', 'items.scaling'), implicitRatioMax, heroDamagePercent: nonNegative(source, 'heroDamagePercent', 'items.scaling') };
 }
 
 export function parseContent(raw: RawContent): Content {

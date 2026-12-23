@@ -91,11 +91,22 @@ export function legacyRare(item: ItemInstance, slot: ItemSlot): boolean {
   return (slot === 'weapon' || slot === 'charm') && item.rarity === 'rare' && !item.affixes.some((line): boolean => line.slotVersion === 1);
 }
 
+function hitWorth(content: Content, mods: readonly StatMod[]): number {
+  const total = (stat: StatId): number => mods.reduce((sum: number, mod: StatMod): number => (mod.stat === stat && mod.op === 'add' ? sum + mod.value : sum), 0);
+  return ((total('damageMin') + total('damageMax')) / 2) * (1 + content.itemScaling.heroDamagePercent + total('damagePercent'));
+}
+
+export function keepsOwnBase(content: Content, base: ItemBaseDef, level: number): boolean {
+  if (base.slot !== 'weapon' || base.power !== null) return false;
+  return hitWorth(content, scaledBaseMods(content, base.implicit, level)) > hitWorth(content, slotMods(content, base.slot, level));
+}
+
 function implicitMods(content: Content, item: ItemInstance, preview: boolean = false): StatMod[] {
   const base: ItemBaseDef | null = baseOf(content, item);
   if (base !== null && base.slot !== null && base.power === null) {
     const armour: boolean = base.slot !== 'weapon' && base.slot !== 'charm';
-    if (armour || (item.rarity === 'rare' && (preview || !legacyRare(item, base.slot)))) return slotMods(content, base.slot, item.level);
+    const ownBase: boolean = preview ? keepsOwnBase(content, base, item.level) : legacyRare(item, base.slot);
+    if (armour || (item.rarity === 'rare' && !ownBase)) return slotMods(content, base.slot, item.level);
   }
   return scaledBaseMods(content, implicitOf(content, item), item.level);
 }
@@ -219,7 +230,7 @@ export function rollPool(content: Content, slot: ItemSlot, rarity: RarityDef, le
 
 function rollAffixes(content: Content, rng: Rng, base: ItemBaseDef, rarity: RarityDef, level: number, strength: number = 1, signature?: ItemStat, restore: boolean = false): RolledAffix[] {
   const pool: AffixDef[] = base.slot === null ? [] : restore ? unlockedAffixes(content, base.slot, level, true) : rollPool(content, base.slot, rarity, level);
-  const versioned: boolean = !restore && rarity.id === 'rare' && (base.slot === 'weapon' || base.slot === 'charm');
+  const versioned: boolean = !restore && rarity.id === 'rare' && (base.slot === 'charm' || (base.slot === 'weapon' && !keepsOwnBase(content, base, level)));
   const wanted: number = rng.int(rarity.affixMin, rarity.affixMax);
   const rolled: RolledAffix[] = [];
   while (rolled.length < wanted && pool.length > 0) {

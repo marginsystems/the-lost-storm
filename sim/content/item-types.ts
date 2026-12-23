@@ -182,4 +182,5 @@ export interface ItemScaling {
   readonly slots: ReadonlyMap<ItemSlot, readonly SlotLine[]>;
   readonly implicitPerLevel: number;
   readonly implicitRatioMax: number;
+  readonly heroDamagePercent: number;
 }

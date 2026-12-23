@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { loadContent } from './content/content.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import type { Content, RarityDef } from './content/types.ts';
-import { generateItem, itemMods, rollPool, slotMods } from './items.ts';
+import { generateItem, itemMods, keepsOwnBase, rollPool, slotMods } from './items.ts';
 import { createRng } from './rng.ts';
 import { readItemList } from './save.ts';
 import type { ItemInstance } from './world/types.ts';
@@ -17,16 +17,14 @@ function gear(base: string, level: number, rarity: string = 'rare'): ItemInstanc
   return must(generateItem(content, createRng(18), 1, level, base, rarity), base);
 }
 
-void test('all yellow drops of one slot share base stats, roll pools and the level ceiling', (): void => {
+void test('yellow drops of one slot share base stats unless a weapon keeps its own base, and all share roll pools and the level ceiling', (): void => {
   for (const slot of ITEM_SLOTS) {
     const bases = [...content.itemBases.values()].filter((base): boolean => base.slot === slot && base.power === null && base.dropWeight > 0);
-    const first = must(bases[0], slot);
-    const expected = itemMods(content, gear(first.id, cap));
-    for (const base of bases) {
-      const item: ItemInstance = gear(base.id, cap + 10);
-      assert.equal(item.level, cap);
-      assert.deepEqual(itemMods(content, item), expected, base.id);
-    }
+    const sharing = bases.filter((base): boolean => !keepsOwnBase(content, base, cap));
+    assert.equal(sharing.length < bases.length, slot === 'weapon');
+    const expected = itemMods(content, gear(must(sharing[0], slot).id, cap));
+    for (const base of bases) assert.equal(gear(base.id, cap + 10).level, cap);
+    for (const base of sharing) assert.deepEqual(itemMods(content, gear(base.id, cap)), expected, base.id);
     const stats = new Set(rollPool(content, slot, rare, cap).map((line): string => line.stat));
     assert.equal(stats.has('moveSpeed'), slot === 'feet');
     assert.equal(stats.has('attackSpeed'), slot === 'hands' || slot === 'charm');

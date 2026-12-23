@@ -11,7 +11,8 @@
       "charm": [{"stat": "critChance", "start": 0.02, "mid": 0.04, "end": 0.08}, {"stat": "maxMana", "start": 3, "mid": 64, "end": 200}]
     },
     "implicitPerLevel": 0.14,
-    "implicitRatioMax": 3.2
+    "implicitRatioMax": 3.2,
+    "heroDamagePercent": 1
   },
   "rarities": [
     {
