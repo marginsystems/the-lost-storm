@@ -40,6 +40,10 @@ interface FilmTuning {
   readonly sky: number;
   readonly skyMost: number;
   readonly skyGrey: number;
+  readonly litFrom: number;
+  readonly litTo: number;
+  readonly litSky: number;
+  readonly litMost: number;
   readonly mirrorFrom: number;
   readonly mirrorTo: number;
   readonly mirrorAcross: number;
@@ -98,6 +102,10 @@ export const GROUND_FILM: FilmTuning = {
   sky: 0.045,
   skyMost: 0.05,
   skyGrey: 0.55,
+  litFrom: 0.5,
+  litTo: 2.6,
+  litSky: 0.12,
+  litMost: 0.12,
   mirrorFrom: 0.36,
   mirrorTo: 0.78,
   mirrorAcross: 2.3,
@@ -171,13 +179,14 @@ export const FILM_TILT: string = [
 
 export const FILM_SHINE: string = [
   `vec3 filmLight = totalDiffuse / max( material.diffuseContribution, vec3( ${glsl(GROUND_FILM.least)} ) );`,
+  `float filmLit = smoothstep( ${glsl(GROUND_FILM.litFrom)}, ${glsl(GROUND_FILM.litTo)}, dot( filmLight, vec3( 0.333 ) ) );`,
   `vec2 filmLie = vPropWorld.xz + patchSlope * ${glsl(GROUND_FILM.mirrorBend)};`,
   `float filmSheen = smoothstep( ${glsl(GROUND_FILM.mirrorFrom)}, ${glsl(GROUND_FILM.mirrorTo)}, patchNoise( vec2( ( filmLie.x - filmLie.y ) * ${glsl(GROUND_FILM.mirrorAcross)}, ( filmLie.x + filmLie.y ) * ${glsl(GROUND_FILM.mirrorAlong)} ) ) );`,
   `vec3 filmMirror = filmLight * ( ${glsl(GROUND_FILM.mirrorLeast)} + ${glsl(GROUND_FILM.mirror)} * filmSheen ) * smoothstep( 0.0, ${glsl(GROUND_FILM.mirrorDepth)}, filmShape );`,
-  `filmMirror *= min( 1.0, ${glsl(GROUND_FILM.mirrorMost)} / max( max( filmMirror.r, max( filmMirror.g, filmMirror.b ) ), ${glsl(GROUND_FILM.least)} ) );`,
+  `filmMirror *= min( 1.0, mix( ${glsl(GROUND_FILM.mirrorMost)}, ${glsl(GROUND_FILM.litMost)}, filmLit * filmSheen ) / max( max( filmMirror.r, max( filmMirror.g, filmMirror.b ) ), ${glsl(GROUND_FILM.least)} ) );`,
   '#if NUM_HEMI_LIGHTS > 0',
   'vec3 filmSky = hemisphereLights[ 0 ].skyColor;',
-  `filmSky = mix( filmSky, vec3( dot( filmSky, vec3( 0.333 ) ) ), ${glsl(GROUND_FILM.skyGrey)} ) * ( ${glsl(GROUND_FILM.skyLeast)} + ${glsl(GROUND_FILM.sky)} * filmSheen ) * smoothstep( 0.0, ${glsl(GROUND_FILM.mirrorDepth)}, filmShape );`,
+  `filmSky = mix( filmSky, vec3( dot( filmSky, vec3( 0.333 ) ) ), ${glsl(GROUND_FILM.skyGrey)} ) * ( ${glsl(GROUND_FILM.skyLeast)} + ${glsl(GROUND_FILM.sky)} * filmSheen ) * smoothstep( 0.0, ${glsl(GROUND_FILM.mirrorDepth)}, filmShape ) * mix( 1.0, ${glsl(GROUND_FILM.litSky)}, filmLit );`,
   `filmMirror = max( filmMirror, filmSky * min( 1.0, ${glsl(GROUND_FILM.skyMost)} / max( max( filmSky.r, max( filmSky.g, filmSky.b ) ), ${glsl(GROUND_FILM.least)} ) ) );`,
   '#endif',
   'vec3 filmGlint = ( totalSpecular + filmMirror ) * patchCover;',
