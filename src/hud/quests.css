@@ -58,6 +58,7 @@ body.touch .under-fire > .hud-quests > .quest.in:not(.complete) {
 .quest.complete {
   opacity: 0;
   transform: translateX(26px);
+  transition: opacity var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-smooth-ms) var(--spring-smooth), margin-bottom var(--spring-smooth-ms) var(--spring-smooth) var(--spring-snappy-ms);
 }
 
 .quest-name {
@@ -78,7 +79,7 @@ body.touch .under-fire > .hud-quests > .quest.in:not(.complete) {
   text-wrap: balance;
   color: var(--text);
   text-shadow: var(--legible-shadow);
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-smooth-ms) var(--spring-smooth), color var(--spring-smooth-ms) var(--spring-smooth), max-height var(--spring-smooth-ms) var(--spring-smooth), margin-top var(--spring-smooth-ms) var(--spring-smooth);
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-smooth-ms) var(--spring-smooth), color var(--spring-smooth-ms) var(--spring-smooth), max-height var(--spring-smooth-ms) var(--spring-smooth), margin var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .quest-progress {
