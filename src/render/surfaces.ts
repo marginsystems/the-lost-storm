@@ -69,11 +69,15 @@ function textureKey(path: string, metres: number): string {
   return `${path}@${metres}`;
 }
 
+export function surfacePath(path: string): string {
+  return texturePath(path, TEXTURE_SET.halfOnly || renderBudget().halfTextures);
+}
+
 function loadTexture(path: string, metres: number, colour: boolean): Texture {
   const key: string = textureKey(path, metres);
   const cached: Loading | undefined = textures.get(key);
   if (cached !== undefined) return cached.texture;
-  const { texture, done }: SharedImage = images.use(assetUrl(texturePath(path, TEXTURE_SET.halfOnly || renderBudget().halfTextures)));
+  const { texture, done }: SharedImage = images.use(assetUrl(surfacePath(path)));
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
   texture.repeat.set(1 / metres, 1 / metres);
