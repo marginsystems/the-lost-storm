@@ -436,6 +436,11 @@ body.touch .tree-points-count {
     transform var(--spring-bouncy-ms) var(--spring-bouncy);
 }
 
+.chart-suggest {
+  min-width: 8.8em;
+  text-align: center;
+}
+
 .chart-zoom:hover,
 .chart-restart:hover,
 .chart-action:hover {
