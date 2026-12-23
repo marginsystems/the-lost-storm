@@ -32,6 +32,8 @@ import { createTerrainSight } from './terrain-sight.ts';
 import { buildGround, prepareGround } from './ground.ts';
 import type { MistWallView } from './mist-wall.ts';
 import { buildMistWall } from './mist-wall.ts';
+import type { FloorDialView } from './floor-dial.ts';
+import { createFloorDial } from './floor-dial.ts';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 import type { QualityName } from '../mobile/quality.ts';
 import type { Ground } from './ground.ts';
@@ -479,6 +481,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   if (mistWall !== null) group.add(mistWall.group);
   const embers: Embers = createEmbers(zone.weather.embers);
   if (embers.points !== null) group.add(embers.points);
+  const dial: FloorDialView | null = createFloorDial(content, zone);
+  if (dial !== null) group.add(dial.mesh);
   const air: CaveAir | null = createCaveAir(zone, quality === 'mobile');
   if (air !== null) group.add(air.points);
   const smoke: CampSmoke | null = createCampSmoke(smokeFires);
@@ -553,6 +557,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       if (bed === null && abyss.material instanceof MeshStandardMaterial) abyss.material.dispose();
       mistWall?.dispose();
       embers.dispose();
+      dial?.dispose();
       air?.dispose();
       smoke?.dispose();
     },
