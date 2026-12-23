@@ -1,7 +1,7 @@
 import type { SkillTarget, SkillVariant } from './chart-types.ts';
 import type { ItemSlot, ModOp, SkillMod, StatId, StatMod } from './types.ts';
 
-export const RARITY_MARKERS = ['none', 'shaft'] as const;
+export const RARITY_MARKERS = ['none', 'glow', 'shaft'] as const;
 export type RarityMarker = (typeof RARITY_MARKERS)[number];
 
 export interface RarityDef {

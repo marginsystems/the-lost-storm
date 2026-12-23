@@ -1,31 +1,12 @@
-.key-move-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 6px);
-  width: fit-content;
-  max-width: calc(100% - 24px);
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 3px 10px;
-  border-radius: 4px;
-  background: var(--legible-plate);
-  color: var(--text);
-  text-shadow: var(--legible-shadow);
-  font-size: 14px;
-  line-height: 1.55;
-  text-align: center;
-  pointer-events: none;
-  opacity: 0;
+.hud .key-move-line {
   visibility: hidden;
-  transform: translateY(10px);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     transform var(--spring-bouncy-ms) var(--spring-bouncy),
     visibility 0s linear var(--spring-smooth-ms);
 }
 
-.key-move-line.on {
+.hud .key-move-line.on {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);

@@ -56,6 +56,7 @@ import auraSignCss from './aura-sign.css?inline';
 import menuCss from './menu.css?inline';
 import weaponHudCss from './weapon-hud.css?inline';
 import clusterCss from './hud-cluster.css?inline';
+import hudArrivalCss from './hud-arrival.css?inline';
 
 const SHEETS: readonly string[] = [
   hudCss,
@@ -116,6 +117,7 @@ const SHEETS: readonly string[] = [
   menuCss,
   weaponHudCss,
   clusterCss,
+  hudArrivalCss,
 ];
 
 export const HUD_STYLES: string = SHEETS.join('\n');

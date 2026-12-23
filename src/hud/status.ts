@@ -1,4 +1,4 @@
-import { tagPart } from './hud-gate.ts';
+import { seatPart } from './hud-gate.ts';
 import type { Content } from '../../sim/content/types.ts';
 import { xpToNextLevel } from '../../sim/progression.ts';
 import type { XpReduction } from '../../sim/content/types.ts';
@@ -72,7 +72,7 @@ export function createNotices(parent: HTMLElement): Notices {
 
 export function createXpBar(parent: HTMLElement): XpBar {
   const element: HTMLDivElement = el('div', 'hud-xp', parent);
-  tagPart(element, 'xp');
+  seatPart(element, 'xp');
   const level: HTMLDivElement = el('div', 'xp-level', element);
   const track: HTMLDivElement = el('div', 'xp-track', element);
   const fill: HTMLDivElement = el('div', 'xp-fill', track);

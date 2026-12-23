@@ -27,15 +27,16 @@ export interface ActorPose {
 export function poseOf(actor: Actor, beat: number | null): ActorPose {
   const goal: ReadonlyVec2 | undefined = actor.kind === 'player' && actor.intent.type === 'move' && actor.path.length === 1 ? actor.path[0] : undefined;
   const press = actor.action?.skill.press;
+  const swinging: boolean = actor.kind === 'player' && actor.action !== null && actor.motion === 'knocked';
   const stride: ReadonlyVec2 | null = actor.kind === 'player' && actor.motion === 'stride' && press?.type === 'channel' && press.strafe === true ? actor.walked : null;
   return {
     ...(goal !== undefined && actor.gait > 0 ? { stoppingIn: distance(actor.pos, goal) / actor.gait } : {}),
     ...(press?.type === 'travel' && actor.alive && actor.action?.skill.vfx.style === 'firebird' ? { flightTime: actor.action.elapsed } : {}),
     pos: actor.pos,
     facing: stride === null || (stride.x === 0 && stride.z === 0) ? actor.facing : facingOf(stride),
-    motion: actor.motion,
+    motion: swinging ? 'still' : actor.motion,
     gait: actor.gait,
-    knockTime: knockTime(actor),
+    knockTime: swinging ? 0 : knockTime(actor),
     busy: actor.action !== null && stride === null,
     held: isTimeHeld(actor),
     tempo: actor.tempo,

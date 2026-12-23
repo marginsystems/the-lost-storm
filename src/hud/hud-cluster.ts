@@ -10,6 +10,7 @@ export interface HudCluster {
 
 export function createHudCluster(): HudCluster {
   const element: HTMLDivElement = el('div', 'hud-cluster', null);
+  tagPart(element, 'frame');
   const plate: HTMLDivElement = el('div', 'hud-plate', element);
   tagPart(el('div', 'hud-socket life', plate), 'life');
   tagPart(el('div', 'hud-socket mana', plate), 'mana');
@@ -18,5 +19,7 @@ export function createHudCluster(): HudCluster {
 }
 
 export function createPhonePlate(root: HTMLElement): HTMLElement {
-  return el('div', 'hud-phone-plate', root);
+  const plate: HTMLDivElement = el('div', 'hud-phone-plate', root);
+  tagPart(plate, 'frame');
+  return plate;
 }
