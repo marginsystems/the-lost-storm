@@ -6,8 +6,14 @@ export const LABEL_ROOM = {
   textAir: 20,
 } as const;
 
+export const SPOKEN_LINES: readonly string[] = ['.hud-bark.visible > .bark-name', '.hud-bark.visible > .bark-text'];
+
 export function withAir(rect: ScreenRect, air: number): ScreenRect {
   return { left: rect.left, top: rect.top - air, right: rect.right, bottom: rect.bottom + air };
+}
+
+export function textRoom(rect: ScreenRect): ScreenRect {
+  return withAir(rect, LABEL_ROOM.textAir);
 }
 
 export function notchBands(safe: SafeInsets | null, view: ViewSize): readonly ScreenRect[] {
