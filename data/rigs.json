@@ -3315,7 +3315,7 @@
         }
       ],
       "kneels": true,
-      "innerLight": { "color": "#4dffb0", "paint": [-1, 0.8, 0.2], "strength": 4, "core": 1, "coreGain": 1, "from": 0.006, "full": 0.02, "low": 1.88, "high": 2.02 },
+      "innerLight": { "color": "#ff6a24", "paint": [-1, 0.8, 0.2], "strength": 4, "core": 1, "coreGain": 1, "from": 0.006, "full": 0.02, "low": 1.88, "high": 2.02 },
       "cloth": {
         "panels": [
           { "bone": "pelvis", "from": [-0.112, 0.34, 0.09], "to": [0.112, 1.3, 0.3], "rows": 4, "columns": [[0, 0.12]], "garment": [0, 0.8, 0.12] },

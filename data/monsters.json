@@ -193,6 +193,7 @@
       "itemChance": 0.2
     },
     "color": "#d08a5a",
+    "innerColor": "#4dffb0",
     "tint": "#f2e4d6",
     "gear": [
       "echo_bell_staff"
