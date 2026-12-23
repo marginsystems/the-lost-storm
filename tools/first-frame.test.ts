@@ -19,7 +19,8 @@ const BUILT: string = [
 void test('the play page names the first frame styles once, ahead of every other stylesheet', (): void => {
   const named: readonly string[] = [...PLAY.matchAll(/<link rel="stylesheet" href="\/([^"]+)" \/>/g)].map((found: RegExpMatchArray): string => found[1] ?? '');
   assert.deepEqual(named.slice(0, FIRST_FRAME.sheets.length), FIRST_FRAME.sheets);
-  for (const mark of [FIRST_FRAME.page, FIRST_FRAME.after, ...FIRST_FRAME.sheets.map(sheetTag)]) assert.equal(PLAY.split(mark).length, 2, mark);
+  assert.equal(named[FIRST_FRAME.sheets.length], FIRST_FRAME.soft);
+  for (const mark of [FIRST_FRAME.page, FIRST_FRAME.after, sheetTag(FIRST_FRAME.soft), ...FIRST_FRAME.sheets.map(sheetTag)]) assert.equal(PLAY.split(mark).length, 2, mark);
   assert.ok(PLAY.indexOf(FIRST_FRAME.page) < PLAY.indexOf(FIRST_FRAME.after));
 });
 
@@ -30,6 +31,9 @@ void test('the built page carries the first frame styles in itself, in their own
   assert.deepEqual(places, [...places].sort((a: number, b: number): number => a - b));
   for (const path of FIRST_FRAME.sheets) assert.ok(!page.includes(sheetTag(path)));
   assert.ok(Math.max(...places) < page.indexOf(sheetTag('src/app.css')));
+  const soft: number = page.indexOf(`.from { content: '${FIRST_FRAME.soft} $& $1'; }`);
+  assert.ok(!page.includes(sheetTag(FIRST_FRAME.soft)));
+  assert.ok(page.indexOf(FIRST_FRAME.page) < soft && soft < page.indexOf(FIRST_FRAME.after), 'the sharper stand-in follows the gate, so it never holds up the first paint');
 });
 
 void test('the first frame brings exactly the shared tokens it uses, and an unknown one stops the build', (): void => {
