@@ -192,6 +192,7 @@ function wireSwitch(parts: TitleParts, keep: KeepPrompt | null): CharacterSwitch
     },
     dress: parts.dress,
     rebuild: parts.rebuild,
+    areaAhead: parts.zones.preloadHere,
   });
 }
 

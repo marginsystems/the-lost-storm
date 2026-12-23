@@ -23,6 +23,7 @@ export interface CharacterSwitchDeps {
   forget(known: boolean): void;
   dress(hero: string): Promise<void>;
   rebuild(): Promise<BuiltZone>;
+  areaAhead(): void;
 }
 
 export interface CharacterSwitch {
@@ -51,6 +52,7 @@ export function createCharacterSwitch(deps: CharacterSwitchDeps): CharacterSwitc
       await deps.dress(deps.pick.chosen).catch((error: unknown): void => {
         warnInConsole(`Loading the body of the chosen character failed: ${String(error)}`);
       });
+      if (stale) deps.areaAhead();
     },
     async ready(): Promise<void> {
       if (!stale) return;
