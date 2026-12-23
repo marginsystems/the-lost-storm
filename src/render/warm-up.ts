@@ -18,6 +18,7 @@ export const WARM_UP = {
   bytesPerTexel: 4,
   mipmapShare: 4 / 3,
   unknownTextureBytes: 1024 * 1024,
+  freshMaterialsPerDraw: 4,
 } as const;
 
 type Active = () => boolean;
@@ -371,32 +372,30 @@ function compileOne(compiler: ShaderCompiler, stage: SliceStage, camera: Camera,
   }
 }
 
+function compileOnce(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, object: Object3D): Promise<Object3D> | null {
+  const compiled: Compiled | undefined = compiledDrawables.get(object);
+  if (compiled?.lit === stage.lit) return compiled.started;
+  const started: Promise<Object3D> | null = compileOne(compiler, stage, camera, object);
+  if (started !== null) compiledDrawables.set(object, { lit: stage.lit, started });
+  return started;
+}
+
 export type CompileWait = (compiling: Promise<unknown>) => Promise<unknown>;
 
-async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, drawables: readonly Object3D[], pacer: FramePacer, wait: CompileWait | null, active: Active, budget: FrameBudget): Promise<void> {
+async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, drawables: readonly Object3D[], pacer: FramePacer, active: Active, budget: FrameBudget): Promise<void> {
   const compiling: Promise<Object3D>[] = [];
-  const fresh: Object3D[] = [];
-  for (const object of drawables) {
-    const compiled: Compiled | undefined = compiledDrawables.get(object);
-    const started: Promise<Object3D> | undefined = compiled?.lit === stage.lit ? compiled.started : undefined;
-    if (started === undefined) fresh.push(object);
-    else compiling.push(started);
-  }
   await workPaced(
-    fresh,
+    drawables,
     (object: Object3D): void => {
-      const started: Promise<Object3D> | null = compileOne(compiler, stage, camera, object);
-      if (started === null) return;
-      compiling.push(started);
-      compiledDrawables.set(object, { lit: stage.lit, started });
+      const started: Promise<Object3D> | null = compileOnce(compiler, stage, camera, object);
+      if (started !== null) compiling.push(started);
     },
     pacer,
     PACED_WORK.frameBudgetMs,
     null,
     active,
   );
-  const compiled: Promise<unknown> = Promise.allSettled(compiling);
-  await (wait === null ? compiled : wait(compiled));
+  await Promise.allSettled(compiling);
   await primePaced(compiler, pacer, active, budget);
 }
 
@@ -410,20 +409,95 @@ export async function primePaced(compiler: ShaderCompiler, pacer: FramePacer, ac
   await primePaced(compiler, pacer, active, budget);
 }
 
+async function uploadFound(compiler: ShaderCompiler, found: WarmSurvey, pacer: FramePacer, active: Active): Promise<void> {
+  await uploadTextures(compiler, found.textures.filter(uploadable), (texture: Texture): void => void warmedTextures.set(texture, texture.version), pacer, WARM_UP.textureBytesPerFrame, active);
+  if (active()) await finishStrips(found.textures, pacer);
+}
+
 async function drawPaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer, active: Active, budget: FrameBudget): Promise<void> {
   if (!active()) return;
-  await uploadTextures(compiler, found.textures.filter(uploadable), (texture: Texture): void => void warmedTextures.set(texture, texture.version), pacer, WARM_UP.textureBytesPerFrame, active);
+  await uploadFound(compiler, found, pacer, active);
   if (!active()) return;
-  await finishStrips(found.textures, pacer);
   await pacer.next();
   const fresh: readonly Object3D[] = found.drawables.filter((object: Object3D): boolean => warmedDrawables.get(object) !== stage.lit);
   await workPaced(framesOf(fresh, DRAW_LIMIT), (slice: readonly Object3D[]): void => drawSlice(compiler, stage, camera, slice), pacer, budget, SLICE_LIMIT, active);
 }
 
+function readySlice(ready: Object3D[], seen: Set<Material>): Object3D[] {
+  let cost: number = 0;
+  let fresh: number = 0;
+  let count: number = 0;
+  for (const object of ready) {
+    const unseen: readonly Material[] = materialsOf(object).filter((material: Material): boolean => !seen.has(material));
+    cost += DRAW_LIMIT.cost(object);
+    fresh += unseen.length;
+    if (count > 0 && (cost > DRAW_LIMIT.perFrame || fresh > WARM_UP.freshMaterialsPerDraw)) break;
+    for (const material of unseen) seen.add(material);
+    count += 1;
+  }
+  return ready.splice(0, count);
+}
+
+async function warmTogether(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer, wait: CompileWait, active: Active, budget: FrameBudget): Promise<void> {
+  const ready: Object3D[] = [];
+  const seen: Set<Material> = new Set<Material>();
+  const compiling: Promise<void>[] = [];
+  const waiting: Set<Object3D> = new Set<Object3D>(found.drawables);
+  const sleepers: (() => void)[] = [];
+  const settle = (object: Object3D): void => {
+    if (waiting.delete(object) && warmedDrawables.get(object) !== stage.lit) ready.push(object);
+    for (const wake of sleepers.splice(0)) wake();
+  };
+  const settledNext = (): Promise<void> => new Promise<void>((resolve: () => void): void => void sleepers.push(resolve));
+  const ask = (object: Object3D): void => {
+    const started: Promise<Object3D> | null = compileOnce(compiler, stage, camera, object);
+    if (started === null) {
+      settle(object);
+      return;
+    }
+    const settled = (): void => settle(object);
+    compiling.push(started.then(settled, settled));
+  };
+  const askAll = async (): Promise<void> => {
+    await workPaced(found.drawables, ask, pacer.unheld ?? pacer, PACED_WORK.frameBudgetMs, null, active);
+    await wait(Promise.allSettled(compiling));
+    for (const object of found.drawables) settle(object);
+  };
+  const drawFrame = (): boolean => {
+    const budgetMs: number = budget();
+    const started: number = pacer.now();
+    let sent: number = 0;
+    let worked: boolean = false;
+    do {
+      if (compiler.primeNext?.() !== true) {
+        const next: Object3D | undefined = ready[0];
+        if (next === undefined || (sent > 0 && sent + freshBytes(next) > WARM_UP.drawCostPerFrame)) break;
+        const slice: readonly Object3D[] = readySlice(ready, seen);
+        sent += SLICE_LIMIT.cost(slice);
+        drawSlice(compiler, stage, camera, slice);
+      }
+      worked = true;
+    } while (pacer.now() - started < budgetMs);
+    return worked;
+  };
+  const drawReady = async (): Promise<void> => {
+    if (!active()) return;
+    if (drawFrame()) await pacer.next();
+    else if (waiting.size > 0) await settledNext();
+    else return;
+    await drawReady();
+  };
+  await Promise.all([askAll(), uploadFound(compiler, found, pacer, active).then(drawReady)]);
+}
+
 async function warmPaced(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer, wait: CompileWait | null, active: Active, budget: FrameBudget): Promise<void> {
   const found: WarmSurvey = await survey(scene, standIns, camera, pacer);
   const stage: SliceStage = sliceStage(scene, standIns, found.lights);
-  await compilePaced(compiler, stage, camera, found.drawables, pacer, wait, active, budget);
+  if (wait !== null) {
+    await warmTogether(compiler, stage, camera, found, pacer, wait, active, budget);
+    return;
+  }
+  await compilePaced(compiler, stage, camera, found.drawables, pacer, active, budget);
   await drawPaced(compiler, stage, camera, found, pacer, active, budget);
 }
 

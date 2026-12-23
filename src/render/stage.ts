@@ -26,6 +26,8 @@ import { applyGrade, createGradeUniforms, gradedOutputPass } from './grade.ts';
 import type { Haze } from './haze.ts';
 import { createHaze } from './haze.ts';
 import { createOpeningEdgeAntialias, type OpeningEdgeAntialias } from './opening-edge-aa.ts';
+import type { Timers } from '../backend/backend.ts';
+import { createBrowserTimers } from '../browser-timers.ts';
 import { GPU } from '../gpu-release.ts';
 import { compileWithShadows } from './shadow-warm.ts';
 import { unsorted } from './warm-up.ts';
@@ -33,6 +35,7 @@ import { installDarkLightSkip } from '../three-kit/dark-lights.ts';
 import { installPointLightLoop } from '../three-kit/point-light-loop.ts';
 import { installSafeNormals } from '../three-kit/safe-normals.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
+import { compileUntilReady } from '../three-kit/compile-ready.ts';
 import { primeNextProgram } from '../three-kit/program-prime.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripUpload } from '../three-kit/strip-upload.ts';
@@ -143,8 +146,23 @@ export interface Stage {
   setTear(pass: Pass | null): void;
 }
 
+function isScene(object: Object3D): object is Scene {
+  return object instanceof Scene;
+}
+
+function startInto<T>(renderer: WebGLRenderer, target: WebGLRenderTarget | null, start: () => T): T {
+  const previous: WebGLRenderTarget | null = renderer.getRenderTarget();
+  renderer.setRenderTarget(target);
+  try {
+    return start();
+  } finally {
+    renderer.setRenderTarget(previous);
+  }
+}
+
 export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, startup: Display = AUTO_DISPLAY): Stage {
   let tier: QualityTier = initial;
+  const timers: Timers = createBrowserTimers();
   const renderer: WebGLRenderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   GPU.hold((): void => renderer.forceContextLoss());
   const steadyShadows: SteadyShadows = createSteadyShadows();
@@ -454,14 +472,10 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       return gpu.waiting();
     },
     compileAsync(target: Object3D, viewer: Camera): Promise<Object3D> {
-      const previous: WebGLRenderTarget | null = renderer.getRenderTarget();
-      renderer.setRenderTarget(composer === null ? null : composer.readBuffer);
       steadyShadows.steady(target);
-      try {
-        return compileWithShadows(target, target instanceof Scene ? target : scene, renderer.shadowMap.enabled && storm.castShadow, (): Promise<Object3D> => renderer.compileAsync(target, viewer, target instanceof Scene ? target : scene));
-      } finally {
-        renderer.setRenderTarget(previous);
-      }
+      const lit: Scene = isScene(target) ? target : scene;
+      const compile = (): Promise<Object3D> => compileUntilReady(renderer, target, viewer, lit, timers);
+      return startInto(renderer, composer === null ? null : composer.readBuffer, (): Promise<Object3D> => compileWithShadows(target, lit, renderer.shadowMap.enabled && storm.castShadow, compile));
     },
     drawOnce(target: Object3D, viewer: Camera): void {
       const previous: WebGLRenderTarget | null = renderer.getRenderTarget();

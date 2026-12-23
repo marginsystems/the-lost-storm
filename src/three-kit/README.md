@@ -72,7 +72,12 @@ Keeps built-in shader programs with stable keys for the rest of the session. Cus
 
 ### program-prime.ts
 
-Moves the first use of each new shader program off the frames that draw. In Chrome the first time three reads a program's uniforms (`getUniforms`, on its first draw) costs 5 to 25 ms of blocking work in the GPU process, even when the parallel compile reported the program complete long before. A warm-up draw that met several new programs in one frame dropped that frame. `primeNextProgram(renderer)` reads the uniforms of one ready program the renderer has not used yet, and the warm-up calls it once a frame after its compiles finish and before it draws. The programs, the draws and the picture are unchanged; only the frame each first use lands on moves.
+Moves the first use of each new shader program off the frames that draw. In Chrome the first time three reads a program's uniforms (`getUniforms`, on its first draw) costs 5 to 25 ms of blocking work in the GPU process, even when the parallel compile reported the program complete long before. A warm-up draw that met several new programs in one frame dropped that frame. `primeNextProgram(renderer)` reads the uniforms of one ready program the renderer has not used yet, and the warm-up calls it, up to its time in the frame, for the programs that are ready before it draws with them. The programs, the draws and the picture are unchanged; only the frame each first use lands on moves.
+
+### compile-ready.ts
+
+Says when everything a target draws with is compiled. three keeps every version of a material it has compiled (solid, see-through, back faces first), but its own `compileAsync` waits only for the last one, so a draw could start with a version still in the queue and block the graphics process until the queue emptied: 2 to 3 seconds for a player whose shaders are not stored yet. `compileUntilReady(renderer, target, camera, scene, timers)` compiles in the same way and resolves once every kept version is ready. The programs, the draws and the picture are unchanged.
+
 ### strip-upload.ts
 
 Uploads a big loaded image a strip of rows per frame instead of all at once. In Chrome a whole 2048² sRGB `ImageBitmap` upload took 27 to 50 ms in one `texSubImage2D`, one dropped frame for each of the hero and gear textures the title warms, while the same image written 512 rows a frame took about 1 ms a strip. `stripUpload(renderer, texture)` lets three allocate the texture with `source.dataReady` false, so `uploadTexture` runs `texStorage2D` and skips the pixels, then each `next()` writes one strip through the renderer's `state` and the last builds the mipmaps. The warm-up's texture uploads call it, a strip a frame, after the textures that upload whole.

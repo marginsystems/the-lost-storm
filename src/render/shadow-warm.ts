@@ -46,22 +46,37 @@ function keptFor(point: boolean, variance: boolean): WeakMap<Material, ShadowSta
   return made;
 }
 
+const DRESSED = ['visible', 'side', 'alphaTest', 'clipShadows', 'clippingPlanes', 'clipIntersection', 'wireframe', 'alphaMap', 'map', 'displacementMap', 'displacementScale', 'displacementBias'] as const;
+
+function undress(worn: object): () => void {
+  const before: ReadonlyMap<string, unknown> = new Map<string, unknown>(DRESSED.map((field: string): [string, unknown] => [field, Reflect.get(worn, field)]));
+  return (): void => {
+    for (const [field, value] of before) Reflect.set(worn, field, value);
+  };
+}
+
+function dressForShadow(worn: Material, material: Material, variance: boolean): Material {
+  worn.visible = material.visible;
+  worn.side = material.shadowSide ?? (variance ? material.side : SHADOW_SIDE[material.side]);
+  worn.alphaTest = material.alphaToCoverage ? SHADOW_WARM.coverageAlphaTest : material.alphaTest;
+  worn.clipShadows = material.clipShadows;
+  worn.clippingPlanes = material.clippingPlanes;
+  worn.clipIntersection = material.clipIntersection;
+  return Object.assign(worn, {
+    wireframe: Reflect.get(material, 'wireframe') === true,
+    alphaMap: textureOf(material, 'alphaMap'),
+    map: textureOf(material, 'map'),
+    displacementMap: textureOf(material, 'displacementMap'),
+    displacementScale: numberOf(material, 'displacementScale', 1),
+    displacementBias: numberOf(material, 'displacementBias', 0),
+  });
+}
+
 export function shadowStandIn(material: Material, point: boolean, variance: boolean): ShadowStandIn {
   const cache: WeakMap<Material, ShadowStandIn> = keptFor(point, variance);
   const made: ShadowStandIn = cache.get(material) ?? (point ? new MeshDistanceMaterial() : new MeshDepthMaterial());
   cache.set(material, made);
-  made.visible = material.visible;
-  if (made instanceof MeshDepthMaterial) made.wireframe = Reflect.get(material, 'wireframe') === true;
-  made.side = material.shadowSide ?? (variance ? material.side : SHADOW_SIDE[material.side]);
-  made.alphaMap = textureOf(material, 'alphaMap');
-  made.alphaTest = material.alphaToCoverage ? SHADOW_WARM.coverageAlphaTest : material.alphaTest;
-  made.map = textureOf(material, 'map');
-  made.clipShadows = material.clipShadows;
-  made.clippingPlanes = material.clippingPlanes;
-  made.clipIntersection = material.clipIntersection;
-  made.displacementMap = textureOf(material, 'displacementMap');
-  made.displacementScale = numberOf(material, 'displacementScale', 1);
-  made.displacementBias = numberOf(material, 'displacementBias', 0);
+  dressForShadow(made, material, variance);
   return made;
 }
 
@@ -78,7 +93,10 @@ function isMaterialList(value: unknown): value is Material[] {
 }
 
 function standInsFor(held: Material | Material[], custom: Material | undefined, point: boolean, variance: boolean): Material | Material[] {
-  if (custom !== undefined) return custom;
+  if (custom !== undefined) {
+    const seen: Material | undefined = Array.isArray(held) ? held.at(-1) : held;
+    return seen === undefined ? custom : dressForShadow(custom, seen, variance);
+  }
   return Array.isArray(held) ? held.map((material: Material): Material => shadowStandIn(material, point, variance)) : shadowStandIn(held, point, variance);
 }
 
@@ -95,6 +113,7 @@ export function withoutFog<T>(scene: Object3D, work: () => T): T {
 
 export function withShadowStandIns<T>(root: Object3D, point: boolean, variance: boolean, work: () => T): T {
   const restores: (() => void)[] = [];
+  const dressed: Set<Material> = new Set<Material>();
   root.traverse((object: Object3D): void => {
     if (!drawsMaterial(object)) return;
     const own: unknown = object.material;
@@ -107,7 +126,13 @@ export function withShadowStandIns<T>(root: Object3D, point: boolean, variance: 
       return;
     }
     const custom: unknown = point ? object.customDistanceMaterial : object.customDepthMaterial;
-    object.material = standInsFor(own, custom instanceof Material ? custom : undefined, point, variance);
+    const shared: Material | undefined = custom instanceof Material ? custom : undefined;
+    const free: Material | undefined = shared === undefined || dressed.has(shared) ? undefined : shared;
+    if (free !== undefined) {
+      dressed.add(free);
+      restores.push(undress(free));
+    }
+    object.material = standInsFor(own, free, point, variance);
     restores.push((): void => {
       object.material = own;
     });

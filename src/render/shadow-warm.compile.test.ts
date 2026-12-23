@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Object3D } from 'three';
-import { BoxGeometry, Fog, Material, Mesh, MeshStandardMaterial, Points, PointsMaterial, Scene } from 'three';
+import type { MeshStandardMaterialParameters, Object3D } from 'three';
+import { BackSide, BoxGeometry, DataTexture, DoubleSide, Fog, FrontSide, Material, Mesh, MeshDepthMaterial, MeshStandardMaterial, Points, PointsMaterial, Scene } from 'three';
+import type { SteadyShadows } from '../three-kit/steady-shadows.ts';
+import { createSteadyShadows } from '../three-kit/steady-shadows.ts';
 import { compileWithShadows } from './shadow-warm.ts';
 
 interface Bench {
@@ -70,4 +72,72 @@ void test('points that cast are compiled for the shadow map too, even when no me
     return Promise.resolve(scene);
   });
   assert.deepEqual(compiled, ['PointsMaterial', 'MeshDepthMaterial']);
+});
+
+void test('a mesh with a shadow material of its own compiles it with the map, side and cut-out three gives it when it draws', async (): Promise<void> => {
+  const { mesh, scene } = bench(true);
+  const map: DataTexture = new DataTexture(new Uint8Array(4), 1, 1);
+  const own: MeshDepthMaterial = new MeshDepthMaterial();
+  mesh.material = new MeshStandardMaterial({ map, side: DoubleSide, alphaTest: 0.3 });
+  mesh.customDepthMaterial = own;
+  const worn: unknown[] = [];
+  await compileWithShadows(scene, scene, true, (): Promise<Object3D> => {
+    worn.push(mesh.material, own.map, own.side, own.alphaTest);
+    return Promise.resolve(scene);
+  });
+  assert.deepEqual(worn.slice(4), [own, map, DoubleSide, 0.3]);
+});
+
+void test('a shadow material two meshes share is left as it was found once they are compiled', async (): Promise<void> => {
+  const { mesh, scene, compile } = bench(true);
+  const own: MeshDepthMaterial = new MeshDepthMaterial();
+  const other: Mesh = new Mesh(new BoxGeometry());
+  other.castShadow = true;
+  scene.add(other);
+  for (const caster of [mesh, other]) {
+    caster.material = new MeshStandardMaterial({ side: DoubleSide, map: new DataTexture(new Uint8Array(4), 1, 1) });
+    caster.customDepthMaterial = own;
+  }
+  const worn: readonly unknown[] = [mesh.material, other.material];
+  await compileWithShadows(scene, scene, true, compile);
+  assert.deepEqual([own.side, own.map, own.visible], [FrontSide, null, true]);
+  assert.deepEqual([mesh.material, other.material], worn);
+});
+
+void test('a shadow material that meshes of different looks share is compiled for each look', async (): Promise<void> => {
+  const { mesh, scene } = bench(true);
+  const map: DataTexture = new DataTexture(new Uint8Array(4), 1, 1);
+  const own: MeshDepthMaterial = new MeshDepthMaterial();
+  const other: Mesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial({ map }));
+  mesh.material = new MeshStandardMaterial({ side: DoubleSide, alphaTest: 0.3 });
+  other.castShadow = true;
+  scene.add(other);
+  for (const caster of [mesh, other]) caster.customDepthMaterial = own;
+  const looks: unknown[] = [];
+  await compileWithShadows(scene, scene, true, (): Promise<Object3D> => {
+    for (const worn of [mesh.material, other.material]) if (worn instanceof MeshDepthMaterial) looks.push([worn.side, worn.alphaTest, worn.map]);
+    return Promise.resolve(scene);
+  });
+  assert.deepEqual(looks, [[DoubleSide, 0.3, null], [BackSide, 0, map]]);
+});
+
+void test('meshes are only ever given one shadow material together when each dresses it for the same program, so compiling any of them readies it for all', async (): Promise<void> => {
+  const map: DataTexture = new DataTexture(new Uint8Array(4), 1, 1);
+  const looks: readonly MeshStandardMaterialParameters[] = [{}, { map }, { side: DoubleSide }, { map, side: DoubleSide }, { wireframe: true }];
+  const steady: SteadyShadows = createSteadyShadows();
+  const dressings: Map<unknown, Set<string>> = new Map<unknown, Set<string>>();
+  await Promise.all(
+    [...looks, ...looks].map((look: MeshStandardMaterialParameters): Promise<Object3D> => {
+      const { mesh, scene } = bench(true);
+      mesh.material = new MeshStandardMaterial({ ...look, color: 'red' });
+      steady.steady(mesh);
+      return compileWithShadows(scene, scene, true, (): Promise<Object3D> => {
+        const worn: unknown = mesh.material;
+        if (worn instanceof MeshDepthMaterial) dressings.set(worn, (dressings.get(worn) ?? new Set<string>()).add([worn.side, worn.map !== null, worn.wireframe, worn.alphaTest].join(' ')));
+        return Promise.resolve(scene);
+      });
+    }),
+  );
+  assert.equal(dressings.size, looks.length);
+  for (const dressing of dressings.values()) assert.equal(dressing.size, 1);
 });

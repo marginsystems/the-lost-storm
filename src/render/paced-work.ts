@@ -7,12 +7,13 @@ export const PACED_WORK = {
   gpuHoldMs: 1500,
   warmHoldMs: 160,
   warmBudgetMs: 500,
-  coveredBudgetMs: 3000,
+  coveredBudgetMs: 12_000,
 } as const;
 
 export interface FramePacer {
   now(): number;
   next(): Promise<void>;
+  readonly unheld?: FramePacer;
 }
 
 export interface GpuPacer extends FramePacer {
@@ -61,7 +62,9 @@ export interface GpuWork {
 function paceFences(pacer: FramePacer, gpu: GpuWork, holdMs: number, budgetMs: number, paused: () => boolean): GpuPacer {
   let remaining: number = budgetMs;
   let last: number | null = null;
+  const unheld: FramePacer = heldWhile(pacer, paused);
   return {
+    unheld,
     caughtUp(): boolean {
       return last !== null && gpu.finished(last);
     },
@@ -71,7 +74,7 @@ function paceFences(pacer: FramePacer, gpu: GpuWork, holdMs: number, budgetMs: n
     next(): Promise<void> {
       const ticket: number = gpu.mark();
       last = ticket;
-      if (remaining <= 0) return heldWhile(pacer, paused).next();
+      if (remaining <= 0) return unheld.next();
       let previous: number = pacer.now();
       let elapsed: number = 0;
       let waiting: boolean = false;
