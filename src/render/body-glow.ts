@@ -18,7 +18,7 @@ export interface BodyGlow {
   hit(color: Color, strength: number): void;
   hover(on: boolean): void;
   unpunch(): void;
-  step(dt: number, held: boolean): number;
+  step(dt: number, held: boolean, wallDt?: number): number;
   paint(dt: number, dead: boolean, heat: number): void;
 }
 
@@ -50,11 +50,11 @@ export function createBodyGlow(rig: Pick<RigInstance, 'setFlash' | 'setHover'>, 
     unpunch(): void {
       punchAge = Infinity;
     },
-    step(dt: number, held: boolean): number {
+    step(dt: number, held: boolean, wallDt: number = dt): number {
       springTo(heldLevel, held ? 1 : 0);
       stepSpring(heldLevel, dt);
       heldClock = heldLevel.value > 0 ? heldClock + dt : 0;
-      flash = Math.max(0, flash - GLOW.flashDecay * dt);
+      flash = Math.max(0, flash - GLOW.flashDecay * wallDt);
       punchAge += dt;
       return punch * hitCompression(punchAge);
     },

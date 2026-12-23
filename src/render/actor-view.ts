@@ -21,6 +21,7 @@ import { strideTurn, type StrideTurn } from './stride-turn.ts';
 import { createTurnStep, TURN_STEP, type TurnStep } from './turn-step.ts';
 import { angleBetween } from '../../sim/world/movement.ts';
 import { bodyJoints, type BodyJoints } from './body-joints.ts';
+import { createBodyRecoil, type Blow, type BodyRecoil } from './body-recoil.ts';
 import { createSpinLean, type SpinLean } from './spin-lean.ts';
 import type { ActionClip, GaitClip, RigInstance } from './character-loader.ts';
 import type { ClipKind, GaitChoice, KnockPose } from './locomotion.ts';
@@ -186,11 +187,19 @@ function stridePlayer(rig: RigInstance, clips: ClipPlayer, scale: number, ground
   return { begin, play, jog: (): number => jogging?.getEffectiveWeight() ?? 0 };
 }
 
+function primeClips(rig: RigInstance): void {
+  for (const clip of rig.clips.death) rig.mixer.clipAction(clip);
+  for (const clip of rig.clips.hit) rig.mixer.clipAction(clip);
+}
+
 export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG): ActorView {
   const sample: StrideSample = strideSample();
   const steering: StrideTurn = strideTurn(scale);
   let contacts: StrideContact | undefined;
-  const clips: ClipPlayer = createClipPlayer(rig, idleClip(rig), (): void => runningLean?.restore());
+  const clips: ClipPlayer = createClipPlayer(rig, idleClip(rig), (): void => {
+    recoil.restore();
+    runningLean?.restore();
+  });
   let oneShot: number = 0;
   let dead: boolean = false;
   let fading: boolean = false;
@@ -203,6 +212,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   let risen: boolean = false;
   const joints: BodyJoints = bodyJoints(rig.root, rig.def.bodyParts);
   const { head, hips, upperChest } = joints;
+  const recoil: BodyRecoil = createBodyRecoil(joints);
   let runningLean: RunningLean | undefined;
   const centre: SpinCentre = createSpinCentre();
   let centring: boolean = false;
@@ -286,6 +296,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const walking: boolean = (shared || (heroTiming && options.runningLean !== undefined)) && !dead && !lying && !spinning && !source.busy && !source.held && (source.motion === 'stride' || source.motion === 'still');
       const actor: ActorPose = sample(source, dt, walking, shared, eligible ? steering.release() : 0);
       const weighted: boolean = options.runningLean === true || (walking && shared);
+      recoil.step(dt);
       runningLean?.restore();
       const beforeYaw: number = yaw;
       heat = flight.step(dt, actor.flightTime !== undefined && !dead, angleBetween(beforeYaw, actor.facing));
@@ -354,11 +365,11 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       }
       const sink: number = options.sink ?? 0;
       rig.root.position.y -= sink;
-      turnRoot(rig.root, turnX, turnY, turnZ);
+      turnRoot(rig.root, turnX + recoil.pitch(turnY), turnY, turnZ + recoil.roll(turnY));
       springTo(pace, actorPaceTarget(dead, actor.held, actor.tempo ?? 1));
       stepSpring(pace, dt);
       pace.value = clamped(pace.value, ACTOR.heldPace, 1);
-      const squash: number = glow.step(dt, actor.held && !dead);
+      const squash: number = glow.step(dt, actor.held && !dead, options.wallDt);
       const widen: number = 1 / Math.sqrt(1 - squash);
       const grow: number = 0.35 + 0.65 * options.rise;
       rig.root.scale.set(scale * grow * widen, scale * grow * (1 - squash), scale * grow * widen);
@@ -378,6 +389,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const running: boolean = canLean && actor.motion === 'stride' && actor.gait >= RUNNING_LEAN.minSpeed;
       if (running && runningLean === undefined && upperChest !== undefined) runningLean = createRunningLean(upperChest);
       runningLean?.apply(canLean, actor.gait, beforeYaw, yaw, dt, actor.stoppingIn);
+      if (!posing) recoil.apply();
       if (centring && hips !== null) followPivot(centre, rig.root, pivot ?? hips);
       if (walking && canLean && actor.gait > 0) contacts ??= strideContact(rig.root, shared ? scale : 1);
       const contact: number = walking && canLean ? Math.max(actor.plant ?? 0, easeInOut(actor.gait / ACTOR.plantRelease)) : 0;
@@ -474,11 +486,10 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       oneShot = clip === null || dead ? 0 : Math.max(0, clip.duration - ACTOR.recoverFade);
       if (clip !== null && !dead) clips.play(clip, ACTOR.recoverFade, 1, true, true);
     },
-    interrupt(): void {
-      if (!dead) react(0);
-    },
-    hit(color: Color, strength: number, stagger: boolean): void {
+    interrupt: (): void => (dead ? undefined : react(0)),
+    hit(color: Color, strength: number, stagger: boolean, blow: Blow | null = null): void {
       glow.hit(color, strength);
+      if (blow !== null) recoil.strike(blow);
       if (!dead && stagger) react(0);
     },
     glance(span: number): void {
@@ -519,6 +530,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     revive(): void {
       dead = false;
       glow.unpunch();
+      recoil.reset();
       flinchLeft = 0;
       resume = null;
       glance = null;
@@ -555,19 +567,12 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         }
       }
     },
-    setHover(hovered: boolean): void {
-      glow.hover(hovered);
-    },
+    setHover: (hovered: boolean): void => glow.hover(hovered),
     bounds(out: Box3): void {
       actorBounds(rig.root, out);
     },
-    prime(): void {
-      for (const clip of rig.clips.death) rig.mixer.clipAction(clip);
-      for (const clip of rig.clips.hit) rig.mixer.clipAction(clip);
-    },
-    setShadowOpacity(amount: number): void {
-      shadow.shade(amount);
-    },
+    prime: (): void => primeClips(rig),
+    setShadowOpacity: (amount: number): void => shadow.shade(amount),
     detach(): void {
       shadow.detach();
       grounded.hide();

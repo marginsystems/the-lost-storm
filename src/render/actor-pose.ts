@@ -3,6 +3,7 @@ import type { ReadonlyVec2 } from '../../sim/math.ts';
 import { distance, facingOf } from '../../sim/math.ts';
 import type { Actor, Motion } from '../../sim/world/types.ts';
 import { isTimeHeld, knockTime } from '../../sim/world/movement.ts';
+import type { Blow } from './body-recoil.ts';
 import type { RigInstance } from './character-loader.ts';
 import type { SpinPose } from './spin-view.ts';
 import type { WakePose } from './wake-pose.ts';
@@ -51,6 +52,7 @@ export interface SyncOptions {
   readonly floor: number;
   readonly turnRate: number;
   readonly seen: boolean;
+  readonly wallDt?: number;
   readonly runningLean?: boolean;
   readonly sink?: number;
   readonly reducePhysiqueMotion?: boolean;
@@ -65,7 +67,7 @@ export interface ActorView {
   startAction(animation: string, windup: number, recovery: number): boolean;
   gesture(clip: AnimationClip | null, hold: AnimationClip | null, armed: boolean): void;
   interrupt(): void;
-  hit(color: Color, strength: number, stagger: boolean): void;
+  hit(color: Color, strength: number, stagger: boolean, blow?: Blow | null): void;
   glance(span: number): void;
   flinch(span: number): void;
   die(): void;
