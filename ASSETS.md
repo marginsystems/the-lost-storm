@@ -1076,6 +1076,13 @@ node tools/simplify-models.ts 0.50 0.007 public/models/cave/gold_bag.glb
 node tools/compress-models.ts public/models/cave/basket_lidded.glb public/models/cave/jug_white.glb public/models/cave/gold_bag.glb
 ```
 
+Seven small cave models carry pictures no larger than the camera can show: 512 pixels, and 384 for the basket. Together they go from 624 KB to 318 KB. Run this last, once, after the passes in this section.
+
+```bash
+node tools/shrink-textures.ts 512 public/models/cave/jug_white.glb public/models/cave/mushroom_shelf.glb public/models/cave/lantern.glb public/models/cave/ribcage.glb public/models/cave/skull_a.glb public/models/cave/bone_b.glb
+node tools/shrink-textures.ts 384 public/models/cave/basket_lidded.glb
+```
+
 The ribcage, loose bone, and giant ribs go from 3,224 to 2,368 triangles. Start with the compressed originals in commit `fdeca45`, simplify each once, then recompress. Cave, shore, and ash material assignments are defined in `data/props.json`.
 
 ```bash
