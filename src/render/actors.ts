@@ -312,7 +312,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         switch (event.type) {
           case 'skill_start':
             if (event.skill.press?.type === 'travel') viewOf(event.actorId)?.standDown();
-            else viewOf(event.actorId)?.startAction(event.skill.animation, event.windup, event.recovery);
+            else viewOf(event.actorId)?.startAction(event.skill.animation, event.windup, event.recovery, (roster.get(event.actorId) ?? null) !== null);
             break;
           case 'skill_interrupt':
             viewOf(event.actorId)?.interrupt();

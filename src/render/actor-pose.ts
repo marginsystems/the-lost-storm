@@ -66,7 +66,7 @@ export interface ActorView {
   readonly headRise: (dt: number) => number;
   sync(dt: number, actor: ActorPose, options: SyncOptions): void;
   setShadowOpacity(amount: number): void;
-  startAction(animation: string, windup: number, recovery: number): boolean;
+  startAction(animation: string, windup: number, recovery: number, coiled?: boolean): boolean;
   gesture(clip: AnimationClip | null, hold: AnimationClip | null, armed: boolean): void;
   interrupt(): void;
   hit(color: Color, strength: number, stagger: boolean, blow?: Blow | null): void;

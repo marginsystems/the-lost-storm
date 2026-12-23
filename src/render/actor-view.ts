@@ -1,6 +1,6 @@
 import { strideContact, type StrideContact } from './stride-contact.ts';
 import { sharedGaits, strideSample, type StrideSample } from './stride-sample.ts';
-import { easeInOut } from './motion-blend.ts';
+import { coilBias, easeInOut } from './motion-blend.ts';
 import { createClipPlayer, type ClipPlayer, type Resume as HeldClip } from './clip-player.ts';
 import { createWakeLayer, type WakeLayer } from './wake-layer.ts';
 import { RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
@@ -59,6 +59,7 @@ export const ACTOR = {
   heroBlend: 0.1,
   heroTail: 0.04,
   hitFade: 0.05,
+  breakFade: 0.15,
   hitSpeed: 1.7,
   hitTime: 0.28,
   recoverFade: 0.3,
@@ -204,6 +205,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     runningLean?.restore();
   }, stood);
   let oneShot: number = 0;
+  let coiling: boolean = false;
   let dead: boolean = false;
   let fading: boolean = false;
   let clock: number = 0;
@@ -260,7 +262,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     if (rig.clips.hit.length === 0) return;
     const clip: AnimationClip = bodyClip(rig, 'hit', chance);
     const length: number = Math.max(ACTOR.hitTime, span);
-    clips.play(clip, ACTOR.hitFade, clip.duration > 0 ? clamped(clip.duration / length, ACTOR.minActionSpeed, ACTOR.hitSpeed) : ACTOR.hitSpeed, true, true);
+    clips.play(clip, coiling && acting !== null ? ACTOR.breakFade : ACTOR.hitFade, clip.duration > 0 ? clamped(clip.duration / length, ACTOR.minActionSpeed, ACTOR.hitSpeed) : ACTOR.hitSpeed, true, true);
     oneShot = length;
     recovering = true;
     acting = null;
@@ -472,7 +474,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       acting = clips.current();
       spinPose = clips.current();
     },
-    startAction(animation: string, windup: number, recovery: number): boolean {
+    startAction(animation: string, windup: number, recovery: number, coiled: boolean = false): boolean {
       const entry: ActionClip | undefined = actionClip(rig, animation);
       if (dead || entry === undefined) return false;
       const timed: boolean = entry.impactTime > 0 && windup > 0;
@@ -482,9 +484,10 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       if (compatible) steering.attack(windup);
       oneShot = windup + recovery + tail;
       acting = clips.current();
+      coiling = coiled;
       flinchLeft = 0;
       resume = null;
-      if (timed) clips.followWith({ duration: windup, rate: clips.current().timeScale, left: windup, speed: clamped((entry.clip.duration - entry.impactTime) / (recovery + tail), ACTOR.minFollowSpeed, ACTOR.maxActionSpeed) });
+      if (timed) clips.followWith({ duration: windup, rate: clips.current().timeScale, left: windup, speed: clamped((entry.clip.duration - entry.impactTime) / (recovery + tail), ACTOR.minFollowSpeed, ACTOR.maxActionSpeed), ...(coiled ? { bias: coilBias(windup) } : {}) });
       return true;
     },
     gesture(clip: AnimationClip | null, hold: AnimationClip | null, armed: boolean): void {

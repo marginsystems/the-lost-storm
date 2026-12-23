@@ -11,6 +11,7 @@ export interface FollowThrough {
   readonly rate: number;
   left: number;
   readonly speed: number;
+  readonly bias?: number;
 }
 
 export interface Resume {
@@ -47,7 +48,7 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
   const advancePose = (step: number | null): void => {
     if (step !== null && !frozen) blend.advance(step);
     if (follow !== null && step !== null && !frozen) {
-      current.timeScale = follow.rate * impactScale(follow.left, follow.duration, Math.min(step, follow.left));
+      current.timeScale = follow.rate * impactScale(follow.left, follow.duration, Math.min(step, follow.left), follow.bias);
       if (step >= follow.left) {
         updateRigAnimation(rig, follow.left);
         const remaining: number = step - follow.left;
