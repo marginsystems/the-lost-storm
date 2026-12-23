@@ -29,6 +29,16 @@ export function frameGate(state: FrameState): FrameGate {
   return { collect: state.playing && !state.hidden && (state.blocking || !state.lost), queue: step && !state.menuOpen, step, draw: state.playing && !state.hidden && state.presenting && fed, present: state.presenting && !state.covered };
 }
 
+export interface CoverState {
+  readonly blocking: boolean;
+  readonly building: boolean;
+}
+
+export function sparesFrame(gate: Pick<FrameGate, 'draw'>, cover: CoverState, gpuQueued: number): boolean {
+  if (!cover.blocking) return false;
+  return gate.draw || (cover.building && gpuQueued < FRAME_GATE.queuedUnderVeil);
+}
+
 export type BreakState = Pick<FrameState, 'playing' | 'blocking' | 'lost' | 'menuOpen' | 'covered'>;
 
 export function stoppedAtBreak(state: BreakState): boolean {

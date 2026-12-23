@@ -2,7 +2,7 @@ import { insideAwakeMoment } from '../sim/world/moments.ts';
 import { stepWorld } from '../sim/world/step.ts';
 import type { Command, World, WorldEvent } from '../sim/world/types.ts';
 import type { BreakState, FrameGate, SceneDraw } from './frame-gate.ts';
-import { createSceneDraw, frameGate, stoppedAtBreak } from './frame-gate.ts';
+import { createSceneDraw, frameGate, sparesFrame, stoppedAtBreak } from './frame-gate.ts';
 import type { FramePace } from './frame-pace.ts';
 import { createFramePace } from './frame-pace.ts';
 import type { GameAudio } from './game-audio.ts';
@@ -227,7 +227,7 @@ function updateAround(parts: PlayFrameParts, time: FrameTime, gate: FrameGate, p
   sound.updateAudio(dt);
   scene.particles.update(worldDt);
   play.hud.update(dt, transition.blocking ? 'veiled' : 'shown');
-  if (transition.blocking && gate.draw && !portal.paused()) play.pictures.primeShaders();
+  if (sparesFrame(gate, transition, time.gpuQueued) && !portal.paused()) play.pictures.primeShaders();
   parts.touch.update();
   play.ladder?.noteLevel(world.player.level);
   if (parts.watching === null) boot.launch.update(world, dt, gate.queue);

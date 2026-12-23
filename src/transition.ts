@@ -36,6 +36,7 @@ export interface BuiltZone {
 
 export interface ZoneTransition {
   readonly blocking: boolean;
+  readonly building: boolean;
   readonly presenting: boolean;
   begin(swap: () => Promise<BuiltZone>, colour: string | null, reveal: () => void): void;
   frame(dtMs: number): void;
@@ -164,6 +165,9 @@ export function createZoneTransition(deps: TransitionDeps): ZoneTransition {
   return {
     get blocking(): boolean {
       return phase !== 'idle' && phase !== 'lifting';
+    },
+    get building(): boolean {
+      return phase === 'building';
     },
     get presenting(): boolean {
       return phase === 'idle' || phase === 'settling' || phase === 'revealing' || phase === 'lifting';
