@@ -455,7 +455,7 @@ body.touch .hud-gold-waiting.shown {
   color: var(--text);
   background: var(--row-bg);
   border: 1px solid var(--panel-edge);
-  transition: transform var(--spring-bouncy-ms) var(--spring-bouncy), background-color var(--spring-smooth-ms) var(--spring-smooth), gap var(--spring-smooth-ms) var(--spring-smooth);
+  transition: transform var(--spring-bouncy-ms) var(--spring-bouncy), background-color var(--spring-smooth-ms) var(--spring-smooth), gap var(--spring-smooth-ms) var(--spring-smooth), color var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .hud-menu-btn:hover {
