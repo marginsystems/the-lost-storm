@@ -23,6 +23,8 @@ export const WET_GROUND = {
   crackGloss: 0.55,
   roughSpread: 0.18,
   roughScale: 0.37,
+  grainSpread: 0.5,
+  grainMost: 0.18,
 } as const;
 
 export const GROUND_EDGE = {
@@ -93,6 +95,16 @@ export function groundEdgeFragment(): string {
   ].join('\n');
 }
 
+export function grainShine(): string {
+  return [
+    'vec3 grainAcross = dFdx( normal );',
+    'vec3 grainAlong = dFdy( normal );',
+    `float grainTurn = min( ${glsl(WET_GROUND.grainMost)}, ${glsl(WET_GROUND.grainSpread)} * ( dot( grainAcross, grainAcross ) + dot( grainAlong, grainAlong ) ) );`,
+    'float grainGloss = roughnessFactor * roughnessFactor;',
+    'roughnessFactor = sqrt( sqrt( min( 1.0, grainGloss * grainGloss + grainTurn ) ) );',
+  ].join('\n');
+}
+
 export function wetGroundFragment(wet: number): WetGroundParts {
   const amount: string = glsl(clampedWet(wet));
   const c: number = Math.cos(WET_GROUND.breakTurn);
@@ -120,7 +132,10 @@ export function wetGroundFragment(wet: number): WetGroundParts {
       `roughnessFactor = mix( roughnessFactor, ${glsl(WET_GROUND.puddleGloss)}, groundPuddle );`,
     ].join('\n'),
     normal: 'vec3 mapN = mix( texture2D( normalMap, vNormalMapUv ).xyz, texture2D( normalMap, groundTurned( vNormalMapUv ) ).xyz, groundBreak ) * 2.0 - 1.0;',
-    normalAfter: `normal = normalize( mix( normal, nonPerturbedNormal, groundPuddle * ${glsl(WET_GROUND.puddleFlatten)} ) );`,
+    normalAfter: [
+      `normal = normalize( mix( normal, nonPerturbedNormal, groundPuddle * ${glsl(WET_GROUND.puddleFlatten)} ) );`,
+      grainShine(),
+    ].join('\n'),
   };
 }
 
