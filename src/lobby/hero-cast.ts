@@ -31,6 +31,7 @@ export interface HeroCast<B extends CastBody> {
   readonly lead: B | null;
   readonly wanted: B | null;
   readonly busy: boolean;
+  readonly awaiting: boolean;
   readonly absence: number;
   staged(): readonly B[];
   has(key: string): boolean;
@@ -140,6 +141,9 @@ export function createHeroCast<B extends CastBody>(parts: HeroCastParts<B>): Her
     },
     get busy(): boolean {
       return target?.ready === false || onStage().some((entry: CastEntry<B>): boolean => entry.level.x !== 1);
+    },
+    get awaiting(): boolean {
+      return lead !== null && target?.ready === false;
     },
     get absence(): number {
       return 1 - Math.max(0, ...onStage().map((entry: CastEntry<B>): number => entry.level.x));

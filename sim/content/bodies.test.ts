@@ -194,6 +194,15 @@ void test('no prop model carries morph targets, which instanced props cannot dra
   for (const prop of content.props.values()) assert.equal(morphedMeshes(`public/${prop.model}`), 0, `${prop.id} uses ${prop.model}, which has morph targets`);
 });
 
+function unlitMeshes(path: string): number {
+  const parsed: Fields = glbJson(path);
+  return (parsed['meshes'] === undefined ? [] : items(parsed['meshes'], `${path}.meshes`)).filter((mesh: unknown): boolean => items(fields(mesh, path)['primitives'], path).some((primitive: unknown): boolean => fields(fields(primitive, path)['attributes'], path)['NORMAL'] === undefined)).length;
+}
+
+void test('every prop model carries the direction each face looks, without which its surface takes no light and draws black', (): void => {
+  for (const prop of content.props.values()) assert.equal(unlitMeshes(`public/${prop.model}`), 0, `${prop.id} uses ${prop.model}, which has no normals: run tools/compress-models.ts on it`);
+});
+
 void test('every prop placed in a zone or a moment dresses each untextured material in a surface, so nothing draws as a flat colour', (): void => {
   const placed: Set<string> = new Set<string>([...content.zones.values()].flatMap((zone: ZoneDef): string[] => zone.props.map((entry) => entry.prop)));
   for (const def of content.moments.defs.values()) for (const entry of def.props) placed.add(entry.prop);

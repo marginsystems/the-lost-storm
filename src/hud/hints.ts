@@ -5,6 +5,8 @@ import { hintShown } from '../../sim/world/hud.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import type { HintStore } from '../hints-store.ts';
 import type { ResolvedKeys } from '../settings/bindings.ts';
+import { createCalmWatch, fighting } from './calm.ts';
+import type { CalmWatch } from './calm.ts';
 import { el } from './dom.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
 import { drawHintGlyph, hintGlyph, hintWords } from './hint-glyph.ts';
@@ -15,7 +17,7 @@ import type { HintSwap } from './hint-swap.ts';
 import hintsCss from './hints.css?inline';
 
 export interface Hints {
-  update(world: World, events: readonly WorldEvent[]): void;
+  update(world: World, events: readonly WorldEvent[], dt: number): void;
   teaches(trigger: HintTrigger['type']): boolean;
   teachesSkill(skill: string, slot: number | null): boolean;
   reread(): void;
@@ -44,6 +46,7 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
     element.classList.toggle('visible', next);
   };
 
+  const peace: CalmWatch = createCalmWatch(fighting);
   let latest: World | null = null;
   let waiting: HintDef | null = null;
   const swap: HintSwap<HintDef> = createHintSwap<HintDef>(
@@ -70,14 +73,14 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
     teachesSkill(skill: string, slot: number | null): boolean {
       return state !== null && stillTeachesSkill(defs, state, skill, slot, store.isEnabled());
     },
-    update(world: World, events: readonly WorldEvent[]): void {
+    update(world: World, events: readonly WorldEvent[], dt: number): void {
       latest = world;
       if (state === null) {
         const record = store.read();
         state = createHintState(record?.seen ?? []);
         if (record === null) seedVeteran(defs, state, world);
       }
-      const changes: HintChange[] = stepHints(defs, world, state, { events, open: openPanels(), enabled: store.isEnabled(), onScreen: showing });
+      const changes: HintChange[] = stepHints(defs, world, state, { events, open: openPanels(), enabled: store.isEnabled(), onScreen: showing, fighting: !peace.step(world, dt) });
       for (const change of changes) {
         if (change.type === 'show') waiting = change.hint;
         else {

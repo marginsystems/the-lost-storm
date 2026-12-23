@@ -37,6 +37,16 @@ export interface CharacterSwitch {
 export function createCharacterSwitch(deps: CharacterSwitchDeps): CharacterSwitch {
   const { content, world, queue } = deps;
   let stale: boolean = false;
+  let stood: string | null = null;
+  const standChosen = async (): Promise<void> => {
+    const wanted: string = JSON.stringify([world.player.hero, world.player.appearance ?? null]);
+    if (wanted === stood) return;
+    stood = wanted;
+    await deps.standHero().catch((error: unknown): void => {
+      stood = null;
+      warnInConsole(`Standing the chosen hero failed: ${String(error)}`);
+    });
+  };
   const outOfDate = (): boolean => stale;
   return {
     carried: (): readonly ArrivalPart[] => (stale ? [] : ['world']),
@@ -49,6 +59,7 @@ export function createCharacterSwitch(deps: CharacterSwitchDeps): CharacterSwitc
       deps.pick.reset(startingHero(content, next === null ? null : world.player.hero, kept));
       queue.length = 0;
       stale = true;
+      stood = null;
       deps.titleBar.current = world.player.bar;
       deps.forget(next !== null);
       for (const reread of deps.rereads) reread();
@@ -60,7 +71,7 @@ export function createCharacterSwitch(deps: CharacterSwitchDeps): CharacterSwitc
     async ready(): Promise<void> {
       const chose: boolean = chooseAhead(world, queue);
       if (!stale) {
-        if (chose) await deps.standHero();
+        if (chose) await standChosen();
         return;
       }
       const chosen: Command[] = queue.splice(0, queue.length);

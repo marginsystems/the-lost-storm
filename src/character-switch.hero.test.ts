@@ -66,6 +66,8 @@ void test('the hero chosen in the lobby is dressed under the cover when the area
   await switcher.ready();
   assert.deepEqual(heard, ['woman stands']);
   assert.deepEqual(queue, [CHOSEN]);
+  await switcher.ready();
+  assert.deepEqual(heard, ['woman stands']);
 });
 
 void test('an area built after the choice is built around the chosen hero, not the one who stood there before', async (): Promise<void> => {

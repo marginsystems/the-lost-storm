@@ -172,12 +172,12 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
 
   const lookFold: Fold = fold(controls);
   const mageLooks: HTMLFieldSetElement = field(lookFold.body, t('Look'), 'creator-styles');
-  const mageStatus: HTMLSpanElement = el('span', 'creator-label', mageLooks);
-  mageStatus.setAttribute('role', 'status');
-  mageStatus.hidden = true;
   const mageStyle: HTMLSpanElement = styleStepper(mageLooks, { previous: t('Previous look'), next: t('Next look') }, (change: -1 | 1): void => {
     if (draft?.frame === 'woman') changeAppearance({ mageLook: stepMageLook(draft.appearance.mageLook, change) });
   });
+  const failedFold: Fold = fold(controls);
+  const failed: HTMLParagraphElement = el('p', 'creator-failed', failedFold.body);
+  failed.setAttribute('role', 'status');
   const proportions: HTMLFieldSetElement = field(controls, t('Proportions'), 'creator-proportion-group');
   const sliders: HTMLDivElement = el('div', 'creator-proportions', proportions);
   const proportionFields: readonly ProportionField[] = BODY_PARTS.map((part: BodyPart): ProportionField =>
@@ -220,11 +220,11 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
   };
 
   const previewDraft = async (next: CreatorDraft, loadFrame: boolean): Promise<void> => {
-    mageStatus.hidden = true;
+    failedFold.open(false);
     const pending: Promise<boolean> | null = preview(next, loadFrame);
     if (pending === null || await pending || draft !== next) return;
-    mageStatus.hidden = false;
-    mageStatus.textContent = t('This look could not load. Change the look to retry.');
+    failed.textContent = t('This look could not load. Change the look to retry.');
+    failedFold.open(true);
   };
 
   const setDraft = (next: CreatorDraft, loadFrame: boolean): void => {
@@ -244,7 +244,7 @@ export function createCharacterCreator(parent: HTMLElement, preview: (draft: Cre
     },
     show(frame: CreatorFrame, appearance: HeroAppearance): void {
       draft = { frame, appearance };
-      mageStatus.hidden = true;
+      failedFold.open(false);
       paint(draft);
       root.hidden = false;
     },

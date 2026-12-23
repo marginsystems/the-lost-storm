@@ -105,7 +105,7 @@ export function shaftPlace(cameraX: number, cameraZ: number): ShaftPlace {
 
 export interface LobbyShaft {
   readonly mesh: Mesh<PlaneGeometry, ShaderMaterial>;
-  step(dt: number, camera: Camera, absence: number): void;
+  step(dt: number, camera: Camera, gathered: number): void;
 }
 
 export function createLobbyShaft(contact: GroundContact): LobbyShaft {
@@ -128,9 +128,9 @@ export function createLobbyShaft(contact: GroundContact): LobbyShaft {
   mesh.frustumCulled = false;
   return {
     mesh,
-    step(dt: number, camera: Camera, absence: number): void {
+    step(dt: number, camera: Camera, gathered: number): void {
       time.value += dt;
-      swell.value = LOBBY_SHAFT.swell * absence;
+      swell.value = LOBBY_SHAFT.swell * gathered;
       const place: ShaftPlace = shaftPlace(camera.position.x, camera.position.z);
       mesh.position.set(place.x, LOBBY_SHAFT.foot[1], place.z);
       mesh.rotation.y = place.yaw;

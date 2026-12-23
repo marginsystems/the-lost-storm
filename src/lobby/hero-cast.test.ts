@@ -123,11 +123,12 @@ void test('building a body ahead of any pick does not count as a change on stage
   await standing(cast, 'bram');
   const isolde: FakeBody = fake('isolde');
   void cast.ahead('isolde', (): FakeBody => isolde);
-  assert.equal(cast.busy, false);
+  assert.deepEqual([cast.busy, cast.awaiting], [false, false]);
   cast.want('isolde', (): FakeBody => assert.fail('built twice'), true);
-  assert.equal(cast.busy, true);
+  assert.deepEqual([cast.busy, cast.awaiting], [true, true]);
   isolde.done();
   await turns();
+  assert.equal(cast.awaiting, false);
   run(cast, 1.5);
   assert.equal(cast.busy, false);
 });

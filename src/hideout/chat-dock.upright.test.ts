@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PhoneCounts, PhoneLayout, PhoneScreen, Rect } from '../mobile/phone-layout.ts';
-import { layoutRects, overlaps, phoneLayout } from '../mobile/phone-layout.ts';
+import { layoutRects, overlaps, PHONE, phoneLayout } from '../mobile/phone-layout.ts';
 import type { ChatDock } from './chat-dock.ts';
 import { CHAT_DOCK, chatDock, docksChat } from './chat-dock.ts';
 
@@ -31,7 +31,7 @@ void test('an upright phone folds the chat into one line beside the flasks or th
       assert.ok(dock !== null, at);
       assert.ok(dock.chip.w >= CHAT_DOCK.chipMinWidth, at);
       for (const { name, rect } of layoutRects(layout)) assert.equal(overlaps(dock.chip, rect), false, `${at}: chip over ${name}`);
-      for (const button of layout.flasks) assert.ok(dock.chip.x - button.x - button.w >= CHAT_DOCK.thumbGap || dock.chip.w === CHAT_DOCK.chipMinWidth, `${at}: a thumb on the flask reaches the chat`);
+      for (const button of layout.flasks) assert.ok(dock.chip.x - button.x - button.w >= (dock.chip.w > CHAT_DOCK.chipMinWidth ? CHAT_DOCK.thumbGap : PHONE.gap), `${at}: a thumb on the flask reaches the chat`);
     }
   }
 });

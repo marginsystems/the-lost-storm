@@ -22,6 +22,7 @@ import { RIM_LIGHT } from './character-loader.ts';
 import { moonEdgeFor, MOON_EDGE } from './moon-edge.ts';
 import { aimCutaway } from './prop-cutaway.ts';
 import { aimFade } from './prop-fade.ts';
+import { leanBodyShadows } from './body-shadow.ts';
 import { setPatchSamples } from './ground-patch.ts';
 import type { GradeUniforms } from './grade.ts';
 import { applyGrade, createGradeUniforms, gradedOutputPass } from './grade.ts';
@@ -39,7 +40,8 @@ import { installPointLightLoop } from '../three-kit/point-light-loop.ts';
 import { installSafeNormals } from '../three-kit/safe-normals.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import { compileUntilReady } from '../three-kit/compile-ready.ts';
-import { primeNextProgram } from '../three-kit/program-prime.ts';
+import type { ProgramsLeft } from '../three-kit/program-prime.ts';
+import { primeNextProgram, programsLeft } from '../three-kit/program-prime.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripUpload } from '../three-kit/strip-upload.ts';
 import type { DrawnScene } from '../perf/perf-start.ts';
@@ -144,6 +146,7 @@ export interface Stage {
   drawOnce(target: Object3D, viewer: Camera): void;
   initTexture(texture: Texture): void;
   readonly primeNext: () => boolean;
+  readonly shadersLeft: () => ProgramsLeft;
   strips(texture: Texture): TextureStrips | null;
   readonly maxTextureSize: number;
   compileFrame(): Promise<void>;
@@ -317,6 +320,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     pixelRatioCap = preset.pixelRatioCap;
     renderer.shadowMap.enabled = shadows;
     storm.castShadow = shadows;
+    leanBodyShadows(shadows ? null : { x: STAGE.stormOffsetX, z: STAGE.stormOffsetZ });
     if (storm.shadow.mapSize.x !== shadowSize) {
       storm.shadow.map?.dispose();
       storm.shadow.map = null;
@@ -511,6 +515,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       renderer.initTexture(texture);
     },
     primeNext: (): boolean => primeNextProgram(renderer),
+    shadersLeft: (): ProgramsLeft => programsLeft(renderer),
     strips(texture: Texture): TextureStrips | null {
       return stripUpload(renderer, texture);
     },

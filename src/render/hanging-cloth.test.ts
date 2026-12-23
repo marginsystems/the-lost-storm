@@ -110,7 +110,9 @@ void test('a body still down in the floor has its cloth down there with it, and 
 void test('a second body of the same kind hangs just as the first does', (): void => {
   const first: Clad = clad();
   const model: Object3D = cloneSkinned(first.model);
-  const second: HangingCloth = must(createHangingCloth({ def, model, root: model }), 'cloth');
+  const root: Group = new Group();
+  root.add(model);
+  const second: HangingCloth = must(createHangingCloth({ def, model, root }), 'cloth');
   first.pelvis.rotation.x = 0.7;
   must(model.getObjectByName('pelvis'), 'pelvis').rotation.x = 0.7;
   wait(first, LONG);

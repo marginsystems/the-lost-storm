@@ -1,5 +1,5 @@
 import type { Backend, BackendState } from '../backend/backend.ts';
-import { el } from './dom.ts';
+import { el, setText } from './dom.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 export const SAVE_NOTICE = {
@@ -40,8 +40,8 @@ export function createSaveNotice(parent: HTMLElement, reload: () => void): SaveN
     },
     follow(state: BackendState): void {
       const text: string | null = NOTICE_TEXT[state];
+      if (text !== null) setText(words, t(text), shown);
       shown = text !== null;
-      if (text !== null) words.textContent = t(text);
       note.classList.toggle(SAVE_NOTICE.shownClass, shown);
       button.tabIndex = shown ? 0 : -1;
     },

@@ -13,7 +13,7 @@ export const BLADE_TRAIL = {
   lag: 0.012,
   lagHeavy: 0.04,
   drain: 0.18,
-  drainHeavy: 0.28,
+  drainHeavy: 0.24,
   released: 0.07,
   part: 0.028,
   point: 0.19,

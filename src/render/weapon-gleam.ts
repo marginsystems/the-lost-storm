@@ -13,12 +13,13 @@ export const WEAPON_GLEAM = {
   before: 0.12,
   past: 0.46,
   toEye: 0.14,
-  core: 0.022,
-  glow: 0.075,
-  band: 0.17,
-  soft: 0.26,
-  heat: 3.4,
+  core: 0.012,
+  glow: 0.042,
+  band: 0.11,
+  soft: 0.14,
+  heat: 2.6,
   flare: 1.7,
+  halo: 0.075,
   ray: 0.013,
   reach: 0.17,
   tint: 0xcfe2ff,
@@ -59,7 +60,7 @@ void main() {
   float run = exp(-gap * gap) * on * (thin + wide * ${glsl(WEAPON_GLEAM.soft)});
   vec2 off = vec2(side, abs(vAt.y - vLength));
   float star = exp(-off.x / ${glsl(WEAPON_GLEAM.ray)} - off.y / ${glsl(WEAPON_GLEAM.reach)}) + exp(-off.y / ${glsl(WEAPON_GLEAM.ray)} - off.x / ${glsl(WEAPON_GLEAM.reach)});
-  star += 0.16 * exp(-dot(off, off) / ${glsl(WEAPON_GLEAM.glow * WEAPON_GLEAM.glow)});
+  star += 0.16 * exp(-dot(off, off) / ${glsl(WEAPON_GLEAM.halo * WEAPON_GLEAM.halo)});
   float edge = (1.0 - smoothstep(0.55, 1.0, side / ${glsl(WEAPON_GLEAM.half)})) * (1.0 - smoothstep(0.55, 1.0, (vAt.y - vLength) / ${glsl(WEAPON_GLEAM.past)}));
   vec3 light = mix(uColor, vec3(1.0), 0.6 * thin) * run * ${glsl(WEAPON_GLEAM.heat)} + mix(uColor, vec3(1.0), 0.5) * star * uFlare * ${glsl(WEAPON_GLEAM.flare)};
   gl_FragColor = vec4(light * edge, 1.0);

@@ -3,10 +3,10 @@ import { itemName, rarityOf } from '../../sim/items.ts';
 import type { ItemPlace } from '../../sim/world/service-types.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, retrigger, setAttr, setClass, setText } from './dom.ts';
+import { el, label, retrigger, setAttr, setClass, setText, tick } from './dom.ts';
 import { iconSvg } from './icons.ts';
 import type { IdentifyRow, IdentifyView, RevealLine } from './identify-view.ts';
-import { IDENTIFY_TEXT, identifyView, justRevealed, revealLines } from './identify-view.ts';
+import { IDENTIFY_ALL, IDENTIFY_TEXT, identifyView, justRevealed, revealLines } from './identify-view.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import { shownTitle } from './npc-title.ts';
@@ -51,7 +51,7 @@ function showLines(node: HTMLElement, lines: readonly RevealLine[], after: numbe
 }
 
 export function createIdentifyPanel(parent: HTMLElement, context: HudContext): PanelView {
-  const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel appraise-panel nothing', parent);
+  const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel appraise-panel nothing lone', parent);
   element.dataset['tab'] = t('Identify');
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();
@@ -73,6 +73,7 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
   const allShort: HTMLDivElement = label('appraise-short', '', foot);
   const allButton: HTMLButtonElement = el('button', 'appraise-all', foot);
   allButton.type = 'button';
+  allButton.textContent = t(IDENTIFY_TEXT.allIdle);
   allButton.addEventListener('click', (): void => {
     if (allButton.getAttribute('aria-disabled') === 'true') return;
     if (allButton.classList.contains('short')) refuse(allButton);
@@ -110,7 +111,10 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
       context.api.send({ type: 'trade', action: { type: 'identify', place: row.spot.place, index: row.spot.index } });
     };
     button.addEventListener('click', identify);
-    view.cell.addEventListener('click', identify);
+    view.cell.addEventListener('click', (): void => {
+      if (!context.api.touch) identify();
+      else if (!row.revealed) tick(button);
+    });
     box.addEventListener('animationend', (event: AnimationEvent): void => {
       if (event.target !== box || event.animationName !== 'appraise-out' || !row.leaving || rows.get(row.uid) !== row) return;
       box.remove();
@@ -187,12 +191,15 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
         if (!row.revealed || !held.has(row.uid)) leave(row);
       }
       hidden = listed;
-      const any: boolean = view.rows.length > 0;
+      const many: boolean = view.rows.length >= IDENTIFY_ALL.from;
       const bare: boolean = [...rows.values()].every((row: Row): boolean => row.leaving);
       setClass(element, 'nothing', bare);
+      setClass(element, 'lone', !many);
       setClass(empty, 'shown', bare);
-      setText(allButton, any ? IDENTIFY_TEXT.all(view.total) : t(IDENTIFY_TEXT.allIdle), any);
-      setAttr(allButton, 'aria-disabled', String(!any));
+      setAttr(allButton, 'aria-disabled', String(!many));
+      allButton.tabIndex = many ? 0 : -1;
+      if (!many) return;
+      setText(allButton, IDENTIFY_TEXT.all(view.total), true);
       setClass(allButton, 'short', view.allShort > 0);
       setText(allShort, view.allShort > 0 ? IDENTIFY_TEXT.short(view.allShort) : allShort.textContent, view.allShort > 0);
       setClass(allShort, 'shown', view.allShort > 0);

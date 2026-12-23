@@ -88,10 +88,6 @@ export function mountGraphics(page: HTMLElement, settings: SettingsStore, glitch
   const display = (): Display => settings.get().graphics.display ?? AUTO_DISPLAY;
   const auto: string = t('Auto');
   const off: string = t('Off');
-  const reset = el('button', 'set-text-btn display-reset', page);
-  reset.type = 'button';
-  reset.textContent = t('Restore automatic settings');
-  reset.addEventListener('click', (): void => settings.resetGraphics());
   choices(t('Quality'), QUALITIES, { low: t(QUALITY_LABELS.low), medium: t(QUALITY_LABELS.medium), high: t(QUALITY_LABELS.high) }, (): Quality => settings.get().graphics.quality, (quality: Quality): void => settings.setQuality(quality));
   choices(t('Resolution'), RESOLUTIONS, { auto, '1': '1×', '1.5': '1.5×', '2': '2×', native: t('Native') }, (): Display['resolution'] => display().resolution, (resolution: Display['resolution']): void => settings.setDisplay({ resolution }));
   const detail = label('set-detail', '', page);
@@ -101,7 +97,12 @@ export function mountGraphics(page: HTMLElement, settings: SettingsStore, glitch
   restart.setAttribute('role', 'status');
   choices(t('Shadows'), SHADOWS, { auto, off, '1024': '1K', '2048': '2K' }, (): Display['shadows'] => display().shadows, (shadows: Display['shadows']): void => settings.setDisplay({ shadows }));
   choices(t('Bloom'), BLOOM, { auto, off, on: t('On') }, (): Display['bloom'] => display().bloom, (bloom: Display['bloom']): void => settings.setDisplay({ bloom }));
-  const summary = label('set-detail', '', page);
+  const foot = el('div', 'display-foot', page);
+  const summary = label('set-detail', '', foot);
+  const reset = el('button', 'set-text-btn display-reset', foot);
+  reset.type = 'button';
+  reset.textContent = t('Restore automatic settings');
+  reset.addEventListener('click', (): void => settings.resetGraphics());
 
   const toggle: HTMLButtonElement = switchRow(page, t('Show frame rate'), (): void => settings.setShowFps(!settings.get().graphics.showFps));
   const lens: HTMLButtonElement = switchRow(page, t('Lens water'), (): void => settings.setLensWater(!settings.get().graphics.lensWater));

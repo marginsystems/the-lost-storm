@@ -190,6 +190,22 @@ body.touch .social-toasts {
   width: min(312px, calc(100vw - 24px));
 }
 
+@media (orientation: portrait) {
+  body.touch .hud .social-toasts {
+    flex-direction: column-reverse;
+    top: auto;
+    bottom: var(--ph-toast-bottom, 40%);
+    left: var(--ph-toast-x, 16px);
+    width: var(--ph-toast-w, 300px);
+    transform: none;
+    transition: transform var(--spring-smooth-ms) var(--spring-smooth);
+  }
+
+  body.touch .hud:has(> .hud-bottom > .hud-notice.visible) > .social-toasts {
+    transform: translateY(-72px);
+  }
+}
+
 body.touch .social-toast-btn {
   min-height: 44px;
   padding: 0 14px;

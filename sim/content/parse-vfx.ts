@@ -10,7 +10,7 @@ function vfxLightning(value: unknown, where: string): VfxLightning | null {
   if (!Number.isInteger(forks) || forks > VFX_MAX_FORKS) throw new ContentError(`${where}.forks`, `expected a whole number from 0 to ${VFX_MAX_FORKS}`);
   return {
     forks,
-    glow: share(source, 'glow', where),
+    glow: nonNegative(source, 'glow', where),
     afterglow: positive(source, 'afterglow', where),
     jitter: nonNegative(source, 'jitter', where),
     width: source['width'] === undefined ? 1 : positive(source, 'width', where),

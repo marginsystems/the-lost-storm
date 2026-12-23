@@ -47,9 +47,9 @@ export interface RainLayerDef {
 }
 
 export const RAIN_LAYERS: readonly RainLayerDef[] = [
-  { name: 'near', span: [7, 7, 7], forward: 6.5, speed: 15, speedSpread: 0.15, slant: 0.18, exposure: 0.03, lengthSpread: 0.3, width: 0.022, minPixels: 1, bright: 0.28 },
-  { name: 'mid', span: [46, 14, 46], forward: 0, speed: 17, speedSpread: 0.22, slant: 0.22, exposure: 0.028, lengthSpread: 0.35, width: 0.006, minPixels: 1, bright: 0.9 },
-  { name: 'far', span: [96, 24, 96], forward: 18, speed: 18, speedSpread: 0.2, slant: 0.2, exposure: 0.026, lengthSpread: 0.3, width: 0.005, minPixels: 1, bright: 0.45 },
+  { name: 'near', span: [7, 7, 7], forward: 6.5, speed: 15, speedSpread: 0.15, slant: 0.18, exposure: 0.03, lengthSpread: 0.3, width: 0.022, minPixels: 2, bright: 0.28 },
+  { name: 'mid', span: [46, 14, 46], forward: 0, speed: 17, speedSpread: 0.22, slant: 0.22, exposure: 0.028, lengthSpread: 0.35, width: 0.006, minPixels: 2, bright: 0.9 },
+  { name: 'far', span: [96, 24, 96], forward: 18, speed: 18, speedSpread: 0.2, slant: 0.2, exposure: 0.026, lengthSpread: 0.3, width: 0.005, minPixels: 2, bright: 0.45 },
 ];
 
 export interface RainShared {

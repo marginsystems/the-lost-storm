@@ -6,8 +6,25 @@ export const LABEL_ROOM = {
   textAir: 20,
 } as const;
 
+export const SPOKEN_LINES: readonly string[] = ['.hud-bark.visible > .bark-name', '.hud-bark.visible > .bark-text'];
+
+export const SMALL_CARDS: readonly string[] = [
+  '.tc-rotate.on',
+  '.save-notice.on',
+  '.stall-notice.on',
+  '.update-notice.on',
+  '.party-invite.shown',
+  '.social-toast:not(.leaving)',
+  ...['.ask-line', '.keep-card', '.community-nudge'].map((card: string): string => `${card}[data-shown='on']`),
+  '.ph-chat-dock > .hideout-chat > .chat-chip',
+];
+
 export function withAir(rect: ScreenRect, air: number): ScreenRect {
   return { left: rect.left, top: rect.top - air, right: rect.right, bottom: rect.bottom + air };
+}
+
+export function textRoom(rect: ScreenRect): ScreenRect {
+  return withAir(rect, LABEL_ROOM.textAir);
 }
 
 export function notchBands(safe: SafeInsets | null, view: ViewSize): readonly ScreenRect[] {

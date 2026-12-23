@@ -28,7 +28,7 @@ import { createStrokes } from './effects-strokes.ts';
 import { minionBurst } from './minion-bursts.ts';
 import { createMendPulses, type MendPulses } from './mend-pulse.ts';
 import type { Shockwave } from './shockwave.ts';
-import { createShockwave } from './shockwave.ts';
+import { charged, createShockwave } from './shockwave.ts';
 import type { Telegraphs } from './telegraphs.ts';
 import { createTelegraphs } from './telegraphs.ts';
 import { hurtKick } from './volley-kick.ts';
@@ -45,6 +45,7 @@ import { createAbilityCues } from './ability-cues.ts';
 import type { GatherOrbs } from './gather-orb.ts';
 import { createGatherOrbs, gatherOrbKeepers } from './gather-orb.ts';
 import { lightPoolKeeper } from './light-pool.ts';
+import { strikeMemory } from './memory-strike.ts';
 import type { FireBursts } from './fire-burst.ts';
 import { createFireBursts } from './fire-burst.ts';
 import type { FireCurtains } from './fire-curtain.ts';
@@ -179,7 +180,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const sparkle: Spray = sprayInto(sparking(particles, hitBurst.scatter, (): number => sparkScale() * detail()));
 
   const strokes: Strokes = createStrokes(add);
-  const { slash, rake, ring, mark } = strokes;
+  const { slash, front, gather, rake, ring, mark } = strokes;
   const surf = (x: number, z: number, radius: number, foam: Color, water: Color, duration: number): void => surfWave(add, x, z, radius, foam, water, duration);
 
   const cues: AbilityCues = createAbilityCues({ add, spray, flashLight, gather: riseLight, ring });
@@ -198,6 +199,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const burst: NovaBurst = createNovaBurst({ spray, surf, ring, ringTime: EFFECTS.ringTime, cues, mends, shockwave, colorOf });
 
   const burstKit: EffectBurstKit = {
+    front,
+    gather,
     ring,
     spray: sparkle,
     burst,
@@ -253,7 +256,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         if (event.echo || !bladeDrew(event.actorId)) slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, color, event.team === 'monster');
         else flashLight(event.origin.x + event.direction.x * delivery.reach * EFFECTS.bladeAhead, EFFECTS.bladeHeight, event.origin.z + event.direction.z * delivery.reach * EFFECTS.bladeAhead, color, EFFECTS.bladeLight * (1 + weight));
         if (weight <= 0) break;
-        hits.thump(event.origin, event.direction, delivery.reach, weight, color);
+        hits.thump(event.origin, event.direction, delivery.reach, weight, event.skill.vfx.lightning === null ? color : charged(color));
         break;
       }
       case 'nova':
@@ -403,6 +406,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'revive':
             handleReviveBurst(burstKit, event, world);
             break;
+          case 'moment_strike':
+            strikeMemory({ kit, char: (x: number, z: number, radius: number): void => hits.char(x, z, radius) }, event.moment.pos, event.moment.def.radius, event.moment.def.tint);
+            break;
           case 'bark':
           case 'minion_strike':
           case 'scene_lead':
@@ -438,7 +444,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'unison_look':
           case 'unison_flinch':
           case 'moment_mark':
-          case 'moment_strike':
           case 'moment_woke':
           case 'moment_ended':
           case 'item_found':

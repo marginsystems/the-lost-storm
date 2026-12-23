@@ -12,7 +12,7 @@
 
 .tree-beginning.shown {
   opacity: 1;
-  visibility: visible;
+  visibility: inherit;
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s;
@@ -94,9 +94,12 @@
 
 .tree-beginning.shown .tree-beginning-card {
   opacity: 1;
-  pointer-events: auto;
   scale: 1;
   transition-delay: var(--wait), 0ms, 0ms, 0ms;
+}
+
+.tree-panel.open .tree-beginning.shown .tree-beginning-card {
+  pointer-events: auto;
 }
 
 .tree-beginning-card.suits {
@@ -153,6 +156,7 @@
   margin-top: 5px;
   font-size: 13.5px;
   line-height: 1.36;
+  text-wrap: pretty;
 }
 
 .tree-beginning-foot {

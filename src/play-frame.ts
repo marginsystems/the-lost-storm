@@ -22,6 +22,7 @@ import type { PlayScene } from './play-scene.ts';
 import type { PlaySession } from './play-session.ts';
 import type { PortalSdk } from './portal-sdk.ts';
 import type { FigureGauge } from './render/figure-gauge.ts';
+import { catchFires } from './render/fires-catch.ts';
 import { horizons } from './render/horizons.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import { WORN_LIGHT } from './render/worn-light.ts';
@@ -154,6 +155,7 @@ function routeEvents(parts: PlayFrameParts, happened: readonly WorldEvent[], gat
     veilColour(services.content.zones, happened),
     (): void => {
       parts.camera.arrive();
+      catchFires();
       hud.handleEvents(happened);
     },
   );
@@ -230,7 +232,7 @@ function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   opening.update(parts.travel.transition.blocking);
   stage.setOpeningEdgeAntialias(opening.wakeAir);
   extras.journalCount?.update();
-  const tint: Color | null = scene.effects.showWorn(scene.actors.takeWorn(world), world);
+  const tint: Color | null = hud.hidesHero() ? null : scene.effects.showWorn(scene.actors.takeWorn(world), world);
   if (tint !== null) scene.actors.lightBody(tint, WORN_LIGHT.bodyFlash);
   aimCamera(parts, time, happened, fxWorld);
   if (!hud.coversScene()) overlays.update(time.dt, world, input.hoveredId, hideout?.tags(), hideout?.drops());
