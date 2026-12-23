@@ -31,6 +31,13 @@ void test('cut blocks have the grain of cut stone, not the ripples of wet rock',
   assert.equal(surface('cut_block').normal, surface('monument_stone').normal);
 });
 
+void test('a standing column and a broken one wear carved stone, never a skin of moss', (): void => {
+  for (const id of ['castle_column', 'castle_column_broken']) {
+    const stone: string = must(must(CONTENT.props.get(id), id).surfaces['stone'], id);
+    assert.ok(!surface(stone).color.includes('moss'), id);
+  }
+});
+
 void test('an arch, a well and a waypoint wear plain stone on every block, not the picture of a laid wall', (): void => {
   for (const kind of CONTENT.markers.kinds.values()) {
     const wall: readonly string[] = Object.values(kind.surfaces).filter((id: string): boolean => surface(id).color === LAID_WALL);
