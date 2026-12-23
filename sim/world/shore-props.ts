@@ -17,6 +17,7 @@ export function shorePlacements(world: World): ShoreProp[] {
     prop: placed.prop,
     x: shore.at.x + shore.facing.z * placed.x + shore.facing.x * placed.z,
     z: shore.at.z - shore.facing.x * placed.x + shore.facing.z * placed.z,
+    sink: placed.sink,
     rotationDegrees: placed.rotationDegrees + turn,
     scale: placed.scale,
   }));

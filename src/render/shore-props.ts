@@ -135,7 +135,7 @@ function dress(content: Content, def: PropDef, material: Material, owned: Materi
 }
 
 export function shoreMatrix(placed: ShoreProp, scale: number): Matrix4 {
-  return new Matrix4().compose(new Vector3(placed.x, 0, placed.z), new Quaternion().setFromEuler(new Euler(0, placed.rotationDegrees * RADIANS, 0)), new Vector3(scale, scale, scale));
+  return new Matrix4().compose(new Vector3(placed.x, -placed.sink, placed.z), new Quaternion().setFromEuler(new Euler(0, placed.rotationDegrees * RADIANS, 0)), new Vector3(scale, scale, scale));
 }
 
 function propWidth(def: PropDef): number {
@@ -201,7 +201,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   let share: number = -1;
   const occluders: InstancedMesh[] = [];
   const byProp: Map<string, Placed[]> = new Map<string, Placed[]>();
-  const strewn: Placed[] = (path === null ? [] : pathStones(path)).map((stone: PathStone): Placed => ({ placed: { prop: stone.prop, x: stone.x, z: stone.z, rotationDegrees: stone.rotationDegrees, scale: stone.scale }, scale: stone.scale }));
+  const strewn: Placed[] = (path === null ? [] : pathStones(path)).map((stone: PathStone): Placed => ({ placed: { prop: stone.prop, x: stone.x, z: stone.z, sink: 0, rotationDegrees: stone.rotationDegrees, scale: stone.scale }, scale: stone.scale }));
   for (const item of [...(rules?.props ?? []).map((placed: ShoreProp): Placed => ({ placed, scale: placed.scale })), ...strewn]) byProp.set(item.placed.prop, [...(byProp.get(item.placed.prop) ?? []), item]);
   const batches: ShoreBatch[] = [];
   let gone: boolean = false;

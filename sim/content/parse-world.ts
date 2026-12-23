@@ -302,7 +302,7 @@ function zoneWake(value: unknown, where: string): ZoneWake | null {
 
 function shoreProp(value: unknown, where: string): ShoreProp {
   const source: Fields = fields(value, where);
-  return { prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), rotationDegrees: numeric(source, 'rotationDegrees', where), scale: source['scale'] === undefined ? 1 : positive(source, 'scale', where) };
+  return { prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), sink: source['sink'] === undefined ? 0 : nonNegative(source, 'sink', where), rotationDegrees: numeric(source, 'rotationDegrees', where), scale: source['scale'] === undefined ? 1 : positive(source, 'scale', where) };
 }
 
 function shoreGround(value: unknown, where: string): ShoreGroundDef | null {
