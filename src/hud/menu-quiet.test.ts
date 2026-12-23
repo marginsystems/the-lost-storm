@@ -36,7 +36,7 @@ void test('a name that cannot stay beside its person fades and takes no clicks',
 });
 
 void test('an announcement made while the menu is open waits until it closes', (): void => {
-  const queue: readonly BannerRequest[] = [{ title: 'Storm Bolt', subtitle: 'New skill', tone: 'skill' }];
+  const queue: readonly BannerRequest[] = [{ title: 'Storm Bolt', subtitle: 'New skill', tone: 'quest' }];
   assert.equal(nextBanner(queue, { shown: false, calm: true }), -1);
   assert.equal(nextBanner(queue, { shown: true, calm: true }), 0);
 });
