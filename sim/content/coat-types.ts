@@ -1,4 +1,4 @@
-export const COAT_KINDS = ['fur', 'shell', 'fungus'] as const;
+export const COAT_KINDS = ['fur', 'shell', 'fungus', 'bone'] as const;
 export type CoatKind = (typeof COAT_KINDS)[number];
 
 export interface CoatEyes {

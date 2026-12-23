@@ -6457,6 +6457,7 @@
       }
     },
     "hiddenNodes": [],
+    "coat": {"kind": "bone", "dull": 0, "pale": "#8a8069", "depth": 1, "marks": 1, "eyes": {"color": "#ff7a22", "at": [0.035, 2.052, 0.05], "size": 0.0115}},
     "bodyParts": {
       "head": [
         "DEF-head"
@@ -6596,6 +6597,7 @@
       }
     },
     "hiddenNodes": [],
+    "coat": {"kind": "bone", "dull": 0, "pale": "#8a8069", "depth": 1, "marks": 1, "eyes": {"color": "#ff7a22", "at": [0.035, 2.052, 0.05], "size": 0.0115}},
     "bodyParts": {
       "head": [
         "DEF-head"
