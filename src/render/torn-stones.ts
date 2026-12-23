@@ -101,6 +101,10 @@ interface Falling {
   speed: number;
 }
 
+function place(stone: Stone): void {
+  stone.root.position.set(stone.x, floorUp(stone.x, stone.up, stone.z), stone.z);
+}
+
 export function createTornStones({ scene, height, sizeOf, colorOf, landed, still }: TornStoneDeps): TornStones {
   const holdings: Map<number, Holding> = new Map<number, Holding>();
   let falling: Falling[] = [];
@@ -114,10 +118,6 @@ export function createTornStones({ scene, height, sizeOf, colorOf, landed, still
     root.visible = false;
     scene.add(root);
     return { root, solid, body: volley.body, size, x: 0, z: 0, up: 0, aim };
-  };
-
-  const place = (stone: Stone): void => {
-    stone.root.position.set(stone.x, floorUp(stone.x, stone.up, stone.z), stone.z);
   };
 
   const holdingOf = (monster: MonsterState, action: ActionState): Holding | null => {

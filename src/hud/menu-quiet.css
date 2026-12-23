@@ -14,9 +14,6 @@ body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .tc-rotate {
 }
 
 body:has(> :where(#app) > .hud.minimap-overlaid) :is(.npc-label, .exit-label) {
+  --name-seen: 0;
   pointer-events: none;
-}
-
-body:has(> :where(#app) > .hud.minimap-overlaid) :is(.npc-label, .exit-label) span {
-  opacity: 0;
 }

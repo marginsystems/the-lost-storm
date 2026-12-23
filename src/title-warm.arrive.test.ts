@@ -53,9 +53,10 @@ void test('a player who enters before the area is ready makes it hurry, and arri
   assert.equal(pace().hurried(), false);
   leave();
   let arrived: boolean = false;
-  const arriving: Promise<void> = warm.arrive().then((): void => {
+  const arriving: Promise<void> = (async (): Promise<void> => {
+    await warm.arrive();
     arrived = true;
-  });
+  })();
   await settle();
   assert.equal(pace().hurried(), true);
   assert.deepEqual(log, ['compile']);

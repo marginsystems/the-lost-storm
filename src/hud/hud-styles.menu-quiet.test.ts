@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { nextBanner } from './banners.ts';
 
 const css: string = readFileSync(new URL('./menu-quiet.css', import.meta.url), 'utf8');
+const names: string = readFileSync(new URL('../render/world-labels.css', import.meta.url), 'utf8');
 const sheets: string = readFileSync(new URL('./hud-styles.ts', import.meta.url), 'utf8');
 
 function hiddenBy(state: string): readonly string[] {
@@ -21,7 +22,9 @@ void test('the open menu has the screen to itself: names and prompts fade behind
 });
 
 void test('names over people and doors fade while the zone map is open, because the map names them', (): void => {
-  assert.match(css, /minimap-overlaid\) :is\(\.npc-label, \.exit-label\) span \{\s*opacity: 0;/);
+  assert.match(css, /minimap-overlaid\) :is\(\.npc-label, \.exit-label\) \{\s*--name-seen: 0;/);
+  for (const label of ['npc-label', 'exit-label']) assert.match(names, new RegExp(`\\.${label} span \\{[^}]*opacity: var\\(--name-seen, 1\\)`));
+  for (const state of ['quiet', 'locked']) assert.match(names, new RegExp(`\\.${state} span \\{\\s*opacity: calc\\([\\d.]+ \\* var\\(--name-seen, 1\\)\\)`));
 });
 
 void test('names fade on a spring instead of vanishing', (): void => {

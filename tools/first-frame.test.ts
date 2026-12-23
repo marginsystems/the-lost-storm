@@ -27,7 +27,7 @@ void test('the built page carries the first frame styles in itself, in their own
   const page: string = inlineFirstFrame(PLAY, (path: string): string => (path === FIRST_FRAME.tokens ? ':root {\n}\n' : `.from { content: '${path} $& $1'; }\n`));
   const places: readonly number[] = FIRST_FRAME.sheets.map((path: string): number => page.indexOf(`.from { content: '${path} $& $1'; }`));
   assert.ok(places.every((at: number): boolean => at > 0));
-  assert.deepEqual(places, [...places].sort((a: number, b: number): number => a - b));
+  assert.deepEqual(places, places.toSorted((a: number, b: number): number => a - b));
   for (const path of FIRST_FRAME.sheets) assert.ok(!page.includes(sheetTag(path)));
   assert.ok(Math.max(...places) < page.indexOf(sheetTag('src/app.css')));
 });
@@ -53,7 +53,7 @@ void test('the gate is drawn before the big stylesheet, which is asked for befor
   const page: string = paintBeforeSheets(BUILT);
   const order: readonly number[] = ['</style>', FIRST_FRAME.expect, '<link rel="preload" as="style" crossorigin href="/assets/play.css">', 'a.woff2', 'wide.webp', 'play.js', 'skills.js', '</head>', 'id="title-gate"', '<link rel="stylesheet" crossorigin href="/assets/play.css"><script> </script>', 'class="title-card"'].map((mark: string): number => page.indexOf(mark));
   assert.ok(order.every((at: number): boolean => at >= 0));
-  assert.deepEqual(order, [...order].sort((a: number, b: number): number => a - b));
+  assert.deepEqual(order, order.toSorted((a: number, b: number): number => a - b));
   assert.equal(page.split('rel="stylesheet"').length, 2);
 });
 
@@ -63,5 +63,5 @@ void test('other pages stay as they are, and a play page that lost its marks sto
   assert.equal(inlineFirstFrame(other, (): string => ''), other);
   assert.throws((): string => paintBeforeSheets(BUILT.replace(FIRST_FRAME.after, '<div>')), /title-card/);
   assert.throws((): string => paintBeforeSheets(BUILT.replace('rel="stylesheet"', 'rel="icon"')), /no stylesheet/);
-  assert.throws((): string => inlineFirstFrame(BUILT, (): string => ''), /first-frame\.css/);
+  assert.throws((): string => inlineFirstFrame(BUILT, (): string => ''), /page-transition\.css/);
 });

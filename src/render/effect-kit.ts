@@ -356,11 +356,11 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
     channel.handle.shape(channel.from, channel.to, channel.dice.next);
   };
 
-  const claimLane = (id: number, color: Color, glow: number): Lane | null => {
+  const claimLane = (id: number, color: Color, strength: number): Lane | null => {
     const lane: Lane | undefined = lanes.find((entry: Lane): boolean => entry.owner === null && entry.level < KIT.laneGoneBelow) ?? lanes.find((entry: Lane): boolean => entry.owner === null);
     if (lane === undefined) return null;
     lane.owner = id;
-    lane.glow = glow;
+    lane.glow = strength;
     sheathColor(color, lane.color);
     const uniform: unknown = lane.light.mesh.material.uniforms['uColor']?.value;
     if (uniform instanceof Color) uniform.copy(lane.color);

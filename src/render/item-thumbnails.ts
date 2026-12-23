@@ -515,6 +515,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
   const reader: PictureReader<HTMLCanvasElement> = createPictureReader({ launch: launchPictureWorker, snap: snapCanvas, timers });
   let studio: Studio | null = null;
   let closed: boolean = false;
+  const shut = (): boolean => closed;
   let line: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
     const next: Promise<T> = line.then(work);
@@ -524,7 +525,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
   const opened = async (): Promise<Studio | null> => {
     if (closed || studio !== null) return studio;
     const made: Studio = await openStudio(pacer);
-    if (closed) {
+    if (shut()) {
       made.close();
       return null;
     }

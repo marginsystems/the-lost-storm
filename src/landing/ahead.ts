@@ -45,7 +45,7 @@ export function wireAhead(): void {
     if (event.target instanceof Element && event.target.closest(LEAVE.linkSelector) !== null) ahead.reached();
   };
   for (const sign of AHEAD.signs) document.addEventListener(sign, notice, { passive: true });
-  const rest = (): void => void window.setTimeout((): void => whenIdle(ahead.settled), AHEAD.settleMs);
+  const rest = (): void => void window.setTimeout((): void => whenIdle((): void => ahead.settled()), AHEAD.settleMs);
   if (document.readyState === 'complete') rest();
   else window.addEventListener('load', rest, { once: true });
 }
