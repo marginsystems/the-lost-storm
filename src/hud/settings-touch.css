@@ -1,0 +1,325 @@
+body.touch .pause {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+body.touch .pause .pause-hurt {
+  position: static;
+  max-width: none;
+  height: 18px;
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 14px;
+}
+
+body.touch .pause .pause-card {
+  --pause-chrome: 52px;
+  --pause-row: 56px;
+  --pause-room: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  width: min(320px, var(--pause-room));
+}
+
+body.touch .pause .pause-card.with-links:not([data-view='settings']) {
+  height: calc(var(--pause-chrome) + var(--pause-rows, 3) * var(--pause-row) + 44px);
+}
+
+body.touch .pause .pause-card[data-view='settings'] {
+  --set-chrome: 76px;
+  --set-most: min(640px, calc(100dvh - 40px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+  width: min(560px, var(--pause-room));
+}
+
+body.touch .pause .pause-main {
+  display: grid;
+  grid-template-rows: 20px;
+  grid-auto-rows: 48px;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+body.touch .pause .with-links .pause-main {
+  padding-bottom: 4px;
+}
+
+body.touch .pause .pause-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 20px;
+}
+
+body.touch .pause .pause-btn {
+  height: 48px;
+  margin: 0;
+  font-size: 16px;
+  border-radius: 3px;
+  touch-action: manipulation;
+}
+
+body.touch .pause .pause-links {
+  gap: 4px;
+  margin: 0;
+  font-size: 14px;
+}
+
+body.touch .pause .pause-links:empty {
+  display: none;
+}
+
+body.touch .pause .pause-link {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+}
+
+body.touch .pause .pause-settings {
+  padding: 8px 4px 16px 6px;
+}
+
+body.touch .pause .set-head {
+  gap: 4px;
+  height: 44px;
+}
+
+body.touch .pause .set-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0;
+  padding-right: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent);
+}
+
+body.touch .pause .set-tab {
+  flex: none;
+  height: 44px;
+  padding: 0 10px;
+  font-size: 15px;
+  touch-action: pan-x;
+}
+
+body.touch .pause .set-marker {
+  height: 2px;
+}
+
+body.touch .pause .set-text-btn {
+  flex: none;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  touch-action: manipulation;
+}
+
+body.touch .pause .set-body {
+  inset: 60px 16px 16px;
+}
+
+body.touch .pause .set-page {
+  gap: 4px;
+  overscroll-behavior: contain;
+}
+
+body.touch .pause .set-row,
+body.touch .pause .appear-offline {
+  flex: none;
+  gap: 12px;
+  height: auto;
+  min-height: 48px;
+}
+
+body.touch .pause .set-name {
+  font-size: 16px;
+}
+
+body.touch .pause .set-detail {
+  margin-bottom: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+body.touch .pause .set-page > :last-child {
+  margin-bottom: 0;
+}
+
+body.touch .pause .set-seg {
+  height: 44px;
+  border-radius: 3px;
+}
+
+body.touch .pause .set-seg-btn {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+body.touch .pause .set-switch {
+  flex: none;
+  width: 52px;
+  height: 28px;
+  border-radius: 4px;
+  touch-action: manipulation;
+}
+
+body.touch .pause .set-switch::after {
+  content: '';
+  position: absolute;
+  inset: -10px -8px;
+}
+
+body.touch .pause .set-switch-knob {
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+}
+
+body.touch .pause .set-switch[aria-checked='true'] .set-switch-knob {
+  transform: translateX(24px);
+}
+
+body.touch .pause .volume-row {
+  flex: none;
+  grid-template-columns: minmax(84px, max-content) 1fr 32px;
+  gap: 12px;
+  height: 48px;
+}
+
+body.touch .pause .volume-label,
+body.touch .pause .volume-head {
+  font-size: 16px;
+}
+
+body.touch .pause .volume-head {
+  flex: none;
+  height: 48px;
+}
+
+body.touch .pause .volume-value,
+body.touch .pause .volume-trouble {
+  font-size: 14px;
+}
+
+body.touch .pause .volume-slider {
+  height: 44px;
+}
+
+body.touch .pause .volume-track,
+body.touch .pause .volume-fill {
+  top: 21px;
+  height: 3px;
+}
+
+body.touch .pause .volume-input {
+  touch-action: pan-y;
+}
+
+body.touch .pause .volume-input::-webkit-slider-runnable-track {
+  height: 44px;
+}
+
+body.touch .pause .volume-input::-moz-range-track {
+  height: 44px;
+}
+
+body.touch .pause .volume-input::-webkit-slider-thumb {
+  width: 18px;
+  height: 26px;
+  margin-top: 9px;
+  border-radius: 4px;
+}
+
+body.touch .pause .volume-input::-moz-range-thumb {
+  width: 18px;
+  height: 26px;
+  border-radius: 4px;
+}
+
+body.touch .pause .loot-options {
+  gap: 8px;
+}
+
+body.touch .pause .loot-choice {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+  touch-action: manipulation;
+}
+
+body.touch .pause .dropdown-button,
+body.touch .pause .dropdown-option {
+  height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+@media (max-width: 560px) {
+  body.touch .pause .display-settings .set-row:has(.set-seg) {
+    gap: 6px;
+    padding-bottom: 10px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touch .pause .pause-card:not([data-view='settings']),
+  body.touch .pause .pause-card.with-links:not([data-view='settings']) {
+    --pause-chrome: 68px;
+    width: min(520px, var(--pause-room));
+    height: calc(var(--pause-chrome) + var(--pause-pairs, 3) * var(--pause-row));
+  }
+
+  body.touch .pause .pause-main {
+    grid-template-rows: 44px;
+    grid-template-columns: 1fr 1fr;
+    padding: 8px 16px 16px;
+  }
+
+  body.touch .pause .with-links .pause-main {
+    padding-bottom: 16px;
+  }
+
+  body.touch .pause .pause-title {
+    line-height: 44px;
+    text-align: left;
+  }
+
+  body.touch .pause .pause-links {
+    grid-area: 1 / 2;
+    justify-content: flex-end;
+    margin-right: -16px;
+  }
+
+  body.touch .pause .pause-title + .pause-btn,
+  body.touch .pause .pause-btn:nth-last-child(2):nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  body.touch .pause .pause-card[data-view='settings'] {
+    width: min(640px, var(--pause-room));
+  }
+}
+
+@media (min-width: 900px) and (min-height: 620px) {
+  body.touch .pause .pause-card[data-view='settings'] {
+    --set-most: min(680px, calc(100dvh - 64px));
+    width: min(720px, var(--pause-room));
+  }
+
+  body.touch .pause .set-name,
+  body.touch .pause .volume-label,
+  body.touch .pause .volume-head,
+  body.touch .pause .set-tab {
+    font-size: 17px;
+  }
+}

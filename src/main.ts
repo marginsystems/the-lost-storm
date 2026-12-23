@@ -231,6 +231,7 @@ async function start(): Promise<void> {
     portalUnder: (pointer: Vector2): boolean => effects.portalHit(rayAt(pointer)),
     usePlace: (place: PlaceRef): void => zones.markers.use(place),
     aimItem: (groundId: number | null): void => overlays.aimItem(groundId),
+    closeMap: (): boolean => play.minimap.close(),
     pause: (): void => (session.playing && !transition.blocking ? pauseMenu.open(null) : undefined),
   });
   const applyGraphics = (): void => {

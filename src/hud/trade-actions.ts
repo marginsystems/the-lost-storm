@@ -6,7 +6,7 @@ import { buysBack, sellPrice } from '../../sim/world/trade.ts';
 import type { Command, ItemInstance, World } from '../../sim/world/types.ts';
 import { UNSELLABLE_HINT } from '../auction/auction-model.ts';
 import type { Prompt } from './prompts.ts';
-import { alternate, promptText, use } from './prompts.ts';
+import { TAP_TO_SELL, alternate, promptText, use } from './prompts.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 export type InventoryClick = 'click' | 'ctrl' | 'right';
@@ -41,11 +41,10 @@ export const IDENTIFY_WORDS = {
 export const SALE_WORDS = {
   offer: (price: number): string => t('offer for {price} gold', { price }),
   button: (price: number): string => t('Sell · {price} gold', { price }),
-  touchEmpty: key('Hold each bag item to select it for sale'),
 } as const;
 
 export function saleEmptyText(touch: boolean): string {
-  return touch ? t(SALE_WORDS.touchEmpty) : t('Shift-click or right-click bag items to select them');
+  return touch ? t(TAP_TO_SELL) : t('Shift-click or right-click bag items to select them');
 }
 
 const AUCTION_PICK: string = key('pick to sell');

@@ -14,7 +14,8 @@ from mathutils import Matrix, Vector
 
 import title_growth as growth
 import title_look as look
-from title_doors import BARS, DOOR, DoorArt, door_art
+from title_bars import bars
+from title_doors import DOOR, DoorArt, door_art
 from title_stone import ARCH, STEPS, YARD, masonry, rubble, solid, tube
 
 EYE = {"y": -17.0, "z": 1.55}
@@ -32,7 +33,7 @@ CARVED = 168
 GPU_BACKENDS = ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI")
 SEED = 19
 
-LOOKS = {"title_stone": look.stone, "title_paving": look.paving, "title_water": look.water, "title_iron": look.iron, "title_coals": look.coals, "title_ivy": growth.ivy_material, "title_wood": growth.wood_material, "title_grass": growth.grass_material}
+LOOKS = {"title_stone": look.stone, "title_paving": look.paving, "title_water": look.water, "title_iron": look.iron, "title_forged": look.forged, "title_bronze": look.bronze, "title_coals": look.coals, "title_ivy": growth.ivy_material, "title_wood": growth.wood_material, "title_grass": growth.grass_material}
 
 Objects = list[bpy.types.Object]
 
@@ -89,27 +90,6 @@ def door_material(art: DoorArt) -> bpy.types.Material:
     tree.links.new(parts.outputs["Color"], split.inputs["Color"])
     tree.links.new(split.outputs["Red"], shader.inputs["Roughness"])
     tree.links.new(split.outputs["Green"], shader.inputs["Metallic"])
-    return made
-
-
-def bars(metal: bpy.types.Material) -> Objects:
-    made: Objects = []
-    for level in (BARS["low"], BARS["high"]):
-
-        def build(work: bmesh.types.BMesh, level: float = level) -> None:
-            half = BARS["half"]
-            shape = bmesh.ops.create_cube(work, size=1)["verts"]
-            for vertex in shape:
-                vertex.co = Vector((vertex.co.x * BARS["reach"] * 2, ARCH["plane"] - 0.115 + vertex.co.y * 0.1, level + vertex.co.z * half * 2))
-            bmesh.ops.bevel(work, geom=list({edge for vertex in shape for edge in vertex.link_edges}), offset=0.02, segments=3, affect="EDGES", profile=0.6)
-            for x in (-0.94, -0.64, -0.17, 0.17, 0.64, 0.94):
-                wide = 0.028
-                shape = bmesh.ops.create_cube(work, size=1)["verts"]
-                for vertex in shape:
-                    vertex.co = Vector((x + vertex.co.x * wide * 2, ARCH["plane"] - 0.118 + vertex.co.y * 0.128, level + vertex.co.z * (half * 2 + 0.034)))
-                bmesh.ops.bevel(work, geom=list({edge for vertex in shape for edge in vertex.link_edges}), offset=0.01, segments=2, affect="EDGES", profile=0.6)
-
-        made.append(solid("bar", build, metal, 3, 0.008, 0.07))
     return made
 
 
@@ -295,7 +275,7 @@ def assemble(scene: bpy.types.Scene, textures: str, kept: str) -> None:
     random.seed(SEED)
     heat = look.coals(textures)
     fires = brazier(-BRAZIER["x"], metal, heat) + brazier(BRAZIER["x"], metal, heat)
-    parts["bars"] = bars(metal)
+    parts["bars"] = bars(look.forged(textures), look.bronze(textures))
     grown: Objects = growth.ivy(textures) + growth.grass(textures)
     told(f"grown {len(grown)}")
     parts["front"] = [*front, pool, *fires, *grown]

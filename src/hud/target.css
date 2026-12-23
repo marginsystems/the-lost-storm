@@ -92,7 +92,7 @@
 
 .target-info {
   visibility: hidden;
-  max-height: min(32vh, 240px);
+  max-height: min(32dvh, 240px);
   overflow: auto;
   overscroll-behavior: contain;
   text-align: left;
@@ -287,8 +287,15 @@ body.touch .target-track, body.touch .boss-track {
 }
 
 body.touch .target-head .target-inspect {
+  position: relative;
   width: 28px;
   height: 24px;
+}
+
+body.touch .target-inspect::after {
+  content: '';
+  position: absolute;
+  inset: -10px -8px;
 }
 
 body.touch .target-head .target-hit {

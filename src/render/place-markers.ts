@@ -197,7 +197,7 @@ function dressModel(model: LoadedModel, content: Content, zone: ZoneDef, kind: M
   const scene: Object3D = model.scene.clone(true);
   const colour: Color = new Color(kind.color);
   const glows: MeshStandardMaterial[] = [];
-  const carved: Mesh[] = [];
+  const carved: Object3D[] = [];
   const climb: ClimbUniforms = { uClimb: { value: MARKER_AWAKEN.climbOpen }, uClimbFeather: { value: MARKER_AWAKEN.climbFeather } };
   const dress: Readonly<Record<string, string>> = markerDressing(kind, zone);
   const veilNode: Object3D | null = kind.veil === null ? null : (scene.getObjectByName(kind.veil.node) ?? null);
@@ -234,6 +234,7 @@ function dressModel(model: LoadedModel, content: Content, zone: ZoneDef, kind: M
   root.add(scene);
   root.updateMatrixWorld(true);
   for (const mesh of carved) {
+    if (!(mesh instanceof Mesh)) continue;
     const geometry: unknown = mesh.geometry;
     if (isGeometry(geometry)) layCarving(geometry, mesh.getWorldScale(new Vector3()).x);
   }

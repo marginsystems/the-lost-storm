@@ -10,7 +10,8 @@ Field = NDArray[numpy.float32]
 
 DOOR = {"half": 3.5, "spring": 3.2, "tall": 6.7, "seam": 0.007}
 SEAL = {"x": 0.0, "z": 3.17, "back": 1.46, "rope": 1.36, "marks": 1.17, "turn_out": 1.01, "turn_in": 0.6, "eye": 0.13}
-BARS = {"low": 1.2, "high": 5.14, "half": 0.085, "reach": 1.02}
+BARS = {"low": 1.2, "high": 5.14, "half": 0.15, "reach": 1.1}
+KEEPERS = {"at": (0.46, 0.86), "wide": 0.13, "tall": 0.275, "rivet": 0.222}
 BANDS = ((1.5, 1.8), (4.55, 4.85))
 FRAME = {"wide": 0.29, "raise": 0.085}
 WOOD, IRON, BRONZE = 0, 1, 2
@@ -348,13 +349,14 @@ def boss(bench: Bench, x: Field, z: Field, away: Field, angle: Field) -> None:
 
 def keepers(bench: Bench) -> None:
     for level in (BARS["low"], BARS["high"]):
-        for at in (0.46, 0.86):
+        for at in KEEPERS["at"]:
             for sign in (-1, 1):
                 across, up = numpy.abs(bench.x - sign * at), numpy.abs(bench.z - level)
-                gap = numpy.minimum(0.1 - across, 0.2 - up)
+                gap = numpy.minimum(KEEPERS["wide"] - across, KEEPERS["tall"] - up)
                 bench.lay(gap, 0.08 + 0.02 * bevel(gap, 0.02), IRON)
-                for step in (-0.155, 0.155):
-                    bench.stud(sign * at, level + step, 0.032, 0.03, IRON)
+                for step in (-1, 1):
+                    for along in (-1, 1):
+                        bench.stud(sign * at + along * KEEPERS["wide"] * 0.52, level + step * KEEPERS["rivet"], 0.032, 0.032, BRONZE)
 
 
 def hammer(bench: Bench) -> None:

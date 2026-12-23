@@ -1,8 +1,9 @@
-import { el, setText } from './dom.ts';
+import { el, replay, retrigger, setText } from './dom.ts';
 
 export interface SheetAction {
   readonly name: string;
   readonly ask: string | null;
+  readonly refusal: string | null;
   readonly run: () => void;
 }
 
@@ -22,6 +23,8 @@ export interface BagSheet {
 export const BAG_SHEET = {
   open: 'open',
   picked: 'picked',
+  turned: 'turned',
+  short: 'short',
   height: '--sheet-height',
 } as const;
 
@@ -36,6 +39,11 @@ function sheetButton(parent: HTMLElement, className: string): SheetButton {
   let asked: boolean = false;
   button.addEventListener('click', (): void => {
     if (held === null) return;
+    if (held.refusal !== null) {
+      retrigger(button, 'deny');
+      setText(button, held.refusal, true);
+      return;
+    }
     if (asked || held.ask === null) {
       held.run();
       return;
@@ -49,7 +57,8 @@ function sheetButton(parent: HTMLElement, className: string): SheetButton {
       held = action;
       asked = false;
       button.hidden = action === null;
-      button.classList.remove('asking');
+      button.classList.remove('asking', 'deny');
+      button.classList.toggle(BAG_SHEET.short, action !== null && action.refusal !== null);
       if (action !== null) button.textContent = action.name;
     },
   };
@@ -74,6 +83,7 @@ export function createBagSheet(panel: HTMLElement): BagSheet {
   });
   return {
     show(view: SheetView, from: HTMLElement): void {
+      if (key !== null) replay(body, BAG_SHEET.turned);
       key = view.key;
       body.replaceChildren(view.card);
       main.set(view.main);

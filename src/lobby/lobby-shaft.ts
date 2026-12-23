@@ -10,6 +10,7 @@ export const LOBBY_SHAFT = {
   below: 0.5,
   tall: 9,
   order: 5,
+  swell: 0.6,
 } as const;
 
 export const SHAFT_VERTEX: string = `
@@ -25,6 +26,7 @@ void main() {
 
 export const SHAFT_FRAGMENT: string = `
 uniform float uTime;
+uniform float uSwell;
 varying vec2 vAt;
 ${CONTACT_HEAD}
 
@@ -73,7 +75,7 @@ void main() {
   float streak = 0.62 + 0.38 * noise(vec2(angle * 9.0 + t * 0.05, t * 0.06));
   streak *= 0.8 + 0.2 * noise(vec2(angle * 23.0 - t * 0.04, 3.0));
   float veil = fbm(vec2(angle * 2.2, high * 0.9 - t * 0.05));
-  float shaft = cone * streak * exp(-max(0.0, 3.2 - high) * 0.3) * 1.7;
+  float shaft = cone * streak * exp(-max(0.0, 3.2 - high) * 0.3) * 1.7 * (1.0 + uSwell);
 
   vec3 storm = vec3(0.56, 0.68, 0.92);
   vec3 pale = vec3(0.88, 0.93, 1.0);
@@ -103,17 +105,18 @@ export function shaftPlace(cameraX: number, cameraZ: number): ShaftPlace {
 
 export interface LobbyShaft {
   readonly mesh: Mesh<PlaneGeometry, ShaderMaterial>;
-  step(dt: number, camera: Camera): void;
+  step(dt: number, camera: Camera, absence: number): void;
 }
 
 export function createLobbyShaft(contact: GroundContact): LobbyShaft {
   const geometry: PlaneGeometry = new PlaneGeometry(LOBBY_SHAFT.across, LOBBY_SHAFT.tall);
   geometry.translate(0, LOBBY_SHAFT.tall / 2 - LOBBY_SHAFT.below, 0);
   const time: { value: number } = { value: 0 };
+  const swell: { value: number } = { value: 0 };
   const material: ShaderMaterial = new ShaderMaterial({
     vertexShader: SHAFT_VERTEX,
     fragmentShader: SHAFT_FRAGMENT,
-    uniforms: { uTime: time, ...contact.uniforms },
+    uniforms: { uTime: time, uSwell: swell, ...contact.uniforms },
     transparent: true,
     blending: AdditiveBlending,
     depthWrite: false,
@@ -125,8 +128,9 @@ export function createLobbyShaft(contact: GroundContact): LobbyShaft {
   mesh.frustumCulled = false;
   return {
     mesh,
-    step(dt: number, camera: Camera): void {
+    step(dt: number, camera: Camera, absence: number): void {
       time.value += dt;
+      swell.value = LOBBY_SHAFT.swell * absence;
       const place: ShaftPlace = shaftPlace(camera.position.x, camera.position.z);
       mesh.position.set(place.x, LOBBY_SHAFT.foot[1], place.z);
       mesh.rotation.y = place.yaw;

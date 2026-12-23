@@ -96,7 +96,19 @@ body.touch.ph-talking .ph-chat-dock > .hideout-chat.open {
   pointer-events: auto;
 }
 
+.ph-chat-dock > .hideout-chat .chat-fold::after,
+.ph-chat-dock > .hideout-chat > .chat-chip::after {
+  content: '';
+  position: absolute;
+  inset: -9px -6px;
+}
+
+.ph-chat-dock > .hideout-chat > .chat-chip::after {
+  inset: -8px 0;
+}
+
 .ph-chat-dock > .hideout-chat .chat-fold {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;

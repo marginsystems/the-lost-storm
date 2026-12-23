@@ -100,6 +100,7 @@ const hudRoot = (): HTMLDivElement => element('hud', HTMLDivElement);
 function pauseMenuFor(parts: PlayHudParts, glitches: GlitchSettingsStore): PauseMenu {
   const { boot, services, sound } = parts;
   return createPauseMenu(hudRoot(), {
+    touch: boot.mobile.touch,
     overlays: boot.overlayManager,
     settings: services.gameSettings,
     rarities: services.content.rarities,

@@ -602,6 +602,38 @@ body.touch .atlas-head {
   left: calc(18px + env(safe-area-inset-left, 0px));
 }
 
+body.touch .atlas-legend {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: calc(60px + env(safe-area-inset-right, 0px));
+}
+
+body.touch .atlas-act {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+}
+
+body.touch .atlas-hint {
+  font-size: 14px;
+}
+
+body.touch .atlas-tip {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(320px, calc(100% - 16px));
+  padding: 8px 12px 9px;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+body.touch .atlas-tip-name {
+  font-size: 15px;
+}
+
+body.touch .atlas-tip-meta,
+body.touch .atlas-tip-state {
+  font-size: 14px;
+}
+
 @media (max-width: 600px) {
   body.touch .atlas-legend {
     opacity: 0;
