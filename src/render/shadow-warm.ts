@@ -1,5 +1,5 @@
 import type { Fog, FogExp2, Object3D, Side } from 'three';
-import { BackSide, DoubleSide, FrontSide, Light, Material, Mesh, MeshDepthMaterial, MeshDistanceMaterial, PointLight, Scene, Texture } from 'three';
+import { BackSide, DoubleSide, FrontSide, Light, Line, Material, Mesh, MeshDepthMaterial, MeshDistanceMaterial, PointLight, Points, Scene, Texture } from 'three';
 
 export const SHADOW_WARM = {
   coverageAlphaTest: 0.5,
@@ -65,6 +65,14 @@ export function shadowStandIn(material: Material, point: boolean, variance: bool
   return made;
 }
 
+function drawsMaterial(object: Object3D): object is Mesh | Points | Line {
+  return object instanceof Mesh || object instanceof Points || object instanceof Line;
+}
+
+function drawnIntoShadow(object: Object3D, variance: boolean): boolean {
+  return object.castShadow || (variance && object.receiveShadow);
+}
+
 function isMaterialList(value: unknown): value is Material[] {
   return Array.isArray(value) && value.every((item: unknown): boolean => item instanceof Material);
 }
@@ -88,9 +96,16 @@ export function withoutFog<T>(scene: Object3D, work: () => T): T {
 export function withShadowStandIns<T>(root: Object3D, point: boolean, variance: boolean, work: () => T): T {
   const restores: (() => void)[] = [];
   root.traverse((object: Object3D): void => {
-    if (!(object instanceof Mesh) || !object.castShadow) return;
+    if (!drawsMaterial(object)) return;
     const own: unknown = object.material;
     if (!(own instanceof Material) && !isMaterialList(own)) return;
+    if (!drawnIntoShadow(object, variance)) {
+      object.material = [];
+      restores.push((): void => {
+        object.material = own;
+      });
+      return;
+    }
     const custom: unknown = point ? object.customDistanceMaterial : object.customDepthMaterial;
     object.material = standInsFor(own, custom instanceof Material ? custom : undefined, point, variance);
     restores.push((): void => {
@@ -107,7 +122,7 @@ export function withShadowStandIns<T>(root: Object3D, point: boolean, variance: 
 function castsShadow(root: Object3D): boolean {
   let casts: boolean = false;
   root.traverse((object: Object3D): void => {
-    if (object instanceof Mesh && object.castShadow) casts = true;
+    if (drawsMaterial(object) && object.castShadow) casts = true;
   });
   return casts;
 }
