@@ -31,6 +31,6 @@ void test('the patch reaches the real standard shader: map, roughness and both n
   assert.doesNotMatch(shader.fragmentShader, /#include <map_fragment>/);
   assert.doesNotMatch(shader.fragmentShader, /#include <normal_fragment_maps>/);
   assert.match(shader.fragmentShader, /groundTurned\( vNormalMapUv \)/);
-  assert.match(shader.fragmentShader, /groundPuddle \* 0\.85/);
+  assert.match(shader.fragmentShader, /groundPuddle \* 0\.45/);
   assert.match(shader.fragmentShader, /1\.0 - smoothstep\( 0\.45, 0\.85/);
 });
