@@ -4,6 +4,8 @@ export const GATE_LIGHT = {
   gap: [0.62, 0.82, 1],
   bolt: [0.7, 0.82, 1],
   fire: [1, 0.47, 0.17],
+  moon: [0.49, 0.69, 1],
+  tint: { least: 0.25, most: 0.95, floor: 0.0015 },
   dawn: [0.5, 0.7, 0.95],
 } as const;
 
@@ -43,6 +45,7 @@ const float SEAL = 3.17;
 const vec3 GAP = ${vector(GATE_LIGHT.gap)};
 const vec3 BOLT = ${vector(GATE_LIGHT.bolt)};
 const vec3 FIRE = ${vector(GATE_LIGHT.fire)};
+const vec3 MOON = ${vector(GATE_LIGHT.moon)};
 const vec3 DAWN = ${vector(GATE_LIGHT.dawn)};
 vec4 project(vec3 world) {
   return u_lens * vec4(world.x - u_camera.x, world.y - u_camera.y, world.z - u_camera.z, 1.0);
@@ -87,6 +90,12 @@ vec3 unpack(vec3 shown) {
 vec3 pack(vec3 light) {
   return pow(max(1.0 - exp(-${GATE_LIGHT.exposure.toFixed(2)} * max(light, vec3(0.0))), vec3(0.0)), vec3(${(1 / GATE_LIGHT.gamma).toFixed(5)}));
 }
+vec3 struck(vec3 light, float warm, float bolt) {
+  vec3 lamp = mix(MOON, FIRE, clamp(warm, 0.0, 1.0));
+  vec3 own = light / lamp + ${GATE_LIGHT.tint.floor.toFixed(4)};
+  own /= max(own.r, max(own.g, own.b));
+  return BOLT * bolt * bolt * u_bolt * (${GATE_LIGHT.tint.least.toFixed(2)} + ${GATE_LIGHT.tint.most.toFixed(2)} * own);
+}
 vec4 shown(vec3 light, float alpha) {
   float grain = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
   return vec4((pack(light) + grain) * alpha, alpha);
@@ -128,10 +137,11 @@ vec3 lit(vec2 at, vec3 world, vec3 light) {
   float bolt = texture(u_shares, cell(at, vec2(0.0, 1.0), FRONT_TILES)).r;
   float side = world.x < 0.0 ? 0.0 : 0.37;
   float flicker = u_fire * (0.86 + 0.34 * noise(vec2(u_time * 0.21 + side, side)));
+  vec3 struckLight = struck(light, warm, bolt) * 1.7;
   light *= 1.0 - warm + warm * flicker;
   light += GAP * gap * gap * 0.62 * spill(world) * u_dawn;
   light += GAP * gap * gap * 0.16 * u_seam * exp(-abs(world.x) * 0.9);
-  light += BOLT * bolt * bolt * 1.7 * u_bolt;
+  light += struckLight;
   float low = max(world.z + 0.8, 0.0);
   float drift = clouds(vec2(world.x * 0.045 + u_time * 0.006, world.y * 0.05 + world.z * 0.03 - u_time * 0.003));
   float fog = smoothstep(0.38, 0.78, drift) * exp(-low * 1.25) * 0.34;
@@ -365,7 +375,7 @@ void main() {
   float lead = filled * exp(-max(u_fill - around, 0.0) * 34.0) * (1.0 - smoothstep(0.97, 1.0, u_fill));
   float held = channel * (filled * 0.62 + lead * 1.5) + u_flash;
   lit += vec3(0.24, 0.62, 1.0) * glow * max(u_glow, held) * pulse * 2.2;
-  lit += BOLT * bolt * bolt * 1.5 * u_bolt;
+  lit += struck(light, warm, bolt) * 1.5;
   o_colour = shown(lit, inside * (1.0 - smoothstep(0.8, 1.0, u_clear)));
 }
 `;
