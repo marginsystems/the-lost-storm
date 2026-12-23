@@ -40,7 +40,7 @@ void test('light rises off its bones in its own colour while it burns, and only 
   const echoes: SlainEchoes = createSlainEchoes({ burst: (options: BurstOptions): void => void bursts.push({ ...options, color: options.color.clone() }) }, (): number => 0.5);
   const root: Object3D = shoulder();
   for (let at: number = 0; at < wait; at += STEP) echoes.rise(slain(at), root, { tint: { value: TINT } }, STEP);
-  assert.equal(bursts.length, 0);
+  assert.ok(bursts.length < 1);
   for (let at: number = wait; at < wait + time * 2; at += STEP) echoes.rise(slain(at), root, { tint: { value: TINT } }, STEP);
   const [first]: readonly BurstOptions[] = bursts;
   assert.ok(first !== undefined && bursts.length > 10 && bursts.length < 60);

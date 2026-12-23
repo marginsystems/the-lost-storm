@@ -15,7 +15,7 @@ function block(css: string, selector: string): string {
 }
 
 void test('from one item to the next the card grows from its old height to its new one while the old words fade', (): void => {
-  const fits: string = motion.slice(motion.indexOf('@keyframes sheet-fits {'), motion.indexOf('@keyframes sheet-turned {'));
+  const fits: string = motion.split('@keyframes sheet-fits {')[1]?.split('@keyframes sheet-turned {')[0] ?? '';
   assert.ok(fits.includes(`height: var(${BAG_SHEET.from});`));
   assert.ok(fits.includes(`height: var(${BAG_SHEET.to});`));
   assert.ok(block(motion, `.bag-sheet > .bag-sheet-body.${BAG_SHEET.turned}`).includes('animation: sheet-fits'));

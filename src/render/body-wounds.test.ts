@@ -46,8 +46,8 @@ void test('every kind of body has its own wound, only flesh and hide bleed red, 
   const films: ReadonlySet<string> = new Set<string>(BODY_MATERIALS.map((material: BodyMaterial): string => WOUND_LOOKS[material].film.join()));
   assert.equal(films.size, BODY_MATERIALS.length);
   for (const material of BODY_MATERIALS) {
-    const [red, green]: readonly number[] = WOUND_LOOKS[material].film;
-    assert.equal((red ?? 0) > (green ?? 0) * 3, material === 'flesh' || material === 'hide', material);
+    const [red, green] = WOUND_LOOKS[material].film;
+    assert.equal(red > green * 3, material === 'flesh' || material === 'hide', material);
   }
   assert.notEqual(woundUniforms('flesh', PLAIN).uWoundCore.value.w, woundUniforms('flesh', { grain: 1.1, vein: 1 }).uWoundCore.value.w);
 });
