@@ -322,7 +322,7 @@
 }
 
 .auction-row-price.short {
-  color: #c4675c;
+  color: var(--text-dim);
 }
 
 .auction-row-price .gold-icon {
@@ -364,6 +364,16 @@
 
 .auction-act.busy {
   opacity: 0.6;
+}
+
+.auction-act.short,
+.auction-act.short:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+}
+
+.auction-act.deny {
+  animation: tree-deny var(--spring-snappy-ms) var(--spring-snappy);
 }
 
 .auction-act.confirming {

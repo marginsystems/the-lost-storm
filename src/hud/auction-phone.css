@@ -1,0 +1,125 @@
+body.touch .auction-tabs {
+  gap: 0;
+}
+
+body.touch .auction-tab {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+body.touch .auction-line {
+  height: 36px;
+  font-size: 13px;
+  line-height: 17px;
+}
+
+body.touch .auction-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+body.touch .auction-filters > .auction-field:nth-child(-n + 2) {
+  order: -2;
+}
+
+body.touch .auction-filters > .auction-field:last-child {
+  order: -1;
+}
+
+body.touch .auction-field-name {
+  min-height: 16px;
+  font-size: 12.5px;
+  line-height: 16px;
+}
+
+body.touch .auction-input {
+  height: 40px;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+body.touch .auction-filters .auction-input.narrow {
+  width: 100%;
+}
+
+body.touch .auction-filters .dropdown-button {
+  width: 100%;
+  height: 40px;
+  font-size: 14px;
+}
+
+body.touch .auction-filters .dropdown-face > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.touch .auction-view.shown > .auction-rows,
+body.touch .auction-view.shown > .auction-history,
+body.touch .auction-view .auction-history > .auction-rows {
+  flex: none;
+  max-height: none;
+  overflow: visible;
+}
+
+body.touch .auction-row {
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  gap: 8px;
+  padding: 6px;
+}
+
+body.touch .auction-row.sale {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+}
+
+body.touch .auction-row-name {
+  font-size: 14px;
+}
+
+body.touch .auction-row-sub {
+  font-size: 12.5px;
+}
+
+body.touch .auction-row-price {
+  font-size: 14px;
+}
+
+body.touch .auction-act {
+  align-items: center;
+  min-width: 76px;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+body.touch .auction-empty {
+  font-size: 14px;
+}
+
+body.touch .auction-page,
+body.touch .auction-source,
+body.touch .auction-terms,
+body.touch .auction-count {
+  font-size: 12.5px;
+}
+
+body.touch .auction-source {
+  height: 17px;
+  line-height: 17px;
+}
+
+body.touch .auction-picked .auction-row-name {
+  height: 20px;
+  line-height: 20px;
+}
+
+body.touch .auction-picked .auction-row-sub {
+  height: 17px;
+  line-height: 17px;
+}
+
+body.touch .auction-waiting-text {
+  font-size: 14px;
+}
