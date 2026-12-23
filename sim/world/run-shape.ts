@@ -21,7 +21,8 @@ export function grownCount(rng: Rng, shaping: RunShaping | null, count: number):
 function shapeDef(content: Content, shaping: RunShaping, def: MonsterDef): MonsterDef {
   if (def.boss !== null) return def;
   const fresh: MonsterModDef[] = modsNamed(content.monsterMods, shaping.mods.filter((id: string): boolean => !def.mods.includes(id)));
-  const modded: MonsterDef = withMods(def, fresh);
+  const richer: MonsterDef = def.rank?.leader === true ? { ...def, rank: { ...def.rank, items: def.rank.items + (shaping.leaderItems ?? 0) } } : def;
+  const modded: MonsterDef = withMods(richer, fresh);
   if (shaping.life <= 0 && shaping.damage <= 0) return modded;
   return {
     ...modded,

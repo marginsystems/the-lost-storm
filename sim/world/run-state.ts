@@ -1,5 +1,6 @@
-import type { RunCondition, RunDepthsDef, RunReward, RunRise } from '../content/run-table-types.ts';
+import type { DepthLaw, RunCondition, RunDepthsDef, RunReward, RunRise, RunShape } from '../content/run-table-types.ts';
 import type { Content, ZoneDef } from '../content/types.ts';
+import { lawAt } from './depth-law.ts';
 import { pickChoices } from './run-picks.ts';
 import type { PickChoice } from './run-picks.ts';
 import type { ModPair, RankModChoice } from '../content/rank-types.ts';
@@ -20,6 +21,7 @@ export interface RunShaping {
   readonly damage: number;
   readonly fill: readonly string[];
   readonly rise: RunRise | null;
+  readonly leaderItems?: number;
 }
 
 export interface DepthPressure {
@@ -143,20 +145,20 @@ function fillOf(content: Content, zone: ZoneDef | undefined, entry: PinnedCondit
 
 export function shapingOf(content: Content, setup: RunSetup): RunShaping {
   const list: PinnedCondition[] = pinned(content, setup.pins);
-  const sum = (read: (entry: PinnedCondition) => number): number => list.reduce((total: number, entry: PinnedCondition): number => total + read(entry), 0);
+  const law: DepthLaw | null = lawAt(content, setup.depth);
+  const shapes: readonly RunShape[] = [...list.map((entry: PinnedCondition): RunShape => entry.condition.shape), ...(law === null ? [] : [law.shape])];
+  const sum = (read: (shape: RunShape) => number): number => shapes.reduce((total: number, shape: RunShape): number => total + read(shape), 0);
   const fill: PinnedCondition | undefined = list.find((entry: PinnedCondition): boolean => entry.condition.shape.fill && entry.pick !== null);
   const pressure: DepthPressure = depthPressure(content.runTable.depths, setup.depth);
   return {
-    rankChance: pressure.rankChance + sum((entry: PinnedCondition): number => entry.condition.shape.rankChance),
-    grow: sum((entry: PinnedCondition): number => entry.condition.shape.grow),
-    mods: [...new Set<string>(list.flatMap((entry: PinnedCondition): readonly string[] => entry.condition.shape.mods))],
-    life: pressure.life + sum((entry: PinnedCondition): number => entry.condition.shape.life),
-    damage: pressure.damage + sum((entry: PinnedCondition): number => entry.condition.shape.damage),
+    rankChance: pressure.rankChance + sum((shape: RunShape): number => shape.rankChance),
+    grow: sum((shape: RunShape): number => shape.grow),
+    mods: [...new Set<string>(shapes.flatMap((shape: RunShape): readonly string[] => shape.mods))],
+    life: pressure.life + sum((shape: RunShape): number => shape.life),
+    damage: pressure.damage + sum((shape: RunShape): number => shape.damage),
     fill: fillOf(content, content.zones.get(setup.zone), fill),
-    rise: list.reduce((best: RunRise | null, entry: PinnedCondition): RunRise | null => {
-      const next: RunRise | null = entry.condition.shape.rise;
-      return next !== null && (best === null || next.chance > best.chance) ? next : best;
-    }, null),
+    rise: shapes.reduce((best: RunRise | null, shape: RunShape): RunRise | null => (shape.rise !== null && (best === null || shape.rise.chance > best.chance) ? shape.rise : best), null),
+    leaderItems: law?.leaderItems ?? 0,
   };
 }
 
@@ -180,10 +182,11 @@ export function rewardOf(content: Content, pins: readonly RunPin[]): RunReward {
 export function setupReward(content: Content, setup: RunSetup): RunReward {
   const base: RunReward = depthReward(content.runTable.depths, setup.depth);
   const added: RunReward = rewardOf(content, setup.pins);
+  const law: RunReward = lawAt(content, setup.depth)?.reward ?? NO_REWARD;
   return {
-    xp: base.xp + added.xp,
-    gold: base.gold + added.gold,
-    items: base.items + added.items,
+    xp: base.xp + added.xp + law.xp,
+    gold: base.gold + added.gold + law.gold,
+    items: base.items + added.items + law.items,
     rarity: Math.min(1, base.rarity + added.rarity),
   };
 }

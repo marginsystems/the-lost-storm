@@ -129,6 +129,16 @@ export interface WardenKind {
   readonly without: readonly string[];
 }
 
+export interface DepthLaw {
+  readonly id: string;
+  readonly from: number;
+  readonly name: string;
+  readonly text: string;
+  readonly shape: RunShape;
+  readonly reward: RunReward;
+  readonly leaderItems: number;
+}
+
 export interface RunTableDef {
   readonly forge: ForgeDef;
   readonly minLevel: number;
@@ -138,6 +148,7 @@ export interface RunTableDef {
   readonly temper: RunTemperDef;
   readonly pricing: RunPricing;
   readonly conditions: readonly RunCondition[];
+  readonly laws?: readonly DepthLaw[];
   readonly wardens?: readonly WardenKind[];
   readonly families: readonly RunFamily[];
   readonly familyLeast: number;

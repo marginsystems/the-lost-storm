@@ -2,6 +2,7 @@ import type { RunCondition, RunPricing, RunTableDef } from '../content/run-table
 import type { Content, MonsterDef, PackMember, RarityDef, ZoneDef, ZonePack } from '../content/types.ts';
 import type { PackRankDef } from '../content/rank-types.ts';
 import { rankChance } from './ranks.ts';
+import { openPins } from './depth-law.ts';
 import { buildDescent, PATH } from './descent-path.ts';
 import { closePortal } from './portal-keep.ts';
 import { clampDepth, clashIn, copySetup, depthLevel, endRun, maxUnlockedDepth, pinned, tooEarly } from './run-state.ts';
@@ -114,7 +115,8 @@ export function setupProblem(world: World, setup: RunSetup): RunRefusal | null {
   return world.player.gold < runPrice(world.content, zone, setup.pins, setup.depth) ? 'gold' : null;
 }
 
-export function setOut(world: World, setup: RunSetup, again: boolean = false): void {
+export function setOut(world: World, asked: RunSetup, again: boolean = false): void {
+  const setup: RunSetup = { ...asked, pins: openPins(world.content, asked.pins, asked.depth) };
   const normalised: RunSetup = { zone: setup.zone, depth: clampDepth(world.content.runTable.depths, setup.depth), pins: setup.pins };
   const problem: RunRefusal | null = setupProblem(world, setup);
   const zone: ZoneDef | undefined = world.content.zones.get(normalised.zone);

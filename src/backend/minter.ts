@@ -45,7 +45,7 @@ interface Confirmed {
 }
 
 export const MINTER: { readonly lowTickets: number; readonly refreshShare: number; readonly refillGapMs: number; readonly limitGapMs: number; readonly requestMs: number; readonly retryMs: number; readonly attempts: number; readonly graceMs: number } = {
-  lowTickets: 6,
+  lowTickets: 16,
   refreshShare: 0.5,
   refillGapMs: 5000,
   limitGapMs: 180_000,

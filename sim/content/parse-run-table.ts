@@ -3,11 +3,13 @@ import { bossAffinity } from './parse-boss.ts';
 import { statMod } from './parse-mods.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, nonNegative, positive, share, text, textList } from './read.ts';
-import type { ForgeDef, ForgeTarget, RunCondition, RunDepthsDef, RunFamily, RunPricing, RunReward, RunRise, RunShape, RunTableDef, RunTemperDef, TemperPillarDef, WardenKind } from './run-table-types.ts';
+import type { DepthLaw, ForgeDef, ForgeTarget, RunCondition, RunDepthsDef, RunFamily, RunPricing, RunReward, RunRise, RunShape, RunTableDef, RunTemperDef, TemperPillarDef, WardenKind } from './run-table-types.ts';
 import { RUN_PICKS, TEMPER_PILLARS } from './run-table-types.ts';
 import { ITEM_SLOTS, ITEM_STATS } from './types.ts';
 import { leanOf } from './lean-rules.ts';
 import type { Content, MonsterDef, SkillDef, ZoneDef } from './types.ts';
+
+const RUN_LAWS = { leaderItems: 4 } as const;
 
 function optional(source: Fields, key: string, where: string): number {
   return source[key] === undefined ? 0 : nonNegative(source, key, where);
@@ -124,6 +126,19 @@ function family(value: unknown, where: string): RunFamily {
   return { id: text(source, 'id', where), name: text(source, 'name', where), monsters: textList(source, 'monsters', where) };
 }
 
+function depthLaw(value: unknown, where: string): DepthLaw {
+  const source: Fields = fields(value, where);
+  return {
+    id: text(source, 'id', where),
+    from: wholePositive(source, 'from', where),
+    name: text(source, 'name', where),
+    text: text(source, 'text', where),
+    shape: shape(source['shape'], `${where}.shape`),
+    reward: reward(source['reward'], `${where}.reward`),
+    leaderItems: wholePositive(source, 'leaderItems', where),
+  };
+}
+
 function wardenKind(value: unknown, where: string): WardenKind {
   const source: Fields = fields(value, where);
   const big: Fields = fields(source['big'], `${where}.big`);
@@ -181,6 +196,7 @@ export function runTable(value: unknown, where: string): RunTableDef {
     temper: temper(source['temper'], `${where}.temper`),
     pricing: pricing(source['pricing'], `${where}.pricing`),
     conditions: each(source['conditions'], `${where}.conditions`, condition),
+    laws: source['laws'] === undefined ? [] : each(source['laws'], `${where}.laws`, depthLaw),
     wardens: source['wardens'] === undefined ? [] : each(source['wardens'], `${where}.wardens`, wardenKind),
     families: source['families'] === undefined ? [] : each(source['families'], `${where}.families`, family),
     familyLeast: positive(source, 'familyLeast', where),
@@ -199,6 +215,29 @@ function modProblems(content: Content, owner: string, id: string, need: (ok: boo
   const mod: MonsterModDef | undefined = content.monsterMods.get(id);
   need(mod !== undefined, `${owner} names unknown modifier ${id}`);
   if (mod !== undefined) need(mod.summon === null, `${owner} puts ${id} on every pack, but it summons from outside the level`);
+}
+
+function shapeProblems(content: Content, owner: string, given: RunShape, need: (ok: boolean, problem: string) => void): void {
+  for (const mod of given.mods) modProblems(content, owner, mod, need);
+  if (given.rise === null) return;
+  const raised: MonsterDef | undefined = content.monsters.get(given.rise.monster);
+  need(raised !== undefined && raised.boss === null && raised.summon === null, `${owner} raises ${given.rise.monster}, which is not a plain monster`);
+  need(given.rise.chance > 0, `${owner} raises the slain with no chance`);
+}
+
+function lawProblems(content: Content, need: (ok: boolean, problem: string) => void): void {
+  const laws: readonly DepthLaw[] = content.runTable.laws ?? [];
+  need(new Set<string>(laws.map((law: DepthLaw): string => law.id)).size === laws.length, 'run table lists a depth law twice');
+  laws.forEach((law: DepthLaw, index: number): void => {
+    const owner: string = `depth law ${law.id}`;
+    const before: DepthLaw | undefined = laws[index - 1];
+    shapeProblems(content, owner, law.shape, need);
+    need(law.from <= content.runTable.depths.max, `${owner} starts below the last depth`);
+    need(before === undefined || (law.from > before.from && law.reward.items > before.reward.items && law.leaderItems >= before.leaderItems), `${owner} must start deeper and pay more than the law before it`);
+    need(law.leaderItems <= RUN_LAWS.leaderItems, `${owner} lets one leader drop more items at once than the game holds loot tickets for`);
+    need(law.reward.rarity === 0, `${owner} may not lift rarity, which the server checks against the depth and the pins alone`);
+    need(!law.shape.fill && law.shape.lean === 0, `${owner} may not fill the level or lean its drops`);
+  });
 }
 
 function wardenProblems(content: Content, need: (ok: boolean, problem: string) => void): void {
@@ -236,18 +275,14 @@ export function runTableProblems(content: Content): string[] {
   need(forge.attacks.every((id: string): boolean => content.skills.get(id)?.delivery.type === 'area'), 'invalid clock beam');
   need(content.rarities.some((entry): boolean => entry.id === forge.rarity && !entry.powers), 'invalid forge rarity');
   for (const target of forge.targets) need([...content.affixes.values()].some((line): boolean => line.slots.includes(target.slot) && line.stat === target.stat), 'invalid forge target');
+  lawProblems(content, need);
   wardenProblems(content, need);
   const seen: Set<string> = new Set<string>();
   for (const entry of table.conditions) {
     const owner: string = `run condition ${entry.id}`;
     need(!seen.has(entry.id), `${owner} is listed twice`);
     seen.add(entry.id);
-    for (const mod of entry.shape.mods) modProblems(content, owner, mod, need);
-    if (entry.shape.rise !== null) {
-      const raised: MonsterDef | undefined = content.monsters.get(entry.shape.rise.monster);
-      need(raised !== undefined && raised.boss === null && raised.summon === null, `${owner} raises ${entry.shape.rise.monster}, which is not a plain monster`);
-      need(entry.shape.rise.chance > 0, `${owner} raises the slain with no chance`);
-    }
+    shapeProblems(content, owner, entry.shape, need);
     need(entry.shape.fill === (entry.pick !== 'none'), `${owner} fills the level exactly when the player picks a monster or a family`);
     if (entry.pick === 'family') need(table.families.length > 0, `${owner} picks a family, but the run table lists none`);
     const total: number = entry.reward.xp + entry.reward.gold + entry.reward.items + entry.reward.rarity;

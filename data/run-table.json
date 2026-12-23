@@ -115,6 +115,17 @@
     ]
   },
   "pricing": { "share": 0.1, "steps": [1, 1.5, 2], "round": 5, "least": 10 },
+  "laws": [
+    { "id": "short_fuse", "from": 10, "name": "The Short Fuse", "text": "Every monster bursts where it dies. Step away from the fallen.", "shape": { "mods": ["volatile"] }, "reward": { "xp": 0.15, "gold": 0.15, "items": 0.4, "rarity": 0 }, "leaderItems": 1 },
+    { "id": "second_waking", "from": 20, "name": "The Second Waking", "text": "One slain monster in four gets up again as a Risen Thrall.", "shape": { "rise": { "monster": "risen_thrall", "chance": 0.25 } }, "reward": { "xp": 0.3, "gold": 0.3, "items": 0.8, "rarity": 0 }, "leaderItems": 2 },
+    { "id": "full_house", "from": 30, "name": "The Full House", "text": "Every pack holds half as many monsters again.", "shape": { "grow": 0.5 }, "reward": { "xp": 0.45, "gold": 0.45, "items": 1.2, "rarity": 0 }, "leaderItems": 3 },
+    { "id": "burning_road", "from": 40, "name": "The Burning Road", "text": "Every monster leaves burning ground where it walks.", "shape": { "mods": ["smouldering"] }, "reward": { "xp": 0.6, "gold": 0.6, "items": 1.6, "rarity": 0 }, "leaderItems": 3 },
+    { "id": "marked_road", "from": 50, "name": "The Marked Road", "text": "Far more packs come magic or rare.", "shape": { "rankChance": 1.5 }, "reward": { "xp": 0.75, "gold": 0.75, "items": 2, "rarity": 0 }, "leaderItems": 4 },
+    { "id": "fuse_and_waking", "from": 60, "name": "Fuse and Waking", "text": "Every monster bursts where it dies, and one in three gets up again.", "shape": { "mods": ["volatile"], "rise": { "monster": "risen_thrall", "chance": 0.33 } }, "reward": { "xp": 0.9, "gold": 0.9, "items": 2.4, "rarity": 0 }, "leaderItems": 4 },
+    { "id": "burning_house", "from": 70, "name": "The Burning House", "text": "Every pack holds half as many monsters again, and each one leaves burning ground.", "shape": { "mods": ["smouldering"], "grow": 0.5 }, "reward": { "xp": 1.05, "gold": 1.05, "items": 2.8, "rarity": 0 }, "leaderItems": 4 },
+    { "id": "marked_fuse", "from": 80, "name": "The Marked Fuse", "text": "Far more packs come magic or rare, and every monster bursts where it dies.", "shape": { "mods": ["volatile"], "rankChance": 1.5 }, "reward": { "xp": 1.2, "gold": 1.2, "items": 3.2, "rarity": 0 }, "leaderItems": 4 },
+    { "id": "last_watch", "from": 90, "name": "The Last Watch", "text": "Every pack holds half as many monsters again, one slain in three gets up, and all of them leave burning ground.", "shape": { "mods": ["smouldering"], "grow": 0.5, "rise": { "monster": "risen_thrall", "chance": 0.33 } }, "reward": { "xp": 1.35, "gold": 1.35, "items": 3.6, "rarity": 0 }, "leaderItems": 4 }
+  ],
   "wardens": [
     {
       "id": "tolling", "name": "The Tolling Warden", "text": "Slows the ground you stand on, then strikes a ring around itself.",

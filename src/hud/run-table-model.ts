@@ -1,21 +1,22 @@
-import type { RunCondition, RunReward, TemperPillar, TemperPillarDef, WardenKind } from '../../sim/content/run-table-types.ts';
+import type { DepthLaw, RunCondition, RunReward, TemperPillar, TemperPillarDef, WardenKind } from '../../sim/content/run-table-types.ts';
 import type { Content, DropLean, MonsterDef, StatMod, ZoneDef } from '../../sim/content/types.ts';
 import { leanOf } from '../../sim/content/lean-rules.ts';
 import { forgeOpen } from '../../sim/world/clockforge.ts';
 import { slotName } from '../../sim/items.ts';
 import { describeMod } from '../../sim/stat-text.ts';
+import { heldByLaw, lawAt, openPins } from '../../sim/world/depth-law.ts';
 import { wardenKind } from '../../sim/world/warden-kind.ts';
 import { affinityLine } from './boss-bar.ts';
 import { pinPrices, reachedLevels, runPrice } from '../../sim/world/run-table.ts';
 import { levelKinds, pickChoices, pickName } from '../../sim/world/run-picks.ts';
 import type { PickChoice } from '../../sim/world/run-picks.ts';
-import { LADDER, paceTarget, clampDepth, clashIn, conditionFrom, dangerOf, depthLevel, depthPressure, depthReward, leanBoostOf, maxUnlockedDepth, pinned, setupReward, tooEarly } from '../../sim/world/run-state.ts';
+import { LADDER, paceTarget, clampDepth, clashIn, conditionFrom, dangerOf, depthLevel, depthPressure, leanBoostOf, maxUnlockedDepth, pinned, setupReward, tooEarly } from '../../sim/world/run-state.ts';
 import type { PinnedCondition } from '../../sim/world/run-state.ts';
 import { availableMarks, earnedMarks, spentMarks } from '../../sim/world/run-temper.ts';
 import type { RunPin, RunSetup } from '../../sim/world/run-types.ts';
 import type { Command, World } from '../../sim/world/types.ts';
 import { goldShortText, isShort } from './gold-short.ts';
-import { key, listText, t } from '../../sim/text/translate.ts';
+import { key, listText, t, tn } from '../../sim/text/translate.ts';
 
 export type ConditionCategory = 'all' | 'packs' | 'traits' | 'spoils';
 
@@ -98,6 +99,7 @@ export interface DepthView {
   readonly gains: string;
   readonly nextHint: string;
   readonly warden: string;
+  readonly law: string;
 }
 
 export interface TemperPillarRow {
@@ -257,7 +259,8 @@ export function firstPick(world: World): TablePick {
   const unlocked: number = maxUnlockedDepth(world.content, world.run);
   const last: RunSetup | null = world.run.last;
   if (last !== null && reached.some((zone: ZoneDef): boolean => zone.id === last.zone)) {
-    return { zone: last.zone, depth: Math.min(unlocked, clampDepth(world.content.runTable.depths, last.depth)), pins: last.pins };
+    const depth: number = Math.min(unlocked, clampDepth(world.content.runTable.depths, last.depth));
+    return { zone: last.zone, depth, pins: openPins(world.content, last.pins, depth) };
   }
   return { zone: reached[reached.length - 1]?.id ?? null, depth: unlocked, pins: [] };
 }
@@ -268,7 +271,8 @@ export function chooseDepth(world: World, pick: TablePick, depth: number): Table
   if (clamped === pick.depth) return pick;
   const zone: ZoneDef | undefined = pick.zone === null ? undefined : world.content.zones.get(pick.zone);
   const level: number = depthLevel(world.content.runTable.depths, clamped);
-  const allowed: RunPin[] = zone === undefined ? [...pick.pins] : pick.pins.filter((pin: RunPin): boolean => !tooEarly(world.content, zone, pin.condition, level));
+  const open: RunPin[] = openPins(world.content, pick.pins, clamped);
+  const allowed: RunPin[] = zone === undefined ? open : open.filter((pin: RunPin): boolean => !tooEarly(world.content, zone, pin.condition, level));
   return { zone: pick.zone, depth: clamped, pins: allowed };
 }
 
@@ -290,7 +294,7 @@ export function togglePin(world: World, pick: TablePick, conditionId: string): T
     return { zone: pick.zone, depth: pick.depth, pins: pick.pins.filter((pin: RunPin): boolean => pin.condition !== conditionId) };
   }
   const condition: RunCondition | null = conditionOf(world.content, conditionId);
-  if (condition === null || pick.pins.length >= world.content.runTable.pins || clashIn(world.content, pick.pins, conditionId) !== null) return pick;
+  if (condition === null || pick.pins.length >= world.content.runTable.pins || clashIn(world.content, pick.pins, conditionId) !== null || heldByLaw(world.content, conditionId, pick.depth) !== null) return pick;
   const zone: ZoneDef | undefined = pick.zone === null ? undefined : world.content.zones.get(pick.zone);
   const level: number = depthLevel(world.content.runTable.depths, pick.depth);
   if (zone !== undefined && tooEarly(world.content, zone, conditionId, level)) return pick;
@@ -382,12 +386,17 @@ export function wardenLine(content: Content, pick: TablePick): string {
   return kind === null ? '' : t('{name} · {affinity}. {text}', { name: kind.name, affinity: affinityLine(kind.affinity), text: kind.text });
 }
 
+export function lawLine(content: Content, depth: number): string {
+  const law: DepthLaw | null = lawAt(content, depth);
+  return law === null ? '' : tn('{name}: {text} The Warden and every pack leader drop {count} more item.', '{name}: {text} The Warden and every pack leader drop {count} more items.', law.leaderItems, { name: law.name, text: law.text });
+}
+
 function depthView(world: World, pick: TablePick): DepthView {
   const depths = world.content.runTable.depths;
   const maxUnlocked: number = maxUnlockedDepth(world.content, world.run);
   const clamped: number = Math.max(1, Math.min(maxUnlocked, clampDepth(depths, pick.depth)));
   const pressure = depthPressure(depths, clamped);
-  const reward = depthReward(depths, clamped);
+  const reward = setupReward(world.content, { zone: '', depth: clamped, pins: [] });
   const scaling: string =
     clamped === 1
       ? t('Baseline Level {level} trial · Depth Warden at 100%', { level: pressure.level })
@@ -415,6 +424,7 @@ function depthView(world: World, pick: TablePick): DepthView {
     gains,
     nextHint,
     warden: wardenLine(world.content, { ...pick, depth: clamped }),
+    law: lawLine(world.content, clamped),
   };
 }
 
@@ -476,7 +486,7 @@ function againAction(world: World, locked: boolean): TableAction {
   const zone: ZoneDef | undefined = reachedLevels(world).find((entry: ZoneDef): boolean => entry.id === last.zone);
   if (zone === undefined) return { command: null, label: t('Again'), note: t(TABLE_WORDS.lastGone), short: false };
   const depth: number = Math.min(maxUnlockedDepth(world.content, world.run), clampDepth(world.content.runTable.depths, last.depth));
-  const setup: RunSetup = { zone: last.zone, depth, pins: last.pins };
+  const setup: RunSetup = { zone: last.zone, depth, pins: openPins(world.content, last.pins, depth) };
   const price: number = runPrice(world.content, zone, setup.pins, setup.depth);
   const short: boolean = isShort(price, world.player.gold);
   const tag: string = t('{zone} · Depth {depth}', { zone: zone.name, depth: depthRoman(depth) });
@@ -511,7 +521,8 @@ export function tableView(world: World, pick: TablePick): TableView {
     const price: number = zone === null ? 0 : (pinPrices(content, zone, trial, depthInfo.depth)[index] ?? 0);
     const chosen: string | null = at >= 0 ? (pick.pins[at]?.pick ?? null) : null;
     const clash: string | null = at >= 0 ? null : clashIn(content, pick.pins, condition.id);
-    const clashName: string = clash === null ? '' : (conditionOf(content, clash)?.name ?? clash);
+    const held: DepthLaw | null = at >= 0 ? null : heldByLaw(content, condition.id, depthInfo.depth);
+    const clashName: string | null = clash === null ? (held?.name ?? null) : (conditionOf(content, clash)?.name ?? clash);
     const choices: PickChoice[] = zone === null ? [] : pickChoices(content, condition.pick, zone);
     const empty: boolean = condition.pick !== 'none' && zone !== null && choices.length === 0;
     const from: number = conditionFrom(content, condition);
@@ -523,9 +534,9 @@ export function tableView(world: World, pick: TablePick): TableView {
       category: conditionCategory(condition),
       price,
       reward: rewardText(condition.reward, condition.shape.lean),
-      danger: clash !== null ? t('Cannot be pinned with {condition}', { condition: clashName }) : early ? t('From level {level}', { level: from }) : empty ? t(TABLE_WORDS.nothingHere) : dangerText(condition.danger),
+      danger: clashName !== null ? t('Cannot be pinned with {condition}', { condition: clashName }) : early ? t('From level {level}', { level: from }) : empty ? t(TABLE_WORDS.nothingHere) : dangerText(condition.danger),
       pinned: at >= 0,
-      open: at >= 0 || (!full && zone !== null && clash === null && !empty && !early),
+      open: at >= 0 || (!full && zone !== null && clashName === null && !empty && !early),
       kinds: at >= 0 ? choices.map((choice: PickChoice): KindChip => ({ id: choice.id, name: choice.name, chosen: choice.id === chosen })) : [],
     };
   });

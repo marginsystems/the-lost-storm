@@ -1,5 +1,6 @@
 import { rareGear } from './rare-gear.ts';
 import { LADDER } from '../../../sim/world/run-state.ts';
+import type { DepthLaw } from '../../../sim/content/run-table-types.ts';
 import type { AffixDef, DropLean, MonsterDef, FamilyDef, ItemBaseDef, ItemSlot, RarityDef, SkillDef, StatId, WeaponGroup, ZoneDef } from '../../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../../sim/content/types.ts';
 import { statLabel } from '../../../sim/stat-text.ts';
@@ -55,6 +56,11 @@ function rarityRows(data: GuideData): string[][] {
 
 function familyName(data: GuideData, id: string): string {
   return data.content.families.get(id)?.name ?? '';
+}
+
+function lawRows(data: GuideData): string[][] {
+  const laws: readonly DepthLaw[] = data.content.runTable.laws ?? [];
+  return laws.map((law: DepthLaw): string[] => [`Depth ${law.from}`, esc(law.name), esc(law.text), `${law.leaderItems} more`, `+${percent(law.reward.items)} items, +${percent(law.reward.gold)} gold and experience`]);
 }
 
 function legendaryRows(data: GuideData): string[][] {
@@ -186,9 +192,10 @@ export function itemsPage(data: GuideData): PageBody {
           `Beat the Warden in under ${LADDER.fast / 60}, ${LADDER.quick / 60}, ${LADDER.steady / 60} or ${LADDER.limit / 60} minutes to advance up to ${LADDER.maxSkip}, ${LADDER.quickSkip}, ${LADDER.steadySkip} or 1 depths from the one you entered. Each death costs ${LADDER.death} seconds. Time in town counts. In overtime you can still finish and keep your loot, but you cannot advance.`,
           'If you saved inside a Descent before timers arrived, your first resume starts with a full clock. Your time after resuming decides how far you advance. Later saves keep the time you have used.',
           `The ladder ends at Depth ${data.content.runTable.depths.max}. Beyond Depth ${LADDER.initial}, monster life and damage compound even once monster level reaches ${LADDER.levelCap}. Your character level cap stays at ${data.content.player.xp.maxLevel}.`,
+          'Every ten depths from Depth 10 a new law holds for the whole floor. It changes how the monsters fight and pays for it: the Warden and every pack leader drop more items, and every kill pays more. The table names the law before you set out, so pick the depth whose law suits your build.',
           'Your first clear earns two Storm Marks, one for the clear and one for your best depth. Spend them on Edge for damage and critical chance, Ward for life and resistances, Pace for attack and movement speed, or Fortune for gold and recovery.',
           'Change one thing on the next attempt. Push deeper if you finished comfortably. If you struggled, repeat the same depth with one gear change. To hunt a particular legendary, check its family and the areas that favour it below.',
-        ),
+        ) + table({ head: ['From', 'Law', 'What it does', 'Items from each leader', 'Every kill pays'], rows: lawRows(data), className: 'wide' }),
       ),
       section(
         'clockforge',
