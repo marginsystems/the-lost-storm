@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { NamedRect, PhoneScreen } from '../mobile/phone-layout.ts';
+import type { NamedRect, PhoneLayout, PhoneScreen } from '../mobile/phone-layout.ts';
 import { layoutRects, phoneLayout } from '../mobile/phone-layout.ts';
 import type { TagPlace } from './label-edge.ts';
 import { placeTag } from './label-edge.ts';
@@ -21,7 +21,8 @@ const STEP: number = 39;
 
 const boxOf = ({ rect }: NamedRect): ScreenRect => ({ left: rect.x, top: rect.y, right: rect.x + rect.w, bottom: rect.y + rect.h });
 const inTheWay = (screen: PhoneScreen, moment: readonly string[]): readonly ScreenRect[] => {
-  const pieces: readonly NamedRect[] = layoutRects(phoneLayout(screen, { skills: 5, flasks: 2, menu: 5 })).filter(({ name }: NamedRect): boolean => !PASSING.has(name) || moment.includes(name));
+  const layout: PhoneLayout = phoneLayout(screen, { skills: 5, flasks: 2, menu: 5 });
+  const pieces: readonly NamedRect[] = [...layoutRects(layout), { name: 'bark', rect: layout.bark }].filter(({ name }: NamedRect): boolean => !PASSING.has(name) || moment.includes(name));
   for (const name of moment) assert.ok(pieces.some((piece: NamedRect): boolean => piece.name === name), name);
   return [...pieces.map((piece: NamedRect): ScreenRect => (AIRY.has(piece.name) ? textRoom(boxOf(piece)) : boxOf(piece))), ...notchBands(screen.safe, screen)];
 };
