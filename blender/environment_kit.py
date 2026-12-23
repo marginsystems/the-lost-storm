@@ -274,7 +274,7 @@ def export(kit: Kit, path: str) -> int:
         obj: Object = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         if name in kit.soft:
-            obj.modifiers.new("even faces", "WEIGHTED_NORMAL")
+            obj.modifiers.new("even faces", "WEIGHTED_NORMAL").keep_sharp = True
         obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_apply=True, export_animations=False, export_cameras=False, export_lights=False)
     return triangles

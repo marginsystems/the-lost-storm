@@ -27,6 +27,14 @@ CORE_INSET: float = 0.02
 CORE_DEPTH: float = 0.24
 CORE_DROP: float = 0.4
 SMALL: float = 0.4
+FLUTES: int = 12
+FLUTE_SHAPE: tuple[tuple[float, float], ...] = ((0.0, 1.0), (0.62, 1.0), (0.81, 0.86))
+DRUM_JOINT: float = 0.034
+DRUM_NECK: float = 0.91
+DRUM_SLIP: float = 0.012
+DRUM_TURN: float = 0.02
+BREAK_LEAN: float = 1.5
+BREAK_BITE: float = 0.4
 GOLDEN: float = math.pi * (3.0 - math.sqrt(5.0))
 FACING: float = 0.96
 
@@ -149,9 +157,10 @@ def fallen(kit: Kit, count: int, x0: float, x1: float, y0: float, y1: float, low
         stone(kit, (x0 + kit.rng.random() * (x1 - x0), y0 + kit.rng.random() * (y1 - y0), -size * 0.1), (size * (1.05 + kit.rng.random() * 0.6), size, size * (0.5 + kit.rng.random() * 0.3)), (kit.rng.random() * math.pi, kit.spread(0.3), kit.spread(0.3)), worn=size * 0.05, chips=2, hidden=(UNDER,))
 
 
-def heap(kit: Kit, rx: float, ry: float, rz: float, count: int, low: float, high: float) -> None:
+def heap(kit: Kit, rx: float, ry: float, rz: float, count: int, low: float, high: float, filled: bool = True) -> None:
     fill: float = rz * 0.66
-    kit.blob("earth", 0.0, 0.0, 0.0, rx * 0.92, ry * 0.92, fill, 0.24, detail=2)
+    if filled:
+        kit.blob("earth", 0.0, 0.0, 0.0, rx * 0.92, ry * 0.92, fill, 0.24, detail=2)
     for index in range(count):
         share: float = (index + 0.5) / count
         out: float = math.sqrt(share)
@@ -195,3 +204,93 @@ def crown(kit: Kit, side: float, tip: float, bottom: float, rise: float) -> None
         face.smooth = True
     ridges: list[BMEdge] = [edge for edge in {edge for vert in high for edge in vert.link_edges} if edge.is_valid]
     bmesh.ops.bevel(target, geom=ridges, offset=EDGE_MOST, segments=1, affect="EDGES", profile=0.5, clamp_overlap=True)
+
+
+def ring(kit: Kit, placed: Matrix, radius: float, height: float, flutes: int, jag: float) -> list[BMVert]:
+    target = kit.mesh(STONE)
+    found: list[BMVert] = []
+    lean: float = kit.rng.random() * math.tau
+    bite: float = kit.rng.random() * math.tau
+    for index in range(flutes * len(FLUTE_SHAPE)):
+        share, deep = FLUTE_SHAPE[index % len(FLUTE_SHAPE)]
+        angle: float = (index // len(FLUTE_SHAPE) + share) * math.tau / flutes
+        drop: float = jag * (math.cos(angle - lean) * BREAK_LEAN + math.cos(angle * 3.0 - bite) * BREAK_BITE)
+        out: float = radius * deep
+        found.append(target.verts.new(placed @ Vector((math.cos(angle) * out, math.sin(angle) * out, height + drop + kit.spread(jag * 0.35)))))
+    return found
+
+
+def band(kit: Kit, lower: list[BMVert], upper: list[BMVert], crisp: bool = False) -> None:
+    target = kit.mesh(STONE)
+    count: int = len(lower)
+    for index in range(count):
+        after: int = (index + 1) % count
+        target.faces.new((lower[index], lower[after], upper[after], upper[index])).smooth = True
+        ridge: BMEdge | None = target.edges.get((lower[index], upper[index]))
+        if crisp and index % len(FLUTE_SHAPE) != len(FLUTE_SHAPE) - 1 and ridge is not None:
+            ridge.smooth = False
+
+
+def lid(kit: Kit, placed: Matrix, rim: list[BMVert], height: float, jag: float, up: bool) -> None:
+    target = kit.mesh(STONE)
+    axis: Vector = placed @ Vector((0.0, 0.0, height))
+    step: int = len(FLUTE_SHAPE)
+    flutes: int = len(rim) // step
+    inner: list[BMVert] = []
+    for index in range(flutes):
+        toward: Vector = rim[index * step].co.lerp(axis, 0.45 + kit.spread(0.08))
+        inner.append(target.verts.new(toward + placed.to_3x3() @ Vector((0.0, 0.0, kit.spread(jag * 0.55)))))
+    middle: BMVert = target.verts.new(axis + placed.to_3x3() @ Vector((0.0, 0.0, kit.spread(jag * 0.5))))
+    for index in range(flutes):
+        after: int = (index + 1) % flutes
+        rows: tuple[tuple[BMVert, ...], ...] = (
+            (*rim[index * step : (index + 1) * step], inner[index]),
+            (rim[(index + 1) * step - 1], rim[after * step], inner[after], inner[index]),
+            (inner[index], inner[after], middle),
+        )
+        for row in rows:
+            target.faces.new(row if up else tuple(reversed(row))).smooth = True
+
+
+def fluted(kit: Kit, at: tuple[float, float, float], turn: tuple[float, float, float], low: float, high: float, heights: tuple[float, ...], broken: tuple[float, float], flutes: int = FLUTES) -> None:
+    kit.soft.add(STONE)
+    placed: Matrix = kit.placed(*at, *turn)
+    total: float = sum(heights)
+    foot: float = 0.0
+    before: list[BMVert] | None = None
+    for index, height in enumerate(heights):
+        last: bool = index == len(heights) - 1
+        slip: Matrix = placed @ Matrix.Translation((kit.spread(DRUM_SLIP), kit.spread(DRUM_SLIP), 0.0)) @ Matrix.Rotation(kit.spread(DRUM_TURN), 4, "Z")
+        start: float = low + (high - low) * foot / total
+        end: float = low + (high - low) * (foot + height) / total
+        base: list[BMVert] = ring(kit, slip, start * DRUM_NECK, foot, flutes, broken[0] if index == 0 else 0.0)
+        lower: list[BMVert] = ring(kit, slip, start, foot + DRUM_JOINT, flutes, broken[0] * 0.5 if index == 0 else 0.0)
+        upper: list[BMVert] = ring(kit, slip, end, foot + height - DRUM_JOINT, flutes, broken[1] if last else 0.0)
+        if before is None:
+            lid(kit, slip, base, foot, broken[0], False)
+        else:
+            band(kit, before, base)
+        band(kit, base, lower)
+        band(kit, lower, upper, True)
+        if last:
+            lid(kit, slip, upper, foot + height - DRUM_JOINT, broken[1], True)
+        else:
+            neck: list[BMVert] = ring(kit, slip, end * DRUM_NECK, foot + height, flutes, 0.0)
+            band(kit, upper, neck)
+            before = neck
+        foot += height
+
+
+def turned(kit: Kit, bottom: float, profile: Profile, segments: int, placed: Matrix | None = None) -> None:
+    kit.soft.add(STONE)
+    shape: Matrix = Matrix.Identity(4) if placed is None else placed
+    target = kit.mesh(STONE)
+    rows: list[list[BMVert]] = []
+    for radius, height in profile:
+        rows.append([target.verts.new(shape @ Vector((math.cos(index * math.tau / segments) * radius, math.sin(index * math.tau / segments) * radius, bottom + height))) for index in range(segments)])
+    for lower, upper in zip(rows, rows[1:]):
+        band(kit, lower, upper)
+    crest: float = bottom + profile[-1][1]
+    middle: BMVert = target.verts.new(shape @ Vector((0.0, 0.0, crest)))
+    for index in range(segments):
+        target.faces.new((rows[-1][index], rows[-1][(index + 1) % segments], middle)).smooth = True
