@@ -8,8 +8,8 @@ import type { TallyGain, XpTally } from './xp-tally.ts';
 export const PROGRESS_RISE = {
   checkMs: 120,
   removeMs: 900,
-  levelHoldMs: 2600,
-  pointLeavesMs: 1000,
+  levelHoldMs: 1700,
+  pointLeavesMs: 900,
   pointTint: '#ffc765',
 } as const;
 
@@ -74,7 +74,7 @@ export function createProgressRise(anchor: HTMLElement): ProgressRise {
 
   return {
     xp(amount: number): void {
-      if (amount <= 0) return;
+      if (amount <= 0 || banner !== null) return;
       const gain: TallyGain = gainXp(live, amount, performance.now(), nextId);
       if (!gain.merged) release();
       live = gain.tally;
@@ -95,6 +95,7 @@ export function createProgressRise(anchor: HTMLElement): ProgressRise {
       watch ??= window.setTimeout(check, PROGRESS_RISE.checkMs);
     },
     level(level: number): void {
+      release();
       if (banner !== null) leave(banner);
       if (bannerTimer !== null) window.clearTimeout(bannerTimer);
       const element: HTMLDivElement = el('div', 'level-rise', layer);
