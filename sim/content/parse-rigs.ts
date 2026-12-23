@@ -58,7 +58,7 @@ function innerLight(value: unknown, where: string): InnerLight {
   const [from, full, low, high] = [numeric(source, 'from', where), numeric(source, 'full', where), numeric(source, 'low', where), numeric(source, 'high', where)];
   if (full <= from) throw new ContentError(`${where}.full`, 'expected a number above from');
   if (high <= low) throw new ContentError(`${where}.high`, 'expected a number above low');
-  return { color: colour(source, 'color', where), paint: triple(source, 'paint', where), strength: positive(source, 'strength', where), core: positive(source, 'core', where), coreGain: positive(source, 'coreGain', where), from, full, low, high };
+  return { color: colour(source, 'color', where), paint: triple(source, 'paint', where), strength: positive(source, 'strength', where), core: positive(source, 'core', where), coreGain: positive(source, 'coreGain', where), from, full, low, high, ...(source['facets'] === undefined ? {} : { facets: positive(source, 'facets', where) }) };
 }
 
 function privateBody(value: unknown, where: string): RigPrivateBody {
