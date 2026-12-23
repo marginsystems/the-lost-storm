@@ -60,7 +60,9 @@ export type GroundLightForm =
   | { readonly kind: 'round'; readonly radius: number; readonly inner: number; readonly arc: number }
   | { readonly kind: 'lane'; readonly halfWidth: number; readonly start: number; readonly length: number };
 
-export type GroundTone = 'light' | 'shade';
+export const GROUND_TONES = ['light', 'shade'] as const;
+
+export type GroundTone = (typeof GROUND_TONES)[number];
 
 export interface GroundLightLook {
   readonly fill: number;
