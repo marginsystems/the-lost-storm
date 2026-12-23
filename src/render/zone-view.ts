@@ -12,6 +12,9 @@ import type { CaveAir } from './cave-air.ts';
 import { createCaveAir } from './cave-air.ts';
 import { requestLandscape } from './landscape.ts';
 import { horizonHeight, horizons, type Horizon } from './horizons.ts';
+import { caveWallLook } from './cave-wall-look.ts';
+import type { CaveWalls } from './cave-walls.ts';
+import { buildCaveWalls } from './cave-walls.ts';
 import { createVerges } from './verges.ts';
 import { liftAt, useTerrain } from './terrain-lift.ts';
 import { propCell } from './prop-cells.ts';
@@ -24,6 +27,7 @@ import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter } from '../../sim/content/types.ts';
 import type { AwningWind, PropWind } from '../../sim/content/zone-types.ts';
 import { zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
+import { floorAt } from '../../sim/nav/terrain.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import type { World } from '../../sim/world/types.ts';
 import { forgetModel, loadModel } from './character-loader.ts';
@@ -39,6 +43,7 @@ import type { QualityName } from '../mobile/quality.ts';
 import type { Ground } from './ground.ts';
 import type { PropDressing } from './surfaces.ts';
 import { carryLook, dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfaces, surfaceMaterial } from './surfaces.ts';
+import { GROUND_FILM } from './ground-film.ts';
 import { withPatchShares } from './ground-patch.ts';
 import { sunkBy } from './ground-terrain.ts';
 import { tintProp } from './prop-tint.ts';
@@ -311,12 +316,15 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     await ground.prepare(renderer);
     await browserPacer().next();
   }
+  const walls: CaveWalls | null = await buildCaveWalls(content, zone, dressing, renderer === null ? null : browserPacer());
+  for (const mesh of walls?.meshes ?? []) group.add(mesh);
+  const behindWall = (x: number, z: number): boolean => walls !== null && !floorAt(zone, x, z);
   const falls: LavaFalls = buildLavaFalls(content, zone);
   group.add(falls.group);
   const terrainSight: TerrainSight | null = createTerrainSight(zone);
   if (terrainSight !== null) for (const mesh of ground.meshes) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) withCutaway(material);
   const authored: boolean = floorOf(zone) === undefined;
-  for (const piece of staticPlacements(content, zone, renderBudget().barrierRows)) place(piece.prop, piece.x, (authored ? 0 : -0.68) - sunkBy(zone, piece.x, piece.z), piece.z, piece.yaw, piece.castShadow, piece.size);
+  for (const piece of staticPlacements(content, zone, renderBudget().barrierRows)) if (!behindWall(piece.x, piece.z)) place(piece.prop, piece.x, (authored ? 0 : -0.68) - sunkBy(zone, piece.x, piece.z), piece.z, piece.yaw, piece.castShadow, piece.size);
   const showWhen = (prop: ZoneProp, def: PropDef, wanted: (world: World) => boolean): void => {
     const conditional: Conditional = { placed: prop, wanted, def, materials: [], object: null, shown: 0, on: null };
     conditionals.push(conditional);
@@ -400,6 +408,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       instanced.instanceMatrix.needsUpdate = true;
       instanced.castShadow = batch.castShadow;
       instanced.receiveShadow = true;
+      if (def?.groundPatch === true && look.transparent) instanced.renderOrder = GROUND_FILM.order;
       instanced.computeBoundingSphere();
       if (def?.float === true) {
         const update: PropFloatUpdate = createPropFloat(instanced, list.map((placement: Placement): Matrix4 => placement.matrix), object.matrixWorld);
@@ -471,7 +480,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
 
   const width: number = zoneColumns(zone) * zone.cellSize;
   const depth: number = zoneRows(zone) * zone.cellSize;
-  const bed = backdropMaterial(content, zone);
+  const bed = caveWallLook(zone) === null ? backdropMaterial(content, zone) : null;
   const abyss: Mesh = new Mesh(backdropPlane(width, depth), bed ?? new MeshStandardMaterial({ color: new Color(zone.ambience.abyss), roughness: 1, metalness: 0 }));
   abyss.rotation.x = -Math.PI / 2;
   abyss.position.set(width / 2, ZONE_VIEW.abyssDepth, depth / 2);
@@ -544,6 +553,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       life.dispose();
       group.removeFromParent();
       verges?.dispose();
+      walls?.dispose();
       ground.dispose();
       falls.dispose();
       for (const instanced of instances) instanced.dispose();

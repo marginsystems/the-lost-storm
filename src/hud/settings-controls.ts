@@ -4,6 +4,7 @@ import type { HeldSkills } from '../settings/settings.ts';
 import { HELD_SKILLS } from '../settings/settings.ts';
 import type { SettingsStore } from '../settings/store.ts';
 import { el, label, setText } from './dom.ts';
+import { watchScrollFade } from './scroll-fade.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 const MOUSE_BUTTONS: ReadonlyMap<number, string> = new Map<number, string>([[2, BINDING.rightMouse]]);
@@ -155,6 +156,7 @@ export function mountControls(page: HTMLElement, settings: SettingsStore): Contr
     }
   };
   build();
+  watchScrollFade(list);
 
   const bind = (code: string): void => {
     const target: ActionDef | null = pending;

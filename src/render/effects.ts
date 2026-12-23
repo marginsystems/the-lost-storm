@@ -67,11 +67,13 @@ import type { FlameSite, TorchFlames } from './torch-flames.ts';
 import { createTorchFlames } from './torch-flames.ts';
 import type { NovaBurst } from './nova-burst.ts';
 import { createNovaBurst } from './nova-burst.ts';
+import { weaponGleamKeeper } from './weapon-gleam.ts';
 import { bladeTrailKeeper } from './blade-trail.ts';
 import type { TailwindGlow } from './tailwind-glow.ts';
 import { createTailwindGlow } from './tailwind-glow.ts';
 import type { HitBurst } from './hit-burst.ts';
 import { createHitBurst, hitBurstKeeper } from './hit-burst.ts';
+import { groundStainKeeper } from './ground-stains.ts';
 import { sparking, sprayInto } from './spark-spray.ts';
 import type { Spray } from './spark-spray.ts';
 import type { DeathBursts } from './death-bursts.ts';
@@ -144,7 +146,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const levelLight: LevelLight = createLevelLight(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), levelLight.keeper];
+  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), weaponGleamKeeper(), groundStainKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), levelLight.keeper];
   const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
@@ -183,18 +185,18 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const fires: FireBursts = createFireBursts({ parent: scene, kit, spray, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount) });
   const curtains: FireCurtains = createFireCurtains(scene);
   const flightFx: FlightFx = createFlightFx({ spray, ring, flashLight, colorOf, parent: scene });
-  const monsterFx: MonsterFx = createMonsterFx({ spray, ring, flashLight, colorOf });
+  const monsterFx: MonsterFx = createMonsterFx({ spray: sparkle, ring, flashLight, colorOf });
   const mends: MendPulses = createMendPulses({ add, spray, flashLight });
   const tethers: ReviveTethers = createReviveTethers(scene, colorOf);
   const shimmers: GuardShimmers = createGuardShimmers({ parent: scene, spray, colorOf, most: (): number => GUARD_SHIMMERS[renderBudget().name] });
-  const fightLight: FightLight = createFightLight({ parent: scene, flash: flashLight, spray, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), colorOf, glows: (): number => FIGHT_GLOWS[renderBudget().name] });
-  const shockwave: Shockwave = createShockwave({ add, spray: sparkle, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), kit, dust: DUST });
+  const fightLight: FightLight = createFightLight({ parent: scene, flash: flashLight, spray: sparkle, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), colorOf, glows: (): number => FIGHT_GLOWS[renderBudget().name] });
+  const shockwave: Shockwave = createShockwave({ add, spray: sparkle, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), char: (x: number, z: number, radius: number): void => hits.char(x, z, radius), kit, dust: DUST });
 
   const burst: NovaBurst = createNovaBurst({ spray, surf, ring, ringTime: EFFECTS.ringTime, cues, mends, shockwave, colorOf });
 
   const burstKit: EffectBurstKit = {
     ring,
-    spray,
+    spray: sparkle,
     burst,
     flashLight,
     colorOf,
@@ -204,11 +206,11 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     telegraphs,
   };
 
-  const streakGlow: TailwindGlow = createTailwindGlow({ scene, ring, mark, spray, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), soft: streakSoft });
+  const streakGlow: TailwindGlow = createTailwindGlow({ scene, ring, mark, spray: sparkle, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), soft: streakSoft });
 
   const hits: HitSparks = createHitSparks({ kit, spray, flashLight, parent: scene, burst: hitBurst, density: sparkScale });
 
-  const monsterWindup: MonsterWindup = createMonsterWindup({ fightLight, tethers, telegraphs, spray, colorOf });
+  const monsterWindup: MonsterWindup = createMonsterWindup({ fightLight, tethers, telegraphs, spray: sparkle, colorOf });
 
   const onSkillStart = (event: Extract<WorldEvent, { type: 'skill_start' }>, world: World): void => {
     const gathered: VfxGather | null = event.skill.vfx.gather;
@@ -294,10 +296,10 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     hits.struck(event, skillColor, world.monsters.find((monster: MonsterState): boolean => monster.id === event.targetId)?.def.bodyMaterial ?? 'flesh');
   };
 
-  const falls: DeathBursts = createDeathBursts({ spray, ring, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), scatter: hitBurst.scatter, density: sparkScale, bone: BONE });
+  const falls: DeathBursts = createDeathBursts({ spray: sparkle, ring, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), scatter: hitBurst.scatter, density: sparkScale, bone: BONE });
 
   const torches: TorchFlames = createTorchFlames(scene, EMBER, spray);
-  const storm: StormEffects = createStormEffects({ add, spray, ring, burst, flashLight, colorOf, kit, addObject: (object: Object3D): void => void scene.add(object), trauma: (amount: number): void => camera.addTrauma(amount) });
+  const storm: StormEffects = createStormEffects({ add, spray: sparkle, ring, burst, flashLight, colorOf, kit, addObject: (object: Object3D): void => void scene.add(object), trauma: (amount: number): void => camera.addTrauma(amount) });
   const shots: ProjectileViews = createProjectileViews({ scene, kit, waves, spray, ring, flashLight, colorOf, tintOf: (projectileId: number): ShotTint | null => storm.tintOf(projectileId), landed: hits.landed, still: (): boolean => motion.reduced });
 
   return {

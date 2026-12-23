@@ -78,7 +78,8 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
       return;
     }
     follow = null;
-    const strideTime: number = !restart && !keepPhase && next.isRunning() ? next.time : clip === first ? stood * clip.duration : 0;
+    const ownTime: number = clip === first || (!once && !restart) ? stood * clip.duration : 0;
+    const strideTime: number = !restart && !keepPhase && next.isRunning() ? next.time : ownTime;
     blend.enter(next, fade, restart);
     next.reset();
     next.time = strideTime;

@@ -499,7 +499,7 @@
 .chat-language-menu label { display: flex; align-items: center; gap: 6px; min-height: 26px; cursor: pointer; }
 .chat-language-menu input { accent-color: #f6c77a; width: 16px; height: 16px; margin: 0; flex: none; }
 .chat-original, .chat-result { overflow-wrap: anywhere; line-height: 1.45; font-size: 13px; }
-.chat-original { color: #bbc4d1; max-height: 10vh; overflow-y: auto; }
+.chat-original { color: #bbc4d1; max-height: 10dvh; overflow-y: auto; }
 .chat-result { color: #b6e2ea; padding: 8px; background: #1b2935; border-radius: 4px; }
 .chat-language .chat-draft { min-height: 30px; }
 .chat-draft:disabled { opacity: 0.55; cursor: default; }
@@ -543,9 +543,9 @@
 .chat-choice-layer { position: fixed; inset: 0; overflow: clip; pointer-events: none; z-index: 240; }
 .chat-preview { color: #b6e2ea; background: #10151df5; padding: 6px; border: 1px solid #79604388; pointer-events: auto; cursor: pointer; overflow-wrap: anywhere; }
 .chat-preview:empty, .hideout-chat.minimized:not(.ph-chat-dock > *) > .chat-preview { display: none; }
-.chat-caption, .chat-preview { max-height: 15vh; overflow-y: auto; }
+.chat-caption, .chat-preview { max-height: 15dvh; overflow-y: auto; }
 @media (height <= 500px) and (orientation: landscape) {
   .chat-language { gap: 3px; padding: 2px; font-size: 11px; }
   .chat-language > button { padding-inline: 4px; }
-  .chat-language-menu { position: fixed; inset: auto auto 0 100%; width: min(320px, 50vw); max-width: none; max-height: min(60vh, 225px); }
+  .chat-language-menu { position: fixed; inset: auto auto 0 100%; width: min(320px, 50vw); max-width: none; max-height: min(60dvh, 225px); }
 }

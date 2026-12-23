@@ -115,7 +115,7 @@ void test('a find lying where the shore comes round is moved off its rocks', ():
   const world: World = risen(24);
   assert.ok(walkUntil(world, { x: 1, z: 0 }, (): boolean => laid(world, 'journal') !== null));
   const journal: GroundItem = must(laid(world, 'journal'), 'journal');
-  const crag = must(shorePlacements(world).find((rock: ShoreProp): boolean => rock.prop === 'crag_b'), 'crag_b');
+  const crag = must(shorePlacements(world).find((rock: ShoreProp): boolean => rock.prop === 'shore_crag_slab'), 'shore_crag_slab');
   const state = must(world.encounters.find((met: EncounterState): boolean => met.id === 'journal'), 'journal state');
   journal.pos = { x: crag.x, z: crag.z };
   state.pos = { x: crag.x, z: crag.z };

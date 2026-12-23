@@ -23,12 +23,13 @@ import { nearestColumn } from './marker-pick.ts';
 import type { ClimbUniforms, WakePiece, WakePose, WakeState } from './marker-awaken.ts';
 import { advanceWake, climbHeight, climbingGlow, landedBetween, MARKER_AWAKEN, posePiece, pulseFlare, startWake, wakePieces, wakePose, wakeShare } from './marker-awaken.ts';
 import type { PlaceVeil } from './place-veil.ts';
+import { CARVED_GLOW, layCarving } from './place-carving.ts';
 import { createPlaceVeil, fitVeil } from './place-veil.ts';
 import { propDressing, dressedProp } from './surfaces.ts';
 import { floorUp } from './terrain-lift.ts';
 
 export const PLACE_MARKERS = {
-  glyphBase: 0x16181b,
+  glyphBase: 0x26282c,
   glyphRoughness: 0.85,
   crystalBase: 0x262c33,
   crystalRoughness: 0.26,
@@ -164,20 +165,18 @@ function glowMaterial(name: string, colour: Color, climb: ClimbUniforms): MeshSt
   const crystal: boolean = name === 'crystal';
   const material: MeshStandardMaterial = new MeshStandardMaterial({ color: crystal ? PLACE_MARKERS.crystalBase : PLACE_MARKERS.glyphBase, roughness: crystal ? PLACE_MARKERS.crystalRoughness : PLACE_MARKERS.glyphRoughness, metalness: crystal ? PLACE_MARKERS.crystalMetalness : 0, emissive: colour, emissiveIntensity: 0, flatShading: crystal });
   material.name = name;
-  climbingGlow(material, climb);
+  climbingGlow(material, climb, crystal ? null : CARVED_GLOW);
   return material;
 }
 
-function veilAspect(node: Object3D): number {
+function veilBox(node: Object3D): Box3 {
   const box: Box3 = new Box3();
   node.traverse((child: Object3D): void => {
     if (!(child instanceof Mesh) || !(child.geometry instanceof BufferGeometry)) return;
     child.geometry.computeBoundingBox();
     if (child.geometry.boundingBox !== null) box.union(child.geometry.boundingBox);
   });
-  const size: Vector3 = box.getSize(new Vector3());
-  const across: number = Math.max(size.x, size.z);
-  return across <= 0 ? 1 : size.y / across;
+  return box;
 }
 
 function isGeometry(value: unknown): value is BufferGeometry {
@@ -198,16 +197,17 @@ function dressModel(model: LoadedModel, content: Content, zone: ZoneDef, kind: M
   const scene: Object3D = model.scene.clone(true);
   const colour: Color = new Color(kind.color);
   const glows: MeshStandardMaterial[] = [];
+  const carved: Object3D[] = [];
   const climb: ClimbUniforms = { uClimb: { value: MARKER_AWAKEN.climbOpen }, uClimbFeather: { value: MARKER_AWAKEN.climbFeather } };
   const dress: Readonly<Record<string, string>> = markerDressing(kind, zone);
   const veilNode: Object3D | null = kind.veil === null ? null : (scene.getObjectByName(kind.veil.node) ?? null);
-  const veil: PlaceVeil | null = kind.veil === null || veilNode === null ? null : createPlaceVeil(kind.veil, veilAspect(veilNode), stoneColour(content, kind, zone));
+  const veil: PlaceVeil | null = kind.veil === null || veilNode === null ? null : createPlaceVeil(kind.veil, veilBox(veilNode), stoneColour(content, kind, zone));
   const veiled: Set<Object3D> = new Set<Object3D>();
   if (veil !== null && veilNode !== null) {
     veilNode.traverse((child: Object3D): void => {
       if (!(child instanceof Mesh)) return;
       const geometry: unknown = child.geometry;
-      if (kind.veil !== null && isGeometry(geometry)) fitVeil(geometry, kind.veil.shape);
+      if (kind.veil?.shape === 'arch' && isGeometry(geometry)) fitVeil(geometry);
       child.material = veil.material;
       child.castShadow = false;
       child.receiveShadow = false;
@@ -221,6 +221,7 @@ function dressModel(model: LoadedModel, content: Content, zone: ZoneDef, kind: M
     if (kind.glow.includes(source.name)) {
       const glow: MeshStandardMaterial = glowMaterial(source.name, colour, climb);
       glows.push(glow);
+      carved.push(child);
       child.material = glow;
       child.castShadow = true;
       return;
@@ -232,6 +233,11 @@ function dressModel(model: LoadedModel, content: Content, zone: ZoneDef, kind: M
   });
   root.add(scene);
   root.updateMatrixWorld(true);
+  for (const mesh of carved) {
+    if (!(mesh instanceof Mesh)) continue;
+    const geometry: unknown = mesh.geometry;
+    if (isGeometry(geometry)) layCarving(geometry, mesh.getWorldScale(new Vector3()).x);
+  }
   const top: number = modelTop(scene) - root.position.y;
   const focal: Object3D | null = kind.focal === null ? null : (scene.getObjectByName(kind.focal.node) ?? null);
   const seal: Object3D | null = kind.seal === null ? null : (scene.getObjectByName(kind.seal.node) ?? null);

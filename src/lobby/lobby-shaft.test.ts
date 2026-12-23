@@ -21,10 +21,10 @@ void test('the shaft does not follow the hero\'s head or anything else that move
   const shaft = createLobbyShaft(groundContact([]));
   const camera: PerspectiveCamera = new PerspectiveCamera();
   camera.position.set(3, 1.4, 9);
-  shaft.step(0.016, camera);
+  shaft.step(0.016, camera, 0);
   const first: readonly number[] = shaft.mesh.position.toArray();
   camera.position.y = 5;
-  shaft.step(0.016, camera);
+  shaft.step(0.016, camera, 0);
   assert.deepEqual(shaft.mesh.position.toArray(), first);
   assert.equal(shaft.mesh.material.depthWrite, false);
   assert.equal(shaft.mesh.material.depthTest, true);
@@ -38,6 +38,16 @@ void test('the shaft fades out where it meets the ground, at its top and both si
   assert.ok(sheet.tall - sheet.below > 8.3, 'the sheet ends before the shaft has faded at its top');
   assert.ok(sheet.below > 0, 'the sheet stops above the ground, so its foot would show as an edge');
   assert.ok(sheet.across / 2 > 1.3, 'the sheet is narrower than the shaft');
+});
+
+void test('the light grows while nobody stands in it and is back to itself once a hero does', (): void => {
+  const shaft = createLobbyShaft(groundContact([]));
+  const camera: PerspectiveCamera = new PerspectiveCamera();
+  const seen = (absence: number): unknown => {
+    shaft.step(0.016, camera, absence);
+    return shaft.mesh.material.uniforms['uSwell']?.value;
+  };
+  assert.deepEqual([seen(0), seen(1), seen(0)], [0, LOBBY_SHAFT.swell, 0]);
 });
 
 void test('the shaft shader has no unclamped pow and no reversed smoothstep', (): void => {
