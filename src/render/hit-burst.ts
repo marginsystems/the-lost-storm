@@ -10,6 +10,7 @@ export const HIT_BURST = {
   floorGap: 0.03,
   longest: 0.7,
   puffGrow: 1.7,
+  puffLean: 1.4,
   flashThin: 0.12,
   flashHeart: 42,
   chipStretch: 0.02,
@@ -74,6 +75,7 @@ void main() {
   vec2 across = vec2(-along.y, along.x);
   float size = iLook.z;
   vec2 offset;
+  float nearer = 0.0;
   if (iLook.w == 0.0) {
     float reach = size + min(${HIT_BURST.longest.toFixed(2)}, pace * iMove.z);
     offset = along * (corner.y - 1.0) * reach + across * corner.x * size;
@@ -83,9 +85,12 @@ void main() {
   } else {
     float grow = size * (1.0 + ${HIT_BURST.puffGrow.toFixed(2)} * sqrt(share));
     offset = corner * grow;
+    nearer = grow * (0.5 - 0.5 * corner.y) * ${HIT_BURST.puffLean.toFixed(2)};
   }
   seen.xy += offset;
   gl_Position = projectionMatrix * seen;
+  vec4 leaned = projectionMatrix * vec4(seen.xy, seen.z + nearer, 1.0);
+  gl_Position.z = leaned.z / leaned.w * gl_Position.w;
 }
 `;
 

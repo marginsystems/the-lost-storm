@@ -6,6 +6,7 @@ import { renderBudget } from '../mobile/quality.ts';
 export const PARTICLES = {
   capacity: 2400,
   pointScale: 520,
+  lean: 0.36,
   burstCap: 80,
   fadeIn: 0.04,
   fadeInShare: 0.3,
@@ -56,6 +57,8 @@ void main() {
   vec4 view = modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = size * uScale / max(0.1, -view.z);
   gl_Position = projectionMatrix * view;
+  vec4 leaned = projectionMatrix * vec4(view.xy, view.z + size * ${PARTICLES.lean.toFixed(2)}, 1.0);
+  gl_Position.z = leaned.z / leaned.w * gl_Position.w;
 }
 `;
 
