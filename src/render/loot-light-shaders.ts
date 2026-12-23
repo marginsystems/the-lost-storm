@@ -1,25 +1,45 @@
 import { glsl } from './glsl.ts';
 
 export const LIGHT_SHAPE = {
-  bodySpread: 4.5,
-  coreSpread: 30,
-  bodyShare: 0.45,
-  coreShare: 0.5,
-  footRise: 0.05,
-  heightFade: 1.5,
-  topFrom: 0.6,
-  dustScroll: 0.35,
-  streakScroll: 0.12,
-  motes: 6,
-  moteSharpness: 420,
-  moteShare: 1.6,
-  moteSpeed: 0.09,
-  moteSpeedSpread: 0.07,
-  moteSpread: 0.55,
-  shadeFade: 0.9,
-  poolSpread: 4,
-  poolEdge: 0.55,
+  coreWidth: 0.034,
+  sheathWidth: 0.12,
+  haloWidth: 0.3,
+  coreShare: 1.7,
+  sheathShare: 0.5,
+  strandShare: 0.95,
+  haloShare: 0.09,
+  coreWhite: 0.72,
+  taper: 0.6,
+  footSwell: 0.45,
+  footSwellHeight: 0.28,
+  footRise: 0.42,
+  topFade: 1.7,
+  sway: 0.045,
+  swayRate: 0.5,
+  strandGrain: 15,
+  strandRate: 0.95,
+  pulseRate: 1.5,
+  motes: 7,
+  moteSharpness: 1500,
+  moteShare: 2.6,
+  moteSpeed: 0.1,
+  moteSpeedSpread: 0.1,
+  moteSpread: 0.42,
+  shadeFade: 1.4,
+  poolSpread: 5.5,
+  poolEdge: 0.5,
   poolDrift: 0.06,
+  poolRagged: 0.55,
+  poolGrain: 11,
+  glintLong: 3.4,
+  glintThin: 46,
+  glintCross: 0.55,
+  glintHeart: 70,
+  glintRate: 0.42,
+  glintWander: 0.24,
+  glintLift: 0.24,
+  glintForward: 0.7,
+  glintWhite: 0.7,
   boltSegments: 9,
   boltSway: 0.42,
   boltFine: 0.22,
@@ -48,7 +68,7 @@ varying vec3 vTint;
 varying float vGlow;
 varying float vShade;
 varying float vSeed;
-varying vec2 vSize;
+varying vec3 vSize;
 float lightHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -65,13 +85,13 @@ attribute vec3 aTint;
 attribute float aGlow;
 attribute float aShade;
 attribute float aSeed;
-attribute vec2 aSize;
+attribute vec3 aSize;
 varying vec2 vUv;
 varying vec3 vTint;
 varying float vGlow;
 varying float vShade;
 varying float vSeed;
-varying vec2 vSize;
+varying vec3 vSize;
 `;
 
 const PASS_ON: string = `
@@ -111,31 +131,83 @@ ${PASS_ON}
 }
 `;
 
+export const GLINT_VERTEX: string = `
+${ATTRIBUTES}
+varying float vTwinkle;
+float glintHash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+uniform float uTime;
+void main() {
+${PASS_ON}
+  float clock = uTime * ${glsl(S.glintRate)} + aSeed * 13.0;
+  float epoch = floor(clock);
+  float phase = fract(clock);
+  vTwinkle = smoothstep(0.0, 0.16, phase) * (1.0 - smoothstep(0.16, 0.62, phase));
+  float steady = step(0.5, aSize.z);
+  vec2 wander = (vec2(glintHash(vec2(epoch, aSeed)), glintHash(vec2(aSeed, epoch + 3.0))) * 2.0 - 1.0) * ${glsl(S.glintWander)} * (1.0 - steady);
+  vec3 base = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz + vec3(wander.x, ${glsl(S.glintLift)}, wander.y);
+  vec4 seen = viewMatrix * vec4(base, 1.0);
+  seen.xy += position.xy * aSize.xy * mix(0.55 + 0.45 * vTwinkle, 1.0, steady * 0.5);
+  seen.z += ${glsl(S.glintForward)};
+  gl_Position = projectionMatrix * seen;
+}
+`;
+
 export const SHAFT_FRAGMENT: string = `
 ${SHARED}
+float lineOf(float x, float width) {
+  float k = x / width;
+  return exp(-k * k);
+}
 void main() {
-  float across = vUv.x * 2.0 - 1.0;
   float h = vUv.y;
-  float edge = 1.0 - across * across;
-  float body = exp(-across * across * ${glsl(S.bodySpread)}) * edge;
-  float core = exp(-across * across * ${glsl(S.coreSpread)});
-  float foot = smoothstep(0.0, ${glsl(S.footRise)}, h);
-  float fade = exp(-h * ${glsl(S.heightFade)}) * (1.0 - smoothstep(${glsl(S.topFrom)}, 1.0, h));
-  float dust = lightNoise(vec2(across * 2.5 + vSeed * 17.0, h * vSize.y * 1.4 - uTime * ${glsl(S.dustScroll)}));
-  float streak = lightNoise(vec2(across * 7.0 + vSeed * 5.0, h * vSize.y * 0.35 - uTime * ${glsl(S.streakScroll)}));
-  float breakup = mix(0.7, 1.2, dust) * mix(0.8, 1.15, streak);
+  float y = h * vSize.y;
+  float across = vUv.x * 2.0 - 1.0;
+  float sway = (lightNoise(vec2(vSeed * 9.0, y * 0.6 - uTime * ${glsl(S.swayRate)})) - 0.5) * ${glsl(S.sway)} * smoothstep(0.0, 1.2, y);
+  float x = across * 0.5 * vSize.x - sway;
+  float swell = 1.0 + ${glsl(S.footSwell)} * exp(-y / ${glsl(S.footSwellHeight)});
+  float slim = mix(1.0, ${glsl(S.taper)}, h) * swell;
+  float core = lineOf(x, ${glsl(S.coreWidth)} * slim) * vSize.z;
+  float sheath = lineOf(x, ${glsl(S.sheathWidth)} * slim);
+  float halo = lineOf(x, ${glsl(S.haloWidth)});
+  float edge = 1.0 - smoothstep(0.72, 1.0, abs(across));
+  float strands = lightNoise(vec2(x * ${glsl(S.strandGrain)} / slim + vSeed * 17.0, y * 0.5 - uTime * ${glsl(S.strandRate)}));
+  strands = smoothstep(0.35, 0.95, strands);
+  float pulse = 0.72 + 0.56 * lightNoise(vec2(vSeed * 5.0, y * 1.1 - uTime * ${glsl(S.pulseRate)}));
+  float foot = smoothstep(0.0, ${glsl(S.footRise)}, y);
+  float fade = pow(1.0 - h, ${glsl(S.topFade)}) * foot;
   float motes = 0.0;
   for (int i = 0; i < ${S.motes}; i++) {
     float fi = float(i);
     float speed = ${glsl(S.moteSpeed)} + ${glsl(S.moteSpeedSpread)} * lightHash(vec2(fi, vSeed));
-    float y = fract(lightHash(vec2(vSeed, fi * 1.3)) + uTime * speed);
-    float x = (lightHash(vec2(fi * 2.1, vSeed + 3.0)) * 2.0 - 1.0) * ${glsl(S.moteSpread)} + 0.06 * sin(uTime * 0.9 + fi * 2.0);
-    vec2 d = vec2((across - x) * 0.5 * vSize.x, (h - y) * vSize.y);
-    motes += exp(-dot(d, d) * ${glsl(S.moteSharpness)}) * smoothstep(0.0, 0.1, y) * (1.0 - smoothstep(0.55, 0.9, y));
+    float rise = fract(lightHash(vec2(vSeed, fi * 1.3)) + uTime * speed);
+    float side = (lightHash(vec2(fi * 2.1, vSeed + 3.0)) * 2.0 - 1.0) * ${glsl(S.moteSpread)} * (1.0 - 0.5 * rise) + 0.05 * sin(uTime * 1.1 + fi * 2.0);
+    vec2 d = vec2(across * 0.5 * vSize.x - side, y - rise * vSize.y);
+    motes += exp(-dot(d, d) * ${glsl(S.moteSharpness)}) * smoothstep(0.0, 0.08, rise) * (1.0 - smoothstep(0.5, 0.92, rise));
   }
-  float light = ((body * ${glsl(S.bodyShare)} + core * ${glsl(S.coreShare)}) * breakup * fade + motes * ${glsl(S.moteShare)}) * foot;
-  float shade = body * exp(-h * ${glsl(S.shadeFade)}) * (1.0 - smoothstep(${glsl(S.topFrom)}, 1.0, h)) * foot * vShade;
-  gl_FragColor = vec4(vTint * light * vGlow, clamp(shade, 0.0, 1.0));
+  float body = sheath * (${glsl(S.sheathShare)} * max(vSize.z, 0.35) + ${glsl(S.strandShare)} * strands * max(vSize.z, 0.25)) + halo * ${glsl(S.haloShare)};
+  vec3 hot = mix(vTint, vec3(1.0), ${glsl(S.coreWhite)});
+  vec3 light = (vTint * body * pulse + hot * core * ${glsl(S.coreShare)} * pulse) * fade * edge + mix(vTint, vec3(1.0), 0.35) * motes * ${glsl(S.moteShare)} * edge;
+  float shade = halo * exp(-h * ${glsl(S.shadeFade)}) * fade * edge * vShade;
+  gl_FragColor = vec4(light * vGlow, clamp(shade, 0.0, 1.0));
+${FINISH}
+}
+`;
+
+export const GLINT_FRAGMENT: string = `
+${SHARED}
+varying float vTwinkle;
+float ray(vec2 p) {
+  return exp(-abs(p.x) * ${glsl(S.glintLong)} - abs(p.y) * ${glsl(S.glintThin)} * (0.6 + abs(p.x)));
+}
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float d = length(p);
+  float star = ray(p) + ray(p.yx) * ${glsl(S.glintCross)} + exp(-d * d * ${glsl(S.glintHeart)});
+  star *= 1.0 - smoothstep(0.55, 1.0, d);
+  float beat = mix(vTwinkle, 0.75 + 0.25 * sin(uTime * 2.3 + vSeed * 9.0), step(0.5, vSize.z));
+  gl_FragColor = vec4(mix(vTint, vec3(1.0), ${glsl(S.glintWhite)}) * star * beat * vGlow, 0.0);
 ${FINISH}
 }
 `;
@@ -143,10 +215,14 @@ ${FINISH}
 export const POOL_FRAGMENT: string = `
 ${SHARED}
 void main() {
-  float d = length(vUv * 2.0 - 1.0);
-  float glow = exp(-d * d * ${glsl(S.poolSpread)}) * (1.0 - smoothstep(${glsl(S.poolEdge)}, 1.0, d));
-  float caustic = lightNoise(vUv * 7.0 + vec2(vSeed * 9.0, uTime * ${glsl(S.poolDrift)})) * lightNoise(vUv * 13.0 - vec2(uTime * ${glsl(S.poolDrift)}, vSeed * 4.0));
-  float light = glow * mix(0.7, 1.4, caustic);
+  vec2 p = vUv * 2.0 - 1.0;
+  float d = length(p);
+  vec2 way = p / max(d, 0.001);
+  float ragged = lightNoise(way * 1.9 + vec2(vSeed * 21.0, uTime * ${glsl(S.poolDrift)})) - 0.5;
+  float reach = d * (1.0 + ragged * ${glsl(S.poolRagged)} * smoothstep(0.1, 0.7, d));
+  float glow = exp(-reach * reach * ${glsl(S.poolSpread)}) * (1.0 - smoothstep(${glsl(S.poolEdge)}, 1.0, d));
+  float grain = lightNoise(p * ${glsl(S.poolGrain)} * 0.5 + vSeed * 9.0) * 0.6 + lightNoise(p * ${glsl(S.poolGrain)} - vec2(uTime * ${glsl(S.poolDrift)}, vSeed * 4.0)) * 0.4;
+  float light = glow * mix(0.45, 1.35, grain);
   gl_FragColor = vec4(vTint * light * vGlow, clamp(glow * vShade, 0.0, 1.0));
 ${FINISH}
 }
