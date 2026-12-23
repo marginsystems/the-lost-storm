@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cuesForUi, uiActionForCommand } from './audio.ts';
+import type { SoundCue } from './audio.ts';
+import { cuesForCoins, uiActionForCommand } from './audio.ts';
 import type { AudioDef } from './content/audio.ts';
 import { loadAudio } from './content/audio.ts';
 import { loadContent } from './content/content.ts';
@@ -13,7 +14,8 @@ void test('asking to buy or sell is silent until the gold changes hands', (): vo
   assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'stash', inventoryIndex: 0 } }), 'equip');
 });
 
-void test('a sale and a purchase each have a sound', (): void => {
-  assert.ok(cuesForUi(audio, 'sold').length > 0);
-  assert.ok(cuesForUi(audio, 'bought').length > 0);
+void test('coins that come in sound like picked up gold and coins that go out like dropped gold', (): void => {
+  const heard = (gained: boolean): readonly string[] => cuesForCoins(audio, gained).map((cue: SoundCue): string => cue.sound);
+  assert.deepEqual(heard(true), ['coin_pickup']);
+  assert.deepEqual(heard(false), ['coin_drop']);
 });

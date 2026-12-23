@@ -139,6 +139,7 @@ function hudApiFor(parts: PlayHudParts, { pictures, pauseMenu, qualityTier, hide
     openSettings: (section: SettingsSection): void => pauseMenu.open(section),
     feedback: boot.launch.feedback,
     playUi: sound.playUi,
+    playCoins: sound.playCoins,
     voice: sound.voice,
     readBook: parts.readBook,
     touch: boot.mobile.touch,

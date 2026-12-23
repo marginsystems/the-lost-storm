@@ -446,6 +446,10 @@ export function cuesForUi(audio: AudioDef, action: UiAction): readonly SoundCue[
   return cues(audio.ui, action, null);
 }
 
+export function cuesForCoins(audio: AudioDef, gained: boolean): readonly SoundCue[] {
+  return cues(gained ? audio.pickup : audio.drop, GOLD_KEY, null);
+}
+
 function soundOfTrade(action: TradeAction): UiAction | null {
   switch (action.type) {
     case 'buy':

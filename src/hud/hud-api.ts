@@ -28,6 +28,7 @@ export interface HudApi {
   openSettings(section: SettingsSection): void;
   readonly feedback: (() => void) | null;
   playUi(action: UiAction): void;
+  playCoins(gained: boolean): void;
   itemImage(item: ItemInstance): string | null;
   unverified(item: ItemInstance): boolean;
   readonly voice: VoicePlayer;
