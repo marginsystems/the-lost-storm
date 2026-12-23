@@ -69,8 +69,9 @@ export function createItemPictures(deps: ItemPicturesDeps): ItemPictures {
   const turn = (): Promise<void> => new Promise<void>((resolve: () => void): void => deps.schedule(resolve));
   const waitForCalm = async (): Promise<void> => {
     await turn();
+    const arriving: boolean = deps.arriving?.() === true;
     const mayWait: boolean = deps.busy() && !urgent.some(looked) && !lazy.some(looked);
-    if (mayWait || deps.arriving?.() === true) await waitForCalm();
+    if (mayWait || arriving) await waitForCalm();
   };
 
   const round = async (): Promise<void> => {

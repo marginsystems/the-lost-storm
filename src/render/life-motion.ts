@@ -208,13 +208,13 @@ export function stepBird(creature: Creature, kind: BirdKind, hero: Hero, time: n
       fly(creature, kind, goal, kind.speed, dt);
       settleFlap(creature, creature.velocity.y > LIFE_MOTION.bird.climbFlap ? 1 : LIFE_MOTION.bird.glideFlap + LIFE_MOTION.bird.glideFlap * Math.max(0, Math.sin(time * LIFE_MOTION.bird.wobbleRate + creature.seed)), dt);
       creature.timer -= dt;
-      if (creature.habit === 'perch' && creature.timer <= 0 && homeGap(creature, hero) > kind.flee * LIFE_MOTION.bird.leave && wayHomeGap(creature, hero) > LIFE_MOTION.bird.way) creature.birdMode = 'landing';
+      if (creature.habit === 'perch' && creature.timer <= 0 && homeGap(creature, hero) > creature.flock.flee * LIFE_MOTION.bird.leave && wayHomeGap(creature, hero) > LIFE_MOTION.bird.way) creature.birdMode = 'landing';
       break;
     }
     case 'landing': {
       const gap: number = fly(creature, kind, creature.home, kind.speed, dt);
       settleFlap(creature, gap < kind.flee ? 1 : LIFE_MOTION.bird.glideFlap, dt);
-      if (heroGap(creature, hero) < kind.flee) {
+      if (heroGap(creature, hero) < creature.flock.flee) {
         creature.birdMode = 'flying';
         creature.timer = kind.settle;
         scatterFrom(creature, hero);

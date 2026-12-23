@@ -68,7 +68,8 @@ export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
     const passes: Promise<void> = covered ? compilePasses(stage, createBrowserTimers()) : Promise.resolve();
     await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warming, late, budget, tally);
     await passes;
-    if (covered) await primePaced(stage, warming, undefined, budget);
+    const primeUntil: number = pacer.now() + WARM_UP.compileWaitMs;
+    if (covered) await primePaced(stage, warming, (): boolean => pacer.now() < primeUntil, budget);
   };
 }
 
