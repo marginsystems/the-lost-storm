@@ -1,4 +1,4 @@
-import type { BodyMaterial } from '../../sim/content/types.ts';
+import { type Matter, STORM_MATTER } from './struck-matter.ts';
 
 export type MoteKind = 'streak' | 'flash' | 'puff';
 
@@ -63,7 +63,8 @@ const BLOOD: Shed = { kind: 'streak', count: 11, colors: [0x6a0f0c, 0x8a1c14, 0x
 
 const MIST: Shed = { kind: 'puff', count: 2, colors: [0x5a1412], speed: { from: 1.4, to: 3 }, lift: { from: 0.2, to: 0.9 }, life: { from: 0.26, to: 0.42 }, size: { from: 0.2, to: 0.34 }, spread: 0.6, stretch: 0, gravity: 0.6, drag: 4.5, glow: 0.34, cover: 0.42 };
 
-export const HIT_LOOKS: Readonly<Record<BodyMaterial, readonly Shed[]>> = {
+export const HIT_LOOKS: Readonly<Record<Matter, readonly Shed[]>> = {
+  storm: STORM_MATTER,
   flesh: [SPARKS, BLOOD, MIST],
   hide: [
     { ...SPARKS, count: 3 },
@@ -101,7 +102,7 @@ export interface Contact {
   readonly z: number;
   readonly dirX: number;
   readonly dirZ: number;
-  readonly material: BodyMaterial;
+  readonly material: Matter;
   readonly weight: number;
   readonly crit: boolean;
   readonly tint: number;
