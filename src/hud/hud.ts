@@ -159,7 +159,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
   const context: HudContext = { api, tooltip, sale: createSaleOffer() };
   const cluster: HudCluster | null = api.touch ? null : createHudCluster();
   if (api.touch) createPhonePlate(root);
-  const globes: Globes = createGlobes(cluster?.globes ?? { life: root, mana: root });
+  const globes: Globes = createGlobes(cluster?.globes ?? { life: root, mana: root }, api.touch);
   const tailwind: TailwindMeter = createTailwindView(globes.group('life'));
   const flaskKey = (slot: number): string => {
     const action: ActionId | null = flaskAction(slot);

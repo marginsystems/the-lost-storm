@@ -368,9 +368,10 @@ body.touch .hud-notice {
 }
 
 body.touch .minimap {
-  --minimap-size: calc(var(--ph-map-size) * 0.86);
+  --minimap-size: calc(var(--ph-map-size) - var(--minimap-rim) * 2);
+  --minimap-rim: var(--ph-map-rim);
   --minimap-top: var(--ph-map-top);
-  --minimap-right: calc(var(--ph-map-right) + var(--ph-map-size) * 0.07);
+  --minimap-right: calc(var(--ph-map-right) + var(--minimap-rim));
   --minimap-air: var(--minimap-rim);
 }
 
@@ -454,13 +455,6 @@ body.touch:has(> :where(#app) > .hud.chart-open) .tc-btn,
 body.touch:has(> :where(#app) > .hud.chart-open) .tc-rotate {
   opacity: 0;
   pointer-events: none;
-}
-
-body.touch .hud > .hud-banners {
-  left: var(--ph-banner-x);
-  right: auto;
-  top: var(--ph-banner-y);
-  width: var(--ph-banner-w);
 }
 
 body.touch .hud-target {

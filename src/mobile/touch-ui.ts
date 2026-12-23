@@ -29,7 +29,7 @@ import { HIDEOUT_EMOTES } from '../hideout/emote-bar.ts';
 import type { PhoneEmotes } from './phone-emotes.ts';
 import { phoneEmotes } from './phone-emotes.ts';
 import type { PhoneLayout, PhoneScreen, Rect, SafeInsets } from './phone-layout.ts';
-import { PHONE, phoneLayout } from './phone-layout.ts';
+import { overlaps, PHONE, phoneLayout } from './phone-layout.ts';
 import { paintTouchButtons } from './touch-paint.ts';
 import type { ButtonView } from './touch-paint.ts';
 import { createTouchMenu } from './touch-menu.ts';
@@ -41,6 +41,8 @@ import touchSheetCss from './touch-sheet.css?inline';
 import touchEmotesCss from './touch-emotes.css?inline';
 import touchHeldCss from './touch-held.css?inline';
 import touchCornerCss from './touch-corner.css?inline';
+import touchGlassCss from './touch-glass.css?inline';
+import touchTitleCss from './touch-title.css?inline';
 import { t } from '../../sim/text/translate.ts';
 
 export interface TouchSetup {
@@ -88,7 +90,7 @@ function placeRect(element: HTMLElement, rect: Rect | undefined): void {
 
 function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: PhoneLayout, width: number, height: number): void {
   const vars: CSSStyleDeclaration = target.style;
-  const set = (name: string, value: number): void => vars.setProperty(name, `${value.toFixed(1)}px`);
+  const set = (name: string, value: number): void => vars.setProperty(name, `${value.toFixed(3)}px`);
   vars.setProperty('--ph-globe-zoom', String(PHONE.globeZoom));
   vars.setProperty('--ph-quests-zoom', String(PHONE.questZoom));
   target.dataset['phTarget'] = layout.target.h > PHONE.targetHeight ? 'tall' : 'short';
@@ -103,6 +105,7 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   vars.setProperty('--ph-menu-flow', layout.menu.rail ? 'column' : 'row');
   hudRoot.classList.toggle('ph-map-caption', layout.caption !== null);
   set('--ph-map-size', layout.minimap.w);
+  set('--ph-map-rim', Math.round(layout.minimap.w * PHONE.minimapRim));
   set('--ph-map-top', layout.zone.y);
   set('--ph-map-right', width - layout.minimap.x - layout.minimap.w);
   const quests: Rect | null = layout.quests;
@@ -130,6 +133,10 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   set('--ph-banner-x', layout.banner.x);
   set('--ph-banner-y', layout.banner.y);
   set('--ph-banner-w', layout.banner.w);
+  set('--ph-title-x', layout.title.x);
+  set('--ph-title-y', layout.title.y);
+  set('--ph-title-w', layout.title.w);
+  hudRoot.classList.toggle('ph-title-on-meter', overlaps(layout.title, layout.meter));
   set('--ph-target-x', layout.target.x);
   set('--ph-target-y', layout.target.y);
   set('--ph-target-w', layout.target.w);
@@ -201,7 +208,7 @@ function retire(root: HTMLElement): void {
 
 export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
-  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchEmotesCss;
+  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchGlassCss + touchTitleCss + touchEmotesCss;
   document.head.append(style);
   const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');

@@ -24,3 +24,8 @@ void test('a negative value or maximum reads zero', (): void => {
   assert.equal(globeReadout(-3, 100), '0 / 100');
   assert.equal(globeReadout(5, -1), '0 / 0');
 });
+
+void test('a phone reads only what is left', (): void => {
+  assert.equal(globeReadout(100.01, 512, true), '101');
+  assert.equal(globeReadout(0, 512, true), '0');
+});

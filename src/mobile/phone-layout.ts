@@ -5,12 +5,13 @@ export const PHONE = {
   gap: 8,
   globeNatural: 132,
   goldNatural: 21,
-  globeZoom: 0.42,
+  globeZoom: 56 / 132,
   menuButton: 44,
   menuGap: 2,
   minimapPortrait: 96,
   minimapLandscape: 104,
   minimapMin: 64,
+  minimapRim: 0.07,
   minimapRailShare: 0.32,
   minimapRailMin: 96,
   minimapRailMax: 136,
@@ -44,6 +45,7 @@ export const PHONE = {
   bannerHeight: 24,
   bannerMaxWidth: 360,
   bannerMinWidth: 140,
+  titleMinWidth: 200,
   targetHeight: 28,
   targetTallHeight: 42,
   targetMaxWidth: 320,
@@ -104,6 +106,7 @@ export interface PhoneLayout {
   readonly dialogue: Rect;
   readonly card: Rect;
   readonly banner: Rect;
+  readonly title: Rect;
   readonly target: Rect;
   readonly meter: Rect;
   readonly party: Rect | null;
@@ -187,6 +190,13 @@ interface BannerRow {
   readonly span: Span;
 }
 
+interface MeterPlan {
+  readonly meter: Rect;
+  readonly standing: readonly Rect[];
+  readonly bark: Rect;
+  readonly party: Rect | null;
+}
+
 function widestFree(from: number, to: number, blockers: readonly Rect[]): Span {
   const taken: Span[] = blockers.map((rect: Rect): Span => ({ from: rect.x - PHONE.gap, to: right(rect) + PHONE.gap })).toSorted((a: Span, b: Span): number => a.from - b.from);
   let best: Span = { from, to: from };
@@ -209,6 +219,17 @@ function freeRow(ys: readonly number[], height: number, minWidth: number, maxWid
   const chosen: BannerRow = rows.find((row: BannerRow): boolean => roomOf(row) >= minWidth) ?? rows.reduce((a: BannerRow, b: BannerRow): BannerRow => (roomOf(b) > roomOf(a) ? b : a), first);
   const width: number = Math.min(maxWidth, roomOf(chosen));
   return { x: Math.round(chosen.span.from + (roomOf(chosen) - width) / 2), y: chosen.y, w: width, h: height };
+}
+
+function midRow(ys: readonly number[], height: number, minWidth: number, maxWidth: number, left: number, rightEdge: number, taken: readonly Rect[]): Rect | null {
+  const middle: number = (left + rightEdge) / 2;
+  for (const y of ys) {
+    const row: Rect = { x: left, y, w: rightEdge - left, h: height };
+    const span: Span = widestFree(left, rightEdge, taken.filter((rect: Rect): boolean => overlaps(rect, row)));
+    const room: number = Math.min(maxWidth, 2 * Math.floor(Math.min(middle - span.from, span.to - middle)));
+    if (room >= minWidth) return { x: middle - room / 2, y, w: room, h: height };
+  }
+  return null;
 }
 
 export function phoneLayout(screen: PhoneScreen, counts: PhoneCounts): PhoneLayout {
@@ -296,25 +317,34 @@ export function phoneLayout(screen: PhoneScreen, counts: PhoneCounts): PhoneLayo
   const taken: readonly Rect[] = [life, mana, menu.rect, zone, minimap, mapFoot, hint, toast, dialogue, ...controls, ...(quests === null ? [] : [quests])];
   const underCluster: number = Math.ceil(Math.max(clusterBottom, menu.rail ? 0 : bottom(menu.rect)) + PHONE.gap);
   const banner: Rect = freeRow([underCluster, top], PHONE.bannerHeight, PHONE.bannerMinWidth, PHONE.bannerMaxWidth, left, rightEdge, taken);
+  const title: Rect = midRow([underCluster, Math.ceil(bottom(mapFoot) + PHONE.gap)], PHONE.bannerHeight, PHONE.titleMinWidth, PHONE.bannerMaxWidth, left, rightEdge, taken.filter((rect: Rect): boolean => rect !== quests)) ?? banner;
   const open: readonly Rect[] = [...taken.filter((rect: Rect): boolean => rect !== dialogue), banner];
   const targetOf = (rowHeight: number): Rect => freeRow([top, underCluster, bottom(banner) + PHONE.gap], rowHeight, PHONE.targetMinWidth, PHONE.targetMaxWidth, left, rightEdge, open);
-  const meterBeside = (beside: Rect): Rect => freeRow([top, underCluster, bottom(banner) + PHONE.gap, bottom(beside) + PHONE.gap], PHONE.meterHeight, PHONE.meterMinWidth, PHONE.meterMaxWidth, left, rightEdge, [...open, beside]);
+  const meterRow = (beside: Rect, ys: readonly number[], blockers: readonly Rect[]): Rect =>
+    freeRow([top, underCluster, bottom(banner) + PHONE.gap, bottom(beside) + PHONE.gap, ...ys], PHONE.meterHeight, PHONE.meterMinWidth, PHONE.meterMaxWidth, left, rightEdge, [...open, beside, ...blockers]);
+  const meterBeside = (beside: Rect): Rect => meterRow(beside, [], []);
   const tall: Rect = targetOf(PHONE.targetTallHeight);
   const tallMeter: Rect = meterBeside(tall);
   const roomy: boolean = tall.w >= PHONE.targetMinWidth && tallMeter.w >= PHONE.meterMinWidth && !open.some((rect: Rect): boolean => overlaps(rect, tall) || overlaps(rect, tallMeter)) && !overlaps(tall, tallMeter);
   const target: Rect = roomy ? tall : targetOf(PHONE.targetHeight);
-  const meter: Rect = roomy ? tallMeter : meterBeside(target);
   const aboveToast: Rect = { x: toast.x, y: toast.y - PHONE.gap - PHONE.barkHeight, w: toast.w, h: PHONE.barkHeight };
-  const standing: readonly Rect[] = [...open, target, meter];
-  const bark: Rect = aboveToast.y >= top && !standing.some((rect: Rect): boolean => overlaps(rect, aboveToast)) ? aboveToast : toast;
-  const partyRow: Rect = freeRow([bottom(meter) + PHONE.gap, bottom(target) + PHONE.gap, underCluster], PHONE.partyHeight, PHONE.partyMinWidth, PHONE.partyMaxWidth, left, rightEdge, [...standing, bark, toast]);
-  const party: Rect | null = partyRow.w >= PHONE.partyMinWidth ? partyRow : null;
+  const around = (meter: Rect): MeterPlan => {
+    const standing: readonly Rect[] = [...open, target, meter];
+    const bark: Rect = aboveToast.y >= top && !standing.some((rect: Rect): boolean => overlaps(rect, aboveToast)) ? aboveToast : toast;
+    const partyRow = (blockers: readonly Rect[]): Rect =>
+      freeRow([bottom(meter) + PHONE.gap, bottom(target) + PHONE.gap, underCluster], PHONE.partyHeight, PHONE.partyMinWidth, PHONE.partyMaxWidth, left, rightEdge, [...standing, bark, toast, ...blockers]);
+    const party: Rect | undefined = [partyRow([title]), partyRow([])].find((row: Rect): boolean => row.w >= PHONE.partyMinWidth);
+    return { meter, standing, bark, party: party ?? null };
+  };
+  const usual: MeterPlan = around(roomy ? tallMeter : meterBeside(target));
+  const clear: MeterPlan = around(meterRow(target, [bottom(title) + PHONE.gap], [title]));
+  const { meter, standing, bark, party } = clear.meter.w >= PHONE.meterMinWidth && (clear.party !== null || usual.party === null) ? clear : usual;
   const above = (rect: Rect): Rect => ({ x: toast.x, y: rect.y - PHONE.gap - PHONE.inviteHeight, w: toast.w, h: PHONE.inviteHeight });
   const inviteBlockers: readonly Rect[] = [...standing.filter((rect: Rect): boolean => rect !== quests), toast, bark, ...(party === null ? [] : [party])];
   const inviteClear = (rect: Rect): boolean => rect.y >= top && !inviteBlockers.some((other: Rect): boolean => overlaps(other, rect));
   const invite: Rect = [above(bark), above(toast)].find(inviteClear) ?? toast;
 
-  return { life, mana, menu, zone, minimap, caption, quests, hint, toast, bark, dialogue, card, banner, target, meter, party, invite, xp, stick, attack, skills, flasks };
+  return { life, mana, menu, zone, minimap, caption, quests, hint, toast, bark, dialogue, card, banner, title, target, meter, party, invite, xp, stick, attack, skills, flasks };
 }
 
 export function layoutRects(layout: PhoneLayout): NamedRect[] {

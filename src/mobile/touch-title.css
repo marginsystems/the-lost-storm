@@ -1,0 +1,12 @@
+body.touch .hud > .hud-banners {
+  left: var(--ph-title-x);
+  right: auto;
+  top: var(--ph-title-y);
+  width: var(--ph-title-w);
+}
+
+body.touch .hud:has(> .hud-banners > .banner.in) > .hud-quests,
+body.touch .hud.ph-title-on-meter:has(> .hud-banners > .banner.in) > .hud-fps {
+  opacity: 0;
+  pointer-events: none;
+}

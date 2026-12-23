@@ -120,7 +120,7 @@ function level(fill: number): string {
   return `translateY(${(1 - fill) * 100}%)`;
 }
 
-function updateGlobe(view: GlobeView, value: number, max: number, dt: number): void {
+function updateGlobe(view: GlobeView, value: number, max: number, dt: number, brief: boolean): void {
   const fraction: number = max > 0 ? clamp01(value / max) : 0;
   const quantised: number = Math.round(fraction / GLOBES.fillStep) * GLOBES.fillStep;
   const before: DrainState = view.drain;
@@ -139,7 +139,7 @@ function updateGlobe(view: GlobeView, value: number, max: number, dt: number): v
   view.globe.classList.toggle('low', fraction < GLOBES.low);
   view.globe.classList.toggle('empty', fraction <= 0);
   if (view.storm !== null) updateStorm(view.storm, fraction, dt);
-  setText(view.readout, globeReadout(value, max), false);
+  setText(view.readout, globeReadout(value, max, brief), false);
 }
 
 export interface GlobeHomes {
@@ -147,7 +147,7 @@ export interface GlobeHomes {
   readonly mana: HTMLElement;
 }
 
-export function createGlobes(homes: GlobeHomes): Globes {
+export function createGlobes(homes: GlobeHomes, brief: boolean = false): Globes {
   const lifeGroup: HTMLDivElement = el('div', 'hud-globe-group life', homes.life);
   const manaGroup: HTMLDivElement = el('div', 'hud-globe-group mana', homes.mana);
   tagPart(lifeGroup, 'life');
@@ -167,8 +167,8 @@ export function createGlobes(homes: GlobeHomes): Globes {
 
   return {
     update(player: PlayerState, dt: number): void {
-      updateGlobe(life, player.life, player.maxLife, dt);
-      updateGlobe(mana, player.mana, player.stats.maxMana, dt);
+      updateGlobe(life, player.life, player.maxLife, dt, brief);
+      updateGlobe(mana, player.mana, player.stats.maxMana, dt, brief);
       shownGold = shownGold === null ? player.gold : approach(shownGold, player.gold, dt, GLOBES.goldRate);
       setText(goldText, String(Math.round(shownGold)), false);
     },
