@@ -19,29 +19,29 @@
 .reward-flight::before {
   content: '';
   position: absolute;
-  left: -46px;
-  top: -46px;
-  width: 92px;
-  height: 92px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 62%, transparent), color-mix(in srgb, var(--tint) 18%, transparent) 45%, transparent);
+  left: -78px;
+  top: -78px;
+  width: 156px;
+  height: 156px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 74%, transparent), color-mix(in srgb, var(--tint) 24%, transparent) 40%, transparent);
 }
 
 .reward-flight.mote::after {
   content: '';
   position: absolute;
-  left: -9px;
-  top: -9px;
-  width: 18px;
-  height: 18px;
+  left: -13px;
+  top: -13px;
+  width: 26px;
+  height: 26px;
   background: radial-gradient(closest-side, #fffaf0, color-mix(in srgb, var(--tint) 80%, #ffffff) 42%, transparent);
 }
 
 .reward-face {
   position: absolute;
-  left: -26px;
-  top: -26px;
-  width: 52px;
-  height: 52px;
+  left: -40px;
+  top: -40px;
+  width: 80px;
+  height: 80px;
   display: grid;
   place-items: center;
   color: var(--tint);
@@ -51,6 +51,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  filter: brightness(1.22) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
 }
 
 .reward-landed {

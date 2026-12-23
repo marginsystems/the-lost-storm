@@ -51,6 +51,7 @@ export function createProgressRise(anchor: HTMLElement): ProgressRise {
   let watch: number | null = null;
   let banner: HTMLDivElement | null = null;
   let bannerTimer: number | null = null;
+  let held: number = 0;
 
   const release = (): void => {
     if (shown !== null) {
@@ -72,27 +73,32 @@ export function createProgressRise(anchor: HTMLElement): ProgressRise {
     watch = window.setTimeout(check, PROGRESS_RISE.checkMs);
   };
 
+  const gained = (amount: number): void => {
+    const gain: TallyGain = gainXp(live, amount, performance.now(), nextId);
+    if (!gain.merged) release();
+    live = gain.tally;
+    const words: string = t('+{xp} XP', { xp: shownXp(gain.tally.amount) });
+    if (gain.merged && shown !== null) {
+      setText(shown.text, words, true);
+    } else {
+      nextId += 1;
+      const element: HTMLDivElement = el('div', 'xp-rise', layer);
+      const text: HTMLDivElement = label('xp-rise-text', words, element);
+      shown = { element, text };
+      floating.push(element);
+      const dropped: readonly HTMLDivElement[] = overflow(floating);
+      for (const old of dropped) leave(old);
+      floating = floating.filter((node: HTMLDivElement): boolean => !dropped.includes(node));
+      enter(element);
+    }
+    watch ??= window.setTimeout(check, PROGRESS_RISE.checkMs);
+  };
+
   return {
     xp(amount: number): void {
-      if (amount <= 0 || banner !== null) return;
-      const gain: TallyGain = gainXp(live, amount, performance.now(), nextId);
-      if (!gain.merged) release();
-      live = gain.tally;
-      const words: string = t('+{xp} XP', { xp: shownXp(gain.tally.amount) });
-      if (gain.merged && shown !== null) {
-        setText(shown.text, words, true);
-      } else {
-        nextId += 1;
-        const element: HTMLDivElement = el('div', 'xp-rise', layer);
-        const text: HTMLDivElement = label('xp-rise-text', words, element);
-        shown = { element, text };
-        floating.push(element);
-        const dropped: readonly HTMLDivElement[] = overflow(floating);
-        for (const old of dropped) leave(old);
-        floating = floating.filter((node: HTMLDivElement): boolean => !dropped.includes(node));
-        enter(element);
-      }
-      watch ??= window.setTimeout(check, PROGRESS_RISE.checkMs);
+      if (amount <= 0) return;
+      if (banner !== null) held += amount;
+      else gained(amount);
     },
     level(level: number): void {
       release();
@@ -110,6 +116,8 @@ export function createProgressRise(anchor: HTMLElement): ProgressRise {
         if (banner !== element) return;
         banner = null;
         leave(element);
+        if (held > 0) gained(held);
+        held = 0;
       }, PROGRESS_RISE.levelHoldMs);
     },
   };
