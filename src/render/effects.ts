@@ -63,6 +63,7 @@ import { createProjectileViews, PROJECTILE_VIEWS } from './projectile-views.ts';
 import type { FlameSite, TorchFlames } from './torch-flames.ts';
 import { createTorchFlames } from './torch-flames.ts';
 import { breaker } from './water-look.ts';
+import { bladeTrailKeeper } from './blade-trail.ts';
 import type { TailwindGlow } from './tailwind-glow.ts';
 import { createTailwindGlow } from './tailwind-glow.ts';
 import type { DeathBursts } from './death-bursts.ts';
@@ -87,6 +88,9 @@ export const EFFECTS = {
   ringTime: 0.42,
   waveTime: 0.42,
   boltLight: 14,
+  bladeLight: 9,
+  bladeAhead: 0.5,
+  bladeHeight: 1.1,
   boltLightReach: 1.6,
   flashLights: 3,
   releaseSparks: 5,
@@ -121,7 +125,7 @@ export interface Effects {
 
 const launchPoint = (from: { readonly x: number; readonly z: number }, direction: { readonly x: number; readonly z: number }): Vec2 => ({ x: from.x + direction.x * SKILLS.projectileOrigin, z: from.z + direction.z * SKILLS.projectileOrigin });
 
-export function createEffects(scene: Scene, particles: ParticleSystem, camera: IsoCamera, onFlash: (power: number) => void, streakSoft: () => boolean): Effects {
+export function createEffects(scene: Scene, particles: ParticleSystem, camera: IsoCamera, onFlash: (power: number) => void, streakSoft: () => boolean, bladeDrew: (actorId: number) => boolean = (): boolean => false): Effects {
   const transients: Transients = createTransients(scene);
   const feel: CombatFeel = createCombatFeel(camera);
   let wash: HurtWash = CALM_WASH;
@@ -129,7 +133,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const wake: HeroWake = createHeroWake(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
+  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
   const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
@@ -241,7 +245,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     switch (delivery.type) {
       case 'arc': {
         const weight: number = heft(event.skill.shake);
-        slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, color, event.team === 'monster');
+        if (event.echo || !bladeDrew(event.actorId)) slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, color, event.team === 'monster');
+        else flashLight(event.origin.x + event.direction.x * delivery.reach * EFFECTS.bladeAhead, EFFECTS.bladeHeight, event.origin.z + event.direction.z * delivery.reach * EFFECTS.bladeAhead, color, EFFECTS.bladeLight * (1 + weight));
         if (weight <= 0) break;
         hits.thump(event.origin, event.direction, delivery.reach, weight, color);
         break;

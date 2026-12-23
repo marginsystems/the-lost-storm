@@ -1,0 +1,118 @@
+import type { AnimationAction, Object3D } from 'three';
+import { Color } from 'three';
+import type { SkillDef } from '../../sim/content/types.ts';
+import type { ActionState } from '../../sim/world/types.ts';
+import { actionClip } from './actor-clips.ts';
+import type { BladePath } from './blade-path.ts';
+import { headAt } from './blade-path.ts';
+import type { BladeSampler } from './blade-sampler.ts';
+import { createBladeSampler } from './blade-sampler.ts';
+import type { BladeTrail } from './blade-trail.ts';
+import { createBladeTrail } from './blade-trail.ts';
+import type { ActionClip, RigInstance } from './character-loader.ts';
+import { heft } from './effect-kit.ts';
+
+export const BLADE_SWINGS = {
+  trails: 2,
+  weightFloor: 0.35,
+} as const;
+
+export interface BladeSwing {
+  begin(animation: string): void;
+  aim(actorId: number, action: ActionState | null): void;
+  step(dt: number): void;
+  release(): void;
+  clear(): void;
+  dispose(): void;
+}
+
+export interface BladeSwings {
+  join(rig: RigInstance): BladeSwing;
+  drew(actorId: number): boolean;
+}
+
+interface Running {
+  readonly trail: BladeTrail;
+  readonly path: BladePath;
+  readonly clip: ActionClip;
+}
+
+export function swungSkill(skill: SkillDef): boolean {
+  return skill.delivery.type === 'arc';
+}
+
+export function createBladeSwings(parent: Object3D): BladeSwings {
+  const drawn: Set<number> = new Set<number>();
+  return {
+    drew: (actorId: number): boolean => drawn.has(actorId),
+    join(rig: RigInstance): BladeSwing {
+      const sampler: BladeSampler = createBladeSampler(rig);
+      const trails: readonly BladeTrail[] = Array.from({ length: BLADE_SWINGS.trails }, (): BladeTrail => createBladeTrail());
+      for (const trail of trails) parent.add(trail.mesh);
+      const tint: Color = new Color();
+      let started: string | null = null;
+      let owner: number | null = null;
+      let running: Running | null = null;
+      let next: number = 0;
+      const forget = (): void => {
+        if (owner !== null) drawn.delete(owner);
+      };
+      const release = (): void => {
+        running?.trail.release();
+        running = null;
+      };
+      const start = (animation: string, skill: SkillDef): void => {
+        const clip: ActionClip | undefined = actionClip(rig, animation);
+        const path: BladePath | null = clip === undefined ? null : sampler.path(clip.clip, clip.impactTime);
+        const trail: BladeTrail | undefined = trails[next];
+        if (clip === undefined || path === null || trail === undefined) return;
+        next = (next + 1) % trails.length;
+        trail.start({ path, color: tint.set(skill.vfx.color), weight: heft(skill.shake) });
+        running = { trail, path, clip };
+        if (owner !== null) drawn.add(owner);
+      };
+      return {
+        begin(animation: string): void {
+          started = animation;
+        },
+        aim(actorId: number, action: ActionState | null): void {
+          owner = actorId;
+          if (started === null) return;
+          const animation: string = started;
+          started = null;
+          release();
+          forget();
+          if (action !== null && swungSkill(action.skill)) start(animation, action.skill);
+        },
+        step(dt: number): void {
+          if (running !== null) {
+            const { trail, path, clip } = running;
+            const action: AnimationAction | null = rig.mixer.existingAction(clip.clip);
+            if (action === null || (trail.head() > 0 && action.getEffectiveWeight() < BLADE_SWINGS.weightFloor)) release();
+            else {
+              rig.root.updateWorldMatrix(true, false);
+              trail.follow(rig.root.matrixWorld);
+              const head: number = headAt(path, action.time);
+              trail.step(dt, head);
+              if (head >= 1 || !trail.live()) running = null;
+              for (const other of trails) if (other !== trail) other.step(dt, 0);
+              return;
+            }
+          }
+          for (const trail of trails) trail.step(dt, 0);
+        },
+        release,
+        clear(): void {
+          started = null;
+          running = null;
+          forget();
+          for (const trail of trails) trail.clear();
+        },
+        dispose(): void {
+          forget();
+          for (const trail of trails) trail.dispose();
+        },
+      };
+    },
+  };
+}

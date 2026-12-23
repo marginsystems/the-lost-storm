@@ -1,4 +1,5 @@
 import { findHero } from '../../sim/world/heroes.ts';
+import type { BladeSwings } from './blade-swings.ts';
 import { withHeroCombat, type HeroCombatView } from './hero-combat.ts';
 import { standHeight } from '../../sim/nav/climb.ts';
 import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
@@ -76,7 +77,7 @@ function stillPose(actor: ActorState): ActorPose {
   return { pos: actor.pos, facing: actor.facing, motion: 'still', gait: 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
 }
 
-export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer(), compileGear: GearCompiler | null = null, warmBodies: BodyWarmer | null = null): Actors {
+export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer(), compileGear: GearCompiler | null = null, warmBodies: BodyWarmer | null = null, blades: BladeSwings | null = null): Actors {
   const content: Content = world.content;
   const motion: MotionWatch = watchMotion();
   const dressedHero = (loaded: LoadedRig, hero: PlayerState, equipped: Equipment, shadows: RigShadows): RigInstance => {
@@ -90,7 +91,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     const plain: boolean = plainHero(heroOf(content, hero.hero).id);
     const view: ActorView = createActorView(dressedHero(loaded, hero, hero.equipped, 'together'), HERO.size, hero.facing, undefined, undefined, plain);
     scene.add(view.rig.root);
-    return withHeroCombat(view, scene, particles);
+    return withHeroCombat(view, scene, particles, blades);
   };
   const playerRig: LoadedRig | undefined = loadedHeroRig(content, library, world.player);
   if (playerRig === undefined) throw new Error(`Player rig "${heroRig(content, world.player.hero)}" was not loaded`);
