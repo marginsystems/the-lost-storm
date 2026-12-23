@@ -2560,8 +2560,10 @@
           "groundSpeed": 3.27
         }
       ],
+      "kneels": true,
       "clips": {
         "idle": "mixamo_monster_brute_idle",
+        "rise": "mixamo_monster_wake_rise_kneel",
         "hit": [
           "mixamo_monster_brute_hit"
         ],
@@ -3114,8 +3116,10 @@
           "groundSpeed": 4.56
         }
       ],
+      "kneels": true,
       "clips": {
         "idle": "mixamo_monster_stalker_idle",
+        "rise": "mixamo_monster_wake_rise_kneel",
         "hit": [
           "mixamo_monster_stalker_hit"
         ],
@@ -3289,8 +3293,10 @@
           "groundSpeed": 5.38
         }
       ],
+      "kneels": true,
       "clips": {
         "idle": "mixamo_monster_caster_idle",
+        "rise": "mixamo_monster_wake_rise_kneel",
         "hit": [
           "mixamo_monster_caster_hit_small"
         ],

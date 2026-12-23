@@ -39,6 +39,7 @@ import { createRankLook, type RankLookView } from './rank-look.ts';
 import { stepSwap, type SwapMix } from './body-swap.ts';
 import { createMonsterAccents } from './monster-accent.ts';
 import type { NoticeBeats } from './notice-beats.ts';
+import { createKneelers, type Kneelers } from './monster-kneel.ts';
 import { createNoticeBeats } from './notice-beats.ts';
 import { fadeEcho, showBody } from './monster-body.ts';
 import { strikeHolds, type StrikeHolds } from './strike-holds.ts';
@@ -144,6 +145,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   let dressedWith: number = librarySize();
   const accents = createMonsterAccents();
   const notices: NoticeBeats = createNoticeBeats();
+  const kneelers: Kneelers = createKneelers();
   const npcs: NpcBodies = createNpcBodies(scene, library, content, feather);
   let shownZone: World['zone'] | null = null;
 
@@ -276,6 +278,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         const pose: ActorPose = monster.yielded ? stillPose(monster) : poseOf(monster, unisonOf(current, monster) === null ? null : current.time);
         const placed: SyncOptions = { wallDt: dt, monsterTurn: true, sharedStride: !motion.reduced && monster.alive && !monster.yielded && monster.spawnTime <= 0, reducePhysiqueMotion: motion.reduced, rise: entry.echo === null && !entry.placed ? turning : 1, floor, turnRate: ACTOR.turnRate, seen: seen(entry.view, monster.pos.x, floor, monster.pos.z), sink: entry.view.rig.def.lift > 0 ? 0 : tints.sink(current, monster, entry.view.height, dt) };
         const held: number = dt * strikes.rate(monster.id);
+        entry.view.wake(entry.echo !== null || !entry.placed || entry.view.rig.def.kneels !== true ? null : kneelers.poseOf(current, monster, dt));
         entry.view.sync(held, pose, placed);
         const landing: Landing | null = particles === null ? null : entry.view.landed();
         if (particles !== null && landing !== null) raiseFallDust(particles, landing);

@@ -24,6 +24,7 @@ export interface RigPrivateBody {
   readonly yawOffsetDegrees?: number;
   readonly height?: number;
   readonly lift?: number;
+  readonly kneels?: boolean;
   readonly gaits?: readonly RigGait[];
   readonly clips: RigPrivateClips;
 }
@@ -138,6 +139,7 @@ export interface RigDef {
   readonly contacts: readonly RigContact[];
   readonly dynamics: RigDynamics;
   readonly lift: number;
+  readonly kneels?: boolean;
   readonly skin: string;
   readonly private?: RigPrivateBody;
 }

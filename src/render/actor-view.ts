@@ -194,6 +194,7 @@ function primeClips(rig: RigInstance, fall: BodyFall): void {
   fall.prepare();
   for (const clip of rig.clips.death) rig.mixer.clipAction(clip);
   for (const clip of rig.clips.hit) rig.mixer.clipAction(clip);
+  if (rig.clips.rise !== null) rig.mixer.clipAction(rig.clips.rise);
 }
 
 export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG, stood: number = 0): ActorView {
@@ -411,7 +412,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       rig.showWeapon?.(clips.current().getClip() !== gestureClip && (standArmed || clips.current().getClip() !== stand));
       if (lying && woke !== null) {
         wakeLayer.apply(woke);
-        if (!risen) grounded.rest(woke.share, options.floor);
+        if (!risen && woke.kneeling !== true) grounded.rest(woke.share, options.floor);
         rig.root.updateMatrixWorld(true);
         grounded.place(rig.root.visible ? parent : null, options.floor, scale * grow, risen ? 1 : woke.share);
       } else {
@@ -556,7 +557,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const clip: AnimationClip | null = rig.clips.rise;
       woke = pose;
       if (pose === null || clip === null || dead) {
-        if (lying && !risen) clips.play(idleClip(rig), ACTOR.standFade, 1, false, true);
+        if (lying && !risen && clips.current().getClip() === clip) clips.play(idleClip(rig), ACTOR.standFade, 1, false, true);
         lying = false;
         risen = false;
         return;

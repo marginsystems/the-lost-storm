@@ -51,6 +51,7 @@ function privateBody(value: unknown, where: string): RigPrivateBody {
     ...(source['yawOffsetDegrees'] === undefined ? {} : { yawOffsetDegrees: numeric(source, 'yawOffsetDegrees', where) }),
     ...(source['height'] === undefined ? {} : { height: positive(source, 'height', where) }),
     ...(source['lift'] === undefined ? {} : { lift: lift(source, where) }),
+    ...(source['kneels'] === undefined ? {} : { kneels: flag(source, 'kneels', where) }),
     ...(source['gaits'] === undefined ? {} : { gaits: rigGaits(source['gaits'], `${where}.gaits`) }),
     clips: privateClipSet(source['clips'], `${where}.clips`),
   };
