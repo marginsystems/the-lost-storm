@@ -1,4 +1,5 @@
 import type { AnimationClip } from 'three';
+import type { RestClipSet, RestMoment } from './character-library.ts';
 import type { ActionClip, GaitClip, RigInstance } from './character-loader.ts';
 import type { BodyState } from './locomotion.ts';
 import { clipsFor } from './locomotion.ts';
@@ -11,6 +12,15 @@ function oneOf(clips: readonly AnimationClip[], chance: Chance): AnimationClip |
 
 export function idleClip(rig: RigInstance): AnimationClip {
   return rig.stance()?.idle ?? rig.clips.idle;
+}
+
+export function restSet(rig: Pick<RigInstance, 'clips' | 'stance'>): RestClipSet | undefined {
+  return (rig.stance() ?? rig.clips).rest;
+}
+
+export function standingClip(rig: RigInstance, clip: AnimationClip): boolean {
+  const rest: RestClipSet | undefined = restSet(rig);
+  return clip === idleClip(rig) || (rest !== undefined && (clip === rest.enter || clip === rest.loop || rest.moments.some((moment: RestMoment): boolean => moment.clip === clip)));
 }
 
 export function gaitClip(rig: RigInstance, gait: GaitClip): AnimationClip {

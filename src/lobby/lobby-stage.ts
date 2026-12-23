@@ -302,7 +302,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   let waitingForWardrobe: number | null = null;
   const wardrobeSize = (): number => library.rigs.size + library.wearables.size + library.attachments.size;
   const lookAlive = (body: LobbyBody): void => {
-    if (cast.lead === body) emotes.dress(body.rig, body.loaded, body.idle, body.held);
+    if (cast.lead === body) emotes.dress(body.rig, body.loaded, body.held);
   };
   const cast: HeroCast<LobbyBody> = createHeroCast<LobbyBody>({
     capacity: (): number => LOBBY_STAGE.heldBodies[tierShown],
@@ -380,7 +380,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     lights.shadows(share);
     shadowMesh?.scale.setScalar(cast.lead === null ? 0 : 1);
     emotes.step(dt);
-    for (const body of cast.staged()) body.step(dt, motion.matches ? 0 : body === cast.lead ? emotes.resting() : 1, motion.matches);
+    for (const body of cast.staged()) body.step(dt, body === cast.lead ? emotes.resting() : 1, motion.matches);
   };
 
   return {
