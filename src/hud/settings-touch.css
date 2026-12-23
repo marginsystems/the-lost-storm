@@ -144,6 +144,10 @@ body.touch .pause .set-detail {
   line-height: 1.4;
 }
 
+body.touch .pause .set-page > :last-child {
+  margin-bottom: 0;
+}
+
 body.touch .pause .set-seg {
   height: 44px;
   border-radius: 3px;

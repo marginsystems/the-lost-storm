@@ -311,6 +311,14 @@ a.pause-btn {
     visibility 0s;
 }
 
+.set-page > :not(.ctl-list) {
+  flex-shrink: 0;
+}
+
+.pause .set-page > :last-child {
+  margin-bottom: 0;
+}
+
 .set-row {
   display: flex;
   align-items: center;
@@ -409,7 +417,7 @@ a.pause-btn {
 }
 
 .ctl-list {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
 }
