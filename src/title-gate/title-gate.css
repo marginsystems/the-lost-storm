@@ -92,6 +92,7 @@ body #title > .title-card {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  container-type: size;
 }
 
 .title-gate.away {
@@ -115,8 +116,27 @@ body #title > .title-card {
 
 .gate-poster img {
   object-fit: cover;
+  object-position: 50% 50%;
   opacity: 0;
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+@media (min-aspect-ratio: 16/9) {
+  .title-gate {
+    --poster-top: min(0px, 29.722cqh - 16.71cqw, 50cqh - 26.687cqw);
+  }
+
+  .gate-poster,
+  .gate-poster img {
+    background-position: 50% var(--poster-top);
+    object-position: 50% var(--poster-top);
+  }
+}
+
+@media (min-aspect-ratio: 212/100), (min-aspect-ratio: 195/100) and (max-height: 840px) {
+  .title-gate {
+    --poster-top: min(0px, 7cqh - 8.71cqw, 50cqh - 26.687cqw);
+  }
 }
 
 .title-gate.raised .gate-poster img {
