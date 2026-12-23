@@ -333,6 +333,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const opened = (): void => {
     wasOpen = true;
     remeasure = true;
+    head.classList.toggle('plain', player().allocated.length === 0);
     treeSearch.rest();
     camera.open(openingView());
     beginning.back();
