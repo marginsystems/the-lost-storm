@@ -32,5 +32,6 @@ void test('the storm light is added up before the shine is limited by it', (): v
   const start: number = lights.indexOf('float shoreBlaze = 0.0;');
   assert.ok(start > 0);
   assert.ok(lights.indexOf('shoreBlaze += shoreLuma( directLight.color );') > start);
-  assert.match(ambient, /directSpecular = min\([^;]*shoreBlaze/);
+  assert.match(ambient, /float shoreSpark = [^;]*shoreBlaze/);
+  assert.match(ambient, /directSpecular \*= shoreSpark \/ \( shoreSpark \+ shoreLuma\( reflectedLight\.directSpecular \) \);/);
 });
