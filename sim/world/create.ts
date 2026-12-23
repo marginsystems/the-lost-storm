@@ -34,7 +34,7 @@ import type { Equipment, ItemInstance, PlayerState, RespawnPoint, World } from '
 import { emptyStash } from './trade.ts';
 import { shelveStash } from './shared-stash.ts';
 import { copyTally, emptyTally } from '../tally.ts';
-import { beginVoid } from './wake.ts';
+import { beginVoid, WAKE_FACING } from './wake.ts';
 import { placePlayer, respawnExists, startZone } from './zones.ts';
 import { restoreKept } from './portal-keep.ts';
 import { portalFromSave } from './portal-save.ts';
@@ -74,7 +74,7 @@ export function freshPlayer(content: Content, save: SaveData | null, chosen: str
     wielding: heldGroup(content, equipped),
     id: PLAYER_ID,
     pos: { x: 0, z: 0 },
-    facing: Math.PI,
+    facing: WAKE_FACING,
     knock: { x: 0, z: 0 },
     radius: content.player.radius,
     life: stats.maxLife,
