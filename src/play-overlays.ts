@@ -1,25 +1,30 @@
-import type { Command, GroundItem, ItemInstance, World } from '../sim/world/types.ts';
+import type { Command, GroundItem, ItemInstance, World, WorldEvent } from '../sim/world/types.ts';
+import { Vector2 } from 'three';
 import { element } from './dom-element.ts';
-import { findLabel } from './hud/pickup-notes.ts';
 import type { Hud } from './hud/hud-api.ts';
+import type { FlightPoint } from './hud/reward-flight.ts';
+import { flyPickups } from './hud/pickup-flight.ts';
 import type { Actors } from './render/actors.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { Overlays } from './render/overlays.ts';
 import type { WorldTag } from './render/world-tag.ts';
 import { createOverlays } from './render/overlays.ts';
 import { HEAD_TOP } from './render/head-top.ts';
+import { floorUp } from './render/terrain-lift.ts';
 import type { SettingsStore } from './settings/store.ts';
 
 import type { Callout } from './shade/company-voice.ts';
+
+const PICKUP_LIFT: number = 0.4;
 
 export interface PlayOverlaysDeps {
   readonly callout: Callout;
   readonly world: World;
   readonly camera: IsoCamera;
-  readonly touch: boolean;
   readonly gameSettings: SettingsStore;
   readonly actors: Actors;
   readonly hud: Hud;
+  readonly itemImage: (item: ItemInstance) => string | null;
   readonly send: (command: Command) => void;
   readonly clickMarker: (x: number, z: number, hostile: boolean) => void;
   readonly dropAt?: (groundId: number) => GroundItem | null;
@@ -30,7 +35,6 @@ export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
   const { world, camera, gameSettings, actors, hud, send, clickMarker } = deps;
   const root: HTMLDivElement = element('overlays', HTMLDivElement);
   const overlays: Overlays = createOverlays(root, camera, {
-    findLabel: findLabel(deps.touch),
     nameKeys: (): readonly string[] => gameSettings.keys().bindingsOf('names'),
     heightOf: (id: number): number => actors.heightOf(id),
     labelRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt) + HEAD_TOP.gap,
@@ -60,8 +64,14 @@ export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
     onPortal: (): void => send({ type: 'enter_portal' }),
     onUse: (prop: number): void => send({ type: 'use', prop }),
   }, hud.targets, deps.callout);
+  const at: Vector2 = new Vector2();
+  const placeOf = (ground: GroundItem): FlightPoint | null => (camera.project(ground.pos.x, floorUp(ground.pos.x, PICKUP_LIFT, ground.pos.z), ground.pos.z, at) ? { x: at.x, y: at.y } : null);
   return {
     ...overlays,
+    handle(events: readonly WorldEvent[], current: World): void {
+      overlays.handle(events, current);
+      flyPickups(events, current, placeOf, deps.itemImage);
+    },
     update(dt: number, current: World, hoveredId: number | null, tags?: readonly WorldTag[], extraGround?: readonly GroundItem[]): void {
       root.classList.toggle('hushed', current.zone.flash !== null);
       overlays.update(dt, current, hoveredId, tags, extraGround);
