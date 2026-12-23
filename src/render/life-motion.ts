@@ -4,6 +4,7 @@ import { createBirdFlyby, stepBirdFlyby } from './bird-flyby.ts';
 
 export const LIFE_MOTION = {
   offBelow: 0.5,
+  sleepBeyond: 38,
   turnRate: 7,
   bird: { steer: 2.6, arrive: 0.12, landSlow: 2.2, climbFlap: 0.25, glideFlap: 0.18, flapUp: 6, flapDown: 1.6, preenEvery: 3.5, preenTurn: 0.9, leave: 3, scatter: 22, clear: 17, way: 11, wobble: 0.35, wobbleRate: 0.7, groundFlap: 0 },
   crawler: { arrive: 0.05, leash: 3, fleeTurn: 0.6, safe: 1.8, stepRate: 2.2, jitter: 0.35, pauseShare: 0.6 },
@@ -299,6 +300,11 @@ export function stepMoth(creature: Creature, kind: MothKind, time: number, dt: n
   creature.pos.z = z;
   creature.flap = LIFE_MOTION.moth.flap;
   creature.phase += kind.flapRate * Math.PI * 2 * dt;
+}
+
+export function asleep(creature: Creature, hero: Hero): boolean {
+  if (creature.kind.form === 'bird') return false;
+  return Math.hypot(creature.pos.x - hero.x, creature.pos.z - hero.z) > LIFE_MOTION.sleepBeyond;
 }
 
 export function stepCreature(creature: Creature, hero: Hero, time: number, dt: number): void {
