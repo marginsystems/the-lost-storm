@@ -3124,6 +3124,20 @@
       ],
       "kneels": true,
       "innerLight": { "color": "#ff4a14", "paint": [1, -1.6, -1.2], "strength": 3.4, "core": 1, "coreGain": 1, "from": 0.008, "full": 0.05, "low": 1.28, "high": 1.93 },
+      "cloth": {
+        "panels": [
+          { "bone": "pelvis", "from": [-0.14, 0.19, 0.12], "to": [0.14, 1.05, 0.31], "rows": 4 },
+          { "bone": "pelvis", "from": [-0.14, 0.23, -0.21], "to": [0.14, 1.05, -0.12], "rows": 4 }
+        ],
+        "hang": { "stiffness": 3, "tipStiffness": 1, "damping": 1.5, "drag": 1.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 150 },
+        "colliders": [
+          { "from": "thigh_l", "to": "calf_l", "radius": 0.11 },
+          { "from": "calf_l", "to": "foot_l", "radius": 0.085 },
+          { "from": "thigh_r", "to": "calf_r", "radius": 0.11 },
+          { "from": "calf_r", "to": "foot_r", "radius": 0.085 },
+          { "from": "pelvis", "to": "spine_02", "radius": 0.13 }
+        ]
+      },
       "clips": {
         "idle": "mixamo_monster_stalker_idle",
         "rise": "mixamo_monster_wake_rise_kneel",
