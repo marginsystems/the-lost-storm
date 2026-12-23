@@ -172,7 +172,7 @@
 
 .lobby-ladder.offline {
   box-sizing: border-box;
-  padding: 14px 16px;
+  padding: 14px;
   border-radius: 4px;
   background: var(--sheet-bg);
 }

@@ -84,18 +84,19 @@ void test('setting out leaves the creator on the panel while the storm closes ov
 });
 
 function side(text: string): string | undefined {
-  return text.trim().split(/\s+/)[1];
+  const sides: readonly string[] = text.trim().split(/\s+/);
+  return sides[1] ?? sides[0];
 }
 
-void test('the text of the character cards and of the panel under them starts on one line', (): void => {
+void test('the text of the character cards, of the panel under them and of the ladder starts on one line', (): void => {
   const paddings: string[] = [];
   for (const name of ['lobby-screen.css', 'character-creator.css']) {
-    for (const found of read(name).matchAll(/(?:\.lobby-sheet|\.strip-card)(?:\[[^\]]*\])? \{([^}]*)\}/g)) {
+    for (const found of read(name).matchAll(/(?:\.lobby-sheet|\.strip-card|\.lobby-ladder\.offline)(?:\[[^\]]*\])? \{([^}]*)\}/g)) {
       const padding: RegExpExecArray | null = /padding: ([^;]+);/.exec(found[1] ?? '');
       if (padding?.[1] !== undefined) paddings.push(side(padding[1]) ?? '');
     }
   }
-  assert.ok(paddings.length >= 5);
+  assert.ok(paddings.length >= 6);
   assert.deepEqual([...new Set(paddings)], ['14px']);
 });
 
