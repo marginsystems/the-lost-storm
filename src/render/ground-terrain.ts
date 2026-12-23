@@ -1,6 +1,6 @@
 import type { TerrainBlend, ZoneTerrain } from '../../sim/content/terrain-types.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
-import { isFloorCell, tileAtCell, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
+import { distanceToCell, isFloorCell, tileAtCell, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import type { NoiseLattice, TerrainCell, TerrainMap } from '../../sim/nav/terrain.ts';
 import { zoneCache, type ZoneCache } from '../../sim/zone-cache.ts';
 import { latticeNoise, noiseLattice, rampAt, terrainCell, terrainMap, terrainNoise, tileHeight } from '../../sim/nav/terrain.ts';
@@ -10,6 +10,7 @@ import type { Batch } from './ground.ts';
 import type { SunkEnds } from './ground-sink.ts';
 import { coverOf, dropOf, sinkEndsWork } from './ground-sink.ts';
 import { fringeShare, spreadsOnto } from './ground-spill.ts';
+import { caveWallLook } from './cave-wall-look.ts';
 import { nearestSampleWork } from './sample-reach.ts';
 import { liftAt } from './terrain-lift.ts';
 import type { CornerAlphas, FloorStack } from './floor-stack.ts';
@@ -38,6 +39,10 @@ export const GROUND_TERRAIN = {
   faceFoot: 0.32,
   outsideShade: 0.72,
   backdropReach: 28,
+  behindWall: 5,
+  walledReach: 1,
+  walledLip: 0.12,
+  walledFall: 0.9,
   fringeReach: 1.9,
   fringeNoise: 0.38,
   fringeNoiseScale: 0.45,
@@ -76,6 +81,20 @@ function narrowBank(zone: ZoneDef, column: number, row: number): boolean {
   return (up && (down || isFloorCell(zone, column, row + 2))) || (down && isFloorCell(zone, column, row - 2));
 }
 
+function groundBehindWall(zone: ZoneDef, cell: TerrainCell, x: number, z: number): number {
+  let least: number = Number.POSITIVE_INFINITY;
+  let height: number = tileHeight(zone, cell.column, cell.row, x, z) - zone.floorHeight - GROUND_TERRAIN.behindWall;
+  for (let row: number = cell.row - 1; row <= cell.row + 1; row += 1) {
+    for (let column: number = cell.column - 1; column <= cell.column + 1; column += 1) {
+      const reach: number = isFloorCell(zone, column, row) ? distanceToCell(x, z, column, row, zone.cellSize) : Number.POSITIVE_INFINITY;
+      if (reach >= least) continue;
+      least = reach;
+      height = tileHeight(zone, column, row, x, z) - zone.floorHeight - GROUND_TERRAIN.walledLip - reach * GROUND_TERRAIN.walledFall;
+    }
+  }
+  return height;
+}
+
 interface GroundNoise {
   readonly bump: NoiseLattice;
   readonly broad: NoiseLattice;
@@ -96,6 +115,7 @@ function noiseAt(lattice: NoiseLattice | null, x: number, z: number, salt: numbe
 function groundHeight(zone: ZoneDef, cell: TerrainCell, floor: boolean, x: number, z: number, noise: GroundNoise | null = null): number {
   const base: number = tileHeight(zone, cell.column, cell.row, x, z) - zone.floorHeight;
   if (floor) return base - (rampAt(zone, cell.column, cell.row) ? 0 : (GROUND_TERRAIN.bump * (noiseAt(noise?.bump ?? null, x * GROUND_TERRAIN.bumpScale, z * GROUND_TERRAIN.bumpScale, TERRAIN_SALT.bump) + 1)) / 2);
+  if (caveWallLook(zone) !== null) return groundBehindWall(zone, cell, x, z);
   const broad: number = (noiseAt(noise?.broad ?? null, x * GROUND_TERRAIN.rockScale, z * GROUND_TERRAIN.rockScale, TERRAIN_SALT.broad) + 1) / 2;
   const fine: number = noiseAt(noise?.fine ?? null, x * GROUND_TERRAIN.rockFineScale, z * GROUND_TERRAIN.rockFineScale, TERRAIN_SALT.fine);
   const rock: number = GROUND_TERRAIN.rock * broad + GROUND_TERRAIN.rockFine * fine;
@@ -160,6 +180,7 @@ export function sunkBy(zone: ZoneDef, x: number, z: number): number {
 }
 
 export function terrainReach(zone: ZoneDef): number {
+  if (caveWallLook(zone) !== null) return GROUND_TERRAIN.walledReach;
   return Math.ceil(Math.max(zone.outside?.reach ?? 2, GROUND_TERRAIN.backdropReach / zone.cellSize));
 }
 

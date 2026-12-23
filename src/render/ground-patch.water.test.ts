@@ -6,7 +6,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
 import type { Content, PropDef, SurfaceDef } from '../../sim/content/types.ts';
 import type { PatchShader } from './ground-patch.ts';
-import { FILM_EDGE, FILM_SHINE, FILM_TILT, GROUND_FILM, liesAsFilm } from './ground-film.ts';
+import { FILM_EDGE, FILM_HEAD, FILM_SHINE, FILM_TILT, GROUND_FILM, liesAsFilm } from './ground-film.ts';
 import { groundPatchMaterial, patchGloss, patchGroundPatchShader } from './ground-patch.ts';
 import { patchPropShader } from './prop-surface.ts';
 import { GLOW_CLOCK } from './surface-glow.ts';
@@ -48,6 +48,18 @@ void test('a glint brighter than the film is thick makes the water solid there, 
   assert.ok(FILM_SHINE.indexOf('vec3 filmBody = ( outgoingLight - totalSpecular ) * diffuseColor.a;') < solid);
   assert.ok(solid < FILM_SHINE.indexOf('outgoingLight = ( filmBody + filmGlint ) / max( diffuseColor.a,'));
   assert.ok(solid > 0);
+});
+
+void test('what water mirrors stays far below white and keeps its colour, so a puddle never reads as a pale stain', () => {
+  assert.ok(GROUND_FILM.mirrorMost < 0.2);
+  assert.ok(GROUND_FILM.mirrorLeast + GROUND_FILM.mirror < 0.05);
+  assert.ok(FILM_SHINE.includes(`filmMirror *= min( 1.0, ${String(GROUND_FILM.mirrorMost)} / max( max( filmMirror.r`));
+});
+
+void test('the ring of a drop is gone before the edge of its cell, so no ring is cut off, and every drop falls where its ring is whole', () => {
+  assert.ok(FILM_HEAD.includes('min( inside.x, inside.y )'));
+  assert.ok(GROUND_FILM.dripFade > 0);
+  assert.ok(GROUND_FILM.dripFade < GROUND_FILM.dripInset);
 });
 
 void test('the water code never takes a power of a value that can fall below zero', () => {

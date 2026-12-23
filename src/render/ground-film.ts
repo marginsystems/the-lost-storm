@@ -48,6 +48,7 @@ interface FilmTuning {
   readonly dripTight: number;
   readonly dripTilt: number;
   readonly dripStart: number;
+  readonly dripFade: number;
 }
 
 export const GROUND_FILM: FilmTuning = {
@@ -76,9 +77,9 @@ export const GROUND_FILM: FilmTuning = {
   body: 0.42,
   lip: 0.1,
   lipTilt: 0.5,
-  mirrorLeast: 0.02,
-  mirror: 0.16,
-  mirrorMost: 0.6,
+  mirrorLeast: 0.003,
+  mirror: 0.022,
+  mirrorMost: 0.14,
   mirrorFrom: 0.38,
   mirrorTo: 0.78,
   mirrorAcross: 1.9,
@@ -96,6 +97,7 @@ export const GROUND_FILM: FilmTuning = {
   dripTight: 9,
   dripTilt: 0.2,
   dripStart: 0.06,
+  dripFade: 0.22,
 };
 
 export const FILM_UNIFORMS: Readonly<Record<string, IUniform>> = { uPatchTime: GLOW_CLOCK };
@@ -114,10 +116,11 @@ export const FILM_HEAD: string = [
   `  float beat = uPatchTime / ${glsl(GROUND_FILM.dripTime)} + propHash( cell );`,
   '  vec2 fall = vec2( propHash( cell + floor( beat ) ), propHash( cell - floor( beat ) + 0.5 ) );',
   `  vec2 away = p - ( cell + mix( vec2( ${glsl(GROUND_FILM.dripInset)} ), vec2( 1.0 - ${glsl(GROUND_FILM.dripInset)} ), fall ) ) * ${glsl(GROUND_FILM.dripCell)};`,
+  `  vec2 inside = min( p / ${glsl(GROUND_FILM.dripCell)} - cell, cell + 1.0 - p / ${glsl(GROUND_FILM.dripCell)} );`,
   '  float far = length( away );',
   '  float age = fract( beat );',
   `  float front = far - age * ${glsl(GROUND_FILM.dripReach)};`,
-  `  float ring = cos( front * ${glsl(GROUND_FILM.dripWave)} ) * exp( -abs( front ) * ${glsl(GROUND_FILM.dripTight)} ) * ( 1.0 - age ) * ( 1.0 - age ) * smoothstep( 0.0, ${glsl(GROUND_FILM.dripStart)}, age );`,
+  `  float ring = cos( front * ${glsl(GROUND_FILM.dripWave)} ) * exp( -abs( front ) * ${glsl(GROUND_FILM.dripTight)} ) * ( 1.0 - age ) * ( 1.0 - age ) * smoothstep( 0.0, ${glsl(GROUND_FILM.dripStart)}, age ) * smoothstep( 0.0, ${glsl(GROUND_FILM.dripFade)}, min( inside.x, inside.y ) );`,
   `  return slope + away / max( far, ${glsl(GROUND_FILM.least)} ) * ring * ${glsl(GROUND_FILM.dripTilt)};`,
   '}',
 ].join('\n');
@@ -143,7 +146,8 @@ export const FILM_SHINE: string = [
   `vec3 filmLight = totalDiffuse / max( material.diffuseContribution, vec3( ${glsl(GROUND_FILM.least)} ) );`,
   `vec2 filmLie = vPropWorld.xz + patchSlope * ${glsl(GROUND_FILM.mirrorBend)};`,
   `float filmSheen = smoothstep( ${glsl(GROUND_FILM.mirrorFrom)}, ${glsl(GROUND_FILM.mirrorTo)}, patchNoise( vec2( ( filmLie.x - filmLie.y ) * ${glsl(GROUND_FILM.mirrorAcross)}, ( filmLie.x + filmLie.y ) * ${glsl(GROUND_FILM.mirrorAlong)} ) ) );`,
-  `vec3 filmMirror = min( filmLight * ( ${glsl(GROUND_FILM.mirrorLeast)} + ${glsl(GROUND_FILM.mirror)} * filmSheen ), vec3( ${glsl(GROUND_FILM.mirrorMost)} ) );`,
+  `vec3 filmMirror = filmLight * ( ${glsl(GROUND_FILM.mirrorLeast)} + ${glsl(GROUND_FILM.mirror)} * filmSheen );`,
+  `filmMirror *= min( 1.0, ${glsl(GROUND_FILM.mirrorMost)} / max( max( filmMirror.r, max( filmMirror.g, filmMirror.b ) ), ${glsl(GROUND_FILM.least)} ) );`,
   'vec3 filmGlint = ( totalSpecular + filmMirror ) * patchCover;',
   'vec3 filmBody = ( outgoingLight - totalSpecular ) * diffuseColor.a;',
   'diffuseColor.a = max( diffuseColor.a, min( 1.0, max( filmGlint.r, max( filmGlint.g, filmGlint.b ) ) ) );',
