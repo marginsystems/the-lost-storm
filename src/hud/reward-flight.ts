@@ -73,12 +73,15 @@ function keyframes(steps: readonly FlightStep[]): Keyframe[] {
   return steps.map((step: FlightStep): Keyframe => ({ transform: `translate(${step.x.toFixed(1)}px, ${step.y.toFixed(1)}px) scale(${step.scale.toFixed(3)})`, opacity: step.opacity }));
 }
 
+const settling: WeakMap<HTMLElement, number> = new WeakMap<HTMLElement, number>();
+
 function land(target: HTMLElement, flight: RewardFlight): void {
+  window.clearTimeout(settling.get(target));
   target.style.setProperty('--tint', flight.tint);
   target.classList.remove(REWARD_FLIGHT.landed);
   target.getBoundingClientRect();
   target.classList.add(REWARD_FLIGHT.landed);
-  window.setTimeout((): void => target.classList.remove(REWARD_FLIGHT.landed), REWARD_FLIGHT.landMs);
+  settling.set(target, window.setTimeout((): void => target.classList.remove(REWARD_FLIGHT.landed), REWARD_FLIGHT.landMs));
   flight.landed?.();
 }
 
