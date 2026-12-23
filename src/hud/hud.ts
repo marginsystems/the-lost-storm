@@ -85,7 +85,7 @@ import { createPaintRehearsal, createPaintStage } from './paint-rehearsal.ts';
 import type { FrameTicks, PaintRehearsal, RehearsalTally } from './paint-rehearsal.ts';
 import { createTooltip } from './tooltip.ts';
 import type { Tooltip } from './tooltip.ts';
-import { sceneCovered } from './scene-cover.ts';
+import { heroHidden, sceneCovered } from './scene-cover.ts';
 import { createTreePanel } from './tree-panel.ts';
 import type { ChartPanel } from './tree-panel.ts';
 import { applyCover, coverOf, HUD_PANELS } from './panel-cover.ts';
@@ -381,6 +381,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     coversScene(): boolean {
       return sceneCovered(overlays.state());
     },
+    hidesHero: (): boolean => heroHidden(overlays.state()),
     readInput(source: () => string): void {
       fps.readInput(source);
     },
