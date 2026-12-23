@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Matrix4, PerspectiveCamera, Vector3, Vector4 } from 'three';
+import { type Matrix4, PerspectiveCamera, Vector3, Vector4 } from 'three';
 import { HIT_BURST } from './hit-burst.ts';
 import { CAMERA } from './iso-camera.ts';
 import { PARTICLES } from './particles.ts';

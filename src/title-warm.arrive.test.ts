@@ -71,7 +71,9 @@ void test('the light of the cover hears of the last stretch, and only once the a
   const { warm, leave, finishBoot } = bench();
   leave();
   const shares: number[] = [];
-  const arriving: Promise<void> = warm.arrive((done: number, total: number): void => void shares.push(done / total));
+  const arriving: Promise<void> = warm.arrive((done: number, total: number): void => {
+    shares.push(done / total);
+  });
   await settle();
   assert.deepEqual(shares, []);
   finishBoot();
