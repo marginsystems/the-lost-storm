@@ -520,64 +520,61 @@ def dead_tree_small(kit: Kit) -> None:
 
 HALL_SHAFT_DRUMS: int = 5
 HALL_DRUM: float = 1.1
-HALL_GROOVE: float = 0.05
 HALL_SHAFT_RADIUS: float = 0.5
 HALL_FLUTES: int = 16
+HALL_TORUS: Profile = ((0.62, 0.0), (0.655, 0.05), (0.63, 0.1), (0.56, 0.12), (0.55, 0.15), (0.585, 0.18), (0.56, 0.22), (0.46, 0.23))
+HALL_CAPITAL: Profile = ((0.42, 0.0), (0.485, 0.02), (0.485, 0.07), (0.45, 0.09), (0.46, 0.13), (0.55, 0.22), (0.68, 0.32), (0.735, 0.4), (0.4, 0.41))
 
 
 def hall_footing(kit: Kit) -> float:
-    kit.box("stone", 0.0, 0.0, 0.0, 1.7, 1.7, 0.45)
-    kit.box("stone", 0.0, 0.0, 0.45, 1.42, 1.42, 0.2)
-    kit.cylinder("stone", 0.0, 0.0, 0.65, 0.64, 0.2, segments=20, top=0.58)
+    stone(kit, (-0.36, 0.0, -0.04), (1.0, 1.7, 0.49), worn=0.014, chips=2, hidden=(UNDER,))
+    stone(kit, (0.49, 0.0, -0.04), (0.74, 1.7, 0.49), worn=0.014, hidden=(UNDER,))
+    stone(kit, (0.0, 0.0, 0.44), (1.42, 1.42, 0.21), worn=0.012, chips=2, hidden=(UNDER,))
+    turned(kit, 0.63, HALL_TORUS, 24)
     return 0.85
 
 
-def hall_drums(kit: Kit, bottom: float, drums: int) -> float:
-    at: float = bottom
-    for index in range(drums):
-        kit.cylinder("stone", 0.0, 0.0, at, HALL_SHAFT_RADIUS - index * 0.008, HALL_DRUM - HALL_GROOVE, segments=20, top=HALL_SHAFT_RADIUS - (index + 1) * 0.008)
-        kit.cylinder("stone", 0.0, 0.0, at + HALL_DRUM - HALL_GROOVE, HALL_SHAFT_RADIUS - 0.025, HALL_GROOVE, segments=20)
-        at += HALL_DRUM
-    return at
-
-
-def hall_flutes(kit: Kit, bottom: float, top: float) -> None:
-    for index in range(HALL_FLUTES):
-        angle: float = index * math.pi * 2.0 / HALL_FLUTES
-        x: float = math.cos(angle) * (HALL_SHAFT_RADIUS - 0.005)
-        y: float = math.sin(angle) * (HALL_SHAFT_RADIUS - 0.005)
-        kit.box("stone", x, y, bottom + 0.12, 0.07, 0.05, top - bottom - 0.24, yaw=angle)
+def hall_shaft(kit: Kit, bottom: float, heights: tuple[float, ...], jag: float) -> None:
+    fluted(kit, (0.0, 0.0, bottom), (0.0, 0.0, 0.0), HALL_SHAFT_RADIUS, HALL_SHAFT_RADIUS - 0.008 * len(heights), heights, (0.0, jag), HALL_FLUTES)
 
 
 def hall_column(kit: Kit) -> None:
     bottom: float = hall_footing(kit)
-    top: float = hall_drums(kit, bottom, HALL_SHAFT_DRUMS)
-    hall_flutes(kit, bottom, top)
-    kit.cylinder("stone", 0.0, 0.0, top, 0.48, 0.36, segments=20, top=0.74)
-    for index in range(12):
-        a = index * math.tau / 12
-        x, y = math.cos(a), math.sin(a)
-        kit.rod("stone", (0.456*x, 0.456*y, top-0.17), (0.715*x, 0.715*y, top+0.36), 0.046, 5, top=0.124)
-    kit.box("stone", 0.0, 0.0, top + 0.36, 1.6, 1.6, 0.3)
-    kit.box("stone", 0.0, 0.0, top + 0.66, 1.34, 1.34, 0.24)
+    hall_shaft(kit, bottom, (HALL_DRUM,) * HALL_SHAFT_DRUMS, 0.0)
+    top: float = bottom + HALL_DRUM * HALL_SHAFT_DRUMS
+    turned(kit, top - 0.04, HALL_CAPITAL, 24)
+    stone(kit, (-0.3, 0.0, top + 0.34), (1.02, 1.6, 0.32), worn=0.012, chips=2)
+    stone(kit, (0.5, 0.0, top + 0.34), (0.62, 1.6, 0.32), worn=0.012)
+    stone(kit, (0.0, 0.0, top + 0.64), (1.34, 1.34, 0.25), worn=0.014, chips=2)
 
 
 def hall_column_broken(kit: Kit) -> None:
     bottom: float = hall_footing(kit)
-    top: float = hall_drums(kit, bottom, 2)
-    hall_flutes(kit, bottom, top)
-    kit.cylinder("stone", 0.06, -0.04, top, HALL_SHAFT_RADIUS - 0.02, 0.55, segments=20, top=HALL_SHAFT_RADIUS - 0.04, tilt_x=0.16, tilt_y=-0.1)
-    kit.scatter_blocks("stone", 5, -0.9, 0.9, FRONT * 1.4, FRONT * 0.8, 0.18, 0.4)
+    hall_shaft(kit, bottom, (HALL_DRUM, HALL_DRUM, 0.52), 0.12)
+    fallen(kit, 7, -0.95, 0.85, FRONT * 1.35, FRONT * 0.95, 0.18, 0.42)
 
 
 def hall_column_fallen(kit: Kit) -> None:
-    kit.box("stone", 0.0, 0.0, 0.0, 1.7, 1.7, 0.45)
-    kit.box("stone", 0.0, 0.0, 0.45, 1.42, 1.42, 0.2)
-    kit.cylinder("stone", 0.0, 0.0, 0.65, 0.6, 0.32, segments=20, top=0.54, tilt_x=0.05)
-    for index, (x, yaw, roll) in enumerate(((1.6, 0.08, 0.0), (2.75, -0.05, 0.3), (3.95, 0.14, 0.12), (5.05, 0.3, 0.5))):
-        kit.cylinder("stone", x, 0.0 + index * 0.06, HALL_SHAFT_RADIUS - 0.06, HALL_SHAFT_RADIUS - 0.02, HALL_DRUM - 0.08, segments=20, tilt_y=math.pi / 2.0, yaw=yaw)
-    kit.box("stone", 6.5, 0.4, 0.0, 1.6, 1.6, 0.3, yaw=0.5, tilt_x=0.25)
-    kit.scatter_blocks("stone", 6, 0.8, 6.0, -1.0, 1.0, 0.18, 0.42)
+    bottom: float = hall_footing(kit)
+    hall_shaft(kit, bottom, (0.42,), 0.085)
+    for index, (x, yaw, length, jags) in enumerate(((1.05, 0.08, 1.0, (0.12, 0.02)), (2.18, -0.05, 1.04, (0.02, 0.02)), (3.4, 0.14, 1.04, (0.02, 0.03)), (4.56, 0.3, 1.0, (0.03, 0.12)))):
+        fluted(kit, (x, index * 0.06, HALL_SHAFT_RADIUS - 0.07), (yaw, 0.0, math.pi / 2.0), HALL_SHAFT_RADIUS - 0.01, HALL_SHAFT_RADIUS - 0.02, (length,), jags, HALL_FLUTES)
+    turned(kit, 0.0, HALL_CAPITAL, 24, kit.placed(5.86, 0.34, 0.6, 0.42, 0.0, 1.42))
+    stone(kit, (6.5, 0.42, 0.02), (1.6, 1.6, 0.3), (0.5, 0.2, 0.12), worn=0.016, chips=3)
+    fallen(kit, 9, 0.8, 6.0, -0.95, 0.95, 0.18, 0.44)
+
+
+def edge_rubble_long(kit: Kit) -> None:
+    heap(kit, 0.95, 1.5, 1.0, 17, 0.3, 0.95, False)
+
+
+def edge_rubble_wide(kit: Kit) -> None:
+    heap(kit, 1.2, 1.3, 0.9, 16, 0.3, 1.0, False)
+
+
+def edge_rubble_drum(kit: Kit) -> None:
+    heap(kit, 0.95, 1.25, 0.6, 11, 0.28, 0.7, False)
+    fluted(kit, (-0.42, -0.4, 0.5), (0.8, 0.0, math.pi / 2.0), 0.46, 0.45, (1.05,), (0.05, 0.11), HALL_FLUTES)
 
 
 NICHE_ROWS: int = 3
@@ -751,6 +748,9 @@ MODELS: dict[str, Callable[[Kit], None]] = {
     "tally_stone": tally_stone,
     "hall_tiers": hall_tiers,
     "hall_gallery": hall_gallery,
+    "edge_rubble_long": edge_rubble_long,
+    "edge_rubble_wide": edge_rubble_wide,
+    "edge_rubble_drum": edge_rubble_drum,
 }
 
 
