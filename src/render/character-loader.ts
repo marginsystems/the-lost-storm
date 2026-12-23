@@ -29,7 +29,7 @@ import { anyUnsettled, dropSettled, sameIds, springTo, WEAR_FADE } from './wear-
 import type { Springy } from './wear-spring.ts';
 import { plantHeld } from './held-plant.ts';
 import type { HeldPiece } from './held-piece.ts';
-import { createHeldPiece, heldIn, heldStance, reclaimHeldPiece, showHeldWeapon, stepHeldPiece } from './held-piece.ts';
+import { createHeldPiece, heldIn, heldStance, inHands, reclaimHeldPiece, showHeldWeapon, stepHeldPiece } from './held-piece.ts';
 import { bindShade, seeThrough, shadedCopy, shadeHeld, SHADOW_BODY, SHADOW_LIGHT, SHADOW_UNIFORMS, shadowRim } from './shadow-shade.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
@@ -79,6 +79,7 @@ export interface RigInstance {
   setPlanted(attachmentIds: readonly string[]): void;
   showWeapon?(visible: boolean): void;
   armed(): boolean;
+  inHands?(this: void): readonly Object3D[];
   holding(this: void, socket: string): boolean;
   stance(): StanceClipSet | null;
   setWear(wearableIds: readonly string[], hiddenParts: readonly string[]): void;
@@ -576,6 +577,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     showWeapon(visible: boolean): void {
       showHeldWeapon(held.values(), visible);
     },
+    inHands: (): readonly Object3D[] => inHands(library.attachments, held),
     armed(): boolean {
       return held.size > 0;
     },

@@ -219,7 +219,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   const joints: BodyJoints = bodyJoints(rig.root, rig.def.bodyParts);
   const { head, hips, upperChest } = joints;
   const recoil: BodyRecoil = createBodyRecoil(joints);
-  const fall: BodyFall = createBodyFall(rig.root, rig.clips.death, hips ?? null, head ?? null);
+  const fall: BodyFall = createBodyFall(rig.root, rig.clips.death, hips ?? null, head ?? null, rig.inHands);
   let runningLean: RunningLean | undefined;
   const centre: SpinCentre = createSpinCentre();
   let centring: boolean = false;
@@ -409,14 +409,14 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const contact: number = walking && canLean ? Math.max(actor.plant ?? 0, easeInOut(actor.gait / ACTOR.plantRelease)) : 0;
       contacts?.apply(options.floor, dt, contact, contact * stride.jog());
       rig.stepWear(dt);
+      if (dead) fall.dropHeld(dt, options.floor - sink, settled);
       rig.showWeapon?.(clips.current().getClip() !== gestureClip && (standArmed || clips.current().getClip() !== stand));
-      if (lying && woke !== null) {
+      if (!lying || woke === null) grounded.hide();
+      else {
         wakeLayer.apply(woke);
         if (!risen && woke.kneeling !== true) grounded.rest(woke.share, options.floor);
         rig.root.updateMatrixWorld(true);
         grounded.place(rig.root.visible ? parent : null, options.floor, scale * grow, risen ? 1 : woke.share);
-      } else {
-        grounded.hide();
       }
     },
     spin(pose: SpinPose): void {

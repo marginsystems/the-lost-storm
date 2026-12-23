@@ -5,6 +5,7 @@ import type { Blow } from './body-recoil.ts';
 import type { Landing } from './fall-dust.ts';
 import type { FallShape } from './fall-shape.ts';
 import { fallShape, timeFallen } from './fall-shape.ts';
+import { createHeldDrop, droppedShape, type HeldDrop } from './held-drop.ts';
 
 export const BODY_FALL = {
   pace: 1.25,
@@ -45,6 +46,7 @@ export interface BodyFall {
   blame(by: Blow | null): void;
   begin(yaw: number, height: number, chance: Chance): FallStart | null;
   step(dt: number, action: AnimationAction): Tumble | null;
+  dropHeld(dt: number, floor: number, settled: boolean): void;
   landed(): Landing | null;
   reset(): void;
 }
@@ -110,7 +112,10 @@ function shapesOf(clips: readonly AnimationClip[]): Map<AnimationClip, FallShape
   return known;
 }
 
-export function createBodyFall(root: Object3D, clips: readonly AnimationClip[], hips: Object3D | null, head: Object3D | null): BodyFall {
+const emptyHands = (): readonly Object3D[] => [];
+
+export function createBodyFall(root: Object3D, clips: readonly AnimationClip[], hips: Object3D | null, head: Object3D | null, inHands: () => readonly Object3D[] = emptyHands): BodyFall {
+  const drop: HeldDrop = createHeldDrop();
   const shapes: Map<AnimationClip, FallShape> = shapesOf(clips);
   let falling: Falling | null = null;
   let blow: Blow | null = null;
@@ -124,9 +129,11 @@ export function createBodyFall(root: Object3D, clips: readonly AnimationClip[], 
   return {
     prepare(): void {
       for (const clip of clips) shapeOf(clip);
+      for (const holder of inHands()) droppedShape(holder);
     },
     blame(by: Blow | null): void {
       blow = by;
+      drop.blame(by);
     },
     begin(yaw: number, height: number, chance: Chance): FallStart | null {
       const choices: Choice[] = [];
@@ -138,6 +145,7 @@ export function createBodyFall(root: Object3D, clips: readonly AnimationClip[], 
       if (chosen === null) return null;
       const turn: number = Math.min(BODY_FALL.turnMost, Math.max(-BODY_FALL.turnMost, chosen.turn));
       falling = { shape: chosen.shape, span: fallSpan(chosen.shape, blow, height), yaw, turn, alongX: blow?.x ?? 0, alongZ: blow?.z ?? 0, power: blow?.strength ?? 0, size: height / BODY_FALL.height, age: 0 };
+      drop.begin(inHands());
       return { clip: chosen.clip, time: chosen.shape.from };
     },
     step(dt: number, action: AnimationAction): Tumble | null {
@@ -162,11 +170,15 @@ export function createBodyFall(root: Object3D, clips: readonly AnimationClip[], 
         lift,
       };
     },
+    dropHeld(dt: number, floor: number, settled: boolean): void {
+      if (falling !== null && !(settled && drop.resting())) drop.step(dt, floor);
+    },
     landed: (): Landing | null => landing,
     reset(): void {
       falling = null;
       landing = null;
       blow = null;
+      drop.reset();
     },
   };
 }
