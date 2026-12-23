@@ -40,6 +40,7 @@ import { compileUntilReady } from '../three-kit/compile-ready.ts';
 import { primeNextProgram } from '../three-kit/program-prime.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripUpload } from '../three-kit/strip-upload.ts';
+import type { DrawnScene } from '../perf/perf-start.ts';
 import type { GpuQueue } from './gpu-fence.ts';
 import { createGpuQueue } from './gpu-fence.ts';
 import { compileWhatDraws } from '../three-kit/dry-draw.ts';
@@ -135,6 +136,7 @@ export interface Stage {
   gpuQueued(): number;
   applyQuality(tier: QualityTier): void;
   setRenderScale(scale: number): void;
+  drawnScene(): DrawnScene;
   sceneSize(out: Vector2): Vector2;
   compileAsync(target: Object3D, viewer: Camera): Promise<Object3D>;
   drawOnce(target: Object3D, viewer: Camera): void;
@@ -197,7 +199,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   scene.fog = fog;
   steadyShadows.watch(scene, (): boolean => renderer.shadowMap.enabled);
   let pixelRatioCap: number = tier.maxPixelRatio;
-  let preset: GraphicsPreset = { pixelRatioCap: tier.maxPixelRatio, shadows: true, shadowSize: STAGE.shadowSize, bloom: true, lights: tier.zoneLights, effectsDensity: 1 };
+  let preset: GraphicsPreset = { pixelRatioCap: tier.maxPixelRatio, shadows: true, samples: STAGE.samples, shadowSize: STAGE.shadowSize, bloom: true, lights: tier.zoneLights, effectsDensity: 1 };
   let skyIntensity: number = 0;
   let keyIntensity: number = 0;
   let fogNear: number = 1;
@@ -243,7 +245,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   const depthSamples: number[] = formats(WebGL2RenderingContext.DEPTH_COMPONENT24);
   const available: number[] = formats(WebGL2RenderingContext.RGBA16F).filter((count: number): boolean => depthSamples.includes(count));
   const chosenSamples: number = supportedSamples(startup.samples, STAGE.samples, available);
-  const msaaSamples = (): number => startup.samples === 'auto' ? Math.min(chosenSamples, tier.msaaSamples) : chosenSamples;
+  const msaaSamples = (): number => startup.samples === 'auto' ? Math.min(chosenSamples, tier.msaaSamples, supportedSamples('auto', preset.samples, available)) : chosenSamples;
   let display: Display = startup;
   let temporal: TemporalPass | null = null;
   const filter = (): Display['filter'] => display.filter === 'auto' ? (msaaSamples() === 0 ? 'fxaa' : 'off') : display.filter;
@@ -432,6 +434,10 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       if (display.resolution !== 'auto' || scale === renderScale) return;
       renderScale = scale;
       composer?.setPixelRatio(renderer.getPixelRatio() * renderScale);
+    },
+    drawnScene(): DrawnScene {
+      const { width, height }: { readonly width: number; readonly height: number } = sceneTarget ?? canvas;
+      return { width: Math.floor(width), height: Math.floor(height), pixelRatio: renderer.getPixelRatio() * renderScale };
     },
     sceneSize(out: Vector2): Vector2 {
       if (composer === null || sceneTarget === null) return renderer.getDrawingBufferSize(out);

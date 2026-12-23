@@ -16,6 +16,12 @@ import { watchLongFrames } from './long-frames.ts';
 import { answered, due, emptyOutbox, queued, takeBatch } from './perf-outbox.ts';
 import type { PerfHeader, PerfOutbox, Taken } from './perf-outbox.ts';
 
+export interface DrawnScene {
+  readonly width: number;
+  readonly height: number;
+  readonly pixelRatio: number;
+}
+
 export interface PerfDeps {
   readonly serverUrl: string | undefined;
   readonly build: string | undefined;
@@ -23,6 +29,7 @@ export interface PerfDeps {
   readonly world: World;
   readonly touch: boolean;
   tier(): QualityName;
+  drawn(): DrawnScene;
   graphics(): GraphicsSettings;
   inPlay(): boolean;
   during(since: number): string;
@@ -122,7 +129,7 @@ export function startPerfReports(deps: PerfDeps): PerfReports {
     afterRender(): void {
       if (!measuring) return;
       measuring = false;
-      sampler.measured({ draws: info.render.calls, triangles: info.render.triangles, textures: info.memory.textures, geometries: info.memory.geometries, width: canvas.width, height: canvas.height, pixelRatio: deps.renderer.getPixelRatio() });
+      sampler.measured({ draws: info.render.calls, triangles: info.render.triangles, textures: info.memory.textures, geometries: info.memory.geometries, ...deps.drawn() });
       held = false;
       info.autoReset = true;
     },

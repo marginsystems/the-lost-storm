@@ -14,6 +14,7 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export interface GraphicsPreset {
   readonly pixelRatioCap: number;
+  readonly samples: number;
   readonly shadows: boolean;
   readonly shadowSize: number;
   readonly bloom: boolean;
@@ -22,9 +23,9 @@ export interface GraphicsPreset {
 }
 
 export const PRESETS: Readonly<Record<Quality, GraphicsPreset>> = {
-  low: { pixelRatioCap: 1, shadows: false, shadowSize: 1024, bloom: false, lights: 2, effectsDensity: 0.35 },
-  medium: { pixelRatioCap: 1.25, shadows: true, shadowSize: 1024, bloom: true, lights: 4, effectsDensity: 0.7 },
-  high: { pixelRatioCap: 1.5, shadows: true, shadowSize: 2048, bloom: true, lights: 6, effectsDensity: 1 },
+  low: { pixelRatioCap: 1, samples: 0, shadows: false, shadowSize: 1024, bloom: false, lights: 2, effectsDensity: 0.35 },
+  medium: { pixelRatioCap: 1.25, samples: 0, shadows: true, shadowSize: 1024, bloom: true, lights: 4, effectsDensity: 0.7 },
+  high: { pixelRatioCap: 1.5, samples: 4, shadows: true, shadowSize: 2048, bloom: true, lights: 6, effectsDensity: 1 },
 };
 
 export interface GraphicsSettings {
@@ -53,8 +54,8 @@ export const DEFAULT_GRAPHICS: GraphicsSettings = { quality: 'high', showFps: fa
 export const DEFAULT_HELD_SKILLS: HeldSkills = 'hold';
 export const DEFAULT_SETTINGS: Settings = { loot: {}, graphics: DEFAULT_GRAPHICS, controls: {}, movement: DEFAULT_MOVEMENT, heldSkills: DEFAULT_HELD_SKILLS };
 
-const LOW_GPU_RENDERER: RegExp = /swiftshader|microsoft basic render|llvmpipe|software rasterizer|intel(?:\(r\))?\s+hd\s+graphics/i;
-const MEDIUM_GPU_RENDERER: RegExp = /intel(?:\(r\))?\s+(?:uhd|iris)|amd\s+radeon\s*\(?\s*tm\s*\)?\s+graphics\b/i;
+const LOW_GPU_RENDERER: RegExp = /swiftshader|microsoft basic render|llvmpipe|software rasterizer|intel(?:\(r\))?\s+hd\s+graphics|intel(?:\(r\))?\s+uhd\s+graphics\s+6[01]\d\b/i;
+const MEDIUM_GPU_RENDERER: RegExp = /intel(?:\(r\))?\s+(?:uhd|iris|graphics\b)|amd\s+radeon\s*\(?\s*tm\s*\)?\s+graphics\b/i;
 
 export function defaultGraphicsForGpu(renderer: string | null): GraphicsSettings {
   if (renderer === null) return DEFAULT_GRAPHICS;
