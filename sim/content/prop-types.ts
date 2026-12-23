@@ -56,6 +56,7 @@ export interface SurfaceDef {
   readonly pace: number;
   readonly glow: SurfaceGlow | null;
   readonly heat: SurfaceHeat | null;
+  readonly weathered?: boolean;
   readonly blocks: boolean;
 }
 
