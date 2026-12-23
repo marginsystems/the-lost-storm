@@ -70,12 +70,17 @@ export const SHORE_PATH = {
 } as const;
 
 export const SHORE_RUBBLE = {
-  every: 0.8,
-  keep: 0.55,
-  outside: 0.5,
+  every: 0.42,
+  keep: 0.85,
+  groupEvery: 0.23,
+  groupPhase: 2.6,
+  groupFrom: 0.52,
+  groupTo: 0.74,
+  sunk: 0.34,
+  outside: 0.75,
   inside: 0.1,
-  scaleFrom: 0.6,
-  scaleTo: 1.8,
+  scaleFrom: 0.45,
+  scaleTo: 1.9,
   turns: 360,
   seed: { a: 12.9898, b: 78.233, c: 43758.5453 },
 } as const;
@@ -125,8 +130,9 @@ export function pathStones(path: ShorePath): PathStone[] {
   for (let index: number = 0; index < count; index += 1) {
     for (const side of [-1, 1]) {
       const n: number = index * 2 + (side > 0 ? 1 : 0);
-      if (chance(n, 1) > SHORE_RUBBLE.keep) continue;
       const along: number = (index + chance(n, 2)) * SHORE_RUBBLE.every;
+      const gathered: number = smoothstep(SHORE_RUBBLE.groupFrom, SHORE_RUBBLE.groupTo, wobble(along * SHORE_RUBBLE.groupEvery + side * SHORE_RUBBLE.groupPhase));
+      if (chance(n, 1) >= SHORE_RUBBLE.keep * gathered) continue;
       if (pathAlpha(0.5, along, path.length) <= 0) continue;
       const half: number = (pathWidth(path, along) * SHORE_PATH.edge) / 2;
       const offset: number = -SHORE_RUBBLE.inside + chance(n, 3) * (SHORE_RUBBLE.inside + SHORE_RUBBLE.outside);
@@ -249,7 +255,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   let share: number = -1;
   const occluders: InstancedMesh[] = [];
   const byProp: Map<string, Placed[]> = new Map<string, Placed[]>();
-  const strewn: Placed[] = (path === null ? [] : pathStones(path)).map((stone: PathStone): Placed => ({ placed: { prop: stone.prop, x: stone.x, z: stone.z, sink: 0, rotationDegrees: stone.rotationDegrees, scale: stone.scale }, scale: stone.scale }));
+  const strewn: Placed[] = (path === null ? [] : pathStones(path)).map((stone: PathStone): Placed => ({ placed: { prop: stone.prop, x: stone.x, z: stone.z, sink: (content.props.get(stone.prop)?.height ?? 0) * stone.scale * SHORE_RUBBLE.sunk, rotationDegrees: stone.rotationDegrees, scale: stone.scale }, scale: stone.scale }));
   for (const item of [...(rules?.props ?? []).map((placed: ShoreProp): Placed => ({ placed, scale: placed.scale })), ...strewn]) byProp.set(item.placed.prop, [...(byProp.get(item.placed.prop) ?? []), item]);
   const batches: ShoreBatch[] = [];
   let fine: boolean = !phone;
