@@ -185,42 +185,37 @@ export function latticeNoise(lattice: NoiseLattice, x: number, z: number): numbe
 }
 
 interface CalmTiles {
-  readonly ramps: Uint8Array;
-  readonly rampColumns: number;
-  readonly letters: Uint8Array;
+  readonly map: TerrainMap | null;
   readonly width: number;
   readonly rows: number;
-  readonly quiet: Uint8Array;
+  readonly marks: Uint8Array;
 }
+
+const CALM_MARK = { none: 0, calm: 1, quiet: 2 } as const;
 
 const CALM: ZoneCache<CalmTiles> = zoneCache<CalmTiles>('calm tiles');
 
 function calmTilesOf(zone: ZoneDef, calm: readonly string[]): CalmTiles {
   const known: CalmTiles | undefined = CALM.get(zone);
   if (known !== undefined) return known;
-  const map: TerrainMap | null = terrainMap(zone);
-  const ramps: Uint8Array = new Uint8Array(map === null ? 0 : map.surfaces.length);
-  if (map !== null) {
-    for (let index: number = 0; index < map.surfaces.length; index += 1) ramps[index] = map.surfaces[index]?.kind === 'ramp' ? 1 : 0;
-  }
   const width: number = zone.tiles.reduce((most: number, line: string): number => Math.max(most, line.length), 0);
-  const letters: Uint8Array = new Uint8Array(width * zone.tiles.length);
+  const marks: Uint8Array = new Uint8Array(width * zone.tiles.length);
   zone.tiles.forEach((line: string, row: number): void => {
-    for (let column: number = 0; column < line.length; column += 1) letters[row * width + column] = calm.includes(line.charAt(column)) ? 1 : 0;
+    for (let column: number = 0; column < line.length; column += 1) marks[row * width + column] = calm.includes(line.charAt(column)) ? CALM_MARK.calm : CALM_MARK.none;
   });
-  const quiet: Uint8Array = new Uint8Array(width * zone.tiles.length);
-  const built: CalmTiles = { ramps, rampColumns: map === null ? 0 : map.columns, letters, width, rows: zone.tiles.length, quiet };
+  const built: CalmTiles = { map: terrainMap(zone), width, rows: zone.tiles.length, marks };
   for (let row: number = 0; row < built.rows; row += 1) {
-    for (let column: number = 0; column < width; column += 1) quiet[row * width + column] = calmAround(built, column, row) ? 0 : 1;
+    for (let column: number = 0; column < width; column += 1) {
+      if (!calmAround(built, column, row)) marks[row * width + column] = CALM_MARK.quiet;
+    }
   }
   CALM.set(zone, built);
   return built;
 }
 
 function calmTile(tiles: CalmTiles, column: number, row: number): boolean {
-  const index: number = row * tiles.rampColumns + column;
-  if (index >= 0 && index < tiles.ramps.length && tiles.ramps[index] === 1) return true;
-  return row >= 0 && row < tiles.rows && column >= 0 && column < tiles.width && tiles.letters[row * tiles.width + column] === 1;
+  if (tiles.map !== null && column >= 0 && column < tiles.map.columns && tiles.map.surfaces[row * tiles.map.columns + column]?.kind === 'ramp') return true;
+  return row >= 0 && row < tiles.rows && column >= 0 && column < tiles.width && tiles.marks[row * tiles.width + column] === CALM_MARK.calm;
 }
 
 function calmAround(tiles: CalmTiles, column: number, row: number): boolean {
@@ -237,7 +232,8 @@ function calmShare(zone: ZoneDef, calm: readonly string[], x: number, z: number)
   const size: number = zone.cellSize;
   const column: number = Math.floor(x / size);
   const row: number = Math.floor(z / size);
-  if (row >= 0 && row < tiles.rows && column >= 0 && column < tiles.width && tiles.quiet[row * tiles.width + column] === 1) return eased(1);
+  if (row >= 0 && row < tiles.rows && column >= 0 && column < tiles.width && tiles.marks[row * tiles.width + column] === CALM_MARK.quiet) return eased(1);
+  if (calmTile(tiles, column, row)) return 0;
   let nearest: number = size;
   for (let dr: number = -1; dr <= 1; dr += 1) {
     for (let dc: number = -1; dc <= 1; dc += 1) {
@@ -272,13 +268,57 @@ export function terrainCell(zone: ZoneDef, x: number, z: number): TerrainCell {
   const rough: TerrainRough | null = zone.terrain?.rough ?? null;
   if (rough === null || rough.reach <= 0) return { column: Math.floor(x / size), row: Math.floor(z / size) };
   const reach: number = rough.reach * calmShare(zone, rough.calm, x, z);
+  if (reach <= 0) return { column: Math.floor(x / size), row: Math.floor(z / size) };
   const warp: WarpLattices = warpOf(zone, rough);
   const warpedX: number = x + reach * latticeNoise(warp.across, x, z);
   const warpedZ: number = z + reach * latticeNoise(warp.down, x, z);
   return { column: Math.floor(warpedX / size), row: Math.floor(warpedZ / size) };
 }
 
+const EVEN_BITS = { perByte: 8 } as const;
+
+const EVEN: ZoneCache<Uint8Array> = zoneCache<Uint8Array>('even heights');
+
+function evenAround(map: TerrainMap, column: number, row: number): boolean {
+  let only: number | null = null;
+  for (let r: number = Math.max(0, row - 1); r <= Math.min(map.rows - 1, row + 1); r += 1) {
+    for (let c: number = Math.max(0, column - 1); c <= Math.min(map.columns - 1, column + 1); c += 1) {
+      const surface: TileSurface | undefined = map.surfaces[r * map.columns + c];
+      if (surface?.kind !== 'flat' || (only !== null && surface.height !== only)) return false;
+      only = surface.height;
+    }
+  }
+  return only !== null;
+}
+
+function evenBits(zone: ZoneDef, map: TerrainMap): Uint8Array {
+  const known: Uint8Array | undefined = EVEN.get(zone);
+  if (known !== undefined) return known;
+  const tiles: number = map.columns * map.rows;
+  const built: Uint8Array = new Uint8Array(Math.ceil(tiles / EVEN_BITS.perByte));
+  for (let index: number = 0; index < tiles; index += 1) {
+    if (evenAround(map, index % map.columns, Math.floor(index / map.columns))) built[Math.floor(index / EVEN_BITS.perByte)] = (built[Math.floor(index / EVEN_BITS.perByte)] ?? 0) | (1 << (index % EVEN_BITS.perByte));
+  }
+  EVEN.set(zone, built);
+  return built;
+}
+
+function evenHeight(zone: ZoneDef, map: TerrainMap, x: number, z: number): number | null {
+  if (spreadOf(zone, 0) > zone.cellSize) return null;
+  const column: number = Math.floor(x / zone.cellSize);
+  const row: number = Math.floor(z / zone.cellSize);
+  if (column < 0 || row < 0 || column >= map.columns || row >= map.rows) return null;
+  const index: number = row * map.columns + column;
+  if ((((evenBits(zone, map)[Math.floor(index / EVEN_BITS.perByte)] ?? 0) >> (index % EVEN_BITS.perByte)) & 1) === 0) return null;
+  const surface: TileSurface | undefined = map.surfaces[index];
+  return surface?.kind === 'flat' ? surface.height : null;
+}
+
 export function heightAt(zone: ZoneDef, x: number, z: number): number {
+  const map: TerrainMap | null = terrainMap(zone);
+  if (map === null) return zone.floorHeight;
+  const even: number | null = evenHeight(zone, map, x, z);
+  if (even !== null) return zone.floorHeight + even;
   const cell: TerrainCell = terrainCell(zone, x, z);
   return tileHeight(zone, cell.column, cell.row, x, z);
 }
@@ -298,6 +338,8 @@ export function heightJump(zone: ZoneDef, from: ReadonlyVec2, to: ReadonlyVec2):
 }
 
 export function floorAt(zone: ZoneDef, x: number, z: number): boolean {
+  const even: boolean | null = evenTile(zone, Math.floor(x / zone.cellSize), Math.floor(z / zone.cellSize), 0);
+  if (even !== null) return even;
   const cell: TerrainCell = terrainCell(zone, x, z);
   return isFloorCell(zone, cell.column, cell.row);
 }
