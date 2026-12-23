@@ -15,9 +15,10 @@ export const SHORE_GROUND_LOOK = {
   slab: { scale: 0.36, warp: 0.42, loose: 0.95, turn: 0.8, seam: 0.045, closed: 0.12, openFrom: 0.38, openTo: 0.62, dark: 0.62, bevel: 0.45, bevelWide: 0.16, tilt: 0.36, low: 0.78, high: 1.24, apart: 9.7, sunk: 0.22 },
   road: { ragged: 1, grain: 0.7, soft: 0.45, broken: 0.6, brokenFrom: 0.26, brokenTo: 0.46, normal: 1, rough: 0.76, dark: 1.05, light: 1.7, raised: 0.1 },
   moss: { from: 0.56, to: 0.78, amount: 0.62 },
-  pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, soaked: 0.55, dampDark: 0.72, dark: 0.3, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
+  pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, soaked: 0.55, dampDark: 0.72, shallow: 0.62, dark: 0.22, depth: 0.16, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
   shore: { damp: 0.5, dampFrom: 2, dampTo: 13, gloss: 0.66, glint: 0.5, lampGlint: 0.13 },
   sky: { height: 14, choppy: 0.4, scale: 0.03, drift: 0.012, floor: 0.27, power: 3, gain: 1.15, from: 0.3, to: 0.78, still: 0.3 },
+  still: { scale: 5.2, share: 0.62, low: 0.12, from: 0.36, to: 0.72, shallow: 0.45 },
   mirror: { tallest: SHORE_MIRROR.tallest, first: 1.5, soft: 0.8, blur: 0.28, from: 0.1, to: 0.62, most: 0.94, steep: 0.34, least: 0.04, open: 0.55 },
   shade: { phoneSoft: 1.2, cast: 0.86, soften: 9, softest: 2.6, touch: 0.72, touchWide: 3.4, touchNear: 1.4, touchLit: 0.6, sky: 0.28, glow: 0.7 },
   cloud: { scale: 0.0165, drift: 0.0105, low: 0.62, high: 1.22, from: 0.3, to: 0.7 },
@@ -228,8 +229,9 @@ float hollow = wide.r * 0.55 + mid.r * 0.45;
 float level = ( 1.0 - hollow ) - $pool.from$ - height * $pool.stone$ - ( 1.0 - smoothstep( uRoad.z - $road.soft$, uRoad.z + $road.soft$, aside ) ) * $road.raised$ + 0.08;
 level -= steep;
 float pool = smoothstep( 0.0, $pool.edge$, level );
+float poolDeep = smoothstep( 0.0, $pool.depth$, level );
 float damp = max( max( smoothstep( - $pool.damp$, 0.0, level ), $pool.soaked$ * ( 1.0 - steep ) ), $shore.damp$ * ( 1.0 - smoothstep( $shore.dampFrom$, $shore.dampTo$, inland ) ) );
-ground *= mix( 1.0, $pool.dampDark$, damp ) * mix( 1.0, $pool.dark$, pool );
+ground *= mix( 1.0, $pool.dampDark$, damp ) * mix( 1.0, mix( $pool.shallow$, $pool.dark$, poolDeep ), pool );
 groundRough = mix( mix( groundRough, groundRough * $shore.gloss$, damp ), $pool.rough$, pool );
 lean = mix( lean, vec2( 0.0 ), pool * $pool.flat$ );
 #ifdef SHORE_FINE
@@ -258,6 +260,9 @@ float shoreFacing = clamp( dot( normal, shoreEye ), 0.0, 1.0 );
 float shoreMirror = $sky.floor$ + ( 1.0 - $sky.floor$ ) * pow( 1.0 - shoreFacing, $sky.power$ );
 vec3 shoreSeen = mix( uSkyLow, uSkyHigh, mix( $sky.still$ * ( 1.0 - sea ), 1.0, smoothstep( $sky.from$, $sky.to$, shoreCloud ) ) );
 if ( pool > $mirror.least$ ) {
+  float stillCloud = mix( shoreCloud, textureLod( uShoreNoise, shoreSkyAt * $still.scale$, 0.0 ).g, $still.share$ );
+  shoreSeen = mix( shoreSeen, mix( uSkyLow, uSkyHigh, mix( $still.low$, 1.0, smoothstep( $still.from$, $still.to$, stillCloud ) ) ), pool );
+  shoreMirror *= mix( 1.0, mix( $still.shallow$, 1.0, poolDeep ), pool );
   vec2 mirrorWay = shoreBounce.xz / max( shoreBounce.y, $mirror.steep$ );
   mirrorWay = vec2( mirrorWay.x * uMirrorFace.y - mirrorWay.y * uMirrorFace.x, dot( mirrorWay, uMirrorFace ) ) - uMirrorLean;
   vec4 mirrorFirst = textureLod( uMirror, shadeAt, $mirror.first$ );
