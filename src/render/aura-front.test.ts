@@ -8,10 +8,11 @@ import { areaOf } from '../../sim/world/areas.ts';
 import type { VfxLightning } from '../../sim/content/types.ts';
 import type { AreaState, World } from '../../sim/world/types.ts';
 import type { AuraFront } from './aura-front.ts';
-import { AURA_FRONT, createAuraFront, frontReach, frontShape } from './aura-front.ts';
+import { AURA_FRONT, createAuraFront, frontReach } from './aura-front.ts';
 import type { AuraRibbonSet } from './aura-ribbons.ts';
 import { createAuraRibbonSet } from './aura-ribbons.ts';
 import type { ArmShape } from './light-arms.ts';
+import { scaledArms } from './light-arms.ts';
 
 const STORM: Color = new Color('#8fd8ff');
 
@@ -36,8 +37,8 @@ void test('the arms unwind outward like a spiral instead of lying along one circ
   for (const shape of [AURA_FRONT.shape, AURA_FRONT.storm]) {
     const along: number = shape.pitch * shape.arc;
     assert.ok(along > 0.8, `an arm runs over ${along} of the reach`);
-    const small: ArmShape = frontShape(shape, 3);
-    const large: ArmShape = frontShape(shape, 12);
+    const small: ArmShape = scaledArms(shape, 3);
+    const large: ArmShape = scaledArms(shape, 12);
     assert.ok(Math.abs(large.halo.width / small.halo.width - 4) < 1e-9);
     assert.ok(Math.abs(large.core.width / small.core.width - 4) < 1e-9);
     assert.equal(large.core.strength, small.core.strength);

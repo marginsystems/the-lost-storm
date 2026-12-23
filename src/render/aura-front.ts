@@ -1,7 +1,7 @@
 import type { Color } from 'three';
 import { flare, GROUND_LIGHT, spread } from './ground-light.ts';
-import type { ArmShape, LightArms } from './light-arms.ts';
-import { createLightArms } from './light-arms.ts';
+import type { LightArms } from './light-arms.ts';
+import { createLightArms, scaledArms } from './light-arms.ts';
 
 export const AURA_FRONT = {
   time: 0.6,
@@ -22,13 +22,8 @@ export function frontReach(t: number): number {
   return AURA_FRONT.from + (1 - AURA_FRONT.from) * spread(t);
 }
 
-export function frontShape(shape: ArmShape, radius: number): ArmShape {
-  const { halo, core } = shape;
-  return { ...shape, wobble: shape.wobble * radius, halo: { ...halo, width: halo.width * radius }, core: { ...core, width: core.width * radius } };
-}
-
 export function createAuraFront(color: Color, radius: number, heading: number, storm: boolean = false): AuraFront {
-  const arms: LightArms = createLightArms(color, radius, heading, frontShape(storm ? AURA_FRONT.storm : AURA_FRONT.shape, radius));
+  const arms: LightArms = createLightArms(color, radius, heading, scaledArms(storm ? AURA_FRONT.storm : AURA_FRONT.shape, radius));
   return {
     meshes: arms.meshes,
     place: arms.place,
