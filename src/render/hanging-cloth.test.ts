@@ -52,6 +52,10 @@ function hem({ model, mesh }: Clad): Vector3 {
   return mesh.localToWorld(mesh.getVertexPosition(POINTS.length - 1, new Vector3()));
 }
 
+function turnOf(root: Object3D, side: number, row: number): number[] {
+  return must(root.getObjectByName(panelBone(0, side, row)), 'joint').quaternion.toArray();
+}
+
 function wait(body: Clad, frames: number, deadTime: number = 0, seen: boolean = true, floor: number = 0): void {
   for (let frame: number = 0; frame < frames; frame += 1) body.cloth.step(DT, deadTime, { seen, floor });
 }
@@ -98,16 +102,15 @@ void test('a second body of the same kind hangs just as the first does', (): voi
   must(model.getObjectByName('pelvis'), 'pelvis').rotation.x = 0.7;
   wait(first, LONG);
   for (let frame: number = 0; frame < LONG; frame += 1) second.step(DT, 0, { seen: true, floor: 0 });
-  const joint = (root: Object3D): number[] => must(root.getObjectByName(panelBone(0, 1, 2)), 'joint').quaternion.toArray();
-  assert.deepEqual(joint(model), joint(first.model));
+  assert.deepEqual(turnOf(model, 1, 2), turnOf(first.model, 1, 2));
 });
 
 void test('cloth out of sight, and cloth on a body long dead, is not worked out', (): void => {
   const body: Clad = clad();
   wait(body, 1);
-  const before: number[] = must(body.model.getObjectByName(panelBone(0, 0, 0)), 'joint').quaternion.toArray();
+  const before: number[] = turnOf(body.model, 0, 0);
   body.pelvis.rotation.x = 0.9;
   wait(body, LONG, 0, false);
   wait(body, LONG, HANGING_CLOTH.liesStill + 1);
-  assert.deepEqual(must(body.model.getObjectByName(panelBone(0, 0, 0)), 'joint').quaternion.toArray(), before);
+  assert.deepEqual(turnOf(body.model, 0, 0), before);
 });
