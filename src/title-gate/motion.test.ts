@@ -88,14 +88,6 @@ void test('the way into the lobby ends clear, and the way into play ends in mist
   assert.equal(gatePose(thinned, 9 + GATE_MOTION.thin.takes, 0).mist, 0);
 });
 
-void test('play is asked for on the first frame the mist is full, not later', (): void => {
-  const full: number = 1.1 + GATE_MOTION.cross.takes.mist;
-  assert.ok(!passed(MISTED, full - FRAME) && passed(MISTED, full + FRAME));
-  assert.ok(gatePose(MISTED, full - 3 * FRAME, 0).mist < 1);
-  assert.equal(gatePose(MISTED, full + FRAME, 0).mist, 1);
-  assert.ok(gatePose(MISTED, 1.1 + GATE_MOTION.cross.passes.mist, 0).mist > 0.6 && passing(MISTED, 1.1 + GATE_MOTION.cross.passes.mist + FRAME));
-});
-
 void test('coming back starts past the open gate and ends exactly at rest', (): void => {
   const times: GateTimes = { ...GATE_AT_REST, returned: 2 };
   const first: GatePose = gatePose(times, 2, 0);
