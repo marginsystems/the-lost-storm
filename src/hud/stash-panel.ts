@@ -12,6 +12,8 @@ import { promptText, use } from './prompts.ts';
 import { readSlot } from './trade-actions.ts';
 import type { ScrollFade } from './scroll-fade.ts';
 import { watchScrollFade } from './scroll-fade.ts';
+import type { ShelfCard } from './shelf-card.ts';
+import { createShelfCard } from './shelf-card.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 const STASH = {
@@ -152,9 +154,10 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
   const shelf: HTMLDivElement = el('div', 'trade-shelf top', scroll);
   const grid: HTMLDivElement = el('div', 'inv-grid stash-grid', shelf);
   const empty: HTMLDivElement = label('shelf-empty', '', shelf);
+  const card: ShelfCard = createShelfCard(element, context);
   const places: HTMLElement[] = [];
   const cells: ItemCell[] = Array.from({ length: porter ? context.api.world.content.trade.porter.capacity : context.api.world.content.trade.stashSize }, (_: unknown, index: number): ItemCell => {
-    const view: ItemCell = createItemCell(context, grid, (): string => promptText(context.api.touch, use(t(STASH.hint))));
+    const view: ItemCell = createItemCell(context, grid, (): string => promptText(context.api.touch, use(t(STASH.hint))), (): boolean => context.api.touch);
     const take = (): void => {
       if (view.current === null) return;
       context.tooltip.hide();
@@ -198,7 +201,8 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
         if (!context.api.linkItem(view.current)) retrigger(view.cell, 'deny');
         return;
       }
-      take();
+      if (context.api.touch) card.read(view, String(index), { name: t(STASH.packWord), refusal: null, run: take });
+      else take();
     });
     view.cell.addEventListener('contextmenu', take);
     return view;
@@ -289,6 +293,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       for (const [index, view] of cells.entries()) {
         if (showItem(context, view, storage[index] ?? null)) changed = true;
       }
+      card.check();
       if (changed) markPointed();
       bringPointed();
       applyFilter();

@@ -1,6 +1,6 @@
 import type { TradeGood } from '../../sim/content/trade-types.ts';
-import type { ItemSlot, NpcDef } from '../../sim/content/types.ts';
-import { itemName, rarityOf, slotOf } from '../../sim/items.ts';
+import type { NpcDef } from '../../sim/content/types.ts';
+import { itemName, rarityOf } from '../../sim/items.ts';
 import { fits } from '../../sim/stacks.ts';
 import { shownTitle } from './npc-title.ts';
 import { buyPrice, goodItem, sellPrice } from '../../sim/world/trade.ts';
@@ -12,18 +12,17 @@ import type { FlaskOfferState, FlaskOfferView } from './flask-offer.ts';
 import { flaskOfferView } from './flask-offer.ts';
 import type { BuyRefusal } from './bag-card.ts';
 import { buyRefusal } from './bag-card.ts';
-import type { BagSheet } from './bag-sheet.ts';
-import { createBagSheet } from './bag-sheet.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, retrigger, setAttr, setClass, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
-import { itemTooltip } from './item-tooltip.ts';
 import { offerItem } from './item-travel.ts';
 import { promptText, use } from './prompts.ts';
 import type { PurseCount } from './purse-count.ts';
 import { createPurseCount } from './purse-count.ts';
+import type { ShelfCard } from './shelf-card.ts';
+import { createShelfCard } from './shelf-card.ts';
 import type { JunkRarity } from './trade-actions.ts';
 import { junkUids, offeredItem, SALE_WORDS, saleCommand, saleEmptyText } from './trade-actions.ts';
 import { key, t, tn } from '../../sim/text/translate.ts';
@@ -201,8 +200,7 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
   const backEmpty: HTMLDivElement = label('shelf-empty', t('What you sell waits here'), backShelf);
 
   const content = context.api.world.content;
-  let sheet: BagSheet | null = null;
-  let read: { readonly view: ItemCell; readonly uid: number } | null = null;
+  let card: ShelfCard | null = null;
   const refusalOf = (item: ItemInstance, price: number): BuyRefusal | null => {
     const { player } = context.api.world;
     return buyRefusal({ price, gold: player.gold, room: fits(content, player.inventory, item) });
@@ -215,35 +213,12 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
     context.api.send({ type: 'trade', action });
   };
   const send = (view: ItemCell, item: ItemInstance, price: number, action: BuyAction): void => {
-    if (!context.api.touch || sheet === null) {
+    if (!context.api.touch || card === null) {
       buy(view, item, price, action);
       return;
     }
-    const place: string = `${action.type}:${String(action.index)}`;
-    if (sheet.shown() === place) {
-      sheet.hide();
-      return;
-    }
-    const slot: ItemSlot | null = slotOf(content, item);
     const refusal: BuyRefusal | null = refusalOf(item, price);
-    read = { view, uid: item.uid };
-    sheet.show(
-      {
-        key: place,
-        card: itemTooltip(context.api, item, slot === null ? null : context.api.world.player.equipped[slot], null),
-        main: {
-          name: t(BUY_NAMES[action.type], { price }),
-          ask: null,
-          refusal: refusal === null ? null : t(REFUSALS[refusal]),
-          run: (): void => {
-            sheet?.hide();
-            buy(view, item, price, action);
-          },
-        },
-        other: null,
-      },
-      view.cell,
-    );
+    card.read(view, `${action.type}:${String(action.index)}`, { name: t(BUY_NAMES[action.type], { price }), refusal: refusal === null ? null : t(REFUSALS[refusal]), run: (): void => buy(view, item, price, action) });
   };
   const goods: readonly (ItemInstance | null)[] = content.trade.goods.map((_good: TradeGood, index: number): ItemInstance | null => goodItem(content, index));
   const goodCells: PricedCell[] = content.trade.goods.map((good: TradeGood, index: number): PricedCell => pricedCell(context, goodsGrid, PRICE_HINTS.buy, (): number => good.price, (item: ItemInstance, view: ItemCell): void => send(view, item, good.price, { type: 'buy_good', index })));
@@ -253,11 +228,7 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
   const backCells: PricedCell[] = Array.from({ length: content.trade.buybackSize }, (_: unknown, index: number): PricedCell =>
     pricedCell(context, backGrid, PRICE_HINTS.buyBack, (item: ItemInstance): number => sellPrice(content, item), (item: ItemInstance, view: ItemCell): void => send(view, item, sellPrice(content, item), { type: 'buy_back', index })),
   );
-  const card: BagSheet = createBagSheet(element);
-  sheet = card;
-  new MutationObserver((): void => {
-    if (!element.classList.contains('open')) card.hide();
-  }).observe(element, { attributes: true, attributeFilter: ['class'] });
+  card = createShelfCard(element, context);
 
   return {
     element,
@@ -285,10 +256,7 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
         const item: ItemInstance | null = stock?.buyback[index] ?? null;
         if (showPriced(context, cell, item, item === null ? 0 : sellPrice(world.content, item), coins)) changed = true;
       }
-      if (read !== null && read.view.current?.uid !== read.uid) {
-        read = null;
-        card.hide();
-      }
+      card?.check();
       setClass(backEmpty, 'shown', stock === null || stock.buyback.length === 0);
       const selected: ItemInstance[] = [];
       for (const uid of context.sale.uids()) {
