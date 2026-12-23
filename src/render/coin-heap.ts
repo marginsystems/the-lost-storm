@@ -152,7 +152,7 @@ export function createCoinHeap(): CoinHeap {
             const pose: CoinPose = coinPose(age, slot);
             at.set(fromX + (x + slot.x - fromX) * pose.share, floor + slot.y + pose.height + COINS.radius * Math.abs(Math.sin(pose.turn)), fromZ + (z + slot.z - fromZ) * pose.share);
             axis.set(Math.cos(slot.way), 0, Math.sin(slot.way));
-            matrix.compose(at, turned.setFromAxisAngle(axis, pose.turn), size).toArray(pile.matrices, index * 16);
+            matrix.compose(at, turned.setFromAxisAngle(axis, pose.turn), size.setScalar(pose.size)).toArray(pile.matrices, index * 16);
           }
           pile.settled = age >= COINS.rest;
           changed = true;

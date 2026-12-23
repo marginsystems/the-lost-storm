@@ -36,7 +36,15 @@ void test('every coin flies on its own, comes down flat and never snaps between 
       assert.ok(Math.abs(now.turn - before.turn) < 1.7);
       before = now;
     }
-    assert.deepEqual(before, { share: 1, height: 0, turn: slot.lean });
+    assert.deepEqual(before, { share: 1, height: 0, turn: slot.lean, size: 1 });
   }
   assert.ok(firstLanding(slots) >= COINS.flight);
+});
+
+void test('gold waits for the blow to be seen, then every coin grows out of the body', (): void => {
+  for (const slot of coinSlots(7, 14)) {
+    for (let age: number = 0; age <= COINS.lead; age += FRAME) assert.deepEqual([coinPose(age, slot).share, coinPose(age, slot).size], [0, COINS.unseen]);
+    assert.equal(coinPose(slot.delay + COINS.grow + FRAME, slot).size, 1);
+    assert.ok(slot.delay + slot.flight + COINS.bounceTime + COINS.hopTime < COINS.rest);
+  }
 });

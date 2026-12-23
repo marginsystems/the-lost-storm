@@ -17,7 +17,10 @@ export const COINS = {
   leanLeast: 0.4,
   flight: 0.36,
   flightSpread: 0.16,
+  lead: 0.18,
   delay: 0.09,
+  grow: 0.06,
+  unseen: 0.001,
   height: 1.5,
   heightSpread: 1.1,
   spins: 2.5,
@@ -50,6 +53,7 @@ export interface CoinPose {
   readonly share: number;
   readonly height: number;
   readonly turn: number;
+  readonly size: number;
 }
 
 const FULL_TURN: number = Math.PI * 2;
@@ -83,7 +87,7 @@ export function coinSlots(seed: number, count: number): readonly CoinSlot[] {
       z: Math.sin(angle) * along,
       way: roll() * FULL_TURN,
       lean: (above ? 1 : COINS.flatLean) * COINS.lean * (COINS.leanLeast + roll()),
-      delay: roll() * COINS.delay,
+      delay: COINS.lead + roll() * COINS.delay,
       flight: COINS.flight + roll() * COINS.flightSpread,
       height: COINS.height + roll() * COINS.heightSpread,
       spins: Math.round(COINS.spins + roll() * COINS.spinSpread),
@@ -96,17 +100,17 @@ function arch(t: number, height: number): number {
 }
 
 export function coinPose(age: number, slot: CoinSlot): CoinPose {
-  if (age >= COINS.rest) return { share: 1, height: 0, turn: slot.lean };
+  if (age >= COINS.rest) return { share: 1, height: 0, turn: slot.lean, size: 1 };
   const since: number = age - slot.delay;
   if (since < slot.flight) {
     const t: number = Math.max(0, since) / slot.flight;
-    return { share: t, height: arch(t, slot.height), turn: slot.lean - (1 - t) * slot.spins * FULL_TURN };
+    return { share: t, height: arch(t, slot.height), turn: slot.lean - (1 - t) * slot.spins * FULL_TURN, size: Math.min(1, Math.max(COINS.unseen, since / COINS.grow)) };
   }
   const down: number = since - slot.flight;
   const hop: number = down - COINS.bounceTime;
   const height: number = hop < 0 ? arch(down / COINS.bounceTime, COINS.bounceHeight) : hop < COINS.hopTime ? arch(hop / COINS.hopTime, COINS.hopHeight) : 0;
   const left: number = Math.min(1, Math.max(0, (COINS.rest - age) / COINS.settle));
-  return { share: 1, height, turn: slot.lean + COINS.wobble * Math.exp(-COINS.wobbleFade * down) * Math.sin(COINS.wobbleRate * down) * left };
+  return { share: 1, height, turn: slot.lean + COINS.wobble * Math.exp(-COINS.wobbleFade * down) * Math.sin(COINS.wobbleRate * down) * left, size: 1 };
 }
 
 export function firstLanding(slots: readonly CoinSlot[]): number {
