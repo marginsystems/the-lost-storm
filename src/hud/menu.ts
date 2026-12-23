@@ -1,5 +1,5 @@
 import type { HudPanel } from './hud-api.ts';
-import { panelPart, tagPart } from './hud-gate.ts';
+import { panelPart, seatPart } from './hud-gate.ts';
 import { el, label, setText } from './dom.ts';
 
 export interface MenuButton {
@@ -16,7 +16,7 @@ export function nextCalling(calling: boolean, before: number, now: number, open:
 
 export function createMenuButton(parent: HTMLElement, panel: HudPanel, name: string, key: string, onClick: () => void, track: (element: HTMLElement) => void): MenuButton {
   const button: HTMLButtonElement = el('button', 'hud-menu-btn', parent);
-  tagPart(button, panelPart(panel));
+  seatPart(button, panelPart(panel));
   button.type = 'button';
   button.setAttribute('aria-label', name);
   track(button);
