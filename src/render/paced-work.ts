@@ -59,8 +59,8 @@ export interface GpuWork {
   finished(ticket: number): boolean;
 }
 
-function paceFences(pacer: FramePacer, gpu: GpuWork, holdMs: number, budgetMs: number, paused: () => boolean): GpuPacer {
-  let remaining: number = budgetMs;
+function paceFences(pacer: FramePacer, gpu: GpuWork, holdMs: number, budget: FrameBudget, paused: () => boolean): GpuPacer {
+  let waited: number = 0;
   let last: number | null = null;
   const unheld: FramePacer = heldWhile(pacer, paused);
   return {
@@ -74,7 +74,7 @@ function paceFences(pacer: FramePacer, gpu: GpuWork, holdMs: number, budgetMs: n
     next(): Promise<void> {
       const ticket: number = gpu.mark();
       last = ticket;
-      if (remaining <= 0) return unheld.next();
+      if (waited >= budget()) return unheld.next();
       let previous: number = pacer.now();
       let elapsed: number = 0;
       let waiting: boolean = false;
@@ -84,8 +84,8 @@ function paceFences(pacer: FramePacer, gpu: GpuWork, holdMs: number, budgetMs: n
         previous = now;
         if (paused()) return true;
         elapsed += frame;
-        if (waiting) remaining -= frame;
-        waiting = !gpu.finished(ticket) && remaining > 0 && elapsed < holdMs;
+        if (waiting) waited += frame;
+        waiting = !gpu.finished(ticket) && waited < budget() && elapsed < holdMs;
         return waiting;
       }).next();
     },
@@ -93,11 +93,21 @@ function paceFences(pacer: FramePacer, gpu: GpuWork, holdMs: number, budgetMs: n
 }
 
 export function gpuPaced(pacer: FramePacer, gpu: GpuWork, holdMs: number = PACED_WORK.gpuHoldMs): GpuPacer {
-  return paceFences(pacer, gpu, holdMs, Infinity, (): boolean => false);
+  return paceFences(pacer, gpu, holdMs, (): number => Infinity, (): boolean => false);
 }
 
-export function warmupPacer(pacer: FramePacer, gpu: GpuWork, paused: () => boolean = (): boolean => false, budgetMs: number = PACED_WORK.warmBudgetMs): GpuPacer {
-  return paceFences(pacer, gpu, PACED_WORK.warmHoldMs, budgetMs, paused);
+export function warmupPacer(pacer: FramePacer, gpu: GpuWork, paused: () => boolean = (): boolean => false, budget: number | FrameBudget = PACED_WORK.warmBudgetMs): GpuPacer {
+  return paceFences(pacer, gpu, PACED_WORK.warmHoldMs, typeof budget === 'number' ? (): number => budget : budget, paused);
+}
+
+export interface CoverPace {
+  readonly pacer: GpuPacer;
+  readonly budget: FrameBudget;
+}
+
+export function coverPace(pacer: FramePacer, gpu: GpuWork, covered: () => boolean, paused?: () => boolean): CoverPace {
+  const warming: GpuPacer = warmupPacer(pacer, gpu, paused, (): number => (covered() ? PACED_WORK.coveredBudgetMs : PACED_WORK.warmBudgetMs));
+  return { pacer: warming, budget: (): number => (covered() && warming.caughtUp() ? PACED_WORK.frameBudgetMs : 0) };
 }
 
 export function stepPaced(work: Work, pacer: FramePacer, budgetMs: number, live: () => boolean): Promise<void> {

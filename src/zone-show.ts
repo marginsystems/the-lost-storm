@@ -7,8 +7,8 @@ import type { Actors } from './render/actors.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { LootView } from './render/loot-view.ts';
 import type { MomentEffects } from './render/moment-effects.ts';
-import type { FrameBudget, FramePacer, GpuPacer } from './render/paced-work.ts';
-import { PACED_WORK, browserPacer, gpuPaced, heldWhile, warmupPacer } from './render/paced-work.ts';
+import type { CoverPace, FramePacer } from './render/paced-work.ts';
+import { browserPacer, coverPace, gpuPaced, heldWhile } from './render/paced-work.ts';
 import type { Rainfall } from './render/rainfall.ts';
 import type { Stage } from './render/stage.ts';
 import { standLift } from './render/terrain-lift.ts';
@@ -27,7 +27,7 @@ export interface ZoneWarmDeps {
   readonly rain: Pick<Rainfall, 'standIns'>;
 }
 
-export type ZoneWarm = (waitMs: number, paused?: () => boolean, tally?: WarmTally) => Promise<void>;
+export type ZoneWarm = (waitMs: number, paused?: () => boolean, tally?: WarmTally, hurried?: () => boolean) => Promise<void>;
 
 export interface ZoneShowDeps {
   readonly timers: Timers;
@@ -57,18 +57,17 @@ export async function compilePasses(stage: Pick<Stage, 'compileFrame'>, timers: 
 
 export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
   const { world, zones, stage, actors, loot, rain } = deps;
-  return async (waitMs: number, inView?: () => boolean, tally?: WarmTally): Promise<void> => {
+  return async (waitMs: number, inView?: () => boolean, tally?: WarmTally, hurried: () => boolean = (): boolean => false): Promise<void> => {
     const covered: boolean = inView === undefined;
     const paused: () => boolean = inView ?? ((): boolean => false);
     const pacer: FramePacer = browserPacer();
-    const warming: GpuPacer = warmupPacer(pacer, stage.gpu, paused, covered ? PACED_WORK.coveredBudgetMs : PACED_WORK.warmBudgetMs);
-    const budget: FrameBudget = (): number => (covered && warming.caughtUp() ? PACED_WORK.frameBudgetMs : 0);
+    const pace: CoverPace = coverPace(pacer, stage.gpu, (): boolean => covered || hurried(), paused);
     const late: FramePacer = gpuPaced(heldWhile(pacer, paused), stage.gpu);
     const echoes = await actors.prepareZone(world);
     const passes: Promise<void> = covered ? compilePasses(stage, createBrowserTimers()) : Promise.resolve();
-    await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warming, late, budget, tally);
+    await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), pace.pacer, late, pace.budget, tally);
     await passes;
-    if (covered) await primePaced(stage, warming, undefined, budget);
+    if (covered) await primePaced(stage, pace.pacer, undefined, pace.budget);
   };
 }
 
