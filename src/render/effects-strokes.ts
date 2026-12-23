@@ -1,5 +1,9 @@
 import { Color, MathUtils } from 'three';
 import { DEGREES_TO_RADIANS, facingOf } from '../../sim/math.ts';
+import type { AuraFront } from './aura-front.ts';
+import { AURA_FRONT, createAuraFront } from './aura-front.ts';
+import type { CastGather } from './cast-gather.ts';
+import { createCastGather } from './cast-gather.ts';
 import { glow, slashMesh } from './effect-shapes.ts';
 import type { AddTransient } from './effects-transients.ts';
 import type { GroundLight, GroundLightLook } from './ground-light.ts';
@@ -54,6 +58,8 @@ const MARKER_LOOK: GroundLightLook = {
 
 export interface Strokes {
   readonly slash: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean) => void;
+  readonly front: (x: number, z: number, radius: number, color: Color) => void;
+  readonly gather: (x: number, z: number, color: Color, duration: number) => void;
   readonly rake: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, color: Color) => void;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
   readonly mark: (x: number, z: number, radius: number, color: Color, duration: number) => void;
@@ -109,6 +115,16 @@ export function createStrokes(add: AddTransient): Strokes {
   };
   return {
     slash,
+    front: (x: number, z: number, radius: number, color: Color): void => {
+      const arms: AuraFront = createAuraFront(color, radius, Math.random() * Math.PI * 2);
+      arms.place(x, floorUp(x, AURA_FRONT.height, z), z);
+      for (const mesh of arms.meshes) add(mesh, AURA_FRONT.time, arms.pose, null);
+    },
+    gather: (x: number, z: number, color: Color, duration: number): void => {
+      const arms: CastGather = createCastGather(color, Math.random() * Math.PI * 2);
+      arms.place(x, floorUp(x, AURA_FRONT.height, z), z);
+      for (const mesh of arms.meshes) add(mesh, duration, (t: number): void => arms.pose(t, duration), null);
+    },
     rake: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, color: Color): void => {
       for (const share of STROKES.rakeClaws) slash(x, z, direction, reach * share, STROKES.rakeArc, color, false);
     },

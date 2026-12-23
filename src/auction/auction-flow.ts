@@ -339,7 +339,14 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
     },
     ask(listing: string): void {
       if (state.work !== null) return;
+      const price: number = listingOf(listing)?.price ?? 0;
+      if (price > options.world().player.gold) {
+        state.confirm = null;
+        say(refusalLine('not_enough_gold', rules()));
+        return;
+      }
       state.confirm = listing;
+      if (state.line?.tone === 'refusal') state.line = null;
       touch();
     },
     async buy(id: string): Promise<void> {

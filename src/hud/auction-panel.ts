@@ -12,7 +12,7 @@ import type { HudContext, PanelView } from './context.ts';
 import type { HeldLine } from './auction-layout.ts';
 import { heldLine } from './auction-layout.ts';
 import { key, t, tn } from '../../sim/text/translate.ts';
-import { el, label, setClass, setData, setText, setVar, tick } from './dom.ts';
+import { el, label, retrigger, setClass, setData, setText, setVar, tick } from './dom.ts';
 import type { Dropdown, DropdownChoice } from './dropdown.ts';
 import { createDropdown } from './dropdown.ts';
 import { createAuctionStash } from './auction-stash.ts';
@@ -20,9 +20,12 @@ import type { AuctionStash } from './auction-stash.ts';
 import { createPublicSales, createSalesHistory } from './auction-sales.ts';
 import type { PublicSales, SalesHistory } from './auction-sales.ts';
 import { coins, leave, LOADING_TEXT, settleRow, shown } from './auction-rows.ts';
+import { isShort } from './gold-short.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import { shownTitle } from './npc-title.ts';
+import type { PurseCount } from './purse-count.ts';
+import { createPurseCount } from './purse-count.ts';
 import { domRows, placeRows } from './row-order.ts';
 import type { ScrollFade } from './scroll-fade.ts';
 import { watchScrollFade } from './scroll-fade.ts';
@@ -106,7 +109,8 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
   const naming: HTMLDivElement = el('div', 'trade-naming', head);
   const title: HTMLDivElement = label('panel-title', '', naming);
   const role: HTMLDivElement = label('trade-role', '', naming);
-  const gold: HTMLElement = coins(head, 'trade-gold');
+  const goldText: HTMLElement = coins(head, 'trade-gold');
+  const gold: PurseCount = createPurseCount(goldText.parentElement ?? head, goldText, true);
 
   const tabs: HTMLDivElement = el('div', 'auction-tabs', element);
   const mark: HTMLDivElement = el('div', 'auction-tab-mark', tabs);
@@ -126,6 +130,11 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
   });
   const closed: HTMLDivElement = el('div', 'auction-view auction-closed', views);
   label('auction-empty', t(AUCTION_PANEL.closedBody), closed);
+
+  if (flow === null) {
+    shown(closed, true);
+    tabs.classList.add('closed');
+  }
 
   const browseView: HTMLDivElement = el('div', 'auction-view', views);
   const filters: HTMLDivElement = el('div', 'auction-filters', browseView);
@@ -251,6 +260,10 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
     sync(browseRows, browseKept, listings, (listing: Listing): Row =>
       makeRow(browseRows, listing, t(AUCTION_PANEL.buy), t(AUCTION_PANEL.sure), (row: Row): void => {
         if (flow === null || row.listing.yours) return;
+        if (isShort(row.listing.price, context.api.world.player.gold)) {
+          retrigger(row.act, 'deny');
+          gold.refuse();
+        }
         if (flow.state().confirm === row.listing.id) void flow.buy(row.listing.id);
         else flow.ask(row.listing.id);
       }),
@@ -260,7 +273,9 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
       row.act.classList.toggle('confirming', state.confirm === row.listing.id);
       row.act.classList.toggle('busy', state.work === 'buy' && state.confirm === null);
       row.act.disabled = row.listing.yours || state.work !== null;
-      row.price.parentElement?.classList.toggle('short', row.listing.price > world.player.gold);
+      const short: boolean = !row.listing.yours && isShort(row.listing.price, world.player.gold);
+      row.act.classList.toggle('short', short);
+      row.price.parentElement?.classList.toggle('short', short);
     }
     setText(browseEmpty, state.page === null || state.loading ? t(AUCTION_PANEL.loading) : t(AUCTION_PANEL.emptyBrowse), false);
     shown(browseEmpty, listings.length === 0);
@@ -361,7 +376,8 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
         setText(title, npc.name, false);
         setText(role, shownTitle(npc), false);
       }
-      setText(gold, String(world.player.gold), true);
+      const change: number = gold.show(Math.round(world.player.gold), element.classList.contains('open'));
+      if (change !== 0) context.api.playCoins(change > 0);
       if (flow === null) return;
       const state: AuctionState = flow.state();
       const rules: AuctionRules | null = flow.rules();

@@ -2,6 +2,7 @@ import { companyPanel } from './company-panel.ts';
 import { bookOf } from '../../sim/content/story.ts';
 import type { ItemBaseDef, ItemSlot } from '../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../sim/content/types.ts';
+import { identifyCost, isUnidentified } from '../../sim/identify.ts';
 import { baseOf, isStoryItem, rarityOf, slotOf } from '../../sim/items.ts';
 import { countOf } from '../../sim/stacks.ts';
 import { sellPrice } from '../../sim/world/trade.ts';
@@ -10,16 +11,18 @@ import type { BagSheet, SheetAction } from './bag-sheet.ts';
 import { createBagSheet } from './bag-sheet.ts';
 import type { BetterMarks } from './better-marks.ts';
 import { betterThanWorn, createBetterMarks, wornKey } from './better-marks.ts';
-import type { CardVerb } from './bag-card.ts';
-import { cardVerbs } from './bag-card.ts';
+import type { CardVerb, CardVerbs } from './bag-card.ts';
+import { cardVerbs, identifyShort, tapReads } from './bag-card.ts';
 import { attachBagDrag } from './bag-drag.ts';
 import type { BagDragHandle, BagHandOff } from './bag-drag.ts';
 import { setCount } from './cell-count.ts';
+import { markUnread } from './cell-unread.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, replay, retrigger } from './dom.ts';
 import type { FreshItems } from './fresh-items.ts';
 import { createFreshItems } from './fresh-items.ts';
 import { iconSvg } from './icons.ts';
+import { IDENTIFY_TEXT } from './identify-view.ts';
 import { setPlate } from './item-art/plate.ts';
 import { arrivalOrder, setPicture } from './item-picture.ts';
 import { noteGrown, noteItem } from './item-travel.ts';
@@ -120,10 +123,11 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   const refreshFocus = focusControls(foot, context.api, (): void => context.tooltip.hide());
   const sheet: BagSheet = createBagSheet(element);
   const fresh: FreshItems = createFreshItems((): PlayerState => context.api.world.player);
-  const reads = (): boolean => context.api.touch && (context.api.world.service === null || context.api.world.service.kind === 'vendor');
+  const reads = (): boolean => context.api.touch && tapReads(context.api.world);
 
   const setItem = (view: CellView, item: ItemInstance | null): boolean => {
     setCount(view.cell, item === null ? 0 : countOf(item));
+    markUnread(view.cell, item);
     if (item === null && view.current === null) return false;
     const image: string | null = item === null ? null : context.api.itemImage(item);
     if (item !== null && view.current !== null && item.uid === view.current.uid && image === view.image) {
@@ -147,23 +151,19 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     return true;
   };
 
-  const openSheet = (place: string, view: CellView, equipped: ItemInstance | null, main: SheetAction | null, other: SheetAction | null): void => {
-    const item: ItemInstance | null = view.current;
-    if (item === null || sheet.shown() === place) {
-      sheet.hide();
-      return;
-    }
+  const showSheet = (place: string, view: CellView, item: ItemInstance, equipped: ItemInstance | null, main: SheetAction | null, other: SheetAction | null, told: boolean = false): void => {
     const done = (action: SheetAction | null): SheetAction | null =>
       action === null
         ? null
         : {
             ...action,
             run: (): void => {
-              sheet.hide();
+              if (action.stays !== true) sheet.hide();
               action.run();
             },
           };
-    sheet.show({ key: place, card: itemTooltip(context.api, item, equipped, null), main: done(main), other: done(other) }, view.cell);
+    const light: { readonly light?: string } = told ? { light: rarityOf(context.api.world.content, item).color } : {};
+    sheet.show({ key: place, card: itemTooltip(context.api, item, equipped, null), main: done(main), other: done(other), ...light }, view.cell);
   };
 
   const equipCells: Map<ItemSlot, CellView> = new Map<ItemSlot, CellView>();
@@ -192,7 +192,8 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         takeOff();
         return;
       }
-      openSheet(slot, view, null, { name: t('Unequip'), ask: null, refusal: null, run: takeOff }, null);
+      if (sheet.shown() === slot) sheet.hide();
+      else showSheet(slot, view, view.current, null, { name: t('Unequip'), ask: null, refusal: null, run: takeOff }, null);
     });
   }
 
@@ -257,16 +258,34 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     const slot: ItemSlot | null = slotOf(context.api.world.content, item);
     return slot === null ? null : context.api.world.player.equipped[slot];
   };
-  const read = (index: number, view: CellView, item: ItemInstance): void => {
+  let asked: number | null = null;
+  const showCard = (index: number, view: CellView, item: ItemInstance, told: boolean = false): void => {
     const wear = (): void => act(index, view, bagAction(context.api.world, index, 'click'));
     const actions: Readonly<Record<CardVerb, () => SheetAction>> = {
       sell: (): SheetAction => ({ name: SALE_WORDS.button(sellPrice(context.api.world.content, item)), ask: null, refusal: null, run: (): void => context.api.send({ type: 'trade', action: { type: 'sell_many', uids: [item.uid] } }) }),
       equip: (): SheetAction => ({ name: t('Equip'), ask: null, refusal: null, run: wear }),
       use: (): SheetAction => ({ name: t('Use'), ask: null, refusal: null, run: wear }),
+      identify: (): SheetAction => {
+        const short: number = identifyShort(context.api.world, item);
+        const pay = (): void => {
+          asked = item.uid;
+          wear();
+        };
+        return { name: IDENTIFY_TEXT.button(identifyCost(context.api.world.content, item)), ask: null, refusal: short > 0 ? IDENTIFY_TEXT.short(short) : null, stays: true, run: pay };
+      },
       drop: (): SheetAction => ({ name: t('Drop'), ask: t('Drop it?'), refusal: null, run: (): void => act(index, view, bagAction(context.api.world, index, 'right')) }),
     };
-    const [main, other] = cardVerbs(context.api.world, index).map((verb: CardVerb): SheetAction => actions[verb]());
-    openSheet(String(index), view, wornBeside(item), main ?? null, other ?? null);
+    const { main, other }: CardVerbs = cardVerbs(context.api.world, index);
+    showSheet(String(index), view, item, wornBeside(item), main === null ? null : actions[main](), other === null ? null : actions[other](), told);
+  };
+  const tellRevealed = (): boolean => {
+    const index: number = asked === null ? -1 : inventoryCells.findIndex((view: CellView): boolean => view.current?.uid === asked);
+    const view: CellView | undefined = inventoryCells[index];
+    if (view === undefined || view.current === null || isUnidentified(view.current)) return false;
+    asked = null;
+    if (sheet.shown() !== String(index)) return false;
+    showCard(index, view, view.current, true);
+    return true;
   };
   for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {
     const view: CellView = buildCell(grid, 'cell');
@@ -355,7 +374,8 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         return;
       }
       if (reads()) {
-        read(index, view, view.current);
+        if (sheet.shown() === String(index)) sheet.hide();
+        else showCard(index, view, view.current);
         return;
       }
       act(index, view, bagAction(context.api.world, index, event.ctrlKey || event.metaKey ? 'ctrl' : 'click'));
@@ -429,10 +449,8 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       context.api.pointed?.worn(ITEM_SLOTS.flatMap((slot: ItemSlot): number[] => (player.equipped[slot] === null ? [] : [player.equipped[slot].uid])));
       if (changed) markPointed();
       if (armed !== null && (player.inventory[armed.index]?.uid !== armed.uid || !element.classList.contains('open'))) disarm();
-      if (changed) {
-        context.tooltip.hide();
-        sheet.hide();
-      }
+      if (changed) context.tooltip.hide();
+      if (!tellRevealed() && changed) sheet.hide();
     },
   };
 }

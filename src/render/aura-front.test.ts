@@ -11,6 +11,8 @@ import type { AuraFront } from './aura-front.ts';
 import { AURA_FRONT, createAuraFront, frontReach } from './aura-front.ts';
 import type { AuraRibbonSet } from './aura-ribbons.ts';
 import { createAuraRibbonSet } from './aura-ribbons.ts';
+import type { ArmShape } from './light-arms.ts';
+import { scaledArms } from './light-arms.ts';
 
 const STORM: Color = new Color('#8fd8ff');
 
@@ -29,6 +31,18 @@ void test('it is arms with clear floor between them, and it is dark at its first
   }
   front.pose(0.3);
   for (const mesh of front.meshes) assert.ok(Number(mesh.material.uniforms['uStrength']?.value) > 0.4);
+});
+
+void test('the arms unwind outward like a spiral instead of lying along one circle, and keep their look at any size', (): void => {
+  for (const shape of [AURA_FRONT.shape, AURA_FRONT.storm]) {
+    const along: number = shape.pitch * shape.arc;
+    assert.ok(along > 0.8, `an arm runs over ${along} of the reach`);
+    const small: ArmShape = scaledArms(shape, 3);
+    const large: ArmShape = scaledArms(shape, 12);
+    assert.ok(Math.abs(large.halo.width / small.halo.width - 4) < 1e-9);
+    assert.ok(Math.abs(large.core.width / small.core.width - 4) < 1e-9);
+    assert.equal(large.core.strength, small.core.strength);
+  }
 });
 
 void test('casting a field around the hero sends one front out from the hero to the reach of the field', (): void => {

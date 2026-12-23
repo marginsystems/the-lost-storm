@@ -9,6 +9,8 @@ export const BONE_DYNAMICS = {
   longestFrame: 1 / 20,
   jump: 1.5,
   settleSeconds: 1.2,
+  resettleSeconds: 0.2,
+  alike: 0.05,
   settleDamping: 9,
   hemShare: 0.25,
   passes: 2,
@@ -88,6 +90,7 @@ interface Capsule {
 export interface BoneDynamics {
   restore(this: void): void;
   refresh(this: void): void;
+  ready(this: void): void;
   step(this: void, dt: number, calm: boolean, floor?: number): void;
 }
 
@@ -113,7 +116,17 @@ const scratch = {
   carried: new Vector3(),
   lag: new Vector3(),
   ahead: new Vector3(),
+  back: new Matrix4(),
 };
+
+interface Rest {
+  readonly at: readonly Vector3[];
+  readonly stance: readonly Vector3[];
+}
+
+type Lain = WeakMap<RigChain, Rest>;
+
+const LAIN: Lain = new WeakMap<RigChain, Rest>();
 
 function namedBone(model: Object3D, name: string): Bone | null {
   const node: Object3D | undefined = model.getObjectByName(PropertyBinding.sanitizeNodeName(name)) ?? model.getObjectByName(name);
@@ -439,15 +452,36 @@ function measureReach(chain: ChainState, capsules: readonly Capsule[], scale: nu
   }
 }
 
-function seed(chain: ChainState, capsules: readonly Capsule[], floor: number): void {
+function stanceOf(chain: ChainState, capsules: readonly Capsule[], floor: number, back: Matrix4): readonly Vector3[] {
+  const down: Vector3 = new Vector3(0, -1, 0).transformDirection(back);
+  const height: Vector3 = new Vector3(0, chain.root.y - floor, 0);
+  return [down, height, ...capsules.flatMap(({ a, b }: Capsule): Vector3[] => [a.clone().applyMatrix4(back), b.clone().applyMatrix4(back)])];
+}
+
+function alike(before: readonly Vector3[], stance: readonly Vector3[]): boolean {
+  return before.length === stance.length && before.every((part: Vector3, index: number): boolean => part.distanceTo(stance[index] ?? part) < BONE_DYNAMICS.alike);
+}
+
+function seed(chain: ChainState, capsules: readonly Capsule[], floor: number, lain: Lain | null): void {
+  const holder: Object3D | null = chain.links[0]?.bone.parent ?? null;
+  const back: Matrix4 = holder === null ? scratch.back.identity() : scratch.back.copy(holder.matrixWorld).invert();
+  const stance: readonly Vector3[] = lain === null ? [] : stanceOf(chain, capsules, floor, back);
+  const before: Rest | undefined = lain?.get(chain.def);
+  const known: readonly Vector3[] | undefined = before !== undefined && alike(before.stance, stance) ? before.at : undefined;
   chain.target.forEach((target: Vector3, index: number): void => {
-    chain.at[index]?.copy(target);
-    chain.before[index]?.copy(target);
+    const rested: Vector3 | undefined = known?.[index];
+    const at: Vector3 | undefined = chain.at[index];
+    if (at === undefined) return;
+    if (rested === undefined || holder === null) at.copy(target);
+    else at.copy(rested).applyMatrix4(holder.matrixWorld);
+    chain.before[index]?.copy(at);
   });
   chain.lastRoot.copy(chain.root);
-  const steps: number = Math.round(BONE_DYNAMICS.settleSeconds / BONE_DYNAMICS.substep);
+  const steps: number = Math.round((known === undefined ? BONE_DYNAMICS.settleSeconds : BONE_DYNAMICS.resettleSeconds) / BONE_DYNAMICS.substep);
   for (let step: number = 0; step < steps; step += 1) relax(chain, capsules, BONE_DYNAMICS.substep, 0, false, 1, BONE_DYNAMICS.settleDamping, floor);
   chain.seeded = true;
+  if (lain === null || holder === null) return;
+  lain.set(chain.def, { at: chain.at.map((at: Vector3): Vector3 => at.clone().applyMatrix4(back)), stance });
 }
 
 function writePose(chain: ChainState): void {
@@ -502,6 +536,7 @@ export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?
   let stale: boolean = false;
   let capsules: Capsule[] = [];
   let clock: number = 0;
+  const lain: Lain | null = dynamics.sharesRest === true ? LAIN : null;
   const build = (): ChainState[] => {
     const skipped: SkinnedMesh | null = skip?.() ?? null;
     const meshes: SkinnedMesh[] = skinnedMeshes(model).filter((mesh: SkinnedMesh): boolean => mesh !== skipped);
@@ -534,6 +569,9 @@ export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?
     refresh(): void {
       stale = true;
     },
+    ready(): void {
+      chains ??= build();
+    },
     step(dt: number, calm: boolean, under?: number): void {
       if (stale && chains !== null) {
         restore();
@@ -560,7 +598,7 @@ export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?
         readPose(chain);
         measureReach(chain, capsules, scale);
         const floor: number = ground + chain.def.radius * scale;
-        if (!chain.seeded || chain.root.distanceTo(chain.lastRoot) > BONE_DYNAMICS.jump) seed(chain, capsules, floor);
+        if (!chain.seeded || chain.root.distanceTo(chain.lastRoot) > BONE_DYNAMICS.jump) seed(chain, capsules, floor, lain);
         const slices: number = Math.ceil(frame / BONE_DYNAMICS.substep);
         for (let slice: number = 1; slice <= slices; slice += 1) relax(chain, capsules, frame / slices, clock - frame + frame * slice / slices, !calm, slice / slices, chain.def.damping, floor);
         chain.lastRoot.copy(chain.root);

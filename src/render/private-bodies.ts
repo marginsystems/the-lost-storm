@@ -1,5 +1,5 @@
 import type { AnimationClip, Object3D } from 'three';
-import type { RigActionClip, RigDef, RigGait, RigPrivateBody, RigPrivateClip } from '../../sim/content/types.ts';
+import type { RigActionClip, RigDef, RigGait, RigPrivateBody, RigPrivateClip, RigStrikeClip } from '../../sim/content/types.ts';
 import type { LoadedClipFile, PrivateAssets } from './private-clips.ts';
 import { loadPrivateFile } from './private-clips.ts';
 
@@ -21,7 +21,7 @@ export function privateClipIds(body: RigPrivateBody): string[] {
   for (const id of [idle, run, rise]) if (id !== undefined) ids.add(id);
   for (const id of [...(hit ?? []), ...(death ?? [])]) ids.add(id);
   for (const gait of body.gaits ?? []) ids.add(gait.clip);
-  for (const action of Object.values(actions)) ids.add(action.clip);
+  for (const action of Object.values(actions)) for (const { clip } of [action, ...(action.others ?? [])]) ids.add(clip);
   return [...ids];
 }
 
@@ -39,11 +39,18 @@ function gaitsOf(body: RigPrivateBody, has: (clip: string) => boolean, fallback:
   return gaits !== undefined && gaits.every((gait: RigGait): boolean => has(gait.clip)) ? gaits : fallback;
 }
 
+function strikesOf(wanted: RigPrivateClip, has: (clip: string) => boolean): RigActionClip | null {
+  const found: RigStrikeClip[] = [wanted, ...(wanted.others ?? [])].filter((strike: RigStrikeClip): boolean => has(strike.clip));
+  const [first, ...others]: RigStrikeClip[] = found;
+  if (first === undefined) return null;
+  return { clip: first.clip, impactFraction: first.impactFraction, private: null, ...(others.length === 0 ? {} : { others }) };
+}
+
 function actionsOf(def: RigDef, body: RigPrivateBody, has: (clip: string) => boolean): Record<string, RigActionClip> {
   const actions: Record<string, RigActionClip> = {};
   for (const [key, entry] of Object.entries(def.clips.actions)) {
     const wanted: RigPrivateClip | undefined = body.clips.actions[key];
-    actions[key] = wanted !== undefined && has(wanted.clip) ? { clip: wanted.clip, impactFraction: wanted.impactFraction, private: null } : entry;
+    actions[key] = (wanted === undefined ? null : strikesOf(wanted, has)) ?? entry;
   }
   return actions;
 }

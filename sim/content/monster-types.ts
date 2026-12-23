@@ -74,6 +74,7 @@ export interface MonsterDef {
   readonly heatproof: boolean;
   readonly crust: BodyCrust | null;
   readonly shed: number;
+  readonly innerColor?: string;
 }
 
 export interface ScalingRamp {

@@ -1,5 +1,5 @@
 import type { Fields } from './read.ts';
-import { choice, ContentError, each, fields, flag, fraction, nonNegative, nullableText, numeric, positive, text, textList } from './read.ts';
+import { choice, colour, ContentError, each, fields, flag, fraction, nonNegative, nullableText, numeric, positive, text, textList } from './read.ts';
 import type { FollowUp } from './minion-types.ts';
 import type { AlarmDef, BodyCrust, DormantDef, FieldDelivery, GuardDef, MarkDelivery, MonsterElement, MonsterModDef, MonsterPoise, MonsterTrail, ReviveDelivery, ReviveKind, SkillCommit, SkillEchoing, SkillFlare, SkillLeap, SkillTrail, SummonDef, TrailFrom } from './combat-types.ts';
 import { REVIVE_KINDS, TRAIL_FROM } from './combat-types.ts';
@@ -186,6 +186,7 @@ export interface MonsterTraits {
   readonly heatproof: boolean;
   readonly crust: BodyCrust | null;
   readonly shed: number;
+  readonly innerColor?: string;
 }
 
 export function monsterTraits(source: Fields, where: string): MonsterTraits {
@@ -207,6 +208,7 @@ export function monsterTraits(source: Fields, where: string): MonsterTraits {
     heatproof: source['heatproof'] === undefined ? false : flag(source, 'heatproof', where),
     crust: source['crust'] === undefined || source['crust'] === null ? null : bodyCrust(source['crust'], `${where}.crust`),
     shed: zeroOrMore(source, 'shed', where),
+    ...(source['innerColor'] === undefined ? {} : { innerColor: colour(source, 'innerColor', where) }),
   };
 }
 

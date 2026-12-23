@@ -6,9 +6,12 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { EffectKit } from './effect-kit.ts';
 import { createEffectKit, KIT_BUDGETS } from './effect-kit.ts';
 import type { ParticleSystem } from './particles.ts';
-import { charged, crestShare, createShockwave, SHOCKWAVE, waveShare } from './shockwave.ts';
+import { charged, createShockwave, SHOCKWAVE, waveShare } from './shockwave.ts';
+import { createSlamTongues } from './slam-tongues.ts';
 
 const QUIET: ParticleSystem = { burst(): void {}, setDensity(): void {}, update(): void {}, clear(): void {} };
+
+const TONGUES: number = createSlamTongues(new Color(), 4, 0).meshes.length;
 
 interface Struck {
   readonly added: number;
@@ -44,34 +47,31 @@ void test('lightning lights the ground in electric blue even when the bolt itsel
   assert.deepEqual(charged(new Color(0)).toArray(), [0, 0, 0]);
 });
 
-void test('the hot crests of a wave come in only once its front has left the middle', (): void => {
-  assert.equal(crestShare(0), 0);
-  assert.equal(crestShare(SHOCKWAVE.crestFrom), 0);
-  assert.equal(crestShare(SHOCKWAVE.crestFull), 1);
-  assert.equal(crestShare(1), 1);
-  const half: number = crestShare((SHOCKWAVE.crestFrom + SHOCKWAVE.crestFull) / 2);
-  assert.ok(half > 0.4 && half < 0.6);
-});
-
-void test('the wave itself stays dark while it is still a disc under the hero, and is full once it has opened', (): void => {
+void test('the light of a slam stays dark while it is still a disc under the hero, and is full once it has opened', (): void => {
   assert.equal(waveShare(0), 0);
   assert.equal(waveShare(SHOCKWAVE.waveFrom), 0);
   assert.equal(waveShare(SHOCKWAVE.waveFull), 1);
-  assert.ok(waveShare(SHOCKWAVE.waveFull) > crestShare(SHOCKWAVE.waveFull), 'the wave leads, its hot crests follow');
 });
 
-void test('a small lightning strike is a ragged burst of light with forks, and never closes into a ring of crests', (): void => {
+void test('a small lightning strike is a ragged burst of light with forks, and only a wide one throws out tongues', (): void => {
   const small: Struck = strike(skillOf('thunderhead'), 2.6);
   const wide: Struck = strike(skillOf('thunderhead'), 7);
-  assert.equal(small.added, wide.added - 1);
+  assert.equal(wide.added - small.added, TONGUES);
   assert.equal(small.strands, wide.strands);
   assert.ok(small.strands > 1);
 });
 
-void test('a shockwave with no lightning slams up dust and draws neither a strike in the sky nor hot crests', (): void => {
+void test('a shockwave with no lightning slams up dust and draws neither a strike in the sky nor tongues of light', (): void => {
   const lit: Struck = strike(skillOf('static_brand_burst'));
   const plain: Struck = strike(skillOf('colossus_slam'));
   assert.equal(plain.strands, 0);
-  assert.equal(lit.added, plain.added + 1);
+  assert.equal(lit.added, plain.added + TONGUES);
   assert.equal(plain.sprays - lit.sprays, SHOCKWAVE.slamPuffs);
+});
+
+void test('a wide fire slam throws tongues of flame, and a small one is a single burst', (): void => {
+  const wide: Struck = strike(skillOf('thunderclap'), 4.6);
+  const small: Struck = strike(skillOf('thunderclap'), 0.6);
+  assert.equal(wide.strands, 0);
+  assert.equal(wide.added - small.added, TONGUES);
 });

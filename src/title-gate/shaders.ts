@@ -8,6 +8,7 @@ export const GATE_LIGHT = {
   tint: { least: 0.25, most: 0.95, floor: 0.0015 },
   shed: { soft: 0.045, share: 0.7, knee: 0.9, near: 4.5, floor: 0.004, least: 0.25, most: 1.9, plain: 0.25 },
   dawn: [0.5, 0.7, 0.95],
+  mistSettles: 0.55,
 } as const;
 
 const vector = (parts: readonly number[]): string => `vec3(${parts.map((part: number): string => part.toFixed(4)).join(', ')})`;
@@ -64,6 +65,9 @@ float clouds(vec2 at) {
 vec2 cell(vec2 at, vec2 tile, vec2 tiles) {
   vec2 inset = vec2(0.002);
   return (tile + clamp(at, inset, 1.0 - inset)) / tiles;
+}
+float misted() {
+  return smoothstep(${GATE_LIGHT.mistSettles.toFixed(2)}, 1.0, u_mist);
 }
 float gapWidth() {
   return HALF * (1.0 - cos(u_angle));
@@ -247,7 +251,7 @@ void main() {
   float core = exp(-length((at - vec2(0.0, 3.1)) * vec2(0.46, 0.36)));
   float wisp = clouds(vec2(at.x * 0.13 - u_time * 0.02, at.y * 0.09 + u_time * 0.015));
   vec3 light = DAWN * (0.07 + core * 1.7) * (0.24 + roll * 0.85 + wisp * 0.75) * max(u_dawn, u_seam * 0.55);
-  light = mix(light, u_mistColour, u_mist);
+  light = mix(light, u_mistColour, misted());
   o_colour = shown(light, (1.0 - u_clear) * hole(plane));
 }
 `;
@@ -281,7 +285,7 @@ out vec4 o_colour;
 void main() {
   vec3 light = unpack(texture(u_passage, v_spot).rgb) * (0.04 + 0.36 * max(u_dawn, u_seam * 0.3));
   light = mix(light, DAWN * u_dawn * 0.42, 0.35 * smoothstep(1.2, 5.05, v_world.y));
-  light = mix(light, u_mistColour, u_mist);
+  light = mix(light, u_mistColour, misted());
   o_colour = shown(light, 1.0 - smoothstep(0.35, 1.0, u_clear));
 }
 `;

@@ -1,0 +1,33 @@
+.cell-unread {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(closest-side, rgba(5, 8, 13, 0.86) 42%, rgba(5, 8, 13, 0));
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: #e8c98a;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    scale var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.cell.unread > .cell-unread {
+  opacity: 1;
+  scale: 1;
+}
+
+body.touch .cell-unread {
+  width: 21px;
+  height: 21px;
+  font-size: 16px;
+}

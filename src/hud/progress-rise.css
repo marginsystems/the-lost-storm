@@ -113,6 +113,10 @@
   text-shadow: var(--legible-shadow);
 }
 
+body.touch:has(.level-rise) .tc-rotate {
+  opacity: 0;
+}
+
 .level-rise.in::before {
   opacity: 1;
 }

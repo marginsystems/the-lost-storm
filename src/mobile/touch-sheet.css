@@ -40,6 +40,26 @@ body.touch:has(> :where(#app) > :where(#hud) > .hud-panel.open) .world-layer {
   animation: tc-btn-in var(--spring-smooth-ms) var(--spring-smooth);
 }
 
+.tc-btn.learned {
+  animation: tc-learned calc(var(--spring-smooth-ms) * 4) var(--spring-smooth) var(--spring-smooth-ms);
+}
+
+.tc-btn.arriving.learned:not([data-hud-part]) {
+  animation:
+    tc-btn-in var(--spring-smooth-ms) var(--spring-smooth) var(--spring-smooth-ms) backwards,
+    tc-learned calc(var(--spring-smooth-ms) * 4) var(--spring-smooth) var(--spring-smooth-ms);
+}
+
+.tc-btn.learned > .tc-icon.arriving {
+  animation: tc-icon-in var(--spring-bouncy-ms) var(--spring-bouncy) var(--spring-smooth-ms) backwards;
+}
+
+@keyframes tc-learned {
+  35% {
+    box-shadow: inset 0 0 18px 3px rgba(169, 226, 255, 0.42), 0 0 26px 5px rgba(120, 190, 255, 0.36);
+  }
+}
+
 .tc-btn.leaving {
   opacity: 0;
   pointer-events: none;

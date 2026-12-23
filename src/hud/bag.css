@@ -283,14 +283,39 @@ body.touch .bag-sheet.open {
   font: inherit;
   font-size: 15px;
   font-weight: 700;
+  min-width: 0;
+  max-height: 46px;
+  overflow: hidden;
   transition:
+    flex-grow var(--spring-smooth-ms) var(--spring-smooth),
+    margin var(--spring-smooth-ms) var(--spring-smooth),
+    padding var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
     background-color var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
     scale var(--spring-snappy-ms) var(--spring-snappy);
 }
 
-.bag-sheet-actions > button[hidden] {
+.bag-sheet-actions.still > button {
+  transition: none;
+}
+
+.bag-sheet-actions.bare {
   display: none;
+}
+
+.bag-sheet-actions > button.away {
+  flex-grow: 0;
+  padding: 0;
+  opacity: 0;
+}
+
+.bag-sheet-actions > .bag-sheet-main.away {
+  margin-right: -10px;
+}
+
+.bag-sheet-actions > .bag-sheet-other.away {
+  margin-left: -10px;
 }
 
 .bag-sheet-actions > .bag-sheet-main {

@@ -1,8 +1,8 @@
 import { Color } from 'three';
-import type { BodyMaterial } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import type { MonsterState, World, WorldEvent } from '../../sim/world/types.ts';
 import { fallPieces, fallWisps } from './fall-pieces.ts';
+import { type Matter, matterOf } from './struck-matter.ts';
 import type { Fallen, Later } from './hit-hold.ts';
 import { createLater, rippleDelays } from './hit-hold.ts';
 import type { BurstOptions } from './particles.ts';
@@ -16,6 +16,9 @@ export const FALL = {
   bigRing: 1.2,
   ringRadius: 2.2,
   ringTime: 0.3,
+  dustTint: 0x8d8f98,
+  dustShare: 0.75,
+  dustLight: 0.4,
   playerShake: 0.6,
   heroMaterial: 'flesh',
   burnEmbers: 22,
@@ -48,6 +51,7 @@ const FLAME: Color = new Color(FALL.flameTint);
 const LIGHTNING: Color = new Color(FALL.lightningTint);
 const WATER: Color = new Color(FALL.waterTint);
 const SHADOW: Color = new Color(FALL.shadowTint);
+const DUST: Color = new Color(FALL.dustTint);
 
 export function deathElementOf(event: Extract<WorldEvent, { type: 'damage' }>): DeathElement {
   if (event.burn || event.skill.burn !== null) return 'burn';
@@ -77,19 +81,23 @@ export interface DeathBursts {
 interface Fall {
   readonly pos: Vec2;
   readonly direction: Vec2;
-  readonly material: BodyMaterial;
+  readonly material: Matter;
   readonly tint: Color;
   readonly big: number;
   readonly element: DeathElement;
   readonly elite: boolean;
 }
 
-function ringLook(element: DeathElement, tint: Color): { readonly color: Color; readonly duration: number } {
+export function plainFallColor(tint: Color, big: number): Color {
+  return tint.clone().lerp(DUST, FALL.dustShare * (1 - big)).multiplyScalar(FALL.dustLight + (1 - FALL.dustLight) * big);
+}
+
+function ringLook(element: DeathElement, tint: Color, big: number): { readonly color: Color; readonly duration: number } {
   if (element === 'burn') return { color: EMBER, duration: FALL.burnRingTime };
   if (element === 'lightning') return { color: LIGHTNING, duration: FALL.lightningRingTime };
   if (element === 'water') return { color: WATER, duration: FALL.waterRingTime };
   if (element === 'shadow') return { color: SHADOW, duration: FALL.shadowRingTime };
-  return { color: tint, duration: FALL.ringTime };
+  return { color: plainFallColor(tint, big), duration: FALL.ringTime };
 }
 
 export function blowShare(amount: number, maxLife: number): number {
@@ -132,7 +140,7 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
     const { pos, direction, material, tint, big, element, elite } = fall;
     scatter(pos.x, pos.z, [...fallPieces({ x: pos.x, z: pos.z, dirX: direction.x, dirZ: direction.z, material, big }, density(), Math.random), ...fallWisps(pos.x, pos.z, tint.getHex(), density(), Math.random)]);
     const ringScale: number = 1 + FALL.bigRing * big + (elite ? FALL.eliteRingBoost : 0);
-    const wave = ringLook(element, tint);
+    const wave = ringLook(element, tint, big);
     ring(pos.x, pos.z, FALL.ringRadius * ringScale, wave.color, wave.duration);
     drawElement(pos, element);
     if (elite) {
@@ -165,8 +173,8 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
       for (const event of events) {
         if (event.type !== 'death' || event.team === 'player') continue;
         const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.actorId);
-        const tint: Color = monster === undefined ? bone : deps.colorOf(monster.def.color);
-        const material: BodyMaterial = monster?.def.bodyMaterial ?? 'bone';
+        const material: Matter = matterOf(world, event.actorId, 'bone');
+        const tint: Color = material === 'storm' ? deps.colorOf(world.content.moments.hostileTint) : monster === undefined ? bone : deps.colorOf(monster.def.color);
         const killedBy: DeathElement = elements.get(event.actorId) ?? 'none';
         const element: DeathElement = killedBy !== 'none' ? killedBy : monster !== undefined && monster.burn !== null ? 'burn' : 'none';
         const elite: boolean = monster !== undefined && (monster.def.mods.length > 0 || monster.def.boss !== null);

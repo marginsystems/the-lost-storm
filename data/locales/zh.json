@@ -875,6 +875,7 @@
   "Taken · everything you hold grows from here": "已选 · 你持有的一切都从这里生长",
   "Choose where you begin": "选择你的起点",
   "Cost {count} skill points": "需要 {count} 个技能点",
+  "Take · {count} points": "学习 · {count} 点",
   "{line} · {count} points along the lit route": "{line} · 点亮路线上共 {count} 点",
   "{count} points: choose a place": "{count} 点：选择一个节点",
   "take back": "取回",

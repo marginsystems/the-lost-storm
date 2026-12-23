@@ -851,6 +851,7 @@
   "Taken · everything you hold grows from here": "取得済み · 持っているものはすべてここから伸びます",
   "Choose where you begin": "始める場所を選ぶ",
   "Cost {count} skill points": "スキルポイント{count}を消費",
+  "Take · {count} points": "習得 · {count}ポイント",
   "{line} · {count} points along the lit route": "{line} · 灯った道筋に{count}ポイント",
   "{count} points: choose a place": "{count}ポイント: 場所を選んでください",
   "take back": "買い戻す",

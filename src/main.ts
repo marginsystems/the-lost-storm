@@ -52,7 +52,7 @@ import type { Leaderboard } from './backend/api.ts';
 import type { NameVoiceClient } from './backend/name-voice.ts';
 import { createBrowserNameVoice } from './opening/browser-voice.ts';
 import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
-import { loadCharacters, loadNeeds, startPrivateAssets, usePrivateClips } from './render/character-loader.ts';
+import { loadCharacters, loadNeeds, loadNeedsPaced, startPrivateAssets, usePrivateClips } from './render/character-loader.ts';
 import type { PrivateClips } from './render/private-clips.ts';
 import { browserClipDeps } from './render/private-clips.ts';
 import { readAssetBase } from './audio/manifest.ts';
@@ -166,7 +166,7 @@ async function start(): Promise<void> {
   })));
   const loot: LootView = createLootView(stage.scene, library);
   const loadGear = (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate);
-  const gearAhead: (events: readonly WorldEvent[]) => void = gearListener(world, loadGear, warnInConsole);
+  const gearAhead: (events: readonly WorldEvent[]) => void = gearListener(world, loadGear, (needs: CharacterNeeds): Promise<void> => loadNeedsPaced(loader, content, dresser, library, needs, loadGate), warnInConsole);
   boot.progress.report('scene', 1, 4);
   loadingStarter = false;
   const zones: ZoneStage = createZoneStage(parts, firstView);

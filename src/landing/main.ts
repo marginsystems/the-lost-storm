@@ -5,6 +5,7 @@ import { createLobbyApi } from '../backend/lobby-api.ts';
 import { acquisitionSource } from '../track/acquisition.ts';
 import type { AcquisitionSource } from '../track/acquisition.ts';
 import { sanitizeInviteName } from '../party/invite-link.ts';
+import { wireAhead } from './ahead.ts';
 import { wireLeave } from './leave.ts';
 import { mountClips } from './clips.ts';
 import { mountHero } from './hero.ts';
@@ -99,6 +100,7 @@ if (source !== null || hasJoin || hasBuild) {
   }
 }
 wireLeave();
+wireAhead();
 
 const heroRoot: HTMLElement | null = element('top', HTMLElement);
 const heroCanvas: HTMLCanvasElement | null = element('hero-canvas', HTMLCanvasElement);

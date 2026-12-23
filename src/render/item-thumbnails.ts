@@ -31,7 +31,8 @@ import { texturesOf, uploadPaced } from './warm-up.ts';
 import type { PictureReader } from './picture-reader.ts';
 import { createPictureReader, snapCanvas } from './picture-reader.ts';
 import { launchPictureWorker } from './picture-worker-launch.ts';
-import { readPixelsLater, straightRows } from './pixel-readback.ts';
+import { pictureRows } from './picture-lift.ts';
+import { readPixelsLater } from './pixel-readback.ts';
 import { encodePng } from './png.ts';
 import { withZoneBounceSuspended } from './zone-bounce.ts';
 
@@ -63,6 +64,7 @@ export const THUMBNAIL = {
   charmTilt: 0.18,
   charmTurn: -0.25,
   charmShare: 0.22,
+  cordReach: 0.8,
   wideFrom: 2,
   sleeveLift: Math.PI / 2,
   sleeveHang: -Math.PI / 2,
@@ -131,7 +133,7 @@ async function readHere(renderer: WebGLRenderer, width: number, height: number, 
   const pixels: Uint8Array | null = await readPixelsLater(gl, { x: 0, y: 0, width, height }, pacer);
   if (pixels === null) return null;
   try {
-    return await encodePng(straightRows(pixels, width, height), width, height);
+    return await encodePng(pictureRows(pixels, width, height), width, height);
   } catch {
     return null;
   }
@@ -319,8 +321,21 @@ export function oneGlove(posed: Group): Box3 {
   return box.isEmpty() ? boundsOf(posed) : box;
 }
 
+function belowCord(posed: Group, whole: Box3): Box3 {
+  const cord: number = whole.min.y + (whole.max.y - whole.min.y) * THUMBNAIL.cordReach;
+  const pendant: Box3 = new Box3();
+  posed.traverse((node: Object3D): void => {
+    if (!(node instanceof Mesh)) return;
+    const part: Box3 = new Box3().setFromObject(node, true);
+    if (part.max.y < cord) pendant.union(part);
+  });
+  return pendant;
+}
+
 export function hanging(posed: Group): Box3 {
   const whole: Box3 = boundsOf(posed);
+  const pendant: Box3 = belowCord(posed, whole);
+  if (!pendant.isEmpty()) return pendant;
   const below: number = whole.min.y + (whole.max.y - whole.min.y) * THUMBNAIL.charmShare;
   const box: Box3 = new Box3();
   eachVertex(posed, (local: Vector3, placed: Matrix4): void => {
@@ -515,6 +530,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
   const reader: PictureReader<HTMLCanvasElement> = createPictureReader({ launch: launchPictureWorker, snap: snapCanvas, timers });
   let studio: Studio | null = null;
   let closed: boolean = false;
+  const shut = (): boolean => closed;
   let line: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
     const next: Promise<T> = line.then(work);
@@ -524,7 +540,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
   const opened = async (): Promise<Studio | null> => {
     if (closed || studio !== null) return studio;
     const made: Studio = await openStudio(pacer);
-    if (closed) {
+    if (shut()) {
       made.close();
       return null;
     }

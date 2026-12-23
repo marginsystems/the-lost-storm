@@ -7,8 +7,22 @@
   grid-template-columns: repeat(var(--count), minmax(0, 1fr));
 }
 
+.display-settings .display-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+}
+
+.pause .display-settings .display-foot .set-detail {
+  flex: 1 1 240px;
+  margin-bottom: 0;
+}
+
 .display-settings .display-reset {
-  align-self: end;
+  flex: none;
+  margin-left: auto;
 }
 
 .display-settings .display-status {

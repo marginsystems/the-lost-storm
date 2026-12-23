@@ -851,6 +851,7 @@
   "Taken · everything you hold grows from here": "Vergeben · alles, was du hältst, wächst von hier",
   "Choose where you begin": "Wähle, wo du beginnst",
   "Cost {count} skill points": {"one":"Kosten: {count} Fertigkeitspunkt","other":"Kosten: {count} Fertigkeitspunkte"},
+  "Take · {count} points": {"one":"Nehmen · {count} Punkt","other":"Nehmen · {count} Punkte"},
   "{line} · {count} points along the lit route": {"one":"{line} · {count} Punkt entlang der beleuchteten Route","other":"{line} · {count} Punkte entlang der beleuchteten Route"},
   "{count} points: choose a place": {"one":"{count} Punkt: wähle einen Ort","other":"{count} Punkte: wähle einen Ort"},
   "take back": "zurücknehmen",
