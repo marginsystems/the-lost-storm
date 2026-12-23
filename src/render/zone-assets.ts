@@ -1,3 +1,4 @@
+import { caveWallLook } from './cave-wall-look.ts';
 import { modelChoices } from './zone-placements.ts';
 import { FORGE_ROCKS } from './forge-bank.ts';
 import { crusherListed, crusherSite, CRUSHER_MODELS, CRUSHER_SURFACES } from './crusher-site.ts';
@@ -10,6 +11,7 @@ import { ROAD_GATES } from '../../sim/content/road-gates.ts';
 import { shoreKit, STONE_ONLY, type BoundaryKit } from './shore-kits.ts';
 import { horizons } from './horizons.ts';
 import type { Content, PropDef, ZoneDef, ZoneExit } from '../../sim/content/types.ts';
+import type { CaveWallLook } from '../../sim/content/cave-walls.ts';
 import { zoneMarkerModels, zoneMarkerSurfaces } from '../../sim/content/markers.ts';
 import { waitingFlash } from '../../sim/world/flash.ts';
 import type { World } from '../../sim/world/types.ts';
@@ -113,6 +115,8 @@ export function zoneSurfaces(content: Content, zone: ZoneDef): Set<string> {
     if (def !== undefined) for (const id of Object.values(def.surfaces)) ids.add(id);
   }
   for (const id of zoneMarkerSurfaces(content, zone)) ids.add(id);
+  const walls: CaveWallLook | null = caveWallLook(zone);
+  if (walls !== null) ids.add(walls.surface);
   for (const form of vaultForms(zone)) for (const id of Object.values(vaultDress(zone, form))) ids.add(id);
   for (const attachment of content.attachments.values()) for (const id of Object.values(attachment.surfaces)) ids.add(id);
   for (const wearable of content.wearables.values()) for (const id of Object.values(wearable.surfaces)) ids.add(id);

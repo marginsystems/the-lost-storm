@@ -1,0 +1,453 @@
+import { BufferGeometry, Color, Float32BufferAttribute, Mesh, Uint32BufferAttribute } from 'three';
+import type { MeshBasicMaterial, MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
+import type { CaveWallLook } from '../../sim/content/cave-walls.ts';
+import type { Content, SurfaceDef, ZoneDef } from '../../sim/content/types.ts';
+import { isFloorCell } from '../../sim/nav/layout.ts';
+import { terrainNoise } from '../../sim/nav/terrain.ts';
+import type { Work } from '../../sim/work.ts';
+import { drained } from '../../sim/work.ts';
+import type { LidShape } from './cave-lid.ts';
+import { caveLid, caveLidShape, NO_LID } from './cave-lid.ts';
+import type { OutlinePoint } from './cave-wall-outline.ts';
+import { caveOutlines } from './cave-wall-outline.ts';
+import { caveWallLook } from './cave-wall-look.ts';
+import type { FramePacer } from './paced-work.ts';
+import { stepPaced } from './paced-work.ts';
+import type { PropDressing } from './surfaces.ts';
+import { carryLook, propSurfaceMaterial } from './surfaces.ts';
+import { glsl } from './glsl.ts';
+import { patchZoneLightMaterial } from './zone-light-bake.ts';
+
+interface FootingRow {
+  readonly inward: number;
+  readonly rise: number;
+  readonly swell: number;
+  readonly shade: number;
+}
+
+interface CaveWallTuning {
+  readonly rows: readonly number[];
+  readonly caps: readonly number[];
+  readonly footing: readonly FootingRow[];
+  readonly footingScale: number;
+  readonly skirt: number;
+  readonly stand: number;
+  readonly lean: number;
+  readonly leanCurve: number;
+  readonly broad: number;
+  readonly broadScale: number;
+  readonly fine: number;
+  readonly fineScale: number;
+  readonly ledge: number;
+  readonly ledgeTall: number;
+  readonly ledgeWide: number;
+  readonly ledgeSoft: number;
+  readonly buttress: number;
+  readonly buttressScale: number;
+  readonly footHold: number;
+  readonly nearFrom: number;
+  readonly nearTo: number;
+  readonly hide: number;
+  readonly hideClear: number;
+  readonly hideStep: number;
+  readonly hideReach: number;
+  readonly raggedScale: number;
+  readonly jagged: number;
+  readonly jaggedScale: number;
+  readonly meet: number;
+  readonly farFall: number;
+  readonly nearFall: number;
+  readonly capNoise: number;
+  readonly footShade: number;
+  readonly faceShade: number;
+  readonly edgeShade: number;
+  readonly capFade: number;
+  readonly tile: number;
+  readonly blackFrom: number;
+  readonly blackTo: number;
+  readonly yieldEvery: number;
+  readonly lightFrom: number;
+  readonly lightRise: number;
+  readonly noGround: number;
+  readonly damp: number;
+  readonly facet: number;
+  readonly frameMs: number;
+  readonly shelfAcross: number;
+  readonly shelfUp: number;
+  readonly shelfCentre: number;
+  readonly stagger: number;
+  readonly broadUpX: number;
+  readonly broadUpZ: number;
+  readonly fineUpX: number;
+  readonly fineUpZ: number;
+  readonly bend: number;
+  readonly bendScale: number;
+  readonly loosen: number;
+  readonly fullFrom: number;
+  readonly nearJagged: number;
+  readonly clearFrom: number;
+  readonly toneLeast: number;
+  readonly toneRange: number;
+  readonly toneScale: number;
+  readonly footTo: number;
+  readonly edgeFrom: number;
+  readonly capScale: number;
+}
+
+export const CAVE_WALLS: CaveWallTuning = {
+  rows: [0, 0.07, 0.15, 0.24, 0.33, 0.43, 0.53, 0.63, 0.73, 0.83, 0.92, 1],
+  caps: [0.45, 1.1, 2, 3.2, 4.6],
+  footing: [
+    { inward: 1.7, rise: -0.5, swell: 0.2, shade: 0.5 },
+    { inward: 0.9, rise: -0.06, swell: 0.06, shade: 0.62 },
+    { inward: 0.3, rise: 0, swell: 0.05, shade: 0.52 },
+  ],
+  footingScale: 0.9,
+  skirt: 5,
+  stand: 0.12,
+  lean: 0.3,
+  leanCurve: 1.4,
+  broad: 0.8,
+  broadScale: 0.24,
+  fine: 0.22,
+  fineScale: 1.3,
+  ledge: 0.78,
+  ledgeTall: 1.05,
+  ledgeWide: 1.9,
+  ledgeSoft: 0.22,
+  buttress: 0.95,
+  buttressScale: 0.33,
+  footHold: 0.35,
+  nearFrom: -0.3,
+  nearTo: 0.4,
+  hide: 0.85,
+  hideClear: 3.4,
+  hideStep: 0.5,
+  hideReach: 10,
+  raggedScale: 0.17,
+  jagged: 0.55,
+  jaggedScale: 0.85,
+  meet: 0.5,
+  farFall: 0.12,
+  nearFall: 0.14,
+  capNoise: 0.7,
+  footShade: 0.42,
+  faceShade: 0.92,
+  edgeShade: 1.18,
+  capFade: 1.25,
+  tile: 28,
+  blackFrom: 0.02,
+  blackTo: 0.24,
+  yieldEvery: 160,
+  lightFrom: 0.7,
+  lightRise: 3.4,
+  noGround: -60,
+  damp: 0.3,
+  facet: 0.62,
+  frameMs: 4,
+  shelfAcross: 7.31,
+  shelfUp: 3.17,
+  shelfCentre: 0.5,
+  stagger: 0.5,
+  broadUpX: 0.19,
+  broadUpZ: 0.23,
+  fineUpX: 0.61,
+  fineUpZ: 0.53,
+  bend: 0.45,
+  bendScale: 0.21,
+  loosen: 1.6,
+  fullFrom: 2,
+  nearJagged: 0.35,
+  clearFrom: 0.6,
+  toneLeast: 0.86,
+  toneRange: 0.14,
+  toneScale: 0.31,
+  footTo: 0.35,
+  edgeFrom: 0.8,
+  capScale: 0.4,
+};
+
+const SALT = { broad: 201, fine: 202, ledge: 203, ragged: 204, cap: 205, tone: 206, buttress: 207, jagged: 208, bend: 209, footing: 210 } as const;
+
+export interface WallBatch {
+  readonly positions: number[];
+  readonly normals: number[];
+  readonly colors: number[];
+  readonly feet: number[];
+  readonly rises: number[];
+  readonly indices: number[];
+}
+
+export interface CaveWalls {
+  readonly meshes: readonly Mesh[];
+  dispose(): void;
+}
+
+interface Ring {
+  readonly columns: number;
+  readonly rows: number;
+  readonly places: Float32Array;
+  readonly shades: Float32Array;
+  readonly feet: Float32Array;
+}
+
+function smooth(from: number, to: number, value: number): number {
+  const t: number = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+}
+
+function floorHere(zone: ZoneDef, x: number, z: number): boolean {
+  return isFloorCell(zone, Math.floor(x / zone.cellSize), Math.floor(z / zone.cellSize));
+}
+
+function floorAlong(zone: ZoneDef, x: number, z: number, dx: number, dz: number): number {
+  for (let reach: number = CAVE_WALLS.hideStep; reach < CAVE_WALLS.hideReach; reach += CAVE_WALLS.hideStep) {
+    if (floorHere(zone, x + dx * reach, z + dz * reach)) return reach;
+  }
+  return CAVE_WALLS.hideReach;
+}
+
+export function hideLimit(zone: ZoneDef, look: CaveWallLook, x: number, z: number): number {
+  if (floorHere(zone, x, z)) return look.low;
+  const behind: number = floorAlong(zone, x, z, -Math.SQRT1_2, -Math.SQRT1_2);
+  return behind >= CAVE_WALLS.hideReach ? Number.POSITIVE_INFINITY : look.low + Math.max(0, behind - CAVE_WALLS.hideClear) * CAVE_WALLS.hide;
+}
+
+function steppedNoise(across: number, up: number, salt: number): number {
+  const column: number = Math.floor(across);
+  const from: number = terrainNoise(column * CAVE_WALLS.shelfAcross + CAVE_WALLS.shelfCentre, up * CAVE_WALLS.shelfUp + CAVE_WALLS.shelfCentre, salt);
+  const to: number = terrainNoise((column + 1) * CAVE_WALLS.shelfAcross + CAVE_WALLS.shelfCentre, up * CAVE_WALLS.shelfUp + CAVE_WALLS.shelfCentre, salt);
+  return from + (to - from) * smooth(CAVE_WALLS.shelfCentre - CAVE_WALLS.ledgeSoft, CAVE_WALLS.shelfCentre + CAVE_WALLS.ledgeSoft, across - column);
+}
+
+function bulge(at: OutlinePoint, y: number): number {
+  const { x, z, along } = at;
+  const broad: number = terrainNoise(x * CAVE_WALLS.broadScale + y * CAVE_WALLS.broadUpX, z * CAVE_WALLS.broadScale - y * CAVE_WALLS.broadUpZ, SALT.broad);
+  const fine: number = terrainNoise(x * CAVE_WALLS.fineScale + y * CAVE_WALLS.fineUpX, z * CAVE_WALLS.fineScale - y * CAVE_WALLS.fineUpZ, SALT.fine);
+  const pillar: number = 1 - Math.abs(terrainNoise(x * CAVE_WALLS.buttressScale, z * CAVE_WALLS.buttressScale, SALT.buttress));
+  const bent: number = y / CAVE_WALLS.ledgeTall + CAVE_WALLS.bend * terrainNoise(x * CAVE_WALLS.bendScale, z * CAVE_WALLS.bendScale, SALT.bend);
+  const shelf: number = Math.floor(bent);
+  const rise: number = smooth(1 - CAVE_WALLS.ledgeSoft * 2, 1, bent - shelf);
+  const across: number = along / CAVE_WALLS.ledgeWide;
+  const here: number = steppedNoise(across + (shelf % 2) * CAVE_WALLS.stagger, shelf, SALT.ledge);
+  const over: number = steppedNoise(across + ((shelf + 1) % 2) * CAVE_WALLS.stagger, shelf + 1, SALT.ledge);
+  return CAVE_WALLS.broad * (0.5 + 0.5 * broad) + CAVE_WALLS.fine * fine + CAVE_WALLS.ledge * (0.5 + 0.5 * (here + (over - here) * rise)) + CAVE_WALLS.buttress * (1 - pillar * pillar);
+}
+
+function* ringOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoint[]): Work<Ring> {
+  const columns: number = outline.length;
+  const base: number = CAVE_WALLS.footing.length;
+  const crest: number = base + CAVE_WALLS.rows.length;
+  const rows: number = crest + CAVE_WALLS.caps.length + 1;
+  const places: Float32Array = new Float32Array(columns * rows * 3);
+  const shades: Float32Array = new Float32Array(columns * rows);
+  const feet: Float32Array = new Float32Array(columns * 3);
+  for (let column: number = 0; column < columns; column += 1) {
+    if (column % CAVE_WALLS.yieldEvery === 0) yield;
+    const at: OutlinePoint | undefined = outline[column];
+    if (at === undefined) continue;
+    feet[column * 3] = at.x - at.outX * CAVE_WALLS.lightFrom;
+    feet[column * 3 + 1] = at.foot;
+    feet[column * 3 + 2] = at.z - at.outZ * CAVE_WALLS.lightFrom;
+    const near: number = smooth(CAVE_WALLS.nearFrom, CAVE_WALLS.nearTo, (at.outX + at.outZ) * Math.SQRT1_2);
+    const jagged: number = CAVE_WALLS.jagged * terrainNoise(at.x * CAVE_WALLS.jaggedScale, at.z * CAVE_WALLS.jaggedScale, SALT.jagged);
+    const ragged: number = terrainNoise(at.x * CAVE_WALLS.raggedScale, at.z * CAVE_WALLS.raggedScale, SALT.ragged) * look.ragged + jagged;
+    const limit: number = hideLimit(zone, look, at.x + at.outX, at.z + at.outZ);
+    const height: number = Math.min(limit, look.low + (look.tall + ragged - look.low) * (1 - near)) + jagged * CAVE_WALLS.nearJagged * near;
+    const clear: number = Math.max(0, floorAlong(zone, at.x + at.outX * CAVE_WALLS.clearFrom, at.z + at.outZ * CAVE_WALLS.clearFrom, at.outX, at.outZ) * CAVE_WALLS.meet);
+    const tone: number = CAVE_WALLS.toneLeast + CAVE_WALLS.toneRange * terrainNoise(at.x * CAVE_WALLS.toneScale, at.z * CAVE_WALLS.toneScale, SALT.tone);
+    const footing: number = terrainNoise(at.x * CAVE_WALLS.footingScale, at.z * CAVE_WALLS.footingScale, SALT.footing);
+    const put = (row: number, out: number, y: number, shade: number): void => {
+      const index: number = row * columns + column;
+      places[index * 3] = at.x + at.outX * out;
+      places[index * 3 + 1] = at.foot + y;
+      places[index * 3 + 2] = at.z + at.outZ * out;
+      shades[index] = tone * shade;
+    };
+    CAVE_WALLS.footing.forEach(({ inward, rise, swell, shade }: FootingRow, row: number): void => put(row, -inward, rise + swell * footing, shade));
+    let last: number = 0;
+    CAVE_WALLS.rows.forEach((t: number, row: number): void => {
+      const y: number = height * t;
+      const loose: number = Math.min(1, CAVE_WALLS.footHold + t * CAVE_WALLS.loosen);
+      const out: number = Math.min(clear, CAVE_WALLS.stand + CAVE_WALLS.lean * height * t ** CAVE_WALLS.leanCurve + Math.max(0, bulge(at, y)) * loose * Math.min(1, height / CAVE_WALLS.fullFrom));
+      last = out;
+      put(base + row, out, y, CAVE_WALLS.footShade + (CAVE_WALLS.faceShade - CAVE_WALLS.footShade) * smooth(0, CAVE_WALLS.footTo, t) + (CAVE_WALLS.edgeShade - CAVE_WALLS.faceShade) * smooth(CAVE_WALLS.edgeFrom, 1, t));
+    });
+    let end: number = last;
+    let lowest: number = height;
+    CAVE_WALLS.caps.forEach((width: number, step: number): void => {
+      const out: number = Math.max(last, Math.min(clear, last + width));
+      const x: number = at.x + at.outX * out;
+      const z: number = at.z + at.outZ * out;
+      const over: number = out - last;
+      const fall: number = CAVE_WALLS.farFall + (CAVE_WALLS.nearFall - CAVE_WALLS.farFall) * near;
+      const free: number = height - over * fall + CAVE_WALLS.capNoise * terrainNoise(x * CAVE_WALLS.capScale, z * CAVE_WALLS.capScale, SALT.cap) * (1 - near) * Math.min(1, over);
+      end = out;
+      lowest = Math.min(free, hideLimit(zone, look, x, z));
+      put(crest + step, out, lowest, CAVE_WALLS.edgeShade * Math.exp(-width / CAVE_WALLS.capFade) * (step === CAVE_WALLS.caps.length - 1 ? 0 : 1));
+    });
+    put(rows - 1, end, Math.min(lowest, -CAVE_WALLS.skirt), 0);
+  }
+  return { columns, rows, places, shades, feet };
+}
+
+function* normalsOf(ring: Ring): Work<Float32Array> {
+  const { columns, rows, places } = ring;
+  const normals: Float32Array = new Float32Array(places.length);
+  const read = (column: number, row: number, axis: number): number => places[(row * columns + ((column + columns) % columns)) * 3 + axis] ?? 0;
+  for (let row: number = 0; row < rows; row += 1) {
+    yield;
+    const below: number = Math.max(0, row - 1);
+    const above: number = Math.min(rows - 1, row + 1);
+    for (let column: number = 0; column < columns; column += 1) {
+      const ax: number = read(column + 1, row, 0) - read(column - 1, row, 0);
+      const ay: number = read(column + 1, row, 1) - read(column - 1, row, 1);
+      const az: number = read(column + 1, row, 2) - read(column - 1, row, 2);
+      const bx: number = read(column, above, 0) - read(column, below, 0);
+      const by: number = read(column, above, 1) - read(column, below, 1);
+      const bz: number = read(column, above, 2) - read(column, below, 2);
+      const nx: number = ay * bz - az * by;
+      const ny: number = az * bx - ax * bz;
+      const nz: number = ax * by - ay * bx;
+      const length: number = Math.max(Math.hypot(nx, ny, nz), Number.EPSILON);
+      const index: number = (row * columns + column) * 3;
+      normals[index] = nx / length;
+      normals[index + 1] = ny / length;
+      normals[index + 2] = nz / length;
+    }
+  }
+  return normals;
+}
+
+function* addRing(batches: Map<string, WallBatch>, ring: Ring, tint: Color): Work {
+  const { columns, rows, places, shades, feet } = ring;
+  const normals: Float32Array = yield* normalsOf(ring);
+  const push = (batch: WallBatch, column: number): void => {
+    for (let row: number = 0; row < rows; row += 1) {
+      const index: number = row * columns + (column % columns);
+      for (let axis: number = 0; axis < 3; axis += 1) {
+        batch.positions.push(places[index * 3 + axis] ?? 0);
+        batch.normals.push(normals[index * 3 + axis] ?? 0);
+      }
+      const shade: number = shades[index] ?? 0;
+      const foot: number = (column % columns) * 3;
+      batch.colors.push(tint.r * shade, tint.g * shade, tint.b * shade);
+      batch.feet.push(feet[foot] ?? 0, feet[foot + 2] ?? 0);
+      batch.rises.push((places[index * 3 + 1] ?? 0) - (feet[foot + 1] ?? 0));
+    }
+  };
+  const keyOf = (column: number): string => {
+    const index: number = (column % columns) * 3;
+    return `${Math.floor((places[index] ?? 0) / CAVE_WALLS.tile)},${Math.floor((places[index + 2] ?? 0) / CAVE_WALLS.tile)}`;
+  };
+  let open: string = '';
+  for (let column: number = 0; column < columns; column += 1) {
+    if (column % CAVE_WALLS.yieldEvery === 0) yield;
+    const key: string = keyOf(column);
+    const batch: WallBatch = batches.get(key) ?? { positions: [], normals: [], colors: [], feet: [], rises: [], indices: [] };
+    batches.set(key, batch);
+    if (open !== key) push(batch, column);
+    open = key;
+    push(batch, column + 1);
+    const right: number = batch.positions.length / 3 - rows;
+    const left: number = right - rows;
+    for (let row: number = 0; row < rows - 1; row += 1) batch.indices.push(left + row, right + row, left + row + 1, left + row + 1, right + row, right + row + 1);
+  }
+}
+
+function wallTint(look: CaveWallLook): Color {
+  return new Color(look.shade).multiplyScalar(look.gain);
+}
+
+export function* caveWallBatches(zone: ZoneDef, look: CaveWallLook): Work<WallBatch[]> {
+  const batches: Map<string, WallBatch> = new Map<string, WallBatch>();
+  const tint: Color = wallTint(look);
+  for (const outline of yield* caveOutlines(zone)) {
+    const ring: Ring = yield* ringOf(zone, look, outline);
+    yield* addRing(batches, ring, tint);
+  }
+  return [...batches.values()];
+}
+
+const VERTEX_HEAD: string = 'attribute float wallRise;\nvarying float vWallRise;';
+const VERTEX_FOOT: string = 'vZoneLightWorld.xz = uv;\nvWallRise = wallRise;';
+const POOL: string = 'reflectedLight.directDiffuse += zoneLightPool *';
+const ROCK_NORMAL: string = 'vec3 propN = normalize( vPropNormal );';
+
+export function patchWallShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader'>, look: CaveWallLook): void {
+  if (!shader.fragmentShader.includes(POOL)) throw new Error('The wall shader has no baked fire light to spread up the rock');
+  if (!shader.fragmentShader.includes(ROCK_NORMAL)) throw new Error('The wall shader has no rock normal to chisel');
+  const full: number = wallTint(look).g;
+  shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace(/}\s*$/, `${VERTEX_FOOT}\n}`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('void main() {', 'varying float vWallRise;\nvoid main() {')
+    .replace(POOL, `reflectedLight.directDiffuse += exp( -max( vWallRise, 0.0 ) / ${glsl(CAVE_WALLS.lightRise)} ) * zoneLightPool *`)
+    .replace(ROCK_NORMAL, `vec3 wallFace = normalize( cross( dFdx( vPropWorld ), dFdy( vPropWorld ) ) );\nvec3 propN = normalize( mix( normalize( vPropNormal ), wallFace * sign( dot( wallFace, vPropNormal ) ), ${glsl(CAVE_WALLS.facet)} ) );`)
+    .replace('#include <fog_fragment>', `#include <fog_fragment>\ngl_FragColor.rgb *= smoothstep( ${glsl(CAVE_WALLS.blackFrom * full)}, ${glsl(CAVE_WALLS.blackTo * full)}, vColor.g );`);
+}
+
+function wallMaterial(material: MeshStandardMaterial, look: CaveWallLook): MeshStandardMaterial {
+  patchZoneLightMaterial(material);
+  const before: MeshStandardMaterial['onBeforeCompile'] = material.onBeforeCompile.bind(material);
+  const key: string = `${material.customProgramCacheKey()}|cave-wall-${wallTint(look).g}`;
+  material.vertexColors = true;
+  material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
+    before(shader, renderer);
+    patchWallShader(shader, look);
+  };
+  material.customProgramCacheKey = (): string => key;
+  return material;
+}
+
+export function caveWallMeshes(content: Content, look: CaveWallLook, dressing: PropDressing, batches: readonly WallBatch[]): CaveWalls | null {
+  const surface: SurfaceDef | undefined = content.surfaces.get(look.surface);
+  if (surface === undefined) return null;
+  const shared: MeshStandardMaterial = propSurfaceMaterial(surface, dressing);
+  const material: MeshStandardMaterial = wallMaterial(carryLook(shared, shared.clone()), look);
+  const meshes: Mesh[] = batches.map((batch: WallBatch): Mesh => {
+    const geometry: BufferGeometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(batch.positions, 3));
+    geometry.setAttribute('normal', new Float32BufferAttribute(batch.normals, 3));
+    geometry.setAttribute('uv', new Float32BufferAttribute(batch.feet, 2));
+    geometry.setAttribute('color', new Float32BufferAttribute(batch.colors, 3));
+    geometry.setAttribute('wallRise', new Float32BufferAttribute(batch.rises, 1));
+    geometry.setIndex(new Uint32BufferAttribute(batch.indices, 1));
+    geometry.computeBoundingSphere();
+    const mesh: Mesh = new Mesh(geometry, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    return mesh;
+  });
+  return {
+    meshes,
+    dispose(): void {
+      for (const mesh of meshes) mesh.geometry.dispose();
+      material.dispose();
+    },
+  };
+}
+
+export async function buildCaveWalls(content: Content, zone: ZoneDef, dressing: PropDressing, pacer: FramePacer | null): Promise<CaveWalls | null> {
+  const look: CaveWallLook | null = caveWallLook(zone);
+  if (look === null) return null;
+  const batches: WallBatch[] = [];
+  let shape: LidShape = NO_LID;
+  function* gathered(wall: CaveWallLook): Work {
+    batches.push(...(yield* caveWallBatches(zone, wall)));
+    shape = yield* caveLidShape(zone);
+  }
+  if (pacer === null) drained(gathered(look));
+  else await stepPaced(gathered(look), pacer, CAVE_WALLS.frameMs, (): boolean => true);
+  const walls: CaveWalls | null = caveWallMeshes(content, look, { wet: dressing.wet * CAVE_WALLS.damp, ground: CAVE_WALLS.noGround }, batches);
+  if (walls === null) return null;
+  const lid: Mesh<BufferGeometry, MeshBasicMaterial> = caveLid(shape);
+  return {
+    meshes: [...walls.meshes, lid],
+    dispose(): void {
+      walls.dispose();
+      lid.geometry.dispose();
+      lid.material.dispose();
+    },
+  };
+}
