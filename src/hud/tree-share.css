@@ -35,9 +35,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(242, 208, 128, 0.52);
+  padding: 6px 6px 6px 12px;
+  border-radius: 5px;
   background: rgba(9, 13, 21, 0.88);
   color: #f3e5c4;
   font: 600 12px/1.3 var(--sans, system-ui, sans-serif);
@@ -56,13 +55,14 @@
 }
 
 .tree-guide-clear {
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 4px 8px;
+  border-radius: 3px;
+  border: 0;
   background: rgba(255, 255, 255, 0.08);
   color: #dce4f0;
   font: 600 11px/1.2 var(--sans, system-ui, sans-serif);
   cursor: pointer;
+  transition: background var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .tree-guide-clear:hover {

@@ -27,6 +27,7 @@ import treeTakeCss from './tree-take.css?inline';
 import treeBeginningCss from './tree-beginning.css?inline';
 import treeCapstoneCss from './tree-capstone.css?inline';
 import treeCardCss from './tree-card.css?inline';
+import treePhoneCss from './tree-phone.css?inline';
 import atlasCss from './atlas.css?inline';
 import atlasActsCss from './atlas-acts.css?inline';
 import characterCss from './character.css?inline';
@@ -98,6 +99,7 @@ const SHEETS: readonly string[] = [
   treeBeginningCss,
   treeTakeCss,
   treeCardCss,
+  treePhoneCss,
   atlasCss,
   atlasActsCss,
   characterCss,

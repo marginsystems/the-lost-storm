@@ -1,0 +1,20 @@
+body.touch .chart-step {
+  display: none;
+}
+
+body.touch .chart-search {
+  height: 34px;
+  padding: 0 10px;
+  font-size: 16px;
+}
+
+body.touch :is(.chart-zoom, .chart-restart, .chart-share-btn) {
+  min-height: 34px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+body.touch .chart-restart:not(.shown),
+body.touch .chart-restart:not(.shown) ~ .chart-share-host {
+  display: none;
+}
