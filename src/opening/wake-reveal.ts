@@ -31,6 +31,7 @@ export const WAKE_MIST = {
   ruin: 0x78808a,
   bank: 0x414c59,
   bankLit: 0x9aa6b5,
+  crest: 0x9aabbf,
   mote: 0x8b95a3,
   hold: 3,
   fade: 5,
@@ -46,8 +47,8 @@ export const WAKE_ARCH = {
   bury: 0.27,
   revealFrom: 0.2,
   revealIn: 0.8,
-  hold: 0.9,
-  fadeRate: 1.15,
+  leave: 42,
+  fadeRate: 0.55,
 } as const;
 
 export function firstWake(world: World): boolean {
@@ -65,6 +66,10 @@ export function arrivalColour(world: World): string {
 
 export function wakeAirAfter(elapsed: number): number {
   return 1 - shoreEase((elapsed - WAKE_MIST.hold) / WAKE_MIST.fade);
+}
+
+export function wakeArchLeft(away: number): boolean {
+  return away > WAKE_ARCH.leave;
 }
 
 export function wakeArchAt(elapsed: number): number {

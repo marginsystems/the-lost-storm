@@ -164,6 +164,13 @@
   }
 }
 
+@media (min-aspect-ratio: 212/100) and (width >= 600px) and (height > 520px), (min-aspect-ratio: 195/100) and (width >= 600px) and (height > 520px) and (height <= 840px) {
+  .whats-new {
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    left: auto;
+  }
+}
+
 @media (width < 1024px), (max-height: 520px) {
   .whats-new {
     width: min(280px, calc(50vw - 134px));

@@ -2,6 +2,8 @@ import type { Group, Mesh } from 'three';
 import { Color } from 'three';
 import type { SkillDef, VfxCue, VfxStyle } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
+import type { CastGather } from './cast-gather.ts';
+import { CAST_GATHER, createCastGather, gatherScale } from './cast-gather.ts';
 import type { GroundLight, GroundLightForm } from './ground-light.ts';
 import { createGroundLight } from './ground-light.ts';
 import type { BurstOptions } from './particles.ts';
@@ -14,10 +16,7 @@ export const CUES = {
   handRadius: 1.25,
   handLight: 6,
   handLightReach: 1.5,
-  groundFrom: 1.9,
-  groundTo: 0.55,
-  groundGlow: 0.85,
-  groundMotes: 16,
+  groundMotes: 9,
   shadeHeight: 0.055,
   shadeDepth: 0.38,
   shadeTime: 0.32,
@@ -31,8 +30,8 @@ export const CUES = {
   releaseLight: 12,
   shadeSoft: 0.35,
   shadeWobble: 0.1,
-  groundBand: 0.3,
   groundUnder: 1.1,
+  groundUnderWobble: 0.3,
   whirlWidth: 0.12,
   whirlWobble: 0.08,
   whirlFill: 0.03,
@@ -85,11 +84,6 @@ const NOVA_LOOK: Readonly<Record<VfxStyle, NovaLook>> = {
 
 export function novaLook(style: VfxStyle): NovaLook {
   return NOVA_LOOK[style];
-}
-
-export function gatherScale(t: number): number {
-  const eased: number = t * t;
-  return CUES.groundFrom + (CUES.groundTo - CUES.groundFrom) * eased;
 }
 
 export function shadeOpacity(t: number): number {
@@ -147,24 +141,16 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
   };
 
   const ground = (owner: number, pos: Vec2, duration: number, color: Color): void => {
-    const band: GroundLight = createGroundLight(color, round(CUES.groundFrom), { fill: 0, band: 1, width: CUES.groundBand, wobble: CUES.groundBand * 0.5 });
-    band.mesh.position.set(pos.x, floorUp(pos.x, CUES.shadeHeight + 0.02, pos.z), pos.z);
-    const under: GroundLight = createGroundLight(SHADE, round(CUES.groundFrom * CUES.groundUnder), { fill: 1, band: 0, width: CUES.groundFrom * CUES.shadeSoft, wobble: CUES.groundBand }, 'shade');
+    const gathered: CastGather = createCastGather(color, Math.random() * Math.PI * 2);
+    gathered.place(pos.x, floorUp(pos.x, CUES.shadeHeight + 0.02, pos.z), pos.z);
+    const under: GroundLight = createGroundLight(SHADE, round(CAST_GATHER.from * CUES.groundUnder), { fill: 1, band: 0, width: CAST_GATHER.from * CUES.shadeSoft, wobble: CUES.groundUnderWobble }, 'shade');
     under.mesh.position.set(pos.x, floorUp(pos.x, CUES.shadeHeight, pos.z), pos.z);
-    kit.add(
-      band.mesh,
-      duration,
-      (t: number): void => {
-        band.front(gatherScale(t) / CUES.groundFrom);
-        band.pose(CUES.groundGlow * Math.min(1, t * 4), t * duration);
-      },
-      owner,
-    );
+    for (const mesh of gathered.meshes) kit.add(mesh, duration, (t: number): void => gathered.pose(t, duration), owner);
     kit.add(
       under.mesh,
       duration,
       (t: number): void => {
-        under.front(gatherScale(t) / CUES.groundFrom);
+        under.front(gatherScale(t) / CAST_GATHER.from);
         under.pose(CUES.shadeDepth * 0.6 * t, t * duration);
       },
       owner,
@@ -173,7 +159,7 @@ export function createAbilityCues(kit: CueKit): AbilityCues {
       const angle: number = (index / CUES.groundMotes) * Math.PI * 2;
       const dirX: number = Math.sin(angle);
       const dirZ: number = Math.cos(angle);
-      kit.spray(pos.x + dirX * CUES.groundFrom, 0.2, pos.z + dirZ * CUES.groundFrom, color, 1, { dirX: -dirX, dirZ: -dirZ, spread: 0.15, speed: { min: (CUES.groundFrom - CUES.groundTo) / duration, max: CUES.groundFrom / duration }, lift: { min: 0, max: 0.5 }, life: { min: duration * 0.8, max: duration }, size: { min: 0.2, max: 0.4 }, gravity: 0, drag: 0, jitter: 0 });
+      kit.spray(pos.x + dirX * CAST_GATHER.from, 0.2, pos.z + dirZ * CAST_GATHER.from, color, 1, { dirX: -dirX, dirZ: -dirZ, spread: 0.15, speed: { min: (CAST_GATHER.from - CAST_GATHER.to) / duration, max: CAST_GATHER.from / duration }, lift: { min: 0, max: 0.5 }, life: { min: duration * 0.8, max: duration }, size: { min: 0.08, max: 0.18 }, gravity: 0, drag: 0, jitter: 0 });
     }
   };
 

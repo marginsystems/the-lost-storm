@@ -1,7 +1,7 @@
 {
   "testRoots": ["sim", "src", "test", "tools"],
   "graphRoots": ["sim", "src", "test", "tools", "data"],
-  "alwaysRun": ["test/rules.test.ts", "test/rules.size.test.ts"],
+  "alwaysRun": ["test/rules.test.ts", "test/rules.size.test.ts", "test/rules.motion.test.ts"],
   "rules": [
     {
       "kind": "everything",
@@ -27,7 +27,7 @@
     { "kind": "importers", "paths": ["src/render/effects.ts", "src/render/light-pool.ts"], "alsoRun": ["src/render/light-pool.keeper.test.ts"] },
     { "kind": "importers", "paths": ["src/hud/**"], "alsoRun": ["src/hud/**/*.test.ts"] },
     { "kind": "importers", "paths": ["src/backend/**"], "alsoRun": ["src/backend/**/*.test.ts"] },
-    { "kind": "importers", "paths": ["src/**/*.css"], "alsoRun": ["src/title-screen.test.ts", "src/landing/leave.test.ts", "src/hud/panel-cover.test.ts", "src/hud/calm.quiet.test.ts", "src/opening/opening.test.ts", "src/opening/opening.legible.test.ts", "src/lobby/lobby-screen.layout.test.ts", "src/title-account.test.ts", "src/title-gate/frame.poster.test.ts", "src/veil.test.ts", "src/veil.faded.test.ts", "src/hud/tree-panel.pause.test.ts", "src/site/header.polish.test.ts"] },
+    { "kind": "importers", "paths": ["src/**/*.css"], "alsoRun": ["src/title-screen.test.ts", "src/landing/leave.test.ts", "src/hud/panel-cover.test.ts", "src/hud/calm.quiet.test.ts", "src/mobile/touch-ui.text.test.ts", "src/opening/opening.test.ts", "src/opening/opening.legible.test.ts", "src/lobby/lobby-screen.layout.test.ts", "src/title-account.test.ts", "src/title-gate/frame.poster.test.ts", "src/veil.test.ts", "src/veil.faded.test.ts", "src/hud/tree-panel.pause.test.ts", "src/site/header.polish.test.ts"] },
     { "kind": "importers", "paths": ["src/input.ts"], "alsoRun": ["src/input.test.ts"] },
     { "kind": "importers", "paths": ["tools/balance/**"], "alsoRun": ["tools/affected.balance.test.ts"] },
     { "kind": "importers", "paths": ["src/three-kit/**"], "alsoRun": ["src/three-kit/**/*.test.ts"] },

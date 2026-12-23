@@ -57,17 +57,15 @@ export interface ShoreProp {
   readonly prop: string;
   readonly x: number;
   readonly z: number;
+  readonly sink: number;
   readonly rotationDegrees: number;
   readonly scale: number;
 }
 
-export interface ShorePool {
-  readonly surface: string;
-  readonly x: number;
-  readonly z: number;
-  readonly width: number;
-  readonly length: number;
-  readonly rotationDegrees: number;
+export interface ShoreGroundDef {
+  readonly sand: string;
+  readonly pebbles: string;
+  readonly shelf: string;
 }
 
 export interface GlimpsePiece {
@@ -110,7 +108,7 @@ export interface VoidShore {
   readonly surface: string | null;
   readonly ambience: ZoneAmbience;
   readonly props: readonly ShoreProp[];
-  readonly pools: readonly ShorePool[];
+  readonly ground: ShoreGroundDef | null;
   readonly path: ShorePath | null;
   readonly room: ShoreRoom | null;
   readonly rain: number;
