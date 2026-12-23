@@ -1,4 +1,5 @@
 import type { BodyGloss, RigCoat } from './coat-types.ts';
+import type { LooseBone } from './loose-bones.ts';
 
 export interface RigStrikeClip {
   readonly clip: string;
@@ -184,6 +185,7 @@ export interface RigDef {
   readonly bodyParts: Readonly<Record<string, readonly string[]>>;
   readonly flex?: Readonly<Record<string, readonly string[]>>;
   readonly coat?: RigCoat;
+  readonly loose?: readonly LooseBone[];
   readonly base: readonly string[];
   readonly contacts: readonly RigContact[];
   readonly dynamics: RigDynamics;

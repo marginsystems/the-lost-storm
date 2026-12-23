@@ -4,6 +4,7 @@ import type { Fields } from './read.ts';
 import { colour, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList, triple } from './read.ts';
 import { rigGaits } from './parse-gaits.ts';
 import { rigCloth } from './parse-rig-cloth.ts';
+import { looseBones } from './loose-bones.ts';
 import { bodyGloss, rigCoat } from './parse-rig-coat.ts';
 import { rigDynamics } from './parse-rig-dynamics.ts';
 
@@ -214,6 +215,7 @@ export function rig(value: unknown, where: string): RigDef {
     bodyParts,
     ...(source['flex'] === undefined ? {} : { flex: jointLists(source['flex'], `${where}.flex`) }),
     ...(source['coat'] === undefined ? {} : { coat: rigCoat(source['coat'], `${where}.coat`) }),
+    ...(source['loose'] === undefined ? {} : { loose: looseBones(source['loose'], `${where}.loose`) }),
     base: source['base'] === undefined ? [] : textList(source, 'base', where),
     contacts: source['contacts'] === undefined ? [] : each(source['contacts'], `${where}.contacts`, rigContact),
     dynamics: rigDynamics(source['dynamics'], `${where}.dynamics`),

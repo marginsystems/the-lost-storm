@@ -11,6 +11,7 @@ import { bodyJoints } from './body-joints.ts';
 import { crowned } from './boss-crest.ts';
 import { clothed } from './hanging-cloth.ts';
 import { treading } from './heavy-tread.ts';
+import { crumbling } from './loose-bones.ts';
 import { litWith } from './inner-light.ts';
 import { wornOn } from './character-library.ts';
 import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig, type RigInstance } from './character-loader.ts';
@@ -82,7 +83,8 @@ export function createMonsterBodyMaker(library: CharacterLibrary, content: Conte
     const instance: RigInstance = instantiateRig(rig, library, { enemy: def, wear: look, tint: echo === null ? tintedBy(def.tint, look) : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather, inner: litWith(rig.def.innerLight, def.innerColor), coat: rig.def.coat, gloss: rig.def.gloss }, 'together', sharesLook(def, echo !== null));
     shapeBody(bodyJoints(instance.root, rig.def.bodyParts), build);
     const bare: ActorView = createActorView(instance, def.scale * build.size, facing, undefined, undefined, undefined, build.stand);
-    const view: ActorView = treading(clothed(varies(def) ? bearing(bare) : bare), def.scale);
+    const whole: ActorView = treading(clothed(varies(def) ? bearing(bare) : bare), def.scale);
+    const view: ActorView = echo === null ? crumbling(whole) : whole;
     if (echo === null && def.crust !== null) crustBody(view.rig.root, def.crust, def.color);
     view.rig.setGear(partial ? def.gear.filter((id: string): boolean => library.attachments.has(id)) : def.gear);
     dressRig(content, view.rig, wornOn(rig, def.wear), null, partial ? library : undefined);

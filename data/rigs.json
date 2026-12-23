@@ -6457,6 +6457,22 @@
       }
     },
     "hiddenNodes": [],
+    "loose": [
+      {"joint": "DEF-hips", "from": [0, 0.1, -0.06], "to": [0, 0.6, -0.06], "thick": 0.14},
+      {"joint": "DEF-head", "from": [0, 0.12, -0.027], "to": [0, 0.172, -0.027], "thick": 0.084},
+      {"joint": "DEF-upper_arm.L", "from": [0, 0.03, 0], "to": [0, 0.248, 0], "thick": 0.025},
+      {"joint": "DEF-forearm.L", "from": [0, 0.024, 0], "to": [0, 0.249, 0], "thick": 0.024},
+      {"joint": "DEF-hand.L", "from": [0.011, 0.035, 0.005], "to": [0.011, 0.129, 0.005], "thick": 0.033},
+      {"joint": "DEF-thigh.L", "from": [0, 0.05, 0], "to": [0, 0.352, 0], "thick": 0.046},
+      {"joint": "DEF-shin.L", "from": [-0.006, 0.04, -0.005], "to": [-0.006, 0.423, -0.005], "thick": 0.04},
+      {"joint": "DEF-foot.L", "from": [-0.006, 0.033, 0.055], "to": [-0.006, 0.14, 0.055], "thick": 0.052},
+      {"joint": "DEF-upper_arm.R", "from": [0, 0.03, 0], "to": [0, 0.248, 0], "thick": 0.025},
+      {"joint": "DEF-forearm.R", "from": [0, 0.024, 0], "to": [0, 0.249, 0], "thick": 0.024},
+      {"joint": "DEF-hand.R", "from": [-0.011, 0.035, 0.005], "to": [-0.011, 0.129, 0.005], "thick": 0.033},
+      {"joint": "DEF-thigh.R", "from": [0, 0.05, 0], "to": [0, 0.352, 0], "thick": 0.046},
+      {"joint": "DEF-shin.R", "from": [0.006, 0.04, -0.005], "to": [0.006, 0.423, -0.005], "thick": 0.04},
+      {"joint": "DEF-foot.R", "from": [0.006, 0.033, 0.055], "to": [0.006, 0.14, 0.055], "thick": 0.052}
+    ],
     "coat": {"kind": "bone", "dull": 0, "pale": "#8a8069", "depth": 1, "marks": 1, "eyes": {"color": "#ff7a22", "at": [0.035, 2.052, 0.05], "size": 0.0115}},
     "bodyParts": {
       "head": [
@@ -6597,6 +6613,22 @@
       }
     },
     "hiddenNodes": [],
+    "loose": [
+      {"joint": "DEF-hips", "from": [0, 0.1, -0.06], "to": [0, 0.6, -0.06], "thick": 0.14},
+      {"joint": "DEF-head", "from": [0, 0.12, -0.027], "to": [0, 0.172, -0.027], "thick": 0.084},
+      {"joint": "DEF-upper_arm.L", "from": [0, 0.03, 0], "to": [0, 0.248, 0], "thick": 0.025},
+      {"joint": "DEF-forearm.L", "from": [0, 0.024, 0], "to": [0, 0.249, 0], "thick": 0.024},
+      {"joint": "DEF-hand.L", "from": [0.011, 0.035, 0.005], "to": [0.011, 0.129, 0.005], "thick": 0.033},
+      {"joint": "DEF-thigh.L", "from": [0, 0.05, 0], "to": [0, 0.352, 0], "thick": 0.046},
+      {"joint": "DEF-shin.L", "from": [-0.006, 0.04, -0.005], "to": [-0.006, 0.423, -0.005], "thick": 0.04},
+      {"joint": "DEF-foot.L", "from": [-0.006, 0.033, 0.055], "to": [-0.006, 0.14, 0.055], "thick": 0.052},
+      {"joint": "DEF-upper_arm.R", "from": [0, 0.03, 0], "to": [0, 0.248, 0], "thick": 0.025},
+      {"joint": "DEF-forearm.R", "from": [0, 0.024, 0], "to": [0, 0.249, 0], "thick": 0.024},
+      {"joint": "DEF-hand.R", "from": [-0.011, 0.035, 0.005], "to": [-0.011, 0.129, 0.005], "thick": 0.033},
+      {"joint": "DEF-thigh.R", "from": [0, 0.05, 0], "to": [0, 0.352, 0], "thick": 0.046},
+      {"joint": "DEF-shin.R", "from": [0.006, 0.04, -0.005], "to": [0.006, 0.423, -0.005], "thick": 0.04},
+      {"joint": "DEF-foot.R", "from": [0.006, 0.033, 0.055], "to": [0.006, 0.14, 0.055], "thick": 0.052}
+    ],
     "coat": {"kind": "bone", "dull": 0, "pale": "#8a8069", "depth": 1, "marks": 1, "eyes": {"color": "#ff7a22", "at": [0.035, 2.052, 0.05], "size": 0.0115}},
     "bodyParts": {
       "head": [
