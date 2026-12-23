@@ -60,14 +60,30 @@ body #title {
   background-clip: text;
 }
 
-.title-head .title-sub {
-  margin-top: clamp(4px, 0.8dvh, 10px);
-  font-size: 15px;
-  color: rgba(226, 234, 244, 0.9);
+.title-where {
+  display: inline-grid;
+  grid-template-columns: auto 0fr;
+  align-items: center;
+  max-width: 100%;
+  margin: 8px 0 0;
+  transition: grid-template-columns var(--spring-smooth-ms) var(--spring-smooth);
 }
 
-.title-head .title-sub .title-line::before,
-.title-head .title-sub .title-line::after {
+.title-where:has(.title-sync.shown) {
+  grid-template-columns: auto 1fr;
+}
+
+.title-where .title-sub {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  color: rgba(232, 236, 242, 0.92);
+  text-shadow: var(--title-depth);
+}
+
+.title-where .title-sub .title-line::before,
+.title-where .title-sub .title-line::after {
   content: none;
 }
 
@@ -86,14 +102,23 @@ body #title {
   width: 248px;
 }
 
-.title-card .title-sync {
-  margin-top: 8px;
+.title-where .title-sync {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
   font-size: 13px;
+  white-space: nowrap;
   color: var(--title-ink-quiet);
   text-shadow: var(--title-depth);
 }
 
-.title-card .title-sync[data-state='cloud'] {
+.title-where .title-sync::before {
+  content: '·';
+  margin: 0 9px 0 7px;
+  color: rgba(236, 230, 218, 0.4);
+}
+
+.title-where .title-sync[data-state='cloud'] {
   color: rgba(166, 222, 255, 0.86);
 }
 
@@ -171,7 +196,7 @@ body #title {
     grid-template-areas:
       'start icons'
       'middle middle';
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .title-foot .title-disclose {
@@ -193,13 +218,14 @@ body #title {
   }
 
   .title-foot .title-icon-link {
-    width: 38px;
+    width: 34px;
     height: 40px;
   }
 
   .title-foot a.title-support {
     width: auto;
-    padding: 0 6px;
+    gap: 4px;
+    padding: 0 5px;
   }
 
   .title-foot .title-icon {
@@ -208,9 +234,19 @@ body #title {
   }
 }
 
-@media (max-width: 359px) {
+@media (max-width: 374px) {
   .title-foot .title-icon-link {
-    width: 34px;
+    width: 30px;
+  }
+}
+
+@media (max-width: 349px) {
+  .title-foot a.title-support span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -226,5 +262,17 @@ body #title {
 
   .title-card #title-enter {
     font-size: 19px;
+  }
+
+  .title-where {
+    margin: 4px 0 0;
+  }
+
+  .title-where .title-sub {
+    display: none;
+  }
+
+  .title-where .title-sync::before {
+    content: none;
   }
 }

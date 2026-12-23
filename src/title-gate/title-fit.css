@@ -31,12 +31,6 @@ body #title {
   }
 }
 
-@media (max-height: 520px) {
-  .title-card .title-sync {
-    margin-top: 4px;
-  }
-}
-
 @media (max-height: 380px) {
   #title:has(.name-step[data-state='open'], .name-step[data-state='busy']) .title-head {
     opacity: 0;
