@@ -30,6 +30,22 @@ void test('a crowd of hits stays inside one draw of a fixed size', (): void => {
   assert.equal(hits.mesh.visible, false);
 });
 
+void test('a crowd of hits never takes a piece out of the air before it has landed', (): void => {
+  const hits: HitBurst = burst();
+  const heavy: Contact = { ...HIT, material: 'armour', weight: 1, crit: true };
+  const born = hits.mesh.geometry.getAttribute('iLook');
+  const from = hits.mesh.geometry.getAttribute('iFrom');
+  hits.strike(heavy, 1);
+  const first: readonly number[] = Array.from({ length: HIT_BURST.capacity }, (_: unknown, index: number): number => index).filter((index: number): boolean => born.getY(index) > 0);
+  assert.ok(first.length > 20 && first.length < HIT_BURST.capacity / 4);
+  hits.update(0.02);
+  for (let index: number = 0; index < 100; index += 1) hits.strike({ ...heavy, x: 50 }, 1);
+  for (const index of first) assert.ok(from.getX(index) < 10, `piece ${index} was taken`);
+  hits.update(1);
+  hits.strike({ ...heavy, x: 90 }, 1);
+  assert.ok(Array.from({ length: HIT_BURST.capacity }, (_: unknown, index: number): number => from.getX(index)).some((x: number): boolean => x > 80));
+});
+
 void test('clearing the air takes every mote with it', (): void => {
   const hits: HitBurst = burst();
   hits.strike(HIT, 1);
