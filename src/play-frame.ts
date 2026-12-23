@@ -3,11 +3,14 @@ import { stepWorld } from '../sim/world/step.ts';
 import type { Command, World, WorldEvent } from '../sim/world/types.ts';
 import type { BreakState, FrameGate, SceneDraw } from './frame-gate.ts';
 import { createSceneDraw, frameGate, sparesFrame, stoppedAtBreak } from './frame-gate.ts';
+import { element } from './dom-element.ts';
 import type { FramePace } from './frame-pace.ts';
 import { createFramePace } from './frame-pace.ts';
 import type { GameAudio } from './game-audio.ts';
 import type { GameServices } from './game-services.ts';
 import { HOST } from './host.ts';
+import type { HurtEdge } from './hurt-edge.ts';
+import { createHurtEdge } from './hurt-edge.ts';
 import type { Input } from './input.ts';
 import type { Mobile } from './mobile/mobile.ts';
 import type { QualityTier } from './mobile/quality.ts';
@@ -260,6 +263,7 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
   const { quality } = boot.mobile;
   let last: number = performance.now();
   const draw: SceneDraw = createSceneDraw();
+  const hurtEdge: HurtEdge = createHurtEdge(element('overlays', HTMLDivElement), parts.camera);
   const pace: FramePace = createFramePace(quality.tier.frameRate);
   quality.subscribe((tier: QualityTier): void => {
     pace.setRate(tier.frameRate);
@@ -286,8 +290,10 @@ export function createPlayFrame(parts: PlayFrameParts): PlayFrame {
       const happened: readonly WorldEvent[] = gate.step ? stepFrame(parts, time.worldDt) : [];
       routeEvents(parts, happened, gate, time.dt);
       const presenting: boolean = gate.present && travel.transition.presenting;
-      if (presenting) drawWorld(parts, time, happened, gate.step);
-      else sound.lifePlayback.stopGate();
+      if (presenting) {
+        drawWorld(parts, time, happened, gate.step);
+        hurtEdge.show(happened, parts.world, play.glitchSettings.get().reduceFlashes);
+      } else sound.lifePlayback.stopGate();
       updateAround(parts, time, gate, presenting);
       renderFrame(parts, time, gate, draw, firstFallback);
       parts.saves.frame(time.dt);
