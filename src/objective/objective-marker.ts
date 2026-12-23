@@ -117,7 +117,7 @@ export function createObjectiveMarker(scene: Scene, camera: IsoCamera, hud: HTML
       let cuePoint: Point | null = null;
       const cue: string | null = momentEntryCue(target);
       sinceRoute += dt;
-      if (target !== null) {
+      if (target !== null && world.dialogue === null) {
         if (corner === null || sinceRoute >= OBJECTIVE.routeSeconds) {
           corner = routeCorner(world, target.pos);
           sinceRoute = 0;

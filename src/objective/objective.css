@@ -13,11 +13,15 @@
 }
 
 .objective-arrow.visible {
-  opacity: 0.85;
+  opacity: 1;
   visibility: visible;
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s;
+}
+
+.under-fire > .objective-arrow.visible {
+  opacity: 0.4;
 }
 
 .hud.hud-covered-full .objective-arrow.visible {
@@ -26,13 +30,46 @@
 
 .objective-arrow-head {
   position: absolute;
-  left: -14px;
-  top: -9px;
-  width: 18px;
-  height: 18px;
-  background: var(--ember);
-  clip-path: polygon(0 0, 100% 50%, 0 100%, 25% 50%);
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9));
+  left: -42px;
+  top: -16px;
+  width: 54px;
+  height: 32px;
+  background: radial-gradient(closest-side, rgba(4, 7, 12, 0.62), rgba(4, 7, 12, 0.34) 48%, rgba(4, 7, 12, 0));
+  animation: arrow-beckon calc(var(--drift-ms) * 0.22) var(--drift-ease) infinite alternate paused;
+}
+
+.objective-arrow.visible .objective-arrow-head {
+  animation-play-state: running;
+}
+
+.objective-arrow-head::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 15px;
+  width: 28px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(232, 184, 102, 0), rgba(232, 184, 102, 0.8));
+}
+
+.objective-arrow-head::after {
+  content: '';
+  position: absolute;
+  left: 26px;
+  top: 9px;
+  width: 24px;
+  height: 14px;
+  background: linear-gradient(#f8e0ab 50%, #b57f36 50%);
+  clip-path: polygon(0 50%, 30% 0, 100% 50%, 30% 100%);
+}
+
+@keyframes arrow-beckon {
+  from {
+    translate: -3px 0;
+  }
+  to {
+    translate: 3px 0;
+  }
 }
 
 .objective-moment {
