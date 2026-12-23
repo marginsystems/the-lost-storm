@@ -142,8 +142,17 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
   const lightFor = (world: World, ground: GroundItem): LootLight | null => {
     const marker: MarkerChoice = markerFor(world.content, world.zone, ground);
     const seed: number = (Math.abs(ground.id) * LOOT.lightSeedStep) % 1;
-    if (marker.kind === 'none') return null;
-    return marker.kind === 'shaft' ? lights.add('shaft', marker.color, marker.step, seed) : lights.add('bolt', '', 0, seed);
+    switch (marker.kind) {
+      case 'none':
+        return null;
+      case 'bolt':
+        return lights.add('bolt', '', 0, seed);
+      case 'glow':
+        return lights.add('glow', marker.color, 0, seed);
+      case 'shaft':
+        break;
+    }
+    return lights.add('shaft', marker.color, marker.step, seed);
   };
 
   const build = (world: World, ground: GroundItem): LootEntry => {
