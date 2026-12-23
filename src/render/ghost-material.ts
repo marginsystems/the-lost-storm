@@ -1,5 +1,6 @@
 import type { IUniform, MeshStandardMaterial } from 'three';
 import { Color, Vector3 } from 'three';
+import type { ReadonlyVec2 } from '../../sim/math.ts';
 
 export const GHOST = {
   programKey: 'storm-ghost',
@@ -42,10 +43,25 @@ export const FLASH = {
   core: 0.15,
   power: 1.5,
   lift: 0.45,
+  wrap: 0.3,
+  focus: 1.8,
+  lit: 1.9,
+  ownShare: 0.62,
+  litEdge: 0.4,
+  height: 0.45,
 } as const;
 
+export const FLASH_UNIFORMS: string = 'uniform vec3 uFlash;\nuniform vec3 uFlashFrom;\nuniform float uFlashLift;';
+
 export function flashEdge(facing: string, own: string): string {
-  return `uFlash * ( ${FLASH.core.toFixed(2)} + ${(1 - FLASH.core).toFixed(2)} * pow( ${facing}, ${FLASH.power.toFixed(2)} ) ) + ${own} * uFlashLift`;
+  const everywhere: string = `vec3( ${FLASH.core.toFixed(2)} + ${(1 - FLASH.core).toFixed(2)} * pow( ${facing}, ${FLASH.power.toFixed(2)} ) )`;
+  const toward: string = `pow( clamp( ( dot( normalize( normal ), ( viewMatrix * vec4( uFlashFrom, 0.0 ) ).xyz ) + ${FLASH.wrap.toFixed(2)} ) / ${(1 + FLASH.wrap).toFixed(2)}, 0.0, 1.0 ), ${FLASH.focus.toFixed(2)} )`;
+  const struck: string = `mix( vec3( 1.0 ), ${own}, ${FLASH.ownShare.toFixed(2)} ) * ${toward} * ( ${FLASH.lit.toFixed(2)} + ${FLASH.litEdge.toFixed(2)} * ${facing} )`;
+  return `uFlash * mix( ${everywhere}, ${struck}, dot( uFlashFrom, uFlashFrom ) ) + ${own} * uFlashLift`;
+}
+
+export function aimFlash(out: Vector3, from: ReadonlyVec2 | null): Vector3 {
+  return from === null ? out.set(0, 0, 0) : out.set(from.x, FLASH.height, from.z).normalize();
 }
 
 export function flashLift(amount: number): number {
@@ -63,6 +79,7 @@ export interface GhostUniforms {
 
 export interface RigGlow {
   readonly flash: IUniform<Color>;
+  readonly from: IUniform<Vector3>;
   readonly lift: IUniform<number>;
   readonly hover: IUniform<Color>;
   readonly shade: IUniform<Color>;
@@ -72,14 +89,14 @@ export interface RigGlow {
 }
 
 export function createRigGlow(): RigGlow {
-  return { flash: { value: new Color(0, 0, 0) }, lift: { value: 0 }, hover: { value: new Color(0, 0, 0) }, shade: { value: new Color(0, 0, 0) }, shadeMix: { value: 0 }, shadeWet: { value: 0 }, rankRim: { value: new Color(0, 0, 0) } };
+  return { flash: { value: new Color(0, 0, 0) }, from: { value: new Vector3() }, lift: { value: 0 }, hover: { value: new Color(0, 0, 0) }, shade: { value: new Color(0, 0, 0) }, shadeMix: { value: 0 }, shadeWet: { value: 0 }, rankRim: { value: new Color(0, 0, 0) } };
 }
 
 export function createGhostUniforms(tint: Color, mix: number): GhostUniforms {
   return { tint: { value: tint.clone() }, mix: { value: mix }, rim: { value: 1 }, dissolve: { value: 0 }, bound: { value: new Vector3() }, phases: { value: new Vector3() } };
 }
 
-const DECLARE: string = ['uniform vec3 uFlash;', 'uniform float uFlashLift;', 'uniform vec3 uHover;', 'uniform vec3 uGhostTint;', 'uniform float uGhostMix;', 'uniform float uGhostRim;', 'uniform float uGhostDissolve;', 'uniform vec3 uGhostBound;', 'uniform vec3 uGhostPhases;', 'varying vec3 vGhostWorld;', 'void main() {'].join('\n');
+const DECLARE: string = [FLASH_UNIFORMS, 'uniform vec3 uHover;', 'uniform vec3 uGhostTint;', 'uniform float uGhostMix;', 'uniform float uGhostRim;', 'uniform float uGhostDissolve;', 'uniform vec3 uGhostBound;', 'uniform vec3 uGhostPhases;', 'varying vec3 vGhostWorld;', 'void main() {'].join('\n');
 
 const [EDGE_ONE, EDGE_TWO, EDGE_THREE] = RIM_EDGE.waves;
 
@@ -122,6 +139,7 @@ export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: 
   material.depthWrite = true;
   material.onBeforeCompile = (shader): void => {
     shader.uniforms['uFlash'] = glow.flash;
+    shader.uniforms['uFlashFrom'] = glow.from;
     shader.uniforms['uFlashLift'] = glow.lift;
     shader.uniforms['uHover'] = glow.hover;
     shader.uniforms['uGhostTint'] = ghost.tint;
