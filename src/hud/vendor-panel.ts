@@ -246,7 +246,8 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
         setText(role, shownTitle(npc), false);
       }
       const coins: number = world.player.gold;
-      gold.show(coins, element.classList.contains('open'));
+      const change: number = gold.show(coins, element.classList.contains('open'));
+      if (change !== 0) context.api.playUi(change > 0 ? 'sold' : 'bought');
       for (const row of flaskRows) showFlaskRow(row, world);
       let changed: boolean = false;
       for (const [index, cell] of goodCells.entries()) {

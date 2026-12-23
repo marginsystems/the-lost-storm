@@ -902,7 +902,9 @@
     "panel_close": [{"sound":"ui_panel","volume":0.55,"maxVoices":2}],
     "error": [{"sound":"ui_error","volume":0.7,"maxVoices":1}],
     "skill_point": [{"sound":"ui_skill_point","volume":0.9,"maxVoices":2}],
-    "equip": [{"sound":"leather_move","volume":0.8,"maxVoices":2}]
+    "equip": [{"sound":"leather_move","volume":0.8,"maxVoices":2}],
+    "sold": [{"sound":"coin_pickup","volume":0.8,"maxVoices":2}],
+    "bought": [{"sound":"coin_drop","volume":0.7,"maxVoices":2},{"sound":"leather_move","volume":0.4,"maxVoices":1}]
   },
   "steps": {
     "basalt": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],
