@@ -795,6 +795,7 @@
   "Buy · {price} gold": "Comprar · {price} de oro",
   "Buy back · {price} gold": "Recomprar · {price} de oro",
   "What you sell waits here": "Lo que vendas te espera aquí",
+  "What your porter picks up waits here": "Lo que recoja tu porteador te espera aquí",
   "Hold each bag item to select it for sale": "Mantén pulsado cada objeto de la bolsa para seleccionarlo y venderlo",
   "Shift-click or right-click bag items to select them": "Shift + clic o clic derecho en los objetos de la bolsa para seleccionarlos",
   "Find a place": "Buscar un lugar",
