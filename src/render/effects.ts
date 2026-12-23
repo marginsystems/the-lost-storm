@@ -19,7 +19,7 @@ import type { CombatFeel } from './effects-feel.ts';
 import { createCombatFeel } from './effects-feel.ts';
 import type { MonsterWindup } from './effects-monster-windup.ts';
 import { createMonsterWindup } from './effects-monster-windup.ts';
-import { BLOOD, BONE, createColorCache, DUST, EMBER, TELEGRAPH, WHITE } from './effects-palette.ts';
+import { BLOOD, BONE, createColorCache, DUST, EMBER, LEVEL_GOLD, TELEGRAPH, WHITE } from './effects-palette.ts';
 import type { AddTransient, Transients } from './effects-transients.ts';
 import { createTransients } from './effects-transients.ts';
 import type { KeeperWarmup } from './effects-warmup.ts';
@@ -111,7 +111,6 @@ export const EFFECTS = {
 } as const;
 
 const LEVEL_GLOW = { height: 2.2, intensity: 80, rise: 0.09, decay: 2.3 } as const;
-const LEVEL_GOLD: Color = new Color(0xffc265);
 
 export interface Effects {
   handle(events: readonly WorldEvent[], world: World): void;

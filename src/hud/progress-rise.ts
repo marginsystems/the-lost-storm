@@ -89,8 +89,8 @@ export function createProgressRise(anchor: HTMLElement): ProgressRise {
       if (banner !== null) leave(banner);
       if (bannerTimer !== null) window.clearTimeout(bannerTimer);
       const element: HTMLDivElement = el('div', 'level-rise', layer);
-      const title: HTMLDivElement = el('div', 'level-rise-title', element);
-      label('level-rise-word', t('LEVEL {level}', { level }), title);
+      label('level-rise-word', t('Level'), element);
+      label('level-rise-number', String(level), element);
       label('level-rise-sub', t('Skill point gained'), element);
       banner = element;
       enter(element);
