@@ -903,7 +903,7 @@
     "stagger": 0.25,
     "shake": 0.44,
     "hitStop": 0.07,
-    "vfx": {"style": "fire", "color": "#d8b38a", "cue": "none", "light": 0.45, "impact": {"sparks": 8, "flash": 0.5}, "punch": {"dust": 8, "kick": 4}, "burn": {"flares": [{"at": 0.04, "strength": 0.65}, {"at": 0.12, "strength": 0.4}], "embers": 8, "light": 2}}
+    "vfx": {"style": "fire", "color": "#d8b38a", "cue": "none", "light": 0.45, "impact": {"sparks": 8, "flash": 0.5}, "punch": {"dust": 8, "kick": 4}, "burn": {"flares": [{"at": 0.04, "strength": 0.65}, {"at": 0.12, "strength": 0.4}], "embers": 0, "light": 2}}
   },
   {
     "id": "taker_snatch",
