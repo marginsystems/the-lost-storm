@@ -121,18 +121,34 @@
 }
 
 .loot-label.find span {
-  padding: 3px 11px 4px;
-  border-radius: 4px;
-  background-color: rgba(8, 10, 14, 0.84);
+  position: relative;
+  isolation: isolate;
+  padding: 4px 12px 5px;
+  background-color: transparent;
+  box-shadow: none;
   color: #efe6d6;
-  font-size: 15px;
-  letter-spacing: 0.02em;
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  text-shadow: var(--legible-shadow);
+  transition:
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    scale var(--spring-snappy-ms) var(--spring-snappy);
 }
 
-.loot-label.find:hover span,
-.loot-label.find.aimed span,
-.loot-label.find.picking span {
-  background-color: rgba(22, 30, 42, 0.92);
+.loot-label.find span::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -10px -16px;
+  background: radial-gradient(closest-side, rgba(4, 7, 12, 0.6), rgba(4, 7, 12, 0.44) 44%, rgba(4, 7, 12, 0.14) 78%, rgba(4, 7, 12, 0));
+  pointer-events: none;
+}
+
+.loot-label.find:is(:hover, .aimed, .picking) span {
+  background-color: transparent;
+  box-shadow: none;
+  color: #fffaf0;
 }
 
 .loot-arrow {
@@ -155,6 +171,10 @@
   border-top: 4px solid transparent;
   border-bottom: 4px solid transparent;
   border-left: 6px solid rgba(8, 10, 16, 0.8);
+}
+
+.loot-label.find .loot-arrow::before {
+  border-left-color: rgba(239, 230, 214, 0.78);
 }
 
 .loot-label.away .loot-arrow {

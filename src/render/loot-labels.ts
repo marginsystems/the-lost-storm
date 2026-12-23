@@ -30,7 +30,6 @@ export const LOOT_LABELS = {
 } as const;
 
 export interface LootLabelHooks {
-  readonly findLabel: string;
   onPickup(groundId: number): void;
   onLootEnter(item: ItemInstance, x: number, y: number): void;
   onLootMove(x: number, y: number): void;
@@ -81,7 +80,7 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
     const inner: HTMLSpanElement = document.createElement('span');
     const arrow: HTMLElement = document.createElement('i');
     arrow.className = 'loot-arrow';
-    inner.textContent = ground.find === null ? itemName(world.content, ground.content.item) : hooks.findLabel;
+    inner.textContent = itemName(world.content, ground.content.item);
     if (ground.find === null) element.style.setProperty('--rarity', rarityOf(world.content, ground.content.item).color);
     element.append(inner, arrow);
     element.addEventListener('pointerdown', (event: PointerEvent): void => {

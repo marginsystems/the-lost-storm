@@ -1,7 +1,6 @@
 import type { Command, GroundItem, ItemInstance, World, WorldEvent } from '../sim/world/types.ts';
 import { Vector2 } from 'three';
 import { element } from './dom-element.ts';
-import { findLabel } from './hud/pickup-notes.ts';
 import type { Hud } from './hud/hud-api.ts';
 import type { FlightPoint } from './hud/reward-flight.ts';
 import { flyPickups } from './hud/pickup-flight.ts';
@@ -22,7 +21,6 @@ export interface PlayOverlaysDeps {
   readonly callout: Callout;
   readonly world: World;
   readonly camera: IsoCamera;
-  readonly touch: boolean;
   readonly gameSettings: SettingsStore;
   readonly actors: Actors;
   readonly hud: Hud;
@@ -37,7 +35,6 @@ export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
   const { world, camera, gameSettings, actors, hud, send, clickMarker } = deps;
   const root: HTMLDivElement = element('overlays', HTMLDivElement);
   const overlays: Overlays = createOverlays(root, camera, {
-    findLabel: findLabel(deps.touch),
     nameKeys: (): readonly string[] => gameSettings.keys().bindingsOf('names'),
     heightOf: (id: number): number => actors.heightOf(id),
     labelRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt) + HEAD_TOP.gap,
