@@ -11,19 +11,25 @@ export const WARMUP = {
 } as const;
 
 export interface KeeperWarmup {
+  join(late: readonly Mesh[]): void;
   update(dt: number): void;
   show(): () => void;
 }
 
-export function createKeeperWarmup(scene: Scene, keepers: Mesh[]): KeeperWarmup {
+export function createKeeperWarmup(scene: Scene, first: readonly Mesh[]): KeeperWarmup {
+  const keepers: Mesh[] = [];
   let warmFrames: number = WARMUP.warmFrames;
-  let warming: Mesh[] = keepers;
-  for (const keeper of keepers) {
-    keeper.position.set(0, WARMUP.warmDepth, 0);
-    keeper.scale.setScalar(WARMUP.warmScale);
-    neverCulled(keeper);
-    scene.add(keeper);
-  }
+  let warming: readonly Mesh[] = keepers;
+  const join = (late: readonly Mesh[]): void => {
+    for (const keeper of late) {
+      keeper.position.set(0, WARMUP.warmDepth, 0);
+      keeper.scale.setScalar(WARMUP.warmScale);
+      neverCulled(keeper);
+      scene.add(keeper);
+      keepers.push(keeper);
+    }
+  };
+  join(first);
   let lit: string = lightCensus(scene);
   let sinceLightCheck: number = 0;
   const followLights = (dt: number): void => {
@@ -41,6 +47,7 @@ export function createKeeperWarmup(scene: Scene, keepers: Mesh[]): KeeperWarmup 
     }
   };
   return {
+    join,
     update(dt: number): void {
       followLights(dt);
       if (warmFrames > 0) warmFrames -= 1;

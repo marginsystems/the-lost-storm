@@ -1,5 +1,5 @@
-import type { Color, Scene } from 'three';
-import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, ShaderMaterial } from 'three';
+import type { Scene } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, ShaderMaterial } from 'three';
 import type { Vec2 } from '../../sim/math.ts';
 import { findActor } from '../../sim/world/combat.ts';
 import { isDashing } from '../../sim/world/dash.ts';
@@ -16,11 +16,12 @@ export const DASH_TRAIL = {
   low: 0.25,
   high: 1.25,
   opacity: 0.32,
-  puffCount: 14,
+  puffCount: 9,
   puffLift: 0.15,
   kickEvery: 0.6,
   kickCount: 3,
-  dustShade: 0.85,
+  dustShade: 0.42,
+  dustGrey: 0.55,
   footFade: 0.4,
   feather: 0.45,
   wakeSpread: Math.PI * 0.9,
@@ -37,7 +38,12 @@ export const DASH_TRAIL = {
   },
 } as const;
 
-export const DASH_DUST: Shed = { kind: 'puff', count: DASH_TRAIL.puffCount, colors: [], speed: { from: 0.8, to: 2.8 }, lift: { from: 0.1, to: 0.8 }, life: { from: 0.4, to: 0.8 }, size: { from: 0.2, to: 0.42 }, spread: Math.PI * 0.45, stretch: 0, gravity: 0.3, drag: 3.2, glow: 0.6, cover: 0.5 };
+export const DASH_DUST: Shed = { kind: 'puff', count: DASH_TRAIL.puffCount, colors: [], speed: { from: 1, to: 4.6 }, lift: { from: 0.1, to: 0.8 }, life: { from: 0.35, to: 0.7 }, size: { from: 0.2, to: 0.46 }, spread: Math.PI * 0.45, stretch: 0, gravity: 0.3, drag: 3.2, glow: 0.6, cover: 0.3 };
+
+export function dustTone(dust: Color): number {
+  const grey: number = (dust.r + dust.g + dust.b) / 3;
+  return new Color(grey, grey, grey).lerp(dust, 1 - DASH_TRAIL.dustGrey).multiplyScalar(DASH_TRAIL.dustShade).getHex();
+}
 
 interface Sample {
   readonly x: number;
@@ -149,7 +155,7 @@ export function createDashTrails(scene: Scene, particles: ParticleSystem, scatte
 
   const kick = (x: number, z: number, dust: Color, foam: Color | null, count: number, toward: Vec2, spread: number): void => {
     if (foam === null) {
-      const look: Shed = { ...DASH_DUST, count, spread: spread / 2, colors: [dust.clone().multiplyScalar(DASH_TRAIL.dustShade).getHex()] };
+      const look: Shed = { ...DASH_DUST, count, spread: spread / 2, colors: [dustTone(dust)] };
       scatter(x, z, shed(look, { x, y: DASH_TRAIL.puffLift, z, dirX: toward.x, dirZ: toward.z, weight: 0, crit: false }, 1, random));
       return;
     }

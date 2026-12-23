@@ -20,8 +20,8 @@ export const HITS = {
   heftGround: 0.3,
   heftAhead: 0.25,
   heftDust: 8,
-  critLight: 16,
-  critHeight: 2.6,
+  critLight: 22,
+  critHeight: 3.4,
   killWeight: 0.6,
 } as const;
 
@@ -53,7 +53,7 @@ export function strikesAround(delivery: Delivery): boolean {
 }
 
 export function createHitSparks({ kit, spray, flashLight, parent, burst, density }: HitKit): HitSparks {
-  const holds: RootHolds = createRootHolds(parent);
+  const holds: RootHolds = createRootHolds(parent, burst.scatter, density);
   const stains: GroundStains = createGroundStains(parent);
   const stain = (event: DamageEvent, dirX: number, dirZ: number, weight: number, material: BodyMaterial): void => {
     if (!event.killed && !event.crit && weight < GROUND_STAINS.hitFrom) return;

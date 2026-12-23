@@ -15,6 +15,20 @@ void test('keepers start parked under the floor and are hidden after the warm fr
   assert.equal(keeper.visible, false);
 });
 
+void test('a keeper that joins after the first ones is warmed, hidden and shown with them', (): void => {
+  const scene: Scene = new Scene();
+  const late: Mesh = new Mesh();
+  const warmup = createKeeperWarmup(scene, [new Mesh()]);
+  warmup.join([late]);
+  assert.equal(late.parent, scene);
+  assert.equal(late.position.y, WARMUP.warmDepth);
+  for (let frame: number = 0; frame < WARMUP.warmFrames; frame += 1) warmup.update(0.001);
+  assert.equal(late.visible, false);
+  const hide: () => void = warmup.show();
+  assert.equal(late.visible, true);
+  hide();
+});
+
 void test('a change in the lights shows the keepers again and warms them once more', (): void => {
   const scene: Scene = new Scene();
   const keeper: Mesh = new Mesh();
