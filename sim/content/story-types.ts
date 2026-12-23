@@ -57,6 +57,7 @@ export interface ShoreProp {
   readonly prop: string;
   readonly x: number;
   readonly z: number;
+  readonly sink: number;
   readonly rotationDegrees: number;
   readonly scale: number;
 }
