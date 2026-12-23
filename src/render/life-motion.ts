@@ -5,7 +5,7 @@ import { createBirdFlyby, stepBirdFlyby } from './bird-flyby.ts';
 export const LIFE_MOTION = {
   offBelow: 0.5,
   turnRate: 7,
-  bird: { steer: 2.6, arrive: 0.12, landSlow: 2.2, climbFlap: 0.25, glideFlap: 0.18, flapUp: 6, flapDown: 1.6, preenEvery: 3.5, preenTurn: 0.9, leave: 1.6, wobble: 0.35, wobbleRate: 0.7, groundFlap: 0 },
+  bird: { steer: 2.6, arrive: 0.12, landSlow: 2.2, climbFlap: 0.25, glideFlap: 0.18, flapUp: 6, flapDown: 1.6, preenEvery: 3.5, preenTurn: 0.9, leave: 3, scatter: 19, clear: 14, wobble: 0.35, wobbleRate: 0.7, groundFlap: 0 },
   crawler: { arrive: 0.05, leash: 3, fleeTurn: 0.6, safe: 1.8, stepRate: 2.2, jitter: 0.35, pauseShare: 0.6 },
   moth: { rateX: 1.3, rateY: 2.1, rateZ: 1.7, drift: 0.4, rise: 0.35, flap: 1 },
   seed: { a: 12.9898, b: 78.233, c: 43758.5453, group: 97, member: 13, draws: 10 },
@@ -149,6 +149,18 @@ function settleFlap(creature: Creature, want: number, dt: number): void {
   creature.flap += (want - creature.flap) * Math.min(1, rate * dt);
 }
 
+function scatterFrom(creature: Creature, hero: Hero): void {
+  const dx: number = creature.pos.x - hero.x;
+  const dz: number = creature.pos.z - hero.z;
+  creature.angle = Math.atan2(dz, dx);
+  creature.centre.x = hero.x + Math.cos(creature.angle) * LIFE_MOTION.bird.scatter;
+  creature.centre.z = hero.z + Math.sin(creature.angle) * LIFE_MOTION.bird.scatter;
+}
+
+function centreGap(creature: Creature, hero: Hero): number {
+  return Math.hypot(creature.centre.x - hero.x, creature.centre.z - hero.z);
+}
+
 export function stepBird(creature: Creature, kind: BirdKind, hero: Hero, time: number, dt: number): void {
   switch (creature.birdMode) {
     case 'perched': {
@@ -161,12 +173,13 @@ export function stepBird(creature: Creature, kind: BirdKind, hero: Hero, time: n
       if (heroGap(creature, hero) < kind.flee) {
         creature.birdMode = 'flying';
         creature.timer = kind.settle;
-        creature.angle = Math.atan2(creature.pos.z - creature.centre.z, creature.pos.x - creature.centre.x);
+        scatterFrom(creature, hero);
         creature.velocity.y = kind.speed * LIFE_MOTION.bird.climbFlap;
       }
       break;
     }
     case 'flying': {
+      if (creature.habit === 'perch' && centreGap(creature, hero) < LIFE_MOTION.bird.clear) scatterFrom(creature, hero);
       creature.angle += (kind.circleSpeed * dt) * (creature.seed % 2 === 0 ? 1 : -1);
       const goal: Point3 = circlePoint(creature, kind, time);
       fly(creature, kind, goal, kind.speed, dt);
@@ -181,6 +194,7 @@ export function stepBird(creature: Creature, kind: BirdKind, hero: Hero, time: n
       if (heroGap(creature, hero) < kind.flee) {
         creature.birdMode = 'flying';
         creature.timer = kind.settle;
+        scatterFrom(creature, hero);
       } else if (gap < LIFE_MOTION.bird.arrive) {
         creature.birdMode = 'perched';
         creature.pos.x = creature.home.x;
