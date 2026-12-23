@@ -33,6 +33,7 @@ export const PROP_SURFACE = {
   edgeGloss: 0.55,
   contactHeight: 0.45,
   contactDarken: 0.45,
+  contactOpen: 0.8,
   skirtHeight: 0.48,
   skirtNoiseScale: 1.45,
   skirtNoiseAmp: 0.22,
@@ -126,6 +127,7 @@ const WET_TERMS: string = [
   `float propSkirtNoise = ( propNoise( vPropWorld.xz * ${glsl(PROP_SURFACE.skirtNoiseScale)} ) - 0.5 ) * ${glsl(PROP_SURFACE.skirtNoiseAmp)};`,
   `float propSkirt = ( 1.0 - smoothstep( 0.0, ${glsl(PROP_SURFACE.skirtHeight)}, propAbove + propSkirtNoise ) ) * ( 1.0 - propUp * ${glsl(PROP_SURFACE.skirtUpKeep)} );`,
   `float propContact = mix( ${glsl(PROP_SURFACE.contactDarken)}, 1.0, smoothstep( 0.0, ${glsl(PROP_SURFACE.contactHeight)}, propAbove ) ) * mix( 1.0, ${glsl(PROP_SURFACE.skirtDarken)}, propSkirt );`,
+  `propContact = mix( propContact, 1.0, propTop * propTop * ${glsl(PROP_SURFACE.contactOpen)} );`,
 ].join('\n');
 
 function mapChunk(triplanar: boolean): string {
