@@ -81,7 +81,11 @@ body:not(.touch) .trade-head {
 }
 
 .cell-price.short {
-  color: #c4675c;
+  color: var(--text-dim);
+}
+
+.cell.deny > .cell-price.short {
+  color: #e0796d;
 }
 
 .inventory-panel .inv-grid > .cell::before {

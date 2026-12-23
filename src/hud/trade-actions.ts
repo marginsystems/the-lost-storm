@@ -41,7 +41,7 @@ export const IDENTIFY_WORDS = {
 export const SALE_WORDS = {
   offer: (price: number): string => t('offer for {price} gold', { price }),
   button: (price: number): string => t('Sell · {price} gold', { price }),
-  touchEmpty: key('Hold each bag item to select it for sale'),
+  touchEmpty: key('Tap an item in your bag to sell it'),
 } as const;
 
 export function saleEmptyText(touch: boolean): string {
