@@ -74,7 +74,6 @@ export const MOMENT_VIEW = {
   flashPower: 0.55,
   brightFlash: 0.8,
   strikeTrauma: 0.22,
-  markRings: 3,
   markAlpha: 0.2,
   markPulse: 9,
 } as const;
