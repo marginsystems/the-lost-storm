@@ -100,6 +100,18 @@ void test('a new level throws arms of light out along the floor and never a ring
   assert.equal(recorded.traumas.length, 1);
 });
 
+void test('a checkpoint, a new phase and the fall of a boss send broken arms of light out, never a closed ring, and the fall is the widest', (): void => {
+  const world: World = shapeArena([]);
+  const boss: MonsterState = dummy(world, offset(3, 0));
+  const { kit, recorded } = makeKit();
+  handleWorldBurst(kit, { type: 'checkpoint', hero: world.player.id, checkpoint: 'gate', pos: { ...world.player.pos } }, world);
+  handleWorldBurst(kit, { type: 'boss_phase', monsterId: boss.id, phase: 1 }, world);
+  handleWorldBurst(kit, { type: 'boss_defeated', monsterId: boss.id, monster: boss.def.id, heroes: [world.player.id], firstFor: [], yielded: false }, world);
+  assert.deepEqual(recorded.rings, []);
+  assert.deepEqual(recorded.fronts, [EFFECT_BURSTS.checkpointReach, EFFECT_BURSTS.phaseReach, ...EFFECT_BURSTS.defeatReaches]);
+  assert.equal(Math.max(...recorded.fronts), EFFECT_BURSTS.defeatReaches[0]);
+});
+
 void test('handleEchoBurst draws an after-image ring, sparks, and light flash for replayed blows', (): void => {
   const world: World = shapeArena([]);
   const replay = must(world.content.skills.get('keeper_replay'), 'keeper_replay');

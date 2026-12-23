@@ -15,11 +15,11 @@ export const EFFECT_BURSTS = {
   levelShake: 0.12,
   levelMotes: 54,
   levelDust: 26,
-  waveTime: 0.42,
   ringTime: 0.42,
-  phaseRing: 9,
+  checkpointReach: 4,
+  phaseReach: 9,
   phaseShake: 0.5,
-  defeatRing: 12,
+  defeatReaches: [12, 7],
   defeatShake: 0.9,
   defeatSparks: 90,
   markRise: 0.4,
@@ -212,13 +212,13 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
       return;
     }
     case 'checkpoint':
-      kit.ring(event.pos.x, event.pos.z, 4, EMBER, 0.7);
+      kit.front(event.pos.x, event.pos.z, EFFECT_BURSTS.checkpointReach, EMBER);
       kit.spray(event.pos.x, 0.3, event.pos.z, EMBER, 26, { speed: { min: 0.5, max: 2.6 }, lift: { min: 2, max: 7 }, life: { min: 0.5, max: 1.1 }, gravity: 2, jitter: 0.6 });
       return;
     case 'boss_defeated': {
       const boss: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.monsterId);
       if (boss !== undefined) {
-        kit.ring(boss.pos.x, boss.pos.z, EFFECT_BURSTS.defeatRing, kit.colorOf(boss.def.color), EFFECT_BURSTS.waveTime);
+        for (const reach of EFFECT_BURSTS.defeatReaches) kit.front(boss.pos.x, boss.pos.z, reach, kit.colorOf(boss.def.color));
         kit.spray(boss.pos.x, 1.4, boss.pos.z, kit.colorOf(boss.def.color), EFFECT_BURSTS.defeatSparks, { speed: { min: 2, max: 11 }, lift: { min: 2, max: 10 }, life: { min: 0.6, max: 1.6 }, gravity: 2.5, jitter: 0.9 });
         kit.trauma(EFFECT_BURSTS.defeatShake);
         kit.markMomentous();
@@ -228,7 +228,7 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
     case 'boss_phase': {
       const boss: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.monsterId);
       if (boss !== undefined) {
-        kit.ring(boss.pos.x, boss.pos.z, EFFECT_BURSTS.phaseRing, kit.colorOf(boss.def.color), EFFECT_BURSTS.waveTime);
+        kit.front(boss.pos.x, boss.pos.z, EFFECT_BURSTS.phaseReach, kit.colorOf(boss.def.color));
         kit.spray(boss.pos.x, 1.4, boss.pos.z, kit.colorOf(boss.def.color), 40, { speed: { min: 2, max: 9 }, lift: { min: 1, max: 8 }, life: { min: 0.4, max: 1.1 }, gravity: 3, jitter: 0.8 });
         kit.trauma(EFFECT_BURSTS.phaseShake);
       }
