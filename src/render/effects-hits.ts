@@ -14,7 +14,7 @@ import type { RootHolds } from './root-hold.ts';
 import { createRootHolds } from './root-hold.ts';
 import type { ShotLanding } from './shot-dust.ts';
 import { landingMotes, looseMotes } from './shot-dust.ts';
-import { type Slam, SLAM_MATTER, slamMotes, slamOf } from './slam-matter.ts';
+import { type Slam, slamMotes, slamOf } from './slam-matter.ts';
 
 export const HITS = {
   heftReach: 0.35,
@@ -104,7 +104,7 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       const down: Slam | null = striker === undefined ? null : slamOf(striker, event.skill, event.origin, event.direction);
       if (down === null) return;
       burst.scatter(down.x, down.z, slamMotes(down, density(), Math.random));
-      stains.lay(CRACKS, { x: down.x, z: down.z, dirX: down.dirX, dirZ: down.dirZ, radius: down.radius, strength: 1, wait: SLAM_MATTER.crackWait });
+      for (const crack of down.cracks) stains.lay(CRACKS, { ...crack, dirX: down.dirX, dirZ: down.dirZ, strength: 1 });
     },
     loosed(origin: Vec2, direction: Vec2): void {
       burst.scatter(origin.x, origin.z, looseMotes(origin, direction, density(), Math.random));

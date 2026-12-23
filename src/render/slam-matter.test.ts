@@ -4,7 +4,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { Content, MonsterDef, SkillDef } from '../../sim/content/types.ts';
 import { must } from '../../test/support.ts';
 import type { Mote } from './hit-matter.ts';
-import { type Slam, slamMotes, slamOf } from './slam-matter.ts';
+import { type FloorCrack, type Slam, slamMotes, slamOf } from './slam-matter.ts';
 
 const content: Content = loadContent();
 const HERE: Readonly<Record<'x' | 'z', number>> = { x: 4, z: 6 };
@@ -25,6 +25,17 @@ void test('the floor breaks in front of the brute, where the blow lands', (): vo
   const { x, z }: Slam = must(slamBy('unfinished_brute'), 'slam');
   assert.equal(x, HERE.x);
   assert.ok(z > HERE.z + 0.6 && z < HERE.z + 2);
+});
+
+void test('the fault runs away from the breaker, each break further, smaller and later than the last', (): void => {
+  const { cracks }: Slam = must(slamBy('hall_breaker'), 'slam');
+  assert.equal(must(slamBy('unfinished_brute'), 'brute').cracks.length, 1);
+  assert.ok(cracks.length > 2);
+  for (const [index, crack] of cracks.entries()) {
+    const last: FloorCrack | undefined = cracks[index - 1];
+    if (last === undefined) continue;
+    assert.ok(crack.z > last.z && crack.radius < last.radius && crack.wait > last.wait, `${index}`);
+  }
 });
 
 void test('a slam throws stone up and rolls dust out to every side, and a weaker machine draws less of it', (): void => {
