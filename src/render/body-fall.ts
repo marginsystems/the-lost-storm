@@ -5,6 +5,7 @@ import type { Blow } from './body-recoil.ts';
 import type { Landing } from './fall-dust.ts';
 import type { FallShape } from './fall-shape.ts';
 import { fallShape, timeFallen } from './fall-shape.ts';
+import { createFloorRest, NOTHING_RESTS, type FloorRest, type RestingBody } from './floor-rest.ts';
 import { createHeldDrop, droppedShape, type HeldDrop } from './held-drop.ts';
 
 export const BODY_FALL = {
@@ -46,7 +47,7 @@ export interface BodyFall {
   blame(by: Blow | null): void;
   begin(yaw: number, height: number, chance: Chance): FallStart | null;
   step(dt: number, action: AnimationAction): Tumble | null;
-  dropHeld(dt: number, floor: number, settled: boolean): void;
+  meetFloor(dt: number, floor: number, settled: boolean): void;
   landed(): Landing | null;
   reset(): void;
 }
@@ -114,7 +115,8 @@ function shapesOf(clips: readonly AnimationClip[]): Map<AnimationClip, FallShape
 
 const emptyHands = (): readonly Object3D[] => [];
 
-export function createBodyFall(root: Object3D, clips: readonly AnimationClip[], hips: Object3D | null, head: Object3D | null, inHands: () => readonly Object3D[] = emptyHands): BodyFall {
+export function createBodyFall(root: Object3D, clips: readonly AnimationClip[], hips: Object3D | null, head: Object3D | null, inHands: () => readonly Object3D[] = emptyHands, resting: RestingBody = NOTHING_RESTS): BodyFall {
+  const lie: FloorRest = createFloorRest(root, resting);
   const drop: HeldDrop = createHeldDrop();
   const shapes: Map<AnimationClip, FallShape> = shapesOf(clips);
   let falling: Falling | null = null;
@@ -170,14 +172,18 @@ export function createBodyFall(root: Object3D, clips: readonly AnimationClip[], 
         lift,
       };
     },
-    dropHeld(dt: number, floor: number, settled: boolean): void {
-      if (falling !== null && !(settled && drop.resting())) drop.step(dt, floor);
+    meetFloor(dt: number, floor: number, settled: boolean): void {
+      if (falling === null) return;
+      if (settled) lie.hold();
+      else lie.apply(dt, floor, dropShare(falling.age / falling.span), falling.size);
+      if (!(settled && drop.resting())) drop.step(dt, floor);
     },
     landed: (): Landing | null => landing,
     reset(): void {
       falling = null;
       landing = null;
       blow = null;
+      lie.undo();
       drop.reset();
     },
   };
