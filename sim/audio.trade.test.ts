@@ -11,6 +11,8 @@ const audio: AudioDef = loadAudio(loadContent());
 void test('asking to buy or sell is silent until the gold changes hands', (): void => {
   assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'buy', index: 0 } }), null);
   assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'sell_many', uids: [1] } }), null);
+  assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'identify_all' } }), null);
+  assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'hire_porter' } }), null);
   assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'stash', inventoryIndex: 0 } }), 'equip');
 });
 

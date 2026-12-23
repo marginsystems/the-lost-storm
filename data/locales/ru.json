@@ -795,6 +795,7 @@
   "Buy · {price} gold": "Купить · {price} золота",
   "Buy back · {price} gold": "Выкупить · {price} золота",
   "What you sell waits here": "Проданное ждёт здесь",
+  "What your porter picks up waits here": "Подобранное носильщиком ждёт здесь",
   "Hold each bag item to select it for sale": "Удерживай предметы в сумке, чтобы выбрать их для продажи",
   "Shift-click or right-click bag items to select them": "Shift+клик или правый клик по предметам в сумке выберет их",
   "Find a place": "Найти место",

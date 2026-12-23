@@ -795,6 +795,7 @@
   "Buy · {price} gold": "買う · {price}ゴールド",
   "Buy back · {price} gold": "買い戻す · {price}ゴールド",
   "What you sell waits here": "売ったものはここに残ります",
+  "What your porter picks up waits here": "荷運びが拾ったものはここに残ります",
   "Hold each bag item to select it for sale": "売るバッグのアイテムを長押しで選択",
   "Shift-click or right-click bag items to select them": "バッグのアイテムをShift+クリックか右クリックで選択",
   "Find a place": "場所を探す",

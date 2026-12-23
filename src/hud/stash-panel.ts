@@ -9,6 +9,8 @@ import type { HudContext, PanelView } from './context.ts';
 import { el, label, retrigger, setClass, setText } from './dom.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
+import type { PorterHire } from './porter-hire.ts';
+import { createPorterHire } from './porter-hire.ts';
 import { promptText, use } from './prompts.ts';
 import { readSlot } from './trade-actions.ts';
 import type { ScrollFade } from './scroll-fade.ts';
@@ -83,6 +85,10 @@ export function emptyWords(used: number, filtering: boolean, shown: number, touc
   return filtering && shown === 0 ? t('Nothing in the stash matches') : null;
 }
 
+export function satchelWords(used: number): string | null {
+  return used === 0 ? t('What your porter picks up waits here') : null;
+}
+
 export function createStashPanel(parent: HTMLElement, context: HudContext, kind: 'stash' | 'porter' = 'stash'): PanelView {
   const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel stash-panel', parent);
   element.dataset['bagReceiver'] = 'stash';
@@ -105,14 +111,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       context.api.send({ type: 'trade', action: { type: 'sort_stash' } });
     });
   }
-  const hire = porter ? el('button', 'loot-choice porter-hire', element) : null;
-  const status = porter ? label('trade-role', '', element) : null;
-  if (hire !== null) {
-    hire.type = 'button';
-    hire.textContent = t('Hire for 1 hour · {price} gold', { price: context.api.world.content.trade.porter.price });
-    hire.addEventListener('click', (): void => context.api.send({ type: 'trade', action: { type: 'hire_porter' } }));
-    label('trade-role', t('Collects equipment allowed by your loot filter.'), element);
-  }
+  const hire: PorterHire | null = porter ? createPorterHire(element, headRight, context) : null;
 
   let query: string = '';
   let rarityFilter: StashRarityFilter = 'all';
@@ -244,7 +243,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       ? t('{shown} shown · {used} / {total}', { shown, used, total: storage.length })
       : `${used} / ${storage.length}`;
     setText(tally, text, true);
-    const words: string | null = porter ? null : emptyWords(used, filtering, shown, context.api.touch);
+    const words: string | null = porter ? satchelWords(used) : emptyWords(used, filtering, shown, context.api.touch);
     if (words !== null) setText(empty, words, false);
     setClass(empty, 'shown', words !== null);
   };
@@ -285,12 +284,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
     refresh(): void {
       const world: World = context.api.world;
       const storage = porter ? world.satchel : world.stash;
-      if (status !== null && hire !== null) {
-        const active: boolean = world.porterUntil > world.now;
-        setClass(hire, 'away', active);
-        hire.disabled = active;
-        setText(status, active ? t('On duty · {minutes} min left', { minutes: Math.ceil((world.porterUntil - world.now) / 60000) }) : t('Off duty'), true);
-      }
+      hire?.show(world);
       let changed: boolean = false;
       for (const [index, view] of cells.entries()) {
         if (showItem(context, view, storage[index] ?? null)) changed = true;

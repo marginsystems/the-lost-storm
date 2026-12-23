@@ -52,6 +52,10 @@ export interface ItemPoint {
   readonly y: number;
 }
 
+export function hangsOver(x: number, y: number, width: number, anchorY: number, item: ItemPoint): boolean {
+  return Math.abs(item.x - x) <= width / 2 && y >= anchorY - LABEL_EDGE.awayDistance && y <= item.y;
+}
+
 export function squaredDistance(dx: number, dy: number): number {
   return dx * dx + dy * dy;
 }

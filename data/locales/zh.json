@@ -819,6 +819,7 @@
   "Buy · {price} gold": "购买 · {price} 金币",
   "Buy back · {price} gold": "买回 · {price} 金币",
   "What you sell waits here": "你卖出的物品会留在这里",
+  "What your porter picks up waits here": "搬运工捡到的物品会留在这里",
   "Hold each bag item to select it for sale": "长按背包物品以选择出售",
   "Shift-click or right-click bag items to select them": "Shift + 点击或右键点击背包物品以选择",
   "Find a place": "查找节点",
