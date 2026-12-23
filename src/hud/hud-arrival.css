@@ -1,0 +1,71 @@
+body[data-hud-show]:not([data-hud-show~='mana']) .hud:not(.fit-stacked) .hud-cluster {
+  --cl-end: 58px;
+}
+
+body[data-hud-show]:not([data-hud-show~='mana']) .hud:not(.fit-stacked) .hud-cluster > .hud-globe-group > .hud-gold {
+  left: -28px;
+  bottom: 4px;
+  translate: 0 0;
+}
+
+body[data-hud-show]:not([data-hud-show~='chart']) .hud-cluster .slot.empty .slot-key {
+  opacity: 0;
+}
+
+.hud-cluster .slot .slot-key {
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.hud-cluster[data-hud-part] .hud-plate {
+  animation: frame-settle var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.hud-cluster[data-hud-part] > .hud-globe-group.life {
+  animation: frame-rise var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.hud-cluster[data-hud-part] > .hud-cluster-mid {
+  animation: frame-settle var(--spring-smooth-ms) var(--spring-smooth) 80ms backwards;
+}
+
+.hud-cluster[data-hud-part] .hud-globe[data-hud-part='mana'] {
+  animation: frame-rise var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.hud-cluster[data-hud-part] .globe-liquid {
+  animation: globe-fill calc(var(--spring-smooth-ms) * 2) var(--spring-smooth) 160ms backwards;
+}
+
+@keyframes frame-rise {
+  from {
+    opacity: 0;
+    translate: 0 56px;
+  }
+}
+
+@keyframes frame-settle {
+  from {
+    opacity: 0;
+    translate: 0 32px;
+  }
+}
+
+@keyframes globe-fill {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+body.touch .hud-bottom::before {
+  opacity: 1;
+}
+
+body.touch[data-hud-show]:not([data-hud-show~='xp']) .hud-bottom::before {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-cluster[data-hud-part] :is(.hud-plate, .hud-globe-group.life, .hud-cluster-mid, .hud-globe, .globe-liquid) {
+    animation: none;
+  }
+}

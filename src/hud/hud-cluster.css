@@ -16,6 +16,7 @@
   --cl-globe-r: calc(var(--cl-globe) / 2);
   --cl-socket: rgba(2, 3, 6, 0.62);
   --cl-etch: rgba(226, 206, 168, 0.13);
+  --cl-end: calc(var(--cl-bleed) * -1);
   position: relative;
   display: grid;
   width: max-content;
@@ -37,7 +38,7 @@
   position: absolute;
   z-index: -1;
   left: calc(var(--cl-bleed) * -1);
-  right: calc(var(--cl-bleed) * -1);
+  right: var(--cl-end);
   bottom: calc(var(--cl-ground) * -1);
   height: var(--cl-plate-h);
   border-radius: 6px;
@@ -49,6 +50,7 @@
     linear-gradient(90deg, transparent, #000 var(--cl-feather-x), #000 calc(100% - var(--cl-feather-x)), transparent),
     linear-gradient(180deg, transparent, #000 var(--cl-feather-y));
   mask-composite: intersect;
+  transition: right var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .hud-socket {
@@ -77,8 +79,9 @@
 .hud-plate::before {
   top: 31px;
   left: calc(var(--cl-bleed) + var(--cl-side) - 24px);
-  right: calc(var(--cl-bleed) + var(--cl-side) - 24px);
+  right: calc(var(--cl-side) - 24px - var(--cl-end));
   height: 4px;
+  transition: right var(--spring-smooth-ms) var(--spring-smooth);
   background:
     linear-gradient(90deg, transparent, var(--cl-etch) 18%, var(--cl-etch) 82%, transparent) top / 100% 1px no-repeat,
     linear-gradient(90deg, transparent, rgba(226, 206, 168, 0.06) 24%, rgba(226, 206, 168, 0.06) 76%, transparent) bottom / 100% 1px no-repeat;
@@ -86,13 +89,14 @@
 
 .hud-plate::after {
   top: 30.5px;
-  left: 50%;
+  left: calc(50% + (var(--cl-end) + var(--cl-bleed)) / 2);
   width: 5px;
   height: 5px;
   translate: -50% 0;
   rotate: 45deg;
   border-radius: 1px;
   background: rgba(226, 206, 168, 0.24);
+  transition: left var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .hud-cluster > .hud-globe-group {
@@ -117,6 +121,10 @@
   left: 50%;
   bottom: calc(100% + 6px);
   translate: -50% 0;
+  transition:
+    left var(--spring-smooth-ms) var(--spring-smooth),
+    bottom var(--spring-smooth-ms) var(--spring-smooth),
+    translate var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .hud-cluster > .hud-globe-group.life {
@@ -140,6 +148,10 @@
 
 .hud-cluster-mid > .hud-row {
   justify-content: center;
+}
+
+body:not(.touch) .hud-bottom > .hud-notice {
+  margin-bottom: 14px;
 }
 
 .hud-cluster .hud-skillbar {

@@ -4,6 +4,7 @@ import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
 import { finishCrest, finishEnemy } from './enemy-finish.ts';
 import { finishArmour } from './armour-finish.ts';
 import { MONSTER_FINISHES, RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
+import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { Bone, BufferGeometry, Group, IUniform, Material, Object3D } from 'three';
 import { AnimationMixer, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, PropertyBinding, SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -20,7 +21,7 @@ import { markUniforms, WEAR_MARK_HEADER, WEAR_MARK_LIGHT, wearAccentFor } from '
 import { fitToSkeleton, maskHidden, skinnedMeshes } from './wearables.ts';
 import { fullShape, leanShape } from './lean-shape.ts';
 import type { GhostUniforms, RigGlow } from './ghost-material.ts';
-import { createRigGlow, FLASH, flashEdge, flashLift, makeGhost } from './ghost-material.ts';
+import { aimFlash, createRigGlow, FLASH, FLASH_UNIFORMS, flashEdge, flashLift, makeGhost } from './ghost-material.ts';
 import { fadeMaterials } from './body-swap.ts';
 import { anyUnsettled, dropSettled, sameIds, springTo, WEAR_FADE } from './wear-spring.ts';
 import type { Springy } from './wear-spring.ts';
@@ -82,7 +83,7 @@ export interface RigInstance {
   stepSecondaryMotion?(this: void, dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void;
   stepWear(dt: number): void;
   sharedLook(): boolean;
-  setFlash(color: Color, amount: number): void;
+  setFlash(color: Color, amount: number, from?: ReadonlyVec2 | null): void;
   setHover(color: Color, amount: number): void;
   setOpacity(opacity: number): void;
   setFade(amount: number): void;
@@ -187,6 +188,7 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
     const shade: string = mark === null ? CHARACTER_SHADE : CHARACTER_SHADE.replace(EMISSIVE_MAP, `${EMISSIVE_MAP}\n${WEAR_MARK_LIGHT}`);
     material.onBeforeCompile = (shader): void => {
       shader.uniforms['uFlash'] = glow.flash;
+      shader.uniforms['uFlashFrom'] = glow.from;
       shader.uniforms['uFlashLift'] = glow.lift;
       shader.uniforms['uHover'] = glow.hover;
       bindShade(shader.uniforms, glow);
@@ -196,7 +198,7 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
       shader.uniforms['uLampShare'] = { value: wakeLamps };
       if (mark !== null) Object.assign(shader.uniforms, mark);
       shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', `${markHeader}uniform vec3 uFlash;\nuniform float uFlashLift;\nuniform vec3 uHover;\n${SHADOW_UNIFORMS}\nuniform vec3 uRim;\nuniform vec3 uRankRim;\nuniform float uWakeLamps;\nuniform float uLampShare;\nvoid main() {`)
+        .replace('void main() {', `${markHeader}${FLASH_UNIFORMS}\nuniform vec3 uHover;\n${SHADOW_UNIFORMS}\nuniform vec3 uRim;\nuniform vec3 uRankRim;\nuniform float uWakeLamps;\nuniform float uLampShare;\nvoid main() {`)
         .replace(LAMP_HOLD, `outgoingLight *= mix( 1.0, uLampShare, uWakeLamps );\n${LAMP_HOLD}`)
         .replace('#include <lights_physical_fragment>', `
           vec3 normalDx = dFdx(normal);
@@ -647,7 +649,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     sharedLook(): boolean {
       return looks.resting();
     },
-    setFlash(color: Color, amount: number): void {
+    setFlash(color: Color, amount: number, from: ReadonlyVec2 | null = null): void {
+      aimFlash(glow.from.value, from);
       glow.flash.value.copy(color).multiplyScalar(amount * FLASH.boost);
       glow.lift.value = flashLift(amount);
     },

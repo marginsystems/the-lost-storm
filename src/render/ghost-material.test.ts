@@ -25,7 +25,7 @@ void test('a hovered ghost glows at its edge, never as a flat fill', (): void =>
 });
 
 void test('a struck ghost flashes at its edge and brightens in its own tint, never a flat white fill', (): void => {
-  assert.match(GHOST_SHADE, /uFlash \* \( 0\.15 \+ 0\.85 \* pow\( ghostFacing,/);
+  assert.match(GHOST_SHADE, /uFlash \* mix\( vec3\( 0\.15 \+ 0\.85 \* pow\( ghostFacing,/);
   assert.match(GHOST_SHADE, /uGhostTint \* uFlashLift/);
   assert.doesNotMatch(GHOST_SHADE, /\+= uFlash \+/);
 });

@@ -70,7 +70,7 @@ void test('the hover glow lights only a character\'s edge, so a hovered person k
 });
 
 void test('a hit flash lights a character mostly at the edge, so a struck figure keeps its shading instead of filling flat white', (): void => {
-  assert.match(CHARACTER_SHADE, /uFlash \* \( 0\.15 \+ 0\.85 \* pow\( edgeFacing,.*\+ diffuseColor\.rgb \* uFlashLift/);
+  assert.match(CHARACTER_SHADE, /uFlash \* mix\( vec3\( 0\.15 \+ 0\.85 \* pow\( edgeFacing,.*\+ diffuseColor\.rgb \* uFlashLift/);
 });
 
 void test('a weapon put away shrinks out and leaves the hand, and one taken up grows in and then holds still', (): void => {
