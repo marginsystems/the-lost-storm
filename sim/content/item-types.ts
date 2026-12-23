@@ -83,6 +83,7 @@ export interface CastEffect {
   readonly type: 'cast';
   readonly skill: string;
   readonly at: CastOrigin;
+  readonly weaponShare?: number;
 }
 
 export interface BuffEffect {

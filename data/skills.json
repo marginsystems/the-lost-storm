@@ -1755,7 +1755,7 @@
     "scalesWithAttackSpeed": false,
     "engageRange": 9,
     "delivery": { "type": "area", "range": 10, "radius": 5.5, "duration": 0.65, "pulse": 0.65, "pull": 11, "slow": 0.6, "anchor": "ground", "wade": { "slow": 0.3 } },
-    "damage": { "weaponPercent": 0.9, "flatMin": 3, "flatMax": 6 },
+    "damage": { "weaponPercent": 2.25, "flatMin": 3, "flatMax": 6 },
     "knockback": 0,
     "stagger": 0.6,
     "shake": 0.45,
@@ -1801,14 +1801,14 @@
     "scalesWithAttackSpeed": false,
     "engageRange": 2.6,
     "delivery": { "type": "arc", "reach": 3.2, "arcDegrees": 150 },
-    "damage": { "weaponPercent": 1.2, "flatMin": 2, "flatMax": 5 },
+    "damage": { "weaponPercent": 1.6, "flatMin": 2, "flatMax": 5 },
     "knockback": 8,
     "stagger": 0.4,
     "shake": 0.45,
     "hitStop": 0.07,
     "category": "charged",
     "vfx": { "style": "heave", "color": "#e6f3ff", "cue": "ground", "light": 0.8, "lightning": { "forks": 2, "glow": 0.45, "afterglow": 0.24, "jitter": 1, "width": 1.4, "core": 0.9 }, "impact": { "sparks": 8, "flash": 1.2 } },
-    "press": { "type": "charge", "max": 1.1, "damageScale": 3.1, "areaScale": 1.7 }
+    "press": { "type": "charge", "max": 1.1, "damageScale": 5, "areaScale": 1.7 }
   },
   {
     "id": "static_brand",
@@ -2086,7 +2086,7 @@
       "radius": 3.4
     },
     "damage": {
-      "weaponPercent": 1.6,
+      "weaponPercent": 2.6,
       "flatMin": 3,
       "flatMax": 6
     },
@@ -2149,7 +2149,7 @@
     "scalesWithAttackSpeed": false,
     "engageRange": 9,
     "delivery": { "type": "nova", "radius": 5 },
-    "damage": { "weaponPercent": 0.8, "flatMin": 3, "flatMax": 6 },
+    "damage": { "weaponPercent": 2, "flatMin": 3, "flatMax": 6 },
     "knockback": 16,
     "stagger": 0.5,
     "shake": 0.45,

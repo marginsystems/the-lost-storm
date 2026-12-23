@@ -16,7 +16,7 @@ function powerEffect(value: unknown, where: string): PowerEffect {
   const type: PowerEffect['type'] = choice(source, 'type', ['cast', 'buff', 'empower', 'flask', 'restore'] as const, where);
   switch (type) {
     case 'cast':
-      return { type, skill: text(source, 'skill', where), at: choice(source, 'at', CAST_ORIGINS, where) };
+      return { type, skill: text(source, 'skill', where), at: choice(source, 'at', CAST_ORIGINS, where), ...(source['weaponShare'] === undefined ? {} : { weaponShare: positive(source, 'weaponShare', where) }) };
     case 'buff':
       return { type, stat: choice(source, 'stat', STAT_IDS, where), op: choice(source, 'op', MOD_OPS, where), value: numeric(source, 'value', where), duration: positive(source, 'duration', where), stacks: positive(source, 'stacks', where) };
     case 'empower':

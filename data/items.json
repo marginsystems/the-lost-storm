@@ -6234,7 +6234,8 @@
             "effect": {
               "type": "cast",
               "skill": "downdraught",
-              "at": "target"
+              "at": "target",
+              "weaponShare": 0.4
             }
           }
         ]

@@ -93,10 +93,14 @@ export function leftBehind(world: World, sourceId: number, parent: SkillDef, lef
   return resolveLeft(world.content, parent, left, hero.allocated, heldPowers(world.content, hero.equipped, hero.powers), hero.wielding, hero.level);
 }
 
+function sharedDamage(skill: SkillDef, share: number | undefined): SkillDef {
+  return share === undefined ? skill : { ...skill, damage: { ...skill.damage, weaponPercent: skill.damage.weaponPercent * share } };
+}
+
 function cast(world: World, player: PlayerState, effect: CastEffect, event: PowerEvent): void {
   const def: SkillDef | undefined = world.content.skills.get(effect.skill);
   if (def === undefined) return;
-  const skill: SkillDef = resolveSkill(world.content, def, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level, player.stats);
+  const skill: SkillDef = sharedDamage(resolveSkill(world.content, def, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level, player.stats), effect.weaponShare);
   const origin: ReadonlyVec2 = effect.at === 'caster' ? player.pos : event.at;
   const facing: ReadonlyVec2 = directionOf(player.facing);
   world.echoes.push({
