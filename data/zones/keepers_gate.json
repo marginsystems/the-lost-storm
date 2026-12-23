@@ -372,9 +372,9 @@
     "fogFar": 51,
     "skyColor": "#6f7fb0",
     "groundColor": "#363f5e",
-    "skyIntensity": 4.4,
+    "skyIntensity": 2.2,
     "keyColor": "#d6def8",
-    "keyIntensity": 6.4,
+    "keyIntensity": 3.4, "haze": {"color": "#4d5a84", "density": 0.36, "lit": 0.05},
     "grade": {"contrast": 1.26, "saturation": 0.82, "warmSaturation": 1.4, "shadowAmount": 0.5}
   },
   "weather": {
@@ -388,10 +388,14 @@
     "mistWall": null
   },
   "heroLight": {
-    "strength": 13,
-    "radius": 12,
+    "strength": 17,
+    "radius": 9,
     "height": 2.8,
     "falloff": 1.4,
     "rim": 0.34
+  },
+  "fires": {
+    "gain": 2.3,
+    "reach": 1.5
   }
 }

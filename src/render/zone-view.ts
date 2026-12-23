@@ -21,6 +21,7 @@ import { claimFade, createFadeSet, fadeGeometry, fadeTargets, resetFade, setFade
 import type { Material, Object3D, PointLight, Scene, WebGLRenderer } from 'three';
 import { BufferGeometry, Color, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector2, Vector3 } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { ZoneFires } from '../../sim/content/road-types.ts';
 import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter } from '../../sim/content/types.ts';
 import type { AwningWind, PropWind } from '../../sim/content/zone-types.ts';
 import { zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
@@ -191,14 +192,14 @@ export function releaseOtherZones(content: Content, kept: ReadonlySet<ZoneDef>):
   }
 }
 
-function lightSource(def: Pick<PropDef, 'model' | 'scale'>, light: PropLight, x: number, y: number, z: number, yaw: number, conditional: Conditional | null): Source {
+function lightSource(def: Pick<PropDef, 'model' | 'scale'>, light: PropLight, fires: ZoneFires, x: number, y: number, z: number, yaw: number, conditional: Conditional | null): Source {
   const color: Color = new Color(light.color);
   const flame: Vector3 | null = flamePoint(light, x, y, z, yaw);
   const flameSite: FlameSite | null =
     flame !== null && light.form === 'flame'
       ? { point: flame, color, ...flameProfile(def, light), ...(conditional === null ? {} : { shown: (): number => conditional.shown }) }
       : null;
-  return { point: lightPoint(light, x, y, z, yaw), flame, flameSite, color, intensity: light.intensity, distance: light.distance, decay: light.decay, form: light.form, phase: placeHash(x, z, 1) * 40, conditional, score: 0 };
+  return { point: lightPoint(light, x, y, z, yaw), flame, flameSite, color, intensity: light.intensity * fires.gain, distance: light.distance * fires.reach, decay: light.decay, form: light.form, phase: placeHash(x, z, 1) * 40, conditional, score: 0 };
 }
 
 function standardMaterials(value: unknown): MeshStandardMaterial[] {
@@ -283,7 +284,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     batch.list.push({ matrix: transform(x, lifted, z, yaw, look.scale) });
     target.set(key, batch);
     if (def.light === null) return;
-    const source: Source = lightSource({ model: def.model, scale: def.scale * size }, def.light, x, lifted, z, yaw, null);
+    const source: Source = lightSource({ model: def.model, scale: def.scale * size }, def.light, zone.fires, x, lifted, z, yaw, null);
     sources.push(source);
     if (wind?.effect.form === 'smoke' && source.flame !== null) smokeFires.push(source.flame);
   };
@@ -320,7 +321,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const showWhen = (prop: ZoneProp, def: PropDef, wanted: (world: World) => boolean): void => {
     const conditional: Conditional = { placed: prop, wanted, def, materials: [], object: null, shown: 0, on: null };
     conditionals.push(conditional);
-    if (def.light !== null) sources.push(lightSource(def, def.light, prop.x, prop.y + liftAt(zone, prop.x, prop.z), prop.z, prop.rotationDegrees * DEGREES, conditional));
+    if (def.light !== null) sources.push(lightSource(def, def.light, zone.fires, prop.x, prop.y + liftAt(zone, prop.x, prop.z), prop.z, prop.rotationDegrees * DEGREES, conditional));
   };
   const lidded: LiddedPlacement[] = [];
   zone.props.forEach((prop: ZoneProp, index: number): void => {
@@ -330,7 +331,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     if (prop.when.length === 0 && cache === null && def.lid !== null) {
       const lifted: number = prop.y + liftAt(zone, prop.x, prop.z);
       lidded.push({ def, lid: def.lid, x: prop.x, y: lifted, z: prop.z, yaw: prop.rotationDegrees * DEGREES });
-      if (def.light !== null) sources.push(lightSource(def, def.light, prop.x, lifted, prop.z, prop.rotationDegrees * DEGREES, null));
+      if (def.light !== null) sources.push(lightSource(def, def.light, zone.fires, prop.x, lifted, prop.z, prop.rotationDegrees * DEGREES, null));
       return;
     }
     if (prop.when.length === 0 && cache === null) {

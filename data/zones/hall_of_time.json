@@ -250,9 +250,10 @@
       }
     }
   ],
-  "ambience": {"background": "#25364a", "abyss": "#05070b", "fogNear": 1, "fogFar": 57, "skyColor": "#6688b2", "groundColor": "#324158", "skyIntensity": 4.4, "keyColor": "#d2e4fc", "keyIntensity": 6.4, "grade": {"contrast": 1.26, "saturation": 0.82, "warmSaturation": 1.4, "shadowAmount": 0.5}},
+  "ambience": {"background": "#25364a", "abyss": "#05070b", "fogNear": 1, "fogFar": 57, "skyColor": "#6688b2", "groundColor": "#324158", "skyIntensity": 2.2, "keyColor": "#d2e4fc", "keyIntensity": 3.4, "haze": {"color": "#4a6488", "density": 0.36, "lit": 0.05}, "grade": {"contrast": 1.26, "saturation": 0.82, "warmSaturation": 1.4, "shadowAmount": 0.5}},
   "weather": {"lightning": {"first": 1.4, "min": 5, "max": 10}, "rain": 0.6, "wet": 0.55, "mistWall": {"from": {"x": -10, "z": -6}, "to": {"x": -10, "z": 66}, "height": 7}},
-  "heroLight": {"strength": 13, "radius": 12, "height": 2.8, "falloff": 1.4, "rim": 0.34},
+  "heroLight": {"strength": 17, "radius": 9, "height": 2.8, "falloff": 1.4, "rim": 0.34},
+  "fires": {"gain": 2.3, "reach": 1.5},
   "moments": {
     "combat": true,
     "areas": [{"x": 40, "z": 47, "radius": 9}, {"x": 40, "z": 13, "radius": 9}, {"x": 24, "z": 47, "radius": 7}, {"x": 24, "z": 13, "radius": 7}],
