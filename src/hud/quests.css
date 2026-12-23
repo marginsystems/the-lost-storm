@@ -24,11 +24,26 @@
 
 body.touch .quest {
   margin-right: 0;
-  padding: 8px 12px 12px 30px;
+  padding: 6px 8px 9px 20px;
 }
 
 body.touch .quest-name {
+  font-size: 12px;
+  letter-spacing: 0.05em;
   text-wrap: balance;
+}
+
+body.touch .quest-goal {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+body.touch .quest-goal:not(.shared) {
+  max-height: 5.3em;
+}
+
+body.touch .quest-progress {
+  font-size: 12px;
 }
 
 .quest.in {

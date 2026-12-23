@@ -23,7 +23,28 @@ export const GATE_WINDOWS: Readonly<Record<GateWindowName | 'door' | 'passage', 
 
 export const GATE_PASSAGE_EYE = -6;
 
-export const GATE_FRAME = { tallBelow: 0.7, near: 0.2, far: 160 } as const;
+export const GATE_FRAME = {
+  tallBelow: 0.7,
+  near: 0.2,
+  far: 160,
+  keystone: 8.88,
+  middle: 4.35,
+  head: { from: 0.155, fades: 0.08, atAspect: 16 / 9 },
+  aside: { above: 2.12, lowAbove: 1.95, lowBelow: 840, head: 0.07 },
+} as const;
+
+export function gateAside(width: number, height: number): boolean {
+  const { above, lowAbove, lowBelow } = GATE_FRAME.aside;
+  const aspect: number = width / Math.max(1, height);
+  return aspect >= above || (aspect >= lowAbove && height <= lowBelow);
+}
+
+function gateTop(width: number, height: number, up: number): number {
+  const { keystone, middle, head, aside } = GATE_FRAME;
+  const aspect: number = width / Math.max(1, height);
+  const room: number = gateAside(width, height) ? aside.head : head.from - head.fades * (aspect - head.atAspect);
+  return Math.min(GATE_WINDOWS.wide.high, keystone + room * up, middle + up / 2);
+}
 
 export function gateView(width: number, height: number): GateView {
   const aspect: number = width / Math.max(1, height);
@@ -34,8 +55,8 @@ export function gateView(width: number, height: number): GateView {
   const metre: number = Math.max(width / across, height / up);
   const halfAcross: number = width / metre / 2;
   const halfUp: number = height / metre / 2;
-  const middle: number = (whole.low + whole.high) / 2;
-  return { name, window: { left: -halfAcross, right: halfAcross, low: middle - halfUp, high: middle + halfUp } };
+  const high: number = name === 'tall' ? (whole.low + whole.high) / 2 + halfUp : gateTop(width, height, halfUp * 2);
+  return { name, window: { left: -halfAcross, right: halfAcross, low: high - 2 * halfUp, high } };
 }
 
 export function gateLens(window: GateWindow): Float32Array {

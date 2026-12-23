@@ -5,7 +5,7 @@ import { service } from './parse-trade.ts';
 import type { PropClimb, PropDef } from './prop-types.ts';
 import { RISE_SIDES } from './prop-types.ts';
 import type { Fields } from './read.ts';
-import { choice, colour, ContentError, fields, flag, nullableText, numeric, text } from './read.ts';
+import { ContentError, choice, colour, fields, flag, nullableText, numeric, positive, text } from './read.ts';
 
 export function dressing(value: unknown, where: string): Record<string, string> {
   if (value === undefined) return {};
@@ -42,6 +42,7 @@ export function prop(value: unknown, where: string): PropDef {
     occluder: source['occluder'] === undefined ? false : flag(source, 'occluder', where),
     ...(source['float'] === undefined ? {} : { float: flag(source, 'float', where) }),
     ...(source['groundPatch'] === undefined ? {} : { groundPatch: flag(source, 'groundPatch', where) }),
+    ...(source['sway'] === undefined ? {} : { sway: positive(source, 'sway', where) }),
     footprints: [],
     height: 0,
     light: propLight(source['light'], `${where}.light`),

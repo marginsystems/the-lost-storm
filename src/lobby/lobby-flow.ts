@@ -35,7 +35,8 @@ import type { PeekedCharacter } from './character-peek.ts';
 import { litCards } from './character-strip-model.ts';
 import type { CardView } from './character-strip-model.ts';
 import { enterThroughGate } from './gate-entry.ts';
-import { misted, veiled } from './passage-cover.ts';
+import { misted, startCrossing, veiled } from './passage-cover.ts';
+import type { Crossing } from './passage-cover.ts';
 import type { PassageCover } from './passage-cover.ts';
 import type { GatePass } from '../title-gate.ts';
 import { HOST } from '../host.ts';
@@ -482,8 +483,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
         return;
       }
       wentStraight = true;
-      await pass?.opened;
-      await pass?.cross((): void => undefined);
+      const { passed }: Crossing = await startCrossing(pass);
       const colour: string | null = parts.enterColour();
       await swap(
         false,
@@ -491,7 +491,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
           leaveTitle();
           parts.begin();
         },
-        pass?.drawn === true ? misted({ pass, veil, colour, share: (): number => parts.load.share, timers: createBrowserTimers() }) : veiled(veil, colour),
+        pass?.drawn === true ? misted({ pass, passed, veil, colour, share: (): number => parts.load.share, timers: createBrowserTimers() }) : veiled(veil, colour),
         parts.ready,
         parts.rehearse,
       );

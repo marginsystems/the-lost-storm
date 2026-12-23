@@ -26,6 +26,8 @@ void test('a firebolt is one camera-facing flame with a tail, and a thrown rock 
     flashLight: (): void => {},
     colorOf: (hex: string): Color => new Color(hex),
     tintOf: (): null => null,
+    landed: (): void => {},
+    still: (): boolean => false,
   });
   const baseCount: number = scene.children.length;
   const shot: ProjectileState = {

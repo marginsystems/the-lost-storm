@@ -1,4 +1,5 @@
 import { VOID_NOISE } from './void-noise.ts';
+import { WAKE_BANKS_LIT, WAKE_BANKS_SHAPE } from './wake-banks.ts';
 import { WAKE_BAKE_LIGHT } from './wake-light-bake.ts';
 
 export const MIST_SKIP = {
@@ -23,11 +24,14 @@ const LAND_GONE: string = 'if (uShoreLook.y >= uLandGone.x && dot(q - uShore.xy,
 const NOISE: string = `
 #ifdef VOID_NOISE_SIZE
 uniform sampler2D uNoise;
-float voidNoise(vec2 p) {
+vec2 voidPair(vec2 p) {
   vec2 i = floor(p);
   vec2 f = p - i;
   vec2 u = f * f * (3.0 - 2.0 * f);
-  return texture2D(uNoise, (mod(i, VOID_NOISE_SIZE) + 0.5 + u) / VOID_NOISE_SIZE).r;
+  return texture2D(uNoise, (mod(i, VOID_NOISE_SIZE) + 0.5 + u) / VOID_NOISE_SIZE).rg;
+}
+float voidNoise(vec2 p) {
+  return voidPair(p).r;
 }
 #else
 float voidHash(vec2 p) {
@@ -46,6 +50,9 @@ float voidNoise(vec2 p) {
   float d = voidHash(i + vec2(1.0, 1.0));
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
+vec2 voidPair(vec2 p) {
+  return vec2(voidNoise(p), voidNoise(p + vec2(${VOID_NOISE.apart[0].toFixed(1)}, ${VOID_NOISE.apart[1].toFixed(1)})));
+}
 #endif
 
 float voidFbm(vec2 p) {
@@ -53,6 +60,17 @@ float voidFbm(vec2 p) {
   float amplitude = 0.5;
   for (int octave = 0; octave < VOID_OCTAVES; octave++) {
     total += voidNoise(p) * amplitude;
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p;
+    amplitude *= 0.5;
+  }
+  return total;
+}
+
+vec2 voidFbmPair(vec2 p) {
+  vec2 total = vec2(0.0);
+  float amplitude = 0.5;
+  for (int octave = 0; octave < VOID_OCTAVES; octave++) {
+    total += voidPair(p) * amplitude;
     p = mat2(1.6, 1.2, -1.2, 1.6) * p;
     amplitude *= 0.5;
   }
@@ -168,9 +186,13 @@ void main() {
   color *= 1.0 - uShadow * exp(-dot(toHero, toHero) / 0.9);
   float touch = bodyDistance(vWorld.xz);
   color *= 1.0 - uBed.x * uBed.z * (1.0 - smoothstep(0.05, uBed.w, touch)) * (0.75 + fine * 0.25);
-  float ashore = dot(q - uShore.xy, uShore.zw) + (voidFbm(q * 0.09 + 3.0) - 0.5) * uShoreLook.z;
-  float rock = uShoreLook.y * smoothstep(-2.0, 5.0, ashore);
-  float land = uShoreLook.y * smoothstep(uLand.x, uLand.y, dot(q - uShore.xy, uShore.zw));
+  float rock = 0.0;
+  float land = 0.0;
+  if (uShoreLook.y > 0.0) {
+    float ashore = dot(q - uShore.xy, uShore.zw) + (voidFbm(q * 0.09 + 3.0) - 0.5) * uShoreLook.z;
+    rock = uShoreLook.y * smoothstep(-2.0, 5.0, ashore);
+    land = uShoreLook.y * smoothstep(uLand.x, uLand.y, dot(q - uShore.xy, uShore.zw));
+  }
   vec3 stone = mix(uRockShade, uRock, 0.55 + mottle * 0.45) * (0.82 + fine * 0.18 + ripple * 0.08);
   color = mix(color, stone, rock);
   color = wakeLight(color, vWorld.xz);
@@ -182,7 +204,7 @@ void main() {
   color = mix(color, warmLit, pow(warm, uLift.z) * uWarmGround.x);
   vec2 toFlash = vWorld.xz - uFlashPos;
   color += uFlashColor * uFlash * 0.18 * exp(-dot(toFlash, toFlash) / (uFlashReach * uFlashReach));
-  float glow = lightScatter(vWorld.xz, uHero, uLight, uScatter.xyz, uScatterHalo);
+  float glow = uLight.z > 0.0 ? lightScatter(vWorld.xz, uHero, uLight, uScatter.xyz, uScatterHalo) : 0.0;
   vec3 haze = mix(uMist, uScatterColor, glow * uScatter.z);
   color = mix(color, haze, max(smoothstep(uHaze.x, uHaze.y, distance(vWorld.xz, uHero)), glow * uScatter.w) * (1.0 - land));
   gl_FragColor = vec4(color, 1.0);
@@ -259,6 +281,7 @@ uniform vec2 uLandGone;
 varying vec3 vWorld;
 ${NOISE}
 ${LIGHT_SCATTER}
+${WAKE_BANKS_SHAPE}
 float figureDistance(vec2 p, vec2 feet, vec2 head) {
   vec2 span = head - feet;
   float t = clamp(dot(p - feet, span) / max(dot(span, span), 0.0001), 0.0, 1.0);
@@ -287,6 +310,7 @@ float fieldAt(vec2 uv) {
 vec2 voidSwirl(vec2 q) {
   for (int index = 0; index < VOID_EDDIES; index++) {
     vec4 eddy = uEddies[index];
+    if (eddy.z * eddy.w == 0.0) continue;
     vec2 r = q - eddy.xy;
     float turn = eddy.z * eddy.w * exp(-dot(r, r) / (uEddyRadius * uEddyRadius));
     float c = cos(turn);
@@ -307,7 +331,7 @@ void main() {
   float body = voidFbm(at);
   float lit = voidFbm(at + vec2(0.35, 0.22));
   float storm = voidFbm(q * uScale * 0.38 - roll * 0.8 + uSeed * 1.7 + vec2(body * 1.6));
-  vec2 warp = vec2(voidFbm(swirled * 0.3 + uSeed + roll * 1.7), voidFbm(swirled * 0.3 - uSeed * 0.7 - roll * 1.3)) - 0.5;
+  vec2 warp = voidFbmPair(swirled * 0.3 + uSeed + roll * 1.7) - 0.5;
   vec2 rel = p - uHero;
   float breathe = voidFbm(rel * 0.42 + vec2(uTime * 0.06, -uTime * 0.045) + uSeed * 0.31);
   float curl = voidNoise(rel * 1.3 - vec2(uTime * 0.11, uTime * 0.08) + uSeed);
@@ -329,15 +353,18 @@ void main() {
   float away = distance(p, uHero);
   float near = 1.0 - smoothstep(uNear.x, uNear.y, away);
   float puff = smoothstep(0.3, 0.58, body);
-  vec2 toLight = uLight.xy - uHero;
-  float lightAway = max(length(toLight), 0.001);
-  vec2 lightDir = toLight / lightAway;
-  vec2 fromHero = p - uHero;
-  float along = dot(fromHero, lightDir);
-  float across = abs(dot(fromHero, vec2(-lightDir.y, lightDir.x)));
-  float lane = smoothstep(-2.0, 3.0, along) * (1.0 - smoothstep(lightAway + 4.0, lightAway + 9.0, along));
-  float width = mix(2.5, 7.0, clamp(along / lightAway, 0.0, 1.0));
-  float pull = uLight.z * lane * (1.0 - smoothstep(width, width + 3.5, across));
+  float pull = 0.0;
+  if (uLight.z > 0.0) {
+    vec2 toLight = uLight.xy - uHero;
+    float lightAway = max(length(toLight), 0.001);
+    vec2 lightDir = toLight / lightAway;
+    vec2 fromHero = p - uHero;
+    float along = dot(fromHero, lightDir);
+    float across = abs(dot(fromHero, vec2(-lightDir.y, lightDir.x)));
+    float lane = smoothstep(-2.0, 3.0, along) * (1.0 - smoothstep(lightAway + 4.0, lightAway + 9.0, along));
+    float width = mix(2.5, 7.0, clamp(along / lightAway, 0.0, 1.0));
+    pull = uLight.z * lane * (1.0 - smoothstep(width, width + 3.5, across));
+  }
   float density = (1.0 - open) * (1.0 - pull * 0.7) * mix(1.0, 1.35, uLight.z * (1.0 - pull)) * clamp(0.45 + puff * 0.55 + smoothstep(uNear.y * 0.4, uNear.y * 1.3, away) * 0.5, 0.0, 1.0);
   float veil = uThick * (1.0 - smoothstep(uThickness.z, uThickness.w, away));
   density = max(density, (1.0 - open) * veil * uThickness.x);
@@ -345,12 +372,17 @@ void main() {
   float rimOff = (away - rimAt) / uRim.z;
   float rim = uRim.y * exp(-rimOff * rimOff) * (1.0 - max(aroundBody, figure));
   density = max(density, rim * (0.55 + puff * 0.45));
-  float ashore = dot(q - uShore.xy, uShore.zw) + (voidFbm(q * 0.09 + 3.0) - 0.5) * uShoreLook.z + (body - 0.5) * 4.0;
-  float land = uShoreLook.y * smoothstep(uLand.x, uLand.y, ashore);
-  float bank = uShoreLook.y * smoothstep(-uLand.z, uLand.x, ashore) * (1.0 - land);
-  density *= 1.0 - land;
-  density *= 1.0 - uShoreLook.y * smoothstep(-1.0, 3.0, ashore) * (1.0 - smoothstep(uPoolClear.x, uPoolClear.y, away));
-  density = max(density, bank * uBankSolid * (1.0 - smoothstep(uLand.x - 3.0, uLand.x, ashore)));
+  float ashore = 0.0;
+  float land = 0.0;
+  float bank = 0.0;
+  if (uShoreLook.y > 0.0) {
+    ashore = dot(q - uShore.xy, uShore.zw) + (voidFbm(q * 0.09 + 3.0) - 0.5) * uShoreLook.z + (body - 0.5) * 4.0;
+    land = uShoreLook.y * smoothstep(uLand.x, uLand.y, ashore);
+    bank = uShoreLook.y * smoothstep(-uLand.z, uLand.x, ashore) * (1.0 - land);
+    density *= 1.0 - land;
+    density *= 1.0 - uShoreLook.y * smoothstep(uLand.x - 6.0, uLand.x, ashore) * (1.0 - smoothstep(uPoolClear.x, uPoolClear.y, away));
+    density = max(density, bank * uBankSolid * (1.0 - smoothstep(uLand.x - 3.0, uLand.x, ashore)));
+  }
   if (uWakeAir > 0.0) {
     vec2 clearingAxes = vec2(rel.x - rel.y, rel.x + rel.y) * vec2(0.57, 0.88);
     float atClearing = 1.0 - smoothstep(2.4, 10.5, length(clearingAxes) + (body - 0.5) * 2.8);
@@ -364,16 +396,19 @@ void main() {
   color = mix(color, uMist, (1.0 - smoothstep(0.0, uThinMist, density)) * (1.0 - near));
   color = mix(color, uMist * 1.06, wall * uWall);
   color = mix(color, uMist * 1.08, rim * 0.6);
-  color = mix(color, uMist, uShoreLook.y * (1.0 - smoothstep(-8.0, 2.0, ashore)) * 0.8);
+  color = mix(color, uMist, uShoreLook.y * (1.0 - smoothstep(uLand.x - 7.0, uLand.x + 3.0, ashore)) * 0.8);
+  ${WAKE_BANKS_LIT}
   vec2 toFlash = vWorld.xz - uFlashPos;
   float glow = uFlash * exp(-dot(toFlash, toFlash) / (uFlashReach * uFlashReach));
   color = mix(color, uFlashColor, clamp(glow * (0.35 + storm * 0.9) + uFlash * wall * 0.6, 0.0, 1.0));
-  vec2 nearLight = vWorld.xz - uLight.xy;
-  float scatter = lightScatter(p, uHero, uLight, uScatter.xyz, uScatterHalo);
-  float spared = max(exp(-dot(nearLight, nearLight) / (uHalo.x * uHalo.x)), scatter);
-  color = mix(color, uDeep * 0.75, uLight.z * 0.72 * (1.0 - near * 0.55) * (1.0 - pull * 0.8) * (1.0 - spared) * (1.0 - bank));
-  color = mix(color, uScatterColor, scatter * uScatter.z);
-  color = mix(color, uLightColor, uLight.z * uHalo.z * exp(-dot(nearLight, nearLight) / (uHalo.y * uHalo.y)));
+  if (uLight.z > 0.0) {
+    vec2 nearLight = vWorld.xz - uLight.xy;
+    float scatter = lightScatter(p, uHero, uLight, uScatter.xyz, uScatterHalo);
+    float spared = max(exp(-dot(nearLight, nearLight) / (uHalo.x * uHalo.x)), scatter);
+    color = mix(color, uDeep * 0.75, uLight.z * 0.72 * (1.0 - near * 0.55) * (1.0 - pull * 0.8) * (1.0 - spared) * (1.0 - bank));
+    color = mix(color, uScatterColor, scatter * uScatter.z);
+    color = mix(color, uLightColor, uLight.z * uHalo.z * exp(-dot(nearLight, nearLight) / (uHalo.y * uHalo.y)));
+  }
   float eye = smoothstep(uEyeFade.x, uEyeFade.y, distance(vWorld, cameraPosition)) * smoothstep(0.0, uEyeFade.z, cameraPosition.y - vWorld.y) * smoothstep(uGraze.x, uGraze.y, abs(normalize(vWorld - cameraPosition).y));
   gl_FragColor = vec4(color, density * uOpacity * (1.0 + veil * uThickness.y) * eye);
 }
