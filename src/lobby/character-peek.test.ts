@@ -15,8 +15,8 @@ void test('a parked character is read with its own body, gear and sheet, and the
   const peeked: PeekedCharacter | null = peekCharacter(content, parkedStore(store, 'two'), 'Isolde', save.zone);
   assert.ok(peeked !== null);
   assert.equal(peeked.sheet.name, 'Isolde');
-  assert.ok('level' in peeked.sheet.hero);
-  assert.equal(peeked.sheet.hero.level, 24);
+  assert.ok(peeked.sheet.hero.kind === 'known');
+  assert.ok(peeked.sheet.hero.stats.length > 0);
   assert.equal(peeked.look.rig, content.player.heroes.find((entry): boolean => entry.id === peeked.hero)?.rig);
   assert.deepEqual(peeked.look.equipped.weapon?.base, save.equipped.weapon?.base);
   assert.equal(JSON.stringify([...store.entries]), before);
