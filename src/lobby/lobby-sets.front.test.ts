@@ -17,9 +17,34 @@ const content: Content = loadContent();
 const SCREEN: { readonly width: number; readonly tall: number } = { width: 1720, tall: 968 };
 const BANNER_TOP: number = 3.53;
 const HALF_WIDTH: ReadonlyMap<string, number> = new Map<string, number>([
+  ['castle_pier', 0.76],
   ['castle_wall_a', 2],
+  ['castle_wall_ruin', 2],
   ['great_doors', 3.81],
 ]);
+const REAR: number = -15;
+interface Course {
+  readonly from: number;
+  readonly to: number;
+  readonly top: number;
+  readonly deep: number;
+}
+const CROWN: ReadonlyMap<string, readonly Course[]> = new Map<string, readonly Course[]>([
+  ['castle_pier', [{ from: -0.7, to: 0.7, top: 3.9, deep: 0.7 }]],
+  ['castle_wall_a', [{ from: -2, to: 2, top: 3.4, deep: 0.3 }]],
+  [
+    'castle_wall_ruin',
+    [
+      { from: -2, to: -1.4, top: 3.35, deep: 0.3 },
+      { from: -1.4, to: -0.8, top: 2.9, deep: 0.3 },
+      { from: -0.8, to: -0.4, top: 2.3, deep: 0.3 },
+      { from: -0.4, to: 0.7, top: 1.4, deep: 0.3 },
+      { from: 0.7, to: 1.3, top: 2.4, deep: 0.3 },
+      { from: 1.3, to: 2, top: 3.1, deep: 0.3 },
+    ],
+  ],
+]);
+const LIST: { readonly right: number; readonly top: number; readonly step: number } = { right: 0.195, top: 0.24, step: 0.005 };
 const SHOULDER: number = 0.28;
 const DOOR_LEAVES: { readonly half: number; readonly top: number; readonly deep: number; readonly wallTop: number } = { half: 2.56, top: 6.13, deep: 0.91, wallTop: 3.578 };
 
@@ -68,7 +93,7 @@ void test('while the camera sways no lantern slides behind the hero and lights u
 void test('the gate and the walls beside it overlap from every point of the sway, so no sky shines through between them', (): void => {
   const gate: LobbySet = gateSet();
   const place: (piece: SetPiece) => Matrix4 = placedIn(gate);
-  const front: readonly SetPiece[] = gate.pieces.filter((piece: SetPiece): boolean => HALF_WIDTH.has(piece.prop));
+  const front: readonly SetPiece[] = gate.pieces.filter((piece: SetPiece): boolean => HALF_WIDTH.has(piece.prop) && piece.z < REAR);
   assert.ok(front.length >= 5);
   for (const yaw of TURNS) {
     const camera: PerspectiveCamera = frontCamera(yaw);
@@ -81,9 +106,46 @@ void test('the gate and the walls beside it overlap from every point of the sway
       })
       .toSorted((one: readonly [number, number], other: readonly [number, number]): number => one[0] - other[0]);
     spans.slice(1).forEach((span: readonly [number, number], index: number): void => {
-      assert.ok(span[0] < (spans[index]?.[1] ?? -Infinity), `a gap in the wall after piece ${index} at ${yaw.toFixed(2)}`);
+      const reached: number = Math.max(...spans.slice(0, index + 1).map((before: readonly [number, number]): number => before[1]));
+      assert.ok(span[0] < reached, `a gap in the wall after piece ${index} at ${yaw.toFixed(2)}`);
     });
   }
+});
+
+interface Shade {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+}
+
+function shadesOf(set: LobbySet, camera: PerspectiveCamera): readonly Shade[] {
+  const place: (piece: SetPiece) => Matrix4 = placedIn(set);
+  return set.pieces
+    .filter((piece: SetPiece): boolean => piece.z < REAR)
+    .flatMap((piece: SetPiece): Shade[] =>
+      (CROWN.get(piece.prop) ?? []).map((course: Course): Shade => {
+        const corners: readonly Vector3[] = [course.from, course.to].flatMap((x: number): Vector3[] => [-course.deep, course.deep].map((z: number): Vector3 => new Vector3(x, course.top, z).applyMatrix4(place(piece)).project(camera)));
+        const across: readonly number[] = corners.map((corner: Vector3): number => (corner.x + 1) / 2);
+        return { left: Math.min(...across), right: Math.max(...across), top: Math.max(...corners.map((corner: Vector3): number => (1 - corner.y) / 2)) };
+      }),
+    );
+}
+
+void test('torn stone closes the whole ground behind the list of characters, from every point of the sway', (): void => {
+  const gate: LobbySet = gateSet();
+  for (const yaw of TURNS) {
+    const shades: readonly Shade[] = shadesOf(gate, frontCamera(yaw));
+    for (let across: number = 0; across <= LIST.right; across += LIST.step) {
+      const top: number = Math.min(...shades.filter((shade: Shade): boolean => shade.left <= across && shade.right >= across).map((shade: Shade): number => shade.top));
+      assert.ok(top < LIST.top, `the sky shows ${top.toFixed(2)} down at ${across.toFixed(3)} across, turned ${yaw.toFixed(2)}`);
+    }
+  }
+});
+
+void test('the wall behind the hero breaks open between the list and the gate, so the storm shows through it', (): void => {
+  const shades: readonly Shade[] = shadesOf(gateSet(), frontCamera(0));
+  const open: readonly number[] = Array.from({ length: 60 }, (_: unknown, step: number): number => 0.2 + step * 0.006).filter((across: number): boolean => Math.min(1, ...shades.filter((shade: Shade): boolean => shade.left <= across && shade.right >= across).map((shade: Shade): number => shade.top)) > 0.32);
+  assert.ok(open.length * 0.006 > 0.04 && open.length * 0.006 < 0.2, `${open.length}`);
 });
 
 void test('dark stone stands behind the great doors, so no bright sky shows through the gaps between their planks', (): void => {
