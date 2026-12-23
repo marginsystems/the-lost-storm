@@ -73,7 +73,15 @@ void test('the mirror fades in with the depth, so the shore shows the floor', ()
 void test('what water mirrors stays far below white and keeps its colour, so a puddle never reads as a pale stain', () => {
   assert.ok(GROUND_FILM.mirrorMost < 0.06);
   assert.ok(GROUND_FILM.mirrorLeast + GROUND_FILM.mirror < 0.05);
-  assert.ok(FILM_SHINE.includes(`filmMirror *= min( 1.0, ${String(GROUND_FILM.mirrorMost)} / max( max( filmMirror.r`));
+  assert.ok(FILM_SHINE.includes(`filmMirror *= min( 1.0, mix( ${String(GROUND_FILM.mirrorMost)}, ${String(GROUND_FILM.litMost)}, filmLit * filmSheen ) / max( max( filmMirror.r`));
+});
+
+void test('beside a fire the water gives up its grey sky and takes the colour of the flame in streaks, still far below white', () => {
+  assert.ok(GROUND_FILM.litSky < 0.25);
+  assert.ok(GROUND_FILM.litMost > GROUND_FILM.mirrorMost * 2 && GROUND_FILM.litMost < 0.2);
+  assert.ok(GROUND_FILM.litFrom < GROUND_FILM.litTo);
+  assert.ok(FILM_SHINE.includes(`* mix( 1.0, ${String(GROUND_FILM.litSky)}, filmLit )`));
+  assert.ok(FILM_SHINE.indexOf('float filmLit =') < FILM_SHINE.indexOf('vec3 filmMirror'));
 });
 
 void test('water carries the sky where no lamp reaches it, greyed and kept below the light of the floor, so a puddle at night is no hole', () => {

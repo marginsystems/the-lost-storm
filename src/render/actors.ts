@@ -280,7 +280,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           entry.echo.ghost.rim.value = 1 + (1 - turning) * ACTORS.turnRim;
           leaving.burn(current, monster, entry.view, entry.echo.ghost, motion.reduced ? 0 : dt);
         }
-        tints.shade(current, monster, entry.view.rig, dt);
+        tints.shade(current, monster, entry.view.rig, dt, entry.view.height);
         if (entry.echo === null) {
           accents.show(monster, entry.view.rig, rankLook.rimOf(monster.id), dt);
           innerLights.show(monster, entry.view.rig, dt);

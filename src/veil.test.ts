@@ -115,7 +115,7 @@ void test('the light takes longer to settle than one step of the load, so it goe
 
 void test('a short load never flashes the progress line: it waits until the storm has been closed for a while', (): void => {
   const [shown] = transitions(ruleBody(`${covered} .storm-rule`));
-  assert.equal(shown, 'opacity var(--spring-smooth-ms) var(--spring-smooth) calc(var(--spring-bouncy-ms) + var(--spring-snappy-ms))');
+  assert.equal(shown, 'opacity var(--spring-smooth-ms) var(--spring-smooth) calc(var(--spring-bouncy-ms) + var(--spring-smooth-ms) * 2)');
 });
 
 void test('both covers of the game are the same storm, and a resumed lobby starts under it', (): void => {

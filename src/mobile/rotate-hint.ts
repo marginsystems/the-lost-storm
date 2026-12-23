@@ -1,12 +1,14 @@
 import type { KeyValueStore } from '../backend/backend.ts';
 import { CALM } from '../hud/calm.ts';
 import { el } from '../hud/dom.ts';
+import { hudSeen } from '../hud/hud-gate.ts';
 import { createBrowserStore } from '../storage.ts';
 import { TITLE_SCREEN } from '../title-screen.ts';
 import { rotateHintFree, rotateHintShows, TOUCH } from './touch-map.ts';
 import { VEIL } from '../veil.ts';
 import { t } from '../../sim/text/translate.ts';
 
+const GATE_ATTRIBUTE: string = 'data-hud-gate';
 const STORMS: string = '#fade, #lobby-veil';
 const LESSON = { hint: '.hud-hint', hintShown: 'visible', walkShown: 'intro' } as const;
 const ROTATE_ICON: string = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="4" width="12" height="24" rx="2"/><path d="M14.5 24.5h3"/></svg>';
@@ -19,7 +21,7 @@ interface Lesson {
 export function startRotateHint(hudRoot: HTMLElement, stick: HTMLElement): void {
   const storms: readonly Element[] = [...document.querySelectorAll(STORMS)];
   const lessons: readonly Lesson[] = [{ element: stick, shown: LESSON.walkShown }, ...[...hudRoot.querySelectorAll(LESSON.hint)].map((element: Element): Lesson => ({ element, shown: LESSON.hintShown }))];
-  const inSight = (): boolean => document.body.classList.contains(TITLE_SCREEN.playingClass) && !storms.some((storm: Element): boolean => storm.classList.contains(VEIL.coverClass));
+  const inSight = (): boolean => document.body.classList.contains(TITLE_SCREEN.playingClass) && hudSeen(document.body.dataset['hudGate']) && !storms.some((storm: Element): boolean => storm.classList.contains(VEIL.coverClass));
   const rotate: HTMLDivElement = el('div', 'tc-rotate', document.body);
   rotate.setAttribute('role', 'status');
   rotate.innerHTML = ROTATE_ICON;
@@ -63,6 +65,6 @@ export function startRotateHint(hudRoot: HTMLElement, stick: HTMLElement): void 
     portraitSince = performance.now() + (now ? TOUCH.rotateAfterMs : 0);
     showRotate();
   });
-  for (const watched of [document.body, hudRoot, ...storms, ...lessons.map(({ element }: Lesson): Element => element)]) watch.observe(watched, { attributes: true, attributeFilter: ['class'] });
+  for (const watched of [document.body, hudRoot, ...storms, ...lessons.map(({ element }: Lesson): Element => element)]) watch.observe(watched, { attributes: true, attributeFilter: ['class', GATE_ATTRIBUTE] });
   showRotate();
 }

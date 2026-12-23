@@ -8,7 +8,7 @@ void test('a nova is drawn by its style, so a blade whirl and a gust never look 
   assert.equal(novaLook('slash'), 'whirl');
   assert.equal(novaLook('wind'), 'gust');
   assert.equal(novaLook('blaze'), 'blaze');
-  for (const style of VFX_STYLES) assert.ok(['shockwave', 'whirl', 'gust', 'ring', 'gale', 'blaze', 'mend'].includes(novaLook(style)));
+  for (const style of VFX_STYLES) assert.ok(['shockwave', 'whirl', 'gust', 'ring', 'gale', 'blaze', 'mend', 'claw'].includes(novaLook(style)));
 });
 
 void test('the dark shade under a release rises fast and is gone when its time ends', (): void => {

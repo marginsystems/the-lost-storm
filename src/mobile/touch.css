@@ -320,6 +320,7 @@ body.touch .hud-globe-group {
   zoom: var(--ph-globe-zoom);
   bottom: auto;
   transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
     left var(--spring-smooth-ms) var(--spring-smooth),
     top var(--spring-smooth-ms) var(--spring-smooth);
 }
@@ -342,6 +343,7 @@ body.touch .hud-bottom {
   translate: none;
   pointer-events: none;
   transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
     left var(--spring-smooth-ms) var(--spring-smooth),
     bottom var(--spring-smooth-ms) var(--spring-smooth),
     width var(--spring-smooth-ms) var(--spring-smooth);

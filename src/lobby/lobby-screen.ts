@@ -1,3 +1,4 @@
+import { createBrowserTimers } from '../browser-timers.ts';
 import { mountThresholdBloom } from '../dither/mount.ts';
 import { el, label, setAttr, setClass, setData, setText, setVar } from '../hud/dom.ts';
 import type { CreatorFrame, HeroAppearance } from '../../sim/appearance.ts';
@@ -18,6 +19,7 @@ import type { LobbyHero, LobbyStat } from './lobby-sheet.ts';
 import creatorCss from './character-creator.css?inline';
 import heroCss from './hero-choice.css?inline';
 import emotesCss from './lobby-emotes.css?inline';
+import { holdAtTop, sizeOf } from './sheet-hold.ts';
 import glideCss from './lobby-glide.css?inline';
 import leaveCss from './lobby-leave.css?inline';
 import screenCss from './lobby-screen.css?inline';
@@ -356,7 +358,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
     const draft: CreatorDraft | null = creator?.draft ?? null;
     if (draft !== null) {
       if (!hadCreator) {
-        if (window.matchMedia(LOBBY_SCREEN.singleColumn).matches) column.scrollTop = sheet.offsetTop;
+        if (window.matchMedia(LOBBY_SCREEN.singleColumn).matches) holdAtTop(column, sheet, { above: sizeOf(sheet.previousElementSibling ?? sheet), timers: createBrowserTimers() });
         creator?.focus();
         creator?.preview();
       }

@@ -7,6 +7,7 @@ import { INNER_LIGHT } from './inner-light.ts';
 
 export const GHOST = {
   programKey: 'storm-ghost',
+  eyes: 'MI_Eyes',
   rimPower: 2.2,
   rimBoost: 1.8,
   hoverPower: 1.6,
@@ -144,6 +145,7 @@ export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: 
   material.transparent = true;
   material.forceSinglePass = true;
   material.depthWrite = true;
+  const eye: IUniform<number> = { value: material.name === GHOST.eyes ? 1 : 0 };
   material.onBeforeCompile = (shader): void => {
     shader.uniforms['uFlash'] = glow.flash;
     shader.uniforms['uFlashFrom'] = glow.from;
@@ -157,6 +159,7 @@ export function makeGhost(material: MeshStandardMaterial, glow: RigGlow, ghost: 
     shader.uniforms['uGhostPhases'] = ghost.phases;
     shader.uniforms['uGhostStorm'] = ghost.storm.state;
     shader.uniforms['uGhostStand'] = ghost.storm.stand;
+    shader.uniforms['uGhostEye'] = eye;
     shader.vertexShader = ghostVertex(shader.vertexShader);
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', DECLARE).replace('#include <emissivemap_fragment>', GHOST_SHADE);
   };

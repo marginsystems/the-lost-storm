@@ -197,10 +197,10 @@ void test('a fallen hero ends the roam for both, and the one left standing pays 
 });
 
 void test('a partner that keeps up arrives with the lead, and one left behind does not', (): void => {
-  const together: Roam = quiet(pair(43));
+  const together: Roam = quiet(pair(45));
   walkToEnd(together);
   assert.deepEqual(together.seats.map((one: RoamSeat): string => one.outcome), ['won', 'won']);
-  const split: Roam = quiet(pair(43));
+  const split: Roam = quiet(pair(45));
   const [lead, partner] = [seat(split, 0), seat(split, 1)];
   lead.hero.pos = { x: split.goal.x, z: split.goal.z };
   const rewards: number[] = [0, 0];

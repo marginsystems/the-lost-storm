@@ -14,6 +14,8 @@ import type { Candidate } from './search-build.ts';
 
 export type Policy = 'rotation' | 'primary' | 'kite' | 'kiteRotation';
 
+export const POLICIES: readonly Policy[] = ['rotation', 'primary', 'kite', 'kiteRotation'];
+
 export interface Fight {
   readonly policy: Policy;
   readonly monster: string;

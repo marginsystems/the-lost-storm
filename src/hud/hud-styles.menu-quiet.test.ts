@@ -18,7 +18,7 @@ function hiddenBy(state: string): readonly string[] {
 
 void test('the open menu has the screen to itself: names and prompts fade behind it, and on a phone the controls too', (): void => {
   const faded: readonly string[] = hiddenBy('.pause.open');
-  for (const piece of ['.world-layer', '.hud-hint', '.hud-banners', '.tc-stick', '.tc-btn', '.tc-menu']) assert.ok(faded.includes(piece), piece);
+  for (const piece of ['.world-layer', '.hud-hint', '.hud-banners', '.hud-quests', '.hud-bottom', '.hud-globe-group', '.hud-target', '.minimap', '.tc-stick', '.tc-btn', '.tc-menu']) assert.ok(faded.includes(piece), piece);
 });
 
 void test('names over people and doors fade while the zone map is open, because the map names them', (): void => {

@@ -1,5 +1,5 @@
 import { finishArmour } from './armour-finish.ts';
-import type { AnimationClip, Material, Matrix4, Object3D, Texture, WebGLRenderTarget } from 'three';
+import type { AnimationClip, Material, Object3D, Texture, WebGLRenderTarget } from 'three';
 import { ACESFilmicToneMapping, Box3, BufferAttribute, BufferGeometry, Color, InterleavedBufferAttribute, DirectionalLight, Group, Mesh, MeshStandardMaterial, OrthographicCamera, PMREMGenerator, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Timers } from '../backend/backend.ts';
@@ -15,10 +15,12 @@ import type { PictureView } from '../../sim/content/types.ts';
 import type { Look } from '../../sim/wear.ts';
 import type { CharacterLibrary, LoadedAttachment, LoadedRig, LoadedWearable, RigInstance } from './character-loader.ts';
 import { instantiateRig } from './character-loader.ts';
+import { boundsOf, FRAMING, framing } from './item-framing.ts';
 import { withoutMoonEdge } from './moon-edge.ts';
 import type { Keepsake } from './keepsake.ts';
 import { createKeepsake } from './keepsake.ts';
 import { KEEPSAKE_MODELS } from './keepsake-models.ts';
+import { BARE_SKIN, isFittedSkin } from './bare-skin.ts';
 import type { FramePacer } from './paced-work.ts';
 import { browserPacer } from './paced-work.ts';
 import type { FirstDraws } from './picture-first-draw.ts';
@@ -63,19 +65,10 @@ export const THUMBNAIL = {
   headTurn: 0.5,
   charmTilt: 0.18,
   charmTurn: -0.25,
-  charmShare: 0.22,
-  cordReach: 0.8,
-  wideFrom: 2,
-  sleeveLift: Math.PI / 2,
-  sleeveHang: -Math.PI / 2,
-  handShare: 0.24,
-  trunkWide: 0.92,
-  gloveFrom: 0.12,
   gloveRaise: Math.PI / 2,
   gloveTurn: 1.05,
   gloveLean: -0.32,
   gloveUnder: 0.2,
-  skinMaterial: 'skin',
   gapMs: 0,
 } as const;
 
@@ -168,7 +161,7 @@ function side(geometry: BufferGeometry): { readonly from: number; readonly inner
     most = Math.max(most, positions.getX(index));
   }
   if (most <= least) return null;
-  const from: number = (least + most) / 2 + ((most - least) / 2) * THUMBNAIL.gloveFrom;
+  const from: number = (least + most) / 2 + ((most - least) / 2) * FRAMING.gloveFrom;
   let inner: number = most;
   for (let index: number = 0; index < positions.count; index += 1) {
     const x: number = positions.getX(index);
@@ -229,7 +222,7 @@ function dressed(wearable: LoadedWearable, skinTint: string, made: Made): Group 
   else turned.rotation.set(THUMBNAIL.wornTilt, THUMBNAIL.wornTurn, 0);
   let cuff: { readonly from: number; readonly inner: number; readonly outer: number } | null = null;
   for (const piece of wearable.pieces) {
-    if (!(piece.material instanceof MeshStandardMaterial)) continue;
+    if (!(piece.material instanceof MeshStandardMaterial) || isFittedSkin(wearable.def, piece.material.name)) continue;
     cuff ??= side(piece.geometry);
     const material: MeshStandardMaterial = tinted(piece.material, wearable.def.tint, made);
     finishArmour(material, piece.geometry, wearable);
@@ -241,135 +234,13 @@ function dressed(wearable: LoadedWearable, skinTint: string, made: Made): Group 
       if (!(piece.material instanceof MeshStandardMaterial)) continue;
       const hand: BufferGeometry = beyond(piece.geometry, cut);
       made.geometries.push(hand);
-      turned.add(new Mesh(hand, tinted(piece.material, piece.material.name === THUMBNAIL.skinMaterial ? skinTint : wearable.def.tint, made)));
+      turned.add(new Mesh(hand, tinted(piece.material, piece.material.name === BARE_SKIN ? skinTint : wearable.def.tint, made)));
     }
   }
   const upright: Group = new Group();
   if (glove) upright.rotation.set(0, THUMBNAIL.gloveTurn, THUMBNAIL.gloveLean, 'ZYX');
   upright.add(turned);
   return upright;
-}
-
-function boundsOf(posed: Group): Box3 {
-  posed.updateMatrixWorld(true);
-  return new Box3().setFromObject(posed, true);
-}
-
-function outerPoints(posed: Group, from: number): Vector3[] {
-  const points: Vector3[] = [];
-  posed.updateMatrixWorld(true);
-  posed.traverse((node: Object3D): void => {
-    if (!(node instanceof Mesh)) return;
-    const geometry: unknown = node.geometry;
-    if (!(geometry instanceof BufferGeometry)) return;
-    const positions: unknown = geometry.getAttribute('position');
-    if (!(positions instanceof BufferAttribute) && !(positions instanceof InterleavedBufferAttribute)) return;
-    for (let index: number = 0; index < positions.count; index += 1) {
-      const point: Vector3 = new Vector3().fromBufferAttribute(positions, index).applyMatrix4(node.matrixWorld);
-      if (point.x >= from) points.push(point);
-    }
-  });
-  return points;
-}
-
-function oneSleeve(posed: Group): Box3 {
-  const whole: Box3 = boundsOf(posed);
-  const size: Vector3 = whole.getSize(new Vector3());
-  if (size.x < size.y * THUMBNAIL.wideFrom) return whole;
-  const points: Vector3[] = outerPoints(posed, whole.max.x - (whole.max.x - whole.getCenter(new Vector3()).x) * THUMBNAIL.handShare);
-  if (points.length === 0) return whole;
-  const before: Matrix4 = posed.matrixWorld.clone().invert();
-  posed.rotation.set(THUMBNAIL.sleeveLift, 0, THUMBNAIL.sleeveHang, 'ZYX');
-  posed.updateMatrixWorld(true);
-  const turn: Matrix4 = posed.matrixWorld.clone().multiply(before);
-  return new Box3().setFromPoints(points.map((point: Vector3): Vector3 => point.applyMatrix4(turn)));
-}
-
-export function trunk(posed: Group): Box3 {
-  const whole: Box3 = boundsOf(posed);
-  const size: Vector3 = whole.getSize(new Vector3());
-  if (size.x < size.y * THUMBNAIL.wideFrom) return whole;
-  const middle: number = whole.getCenter(new Vector3()).x;
-  const half: number = (size.y * THUMBNAIL.trunkWide) / 2;
-  return new Box3(new Vector3(middle - half, whole.min.y, whole.min.z), new Vector3(middle + half, whole.max.y, whole.max.z));
-}
-
-function eachVertex(posed: Group, visit: (local: Vector3, placed: Matrix4) => void): void {
-  const point: Vector3 = new Vector3();
-  posed.traverse((node: Object3D): void => {
-    if (!(node instanceof Mesh)) return;
-    const geometry: unknown = node.geometry;
-    if (!(geometry instanceof BufferGeometry)) return;
-    const positions: unknown = geometry.getAttribute('position');
-    if (!(positions instanceof BufferAttribute) && !(positions instanceof InterleavedBufferAttribute)) return;
-    for (let index: number = 0; index < positions.count; index += 1) visit(point.fromBufferAttribute(positions, index), node.matrixWorld);
-  });
-}
-
-export function oneGlove(posed: Group): Box3 {
-  posed.updateMatrixWorld(true);
-  const modelled: Box3 = new Box3();
-  eachVertex(posed, (local: Vector3): void => {
-    modelled.expandByPoint(local);
-  });
-  if (modelled.isEmpty()) return boundsOf(posed);
-  const from: number = modelled.getCenter(new Vector3()).x + (modelled.max.x - modelled.min.x) * 0.5 * THUMBNAIL.gloveFrom;
-  const box: Box3 = new Box3();
-  eachVertex(posed, (local: Vector3, placed: Matrix4): void => {
-    if (local.x >= from) box.expandByPoint(local.applyMatrix4(placed));
-  });
-  return box.isEmpty() ? boundsOf(posed) : box;
-}
-
-function belowCord(posed: Group, whole: Box3): Box3 {
-  const cord: number = whole.min.y + (whole.max.y - whole.min.y) * THUMBNAIL.cordReach;
-  const pendant: Box3 = new Box3();
-  posed.traverse((node: Object3D): void => {
-    if (!(node instanceof Mesh)) return;
-    const part: Box3 = new Box3().setFromObject(node, true);
-    if (part.max.y < cord) pendant.union(part);
-  });
-  return pendant;
-}
-
-export function hanging(posed: Group): Box3 {
-  const whole: Box3 = boundsOf(posed);
-  const pendant: Box3 = belowCord(posed, whole);
-  if (!pendant.isEmpty()) return pendant;
-  const below: number = whole.min.y + (whole.max.y - whole.min.y) * THUMBNAIL.charmShare;
-  const box: Box3 = new Box3();
-  eachVertex(posed, (local: Vector3, placed: Matrix4): void => {
-    const point: Vector3 = local.clone().applyMatrix4(placed);
-    if (point.y <= below) box.expandByPoint(point);
-  });
-  return box.isEmpty() ? whole : box;
-}
-
-function framing(wearable: LoadedWearable): (posed: Group) => Box3 {
-  let frame: (posed: Group) => Box3 = oneSleeve;
-  switch (wearable.def.region) {
-    case 'hands':
-      frame = oneGlove;
-      break;
-    case 'chest':
-      frame = trunk;
-      break;
-    case 'hair':
-    case 'beard':
-    case 'head':
-      frame = boundsOf;
-      break;
-    case 'neck':
-      frame = hanging;
-      break;
-    case 'shoulders':
-    case 'arms':
-    case 'legs':
-    case 'stockings':
-    case 'feet':
-      break;
-  }
-  return frame;
 }
 
 const BOOK_SHOT = {

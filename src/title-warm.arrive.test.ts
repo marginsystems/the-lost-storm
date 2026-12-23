@@ -27,7 +27,7 @@ function bench(): Bench {
   let entering: boolean = false;
   let given: WarmPace = STEADY_PACE;
   const step = (what: string): (() => Promise<void>) => (): Promise<void> => Promise.resolve(void log.push(what));
-  const work: TitleWork = { steered: (): boolean => entering, compile: step('compile'), prime: step('prime'), primeCovered: step('prime covered'), counted: (last: () => Promise<void>, report: ShaderReport): Promise<void> => last().then((): void => report(1, 1)), draw: (): void => void log.push('draw'), loadRest: step('load rest'), warmHud: (): void => void log.push('warm hud') };
+  const work: TitleWork = { steered: (): boolean => entering, compile: step('compile'), prime: step('prime'), primeCovered: step('prime covered'), counted: (last: () => Promise<void>, report: ShaderReport): Promise<void> => last().then((): void => report(1, 1)), draw: (): void => void log.push('draw'), loadRest: step('load rest'), followHero: step('follow hero'), warmHud: (): void => void log.push('warm hud') };
   const warm: TitleWarm = createTitleWarm(work, (): boolean => onTitle);
   void warm.behind((pace: WarmPace): Promise<void> => {
     given = pace;

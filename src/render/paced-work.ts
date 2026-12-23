@@ -15,6 +15,7 @@ export const PACED_WORK = {
 export interface FramePacer {
   now(): number;
   next(): Promise<void>;
+  readonly nextBehind?: () => Promise<boolean>;
   readonly unheld?: FramePacer;
 }
 
@@ -70,10 +71,26 @@ export interface GpuWork {
   finished(ticket: number): boolean;
 }
 
-function paceFences(pacer: FramePacer, gpu: GpuWork, holdMs: number, budget: FrameBudget, paused: () => boolean, yielding: () => boolean = never): GpuPacer {
+function paceFences(pacer: FramePacer, gpu: GpuWork, holdMs: number, budget: FrameBudget, paused: () => boolean, yielding: () => boolean = never, trails: () => boolean = never): GpuPacer {
   let waited: number = 0;
   let last: number | null = null;
   const unheld: FramePacer = heldWhile(pacer, paused);
+  const waitFor = (ticket: number): Promise<void> => {
+    if (waited >= budget()) return heldWhile(pacer, (): boolean => paused() || yielding()).next();
+    let previous: number = pacer.now();
+    let elapsed: number = 0;
+    let waiting: boolean = false;
+    return heldWhile(pacer, (): boolean => {
+      const now: number = pacer.now();
+      const frame: number = now - previous;
+      previous = now;
+      if (paused()) return true;
+      elapsed += frame;
+      if (waiting) waited += frame;
+      waiting = !gpu.finished(ticket) && waited < budget() && elapsed < holdMs;
+      return waiting || (elapsed >= PACED_WORK.slowStepMs && yielding());
+    }).next();
+  };
   return {
     unheld,
     caughtUp(): boolean {
@@ -83,22 +100,14 @@ function paceFences(pacer: FramePacer, gpu: GpuWork, holdMs: number, budget: Fra
       return pacer.now();
     },
     next(): Promise<void> {
-      const ticket: number = gpu.mark();
-      last = ticket;
-      if (waited >= budget()) return heldWhile(pacer, (): boolean => paused() || yielding()).next();
-      let previous: number = pacer.now();
-      let elapsed: number = 0;
-      let waiting: boolean = false;
-      return heldWhile(pacer, (): boolean => {
-        const now: number = pacer.now();
-        const frame: number = now - previous;
-        previous = now;
-        if (paused()) return true;
-        elapsed += frame;
-        if (waiting) waited += frame;
-        waiting = !gpu.finished(ticket) && waited < budget() && elapsed < holdMs;
-        return waiting || (elapsed >= PACED_WORK.slowStepMs && yielding());
-      }).next();
+      last = gpu.mark();
+      return waitFor(last);
+    },
+    nextBehind: async (): Promise<boolean> => {
+      const before: number | null = trails() ? last : null;
+      last = gpu.mark();
+      await waitFor(before ?? last);
+      return before !== null;
     },
   };
 }
@@ -117,7 +126,7 @@ export interface CoverPace {
 }
 
 export function coverPace(pacer: FramePacer, gpu: GpuWork, covered: () => boolean, paused: () => boolean = never, yielding: () => boolean = never): CoverPace {
-  const warming: GpuPacer = paceFences(pacer, gpu, PACED_WORK.gpuHoldMs, (): number => (covered() ? PACED_WORK.coveredBudgetMs : PACED_WORK.viewBudgetMs), paused, yielding);
+  const warming: GpuPacer = paceFences(pacer, gpu, PACED_WORK.gpuHoldMs, (): number => (covered() ? PACED_WORK.coveredBudgetMs : PACED_WORK.viewBudgetMs), paused, yielding, covered);
   return { pacer: warming, budget: (): number => (covered() && warming.caughtUp() ? PACED_WORK.frameBudgetMs : 0) };
 }
 

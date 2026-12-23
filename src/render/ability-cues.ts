@@ -50,11 +50,11 @@ function round(radius: number): GroundLightForm {
   return { kind: 'round', radius, inner: 0, arc: Math.PI * 2 };
 }
 
-export type NovaLook = 'shockwave' | 'whirl' | 'gust' | 'ring' | 'gale' | 'blaze' | 'mend';
+export type NovaLook = 'shockwave' | 'whirl' | 'gust' | 'ring' | 'gale' | 'blaze' | 'mend' | 'claw';
 
 const NOVA_LOOK: Readonly<Record<VfxStyle, NovaLook>> = {
   slash: 'whirl',
-  claw: 'whirl',
+  claw: 'claw',
   heave: 'whirl',
   shockwave: 'shockwave',
   storm: 'shockwave',

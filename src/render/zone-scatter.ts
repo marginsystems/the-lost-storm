@@ -95,21 +95,28 @@ function picked(props: readonly string[], amount: number): string | undefined {
   return props[Math.min(props.length - 1, Math.floor(amount * props.length))];
 }
 
+function shunned(zone: ZoneDef, rule: OpenScatter): readonly ReadonlyVec2[] {
+  return zone.props.filter((placed: ZoneProp): boolean => rule.avoids?.props.includes(placed.prop) === true);
+}
+
 function openStones(zone: ZoneDef, rule: OpenScatter, obstacles: readonly Obstacle[], salt: number): ScatterStone[] {
   const width: number = zoneColumns(zone) * zone.cellSize;
   const depth: number = zoneRows(zone) * zone.cellSize;
   const stones: ScatterStone[] = [];
+  const kept: readonly ReadonlyVec2[] = shunned(zone, rule);
+  const reachOut: number = rule.avoids?.reach ?? 0;
+  const welcome = (x: number, z: number): boolean => floorAt(zone, x, z) && !nearPlace(zone, x, z) && kept.every((place: ReadonlyVec2): boolean => Math.hypot(place.x - x, place.z - z) >= reachOut) && clearOf(obstacles, x, z, rule.clear);
   for (let index: number = 0; index < rule.count; index += 1) {
     for (let attempt: number = 0; attempt < ZONE_SCATTER.tries; attempt += 1) {
       const centreX: number = edgeNoise(index, attempt, salt) * width;
       const centreZ: number = edgeNoise(attempt + 31, index, salt + 1) * depth;
-      if (!floorAt(zone, centreX, centreZ) || nearPlace(zone, centreX, centreZ) || !clearOf(obstacles, centreX, centreZ, rule.clear)) continue;
+      if (!welcome(centreX, centreZ)) continue;
       for (let member: number = 0; member < rule.clump; member += 1) {
         const angle: number = edgeNoise(index + member, attempt + 41, salt + 5) * ZONE_SCATTER.turn;
         const reach: number = member === 0 ? 0 : Math.sqrt(edgeNoise(member, index + 43, salt + 6)) * rule.spread;
         const x: number = centreX + Math.cos(angle) * reach;
         const z: number = centreZ + Math.sin(angle) * reach;
-        if (!floorAt(zone, x, z) || nearPlace(zone, x, z) || !clearOf(obstacles, x, z, rule.clear)) continue;
+        if (!welcome(x, z)) continue;
         const prop: string | undefined = picked(rule.props, edgeNoise(index + member * 3, attempt + 7, salt + 2));
         if (prop !== undefined) stones.push({ prop, x, z, yaw: edgeNoise(index + 5, member, salt + 3) * ZONE_SCATTER.turn, size: sized(rule.size, edgeNoise(member + attempt, index + 9, salt + 4)) });
       }
