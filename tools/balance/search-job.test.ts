@@ -8,8 +8,8 @@ import { must } from '../../test/support.ts';
 import { playFight } from './evolve.ts';
 import { founder } from './search-build.ts';
 import type { Fight } from './search-fight.ts';
-import { readFightMessage, readFoughtMessage } from './search-job.ts';
-import type { FightJob, FightMessage, FoughtMessage } from './search-job.ts';
+import { readFight, readFightJob } from './search-job.ts';
+import type { FightJob } from './search-job.ts';
 
 const JOB_TEST = { level: 50, seed: 7 } as const;
 
@@ -20,19 +20,17 @@ function jobOf(content: Content): FightJob {
 
 void test('a fight sent to another thread and back is the fight played here, written the same way', (): void => {
   const content: Content = loadContent();
-  const message: FightMessage = { index: 3, job: jobOf(content) };
-  const arrived: FightMessage = readFightMessage(structuredClone(message));
-  assert.deepEqual(arrived, message);
-  const fight: Fight = playFight(content, message.job);
-  const fought: FoughtMessage = { index: 3, fight: playFight(content, arrived.job) };
-  assert.equal(JSON.stringify(readFoughtMessage(structuredClone(fought))), JSON.stringify({ index: 3, fight }));
+  const job: FightJob = jobOf(content);
+  const arrived: FightJob = readFightJob(structuredClone(job));
+  assert.deepEqual(arrived, job);
+  assert.equal(JSON.stringify(readFight(structuredClone(playFight(content, arrived)))), JSON.stringify(playFight(content, job)));
 });
 
-void test('a message with a missing slot, an unknown policy or a broken number is refused', (): void => {
+void test('a fight with a missing slot, an unknown policy or a broken number is refused', (): void => {
   const job: FightJob = jobOf(loadContent());
   const { weapon: _weapon, ...bare } = job.candidate.gear;
-  assert.throws((): FightMessage => readFightMessage({ index: 0, job: { ...job, candidate: { ...job.candidate, gear: bare } } }), /job\.candidate\.gear/);
-  assert.throws((): FightMessage => readFightMessage({ index: 0, job: { ...job, policy: 'wander' } }), /job\.policy/);
-  assert.throws((): FightMessage => readFightMessage({ index: Number.NaN, job }), /message\.index/);
-  assert.throws((): FoughtMessage => readFoughtMessage({ index: 0, fight: { policy: 'kite' } }), /message\.fight/);
+  assert.throws((): FightJob => readFightJob({ ...job, candidate: { ...job.candidate, gear: bare } }), /job\.candidate\.gear/);
+  assert.throws((): FightJob => readFightJob({ ...job, policy: 'wander' }), /job\.policy/);
+  assert.throws((): FightJob => readFightJob({ ...job, seed: Number.NaN }), /job\.seed/);
+  assert.throws((): Fight => readFight({ policy: 'kite' }), /fight\.monster/);
 });

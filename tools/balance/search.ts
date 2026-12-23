@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { loadContent } from '../../sim/content/content.ts';
 import { must } from '../../test/support.ts';
 import { search } from './evolve.ts';
-import type { Report, Settings } from './evolve.ts';
+import type { Report } from './evolve.ts';
 import { openPool } from './search-pool.ts';
 import type { FightPool } from './search-pool.ts';
 
@@ -56,17 +56,21 @@ function summary(report: Report): string {
 }
 
 const content = loadContent();
-const settings: Settings = {
-  seed: integer(process.argv[2], 31415, 1, 2147483647),
-  level: integer(process.argv[3], 20, 10, content.player.xp.maxLevel),
-  rounds: integer(process.argv[4], 4, 1, 100),
-  width: integer(process.argv[5], 12, 4, 128),
-};
-const dir: string = process.argv[6] ?? 'simulate-out/search';
+const levels: readonly number[] = (process.argv[3] ?? '20').split(' ').map((raw: string): number => integer(raw, 20, 10, content.player.xp.maxLevel));
+const seed: number = integer(process.argv[2], 31415, 1, 2147483647);
+const rounds: number = integer(process.argv[4], 4, 1, 100);
+const width: number = integer(process.argv[5], 12, 4, 128);
+const out: string = process.argv[6] ?? 'simulate-out/search';
 const pool: FightPool = openPool(availableParallelism());
-const report: Report = await search(content, settings, pool.fightAll).finally(pool.close);
-const markdown: string = summary(report);
-mkdirSync(dir, { recursive: true });
-writeFileSync(join(dir, 'search.json'), JSON.stringify(report, null, 2));
-writeFileSync(join(dir, 'summary.md'), markdown);
-process.stdout.write(markdown);
+
+async function searchLevel(level: number): Promise<void> {
+  const report: Report = await search(content, { seed, level, rounds, width }, pool.fightAll);
+  const markdown: string = summary(report);
+  const dir: string = levels.length === 1 ? out : join(out, String(level));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'search.json'), JSON.stringify(report, null, 2));
+  writeFileSync(join(dir, 'summary.md'), markdown);
+  process.stdout.write(markdown);
+}
+
+await Promise.all(levels.map(searchLevel)).finally(pool.close);

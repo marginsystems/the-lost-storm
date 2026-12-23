@@ -38,24 +38,8 @@ jobs:
           ROUNDS: ${{ inputs.rounds || 4 }}
           WIDTH: ${{ inputs.width || 12 }}
         run: |
-          mkdir -p simulate-out/search
-          searches=""
-          for level in $LEVELS; do
-            node tools/balance/search.ts "$SEED" "$level" "$ROUNDS" "$WIDTH" "simulate-out/search/$level" > "simulate-out/search/$level.log" 2>&1 &
-            searches="$searches $level:$!"
-          done
-          failed=0
-          for search in $searches; do
-            level="${search%%:*}"
-            if wait "${search##*:}"; then
-              cat "simulate-out/search/$level/summary.md" >> "$GITHUB_STEP_SUMMARY"
-            else
-              failed=1
-              echo "::error::The level $level search failed"
-              cat "simulate-out/search/$level.log"
-            fi
-          done
-          exit "$failed"
+          node tools/balance/search.ts "$SEED" "$LEVELS" "$ROUNDS" "$WIDTH" simulate-out/search
+          find simulate-out/search -name summary.md | sort | xargs cat >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
