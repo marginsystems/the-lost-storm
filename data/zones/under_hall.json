@@ -475,8 +475,8 @@
     {"type":"around","props":["rubble_chip","rubble_shard"],"anchors":["cave_stalagmite","cave_rock_chunk_a","cave_rock_chunk_b","cave_scree","cave_fire"],"each":10,"spread":0.8,"size":{"least":0.95,"most":1.2}},
     {"type":"open","props":["cave_puddle_a","cave_puddle_b","cave_moss_a","cave_moss_b","cave_pebble_bed"],"count":150,"clump":4,"spread":2.6,"size":{"least":0.8,"most":1.25},"clear":1.4},
     {"type":"open","props":["cave_chain_coil","cave_pickaxe_heads","cave_spear_down"],"count":12,"clump":1,"spread":0,"size":{"least":0.9,"most":1.1},"clear":1.5},
-    {"type":"around","props":["cave_moss_a","cave_moss_b","cave_puddle_a"],"anchors":["cave_stalagmite","cave_rock_chunk_a","cave_rock_chunk_b","cave_fire"],"each":1,"spread":1.4,"size":{"least":0.8,"most":1.2}},
-    {"type":"around","props":["cave_puddle_a","cave_puddle_b"],"anchors":["cave_fire","cave_lantern","cave_embers"],"each":2,"spread":1.6,"size":{"least":0.6,"most":0.9}},
+    {"type":"around","props":["cave_moss_a","cave_moss_b","cave_puddle_a"],"anchors":["cave_stalagmite","cave_rock_chunk_a","cave_rock_chunk_b"],"each":1,"spread":1.4,"size":{"least":0.8,"most":1.2}},
+    {"type":"around","props":["cave_puddle_a","cave_puddle_b"],"anchors":["cave_lantern","cave_stalagmites","cave_root_mass_a"],"each":2,"spread":1.6,"size":{"least":0.6,"most":0.9}},
     {"type":"cliff","props":["cave_moss_a","cave_moss_b","cave_puddle_b","cave_moss_a"],"side":"foot","step":2.4,"drop":2.5,"cover":0.55,"tuck":0.5,"size":{"least":0.8,"most":1.2}}
   ],
   "playerStart": {"x":136.6,"z":23.4},

@@ -31,6 +31,7 @@ interface CaveWallTuning {
   readonly footing: readonly FootingRow[];
   readonly footingScale: number;
   readonly skirt: number;
+  readonly skirtShade: number;
   readonly stand: number;
   readonly lean: number;
   readonly leanCurve: number;
@@ -86,6 +87,10 @@ interface CaveWallTuning {
   readonly fullFrom: number;
   readonly nearJagged: number;
   readonly clearFrom: number;
+  readonly fallAlong: number;
+  readonly narrowAlong: number;
+  readonly fold: number;
+  readonly foldLeast: number;
   readonly toneLeast: number;
   readonly toneRange: number;
   readonly toneScale: number;
@@ -104,6 +109,7 @@ export const CAVE_WALLS: CaveWallTuning = {
   ],
   footingScale: 0.9,
   skirt: 5,
+  skirtShade: 0.7,
   stand: 0.12,
   lean: 0.3,
   leanCurve: 1.4,
@@ -159,6 +165,10 @@ export const CAVE_WALLS: CaveWallTuning = {
   fullFrom: 2,
   nearJagged: 0.35,
   clearFrom: 0.6,
+  fallAlong: 1.5,
+  narrowAlong: 0.8,
+  fold: 0.8,
+  foldLeast: 0.3,
   toneLeast: 0.86,
   toneRange: 0.14,
   toneScale: 0.31,
@@ -234,6 +244,69 @@ function bulge(at: OutlinePoint, y: number): number {
   return CAVE_WALLS.broad * (0.5 + 0.5 * broad) + CAVE_WALLS.fine * fine + CAVE_WALLS.ledge * (0.5 + 0.5 * (here + (over - here) * rise)) + CAVE_WALLS.buttress * (1 - pillar * pillar);
 }
 
+export function easeAlong(values: Float32Array, steps: Float32Array, slope: number): void {
+  const count: number = values.length;
+  for (let turn: number = 0; turn < count * 2; turn += 1) {
+    const at: number = turn % count;
+    const next: number = (at + 1) % count;
+    values[next] = Math.min(values[next] ?? 0, (values[at] ?? 0) + (steps[at] ?? 0) * slope);
+  }
+  for (let turn: number = count * 2 - 1; turn >= 0; turn -= 1) {
+    const at: number = turn % count;
+    const next: number = (at + 1) % count;
+    values[at] = Math.min(values[at] ?? 0, (values[next] ?? 0) + (steps[at] ?? 0) * slope);
+  }
+}
+
+export function topShade(over: number): number {
+  const widest: number = CAVE_WALLS.caps.at(-1) ?? 1;
+  const last: number = Math.exp(-widest / CAVE_WALLS.capFade);
+  return CAVE_WALLS.edgeShade * Math.max(0, Math.exp(-over / CAVE_WALLS.capFade) - last) / (1 - last);
+}
+
+interface WallRun {
+  readonly heights: Float32Array;
+  readonly clears: Float32Array;
+  readonly faces: Float32Array;
+}
+
+export function foldReach(at: OutlinePoint, next: OutlinePoint): number {
+  const dx: number = next.x - at.x;
+  const dz: number = next.z - at.z;
+  const closing: number = -(dx * (next.outX - at.outX) + dz * (next.outZ - at.outZ));
+  return closing <= 0 ? Number.POSITIVE_INFINITY : Math.max(CAVE_WALLS.foldLeast, (dx * dx + dz * dz) / closing * CAVE_WALLS.fold);
+}
+
+function nearness(at: OutlinePoint): number {
+  return smooth(CAVE_WALLS.nearFrom, CAVE_WALLS.nearTo, (at.outX + at.outZ) * Math.SQRT1_2);
+}
+
+function* runOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoint[]): Work<WallRun> {
+  const heights: Float32Array = new Float32Array(outline.length);
+  const clears: Float32Array = new Float32Array(outline.length);
+  const faces: Float32Array = new Float32Array(outline.length).fill(Number.POSITIVE_INFINITY);
+  const steps: Float32Array = new Float32Array(outline.length);
+  for (const [column, at] of outline.entries()) {
+    if (column % CAVE_WALLS.yieldEvery === 0) yield;
+    const next: OutlinePoint = outline[(column + 1) % outline.length] ?? at;
+    steps[column] = Math.hypot(next.x - at.x, next.z - at.z);
+    const reach: number = foldReach(at, next);
+    faces[column] = Math.min(faces[column] ?? reach, reach);
+    faces[(column + 1) % outline.length] = Math.min(faces[(column + 1) % outline.length] ?? reach, reach);
+    const near: number = nearness(at);
+    const jagged: number = CAVE_WALLS.jagged * terrainNoise(at.x * CAVE_WALLS.jaggedScale, at.z * CAVE_WALLS.jaggedScale, SALT.jagged);
+    const ragged: number = terrainNoise(at.x * CAVE_WALLS.raggedScale, at.z * CAVE_WALLS.raggedScale, SALT.ragged) * look.ragged + jagged;
+    const limit: number = hideLimit(zone, look, at.x + at.outX, at.z + at.outZ);
+    heights[column] = Math.min(limit, look.low + (look.tall + ragged - look.low) * (1 - near)) + jagged * CAVE_WALLS.nearJagged * near;
+    clears[column] = Math.max(0, floorAlong(zone, at.x + at.outX * CAVE_WALLS.clearFrom, at.z + at.outZ * CAVE_WALLS.clearFrom, at.outX, at.outZ) * CAVE_WALLS.meet);
+  }
+  easeAlong(heights, steps, CAVE_WALLS.fallAlong);
+  easeAlong(clears, steps, CAVE_WALLS.narrowAlong);
+  clears.forEach((clear: number, column: number): void => { faces[column] = Math.min(faces[column] ?? clear, clear); });
+  easeAlong(faces, steps, CAVE_WALLS.narrowAlong);
+  return { heights, clears, faces };
+}
+
 function* ringOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoint[]): Work<Ring> {
   const columns: number = outline.length;
   const base: number = CAVE_WALLS.footing.length;
@@ -242,6 +315,7 @@ function* ringOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoi
   const places: Float32Array = new Float32Array(columns * rows * 3);
   const shades: Float32Array = new Float32Array(columns * rows);
   const feet: Float32Array = new Float32Array(columns * 3);
+  const { heights, clears, faces }: WallRun = yield* runOf(zone, look, outline);
   for (let column: number = 0; column < columns; column += 1) {
     if (column % CAVE_WALLS.yieldEvery === 0) yield;
     const at: OutlinePoint | undefined = outline[column];
@@ -249,12 +323,10 @@ function* ringOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoi
     feet[column * 3] = at.x - at.outX * CAVE_WALLS.lightFrom;
     feet[column * 3 + 1] = at.foot;
     feet[column * 3 + 2] = at.z - at.outZ * CAVE_WALLS.lightFrom;
-    const near: number = smooth(CAVE_WALLS.nearFrom, CAVE_WALLS.nearTo, (at.outX + at.outZ) * Math.SQRT1_2);
-    const jagged: number = CAVE_WALLS.jagged * terrainNoise(at.x * CAVE_WALLS.jaggedScale, at.z * CAVE_WALLS.jaggedScale, SALT.jagged);
-    const ragged: number = terrainNoise(at.x * CAVE_WALLS.raggedScale, at.z * CAVE_WALLS.raggedScale, SALT.ragged) * look.ragged + jagged;
-    const limit: number = hideLimit(zone, look, at.x + at.outX, at.z + at.outZ);
-    const height: number = Math.min(limit, look.low + (look.tall + ragged - look.low) * (1 - near)) + jagged * CAVE_WALLS.nearJagged * near;
-    const clear: number = Math.max(0, floorAlong(zone, at.x + at.outX * CAVE_WALLS.clearFrom, at.z + at.outZ * CAVE_WALLS.clearFrom, at.outX, at.outZ) * CAVE_WALLS.meet);
+    const near: number = nearness(at);
+    const height: number = heights[column] ?? 0;
+    const clear: number = clears[column] ?? 0;
+    const face: number = faces[column] ?? clear;
     const tone: number = CAVE_WALLS.toneLeast + CAVE_WALLS.toneRange * terrainNoise(at.x * CAVE_WALLS.toneScale, at.z * CAVE_WALLS.toneScale, SALT.tone);
     const footing: number = terrainNoise(at.x * CAVE_WALLS.footingScale, at.z * CAVE_WALLS.footingScale, SALT.footing);
     const put = (row: number, out: number, y: number, shade: number): void => {
@@ -269,7 +341,7 @@ function* ringOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoi
     CAVE_WALLS.rows.forEach((t: number, row: number): void => {
       const y: number = height * t;
       const loose: number = Math.min(1, CAVE_WALLS.footHold + t * CAVE_WALLS.loosen);
-      const out: number = Math.min(clear, CAVE_WALLS.stand + CAVE_WALLS.lean * height * t ** CAVE_WALLS.leanCurve + Math.max(0, bulge(at, y)) * loose * Math.min(1, height / CAVE_WALLS.fullFrom));
+      const out: number = Math.min(face, CAVE_WALLS.stand + CAVE_WALLS.lean * height * t ** CAVE_WALLS.leanCurve + Math.max(0, bulge(at, y)) * loose * Math.min(1, height / CAVE_WALLS.fullFrom));
       last = out;
       put(base + row, out, y, CAVE_WALLS.footShade + (CAVE_WALLS.faceShade - CAVE_WALLS.footShade) * smooth(0, CAVE_WALLS.footTo, t) + (CAVE_WALLS.edgeShade - CAVE_WALLS.faceShade) * smooth(CAVE_WALLS.edgeFrom, 1, t));
     });
@@ -284,9 +356,9 @@ function* ringOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoi
       const free: number = height - over * fall + CAVE_WALLS.capNoise * terrainNoise(x * CAVE_WALLS.capScale, z * CAVE_WALLS.capScale, SALT.cap) * (1 - near) * Math.min(1, over);
       end = out;
       lowest = Math.min(free, hideLimit(zone, look, x, z));
-      put(crest + step, out, lowest, CAVE_WALLS.edgeShade * Math.exp(-width / CAVE_WALLS.capFade) * (step === CAVE_WALLS.caps.length - 1 ? 0 : 1));
+      put(crest + step, out, lowest, topShade(over));
     });
-    put(rows - 1, end, Math.min(lowest, -CAVE_WALLS.skirt), 0);
+    put(rows - 1, end, Math.min(lowest, -CAVE_WALLS.skirt), topShade(end - last) * CAVE_WALLS.skirtShade);
   }
   return { columns, rows, places, shades, feet };
 }

@@ -55,3 +55,16 @@ void test('terrain lift grounding keeps the two-key program cache untouched', ()
   assert.equal(propLookKey(FLAT_STAGE), 'prop-look-triplanar');
   assert.equal(propLookKey(OWN_UVS), 'prop-look');
 });
+
+void test('a face open to the sky keeps most of its light near the ground, a side keeps the full contact shade', (): void => {
+  for (const look of [TRIPLANAR, OWN_UVS]) {
+    const shader: ShaderSource = physical();
+    patchPropShader(shader, look);
+    const shade: number = shader.fragmentShader.indexOf('float propContact = mix(');
+    const open: number = shader.fragmentShader.indexOf(`propContact = mix( propContact, 1.0, propTop * propTop * ${PROP_SURFACE.contactOpen} );`);
+    const used: number = shader.fragmentShader.indexOf('* propContact *');
+    assert.ok(shade > 0 && open > shade && used > open);
+  }
+  const open: number = PROP_SURFACE.contactOpen;
+  assert.ok(open > 0.5 && open < 1);
+});
