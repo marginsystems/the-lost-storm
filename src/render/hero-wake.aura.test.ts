@@ -6,7 +6,7 @@ import { offset, run, shapeArena } from '../../test/shape-support.ts';
 import { must } from '../../test/support.ts';
 import { createHeroWake, type HeroWake } from './hero-wake.ts';
 
-void test('only the local active Hearth Aura sustains gold through and beyond a level up', (): void => {
+void test('only the local active Hearth Aura sustains gold for as long as it lasts', (): void => {
   const world: World = shapeArena(['hearth_aura']);
   run(world, 0.8, [{ type: 'skill', slot: 0, aim: offset(1, 0), targetId: null }]);
   const parent: Group = new Group();
@@ -24,7 +24,6 @@ void test('only the local active Hearth Aura sustains gold through and beyond a 
   assert.ok(gold instanceof Color && gold.r > gold.g && gold.g > gold.b);
   const pulse = must(mesh.material.uniforms['pulse'], 'ribbon brightness');
   assert.ok(pulse.value > 0);
-  wake.ascend();
   wake.update(3, world);
   assert.ok(pulse.value > 0);
   area.timeLeft = 0;

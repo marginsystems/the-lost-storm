@@ -1,3 +1,4 @@
+import type { Color } from 'three';
 import { insideAwakeMoment } from '../sim/world/moments.ts';
 import { stepWorld } from '../sim/world/step.ts';
 import type { Command, World, WorldEvent } from '../sim/world/types.ts';
@@ -23,6 +24,7 @@ import type { PortalSdk } from './portal-sdk.ts';
 import type { FigureGauge } from './render/figure-gauge.ts';
 import { horizons } from './render/horizons.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
+import { WORN_LIGHT } from './render/worn-light.ts';
 import type { LootView } from './render/loot-view.ts';
 import { cutawayCompany, setCutawayCompany } from './render/prop-cutaway.ts';
 import type { Stage } from './render/stage.ts';
@@ -220,6 +222,8 @@ function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   opening.update(parts.travel.transition.blocking);
   stage.setOpeningEdgeAntialias(opening.wakeAir);
   extras.journalCount?.update();
+  const tint: Color | null = scene.effects.showWorn(scene.actors.takeWorn(world), world);
+  if (tint !== null) scene.actors.lightBody(tint, WORN_LIGHT.bodyFlash);
   aimCamera(parts, time, happened, fxWorld);
   if (!hud.coversScene()) overlays.update(time.dt, world, input.hoveredId, hideout?.tags(), hideout?.drops());
   drawSurroundings(parts, time);

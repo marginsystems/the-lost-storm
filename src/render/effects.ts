@@ -1,8 +1,9 @@
 import { wheelClap, wheelPulse } from './wheel-pulse.ts';
 import { createSpellTrails, type SpellTrails } from './spell-trails.ts';
+import type { LevelLight } from './level-light.ts';
+import { createLevelLight, flashLevel } from './level-light.ts';
 import { createHeroWake, type HeroWake } from './hero-wake.ts';
 import type { Color, Mesh, Object3D, Scene } from 'three';
-import type { SkillDef } from '../../sim/content/types.ts';
 import type { SkillVfx, VfxGather } from '../../sim/content/vfx-types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { findActor } from '../../sim/world/combat.ts';
@@ -39,7 +40,7 @@ import { createStormEffects } from './storm-effects.ts';
 import type { BurstOptions, ParticleSystem } from './particles.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { AbilityCues } from './ability-cues.ts';
-import { createAbilityCues, novaLook } from './ability-cues.ts';
+import { createAbilityCues } from './ability-cues.ts';
 import type { GatherOrbs } from './gather-orb.ts';
 import { createGatherOrbs, gatherOrbKeepers } from './gather-orb.ts';
 import { lightPoolKeeper } from './light-pool.ts';
@@ -54,16 +55,18 @@ import { clearSkillLights, SKILL_LIGHTS, syncSkillLights } from './skill-lights.
 import { createGhostWaves, type GhostWaves } from './ghost-wave.ts';
 import type { HurtWash } from './hurt-wash.ts';
 import { CALM_WASH, stepWash, washHit } from './hurt-wash.ts';
-import type { NovaLook } from './ability-cues.ts';
 import type { EffectKit, KitBudget, MotionWatch } from './effect-kit.ts';
 import { createEffectKit, heft, KIT, kitBudget, watchMotion } from './effect-kit.ts';
 import type { FlashLights } from './flash-lights.ts';
 import { createFlashLights } from './flash-lights.ts';
+import type { WornPiece } from './worn-light.ts';
+import { lightWorn } from './worn-light.ts';
 import type { ProjectileViews, ShotTint } from './projectile-views.ts';
 import { createProjectileViews, PROJECTILE_VIEWS } from './projectile-views.ts';
 import type { FlameSite, TorchFlames } from './torch-flames.ts';
 import { createTorchFlames } from './torch-flames.ts';
-import { breaker } from './water-look.ts';
+import type { NovaBurst } from './nova-burst.ts';
+import { createNovaBurst } from './nova-burst.ts';
 import { bladeTrailKeeper } from './blade-trail.ts';
 import type { TailwindGlow } from './tailwind-glow.ts';
 import { createTailwindGlow } from './tailwind-glow.ts';
@@ -124,6 +127,7 @@ export interface Effects {
   takeMoment(): boolean;
   setTorches(points: readonly FlameSite[]): void;
   clear(): void;
+  showWorn(pieces: readonly WornPiece[], world: World): Color | null;
   showKeepers(): () => void;
   readonly hurt: number;
 }
@@ -136,9 +140,10 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   let wash: HurtWash = CALM_WASH;
   const dashTrails: DashTrails = createDashTrails(scene, particles);
   const wake: HeroWake = createHeroWake(scene);
+  const levelLight: LevelLight = createLevelLight(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
+  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), levelLight.keeper];
   const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
@@ -182,21 +187,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const fightLight: FightLight = createFightLight({ parent: scene, flash: flashLight, spray, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), colorOf, glows: (): number => FIGHT_GLOWS[renderBudget().name] });
   const shockwave: Shockwave = createShockwave({ add, spray, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), kit, dust: DUST });
 
-  const burst = (x: number, z: number, radius: number, skill: SkillDef): void => {
-    const color: Color = colorOf(skill.vfx.color);
-    if (skill.vfx.water !== null) {
-      breaker({ spray, surf }, { x, z }, radius, colorOf(skill.vfx.water.foam), color);
-      return;
-    }
-    const look: NovaLook = novaLook(skill.vfx.style);
-    if (look === 'shockwave') shockwave(x, z, radius, color, skill);
-    else if (look === 'whirl') cues.whirl(x, z, radius, color);
-    else if (look === 'gust') cues.gust(x, z, radius, color, skill.vfx.light);
-    else if (look === 'gale') cues.gale(x, z, radius, color);
-    else if (look === 'blaze') cues.blaze(x, z, radius, color);
-    else if (look === 'mend') mends.pulse(x, z, radius, color);
-    else ring(x, z, radius, color, EFFECTS.ringTime);
-  };
+  const burst: NovaBurst = createNovaBurst({ spray, surf, ring, ringTime: EFFECTS.ringTime, cues, mends, shockwave, colorOf });
 
   const burstKit: EffectBurstKit = {
     ring,
@@ -379,7 +370,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'level_up':
             if (event.hero === world.player.id) {
               camera.levelUp();
-              wake.ascend();
+              if (!motion.reduced) levelLight.rise(event.hero);
+              flashLevel(flashes, world.player.pos);
             }
             handleWorldBurst(burstKit, event, world);
             break;
@@ -482,6 +474,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       kit.clear();
       dashTrails.clear();
       wake.clear();
+      levelLight.clear();
       falls.clear();
       hitBurst.clear();
       storm.clear();
@@ -496,15 +489,15 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       telegraphs.clear();
       clearSkillLights();
     },
-    showKeepers(): () => void {
-      return warmup.show();
-    },
+    showWorn: (pieces: readonly WornPiece[], world: World): Color | null => lightWorn(flashes, motion.reduced ? null : spray, pieces, world),
+    showKeepers: (): (() => void) => warmup.show(),
     update(dt: number, world: World): void {
       dashTrails.update(dt, world);
       if (motion.reduced) trails.clear();
       else trails.update(dt, renderBudget().name === 'mobile');
       if (motion.reduced) wake.clear();
       else wake.update(dt, world);
+      levelLight.update(dt, world);
       waves.update(dt, (owner: number): Vec2 | null => findActor(world, owner)?.pos ?? null);
       fires.update(dt, world);
       curtains.update(dt, world);
