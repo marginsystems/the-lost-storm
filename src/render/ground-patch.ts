@@ -2,7 +2,7 @@ import type { BufferGeometry, IUniform, MeshStandardMaterial, WebGLProgramParame
 import { Float32BufferAttribute } from 'three';
 import type { SurfaceDef } from '../../sim/content/types.ts';
 import { glsl } from './glsl.ts';
-import { GLOW_CLOCK } from './surface-glow.ts';
+import { FILM_EDGE, FILM_HEAD, FILM_SHINE, FILM_TILT, FILM_UNIFORMS, GROUND_FILM, liesAsFilm } from './ground-film.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 
 export const GROUND_PATCH = {
@@ -41,28 +41,6 @@ export const GROUND_PATCH = {
   skyRim: 0.2,
   skyRimFrom: 0.5,
   skySharp: 0.5,
-  filmGloss: 0.5,
-  filmKey: 'film',
-  filmOrder: -1,
-  filmAnchor: '#include <opaque_fragment>',
-  filmEdge: 0.42,
-  filmDeep: 0.8,
-  filmDepth: 0.4,
-  filmBody: 0.3,
-  filmSky: 0.4,
-  filmLeast: 1e-3,
-  swellScale: 3.2,
-  swellPace: 0.16,
-  swellTurn: 9.7,
-  swellTilt: 0.07,
-  dripCell: 1.3,
-  dripInset: 0.3,
-  dripTime: 2.6,
-  dripReach: 0.62,
-  dripWave: 46,
-  dripTight: 9,
-  dripTilt: 0.2,
-  dripStart: 0.06,
 } as const;
 
 export interface PatchUniforms {
@@ -126,10 +104,6 @@ export function withPatchShares(geometry: BufferGeometry): void {
   geometry.setAttribute(GROUND_PATCH.attribute, new Float32BufferAttribute(patchShares(points, corners), 1));
 }
 
-export function liesAsFilm(gloss: number): boolean {
-  return gloss >= GROUND_PATCH.filmGloss;
-}
-
 export function patchGloss(def: Pick<SurfaceDef, 'roughness'>): number {
   return Math.min(1, Math.max(0, 1 - def.roughness));
 }
@@ -138,26 +112,7 @@ const FRAGMENT_HEAD: string = [
   'varying float vPatchShare;',
   'uniform float uPatchCoverage;',
   'uniform float uPatchGloss;',
-  'uniform float uPatchSky;',
   'float patchNoise( vec2 p ) { return propNoise( p ) * 0.62 + propNoise( p * 2.13 + 17.1 ) * 0.38; }',
-].join('\n');
-
-const FILM_HEAD: string = [
-  'uniform float uPatchTime;',
-  'vec2 filmSlope( vec2 p ) {',
-  `  vec2 swell = p * ${glsl(GROUND_PATCH.swellScale)};`,
-  `  float pace = uPatchTime * ${glsl(GROUND_PATCH.swellPace)};`,
-  `  vec2 slope = ( vec2( patchNoise( swell + pace ), patchNoise( swell - pace + ${glsl(GROUND_PATCH.swellTurn)} ) ) - 0.5 ) * ${glsl(GROUND_PATCH.swellTilt)};`,
-  `  vec2 cell = floor( p / ${glsl(GROUND_PATCH.dripCell)} );`,
-  `  float beat = uPatchTime / ${glsl(GROUND_PATCH.dripTime)} + propHash( cell );`,
-  '  vec2 fall = vec2( propHash( cell + floor( beat ) ), propHash( cell - floor( beat ) + 0.5 ) );',
-  `  vec2 away = p - ( cell + mix( vec2( ${glsl(GROUND_PATCH.dripInset)} ), vec2( 1.0 - ${glsl(GROUND_PATCH.dripInset)} ), fall ) ) * ${glsl(GROUND_PATCH.dripCell)};`,
-  '  float far = length( away );',
-  '  float age = fract( beat );',
-  `  float front = far - age * ${glsl(GROUND_PATCH.dripReach)};`,
-  `  float ring = cos( front * ${glsl(GROUND_PATCH.dripWave)} ) * exp( -abs( front ) * ${glsl(GROUND_PATCH.dripTight)} ) * ( 1.0 - age ) * ( 1.0 - age ) * smoothstep( 0.0, ${glsl(GROUND_PATCH.dripStart)}, age );`,
-  `  return slope + away / max( far, ${glsl(GROUND_PATCH.filmLeast)} ) * ring * ${glsl(GROUND_PATCH.dripTilt)};`,
-  '}',
 ].join('\n');
 
 const EDGE: string = [
@@ -171,18 +126,6 @@ const EDGE: string = [
   `diffuseColor.a = mix( 1.0, patchCover * mix( 1.0, ${glsl(GROUND_PATCH.wetCover)}, uPatchGloss ), uPatchCoverage );`,
 ].join('\n');
 
-const FILM_EDGE: string = [
-  `diffuseColor.a = patchCover * mix( ${glsl(GROUND_PATCH.filmEdge)}, ${glsl(GROUND_PATCH.filmDeep)}, smoothstep( 0.0, ${glsl(GROUND_PATCH.filmDepth)}, vPatchShare - patchCut ) );`,
-  `diffuseColor.rgb *= ${glsl(GROUND_PATCH.filmBody)};`,
-].join('\n');
-
-const FILM_TILT: string = [
-  'vec2 patchSlope = filmSlope( vPropWorld.xz );',
-  'normal = normalize( normal + ( viewMatrix * vec4( patchSlope.x, 0.0, patchSlope.y, 0.0 ) ).xyz );',
-].join('\n');
-
-const FILM_SHINE: string = `outgoingLight += totalSpecular * ( patchCover / max( diffuseColor.a, ${glsl(GROUND_PATCH.filmLeast)} ) - 1.0 );`;
-
 const FINISH: string = [
   'roughnessFactor = mix( roughnessFactor, 1.0 - uPatchGloss, uPatchGloss );',
   `normal = normalize( mix( normal, ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, uPatchGloss * ${glsl(GROUND_PATCH.wetFlatten)} ) );`,
@@ -192,7 +135,7 @@ const REFLECT: string = [
   '#if NUM_HEMI_LIGHTS > 0',
   `float patchSky = mix( ${glsl(GROUND_PATCH.skyLeast)}, 1.0, smoothstep( ${glsl(GROUND_PATCH.skyFrom)}, ${glsl(GROUND_PATCH.skyTo)}, patchNoise( vPropWorld.xz * ${glsl(GROUND_PATCH.skyScale)} ) ) );`,
   `patchSky *= mix( ${glsl(GROUND_PATCH.skyRim)}, 1.0, smoothstep( ${glsl(GROUND_PATCH.skyRimFrom)}, 1.0, patchCover ) ) * mix( ${glsl(GROUND_PATCH.skySharp)}, 1.0, uPatchCoverage );`,
-  `reflectedLight.indirectSpecular += hemisphereLights[ 0 ].skyColor * uPatchGloss * uPatchGloss * ${glsl(GROUND_PATCH.sky)} * patchSky * uPatchSky;`,
+  `reflectedLight.indirectSpecular += hemisphereLights[ 0 ].skyColor * uPatchGloss * uPatchGloss * ${glsl(GROUND_PATCH.sky)} * patchSky;`,
   '#endif',
 ].join('\n');
 
@@ -204,21 +147,22 @@ export interface PatchShader {
 
 export function patchGroundPatchShader(shader: PatchShader, gloss: number): void {
   const film: boolean = liesAsFilm(gloss);
-  Object.assign(shader.uniforms, PATCH_UNIFORMS, { uPatchGloss: { value: gloss }, uPatchSky: { value: film ? GROUND_PATCH.filmSky : 1 }, uPatchTime: GLOW_CLOCK });
+  Object.assign(shader.uniforms, PATCH_UNIFORMS, { uPatchGloss: { value: gloss } }, film ? FILM_UNIFORMS : {});
   shader.vertexShader = shader.vertexShader.replace('void main() {', `attribute float ${GROUND_PATCH.attribute};\nvarying float vPatchShare;\nvoid main() {\n  vPatchShare = ${GROUND_PATCH.attribute};`);
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', `${FRAGMENT_HEAD}\n${film ? `${FILM_HEAD}\n` : ''}void main() {`)
-    .replace(GROUND_PATCH.colourAnchor, `${GROUND_PATCH.colourAnchor}\n${EDGE}${film ? `\n${FILM_EDGE}` : ''}`)
-    .replace(GROUND_PATCH.lightAnchor, `${FINISH}\n${film ? `${FILM_TILT}\n` : ''}${GROUND_PATCH.lightAnchor}`)
-    .replace(GROUND_PATCH.reflectAnchor, `${GROUND_PATCH.reflectAnchor}\n${REFLECT}`);
-  if (film) shader.fragmentShader = shader.fragmentShader.replace(GROUND_PATCH.filmAnchor, `${FILM_SHINE}\n${GROUND_PATCH.filmAnchor}`);
+    .replace(GROUND_PATCH.colourAnchor, `${GROUND_PATCH.colourAnchor}\n${film ? FILM_EDGE : EDGE}`)
+    .replace(GROUND_PATCH.lightAnchor, `${FINISH}\n${film ? `${FILM_TILT}\n` : ''}${GROUND_PATCH.lightAnchor}`);
+  shader.fragmentShader = film
+    ? shader.fragmentShader.replace(GROUND_FILM.shineAnchor, `${FILM_SHINE}\n${GROUND_FILM.shineAnchor}`)
+    : shader.fragmentShader.replace(GROUND_PATCH.reflectAnchor, `${GROUND_PATCH.reflectAnchor}\n${REFLECT}`);
 }
 
 export function groundPatchMaterial(material: MeshStandardMaterial, def: Pick<SurfaceDef, 'roughness'>): MeshStandardMaterial {
   const previous: MeshStandardMaterial['onBeforeCompile'] = material.onBeforeCompile.bind(material);
   const gloss: number = patchGloss(def);
   const film: boolean = liesAsFilm(gloss);
-  const key: string = `${material.customProgramCacheKey()}|${GROUND_PATCH.programKey}${film ? `-${GROUND_PATCH.filmKey}` : ''}`;
+  const key: string = `${material.customProgramCacheKey()}|${GROUND_PATCH.programKey}${film ? `-${GROUND_FILM.key}` : ''}`;
   material.alphaToCoverage = !film;
   material.transparent = film;
   material.depthWrite = !film;

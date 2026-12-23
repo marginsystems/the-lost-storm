@@ -3,9 +3,11 @@ import { test } from 'node:test';
 import type { IUniform } from 'three';
 import { MeshStandardMaterial, ShaderLib } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
+import { unsafeGlsl } from '../../test/glsl-support.ts';
 import type { Content, PropDef, SurfaceDef } from '../../sim/content/types.ts';
 import type { PatchShader } from './ground-patch.ts';
-import { GROUND_PATCH, groundPatchMaterial, liesAsFilm, patchGloss, patchGroundPatchShader } from './ground-patch.ts';
+import { FILM_EDGE, FILM_SHINE, FILM_TILT, GROUND_FILM, liesAsFilm } from './ground-film.ts';
+import { groundPatchMaterial, patchGloss, patchGroundPatchShader } from './ground-patch.ts';
 import { patchPropShader } from './prop-surface.ts';
 import { GLOW_CLOCK } from './surface-glow.ts';
 
@@ -25,20 +27,31 @@ void test('water lies over the floor as a film, and every other patch stays soli
   assert.notEqual(water.customProgramCacheKey(), ash.customProgramCacheKey());
 });
 
-void test('the floor shows through water, most of all at its edge, and the light on it stays whole', () => {
-  const covers: readonly number[] = [0, GROUND_PATCH.filmEdge, GROUND_PATCH.filmDeep, 1];
+void test('the floor shows through water, a damp band runs round it, and the light on it stays whole', () => {
+  const covers: readonly number[] = [0, GROUND_FILM.dampShare, GROUND_FILM.shallow, GROUND_FILM.deep, 1];
   assert.deepEqual([...new Set(covers)].toSorted((a: number, b: number): number => a - b), covers);
   const water: string = patchedShader(0.94).fragmentShader;
-  assert.ok(water.indexOf('float patchCover') < water.indexOf('diffuseColor.a = patchCover * mix('));
-  assert.ok(water.indexOf('vec3 totalSpecular') < water.indexOf('outgoingLight += totalSpecular'));
-  assert.ok(water.indexOf('outgoingLight += totalSpecular') < water.indexOf('#include <opaque_fragment>'));
+  const order: readonly number[] = ['float filmShape', 'float patchCover', 'diffuseColor.a = max( filmDamp', 'vec2 patchSlope', 'vec3 totalSpecular', 'vec3 filmMirror', 'outgoingLight += ( totalSpecular + filmMirror )', '#include <opaque_fragment>'].map((part: string): number => water.indexOf(part));
+  assert.ok(order.every((at: number): boolean => at >= 0));
+  assert.deepEqual(order.toSorted((a: number, b: number): number => a - b), order);
+});
+
+void test('the shore of a puddle stays inside its mesh, damp band included, and takes no soot-like fringe', () => {
+  assert.ok(GROUND_FILM.shoreLow > GROUND_FILM.damp);
+  assert.ok(GROUND_FILM.shoreScale < 3);
+  assert.ok(GROUND_FILM.shoreSoft < GROUND_FILM.lip);
+  assert.doesNotMatch(patchedShader(0.94).fragmentShader, /patchBreak|patchSky/);
+});
+
+void test('the water code never takes a power of a value that can fall below zero', () => {
+  assert.deepEqual(unsafeGlsl([FILM_EDGE, FILM_TILT, FILM_SHINE].join('\n')), []);
 });
 
 void test('water moves with the clock of the floor and a dry patch has no such code', () => {
   const water: PatchShader = patchedShader(0.94);
   assert.equal(water.uniforms['uPatchTime'], GLOW_CLOCK);
   assert.match(water.fragmentShader, /filmSlope\( vPropWorld\.xz \)/);
-  assert.doesNotMatch(patchedShader(0).fragmentShader, /filmSlope|outgoingLight \+= totalSpecular/);
+  assert.doesNotMatch(patchedShader(0).fragmentShader, /filmSlope|filmMirror/);
 });
 
 void test('the only patches in the game that lie as a film are its puddles', () => {
