@@ -33,7 +33,7 @@ export const OBJECTIVE = {
   hudGap: 14,
   hudReadSeconds: 0.25,
   routeSeconds: 0.25,
-  hudBlockers: ['.hud-bottom', '.hud-globe-group', '.minimap-corner', '.hud-quests', '.hud-top', '.hud-boss.visible', '.tc-btn', '.tc-stick', '.tc-rotate', '.npc-label > span'],
+  hudBlockers: ['.hud-bottom', '.hud-globe-group', '.minimap-corner', '.hud-quests', '.hud-top', '.hud-boss.visible', '.tc-btn', '.tc-stick', '.tc-rotate', '.npc-label:not(.astray) > span'],
   hintBoxes: ['.hud-hint.visible', ...SPOKEN_LINES],
 } as const;
 

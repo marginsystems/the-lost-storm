@@ -4,6 +4,7 @@ export const OUTLINE = {
   centreWeight: 2,
   sideWeight: 1,
   whole: 16,
+  clearFrom: 0.85,
 } as const;
 
 export interface CellRect {
@@ -76,7 +77,7 @@ export function outlineOf(grid: OutlineGrid, rect: CellRect): OutlineLines {
       if (nearRight >= OUTLINE.level !== farRight >= OUTLINE.level) ends.push({ x: x + 1, z: z + crossing(nearRight, farRight) });
       if (farLeft >= OUTLINE.level !== farRight >= OUTLINE.level) ends.push({ x: x + crossing(farLeft, farRight), z: z + 1 });
       if (nearLeft >= OUTLINE.level !== farLeft >= OUTLINE.level) ends.push({ x, z: z + crossing(nearLeft, farLeft) });
-      const lines: number[] = light < 1 ? faint : clear;
+      const lines: number[] = light < OUTLINE.clearFrom ? faint : clear;
       for (let end: number = 0; end + 1 < ends.length; end += 2) {
         const from: Corner | undefined = ends[end];
         const to: Corner | undefined = ends[end + 1];
