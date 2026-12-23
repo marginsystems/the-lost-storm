@@ -50,11 +50,12 @@
           "near": {
             "props": [
               "edge_low_a_wide",
+              "edge_low_c_wide",
               "edge_low_b_wide"
             ],
             "out": -0.6,
             "step": 1.1,
-            "turn": 90
+            "turn": 360
           },
           "collide": true,
           "shadow": true
