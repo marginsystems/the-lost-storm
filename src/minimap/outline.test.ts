@@ -15,6 +15,11 @@ function everywhere(column: number, row: number): number {
   return column >= 0 && row >= 0 && column < COLUMNS && row < ROWS ? 1 : 0;
 }
 
+function fading(column: number, row: number): number {
+  if (everywhere(column, row) === 0 || row > 12) return 0;
+  return row > 10 ? 0.5 : 1;
+}
+
 function segments(lines: readonly number[]): number {
   return lines.length / 4;
 }
@@ -40,8 +45,7 @@ void test('a wide block is closed all the way round and a lone cell leaves no sp
 });
 
 void test('nothing is drawn where the hero has not been, and the edge of what is known is faint', (): void => {
-  const light = (column: number, row: number): number => (row < 0 || row >= ROWS || column < 0 || column >= COLUMNS || row > 12 ? 0 : row > 10 ? 0.5 : 1);
-  const lines: OutlineLines = outlineOf(gridOf((column: number): boolean => column < 10, light), WHOLE);
+  const lines: OutlineLines = outlineOf(gridOf((column: number): boolean => column < 10, fading), WHOLE);
   assert.ok(lines.clear.length > 0 && lines.faint.length > 0);
   for (const list of [lines.clear, lines.faint]) for (let at: number = 1; at < list.length; at += 2) assert.ok((list[at] ?? 0) <= 6.5);
 });

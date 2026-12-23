@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { nextBanner } from './banners.ts';
+import type { BannerRequest } from './banners.ts';
 
 const css: string = readFileSync(new URL('./menu-quiet.css', import.meta.url), 'utf8');
 const sheets: string = readFileSync(new URL('./hud-styles.ts', import.meta.url), 'utf8');
@@ -35,7 +36,7 @@ void test('a name that cannot stay beside its person fades and takes no clicks',
 });
 
 void test('an announcement made while the menu is open waits until it closes', (): void => {
-  const queue = [{ title: 'Storm Bolt', subtitle: 'New skill', tone: 'quest' }] as const;
+  const queue: readonly BannerRequest[] = [{ title: 'Storm Bolt', subtitle: 'New skill', tone: 'skill' }];
   assert.equal(nextBanner(queue, { shown: false, calm: true }), -1);
   assert.equal(nextBanner(queue, { shown: true, calm: true }), 0);
 });
