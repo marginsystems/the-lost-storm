@@ -127,8 +127,8 @@ export function roundOnce(shape: Shape, keep: number): Shape {
     held.add(to);
   }
   const points: Point[] = shape.points.map((point: Point, index: number): Point => {
-    if (held.has(index)) return point;
     const around: number[] = [...pick(near, index)];
+    if (held.has(index) || around.length === 0) return point;
     const pull: number = around.length === LOOP.three ? LOOP.pointThree : LOOP.pointMany / around.length;
     const soft: Point = around.reduce((total: Point, other: number): Point => sum(total, scaled(pick(shape.points, other), pull)), scaled(point, 1 - around.length * pull));
     return between(soft, point, keep);
