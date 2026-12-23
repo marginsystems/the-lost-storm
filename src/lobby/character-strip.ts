@@ -16,6 +16,7 @@ export interface StripActions {
   pick(key: string): void;
   create(name: string): Promise<string | null>;
   suggest(): string | null;
+  naming(): void;
 }
 
 export interface CharacterStrip {
@@ -105,6 +106,7 @@ export function createCharacterStrip(parent: HTMLElement, actions: StripActions)
     form.inert = false;
     freshCard.button.setAttribute('aria-expanded', 'true');
     showError(null);
+    actions.naming();
     field.focus({ preventScroll: true });
   }
 

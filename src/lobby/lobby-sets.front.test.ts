@@ -14,7 +14,15 @@ import { LOBBY_STAGE, lobbyFraming } from './lobby-stage.ts';
 import type { Framing } from './lobby-stage.ts';
 
 const content: Content = loadContent();
-const SCREEN: { readonly width: number; readonly tall: number } = { width: 1720, tall: 968 };
+interface Screen {
+  readonly width: number;
+  readonly tall: number;
+}
+
+const SCREEN: Screen = { width: 1720, tall: 968 };
+const PHONE: Screen = { width: 390, tall: 844 };
+const PANORAMA: Screen = { width: 2560, tall: 1080 };
+const STONE_HALF: number = 0.45;
 const BANNER_TOP: number = 3.53;
 const HALF_WIDTH: ReadonlyMap<string, number> = new Map<string, number>([
   ['castle_wall_a', 2],
@@ -34,8 +42,7 @@ function placedIn(set: LobbySet): (piece: SetPiece) => Matrix4 {
   return (piece: SetPiece): Matrix4 => pieceMatrix(piece, 1, mounds, 0);
 }
 
-function frontCamera(yaw: number): PerspectiveCamera {
-  const { width, tall } = SCREEN;
+function frontCamera(yaw: number, { width, tall }: Screen = SCREEN): PerspectiveCamera {
   const { distance, lookHeight } = LOBBY_ORBIT.far;
   const camera: PerspectiveCamera = new PerspectiveCamera(LOBBY_STAGE.fov, width / tall, LOBBY_STAGE.near, LOBBY_STAGE.far);
   camera.position.set(Math.sin(yaw) * distance, LOBBY_ORBIT.height, Math.cos(yaw) * distance);
@@ -86,6 +93,19 @@ void test('the gate and the walls beside it overlap from every point of the sway
   }
 });
 
+void test('the courtyard wall runs on past both edges of the frame, so no bare sky stands beside it behind the panels', (): void => {
+  const gate: LobbySet = gateSet();
+  const place: (piece: SetPiece) => Matrix4 = placedIn(gate);
+  const walls: readonly SetPiece[] = gate.pieces.filter((piece: SetPiece): boolean => piece.prop === 'castle_wall_a');
+  for (const screen of [SCREEN, PHONE, PANORAMA]) {
+    for (const yaw of TURNS) {
+      const camera: PerspectiveCamera = frontCamera(yaw, screen);
+      const ends: readonly number[] = walls.flatMap((piece: SetPiece): readonly number[] => [-2, 2].map((aside: number): number => new Vector3(aside, 1, 0).applyMatrix4(place(piece)).project(camera).x));
+      assert.ok(Math.min(...ends) < -1 && Math.max(...ends) > 1, `the wall ends in view on ${screen.width}x${screen.tall} at ${yaw.toFixed(2)}`);
+    }
+  }
+});
+
 void test('dark stone stands behind the great doors, so no bright sky shows through the gaps between their planks', (): void => {
   const gate: LobbySet = gateSet();
   const doors: SetPiece | undefined = gate.pieces.find((piece: SetPiece): boolean => piece.prop === 'great_doors');
@@ -104,5 +124,19 @@ void test('a banner behind the hero hangs whole inside the frame', (): void => {
   for (const piece of banners) {
     const top: Vector3 = new Vector3(0, BANNER_TOP, 0.56).applyMatrix4(placedIn(gate)(piece)).project(camera);
     assert.ok(top.y < 0.9, `${piece.prop} at ${piece.x} tops out at ${top.y.toFixed(2)}`);
+  }
+});
+
+void test('no loose stone lies on the road in view, where it reads as a black hole, on a wide screen or on a phone', (): void => {
+  const loose: readonly SetPiece[] = gateSet().pieces.filter((piece: SetPiece): boolean => piece.prop === 'path_stone');
+  assert.ok(loose.length > 0);
+  for (const screen of [SCREEN, PHONE]) {
+    for (const yaw of TURNS) {
+      const camera: PerspectiveCamera = frontCamera(yaw, screen);
+      for (const piece of loose) {
+        const seen: readonly Vector3[] = [-STONE_HALF, STONE_HALF].map((aside: number): Vector3 => new Vector3(piece.x + aside, 0, piece.z).project(camera));
+        assert.ok(seen.every((at: Vector3): boolean => at.x > 1 || at.x < -1 || at.y < -1), `the stone at ${piece.x}, ${piece.z} is in view at ${yaw.toFixed(2)}`);
+      }
+    }
   }
 });

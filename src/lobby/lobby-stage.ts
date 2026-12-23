@@ -35,6 +35,8 @@ import { createLobbyMist } from './lobby-mist.ts';
 import { bodyKey, createLobbyBody, wornLook } from './lobby-body.ts';
 import type { LobbyBody, LobbyLook } from './lobby-body.ts';
 import type { LobbyMist } from './lobby-mist.ts';
+import { anotherAsked, createLobbyGather, LOBBY_GATHER } from './lobby-gather.ts';
+import type { LobbyGather } from './lobby-gather.ts';
 import { arrivingFraming, carriedFraming, createLobbyArrival } from './lobby-arrival.ts';
 import type { LobbyArrival } from './lobby-arrival.ts';
 import { createLobbyOrbit, grab, LOBBY_ORBIT, lobbyWheel, orbitBy, release, steered, stepOrbit, zoomBy } from './lobby-orbit.ts';
@@ -83,7 +85,7 @@ export const LOBBY_ORBIT_UI: string = '.lobby-column, .lobby-side, .lobby-sheet,
 
 export const LOBBY_FRAMING = {
   wide: { across: 0.66, down: -0.01, zoom: 1.2 },
-  tall: { across: 0.5, down: 0.222, zoom: 0.62 },
+  tall: { across: 0.5, down: 0.232, zoom: 0.62 },
   tallBelow: 0.8,
 } as const;
 
@@ -233,6 +235,8 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   const emotes = createLobbyEmotes(createGestureClips(fetchGestureClip(loader, turnGate(pacer)), LOBBY_CLIPS));
   const orbit: LobbyOrbit = createLobbyOrbit();
   const arrival: LobbyArrival = createLobbyArrival();
+  const gather: LobbyGather = createLobbyGather();
+  let gathered: number = 0;
   let drawnAt: number = Number.NEGATIVE_INFINITY;
   let listening: boolean = false;
   const pointers: Map<number, { x: number; y: number; t: number }> = new Map<number, { x: number; y: number; t: number }>();
@@ -380,6 +384,8 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     await next(0);
   };
 
+  const awaited = (): boolean => active() && (cast.awaiting || (waitingForWardrobe !== null && anotherAsked(wanted, cast.lead?.rigId ?? null)));
+
   const stepCast = (dt: number): void => {
     const share: number = cast.step(dt, motion.matches);
     lights.shadows(share);
@@ -416,7 +422,8 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       camera.zoom = framing.zoom;
       camera.setViewOffset(size.x, size.y, (0.5 - framing.across) * size.x, framing.down * size.y, size.x, size.y);
       camera.updateProjectionMatrix();
-      shaft.step(dt, camera, cast.absence);
+      gathered = gather.step(dt, awaited(), motion.matches);
+      shaft.step(dt, camera, Math.max(cast.absence, gathered));
       const { bothClouds, sky: skyDetail }: LobbyDetail = detail();
       const lightning: number = dressing.step(dt, camera, motion.matches, bothClouds);
       lights.flash(lightning);
@@ -432,7 +439,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       return active() && steered(orbit);
     },
     preparing(): boolean {
-      return active() && cast.busy;
+      return active() && (cast.busy || gathered > LOBBY_GATHER.gone);
     },
     release(): void {
       rosterGeneration += 1;

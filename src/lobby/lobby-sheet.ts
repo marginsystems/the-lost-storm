@@ -8,10 +8,13 @@ import type { SheetRow } from '../hud/character-rows.ts';
 import { wholeText } from './lobby-model.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
+const EXPERIENCE: string = key('Experience');
+
 export const LOBBY_SHEET = {
-  shown: [key('Life'), key('Mana'), key('Armour'), key('Weapon damage'), DAMAGE_NAME, key('Attack speed'), key('Critical chance')],
+  shown: [key('Life'), key('Mana'), key('Armour'), key('Weapon damage'), DAMAGE_NAME, key('Attack speed'), key('Critical chance'), EXPERIENCE],
   secondsPerMinute: 60,
   minutesPerHour: 60,
+  percent: 100,
 } as const;
 
 export interface LobbyStat {
@@ -25,8 +28,6 @@ export interface FreshHero {
 
 export interface KnownHero {
   readonly kind: 'known';
-  readonly level: number;
-  readonly progress: number;
   readonly stats: readonly LobbyStat[];
   readonly played: string | null;
   readonly seen: string;
@@ -48,9 +49,15 @@ export function playedText(seconds: number): string | null {
 
 export type LobbySubject = SheetSubject & LadderSubject;
 
+function experienceText(sheet: CharacterSheet): string {
+  if (sheet.atMaxLevel || sheet.xpToNext <= 0) return t('Max level');
+  return `${Math.floor(Math.min(1, Math.max(0, sheet.xp / sheet.xpToNext)) * LOBBY_SHEET.percent)}%`;
+}
+
 export function lobbyStats(sheet: CharacterSheet, damage: number): LobbyStat[] {
   return LOBBY_SHEET.shown.flatMap((name: string): LobbyStat[] => {
     if (name === DAMAGE_NAME) return [{ name, value: wholeText(damage) }];
+    if (name === EXPERIENCE) return [{ name, value: experienceText(sheet) }];
     const row: SheetRow | undefined = ROWS.find((candidate: SheetRow): boolean => candidate.name === name);
     return row === undefined ? [] : [{ name, value: row.format(row.read(sheet, 'total')) }];
   });
@@ -59,6 +66,5 @@ export function lobbyStats(sheet: CharacterSheet, damage: number): LobbyStat[] {
 export function lobbyHero(content: Content, subject: LobbySubject, seen: string, playedSeconds: number): LobbyHero {
   if (subject.level <= 1 && subject.xp <= 0) return { kind: 'fresh' };
   const sheet: CharacterSheet = characterSheet(content, subject, subject.run?.temper);
-  const progress: number = sheet.atMaxLevel || sheet.xpToNext <= 0 ? 1 : Math.min(1, Math.max(0, sheet.xp / sheet.xpToNext));
-  return { kind: 'known', level: sheet.level, progress, stats: lobbyStats(sheet, ladderFigures(content, subject).damage), played: playedText(playedSeconds), seen };
+  return { kind: 'known', stats: lobbyStats(sheet, ladderFigures(content, subject).damage), played: playedText(playedSeconds), seen };
 }
