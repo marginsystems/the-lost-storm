@@ -39,7 +39,7 @@ export function kneels(world: World, monster: MonsterState): boolean {
 }
 
 function disturbed(monster: MonsterState): boolean {
-  return !monster.alive || monster.yielded || monster.held || monster.returning || monster.action !== null || knockTime(monster) > 0 || monster.life < monster.maxLife || monster.spawnTime > 0;
+  return !monster.alive || monster.yielded || monster.held || monster.returning || monster.action !== null || knockTime(monster) > 0 || monster.life < monster.maxLife;
 }
 
 function kneelPose(kneeler: Kneeler, time: number): WakePose {
