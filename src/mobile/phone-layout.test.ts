@@ -118,7 +118,7 @@ void test('while someone speaks the dialogue box owns the space above the xp bar
     const layout = phoneLayout(screen, { skills: 5, flasks: 2, menu: 5 });
     assert.ok(inside(layout.dialogue, screen), label(screen, 5, 2));
     assert.ok(layout.dialogue.h >= PHONE.toastHeight, label(screen, 5, 2));
-    const staying: Rect[] = [layout.life, layout.mana, layout.menu.rect, layout.zone, layout.minimap, layout.xp, layout.attack];
+    const staying: Rect[] = [layout.life, layout.mana, layout.menu.rect, layout.zone, layout.minimap, layout.xp];
     for (const rect of staying) assert.equal(overlaps(layout.dialogue, rect), false, label(screen, 5, 2));
   }
 });

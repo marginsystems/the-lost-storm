@@ -271,21 +271,44 @@
 }
 
 body.touch .hud-dialogue {
-  padding: 18px 22px 8px;
-  background: linear-gradient(180deg, rgba(4, 7, 12, 0), rgba(4, 7, 12, 0.76) 16%, rgba(4, 7, 12, 0.8) 84%, rgba(4, 7, 12, 0));
-  mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+  --dialogue-side: calc(var(--ph-dialogue-w) * 0.1);
+  padding: 30px var(--dialogue-side) 10px;
+  background: linear-gradient(180deg, rgba(4, 7, 12, 0), rgba(4, 7, 12, 0.5) 18%, rgba(4, 7, 12, 0.78) 40%, rgba(4, 7, 12, 0.78) 78%, rgba(4, 7, 12, 0));
+  mask-image: linear-gradient(90deg, transparent, #000 var(--dialogue-side), #000 calc(100% - var(--dialogue-side)), transparent);
 }
 
-body.touch .hud-dialogue::before {
-  content: none;
+body.touch .dialogue-head {
+  display: grid;
+  grid-template-columns: minmax(16px, 1fr) auto minmax(16px, 1fr);
+  gap: 0 12px;
+}
+
+body.touch .dialogue-head::before,
+body.touch .dialogue-head::after {
+  grid-row: 1;
+  width: min(64px, 100%);
+}
+
+body.touch .dialogue-head::before {
+  justify-self: end;
+}
+
+body.touch .dialogue-head::after {
+  grid-column: 3;
 }
 
 body.touch .dialogue-name {
+  grid-area: 1 / 2;
   font-size: 15px;
 }
 
 body.touch .dialogue-title {
+  grid-area: 2 / 1 / auto / -1;
   font-size: 12.5px;
+}
+
+body.touch .hud-dialogue::before {
+  content: none;
 }
 
 body.touch .dialogue-text {
@@ -294,8 +317,8 @@ body.touch .dialogue-text {
 }
 
 body.touch .dialogue-close {
-  top: 6px;
-  right: 14px;
+  top: 18px;
+  right: calc(var(--dialogue-side) - 10px);
   width: 40px;
   height: 40px;
 }

@@ -38,6 +38,7 @@ export const PHONE = {
   toastHeight: 64,
   barkHeight: 56,
   dialogueMaxHeight: 220,
+  dialogueMaxWidth: 560,
   cardWidth: 320,
   cardInset: 16,
   bannerHeight: 24,
@@ -277,10 +278,12 @@ export function phoneLayout(screen: PhoneScreen, counts: PhoneCounts): PhoneLayo
   const questWidth: number = menu.rail ? Math.min(PHONE.questWidth, questRight - PHONE.gap - left - PHONE.meterMinWidth - PHONE.gap) : PHONE.questWidth;
   const column: Rect = { x: questRight - questWidth, y: 0, w: questWidth, h: height };
   const below: number = Math.min(height, ...[toast, hint, ...controls].filter((rect: Rect): boolean => sharesColumns(rect, column.x, right(column))).map((rect: Rect): number => rect.y));
-  const dialogueRight: number = attack.x - PHONE.gap;
-  const overhead: readonly Rect[] = [life, mana, menu.rect, zone, mapFoot].filter((rect: Rect): boolean => sharesColumns(rect, left, dialogueRight));
+  const dialogueWidth: number = Math.min(rightEdge - left, PHONE.dialogueMaxWidth);
+  const dialogueLeft: number = Math.round(left + (rightEdge - left - dialogueWidth) / 2);
+  const dialogueRight: number = dialogueLeft + dialogueWidth;
+  const overhead: readonly Rect[] = [life, mana, menu.rect, zone, mapFoot].filter((rect: Rect): boolean => sharesColumns(rect, dialogueLeft, dialogueRight));
   const dialogueTop: number = Math.max(baseline - PHONE.dialogueMaxHeight, Math.ceil(Math.max(clusterBottom, ...overhead.map(bottom)) + PHONE.gap));
-  const dialogue: Rect = { x: left, y: dialogueTop, w: dialogueRight - left, h: baseline - dialogueTop };
+  const dialogue: Rect = { x: dialogueLeft, y: dialogueTop, w: dialogueWidth, h: baseline - dialogueTop };
 
   const cardWidth: number = Math.min(PHONE.cardWidth, width - safe.left - safe.right - PHONE.cardInset * 2);
   const cardHeight: number = height - safe.top - safe.bottom - PHONE.cardInset * 2;

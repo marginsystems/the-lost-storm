@@ -418,8 +418,7 @@ body.touch .hud-dialogue.open {
 }
 
 body.touch.ph-talking .tc-stick,
-body.touch.ph-talking .tc-btn.skill,
-body.touch.ph-talking .tc-btn.flask,
+body.touch.ph-talking .tc-btn,
 body.touch.ph-talking .hud-hint,
 body.touch.ph-talking .tc-rotate,
 body.touch.ph-talking .hud-target,
