@@ -79,8 +79,9 @@ void test('elemental kills produce their distinct rings, lights and sprays witho
     trauma: (amount: number): void => {
       shakes.push(amount);
     },
+    scatter: (): void => undefined,
+    density: (): number => 1,
     bone: new Color(0xd8ccb8),
-    blood: new Color(0x8a1c1c),
   });
 
   bursts.handle(

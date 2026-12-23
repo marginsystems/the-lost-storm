@@ -11,12 +11,28 @@ export interface PassageCover {
   lift(): Promise<void>;
 }
 
+export interface Crossing {
+  readonly passed: Promise<void>;
+}
+
 export interface MistParts {
   readonly pass: GatePass;
+  readonly passed: Promise<void>;
   readonly veil: Veil;
   readonly colour: string | null;
   readonly share: () => number;
   readonly timers: Timers;
+}
+
+export async function startCrossing(pass: GatePass | undefined): Promise<Crossing> {
+  if (pass === undefined) return { passed: Promise.resolve() };
+  await pass.opened;
+  let passed: Promise<void> = Promise.resolve();
+  await new Promise<void>((closing: () => void): void => {
+    passed = pass.cross(closing);
+    void passed.then(closing);
+  });
+  return { passed };
 }
 
 export function veiled(veil: Veil, colour: string | null): PassageCover {
@@ -27,11 +43,12 @@ export function veiled(veil: Veil, colour: string | null): PassageCover {
   };
 }
 
-export function misted({ pass, veil, colour, share, timers }: MistParts): PassageCover {
+export function misted({ pass, passed, veil, colour, share, timers }: MistParts): PassageCover {
   let stormed: boolean = false;
   return {
     close: (): Promise<void> => Promise.resolve(),
     async during(work: Promise<void>): Promise<void> {
+      await passed;
       if (await within(work, timers, PASSAGE_COVER.patienceMs)) return;
       stormed = true;
       const closing: Promise<void> = veil.cover(colour);

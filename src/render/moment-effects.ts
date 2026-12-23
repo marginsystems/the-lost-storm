@@ -1,4 +1,4 @@
-import type { Camera, Ray } from 'three';
+import type { Camera, Color, Ray } from 'three';
 import type { WorldEvent, World } from '../../sim/world/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Effects } from './effects.ts';
@@ -10,6 +10,7 @@ import { createMomentView } from './moment-view.ts';
 import type { PortalLook } from './portal-look.ts';
 import type { PortalView } from './portal-view.ts';
 import { createPortalView } from './portal-view.ts';
+import type { WornPiece } from './worn-light.ts';
 import type { WardView } from './ward-view.ts';
 import { createWardView } from './ward-view.ts';
 
@@ -50,6 +51,7 @@ export function momentEffects(effects: Effects, deps: MomentViewDeps, compiler: 
     clickMarker(x: number, z: number, hostile: boolean): void {
       effects.clickMarker(x, z, hostile);
     },
+    showWorn: (pieces: readonly WornPiece[], world: World): Color | null => effects.showWorn(pieces, world),
     takeMoment(): boolean {
       return effects.takeMoment();
     },

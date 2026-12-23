@@ -92,7 +92,6 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   const vars: CSSStyleDeclaration = target.style;
   const set = (name: string, value: number): void => vars.setProperty(name, `${value.toFixed(3)}px`);
   vars.setProperty('--ph-globe-zoom', String(PHONE.globeZoom));
-  vars.setProperty('--ph-quests-zoom', String(PHONE.questZoom));
   target.dataset['phTarget'] = layout.target.h > PHONE.targetHeight ? 'tall' : 'short';
   set('--ph-life-x', layout.life.x / PHONE.globeZoom);
   set('--ph-life-y', layout.life.y / PHONE.globeZoom);
@@ -111,10 +110,10 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   const quests: Rect | null = layout.quests;
   hudRoot.classList.toggle('ph-no-quests', quests === null);
   if (quests !== null) {
-    set('--ph-quests-top', quests.y / PHONE.questZoom);
-    set('--ph-quests-right', (width - quests.x - quests.w) / PHONE.questZoom);
-    set('--ph-quests-w', quests.w / PHONE.questZoom);
-    set('--ph-quests-h', quests.h / PHONE.questZoom);
+    set('--ph-quests-top', quests.y);
+    set('--ph-quests-right', width - quests.x - quests.w);
+    set('--ph-quests-w', quests.w);
+    set('--ph-quests-h', quests.h);
   }
   const xpBottom: number = layout.xp.y + layout.xp.h;
   set('--ph-xp-x', layout.xp.x);

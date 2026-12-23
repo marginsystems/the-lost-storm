@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Object3D } from 'three';
+import { PerspectiveCamera, Scene } from 'three';
+import { loadContent } from '../../sim/content/content.ts';
+import type { Content } from '../../sim/content/types.ts';
+import type { World, WorldEvent } from '../../sim/world/types.ts';
+import { must, worldIn } from '../../test/support.ts';
+import type { Effects } from './effects.ts';
+import { createEffects } from './effects.ts';
+import { HIT_BURST } from './hit-burst.ts';
+import { createIsoCamera } from './iso-camera.ts';
+import type { BurstOptions } from './particles.ts';
+import { isSpark } from './spark-spray.ts';
+
+const content: Content = loadContent();
+
+interface Stage {
+  readonly effects: Effects;
+  readonly dots: BurstOptions[];
+  readonly world: World;
+  readonly streaming: () => boolean;
+}
+
+function stage(detail: number = 1): Stage {
+  const scene: Scene = new Scene();
+  const dots: BurstOptions[] = [];
+  const particles = { burst: (burst: BurstOptions): void => void dots.push({ ...burst }), setDensity: (): void => undefined, update: (): void => undefined, clear: (): void => undefined };
+  const before: Set<Object3D> = new Set<Object3D>();
+  const effects: Effects = createEffects(scene, particles, createIsoCamera(new PerspectiveCamera(), { width: 1720, height: 1000 }, (): boolean => false), (): void => undefined, (): boolean => false, (): boolean => false, (): number => detail);
+  for (const child of scene.children) if (!child.visible) before.add(child);
+  const world: World = worldIn(content, 'hall_of_time', 1);
+  return { effects, dots, world, streaming: (): boolean => [...before].some((child: Object3D): boolean => child.visible && child.renderOrder === HIT_BURST.order) };
+}
+
+function impactOf(skill: string, world: World): WorldEvent {
+  return { type: 'skill_impact', actorId: world.player.id, team: 'player', skill: must(content.skills.get(skill), skill), origin: { ...world.player.pos }, direction: { x: 0, z: 1 }, hits: 0, echo: false };
+}
+
+void test('the first bolt leaves the hand in streaks and throws no small fast dots', (): void => {
+  const { effects, dots, world, streaming } = stage();
+  assert.equal(streaming(), false);
+  effects.handle([impactOf('storm_bolt', world)], world);
+  assert.equal(streaming(), true);
+  assert.deepEqual(dots.filter(isSpark), []);
+});
+
+void test('the effects setting thins the streaks of a release and of a burst, down to none', (): void => {
+  for (const skill of ['storm_bolt', 'thunderclap']) {
+    const { effects, world, streaming } = stage(0);
+    effects.handle([impactOf(skill, world)], world);
+    assert.equal(streaming(), false, skill);
+  }
+});
+
+void test('a burst of the ground throws its rays as streaks and keeps its dust soft', (): void => {
+  const { effects, dots, world, streaming } = stage();
+  effects.handle([impactOf('thunderclap', world)], world);
+  assert.equal(streaming(), true);
+  assert.deepEqual(dots.filter(isSpark), []);
+  assert.ok(dots.length > 0);
+});
+
+void test('a spell laid on the ground still gathers as round motes, through the plain spray', (): void => {
+  const { effects, dots, world, streaming } = stage();
+  effects.handle([impactOf('storm_call', world)], world);
+  assert.equal(streaming(), false);
+  assert.equal(dots.length, 1);
+  assert.equal(dots.every(isSpark), true);
+});

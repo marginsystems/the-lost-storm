@@ -292,7 +292,7 @@ body.touch .target-head .target-inspect {
 }
 
 body.touch .target-head .target-hit {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 [data-ph-target='tall'] body.touch .target-head {
@@ -315,6 +315,6 @@ body.touch .target-head .target-hit {
 
   [data-ph-target='short'] .target-hit::after {
     content: attr(data-range);
-    font-size: 11px;
+    font-size: 12px;
   }
 }
