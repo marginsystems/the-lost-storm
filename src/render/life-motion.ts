@@ -5,7 +5,7 @@ import { createBirdFlyby, stepBirdFlyby } from './bird-flyby.ts';
 export const LIFE_MOTION = {
   offBelow: 0.5,
   turnRate: 7,
-  bird: { steer: 2.6, arrive: 0.12, landSlow: 2.2, climbFlap: 0.25, glideFlap: 0.18, flapUp: 6, flapDown: 1.6, preenEvery: 3.5, preenTurn: 0.9, leave: 3, scatter: 19, clear: 14, wobble: 0.35, wobbleRate: 0.7, groundFlap: 0 },
+  bird: { steer: 2.6, arrive: 0.12, landSlow: 2.2, climbFlap: 0.25, glideFlap: 0.18, flapUp: 6, flapDown: 1.6, preenEvery: 3.5, preenTurn: 0.9, leave: 3, scatter: 22, clear: 17, wobble: 0.35, wobbleRate: 0.7, groundFlap: 0 },
   crawler: { arrive: 0.05, leash: 3, fleeTurn: 0.6, safe: 1.8, stepRate: 2.2, jitter: 0.35, pauseShare: 0.6 },
   moth: { rateX: 1.3, rateY: 2.1, rateZ: 1.7, drift: 0.4, rise: 0.35, flap: 1 },
   seed: { a: 12.9898, b: 78.233, c: 43758.5453, group: 97, member: 13, draws: 10 },
