@@ -738,14 +738,20 @@ node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/wor
 node tools/compress-models.ts public/models/world/sunken_cart.glb public/models/world/wall_scaffold.glb
 ```
 
-The great door mesh goes from 4,076 to 3,904 triangles. The large rubble heap goes from 1,904 to 1,800 triangles. The small rubble heap goes from 1,024 to 920 triangles. Together they use 6,624 triangles, down from 7,004. The road builder supplies the great door mesh and the environment builder supplies the rubble. The commands below rebuild all three from source. To reproduce the recorded counts from the compressed GLBs in commit `a3ff580`, begin with the simplify command.
+The great door mesh goes from 4,076 to 3,904 triangles. The road builder supplies it. The commands below rebuild it from source.
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_road.py -- "$PWD/public/models/world" only=great_doors
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=rubble_large,rubble_small
-node tools/compress-models.ts public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
-node tools/simplify-models.ts 0.68 0.011 public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
-node tools/compress-models.ts public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
+node tools/compress-models.ts public/models/world/great_doors.glb
+node tools/simplify-models.ts 0.68 0.011 public/models/world/great_doors.glb
+node tools/compress-models.ts public/models/world/great_doors.glb
+```
+
+The ruined wall, the square pillar and both rubble heaps are laid stone by stone by `blender/masonry.py`: every block has its own worn edges and knocked-off corners, and the faces no one can see are left out. They hold 2,886, 1,049, 4,124 and 2,185 triangles and stay inside the outlines in `data/footprints.json`.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=wall_ruin,pillar,rubble_large,rubble_small
+node tools/compress-models.ts public/models/world/wall_ruin.glb public/models/world/pillar.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
 ```
 
 The broad stair goes from 792 to 678 triangles. The slag heap goes from 1,164 to 1,080 triangles. Together they use 1,758 triangles, down from 1,956. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.

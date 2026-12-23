@@ -10,6 +10,7 @@ from mathutils import Vector
 
 from environment_kit import Kit, export
 from winter_trees import COMMON_ASH, ENGLISH_OAK, WHITE_WILLOW, grow
+from masonry import Profile, broken_wall, crown, fallen, heap, pillar_shaft, stone
 from stonework import gate, lantern_mount, slate_roof, votive
 
 WALL_LENGTH: float = 4.0
@@ -19,6 +20,7 @@ WALL_THICKNESS: float = 1.0
 LOW_HEIGHT: float = 1.0
 DRY_HEIGHT: float = 1.45
 FRONT: float = -1.0
+RUIN_PROFILE: Profile = ((-2.0, 3.4), (-1.5, 3.4), (-1.1, 2.95), (-0.75, 2.2), (-0.3, 1.7), (0.15, 1.2), (0.6, 1.35), (0.95, 1.9), (1.3, 2.6), (1.6, 3.15), (2.0, 3.3))
 
 
 def level(kit: Kit, count: int, height: float, wobble: float) -> list[float]:
@@ -50,10 +52,10 @@ def wall_b(kit: Kit) -> None:
 
 
 def wall_ruin(kit: Kit) -> None:
-    footing(kit, WALL_THICKNESS, 0.45)
-    kit.courses("stone", -WALL_HALF, WALL_HALF, 0.0, WALL_THICKNESS, [3.4, 3.05, 2.4, 1.75, 1.3, 1.6, 2.5, 3.2], jitter=0.05)
-    kit.scatter_blocks("stone", 7, -1.4, 1.2, FRONT * 1.0, FRONT * 0.62, 0.25, 0.5)
-    kit.box("stone", 0.1, 0.05, 1.3, 0.55, 0.5, 0.3, yaw=0.5, tilt_y=0.2, jitter=0.03)
+    for left, width in ((-WALL_HALF, 1.1), (-0.9, 0.86), (-0.04, 1.02), (0.98, 1.02)):
+        stone(kit, (left + width / 2.0, kit.spread(0.02), -0.06), (width + 0.02, WALL_THICKNESS + 0.16, 0.42 + kit.spread(0.03)), worn=0.016)
+    broken_wall(kit, -WALL_HALF, WALL_HALF, 0.34, WALL_THICKNESS, RUIN_PROFILE)
+    fallen(kit, 8, -1.35, 1.3, FRONT * 0.9, FRONT * 0.68, 0.22, 0.46)
 
 
 def wall_window(kit: Kit) -> None:
@@ -149,10 +151,14 @@ def cairn(kit: Kit) -> None:
 
 
 def pillar(kit: Kit) -> None:
-    kit.box("stone", 0.0, 0.0, 0.0, 1.7, 1.7, 0.4)
-    kit.box("stone", 0.0, 0.0, 0.4, 1.3, 1.3, 3.0, jitter=0.015)
-    kit.box("stone", 0.0, 0.0, 3.4, 1.5, 1.5, 0.16)
-    kit.box("stone", 0.0, 0.0, 3.56, 1.72, 1.72, 0.3)
+    stone(kit, (-0.4, 0.0, 0.0), (0.92, 1.7, 0.24), worn=0.014)
+    stone(kit, (0.46, 0.0, 0.0), (0.8, 1.7, 0.24), worn=0.014)
+    stone(kit, (0.0, 0.0, 0.22), (1.5, 1.5, 0.2), worn=0.01)
+    pillar_shaft(kit, 1.3, 0.4, 3.4, 8)
+    stone(kit, (0.0, 0.0, 3.4), (1.5, 1.5, 0.17), worn=0.01, chips=0)
+    stone(kit, (-0.31, 0.0, 3.56), (1.1, 1.72, 0.2), worn=0.014, chips=2)
+    stone(kit, (0.55, 0.0, 3.56), (0.64, 1.72, 0.2), worn=0.014)
+    crown(kit, 1.44, 0.62, 3.72, 0.16)
 
 
 def column(kit: Kit) -> None:
@@ -226,24 +232,14 @@ def grate(kit: Kit) -> None:
         kit.box("stone", 0.0, y, 0.0, 3.86, 0.3, 0.1)
 
 
-def mound(kit: Kit, rx: float, ry: float, rz: float, blocks: int) -> None:
-    kit.blob("earth", 0.0, 0.0, 0.0, rx, ry, rz, 0.3, detail=3)
-    for _ in range(blocks):
-        x: float = kit.spread(rx * 0.92)
-        y: float = kit.spread(ry * 0.9)
-        rise: float = rz * math.sqrt(max(0.0, 1.0 - (x / rx) ** 2 - (y / ry) ** 2))
-        size: float = 0.3 + kit.rng.random() * 0.55
-        kit.box("stone", x, y, rise * 0.8 - size * 0.2, size * (1.0 + kit.rng.random() * 0.8), size, size * 0.6, yaw=kit.rng.random() * math.pi, tilt_x=kit.spread(0.5), tilt_y=kit.spread(0.5), jitter=size * 0.05)
-
-
 def rubble_large(kit: Kit) -> None:
-    mound(kit, 3.7, 1.5, 1.7, 34)
-    kit.beam("wood", (-2.4, -0.6, 0.3), (0.4, 0.2, 1.9), 0.2, 0.2)
-    kit.beam("wood", (2.6, -0.9, 0.1), (0.9, 0.4, 1.5), 0.16, 0.16)
+    heap(kit, 3.7, 1.55, 1.75, 66, 0.22, 1.0)
+    kit.beam("wood", (-2.7, -1.25, 0.12), (0.1, 0.15, 2.12), 0.22, 0.2)
+    kit.beam("wood", (2.75, -1.3, 0.1), (1.05, 0.35, 1.92), 0.17, 0.17)
 
 
 def rubble_small(kit: Kit) -> None:
-    mound(kit, 1.9, 1.3, 1.1, 16)
+    heap(kit, 1.66, 1.4, 1.2, 36, 0.18, 0.74)
 
 
 def loose_blocks(kit: Kit) -> None:
