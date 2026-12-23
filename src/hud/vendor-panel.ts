@@ -1,6 +1,6 @@
 import type { TradeGood } from '../../sim/content/trade-types.ts';
-import type { NpcDef } from '../../sim/content/types.ts';
-import { itemName, rarityOf } from '../../sim/items.ts';
+import type { ItemSlot, NpcDef } from '../../sim/content/types.ts';
+import { itemName, rarityOf, slotOf } from '../../sim/items.ts';
 import { fits } from '../../sim/stacks.ts';
 import { shownTitle } from './npc-title.ts';
 import { buyPrice, goodItem, sellPrice } from '../../sim/world/trade.ts';
@@ -10,11 +10,16 @@ import { baseFlask, offerFor } from '../../sim/world/flask-tiers.ts';
 import type { FlaskState, ItemInstance, VendorStock, World } from '../../sim/world/types.ts';
 import type { FlaskOfferState, FlaskOfferView } from './flask-offer.ts';
 import { flaskOfferView } from './flask-offer.ts';
+import type { BuyRefusal } from './bag-card.ts';
+import { buyRefusal } from './bag-card.ts';
+import type { BagSheet } from './bag-sheet.ts';
+import { createBagSheet } from './bag-sheet.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, retrigger, setClass, setText } from './dom.ts';
+import { el, label, retrigger, setAttr, setClass, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
+import { itemTooltip } from './item-tooltip.ts';
 import { offerItem } from './item-travel.ts';
 import { promptText, use } from './prompts.ts';
 import type { PurseCount } from './purse-count.ts';
@@ -30,13 +35,29 @@ const PRICE_HINTS = {
   buyBack: key('buy back for {price} gold'),
 } as const;
 
+interface BuyAction {
+  readonly type: 'buy' | 'buy_back' | 'buy_good';
+  readonly index: number;
+}
+
+const BUY_NAMES: Readonly<Record<BuyAction['type'], string>> = {
+  buy: key('Buy · {price} gold'),
+  buy_good: key('Buy · {price} gold'),
+  buy_back: key('Buy back · {price} gold'),
+};
+
+const REFUSALS: Readonly<Record<BuyRefusal, string>> = {
+  gold: key('Not enough gold'),
+  room: key('Inventory is full'),
+};
+
 interface PricedCell {
   readonly view: ItemCell;
   readonly price: HTMLElement;
 }
 
 function pricedCell(context: HudContext, parent: HTMLElement, hint: string, priceOf: (item: ItemInstance) => number, onClick: (item: ItemInstance, view: ItemCell) => void): PricedCell {
-  const view: ItemCell = createItemCell(context, parent, (item: ItemInstance): string => promptText(context.api.touch, use(t(hint, { price: priceOf(item) }))));
+  const view: ItemCell = createItemCell(context, parent, (item: ItemInstance): string => promptText(context.api.touch, use(t(hint, { price: priceOf(item) }))), (): boolean => context.api.touch);
   const price: HTMLDivElement = el('div', 'cell-price', view.cell);
   view.cell.addEventListener('click', (): void => {
     if (view.current === null) return;
@@ -180,13 +201,49 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
   const backEmpty: HTMLDivElement = label('shelf-empty', t('What you sell waits here'), backShelf);
 
   const content = context.api.world.content;
-  const send = (view: ItemCell, item: ItemInstance, price: number, action: { readonly type: 'buy' | 'buy_back' | 'buy_good'; readonly index: number }): void => {
+  let sheet: BagSheet | null = null;
+  let read: { readonly view: ItemCell; readonly uid: number } | null = null;
+  const refusalOf = (item: ItemInstance, price: number): BuyRefusal | null => {
     const { player } = context.api.world;
-    const poor: boolean = price > player.gold;
-    if (poor) gold.refuse();
-    if (poor || !fits(content, player.inventory, item)) retrigger(view.cell, 'deny');
+    return buyRefusal({ price, gold: player.gold, room: fits(content, player.inventory, item) });
+  };
+  const buy = (view: ItemCell, item: ItemInstance, price: number, action: BuyAction): void => {
+    const refusal: BuyRefusal | null = refusalOf(item, price);
+    if (refusal === 'gold') gold.refuse();
+    if (refusal !== null) retrigger(view.cell, 'deny');
     else if (action.type === 'buy_good') offerItem(view.cell, item);
     context.api.send({ type: 'trade', action });
+  };
+  const send = (view: ItemCell, item: ItemInstance, price: number, action: BuyAction): void => {
+    if (!context.api.touch || sheet === null) {
+      buy(view, item, price, action);
+      return;
+    }
+    const place: string = `${action.type}:${String(action.index)}`;
+    if (sheet.shown() === place) {
+      sheet.hide();
+      return;
+    }
+    const slot: ItemSlot | null = slotOf(content, item);
+    const refusal: BuyRefusal | null = refusalOf(item, price);
+    read = { view, uid: item.uid };
+    sheet.show(
+      {
+        key: place,
+        card: itemTooltip(context.api, item, slot === null ? null : context.api.world.player.equipped[slot], null),
+        main: {
+          name: t(BUY_NAMES[action.type], { price }),
+          ask: null,
+          refusal: refusal === null ? null : t(REFUSALS[refusal]),
+          run: (): void => {
+            sheet?.hide();
+            buy(view, item, price, action);
+          },
+        },
+        other: null,
+      },
+      view.cell,
+    );
   };
   const goods: readonly (ItemInstance | null)[] = content.trade.goods.map((_good: TradeGood, index: number): ItemInstance | null => goodItem(content, index));
   const goodCells: PricedCell[] = content.trade.goods.map((good: TradeGood, index: number): PricedCell => pricedCell(context, goodsGrid, PRICE_HINTS.buy, (): number => good.price, (item: ItemInstance, view: ItemCell): void => send(view, item, good.price, { type: 'buy_good', index })));
@@ -196,6 +253,11 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
   const backCells: PricedCell[] = Array.from({ length: content.trade.buybackSize }, (_: unknown, index: number): PricedCell =>
     pricedCell(context, backGrid, PRICE_HINTS.buyBack, (item: ItemInstance): number => sellPrice(content, item), (item: ItemInstance, view: ItemCell): void => send(view, item, sellPrice(content, item), { type: 'buy_back', index })),
   );
+  const card: BagSheet = createBagSheet(element);
+  sheet = card;
+  new MutationObserver((): void => {
+    if (!element.classList.contains('open')) card.hide();
+  }).observe(element, { attributes: true, attributeFilter: ['class'] });
 
   return {
     element,
@@ -223,6 +285,10 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
         const item: ItemInstance | null = stock?.buyback[index] ?? null;
         if (showPriced(context, cell, item, item === null ? 0 : sellPrice(world.content, item), coins)) changed = true;
       }
+      if (read !== null && read.view.current?.uid !== read.uid) {
+        read = null;
+        card.hide();
+      }
       setClass(backEmpty, 'shown', stock === null || stock.buyback.length === 0);
       const selected: ItemInstance[] = [];
       for (const uid of context.sale.uids()) {
@@ -239,6 +305,8 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
       quickMagic.classList.toggle('active', magicJunk.length > 0 && magicJunk.every((uid: number): boolean => selectedUids.includes(uid)));
       const offered: ItemInstance | null = selected.at(-1) ?? null;
       if (showItem(context, saleCell, offered)) changed = true;
+      const total: string = SALE_WORDS.button(selected.reduce((sum: number, item: ItemInstance): number => sum + sellPrice(world.content, item), 0));
+      setAttr(element, 'data-tab', offered === null ? t('Shop') : total);
       const wasShown: boolean = sellButton.classList.contains('shown');
       sale.classList.toggle('offering', offered !== null);
       sellButton.classList.toggle('shown', offered !== null);
@@ -248,7 +316,7 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
       } else {
         setText(saleText, selected.length === 1 ? itemName(world.content, offered) : tn('{count} item selected', '{count} items selected', selected.length), true);
         saleText.style.setProperty('--rarity', rarityOf(world.content, offered).color);
-        setText(sellButton, SALE_WORDS.button(selected.reduce((sum: number, item: ItemInstance): number => sum + sellPrice(world.content, item), 0)), wasShown);
+        setText(sellButton, total, wasShown);
       }
       if (changed) context.tooltip.hide();
     },

@@ -18,13 +18,13 @@ export interface ItemCell {
   image: string | null;
 }
 
-export function createItemCell(context: HudContext, parent: HTMLElement, hint: (item: ItemInstance) => string): ItemCell {
+export function createItemCell(context: HudContext, parent: HTMLElement, hint: (item: ItemInstance) => string, reads: () => boolean = (): boolean => false): ItemCell {
   const cell: HTMLDivElement = el('div', 'cell', parent);
   const item: HTMLDivElement = el('div', 'cell-item', cell);
   const view: ItemCell = { cell, item, current: null, image: null };
   attachTooltip(context.tooltip, cell, (): HTMLElement | null => {
     const shown: ItemInstance | null = view.current;
-    if (shown === null) return null;
+    if (shown === null || reads()) return null;
     const slot: ItemSlot | null = slotOf(context.api.world.content, shown);
     const equipped: ItemInstance | null = slot === null ? null : context.api.world.player.equipped[slot];
     return itemTooltip(context.api, shown, equipped, hint(shown));

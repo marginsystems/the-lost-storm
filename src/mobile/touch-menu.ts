@@ -1,5 +1,5 @@
 import type { Hud, HudPanel } from '../hud/hud-api.ts';
-import { el } from '../hud/dom.ts';
+import { el, setText } from '../hud/dom.ts';
 import { panelPart, tagPart } from '../hud/hud-gate.ts';
 import { iconSvg } from '../hud/icons.ts';
 import { PANEL_ICONS, TOUCH_NAMES } from '../hud/key-labels.ts';
@@ -96,7 +96,7 @@ export function createTouchMenu(setup: TouchMenuSetup, reset: () => void): Touch
     const paired: boolean = trade !== null && hudRoot.querySelector('.hud-panel.inventory-panel.open') !== null;
     if (!paired) bagShown = false;
     const label: string = trade?.dataset['tab'] ?? '';
-    if (label !== '' && tradeTab.textContent !== label) tradeTab.textContent = label;
+    if (label !== '') setText(tradeTab, label, tabs.classList.contains('on'));
     tabs.classList.toggle('on', paired);
     hudRoot.classList.toggle('tc-trade', paired && !bagShown);
     hudRoot.classList.toggle('tc-bag', paired && bagShown);
@@ -115,6 +115,6 @@ export function createTouchMenu(setup: TouchMenuSetup, reset: () => void): Touch
     close.classList.toggle('on', hudRoot.querySelector('.hud-panel.open, .atlas.open') !== null);
     syncTabs();
   };
-  new MutationObserver(syncClose).observe(hudRoot, { attributes: true, attributeFilter: ['class'], subtree: true });
+  new MutationObserver(syncClose).observe(hudRoot, { attributes: true, attributeFilter: ['class', 'data-tab'], subtree: true });
   return { menu };
 }
