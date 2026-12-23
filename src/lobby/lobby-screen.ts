@@ -76,6 +76,7 @@ export interface LobbyActions {
 
 export interface LobbyCreatorActions {
   readonly appearance: () => HeroAppearance;
+  readonly expect: () => void;
   readonly preview: (draft: CreatorDraft, loadFrame: boolean) => Promise<boolean> | null;
 }
 
@@ -134,7 +135,7 @@ export function createLobbyScreen(root: HTMLElement, lobby: Lobby | null, action
 
   const column: HTMLDivElement = el('div', 'lobby-column', root);
   const side: HTMLDivElement = el('div', 'lobby-side', column);
-  const strip: CharacterStrip = createCharacterStrip(side, { pick: (slot: string): void => actions.pick(slot), create: (text: string): Promise<string | null> => actions.create(text), suggest: (): string | null => actions.suggest() });
+  const strip: CharacterStrip = createCharacterStrip(side, { pick: (slot: string): void => actions.pick(slot), create: (text: string): Promise<string | null> => actions.create(text), suggest: (): string | null => actions.suggest(), naming: (): void => actions.creator?.expect() });
   const sheet: HTMLElement = el('section', 'lobby-sheet', side);
   sheet.setAttribute('aria-label', t('Your character'));
   const name: HTMLHeadingElement = el('h2', 'lobby-name', sheet);
