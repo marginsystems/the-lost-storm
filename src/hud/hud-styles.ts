@@ -1,5 +1,6 @@
 import hudCss from './hud.css?inline';
 import globesCss from './globes.css?inline';
+import vitalsCss from './vitals.css?inline';
 import fpsCss from './fps.css?inline';
 import bannersCss from './banners.css?inline';
 import panelsCss from './panels.css?inline';
@@ -62,6 +63,7 @@ import hudArrivalCss from './hud-arrival.css?inline';
 const SHEETS: readonly string[] = [
   hudCss,
   globesCss,
+  vitalsCss,
   fpsCss,
   bannersCss,
   panelsCss,

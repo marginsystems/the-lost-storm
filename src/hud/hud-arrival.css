@@ -32,7 +32,7 @@ body[data-hud-show]:not([data-hud-show~='chart']) .hud-cluster .slot.empty .slot
   animation: frame-rise var(--spring-bouncy-ms) var(--spring-bouncy);
 }
 
-.hud-cluster[data-hud-part] .globe-liquid {
+.hud-cluster[data-hud-part] :is(.globe-liquid, .globe-loss) {
   animation: globe-fill calc(var(--spring-smooth-ms) * 2) var(--spring-smooth) 160ms backwards;
 }
 
@@ -65,7 +65,7 @@ body.touch[data-hud-show]:not([data-hud-show~='xp']) .hud-bottom::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud-cluster[data-hud-part] :is(.hud-plate, .hud-globe-group.life, .hud-cluster-mid, .hud-globe, .globe-liquid) {
+  .hud-cluster[data-hud-part] :is(.hud-plate, .hud-globe-group.life, .hud-cluster-mid, .hud-globe, .globe-liquid, .globe-loss) {
     animation: none;
   }
 }

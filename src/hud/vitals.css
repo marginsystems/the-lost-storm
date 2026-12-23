@@ -1,0 +1,197 @@
+.globe-tilt {
+  --slosh: 0deg;
+  position: absolute;
+  inset: 0;
+}
+
+.hud-globe.slosh .globe-tilt {
+  animation: globe-slosh calc(var(--spring-bouncy-ms) * 1.8) linear;
+}
+
+.globe-tilt .globe-body {
+  inset: 3px -24px -24px;
+}
+
+.globe-tilt .globe-wave {
+  left: -20%;
+  width: 260%;
+}
+
+.globe-loss {
+  position: absolute;
+  inset: 0 -24px -24px;
+  transform: translateY(100%);
+  transition: transform var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.hud-globe.life .globe-loss {
+  background: linear-gradient(180deg, #d4808099, #a8404a99 40%, #7a1f2a99);
+}
+
+.hud-globe.mana .globe-loss {
+  background: linear-gradient(180deg, #9dbbe066, #5d7ba666 40%, #3a516f66);
+}
+
+.hud-globe.draining .globe-loss {
+  transition: transform var(--spring-bouncy-ms) var(--spring-smooth) calc(var(--spring-smooth-ms) * 0.9);
+}
+
+@keyframes globe-slosh {
+  0% {
+    transform: rotate(calc(var(--slosh) * 0));
+  }
+  5% {
+    transform: rotate(calc(var(--slosh) * 0.842));
+  }
+  10% {
+    transform: rotate(calc(var(--slosh) * 0.965));
+  }
+  15% {
+    transform: rotate(calc(var(--slosh) * 0.553));
+  }
+  20% {
+    transform: rotate(calc(var(--slosh) * 0));
+  }
+  25% {
+    transform: rotate(calc(var(--slosh) * -0.364));
+  }
+  30% {
+    transform: rotate(calc(var(--slosh) * -0.417));
+  }
+  35% {
+    transform: rotate(calc(var(--slosh) * -0.239));
+  }
+  40% {
+    transform: rotate(calc(var(--slosh) * -0.000));
+  }
+  45% {
+    transform: rotate(calc(var(--slosh) * 0.157));
+  }
+  50% {
+    transform: rotate(calc(var(--slosh) * 0.180));
+  }
+  55% {
+    transform: rotate(calc(var(--slosh) * 0.103));
+  }
+  60% {
+    transform: rotate(calc(var(--slosh) * 0));
+  }
+  65% {
+    transform: rotate(calc(var(--slosh) * -0.068));
+  }
+  70% {
+    transform: rotate(calc(var(--slosh) * -0.078));
+  }
+  75% {
+    transform: rotate(calc(var(--slosh) * -0.045));
+  }
+  80% {
+    transform: rotate(calc(var(--slosh) * -0.000));
+  }
+  85% {
+    transform: rotate(calc(var(--slosh) * 0.029));
+  }
+  90% {
+    transform: rotate(calc(var(--slosh) * 0.034));
+  }
+  95% {
+    transform: rotate(calc(var(--slosh) * 0.019));
+  }
+  100% {
+    transform: rotate(calc(var(--slosh) * 0));
+  }
+}
+
+.xp-track {
+  position: relative;
+}
+
+.xp-gain {
+  position: absolute;
+  inset: 0;
+  background: #cfe9ff8c;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition:
+    transform var(--spring-snappy-ms) var(--spring-snappy),
+    opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.xp-track .xp-fill {
+  position: relative;
+  transition: transform var(--spring-smooth-ms) var(--spring-smooth) var(--spring-exit-ms);
+}
+
+.xp-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #bfe4ff00, #eaf6ff 40%, #fff3d6);
+  opacity: 0;
+}
+
+.xp-track.turning .xp-gain {
+  opacity: 0;
+}
+
+.xp-track.turning .xp-fill {
+  animation: xp-turn calc(var(--spring-bouncy-ms) * 2.4) both;
+}
+
+.xp-track.turning::after {
+  animation: xp-flare calc(var(--spring-bouncy-ms) * 2.4) both;
+}
+
+@keyframes xp-turn {
+  from {
+    transform: scaleX(var(--xp-from));
+    animation-timing-function: var(--spring-smooth);
+  }
+  36% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  46% {
+    transform: scaleX(1);
+    opacity: 1;
+    animation-timing-function: var(--spring-smooth);
+  }
+  62% {
+    transform: scaleX(1);
+    opacity: 0;
+    animation-timing-function: step-end;
+  }
+  63% {
+    transform: scaleX(0);
+    opacity: 1;
+    animation-timing-function: var(--spring-smooth);
+  }
+  to {
+    transform: scaleX(var(--xp-to));
+    opacity: 1;
+  }
+}
+
+@keyframes xp-flare {
+  from,
+  22% {
+    opacity: 0;
+    animation-timing-function: var(--spring-snappy);
+  }
+  40% {
+    opacity: 0.95;
+    animation-timing-function: var(--spring-smooth);
+  }
+  72%,
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-globe.slosh .globe-tilt,
+  .xp-track.turning .xp-fill,
+  .xp-track.turning::after {
+    animation: none;
+  }
+}
