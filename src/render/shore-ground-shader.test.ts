@@ -18,9 +18,11 @@ void test('the ground finds every place in the three.js material it writes to', 
   for (const chunk of ['map_fragment', 'roughnessmap_fragment', 'normal_fragment_maps', 'emissivemap_fragment']) assert.ok(!shader.fragmentShader.includes(`#include <${chunk}>`), chunk);
 });
 
-void test('the ground is cheap enough for a phone: no texture is read more than a few times a pixel', (): void => {
+void test('a phone reads few textures a pixel, and one of the baked shade', (): void => {
   const parts: ShoreGroundParts = shoreGroundParts();
-  const reads: number = `${parts.surface}${parts.glow}`.split('texture2D(').length - 1;
+  const phone: string = `${parts.surface}${parts.glow}`.replace(/#ifdef SHORE_FINE[\s\S]*?(#else|#endif)/g, '');
+  assert.equal(phone.split('textureLod(').length - 1, 1);
+  const reads: number = phone.split('texture2D(').length - 1;
   assert.ok(reads <= 14, `${reads} reads`);
 });
 
