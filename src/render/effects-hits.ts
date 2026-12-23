@@ -9,6 +9,7 @@ import { DUST } from './effects-palette.ts';
 import { deathElementOf } from './death-bursts.ts';
 import type { GroundStains } from './ground-stains.ts';
 import { CHAR, CRACKS, createGroundStains, FALLEN_POOL, GROUND_STAINS, killStain, STAIN_LOOKS } from './ground-stains.ts';
+import { HEAVY_TREAD, takeTreads, treadMotes } from './heavy-tread.ts';
 import type { HitBurst } from './hit-burst.ts';
 import type { RootHolds } from './root-hold.ts';
 import { createRootHolds } from './root-hold.ts';
@@ -118,6 +119,8 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       stains.lay(CHAR, { x, z, dirX: Math.sin(turn), dirZ: Math.cos(turn), radius: reach, strength: 1, wait: GROUND_STAINS.charWait });
     },
     update(dt: number, world: World): void {
+      const wet: boolean = world.zone.weather.wet >= HEAVY_TREAD.wetFrom;
+      for (const tread of takeTreads()) burst.scatter(tread.x, tread.z, treadMotes(tread, wet, density(), Math.random));
       burst.update(dt);
       stains.update(dt);
       holds.update(dt, world);
