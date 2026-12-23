@@ -2434,7 +2434,7 @@
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38
         },
-        "haymaker": {
+        "leap": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38
         },
@@ -2576,11 +2576,11 @@
           "mixamo_monster_brute_death"
         ],
         "actions": {
-          "slam_charged": {
+          "leap": {
             "clip": "mixamo_monster_brute_slam",
             "impactFraction": 0.45
           },
-          "haymaker": {
+          "slam_charged": {
             "clip": "mixamo_monster_brute_swipe",
             "impactFraction": 0.54,
             "others": [
