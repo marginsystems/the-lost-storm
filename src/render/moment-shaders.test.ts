@@ -42,8 +42,9 @@ function armAt(around: number, time: number, d: number): number {
 }
 
 void test('the place where lightning will strike gathers light inward in broken arms, never a closed ring', (): void => {
-  assert.ok(MEMORY_MARK.pace > 0);
-  assert.equal(MEMORY_MARK.arms % 1, 0);
+  const { pace, arms }: Readonly<Record<'pace' | 'arms', number>> = MEMORY_MARK;
+  assert.ok(pace > 0);
+  assert.equal(arms % 1, 0);
   for (const time of [0, 0.4, 1.1]) {
     for (const d of [0.2, 0.5, 0.8]) {
       const around: number[] = Array.from({ length: 360 }, (_, degree: number): number => armAt((degree * Math.PI) / 180, time, d));
