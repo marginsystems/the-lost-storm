@@ -2,6 +2,7 @@ import type { BufferGeometry, IUniform, MeshStandardMaterial, WebGLProgramParame
 import { Float32BufferAttribute } from 'three';
 import type { SurfaceDef } from '../../sim/content/types.ts';
 import { glsl } from './glsl.ts';
+import { FILM_EDGE, FILM_HEAD, FILM_SHINE, FILM_TILT, FILM_UNIFORMS, GROUND_FILM, liesAsFilm } from './ground-film.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 
 export const GROUND_PATCH = {
@@ -145,20 +146,26 @@ export interface PatchShader {
 }
 
 export function patchGroundPatchShader(shader: PatchShader, gloss: number): void {
-  Object.assign(shader.uniforms, PATCH_UNIFORMS, { uPatchGloss: { value: gloss } });
+  const film: boolean = liesAsFilm(gloss);
+  Object.assign(shader.uniforms, PATCH_UNIFORMS, { uPatchGloss: { value: gloss } }, film ? FILM_UNIFORMS : {});
   shader.vertexShader = shader.vertexShader.replace('void main() {', `attribute float ${GROUND_PATCH.attribute};\nvarying float vPatchShare;\nvoid main() {\n  vPatchShare = ${GROUND_PATCH.attribute};`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('void main() {', `${FRAGMENT_HEAD}\nvoid main() {`)
-    .replace(GROUND_PATCH.colourAnchor, `${GROUND_PATCH.colourAnchor}\n${EDGE}`)
-    .replace(GROUND_PATCH.lightAnchor, `${FINISH}\n${GROUND_PATCH.lightAnchor}`)
-    .replace(GROUND_PATCH.reflectAnchor, `${GROUND_PATCH.reflectAnchor}\n${REFLECT}`);
+    .replace('void main() {', `${FRAGMENT_HEAD}\n${film ? `${FILM_HEAD}\n` : ''}void main() {`)
+    .replace(GROUND_PATCH.colourAnchor, `${GROUND_PATCH.colourAnchor}\n${film ? FILM_EDGE : EDGE}`)
+    .replace(GROUND_PATCH.lightAnchor, `${FINISH}\n${film ? `${FILM_TILT}\n` : ''}${GROUND_PATCH.lightAnchor}`);
+  shader.fragmentShader = film
+    ? shader.fragmentShader.replace(GROUND_FILM.shineAnchor, `${FILM_SHINE}\n${GROUND_FILM.shineAnchor}`)
+    : shader.fragmentShader.replace(GROUND_PATCH.reflectAnchor, `${GROUND_PATCH.reflectAnchor}\n${REFLECT}`);
 }
 
 export function groundPatchMaterial(material: MeshStandardMaterial, def: Pick<SurfaceDef, 'roughness'>): MeshStandardMaterial {
   const previous: MeshStandardMaterial['onBeforeCompile'] = material.onBeforeCompile.bind(material);
-  const key: string = `${material.customProgramCacheKey()}|${GROUND_PATCH.programKey}`;
   const gloss: number = patchGloss(def);
-  material.alphaToCoverage = true;
+  const film: boolean = liesAsFilm(gloss);
+  const key: string = `${material.customProgramCacheKey()}|${GROUND_PATCH.programKey}${film ? `-${GROUND_FILM.key}` : ''}`;
+  material.alphaToCoverage = !film;
+  material.transparent = film;
+  material.depthWrite = !film;
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previous(shader, renderer);
     patchGroundPatchShader(shader, gloss);

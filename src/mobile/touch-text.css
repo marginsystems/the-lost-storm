@@ -1,0 +1,22 @@
+body.touch .xp-note,
+body.touch .level-rise-sub,
+body.touch .minimap-shaped,
+body.touch .panel-subtitle,
+body.touch .cell-count,
+body.touch .equip-name,
+body.touch .skill-picker-title,
+body.touch .skill-clear-name,
+body.touch .skill-choice-level,
+body.touch .target-info-state,
+body.touch .target-info-tags,
+body.touch .hud-aura-name,
+body.touch .company-member span,
+body.touch .chart-card-tags,
+body.touch .chart-card-cost,
+body.touch .social-toast-detail,
+body.touch .social-tag,
+body.touch .player-menu-user,
+body.touch .pm-detail,
+body.touch .chat-language {
+  font-size: 12px;
+}

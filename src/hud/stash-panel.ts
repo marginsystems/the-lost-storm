@@ -5,7 +5,7 @@ import type { ItemInstance, World } from '../../sim/world/types.ts';
 import { attachBagDrag } from './bag-drag.ts';
 import type { BagDragHandle, BagHandOff } from './bag-drag.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, retrigger, setText } from './dom.ts';
+import { el, label, retrigger, setClass, setText } from './dom.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import { promptText, use } from './prompts.ts';
@@ -75,6 +75,11 @@ export function matchesStashFilter(content: Content, item: ItemInstance, query: 
   return terms.every((term: string): boolean => haystack.includes(term));
 }
 
+export function emptyWords(used: number, filtering: boolean, shown: number, touch: boolean): string | null {
+  if (used === 0) return touch ? t('Nothing stored yet. Tap an item in your bag to keep it here.') : t('Nothing stored yet. Click an item in your bag to keep it here.');
+  return filtering && shown === 0 ? t('Nothing in the stash matches') : null;
+}
+
 export function createStashPanel(parent: HTMLElement, context: HudContext, kind: 'stash' | 'porter' = 'stash'): PanelView {
   const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel stash-panel', parent);
   element.dataset['bagReceiver'] = 'stash';
@@ -97,7 +102,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       context.api.send({ type: 'trade', action: { type: 'sort_stash' } });
     });
   }
-  const hire = porter ? el('button', 'loot-choice', element) : null;
+  const hire = porter ? el('button', 'loot-choice porter-hire', element) : null;
   const status = porter ? label('trade-role', '', element) : null;
   if (hire !== null) {
     hire.type = 'button';
@@ -125,7 +130,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
     clearButton.type = 'button';
     clearButton.textContent = '×';
     clearButton.setAttribute('aria-label', t(STASH.clearSearch));
-    clearButton.hidden = true;
+    clearButton.tabIndex = -1;
     const filtersRow: HTMLDivElement = el('div', 'stash-filters', tools);
     for (const option of STASH_FILTERS) {
       const button: HTMLButtonElement = el('button', `stash-filter ${option.id}`, filtersRow);
@@ -144,7 +149,9 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
 
   const scroll: HTMLDivElement = el('div', 'stash-scroll', element);
   const fade: ScrollFade = watchScrollFade(scroll);
-  const grid: HTMLDivElement = el('div', 'inv-grid stash-grid', scroll);
+  const shelf: HTMLDivElement = el('div', 'trade-shelf top', scroll);
+  const grid: HTMLDivElement = el('div', 'inv-grid stash-grid', shelf);
+  const empty: HTMLDivElement = label('shelf-empty', '', shelf);
   const places: HTMLElement[] = [];
   const cells: ItemCell[] = Array.from({ length: porter ? context.api.world.content.trade.porter.capacity : context.api.world.content.trade.stashSize }, (_: unknown, index: number): ItemCell => {
     const view: ItemCell = createItemCell(context, grid, (): string => promptText(context.api.touch, use(t(STASH.hint))));
@@ -231,14 +238,21 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       ? t('{shown} shown · {used} / {total}', { shown, used, total: storage.length })
       : `${used} / ${storage.length}`;
     setText(tally, text, true);
+    const words: string | null = porter ? null : emptyWords(used, filtering, shown, context.api.touch);
+    if (words !== null) setText(empty, words, false);
+    setClass(empty, 'shown', words !== null);
   };
 
   if (searchInput !== null && clearButton !== null) {
     const input: HTMLInputElement = searchInput;
     const clear: HTMLButtonElement = clearButton;
+    const showClear = (): void => {
+      clear.classList.toggle('shown', query !== '');
+      clear.tabIndex = query === '' ? -1 : 0;
+    };
     input.addEventListener('input', (): void => {
       query = input.value;
-      clear.hidden = query === '';
+      showClear();
       applyFilter();
     });
     input.addEventListener('keydown', (event: KeyboardEvent): void => {
@@ -247,14 +261,14 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
         event.stopPropagation();
         input.value = '';
         query = '';
-        clear.hidden = true;
+        showClear();
         applyFilter();
       }
     });
     clear.addEventListener('click', (): void => {
       input.value = '';
       query = '';
-      clear.hidden = true;
+      showClear();
       applyFilter();
       input.focus();
     });
@@ -267,7 +281,8 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       const storage = porter ? world.satchel : world.stash;
       if (status !== null && hire !== null) {
         const active: boolean = world.porterUntil > world.now;
-        hire.hidden = active;
+        setClass(hire, 'away', active);
+        hire.disabled = active;
         setText(status, active ? t('On duty · {minutes} min left', { minutes: Math.ceil((world.porterUntil - world.now) / 60000) }) : t('Off duty'), true);
       }
       let changed: boolean = false;

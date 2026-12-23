@@ -9,7 +9,8 @@ import type { OutboundLink } from '../launch/links.ts';
 import { readHeroName } from '../lobby/hero-name.ts';
 import { buildInviteUrl, copyToClipboard, INVITE_LINK } from '../party/invite-link.ts';
 import { createBrowserStore } from '../storage.ts';
-import { el, label } from './dom.ts';
+import { el, label, setText, setVar } from './dom.ts';
+import { watchScrollFade } from './scroll-fade.ts';
 import { mountControls } from './settings-controls.ts';
 import type { ControlsPage } from './settings-controls.ts';
 import type { RarityDef } from '../../sim/content/types.ts';
@@ -17,6 +18,7 @@ import { mountLoot } from './settings-loot.ts';
 import lootCss from './settings-loot.css?inline';
 import displayCss from './display.css?inline';
 import largeCss from './settings-large.css?inline';
+import thumbCss from './settings-touch.css?inline';
 import { mountGraphics } from './settings-graphics.ts';
 import type { GraphicsPage } from './settings-graphics.ts';
 import { key, t } from '../../sim/text/translate.ts';
@@ -36,13 +38,14 @@ import type { SocialState } from '../social/social-flow.ts';
 export type { PrivacyControls } from '../social/privacy-page.ts';
 import type { OverlayManager } from './overlays.ts';
 
-const PAUSE_ROWS: { readonly base: number } = { base: 3 };
+const PAUSE_ROWS: { readonly base: number; readonly abreast: number } = { base: 3, abreast: 2 };
 
 const PICKER_SELECTOR: string = '.dropdown-button';
 
 const SECTION_LABELS: Readonly<Record<SettingsSection, string>> = { graphics: key('Graphics'), sound: key('Sound'), controls: key('Controls'), loot: key('Loot'), privacy: key('Privacy') };
 
 export interface PauseHooks {
+  readonly touch: boolean;
   readonly settings: SettingsStore;
   readonly rarities: readonly RarityDef[];
   readonly glitches: GlitchSettingsStore;
@@ -85,7 +88,7 @@ function outward(parent: HTMLElement, className: string, text: string, href: str
 
 export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu {
   const style: HTMLStyleElement = el('style', '', root);
-  style.textContent = pauseCss + lootCss + largeCss + displayCss;
+  style.textContent = pauseCss + lootCss + largeCss + displayCss + thumbCss;
   const overlay: HTMLDivElement = el('div', 'pause', root);
   const card: HTMLDivElement = el('div', 'pause-card', overlay);
   const hurtLine: HTMLDivElement = label('pause-hurt', t(MENU_HURT.line), overlay);
@@ -134,12 +137,33 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   const controls: ControlsPage = mountControls(controlsPage, hooks.settings);
   let privacy: PrivacyControls | null = null;
   tabButtons.get('privacy')?.classList.add('absent');
+  if (hooks.touch) tabButtons.get('controls')?.classList.add('absent');
+
+  const fitCard = (): void => {
+    const page: HTMLDivElement | undefined = pages.get(section);
+    if (page === undefined) return;
+    let fit: number = 0;
+    let folded: number = 0;
+    for (const child of page.children) {
+      if (!(child instanceof HTMLElement)) continue;
+      fit = Math.max(fit, child.offsetTop + child.offsetHeight);
+      if (child.classList.contains('ctl-list')) folded = child.scrollHeight - child.clientHeight;
+    }
+    if (fit > 0) setVar(card, '--set-fit', `${fit + folded}px`);
+  };
+  const contents: ResizeObserver = new ResizeObserver(fitCard);
+  const watchPage = (page: HTMLDivElement): void => {
+    for (const child of page.children) contents.observe(child);
+    watchScrollFade(page);
+  };
+  for (const [id, page] of pages) if (id !== 'privacy') watchPage(page);
 
   const layoutMarker = (): void => {
     const active: HTMLButtonElement | undefined = tabButtons.get(section);
     if (active === undefined) return;
     marker.style.setProperty('--x', `${active.offsetLeft}px`);
     marker.style.setProperty('--w', `${active.offsetWidth}px`);
+    tabs.scrollTo({ left: active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2, behavior: 'smooth' });
   };
 
   function showSection(next: SettingsSection): void {
@@ -155,6 +179,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
     }
     for (const [id, tab] of tabButtons) tab.classList.toggle('active', id === next);
     layoutMarker();
+    fitCard();
   }
 
   function setView(next: View): void {
@@ -166,7 +191,9 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
     settingsView.classList.toggle('active', next === 'settings');
     main.inert = next !== 'main';
     settingsView.inert = next !== 'settings';
-    if (next === 'settings') layoutMarker();
+    if (next !== 'settings') return;
+    layoutMarker();
+    fitCard();
   }
 
   const resume = (): void => api.close();
@@ -180,10 +207,10 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
     const copyPauseInvite = async (target: HTMLButtonElement): Promise<void> => {
       const url: string | null = buildInviteUrl(LINK_SET.share, readHeroName(createBrowserStore()));
       if (url === null || !(await copyToClipboard(url))) return;
-      target.textContent = t('Invite link copied');
+      setText(target, t('Invite link copied'), true);
       window.clearTimeout(inviteReset);
       inviteReset = window.setTimeout((): void => {
-        target.textContent = t('Invite a friend');
+        setText(target, t('Invite a friend'), true);
       }, INVITE_LINK.copiedMs);
     };
     const inviteButton: HTMLButtonElement = button(main, 'pause-btn', t('Invite a friend'), (): void => {
@@ -210,6 +237,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   const linkRow: HTMLParagraphElement = el('p', 'pause-links', main);
   for (const link of links) outward(linkRow, 'pause-link', link.label, link.href);
   card.style.setProperty('--pause-rows', String(rows));
+  card.style.setProperty('--pause-pairs', String(1 + Math.ceil((rows - 1) / PAUSE_ROWS.abreast)));
   card.classList.toggle('with-links', links.length > 0);
 
   const fromPicker = (event: KeyboardEvent): boolean => event.target instanceof Element && card.contains(event.target) && event.target.closest(PICKER_SELECTOR) !== null;
@@ -299,6 +327,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
       if (page === undefined || privacy !== null) return;
       privacy = next;
       mountPrivacyPage(page, next);
+      watchPage(page);
       next.subscribe((state: SocialState): void => {
         tabButtons.get('privacy')?.classList.toggle('absent', !state.privacyAvailable || state.appearOffline === null);
       });

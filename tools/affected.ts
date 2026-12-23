@@ -312,8 +312,16 @@ export function filesToRun(selection: Selection, testFiles: readonly string[]): 
   return files;
 }
 
+function costOf(file: string, seconds: ReadonlyMap<string, number>): number {
+  return seconds.get(file) ?? CLI.unlistedSeconds;
+}
+
+export function secondsOf(files: readonly string[], seconds: ReadonlyMap<string, number> = TEST_SECONDS): number {
+  return files.reduce((sum: number, file: string): number => sum + costOf(file, seconds), 0);
+}
+
 export function shard(files: readonly string[], jobs: number, seconds: ReadonlyMap<string, number> = TEST_SECONDS): string[][] {
-  const cost = (file: string): number => seconds.get(file) ?? CLI.unlistedSeconds;
+  const cost = (file: string): number => costOf(file, seconds);
   const shards: { readonly files: string[]; load: number }[] = Array.from({ length: Math.max(1, jobs) }, (): { readonly files: string[]; load: number } => ({ files: [], load: 0 }));
   for (const file of files.toSorted((a: string, b: string): number => cost(b) - cost(a))) {
     const lightest = shards.reduce((least, next) => (next.load < least.load ? next : least));

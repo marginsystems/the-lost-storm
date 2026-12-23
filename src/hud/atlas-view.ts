@@ -3,7 +3,7 @@ export const ATLAS_VIEW = {
   openCeiling: 0.85,
   openMargin: 0.12,
   openSettle: 1.14,
-  markerFloor: 0.6,
+  markerFloor: 0.8,
   placeReach: { side: 110, above: 45, below: 70 },
   wheelRate: 0.0016,
   stiffness: 210,
@@ -109,6 +109,31 @@ export function toMap(view: AtlasView, frame: AtlasFrame, screen: ScreenPoint): 
 
 export function toScreen(view: AtlasView, frame: AtlasFrame, map: ScreenPoint): ScreenPoint {
   return { x: (map.x - view.x) * view.scale + frame.width / 2, y: (map.y - view.y) * view.scale + frame.height / 2 };
+}
+
+export interface TipSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+export function tipSpot(at: ScreenPoint, reach: number, tip: TipSize, frame: AtlasFrame, margin: number): ScreenPoint {
+  const top: number = between(at.y - tip.height / 2, margin, frame.height - margin - tip.height);
+  if (at.x + reach + tip.width <= frame.width - margin) return { x: at.x + reach, y: top };
+  if (at.x - reach - tip.width >= margin) return { x: at.x - reach - tip.width, y: top };
+  const below: number = at.y + reach;
+  return { x: between(at.x - tip.width / 2, margin, frame.width - margin - tip.width), y: below + tip.height <= frame.height - margin ? below : at.y - reach - tip.height };
+}
+
+export function nearestPlace(at: ScreenPoint, places: readonly ScreenPoint[], reach: number): number | null {
+  let best: number | null = null;
+  let shortest: number = reach;
+  places.forEach((place: ScreenPoint, index: number): void => {
+    const distance: number = Math.hypot(place.x - at.x, place.y - at.y);
+    if (distance > shortest) return;
+    shortest = distance;
+    best = index;
+  });
+  return best;
 }
 
 export function zoomAt(view: AtlasView, frame: MapFrame, cursor: ScreenPoint, wheelDelta: number): AtlasView {

@@ -63,6 +63,7 @@ export interface ShockwaveKit {
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
   readonly shade: (x: number, z: number, radius: number) => void;
+  readonly char: (x: number, z: number, radius: number) => void;
   readonly kit: EffectKit;
   readonly dust: Color;
 }
@@ -129,7 +130,10 @@ export function createShockwave(deps: ShockwaveKit): Shockwave {
       },
       null,
     );
-    if (ring) crest(x, z, radius, color, strength, seed);
+    if (ring) {
+      crest(x, z, radius, color, strength, seed);
+      deps.char(x, z, radius);
+    }
     const scorch = scorchMesh(color);
     scorch.mesh.position.set(x, floorUp(x, SHOCKWAVE.scorchHeight, z), z);
     scorch.mesh.scale.setScalar(radius * SHOCKWAVE.scorchSize);

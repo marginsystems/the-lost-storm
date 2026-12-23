@@ -310,7 +310,38 @@ body .title-card .name-step button.name-step-choose.offer {
   }
 }
 
+@media (width < 600px) {
+  .title-card .title-account:not(:has(.title-account-note:not([hidden]))) {
+    --signin-note: 0px;
+  }
+}
+
 @media (max-aspect-ratio: 7/10) and (max-height: 700px) {
+  .title-where {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 0fr;
+    margin: 0;
+    transition: grid-template-rows var(--spring-smooth-ms) var(--spring-smooth);
+  }
+
+  .title-where:has(.title-sync.shown) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr;
+  }
+
+  .title-where .title-sub {
+    display: none;
+  }
+
+  .title-where .title-sync {
+    min-height: 0;
+  }
+
+  .title-where .title-sync::before {
+    content: none;
+  }
+
   .gate-shade {
     background:
       linear-gradient(to bottom, rgba(3, 5, 9, 0.5), rgba(3, 5, 9, 0.24) 18%, transparent 34%),

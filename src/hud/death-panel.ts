@@ -1,11 +1,15 @@
 import { inSentence } from '../../sim/name-text.ts';
 import { choicesOpen, STORM_KILLER } from '../../sim/world/death.ts';
 import type { RespawnChoice, World } from '../../sim/world/types.ts';
+import { createBrowserTimers } from '../browser-timers.ts';
 import { BACKDROPS } from '../dither/backdrops.ts';
 import type { DitherLayer } from '../dither/layer.ts';
 import { mountDither } from '../dither/layer.ts';
 import { keyLabel } from '../settings/bindings.ts';
-import { el, label, setText } from './dom.ts';
+import { choiceOffered } from './death-choices.ts';
+import type { DeathLeaving } from './death-leaving.ts';
+import { createDeathLeaving } from './death-leaving.ts';
+import { el, label, setClass, setText } from './dom.ts';
 import { drawHintGlyph } from './hint-glyph.ts';
 import type { HudApi } from './hud-api.ts';
 import type { WorldStatus } from './status.ts';
@@ -47,13 +51,23 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
   label('death-title', t('You have fallen'), panel);
   const cause: HTMLDivElement = el('div', 'death-cause', panel);
   const cost: HTMLDivElement = el('div', 'death-cost', panel);
+  label('death-kept', t('Your gear and gold stay with you'), panel);
   const actions: HTMLDivElement = el('div', 'death-actions', panel);
-  const buttons: HTMLButtonElement[] = [];
+  const buttons: Map<RespawnChoice, HTMLButtonElement> = new Map<RespawnChoice, HTMLButtonElement>();
   let visible: boolean = false;
   let ready: boolean = false;
 
+  const leaving: DeathLeaving = createDeathLeaving({
+    timers: createBrowserTimers(),
+    send: (choice: RespawnChoice): void => api.send({ type: 'respawn', choice }),
+    show(chosen: RespawnChoice | null): void {
+      screen.classList.toggle('closing', chosen !== null);
+      for (const [choice, button] of buttons) button.classList.toggle('chosen', choice === chosen);
+    },
+  });
+
   const choose = (choice: RespawnChoice): void => {
-    if (visible && ready) api.send({ type: 'respawn', choice });
+    if (visible && ready) leaving.choose(choice);
   };
 
   api.overlays.register('death', {
@@ -61,10 +75,13 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
     show(): void {
       visible = true;
       backdrop.paint();
+      screen.classList.remove('closing');
+      for (const button of buttons.values()) button.classList.remove('chosen');
       screen.classList.add('visible');
     },
     hide(): void {
       visible = false;
+      leaving.arrived();
       screen.classList.remove('visible');
     },
   });
@@ -80,11 +97,11 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
     button.addEventListener('click', (): void => {
       choose(entry.choice);
     });
-    buttons.push(button);
+    buttons.set(entry.choice, button);
   }
 
   window.addEventListener('keydown', (event: KeyboardEvent): void => {
-    if (!visible || event.repeat || (event.target instanceof HTMLButtonElement && buttons.includes(event.target)) || !DEATH_PANEL.confirmKeys.includes(event.code)) return;
+    if (!visible || event.repeat || (event.target instanceof HTMLButtonElement && [...buttons.values()].includes(event.target)) || !DEATH_PANEL.confirmKeys.includes(event.code)) return;
     event.preventDefault();
     choose('checkpoint');
   });
@@ -97,12 +114,13 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
         const lost: string = costText(world);
         setText(cost, lost, false);
         cost.classList.toggle('shown', lost !== '');
+        for (const [choice, button] of buttons) setClass(button, 'absent', !choiceOffered(world, choice));
       }
       const open: boolean = fallen && choicesOpen(world);
       if (open !== ready) {
         ready = open;
         screen.classList.toggle('ready', open);
-        for (const button of buttons) button.disabled = !open;
+        for (const button of buttons.values()) button.disabled = !open;
       }
     },
   };

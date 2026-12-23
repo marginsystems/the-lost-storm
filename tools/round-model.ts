@@ -68,7 +68,8 @@ function dot(a: Point, b: Point): number {
 }
 
 function unit(a: Point): Point {
-  return scaled(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
+  const length: number = Math.hypot(a[0], a[1], a[2]);
+  return scaled(a, length === 0 ? 1 : 1 / length);
 }
 
 function faceNormal(shape: Shape, [a, b, c]: Face): Point {
@@ -126,8 +127,8 @@ export function roundOnce(shape: Shape, keep: number): Shape {
     held.add(to);
   }
   const points: Point[] = shape.points.map((point: Point, index: number): Point => {
-    if (held.has(index)) return point;
     const around: number[] = [...pick(near, index)];
+    if (held.has(index) || around.length === 0) return point;
     const pull: number = around.length === LOOP.three ? LOOP.pointThree : LOOP.pointMany / around.length;
     const soft: Point = around.reduce((total: Point, other: number): Point => sum(total, scaled(pick(shape.points, other), pull)), scaled(point, 1 - around.length * pull));
     return between(soft, point, keep);
@@ -172,9 +173,12 @@ export function boundsOf(points: readonly Point[]): readonly [Point, Point] {
   return [low, high];
 }
 
+function along(value: number, start: number, end: number, first: number, last: number): number {
+  return end === start ? value : first + ((value - start) / (end - start)) * (last - first);
+}
+
 function fitTo(shape: Shape, [low, high]: readonly [Point, Point]): Shape {
   const [from, to]: readonly [Point, Point] = boundsOf(shape.points);
-  const along = (value: number, start: number, end: number, first: number, last: number): number => (end === start ? value : first + ((value - start) / (end - start)) * (last - first));
   const points: Point[] = shape.points.map(([x, y, z]: Point): Point => [along(x, from[0], to[0], low[0], high[0]), along(y, from[1], to[1], low[1], high[1]), along(z, from[2], to[2], low[2], high[2])]);
   return { points, faces: shape.faces };
 }

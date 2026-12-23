@@ -6,6 +6,7 @@ import type { Content, SurfaceDef } from '../../sim/content/types.ts';
 import type { Look } from '../../sim/wear.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import { hasWear, RIM_LIGHT } from '../render/character-loader.ts';
+import { MOON_EDGE } from '../render/moon-edge.ts';
 import type { CharacterLibrary, LoadedRig } from '../render/character-loader.ts';
 import { contactShadow } from '../render/contact-shadow.ts';
 import { surfaceMaterial } from '../render/surfaces.ts';
@@ -382,7 +383,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   const stepCast = (dt: number): void => {
     const share: number = cast.step(dt, motion.matches);
     lights.shadows(share);
-    shadowMesh?.scale.setScalar(cast.lead === null ? 0 : 1);
+    shadowMesh?.scale.setScalar(1 - cast.absence);
     emotes.step(dt);
     for (const body of cast.staged()) body.step(dt, body === cast.lead ? emotes.resting() : 1, motion.matches);
   };
@@ -415,13 +416,14 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       camera.zoom = framing.zoom;
       camera.setViewOffset(size.x, size.y, (0.5 - framing.across) * size.x, framing.down * size.y, size.x, size.y);
       camera.updateProjectionMatrix();
-      shaft.step(dt, camera);
+      shaft.step(dt, camera, cast.absence);
       const { bothClouds, sky: skyDetail }: LobbyDetail = detail();
       const lightning: number = dressing.step(dt, camera, motion.matches, bothClouds);
       lights.flash(lightning);
       sky.flash(lightning);
       sky.draw(renderer, dt, size.x, size.y, devicePixelRatio, skyDetail);
       RIM_LIGHT.value.copy(rimGlow);
+      MOON_EDGE.value.setRGB(0, 0, 0);
       opened(renderer, tier).render(tier, devicePixelRatio);
       drawnOnce = true;
       return true;

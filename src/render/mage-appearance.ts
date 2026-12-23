@@ -1,7 +1,9 @@
 import type { IUniform, Object3D } from 'three';
 import { Color, Mesh, MeshStandardMaterial } from 'three';
 import { BOUNCE_THREE } from '../three-kit/bounce-light/three-adapter.ts';
+import { NETTED_SKIN } from './bare-skin.ts';
 import { EYE_SWATCHES, HAIR_SWATCHES } from './hero-appearance.ts';
+import { shadeFarNet } from './net-shade.ts';
 import { CREATOR_HAIR, type HeroAppearance } from '../../sim/appearance.ts';
 import { mageLook, type MageLookId } from '../../sim/mage-looks.ts';
 
@@ -281,6 +283,12 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
   const dyed: WeakSet<MeshStandardMaterial> = new WeakSet();
   const dye = (entry: MeshStandardMaterial): void => {
     if (dyed.has(entry)) return;
+    if (entry.name === NETTED_SKIN) {
+      dyed.add(entry);
+      holdSkinLight(entry);
+      shadeFarNet(entry);
+      return;
+    }
     const isFace: boolean = entry.name === 'skin';
     const recipe: string | undefined = isFace ? FACE_DETAIL : DYE_BODY.get(entry.name);
     if (recipe === undefined || (entry.map === null && !isFace)) return;

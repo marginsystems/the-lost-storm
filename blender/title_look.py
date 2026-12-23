@@ -181,6 +181,29 @@ def iron(folder: str) -> Material:
     return look.material
 
 
+def forged(folder: str) -> Material:
+    look = Shader("title_forged", folder)
+    colour = look.mix(look.noise(4, 6, 0.4, 0.68), (0.105, 0.111, 0.124), (0.05, 0.054, 0.063))
+    rust = look.math("MULTIPLY", look.noise(8, 10, 0.6, 0.76), 0.5)
+    colour = look.mix(rust, colour, (0.105, 0.046, 0.022))
+    pointy = look.add("ShaderNodeNewGeometry").outputs["Pointiness"]
+    colour = look.mix(look.ramp(pointy, 0.5, 0.44), colour, (0.016, 0.015, 0.016))
+    colour = look.mix(look.ramp(pointy, 0.515, 0.57), colour, (0.46, 0.475, 0.5))
+    look.out(Base_Color=colour, Metallic=look.ramp(rust, 0, 0.5, 0.96, 0.4), Roughness=look.ramp(rust, 0, 0.5, 0.36, 0.7), Normal=look.bump(look.noise(21, 3, 0.25, 0.75), 0.42, 0.008))
+    return look.material
+
+
+def bronze(folder: str) -> Material:
+    look = Shader("title_bronze", folder)
+    colour = look.mix(look.noise(6, 6, 0.4, 0.7), (0.4, 0.225, 0.085), (0.19, 0.103, 0.042))
+    pointy = look.add("ShaderNodeNewGeometry").outputs["Pointiness"]
+    hollow = look.ramp(pointy, 0.495, 0.43)
+    colour = look.mix(hollow, colour, (0.03, 0.052, 0.047))
+    colour = look.mix(look.ramp(pointy, 0.515, 0.57), colour, (0.86, 0.56, 0.25))
+    look.out(Base_Color=colour, Metallic=look.ramp(hollow, 0, 1, 1.0, 0.3), Roughness=look.ramp(hollow, 0, 1, 0.29, 0.8), Normal=look.bump(look.noise(34, 4, 0.3, 0.7), 0.2, 0.004))
+    return look.material
+
+
 def glow(name: str, colour: Colour, strength: float) -> Material:
     made = bpy.data.materials.new(name)
     made.use_nodes = True
