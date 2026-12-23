@@ -49,8 +49,7 @@ export const EFFECT_BURSTS = {
   reviveThreadSteps: 6,
   reviveThreadHeight: 1.05,
   reviveThreadSparks: 2,
-  armedRing: 2.3,
-  armedRingTime: 0.8,
+  armedFront: 2.8,
   armedHeight: 1.1,
   armedSparks: 40,
   armedLight: 8,
@@ -195,7 +194,7 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
       const weapon: boolean = find !== null && found.kind === 'item' && (baseOf(world.content, found.item)?.weaponKind ?? null) !== null;
       const armed: PlayerState | undefined = !weapon ? undefined : world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
       if (armed !== undefined) {
-        kit.ring(armed.pos.x, armed.pos.z, EFFECT_BURSTS.armedRing, ARMED_GLOW, EFFECT_BURSTS.armedRingTime);
+        kit.front(armed.pos.x, armed.pos.z, EFFECT_BURSTS.armedFront, ARMED_GLOW);
         kit.flashLight(armed.pos.x, EFFECT_BURSTS.armedLightHeight, armed.pos.z, ARMED_GLOW, EFFECT_BURSTS.armedLight);
         kit.spray(armed.pos.x, EFFECT_BURSTS.armedHeight, armed.pos.z, ARMED_GLOW, EFFECT_BURSTS.armedSparks, ARMED_SPRAY);
         kit.trauma(EFFECT_BURSTS.armedShake);

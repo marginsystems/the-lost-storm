@@ -9,17 +9,17 @@ import type { ActorState, EmpowerState, PowerState } from '../../sim/world/types
 
 export const SHADOW_SHADE = {
   floor: 0.06,
-  luma: 0.3,
+  luma: 0.42,
   see: 0.28,
-  rim: 1.5,
-  rimPower: 3.6,
+  rim: 2.6,
+  rimPower: 2.9,
   maxStep: 1 / 60,
   stiffness: 600,
   damping: 46,
   settle: 0.002,
   wetDark: 0.2,
   wetGloss: 0.45,
-  wetRim: 0.15,
+  wetRim: 0.09,
   programKey: 'storm-shade',
 } as const;
 
