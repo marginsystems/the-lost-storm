@@ -43,3 +43,9 @@ void test('the second tap of a double tap on Identify does not reach the Equip t
 void test('a card that opens for the first time has its buttons in place already', (): void => {
   assert.ok(block(bag, `.bag-sheet-actions.${BAG_SHEET.still} > button`).includes('transition: none;'));
 });
+
+void test('an item that was just identified lights its card in the colour of its rarity, and the light leaves by itself', (): void => {
+  assert.ok(block(motion, '.bag-sheet::before').includes(`var(${BAG_SHEET.light}`));
+  assert.ok(block(motion, '.bag-sheet::before').includes('opacity: 0;'));
+  assert.ok(block(motion, `.bag-sheet.${BAG_SHEET.lit}::before`).includes('animation: sheet-lit'));
+});

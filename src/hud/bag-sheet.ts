@@ -14,6 +14,7 @@ export interface SheetView {
   readonly card: HTMLElement;
   readonly main: SheetAction | null;
   readonly other: SheetAction | null;
+  readonly light?: string;
 }
 
 export interface BagSheet {
@@ -34,6 +35,8 @@ export const BAG_SHEET = {
   away: 'away',
   still: 'still',
   bare: 'bare',
+  lit: 'lit',
+  light: '--sheet-light',
   settleMs: 700,
 } as const;
 
@@ -127,6 +130,10 @@ export function createBagSheet(panel: HTMLElement): BagSheet {
       from.style.setProperty(BAG_SHEET.height, `${element.offsetHeight}px`);
       row.classList.remove(BAG_SHEET.still);
       from.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (view.light !== undefined) {
+        element.style.setProperty(BAG_SHEET.light, view.light);
+        replay(element, BAG_SHEET.lit);
+      }
       if (!live) return;
       body.style.setProperty(BAG_SHEET.from, `${before}px`);
       body.style.setProperty(BAG_SHEET.to, `${after}px`);

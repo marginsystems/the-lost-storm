@@ -151,7 +151,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     return true;
   };
 
-  const showSheet = (place: string, view: CellView, item: ItemInstance, equipped: ItemInstance | null, main: SheetAction | null, other: SheetAction | null): void => {
+  const showSheet = (place: string, view: CellView, item: ItemInstance, equipped: ItemInstance | null, main: SheetAction | null, other: SheetAction | null, told: boolean = false): void => {
     const done = (action: SheetAction | null): SheetAction | null =>
       action === null
         ? null
@@ -162,7 +162,8 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
               action.run();
             },
           };
-    sheet.show({ key: place, card: itemTooltip(context.api, item, equipped, null), main: done(main), other: done(other) }, view.cell);
+    const light: { readonly light?: string } = told ? { light: rarityOf(context.api.world.content, item).color } : {};
+    sheet.show({ key: place, card: itemTooltip(context.api, item, equipped, null), main: done(main), other: done(other), ...light }, view.cell);
   };
 
   const equipCells: Map<ItemSlot, CellView> = new Map<ItemSlot, CellView>();
@@ -258,7 +259,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     return slot === null ? null : context.api.world.player.equipped[slot];
   };
   let asked: number | null = null;
-  const showCard = (index: number, view: CellView, item: ItemInstance): void => {
+  const showCard = (index: number, view: CellView, item: ItemInstance, told: boolean = false): void => {
     const wear = (): void => act(index, view, bagAction(context.api.world, index, 'click'));
     const actions: Readonly<Record<CardVerb, () => SheetAction>> = {
       sell: (): SheetAction => ({ name: SALE_WORDS.button(sellPrice(context.api.world.content, item)), ask: null, refusal: null, run: (): void => context.api.send({ type: 'trade', action: { type: 'sell_many', uids: [item.uid] } }) }),
@@ -275,7 +276,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       drop: (): SheetAction => ({ name: t('Drop'), ask: t('Drop it?'), refusal: null, run: (): void => act(index, view, bagAction(context.api.world, index, 'right')) }),
     };
     const { main, other }: CardVerbs = cardVerbs(context.api.world, index);
-    showSheet(String(index), view, item, wornBeside(item), main === null ? null : actions[main](), other === null ? null : actions[other]());
+    showSheet(String(index), view, item, wornBeside(item), main === null ? null : actions[main](), other === null ? null : actions[other](), told);
   };
   const tellRevealed = (): boolean => {
     const index: number = asked === null ? -1 : inventoryCells.findIndex((view: CellView): boolean => view.current?.uid === asked);
@@ -283,7 +284,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     if (view === undefined || view.current === null || isUnidentified(view.current)) return false;
     asked = null;
     if (sheet.shown() !== String(index)) return false;
-    showCard(index, view, view.current);
+    showCard(index, view, view.current, true);
     return true;
   };
   for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {
