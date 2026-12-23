@@ -62,6 +62,7 @@ export const THUMBNAIL = {
   charmTilt: 0.18,
   charmTurn: -0.25,
   charmShare: 0.22,
+  cordReach: 0.8,
   wideFrom: 2,
   sleeveLift: Math.PI / 2,
   sleeveHang: -Math.PI / 2,
@@ -318,8 +319,21 @@ export function oneGlove(posed: Group): Box3 {
   return box.isEmpty() ? boundsOf(posed) : box;
 }
 
+function belowCord(posed: Group, whole: Box3): Box3 {
+  const cord: number = whole.min.y + (whole.max.y - whole.min.y) * THUMBNAIL.cordReach;
+  const pendant: Box3 = new Box3();
+  posed.traverse((node: Object3D): void => {
+    if (!(node instanceof Mesh)) return;
+    const part: Box3 = new Box3().setFromObject(node, true);
+    if (part.max.y < cord) pendant.union(part);
+  });
+  return pendant;
+}
+
 export function hanging(posed: Group): Box3 {
   const whole: Box3 = boundsOf(posed);
+  const pendant: Box3 = belowCord(posed, whole);
+  if (!pendant.isEmpty()) return pendant;
   const below: number = whole.min.y + (whole.max.y - whole.min.y) * THUMBNAIL.charmShare;
   const box: Box3 = new Box3();
   eachVertex(posed, (local: Vector3, placed: Matrix4): void => {
