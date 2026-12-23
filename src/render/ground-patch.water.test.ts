@@ -31,7 +31,7 @@ void test('the floor shows through water, a damp band runs round it, and the lig
   const covers: readonly number[] = [0, GROUND_FILM.dampShare, GROUND_FILM.shallow, GROUND_FILM.deep, 1];
   assert.deepEqual([...new Set(covers)].toSorted((a: number, b: number): number => a - b), covers);
   const water: string = patchedShader(0.94).fragmentShader;
-  const order: readonly number[] = ['float filmShape', 'float patchCover', 'diffuseColor.a = max( filmDamp', 'vec2 patchSlope', 'vec3 totalSpecular', 'vec3 filmMirror', 'outgoingLight += ( totalSpecular + filmMirror )', '#include <opaque_fragment>'].map((part: string): number => water.indexOf(part));
+  const order: readonly number[] = ['float filmShape', 'float patchCover', 'diffuseColor.a = max( filmDamp', 'vec2 patchSlope', 'vec3 totalSpecular', 'vec3 filmMirror', 'vec3 filmGlint', 'diffuseColor.a = max( diffuseColor.a, min( 1.0', 'outgoingLight = ( filmBody + filmGlint )', '#include <opaque_fragment>'].map((part: string): number => water.indexOf(part));
   assert.ok(order.every((at: number): boolean => at >= 0));
   assert.deepEqual(order.toSorted((a: number, b: number): number => a - b), order);
 });
@@ -41,6 +41,13 @@ void test('the shore of a puddle stays inside its mesh, damp band included, and 
   assert.ok(GROUND_FILM.shoreScale < 3);
   assert.ok(GROUND_FILM.shoreSoft < GROUND_FILM.lip);
   assert.doesNotMatch(patchedShader(0.94).fragmentShader, /patchBreak|patchSky/);
+});
+
+void test('a glint brighter than the film is thick makes the water solid there, so no screen cuts the glint down', () => {
+  const solid: number = FILM_SHINE.indexOf('diffuseColor.a = max( diffuseColor.a, min( 1.0, max( filmGlint.r, max( filmGlint.g, filmGlint.b ) ) ) );');
+  assert.ok(FILM_SHINE.indexOf('vec3 filmBody = ( outgoingLight - totalSpecular ) * diffuseColor.a;') < solid);
+  assert.ok(solid < FILM_SHINE.indexOf('outgoingLight = ( filmBody + filmGlint ) / max( diffuseColor.a,'));
+  assert.ok(solid > 0);
 });
 
 void test('the water code never takes a power of a value that can fall below zero', () => {

@@ -144,5 +144,8 @@ export const FILM_SHINE: string = [
   `vec2 filmLie = vPropWorld.xz + patchSlope * ${glsl(GROUND_FILM.mirrorBend)};`,
   `float filmSheen = smoothstep( ${glsl(GROUND_FILM.mirrorFrom)}, ${glsl(GROUND_FILM.mirrorTo)}, patchNoise( vec2( ( filmLie.x - filmLie.y ) * ${glsl(GROUND_FILM.mirrorAcross)}, ( filmLie.x + filmLie.y ) * ${glsl(GROUND_FILM.mirrorAlong)} ) ) );`,
   `vec3 filmMirror = min( filmLight * ( ${glsl(GROUND_FILM.mirrorLeast)} + ${glsl(GROUND_FILM.mirror)} * filmSheen ), vec3( ${glsl(GROUND_FILM.mirrorMost)} ) );`,
-  `outgoingLight += ( totalSpecular + filmMirror ) * patchCover / max( diffuseColor.a, ${glsl(GROUND_FILM.least)} ) - totalSpecular;`,
+  'vec3 filmGlint = ( totalSpecular + filmMirror ) * patchCover;',
+  'vec3 filmBody = ( outgoingLight - totalSpecular ) * diffuseColor.a;',
+  'diffuseColor.a = max( diffuseColor.a, min( 1.0, max( filmGlint.r, max( filmGlint.g, filmGlint.b ) ) ) );',
+  `outgoingLight = ( filmBody + filmGlint ) / max( diffuseColor.a, ${glsl(GROUND_FILM.least)} );`,
 ].join('\n');
