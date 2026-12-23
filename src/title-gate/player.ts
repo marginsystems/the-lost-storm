@@ -42,6 +42,7 @@ export function createGatePlayer(parts: GatePlayerParts): GatePlayer {
   let colour: GateColour = [0, 0, 0];
   let fill: GateFill = GATE_UNFILLED;
   let share: number = 0;
+  let told: boolean = false;
   let strike: number = GATE_PLAYER.storm.first;
   let said: ReadonlySet<GateBeat> = new Set();
   const say = (beat: GateBeat, due: boolean): void => {
@@ -71,7 +72,8 @@ export function createGatePlayer(parts: GatePlayerParts): GatePlayer {
           break;
         case 'load':
           share = Math.max(share, order.share);
-          if (now === 0) fill = filledTo(share);
+          if (now === 0 || !told) fill = filledTo(share);
+          told = true;
           break;
         case 'press':
           colour = order.colour;

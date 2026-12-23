@@ -48,3 +48,11 @@ void test('a gate that comes back after the load is full at once and does not fl
   made.run(0.5);
   assert.ok(made.drawn.every((moment: GateMoment): boolean => moment.fill === 1 && moment.flash === 0));
 });
+
+void test('a gate that has drawn before it hears of the load still starts at the share it is told', (): void => {
+  const made: Rig = rig();
+  made.run(0.2);
+  made.player.order({ kind: 'load', share: 1 });
+  made.run(0.5);
+  assert.ok(made.drawn.slice(12).every((moment: GateMoment): boolean => moment.fill === 1 && moment.flash === 0));
+});
