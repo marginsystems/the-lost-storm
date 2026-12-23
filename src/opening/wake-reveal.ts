@@ -46,7 +46,7 @@ export const WAKE_ARCH = {
   bury: 0.27,
   revealFrom: 0.2,
   revealIn: 0.8,
-  leave: 18,
+  leave: 42,
   fadeRate: 0.55,
 } as const;
 
