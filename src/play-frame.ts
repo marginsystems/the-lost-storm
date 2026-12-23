@@ -209,7 +209,7 @@ function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   const { opening } = extras;
   const fxWorld: World = hideout?.fxWorld(world) ?? world;
   scene.actors.sync(stepping ? time.worldDt : 0, world, input.hoveredId, fxWorld);
-  scene.effects.lootTouched(loot.sync(world, hideout?.drops()));
+  scene.effects.lootTouched(loot.sync(world, happened, hideout?.drops()));
   opening.update(parts.travel.transition.blocking);
   stage.setOpeningEdgeAntialias(opening.wakeAir);
   extras.journalCount?.update();

@@ -1,5 +1,6 @@
+import type { WorldEvent } from '../../sim/world/types.ts';
+
 export const COIN_PULL = {
-  reach: 6,
   stagger: 0.014,
   most: 0.16,
   flight: 0.3,
@@ -19,6 +20,10 @@ export interface PullPose {
   readonly lift: number;
   readonly size: number;
   readonly turn: number;
+}
+
+export function takenBy(hero: number, happened: readonly WorldEvent[]): ReadonlySet<number> {
+  return new Set<number>(happened.flatMap((event: WorldEvent): number[] => (event.type === 'pickup' && event.hero === hero ? [event.ground.id] : [])));
 }
 
 export function pullStart(index: number, landsIn: number): number {

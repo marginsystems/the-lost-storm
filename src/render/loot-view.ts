@@ -3,13 +3,13 @@ import type { Mesh, Object3D, Scene } from 'three';
 import { Group, Quaternion, Vector3 } from 'three';
 import type { Content, ItemBaseDef } from '../../sim/content/types.ts';
 import { baseOf } from '../../sim/items.ts';
-import type { GroundItem, World } from '../../sim/world/types.ts';
+import type { GroundItem, World, WorldEvent } from '../../sim/world/types.ts';
 import type { CharacterLibrary } from './character-loader.ts';
 import { coinCount, coinSlots, firstLanding } from './coin-fall.ts';
 import type { CoinSlot } from './coin-fall.ts';
 import type { CoinHeap, CoinPile } from './coin-heap.ts';
 import { COIN_LOOK, createCoinHeap } from './coin-heap.ts';
-import { COIN_PULL } from './coin-pull.ts';
+import { takenBy } from './coin-pull.ts';
 import { CONTACT_SHADOW, contactShadow } from './contact-shadow.ts';
 import type { DropLooks } from './drop-looks.ts';
 import { createDropLooks } from './drop-looks.ts';
@@ -78,7 +78,7 @@ interface KeepsakeEntry extends Lit {
 type LootEntry = GoldEntry | ModelEntry | KeepsakeEntry;
 
 export interface LootView {
-  sync(world: World, extra?: readonly GroundItem[]): readonly LootTouch[];
+  sync(world: World, happened: readonly WorldEvent[], extra?: readonly GroundItem[]): readonly LootTouch[];
   standIns(world: World): Object3D[];
   dropStandIns(world: World, pacer: FramePacer): Promise<Object3D[]>;
 }
@@ -249,7 +249,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
       dropLooks.remember(fresh);
       return randomDropStandIns(world, dropLooks);
     },
-    sync(world: World, extra: readonly GroundItem[] = []): readonly LootTouch[] {
+    sync(world: World, happened: readonly WorldEvent[], extra: readonly GroundItem[] = []): readonly LootTouch[] {
       const touches: LootTouch[] = [];
       floorHeight = world.zone.floorHeight;
       const dt: number = lastTime === null ? 0 : Math.min(LOOT.longestFrame, Math.max(0, world.time - lastTime));
@@ -306,9 +306,10 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
           }
         }
       }
+      const taken: ReadonlySet<number> = takenBy(world.player.id, happened);
       for (const [id, entry] of entries) {
         if (seen.has(id)) continue;
-        release(entry, !moved && Math.hypot(entry.group.position.x - world.player.pos.x, entry.group.position.z - world.player.pos.z) < COIN_PULL.reach);
+        release(entry, !moved && taken.has(id));
         entries.delete(id);
       }
       heap.update(dt, taker.set(world.player.pos.x, floorHeight + standLift(world.zone, world.content.props, world.player.pos.x, world.player.pos.z), world.player.pos.z));
