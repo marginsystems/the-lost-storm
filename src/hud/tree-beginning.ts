@@ -1,0 +1,171 @@
+import type { ChartPath, Content, SkillTreeNodeDef, WeaponGroup } from '../../sim/content/types.ts';
+import { isStartingPlace } from '../../sim/progression.ts';
+import { t } from '../../sim/text/translate.ts';
+import type { PlayerState } from '../../sim/world/types.ts';
+import { heldGroup, weaponGroup } from '../../sim/weapons.ts';
+import { el, label } from './dom.ts';
+import { placeArt } from './tree-art/index.ts';
+import { familyRow } from './weapon-family.ts';
+
+export const TREE_BEGINNING = {
+  ringWidth: 980,
+  ringHeight: 640,
+  rowHeight: 470,
+  reachX: 0.31,
+  reachY: 0.31,
+  mostX: 480,
+  mostY: 292,
+  lower: 34,
+  stepMs: 55,
+  shown: 'beginning',
+  calm: 'calm',
+} as const;
+
+export interface Beginning {
+  readonly node: SkillTreeNodeDef;
+  readonly path: ChartPath;
+  readonly family: WeaponGroup | null;
+  readonly suits: boolean;
+  readonly angle: number;
+}
+
+export type BeginningLayout = 'ring' | 'column' | 'row';
+
+export interface BeginningSpot {
+  readonly x: number;
+  readonly y: number;
+}
+
+const FULL_TURN: number = Math.PI * 2;
+
+function clockwise(node: SkillTreeNodeDef): number {
+  return (Math.atan2(node.column, -node.row) + FULL_TURN + Math.PI / 5) % FULL_TURN;
+}
+
+export function beginnings(content: Content, held: string | null): readonly Beginning[] {
+  return content.skillTree
+    .filter(isStartingPlace)
+    .toSorted((a: SkillTreeNodeDef, b: SkillTreeNodeDef): number => clockwise(a) - clockwise(b))
+    .flatMap((node: SkillTreeNodeDef): Beginning[] => {
+      const path: ChartPath | undefined = content.chart.paths.find((entry: ChartPath): boolean => entry.id === node.path);
+      if (path === undefined) return [];
+      return [{ node, path, family: node.weapon === null ? null : weaponGroup(content, node.weapon), suits: node.weapon !== null && node.weapon === held, angle: Math.atan2(node.row, node.column) }];
+    });
+}
+
+export function beginningLayout(width: number, height: number): BeginningLayout {
+  if (width >= TREE_BEGINNING.ringWidth && height >= TREE_BEGINNING.ringHeight) return 'ring';
+  return height < TREE_BEGINNING.rowHeight ? 'row' : 'column';
+}
+
+export function beginningSpot(index: number, count: number, width: number, height: number): BeginningSpot {
+  const turn: number = (index / Math.max(1, count)) * FULL_TURN - Math.PI / 2;
+  return {
+    x: width / 2 + Math.cos(turn) * Math.min(TREE_BEGINNING.mostX, width * TREE_BEGINNING.reachX),
+    y: height / 2 + TREE_BEGINNING.lower + Math.sin(turn) * Math.min(TREE_BEGINNING.mostY, height * TREE_BEGINNING.reachY),
+  };
+}
+
+export interface TreeBeginning {
+  sync(player: PlayerState): SkillTreeNodeDef | null;
+  leave(): void;
+  back(): void;
+  place(width: number, height: number): void;
+}
+
+interface Card {
+  readonly choice: Beginning;
+  readonly element: HTMLButtonElement;
+  readonly spoke: HTMLElement;
+  readonly suits: HTMLElement;
+}
+
+export function createTreeBeginning(viewport: HTMLElement, tools: HTMLElement, content: Content, choose: (id: string) => void): TreeBeginning {
+  const element: HTMLDivElement = el('div', 'tree-beginning', viewport);
+  const head: HTMLDivElement = el('div', 'tree-beginning-head', element);
+  label('tree-beginning-title', t('Choose where you begin'), head);
+  label('tree-beginning-line', t('Every path can be reached from every other. This is only your first step.'), head);
+  const spokes: HTMLDivElement = el('div', 'tree-beginning-spokes', element);
+  const ring: HTMLDivElement = el('div', 'tree-beginning-cards', element);
+  let open: boolean = false;
+  let away: boolean = false;
+  let chosen: boolean = false;
+
+  const cards: readonly Card[] = beginnings(content, null).map((choice: Beginning, index: number): Card => {
+    const { node, path, family } = choice;
+    const card: HTMLButtonElement = el('button', 'tree-beginning-card', ring);
+    card.type = 'button';
+    card.style.setProperty('--tint', path.tint);
+    card.style.setProperty('--wait', `${index * TREE_BEGINNING.stepMs}ms`);
+    const face: HTMLDivElement = el('div', 'tree-beginning-face', card);
+    const art: string | null = placeArt(content, node);
+    if (art !== null) face.style.backgroundImage = art;
+    const words: HTMLDivElement = el('div', 'tree-beginning-words', card);
+    label('tree-beginning-path', path.name, words);
+    label('tree-beginning-about', path.description, words);
+    const foot: HTMLDivElement = el('div', 'tree-beginning-foot', words);
+    label('tree-beginning-skill', t('First skill: {skill}', { skill: node.name }), foot);
+    if (family !== null) familyRow(family, 'tree-beginning-family', family.name, foot);
+    const suits: HTMLDivElement = label('tree-beginning-suits', t('Suits the weapon in your hand'), card);
+    card.addEventListener('click', (): void => {
+      if (!open || chosen) return;
+      chosen = true;
+      card.classList.add('chosen');
+      choose(node.id);
+    });
+    const spoke: HTMLDivElement = el('div', 'tree-beginning-spoke', spokes);
+    spoke.style.setProperty('--tint', path.tint);
+    return { choice, element: card, spoke, suits };
+  });
+  for (const type of ['pointerdown', 'pointermove'] as const) ring.addEventListener(type, (event: PointerEvent): void => event.stopPropagation());
+
+  const show = (): void => {
+    const shown: boolean = open && !away;
+    viewport.classList.toggle(TREE_BEGINNING.shown, shown);
+    tools.classList.toggle(TREE_BEGINNING.calm, shown);
+    element.inert = !shown;
+  };
+  show();
+
+  return {
+    sync(player: PlayerState): SkillTreeNodeDef | null {
+      const next: boolean = player.allocated.length === 0 && player.skillPoints > 0;
+      const held: string | null = heldGroup(content, player.equipped);
+      for (const { choice, element: card, spoke, suits } of cards) {
+        const fits: boolean = choice.node.weapon !== null && choice.node.weapon === held;
+        card.classList.toggle('suits', fits);
+        spoke.classList.toggle('suits', fits);
+        suits.setAttribute('aria-hidden', String(!fits));
+      }
+      if (next && !open) {
+        chosen = false;
+        away = false;
+        for (const card of cards) card.element.classList.remove('chosen');
+      }
+      const begun: SkillTreeNodeDef | null = open && chosen ? (cards.find((card: Card): boolean => player.allocated.includes(card.choice.node.id))?.choice.node ?? null) : null;
+      open = next;
+      show();
+      return begun;
+    },
+    leave(): void {
+      if (!open || away) return;
+      away = true;
+      show();
+    },
+    back(): void {
+      away = false;
+      show();
+    },
+    place(width: number, height: number): void {
+      const layout: BeginningLayout = beginningLayout(width, height);
+      element.dataset['layout'] = layout;
+      for (const [index, card] of cards.entries()) {
+        const spot: BeginningSpot = beginningSpot(index, cards.length, width, height);
+        card.element.style.setProperty('--x', `${Math.round(spot.x)}px`);
+        card.element.style.setProperty('--y', `${Math.round(spot.y)}px`);
+        card.spoke.style.setProperty('--turn', `${Math.atan2(spot.y - height / 2, spot.x - width / 2).toFixed(4)}rad`);
+        card.spoke.style.setProperty('--long', `${Math.round(Math.hypot(spot.x - width / 2, spot.y - height / 2))}px`);
+      }
+    },
+  };
+}

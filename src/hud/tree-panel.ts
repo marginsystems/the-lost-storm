@@ -42,6 +42,10 @@ import { attachTreeShare } from './tree-share.ts';
 import { createChartCard } from './tree-card-view.ts';
 import type { ChartCard, NodeView } from './tree-card-view.ts';
 import { createTreeCamera } from './tree-camera.ts';
+import type { TakenLook, TreeTaking } from './tree-take.ts';
+import { createTreeTaking } from './tree-take.ts';
+import type { TreeBeginning } from './tree-beginning.ts';
+import { createTreeBeginning } from './tree-beginning.ts';
 import type { TreeCamera } from './tree-camera.ts';
 import { createTreeRestart } from './tree-restart.ts';
 import type { TreeRestart } from './tree-restart.ts';
@@ -112,20 +116,22 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const specialtyNames: readonly SpecialtyName[] = createSpecialtyNames(content, viewport, place);
   const names: NameView[] = [...pathLabels(content).map((entry: PathLabel): NameView => createNameView(viewport, entry.path.name, entry.path.tint, place(entry.at), pathFamily(content, entry.path.id))), ...specialtyNames.map((entry: SpecialtyName): NameView => entry.view)];
   const prompt: HTMLDivElement = el('div', 'chart-prompt', viewport);
+  const taking: TreeTaking = createTreeTaking(board, (id: string): SkillTreeNodeDef | undefined => byId.get(id), (node: string): void => context.api.send({ type: 'allocate', node }));
+  const beginning: TreeBeginning = createTreeBeginning(viewport, head, content, taking.spend);
   let shownRoute: string | null | undefined = null;
   let highlighted: ReadonlySet<string> = new Set<string>();
   const showRoute = (target: string | null): number => {
     if (target === shownRoute) return highlighted.size;
     shownRoute = target;
     const route: ReadonlySet<string> = new Set<string>(target === null ? [] : chartRoute(content, player().allocated, target));
-    const taken: readonly string[] = player().allocated;
+    const held: readonly string[] = player().allocated;
     viewport.classList.toggle('routing', route.size > 0);
     for (const id of highlighted) if (!route.has(id)) viewOf.get(id)?.button.classList.remove('route');
     for (const id of route) if (!highlighted.has(id)) viewOf.get(id)?.button.classList.add('route');
     highlighted = route;
     treeFar.route(route);
     for (const link of links) {
-      const onRoute: boolean = (route.has(link.from) || taken.includes(link.from)) && (route.has(link.to) || taken.includes(link.to)) && (route.has(link.from) || route.has(link.to));
+      const onRoute: boolean = (route.has(link.from) || held.includes(link.from)) && (route.has(link.to) || held.includes(link.to)) && (route.has(link.from) || route.has(link.to));
       link.track.classList.toggle('route', onRoute);
     }
     return route.size;
@@ -158,6 +164,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       inside: (under: Node | null): boolean => card.element.contains(under),
       moved: (): void => {
         needsRehit = true;
+        beginning.leave();
         showRoute(null);
         card.moved();
       },
@@ -193,6 +200,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   let wantedFoot: number = CHART_VIEW.labelFoot;
   const measureFoot = (): void => {
     wantedFoot = captionFoot(prompt.offsetTop, prompt.offsetHeight, camera.frame().height);
+    beginning.place(camera.frame().width, camera.frame().height);
   };
   const frameTargets: FrameTargets = createFrameTargets(board, names);
   let drawnArt: number = 0;
@@ -221,7 +229,10 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   };
   zoomIn.addEventListener('click', (): void => camera.zoomBy(-CHART.zoomStep));
   zoomOut.addEventListener('click', (): void => camera.zoomBy(CHART.zoomStep));
-  recentre.addEventListener('click', (): void => camera.frameOn(openingView()));
+  recentre.addEventListener('click', (): void => {
+    camera.frameOn(openingView());
+    beginning.back();
+  });
 
   const press = (view: NodeView): void => {
     const node: SkillTreeNodeDef = view.def;
@@ -229,7 +240,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     const status: TreeNodeStatus = statusOf(node);
     switch (status.kind) {
       case 'available':
-        context.api.send({ type: 'allocate', node: node.id });
+        taking.spend(node.id);
         break;
       case 'no_points':
       case 'locked':
@@ -332,6 +343,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     wasOpen = true;
     remeasure = true;
     camera.open(openingView());
+    beginning.back();
     if (raster.phase !== 'held') redraw(true);
     measureNames();
     apply();
@@ -351,7 +363,10 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     restart.classList.toggle('shown', you.allocated.length > 0);
     restart.classList.toggle('free', you.freeReset);
     treeRestart.sync();
+    const begun: SkillTreeNodeDef | null = beginning.sync(you);
+    taking.step(you.allocated, (node: SkillTreeNodeDef): TakenLook => ({ at: centreOf(node), diameter: nodeDiameter(node), tint: placeTint(content, node) }));
     syncNodes(you);
+    if (begun !== null) camera.settleOn(centreOf(begun));
     treeShare.refresh();
     measureFoot();
     card.fill();
