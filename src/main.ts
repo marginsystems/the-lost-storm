@@ -367,7 +367,7 @@ async function start(): Promise<void> {
   const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
   const arrivalLoad: ArrivalLoad = createArrivalLoad();
   const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'));
-  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered: pauseBackground }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
+  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered: (): boolean => pauseBackground() || session.arriving }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
   requestAnimationFrame((): void => hud.warm());
   void titleWarm.behind(bootWarm);
   wantCarried();
@@ -411,6 +411,7 @@ async function start(): Promise<void> {
       figureGauge = gaugeHero();
     },
     rebuild: (): Promise<BuiltZone> => showZone([], arrivalLoad.reporter('world')),
+    standHero: (): Promise<void> => loadWorn(world.player).then((): Promise<void> => actors.prepareHero(world)),
     watched: watching === null ? null : (): void => {
       watchCaptionView = createWatchCaption(duelWatch?.captionHolder ?? element('hud', HTMLDivElement));
     },

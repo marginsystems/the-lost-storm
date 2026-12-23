@@ -16,7 +16,7 @@ import type { ShorePlace } from './shore-place.ts';
 import { placeToDraw, samePlace, wantedPlace } from './shore-place.ts';
 import { GROUND_FRAGMENT, GROUND_VERTEX, MIST_FRAGMENT, MIST_LAYER_FRAGMENT, MIST_SKIP, MIST_VERTEX, MOTE_FRAGMENT, MOTE_VERTEX } from './void-shaders.ts';
 import { postBufferTarget } from './scene-pass.ts';
-import { beforeScene, sceneOf } from './scene-hooks.ts';
+import { beforeScene, repeatableHook, sceneOf } from './scene-hooks.ts';
 import type { LifeEvent } from './life-view.ts';
 import type { ViewFocus, ZoneView } from './zone-view.ts';
 import { FIGURE_GAUGE } from './figure-gauge.ts';
@@ -368,7 +368,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, floor: WakeFl
     if (scene === hookedScene) return;
     unhook();
     hookedScene = scene;
-    unhook = scene === null ? unhooked : beforeScene(scene, shadeLayers);
+    unhook = scene === null ? unhooked : beforeScene(scene, repeatableHook(shadeLayers));
   };
   group.addEventListener('added', hookScene);
   group.addEventListener('removed', hookScene);
