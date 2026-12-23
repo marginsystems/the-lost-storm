@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Camera, ColorRepresentation, Object3D, WebGLRenderTarget } from 'three';
 import { BoxGeometry, Color, InstancedMesh, Vector2, Vector3 } from 'three';
+import type { Vec2 } from '../../sim/math.ts';
 import { fromShore } from '../../sim/world/shore.ts';
 import { CAMERA } from './iso-camera.ts';
 import { shoreGroundParts } from './shore-ground-shader.ts';
@@ -33,18 +34,18 @@ function drawing(): Drawn {
 void test('a reflection leans away from the camera whichever way the shore faces', (): void => {
   const yaw: number = (CAMERA.yawDegrees * Math.PI) / 180;
   for (const turn of [0, 0.7, 2.1, 4.4]) {
-    const facing = { x: Math.sin(turn), z: Math.cos(turn) };
+    const facing: Vec2 = { x: Math.sin(turn), z: Math.cos(turn) };
     const lean: Vector2 = mirrorLean(facing);
-    const world = fromShore({ at: { x: 0, z: 0 }, facing, returned: false }, { x: lean.x, z: lean.y });
+    const world: Vec2 = fromShore({ at: { x: 0, z: 0 }, facing, returned: false }, { x: lean.x, z: lean.y });
     assert.ok(Math.abs(world.x + Math.sin(yaw) * SHORE_MIRROR.reach) < 1e-9);
     assert.ok(Math.abs(world.z + Math.cos(yaw) * SHORE_MIRROR.reach) < 1e-9);
   }
 });
 
 void test('a reflected stone is lit from the side the storm light comes from', (): void => {
-  const facing = { x: Math.sin(0.7), z: Math.cos(0.7) };
+  const facing: Vec2 = { x: Math.sin(0.7), z: Math.cos(0.7) };
   const sun: Vector3 = mirrorSun(facing);
-  const world = fromShore({ at: { x: 0, z: 0 }, facing, returned: false }, { x: sun.x, z: sun.z });
+  const world: Vec2 = fromShore({ at: { x: 0, z: 0 }, facing, returned: false }, { x: sun.x, z: sun.z });
   const storm: Vector3 = new Vector3(STAGE.stormOffsetX, STAGE.stormOffsetY, STAGE.stormOffsetZ).normalize();
   assert.ok(new Vector3(world.x, sun.y, world.z).distanceTo(storm) < 1e-9);
 });

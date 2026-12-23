@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Group } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import type { VoidGlimpse } from '../../sim/content/story-types.ts';
-import type { Content } from '../../sim/content/types.ts';
+import type { Content, PropDef } from '../../sim/content/types.ts';
 import { WAKE_ARCH } from '../opening/wake-reveal.ts';
 import type { RuinFoot, RuinTide, SeaRuins, TideRuins } from './ruin-tide.ts';
 import { createRuinTide, createSeaRuins, footOf, RUIN_TIDE, ruinFeet, tideAt } from './ruin-tide.ts';
@@ -40,7 +40,7 @@ void test('the sea breaks around the waking ruins that stand out of it, and not 
   assert.ok(feet.length >= 3 && feet.length <= RUIN_TIDE.most, `${feet.length}`);
   const legs: number = feet.filter((foot: RuinFoot): boolean => Math.abs(foot.from.z) < 0.3 && foot.radius < 0.4).length;
   assert.equal(legs, 2);
-  const loose = content.props.get('castle_loose_blocks');
+  const loose: PropDef | undefined = content.props.get('castle_loose_blocks');
   assert.ok(loose !== undefined && loose.height * WAKE_ARCH.scale < RUIN_TIDE.sink + RUIN_TIDE.clear);
 });
 
