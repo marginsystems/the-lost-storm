@@ -23,3 +23,10 @@ void test('the ground is cheap enough for a phone: no texture is read more than 
   const reads: number = `${parts.surface}${parts.glow}`.split('texture2D(').length - 1;
   assert.ok(reads <= 14, `${reads} reads`);
 });
+
+void test('every blend in the shore\'s shaders runs from its low edge to its high one, since GLSL leaves the other order undefined', (): void => {
+  const text: string = Object.values(shoreGroundParts()).join('\n');
+  const edges: readonly RegExpMatchArray[] = [...text.matchAll(/smoothstep\( *(-? ?[\d.]+), *(-? ?[\d.]+),/g)];
+  assert.ok(edges.length > 10, `${edges.length} blends read`);
+  for (const [blend, low, high] of edges) assert.ok(Number(low?.replace(' ', '')) < Number(high?.replace(' ', '')), blend);
+});
