@@ -26,7 +26,7 @@ export interface CharacterSwitchDeps {
 }
 
 export interface CharacterSwitch {
-  carried(): readonly ArrivalPart[];
+  readonly carried: () => readonly ArrivalPart[];
   switched(): Promise<void>;
   ready(): Promise<void>;
 }
