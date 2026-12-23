@@ -48,7 +48,7 @@ function bench(): Bench {
   };
 }
 
-void test('a player who enters before the area is ready makes it hurry, and arrives only once the passes are compiled and primed', async (): Promise<void> => {
+void test('a player who enters before the area is ready makes it hurry, and arrives only once the passes are compiled, once more with the area in place, and primed', async (): Promise<void> => {
   const { warm, log, leave, finishBoot, pace } = bench();
   assert.equal(pace().hurried(), false);
   leave();
@@ -62,7 +62,7 @@ void test('a player who enters before the area is ready makes it hurry, and arri
   assert.equal(arrived, false);
   finishBoot();
   await arriving;
-  assert.deepEqual(log, ['compile', 'prime covered']);
+  assert.deepEqual(log, ['compile', 'compile', 'prime covered']);
 });
 
 void test('a player who waited on the title does not have the passes compiled twice', async (): Promise<void> => {

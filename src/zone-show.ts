@@ -64,9 +64,11 @@ export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
     const pace: CoverPace = coverPace(pacer, stage.gpu, (): boolean => covered || hurried(), paused, yielding);
     const late: FramePacer = gpuPaced(heldWhile(pacer, (): boolean => paused() || yielding()), stage.gpu);
     const echoes = await actors.prepareZone(world);
-    const passes: Promise<void> = covered ? compilePasses(stage, createBrowserTimers()) : Promise.resolve();
+    const compile = (): Promise<void> => (covered ? compilePasses(stage, createBrowserTimers()) : Promise.resolve());
+    const passes: Promise<void> = compile();
     await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), pace.pacer, late, pace.budget, tally);
     await passes;
+    await compile();
     if (covered) await primeUnderCover(stage, pace);
   };
 }

@@ -92,7 +92,9 @@ export function createTitleWarm(work: TitleWork, onTitle: () => boolean): TitleW
     },
     arrive: async (): Promise<void> => {
       hurried = true;
+      const early: boolean = passes === null;
       await Promise.all([booted, compile()]);
+      if (early) await work.compile();
       await work.primeCovered();
     },
     rest: async (): Promise<void> => {
