@@ -12,7 +12,7 @@ import { batGeometry } from './bat-look.ts';
 import { addBirdParts, BIRD_VERTEX, dipOf } from './bird-perch.ts';
 import type { BatKind, LifeForm, LifeGroup, LifeKind, LifeRules } from './life-kinds.ts';
 import type { Creature, Hero } from './life-motion.ts';
-import { lifeCount, spawnGroup, stepCreature } from './life-motion.ts';
+import { asleep, lifeCount, spawnGroup, stepCreature } from './life-motion.ts';
 
 export const LIFE_VIEW = {
   phoneShare: 0.5,
@@ -365,6 +365,7 @@ export function createLifeView(rules: LifeRules, groups: readonly LifeGroup[], d
         }
         let visible: number = 0;
         for (const creature of herd.creatures) {
+          if (asleep(creature, hero)) continue;
           stepCreature(creature, hero, time, step);
           if (creature.flyby?.visible === false) continue;
           place(herd, creature, visible, groundAt);
