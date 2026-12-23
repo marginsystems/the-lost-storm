@@ -14,6 +14,8 @@ import { floorUp } from './terrain-lift.ts';
 import { anchorInView, type EdgeStack, type EdgeTag, heldReach, keepApart, keepTagInView, LABEL_EDGE, placeTag, stackAtEdges, type TagPlace, type ViewSize } from './label-edge.ts';
 import { headTagRect, markEdge, plateSize, showHeadTag } from './head-tag.ts';
 import type { ScreenRect } from './label-stack.ts';
+import { LABEL_ROOM, notchBands, withAir } from './label-room.ts';
+import { pageSafe } from '../mobile/safe-area.ts';
 import { type ItemNames, createItemNames, ITEM_NAMES, sessionFlag, watchItemNames } from './item-names.ts';
 import { type LabelGlide, createGlide, glideToward } from './label-glide.ts';
 import type { TagSize, TagSizes } from './tag-sizes.ts';
@@ -34,7 +36,8 @@ export const OVERLAYS = {
   goldHeight: 1.2,
   numberHeight: 0.75,
   npcLeave: 0.52,
-  staticHudBlockers: ['.hud-bottom', '.hud-volume-wrap', '.hud-globe-group', '.hud-xp', '.tc-btn', '.tc-stick', '.tc-menu', '.minimap-corner', '.hud-quests'],
+  staticHudBlockers: ['.hud-bottom', '.hud-volume-wrap', '.hud-globe-group', '.hud-xp', '.tc-btn', '.tc-stick', '.tc-menu', '.minimap-corner'],
+  textHudBlockers: ['.hud-quests'],
   combatHudBlockers: ['.hud-target.visible', '.hud-boss.visible', '.hud-hint.visible', '.tc-stick.intro:not(.on) .tc-stick-hint', '.hud > .hud-banners'],
   hudReadSeconds: 0.25,
 } as const;
@@ -65,8 +68,9 @@ export interface Overlays {
 }
 
 export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: OverlayHooks, targets: TargetSource = LIVE_TARGETS, callout?: Callout): Overlays {
-  let staticHudRects: ScreenRect[] = [];
   let hudRects: ScreenRect[] = [];
+  let notch: readonly ScreenRect[] = [];
+  let lootRects: readonly ScreenRect[] = [];
   let sinceHudRead: number = Infinity;
   let view: ViewSize = { width: root.clientWidth, height: root.clientHeight };
   new ResizeObserver((entries: ResizeObserverEntry[]): void => {
@@ -329,7 +333,10 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     readHud(dt: number): void {
       sinceHudRead += dt;
       if (sinceHudRead < OVERLAYS.hudReadSeconds) return;
-      staticHudRects = blockersIn(root, OVERLAYS.staticHudBlockers);
+      const text: ScreenRect[] = blockersIn(root, OVERLAYS.textHudBlockers).map((rect: ScreenRect): ScreenRect => withAir(rect, LABEL_ROOM.textAir));
+      const staticHudRects: readonly ScreenRect[] = [...blockersIn(root, OVERLAYS.staticHudBlockers), ...text];
+      notch = notchBands(pageSafe(), view);
+      lootRects = [...staticHudRects, ...notch];
       hudRects = [...staticHudRects, ...blockersIn(root, OVERLAYS.combatHudBlockers)];
       sinceHudRead = 0;
     },
@@ -337,6 +344,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       exitLabels.sync(world);
       tagRects.length = 0;
       for (const rect of hudRects) tagRects.push(rect);
+      for (const rect of notch) tagRects.push(rect);
       pinnedExits.clear();
       pinnedNpcs.clear();
       for (const pin of questPins(world, targets.objective(world))) {
@@ -406,7 +414,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       healthBars.update(dt, world, (actorId: number): number => hooks.heightOf(actorId));
       targetBar.update(dt, world, hoveredId);
 
-      lootLabels.update(dt, world, extraGround, view, staticHudRects);
+      lootLabels.update(dt, world, extraGround, view, lootRects);
       panelCover.cover();
     },
   };

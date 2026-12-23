@@ -188,8 +188,10 @@ body.touch .tc-close svg {
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  border-radius: 8px;
-  background: rgba(8, 12, 18, 0.86);
+  border-radius: 4px;
+  background: rgba(8, 11, 17, 0.72);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(6px);
   color: var(--text);
   font: 14px/1.35 var(--sans);
   opacity: 0;
