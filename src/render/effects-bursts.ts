@@ -48,12 +48,6 @@ export const EFFECT_BURSTS = {
   armedSparks: 40,
   armedLight: 40,
   armedShake: 0.14,
-  returnRing: 2.6,
-  returnRingTime: 0.9,
-  returnHeight: 1.2,
-  returnFloor: 0.2,
-  returnSparks: 44,
-  returnLight: 34,
   fieldEndRingTime: 0.72,
   fieldEndHeight: 0.35,
   fieldEndSparks: 14,
@@ -76,8 +70,6 @@ const LEVEL_MOTES: Partial<BurstOptions> = { speed: { min: 0.1, max: 0.9 }, lift
 const LEVEL_BLAST: Partial<BurstOptions> = { speed: { min: 3.2, max: 6.4 }, lift: { min: 0.1, max: 0.8 }, life: { min: 0.45, max: 0.95 }, size: { min: 0.4, max: 0.95 }, gravity: 0, drag: 3.1, jitter: 0.5 };
 const FLASK_GLOW: Readonly<Record<FlaskResource, Color>> = { life: new Color(0xd8402e), mana: new Color(0x4f9be0) };
 const FLASK_SPRAY: Partial<BurstOptions> = { speed: { min: 0.3, max: 1.4 }, lift: { min: 1.5, max: 4 }, life: { min: 0.5, max: 1 }, size: { min: 0.15, max: 0.35 }, gravity: 1, drag: 1.4, jitter: 0.6 };
-const RETURN_GLOW: Color = new Color(0xc4d8f2);
-const RETURN_SPRAY: Partial<BurstOptions> = { speed: { min: 0.2, max: 1.1 }, lift: { min: 2.4, max: 7 }, life: { min: 0.7, max: 1.5 }, size: { min: 0.2, max: 0.45 }, gravity: 0.4, drag: 1.3, jitter: 1.3 };
 const ARMED_GLOW: Color = new Color(0xcfe2ff);
 const ARMED_SPRAY: Partial<BurstOptions> = { speed: { min: 0.8, max: 4.2 }, lift: { min: 1.6, max: 6.4 }, life: { min: 0.4, max: 0.95 }, size: { min: 0.18, max: 0.42 }, gravity: 3.2, drag: 1.5, jitter: 0.5 };
 const FLASK_BURST = { height: 0.5, count: 22, ring: 1.6, ringTime: 0.5 } as const;
@@ -200,10 +192,7 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
     }
     case 'player_respawn': {
       const risen: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
-      if (risen === undefined) return;
-      kit.ring(risen.pos.x, risen.pos.z, EFFECT_BURSTS.returnRing, MOVE_MARK, EFFECT_BURSTS.returnRingTime);
-      kit.flashLight(risen.pos.x, EFFECT_BURSTS.returnHeight, risen.pos.z, RETURN_GLOW, EFFECT_BURSTS.returnLight);
-      kit.spray(risen.pos.x, EFFECT_BURSTS.returnFloor, risen.pos.z, RETURN_GLOW, EFFECT_BURSTS.returnSparks, RETURN_SPRAY);
+      if (risen !== undefined) kit.ring(risen.pos.x, risen.pos.z, 5, MOVE_MARK, 0.6);
       return;
     }
     case 'checkpoint':
