@@ -2,7 +2,7 @@ import { filledShader } from './glsl.ts';
 
 export const SHORE_SEA_LOOK = {
   line: { at: -0.6, sway: 5.2, ragged: 1.5, lag: 0.55 },
-  swash: { rate: 0.105, low: -2.4, high: 2.7, second: 0.72, upTo: 0.3, downFrom: 0.36, wet: 0.1, reach: 3.6, reachSoft: 2.2, grain: 0.5, gloss: 0.55, smooth: 0.45, damp: 0.9 },
+  swash: { rate: 0.105, low: -2.4, high: 2.7, second: 0.72, upTo: 0.3, downFrom: 0.36, wet: 0.1, reach: 3.6, reachSoft: 2.2, grain: 0.5, gloss: 0.55, smooth: 0.45, damp: 0.9, dark: 0.6 },
   foam: { fray: 0.22, edge: 0.62, thin: 0.05, lace: 0.21, laceScale: 0.23, fineScale: 0.71, fadeFrom: 0.6, fade: 5.2, ageing: 0.6, edgeFray: 0.5, drift: 0.021, fineDrift: 1.7, margin: 1, rough: 0.85, white: 0.62 },
   swell: { length: 0.92, rate: 0.62, warp: 5.2, second: 1.71, secondRate: 0.94, depthFrom: 0.8, depthTo: 7, lean: 0.3, sharp: 3, chop: 0.34, chopDrift: 0.045, nearChop: 0.4, fray: 0.35, slack: 0.35, along: 0.94, across: 0.34, secondLean: 0.5 },
   crest: { laceFrom: 0.5, laceTo: 0.84, laceBase: 0.7, laceFray: 0.6, from: 0.72, to: 0.98, near: 2.4, nearSoft: 1.6, fadeFrom: 4.4, far: 13, second: 0.9, base: 0.8, fray: 0.35, glow: 0.55, secondGlow: 0.7 },
@@ -54,11 +54,12 @@ float seaLace = smoothstep( 1.0 - $foam.lace$, 1.0, seaVeins ) * ( 1.0 - smooths
 float seaBreak = smoothstep( $crest.from$, $crest.to$, max( seaWave, seaWaveB * $crest.second$ ) * ( $crest.base$ + chopA.g * $crest.fray$ ) ) * smoothstep( $crest.near$ - $crest.nearSoft$, $crest.near$, seaOut ) * ( 1.0 - smoothstep( $crest.fadeFrom$, $crest.far$, seaOut ) );
 float seaFoam = clamp( max( max( seaEdge, seaLace ), seaBreak * smoothstep( $crest.laceFrom$, $crest.laceTo$, seaVeins * ( $crest.laceBase$ + $crest.laceFray$ * chopB.g ) ) ), 0.0, 1.0 ) * sea;
 float seaDepth = smoothstep( $water.deepFrom$, $water.deepTo$, seaOut );
+float seaWet = ( 1.0 - smoothstep( $swash.reach$ - $swash.reachSoft$, $swash.reach$, seaAt ) );
+ground *= mix( 1.0, $swash.dark$, seaWet * $swash.damp$ * ( 1.0 - damp ) * ( 1.0 - sea ) );
 vec3 seaBody = mix( ground * mix( $water.film$, $water.shallow$, smoothstep( 0.0, $water.shallowTo$, seaFilm ) ), uSeaDeep, seaDepth );
 seaBody += uSeaCrest * max( seaWave, seaWaveB * $crest.secondGlow$ ) * seaTold * $crest.glow$;
 ground = mix( ground, seaBody, sea );
 ground = mix( ground, uSeaFoam, seaFoam * $foam.white$ );
-float seaWet = ( 1.0 - smoothstep( $swash.reach$ - $swash.reachSoft$, $swash.reach$, seaAt ) );
 groundRough = mix( groundRough, groundRough * $swash.gloss$, seaWet );
 groundRough = mix( mix( groundRough, $water.rough$, sea ), $foam.rough$, seaFoam );
 lean = mix( lean * ( 1.0 - $swash.smooth$ * seaWet ), seaLean, sea );
