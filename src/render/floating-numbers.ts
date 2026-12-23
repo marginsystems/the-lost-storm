@@ -2,12 +2,13 @@ import { Vector2 } from 'three';
 import type { IsoCamera } from './iso-camera.ts';
 import { planNumber } from './number-crowd.ts';
 import type { LiveNumber, NumberKind, NumberPlan } from './number-crowd.ts';
+import type { Blow, NumberThrow } from './number-throw.ts';
+import { landsHard, numberThrow } from './number-throw.ts';
 import { place } from './overlay-place.ts';
 
 export const FLOATING_NUMBERS = {
   numberLife: 1,
   retireLife: 0.14,
-  numberDrift: 26,
   numberPool: 48,
 } as const;
 
@@ -36,6 +37,7 @@ export interface NumberShow {
   readonly x: number;
   readonly y: number;
   readonly z: number;
+  readonly blow?: Blow;
 }
 
 export interface FloatingNumbers {
@@ -59,6 +61,14 @@ export function createFloatingNumbers(layer: HTMLElement, camera: IsoCamera): Fl
   const numbers: FloatingNumber[] = [];
   const spareNumbers: NumberNode[] = [];
   const point: Vector2 = new Vector2();
+
+  const headingOf = ({ x, y, z, blow }: NumberShow): number => {
+    if (blow === undefined) return 0;
+    camera.project(x, y, z, point);
+    const from: number = point.x;
+    camera.project(x + blow.x, y, z + blow.z, point);
+    return point.x - from;
+  };
 
   const numberNode = (): NumberNode => {
     const spare: NumberNode | undefined = spareNumbers.pop();
@@ -99,10 +109,12 @@ export function createFloatingNumbers(layer: HTMLElement, camera: IsoCamera): Fl
       if (old !== undefined) retire(old);
     }
     const node: NumberNode = numberNode();
-    node.element.className = ['damage-number', KIND_CLASS[incoming.kind], plan.quiet ? 'quiet' : ''].filter((name: string): boolean => name !== '').join(' ');
+    node.element.className = ['damage-number', KIND_CLASS[incoming.kind], incoming.kind === 'plain' && landsHard(incoming.blow) ? 'heavy' : '', plan.quiet ? 'quiet' : ''].filter((name: string): boolean => name !== '').join(' ');
     node.face.className = '';
     node.face.textContent = NUMBER_TEXT[incoming.kind](incoming.amount);
-    node.inner.style.setProperty('--drift', `${((Math.random() - 0.5) * 2 * FLOATING_NUMBERS.numberDrift).toFixed(0)}px`);
+    const thrown: NumberThrow = numberThrow(headingOf(incoming), incoming.blow?.weight ?? 0, Math.random());
+    node.inner.style.setProperty('--throw-x', `${thrown.x.toFixed(1)}px`);
+    node.inner.style.setProperty('--throw-y', `${thrown.y.toFixed(1)}px`);
     layer.append(node.element);
     numbers.push({ node, key: incoming.key, kind: incoming.kind, x: incoming.x, y: incoming.y, z: incoming.z, age: 0, life: FLOATING_NUMBERS.numberLife, amount: incoming.amount, retiring: false, grew: 0 });
   };
