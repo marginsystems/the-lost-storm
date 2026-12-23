@@ -1,5 +1,5 @@
-import { GATE_AT_REST, GATE_MOTION, crossedAt, ease, gatePose, passed, passing, settled, springTo, strainReached } from './motion.ts';
-import type { GatePose, GateTimes } from './motion.ts';
+import { GATE_AT_REST, GATE_MOTION, GATE_UNFILLED, crossedAt, ease, fillFlash, fillStep, filledTo, gatePose, passed, passing, settled, springTo, strainReached } from './motion.ts';
+import type { GateFill, GatePose, GateTimes } from './motion.ts';
 import type { GateBeat, GateColour, GateOrder } from './orders.ts';
 import type { GateMoment } from './renderer.ts';
 
@@ -40,6 +40,8 @@ export function createGatePlayer(parts: GatePlayerParts): GatePlayer {
   let now: number = 0;
   let times: GateTimes = GATE_AT_REST;
   let colour: GateColour = [0, 0, 0];
+  let fill: GateFill = GATE_UNFILLED;
+  let share: number = 0;
   let strike: number = GATE_PLAYER.storm.first;
   let said: ReadonlySet<GateBeat> = new Set();
   const say = (beat: GateBeat, due: boolean): void => {
@@ -67,6 +69,10 @@ export function createGatePlayer(parts: GatePlayerParts): GatePlayer {
         case 'attend':
           attention.target = order.held ? 1 : 0;
           break;
+        case 'load':
+          share = Math.max(share, order.share);
+          if (now === 0) fill = filledTo(share);
+          break;
         case 'press':
           colour = order.colour;
           begin({ ...GATE_AT_REST, pressed: now, ending: order.ending });
@@ -89,12 +95,15 @@ export function createGatePlayer(parts: GatePlayerParts): GatePlayer {
       const moved: number = Math.min(GATE_PLAYER.longestStep, Math.max(0, step));
       now += moved;
       lean(moved);
+      fill = fillStep(fill, share, now, moved);
       const pose: GatePose = gatePose(times, now, attention.level);
       parts.draw({
         pose,
         time: now,
         fire: springTo(now, 1 / GATE_PLAYER.fire.takes * 4),
         bolt: storm(),
+        fill: fill.level,
+        flash: fillFlash(fill, now),
         sinceRelease: times.pressed === null ? null : now - times.pressed,
         sincePart: times.parted === null ? null : now - times.parted,
         mistAlone: times.thinned === null || now < times.thinned ? null : ease(0, GATE_MOTION.thin.takes, now - times.thinned),

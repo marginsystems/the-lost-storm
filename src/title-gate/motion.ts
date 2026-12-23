@@ -9,6 +9,7 @@ export const GATE_MOTION = {
   thin: { takes: 1.3 },
   rush: { farShutter: 0.012, nearShutter: 0.026, farEye: -14, nearEye: -6.5, nearest: 1.6, arch: 0.2, most: 0.085 },
   back: { takes: 1.7, walkRate: 3.6, swingAfter: 0.12, swingRate: 4.2, clearTo: 0.55, barsAfter: 1.05, ringAfter: 1.1, ringRate: 9 },
+  fill: { rate: 5, fullFrom: 0.996, flash: 1.9 },
   light: { eye: 0.55, seam: 1, dawn: 1, swell: 0.75 },
   shake: { fade: 9, across: 38, up: 53, ring: 0.02, bar: 0.012, part: 0.034 },
 } as const;
@@ -61,6 +62,30 @@ export function springTo(age: number, rate: number, damping: number = 1): number
   if (damping >= 1) return 1 - (1 + rate * age) * fade;
   const swing: number = rate * Math.sqrt(1 - damping * damping);
   return 1 - fade * (Math.cos(swing * age) + ((damping * rate) / swing) * Math.sin(swing * age));
+}
+
+export interface GateFill {
+  readonly level: number;
+  readonly speed: number;
+  readonly fullAt: number | null;
+}
+
+export const GATE_UNFILLED: GateFill = { level: 0, speed: 0, fullAt: null };
+
+export function filledTo(share: number): GateFill {
+  return { level: share, speed: 0, fullAt: share >= 1 ? Number.NEGATIVE_INFINITY : null };
+}
+
+export function fillStep(fill: GateFill, target: number, now: number, step: number): GateFill {
+  const { rate, fullFrom } = GATE_MOTION.fill;
+  const speed: number = fill.speed + (rate * rate * (target - fill.level) - 2 * rate * fill.speed) * step;
+  const level: number = Math.max(fill.level, Math.min(1, fill.level + Math.max(0, speed) * step));
+  if (target < 1 || level < fullFrom) return { level, speed, fullAt: null };
+  return { level: 1, speed: 0, fullAt: fill.fullAt ?? now };
+}
+
+export function fillFlash(fill: GateFill, now: number): number {
+  return fill.fullAt === null ? 0 : Math.exp(-GATE_MOTION.fill.flash * (now - fill.fullAt));
 }
 
 export function barSlide(age: number): number {

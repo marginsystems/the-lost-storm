@@ -57,6 +57,10 @@ export interface TitleGate {
   moving(): boolean;
 }
 
+export interface MountedGate extends TitleGate {
+  fill(share: number): void;
+}
+
 export interface GateStageParts {
   readonly put: (away: boolean) => void;
   readonly timers: Timers;
@@ -195,7 +199,7 @@ function still(): boolean {
   return window.matchMedia(TITLE_GATE.stillQuery).matches;
 }
 
-export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTMLButtonElement, timers: Timers): TitleGate {
+export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTMLButtonElement, timers: Timers): MountedGate {
   const left = (): boolean => title.classList.contains(TITLE_GATE.goneClass);
   const host: GateHost = createGateHost({
     timers,
@@ -246,6 +250,7 @@ export function mountTitleGate(root: HTMLElement, title: HTMLElement, enter: HTM
   }).observe(title, { attributes: true, attributeFilter: ['class'] });
   return {
     ...gate,
+    fill: (share: number): void => host.fill(share),
     async through(go: (pass: GatePass) => Promise<void>, way: GateWay): Promise<void> {
       try {
         await gate.through(go, way);

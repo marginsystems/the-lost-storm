@@ -43,6 +43,8 @@ export interface GateMoment {
   readonly time: number;
   readonly fire: number;
   readonly bolt: number;
+  readonly fill: number;
+  readonly flash: number;
   readonly sinceRelease: number | null;
   readonly sincePart: number | null;
   readonly mistAlone: number | null;
@@ -150,6 +152,8 @@ export function createGateRenderer(gl: GateContext, pictures: GatePictures, plat
     gl.uniform1f(made.spot('u_ring'), pose.ring);
     gl.uniform1f(made.spot('u_angle'), pose.angle);
     gl.uniform1f(made.spot('u_glow'), pose.glow);
+    gl.uniform1f(made.spot('u_fill'), moment.fill);
+    gl.uniform1f(made.spot('u_flash'), moment.flash);
     gl.uniform1f(made.spot('u_seam'), pose.seam);
     gl.uniform1f(made.spot('u_dawn'), pose.dawn);
     gl.uniform1f(made.spot('u_fire'), moment.fire);

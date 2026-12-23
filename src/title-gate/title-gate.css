@@ -72,12 +72,6 @@ body #title > .title-card {
   background: rgba(5, 9, 15, 0.6);
 }
 
-.title-card .title-loader {
-  position: relative;
-  inset: auto;
-  margin: 0 auto -50px;
-}
-
 @media (width < 600px) and (min-height: 521px) {
   body #title {
     --head-top: 52px;
