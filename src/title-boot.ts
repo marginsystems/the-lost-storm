@@ -10,8 +10,11 @@ import { createOverlayManager, keptMotionMs, OVERLAY_MOTION } from './hud/overla
 import type { OverlayManager } from './hud/overlays.ts';
 import { createStatusLine } from './title-status.ts';
 import type { StatusLine } from './title-status.ts';
+import { createTitleProgress } from './title-progress.ts';
+import type { TitleProgress } from './title-progress.ts';
+import { DefaultLoadingManager } from 'three';
 import { mountTitleGate } from './title-gate.ts';
-import type { TitleGate } from './title-gate.ts';
+import type { MountedGate } from './title-gate.ts';
 
 export interface TitleBootDeps {
   readonly lines: { current: StatusLine | null };
@@ -32,7 +35,8 @@ export interface TitleBoot {
   readonly mobile: MobileBoot;
   readonly overlayManager: OverlayManager;
   readonly launch: Launch;
-  readonly gate: TitleGate;
+  readonly gate: MountedGate;
+  readonly progress: TitleProgress;
 }
 
 export function bootTitle(deps: TitleBootDeps): TitleBoot {
@@ -53,6 +57,7 @@ export function bootTitle(deps: TitleBootDeps): TitleBoot {
   wireFolds([{ button: element('title-controls-open', HTMLButtonElement), panel: element('title-controls', HTMLDivElement) }, { button: element('title-credits-open', HTMLButtonElement), panel: element('title-credits', HTMLDivElement) }], element('title-foot', HTMLElement));
   const overlayManager: OverlayManager = createOverlayManager({ body: document.body, timers: createBrowserTimers(), motionMs: keptMotionMs((): string => getComputedStyle(document.documentElement).getPropertyValue(OVERLAY_MOTION.token)), inPlay: deps.inPlay });
   const launch: Launch = startLaunch({ serverUrl: deps.serverUrl, build: deps.build, device: mobile.touch ? 'phone' : 'desktop', hud: element('hud', HTMLDivElement), title: element('title', HTMLDivElement), onEnd: (): void => void overlayManager.send({ type: 'interrupt', cause: 'endcard' }), quiet: (): boolean => !overlayManager.hasTop() });
-  const gate: TitleGate = mountTitleGate(element('title-gate', HTMLDivElement), title, enter, createBrowserTimers());
-  return { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch, gate };
+  const gate: MountedGate = mountTitleGate(element('title-gate', HTMLDivElement), title, enter, createBrowserTimers());
+  const progress: TitleProgress = createTitleProgress({ line: element('title-loader', HTMLDivElement), seal: (share: number): void => gate.fill(share), files: DefaultLoadingManager });
+  return { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch, gate, progress };
 }
