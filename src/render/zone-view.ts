@@ -78,6 +78,7 @@ import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
 import { flameProfile, type FlameSite } from './torch-flames.ts';
 import type { ZoneBounce } from './zone-bounce.ts';
 import { createZoneBounce, patchZoneBounceMaterial } from './zone-bounce.ts';
+import { stepFires } from './fires-catch.ts';
 import type { ZoneLightBake } from './zone-light-bake.ts';
 import { createZoneLightBake } from './zone-light-bake.ts';
 import { buildShoreView } from './shore-view.ts';
@@ -580,6 +581,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       vaults.update(world.player.flags, dt);
       zoneBounce.update(time);
       zoneLight.update(time);
+      const burning: number = stepFires(dt);
       verges?.update(time);
       ground.update(world.time);
       tickGlow(time);
@@ -629,7 +631,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         light.color.copy(source.color);
         light.distance = source.distance;
         light.decay = source.decay;
-        light.intensity = source.intensity * fade * shown * lightLevel(source.form, time, source.phase);
+        light.intensity = source.intensity * fade * shown * burning * lightLevel(source.form, time, source.phase);
       });
     },
   };

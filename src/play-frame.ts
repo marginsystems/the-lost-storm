@@ -22,6 +22,7 @@ import type { PlayScene } from './play-scene.ts';
 import type { PlaySession } from './play-session.ts';
 import type { PortalSdk } from './portal-sdk.ts';
 import type { FigureGauge } from './render/figure-gauge.ts';
+import { catchFires } from './render/fires-catch.ts';
 import { horizons } from './render/horizons.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import { WORN_LIGHT } from './render/worn-light.ts';
@@ -154,6 +155,7 @@ function routeEvents(parts: PlayFrameParts, happened: readonly WorldEvent[], gat
     veilColour(services.content.zones, happened),
     (): void => {
       parts.camera.arrive();
+      catchFires();
       hud.handleEvents(happened);
     },
   );
