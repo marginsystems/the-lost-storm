@@ -24,8 +24,16 @@ void test('the bed shows at the rim of a pool and fades into the reflection wher
 
 void test('the clouds in still water are read only inside a pool, and before the rocks are laid over them', (): void => {
   const { glow } = shoreGroundParts();
-  const branch: number = glow.indexOf('if ( pool >');
+  const branch: number = glow.indexOf('if ( stillPool >');
   const clouds: number = glow.indexOf('stillCloud');
   assert.ok(branch > 0 && clouds > branch);
   assert.ok(glow.indexOf('mirrorStone') > clouds);
+});
+
+void test('the open sea keeps its own broad light: no cloud or rock of the pools is laid over moving water', (): void => {
+  const { glow } = shoreGroundParts();
+  assert.ok(glow.includes('float stillPool = pool * ( 1.0 - sea );'));
+  const inside: string = glow.slice(glow.indexOf('if ( stillPool >'), glow.lastIndexOf('}'));
+  assert.ok(!/[ (]pool[ )]/.test(inside), inside);
+  assert.match(inside, /mirrorStone, .*\* \( 1\.0 - sea \) \)/);
 });

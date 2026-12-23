@@ -68,7 +68,7 @@ void test('the reflections are drawn once, and again only when the shore turns',
 
 void test('only standing water reads the reflection', (): void => {
   const { glow } = shoreGroundParts();
-  const gate: number = glow.indexOf('if ( pool >');
+  const gate: number = glow.indexOf('if ( stillPool >');
   assert.ok(gate > 0);
   assert.ok(glow.indexOf('uMirror,') > gate);
 });
