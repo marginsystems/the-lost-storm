@@ -1,7 +1,10 @@
 import { Color, Vector4 } from 'three';
 import type { MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
 import type { BodyMaterial, MonsterDef } from '../../sim/content/types.ts';
+import type { BodyLook } from './body-build.ts';
 import { crestFor } from './boss-crests.ts';
+
+const PLAIN_LOOK: Pick<BodyLook, 'grain' | 'vein'> = { grain: 1, vein: 1 };
 
 const PALETTE: ReadonlyMap<string, string> = new Map([
   ['unfinished', '#ff763f'], ['still', '#a1e9ff'], ['menders', '#e8596c'], ['stormcallers', '#70bdff'],
@@ -49,12 +52,12 @@ const MARKS = `
   totalEmissiveRadiance += uBlood * (edge*uPatina.x + fissure*uPatina.y);
 }`;
 
-export function finishEnemy(material: MeshStandardMaterial, enemy: MonsterDef): void {
+export function finishEnemy(material: MeshStandardMaterial, enemy: MonsterDef, look: Pick<BodyLook, 'grain' | 'vein'> = PLAIN_LOOK): void {
   const crest = crestFor(enemy);
   const surface: Surface = SURFACES[enemy.bodyMaterial];
   const colour = new Color(crest?.fire ?? PALETTE.get(enemy.faction) ?? enemy.color);
-  const hide = new Vector4(surface.metal, surface.polish, surface.scale, surface.ridge);
-  const patina = crest === undefined ? new Vector4(FINISH.rim, FINISH.vein, FINISH.shade, 0) : new Vector4(FINISH.bossRim, FINISH.bossVein, FINISH.bossShade, 0);
+  const hide = new Vector4(surface.metal, surface.polish, surface.scale * look.grain, surface.ridge);
+  const patina = crest === undefined ? new Vector4(FINISH.rim, FINISH.vein * look.vein, FINISH.shade, 0) : new Vector4(FINISH.bossRim, FINISH.bossVein, FINISH.bossShade, 0);
   const previous = material.onBeforeCompile.bind(material);
   const key: string = material.customProgramCacheKey();
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {

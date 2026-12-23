@@ -4,6 +4,7 @@ import { AnimationClip, Matrix3, PropertyBinding, Quaternion, QuaternionKeyframe
 export const CLIP_FIT = {
   sameTurn: 1e-6,
   sameMetres: 1e-5,
+  sameScale: 1e-3,
   carriedFromMetres: 0.25,
   quaternionWidth: 4,
   vectorWidth: 3,
@@ -80,6 +81,11 @@ function fitMoves(track: KeyframeTrack, from: Object3D, to: Object3D): KeyframeT
   return fitted;
 }
 
+function keepsScale(track: KeyframeTrack, to: Object3D): boolean {
+  const own: readonly number[] = to.scale.toArray();
+  return track.values.every((value: number, index: number): boolean => Math.abs(value - (own[index % CLIP_FIT.vectorWidth] ?? 1)) < CLIP_FIT.sameScale);
+}
+
 export function fitClip(clip: AnimationClip, source: Object3D, target: Object3D): AnimationClip {
   source.updateWorldMatrix(true, true);
   target.updateWorldMatrix(true, true);
@@ -89,7 +95,7 @@ export function fitClip(clip: AnimationClip, source: Object3D, target: Object3D)
     const aim: TrackTarget = targetOf(track);
     const from: Object3D | undefined = source.getObjectByName(aim.node);
     const to: Object3D | undefined = target.getObjectByName(aim.node);
-    if (to === undefined) {
+    if (to === undefined || (aim.property === 'scale' && keepsScale(track, to))) {
       changed = true;
       continue;
     }

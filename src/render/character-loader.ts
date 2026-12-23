@@ -3,6 +3,7 @@ import { mageCharm } from './mage-charm.ts';
 import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
 import { finishCrest, finishEnemy } from './enemy-finish.ts';
 import { finishArmour } from './armour-finish.ts';
+import type { BodyLook } from './body-build.ts';
 import { MONSTER_FINISHES, RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { Bone, BufferGeometry, Group, IUniform, Material, Object3D } from 'three';
@@ -57,6 +58,7 @@ const PORTRAIT = { millisecondsPerSecond: 1000 } as const;
 
 export interface RigLook {
   readonly enemy?: MonsterDef;
+  readonly wear?: BodyLook;
   readonly tint: string;
   readonly glow: string;
   readonly ghost: GhostUniforms | null;
@@ -237,14 +239,14 @@ function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: numb
     const make = (light: RigGlow): MeshStandardMaterial => {
       const result: MeshStandardMaterial = flashOne(entry, look, light, wakeLamps, skinTint, accent, appearance);
       if (surface !== undefined) finishArmour(result, surface.geometry, surface.wearable);
-      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy);
+      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear);
       return result;
     };
     const material: MeshStandardMaterial = make(glow);
     appearance?.add(material, wearable?.region);
     if (rests !== null && look.ghost === null) {
       const piece: string = surface === undefined ? '' : `${surface.wearable.frame}|${surface.wearable.def.id}|${surface.index}`;
-      const key: string = `flash|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${look.enemy?.id ?? ''}|${piece}`;
+      const key: string = `flash|${look.tint}|${look.glow}|${skinTint}|${look.feather}|${wakeLamps}|${look.enemy?.id ?? ''}|${look.wear?.grain ?? 1}|${piece}`;
       rests.set(material, restLook(entry, key, (): MeshStandardMaterial => make(REST_GLOW)));
     }
     cloned.push(material);

@@ -34,7 +34,7 @@ export interface ClipPlayer {
   freeze(on: boolean): void;
 }
 
-export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeSwitch: () => void): ClipPlayer {
+export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeSwitch: () => void, stood: number = 0): ClipPlayer {
   let current: AnimationAction = rig.mixer.clipAction(first);
   let follow: FollowThrough | null = null;
   const blend: MotionBlend = motionBlend(current);
@@ -42,6 +42,7 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
   let frozen: boolean = false;
   current.timeScale = rig.def.idleRate;
   current.play();
+  current.time = stood * first.duration;
 
   const advancePose = (step: number | null): void => {
     if (step !== null && !frozen) blend.advance(step);
@@ -76,7 +77,7 @@ export function createClipPlayer(rig: RigInstance, first: AnimationClip, beforeS
       return;
     }
     follow = null;
-    const strideTime: number = !restart && !keepPhase && next.isRunning() ? next.time : 0;
+    const strideTime: number = !restart && !keepPhase && next.isRunning() ? next.time : clip === first ? stood * clip.duration : 0;
     blend.enter(next, fade, restart);
     next.reset();
     next.time = strideTime;

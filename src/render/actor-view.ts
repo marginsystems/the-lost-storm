@@ -192,14 +192,14 @@ function primeClips(rig: RigInstance): void {
   for (const clip of rig.clips.hit) rig.mixer.clipAction(clip);
 }
 
-export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG): ActorView {
+export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG, stood: number = 0): ActorView {
   const sample: StrideSample = strideSample();
   const steering: StrideTurn = strideTurn(scale);
   let contacts: StrideContact | undefined;
   const clips: ClipPlayer = createClipPlayer(rig, idleClip(rig), (): void => {
     recoil.restore();
     runningLean?.restore();
-  });
+  }, stood);
   let oneShot: number = 0;
   let dead: boolean = false;
   let fading: boolean = false;
