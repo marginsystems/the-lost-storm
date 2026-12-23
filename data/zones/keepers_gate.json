@@ -196,7 +196,7 @@
     {
       "prop": "gate_statue_base",
       "x": 24,
-      "z": 4.4,
+      "z": 4.1,
       "y": 0,
       "rotationDegrees": 0
     },
@@ -272,10 +272,10 @@
     },
     {
       "prop": "cut_wall_ruin",
-      "x": 24,
-      "z": 2.6,
+      "x": 21.4,
+      "z": 1.9,
       "y": 0,
-      "rotationDegrees": 0
+      "rotationDegrees": 6
     },
     {
       "prop": "brazier",
@@ -310,28 +310,28 @@
     {
       "prop": "gate_statue",
       "x": 24,
-      "z": 4.4,
-      "y": 1.82,
+      "z": 4.1,
+      "y": 3.22,
       "rotationDegrees": 0
     },
     {
       "prop": "candles",
-      "x": 22.7,
-      "z": 5.9,
+      "x": 22.5,
+      "z": 6.75,
       "y": 0,
       "rotationDegrees": 40
     },
     {
       "prop": "candles",
       "x": 23.3,
-      "z": 6.3,
+      "z": 7.1,
       "y": 0,
       "rotationDegrees": 190
     },
     {
       "prop": "candles",
-      "x": 25.2,
-      "z": 6.0,
+      "x": 25.5,
+      "z": 6.7,
       "y": 0,
       "rotationDegrees": 300
     },
