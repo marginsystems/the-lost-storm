@@ -27,7 +27,14 @@ interface RestJoint {
   turned: boolean;
 }
 
-export interface RestingBody {
+interface Settling {
+  readonly ground: number;
+  readonly share: number;
+  readonly pace: number;
+  readonly onward: boolean;
+}
+
+export interface FloorBody {
   readonly trunk: readonly RestJoint[];
   readonly arms: readonly RestJoint[];
   readonly legs: readonly RestJoint[];
@@ -39,7 +46,7 @@ export interface FloorRest {
   undo(): void;
 }
 
-export const NOTHING_RESTS: RestingBody = { trunk: [], arms: [], legs: [] };
+export const NOTHING_RESTS: FloorBody = { trunk: [], arms: [], legs: [] };
 
 const from: Vector3 = new Vector3();
 const spot: Vector3 = new Vector3();
@@ -67,7 +74,7 @@ function bonesOf(root: Object3D, def: Pick<RigDef, 'bodyParts'>, parts: readonly
   });
 }
 
-export function restingBody(root: Object3D, def: Pick<RigDef, 'bodyParts' | 'private'>): RestingBody {
+export function floorBody(root: Object3D, def: Pick<RigDef, 'bodyParts' | 'private'>): FloorBody {
   if (def.private === undefined) return NOTHING_RESTS;
   const hullOf: (joint: Object3D, next?: Object3D) => JointHull = bodyHull(root);
   const spine: readonly Object3D[] = bonesOf(root, def, FLOOR_REST.trunk);
@@ -109,14 +116,24 @@ function lowestOf(joint: RestJoint, points: readonly Vector3[], low: number): nu
   return least;
 }
 
+function touching(joint: RestJoint): readonly Vector3[] {
+  return joint.next.length === 0 ? joint.hull.all : joint.hull.flesh;
+}
+
 function lowestBelow(joint: RestJoint, low: number): number {
-  let least: number = lowestOf(joint, joint.hull.all, low);
+  let least: number = lowestOf(joint, touching(joint), low);
+  for (const child of joint.next) least = lowestBelow(child, least);
+  return least;
+}
+
+function lowestBeyond(joint: RestJoint): number {
+  let least: number = Infinity;
   for (const child of joint.next) least = lowestBelow(child, least);
   return least;
 }
 
 function lowestHeld(joint: RestJoint): number {
-  let least: number = lowestOf(joint, joint.hull.all, Infinity);
+  let least: number = lowestOf(joint, touching(joint), Infinity);
   for (const child of joint.next) least = lowestOf(child, child.next.length === 0 ? child.hull.all : child.hull.beside, least);
   return least;
 }
@@ -156,25 +173,27 @@ function follow(joint: RestJoint, share: number, pace: number): void {
   node.updateWorldMatrix(false, true);
 }
 
-function settle(joint: RestJoint, ground: number, share: number, pace: number, fall: number): void {
+function settle(joint: RestJoint, fall: number, floor: Settling): void {
+  const { ground, share, pace, onward } = floor;
   from.setFromMatrixPosition(joint.node.matrixWorld);
   goal.set(0, 0, 0);
   const whole = (): number => lowestBelow(joint, Infinity);
   const own = (): number => lowestHeld(joint);
-  const clear: number = fall > 0 ? whole() - ground : 0;
+  const clear: number = fall > 0 ? lowestBeyond(joint) - ground : 0;
   if (clear > 0 && clear < Infinity) {
     swingTo(-Math.min(fall, clear), FLOOR_REST.droopMost);
-    if (afterSwing(whole) < ground - FLOOR_REST.dip) goal.set(0, 0, 0);
+    const after: number = afterSwing(whole);
+    if (after < ground - FLOOR_REST.dip && after < whole()) goal.set(0, 0, 0);
   } else {
     const low: number = own();
     if (low < ground) swingTo(ground - low, 0);
     if (low < ground && afterSwing(own) < low) goal.set(0, 0, 0);
   }
   follow(joint, share, pace);
-  for (const child of joint.next) settle(child, ground, share, pace, 0);
+  for (const child of joint.next) settle(child, onward && child.next.length > 0 ? fall : 0, floor);
 }
 
-export function createFloorRest(root: Object3D, body: RestingBody): FloorRest {
+export function createFloorRest(root: Object3D, body: FloorBody): FloorRest {
   const limbs: readonly RestJoint[] = [...body.arms, ...body.legs];
   let raised: number = 0;
   return {
@@ -185,12 +204,12 @@ export function createFloorRest(root: Object3D, body: RestingBody): FloorRest {
       const pace: number = -Math.expm1(-dt / FLOOR_REST.follow);
       root.updateMatrixWorld(true);
       let low: number = ground;
-      for (const joint of body.trunk) low = lowestOf(joint, joint.hull.girth, low);
+      for (const joint of body.trunk) low = lowestOf(joint, joint.hull.flesh, low);
       raised += (Math.min(FLOOR_REST.raiseMost * size, ground - low) * share - raised) * pace;
       root.position.y += raised;
       root.updateMatrixWorld(true);
-      for (const arm of body.arms) settle(arm, ground, share, pace, raised);
-      for (const leg of body.legs) settle(leg, ground, share, pace, Infinity);
+      for (const arm of body.arms) settle(arm, raised, { ground, share, pace, onward: false });
+      for (const leg of body.legs) settle(leg, Infinity, { ground, share, pace, onward: true });
     },
     hold(): void {
       root.position.y += raised;

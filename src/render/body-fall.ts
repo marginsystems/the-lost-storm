@@ -5,7 +5,7 @@ import type { Blow } from './body-recoil.ts';
 import type { Landing } from './fall-dust.ts';
 import type { FallShape } from './fall-shape.ts';
 import { fallShape, timeFallen } from './fall-shape.ts';
-import { createFloorRest, NOTHING_RESTS, type FloorRest, type RestingBody } from './floor-rest.ts';
+import { createFloorRest, NOTHING_RESTS, type FloorRest, type FloorBody } from './floor-rest.ts';
 import { createHeldDrop, droppedShape, type HeldDrop } from './held-drop.ts';
 
 export const BODY_FALL = {
@@ -115,7 +115,7 @@ function shapesOf(clips: readonly AnimationClip[]): Map<AnimationClip, FallShape
 
 const emptyHands = (): readonly Object3D[] => [];
 
-export function createBodyFall(root: Object3D, clips: readonly AnimationClip[], hips: Object3D | null, head: Object3D | null, inHands: () => readonly Object3D[] = emptyHands, resting: RestingBody = NOTHING_RESTS): BodyFall {
+export function createBodyFall(root: Object3D, clips: readonly AnimationClip[], hips: Object3D | null, head: Object3D | null, inHands: () => readonly Object3D[] = emptyHands, resting: FloorBody = NOTHING_RESTS): BodyFall {
   const lie: FloorRest = createFloorRest(root, resting);
   const drop: HeldDrop = createHeldDrop();
   const shapes: Map<AnimationClip, FallShape> = shapesOf(clips);

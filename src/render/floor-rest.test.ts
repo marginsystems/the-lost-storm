@@ -4,7 +4,7 @@ import { Bone, BufferGeometry, Float32BufferAttribute, Group, type Matrix4, Mesh
 import { loadContent } from '../../sim/content/content.ts';
 import type { RigDef } from '../../sim/content/types.ts';
 import { must } from '../../test/support.ts';
-import { createFloorRest, FLOOR_REST, type FloorRest, restingBody } from './floor-rest.ts';
+import { createFloorRest, FLOOR_REST, type FloorRest, floorBody } from './floor-rest.ts';
 
 const DT: number = 1 / 60;
 const SIZE: number = 1;
@@ -31,13 +31,13 @@ const SPOTS: readonly (readonly [string, string | null, number, number, number])
   ['foot_l', 'calf_l', 0, -0.1, -0.4],
 ];
 
-function fallenAt(height: number, thick: number = GIRTH): Fallen {
+function fallenAt(height: number, footRise: number = 0): Fallen {
   const root: Group = new Group();
   const bones: Map<string, Bone> = new Map<string, Bone>();
   for (const [name, above, x, y, z] of SPOTS) {
     const bone: Bone = new Bone();
     bone.name = name;
-    bone.position.set(x, above === null ? height : y, z);
+    bone.position.set(x, above === null ? height : y + (name === 'foot_l' ? footRise : 0), z);
     (above === null ? root : must(bones.get(above), above)).add(bone);
     bones.set(name, bone);
   }
@@ -50,7 +50,7 @@ function fallenAt(height: number, thick: number = GIRTH): Fallen {
     const middle: Vector3 = bone.getWorldPosition(new Vector3());
     for (let step: number = 0; step < ROUND; step++) {
       const angle: number = (step / ROUND) * Math.PI * 2;
-      points.push(middle.x, middle.y + Math.cos(angle) * thick, middle.z + Math.sin(angle) * thick);
+      points.push(middle.x, middle.y + Math.cos(angle) * GIRTH, middle.z + Math.sin(angle) * GIRTH);
       joints.push(index, 0, 0, 0);
       weights.push(1, 0, 0, 0);
     }
@@ -87,7 +87,7 @@ function turns(body: Fallen): number[][] {
 void test('a body that ends in the floor comes to lie on it, arms and legs with it', (): void => {
   const body: Fallen = fallenAt(0.05);
   assert.ok(lowestSkin(body) < -0.2, `starts at ${lowestSkin(body)}`);
-  pressed(body, createFloorRest(body.root, restingBody(body.root, def)), EASED);
+  pressed(body, createFloorRest(body.root, floorBody(body.root, def)), EASED);
   assert.ok(lowestSkin(body) > -FLOOR_REST.give - 0.01, `ends at ${lowestSkin(body)}`);
   assert.ok(lowestSkin(body) < 0.01, `floats at ${lowestSkin(body)}`);
 });
@@ -97,16 +97,25 @@ void test('a leg left hanging in the air comes down to the floor', (): void => {
   const foot: Bone = must(body.bones.get('foot_l'), 'foot');
   body.root.updateMatrixWorld(true);
   const before: number = foot.getWorldPosition(new Vector3()).y;
-  pressed(body, createFloorRest(body.root, restingBody(body.root, def)), EASED);
+  pressed(body, createFloorRest(body.root, floorBody(body.root, def)), EASED);
   body.root.updateMatrixWorld(true);
   const after: number = foot.getWorldPosition(new Vector3()).y;
   assert.ok(after < before - 0.05, `${after} against ${before}`);
   assert.ok(lowestSkin(body) > -FLOOR_REST.give - 0.01);
 });
 
+void test('a knee lifted out of the floor does not leave its foot up in the air', (): void => {
+  const body: Fallen = fallenAt(0.05, 0.2);
+  const foot: Bone = must(body.bones.get('foot_l'), 'foot');
+  pressed(body, createFloorRest(body.root, floorBody(body.root, def)), EASED);
+  body.root.updateMatrixWorld(true);
+  const sole: number = foot.getWorldPosition(new Vector3()).y - GIRTH;
+  assert.ok(sole < 0.1, `the sole hangs at ${sole}`);
+});
+
 void test('the body eases onto the floor instead of jumping there in one frame', (): void => {
   const body: Fallen = fallenAt(0.05);
-  const rest: FloorRest = createFloorRest(body.root, restingBody(body.root, def));
+  const rest: FloorRest = createFloorRest(body.root, floorBody(body.root, def));
   const lows: number[] = [lowestSkin(body)];
   for (let frame: number = 0; frame < EASED; frame++) {
     pressed(body, rest, 1);
@@ -119,7 +128,7 @@ void test('the body eases onto the floor instead of jumping there in one frame',
 
 void test('a settled body keeps its height while its pose stands still', (): void => {
   const body: Fallen = fallenAt(0.05);
-  const rest: FloorRest = createFloorRest(body.root, restingBody(body.root, def));
+  const rest: FloorRest = createFloorRest(body.root, floorBody(body.root, def));
   pressed(body, rest, EASED);
   const lying: number = body.root.position.y;
   assert.ok(lying > 0);
@@ -131,7 +140,7 @@ void test('a settled body keeps its height while its pose stands still', (): voi
 void test('a body that gets up again has every joint back where it was', (): void => {
   const body: Fallen = fallenAt(0.05);
   const before: number[][] = turns(body);
-  const rest: FloorRest = createFloorRest(body.root, restingBody(body.root, def));
+  const rest: FloorRest = createFloorRest(body.root, floorBody(body.root, def));
   pressed(body, rest, EASED);
   assert.notDeepEqual(turns(body), before);
   rest.undo();
@@ -143,7 +152,7 @@ void test('a body that gets up again has every joint back where it was', (): voi
 
 void test('the lift follows the body when the floor and the body sink together', (): void => {
   const body: Fallen = fallenAt(0.05);
-  const rest: FloorRest = createFloorRest(body.root, restingBody(body.root, def));
+  const rest: FloorRest = createFloorRest(body.root, floorBody(body.root, def));
   pressed(body, rest, EASED);
   const pose: number[][] = turns(body);
   for (let frame: number = 0; frame < EASED; frame++) {
@@ -158,7 +167,7 @@ void test('a hero, whose clips were made for the body, is left alone', (): void 
   const body: Fallen = fallenAt(0.05);
   const before: Matrix4 = body.root.matrixWorld.clone();
   const pose: number[][] = turns(body);
-  pressed(body, createFloorRest(body.root, restingBody(body.root, hero)), EASED);
+  pressed(body, createFloorRest(body.root, floorBody(body.root, hero)), EASED);
   body.root.updateMatrixWorld(true);
   assert.deepEqual(turns(body), pose);
   assert.ok(body.root.matrixWorld.equals(before));

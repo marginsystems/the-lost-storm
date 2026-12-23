@@ -43,12 +43,20 @@ void test('points beside the bone are told from points along it', (): void => {
   assert.ok(!has(hull.beside, 0.4, -0.05, 0));
 });
 
-void test('a long loose flap does not count towards the girth', (): void => {
+void test('a long loose flap does not count as flesh', (): void => {
   const { root, upper } = limb([[0, 0.8, 0], [0, 1.2, 0], [0, 1, 0.2], [0, 1, -0.2], [0, 0, 0]]);
   const hull: JointHull = bodyHull(root)(upper);
   assert.ok(has(hull.all, 0, -1, 0));
-  assert.ok(!has(hull.girth, 0, -1, 0));
-  assert.ok(has(hull.girth, 0, -0.2, 0));
+  assert.ok(!has(hull.flesh, 0, -1, 0));
+  assert.ok(has(hull.flesh, 0, -0.2, 0));
+});
+
+void test('a spike that sticks out behind a knee does not count as flesh', (): void => {
+  const { root, upper, lower } = limb([[0, 0.9, 0], [0, 1.1, 0], [0, 1, 0.1], [0, 1, -0.1], [0.3, 0.9, 0], [-0.5, 1.05, 0]]);
+  const hull: JointHull = bodyHull(root)(upper, lower);
+  assert.ok(has(hull.all, -0.5, 0.05, 0));
+  assert.ok(!has(hull.flesh, -0.5, 0.05, 0));
+  assert.ok(has(hull.flesh, 0, -0.1, 0));
 });
 
 void test('a joint that moves no skin of its own has no points', (): void => {

@@ -6,7 +6,7 @@ import { createWakeLayer, type WakeLayer } from './wake-layer.ts';
 import { RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { AnimationAction, AnimationClip, Box3, Color, Object3D } from 'three';
 import type { FlightBody } from './flight-body.ts';
-import { restingBody } from './floor-rest.ts';
+import { floorBody } from './floor-rest.ts';
 import { createFlightBody } from './flight-body.ts';
 import { turnRoot } from './root-turn.ts';
 import { wakeClipTime, type WakePose } from './wake-pose.ts';
@@ -220,7 +220,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   const joints: BodyJoints = bodyJoints(rig.root, rig.def.bodyParts);
   const { head, hips, upperChest } = joints;
   const recoil: BodyRecoil = createBodyRecoil(joints);
-  const fall: BodyFall = createBodyFall(rig.root, rig.clips.death, hips ?? null, head ?? null, rig.inHands, restingBody(rig.root, rig.def));
+  const fall: BodyFall = createBodyFall(rig.root, rig.clips.death, hips ?? null, head ?? null, rig.inHands, floorBody(rig.root, rig.def));
   let runningLean: RunningLean | undefined;
   const centre: SpinCentre = createSpinCentre();
   let centring: boolean = false;
