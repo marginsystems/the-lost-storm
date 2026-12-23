@@ -2,6 +2,7 @@ import type { Camera, Ray } from 'three';
 import type { WorldEvent, World } from '../../sim/world/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Effects } from './effects.ts';
+import type { LootTouch } from './loot-landing.ts';
 import type { FlameSite } from './torch-flames.ts';
 import type { MomentCompiler } from './moment-warm.ts';
 import type { MomentView, MomentViewDeps } from './moment-view.ts';
@@ -45,6 +46,7 @@ export function momentEffects(effects: Effects, deps: MomentViewDeps, compiler: 
         warnInConsole(`Moment strikes: ${world.strikeMisses} strikes in a row found no clear spot in ${world.zone.id}`);
       }
     },
+    lootTouched: (touches: readonly LootTouch[]): void => effects.lootTouched(touches),
     clickMarker(x: number, z: number, hostile: boolean): void {
       effects.clickMarker(x, z, hostile);
     },

@@ -79,6 +79,8 @@ import { createGuardShimmers, GUARD_SHIMMERS } from './guard-shimmer.ts';
 import type { ReviveTethers } from './revive-tether.ts';
 import { createReviveTethers } from './revive-tether.ts';
 import { heroFootfall } from './hero-footfall.ts';
+import type { LootTouch } from './loot-landing.ts';
+import { showTouch } from './loot-landing.ts';
 import { handleEchoBurst, handleGuardedBurst, handleHazardBurst, handleReviveBurst, handleWorldBurst } from './effects-bursts.ts';
 import type { EffectBurstKit } from './effects-bursts.ts';
 export const EFFECTS = {
@@ -112,6 +114,7 @@ export interface Effects {
   handle(events: readonly WorldEvent[], world: World): void;
   update(dt: number, world: World): void;
   clickMarker(x: number, z: number, hostile: boolean): void;
+  lootTouched(touches: readonly LootTouch[]): void;
   takeMoment(): boolean;
   setTorches(points: readonly FlameSite[]): void;
   clear(): void;
@@ -302,6 +305,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     },
     takeMoment(): boolean {
       return feel.take();
+    },
+    lootTouched(touches: readonly LootTouch[]): void {
+      for (const touch of touches) showTouch(burstKit, touch);
     },
     clickMarker(x: number, z: number, hostile: boolean): void {
       strokes.clickMarker(x, z, hostile);
