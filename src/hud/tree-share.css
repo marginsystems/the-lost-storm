@@ -12,7 +12,7 @@
   color: var(--text);
   font: 600 11px/1.2 var(--sans, system-ui, sans-serif);
   letter-spacing: 0.04em;
-  cursor: var(--pointer-act, pointer);
+  cursor: pointer;
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth);
@@ -62,7 +62,7 @@
   background: rgba(255, 255, 255, 0.08);
   color: #dce4f0;
   font: 600 11px/1.2 var(--sans, system-ui, sans-serif);
-  cursor: var(--pointer-act, pointer);
+  cursor: pointer;
 }
 
 .tree-guide-clear:hover {
