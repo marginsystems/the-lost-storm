@@ -28,6 +28,10 @@ export interface AwningFlutter {
   dispose(): void;
 }
 
+export function hangsInWind(material: string, hem: AwningWind): boolean {
+  return material === hem.material || material.startsWith(`${hem.material}_`);
+}
+
 export function createAwningFlutter(source: BufferGeometry, hem: AwningWind): AwningFlutter | null {
   if (!source.hasAttribute('position')) return null;
   const original = source.getAttribute('position');

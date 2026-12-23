@@ -392,41 +392,12 @@ def waypoint_cairn() -> list[Node]:
     return [Node("dais", base), Node("focal", focal, (0.0, back, 1.6))]
 
 
-Rect = tuple[float, float, float, float]
 
 
 def block(kit: Kit, name: str, x: float, y: float, sx: float, sy: float, z0: float, z1: float, yaw: float = 0.0, tilt_x: float = 0.0, tilt_y: float = 0.0, jag: float = 0.0, bevel: float = 0.02) -> Matrix:
     shape: Matrix = settled(x, y, 0.0, yaw, tilt_x, tilt_y)
     prism(kit, name, [(-sx / 2.0, -sy / 2.0), (sx / 2.0, -sy / 2.0), (sx / 2.0, sy / 2.0), (-sx / 2.0, sy / 2.0)], z0, z1, shape, jag=jag, bevel=bevel)
     return shape
-
-
-def flagstones(kit: Kit, at: Point, reach: Point, cell: float, holes: list[Rect], missing: float, heaved: float) -> None:
-    gap: float = 0.03
-    rows: int = int(reach[1] * 2.0 / cell) + 1
-    for row in range(rows):
-        y0: float = -reach[1] + row * cell
-        y1: float = y0 + cell
-        x0: float = -reach[0] - kit.rng.random() * cell
-        while x0 < reach[0]:
-            x1: float = x0 + cell * (0.7 + kit.rng.random() * 0.6)
-            cx: float = (x0 + x1) / 2.0
-            cy: float = (y0 + y1) / 2.0
-            edge: float = (cx / reach[0]) ** 2 + (cy / reach[1]) ** 2
-            covered: bool = any(x1 > hx0 and x0 < hx1 and y1 > hy0 and y0 < hy1 for hx0, hx1, hy0, hy1 in holes)
-            outside: bool = edge > 0.7 + kit.rng.random() * 0.4
-            lost: bool = kit.rng.random() < missing
-            if not covered and not outside and not lost:
-                lift: float = 0.0
-                tilt: float = 0.0
-                if kit.rng.random() < heaved:
-                    lift = 0.04 + kit.rng.random() * 0.05
-                    tilt = 0.08 + kit.rng.random() * 0.1
-                sink: float = max(0.0, edge - 0.5) * 0.1
-                footprint: list[Point] = [(x0 + gap - cx + kit.spread(0.03), y0 + gap - cy + kit.spread(0.03)), (x1 - gap - cx + kit.spread(0.03), y0 + gap - cy + kit.spread(0.03)), (x1 - gap - cx + kit.spread(0.03), y1 - gap - cy + kit.spread(0.03)), (x0 + gap - cx + kit.spread(0.03), y1 - gap - cy + kit.spread(0.03))]
-                shape: Matrix = settled(at[0] + cx, at[1] + cy, lift, kit.spread(0.05), kit.spread(tilt), kit.spread(tilt))
-                prism(kit, "stone", footprint, -PAD_SINK, PAD_TOP - 0.02 - sink + kit.spread(0.02), shape, jag=0.012, bevel=0.015)
-            x0 = x1
 
 
 def chips(kit: Kit, at: Point, count: int, reach: float, low: float, high: float) -> None:
@@ -448,7 +419,6 @@ ARCH_PIER: float = 0.62
 
 def way_up() -> list[Node]:
     frame: Kit = Kit(51)
-    flagstones(frame, (0.0, -0.3), (3.1, 2.5), 0.66, [(-1.95, 1.95, -1.15, 0.95)], 0.1, 0.16)
     for x0, x1, drop in ((-1.78, -0.62, 0.03), (-0.6, 0.64, 0.0), (0.66, 1.8, 0.05)):
         block(frame, "monument", (x0 + x1) / 2.0, frame.spread(0.02), x1 - x0, 1.2, -PAD_SINK, ARCH_PLINTH - drop, yaw=frame.spread(0.015), bevel=0.025)
     for index, (depth, height) in enumerate(((0.36, 0.28), (0.36, 0.14))):
@@ -534,7 +504,6 @@ def well_post(kit: Kit, x: float, y: float, height: float, broken: bool, lit: bo
 def way_down() -> list[Node]:
     frame: Kit = Kit(61)
     top: float = WELL_RIM + WELL_COPING
-    flagstones(frame, (0.0, 0.0), (2.75, 2.7), 0.62, [(-1.7, 1.7, -1.85, 1.95)], 0.1, 0.16)
     for side in (-1.0, 1.0):
         x: float = side * (WELL_HALF + 0.28)
         cuts: list[float] = [WELL_FRONT + 0.15, WELL_FRONT + 0.85 + frame.spread(0.08), 0.2 + frame.spread(0.08), WELL_BACK + 0.05]
@@ -573,7 +542,6 @@ def way_down() -> list[Node]:
 def checkpoint() -> list[Node]:
     stone: Kit = Kit(71)
     back: float = 1.9
-    flagstones(stone, (0.0, back), (1.25, 1.05), 0.5, [(-0.55, 0.55, -0.36, 0.36)], 0.12, 0.2)
     block(stone, "monument", 0.0, back, 1.0, 0.66, -PAD_SINK, 0.22, yaw=0.06, tilt_y=0.03, jag=0.03, bevel=0.025)
     shape: Matrix = settled(0.02, back + 0.03, 0.14, 0.06, -0.07, 0.04)
     prism(stone, "monument", [(-0.32, -0.15), (0.32, -0.15), (0.32, 0.15), (-0.32, 0.15)], 0.0, 1.62, shape, jag=0.05, slope=(-0.22, 0.0), bevel=0.025)

@@ -578,22 +578,15 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 
 The four sealed vaults are built by `blender/build_vaults.py`, which shares the stonework of `blender/build_markers.py`. Run it with an output folder, compress each `vault_*.glb` with `node tools/compress-models.ts` and copy them to `public/models/world/`.
 
-When rebuilding the checkpoint stone, run this additional pass after its first compression to reach 796 triangles.
-
-```bash
-node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/checkpoint_stone.glb
-node tools/compress-models.ts public/models/world/checkpoint_stone.glb
-```
-
 | File | What it is | Source | Licence |
 |---|---|---|---|
-| `public/models/world/banner.glb` | Hanging banner | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/banner_wide.glb` | Wide hanging banner with a boss | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/banner.glb` | Draped banner with a border, an hourglass and a swallow tail | Built by `blender/build_environment.py` from `blender/hanging.py` | MIT |
+| `public/models/world/banner_wide.glb` | The wide form of the draped banner | Built by `blender/build_environment.py` from `blender/hanging.py` | MIT |
 | `public/models/world/bench.glb` | Bench | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/brazier.glb` | Wrought iron fire basket on three bent legs, with a bed of embers, heaped coals and two charred logs | Built by `blender/build_environment.py` from `blender/fire_basket.py` | MIT |
 | `public/models/world/bridge_broken.glb` | Broken timber bridge | Built by `blender/build_road.py` | MIT |
 | `public/models/world/cairn.glb` | Octagonal stone votive with iron bands | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle sunk among cracked flagstones, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
+| `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/candles.glb` | Three candles | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/column.glb` | Round column | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/column_broken.glb` | Broken column | Built by `blender/build_environment.py` | MIT |
@@ -662,12 +655,12 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/waypoint_obelisk.glb` | Waypoint: an obelisk on a cracked two-piece plinth behind a sunken ring of broken flagstones, its shaft in three stones (a standing stump, then `drum` and `crown` on their own nodes, which lie fallen at `drum_fallen` and `crown_fallen` until the waypoint wakes), a lit channel and cross marks down its face and on the centre stone (`glyph`), rubble, and a crystal shard on its own node (`focal`) above the top | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/waypoint_columns.glb` | Waypoint: two broken columns, one tall and one a stump with a fallen drum, lit bands around them (`glyph`), flanking a sunken ring of broken flagstones around a carved centre stone, and a crystal shard on its own node (`focal`) | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/waypoint_cairn.glb` | Waypoint: a cairn of rough stacked boulders with a carved face stone leaning on it (`glyph` marks), a sunken ring of broken flagstones around a carved centre stone, rubble, and a crystal shard on its own node (`focal`) on top | Made for this game: built by `blender/build_markers.py` | MIT |
-| `public/models/world/way_down.glb` | Way down: a stone well sunk in broken, heaved flagstones, its coping laid in separate settled blocks with one slumped, corner posts at three heights and one fallen beside its stump, lit marks on the coping, the posts and a chevron on the back stone (`glyph`), rubble around it, a floor and back plane for the shader inside (`veil`), and a lid that closes it (`seal`) | Made for this game: built by `blender/build_markers.py` | MIT |
+| `public/models/world/way_down.glb` | Way down: a stone well, its coping laid in separate settled blocks with one slumped, corner posts at three heights and one fallen beside its stump, lit marks on the coping, the posts and a chevron on the back stone (`glyph`), rubble around it, a floor and back plane for the shader inside (`veil`), and a lid that closes it (`seal`) | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/vault_kiln.glb` | Sealed vault: stone furnace banded in riveted iron, with a barred ember grate, an ember showing through one wall and iron lid plates over glowing seams; separate nodes for the broken flagstone apron (`base`), four wall panels, `lid`, chains (`bonds`), padlock (`lock`, `shackle`) and its lit `keyhole` | Made for this game: built by `blender/build_vaults.py` | MIT |
 | `public/models/world/vault_glacier.glb` | Sealed vault: stone ring grown over with ice shards and icicles, closed by slabs of ice; separate nodes for the broken flagstone apron (`base`), four wall panels, `lid`, chains (`bonds`), padlock (`lock`, `shackle`) and its lit `keyhole` | Made for this game: built by `blender/build_vaults.py` | MIT |
 | `public/models/world/vault_sluice.glb` | Sealed vault: tarred plank walls braced with iron straps and a valve wheel, closed by a plank deck; separate nodes for the broken flagstone apron (`base`), four wall panels, `lid`, chains (`bonds`), padlock (`lock`, `shackle`) and its lit `keyhole` | Made for this game: built by `blender/build_vaults.py` | MIT |
 | `public/models/world/vault_folio.glb` | Sealed vault: stone bookcase wall with worn books on its shelves, closed by stone slabs under a clasped book; separate nodes for the broken flagstone apron (`base`), four wall panels, `lid`, chains (`bonds`), padlock (`lock`, `shackle`) and its lit `keyhole` | Made for this game: built by `blender/build_vaults.py` | MIT |
-| `public/models/world/way_up.glb` | Way up: a round arch of uneven voussoirs, one broken and the keystone slipped, on piers laid in courses, standing on a cracked plinth above worn, broken steps in an apron of sunken flagstones, lit marks on the piers and a chevron over the key (`glyph`), a fallen block and rubble at its foot, a plane filling the opening for the shader (`veil`), and a slab that closes it (`seal`) | Made for this game: built by `blender/build_markers.py` | MIT |
+| `public/models/world/way_up.glb` | Way up: a round arch of uneven voussoirs, one broken and the keystone slipped, on piers laid in courses, standing on a cracked plinth above worn, broken steps, lit marks on the piers and a chevron over the key (`glyph`), a fallen block and rubble at its foot, a plane filling the opening for the shader (`veil`), and a slab that closes it (`seal`) | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/warden_stone.glb` | Road marker stone with a lantern hook | Built by `blender/build_road.py` | MIT |
 | `public/models/world/wide_stair.glb` | Broad flight of worn steps | Built by `blender/build_road.py` | MIT |
 
@@ -991,6 +984,7 @@ sh tools/half-textures.sh
 | `public/textures/burlap_color.webp`, `public/textures/burlap_normal.webp`, `public/textures/burlap_orm.webp`, `public/textures/half/burlap_color.webp`, `public/textures/half/burlap_normal.webp`, `public/textures/half/burlap_orm.webp` | "Hessian 230" (`hessian_230`) | colormass, Rico Cilliers | CC0 1.0 |
 | `public/textures/pale_weave_color.webp`, `public/textures/half/pale_weave_color.webp` | "Hessian 230" (`hessian_230`), bleached: `burlap_color.webp` in grey with `ffmpeg -vf "scale=512:512:flags=lanczos,format=gray,eq=contrast=0.34:brightness=0.36"`, for cloth that takes any tint | colormass, Rico Cilliers | CC0 1.0 |
 | `public/textures/plaster_color.webp`, `public/textures/plaster_normal.webp`, `public/textures/plaster_orm.webp`, `public/textures/half/plaster_color.webp`, `public/textures/half/plaster_normal.webp`, `public/textures/half/plaster_orm.webp` | "Worn Plaster Wall" (`worn_plaster_wall`) | Dimitrios Savva | CC0 1.0 |
+| `public/textures/cut_stone_color.webp`, `public/textures/half/cut_stone_color.webp` | "Worn Plaster Wall" (`worn_plaster_wall`), with the upright post cut out and the two sides blended over it, for blocks of cut stone | Dimitrios Savva, edited for this game | CC0 1.0 |
 | `public/textures/slates_color.webp`, `public/textures/slates_normal.webp`, `public/textures/slates_orm.webp`, `public/textures/half/slates_color.webp`, `public/textures/half/slates_normal.webp`, `public/textures/half/slates_orm.webp` | "Roof Slates 02" (`roof_slates_02`) | Rob Tuytel | CC0 1.0 |
 | `public/textures/bark_color.webp`, `public/textures/bark_normal.webp`, `public/textures/bark_orm.webp`, `public/textures/half/bark_color.webp`, `public/textures/half/bark_normal.webp`, `public/textures/half/bark_orm.webp` | "Bark Brown 02" (`bark_brown_02`) | Rob Tuytel | CC0 1.0 |
 | `public/textures/leather_color.webp`, `public/textures/leather_normal.webp`, `public/textures/leather_orm.webp`, `public/textures/half/leather_color.webp`, `public/textures/half/leather_normal.webp`, `public/textures/half/leather_orm.webp` | "Brown Leather" (`brown_leather`) | Rob Tuytel | CC0 1.0 |
@@ -1227,15 +1221,22 @@ Standing stones, arches, spires and steps for the opening area, in `public/model
 
 Both standing stones keep the source material names. The game dresses them in the shared `hall_stone` surface, so their shipped models omit the source images.
 
-The stone steps goes from 2,061 to 1,707 triangles. The broken arch goes from 1,604 to 1,348 triangles. Together they use 3,055 triangles, down from 3,665. The opening route in the In-Between uses each mesh twice. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, retain the original shore outlines from commit `183689f`.
+The stone steps goes from 2,061 to 1,707 triangles. The opening route in the In-Between uses it twice. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, retain the original shore outlines from commit `183689f`.
 
-For a source rebuild, import the source objects for these two meshes using the shore workflow above and compress the GLBs before applying the pass.
+For a source rebuild, import the source object using the shore workflow above and compress the GLB before applying the pass.
 
 To reproduce the reduction directly, start with the compressed GLBs in commit `183689f`. Apply one pass and recompress.
 
 ```bash
-node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/shore/stone_steps.glb public/models/shore/arch_ruined_broken.glb
-node tools/compress-models.ts public/models/shore/stone_steps.glb public/models/shore/arch_ruined_broken.glb
+node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/shore/stone_steps.glb
+node tools/compress-models.ts public/models/shore/stone_steps.glb
+```
+
+The broken arch, `public/models/shore/arch_ruined_broken.glb`, is this project's own work, under MIT like the other models it builds. `tools/build-arch.ts` lays it stone by stone from the numbers in `tools/arch-stones.ts`: 43 blocks with worn edges and knocked-off corners, wedge-shaped stones in the ring, a base and a cap on each pillar, 2,671 triangles. It keeps the outline in `data/footprints.json` that the older arch had.
+
+```bash
+node tools/build-arch.ts public/models/shore/arch_ruined_broken.glb
+node tools/compress-models.ts public/models/shore/arch_ruined_broken.glb
 ```
 
 The stag statue uses 2,222 triangles. Start with the compressed original in commit `33fd6aa`, apply one simplification pass, then recompress. Keep its existing collision outline in `data/footprints.json`.
@@ -1275,7 +1276,6 @@ Poly Pizza (https://poly.pizza) lists each model below with the licence "Public 
 
 | File | Poly Pizza model | Author | Licence | Changes |
 |---|---|---|---|---|
-| `public/models/shore/arch_ruined_broken.glb` | "Modular Ruins Pack" (https://poly.pizza/m/F2LAK03B0r), object `Wall_ArchRound_Broken` | Quaternius | CC0 1.0 | Single object kept, scaled to 6 m wide |
 | `public/models/shore/statue_stag_plinth.glb` | "Modular Ruins Pack" (https://poly.pizza/m/F2LAK03B0r), object `Statue_Stag` | Quaternius | CC0 1.0 | Single object kept, scaled to 4.6 m tall |
 | `public/models/shore/stone_steps.glb` | "Modular Ruins Pack" (https://poly.pizza/m/F2LAK03B0r), object `Stairs_2` | Quaternius | CC0 1.0 | Single object kept, scaled to 3 m wide |
 | `public/models/shore/rock_pillar_faceted.glb` | "Rock Large" (https://poly.pizza/m/d2VWOdthtR) | Quaternius | CC0 1.0 | Scaled to 9.5 m tall and 4.6 m wide, palette texture replaced by a flat dark grey colour |

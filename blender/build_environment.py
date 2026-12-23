@@ -9,6 +9,7 @@ from mathutils import Vector
 
 from environment_kit import Kit, export
 from fire_basket import brazier
+from hanging import hanging_banner
 from winter_trees import COMMON_ASH, ENGLISH_OAK, WHITE_WILLOW, grow
 from masonry import UNDER, Profile, broken_wall, course, crown, fallen, fluted, heap, pillar_shaft, stone, turned
 from stonework import gate, lantern_mount, slate_roof, votive
@@ -337,26 +338,12 @@ def shrine(kit: Kit) -> None:
         kit.flame(x, y, 0.53 + height, 0.05)
 
 
-def banner(kit: Kit, half: float, strips: int, emblem: bool) -> None:
-    y: float = FRONT * 0.6
-    kit.rod("iron", (-half - 0.12, y, 3.5), (half + 0.12, y, 3.5), 0.03)
-    for x in (-half - 0.06, half + 0.06):
-        kit.rod("iron", (x, FRONT * 0.5, 3.5), (x, y - 0.02, 3.5), 0.025)
-    width: float = half * 2.0 / strips
-    for index in range(strips):
-        length: float = 2.1 + kit.rng.random() * 0.6
-        kit.sheet("cloth", (-half + width * index + 0.006, y - 0.03, 3.5), (width - 0.012, 0.0, 0.0), (0.0, 0.0, -length), 3, 8, 0.1, ragged=0.07, pinned=False)
-    if emblem:
-        kit.cylinder("iron", 0.0, y - 0.07, 2.5, 0.36, 0.04, segments=14, tilt_x=math.pi / 2.0)
-        kit.cylinder("iron", 0.0, y - 0.11, 2.5, 0.12, 0.06, segments=10, tilt_x=math.pi / 2.0)
-
-
 def banner_narrow(kit: Kit) -> None:
-    banner(kit, 0.62, 3, False)
+    hanging_banner(kit, 0.62)
 
 
 def banner_wide(kit: Kit) -> None:
-    banner(kit, 1.0, 5, True)
+    hanging_banner(kit, 1.0)
 
 
 def trestle(kit: Kit, y: float, lean: float) -> None:
