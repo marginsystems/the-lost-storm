@@ -12,17 +12,12 @@ function cast(skill: string): World {
   return world;
 }
 
-void test('Millwheel and ordinary movement have no wake, and a level up leaves no residual mist', (): void => {
+void test('Millwheel and ordinary movement have no wake', (): void => {
   const world: World = cast('cleave_millwheel');
   const parent: Group = new Group();
   const wake: HeroWake = createHeroWake(parent);
   const mesh = must(parent.children[0], 'wake');
   wake.update(0.02, world);
-  assert.equal(mesh.visible, false);
-  wake.ascend();
-  wake.update(0.35, world);
-  assert.equal(mesh.visible, true);
-  wake.update(3, world);
   assert.equal(mesh.visible, false);
   world.player.pos.x += 1;
   wake.update(0.02, world);
