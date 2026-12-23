@@ -42,6 +42,7 @@ import touchEmotesCss from './touch-emotes.css?inline';
 import touchHeldCss from './touch-held.css?inline';
 import touchCornerCss from './touch-corner.css?inline';
 import touchGlassCss from './touch-glass.css?inline';
+import touchTextCss from './touch-text.css?inline';
 import touchTitleCss from './touch-title.css?inline';
 import { t } from '../../sim/text/translate.ts';
 
@@ -210,7 +211,7 @@ function retire(root: HTMLElement): void {
 
 export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
-  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchGlassCss + touchTitleCss + touchEmotesCss;
+  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchGlassCss + touchTitleCss + touchTextCss + touchEmotesCss;
   document.head.append(style);
   const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');

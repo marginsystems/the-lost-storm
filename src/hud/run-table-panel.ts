@@ -6,6 +6,8 @@ import type { HudContext, PanelView } from './context.ts';
 import { el, label, retrigger, setClass, setText } from './dom.ts';
 import { isShort } from './gold-short.ts';
 import { iconSvg } from './icons.ts';
+import type { PurseCount } from './purse-count.ts';
+import { createPurseCount } from './purse-count.ts';
 import type { ActTabGroup, ConditionCategory, ConditionRow, GroundChainCard, GroundFloorChip, KindChip, PresetChip, TableAction, TablePick, TableView } from './run-table-model.ts';
 import { applyPreset, chooseDepth, chooseLevel, choosePick, firstPick, tableView, togglePin } from './run-table-model.ts';
 import { createTemperPane } from './run-table-temper.ts';
@@ -77,7 +79,7 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
   const role: HTMLDivElement = label('trade-role', '', naming);
   const purse: HTMLDivElement = el('div', 'trade-gold', head);
   el('span', 'gold-icon', purse).innerHTML = iconSvg('coin');
-  const gold: HTMLSpanElement = el('span', 'gold-text', purse);
+  const gold: PurseCount = createPurseCount(purse, el('span', 'gold-text', purse), true);
 
   const tabs: HTMLDivElement = el('div', 'rt-tabs', element);
   tabs.classList.add('path-tabs');
@@ -371,7 +373,7 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
   };
 
   const render = (shown: TableView): void => {
-    setText(gold, String(context.api.world.player.gold), true);
+    gold.show(context.api.world.player.gold, element.classList.contains('open'));
     setText(role, shown.summary, false);
     setClass(lockBanner, 'shown', shown.lockBanner !== null);
     setText(lockTitle, shown.lockBanner ?? '', false);

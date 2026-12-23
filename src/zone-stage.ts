@@ -7,7 +7,7 @@ import { keepZones } from '../sim/zone-cache.ts';
 import { warnInConsole } from './backend/console-log.ts';
 import type { Quality } from './mobile/quality.ts';
 import type { LatestPaced, TurnGate } from './render/paced-work.ts';
-import { browserPacer, latestPaced } from './render/paced-work.ts';
+import { browserPacer, latestPaced, turnGate } from './render/paced-work.ts';
 import type { PlaceMarkers } from './render/place-markers.ts';
 import { createPlaceMarkers, settledMarkers } from './render/place-markers.ts';
 import type { FlameSite } from './render/torch-flames.ts';
@@ -32,6 +32,7 @@ export interface ZoneParts {
   readonly keep: () => void;
   readonly release: () => void;
   readonly preload: (live: () => boolean) => void;
+  readonly preloadHere: (live: () => boolean) => void;
   readonly prepare: () => void;
 }
 
@@ -43,12 +44,19 @@ export interface ZoneStage {
   readonly settled: () => Promise<void>;
   readonly relit: () => readonly FlameSite[] | null;
   readonly preloadNear: () => void;
+  readonly preloadHere: () => void;
   readonly prepareNear: () => void;
 }
 
 export function zoneParts(deps: ZonePartsDeps): ZoneParts {
   const { world, content, loader, scene, renderer, quality, gate } = deps;
   const paced: LatestPaced = latestPaced(browserPacer(), deps.nearPrepMs);
+  const hereGate: TurnGate = turnGate(browserPacer(), deps.nearPrepMs);
+  const load = (zones: readonly ZoneDef[], turns: TurnGate, live: () => boolean): void => {
+    preloadZones(loader, content, zones, turns, live).catch((error: unknown): void => {
+      warnInConsole(`Preloading the next zones failed: ${String(error)}`);
+    });
+  };
   const keptNow = (): Set<ZoneDef> => keptZonesOf(world, quality.tier.releaseOtherZones);
   return {
     build: (): Promise<ZoneView> => buildZoneView(loader, content, world.zone, scene, quality.tier.name, renderer),
@@ -60,11 +68,9 @@ export function zoneParts(deps: ZonePartsDeps): ZoneParts {
       keepZones(world.zone, kept);
     },
     preload: (live: () => boolean): void => {
-      if (!quality.tier.preloadNearZones) return;
-      preloadZones(loader, content, nearZonesOf(world), gate, live).catch((error: unknown): void => {
-        warnInConsole(`Preloading the next zones failed: ${String(error)}`);
-      });
+      if (quality.tier.preloadNearZones) load(nearZonesOf(world), gate, live);
     },
+    preloadHere: (live: () => boolean): void => load([world.zone], hereGate, live),
     prepare: (): void => void paced(prepareZonesWork(content, nearZonesOf(world))),
   };
 }
@@ -74,9 +80,16 @@ export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {
   parts.keep();
   let markers: PlaceMarkers = parts.place();
   let lit: number | null = null;
+  let asked: number = 0;
   const preloadNear = (): void => {
     const origin: ZoneView = view;
     parts.preload((): boolean => view === origin);
+  };
+  const preloadHere = (): void => {
+    const origin: ZoneView = view;
+    asked += 1;
+    const mine: number = asked;
+    parts.preloadHere((): boolean => view === origin && asked === mine);
   };
   return {
     get view(): ZoneView {
@@ -103,6 +116,7 @@ export function createZoneStage(parts: ZoneParts, first: ZoneView): ZoneStage {
       return view.flames;
     },
     preloadNear,
+    preloadHere,
     prepareNear: parts.prepare,
   };
 }

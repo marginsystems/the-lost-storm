@@ -14,6 +14,7 @@ import type { PictureView } from '../../sim/content/types.ts';
 import type { Look } from '../../sim/wear.ts';
 import type { CharacterLibrary, LoadedAttachment, LoadedRig, LoadedWearable, RigInstance } from './character-loader.ts';
 import { instantiateRig } from './character-loader.ts';
+import { withoutMoonEdge } from './moon-edge.ts';
 import type { Keepsake } from './keepsake.ts';
 import { createKeepsake } from './keepsake.ts';
 import { KEEPSAKE_MODELS } from './keepsake-models.ts';
@@ -581,7 +582,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
         const { renderer } = studio;
         spin.rotation.y = PORTRAIT.facing + angle;
         const region: Region = framed(renderer, PORTRAIT.width, PORTRAIT.height);
-        withZoneBounceSuspended((): void => renderer.render(stage, camera));
+        withoutMoonEdge((): void => withZoneBounceSuspended((): void => renderer.render(stage, camera)));
         return copyRegion(renderer.domElement, region, target);
       },
       dispose(): void {
@@ -645,7 +646,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       const draw = (): Region => {
         const region: Region = framed(renderer, THUMBNAIL.size, THUMBNAIL.size);
         renderer.setRenderTarget(null);
-        withZoneBounceSuspended((): void => renderer.render(scene, camera));
+        withoutMoonEdge((): void => withZoneBounceSuspended((): void => renderer.render(scene, camera)));
         return region;
       };
       let png: Blob | null = await reader.read(renderer.domElement, draw());

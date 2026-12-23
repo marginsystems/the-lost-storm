@@ -3,6 +3,7 @@ import { ownerFinish } from './encounter-finish.ts';
 import { Color } from 'three';
 import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
+import { baseOf } from '../../sim/items.ts';
 import type { MonsterState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { BurstOptions } from './particles.ts';
 import type { Telegraphs } from './telegraphs.ts';
@@ -20,6 +21,10 @@ export const EFFECT_BURSTS = {
   defeatShake: 0.9,
   defeatSparks: 90,
   markRise: 0.4,
+  returnHeight: 0.1,
+  returnMotes: 34,
+  returnLight: 34,
+  returnLightHeight: 1.1,
   guardSparks: 14,
   breakSparks: 30,
   guardShake: 0.12,
@@ -42,6 +47,12 @@ export const EFFECT_BURSTS = {
   reviveThreadSteps: 6,
   reviveThreadHeight: 1.05,
   reviveThreadSparks: 2,
+  armedRing: 2.3,
+  armedRingTime: 0.8,
+  armedHeight: 1.1,
+  armedSparks: 40,
+  armedLight: 40,
+  armedShake: 0.14,
   fieldEndRingTime: 0.72,
   fieldEndHeight: 0.35,
   fieldEndSparks: 14,
@@ -52,7 +63,6 @@ const GOLD: Color = new Color(0xffc94d);
 const LEVEL_WAVE: Color = new Color(0xffbd54).multiplyScalar(0.6);
 const LEVEL_DUST: Color = new Color(0x39332a);
 const EMBER: Color = new Color(0xff8a2e);
-const MOVE_MARK: Color = new Color(0xb9c6d6);
 const TELEGRAPH: Color = new Color(0xc65a4a);
 const SPARK: Color = new Color(0xffc070);
 const ECHO_GLOW: Color = new Color(0xe6d4a3);
@@ -62,8 +72,11 @@ const REVIVE_THREAD_SPRAY: Partial<BurstOptions> = { speed: { min: 0.1, max: 0.6
 const FIELD_END_SPRAY: Partial<BurstOptions> = { speed: { min: 0.15, max: 0.85 }, lift: { min: 0.5, max: 1.8 }, life: { min: 0.45, max: 0.85 }, size: { min: 0.18, max: 0.4 }, gravity: -0.35, drag: 1.6 };
 const LEVEL_MOTES: Partial<BurstOptions> = { speed: { min: 0.1, max: 0.9 }, lift: { min: 1.6, max: 7.5 }, life: { min: 0.7, max: 1.7 }, size: { min: 0.06, max: 0.18 }, gravity: -0.6, drag: 0.9, jitter: 0.95 };
 const LEVEL_BLAST: Partial<BurstOptions> = { speed: { min: 3.2, max: 6.4 }, lift: { min: 0.1, max: 0.8 }, life: { min: 0.45, max: 0.95 }, size: { min: 0.4, max: 0.95 }, gravity: 0, drag: 3.1, jitter: 0.5 };
+const RETURN_MOTES: Partial<BurstOptions> = { speed: { min: 0.1, max: 0.7 }, lift: { min: 0.7, max: 2.6 }, life: { min: 1, max: 2.3 }, size: { min: 0.05, max: 0.15 }, gravity: -0.5, drag: 0.8, jitter: 0.9 };
 const FLASK_GLOW: Readonly<Record<FlaskResource, Color>> = { life: new Color(0xd8402e), mana: new Color(0x4f9be0) };
 const FLASK_SPRAY: Partial<BurstOptions> = { speed: { min: 0.3, max: 1.4 }, lift: { min: 1.5, max: 4 }, life: { min: 0.5, max: 1 }, size: { min: 0.15, max: 0.35 }, gravity: 1, drag: 1.4, jitter: 0.6 };
+const ARMED_GLOW: Color = new Color(0xcfe2ff);
+const ARMED_SPRAY: Partial<BurstOptions> = { speed: { min: 0.8, max: 4.2 }, lift: { min: 1.6, max: 6.4 }, life: { min: 0.4, max: 0.95 }, size: { min: 0.18, max: 0.42 }, gravity: 3.2, drag: 1.5, jitter: 0.5 };
 const FLASK_BURST = { height: 0.5, count: 22, ring: 1.6, ringTime: 0.5 } as const;
 
 export interface EffectBurstKit {
@@ -170,12 +183,25 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
       if (monster !== undefined) kit.spray(monster.pos.x, 0.2, monster.pos.z, kit.colorOf(monster.def.color), 16, { speed: { min: 0.5, max: 2.5 }, lift: { min: 2, max: 8 }, life: { min: 0.4, max: 1 }, gravity: 2, jitter: 0.8 });
       return;
     }
-    case 'pickup':
+    case 'pickup': {
+      const { find, content: found } = event.ground;
+      const weapon: boolean = find !== null && found.kind === 'item' && (baseOf(world.content, found.item)?.weaponKind ?? null) !== null;
+      const armed: PlayerState | undefined = !weapon ? undefined : world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
+      if (armed !== undefined) {
+        kit.ring(armed.pos.x, armed.pos.z, EFFECT_BURSTS.armedRing, ARMED_GLOW, EFFECT_BURSTS.armedRingTime);
+        kit.flashLight(armed.pos.x, EFFECT_BURSTS.armedHeight, armed.pos.z, ARMED_GLOW, EFFECT_BURSTS.armedLight);
+        kit.spray(armed.pos.x, EFFECT_BURSTS.armedHeight, armed.pos.z, ARMED_GLOW, EFFECT_BURSTS.armedSparks, ARMED_SPRAY);
+        kit.trauma(EFFECT_BURSTS.armedShake);
+        return;
+      }
       kit.spray(event.ground.pos.x, 0.5, event.ground.pos.z, GOLD, event.ground.content.kind === 'gold' ? 12 : 20, { speed: { min: 0.5, max: 3 }, lift: { min: 2, max: 7 }, life: { min: 0.3, max: 0.7 }, gravity: 4 });
       return;
+    }
     case 'player_respawn': {
       const risen: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
-      if (risen !== undefined) kit.ring(risen.pos.x, risen.pos.z, 5, MOVE_MARK, 0.6);
+      if (risen === undefined) return;
+      kit.spray(risen.pos.x, EFFECT_BURSTS.returnHeight, risen.pos.z, EMBER, EFFECT_BURSTS.returnMotes, RETURN_MOTES);
+      kit.flashLight(risen.pos.x, EFFECT_BURSTS.returnLightHeight, risen.pos.z, EMBER, EFFECT_BURSTS.returnLight);
       return;
     }
     case 'checkpoint':

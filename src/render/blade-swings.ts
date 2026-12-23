@@ -5,12 +5,14 @@ import type { ActionState } from '../../sim/world/types.ts';
 import { actionClip } from './actor-clips.ts';
 import type { BladePath } from './blade-path.ts';
 import { headAt } from './blade-path.ts';
-import type { BladeSampler } from './blade-sampler.ts';
-import { createBladeSampler } from './blade-sampler.ts';
+import type { Blade, BladeSampler } from './blade-sampler.ts';
+import { createBladeSampler, heldBlade } from './blade-sampler.ts';
 import type { BladeTrail } from './blade-trail.ts';
 import { createBladeTrail } from './blade-trail.ts';
 import type { ActionClip, RigInstance } from './character-loader.ts';
 import { heft } from './effect-kit.ts';
+import type { WeaponGleam } from './weapon-gleam.ts';
+import { createWeaponGleam } from './weapon-gleam.ts';
 
 export const BLADE_SWINGS = {
   trails: 2,
@@ -48,12 +50,23 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
     join(rig: RigInstance): BladeSwing {
       const sampler: BladeSampler = createBladeSampler(rig);
       const trails: readonly BladeTrail[] = Array.from({ length: BLADE_SWINGS.trails }, (): BladeTrail => createBladeTrail());
+      const gleam: WeaponGleam = createWeaponGleam();
       for (const trail of trails) parent.add(trail.mesh);
+      parent.add(gleam.mesh);
       const tint: Color = new Color();
       let started: string | null = null;
       let owner: number | null = null;
       let running: Running | null = null;
       let next: number = 0;
+      let held: readonly Object3D[] | null = null;
+      const watchHand = (dt: number): void => {
+        const now: readonly Object3D[] = rig.inHands?.() ?? [];
+        const before: readonly Object3D[] = held ?? now;
+        held = now;
+        const blade: Blade | null = now.every((piece: Object3D): boolean => before.includes(piece)) ? null : heldBlade(rig);
+        if (blade !== null && !before.includes(blade.holder)) gleam.start(blade);
+        gleam.step(dt);
+      };
       const forget = (): void => {
         if (owner !== null) drawn.delete(owner);
       };
@@ -85,6 +98,7 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
           if (action !== null && swungSkill(action.skill)) start(animation, action.skill);
         },
         step(dt: number): void {
+          watchHand(dt);
           if (running !== null) {
             const { trail, path, clip } = running;
             const action: AnimationAction | null = rig.mixer.existingAction(clip.clip);
@@ -107,10 +121,12 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
           running = null;
           forget();
           for (const trail of trails) trail.clear();
+          gleam.clear();
         },
         dispose(): void {
           forget();
           for (const trail of trails) trail.dispose();
+          gleam.dispose();
         },
       };
     },

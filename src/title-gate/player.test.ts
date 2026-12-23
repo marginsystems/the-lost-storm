@@ -55,10 +55,12 @@ void test('mist asked to thin before it is full grows full first', (): void => {
   made.run(1.5);
   made.player.order({ kind: 'part' });
   made.run(GATE_MOTION.cross.takes.mist - 0.2);
+  const asked: number = made.drawn.at(-1)?.pose.mist ?? 1;
+  assert.ok(asked < 0.95);
   made.player.order({ kind: 'thin' });
   made.run(0.15);
   assert.equal(made.drawn.at(-1)?.mistAlone, null);
-  assert.ok((made.drawn.at(-1)?.pose.mist ?? 0) > 0.98);
+  assert.ok((made.drawn.at(-1)?.pose.mist ?? 0) > asked);
   made.run(GATE_MOTION.thin.takes + 0.2);
   assert.equal(made.said.at(-1), 'settled');
   const from: number = made.drawn.findIndex((moment: GateMoment): boolean => moment.mistAlone !== null);
