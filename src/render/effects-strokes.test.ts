@@ -60,6 +60,16 @@ void test('a front spreads out from where it was asked for, in parts that all en
   }
 });
 
+void test('a gather lasts as long as asked and stands where it was asked for', (): void => {
+  const { added, add } = recorder();
+  createStrokes(add).gather(3, 4, new Color(0xd8402e), 0.46);
+  assert.ok(added.length > 1);
+  for (const { object, duration, owner, tick } of added) {
+    assert.deepEqual([duration, owner, object.position.x, object.position.z], [0.46, null, 3, 4]);
+    for (const t of [0, 0.5, 1]) tick(t);
+  }
+});
+
 void test('a rake cuts three claw marks side by side, each reaching further than the last', (): void => {
   const { added, add } = recorder();
   createStrokes(add).rake(2, 3, { x: 1, z: 0 }, 1.6, new Color(0xffffff));

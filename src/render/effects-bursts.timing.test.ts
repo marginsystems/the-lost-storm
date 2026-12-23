@@ -5,11 +5,12 @@ import { dummy, offset, shapeArena } from '../../test/shape-support.ts';
 import { must } from '../../test/support.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import type { EffectBurstKit } from './effects-bursts.ts';
-import { EFFECT_BURSTS, handleEchoBurst, handleHazardBurst, handleReviveBurst, handleWorldBurst } from './effects-bursts.ts';
+import { EFFECT_BURSTS, FLASK_BURST, handleEchoBurst, handleHazardBurst, handleReviveBurst, handleWorldBurst } from './effects-bursts.ts';
 import type { BurstOptions } from './particles.ts';
 import type { Telegraphs } from './telegraphs.ts';
 
 interface Recorded {
+  readonly gathers: number[];
   readonly fronts: number[];
   readonly rings: { readonly radius: number; readonly duration: number }[];
   readonly sprays: number[];
@@ -20,7 +21,7 @@ interface Recorded {
 }
 
 function makeKit(): { readonly kit: EffectBurstKit; readonly recorded: Recorded } {
-  const recorded: Recorded = { fronts: [], rings: [], sprays: [], bursts: [], flashes: [], traumas: [], cancelled: [] };
+  const recorded: Recorded = { gathers: [], fronts: [], rings: [], sprays: [], bursts: [], flashes: [], traumas: [], cancelled: [] };
   const telegraphs: Telegraphs = {
     start(): void {
       return;
@@ -43,6 +44,9 @@ function makeKit(): { readonly kit: EffectBurstKit; readonly recorded: Recorded 
     active: 0,
   };
   const kit: EffectBurstKit = {
+    gather(_x: number, _z: number, _color: Color, duration: number): void {
+      recorded.gathers.push(duration);
+    },
     front(_x: number, _z: number, radius: number): void {
       recorded.fronts.push(radius);
     },
@@ -72,6 +76,15 @@ function makeKit(): { readonly kit: EffectBurstKit; readonly recorded: Recorded 
   };
   return { kit, recorded };
 }
+
+void test('a flask draws its light in to whoever drinks and never lays a coloured spot that reads as a warning', (): void => {
+  const world: World = shapeArena([]);
+  const { kit, recorded } = makeKit();
+  handleWorldBurst(kit, { type: 'flask_used', slot: 0, flask: 'life_flask', resource: 'life', pos: { ...world.player.pos } }, world);
+  assert.deepEqual(recorded.rings, []);
+  assert.deepEqual(recorded.gathers, [FLASK_BURST.drawTime]);
+  assert.deepEqual(recorded.sprays, [FLASK_BURST.count]);
+});
 
 void test('a new level throws arms of light out along the floor and never a ring, and only your own level moves your camera', (): void => {
   const world: World = shapeArena([]);

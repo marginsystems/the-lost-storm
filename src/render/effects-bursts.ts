@@ -80,9 +80,10 @@ const FLASK_GLOW: Readonly<Record<FlaskResource, Color>> = { life: new Color(0xd
 const FLASK_SPRAY: Partial<BurstOptions> = { speed: { min: 0.3, max: 1.4 }, lift: { min: 1.5, max: 4 }, life: { min: 0.5, max: 1 }, size: { min: 0.15, max: 0.35 }, gravity: 1, drag: 1.4, jitter: 0.6 };
 const ARMED_GLOW: Color = new Color(0xcfe2ff);
 const ARMED_SPRAY: Partial<BurstOptions> = { speed: { min: 0.8, max: 4.2 }, lift: { min: 1.6, max: 6.4 }, life: { min: 0.4, max: 0.95 }, size: { min: 0.18, max: 0.42 }, gravity: 3.2, drag: 1.5, jitter: 0.5 };
-const FLASK_BURST = { height: 0.5, count: 22, ring: 1.6, ringTime: 0.5 } as const;
+export const FLASK_BURST = { height: 0.5, count: 22, drawTime: 0.46 } as const;
 
 export interface EffectBurstKit {
+  readonly gather: (x: number, z: number, color: Color, duration: number) => void;
   readonly front: (x: number, z: number, radius: number, color: Color) => void;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
@@ -239,7 +240,7 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
       return;
     case 'flask_used':
       kit.spray(event.pos.x, FLASK_BURST.height, event.pos.z, FLASK_GLOW[event.resource], FLASK_BURST.count, FLASK_SPRAY);
-      kit.ring(event.pos.x, event.pos.z, FLASK_BURST.ring, FLASK_GLOW[event.resource], FLASK_BURST.ringTime);
+      kit.gather(event.pos.x, event.pos.z, FLASK_GLOW[event.resource], FLASK_BURST.drawTime);
       return;
   }
 }
