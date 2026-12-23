@@ -36,6 +36,7 @@ interface CaveWallTuning {
   readonly footStep: number;
   readonly footReach: number;
   readonly footSlope: number;
+  readonly footEase: number;
   readonly footDrape: number;
   readonly breakCoarse: number;
   readonly breakFine: number;
@@ -110,6 +111,17 @@ interface CaveWallTuning {
   readonly loosen: number;
   readonly fullFrom: number;
   readonly nearJagged: number;
+  readonly nearDrop: number;
+  readonly nearLeast: number;
+  readonly nearMost: number;
+  readonly nearBlock: number;
+  readonly nearBlockWide: number;
+  readonly nearBlockSoft: number;
+  readonly nearOut: number;
+  readonly nearOutRow: number;
+  readonly nearRough: number;
+  readonly nearFade: number;
+  readonly foldLight: number;
   readonly clearFrom: number;
   readonly stoutFrom: number;
   readonly stout: number;
@@ -137,6 +149,7 @@ export const CAVE_WALLS: CaveWallTuning = {
   footStep: 0.1,
   footReach: 2,
   footSlope: 0.8,
+  footEase: 0.28,
   footDrape: 0.6,
   breakCoarse: 1.7,
   breakFine: 7.5,
@@ -210,7 +223,18 @@ export const CAVE_WALLS: CaveWallTuning = {
   bendScale: 0.17,
   loosen: 1.6,
   fullFrom: 2,
-  nearJagged: 0.35,
+  nearJagged: 0.55,
+  nearDrop: 0.25,
+  nearLeast: 0.3,
+  nearMost: 0.2,
+  nearBlock: 0.75,
+  nearBlockWide: 1.45,
+  nearBlockSoft: 0.2,
+  nearOut: 1.1,
+  nearOutRow: 7,
+  nearRough: 0.55,
+  nearFade: 0.75,
+  foldLight: 0.3,
   clearFrom: 0.6,
   stoutFrom: 2.4,
   stout: 0.5,
@@ -226,7 +250,7 @@ export const CAVE_WALLS: CaveWallTuning = {
   capScale: 0.4,
 };
 
-const SALT = { broad: 201, fine: 202, ledge: 203, ragged: 204, cap: 205, tone: 206, buttress: 207, jagged: 208, bend: 209, footing: 210, lean: 211 } as const;
+const SALT = { broad: 201, fine: 202, ledge: 203, ragged: 204, cap: 205, tone: 206, buttress: 207, jagged: 208, bend: 209, footing: 210, lean: 211, rough: 212 } as const;
 
 export interface WallBatch {
   readonly positions: number[];
@@ -277,11 +301,15 @@ export function stoutLimit(look: CaveWallLook, across: number): number {
   return across >= CAVE_WALLS.hideReach ? Number.POSITIVE_INFINITY : look.low + Math.max(0, across - CAVE_WALLS.stoutFrom) * CAVE_WALLS.stout;
 }
 
-function steppedNoise(across: number, up: number, salt: number): number {
+function steppedNoise(across: number, up: number, salt: number, soft: number = CAVE_WALLS.breakSoft): number {
   const column: number = Math.floor(across);
   const from: number = terrainNoise(column * CAVE_WALLS.shelfAcross + CAVE_WALLS.shelfCentre, up * CAVE_WALLS.shelfUp + CAVE_WALLS.shelfCentre, salt);
   const to: number = terrainNoise((column + 1) * CAVE_WALLS.shelfAcross + CAVE_WALLS.shelfCentre, up * CAVE_WALLS.shelfUp + CAVE_WALLS.shelfCentre, salt);
-  return from + (to - from) * smooth(CAVE_WALLS.shelfCentre - CAVE_WALLS.breakSoft, CAVE_WALLS.shelfCentre + CAVE_WALLS.breakSoft, across - column);
+  return from + (to - from) * smooth(CAVE_WALLS.shelfCentre - soft, CAVE_WALLS.shelfCentre + soft, across - column);
+}
+
+function blockAt(along: number, row: number): number {
+  return steppedNoise(along / CAVE_WALLS.nearBlockWide + (row % 2) * CAVE_WALLS.stagger, row, SALT.rough, CAVE_WALLS.nearBlockSoft);
 }
 
 function breakAcross(across: number, up: number, shelf: number): number {
@@ -317,10 +345,11 @@ export function easeAlong(values: Float32Array, steps: Float32Array, slope: numb
   }
 }
 
-export function topShade(over: number): number {
+export function topShade(over: number, near: number = 0): number {
   const widest: number = CAVE_WALLS.caps.at(-1) ?? 1;
-  const last: number = Math.exp(-widest / CAVE_WALLS.capFade);
-  return CAVE_WALLS.edgeShade * Math.max(0, Math.exp(-over / CAVE_WALLS.capFade) - last) / (1 - last);
+  const fade: number = CAVE_WALLS.capFade + (CAVE_WALLS.nearFade - CAVE_WALLS.capFade) * near;
+  const last: number = Math.exp(-widest / fade);
+  return CAVE_WALLS.edgeShade * Math.max(0, Math.exp(-over / fade) - last) / (1 - last);
 }
 
 export function footReach(zone: ZoneDef, at: OutlinePoint): number {
@@ -358,6 +387,10 @@ function nearness(at: OutlinePoint): number {
   return smooth(CAVE_WALLS.nearFrom, CAVE_WALLS.nearTo, (at.outX + at.outZ) * Math.SQRT1_2);
 }
 
+export function nearRise(along: number, jagged: number): number {
+  return Math.min(CAVE_WALLS.nearMost, jagged * CAVE_WALLS.nearJagged + CAVE_WALLS.nearBlock * blockAt(along, 0) - CAVE_WALLS.nearDrop);
+}
+
 function* runOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoint[]): Work<WallRun> {
   const heights: Float32Array = new Float32Array(outline.length);
   const clears: Float32Array = new Float32Array(outline.length);
@@ -377,14 +410,14 @@ function* runOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoin
     const ragged: number = terrainNoise(at.x * CAVE_WALLS.raggedScale, at.z * CAVE_WALLS.raggedScale, SALT.ragged) * look.ragged + jagged;
     const across: number = floorAlong(zone, at.x + at.outX * CAVE_WALLS.clearFrom, at.z + at.outZ * CAVE_WALLS.clearFrom, at.outX, at.outZ);
     const limit: number = Math.min(hideLimit(zone, look, at.x + at.outX, at.z + at.outZ), stoutLimit(look, across));
-    heights[column] = Math.min(limit, look.low + (look.tall + ragged - look.low) * (1 - near)) + jagged * CAVE_WALLS.nearJagged * near;
+    heights[column] = Math.max(CAVE_WALLS.nearLeast, Math.min(limit, look.low + (look.tall + ragged - look.low) * (1 - near)) + nearRise(at.along, jagged) * near);
     clears[column] = Math.max(0, across * CAVE_WALLS.meet);
   }
   easeAlong(heights, steps, CAVE_WALLS.fallAlong);
   easeAlong(clears, steps, CAVE_WALLS.narrowAlong);
   clears.forEach((clear: number, column: number): void => { faces[column] = Math.min(faces[column] ?? clear, clear); });
   easeAlong(faces, steps, CAVE_WALLS.narrowAlong);
-  easeAlong(backs, steps, CAVE_WALLS.footSlope);
+  easeAlong(backs, steps, CAVE_WALLS.footEase);
   return { reaches: backs.map((back: number): number => -back), heights, clears, faces };
 }
 
@@ -421,11 +454,12 @@ function* ringOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoi
       const inward: number = (reaches[column] ?? 0) + past;
       put(row, -inward, footRise(zone, at, inward) + rise + swell * footing, shade);
     });
+    const stepped: number = CAVE_WALLS.nearOut * near * (CAVE_WALLS.shelfCentre + CAVE_WALLS.shelfCentre * blockAt(at.along, CAVE_WALLS.nearOutRow));
     let last: number = 0;
     CAVE_WALLS.rows.forEach((t: number, row: number): void => {
       const y: number = height * t;
       const loose: number = Math.min(1, CAVE_WALLS.footHold + t * CAVE_WALLS.loosen);
-      const out: number = Math.min(face, CAVE_WALLS.stand + CAVE_WALLS.lean * height * t ** CAVE_WALLS.leanCurve + Math.max(0, bulge(at, y)) * loose * Math.min(1, height / CAVE_WALLS.fullFrom));
+      const out: number = Math.min(face, CAVE_WALLS.stand + CAVE_WALLS.lean * height * t ** CAVE_WALLS.leanCurve + Math.max(0, bulge(at, y)) * loose * Math.min(1, height / CAVE_WALLS.fullFrom) + stepped * t);
       last = out;
       put(base + row, out, y, CAVE_WALLS.footShade + (CAVE_WALLS.faceShade - CAVE_WALLS.footShade) * smooth(0, CAVE_WALLS.footTo, t) + (CAVE_WALLS.edgeShade - CAVE_WALLS.faceShade) * smooth(CAVE_WALLS.edgeFrom, 1, t));
     });
@@ -437,12 +471,13 @@ function* ringOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoi
       const z: number = at.z + at.outZ * out;
       const over: number = out - last;
       const fall: number = CAVE_WALLS.farFall + (CAVE_WALLS.nearFall - CAVE_WALLS.farFall) * near;
-      const free: number = height - over * fall + CAVE_WALLS.capNoise * terrainNoise(x * CAVE_WALLS.capScale, z * CAVE_WALLS.capScale, SALT.cap) * (1 - near) * Math.min(1, over);
+      const free: number = height - over * fall + CAVE_WALLS.capNoise * terrainNoise(x * CAVE_WALLS.capScale, z * CAVE_WALLS.capScale, SALT.cap) * (1 - near) * Math.min(1, over)
+        - CAVE_WALLS.nearRough * (CAVE_WALLS.shelfCentre + CAVE_WALLS.shelfCentre * blockAt(at.along, step + 1)) * near * Math.min(1, over);
       end = out;
       lowest = Math.min(free, hideLimit(zone, look, x, z));
-      put(crest + step, out, lowest, topShade(over));
+      put(crest + step, out, lowest, topShade(over, near));
     });
-    put(rows - 1, end, Math.min(lowest, -CAVE_WALLS.skirt), topShade(end - last) * CAVE_WALLS.skirtShade);
+    put(rows - 1, end, Math.min(lowest, -CAVE_WALLS.skirt), topShade(end - last, near) * CAVE_WALLS.skirtShade);
   }
   return { columns, rows, places, shades, feet };
 }
@@ -550,10 +585,12 @@ const FOOT_BREAK: string = [
 ].join('\n');
 const POOL: string = 'reflectedLight.directDiffuse += zoneLightPool *';
 const ROCK_NORMAL: string = 'vec3 propN = normalize( vPropNormal );';
+const FOLD: string = 'float propEdge = ';
 const ROUND_NORMAL: string = 'vec3 faceLightNormal = nonPerturbedNormal;';
 
 export function patchWallShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader'>, look: CaveWallLook): void {
   if (!shader.fragmentShader.includes(COLOUR)) throw new Error('The wall shader has no colour step to break the foot of the rock in');
+  if (!shader.fragmentShader.includes(FOLD)) throw new Error('The wall shader has no lit edges to calm along the folds of the rock');
   if (!shader.fragmentShader.includes(POOL)) throw new Error('The wall shader has no baked fire light to spread up the rock');
   if (!shader.fragmentShader.includes(ROCK_NORMAL)) throw new Error('The wall shader has no rock normal to chisel');
   if (!shader.fragmentShader.includes(FACE_LIGHT.face)) throw new Error('The wall shader has no flat faces to round off for the light from above');
@@ -563,6 +600,7 @@ export function patchWallShader(shader: Pick<WebGLProgramParametersWithUniforms,
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', 'varying float vWallRise;\nvarying float vWallCover;\nvoid main() {')
     .replace(COLOUR, `${COLOUR}\n${FOOT_BREAK}`)
+    .replace(FOLD, `${FOLD}${glsl(CAVE_WALLS.foldLight)} * `)
     .replace(POOL, `reflectedLight.directDiffuse += exp( -max( vWallRise, 0.0 ) / ${glsl(CAVE_WALLS.lightRise)} ) * zoneLightPool *`)
     .replace(ROCK_NORMAL, `vec3 wallFace = normalize( cross( dFdx( vPropWorld ), dFdy( vPropWorld ) ) );\nvec3 propN = normalize( mix( normalize( vPropNormal ), wallFace * sign( dot( wallFace, vPropNormal ) ), ${glsl(CAVE_WALLS.facet)} ) );`)
     .replace(FACE_LIGHT.face, ROUND_NORMAL)
