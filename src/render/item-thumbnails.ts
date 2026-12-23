@@ -348,6 +348,7 @@ function framing(wearable: LoadedWearable): (posed: Group) => Box3 {
     case 'shoulders':
     case 'arms':
     case 'legs':
+    case 'stockings':
     case 'feet':
       break;
   }

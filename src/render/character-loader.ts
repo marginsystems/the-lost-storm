@@ -1,5 +1,6 @@
 import { createWayfarerBlink, type Blink } from './wayfarer-blink.ts';
 import { mageCharm } from './mage-charm.ts';
+import { isBareSkin } from './bare-skin.ts';
 import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
 import { finishCrest, finishEnemy } from './enemy-finish.ts';
 import { finishArmour } from './armour-finish.ts';
@@ -114,7 +115,6 @@ export const CHARACTER = {
   specularLimit: 0.12,
   rimPower: 3.6,
   rimAlbedoMix: 0.56,
-  skinMaterial: 'skin',
   featherFrom: 0.2,
   featherTo: 0.8,
   rankEdgeFrom: 0.64,
@@ -169,7 +169,7 @@ export function keptMaps(material: MeshStandardMaterial): KeptMaps {
 
 function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, accent?: WearAccent, appearance?: AppearanceMaterials): MeshStandardMaterial {
   const material: MeshStandardMaterial = entry.clone();
-  material.color.multiply(new Color(entry.name === CHARACTER.skinMaterial ? skinTint : look.tint));
+  material.color.multiply(new Color(isBareSkin(entry.name) ? skinTint : look.tint));
   material.alphaToCoverage = look.feather && material.alphaTest > 0;
   const maps: KeptMaps = keptMaps(entry);
   if (maps !== 'all') {
@@ -479,7 +479,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       mesh.scale.copy(skinAnchor.scale);
       mesh.bind(skinAnchor.skeleton, skinAnchor.bindMatrix);
       mesh.boundingSphere = skinAnchor.boundingSphere.clone();
-      physique?.attach(mesh, wearable.def.id === 'mage_top');
+      physique?.attach(mesh);
       secondary?.attach(mesh, wearable.def.region, neutralGeometry(mesh));
       (skinAnchor.parent ?? model).add(mesh);
       if (rests !== null) looks.keep(mesh);
