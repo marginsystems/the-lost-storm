@@ -73,6 +73,11 @@ export function ringFill(radius: number): number {
   return STROKES.ringFill / (wide * wide);
 }
 
+export function burstLook(radius: number): GroundLightLook {
+  const { burst } = STROKES;
+  return { fill: burst.fill, band: burst.band, width: radius * burst.width, wobble: radius * burst.wobble, hollow: burst.hollow, grain: burst.grain };
+}
+
 export function ringLook(radius: number): GroundLightLook {
   const { burst } = STROKES;
   const wide: number = MathUtils.smoothstep(radius, STROKES.burstRadius, STROKES.waveRadius);

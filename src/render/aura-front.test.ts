@@ -5,6 +5,7 @@ import { Color, Mesh, ShaderMaterial } from 'three';
 import { offset, run, shapeArena } from '../../test/shape-support.ts';
 import { must } from '../../test/support.ts';
 import { areaOf } from '../../sim/world/areas.ts';
+import type { VfxLightning } from '../../sim/content/types.ts';
 import type { AreaState, World } from '../../sim/world/types.ts';
 import type { AuraFront } from './aura-front.ts';
 import { AURA_FRONT, createAuraFront, frontReach } from './aura-front.ts';
@@ -20,8 +21,7 @@ void test('the front starts at the hero and ends at the true edge of the field, 
 });
 
 void test('it is arms with clear floor between them, and it is dark at its first and last moment', (): void => {
-  const { arms, arc } = AURA_FRONT.shape;
-  assert.ok(arc < (Math.PI * 2) / arms);
+  for (const { arms, arc } of [AURA_FRONT.shape, AURA_FRONT.storm]) assert.ok(arc < (Math.PI * 2) / arms);
   const front: AuraFront = createAuraFront(STORM, 7, 0);
   for (const t of [0, 1]) {
     front.pose(t);
@@ -36,7 +36,9 @@ void test('casting a field around the hero sends one front out from the hero to 
   run(world, 0.8, [{ type: 'skill', slot: 0, aim: offset(1, 0), targetId: null }]);
   const area: AreaState = must(world.areas[0], 'field');
   const sent: { readonly object: Mesh | Group; readonly duration: number }[] = [];
+  const crawls: { readonly radius: number; readonly forks: number }[] = [];
   const auras: AuraRibbonSet = createAuraRibbonSet({
+    kit: { crawl: (_x: number, _z: number, _color: Color, _look: VfxLightning, radius: number, forks: number): void => void crawls.push({ radius, forks }) },
     add: (object: Mesh | Group, duration: number): void => void sent.push({ object, duration }),
     addObject: (): void => undefined,
     spray: (): void => undefined,
@@ -50,4 +52,6 @@ void test('casting a field around the hero sends one front out from the hero to 
     assert.equal(object.position.x, area.pos.x);
     assert.equal(object.position.z, area.pos.z);
   }
+  assert.equal(crawls.length, 1);
+  assert.ok(must(crawls[0], 'crawl').forks >= 4);
 });

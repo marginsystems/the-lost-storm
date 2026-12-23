@@ -84,6 +84,7 @@ export const KIT = {
   skyLean: 1.6,
   skyFoot: 0.1,
   arcHeight: 0.18,
+  crawlShare: 2,
   arcReachMin: 0.45,
   arcReachSpan: 0.4,
   arcGap: 0.03,
@@ -138,6 +139,7 @@ export interface EffectKit {
   glow(x: number, z: number, color: Color, radius: number, light: number): void;
   strike(from: StrandEnds, to: StrandEnds, color: Color, look: VfxLightning, delay: number): void;
   skyStrike(x: number, z: number, color: Color, look: VfxLightning, radius: number, impact: VfxImpact | null, light: number, delay: number): void;
+  crawl(x: number, z: number, color: Color, look: VfxLightning, radius: number, forks: number, delay: number): void;
   channel(id: number, from: StrandEnds, to: StrandEnds, color: Color, look: VfxLightning, hold: number): void;
   ground(x: number, z: number, radius: number, color: Color): void;
   carry(id: number, x: number, y: number, z: number, dirX: number, dirZ: number, color: Color, look: VfxLightning | null, trail: number, linger: number, dt: number): void;
@@ -400,6 +402,21 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
     bodies.delete(id);
   };
 
+  const crawl = (x: number, z: number, color: Color, look: VfxLightning, radius: number, forks: number, delay: number): void => {
+    const turn: number = random() * Math.PI * 2;
+    for (let arc: number = 0; arc < forks; arc += 1) {
+      const angle: number = turn + ((arc + random() * 0.5) / forks) * Math.PI * 2;
+      const reach: number = radius * (KIT.arcReachMin + KIT.arcReachSpan * random());
+      head.x = x;
+      head.y = floorUp(x, KIT.arcHeight, z);
+      head.z = z;
+      tail.x = x + Math.sin(angle) * reach;
+      tail.z = z + Math.cos(angle) * reach;
+      tail.y = floorUp(tail.x, KIT.arcHeight, tail.z);
+      strands.strike(head, tail, color, look, delay + arc * KIT.arcGap, false);
+    }
+  };
+
   return {
     strands,
     get pending(): number {
@@ -424,20 +441,11 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
       tail.y = floorUp(x, KIT.skyFoot, z);
       tail.z = z;
       strands.strike(head, tail, color, look, delay, allowed.restrike);
-      const arcs: number = Math.min(allowed.arcs, look.forks + 1);
-      const turn: number = random() * Math.PI * 2;
-      for (let arc: number = 0; arc < arcs; arc += 1) {
-        const angle: number = turn + ((arc + random() * 0.5) / arcs) * Math.PI * 2;
-        const reach: number = radius * (KIT.arcReachMin + KIT.arcReachSpan * random());
-        head.x = x;
-        head.y = floorUp(x, KIT.arcHeight, z);
-        head.z = z;
-        tail.x = x + Math.sin(angle) * reach;
-        tail.z = z + Math.cos(angle) * reach;
-        tail.y = floorUp(tail.x, KIT.arcHeight, tail.z);
-        strands.strike(head, tail, color, look, delay + STRAND.lead + arc * KIT.arcGap, false);
-      }
+      crawl(x, z, color, look, radius, Math.min(allowed.arcs, look.forks + 1), delay + STRAND.lead);
       if (impact !== null) later(x, z, color, impact.sparks, impact.flash, light, delay + STRAND.lead);
+    },
+    crawl(x: number, z: number, color: Color, look: VfxLightning, radius: number, forks: number, delay: number): void {
+      crawl(x, z, color, look, radius, Math.min(forks, budget().arcs * KIT.crawlShare), delay);
     },
     channel(id: number, from: StrandEnds, to: StrandEnds, color: Color, look: VfxLightning, hold: number): void {
       let channel: Channel | undefined = channels.get(id);
