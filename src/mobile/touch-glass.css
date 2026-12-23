@@ -12,6 +12,65 @@ body.touch .hud-globe-group.mana {
   min-height: 132px;
 }
 
+body.touch .hud-globe-group > .hud-tailwind {
+  position: absolute;
+  left: 0;
+  top: calc(100% + var(--glass-unit));
+  bottom: auto;
+  box-sizing: border-box;
+  width: calc(var(--glass-unit) * 66);
+  padding: 0;
+}
+
+body.touch .hud-globe-group > .hud-tailwind::before {
+  content: none;
+}
+
+body.touch .hud-tailwind .tw-head {
+  gap: calc(var(--glass-unit) * 3);
+  text-shadow:
+    0 var(--glass-unit) calc(var(--glass-unit) * 2) rgba(0, 0, 0, 0.9),
+    0 0 calc(var(--glass-unit) * 7) rgba(0, 0, 0, 0.75);
+}
+
+body.touch .hud-tailwind .tw-count,
+body.touch .hud-tailwind .tw-name {
+  font-size: calc(var(--glass-unit) * 12);
+  line-height: 1;
+}
+
+body.touch .hud-tailwind .tw-name {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--sans);
+  font-variant-caps: normal;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.touch .hud-tailwind .tw-name.tw-rise {
+  animation-name: tw-rise-thumb;
+}
+
+@keyframes tw-rise-thumb {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.88;
+  }
+}
+
+body.touch .hud-tailwind .tw-fuse {
+  height: calc(var(--glass-unit) * 2);
+  margin-top: calc(var(--glass-unit) * 2);
+}
+
+body.touch .hud-tailwind .tw-windfall {
+  display: none;
+}
+
 body.touch .hud-gold {
   position: absolute;
   left: 50%;
@@ -45,10 +104,10 @@ body.touch .hud-gold-waiting {
   gap: calc(var(--glass-unit) * 3);
   padding: calc(var(--glass-unit) * 2) calc(var(--glass-unit) * 5);
   border-radius: calc(var(--glass-unit) * 3);
-  font-size: calc(var(--glass-unit) * 11);
+  font-size: calc(var(--glass-unit) * 12);
 }
 
 body.touch .hud-gold-waiting .gold-icon {
-  width: calc(var(--glass-unit) * 11);
-  height: calc(var(--glass-unit) * 11);
+  width: calc(var(--glass-unit) * 12);
+  height: calc(var(--glass-unit) * 12);
 }
