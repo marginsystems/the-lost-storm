@@ -2,6 +2,7 @@
   --signin-width: max-content;
   --signin-height: 36px;
   --signin-gap: 8px;
+  --signin-note: 24px;
   --signin-field: 32px;
   --signin-row: 420px;
   --signin-line: min(316px, 100%);
@@ -12,7 +13,7 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: var(--signin-height) 0px 24px;
+  grid-template-rows: var(--signin-height) 0px var(--signin-note);
   width: min(var(--signin-row), 100%);
   justify-items: center;
   margin: 12px 0 0;
@@ -38,11 +39,11 @@
 }
 
 .title-account.emailing {
-  grid-template-rows: var(--signin-height) calc(var(--signin-height) + var(--signin-gap)) 24px;
+  grid-template-rows: var(--signin-height) calc(var(--signin-height) + var(--signin-gap)) var(--signin-note);
 }
 
 .title-account[data-everywhere='on'] {
-  grid-template-rows: calc(var(--signin-height) + var(--signin-gap) + 28px) 0px 24px;
+  grid-template-rows: calc(var(--signin-height) + var(--signin-gap) + 28px) 0px var(--signin-note);
 }
 
 .title-methods {
@@ -245,7 +246,7 @@
   font-family: var(--sans);
   font-size: 13px;
   color: #f4ecdc;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(9, 14, 22, 0.74);
   border: none;
   border-radius: 4px;
   outline: none;
@@ -253,11 +254,11 @@
 }
 
 .title-email input::placeholder {
-  color: rgba(239, 230, 214, 0.38);
+  color: rgba(239, 230, 214, 0.6);
 }
 
 .title-email input:focus {
-  background: rgba(255, 255, 255, 0.11);
+  background: rgba(20, 31, 48, 0.86);
 }
 
 .title-email-address input {
@@ -516,7 +517,7 @@
   }
 
   .title-account.emailing {
-    grid-template-rows: 0px calc(var(--signin-height) + var(--signin-gap) + 6px) 24px;
+    grid-template-rows: 0px calc(var(--signin-height) + var(--signin-gap) + 6px) var(--signin-note);
   }
 
   .title-account.emailing .title-methods {

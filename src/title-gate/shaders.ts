@@ -379,7 +379,7 @@ out vec3 v_closed;
 out vec3 v_world;
 void main() {
   vec2 flat_ = vec2(mix(u_bar.x, u_bar.y, a_spot.x), mix(u_bar.z, u_bar.w, a_spot.y));
-  float out_ = PLANE - 0.17;
+  float out_ = PLANE - 0.19;
   vec2 share = vec2(REACH / (out_ + REACH));
   vec3 rest = vec3(flat_.x / share.x, out_, EYE + (flat_.y - EYE) / share.y);
   v_spot = a_spot;
