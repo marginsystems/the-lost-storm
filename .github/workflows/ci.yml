@@ -26,16 +26,27 @@ jobs:
       - id: scope
         env:
           EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
           QUEUED: ${{ contains(github.event.pull_request.labels.*.name, 'mq-live') || startsWith(github.ref, 'refs/heads/mq-batch-') }}
+          GH_TOKEN: ${{ github.token }}
+          MAIN: ${{ github.event.repository.default_branch }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [ "$QUEUED" = "true" ]; then
+          landed=false
+          if [ "$EVENT" = "pull_request" ] && [ "$ACTION" != "labeled" ]; then
+            position="$(gh api "repos/$GITHUB_REPOSITORY/compare/$MAIN...$HEAD" --jq .status || true)"
+            case "$position" in identical|behind) landed=true ;; esac
+          fi
+          if [ "$landed" = "true" ]; then
+            echo "tests=landed" >> "$GITHUB_OUTPUT"
+          elif [ "$QUEUED" = "true" ]; then
             echo "tests=full" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" != "pull_request" ]; then
             echo "tests=isolated" >> "$GITHUB_OUTPUT"
           else
             echo "tests=affected" >> "$GITHUB_OUTPUT"
           fi
-          echo "event=$EVENT queued=$QUEUED"
+          echo "event=$EVENT action=$ACTION queued=$QUEUED landed=$landed"
 
   static:
     name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'Typecheck and lint (not run)' || 'Typecheck and lint' }}
@@ -99,15 +110,25 @@ jobs:
         with:
           path: node_modules
           key: ${{ steps.modules.outputs.cache-primary-key }}
+      - id: landed
+        if: github.event_name == 'pull_request' && github.event.action != 'labeled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN: ${{ github.event.repository.default_branch }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          position="$(gh api "repos/$GITHUB_REPOSITORY/compare/$MAIN...$HEAD" --jq .status || true)"
+          case "$position" in identical|behind) echo "skip=true" >> "$GITHUB_OUTPUT" ;; esac
       - id: tree
+        if: steps.landed.outputs.skip != 'true'
         name: Skill tree frame budgets in Chrome
         continue-on-error: ${{ vars.CI_GATE != 'on' }}
         run: node tools/tree-ci.ts
 
   tests:
-    name: ${{ ((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'Tests (not run)' || format('Tests {0} of 4', matrix.part) }}
+    name: ${{ (needs.scope.outputs.tests == 'landed' || (github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) && 'Tests (not run)' || format('Tests {0} of 4', matrix.part) }}
     needs: scope
-    if: ${{ !((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) }}
+    if: ${{ needs.scope.outputs.tests != 'landed' && !((github.event.action == 'labeled' && (github.event.label.name != 'mq-live' || vars.CI_GATE != 'on')) || (vars.CI_GATE != 'on' && ((github.event.action == 'synchronize' && github.triggering_actor == 'mergestorm-surge[bot]') || startsWith(github.ref, 'refs/heads/mq-batch-')))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
