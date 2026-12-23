@@ -492,17 +492,14 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   abyss.receiveShadow = true;
   group.add(abyss);
   const mistWall: MistWallView | null = zone.weather.mistWall === null ? null : buildMistWall(zone.weather.mistWall);
-  if (mistWall !== null) group.add(mistWall.group);
   const embers: Embers = createEmbers(zone.weather.embers);
   if (embers.points !== null) group.add(embers.points);
   const dial: FloorDialView | null = createFloorDial(content, zone);
-  if (dial !== null) group.add(dial.mesh);
   const air: CaveAir | null = createCaveAir(zone, quality === 'mobile');
   if (air !== null) group.add(air.points);
   const beams: LightBeams | null = createLightBeams(content, zone);
-  if (beams !== null) group.add(beams.mesh);
   const smoke: CampSmoke | null = createCampSmoke(smokeFires);
-  if (smoke !== null) group.add(smoke.mesh);
+  for (const shown of [mistWall?.group, dial?.mesh, beams?.mesh, smoke?.mesh]) if (shown !== undefined) group.add(shown);
   const localWind: Vector2 = new Vector2();
   let effectsDensity: number = 1;
   scene.add(group);

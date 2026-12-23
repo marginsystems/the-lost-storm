@@ -59,7 +59,6 @@ import { readAssetBase } from './audio/manifest.ts';
 import { createIsoCamera, type IsoCamera } from './render/iso-camera.ts';
 import { watchSize } from './render/element-size.ts';
 import { standLift } from './render/terrain-lift.ts';
-import { findGearListener } from './render/find-gear.ts';
 import type { LootView } from './render/loot-view.ts';
 import { createLootView } from './render/loot-view.ts';
 import { placeLabelId } from './render/place-label.ts';
@@ -86,7 +85,7 @@ import { createTitleWarm, titleWork, type TitleWarm } from './title-warm.ts';
 import { createArrivalLoad, startTitle, type ArrivalLoad } from './title-start.ts';
 import { createPlayHud, type PlayHud } from './play-hud.ts';
 import { createPlayScene, type PlayScene } from './play-scene.ts';
-import { companyWearListener, createPlayEvents, type PlayEvents } from './play-events.ts';
+import { createPlayEvents, gearListener, type PlayEvents } from './play-events.ts';
 import { createPlayFrame, type PlayFrame } from './play-frame.ts';
 import { createZoneTravel, type ZoneTravel } from './zone-travel.ts';
 import { createPlayExtras, type PlayExtras } from './play-extras.ts';
@@ -167,7 +166,7 @@ async function start(): Promise<void> {
   })));
   const loot: LootView = createLootView(stage.scene, library);
   const loadGear = (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate);
-  const gearAhead: (events: readonly WorldEvent[]) => void = findGearListener(world, loadGear, warnInConsole);
+  const gearAhead: (events: readonly WorldEvent[]) => void = gearListener(world, loadGear, warnInConsole);
   boot.progress.report('scene', 1, 4);
   loadingStarter = false;
   const zones: ZoneStage = createZoneStage(parts, firstView);
@@ -293,7 +292,6 @@ async function start(): Promise<void> {
   const events: PlayEvents = createPlayEvents({
     listeners: [
       (happened: readonly WorldEvent[]): void => tracker.world(happened),
-      companyWearListener(world, loadGear, warnInConsole),
       gearAhead,
       (happened: readonly WorldEvent[]): void => actors.handle(happened, world),
       (happened: readonly WorldEvent[]): void => effects.handle(happened, world),
@@ -367,7 +365,8 @@ async function start(): Promise<void> {
   const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
   const arrivalLoad: ArrivalLoad = createArrivalLoad();
   const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'));
-  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered: (): boolean => pauseBackground() || session.arriving }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
+  const steered = (): boolean => pauseBackground() || session.arriving;
+  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
   requestAnimationFrame((): void => hud.warm());
   void titleWarm.behind(bootWarm);
   wantCarried();

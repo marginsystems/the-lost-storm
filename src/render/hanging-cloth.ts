@@ -14,7 +14,8 @@ const DYNAMICS: WeakMap<RigCloth, RigDynamics> = new WeakMap<RigCloth, RigDynami
 export function clothDynamics(cloth: RigCloth): RigDynamics {
   const known: RigDynamics | undefined = DYNAMICS.get(cloth);
   if (known !== undefined) return known;
-  const made: RigDynamics = { chains: panelChains(cloth).map((bones: readonly string[]): RigChain => ({ ...cloth.hang, bones, hangs: true })), colliders: cloth.colliders };
+  const hung = (bones: readonly string[]): RigChain => ({ ...cloth.hang, bones, hangs: true });
+  const made: RigDynamics = { chains: panelChains(cloth).map(hung), colliders: cloth.colliders };
   DYNAMICS.set(cloth, made);
   return made;
 }
