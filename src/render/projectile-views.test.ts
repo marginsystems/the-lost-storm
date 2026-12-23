@@ -15,6 +15,10 @@ function flightOf(id: string): ProjectileDelivery {
 
 const THROWN: ProjectileDelivery = flightOf('thrower_stone');
 
+function riseAt(flown: number): number {
+  return bowRise('quarrel', THROWN, THROWN.range - flown);
+}
+
 function poseAt(share: number, solid: boolean, lobbed: boolean): ShotPose {
   return shotPose(THROWN, THROWN.range * (1 - share), solid, lobbed);
 }
@@ -34,11 +38,10 @@ void test('a shot grows out of the hand and its tail never reaches back past whe
 });
 
 void test('a crossbow bolt leaves at the height of the bow and eases down to its own line, and nothing else is lifted', (): void => {
-  const at = (flown: number): number => bowRise('quarrel', THROWN, THROWN.range - flown);
-  assert.equal(at(0), PROJECTILE_VIEWS.bowRise);
-  assert.equal(PROJECTILE_VIEWS.height + at(0) > 1.45, true);
-  assert.ok(at(1) < at(0) && at(2) < at(1));
-  assert.equal(at(PROJECTILE_VIEWS.bowSettle), 0);
+  assert.equal(riseAt(0), PROJECTILE_VIEWS.bowRise);
+  assert.ok(PROJECTILE_VIEWS.height + riseAt(0) > 1.45);
+  assert.ok(riseAt(1) < riseAt(0) && riseAt(2) < riseAt(1));
+  assert.equal(riseAt(PROJECTILE_VIEWS.bowSettle), 0);
   assert.equal(bowRise('stone', THROWN, THROWN.range), 0);
 });
 
