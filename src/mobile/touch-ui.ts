@@ -104,6 +104,7 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   hudRoot.classList.toggle('ph-no-quests', quests === null);
   if (quests !== null) {
     set('--ph-quests-top', quests.y);
+    set('--ph-quests-without-map', layout.questsWithoutMap);
     set('--ph-quests-right', width - quests.x - quests.w);
     set('--ph-quests-w', quests.w);
     set('--ph-quests-h', quests.h);
