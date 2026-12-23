@@ -30,7 +30,8 @@ import { texturesOf, uploadPaced } from './warm-up.ts';
 import type { PictureReader } from './picture-reader.ts';
 import { createPictureReader, snapCanvas } from './picture-reader.ts';
 import { launchPictureWorker } from './picture-worker-launch.ts';
-import { readPixelsLater, straightRows } from './pixel-readback.ts';
+import { pictureRows } from './picture-lift.ts';
+import { readPixelsLater } from './pixel-readback.ts';
 import { encodePng } from './png.ts';
 import { withZoneBounceSuspended } from './zone-bounce.ts';
 
@@ -131,7 +132,7 @@ async function readHere(renderer: WebGLRenderer, width: number, height: number, 
   const pixels: Uint8Array | null = await readPixelsLater(gl, { x: 0, y: 0, width, height }, pacer);
   if (pixels === null) return null;
   try {
-    return await encodePng(straightRows(pixels, width, height), width, height);
+    return await encodePng(pictureRows(pixels, width, height), width, height);
   } catch {
     return null;
   }

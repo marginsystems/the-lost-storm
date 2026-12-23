@@ -1,4 +1,4 @@
-import { straightRows } from './pixel-readback.ts';
+import { pictureRows } from './picture-lift.ts';
 import { encodePng } from './png.ts';
 
 export interface PictureRequest {
@@ -56,7 +56,7 @@ export async function answerPicture(payload: unknown, read: (bitmap: ImageBitmap
   const { id, bitmap } = payload;
   try {
     const { pixels, width, height } = read(bitmap);
-    return { id, ok: true, png: await encodePng(straightRows(pixels, width, height, 'top'), width, height) };
+    return { id, ok: true, png: await encodePng(pictureRows(pixels, width, height, 'top'), width, height) };
   } catch (error: unknown) {
     return { id, ok: false, error: String(error) };
   } finally {
