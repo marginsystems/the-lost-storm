@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { afterEach, test } from 'node:test';
+import { afterEach, beforeEach, test } from 'node:test';
 import { Group, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import { BODY_LEAN, createBodyShadow, leanBodyShadows } from './body-shadow.ts';
@@ -22,6 +22,7 @@ function shadowOf(x: number, z: number): Object3D {
   return spot;
 }
 
+beforeEach((): void => leanBodyShadows(null));
 afterEach((): void => leanBodyShadows(null));
 
 void test('with real shadows on, the spot under a body stays round and centred', (): void => {
