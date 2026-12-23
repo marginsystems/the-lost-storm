@@ -10,7 +10,7 @@ const PLAIN_PANELS: ReadonlySet<string> = new Set([
 ]);
 
 export function plainPanel(name: string): boolean {
-  return PLAIN_PANELS.has(name) || name.endsWith('_Trim') || name.endsWith('_Drape');
+  return PLAIN_PANELS.has(name) || name.endsWith('_Trim');
 }
 
 export function dressPiece(mesh: SkinnedMesh, dresser: Dresser, surfaces: Readonly<Record<string, string>>, panel?: string): SkinnedMesh {

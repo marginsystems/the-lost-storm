@@ -2,7 +2,7 @@ export const ITEM_SLOTS = ['weapon', 'head', 'chest', 'hands', 'legs', 'feet', '
 
 export type ItemSlot = (typeof ITEM_SLOTS)[number];
 
-export const WEAR_REGIONS = ['hair', 'beard', 'head', 'neck', 'shoulders', 'chest', 'arms', 'hands', 'legs', 'feet'] as const;
+export const WEAR_REGIONS = ['hair', 'beard', 'head', 'neck', 'shoulders', 'chest', 'arms', 'hands', 'legs', 'stockings', 'feet'] as const;
 
 export type WearRegion = (typeof WEAR_REGIONS)[number];
 

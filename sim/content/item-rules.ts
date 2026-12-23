@@ -21,7 +21,7 @@ const SLOT_REGIONS: Readonly<Record<ItemSlot, readonly WearRegion[]>> = {
   head: ['head'],
   chest: ['chest', 'shoulders', 'arms'],
   hands: ['hands'],
-  legs: ['legs'],
+  legs: ['legs', 'stockings'],
   feet: ['feet'],
   charm: ['neck'],
 };
