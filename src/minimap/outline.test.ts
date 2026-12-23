@@ -7,17 +7,12 @@ const COLUMNS: number = 40;
 const ROWS: number = 24;
 const WHOLE: CellRect = { column: 0, row: 0, columns: COLUMNS, rows: ROWS };
 
-function gridOf(solid: (column: number, row: number) => boolean, light: (column: number, row: number) => number): OutlineGrid {
-  return { columns: COLUMNS, rows: ROWS, cellSize: 0.5, solid, light };
+function gridOf(solid: (column: number, row: number) => boolean, lit: (column: number, row: number) => number): OutlineGrid {
+  return { columns: COLUMNS, rows: ROWS, cellSize: 0.5, solid, light: lit };
 }
 
 function everywhere(column: number, row: number): number {
   return column >= 0 && row >= 0 && column < COLUMNS && row < ROWS ? 1 : 0;
-}
-
-function fading(column: number, row: number): number {
-  if (everywhere(column, row) === 0 || row > 12) return 0;
-  return row > 10 ? 0.5 : 1;
 }
 
 function segments(lines: readonly number[]): number {
@@ -44,8 +39,13 @@ void test('a wide block is closed all the way round and a lone cell leaves no sp
   assert.equal(speck.clear.length, 0);
 });
 
+function light(column: number, row: number): number {
+  if (row < 0 || row >= ROWS || column < 0 || column >= COLUMNS || row > 12) return 0;
+  return row > 10 ? 0.5 : 1;
+}
+
 void test('nothing is drawn where the hero has not been, and the edge of what is known is faint', (): void => {
-  const lines: OutlineLines = outlineOf(gridOf((column: number): boolean => column < 10, fading), WHOLE);
+  const lines: OutlineLines = outlineOf(gridOf((column: number): boolean => column < 10, light), WHOLE);
   assert.ok(lines.clear.length > 0 && lines.faint.length > 0);
   for (const list of [lines.clear, lines.faint]) for (let at: number = 1; at < list.length; at += 2) assert.ok((list[at] ?? 0) <= 6.5);
 });

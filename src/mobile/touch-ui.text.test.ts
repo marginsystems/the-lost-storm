@@ -48,22 +48,22 @@ void test('a phone never shrinks words with zoom, only the globes and their plat
 
 void test('on an upright phone a friend notice stands above the hint line, not over the life orb and the map', (): void => {
   const upright: PhoneRule | undefined = phoneRules().find((rule: PhoneRule): boolean => rule.selector === 'body.touch .hud .social-toasts');
-  for (const wanted of ['top: auto;', 'bottom: var(--ph-toast-bottom', 'flex-direction: column-reverse;']) assert.ok(upright?.body.includes(wanted), wanted);
+  for (const wanted of ['top: auto;', 'bottom: var(--ph-toast-bottom', 'flex-direction: column-reverse;']) assert.ok((upright?.body ?? '').includes(wanted), wanted);
 });
 
 void test('the small cards give their place to a friend notice', (): void => {
   const giving: PhoneRule | undefined = phoneRules().find((rule: PhoneRule): boolean => rule.selector.includes(':has(> .social-toasts > .social-toast:not(.leaving))'));
-  assert.ok(giving?.body.includes('opacity: 0;'));
+  assert.ok((giving?.body ?? '').includes('opacity: 0;'));
 });
 
 void test('the small cards leave the place under a new level number free', (): void => {
   const giving: PhoneRule | undefined = phoneRules().find((rule: PhoneRule): boolean => rule.selector.includes(':has(> .hud-bottom > .hud-xp > .progress-rise > .level-rise.in)'));
-  assert.ok(giving?.body.includes('opacity: 0;'));
+  assert.ok((giving?.body ?? '').includes('opacity: 0;'));
 });
 
 void test('in a fight on an upright phone a quest folds down to its name and count, so its words are not over the enemy', (): void => {
   const folded: PhoneRule | undefined = phoneRules().find((rule: PhoneRule): boolean => rule.selector === 'body.touch .under-fire > .hud-quests > .quest > .quest-goal');
-  for (const wanted of ['max-height: 0;', 'margin-top: 0;', 'opacity: 0;']) assert.ok(folded?.body.includes(wanted), wanted);
+  for (const wanted of ['max-height: 0;', 'margin-top: 0;', 'opacity: 0;']) assert.ok((folded?.body ?? '').includes(wanted), wanted);
 });
 
 void test('the turn-your-phone card waits for the walking lesson on the stick as well as for a hint line', (): void => {
