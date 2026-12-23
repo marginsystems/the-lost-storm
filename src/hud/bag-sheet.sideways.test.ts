@@ -12,3 +12,10 @@ void test('the sideways bag and desks hold on the widest phones, which are more 
     assert.doesNotMatch(css, /max-width: 900px\) and \(max-height/, file);
   }
 });
+
+void test('a read item uses the width of a sideways phone: its bonuses run beside its name', (): void => {
+  const css: string = read('./trade-phone.css');
+  const sideways: string = css.slice(css.indexOf(SIDEWAYS));
+  assert.match(sideways, /\.appraise-text \{\s*display: grid;/);
+  assert.match(sideways, /\.appraise-lines \{\s*grid-area: 1 \/ 2 \/ span 2;\s*flex-flow: row wrap;/);
+});
