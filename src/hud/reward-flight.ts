@@ -63,8 +63,9 @@ function shownPart(part: HudPart): HTMLElement | null {
   return null;
 }
 
-function layer(): HTMLElement {
-  return document.querySelector<HTMLElement>(`.${REWARD_FLIGHT.layer}`) ?? el('div', REWARD_FLIGHT.layer, document.body);
+function layer(): HTMLElement | null {
+  const hud: HTMLElement | null = document.getElementById('hud');
+  return hud === null ? null : (hud.querySelector<HTMLElement>(`:scope > .${REWARD_FLIGHT.layer}`) ?? el('div', REWARD_FLIGHT.layer, hud));
 }
 
 function keyframes(steps: readonly FlightStep[]): Keyframe[] {
@@ -82,13 +83,14 @@ function land(target: HTMLElement, flight: RewardFlight): void {
 
 function fly(flight: RewardFlight): boolean {
   const target: HTMLElement | null = shownPart(flight.to);
-  if (target === null) return false;
+  const sky: HTMLElement | null = layer();
+  if (target === null || sky === null) return false;
   if (window.matchMedia(REWARD_FLIGHT.still).matches) {
     land(target, flight);
     return true;
   }
   const box: DOMRect = target.getBoundingClientRect();
-  const body: HTMLDivElement = el('div', `reward-flight ${flight.look}`, layer());
+  const body: HTMLDivElement = el('div', `reward-flight ${flight.look}`, sky);
   body.style.setProperty('--tint', flight.tint);
   flight.dress?.(el('div', 'reward-face', body));
   const motion: Animation = body.animate(keyframes(flightSteps(flight.from, { x: box.left + box.width / 2, y: box.top + box.height / 2 })), { duration: REWARD_FLIGHT.ms, easing: 'linear', fill: 'both' });
