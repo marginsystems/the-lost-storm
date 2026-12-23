@@ -11,6 +11,8 @@ export const LABEL_EDGE = {
   quietScale: 0.62,
   edgeSlack: 1,
   reachHold: 48,
+  strayAt: 48,
+  strayBack: 34,
 } as const;
 
 export interface TagPlace {
@@ -109,6 +111,16 @@ export function placeTag(anchorX: number, anchorY: number, width: number, height
   const itemX: number = item === undefined ? anchorX : item.x;
   const itemY: number = item === undefined ? anchorY : item.y;
   return { x, y, away, turn: Math.atan2(itemY - (y - height / 2), itemX - x) };
+}
+
+export function gapToName(anchorX: number, anchorY: number, x: number, y: number, width: number, height: number): number {
+  const across: number = Math.max(0, Math.abs(x - anchorX) - width / 2);
+  const down: number = Math.max(0, y - height - anchorY, anchorY - y);
+  return Math.hypot(across, down);
+}
+
+export function strayName(gap: number, offscreen: boolean, astray: boolean): boolean {
+  return !offscreen && gap > (astray ? LABEL_EDGE.strayBack : LABEL_EDGE.strayAt);
 }
 
 export type ViewEdge = 'left' | 'right' | 'top' | 'bottom';

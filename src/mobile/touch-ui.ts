@@ -258,7 +258,8 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     skills.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.skills[index]));
     flasks.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.flasks[index]));
   };
-  new ResizeObserver(place).observe(hudRoot);
+  const sized: ResizeObserver = new ResizeObserver(place);
+  for (const measured of [hudRoot, safeProbe]) sized.observe(measured);
 
   const dress = (view: ButtonView, spec: TouchButton): void => {
     const icon: HTMLElement | null = view.root.querySelector('.tc-icon');

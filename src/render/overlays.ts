@@ -11,7 +11,7 @@ import { createTargetBar, type TargetBar } from '../hud/target-bar.ts';
 import { createHealthBars, type HealthBars } from './health-bars.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import { floorUp } from './terrain-lift.ts';
-import { anchorInView, type EdgeStack, type EdgeTag, heldReach, keepApart, keepTagInView, LABEL_EDGE, placeTag, stackAtEdges, type TagPlace, type ViewSize } from './label-edge.ts';
+import { anchorInView, type EdgeStack, type EdgeTag, gapToName, heldReach, keepApart, keepTagInView, LABEL_EDGE, placeTag, stackAtEdges, strayName, type TagPlace, type ViewSize } from './label-edge.ts';
 import { headTagRect, markEdge, plateSize, showHeadTag } from './head-tag.ts';
 import type { ScreenRect } from './label-stack.ts';
 import { notchBands, SMALL_CARDS, SPOKEN_LINES, textRoom } from './label-room.ts';
@@ -101,7 +101,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     const bound: TagBound | null = shown ? keepClear(element) : null;
     glideAt(glide, anchor, point, dt, bound);
     if (bound === null || !shown) {
-      element.classList.remove('quiet');
+      element.classList.remove('quiet', 'astray');
       const plate: Element | null = element.firstElementChild;
       if (plate instanceof HTMLElement) plate.style.scale = '';
       place(element, point);
@@ -109,7 +109,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     }
     const reach: number = heldReach(reaches.get(element), Math.hypot(point.x - anchor.x, point.y - anchor.y));
     reaches.set(element, reach);
-    pending.push({ element, stack, x: point.x, y: point.y, home: anchor.y, width: bound.size.width, height: bound.size.height, reach, offscreen: !anchorInView(anchor.x, anchor.y, view) });
+    pending.push({ element, stack, x: point.x, y: point.y, home: anchor.y, homeX: anchor.x, width: bound.size.width, height: bound.size.height, reach, offscreen: !anchorInView(anchor.x, anchor.y, view) });
   };
   const stackTags = (dt: number): void => {
     const stacked: EdgeStack = stackAtEdges(pending.map((tag: PendingTag, id: number): EdgeTag => ({ id, x: tag.x, y: tag.y, home: tag.home, width: tag.width, height: tag.height, reach: tag.reach, offscreen: tag.offscreen })), view);
@@ -124,9 +124,11 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     });
     const apart: ReadonlyMap<number, number> = keepApart(shown, hudRects, view);
     for (const tag of shown) {
-      const element: HTMLElement | undefined = pending[tag.id]?.element;
-      if (element === undefined) continue;
+      const owner: PendingTag | undefined = pending[tag.id];
+      if (owner === undefined) continue;
+      const element: HTMLElement = owner.element;
       const [x, y] = keepTagInView(tag.x, tag.y + glideApart(element, apart.get(tag.id) ?? 0, dt), tag.width, tag.height, view);
+      element.classList.toggle('astray', strayName(gapToName(owner.homeX, owner.home, x, y, tag.width, tag.height), owner.offscreen || element.classList.contains('pinned'), element.classList.contains('astray')));
       point.set(x, y);
       place(element, point);
     }

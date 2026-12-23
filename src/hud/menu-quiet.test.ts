@@ -28,6 +28,12 @@ void test('names fade on a spring instead of vanishing', (): void => {
   assert.match(css, /\.world-layer \{\s*transition: opacity var\(--spring-smooth-ms\) var\(--spring-smooth\);/);
 });
 
+void test('a name that cannot stay beside its person fades and takes no clicks', (): void => {
+  const labels: string = readFileSync(new URL('../render/world-labels.css', import.meta.url), 'utf8');
+  assert.match(labels, /\.astray \{\s*pointer-events: none;/);
+  assert.match(labels, /\.astray span \{\s*opacity: 0;/);
+});
+
 void test('an announcement made while the menu is open waits until it closes', (): void => {
   const queue = [{ title: 'Storm Bolt', subtitle: 'New skill', tone: 'quest' }] as const;
   assert.equal(nextBanner(queue, { shown: false, calm: true }), -1);
@@ -36,4 +42,16 @@ void test('an announcement made while the menu is open waits until it closes', (
 
 void test('the menu styles are part of the interface sheet', (): void => {
   assert.match(sheets, /const SHEETS[^;]*\bmenuQuietCss,/);
+});
+
+function pixels(sheet: string, selector: string, property: string): number {
+  const rule: string = sheet.split('}').find((part: string): boolean => (part.split('{')[0] ?? '').trim() === selector) ?? '';
+  return Number(new RegExp(`\\b${property}: (\\d+)px`).exec(rule)?.[1] ?? Number.NaN);
+}
+
+void test('the first line of the world map legend starts below its close button', (): void => {
+  const atlas: string = readFileSync(new URL('./atlas.css', import.meta.url), 'utf8');
+  const panels: string = readFileSync(new URL('./panels.css', import.meta.url), 'utf8');
+  const closeEnds: number = pixels(panels, '.atlas > .panel-close', 'top') + pixels(panels, '.panel-close', 'height');
+  assert.ok(pixels(atlas, '.atlas-legend', 'top') >= closeEnds + 4);
 });
