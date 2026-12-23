@@ -13,7 +13,7 @@ export const SHORE_GROUND_LOOK = {
   shelf: { from: 0.55, to: 0.68, inland: 0.17, inlandFrom: 6, inlandTo: 34, turnCos: 0.883, turnSin: -0.469, normal: 1.05, rough: 0.78, dark: 1, light: 2.1, ragged: 0.24, slopeFrom: 0.985, slopeTo: 0.93 },
   road: { ragged: 1, grain: 0.7, soft: 0.45, broken: 0.6, brokenFrom: 0.26, brokenTo: 0.46, normal: 1, rough: 0.76, dark: 1.05, light: 1.7, raised: 0.1 },
   moss: { from: 0.56, to: 0.78, amount: 0.62 },
-  pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, dampDark: 0.72, dark: 0.3, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
+  pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, soaked: 0.55, dampDark: 0.72, dark: 0.3, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
   shore: { damp: 0.5, dampFrom: 2, dampTo: 13, gloss: 0.66, glint: 0.5, lampGlint: 0.13 },
   sky: { height: 14, choppy: 0.4, scale: 0.03, drift: 0.012, floor: 0.27, power: 3, gain: 1.15, from: 0.3, to: 0.78, still: 0.3 },
   shade: { phoneSoft: 1.2, cast: 0.86, soften: 9, softest: 2.6, touch: 0.72, touchWide: 3.4, touchNear: 1.4, touchLit: 0.6, sky: 0.28, glow: 0.7 },
@@ -180,9 +180,9 @@ groundRough = mix( groundRough, 0.95, moss );
 vec2 swell = ( wide.ba * 2.0 - 1.0 ) * $relief.wide$ + vec2( mid.b * 2.0 - 1.0, mid.a * 2.0 - 1.0 ) * $relief.mid$;
 float hollow = wide.r * 0.55 + mid.r * 0.45;
 float level = ( 1.0 - hollow ) - $pool.from$ - height * $pool.stone$ - ( 1.0 - smoothstep( uRoad.z - $road.soft$, uRoad.z + $road.soft$, aside ) ) * $road.raised$ + 0.08;
-level = max( level, 0.0 - steep ) - steep;
+level -= steep;
 float pool = smoothstep( 0.0, $pool.edge$, level );
-float damp = max( smoothstep( - $pool.damp$, 0.0, level ), $shore.damp$ * ( 1.0 - smoothstep( $shore.dampFrom$, $shore.dampTo$, inland ) ) );
+float damp = max( max( smoothstep( - $pool.damp$, 0.0, level ), $pool.soaked$ * ( 1.0 - steep ) ), $shore.damp$ * ( 1.0 - smoothstep( $shore.dampFrom$, $shore.dampTo$, inland ) ) );
 ground *= mix( 1.0, $pool.dampDark$, damp ) * mix( 1.0, $pool.dark$, pool );
 groundRough = mix( mix( groundRough, groundRough * $shore.gloss$, damp ), $pool.rough$, pool );
 lean = mix( lean, vec2( 0.0 ), pool * $pool.flat$ );

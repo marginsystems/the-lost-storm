@@ -17,6 +17,7 @@ import { useTerrain } from './terrain-lift.ts';
 import type { VoidGlimpses } from './void-glimpse.ts';
 import { createVoidGlimpses } from './void-glimpse.ts';
 import { buildVoidView } from './void-view.ts';
+import { wakeFloor } from './wake-ground.ts';
 import type { ZoneBounce } from './zone-bounce.ts';
 import { createZoneBounce } from './zone-bounce.ts';
 import type { ViewFocus, ZoneView } from './zone-view-types.ts';
@@ -34,9 +35,8 @@ export function shoreLocal(at: ReadonlyVec2, facing: ReadonlyVec2, point: Readon
 export function buildShoreView(loader: GLTFLoader, content: Content, zone: ZoneDef, scene: Scene, quality: QualityName, commitLandscape: () => () => void): ZoneView {
   useTerrain(zone, content.props);
   const voidBounce: ZoneBounce = createZoneBounce(content, zone);
-  const rockId: string | null = zone.void?.shore?.surface ?? null;
   const glimpses: VoidGlimpses = createVoidGlimpses(loader, content, zone.void?.glimpses ?? [], zone.floorHeight);
-  const empty: ZoneView = buildVoidView(zone, quality, rockId === null ? null : (content.surfaces.get(rockId) ?? null), glimpses);
+  const empty: ZoneView = buildVoidView(zone, quality, wakeFloor(content, zone), glimpses);
   const rocks: ShoreProps = createShoreProps(loader, content, zone.void?.shore ?? null, zone.floorHeight, quality === 'mobile');
   empty.group.add(rocks.group);
   const shoreLife: LifeView = createLifeView(LIFE, placesFor(LIFE, zone.id, 'shore'), lifeDensity(1, quality === 'mobile'));

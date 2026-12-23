@@ -59,6 +59,7 @@ import { readAssetBase } from './audio/manifest.ts';
 import { createIsoCamera, type IsoCamera } from './render/iso-camera.ts';
 import { watchSize } from './render/element-size.ts';
 import { standLift } from './render/terrain-lift.ts';
+import { findGearListener } from './render/find-gear.ts';
 import type { LootView } from './render/loot-view.ts';
 import { createLootView } from './render/loot-view.ts';
 import { placeLabelId } from './render/place-label.ts';
@@ -165,6 +166,8 @@ async function start(): Promise<void> {
     warnInConsole(`Loading the body of hero ${other.id} failed: ${String(error)}`);
   })));
   const loot: LootView = createLootView(stage.scene, library);
+  const loadGear = (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate);
+  const gearAhead: (events: readonly WorldEvent[]) => void = findGearListener(world, loadGear, warnInConsole);
   boot.progress.report('scene', 1, 4);
   loadingStarter = false;
   const zones: ZoneStage = createZoneStage(parts, firstView);
@@ -290,7 +293,8 @@ async function start(): Promise<void> {
   const events: PlayEvents = createPlayEvents({
     listeners: [
       (happened: readonly WorldEvent[]): void => tracker.world(happened),
-      companyWearListener(world, (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate), warnInConsole),
+      companyWearListener(world, loadGear, warnInConsole),
+      gearAhead,
       (happened: readonly WorldEvent[]): void => actors.handle(happened, world),
       (happened: readonly WorldEvent[]): void => effects.handle(happened, world),
       (happened: readonly WorldEvent[]): void => overlays.handle(happened, world),

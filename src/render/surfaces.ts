@@ -113,6 +113,10 @@ export function surfaceColourMap(def: SurfaceDef): Texture {
   return surfaceTexture(def, def.color, true);
 }
 
+export function surfaceNormalMap(def: SurfaceDef): Texture | null {
+  return def.normal === null ? null : surfaceTexture(def, def.normal, false);
+}
+
 export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 0): MeshStandardMaterial {
   const key: string = wet > 0 ? `${def.id}:${use}:wet${wet}` : `${def.id}:${use}`;
   const cached: Made | undefined = materials.get(key);
