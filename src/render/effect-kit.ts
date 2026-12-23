@@ -45,9 +45,10 @@ export const KIT = {
   groundFrom: 0.35,
   groundTo: 0.6,
   groundHeight: GROUND_LIGHT.height + 0.045,
-  bodyLength: 2.9,
+  bodyLength: 3.4,
   bodyStart: 0.35,
-  bodyStrength: 0.9,
+  bodyStrength: 1.15,
+  bodyLaneGlow: 0.8,
   bodyReshape: 1 / 30,
   trailLifeMin: 0.25,
   trailLifeMax: 0.45,
@@ -107,8 +108,8 @@ export interface KitBudget {
 }
 
 export const KIT_BUDGETS: Readonly<Record<QualityName, KitBudget>> = {
-  desktop: { strands: 14, groundFlashes: 6, pending: 16, sparkScale: 1, trailScale: 1, restrike: true, arcs: 3, lanes: 2 },
-  mobile: { strands: 6, groundFlashes: 3, pending: 8, sparkScale: 0.5, trailScale: 0.4, restrike: true, arcs: 1, lanes: 1 },
+  desktop: { strands: 14, groundFlashes: 6, pending: 16, sparkScale: 1, trailScale: 1, restrike: true, arcs: 3, lanes: 4 },
+  mobile: { strands: 6, groundFlashes: 3, pending: 8, sparkScale: 0.5, trailScale: 0.4, restrike: true, arcs: 1, lanes: 2 },
 };
 
 export function kitBudget(tier: QualityName, reducedMotion: boolean): KitBudget {
@@ -186,6 +187,7 @@ interface GroundFlash {
 
 interface Body {
   readonly handle: StrandHandle | null;
+  readonly lane: Lane | null;
   readonly dice: Dice;
   readonly startX: number;
   readonly startZ: number;
@@ -207,6 +209,7 @@ interface Lane {
   readonly light: GroundLight;
   readonly color: Color;
   level: number;
+  glow: number;
   owner: number | null;
 }
 
@@ -294,7 +297,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
     const light: GroundLight = createGroundLight(new Color(), { kind: 'lane', halfWidth: KIT.laneHalf, start: 0, length: KIT.laneLength }, { fill: KIT.laneFill, band: 0, width: KIT.laneWidth, wobble: KIT.laneWobble });
     light.mesh.visible = false;
     parent.add(light.mesh);
-    lanes.push({ light, color: new Color(), level: 0, owner: null });
+    lanes.push({ light, color: new Color(), level: 0, glow: KIT.laneGlow, owner: null });
   }
   const handTint: Color = new Color();
   const bodies: Map<number, Body> = new Map<number, Body>();
@@ -353,10 +356,11 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
     channel.handle.shape(channel.from, channel.to, channel.dice.next);
   };
 
-  const claimLane = (id: number, color: Color): Lane | null => {
+  const claimLane = (id: number, color: Color, glow: number): Lane | null => {
     const lane: Lane | undefined = lanes.find((entry: Lane): boolean => entry.owner === null && entry.level < KIT.laneGoneBelow) ?? lanes.find((entry: Lane): boolean => entry.owner === null);
     if (lane === undefined) return null;
     lane.owner = id;
+    lane.glow = glow;
     sheathColor(color, lane.color);
     const uniform: unknown = lane.light.mesh.material.uniforms['uColor']?.value;
     if (uniform instanceof Color) uniform.copy(lane.color);
@@ -405,6 +409,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
     const body: Body | undefined = bodies.get(id);
     if (body === undefined) return;
     body.handle?.fade();
+    if (body.lane !== null) body.lane.owner = null;
     bodies.delete(id);
   };
 
@@ -458,7 +463,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
       if (channel === undefined) {
         const handle: StrandHandle | null = strands.hold(color, look);
         if (handle === null) return;
-        channel = { handle, dice: createDice(), from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 0 }, lane: claimLane(id, color), idle: 0, hold, age: 0, reshape: KIT.channelReshape, seed: random() };
+        channel = { handle, dice: createDice(), from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 0 }, lane: claimLane(id, color, KIT.laneGlow), idle: 0, hold, age: 0, reshape: KIT.channelReshape, seed: random() };
         channels.set(id, channel);
       }
       place(channel.from, from);
@@ -477,7 +482,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
     carry(id: number, x: number, y: number, z: number, dirX: number, dirZ: number, color: Color, look: VfxLightning | null, trail: number, linger: number, dt: number): void {
       let body: Body | undefined = bodies.get(id);
       if (body === undefined) {
-        body = { handle: look === null ? null : strands.hold(color, look, true), dice: createDice(), startX: x, startZ: z, lastX: x, lastZ: z, owed: 0, age: 0, reshape: 0, seed: random() };
+        body = { handle: look === null ? null : strands.hold(color, look, true), lane: look === null ? null : claimLane(id, color, KIT.bodyLaneGlow), dice: createDice(), startX: x, startZ: z, lastX: x, lastZ: z, owed: 0, age: 0, reshape: 0, seed: random() };
         bodies.set(id, body);
       }
       body.age += dt;
@@ -499,6 +504,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
         body.handle.shape(tail, head, body.dice.next);
         body.handle.light(KIT.bodyStrength);
       }
+      if (body.lane !== null) layLane(body.lane, tail, head);
       const moved: number = Math.hypot(x - body.lastX, z - body.lastZ);
       body.owed += moved * trail * budget().trailScale;
       let emitted: number = 0;
@@ -540,7 +546,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
         channel.handle.light(KIT.channelStrength);
       }
       for (const lane of lanes) {
-        const target: number = lane.owner === null ? 0 : KIT.laneGlow;
+        const target: number = lane.owner === null ? 0 : lane.glow;
         lane.level = target + (lane.level - target) * Math.exp(-dt / KIT.laneFade);
         if (lane.owner === null && lane.level < KIT.laneGoneBelow) {
           lane.level = 0;

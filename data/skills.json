@@ -112,7 +112,7 @@
     "shake": 0.14,
     "hitStop": 0.03,
     "category": "single",
-    "vfx": { "style": "bolt", "color": "#9be1ff", "cue": "hand", "lightning": { "forks": 1, "glow": 0.8, "afterglow": 0.2, "jitter": 0.5, "width": 1.15, "core": 0.72 }, "impact": { "sparks": 12, "flash": 1.1 }, "trail": 1.2 }
+    "vfx": { "style": "bolt", "color": "#9be1ff", "cue": "hand", "lightning": { "forks": 2, "glow": 1.25, "afterglow": 0.2, "jitter": 0.5, "width": 1.7, "core": 0.95 }, "impact": { "sparks": 12, "flash": 1.1 }, "trail": 1.2 }
   },
   {
     "id": "dodge_roll",
@@ -2201,7 +2201,7 @@
     "stagger": 0.2,
     "shake": 0.14,
     "hitStop": 0.03,
-    "vfx": { "style": "bolt", "color": "#9be1ff", "cue": "hand", "lightning": { "forks": 1, "glow": 0.8, "afterglow": 0.2, "jitter": 0.5, "width": 1.15, "core": 0.72 }, "impact": { "sparks": 12, "flash": 1.1 }, "trail": 1.2 },
+    "vfx": { "style": "bolt", "color": "#9be1ff", "cue": "hand", "lightning": { "forks": 2, "glow": 1.25, "afterglow": 0.2, "jitter": 0.5, "width": 1.7, "core": 0.95 }, "impact": { "sparks": 12, "flash": 1.1 }, "trail": 1.2 },
     "echo": 0.5
   },
   {"id": "first_haymaker", "category": "melee", "name": "Haymaker", "description": "A long, slow, telegraphed swing: there is time to step away.", "icon": "cleave", "animation": "slam_charged", "manaCost": 0, "cooldown": 4.2, "windup": 1.9, "recovery": 0.9, "scalesWithAttackSpeed": false, "engageRange": 2.4, "delivery": {"type": "arc", "reach": 3.3, "arcDegrees": 95}, "damage": {"weaponPercent": 1.6, "flatMin": 0, "flatMax": 0}, "knockback": 11, "stagger": 0.4, "shake": 0.62, "hitStop": 0.09, "vfx": {"style": "slash", "color": "#d08a5a", "light": 0.5, "impact": {"sparks": 6, "flash": 0.3}}},
