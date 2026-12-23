@@ -64,10 +64,12 @@ void test('the stand-in draws the same programs, shadow included, so the first g
 
 void test('the shine is written into the standard shader where the normal and the eye are known', (): void => {
   const uniforms: Record<string, IUniform> = {};
-  const shader = { fragmentShader: ShaderLib.standard.fragmentShader, uniforms };
+  const shader = { fragmentShader: ShaderLib.standard.fragmentShader, vertexShader: ShaderLib.standard.vertexShader, uniforms };
   shineCoins(shader, { value: new Color('#ffffff') });
   assert.ok(shader.fragmentShader.includes('totalEmissiveRadiance += uCoinShine'));
   assert.ok(shader.fragmentShader.indexOf('#include <normal_fragment_maps>') < shader.fragmentShader.indexOf('uCoinShine *'));
   assert.ok(shader.fragmentShader.includes('varying vec3 vViewPosition') || shader.fragmentShader.includes('vViewPosition'));
   assert.ok('uCoinShine' in uniforms);
+  assert.ok(shader.vertexShader.includes('vCoin = position;'));
+  assert.ok(shader.fragmentShader.indexOf('coinGroove') < shader.fragmentShader.indexOf('coinSky'));
 });

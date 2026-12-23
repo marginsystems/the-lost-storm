@@ -9,14 +9,18 @@ export const COIN_LOOK = {
   segments: 26,
   rim: 0.86,
   dish: 0.42,
-  gold: '#e3a33a',
-  shine: '#ffd98a',
-  metalness: 0.55,
-  roughness: 0.34,
-  skyGain: 0.34,
-  keyGain: 1.5,
-  keyTight: 26,
-  edgeGain: 0.3,
+  gold: '#b67a2c',
+  shine: '#ffe0a0',
+  metalness: 0.62,
+  roughness: 0.3,
+  skyGain: 0.16,
+  keyGain: 2.6,
+  keyTight: 34,
+  edgeGain: 0.36,
+  groove: 0.76,
+  grooveWidth: 0.07,
+  engraved: 0.5,
+  worn: 0.72,
   key: { x: 0.42, y: 0.8, z: 0.43 },
 } as const;
 
@@ -60,6 +64,14 @@ function coinGeometry(): LatheGeometry {
   return new LatheGeometry(profile.map(([x, y]: readonly [number, number]): Vector2 => new Vector2(x, y)), COIN_LOOK.segments);
 }
 
+const FACE: string = `
+  float coinReach = length( vCoin.xz ) / ${glsl(COINS.radius)};
+  float coinTurn = atan( vCoin.z, vCoin.x );
+  float coinGroove = 1.0 - smoothstep( 0.0, ${glsl(COIN_LOOK.grooveWidth)}, abs( coinReach - ${glsl(COIN_LOOK.groove)} ) );
+  float coinBolt = smoothstep( 0.05, 0.0, coinReach - 0.5 * ( 0.42 + 0.58 * pow( abs( cos( coinTurn * 2.0 ) ), 5.0 ) ) );
+  diffuseColor.rgb *= mix( 1.0, ${glsl(COIN_LOOK.engraved)}, coinGroove ) * mix( ${glsl(COIN_LOOK.worn)}, 1.12, max( coinBolt, smoothstep( 0.8, 0.9, coinReach ) ) );
+`;
+
 const SHINE: string = `
   vec3 coinEye = normalize( vViewPosition );
   vec3 coinWay = inverseTransformDirection( reflect( - coinEye, normal ), viewMatrix );
@@ -69,9 +81,10 @@ const SHINE: string = `
   totalEmissiveRadiance += uCoinShine * diffuseColor.rgb * ( coinSky * coinSky * ${glsl(COIN_LOOK.skyGain)} + coinKey * ${glsl(COIN_LOOK.keyGain)} + coinEdge * ${glsl(COIN_LOOK.edgeGain)} );
 `;
 
-export function shineCoins(shader: Pick<WebGLProgramParametersWithUniforms, 'fragmentShader' | 'uniforms'>, shine: IUniform<Color>): void {
+export function shineCoins(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader' | 'uniforms'>, shine: IUniform<Color>): void {
   shader.uniforms['uCoinShine'] = shine;
-  shader.fragmentShader = `uniform vec3 uCoinShine;\n${shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${SHINE}`)}`;
+  shader.vertexShader = `varying vec3 vCoin;\n${shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vCoin = position;')}`;
+  shader.fragmentShader = `uniform vec3 uCoinShine;\nvarying vec3 vCoin;\n${shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${FACE}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${SHINE}`)}`;
 }
 
 function coinMaterial(): MeshStandardMaterial {
