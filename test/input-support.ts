@@ -28,6 +28,12 @@ export interface Rig {
   readonly settings: SettingsStore;
   readonly focus: (field: EventTarget) => void;
   readonly keyMoveLines: number[];
+  readonly map: OpenMap;
+}
+
+export interface OpenMap {
+  open: boolean;
+  pauses: number;
 }
 
 export interface FakePointer {
@@ -82,6 +88,7 @@ export function rig(world: World, overUi: () => boolean = (): boolean => false, 
     zoomBy: (): void => undefined,
   };
   const keyMoveLines: number[] = [];
+  const map: OpenMap = { open: false, pauses: 0 };
   const hud: InputHud = { isPointerOverUi: overUi, closePanels: (): boolean => false, togglePanel: (): void => undefined, requestMap: (): void => undefined, showKeyMoveLine: (): void => void keyMoveLines.push(keyMoveLines.length), readInput: (): void => undefined };
   const store: KeyValueStore = { read: (): null => null, write: (): boolean => true, remove: (): void => undefined };
   const settings: SettingsStore = createSettingsStore(store, slots, { flasks: 0, ladder: false });
@@ -94,13 +101,20 @@ export function rig(world: World, overUi: () => boolean = (): boolean => false, 
       players.pressed.push(id);
       return players.takes(id);
     },
-    pause: (): void => undefined,
+    closeMap: (): boolean => {
+      const closed: boolean = map.open;
+      map.open = false;
+      return closed;
+    },
+    pause: (): void => {
+      map.pauses += 1;
+    },
   };
   const focus = (field: EventTarget): void => {
     for (const listener of heard.get('focusin') ?? []) field.addEventListener('focusin', listener);
     field.dispatchEvent(new Event('focusin'));
   };
-  return { world, input: createInput(canvas, keys, world, camera, hud, settings, hooks), fire, settings, focus, keyMoveLines };
+  return { world, input: createInput(canvas, keys, world, camera, hud, settings, hooks), fire, settings, focus, keyMoveLines, map };
 }
 
 export function heroCamera(world: World): InputCamera {
