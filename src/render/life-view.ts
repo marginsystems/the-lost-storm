@@ -16,7 +16,7 @@ import { lifeCount, spawnGroup, stepCreature } from './life-motion.ts';
 export const LIFE_VIEW = {
   phoneShare: 0.5,
   longestStep: 1 / 20,
-  bird: { swing: 0.84, rest: 0.06, roughness: 0.62, pitch: 0.18 },
+  bird: { swing: 0.84, rest: 0.06, roughness: 0.82, pitch: 0.18 },
   crawler: { stride: 0.16, lift: 0.08, roughness: 0.3, ride: 0.07 },
   moth: { swing: 1.1, rest: 0.3, opacity: 0.9 },
   bat: { rest: 0.02, roughness: 0.8, fold: 0.3, hangPitch: Math.PI / 2, pitch: 0.08 },
@@ -55,13 +55,23 @@ const CRAWLER_SHAPE = {
 
 type Triple = readonly [number, number, number];
 
+interface Plumage {
+  readonly body: Triple;
+  readonly arm: Triple;
+  readonly vane: Triple;
+}
+
+const PLUMAGE: Plumage = { body: [1, 1, 1], arm: [0.7, 0.7, 1.1], vane: [0.6, 1.5, 0.45] };
+
 class ShapeBuilder {
   readonly positions: number[] = [];
   readonly limbs: number[] = [];
+  readonly tones: number[] = [];
 
-  triangle(a: Triple, b: Triple, c: Triple, limbs: Triple = [0, 0, 0]): void {
+  triangle(a: Triple, b: Triple, c: Triple, limbs: Triple = [0, 0, 0], tones: Triple = PLUMAGE.body): void {
     this.positions.push(...a, ...b, ...c);
     this.limbs.push(...limbs);
+    this.tones.push(...tones.flatMap((tone: number): number[] => [tone, tone, tone]));
   }
 
   geometry(): BufferGeometry {
@@ -69,6 +79,12 @@ class ShapeBuilder {
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(this.positions), 3));
     geometry.setAttribute('limb', new BufferAttribute(new Float32Array(this.limbs), 1));
     geometry.computeVertexNormals();
+    return geometry;
+  }
+
+  feathered(): BufferGeometry {
+    const geometry: BufferGeometry = this.geometry();
+    geometry.setAttribute('color', new BufferAttribute(new Float32Array(this.tones), 3));
     return geometry;
   }
 }
@@ -105,14 +121,14 @@ function birdGeometry(): BufferGeometry {
     const [rootFront, rootBack] = BIRD_SHAPE.wing.root.map((point: Triple): Triple => mirror(point, side));
     const [midFront, midBack] = BIRD_SHAPE.wing.mid.map((point: Triple): Triple => mirror(point, side));
     if (rootFront === undefined || rootBack === undefined || midFront === undefined || midBack === undefined) continue;
-    shape.triangle(rootFront, rootBack, midBack, [1, 1, 1]);
-    shape.triangle(rootFront, midBack, midFront, [1, 1, 1]);
-    shape.triangle(midFront, midBack, mirror([0.67, 0.025, -0.16], side), [1, 1, BIRD_SHAPE.wing.outer]);
+    shape.triangle(rootFront, rootBack, midBack, [1, 1, 1], PLUMAGE.arm);
+    shape.triangle(rootFront, midBack, midFront, [1, 1, 1], PLUMAGE.arm);
+    shape.triangle(midFront, midBack, mirror([0.67, 0.025, -0.16], side), [1, 1, BIRD_SHAPE.wing.outer], PLUMAGE.arm);
     for (const [base, tip, edge] of BIRD_SHAPE.feathers) {
-      shape.triangle(mirror(base, side), mirror(tip, side), mirror(edge, side), [1, BIRD_SHAPE.wing.outer, BIRD_SHAPE.wing.outer]);
+      shape.triangle(mirror(base, side), mirror(tip, side), mirror(edge, side), [1, BIRD_SHAPE.wing.outer, BIRD_SHAPE.wing.outer], PLUMAGE.vane);
     }
   }
-  return shape.geometry();
+  return shape.feathered();
 }
 
 function mothGeometry(): BufferGeometry {
@@ -223,7 +239,7 @@ function materialFor(kind: LifeKind): Material {
   const colour: Color = new Color(kind.colour);
   switch (kind.form) {
     case 'bird':
-      return animated(new MeshStandardMaterial({ color: colour, roughness: LIFE_VIEW.bird.roughness, metalness: 0, side: DoubleSide }), kind.form, uniforms);
+      return animated(new MeshStandardMaterial({ color: colour, vertexColors: true, roughness: LIFE_VIEW.bird.roughness, metalness: 0, side: DoubleSide }), kind.form, uniforms);
     case 'crawler':
       return animated(new MeshStandardMaterial({ color: colour, roughness: LIFE_VIEW.crawler.roughness, metalness: 0, side: DoubleSide }), kind.form, uniforms);
     case 'bat':
