@@ -20,6 +20,10 @@
   color: var(--text);
 }
 
+.hud.fit-corners .emote-bar {
+  bottom: 14px;
+}
+
 .emote-bar.shown {
   opacity: 1;
   translate: 0 0;

@@ -20,6 +20,11 @@
   z-index: 3;
 }
 
+.hud.fit-corners .hideout-chat {
+  bottom: 14px;
+  width: var(--fit-corner);
+}
+
 .hideout-chat.open {
   opacity: 1;
   translate: 0 0;

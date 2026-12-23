@@ -41,6 +41,12 @@ body[data-hud-show]:not([data-hud-show~='chart']) .hud-cluster .slot.empty .slot
   transform: translateX(14px);
 }
 
+.hud.first-sight .hideout-chat.open {
+  opacity: 0;
+  translate: 0 12px;
+  visibility: hidden;
+}
+
 .hud.first-sight > .hud-quests > .quest.in {
   opacity: 0;
   transform: translateX(26px);

@@ -22,7 +22,7 @@
   border-radius: 4px;
   background: rgba(10, 14, 20, 0.66);
   opacity: 0;
-  clip-path: inset(calc(100% - var(--ph-chat-chip-h)) calc(100% - var(--ph-chat-chip-w)) 0 0 round 4px);
+  clip-path: inset(calc(100% - var(--ph-chat-chip-h)) calc(100% - var(--ph-chat-chip-x) - var(--ph-chat-chip-w)) 0 var(--ph-chat-chip-x) round 4px);
   transition:
     opacity var(--spring-snappy-ms) var(--spring-snappy),
     clip-path var(--spring-smooth-ms) var(--spring-smooth);
@@ -31,6 +31,28 @@
 .ph-chat-dock > .hideout-chat.unfolded::before {
   opacity: 1;
   clip-path: inset(0 0 0 0 round 4px);
+}
+
+body.touch .hud.ph-chat-over > .hideout-chat {
+  z-index: 5;
+}
+
+body.touch .hud.ph-chat-over > .hideout-chat::before {
+  background: rgba(8, 11, 16, 0.94);
+}
+
+body.touch .hud.ph-chat-over:has(> .hideout-chat.unfolded) :is(.hud-hint, .hud-quests) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.touch.ph-talking .ph-chat-dock > .hideout-chat.open {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    translate var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s linear var(--spring-snappy-ms);
 }
 
 .ph-chat-dock > .hideout-chat > .chat-readers {
@@ -106,8 +128,8 @@
 
 .ph-chat-dock > .hideout-chat > .chat-chip {
   position: absolute;
-  left: 0;
-  bottom: 0;
+  left: var(--ph-chat-chip-x);
+  bottom: var(--ph-chat-chip-y);
   width: var(--ph-chat-chip-w);
   height: var(--ph-chat-chip-h);
   box-sizing: border-box;

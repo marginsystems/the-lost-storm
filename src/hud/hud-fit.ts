@@ -18,6 +18,10 @@ export const HUD_FIT = {
   questsWidest: 250,
   questsNarrowest: 150,
   questsShare: 0.3,
+  cornerInset: 14,
+  cornerAir: 44,
+  cornerWidest: 340,
+  cornerNarrowest: 280,
 } as const;
 
 export type BarLabels = 'names' | 'keys';
@@ -53,6 +57,7 @@ export interface HudFit {
   readonly midWidth: number;
   readonly minimap: number;
   readonly quests: number;
+  readonly corner: number | null;
 }
 
 interface Arrangement {
@@ -124,6 +129,11 @@ export function hudBand(fit: HudFit, width: number, height: number, gauge: HudGa
   };
 }
 
+function cornerBeside(width: number, bandWidth: number): number | null {
+  const free: number = Math.floor((width - bandWidth) / 2) - HUD_FIT.cornerInset - HUD_FIT.cornerAir;
+  return free < HUD_FIT.cornerNarrowest ? null : Math.min(HUD_FIT.cornerWidest, free);
+}
+
 export function hudFit(width: number, height: number, gauge: HudGauge = GLOBE_GAUGE, menuLabelled: number = HUD_FIT.menuLabelled): HudFit {
   const { arrangement, scale } = choose(width, height, gauge, menuLabelled);
   const rounded: number = Math.floor(scale * 1000) / 1000;
@@ -138,5 +148,6 @@ export function hudFit(width: number, height: number, gauge: HudGauge = GLOBE_GA
     midWidth: arrangement.mid,
     minimap: Math.round(clamp(Math.min(width * HUD_FIT.minimapWidthShare, height * HUD_FIT.minimapHeightShare), HUD_FIT.minimapSmallest, HUD_FIT.minimapLargest)),
     quests: Math.round(clamp(width * HUD_FIT.questsShare, HUD_FIT.questsNarrowest, HUD_FIT.questsWidest)),
+    corner: cornerBeside(width, arrangement.width * rounded),
   };
 }

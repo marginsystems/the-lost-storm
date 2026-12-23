@@ -171,12 +171,15 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
 
 function applyChatDock(target: HTMLElement, hudRoot: HTMLElement, dock: ChatDock | null, height: number): void {
   hudRoot.classList.toggle(CHAT_DOCK.className, dock !== null);
+  hudRoot.classList.toggle('ph-chat-over', dock?.over === true);
   if (dock === null) return;
   const set = (name: string, value: number): void => target.style.setProperty(name, `${value.toFixed(1)}px`);
   set('--ph-chat-x', dock.sheet.x);
   set('--ph-chat-bottom', height - dock.sheet.y - dock.sheet.h);
   set('--ph-chat-w', dock.sheet.w);
   set('--ph-chat-h', dock.sheet.h);
+  set('--ph-chat-chip-x', dock.chip.x - dock.sheet.x);
+  set('--ph-chat-chip-y', dock.sheet.y + dock.sheet.h - dock.chip.y - dock.chip.h);
   set('--ph-chat-chip-w', dock.chip.w);
   set('--ph-chat-chip-h', dock.chip.h);
 }
