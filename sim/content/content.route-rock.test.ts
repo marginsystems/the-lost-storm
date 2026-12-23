@@ -27,3 +27,13 @@ void test('the cut stone of the Hall loads no picture its walls did not already 
   const wall: SurfaceDef = must(CONTENT.surfaces.get('hall_wall'), 'hall_wall');
   assert.deepEqual([cut.color, cut.normal, cut.orm], [wall.color, wall.normal, wall.orm]);
 });
+
+void test('nothing cut from stone in the Hall or at the gate of the Keeper wears the near-black stone', (): void => {
+  for (const zoneId of ['hall_of_time', 'keepers_gate']) {
+    const dark: readonly string[] = must(CONTENT.zones.get(zoneId), zoneId).props
+      .map((prop: ZoneProp): PropDef => must(CONTENT.props.get(prop.prop), prop.prop))
+      .filter((prop: PropDef): boolean => prop.surfaces['stone'] === 'hall_stone')
+      .map((prop: PropDef): string => prop.id);
+    assert.deepEqual(dark, [], zoneId);
+  }
+});

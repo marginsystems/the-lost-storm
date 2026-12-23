@@ -39,7 +39,7 @@
       "width": 80,
       "depth": 60,
       "texel": 0.5,
-      "fingerprint": "be1bbba94d642a53",
+      "fingerprint": "1b674b1e368627ec",
       "directions": true
     },
     "hideout": {
@@ -48,7 +48,7 @@
       "width": 56,
       "depth": 44,
       "texel": 0.5,
-      "fingerprint": "57e23ea8f3061cca",
+      "fingerprint": "15810cee7dfa24a4",
       "directions": true
     },
     "holding_vault": {
@@ -65,7 +65,7 @@
       "width": 48,
       "depth": 44,
       "texel": 0.5,
-      "fingerprint": "94815847f6c61ce1",
+      "fingerprint": "bdd25cf3f4cb80b1",
       "directions": true
     },
     "lampbreak_road": {
@@ -194,7 +194,7 @@
       "width": 36,
       "depth": 36,
       "texel": 0.5,
-      "fingerprint": "332724d87acdc972"
+      "fingerprint": "1d9906ac5d2bbd0e"
     },
     "reeves_archive": {
       "x": 0,
@@ -331,7 +331,7 @@
       "width": 352,
       "depth": 456,
       "texel": 0.5,
-      "fingerprint": "441d6e7a92357168"
+      "fingerprint": "1cf067182235dfd2"
     },
     "under_hall_2": {
       "x": 0,

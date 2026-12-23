@@ -26,6 +26,7 @@ const WIDE_FOOTPRINTS: readonly string[] = [
   'crag_spire_wide',
   'edge_low_a_wide',
   'edge_low_b_wide',
+  'edge_low_c_wide',
   'fire_pit_wide',
   'post_lantern_lit_wide',
   'ridge_a_wide',
