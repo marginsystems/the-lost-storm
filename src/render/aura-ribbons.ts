@@ -2,6 +2,9 @@ import type { IUniform, Object3D } from 'three';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, PointLight, Points, ShaderMaterial, Vector3 } from 'three';
 import { areaOf } from '../../sim/world/areas.ts';
 import type { AreaState, World } from '../../sim/world/types.ts';
+import type { AuraFront } from './aura-front.ts';
+import { AURA_FRONT, createAuraFront } from './aura-front.ts';
+import type { AddTransient } from './effects-transients.ts';
 import type { BurstOptions } from './particles.ts';
 import { floorUp } from './terrain-lift.ts';
 import { glsl } from './glsl.ts';
@@ -343,6 +346,7 @@ export function auraRibbonKeeper(color: Color): Mesh<BufferGeometry, ShaderMater
 }
 
 export interface AuraRibbonKit {
+  readonly add: AddTransient;
   readonly addObject: (object: Object3D) => void;
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
@@ -367,7 +371,11 @@ export function createAuraRibbonSet(kit: AuraRibbonKit): AuraRibbonSet {
   const glow: PointLight = new PointLight(0xffa850, 0, AURA_RIBBONS.lightRange, AURA_RIBBONS.lightDecay);
   kit.addObject(glow);
 
-  const flourish = (x: number, z: number, color: Color): void => {
+  const flourish = (area: AreaState, color: Color): void => {
+    const { x, z } = area.pos;
+    const front: AuraFront = createAuraFront(color, areaOf(area.skill)?.radius ?? 0, Math.random() * Math.PI * 2);
+    front.place(x, floorUp(x, AURA_FRONT.height, z), z);
+    for (const mesh of front.meshes) kit.add(mesh, AURA_FRONT.time, front.pose, null);
     kit.spray(x, 0.4, z, color, AURA_RIBBONS.onsetSparks, { speed: { min: 0.8, max: 2.6 }, lift: { min: 2.2, max: 4.6 }, life: { min: 0.45, max: 0.95 }, size: { min: 0.12, max: 0.3 }, gravity: -1.2, drag: 1.6, jitter: 0.35 });
     kit.flashLight(x, AURA_RIBBONS.lightHeight, z, color, AURA_RIBBONS.onsetLight);
   };
@@ -387,7 +395,7 @@ export function createAuraRibbonSet(kit: AuraRibbonKit): AuraRibbonSet {
       const aura: AuraRibbons = createAuraRibbons(color);
       aura.moveTo(area.pos.x, area.pos.z);
       kit.addObject(aura.group);
-      flourish(area.pos.x, area.pos.z, color);
+      flourish(area, color);
       active.set(area.id, { aura, color, timeLeft: area.timeLeft });
       return true;
     },
@@ -401,7 +409,7 @@ export function createAuraRibbonSet(kit: AuraRibbonKit): AuraRibbonSet {
         if (entry === undefined) continue;
         if (area.timeLeft > entry.timeLeft + dt) {
           entry.aura.renew();
-          flourish(area.pos.x, area.pos.z, entry.color);
+          flourish(area, entry.color);
         }
         entry.timeLeft = area.timeLeft;
         entry.aura.setTarget(area.timeLeft > AURA_RIBBONS.fadeOut ? 1 : 0);

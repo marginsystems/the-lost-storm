@@ -286,7 +286,7 @@ body.touch .tc-close svg {
   }
 
   body.touch .chart-card-inner {
-    font-size: 10.5px;
+    font-size: 12px;
   }
 }
 
@@ -299,7 +299,7 @@ body.touch .hud-fps {
   top: var(--ph-meter-y);
   max-width: var(--ph-meter-w);
   height: auto;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 14px;
 }
 
@@ -379,12 +379,11 @@ body.touch .minimap-zone {
   align-self: flex-end;
   margin-left: 0;
   max-width: var(--ph-zone-w);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
 }
 
 body.touch .hud > .hud-quests {
-  zoom: var(--ph-quests-zoom);
   top: var(--ph-quests-top);
   right: var(--ph-quests-right);
   width: var(--ph-quests-w);

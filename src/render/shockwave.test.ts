@@ -6,7 +6,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { EffectKit } from './effect-kit.ts';
 import { createEffectKit, KIT_BUDGETS } from './effect-kit.ts';
 import type { ParticleSystem } from './particles.ts';
-import { createShockwave, SHOCKWAVE } from './shockwave.ts';
+import { crestShare, createShockwave, SHOCKWAVE } from './shockwave.ts';
 
 const QUIET: ParticleSystem = { burst(): void {}, setDensity(): void {}, update(): void {}, clear(): void {} };
 
@@ -36,10 +36,19 @@ void test('a shockwave with a lightning look strikes from the sky with strands',
   assert.ok(lit.strands > 0);
 });
 
-void test('a shockwave with no lightning slams up dust and draws nothing in the sky', (): void => {
+void test('the hot crests of a wave come in only once its front has left the middle', (): void => {
+  assert.equal(crestShare(0), 0);
+  assert.equal(crestShare(SHOCKWAVE.crestFrom), 0);
+  assert.equal(crestShare(SHOCKWAVE.crestFull), 1);
+  assert.equal(crestShare(1), 1);
+  const half: number = crestShare((SHOCKWAVE.crestFrom + SHOCKWAVE.crestFull) / 2);
+  assert.ok(half > 0.4 && half < 0.6);
+});
+
+void test('a shockwave with no lightning slams up dust and draws neither a strike in the sky nor hot crests', (): void => {
   const lit: Struck = strike(skillOf('static_brand_burst'));
   const plain: Struck = strike(skillOf('colossus_slam'));
   assert.equal(plain.strands, 0);
-  assert.equal(plain.added, lit.added);
+  assert.equal(lit.added, plain.added + 1);
   assert.equal(plain.sprays - lit.sprays, SHOCKWAVE.slamPuffs);
 });

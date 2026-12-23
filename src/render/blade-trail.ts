@@ -15,6 +15,8 @@ export const BLADE_TRAIL = {
   drain: 0.15,
   drainHeavy: 0.24,
   released: 0.07,
+  part: 0.028,
+  point: 0.19,
   glow: 0.42,
   glowHeavy: 0.7,
   heat: 1.7,
@@ -42,6 +44,7 @@ uniform float uHead;
 uniform float uTail;
 uniform float uEdge;
 uniform float uDrain;
+uniform float uPart;
 uniform float uGlow;
 uniform float uHeat;
 uniform float uSeed;
@@ -60,19 +63,20 @@ void main() {
   float age = clamp((uHead - vBlade.x) / span, 0.0, 1.0);
   float drawn = 1.0 - smoothstep(uHead - 0.002, uHead + 0.004, vBlade.x);
   float closing = 1.0 - smoothstep(0.5, 1.0, age);
-  float inner = mix(0.1, uEdge - 0.05, pow(age, 0.62));
-  float outer = mix(1.0, uEdge + 0.04, sqrt(age));
+  float left = uPart * (1.0 - smoothstep(0.0, ${BLADE_TRAIL.point.toFixed(2)}, uHead - vBlade.x));
+  float inner = mix(0.1, uEdge - 0.05, max(pow(age, 0.62), left));
+  float outer = mix(1.0, uEdge + 0.04, max(sqrt(age), left));
   float v = vBlade.y;
   float body = smoothstep(inner, uEdge, v) * (1.0 - smoothstep(uEdge, outer, v));
   float streak = noise(vec2(vBlade.x * 4.0 + uSeed, v * 24.0)) * 0.6 + noise(vec2(vBlade.x * 9.0 - uSeed, v * 52.0)) * 0.4;
   float worn = max(age * 0.55, uDrain * 0.95);
-  float left = smoothstep(worn - 0.2, worn + 0.16, streak);
-  float width = mix(${BLADE_TRAIL.coreWide.toFixed(3)}, ${BLADE_TRAIL.coreThin.toFixed(3)}, max(age, uDrain));
+  float whole = smoothstep(worn - 0.2, worn + 0.16, streak);
+  float width = mix(${BLADE_TRAIL.coreWide.toFixed(3)}, ${BLADE_TRAIL.coreThin.toFixed(3)}, max(max(age, uDrain), left));
   float off = (v - uEdge) / width;
   float core = exp(-off * off) * (1.0 - age * 0.75) * (1.0 - uDrain);
   float front = exp(-(uHead - vBlade.x) * 11.0) * (1.0 - uDrain) * smoothstep(0.0, uEdge, v) * (1.0 - smoothstep(uEdge, 1.0, v));
-  float cloth = body * left * (0.12 + 1.1 * streak * streak) * (1.0 - age * 0.5);
-  float shown = drawn * closing;
+  float cloth = body * whole * (0.12 + 1.1 * streak * streak) * (1.0 - age * 0.5);
+  float shown = drawn * closing * (1.0 - left);
   vec3 hot = mix(uColor, vec3(1.0), ${BLADE_TRAIL.whiten.toFixed(2)});
   vec3 light = uColor * uColor * cloth * uGlow + hot * (core + front * ${BLADE_TRAIL.front.toFixed(2)}) * uHeat;
   float cover = clamp(cloth * 0.8 + core, 0.0, 1.0) * ${BLADE_TRAIL.cover.toFixed(2)};
@@ -159,13 +163,14 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
   const tail: IUniform<number> = { value: 0 };
   const edge: IUniform<number> = { value: 1 };
   const drained: IUniform<number> = { value: 0 };
+  const parted: IUniform<number> = { value: 0 };
   const glow: IUniform<number> = { value: BLADE_TRAIL.glow };
   const heat: IUniform<number> = { value: BLADE_TRAIL.heat };
   const grain: IUniform<number> = { value: 0 };
   const material: ShaderMaterial = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { uColor: color, uHead: head, uTail: tail, uEdge: edge, uDrain: drained, uGlow: glow, uHeat: heat, uSeed: grain },
+    uniforms: { uColor: color, uHead: head, uTail: tail, uEdge: edge, uDrain: drained, uPart: parted, uGlow: glow, uHeat: heat, uSeed: grain },
     transparent: true,
     premultipliedAlpha: true,
     depthWrite: false,
@@ -196,6 +201,7 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
       head.value = 0;
       tail.value = 0;
       drained.value = 0;
+      parted.value = 0;
       state.live = true;
       state.parted = false;
       state.head = 0;
@@ -219,6 +225,7 @@ export function createBladeTrail(seed: () => number = Math.random): BladeTrail {
       const behind: number = Math.max(0, state.head - state.span);
       tail.value = behind + gone * (state.head - behind);
       drained.value = gone;
+      parted.value = smooth(state.since / BLADE_TRAIL.part);
       mesh.visible = gone < 1;
       if (gone >= 1) clear();
     },

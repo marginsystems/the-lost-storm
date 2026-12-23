@@ -1,5 +1,7 @@
 import { GATE_HEAD, GATE_PAINT, GATE_SCENE } from './shaders.ts';
 
+export const MIST_STREAM = { rate: 0.42, far: 0.62, octaves: 2.1, dawns: 0.7 } as const;
+
 export const FLAME_VERTEX: string = `${GATE_HEAD}${GATE_SCENE}
 in vec2 a_spot;
 uniform vec2 u_post;
@@ -176,17 +178,31 @@ export const MIST_FRAGMENT: string = `${GATE_HEAD}${GATE_SCENE}${GATE_PAINT}
 in vec2 v_screen;
 uniform vec4 u_view;
 uniform float u_thin;
+uniform float u_waited;
 out vec4 o_colour;
+float streamed(vec2 at) {
+  float sum = 0.0;
+  float power = 0.0;
+  for (int layer = 0; layer < 2; layer++) {
+    float age = u_time * ${MIST_STREAM.rate.toFixed(3)} + float(layer) * 0.5;
+    float share = fract(age);
+    float weight = 1.0 - abs(2.0 * share - 1.0);
+    vec2 shift = vec2(0.37, 0.61) * floor(age) + float(layer) * 0.29;
+    sum += (clouds(at * ${MIST_STREAM.far.toFixed(3)} * exp2(-${MIST_STREAM.octaves.toFixed(3)} * share) + shift) - 0.5) * weight;
+    power += weight * weight;
+  }
+  return clamp(0.5 + sum / sqrt(power), 0.0, 1.0);
+}
 void main() {
   vec2 at = (v_screen - 0.5) * vec2(u_size.x / u_size.y, 1.0);
   float full = u_thin >= 0.0 ? 1.0 : u_mist;
   float roll = clouds(at * 0.16 + vec2(u_time * 0.02, -u_time * 0.013));
-  float wisp = clouds(at * 0.34 / (1.0 + full * 0.6 + max(u_thin, 0.0) * 0.35) + vec2(-u_time * 0.031, u_time * 0.017) + 0.4);
+  float wisp = streamed(at);
   float near = 1.0 - length(at) * 0.55;
   float grown = smoothstep(0.0, 0.55, u_mist * 1.75 - (1.0 - near) * 0.5 - roll * 0.45);
-  float kept = 1.0 - smoothstep(0.0, 0.5, u_thin * 1.55 - roll * 0.6 - wisp * 0.35);
+  float kept = 1.0 - smoothstep(0.0, 0.5, u_thin * 1.7 - max(roll * 0.6 + wisp * 0.35 - 0.25, 0.0) - length(at) * 0.25);
   vec3 bright = DAWN * (0.5 + 0.7 * exp(-dot(at, at) * 2.4));
-  vec3 light = mix(bright, u_mistColour, smoothstep(0.35, 1.0, full)) * (0.72 + 0.62 * wisp * (0.6 + roll));
+  vec3 light = mix(bright, u_mistColour * (0.86 + (0.4 + ${MIST_STREAM.dawns.toFixed(3)} * (1.0 - exp(-u_waited))) * exp(-dot(at, at) * 2.0)), smoothstep(0.35, 1.0, full)) * (0.72 + 0.62 * wisp * (0.6 + roll));
   float alpha = u_thin >= 0.0 ? kept : grown;
   o_colour = shown(light, alpha);
 }

@@ -22,7 +22,7 @@ function hashNoise(x: number, z: number): number {
 function texel(values: Uint8Array, col: number, row: number): number {
   const size: number = VOID_NOISE.size;
   const wrap = (index: number): number => ((index % size) + size) % size;
-  return (values[wrap(row) * size + wrap(col)] ?? 0) / VOID_NOISE.levels;
+  return (values[(wrap(row) * size + wrap(col)) * VOID_NOISE.channels] ?? 0) / VOID_NOISE.levels;
 }
 
 function textureNoise(values: Uint8Array, x: number, z: number): number {
@@ -43,7 +43,7 @@ void test('the noise lattice holds the shader hash for every cell on both sides 
   const size: number = VOID_NOISE.size;
   for (const [col, row] of [[0, 0], [1, 0], [size / 2 - 1, 7], [size / 2, 3], [size - 1, size - 1], [17, size - 40]] as const) {
     const expected: number = Math.round(latticeHash(latticeOf(col), latticeOf(row)) * VOID_NOISE.levels);
-    assert.equal(values[row * size + col], expected);
+    assert.equal(values[(row * size + col) * VOID_NOISE.channels], expected);
   }
   assert.equal(latticeOf(size - 1), -1);
   assert.equal(latticeOf(size / 2), -size / 2);
@@ -56,6 +56,15 @@ void test('sampling the lattice the way the shader does gives the hashed value n
     const x: number = -reach + ((step * 97.31) % (2 * reach));
     const z: number = -reach + ((step * 53.77) % (2 * reach));
     assert.ok(Math.abs(textureNoise(values, x, z) - hashNoise(x, z)) <= 1 / VOID_NOISE.levels, `at ${x}, ${z}`);
+  }
+});
+
+void test('the second number of a point is the first number of a point some way off, so one read gives two unrelated values', (): void => {
+  const values: Uint8Array = voidNoiseValues();
+  const size: number = VOID_NOISE.size;
+  const [right, down]: readonly [number, number] = VOID_NOISE.apart;
+  for (const [col, row] of [[0, 0], [4, size - 3], [size / 2, 3], [size - 1, size - 1]] as const) {
+    assert.equal((values[(row * size + col) * VOID_NOISE.channels + 1] ?? -1) / VOID_NOISE.levels, texel(values, col + right, row + down));
   }
 });
 
