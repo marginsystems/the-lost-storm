@@ -30,7 +30,7 @@ void test('nothing is painted while the player is on the way in, not even what t
       },
     },
     load: (): Promise<void> => Promise.resolve(),
-    frame: (): string => 'man',
+    rig: (): string => 'hero_man',
     schedule: (task: () => void): void => void waiting.push(task),
     busy: (): boolean => false,
     arriving: (): boolean => state.arriving,

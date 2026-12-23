@@ -9,7 +9,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { RigRest, RigRestMoment } from '../../sim/content/rig-types.ts';
 import type { AttachmentDef, Content, HeroDef, RigActionClip, RigDef, RigGait, RigStanceClips, WearableDef } from '../../sim/content/types.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
-import { wearFrames, wearKey, wearModel, wearsOnFrame } from '../../sim/wear.ts';
+import { droppedWear, wearFrames, wearKey, wearModel, wearsOnFrame } from '../../sim/wear.ts';
 import { heroRig } from '../../sim/hero.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
 import { clipUrl, rigClipNames } from '../../sim/content/clips.ts';
@@ -165,6 +165,7 @@ export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPE
   const fetched: Promise<LoadedModel> = lanes.run(lane, path, async (): Promise<LoadedModel> => loader.parseAsync(await downloadModel(loader, path, receiving), LoaderUtils.extractUrlBase(assetUrl(path))));
   const started: Promise<LoadedModel> = fetched.then(async (gltf: LoadedModel): Promise<LoadedModel> => {
     await gate.turn();
+    await addBoxUvs(gltf.scene, gate);
     return shrinkModel(gltf);
   });
   pending.set(path, started);
@@ -186,7 +187,6 @@ function downloadModel(loader: GLTFLoader, path: string, receiving: (() => void)
 }
 
 function shrinkModel(gltf: LoadedModel): LoadedModel {
-  addBoxUvs(gltf.scene);
   shrinkModelTextures(gltf.scene, renderBudget().maxModelTextureSize);
   return loadedModel(gltf);
 }
@@ -474,19 +474,27 @@ async function loadNeedsNow(loader: GLTFLoader, content: Content, dresser: Dress
   ]);
 }
 
+function wearLoads(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, wanted: readonly FramedWearable[], gate: TurnGate): NamedLoad[] {
+  const unworn: FramedWearable[] = wanted.filter((worn: FramedWearable): boolean => !library.wearables.has(wearKey(worn.frame, worn.def.id)));
+  return unworn.map((worn: FramedWearable): NamedLoad => ({ what: `Wearable ${worn.def.id} on ${worn.frame}`, load: async (): Promise<void> => void library.wearables.set(wearKey(worn.frame, worn.def.id), await loadWearable(content, loader, dresser, worn.def, worn.frame, gate, 'background')) }));
+}
+
 export function remainingLoads(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, gate: TurnGate = OPEN_GATE): NamedLoad[] {
   const heldIds: string[] = [...content.attachments.keys()].filter((id: string): boolean => !library.attachments.has(id));
   const rigIds: string[] = [...usedRigs(content)].filter((id: string): boolean => !library.rigs.has(id));
-  const unworn: FramedWearable[] = preloadWearables(content).filter((worn: FramedWearable): boolean => !library.wearables.has(wearKey(worn.frame, worn.def.id)));
   return [
     ...rigDefs(content, rigIds).map((def: RigDef): NamedLoad => ({ what: `Rig ${def.id}`, load: async (): Promise<void> => void library.rigs.set(def.id, await loadRig(loader, def, gate)) })),
-    ...unworn.map((worn: FramedWearable): NamedLoad => ({ what: `Wearable ${worn.def.id} on ${worn.frame}`, load: async (): Promise<void> => void library.wearables.set(wearKey(worn.frame, worn.def.id), await loadWearable(content, loader, dresser, worn.def, worn.frame, gate, 'background')) })),
+    ...wearLoads(loader, content, dresser, library, preloadWearables(content), gate),
     ...attachmentDefs(content, heldIds).map((def: AttachmentDef): NamedLoad => ({ what: `Attachment ${def.id}`, load: async (): Promise<void> => void library.attachments.set(def.id, await loadAttachment(loader, dresser, def, gate, 'background')) })),
   ];
 }
 
 export function loadRemainingCharacters(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, deps: KeepLoadingDeps, gate: TurnGate = OPEN_GATE): Promise<void> {
   return loadAllKeepTrying(remainingLoads(loader, content, dresser, library, gate), deps);
+}
+
+export function loadDroppedWear(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, rig: string, deps: KeepLoadingDeps, gate: TurnGate = OPEN_GATE): Promise<void> {
+  return loadAllKeepTrying(wearLoads(loader, content, dresser, library, framedWearables(content, droppedWear(content, rig)), gate), deps);
 }
 
 export function hasWear(library: CharacterLibrary, frame: string, wearableIds: readonly string[], gear: readonly string[]): boolean {

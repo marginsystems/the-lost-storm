@@ -2,7 +2,9 @@ import { finishArmour } from './armour-finish.ts';
 import type { BufferGeometry, Object3D } from 'three';
 import { Box3, BufferAttribute, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, Vector3 } from 'three';
 import type { Content, GroundKeep, GroundLook, ItemBaseDef, RigDef } from '../../sim/content/types.ts';
-import { gearFrame, wearKey } from '../../sim/wear.ts';
+import type { FramedPiece } from '../../sim/wear.ts';
+import { drawnPiece, wearKey } from '../../sim/wear.ts';
+import { isFittedSkin } from './bare-skin.ts';
 import type { CharacterLibrary, LoadedAttachment, LoadedWearable } from './character-loader.ts';
 
 export const GROUND_MODEL = {
@@ -80,7 +82,7 @@ function wornModel(worn: LoadedWearable, keep: GroundKeep): Group {
   const group: Group = new Group();
   for (const piece of worn.pieces) {
     const material: MeshStandardMaterial | null = matte(piece.material, worn.def.tint);
-    if (material === null) continue;
+    if (material === null || isFittedSkin(worn.def, material.name)) continue;
     piece.updateWorldMatrix(true, false);
     const placed: BufferGeometry = piece.geometry.clone().applyMatrix4(piece.matrixWorld);
     finishArmour(material, placed, worn);
@@ -147,7 +149,8 @@ function heldPiece(library: CharacterLibrary, base: ItemBaseDef): LoadedAttachme
 }
 
 function wornPiece(content: Content, library: CharacterLibrary, base: ItemBaseDef, hero: string): LoadedWearable | undefined {
-  return base.wear.map((id: string): LoadedWearable | undefined => library.wearables.get(wearKey(gearFrame(content, hero), id))).find((entry: LoadedWearable | undefined): boolean => entry !== undefined);
+  const drawn: FramedPiece | null = drawnPiece(content, base, hero);
+  return drawn === null ? undefined : library.wearables.get(wearKey(drawn.frame, drawn.piece));
 }
 
 export function groundModelReady(content: Content, library: CharacterLibrary, base: ItemBaseDef, hero: string): boolean {
