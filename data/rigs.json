@@ -3360,7 +3360,7 @@
         "actions": {
           "throw": {
             "clip": "mixamo_monster_caster_throw",
-            "impactFraction": 0.35
+            "impactFraction": 0.39
           },
           "cast": {
             "clip": "mixamo_monster_caster_cast",

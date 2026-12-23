@@ -24,6 +24,8 @@ import type { ShotLanding } from './shot-dust.ts';
 import type { Landing, SpentShots } from './spent-shots.ts';
 import { createSpentShots, landingOf, SPENT_SHOTS, staysAfter } from './spent-shots.ts';
 import { floorUp, glideFloor, liftHere } from './terrain-lift.ts';
+import type { TornStones } from './torn-stones.ts';
+import { createTornStones } from './torn-stones.ts';
 
 export const PROJECTILE_VIEWS = {
   height: 1.25,
@@ -105,7 +107,7 @@ export function shotPose(delivery: ProjectileDelivery, distanceLeft: number, sol
   const leaving: number = solid ? 1 : views.fadeTo + (1 - views.fadeTo) * smooth(distanceLeft / views.fadeReach);
   const falling: number = solid ? (views.height - views.fallTo) * smooth((share - views.fallFrom) / (1 - views.fallFrom)) : 0;
   return {
-    size: gathered,
+    size: lobbed ? 1 : gathered,
     show: gathered * leaving,
     tail: Math.min(views.tailMax, flown + views.tailMin, views.tailMin + flightSpeed(delivery, distanceLeft) * views.tailSeconds),
     drop: falling - (lobbed ? views.lob * 4 * share * (1 - share) : 0),
@@ -177,9 +179,13 @@ function birdOf(light: number): Mesh {
   return bird;
 }
 
+function sizeOf(delivery: ProjectileDelivery): number {
+  return Math.min(PROJECTILE_VIEWS.bodyRadiusMax, delivery.radius / PROJECTILE_VIEWS.bodyRadius);
+}
+
 function bodied(projectile: ProjectileState, body: VfxBody, color: Color, tint: ShotTint | null): ProjectileView {
   const delivery = projectile.skill.delivery;
-  const size: number = delivery.type === 'projectile' ? Math.min(PROJECTILE_VIEWS.bodyRadiusMax, delivery.radius / PROJECTILE_VIEWS.bodyRadius) : 1;
+  const size: number = delivery.type === 'projectile' ? sizeOf(delivery) : 1;
   const root: Group = new Group();
   const tail: ShotTail = shotTail(tint === null ? TAIL_LOOKS[body] : TAIL_LOOKS.comet, tailTone(body, color, tint, projectile.skill.vfx.light), size);
   root.add(tail.mesh);
@@ -191,6 +197,7 @@ function bodied(projectile: ProjectileState, body: VfxBody, color: Color, tint: 
 export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews {
   const { scene, kit, waves, spray, ring, flashLight, colorOf, tintOf, landed, still } = deps;
   const spent: SpentShots = createSpentShots();
+  const torn: TornStones = createTornStones({ scene, height: PROJECTILE_VIEWS.height, sizeOf, colorOf, landed, still });
   const views: Map<number, ProjectileView> = new Map<number, ProjectileView>();
   const flights: Map<number, number> = new Map<number, number>();
 
@@ -285,6 +292,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     },
     update(dt: number, world: World): void {
       spent.update(dt, still());
+      torn.update(dt, world);
       for (const projectile of world.projectiles) {
         const vfx = projectile.skill.vfx;
         if (vfx.wave !== null) {
@@ -317,6 +325,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       for (const view of views.values()) disposeObject(view.mesh);
       views.clear();
       spent.clear();
+      torn.clear();
       flights.clear();
     },
   };
