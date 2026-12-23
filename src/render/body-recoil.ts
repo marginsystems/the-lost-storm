@@ -33,6 +33,7 @@ export interface Blow {
   readonly x: number;
   readonly z: number;
   readonly strength: number;
+  readonly pulled?: boolean;
 }
 
 export type DamageEvent = Extract<WorldEvent, { readonly type: 'damage' }>;
@@ -50,10 +51,11 @@ function pulls(world: World, monster: MonsterState, knockback: number): boolean 
 export function blowOn(world: World, monster: MonsterState, event: Pick<DamageEvent, 'amount' | 'dealt' | 'crit' | 'direction' | 'skill'>): Blow | null {
   const length: number = Math.hypot(event.direction.x, event.direction.z);
   if (length <= 0) return null;
-  const toward: number = pulls(world, monster, event.skill.knockback) ? -1 : 1;
+  const pulled: boolean = pulls(world, monster, event.skill.knockback);
+  const toward: number = pulled ? -1 : 1;
   const steady: number = RECOIL.steadyFloor + (1 - RECOIL.steadyFloor) * Math.min(1, Math.max(0, steadiness(monster)));
   const braced: number = monster.action?.phase === 'windup' ? RECOIL.braced : 1;
-  return { x: (event.direction.x / length) * toward, z: (event.direction.z / length) * toward, strength: blowStrength(event.dealt ?? event.amount, monster.maxLife, event.crit, event.skill.knockback) * steady * braced };
+  return { x: (event.direction.x / length) * toward, z: (event.direction.z / length) * toward, strength: blowStrength(event.dealt ?? event.amount, monster.maxLife, event.crit, event.skill.knockback) * steady * braced, pulled };
 }
 
 export interface BodyRecoil {
