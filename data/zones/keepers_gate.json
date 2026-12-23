@@ -114,14 +114,14 @@
         "rubble_shard"
       ],
       "anchors": [
-        "castle_wall_ruin",
+        "cut_wall_ruin",
         "castle_column_broken",
-        "castle_rubble_large",
+        "cut_rubble_large",
         "castle_rubble_small",
         "castle_loose_blocks_wide",
         "gate_statue_base",
         "mossy_wall_low",
-        "castle_pillar",
+        "cut_pillar",
         "castle_column"
       ],
       "each": 12,
@@ -158,8 +158,8 @@
       "anchors": [
         "castle_column",
         "castle_column_broken",
-        "castle_pillar",
-        "castle_wall_ruin",
+        "cut_pillar",
+        "cut_wall_ruin",
         "gate_statue_base"
       ],
       "each": 2,
@@ -185,7 +185,7 @@
         "most": 0.85
       }
     },
-    {"type": "around", "props": ["rubble_chip", "rubble_shard", "hideout_moss_a", "hideout_moss_b"], "anchors": ["castle_column", "castle_pillar", "castle_column_broken", "castle_rubble_small", "castle_loose_blocks_wide", "brazier"], "each": 13, "spread": 1.55, "size": {"least": 0.24, "most": 0.56}},
+    {"type": "around", "props": ["rubble_chip", "rubble_shard", "hideout_moss_a", "hideout_moss_b"], "anchors": ["castle_column", "cut_pillar", "castle_column_broken", "castle_rubble_small", "castle_loose_blocks_wide", "brazier"], "each": 13, "spread": 1.55, "size": {"least": 0.24, "most": 0.56}},
     {"type": "around", "props": ["rubble_chip", "hideout_moss_a", "rubble_shard"], "anchors": ["mended_dead_tree_near", "mended_dead_tree_near_small"], "each": 12, "spread": 2.3, "size": {"least": 0.32, "most": 0.55}}
   ],
   "playerStart": {
@@ -215,14 +215,14 @@
       "rotationDegrees": 200
     },
     {
-      "prop": "castle_pillar",
+      "prop": "cut_pillar",
       "x": 8.5,
       "z": 16,
       "y": 0,
       "rotationDegrees": 90
     },
     {
-      "prop": "castle_pillar",
+      "prop": "cut_pillar",
       "x": 39.5,
       "z": 16,
       "y": 0,
@@ -271,7 +271,7 @@
       "rotationDegrees": 200
     },
     {
-      "prop": "castle_wall_ruin",
+      "prop": "cut_wall_ruin",
       "x": 24,
       "z": 2.6,
       "y": 0,
