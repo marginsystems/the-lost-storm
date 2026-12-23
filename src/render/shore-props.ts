@@ -4,6 +4,8 @@ import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, Mesh
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ShorePath, ShoreProp, VoidShore } from '../../sim/content/story-types.ts';
 import type { Content, PropDef } from '../../sim/content/types.ts';
+import type { ReadonlyVec2 } from '../../sim/math.ts';
+import type { GroundItem } from '../../sim/world/item-state.ts';
 import type { World } from '../../sim/world/types.ts';
 import { loadModel } from './character-loader.ts';
 import { isTall, resetCutaway, setOccluders, withCutaway } from './prop-cutaway.ts';
@@ -17,6 +19,7 @@ import type { ShoreSpray } from './shore-spray.ts';
 import { createShoreSpray, surfRocks } from './shore-spray.ts';
 import { SHORE_GUST_TIME, swayed } from './shore-wind.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
+import { stepFindLight } from './shore-find.ts';
 import { inPool } from './shore-pools.ts';
 import { toShore } from './shore-place.ts';
 import { beforeScene, sceneOf } from './scene-hooks.ts';
@@ -208,6 +211,11 @@ export function releaseShoreBatch(batch: ShoreBatch): void {
   for (const material of batch.owned) material.dispose();
 }
 
+export function findOnShore(world: World, place: ShorePlace): ReadonlyVec2 | null {
+  const laid: GroundItem | undefined = world.ground.find((ground: GroundItem): boolean => ground.find !== null);
+  return laid === undefined ? null : toShore(place, { x: laid.pos.x - world.shift.x, z: laid.pos.z - world.shift.z });
+}
+
 export function createShoreProps(loader: GLTFLoader, content: Content, rules: VoidShore | null, floorHeight: number, phone: boolean): ShoreProps {
   const group: Group = new Group();
   group.visible = false;
@@ -275,6 +283,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       if (place === null) return null;
       ground?.shade.face(place.facing);
       ground?.update(world.time);
+      if (ground !== null) stepFindLight(ground.find, findOnShore(world, place), dt);
       spray?.update(world.time);
       SHORE_GUST_TIME.value = world.time;
       grass?.follow(toShore(place, { x: world.player.pos.x - world.shift.x, z: world.player.pos.z - world.shift.z }));

@@ -3,6 +3,8 @@ import { BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, Li
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import type { ShoreGroundDef, ShorePath, ShoreRoom } from '../../sim/content/story-types.ts';
 import type { Content, SurfaceDef } from '../../sim/content/types.ts';
+import type { FindLight } from './shore-find.ts';
+import { createFindLight } from './shore-find.ts';
 import { createShoreShade } from './shore-shade.ts';
 import type { ShoreShade } from './shore-shade.ts';
 import { patchShoreGround, shoreGroundParts } from './shore-ground-shader.ts';
@@ -237,6 +239,7 @@ export interface ShoreGround {
   readonly material: ShoreGroundMaterial;
   readonly shade: ShoreShade;
   readonly noise: DataTexture;
+  readonly find: FindLight;
   update(time: number): void;
   show(share: number): void;
   setFine(fine: boolean): void;
@@ -269,6 +272,7 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
   const noise: DataTexture = noiseTexture();
   const time: IUniform<number> = { value: 0 };
   const shown: IUniform<number> = { value: 0 };
+  const find: FindLight = createFindLight();
   const shade: ShoreShade = createShoreShade(phone);
   const length: number = path?.length ?? 0;
   const uniforms: Record<string, IUniform> = {
@@ -295,6 +299,7 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
     uRoad: { value: new Vector4(path?.sway ?? 0, DEFAULT_ROAD.wave, (path?.width ?? 0) * DEFAULT_ROAD.widthShare, DEFAULT_ROAD.start) },
     uRoadEnds: { value: new Vector4(DEFAULT_ROAD.start, DEFAULT_ROAD.start + DEFAULT_ROAD.fadeIn, DEFAULT_ROAD.start + length - DEFAULT_ROAD.fadeOut, DEFAULT_ROAD.start + length) },
     uShoreTime: time,
+    uShoreFind: { value: find.shown },
     ...shade.uniforms,
     uShadeShown: shown,
   };
@@ -322,6 +327,7 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
     material,
     shade,
     noise,
+    find,
     show(share: number): void {
       material.opacity = share;
       shown.value = share * share;

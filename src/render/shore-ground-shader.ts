@@ -18,6 +18,7 @@ export const SHORE_GROUND_LOOK = {
   sky: { height: 14, choppy: 0.4, scale: 0.03, drift: 0.012, floor: 0.27, power: 3, gain: 1.15, from: 0.3, to: 0.78 },
   shade: { phoneSoft: 1.2, cast: 0.86, soften: 9, softest: 2.6, touch: 0.72, touchWide: 3.4, touchNear: 1.4, touchLit: 0.6, sky: 0.28, glow: 0.7 },
   cloud: { scale: 0.0165, drift: 0.0105, low: 0.62, high: 1.22, from: 0.3, to: 0.7 },
+  clear: { wide: 5.2, lift: 0.5 },
 } as const;
 
 export interface ShoreGroundParts {
@@ -55,6 +56,7 @@ uniform sampler2D uShelfNormal;
 uniform sampler2D uRoadColor;
 uniform sampler2D uRoadNormal;
 uniform vec4 uShoreTile;
+uniform vec3 uShoreFind;
 uniform vec3 uSandTint;
 uniform vec3 uPebbleTint;
 uniform vec3 uShelfTint;
@@ -192,7 +194,9 @@ lean -= swell * ( 1.0 - pool );
 
 const FINISH: string = `
 float cloud = texture2D( uShoreNoise, vShoreWorld * $cloud.scale$ + uShoreTime * vec2( $cloud.drift$, $cloud.drift$ * 0.6 ) ).r;
-ground *= mix( $cloud.low$, $cloud.high$, smoothstep( $cloud.from$, $cloud.to$, cloud ) );
+vec2 clearAt = ( shoreAt - uShoreFind.xy ) / $clear.wide$;
+float clearSky = exp( - dot( clearAt, clearAt ) ) * uShoreFind.z;
+ground *= mix( $cloud.low$, $cloud.high$, max( smoothstep( $cloud.from$, $cloud.to$, cloud ), clearSky ) ) * ( 1.0 + $clear.lift$ * clearSky );
 float shoreGloss = max( pool, damp * 0.35 );
 vec3 shoreNormal = normalize( normalize( vShoreUp ) + vec3( lean.x, 0.0, lean.y ) );
 diffuseColor.rgb *= ground;
