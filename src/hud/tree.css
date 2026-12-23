@@ -539,7 +539,7 @@ body :where(#app):has(> .hud.chart-open) > #overlays {
 
 @keyframes tree-refill {
   from {
-    opacity: 0.7;
+    opacity: 0;
   }
   to {
     opacity: 1;

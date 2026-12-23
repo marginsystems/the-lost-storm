@@ -18,6 +18,37 @@
     box-shadow var(--spring-smooth-ms) var(--spring-smooth);
 }
 
+.chart-card-body {
+  position: relative;
+}
+
+.chart-card-body.fits {
+  overflow: hidden;
+  animation: chart-card-fits var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+@keyframes chart-card-fits {
+  from {
+    height: var(--card-from);
+  }
+
+  to {
+    height: var(--card-to);
+  }
+}
+
+.chart-card-past {
+  position: absolute;
+  inset: 0 0 auto;
+  opacity: 0;
+  pointer-events: none;
+  animation: card-past var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.chart-card-past > .chart-card-inner {
+  animation: none;
+}
+
 .chart-card.visible {
   opacity: 1;
   transform: translateY(0);
