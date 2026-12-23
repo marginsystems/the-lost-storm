@@ -346,7 +346,7 @@
   {"id": "shore_column_broken", "model": "models/world/column_broken.glb", "scale": 1, "blockRadius": 0.55, "light": null, "surfaces": {"stone": "hall_stone", "wood": "wet_planks", "iron": "iron", "earth": "black_rock"}},
   {"id": "shore_rubble", "model": "models/world/rubble_small.glb", "scale": 1, "blockRadius": 1.5, "blockLength": 0.6, "light": null, "surfaces": {"stone": "hall_stone", "wood": "wet_planks", "iron": "iron", "earth": "shore_pebbles"}},
   {"id": "shore_stag", "model": "models/shore/statue_stag_plinth.glb", "scale": 1, "blockRadius": 0.8, "light": null, "surfaces": {"Stone": "hall_stone"}},
-  {"id": "shore_steps", "model": "models/shore/stone_steps.glb", "scale": 1, "blockRadius": 1.2, "light": null, "surfaces": {"Main": "ashlar", "Highlights": "hall_stone"}, "tint": "#b4b9c4"},
+  {"id": "shore_steps", "model": "models/shore/stone_steps.glb", "scale": 1, "blockRadius": 1.2, "light": null, "surfaces": {"Main": "ruin_block", "Highlights": "ruin_block_dark"}, "tint": "#d6dbe6"},
   {"id": "lava_rock_face_a", "model": "models/cave/rock_face_a.glb", "scale": 1.1, "blockRadius": 1.8, "light": null, "surfaces": {"rock_face_01": "basalt"}},
   {"id": "lava_rock_face_b", "model": "models/cave/rock_face_b.glb", "scale": 1.1, "blockRadius": 1.1, "light": null, "surfaces": {"rock_face_02": "basalt"}},
   {"id": "lava_boulder", "model": "models/cave/boulder_large.glb", "scale": 1.2, "blockRadius": 1.0, "light": null, "surfaces": {"boulder_01": "basalt"}},
