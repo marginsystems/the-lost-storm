@@ -2,7 +2,7 @@ import type { IUniform, WebGLProgramParametersWithUniforms } from 'three';
 import { Color, DynamicDrawUsage, InstancedMesh, LatheGeometry, Matrix4, MeshDepthMaterial, MeshStandardMaterial, Quaternion, Vector2, Vector3 } from 'three';
 import type { CoinPose, CoinSlot } from './coin-fall.ts';
 import { coinPose, COINS } from './coin-fall.ts';
-import { COIN_PULL, pullPose, pullTime } from './coin-pull.ts';
+import { COIN_PULL, pullPose, pullStart, pullTime } from './coin-pull.ts';
 import type { PullPose } from './coin-pull.ts';
 import { glsl } from './glsl.ts';
 
@@ -41,12 +41,28 @@ export interface CoinHeap {
   standIn(): InstancedMesh;
 }
 
+interface CoinThrow {
+  readonly age: number;
+  readonly fromX: number;
+  readonly fromZ: number;
+  readonly x: number;
+  readonly floor: number;
+  readonly z: number;
+}
+
+interface CoinTaking {
+  readonly thrown: CoinThrow | null;
+  readonly starts: readonly number[];
+  since: number;
+}
+
 interface Pile {
   readonly slots: readonly CoinSlot[];
   readonly matrices: Float32Array;
   settled: boolean;
   gone: boolean;
-  pulled: number | null;
+  thrown: CoinThrow | null;
+  taking: CoinTaking | null;
 }
 
 function coinGeometry(): LatheGeometry {
@@ -127,14 +143,26 @@ export function createCoinHeap(): CoinHeap {
   const spun: Quaternion = new Quaternion();
   const size: Vector3 = new Vector3(1, 1, 1);
 
-  const drawIn = (pile: Pile, age: number, hero: Vector3, first: number): void => {
-    for (const index of pile.slots.keys()) {
-      const pose: PullPose = pullPose(age, index);
+  const fall = (pile: Pile, thrown: CoinThrow, age: number): void => {
+    const { fromX, fromZ, x, floor, z } = thrown;
+    for (const [index, slot] of pile.slots.entries()) {
+      const pose: CoinPose = coinPose(age, slot);
+      at.set(fromX + (x + slot.x - fromX) * pose.share, floor + slot.y + pose.height + COINS.radius * Math.abs(Math.sin(pose.turn)), fromZ + (z + slot.z - fromZ) * pose.share);
+      axis.set(Math.cos(slot.way), 0, Math.sin(slot.way));
+      matrix.compose(at, turned.setFromAxisAngle(axis, pose.turn), size.setScalar(pose.size)).toArray(pile.matrices, index * 16);
+    }
+    pile.settled = age >= COINS.rest;
+  };
+
+  const drawIn = (pile: Pile, taking: CoinTaking, hero: Vector3, first: number): void => {
+    if (taking.thrown !== null && !pile.settled) fall(pile, taking.thrown, taking.thrown.age + taking.since);
+    for (const [index, start] of taking.starts.entries()) {
+      const pose: PullPose = pullPose(taking.since, start);
       matrix.fromArray(pile.matrices, index * 16).decompose(at, turned, size);
       at.lerp(aim.set(hero.x, hero.y + COIN_PULL.aim, hero.z), pose.share);
       at.y += pose.lift;
       axis.set(Math.cos(index), 0, Math.sin(index));
-      matrix.compose(at, turned.premultiply(spun.setFromAxisAngle(axis, pose.turn)), size.setScalar(pose.size)).toArray(mesh.instanceMatrix.array, (first + index) * 16);
+      matrix.compose(at, turned.premultiply(spun.setFromAxisAngle(axis, pose.turn)), size.multiplyScalar(pose.size)).toArray(mesh.instanceMatrix.array, (first + index) * 16);
     }
     size.setScalar(1);
   };
@@ -142,23 +170,19 @@ export function createCoinHeap(): CoinHeap {
   return {
     mesh,
     add(slots: readonly CoinSlot[]): CoinPile {
-      const pile: Pile = { slots, matrices: new Float32Array(slots.length * 16), settled: false, gone: false, pulled: null };
+      const pile: Pile = { slots, matrices: new Float32Array(slots.length * 16), settled: false, gone: false, thrown: null, taking: null };
       piles.push(pile);
       changed = true;
       return {
         place(age: number, fromX: number, fromZ: number, x: number, floor: number, z: number): void {
           if (pile.settled) return;
-          for (const [index, slot] of slots.entries()) {
-            const pose: CoinPose = coinPose(age, slot);
-            at.set(fromX + (x + slot.x - fromX) * pose.share, floor + slot.y + pose.height + COINS.radius * Math.abs(Math.sin(pose.turn)), fromZ + (z + slot.z - fromZ) * pose.share);
-            axis.set(Math.cos(slot.way), 0, Math.sin(slot.way));
-            matrix.compose(at, turned.setFromAxisAngle(axis, pose.turn), size.setScalar(pose.size)).toArray(pile.matrices, index * 16);
-          }
-          pile.settled = age >= COINS.rest;
+          pile.thrown = { age, fromX, fromZ, x, floor, z };
+          fall(pile, pile.thrown, age);
           changed = true;
         },
         pull(): void {
-          pile.pulled = 0;
+          const age: number = pile.thrown?.age ?? COINS.rest;
+          pile.taking = { thrown: pile.thrown, starts: slots.map((slot: CoinSlot, index: number): number => pullStart(index, slot.delay + slot.flight - age)), since: 0 };
           changed = true;
         },
         release(): void {
@@ -179,14 +203,14 @@ export function createCoinHeap(): CoinHeap {
           piles.splice(index, 1);
           continue;
         }
-        if (pile.pulled !== null) {
-          pile.pulled += dt;
-          pile.gone = pile.pulled >= pullTime(pile.slots.length);
+        if (pile.taking !== null) {
+          pile.taking.since += dt;
+          pile.gone = pile.taking.since >= pullTime(pile.taking.starts);
           changed = true;
         }
         if (count + pile.slots.length > COIN_LOOK.capacity) continue;
-        if (pile.pulled === null) target.set(pile.matrices, count * 16);
-        else drawIn(pile, pile.pulled, hero, count);
+        if (pile.taking === null) target.set(pile.matrices, count * 16);
+        else drawIn(pile, pile.taking, hero, count);
         count += pile.slots.length;
       }
       mesh.count = count;
@@ -194,7 +218,7 @@ export function createCoinHeap(): CoinHeap {
       mesh.instanceMatrix.needsUpdate = true;
     },
     forgetPulled(): void {
-      for (const pile of piles) if (pile.pulled !== null) pile.gone = true;
+      for (const pile of piles) if (pile.taking !== null) pile.gone = true;
       changed = true;
     },
     clear(): void {

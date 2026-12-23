@@ -21,17 +21,17 @@ export interface PullPose {
   readonly turn: number;
 }
 
-function delayOf(index: number): number {
-  return Math.min(COIN_PULL.most, index * COIN_PULL.stagger);
+export function pullStart(index: number, landsIn: number): number {
+  return Math.max(landsIn, Math.min(COIN_PULL.most, index * COIN_PULL.stagger));
 }
 
-export function pullPose(age: number, index: number): PullPose {
-  const t: number = Math.min(1, Math.max(0, (age - delayOf(index)) / COIN_PULL.flight));
+export function pullPose(age: number, start: number): PullPose {
+  const t: number = Math.min(1, Math.max(0, (age - start) / COIN_PULL.flight));
   const share: number = t * t * (1 + COIN_PULL.ease * (1 - t));
   const late: number = Math.max(0, (t - COIN_PULL.shrinkFrom) / (1 - COIN_PULL.shrinkFrom));
   return { share, lift: ARCH_PEAK * COIN_PULL.lift * t * (1 - t), size: t >= COIN_PULL.arrived ? 0 : 1 - (1 - COIN_PULL.smallest) * late * late, turn: t * COIN_PULL.turns * Math.PI * 2 };
 }
 
-export function pullTime(count: number): number {
-  return delayOf(Math.max(0, count - 1)) + COIN_PULL.flight;
+export function pullTime(starts: readonly number[]): number {
+  return Math.max(0, ...starts) + COIN_PULL.flight;
 }
