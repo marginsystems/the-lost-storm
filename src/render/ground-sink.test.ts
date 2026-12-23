@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, ZoneDef, ZoneProp } from '../../sim/content/types.ts';
-import { isFloorCell } from '../../sim/nav/layout.ts';
+import { isFloorCell, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import { floorAt } from '../../sim/nav/terrain.ts';
 import type { EndPlace } from './ground-sink.ts';
 import { borderRise, coverAt, coverOf, dropOf, facingShare, farKeep, GROUND_SINK, outwardFacing, standShare, sunkHeight } from './ground-sink.ts';
 import type { Batch } from './ground.ts';
 import type { Field, GroundLayer } from './ground-terrain.ts';
 import type { SampleGrid } from './sample-reach.ts';
-import { buildTerrainGround, fieldHeight, GROUND_TERRAIN, groundField, sunkBy } from './ground-terrain.ts';
+import { buildTerrainGround, fieldHeight, GROUND_TERRAIN, groundField, sampleAt, sunkBy } from './ground-terrain.ts';
 import { liftAt } from './terrain-lift.ts';
 import type { StaticPlacement } from './zone-placements.ts';
 import { staticPlacements } from './zone-placements.ts';
@@ -129,7 +129,7 @@ void test('nothing that stands off the floor is left hanging over sunk ground', 
     const outside: ZoneProp[] = zone.props.filter((prop: ZoneProp): boolean => !isFloorCell(zone, Math.floor(prop.x / zone.cellSize), Math.floor(prop.z / zone.cellSize)));
     assert.ok(outside.length > 0, id);
     for (const prop of outside) {
-      const at: number = Math.round(prop.z / GROUND_TERRAIN.step) * field.columns + Math.round(prop.x / GROUND_TERRAIN.step);
+      const at: number = sampleAt(field, prop.x + GROUND_TERRAIN.step / 2, prop.z + GROUND_TERRAIN.step / 2);
       assert.equal(dropOf(field, at), 0, `${id} ${prop.prop} at ${prop.x},${prop.z}`);
     }
   }
@@ -138,13 +138,10 @@ void test('nothing that stands off the floor is left hanging over sunk ground', 
 void test('in the Columned Hall tall rock comes down only between the camera and the path', (): void => {
   const zone: ZoneDef = zoneOf('ledger_hall_2');
   const field: Field = groundField(zone);
-  const last: number = field.columns - 1;
-  const third: number = Math.floor(field.rows / 3);
-  const drops = (column: number): number[] => Array.from({ length: third }, (_: unknown, step: number): number => {
-    return dropOf(field, (third + step) * field.columns + column);
-  });
+  const third: number = Math.floor((zoneRows(zone) * zone.cellSize) / 3);
+  const drops = (x: number): number[] => Array.from({ length: third }, (_: unknown, along: number): number => dropOf(field, sampleAt(field, x, third + along)));
   const far: number = Math.max(...drops(0));
-  const near: number = Math.min(...drops(last));
+  const near: number = Math.min(...drops(zoneColumns(zone) * zone.cellSize));
   assert.ok(far * 2 < near, `far ${far.toFixed(2)}, near ${near.toFixed(2)}`);
 });
 
@@ -177,7 +174,7 @@ void test('no loose rock hangs over ground that sinks, not even where only one c
   const field: Field = groundField(zone);
   let over: number = 0;
   for (const piece of staticPlacements(content, zone, 1)) {
-    const first: number = Math.floor(piece.z / GROUND_TERRAIN.step) * field.columns + Math.floor(piece.x / GROUND_TERRAIN.step);
+    const first: number = sampleAt(field, piece.x, piece.z);
     if ([first, first + 1, first + field.columns, first + field.columns + 1].every((at: number): boolean => dropOf(field, at) === 0)) continue;
     over += 1;
     const hang: number = liftAt(zone, piece.x, piece.z) - sunkBy(zone, piece.x, piece.z) - fieldHeight(field, piece.x, piece.z);
