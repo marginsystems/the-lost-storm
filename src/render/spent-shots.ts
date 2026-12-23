@@ -82,6 +82,10 @@ interface Resting {
   age: number;
 }
 
+function sticks({ solid, landing }: SpentShot): boolean {
+  return solid !== null && landing !== 'air';
+}
+
 export function createSpentShots(): SpentShots {
   let resting: Resting[] = [];
 
@@ -102,9 +106,9 @@ export function createSpentShots(): SpentShots {
       return resting.length;
     },
     keep(shot: SpentShot): void {
-      const staying: Resting[] = resting.filter((one: Resting): boolean => one.shot.solid !== null && one.age < SPENT_SHOTS.stay);
+      const staying: Resting[] = resting.filter((one: Resting): boolean => sticks(one.shot) && one.age < SPENT_SHOTS.stay);
       const oldest: Resting | undefined = staying[0];
-      if (shot.solid !== null && staying.length >= SPENT_SHOTS.kept && oldest !== undefined) oldest.age = SPENT_SHOTS.stay;
+      if (sticks(shot) && staying.length >= SPENT_SHOTS.kept && oldest !== undefined) oldest.age = SPENT_SHOTS.stay;
       resting.push({ shot, age: 0 });
     },
     update(dt: number, still: boolean): void {

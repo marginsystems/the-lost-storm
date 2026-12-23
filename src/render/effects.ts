@@ -132,7 +132,7 @@ export interface Effects {
 
 const launchPoint = (from: { readonly x: number; readonly z: number }, direction: { readonly x: number; readonly z: number }): Vec2 => ({ x: from.x + direction.x * SKILLS.projectileOrigin, z: from.z + direction.z * SKILLS.projectileOrigin });
 
-export function createEffects(scene: Scene, particles: ParticleSystem, camera: IsoCamera, onFlash: (power: number) => void, streakSoft: () => boolean, bladeDrew: (actorId: number) => boolean = (): boolean => false): Effects {
+export function createEffects(scene: Scene, particles: ParticleSystem, camera: IsoCamera, onFlash: (power: number) => void, streakSoft: () => boolean, bladeDrew: (actorId: number) => boolean = (): boolean => false, detail: () => number = (): number => 1): Effects {
   const transients: Transients = createTransients(scene);
   const feel: CombatFeel = createCombatFeel(camera);
   let wash: HurtWash = CALM_WASH;
@@ -163,10 +163,10 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const sparkScale = (): number => kitBudget(renderBudget().name, motion.reduced).sparkScale;
   const hitBurst: HitBurst = createHitBurst(scene);
   const dashTrails: DashTrails = createDashTrails(scene, particles, hitBurst.scatter);
-  const kit: EffectKit = createEffectKit(scene, sparking(particles, hitBurst.scatter, (): number => 1), riseLight, (): KitBudget => kitBudget(renderBudget().name, motion.reduced));
+  const kit: EffectKit = createEffectKit(scene, sparking(particles, hitBurst.scatter, detail), riseLight, (): KitBudget => kitBudget(renderBudget().name, motion.reduced));
 
   const spray: Spray = sprayInto(particles);
-  const sparkle: Spray = sprayInto(sparking(particles, hitBurst.scatter, sparkScale));
+  const sparkle: Spray = sprayInto(sparking(particles, hitBurst.scatter, (): number => sparkScale() * detail()));
 
   const strokes: Strokes = createStrokes(add);
   const { slash, ring, mark } = strokes;
