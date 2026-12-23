@@ -58,26 +58,6 @@ body #title > .title-card {
     0 10px 34px rgba(2, 5, 10, 0.6);
 }
 
-.title-head .title-sub {
-  margin-top: clamp(6px, 1.2dvh, 12px);
-  color: rgba(226, 234, 244, 0.86);
-  text-shadow: 0 1px 4px rgba(2, 5, 10, 0.85);
-}
-
-.title-head .title-alpha {
-  margin: 4px 0 0;
-}
-
-.title-head .alpha-tag {
-  background: rgba(5, 9, 15, 0.6);
-}
-
-.title-card .title-loader {
-  position: relative;
-  inset: auto;
-  margin: 0 auto -50px;
-}
-
 @media (width < 600px) and (min-height: 521px) {
   body #title {
     --head-top: 52px;
@@ -89,11 +69,6 @@ body #title > .title-card {
   body #title {
     --head-top: 0px;
     --name-size: clamp(24px, 9dvh, 40px);
-  }
-
-  .title-head .title-sub,
-  .title-head .title-alpha {
-    display: none;
   }
 }
 
@@ -117,6 +92,7 @@ body #title > .title-card {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  container-type: size;
 }
 
 .title-gate.away {
@@ -140,8 +116,27 @@ body #title > .title-card {
 
 .gate-poster img {
   object-fit: cover;
+  object-position: 50% 50%;
   opacity: 0;
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+@media (min-aspect-ratio: 16/9) {
+  .title-gate {
+    --poster-top: min(0px, 29.722cqh - 16.71cqw, 50cqh - 26.687cqw);
+  }
+
+  .gate-poster,
+  .gate-poster img {
+    background-position: 50% var(--poster-top);
+    object-position: 50% var(--poster-top);
+  }
+}
+
+@media (min-aspect-ratio: 212/100), (min-aspect-ratio: 195/100) and (max-height: 840px) {
+  .title-gate {
+    --poster-top: min(0px, 7cqh - 8.71cqw, 50cqh - 26.687cqw);
+  }
 }
 
 .title-gate.raised .gate-poster img {

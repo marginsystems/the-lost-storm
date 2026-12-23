@@ -24,6 +24,8 @@ uniform float u_time;
 uniform float u_ring;
 uniform float u_angle;
 uniform float u_glow;
+uniform float u_fill;
+uniform float u_flash;
 uniform float u_seam;
 uniform float u_dawn;
 uniform float u_fire;
@@ -357,7 +359,12 @@ void main() {
   float jag = 0.65 + 0.35 * noise(vec2(v_flat.y * 0.31, u_time * 0.35));
   lit += GAP * leak * u_seam * jag * (1.0 - 0.6 * smoothstep(0.5, 1.2, u_angle));
   float pulse = 0.8 + 0.2 * sin(u_time * 1.3 + reach * 5.0);
-  lit += vec3(0.24, 0.62, 1.0) * glow * u_glow * pulse * 2.2;
+  float around = fract(atan(from.x, from.y) / 6.2832 + 1.0);
+  float channel = smoothstep(0.6, 0.66, reach) * (1.0 - smoothstep(0.96, 1.01, reach));
+  float filled = u_fill >= 1.0 ? 1.0 : (1.0 - smoothstep(u_fill - 0.012, u_fill + 0.003, around)) * step(0.0005, u_fill);
+  float lead = filled * exp(-max(u_fill - around, 0.0) * 34.0) * (1.0 - smoothstep(0.97, 1.0, u_fill));
+  float held = channel * (filled * 0.62 + lead * 1.5) + u_flash;
+  lit += vec3(0.24, 0.62, 1.0) * glow * max(u_glow, held) * pulse * 2.2;
   lit += BOLT * bolt * bolt * 1.5 * u_bolt;
   o_colour = shown(lit, inside * (1.0 - smoothstep(0.8, 1.0, u_clear)));
 }

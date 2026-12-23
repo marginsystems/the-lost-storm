@@ -27,22 +27,6 @@ import type { PageVoice, PageVoiceDeps } from './page-voice.ts';
 import { createPageVoice, pageLine } from './page-voice.ts';
 import { firstWake, stormOver, WAKE_AMBIENCE, wakeAirAfter } from './wake-reveal.ts';
 
-const LIDS = { className: 'wake-lids', hostId: WAKE_STYLE.veilId } as const;
-
-function mountLids(): HTMLElement | null {
-  const host: HTMLElement | null = document.getElementById(LIDS.hostId);
-  if (host === null) return null;
-  const made: HTMLElement = document.createElement('div');
-  made.className = LIDS.className;
-  made.hidden = true;
-  host.append(made);
-  return made;
-}
-
-function showLids(lids: Pick<HTMLElement, 'hidden'>, shown: boolean): void {
-  if (lids.hidden === shown) lids.hidden = !shown;
-}
-
 export const OPENING = {
   ambienceStep: 0.004,
 } as const;
@@ -90,7 +74,6 @@ export function createOpening(deps: OpeningDeps): Opening {
   let shift: Vec2 = { x: world.shift.x, z: world.shift.z };
   let shiftZone: string = world.zone.id;
   let framed: boolean = false;
-  let lids: HTMLElement | null = null;
   const wakeStyle: WakeStyle = createWakeStyle(document.getElementById(WAKE_STYLE.veilId), document.getElementById(WAKE_STYLE.sceneId));
   let held: WakeState | null = null;
   const motion: MediaQueryList = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -171,15 +154,12 @@ export function createOpening(deps: OpeningDeps): Opening {
       if (wake !== null && !motion.matches) {
         const frame: WakeFrame = wakeFrame(wake.plan, wake.elapsed);
         camera.frame(frame.shot);
-        lids ??= mountLids();
         wakeStyle.show(frame);
-        if (lids !== null) showLids(lids, frame.lids > 0);
         document.body.dataset['wakeBlur'] = frame.blur > 0 ? 'on' : 'off';
         framed = true;
       } else if (framed) {
         camera.frame(null);
         wakeStyle.show(WAKE_CLEAR);
-        if (lids !== null) showLids(lids, false);
         document.body.dataset['wakeBlur'] = 'off';
         framed = false;
       }

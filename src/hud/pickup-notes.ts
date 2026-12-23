@@ -5,6 +5,7 @@ import { t } from '../../sim/text/translate.ts';
 
 export const PICKUP_NOTE = {
   bagClass: 'got-item',
+  bagWaitMs: 500,
   bagMs: 220,
 } as const;
 

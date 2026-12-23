@@ -59,17 +59,6 @@ body {
   }
 }
 
-.title-loader {
-  position: absolute;
-  inset-inline: 0;
-  width: fit-content;
-  height: 50px;
-  margin: 0 auto;
-  transition:
-    opacity var(--spring-smooth-ms) var(--spring-smooth),
-    transform var(--spring-smooth-ms) var(--spring-smooth);
-}
-
 .title-status {
   position: relative;
   top: 8px;
@@ -87,10 +76,6 @@ body {
 .title-status.failed {
   grid-template-rows: minmax(0, 1fr);
   margin-bottom: 8px;
-}
-
-.title-loader.done {
-  transform: scale(0.86);
 }
 
 #title:not(.ready) #title-enter,
@@ -169,7 +154,6 @@ body.playing .tc {
     --line-shift: 0px;
   }
 
-  .title-loader.done,
   #title.gone .title-card {
     transform: none;
   }

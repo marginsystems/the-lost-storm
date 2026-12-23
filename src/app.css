@@ -175,21 +175,6 @@ body.still .pause-card {
   background: linear-gradient(to left, transparent, var(--place-rule));
 }
 
-.title-loader.loading-mark {
-  grid-template-columns: repeat(5, 7px);
-  align-content: center;
-  gap: 4px;
-}
-
-.title-loader.loading-mark.done {
-  opacity: 0;
-}
-
-.title-loader.loading-mark i {
-  width: 7px;
-  height: 7px;
-}
-
 .title-status.failed {
   color: rgba(239, 230, 214, 0.85);
 }

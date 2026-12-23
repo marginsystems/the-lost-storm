@@ -117,7 +117,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const names: NameView[] = [...pathLabels(content).map((entry: PathLabel): NameView => createNameView(viewport, entry.path.name, entry.path.tint, place(entry.at), pathFamily(content, entry.path.id))), ...specialtyNames.map((entry: SpecialtyName): NameView => entry.view)];
   const prompt: HTMLDivElement = el('div', 'chart-prompt', viewport);
   const taking: TreeTaking = createTreeTaking(board, (id: string): SkillTreeNodeDef | undefined => byId.get(id), (node: string): void => context.api.send({ type: 'allocate', node }));
-  const beginning: TreeBeginning = createTreeBeginning(viewport, head, content, taking.spend);
+  const beginning: TreeBeginning = createTreeBeginning({ panel: element, viewport, head, firstRow: search }, content, taking.spend);
   let shownRoute: string | null | undefined = null;
   let highlighted: ReadonlySet<string> = new Set<string>();
   const showRoute = (target: string | null): number => {
@@ -200,7 +200,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   let wantedFoot: number = CHART_VIEW.labelFoot;
   const measureFoot = (): void => {
     wantedFoot = captionFoot(prompt.offsetTop, prompt.offsetHeight, camera.frame().height);
-    beginning.place(camera.frame().width, camera.frame().height);
+    beginning.place();
   };
   const frameTargets: FrameTargets = createFrameTargets(board, names);
   let drawnArt: number = 0;

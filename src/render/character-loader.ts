@@ -19,6 +19,7 @@ import type { HeroAppearance } from '../../sim/appearance.ts';
 import { bodyProportions } from '../../sim/appearance.ts';
 import { wearKey } from '../../sim/wear.ts';
 import { CHARACTER_INSIDE } from './character-inside.ts';
+import { moonEdge, MOON_EDGE, MOON_EDGE_HEAD } from './moon-edge.ts';
 import { markUniforms, WEAR_MARK_HEADER, WEAR_MARK_LIGHT, wearAccentFor } from './wear-accent.ts';
 import { fitToSkeleton, maskHidden, skinnedMeshes } from './wearables.ts';
 import { fullShape, leanShape } from './lean-shape.ts';
@@ -128,6 +129,7 @@ export const CHARACTER_SHADE: string = [
   'float edgeFacing = clamp( 1.0 - dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );',
   ...SHADOW_BODY,
   `vec3 rimTint = mix( vec3( 1.0 ), diffuseColor.rgb, ${CHARACTER.rimAlbedoMix.toFixed(2)} );`,
+  `totalEmissiveRadiance += rimTint * ${moonEdge('normal', 'edgeFacing')} * (1.0 - uWakeLamps);`,
   `totalEmissiveRadiance += ${flashEdge('edgeFacing', 'diffuseColor.rgb')} + uRim * rimTint * pow( edgeFacing, ${CHARACTER.rimPower.toFixed(2)} ) * (1.0 - uWakeLamps) + uHover * pow( edgeFacing, ${CHARACTER.hoverPower.toFixed(2)} ) + ${shadowRim('edgeFacing')} + uRankRim * smoothstep( ${CHARACTER.rankEdgeFrom.toFixed(2)}, ${CHARACTER.rankEdgeTo.toFixed(2)}, edgeFacing );`,
 ].join('\n');
 
@@ -199,12 +201,13 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
       shader.uniforms['uHover'] = glow.hover;
       bindShade(shader.uniforms, glow);
       shader.uniforms['uRim'] = RIM_LIGHT;
+      shader.uniforms['uMoonEdge'] = MOON_EDGE;
       shader.uniforms['uRankRim'] = glow.rankRim;
       shader.uniforms['uWakeLamps'] = WAKE_LAMPS;
       shader.uniforms['uLampShare'] = { value: wakeLamps };
       if (mark !== null) Object.assign(shader.uniforms, mark);
       shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', `${markHeader}${FLASH_UNIFORMS}\nuniform vec3 uHover;\n${SHADOW_UNIFORMS}\nuniform vec3 uRim;\nuniform vec3 uRankRim;\nuniform float uWakeLamps;\nuniform float uLampShare;\nvoid main() {`)
+        .replace('void main() {', `${markHeader}${FLASH_UNIFORMS}\nuniform vec3 uHover;\n${SHADOW_UNIFORMS}\nuniform vec3 uRim;\n${MOON_EDGE_HEAD}\nuniform vec3 uRankRim;\nuniform float uWakeLamps;\nuniform float uLampShare;\nvoid main() {`)
         .replace(LAMP_HOLD, `outgoingLight *= mix( 1.0, uLampShare, uWakeLamps );\n${LAMP_HOLD}`)
         .replace('#include <lights_physical_fragment>', `
           vec3 normalDx = dFdx(normal);

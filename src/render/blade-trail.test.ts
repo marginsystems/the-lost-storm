@@ -69,6 +69,23 @@ void test('a swing cut short by a dodge keeps the arc it drew and drains at once
   assert.equal(trail.mesh.visible, false);
 });
 
+void test('the leading end stays square on the blade and closes to a point once the blade moves on', (): void => {
+  const trail: BladeTrail = started(0);
+  const part = (): number => Number(trail.mesh.material.uniforms['uPart']?.value);
+  trail.step(FRAME, 0.6);
+  assert.equal(part(), 0);
+  trail.step(FRAME, 1);
+  const first: number = part();
+  assert.ok(first > 0.5 && first < 1);
+  trail.step(FRAME, 1);
+  assert.equal(part(), 1);
+  const cut: BladeTrail = started(0);
+  cut.step(FRAME, 0.4);
+  cut.release();
+  cut.step(FRAME, 0.5);
+  assert.ok(Number(cut.mesh.material.uniforms['uPart']?.value) > 0.5);
+});
+
 void test('a swing cut short before the strike leaves nothing', (): void => {
   const trail: BladeTrail = started(0);
   trail.release();

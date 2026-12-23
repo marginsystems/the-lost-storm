@@ -902,7 +902,12 @@
     "panel_close": [{"sound":"ui_panel","volume":0.55,"maxVoices":2}],
     "error": [{"sound":"ui_error","volume":0.7,"maxVoices":1}],
     "skill_point": [{"sound":"ui_skill_point","volume":0.9,"maxVoices":2}],
-    "equip": [{"sound":"leather_move","volume":0.8,"maxVoices":2}]
+    "equip": [{"sound":"leather_move","volume":0.8,"maxVoices":2}],
+    "gate_turn": [{"sound":"door_metal","volume":0.55,"maxVoices":2,"pitch":[0.7,0.74]},{"sound":"chain_rattle","volume":0.6,"maxVoices":2,"pitch":[0.66,0.72]}],
+    "gate_bar": [{"sound":"hit_shield","volume":0.42,"maxVoices":2,"pitch":[0.52,0.6]}],
+    "gate_strain": [{"sound":"still_creak","volume":0.26,"maxVoices":1,"pitch":[0.72,0.76]}],
+    "gate_part": [{"sound":"ground_boom","volume":0.5,"maxVoices":1,"pitch":[0.6,0.66]},{"sound":"door_stone","volume":0.95,"maxVoices":1,"pitch":[0.6,0.66]}],
+    "gate_shut": [{"sound":"ground_boom","volume":0.4,"maxVoices":1,"pitch":[0.78,0.84]},{"sound":"door_metal","volume":0.6,"maxVoices":2,"pitch":[0.8,0.86]}]
   },
   "steps": {
     "basalt": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],

@@ -34,6 +34,7 @@ export interface GateHost {
   send(order: GateOrder): void;
   heard(beat: GateBeat, withinMs: number): Promise<boolean>;
   fit(): void;
+  fill(share: number): void;
 }
 
 export function gatePixels(width: number, height: number, ratio: number): GateSize {
@@ -64,6 +65,7 @@ export function createGateHost(parts: GateHostParts): GateHost {
   let running: Running | null = null;
   let drawn: boolean = false;
   let waits: readonly Wait[] = [];
+  let filled: number = 0;
   const finish = (beat: GateBeat): void => {
     const ready: readonly Wait[] = waits.filter((wait: Wait): boolean => wait.beat === beat);
     waits = waits.filter((wait: Wait): boolean => wait.beat !== beat);
@@ -93,6 +95,7 @@ export function createGateHost(parts: GateHostParts): GateHost {
     const wire: GateWire | null = wireOf((): GateWire | null => parts.wire(plate, pixels()));
     if (wire === null) return;
     running = { wire, plate };
+    wire.send({ kind: 'load', share: filled });
     wire.listen((said: unknown): void => {
       const beat: GateBeat | null = readBeat(said);
       if (beat === null || running?.wire !== wire) return;
@@ -133,6 +136,10 @@ export function createGateHost(parts: GateHostParts): GateHost {
         };
         waits = [...waits, wait];
       });
+    },
+    fill(share: number): void {
+      filled = share;
+      running?.wire.send({ kind: 'load', share });
     },
     fit(): void {
       if (running === null) return;
