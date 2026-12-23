@@ -131,7 +131,7 @@ body {
   font-size: 14px;
   font-weight: 550;
   letter-spacing: 0.07em;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: background-color var(--spring-snappy-ms) var(--spring-snappy);
 }
 
@@ -142,7 +142,7 @@ body {
 
 body.site-interior .link-action:disabled {
   background: rgba(232, 184, 102, 0.5);
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 [hidden] {

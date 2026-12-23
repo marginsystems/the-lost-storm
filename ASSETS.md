@@ -590,7 +590,7 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/banner.glb` | Hanging banner | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/banner_wide.glb` | Wide hanging banner with a boss | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/bench.glb` | Bench | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/brazier.glb` | Iron brazier with a flared basin, splayed legs and three curled flames | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/brazier.glb` | Wrought iron fire basket on three bent legs, with a bed of embers, heaped coals and two charred logs | Built by `blender/build_environment.py` from `blender/fire_basket.py` | MIT |
 | `public/models/world/bridge_broken.glb` | Broken timber bridge | Built by `blender/build_road.py` | MIT |
 | `public/models/world/cairn.glb` | Octagonal stone votive with iron bands | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle sunk among cracked flagstones, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
@@ -652,6 +652,7 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 | `public/models/world/wall_b.glb` | Wall section with a buttress | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_low.glb` | Low wall | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_low_piers.glb` | Low wall with piers | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/wall_low_ruin.glb` | Low broken wall laid stone by stone | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_ruin.glb` | Broken wall section | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_scaffold.glb` | Wall section with scaffolding | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/wall_window.glb` | Wall section with a barred window | Built by `blender/build_environment.py` | MIT |
@@ -672,30 +673,11 @@ node tools/compress-models.ts public/models/world/checkpoint_stone.glb
 
 For other environment models, use the temporary directory and copy and compression steps above with `only=<id>,<id>` for the selected models. Apply any additional per-model steps below.
 
-The brazier goes from 470 to 454 triangles. Keep its original outline in `data/footprints.json` from commit `183689f`.
-
-For a source rebuild, run the builder and initial compression below before the simplification pass.
+The brazier keeps the outline it has in `data/footprints.json` from commit `183689f`; its feet stand inside it. The flames above it are drawn by the game.
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=brazier
 node tools/compress-models.ts public/models/world/brazier.glb
-```
-
-To reproduce the reduction directly, start with the compressed brazier in commit `183689f`. Apply one pass and recompress.
-
-```bash
-node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/brazier.glb
-node tools/compress-models.ts public/models/world/brazier.glb
-```
-
-Only the broken and fallen hall columns still use the following simplification passes.
-
-```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=hall_column_broken,hall_column_fallen
-node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
-node tools/simplify-models.ts 0.60 0.005 public/models/world/hall_column_fallen.glb
-node tools/simplify-models.ts 0.60 0.0065 public/models/world/hall_column_broken.glb
-node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
 ```
 
 Keep the existing hall column entries in `data/footprints.json` so collision uses the original outlines.
@@ -753,8 +735,8 @@ node tools/compress-models.ts public/models/world/great_doors.glb
 The ruined wall, the square pillar, the columns and both rubble heaps are laid stone by stone by `blender/masonry.py`: every block has its own worn edges and knocked-off corners, a column stands in fluted drums with joints, a break is slanted, and the faces no one can see are left out. They stay inside the outlines in `data/footprints.json`. Triangles: wall 2,886, pillar 1,049, column 1,822, its stump 1,512, great column 3,034, its stump 2,128, the fallen one 3,388, large heap 4,124, small heap 2,185, the three edge heaps about 1,000 each.
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=wall_ruin,pillar,column,column_broken,hall_column,hall_column_broken,hall_column_fallen,rubble_large,rubble_small,edge_rubble_long,edge_rubble_wide,edge_rubble_drum
-cd public/models/world && node ../../../tools/compress-models.ts wall_ruin.glb pillar.glb column.glb column_broken.glb hall_column.glb hall_column_broken.glb hall_column_fallen.glb rubble_large.glb rubble_small.glb edge_rubble_long.glb edge_rubble_wide.glb edge_rubble_drum.glb
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=wall_ruin,wall_low_ruin,pillar,column,column_broken,hall_column,hall_column_broken,hall_column_fallen,rubble_large,rubble_small,edge_rubble_long,edge_rubble_wide,edge_rubble_drum
+cd public/models/world && node ../../../tools/compress-models.ts wall_ruin.glb wall_low_ruin.glb pillar.glb column.glb column_broken.glb hall_column.glb hall_column_broken.glb hall_column_fallen.glb rubble_large.glb rubble_small.glb edge_rubble_long.glb edge_rubble_wide.glb edge_rubble_drum.glb
 ```
 
 The broad stair goes from 792 to 678 triangles. The slag heap goes from 1,164 to 1,080 triangles. Together they use 1,758 triangles, down from 1,956. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
@@ -1076,6 +1058,13 @@ node tools/simplify-models.ts 0.50 0.007 public/models/cave/gold_bag.glb
 node tools/compress-models.ts public/models/cave/basket_lidded.glb public/models/cave/jug_white.glb public/models/cave/gold_bag.glb
 ```
 
+Seven small cave models carry pictures no larger than the camera can show: 512 pixels, and 384 for the basket. Together they go from 624 KB to 318 KB. Run this last, once, after every other pass in this section, the ribcage pass below included.
+
+```bash
+node tools/shrink-textures.ts 512 public/models/cave/jug_white.glb public/models/cave/mushroom_shelf.glb public/models/cave/lantern.glb public/models/cave/ribcage.glb public/models/cave/skull_a.glb public/models/cave/bone_b.glb
+node tools/shrink-textures.ts 384 public/models/cave/basket_lidded.glb
+```
+
 The ribcage, loose bone, and giant ribs go from 3,224 to 2,368 triangles. Start with the compressed originals in commit `fdeca45`, simplify each once, then recompress. Cave, shore, and ash material assignments are defined in `data/props.json`.
 
 ```bash
@@ -1257,7 +1246,7 @@ node tools/simplify-models.ts 0.55 0.008 public/models/shore/statue_stag_plinth.
 node tools/compress-models.ts public/models/shore/statue_stag_plinth.glb
 ```
 
-The shore's crags, loose stones and standing stones are rounded from the compressed originals in commit `33fd6aa` by `tools/round-models.ts`. It joins the split points, rounds the shape twice while holding a part of each hard edge, thins it to the triangle count given, puts it back in the original's bounds and works the shading out again, so no torn edge or sliver is left. The files carry no pictures and no picture coordinates: `data/props.json` lays a shared surface over them. The outlines in `data/footprints.json` are those of the originals. In the commands below, a name without a folder is an original from that commit.
+The shore's crags, loose stones and standing stones are rounded from the compressed originals in commit `33fd6aa` by `tools/round-models.ts`. It joins the split points, rounds the shape twice while holding a part of each hard edge, thins it to the triangle count given, puts it back in the original's bounds and works the shading out again, so no torn edge or sliver is left. Loose flaps of a few faces are dropped, and faces that meet at less than 50 degrees share their shading. The files carry no pictures and no picture coordinates: `data/props.json` lays a shared surface over them. The outlines in `data/footprints.json` are those of the originals. In the commands below, a name without a folder is an original from that commit.
 
 ```bash
 node tools/round-models.ts 1800 0.002 rock_set_1.glb public/models/shore/crag_split.glb rock_set_2.glb public/models/shore/crag_slab.glb rock_set_5.glb public/models/shore/crag_low.glb

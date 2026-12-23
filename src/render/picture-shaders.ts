@@ -1,20 +1,29 @@
+import type { Content } from '../../sim/content/types.ts';
 import type { Picture } from '../../sim/pictures.ts';
+import { dropPictures } from '../../sim/pictures.ts';
 import type { PrimeOwner } from '../three-kit/program-prime.ts';
 import { primeNextProgram } from '../three-kit/program-prime.ts';
+import type { FramedPicture } from './item-pictures.ts';
+import { framedFor, pictureCacheKey } from './item-pictures.ts';
 import type { FramePacer } from './paced-work.ts';
 
-export async function learnPaced(pictures: readonly Picture[], frames: ReadonlySet<string>, learn: (frame: string, picture: Picture) => Promise<void>, pacer: FramePacer): Promise<void> {
-  let pending: Promise<void> = Promise.resolve();
-  let first: boolean = true;
-  for (const frame of frames) {
-    const batch: readonly Picture[] = first ? pictures : pictures.filter((picture: Picture): boolean => picture.source.kind === 'worn');
-    pending = batch.reduce(
-      (previous: Promise<void>, picture: Picture): Promise<void> => previous.then((): Promise<void> => pacer.next()).then((): Promise<void> => learn(frame, picture)),
-      pending,
-    );
-    first = false;
+export function dropsToLearn(content: Content, rigs: readonly string[]): FramedPicture[] {
+  const found: Map<string, FramedPicture> = new Map<string, FramedPicture>();
+  for (const rig of rigs) {
+    for (const picture of dropPictures(content, rig)) {
+      const wanted: FramedPicture = framedFor(content, rig, picture);
+      const key: string = pictureCacheKey(wanted.frame, picture);
+      if (!found.has(key)) found.set(key, wanted);
+    }
   }
-  await pending;
+  return [...found.values()];
+}
+
+export async function learnPaced(pictures: readonly FramedPicture[], learn: (frame: string, picture: Picture) => Promise<void>, pacer: FramePacer): Promise<void> {
+  await pictures.reduce(
+    (previous: Promise<void>, { frame, picture }: FramedPicture): Promise<void> => previous.then((): Promise<void> => pacer.next()).then((): Promise<void> => learn(frame, picture)),
+    Promise.resolve(),
+  );
 }
 
 export function primeReady(owner: PrimeOwner | null): number {

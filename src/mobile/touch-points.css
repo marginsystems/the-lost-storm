@@ -1,0 +1,23 @@
+body.touch .tc-menu-btn {
+  position: relative;
+}
+
+body.touch .tc-menu-btn > .menu-badge {
+  top: calc(50% - 20px);
+  right: auto;
+  left: calc(50% + 5px);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+body.touch .tc-menu-btn svg {
+  transition: background-color var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+body.touch .tc-menu-btn.calling {
+  color: #ffe2aa;
+}
+
+body.touch .tc-menu-btn.calling svg {
+  background-color: rgba(120, 88, 38, 0.72);
+}

@@ -27,7 +27,7 @@ function bench(): Bench {
   let entering: boolean = false;
   let given: WarmPace = STEADY_PACE;
   const step = (what: string): (() => Promise<void>) => (): Promise<void> => Promise.resolve(void log.push(what));
-  const work: TitleWork = { steered: (): boolean => entering, compile: step('compile'), prime: step('prime'), primeCovered: step('prime covered'), counted: (last: () => Promise<void>, report: ShaderReport): Promise<void> => last().then((): void => report(1, 1)), draw: (): void => void log.push('draw'), loadRest: step('load rest'), warmHud: (): void => void log.push('warm hud') };
+  const work: TitleWork = { steered: (): boolean => entering, compile: step('compile'), prime: step('prime'), primeCovered: step('prime covered'), counted: (last: () => Promise<void>, report: ShaderReport): Promise<void> => last().then((): void => report(1, 1)), draw: (): void => void log.push('draw'), loadRest: step('load rest'), followHero: step('follow hero'), warmHud: (): void => void log.push('warm hud') };
   const warm: TitleWarm = createTitleWarm(work, (): boolean => onTitle);
   void warm.behind((pace: WarmPace): Promise<void> => {
     given = pace;
@@ -71,9 +71,11 @@ void test('the light of the cover hears of the last stretch, and only once the a
   const { warm, leave, finishBoot } = bench();
   leave();
   const shares: number[] = [];
-  const arriving: Promise<void> = warm.arrive((done: number, total: number): void => void shares.push(done / total));
+  const arriving: Promise<void> = warm.arrive((done: number, total: number): void => {
+    shares.push(done / total);
+  });
   await settle();
-  assert.deepEqual(shares, []);
+  assert.equal(shares.length, 0);
   finishBoot();
   await arriving;
   assert.equal(shares.at(-1), 1);

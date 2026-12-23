@@ -6,7 +6,7 @@ import { createLightArms, hotCore, LIGHT_ARMS } from './light-arms.ts';
 
 export const SLAM_TONGUES = {
   long: { arms: 3, arc: 1.7, pitch: 0.3, taper: 0.95, wobble: 0.36, halo: 0.085, haloStrength: 1.3, haloGrain: 0.6, core: 0.022, coreStrength: 2.6, coreGrain: 0.3, turn: -0.3 },
-  short: { arms: 4, arc: 0.8, pitch: 0.55, taper: 0.95, wobble: 0.34, width: 0.034, strength: 1.5, grain: 0.4, turn: -0.2, apart: 0.7, reach: 0.7, hot: 0.55 },
+  short: { arms: 4, arc: 0.8, pitch: 0.55, taper: 0.95, wobble: 0.12, width: 0.03, strength: 1.7, grain: 0.4, turn: -0.2, apart: 0.7, reach: 0.7, hot: 0.3 },
 } as const;
 
 export interface SlamTongues {
@@ -43,7 +43,7 @@ export function createSlamTongues(color: Color, radius: number, heading: number)
       sweep.pose({ front: out, turn: long.turn * out, strength, time });
       licks.mesh.rotation.z = heading + short.apart + short.turn * out;
       licks.front(short.reach * out);
-      licks.pose(short.strength * strength, time);
+      licks.pose(short.strength * strength * strength, time);
     },
   };
 }

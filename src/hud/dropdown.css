@@ -17,7 +17,7 @@
   white-space: nowrap;
   color: var(--text);
   background: rgba(255, 255, 255, 0.06);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: background var(--spring-smooth-ms) var(--spring-smooth);
 }
 
@@ -125,7 +125,7 @@
   line-height: 16px;
   white-space: nowrap;
   color: var(--text);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: background var(--spring-smooth-ms) var(--spring-smooth), color var(--spring-smooth-ms) var(--spring-smooth);
 }
 

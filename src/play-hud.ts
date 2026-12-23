@@ -1,6 +1,7 @@
 import { createPointedItems } from './hud/pointed-items.ts';
 import { readLocaleId } from './locale/locales.ts';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { heroRig } from '../sim/hero.ts';
 import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
 import type { Command, GroundItem, ItemInstance, World } from '../sim/world/types.ts';
 import { ARRIVAL_QUIET, quietAfter } from './arrival-quiet.ts';
@@ -295,7 +296,10 @@ export function createPlayHud(parts: PlayHudParts): PlayHud {
   const ladder: GameBoard | null = ladderFor(parts);
   return {
     pictures,
-    wantCarried: (): void => pictures.items.want([...carriedPictures(content, world.player), ...goodsPictures(content)]),
+    wantCarried: (): void => {
+      const rig: string = heroRig(content, parts.selection.pick.chosen);
+      pictures.items.want([...carriedPictures(content, world.player, rig), ...goodsPictures(content, rig)]);
+    },
     glitchSettings,
     pauseMenu,
     qualityTier,

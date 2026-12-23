@@ -10,7 +10,7 @@
   color: var(--text-dim, rgba(239, 230, 214, 0.58));
   font: 600 13px/1.2 var(--sans, sans-serif);
   letter-spacing: 0.06em;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   pointer-events: none;
   visibility: hidden;
   opacity: 0;

@@ -13,7 +13,7 @@
 
 .appear-offline .set-switch:disabled {
   opacity: 0.4;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .appear-offline-trouble {

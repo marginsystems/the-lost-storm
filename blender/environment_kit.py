@@ -32,12 +32,10 @@ PALETTE: dict[str, tuple[Color, float, float, bool]] = {
     "flame": ((1.0, 0.56, 0.16), 0.0, 1.0, True),
     "glow": ((1.0, 0.68, 0.3), 0.0, 1.0, True),
     "brazier_coals": ((0.05, 0.012, 0.004), 0.0, 1.0, True),
-    "brazier_flame": ((0.17, 0.035, 0.008), 0.0, 1.0, True),
 }
 
 EMISSIONS: dict[str, tuple[Color, float]] = {
-    "brazier_coals": ((1.0, 0.29, 0.05), 0.32),
-    "brazier_flame": ((1.0, 0.5, 0.12), 0.95),
+    "brazier_coals": ((1.0, 0.2, 0.025), 0.75),
 }
 
 

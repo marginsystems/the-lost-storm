@@ -52,7 +52,7 @@
   outline: none;
   background: rgba(255, 255, 255, 0.05);
   color: rgba(239, 230, 214, 0.7);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy),

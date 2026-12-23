@@ -1,22 +1,31 @@
+import type { Object3D } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content } from '../sim/content/types.ts';
 import type { World } from '../sim/world/types.ts';
 import { warnInConsole } from './backend/console-log.ts';
 import { createBrowserTimers } from './browser-timers.ts';
+import { fighting } from './hud/calm.ts';
+import type { HeroDrops, OnTitle } from './hero-drops.ts';
+import { createHeroDrops } from './hero-drops.ts';
 import type { Hud } from './hud/hud-api.ts';
 import type { Actors } from './render/actors.ts';
 import type { CharacterLibrary, Dresser } from './render/character-library.ts';
-import { loadRemainingCharacters } from './render/character-loader.ts';
+import { loadDroppedWear, loadRemainingCharacters } from './render/character-loader.ts';
 import type { Pictures } from './render/item-pictures-start.ts';
+import type { KeepLoadingDeps } from './render/keep-loading.ts';
 import type { LootView } from './render/loot-view.ts';
 import type { CoverPace, FramePacer, TurnGate, WarmPace } from './render/paced-work.ts';
 import { browserPacer, coverPace, gpuPaced, heldWhile } from './render/paced-work.ts';
 import type { ShaderReport } from './render/shader-share.ts';
 import { lastShaders } from './render/shader-share.ts';
+import type { ShadersAhead } from './render/shaders-ahead.ts';
+import { createShadersAhead } from './render/shaders-ahead.ts';
 import type { Stage } from './render/stage.ts';
 import { primePaced, primeUnderCover, warmOnTitle } from './render/warm-up.ts';
+import type { SettingsStore } from './settings/store.ts';
 import { whenIdle } from './when-idle.ts';
 import { compilePasses } from './zone-show.ts';
+import type { ZoneStage } from './zone-stage.ts';
 
 export interface TitleWorkDeps {
   readonly world: World;
@@ -25,9 +34,12 @@ export interface TitleWorkDeps {
   readonly dresser: Dresser;
   readonly library: CharacterLibrary;
   readonly gate: TurnGate;
+  readonly rig: () => string;
   readonly stage: Stage;
   readonly actors: Pick<Actors, 'refreshWear'>;
-  readonly loot: Pick<LootView, 'standIns' | 'dropStandIns'>;
+  readonly loot: Pick<LootView, 'standIns' | 'dropStandIns' | 'aheadStandIns'>;
+  readonly zones: Pick<ZoneStage, 'view'>;
+  readonly settings: Pick<SettingsStore, 'preset'>;
   readonly pictures: Pick<Pictures, 'learnDrops'>;
   readonly hud: Pick<Hud, 'warm'>;
   readonly steered: () => boolean;
@@ -36,11 +48,12 @@ export interface TitleWorkDeps {
 export interface TitleWork {
   readonly steered: () => boolean;
   readonly compile: () => Promise<void>;
-  readonly prime: (onTitle: () => boolean) => Promise<void>;
+  readonly prime: (onTitle: OnTitle) => Promise<void>;
   readonly primeCovered: () => Promise<void>;
   readonly counted: (work: () => Promise<void>, report: ShaderReport) => Promise<void>;
   readonly draw: () => void;
-  readonly loadRest: (onTitle: () => boolean) => Promise<void>;
+  readonly loadRest: (onTitle: OnTitle) => Promise<void>;
+  readonly followHero: (onTitle: OnTitle) => Promise<void>;
   readonly warmHud: () => void;
 }
 
@@ -50,35 +63,55 @@ export interface TitleWarm {
   readonly behind: (boot: BootWarm) => Promise<void>;
   readonly arrive: (report?: ShaderReport) => Promise<void>;
   readonly rest: () => Promise<void>;
+  readonly followHero: () => Promise<void>;
 }
 
 export function titleWork(deps: TitleWorkDeps): TitleWork {
-  const { world, stage, loot } = deps;
+  const { world, stage, loot, zones, settings } = deps;
+  const ahead: ShadersAhead = createShadersAhead({ stage, zones, loot, settings });
+  const retries: KeepLoadingDeps = { timers: createBrowserTimers(), warn: warnInConsole };
+  const calm = (): FramePacer => heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
+  const heroDrops: HeroDrops = createHeroDrops({
+    rig: deps.rig,
+    load: async (rig: string): Promise<void> => {
+      await calm().next();
+      await loadDroppedWear(deps.loader, deps.content, deps.dresser, deps.library, rig, retries, deps.gate);
+    },
+    ready: async (rig: string, onTitle: OnTitle): Promise<void> => {
+      const pacer: FramePacer = calm();
+      const drops: readonly Object3D[] = await loot.dropStandIns(world, rig, pacer);
+      const titled: boolean = onTitle();
+      if (titled) await warmOnTitle(stage, stage.scene, stage.camera, [...loot.standIns(world), ...drops], pacer, onTitle);
+      const quiet: FramePacer = heldWhile(pacer, (): boolean => fighting(world));
+      await ahead.carried(quiet);
+      if (drops.length === 0 || !titled || !onTitle()) await ahead.drops(quiet);
+      await deps.pictures.learnDrops(pacer);
+    },
+  });
   return {
     steered: deps.steered,
     compile: (): Promise<void> => compilePasses(stage, createBrowserTimers()),
-    prime: (onTitle: () => boolean): Promise<void> => {
+    prime: (onTitle: OnTitle): Promise<void> => {
       const { pacer, budget }: CoverPace = coverPace(browserPacer(), stage.gpu, (): boolean => false, deps.steered);
       return primePaced(stage, pacer, onTitle, budget);
     },
     primeCovered: (): Promise<void> => primeUnderCover(stage, coverPace(browserPacer(), stage.gpu, (): boolean => true)),
     counted: (last: () => Promise<void>, report: ShaderReport): Promise<void> => lastShaders(last, stage.shadersLeft, report, browserPacer()),
     draw: (): void => stage.render(),
-    loadRest: async (onTitle: () => boolean): Promise<void> => {
-      const pacer: FramePacer = heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
+    loadRest: async (onTitle: OnTitle): Promise<void> => {
+      const pacer: FramePacer = calm();
       await pacer.next();
-      await loadRemainingCharacters(deps.loader, deps.content, deps.dresser, deps.library, { timers: createBrowserTimers(), warn: warnInConsole }, deps.gate);
+      await loadRemainingCharacters(deps.loader, deps.content, deps.dresser, deps.library, retries, deps.gate);
       await pacer.next();
       deps.actors.refreshWear(world);
-      const drops = await loot.dropStandIns(world, pacer);
-      if (onTitle()) await warmOnTitle(stage, stage.scene, stage.camera, [...loot.standIns(world), ...drops], pacer, onTitle);
-      await deps.pictures.learnDrops(pacer);
+      await heroDrops.begin(onTitle);
     },
+    followHero: (onTitle: OnTitle): Promise<void> => heroDrops.follow(onTitle),
     warmHud: (): void => deps.hud.warm(),
   };
 }
 
-export function createTitleWarm(work: TitleWork, onTitle: () => boolean): TitleWarm {
+export function createTitleWarm(work: TitleWork, onTitle: OnTitle): TitleWarm {
   let hurried: boolean = false;
   let booted: Promise<void> = Promise.resolve();
   let passes: Promise<void> | null = null;
@@ -110,6 +143,7 @@ export function createTitleWarm(work: TitleWork, onTitle: () => boolean): TitleW
       await work.loadRest(onTitle);
       if (onTitle()) work.warmHud();
     },
+    followHero: (): Promise<void> => work.followHero(onTitle),
   };
 }
 

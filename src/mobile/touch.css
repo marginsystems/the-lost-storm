@@ -123,7 +123,7 @@ body.touch .tree-viewport {
   border: 0;
   background: none;
   color: rgba(239, 230, 214, 0.78);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: color var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-bouncy-ms) var(--spring-bouncy);
 }
 
@@ -320,6 +320,7 @@ body.touch .hud-globe-group {
   zoom: var(--ph-globe-zoom);
   bottom: auto;
   transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
     left var(--spring-smooth-ms) var(--spring-smooth),
     top var(--spring-smooth-ms) var(--spring-smooth);
 }
@@ -342,6 +343,7 @@ body.touch .hud-bottom {
   translate: none;
   pointer-events: none;
   transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
     left var(--spring-smooth-ms) var(--spring-smooth),
     bottom var(--spring-smooth-ms) var(--spring-smooth),
     width var(--spring-smooth-ms) var(--spring-smooth);
@@ -499,6 +501,7 @@ body.touch .hud .banner .banner-sub {
   text-wrap: balance;
 }
 
+body.touch:has(> .tc-rotate.on) .hud-hint,
 body.touch:has(> :where(#app) > :where(.tc) > .tc-stick.intro) .hud-hint {
   opacity: 0;
 }
@@ -558,7 +561,7 @@ body.touch:has(> :where(#app) > :where(#hud) > .reader-veil:not(.leaving)) .tc-s
   font: 600 13px/36px var(--serif);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy),

@@ -23,7 +23,7 @@ export const VOID_GLIMPSE = {
   top: { from: 2.8, to: 7.4, ragged: 2.4 },
   edge: 0.6,
   mottle: { floor: 0.62, from: 0.2, to: 0.8 },
-  tide: { slow: 1.3, quick: 0.9, wide: 1.9, deep: 2.3, swell: 0.07, soft: 0.02, foam: 0.13, torn: 0.2, wet: 0.8, dark: 0.46, red: 0.5, green: 0.59, blue: 0.66 },
+  tide: { slow: 1.3, quick: 0.9, wide: 1.9, deep: 2.3, swell: 0.07, soft: 0.02, foam: 0.13, torn: 0.2, patch: 2.7, lap: 0.35, open: 0.42, gap: 0.62, froth: 13, frothFrom: 0.4, frothTo: 0.75, share: 0.45, wet: 0.8, dark: 0.46, red: 0.4, green: 0.48, blue: 0.55 },
   grain: { coarse: 0.55, fine: 2.3, mix: 0.35, drift: 0.12, soft: 0.22 },
   noise: { lowKeep: 0.4, highNeed: 0.35, mottleScale: 0.5, fineOffset: 7.3, mottleOffset: 3.1 },
   faceSpread: 32,
@@ -96,7 +96,9 @@ float tideSwell = sin( vPropWorld.x * $tide.wide$ + uVeilTime * $tide.slow$ ) * 
 float tideOver = veilHeight - tideSwell;
 float tideDry = mix( 1.0, smoothstep( - $tide.soft$, $tide.soft$, tideOver ), uVeilTide );
 float tideWet = ( 1.0 - smoothstep( 0.0, $tide.wet$, tideOver + ( veilGrain - 0.5 ) * $tide.torn$ ) ) * uVeilTide;
-float tideFoam = ( 1.0 - smoothstep( $tide.foam$ * 0.5, $tide.foam$, tideOver + ( veilGrain - 0.5 ) * $tide.torn$ ) ) * uVeilTide;
+float tidePatch = propNoise( vPropWorld.xz * $tide.patch$ + uVeilTime * $tide.lap$ );
+float tideFroth = smoothstep( $tide.frothFrom$, $tide.frothTo$, propNoise( ( vPropWorld.xz + vPropWorld.y ) * $tide.froth$ ) );
+float tideFoam = tideFroth * $tide.share$ * ( 1.0 - smoothstep( $tide.foam$ * 0.5, $tide.foam$, tideOver + ( veilGrain - 0.5 ) * $tide.torn$ ) ) * smoothstep( $tide.open$, $tide.gap$, tidePatch ) * uVeilTide;
 vec3 veilStone = mix( diffuseColor.rgb * veilLit * mix( 1.0, $tide.dark$, tideWet ), vec3( $tide.red$, $tide.green$, $tide.blue$ ), tideFoam );
 `, { tide: VOID_GLIMPSE.tide });
 

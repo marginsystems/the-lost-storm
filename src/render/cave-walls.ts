@@ -11,6 +11,7 @@ import { caveLid, caveLidShape, NO_LID } from './cave-lid.ts';
 import type { OutlinePoint } from './cave-wall-outline.ts';
 import { caveOutlines } from './cave-wall-outline.ts';
 import { caveWallLook } from './cave-wall-look.ts';
+import { FACE_LIGHT } from './face-light.ts';
 import type { FramePacer } from './paced-work.ts';
 import { stepPaced } from './paced-work.ts';
 import type { PropDressing } from './surfaces.ts';
@@ -87,6 +88,8 @@ interface CaveWallTuning {
   readonly fullFrom: number;
   readonly nearJagged: number;
   readonly clearFrom: number;
+  readonly stoutFrom: number;
+  readonly stout: number;
   readonly fallAlong: number;
   readonly narrowAlong: number;
   readonly fold: number;
@@ -149,7 +152,7 @@ export const CAVE_WALLS: CaveWallTuning = {
   lightRise: 3.4,
   noGround: -60,
   damp: 0.3,
-  facet: 0.62,
+  facet: 0.3,
   frameMs: 4,
   shelfAcross: 7.31,
   shelfUp: 3.17,
@@ -165,7 +168,9 @@ export const CAVE_WALLS: CaveWallTuning = {
   fullFrom: 2,
   nearJagged: 0.35,
   clearFrom: 0.6,
-  fallAlong: 1.5,
+  stoutFrom: 2.4,
+  stout: 0.5,
+  fallAlong: 0.8,
   narrowAlong: 0.8,
   fold: 0.8,
   foldLeast: 0.3,
@@ -221,6 +226,10 @@ export function hideLimit(zone: ZoneDef, look: CaveWallLook, x: number, z: numbe
   if (floorHere(zone, x, z)) return look.low;
   const behind: number = floorAlong(zone, x, z, -Math.SQRT1_2, -Math.SQRT1_2);
   return behind >= CAVE_WALLS.hideReach ? Number.POSITIVE_INFINITY : look.low + Math.max(0, behind - CAVE_WALLS.hideClear) * CAVE_WALLS.hide;
+}
+
+export function stoutLimit(look: CaveWallLook, across: number): number {
+  return across >= CAVE_WALLS.hideReach ? Number.POSITIVE_INFINITY : look.low + Math.max(0, across - CAVE_WALLS.stoutFrom) * CAVE_WALLS.stout;
 }
 
 function steppedNoise(across: number, up: number, salt: number): number {
@@ -296,9 +305,10 @@ function* runOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoin
     const near: number = nearness(at);
     const jagged: number = CAVE_WALLS.jagged * terrainNoise(at.x * CAVE_WALLS.jaggedScale, at.z * CAVE_WALLS.jaggedScale, SALT.jagged);
     const ragged: number = terrainNoise(at.x * CAVE_WALLS.raggedScale, at.z * CAVE_WALLS.raggedScale, SALT.ragged) * look.ragged + jagged;
-    const limit: number = hideLimit(zone, look, at.x + at.outX, at.z + at.outZ);
+    const across: number = floorAlong(zone, at.x + at.outX * CAVE_WALLS.clearFrom, at.z + at.outZ * CAVE_WALLS.clearFrom, at.outX, at.outZ);
+    const limit: number = Math.min(hideLimit(zone, look, at.x + at.outX, at.z + at.outZ), stoutLimit(look, across));
     heights[column] = Math.min(limit, look.low + (look.tall + ragged - look.low) * (1 - near)) + jagged * CAVE_WALLS.nearJagged * near;
-    clears[column] = Math.max(0, floorAlong(zone, at.x + at.outX * CAVE_WALLS.clearFrom, at.z + at.outZ * CAVE_WALLS.clearFrom, at.outX, at.outZ) * CAVE_WALLS.meet);
+    clears[column] = Math.max(0, across * CAVE_WALLS.meet);
   }
   easeAlong(heights, steps, CAVE_WALLS.fallAlong);
   easeAlong(clears, steps, CAVE_WALLS.narrowAlong);
@@ -445,16 +455,19 @@ const VERTEX_HEAD: string = 'attribute float wallRise;\nvarying float vWallRise;
 const VERTEX_FOOT: string = 'vZoneLightWorld.xz = uv;\nvWallRise = wallRise;';
 const POOL: string = 'reflectedLight.directDiffuse += zoneLightPool *';
 const ROCK_NORMAL: string = 'vec3 propN = normalize( vPropNormal );';
+const ROUND_NORMAL: string = 'vec3 faceLightNormal = nonPerturbedNormal;';
 
 export function patchWallShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader'>, look: CaveWallLook): void {
   if (!shader.fragmentShader.includes(POOL)) throw new Error('The wall shader has no baked fire light to spread up the rock');
   if (!shader.fragmentShader.includes(ROCK_NORMAL)) throw new Error('The wall shader has no rock normal to chisel');
+  if (!shader.fragmentShader.includes(FACE_LIGHT.face)) throw new Error('The wall shader has no flat faces to round off for the light from above');
   const full: number = wallTint(look).g;
   shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace(/}\s*$/, `${VERTEX_FOOT}\n}`);
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', 'varying float vWallRise;\nvoid main() {')
     .replace(POOL, `reflectedLight.directDiffuse += exp( -max( vWallRise, 0.0 ) / ${glsl(CAVE_WALLS.lightRise)} ) * zoneLightPool *`)
     .replace(ROCK_NORMAL, `vec3 wallFace = normalize( cross( dFdx( vPropWorld ), dFdy( vPropWorld ) ) );\nvec3 propN = normalize( mix( normalize( vPropNormal ), wallFace * sign( dot( wallFace, vPropNormal ) ), ${glsl(CAVE_WALLS.facet)} ) );`)
+    .replace(FACE_LIGHT.face, ROUND_NORMAL)
     .replace('#include <fog_fragment>', `#include <fog_fragment>\ngl_FragColor.rgb *= smoothstep( ${glsl(CAVE_WALLS.blackFrom * full)}, ${glsl(CAVE_WALLS.blackTo * full)}, vColor.g );`);
 }
 

@@ -23,11 +23,11 @@ body:not(.touch) .inv-head {
   border: 0;
   border-radius: 3px;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-dim);
   background: rgba(255, 255, 255, 0.06);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
@@ -94,7 +94,7 @@ body:not(.touch) .inv-head {
   line-height: 1;
   color: var(--text-dim);
   background: transparent;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .stash-search-clear:hover {
@@ -113,11 +113,11 @@ body:not(.touch) .inv-head {
   border: 0;
   border-radius: 3px;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-dim);
   background: rgba(255, 255, 255, 0.05);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
@@ -169,15 +169,17 @@ body:not(.touch) .inv-head {
 
 .trade-sell-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 .trade-quick-row {
   display: flex;
   align-items: center;
   gap: 4px;
+  margin-left: auto;
 }
 
 .trade-quick {
@@ -185,11 +187,11 @@ body:not(.touch) .inv-head {
   border: 0;
   border-radius: 3px;
   font: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #c9ccd1;
   background: rgba(255, 255, 255, 0.06);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),

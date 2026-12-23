@@ -6,7 +6,7 @@ import type { PropDef, SurfaceDef } from './prop-types.ts';
 import type { Content } from './types.ts';
 
 const CONTENT: Content = loadContent();
-const LAID: readonly string[] = ['wall_ruin', 'pillar', 'rubble_large', 'rubble_small', 'loose_blocks'].map((name: string): string => `models/world/${name}.glb`);
+const LAID: readonly string[] = ['wall_ruin', 'wall_low_ruin', 'pillar', 'rubble_large', 'rubble_small', 'loose_blocks'].map((name: string): string => `models/world/${name}.glb`);
 const WHOLE_WALL: string = 'textures/castle_wall_color.webp';
 
 function surface(id: string): SurfaceDef {

@@ -90,7 +90,7 @@
   font: inherit;
   text-align: left;
   color: var(--sheet-dim);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     color var(--spring-smooth-ms) var(--spring-smooth),
     background-color var(--spring-smooth-ms) var(--spring-smooth);
@@ -112,7 +112,7 @@
 }
 
 .lobby-hero:disabled {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .lobby-hero-name {

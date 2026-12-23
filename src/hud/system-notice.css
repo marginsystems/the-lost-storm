@@ -77,7 +77,7 @@
   color: var(--ember);
   font: 600 13px/1 var(--sans);
   white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     max-width var(--spring-smooth-ms) var(--spring-smooth),
     padding var(--spring-smooth-ms) var(--spring-smooth),
@@ -115,7 +115,7 @@
 }
 
 :is(.save-notice-reload, .update-notice-reload, .update-notice-dismiss):disabled {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   opacity: 0.6;
 }
 

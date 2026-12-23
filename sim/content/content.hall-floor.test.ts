@@ -8,7 +8,7 @@ import { loadContent } from './content.ts';
 import type { PropDef } from './prop-types.ts';
 import type { Content, ZoneDef, ZoneProp } from './types.ts';
 
-const HALL = { road: 30, from: 6, to: 74, dark: 12, camera: ['south', 'east'] } as const;
+const HALL = { sides: [20, 40], from: 8, to: 74, dark: 12, camera: ['south', 'east'] } as const;
 const BOULDERS: readonly string[] = ['crag_', 'boulder_', 'rock_'];
 const CONTENT: Content = loadContent();
 const ZONE: ZoneDef = must(CONTENT.zones.get('hall_of_time'), 'hall');
@@ -17,11 +17,13 @@ function propOf(id: string): PropDef {
   return must(CONTENT.props.get(id), id);
 }
 
-void test('the road through the Hall never leaves the hero far from a fire', (): void => {
+void test('neither long side of the Hall ever leaves the hero far from a fire', (): void => {
   const fires: readonly ZoneProp[] = ZONE.props.filter((placed: ZoneProp): boolean => propOf(placed.prop).light !== null);
-  for (let x: number = HALL.from; x <= HALL.to; x += 1) {
-    const nearest: number = Math.min(...fires.map((fire: ZoneProp): number => Math.hypot(fire.x - x, fire.z - HALL.road)));
-    assert.ok(nearest <= HALL.dark, `${nearest.toFixed(1)} m to the next fire at ${String(x)}, ${String(HALL.road)}`);
+  for (const z of HALL.sides) {
+    for (let x: number = HALL.from; x <= HALL.to; x += 1) {
+      const nearest: number = Math.min(...fires.map((fire: ZoneProp): number => Math.hypot(fire.x - x, fire.z - z)));
+      assert.ok(nearest <= HALL.dark, `${nearest.toFixed(1)} m to the next fire at ${String(x)}, ${String(z)}`);
+    }
   }
 });
 

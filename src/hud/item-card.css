@@ -64,9 +64,9 @@ body .hud .hud-tooltip.past {
 
 .tip-worn {
   margin-bottom: 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: rgba(205, 216, 228, 0.6);
 }

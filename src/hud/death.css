@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  padding-top: 34vh;
+  padding-top: 34dvh;
   pointer-events: none;
   background: radial-gradient(ellipse at center, rgba(8, 2, 4, 0) 0%, rgba(8, 2, 4, 0.55) 100%);
   backdrop-filter: none;
@@ -38,7 +38,7 @@
   align-items: center;
   width: max-content;
   max-width: calc(100vw - 32px);
-  padding: 0 24px 6vh;
+  padding: 0 24px 6dvh;
   text-align: center;
 }
 
@@ -206,7 +206,7 @@ body.touch:has(> :where(#app) > :where(#hud) > .death-screen.visible) .tc-rotate
   font-family: var(--sans);
   font-size: 18px;
   text-shadow: var(--legible-shadow);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   opacity: 0.3;
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth), color var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-snappy-ms) var(--spring-snappy);
 }

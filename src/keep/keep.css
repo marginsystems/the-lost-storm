@@ -30,7 +30,7 @@
   font-family: var(--sans);
   font-size: 13px;
   letter-spacing: 0.04em;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: color var(--spring-snappy-ms) var(--spring-snappy);
 }
 

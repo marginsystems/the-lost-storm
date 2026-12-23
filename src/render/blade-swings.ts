@@ -11,6 +11,7 @@ import type { BladeTrail } from './blade-trail.ts';
 import { createBladeTrail } from './blade-trail.ts';
 import type { ActionClip, RigInstance } from './character-loader.ts';
 import { heft } from './effect-kit.ts';
+import { charged } from './shockwave.ts';
 import type { WeaponGleam } from './weapon-gleam.ts';
 import { createWeaponGleam } from './weapon-gleam.ts';
 
@@ -81,7 +82,8 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
         const trail: BladeTrail | undefined = trails[next];
         if (clip === undefined || path === null || trail === undefined) return;
         next = (next + 1) % trails.length;
-        trail.start({ path, color: tint.set(skill.vfx.color), weight: heft(skill.shake) });
+        tint.set(skill.vfx.color);
+        trail.start({ path, color: skill.vfx.lightning === null ? tint : charged(tint), weight: heft(skill.shake) });
         running = { trail, path, clip };
         if (owner !== null) drawn.add(owner);
       };

@@ -81,7 +81,7 @@
   color: var(--text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   opacity: 0;
   translate: calc(var(--x) - 50%) calc(var(--y) - 50%);
   scale: 0.86;

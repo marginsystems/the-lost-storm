@@ -170,7 +170,7 @@
 
 .lobby-primary:disabled {
   opacity: 0.5;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .lobby-quiet,
@@ -191,7 +191,7 @@
   font-size: 14px;
   letter-spacing: 0.04em;
   color: var(--sheet-dim, rgba(239, 230, 214, 0.48));
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     color var(--spring-snappy-ms) var(--spring-snappy),
     background-color var(--spring-snappy-ms) var(--spring-snappy);
@@ -372,7 +372,7 @@ body[data-lobby] #vignette {
   font-family: var(--sans);
   text-align: left;
   color: var(--sheet-soft);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
@@ -417,7 +417,7 @@ body[data-lobby] #vignette {
 .strip-card.lit {
   background: rgba(232, 184, 102, 0.12);
   color: var(--text);
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .strip-new .strip-empty {
@@ -426,7 +426,7 @@ body[data-lobby] #vignette {
 }
 
 .strip-new.held .strip-empty {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   opacity: 0.6;
 }
 

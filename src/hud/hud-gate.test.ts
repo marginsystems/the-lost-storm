@@ -20,6 +20,7 @@ interface Mount {
 }
 
 const FAINT_LIMIT: number = 0.5;
+const CLEAR_UNDER_A_THUMB: number = 0.7;
 
 const ALLOWED_IN_A_HIDDEN_HUD: readonly string[] = ['ctx-notice', 'elsewhere-card', 'fb', 'hud-bottom', 'hud-fps', 'hud-hint', 'name-echo', 'pause', 'reader-veil', 'save-notice', 'stall-notice', 'tc-stick', 'update-notice'];
 
@@ -66,8 +67,9 @@ function body(): HudGateTarget {
 void test('only the name letters, the note, the faint joystick, the glitch white-out, the menus and the feedback card survive a hidden HUD', (): void => {
   assert.deepEqual([...HUD_GATE.keep].toSorted(), [...ALLOWED_IN_A_HIDDEN_HUD]);
   assert.equal(HUD_GATE.faint, 'tc-stick');
-  const faint: readonly number[] = [HUD_GATE.faintIdle, HUD_GATE.faintHeld];
-  assert.ok(faint.every((opacity: number, index: number): boolean => opacity > 0 && opacity < FAINT_LIMIT && (index === 0 || opacity > (faint[index - 1] ?? 0))));
+  const { faintIdle, faintHeld }: { readonly faintIdle: number; readonly faintHeld: number } = HUD_GATE;
+  assert.ok(faintIdle > 0 && faintIdle < FAINT_LIMIT, 'at rest it stays faint');
+  assert.ok(faintHeld >= CLEAR_UNDER_A_THUMB && faintHeld < 1, 'under a thumb it is clear, also over a bright shore');
 });
 
 void test('every child of a HUD root, and every loose HUD layer, is hidden and unclickable while the gate is closed', (): void => {

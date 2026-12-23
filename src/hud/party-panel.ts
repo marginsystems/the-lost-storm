@@ -113,10 +113,10 @@ export function mountParty(
     if (inviteBtn === null) return;
     const url: string | null = buildInviteUrl(LINK_SET.share, readHeroName(createBrowserStore()));
     if (url === null || !(await copyToClipboard(url))) return;
-    inviteBtn.textContent = t('Copied');
+    setText(inviteBtn, t('Copied'), true);
     window.clearTimeout(copyReset);
     copyReset = window.setTimeout((): void => {
-      inviteBtn.textContent = t('Invite');
+      setText(inviteBtn, t('Invite'), true);
     }, INVITE_LINK.copiedMs);
   };
   inviteBtn?.addEventListener('click', (): void => {

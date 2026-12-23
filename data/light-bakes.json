@@ -39,7 +39,7 @@
       "width": 80,
       "depth": 60,
       "texel": 0.5,
-      "fingerprint": "abcdc80b39a040dd",
+      "fingerprint": "41d172ef9d3b93dd",
       "directions": true
     },
     "hideout": {
@@ -331,7 +331,7 @@
       "width": 352,
       "depth": 456,
       "texel": 0.5,
-      "fingerprint": "99dec92a8af39924"
+      "fingerprint": "08da23988472ea4a"
     },
     "under_hall_2": {
       "x": 0,
@@ -347,7 +347,7 @@
       "width": 340,
       "depth": 340,
       "texel": 0.5,
-      "fingerprint": "8346f4d049de5c5e",
+      "fingerprint": "9b88c27c85d900fe",
       "directions": true
     },
     "wicks_harbour": {

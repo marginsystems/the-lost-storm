@@ -5,6 +5,11 @@ export interface ScatterSize {
   readonly most: number;
 }
 
+export interface ScatterAvoid {
+  readonly props: readonly string[];
+  readonly reach: number;
+}
+
 export interface OpenScatter {
   readonly type: 'open';
   readonly props: readonly string[];
@@ -13,6 +18,7 @@ export interface OpenScatter {
   readonly spread: number;
   readonly size: ScatterSize;
   readonly clear: number;
+  readonly avoids?: ScatterAvoid;
 }
 
 export interface AroundScatter {

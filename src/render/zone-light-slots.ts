@@ -1,5 +1,10 @@
 import type { Group, Scene } from 'three';
 import { PointLight } from 'three';
+import { renderBudget } from '../mobile/quality.ts';
+
+export const ZONE_LAMPS = {
+  most: 6,
+} as const;
 
 const idleByScene: WeakMap<Scene, PointLight[]> = new WeakMap<Scene, PointLight[]>();
 
@@ -25,4 +30,16 @@ export function returnLightSlots(scene: Scene, slots: PointLight[]): void {
     idle.push(light);
   }
   idleByScene.set(scene, idle);
+}
+
+export function zoneLamps(wanted: number = ZONE_LAMPS.most): number {
+  return Math.min(ZONE_LAMPS.most, renderBudget().zoneLights, Math.max(0, wanted));
+}
+
+export function showLightSlots(slots: readonly PointLight[], wanted: number): number {
+  const shown: number = Math.min(slots.length, Math.max(0, wanted));
+  slots.forEach((light: PointLight, index: number): void => {
+    light.visible = index < shown;
+  });
+  return shown;
 }

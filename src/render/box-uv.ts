@@ -1,5 +1,7 @@
 import type { Object3D } from 'three';
 import { BufferAttribute, BufferGeometry, Mesh, Quaternion, Vector3 } from 'three';
+import type { TurnGate } from './paced-work.ts';
+import { eachInTurn } from './paced-work.ts';
 
 export type BoxAxis = 'x' | 'y' | 'z';
 
@@ -27,8 +29,12 @@ export function boxUv(point: Vector3, axis: BoxAxis): readonly [number, number] 
   return uv;
 }
 
+function lacksUvs(geometry: BufferGeometry): boolean {
+  return geometry.hasAttribute('position') && !geometry.hasAttribute('uv');
+}
+
 export function withBoxUvs(geometry: BufferGeometry, scale: Vector3): BufferGeometry {
-  if (geometry.hasAttribute('uv') || !geometry.hasAttribute('position')) return geometry;
+  if (!lacksUvs(geometry)) return geometry;
   const flat: BufferGeometry = geometry.index === null ? geometry : geometry.toNonIndexed();
   const position = flat.getAttribute('position');
   const uvs: Float32Array = new Float32Array(position.count * 2);
@@ -56,16 +62,25 @@ function isGeometry(value: unknown): value is BufferGeometry {
   return value instanceof BufferGeometry;
 }
 
-export function addBoxUvs(root: Object3D): void {
-  root.updateMatrixWorld(true);
-  const where: Vector3 = new Vector3();
-  const turn: Quaternion = new Quaternion();
+function isMesh(object: Object3D): object is Mesh {
+  return object instanceof Mesh && isGeometry(object.geometry);
+}
+
+function meshesLackingUvs(root: Object3D): Mesh[] {
+  const found: Mesh[] = [];
   root.traverse((object: Object3D): void => {
-    if (!(object instanceof Mesh)) return;
-    const geometry: unknown = object.geometry;
-    if (!isGeometry(geometry)) return;
-    const scale: Vector3 = new Vector3();
-    object.matrixWorld.decompose(where, turn, scale);
-    object.geometry = withBoxUvs(geometry, scale);
+    if (isMesh(object) && lacksUvs(object.geometry)) found.push(object);
   });
+  return found;
+}
+
+function projectMesh(mesh: Mesh): void {
+  const scale: Vector3 = new Vector3();
+  mesh.matrixWorld.decompose(new Vector3(), new Quaternion(), scale);
+  mesh.geometry = withBoxUvs(mesh.geometry, scale);
+}
+
+export async function addBoxUvs(root: Object3D, gate: TurnGate): Promise<void> {
+  root.updateMatrixWorld(true);
+  await eachInTurn(meshesLackingUvs(root), gate, projectMesh);
 }

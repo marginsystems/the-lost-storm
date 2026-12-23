@@ -18,7 +18,7 @@ function hiddenBy(state: string): readonly string[] {
 
 void test('the open menu has the screen to itself: names and prompts fade behind it, and on a phone the controls too', (): void => {
   const faded: readonly string[] = hiddenBy('.pause.open');
-  for (const piece of ['.world-layer', '.hud-hint', '.tc-stick', '.tc-btn', '.tc-menu']) assert.ok(faded.includes(piece), piece);
+  for (const piece of ['.world-layer', '.hud-hint', '.hud-banners', '.hud-quests', '.hud-bottom', '.hud-globe-group', '.hud-target', '.minimap', '.tc-stick', '.tc-btn', '.tc-menu']) assert.ok(faded.includes(piece), piece);
 });
 
 void test('names over people and doors fade while the zone map is open, because the map names them', (): void => {
@@ -28,7 +28,7 @@ void test('names over people and doors fade while the zone map is open, because 
 });
 
 void test('names fade on a spring instead of vanishing', (): void => {
-  assert.match(css, /\.world-layer \{\s*transition: opacity var\(--spring-smooth-ms\) var\(--spring-smooth\);/);
+  assert.match(css, /\.world-layer,\s*\.hud-banners \{\s*transition: opacity var\(--spring-smooth-ms\) var\(--spring-smooth\);/);
 });
 
 void test('a name that cannot stay beside its person fades and takes no clicks', (): void => {
