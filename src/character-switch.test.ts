@@ -58,6 +58,7 @@ function rig(): Rig {
       return Promise.resolve();
     },
     areaAhead: (): void => undefined,
+    standHero: (): Promise<void> => Promise.resolve(),
     rebuild: (): Promise<BuiltZone> => {
       heard.push('rebuild');
       queue.length = 0;

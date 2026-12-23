@@ -1,8 +1,9 @@
 import type { InnerLight, RigRest, RigRestMoment } from './rig-types.ts';
-import type { RigActionClip, RigClips, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigContact, RigDef, RigSocket, RigStanceClips, Triple } from './types.ts';
+import type { RigActionClip, RigClips, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigContact, RigDef, RigSocket, RigStanceClips } from './types.ts';
 import type { Fields } from './read.ts';
-import { colour, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList } from './read.ts';
+import { colour, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList, triple } from './read.ts';
 import { rigGaits } from './parse-gaits.ts';
+import { rigCloth } from './parse-rig-cloth.ts';
 import { rigDynamics } from './parse-rig-dynamics.ts';
 
 export const RIG_DEFAULTS = { skin: '#ffffff' } as const;
@@ -61,6 +62,7 @@ function privateBody(value: unknown, where: string): RigPrivateBody {
     ...(source['lift'] === undefined ? {} : { lift: lift(source, where) }),
     ...(source['kneels'] === undefined ? {} : { kneels: flag(source, 'kneels', where) }),
     ...(source['innerLight'] === undefined ? {} : { innerLight: innerLight(source['innerLight'], `${where}.innerLight`) }),
+    ...(source['cloth'] === undefined ? {} : { cloth: rigCloth(source['cloth'], `${where}.cloth`) }),
     ...(source['gaits'] === undefined ? {} : { gaits: rigGaits(source['gaits'], `${where}.gaits`) }),
     clips: privateClipSet(source['clips'], `${where}.clips`),
   };
@@ -138,16 +140,6 @@ function rigClips(value: unknown, where: string): RigClips {
   const hit: string[] = source['hit'] === undefined ? [] : textList(source, 'hit', where);
   const death: string[] = source['death'] === undefined ? [] : textList(source, 'death', where);
   return { idle: text(source, 'idle', where), ...restClips(source, where), run: text(source, 'run', where), hit, death, rise: source['rise'] === undefined ? null : nullableText(source, 'rise', where), actions, unarmed: unarmedClips(source['unarmed'], `${where}.unarmed`), stances: stanceSets(source['stances'], `${where}.stances`) };
-}
-
-function triple(source: Fields, key: string, where: string): Triple {
-  const values: number[] = each(source[key], `${where}.${key}`, (entry: unknown, entryWhere: string): number => {
-    if (typeof entry !== 'number' || !Number.isFinite(entry)) throw new ContentError(entryWhere, 'expected a number');
-    return entry;
-  });
-  const [x, y, z] = values;
-  if (values.length !== 3 || x === undefined || y === undefined || z === undefined) throw new ContentError(`${where}.${key}`, 'expected three numbers');
-  return [x, y, z];
 }
 
 function rigSocket(value: unknown, where: string): RigSocket {

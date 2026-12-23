@@ -250,10 +250,9 @@
   box-sizing: border-box;
   width: 296px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--panel-bg);
-  border: 1px solid var(--panel-edge);
-  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
   pointer-events: none;
   visibility: hidden;
   opacity: 0;

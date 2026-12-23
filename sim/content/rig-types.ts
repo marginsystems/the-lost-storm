@@ -30,6 +30,19 @@ export interface InnerLight {
   readonly high: number;
 }
 
+export interface RigClothPanel {
+  readonly bone: string;
+  readonly from: Triple;
+  readonly to: Triple;
+  readonly rows: number;
+}
+
+export interface RigCloth {
+  readonly panels: readonly RigClothPanel[];
+  readonly hang: Omit<RigChain, 'bones'>;
+  readonly colliders: readonly RigCollider[];
+}
+
 export interface RigPrivateBody {
   readonly model: string;
   readonly scale?: number;
@@ -38,6 +51,7 @@ export interface RigPrivateBody {
   readonly lift?: number;
   readonly kneels?: boolean;
   readonly innerLight?: InnerLight;
+  readonly cloth?: RigCloth;
   readonly gaits?: readonly RigGait[];
   readonly clips: RigPrivateClips;
 }
@@ -155,6 +169,7 @@ export interface RigDef {
   readonly lift: number;
   readonly kneels?: boolean;
   readonly innerLight?: InnerLight;
+  readonly cloth?: RigCloth;
   readonly skin: string;
   readonly private?: RigPrivateBody;
 }

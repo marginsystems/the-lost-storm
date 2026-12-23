@@ -118,9 +118,13 @@ void test('a zone change names the zone, interrupts the panels and clears what b
 });
 
 void test('a full bag shows its own sign and any other notice goes to the notices', (): void => {
-  const { events, calls, hero } = bench();
+  const { events, calls, world, hero } = bench();
   events.handle([{ type: 'notice', reason: 'inventory_full', hero }]);
-  assert.deepEqual(calls, ['bag full']);
+  assert.deepEqual(calls, ['bag full false']);
+  calls.length = 0;
+  world.service = { kind: 'vendor', owner: 'warden_trader', anchor: { ...world.player.pos } };
+  events.handle([{ type: 'notice', reason: 'inventory_full', hero }]);
+  assert.deepEqual(calls, ['bag full true']);
   calls.length = 0;
   events.handle([{ type: 'notice', reason: 'no_mana' }, { type: 'notice', reason: 'flask_empty', hero }]);
   assert.deepEqual(calls, ['notice no_mana', 'notice flask_empty', 'refused']);

@@ -11,8 +11,8 @@ void test('the storm light is still away where the shore first rises ahead of th
   if (ahead === undefined) throw new Error('no shore');
   assert.equal(shoreLight(null), 0);
   assert.equal(shoreLight(-ahead), 0);
-  assert.equal(shoreLight(SHORE_LIGHT.to), 1);
   const full: number = SHORE_LIGHT.to;
+  assert.equal(shoreLight(full), 1);
   assert.ok(full < 3);
 });
 

@@ -29,7 +29,7 @@ export const SHAPES = {
   telegraphWidth: 0.16,
   telegraphWidthMin: 0.3,
   telegraphWobble: 0.12,
-  telegraphHollow: 0.6,
+  telegraphHollow: 0.95,
   telegraphGrain: 0.6,
   spotSolid: 1.2,
   spotOpen: 3,

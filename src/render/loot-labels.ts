@@ -5,7 +5,7 @@ import { matchLoot } from '../../sim/loot-filter.ts';
 import type { GroundItem, ItemInstance, World } from '../../sim/world/types.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import type { ItemNames } from './item-names.ts';
-import { anchorInView, type ItemPoint, LABEL_EDGE, placeTag, squaredDistance, type TagPlace, type ViewSize } from './label-edge.ts';
+import { anchorInView, hangsOver, type ItemPoint, LABEL_EDGE, placeTag, squaredDistance, type TagPlace, type ViewSize } from './label-edge.ts';
 import { type Folding, type LabelSpot, type RankedBox, type ScreenRect, foldPiles, settleLabels } from './label-stack.ts';
 import { type LootTip, type TipCheck, createLootTip } from './loot-tip.ts';
 import { labelRisen, labelTier, lootShown, pilesFold } from './loot-shown.ts';
@@ -17,6 +17,7 @@ import type { TagSize, TagSizes } from './tag-sizes.ts';
 export const LOOT_LABELS = {
   labelLift: 1.35,
   findLift: 3.15,
+  itemLift: 0.15,
   labelExit: 0.52,
   labelNear: 9,
   labelGap: 3,
@@ -43,6 +44,10 @@ export interface LootLabels {
   update(dt: number, world: World, extraGround: readonly GroundItem[], view: ViewSize, staticHudRects: readonly ScreenRect[]): void;
 }
 
+interface HungItem extends ItemPoint {
+  readonly anchorY: number;
+}
+
 function foldLabel(label: LootLabel, folded: boolean, more: number): void {
   if (folded !== label.folded) {
     label.folded = folded;
@@ -65,10 +70,11 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
   });
   const tip: LootTip = createLootTip((): void => hooks.onLootLeave());
   const point: Vector2 = new Vector2();
+  const lying: Vector2 = new Vector2();
   const onGround: Set<GroundItem> = new Set<GroundItem>();
   const boxes: RankedBox[] = [];
   const settled: RankedBox[] = [];
-  const items: Map<number, ItemPoint> = new Map<number, ItemPoint>();
+  const items: Map<number, HungItem> = new Map<number, HungItem>();
   const moved: Set<number> = new Set<number>();
 
   const labelFor = (world: World, ground: GroundItem): void => {
@@ -171,7 +177,8 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
         }
         if (shown) {
           const first: TagPlace = placeTag(point.x, point.y, label.width, label.height, view, staticHudRects);
-          items.set(id, { x: point.x, y: point.y });
+          camera.project(label.ground.pos.x, floorUp(label.ground.pos.x, LOOT_LABELS.itemLift, label.ground.pos.z), label.ground.pos.z, lying);
+          items.set(id, { x: lying.x, y: lying.y, anchorY: point.y });
           if (first.away) moved.add(id);
           const box: RankedBox = { id, x: first.x, y: first.y, width: label.width, height: label.height, rank: label.rank };
           boxes.push(box);
@@ -186,14 +193,14 @@ export function createLootLabels(layer: HTMLElement, camera: IsoCamera, hooks: L
       const spots: Map<number, LabelSpot> = settleLabels(boxes.filter((box: RankedBox): boolean => !folding.folded.has(box.id)), LOOT_LABELS.labelGap, view, staticHudRects);
       for (const box of boxes) {
         const label: LootLabel | undefined = labels.get(box.id);
-        const item: ItemPoint | undefined = items.get(box.id);
+        const item: HungItem | undefined = items.get(box.id);
         if (label === undefined || item === undefined) continue;
         label.element.classList.toggle('picking', box.id === pickingId && label.leaving < 0);
         const target: LabelSpot = spots.get(box.id) ?? box;
         point.set(target.x, target.y);
         place(label.element, point);
         const spot: TagPlace = { x: point.x, y: point.y, away: Math.abs(target.x - box.x) > LABEL_EDGE.awayDistance || target.y - box.y > LABEL_EDGE.awayDistance, turn: Math.atan2(item.y - (point.y - box.height / 2), item.x - point.x) };
-        const away: boolean = spot.away || moved.has(box.id);
+        const away: boolean = (spot.away || moved.has(box.id)) && !hangsOver(point.x, point.y, box.width, item.anchorY, item);
         label.element.classList.toggle('away', away);
         if (away) {
           const reach: number = Math.min(box.width / 2 / Math.max(LOOT_LABELS.arrowFloor, Math.abs(Math.cos(spot.turn))), box.height / 2 / Math.max(LOOT_LABELS.arrowFloor, Math.abs(Math.sin(spot.turn))));

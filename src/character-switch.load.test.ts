@@ -52,6 +52,7 @@ function rig(): Rig {
       steps.push(`dressed for ${world.zone.id}`);
     },
     areaAhead: (): void => void steps.push(`loading ${world.zone.id}`),
+    standHero: (): Promise<void> => Promise.resolve(),
     rebuild: (): Promise<BuiltZone> => {
       steps.push('building');
       building.report = load.reporter('world');

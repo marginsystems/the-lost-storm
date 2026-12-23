@@ -1,4 +1,4 @@
-import type { BufferAttribute, InterleavedBufferAttribute, Object3D, SkinnedMesh } from 'three';
+import type { BufferAttribute, BufferGeometry, InterleavedBufferAttribute, Object3D, SkinnedMesh } from 'three';
 import { Bone, Matrix3, Matrix4, PropertyBinding, Quaternion, Vector3 } from 'three';
 import type { RigChain, RigCollider, RigDynamics } from '../../sim/content/rig-types.ts';
 import { skinnedMeshes } from './wearables.ts';
@@ -88,7 +88,7 @@ interface Capsule {
 export interface BoneDynamics {
   restore(this: void): void;
   refresh(this: void): void;
-  step(this: void, dt: number, calm: boolean): void;
+  step(this: void, dt: number, calm: boolean, floor?: number): void;
 }
 
 const scratch = {
@@ -189,6 +189,25 @@ function gatherCloth(meshes: readonly SkinnedMesh[], bones: readonly Bone[], hem
     }
   }
   return gathers;
+}
+
+interface Gathered {
+  readonly shapes: readonly BufferGeometry[];
+  readonly byName: ReadonlyMap<string, Gather>;
+}
+
+const GATHERED: WeakMap<RigDynamics, Gathered> = new WeakMap<RigDynamics, Gathered>();
+
+function gatheredOnce(dynamics: RigDynamics, meshes: readonly SkinnedMesh[], bones: readonly Bone[], hems: ReadonlySet<Bone>): ReadonlyMap<Bone, Gather> {
+  if (meshes.some((mesh: SkinnedMesh): boolean => mesh.morphTargetInfluences !== undefined)) return gatherCloth(meshes, bones, hems);
+  const known: Gathered | undefined = GATHERED.get(dynamics);
+  const same: boolean = known !== undefined && known.shapes.length === meshes.length && meshes.every((mesh: SkinnedMesh, index: number): boolean => mesh.geometry === known.shapes[index]);
+  const byName: ReadonlyMap<string, Gather> = same && known !== undefined ? known.byName : new Map<string, Gather>([...gatherCloth(meshes, bones, hems)].map(([bone, gather]: [Bone, Gather]): [string, Gather] => [bone.name, gather]));
+  if (!same) GATHERED.set(dynamics, { shapes: meshes.map((mesh: SkinnedMesh): BufferGeometry => mesh.geometry), byName });
+  return new Map<Bone, Gather>(bones.flatMap((bone: Bone): [Bone, Gather][] => {
+    const gather: Gather | undefined = byName.get(bone.name);
+    return gather === undefined ? [] : [[bone, gather]];
+  }));
 }
 
 function shaped(point: Vector3, morphs: readonly MorphShare[], into: Vector3): Vector3 {
@@ -490,7 +509,7 @@ export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?
     const found: (Bone[] | null)[] = dynamics.chains.map((def: RigChain): Bone[] | null => chainBones(model, def));
     const resolved: Bone[][] = found.filter((bones: Bone[] | null): bones is Bone[] => bones !== null);
     const hems: Set<Bone> = new Set<Bone>(resolved.map((bones: Bone[]): Bone | undefined => bones[bones.length - 1]).filter((bone: Bone | undefined): bone is Bone => bone !== undefined));
-    const gathers: Map<Bone, Gather> = gatherCloth(meshes, resolved.flat(), hems);
+    const gathers: ReadonlyMap<Bone, Gather> = gatheredOnce(dynamics, meshes, resolved.flat(), hems);
     return dynamics.chains
       .map((def: RigChain, order: number): ChainState | null => {
         const bones: Bone[] | null = found[order] ?? null;
@@ -515,7 +534,7 @@ export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?
     refresh(): void {
       stale = true;
     },
-    step(dt: number, calm: boolean): void {
+    step(dt: number, calm: boolean, under?: number): void {
       if (stale && chains !== null) {
         restore();
         chains = carryOver(chains, build());
@@ -525,7 +544,7 @@ export function createBoneDynamics(model: Object3D, dynamics: RigDynamics, skip?
       if (chains.length === 0) return;
       model.updateWorldMatrix(true, true);
       const scale: number = scratch.scale.setFromMatrixScale(model.matrixWorld).x;
-      const ground: number = scratch.offset.setFromMatrixPosition(model.matrixWorld).y;
+      const ground: number = under ?? scratch.offset.setFromMatrixPosition(model.matrixWorld).y;
       for (const capsule of capsules) {
         capsule.a.setFromMatrixPosition(capsule.from.matrixWorld);
         capsule.b.setFromMatrixPosition(capsule.to.matrixWorld);
