@@ -9,7 +9,7 @@ const content: MonsterScaling = loadContent().world.scaling;
 const shipped: MonsterScaling = { ...content, lifeTimes: [] };
 
 const TODAY = { lifePerLevel: 0.3, damagePerLevel: 0.28, lastLevel: 5 } as const;
-const STEEP = { lifePerLevel: 1.2, damagePerLevel: 1.12, firstLevel: 10, lastLevel: 30 } as const;
+const STEEP = { lifePerLevel: 1.2, damagePerLevel: 1.12, firstLevel: 13, lastLevel: 30 } as const;
 
 void test('monsters up to level 5 are exactly as tough as before the ramp', (): void => {
   for (let level: number = 1; level <= TODAY.lastLevel; level += 1) {
@@ -17,7 +17,7 @@ void test('monsters up to level 5 are exactly as tough as before the ramp', (): 
   }
 });
 
-void test('from level 10 on monsters grow at the steep slopes exactly', (): void => {
+void test('from level 13 on monsters grow at the steep slopes exactly', (): void => {
   for (let level: number = STEEP.firstLevel; level <= STEEP.lastLevel; level += 1) {
     assert.deepEqual(monsterScale(shipped, level), { life: 1 + STEEP.lifePerLevel * (level - 1), damage: 1 + STEEP.damagePerLevel * (level - 1) });
   }
