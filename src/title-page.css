@@ -341,10 +341,6 @@ body .title-card .name-step button.name-step-choose.offer {
     margin: 0;
   }
 
-  .title-card .title-methods {
-    justify-content: flex-end;
-  }
-
   .title-card .title-account .title-account-line {
     justify-content: flex-end;
     padding: 0;

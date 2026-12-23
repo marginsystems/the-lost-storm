@@ -1,5 +1,5 @@
 .title-account {
-  --signin-width: 206px;
+  --signin-width: max-content;
   --signin-height: 36px;
   --signin-gap: 8px;
   --signin-field: 32px;
@@ -47,11 +47,12 @@
 
 .title-methods {
   grid-area: 1 / 1;
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: var(--signin-gap);
-  width: 100%;
+  width: var(--signin-width);
+  max-width: 100%;
 }
 
 .title-card .title-methods > [hidden] {
@@ -61,7 +62,6 @@
 .title-card .title-signin {
   position: relative;
   display: block;
-  flex: 0 1 var(--signin-width);
   min-width: 0;
   height: var(--signin-height);
   margin: 0;
@@ -112,9 +112,10 @@
 .title-signin-face {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
   height: 100%;
-  padding: 0 12px;
+  padding: 0 14px;
   font-family: var(--sans);
   font-size: 14px;
   font-weight: 500;
@@ -131,12 +132,11 @@
 }
 
 .title-signin-text {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-align: center;
   text-overflow: ellipsis;
-  margin: 0 18px 0 0;
 }
 
 .title-google-mark {
@@ -480,7 +480,7 @@
 
 @media (width < 600px) and (min-height: 521px) {
   .title-account {
-    --signin-width: 50%;
+    --signin-width: 100%;
     --signin-height: 42px;
     --signin-field: 38px;
   }
@@ -489,10 +489,6 @@
     gap: 6px;
     padding: 0 8px;
     font-size: 13px;
-  }
-
-  .title-signin-text {
-    margin-right: 0;
   }
 
   .title-email input {
