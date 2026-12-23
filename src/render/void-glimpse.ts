@@ -14,8 +14,9 @@ import { glsl } from './glsl.ts';
 export const VOID_GLIMPSE = {
   programKey: 'void-glimpse',
   wet: 0.35,
+  gain: 1.6,
   mist: 0xe6e9ec,
-  shade: { base: 0.42, sun: 0.5, sky: 0.22 },
+  shade: { base: 0.38, sun: 0.75, sky: 0.22 },
   sun: { x: -0.45, y: 0.75, z: 0.5 },
   haze: { near: 0.38, far: 0.68, from: 10, to: 26 },
   bury: { depth: 1.6, haze: 0.18 },
@@ -189,7 +190,7 @@ export function createVoidGlimpses(loader: GLTFLoader, content: Content, glimpse
   const group: Group = new Group();
   group.visible = false;
   const uniforms: GlimpseUniforms = glimpseUniforms(floor);
-  const dressing: PropDressing = { wet: VOID_GLIMPSE.wet, ground: floor };
+  const dressing: PropDressing = { wet: VOID_GLIMPSE.wet, ground: floor, gain: VOID_GLIMPSE.gain };
   const depthOnly: MeshBasicMaterial = new MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true });
   const owned: MeshStandardMaterial[] = [];
   const sets: Group[] = glimpses.map((): Group => {
