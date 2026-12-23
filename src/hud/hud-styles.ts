@@ -52,6 +52,7 @@ import partyCss from './party.css?inline';
 import partyCopyCss from './party-copy.css?inline';
 import contextCss from './context-notice.css?inline';
 import bagFullCss from './bag-full.css?inline';
+import cellUnreadCss from './cell-unread.css?inline';
 import bagDragCss from './bag-drag.css?inline';
 import bagHoldCss from './bag-hold.css?inline';
 import stallCss from './stall-notice.css?inline';
@@ -122,6 +123,7 @@ const SHEETS: readonly string[] = [
   partyCopyCss,
   contextCss,
   bagFullCss,
+  cellUnreadCss,
   bagDragCss,
   bagHoldCss,
   stallCss,

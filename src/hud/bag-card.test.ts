@@ -19,17 +19,26 @@ function holding(): World {
 }
 
 void test('away from a trader the card wears the item or drops it', (): void => {
-  assert.deepEqual(cardVerbs(holding(), SLOT), ['equip', 'drop']);
+  assert.deepEqual(cardVerbs(holding(), SLOT), { main: 'equip', other: 'drop' });
 });
 
 void test('at the trader the card sells first and still lets the player wear it', (): void => {
   const world: World = holding();
   world.service = { kind: 'vendor', owner: 'any', anchor: { x: 0, z: 0 } };
-  assert.deepEqual(cardVerbs(world, SLOT), ['sell', 'equip']);
+  assert.deepEqual(cardVerbs(world, SLOT), { main: 'sell', other: 'equip' });
 });
 
 void test('an empty slot has no card', (): void => {
-  assert.deepEqual(cardVerbs(holding(), SLOT + 1), []);
+  assert.deepEqual(cardVerbs(holding(), SLOT + 1), { main: null, other: null });
+});
+
+void test('an item nobody has identified offers no way to wear it, so the card has no button that can only refuse', (): void => {
+  const world: World = holding();
+  const item: ItemInstance = must(world.player.inventory[SLOT], 'item');
+  world.player.inventory[SLOT] = { ...item, unidentified: true };
+  assert.deepEqual(cardVerbs(world, SLOT), { main: null, other: 'drop' });
+  world.service = { kind: 'vendor', owner: 'any', anchor: { x: 0, z: 0 } };
+  assert.deepEqual(cardVerbs(world, SLOT), { main: 'sell', other: null });
 });
 
 void test('a purchase is refused for gold first, then for room', (): void => {
