@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
 import { DEFAULT_APPEARANCE } from '../../sim/appearance.ts';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
-import { createMageAppearance, MAGE_HAIR_SHEEN, MAGE_ROOT_BLEND, MAGE_ROOT_VERTEX } from './mage-appearance.ts';
+import { createMageAppearance, FACE_LIGHT, MAGE_HAIR_SHEEN, MAGE_ROOT_BLEND, MAGE_ROOT_VERTEX } from './mage-appearance.ts';
 
 function hairModel(withHelmMorph: boolean, withCrown: boolean = false): { readonly root: Group; readonly hair: Mesh; readonly crown: Mesh | null } {
   const root: Group = new Group();
@@ -97,23 +97,6 @@ void test('mage style overrides follow both sections through Look and helmet cha
   assert.deepEqual(hair.morphTargetInfluences, [1, 0, 0]);
 });
 
-void test('mage eyelids close briefly, reopen, and leave other expressions untouched', (): void => {
-  const face = new Mesh();
-  face.morphTargetDictionary = { close_eyes: 0, mouth_smile_01: 1 };
-  face.morphTargetInfluences = [0, 0.4];
-  const mage = createMageAppearance(face);
-  let closed: number = 0;
-  let before: number = 0;
-  for (let frame: number = 0; frame < 900; frame += 1) {
-    mage.blink(1 / 60, false);
-    const amount: number = face.morphTargetInfluences[0] ?? -1;
-    assert.ok(amount >= 0 && amount <= 1);
-    assert.ok(Math.abs(amount - before) < 0.36);
-    if (amount === 1 && before < 1) closed += 1;
-    before = amount;
-    assert.equal(face.morphTargetInfluences[1], 0.4);
-  }
-  assert.equal(closed, 3);
-  mage.blink(0, true);
-  assert.equal(face.morphTargetInfluences[0], 0);
+void test('the light on her face stays inside safe shader limits', (): void => {
+  assert.deepEqual(unsafeGlsl(FACE_LIGHT), []);
 });

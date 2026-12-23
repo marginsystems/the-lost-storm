@@ -20,13 +20,10 @@ interface MorphControl {
 }
 
 export interface MageAppearance {
-  blink(dt: number, reduced: boolean): void;
   dye(material: MeshStandardMaterial): void;
   setHairCovered(covered: boolean): void;
   set(appearance?: HeroAppearance): void;
 }
-
-const BLINK = { intervals: [2.8, 4.6, 3.7, 5.3, 2.4], close: 0.072, hold: 0.027, open: 0.124 } as const;
 
 const DESIGNS: Readonly<Record<Exclude<MageLookId, 'ember'>, MageDesign>> = {
   frostveil: { dye: ['#38455f', '#e6e7f5', '#221e39', '#5966ac', '#d3e7f1'], hair: 'MageHairCollar' },
@@ -49,6 +46,14 @@ export const MAGE_LIGHT = {
   hairFill: 4,
   hairFillTo: 0.16,
   skin: { knee: 0.45, most: 0.95 },
+  faceLift: 1.85,
+  faceLiftTo: 0.62,
+  faceFloor: 0.2,
+  faceFill: 7,
+  faceFrom: -0.02,
+  faceTo: 0.02,
+  faceWarmTo: 0.34,
+  faceWarm: [1.1, 0.97, 0.92],
   trim: { knee: 0.45, most: 0.95 },
   trimFrom: 0.16,
   trimTo: 0.42,
@@ -172,29 +177,25 @@ export const MAGE_ROOT_BLEND: string = [
 const FACE_COORDINATE: string = 'varying vec3 vMageRest;';
 const FACE_DETAIL: string = `
 {
-  vec2 cheek = (vec2(abs(vMageRest.x), vMageRest.y) - vec2(0.037, 1.357)) / vec2(0.026, 0.012);
-  float front = smoothstep(0.018, 0.042, vMageRest.z);
   if (uMageDyed > 0.5 && vMapUv.y < 0.047 && vMageRest.y > 1.395 && vMageRest.z > 0.05) {
     diffuseColor.rgb = mix(uMageHairShade, uMageHairLight, 0.18 + 0.22 * sampledDiffuseColor.g);
   }
-  float flush = front * exp(-dot(cheek, cheek));
-  vec2 lips = (vMapUv - vec2(0.50, 0.556)) / vec2(0.021, 0.006);
-  float rose = front * exp(-dot(lips, lips)) * (1.0 - smoothstep(1.334, 1.345, vMageRest.y));
-  diffuseColor.rgb *= vec3(1.0) + flush * vec3(0.045, -0.105, -0.055) + rose * vec3(0.05, -0.23, -0.15);
 }`;
 const EYE_DETAIL: string = `
 {
   vec2 center = vec2(vMapUv.x < 0.5 ? 0.261 : 0.739, 0.545);
   vec2 eye = (vMapUv - center) / vec2(0.219, 0.34);
   float radius = length(eye);
-  float rim = smoothstep(0.77, 0.99, radius);
-  float pupil = 1.0 - smoothstep(0.275, 0.335, radius);
-  float depth = (1.0 - 0.39 * rim) * (1.0 - 0.52 * pupil);
+  float lidShade = 0.5 + 0.5 * smoothstep(-0.8, 0.05, eye.y);
+  float depth = lidShade * (1.0 - 0.3 * smoothstep(0.8, 1.0, radius));
   reflectedLight.directDiffuse *= depth;
   reflectedLight.indirectDiffuse *= depth;
-  vec2 glint = eye - vec2(-0.30, -0.30) - normalize(vViewPosition).xy * 0.11;
+  vec2 look = normalize(vViewPosition).xy * 0.11;
+  vec2 glint = eye - vec2(-0.3, -0.36) - look;
+  vec2 echo = eye - vec2(0.34, 0.42) - look;
   float width = max(0.025, fwidth(glint.x));
-  float sparkle = (1.0 - smoothstep(0.105 - width, 0.105 + width, length(glint))) * min(1.0, 0.20 / width);
+  float sparkle = (1.0 - smoothstep(0.125 - width, 0.125 + width, length(glint))) * min(1.0, 0.20 / width);
+  sparkle += 0.4 * (1.0 - smoothstep(0.06 - width, 0.06 + width, length(echo))) * min(1.0, 0.20 / width);
   vec3 incident = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
   reflectedLight.directSpecular += vec3(1.0, 0.98, 0.94) * sparkle * min(1.3, 0.14 + 6.0 * length(incident));
 }`;
@@ -224,7 +225,7 @@ const DYE_BODY: ReadonlyMap<string, string> = new Map<string, string>([
   ].join('\n')],
   ['eyes', [
     '    float iris = smoothstep(0.015, 0.09, source.r - max(source.g, source.b));',
-    '    vec3 eyeDye = uMageIris * mix(0.32, 0.90, sqrt(lightness));',
+    '    vec3 eyeDye = uMageIris * mix(0.12, 1.55, sqrt(lightness));',
     '    diffuseColor.rgb = mix(diffuseColor.rgb, eyeDye, iris);',
   ].join('\n')],
 ]);
@@ -241,6 +242,18 @@ function shadeBody(dye: string): string {
     '#endif',
   ].join('\n');
 }
+
+export const FACE_LIGHT: string = [
+  '{',
+  `  float received = dot( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, ${LUMA} ) / max( 0.0001, dot( diffuseColor.rgb, ${LUMA} ) );`,
+  `  float front = smoothstep( ${MAGE_LIGHT.faceFrom.toFixed(3)}, ${MAGE_LIGHT.faceTo.toFixed(3)}, vMageRest.z );`,
+  `  float gain = max( mix( ${MAGE_LIGHT.faceLift.toFixed(2)}, 1.0, smoothstep( 0.0, ${MAGE_LIGHT.faceLiftTo.toFixed(2)}, received ) ), min( ${MAGE_LIGHT.faceFloor.toFixed(2)} / max( 0.0001, received ), ${MAGE_LIGHT.faceFill.toFixed(1)} ) );`,
+  `  vec3 warmth = mix( vec3( ${MAGE_LIGHT.faceWarm.map((part: number): string => part.toFixed(2)).join(', ')} ), vec3( 1.0 ), smoothstep( 0.0, ${MAGE_LIGHT.faceWarmTo.toFixed(2)}, received ) );`,
+  '  vec3 lift = mix( vec3( 1.0 ), gain * warmth, front );',
+  '  reflectedLight.directDiffuse *= lift;',
+  '  reflectedLight.indirectDiffuse *= lift;',
+  '}',
+].join('\n');
 
 function holdSkinLight(entry: MeshStandardMaterial): void {
   const compile: MeshStandardMaterial['onBeforeCompile'] = entry.onBeforeCompile.bind(entry);
@@ -264,9 +277,6 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
   const iris: IUniform<Color> = { value: new Color() };
   const uniforms = { uMageIris: iris, uMageHairShade: hairShade, uMageHairLight: hairLight, uMageClothShade: clothShade, uMageClothLight: clothLight, uMageTrim: trim };
   const morphs: MorphControl[] = [];
-  const eyelids: { readonly influences: number[]; readonly index: number }[] = [];
-  let interval: number = 0;
-  let elapsed: number = -BLINK.intervals[0];
   const helmMorphs: { readonly influences: number[]; readonly index: number }[] = [];
   const dyed: WeakSet<MeshStandardMaterial> = new WeakSet();
   const dye = (entry: MeshStandardMaterial): void => {
@@ -291,7 +301,7 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
         .replace(MAP, body);
       if (isFace) {
         shader.vertexShader = FACE_COORDINATE + '\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMageRest = position;');
-        shader.fragmentShader = FACE_COORDINATE + '\n' + shader.fragmentShader.replace(ALL_LIGHT, `${ceilingShader(MAGE_LIGHT.skin)}\n${ALL_LIGHT}`);
+        shader.fragmentShader = FACE_COORDINATE + '\n' + shader.fragmentShader.replace(ALL_LIGHT, `${FACE_LIGHT}\n${ceilingShader(MAGE_LIGHT.skin)}\n${ALL_LIGHT}`);
       }
       if (entry.name === 'outfit') shader.fragmentShader = shader.fragmentShader.replace(ALL_LIGHT, `${TRIM_CEILING}\n${ALL_LIGHT}`);
       if (entry.name === 'eyes') {
@@ -319,8 +329,6 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
         const index: number | undefined = targets[name];
         if (index !== undefined) morphs.push({ name, influences: weights, index });
       }
-      const lid: number | undefined = targets['close_eyes'];
-      if (lid !== undefined) eyelids.push({ influences: weights, index: lid });
       const helmIndex: number | undefined = targets[HELM_MORPH];
       if (helmIndex !== undefined) helmMorphs.push({ influences: weights, index: helmIndex });
     }
@@ -364,16 +372,6 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
   set(appearance);
   return {
     dye,
-    blink(dt: number, reduced: boolean): void {
-      elapsed += dt;
-      const opening: number = BLINK.close + BLINK.hold;
-      if (elapsed >= opening + BLINK.open) {
-        interval = (interval + 1) % BLINK.intervals.length;
-        elapsed = -(BLINK.intervals[interval] ?? BLINK.intervals[0]);
-      }
-      const phase: number = reduced ? 0 : Math.max(0, Math.min(1, elapsed / BLINK.close, 1 - (elapsed - opening) / BLINK.open));
-      for (const lid of eyelids) lid.influences[lid.index] = phase * phase * (3 - 2 * phase);
-    },
     set,
     setHairCovered(covered: boolean): void {
       hairCovered = covered;

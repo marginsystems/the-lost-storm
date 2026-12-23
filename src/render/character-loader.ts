@@ -45,6 +45,7 @@ import { createHeroPhysique, type HeroPhysique } from './hero-physique.ts';
 import { createHeroSecondaryMotion, type HeroSecondaryMotion } from './hero-secondary-motion.ts';
 import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import { createMageAppearance, type MageAppearance } from './mage-appearance.ts';
+import { createMageFace, type MageFace } from './mage-face.ts';
 import { createBoneDynamics, type BoneDynamics } from './bone-dynamics.ts';
 import { createMageCloth, type MageCloth } from './mage-cloth.ts';
 
@@ -359,6 +360,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   }
   if (zoneLit) for (const material of materials) patchZoneLightMaterial(material);
   const mage: MageAppearance | null = def.id === MAGE_RIG && look.ghost === null ? createMageAppearance(model, selected) : null;
+  const face: MageFace | null = mage === null ? null : createMageFace(model);
   if (rests !== null) keepMeshes(model);
   for (const name of def.hiddenNodes) {
     const node: Object3D | undefined = findNode(model, name);
@@ -388,7 +390,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     dynamics?.refresh();
   };
   const stepMotion: RigInstance['stepSecondaryMotion'] = dynamics === null && eyelids === null ? secondary?.step : (dt: number, gait: number, turn: number | null, reduced?: boolean, sourcePose?: boolean): void => {
-    mage?.blink(dt, reduced === true);
+    face?.step(dt, reduced === true, sourcePose === true);
     if (eyelids !== null) {
       blinkTime = reduced === true ? 0 : blinkTime + dt * PORTRAIT.millisecondsPerSecond;
       eyelids.update(blinkTime);
