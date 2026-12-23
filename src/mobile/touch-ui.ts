@@ -31,6 +31,7 @@ import { phoneEmotes } from './phone-emotes.ts';
 import type { PhoneLayout, PhoneScreen, Rect } from './phone-layout.ts';
 import { overlaps, PHONE, phoneLayout } from './phone-layout.ts';
 import { readSafe, SAFE_AREA } from './safe-area.ts';
+import { arrivedSkills, TOUCH_ARRIVAL } from './touch-arrival.ts';
 import { paintTouchButtons } from './touch-paint.ts';
 import type { ButtonView } from './touch-paint.ts';
 import { createTouchMenu } from './touch-menu.ts';
@@ -46,8 +47,6 @@ import touchGlassCss from './touch-glass.css?inline';
 import touchTextCss from './touch-text.css?inline';
 import touchCardsCss from './touch-cards.css?inline';
 import touchTitleCss from './touch-title.css?inline';
-import { arrivedSkills, TOUCH_ARRIVAL } from './touch-arrival.ts';
-import touchArrivalCss from './touch-arrival.css?inline';
 import { t } from '../../sim/text/translate.ts';
 
 export interface TouchSetup {
@@ -206,7 +205,7 @@ function retire(root: HTMLElement): void {
 
 export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
-  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchGlassCss + touchTitleCss + touchTextCss + touchCardsCss + touchEmotesCss + touchArrivalCss;
+  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchGlassCss + touchTitleCss + touchTextCss + touchCardsCss + touchEmotesCss;
   document.head.append(style);
   const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');

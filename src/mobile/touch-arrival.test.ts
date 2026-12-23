@@ -14,7 +14,7 @@ void test('the first look at a bar and another character bring nothing new', ():
 });
 
 void test('the phone lights a new skill button after the skill tree has faded', (): void => {
-  const css: string = readFileSync(new URL('./touch-arrival.css', import.meta.url), 'utf8');
+  const css: string = readFileSync(new URL('./touch-sheet.css', import.meta.url), 'utf8');
   assert.ok(css.includes(`.tc-btn.${TOUCH_ARRIVAL.className} {`));
   assert.match(css, /animation: tc-learned [^;]+ var\(--spring-smooth-ms\);/);
   assert.ok(css.includes('.tc-btn.arriving.learned:not([data-hud-part]) {'));
