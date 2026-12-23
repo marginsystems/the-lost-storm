@@ -21,6 +21,7 @@ const HALF_WIDTH: ReadonlyMap<string, number> = new Map<string, number>([
   ['great_doors', 3.81],
 ]);
 const SHOULDER: number = 0.28;
+const DOOR_LEAVES: { readonly half: number; readonly top: number; readonly deep: number; readonly wallTop: number } = { half: 2.56, top: 6.13, deep: 0.91, wallTop: 3.578 };
 
 function gateSet(): LobbySet {
   const gate: LobbySet | undefined = LOBBY_SETS.sets.get('gate');
@@ -83,6 +84,16 @@ void test('the gate and the walls beside it overlap from every point of the sway
       assert.ok(span[0] < (spans[index]?.[1] ?? -Infinity), `a gap in the wall after piece ${index} at ${yaw.toFixed(2)}`);
     });
   }
+});
+
+void test('dark stone stands behind the great doors, so no bright sky shows through the gaps between their planks', (): void => {
+  const gate: LobbySet = gateSet();
+  const doors: SetPiece | undefined = gate.pieces.find((piece: SetPiece): boolean => piece.prop === 'great_doors');
+  assert.ok(doors !== undefined);
+  const leaf: number = DOOR_LEAVES.half * doors.size;
+  const backing: SetPiece | undefined = gate.pieces.find((piece: SetPiece): boolean => piece.prop === 'castle_wall_a' && piece.z < doors.z - DOOR_LEAVES.deep * doors.size && Math.abs(piece.x - doors.x) < 0.1);
+  assert.ok(backing !== undefined);
+  assert.ok(2 * backing.size > leaf && DOOR_LEAVES.wallTop * backing.size - backing.sink > DOOR_LEAVES.top * doors.size - doors.sink);
 });
 
 void test('a banner behind the hero hangs whole inside the frame', (): void => {

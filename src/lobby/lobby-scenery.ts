@@ -8,6 +8,7 @@ import { lookOf, withPropLook } from '../render/prop-surface.ts';
 import type { PropLook } from '../render/prop-surface.ts';
 import { dressedProp } from '../render/surfaces.ts';
 import type { PropDressing } from '../render/surfaces.ts';
+import { withSoftBackLight } from './lobby-back-light.ts';
 import type { GroundContact } from './lobby-contact.ts';
 import { lanternGlows, windowGlows } from './lobby-glows.ts';
 import { groundHeight } from './lobby-ground.ts';
@@ -174,7 +175,7 @@ function ownMaterial(content: Content, set: LobbySet, def: PropDef, material: Me
   const own: MeshStandardMaterial = look === undefined ? made.clone() : withPropLook(made.clone(), look);
   own.color.multiplyScalar(set.shade);
   if (def.tint !== null) own.color.multiply(new Color(def.tint));
-  return own;
+  return withSoftBackLight(own);
 }
 
 function isGeometry(value: unknown): value is BufferGeometry {
