@@ -1,3 +1,5 @@
+import type { RigCoat } from './coat-types.ts';
+
 export interface RigStrikeClip {
   readonly clip: string;
   readonly impactFraction: number;
@@ -173,6 +175,7 @@ export interface RigDef {
   readonly idleRate: number;
   readonly bodyParts: Readonly<Record<string, readonly string[]>>;
   readonly flex?: Readonly<Record<string, readonly string[]>>;
+  readonly coat?: RigCoat;
   readonly base: readonly string[];
   readonly contacts: readonly RigContact[];
   readonly dynamics: RigDynamics;

@@ -1,0 +1,30 @@
+import type { CoatEyes, RigCoat } from './coat-types.ts';
+import { COAT_KINDS } from './coat-types.ts';
+import type { Fields } from './read.ts';
+import { choice, colour, ContentError, fields, nonNegative, positive, share, text, textList, triple } from './read.ts';
+
+function coatEyes(value: unknown, where: string): CoatEyes {
+  const source: Fields = fields(value, where);
+  if (source['part'] !== undefined && source['at'] !== undefined) throw new ContentError(where, 'expected eyes that are a part or a place, not both');
+  const placed: boolean = source['at'] !== undefined;
+  return {
+    color: colour(source, 'color', where),
+    part: source['part'] === undefined ? null : text(source, 'part', where),
+    at: placed ? triple(source, 'at', where) : null,
+    size: placed ? positive(source, 'size', where) : 0,
+  };
+}
+
+export function rigCoat(value: unknown, where: string): RigCoat {
+  const source: Fields = fields(value, where);
+  return {
+    kind: choice(source, 'kind', COAT_KINDS, where),
+    dull: share(source, 'dull', where),
+    pale: colour(source, 'pale', where),
+    depth: share(source, 'depth', where),
+    marks: share(source, 'marks', where),
+    rim: source['rim'] === undefined ? 0 : nonNegative(source, 'rim', where),
+    bare: source['bare'] === undefined ? [] : textList(source, 'bare', where),
+    eyes: coatEyes(source['eyes'], `${where}.eyes`),
+  };
+}

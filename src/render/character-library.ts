@@ -17,6 +17,7 @@ import { renderBudget } from '../mobile/quality.ts';
 import { disposeMaterialTextures, shrinkModelTextures } from '../mobile/textures.ts';
 import { hangPanels } from './cloth-panels.ts';
 import { groupBodies, skinnedMeshes } from './wearables.ts';
+import { coatBody } from './beast-coat.ts';
 import type { BodyGroupings } from './wearables.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
 import type { LoadAttempt } from './stall-limit.ts';
@@ -333,6 +334,7 @@ async function buildRig(loader: GLTFLoader, publicDef: RigDef, own: PrivateBodyF
   await gate.turn();
   const template: Object3D = cloneSkinned(main.scene);
   await gate.turn();
+  if (def.coat !== undefined) await coatBody(template, def.scale, gate);
   const grouping: BodyGroupings = groupBodies(skinnedMeshes(template), def.bodyParts);
   await gate.turn();
   if (def.cloth !== undefined) hangPanels(template, def.cloth);

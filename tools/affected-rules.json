@@ -22,7 +22,7 @@
       ]
     },
     { "kind": "importers", "paths": ["sim/**", "test/**/*.test.ts", "tools/**"], "alsoRun": [] },
-    { "kind": "importers", "paths": ["data/**"], "alsoRun": ["sim/content/content.test.ts", "sim/content/bodies.test.ts", "sim/content/bodies.clips.test.ts", "sim/content/bodies.chains.test.ts", "src/launch/data.test.ts", "sim/content/audio.test.ts", "sim/cave/kit.test.ts", "tools/builds-band.test.ts", "tools/guide/site.test.ts", "tools/site/head.test.ts", "src/skill-steer.test.ts", "src/locale/load-locale.test.ts", "src/render/zone-bake-scene.files.test.ts"] },
+    { "kind": "importers", "paths": ["data/**"], "alsoRun": ["sim/content/content.test.ts", "sim/content/bodies.test.ts", "sim/content/bodies.clips.test.ts", "sim/content/bodies.coats.test.ts", "sim/content/bodies.chains.test.ts", "src/launch/data.test.ts", "sim/content/audio.test.ts", "sim/cave/kit.test.ts", "tools/builds-band.test.ts", "tools/guide/site.test.ts", "tools/site/head.test.ts", "src/skill-steer.test.ts", "src/locale/load-locale.test.ts", "src/render/zone-bake-scene.files.test.ts"] },
     { "kind": "importers", "paths": ["src/**"], "alsoRun": ["src/hud/hud.test.ts", "src/hud/hud-gate.test.ts", "tools/portal.offline.test.ts"] },
     { "kind": "importers", "paths": ["src/render/effects.ts", "src/render/light-pool.ts"], "alsoRun": ["src/render/light-pool.keeper.test.ts"] },
     { "kind": "importers", "paths": ["src/hud/**"], "alsoRun": ["src/hud/**/*.test.ts"] },
@@ -34,7 +34,7 @@
     { "kind": "importers", "paths": ["src/title-page.css", "src/whats-new/whats-new.css"], "alsoRun": ["src/whats-new/whats-new.layout.test.ts"] },
     { "kind": "only", "paths": ["index.html", "play/**", "armory/**", "auction/**", "heroes/**", "forums/**", "support/**", "story/**", "link/**"], "run": ["src/launch/data.test.ts", "src/title-static.test.ts", "src/site/header.polish.test.ts", "tools/site/head.test.ts", "tools/site/head.answers.test.ts", "tools/changelog/page.test.ts", "tools/changelog/play.test.ts", "src/title-gate/frame.poster.test.ts", "tools/first-frame.test.ts"] },
     { "kind": "only", "paths": ["changelog/**", "data/changelog/**"], "run": ["src/site/header.polish.test.ts", "tools/changelog/read.test.ts", "tools/changelog/read.versions.test.ts", "tools/changelog/page.test.ts", "tools/changelog/play.test.ts"] },
-    { "kind": "only", "paths": ["public/**"], "run": ["sim/content/content.test.ts", "sim/content/bodies.test.ts", "sim/content/bodies.clips.test.ts", "sim/content/bodies.chains.test.ts", "tools/portal.crazygames.test.ts", "src/render/zone-bake-scene.files.test.ts"] },
+    { "kind": "only", "paths": ["public/**"], "run": ["sim/content/content.test.ts", "sim/content/bodies.test.ts", "sim/content/bodies.clips.test.ts", "sim/content/bodies.coats.test.ts", "sim/content/bodies.chains.test.ts", "tools/portal.crazygames.test.ts", "src/render/zone-bake-scene.files.test.ts"] },
     { "kind": "only", "paths": ["public/*.html", "public/landing/**"], "run": ["tools/site/head.test.ts"] },
     { "kind": "only", "paths": ["public/*.txt"], "run": ["tools/site/indexnow.test.ts"] },
     { "kind": "only", "paths": ["index.html", "play/index.html", "heroes/index.html", "forums/index.html", "support/index.html", "public/*.webmanifest", "public/*.png", "public/*.svg", "public/*.ico", "public/landing/**"], "run": ["tools/site/head.manifest.test.ts"] },
