@@ -5,6 +5,7 @@ export interface SheetAction {
   readonly name: string;
   readonly ask: string | null;
   readonly refusal: string | null;
+  readonly stays?: true;
   readonly run: () => void;
 }
 
@@ -33,25 +34,42 @@ export const BAG_SHEET = {
   away: 'away',
   still: 'still',
   bare: 'bare',
+  settleMs: 700,
 } as const;
+
+export interface SheetPause {
+  start(now: number): void;
+  over(now: number): boolean;
+}
+
+export function createSheetPause(): SheetPause {
+  let until: number = 0;
+  return {
+    start(now: number): void {
+      until = now + BAG_SHEET.settleMs;
+    },
+    over: (now: number): boolean => now >= until,
+  };
+}
 
 interface SheetButton {
   set(action: SheetAction | null, live: boolean): void;
 }
 
-function sheetButton(parent: HTMLElement, className: string): SheetButton {
+function sheetButton(parent: HTMLElement, className: string, pause: SheetPause): SheetButton {
   const button: HTMLButtonElement = el('button', className, parent);
   button.type = 'button';
   let held: SheetAction | null = null;
   let asked: boolean = false;
   button.addEventListener('click', (): void => {
-    if (held === null) return;
+    if (held === null || !pause.over(performance.now())) return;
     if (held.refusal !== null) {
       retrigger(button, 'deny');
       setText(button, held.refusal, true);
       return;
     }
     if (asked || held.ask === null) {
+      if (held.stays === true) pause.start(performance.now());
       held.run();
       return;
     }
@@ -76,8 +94,9 @@ export function createBagSheet(panel: HTMLElement): BagSheet {
   const element: HTMLDivElement = el('div', 'bag-sheet', panel);
   const body: HTMLDivElement = el('div', 'bag-sheet-body', element);
   const row: HTMLDivElement = el('div', 'bag-sheet-actions', element);
-  const main: SheetButton = sheetButton(row, 'bag-sheet-main');
-  const other: SheetButton = sheetButton(row, 'bag-sheet-other');
+  const pause: SheetPause = createSheetPause();
+  const main: SheetButton = sheetButton(row, 'bag-sheet-main', pause);
+  const other: SheetButton = sheetButton(row, 'bag-sheet-other', pause);
   element.inert = true;
   let key: string | null = null;
   let cell: HTMLElement | null = null;

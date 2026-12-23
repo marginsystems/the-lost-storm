@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { BAG_SHEET } from './bag-sheet.ts';
+import { BAG_SHEET, createSheetPause } from './bag-sheet.ts';
+import type { SheetPause } from './bag-sheet.ts';
 
 const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8');
 const bag: string = read('./bag.css');
@@ -29,6 +30,14 @@ void test('a button the next item has no use for closes up, gap included', (): v
   assert.ok(block(bag, `.bag-sheet-actions > .bag-sheet-main.${BAG_SHEET.away}`).includes(`margin-right: -${gap};`));
   assert.ok(block(bag, `.bag-sheet-actions > .bag-sheet-other.${BAG_SHEET.away}`).includes(`margin-left: -${gap};`));
   assert.ok(block(bag, '.bag-sheet-actions > button').includes('flex-grow var(--spring-smooth-ms)'));
+});
+
+void test('the second tap of a double tap on Identify does not reach the Equip that takes its place', (): void => {
+  const pause: SheetPause = createSheetPause();
+  assert.equal(pause.over(1000), true);
+  pause.start(1000);
+  assert.equal(pause.over(1250), false);
+  assert.equal(pause.over(1000 + BAG_SHEET.settleMs), true);
 });
 
 void test('a card that opens for the first time has its buttons in place already', (): void => {
