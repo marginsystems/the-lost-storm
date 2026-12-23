@@ -4,7 +4,7 @@ import type { Object3D } from 'three';
 import { Color, Mesh, Scene, ShaderMaterial } from 'three';
 import type { Mote } from './hit-matter.ts';
 import type { BurstOptions, ParticleSystem } from './particles.ts';
-import { createDashTrails, DASH_DUST, DASH_TRAIL, dashTrailKeeper } from './dash-trail.ts';
+import { createDashTrails, DASH_DUST, DASH_TRAIL, dashTrailKeeper, dustTone } from './dash-trail.ts';
 import type { DashTrails } from './dash-trail.ts';
 
 function quietParticles(bursts: BurstOptions[]): ParticleSystem {
@@ -70,6 +70,14 @@ function recorder(): Recorded {
   return { bursts, puffs, trails: createDashTrails(new Scene(), particles, scatter, (): number => 0.5) };
 }
 
+void test('the dust of a roll is a dark, greyed tone of the floor, so it never lights up a dark room', (): void => {
+  const floor: Color = new Color(0x8a7a62);
+  const dust: Color = new Color(dustTone(floor));
+  assert.ok(dust.r < floor.r * 0.5 && dust.g < floor.g * 0.5);
+  assert.ok(dust.r / dust.b < floor.r / floor.b, 'less yellow than the floor');
+  assert.ok(dust.r > dust.b, 'still warm');
+});
+
 void test('a roll on water throws foam that falls back where a plain roll kicks up dust', (): void => {
   const foam: Color = new Color(0.8, 0.9, 1);
   const wet: Recorded = recorder();
@@ -89,7 +97,7 @@ void test('a roll on water throws foam that falls back where a plain roll kicks 
   assert.equal(dry.puffs.length, DASH_TRAIL.puffCount);
   for (const puff of dry.puffs) {
     assert.equal(puff.kind, 'puff');
-    assert.equal(puff.color, dust.clone().multiplyScalar(DASH_TRAIL.dustShade).getHex());
+    assert.equal(puff.color, dustTone(dust));
     assert.equal(puff.gravity, DASH_DUST.gravity);
     assert.ok(puff.vx < 0, 'the dust is thrown back from where the roll leaves');
   }

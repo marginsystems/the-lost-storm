@@ -9,6 +9,10 @@ interface FilmTuning {
   readonly shineAnchor: string;
   readonly least: number;
   readonly slightest: number;
+  readonly place: string;
+  readonly reach: number;
+  readonly guard: number;
+  readonly guardSoft: number;
   readonly shoreScale: number;
   readonly shoreShift: number;
   readonly shoreFrom: number;
@@ -28,6 +32,7 @@ interface FilmTuning {
   readonly body: number;
   readonly lip: number;
   readonly lipTilt: number;
+  readonly mirrorDepth: number;
   readonly mirrorLeast: number;
   readonly mirror: number;
   readonly mirrorMost: number;
@@ -58,32 +63,37 @@ export const GROUND_FILM: FilmTuning = {
   shineAnchor: '#include <opaque_fragment>',
   least: 0.001,
   slightest: 0.000001,
+  place: 'patchPlace',
+  reach: 1.12,
+  guard: 1.7,
+  guardSoft: 0.22,
   shoreScale: 1.5,
   shoreShift: 3.7,
-  shoreFrom: 0.25,
-  shoreTo: 0.75,
+  shoreFrom: 0.12,
+  shoreTo: 0.88,
   shoreLow: 0.14,
   shoreHigh: 0.5,
   shorePixels: 1.5,
-  shoreSoft: 0.015,
-  damp: 0.13,
+  shoreSoft: 0.05,
+  damp: 0.135,
   dampShare: 0.42,
   dampBody: 0.5,
   dampRough: 0.55,
   unseen: 0.01,
-  depth: 0.42,
-  shallow: 0.55,
-  deep: 0.86,
+  depth: 0.3,
+  shallow: 0.46,
+  deep: 0.6,
   body: 0.42,
   lip: 0.1,
   lipTilt: 0.5,
-  mirrorLeast: 0.003,
-  mirror: 0.022,
-  mirrorMost: 0.14,
-  mirrorFrom: 0.38,
-  mirrorTo: 0.78,
-  mirrorAcross: 1.9,
-  mirrorAlong: 0.42,
+  mirrorDepth: 0.2,
+  mirrorLeast: 0.005,
+  mirror: 0.018,
+  mirrorMost: 0.058,
+  mirrorFrom: 0.42,
+  mirrorTo: 0.86,
+  mirrorAcross: 3.4,
+  mirrorAlong: 0.7,
   mirrorBend: 5,
   swellScale: 3.2,
   swellPace: 0.16,
@@ -108,6 +118,7 @@ export function liesAsFilm(gloss: number): boolean {
 
 export const FILM_HEAD: string = [
   'uniform float uPatchTime;',
+  'varying vec2 vPatchPlace;',
   'vec2 filmSlope( vec2 p ) {',
   `  vec2 swell = p * ${glsl(GROUND_FILM.swellScale)};`,
   `  float pace = uPatchTime * ${glsl(GROUND_FILM.swellPace)};`,
@@ -125,8 +136,16 @@ export const FILM_HEAD: string = [
   '}',
 ].join('\n');
 
+export const FILM_VERTEX: string = `attribute vec2 ${GROUND_FILM.place};\nvarying vec2 vPatchPlace;`;
+
+export const FILM_PLACE: string = `vPatchPlace = ${GROUND_FILM.place};`;
+
 export const FILM_EDGE: string = [
-  `float filmShape = vPatchShare - mix( ${glsl(GROUND_FILM.shoreLow)}, ${glsl(GROUND_FILM.shoreHigh)}, smoothstep( ${glsl(GROUND_FILM.shoreFrom)}, ${glsl(GROUND_FILM.shoreTo)}, patchNoise( vPropWorld.xz * ${glsl(GROUND_FILM.shoreScale)} + ${glsl(GROUND_FILM.shoreShift)} ) ) );`,
+  `float filmRound = ${glsl(GROUND_FILM.reach)} - length( vPatchPlace );`,
+  `float filmGuard = vPatchShare * ${glsl(GROUND_FILM.guard)};`,
+  `float filmMeet = clamp( 0.5 + 0.5 * ( filmGuard - filmRound ) / ${glsl(GROUND_FILM.guardSoft)}, 0.0, 1.0 );`,
+  `float filmInside = mix( filmGuard, filmRound, filmMeet ) - ${glsl(GROUND_FILM.guardSoft)} * filmMeet * ( 1.0 - filmMeet );`,
+  `float filmShape = filmInside - mix( ${glsl(GROUND_FILM.shoreLow)}, ${glsl(GROUND_FILM.shoreHigh)}, smoothstep( ${glsl(GROUND_FILM.shoreFrom)}, ${glsl(GROUND_FILM.shoreTo)}, patchNoise( vPropWorld.xz * ${glsl(GROUND_FILM.shoreScale)} + ${glsl(GROUND_FILM.shoreShift)} ) ) );`,
   `float patchCover = smoothstep( 0.0, fwidth( filmShape ) * ${glsl(GROUND_FILM.shorePixels)} + ${glsl(GROUND_FILM.shoreSoft)}, filmShape );`,
   `float filmDamp = smoothstep( -${glsl(GROUND_FILM.damp)}, 0.0, filmShape );`,
   `if ( filmDamp <= ${glsl(GROUND_FILM.unseen)} ) discard;`,
@@ -146,7 +165,7 @@ export const FILM_SHINE: string = [
   `vec3 filmLight = totalDiffuse / max( material.diffuseContribution, vec3( ${glsl(GROUND_FILM.least)} ) );`,
   `vec2 filmLie = vPropWorld.xz + patchSlope * ${glsl(GROUND_FILM.mirrorBend)};`,
   `float filmSheen = smoothstep( ${glsl(GROUND_FILM.mirrorFrom)}, ${glsl(GROUND_FILM.mirrorTo)}, patchNoise( vec2( ( filmLie.x - filmLie.y ) * ${glsl(GROUND_FILM.mirrorAcross)}, ( filmLie.x + filmLie.y ) * ${glsl(GROUND_FILM.mirrorAlong)} ) ) );`,
-  `vec3 filmMirror = filmLight * ( ${glsl(GROUND_FILM.mirrorLeast)} + ${glsl(GROUND_FILM.mirror)} * filmSheen );`,
+  `vec3 filmMirror = filmLight * ( ${glsl(GROUND_FILM.mirrorLeast)} + ${glsl(GROUND_FILM.mirror)} * filmSheen ) * smoothstep( 0.0, ${glsl(GROUND_FILM.mirrorDepth)}, filmShape );`,
   `filmMirror *= min( 1.0, ${glsl(GROUND_FILM.mirrorMost)} / max( max( filmMirror.r, max( filmMirror.g, filmMirror.b ) ), ${glsl(GROUND_FILM.least)} ) );`,
   'vec3 filmGlint = ( totalSpecular + filmMirror ) * patchCover;',
   'vec3 filmBody = ( outgoingLight - totalSpecular ) * diffuseColor.a;',

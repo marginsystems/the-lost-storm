@@ -40,6 +40,7 @@ function switcherFor(store: KeyValueStore, world: World): CharacterSwitch {
     forget: (): void => undefined,
     dress: (): Promise<void> => Promise.resolve(),
     areaAhead: (): void => undefined,
+    standHero: (): Promise<void> => Promise.resolve(),
     rebuild: (): Promise<BuiltZone> => Promise.resolve({ ready: Promise.resolve() }),
   });
 }

@@ -58,7 +58,6 @@ function spotOf(stop: Stop): TripSpot {
 }
 
 function routeOf(hud: HTMLElement, trip: Trip): Route | null {
-  if (trip.from.panel !== trip.to.panel && tabOver(hud, trip.from.panel) !== null) return null;
   const from: TripSpot = spotOf(trip.from);
   if (from.size === 0) return null;
   const tab: HTMLElement | null = trip.from.panel === trip.to.panel ? null : tabOver(hud, trip.to.panel);
@@ -117,12 +116,13 @@ function flush(): void {
   waiting = false;
   const now: number = performance.now();
   offers = offers.filter((offer: Offer): boolean => offer.until > now);
-  const trips: readonly Trip[] = planTrips({ left: [...left, ...offers.map((offer: Offer): Stop => offer.stop)], came, grew });
+  const hud: HTMLElement | null = document.getElementById('hud');
+  const seen: readonly Stop[] = hud === null ? [] : left.filter((stop: Stop): boolean => tabOver(hud, stop.panel) === null);
+  const trips: readonly Trip[] = planTrips({ left: [...seen, ...offers.map((offer: Offer): Stop => offer.stop)], came, grew });
   left = [];
   came = [];
   grew = [];
-  const hud: HTMLElement | null = document.getElementById('hud');
-  if (trips.length === 0 || hud === null || window.matchMedia(ITEM_TRAVEL.still).matches || document.querySelector(ITEM_TRAVEL.dragged) !== null) return;
+  if (hud === null || trips.length === 0 || window.matchMedia(ITEM_TRAVEL.still).matches || document.querySelector(ITEM_TRAVEL.dragged) !== null) return;
   offers = offers.filter((offer: Offer): boolean => !trips.some((trip: Trip): boolean => trip.from === offer.stop));
   const inside: readonly Trip[] = trips.filter((trip: Trip): boolean => trip.from.panel === trip.to.panel);
   const across: readonly Trip[] = trips.filter((trip: Trip): boolean => trip.from.panel !== trip.to.panel).slice(0, ITEM_TRIP.mostTrips);

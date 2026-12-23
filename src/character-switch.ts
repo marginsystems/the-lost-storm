@@ -1,5 +1,6 @@
 import type { Content } from '../sim/content/types.ts';
 import type { Bar } from '../sim/skill-book.ts';
+import { chooseAhead } from '../sim/hero.ts';
 import type { SaveData } from '../sim/save.ts';
 import { adoptWorld } from '../sim/world/adopt.ts';
 import type { Command, ItemInstance, World } from '../sim/world/types.ts';
@@ -24,6 +25,7 @@ export interface CharacterSwitchDeps {
   dress(hero: string): Promise<void>;
   rebuild(): Promise<BuiltZone>;
   areaAhead(): void;
+  standHero(): Promise<void>;
 }
 
 export interface CharacterSwitch {
@@ -56,7 +58,11 @@ export function createCharacterSwitch(deps: CharacterSwitchDeps): CharacterSwitc
       if (outOfDate()) deps.areaAhead();
     },
     async ready(): Promise<void> {
-      if (!stale) return;
+      const chose: boolean = chooseAhead(world, queue);
+      if (!stale) {
+        if (chose) await deps.standHero();
+        return;
+      }
       const chosen: Command[] = queue.splice(0, queue.length);
       let built: BuiltZone;
       try {

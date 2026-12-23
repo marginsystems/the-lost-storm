@@ -8,7 +8,7 @@ import type { BurstOptions } from './particles.ts';
 import { DUST } from './effects-palette.ts';
 import { deathElementOf } from './death-bursts.ts';
 import type { GroundStains } from './ground-stains.ts';
-import { CHAR, createGroundStains, GROUND_STAINS, killStain, STAIN_LOOKS } from './ground-stains.ts';
+import { CHAR, createGroundStains, FALLEN_POOL, GROUND_STAINS, killStain, STAIN_LOOKS } from './ground-stains.ts';
 import type { HitBurst } from './hit-burst.ts';
 import type { RootHolds } from './root-hold.ts';
 import { createRootHolds } from './root-hold.ts';
@@ -20,8 +20,8 @@ export const HITS = {
   heftGround: 0.3,
   heftAhead: 0.25,
   heftDust: 8,
-  critLight: 16,
-  critHeight: 2.6,
+  critLight: 22,
+  critHeight: 3.4,
   killWeight: 0.6,
 } as const;
 
@@ -53,7 +53,7 @@ export function strikesAround(delivery: Delivery): boolean {
 }
 
 export function createHitSparks({ kit, spray, flashLight, parent, burst, density }: HitKit): HitSparks {
-  const holds: RootHolds = createRootHolds(parent);
+  const holds: RootHolds = createRootHolds(parent, burst.scatter, density);
   const stains: GroundStains = createGroundStains(parent);
   const stain = (event: DamageEvent, dirX: number, dirZ: number, weight: number, material: BodyMaterial): void => {
     if (!event.killed && !event.crit && weight < GROUND_STAINS.hitFrom) return;
@@ -90,6 +90,7 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       const dirX: number = length > 0 ? x / length : 0;
       const dirZ: number = length > 0 ? z / length : 1;
       stain(event, dirX, dirZ, weight, material);
+      if (event.killed && event.targetTeam === 'player') stains.lay(FALLEN_POOL, { x: event.pos.x, z: event.pos.z, dirX, dirZ, radius: GROUND_STAINS.fallReach, strength: 1, wait: GROUND_STAINS.fallWait });
       burst.strike({ x: event.pos.x, z: event.pos.z, dirX, dirZ, material, weight, crit: event.crit, tint: skillColor.getHex() }, density());
       if (event.crit) flashLight(event.pos.x, HITS.critHeight, event.pos.z, skillColor, HITS.critLight);
     },

@@ -5,6 +5,7 @@ import type { FlaskState, PlayerState } from '../../sim/world/types.ts';
 import type { FlaskReading } from './flask-gauge.ts';
 import { flaskGauge, readFlask } from './flask-gauge.ts';
 import type { FlaskVessel } from './flask-vessel.ts';
+import { tierRose } from './flask-offer.ts';
 import { createVessel } from './flask-vessel.ts';
 
 export interface FlaskHosts {
@@ -24,6 +25,7 @@ export function createFlaskBelt(hosts: FlaskHosts, content: Content, flasks: rea
     vessel.paint(reading);
     return vessel;
   });
+  const tiers: number[] = flasks.map((flask: FlaskState): number => flask.tier);
   const showKeys = (animate: boolean): void => {
     vessels.forEach((vessel: FlaskVessel, slot: number): void => {
       vessel.setKey(keyOf(slot), animate);
@@ -36,6 +38,8 @@ export function createFlaskBelt(hosts: FlaskHosts, content: Content, flasks: rea
       player.flasks.forEach((flask: FlaskState, slot: number): void => {
         const reading: FlaskReading = readFlask(flask);
         vessels[slot]?.paint(reading);
+        if (tierRose(tiers[slot] ?? null, flask.tier)) vessels[slot]?.raise();
+        tiers[slot] = flask.tier;
         vessels[slot]?.setMark(upgradeReady(content, player, flask));
         if (reading.restoring) restoring[flask.def.resource] = true;
       });

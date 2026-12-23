@@ -22,6 +22,7 @@ export const DEFAULT_HAZE: Omit<ZoneHaze, 'color'> = {
   drift: 0.55,
   scale: 9,
   clear: 4,
+  lit: 0,
 };
 
 function orDefault(source: Fields, key: string, fallback: number, read: (source: Fields, key: string, where: string) => number, where: string): number {
@@ -68,5 +69,6 @@ export function zoneHaze(value: unknown, sky: string, where: string): ZoneHaze {
     drift: orDefault(source, 'drift', base.drift, share, where),
     scale: orDefault(source, 'scale', base.scale, positive, where),
     clear: orDefault(source, 'clear', base.clear, nonNegative, where),
+    lit: orDefault(source, 'lit', base.lit, nonNegative, where),
   };
 }

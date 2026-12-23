@@ -21,7 +21,7 @@ export const FIGHT_LIGHT = {
   glowHollow: 0.25,
   glowGrain: 0.65,
   glowLift: GROUND_LIGHT.height + 0.025,
-  glowPeak: 0.4,
+  glowPeak: 0.1,
   glowCurve: 1.6,
   glowFlare: 0.22,
   glowFade: 0.3,

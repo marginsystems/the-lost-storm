@@ -229,6 +229,7 @@ export function createSetDressing(set: LobbySet, content: Content, loader: GLTFL
   const toFade = (material: MeshStandardMaterial | MeshBasicMaterial, keepsBlend: boolean): void => {
     fading.push({ material, base: material.opacity, keepsBlend });
     material.transparent = true;
+    material.forceSinglePass = true;
     material.opacity = 0;
   };
 

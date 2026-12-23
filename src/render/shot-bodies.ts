@@ -25,9 +25,13 @@ export const SHOT_BODIES = {
   needleGirth: 0.05,
   needlePoint: 0.62,
   quarrelLength: 0.84,
-  quarrelGirth: 0.028,
-  quarrelHead: { wide: 2.4, tall: 1.5, long: 5.5, forward: 2.5, collar: 2 },
-  quarrelVane: { tall: 4.2, long: 0.3, tip: 0.17, tipTall: 0.8 },
+  quarrelGirth: 0.024,
+  quarrelRows: 24,
+  quarrelNock: 0.8,
+  quarrelHead: { wide: 2.1, tall: 1.5, long: 5.4, forward: 2.6, dark: 0.2, pale: 0.8, ridge: 0.5 },
+  quarrelSocket: { fore: 1.1, aft: 1.4, long: 3.2 },
+  quarrelCord: { fore: 0.36, aft: -0.17, half: 0.03 },
+  quarrelVane: { tall: 4.4, long: 0.3, tip: 0.17, tipTall: 0.8, bars: 34, bar: 0.45 },
   thornLength: 0.64,
   thornGirth: 0.08,
   thornCurve: 0.09,
@@ -43,8 +47,11 @@ const ALBEDO = {
   boneDark: new Color(0x7a6846),
   steel: new Color(0xaeb6bf),
   steelDark: new Color(0x3b4148),
-  wood: new Color(0x6d4a2c),
-  feather: new Color(0xb9ab93),
+  wood: new Color(0x4e3622),
+  woodDark: new Color(0x2c1e14),
+  cord: new Color(0x8f7c5b),
+  feather: new Color(0x9c907c),
+  featherDark: new Color(0x40382f),
   thorn: new Color(0xb8a878),
   thornDark: new Color(0x4a3a22),
 } as const;
@@ -59,7 +66,7 @@ export const SOLID_LOOKS: Readonly<Record<SolidBody, SolidLook>> = {
   stone: { gloss: 10, shine: 0.07, rim: 0.5 },
   bone: { gloss: 18, shine: 0.22, rim: 0.3 },
   needle: { gloss: 46, shine: 0.95, rim: 0.5 },
-  quarrel: { gloss: 34, shine: 0.5, rim: 0.32 },
+  quarrel: { gloss: 40, shine: 0.3, rim: 0.2 },
   thorn: { gloss: 24, shine: 0.32, rim: 0.36 },
 };
 
@@ -261,23 +268,48 @@ function needle(): BufferGeometry {
   })));
 }
 
+function quarrelShaft(length: number, girth: number): BufferGeometry {
+  const { fore, aft, half } = SHOT_BODIES.quarrelCord;
+  const rod: BufferGeometry = new CylinderGeometry(girth, girth * SHOT_BODIES.quarrelNock, length, 7, SHOT_BODIES.quarrelRows).rotateX(Math.PI / 2);
+  return paint(rod, (spot: Vector3) => {
+    const along: number = spot.z / length;
+    const bound: boolean = Math.abs(along - fore) < half || Math.abs(along - aft) < half;
+    return { albedo: bound ? ALBEDO.cord : blend(ALBEDO.woodDark, ALBEDO.wood, along + 0.7), crevice: 0.7 + 0.3 * (along + 0.5) };
+  });
+}
+
+function quarrelHead(length: number, girth: number): BufferGeometry[] {
+  const { wide, tall, long, forward, dark, pale, ridge } = SHOT_BODIES.quarrelHead;
+  const socket = SHOT_BODIES.quarrelSocket;
+  const point: BufferGeometry = new OctahedronGeometry(1).scale(girth * wide, girth * tall, girth * long).translate(0, 0, length / 2 + girth * forward);
+  const sleeve: BufferGeometry = new CylinderGeometry(girth * socket.fore, girth * socket.aft, girth * socket.long, 7, 1).rotateX(Math.PI / 2).translate(0, 0, length / 2 - (girth * socket.long) / 2);
+  return [
+    paint(point, (spot: Vector3) => ({ albedo: blend(ALBEDO.steelDark, ALBEDO.steel, spot.z > length / 2 + girth * (forward + ridge) ? pale : dark), crevice: 0.85 })),
+    paint(sleeve, () => ({ albedo: ALBEDO.steelDark, crevice: 0.8 })),
+  ];
+}
+
+function quarrelVane(length: number, girth: number, turn: number): BufferGeometry {
+  const { tall, long, tip, tipTall, bars, bar } = SHOT_BODIES.quarrelVane;
+  const back: number = -length / 2;
+  const root: number = girth * SHOT_BODIES.quarrelNock;
+  const high: number = girth * tall;
+  const fin: BufferGeometry = new BufferGeometry();
+  fin.setAttribute('position', new BufferAttribute(new Float32Array([0, root, back + length * long, 0, root, back, 0, high, back - girth, 0, root, back + length * long, 0, high, back - girth, 0, high * tipTall, back + length * tip]), 3));
+  fin.setAttribute('uv', new BufferAttribute(new Float32Array(12), 2));
+  fin.computeVertexNormals();
+  fin.rotateZ(turn);
+  return paint(fin, (spot: Vector3) => {
+    const out: number = Math.min(1, Math.hypot(spot.x, spot.y) / high);
+    return { albedo: blend(ALBEDO.featherDark, ALBEDO.feather, out - bar * Math.max(0, Math.sin(spot.z * bars))), crevice: 0.6 + 0.4 * out };
+  });
+}
+
 function quarrel(): BufferGeometry {
   const length: number = SHOT_BODIES.quarrelLength;
   const girth: number = SHOT_BODIES.quarrelGirth;
-  const { quarrelHead: tipShape, quarrelVane: vaneShape } = SHOT_BODIES;
-  const shaft: BufferGeometry = paint(new CylinderGeometry(girth, girth, length, 7, 1).rotateX(Math.PI / 2), (spot: Vector3) => ({ albedo: ALBEDO.wood, crevice: 0.7 + 0.3 * (spot.z / length + 0.5) }));
-  const head: BufferGeometry = paint(new OctahedronGeometry(1).scale(girth * tipShape.wide, girth * tipShape.tall, girth * tipShape.long).translate(0, 0, length / 2 + girth * tipShape.forward), (spot: Vector3) => ({ albedo: spot.z > length / 2 + girth * tipShape.collar ? ALBEDO.steel : ALBEDO.steelDark, crevice: 1 }));
-  const vanes: BufferGeometry[] = [0, 1, 2].map((vane: number): BufferGeometry => {
-    const fin: BufferGeometry = new BufferGeometry();
-    const back: number = -length / 2;
-    const tall: number = girth * vaneShape.tall;
-    fin.setAttribute('position', new BufferAttribute(new Float32Array([0, girth, back + length * vaneShape.long, 0, girth, back, 0, tall, back - girth, 0, girth, back + length * vaneShape.long, 0, tall, back - girth, 0, tall * vaneShape.tipTall, back + length * vaneShape.tip]), 3));
-    fin.setAttribute('uv', new BufferAttribute(new Float32Array(12), 2));
-    fin.computeVertexNormals();
-    fin.rotateZ((vane / 3) * Math.PI * 2);
-    return paint(fin, (spot: Vector3) => ({ albedo: ALBEDO.feather, crevice: 0.6 + 0.4 * Math.min(1, Math.hypot(spot.x, spot.y) / tall) }));
-  });
-  return joined([shaft, head, ...vanes]);
+  const vanes: BufferGeometry[] = [0, 1, 2].map((vane: number): BufferGeometry => quarrelVane(length, girth, (vane / 3) * Math.PI * 2));
+  return joined([quarrelShaft(length, girth), ...quarrelHead(length, girth), ...vanes]);
 }
 
 function thorn(): BufferGeometry {
