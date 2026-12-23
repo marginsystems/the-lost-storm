@@ -60,6 +60,8 @@ import type { EffectKit, KitBudget, MotionWatch } from './effect-kit.ts';
 import { createEffectKit, heft, KIT, kitBudget, watchMotion } from './effect-kit.ts';
 import type { FlashLights } from './flash-lights.ts';
 import { createFlashLights } from './flash-lights.ts';
+import type { WornPiece } from './worn-light.ts';
+import { lightWorn } from './worn-light.ts';
 import type { ProjectileViews, ShotTint } from './projectile-views.ts';
 import { createProjectileViews, PROJECTILE_VIEWS } from './projectile-views.ts';
 import type { FlameSite, TorchFlames } from './torch-flames.ts';
@@ -119,6 +121,7 @@ export interface Effects {
   takeMoment(): boolean;
   setTorches(points: readonly FlameSite[]): void;
   clear(): void;
+  showWorn(pieces: readonly WornPiece[], world: World): Color | null;
   showKeepers(): () => void;
   readonly hurt: number;
 }
@@ -489,6 +492,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       telegraphs.clear();
       clearSkillLights();
     },
+    showWorn: (pieces: readonly WornPiece[], world: World): Color | null => lightWorn(flashes, motion.reduced ? null : spray, pieces, world),
     showKeepers(): () => void {
       return warmup.show();
     },
