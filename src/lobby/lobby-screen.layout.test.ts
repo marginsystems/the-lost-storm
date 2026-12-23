@@ -55,6 +55,22 @@ void test('setting out moves the panels aside on a compositor-only path and leav
   assert.match(read('lobby-screen.ts'), /leavingClass, shown && onward/);
 });
 
+void test('the ladder fades out beside the creator on a wide window and is only taken out of the page where it would lie under the panels', (): void => {
+  assert.doesNotMatch(read('character-creator.css'), /lobby-ladder/);
+  const css: string = read('lobby-glide.css');
+  const wide: string = css.slice(0, css.indexOf('@media'));
+  assert.match(wide, /\.lobby-screen\.shown\[data-hero='creator'\] \.lobby-ladder \{[^}]*opacity: 0;[^}]*visibility: hidden;/);
+  assert.doesNotMatch(wide, /display: none/);
+});
+
+void test('setting out leaves the creator on the panel while the storm closes over it, and the next showing starts clean', (): void => {
+  const source: string = read('lobby-screen.ts');
+  const from: number = source.indexOf('hide(onward: boolean = false): void {');
+  assert.ok(from >= 0);
+  assert.doesNotMatch(source.slice(from, source.indexOf('\n    },', from)), /clearCreator/);
+  assert.match(source, /if \(spent\) clearCreator\(\);/);
+});
+
 void test('no other lobby stylesheet lays the phone screen out again', (): void => {
   for (const name of ['hero-choice.css', 'character-creator.css']) assert.doesNotMatch(portrait(read(name)), /grid-template-(areas|rows)/, name);
 });
