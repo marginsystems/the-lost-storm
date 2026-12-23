@@ -22,12 +22,12 @@ interface Stage {
   readonly streaming: () => boolean;
 }
 
-function stage(): Stage {
+function stage(detail: number = 1): Stage {
   const scene: Scene = new Scene();
   const dots: BurstOptions[] = [];
   const particles = { burst: (burst: BurstOptions): void => void dots.push({ ...burst }), setDensity: (): void => undefined, update: (): void => undefined, clear: (): void => undefined };
   const before: Set<Object3D> = new Set<Object3D>();
-  const effects: Effects = createEffects(scene, particles, createIsoCamera(new PerspectiveCamera(), { width: 1720, height: 1000 }, (): boolean => false), (): void => undefined, (): boolean => false);
+  const effects: Effects = createEffects(scene, particles, createIsoCamera(new PerspectiveCamera(), { width: 1720, height: 1000 }, (): boolean => false), (): void => undefined, (): boolean => false, (): boolean => false, (): number => detail);
   for (const child of scene.children) if (!child.visible) before.add(child);
   const world: World = worldIn(content, 'hall_of_time', 1);
   return { effects, dots, world, streaming: (): boolean => [...before].some((child: Object3D): boolean => child.visible && child.renderOrder === HIT_BURST.order) };
@@ -43,6 +43,14 @@ void test('the first bolt leaves the hand in streaks and throws no small fast do
   effects.handle([impactOf('storm_bolt', world)], world);
   assert.equal(streaming(), true);
   assert.deepEqual(dots.filter(isSpark), []);
+});
+
+void test('the effects setting thins the streaks of a release and of a burst, down to none', (): void => {
+  for (const skill of ['storm_bolt', 'thunderclap']) {
+    const { effects, world, streaming } = stage(0);
+    effects.handle([impactOf(skill, world)], world);
+    assert.equal(streaming(), false, skill);
+  }
 });
 
 void test('a burst of the ground throws its rays as streaks and keeps its dust soft', (): void => {
