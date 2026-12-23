@@ -12,6 +12,7 @@ import { isTall, resetCutaway, setOccluders, withCutaway } from './prop-cutaway.
 import { prepareTrees } from './triangle-tree.ts';
 import { carryLook, dressedProp } from './surfaces.ts';
 import { setRockFine, weatheredRock } from './rock-weather.ts';
+import type { SeaRuins } from './ruin-tide.ts';
 import type { ShoreGround } from './shore-ground.ts';
 import { createShoreGround } from './shore-ground.ts';
 import type { ShoreGrass } from './shore-grass.ts';
@@ -69,12 +70,17 @@ export const SHORE_PATH = {
 } as const;
 
 export const SHORE_RUBBLE = {
-  every: 0.8,
-  keep: 0.55,
-  outside: 0.5,
+  every: 0.42,
+  keep: 0.85,
+  groupEvery: 0.23,
+  groupPhase: 2.6,
+  groupFrom: 0.52,
+  groupTo: 0.74,
+  sunk: 0.34,
+  outside: 0.75,
   inside: 0.1,
-  scaleFrom: 0.6,
-  scaleTo: 1.8,
+  scaleFrom: 0.45,
+  scaleTo: 1.9,
   turns: 360,
   seed: { a: 12.9898, b: 78.233, c: 43758.5453 },
 } as const;
@@ -124,8 +130,9 @@ export function pathStones(path: ShorePath): PathStone[] {
   for (let index: number = 0; index < count; index += 1) {
     for (const side of [-1, 1]) {
       const n: number = index * 2 + (side > 0 ? 1 : 0);
-      if (chance(n, 1) > SHORE_RUBBLE.keep) continue;
       const along: number = (index + chance(n, 2)) * SHORE_RUBBLE.every;
+      const gathered: number = smoothstep(SHORE_RUBBLE.groupFrom, SHORE_RUBBLE.groupTo, wobble(along * SHORE_RUBBLE.groupEvery + side * SHORE_RUBBLE.groupPhase));
+      if (chance(n, 1) >= SHORE_RUBBLE.keep * gathered) continue;
       if (pathAlpha(0.5, along, path.length) <= 0) continue;
       const half: number = (pathWidth(path, along) * SHORE_PATH.edge) / 2;
       const offset: number = -SHORE_RUBBLE.inside + chance(n, 3) * (SHORE_RUBBLE.inside + SHORE_RUBBLE.outside);
@@ -140,9 +147,11 @@ const RADIANS: number = Math.PI / 180;
 
 export interface ShoreProps {
   readonly group: Group;
+  readonly ruins: SeaRuins | null;
   readonly ready: Promise<void>;
   setGraphics(preset: GraphicsPreset): void;
   follow(world: World, dt: number): ShorePlace | null;
+  risen(): number;
   dispose(): void;
 }
 
@@ -206,7 +215,7 @@ export function instancedProp(content: Content, def: PropDef, model: Object3D, l
     const own: MeshStandardMaterial | null = dressed instanceof MeshStandardMaterial && (tall || sway > 0 || weathered) ? carryLook(dressed, dressed.clone()) : null;
     if (own !== null) owned.push(own);
     const material: Material = own === null ? dressed : swayed(tall ? withCutaway(own, propWidth(def)) : own, sway, def.height);
-    if (own !== null && detail !== null && weathered) rocks.push(weatheredRock(own, detail.noise, detail.fine));
+    if (own !== null && detail !== null && weathered) rocks.push(weatheredRock(own, detail.noise, detail.fine, def.height));
     const mesh: InstancedMesh = new InstancedMesh(geometry, material, list.length);
     list.forEach((item: Placed, index: number): void => {
       mesh.setMatrixAt(index, new Matrix4().multiplyMatrices(shoreMatrix(item.placed, def.scale * item.scale), node.matrixWorld));
@@ -246,7 +255,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   let share: number = -1;
   const occluders: InstancedMesh[] = [];
   const byProp: Map<string, Placed[]> = new Map<string, Placed[]>();
-  const strewn: Placed[] = (path === null ? [] : pathStones(path)).map((stone: PathStone): Placed => ({ placed: { prop: stone.prop, x: stone.x, z: stone.z, sink: 0, rotationDegrees: stone.rotationDegrees, scale: stone.scale }, scale: stone.scale }));
+  const strewn: Placed[] = (path === null ? [] : pathStones(path)).map((stone: PathStone): Placed => ({ placed: { prop: stone.prop, x: stone.x, z: stone.z, sink: (content.props.get(stone.prop)?.height ?? 0) * stone.scale * SHORE_RUBBLE.sunk, rotationDegrees: stone.rotationDegrees, scale: stone.scale }, scale: stone.scale }));
   for (const item of [...(rules?.props ?? []).map((placed: ShoreProp): Placed => ({ placed, scale: placed.scale })), ...strewn]) byProp.set(item.placed.prop, [...(byProp.get(item.placed.prop) ?? []), item]);
   const batches: ShoreBatch[] = [];
   let fine: boolean = !phone;
@@ -255,7 +264,10 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   const shadeBeforeScene = (): void => {
     if (ground === null || unhook !== null) return;
     const scene: Scene | null = sceneOf(group);
-    if (scene !== null) unhook = beforeScene(scene, (renderer: WebGLRenderer): void => void ground.shade.bake(renderer));
+    if (scene !== null) unhook = beforeScene(scene, (renderer: WebGLRenderer): void => {
+      ground.shade.bake(renderer);
+      ground.mirror.bake(renderer);
+    });
   };
   let shown: boolean = false;
   const ready: Promise<void> = Promise.all(
@@ -267,6 +279,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       const batch: ShoreBatch = instancedProp(content, def, gltf.scene, list, ground === null ? null : { noise: ground.noise, fine });
       batches.push(batch);
       ground?.shade.cast(batch.meshes);
+      ground?.mirror.cast(batch.meshes);
       for (const mesh of batch.meshes) {
         raised.add(mesh);
         if (isTall(def.height)) occluders.push(mesh);
@@ -277,6 +290,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   ).then((): void => undefined);
   return {
     group,
+    ruins: ground?.ruins ?? null,
     ready,
     setGraphics(preset: GraphicsPreset): void {
       fine = !phone && preset.effectsDensity >= SHORE_DETAIL.fineFrom;
@@ -299,6 +313,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       group.visible = shown;
       if (place === null) return null;
       ground?.shade.face(place.facing);
+      ground?.mirror.face(place.facing);
       ground?.update(world.time);
       if (ground !== null) stepFindLight(ground.find, findOnShore(world, place), dt);
       spray?.update(world.time);
@@ -307,6 +322,9 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       group.position.set(place.at.x + world.shift.x, floorHeight, place.at.z + world.shift.z);
       group.rotation.y = Math.atan2(place.facing.x, place.facing.z);
       return place;
+    },
+    risen(): number {
+      return Math.max(0, share);
     },
     dispose(): void {
       gone = true;

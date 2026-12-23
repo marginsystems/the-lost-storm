@@ -11,7 +11,7 @@ import { glidesWith } from '../../sim/world/momentum.ts';
 import type { Command, FlaskState, SkillCommand, World } from '../../sim/world/types.ts';
 import { cannotStep } from '../../sim/world/movement.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
-import { el } from '../hud/dom.ts';
+import { el, pulseClass } from '../hud/dom.ts';
 import { flaskGauge, readFlask } from '../hud/flask-gauge.ts';
 import { createVessel } from '../hud/flask-vessel.ts';
 import type { Hud } from '../hud/hud-api.ts';
@@ -31,6 +31,7 @@ import { phoneEmotes } from './phone-emotes.ts';
 import type { PhoneLayout, PhoneScreen, Rect } from './phone-layout.ts';
 import { overlaps, PHONE, phoneLayout } from './phone-layout.ts';
 import { readSafe, SAFE_AREA } from './safe-area.ts';
+import { arrivedSkills, TOUCH_ARRIVAL } from './touch-arrival.ts';
 import { paintTouchButtons } from './touch-paint.ts';
 import type { ButtonView } from './touch-paint.ts';
 import { createTouchMenu } from './touch-menu.ts';
@@ -230,7 +231,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
 
   const { menu }: TouchMenu = createTouchMenu(setup, (): void => reset());
 
-  startRotateHint();
+  startRotateHint(hudRoot, stick);
 
   let views: ButtonView[] = [];
   let shownSignature: string = '';
@@ -258,8 +259,11 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     skills.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.skills[index]));
     flasks.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.flasks[index]));
   };
-  new ResizeObserver(place).observe(hudRoot);
+  const sized: ResizeObserver = new ResizeObserver(place);
+  for (const measured of [hudRoot, safeProbe]) sized.observe(measured);
 
+  let shownBar: readonly (string | null)[] = [];
+  let arrived: ReadonlySet<string> = new Set<string>();
   const dress = (view: ButtonView, spec: TouchButton): void => {
     const icon: HTMLElement | null = view.root.querySelector('.tc-icon');
     if (icon === null || spec.kind === 'flask') return;
@@ -272,6 +276,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       next.innerHTML = skill === undefined ? '' : iconSvg(skill.icon);
       icon.replaceWith(next);
     }
+    if (arrived.has(world.player.bar[spec.slot] ?? '')) pulseClass(view.root, TOUCH_ARRIVAL.className, TOUCH_ARRIVAL.glowMs);
     view.root.classList.toggle('empty', skill === undefined);
     view.root.setAttribute('aria-label', skill?.name ?? t('Empty skill slot'));
   };
@@ -296,6 +301,8 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     const shown: Map<string, ButtonView> = new Map<string, ButtonView>(views.map((view: ButtonView): [string, ButtonView] => [buttonKey(view.spec), view]));
     const before: string[] = [...shown.keys()];
     const plan: ButtonPlan = planButtons(before, specs);
+    arrived = arrivedSkills(shownBar, world.player.bar);
+    shownBar = [...world.player.bar];
     for (const dropped of plan.dropped) {
       const gone: ButtonView | undefined = shown.get(dropped);
       if (gone !== undefined) retire(gone.root);
@@ -325,6 +332,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
 
   const buttonInputs: ButtonInputs = createButtonInputs();
   const refreshButtons = (): void => {
+    if (hudRoot.classList.contains(TOUCH_ARRIVAL.coveredClass)) return;
     if (!buttonInputsChanged(buttonInputs, world.player, world.content.player.manaShows)) return;
     const view: HudView = hudView(world);
     const bar: SkillBarEntry[] = world.content.player.skillBar.slice(0, world.player.bar.length).map((entry: { readonly bindings: readonly string[] }, slot: number): SkillBarEntry => ({ bindings: entry.bindings, filled: view.slots.includes(slot) }));

@@ -2,6 +2,7 @@
   position: absolute;
   inset: max(8px, env(safe-area-inset-top)) auto auto max(8px, env(safe-area-inset-left));
   z-index: 5;
+  animation: line-fade var(--spring-smooth-ms) var(--spring-smooth) backwards;
 }
 
 #title .title-language .dropdown-button {

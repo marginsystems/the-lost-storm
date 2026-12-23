@@ -22,6 +22,14 @@ void test('a panel turned inside out or cut into part of a row is refused', (): 
   assert.throws(read({ ...PANEL, rows: 2.5 }), /rig\.cloth\.panels\[0\]\.rows/);
 });
 
+void test('a panel may curve around the body and may name the one garment it is made of', (): void => {
+  const curved = { ...PANEL, columns: [[-0.1, 0], [0, 0.2], [0.1, 0]], garment: [0, 0.5, 0.2] } as const;
+  assert.deepEqual(read(curved)().panels, [curved]);
+  assert.throws(read({ ...PANEL, columns: [] }), /rig\.cloth\.panels\[0\]\.columns/);
+  assert.throws(read({ ...PANEL, columns: [[0, 0.2, 1]] }), /rig\.cloth\.panels\[0\]\.columns\[0\]/);
+  assert.throws(read({ ...PANEL, garment: [0, 1] }), /rig\.cloth\.panels\[0\]\.garment/);
+});
+
 void test('every cloth in the game hangs from joints its own rig lists', (): void => {
   for (const rig of loadContent().rigs.values()) {
     const cloth: RigCloth | undefined = rig.private?.cloth;

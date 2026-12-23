@@ -1,8 +1,10 @@
 import type { AnimationClip } from 'three';
-import type { RestClipSet, RestMoment } from './character-library.ts';
+import type { RestClipSet, RestMoment, StrikeClip } from './character-library.ts';
 import type { ActionClip, GaitClip, RigInstance } from './character-loader.ts';
 import type { BodyState } from './locomotion.ts';
 import { clipsFor } from './locomotion.ts';
+
+export const ACTOR_CLIPS = { firstTurns: 12 } as const;
 
 export type Chance = () => number;
 
@@ -32,6 +34,19 @@ export function bodyClip(rig: RigInstance, state: BodyState, chance: Chance): An
   return oneOf(choices, chance) ?? idleClip(rig);
 }
 
-export function actionClip(rig: RigInstance, animation: string): ActionClip | undefined {
-  return rig.stance()?.actions.get(animation) ?? rig.clips.actions.get(animation);
+type Acting = Pick<RigInstance, 'clips' | 'stance'>;
+
+const turns: WeakMap<Acting, number> = new WeakMap<Acting, number>();
+
+export function actionClip(rig: Acting, animation: string): StrikeClip | undefined {
+  const entry: ActionClip | undefined = rig.stance()?.actions.get(animation) ?? rig.clips.actions.get(animation);
+  if (entry?.others === undefined) return entry;
+  const strikes: readonly StrikeClip[] = [entry, ...entry.others];
+  return strikes[(turns.get(rig) ?? 0) % strikes.length];
+}
+
+export function nextActionClip(rig: Acting, animation: string, chance: Chance = Math.random): StrikeClip | undefined {
+  const last: number | undefined = turns.get(rig);
+  turns.set(rig, last === undefined ? Math.floor(chance() * ACTOR_CLIPS.firstTurns) : last + 1);
+  return actionClip(rig, animation);
 }

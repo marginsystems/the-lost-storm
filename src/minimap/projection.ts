@@ -1,3 +1,5 @@
+import type { WorldBox } from './zone-fit.ts';
+
 export interface MapFrame {
   readonly scale: number;
   readonly squash: number;
@@ -40,6 +42,12 @@ export function mapMatrix(frame: MapFrame): MapMatrix {
 
 export function toMap(matrix: MapMatrix, x: number, z: number): MapPoint {
   return { x: matrix.a * x + matrix.c * z + matrix.e, y: matrix.b * x + matrix.d * z + matrix.f };
+}
+
+export function boxInView(matrix: MapMatrix, box: WorldBox, width: number, height: number): boolean {
+  const corners: readonly MapPoint[] = [toMap(matrix, box.minX, box.minZ), toMap(matrix, box.maxX, box.minZ), toMap(matrix, box.minX, box.maxZ), toMap(matrix, box.maxX, box.maxZ)];
+  const beyond = (outside: (corner: MapPoint) => boolean): boolean => corners.every(outside);
+  return !beyond((corner: MapPoint): boolean => corner.x < 0) && !beyond((corner: MapPoint): boolean => corner.x > width) && !beyond((corner: MapPoint): boolean => corner.y < 0) && !beyond((corner: MapPoint): boolean => corner.y > height);
 }
 
 export interface MapRadii {

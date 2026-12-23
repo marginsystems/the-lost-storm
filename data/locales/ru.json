@@ -850,6 +850,7 @@
   "Taken · everything you hold grows from here": "Взято · всё, что у тебя есть, растёт отсюда",
   "Choose where you begin": "Выбери, с чего начать",
   "Cost {count} skill points": {"one":"Стоит {count} очко навыков","few":"Стоит {count} очка навыков","many":"Стоит {count} очков навыков","other":"Стоит {count} очка навыков"},
+  "Take · {count} points": {"one":"Взять · {count} очко","few":"Взять · {count} очка","many":"Взять · {count} очков","other":"Взять · {count} очка"},
   "{line} · {count} points along the lit route": {"one":"{line} · {count} очко по освещённому маршруту","few":"{line} · {count} очка по освещённому маршруту","many":"{line} · {count} очков по освещённому маршруту","other":"{line} · {count} очка по освещённому маршруту"},
   "{count} points: choose a place": {"one":"{count} очко: выбери место","few":"{count} очка: выбери место","many":"{count} очков: выбери место","other":"{count} очка: выбери место"},
   "take back": "забрать",

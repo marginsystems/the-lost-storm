@@ -4,9 +4,12 @@ import { heroRig } from '../../sim/hero.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
 import { frameOf, wearKey } from '../../sim/wear.ts';
 import type { HeroCommand, PlayerState } from '../../sim/world/types.ts';
+import type { Timers } from '../backend/backend.ts';
+import { createBrowserTimers } from '../browser-timers.ts';
 import { createHeroPick } from './hero-pick.ts';
 import type { HeroPick, HeroPickParts } from './hero-pick.ts';
 import type { LobbyCreatorParts } from './lobby-flow.ts';
+import { loadAgain } from './load-again.ts';
 import type { LobbyLook } from './lobby-body.ts';
 import type { CreatorDraft } from './character-creator-model.ts';
 
@@ -18,6 +21,7 @@ interface HeroSelectionParts extends Omit<HeroPickParts, 'standing' | 'load'> {
   readonly load: (needs: CharacterNeeds) => Promise<void>;
   readonly send: (command: HeroCommand) => void;
   readonly ahead: (look: LobbyLook) => void;
+  readonly timers?: Timers;
 }
 
 export interface HeroSelection {
@@ -28,6 +32,7 @@ export interface HeroSelection {
 }
 
 export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
+  const timers: Timers = parts.timers ?? createBrowserTimers();
   let draft: CreatorDraft | null = null;
   let bothAsked: boolean = false;
   const previewed: Set<CreatorFrame> = new Set<CreatorFrame>();
@@ -88,7 +93,7 @@ export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
         void readyBoth(next.frame);
         if (previewed.has(next.frame)) return Promise.resolve(true);
         const frame: CreatorFrame = next.frame;
-        return loadHero(frame).then((): boolean => {
+        return loadAgain((): Promise<void> => loadHero(frame), (): boolean => draft?.frame === frame, timers).then((): boolean => {
           previewed.add(frame);
           if (draft !== null) parts.restage();
           return true;

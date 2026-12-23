@@ -166,7 +166,7 @@
 
 @media (width < 1024px), (max-height: 520px) {
   .whats-new {
-    width: min(280px, calc(50vw - 134px));
+    width: clamp(190px, calc(50vw - 152px), 280px);
   }
 
   .whats-new-panel {
@@ -185,11 +185,6 @@
 
   .whats-new-all {
     margin-top: 4px;
-  }
-
-  #title:has(.title-account.emailing) .whats-new {
-    opacity: 0;
-    visibility: hidden;
   }
 }
 

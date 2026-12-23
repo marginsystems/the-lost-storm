@@ -75,14 +75,31 @@
   }
 }
 
-.hud.bag-full .hud-menu-btn[data-hud-part~='inventory'],
-.hud.bag-full .tc-menu-btn[data-hud-part~='inventory'] {
-  color: #ffb08a;
-  animation: bag-full-shake var(--spring-smooth-ms) var(--spring-smooth);
+.bag-refused {
+  animation:
+    bag-full-shake var(--spring-smooth-ms) var(--spring-smooth),
+    bag-refused-warm calc(var(--spring-smooth-ms) * 3) var(--spring-smooth);
 }
 
-.hud.bag-full .hud-menu-btn[data-hud-part~='inventory'] {
-  background-color: rgba(255, 110, 70, 0.18);
+.hud-menu-btn.bag-refused {
+  animation:
+    bag-full-shake var(--spring-smooth-ms) var(--spring-smooth),
+    bag-refused-warm calc(var(--spring-smooth-ms) * 3) var(--spring-smooth),
+    bag-refused-lit calc(var(--spring-smooth-ms) * 3) var(--spring-smooth);
+}
+
+@keyframes bag-refused-warm {
+  12%,
+  58% {
+    color: #ffb08a;
+  }
+}
+
+@keyframes bag-refused-lit {
+  12%,
+  58% {
+    background-color: rgba(255, 110, 70, 0.18);
+  }
 }
 
 body.touch .bag-full-warning {

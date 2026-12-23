@@ -4,12 +4,15 @@ import type { Content, ZoneDef } from '../../sim/content/types.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { QualityName } from '../mobile/quality.ts';
+import { WAKE_ARCH } from '../opening/wake-reveal.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
 import { LIFE } from './life-data.ts';
 import { placesFor } from './life-kinds.ts';
 import type { Hero } from './life-motion.ts';
 import type { LifeEvent, LifeView } from './life-view.ts';
 import { createLifeView, lifeDensity } from './life-view.ts';
+import type { RuinTide } from './ruin-tide.ts';
+import { createRuinTide, ruinFeet } from './ruin-tide.ts';
 import type { ShorePlace } from './shore-place.ts';
 import type { ShoreProps } from './shore-props.ts';
 import { createShoreProps } from './shore-props.ts';
@@ -39,6 +42,7 @@ export function buildShoreView(loader: GLTFLoader, content: Content, zone: ZoneD
   const empty: ZoneView = buildVoidView(zone, quality, wakeFloor(content, zone), glimpses);
   const rocks: ShoreProps = createShoreProps(loader, content, zone.void?.shore ?? null, zone.floorHeight, quality === 'mobile');
   empty.group.add(rocks.group);
+  const tide: RuinTide = createRuinTide(ruinFeet(content, zone.void?.glimpses[0] ?? null, WAKE_ARCH.scale), rocks.ruins, zone.floorHeight);
   const shoreLife: LifeView = createLifeView(LIFE, placesFor(LIFE, zone.id, 'shore'), lifeDensity(1, quality === 'mobile'));
   rocks.group.add(shoreLife.group);
   const endShore = commitLandscape();
@@ -58,7 +62,9 @@ export function buildShoreView(loader: GLTFLoader, content: Content, zone: ZoneD
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
       const place: ShorePlace | null = rocks.follow(world, dt);
       empty.update(time, dt, world, focus);
-      if (place !== null) shoreLife.update(time, dt, shoreLocal({ x: place.at.x + world.shift.x, z: place.at.z + world.shift.z }, place.facing, world.player.pos), flatGround, []);
+      const drawn: ShorePlace | null = place === null ? null : { at: { x: place.at.x + world.shift.x, z: place.at.z + world.shift.z }, facing: place.facing };
+      tide.step(glimpses, drawn, rocks.risen());
+      if (drawn !== null) shoreLife.update(time, dt, shoreLocal(drawn.at, drawn.facing, world.player.pos), flatGround, []);
     },
     takeLifeEvents(): LifeEvent[] {
       return shoreLife.takeEvents();

@@ -226,7 +226,7 @@ body.touch .tip-worn {
   color: var(--turn);
 }
 
-.tip-verdict-word:only-child {
+.tip-verdict.plain > .tip-verdict-word {
   grid-column: 1;
 }
 

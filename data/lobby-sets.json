@@ -242,7 +242,7 @@
         {"prop": "tree_dead_medium", "x": 13.24, "z": 7.04, "yaw": 130, "sink": 0.1, "size": 1.0},
         {"prop": "tree_dead_large", "x": -14.08, "z": 4.57, "yaw": -60, "sink": 0.1, "size": 0.9},
         {"prop": "post", "x": -3.4, "z": -11.33, "yaw": 17, "sink": 0.05, "size": 0.7},
-        {"prop": "banner_pale", "x": -3.4, "z": -11.33, "yaw": 17, "sway": 3, "size": 0.7, "skirt": false},
+        {"prop": "banner_linen", "x": -3.4, "z": -11.33, "yaw": 17, "sway": 3, "size": 0.7, "skirt": false},
         {"prop": "post", "x": 5.52, "z": -11.32, "yaw": -26, "sink": 0.05, "size": 0.7},
         {"prop": "banner_blue", "x": 5.52, "z": -11.32, "yaw": -26, "sway": 3, "size": 0.7, "skirt": false},
         {"prop": "post", "x": -3.53, "z": 12.3, "yaw": 164, "sink": 0.05, "size": 1.2},
@@ -303,7 +303,8 @@
         {"prop": "gate_lantern_lit", "x": -2.34, "z": -22.28, "yaw": 6, "sink": 0.05, "size": 0.7},
         {"prop": "gate_lantern_lit", "x": 2.34, "z": -22.28, "yaw": -6, "sink": 0.05, "size": 0.7},
         {"prop": "gate_lantern_lit", "x": -2.74, "z": -17.28, "yaw": 9, "sink": 0.05, "size": 0.7},
-        {"prop": "gate_lantern_lit", "x": 2.74, "z": -17.28, "yaw": -9, "sink": 0.05, "size": 0.7}
+        {"prop": "gate_lantern_lit", "x": 2.74, "z": -17.28, "yaw": -9, "sink": 0.05, "size": 0.7},
+        {"prop": "castle_wall_a", "x": 0.0, "z": -25.25, "sink": 0.1, "size": 1.0}
       ],
       "skylines": [
         {

@@ -47,6 +47,7 @@ export interface PendingTag {
   readonly x: number;
   readonly y: number;
   readonly home: number;
+  readonly homeX: number;
   readonly width: number;
   readonly height: number;
   readonly reach: number;

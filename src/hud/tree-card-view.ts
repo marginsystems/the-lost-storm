@@ -20,6 +20,8 @@ import type { SkillChanges } from './skill-changes.ts';
 import { cardNode, CLOSED_CARD, glidesFrom, HIDDEN_PRESENCE, stepCard, stepPresence, viewIsMoving } from './tree-card.ts';
 import type { CardEvent, CardPresence, CardState, CardWish } from './tree-card.ts';
 import type { CardSize } from './tree-nodes.ts';
+import { cardAct, createTakeGuard } from './tree-press.ts';
+import type { CardAct, TakeGuard } from './tree-press.ts';
 import { lockedLine, statusLine, takenLine, TREE_NODE_COST, treeNodeStatus } from './tree-status.ts';
 import type { TreeNodeStatus } from './tree-status.ts';
 import { familyRow, needLine, placeFamily, placeWeaponLine } from './weapon-family.ts';
@@ -46,7 +48,7 @@ export interface ChartCard {
   giveBack(id: string, denied: HTMLElement): void;
 }
 
-export function createChartCard(viewport: HTMLElement, context: HudContext, nodeOf: (id: string) => NodeView | null, route: (id: string | null) => number, reposition: () => void): ChartCard {
+export function createChartCard(viewport: HTMLElement, context: HudContext, nodeOf: (id: string) => NodeView | null, route: (id: string | null) => number, reposition: () => void, take: (id: string) => void): ChartCard {
   const content = context.api.world.content;
   const card: HTMLDivElement = el('div', 'chart-card', viewport);
   const cardBody: HTMLDivElement = el('div', 'chart-card-body', card);
@@ -66,6 +68,7 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
   let segments: readonly ChangeSegment[] = [];
   let pinnedButton: HTMLButtonElement | null = null;
   let cardSize: CardSize = { width: 0, height: 0 };
+  const guard: TakeGuard = createTakeGuard((): number => performance.now());
   const cardView = (): NodeView | null => {
     return presence.node === null ? null : nodeOf(presence.node);
   };
@@ -109,8 +112,12 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
     const preview = off === null && (status.kind === 'available' || status.kind === 'no_points') ? placePreview(context.api, node.id) : null;
     const cardKey: string = `${preview ?? ''}:${node.id}:${steps}:${status.kind}:${refundable ? goldFor(1) : -1}:${player().skillPoints}:${ability?.slot ?? -1}:${ability?.cost ?? ''}:${off?.holding ?? ''}:${changesShape(changes)}`;
     card.style.setProperty('--tint', placeTint(content, node));
-    action.classList.toggle('shown', refundable);
-    if (refundable) setText(action, context.api.touch ? t('Give back · {gold} gold', { gold: goldFor(1) }) : t('Right-click to give back · {gold} gold', { gold: goldFor(1) }), false);
+    const act: CardAct = cardAct(status.kind, refundable, context.api.touch);
+    const stays: boolean = before.visible && before.node === presence.node;
+    action.classList.toggle('shown', act !== 'none');
+    action.classList.toggle('take', act === 'take');
+    if (act === 'take') setText(action, tn('Take · {count} point', 'Take · {count} points', TREE_NODE_COST), stays);
+    if (act === 'give_back') setText(action, context.api.touch ? t('Give back · {gold} gold', { gold: goldFor(1) }) : t('Right-click to give back · {gold} gold', { gold: goldFor(1) }), stays);
     action.classList.toggle('short', refundable && refund === 'no_gold');
     if (cardKey === shownCard) {
       changes.forEach((entry: SkillChanges, index: number): void => segments[index]?.refresh(entry));
@@ -119,6 +126,7 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
       return;
     }
     shownCard = cardKey;
+    card.classList.remove('deny');
     const body: HTMLDivElement = el('div', before.visible ? 'chart-card-inner refill' : 'chart-card-inner', null);
     label('chart-card-path', t('{home} · {kind}', { home: placeHome(content, node), kind: kindWord(node) }), body);
     labelWhen('tree-tip-specialty', specialtyLine(content, node), body);
@@ -133,7 +141,7 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
     for (const dropped of off?.lines ?? []) label('tree-tip-off', dropped, body);
     if (ability !== null) label('chart-card-cost', slotWords(ability.cost, ability.slot), body);
     segments = changes.map((entry: SkillChanges): ChangeSegment => createChangeSegment(body, entry, (skill: string, becomes: string): void => context.api.send({ type: 'choose_change', skill, becomes })));
-    label(`tree-tip-status ${status.kind}`, costLine(node, status, steps), body);
+    labelWhen(`tree-tip-status ${status.kind}`, act === 'take' ? null : costLine(node, status, steps), body);
     if (off !== null) label('tree-tip-off-need', off.need, body);
     if (off !== null) label('tree-tip-holding', off.holding, body);
     cardBody.replaceChildren(body);
@@ -172,7 +180,13 @@ export function createChartCard(viewport: HTMLElement, context: HudContext, node
   action.addEventListener('click', (event: MouseEvent): void => {
     event.stopPropagation();
     const view: NodeView | null = cardView();
-    if (view !== null && presence.visible) giveBack(view.def.id, action);
+    if (view === null || !presence.visible || guard.settling(view.def.id)) return;
+    if (cardAct(statusOf(view.def).kind, true, context.api.touch) !== 'take') {
+      giveBack(view.def.id, action);
+      return;
+    }
+    guard.took(view.def.id);
+    take(view.def.id);
   });
 
   return {

@@ -57,17 +57,37 @@ function flattened(fragmentShader: string, uniforms: Record<string, IUniform>): 
   return new ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader, side: DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor });
 }
 
+export function shadeArea(): Vector4 {
+  return new Vector4(-SHORE_SHADE.half, SHORE_SHADE.from, 1 / (SHORE_SHADE.half * 2), 1 / (SHORE_SHADE.to - SHORE_SHADE.from));
+}
+
+export function drawInto(renderer: ShadeRenderer, target: WebGLRenderTarget, scene: Scene, camera: Camera): void {
+  const outer: WebGLRenderTarget | null = renderer.getRenderTarget();
+  const autoClear: boolean = renderer.autoClear;
+  const alpha: number = renderer.getClearAlpha();
+  const cleared: Color = renderer.getClearColor(new Color()).clone();
+  try {
+    renderer.autoClear = true;
+    renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+  } finally {
+    renderer.setRenderTarget(outer);
+    renderer.setClearColor(cleared, alpha);
+    renderer.autoClear = autoClear;
+  }
+}
+
 export function createShoreShade(phone: boolean): ShoreShade {
   const size: number = phone ? SHORE_SHADE.phoneSize : SHORE_SHADE.size;
   const target: WebGLRenderTarget = new WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
-  const area: Vector4 = new Vector4(-SHORE_SHADE.half, SHORE_SHADE.from, 1 / (SHORE_SHADE.half * 2), 1 / (SHORE_SHADE.to - SHORE_SHADE.from));
+  const area: Vector4 = shadeArea();
   const slant: IUniform<Vector2> = { value: new Vector2() };
   const casts: ShaderMaterial = flattened(CAST, { uSlant: slant, uArea: { value: area }, uTallest: { value: SHORE_SHADE.tallest } });
   const touches: ShaderMaterial = flattened(TOUCH, { uSlant: { value: new Vector2() }, uArea: { value: area }, uContact: { value: SHORE_SHADE.contact } });
   const scene: Scene = new Scene();
   const camera: Camera = new OrthographicCamera();
   const made: InstancedMesh[] = [];
-  const cleared: Color = new Color();
   let stale: boolean = true;
   const add = (from: InstancedMesh, material: ShaderMaterial): void => {
     const flat: InstancedMesh = new InstancedMesh(from.geometry, material, from.count);
@@ -93,21 +113,8 @@ export function createShoreShade(phone: boolean): ShoreShade {
     },
     bake(renderer: ShadeRenderer): boolean {
       if (!stale || made.length === 0) return false;
-      const outer: WebGLRenderTarget | null = renderer.getRenderTarget();
-      const autoClear: boolean = renderer.autoClear;
-      const alpha: number = renderer.getClearAlpha();
-      renderer.getClearColor(cleared);
-      try {
-        renderer.autoClear = true;
-        renderer.setClearColor(0x000000, 0);
-        renderer.setRenderTarget(target);
-        renderer.render(scene, camera);
-        stale = false;
-      } finally {
-        renderer.setRenderTarget(outer);
-        renderer.setClearColor(cleared, alpha);
-        renderer.autoClear = autoClear;
-      }
+      drawInto(renderer, target, scene, camera);
+      stale = false;
       return true;
     },
     dispose(): void {

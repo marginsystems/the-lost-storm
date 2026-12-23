@@ -9,6 +9,7 @@ import { crustBody } from './body-crust.ts';
 import { bodyJoints } from './body-joints.ts';
 import { crowned } from './boss-crest.ts';
 import { clothed } from './hanging-cloth.ts';
+import { litWith } from './inner-light.ts';
 import { wornOn } from './character-library.ts';
 import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig, type RigInstance } from './character-loader.ts';
 import { createGhostUniforms, type GhostUniforms } from './ghost-material.ts';
@@ -76,7 +77,7 @@ export function createMonsterBodyMaker(library: CharacterLibrary, content: Conte
     if (rig === undefined || (!partial && !hasWear(library, rig.def.frame, wornOn(rig, wornWearables(content, def.rig, def.wear, null)), def.gear))) return null;
     const build: BodyBuild = nextBuild(def);
     const look: BodyLook = lookOf(build);
-    const instance: RigInstance = instantiateRig(rig, library, { enemy: def, wear: look, tint: echo === null ? tintedBy(def.tint, look) : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather, inner: rig.def.innerLight }, 'together', sharesLook(def, echo !== null));
+    const instance: RigInstance = instantiateRig(rig, library, { enemy: def, wear: look, tint: echo === null ? tintedBy(def.tint, look) : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather, inner: litWith(rig.def.innerLight, def.innerColor) }, 'together', sharesLook(def, echo !== null));
     shapeBody(bodyJoints(instance.root, rig.def.bodyParts), build);
     const view: ActorView = clothed(createActorView(instance, def.scale * build.size, facing, undefined, undefined, undefined, build.stand));
     if (echo === null && def.crust !== null) crustBody(view.rig.root, def.crust, def.color);

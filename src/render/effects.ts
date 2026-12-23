@@ -247,6 +247,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     if (!event.echo) cancelOwned(event.actorId);
     if (event.echo && !wheel) handleEchoBurst(burstKit, event);
     fightLight.release(event, world);
+    hits.slam(event, world);
     if (event.skill.vfx.gather !== null) orbs.release(launchPoint(event.origin, event.direction), PROJECTILE_VIEWS.height, event.direction, event.skill.vfx.gather, color);
     switch (delivery.type) {
       case 'arc': {

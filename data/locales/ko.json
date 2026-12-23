@@ -850,6 +850,7 @@
   "Taken · everything you hold grows from here": "습득함 · 모든 습득 노드의 시작점입니다",
   "Choose where you begin": "시작 노드를 선택하세요",
   "Cost {count} skill points": "스킬 포인트 {count}개 필요",
+  "Take · {count} points": "습득 · {count}포인트",
   "{line} · {count} points along the lit route": "{line} · 밝혀진 경로상 {count}포인트",
   "{count} points: choose a place": "{count}포인트: 위치를 선택하세요",
   "take back": "판매 선택 취소",

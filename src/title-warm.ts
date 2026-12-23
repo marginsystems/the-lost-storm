@@ -9,11 +9,12 @@ import type { CharacterLibrary, Dresser } from './render/character-library.ts';
 import { loadRemainingCharacters } from './render/character-loader.ts';
 import type { Pictures } from './render/item-pictures-start.ts';
 import type { LootView } from './render/loot-view.ts';
-import type { FramePacer, TurnGate } from './render/paced-work.ts';
-import { browserPacer, gpuPaced, heldWhile } from './render/paced-work.ts';
+import type { CoverPace, FramePacer, TurnGate, WarmPace } from './render/paced-work.ts';
+import { browserPacer, coverPace, gpuPaced, heldWhile } from './render/paced-work.ts';
 import type { Stage } from './render/stage.ts';
-import { primePaced, WARM_UP, waitWithin, warmOnTitle } from './render/warm-up.ts';
+import { primePaced, primeUnderCover, warmOnTitle } from './render/warm-up.ts';
 import { whenIdle } from './when-idle.ts';
+import { compilePasses } from './zone-show.ts';
 
 export interface TitleWorkDeps {
   readonly world: World;
@@ -31,23 +32,33 @@ export interface TitleWorkDeps {
 }
 
 export interface TitleWork {
+  readonly steered: () => boolean;
   readonly compile: () => Promise<void>;
   readonly prime: (onTitle: () => boolean) => Promise<void>;
+  readonly primeCovered: () => Promise<void>;
   readonly draw: () => void;
   readonly loadRest: (onTitle: () => boolean) => Promise<void>;
   readonly warmHud: () => void;
 }
 
+export type BootWarm = (pace: WarmPace) => Promise<void>;
+
 export interface TitleWarm {
-  readonly behind: (booted: Promise<void>) => Promise<void>;
+  readonly behind: (boot: BootWarm) => Promise<void>;
+  readonly arrive: () => Promise<void>;
   readonly rest: () => Promise<void>;
 }
 
 export function titleWork(deps: TitleWorkDeps): TitleWork {
   const { world, stage, loot } = deps;
   return {
-    compile: (): Promise<void> => waitWithin(stage.compileFrame(), createBrowserTimers(), WARM_UP.compileWaitMs),
-    prime: (onTitle: () => boolean): Promise<void> => primePaced(stage, browserPacer(), onTitle),
+    steered: deps.steered,
+    compile: (): Promise<void> => compilePasses(stage, createBrowserTimers()),
+    prime: (onTitle: () => boolean): Promise<void> => {
+      const { pacer, budget }: CoverPace = coverPace(browserPacer(), stage.gpu, (): boolean => false, deps.steered);
+      return primePaced(stage, pacer, onTitle, budget);
+    },
+    primeCovered: (): Promise<void> => primeUnderCover(stage, coverPace(browserPacer(), stage.gpu, (): boolean => true)),
     draw: (): void => stage.render(),
     loadRest: async (onTitle: () => boolean): Promise<void> => {
       const pacer: FramePacer = heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
@@ -64,12 +75,27 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
 }
 
 export function createTitleWarm(work: TitleWork, onTitle: () => boolean): TitleWarm {
+  let hurried: boolean = false;
+  let booted: Promise<void> = Promise.resolve();
+  let passes: Promise<void> | null = null;
+  const compile = (): Promise<void> => {
+    passes ??= work.compile();
+    return passes;
+  };
   return {
-    behind: async (booted: Promise<void>): Promise<void> => {
+    behind: async (boot: BootWarm): Promise<void> => {
+      booted = boot({ hurried: (): boolean => hurried, yielding: (): boolean => !hurried && work.steered() });
       await booted;
-      if (onTitle()) await work.compile();
+      if (onTitle()) await compile();
       if (onTitle()) await work.prime(onTitle);
       if (onTitle()) work.draw();
+    },
+    arrive: async (): Promise<void> => {
+      hurried = true;
+      const early: boolean = passes === null;
+      await Promise.all([booted, compile()]);
+      if (early) await work.compile();
+      await work.primeCovered();
     },
     rest: async (): Promise<void> => {
       await work.loadRest(onTitle);

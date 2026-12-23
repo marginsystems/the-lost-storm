@@ -6,6 +6,7 @@ import type { Timers } from '../backend/backend.ts';
 import { GPU } from '../gpu-release.ts';
 import type { GpuQueue } from './gpu-fence.ts';
 import { STUDIO_UPLOADS, studioPacer, studioQueue } from './studio-uploads.ts';
+import { bakedInSteps } from './baked-in-steps.ts';
 import { askAnisotropyLimit } from '../three-kit/anisotropy-limit.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import { wearKey } from '../../sim/wear.ts';
@@ -385,7 +386,6 @@ export interface ThumbnailStudio {
   turntable(rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable | null>;
   learn(frame: string, picture: Picture): Promise<void>;
   prime(): number;
-  warm(): void;
   dispose(): void;
 }
 
@@ -468,7 +468,7 @@ function studioUploader(renderer: WebGLRenderer): TextureUploader {
   };
 }
 
-function openStudio(): Studio {
+async function openStudio(pacer: FramePacer): Promise<Studio> {
   const renderer: WebGLRenderer = new WebGLRenderer({ alpha: true, antialias: true });
   const letGo: () => void = GPU.hold((): void => renderer.forceContextLoss());
   askAnisotropyLimit(renderer);
@@ -482,7 +482,8 @@ function openStudio(): Studio {
   const firstDraws: FirstDraws = createFirstDraws(renderer);
   const generator: PMREMGenerator = new PMREMGenerator(renderer);
   const room: RoomEnvironment = new RoomEnvironment();
-  const reflections: WebGLRenderTarget = generator.fromScene(room, THUMBNAIL.environmentBlur);
+  const queue: GpuQueue = studioQueue(renderer.getContext());
+  const reflections: WebGLRenderTarget = await bakedInSteps(renderer, (): WebGLRenderTarget => generator.fromScene(room, THUMBNAIL.environmentBlur), studioPacer(pacer, queue));
   return {
     renderer,
     firstDraws,
@@ -490,7 +491,7 @@ function openStudio(): Studio {
     camera: studioCamera(),
     environment: reflections.texture,
     uploaded: new WeakMap<Texture, number>(),
-    queue: studioQueue(renderer.getContext()),
+    queue,
     close: (): void => {
       firstDraws.dispose();
       reflections.dispose();
@@ -514,11 +515,22 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
   const reader: PictureReader<HTMLCanvasElement> = createPictureReader({ launch: launchPictureWorker, snap: snapCanvas, timers });
   let studio: Studio | null = null;
   let closed: boolean = false;
+  const shut = (): boolean => closed;
   let line: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
     const next: Promise<T> = line.then(work);
     line = next.catch((): null => null);
     return next;
+  };
+  const opened = async (): Promise<Studio | null> => {
+    if (closed || studio !== null) return studio;
+    const made: Studio = await openStudio(pacer);
+    if (shut()) {
+      made.close();
+      return null;
+    }
+    studio = made;
+    return made;
   };
   const shotFor = (frame: string, picture: Picture, made: Made, keepsakes: Keepsake[]): Shot | null => {
     const { source } = picture;
@@ -554,9 +566,9 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     return shot;
   };
   const mount = async (rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable | null> => {
-    if (closed) return null;
-    studio ??= openStudio();
-    const stage: Scene = litScene(studio.environment);
+    const open: Studio | null = await opened();
+    if (open === null) return null;
+    const stage: Scene = litScene(open.environment);
     const camera: OrthographicCamera = studioCamera();
     const made: RigInstance = instantiateRig(rig, library, { tint: colours.tint, glow: colours.glow, ghost: null, feather: false });
     made.setWear(look.wearables, look.hidden);
@@ -571,7 +583,6 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     made.root.position.sub(bounds.getCenter(new Vector3()));
     const size: Vector3 = bounds.getSize(new Vector3());
     fit(camera, new Vector3(turnWidth(size), size.y, size.z), PORTRAIT.width, PORTRAIT.height, PORTRAIT.padding);
-    const open: Studio = studio;
     await open.renderer.compileAsync(stage, camera).catch((): Object3D => stage);
     holdPrograms(open.renderer);
     await uploadPaced(studioUploader(open.renderer), texturesOf(stage), open.uploaded, studioPacer(pacer, open.queue), STUDIO_UPLOADS.bytesPerFrame);
@@ -593,8 +604,9 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       },
     };
   };
-  const learn = (frame: string, picture: Picture): void => {
-    if (closed) return;
+  const learn = async (frame: string, picture: Picture): Promise<void> => {
+    const open: Studio | null = await opened();
+    if (open === null) return;
     const made: Made = { materials: [], geometries: [] };
     const keepsakes: Keepsake[] = [];
     const shot: Shot | null = shotFor(frame, picture, made, keepsakes);
@@ -603,8 +615,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       letGo();
       return;
     }
-    studio ??= openStudio();
-    const { renderer, scene, camera, firstDraws } = studio;
+    const { renderer, scene, camera, firstDraws } = open;
     scene.add(shot.posed);
     renderer.compile(scene, camera);
     holdPrograms(renderer);
@@ -613,9 +624,9 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
   };
   const paint = async (frame: string, pictures: readonly Picture[]): Promise<ItemThumbnails> => {
     const images: Map<string, string> = new Map<string, string>();
-    if (closed || pictures.length === 0) return images;
-    studio ??= openStudio();
-    const { renderer, scene, camera, uploaded, queue } = studio;
+    const open: Studio | null = pictures.length === 0 ? null : await opened();
+    if (open === null) return images;
+    const { renderer, scene, camera, uploaded, queue } = open;
     const made: Made = { materials: [], geometries: [] };
     const keepsakes: Keepsake[] = [];
     const shots: Shot[] = [];
@@ -668,18 +679,12 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       return inTurn((): Promise<Turntable | null> => mount(rig, look, colours));
     },
     learn(frame: string, picture: Picture): Promise<void> {
-      return inTurn((): Promise<void> => {
-        learn(frame, picture);
-        return Promise.resolve();
-      });
+      return inTurn((): Promise<void> => learn(frame, picture));
     },
     prime(): number {
       const primed: number = primeReady(studio?.renderer ?? null);
       if (studio !== null) drawFirst(studio);
       return primed;
-    },
-    warm(): void {
-      if (!closed) studio ??= openStudio();
     },
     dispose(): void {
       closed = true;

@@ -11,7 +11,7 @@ export const WAKE_GROUND_LOOK = {
   light: { base: 0.95, relief: 2.6, least: 0.1 },
   pool: { right: 0.75, down: 1.9, wide: 4.2, deep: 1.9, sideRight: -3.9, sideDown: 4.4, sideWide: 1.3, sideDeep: 0.6, gain: 0.8, frag: 0.62, fine: 0.5, wild: 0.3, wildFrom: 0.62, stand: 0.33, silt: 0.12, shift: 0.02, edge: 0.045, rim: 0.25, rimDark: 0.55, bed: 0.25, shallow: 0.55, deepAt: 0.3 },
   sky: { mirror: 0.6, height: 8, scale: 0.5, drift: 0.035, from: 0.33, to: 0.73, sheen: 0.03, ripple: 0.05, rippleCell: 5, rippleRate: 0.6 },
-  arch: { pillar: 1.24, half: 0.2, spring: 1.6, gapFrom: 0.4, gapTo: 1.1, stump: 2.05, soft: 0.03, dark: 0.85 },
+  arch: { pillar: 1.24, half: 0.2, spring: 1.6, gapFrom: 0.4, gapTo: 1.1, stump: 2.05, soft: 0.03, course: 0.21, joint: 0.09, mortar: 0.5, dim: 0.7, bright: 1.25 },
 } as const;
 
 const HEAD: string = `
@@ -27,9 +27,17 @@ float wakeBand( float at, float from ) {
 }
 float wakeArch( vec2 at ) {
   float pillar = ( 1.0 - wakeBand( abs( abs( at.x ) - $arch.pillar$ ), $arch.half$ ) ) * ( 1.0 - wakeBand( at.y, $arch.spring$ ) );
-  float ring = ( 1.0 - wakeBand( abs( length( at - vec2( 0.0, $arch.spring$ ) ) - $arch.pillar$ ), $arch.half$ ) ) * step( $arch.spring$, at.y );
+  vec2 above = at - vec2( 0.0, $arch.spring$ );
+  float block = ( floor( above.y / $arch.course$ ) + 0.5 ) * $arch.course$;
+  float ring = wakeBand( length( above ), $arch.pillar$ - $arch.half$ ) * ( 1.0 - wakeBand( length( vec2( above.x, block ) ), $arch.pillar$ + $arch.half$ ) ) * step( 0.0, above.y );
   float gap = wakeBand( at.x, $arch.gapFrom$ ) * ( 1.0 - wakeBand( at.x, $arch.gapTo$ ) * ( 1.0 - wakeBand( at.y, $arch.stump$ ) ) );
   return max( pillar, ring * ( 1.0 - gap ) );
+}
+vec3 wakeMasonry( vec2 at ) {
+  float course = at.y / $arch.course$;
+  float inside = abs( fract( course ) - 0.5 );
+  float tone = mix( $arch.dim$, $arch.bright$, voidNoise( vec2( floor( course ) * 7.3, at.x > 0.0 ? 5.5 : 1.5 ) ) );
+  return vec3( 0.12, 0.132, 0.15 ) * tone * ( 1.0 + $arch.mortar$ * smoothstep( 0.5 - $arch.joint$, 0.5, inside ) );
 }
 float wakeLuma( vec3 tone ) {
   return dot( tone, vec3( 0.3, 0.59, 0.11 ) );
@@ -83,9 +91,10 @@ vec3 wakeGround( vec2 fromArch, vec3 point ) {
     float reach = at.y / max( - dot( eye.xz, uWakeWay ), 0.05 );
     vec2 met = fromArch + eye.xz * reach;
     float ripple = ( voidNoise( spot * $sky.rippleCell$ + uWakeTime * $sky.rippleRate$ ) - 0.5 ) * $sky.ripple$;
-    float arch = at.y > 0.0 ? wakeArch( vec2( dot( met, vec2( uWakeWay.y, - uWakeWay.x ) ) + ripple, - eye.y * reach ) ) : 0.0;
-    float mirror = $sky.mirror$ * mix( $pool.shallow$, 1.0, smoothstep( 0.0, $pool.deepAt$, level ) ) * ( 1.0 - arch * $arch.dark$ );
-    ground = mix( ground, ground * $pool.bed$ + wakeSky( spot + eye.xz * $sky.height$ + ripple ) * mirror, pool );
+    vec2 archAt = vec2( dot( met, vec2( uWakeWay.y, - uWakeWay.x ) ) + ripple, - eye.y * reach + ripple );
+    float arch = at.y > 0.0 ? wakeArch( archAt ) : 0.0;
+    float mirror = $sky.mirror$ * mix( $pool.shallow$, 1.0, smoothstep( 0.0, $pool.deepAt$, level ) );
+    ground = mix( ground, ground * $pool.bed$ + mix( wakeSky( spot + eye.xz * $sky.height$ + ripple ), wakeMasonry( archAt ), arch ) * mirror, pool );
   }
   return ground + vec3( 0.36, 0.43, 0.52 ) * $sky.sheen$ * 0.5 * ( 1.0 - pool ) * paved * ( 0.4 + 0.6 * wet );
 }
