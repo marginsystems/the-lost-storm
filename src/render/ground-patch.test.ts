@@ -4,8 +4,8 @@ import type { IUniform } from 'three';
 import { BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, ShaderLib } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, PropDef } from '../../sim/content/types.ts';
-import type { FlatPoint, PatchShader } from './ground-patch.ts';
-import { GROUND_PATCH, groundPatchMaterial, patchGloss, patchGroundPatchShader, patchShares, PATCH_UNIFORMS, setPatchSamples, withPatchShares } from './ground-patch.ts';
+import type { FlatPoint, PatchForm, PatchShader } from './ground-patch.ts';
+import { GROUND_PATCH, groundPatchMaterial, patchForm, patchGloss, patchGroundPatchShader, PATCH_UNIFORMS, setPatchSamples, withPatchShares } from './ground-patch.ts';
 import { patchPropShader } from './prop-surface.ts';
 
 const SQUARE: readonly FlatPoint[] = [{ x: 4, z: 4 }, { x: 8, z: 4 }, { x: 8, z: 8 }, { x: 4, z: 8 }, { x: 6, z: 6 }, { x: 7, z: 6 }];
@@ -20,7 +20,7 @@ function propShader(): PatchShader {
 }
 
 void test('a patch counts from nothing at its outline to all of it in the middle', () => {
-  const shares: readonly number[] = patchShares(SQUARE, FAN);
+  const { shares }: PatchForm = patchForm(SQUARE, FAN);
   for (const corner of shares.slice(0, 4)) assert.ok(Math.abs(corner) < 1e-6, String(corner));
   assert.equal(shares[4], 1);
   assert.ok(Math.abs((shares[5] ?? 0) - 0.5) < 1e-6);
