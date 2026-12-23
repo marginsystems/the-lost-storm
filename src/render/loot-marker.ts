@@ -2,7 +2,7 @@ import type { Content, RarityDef, ZoneDef } from '../../sim/content/types.ts';
 import type { ZoneEncounter } from '../../sim/content/story-types.ts';
 import type { GroundItem } from '../../sim/world/types.ts';
 
-export type MarkerChoice = { readonly kind: 'none' } | { readonly kind: 'bolt' } | { readonly kind: 'shaft'; readonly step: number; readonly color: string };
+export type MarkerChoice = { readonly kind: 'none' } | { readonly kind: 'bolt' } | { readonly kind: 'glow'; readonly color: string } | { readonly kind: 'shaft'; readonly step: number; readonly color: string };
 
 const NONE: MarkerChoice = { kind: 'none' };
 const BOLT: MarkerChoice = { kind: 'bolt' };
@@ -15,8 +15,15 @@ export function markerFor(content: Content, zone: ZoneDef, ground: GroundItem): 
     return met?.find.type === 'item' && met.find.marker === 'bolt' ? BOLT : NONE;
   }
   const rarityId: string = ground.content.item.rarity;
-  const shafted: readonly RarityDef[] = content.rarities.filter((rarity: RarityDef): boolean => rarity.marker === 'shaft');
-  const step: number = shafted.findIndex((rarity: RarityDef): boolean => rarity.id === rarityId);
-  const rarity: RarityDef | undefined = shafted[step];
-  return rarity === undefined ? NONE : { kind: 'shaft', step, color: rarity.color };
+  const rarity: RarityDef | undefined = content.rarities.find((entry: RarityDef): boolean => entry.id === rarityId);
+  if (rarity === undefined) return NONE;
+  switch (rarity.marker) {
+    case 'none':
+      return NONE;
+    case 'glow':
+      return { kind: 'glow', color: rarity.color };
+    case 'shaft':
+      break;
+  }
+  return { kind: 'shaft', step: content.rarities.filter((entry: RarityDef): boolean => entry.marker === 'shaft').indexOf(rarity), color: rarity.color };
 }

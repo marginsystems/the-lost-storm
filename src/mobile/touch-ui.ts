@@ -1,6 +1,6 @@
 import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { HudView } from '../../sim/world/hud.ts';
-import { hudView } from '../../sim/world/hud.ts';
+import { hudView, manaShown } from '../../sim/world/hud.ts';
 import { HUD_GATE, tagPart } from '../hud/hud-gate.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
@@ -13,6 +13,7 @@ import { el } from '../hud/dom.ts';
 import { flaskGauge, readFlask } from '../hud/flask-gauge.ts';
 import { createVessel } from '../hud/flask-vessel.ts';
 import type { Hud } from '../hud/hud-api.ts';
+import { FINGER } from '../hud/hint-glyph.ts';
 import { iconSvg } from '../hud/icons.ts';
 import type { Input } from '../input.ts';
 import type { ItemNames } from '../render/item-names.ts';
@@ -33,6 +34,7 @@ import { createTouchMenu } from './touch-menu.ts';
 import type { TouchMenu } from './touch-menu.ts';
 import { startRotateHint } from './rotate-hint.ts';
 import touchCss from './touch.css?inline';
+import touchStickCss from './touch-stick.css?inline';
 import touchSheetCss from './touch-sheet.css?inline';
 import touchEmotesCss from './touch-emotes.css?inline';
 import touchHeldCss from './touch-held.css?inline';
@@ -197,7 +199,7 @@ function retire(root: HTMLElement): void {
 
 export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
-  style.textContent = touchCss + touchSheetCss + touchHeldCss + touchCornerCss + touchEmotesCss;
+  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchEmotesCss;
   document.head.append(style);
   const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');
@@ -209,6 +211,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   const knob: HTMLElement = el('i', 'tc-knob', stick);
   const moveHint: HTMLElement = el('span', 'tc-stick-hint', stick);
   moveHint.textContent = t(TOUCH.moveHint);
+  el('i', 'tc-stick-thumb', el('i', 'tc-stick-lesson', stick)).innerHTML = FINGER;
   const learnStore: KeyValueStore = createBrowserStore();
   stick.classList.toggle('intro', learnStore.read(TOUCH.moveLearnedKey) === null);
   const learnedMove = (): void => {
@@ -217,6 +220,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     learnStore.write(TOUCH.moveLearnedKey, '1');
   };
   const actions: HTMLDivElement = el('div', 'tc-actions', layer);
+  tagPart(actions, 'frame');
 
   const { menu }: TouchMenu = createTouchMenu(setup, (): void => reset());
 
@@ -318,7 +322,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     if (!buttonInputsChanged(buttonInputs, world.player, world.content.player.manaShows)) return;
     const view: HudView = hudView(world);
     const bar: SkillBarEntry[] = world.content.player.skillBar.slice(0, world.player.bar.length).map((entry: { readonly bindings: readonly string[] }, slot: number): SkillBarEntry => ({ bindings: entry.bindings, filled: view.slots.includes(slot) }));
-    const specs: TouchButton[] = touchButtons(bar, INPUT.leftBinding, world.player.flasks.map((flask: FlaskState): FlaskEntry | null => (view.parts.includes(flask.def.resource) ? flask.def : null)));
+    const specs: TouchButton[] = touchButtons(bar, INPUT.leftBinding, world.player.flasks.map((flask: FlaskState): FlaskEntry | null => (flask.def.resource === 'life' || manaShown(world) ? flask.def : null)));
     const next: string = `${signature(specs)}#${world.player.bar.join(',')}`;
     if (next === shownSignature) return;
     shownSignature = next;

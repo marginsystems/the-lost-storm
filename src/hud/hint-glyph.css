@@ -1,0 +1,218 @@
+.hint-glyph {
+  --hg-metal: #e9dcc3;
+  --hg-shell: rgba(17, 22, 31, 0.92);
+  --hg-beat: calc(var(--drift-ms) / 2.5);
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 34px;
+  color: var(--hg-metal);
+}
+
+.hg-art {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.hint-glyph.mouse .hg-art,
+.hint-glyph.tap .hg-art {
+  width: 26px;
+  height: 34px;
+}
+
+.hg-body,
+.hg-lit,
+.hg-tick {
+  position: absolute;
+  inset: 0;
+}
+
+.hg-shell {
+  fill: var(--hg-shell);
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.hg-seam {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  opacity: 0.5;
+}
+
+.hg-lit {
+  color: var(--ember);
+  animation: hg-light var(--hg-beat) var(--drift-ease) infinite;
+}
+
+.hg-lit svg {
+  fill: currentColor;
+}
+
+.hg-tick {
+  display: grid;
+  place-items: center;
+  color: var(--ember);
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.hg-tick svg {
+  width: 26px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hg-touch {
+  position: absolute;
+  left: -2.5px;
+  top: -6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(232, 184, 102, 0) 34%, rgba(232, 184, 102, 0.75) 66%, rgba(232, 184, 102, 0));
+  animation: hg-ripple var(--hg-beat) var(--drift-ease) infinite;
+}
+
+.hint-glyph.tap .hg-body {
+  transform-origin: 44% 24%;
+  animation: hg-poke var(--hg-beat) var(--drift-ease) infinite;
+}
+
+.hg-cap {
+  display: block;
+  box-sizing: border-box;
+  min-width: 30px;
+  height: 32px;
+  border-radius: 6px;
+  background: #07090e;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.hg-face {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px 6px 5px 5px;
+  background: linear-gradient(180deg, #414a59, #262d39);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--hg-metal);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: none;
+  white-space: nowrap;
+  animation: hg-press var(--hg-beat) var(--drift-ease) infinite;
+}
+
+.held .hg-face {
+  animation-name: hg-hold;
+}
+
+.hg-disc {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #343c4a, #1c222c);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 2px 8px rgba(0, 0, 0, 0.6);
+  animation: hg-poke var(--hg-beat) var(--drift-ease) infinite;
+}
+
+.hud-hint.finished .hg-art {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.hud-hint.finished .hg-tick {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes hg-light {
+  0%,
+  52%,
+  100% {
+    opacity: 0.5;
+  }
+  62%,
+  78% {
+    opacity: 1;
+  }
+}
+
+@keyframes hg-press {
+  0%,
+  54%,
+  86%,
+  100% {
+    transform: translateY(0);
+  }
+  63%,
+  76% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes hg-hold {
+  0%,
+  18%,
+  92%,
+  100% {
+    transform: translateY(0);
+  }
+  27%,
+  84% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes hg-poke {
+  0%,
+  50%,
+  86%,
+  100% {
+    transform: scale(1);
+  }
+  62%,
+  72% {
+    transform: scale(0.9);
+  }
+}
+
+@keyframes hg-ripple {
+  0%,
+  60% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  68% {
+    opacity: 0.9;
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
