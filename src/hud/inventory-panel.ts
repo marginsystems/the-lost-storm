@@ -13,18 +13,21 @@ import { attachBagDrag } from './bag-drag.ts';
 import type { BagDragHandle, BagHandOff } from './bag-drag.ts';
 import { setCount } from './cell-count.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, replay, retrigger, setText } from './dom.ts';
+import { el, label, replay, retrigger } from './dom.ts';
 import type { FreshItems } from './fresh-items.ts';
 import { createFreshItems } from './fresh-items.ts';
 import { iconSvg } from './icons.ts';
 import { setPlate } from './item-art/plate.ts';
 import { arrivalOrder, setPicture } from './item-picture.ts';
+import { noteGrown, noteItem } from './item-travel.ts';
 import { focusControls } from './gear-focus.ts';
 import { itemTooltip } from './item-tooltip.ts';
 import { attachTooltip } from './tooltip.ts';
 import { PRESS_GESTURE, createPressTracker } from './press-gesture.ts';
 import type { PressTimers, PressTracker } from './press-gesture.ts';
 import { promptText, use } from './prompts.ts';
+import type { PurseCount } from './purse-count.ts';
+import { createPurseCount } from './purse-count.ts';
 import type { BagAction, BagReceiver } from './trade-actions.ts';
 import { RECEIVER_WORDS, bagAction, handOff, inventoryHint, readReceiver, readSlot } from './trade-actions.ts';
 import { key, t } from '../../sim/text/translate.ts';
@@ -96,7 +99,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   label('panel-title', t('Inventory'), head);
   const purse: HTMLDivElement = el('div', 'bag-gold', head);
   el('span', 'bag-gold-coin', purse).innerHTML = iconSvg('coin');
-  const gold: HTMLSpanElement = el('span', 'bag-gold-text', purse);
+  const gold: PurseCount = createPurseCount(purse, el('span', 'bag-gold-text', purse), false);
   const sortButton: HTMLButtonElement = el('button', 'trade-sort', head);
   sortButton.type = 'button';
   sortButton.textContent = t('Sort');
@@ -121,10 +124,12 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     if (item === null && view.current === null) return false;
     const image: string | null = item === null ? null : context.api.itemImage(item);
     if (item !== null && view.current !== null && item.uid === view.current.uid && image === view.image) {
+      if (countOf(item) > countOf(view.current)) noteGrown(view.cell, item);
       view.current = item;
       return false;
     }
     const arriving: boolean = item !== null && view.current !== null && item.uid === view.current.uid && view.image === null && image !== null;
+    noteItem(view.cell, view.current, item);
     view.current = item;
     view.image = image;
     if (item === null) {
@@ -399,7 +404,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       refreshFocus();
       refreshCompany();
       const player: PlayerState = context.api.world.player;
-      setText(gold, String(Math.round(player.gold)), true);
+      gold.show(Math.round(player.gold), open);
       let changed: boolean = false;
       for (const slot of ITEM_SLOTS) {
         const view: CellView | undefined = equipCells.get(slot);

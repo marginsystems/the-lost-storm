@@ -1,0 +1,164 @@
+.item-trips {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.item-trip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform, opacity;
+}
+
+.item-trip > .cell-item {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.cell-item.sliding {
+  z-index: 3;
+}
+
+.trip-landed {
+  animation: trip-landed var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+@keyframes trip-landed {
+  from {
+    scale: 1.12;
+    filter: brightness(1.7);
+  }
+
+  to {
+    scale: 1;
+    filter: brightness(1);
+  }
+}
+
+.trade-gold {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+
+.purse-change {
+  position: absolute;
+  right: 100%;
+  margin-right: 8px;
+  color: #f8dfa6;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.purse-change.spent {
+  color: var(--text-dim);
+}
+
+.purse-change.told {
+  animation: purse-change calc(var(--spring-smooth-ms) * 3) var(--spring-smooth);
+}
+
+@keyframes purse-change {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  14%,
+  66% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.trade-gold.refused {
+  animation: purse-refused var(--spring-bouncy-ms) var(--spring-smooth);
+}
+
+@keyframes purse-refused {
+  from {
+    color: #f0897c;
+    scale: 1.14;
+  }
+
+  to {
+    scale: 1;
+  }
+}
+
+.trade-shelf {
+  position: relative;
+}
+
+.shelf-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 24px;
+  color: var(--text-dim);
+  font-size: 12px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.trade-shelf.top > .shelf-empty {
+  bottom: auto;
+  height: 92px;
+}
+
+.shelf-empty.shown {
+  opacity: 1;
+  transform: none;
+}
+
+.stash-search-row > .stash-search-clear {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.7);
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.stash-search-row > .stash-search-clear.shown {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.porter-hire {
+  max-height: 40px;
+  overflow: hidden;
+  transition:
+    max-height var(--spring-smooth-ms) var(--spring-smooth),
+    padding var(--spring-smooth-ms) var(--spring-smooth),
+    border-width var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.porter-hire.away {
+  max-height: 0;
+  padding-block: 0;
+  border-width: 0;
+  opacity: 0;
+  pointer-events: none;
+}

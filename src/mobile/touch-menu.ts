@@ -85,8 +85,10 @@ export function createTouchMenu(setup: TouchMenuSetup, reset: () => void): Touch
   const tabs: HTMLDivElement = el('div', 'tc-tabs', hudRoot);
   const tradeTab: HTMLButtonElement = el('button', 'tc-tab', tabs);
   tradeTab.type = 'button';
+  tradeTab.dataset['tabOf'] = 'trade';
   const bagTab: HTMLButtonElement = el('button', 'tc-tab', tabs);
   bagTab.type = 'button';
+  bagTab.dataset['tabOf'] = 'bag';
   bagTab.textContent = t(TOUCH.bagTab);
   let bagShown: boolean = false;
   const syncTabs = (): void => {
