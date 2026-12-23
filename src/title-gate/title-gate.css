@@ -1,87 +1,94 @@
 body #title {
-  --gate-wide: max(100vw, 177.778dvh);
-  --gate-metre: calc(var(--gate-wide) / 17.6);
-  --gate-tip: calc(var(--gate-metre) * 2.83);
-  --enter-half: 25px;
-  --head-room: 130px;
-  --head-top: calc(16px + env(safe-area-inset-top, 0px));
-  --name-tall: 0px;
-  --head-tall: calc(50dvh - var(--enter-half) - var(--head-top) - var(--name-tall));
+  --head-top: clamp(4px, 2.4dvh, 26px);
+  --name-size: clamp(40px, 7.4dvh, 76px);
   isolation: isolate;
-  align-items: flex-start;
-  align-content: start;
+  align-items: stretch;
+  align-content: stretch;
+  justify-content: center;
 }
 
 @media (width >= 1200px) {
   body #title {
-    align-items: start;
-  }
-}
-
-@media (width < 600px) {
-  body #title {
-    --head-room: 160px;
+    grid-template-rows: minmax(0, 1fr);
+    align-content: stretch;
+    align-items: stretch;
   }
 }
 
 @media (width < 1200px) and (min-height: 521px) {
   body #title {
     align-items: center;
-    justify-content: flex-start;
+    justify-content: stretch;
   }
+}
+
+body #title > .title-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: min(680px, 92vw);
+  min-height: 0;
+}
+
+.title-card > :not(.title-head) {
+  flex: none;
 }
 
 .title-head {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  box-sizing: border-box;
-  height: var(--head-tall);
-  padding-bottom: clamp(0px, calc(var(--gate-tip) - var(--enter-half) - 8px), calc(var(--head-tall) - var(--head-room)));
-  transition:
-    height var(--spring-snappy-ms) var(--spring-snappy),
-    padding-bottom var(--spring-snappy-ms) var(--spring-snappy),
-    opacity var(--spring-smooth-ms) var(--spring-smooth);
+  align-items: center;
+  margin-bottom: auto;
+  padding-top: var(--head-top);
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 
-body #title:has(.name-step[data-state='open'], .name-step[data-state='busy']) {
-  --name-tall: 114px;
-}
-
-#title:has(.name-step[data-state='open'], .name-step[data-state='busy']) .title-head {
-  transition-duration: var(--spring-smooth-ms);
-  transition-timing-function: var(--spring-smooth);
+.title-card .title-head h1 {
+  font-size: var(--name-size);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.055em;
+  text-indent: 0.055em;
+  color: #f6efe0;
+  text-shadow:
+    0 0 42px rgba(127, 190, 255, 0.34),
+    0 2px 3px rgba(2, 5, 10, 0.72),
+    0 10px 34px rgba(2, 5, 10, 0.6);
 }
 
 .title-head .title-sub {
-  color: rgba(226, 234, 244, 0.92);
+  margin-top: clamp(6px, 1.2dvh, 12px);
+  color: rgba(226, 234, 244, 0.86);
   text-shadow: 0 1px 4px rgba(2, 5, 10, 0.85);
 }
 
+.title-head .title-alpha {
+  margin: 4px 0 0;
+}
+
 .title-head .alpha-tag {
-  background: rgba(5, 9, 15, 0.72);
+  background: rgba(5, 9, 15, 0.6);
 }
 
-@media (min-height: 521px) and (max-height: 720px) {
-  body #title {
-    --head-room: 108px;
-  }
-
-  .title-head .title-sub,
-  .title-head .title-alpha {
-    margin-top: 2px;
-  }
+.title-card .title-loader {
+  position: relative;
+  inset: auto;
+  margin: 0 auto -50px;
 }
 
-@media (width < 600px) and (min-height: 521px) and (max-height: 720px) {
+@media (width < 600px) and (min-height: 521px) {
   body #title {
-    --head-room: 138px;
+    --head-top: 52px;
+    --name-size: min(9.8vw, 46px);
   }
 }
 
 @media (max-height: 520px) {
   body #title {
-    --head-room: 64px;
+    --head-top: 0px;
+    --name-size: clamp(24px, 9dvh, 40px);
   }
 
   .title-head .title-sub,
@@ -105,10 +112,6 @@ body #title:has(.name-step[data-state='open'], .name-step[data-state='busy']) {
 }
 
 .title-gate {
-  --gate-ajar-ms: calc(var(--spring-smooth-ms) * 1.25);
-  --gate-open-ms: calc(var(--spring-smooth-ms) * 2.5);
-  --gate-push-ms: calc(var(--spring-smooth-ms) * 4.5);
-  --gate-melt-ms: calc(var(--spring-smooth-ms) * 2);
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -120,149 +123,61 @@ body #title:has(.name-step[data-state='open'], .name-step[data-state='busy']) {
   display: none;
 }
 
-.title-gate i {
+.gate-poster,
+.gate-poster img,
+.gate-live,
+.gate-shade {
   position: absolute;
+  inset: 0;
   display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.gate-stage {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--gate-wide);
-  height: calc(var(--gate-wide) * 9 / 16);
-  margin: calc(var(--gate-wide) * -9 / 32) 0 0 calc(var(--gate-wide) / -2);
-  perspective: calc(var(--gate-metre) * 17);
-  perspective-origin: 50% calc(50% + var(--gate-metre) * 1.4);
+.gate-poster {
+  background: #0a111b center / cover no-repeat;
+}
+
+.gate-poster img {
+  object-fit: cover;
   opacity: 0;
-  transform-origin: 50% 56%;
-  will-change: transform, scale;
-  transition:
-    opacity var(--gate-open-ms) var(--spring-smooth),
-    transform var(--gate-open-ms) var(--spring-smooth),
-    scale var(--gate-push-ms) var(--spring-smooth);
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 
-.title-gate.raised .gate-stage {
+.title-gate.raised .gate-poster img {
   opacity: 1;
 }
 
-.gate-beyond,
-.gate-scene {
-  inset: 0;
-  background: url("./scene.webp") center / 100% 100% no-repeat;
-}
-
-.gate-beyond {
-  transition: opacity var(--gate-melt-ms) var(--spring-smooth);
-}
-
-.gate-scene {
-  mask:
-    url("./stones.webp") center / 100% 100% no-repeat,
-    linear-gradient(to top, #000 18%, rgba(0, 0, 0, 0.6) 22%, transparent 29%);
-}
-
-@media (max-aspect-ratio: 7 / 10) {
-  .gate-beyond,
-  .gate-scene {
-    background: url("./scene-tall.webp") center / 42% 100% no-repeat;
-  }
-}
-
-.gate-dawn {
-  inset: 0;
+.gate-live {
+  z-index: 1;
   opacity: 0;
-  background: radial-gradient(ellipse 30% 46% at 50% 52%, rgba(206, 232, 252, 0.86), rgba(146, 196, 236, 0.46) 34%, rgba(96, 150, 200, 0.14) 68%, transparent);
-  transition: opacity var(--gate-ajar-ms) var(--spring-smooth);
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 
-.gate-leaf {
-  top: calc(var(--gate-metre) * 1.9);
-  left: calc(50% - var(--gate-metre) * 3.75);
-  width: calc(var(--gate-metre) * 3.765);
-  height: calc(var(--gate-metre) * 6.3);
-  background: url("./leaves.webp") 0 0 / calc(var(--gate-metre) * 7.5) 100% no-repeat;
-  transform-origin: calc(var(--gate-metre) * 0.25) 50%;
-  transition: transform var(--gate-ajar-ms) var(--spring-smooth);
-}
-
-.gate-leaf:last-child {
-  left: 50%;
-  width: calc(var(--gate-metre) * 3.75);
-  background-position: 100% 0;
-  transform-origin: calc(100% - var(--gate-metre) * 0.25) 50%;
-}
-
-.gate-mist {
-  left: 0;
-  bottom: -4%;
-  width: calc(100% + var(--gate-metre) * 14);
-  height: calc(var(--gate-metre) * 3.5);
-  opacity: 0;
-  background: url("./mist.webp") 0 0 / calc(var(--gate-metre) * 14) 100% repeat-x;
-  animation: gate-mist calc(var(--drift-ms) * 14) var(--drift-ease) infinite;
-  transition: opacity var(--gate-open-ms) var(--spring-smooth);
-}
-
-.title-gate.raised .gate-mist {
-  opacity: 0.2;
-}
-
-@keyframes gate-mist {
-  to {
-    transform: translateX(calc(var(--gate-metre) * -14));
-  }
+.title-gate.live .gate-live {
+  opacity: 1;
 }
 
 .gate-shade {
-  inset: 0;
+  z-index: 2;
   background:
-    radial-gradient(ellipse 62% 74% at 50% 50%, transparent 46%, rgba(3, 5, 9, 0.62) 100%),
-    radial-gradient(ellipse calc(var(--gate-metre) * 3.4) 34% at 50% 64%, rgba(3, 5, 9, 0.6), rgba(3, 5, 9, 0.34) 52%, transparent),
-    linear-gradient(to bottom, rgba(3, 5, 9, 0.66), rgba(3, 5, 9, 0.4) 16%, transparent 34%),
-    linear-gradient(to top, rgba(3, 5, 9, 0.86) 3%, rgba(3, 5, 9, 0.3) 14%, transparent 26%);
-  transition: opacity var(--gate-ajar-ms) var(--spring-smooth);
+    linear-gradient(to bottom, rgba(3, 5, 9, 0.5), rgba(3, 5, 9, 0.24) 18%, transparent 34%),
+    linear-gradient(to top, rgba(3, 5, 9, 0.78), rgba(3, 5, 9, 0.42) 14%, transparent 32%);
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 
-.title-gate[data-pose='ajar'] .gate-leaf {
-  transform: rotateY(13deg);
+#title.opening .gate-shade {
+  opacity: 0;
 }
 
-.title-gate[data-pose='ajar'] .gate-leaf:last-child {
-  transform: rotateY(-13deg);
+#title.opening {
+  pointer-events: none;
 }
 
-.title-gate[data-pose='ajar'] .gate-dawn {
-  opacity: 0.18;
-}
-
-.title-gate[data-pose='open'] .gate-stage {
-  transform: scale(1.14);
-}
-
-.title-gate[data-pose='open'] .gate-leaf {
-  transform: rotateY(80deg);
-  transition-duration: var(--gate-open-ms);
-}
-
-.title-gate[data-pose='open'] .gate-leaf:last-child {
-  transform: rotateY(-80deg);
-}
-
-.title-gate[data-pose='open'] .gate-dawn {
-  opacity: 0.7;
-  transition-duration: var(--gate-open-ms);
-}
-
-.title-gate[data-pose='open'] .gate-shade {
-  opacity: 0.2;
-}
-
-#title .title-gate[data-pose='open'] ~ .title-card,
-#title .title-gate[data-pose='open'] ~ .title-language,
-#title .title-gate[data-pose='open'] ~ .title-lobby,
-#title .title-gate[data-pose='open'] ~ .title-foot {
+#title.opening .title-card,
+#title.opening .title-language,
+#title.opening .title-lobby,
+#title.opening .title-foot {
   animation: title-leave var(--spring-smooth-ms) var(--spring-smooth) both;
   pointer-events: none;
 }
@@ -271,58 +186,28 @@ body #title:has(.name-step[data-state='open'], .name-step[data-state='busy']) {
   background: none;
 }
 
-#title.clear > .title-backdrop {
+#title.clear > .title-backdrop,
+#title.clear .gate-poster {
   visibility: hidden;
 }
 
-#title.crossing {
-  pointer-events: none;
+#title.clear .gate-live {
+  transition: none;
 }
 
-#title.crossing .gate-stage {
-  scale: 2.7;
-}
-
-#title.crossing .gate-beyond,
-#title.crossing .gate-dawn,
-#title.crossing .gate-shade {
-  opacity: 0;
-  transition-duration: var(--gate-melt-ms);
-}
-
-#title.clear:not(.crossing) .gate-leaf {
-  transition-duration: var(--gate-open-ms);
-}
-
-#title.crossing.gone {
-  --title-fade-ms: calc(var(--spring-smooth-ms) * 2);
+#title.clear.gone,
+#title.misty.gone {
   mask-image: none;
   animation: none;
-  transition:
-    opacity var(--title-fade-ms) var(--spring-smooth),
-    visibility 0s linear var(--title-fade-ms);
 }
 
-.gate-mark {
-  --storm: #0e1b2b;
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+#title.misty.gone {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .title-gate[data-pose] .gate-stage,
-  .title-gate[data-pose] .gate-leaf,
-  .title-gate[data-pose] .gate-leaf:last-child {
-    transform: none;
-  }
-
-  .gate-mist {
-    animation: none;
-  }
-
   #title.gone {
     mask-image: none;
     animation: none;

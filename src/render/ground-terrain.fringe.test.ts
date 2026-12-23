@@ -36,12 +36,15 @@ function opacityAt(positions: readonly number[], opacityOf: (vertex: number) => 
 const lavaZone: ZoneDef = zoneOf('lava_depths_2');
 const lavaField: Field = sampleField(lavaZone);
 
-void test('the reach to a surface is zero on its own ground samples, one step beside them and capped far away', (): void => {
+void test('the reach to a surface is zero on every corner of the pieces that show it, one step beside them and capped far away', (): void => {
   const reach: Float32Array = surfaceReach(lavaField, 'cooled_crust', GROUND_TERRAIN.fringeReach);
+  const { surfaces, columns } = lavaField;
+  const piece = (corner: number): string => [corner, corner + 1, corner + columns, corner + columns + 1].map((at: number): string => surfaces[at] ?? '').find((id: string): boolean => id !== '') ?? '';
+  const shown = (at: number): boolean => [at, at - 1, at - columns, at - columns - 1].some((corner: number): boolean => piece(corner) === 'cooled_crust');
   let beside: number = 0;
-  for (let at: number = 0; at < reach.length; at += 1) {
-    if (lavaField.surfaces[at] === 'cooled_crust') assert.equal(reach[at], 0);
-    else if (lavaField.surfaces[at + 1] === 'cooled_crust' && lavaField.surfaces[at] !== '') {
+  for (let at: number = columns + 1; at < reach.length - columns - 1; at += 1) {
+    if (shown(at)) assert.equal(reach[at], 0);
+    else if (shown(at + 1)) {
       assert.equal(reach[at], GROUND_TERRAIN.step);
       beside += 1;
     }

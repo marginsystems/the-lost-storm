@@ -60,6 +60,7 @@ import type { KeyMoveLine } from './key-move-line.ts';
 import { createHints } from './hints.ts';
 import type { Hints } from './hints.ts';
 import { createInventoryPanel } from './inventory-panel.ts';
+import type { InventoryPanel } from './inventory-panel.ts';
 import { createMapPanel } from './map-panel.ts';
 import type { MapPanel } from './map-panel.ts';
 import { watchFit } from './fit-view.ts';
@@ -209,7 +210,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     overlays.send({ type: 'close', id: 'map' });
   });
   root.insertBefore(map.element, bottom);
-  const inventoryPanel: PanelView = createInventoryPanel(root, context);
+  const inventoryPanel: InventoryPanel = createInventoryPanel(root, context);
   const characterPanel: CharacterPanel = createCharacterPanel(root, context, inventoryPanel.element);
   const chartPanel: ChartPanel = createTreePanel(root, context, (): void => {
     overlays.send({ type: 'close', id: 'chart' });
@@ -356,6 +357,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     },
     rereadCharacter(): void {
       alive = api.world.player.alive;
+      inventoryPanel.rereadCharacter();
       fps.resetDps();
       hints.reread();
       refreshOpen('inventory');

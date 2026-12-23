@@ -3119,7 +3119,7 @@
         },
         {
           "clip": "mixamo_monster_stalker_run",
-          "groundSpeed": 4.56
+          "groundSpeed": 3.65
         }
       ],
       "kneels": true,
@@ -4825,7 +4825,7 @@
         },
         {
           "clip": "mixamo_monster_stalker_run_2",
-          "groundSpeed": 4.59
+          "groundSpeed": 3.45
         }
       ],
       "clips": {

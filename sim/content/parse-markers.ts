@@ -30,7 +30,7 @@ function veil(value: unknown, where: string): MarkerVeil | null {
 
 function light(value: unknown, where: string): MarkerLight {
   const source: Fields = fields(value, where);
-  return { intensity: nonNegative(source, 'intensity', where), distance: positive(source, 'distance', where), height: nonNegative(source, 'height', where) };
+  return { intensity: nonNegative(source, 'intensity', where), distance: positive(source, 'distance', where), height: nonNegative(source, 'height', where), forward: source['forward'] === undefined ? 0 : nonNegative(source, 'forward', where) };
 }
 
 function pick(value: unknown, where: string): MarkerPick {

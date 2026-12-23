@@ -207,15 +207,16 @@ void test('the inventory hint waits for something to wear, not for any pickup', 
   assert.equal(shown(stepHints(defs, world, state, IDLE)), 'inventory');
 });
 
-void test('a hint the player leaves alone steps aside after a short while and does not come back', (): void => {
+void test('a tip the player leaves alone steps aside after a short while and does not come back', (): void => {
   const world: World = fresh();
-  const state: HintState = createHintState([]);
-  assert.equal(shown(stepHints(defs, world, state, IDLE)), 'move');
+  const state: HintState = createHintState(['move', 'talk']);
+  placeInBag(world, 'rusted_blade');
+  assert.equal(shown(stepHints(defs, world, state, IDLE)), 'inventory');
   world.time += HINTS.maxShowSeconds;
   const aside: HintChange[] = stepHints(defs, world, state, IDLE);
   assert.deepEqual(aside.map((change: HintChange): boolean => change.type === 'hide' && change.done), [true]);
-  assert.ok(state.seen.has('move'));
-  assert.notEqual(shown(stepHints(defs, world, state, IDLE)), 'move');
+  assert.ok(state.seen.has('inventory'));
+  assert.notEqual(shown(stepHints(defs, world, state, IDLE)), 'inventory');
 });
 
 void test('time spent in a conversation does not count toward a hint stepping aside', (): void => {

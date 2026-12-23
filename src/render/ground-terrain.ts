@@ -310,8 +310,39 @@ function cornerAlphas(values: readonly number[]): CornerAlphas {
 
 export type SpillOf = (surface: string) => number;
 
+type SurfaceField = Pick<Field, 'columns' | 'rows' | 'surfaces'>;
+
+function quadSurface(field: SurfaceField, corner: number): string {
+  for (const at of [corner, corner + 1, corner + field.columns, corner + field.columns + 1]) {
+    const surface: string = field.surfaces[at] ?? '';
+    if (surface !== '') return surface;
+  }
+  return '';
+}
+
+function* surfaceSeedsWork(field: SurfaceField, wanted: readonly string[]): Work<Map<string, Uint8Array>> {
+  const seeds: Map<string, Uint8Array> = new Map<string, Uint8Array>(wanted.map((id: string): [string, Uint8Array] => [id, new Uint8Array(field.surfaces.length)]));
+  for (let row: number = 0; row < field.rows - 1; row += 1) {
+    yield;
+    for (let column: number = 0; column < field.columns - 1; column += 1) {
+      const corner: number = row * field.columns + column;
+      const seeded: Uint8Array | undefined = seeds.get(quadSurface(field, corner));
+      if (seeded === undefined) continue;
+      seeded[corner] = 1;
+      seeded[corner + 1] = 1;
+      seeded[corner + field.columns] = 1;
+      seeded[corner + field.columns + 1] = 1;
+    }
+  }
+  return seeds;
+}
+
 export function surfaceReach(field: Field, surface: string, cap: number): Float32Array {
-  return drained(nearestSampleWork({ columns: field.columns, rows: field.rows, step: GROUND_TERRAIN.step }, cap, (at: number): boolean => field.surfaces[at] === surface)).reach;
+  return seededReach(field, drained(surfaceSeedsWork(field, [surface])).get(surface), cap);
+}
+
+function seededReach(field: Field, seeded: Uint8Array | undefined, cap: number): Float32Array {
+  return drained(nearestSampleWork({ columns: field.columns, rows: field.rows, step: GROUND_TERRAIN.step }, cap, (at: number): boolean => seeded?.[at] === 1)).reach;
 }
 
 export interface SurfaceFringe {
@@ -326,10 +357,11 @@ export function surfaceFringes(field: Field, spill: SpillOf): SurfaceFringe[] {
 function* surfaceFringesWork(field: Field, spill: SpillOf): Work<SurfaceFringe[]> {
   const present: string[] = [...new Set(field.surfaces)].filter((id: string): boolean => id !== '');
   const spreading: string[] = present.filter((id: string): boolean => present.some((own: string): boolean => spreadsOnto({ id, spill: spill(id) }, { id: own, spill: spill(own) })));
+  const seeds: Map<string, Uint8Array> = yield* surfaceSeedsWork(field, spreading);
   const found: SurfaceFringe[] = [];
   for (const surface of spreading) {
     yield;
-    found.push({ surface, reach: surfaceReach(field, surface, FRINGE_CAP) });
+    found.push({ surface, reach: seededReach(field, seeds.get(surface), FRINGE_CAP) });
   }
   return found;
 }
@@ -447,7 +479,8 @@ export function* terrainGroundWork(zone: ZoneDef, batches: TerrainBatches, spill
         quad(batches.batchFor(bed, layer), corners, uvs, shades.map((shade: number): number => shade * GROUND_TERRAIN.outsideShade), covers, 0);
         continue;
       }
-      const surface: string = at.map((spot: number): string => field.surfaces[spot] ?? '').find((id: string): boolean => id !== '') ?? bed;
+      const own: string = quadSurface(field, index);
+      const surface: string = own === '' ? bed : own;
       if (stack !== null) {
         const fringeAlphas: (CornerAlphas | null)[] = fringes.map((fringe: SurfaceFringe): CornerAlphas | null => {
           if (!spreadsOnto({ id: fringe.surface, spill: spill(fringe.surface) }, { id: surface, spill: spill(surface) })) return null;

@@ -23,7 +23,7 @@ import { nearestColumn } from './marker-pick.ts';
 import type { ClimbUniforms, WakePiece, WakePose, WakeState } from './marker-awaken.ts';
 import { advanceWake, climbHeight, climbingGlow, landedBetween, MARKER_AWAKEN, posePiece, pulseFlare, startWake, wakePieces, wakePose, wakeShare } from './marker-awaken.ts';
 import type { PlaceVeil } from './place-veil.ts';
-import { createPlaceVeil } from './place-veil.ts';
+import { createPlaceVeil, fitVeil } from './place-veil.ts';
 import { propDressing, dressedProp } from './surfaces.ts';
 import { floorUp } from './terrain-lift.ts';
 
@@ -180,6 +180,10 @@ function veilAspect(node: Object3D): number {
   return across <= 0 ? 1 : size.y / across;
 }
 
+function isGeometry(value: unknown): value is BufferGeometry {
+  return value instanceof BufferGeometry;
+}
+
 function modelTop(scene: Object3D): number {
   const box: Box3 = new Box3();
   scene.traverse((child: Object3D): void => {
@@ -202,6 +206,8 @@ function dressModel(model: LoadedModel, content: Content, zone: ZoneDef, kind: M
   if (veil !== null && veilNode !== null) {
     veilNode.traverse((child: Object3D): void => {
       if (!(child instanceof Mesh)) return;
+      const geometry: unknown = child.geometry;
+      if (kind.veil !== null && isGeometry(geometry)) fitVeil(geometry, kind.veil.shape);
       child.material = veil.material;
       child.castShadow = false;
       child.receiveShadow = false;
@@ -262,6 +268,10 @@ function poseParts(view: MarkerView, parts: MarkerParts, dt: number, time: numbe
   }
 }
 
+export function placeGlow(kind: Pick<MarkerKind, 'light'>, level: number, shut: number): number {
+  return kind.light.intensity * level * (1 - Math.min(1, Math.max(0, shut)));
+}
+
 export function placeView(place: Place, state: PlaceState, group: Group): MarkerView {
   const root: Group = new Group();
   const ground: number = floorUp(place.x, 0, place.z);
@@ -273,7 +283,7 @@ export function placeView(place: Place, state: PlaceState, group: Group): Marker
     root.add(shadow);
   }
   const light: PointLight = new PointLight(new Color(place.kind.color), 0, place.kind.light.distance, PLACE_MARKERS.lightDecay);
-  light.position.set(place.x, ground + place.kind.light.height, place.z);
+  light.position.set(place.x + Math.sin(place.yaw) * place.kind.light.forward, ground + place.kind.light.height, place.z + Math.cos(place.yaw) * place.kind.light.forward);
   group.add(root);
   const level: number = levelTarget(place.kind, state, false, false);
   return { place, root, ground, light, level: spring(level), rise: spring(state.awake ? 1 : 0), shut: spring(state.open ? 0 : 1), shown: spring(state.shown ? 1 : 0), parts: null, usedLeft: 0, spin: place.x * 0.37 + place.z * 0.61, wake: startWake(place.kind.awaken === null || state.awake) };
@@ -405,7 +415,7 @@ export function createPlaceMarkers(scene: Scene, loader: GLTFLoader, content: Co
         showPlace(view, view.shown.value);
         const level: number = Math.max(0, view.level.value);
         const lit: number = kind.awaken === null ? level : (view.wake.type === 'asleep' ? 0 : level) + kind.levels.awake * MARKER_AWAKEN.pulseLight * pulseFlare(pose.pulse);
-        view.light.intensity = kind.light.intensity * lit * shown;
+        view.light.intensity = placeGlow(kind, lit, view.shut.value) * shown;
         if (view.parts !== null) poseParts(view, view.parts, dt, time, pose);
       }
       sinkWays();

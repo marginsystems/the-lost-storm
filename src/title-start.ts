@@ -52,6 +52,7 @@ import type { Stage } from './render/stage.ts';
 import type { SaveKeeper } from './save-keeper.ts';
 import { createBrowserStore } from './storage.ts';
 import type { TitleBoot } from './title-boot.ts';
+import { LOBBY_WAY, mistWay } from './title-gate.ts';
 import type { GatePass } from './title-gate.ts';
 import { markPlaying, wireHudAway, wireTitleKeys } from './title-screen.ts';
 import { enterLabel } from './title-status.ts';
@@ -290,7 +291,7 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
 
 function wireEnterButton(parts: TitleParts, flow: LobbyFlow): void {
   const { boot, services, selection, session } = parts;
-  const openLobby = (): void => afterBreak(parts.portal, 'start', (): void => void boot.gate.through((pass: GatePass): Promise<void> => flow.open(pass)));
+  const openLobby = (): void => afterBreak(parts.portal, 'start', (): void => void boot.gate.through((pass: GatePass): Promise<void> => flow.open(pass), flow.straight() ? mistWay(arrivalColour(parts.world)) : LOBBY_WAY));
   wireEnter({
     enter: boot.enter,
     begin: openLobby,

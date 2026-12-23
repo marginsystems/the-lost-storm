@@ -1,12 +1,14 @@
 .hud-hint,
 .key-move-line {
+  --hint-widest: 720px;
+  --hint-margin: 24px;
   position: absolute;
-  left: 0;
-  right: 0;
+  left: -50vw;
+  right: -50vw;
   bottom: calc(100% + 16px);
   box-sizing: border-box;
   width: fit-content;
-  max-width: 100%;
+  max-width: min(var(--hint-widest), calc((100vw - 2 * var(--hint-margin)) / var(--hud-s, 1)));
   margin: 0 auto;
   isolation: isolate;
   display: flex;
@@ -40,6 +42,10 @@
 .hud-hint.visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+.hud-hint.visible:where(.calm) {
+  opacity: 0.62;
 }
 
 .hint-words {

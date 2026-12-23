@@ -3,7 +3,7 @@ import type { IUniform, Texture, WebGLProgramParametersWithUniforms } from 'thre
 import { Color, DataTexture, MeshStandardMaterial, RGBAFormat, ShaderChunk, UnsignedByteType, Vector2 } from 'three';
 import type { SurfaceGlow } from '../../sim/content/types.ts';
 import { FLOOR_STACK } from './floor-stack.ts';
-import { dimHeroGlint, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS } from './hero-glint.ts';
+import { calmGlints, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS } from './hero-glint.ts';
 import { GLOW_CLOCK, GLOW_HELPERS, glowFragment, glowKey } from './surface-glow.ts';
 import { clampedWet, GROUND_EDGE, WET_GROUND, wetGroundFragment } from './wet-ground.ts';
 import type { WetGroundParts } from './wet-ground.ts';
@@ -270,7 +270,7 @@ export function patchFloorShader(shader: Pick<WebGLProgramParametersWithUniforms
     .replace('#include <map_fragment>', floorBody(layout))
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = floorRough;')
     .replace('#include <normal_fragment_maps>', `normal = normalize( tbn * floorNormal );\n${parts.normalAfter}`)
-    .replace('#include <lights_fragment_begin>', dimHeroGlint())
+    .replace('#include <lights_fragment_begin>', calmGlints())
     .replace('#include <aomap_fragment>', ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r', 'floorAo'))
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += floorGlow;');
 }

@@ -9,6 +9,28 @@ body #title {
   touch-action: none;
 }
 
+@media (width < 600px) and (min-height: 641px) {
+  body #title {
+    --news-room: 0px;
+    padding-bottom: calc(var(--title-foot-h) + var(--title-foot-gap) + var(--news-room) + env(safe-area-inset-bottom, 0px));
+    transition:
+      padding-bottom var(--spring-smooth-ms) var(--spring-smooth),
+      opacity var(--spring-smooth-ms) var(--spring-smooth),
+      visibility 0s linear 0s;
+  }
+
+  #title:has(.whats-new.shown) {
+    --news-room: 62px;
+  }
+
+  #title.gone {
+    transition:
+      padding-bottom var(--spring-smooth-ms) var(--spring-smooth),
+      opacity var(--spring-smooth-ms) var(--spring-smooth),
+      visibility 0s linear var(--spring-smooth-ms);
+  }
+}
+
 @media (max-height: 520px) {
   .title-card .title-sync {
     margin-top: 4px;

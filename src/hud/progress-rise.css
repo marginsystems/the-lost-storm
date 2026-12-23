@@ -10,17 +10,18 @@
 .xp-rise,
 .level-rise {
   position: absolute;
-  left: 50%;
-  translate: -50% 0;
   white-space: nowrap;
   text-align: center;
   opacity: 0;
 }
 
+.level-rise {
+  left: 50%;
+  translate: -50% 0;
+}
+
 .xp-rise {
-  left: auto;
   right: 0;
-  translate: none;
   bottom: -14px;
   transform-origin: right bottom;
   transform: translateY(10px) scale(0.86);

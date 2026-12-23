@@ -90,6 +90,7 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
         swap.show(waiting);
         waiting = null;
       }
+      element.classList.toggle('calm', state.calm);
       if (!hintShown(world)) setShown(false);
       else if (state.active !== null && waiting === null && !swap.busy()) setShown(true);
     },

@@ -82,7 +82,11 @@ function landingIn(holder: HTMLElement, receiver: BagReceiver): HTMLElement {
   return spot instanceof HTMLElement && spot.getBoundingClientRect().width > 0 ? spot : holder;
 }
 
-export function createInventoryPanel(parent: HTMLElement, context: HudContext): PanelView {
+export interface InventoryPanel extends PanelView {
+  rereadCharacter(): void;
+}
+
+export function createInventoryPanel(parent: HTMLElement, context: HudContext): InventoryPanel {
   const element: HTMLDivElement = el('div', 'hud-panel right inventory-panel', parent);
   element.dataset['pack'] = '';
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
@@ -390,6 +394,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   context.api.pointed?.watch(markPointed);
   return {
     element,
+    rereadCharacter: (): void => fresh.settle(),
     refresh(): void {
       refreshFocus();
       refreshCompany();

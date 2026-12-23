@@ -1,5 +1,5 @@
-import type { Color, Object3D } from 'three';
-import { Group } from 'three';
+import type { Object3D } from 'three';
+import { Color, Group } from 'three';
 import type { VfxRipple, VfxWave } from '../../sim/content/vfx-types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { flightReach } from '../../sim/world/flight.ts';
@@ -15,7 +15,10 @@ export const GHOST_WAVE = {
   glow: 0.85,
   crest: 3.2,
   cover: 1.35,
-  band: 0.1,
+  band: 0.19,
+  echoBand: 0.1,
+  taper: 0.55,
+  core: { width: 0.032, arc: 0.9, taper: 0.8, wobble: 0.6, grain: 0.3, lead: 0.05, pale: 0.65, glow: 1.9 },
   wobble: 0.12,
   grain: 0.55,
   shadeWidth: 0.45,
@@ -51,6 +54,8 @@ export const GHOST_WAVE = {
 
 const CREST: Partial<BurstOptions> = { spread: 0.5, lift: { min: 1.6, max: 3.6 }, life: { min: 0.35, max: 0.6 }, size: { min: 0.1, max: 0.24 }, gravity: 11, drag: 0.5, jitter: 0.2 };
 const LAUNCH: Partial<BurstOptions> = { spread: 0.7, speed: { min: 1, max: 4 }, lift: { min: 2.4, max: 4.8 }, life: { min: 0.45, max: 0.8 }, size: { min: 0.12, max: 0.28 }, gravity: 12, drag: 0.4, jitter: 0.25 };
+
+const PALE: Color = new Color(1, 1, 1);
 
 export interface WaveWater {
   readonly foam: Color;
@@ -139,6 +144,7 @@ interface Wave {
   readonly haze: Color;
   readonly speed: number;
   readonly main: Front;
+  readonly core: GroundLight;
   readonly ripples: readonly Echo[];
   readonly water: WaveWater | null;
   caster: Vec2;
@@ -155,10 +161,10 @@ export function crestArc(halfWidth: number): number {
   return 2 * Math.asin(Math.min(1, (halfWidth * GHOST_WAVE.cover) / radius));
 }
 
-function frontOf(color: Color, look: VfxWave): Front {
+function frontOf(color: Color, look: VfxWave, band: number): Front {
   const radius: number = look.halfWidth * GHOST_WAVE.crest;
   const form: GroundLightForm = { kind: 'round', radius, inner: 0, arc: crestArc(look.halfWidth) };
-  const glow: GroundLightLook = { fill: 0, band: 1, width: look.depth * GHOST_WAVE.band, wobble: look.halfWidth * GHOST_WAVE.wobble, grain: GHOST_WAVE.grain };
+  const glow: GroundLightLook = { fill: 0, band: 1, width: look.depth * band, wobble: look.halfWidth * GHOST_WAVE.wobble, grain: GHOST_WAVE.grain, taper: GHOST_WAVE.taper };
   const light: GroundLight = createGroundLight(color, form, glow);
   const shade: GroundLight = createGroundLight(color.clone().multiplyScalar(0.02), form, { ...glow, width: look.depth * GHOST_WAVE.shadeWidth }, 'shade');
   for (const ground of [light, shade]) {
@@ -166,6 +172,25 @@ function frontOf(color: Color, look: VfxWave): Front {
     ground.setNow(0);
   }
   return { light, shade };
+}
+
+export function coreTone(color: Color): Color {
+  return color.clone().lerp(PALE, GHOST_WAVE.core.pale);
+}
+
+function coreOf(color: Color, look: VfxWave): GroundLight {
+  const { width, arc, taper, wobble, grain } = GHOST_WAVE.core;
+  const form: GroundLightForm = { kind: 'round', radius: look.halfWidth * GHOST_WAVE.crest, inner: 0, arc: crestArc(look.halfWidth) * arc };
+  const core: GroundLight = createGroundLight(coreTone(color), form, { fill: 0, band: 1, width: look.depth * width, wobble: look.halfWidth * GHOST_WAVE.wobble * wobble, grain, taper, fine: true });
+  core.mesh.rotation.z = Math.PI;
+  core.mesh.renderOrder += 1;
+  core.setNow(0);
+  return core;
+}
+
+function placeCore(core: GroundLight, look: VfxWave, reach: number, strength: number, time: number): void {
+  core.mesh.position.z = reach + GHOST_WAVE.core.lead - look.halfWidth * GHOST_WAVE.crest;
+  core.pose(strength * strength * GHOST_WAVE.core.glow, time);
 }
 
 function placeFront(front: Front, look: VfxWave, reach: number, strength: number, time: number, shaded: boolean, glowing: number): void {
@@ -218,6 +243,7 @@ export function createGhostWaves(kit: GhostWaveKit): GhostWaves {
 
   const drop = (id: number, wave: Wave): void => {
     disposeFront(wave.main);
+    wave.core.dispose();
     for (const echo of wave.ripples) {
       disposeFront(echo.front);
       echo.group.removeFromParent();
@@ -232,19 +258,20 @@ export function createGhostWaves(kit: GhostWaveKit): GhostWaves {
       const group: Group = new Group();
       group.position.set(from.x, floorUp(from.x, GHOST_WAVE.height, from.z), from.z);
       group.rotation.y = facing;
-      const main: Front = frontOf(color, look);
-      group.add(main.shade.mesh, main.light.mesh);
+      const main: Front = frontOf(color, look, GHOST_WAVE.band);
+      const core: GroundLight = coreOf(color, look);
+      group.add(main.shade.mesh, main.light.mesh, core.mesh);
       kit.parent.add(group);
       const ripples: Echo[] = look.ripples.map((): Echo => {
         const echoGroup: Group = new Group();
         echoGroup.rotation.y = facing;
         echoGroup.visible = false;
-        const front: Front = frontOf(color, look);
+        const front: Front = frontOf(color, look, GHOST_WAVE.echoBand);
         echoGroup.add(front.shade.mesh, front.light.mesh);
         kit.parent.add(echoGroup);
         return { group: echoGroup, front, from: null };
       });
-      waves.set(id, { group, owner, from: { x: from.x, z: from.z }, direction: { x: direction.x, z: direction.z }, look, color, haze: color.clone().multiplyScalar(GHOST_WAVE.mistTone), speed, main, ripples, water, caster: { x: from.x, z: from.z }, range, front: 0, age: 0, ended: null, mistOwed: 0, dropsOwed: 0 });
+      waves.set(id, { group, owner, from: { x: from.x, z: from.z }, direction: { x: direction.x, z: direction.z }, look, color, haze: color.clone().multiplyScalar(GHOST_WAVE.mistTone), speed, main, core, ripples, water, caster: { x: from.x, z: from.z }, range, front: 0, age: 0, ended: null, mistOwed: 0, dropsOwed: 0 });
       if (water !== null) kit.spray(from.x, GHOST_WAVE.crestHeight, from.z, water.foam, Math.round(GHOST_WAVE.launchDrops * (1 + GHOST_WAVE.launchGain * water.power)), { ...LAUNCH, dirX: direction.x, dirZ: direction.z });
     },
     carry(id: number, pos: Vec2): void {
@@ -269,6 +296,7 @@ export function createGhostWaves(kit: GhostWaveKit): GhostWaves {
         const strength: number = curveAt(wave.look.swell, share) * riseIn(wave.age) * fading * hushed(wave.look, wave.age);
         const glowing: number = poweredGlow(wave.water);
         placeFront(wave.main, wave.look, wave.front, strength, wave.age, true, glowing);
+        placeCore(wave.core, wave.look, wave.front, strength * glowing / GHOST_WAVE.glow, wave.age);
         if (strength > 0) mist(wave, wave.from, wave.front, strength, dt);
         if (strength > 0 && wave.water !== null && wave.ended === null) crest(wave, wave.water, strength, dt);
         wave.look.ripples.forEach((ripple: VfxRipple, index: number): void => {

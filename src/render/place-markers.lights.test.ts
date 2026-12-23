@@ -6,12 +6,14 @@ import { must, worldIn } from '../../test/support.ts';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Place } from '../../sim/content/markers.ts';
 import { placeKey, zonePlaces } from '../../sim/content/markers.ts';
+import type { MarkerKind } from '../../sim/content/marker-types.ts';
 import type { Content } from '../../sim/content/types.ts';
 import type { World } from '../../sim/world/types.ts';
-import type { MarkerView } from './place-markers.ts';
-import { lightPlaces, PLACE_MARKERS, placeLightSlots, placeState, placeView, showPlace } from './place-markers.ts';
+import type { MarkerView, PlaceState } from './place-markers.ts';
+import { levelTarget, lightPlaces, PLACE_MARKERS, placeGlow, placeLightSlots, placeState, placeView, showPlace } from './place-markers.ts';
 
 const content: Content = loadContent();
+const STEP_CLEAR = 1;
 
 function lightsDrawn(group: Group): number {
   let count: number = 0;
@@ -76,6 +78,29 @@ void test('the light of a place rises and sinks with it and stands over it', ():
     const over: Vector3 = view.root.position.clone().setY(view.root.position.y + place.kind.light.height);
     assert.ok(view.light.position.distanceTo(over) < 1e-9);
   }
+});
+
+void test('the light of an arch stands a step in front of it, clear of the slab and the jambs it would burn out', (): void => {
+  const world: World = worldIn(content, 'keepers_gate', 1);
+  const under: Place = hiddenWayUnder(world);
+  for (const id of ['way_up', 'way_home', 'way_duel']) {
+    const kind: MarkerKind = must(content.markers.kinds.get(id), id);
+    assert.ok(kind.light.forward >= STEP_CLEAR, `${id} lights its own stone`);
+    const place: Place = { ...under, kind, yaw: Math.PI / 2 };
+    const view: MarkerView = placeView(place, placeState(world, place.ref), new Group());
+    assert.ok(Math.abs(view.light.position.x - place.x - kind.light.forward) < 1e-9);
+    assert.ok(Math.abs(view.light.position.z - place.z) < 1e-9);
+  }
+});
+
+void test('a shut way gives no light, aimed at or not, and an open one gives its own', (): void => {
+  const { kind }: Place = hiddenWayUnder(worldIn(content, 'keepers_gate', 1));
+  const shut: PlaceState = { shown: true, open: false, awake: false, busy: false };
+  const open: PlaceState = { shown: true, open: true, awake: true, busy: false };
+  assert.ok(levelTarget(kind, shut, true, false) > 0);
+  assert.equal(placeGlow(kind, levelTarget(kind, shut, true, false), 1), 0);
+  assert.equal(placeGlow(kind, levelTarget(kind, open, false, false), 0), kind.light.intensity * kind.levels.awake);
+  assert.equal(placeGlow(kind, 1, -0.2), kind.light.intensity);
 });
 
 void test('a tier with no marker lights puts no place light in the scene', (): void => {
