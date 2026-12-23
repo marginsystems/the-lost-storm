@@ -5,7 +5,7 @@ import type { ProjectileDelivery } from '../../sim/content/types.ts';
 import { loadContent } from '../../sim/content/content.ts';
 import { must } from '../../test/support.ts';
 import type { ShotPose } from './projectile-views.ts';
-import { PROJECTILE_VIEWS, shotGirth, shotGlow, shotPose, tailTone } from './projectile-views.ts';
+import { bowRise, PROJECTILE_VIEWS, shotGirth, shotGlow, shotPose, tailTone } from './projectile-views.ts';
 
 function flightOf(id: string): ProjectileDelivery {
   const delivery = must(loadContent().skills.get(id), id).delivery;
@@ -14,6 +14,10 @@ function flightOf(id: string): ProjectileDelivery {
 }
 
 const THROWN: ProjectileDelivery = flightOf('thrower_stone');
+
+function riseAt(flown: number): number {
+  return bowRise('quarrel', THROWN, THROWN.range - flown);
+}
 
 function poseAt(share: number, solid: boolean, lobbed: boolean): ShotPose {
   return shotPose(THROWN, THROWN.range * (1 - share), solid, lobbed);
@@ -31,6 +35,14 @@ void test('a shot grows out of the hand and its tail never reaches back past whe
   assert.equal(poseAt(0, true, false).size, PROJECTILE_VIEWS.gatherFrom);
   assert.ok(Math.abs(poseAt(0.5, true, false).size - 1) < 1e-9);
   for (const share of [0, 0.02, 0.05, 0.1]) assert.ok(poseAt(share, false, false).tail <= THROWN.range * share + PROJECTILE_VIEWS.tailMin + 1e-9);
+});
+
+void test('a crossbow bolt leaves at the height of the bow and eases down to its own line, and nothing else is lifted', (): void => {
+  assert.equal(riseAt(0), PROJECTILE_VIEWS.bowRise);
+  assert.ok(PROJECTILE_VIEWS.height + riseAt(0) > 1.45);
+  assert.ok(riseAt(1) < riseAt(0) && riseAt(2) < riseAt(1));
+  assert.equal(riseAt(PROJECTILE_VIEWS.bowSettle), 0);
+  assert.equal(bowRise('stone', THROWN, THROWN.range), 0);
 });
 
 void test('the tail is longest at full speed and draws in as the shot slows down', (): void => {

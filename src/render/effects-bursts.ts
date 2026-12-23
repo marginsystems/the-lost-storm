@@ -9,15 +9,17 @@ import type { BurstOptions } from './particles.ts';
 import type { Telegraphs } from './telegraphs.ts';
 
 export const EFFECT_BURSTS = {
-  levelRing: 6.4,
-  levelRingTime: 0.95,
+  levelReach: 4.4,
+  levelLight: 14,
+  levelLightHeight: 2.4,
+  levelShake: 0.12,
   levelMotes: 54,
   levelDust: 26,
-  waveTime: 0.42,
   ringTime: 0.42,
-  phaseRing: 9,
+  checkpointReach: 4,
+  phaseReach: 9,
   phaseShake: 0.5,
-  defeatRing: 12,
+  defeatReaches: [12, 7],
   defeatShake: 0.9,
   defeatSparks: 90,
   markRise: 0.4,
@@ -78,9 +80,11 @@ const FLASK_GLOW: Readonly<Record<FlaskResource, Color>> = { life: new Color(0xd
 const FLASK_SPRAY: Partial<BurstOptions> = { speed: { min: 0.3, max: 1.4 }, lift: { min: 1.5, max: 4 }, life: { min: 0.5, max: 1 }, size: { min: 0.15, max: 0.35 }, gravity: 1, drag: 1.4, jitter: 0.6 };
 const ARMED_GLOW: Color = new Color(0xcfe2ff);
 const ARMED_SPRAY: Partial<BurstOptions> = { speed: { min: 0.8, max: 4.2 }, lift: { min: 1.6, max: 6.4 }, life: { min: 0.4, max: 0.95 }, size: { min: 0.18, max: 0.42 }, gravity: 3.2, drag: 1.5, jitter: 0.5 };
-const FLASK_BURST = { height: 0.5, count: 22, ring: 1.6, ringTime: 0.5 } as const;
+export const FLASK_BURST = { height: 0.5, count: 22, drawTime: 0.46 } as const;
 
 export interface EffectBurstKit {
+  readonly gather: (x: number, z: number, color: Color, duration: number) => void;
+  readonly front: (x: number, z: number, radius: number, color: Color) => void;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
   readonly burst: (x: number, z: number, radius: number, skill: SkillDef) => void;
@@ -173,7 +177,9 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
     case 'level_up': {
       const hero: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
       if (hero !== undefined) {
-        kit.ring(hero.pos.x, hero.pos.z, EFFECT_BURSTS.levelRing, LEVEL_WAVE, EFFECT_BURSTS.levelRingTime);
+        kit.front(hero.pos.x, hero.pos.z, EFFECT_BURSTS.levelReach, LEVEL_WAVE);
+        kit.flashLight(hero.pos.x, EFFECT_BURSTS.levelLightHeight, hero.pos.z, LEVEL_WAVE, EFFECT_BURSTS.levelLight);
+        if (hero.id === world.player.id) kit.trauma(EFFECT_BURSTS.levelShake);
         kit.spray(hero.pos.x, 0.12, hero.pos.z, LEVEL_DUST, EFFECT_BURSTS.levelDust, LEVEL_BLAST);
         kit.spray(hero.pos.x, 0.3, hero.pos.z, GOLD, EFFECT_BURSTS.levelMotes, LEVEL_MOTES);
       }
@@ -206,13 +212,13 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
       return;
     }
     case 'checkpoint':
-      kit.ring(event.pos.x, event.pos.z, 4, EMBER, 0.7);
+      kit.front(event.pos.x, event.pos.z, EFFECT_BURSTS.checkpointReach, EMBER);
       kit.spray(event.pos.x, 0.3, event.pos.z, EMBER, 26, { speed: { min: 0.5, max: 2.6 }, lift: { min: 2, max: 7 }, life: { min: 0.5, max: 1.1 }, gravity: 2, jitter: 0.6 });
       return;
     case 'boss_defeated': {
       const boss: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.monsterId);
       if (boss !== undefined) {
-        kit.ring(boss.pos.x, boss.pos.z, EFFECT_BURSTS.defeatRing, kit.colorOf(boss.def.color), EFFECT_BURSTS.waveTime);
+        for (const reach of EFFECT_BURSTS.defeatReaches) kit.front(boss.pos.x, boss.pos.z, reach, kit.colorOf(boss.def.color));
         kit.spray(boss.pos.x, 1.4, boss.pos.z, kit.colorOf(boss.def.color), EFFECT_BURSTS.defeatSparks, { speed: { min: 2, max: 11 }, lift: { min: 2, max: 10 }, life: { min: 0.6, max: 1.6 }, gravity: 2.5, jitter: 0.9 });
         kit.trauma(EFFECT_BURSTS.defeatShake);
         kit.markMomentous();
@@ -222,7 +228,7 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
     case 'boss_phase': {
       const boss: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.monsterId);
       if (boss !== undefined) {
-        kit.ring(boss.pos.x, boss.pos.z, EFFECT_BURSTS.phaseRing, kit.colorOf(boss.def.color), EFFECT_BURSTS.waveTime);
+        kit.front(boss.pos.x, boss.pos.z, EFFECT_BURSTS.phaseReach, kit.colorOf(boss.def.color));
         kit.spray(boss.pos.x, 1.4, boss.pos.z, kit.colorOf(boss.def.color), 40, { speed: { min: 2, max: 9 }, lift: { min: 1, max: 8 }, life: { min: 0.4, max: 1.1 }, gravity: 3, jitter: 0.8 });
         kit.trauma(EFFECT_BURSTS.phaseShake);
       }
@@ -234,7 +240,7 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
       return;
     case 'flask_used':
       kit.spray(event.pos.x, FLASK_BURST.height, event.pos.z, FLASK_GLOW[event.resource], FLASK_BURST.count, FLASK_SPRAY);
-      kit.ring(event.pos.x, event.pos.z, FLASK_BURST.ring, FLASK_GLOW[event.resource], FLASK_BURST.ringTime);
+      kit.gather(event.pos.x, event.pos.z, FLASK_GLOW[event.resource], FLASK_BURST.drawTime);
       return;
   }
 }
