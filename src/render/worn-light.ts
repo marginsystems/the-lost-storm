@@ -33,13 +33,21 @@ export interface WornPiece {
 }
 
 export interface WornWatch {
-  step(equipped: Equipment, drawn: Equipment): readonly WornPiece[];
+  step(equipped: Equipment, drawn: Equipment, setAside: Equipment | null): readonly WornPiece[];
 }
 
 export function createWornWatch(worn: Equipment): WornWatch {
-  const known: Equipment = { ...worn };
+  let outfit: Equipment = worn;
+  let aside: Equipment | null = null;
+  let known: Equipment = { ...worn };
   return {
-    step(equipped: Equipment, drawn: Equipment): readonly WornPiece[] {
+    step(equipped: Equipment, drawn: Equipment, setAside: Equipment | null): readonly WornPiece[] {
+      if (equipped !== outfit || setAside !== aside) {
+        outfit = equipped;
+        aside = setAside;
+        known = { ...equipped };
+        return [];
+      }
       const fresh: WornPiece[] = [];
       for (const slot of ITEM_SLOTS) {
         const item: ItemInstance | null = equipped[slot];

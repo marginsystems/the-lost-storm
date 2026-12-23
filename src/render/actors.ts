@@ -200,7 +200,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       shownZone = null;
       return raiseBodies(current, { body: (monster: MonsterState): Object3D | null => roster.entryFor(current, monster, true)?.view.rig.root ?? null, pacer, live: (): boolean => round === raiseRound });
     },
-    takeWorn: (current: World): readonly WornPiece[] => wornWatch.step(current.player.equipped, gearOf(current.player)),
+    takeWorn: (current: World): readonly WornPiece[] => wornWatch.step(current.player.equipped, gearOf(current.player), current.setAside),
     lightBody(color: Color, strength: number): void {
       playerView.hit(color, strength, false);
     },
