@@ -22,3 +22,12 @@ void test('the mist starts to thin at once, never jumps and comes to rest softly
   assert.ok(step(0) < 0.03);
   assert.ok(step(takes - FRAME) < step(0) * 0.5);
 });
+
+void test('the mist pours at one steady pace and is full in time for play', (): void => {
+  const { mistFrom, mistTo, takes } = GATE_MOTION.cross;
+  const mistAt = (parted: number): number => gatePose(MISTED, 1.1 + parted, 0).mist;
+  const step = (parted: number): number => mistAt(parted + FRAME) - mistAt(parted);
+  assert.equal(mistAt(mistFrom - FRAME), 0);
+  assert.ok(Math.abs(step(mistFrom + 0.1) - step(mistTo - 0.1)) < 1e-9);
+  assert.ok(mistTo - mistFrom > 0.7 && mistTo < takes.mist);
+});
