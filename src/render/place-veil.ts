@@ -1,5 +1,5 @@
-import type { IUniform } from 'three';
-import { Color, DoubleSide, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial } from 'three';
+import type { BufferGeometry, IUniform } from 'three';
+import { Box3, Color, DoubleSide, Float32BufferAttribute, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
 import type { MarkerVeil, VeilFlow, VeilShape } from '../../sim/content/marker-types.ts';
 
 export const PLACE_VEIL = {
@@ -24,6 +24,9 @@ export const PLACE_VEIL = {
   wellWall: 4,
   wellMurk: 0.2,
   wellBase: 0.25,
+  wellTurn: 0.5,
+  facesUp: 0.5,
+  flat: 1e-6,
 } as const;
 
 const VERTEX: string = ['varying vec2 vUv;', 'void main() {', '  vUv = uv;', '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', '}'].join('\n');
@@ -104,6 +107,38 @@ export interface VeilUniforms {
 export interface PlaceVeil {
   readonly material: ShaderMaterial;
   readonly uniforms: VeilUniforms;
+}
+
+function shareOf(value: number, least: number, length: number): number {
+  return length < PLACE_VEIL.flat ? 0 : Math.min(1, Math.max(0, (value - least) / length));
+}
+
+export function veilUv(shape: VeilShape, point: Vector3, facesUp: boolean, box: Box3): readonly [number, number] {
+  const size: Vector3 = box.getSize(new Vector3());
+  const across: number = shareOf(point.x, box.min.x, size.x);
+  const up: number = shareOf(point.y, box.min.y, size.y);
+  switch (shape) {
+    case 'arch':
+      return [across, 1 - up];
+    case 'well':
+      return [across, facesUp ? PLACE_VEIL.wellTurn + (1 - PLACE_VEIL.wellTurn) * shareOf(point.z, box.min.z, size.z) : PLACE_VEIL.wellTurn * (1 - up)];
+  }
+  return [across, 1 - up];
+}
+
+export function fitVeil(geometry: BufferGeometry, shape: VeilShape): void {
+  const position = geometry.getAttribute('position');
+  const normal = geometry.getAttribute('normal');
+  const box: Box3 = new Box3();
+  const point: Vector3 = new Vector3();
+  for (let index: number = 0; index < position.count; index += 1) box.expandByPoint(point.fromBufferAttribute(position, index));
+  const uvs: number[] = [];
+  for (let index: number = 0; index < position.count; index += 1) uvs.push(...veilUv(shape, point.fromBufferAttribute(position, index), normal.getY(index) > PLACE_VEIL.facesUp, box));
+  if (geometry.hasAttribute('uv')) {
+    const worn = geometry.getAttribute('uv').array;
+    if (worn.length === uvs.length && uvs.every((value: number, at: number): boolean => Math.fround(value) === worn[at])) return;
+  }
+  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
 }
 
 function flowSign(flow: VeilFlow): number {
