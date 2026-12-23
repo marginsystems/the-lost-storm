@@ -5,6 +5,7 @@ import { novaLook } from './ability-cues.ts';
 import type { Strokes } from './effects-strokes.ts';
 import type { MendPulses } from './mend-pulse.ts';
 import type { Shockwave } from './shockwave.ts';
+import { charged } from './shockwave.ts';
 import type { BreakerKit } from './water-look.ts';
 import { breaker } from './water-look.ts';
 
@@ -32,7 +33,7 @@ export function createNovaBurst(kit: NovaBurstKit): NovaBurst {
         kit.shockwave(x, z, radius, color, skill);
         break;
       case 'whirl':
-        cues.whirl(x, z, radius, color);
+        cues.whirl(x, z, radius, skill.vfx.lightning === null ? color : charged(color));
         break;
       case 'gust':
         cues.gust(x, z, radius, color, skill.vfx.light);

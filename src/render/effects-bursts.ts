@@ -62,7 +62,7 @@ export const EFFECT_BURSTS = {
 } as const;
 
 const GOLD: Color = new Color(0xffc94d);
-const LEVEL_WAVE: Color = new Color(0xffbd54).multiplyScalar(0.6);
+const LEVEL_WAVE: Color = new Color(0xffd39a).multiplyScalar(0.6);
 const LEVEL_DUST: Color = new Color(0x39332a);
 const EMBER: Color = new Color(0xff8a2e);
 const TELEGRAPH: Color = new Color(0xc65a4a);

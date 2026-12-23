@@ -59,7 +59,7 @@ export const HIT_MATTER = {
 
 const SPARKS: Shed = { kind: 'streak', count: 5, colors: [0xfff0c8, 0xffd08a], speed: { from: 6, to: 13 }, lift: { from: 0.5, to: 5 }, life: { from: 0.12, to: 0.26 }, size: { from: 0.014, to: 0.026 }, spread: 0.9, stretch: 0.03, gravity: 14, drag: 3.2, glow: 3.4, cover: 0 };
 
-const BLOOD: Shed = { kind: 'streak', count: 11, colors: [0x6a0f0c, 0x8a1c14, 0x4c0a09], speed: { from: 3, to: 9 }, lift: { from: 1, to: 5.2 }, life: { from: 0.26, to: 0.5 }, size: { from: 0.026, to: 0.06 }, spread: 0.75, stretch: 0.026, gravity: 17, drag: 1.6, glow: 0.62, cover: 0.92 };
+const BLOOD: Shed = { kind: 'streak', count: 15, colors: [0x6a0f0c, 0x8a1c14, 0x4c0a09], speed: { from: 3, to: 9 }, lift: { from: 1, to: 5.2 }, life: { from: 0.22, to: 0.46 }, size: { from: 0.018, to: 0.05 }, spread: 0.75, stretch: 0.026, gravity: 17, drag: 1.6, glow: 0.62, cover: 0.92 };
 
 const MIST: Shed = { kind: 'puff', count: 2, colors: [0x5a1412], speed: { from: 1.4, to: 3 }, lift: { from: 0.2, to: 0.9 }, life: { from: 0.26, to: 0.42 }, size: { from: 0.2, to: 0.34 }, spread: 0.6, stretch: 0, gravity: 0.6, drag: 4.5, glow: 0.34, cover: 0.42 };
 
@@ -67,7 +67,7 @@ export const HIT_LOOKS: Readonly<Record<BodyMaterial, readonly Shed[]>> = {
   flesh: [SPARKS, BLOOD, MIST],
   hide: [
     { ...SPARKS, count: 3 },
-    { ...BLOOD, count: 8 },
+    { ...BLOOD, count: 11 },
     { ...MIST, count: 3, colors: [0x6b5842, 0x4e4032], cover: 0.5, glow: 0.4 },
   ],
   armour: [
