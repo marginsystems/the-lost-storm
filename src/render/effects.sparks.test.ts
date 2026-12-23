@@ -79,9 +79,9 @@ void test('a level, a flask and a kill streak rise in streaks and throw no small
   }
 });
 
-function lit(find: string | null): number {
+function lit(find: string | null, base: string = 'rusted_blade'): number {
   const { effects, scene, world } = stage();
-  const item: ItemInstance = must(generateItem(content, createRng(1), 1, 1, 'rusted_blade', 'common'), 'blade');
+  const item: ItemInstance = { ...must(generateItem(content, createRng(1), 1, 1, 'rusted_blade', 'common'), 'blade'), base };
   const { x, z } = world.player.pos;
   const lights = (): number => scene.children.filter((child: Object3D): boolean => child instanceof PointLight && child.position.x === x && child.position.z === z).length;
   const before: number = lights();
@@ -92,6 +92,11 @@ function lit(find: string | null): number {
 void test('the weapon a hero finds lights them up where they stand, and an ordinary item only sheds gold', (): void => {
   assert.equal(lit(null), 0);
   assert.ok(lit('first_blade') > 0);
+});
+
+void test('the journal a hero finds is no weapon and lights nothing', (): void => {
+  assert.ok(content.itemBases.has('worn_journal'));
+  assert.equal(lit('first_choice', 'worn_journal'), 0);
 });
 
 void test('a spell laid on the ground still gathers as round motes, through the plain spray', (): void => {

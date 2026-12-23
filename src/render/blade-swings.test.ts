@@ -131,6 +131,16 @@ void test('a weapon that comes into an empty hand gleams once, and one the hero 
   assert.equal(ready.seen(), 0);
 });
 
+void test('a weapon gleams though the other hand was filled first', (): void => {
+  const rig: RigInstance = armed(2.4, null);
+  const shield: Group = new Group();
+  const shown: Shown = fighting({ ...rig, inHands: (): readonly Object3D[] => [shield, ...(rig.inHands?.() ?? [])] });
+  shown.swing.step(1 / 60);
+  rig.setGear(['rusted_blade']);
+  for (let clock: number = 0; clock < WEAPON_GLEAM.flareAt; clock += 1 / 60) shown.swing.step(1 / 60);
+  assert.equal(shown.seen(), 1);
+});
+
 void test('the path follows the hand of the clip and covers its strike', (): void => {
   const rig: RigInstance = armed(2.4);
   const clip: ActionClip = must(rig.clips.actions.get('attack'), 'attack');

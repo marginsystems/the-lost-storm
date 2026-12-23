@@ -120,3 +120,10 @@ void test('a model comes out within its triangle count, with fresh shading and w
   assert.equal(document.getRoot().listTextures().length, 0);
   assert.equal(primitive.getMaterial()?.getName(), 'stone');
 });
+
+void test('a loose point that no face uses stays where it is instead of spoiling the shape', (): void => {
+  const loose: Point = [9, 9, 9];
+  const { points } = roundOnce({ points: [...CORNERS, loose], faces: SIDES }, DEFAULT_ROUND.keep);
+  assert.deepEqual(points[CORNERS.length], loose);
+  assert.ok(points.flat().every(Number.isFinite));
+});
