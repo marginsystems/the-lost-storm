@@ -17,7 +17,7 @@ import { lifeCount, spawnGroup, stepCreature } from './life-motion.ts';
 export const LIFE_VIEW = {
   phoneShare: 0.5,
   longestStep: 1 / 20,
-  bird: { swing: 0.84, rest: 0.06, roughness: 0.82, pitch: 0.18 },
+  bird: { swing: 0.84, rest: 0.06, roughness: 0.52, pitch: 0.18 },
   crawler: { stride: 0.16, lift: 0.08, roughness: 0.3, ride: 0.07 },
   moth: { swing: 1.1, rest: 0.3, opacity: 0.9 },
   bat: { rest: 0.02, roughness: 0.8, fold: 0.3, hangPitch: Math.PI / 2, pitch: 0.08 },
