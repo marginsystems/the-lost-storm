@@ -19,6 +19,7 @@ export interface GateStart {
 export type GateOrder =
   | { readonly kind: 'size'; readonly width: number; readonly height: number }
   | { readonly kind: 'attend'; readonly held: boolean }
+  | { readonly kind: 'load'; readonly share: number }
   | { readonly kind: 'press'; readonly ending: GateEnding; readonly colour: GateColour }
   | { readonly kind: 'part' }
   | { readonly kind: 'thin' }

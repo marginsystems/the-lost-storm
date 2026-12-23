@@ -10,17 +10,19 @@ import { ITEM_SLOTS } from '../../sim/content/wear-types.ts';
 import { browserPacer, workPaced, type FramePacer } from './paced-work.ts';
 import { HERO, heroOf, heroRig } from '../../sim/hero.ts';
 import { plainHero } from '../../sim/appearance.ts';
-import { heldGear, heroBase, lookOf, wearKey, wornWearables } from '../../sim/wear.ts';
+import { heldGear, heroBase, lookOf } from '../../sim/wear.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
 import { wakePose } from './wake-pose.ts';
 import type { ActorState, Equipment, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import { blowOn, type Blow } from './body-recoil.ts';
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
-import { instantiateRig, type CharacterLibrary, type LoadedRig, type RigInstance, type RigShadows } from './character-loader.ts';
-import { loadedHeroRig, wornOn } from './character-library.ts';
+import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
+import { loadedHeroRig } from './character-library.ts';
 import { createGearReady, gearLooks, type GearCompiler, type GearReady, type GearTwin } from './gear-ready.ts';
+import { createHeroDresser, type HeroDresser } from './dressed-hero.ts';
 import { dressRig, heroClothesReady, holdEquipped } from './hero-gear.ts';
+import { unloadedPieces } from './unloaded-pieces.ts';
 import { createGhostStandIn, type GhostStandIn } from '../glitch/ghost.ts';
 import { echoFade } from '../../sim/world/moments.ts';
 import { unisonOf } from '../../sim/world/unison.ts';
@@ -35,6 +37,7 @@ import { createMonsterTints, type MonsterTints } from './monster-tints.ts';
 import { createMonsterRoster, standDown, type MonsterEntry, type MonsterRoster } from './monster-roster.ts';
 import { stirStorm, stormRise } from './ghost-storm.ts';
 import { createLeavingEchoes, type LeavingEchoes } from './leaving-echoes.ts';
+import { createWornWatch, type WornPiece, type WornWatch } from './worn-light.ts';
 import { createCountLook, type CountLook } from './count-look.ts';
 import { createPresenceLook } from './presence-look.ts';
 import type { PresenceLook } from './presence-look.ts';
@@ -67,6 +70,8 @@ export interface Actors {
   sync(dt: number, world: World, hoveredId: number | null, fxWorld?: World): void;
   handle(events: readonly WorldEvent[], world: World): void;
   refreshWear(world: World): void;
+  takeWorn(world: World): readonly WornPiece[];
+  lightBody(color: Color, strength: number): void;
   heightOf(actorId: number): number;
   headRiseOf(actorId: number, dt: number): number;
   boundsOf(actorId: number, out: Box3): boolean;
@@ -88,13 +93,7 @@ function stillPose(actor: ActorState): ActorPose {
 export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer(), compileGear: GearCompiler | null = null, warmBodies: BodyWarmer | null = null, blades: BladeSwings | null = null): Actors {
   const content: Content = world.content;
   const motion: MotionWatch = watchMotion();
-  const dressedHero = (loaded: LoadedRig, hero: PlayerState, equipped: Equipment, shadows: RigShadows): RigInstance => {
-    const plain: boolean = plainHero(heroOf(content, hero.hero).id);
-    const rig: RigInstance = instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather, secondaryMotion: plain, ...(hero.appearance === undefined ? {} : { appearance: hero.appearance }) }, shadows);
-    holdEquipped(content, rig, equipped);
-    dressRig(content, rig, heroBase(content, loaded.def.id, hero.appearance), equipped);
-    return rig;
-  };
+  const dressedHero: HeroDresser = createHeroDresser(content, library, feather);
   const heroView = (loaded: LoadedRig, hero: PlayerState): HeroCombatView => {
     const plain: boolean = plainHero(heroOf(content, hero.hero).id);
     const view: ActorView = createActorView(dressedHero(loaded, hero, hero.equipped, 'together'), HERO.size, hero.facing, undefined, undefined, plain);
@@ -117,6 +116,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   };
   const gear: GearReady | null = compileGear === null ? null : createGearReady({ slots: ITEM_SLOTS, pieces: gearPieces, build: gearTwin, compile: (root: Object3D): Promise<void> => compileGear(root, playerView.rig.root) }, world.player.equipped);
   const gearOf = (hero: PlayerState): Equipment => gear?.shown() ?? hero.equipped;
+  const wornWatch: WornWatch = createWornWatch(world.player.equipped);
   const rivals: HeroViews<HeroCombatView> = createHeroViews((hero: PlayerState): HeroCombatView | null => {
     const loaded: LoadedRig | undefined = loadedHeroRig(content, library, hero);
     return loaded === undefined || !heroClothesReady(content, library, loaded, hero) ? null : heroView(loaded, hero);
@@ -160,14 +160,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
 
   const guard: ActorGuard = createActorGuard(warnInConsole);
 
-  const unloaded = (def: MonsterDef, rig: LoadedRig): string[] => [
-    ...wornOn(rig, wornWearables(content, def.rig, def.wear, null)).filter((id: string): boolean => !library.wearables.has(wearKey(rig.def.frame, id))),
-    ...def.gear.filter((id: string): boolean => !library.attachments.has(id)),
-  ];
-
   const roster: MonsterRoster = createMonsterRoster(scene, library, content, feather, pacer, {
     heroRigId: (): string => playerView.rig.def.id,
-    unloaded,
+    unloaded: (def: MonsterDef, rig: LoadedRig): string[] => unloadedPieces(content, library, def, rig),
     stillMissing: (monsterId: number, defId: string, pieces: string): void => guard.missing(monsterId, defId, pieces),
   });
   const remains: BodyRemains<MonsterEntry> = createBodyRemains<MonsterEntry>(roster.retire);
@@ -209,6 +204,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       shownZone = null;
       return raiseBodies(current, { body: (monster: MonsterState): Object3D | null => roster.entryFor(current, monster, true)?.view.rig.root ?? null, pacer, live: (): boolean => round === raiseRound });
     },
+    takeWorn: (current: World): readonly WornPiece[] => wornWatch.step(current.player.equipped, gearOf(current.player), current.setAside),
+    lightBody: (color: Color, strength: number): void => playerView.hit(color, strength, false),
     refreshWear(current: World): void {
       dressHero(current);
     },

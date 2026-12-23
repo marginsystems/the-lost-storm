@@ -50,7 +50,7 @@ void test('the live gate is shown only once it has drawn', (): void => {
   assert.equal(made.host.live(), false);
   made.say('drawn');
   assert.equal(made.host.live(), true);
-  assert.deepEqual(made.did, ['open wide', 'live']);
+  assert.deepEqual(made.did, ['open wide', 'load', 'live']);
 });
 
 void test('a gate that breaks in the middle lets go of everyone waiting on it', async (): Promise<void> => {
@@ -88,5 +88,5 @@ void test('turning a phone on its side opens the gate again with the other pictu
   made.host.fit();
   Object.assign(made.size, { width: 390, height: 844 });
   made.host.fit();
-  assert.deepEqual(made.did, ['open wide', 'size', 'close', 'still', 'open tall']);
+  assert.deepEqual(made.did, ['open wide', 'load', 'size', 'close', 'still', 'open tall', 'load']);
 });

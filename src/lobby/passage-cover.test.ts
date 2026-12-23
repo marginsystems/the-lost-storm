@@ -33,7 +33,7 @@ function rig(): Rig {
   return {
     did,
     timers,
-    mist: misted({ pass, veil, colour: '#102030', share: (): number => 0.4, timers: timers.timers }),
+    mist: misted({ pass, passed: Promise.resolve(), veil, colour: '#102030', share: (): number => 0.4, timers: timers.timers }),
     plain: veiled(veil, '#102030'),
     work,
     finish: (): void => finish(),
@@ -44,6 +44,7 @@ void test('a short wait past the gate stays in its mist, which then thins over t
   const { mist, work, finish, timers, did } = rig();
   await mist.close();
   const waited: Promise<void> = mist.during(work);
+  await settle();
   await timers.advance(PASSAGE_COVER.patienceMs - 100);
   finish();
   await waited;
@@ -55,6 +56,7 @@ void test('a short wait past the gate stays in its mist, which then thins over t
 void test('a long wait past the gate brings the storm in, at the share the load has reached, and both part together', async (): Promise<void> => {
   const { mist, work, finish, timers, did } = rig();
   const waited: Promise<void> = mist.during(work);
+  await settle();
   await timers.advance(PASSAGE_COVER.patienceMs + 1);
   await settle();
   assert.deepEqual(did, ['storm #102030', 'share 0.4']);

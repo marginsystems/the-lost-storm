@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const SOURCE: URL = new URL('../', import.meta.url);
+const SMALLEST = 12;
+const DRAWN_SMALLER: ReadonlySet<string> = new Set<string>(['.hud-globe-group', '.hud-phone-plate']);
+
+interface PhoneRule {
+  readonly file: string;
+  readonly selector: string;
+  readonly body: string;
+}
+
+function phoneRules(): PhoneRule[] {
+  const sheets: string[] = readdirSync(SOURCE, { recursive: true, encoding: 'utf8' }).filter((name: string): boolean => name.endsWith('.css'));
+  return sheets.flatMap((file: string): PhoneRule[] =>
+    [...readFileSync(new URL(file, SOURCE), 'utf8').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map((match: RegExpExecArray): PhoneRule => ({ file, selector: (match[1] ?? '').trim(), body: match[2] ?? '' }))
+      .filter((rule: PhoneRule): boolean => rule.selector.includes('body.touch')),
+  );
+}
+
+void test('no phone rule sets text under twelve pixels', (): void => {
+  const rules: PhoneRule[] = phoneRules();
+  assert.ok(rules.length > 100, String(rules.length));
+  const small: string[] = rules
+    .filter((rule: PhoneRule): boolean => {
+      const size: string | undefined = /font(?:-size)?:[^;]*?([\d.]+)px/.exec(rule.body)?.[1];
+      return size !== undefined && Number(size) > 0 && Number(size) < SMALLEST;
+    })
+    .map((rule: PhoneRule): string => `${rule.file} ${rule.selector}`);
+  assert.deepEqual(small, []);
+});
+
+void test('a phone never shrinks words with zoom, only the globes and their plate', (): void => {
+  const zoomed: string[] = phoneRules()
+    .filter((rule: PhoneRule): boolean => /(^|[\s;])zoom:/.test(rule.body))
+    .map((rule: PhoneRule): string => rule.selector.split(/\s+/).at(-1) ?? '');
+  assert.deepEqual(zoomed.filter((piece: string): boolean => !DRAWN_SMALLER.has(piece)), []);
+});

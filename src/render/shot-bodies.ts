@@ -330,6 +330,20 @@ function ribbon(): BufferGeometry {
 
 const RIBBON: BufferGeometry = sharedGeometry(ribbon());
 
+const HEAD = SHOT_BODIES.quarrelHead;
+
+const NOSES: Readonly<Record<SolidBody, number>> = {
+  stone: SHOT_BODIES.stoneSize,
+  bone: SHOT_BODIES.boneLength / 2,
+  needle: SHOT_BODIES.needleLength / 2,
+  quarrel: SHOT_BODIES.quarrelLength / 2 + SHOT_BODIES.quarrelGirth * (HEAD.forward + HEAD.long),
+  thorn: SHOT_BODIES.thornLength / 2,
+};
+
+export function noseOf(body: SolidBody): number {
+  return NOSES[body];
+}
+
 export function isSolid(body: VfxBody): body is SolidBody {
   return body !== 'comet' && body !== 'ember';
 }

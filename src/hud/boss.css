@@ -172,11 +172,11 @@ body.touch .hud-boss .boss-name {
 }
 
 body.touch .hud-boss .boss-title {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 body.touch .hud-boss .boss-affinity {
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 body.touch .hud-bark {

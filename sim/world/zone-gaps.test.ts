@@ -51,7 +51,7 @@ function withShore(props: readonly ShoreProp[]): Content {
 }
 
 function rock(x: number): ShoreProp {
-  return { prop: 'crag_low', x, z: 55, rotationDegrees: 0, scale: 1 };
+  return { prop: 'crag_low', x, z: 55, sink: 0, rotationDegrees: 0, scale: 1 };
 }
 
 void test('two rocks a little more than a hero apart in open ground make a narrow lane, and pushed together they make none', (): void => {
