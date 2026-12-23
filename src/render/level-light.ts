@@ -1,8 +1,13 @@
 import type { IUniform, Object3D } from 'three';
 import { AdditiveBlending, Color, CylinderGeometry, DoubleSide, Mesh, ShaderMaterial } from 'three';
 import type { PlayerState, World } from '../../sim/world/types.ts';
+import type { Vec2 } from '../../sim/math.ts';
+import { LEVEL_GOLD } from './effects-palette.ts';
+import type { FlashLights } from './flash-lights.ts';
 import { glsl } from './glsl.ts';
 import { floorUp } from './terrain-lift.ts';
+
+const LEVEL_GLOW = { height: 2.2, intensity: 80, rise: 0.09, decay: 2.3 } as const;
 
 export const LEVEL_LIGHT = {
   total: 1.7,
@@ -101,6 +106,10 @@ void main() {
   gl_FragColor = vec4( mix( uGold, uHot, clamp( ray * 0.9 + ( 1.0 - vHigh ) * 0.12, 0.0, 1.0 ) ) * glow * ${glsl(LEVEL_LIGHT.gain)}, 1.0 );
 }
 `;
+
+export function flashLevel(flashes: Pick<FlashLights, 'flash'>, at: Vec2): void {
+  flashes.flash(at.x, LEVEL_GLOW.height, at.z, LEVEL_GOLD, LEVEL_GLOW.intensity, LEVEL_GLOW.rise, LEVEL_GLOW.decay);
+}
 
 export interface LevelLight {
   readonly keeper: Mesh;

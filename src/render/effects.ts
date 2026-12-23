@@ -1,7 +1,7 @@
 import { wheelClap, wheelPulse } from './wheel-pulse.ts';
 import { createSpellTrails, type SpellTrails } from './spell-trails.ts';
 import type { LevelLight } from './level-light.ts';
-import { createLevelLight } from './level-light.ts';
+import { createLevelLight, flashLevel } from './level-light.ts';
 import { createHeroWake, type HeroWake } from './hero-wake.ts';
 import type { Color, Mesh, Object3D, Scene } from 'three';
 import type { SkillDef } from '../../sim/content/types.ts';
@@ -19,7 +19,7 @@ import type { CombatFeel } from './effects-feel.ts';
 import { createCombatFeel } from './effects-feel.ts';
 import type { MonsterWindup } from './effects-monster-windup.ts';
 import { createMonsterWindup } from './effects-monster-windup.ts';
-import { BLOOD, BONE, createColorCache, DUST, EMBER, LEVEL_GOLD, TELEGRAPH, WHITE } from './effects-palette.ts';
+import { BLOOD, BONE, createColorCache, DUST, EMBER, TELEGRAPH, WHITE } from './effects-palette.ts';
 import type { AddTransient, Transients } from './effects-transients.ts';
 import { createTransients } from './effects-transients.ts';
 import type { KeeperWarmup } from './effects-warmup.ts';
@@ -111,8 +111,6 @@ export const EFFECTS = {
   guardHeight: 1.3,
   guardBack: 0.5,
 } as const;
-
-const LEVEL_GLOW = { height: 2.2, intensity: 80, rise: 0.09, decay: 2.3 } as const;
 
 export interface Effects {
   handle(events: readonly WorldEvent[], world: World): void;
@@ -374,8 +372,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             if (event.hero === world.player.id) {
               camera.levelUp();
               if (!motion.reduced) levelLight.rise(event.hero);
-              const { x, z } = world.player.pos;
-              flashes.flash(x, LEVEL_GLOW.height, z, LEVEL_GOLD, LEVEL_GLOW.intensity, LEVEL_GLOW.rise, LEVEL_GLOW.decay);
+              flashLevel(flashes, world.player.pos);
             }
             handleWorldBurst(burstKit, event, world);
             break;
@@ -493,9 +490,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       clearSkillLights();
     },
     showWorn: (pieces: readonly WornPiece[], world: World): Color | null => lightWorn(flashes, motion.reduced ? null : spray, pieces, world),
-    showKeepers(): () => void {
-      return warmup.show();
-    },
+    showKeepers: (): (() => void) => warmup.show(),
     update(dt: number, world: World): void {
       dashTrails.update(dt, world);
       if (motion.reduced) trails.clear();
