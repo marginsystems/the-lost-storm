@@ -11,7 +11,7 @@ const ARCH_MODEL_HALF: number = 3;
 void test('every number of the waking ground reaches its shader', (): void => {
   assert.doesNotMatch(WAKE_GROUND_HEAD, /\$/);
   assert.doesNotMatch(WAKE_GROUND_COVER, /\$/);
-  assert.equal([...GROUND_FRAGMENT].filter((sign: string): boolean => sign === '(').length, [...GROUND_FRAGMENT].filter((sign: string): boolean => sign === ')').length);
+  assert.equal(GROUND_FRAGMENT.split('(').length, GROUND_FRAGMENT.split(')').length);
 });
 
 void test('the waking ground is drawn only while the arch stands, and only where the ground is bare', (): void => {

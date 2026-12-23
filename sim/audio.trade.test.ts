@@ -14,8 +14,11 @@ void test('asking to buy or sell is silent until the gold changes hands', (): vo
   assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'stash', inventoryIndex: 0 } }), 'equip');
 });
 
+function heard(gained: boolean): readonly string[] {
+  return cuesForCoins(audio, gained).map((cue: SoundCue): string => cue.sound);
+}
+
 void test('coins that come in sound like picked up gold and coins that go out like dropped gold', (): void => {
-  const heard = (gained: boolean): readonly string[] => cuesForCoins(audio, gained).map((cue: SoundCue): string => cue.sound);
   assert.deepEqual(heard(true), ['coin_pickup']);
   assert.deepEqual(heard(false), ['coin_drop']);
 });

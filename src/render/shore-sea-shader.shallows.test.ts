@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { SHORE_SEA_LOOK, shoreSeaParts } from './shore-sea-shader.ts';
 
 void test('the stones on the bottom show through the shallows, and the deep water mirrors the sky in full', (): void => {
-  const { clear, clearTo, film, shallow, deepTo } = SHORE_SEA_LOOK.water;
+  const { clear, clearTo, film, shallow, deepTo }: Readonly<Record<'clear' | 'clearTo' | 'film' | 'shallow' | 'deepTo', number>> = SHORE_SEA_LOOK.water;
   assert.ok(clear < 0.5 && clearTo > 3);
   assert.ok(film > shallow && shallow > 0.4);
   assert.ok(clearTo < deepTo);
@@ -11,7 +11,7 @@ void test('the stones on the bottom show through the shallows, and the deep wate
 });
 
 void test('ripples reach full strength just behind the waterline, before the swell builds', (): void => {
-  const { nearChop, chopTo, depthFrom, depthTo } = SHORE_SEA_LOOK.swell;
+  const { nearChop, chopTo, depthFrom, depthTo }: Readonly<Record<'nearChop' | 'chopTo' | 'depthFrom' | 'depthTo', number>> = SHORE_SEA_LOOK.swell;
   assert.ok(nearChop < 1);
   assert.ok(chopTo > depthFrom && chopTo < depthTo / 2);
 });
