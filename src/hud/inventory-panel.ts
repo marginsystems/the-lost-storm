@@ -279,7 +279,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     showSheet(String(index), view, item, wornBeside(item), main === null ? null : actions[main](), other === null ? null : actions[other](), told);
   };
   const tellRevealed = (): boolean => {
-    const index: number = asked === null ? -1 : inventoryCells.findIndex((view: CellView): boolean => view.current?.uid === asked);
+    const index: number = asked === null ? -1 : inventoryCells.findIndex((held: CellView): boolean => held.current?.uid === asked);
     const view: CellView | undefined = inventoryCells[index];
     if (view === undefined || view.current === null || isUnidentified(view.current)) return false;
     asked = null;

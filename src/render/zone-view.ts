@@ -587,8 +587,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       bell?.update(world.player.pos, dt);
       gate?.update(world, dt);
       vaults.update(world.player.flags, dt);
-      zoneBounce.update(time);
-      zoneLight.update(time);
+      for (const lit of [zoneBounce, zoneLight]) lit.update(time);
       const burning: number = stepFires(dt);
       verges?.update(time);
       ground.update(world.time);

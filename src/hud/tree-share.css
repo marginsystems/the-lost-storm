@@ -11,7 +11,7 @@
   border: 0;
   background: rgba(255, 255, 255, 0.06);
   color: var(--text);
-  font: 600 11px/1.2 var(--sans, system-ui, sans-serif);
+  font: 600 12px/1.2 var(--sans, system-ui, sans-serif);
   letter-spacing: 0.04em;
   cursor: pointer;
   transition:
@@ -61,7 +61,7 @@
   border: 0;
   background: rgba(255, 255, 255, 0.08);
   color: #dce4f0;
-  font: 600 11px/1.2 var(--sans, system-ui, sans-serif);
+  font: 600 12px/1.2 var(--sans, system-ui, sans-serif);
   cursor: pointer;
   transition: background var(--spring-smooth-ms) var(--spring-smooth);
 }

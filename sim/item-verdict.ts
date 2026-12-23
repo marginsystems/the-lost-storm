@@ -374,13 +374,18 @@ function crit(stats: StatBlock): number {
   return 1 + stats.critChance * (stats.critMultiplier - 1);
 }
 
-function swapDetails(content: Content, before: Build, after: Build, threat: Threat): SwapDetails {
+export function attackLine(before: SkillDef | null, after: SkillDef | null, damage: number): string | null {
+  if (after === null) return null;
+  if (before !== null && before.form !== after.form) return t('{old} → {next}', { old: before.name, next: after.name });
+  return percent(damage) === 0 ? null : t('With {skill}', { skill: after.name });
+}
+
+function swapDetails(content: Content, before: Build, after: Build, threat: Threat, damage: number): SwapDetails {
   const single = (build: Build): number => build.stats.maxLife / takenScale(content, build.stats, threat, build.level);
   const hit: number = change(single(after), single(before));
   const lines: string[] = [];
-  const oldSkill: SkillDef | null = lead(before).skill;
-  const newSkill: SkillDef | null = lead(after).skill;
-  if (newSkill !== null) lines.push(oldSkill !== null && oldSkill.form !== newSkill.form ? t('{old} → {next}', { old: oldSkill.name, next: newSkill.name }) : newSkill.name);
+  const attack: string | null = attackLine(lead(before).skill, lead(after).skill, damage);
+  if (attack !== null) lines.push(attack);
   if (percent(hit) !== 0) lines.push(t('{amount} single-hit survival', { amount: signedPercent(hit) }));
   const gain: number = change(crit(after.stats), crit(before.stats));
   if (percent(gain) !== 0) lines.push(t('{amount} from crits', { amount: signedPercent(gain) }));
@@ -420,7 +425,7 @@ export function itemVerdict(content: Content, subject: VerdictSubject, threat: T
   const changed: boolean = replaced === null || replaced.base !== item.base;
   return settle({
     ...scored,
-    details: swapDetails(content, before, after, threat),
+    details: swapDetails(content, before, after, threat, scored.damage),
     gained: changed && base.power !== null ? powerGain(content, item, base, swapped) : null,
     lost: changed && replaced !== null ? powerName(content, baseOf(content, replaced)) : null,
     switched: switchOf(content, subject, swapped, before, after, threat),

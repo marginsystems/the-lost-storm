@@ -6,6 +6,7 @@ import type { SkillDef } from '../../sim/content/types.ts';
 import type { Fields } from '../../sim/content/read.ts';
 import { colour, ContentError, each, fields, flag, text, textList } from '../../sim/content/read.ts';
 import type { Vec2 } from '../../sim/math.ts';
+import { momentOfEcho } from '../../sim/world/moments.ts';
 import type { MonsterState, World, WorldEvent } from '../../sim/world/types.ts';
 import { heft } from './effect-kit.ts';
 import type { GroundLight } from './ground-light.ts';
@@ -67,6 +68,7 @@ export interface FightPalette {
 export interface FightLightData {
   readonly fallback: FightPalette;
   readonly palettes: readonly FightPalette[];
+  readonly echoes?: FightPalette;
 }
 
 function palette(value: unknown, where: string): FightPalette {
@@ -85,9 +87,13 @@ function palette(value: unknown, where: string): FightPalette {
 export function readFightLight(value: unknown, where: string = 'fight-light'): FightLightData {
   const source: Fields = fields(value, where);
   const palettes: FightPalette[] = each(source['palettes'], `${where}.palettes`, palette);
-  const wanted: string = text(source, 'fallback', where);
-  const fallback: FightPalette | undefined = palettes.find((entry: FightPalette): boolean => entry.id === wanted);
-  if (fallback === undefined) throw new ContentError(`${where}.fallback`, `no palette is called ${wanted}`);
+  const named = (field: 'fallback' | 'echoes'): FightPalette => {
+    const wanted: string = text(source, field, where);
+    const found: FightPalette | undefined = palettes.find((entry: FightPalette): boolean => entry.id === wanted);
+    if (found === undefined) throw new ContentError(`${where}.${field}`, `no palette is called ${wanted}`);
+    return found;
+  };
+  const fallback: FightPalette = named('fallback');
   const claimed: Map<string, string> = new Map<string, string>();
   for (const entry of palettes) {
     for (const zone of entry.zones) {
@@ -96,7 +102,7 @@ export function readFightLight(value: unknown, where: string = 'fight-light'): F
       claimed.set(zone, entry.id);
     }
   }
-  return { fallback, palettes };
+  return source['echoes'] === undefined ? { fallback, palettes } : { fallback, palettes, echoes: named('echoes') };
 }
 
 export const FIGHT_LIGHTS: FightLightData = readFightLight(raw);
@@ -196,7 +202,8 @@ export function createFightLight(deps: FightLightDeps, data: FightLightData = FI
   let zone: string = '';
   let shown: FightPalette = data.fallback;
 
-  const paletteOf = (world: World): FightPalette => {
+  const paletteOf = (world: World, actorId: number): FightPalette => {
+    if (data.echoes !== undefined && momentOfEcho(world, actorId) !== null) return data.echoes;
     if (world.zone.id !== zone) {
       zone = world.zone.id;
       shown = paletteFor(data, zone);
@@ -235,7 +242,7 @@ export function createFightLight(deps: FightLightDeps, data: FightLightData = FI
       if (windup <= 0 || reach(monster.pos, world.player.pos) > FIGHT_LIGHT.glowRange) return;
       for (const glow of glows) if (glow.owner === monster.id) settle(glow);
       if (!room(world, monster.pos)) return;
-      const look: FightPalette = paletteOf(world);
+      const look: FightPalette = paletteOf(world, monster.id);
       const color: Color = deps.colorOf(look.windup);
       const radius: number = glowRadius(monster);
       const light: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: 1, band: 0, width: radius * FIGHT_LIGHT.glowWidth, wobble: radius * FIGHT_LIGHT.glowWobble, hollow: FIGHT_LIGHT.glowHollow, grain: FIGHT_LIGHT.glowGrain });
@@ -250,7 +257,7 @@ export function createFightLight(deps: FightLightDeps, data: FightLightData = FI
       if (event.echo || event.team !== 'monster') return;
       const strength: number = releaseStrength(event.skill);
       if (strength < FIGHT_LIGHT.releaseLeast || reach(event.origin, world.player.pos) > FIGHT_LIGHT.releaseRange) return;
-      const look: FightPalette = paletteOf(world);
+      const look: FightPalette = paletteOf(world, event.actorId);
       const { ahead, height }: StrikeSpot = strikeSpot(event.skill);
       const x: number = event.origin.x + event.direction.x * ahead;
       const z: number = event.origin.z + event.direction.z * ahead;
@@ -263,7 +270,7 @@ export function createFightLight(deps: FightLightDeps, data: FightLightData = FI
     fall(event: Extract<WorldEvent, { type: 'death' }>, world: World): void {
       for (const glow of glows) if (glow.owner === event.actorId) settle(glow);
       if (event.team !== 'monster' || reach(event.pos, world.player.pos) > FIGHT_LIGHT.fallRange) return;
-      const look: FightPalette = paletteOf(world);
+      const look: FightPalette = paletteOf(world, event.actorId);
       const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.actorId);
       const radius: number = monster === undefined ? FIGHT_LIGHT.glowRadius : glowRadius(monster);
       deps.spray(event.pos.x, FIGHT_LIGHT.fallHeight * 0.5, event.pos.z, deps.colorOf(look.spark), FIGHT_LIGHT.fallSparks, EMBERS);

@@ -49,7 +49,7 @@
   color: rgba(239, 230, 214, 0.5);
   font-size: 18px;
   line-height: 26px;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: color var(--spring-snappy-ms) var(--spring-snappy), background-color var(--spring-snappy-ms) var(--spring-snappy);
 }
 
@@ -147,7 +147,7 @@
   outline: none;
   background: rgba(255, 255, 255, 0.05);
   color: rgba(239, 230, 214, 0.7);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy),
@@ -181,7 +181,7 @@
 }
 
 .fb-thumb:disabled {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   opacity: 0.55;
   pointer-events: none;
 }
@@ -233,7 +233,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy),
@@ -415,7 +415,7 @@ body.touch .fb-close {
   background: none;
   color: rgba(239, 230, 214, 0.6);
   font: inherit;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition: color var(--spring-snappy-ms) var(--spring-snappy);
 }
 

@@ -110,7 +110,7 @@ function fly(layer: HTMLElement, { trip, from, to, tab }: Route, order: number):
   leaveBare(trip.from.cell, ITEM_TRIP.ms);
   if (tab === null && !trip.joins) {
     item.animate(UNSEEN, timing);
-    for (const mark of trip.to.cell.children) if (mark !== item) mark.animate(AFTER_LANDING, { ...timing, duration: ITEM_TRIP.ms * ITEM_TRIP.settling });
+    for (const mark of trip.to.cell.children) if (CARRIED_MARKS.some((name: string): boolean => mark.classList.contains(name))) mark.animate(AFTER_LANDING, { ...timing, duration: ITEM_TRIP.ms * ITEM_TRIP.settling });
   }
   const motion: Animation = body.animate(frames, { ...timing, fill: 'both' });
   motion.addEventListener('finish', (): void => {

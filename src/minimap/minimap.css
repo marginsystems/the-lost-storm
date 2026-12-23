@@ -130,7 +130,7 @@
   background: radial-gradient(circle at 50% 50%, rgba(14, 17, 22, 0.66), rgba(4, 5, 8, 0.86));
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     width var(--spring-smooth-ms) var(--spring-smooth),
     height var(--spring-smooth-ms) var(--spring-smooth);

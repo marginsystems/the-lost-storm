@@ -28,7 +28,7 @@ import { createStrokes } from './effects-strokes.ts';
 import { minionBurst } from './minion-bursts.ts';
 import { createMendPulses, type MendPulses } from './mend-pulse.ts';
 import type { Shockwave } from './shockwave.ts';
-import { createShockwave } from './shockwave.ts';
+import { charged, createShockwave } from './shockwave.ts';
 import type { Telegraphs } from './telegraphs.ts';
 import { createTelegraphs } from './telegraphs.ts';
 import { hurtKick } from './volley-kick.ts';
@@ -37,7 +37,7 @@ import { createDashTrails, dashTrailKeeper } from './dash-trail.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import type { StormEffects } from './storm-effects.ts';
 import { createStormEffects } from './storm-effects.ts';
-import { matterOf } from './struck-matter.ts';
+import { girthOf, matterOf } from './struck-matter.ts';
 import type { ParticleSystem } from './particles.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { AbilityCues } from './ability-cues.ts';
@@ -256,7 +256,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         if (event.echo || !bladeDrew(event.actorId)) slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, color, event.team === 'monster');
         else flashLight(event.origin.x + event.direction.x * delivery.reach * EFFECTS.bladeAhead, EFFECTS.bladeHeight, event.origin.z + event.direction.z * delivery.reach * EFFECTS.bladeAhead, color, EFFECTS.bladeLight * (1 + weight));
         if (weight <= 0) break;
-        hits.thump(event.origin, event.direction, delivery.reach, weight, color);
+        hits.thump(event.origin, event.direction, delivery.reach, weight, event.skill.vfx.lightning === null ? color : charged(color));
         break;
       }
       case 'nova':
@@ -301,7 +301,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       return;
     }
     hits.flash(event, skillColor);
-    hits.struck(event, skillColor, matterOf(world, event.targetId, 'flesh'));
+    hits.struck(event, skillColor, matterOf(world, event.targetId, 'flesh'), girthOf(world, event.targetId));
   };
 
   const falls: DeathBursts = createDeathBursts({ spray: sparkle, ring, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), scatter: hitBurst.scatter, density: sparkScale, bone: BONE });

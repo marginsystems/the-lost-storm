@@ -33,7 +33,7 @@
   font-weight: 700;
   text-decoration: none;
   outline: none;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy);
@@ -56,7 +56,7 @@
   font-size: 12px;
   text-align: center;
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   outline: none;
   user-select: none;
   -webkit-user-select: none;

@@ -2,7 +2,7 @@ import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { HudView } from '../../sim/world/hud.ts';
 import { hudView, manaShown } from '../../sim/world/hud.ts';
 import { HUD_GATE, tagPart } from '../hud/hud-gate.ts';
-import { createStrideWatch } from './stride-watch.ts';
+import { createStrideWatch, hasFought } from './stride-watch.ts';
 import type { StrideWatch } from './stride-watch.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
@@ -43,6 +43,7 @@ import touchSheetCss from './touch-sheet.css?inline';
 import touchEmotesCss from './touch-emotes.css?inline';
 import touchHeldCss from './touch-held.css?inline';
 import touchCornerCss from './touch-corner.css?inline';
+import touchPointsCss from './touch-points.css?inline';
 import touchGlassCss from './touch-glass.css?inline';
 import touchTextCss from './touch-text.css?inline';
 import touchCardsCss from './touch-cards.css?inline';
@@ -206,7 +207,7 @@ function retire(root: HTMLElement): void {
 
 export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
-  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchGlassCss + touchTitleCss + touchTextCss + touchCardsCss + touchEmotesCss;
+  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchPointsCss + touchGlassCss + touchTitleCss + touchTextCss + touchCardsCss + touchEmotesCss;
   document.head.append(style);
   const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');
@@ -220,7 +221,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   moveHint.textContent = t(TOUCH.moveHint);
   el('i', 'tc-stick-thumb', el('i', 'tc-stick-lesson', stick)).innerHTML = FINGER;
   const learnStore: KeyValueStore = createBrowserStore();
-  stick.classList.toggle('intro', learnStore.read(TOUCH.moveLearnedKey) === null);
+  stick.classList.toggle('intro', learnStore.read(TOUCH.moveLearnedKey) === null && !hasFought(world.player));
   const strides: StrideWatch = createStrideWatch();
   const learnedMove = (): void => {
     if (!stick.classList.contains('intro')) return;
@@ -230,7 +231,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   const actions: HTMLDivElement = el('div', 'tc-actions', layer);
   tagPart(actions, 'frame');
 
-  const { menu }: TouchMenu = createTouchMenu(setup, (): void => reset());
+  const { menu, points }: TouchMenu = createTouchMenu(setup, (): void => reset());
 
   startRotateHint(hudRoot, stick);
 
@@ -551,7 +552,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       return commands;
     },
     update(): void {
-      if (stick.classList.contains('intro') && strides.step(world.player.pos, world.player.moving)) learnedMove();
+      if (stick.classList.contains('intro') && (hasFought(world.player) || strides.step(world.player.pos, world.player.moving))) learnedMove();
       refreshButtons();
       const talking: boolean = world.dialogue !== null;
       if (talking !== document.body.classList.contains(TOUCH.talkingClass)) document.body.classList.toggle(TOUCH.talkingClass, talking);
@@ -559,6 +560,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       const stopped: boolean = player.alive && cannotStep(player);
       if (stick.classList.contains(TOUCH.heldClass) !== stopped) stick.classList.toggle(TOUCH.heldClass, stopped);
       paintTouchButtons(world, views);
+      points.show(player.skillPoints);
     },
     reset,
   };

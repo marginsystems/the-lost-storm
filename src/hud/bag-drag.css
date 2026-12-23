@@ -54,7 +54,7 @@
   border-radius: 4px;
   background: rgba(8, 10, 14, 0.78);
   color: var(--ember);
-  font: 700 11px/1.4 var(--sans);
+  font: 700 12px/1.4 var(--sans);
   white-space: nowrap;
   opacity: 0;
   translate: -50% -4px;

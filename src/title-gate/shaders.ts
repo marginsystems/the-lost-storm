@@ -9,8 +9,10 @@ export const GATE_LIGHT = {
   shed: { soft: 0.045, share: 0.7, knee: 0.9, near: 4.5, floor: 0.004, least: 0.25, most: 1.9, plain: 0.25 },
   dawn: [0.5, 0.7, 0.95],
   mistSettles: 0.55,
+  crisp: -0.5,
 } as const;
 
+const CRISP: string = GATE_LIGHT.crisp.toFixed(2);
 const vector = (parts: readonly number[]): string => `vec3(${parts.map((part: number): string => part.toFixed(4)).join(', ')})`;
 
 export const GATE_HEAD: string = `#version 300 es
@@ -177,7 +179,7 @@ void main() {
   vec2 plane = vec2(mix(u_window.x, u_window.y, v_spot.x), mix(u_window.z, u_window.w, v_spot.y));
   vec2 aside = vec2(abs(abs(plane.x) - POST), abs(plane.y - 1.025)) / vec2(0.8, 1.425);
   float behind = (1.0 - smoothstep(0.9, 0.99, aside.x)) * (1.0 - smoothstep(0.93, 0.99, aside.y));
-  vec3 painted = mix(texture(u_plate, v_spot).rgb, texture(u_posts, postCell(plane)).rgb, behind);
+  vec3 painted = mix(texture(u_plate, v_spot, ${CRISP}).rgb, texture(u_posts, postCell(plane), ${CRISP}).rgb, behind);
   o_colour = shown(lit(v_spot, v_world, unpack(painted)), cover * (1.0 - smoothstep(0.8, 1.0, u_clear)));
 }
 `;
@@ -204,7 +206,7 @@ void main() {
   float cut = texture(u_posts, postCell(v_plane)).a;
   if (cut < 0.004) discard;
   vec2 at = vec2((v_plane.x - u_window.x) / (u_window.y - u_window.x), (v_plane.y - u_window.z) / (u_window.w - u_window.z));
-  o_colour = shown(lit(at, v_world, unpack(texture(u_plate, at).rgb)), cut * (1.0 - smoothstep(0.8, 1.0, u_clear)));
+  o_colour = shown(lit(at, v_world, unpack(texture(u_plate, at, ${CRISP}).rgb)), cut * (1.0 - smoothstep(0.8, 1.0, u_clear)));
 }
 `;
 
@@ -358,7 +360,7 @@ void main() {
   float inside = (1.0 - smoothstep(3.47, 3.52, length(vec2(v_flat.x, max(v_flat.y - 3.2, 0.0)))));
   if (inside < 0.01) discard;
   vec2 at = spot(u_doorWindow, vec3(looked.x, PLANE - high, looked.y));
-  vec3 light = unpack(texture(u_doors, at).rgb);
+  vec3 light = unpack(texture(u_doors, at, ${CRISP}).rgb);
   float warm = part(looked, vec2(0.0, 1.0)).r;
   float glow = part(looked, vec2(1.0, 1.0)).r;
   float bolt = part(looked, vec2(2.0, 1.0)).r;
@@ -426,7 +428,7 @@ uniform sampler2D u_bars;
 uniform vec4 u_barCell;
 out vec4 o_colour;
 void main() {
-  vec4 bar = texture(u_bars, mix(u_barCell.xz, u_barCell.yw, v_spot));
+  vec4 bar = texture(u_bars, mix(u_barCell.xz, u_barCell.yw, v_spot), ${CRISP});
   if (bar.a < 0.01) discard;
   vec3 still = vec3(0.0, -1.0, 0.0);
   float fired = clamp((flame(v_world, facing(still)) + 0.006) / (flame(v_closed, still) + 0.006), 0.0, 1.8);

@@ -87,6 +87,8 @@ interface CaveWallTuning {
   readonly fullFrom: number;
   readonly nearJagged: number;
   readonly clearFrom: number;
+  readonly stoutFrom: number;
+  readonly stout: number;
   readonly fallAlong: number;
   readonly narrowAlong: number;
   readonly fold: number;
@@ -165,7 +167,9 @@ export const CAVE_WALLS: CaveWallTuning = {
   fullFrom: 2,
   nearJagged: 0.35,
   clearFrom: 0.6,
-  fallAlong: 1.5,
+  stoutFrom: 2.4,
+  stout: 0.5,
+  fallAlong: 0.8,
   narrowAlong: 0.8,
   fold: 0.8,
   foldLeast: 0.3,
@@ -221,6 +225,10 @@ export function hideLimit(zone: ZoneDef, look: CaveWallLook, x: number, z: numbe
   if (floorHere(zone, x, z)) return look.low;
   const behind: number = floorAlong(zone, x, z, -Math.SQRT1_2, -Math.SQRT1_2);
   return behind >= CAVE_WALLS.hideReach ? Number.POSITIVE_INFINITY : look.low + Math.max(0, behind - CAVE_WALLS.hideClear) * CAVE_WALLS.hide;
+}
+
+export function stoutLimit(look: CaveWallLook, across: number): number {
+  return across >= CAVE_WALLS.hideReach ? Number.POSITIVE_INFINITY : look.low + Math.max(0, across - CAVE_WALLS.stoutFrom) * CAVE_WALLS.stout;
 }
 
 function steppedNoise(across: number, up: number, salt: number): number {
@@ -296,9 +304,10 @@ function* runOf(zone: ZoneDef, look: CaveWallLook, outline: readonly OutlinePoin
     const near: number = nearness(at);
     const jagged: number = CAVE_WALLS.jagged * terrainNoise(at.x * CAVE_WALLS.jaggedScale, at.z * CAVE_WALLS.jaggedScale, SALT.jagged);
     const ragged: number = terrainNoise(at.x * CAVE_WALLS.raggedScale, at.z * CAVE_WALLS.raggedScale, SALT.ragged) * look.ragged + jagged;
-    const limit: number = hideLimit(zone, look, at.x + at.outX, at.z + at.outZ);
+    const across: number = floorAlong(zone, at.x + at.outX * CAVE_WALLS.clearFrom, at.z + at.outZ * CAVE_WALLS.clearFrom, at.outX, at.outZ);
+    const limit: number = Math.min(hideLimit(zone, look, at.x + at.outX, at.z + at.outZ), stoutLimit(look, across));
     heights[column] = Math.min(limit, look.low + (look.tall + ragged - look.low) * (1 - near)) + jagged * CAVE_WALLS.nearJagged * near;
-    clears[column] = Math.max(0, floorAlong(zone, at.x + at.outX * CAVE_WALLS.clearFrom, at.z + at.outZ * CAVE_WALLS.clearFrom, at.outX, at.outZ) * CAVE_WALLS.meet);
+    clears[column] = Math.max(0, across * CAVE_WALLS.meet);
   }
   easeAlong(heights, steps, CAVE_WALLS.fallAlong);
   easeAlong(clears, steps, CAVE_WALLS.narrowAlong);

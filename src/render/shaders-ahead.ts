@@ -1,10 +1,11 @@
 import type { Camera, Group, Light, Material, Object3D, Scene } from 'three';
-import { Mesh, MeshLambertMaterial, MeshPhongMaterial, MeshStandardMaterial, MeshToonMaterial, ShadowMaterial } from 'three';
+import { MeshLambertMaterial, MeshPhongMaterial, MeshStandardMaterial, MeshToonMaterial, ShadowMaterial } from 'three';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { SettingsStore } from '../settings/store.ts';
 import type { LootView } from './loot-view.ts';
 import { lightsOfNextArea, shownLights } from './next-lights.ts';
 import type { FramePacer } from './paced-work.ts';
+import { isMesh } from './rest-looks.ts';
 import type { ShaderCompiler } from './warm-up.ts';
 import { compileAhead, drawablesOf, lightingOf } from './warm-up.ts';
 import { zoneLamps } from './zone-light-slots.ts';
@@ -39,7 +40,7 @@ function lit(material: Material): boolean {
 }
 
 function allLit(object: Object3D): boolean {
-  if (!(object instanceof Mesh)) return false;
+  if (!isMesh(object)) return false;
   const held: Material | Material[] = object.material;
   return (Array.isArray(held) ? held : [held]).every(lit);
 }
