@@ -73,7 +73,7 @@ import type { Embers } from './embers.ts';
 import { createEmbers } from './embers.ts';
 import { createCampSmoke } from './camp-smoke.ts';
 import type { CampSmoke } from './camp-smoke.ts';
-import { createAwningFlutter } from './awning-flutter.ts';
+import { createAwningFlutter, hangsInWind } from './awning-flutter.ts';
 import type { AwningFlutter } from './awning-flutter.ts';
 import { windAt } from './rain.ts';
 import type { LiddedPlacement, LiddedProps } from './lidded-props.ts';
@@ -402,7 +402,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       looks.set(lookKey, look);
       if (def?.groundPatch === true) withPatchShares(geometry);
       const awning: AwningPlacement | undefined = batch.awning;
-      const flutter: AwningFlutter | null = awning !== undefined && material.name === awning.def.material ? createAwningFlutter(geometry, awning.def) : null;
+      const flutter: AwningFlutter | null = awning !== undefined && hangsInWind(material.name, awning.def) ? createAwningFlutter(geometry, awning.def) : null;
       if (flutter !== null && awning !== undefined) awnings.push({ flutter, windX: Math.sin(awning.yaw), windZ: Math.cos(awning.yaw) });
       const shape: BufferGeometry = flutter?.geometry ?? (fades === null ? geometry : fadeGeometry(geometry, fades));
       if (fades !== null) fadeGeometries.push(shape);

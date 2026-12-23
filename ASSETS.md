@@ -580,8 +580,8 @@ The four sealed vaults are built by `blender/build_vaults.py`, which shares the 
 
 | File | What it is | Source | Licence |
 |---|---|---|---|
-| `public/models/world/banner.glb` | Hanging banner | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/banner_wide.glb` | Wide hanging banner with a boss | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/banner.glb` | Draped banner with a border, an hourglass and a swallow tail | Built by `blender/build_environment.py` from `blender/hanging.py` | MIT |
+| `public/models/world/banner_wide.glb` | The wide form of the draped banner | Built by `blender/build_environment.py` from `blender/hanging.py` | MIT |
 | `public/models/world/bench.glb` | Bench | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/brazier.glb` | Wrought iron fire basket on three bent legs, with a bed of embers, heaped coals and two charred logs | Built by `blender/build_environment.py` from `blender/fire_basket.py` | MIT |
 | `public/models/world/bridge_broken.glb` | Broken timber bridge | Built by `blender/build_road.py` | MIT |

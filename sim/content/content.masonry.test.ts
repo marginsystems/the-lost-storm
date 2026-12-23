@@ -27,6 +27,10 @@ void test('the blocks of the Hall and of the streets are one stone in two shades
   assert.notEqual(hall.tint, street.tint);
 });
 
+void test('cut blocks have the grain of cut stone, not the ripples of wet rock', (): void => {
+  assert.equal(surface('cut_block').normal, surface('monument_stone').normal);
+});
+
 void test('an arch, a well and a waypoint wear plain stone on every block, not the picture of a laid wall', (): void => {
   for (const kind of CONTENT.markers.kinds.values()) {
     const wall: readonly string[] = Object.values(kind.surfaces).filter((id: string): boolean => surface(id).color === LAID_WALL);
