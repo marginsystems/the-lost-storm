@@ -60,11 +60,56 @@ void test('a hint on its plate reads clearly over the pale In-Between, where the
   assert.ok(inVoid >= LEGIBLE.least, `hint text on the void reaches only ${inVoid.toFixed(2)}:1`);
 });
 
-const PAGE = { sheet: [0xb8, 0xa8, 0x86], least: 4.5, leastPixels: 14 } as const;
+const PAGE = { least: 4.5, leastPixels: 14, grain: { rgb: [76, 56, 31], alpha: 0.2 }, across: [0.25, 0.75], down: [0.84, 0.95], samples: 10 } as const;
 
-void test('the line that says how to close the page reads clearly on the darkest part of the sheet', (): void => {
-  const hint: string = block(readFileSync(new URL('./reader.css', import.meta.url), 'utf8'), '.reader-hint');
-  const reached: number = contrast(over(rgbaOf(hint, 'color'), PAGE.sheet), PAGE.sheet);
-  assert.ok(reached >= PAGE.least, `the close hint reaches only ${reached.toFixed(2)}:1`);
+interface Shade {
+  readonly x: number;
+  readonly y: number;
+  readonly from: number;
+  readonly to: number;
+  readonly color: Rgba;
+}
+
+function shadesOf(css: string): readonly Shade[] {
+  const corners: Shade[] = [...css.matchAll(/ellipse at (\d+)% (\d+)%, rgba\((\d+), (\d+), (\d+), ([\d.]+)\), transparent (\d+)%/g)].map(([, x, y, r, g, b, alpha, end]: RegExpMatchArray): Shade => ({
+    x: Number(x) / 100,
+    y: Number(y) / 100,
+    from: Number(end) / 100,
+    to: 0,
+    color: { rgb: [Number(r), Number(g), Number(b)], alpha: Number(alpha) },
+  }));
+  const rim: RegExpExecArray | null = /ellipse at center, transparent (\d+)%, rgba\((\d+), (\d+), (\d+), ([\d.]+)\) 100%/.exec(css);
+  assert.ok(rim !== null, 'no shaded rim on the sheet');
+  return [{ x: 0.5, y: 0.5, from: Number(rim[1]) / 100, to: 1, color: { rgb: [Number(rim[2]), Number(rim[3]), Number(rim[4])], alpha: Number(rim[5]) } }, ...corners.toReversed()];
+}
+
+function shadedAt(ground: readonly [number, number, number], shades: readonly Shade[], x: number, y: number): readonly [number, number, number] {
+  return shades.reduce((under: readonly [number, number, number], shade: Shade): readonly [number, number, number] => {
+    const reachX: number = Math.max(shade.x, 1 - shade.x) * Math.SQRT2;
+    const reachY: number = Math.max(shade.y, 1 - shade.y) * Math.SQRT2;
+    const away: number = Math.hypot((x - shade.x) / reachX, (y - shade.y) / reachY);
+    const strength: number = Math.min(1, Math.max(0, (away - shade.from) / (shade.to - shade.from)));
+    return over({ rgb: shade.color.rgb, alpha: shade.color.alpha * strength }, under);
+  }, ground);
+}
+
+void test('the line that says how to close the page reads clearly wherever it lies on the shaded sheet', (): void => {
+  const css: string = readFileSync(new URL('./reader.css', import.meta.url), 'utf8');
+  const hint: string = block(css, '.reader-hint');
+  const sheet: string = block(css, '.reader-sheet::before');
+  const hex: RegExpExecArray | null = /background-color: #([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/.exec(sheet);
+  assert.ok(hex !== null, 'no paper colour');
+  const paper: readonly [number, number, number] = over(PAGE.grain, [Number.parseInt(hex[1] ?? '', 16), Number.parseInt(hex[2] ?? '', 16), Number.parseInt(hex[3] ?? '', 16)]);
+  const shades: readonly Shade[] = shadesOf(sheet);
+  assert.ok(shades.length >= 3, 'the sheet lost its shaded corners');
+  let least: number = Number.POSITIVE_INFINITY;
+  for (let column: number = 0; column <= PAGE.samples; column += 1) {
+    for (let row: number = 0; row <= PAGE.samples; row += 1) {
+      const at = (range: readonly [number, number], step: number): number => range[0] + ((range[1] - range[0]) * step) / PAGE.samples;
+      const under: readonly [number, number, number] = shadedAt(paper, shades, at(PAGE.across, column), at(PAGE.down, row));
+      least = Math.min(least, contrast(over(rgbaOf(hint, 'color'), under), under));
+    }
+  }
+  assert.ok(least >= PAGE.least, `the close hint reaches only ${least.toFixed(2)}:1`);
   assert.ok(Number(/font-size:\s*(\d+)px/.exec(hint)?.[1] ?? 0) >= PAGE.leastPixels);
 });
