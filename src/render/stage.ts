@@ -25,6 +25,7 @@ import type { GradeUniforms } from './grade.ts';
 import { applyGrade, createGradeUniforms, gradedOutputPass } from './grade.ts';
 import type { Haze } from './haze.ts';
 import { createHaze } from './haze.ts';
+import { HERO_LIGHT_AT } from './hero-glint.ts';
 import { createOpeningEdgeAntialias, type OpeningEdgeAntialias } from './opening-edge-aa.ts';
 import type { Timers } from '../backend/backend.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
@@ -381,6 +382,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       hero.intensity = Math.max(0, heroStrength.value);
       hero.distance = Math.max(0, heroRadius.value);
       hero.position.set(x + STAGE.heroToward * Math.SQRT1_2, floor + heroHeight.value, z + STAGE.heroToward * Math.SQRT1_2);
+      HERO_LIGHT_AT.value.copy(hero.position);
       heroAt.set(x, z);
       heroFloor = floor;
       haze.follow(x, z, floor);
