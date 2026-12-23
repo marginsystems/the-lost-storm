@@ -1,6 +1,8 @@
 import { drawSampleBar } from '../render/health-bars.ts';
 import { el, label } from './dom.ts';
 import { HUD_GATE } from './hud-gate.ts';
+import type { FadeTray } from './paint-fades.ts';
+import { layFades } from './paint-fades.ts';
 import { layBusySwatches, layCurvedSwatches, layFlatSwatches } from './paint-swatches.ts';
 
 export const PAINT_REHEARSAL = {
@@ -18,6 +20,7 @@ export const PAINT_REHEARSAL = {
   fineGlow: { steps: 14, least: 0.18, growth: 1.18 },
   bolt: '20,10 60,50 50,70 90,120',
   sweep: '200deg',
+  panels: ['.inventory-panel'],
   scaled: { from: 40, to: 96, nudge: 0.3 },
 } as const;
 
@@ -257,9 +260,19 @@ function laySamples(root: HTMLElement, tips: readonly HTMLElement[], samples: HT
   for (const tip of tips) el('div', 'hud-tooltip visible', samples).append(tip);
 }
 
+function layPanels(root: HTMLElement, stage: HTMLElement): void {
+  for (const selector of PAINT_REHEARSAL.panels) {
+    const panel: HTMLElement | null = copyOf(root.querySelector(selector));
+    if (panel === null) continue;
+    panel.classList.add('open', 'rehearsal-panel');
+    stage.append(panel);
+  }
+}
+
 export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLElement[]): PaintStage {
   let stage: HTMLElement | null = null;
   let cover: HTMLElement | null = null;
+  let fades: FadeTray | null = null;
   return {
     raise(): void {
       const next: HTMLElement = el('div', `${root.className} paint-rehearsal`, null);
@@ -281,19 +294,23 @@ export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLEle
       layBars(next);
       layScaled(next);
       layBusySwatches(next);
+      layPanels(root, next);
       const over: HTMLElement = el('div', 'paint-rehearsal-over', root.parentElement);
       over.setAttribute('aria-hidden', 'true');
       layCover(over);
+      fades = layFades(over);
       cover = over;
     },
     stir(turn: number): void {
       if (stage !== null) stage.dataset['stir'] = String(turn);
+      fades?.roll(turn);
     },
     strike(): void {
       stage?.remove();
       cover?.remove();
       stage = null;
       cover = null;
+      fades = null;
     },
   };
 }

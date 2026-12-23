@@ -84,7 +84,7 @@
   z-index: 67;
   left: 0;
   top: 0;
-  width: 96px;
+  width: 240px;
   height: 48px;
   overflow: hidden;
   pointer-events: none;
@@ -154,4 +154,8 @@
 
 .rehearsal-sheet.flat > :not(.rehearsal-glows, .rehearsal-swatches, .rehearsal-wash) {
   translate: 0.4px 0.4px;
+}
+
+.rehearsal-panel {
+  will-change: transform;
 }

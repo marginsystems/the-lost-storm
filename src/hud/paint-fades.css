@@ -1,0 +1,74 @@
+.rehearsal-fades {
+  position: absolute;
+  left: 8px;
+  top: 18px;
+  display: flex;
+  gap: 4px;
+}
+
+.rehearsal-fades.grouped {
+  opacity: 0.02;
+  will-change: opacity;
+}
+
+.rehearsal-fades.alone {
+  left: 160px;
+}
+
+.fade {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 16px;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.fade.round {
+  border-radius: 4px;
+}
+
+.fade-paint {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 14px;
+  height: 8px;
+  background: linear-gradient(90deg, #234, #432);
+  will-change: transform, opacity;
+}
+
+.fade.large .fade-paint {
+  width: 300px;
+  height: 300px;
+}
+
+.fade.dim .fade-paint {
+  opacity: 0.3;
+}
+
+.fade.dull .fade-paint {
+  background: linear-gradient(90deg, rgba(10, 13, 20, 0.02), rgba(10, 13, 20, 0.04));
+  filter: brightness(0.8);
+}
+
+.fade.grown .fade-paint {
+  transform: scale(1.013);
+}
+
+.fade.shifted .fade-paint {
+  transform: translate(0.3px, 0.3px);
+}
+
+.fade.cut .fade-paint {
+  left: -4px;
+  top: -3px;
+}
+
+.fade.scroll {
+  overflow: auto;
+}
+
+.fade.scroll .fade-paint {
+  height: 120px;
+}
