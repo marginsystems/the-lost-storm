@@ -44,6 +44,7 @@ import { createAbilityCues } from './ability-cues.ts';
 import type { GatherOrbs } from './gather-orb.ts';
 import { createGatherOrbs, gatherOrbKeepers } from './gather-orb.ts';
 import { lightPoolKeeper } from './light-pool.ts';
+import { strikeMemory } from './memory-strike.ts';
 import type { FireBursts } from './fire-burst.ts';
 import { createFireBursts } from './fire-burst.ts';
 import type { FireCurtains } from './fire-curtain.ts';
@@ -403,6 +404,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'revive':
             handleReviveBurst(burstKit, event, world);
             break;
+          case 'moment_strike':
+            strikeMemory({ kit, char: (x: number, z: number, radius: number): void => hits.char(x, z, radius) }, event.moment.pos, event.moment.def.radius, event.moment.def.tint);
+            break;
           case 'bark':
           case 'minion_strike':
           case 'scene_lead':
@@ -438,7 +442,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'unison_look':
           case 'unison_flinch':
           case 'moment_mark':
-          case 'moment_strike':
           case 'moment_woke':
           case 'moment_ended':
           case 'item_found':

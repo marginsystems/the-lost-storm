@@ -1,6 +1,6 @@
 import type { LoadedModel } from './loaded-model.ts';
 import type { ParticleSystem } from './particles.ts';
-import type { Camera, IUniform, Material, MeshBasicMaterial, Object3D, Scene, Texture } from 'three';
+import type { Camera, IUniform, Material, Object3D, Scene, Texture } from 'three';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, Mesh, MeshStandardMaterial, PointLight, ShaderMaterial, SphereGeometry, Vector2 } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ChestRules, MomentChest, MomentDef, MomentEcho, MomentProp } from '../../sim/content/moment-types.ts';
@@ -13,7 +13,6 @@ import type { MomentFigure, MomentState, World, WorldEvent } from '../../sim/wor
 import type { QualityTier } from '../mobile/quality.ts';
 import type { CharacterLibrary, Dresser } from './character-loader.ts';
 import { loadKeptModel } from './character-loader.ts';
-import { disposeObject, groundArcs, skyBolt } from './effect-shapes.ts';
 import type { ChestView } from './moment-chest.ts';
 import { buildChest, disposeChest, stepChest } from './moment-chest.ts';
 import type { GhostUniforms } from './ghost-material.ts';
@@ -72,8 +71,6 @@ export const MOMENT_VIEW = {
   lightDecay: 1.4,
   desktopLights: 4,
   phoneLights: 0,
-  boltTime: 0.32,
-  arcTime: 0.45,
   flashPower: 0.55,
   brightFlash: 0.8,
   strikeTrauma: 0.22,
@@ -84,7 +81,6 @@ export const MOMENT_VIEW = {
 
 const WHITE: Color = new Color(0xffffff);
 const STILL_GROUND: Color = new Color(0x3a3d47);
-const STRIKE_WHITE: Color = new Color(0xe8f2ff);
 const MARK: Color = new Color(0xb8d2ff);
 
 
@@ -143,12 +139,6 @@ interface MomentEntry {
   shown: number;
   awake: number;
   press: Press;
-}
-
-interface Flash {
-  readonly object: Mesh<BufferGeometry, MeshBasicMaterial>;
-  readonly duration: number;
-  age: number;
 }
 
 interface KeptMoment {
@@ -255,7 +245,6 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
   const floorGeometry: CircleGeometry = new CircleGeometry(1, MOMENT_VIEW.floorSegments);
   const entries: Map<number, MomentEntry> = new Map<number, MomentEntry>();
   let kept: KeptMoment[] = [];
-  let keptStrike: readonly Object3D[] = [];
   let warmed: WarmTarget | null = null;
   let warmedLoads: number = 0;
   const figures: MomentFigures = createMomentFigures({ content, library, feather: deps.tier.msaaSamples > 0 });
@@ -263,7 +252,6 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
   let warmedFigures: number = 0;
   let warming: Promise<void> | null = null;
   const uploaded: WeakMap<Texture, number> = new WeakMap<Texture, number>();
-  const flashes: Flash[] = [];
   const models: Map<string, LoadedModel> = new Map<string, LoadedModel>();
   const lights: PointLight[] = [];
   const zeroFlash: RigGlow = createRigGlow();
@@ -415,15 +403,6 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
   };
 
   const strike = (moment: MomentState): void => {
-    const color: Color = STRIKE_WHITE.clone().lerp(new Color(moment.def.tint), 0.25);
-    const bolt: Mesh<BufferGeometry, MeshBasicMaterial> = skyBolt(color);
-    bolt.position.set(moment.pos.x, 0, moment.pos.z);
-    scene.add(bolt);
-    flashes.push({ object: bolt, duration: MOMENT_VIEW.boltTime, age: 0 });
-    const arcs: Mesh<BufferGeometry, MeshBasicMaterial> = groundArcs(color, moment.def.radius);
-    arcs.position.set(moment.pos.x, MOMENT_VIEW.floorLift, moment.pos.z);
-    scene.add(arcs);
-    flashes.push({ object: arcs, duration: MOMENT_VIEW.arcTime, age: 0 });
     deps.flash(moment.def.bright ? MOMENT_VIEW.brightFlash : MOMENT_VIEW.flashPower);
     deps.trauma(MOMENT_VIEW.strikeTrauma);
   };
@@ -495,11 +474,6 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
   const clear = (): void => {
     for (const entry of entries.values()) dispose(entry);
     entries.clear();
-    for (const flash of flashes) {
-      disposeObject(flash.object);
-      flash.object.removeFromParent();
-    }
-    flashes.length = 0;
   };
 
   const dressKept = async (renderer: MomentCompiler, camera: Camera): Promise<void> => {
@@ -546,17 +520,6 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
         dispose(entry);
         entries.delete(id);
       }
-      for (let index: number = flashes.length - 1; index >= 0; index -= 1) {
-        const flash: Flash | undefined = flashes[index];
-        if (flash === undefined) continue;
-        flash.age += dt;
-        const left: number = 1 - flash.age / flash.duration;
-        flash.object.material.opacity = Math.max(0, left);
-        if (left > 0) continue;
-        disposeObject(flash.object);
-        flash.object.removeFromParent();
-        flashes.splice(index, 1);
-      }
     },
     async prepare(renderer: MomentCompiler, camera: Camera): Promise<void> {
       warmed = { renderer, camera };
@@ -581,15 +544,9 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
         pacer,
         PACED_WORK.frameBudgetMs,
       );
-      const bolt: Mesh<BufferGeometry, MeshBasicMaterial> = skyBolt(STRIKE_WHITE);
-      const arcs: Mesh<BufferGeometry, MeshBasicMaterial> = groundArcs(STRIKE_WHITE, 4);
-      holder.add(bolt, arcs);
       await warmRoots(renderer, [holder], camera, scene, uploaded, pacer);
       for (const { entry } of warm) entry.group.visible = false;
-      bolt.visible = false;
-      arcs.visible = false;
       kept = warm;
-      keptStrike = [bolt, arcs];
     },
     warm(renderer: MomentCompiler, camera: Camera): Promise<void> {
       if (warming !== null) return warming;
@@ -603,7 +560,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       return warming;
     },
     showWarm(x: number, z: number): () => void {
-      const shown: Object3D[] = [...kept.map(({ entry }: KeptMoment): Object3D => entry.group), ...keptStrike];
+      const shown: Object3D[] = kept.map(({ entry }: KeptMoment): Object3D => entry.group);
       const before: { readonly object: Object3D; readonly x: number; readonly z: number }[] = shown.map((object: Object3D): { readonly object: Object3D; readonly x: number; readonly z: number } => ({ object, x: object.position.x, z: object.position.z }));
       for (const object of shown) {
         object.position.x = x;
