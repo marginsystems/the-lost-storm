@@ -14,6 +14,8 @@ const ITEM_TRAVEL = {
   still: '(prefers-reduced-motion: reduce)',
 } as const;
 
+export const CARRIED_MARKS: readonly string[] = ['cell-count', 'cell-unread', 'cell-new', 'cell-better'];
+
 const UNSEEN: Keyframe[] = [{ opacity: 0 }, { opacity: 0 }];
 const AFTER_LANDING: Keyframe[] = [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 1 / ITEM_TRIP.settling }];
 
@@ -87,6 +89,7 @@ function slide({ trip, from, to }: Route): void {
   item.classList.add(ITEM_TRAVEL.sliding);
   const frames: Keyframe[] = tripSteps({ ...from, size: 1 }, { ...to, size: 1 }, false).map((step: TripStep): Keyframe => ({ translate: `${(step.x - to.x).toFixed(1)}px ${(step.y - to.y).toFixed(1)}px` }));
   leaveBare(trip.from.cell, ITEM_TRIP.slideMs);
+  for (const mark of trip.to.cell.children) if (CARRIED_MARKS.some((name: string): boolean => mark.classList.contains(name))) mark.animate(AFTER_LANDING, { duration: ITEM_TRIP.slideMs * ITEM_TRIP.settling, easing: 'linear' });
   const motion: Animation = item.animate(frames, { duration: ITEM_TRIP.slideMs, easing: 'linear' });
   const settle = (): void => item.classList.remove(ITEM_TRAVEL.sliding);
   motion.addEventListener('finish', settle);
