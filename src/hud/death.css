@@ -88,6 +88,14 @@
   transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
 }
 
+body.touch:has(> :where(#app) > :where(#hud) > .death-screen.visible) .tc-stick,
+body.touch:has(> :where(#app) > :where(#hud) > .death-screen.visible) .tc-btn,
+body.touch:has(> :where(#app) > :where(#hud) > .death-screen.visible) .tc-menu,
+body.touch:has(> :where(#app) > :where(#hud) > .death-screen.visible) .tc-rotate {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .death-screen.closing {
   pointer-events: none;
 }

@@ -65,7 +65,7 @@ import { conditionProblems } from './road.ts';
 import { actEnd, drifts, retiredZones, triggers } from './parse-road.ts';
 import { momentField } from './parse-moments.ts';
 import { wardDef, zoneScenes } from './parse-scene.ts';
-import { zoneHeroLight, zoneWeather } from './parse-weather.ts';
+import { zoneFires, zoneHeroLight, zoneWeather } from './parse-weather.ts';
 import { zoneTerrain } from './parse-terrain.ts';
 import { zoneTunnels } from './parse-tunnel.ts';
 import { zoneFalls } from './parse-fall.ts';
@@ -443,6 +443,7 @@ export function zone(value: unknown, where: string): ZoneDef {
     moments: momentField(source['moments'], `${where}.moments`),
     weather: zoneWeather(source['weather'], `${where}.weather`),
     heroLight: zoneHeroLight(source['heroLight'], `${where}.heroLight`),
+    fires: zoneFires(source['fires'], `${where}.fires`),
     tunnels: zoneTunnels(source['tunnels'], `${where}.tunnels`),
     falls: zoneFalls(source['falls'], `${where}.falls`),
   };

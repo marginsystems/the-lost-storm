@@ -45,7 +45,8 @@ void test('a short wait past the gate stays in its mist, which then thins over t
   await mist.close();
   const waited: Promise<void> = mist.during(work);
   await settle();
-  await timers.advance(PASSAGE_COVER.patienceMs - 100);
+  await timers.advance(PASSAGE_COVER.glanceMs);
+  await timers.advance(PASSAGE_COVER.patienceMs - PASSAGE_COVER.glanceMs - 100);
   finish();
   await waited;
   await mist.lift();
@@ -57,7 +58,8 @@ void test('a long wait past the gate brings the storm in, at the share the load 
   const { mist, work, finish, timers, did } = rig();
   const waited: Promise<void> = mist.during(work);
   await settle();
-  await timers.advance(PASSAGE_COVER.patienceMs + 1);
+  await timers.advance(PASSAGE_COVER.glanceMs);
+  await timers.advance(PASSAGE_COVER.patienceMs - PASSAGE_COVER.glanceMs);
   await settle();
   assert.deepEqual(did, ['storm #102030', 'share 0.4']);
   finish();

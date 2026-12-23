@@ -9,6 +9,7 @@ export const AURA_FRONT = {
   turn: -0.9,
   height: GROUND_LIGHT.height + 0.05,
   shape: { arms: 5, arc: 1.2, pitch: 0.12, taper: 0.85, wobble: 0.2, halo: { width: 0.32, strength: 0.9 }, core: { width: 0.072, strength: 2.1, grain: 0.2 } },
+  storm: { arms: 7, arc: 0.8, pitch: 0.05, taper: 0.7, wobble: 0.75, halo: { width: 0.6, strength: 0.55, grain: 0.7 }, core: { width: 0.05, strength: 1.1, grain: 0.75 } },
 } as const;
 
 export interface AuraFront {
@@ -21,8 +22,8 @@ export function frontReach(t: number): number {
   return AURA_FRONT.from + (1 - AURA_FRONT.from) * spread(t);
 }
 
-export function createAuraFront(color: Color, radius: number, heading: number): AuraFront {
-  const arms: LightArms = createLightArms(color, radius, heading, AURA_FRONT.shape);
+export function createAuraFront(color: Color, radius: number, heading: number, storm: boolean = false): AuraFront {
+  const arms: LightArms = createLightArms(color, radius, heading, storm ? AURA_FRONT.storm : AURA_FRONT.shape);
   return {
     meshes: arms.meshes,
     place: arms.place,

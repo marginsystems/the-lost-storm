@@ -13,7 +13,7 @@ import type { Rainfall } from './render/rainfall.ts';
 import type { Stage } from './render/stage.ts';
 import { standLift } from './render/terrain-lift.ts';
 import type { WarmTally } from './render/warm-up.ts';
-import { WARM_UP, waitWithin, warmUpWithin } from './render/warm-up.ts';
+import { primePaced, WARM_UP, waitWithin, warmUpWithin } from './render/warm-up.ts';
 import type { GraphicsPreset } from './settings/settings.ts';
 import type { BuiltZone } from './transition.ts';
 import type { ZoneStage } from './zone-stage.ts';
@@ -48,6 +48,13 @@ export interface ZoneShowDeps {
   readonly progress?: LoadProgress<ZonePart>;
 }
 
+export async function compilePasses(stage: Pick<Stage, 'compileFrame'>, timers: Timers): Promise<void> {
+  const compiling = async (): Promise<void> => {
+    await stage.compileFrame();
+  };
+  await waitWithin(compiling(), timers, WARM_UP.compileWaitMs);
+}
+
 export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
   const { world, zones, stage, actors, loot, rain } = deps;
   return async (waitMs: number, inView?: () => boolean, tally?: WarmTally): Promise<void> => {
@@ -58,7 +65,11 @@ export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
     const budget: FrameBudget = (): number => (covered && warming.caughtUp() ? PACED_WORK.frameBudgetMs : 0);
     const late: FramePacer = gpuPaced(heldWhile(pacer, paused), stage.gpu);
     const echoes = await actors.prepareZone(world);
-    return warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warming, late, budget, tally);
+    const passes: Promise<void> = covered ? compilePasses(stage, createBrowserTimers()) : Promise.resolve();
+    await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warming, late, budget, tally);
+    await passes;
+    const primeUntil: number = pacer.now() + WARM_UP.compileWaitMs;
+    if (covered) await primePaced(stage, warming, (): boolean => pacer.now() < primeUntil, budget);
   };
 }
 

@@ -15,6 +15,7 @@ import type { PlayerState } from '../../sim/world/types.ts';
 import { clipUrl, rigClipNames } from '../../sim/content/clips.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import { disposeMaterialTextures, shrinkModelTextures } from '../mobile/textures.ts';
+import { hangPanels } from './cloth-panels.ts';
 import { groupBodies, skinnedMeshes } from './wearables.ts';
 import type { BodyGroupings } from './wearables.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
@@ -323,6 +324,8 @@ async function buildRig(loader: GLTFLoader, publicDef: RigDef, own: PrivateBodyF
   const template: Object3D = cloneSkinned(main.scene);
   await gate.turn();
   const grouping: BodyGroupings = groupBodies(skinnedMeshes(template), def.bodyParts);
+  await gate.turn();
+  if (def.cloth !== undefined) hangPanels(template, def.cloth);
   return withPrivateClips({
     def,
     template,

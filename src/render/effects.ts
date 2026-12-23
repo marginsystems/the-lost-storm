@@ -67,13 +67,13 @@ import type { FlameSite, TorchFlames } from './torch-flames.ts';
 import { createTorchFlames } from './torch-flames.ts';
 import type { NovaBurst } from './nova-burst.ts';
 import { createNovaBurst } from './nova-burst.ts';
-import { weaponGleamKeeper } from './weapon-gleam.ts';
 import { bladeTrailKeeper } from './blade-trail.ts';
 import type { TailwindGlow } from './tailwind-glow.ts';
 import { createTailwindGlow } from './tailwind-glow.ts';
 import type { HitBurst } from './hit-burst.ts';
 import { createHitBurst, hitBurstKeeper } from './hit-burst.ts';
 import { groundStainKeeper } from './ground-stains.ts';
+import { weaponGleamKeeper } from './weapon-gleam.ts';
 import { sparking, sprayInto } from './spark-spray.ts';
 import type { Spray } from './spark-spray.ts';
 import type { DeathBursts } from './death-bursts.ts';
@@ -146,12 +146,14 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const levelLight: LevelLight = createLevelLight(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), weaponGleamKeeper(), groundStainKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), levelLight.keeper];
+  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), levelLight.keeper];
   const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
 
   const foamOf = (vfx: SkillVfx): Color | null => (vfx.water === null ? null : colorOf(vfx.water.foam));
+
+  warmup.join([weaponGleamKeeper(), groundStainKeeper()]);
 
   const add: AddTransient = transients.add;
 
@@ -176,7 +178,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const sparkle: Spray = sprayInto(sparking(particles, hitBurst.scatter, (): number => sparkScale() * detail()));
 
   const strokes: Strokes = createStrokes(add);
-  const { slash, ring, mark } = strokes;
+  const { slash, rake, ring, mark } = strokes;
   const surf = (x: number, z: number, radius: number, foam: Color, water: Color, duration: number): void => surfWave(add, x, z, radius, foam, water, duration);
 
   const cues: AbilityCues = createAbilityCues({ add, spray, flashLight, gather: riseLight, ring });
@@ -255,6 +257,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       case 'nova':
         if (wheel) wheelPulse(add, burstKit, event.origin, delivery.radius, Math.atan2(event.direction.x, event.direction.z), motion.reduced);
         else burst(event.origin.x, event.origin.z, delivery.radius, event.skill);
+        if (event.skill.vfx.style === 'claw') rake(event.origin.x, event.origin.z, event.direction, delivery.radius, color);
         break;
       case 'mark':
       case 'field':

@@ -4,10 +4,10 @@ export const SHORE_SEA_LOOK = {
   line: { at: -0.6, sway: 5.2, ragged: 1.5, lag: 0.55 },
   swash: { rate: 0.105, low: -2.4, high: 2.7, second: 0.72, upTo: 0.3, downFrom: 0.36, wet: 0.1, reach: 3.6, reachSoft: 2.2, grain: 0.5, gloss: 0.55, smooth: 0.45, damp: 0.9, dark: 0.6 },
   foam: { fray: 0.22, edge: 0.62, thin: 0.05, lace: 0.21, laceScale: 0.23, fineScale: 0.71, fadeFrom: 0.6, fade: 5.2, ageing: 0.6, edgeFray: 0.5, drift: 0.021, fineDrift: 1.7, margin: 1, rough: 0.85, white: 0.62 },
-  swell: { length: 0.92, rate: 0.62, warp: 5.2, second: 1.71, secondRate: 0.94, depthFrom: 0.8, depthTo: 7, lean: 0.3, sharp: 3, chop: 0.34, chopDrift: 0.045, nearChop: 0.4, fray: 0.35, slack: 0.35, along: 0.94, across: 0.34, secondLean: 0.5 },
+  swell: { length: 0.92, rate: 0.62, warp: 5.2, second: 1.71, secondRate: 0.94, depthFrom: 0.8, depthTo: 7, lean: 0.3, sharp: 3, chop: 0.34, chopDrift: 0.045, nearChop: 0.45, chopTo: 2.6, fray: 0.35, slack: 0.35, along: 0.94, across: 0.34, secondLean: 0.5 },
   crest: { coarse: 0.6, fine: 0.4, open: 0.96, openBy: 0.46, solid: 1.06, solidBy: 0.24, from: 0.72, to: 0.98, near: 2.4, nearSoft: 1.6, fadeFrom: 4.4, far: 13, second: 0.9, base: 0.8, fray: 0.35, glow: 0.55, secondGlow: 0.7 },
   rocks: { wide: 3.7, calm: 0.42, froth: 0.95, from: 0.03, to: 0.3, slack: 0.66, torn: 0.3, tornTo: 0.66, shade: 0.45, dark: 0.6 },
-  water: { film: 0.6, shallow: 0.35, shallowTo: 2.5, deepFrom: 0.5, deepTo: 6.5, rough: 0.3 },
+  water: { film: 0.8, shallow: 0.5, shallowTo: 4, clear: 0.42, clearTo: 5, deepFrom: 0.5, deepTo: 6.5, rough: 0.3 },
   rain: { cell: 1.25, ring: 0.24, rate: 0.9, secondCell: 1.31, secondRate: 1.02, secondLag: 0.4 },
   mist: { from: -26, to: -13, sway: 5 },
 } as const;
@@ -47,7 +47,7 @@ float seaPhaseB = ( inland * $swell.along$ + shoreAt.x * $swell.across$ ) * $swe
 float seaWave = pow( 0.5 + 0.5 * sin( seaPhase ), $swell.sharp$ );
 float seaWaveB = pow( 0.5 + 0.5 * sin( seaPhaseB ), $swell.sharp$ );
 vec2 seaLean = vec2( 0.0, cos( seaPhase ) * ( $swell.slack$ + seaWave ) ) * $swell.lean$ * seaTold + vec2( $swell.across$, $swell.along$ ) * cos( seaPhaseB ) * ( $swell.slack$ + seaWaveB ) * $swell.lean$ * $swell.secondLean$ * seaTold;
-seaLean += ( ( chopA.ba + chopB.ba ) - 1.0 ) * $swell.chop$ * mix( $swell.nearChop$, 1.0, seaTold );
+seaLean += ( ( chopA.ba + chopB.ba ) - 1.0 ) * $swell.chop$ * mix( $swell.nearChop$, 1.0, smoothstep( 0.0, $swell.chopTo$, seaOut ) );
 #ifdef SHORE_FINE
 if ( sea > 0.5 ) seaLean += ( shoreRing( shoreAt * $rain.cell$, uShoreTime * $rain.rate$ ) + shoreRing( shoreTurned * $rain.cell$ * $rain.secondCell$, uShoreTime * $rain.secondRate$ + $rain.secondLag$ ) ) * $rain.ring$;
 #endif
@@ -77,7 +77,7 @@ ground = mix( ground, uSeaFoam, seaFoam * $foam.white$ );
 groundRough = mix( groundRough, groundRough * $swash.gloss$, seaWet );
 groundRough = mix( mix( groundRough, $water.rough$, sea ), $foam.rough$, seaFoam );
 lean = mix( lean * ( 1.0 - $swash.smooth$ * seaWet ), seaLean, sea );
-pool = max( pool * ( 1.0 - sea ), sea * ( 1.0 - seaFoam ) );
+pool = max( pool * ( 1.0 - sea ), sea * ( 1.0 - seaFoam ) * mix( $water.clear$, 1.0, smoothstep( 0.0, $water.clearTo$, seaOut ) ) );
 damp = max( damp, seaWet * $swash.damp$ );
 float seaMist = smoothstep( $mist.from$, $mist.to$, inland + ( wide.g - 0.5 ) * $mist.sway$ );
 `;

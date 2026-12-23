@@ -10,7 +10,8 @@ export const HIT_BURST = {
   floorGap: 0.03,
   longest: 0.7,
   puffGrow: 1.7,
-  flashThin: 0.16,
+  flashThin: 0.12,
+  flashHeart: 42,
   order: 10,
   rewindAfter: 600,
   landingSteps: 20,
@@ -112,7 +113,7 @@ void main() {
     float thin = ${HIT_BURST.flashThin.toFixed(2)} * (0.4 + 0.6 * fade);
     float slash = exp(-pow(vCorner.x / thin, 2.0)) * pow(max(0.0, 1.0 - abs(vCorner.y)), 1.6);
     float cross = exp(-pow(vCorner.y / (thin * 0.7), 2.0)) * pow(max(0.0, 1.0 - abs(vCorner.x) * 1.7), 2.0) * 0.6;
-    float middle = exp(-dot(vCorner, vCorner) * 16.0);
+    float middle = exp(-dot(vCorner, vCorner) * ${HIT_BURST.flashHeart.toFixed(1)}) * 0.8;
     shape = (slash + cross + middle) * fade * fade;
     hot = clamp(slash + middle, 0.0, 1.0);
   } else {

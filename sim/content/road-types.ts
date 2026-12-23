@@ -68,6 +68,11 @@ export interface ZoneHeroLight {
   readonly rim: number;
 }
 
+export interface ZoneFires {
+  readonly gain: number;
+  readonly reach: number;
+}
+
 export interface ZoneWeather {
   readonly lightning: ZoneLightning | null;
   readonly rain: number;

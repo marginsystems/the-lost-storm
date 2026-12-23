@@ -18,7 +18,7 @@ void test('a vertex shader never carries code only a fragment shader can run', (
 });
 
 void test('every function a gate shader calls is in it', (): void => {
-  const own: readonly string[] = ['pack', 'unpack', 'shown', 'project', 'spot', 'noise', 'clouds', 'cell', 'spill', 'gapWidth', 'turned', 'part', 'relief', 'swung', 'hole', 'lit', 'postCell', 'facing', 'flame', 'flicker', 'struck'];
+  const own: readonly string[] = ['pack', 'unpack', 'shown', 'project', 'spot', 'noise', 'clouds', 'cell', 'spill', 'gapWidth', 'turned', 'part', 'relief', 'swung', 'hole', 'lit', 'postCell', 'facing', 'flame', 'flicker', 'struck', 'shed'];
   SOURCES.forEach(([name, source]: readonly [string, string]): void => own.forEach((called: string): void => {
     if (!new RegExp(`\\b${called}\\(`).test(source)) return;
     assert.match(source, new RegExp(`(float|vec2|vec3|vec4) ${called}\\(`), `${name} calls ${called}`);

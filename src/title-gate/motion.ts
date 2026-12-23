@@ -6,7 +6,7 @@ export const GATE_MOTION = {
   swing: { rate: 3.1, angle: 1.4 },
   walk: { after: 0.26, rate: 2.7, from: -17, to: 1.4 },
   cross: { passes: { lobby: 0.55, mist: 0.8 }, takes: { lobby: 1.7, mist: 1.02 }, clearFrom: 0.5, clearTo: 1.35, mistFrom: 0.44, mistTo: 1.02 },
-  thin: { takes: 1.2 },
+  thin: { takes: 1.2, slows: 1.3 },
   rush: { farShutter: 0.012, nearShutter: 0.026, farEye: -14, nearEye: -6.5, nearest: 1.6, arch: 0.2, most: 0.085 },
   back: { takes: 1.7, walkRate: 3.6, swingAfter: 0.12, swingRate: 4.2, clearTo: 0.55, barsAfter: 1.05, ringAfter: 1.1, ringRate: 9 },
   fill: { rate: 5, fullFrom: 0.996, flash: 1.9 },
@@ -54,6 +54,11 @@ export function clamp(value: number, low: number = 0, high: number = 1): number 
 export function ease(from: number, to: number, value: number): number {
   const share: number = clamp((value - from) / (to - from));
   return share * share * (3 - 2 * share);
+}
+
+export function thinning(age: number): number {
+  const { takes, slows } = GATE_MOTION.thin;
+  return 1 - (1 - clamp(age / takes)) ** slows;
 }
 
 export function springTo(age: number, rate: number, damping: number = 1): number {
@@ -162,14 +167,14 @@ export function gatePose(times: GateTimes, now: number, attention: number): Gate
   if (times.returned !== null) return returningPose(now - times.returned, attention);
   const rest: GatePose = restingPose(attention);
   if (times.pressed === null) return rest;
-  const { ring, bars, strain, swing, walk, cross, light, thin } = GATE_MOTION;
+  const { ring, bars, strain, swing, walk, cross, light } = GATE_MOTION;
   const age: number = now - times.pressed;
   const parted: number = times.parted === null ? 0 : Math.max(0, now - times.parted);
   const opening: number = springTo(parted, swing.rate);
   const [across, up] = sway(times, now);
   const straining: number = Math.max(rest.angle, strainAt(age - strain.at));
   const released: number = ease(0, strain.at, age);
-  const thinned: number = times.thinned === null ? 0 : ease(0, thin.takes, now - times.thinned);
+  const thinned: number = times.thinned === null ? 0 : thinning(now - times.thinned);
   const eye: number = walk.from + (walk.to - walk.from) * springTo(parted - walk.after, walk.rate);
   const misty: number = times.ending === 'mist' ? ease(cross.mistFrom, cross.mistTo, parted) : 0;
   return {

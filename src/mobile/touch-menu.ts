@@ -1,4 +1,5 @@
 import type { Hud, HudPanel } from '../hud/hud-api.ts';
+import { ASK_FOR_BAG } from '../hud/ask-for-bag.ts';
 import { el, setText } from '../hud/dom.ts';
 import { panelPart, tagPart } from '../hud/hud-gate.ts';
 import { iconSvg } from '../hud/icons.ts';
@@ -107,10 +108,12 @@ export function createTouchMenu(setup: TouchMenuSetup, reset: () => void): Touch
     bagShown = false;
     syncTabs();
   });
-  bagTab.addEventListener('click', (): void => {
+  const showBag = (): void => {
     bagShown = true;
     syncTabs();
-  });
+  };
+  bagTab.addEventListener('click', showBag);
+  hudRoot.addEventListener(ASK_FOR_BAG, showBag);
   const syncClose = (): void => {
     close.classList.toggle('on', hudRoot.querySelector('.hud-panel.open, .atlas.open') !== null);
     syncTabs();

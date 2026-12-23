@@ -1,9 +1,11 @@
 import type { IUniform, Object3D } from 'three';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, PointLight, Points, ShaderMaterial, Vector3 } from 'three';
 import { areaOf } from '../../sim/world/areas.ts';
+import type { VfxLightning } from '../../sim/content/types.ts';
 import type { AreaState, World } from '../../sim/world/types.ts';
 import type { AuraFront } from './aura-front.ts';
 import { AURA_FRONT, createAuraFront } from './aura-front.ts';
+import type { EffectKit } from './effect-kit.ts';
 import type { AddTransient } from './effects-transients.ts';
 import type { BurstOptions } from './particles.ts';
 import { floorUp } from './terrain-lift.ts';
@@ -57,7 +59,11 @@ export const AURA_RIBBONS = {
   onsetSparks: 26,
   onsetLight: 30,
   refreshSurge: 0.85,
+  crawlForks: 6,
+  crawlReach: 1.15,
 } as const;
+
+const CRAWL: VfxLightning = { forks: 2, glow: 0.7, afterglow: 0.34, jitter: 0.9, width: 1.15, core: 0.75 };
 
 export const AURA_RIBBON_VERTEX: string = `
 attribute vec2 strip;
@@ -346,6 +352,7 @@ export function auraRibbonKeeper(color: Color): Mesh<BufferGeometry, ShaderMater
 }
 
 export interface AuraRibbonKit {
+  readonly kit?: Pick<EffectKit, 'crawl'>;
   readonly add: AddTransient;
   readonly addObject: (object: Object3D) => void;
   readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
@@ -373,7 +380,10 @@ export function createAuraRibbonSet(kit: AuraRibbonKit): AuraRibbonSet {
 
   const flourish = (area: AreaState, color: Color): void => {
     const { x, z } = area.pos;
-    const front: AuraFront = createAuraFront(color, areaOf(area.skill)?.radius ?? 0, Math.random() * Math.PI * 2);
+    const radius: number = areaOf(area.skill)?.radius ?? 0;
+    const storm: boolean = area.skill.vfx.style === 'storm';
+    const front: AuraFront = createAuraFront(color, radius, Math.random() * Math.PI * 2, storm);
+    if (storm) kit.kit?.crawl(x, z, color, CRAWL, radius * AURA_RIBBONS.crawlReach, AURA_RIBBONS.crawlForks, 0);
     front.place(x, floorUp(x, AURA_FRONT.height, z), z);
     for (const mesh of front.meshes) kit.add(mesh, AURA_FRONT.time, front.pose, null);
     kit.spray(x, 0.4, z, color, AURA_RIBBONS.onsetSparks, { speed: { min: 0.8, max: 2.6 }, lift: { min: 2.2, max: 4.6 }, life: { min: 0.45, max: 0.95 }, size: { min: 0.12, max: 0.3 }, gravity: -1.2, drag: 1.6, jitter: 0.35 });
