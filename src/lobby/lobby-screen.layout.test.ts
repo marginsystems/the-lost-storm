@@ -71,6 +71,27 @@ void test('setting out leaves the creator on the panel while the storm closes ov
   assert.match(source, /if \(spent\) clearCreator\(\);/);
 });
 
+void test('the text of the character cards and of the panel under them starts on one line', (): void => {
+  const side = (text: string): string | undefined => text.trim().split(/\s+/)[1];
+  const paddings: string[] = [];
+  for (const name of ['lobby-screen.css', 'character-creator.css']) {
+    for (const found of read(name).matchAll(/(?:\.lobby-sheet|\.strip-card)(?:\[[^\]]*\])? \{([^}]*)\}/g)) {
+      const padding: RegExpExecArray | null = /padding: ([^;]+);/.exec(found[1] ?? '');
+      if (padding?.[1] !== undefined) paddings.push(side(padding[1]) ?? '');
+    }
+  }
+  assert.ok(paddings.length >= 5);
+  assert.deepEqual([...new Set(paddings)], ['14px']);
+});
+
+void test('the rows only one body has fold open and shut, and no control in the creator is outlined', (): void => {
+  const css: string = read('character-creator.css');
+  assert.match(css, /\.creator-fold \{[^}]*grid-template-rows: 0fr;[^}]*visibility: hidden;[^}]*grid-template-rows var\(--spring-smooth-ms\)/);
+  assert.match(css, /\.creator-fold\.open \{[^}]*grid-template-rows: 1fr;/);
+  assert.doesNotMatch(css, /border: [1-9]|outline: [1-9]|border-color/);
+  assert.doesNotMatch(read('character-creator.ts'), /(?:mageLooks|beards)\.hidden/);
+});
+
 void test('no other lobby stylesheet lays the phone screen out again', (): void => {
   for (const name of ['hero-choice.css', 'character-creator.css']) assert.doesNotMatch(portrait(read(name)), /grid-template-(areas|rows)/, name);
 });
