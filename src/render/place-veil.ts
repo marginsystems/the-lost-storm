@@ -1,6 +1,7 @@
 import type { BufferGeometry, IUniform } from 'three';
 import { Box3, Color, DoubleSide, Float32BufferAttribute, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
-import type { MarkerVeil, VeilFlow, VeilShape } from '../../sim/content/marker-types.ts';
+import type { MarkerVeil, VeilFlow } from '../../sim/content/marker-types.ts';
+import { PLACE_WELL, WELL_VERTEX, wellFragment } from './place-well.ts';
 
 export const PLACE_VEIL = {
   archSwirl: 1.6,
@@ -15,17 +16,6 @@ export const PLACE_VEIL = {
   archGain: 0.25,
   archCap: 1.4,
   archFeather: 0.08,
-  wellSteps: 5,
-  wellStone: 0.42,
-  wellFalloff: 1.4,
-  wellNose: 0.16,
-  wellDeep: 0.34,
-  wellSpeed: 0.22,
-  wellWall: 4,
-  wellMurk: 0.2,
-  wellBase: 0.25,
-  wellTurn: 0.5,
-  facesUp: 0.5,
   flat: 1e-6,
 } as const;
 
@@ -65,36 +55,8 @@ const ARCH_FRAGMENT: string = [
   '}',
 ].join('\n');
 
-const WELL_FRAGMENT: string = [
-  'uniform float uTime;',
-  'uniform float uStrength;',
-  'uniform float uFlow;',
-  'uniform vec3 uEdge;',
-  'uniform vec3 uCore;',
-  'uniform vec3 uStone;',
-  'varying vec2 vUv;',
-  ...NOISE,
-  'void main() {',
-  '  float along = (1.0 - vUv.y) * 2.0;',
-  '  float depth = clamp(along, 0.0, 1.0);',
-  '  float wall = max(along - 1.0, 0.0);',
-  `  float step = fract(depth * ${PLACE_VEIL.wellSteps.toFixed(1)});`,
-  '  float tread = smoothstep(0.0, 0.08, step) * (1.0 - smoothstep(0.7, 0.86, step));',
-  '  float nose = (1.0 - smoothstep(0.0, 0.02, step)) + smoothstep(0.9, 1.0, step);',
-  `  float fall = pow(clamp(1.0 - depth, 0.0, 1.0), ${PLACE_VEIL.wellFalloff.toFixed(3)});`,
-  '  float sides = smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x));',
-  '  float level = clamp(uStrength, 0.0, 2.0);',
-  `  vec3 stone = uStone * (${PLACE_VEIL.wellBase.toFixed(3)} + 0.75 * tread) * fall * (0.5 + 0.5 * sides);`,
-  `  float drift = fbm(vec2(vUv.x * 3.4, depth * 5.0 + uTime * ${PLACE_VEIL.wellSpeed.toFixed(3)} * uFlow));`,
-  `  vec3 glow = uEdge * clamp(nose, 0.0, 1.0) * fall * ${PLACE_VEIL.wellNose.toFixed(3)} + uCore * smoothstep(0.55, 1.0, depth) * drift * drift * drift * ${PLACE_VEIL.wellDeep.toFixed(3)};`,
-  `  vec3 murk = uEdge * ${PLACE_VEIL.wellMurk.toFixed(3)} * drift * drift * exp(-wall * ${PLACE_VEIL.wellWall.toFixed(3)});`,
-  '  vec3 colour = wall > 0.0 ? murk * level : stone + glow * level;',
-  '  gl_FragColor = vec4(colour, 1.0);',
-  '}',
-].join('\n');
-
 export interface VeilUniforms {
-  readonly [name: string]: IUniform<Color | number>;
+  readonly [name: string]: IUniform<Color | Vector3 | number>;
   readonly uTime: IUniform<number>;
   readonly uStrength: IUniform<number>;
   readonly uFlow: IUniform<number>;
@@ -102,6 +64,8 @@ export interface VeilUniforms {
   readonly uEdge: IUniform<Color>;
   readonly uCore: IUniform<Color>;
   readonly uStone: IUniform<Color>;
+  readonly uLow: IUniform<Vector3>;
+  readonly uSpan: IUniform<Vector3>;
 }
 
 export interface PlaceVeil {
@@ -113,27 +77,18 @@ function shareOf(value: number, least: number, length: number): number {
   return length < PLACE_VEIL.flat ? 0 : Math.min(1, Math.max(0, (value - least) / length));
 }
 
-export function veilUv(shape: VeilShape, point: Vector3, facesUp: boolean, box: Box3): readonly [number, number] {
+export function veilUv(point: Vector3, box: Box3): readonly [number, number] {
   const size: Vector3 = box.getSize(new Vector3());
-  const across: number = shareOf(point.x, box.min.x, size.x);
-  const up: number = shareOf(point.y, box.min.y, size.y);
-  switch (shape) {
-    case 'arch':
-      return [across, 1 - up];
-    case 'well':
-      return [across, facesUp ? PLACE_VEIL.wellTurn + (1 - PLACE_VEIL.wellTurn) * shareOf(point.z, box.min.z, size.z) : PLACE_VEIL.wellTurn * (1 - up)];
-  }
-  return [across, 1 - up];
+  return [shareOf(point.x, box.min.x, size.x), 1 - shareOf(point.y, box.min.y, size.y)];
 }
 
-export function fitVeil(geometry: BufferGeometry, shape: VeilShape): void {
+export function fitVeil(geometry: BufferGeometry): void {
   const position = geometry.getAttribute('position');
-  const normal = geometry.getAttribute('normal');
   const box: Box3 = new Box3();
   const point: Vector3 = new Vector3();
   for (let index: number = 0; index < position.count; index += 1) box.expandByPoint(point.fromBufferAttribute(position, index));
   const uvs: number[] = [];
-  for (let index: number = 0; index < position.count; index += 1) uvs.push(...veilUv(shape, point.fromBufferAttribute(position, index), normal.getY(index) > PLACE_VEIL.facesUp, box));
+  for (let index: number = 0; index < position.count; index += 1) uvs.push(...veilUv(point.fromBufferAttribute(position, index), box));
   if (geometry.hasAttribute('uv')) {
     const worn = geometry.getAttribute('uv').array;
     if (worn.length === uvs.length && uvs.every((value: number, at: number): boolean => Math.fround(value) === worn[at])) return;
@@ -141,22 +96,34 @@ export function fitVeil(geometry: BufferGeometry, shape: VeilShape): void {
   geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
 }
 
+export function veilAspect(box: Box3): number {
+  const size: Vector3 = box.getSize(new Vector3());
+  const across: number = Math.max(size.x, size.z);
+  return across <= 0 ? 1 : size.y / across;
+}
+
 function flowSign(flow: VeilFlow): number {
   return flow === 'rise' ? 1 : -1;
 }
 
-function fragmentFor(shape: VeilShape): string {
-  return shape === 'arch' ? ARCH_FRAGMENT : WELL_FRAGMENT;
-}
-
-export function createPlaceVeil(veil: MarkerVeil, aspect: number, stone: Color): PlaceVeil {
-  const uniforms: VeilUniforms = { uTime: { value: 0 }, uStrength: { value: 0 }, uFlow: { value: flowSign(veil.flow) }, uAspect: { value: aspect }, uEdge: { value: new Color(veil.edge) }, uCore: { value: new Color(veil.core) }, uStone: { value: stone.clone().multiplyScalar(PLACE_VEIL.wellStone) } };
+export function createPlaceVeil(veil: MarkerVeil, box: Box3, stone: Color): PlaceVeil {
+  const uniforms: VeilUniforms = {
+    uTime: { value: 0 },
+    uStrength: { value: 0 },
+    uFlow: { value: flowSign(veil.flow) },
+    uAspect: { value: veilAspect(box) },
+    uEdge: { value: new Color(veil.edge) },
+    uCore: { value: new Color(veil.core) },
+    uStone: { value: stone.clone().multiplyScalar(PLACE_WELL.stone) },
+    uLow: { value: box.isEmpty() ? new Vector3() : box.min.clone() },
+    uSpan: { value: box.getSize(new Vector3()) },
+  };
   const arch: boolean = veil.shape === 'arch';
-  const material: ShaderMaterial = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: fragmentFor(veil.shape), uniforms, transparent: arch, depthWrite: !arch, blending: NormalBlending, side: DoubleSide });
+  const material: ShaderMaterial = new ShaderMaterial({ vertexShader: arch ? VERTEX : WELL_VERTEX, fragmentShader: arch ? ARCH_FRAGMENT : wellFragment(NOISE), uniforms, transparent: arch, depthWrite: !arch, blending: NormalBlending, side: DoubleSide });
   return { material, uniforms };
 }
 
 export function archVeilKeeper(color: Color): Mesh<PlaneGeometry, ShaderMaterial> {
   const tint: string = `#${color.getHexString()}`;
-  return new Mesh(new PlaneGeometry(1, 1), createPlaceVeil({ node: '', shape: 'arch', flow: 'rise', edge: tint, core: tint }, 1, color).material);
+  return new Mesh(new PlaneGeometry(1, 1), createPlaceVeil({ node: '', shape: 'arch', flow: 'rise', edge: tint, core: tint }, new Box3(), color).material);
 }
