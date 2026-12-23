@@ -7,6 +7,7 @@ const read = (name: string): string => readFileSync(new URL(name, import.meta.ur
 void test('the phone counts unspent points on its skill tree button with the same badge as the desktop', (): void => {
   assert.ok(read('../mobile/touch-points.ts').includes("import { createCountBadge, nextCalling } from '../hud/menu.ts';"));
   assert.ok(read('../mobile/touch-menu.ts').includes("if (item.panel === 'tree') points.dress(button);"));
+  assert.ok(read('../mobile/touch-points.ts').includes('nextCalling(calling, held, points, root.querySelector(TOUCH_POINTS.open) !== null)'));
   assert.ok(read('../mobile/touch-ui.ts').includes('points.show(player.skillPoints);'));
 });
 

@@ -37,7 +37,7 @@ export interface TouchMenu {
 export function createTouchMenu(setup: TouchMenuSetup, reset: () => void): TouchMenu {
   const { hudRoot, hud } = setup;
   const menu: HTMLDivElement = el('div', 'tc-menu', hudRoot);
-  const points: TouchPoints = createTouchPoints();
+  const points: TouchPoints = createTouchPoints(hudRoot);
   for (const item of MENU) {
     const button: HTMLButtonElement = el('button', 'tc-menu-btn', menu);
     tagPart(button, panelPart(item.panel));

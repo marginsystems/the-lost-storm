@@ -8,9 +8,10 @@ export interface TouchPoints {
 
 export const TOUCH_POINTS = {
   calling: 'calling',
+  open: '.hud-panel.tree-panel.open',
 } as const;
 
-export function createTouchPoints(): TouchPoints {
+export function createTouchPoints(root: HTMLElement): TouchPoints {
   let button: HTMLElement | null = null;
   let badge: CountBadge | null = null;
   let held: number = 0;
@@ -28,7 +29,7 @@ export function createTouchPoints(): TouchPoints {
     },
     show(points: number): void {
       if (points === held) return;
-      call(nextCalling(calling, held, points, false));
+      call(nextCalling(calling, held, points, root.querySelector(TOUCH_POINTS.open) !== null));
       held = points;
       badge?.(points);
     },
