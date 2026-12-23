@@ -298,5 +298,5 @@ body.touch .tc .tc-menu-btn {
 }
 
 .hud .minimap .minimap-overlay {
-  background: radial-gradient(ellipse, transparent 58%, #02060e70);
+  background: radial-gradient(ellipse 62% 66% at 50% 46%, rgba(5, 7, 11, 0.6), rgba(4, 7, 13, 0.48) 60%, rgba(2, 6, 14, 0.44));
 }

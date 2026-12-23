@@ -1,4 +1,5 @@
 import type { RarityDef } from '../../sim/content/types.ts';
+import type { Vec2 } from '../../sim/math.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import { exitShown } from '../../sim/world/exits.ts';
 import { isExplored } from '../../sim/world/exploration.ts';
@@ -9,6 +10,8 @@ import type { QuestPin } from '../../sim/world/quest-pins.ts';
 import type { GroundItem, MomentState, World } from '../../sim/world/types.ts';
 import type { MapMatrix, MapPoint, MapRadii } from './projection.ts';
 import { edgeMark, headingOnMap, mapRadii, toMap } from './projection.ts';
+import { markBox, nameBox, nameSpot } from './place-names.ts';
+import type { MapBox, MapMarkSpot, NameSize, NameSpot } from './place-names.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 export const MARKS = {
@@ -51,6 +54,10 @@ export const MARKS = {
   labelFont: '"Alegreya Sans", system-ui, sans-serif',
   labelOutline: 3,
   placeLabelSize: 6,
+  placeLabelLeast: 14,
+  placeLabelWeight: 600,
+  questRing: 1.9,
+  sameSpot: 1,
   placeLabelGap: 1.6,
   placeLabelColour: '#efe6d6',
   waypointLabel: key('Waypoint'),
@@ -63,6 +70,7 @@ export interface MarkOptions {
   readonly edgeArrows: boolean;
   readonly labels: boolean;
   readonly characters?: readonly MapCharacter[];
+  settle?(name: string, offset: MapPoint): MapPoint;
 }
 
 export interface MapCharacter {
@@ -198,42 +206,31 @@ function lootColour(world: World, ground: GroundItem): string {
   return world.content.rarities.find((candidate: RarityDef): boolean => candidate.id === rarity)?.color ?? MARKS.goldColour;
 }
 
-export type LabelSide = 'above' | 'below';
-
-export interface LabelSpot {
-  readonly x: number;
-  readonly y: number;
-  readonly side: LabelSide;
+interface PlaceName {
+  readonly mark: MapMarkSpot;
+  readonly text: string;
 }
 
-export interface LabelSize {
-  readonly width: number;
-  readonly height: number;
-  readonly offset: number;
-}
-
-export function labelSpot(at: MapPoint, size: LabelSize, side: LabelSide, options: MarkOptions): LabelSpot {
-  const half: number = size.width / 2;
-  const x: number = half * 2 >= options.width ? options.width / 2 : Math.min(options.width - half, Math.max(half, at.x));
-  const fitsBelow: boolean = at.y + size.offset + size.height <= options.height;
-  const fitsAbove: boolean = at.y - size.offset - size.height >= 0;
-  const chosen: LabelSide = side === 'below' ? (fitsBelow || !fitsAbove ? 'below' : 'above') : fitsAbove || !fitsBelow ? 'above' : 'below';
-  return { x, y: chosen === 'below' ? at.y + size.offset : at.y - size.offset, side: chosen };
-}
-
-function placeLabel(context: MarkSurface, at: MapPoint, reach: number, side: LabelSide, text: string, options: MarkOptions): void {
-  const unit: number = options.unit;
+function drawNames(context: MarkSurface, names: readonly PlaceName[], marks: readonly MapMarkSpot[], options: MarkOptions): void {
+  const height: number = Math.max(MARKS.placeLabelLeast, MARKS.placeLabelSize * options.unit);
+  const gap: number = MARKS.placeLabelGap * options.unit;
+  const taken: MapBox[] = marks.map(markBox);
   context.save();
-  context.font = `600 ${MARKS.placeLabelSize * unit}px ${MARKS.labelFont}`;
+  context.font = `${MARKS.placeLabelWeight} ${height}px ${MARKS.labelFont}`;
   context.textAlign = 'center';
-  const size: LabelSize = { width: context.measureText(text).width + MARKS.labelOutline * 2, height: MARKS.placeLabelSize * unit, offset: reach + MARKS.placeLabelGap * unit };
-  const spot: LabelSpot = labelSpot(at, size, side, options);
-  context.textBaseline = spot.side === 'below' ? 'top' : 'bottom';
+  context.textBaseline = 'middle';
   context.lineWidth = MARKS.labelOutline;
   context.strokeStyle = MARKS.shadowColour;
-  context.strokeText(text, spot.x, spot.y);
   context.fillStyle = MARKS.placeLabelColour;
-  context.fillText(text, spot.x, spot.y);
+  for (const name of names) {
+    const size: NameSize = { width: context.measureText(name.text).width + MARKS.labelOutline * 2, height };
+    const spot: NameSpot = nameSpot(name.mark, size, gap, taken, marks, options);
+    taken.push(nameBox(spot, size));
+    const wanted: MapPoint = { x: spot.x - name.mark.x, y: spot.y - name.mark.y };
+    const offset: MapPoint = options.settle?.(name.text, wanted) ?? wanted;
+    context.strokeText(name.text, name.mark.x + offset.x, name.mark.y + offset.y);
+    context.fillText(name.text, name.mark.x + offset.x, name.mark.y + offset.y);
+  }
   context.restore();
 }
 
@@ -256,6 +253,10 @@ export function drawMarks(context: MarkSurface, matrix: MapMatrix, world: World,
   context.strokeStyle = MARKS.shadowColour;
   context.lineJoin = 'round';
   const zone = world.zone;
+  const names: PlaceName[] = [];
+  const marks: MapMarkSpot[] = [];
+  const quests: readonly QuestMark[] = questMarks(world);
+  const asked = (place: Vec2): boolean => quests.some((quest: QuestMark): boolean => Math.hypot(quest.pos.x - place.x, quest.pos.z - place.z) < MARKS.sameSpot);
   const found: EncounterMark[] = encounterMarks(world);
   const foundExits: ReadonlySet<string | null> = new Set<string | null>(found.map((mark: EncounterMark): string | null => mark.exit));
   const foundGround: ReadonlySet<number | null> = new Set<number | null>(found.map((mark: EncounterMark): number | null => mark.ground));
@@ -269,16 +270,20 @@ export function drawMarks(context: MarkSurface, matrix: MapMatrix, world: World,
       if (options.labels) pointTo(context, at, options, open ? MARKS.exitColour : MARKS.lockedExitColour);
       continue;
     }
-    gate(context, at, MARKS.exit * unit, open ? MARKS.exitColour : MARKS.lockedExitColour);
+    const mark: MapMarkSpot = { ...at, reach: MARKS.exit * unit };
+    marks.push(mark);
+    if (!asked(exit)) gate(context, at, MARKS.exit * unit, open ? MARKS.exitColour : MARKS.lockedExitColour);
     const name: string | undefined = world.content.zones.get(exit.to)?.name;
-    if (options.labels && name !== undefined) placeLabel(context, at, MARKS.exit * unit * 0.55, 'below', name, options);
+    if (name !== undefined) names.push({ mark, text: name });
   }
   const waypoint = zone.waypoint;
   if (waypoint !== null && (isExplored(world, waypoint.x, waypoint.z) || world.player.waypoints.includes(zone.id))) {
     const at: MapPoint = toMap(matrix, waypoint.x, waypoint.z);
     if (placeShown(at, options, MARKS.waypoint * unit)) {
-      diamond(context, at, MARKS.waypoint * unit, MARKS.waypointColour);
-      if (options.labels) placeLabel(context, at, MARKS.waypoint * unit, 'above', t(MARKS.waypointLabel), options);
+      if (!asked(waypoint)) diamond(context, at, MARKS.waypoint * unit, MARKS.waypointColour);
+      const mark: MapMarkSpot = { ...at, reach: MARKS.waypoint * unit };
+      marks.push(mark);
+      names.push({ mark, text: t(MARKS.waypointLabel) });
     } else if (options.labels) pointTo(context, at, options, MARKS.waypointColour);
   }
   for (const moment of world.moments) drawMoment(context, matrix, world, moment);
@@ -292,6 +297,7 @@ export function drawMarks(context: MarkSurface, matrix: MapMatrix, world: World,
   for (const npc of world.npcs) {
     if (!isExplored(world, npc.pos.x, npc.pos.z)) continue;
     const at: MapPoint = toMap(matrix, npc.pos.x, npc.pos.z);
+    marks.push({ ...at, reach: MARKS.npc * unit });
     if (pins.some((pin: QuestPin): boolean => pin.kind === 'npc' && pin.npcId === npc.id)) bang(context, at, MARKS.quest * unit, MARKS.questColour);
     else diamond(context, at, MARKS.npc * unit, MARKS.npcColour);
   }
@@ -300,8 +306,10 @@ export function drawMarks(context: MarkSurface, matrix: MapMatrix, world: World,
       const colour: string = character.alive === false ? MARKS.partyDownColour : MARKS.partyColour;
       const at: MapPoint = toMap(matrix, character.x, character.z);
       if (placeShown(at, options, MARKS.party * unit)) {
+        const mark: MapMarkSpot = { ...at, reach: MARKS.party * unit };
+        marks.push(mark);
         dot(context, at, MARKS.party * unit, colour);
-        if (options.labels && character.name !== '') placeLabel(context, at, MARKS.party * unit, 'above', character.name, options);
+        if (character.name !== '') names.push({ mark, text: character.name });
       } else if (options.edgeArrows) {
         pointTo(context, at, options, colour);
       }
@@ -319,9 +327,15 @@ export function drawMarks(context: MarkSurface, matrix: MapMatrix, world: World,
     dot(context, at, (boss ? MARKS.boss : MARKS.monster) * unit, boss ? MARKS.bossColour : MARKS.monsterColour);
   }
   for (const mark of found) drawFound(context, matrix, mark, world, options);
-  for (const mark of questMarks(world)) drawQuest(context, matrix, mark, options);
+  for (const mark of quests) {
+    marks.push({ ...toMap(matrix, mark.pos.x, mark.pos.z), reach: MARKS.quest * MARKS.questRing * unit });
+    drawQuest(context, matrix, mark, options);
+  }
   const hero = world.player;
-  arrow(context, toMap(matrix, hero.pos.x, hero.pos.z), headingOnMap(matrix, hero.facing), MARKS.hero * unit, MARKS.heroColour);
+  const heroAt: MapPoint = toMap(matrix, hero.pos.x, hero.pos.z);
+  marks.push({ ...heroAt, reach: MARKS.hero * unit });
+  if (options.labels) drawNames(context, names, marks, options);
+  arrow(context, heroAt, headingOnMap(matrix, hero.facing), MARKS.hero * unit, MARKS.heroColour);
 }
 
 function drawQuest(context: MarkSurface, matrix: MapMatrix, mark: QuestMark, options: MarkOptions): void {
@@ -331,7 +345,7 @@ function drawQuest(context: MarkSurface, matrix: MapMatrix, mark: QuestMark, opt
   if (pinned.inside || !options.edgeArrows) {
     bang(context, at, MARKS.quest * unit, MARKS.questColour);
     context.beginPath();
-    context.arc(at.x, at.y, MARKS.quest * unit * 1.9, 0, Math.PI * 2);
+    context.arc(at.x, at.y, MARKS.quest * MARKS.questRing * unit, 0, Math.PI * 2);
     context.strokeStyle = MARKS.questColour;
     context.stroke();
     context.strokeStyle = MARKS.shadowColour;

@@ -9,7 +9,7 @@ import { createWorld } from '../../sim/world/create.ts';
 import type { World } from '../../sim/world/types.ts';
 import { buildDescent, floorOf } from '../../sim/world/descent-path.ts';
 import { zoneGrid } from '../../sim/nav/marker-bodies.ts';
-import { createLayerPixels, LAYER, TOUCH_LOOK } from './layer.ts';
+import { createLayerPixels, LAYER } from './layer.ts';
 import type { LayerPixels, LayerRect } from './layer.ts';
 
 function freshWorld(): World {
@@ -107,7 +107,7 @@ void test('each Descent paints only its discovered route, even with a fully expl
   const campaign = exploreGrid(host);
   const known = new Uint8Array(campaign.columns * campaign.rows).fill(1);
   world.player.explored[host.id] = known;
-  const layers = [createLayerPixels(), createLayerPixels(TOUCH_LOOK)];
+  const layers = [createLayerPixels(), createLayerPixels({ ...LAYER, wallCells: 1 })];
   for (const layer of layers) layer.update(world);
   for (const seed of [7, 42]) {
     const zone = buildDescent(content, host, { zone: host.id, pins: [], depth: 1, route: { layout: 2, seed, choices: [] } });

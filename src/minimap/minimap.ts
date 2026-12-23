@@ -8,13 +8,15 @@ import { zoneLevelText } from './caption.ts';
 import { shapedLine } from '../hud/run-table-model.ts';
 import { CAMERA } from '../render/iso-camera.ts';
 import type { MapLayer } from './layer.ts';
-import { createMapLayer, LAYER, mapDiscovery, TOUCH_LOOK } from './layer.ts';
+import { createMapLayer, mapDiscovery } from './layer.ts';
 import type { MapFit, WorldBox } from './zone-fit.ts';
 import { easeFit, fitBox, seenBox } from './zone-fit.ts';
 import { exploreGrid } from '../../sim/world/exploration.ts';
 import { offsetQuests, QUEST_OFFSET } from './quest-offset.ts';
 import { drawMarks } from './marks.ts';
 import type { MapCharacter } from './marks.ts';
+import { createNameGlide } from './place-names.ts';
+import type { NameGlide, NameOffset } from './place-names.ts';
 import { exitUnder } from '../../sim/world/exits.ts';
 import { partShown } from '../../sim/world/hud.ts';
 import minimapCss from './minimap.css?inline';
@@ -31,17 +33,13 @@ export const MINIMAP = {
   zoomMax: 9,
   zoomStep: 0.0018,
   zoomRate: 14,
-  overlayExtent: 0.86,
-  overlayAlpha: 0.6,
-  touchOverlayAlpha: 1,
   overlayUnit: 1.6,
   touchOverlayUnit: 2.2,
-  touchFitTop: 0.11,
-  touchFitBottom: 0.25,
-  touchFitSide: 0.14,
-  touchFitMinScale: 3.4,
-  touchFitMaxScale: 7,
-  touchFitKeepMargin: 0.75,
+  cornerPen: 1.2,
+  overlayPen: 2,
+  touchOverlayPen: 1.6,
+  fit: { top: 0.11, bottom: 0.24, side: 0.2, minScale: 4, maxScale: 15, keepMargin: 0.75 },
+  touchFit: { top: 0.11, bottom: 0.25, side: 0.14, minScale: 3.4, maxScale: 7, keepMargin: 0.75 },
   holdInterval: 0.09,
   snapRadius: 5,
   maxPixelRatio: 2,
@@ -63,6 +61,15 @@ export interface Minimap {
   update(dt: number): void;
   close(): boolean;
   readonly mode: MinimapMode;
+}
+
+interface MapRoom {
+  readonly top: number;
+  readonly bottom: number;
+  readonly side: number;
+  readonly minScale: number;
+  readonly maxScale: number;
+  readonly keepMargin: number;
 }
 
 interface Surface {
@@ -115,13 +122,15 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   close.type = 'button';
   close.setAttribute('aria-label', t('Close map'));
   close.innerHTML = CLOSE_ICON;
-  const layer: MapLayer = createMapLayer(hooks.touch ? TOUCH_LOOK : LAYER);
+  const layer: MapLayer = createMapLayer();
+  const nameGlide: NameGlide = createNameGlide();
+  const settleName = (name: string, offset: NameOffset): NameOffset => nameGlide.settle(name, offset);
   let seenDirty: boolean = true;
   let seen: WorldBox | null = null;
   let shownFit: MapFit | null = null;
   let shownZone: World['zone'] | null = null;
   const world: World = hooks.world;
-  const overlayAlpha: number = hooks.touch ? MINIMAP.touchOverlayAlpha : MINIMAP.overlayAlpha;
+  const room: MapRoom = hooks.touch ? MINIMAP.touchFit : MINIMAP.fit;
   let mode: MinimapMode = 'corner';
   let zoom: number = hooks.touch ? MINIMAP.touchZoom : MINIMAP.zoomStart;
   let wantedZoom: number = zoom;
@@ -138,7 +147,10 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
     holder.classList.toggle('overlay', next === 'overlay');
     root.classList.toggle('minimap-overlaid', next === 'overlay');
     settling = MINIMAP.settleMs / 1000;
-    if (next === 'overlay') dragging = null;
+    if (next === 'overlay') {
+      dragging = null;
+      nameGlide.forget();
+    }
   };
 
   window.addEventListener('keydown', (event: KeyboardEvent): void => {
@@ -208,35 +220,34 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   frame.addEventListener('pointercancel', release);
   frame.addEventListener('contextmenu', (event: MouseEvent): void => event.preventDefault());
 
-  const paint = (target: Surface, matrix: MapMatrix, unit: number, edgeArrows: boolean, alpha: number): void => {
+  const paint = (target: Surface, matrix: MapMatrix, unit: number, edgeArrows: boolean, pen: number): void => {
     fit(target);
     const context: CanvasRenderingContext2D = target.context;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, target.canvas.width, target.canvas.height);
-    context.globalAlpha = alpha;
     context.setTransform(target.ratio, 0, 0, target.ratio, 0, 0);
     context.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
     context.drawImage(layer.canvas, 0, 0, layer.width, layer.height);
-    context.globalAlpha = 1;
+    layer.trace(context, matrix, target.width, target.height, pen);
     context.setTransform(target.ratio, 0, 0, target.ratio, 0, 0);
-    drawMarks(context, matrix, world, { width: target.width, height: target.height, unit, edgeArrows, labels: !edgeArrows && hooks.touch, characters: hooks.characters?.() ?? [] });
+    drawMarks(context, matrix, world, { width: target.width, height: target.height, unit, edgeArrows, labels: !edgeArrows, characters: hooks.characters?.() ?? [], settle: settleName });
   };
 
   const drawCorner = (): void => {
     cornerMatrix = mapMatrix({ scale: zoom, squash: SQUASH, centreX: cornerSurface.width / 2, centreY: cornerSurface.height / 2, focusX: world.player.pos.x, focusZ: world.player.pos.z });
-    paint(cornerSurface, cornerMatrix, 1, true, 1);
+    paint(cornerSurface, cornerMatrix, 1, true, MINIMAP.cornerPen);
   };
 
-  const touchFit = (width: number, height: number): MapFit | null => {
+  const seenFit = (width: number, height: number): MapFit | null => {
     if (seenDirty) {
       seenDirty = false;
       const cells = mapDiscovery(world);
       seen = cells === undefined ? null : seenBox(cells, exploreGrid(world.zone));
     }
     if (seen === null) return null;
-    return fitBox(seen, { width, height, squash: SQUASH, top: height * MINIMAP.touchFitTop, bottom: height * MINIMAP.touchFitBottom, side: width * MINIMAP.touchFitSide, minScale: MINIMAP.touchFitMinScale, maxScale: MINIMAP.touchFitMaxScale, keepMargin: MINIMAP.touchFitKeepMargin }, world.player.pos);
+    return fitBox(seen, { width, height, squash: SQUASH, top: height * room.top, bottom: height * room.bottom, side: width * room.side, minScale: room.minScale, maxScale: room.maxScale, keepMargin: room.keepMargin }, world.player.pos);
   };
 
   const glideFit = (target: MapFit | null, dt: number): MapFit | null => {
@@ -250,14 +261,12 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   };
 
   const drawOverlay = (dt: number): void => {
+    nameGlide.step(1 - Math.exp(-MINIMAP.zoomRate * dt));
     const width: number = overlaySurface.size.width;
     const height: number = overlaySurface.size.height;
-    const extent: number = Math.max(layer.width, layer.height, 1);
-    const whole: number = (Math.min(width, height) * MINIMAP.overlayExtent) / extent;
-    const fitted: MapFit | null = hooks.touch ? glideFit(touchFit(width, height), dt) : null;
-    const view: MapFit = fitted ?? { scale: whole, focusX: world.player.pos.x, focusZ: world.player.pos.z, centreX: width / 2, centreY: height / 2 };
+    const view: MapFit = glideFit(seenFit(width, height), dt) ?? { scale: room.minScale, focusX: world.player.pos.x, focusZ: world.player.pos.z, centreX: width / 2, centreY: height / 2 };
     const matrix: MapMatrix = mapMatrix({ scale: view.scale, squash: SQUASH, centreX: view.centreX, centreY: view.centreY, focusX: view.focusX, focusZ: view.focusZ });
-    paint(overlaySurface, matrix, hooks.touch ? MINIMAP.touchOverlayUnit : MINIMAP.overlayUnit, false, overlayAlpha);
+    paint(overlaySurface, matrix, hooks.touch ? MINIMAP.touchOverlayUnit : MINIMAP.overlayUnit, false, hooks.touch ? MINIMAP.touchOverlayPen : MINIMAP.overlayPen);
   };
 
   return {
