@@ -3,7 +3,7 @@ import { SKILL_FINISHES } from '../../sim/content/encounter-looks.ts';
 import type { Scene } from 'three';
 import { Color, Group, Mesh } from 'three';
 import type { ProjectileDelivery } from '../../sim/content/types.ts';
-import type { VfxBody } from '../../sim/content/vfx-types.ts';
+import type { VfxBody, VfxImpact } from '../../sim/content/vfx-types.ts';
 import { facingOf } from '../../sim/math.ts';
 import { flightSpeed } from '../../sim/world/flight.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
@@ -66,6 +66,12 @@ export function shotGirth(light: number): number {
 
 export function shotGlow(light: number): number {
   return PROJECTILE_VIEWS.dimFrom + (1 - PROJECTILE_VIEWS.dimFrom) * Math.min(1, light);
+}
+
+export type ShotEnd = Extract<WorldEvent, { type: 'projectile_end' }>;
+
+export function impactOfEnd(impact: VfxImpact, hit: boolean): VfxImpact {
+  return hit ? impact : { sparks: impact.sparks * KIT.impactMiss, flash: impact.flash * KIT.impactMiss };
 }
 
 function smooth(t: number): number {
@@ -131,7 +137,7 @@ export interface ProjectileViewDeps {
 
 export interface ProjectileViews {
   spawn(projectile: ProjectileState, world?: World): void;
-  end(event: Extract<WorldEvent, { type: 'projectile_end' }>): void;
+  end(event: ShotEnd): void;
   update(dt: number, world: World): void;
   clear(): void;
 }
@@ -210,7 +216,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       const water = projectile.skill.vfx.water;
       waves.launch(projectile.id, projectile.ownerId, projectile.from, projectile.direction, look, colorOf(projectile.skill.vfx.color), delivery.speed, delivery.range + SKILLS.projectileOrigin, water === null ? null : { foam: colorOf(water.foam), power: projectile.skill.spent });
     },
-    end(event: Extract<WorldEvent, { type: 'projectile_end' }>): void {
+    end(event: ShotEnd): void {
       const view: ProjectileView | undefined = views.get(event.id);
       const color: Color = view?.color ?? colorOf(event.skill.vfx.color);
       if (view !== undefined) {
@@ -225,7 +231,10 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
       }
       const impact = event.skill.vfx.impact;
       if (impact !== null) {
-        kit.impact(event.pos.x, event.pos.z, color, event.hit ? impact : { sparks: impact.sparks * KIT.impactMiss, flash: impact.flash * KIT.impactMiss }, event.skill.vfx.light * (event.hit ? 1 : KIT.impactMiss), 0);
+        const { x, z } = event.pos;
+        const { body, light } = event.skill.vfx;
+        if (isSolid(body) && event.hurt === true) kit.glow(x, z, color, impact.flash, light);
+        else kit.impact(x, z, color, impactOfEnd(impact, event.hit), light * (event.hit ? 1 : KIT.impactMiss), 0);
         return;
       }
       spray(event.pos.x, PROJECTILE_VIEWS.height, event.pos.z, color, event.hit ? PROJECTILE_VIEWS.hitSparks : PROJECTILE_VIEWS.missSparks, END_SPRAY);

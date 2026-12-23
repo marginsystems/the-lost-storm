@@ -133,6 +133,7 @@ export type FlashLight = (x: number, y: number, z: number, color: Color, intensi
 
 export interface EffectKit {
   impact(x: number, z: number, color: Color, impact: VfxImpact, light: number, delay: number): void;
+  glow(x: number, z: number, color: Color, radius: number, light: number): void;
   strike(from: StrandEnds, to: StrandEnds, color: Color, look: VfxLightning, delay: number): void;
   skyStrike(x: number, z: number, color: Color, look: VfxLightning, radius: number, impact: VfxImpact | null, light: number, delay: number): void;
   channel(id: number, from: StrandEnds, to: StrandEnds, color: Color, look: VfxLightning, hold: number): void;
@@ -318,12 +319,16 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
     chosen.light.pose(0, 0);
   };
 
+  const glow = (x: number, z: number, color: Color, radius: number, light: number): void => {
+    flash(x, KIT.impactHeight, z, color, KIT.impactLight * light, KIT.impactRise);
+    groundFlash(x, z, radius, color);
+  };
+
   const fire = (x: number, z: number, color: Color, sparksWanted: number, radius: number, light: number): void => {
     const count: number = sparkCount(sparksWanted, budget().sparkScale);
     if (count > 0) particles.burst(aim(sparks, x, KIT.impactHeight, z, count, color));
     particles.burst(aim(pop, x, KIT.impactHeight, z, KIT.popMotes, color));
-    flash(x, KIT.impactHeight, z, color, KIT.impactLight * light, KIT.impactRise);
-    groundFlash(x, z, radius, color);
+    glow(x, z, color, radius, light);
   };
 
   const place = (target: Point, from: StrandEnds): Point => {
@@ -403,6 +408,7 @@ export function createEffectKit(parent: Object3D, particles: ParticleSystem, fla
     impact(x: number, z: number, color: Color, impact: VfxImpact, light: number, delay: number): void {
       later(x, z, color, impact.sparks, impact.flash, light, delay);
     },
+    glow,
     strike(from: StrandEnds, to: StrandEnds, color: Color, look: VfxLightning, delay: number): void {
       strands.strike(place(strikeFrom, from), place(strikeTo, to), color, look, delay, budget().restrike);
       if (delay <= 0) handFlash(strikeFrom, color, KIT.strikeLight);
