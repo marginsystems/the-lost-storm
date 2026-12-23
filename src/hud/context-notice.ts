@@ -36,11 +36,10 @@ export function watchContext(canvas: HTMLCanvasElement, parent: HTMLElement, isL
 
   const show = (): void => {
     const wasShown: boolean = note.classList.contains('on');
-    const shown: boolean = contextNoticeShown(phase);
-    note.classList.toggle('on', shown);
+    note.classList.toggle('on', contextNoticeShown(phase));
     note.classList.toggle('failed', contextReloadOffered(phase));
     reload.tabIndex = contextReloadOffered(phase) ? 0 : -1;
-    if (shown) setText(text, noticeText(phase), wasShown);
+    if (contextNoticeShown(phase)) setText(text, noticeText(phase), wasShown);
   };
 
   const poll = (): void => {
