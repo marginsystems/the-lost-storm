@@ -19,6 +19,7 @@ export const WARM_UP = {
   mipmapShare: 4 / 3,
   unknownTextureBytes: 1024 * 1024,
   freshMaterialsPerDraw: 4,
+  freshMaterialsInView: 1,
   firstPassShare: 0.8,
 } as const;
 
@@ -340,17 +341,32 @@ function inSlice<T>(stage: SliceStage, drawn: readonly Object3D[], work: (proxy:
   }
 }
 
-function drawSlice(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, slice: readonly Object3D[]): void {
-  const drawn: Object3D[] = slice.filter((object: Object3D): boolean => attached(stage, object) && !emptied(object));
-  if (drawn.length === 0) return;
-  inSlice(stage, drawn, (proxy: Scene): void => compiler.drawOnce(proxy, camera));
+function stillHere(stage: SliceStage, slice: readonly Object3D[]): Object3D[] {
+  return slice.filter((object: Object3D): boolean => attached(stage, object) && !emptied(object));
+}
+
+function drawSolid(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, drawn: readonly Object3D[]): void {
+  if (drawn.length > 0) inSlice(stage, drawn, (proxy: Scene): void => compiler.drawOnce(proxy, camera));
+}
+
+function drawFading(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, drawn: readonly Object3D[]): void {
   const switchable: Material[] = [...new Set(drawn.flatMap((object: Object3D): Material[] => opaqueSwitchables(object)))];
   if (switchable.length > 0) asSeeThrough(switchable, (): void => inSlice(stage, drawn, (proxy: Scene): void => compiler.drawOnce(proxy, camera)));
+}
+
+function markDrawn(stage: SliceStage, drawn: readonly Object3D[]): void {
   for (const object of drawn) {
     warmedDrawables.set(object, stage.lit);
     const geometry: BufferGeometry | null = geometryOf(object);
     if (geometry !== null) warmedGeometries.add(geometry);
   }
+}
+
+function drawSlice(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, slice: readonly Object3D[]): void {
+  const drawn: Object3D[] = stillHere(stage, slice);
+  drawSolid(compiler, stage, camera, drawn);
+  drawFading(compiler, stage, camera, drawn);
+  markDrawn(stage, drawn);
 }
 
 function alone<T>(object: Object3D, work: () => T): T {
@@ -431,7 +447,7 @@ async function drawPaced(compiler: ShaderCompiler, stage: SliceStage, camera: Ca
   await workPaced(framesOf(fresh, DRAW_LIMIT), (slice: readonly Object3D[]): void => drawSlice(compiler, stage, camera, slice), pacer, budget, SLICE_LIMIT, active);
 }
 
-function readySlice(ready: Object3D[], seen: Set<Material>): Object3D[] {
+function readySlice(ready: Object3D[], seen: Set<Material>, freshest: number = WARM_UP.freshMaterialsPerDraw): Object3D[] {
   let cost: number = 0;
   let fresh: number = 0;
   let count: number = 0;
@@ -439,11 +455,29 @@ function readySlice(ready: Object3D[], seen: Set<Material>): Object3D[] {
     const unseen: readonly Material[] = materialsOf(object).filter((material: Material): boolean => !seen.has(material));
     cost += DRAW_LIMIT.cost(object);
     fresh += unseen.length;
-    if (count > 0 && (cost > DRAW_LIMIT.perFrame || fresh > WARM_UP.freshMaterialsPerDraw)) break;
+    if (count > 0 && (cost > DRAW_LIMIT.perFrame || fresh > freshest)) break;
     for (const material of unseen) seen.add(material);
     count += 1;
   }
   return ready.splice(0, count);
+}
+
+async function drawInView(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer): Promise<void> {
+  await uploadFound(compiler, found, pacer, (): boolean => true);
+  await pacer.next();
+  const fresh: Object3D[] = found.drawables.filter((object: Object3D): boolean => warmedDrawables.get(object) !== stage.lit);
+  const seen: Set<Material> = new Set<Material>();
+  const steps: (() => void)[] = [];
+  while (fresh.length > 0) {
+    const slice: readonly Object3D[] = readySlice(fresh, seen, WARM_UP.freshMaterialsInView);
+    steps.push((): void => {
+      const drawn: readonly Object3D[] = stillHere(stage, slice);
+      drawSolid(compiler, stage, camera, drawn);
+      markDrawn(stage, drawn);
+    });
+    if (slice.some((object: Object3D): boolean => opaqueSwitchables(object).length > 0)) steps.push((): void => drawFading(compiler, stage, camera, stillHere(stage, slice)));
+  }
+  await workPaced(steps, (step: () => void): void => step(), pacer, ONE_A_FRAME);
 }
 
 async function warmTogether(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, found: WarmSurvey, pacer: FramePacer, wait: CompileWait, active: Active, budget: FrameBudget, tally: WarmTally): Promise<void> {
@@ -529,6 +563,17 @@ function warmScene(compiler: ShaderCompiler, scene: Scene, camera: Camera, stand
 export function warmOnTitle(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer, onTitle: Active): Promise<void> {
   if (!onTitle()) return Promise.resolve();
   return warmScene(compiler, scene, camera, standIns, pacer, null, onTitle);
+}
+
+export async function warmInView(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], pacer: FramePacer): Promise<void> {
+  try {
+    const found: WarmSurvey = await survey(scene, standIns, camera, pacer);
+    const stage: SliceStage = sliceStage(scene, standIns, found.lights);
+    await compilePaced(compiler, stage, camera, found.drawables, pacer, (): boolean => true, ONE_A_FRAME);
+    await drawInView(compiler, stage, camera, found, pacer);
+  } catch (error: unknown) {
+    warnInConsole(`Warming a body in view failed: ${String(error)}`);
+  }
 }
 
 export function warmUp(compiler: ShaderCompiler, scene: Scene, camera: Camera, standIns: readonly Object3D[], later: Promise<void> | null = null, pacer: FramePacer = browserPacer()): Promise<void> {

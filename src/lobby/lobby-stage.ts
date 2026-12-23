@@ -335,7 +335,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     turn: (): Promise<void> => pacer.next(),
     async warm(root: Object3D): Promise<void> {
       const made: LobbyPipeline = await pipelineOpened();
-      await within(made.warm(tierShown, window.devicePixelRatio, [root]), createBrowserTimers(), WARM_UP.compileWaitMs);
+      await within(made.warm(tierShown, window.devicePixelRatio, [root], active()), createBrowserTimers(), WARM_UP.compileWaitMs);
     },
     stage: (root: Object3D): void => void scene.add(root),
     worn: lookAlive,
