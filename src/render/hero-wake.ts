@@ -9,9 +9,7 @@ const WAKE = {
   segments: 56,
   gold: 0xffbd54,
   mist: 0x93d5ee,
-  ascent: 2.25,
   sustain: 0.66,
-  pulseRise: 8,
   follow: 5,
   trail: 1.65,
   snap: 5,
@@ -94,7 +92,6 @@ void main() {
 `;
 
 export interface HeroWake {
-  ascend(): void;
   clear(): void;
   update(dt: number, world: World): void;
 }
@@ -113,23 +110,17 @@ export function createHeroWake(parent: Object3D): HeroWake {
   mesh.frustumCulled = false;
   mesh.renderOrder = WAKE.order;
   parent.add(mesh);
-  let remaining: number = 0;
   function clear(): void {
     mesh.visible = false;
-    remaining = 0;
     trail.set(0, 0);
   }
   return {
     clear,
-    ascend(): void {
-      remaining = WAKE.ascent;
-    },
     update(dt: number, world: World): void {
       if (!world.player.alive) {
         clear();
         return;
       }
-      remaining = Math.max(0, remaining - dt);
       let hearth: boolean = false;
       let mist: boolean = false;
       for (const area of world.areas) {
@@ -137,7 +128,7 @@ export function createHeroWake(parent: Object3D): HeroWake {
         if (area.skill.id === 'hearth_aura') hearth = true;
         if (area.skill.id === 'held_breath') mist = true;
       }
-      if (!hearth && !mist && remaining === 0) {
+      if (!hearth && !mist) {
         clear();
         return;
       }
@@ -152,9 +143,7 @@ export function createHeroWake(parent: Object3D): HeroWake {
       mesh.visible = true;
       mesh.position.set(x, floorUp(x, 0, z), z);
       clock.value += dt;
-      const age: number = 1 - remaining / WAKE.ascent;
-      const ascent: number = Math.min(1, age * WAKE.pulseRise) * (1 - age * age);
-      pulse.value = Math.max(ascent, hearth ? WAKE.sustain : 0);
+      pulse.value = hearth ? WAKE.sustain : 0;
     },
   };
 }
