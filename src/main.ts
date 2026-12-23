@@ -359,7 +359,7 @@ async function start(): Promise<void> {
       if (effect !== 'clear') perf.note(effect);
     },
   });
-  const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
+  const pauseBackground = (): boolean => session.lobbySteered || session.arriving || overlayManager.live('chart');
   const arrivalLoad: ArrivalLoad = createArrivalLoad();
   const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'));
   const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered: pauseBackground }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
