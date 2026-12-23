@@ -178,7 +178,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const sparkle: Spray = sprayInto(sparking(particles, hitBurst.scatter, (): number => sparkScale() * detail()));
 
   const strokes: Strokes = createStrokes(add);
-  const { slash, ring, mark } = strokes;
+  const { slash, rake, ring, mark } = strokes;
   const surf = (x: number, z: number, radius: number, foam: Color, water: Color, duration: number): void => surfWave(add, x, z, radius, foam, water, duration);
 
   const cues: AbilityCues = createAbilityCues({ add, spray, flashLight, gather: riseLight, ring });
@@ -257,6 +257,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       case 'nova':
         if (wheel) wheelPulse(add, burstKit, event.origin, delivery.radius, Math.atan2(event.direction.x, event.direction.z), motion.reduced);
         else burst(event.origin.x, event.origin.z, delivery.radius, event.skill);
+        if (event.skill.vfx.style === 'claw') rake(event.origin.x, event.origin.z, event.direction, delivery.radius, color);
         break;
       case 'mark':
       case 'field':

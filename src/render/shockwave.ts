@@ -3,6 +3,7 @@ import { Color } from 'three';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { EffectKit } from './effect-kit.ts';
 import { glow, scorchMesh } from './effect-shapes.ts';
+import { burstLook } from './effects-strokes.ts';
 import type { GroundLight, GroundLightLook } from './ground-light.ts';
 import { createGroundLight, flare, GROUND_LIGHT, spread } from './ground-light.ts';
 import { hotCore } from './light-arms.ts';
@@ -44,17 +45,29 @@ export const SHOCKWAVE = {
   patchStrength: 0.31,
   shadeGrow: 1.1,
   sprayRays: 20,
-  strikeReach: 0.8,
+  strikeReach: 1.3,
   fireMinRadius: 0.25,
   firePuffs: 14,
   fireOut: 0.38,
   fireSmoke: 0.7,
   fireHot: 0xffd27a,
   fireSoot: 0xa84a18,
+  charge: 0x2a63ff,
+  chargeShare: 0.85,
+  burstBelow: 4,
+  burstShare: 0.36,
 } as const;
 
 const FIRE_HOT: Color = new Color(SHOCKWAVE.fireHot);
 const FIRE_SOOT: Color = new Color(SHOCKWAVE.fireSoot);
+const CHARGE: Color = new Color(SHOCKWAVE.charge);
+
+export function charged(color: Color): Color {
+  const most: number = Math.max(color.r, color.g, color.b);
+  if (most <= 0) return color.clone();
+  const pale: number = Math.min(color.r, color.g, color.b) / most;
+  return color.clone().lerp(CHARGE, SHOCKWAVE.chargeShare * pale);
+}
 
 function risen(front: number, from: number, full: number): number {
   const along: number = Math.min(1, Math.max(0, (front - from) / (full - from)));
@@ -129,8 +142,11 @@ export function createShockwave(deps: ShockwaveKit): Shockwave {
     const fiery: boolean = lightning === null && (skill.vfx.style === 'fire' || skill.burn !== null) && radius >= SHOCKWAVE.fireMinRadius;
     const ring: boolean = lightning !== null || fiery;
     const seed: number = Math.random() * SHOCKWAVE.waveSeeds;
-    const look: GroundLightLook = ring ? { fill: 0, band: 1, width: radius * SHOCKWAVE.waveWidth, wobble: radius * SHOCKWAVE.waveWobble, grain: SHOCKWAVE.waveGrain, seed } : { fill: 1, band: 0, width: radius * SHOCKWAVE.patchWidth, wobble: radius * SHOCKWAVE.patchWobble, hollow: SHOCKWAVE.patchHollow, grain: SHOCKWAVE.patchGrain };
-    const wave: GroundLight = createGroundLight(glow(color, SHOCKWAVE.waveGlow), { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, look);
+    const lit: Color = lightning === null ? color : charged(color);
+    const tight: boolean = lightning !== null && radius < SHOCKWAVE.burstBelow;
+    const open: number = tight ? SHOCKWAVE.burstShare : 1;
+    const look: GroundLightLook = tight ? { ...burstLook(radius), seed } : ring ? { fill: 0, band: 1, width: radius * SHOCKWAVE.waveWidth, wobble: radius * SHOCKWAVE.waveWobble, grain: SHOCKWAVE.waveGrain, seed } : { fill: 1, band: 0, width: radius * SHOCKWAVE.patchWidth, wobble: radius * SHOCKWAVE.patchWobble, hollow: SHOCKWAVE.patchHollow, grain: SHOCKWAVE.patchGrain };
+    const wave: GroundLight = createGroundLight(glow(lit, SHOCKWAVE.waveGlow), { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, look);
     wave.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height + 0.05, z), z);
     deps.add(
       wave.mesh,
@@ -138,15 +154,13 @@ export function createShockwave(deps: ShockwaveKit): Shockwave {
       (t: number): void => {
         const front: number = ring ? spread(t) : 1;
         wave.front(front);
-        wave.pose((ring ? strength * waveShare(front) : strength * SHOCKWAVE.patchStrength) * flare(t), t * SHOCKWAVE.waveTime);
+        wave.pose((ring ? strength * open * waveShare(front) : strength * SHOCKWAVE.patchStrength) * flare(t), t * SHOCKWAVE.waveTime);
       },
       null,
     );
-    if (ring) {
-      crest(x, z, radius, color, strength, seed);
-      deps.char(x, z, radius);
-    }
-    const scorch = scorchMesh(color);
+    if (ring && !tight) crest(x, z, radius, lit, strength, seed);
+    if (ring) deps.char(x, z, radius);
+    const scorch = scorchMesh(lit);
     scorch.mesh.position.set(x, floorUp(x, SHOCKWAVE.scorchHeight, z), z);
     scorch.mesh.scale.setScalar(radius * SHOCKWAVE.scorchSize);
     deps.add(
