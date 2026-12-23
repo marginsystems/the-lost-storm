@@ -110,14 +110,14 @@ body.touch .hud-descent {
   width: var(--ph-banner-w);
   transform: none;
   grid-template-columns: minmax(0, 1fr) minmax(0, 49%);
-  line-height: 11px;
+  line-height: 12px;
   padding: 0;
   row-gap: 0;
   text-align: left;
 }
 
 body.touch .hud-descent > div {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 body.touch .descent-track {

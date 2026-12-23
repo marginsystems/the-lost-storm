@@ -40,7 +40,7 @@ body.touch .minimap-frame {
 
 body.touch .hud.ph-map-caption .minimap-level {
   margin-top: var(--minimap-rim);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 14px;
 }
 
