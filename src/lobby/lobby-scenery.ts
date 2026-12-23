@@ -9,18 +9,18 @@ import type { PropLook } from '../render/prop-surface.ts';
 import { dressedProp } from '../render/surfaces.ts';
 import type { PropDressing } from '../render/surfaces.ts';
 import type { GroundContact } from './lobby-contact.ts';
+import { lanternGlows, windowGlows } from './lobby-glows.ts';
 import { groundHeight } from './lobby-ground.ts';
 import type { Mound } from './lobby-ground.ts';
 import { stepSpring } from './lobby-orbit.ts';
 import type { Spring } from './lobby-orbit.ts';
-import type { Flash, Glow, Lamp, LobbySet, Roost, Rubble, SetPiece, Skyline } from './lobby-sets.ts';
+import type { Flash, Glow, Lamp, LobbySet, Roost, Rubble, SetPiece } from './lobby-sets.ts';
 import { setMounds } from './lobby-sets.ts';
 import { skirtMaterial, skirtRubble, skirtUniforms } from './lobby-skirt.ts';
 import type { SkirtGround, SkirtUniforms } from './lobby-skirt.ts';
-import { skylineGeometry, skylineWindows } from './lobby-skyline.ts';
+import { skylineGeometry } from './lobby-skyline.ts';
 import type { LobbyStorm, StormPictures } from './lobby-storm.ts';
 import { createLobbyStorm, loadStormPictures } from './lobby-storm.ts';
-import type { RingPoint } from './lobby-skyline.ts';
 
 export const LOBBY_SCENERY = {
   wet: 0.12,
@@ -31,7 +31,6 @@ export const LOBBY_SCENERY = {
   roostWidth: 0.4,
   roostSides: 5,
   glowTexture: 64,
-  window: { size: 0.42, strength: 0.95, color: '#ffb766' },
   lamp: { decay: 2, slowHz: 1.3, fastHz: 3.7, fastShare: 0.4, slowPhase: 0.37, fastPhase: 0.61 },
   noContact: 1000,
   presence: { freq: 0.45, damping: 1 },
@@ -97,7 +96,7 @@ export function stepFlash(state: FlashState, flash: Flash, dt: number, random: (
 
 export function featherShare(radius: number): number {
   const inside: number = Math.max(0, 1 - radius * radius);
-  return inside * inside;
+  return inside ** 4;
 }
 
 function featherTexture(): DataTexture {
@@ -161,11 +160,6 @@ export function lampLights(lamps: readonly Lamp[]): readonly PointLight[] {
   });
 }
 
-export function windowGlows(skylines: readonly Skyline[]): readonly Glow[] {
-  const spec = LOBBY_SCENERY.window;
-  return skylines.flatMap((skyline: Skyline): Glow[] => skylineWindows(skyline).map((point: RingPoint): Glow => ({ x: point.x, y: point.y, z: point.z, size: spec.size, color: spec.color, strength: spec.strength })));
-}
-
 function dressOf(set: LobbySet, def: PropDef, material: MeshStandardMaterial, groundDressed: boolean): Readonly<Record<string, string>> {
   if (groundDressed) return { [material.name]: set.ground };
   return set.stone === null ? def.surfaces : { [material.name]: set.stone };
@@ -216,7 +210,7 @@ export function footprintOf(gltf: LoadedModel, scale: number): number {
 export function createSetDressing(set: LobbySet, content: Content, loader: GLTFLoader, contact: GroundContact, ground: SkirtGround | null, random: () => number = Math.random): SetDressing {
   const mounds: readonly Mound[] = setMounds(set);
   const skirt: SkirtUniforms | null = set.skirt === null || ground === null ? null : skirtUniforms(set.skirt, ground, contact);
-  const allGlows: readonly Glow[] = [...set.glows, ...windowGlows(set.skylines)];
+  const allGlows: readonly Glow[] = [...set.glows, ...lanternGlows(set, content.props, (piece: SetPiece): Matrix4 => pieceMatrix(piece, 1, mounds, 0)), ...windowGlows(set.skylines)];
   const group: Group = new Group();
   const fading: Fading[] = [];
   const swaying: Swaying[] = [];
@@ -397,7 +391,7 @@ export function createSetDressing(set: LobbySet, content: Content, loader: GLTFL
         faced.copy(camera.quaternion);
         for (let index: number = 0; index < allGlows.length; index += 1) {
           const glow: Glow | undefined = allGlows[index];
-          if (glow !== undefined) lit.setMatrixAt(index, at.compose(point.set(glow.x, glow.y, glow.z), camera.quaternion, size.setScalar(glow.size)));
+          if (glow !== undefined) lit.setMatrixAt(index, at.compose(point.set(glow.x, glow.y, glow.z), camera.quaternion, size.set(glow.size, glow.size * glow.tall, glow.size)));
         }
         lit.instanceMatrix.needsUpdate = true;
       }

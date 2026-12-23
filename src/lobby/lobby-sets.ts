@@ -72,9 +72,12 @@ export interface Glow {
   readonly y: number;
   readonly z: number;
   readonly size: number;
+  readonly tall: number;
   readonly color: string;
   readonly strength: number;
 }
+
+export type Lantern = Pick<Glow, 'size' | 'color' | 'strength'>;
 
 export interface Lamp {
   readonly x: number;
@@ -112,6 +115,7 @@ export interface LobbySet {
   readonly flash: Flash | null;
   readonly roosts: readonly Roost[];
   readonly glows: readonly Glow[];
+  readonly lantern: Lantern | null;
   readonly lamps: readonly Lamp[];
 }
 
@@ -201,7 +205,12 @@ function readRoost(value: unknown, where: string): Roost {
 
 function readGlow(value: unknown, where: string): Glow {
   const source: Fields = fields(value, where);
-  return { x: numeric(source, 'x', where), y: numeric(source, 'y', where), z: numeric(source, 'z', where), size: positive(source, 'size', where), color: colour(source, 'color', where), strength: share(source, 'strength', where) };
+  return { x: numeric(source, 'x', where), y: numeric(source, 'y', where), z: numeric(source, 'z', where), size: positive(source, 'size', where), tall: 1, color: colour(source, 'color', where), strength: share(source, 'strength', where) };
+}
+
+function readLantern(value: unknown, where: string): Lantern {
+  const source: Fields = fields(value, where);
+  return { size: positive(source, 'size', where), color: colour(source, 'color', where), strength: share(source, 'strength', where) };
 }
 
 function readLamp(value: unknown, where: string): Lamp {
@@ -237,6 +246,7 @@ function readSet(value: unknown, where: string): LobbySet {
     flash: readFlash(source['flash'], `${at} flash`),
     roosts: source['roosts'] === undefined ? [] : each(source['roosts'], `${at} roosts`, readRoost),
     glows: source['glows'] === undefined ? [] : each(source['glows'], `${at} glows`, readGlow),
+    lantern: source['lantern'] === undefined ? null : readLantern(source['lantern'], `${at} lantern`),
     lamps: source['lamps'] === undefined ? [] : each(source['lamps'], `${at} lamps`, readLamp),
   };
   if (set.fogFar <= set.fogNear) throw new ContentError(at, 'fogFar is not beyond fogNear');
