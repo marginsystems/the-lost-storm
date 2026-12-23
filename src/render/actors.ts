@@ -24,7 +24,6 @@ import { createHeroDresser, type HeroDresser } from './dressed-hero.ts';
 import { dressRig, heroClothesReady, holdEquipped } from './hero-gear.ts';
 import { unloadedPieces } from './unloaded-pieces.ts';
 import { createGhostStandIn, type GhostStandIn } from '../glitch/ghost.ts';
-import { echoFade } from '../../sim/world/moments.ts';
 import { unisonOf } from '../../sim/world/unison.ts';
 import { HERO_PUSH, pushOnHero, reelAnimation, type HeroPush } from '../../sim/world/hero-push.ts';
 import type { ParticleSystem } from './particles.ts';
@@ -37,6 +36,7 @@ import { createMonsterTints, type MonsterTints } from './monster-tints.ts';
 import { createMonsterRoster, standDown, type MonsterEntry, type MonsterRoster } from './monster-roster.ts';
 import { stirStorm, stormRise } from './ghost-storm.ts';
 import { createLeavingEchoes, type LeavingEchoes } from './leaving-echoes.ts';
+import { echoGone } from './slain-echo.ts';
 import { createWornWatch, type WornPiece, type WornWatch } from './worn-light.ts';
 import { createCountLook, type CountLook } from './count-look.ts';
 import { createPresenceLook } from './presence-look.ts';
@@ -49,7 +49,7 @@ import type { NoticeBeats } from './notice-beats.ts';
 import { createHeroReturn, type HeroReturn } from './hero-return.ts';
 import { createKneelers, type Kneelers } from './monster-kneel.ts';
 import { createNoticeBeats } from './notice-beats.ts';
-import { fadeEcho, showBody } from './monster-body.ts';
+import { showBody } from './monster-body.ts';
 import { strikeHolds, type StrikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
 import { createBodyRemains, type BodyRemains } from './body-remains.ts';
@@ -169,7 +169,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     stillMissing: (monsterId: number, defId: string, pieces: string): void => guard.missing(monsterId, defId, pieces),
   });
   const remains: BodyRemains<MonsterEntry> = createBodyRemains<MonsterEntry>(roster.retire);
-  const leaving: LeavingEchoes = createLeavingEchoes(roster.retire);
+  const leaving: LeavingEchoes = createLeavingEchoes(roster.retire, particles);
 
   const viewOf = (actorId: number): ActorView | null => {
     if (actorId === world.player.id) return playerView;
@@ -278,8 +278,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         if (entry.echo !== null) {
           entry.echo.ghost.tint.value.copy(entry.echo.from).lerp(entry.echo.to, turning);
           entry.echo.ghost.rim.value = 1 + (1 - turning) * ACTORS.turnRim;
-          const fade: number = echoFade(current, monster.id);
-          if (fade > 0) fadeEcho(entry.view, entry.echo.ghost, fade);
+          leaving.burn(current, monster, entry.view, entry.echo.ghost, motion.reduced ? 0 : dt);
         }
         tints.shade(current, monster, entry.view.rig, dt);
         if (entry.echo === null) {
@@ -300,7 +299,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         if (particles !== null && landing !== null) raiseFallDust(particles, landing);
         if (entry.swap !== null) {
           const mix: SwapMix = stepSwap(entry.swap, dt);
-          const gone: number = entry.echo === null ? 0 : echoFade(current, monster.id);
+          const gone: number = entry.echo === null ? 0 : echoGone(current, monster);
           showBody(entry.view, entry.echo, mix.incoming, gone);
           showBody(entry.swap.old, entry.echo, mix.outgoing, gone);
           entry.swap.old.sync(held, pose, placed);
@@ -309,7 +308,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             entry.swap = null;
           }
         }
-        if (!entry.checked && readyToInspect({ checked: entry.checked, alive: monster.alive, swapping: entry.swap !== null, fadingOut: entry.echo !== null && echoFade(current, monster.id) !== 0 })) {
+        if (!entry.checked && readyToInspect({ checked: entry.checked, alive: monster.alive, swapping: entry.swap !== null, fadingOut: entry.echo !== null && echoGone(current, monster) !== 0 })) {
           entry.checked = true;
           if (!guard.inspect(monster.id, entry.view.rig.root, monster.def.id)) {
             entry.view.rig.setGear([]);
