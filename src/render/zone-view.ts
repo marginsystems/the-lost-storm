@@ -2,7 +2,7 @@ import type { LoadedModel } from './loaded-model.ts';
 import { buildCrusher } from './ore-crusher.ts';
 import { buildForge } from './lava-forge.ts';
 import { buildWindBell } from './wind-bell.ts';
-import { returnLightSlots, takeLightSlots } from './zone-light-slots.ts';
+import { returnLightSlots, showLightSlots, takeLightSlots, zoneLamps } from './zone-light-slots.ts';
 import { buildMill } from './yard-mill.ts';
 import { buildGate } from './road-gates.ts';
 import { buildVaults } from './seal-vaults.ts';
@@ -91,7 +91,6 @@ import type { ViewFocus, ZoneView } from './zone-view-types.ts';
 export const ZONE_VIEW = {
   abyssDepth: -1.06,
   abyssMargin: 160,
-  lightBudget: 6,
   lightFadeBand: 7,
   appearRate: 2.4,
   settledWithin: 0.004,
@@ -519,14 +518,14 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const fights: Vec2[] = [];
   group.add(life.group);
   const groundAt = (x: number, z: number): number => zone.floorHeight + liftAt(zone, x, z);
-  const pool: PointLight[] = takeLightSlots(scene, group, Math.min(ZONE_VIEW.lightBudget, renderBudget().zoneLights));
+  const pool: PointLight[] = takeLightSlots(scene, group, zoneLamps());
   let activeLights: number = pool.length;
   return {
     zone,
     group,
     ready: Promise.resolve(),
     setGraphics(preset: GraphicsPreset): void {
-      activeLights = Math.min(pool.length, Math.max(0, preset.lights));
+      activeLights = showLightSlots(pool, preset.lights);
       effectsDensity = preset.effectsDensity;
       verges?.setDensity(preset.effectsDensity);
       air?.setDensity(preset.effectsDensity);
@@ -630,7 +629,6 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       const cutoff: number = ranked[activeLights]?.score ?? Number.POSITIVE_INFINITY;
       pool.forEach((light: PointLight, index: number): void => {
         const source: Source | undefined = ranked[index];
-        light.visible = index < activeLights;
         if (index >= activeLights || source === undefined || source.score === Number.POSITIVE_INFINITY) {
           light.intensity = 0;
           return;
