@@ -20,16 +20,28 @@ export const SHORE_GRASS = {
   phoneMost: 900,
   thinSalt: 41,
   from: 6.5,
-  push: { reach: 0.62, near: 0.2, far: 0.95 },
+  push: { reach: 0.62, near: 0.2, far: 0.95, least: 0.05 },
+  sway: { across: 5.1, along: 3.7, dip: 0.8 },
+  shaded: { cast: 0.6, touch: 0.3 },
   exitClear: { x: -0.5, z: 55, radius: 3 },
   verge: { every: 0.42, near: 0.2, far: 1.7, keep: 0.62, clump: 0.31 },
-  foot: { perMetre: 1.5, inside: 0.16, outside: 0.6, keep: 0.6, turns: 2.3 },
+  foot: { perMetre: 1.5, inside: 0.16, outside: 0.6, keep: 0.6, turns: 2.3, phase: 3.1 },
   drift: { tries: 1100, keep: 0.68, wide: 0.19 },
-  sisters: { most: 4, reach: 0.42, smaller: 0.72 },
+  sisters: { most: 4, reach: 0.42, nearest: 0.4, smaller: 0.72 },
+  blade: { leanLeast: 0.35, tip: 0.002, paleLeast: 0.7, sag: 0.18, out: 0.42, up: 0.91 },
   scale: { low: 0.65, high: 1.35 },
   root: '#1d231c',
   tip: '#8b8870',
   tones: ['#ffffff', '#ccd2c0', '#e0d5bf', '#b9c3c4'],
+} as const;
+
+const GRASS_CHANCE = { step: 12.9898, salt: 78.233, spread: 43758.5453 } as const;
+
+const GRASS_CLUMPS = {
+  middle: 0.5,
+  depth: 0.25,
+  straight: { x: 1.7, z: 1.3, xAt: 1.3, zAt: 0.4 },
+  slanted: { sum: 0.9, difference: 1.9, at: 2.6 },
 } as const;
 
 export interface GrassTuft {
@@ -56,12 +68,15 @@ export interface GrassPlace {
 }
 
 function dice(n: number, salt: number): number {
-  const v: number = Math.sin(n * 12.9898 + salt * 78.233) * 43758.5453;
+  const v: number = Math.sin(n * GRASS_CHANCE.step + salt * GRASS_CHANCE.salt) * GRASS_CHANCE.spread;
   return v - Math.floor(v);
 }
 
 function clumps(x: number, z: number, wide: number): number {
-  return 0.5 + 0.25 * (Math.sin(x * wide * 1.7 + 1.3) * Math.sin(z * wide * 1.3 + 0.4) + Math.sin((x + z) * wide * 0.9 + 2.6) * Math.sin((z - x) * wide * 1.9));
+  const { middle, depth, straight, slanted } = GRASS_CLUMPS;
+  const across: number = Math.sin(x * wide * straight.x + straight.xAt) * Math.sin(z * wide * straight.z + straight.zAt);
+  const aslant: number = Math.sin((x + z) * wide * slanted.sum + slanted.at) * Math.sin((z - x) * wide * slanted.difference);
+  return middle + depth * (across + aslant);
 }
 
 export function propReach(def: PropDef): number {
@@ -81,13 +96,13 @@ export function grassTufts(place: GrassPlace, most: number): GrassTuft[] {
   const found: GrassTuft[] = [];
   const add = (n: number, x: number, z: number): void => {
     const { low, high } = SHORE_GRASS.scale;
-    const { most: sisters, reach: apart, smaller } = SHORE_GRASS.sisters;
+    const { most: sisters, reach: apart, nearest, smaller } = SHORE_GRASS.sisters;
     const scale: number = low + dice(n, 8) * (high - low);
     const tone: number = Math.floor(dice(n, 9) * SHORE_GRASS.tones.length);
     const count: number = 1 + Math.floor(dice(n, 10) * sisters);
     for (let index: number = 0; index < count; index += 1) {
       const angle: number = dice(n, 11 + index) * Math.PI * 2;
-      const away: number = index === 0 ? 0 : apart * (0.4 + 0.6 * dice(n, 21 + index));
+      const away: number = index === 0 ? 0 : apart * (nearest + (1 - nearest) * dice(n, 21 + index));
       const at: Vec2 = { x: x + Math.cos(angle) * away, z: z + Math.sin(angle) * away };
       if (allowed(place, at.x, at.z)) found.push({ x: at.x, z: at.z, turn: dice(n, 31 + index) * Math.PI * 2, scale: index === 0 ? scale : scale * smaller, tone });
     }
@@ -96,12 +111,12 @@ export function grassTufts(place: GrassPlace, most: number): GrassTuft[] {
   for (const prop of place.props) {
     const def: PropDef | undefined = place.defs.get(prop.prop);
     const reach: number = def === undefined ? 0 : propReach(def) * prop.scale;
-    const { perMetre, inside, outside, keep, turns } = SHORE_GRASS.foot;
+    const { perMetre, inside, outside, keep, turns, phase } = SHORE_GRASS.foot;
     const count: number = Math.round(reach * Math.PI * 2 * perMetre);
     for (let index: number = 0; index < count; index += 1) {
       n += 1;
       const angle: number = dice(n, 1) * Math.PI * 2;
-      if (0.5 + 0.5 * Math.sin(angle * turns + prop.x * 3.1 + prop.z) > keep) continue;
+      if (0.5 + 0.5 * Math.sin(angle * turns + prop.x * phase + prop.z) > keep) continue;
       const away: number = reach - inside + dice(n, 2) * (inside + outside);
       add(n, prop.x + Math.cos(angle) * away, prop.z + Math.sin(angle) * away);
     }
@@ -131,7 +146,7 @@ export function grassTufts(place: GrassPlace, most: number): GrassTuft[] {
 }
 
 export function tuftGeometry(blades: number): BufferGeometry {
-  const { joints, height, width, spread, droop } = SHORE_GRASS;
+  const { joints, height, width, spread, droop, blade: shape } = SHORE_GRASS;
   const positions: number[] = [];
   const normals: number[] = [];
   const colors: number[] = [];
@@ -143,16 +158,16 @@ export function tuftGeometry(blades: number): BufferGeometry {
     const angle: number = (blade / blades) * Math.PI * 2 + dice(blade, 1);
     const out: number = Math.sqrt(dice(blade, 2));
     const tall: number = height.low + dice(blade, 3) * (height.high - height.low);
-    const lean: number = droop * (0.35 + out * 0.65) * tall;
+    const lean: number = droop * (shape.leanLeast + out * (1 - shape.leanLeast)) * tall;
     const start: number = positions.length / 3;
     for (let joint: number = 0; joint <= joints; joint += 1) {
       const share: number = joint / joints;
       const away: number = out * spread * 0.5 + lean * share * share;
-      const half: number = width * (1 - share * share) + 0.002;
-      const shade: Color = root.clone().lerp(tip, share * (0.7 + 0.3 * dice(blade, 4)));
+      const half: number = width * (1 - share * share) + shape.tip;
+      const shade: Color = root.clone().lerp(tip, share * (shape.paleLeast + (1 - shape.paleLeast) * dice(blade, 4)));
       for (const side of joint === joints ? [0] : [-1, 1]) {
-        positions.push(Math.cos(angle) * away - Math.sin(angle) * half * side, tall * share * (1 - 0.18 * share), Math.sin(angle) * away + Math.cos(angle) * half * side);
-        normals.push(Math.cos(angle) * 0.42, 0.91, Math.sin(angle) * 0.42);
+        positions.push(Math.cos(angle) * away - Math.sin(angle) * half * side, tall * share * (1 - shape.sag * share), Math.sin(angle) * away + Math.cos(angle) * half * side);
+        normals.push(Math.cos(angle) * shape.out, shape.up, Math.sin(angle) * shape.out);
         colors.push(shade.r, shade.g, shade.b);
         shares.push(share);
       }
@@ -181,14 +196,14 @@ vec2 tuftAt = instanceMatrix[ 3 ].xz;
 vec4 mvPosition = instanceMatrix * vec4( transformed, 1.0 );
 vec2 fromHero = tuftAt - uGrassHero;
 float heroNear = 1.0 - smoothstep( ${glsl(SHORE_GRASS.push.near)}, ${glsl(SHORE_GRASS.push.far)}, length( fromHero ) );
-vec2 bend = windLean( tuftAt, tuftAt.x * 5.1 + tuftAt.y * 3.7 ) + fromHero / max( length( fromHero ), 0.05 ) * heroNear * ${glsl(SHORE_GRASS.push.reach)};
+vec2 bend = windLean( tuftAt, tuftAt.x * ${glsl(SHORE_GRASS.sway.across)} + tuftAt.y * ${glsl(SHORE_GRASS.sway.along)} ) + fromHero / max( length( fromHero ), ${glsl(SHORE_GRASS.push.least)} ) * heroNear * ${glsl(SHORE_GRASS.push.reach)};
 bend *= aShare * aShare;
 mvPosition.xz += bend;
-mvPosition.y -= dot( bend, bend ) * 0.8;
+mvPosition.y -= dot( bend, bend ) * ${glsl(SHORE_GRASS.sway.dip)};
 mvPosition = modelViewMatrix * mvPosition;
 gl_Position = projectionMatrix * mvPosition;
 vec2 tuftShade = textureLod( uShade, ( tuftAt - uShadeArea.xy ) * uShadeArea.zw, 1.0 ).rg;
-vColor.rgb *= ( 1.0 - 0.6 * tuftShade.r ) * ( 1.0 - 0.3 * tuftShade.g );
+vColor.rgb *= ( 1.0 - ${glsl(SHORE_GRASS.shaded.cast)} * tuftShade.r ) * ( 1.0 - ${glsl(SHORE_GRASS.shaded.touch)} * tuftShade.g );
 `;
 
 const NORMAL: string = `
