@@ -19,6 +19,7 @@ import { depthLevel, endRun, maxUnlockedDepth, paceTarget, runElapsed, setupRewa
 import { earnedMarks } from './run-temper.ts';
 import type { RunSetup, RunTrialState } from './run-types.ts';
 import { spawnMonster } from './spawn.ts';
+import { wardenKind } from './warden-kind.ts';
 import type { MonsterState, PlayerState, World } from './types.ts';
 
 const TRIAL = {
@@ -119,7 +120,7 @@ function spawnDepthWarden(world: World, active: RunSetup, near: Vec2): MonsterSt
   const level: number = depthLevel(depths, active.depth);
   const shaping: RunShaping = shapingOf(world.content, active);
   const floor = floorOf(world.zone);
-  const excludedFromRandomRolls = modsNamed(world.content.monsterMods, [...shaping.mods, ...(floor?.forks.map((fork): string => fork.power) ?? [])]);
+  const excludedFromRandomRolls = modsNamed(world.content.monsterMods, [...shaping.mods, ...(wardenKind(world.content, active)?.without ?? []), ...(floor?.forks.map((fork): string => fork.power) ?? [])]);
   const ranked: MonsterDef = rankPack(world.content, world.rng, wardenRank(world), [base], level, excludedFromRandomRolls)[0] ?? base;
   const empowered = withMods(ranked, modsNamed(world.content.monsterMods, pathPowers(world.zone, active)));
   const shaped: MonsterDef = shapeDefs(world.content, shaping, [empowered])[0] ?? empowered;

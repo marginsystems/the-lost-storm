@@ -122,6 +122,8 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
   const depthScaling: HTMLDivElement = label('rt-depth-scaling', '', depthCard);
   const depthGains: HTMLDivElement = label('rt-depth-gains', '', depthCard);
 
+  const depthWarden: HTMLDivElement = label('rt-depth-scaling', '', depthCard);
+
   const showRoutes = routeCards(chartPane, (zone: string): void => {
     if (pick === null) return;
     const world: World = context.api.world;
@@ -382,6 +384,7 @@ export function createRunTablePanel(parent: HTMLElement, context: HudContext): P
     setText(depthNext, shown.depth.nextHint, false);
     setText(depthScaling, shown.depth.scaling, false);
     setText(depthGains, shown.depth.gains, false);
+    setText(depthWarden, shown.depth.warden, false);
     setClass(depthDown, 'off', !shown.depth.canLower);
     setClass(depthUp, 'off', !shown.depth.canRaise);
     if (pick !== null) showRoutes(context.api.world, pick);

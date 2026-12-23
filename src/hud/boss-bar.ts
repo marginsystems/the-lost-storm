@@ -1,6 +1,8 @@
 import { stunned } from '../../sim/world/stun.ts';
 import { createReadout } from './monster-readout.ts';
 import type { BossAffinity, BossDef, SkillElement } from '../../sim/content/types.ts';
+import type { WardenKind } from '../../sim/content/run-table-types.ts';
+import { wardenKindOf } from '../../sim/world/warden-kind.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { pickTarget } from '../../sim/world/target.ts';
 import type { Target } from '../../sim/world/target.ts';
@@ -71,15 +73,17 @@ export function createBossBar(root: HTMLElement): BossBar {
   let shownRatio: number = -1;
   let visible: boolean = false;
 
-  const describe = (monster: MonsterState, boss: BossDef | null): void => {
-    const shown: string | null = plateTitle(monster.def.name, boss?.title ?? '');
+  const describe = (world: World, monster: MonsterState, boss: BossDef | null): void => {
+    const kind: WardenKind | null = wardenKindOf(world, monster);
+    const traits: BossAffinity | null = boss?.affinity ?? kind?.affinity ?? null;
+    const shown: string | null = plateTitle(monster.def.name, boss?.title ?? kind?.name ?? '');
     if (shown !== null) setText(title, shown, false);
     setClass(title, 'absent', shown === null);
-    setText(affinity, boss === null ? '' : affinityLine(boss.affinity), false);
+    setText(affinity, traits === null ? '' : affinityLine(traits), false);
     marks.replaceChildren();
-    for (const phase of boss?.phases.slice(1) ?? []) {
+    for (const below of boss?.phases.slice(1).map((phase): number => phase.below) ?? (kind === null ? [] : [kind.big.below])) {
       const mark: HTMLElement = el('i', 'boss-mark', marks);
-      mark.style.left = `${(phase.below * 100).toFixed(1)}%`;
+      mark.style.left = `${(below * 100).toFixed(1)}%`;
     }
   };
 
@@ -107,7 +111,7 @@ export function createBossBar(root: HTMLElement): BossBar {
       if (monster.id !== shownId) {
         shownId = monster.id;
         shownRatio = -1;
-        describe(monster, boss);
+        describe(world, monster, boss);
       }
       const { broken, resistant, caption, percent } = staggerGauge(world, monster);
       if (label.textContent !== caption) {

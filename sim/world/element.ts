@@ -1,4 +1,4 @@
-import type { BossDef } from '../content/boss-types.ts';
+import type { BossAffinity, BossDef } from '../content/boss-types.ts';
 import type { MonsterElement } from '../content/combat-types.ts';
 import type { DamageType, ResistanceRules, SkillElement, StatBlock } from '../content/types.ts';
 import { damageTakenScale } from '../stats.ts';
@@ -18,8 +18,11 @@ export function monsterTaken(element: MonsterElement | null, type: DamageType): 
   return element !== null && element.type === type ? 1 - element.resist : 1;
 }
 
+export function elementTaken(affinity: BossAffinity, element: SkillElement): number {
+  if (element === affinity.resists) return 1 - affinity.resist;
+  return element === affinity.weakTo ? 1 + affinity.weakness : 1;
+}
+
 export function affinityTaken(boss: BossDef | null, element: SkillElement): number {
-  if (boss === null) return 1;
-  if (element === boss.affinity.resists) return 1 - boss.affinity.resist;
-  return element === boss.affinity.weakTo ? 1 + boss.affinity.weakness : 1;
+  return boss === null ? 1 : elementTaken(boss.affinity, element);
 }

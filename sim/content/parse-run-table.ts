@@ -1,12 +1,13 @@
 import type { MonsterModDef } from './combat-types.ts';
+import { bossAffinity } from './parse-boss.ts';
 import { statMod } from './parse-mods.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, nonNegative, positive, share, text, textList } from './read.ts';
-import type { ForgeDef, ForgeTarget, RunCondition, RunDepthsDef, RunFamily, RunPricing, RunReward, RunRise, RunShape, RunTableDef, RunTemperDef, TemperPillarDef } from './run-table-types.ts';
+import type { ForgeDef, ForgeTarget, RunCondition, RunDepthsDef, RunFamily, RunPricing, RunReward, RunRise, RunShape, RunTableDef, RunTemperDef, TemperPillarDef, WardenKind } from './run-table-types.ts';
 import { RUN_PICKS, TEMPER_PILLARS } from './run-table-types.ts';
 import { ITEM_SLOTS, ITEM_STATS } from './types.ts';
 import { leanOf } from './lean-rules.ts';
-import type { Content, MonsterDef, ZoneDef } from './types.ts';
+import type { Content, MonsterDef, SkillDef, ZoneDef } from './types.ts';
 
 function optional(source: Fields, key: string, where: string): number {
   return source[key] === undefined ? 0 : nonNegative(source, key, where);
@@ -123,6 +124,23 @@ function family(value: unknown, where: string): RunFamily {
   return { id: text(source, 'id', where), name: text(source, 'name', where), monsters: textList(source, 'monsters', where) };
 }
 
+function wardenKind(value: unknown, where: string): WardenKind {
+  const source: Fields = fields(value, where);
+  const big: Fields = fields(source['big'], `${where}.big`);
+  const attacks: string[] = textList(source, 'attacks', where);
+  if (attacks.length === 0) throw new ContentError(`${where}.attacks`, 'expected at least one attack');
+  return {
+    id: text(source, 'id', where),
+    name: text(source, 'name', where),
+    text: text(source, 'text', where),
+    affinity: bossAffinity(source['affinity'], `${where}.affinity`),
+    attacks,
+    every: positive(source, 'every', where),
+    big: { skill: text(big, 'skill', `${where}.big`), below: share(big, 'below', `${where}.big`) },
+    without: textList(source, 'without', where),
+  };
+}
+
 function forgeTarget(value: unknown, where: string): ForgeTarget {
   const source: Fields = fields(value, where);
   return { slot: choice(source, 'slot', ITEM_SLOTS, where), stat: choice(source, 'stat', ITEM_STATS, where) };
@@ -163,6 +181,7 @@ export function runTable(value: unknown, where: string): RunTableDef {
     temper: temper(source['temper'], `${where}.temper`),
     pricing: pricing(source['pricing'], `${where}.pricing`),
     conditions: each(source['conditions'], `${where}.conditions`, condition),
+    wardens: source['wardens'] === undefined ? [] : each(source['wardens'], `${where}.wardens`, wardenKind),
     families: source['families'] === undefined ? [] : each(source['families'], `${where}.families`, family),
     familyLeast: positive(source, 'familyLeast', where),
   };
@@ -180,6 +199,22 @@ function modProblems(content: Content, owner: string, id: string, need: (ok: boo
   const mod: MonsterModDef | undefined = content.monsterMods.get(id);
   need(mod !== undefined, `${owner} names unknown modifier ${id}`);
   if (mod !== undefined) need(mod.summon === null, `${owner} puts ${id} on every pack, but it summons from outside the level`);
+}
+
+function wardenProblems(content: Content, need: (ok: boolean, problem: string) => void): void {
+  const kinds: readonly WardenKind[] = content.runTable.wardens ?? [];
+  need(new Set<string>(kinds.map((kind: WardenKind): string => kind.id)).size === kinds.length, 'run table lists a warden kind twice');
+  for (const kind of kinds) {
+    for (const id of [...kind.attacks, kind.big.skill]) {
+      const skill: SkillDef | undefined = content.skills.get(id);
+      need(skill !== undefined && skill.windup > 0, `warden ${kind.id} uses ${id}, which is not a skill with a warning`);
+    }
+    for (const mod of content.monsterMods.values()) {
+      const type: string | null = mod.element?.type ?? null;
+      need(type === null || kind.without.includes(mod.id) || (type !== kind.affinity.resists && type !== kind.affinity.weakTo), `warden ${kind.id} may roll ${mod.id}, which changes what its own affinity promises`);
+    }
+    for (const id of kind.without) need(content.monsterMods.has(id), `warden ${kind.id} goes without ${id}, which is not a monster mod`);
+  }
 }
 
 export function runTableProblems(content: Content): string[] {
@@ -201,6 +236,7 @@ export function runTableProblems(content: Content): string[] {
   need(forge.attacks.every((id: string): boolean => content.skills.get(id)?.delivery.type === 'area'), 'invalid clock beam');
   need(content.rarities.some((entry): boolean => entry.id === forge.rarity && !entry.powers), 'invalid forge rarity');
   for (const target of forge.targets) need([...content.affixes.values()].some((line): boolean => line.slots.includes(target.slot) && line.stat === target.stat), 'invalid forge target');
+  wardenProblems(content, need);
   const seen: Set<string> = new Set<string>();
   for (const entry of table.conditions) {
     const owner: string = `run condition ${entry.id}`;

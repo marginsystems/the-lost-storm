@@ -2,7 +2,7 @@ import { t, key } from '../../sim/text/translate.ts';
 import { forkCount, PATH } from '../../sim/world/descent-path.ts';
 import { reachedLevels } from '../../sim/world/run-table.ts';
 import { LADDER, paceTarget, depthLevel, maxUnlockedDepth } from '../../sim/world/run-state.ts';
-import { depthRoman, duration } from './run-table-model.ts';
+import { depthRoman, duration, wardenLine } from './run-table-model.ts';
 import type { HudContext } from './context.ts';
 import { el, label, setText } from './dom.ts';
 
@@ -37,6 +37,7 @@ export function startPane(parent: HTMLElement, context: HudContext, temper: () =
   const up = button(row, '›', (): void => { depth += 1; render(available); });
   up.setAttribute('aria-label', t('Raise depth'));
   const destination = label('path-muted', '', hero);
+  const foe = label('path-muted', '', hero);
   const aim = label('path-aim', '', pane);
   label('path-blue', t('Blue banner · Safer Warden'), pane);
   const bonus = Math.round(PATH.gold * 100);
@@ -68,6 +69,7 @@ export function startPane(parent: HTMLElement, context: HudContext, temper: () =
     const zone = ground === null ? undefined : world.content.zones.get(ground);
     setText(title, t('Depth {depth} · Level {level}', { depth: depthRoman(depth), level: depthLevel(table.depths, depth) }), false);
     setText(destination, zone === undefined ? t('Unlock a Descent ground waypoint first.') : t('{zone} · {count} forks', { zone: zone.name, count: forkCount(depth) }), false);
+    setText(foe, wardenLine(world.content, { zone: ground, depth, pins: [] }), false);
     const target = paceTarget(table.depths, depth, 0);
     const limit = duration(LADDER.limit);
     const goal = depth === table.depths.max

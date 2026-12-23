@@ -39,7 +39,7 @@ function bossPhase(value: unknown, where: string): BossPhase {
   };
 }
 
-function affinity(value: unknown, where: string): BossAffinity {
+export function bossAffinity(value: unknown, where: string): BossAffinity {
   const source: Fields = fields(value, where);
   const read: BossAffinity = { resists: choice(source, 'resists', SKILL_ELEMENTS, where), resist: fraction(source, 'resist', where), weakTo: choice(source, 'weakTo', SKILL_ELEMENTS, where), weakness: fraction(source, 'weakness', where) };
   if (read.resists === read.weakTo) throw new ContentError(`${where}.weakTo`, 'a boss cannot resist and be weak to the same element');
@@ -105,7 +105,7 @@ export function boss(value: unknown, where: string): BossDef | null {
     title: text(source, 'title', where),
     phases,
     poise: { knockback },
-    affinity: affinity(source['affinity'], `${where}.affinity`),
+    affinity: bossAffinity(source['affinity'], `${where}.affinity`),
     drop: bossDrop(drop, `${where}.drop`),
     firstKill: firstKill(source['firstKill'], `${where}.firstKill`),
     barks: { aggro: textList(barks, 'aggro', `${where}.barks`), death: textList(barks, 'death', `${where}.barks`) },

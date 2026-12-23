@@ -115,6 +115,44 @@
     ]
   },
   "pricing": { "share": 0.1, "steps": [1, 1.5, 2], "round": 5, "least": 10 },
+  "wardens": [
+    {
+      "id": "tolling", "name": "The Tolling Warden", "text": "Slows the ground you stand on, then strikes a ring around itself.",
+      "affinity": { "resists": "tide", "resist": 0.3, "weakTo": "fire", "weakness": 0.3 },
+      "attacks": ["keeper_field", "bell_toll"], "every": 5, "big": { "skill": "first_everything_stops", "below": 0.5 },
+      "without": ["hulking", "mending"]
+    },
+    {
+      "id": "barring", "name": "The Barring Warden", "text": "Draws long lines of lightning. Step to the side of them.",
+      "affinity": { "resists": "storm", "resist": 0.3, "weakTo": "physical", "weakness": 0.3 },
+      "attacks": ["clerk_decree", "threshold_shutter"], "every": 5, "big": { "skill": "clerk_redact", "below": 0.5 },
+      "without": ["hulking", "mending", "stormlit"]
+    },
+    {
+      "id": "raining", "name": "The Raining Warden", "text": "Calls rows of strikes down on you. Keep moving.",
+      "affinity": { "resists": "physical", "resist": 0.3, "weakTo": "shadow", "weakness": 0.3 },
+      "attacks": ["seeker_collapse", "eye_squall"], "every": 5, "big": { "skill": "rival_bring_down", "below": 0.5 },
+      "without": ["hulking", "mending"]
+    },
+    {
+      "id": "drawing", "name": "The Drawing Warden", "text": "Pulls you in close. Leave the circle before it closes.",
+      "affinity": { "resists": "shadow", "resist": 0.3, "weakTo": "storm", "weakness": 0.3 },
+      "attacks": ["seam_draw", "thread_snare"], "every": 5, "big": { "skill": "loom_every_thread", "below": 0.5 },
+      "without": ["hulking", "mending", "stormlit"]
+    },
+    {
+      "id": "kindling", "name": "The Kindling Warden", "text": "Throws fire where you stand. A hit keeps burning.",
+      "affinity": { "resists": "fire", "resist": 0.3, "weakTo": "tide", "weakness": 0.3 },
+      "attacks": ["ember_spit", "matron_spit"], "every": 4, "big": { "skill": "sundercoil_break", "below": 0.5 },
+      "without": ["hulking", "mending"]
+    },
+    {
+      "id": "scattering", "name": "The Scattering Warden", "text": "Throws wide fans of needles. Stand between them.",
+      "affinity": { "resists": "storm", "resist": 0.3, "weakTo": "fire", "weakness": 0.3 },
+      "attacks": ["loom_needles", "seeker_storm_volley"], "every": 5, "big": { "skill": "marshal_close_crossing", "below": 0.5 },
+      "without": ["hulking", "mending", "stormlit"]
+    }
+  ],
   "familyLeast": 2,
   "families": [
     { "id": "many_legs", "name": "Many legs", "monsters": ["spider", "weaver", "crawler"] },

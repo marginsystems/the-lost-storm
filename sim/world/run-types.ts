@@ -40,6 +40,9 @@ export interface RunTrialState {
   readonly goal: number;
   clocks?: readonly number[];
   nextMark?: number;
+  nextAttack?: number;
+  attacks?: number;
+  bigSpent?: boolean;
   wardenId: number | null;
   wardenName: string | null;
   cleared: boolean;

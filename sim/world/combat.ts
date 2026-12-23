@@ -12,6 +12,7 @@ import { rollDrop } from './loot.ts';
 import type { RunReward } from '../content/run-table-types.ts';
 import { LADDER, runReward, tickDescent } from './run-state.ts';
 import { advanceRunTrial } from './run-trial.ts';
+import { wardenTaken } from './warden-kind.ts';
 import { liftsNext, makeItem } from './ledger.ts';
 import type { ItemSource } from './ledger.ts';
 import type { MonsterRank } from '../content/rank-types.ts';
@@ -310,7 +311,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
   const flat: number = world.rng.range(skill.damage.flatMin, skill.damage.flatMax);
   const crit: boolean = world.rng.chance(offence.critChance);
   const striker: Actor | null = findActor(world, offence.sourceId);
-  const mitigation: number = target.kind === 'player' ? heroTaken(target.stats, skill.damage.type, elementOf(striker), world.content.player.resistance, world.zone.stormTier, (striker ?? target).level) : monsterTaken(target.def.element, skill.damage.type) * affinityTaken(target.def.boss, skill.element);
+  const mitigation: number = target.kind === 'player' ? heroTaken(target.stats, skill.damage.type, elementOf(striker), world.content.player.resistance, world.zone.stormTier, (striker ?? target).level) : monsterTaken(target.def.element, skill.damage.type) * affinityTaken(target.def.boss, skill.element) * wardenTaken(world, target, skill.element);
   const weakened: number = striker === null ? 1 : dealtScale(world, striker);
   const exposed: number = target.kind === 'monster' ? openScale(world, target) * collateralScale(offence, target) : 1;
   const versus: number = versusScale(world, striker, target);

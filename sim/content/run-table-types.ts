@@ -1,3 +1,4 @@
+import type { BossAffinity } from './boss-types.ts';
 import type { ItemSlot, ItemStat, StatMod } from './types.ts';
 
 export const RUN_PICKS = ['none', 'monster', 'family'] as const;
@@ -112,6 +113,22 @@ export interface ForgeDef {
   readonly targets: readonly ForgeTarget[];
 }
 
+export interface WardenBig {
+  readonly skill: string;
+  readonly below: number;
+}
+
+export interface WardenKind {
+  readonly id: string;
+  readonly name: string;
+  readonly text: string;
+  readonly affinity: BossAffinity;
+  readonly attacks: readonly string[];
+  readonly every: number;
+  readonly big: WardenBig;
+  readonly without: readonly string[];
+}
+
 export interface RunTableDef {
   readonly forge: ForgeDef;
   readonly minLevel: number;
@@ -121,6 +138,7 @@ export interface RunTableDef {
   readonly temper: RunTemperDef;
   readonly pricing: RunPricing;
   readonly conditions: readonly RunCondition[];
+  readonly wardens?: readonly WardenKind[];
   readonly families: readonly RunFamily[];
   readonly familyLeast: number;
 }

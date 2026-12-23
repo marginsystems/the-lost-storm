@@ -4,6 +4,7 @@ import { grantPoints, learnSkills } from './learning.ts';
 import { stepBosses } from './boss.ts';
 import { tickDescent } from './run-state.ts';
 import { stepWardenMark } from './warden-mark.ts';
+import { stepWardenKind } from './warden-attack.ts';
 import { stepDescent } from './run-trial.ts';
 import { stepBossPortals } from './portal.ts';
 import { stepDeath } from './death.ts';
@@ -127,6 +128,7 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   stepBosses(world);
   stepDescent(world);
   stepWardenMark(world);
+  stepWardenKind(world);
   stepBossPortals(world);
   stepVoices(world);
   stepTriggers(world);

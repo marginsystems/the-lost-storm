@@ -1,9 +1,11 @@
-import type { RunCondition, RunReward, TemperPillar, TemperPillarDef } from '../../sim/content/run-table-types.ts';
+import type { RunCondition, RunReward, TemperPillar, TemperPillarDef, WardenKind } from '../../sim/content/run-table-types.ts';
 import type { Content, DropLean, MonsterDef, StatMod, ZoneDef } from '../../sim/content/types.ts';
 import { leanOf } from '../../sim/content/lean-rules.ts';
 import { forgeOpen } from '../../sim/world/clockforge.ts';
 import { slotName } from '../../sim/items.ts';
 import { describeMod } from '../../sim/stat-text.ts';
+import { wardenKind } from '../../sim/world/warden-kind.ts';
+import { affinityLine } from './boss-bar.ts';
 import { pinPrices, reachedLevels, runPrice } from '../../sim/world/run-table.ts';
 import { levelKinds, pickChoices, pickName } from '../../sim/world/run-picks.ts';
 import type { PickChoice } from '../../sim/world/run-picks.ts';
@@ -95,6 +97,7 @@ export interface DepthView {
   readonly scaling: string;
   readonly gains: string;
   readonly nextHint: string;
+  readonly warden: string;
 }
 
 export interface TemperPillarRow {
@@ -374,10 +377,15 @@ function actGroups(world: World, chosenId: string | null): ActTabGroup[] {
   return groups;
 }
 
-function depthView(world: World, depth: number): DepthView {
+export function wardenLine(content: Content, pick: TablePick): string {
+  const kind: WardenKind | null = pick.zone === null ? null : wardenKind(content, { zone: pick.zone, depth: pick.depth, pins: pick.pins });
+  return kind === null ? '' : t('{name} · {affinity}. {text}', { name: kind.name, affinity: affinityLine(kind.affinity), text: kind.text });
+}
+
+function depthView(world: World, pick: TablePick): DepthView {
   const depths = world.content.runTable.depths;
   const maxUnlocked: number = maxUnlockedDepth(world.content, world.run);
-  const clamped: number = Math.max(1, Math.min(maxUnlocked, clampDepth(depths, depth)));
+  const clamped: number = Math.max(1, Math.min(maxUnlocked, clampDepth(depths, pick.depth)));
   const pressure = depthPressure(depths, clamped);
   const reward = depthReward(depths, clamped);
   const scaling: string =
@@ -406,6 +414,7 @@ function depthView(world: World, depth: number): DepthView {
     scaling,
     gains,
     nextHint,
+    warden: wardenLine(world.content, { ...pick, depth: clamped }),
   };
 }
 
@@ -492,7 +501,7 @@ export function tableView(world: World, pick: TablePick): TableView {
     : null;
   const reached: ZoneDef[] = reachedLevels(world);
   const zone: ZoneDef | null = reached.find((entry: ZoneDef): boolean => entry.id === pick.zone) ?? null;
-  const depthInfo: DepthView = depthView(world, pick.depth);
+  const depthInfo: DepthView = depthView(world, pick);
   const activeLevel: number = depthInfo.level;
   const full: boolean = pick.pins.length >= content.runTable.pins;
   const conditions: ConditionRow[] = content.runTable.conditions.filter((condition: RunCondition): boolean => condition.id !== content.runTable.forge.condition || forgeOpen(world)).map((condition: RunCondition): ConditionRow => {
