@@ -219,6 +219,20 @@ body .title-card .name-step button.name-step-choose.offer {
   }
 }
 
+@media (width >= 600px) and (max-aspect-ratio: 1/1) {
+  body #title {
+    --head-top: 56px;
+    --name-size: min(9.6vw, 8.8dvh, 104px);
+  }
+}
+
+@media (width >= 600px) and (width < 900px) and (min-aspect-ratio: 1/1) and (max-aspect-ratio: 195/100) {
+  .title-name-small::before,
+  .title-name-small::after {
+    content: none;
+  }
+}
+
 @media (max-width: 600px) {
   :root {
     --title-foot-h: 74px;
