@@ -11,6 +11,8 @@ export const STROKES = {
   slashHeight: 1.15,
   slashTilt: 0.22,
   slashGlow: 0.8,
+  rakeClaws: [0.86, 1.08, 1.3],
+  rakeArc: 115,
   ringGlow: 0.62,
   ringFill: 0.08,
   ringWidth: 0.11,
@@ -38,6 +40,7 @@ const ATTACK_MARK: Color = new Color(0xd9705a);
 
 export interface Strokes {
   readonly slash: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean) => void;
+  readonly rake: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, color: Color) => void;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
   readonly mark: (x: number, z: number, radius: number, color: Color, duration: number) => void;
   readonly clickMarker: (x: number, z: number, hostile: boolean) => void;
@@ -70,21 +73,25 @@ export function ringLook(radius: number): GroundLightLook {
 }
 
 export function createStrokes(add: AddTransient): Strokes {
+  const slash: Strokes['slash'] = (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean): void => {
+    const { mesh, progress, opacity } = slashMesh(arcDegrees * DEGREES_TO_RADIANS, reach, glow(color, STROKES.slashGlow));
+    mesh.position.set(x, floorUp(x, STROKES.slashHeight, z), z);
+    mesh.rotation.set(0, facingOf(direction), mirrored ? -STROKES.slashTilt : STROKES.slashTilt, 'YXZ');
+    mesh.scale.x = mirrored ? -1 : 1;
+    add(
+      mesh,
+      STROKES.slashTime,
+      (t: number): void => {
+        progress.value = easeOut(t);
+        opacity.value = 1 - t * t * t;
+      },
+      null,
+    );
+  };
   return {
-    slash: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, arcDegrees: number, color: Color, mirrored: boolean): void => {
-      const { mesh, progress, opacity } = slashMesh(arcDegrees * DEGREES_TO_RADIANS, reach, glow(color, STROKES.slashGlow));
-      mesh.position.set(x, floorUp(x, STROKES.slashHeight, z), z);
-      mesh.rotation.set(0, facingOf(direction), mirrored ? -STROKES.slashTilt : STROKES.slashTilt, 'YXZ');
-      mesh.scale.x = mirrored ? -1 : 1;
-      add(
-        mesh,
-        STROKES.slashTime,
-        (t: number): void => {
-          progress.value = easeOut(t);
-          opacity.value = 1 - t * t * t;
-        },
-        null,
-      );
+    slash,
+    rake: (x: number, z: number, direction: { readonly x: number; readonly z: number }, reach: number, color: Color): void => {
+      for (const share of STROKES.rakeClaws) slash(x, z, direction, reach * share, STROKES.rakeArc, color, false);
     },
     ring: (x: number, z: number, radius: number, color: Color, duration: number): void => {
       const wave: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, ringLook(radius));
