@@ -25,3 +25,10 @@ void test('a phone reads few textures a pixel, and the surf pays for its own rea
   const reads: number = phone.split('texture2D(').length - 1;
   assert.ok(reads <= 14, `${reads} reads`);
 });
+
+void test('every blend in the shore\'s shaders runs from its low edge to its high one, since GLSL leaves the other order undefined', (): void => {
+  const text: string = Object.values(shoreGroundParts()).join('\n');
+  const edges: readonly RegExpMatchArray[] = [...text.matchAll(/smoothstep\( *(-? ?[\d.]+), *(-? ?[\d.]+),/g)];
+  assert.ok(edges.length > 10, `${edges.length} blends read`);
+  for (const [blend, low, high] of edges) assert.ok(Number(low?.replace(' ', '')) < Number(high?.replace(' ', '')), blend);
+});
