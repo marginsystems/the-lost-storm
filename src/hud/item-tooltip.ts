@@ -116,6 +116,23 @@ function verdictWord(kind: VerdictKind, focus: Priority): string {
   return focus === 'balanced' ? word : t('{result} · {focus}', { result: word, focus: focusName(focus) });
 }
 
+interface Weighed {
+  readonly verdict: Verdict;
+  readonly target: string | null;
+}
+
+function weigh(api: HudApi, item: ItemInstance): Weighed | null {
+  const { content, player, zone } = api.world;
+  const trial: Threat | null = trialThreat(api.world);
+  const verdict: Verdict | null = itemVerdict(content, subjectOf(api), trial ?? threatFor(content, player.visited, zone, player.level), item);
+  return verdict === null ? null : { verdict, target: trial?.zones[0]?.name ?? null };
+}
+
+export function wearVerdict(api: HudApi, item: ItemInstance): VerdictKind | null {
+  const weighed: Weighed | null = weigh(api, item);
+  return weighed === null ? null : prioritized(weighed.verdict, focusOf(api).priority);
+}
+
 function appendVerdict(parent: HTMLElement, verdict: Verdict, api: HudApi, target: string | null): void {
   const focus = focusOf(api);
   const kind: VerdictKind = prioritized(verdict, focus.priority);
@@ -179,9 +196,8 @@ function itemCard(api: HudApi, item: ItemInstance, equipped: ItemInstance | null
   const reading: ItemReading = readItem(content, item, equipped);
   appendHeadline(root, reading.headline);
   if (compare) {
-    const trial: Threat | null = trialThreat(api.world);
-    const verdict: Verdict | null = itemVerdict(content, subjectOf(api), trial ?? threatFor(content, api.world.player.visited, api.world.zone, api.world.player.level), item);
-    if (verdict !== null) appendVerdict(root, verdict, api, trial?.zones[0]?.name ?? null);
+    const weighed: Weighed | null = weigh(api, item);
+    if (weighed !== null) appendVerdict(root, weighed.verdict, api, weighed.target);
   }
   appendRows(root, reading);
   const use: ItemUse | null = base?.use ?? null;
@@ -194,7 +210,7 @@ function itemCard(api: HudApi, item: ItemInstance, equipped: ItemInstance | null
   return root;
 }
 
-export function itemTooltip(api: HudApi, item: ItemInstance, equipped: ItemInstance | null, hint: string): HTMLElement {
+export function itemTooltip(api: HudApi, item: ItemInstance, equipped: ItemInstance | null, hint: string | null): HTMLElement {
   const pair: HTMLDivElement = el('div', 'tip-pair', null);
   const worn: boolean = Object.values(api.world.player.equipped).some((held: ItemInstance | null): boolean => held !== null && held.uid === item.uid);
   if (equipped !== null && !isUnidentified(item)) {

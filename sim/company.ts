@@ -1,7 +1,7 @@
 import { readTeam, teamVictory, type TeamMemory } from './rl/echo-team.ts';
 import { finishEncounter } from './rl/echo-experience.ts';
 import { readEchoMemory, type EchoMemory } from './rl/echo-memory.ts';
-import type { Content, ItemSlot } from './content/types.ts';
+import type { Content, ItemSlot, SkillDef } from './content/types.ts';
 import { COMPANY_CAST } from './echo-lines.ts';
 import { isUnidentified } from './identify.ts';
 import { emptyEquipment, isStoryItem, itemMods, rarityRank, slotOf } from './items.ts';
@@ -32,6 +32,14 @@ export interface CompanyStats {
   readonly damage: number;
   readonly speed: number;
   readonly crit: number;
+}
+
+export function companyKnown(content: Content, player: Pick<PlayerState, 'company' | 'learned'>): boolean {
+  if (player.company.some((member: Companion): boolean => member.xp > 0 || Object.values(member.gear).some((item: ItemInstance | null): boolean => item !== null))) return true;
+  return player.learned.some((id: string): boolean => {
+    const skill: SkillDef | undefined = content.skills.get(id);
+    return skill !== undefined && skill.delivery.type === 'summon' && skill.delivery.companyHome !== undefined;
+  });
 }
 
 export function companyCopy(source: readonly Companion[] = []): Companion[] {

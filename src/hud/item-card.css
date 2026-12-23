@@ -106,6 +106,7 @@ body .hud .hud-tooltip.cards {
   display: flex;
   flex-wrap: wrap;
   gap: 0 14px;
+  overflow: clip;
 }
 
 .tip-facts .tip-sub {

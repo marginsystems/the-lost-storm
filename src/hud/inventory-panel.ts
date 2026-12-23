@@ -5,11 +5,18 @@ import { ITEM_SLOTS } from '../../sim/content/types.ts';
 import { baseOf, isStoryItem, rarityOf, slotOf } from '../../sim/items.ts';
 import { countOf } from '../../sim/stacks.ts';
 import type { ItemInstance, PlayerState } from '../../sim/world/types.ts';
+import type { BagSheet, SheetAction } from './bag-sheet.ts';
+import { createBagSheet } from './bag-sheet.ts';
+import type { BetterMarks } from './better-marks.ts';
+import { betterThanWorn, createBetterMarks, wornKey } from './better-marks.ts';
 import { attachBagDrag } from './bag-drag.ts';
 import type { BagDragHandle, BagHandOff } from './bag-drag.ts';
 import { setCount } from './cell-count.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, replay, retrigger } from './dom.ts';
+import { el, label, replay, retrigger, setText } from './dom.ts';
+import type { FreshItems } from './fresh-items.ts';
+import { createFreshItems } from './fresh-items.ts';
+import { iconSvg } from './icons.ts';
 import { setPlate } from './item-art/plate.ts';
 import { arrivalOrder, setPicture } from './item-picture.ts';
 import { focusControls } from './gear-focus.ts';
@@ -47,6 +54,16 @@ const SLOT_TITLES: Readonly<Record<ItemSlot, string>> = {
   charm: key('Charm'),
 };
 
+const SLOT_GHOSTS: Readonly<Record<ItemSlot, string>> = {
+  weapon: 'sword',
+  head: 'helm',
+  chest: 'tunic',
+  hands: 'gloves',
+  legs: 'legs',
+  feet: 'boots',
+  charm: 'charm',
+};
+
 interface CellView {
   readonly cell: HTMLElement;
   readonly item: HTMLElement;
@@ -73,7 +90,9 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   });
   const head: HTMLDivElement = el('div', 'inv-head', element);
   label('panel-title', t('Inventory'), head);
-  const refreshFocus = focusControls(head, context.api, (): void => context.tooltip.hide());
+  const purse: HTMLDivElement = el('div', 'bag-gold', head);
+  el('span', 'bag-gold-coin', purse).innerHTML = iconSvg('coin');
+  const gold: HTMLSpanElement = el('span', 'bag-gold-text', purse);
   const sortButton: HTMLButtonElement = el('button', 'trade-sort', head);
   sortButton.type = 'button';
   sortButton.textContent = t('Sort');
@@ -86,6 +105,12 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   const refreshCompany = companyPanel(element, context, SLOT_TITLES);
   const equipRow: HTMLDivElement = el('div', 'equip-row', element);
   const grid: HTMLDivElement = el('div', 'inv-grid', element);
+  const foot: HTMLDivElement = el('div', 'bag-foot', element);
+  label('bag-foot-name', t('Compare gear by'), foot);
+  const refreshFocus = focusControls(foot, context.api, (): void => context.tooltip.hide());
+  const sheet: BagSheet = createBagSheet(element);
+  const fresh: FreshItems = createFreshItems((): PlayerState => context.api.world.player);
+  const reads = (): boolean => context.api.touch && context.api.world.service === null;
 
   const setItem = (view: CellView, item: ItemInstance | null): boolean => {
     setCount(view.cell, item === null ? 0 : countOf(item));
@@ -110,15 +135,38 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     return true;
   };
 
+  const openSheet = (place: string, view: CellView, equipped: ItemInstance | null, main: SheetAction | null, other: SheetAction | null): void => {
+    const item: ItemInstance | null = view.current;
+    if (item === null || sheet.shown() === place) {
+      sheet.hide();
+      return;
+    }
+    const done = (action: SheetAction | null): SheetAction | null =>
+      action === null
+        ? null
+        : {
+            ...action,
+            run: (): void => {
+              sheet.hide();
+              action.run();
+            },
+          };
+    sheet.show({ key: place, card: itemTooltip(context.api, item, equipped, null), main: done(main), other: done(other) }, view.cell);
+  };
+
   const equipCells: Map<ItemSlot, CellView> = new Map<ItemSlot, CellView>();
   for (const slot of ITEM_SLOTS) {
     const holder: HTMLDivElement = el('div', 'equip', equipRow);
     holder.style.gridArea = slot;
     const view: CellView = buildCell(holder, 'cell big');
+    const ghost: HTMLDivElement = el('div', 'cell-ghost', view.cell);
+    ghost.innerHTML = iconSvg(SLOT_GHOSTS[slot]);
+    view.cell.prepend(ghost);
+    el('div', 'cell-worn-light', view.cell);
     label('equip-name', t(SLOT_TITLES[slot]), holder);
     equipCells.set(slot, view);
     attachTooltip(context.tooltip, view.cell, (): HTMLElement | null =>
-      view.current === null ? null : itemTooltip(context.api, view.current, null, promptText(context.api.touch, use(t(INVENTORY.hintEquipped)))),
+      view.current === null || reads() ? null : itemTooltip(context.api, view.current, null, promptText(context.api.touch, use(t(INVENTORY.hintEquipped)))),
     );
     view.cell.addEventListener('click', (event: MouseEvent): void => {
       if (view.current === null) return;
@@ -127,7 +175,12 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         if (!context.api.linkItem(view.current)) retrigger(view.cell, 'deny');
         return;
       }
-      context.api.send({ type: 'unequip', slot });
+      const takeOff = (): void => context.api.send({ type: 'unequip', slot });
+      if (!reads()) {
+        takeOff();
+        return;
+      }
+      openSheet(slot, view, null, { name: t('Unequip'), ask: null, run: takeOff }, null);
     });
   }
 
@@ -188,19 +241,39 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     disarm();
     act(index, view, action);
   };
+  const wornBeside = (item: ItemInstance): ItemInstance | null => {
+    const slot: ItemSlot | null = slotOf(context.api.world.content, item);
+    return slot === null ? null : context.api.world.player.equipped[slot];
+  };
+  const read = (index: number, view: CellView, item: ItemInstance): void => {
+    const action: BagAction = bagAction(context.api.world, index, 'click');
+    const uses: boolean = action.kind === 'send' && action.command.type === 'use_item';
+    const drop: BagAction = bagAction(context.api.world, index, 'right');
+    openSheet(
+      String(index),
+      view,
+      wornBeside(item),
+      { name: uses ? t('Use') : t('Equip'), ask: null, run: (): void => act(index, view, action) },
+      drop.kind === 'send' && drop.command.type === 'drop' ? { name: t('Drop'), ask: t('Drop it?'), run: (): void => act(index, view, drop) } : null,
+    );
+  };
   for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {
     const view: CellView = buildCell(grid, 'cell');
     view.cell.dataset['packSlot'] = String(index);
     label('cell-drop', t(INVENTORY.dropAsk), view.cell);
+    el('div', 'cell-new', view.cell);
+    el('div', 'cell-better', view.cell);
+    view.cell.addEventListener('pointerenter', (): void => {
+      if (view.current === null) return;
+      fresh.see(view.current.uid);
+      view.cell.classList.remove('fresh');
+    });
     inventoryCells.push(view);
     inventoryPlaces.push(view.cell);
     attachTooltip(context.tooltip, view.cell, (): HTMLElement | null => {
       const item: ItemInstance | null = view.current;
-      if (item === null) return null;
-      const content = context.api.world.content;
-      const slot: ItemSlot | null = slotOf(content, item);
-      const equipped: ItemInstance | null = slot === null ? null : context.api.world.player.equipped[slot];
-      return itemTooltip(context.api, item, equipped, inventoryHint(context.api.world, item, context.api.touch, context.api.unverified(item)));
+      if (item === null || reads()) return null;
+      return itemTooltip(context.api, item, wornBeside(item), inventoryHint(context.api.world, item, context.api.touch, context.api.unverified(item)));
     });
     const drag: BagDragHandle = attachBagDrag({
       root: parent,
@@ -270,6 +343,10 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         context.api.readBook(view.current);
         return;
       }
+      if (reads()) {
+        read(index, view, view.current);
+        return;
+      }
       act(index, view, bagAction(context.api.world, index, event.ctrlKey || event.metaKey ? 'ctrl' : 'click'));
     });
     view.cell.addEventListener('contextmenu', (): void => {
@@ -278,6 +355,31 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     });
   }
 
+  const better: BetterMarks = createBetterMarks(
+    {
+      next: (task: () => void): number => window.requestAnimationFrame(task),
+      cancel: (id: number): void => window.cancelAnimationFrame(id),
+    },
+    (): string => wornKey(context.api),
+    (item: ItemInstance): boolean => betterThanWorn(context.api, item),
+    (): void => markBetter(),
+  );
+  const markBetter = (): void => {
+    for (const view of inventoryCells) view.cell.classList.toggle('better', view.current !== null && better.has(view.current.uid));
+  };
+  const markFresh = (): void => {
+    for (const view of inventoryCells) view.cell.classList.toggle('fresh', view.current !== null && fresh.has(view.current.uid));
+  };
+  let open: boolean = false;
+  new MutationObserver((): void => {
+    const next: boolean = element.classList.contains('open');
+    if (next === open) return;
+    open = next;
+    if (open) return;
+    sheet.hide();
+    better.stop();
+    fresh.settle();
+  }).observe(element, { attributes: true, attributeFilter: ['class'] });
   const markOffered = (): void => {
     for (const view of inventoryCells) view.cell.classList.toggle('offered', view.current !== null && context.sale.uids().includes(view.current.uid));
   };
@@ -292,19 +394,33 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       refreshFocus();
       refreshCompany();
       const player: PlayerState = context.api.world.player;
+      setText(gold, String(Math.round(player.gold)), true);
       let changed: boolean = false;
       for (const slot of ITEM_SLOTS) {
         const view: CellView | undefined = equipCells.get(slot);
-        if (view !== undefined && setItem(view, player.equipped[slot])) changed = true;
+        if (view === undefined) continue;
+        const before: number | null = view.current?.uid ?? null;
+        if (!setItem(view, player.equipped[slot])) continue;
+        changed = true;
+        if (open && view.current !== null && view.current.uid !== before) {
+          view.cell.style.setProperty('--worn-light', rarityOf(context.api.world.content, view.current).color);
+          replay(view.cell, 'worn-now');
+        }
       }
       inventoryCells.forEach((view: CellView, index: number): void => {
         if (setItem(view, player.inventory[index] ?? null)) changed = true;
       });
       markOffered();
+      markFresh();
+      better.ask(player.inventory);
+      markBetter();
       context.api.pointed?.worn(ITEM_SLOTS.flatMap((slot: ItemSlot): number[] => (player.equipped[slot] === null ? [] : [player.equipped[slot].uid])));
       if (changed) markPointed();
       if (armed !== null && (player.inventory[armed.index]?.uid !== armed.uid || !element.classList.contains('open'))) disarm();
-      if (changed) context.tooltip.hide();
+      if (changed) {
+        context.tooltip.hide();
+        sheet.hide();
+      }
     },
   };
 }

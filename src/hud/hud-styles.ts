@@ -35,6 +35,7 @@ import patronsPanelCss from './patrons-panel.css?inline';
 import stashToolsCss from './stash-tools.css?inline';
 import pointedItemsCss from './pointed-items.css?inline';
 import gearFocusCss from './gear-focus.css?inline';
+import bagCss from './bag.css?inline';
 import forgeRoutesCss from './forge-routes.css?inline';
 import runTableCss from './run-table.css?inline';
 import descentStartCss from './descent-start.css?inline';
@@ -98,6 +99,7 @@ const SHEETS: readonly string[] = [
   stashToolsCss,
   pointedItemsCss,
   gearFocusCss,
+  bagCss,
   forgeRoutesCss,
   runTableCss,
   descentStartCss,

@@ -2,7 +2,7 @@ import { companyLessons } from './company-lessons.ts';
 import type { ItemSlot } from '../../sim/content/types.ts';
 import { ECHO_LOOKS } from '../shade/appearance.ts';
 import { companyOutfit } from '../../sim/company-kit.ts';
-import { COMPANY_STORED, companySlot, companyStats, type Companion, type CompanyStats } from '../../sim/company.ts';
+import { COMPANY_STORED, companyKnown, companySlot, companyStats, type Companion, type CompanyStats } from '../../sim/company.ts';
 import { COMPANY_CAST } from '../../sim/echo-lines.ts';
 import { baseOf, itemName, rarityOf, slotName } from '../../sim/items.ts';
 import { t } from '../../sim/text/translate.ts';
@@ -83,7 +83,7 @@ export function companyPanel(parent: HTMLElement, context: HudContext, titles: R
   };
   const refresh = (): void => {
     if (api.world.service !== null) parent.classList.remove('show-company');
-    toggle.hidden = api.world.service !== null;
+    toggle.hidden = api.world.service !== null || !companyKnown(content, api.world.player);
     const active: boolean = parent.classList.contains('show-company');
     toggle.setAttribute('aria-expanded', String(active));
     toggle.textContent = active ? t('Back to equipment') : t('Echoes');
