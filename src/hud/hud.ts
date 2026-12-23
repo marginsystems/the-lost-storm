@@ -400,7 +400,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       death.update(world);
       quests.update(world);
       const rested: boolean = calm.step(world, dt);
-      banners.update({ shown: view === 'shown', calm: rested });
+      banners.update({ shown: view === 'shown' && !overlays.live('pause'), calm: rested });
       labels.classList.toggle(CALM.underFireClass, !rested);
       root.classList.toggle(CALM.underFireClass, !rested);
       root.classList.toggle(FIRST_SIGHT.hudClass, firstSight.step(world.player.visited.length, banners.naming(), view === 'shown' ? dt : 0));

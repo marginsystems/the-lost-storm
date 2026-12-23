@@ -91,6 +91,14 @@ div.under-fire :is(.exit-label.waypoint, .exit-label.station, .npc-label) span {
   opacity: 0.5;
 }
 
+:is(.npc-label, .exit-label).astray {
+  pointer-events: none;
+}
+
+:is(.npc-label, .exit-label).astray span {
+  opacity: 0;
+}
+
 .exit-label.secret {
   pointer-events: none;
 }
