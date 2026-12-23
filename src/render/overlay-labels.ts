@@ -5,6 +5,7 @@ export interface LootLabel {
   readonly element: HTMLDivElement;
   readonly inner: HTMLSpanElement;
   readonly ground: GroundItem;
+  readonly lift: number;
   folded: boolean;
   more: number;
   leaving: number;
