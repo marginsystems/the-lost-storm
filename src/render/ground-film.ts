@@ -48,6 +48,7 @@ interface FilmTuning {
   readonly dripTight: number;
   readonly dripTilt: number;
   readonly dripStart: number;
+  readonly dripFade: number;
 }
 
 export const GROUND_FILM: FilmTuning = {
@@ -96,6 +97,7 @@ export const GROUND_FILM: FilmTuning = {
   dripTight: 9,
   dripTilt: 0.2,
   dripStart: 0.06,
+  dripFade: 0.22,
 };
 
 export const FILM_UNIFORMS: Readonly<Record<string, IUniform>> = { uPatchTime: GLOW_CLOCK };
@@ -114,10 +116,11 @@ export const FILM_HEAD: string = [
   `  float beat = uPatchTime / ${glsl(GROUND_FILM.dripTime)} + propHash( cell );`,
   '  vec2 fall = vec2( propHash( cell + floor( beat ) ), propHash( cell - floor( beat ) + 0.5 ) );',
   `  vec2 away = p - ( cell + mix( vec2( ${glsl(GROUND_FILM.dripInset)} ), vec2( 1.0 - ${glsl(GROUND_FILM.dripInset)} ), fall ) ) * ${glsl(GROUND_FILM.dripCell)};`,
+  `  vec2 inside = min( p / ${glsl(GROUND_FILM.dripCell)} - cell, cell + 1.0 - p / ${glsl(GROUND_FILM.dripCell)} );`,
   '  float far = length( away );',
   '  float age = fract( beat );',
   `  float front = far - age * ${glsl(GROUND_FILM.dripReach)};`,
-  `  float ring = cos( front * ${glsl(GROUND_FILM.dripWave)} ) * exp( -abs( front ) * ${glsl(GROUND_FILM.dripTight)} ) * ( 1.0 - age ) * ( 1.0 - age ) * smoothstep( 0.0, ${glsl(GROUND_FILM.dripStart)}, age );`,
+  `  float ring = cos( front * ${glsl(GROUND_FILM.dripWave)} ) * exp( -abs( front ) * ${glsl(GROUND_FILM.dripTight)} ) * ( 1.0 - age ) * ( 1.0 - age ) * smoothstep( 0.0, ${glsl(GROUND_FILM.dripStart)}, age ) * smoothstep( 0.0, ${glsl(GROUND_FILM.dripFade)}, min( inside.x, inside.y ) );`,
   `  return slope + away / max( far, ${glsl(GROUND_FILM.least)} ) * ring * ${glsl(GROUND_FILM.dripTilt)};`,
   '}',
 ].join('\n');
