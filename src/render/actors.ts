@@ -36,6 +36,8 @@ import type { PresenceLook } from './presence-look.ts';
 import { createRankLook, type RankLookView } from './rank-look.ts';
 import { stepSwap, type SwapMix } from './body-swap.ts';
 import { createMonsterAccents } from './monster-accent.ts';
+import type { NoticeBeats } from './notice-beats.ts';
+import { createNoticeBeats } from './notice-beats.ts';
 import { fadeEcho, showBody } from './monster-body.ts';
 import { strikeHolds, type StrikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
@@ -139,6 +141,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const librarySize = (): number => library.rigs.size + library.wearables.size + library.attachments.size;
   let dressedWith: number = librarySize();
   const accents = createMonsterAccents();
+  const notices: NoticeBeats = createNoticeBeats();
   const npcs: NpcBodies = createNpcBodies(scene, library, content, feather);
   let shownZone: World['zone'] | null = null;
 
@@ -215,6 +218,10 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       roster.buildSpares();
       const floorAt = (x: number, z: number): number => standHeight(current.zone, current.content.props, x, z);
       for (const id of strikes.step(dt)) fell(id, current);
+      for (const { monster, from } of notices.step(dt, current)) {
+        accents.rouse(monster);
+        if (!motion.reduced) roster.get(monster.id)?.view.startle(from);
+      }
       sight.refresh();
       const sameZone: boolean = shownZone === current.zone;
       const settingUp: boolean = !sameZone || dt <= 0;
@@ -295,6 +302,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       const guarded: Set<number> = new Set<number>();
       countLook.handle(events);
       strikes.handle(events, current);
+      notices.handle(events, current);
       minionViews.handle(events);
       for (const event of events) {
         switch (event.type) {
@@ -371,6 +379,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             playerView.clearCombat();
             rivals.each(current, (_hero: PlayerState, view: HeroCombatView): void => view.clearCombat());
             strikes.clear();
+            notices.clear();
             tints.clear();
             roster.retireAll();
             leaving.retireAll();

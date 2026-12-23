@@ -69,6 +69,7 @@ export interface ActorView {
   gesture(clip: AnimationClip | null, hold: AnimationClip | null, armed: boolean): void;
   interrupt(): void;
   hit(color: Color, strength: number, stagger: boolean, blow?: Blow | null): void;
+  startle(from: Blow): void;
   glance(span: number): void;
   flinch(span: number): void;
   die(): void;

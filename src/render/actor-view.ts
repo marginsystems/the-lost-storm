@@ -492,6 +492,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       if (blow !== null) recoil.strike(blow);
       if (!dead && stagger) react(0);
     },
+    startle: (from: Blow): void => (dead || lying ? undefined : recoil.rear(from)),
     glance(span: number): void {
       if (dead || lying || span <= 0) return;
       glance = { from: yaw, span, left: span };
