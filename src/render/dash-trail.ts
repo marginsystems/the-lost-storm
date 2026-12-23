@@ -46,13 +46,13 @@ export const DASH_MIST: Shed = { ...DASH_DUST, colors: [0x434e5b, 0x37414d], lif
 
 export const DASH_DROPS: Shed = { kind: 'streak', count: DASH_TRAIL.puffCount, colors: [0x8fa3b8, 0x6f8296, 0xb4c4d4], speed: { from: 1.2, to: 3.8 }, lift: { from: 0.9, to: 2.8 }, life: { from: 0.18, to: 0.36 }, size: { from: 0.007, to: 0.014 }, spread: Math.PI * 0.45, stretch: 0.03, gravity: 14, drag: 0.8, glow: 0.8, cover: 0.3 };
 
-export interface Underfoot {
+interface Underfoot {
   readonly dust: Color;
   readonly foam: Color | null;
   readonly wet: boolean;
 }
 
-export function dashSheds({ dust, wet }: Underfoot, count: number, spread: number): readonly Shed[] {
+function dashSheds({ dust, wet }: Underfoot, count: number, spread: number): readonly Shed[] {
   if (!wet) return [{ ...DASH_DUST, count, spread, colors: [dustTone(dust)] }];
   return [
     { ...DASH_MIST, count: Math.max(1, Math.round(count * DASH_TRAIL.mistShare)), spread },

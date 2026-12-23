@@ -58,7 +58,7 @@ function turnOf(from: BladeFrame, to: BladeFrame): BladePoint {
   return { x: one.y * other.z - one.z * other.y, y: one.z * other.x - one.x * other.z, z: one.x * other.y - one.y * other.x };
 }
 
-export function drawsBack(sampled: readonly BladeFrame[], step: number, peak: number): boolean {
+function drawsBack(sampled: readonly BladeFrame[], step: number, peak: number): boolean {
   const from: BladeFrame | undefined = sampled[step];
   const to: BladeFrame | undefined = sampled[step + 1];
   const peakFrom: BladeFrame | undefined = sampled[peak];

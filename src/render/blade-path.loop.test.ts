@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { must } from '../../test/support.ts';
-import type { BladeFrame } from './blade-path.ts';
+import type { BladeFrame, BladePoint } from './blade-path.ts';
 import { strikeOf } from './blade-path.ts';
 
 interface Stroke {
@@ -15,13 +15,16 @@ const WIND_UP: Stroke = { from: 0.2, to: 0.4, spin: -15 };
 const STRIKE: Stroke = { from: 0.4, to: 0.5, spin: 28 };
 const RETURN: Stroke = { from: 0.6, to: 0.7, spin: -30 };
 
+function pointAt(angle: number, reach: number): BladePoint {
+  return { x: Math.sin(angle) * reach, y: 1, z: Math.cos(angle) * reach };
+}
+
 function swung(strokes: readonly Stroke[]): BladeFrame[] {
   const frames: BladeFrame[] = [];
   let angle: number = 0;
   for (let index: number = 0; index * LOOP.step <= LOOP.end; index += 1) {
     const time: number = index * LOOP.step;
-    const at = (reach: number): BladeFrame['tip'] => ({ x: Math.sin(angle) * reach, y: 1, z: Math.cos(angle) * reach });
-    frames.push({ time, tip: at(LOOP.reach), hilt: at(LOOP.hilt) });
+    frames.push({ time, tip: pointAt(angle, LOOP.reach), hilt: pointAt(angle, LOOP.hilt) });
     angle += LOOP.step * (strokes.find((stroke: Stroke): boolean => time >= stroke.from - LOOP.step / 2 && time < stroke.to - LOOP.step / 2)?.spin ?? 0);
   }
   return frames;
