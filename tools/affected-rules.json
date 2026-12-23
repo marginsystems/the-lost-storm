@@ -1,7 +1,7 @@
 {
   "testRoots": ["sim", "src", "test", "tools"],
   "graphRoots": ["sim", "src", "test", "tools", "data"],
-  "alwaysRun": ["test/rules.test.ts", "test/rules.size.test.ts"],
+  "alwaysRun": ["test/rules.test.ts", "test/rules.size.test.ts", "test/rules.motion.test.ts"],
   "rules": [
     {
       "kind": "everything",
