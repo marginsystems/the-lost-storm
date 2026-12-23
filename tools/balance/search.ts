@@ -1,9 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { loadContent } from '../../sim/content/content.ts';
 import { must } from '../../test/support.ts';
 import { search } from './evolve.ts';
 import type { Report, Settings } from './evolve.ts';
+import { openPool } from './search-pool.ts';
+import type { FightPool } from './search-pool.ts';
 
 function integer(raw: string | undefined, fallback: number, min: number, max: number): number {
   const value: number = raw === undefined ? fallback : Number(raw);
@@ -60,7 +63,8 @@ const settings: Settings = {
   width: integer(process.argv[5], 12, 4, 128),
 };
 const dir: string = process.argv[6] ?? 'simulate-out/search';
-const report: Report = search(content, settings);
+const pool: FightPool = openPool(availableParallelism());
+const report: Report = await search(content, settings, pool.fightAll).finally(pool.close);
 const markdown: string = summary(report);
 mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, 'search.json'), JSON.stringify(report, null, 2));
