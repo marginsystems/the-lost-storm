@@ -46,6 +46,15 @@ void test('the roll is not taught in an empty room or beside an enemy that has n
   assert.equal(step(), null);
 });
 
+void test('a roll that found no place on the bar is not taught until it has one', (): void => {
+  const { world, foe, step } = lesson();
+  foe.aggro = true;
+  world.player.bar[5] = 'cleave';
+  assert.equal(step(), null);
+  world.player.bar[5] = 'dodge_roll';
+  assert.equal(step(), 'roll');
+});
+
 void test('the roll is taught while an enemy is after the hero, and comes back in the next fight until the hero rolls', (): void => {
   const { foe, state, step } = lesson();
   foe.aggro = true;
