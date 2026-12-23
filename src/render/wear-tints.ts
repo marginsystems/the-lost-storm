@@ -1,9 +1,9 @@
 import { BufferAttribute, Color, MeshStandardMaterial } from 'three';
 import type { BufferGeometry, InterleavedBufferAttribute, SkinnedMesh } from 'three';
+import { isBareSkin } from './bare-skin.ts';
 import { shareWearGeometry } from './wearables.ts';
 
 const WHITE: string = '#ffffff';
-const SKIN_MATERIAL: string = 'skin';
 
 function tintGeometry(source: BufferGeometry, colour: Color): BufferGeometry {
   const count: number = source.getAttribute('position').count;
@@ -23,7 +23,7 @@ export function tintWearPieces(pieces: readonly SkinnedMesh[], baseTints: Readon
   const materials: Map<MeshStandardMaterial, MeshStandardMaterial> = new Map();
   return pieces.map((piece: SkinnedMesh): SkinnedMesh => {
     const source: unknown = piece.material;
-    if (!(source instanceof MeshStandardMaterial) || source.name === SKIN_MATERIAL) return piece;
+    if (!(source instanceof MeshStandardMaterial) || isBareSkin(source.name)) return piece;
     const material: MeshStandardMaterial = materials.get(source) ?? source.clone();
     material.vertexColors = true;
     materials.set(source, material);
