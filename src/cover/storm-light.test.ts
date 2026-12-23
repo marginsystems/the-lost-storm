@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Rgb } from './storm-light.ts';
-import { depthOf, lightStep, lightWithin, STORM_LIGHT } from './storm-light.ts';
+import type { LightBrush, Rgb } from './storm-light.ts';
+import { depthOf, lightStep, lightWithin, paintLight, STORM_LIGHT } from './storm-light.ts';
 
 void test('the light behind the storm takes the hue of the place ahead', (): void => {
   const ember: Rgb = lightWithin('#33281f');
@@ -28,4 +28,21 @@ void test('the light moves in steps a spring can finish and is whole only at the
   assert.equal(lightStep(0.999), 1 - 1 / STORM_LIGHT.steps);
   assert.equal(lightStep(1), 1);
   assert.equal(new Set(Array.from({ length: 1000 }, (_: unknown, at: number): number => lightStep(at / 1000))).size, STORM_LIGHT.steps);
+});
+
+void test('the light is painted in its colour, full in the middle and gone at the rim', (): void => {
+  const stops: [number, string][] = [];
+  const calls: string[] = [];
+  const glow: CanvasGradient = { addColorStop: (at: number, colour: string): void => void stops.push([at, colour]) };
+  const brush: LightBrush = {
+    fillStyle: '',
+    clearRect: (): void => void calls.push('clear'),
+    createRadialGradient: (): CanvasGradient => glow,
+    fillRect: (): void => void calls.push(brush.fillStyle === glow ? 'glow' : 'other'),
+  };
+  paintLight(brush, [178, 207, 241]);
+  assert.deepEqual(calls, ['clear', 'glow']);
+  assert.deepEqual(stops[0], [0, 'rgb(178 207 241 / 1)']);
+  assert.deepEqual(stops.at(-1), [1, 'rgb(178 207 241 / 0)']);
+  assert.deepEqual(stops.map(([at]: [number, string]): number => at), stops.map(([at]: [number, string]): number => at).toSorted((a: number, b: number): number => a - b));
 });

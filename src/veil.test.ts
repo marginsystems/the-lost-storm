@@ -60,8 +60,13 @@ void test('the light burns between the banks in the shipped file too: no rule se
 });
 
 void test('the clouds and the flicker both stand still while the cover is away', (): void => {
-  assert.ok(ruleBody(`${host}:not(.${VEIL.coverClass}) .storm-bank img,\n${host}:not(.${VEIL.coverClass}) .storm-light::after`).includes('animation-play-state: paused;'));
+  assert.ok(ruleBody(`${host}:not(.${VEIL.coverClass}) .storm-bank img,\n${host}:not(.${VEIL.coverClass}) .storm-light canvas`).includes('animation-play-state: paused;'));
   assert.doesNotMatch(css, /:(is|where)\([^)]*::/);
+});
+
+void test('the light is one small picture stretched by the graphics card, never a gradient the browser paints at full size', (): void => {
+  const storm: string = css.slice(css.indexOf('.storm-light {'), css.indexOf('.storm-bank {'));
+  assert.doesNotMatch(storm, /gradient|::after|::before/);
 });
 
 void test('a short load never flashes the progress line: it waits until the storm has been closed for a while', (): void => {

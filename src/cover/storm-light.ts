@@ -7,7 +7,30 @@ export const STORM_LIGHT = {
   tint: 0.46,
   depth: 0.52,
   steps: 14,
+  picture: 128,
+  fall: [
+    [0, 1],
+    [0.1, 0.95],
+    [0.22, 0.8],
+    [0.35, 0.58],
+    [0.49, 0.37],
+    [0.64, 0.19],
+    [0.82, 0.06],
+    [1, 0],
+  ],
 } as const;
+
+export type LightBrush = Pick<CanvasRenderingContext2D, 'clearRect' | 'createRadialGradient' | 'fillRect' | 'fillStyle'>;
+
+export function paintLight(brush: LightBrush, [red, green, blue]: Rgb): void {
+  const { picture, fall } = STORM_LIGHT;
+  const middle: number = picture / 2;
+  const glow: CanvasGradient = brush.createRadialGradient(middle, middle, 0, middle, middle, middle);
+  for (const [at, alpha] of fall) glow.addColorStop(at, `rgb(${red} ${green} ${blue} / ${alpha})`);
+  brush.clearRect(0, 0, picture, picture);
+  brush.fillStyle = glow;
+  brush.fillRect(0, 0, picture, picture);
+}
 
 function channels(colour: string): Rgb | null {
   const digits: string | undefined = /^#([0-9a-f]{6})$/i.exec(colour.trim())?.[1];
