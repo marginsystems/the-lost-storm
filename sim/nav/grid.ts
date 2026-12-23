@@ -23,6 +23,7 @@ export interface NavGrid {
   readonly ground: Uint8Array;
   readonly bodies: readonly Blocker[];
   readonly near: ReadonlyMap<number, readonly number[]>;
+  readonly beside?: ReadonlyMap<number, readonly number[]>;
   readonly radius: number;
   readonly routed: boolean;
 }
@@ -442,9 +443,9 @@ export function stampBlockers(grid: NavGrid, stamped: readonly Blocker[], agentR
 export function withBodies(grid: NavGrid, added: readonly Blocker[]): NavGrid {
   if (added.length === 0) return grid;
   stampBlockers(grid, added, grid.radius);
-  const near: Map<number, readonly number[]> = new Map<number, readonly number[]>(grid.near);
-  for (const [index, list] of nearBodies(added, grid.radius, grid.columns, grid.rows)) near.set(index, (near.get(index) ?? []).concat(list.map((at: number): number => at + grid.bodies.length)));
-  return { ...grid, bodies: grid.bodies.concat(added), near };
+  const beside: Map<number, readonly number[]> = new Map<number, readonly number[]>(grid.beside);
+  for (const [index, list] of nearBodies(added, grid.radius, grid.columns, grid.rows)) beside.set(index, bodiesAt(grid, index).concat(list.map((at: number): number => at + grid.bodies.length)));
+  return { ...grid, bodies: grid.bodies.concat(added), beside };
 }
 
 export function liftStamp(grid: NavGrid, stamp: GridStamp): void {
@@ -479,10 +480,16 @@ export function cellCenter(grid: NavGrid, index: number): Vec2 {
   return { x: ((index % grid.columns) + 0.5) * grid.cellSize, z: (Math.floor(index / grid.columns) + 0.5) * grid.cellSize };
 }
 
+const NO_BODIES: readonly number[] = [];
+
+function bodiesAt(grid: NavGrid, index: number): readonly number[] {
+  return grid.beside?.get(index) ?? grid.near.get(index) ?? NO_BODIES;
+}
+
 export function bodyGap(grid: NavGrid, x: number, z: number): number {
   const index: number = cellIndex(grid, x, z);
   let gap: number = Number.POSITIVE_INFINITY;
-  for (const at of grid.near.get(index) ?? []) {
+  for (const at of bodiesAt(grid, index)) {
     const body: Blocker | undefined = grid.bodies[at];
     if (body !== undefined) gap = Math.min(gap, blockerGap(body, x, z));
   }
@@ -537,7 +544,7 @@ function canStep(grid: NavGrid, pos: Vec2, x: number, z: number): boolean {
 function bodyNormal(grid: NavGrid, x: number, z: number): Vec2 | null {
   let nearest: Blocker | null = null;
   let gap: number = grid.radius;
-  for (const at of grid.near.get(cellIndex(grid, x, z)) ?? []) {
+  for (const at of bodiesAt(grid, cellIndex(grid, x, z))) {
     const body: Blocker | undefined = grid.bodies[at];
     if (body === undefined) continue;
     const here: number = blockerGap(body, x, z);
