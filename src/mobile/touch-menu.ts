@@ -2,6 +2,8 @@ import type { Hud, HudPanel } from '../hud/hud-api.ts';
 import { ASK_FOR_BAG } from '../hud/ask-for-bag.ts';
 import { el, setText } from '../hud/dom.ts';
 import { panelPart, tagPart } from '../hud/hud-gate.ts';
+import { createTouchPoints } from './touch-points.ts';
+import type { TouchPoints } from './touch-points.ts';
 import { iconSvg } from '../hud/icons.ts';
 import { PANEL_ICONS, TOUCH_NAMES } from '../hud/key-labels.ts';
 import type { ItemNames } from '../render/item-names.ts';
@@ -29,11 +31,13 @@ export interface TouchMenuSetup {
 
 export interface TouchMenu {
   readonly menu: HTMLElement;
+  readonly points: TouchPoints;
 }
 
 export function createTouchMenu(setup: TouchMenuSetup, reset: () => void): TouchMenu {
   const { hudRoot, hud } = setup;
   const menu: HTMLDivElement = el('div', 'tc-menu', hudRoot);
+  const points: TouchPoints = createTouchPoints();
   for (const item of MENU) {
     const button: HTMLButtonElement = el('button', 'tc-menu-btn', menu);
     tagPart(button, panelPart(item.panel));
@@ -41,6 +45,7 @@ export function createTouchMenu(setup: TouchMenuSetup, reset: () => void): Touch
     button.setAttribute('aria-label', t(item.label));
     button.innerHTML = iconSvg(item.icon);
     button.addEventListener('click', (): void => hud.togglePanel(item.panel));
+    if (item.panel === 'tree') points.dress(button);
   }
   const feedback: (() => void) | null = setup.feedback;
   if (feedback !== null) {
@@ -119,5 +124,5 @@ export function createTouchMenu(setup: TouchMenuSetup, reset: () => void): Touch
     syncTabs();
   };
   new MutationObserver(syncClose).observe(hudRoot, { attributes: true, attributeFilter: ['class', 'data-tab'], subtree: true });
-  return { menu };
+  return { menu, points };
 }

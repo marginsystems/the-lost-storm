@@ -14,6 +14,20 @@ export function nextCalling(calling: boolean, before: number, now: number, open:
   return calling || now > before;
 }
 
+export type CountBadge = (count: number) => void;
+
+export function createCountBadge(button: HTMLElement): CountBadge {
+  const badge: HTMLSpanElement = el('span', 'menu-badge', button);
+  const text: HTMLSpanElement = el('span', 'badge-pulse', badge);
+  let shown: number | null = null;
+  return (count: number): void => {
+    if (count === shown) return;
+    if (count > 0) setText(text, String(count), true);
+    badge.classList.toggle('visible', count > 0);
+    shown = count;
+  };
+}
+
 export function createMenuButton(parent: HTMLElement, panel: HudPanel, name: string, key: string, onClick: () => void, track: (element: HTMLElement) => void): MenuButton {
   const button: HTMLButtonElement = el('button', 'hud-menu-btn', parent);
   seatPart(button, panelPart(panel));
@@ -22,11 +36,9 @@ export function createMenuButton(parent: HTMLElement, panel: HudPanel, name: str
   track(button);
   label('menu-name', name, button);
   const keyLabel: HTMLDivElement = label('menu-key', key, button);
-  const badge: HTMLSpanElement = el('span', 'menu-badge', button);
-  const badgeText: HTMLSpanElement = el('span', 'badge-pulse', badge);
+  const setBadge: CountBadge = createCountBadge(button);
   button.addEventListener('click', onClick);
   let active: boolean | null = null;
-  let badged: boolean | null = null;
   let called: boolean = false;
   return {
     setCalling(next: boolean): void {
@@ -42,13 +54,6 @@ export function createMenuButton(parent: HTMLElement, panel: HudPanel, name: str
       active = next;
       button.classList.toggle('open', next);
     },
-    setBadge(count: number): void {
-      const visible: boolean = count > 0;
-      if (visible) setText(badgeText, String(count), true);
-      if (visible !== badged) {
-        badged = visible;
-        badge.classList.toggle('visible', visible);
-      }
-    },
+    setBadge,
   };
 }
