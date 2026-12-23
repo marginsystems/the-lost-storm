@@ -10,6 +10,7 @@ import type { MomentEffects } from './render/moment-effects.ts';
 import type { CoverPace, FramePacer, WarmPace } from './render/paced-work.ts';
 import { browserPacer, coverPace, gpuPaced, heldWhile, STEADY_PACE } from './render/paced-work.ts';
 import type { Rainfall } from './render/rainfall.ts';
+import { lastShaders } from './render/shader-share.ts';
 import type { Stage } from './render/stage.ts';
 import { standLift } from './render/terrain-lift.ts';
 import type { WarmTally } from './render/warm-up.ts';
@@ -48,6 +49,8 @@ export interface ZoneShowDeps {
   readonly progress?: LoadProgress<ZonePart>;
 }
 
+export const ZONE_WARM = { sceneShare: 0.8 } as const;
+
 export async function compilePasses(stage: Pick<Stage, 'compileFrame'>, timers: Timers): Promise<void> {
   const compiling = async (): Promise<void> => {
     await stage.compileFrame();
@@ -66,10 +69,15 @@ export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
     const echoes = await actors.prepareZone(world);
     const compile = (): Promise<void> => (covered ? compilePasses(stage, createBrowserTimers()) : Promise.resolve());
     const passes: Promise<void> = compile();
-    await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), pace.pacer, late, pace.budget, tally);
-    await passes;
-    await compile();
-    if (covered) await primeUnderCover(stage, pace);
+    const sceneShare: number = covered ? ZONE_WARM.sceneShare : 1;
+    await warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), pace.pacer, late, pace.budget, (done: number, total: number): void => tally?.(sceneShare * done, total));
+    if (!covered) return;
+    const finish = async (): Promise<void> => {
+      await passes;
+      await compile();
+      await primeUnderCover(stage, pace);
+    };
+    await lastShaders(finish, stage.shadersLeft, (done: number, total: number): void => tally?.(sceneShare * total + (1 - sceneShare) * done, total), pacer);
   };
 }
 

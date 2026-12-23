@@ -153,10 +153,10 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
   const quickRow: HTMLDivElement = el('div', 'trade-quick-row', sellHead);
   const quickCommon: HTMLButtonElement = el('button', 'trade-quick common', quickRow);
   quickCommon.type = 'button';
-  quickCommon.textContent = t('+ Common');
+  quickCommon.textContent = t('All common');
   const quickMagic: HTMLButtonElement = el('button', 'trade-quick magic', quickRow);
   quickMagic.type = 'button';
-  quickMagic.textContent = t('+ Magic');
+  quickMagic.textContent = t('All magic');
   const toggleJunk = (rarity: JunkRarity, button: HTMLButtonElement): void => {
     const uids: readonly number[] = junkUids(context.api.world, rarity);
     if (uids.length === 0) {

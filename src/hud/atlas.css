@@ -439,7 +439,7 @@
 }
 
 .atlas-node.travel {
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .atlas-node.travel .atlas-way {
@@ -514,9 +514,9 @@
 
 .atlas-act {
   font-family: var(--serif);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--atlas-ink);
 }

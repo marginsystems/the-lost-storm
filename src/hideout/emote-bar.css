@@ -53,7 +53,7 @@
   font-weight: 700;
   letter-spacing: 0.03em;
   text-shadow: var(--legible-shadow);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy),
@@ -116,7 +116,7 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-snappy-ms) var(--spring-snappy),
     color var(--spring-snappy-ms) var(--spring-snappy);

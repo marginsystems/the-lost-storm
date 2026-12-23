@@ -32,3 +32,11 @@ void test('the wounds are laid over the finished skin, before the light falls on
   assert.ok(at > fragmentShader.indexOf('metalnessFactor = max(metalnessFactor,uHide.x)'));
   assert.ok(at < fragmentShader.indexOf('#include <lights_physical_fragment>'));
 });
+
+void test('a cloth twisted inside out faces the eye before its edge is lit, so it never glows white', (): void => {
+  const { fragmentShader }: EnemyShader = patched({ value: INNER_LIGHT.steady });
+  const turned: number = fragmentShader.indexOf('normal = -normal');
+  assert.ok(turned > fragmentShader.indexOf('#include <normal_fragment_maps>'));
+  assert.ok(turned < fragmentShader.indexOf('float edge = 1.0'));
+  assert.ok(turned < fragmentShader.indexOf('#include <emissivemap_fragment>'));
+});

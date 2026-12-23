@@ -13,6 +13,13 @@ const HAZE: Shed = { kind: 'puff', count: 3, colors: [0x4f74b8, 0x6f95d8], speed
 
 export const STORM_MATTER: readonly Shed[] = [ARCS, DRIFT, HAZE];
 
+export const GIRTH = { from: 1.15, perScale: 1.2 } as const;
+
+export function girthOf(world: Pick<World, 'monsters'>, monsterId: number): number {
+  const scale: number = world.monsters.find((monster: MonsterState): boolean => monster.id === monsterId)?.def.scale ?? 1;
+  return scale < GIRTH.from ? 0 : (scale - 1) * GIRTH.perScale;
+}
+
 export function matterOf(world: World, monsterId: number, missing: BodyMaterial): Matter {
   if (momentOfEcho(world, monsterId) !== null) return 'storm';
   return world.monsters.find((monster: MonsterState): boolean => monster.id === monsterId)?.def.bodyMaterial ?? missing;

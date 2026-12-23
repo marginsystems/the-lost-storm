@@ -97,12 +97,12 @@
 }
 
 .chart-card-tags {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   color: var(--ember);
 }
 
 .chart-card-cost {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-dim);
 }

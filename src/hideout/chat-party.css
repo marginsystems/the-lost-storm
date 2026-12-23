@@ -8,7 +8,7 @@
   min-width: 0;
   overflow: hidden;
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   color: var(--party-dim);
   transition: color var(--spring-snappy-ms) var(--spring-snappy);
 }
@@ -19,7 +19,7 @@
 
 .chat-party-tab.active {
   color: var(--party);
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .chat-party .chat-dir {

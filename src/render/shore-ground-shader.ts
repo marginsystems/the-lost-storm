@@ -259,19 +259,20 @@ float shoreCloud = texture2D( uShoreNoise, shoreSkyAt ).r;
 float shoreFacing = clamp( dot( normal, shoreEye ), 0.0, 1.0 );
 float shoreMirror = $sky.floor$ + ( 1.0 - $sky.floor$ ) * pow( 1.0 - shoreFacing, $sky.power$ );
 vec3 shoreSeen = mix( uSkyLow, uSkyHigh, mix( $sky.still$ * ( 1.0 - sea ), 1.0, smoothstep( $sky.from$, $sky.to$, shoreCloud ) ) );
-if ( pool > $mirror.least$ ) {
+float stillPool = pool * ( 1.0 - sea );
+if ( stillPool > $mirror.least$ ) {
   float stillCloud = mix( shoreCloud, textureLod( uShoreNoise, shoreSkyAt * $still.scale$, 0.0 ).g, $still.share$ );
-  shoreSeen = mix( shoreSeen, mix( uSkyLow, uSkyHigh, mix( $still.low$, 1.0, smoothstep( $still.from$, $still.to$, stillCloud ) ) ), pool );
-  shoreMirror *= mix( 1.0, mix( $still.shallow$, 1.0, poolDeep ), pool );
+  shoreSeen = mix( shoreSeen, mix( uSkyLow, uSkyHigh, mix( $still.low$, 1.0, smoothstep( $still.from$, $still.to$, stillCloud ) ) ), stillPool );
+  shoreMirror *= mix( 1.0, mix( $still.shallow$, 1.0, poolDeep ), stillPool );
   vec2 mirrorWay = shoreBounce.xz / max( shoreBounce.y, $mirror.steep$ );
   mirrorWay = vec2( mirrorWay.x * uMirrorFace.y - mirrorWay.y * uMirrorFace.x, dot( mirrorWay, uMirrorFace ) ) - uMirrorLean;
   vec4 mirrorFirst = textureLod( uMirror, shadeAt, $mirror.first$ );
   float mirrorHigh = mirrorFirst.b / max( mirrorFirst.a, 0.01 ) * $mirror.tallest$;
   vec4 mirrored = textureLod( uMirror, shadeAt + mirrorWay * mirrorHigh * uShadeArea.zw, $mirror.soft$ + mirrorHigh * $mirror.blur$ );
   vec3 mirrorStone = mix( uMirrorLow, uMirrorHigh, clamp( mirrored.r / max( mirrored.a, 0.01 ), 0.0, 1.0 ) );
-  shoreSeen = mix( shoreSeen, mirrorStone, smoothstep( $mirror.from$, $mirror.to$, mirrored.a ) * $mirror.most$ * uShadeShown );
+  shoreSeen = mix( shoreSeen, mirrorStone, smoothstep( $mirror.from$, $mirror.to$, mirrored.a ) * $mirror.most$ * uShadeShown * ( 1.0 - sea ) );
 }
-totalEmissiveRadiance += shoreSeen * shoreMirror * shoreGloss * $sky.gain$ * mix( 1.0, shoreCast * shoreTouch, $shade.glow$ * mix( 1.0, $mirror.open$, pool ) );
+totalEmissiveRadiance += shoreSeen * shoreMirror * shoreGloss * $sky.gain$ * mix( 1.0, shoreCast * shoreTouch, $shade.glow$ * mix( 1.0, $mirror.open$, stillPool ) );
 `;
 
 export function shoreGroundParts(): ShoreGroundParts {

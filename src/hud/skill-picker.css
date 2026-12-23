@@ -3,7 +3,7 @@
 }
 
 .slot {
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
 }
 
 .slot.empty {
@@ -89,7 +89,7 @@
 .skill-picker-title {
   margin: 0 2px 6px;
   font-family: var(--serif);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   color: var(--text-dim);
 }
@@ -108,7 +108,7 @@
   border-radius: 4px;
   color: #a9e2ff;
   background: linear-gradient(180deg, rgba(40, 52, 74, 0.55), rgba(10, 13, 20, 0.6));
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     transform var(--spring-bouncy-ms) var(--spring-bouncy),
     background var(--spring-smooth-ms) var(--spring-smooth),
@@ -175,7 +175,7 @@
   position: absolute;
   right: 3px;
   bottom: 1px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-dim);
   opacity: 0;
@@ -191,7 +191,7 @@
 }
 
 .skill-choice.locked {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   color: rgba(239, 230, 214, 0.5);
 }
 

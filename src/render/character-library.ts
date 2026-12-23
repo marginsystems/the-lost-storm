@@ -179,6 +179,13 @@ export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPE
   return started;
 }
 
+export function keepFile(path: string): Promise<void> {
+  return lanes.run('background', path, async (): Promise<void> => {
+    const answer: Response = await fetch(assetUrl(path), { priority: 'low' });
+    if (answer.ok) await answer.arrayBuffer();
+  });
+}
+
 function downloadModel(loader: GLTFLoader, path: string, receiving: (() => void) | undefined): Promise<string | ArrayBuffer> {
   return withStallRetries((progress: () => void, attempt: number): LoadAttempt<string | ArrayBuffer> => {
     const files: FileLoader = new FileLoader(loader.manager).setResponseType('arraybuffer').setRequestHeader(loader.requestHeader).setWithCredentials(loader.withCredentials);

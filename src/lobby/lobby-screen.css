@@ -2,6 +2,7 @@
   --sheet-bg: rgba(8, 11, 17, 0.72);
   --sheet-dim: rgba(239, 230, 214, 0.48);
   --sheet-soft: rgba(239, 230, 214, 0.78);
+  --lobby-top: clamp(0px, (100vh - 800px) * 0.5, 14vh);
   position: absolute;
   inset: 0;
   display: grid;
@@ -169,7 +170,7 @@
 
 .lobby-primary:disabled {
   opacity: 0.5;
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .lobby-quiet,
@@ -190,7 +191,7 @@
   font-size: 14px;
   letter-spacing: 0.04em;
   color: var(--sheet-dim, rgba(239, 230, 214, 0.48));
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     color var(--spring-snappy-ms) var(--spring-snappy),
     background-color var(--spring-snappy-ms) var(--spring-snappy);
@@ -302,13 +303,14 @@ body[data-lobby] #vignette {
 
 .lobby-side {
   grid-area: sheet;
-  align-self: center;
+  align-self: start;
+  margin-top: var(--lobby-top);
   align-content: start;
   display: grid;
   gap: 12px;
   min-width: 0;
   min-height: 0;
-  max-height: 100%;
+  max-height: calc(100% - var(--lobby-top));
   box-sizing: border-box;
   margin-inline: -16px;
   padding: 0 16px 16px;
@@ -370,7 +372,7 @@ body[data-lobby] #vignette {
   font-family: var(--sans);
   text-align: left;
   color: var(--sheet-soft);
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   transition:
     background-color var(--spring-smooth-ms) var(--spring-smooth),
     color var(--spring-smooth-ms) var(--spring-smooth),
@@ -378,9 +380,32 @@ body[data-lobby] #vignette {
     transform var(--spring-bouncy-ms) var(--spring-bouncy);
 }
 
-.strip-card.entering {
-  opacity: 0;
-  transform: translateY(6px);
+.strip-card.arriving {
+  animation: strip-arrive var(--spring-smooth-ms) var(--spring-smooth) calc(var(--spring-snappy-ms) * 0.5) backwards;
+}
+
+@keyframes strip-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.row-gliding {
+  animation: row-glide var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+@keyframes row-glide {
+  from {
+    translate: 0 var(--row-from, 0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-card.arriving,
+  .row-gliding {
+    animation: none;
+  }
 }
 
 .strip-card:hover,
@@ -392,7 +417,7 @@ body[data-lobby] #vignette {
 .strip-card.lit {
   background: rgba(232, 184, 102, 0.12);
   color: var(--text);
-  cursor: default;
+  cursor: var(--pointer-calm, default);
 }
 
 .strip-new .strip-empty {
@@ -401,7 +426,7 @@ body[data-lobby] #vignette {
 }
 
 .strip-new.held .strip-empty {
-  cursor: default;
+  cursor: var(--pointer-calm, default);
   opacity: 0.6;
 }
 
@@ -620,6 +645,7 @@ body[data-lobby] #vignette {
 
 @media (max-width: 860px) and (orientation: portrait) {
   .lobby-screen {
+    --lobby-top: 0px;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 46% minmax(0, 1fr) auto;
     grid-template-areas:

@@ -39,7 +39,7 @@ def coping(kit: Kit, height: float, thickness: float, count: int) -> None:
 
 def wall_a(kit: Kit) -> None:
     footing(kit, WALL_THICKNESS, 0.45)
-    kit.courses("stone", -WALL_HALF, WALL_HALF, 0.0, WALL_THICKNESS, level(kit, 8, WALL_HEIGHT, 0.04))
+    kit.courses("stone", -WALL_HALF, WALL_HALF, 0.0, WALL_THICKNESS, [WALL_HEIGHT])
     coping(kit, WALL_HEIGHT, WALL_THICKNESS, 6)
 
 

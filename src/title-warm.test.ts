@@ -19,7 +19,7 @@ function bench(leavesDuring: string | null, starts: boolean = true): Bench {
     did(what);
     return Promise.resolve();
   };
-  const work: TitleWork = { steered: (): boolean => false, compile: step('compile'), prime: step('prime'), primeCovered: step('prime covered'), draw: (): void => did('draw'), loadRest: step('load rest'), warmHud: (): void => did('warm hud') };
+  const work: TitleWork = { steered: (): boolean => false, compile: step('compile'), prime: step('prime'), primeCovered: step('prime covered'), counted: (last: () => Promise<void>): Promise<void> => last(), draw: (): void => did('draw'), loadRest: step('load rest'), warmHud: (): void => did('warm hud') };
   return { warm: createTitleWarm(work, (): boolean => onTitle), log };
 }
 

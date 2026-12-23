@@ -81,6 +81,7 @@ export interface LootView {
   sync(world: World, happened: readonly WorldEvent[], extra?: readonly GroundItem[]): readonly LootTouch[];
   standIns(world: World): Object3D[];
   dropStandIns(world: World, pacer: FramePacer): Promise<Object3D[]>;
+  aheadStandIns(): Object3D[];
 }
 
 function baseFor(world: World, ground: GroundItem): ItemBaseDef | null {
@@ -241,6 +242,7 @@ export function createLootView(scene: Scene, library: CharacterLibrary): LootVie
       });
       return [heap.standIn(), contactShadow(), keepsakeStandIn.group, ...finds, ...randomDropStandIns(world, dropLooks), ...lights.standIns()];
     },
+    aheadStandIns: (): Object3D[] => [heap.standIn(), keepsakeStandIn.group, ...dropLooks.standIns()],
     async dropStandIns(world: World, pacer: FramePacer): Promise<Object3D[]> {
       const made: Object3D[] = [];
       await workPaced(

@@ -3,7 +3,7 @@
   left: 0;
   top: 0;
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   will-change: transform;
 }
 
@@ -132,7 +132,7 @@ div.zone-banner .exit-label span {
   left: 0;
   top: 0;
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--pointer-act, pointer);
   will-change: transform;
 }
 
