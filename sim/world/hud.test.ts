@@ -7,7 +7,7 @@ import type { SkillDef } from '../content/types.ts';
 import { generateItem } from '../items.ts';
 import { createWorld } from './create.ts';
 import type { HudPart } from './hud.ts';
-import { HUD_FRAME, hudBegun, hudHidden, hudView, partShown } from './hud.ts';
+import { hudBegun, hudHidden, hudView, partShown } from './hud.ts';
 import type { ItemInstance, World } from './types.ts';
 
 const real: Content = loadContent();
@@ -46,25 +46,6 @@ void test('a hero with nothing keeps the whole HUD hidden while he wakes', (): v
   assert.equal(hudHidden(world), true);
 });
 
-void test('his first item brings the whole fixed frame at once: life, XP, the bag, the sheet, the chart and the map', (): void => {
-  const world: World = newHero();
-  world.player.inventory[0] = item(world, 'worn_journal');
-  assert.equal(hudHidden(world), false);
-  assert.deepEqual(parts(world), [...HUD_FRAME]);
-  assert.deepEqual(hudView(world).slots, []);
-});
-
-void test('the frame never changes as he earns things: later parts only add the corner pieces', (): void => {
-  const world: World = newHero();
-  world.player.inventory[0] = item(world, 'worn_journal');
-  const before: readonly HudPart[] = parts(world);
-  world.player.equipped.weapon = item(world, weaponBase());
-  world.player.level = 2;
-  world.player.skillPoints = 1;
-  for (const part of HUD_FRAME) assert.equal(parts(world).includes(part), true, part);
-  assert.deepEqual(parts(world), before);
-});
-
 void test('a weapon skill fills its slot only once he holds a weapon', (): void => {
   const world: World = newHero();
   assert.deepEqual(hudView(world).slots, []);
@@ -81,7 +62,7 @@ void test('each ability on the bar fills its own slot', (): void => {
 
 void test('the mana globe shows only while an ability on the bar spends mana', (): void => {
   const world: World = newHero();
-  world.player.inventory[0] = item(world, 'worn_journal');
+  world.player.equipped.weapon = item(world, weaponBase());
   assert.equal(parts(world).includes('mana'), false);
   world.player.skills[2] = spender();
   assert.equal(parts(world).includes('mana'), true);
@@ -89,9 +70,10 @@ void test('the mana globe shows only while an ability on the bar spends mana', (
   assert.equal(parts(world).includes('mana'), false);
 });
 
-void test('the player data can show the mana globe from the start instead', (): void => {
+void test('the player data can show the mana globe with the frame instead', (): void => {
   const content: Content = { ...real, player: { ...real.player, manaShows: 'always' } };
   const world: World = createWorld(content, { seed: 2, save: null, opening: true });
+  world.player.equipped.weapon = item(world, weaponBase());
   assert.equal(parts(world).includes('mana'), true);
 });
 

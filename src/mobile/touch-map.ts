@@ -22,7 +22,7 @@ export const TOUCH = {
   bagTab: key('Bag'),
   rotateSeenKey: 'the-lost-storm.rotate-hint.v1',
   moveLearnedKey: 'the-lost-storm.move-learned.v1',
-  moveHint: key('Drag here to move, or tap the ground'),
+  moveHint: key('Drag to walk'),
   fullTurn: 360,
   tapSlopPx: 12,
   tapMs: 320,

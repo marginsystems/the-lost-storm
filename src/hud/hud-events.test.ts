@@ -13,6 +13,7 @@ import type { OverlayEvent, OverlayOutcome } from './overlay-core.ts';
 const content: Content = loadContent();
 const NOW = 1234;
 const STRANGER = 9999;
+const TAUGHT = 'dodge_roll';
 
 interface Bench {
   readonly events: HudEvents;
@@ -42,7 +43,7 @@ function bench(): Bench {
     dialogue: { show: note('line') },
     barks: { say: note('bark'), clear: note('barks cleared') },
     bagFull: { show: note('bag full') },
-    hints: { teaches: (): boolean => false },
+    hints: { teaches: (): boolean => false, teachesSkill: (skill: string): boolean => skill === TAUGHT },
     overlays: {
       send(event: OverlayEvent): OverlayOutcome {
         calls.push(`overlay ${event.type}${event.type === 'interrupt' ? ` ${event.cause}` : ''}`);
@@ -97,6 +98,16 @@ void test('events of another hero are ignored', (): void => {
     { type: 'notice', reason: 'inventory_full', hero: STRANGER },
   ]);
   assert.deepEqual(calls, []);
+});
+
+void test('a new skill gets a banner only when no hint is about to teach it', (): void => {
+  const { events, calls, hero } = bench();
+  events.handle([{ type: 'skill_unlocked', hero, skill: TAUGHT, slot: 5 }]);
+  assert.deepEqual(calls, ['learned 5']);
+  calls.length = 0;
+  events.handle([{ type: 'skill_unlocked', hero, skill: 'cleave', slot: 0 }]);
+  assert.equal(calls[0], 'learned 0');
+  assert.ok(must(calls[1], 'banner').startsWith('banner '));
 });
 
 void test('a zone change names the zone, interrupts the panels and clears what belonged to the old one', (): void => {

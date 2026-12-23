@@ -19,6 +19,13 @@ void test('a wave runs up the sand past the waterline and falls back behind it',
   assert.ok(rising(0, swash.upTo, swash.downFrom, 1));
 });
 
+void test('the sand a wave leaves behind turns dark as well as glossy, and the water over it is not darkened twice', (): void => {
+  const { surface } = shoreSeaParts();
+  const { dark, damp } = SHORE_SEA_LOOK.swash;
+  const darkened: number = surface.indexOf(`ground *= mix( 1.0, ${dark}, seaWet * ${damp} * ( 1.0 - damp ) * ( 1.0 - sea ) );`);
+  assert.ok(darkened > surface.indexOf('float seaWet =') && darkened < surface.indexOf('vec3 seaBody ='));
+});
+
 void test('the mist stands behind the water: it clears before the waves and closes where the sea fades out', (): void => {
   const { land, bank } = VOID_VIEW;
   const { mist, line, swash } = SHORE_SEA_LOOK;
