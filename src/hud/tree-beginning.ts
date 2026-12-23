@@ -17,7 +17,9 @@ export const TREE_BEGINNING = {
   mostY: 292,
   lower: 34,
   stepMs: 55,
-  shown: 'beginning',
+  rowGap: 8,
+  shown: 'shown',
+  chartShown: 'beginning',
   calm: 'calm',
 } as const;
 
@@ -53,6 +55,18 @@ export function beginnings(content: Content, held: string | null): readonly Begi
     });
 }
 
+export interface BeginningArea {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export function beginningArea(chart: BeginningArea, firstRow: number): BeginningArea {
+  const top: number = Math.min(chart.top, firstRow);
+  return { left: chart.left, top, width: chart.width, height: chart.top + chart.height - top };
+}
+
 export function beginningLayout(width: number, height: number): BeginningLayout {
   if (width >= TREE_BEGINNING.ringWidth && height >= TREE_BEGINNING.ringHeight) return 'ring';
   return height < TREE_BEGINNING.rowHeight ? 'row' : 'column';
@@ -70,7 +84,14 @@ export interface TreeBeginning {
   sync(player: PlayerState): SkillTreeNodeDef | null;
   leave(): void;
   back(): void;
-  place(width: number, height: number): void;
+  place(): void;
+}
+
+export interface BeginningHost {
+  readonly panel: HTMLElement;
+  readonly viewport: HTMLElement;
+  readonly head: HTMLElement;
+  readonly firstRow: HTMLElement;
 }
 
 interface Card {
@@ -80,8 +101,9 @@ interface Card {
   readonly suits: HTMLElement;
 }
 
-export function createTreeBeginning(viewport: HTMLElement, tools: HTMLElement, content: Content, choose: (id: string) => void): TreeBeginning {
-  const element: HTMLDivElement = el('div', 'tree-beginning', viewport);
+export function createTreeBeginning(host: BeginningHost, content: Content, choose: (id: string) => void): TreeBeginning {
+  const { panel, viewport, firstRow } = host;
+  const element: HTMLDivElement = el('div', 'tree-beginning', panel);
   const head: HTMLDivElement = el('div', 'tree-beginning-head', element);
   label('tree-beginning-title', t('Choose where you begin'), head);
   label('tree-beginning-line', t('Every path can be reached from every other. This is only your first step.'), head);
@@ -117,14 +139,20 @@ export function createTreeBeginning(viewport: HTMLElement, tools: HTMLElement, c
     spoke.style.setProperty('--tint', path.tint);
     return { choice, element: card, spoke, suits };
   });
-  for (const type of ['pointerdown', 'pointermove'] as const) ring.addEventListener(type, (event: PointerEvent): void => event.stopPropagation());
-
   const show = (): void => {
     const shown: boolean = open && !away;
-    viewport.classList.toggle(TREE_BEGINNING.shown, shown);
-    tools.classList.toggle(TREE_BEGINNING.calm, shown);
+    element.classList.toggle(TREE_BEGINNING.shown, shown);
+    viewport.classList.toggle(TREE_BEGINNING.chartShown, shown);
+    host.head.classList.toggle(TREE_BEGINNING.calm, shown);
     element.inert = !shown;
   };
+  const leave = (): void => {
+    if (!open || away) return;
+    away = true;
+    show();
+  };
+  for (const type of ['pointerdown', 'pointermove', 'wheel'] as const) ring.addEventListener(type, (event: Event): void => event.stopPropagation(), { passive: true });
+  ring.addEventListener('wheel', leave, { passive: true });
   show();
 
   return {
@@ -147,18 +175,21 @@ export function createTreeBeginning(viewport: HTMLElement, tools: HTMLElement, c
       show();
       return begun;
     },
-    leave(): void {
-      if (!open || away) return;
-      away = true;
-      show();
-    },
+    leave,
     back(): void {
       away = false;
       show();
     },
-    place(width: number, height: number): void {
-      const layout: BeginningLayout = beginningLayout(width, height);
-      element.dataset['layout'] = layout;
+    place(): void {
+      const chart: BeginningArea = { left: viewport.offsetLeft, top: viewport.offsetTop, width: viewport.offsetWidth, height: viewport.offsetHeight };
+      const area: BeginningArea = beginningArea(chart, firstRow.offsetTop + firstRow.offsetHeight + TREE_BEGINNING.rowGap);
+      const { width, height } = area;
+      element.dataset['layout'] = beginningLayout(width, height);
+      element.style.left = `${area.left}px`;
+      element.style.top = `${area.top}px`;
+      element.style.width = `${width}px`;
+      element.style.height = `${height}px`;
+      element.style.setProperty('--cover', `${chart.top - area.top}px`);
       for (const [index, card] of cards.entries()) {
         const spot: BeginningSpot = beginningSpot(index, cards.length, width, height);
         card.element.style.setProperty('--x', `${Math.round(spot.x)}px`);

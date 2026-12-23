@@ -4,7 +4,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { Content } from '../../sim/content/types.ts';
 import { placeLinks, startingPlaces } from '../../sim/progression.ts';
 import type { Beginning, BeginningSpot } from './tree-beginning.ts';
-import { beginningLayout, beginnings, beginningSpot } from './tree-beginning.ts';
+import { beginningArea, beginningLayout, beginnings, beginningSpot } from './tree-beginning.ts';
 
 const content: Content = loadContent();
 
@@ -49,4 +49,10 @@ void test('a wide window lays the cards around the eye without touching, and a p
       for (const other of spots.slice(index + 1)) assert.ok(Math.abs(spot.x - other.x) >= 300 || Math.abs(spot.y - other.y) >= 118, `${width}x${height}`);
     }
   }
+});
+
+void test('the choice covers the spare rows of a tall header and never reaches above the first', (): void => {
+  assert.deepEqual(beginningArea({ left: 0, top: 101, width: 390, height: 743 }, 43), { left: 0, top: 43, width: 390, height: 801 });
+  assert.deepEqual(beginningArea({ left: 44, top: 72, width: 756, height: 318 }, 43), { left: 44, top: 43, width: 756, height: 347 });
+  assert.deepEqual(beginningArea({ left: 0, top: 39, width: 1720, height: 961 }, 41), { left: 0, top: 39, width: 1720, height: 961 });
 });
