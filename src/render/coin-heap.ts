@@ -179,14 +179,14 @@ export function createCoinHeap(): CoinHeap {
           piles.splice(index, 1);
           continue;
         }
-        if (count + pile.slots.length > COIN_LOOK.capacity) continue;
-        if (pile.pulled === null) target.set(pile.matrices, count * 16);
-        else {
+        if (pile.pulled !== null) {
           pile.pulled += dt;
-          drawIn(pile, pile.pulled, hero, count);
           pile.gone = pile.pulled >= pullTime(pile.slots.length);
           changed = true;
         }
+        if (count + pile.slots.length > COIN_LOOK.capacity) continue;
+        if (pile.pulled === null) target.set(pile.matrices, count * 16);
+        else drawIn(pile, pile.pulled, hero, count);
         count += pile.slots.length;
       }
       mesh.count = count;
