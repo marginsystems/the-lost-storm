@@ -11,6 +11,8 @@ import type { Pictures } from './render/item-pictures-start.ts';
 import type { LootView } from './render/loot-view.ts';
 import type { CoverPace, FramePacer, TurnGate, WarmPace } from './render/paced-work.ts';
 import { browserPacer, coverPace, gpuPaced, heldWhile } from './render/paced-work.ts';
+import type { ShaderReport } from './render/shader-share.ts';
+import { lastShaders } from './render/shader-share.ts';
 import type { Stage } from './render/stage.ts';
 import { primePaced, primeUnderCover, warmOnTitle } from './render/warm-up.ts';
 import { whenIdle } from './when-idle.ts';
@@ -36,6 +38,7 @@ export interface TitleWork {
   readonly compile: () => Promise<void>;
   readonly prime: (onTitle: () => boolean) => Promise<void>;
   readonly primeCovered: () => Promise<void>;
+  readonly counted: (work: () => Promise<void>, report: ShaderReport) => Promise<void>;
   readonly draw: () => void;
   readonly loadRest: (onTitle: () => boolean) => Promise<void>;
   readonly warmHud: () => void;
@@ -45,7 +48,7 @@ export type BootWarm = (pace: WarmPace) => Promise<void>;
 
 export interface TitleWarm {
   readonly behind: (boot: BootWarm) => Promise<void>;
-  readonly arrive: () => Promise<void>;
+  readonly arrive: (report?: ShaderReport) => Promise<void>;
   readonly rest: () => Promise<void>;
 }
 
@@ -59,6 +62,7 @@ export function titleWork(deps: TitleWorkDeps): TitleWork {
       return primePaced(stage, pacer, onTitle, budget);
     },
     primeCovered: (): Promise<void> => primeUnderCover(stage, coverPace(browserPacer(), stage.gpu, (): boolean => true)),
+    counted: (last: () => Promise<void>, report: ShaderReport): Promise<void> => lastShaders(last, stage.shadersLeft, report, browserPacer()),
     draw: (): void => stage.render(),
     loadRest: async (onTitle: () => boolean): Promise<void> => {
       const pacer: FramePacer = heldWhile(gpuPaced(browserPacer(), stage.gpu), deps.steered);
@@ -90,12 +94,17 @@ export function createTitleWarm(work: TitleWork, onTitle: () => boolean): TitleW
       if (onTitle()) await work.prime(onTitle);
       if (onTitle()) work.draw();
     },
-    arrive: async (): Promise<void> => {
+    arrive: async (report: ShaderReport = (): void => undefined): Promise<void> => {
       hurried = true;
       const early: boolean = passes === null;
-      await Promise.all([booted, compile()]);
-      if (early) await work.compile();
-      await work.primeCovered();
+      const first: Promise<void> = compile();
+      await booted;
+      const last = async (): Promise<void> => {
+        await first;
+        if (early) await work.compile();
+        await work.primeCovered();
+      };
+      await work.counted(last, report);
     },
     rest: async (): Promise<void> => {
       await work.loadRest(onTitle);
