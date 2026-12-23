@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Ray, Vector3 } from 'three';
 import type { TerrainCell } from '../../sim/nav/terrain.ts';
 import { floorAt, heightAt, terrainCell, tileHeight } from '../../sim/nav/terrain.ts';
-import { isFloorCell } from '../../sim/nav/layout.ts';
+import { isFloorCell, zoneColumns } from '../../sim/nav/layout.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import type { Field } from './ground-terrain.ts';
 import { GROUND_TERRAIN, groundField, shownTiles, terrainReach } from './ground-terrain.ts';
@@ -48,12 +48,12 @@ interface Drawn {
 
 function heightIn(drawn: Drawn, x: number, z: number): number | null {
   const { field } = drawn;
-  const fx: number = x / GROUND_TERRAIN.step;
-  const fz: number = z / GROUND_TERRAIN.step;
+  const fx: number = x / GROUND_TERRAIN.step + field.left;
+  const fz: number = z / GROUND_TERRAIN.step + field.top;
   const column: number = Math.floor(fx);
   const row: number = Math.floor(fz);
   if (column < 0 || row < 0 || column >= field.columns - 1 || row >= field.rows - 1) return null;
-  if (drawn.shown[Math.floor(z / drawn.cellSize) * drawn.columns + Math.floor(x / drawn.cellSize)] !== 1) return null;
+  if (drawn.shown[(Math.floor(z / drawn.cellSize) + field.margin.top) * drawn.columns + Math.floor(x / drawn.cellSize) + field.margin.left] !== 1) return null;
   const tx: number = fx - column;
   const tz: number = fz - row;
   const at = (c: number, r: number): number => field.heights[r * field.columns + c] ?? 0;
@@ -77,10 +77,11 @@ export function createTerrainSight(zone: ZoneDef): TerrainSight | null {
   if (!drawsTerrain(zone)) return null;
   const known: MadeSight | undefined = made.get(zone);
   if (known !== undefined) return known.sight;
+  const field: Field = groundField(zone);
   const drawn: Drawn = {
-    field: groundField(zone),
-    shown: shownTiles(zone, terrainReach(zone)),
-    columns: zone.tiles[0]?.length ?? 0,
+    field,
+    shown: shownTiles(zone, terrainReach(zone), field.margin),
+    columns: zoneColumns(zone) + field.margin.left + field.margin.right,
     cellSize: zone.cellSize,
   };
   const sight: TerrainSight = {
