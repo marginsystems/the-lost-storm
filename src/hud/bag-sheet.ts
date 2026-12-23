@@ -1,4 +1,5 @@
 import { el, replay, retrigger, setClass, setText } from './dom.ts';
+import { leaveCard } from './leaving-card.ts';
 
 export interface SheetAction {
   readonly name: string;
@@ -71,16 +72,6 @@ function sheetButton(parent: HTMLElement, className: string): SheetButton {
   };
 }
 
-function fadeOut(body: HTMLElement, card: Element | null): void {
-  if (card === null) return;
-  const past: HTMLDivElement = el('div', BAG_SHEET.past, body);
-  past.inert = true;
-  past.append(card);
-  past.addEventListener('animationend', (event: AnimationEvent): void => {
-    if (event.target === past) past.remove();
-  });
-}
-
 export function createBagSheet(panel: HTMLElement): BagSheet {
   const element: HTMLDivElement = el('div', 'bag-sheet', panel);
   const body: HTMLDivElement = el('div', 'bag-sheet-body', element);
@@ -102,10 +93,10 @@ export function createBagSheet(panel: HTMLElement): BagSheet {
     show(view: SheetView, from: HTMLElement): void {
       const live: boolean = key !== null;
       const before: number = body.offsetHeight;
-      const old: Element | null = live ? body.firstElementChild : null;
+      const past: HTMLElement | null = live ? leaveCard(body, body.firstElementChild, body, BAG_SHEET.past) : null;
       key = view.key;
       body.classList.remove(BAG_SHEET.turned);
-      body.replaceChildren(view.card);
+      body.replaceChildren(view.card, ...(past === null ? [] : [past]));
       setClass(row, BAG_SHEET.still, !live);
       setClass(row, BAG_SHEET.bare, view.main === null && view.other === null);
       main.set(view.main, live);
@@ -118,7 +109,6 @@ export function createBagSheet(panel: HTMLElement): BagSheet {
       row.classList.remove(BAG_SHEET.still);
       from.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       if (!live) return;
-      fadeOut(body, old);
       body.style.setProperty(BAG_SHEET.from, `${before}px`);
       body.style.setProperty(BAG_SHEET.to, `${after}px`);
       replay(body, BAG_SHEET.turned);

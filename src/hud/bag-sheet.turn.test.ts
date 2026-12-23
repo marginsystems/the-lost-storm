@@ -14,13 +14,13 @@ function block(css: string, selector: string): string {
 }
 
 void test('from one item to the next the card grows from its old height to its new one while the old words fade', (): void => {
-  const fits: string = motion.slice(motion.indexOf('@keyframes sheet-fits {'), motion.indexOf('@keyframes sheet-past {'));
+  const fits: string = motion.slice(motion.indexOf('@keyframes sheet-fits {'), motion.indexOf('@keyframes sheet-turned {'));
   assert.ok(fits.includes(`height: var(${BAG_SHEET.from});`));
   assert.ok(fits.includes(`height: var(${BAG_SHEET.to});`));
   assert.ok(block(motion, `.bag-sheet > .bag-sheet-body.${BAG_SHEET.turned}`).includes('animation: sheet-fits'));
   const past: string = block(motion, `.${BAG_SHEET.past}`);
   assert.ok(past.includes('opacity: 0;'));
-  assert.ok(past.includes('animation: sheet-past'));
+  assert.ok(past.includes('animation: card-past'));
 });
 
 void test('a button the next item has no use for closes up, gap included', (): void => {

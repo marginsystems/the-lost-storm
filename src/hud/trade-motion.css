@@ -191,7 +191,7 @@
   inset: 0 0 auto;
   opacity: 0;
   pointer-events: none;
-  animation: sheet-past var(--spring-snappy-ms) var(--spring-snappy);
+  animation: card-past var(--spring-snappy-ms) var(--spring-snappy);
 }
 
 @keyframes sheet-fits {
@@ -201,12 +201,6 @@
 
   to {
     height: var(--sheet-to);
-  }
-}
-
-@keyframes sheet-past {
-  from {
-    opacity: 1;
   }
 }
 
