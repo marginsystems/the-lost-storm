@@ -1,5 +1,5 @@
 import type { LoadedModel } from './loaded-model.ts';
-import type { Material, Object3D } from 'three';
+import type { Material, Object3D, Scene, WebGLRenderer } from 'three';
 import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { ShorePath, ShoreProp, VoidShore } from '../../sim/content/story-types.ts';
@@ -11,6 +11,7 @@ import { prepareTrees } from './triangle-tree.ts';
 import { carryLook, dressedProp } from './surfaces.ts';
 import type { ShoreGround } from './shore-ground.ts';
 import { createShoreGround } from './shore-ground.ts';
+import { beforeScene, sceneOf } from './scene-hooks.ts';
 import type { ShoreRise } from './shore-rise.ts';
 import { createShoreRise, stepShoreRise, sunkBy } from './shore-rise.ts';
 import type { ShorePlace } from './shore-place.ts';
@@ -204,6 +205,12 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   for (const item of [...(rules?.props ?? []).map((placed: ShoreProp): Placed => ({ placed, scale: placed.scale })), ...strewn]) byProp.set(item.placed.prop, [...(byProp.get(item.placed.prop) ?? []), item]);
   const batches: ShoreBatch[] = [];
   let gone: boolean = false;
+  let unhook: (() => void) | null = null;
+  const shadeBeforeScene = (): void => {
+    if (ground === null || unhook !== null) return;
+    const scene: Scene | null = sceneOf(group);
+    if (scene !== null) unhook = beforeScene(scene, (renderer: WebGLRenderer): void => void ground.shade.bake(renderer));
+  };
   let shown: boolean = false;
   const ready: Promise<void> = Promise.all(
     [...byProp].map(async ([propId, list]: [string, Placed[]]): Promise<void> => {
@@ -213,6 +220,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       if (gltf === null || gone) return;
       const batch: ShoreBatch = instancedProp(content, def, gltf.scene, list);
       batches.push(batch);
+      ground?.shade.cast(batch.meshes);
       for (const mesh of batch.meshes) {
         raised.add(mesh);
         if (isTall(def.height)) occluders.push(mesh);
@@ -225,17 +233,19 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
     group,
     ready,
     follow(world: World, dt: number): ShorePlace | null {
+      shadeBeforeScene();
       const risen: number = stepShoreRise(rise, wantedPlace(world), dt);
       const place: ShorePlace | null = rise.place;
       if (risen !== share) {
         share = risen;
         raised.position.y = sunkBy(share);
-        if (ground !== null) ground.material.opacity = share;
+        ground?.show(share);
       }
       if (shown !== (place !== null)) setOccluders(place === null ? [] : occluders);
       shown = place !== null;
       group.visible = shown;
       if (place === null) return null;
+      ground?.shade.face(place.facing);
       ground?.update(world.time);
       group.position.set(place.at.x + world.shift.x, floorHeight, place.at.z + world.shift.z);
       group.rotation.y = Math.atan2(place.facing.x, place.facing.z);
@@ -243,6 +253,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
     },
     dispose(): void {
       gone = true;
+      unhook?.();
       resetCutaway();
       group.removeFromParent();
       for (const batch of batches) releaseShoreBatch(batch);

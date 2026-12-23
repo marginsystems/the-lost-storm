@@ -1,4 +1,5 @@
 import type { WebGLProgramParametersWithUniforms } from 'three';
+import { ShaderChunk } from 'three';
 import { filledShader } from './glsl.ts';
 
 export const SHORE_GROUND_LOOK = {
@@ -11,8 +12,9 @@ export const SHORE_GROUND_LOOK = {
   road: { ragged: 1, grain: 0.7, soft: 0.45, broken: 0.6, brokenFrom: 0.26, brokenTo: 0.46, normal: 1, rough: 0.76, dark: 1.05, light: 1.7, raised: 0.1 },
   moss: { from: 0.56, to: 0.78, amount: 0.62 },
   pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, dampDark: 0.72, dark: 0.3, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
-  shore: { damp: 0.5, dampFrom: 13, dampTo: 2, gloss: 0.66, glint: 0.5, seaFrom: -1.5, seaTo: 2.5, seaSway: 3 },
+  shore: { damp: 0.5, dampFrom: 13, dampTo: 2, gloss: 0.66, glint: 0.5, lampGlint: 0.13, seaFrom: -1.5, seaTo: 2.5, seaSway: 3 },
   sky: { height: 14, scale: 0.03, drift: 0.012, floor: 0.16, power: 3, gain: 1.15, from: 0.3, to: 0.78 },
+  shade: { phoneSoft: 1.2, cast: 0.86, soften: 9, softest: 2.6, touch: 0.72, touchWide: 3.4, touchNear: 1.4, touchLit: 0.6, sky: 0.28, glow: 0.7 },
   cloud: { scale: 0.0165, drift: 0.0105, low: 0.62, high: 1.22, from: 0.3, to: 0.7 },
 } as const;
 
@@ -24,6 +26,7 @@ export interface ShoreGroundParts {
   readonly rough: string;
   readonly normal: string;
   readonly glow: string;
+  readonly lights: string;
   readonly ambient: string;
 }
 
@@ -60,6 +63,9 @@ uniform vec3 uSkyHigh;
 uniform vec4 uRoad;
 uniform vec4 uRoadEnds;
 uniform float uShoreTime;
+uniform sampler2D uShade;
+uniform vec4 uShadeArea;
+uniform float uShadeShown;
 uniform mat3 normalMatrix;
 varying vec2 vShoreAt;
 varying vec3 vShoreUp;
@@ -82,6 +88,16 @@ vec2 shoreRing( vec2 p, float turn ) {
 
 const SURFACE: string = `
 vec2 shoreAt = vShoreAt;
+vec2 shadeAt = ( shoreAt - uShadeArea.xy ) * uShadeArea.zw;
+#ifdef SHORE_FINE
+float shadeSoft = min( $shade.softest$, textureLod( uShade, shadeAt, 3.0 ).b * $shade.soften$ );
+float shoreCast = 1.0 - textureLod( uShade, shadeAt, shadeSoft ).r * $shade.cast$ * uShadeShown;
+float shoreTouch = 1.0 - ( textureLod( uShade, shadeAt, $shade.touchWide$ ).g * 0.6 + textureLod( uShade, shadeAt, $shade.touchNear$ ).g * 0.4 ) * $shade.touch$ * uShadeShown;
+#else
+vec4 shadeNear = textureLod( uShade, shadeAt, $shade.phoneSoft$ );
+float shoreCast = 1.0 - shadeNear.r * $shade.cast$ * uShadeShown;
+float shoreTouch = 1.0 - shadeNear.g * $shade.touch$ * uShadeShown;
+#endif
 vec2 shoreTurned = vec2( shoreAt.x * $noise.turnCos$ - shoreAt.y * $noise.turnSin$, shoreAt.x * $noise.turnSin$ + shoreAt.y * $noise.turnCos$ );
 vec4 wide = texture2D( uShoreNoise, shoreAt * $noise.wide$ );
 vec4 mid = texture2D( uShoreNoise, shoreTurned * $noise.mid$ + $noise.midShift$ );
@@ -186,7 +202,7 @@ vec2 shoreSkyAt = ( vShoreWorld + shoreBounce.xz / max( shoreBounce.y, 0.25 ) * 
 float shoreCloud = texture2D( uShoreNoise, shoreSkyAt ).r;
 float shoreFacing = clamp( dot( normal, shoreEye ), 0.0, 1.0 );
 float shoreMirror = $sky.floor$ + ( 1.0 - $sky.floor$ ) * pow( 1.0 - shoreFacing, $sky.power$ );
-totalEmissiveRadiance += mix( uSkyLow, uSkyHigh, smoothstep( $sky.from$, $sky.to$, shoreCloud ) ) * shoreMirror * shoreGloss * $sky.gain$;
+totalEmissiveRadiance += mix( uSkyLow, uSkyHigh, smoothstep( $sky.from$, $sky.to$, shoreCloud ) ) * shoreMirror * shoreGloss * $sky.gain$ * mix( 1.0, shoreCast * shoreTouch, $shade.glow$ );
 `;
 
 export function shoreGroundParts(): ShoreGroundParts {
@@ -198,6 +214,7 @@ export function shoreGroundParts(): ShoreGroundParts {
     rough: 'float roughnessFactor = groundRough;',
     normal: 'normal = normalize( normalMatrix * shoreNormal );',
     glow: filledShader(GLOW, SHORE_GROUND_LOOK),
+    lights: filledShader(shadedLights(), SHORE_GROUND_LOOK),
     ambient: filledShader(AMBIENT, SHORE_GROUND_LOOK),
   };
 }
@@ -205,8 +222,20 @@ export function shoreGroundParts(): ShoreGroundParts {
 export type ShoreGroundShader = Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader'>;
 
 const AMBIENT: string = `#include <lights_fragment_end>
+reflectedLight.indirectDiffuse *= shoreTouch * mix( 1.0, shoreCast, $shade.sky$ );
+reflectedLight.directDiffuse *= mix( 1.0, shoreTouch, $shade.touchLit$ );
 reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( $shore.glint$ ) );
 `;
+
+const SUN: string = 'getDirectionalLightInfo( directionalLight, directLight );';
+
+const SUNS: string = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )';
+
+export function shadedLights(): string {
+  return ShaderChunk.lights_fragment_begin
+    .replace(SUN, `${SUN}\n\t\tdirectLight.color *= shoreCast;`)
+    .replace(SUNS, `reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( $shore.lampGlint$ ) );\n${SUNS}`);
+}
 
 export function patchShoreGround(shader: ShoreGroundShader, parts: ShoreGroundParts): void {
   shader.vertexShader = shader.vertexShader
@@ -218,5 +247,6 @@ export function patchShoreGround(shader: ShoreGroundShader, parts: ShoreGroundPa
     .replace('#include <roughnessmap_fragment>', parts.rough)
     .replace('#include <normal_fragment_maps>', parts.normal)
     .replace('#include <emissivemap_fragment>', parts.glow)
+    .replace('#include <lights_fragment_begin>', parts.lights)
     .replace('#include <lights_fragment_end>', parts.ambient);
 }

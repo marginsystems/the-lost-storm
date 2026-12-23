@@ -3,6 +3,8 @@ import { BufferAttribute, BufferGeometry, Color, DataTexture, LinearFilter, Line
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import type { ShoreGroundDef, ShorePath, ShoreRoom } from '../../sim/content/story-types.ts';
 import type { Content, SurfaceDef } from '../../sim/content/types.ts';
+import { createShoreShade } from './shore-shade.ts';
+import type { ShoreShade } from './shore-shade.ts';
 import { patchShoreGround, shoreGroundParts } from './shore-ground-shader.ts';
 import type { ShoreGroundParts } from './shore-ground-shader.ts';
 import { surfaceMaterial } from './surfaces.ts';
@@ -189,7 +191,9 @@ export class ShoreGroundMaterial extends MeshStandardMaterial {
 export interface ShoreGround {
   readonly mesh: Mesh;
   readonly material: ShoreGroundMaterial;
+  readonly shade: ShoreShade;
   update(time: number): void;
+  show(share: number): void;
   dispose(): void;
 }
 
@@ -218,6 +222,8 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
   const road: GroundMaps = mapsOf(content, path?.surface ?? rules.shelf);
   const noise: DataTexture = noiseTexture();
   const time: IUniform<number> = { value: 0 };
+  const shown: IUniform<number> = { value: 0 };
+  const shade: ShoreShade = createShoreShade(phone);
   const length: number = path?.length ?? 0;
   const uniforms: Record<string, IUniform> = {
     uShoreNoise: { value: noise },
@@ -240,6 +246,8 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
     uRoad: { value: new Vector4(path?.sway ?? 0, DEFAULT_ROAD.wave, (path?.width ?? 0) * DEFAULT_ROAD.widthShare, DEFAULT_ROAD.start) },
     uRoadEnds: { value: new Vector4(DEFAULT_ROAD.start, DEFAULT_ROAD.start + DEFAULT_ROAD.fadeIn, DEFAULT_ROAD.start + length - DEFAULT_ROAD.fadeOut, DEFAULT_ROAD.start + length) },
     uShoreTime: time,
+    ...shade.uniforms,
+    uShadeShown: shown,
   };
   const parts: ShoreGroundParts = shoreGroundParts();
   const material: ShoreGroundMaterial = new ShoreGroundMaterial(uniforms);
@@ -257,6 +265,11 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
   return {
     mesh,
     material,
+    shade,
+    show(share: number): void {
+      material.opacity = share;
+      shown.value = share * share;
+    },
     update(now: number): void {
       time.value = now;
     },
@@ -265,6 +278,7 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
       mesh.geometry.dispose();
       material.dispose();
       noise.dispose();
+      shade.dispose();
     },
   };
 }
