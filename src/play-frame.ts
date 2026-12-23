@@ -167,6 +167,10 @@ function cutsCamera(world: World, events: readonly WorldEvent[]): boolean {
   });
 }
 
+function cameBack(world: World, events: readonly WorldEvent[]): boolean {
+  return world.zone.duel === null && !changedZone(events) && events.some((event: WorldEvent): boolean => event.type === 'player_respawn' && event.hero === world.player.id);
+}
+
 function aimCamera(parts: PlayFrameParts, time: FrameTime, happened: readonly WorldEvent[], fxWorld: World): void {
   const { extras, scene, travel, world, stage, camera } = parts;
   const { duelWatch, rivalPlay } = extras;
@@ -176,6 +180,10 @@ function aimCamera(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   const aim: GroundSpot = duelWatch?.aim(dt) ?? rivalPlay?.aim(dt) ?? player.pos;
   const follow = cutsCamera(world, happened) ? 'step' : 'motion';
   camera.fall(!player.alive && zone.duel === null);
+  if (cameBack(world, happened)) {
+    camera.snap(aim.x, aim.z, lift(aim.x, aim.z));
+    camera.arrive();
+  }
   camera.update(dt, aim.x, aim.z, lift(aim.x, aim.z), aim === player.pos ? follow : 'framing', horizons(zone).length > 0);
   duelWatch?.show();
   rivalPlay?.show(!travel.transition.blocking);
