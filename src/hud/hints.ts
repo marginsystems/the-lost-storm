@@ -1,6 +1,5 @@
-import { hintLine } from '../../sim/content/hints.ts';
-import type { HintDef, HintPanel, HintsDef, HintSegment, HintTrigger } from '../../sim/content/hints.ts';
-import { createHintState, rememberedSeen, seedVeteran, stepHints, stillTeaches } from '../../sim/hints.ts';
+import type { HintDef, HintPanel, HintsDef, HintTrigger } from '../../sim/content/hints.ts';
+import { createHintState, rememberedSeen, seedVeteran, stepHints, stillTeaches, stillTeachesSkill } from '../../sim/hints.ts';
 import type { HintChange, HintState } from '../../sim/hints.ts';
 import { hintShown } from '../../sim/world/hud.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
@@ -8,47 +7,34 @@ import type { HintStore } from '../hints-store.ts';
 import type { ResolvedKeys } from '../settings/bindings.ts';
 import { el } from './dom.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
+import { drawHintGlyph, hintGlyph, hintWords } from './hint-glyph.ts';
+import type { HintGlyph } from './hint-glyph.ts';
+import hintGlyphCss from './hint-glyph.css?inline';
 import { createHintSwap } from './hint-swap.ts';
 import type { HintSwap } from './hint-swap.ts';
 import hintsCss from './hints.css?inline';
-import { iconSvg } from './icons.ts';
-import type { TouchLabel } from './key-labels.ts';
-import { keyLabel, touchLabel } from './key-labels.ts';
 
 export interface Hints {
   update(world: World, events: readonly WorldEvent[]): void;
   teaches(trigger: HintTrigger['type']): boolean;
+  teachesSkill(skill: string, slot: number | null): boolean;
   reread(): void;
 }
 
-function showTouch(parent: HTMLElement, label: TouchLabel): void {
-  switch (label.kind) {
-    case 'icon': {
-      const chip: HTMLElement = el('kbd', 'hint-key hint-icon', parent);
-      chip.innerHTML = iconSvg(label.icon);
-      chip.setAttribute('aria-label', label.name);
-      break;
-    }
-    case 'words':
-      el('kbd', 'hint-key', parent).textContent = label.text;
-      break;
-  }
-}
-
-export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStore, keys: () => ResolvedKeys, openPanels: () => ReadonlySet<HintPanel>, touch: boolean): Hints {
-  el('style', '', parent).textContent = hintsCss;
+export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStore, keys: () => ResolvedKeys, openPanels: () => ReadonlySet<HintPanel>, touch: boolean, held: () => boolean = (): boolean => false): Hints {
+  el('style', '', parent).textContent = hintsCss + hintGlyphCss;
   const element: HTMLDivElement = el('div', 'hud-hint', null);
+  element.setAttribute('role', 'status');
   parent.insertBefore(element, parent.firstChild);
   let state: HintState | null = null;
   let showing: boolean = false;
 
   const fill = (world: World, hint: HintDef): void => {
     element.replaceChildren();
-    hintLine(hint, touch).forEach((segment: HintSegment): void => {
-      if (segment.type === 'words') element.append(document.createTextNode(segment.text));
-      else if (touch) showTouch(element, touchLabel(world, segment.name));
-      else el('kbd', 'hint-key', element).textContent = keyLabel(keys(), segment.name);
-    });
+    element.classList.remove('finished');
+    const glyph: HintGlyph = hintGlyph(hint.input, keys(), world, touch);
+    drawHintGlyph(element, glyph);
+    el('span', 'hint-words', element).textContent = hintWords(hint, glyph);
   };
 
   const setShown = (wanted: boolean): void => {
@@ -59,6 +45,7 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
   };
 
   let latest: World | null = null;
+  let waiting: HintDef | null = null;
   const swap: HintSwap<HintDef> = createHintSwap<HintDef>(
     {
       fill: (hint: HintDef): void => {
@@ -66,6 +53,7 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
       },
       show: setShown,
       showing: (): boolean => showing,
+      finish: (): void => element.classList.add('finished'),
     },
     createBrowserTimers(),
   );
@@ -73,10 +61,14 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
   return {
     reread(): void {
       state = null;
+      waiting = null;
       swap.hide();
     },
     teaches(trigger: HintTrigger['type']): boolean {
       return state !== null && stillTeaches(defs, state, trigger, store.isEnabled());
+    },
+    teachesSkill(skill: string, slot: number | null): boolean {
+      return state !== null && stillTeachesSkill(defs, state, skill, slot, store.isEnabled());
     },
     update(world: World, events: readonly WorldEvent[]): void {
       latest = world;
@@ -87,13 +79,19 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
       }
       const changes: HintChange[] = stepHints(defs, world, state, { events, open: openPanels(), enabled: store.isEnabled() });
       for (const change of changes) {
-        if (change.type === 'show') swap.show(change.hint);
+        if (change.type === 'show') waiting = change.hint;
         else {
+          waiting = null;
           if (change.done && !change.hint.perSession) store.remember(change.hint.id, rememberedSeen(defs, state.seen));
-          swap.hide();
+          swap.hide(change.achieved);
         }
       }
-      if (state.active !== null && !swap.busy()) setShown(hintShown(world));
+      if (waiting !== null && (waiting.trigger.type === 'low_life' || !held())) {
+        swap.show(waiting);
+        waiting = null;
+      }
+      if (!hintShown(world)) setShown(false);
+      else if (state.active !== null && waiting === null && !swap.busy()) setShown(true);
     },
   };
 }

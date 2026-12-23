@@ -642,9 +642,28 @@
     ],
     "clips": {
       "idle": "mage_stand",
+      "rest": {
+        "enter": "mage_settle",
+        "loop": "mage_ease",
+        "moments": [
+          { "clip": "mage_idle_hair", "free": ["hand_l"] },
+          { "clip": "mage_idle_hip", "free": ["hand_l"] },
+          { "clip": "mage_idle_look" },
+          { "clip": "mage_idle_blade" }
+        ]
+      },
       "run": "combat_run_01",
       "unarmed": {
         "idle": "mage_stand_bare",
+        "rest": {
+          "enter": "mage_settle_bare",
+          "loop": "mage_ease_bare",
+          "moments": [
+            { "clip": "mage_idle_hair_bare" },
+            { "clip": "mage_idle_hip_bare" },
+            { "clip": "mage_idle_look_bare" }
+          ]
+        },
         "actions": {}
       },
       "hit": [
@@ -799,6 +818,14 @@
       "stances": {
         "crossbow": {
           "idle": "mage_crossbow_stand",
+          "rest": {
+            "enter": "mage_settle_crossbow",
+            "loop": "mage_ease_crossbow",
+            "moments": [
+              { "clip": "mage_idle_look_crossbow" },
+              { "clip": "mage_idle_check_crossbow" }
+            ]
+          },
           "run": "mage_crossbow_carry_run",
           "actionClipOverrides": {
             "combat_attack_01": "mage_crossbow_cast",
@@ -837,6 +864,15 @@
         },
         "heavy": {
           "idle": "mage_stand",
+          "rest": {
+            "enter": "mage_settle",
+            "loop": "mage_ease",
+            "moments": [
+              { "clip": "mage_idle_hair", "free": ["hand_l"] },
+              { "clip": "mage_idle_hip", "free": ["hand_l"] },
+              { "clip": "mage_idle_look" }
+            ]
+          },
           "actions": {
             "attack_b": {
               "clip": "combat_attack_02",

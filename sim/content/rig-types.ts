@@ -28,8 +28,20 @@ export interface RigPrivateBody {
   readonly clips: RigPrivateClips;
 }
 
+export interface RigRestMoment {
+  readonly clip: string;
+  readonly free: readonly string[];
+}
+
+export interface RigRest {
+  readonly enter: string;
+  readonly loop: string;
+  readonly moments: readonly RigRestMoment[];
+}
+
 export interface RigStanceClips {
   readonly idle: string;
+  readonly rest?: RigRest;
   readonly run?: string;
   readonly actions: Readonly<Record<string, RigActionClip>>;
   readonly actionClipOverrides?: Readonly<Record<string, string>>;
@@ -38,6 +50,7 @@ export interface RigStanceClips {
 
 export interface RigClips {
   readonly idle: string;
+  readonly rest?: RigRest;
   readonly run: string;
   readonly hit: readonly string[];
   readonly death: readonly string[];

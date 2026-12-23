@@ -217,7 +217,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
   let mapWanted: boolean = false;
 
   const keyMoveLine: KeyMoveLine = createKeyMoveLine(bottom, root, createBrowserTimers());
-  const hints: Hints = createHints(bottom, loadHints(api.world.content), createHintStore(createBrowserStore()), (): ResolvedKeys => api.settings.keys(), (): ReadonlySet<HintPanel> => new Set<HintPanel>(HINT_PANELS.filter((id: HintPanel): boolean => isOpen(id))), api.touch);
+  const hints: Hints = createHints(bottom, loadHints(api.world.content), createHintStore(createBrowserStore()), (): ResolvedKeys => api.settings.keys(), (): ReadonlySet<HintPanel> => new Set<HintPanel>(HINT_PANELS.filter((id: HintPanel): boolean => isOpen(id))), api.touch, (): boolean => banners.busy());
   const pending: WorldEvent[] = [];
 
   const backdrop: HTMLDivElement = el('div', 'panel-backdrop', null);

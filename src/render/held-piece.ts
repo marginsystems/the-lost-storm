@@ -48,6 +48,10 @@ export function showHeldWeapon(pieces: Iterable<HeldPiece>, visible: boolean): v
   }
 }
 
+export function heldIn(attachments: ReadonlyMap<string, LoadedAttachment>, held: ReadonlyMap<string, HeldPiece>, socket: string): boolean {
+  return [...held.keys()].some((id: string): boolean => attachments.get(id)?.def.socket === socket);
+}
+
 export function heldStance(clips: RigClipSet, attachments: ReadonlyMap<string, LoadedAttachment>, held: ReadonlyMap<string, HeldPiece>): StanceClipSet | null {
   if (held.size === 0) return clips.unarmed;
   for (const id of held.keys()) {

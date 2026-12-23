@@ -6,6 +6,7 @@ import type { AnimationClip, Object3D, SkinnedMesh } from 'three';
 import { BufferGeometry, FileLoader, LoaderUtils, Material, Mesh, MeshStandardMaterial, PropertyBinding } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import type { RigRest, RigRestMoment } from '../../sim/content/rig-types.ts';
 import type { AttachmentDef, Content, HeroDef, RigActionClip, RigDef, RigGait, RigStanceClips, WearableDef } from '../../sim/content/types.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
 import { wearFrames, wearKey, wearModel, wearsOnFrame } from '../../sim/wear.ts';
@@ -47,14 +48,27 @@ export interface GaitClip {
   readonly groundSpeed: number;
 }
 
+export interface RestMoment {
+  readonly clip: AnimationClip;
+  readonly free: readonly string[];
+}
+
+export interface RestClipSet {
+  readonly enter: AnimationClip;
+  readonly loop: AnimationClip;
+  readonly moments: readonly RestMoment[];
+}
+
 export interface StanceClipSet {
   readonly idle: AnimationClip;
+  readonly rest?: RestClipSet;
   readonly run?: AnimationClip;
   readonly actions: Map<string, ActionClip>;
 }
 
 export interface RigClipSet {
   readonly idle: AnimationClip;
+  readonly rest?: RestClipSet;
   readonly run: AnimationClip;
   readonly gaits: readonly GaitClip[];
   readonly hit: readonly AnimationClip[];
@@ -288,6 +302,9 @@ async function buildRig(loader: GLTFLoader, publicDef: RigDef, own: PrivateBodyF
     return actions;
   };
   const actions: Map<string, ActionClip> = actionSet(def.clips.actions);
+  const restSet = (key: string, rest: RigRest | undefined): Pick<StanceClipSet, 'rest'> => (rest === undefined ? {} : {
+    rest: { enter: clip(`${key}.enter`, rest.enter), loop: clip(`${key}.loop`, rest.loop), moments: rest.moments.map((moment: RigRestMoment): RestMoment => ({ clip: clip(`${key}.moment`, moment.clip), free: moment.free })) },
+  });
   const stanceSet = (key: string, stance: RigStanceClips): StanceClipSet => {
     const run: Pick<StanceClipSet, 'run'> = stance.run === undefined ? {} : { run: clip(`${key}.run`, stance.run) };
     const stanceActions: Map<string, ActionClip> = actionSet(stance.actions);
@@ -299,7 +316,7 @@ async function buildRig(loader: GLTFLoader, publicDef: RigDef, own: PrivateBodyF
         stanceActions.set(name, { clip: adapted, impactTime: adapted.duration * entry.impactFraction });
       }
     }
-    return { idle: clip(`${key}.idle`, stance.idle), ...run, actions: stanceActions };
+    return { idle: clip(`${key}.idle`, stance.idle), ...restSet(`${key}.rest`, stance.rest), ...run, actions: stanceActions };
   };
   const bare: RigStanceClips | null = def.clips.unarmed;
   await gate.turn();
@@ -311,6 +328,7 @@ async function buildRig(loader: GLTFLoader, publicDef: RigDef, own: PrivateBodyF
     template,
     clips: {
       idle: clip('idle', def.clips.idle),
+      ...restSet('rest', def.clips.rest),
       run: clip('run', def.clips.run),
       gaits: def.gaits.map((gait: RigGait): GaitClip => ({ clip: clip('gait', gait.clip), groundSpeed: gait.groundSpeed })),
       hit: def.clips.hit.map((wanted: string): AnimationClip => clip('hit', wanted)),
