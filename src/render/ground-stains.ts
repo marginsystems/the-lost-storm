@@ -25,17 +25,25 @@ export const GROUND_STAINS = {
   charMost: 1.9,
   charLeast: 0.7,
   charWait: 0.02,
+  fallReach: 1.7,
+  fallWait: 0.55,
+  fallPace: 0.11,
 } as const;
 
-export type StainShape = 'splash' | 'char';
+export type StainShape = 'splash' | 'char' | 'pool';
+
+const SHAPES: Readonly<Record<StainShape, number>> = { splash: 0, char: 1, pool: 2 };
 
 export interface StainLook {
   readonly shape: StainShape;
   readonly tint: readonly [number, number, number];
   readonly size: number;
+  readonly pace?: number;
 }
 
 export const CHAR: StainLook = { shape: 'char', tint: [0.42, 0.38, 0.37], size: 1 };
+
+export const FALLEN_POOL: StainLook = { shape: 'pool', tint: [0.2, 0.03, 0.03], size: 1, pace: GROUND_STAINS.fallPace };
 
 export const STAIN_LOOKS: Readonly<Record<BodyMaterial, StainLook>> = {
   flesh: { shape: 'splash', tint: [0.24, 0.045, 0.04], size: 1 },
@@ -53,7 +61,7 @@ const FRAGMENT: string = `
 uniform vec3 uTint;
 uniform float uGrown;
 uniform float uShown;
-uniform float uChar;
+uniform float uShape;
 uniform vec2 uSeed;
 ${GROUND_DECAL_FRAGMENT.join('\n')}
 float splash(vec2 p, float rough) {
@@ -82,11 +90,16 @@ float charred(vec2 p, float rough) {
   float flakes = smoothstep(0.34, 0.62, rough + (1.0 - far) * 0.22);
   return min(1.0, body * mix(0.35, 1.0, flakes));
 }
+float pooled(vec2 p, float rough) {
+  float slow = decalNoise(p * 1.7 + uSeed);
+  float edge = 0.72 * uGrown;
+  return 1.0 - smoothstep(edge - 0.05, edge + 0.03, length(p * vec2(0.94, 1.1)) + (slow - 0.5) * 0.42 + (rough - 0.5) * 0.1);
+}
 void main() {
   vec2 p;
   float share = onGround(p);
   float rough = decalNoise(p * 4.6 + uSeed) * 0.62 + decalNoise(p * 11.0 - uSeed) * 0.38;
-  float mask = uChar > 0.5 ? charred(p, rough) : splash(p, rough);
+  float mask = uShape > 1.5 ? pooled(p, rough) : uShape > 0.5 ? charred(p, rough) : splash(p, rough);
   mask *= 1.0 - smoothstep(0.82, 0.98, length(p));
   float depth = clamp(mask * uShown * share, 0.0, 1.0) * (0.62 + 0.5 * rough);
   gl_FragColor = vec4(mix(vec3(1.0), uTint, depth), 1.0);
@@ -99,7 +112,7 @@ interface Uniforms {
   readonly tint: IUniform<Vector3>;
   readonly grown: IUniform<number>;
   readonly shown: IUniform<number>;
-  readonly charred: IUniform<number>;
+  readonly shape: IUniform<number>;
   readonly seed: IUniform<Vector2>;
 }
 
@@ -108,6 +121,7 @@ interface Stain extends Uniforms {
   live: boolean;
   age: number;
   strength: number;
+  pace: number;
   order: number;
 }
 
@@ -136,8 +150,8 @@ export function stainShown(age: number): number {
   return smooth(age / GROUND_STAINS.showIn) * (1 - smooth((age - GROUND_STAINS.life + GROUND_STAINS.fade) / GROUND_STAINS.fade));
 }
 
-export function stainGrown(age: number): number {
-  return 1 - Math.exp(-Math.max(0, age) * GROUND_STAINS.spread);
+export function stainGrown(age: number, pace: number = 1): number {
+  return 1 - Math.exp(-Math.max(0, age) * GROUND_STAINS.spread * pace);
 }
 
 export function stainTurn(dirX: number, dirZ: number): number {
@@ -148,12 +162,12 @@ function createStain(): Stain {
   const tint: IUniform<Vector3> = { value: new Vector3(1, 1, 1) };
   const grown: IUniform<number> = { value: 0 };
   const shown: IUniform<number> = { value: 0 };
-  const charred: IUniform<number> = { value: 0 };
+  const shape: IUniform<number> = { value: 0 };
   const seed: IUniform<Vector2> = { value: new Vector2() };
   const material: ShaderMaterial = new ShaderMaterial({
     vertexShader: GROUND_DECAL_VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { ...groundDecalUniforms(1), uTint: tint, uGrown: grown, uShown: shown, uChar: charred, uSeed: seed },
+    uniforms: { ...groundDecalUniforms(1), uTint: tint, uGrown: grown, uShown: shown, uShape: shape, uSeed: seed },
     transparent: true,
     depthWrite: false,
     depthTest: false,
@@ -169,7 +183,7 @@ function createStain(): Stain {
   const mesh: Mesh<BoxGeometry, ShaderMaterial> = new Mesh(STAIN_BOX, material);
   mesh.renderOrder = GROUND_STAINS.order;
   layOnGround(mesh);
-  return { mesh, tint, grown, shown, charred, seed, live: false, age: 0, strength: 0, order: 0 };
+  return { mesh, tint, grown, shown, shape, seed, live: false, age: 0, strength: 0, pace: 1, order: 0 };
 }
 
 export function groundStainKeeper(): Mesh {
@@ -202,7 +216,8 @@ export function createGroundStains(parent: Object3D, chance: () => number = Math
       free.age = -spot.wait;
       free.strength = spot.strength;
       free.tint.value.set(look.tint[0], look.tint[1], look.tint[2]);
-      free.charred.value = look.shape === 'char' ? 1 : 0;
+      free.shape.value = SHAPES[look.shape];
+      free.pace = look.pace ?? 1;
       free.seed.value.set(chance() * GROUND_STAINS.seeds, chance() * GROUND_STAINS.seeds);
       free.mesh.position.set(spot.x, 0, spot.z);
       free.mesh.rotation.set(-Math.PI / 2, 0, stainTurn(spot.dirX, spot.dirZ));
@@ -222,7 +237,7 @@ export function createGroundStains(parent: Object3D, chance: () => number = Math
           continue;
         }
         stain.shown.value = stainShown(stain.age) * stain.strength;
-        stain.grown.value = stainGrown(stain.age);
+        stain.grown.value = stainGrown(stain.age, stain.pace);
         stain.mesh.visible = stain.age > 0;
       }
     },
