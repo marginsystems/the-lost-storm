@@ -60,6 +60,7 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
       const release = (): void => {
         running?.trail.release();
         running = null;
+        forget();
       };
       const start = (animation: string, skill: SkillDef): void => {
         const clip: ActionClip | undefined = actionClip(rig, animation);
@@ -81,7 +82,6 @@ export function createBladeSwings(parent: Object3D): BladeSwings {
           const animation: string = started;
           started = null;
           release();
-          forget();
           if (action !== null && swungSkill(action.skill)) start(animation, action.skill);
         },
         step(dt: number): void {

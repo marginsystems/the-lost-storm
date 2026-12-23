@@ -75,6 +75,7 @@ export interface RigInstance {
   setPlanted(attachmentIds: readonly string[]): void;
   showWeapon?(visible: boolean): void;
   armed(): boolean;
+  grips(): readonly Object3D[];
   holding(this: void, socket: string): boolean;
   stance(): StanceClipSet | null;
   setWear(wearableIds: readonly string[], hiddenParts: readonly string[]): void;
@@ -587,6 +588,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     armed(): boolean {
       return held.size > 0;
     },
+    grips: (): readonly Object3D[] => Array.from(held.values(), (piece: HeldPiece): Object3D => piece.holder),
     holding(socket: string): boolean {
       return heldIn(library.attachments, held, socket);
     },

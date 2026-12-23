@@ -1,5 +1,5 @@
 import type { AnimationAction, KeyframeTrack } from 'three';
-import { AnimationClip, AnimationMixer, Box3, BufferGeometry, Group, Matrix4, Mesh, Object3D, PropertyBinding, Vector3 } from 'three';
+import { AnimationClip, AnimationMixer, Box3, BufferGeometry, Matrix4, Mesh, Object3D, PropertyBinding, Vector3 } from 'three';
 import type { BladeFrame, BladePath, BladePoint } from './blade-path.ts';
 import { bladePath, sampleTimes } from './blade-path.ts';
 import type { RigInstance } from './character-loader.ts';
@@ -31,18 +31,13 @@ interface Arm {
   readonly names: ReadonlySet<string>;
 }
 
-function isHolder(object: Object3D): boolean {
-  return object instanceof Group && object.children.length > 0;
-}
-
 function heldWeapon(rig: RigInstance): HeldWeapon | null {
+  const grips: readonly Object3D[] = rig.grips();
   let found: HeldWeapon | null = null;
   for (const socket of Object.values(rig.def.sockets)) {
     const bone: Object3D | undefined = findNode(rig.model, socket.bone);
-    for (const child of bone?.children ?? []) {
-      if (!isHolder(child)) continue;
-      if (found === null || child.scale.x > found.holder.scale.x) found = { holder: child, size: socket.scale };
-    }
+    const holder: Object3D | undefined = grips.find((grip: Object3D): boolean => bone !== undefined && grip.parent === bone);
+    if (holder !== undefined && (found === null || socket.scale > found.size)) found = { holder, size: socket.scale };
   }
   return found;
 }
