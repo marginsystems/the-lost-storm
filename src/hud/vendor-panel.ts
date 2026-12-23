@@ -221,8 +221,11 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
       buy(view, item, price, action);
       return;
     }
-    const refusal: BuyRefusal | null = refusalOf(item, price);
-    card.read(view, `${action.type}:${String(action.index)}`, { name: t(BUY_NAMES[action.type], { price }), refusal: refusal === null ? null : t(REFUSALS[refusal]), run: (): void => buy(view, item, price, action) });
+    const words = (): string | null => {
+      const refusal: BuyRefusal | null = refusalOf(item, price);
+      return refusal === null ? null : t(REFUSALS[refusal]);
+    };
+    card.read(view, `${action.type}:${String(action.index)}`, { name: t(BUY_NAMES[action.type], { price }), refusal: words, run: (): void => buy(view, item, price, action) });
   };
   const goods: readonly (ItemInstance | null)[] = content.trade.goods.map((_good: TradeGood, index: number): ItemInstance | null => goodItem(content, index));
   const goodCells: PricedCell[] = content.trade.goods.map((good: TradeGood, index: number): PricedCell => pricedCell(context, goodsGrid, PRICE_HINTS.buy, (): number => good.price, (item: ItemInstance, view: ItemCell): void => send(view, item, good.price, { type: 'buy_good', index })));

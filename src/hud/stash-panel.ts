@@ -203,7 +203,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
         return;
       }
       if (context.api.touch && view.current === null) askForBag(view.cell);
-      else if (context.api.touch) card.read(view, String(index), { name: t(STASH.packWord), refusal: null, run: take });
+      else if (context.api.touch) card.read(view, String(index), { name: t(STASH.packWord), refusal: (): null => null, run: take });
       else take();
     });
     view.cell.addEventListener('contextmenu', take);
