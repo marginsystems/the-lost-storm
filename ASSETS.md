@@ -1217,7 +1217,7 @@ The open lava in the lava levels. The 1K JPEG download's colour and normal (Open
 
 ## Shore dressing
 
-Standing stones, arches, spires and steps for the opening area, in `public/models/shore/`. Every file is one `.glb` standing on its origin: the middle of its footprint at x and z and its lowest point at y = 0, scaled to the size it should have in the world, without animations, skins, cameras or lights. Each went through the same steps as the cave dressing: the model was taken from the source below, the wanted object was kept and its parents' transforms were baked in, it was turned upright where noted, scaled to its size (the paving slabs flattened to 0.14 m), reduced to the triangle count in the manifest, and its textures reduced to at most 1024 pixels (512 for the models from Poly Pizza) and written as WebP; `tools/compress-models.ts` compressed it. The scans from Poly Haven went through `blender/import_polyhaven.py`'s steps (weld, decimate to 2400 triangles, ARM maps rewired). On the Poly Pizza models `rock_spire_tall` has its snow material coloured as the rock, and `rock_pillar_faceted` has its palette texture replaced by a flat dark grey colour; materials were made non-metallic where they are not metal.
+Standing stones, arches, spires and steps for the opening area, in `public/models/shore/`. Every file is one `.glb` standing on its origin: the middle of its footprint at x and z and its lowest point at y = 0, scaled to the size it should have in the world, without animations, skins, cameras or lights. Each went through the same steps as the cave dressing: the model was taken from the source below, the wanted object was kept and its parents' transforms were baked in, it was turned upright where noted, scaled to its size (the paving slabs flattened to 0.14 m), reduced to the triangle count in the manifest, and its textures reduced to at most 1024 pixels (512 for the models from Poly Pizza) and written as WebP; `tools/compress-models.ts` compressed it. The scans from Poly Haven went through `blender/import_polyhaven.py`'s steps (weld, decimate to 2400 triangles, ARM maps rewired). On the Poly Pizza models `rock_pillar_faceted` has its palette texture replaced by a flat dark grey colour; materials were made non-metallic where they are not metal.
 
 Both standing stones keep the source material names. The game dresses them in the shared `hall_stone` surface, so their shipped models omit the source images.
 
@@ -1232,11 +1232,22 @@ node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/sho
 node tools/compress-models.ts public/models/shore/stone_steps.glb public/models/shore/arch_ruined_broken.glb
 ```
 
-The two standing stones and stag statue use 4,830 triangles together, down from 8,790. Start with the compressed originals in commit `33fd6aa`, apply one simplification pass, then recompress. Keep their existing collision outlines in `data/footprints.json`.
+The stag statue uses 2,222 triangles. Start with the compressed original in commit `33fd6aa`, apply one simplification pass, then recompress. Keep its existing collision outline in `data/footprints.json`.
 
 ```bash
-node tools/simplify-models.ts 0.55 0.008 public/models/shore/standing_stone_slender.glb public/models/shore/standing_stone_broad.glb public/models/shore/statue_stag_plinth.glb
-node tools/compress-models.ts public/models/shore/standing_stone_slender.glb public/models/shore/standing_stone_broad.glb public/models/shore/statue_stag_plinth.glb
+node tools/simplify-models.ts 0.55 0.008 public/models/shore/statue_stag_plinth.glb
+node tools/compress-models.ts public/models/shore/statue_stag_plinth.glb
+```
+
+The shore's crags, loose stones and standing stones are rounded from the compressed originals in commit `33fd6aa` by `tools/round-models.ts`. It joins the split points, rounds the shape twice while holding a part of each hard edge, thins it to the triangle count given, puts it back in the original's bounds and works the shading out again, so no torn edge or sliver is left. The files carry no pictures and no picture coordinates: `data/props.json` lays a shared surface over them. The outlines in `data/footprints.json` are those of the originals. In the commands below, a name without a folder is an original from that commit.
+
+```bash
+node tools/round-models.ts 1800 0.002 rock_set_1.glb public/models/shore/crag_split.glb rock_set_2.glb public/models/shore/crag_slab.glb rock_set_5.glb public/models/shore/crag_low.glb
+node tools/round-models.ts 1800 0.02 rock_set_4.glb public/models/shore/crag_spire.glb
+node tools/round-models.ts 500 0.002 rock_set_3.glb public/models/shore/stone_blunt.glb
+node tools/round-models.ts 300 0.002 rock_set_1.glb public/models/shore/stone_split.glb
+node tools/round-models.ts 1600 0.002 standing_stone_slender.glb public/models/shore/standing_stone_slender.glb standing_stone_broad.glb public/models/shore/standing_stone_broad.glb
+node tools/compress-models.ts public/models/shore/crag_*.glb public/models/shore/stone_blunt.glb public/models/shore/stone_split.glb public/models/shore/standing_stone_*.glb
 ```
 
 ### Scans from Poly Haven
@@ -1245,6 +1256,12 @@ node tools/compress-models.ts public/models/shore/standing_stone_slender.glb pub
 |---|---|---|---|
 | `public/models/shore/standing_stone_slender.glb` | "Namaqualand Boulder 06" (`namaqualand_boulder_06`, https://polyhaven.com/a/namaqualand_boulder_06), stood on end | Greg Zaal, Jenelle van Heerden | CC0 1.0 |
 | `public/models/shore/standing_stone_broad.glb` | "Namaqualand Boulder 03" (`namaqualand_boulder_03`, https://polyhaven.com/a/namaqualand_boulder_03), stood on end | Dario Barresi, Jenelle van Heerden | CC0 1.0 |
+| `public/models/shore/crag_split.glb` | "Rock Moss Set 01" (`rock_moss_set_01`, https://polyhaven.com/a/rock_moss_set_01), rock 1, rounded | Kless Gyzen | CC0 1.0 |
+| `public/models/shore/crag_slab.glb` | "Rock Moss Set 01" (`rock_moss_set_01`, https://polyhaven.com/a/rock_moss_set_01), rock 2, rounded | Kless Gyzen | CC0 1.0 |
+| `public/models/shore/crag_spire.glb` | "Rock Moss Set 01" (`rock_moss_set_01`, https://polyhaven.com/a/rock_moss_set_01), rock 4, rounded | Kless Gyzen | CC0 1.0 |
+| `public/models/shore/crag_low.glb` | "Rock Moss Set 01" (`rock_moss_set_01`, https://polyhaven.com/a/rock_moss_set_01), rock 5, rounded | Kless Gyzen | CC0 1.0 |
+| `public/models/shore/stone_blunt.glb` | "Rock Moss Set 01" (`rock_moss_set_01`, https://polyhaven.com/a/rock_moss_set_01), rock 3, rounded | Kless Gyzen | CC0 1.0 |
+| `public/models/shore/stone_split.glb` | "Rock Moss Set 01" (`rock_moss_set_01`, https://polyhaven.com/a/rock_moss_set_01), rock 1, rounded | Kless Gyzen | CC0 1.0 |
 
 ### Models by Quaternius from Poly Pizza
 
@@ -1255,7 +1272,6 @@ Poly Pizza (https://poly.pizza) lists each model below with the licence "Public 
 | `public/models/shore/arch_ruined_broken.glb` | "Modular Ruins Pack" (https://poly.pizza/m/F2LAK03B0r), object `Wall_ArchRound_Broken` | Quaternius | CC0 1.0 | Single object kept, scaled to 6 m wide |
 | `public/models/shore/statue_stag_plinth.glb` | "Modular Ruins Pack" (https://poly.pizza/m/F2LAK03B0r), object `Statue_Stag` | Quaternius | CC0 1.0 | Single object kept, scaled to 4.6 m tall |
 | `public/models/shore/stone_steps.glb` | "Modular Ruins Pack" (https://poly.pizza/m/F2LAK03B0r), object `Stairs_2` | Quaternius | CC0 1.0 | Single object kept, scaled to 3 m wide |
-| `public/models/shore/rock_spire_tall.glb` | "Mountain" (https://poly.pizza/m/XY4ej3Zg3I) | Quaternius | CC0 1.0 | Scaled to 9 m tall, snow material coloured as rock |
 | `public/models/shore/rock_pillar_faceted.glb` | "Rock Large" (https://poly.pizza/m/d2VWOdthtR) | Quaternius | CC0 1.0 | Scaled to 9.5 m tall and 4.6 m wide, palette texture replaced by a flat dark grey colour |
 
 ## Fonts

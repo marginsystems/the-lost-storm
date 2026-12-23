@@ -28,7 +28,7 @@ void test('the shore rocks block the ground they stand on, leave the way out ope
   const world: World = ashore();
   const rocks = shoreBlockers(world);
   assert.ok(rocks.length > 0);
-  const crag = must(shorePlacements(world).find((rock: ShoreProp): boolean => rock.prop === 'crag_b'), 'crag_b');
+  const crag = must(shorePlacements(world).find((rock: ShoreProp): boolean => rock.prop === 'shore_crag_slab'), 'shore_crag_slab');
   assert.equal(isWalkable(world.grid, crag.x, crag.z), false);
   const shore = must(world.shore, 'shore');
   for (let ahead: number = 0; ahead < 40; ahead += 1) assert.ok(isWalkable(world.grid, shore.at.x + shore.facing.x * ahead, shore.at.z + shore.facing.z * ahead), `way out blocked ${ahead} m ashore`);

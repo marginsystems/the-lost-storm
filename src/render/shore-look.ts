@@ -2,6 +2,11 @@ import { Color } from 'three';
 import type { ZoneAmbience } from '../../sim/content/types.ts';
 import type { ZoneGrade, ZoneHaze } from '../../sim/content/ambience-types.ts';
 
+export const SHORE_LIGHT = {
+  from: -9,
+  to: 2,
+} as const;
+
 function mixColor(from: string, to: string, t: number): string {
   return `#${new Color(from).lerp(new Color(to), t).getHexString()}`;
 }
@@ -13,6 +18,10 @@ function mixNumber(from: number, to: number, t: number): number {
 export function shoreEase(depth: number): number {
   const t: number = Math.min(1, Math.max(0, depth));
   return t * t * (3 - 2 * t);
+}
+
+export function shoreLight(inland: number | null): number {
+  return inland === null ? 0 : shoreEase((inland - SHORE_LIGHT.from) / (SHORE_LIGHT.to - SHORE_LIGHT.from));
 }
 
 export function blendGrade(from: ZoneGrade, to: ZoneGrade, t: number): ZoneGrade {

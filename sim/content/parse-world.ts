@@ -55,7 +55,7 @@ import type {
   ZoneWaypoint,
 } from './types.ts';
 import { remarks, service } from './parse-trade.ts';
-import type { EarlyShore, GlimpsePiece, ShorePath, ShorePool, ShoreProp, ShoreRoom, VoidGlimpse, VoidShore, ZoneFlash, ZoneVoid, ZoneWake } from './story-types.ts';
+import type { EarlyShore, GlimpsePiece, ShoreGroundDef, ShorePath, ShoreProp, ShoreRoom, VoidGlimpse, VoidShore, ZoneFlash, ZoneVoid, ZoneWake } from './story-types.ts';
 import { ATLAS_FEATURE_KINDS, DUEL_GEAR, ZONE_KINDS } from './types.ts';
 import { zoneScatter } from './parse-scatter.ts';
 import { zoneBarrier } from './parse-barrier.ts';
@@ -302,12 +302,13 @@ function zoneWake(value: unknown, where: string): ZoneWake | null {
 
 function shoreProp(value: unknown, where: string): ShoreProp {
   const source: Fields = fields(value, where);
-  return { prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), rotationDegrees: numeric(source, 'rotationDegrees', where), scale: source['scale'] === undefined ? 1 : positive(source, 'scale', where) };
+  return { prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), sink: source['sink'] === undefined ? 0 : nonNegative(source, 'sink', where), rotationDegrees: numeric(source, 'rotationDegrees', where), scale: source['scale'] === undefined ? 1 : positive(source, 'scale', where) };
 }
 
-function shorePool(value: unknown, where: string): ShorePool {
+function shoreGround(value: unknown, where: string): ShoreGroundDef | null {
+  if (value === undefined || value === null) return null;
   const source: Fields = fields(value, where);
-  return { surface: text(source, 'surface', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), width: positive(source, 'width', where), length: positive(source, 'length', where), rotationDegrees: source['rotationDegrees'] === undefined ? 0 : numeric(source, 'rotationDegrees', where) };
+  return { sand: text(source, 'sand', where), pebbles: text(source, 'pebbles', where), shelf: text(source, 'shelf', where) };
 }
 
 function glimpsePiece(value: unknown, where: string): GlimpsePiece {
@@ -343,7 +344,7 @@ function earlyShore(value: unknown, where: string): EarlyShore | null {
 function voidShore(value: unknown, where: string): VoidShore | null {
   if (value === undefined || value === null) return null;
   const source: Fields = fields(value, where);
-  return { when: conditions(source, 'when', where), early: earlyShore(source['early'], `${where}.early`), ahead: positive(source, 'ahead', where), thin: positive(source, 'thin', where), surface: source['surface'] === undefined ? null : text(source, 'surface', where), ambience: zoneAmbience(source['ambience'], `${where}.ambience`), props: each(source['props'] ?? [], `${where}.props`, shoreProp), pools: each(source['pools'] ?? [], `${where}.pools`, shorePool), path: shorePath(source['path'], `${where}.path`), room: shoreRoom(source['room'], `${where}.room`), rain: source['rain'] === undefined ? 0 : nonNegative(source, 'rain', where) };
+  return { when: conditions(source, 'when', where), early: earlyShore(source['early'], `${where}.early`), ahead: positive(source, 'ahead', where), thin: positive(source, 'thin', where), surface: source['surface'] === undefined ? null : text(source, 'surface', where), ambience: zoneAmbience(source['ambience'], `${where}.ambience`), props: each(source['props'] ?? [], `${where}.props`, shoreProp), ground: shoreGround(source['ground'], `${where}.ground`), path: shorePath(source['path'], `${where}.path`), room: shoreRoom(source['room'], `${where}.room`), rain: source['rain'] === undefined ? 0 : nonNegative(source, 'rain', where) };
 }
 
 function zoneVoid(value: unknown, where: string): ZoneVoid {

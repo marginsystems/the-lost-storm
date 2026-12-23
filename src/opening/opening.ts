@@ -1,7 +1,7 @@
 import type { BookDef, PageDef, VoidShore } from '../../sim/content/story-types.ts';
 import type { ZoneAmbience } from '../../sim/content/types.ts';
-import { shoreDepth } from '../../sim/world/shore.ts';
-import { blendAmbience, shoreEase } from '../render/shore-look.ts';
+import { metresInland } from '../../sim/world/shore.ts';
+import { blendAmbience, shoreLight } from '../render/shore-look.ts';
 import { bookOf } from '../../sim/content/story.ts';
 import { baseOf } from '../../sim/items.ts';
 import type { Vec2 } from '../../sim/math.ts';
@@ -185,7 +185,7 @@ export function createOpening(deps: OpeningDeps): Opening {
       }
       document.body.dataset['waking'] = wake === null ? 'off' : 'on';
       const shore: VoidShore | null = world.zone.void?.shore ?? null;
-      const depth: number = shore === null ? 0 : shoreEase(shoreDepth(world));
+      const depth: number = shore === null ? 0 : shoreLight(metresInland(world));
       if (firstWake(world)) lastFirstWake = world.time;
       else if (world.zone.void === null || (lastFirstWake !== null && world.time < lastFirstWake)) lastFirstWake = null;
       wakeAir = lastFirstWake === null ? 0 : wakeAirAfter(world.time - lastFirstWake);
