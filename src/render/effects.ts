@@ -147,11 +147,13 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
   const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE), levelLight.keeper];
-  const warmup: KeeperWarmup = createKeeperWarmup(scene, [...keepers, weaponGleamKeeper(), groundStainKeeper()]);
+  const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
 
   const foamOf = (vfx: SkillVfx): Color | null => (vfx.water === null ? null : colorOf(vfx.water.foam));
+
+  warmup.join([weaponGleamKeeper(), groundStainKeeper()]);
 
   const add: AddTransient = transients.add;
 
