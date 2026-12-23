@@ -1,7 +1,6 @@
 import { Color } from 'three';
 
 export const BONE: Color = new Color(0xe9e2cf);
-export const BLOOD: Color = new Color(0xff3b2a);
 export const EMBER: Color = new Color(0xff8a2e);
 export const DUST: Color = new Color(0x2a3442);
 export const TELEGRAPH: Color = new Color(0xc65a4a);

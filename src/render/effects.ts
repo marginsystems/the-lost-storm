@@ -17,7 +17,7 @@ import type { CombatFeel } from './effects-feel.ts';
 import { createCombatFeel } from './effects-feel.ts';
 import type { MonsterWindup } from './effects-monster-windup.ts';
 import { createMonsterWindup } from './effects-monster-windup.ts';
-import { BLOOD, BONE, createColorCache, DUST, EMBER, TELEGRAPH, WHITE } from './effects-palette.ts';
+import { BONE, createColorCache, DUST, EMBER, TELEGRAPH, WHITE } from './effects-palette.ts';
 import type { AddTransient, Transients } from './effects-transients.ts';
 import { createTransients } from './effects-transients.ts';
 import type { KeeperWarmup } from './effects-warmup.ts';
@@ -304,7 +304,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     hits.struck(event, skillColor, world.monsters.find((monster: MonsterState): boolean => monster.id === event.targetId)?.def.bodyMaterial ?? 'flesh');
   };
 
-  const falls: DeathBursts = createDeathBursts({ spray, ring, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), bone: BONE, blood: BLOOD });
+  const falls: DeathBursts = createDeathBursts({ spray, ring, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), scatter: hitBurst.scatter, density: sparkScale, bone: BONE });
 
   const torches: TorchFlames = createTorchFlames(scene, EMBER, spray);
   const storm: StormEffects = createStormEffects({ add, spray, ring, burst, flashLight, colorOf, kit, addObject: (object: Object3D): void => void scene.add(object), trauma: (amount: number): void => camera.addTrauma(amount) });
