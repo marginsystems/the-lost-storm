@@ -190,7 +190,8 @@ export function createLootLights(): LootLights {
       lit.surging += dt;
       if (surge === CALM_SURGE) lit.surging = null;
     }
-    const seen: number = lit.surging === null || lit.released ? lit.presence.value : Math.max(lit.presence.value, Math.min(1, lit.surging * LOOT_LIGHT.surgeIn));
+    if (lit.surging !== null && lit.target > 0) lit.presence.value = Math.max(lit.presence.value, Math.min(1, lit.surging * LOOT_LIGHT.surgeIn));
+    const seen: number = lit.presence.value;
     if (seen <= 0) return;
     const shining: number = seen * share * surge.glow;
     const look: Look = lit.look;

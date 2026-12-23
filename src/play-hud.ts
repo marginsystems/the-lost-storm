@@ -181,7 +181,6 @@ function overlaysFor(parts: PlayHudParts, hud: Hud, callout: CompanyVoice, hideo
     callout,
     world: parts.world,
     camera: parts.camera,
-    touch: parts.boot.mobile.touch,
     gameSettings: parts.services.gameSettings,
     actors: parts.actors,
     hud,
