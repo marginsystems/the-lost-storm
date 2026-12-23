@@ -167,7 +167,8 @@ body .hud :is(.hud-tooltip, .atlas-tip, .dropdown-list, .cs-tip) {
 
 .hud .hud-cluster :is(.xp-track, .hud-momentum),
 .hud .cs-track,
-.hud .hud-boss .boss-track {
+.hud .hud-boss .boss-track,
+.hud .hud-target .target-track {
   box-shadow: 0 1px #c3995852, 0 -1px #03070b, 0 3px 7px #0007;
 }
 
@@ -195,7 +196,7 @@ body.touch .tc .tc-menu-btn {
 }
 
 .hud .hud-quests .quest {
-  background: radial-gradient(closest-side, #050a1199, #050a117a 44%, #050a112e 78%, #050a1100);
+  background: radial-gradient(closest-side, #050a11c4, #050a11a8 46%, #050a1145 80%, #050a1100);
 }
 
 .hud .hud-panel.tree-panel {

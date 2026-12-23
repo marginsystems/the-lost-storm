@@ -12,6 +12,10 @@
     opacity var(--spring-snappy-ms) var(--spring-snappy);
 }
 
+body.touch .under-fire > .tc-menu {
+  opacity: 0.4;
+}
+
 body.touch .tc-menu .tc-menu-btn {
   flex: 0 0 var(--ph-menu-btn, 44px);
   min-width: 0;

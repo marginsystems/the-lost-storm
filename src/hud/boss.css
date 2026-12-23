@@ -3,6 +3,7 @@
   top: 18px;
   left: 50%;
   width: min(560px, 62vw);
+  isolation: isolate;
   text-align: center;
   opacity: 0;
   visibility: hidden;
@@ -73,13 +74,12 @@
 }
 
 .boss-fill {
-  background: #a8322b;
   transition: transform var(--spring-snappy-ms) var(--spring-snappy);
 }
 
 .boss-chip {
   background: rgba(240, 214, 184, 0.62);
-  transition: transform var(--spring-smooth-ms) var(--spring-smooth);
+  transition: transform var(--spring-smooth-ms) var(--spring-smooth) calc(var(--spring-exit-ms) * 1.5);
 }
 
 .boss-marks {

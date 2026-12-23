@@ -4,6 +4,7 @@ import type { World } from '../../sim/world/types.ts';
 export const CALM = {
   range: 18,
   restSeconds: 1.1,
+  underFireClass: 'under-fire',
 } as const;
 
 export interface CalmWatch {

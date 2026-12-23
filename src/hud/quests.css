@@ -36,6 +36,10 @@ body.touch .quest-name {
   transform: translateX(0);
 }
 
+body.touch .under-fire > .hud-quests > .quest.in:not(.complete) {
+  opacity: 0.4;
+}
+
 .quest.complete {
   opacity: 0;
   transform: translateX(26px);

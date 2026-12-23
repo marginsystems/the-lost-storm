@@ -1,0 +1,265 @@
+.exit-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+}
+
+.exit-label.edge {
+  pointer-events: none;
+}
+
+
+.exit-label span {
+  display: block;
+  transform: translate(-50%, -100%);
+  padding: 4px 12px 5px;
+  color: #cfe6ff;
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-shadow: var(--legible-shadow);
+  white-space: nowrap;
+  animation: label-in var(--spring-bouncy-ms) var(--spring-bouncy) backwards;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    scale var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.exit-label.distant span {
+  padding: 2px 8px 3px;
+  color: #f3dcb8;
+  font-size: 13px;
+}
+
+:is(.exit-label, .npc-label) span::before,
+:is(.exit-label, .npc-label) span::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+:is(.exit-label, .npc-label) span::before {
+  z-index: -1;
+  inset: -10px -16px;
+  background: radial-gradient(closest-side, rgba(4, 7, 12, 0.68), rgba(4, 7, 12, 0.54) 44%, rgba(4, 7, 12, 0.18) 78%, rgba(4, 7, 12, 0));
+}
+
+:is(.exit-label, .npc-label) span::after {
+  left: 6px;
+  right: 6px;
+  bottom: 1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor 30%, currentColor 70%, transparent);
+  opacity: 0.8;
+  transform: scaleX(0);
+  transition: transform var(--spring-smooth-ms) var(--spring-bouncy);
+}
+
+:is(.exit-label, .npc-label):is(:hover, .aimed) span::after {
+  transform: scaleX(1);
+}
+
+div.under-fire :is(.exit-label.waypoint, .exit-label.station, .npc-label) {
+  pointer-events: none;
+}
+
+div.under-fire :is(.exit-label.waypoint, .exit-label.station, .npc-label) span {
+  opacity: 0;
+}
+
+.exit-label.waypoint span {
+  color: #b9f5e6;
+}
+
+.exit-label.way-home span {
+  color: #d9cfff;
+}
+
+.exit-label.station span {
+  color: var(--ember);
+}
+
+.npc-label.quiet span,
+.exit-label.quiet span {
+  opacity: 0.72;
+}
+
+.exit-label.locked span {
+  opacity: 0.5;
+}
+
+.exit-label.secret {
+  pointer-events: none;
+}
+
+.exit-label.secret span {
+  opacity: 0;
+}
+
+.exit-label:hover span,
+.exit-label.aimed span {
+  scale: 1.06;
+}
+
+.exit-label.edge span,
+.exit-label.edge.locked span {
+  opacity: 0;
+}
+
+div.zone-banner .exit-label {
+  pointer-events: none;
+}
+
+div.zone-banner .exit-label span {
+  opacity: 0;
+  animation: none;
+}
+
+.npc-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+}
+
+.npc-label span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -100%);
+  padding: 3px 10px 4px;
+  color: #f3d9a4;
+  text-shadow: var(--legible-shadow);
+  white-space: nowrap;
+  animation: label-in var(--spring-bouncy-ms) var(--spring-bouncy) backwards;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    scale var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.npc-label span,
+.exit-label span {
+  transform-origin: 0 0;
+}
+
+.npc-label.leaving,
+.npc-label.edge {
+  pointer-events: none;
+}
+
+.npc-label.leaving span,
+.npc-label.edge span {
+  opacity: 0;
+}
+
+.npc-label b {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+.npc-label b {
+  position: relative;
+}
+
+.npc-label b em {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  translate: 0 -55%;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  color: #ffdf9a;
+  text-shadow:
+    0 0 4px rgba(255, 214, 140, 0.9),
+    0 0 10px rgba(232, 160, 70, 0.6);
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    scale var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.npc-label.upgrade b em {
+  opacity: 1;
+  scale: 1;
+  animation: npc-upgrade-glow calc(var(--drift-ms) / 2) var(--drift-ease) infinite;
+}
+
+@keyframes npc-upgrade-glow {
+  0% {
+    filter: opacity(0.55);
+  }
+  50% {
+    filter: opacity(1);
+  }
+  100% {
+    filter: opacity(0.55);
+  }
+}
+
+.npc-label small {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-style: italic;
+  color: rgba(239, 230, 214, 0.74);
+}
+
+.npc-label i,
+.exit-label i {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  font-family: var(--serif);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1;
+  color: #ffdf9a;
+  text-shadow:
+    0 0 6px rgba(255, 214, 140, 0.95),
+    0 0 16px rgba(232, 160, 70, 0.75),
+    0 0 30px rgba(232, 140, 50, 0.4);
+  pointer-events: none;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  opacity: 0;
+  scale: 0.3;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    scale var(--spring-bouncy-ms) var(--spring-bouncy);
+  animation: quest-pin-bob calc(var(--drift-ms) / 4) var(--drift-ease) infinite alternate;
+}
+
+.npc-label.pinned i,
+.exit-label.pinned i {
+  opacity: 1;
+  scale: 1;
+}
+
+.npc-label:not(.pinned) i,
+.exit-label:not(.pinned) i {
+  animation-play-state: paused;
+}
+
+@keyframes quest-pin-bob {
+  from {
+    translate: -50% 0;
+  }
+  to {
+    translate: -50% -5px;
+  }
+}
+
+.npc-label:hover span,
+.npc-label.aimed span {
+  scale: 1.06;
+}

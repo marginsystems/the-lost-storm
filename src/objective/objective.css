@@ -74,7 +74,7 @@
   position: absolute;
   z-index: -1;
   inset: -20px -56px;
-  background: radial-gradient(closest-side, rgba(5, 8, 13, 0.44), rgba(5, 8, 13, 0.3) 40%, rgba(5, 8, 13, 0.08) 74%, rgba(5, 8, 13, 0));
+  background: radial-gradient(closest-side, rgba(5, 8, 13, 0.62), rgba(5, 8, 13, 0.46) 42%, rgba(5, 8, 13, 0.14) 76%, rgba(5, 8, 13, 0));
 }
 
 .objective-moment::after {
