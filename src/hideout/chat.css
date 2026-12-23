@@ -394,7 +394,7 @@
   background: rgba(255, 255, 255, 0.07);
 }
 
-.title-language, .chat-language, .chat-caption, .chat-language-menu {
+.chat-language, .chat-caption, .chat-language-menu {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -410,14 +410,6 @@
   pointer-events: auto;
 }
 
-#title > .title-language {
-  position: absolute;
-  inset: max(12px, env(safe-area-inset-top)) auto auto max(12px, env(safe-area-inset-left));
-  padding: 0 0 0 10px;
-  gap: 10px;
-  z-index: 5;
-}
-
 .language-picker .dropdown-face {
   min-width: 0 !important;
 }
@@ -426,21 +418,7 @@
   display: none;
 }
 
-#title .title-language .dropdown-button {
-  height: 34px;
-  padding: 0 10px;
-  gap: 10px;
-  border: 0;
-  border-left: 1px solid #79604388;
-  border-radius: 0 4px 4px 0;
-  background: transparent;
-}
-
-#title .title-language .dropdown-button:is(:hover, :focus-visible, .open) {
-  background: #322d25;
-}
-
-.title-language .dropdown-button, .chat-language :is(button,select), .chat-translate {
+.chat-language :is(button,select), .chat-translate {
   background: #242933;
   border: 1px solid #a48a5759;
   color: #f6d9a4;
