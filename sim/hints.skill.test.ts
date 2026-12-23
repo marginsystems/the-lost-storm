@@ -17,6 +17,10 @@ void test('a skill is taught by its own hint or by the hint of the slot it lands
   assert.equal(stillTeachesSkill(defs, createHintState(['roll', 'skills']), 'dodge_roll', 5, true), false);
 });
 
+void test('a skill that finds no free slot is taught by no hint, so the banner can say that the bar is full', (): void => {
+  assert.equal(stillTeachesSkill(defs, createHintState([]), 'dodge_roll', null, true), false);
+});
+
 void test('with hints off nothing is taught, so the banner tells of the skill instead', (): void => {
   assert.equal(stillTeachesSkill(defs, createHintState([]), 'dodge_roll', 5, false), false);
 });
