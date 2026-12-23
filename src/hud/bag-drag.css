@@ -63,6 +63,10 @@
     translate var(--spring-bouncy-ms) var(--spring-bouncy);
 }
 
+body.touch .bag-drag-word {
+  font-size: 13px;
+}
+
 .bag-drag-ghost.outside .bag-drag-word {
   opacity: 1;
   translate: -50% 0;

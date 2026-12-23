@@ -8,15 +8,15 @@ import { loadContent } from './content/content.ts';
 
 const audio: AudioDef = loadAudio(loadContent());
 
-function heard(gained: boolean): readonly string[] {
-  return cuesForCoins(audio, gained).map((cue: SoundCue): string => cue.sound);
-}
-
 void test('asking to buy or sell is silent until the gold changes hands', (): void => {
   assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'buy', index: 0 } }), null);
   assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'sell_many', uids: [1] } }), null);
   assert.equal(uiActionForCommand({ type: 'trade', action: { type: 'stash', inventoryIndex: 0 } }), 'equip');
 });
+
+function heard(gained: boolean): readonly string[] {
+  return cuesForCoins(audio, gained).map((cue: SoundCue): string => cue.sound);
+}
 
 void test('coins that come in sound like picked up gold and coins that go out like dropped gold', (): void => {
   assert.deepEqual(heard(true), ['coin_pickup']);

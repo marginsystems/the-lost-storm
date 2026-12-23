@@ -267,7 +267,7 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
         const item: ItemInstance | null = stock?.buyback[index] ?? null;
         if (showPriced(context, cell, item, item === null ? 0 : sellPrice(world.content, item), coins)) changed = true;
       }
-      card?.check();
+      card.check();
       setClass(backEmpty, 'shown', stock === null || stock.buyback.length === 0);
       const selected: ItemInstance[] = [];
       for (const uid of context.sale.uids()) {

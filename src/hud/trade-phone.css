@@ -66,6 +66,7 @@ body.touch .fo-next {
   font-size: 13px;
 }
 
+body.touch :is(.appraise-kind, .appraise-short),
 body.touch .fo-tier,
 body.touch .fo-need,
 body.touch .trade-role {
