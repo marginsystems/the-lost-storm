@@ -85,7 +85,14 @@ body:not(.touch) .trade-head {
 }
 
 .cell.deny > .cell-price.short {
-  color: #e0796d;
+  animation: price-refused calc(var(--spring-smooth-ms) * 2.5) var(--spring-smooth);
+}
+
+@keyframes price-refused {
+  12%,
+  56% {
+    color: #f0a79c;
+  }
 }
 
 .inventory-panel .inv-grid > .cell::before {
@@ -561,6 +568,12 @@ body:not(.touch) .trade-head {
   font-size: 11.5px;
   line-height: 1.35;
   color: var(--text);
+  transition: min-height var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.flask-offer.locked .fo-next,
+.flask-offer.top .fo-next {
+  min-height: 1.35em;
 }
 
 .fo-need {
@@ -620,10 +633,6 @@ body:not(.touch) .trade-head {
   background: rgba(255, 255, 255, 0.06);
 }
 
-.flask-offer.short .fo-buy.deny {
-  color: #f0a79c;
-}
-
 .flask-offer.ready .fo-buy:hover {
   background: rgba(232, 184, 102, 0.18);
 }
@@ -634,6 +643,12 @@ body:not(.touch) .trade-head {
 
 .fo-buy.deny {
   animation: tree-deny var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.flask-offer.short .fo-buy.deny {
+  animation:
+    tree-deny var(--spring-snappy-ms) var(--spring-snappy),
+    price-refused calc(var(--spring-smooth-ms) * 2.5) var(--spring-smooth);
 }
 
 .fo-buy .gold-icon {

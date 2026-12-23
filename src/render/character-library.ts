@@ -454,7 +454,11 @@ export function loadNeeds(loader: GLTFLoader, content: Content, dresser: Dresser
   return gate.hurry(loadNeedsNow(loader, content, dresser, library, needs));
 }
 
-async function loadNeedsNow(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, needs: CharacterNeeds): Promise<void> {
+export function loadNeedsPaced(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, needs: CharacterNeeds, gate: TurnGate): Promise<void> {
+  return loadNeedsNow(loader, content, dresser, library, needs, gate);
+}
+
+async function loadNeedsNow(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, needs: CharacterNeeds, gate: TurnGate = OPEN_GATE): Promise<void> {
   const rigIds: string[] = [...needs.rigs].filter((id: string): boolean => !library.rigs.has(id));
   const heldIds: string[] = [...needs.attachments].filter((id: string): boolean => !library.attachments.has(id));
   const unworn: FramedWearable[] = framedWearables(content, needs.wearables).filter((worn: FramedWearable): boolean => !library.wearables.has(wearKey(worn.frame, worn.def.id)));
@@ -463,10 +467,10 @@ async function loadNeedsNow(loader: GLTFLoader, content: Content, dresser: Dress
       library.rigs.set(def.id, await loadRig(loader, def));
     }),
     ...unworn.map(async (worn: FramedWearable): Promise<void> => {
-      library.wearables.set(wearKey(worn.frame, worn.def.id), await loadWearable(content, loader, dresser, worn.def, worn.frame));
+      library.wearables.set(wearKey(worn.frame, worn.def.id), await loadWearable(content, loader, dresser, worn.def, worn.frame, gate));
     }),
     ...attachmentDefs(content, heldIds).map(async (def: AttachmentDef): Promise<void> => {
-      library.attachments.set(def.id, await loadAttachment(loader, dresser, def));
+      library.attachments.set(def.id, await loadAttachment(loader, dresser, def, gate));
     }),
   ]);
 }

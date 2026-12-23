@@ -52,7 +52,7 @@ import type { Leaderboard } from './backend/api.ts';
 import type { NameVoiceClient } from './backend/name-voice.ts';
 import { createBrowserNameVoice } from './opening/browser-voice.ts';
 import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
-import { loadCharacters, loadNeeds, startPrivateAssets, usePrivateClips } from './render/character-loader.ts';
+import { loadCharacters, loadNeeds, loadNeedsPaced, startPrivateAssets, usePrivateClips } from './render/character-loader.ts';
 import type { PrivateClips } from './render/private-clips.ts';
 import { browserClipDeps } from './render/private-clips.ts';
 import { readAssetBase } from './audio/manifest.ts';
@@ -62,6 +62,7 @@ import { standLift } from './render/terrain-lift.ts';
 import type { LootView } from './render/loot-view.ts';
 import { createLootView } from './render/loot-view.ts';
 import { placeLabelId } from './render/place-label.ts';
+import { dropGearListener } from './render/drop-gear.ts';
 import { createStage, type Stage } from './render/stage.ts';
 import type { TurnGate } from './render/paced-work.ts';
 import { browserPacer, heldWhile, turnGate } from './render/paced-work.ts';
@@ -294,6 +295,7 @@ async function start(): Promise<void> {
       (happened: readonly WorldEvent[]): void => effects.handle(happened, world),
       (happened: readonly WorldEvent[]): void => overlays.handle(happened, world),
       (happened: readonly WorldEvent[]): void => glitches.handle(happened),
+      dropGearListener(world, (needs: CharacterNeeds): Promise<void> => loadNeedsPaced(loader, content, dresser, library, needs, loadGate), warnInConsole),
     ],
     play: playEvent,
     hud: (happened: readonly WorldEvent[]): void => hud.handleEvents(happened),

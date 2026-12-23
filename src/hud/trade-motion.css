@@ -134,8 +134,20 @@
   }
 }
 
+.trade-goods + .inv-grid {
+  margin-top: 4px;
+}
+
 .trade-shelf {
   position: relative;
+}
+
+.trade-shelf > .inv-grid {
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.trade-shelf > .inv-grid.bare {
+  opacity: 0.38;
 }
 
 .shelf-empty {

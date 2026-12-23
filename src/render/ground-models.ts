@@ -13,10 +13,15 @@ export const GROUND_MODEL = {
   pouchSquash: 0.72,
   pouchNeckRadius: 0.07,
   pouchNeckHeight: 0.12,
-  bundleRadius: 0.3,
-  bundleSquash: 0.38,
-  pouchColor: '#7a5a3c',
-  bundleColor: '#9a8e78',
+  rollRadius: 0.13,
+  rollSquash: 0.82,
+  rollLength: 0.54,
+  strapAt: [-0.15, 0.15],
+  strapWidth: 0.045,
+  strapSwell: 1.07,
+  pouchColor: '#5f452d',
+  rollColor: '#51402e',
+  strapColor: '#271c13',
   segments: 14,
   shadowPerMetre: 1.5,
   shadowMin: 0.6,
@@ -101,6 +106,13 @@ function heldModel(attachment: LoadedAttachment): Group {
   return flat;
 }
 
+function rolled(radius: number, length: number, color: string): Mesh {
+  const mesh: Mesh = new Mesh(new CylinderGeometry(radius, radius, length, GROUND_MODEL.segments), new MeshStandardMaterial({ color: new Color(color), roughness: GROUND_MODEL.matteRoughness }));
+  mesh.rotation.z = HALF_TURN;
+  mesh.scale.x = GROUND_MODEL.rollSquash;
+  return mesh;
+}
+
 function genericModel(kind: 'pouch' | 'bundle'): Group {
   const group: Group = new Group();
   if (kind === 'pouch') {
@@ -111,10 +123,13 @@ function genericModel(kind: 'pouch' | 'bundle'): Group {
     neck.position.y = GROUND_MODEL.pouchRadius * GROUND_MODEL.pouchSquash;
     group.add(body, neck);
   } else {
-    const cloth: MeshStandardMaterial = new MeshStandardMaterial({ color: new Color(GROUND_MODEL.bundleColor), roughness: GROUND_MODEL.matteRoughness });
-    const body: Mesh = new Mesh(new SphereGeometry(GROUND_MODEL.bundleRadius, GROUND_MODEL.segments, GROUND_MODEL.segments), cloth);
-    body.scale.set(1.2, GROUND_MODEL.bundleSquash, 0.85);
-    group.add(body);
+    const roll: Mesh = rolled(GROUND_MODEL.rollRadius, GROUND_MODEL.rollLength, GROUND_MODEL.rollColor);
+    const straps: Mesh[] = GROUND_MODEL.strapAt.map((along: number): Mesh => {
+      const strap: Mesh = rolled(GROUND_MODEL.rollRadius * GROUND_MODEL.strapSwell, GROUND_MODEL.strapWidth, GROUND_MODEL.strapColor);
+      strap.position.x = along;
+      return strap;
+    });
+    group.add(roll, ...straps);
   }
   group.traverse((object: Object3D): void => {
     if (object instanceof Mesh) object.castShadow = true;

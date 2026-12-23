@@ -290,7 +290,9 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
       card.check();
       better.ask(shelves.map(({ view }: PricedCell): ItemInstance | null => view.current));
       markBetter();
-      setClass(backEmpty, 'shown', stock === null || stock.buyback.length === 0);
+      const unsold: boolean = stock === null || stock.buyback.length === 0;
+      setClass(backEmpty, 'shown', unsold);
+      setClass(backGrid, 'bare', unsold);
       const selected: ItemInstance[] = [];
       for (const uid of context.sale.uids()) {
         const item = offeredItem(world, uid);

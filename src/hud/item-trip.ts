@@ -1,6 +1,7 @@
 export const ITEM_TRIP = {
   steps: 20,
   ms: 420,
+  settling: 1.35,
   slideMs: 320,
   stagger: 40,
   lift: 0.16,
