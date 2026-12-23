@@ -18,6 +18,7 @@ import { pixelRatioFor } from '../mobile/quality.ts';
 import type { ScenePass } from './scene-pass.ts';
 import { postBufferTarget, scenePass, singleSampleAntialias } from './scene-pass.ts';
 import { RIM_LIGHT } from './character-loader.ts';
+import { moonEdgeFor, MOON_EDGE } from './moon-edge.ts';
 import { aimCutaway } from './prop-cutaway.ts';
 import { aimFade } from './prop-fade.ts';
 import { setPatchSamples } from './ground-patch.ts';
@@ -206,6 +207,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   let fogFar: number = 2;
   let fogPush: number = 0;
   const rimBase: Color = new Color(0x000000);
+  const edgeBase: Color = new Color(0x000000);
 
   const camera: PerspectiveCamera = new PerspectiveCamera(30, 1, 1, 220);
   const heroAt: Vector2 = new Vector2();
@@ -358,6 +360,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       storm.intensity = keyIntensity;
       rimBase.copy(rimFor(ambience));
       RIM_LIGHT.value.copy(rimBase);
+      edgeBase.copy(moonEdgeFor(ambience));
+      MOON_EDGE.value.copy(edgeBase);
       applyGrade(grade, ambience.grade);
       zoneExposure = ambience.grade.exposure;
       renderer.toneMappingExposure = STAGE.exposure * zoneExposure;
@@ -411,6 +415,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       renderer.toneMappingExposure = STAGE.exposure * zoneExposure * (1 + STAGE.flashExposure * amount - STAGE.flashDip * light.dip);
       haze.setFlash(flashBackground, amount);
       RIM_LIGHT.value.copy(rimBase).multiplyScalar(1 + STAGE.rimFlash * amount);
+      MOON_EDGE.value.copy(edgeBase);
     },
     graphicsInfo(): string {
       const samples: number = msaaSamples();

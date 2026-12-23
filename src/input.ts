@@ -81,6 +81,7 @@ export interface InputHooks {
   pressPlayer(id: string | null): boolean;
   extraGround?(): readonly GroundItem[];
   pickupDrop?(groundId: number): boolean;
+  closeMap?(): boolean;
   pause(): void;
 }
 
@@ -198,7 +199,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
     if (event.code === INPUT.closeKey) {
       if (hud.closePanels()) return;
       if (world.dialogue !== null) extra.push({ type: 'stop' });
-      else hooks.pause();
+      else if (hooks.closeMap?.() !== true) hooks.pause();
     }
     else if (action === 'inventory') hud.togglePanel('inventory');
     else if (action === 'character') hud.togglePanel('character');

@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { PerspectiveCamera, Vector3 } from 'three';
+import type { Matrix4 } from 'three';
+import { loadContent } from '../../sim/content/content.ts';
+import type { Content } from '../../sim/content/types.ts';
+import { lanternGlows } from './lobby-glows.ts';
+import type { Mound } from './lobby-ground.ts';
+import { LOBBY_ORBIT } from './lobby-orbit.ts';
+import { pieceMatrix } from './lobby-scenery.ts';
+import { LOBBY_SETS, setMounds } from './lobby-sets.ts';
+import type { Glow, LobbySet, SetPiece } from './lobby-sets.ts';
+import { LOBBY_STAGE, lobbyFraming } from './lobby-stage.ts';
+import type { Framing } from './lobby-stage.ts';
+
+const content: Content = loadContent();
+const SCREEN: { readonly width: number; readonly tall: number } = { width: 1720, tall: 968 };
+const BANNER_TOP: number = 3.53;
+const HALF_WIDTH: ReadonlyMap<string, number> = new Map<string, number>([
+  ['castle_wall_a', 2],
+  ['great_doors', 3.81],
+]);
+const SHOULDER: number = 0.28;
+
+function gateSet(): LobbySet {
+  const gate: LobbySet | undefined = LOBBY_SETS.sets.get('gate');
+  assert.ok(gate !== undefined);
+  return gate;
+}
+
+function placedIn(set: LobbySet): (piece: SetPiece) => Matrix4 {
+  const mounds: readonly Mound[] = setMounds(set);
+  return (piece: SetPiece): Matrix4 => pieceMatrix(piece, 1, mounds, 0);
+}
+
+function frontCamera(yaw: number): PerspectiveCamera {
+  const { width, tall } = SCREEN;
+  const { distance, lookHeight } = LOBBY_ORBIT.far;
+  const camera: PerspectiveCamera = new PerspectiveCamera(LOBBY_STAGE.fov, width / tall, LOBBY_STAGE.near, LOBBY_STAGE.far);
+  camera.position.set(Math.sin(yaw) * distance, LOBBY_ORBIT.height, Math.cos(yaw) * distance);
+  camera.lookAt(0, lookHeight, 0);
+  const framing: Framing = lobbyFraming(width, tall);
+  camera.zoom = framing.zoom;
+  camera.setViewOffset(width, tall, (0.5 - framing.across) * width, framing.down * tall, width, tall);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  return camera;
+}
+
+const TURNS: readonly number[] = [-1, -0.5, 0, 0.5, 1].map((share: number): number => share * LOBBY_ORBIT.swayRadians);
+
+void test('while the camera sways no lantern slides behind the hero and lights up his face', (): void => {
+  const gate: LobbySet = gateSet();
+  const glows: readonly Glow[] = lanternGlows(gate, content.props, placedIn(gate));
+  const { distance } = LOBBY_ORBIT.far;
+  for (const yaw of TURNS) {
+    for (const glow of glows) {
+      const behind: number = -(glow.x * Math.sin(yaw) + glow.z * Math.cos(yaw));
+      if (behind <= 0) continue;
+      const nearer: number = distance / (distance + behind);
+      const beside: number = Math.abs(glow.x * Math.cos(yaw) - glow.z * Math.sin(yaw)) * nearer;
+      assert.ok(beside - (glow.size / 2) * nearer > SHOULDER, `the lantern at ${glow.x.toFixed(1)}, ${glow.z.toFixed(1)} comes within ${beside.toFixed(2)} m at ${yaw.toFixed(2)}`);
+    }
+  }
+});
+
+void test('the gate and the walls beside it overlap from every point of the sway, so no sky shines through between them', (): void => {
+  const gate: LobbySet = gateSet();
+  const place: (piece: SetPiece) => Matrix4 = placedIn(gate);
+  const front: readonly SetPiece[] = gate.pieces.filter((piece: SetPiece): boolean => HALF_WIDTH.has(piece.prop));
+  assert.ok(front.length >= 5);
+  for (const yaw of TURNS) {
+    const camera: PerspectiveCamera = frontCamera(yaw);
+    const spans: readonly (readonly [number, number])[] = front
+      .map((piece: SetPiece): readonly [number, number] => {
+        const half: number = HALF_WIDTH.get(piece.prop) ?? 0;
+        const left: number = new Vector3(-half, 1, 0).applyMatrix4(place(piece)).project(camera).x;
+        const right: number = new Vector3(half, 1, 0).applyMatrix4(place(piece)).project(camera).x;
+        return [Math.min(left, right), Math.max(left, right)];
+      })
+      .toSorted((one: readonly [number, number], other: readonly [number, number]): number => one[0] - other[0]);
+    spans.slice(1).forEach((span: readonly [number, number], index: number): void => {
+      assert.ok(span[0] < (spans[index]?.[1] ?? -Infinity), `a gap in the wall after piece ${index} at ${yaw.toFixed(2)}`);
+    });
+  }
+});
+
+void test('a banner behind the hero hangs whole inside the frame', (): void => {
+  const gate: LobbySet = gateSet();
+  const camera: PerspectiveCamera = frontCamera(0);
+  const banners: readonly SetPiece[] = gate.pieces.filter((piece: SetPiece): boolean => piece.prop.startsWith('banner_') && piece.pitchDegrees === 0 && piece.z < 0);
+  assert.ok(banners.length > 0);
+  for (const piece of banners) {
+    const top: Vector3 = new Vector3(0, BANNER_TOP, 0.56).applyMatrix4(placedIn(gate)(piece)).project(camera);
+    assert.ok(top.y < 0.9, `${piece.prop} at ${piece.x} tops out at ${top.y.toFixed(2)}`);
+  }
+});

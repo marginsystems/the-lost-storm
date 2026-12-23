@@ -27,7 +27,9 @@ RIDGES: tuple[dict[str, object], ...] = (
     )},
 )
 SHUT = (0.004, 0.006, 0.01)
-BARS = {"low": (-1.12, 1.12, 1.02, 1.42), "high": (-1.12, 1.12, 4.72, 5.12)}
+BARS = {"low": (-1.37, 1.37, 0.94, 1.5), "high": (-1.37, 1.37, 4.65, 5.21)}
+BAR_COLUMNS = 768
+SHADE = {"soft": 7, "spare": 0.04, "most": 0.8}
 DEPTH = (0.009, 0.25)
 FLAT = {"wide": 7.0, "tall": 6.7, "metre": 100}
 HEIGHT = {"low": -0.04, "span": 0.34}
@@ -97,6 +99,16 @@ def shrink(picture: Array, wide: int, tall: int) -> Array:
         picture = trimmed.reshape(rows // step, step, columns // step, step, -1).mean(axis=(1, 3)).squeeze()
     x, y = numpy.meshgrid((numpy.arange(wide) + 0.5) / wide, (numpy.arange(tall) + 0.5) / tall)
     return sample(picture, x, y)
+
+
+def blurred(field: Array, sigma: float) -> Array:
+    reach = math.ceil(sigma * 3)
+    weights = numpy.exp(-0.5 * (numpy.arange(-reach, reach + 1) / sigma) ** 2)
+    weights /= weights.sum()
+    for axis in (0, 1):
+        edges = [(reach, reach) if side == axis else (0, 0) for side in (0, 1)]
+        field = numpy.apply_along_axis(numpy.convolve, axis, numpy.pad(field, edges, mode="edge"), weights, "valid")
+    return field + 1e-4
 
 
 def rolls(across: Array, up: Array, cells: float, octaves: int, seed: int) -> Array:
@@ -320,14 +332,16 @@ def doors(folder: str, out: str, art_path: str) -> None:
     left, right, low, high_edge = WINDOWS["door"]
     for name in ("low", "high"):
         window = BARS[name]
-        columns, rows = 640, round(640 * (window[3] - window[2]) / (window[1] - window[0]))
+        columns, rows = BAR_COLUMNS, round(BAR_COLUMNS * (window[3] - window[2]) / (window[1] - window[0]))
         x, z = numpy.meshgrid(window[0] + (numpy.arange(columns) + 0.5) / columns * (window[1] - window[0]), window[2] + (numpy.arange(rows) + 0.5) / rows * (window[3] - window[2]))
         across, up = (x - left) / (right - left), (z - low) / (high_edge - low)
         under, over, held = sample(plain, across, up), sample(shown, across, up), sample(cover, across, up)
         fade = numpy.minimum(ease(window[0], window[0] + 0.08, x) * ease(window[1], window[1] - 0.08, x), ease(window[2], window[2] + 0.05, z) * ease(window[3], window[3] - 0.05, z))
-        shadow = numpy.clip(0.9 - (over.sum(-1) + 0.04) / (under.sum(-1) + 0.04), 0, 1) * fade
-        alpha = held + (1 - held) * shadow
-        colour = numpy.clip((over - under * (1 - alpha[..., None])) / numpy.maximum(alpha, 0.02)[..., None], 0, 1)
+        ground = 1 - held
+        lit = blurred((over.sum(-1) + 0.04) * ground, SHADE["soft"]) / blurred((under.sum(-1) + 0.04) * ground, SHADE["soft"])
+        shadow = numpy.clip(1 - lit - SHADE["spare"], 0, SHADE["most"]) * fade
+        alpha = held + ground * shadow
+        colour = over * (held / numpy.maximum(alpha, 0.02))[..., None]
         strips.append(numpy.concatenate([colour, alpha[..., None]], axis=-1))
     save(out, "bars", numpy.concatenate(strips, axis=0))
 

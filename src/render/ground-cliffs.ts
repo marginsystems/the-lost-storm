@@ -2,6 +2,7 @@ import type { ZoneDef } from '../../sim/content/types.ts';
 import { floorCells, isFloorCell } from '../../sim/nav/layout.ts';
 import { surfacesMeet } from '../../sim/nav/terrain.ts';
 import type { Batch } from './ground.ts';
+import { caveWallLook } from './cave-wall-look.ts';
 import { tileLift } from './terrain-lift.ts';
 
 export const GROUND_CLIFFS = {
@@ -70,11 +71,13 @@ function face(batch: Batch, points: readonly EdgePoint[], side: Side): void {
 }
 
 export function buildCliffs(zone: ZoneDef, batch: Batch): void {
+  const walled: boolean = caveWallLook(zone) !== null;
   for (const cell of floorCells(zone)) {
     for (const side of SIDES) {
       const column: number = cell.column + side.dc;
       const row: number = cell.row + side.dr;
       const floor: boolean = isFloorCell(zone, column, row);
+      if (!floor && walled) continue;
       if (floor && surfacesMeet(zone, cell.column, cell.row, side.dc, side.dr)) continue;
       face(batch, edgePoints(zone, cell.column, cell.row, side), side);
       if (!floor) {

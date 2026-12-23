@@ -82,6 +82,7 @@
   transition:
     width var(--spring-smooth-ms) var(--spring-smooth),
     height var(--spring-smooth-ms) var(--spring-smooth),
+    margin-bottom var(--spring-smooth-ms) var(--spring-smooth),
     opacity var(--spring-snappy-ms) var(--spring-snappy),
     transform var(--spring-smooth-ms) var(--spring-smooth);
 }
@@ -121,8 +122,12 @@
 }
 
 .pause-card[data-view='settings'] {
+  --set-chrome: 66px;
+  --set-most: min(330px, calc(100dvh - 16px));
+  --set-height: min(calc(var(--set-chrome) + var(--set-fit, 100dvh)), var(--set-most));
   width: min(440px, calc(100vw - 16px));
-  height: min(330px, calc(100dvh - 16px));
+  height: var(--set-height);
+  margin-bottom: calc(var(--set-most) - var(--set-height));
 }
 
 .pause-view {
@@ -279,7 +284,12 @@ a.pause-btn {
   opacity: 0;
   visibility: hidden;
   transform: translateX(14px);
+}
+
+.pause .set-page {
   transition:
+    --fade-top var(--spring-snappy-ms) var(--spring-snappy),
+    --fade-bottom var(--spring-snappy-ms) var(--spring-snappy),
     opacity var(--spring-snappy-ms) var(--spring-snappy),
     transform var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s var(--spring-snappy-ms);
@@ -289,14 +299,24 @@ a.pause-btn {
   transform: translateX(-14px);
 }
 
-.set-page[data-state='active'] {
+.pause .set-page[data-state='active'] {
   opacity: 1;
   visibility: visible;
   transform: none;
   transition:
+    --fade-top var(--spring-snappy-ms) var(--spring-snappy),
+    --fade-bottom var(--spring-snappy-ms) var(--spring-snappy),
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     transform var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s;
+}
+
+.set-page > :not(.ctl-list) {
+  flex-shrink: 0;
+}
+
+.pause .set-page > :last-child {
+  margin-bottom: 0;
 }
 
 .set-row {
@@ -397,12 +417,9 @@ a.pause-btn {
 }
 
 .ctl-list {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 
 .ctl-fold {

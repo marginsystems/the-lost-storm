@@ -57,6 +57,7 @@ function rig(): Rig {
       heard.push(`dress ${hero}`);
       return Promise.resolve();
     },
+    areaAhead: (): void => undefined,
     rebuild: (): Promise<BuiltZone> => {
       heard.push('rebuild');
       queue.length = 0;

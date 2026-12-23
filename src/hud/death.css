@@ -52,13 +52,14 @@
 
 .death-title,
 .death-cause,
+.death-kept,
 .death-actions {
   opacity: 0;
   transform: translateY(14px);
   transition: opacity calc(var(--spring-smooth-ms) * 1.6) var(--spring-smooth), transform calc(var(--spring-bouncy-ms) * 1.4) var(--spring-smooth);
 }
 
-.death-screen.visible :is(.death-title, .death-cause, .death-actions) {
+.death-screen.visible :is(.death-title, .death-cause, .death-kept, .death-actions) {
   opacity: 1;
   transform: none;
   transition-delay: calc(var(--spring-smooth-ms) * var(--after, 1.7));
@@ -68,8 +69,38 @@
   --after: 2.3;
 }
 
+.death-screen.visible .death-kept {
+  --after: 2.6;
+}
+
 .death-screen.visible .death-actions {
-  --after: 2.8;
+  --after: 3;
+}
+
+.death-screen::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: #05070b;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.death-screen.closing {
+  pointer-events: none;
+}
+
+.death-screen.closing::after {
+  opacity: 1;
+}
+
+.death-screen.closing:not(.visible) {
+  transition:
+    opacity calc(var(--spring-smooth-ms) * 1.5) var(--spring-smooth),
+    backdrop-filter calc(var(--spring-smooth-ms) * 1.5) var(--spring-smooth),
+    visibility 0s linear calc(var(--spring-smooth-ms) * 1.5);
 }
 
 .death-title {
@@ -137,6 +168,13 @@
   transition-delay: calc(var(--spring-smooth-ms) * 2.2);
 }
 
+.death-kept {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--text-dim);
+  text-shadow: var(--legible-shadow);
+}
+
 .death-actions {
   display: flex;
   flex-wrap: wrap;
@@ -169,6 +207,10 @@
   color: #fbf3e2;
 }
 
+.death-button.absent {
+  display: none;
+}
+
 .death-button .hg-face {
   animation: none;
 }
@@ -189,12 +231,16 @@
   opacity: 1;
 }
 
-.death-screen.ready .death-button:is(:hover, :focus-visible) {
+.death-screen.ready .death-button:is(:hover, :focus-visible, .chosen) {
   color: #fff;
 }
 
-.death-screen.ready .death-button:is(:hover, :focus-visible)::after {
+.death-screen.ready .death-button:is(:hover, :focus-visible, .chosen)::after {
   transform: none;
+}
+
+.death-screen.closing .death-button:not(.chosen) {
+  opacity: 0;
 }
 
 .death-screen.ready .death-button:active {
