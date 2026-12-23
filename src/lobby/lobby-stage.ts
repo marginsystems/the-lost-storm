@@ -83,7 +83,7 @@ export const LOBBY_ORBIT_UI: string = '.lobby-column, .lobby-side, .lobby-sheet,
 
 export const LOBBY_FRAMING = {
   wide: { across: 0.66, down: -0.01, zoom: 1.2 },
-  tall: { across: 0.5, down: 0.222, zoom: 0.62 },
+  tall: { across: 0.5, down: 0.232, zoom: 0.62 },
   tallBelow: 0.8,
 } as const;
 

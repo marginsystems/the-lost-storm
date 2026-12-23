@@ -14,7 +14,14 @@ import { LOBBY_STAGE, lobbyFraming } from './lobby-stage.ts';
 import type { Framing } from './lobby-stage.ts';
 
 const content: Content = loadContent();
-const SCREEN: { readonly width: number; readonly tall: number } = { width: 1720, tall: 968 };
+interface Screen {
+  readonly width: number;
+  readonly tall: number;
+}
+
+const SCREEN: Screen = { width: 1720, tall: 968 };
+const PHONE: Screen = { width: 390, tall: 844 };
+const STONE_HALF: number = 0.45;
 const BANNER_TOP: number = 3.53;
 const HALF_WIDTH: ReadonlyMap<string, number> = new Map<string, number>([
   ['castle_wall_a', 2],
@@ -34,8 +41,7 @@ function placedIn(set: LobbySet): (piece: SetPiece) => Matrix4 {
   return (piece: SetPiece): Matrix4 => pieceMatrix(piece, 1, mounds, 0);
 }
 
-function frontCamera(yaw: number): PerspectiveCamera {
-  const { width, tall } = SCREEN;
+function frontCamera(yaw: number, { width, tall }: Screen = SCREEN): PerspectiveCamera {
   const { distance, lookHeight } = LOBBY_ORBIT.far;
   const camera: PerspectiveCamera = new PerspectiveCamera(LOBBY_STAGE.fov, width / tall, LOBBY_STAGE.near, LOBBY_STAGE.far);
   camera.position.set(Math.sin(yaw) * distance, LOBBY_ORBIT.height, Math.cos(yaw) * distance);
@@ -104,5 +110,19 @@ void test('a banner behind the hero hangs whole inside the frame', (): void => {
   for (const piece of banners) {
     const top: Vector3 = new Vector3(0, BANNER_TOP, 0.56).applyMatrix4(placedIn(gate)(piece)).project(camera);
     assert.ok(top.y < 0.9, `${piece.prop} at ${piece.x} tops out at ${top.y.toFixed(2)}`);
+  }
+});
+
+void test('no loose stone lies between the camera and the hero, on a wide screen or on a phone', (): void => {
+  const near: readonly SetPiece[] = gateSet().pieces.filter((piece: SetPiece): boolean => piece.prop === 'path_stone' && piece.z > 0);
+  assert.ok(near.length > 0);
+  for (const screen of [SCREEN, PHONE]) {
+    for (const yaw of TURNS) {
+      const camera: PerspectiveCamera = frontCamera(yaw, screen);
+      for (const piece of near) {
+        const seen: readonly Vector3[] = [-STONE_HALF, STONE_HALF].map((aside: number): Vector3 => new Vector3(piece.x + aside, 0, piece.z).project(camera));
+        assert.ok(seen.every((at: Vector3): boolean => at.x > 1 || at.x < -1 || at.y < -1), `the stone at ${piece.x}, ${piece.z} is in view at ${yaw.toFixed(2)}`);
+      }
+    }
   }
 });
