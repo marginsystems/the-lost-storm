@@ -10,7 +10,7 @@ import { caveWallLook } from './cave-wall-look.ts';
 import type { OutlinePoint } from './cave-wall-outline.ts';
 import { caveOutlines } from './cave-wall-outline.ts';
 import type { WallBatch } from './cave-walls.ts';
-import { CAVE_WALLS, caveWallBatches, hideLimit } from './cave-walls.ts';
+import { CAVE_WALLS, caveWallBatches, footReach, hideLimit } from './cave-walls.ts';
 
 const zone: ZoneDef = must(loadContent().zones.get('under_hall'), 'under_hall');
 const look: CaveWallLook = must(caveWallLook(zone), 'cave walls');
@@ -55,7 +55,6 @@ void test('a wall is only as tall as the rock behind it is deep, so it never hid
 
 void test('the rock footing reaches back past every corner of the floor, so nothing dark opens between them', (): void => {
   const size: number = zone.cellSize;
-  const inward: number = Math.max(...CAVE_WALLS.footing.map((row: { readonly inward: number }): number => row.inward));
   const points: readonly OutlinePoint[] = drained(caveOutlines(zone)).flat();
   let checked: number = 0;
   for (let row: number = 0; row < zone.tiles.length; row += 2) {
@@ -66,14 +65,14 @@ void test('the rock footing reaches back past every corner of the floor, so noth
       if (corners.every((floor: boolean): boolean => floor) || !corners.includes(true)) continue;
       checked += 1;
       let nearest: number = Number.POSITIVE_INFINITY;
-      let behind: number = 0;
+      let uncovered: number = 0;
       for (const point of points) {
         const reach: number = Math.hypot(point.x - x, point.z - z);
         if (reach >= nearest) continue;
         nearest = reach;
-        behind = (point.x - x) * point.outX + (point.z - z) * point.outZ;
+        uncovered = (point.x - x) * point.outX + (point.z - z) * point.outZ - footReach(zone, point);
       }
-      assert.ok(behind < inward - 0.5, `${x}, ${z} lies ${behind} in front of the rock`);
+      assert.ok(uncovered < 0.3, `${x}, ${z} lies ${uncovered} in front of the rock`);
     }
   }
   assert.ok(checked > 200);
@@ -85,6 +84,7 @@ void test('walls are split into tiles that can be left out of a frame and carry 
     const count: number = batch.positions.length / 3;
     assert.equal(batch.normals.length, count * 3);
     assert.equal(batch.colors.length, count * 3);
+    assert.equal(batch.covers.length, count);
     assert.equal(batch.indices.length % 3, 0);
     assert.ok(batch.indices.every((index: number): boolean => index < count));
     assert.ok(batch.positions.every((value: number): boolean => Number.isFinite(value)));
