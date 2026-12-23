@@ -36,6 +36,16 @@ body[data-hud-show]:not([data-hud-show~='chart']) .hud-cluster .slot.empty .slot
   animation: globe-fill calc(var(--spring-smooth-ms) * 2) var(--spring-smooth) 160ms backwards;
 }
 
+.hud.first-sight > .minimap:not(.overlay) > .minimap-corner {
+  opacity: 0;
+  transform: translateX(14px);
+}
+
+.hud.first-sight > .hud-quests > .quest.in {
+  opacity: 0;
+  transform: translateX(26px);
+}
+
 @keyframes frame-rise {
   from {
     opacity: 0;

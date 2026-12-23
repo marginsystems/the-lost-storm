@@ -104,8 +104,3 @@ body.touch .quest-name {
     transform: translateX(0);
   }
 }
-
-.banner.quest .banner-title {
-  color: var(--ember);
-  font-size: 34px;
-}

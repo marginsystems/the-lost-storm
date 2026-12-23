@@ -18,6 +18,10 @@ import type { BarkStrip } from './bark-strip.ts';
 import { createBossBar } from './boss-bar.ts';
 import type { BossBar } from './boss-bar.ts';
 import type { Banners } from './banners.ts';
+import { createFirstSight, FIRST_SIGHT } from './first-sight.ts';
+import type { FirstSight } from './first-sight.ts';
+import { createCalmWatch } from './calm.ts';
+import type { CalmWatch } from './calm.ts';
 import type { ActionId } from '../settings/bindings.ts';
 import { flaskAction } from '../settings/bindings.ts';
 import { createBagFull } from './bag-full.ts';
@@ -166,6 +170,8 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
   const surge: WorldStatus = createSurgeStatus(root);
   const descentStatus: WorldStatus = createDescentStatus(root);
   const banners: Banners = createBanners(root, labels);
+  const calm: CalmWatch = createCalmWatch();
+  const firstSight: FirstSight = createFirstSight(api.world.player.visited.length);
   const death: WorldStatus = createDeathPanel(root, api);
   const targets: FrameTargets = createFrameTargets();
   const quests: QuestTracker = createQuestTracker(root, targets);
@@ -391,6 +397,8 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       descentStatus.update(world);
       death.update(world);
       quests.update(world);
+      banners.update({ shown: view === 'shown', calm: calm.step(world, dt) });
+      root.classList.toggle(FIRST_SIGHT.hudClass, firstSight.step(world.player.visited.length, banners.naming(), view === 'shown' ? dt : 0));
       hints.update(world, pending.splice(0, pending.length));
       bossBar.update(world);
       buttons.tree?.setBadge(world.player.skillPoints);

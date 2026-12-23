@@ -1,8 +1,9 @@
 import { el, label } from './dom.ts';
 
 const BANNERS = {
-  holdMs: 1700,
+  holdMs: 2200,
   queuedHoldMs: 1300,
+  zoneHoldMs: 2800,
   actHoldMs: 5200,
   removeMs: 900,
   gapMs: 160,
@@ -12,9 +13,18 @@ export type BannerTone = 'surge' | 'level' | 'zone' | 'checkpoint' | 'quest' | '
 
 export const ZONE_BANNER_CLASS: string = 'zone-banner';
 
+const PATIENT_TONES: ReadonlySet<BannerTone> = new Set<BannerTone>(['checkpoint', 'quest']);
+
+export interface BannerStage {
+  readonly shown: boolean;
+  readonly calm: boolean;
+}
+
 export interface Banners {
+  update(stage: BannerStage): void;
   show(title: string, subtitle: string | null, tone: BannerTone): void;
   busy(): boolean;
+  naming(): boolean;
 }
 
 export interface BannerRequest {
@@ -25,7 +35,13 @@ export interface BannerRequest {
 
 export function bannerHoldMs(tone: BannerTone, waiting: number): number {
   if (tone === 'act' || tone === 'boss') return BANNERS.actHoldMs;
+  if (tone === 'zone') return BANNERS.zoneHoldMs;
   return waiting > 0 ? BANNERS.queuedHoldMs : BANNERS.holdMs;
+}
+
+export function nextBanner(queue: readonly BannerRequest[], stage: BannerStage): number {
+  if (!stage.shown) return -1;
+  return queue.findIndex((request: BannerRequest): boolean => stage.calm || !PATIENT_TONES.has(request.tone));
 }
 
 function sameBanner(a: BannerRequest, b: BannerRequest): boolean {
@@ -55,6 +71,7 @@ export function createBanners(root: HTMLElement, labels: HTMLElement): Banners {
   let busy: boolean = false;
   let showing: BannerRequest | null = null;
   let liveZones: number = 0;
+  let stage: BannerStage = { shown: false, calm: false };
 
   const markZones = (tone: BannerTone, step: 1 | -1): void => {
     liveZones = zoneBannersAfter(liveZones, tone, step);
@@ -62,7 +79,8 @@ export function createBanners(root: HTMLElement, labels: HTMLElement): Banners {
   };
 
   const next = (): void => {
-    const request: BannerRequest | undefined = queue.shift();
+    const at: number = nextBanner(queue, stage);
+    const request: BannerRequest | undefined = at < 0 ? undefined : queue.splice(at, 1)[0];
     if (request === undefined) {
       busy = false;
       showing = null;
@@ -94,6 +112,11 @@ export function createBanners(root: HTMLElement, labels: HTMLElement): Banners {
       queue.push(request);
       if (!busy) next();
     },
+    update(now: BannerStage): void {
+      stage = now;
+      if (!busy && queue.length > 0) next();
+    },
     busy: (): boolean => busy,
+    naming: (): boolean => showing?.tone === 'zone' || queue.some((request: BannerRequest): boolean => request.tone === 'zone'),
   };
 }

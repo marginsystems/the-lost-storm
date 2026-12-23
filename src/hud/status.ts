@@ -54,7 +54,8 @@ export interface WorldStatus {
 export function createNotices(parent: HTMLElement): Notices {
   const element: HTMLDivElement = el('div', 'hud-notice', parent);
   let timer: number | null = null;
-  const say = (text: string): void => {
+  const put = (text: string, refused: boolean): void => {
+    element.classList.toggle('refused', refused);
     setText(element, text, true);
     element.classList.add('visible');
     if (timer !== null) window.clearTimeout(timer);
@@ -65,9 +66,11 @@ export function createNotices(parent: HTMLElement): Notices {
   };
   return {
     element,
-    say,
+    say(text: string): void {
+      put(text, false);
+    },
     show(reason: NoticeReason): void {
-      say(t(NOTICE_TEXT[reason]));
+      put(t(NOTICE_TEXT[reason]), true);
     },
   };
 }

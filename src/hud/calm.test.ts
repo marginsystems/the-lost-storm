@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { loadContent } from '../../sim/content/content.ts';
+import type { Content } from '../../sim/content/types.ts';
+import type { MonsterState, World } from '../../sim/world/types.ts';
+import { must, worldIn } from '../../test/support.ts';
+import { CALM, createCalmWatch, pressed } from './calm.ts';
+import type { CalmWatch } from './calm.ts';
+
+const content: Content = loadContent();
+const STEP = 0.1;
+
+function besideFoe(): { readonly world: World; readonly foe: MonsterState } {
+  const world: World = worldIn(content, 'hall_of_time', 1);
+  const foe: MonsterState = must(world.monsters.find((monster: MonsterState): boolean => monster.alive), 'a living monster in the hall');
+  for (const monster of world.monsters) monster.aggro = false;
+  world.player.pos.x = foe.pos.x + 2;
+  world.player.pos.z = foe.pos.z;
+  return { world, foe };
+}
+
+void test('a foe that hunts the hero from close by is a fight, one that sleeps, lies dead or is far away is not', (): void => {
+  const { world, foe } = besideFoe();
+  assert.equal(pressed(world), false);
+  foe.aggro = true;
+  assert.equal(pressed(world), true);
+  world.player.pos.x = foe.pos.x + CALM.range + 1;
+  assert.equal(pressed(world), false);
+  world.player.pos.x = foe.pos.x;
+  foe.alive = false;
+  assert.equal(pressed(world), false);
+});
+
+void test('calm comes back only after the fight has been over for a moment', (): void => {
+  const { world, foe } = besideFoe();
+  const calm: CalmWatch = createCalmWatch();
+  assert.equal(calm.step(world, STEP), true);
+  foe.aggro = true;
+  assert.equal(calm.step(world, STEP), false);
+  foe.alive = false;
+  assert.equal(calm.step(world, STEP), false);
+  assert.equal(calm.step(world, CALM.restSeconds), true);
+});

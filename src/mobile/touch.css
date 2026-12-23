@@ -476,27 +476,33 @@ body.touch .hud-target.visible {
 }
 
 body.touch .hud .banner {
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 8px;
+  --banner-size: 17px;
+  --banner-tracking: 0.1em;
   max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
+}
+
+body.touch .hud .banner::before {
+  inset: -18px -14px;
 }
 
 body.touch .hud .banner .banner-title {
-  font-size: 14px;
-  letter-spacing: 0.1em;
-  text-indent: 0;
+  gap: 8px;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+body.touch .hud .banner .banner-title::before,
+body.touch .hud .banner .banner-title::after {
+  width: 28px;
+  min-width: 0;
 }
 
 body.touch .hud .banner .banner-sub {
-  margin-top: 0;
-  overflow: hidden;
+  margin-top: 1px;
   font-size: 13px;
+  line-height: 1.25;
   letter-spacing: 0.02em;
-  text-overflow: ellipsis;
+  text-wrap: balance;
 }
 
 body.touch:has(> :where(#app) > :where(.tc) > .tc-stick.intro) .hud-hint {
