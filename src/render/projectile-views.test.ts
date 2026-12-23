@@ -34,6 +34,7 @@ void test('a bright shot is drawn full size and full glow, a dim one slimmer and
 void test('a shot grows out of the hand and its tail never reaches back past where it left', (): void => {
   assert.equal(poseAt(0, true, false).size, PROJECTILE_VIEWS.gatherFrom);
   assert.ok(Math.abs(poseAt(0.5, true, false).size - 1) < 1e-9);
+  assert.equal(poseAt(0, true, true).size, 1);
   for (const share of [0, 0.02, 0.05, 0.1]) assert.ok(poseAt(share, false, false).tail <= THROWN.range * share + PROJECTILE_VIEWS.tailMin + 1e-9);
 });
 

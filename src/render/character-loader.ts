@@ -27,6 +27,7 @@ import { fullShape, leanShape } from './lean-shape.ts';
 import type { GhostUniforms, RigGlow } from './ghost-material.ts';
 import { aimFlash, createRigGlow, FLASH, FLASH_UNIFORMS, flashEdge, flashLift, makeGhost } from './ghost-material.ts';
 import { fadeMaterials } from './body-swap.ts';
+import { cutCloth } from './cut-cloth.ts';
 import { anyUnsettled, dropSettled, sameIds, springTo, WEAR_FADE } from './wear-spring.ts';
 import type { Springy } from './wear-spring.ts';
 import { plantHeld } from './held-plant.ts';
@@ -172,6 +173,7 @@ export function keptMaps(material: MeshStandardMaterial): KeptMaps {
 function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, accent?: WearAccent, appearance?: AppearanceMaterials): MeshStandardMaterial {
   const material: MeshStandardMaterial = entry.clone();
   material.color.multiply(new Color(isBareSkin(entry.name) ? skinTint : look.tint));
+  if (look.ghost === null) cutCloth(material);
   material.alphaToCoverage = look.feather && material.alphaTest > 0;
   const maps: KeptMaps = keptMaps(entry);
   if (maps !== 'all') {
