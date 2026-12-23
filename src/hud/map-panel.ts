@@ -24,6 +24,7 @@ import { key, t } from '../../sim/text/translate.ts';
 const MAP = {
   fogRadius: 235,
   dragThreshold: 5,
+  thumbDragThreshold: 12,
   wheelLine: 16,
   velocityBlend: 0.35,
   tipGap: 10,
@@ -79,6 +80,7 @@ interface ActView {
 }
 
 interface Drag {
+  readonly threshold: number;
   readonly pressed: NodeView | null;
   x: number;
   y: number;
@@ -389,7 +391,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     }
     const pressed: NodeView | null = pressedAt(event);
     if (pressed !== hovered) headFor(pressed);
-    drag = { pressed, x: event.clientX, y: event.clientY, travelled: 0, time: event.timeStamp, vx: 0, vy: 0 };
+    drag = { threshold: event.pointerType === 'touch' ? MAP.thumbDragThreshold : MAP.dragThreshold, pressed, x: event.clientX, y: event.clientY, travelled: 0, time: event.timeStamp, vx: 0, vy: 0 };
     element.setPointerCapture(event.pointerId);
   });
   element.addEventListener('pointermove', (event: PointerEvent): void => {
@@ -416,7 +418,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     drag.x = event.clientX;
     drag.y = event.clientY;
     drag.time = event.timeStamp;
-    if (drag.travelled < MAP.dragThreshold) return;
+    if (drag.travelled < drag.threshold) return;
     element.classList.add('dragging');
     hover(null);
     target = panBy(target, frame, dx, dy);
@@ -428,14 +430,14 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     if (pinch !== null) {
       pinch = fingerPinch();
       const [left] = [...fingers.values()];
-      if (pinch === null && left !== undefined) drag = { pressed: null, x: left.x, y: left.y, travelled: MAP.dragThreshold, time: event.timeStamp, vx: 0, vy: 0 };
+      if (pinch === null && left !== undefined) drag = { threshold: MAP.dragThreshold, pressed: null, x: left.x, y: left.y, travelled: MAP.dragThreshold, time: event.timeStamp, vx: 0, vy: 0 };
       return;
     }
     if (drag === null) return;
     const ended: Drag = drag;
     endDrag();
     if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
-    if (ended.travelled >= MAP.dragThreshold) {
+    if (ended.travelled >= ended.threshold) {
       target = panBy(target, frame, ended.vx * ATLAS_VIEW.flingSeconds, ended.vy * ATLAS_VIEW.flingSeconds);
       return;
     }
