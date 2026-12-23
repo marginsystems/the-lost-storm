@@ -14,12 +14,13 @@ const COMPILER: ShaderCompiler = {
   initTexture: (): void => undefined,
   strips: (): null => null,
 };
+const PIECES: number = 12;
 const TIMERS: Timers = { after: (): (() => void) => (): void => undefined };
 const PACER: FramePacer = { now: (): number => 0, next: (): Promise<void> => Promise.resolve() };
 
 function scene(): Scene {
   const made: Scene = new Scene();
-  for (let index: number = 0; index < 5; index += 1) {
+  for (let index: number = 0; index < PIECES; index += 1) {
     const map: DataTexture = new DataTexture(new Uint8Array(4), 1, 1);
     made.add(new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)), new MeshStandardMaterial({ map })));
   }
@@ -32,9 +33,9 @@ async function sharesOf(later: Promise<void> | null, compiler: ShaderCompiler = 
   return shares;
 }
 
-void test('the warm-up counts every texture, program and first draw, and ends at the whole', async (): Promise<void> => {
+void test('the warm-up counts every texture and the first draw of every new material, and ends at the whole', async (): Promise<void> => {
   const shares: readonly number[] = await sharesOf(null);
-  assert.ok(shares.length > 10, String(shares.length));
+  assert.ok(shares.length > PIECES, String(shares.length));
   assert.equal(shares.at(-1), 1);
   for (let at: number = 1; at < shares.length; at += 1) assert.ok((shares[at] ?? 0) >= (shares[at - 1] ?? 0), shares.join(' '));
   assert.ok(shares.some((share: number): boolean => share > 0.2 && share < 0.8), shares.join(' '));

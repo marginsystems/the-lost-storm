@@ -41,6 +41,8 @@ import { installSafeNormals } from '../three-kit/safe-normals.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import { compileUntilReady } from '../three-kit/compile-ready.ts';
 import type { ProgramsLeft } from '../three-kit/program-prime.ts';
+import type { DrawnPrograms } from '../three-kit/drawn-programs.ts';
+import { createDrawnPrograms } from '../three-kit/drawn-programs.ts';
 import { primeNextProgram, programsLeft } from '../three-kit/program-prime.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripUpload } from '../three-kit/strip-upload.ts';
@@ -147,6 +149,7 @@ export interface Stage {
   initTexture(texture: Texture): void;
   readonly primeNext: () => boolean;
   readonly shadersLeft: () => ProgramsLeft;
+  readonly drawnWith: DrawnPrograms;
   strips(texture: Texture): TextureStrips | null;
   readonly maxTextureSize: number;
   compileFrame(): Promise<void>;
@@ -516,6 +519,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     },
     primeNext: (): boolean => primeNextProgram(renderer),
     shadersLeft: (): ProgramsLeft => programsLeft(renderer),
+    drawnWith: createDrawnPrograms(renderer),
     strips(texture: Texture): TextureStrips | null {
       return stripUpload(renderer, texture);
     },

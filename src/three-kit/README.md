@@ -80,6 +80,10 @@ Moves the first use of each new shader program off the frames that draw. In Chro
 
 Says when everything a target draws with is compiled. three keeps every version of a material it has compiled (solid, see-through, back faces first), but its own `compileAsync` waits only for the last one, so a draw could start with a version still in the queue and block the graphics process until the queue emptied: 2 to 3 seconds for a player whose shaders are not stored yet. `compileUntilReady(renderer, target, camera, scene, timers)` compiles in the same way and resolves once every kept version is ready. The programs, the draws and the picture are unchanged.
 
+### drawn-programs.ts
+
+Knows which shader programs have been drawn with. The first draw with a program makes the graphics card build a pipeline for it, 30 to 200 ms of work on a first visit, while every later draw is almost free. `createDrawnPrograms(renderer)` reads the programs three keeps for a material (through `programsOf` in `compile-ready.ts`) and says which material of a load is the first to bring a program nothing was drawn with yet. The loading cover paces only those materials and counts them as the work that is left. The programs, the draws and the picture are unchanged.
+
 ### strip-upload.ts
 
 Uploads a big loaded image a strip of rows per frame instead of all at once. In Chrome a whole 2048² sRGB `ImageBitmap` upload took 27 to 50 ms in one `texSubImage2D`, one dropped frame for each of the hero and gear textures the title warms, while the same image written 512 rows a frame took about 1 ms a strip. `stripUpload(renderer, texture)` lets three allocate the texture with `source.dataReady` false, so `uploadTexture` runs `texStorage2D` and skips the pixels, then each `next()` writes one strip through the renderer's `state` and the last builds the mipmaps. The warm-up's texture uploads call it, a strip a frame, after the textures that upload whole.
