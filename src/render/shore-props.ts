@@ -30,7 +30,7 @@ import { wantedPlace } from './shore-place.ts';
 import type { PropDressing } from './surfaces.ts';
 
 export const SHORE_PROPS: { readonly dressing: PropDressing } = {
-  dressing: { wet: 0.6, ground: 0, gain: 1.7 },
+  dressing: { wet: 0.6, ground: 0, gain: 1.35 },
 };
 
 export const SHORE_DETAIL = {

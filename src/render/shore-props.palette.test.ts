@@ -6,7 +6,7 @@ import type { Content, PropDef } from '../../sim/content/types.ts';
 import { SHORE_PROPS } from './shore-props.ts';
 
 const content: Content = loadContent();
-const ROCK_MODELS: RegExp = /\/rock_set_\d+\.glb$|\/standing_stone_\w+\.glb$/;
+const ROCK_MODELS: RegExp = /\/(rock_set_\d+|crag_\w+|stone_(blunt|split)|standing_stone_\w+)\.glb$/;
 const TREE_MODELS: RegExp = /\/dead_tree_\w+\.glb$|\/dead_log\.glb$/;
 
 function shoreDefs(): PropDef[] {

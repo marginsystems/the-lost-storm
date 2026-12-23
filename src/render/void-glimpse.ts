@@ -14,7 +14,7 @@ import { glsl } from './glsl.ts';
 export const VOID_GLIMPSE = {
   programKey: 'void-glimpse',
   wet: 0.35,
-  gain: 1.9,
+  gain: 1.6,
   mist: 0xe6e9ec,
   shade: { base: 0.38, sun: 0.75, sky: 0.22 },
   sun: { x: -0.45, y: 0.75, z: 0.5 },
