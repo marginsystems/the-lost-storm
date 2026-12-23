@@ -199,10 +199,55 @@ export function distanceField(seeds: Uint8Array, columns: number, rows: number):
   return squared;
 }
 
-function opening(free: Float64Array, radius: number, columns: number, rows: number): Uint8Array {
-  const core: Uint8Array = Uint8Array.from(free, (gap: number): number => (gap * GAPS.sample >= radius ? 1 : 0));
-  const reach: Float64Array = distanceField(core, columns, rows);
-  return Uint8Array.from(reach, (gap: number): number => (gap * GAPS.sample <= radius ? 1 : 0));
+export type NearTest = (squared: number) => boolean;
+
+function spansOf(near: NearTest): number[] {
+  const spans: number[] = [];
+  for (let down: number = 0; near(down * down); down += 1) {
+    let across: number = 0;
+    while (near(down * down + (across + 1) * (across + 1))) across += 1;
+    spans.push(across);
+  }
+  return spans;
+}
+
+function gapsAlongColumns(seeds: Uint8Array, columns: number, most: number): Uint16Array {
+  const gaps: Uint16Array = new Uint16Array(seeds.length);
+  for (let index: number = 0; index < gaps.length; index += 1) gaps[index] = seeds[index] === 1 ? 0 : index < columns ? most : Math.min(most, (gaps[index - columns] ?? most) + 1);
+  for (let index: number = gaps.length - columns - 1; index >= 0; index -= 1) {
+    const below: number = (gaps[index + columns] ?? most) + 1;
+    if (below < (gaps[index] ?? most)) gaps[index] = below;
+  }
+  return gaps;
+}
+
+export function cellsNear(seeds: Uint8Array, columns: number, near: NearTest): Uint8Array {
+  const spans: readonly number[] = spansOf(near);
+  const gaps: Uint16Array = gapsAlongColumns(seeds, columns, spans.length);
+  const mask: Uint8Array = new Uint8Array(seeds.length);
+  for (let first: number = 0; first < mask.length; first += columns) {
+    let reach: number = -1;
+    for (let index: number = first; index < first + columns; index += 1) {
+      const span: number | undefined = spans[gaps[index] ?? spans.length];
+      if (span !== undefined && index + span > reach) reach = index + span;
+      if (index <= reach) mask[index] = 1;
+    }
+    reach = mask.length;
+    for (let index: number = first + columns - 1; index >= first; index -= 1) {
+      const span: number | undefined = spans[gaps[index] ?? spans.length];
+      if (span !== undefined && index - span < reach) reach = index - span;
+      if (index >= reach) mask[index] = 1;
+    }
+  }
+  return mask;
+}
+
+function clearOf(solid: Uint8Array, radius: number, columns: number): Uint8Array {
+  return cellsNear(solid, columns, (squared: number): boolean => Math.sqrt(squared) * GAPS.sample < radius).map((near: number): number => 1 - near);
+}
+
+function sweptBy(centres: Uint8Array, radius: number, columns: number): Uint8Array {
+  return cellsNear(centres, columns, (squared: number): boolean => Math.sqrt(squared) * GAPS.sample <= radius);
 }
 
 function components(mask: Uint8Array, field: Field, kind: GapKind): GapFinding[] {
@@ -350,18 +395,16 @@ export function zoneGaps(content: Content, zoneId: string): readonly GapFinding[
 export function analyseGaps(content: Content, staged: StagedWorld): GapAnalysis {
   const field: Field = fieldOf(staged);
   const solid: Uint8Array = solidField(field, staged, [...staged.world.grid.bodies, ...staged.stamped]);
-  const clearance: Float64Array = distanceField(solid, field.columns, field.rows);
   const radius: number = content.player.radius;
   const widest: number = radius + GAPS.margin / 2;
-  const body: Uint8Array = opening(clearance, radius, field.columns, field.rows);
-  const roomy: Uint8Array = opening(clearance, widest, field.columns, field.rows);
+  const stand: Uint8Array = clearOf(solid, radius, field.columns);
+  const body: Uint8Array = sweptBy(stand, radius, field.columns);
+  const roomy: Uint8Array = sweptBy(clearOf(solid, widest, field.columns), widest, field.columns);
   const count: number = field.columns * field.rows;
   const pinch: Uint8Array = new Uint8Array(count);
   const narrow: Uint8Array = new Uint8Array(count);
-  const stand: Uint8Array = new Uint8Array(count);
   for (let index: number = 0; index < count; index += 1) {
     if (solid[index] === 1) continue;
-    if ((clearance[index] ?? 0) * GAPS.sample >= radius) stand[index] = 1;
     if (body[index] === 1 && roomy[index] === 1) continue;
     const at: Vec2 = sampleAt(field, index % field.columns, Math.floor(index / field.columns));
     if (!floorAt(staged.world.zone, at.x, at.z)) continue;

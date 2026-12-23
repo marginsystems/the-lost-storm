@@ -70,5 +70,5 @@ export function neighboursAfter(grid: CrowdGrid, pos: Vec2, after: number): numb
       for (const index of cell) if (index > after) found.push(index);
     }
   }
-  return found.toSorted((a: number, b: number): number => a - b);
+  return found.length > 1 ? found.toSorted((a: number, b: number): number => a - b) : found;
 }

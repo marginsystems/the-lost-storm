@@ -24,7 +24,10 @@ export const LAYER = {
   rubble: [92, 98, 108, 70],
   wallCells: 3,
   channels: 4,
-  softCells: 1,
+  softCells: 2,
+  softReach: 2.5,
+  edgeShare: 0.5,
+  middle: 0.5,
 } as const;
 
 export interface LayerRect {
@@ -92,19 +95,24 @@ function paint(grid: NavGrid, column: number, row: number, look: LayerLook): Rgb
   return grid.walkable[index] === 1 ? look.floor : look.rubble;
 }
 
-function seenAround(seen: Uint8Array, explore: ExploreGrid, column: number, row: number): number {
+function seenAround(seen: Uint8Array, explore: ExploreGrid, x: number, z: number): number {
+  const column: number = Math.floor(x);
+  const row: number = Math.floor(z);
   if (seen[row * explore.columns + column] !== 1) return 0;
   let lit: number = 0;
   let total: number = 0;
-  for (let dz: number = -LAYER.softCells; dz <= LAYER.softCells; dz += 1) {
-    for (let dx: number = -LAYER.softCells; dx <= LAYER.softCells; dx += 1) {
-      const x: number = column + dx;
-      const z: number = row + dz;
-      total += 1;
-      if (x >= 0 && z >= 0 && x < explore.columns && z < explore.rows && seen[z * explore.columns + x] === 1) lit += 1;
+  for (let down: number = Math.max(0, row - LAYER.softCells); down <= Math.min(explore.rows - 1, row + LAYER.softCells); down += 1) {
+    const rowWeight: number = LAYER.softReach - Math.abs(down + LAYER.middle - z);
+    if (rowWeight <= 0) continue;
+    for (let across: number = Math.max(0, column - LAYER.softCells); across <= Math.min(explore.columns - 1, column + LAYER.softCells); across += 1) {
+      const weight: number = rowWeight * Math.max(0, LAYER.softReach - Math.abs(across + LAYER.middle - x));
+      total += weight;
+      if (seen[down * explore.columns + across] === 1) lit += weight;
     }
   }
-  return lit / total;
+  if (lit >= total) return 1;
+  const share: number = Math.max(0, (lit / total - LAYER.edgeShare) / (1 - LAYER.edgeShare));
+  return share * share * (3 - 2 * share);
 }
 
 function changedCells(before: Uint8Array, after: Uint8Array, explore: ExploreGrid): LayerRect | null {
@@ -148,10 +156,10 @@ export function createLayerPixels(look: LayerLook = LAYER): LayerPixels {
   const fill = (nav: NavGrid, explore: ExploreGrid, seen: Uint8Array, rect: LayerRect): void => {
     const ratio: number = nav.cellSize / explore.cellSize;
     for (let row: number = rect.row; row < rect.row + rect.rows; row += 1) {
-      const exploreRow: number = Math.floor(row * ratio);
+      const z: number = (row + LAYER.middle) * ratio;
       for (let column: number = rect.column; column < rect.column + rect.columns; column += 1) {
         const at: number = (row * nav.columns + column) * LAYER.channels;
-        const light: number = seenAround(seen, explore, Math.floor(column * ratio), exploreRow);
+        const light: number = seenAround(seen, explore, (column + LAYER.middle) * ratio, z);
         const colour: Rgba | null = light <= 0 ? null : paint(nav, column, row, look);
         if (colour === null) {
           data.fill(0, at, at + LAYER.channels);
@@ -218,7 +226,7 @@ export function outlineGrid(world: World): OutlineGrid {
     rows: nav.rows,
     cellSize: nav.cellSize,
     solid: (column: number, row: number): boolean => solidAt(nav, column, row),
-    light: (column: number, row: number): number => (column < 0 || row < 0 || column >= nav.columns || row >= nav.rows ? 0 : seenAround(seen, explore, Math.floor(column * ratio), Math.floor(row * ratio))),
+    light: (column: number, row: number): number => (column < 0 || row < 0 || column >= nav.columns || row >= nav.rows ? 0 : seenAround(seen, explore, (column + LAYER.middle) * ratio, (row + LAYER.middle) * ratio)),
   };
 }
 
