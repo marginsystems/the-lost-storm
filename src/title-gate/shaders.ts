@@ -6,6 +6,7 @@ export const GATE_LIGHT = {
   fire: [1, 0.47, 0.17],
   moon: [0.49, 0.69, 1],
   tint: { least: 0.25, most: 0.95, floor: 0.0015 },
+  shed: { soft: 0.045, share: 0.7, knee: 0.9, near: 4.5, floor: 0.004, least: 0.25, most: 1.9, plain: 0.25 },
   dawn: [0.5, 0.7, 0.95],
 } as const;
 
@@ -131,16 +132,28 @@ vec2 postCell(vec2 plane) {
   float across = (plane.x - (side * 2.0 - 1.0) * POST) / 1.6 + 0.5;
   return vec2((clamp(across, 0.004, 0.996) + side) * 0.5, clamp((plane.y + 0.4) / 2.85, 0.004, 0.996));
 }
+float shed(vec2 at, vec3 light) {
+  vec2 off = vec2(${GATE_LIGHT.shed.soft.toFixed(3)}) / vec2(u_window.y - u_window.x, u_window.w - u_window.z);
+  float sharp = texture(u_shares, cell(at, vec2(1.0, 0.0), FRONT_TILES)).r;
+  float round_ = texture(u_shares, cell(at + off, vec2(1.0, 0.0), FRONT_TILES)).r + texture(u_shares, cell(at - off, vec2(1.0, 0.0), FRONT_TILES)).r;
+  round_ += texture(u_shares, cell(at + vec2(off.x, -off.y), vec2(1.0, 0.0), FRONT_TILES)).r + texture(u_shares, cell(at + vec2(-off.x, off.y), vec2(1.0, 0.0), FRONT_TILES)).r;
+  float held = mix(sharp, round_ * 0.25, ${GATE_LIGHT.shed.share.toFixed(2)});
+  float level = held * held;
+  const vec3 EYES = vec3(0.3, 0.55, 0.15);
+  float around = dot(unpack(textureLod(u_plate, at, ${GATE_LIGHT.shed.near.toFixed(1)}).rgb), EYES);
+  float grain = clamp((dot(light, EYES) + ${GATE_LIGHT.shed.floor.toFixed(4)}) / (around + ${GATE_LIGHT.shed.floor.toFixed(4)}), ${GATE_LIGHT.shed.least.toFixed(2)}, ${GATE_LIGHT.shed.most.toFixed(2)});
+  return level / (1.0 + level * ${GATE_LIGHT.shed.knee.toFixed(2)}) * mix(grain, 1.0, ${GATE_LIGHT.shed.plain.toFixed(2)});
+}
 vec3 lit(vec2 at, vec3 world, vec3 light) {
   float warm = texture(u_shares, cell(at, vec2(0.0, 0.0), FRONT_TILES)).r;
-  float gap = texture(u_shares, cell(at, vec2(1.0, 0.0), FRONT_TILES)).r;
+  float gap = shed(at, light);
   float bolt = texture(u_shares, cell(at, vec2(0.0, 1.0), FRONT_TILES)).r;
   float side = world.x < 0.0 ? 0.0 : 0.37;
   float flicker = u_fire * (0.86 + 0.34 * noise(vec2(u_time * 0.21 + side, side)));
   vec3 struckLight = struck(light, warm, bolt) * 1.7;
   light *= 1.0 - warm + warm * flicker;
-  light += GAP * gap * gap * 0.62 * spill(world) * u_dawn;
-  light += GAP * gap * gap * 0.16 * u_seam * exp(-abs(world.x) * 0.9);
+  light += GAP * gap * 0.62 * spill(world) * u_dawn;
+  light += GAP * gap * 0.16 * u_seam * exp(-abs(world.x) * 0.9);
   light += struckLight;
   float low = max(world.z + 0.8, 0.0);
   float drift = clouds(vec2(world.x * 0.045 + u_time * 0.006, world.y * 0.05 + world.z * 0.03 - u_time * 0.003));
