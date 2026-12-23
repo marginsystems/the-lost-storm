@@ -56,6 +56,10 @@ body .hud .hud-tooltip.cards {
   color: rgba(205, 216, 228, 0.6);
 }
 
+body.touch .tip-worn {
+  font-size: 12px;
+}
+
 .tip-head {
   display: flex;
   align-items: center;
