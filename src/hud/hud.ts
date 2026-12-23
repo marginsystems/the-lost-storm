@@ -84,6 +84,7 @@ import type { FrameTicks, PaintRehearsal, RehearsalTally } from './paint-rehears
 import { createTooltip } from './tooltip.ts';
 import type { Tooltip } from './tooltip.ts';
 import { sceneCovered } from './scene-cover.ts';
+import { noticesHeld } from './notice-hold.ts';
 import { createTreePanel } from './tree-panel.ts';
 import type { ChartPanel } from './tree-panel.ts';
 import { applyCover, coverOf, HUD_PANELS } from './panel-cover.ts';
@@ -400,7 +401,7 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       death.update(world);
       quests.update(world);
       const rested: boolean = calm.step(world, dt);
-      banners.update({ shown: view === 'shown' && !overlays.live('pause'), calm: rested });
+      banners.update({ shown: view === 'shown', calm: rested }, noticesHeld(overlays.state()));
       labels.classList.toggle(CALM.underFireClass, !rested);
       root.classList.toggle(CALM.underFireClass, !rested);
       root.classList.toggle(FIRST_SIGHT.hudClass, firstSight.step(world.player.visited.length, banners.naming(), view === 'shown' ? dt : 0));

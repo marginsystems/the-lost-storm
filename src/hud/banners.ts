@@ -1,4 +1,5 @@
 import { el, label } from './dom.ts';
+import { readEnough } from './notice-hold.ts';
 
 const BANNERS = {
   holdMs: 2200,
@@ -21,7 +22,7 @@ export interface BannerStage {
 }
 
 export interface Banners {
-  update(stage: BannerStage): void;
+  update(stage: BannerStage, held: boolean): void;
   show(title: string, subtitle: string | null, tone: BannerTone): void;
   busy(): boolean;
   naming(): boolean;
@@ -31,6 +32,13 @@ export interface BannerRequest {
   readonly title: string;
   readonly subtitle: string | null;
   readonly tone: BannerTone;
+}
+
+interface LiveBanner {
+  readonly request: BannerRequest;
+  readonly element: HTMLElement;
+  readonly since: number;
+  readonly timer: number;
 }
 
 export function bannerHoldMs(tone: BannerTone, waiting: number): number {
@@ -53,6 +61,10 @@ export function admits(showing: BannerRequest | null, queue: readonly BannerRequ
   return !queue.some((waiting: BannerRequest): boolean => sameBanner(waiting, request));
 }
 
+export function outdated(waiting: BannerRequest, arriving: BannerRequest): boolean {
+  return arriving.tone === 'zone' && waiting.tone === 'zone';
+}
+
 export function zoneBannersAfter(live: number, tone: BannerTone, step: 1 | -1): number {
   return tone === 'zone' ? Math.max(0, live + step) : live;
 }
@@ -69,7 +81,7 @@ export function createBanners(root: HTMLElement, labels: HTMLElement): Banners {
   const layer: HTMLDivElement = el('div', 'hud-banners', root);
   const queue: BannerRequest[] = [];
   let busy: boolean = false;
-  let showing: BannerRequest | null = null;
+  let live: LiveBanner | null = null;
   let liveZones: number = 0;
   let stage: BannerStage = { shown: false, calm: false };
 
@@ -78,45 +90,59 @@ export function createBanners(root: HTMLElement, labels: HTMLElement): Banners {
     quietExitLabels(labels, liveZones);
   };
 
+  const retire = (banner: LiveBanner): void => {
+    window.clearTimeout(banner.timer);
+    live = null;
+    banner.element.classList.remove('in');
+    banner.element.classList.add('out');
+    window.setTimeout((): void => {
+      banner.element.remove();
+      markZones(banner.request.tone, -1);
+    }, BANNERS.removeMs);
+    window.setTimeout(next, BANNERS.gapMs);
+  };
+
+  const setAside = (banner: LiveBanner): void => {
+    if (!readEnough(performance.now() - banner.since)) queue.unshift(banner.request);
+    retire(banner);
+  };
+
   const next = (): void => {
     const at: number = nextBanner(queue, stage);
     const request: BannerRequest | undefined = at < 0 ? undefined : queue.splice(at, 1)[0];
     if (request === undefined) {
       busy = false;
-      showing = null;
       return;
     }
     busy = true;
-    showing = request;
     const banner: HTMLDivElement = el('div', `banner ${request.tone}`, layer);
     markZones(request.tone, 1);
     label('banner-title', request.title, banner);
     if (request.subtitle !== null) label('banner-sub', request.subtitle, banner);
     banner.classList.add('in');
-    window.setTimeout((): void => {
-      banner.classList.remove('in');
-      banner.classList.add('out');
-      showing = null;
-      window.setTimeout((): void => {
-        banner.remove();
-        markZones(request.tone, -1);
-      }, BANNERS.removeMs);
-      window.setTimeout(next, BANNERS.gapMs);
+    const timer: number = window.setTimeout((): void => {
+      if (live !== null) retire(live);
     }, bannerHoldMs(request.tone, queue.length));
+    live = { request, element: banner, since: performance.now(), timer };
   };
 
   return {
     show(title: string, subtitle: string | null, tone: BannerTone): void {
       const request: BannerRequest = { title, subtitle, tone };
-      if (!admits(showing, queue, request)) return;
+      if (!admits(live?.request ?? null, queue, request)) return;
+      for (let at: number = queue.length - 1; at >= 0; at -= 1) {
+        const waiting: BannerRequest | undefined = queue[at];
+        if (waiting !== undefined && outdated(waiting, request)) queue.splice(at, 1);
+      }
       queue.push(request);
       if (!busy) next();
     },
-    update(now: BannerStage): void {
-      stage = now;
+    update(now: BannerStage, held: boolean): void {
+      stage = { shown: now.shown && !held, calm: now.calm };
+      if (held && live !== null) setAside(live);
       if (!busy && queue.length > 0) next();
     },
     busy: (): boolean => busy,
-    naming: (): boolean => showing?.tone === 'zone' || queue.some((request: BannerRequest): boolean => request.tone === 'zone'),
+    naming: (): boolean => live?.request.tone === 'zone' || queue.some((request: BannerRequest): boolean => request.tone === 'zone'),
   };
 }

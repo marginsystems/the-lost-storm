@@ -1,9 +1,11 @@
-.world-layer {
+.world-layer,
+.hud-banners {
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 body:has(> :where(#app) > :where(#hud) > .pause.open) .world-layer,
 body:has(> :where(#app) > :where(#hud) > .pause.open) .hud-hint,
+body:has(> :where(#app) > :where(#hud) > .pause.open) .hud-banners,
 body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .hud-bark,
 body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .tc-stick,
 body.touch:has(> :where(#app) > :where(#hud) > .pause.open) .tc-btn,

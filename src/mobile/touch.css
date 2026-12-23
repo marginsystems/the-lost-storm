@@ -499,6 +499,7 @@ body.touch .hud .banner .banner-sub {
   text-wrap: balance;
 }
 
+body.touch:has(> .tc-rotate.on) .hud-hint,
 body.touch:has(> :where(#app) > :where(.tc) > .tc-stick.intro) .hud-hint {
   opacity: 0;
 }
