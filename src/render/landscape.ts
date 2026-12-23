@@ -1,6 +1,7 @@
 import { Color, Vector2, Vector4 } from 'three';
 import type { IUniform } from 'three';
 import type { ZoneDef } from '../../sim/content/types.ts';
+import { glsl } from './glsl.ts';
 
 import profiles from '../../data/landscapes.json' with { type: 'json' };
 import { readLandscapes, type Landscape, type Finish } from '../../sim/content/landscapes.ts';
@@ -56,6 +57,16 @@ function activateLandscape(zone: ZoneDef, mobile: boolean): void {
   uniforms.uRelief.value = mobile ? LIGHT.mobile : LIGHT.desktop;
 }
 
+interface GrainTuning {
+  readonly flatFrom: number;
+  readonly flatTo: number;
+  readonly along: number;
+  readonly up: number;
+  readonly scale: number;
+}
+
+export const GRAIN: GrainTuning = { flatFrom: 0.2, flatTo: 0.85, along: 1.9, up: 0.63, scale: 4.2 };
+
 const HEAD: string = `
 uniform vec3 uWeathering;
 uniform vec3 uShaft;
@@ -73,8 +84,13 @@ vec2 landUv = vec2(dot(landPlane, landAxis), dot(landPlane, landAcross));
 float landUp = smoothstep(0.12, 0.94, landNormal.y);
 float landFace = max(0., dot(landNormal, vec3(landAxis.x, 0.68, landAxis.y) * 0.825));
 float landBreak = landNoise(landUv * 0.51);
-vec2 landFaceUv = mix(vec2(landUv.x * 1.9, landPoint.y * 0.63), landPlane, smoothstep(0.2, 0.85, inverseTransformDirection(nonPerturbedNormal, viewMatrix).y));
-float landGrain = uRelief < 1. ? landBreak : landNoise(landFaceUv * 4.2 + landBreak);
+float landFlat = smoothstep(${glsl(GRAIN.flatFrom)}, ${glsl(GRAIN.flatTo)}, inverseTransformDirection(nonPerturbedNormal, viewMatrix).y);
+float landGrain = landBreak;
+if (uRelief >= 1.) {
+  float landWallGrain = landFlat < 1. ? landNoise(vec2(landUv.x * ${glsl(GRAIN.along)}, landPoint.y * ${glsl(GRAIN.up)}) * ${glsl(GRAIN.scale)} + landBreak) : 0.;
+  float landFlatGrain = landFlat > 0. ? landNoise(landPlane * ${glsl(GRAIN.scale)} + landBreak) : 0.;
+  landGrain = mix(landWallGrain, landFlatGrain, landFlat);
+}
 float landDetail = 1. - smoothstep(0.1, 0.34, length(fwidth(landPlane)));
 float landCut = mix(landBreak, landGrain, 0.42 * landDetail);
 float landProfile = uLandscape.w;
