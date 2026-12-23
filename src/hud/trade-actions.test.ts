@@ -53,7 +53,7 @@ void test('at the trader a right click offers the item and shows its price befor
   assert.equal(inventoryHint(world, item, false, false), `Click to equip · Right click to offer for ${price} gold`);
   assert.equal(SALE_WORDS.button(price), `Sell · ${price} gold`);
   assert.equal(saleEmptyText(false), 'Shift-click or right-click bag items to select them');
-  assert.equal(saleEmptyText(true), 'Hold each bag item to select it for sale');
+  assert.equal(saleEmptyText(true), 'Tap an item in your bag to sell it');
 });
 
 void test('the sell button sells the offered item wherever it sits, and nothing once it has left the bag', (): void => {

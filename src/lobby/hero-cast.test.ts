@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createHeroCast, shadowShare } from './hero-cast.ts';
+import { createHeroCast, HERO_CAST, shadowShare } from './hero-cast.ts';
 import type { CastBody, HeroCast } from './hero-cast.ts';
 
 const FRAME: number = 1 / 60;
@@ -84,7 +84,7 @@ void test('the first hero stands whole before the lobby is seen, and fades in wh
   assert.equal(late.amount, 0);
 });
 
-void test('the hero on stage stays whole until the next one is ready, so the stage is never empty', async (): Promise<void> => {
+void test('the hero on stage stays whole until the next one is ready, and the two are never seen through each other', async (): Promise<void> => {
   const cast: HeroCast<FakeBody> = castOf();
   const bram: FakeBody = await standing(cast, 'bram');
   const isolde: FakeBody = fake('isolde');
@@ -93,22 +93,27 @@ void test('the hero on stage stays whole until the next one is ready, so the sta
   assert.deepEqual([bram.amount, isolde.log.length, cast.busy], [1, 0, true]);
   isolde.done();
   await turns();
-  run(cast, 1.5, (): void => assert.ok(bram.amount + isolde.amount > 0.9));
+  run(cast, 1.5, (): void => assert.ok(Math.min(bram.amount, isolde.amount) <= HERO_CAST.handover));
   assert.deepEqual([bram.amount, isolde.amount, bram.log, cast.busy], [0, 1, ['enter', 'leave'], false]);
 });
 
-void test('a hero prepared ahead starts to show on the frame of the click and never jumps', async (): Promise<void> => {
+void test('the old hero starts to leave on the frame of the click and neither of the two ever jumps', async (): Promise<void> => {
   const cast: HeroCast<FakeBody> = castOf();
-  await standing(cast, 'bram');
+  const bram: FakeBody = await standing(cast, 'bram');
   const isolde: FakeBody = fake('isolde');
   isolde.done();
   await cast.ahead('isolde', (): FakeBody => isolde);
   cast.want('isolde', (): FakeBody => assert.fail('built twice'), true);
   assert.deepEqual([cast.lead?.name, isolde.log], ['isolde', ['enter']]);
   let last: number = 0;
+  let sooner: number = bram.amount;
+  cast.step(FRAME, false);
+  assert.ok(bram.amount < sooner, 'the click changed nothing on its own frame');
   run(cast, 1, (): void => {
     assert.ok(isolde.amount - last < 0.15);
+    assert.ok(sooner - bram.amount < 0.15);
     last = isolde.amount;
+    sooner = bram.amount;
   });
   assert.equal(last, 1);
 });
@@ -139,6 +144,23 @@ void test('switching back and forth reuses both bodies and turns a fade around w
   assert.ok(Math.abs(bram.amount - before) < 0.15);
   run(cast, 1.5);
   assert.deepEqual([bram.amount, isolde.amount, bram.log.includes('dispose'), isolde.log.includes('dispose')], [1, 0, false, false]);
+});
+
+void test('nobody stands on an empty stage, and between two heroes it is empty only for a moment', async (): Promise<void> => {
+  const cast: HeroCast<FakeBody> = castOf();
+  assert.equal(cast.absence, 1);
+  await standing(cast, 'bram');
+  assert.equal(cast.absence, 0);
+  await standing(cast, 'isolde');
+  let most: number = 0;
+  let empty: number = 0;
+  run(cast, 1.5, (): void => {
+    most = Math.max(most, cast.absence);
+    if (cast.absence > 0.5) empty += FRAME;
+  });
+  assert.ok(most > 0.5);
+  assert.ok(empty < 0.25, `the stage stood empty for ${empty} s`);
+  assert.equal(cast.absence, 0);
 });
 
 void test('a second pick while the first is still being built wins, and the first never comes on stage', async (): Promise<void> => {

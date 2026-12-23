@@ -8,11 +8,14 @@ export const LEAN_SHAPE = {
   fromTriangles: 2600,
   fromPartTriangles: 300,
   keepShare: 0.25,
-  keepError: 0.004,
+  keepError: 0.005,
   normalWeight: 0.5,
   textureWeight: 1,
+  bendWeight: 32,
   positionStride: 3,
-  traitStride: 5,
+  traitStride: 8,
+  bendAt: 5,
+  jointsPerVertex: 4,
   verticesPerTriangle: 3,
   shortIndexVertices: 65535,
 } as const;
@@ -30,7 +33,7 @@ interface VertexData {
   readonly traits: Float32Array;
 }
 
-const TRAIT_WEIGHTS: readonly number[] = [LEAN_SHAPE.normalWeight, LEAN_SHAPE.normalWeight, LEAN_SHAPE.normalWeight, LEAN_SHAPE.textureWeight, LEAN_SHAPE.textureWeight];
+const TRAIT_WEIGHTS: readonly number[] = [LEAN_SHAPE.normalWeight, LEAN_SHAPE.normalWeight, LEAN_SHAPE.normalWeight, LEAN_SHAPE.textureWeight, LEAN_SHAPE.textureWeight, LEAN_SHAPE.bendWeight, LEAN_SHAPE.bendWeight, LEAN_SHAPE.bendWeight];
 
 const leanOf: WeakMap<BufferGeometry, BufferGeometry> = new WeakMap<BufferGeometry, BufferGeometry>();
 const fullOf: WeakMap<BufferGeometry, BufferGeometry> = new WeakMap<BufferGeometry, BufferGeometry>();
@@ -41,6 +44,68 @@ interface LeanIndex {
 }
 
 const indexOf: WeakMap<BufferAttribute, LeanIndex> = new WeakMap<BufferAttribute, LeanIndex>();
+
+interface Centre {
+  x: number;
+  y: number;
+  z: number;
+  weight: number;
+}
+
+function longestSide(positions: Float32Array): number {
+  let longest: number = 0;
+  for (let axis: number = 0; axis < LEAN_SHAPE.positionStride; axis += 1) {
+    let low: number = Infinity;
+    let high: number = -Infinity;
+    for (let at: number = axis; at < positions.length; at += LEAN_SHAPE.positionStride) {
+      const value: number = positions[at] ?? 0;
+      low = Math.min(low, value);
+      high = Math.max(high, value);
+    }
+    longest = Math.max(longest, high - low);
+  }
+  return longest;
+}
+
+function jointCentres(positions: Float32Array, joints: Attribute, weights: Attribute): ReadonlyMap<number, Centre> {
+  const centres: Map<number, Centre> = new Map<number, Centre>();
+  for (let vertex: number = 0; vertex < joints.count; vertex += 1) {
+    const at: number = vertex * LEAN_SHAPE.positionStride;
+    for (let slot: number = 0; slot < LEAN_SHAPE.jointsPerVertex; slot += 1) {
+      const weight: number = weights.getComponent(vertex, slot);
+      if (weight <= 0) continue;
+      const joint: number = joints.getComponent(vertex, slot);
+      const centre: Centre = centres.get(joint) ?? { x: 0, y: 0, z: 0, weight: 0 };
+      centre.x += (positions[at] ?? 0) * weight;
+      centre.y += (positions[at + 1] ?? 0) * weight;
+      centre.z += (positions[at + 2] ?? 0) * weight;
+      centre.weight += weight;
+      centres.set(joint, centre);
+    }
+  }
+  return centres;
+}
+
+function markBends(geometry: BufferGeometry, { positions, traits }: VertexData): void {
+  const joints: Attribute | undefined = geometry.attributes['skinIndex'];
+  const weights: Attribute | undefined = geometry.attributes['skinWeight'];
+  const size: number = longestSide(positions);
+  if (joints === undefined || weights === undefined || size <= 0) return;
+  const centres: ReadonlyMap<number, Centre> = jointCentres(positions, joints, weights);
+  for (let vertex: number = 0; vertex < joints.count; vertex += 1) {
+    const mark: Centre = { x: 0, y: 0, z: 0, weight: 0 };
+    for (let slot: number = 0; slot < LEAN_SHAPE.jointsPerVertex; slot += 1) {
+      const centre: Centre | undefined = centres.get(joints.getComponent(vertex, slot));
+      const weight: number = weights.getComponent(vertex, slot);
+      if (centre === undefined || weight <= 0) continue;
+      const share: number = weight / (centre.weight * size);
+      mark.x += centre.x * share;
+      mark.y += centre.y * share;
+      mark.z += centre.z * share;
+    }
+    traits.set([mark.x, mark.y, mark.z], vertex * LEAN_SHAPE.traitStride + LEAN_SHAPE.bendAt);
+  }
+}
 
 function vertexData(geometry: BufferGeometry, position: Attribute): VertexData {
   const normal: Attribute | undefined = geometry.attributes['normal'];
@@ -53,7 +118,9 @@ function vertexData(geometry: BufferGeometry, position: Attribute): VertexData {
     if (normal !== undefined) traits.set([normal.getX(vertex), normal.getY(vertex), normal.getZ(vertex)], at);
     if (uv !== undefined) traits.set([uv.getX(vertex), uv.getY(vertex)], at + LEAN_SHAPE.positionStride);
   }
-  return { positions, traits };
+  const data: VertexData = { positions, traits };
+  markBends(geometry, data);
+  return data;
 }
 
 function thinned(indices: Uint32Array, data: VertexData): Uint32Array {

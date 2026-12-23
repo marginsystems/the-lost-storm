@@ -41,14 +41,14 @@ void test('a model with and without an index gets the same shares, and only once
 void test('the edge, the shine, the sky and the coverage reach the prop shader', () => {
   const shader: PatchShader = propShader();
   const before: PatchShader = { ...shader };
-  patchGroundPatchShader(shader, 0.9);
+  patchGroundPatchShader(shader, 0.4);
   assert.notEqual(shader.vertexShader, before.vertexShader);
   assert.match(shader.fragmentShader, /patchCover/);
   assert.match(shader.fragmentShader, /1\.0 - uPatchGloss, uPatchGloss/);
   assert.match(shader.fragmentShader, /hemisphereLights\[ 0 \]\.skyColor \* uPatchGloss/);
   assert.ok(shader.fragmentShader.indexOf('vec4 propTexel') < shader.fragmentShader.indexOf('float patchBreak'));
   assert.ok(shader.fragmentShader.indexOf('landPolish') < shader.fragmentShader.indexOf('uPatchGloss * '));
-  assert.equal(shader.uniforms['uPatchGloss']?.value, 0.9);
+  assert.equal(shader.uniforms['uPatchGloss']?.value, 0.4);
   assert.equal(shader.uniforms['uPatchCoverage'], PATCH_UNIFORMS.uPatchCoverage);
 });
 
