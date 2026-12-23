@@ -7,6 +7,8 @@ import type { SeaRuins } from './ruin-tide.ts';
 import { createSeaRuins } from './ruin-tide.ts';
 import type { FindLight } from './shore-find.ts';
 import { createFindLight } from './shore-find.ts';
+import type { ShoreMirror } from './shore-mirror.ts';
+import { createShoreMirror } from './shore-mirror.ts';
 import { createShoreShade } from './shore-shade.ts';
 import type { ShoreShade } from './shore-shade.ts';
 import { patchShoreGround, shoreGroundParts } from './shore-ground-shader.ts';
@@ -57,6 +59,8 @@ export const SHORE_COLOURS = {
   seaDeep: '#0b1a24',
   seaCrest: '#2c5a66',
   seaFoam: '#aebfcc',
+  mirrorLow: '#1d232b',
+  mirrorHigh: '#8b939c',
 } as const;
 
 const DEFAULT_ROAD = { wave: 0.11, start: 1, fadeIn: 5, fadeOut: 9, widthShare: 0.42 } as const;
@@ -240,6 +244,7 @@ export interface ShoreGround {
   readonly edge: Mesh;
   readonly material: ShoreGroundMaterial;
   readonly shade: ShoreShade;
+  readonly mirror: ShoreMirror;
   readonly noise: DataTexture;
   readonly find: FindLight;
   readonly ruins: SeaRuins;
@@ -278,6 +283,7 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
   const find: FindLight = createFindLight();
   const ruins: SeaRuins = createSeaRuins();
   const shade: ShoreShade = createShoreShade(phone);
+  const mirror: ShoreMirror = createShoreMirror(phone);
   const length: number = path?.length ?? 0;
   const uniforms: Record<string, IUniform> = {
     uShoreNoise: { value: noise },
@@ -308,6 +314,9 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
     uRuinWide: ruins.wide,
     uRuinShown: ruins.shown,
     ...shade.uniforms,
+    ...mirror.uniforms,
+    uMirrorLow: { value: new Color(SHORE_COLOURS.mirrorLow) },
+    uMirrorHigh: { value: new Color(SHORE_COLOURS.mirrorHigh) },
     uShadeShown: shown,
   };
   const parts: ShoreGroundParts = shoreGroundParts();
@@ -333,6 +342,7 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
     edge,
     material,
     shade,
+    mirror,
     noise,
     find,
     ruins,
@@ -354,6 +364,7 @@ export function createShoreGround(content: Content, rules: ShoreGroundDef, path:
       material.dispose();
       noise.dispose();
       shade.dispose();
+      mirror.dispose();
     },
   };
 }

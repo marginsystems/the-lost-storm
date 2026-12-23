@@ -1,6 +1,7 @@
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import { ShaderChunk } from 'three';
 import { filledShader } from './glsl.ts';
+import { SHORE_MIRROR } from './shore-mirror.ts';
 import { shoreSeaParts } from './shore-sea-shader.ts';
 import type { ShoreSeaParts } from './shore-sea-shader.ts';
 
@@ -17,6 +18,7 @@ export const SHORE_GROUND_LOOK = {
   pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, soaked: 0.55, dampDark: 0.72, dark: 0.3, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
   shore: { damp: 0.5, dampFrom: 2, dampTo: 13, gloss: 0.66, glint: 0.5, lampGlint: 0.13 },
   sky: { height: 14, choppy: 0.4, scale: 0.03, drift: 0.012, floor: 0.27, power: 3, gain: 1.15, from: 0.3, to: 0.78, still: 0.3 },
+  mirror: { tallest: SHORE_MIRROR.tallest, first: 1.5, soft: 0.8, blur: 0.28, from: 0.1, to: 0.62, most: 0.94, steep: 0.34, least: 0.04, open: 0.55 },
   shade: { phoneSoft: 1.2, cast: 0.86, soften: 9, softest: 2.6, touch: 0.72, touchWide: 3.4, touchNear: 1.4, touchLit: 0.6, sky: 0.28, glow: 0.7 },
   cloud: { scale: 0.0165, drift: 0.0105, low: 0.62, high: 1.22, from: 0.3, to: 0.7 },
   clear: { wide: 5.2, lift: 0.5 },
@@ -58,6 +60,11 @@ uniform sampler2D uRoadColor;
 uniform sampler2D uRoadNormal;
 uniform vec4 uShoreTile;
 uniform vec3 uShoreFind;
+uniform sampler2D uMirror;
+uniform vec2 uMirrorLean;
+uniform vec2 uMirrorFace;
+uniform vec3 uMirrorLow;
+uniform vec3 uMirrorHigh;
 uniform vec3 uSandTint;
 uniform vec3 uPebbleTint;
 uniform vec3 uShelfTint;
@@ -248,7 +255,17 @@ vec2 shoreSkyAt = ( vShoreWorld + shoreBounce.xz / max( shoreBounce.y, 0.25 ) * 
 float shoreCloud = texture2D( uShoreNoise, shoreSkyAt ).r;
 float shoreFacing = clamp( dot( normal, shoreEye ), 0.0, 1.0 );
 float shoreMirror = $sky.floor$ + ( 1.0 - $sky.floor$ ) * pow( 1.0 - shoreFacing, $sky.power$ );
-totalEmissiveRadiance += mix( uSkyLow, uSkyHigh, mix( $sky.still$ * ( 1.0 - sea ), 1.0, smoothstep( $sky.from$, $sky.to$, shoreCloud ) ) ) * shoreMirror * shoreGloss * $sky.gain$ * mix( 1.0, shoreCast * shoreTouch, $shade.glow$ );
+vec3 shoreSeen = mix( uSkyLow, uSkyHigh, mix( $sky.still$ * ( 1.0 - sea ), 1.0, smoothstep( $sky.from$, $sky.to$, shoreCloud ) ) );
+if ( pool > $mirror.least$ ) {
+  vec2 mirrorWay = shoreBounce.xz / max( shoreBounce.y, $mirror.steep$ );
+  mirrorWay = vec2( mirrorWay.x * uMirrorFace.y - mirrorWay.y * uMirrorFace.x, dot( mirrorWay, uMirrorFace ) ) - uMirrorLean;
+  vec4 mirrorFirst = textureLod( uMirror, shadeAt, $mirror.first$ );
+  float mirrorHigh = mirrorFirst.b / max( mirrorFirst.a, 0.01 ) * $mirror.tallest$;
+  vec4 mirrored = textureLod( uMirror, shadeAt + mirrorWay * mirrorHigh * uShadeArea.zw, $mirror.soft$ + mirrorHigh * $mirror.blur$ );
+  vec3 mirrorStone = mix( uMirrorLow, uMirrorHigh, clamp( mirrored.r / max( mirrored.a, 0.01 ), 0.0, 1.0 ) );
+  shoreSeen = mix( shoreSeen, mirrorStone, smoothstep( $mirror.from$, $mirror.to$, mirrored.a ) * $mirror.most$ * uShadeShown );
+}
+totalEmissiveRadiance += shoreSeen * shoreMirror * shoreGloss * $sky.gain$ * mix( 1.0, shoreCast * shoreTouch, $shade.glow$ * mix( 1.0, $mirror.open$, pool ) );
 `;
 
 export function shoreGroundParts(): ShoreGroundParts {

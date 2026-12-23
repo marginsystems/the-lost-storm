@@ -264,7 +264,10 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   const shadeBeforeScene = (): void => {
     if (ground === null || unhook !== null) return;
     const scene: Scene | null = sceneOf(group);
-    if (scene !== null) unhook = beforeScene(scene, (renderer: WebGLRenderer): void => void ground.shade.bake(renderer));
+    if (scene !== null) unhook = beforeScene(scene, (renderer: WebGLRenderer): void => {
+      ground.shade.bake(renderer);
+      ground.mirror.bake(renderer);
+    });
   };
   let shown: boolean = false;
   const ready: Promise<void> = Promise.all(
@@ -276,6 +279,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       const batch: ShoreBatch = instancedProp(content, def, gltf.scene, list, ground === null ? null : { noise: ground.noise, fine });
       batches.push(batch);
       ground?.shade.cast(batch.meshes);
+      ground?.mirror.cast(batch.meshes);
       for (const mesh of batch.meshes) {
         raised.add(mesh);
         if (isTall(def.height)) occluders.push(mesh);
@@ -309,6 +313,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       group.visible = shown;
       if (place === null) return null;
       ground?.shade.face(place.facing);
+      ground?.mirror.face(place.facing);
       ground?.update(world.time);
       if (ground !== null) stepFindLight(ground.find, findOnShore(world, place), dt);
       spray?.update(world.time);
