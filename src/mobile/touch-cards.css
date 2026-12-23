@@ -89,7 +89,12 @@ body.touch .community-nudge-btn {
 
   body.touch .community-nudge-actions {
     grid-area: 1 / 1;
+    gap: 6px;
     padding-right: 0;
+  }
+
+  body.touch .community-nudge-btn {
+    padding: 0 5px;
   }
 }
 
