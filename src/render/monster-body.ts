@@ -75,7 +75,7 @@ export function createMonsterBodyMaker(library: CharacterLibrary, content: Conte
     if (rig === undefined || (!partial && !hasWear(library, rig.def.frame, wornOn(rig, wornWearables(content, def.rig, def.wear, null)), def.gear))) return null;
     const build: BodyBuild = nextBuild(def);
     const look: BodyLook = lookOf(build);
-    const instance: RigInstance = instantiateRig(rig, library, { enemy: def, wear: look, tint: echo === null ? tintedBy(def.tint, look) : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather }, 'together', sharesLook(def, echo !== null));
+    const instance: RigInstance = instantiateRig(rig, library, { enemy: def, wear: look, tint: echo === null ? tintedBy(def.tint, look) : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather, inner: rig.def.innerLight }, 'together', sharesLook(def, echo !== null));
     shapeBody(bodyJoints(instance.root, rig.def.bodyParts), build);
     const view: ActorView = createActorView(instance, def.scale * build.size, facing, undefined, undefined, undefined, build.stand);
     if (echo === null && def.crust !== null) crustBody(view.rig.root, def.crust, def.color);

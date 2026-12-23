@@ -13,6 +13,7 @@ import { boundSkins, disposeSkeletons, shareSkeletons } from './skeletons.ts';
 import { poseOncePerTick } from '../three-kit/pose-once.ts';
 import { quietBones } from '../three-kit/quiet-bones.ts';
 import { seatFor } from '../../sim/content/seat.ts';
+import type { InnerLight } from '../../sim/content/rig-types.ts';
 import type { MonsterDef, RigDef, RigSocket, WearAccent, WearableDef } from '../../sim/content/types.ts';
 import type { HeroAppearance } from '../../sim/appearance.ts';
 import { bodyProportions } from '../../sim/appearance.ts';
@@ -38,8 +39,8 @@ import type { CharacterLibrary, LoadedAttachment, LoadedRig, LoadedWearable, Rig
 import { wornOn } from './character-library.ts';
 import { RestingGroup } from '../three-kit/resting-group.ts';
 import { markSeeThrough } from './see-through.ts';
-import type { CasterCache, CasterPiece, CasterRange } from './shadow-caster.ts';
-import { castsTogether, createCasterCache, createShadowCaster } from './shadow-caster.ts';
+import type { CasterPiece, CasterRange } from './shadow-caster.ts';
+import { castersOf, castsTogether, createShadowCaster, shownWithin } from './shadow-caster.ts';
 import type { CasterFit } from './caster-fit.ts';
 import { createCasterFit } from './caster-fit.ts';
 import { createAppearanceMaterials, hasCustomIris, type AppearanceMaterials } from './hero-appearance.ts';
@@ -65,6 +66,7 @@ export interface RigLook {
   readonly feather: boolean;
   readonly appearance?: HeroAppearance;
   readonly secondaryMotion?: boolean;
+  readonly inner?: InnerLight | undefined;
 }
 
 export interface RigInstance {
@@ -91,6 +93,7 @@ export interface RigInstance {
   setFade(amount: number): void;
   setShade(color: Color, amount: number, see: boolean, wet: number): void;
   setRankRim(color: Color, amount: number): void;
+  setInnerLight(level: number): void;
   dispose(): void;
 }
 
@@ -239,7 +242,7 @@ function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: numb
     const make = (light: RigGlow): MeshStandardMaterial => {
       const result: MeshStandardMaterial = flashOne(entry, look, light, wakeLamps, skinTint, accent, appearance);
       if (surface !== undefined) finishArmour(result, surface.geometry, surface.wearable);
-      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear);
+      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear, surface === undefined ? look.inner : undefined, light.inner);
       return result;
     };
     const material: MeshStandardMaterial = make(glow);
@@ -287,19 +290,6 @@ export function findNode(model: Object3D, name: string): Object3D | undefined {
 }
 
 export type RigShadows = 'pieces' | 'together' | 'undrawn';
-
-function shownWithin(object: Object3D, top: Object3D): boolean {
-  for (let node: Object3D | null = object; node !== null && node !== top; node = node.parent) if (!node.visible) return false;
-  return true;
-}
-
-const casters: WeakMap<LoadedRig, CasterCache> = new WeakMap<LoadedRig, CasterCache>();
-
-function castersOf(rig: LoadedRig): CasterCache {
-  const found: CasterCache = casters.get(rig) ?? createCasterCache();
-  casters.set(rig, found);
-  return found;
-}
 
 export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: RigLook, shadows: RigShadows = 'pieces', share: boolean = false): RigInstance {
   const def: RigDef = rig.def;
@@ -680,6 +670,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     },
     setRankRim(color: Color, amount: number): void {
       glow.rankRim.value.copy(color).multiplyScalar(amount);
+    },
+    setInnerLight(level: number): void {
+      glow.inner.value = level;
     },
     dispose(): void {
       removePendant();

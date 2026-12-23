@@ -3,6 +3,7 @@ import { Color, Vector3 } from 'three';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { GhostStorm } from './ghost-storm.ts';
 import { calmStorm, STORM_BURN, STORM_DECLARE, STORM_SHADE } from './ghost-storm.ts';
+import { INNER_LIGHT } from './inner-light.ts';
 
 export const GHOST = {
   programKey: 'storm-ghost',
@@ -89,10 +90,11 @@ export interface RigGlow {
   readonly shadeMix: IUniform<number>;
   readonly shadeWet: IUniform<number>;
   readonly rankRim: IUniform<Color>;
+  readonly inner: IUniform<number>;
 }
 
 export function createRigGlow(): RigGlow {
-  return { flash: { value: new Color(0, 0, 0) }, from: { value: new Vector3() }, lift: { value: 0 }, hover: { value: new Color(0, 0, 0) }, shade: { value: new Color(0, 0, 0) }, shadeMix: { value: 0 }, shadeWet: { value: 0 }, rankRim: { value: new Color(0, 0, 0) } };
+  return { flash: { value: new Color(0, 0, 0) }, from: { value: new Vector3() }, lift: { value: 0 }, hover: { value: new Color(0, 0, 0) }, shade: { value: new Color(0, 0, 0) }, shadeMix: { value: 0 }, shadeWet: { value: 0 }, rankRim: { value: new Color(0, 0, 0) }, inner: { value: INNER_LIGHT.steady } };
 }
 
 export function createGhostUniforms(tint: Color, mix: number): GhostUniforms {

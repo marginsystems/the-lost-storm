@@ -18,6 +18,18 @@ export interface RigPrivateClips {
   readonly actions: Readonly<Record<string, RigPrivateClip>>;
 }
 
+export interface InnerLight {
+  readonly color: string;
+  readonly paint: Triple;
+  readonly strength: number;
+  readonly core: number;
+  readonly coreGain: number;
+  readonly from: number;
+  readonly full: number;
+  readonly low: number;
+  readonly high: number;
+}
+
 export interface RigPrivateBody {
   readonly model: string;
   readonly scale?: number;
@@ -25,6 +37,7 @@ export interface RigPrivateBody {
   readonly height?: number;
   readonly lift?: number;
   readonly kneels?: boolean;
+  readonly innerLight?: InnerLight;
   readonly gaits?: readonly RigGait[];
   readonly clips: RigPrivateClips;
 }
@@ -140,6 +153,7 @@ export interface RigDef {
   readonly dynamics: RigDynamics;
   readonly lift: number;
   readonly kneels?: boolean;
+  readonly innerLight?: InnerLight;
   readonly skin: string;
   readonly private?: RigPrivateBody;
 }

@@ -39,6 +39,7 @@ import { createPresenceLook } from './presence-look.ts';
 import type { PresenceLook } from './presence-look.ts';
 import { createRankLook, type RankLookView } from './rank-look.ts';
 import { stepSwap, type SwapMix } from './body-swap.ts';
+import { createInnerLights, type InnerLights } from './inner-lights.ts';
 import { createMonsterAccents } from './monster-accent.ts';
 import type { NoticeBeats } from './notice-beats.ts';
 import { createKneelers, type Kneelers } from './monster-kneel.ts';
@@ -146,6 +147,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const librarySize = (): number => library.rigs.size + library.wearables.size + library.attachments.size;
   let dressedWith: number = librarySize();
   const accents = createMonsterAccents();
+  const innerLights: InnerLights = createInnerLights();
   const notices: NoticeBeats = createNoticeBeats();
   const kneelers: Kneelers = createKneelers();
   const npcs: NpcBodies = createNpcBodies(scene, library, content, feather);
@@ -242,6 +244,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       countLook.update(dt, current);
       presenceLook.update(dt, current);
       rankLook.update(dt, current);
+      innerLights.step(dt);
       if (librarySize() !== dressedWith) {
         dressedWith = librarySize();
         dressHero(current);
@@ -273,7 +276,10 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           if (fade > 0) fadeEcho(entry.view, entry.echo.ghost, fade);
         }
         tints.shade(current, monster, entry.view.rig, dt);
-        if (entry.echo === null) accents.show(monster, entry.view.rig, rankLook.rimOf(monster.id), dt);
+        if (entry.echo === null) {
+          accents.show(monster, entry.view.rig, rankLook.rimOf(monster.id), dt);
+          innerLights.show(monster, entry.view.rig, dt);
+        }
         entry.view.setHover(monster.id === hoveredId);
         const floor: number = floorAt(monster.pos.x, monster.pos.z);
         draw(entry.view, monster.pos.x, floor, monster.pos.z);
