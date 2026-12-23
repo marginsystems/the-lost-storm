@@ -65,8 +65,13 @@ void test('the light of a killed enemy gutters and goes out', (): void => {
   assert.ok(dying.some((level: number, index: number): boolean => index > 0 && level > (dying[index - 1] ?? level)), 'it flickers on the way down');
 });
 
-void test('a body with no inner light is left alone', (): void => {
+void test('a body with no inner light stays steady while it lives and goes dark when it dies', (): void => {
+  const lights: InnerLights = createInnerLights();
+  const monster: Mutable = { alive: true, aggro: false, deadTime: 0, action: null };
   const rig: Lamp = { ...lamp(), def: {} };
-  run(createInnerLights(), { alive: true, aggro: true, deadTime: 0, action: null }, rig, 0.1);
-  assert.equal(rig.shown.length, 0);
+  assert.ok(run(lights, monster, rig, 0.2).every((level: number): boolean => level === INNER_LIGHT.steady));
+  monster.alive = false;
+  const dying: readonly number[] = run(lights, monster, rig, 2);
+  assert.equal(dying.at(-1), 0);
+  assert.ok(steepest(dying) < 0.05, `one frame moves it by ${steepest(dying)}`);
 });

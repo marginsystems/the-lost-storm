@@ -46,7 +46,10 @@ export function createInnerLights(): InnerLights {
   return {
     step: stepInnerClock,
     show(monster: LitMonster, rig: LitRig, dt: number): void {
-      if (rig.def.innerLight === undefined) return;
+      if (rig.def.innerLight === undefined) {
+        rig.setInnerLight(bodyLife(monster));
+        return;
+      }
       const lit: Lit = known.get(monster) ?? firstLight(monster);
       known.set(monster, lit);
       if (monster.aggro && !lit.aware) lit.flare = 1;
