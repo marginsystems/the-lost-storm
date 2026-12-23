@@ -2,7 +2,55 @@ import type { IUniform } from 'three';
 import { glsl } from './glsl.ts';
 import { GLOW_CLOCK } from './surface-glow.ts';
 
-export const GROUND_FILM = {
+interface FilmTuning {
+  readonly gloss: number;
+  readonly key: string;
+  readonly order: number;
+  readonly shineAnchor: string;
+  readonly least: number;
+  readonly slightest: number;
+  readonly shoreScale: number;
+  readonly shoreShift: number;
+  readonly shoreFrom: number;
+  readonly shoreTo: number;
+  readonly shoreLow: number;
+  readonly shoreHigh: number;
+  readonly shorePixels: number;
+  readonly shoreSoft: number;
+  readonly damp: number;
+  readonly dampShare: number;
+  readonly dampBody: number;
+  readonly dampRough: number;
+  readonly unseen: number;
+  readonly depth: number;
+  readonly shallow: number;
+  readonly deep: number;
+  readonly body: number;
+  readonly lip: number;
+  readonly lipTilt: number;
+  readonly mirrorLeast: number;
+  readonly mirror: number;
+  readonly mirrorMost: number;
+  readonly mirrorFrom: number;
+  readonly mirrorTo: number;
+  readonly mirrorAcross: number;
+  readonly mirrorAlong: number;
+  readonly mirrorBend: number;
+  readonly swellScale: number;
+  readonly swellPace: number;
+  readonly swellTurn: number;
+  readonly swellTilt: number;
+  readonly dripCell: number;
+  readonly dripInset: number;
+  readonly dripTime: number;
+  readonly dripReach: number;
+  readonly dripWave: number;
+  readonly dripTight: number;
+  readonly dripTilt: number;
+  readonly dripStart: number;
+}
+
+export const GROUND_FILM: FilmTuning = {
   gloss: 0.5,
   key: 'film',
   order: -1,
@@ -48,7 +96,7 @@ export const GROUND_FILM = {
   dripTight: 9,
   dripTilt: 0.2,
   dripStart: 0.06,
-} as const;
+};
 
 export const FILM_UNIFORMS: Readonly<Record<string, IUniform>> = { uPatchTime: GLOW_CLOCK };
 
