@@ -2,6 +2,7 @@ import { LoopOnce, type AnimationAction, type AnimationClip } from 'three';
 import { key, t } from '../../sim/text/translate.ts';
 import type { LoadedRig, RigInstance } from '../render/character-loader.ts';
 import type { GestureClips } from '../render/gesture-clips.ts';
+import { easeInOut } from '../render/motion-blend.ts';
 
 const PREVIEWS = [
   { clip: 'High_Wave', label: key('Wave') },
@@ -15,7 +16,7 @@ export const LOBBY_CLIPS: readonly string[] = PREVIEWS.map(({ clip }): string =>
 
 export interface LobbyEmotes {
   mount(root: HTMLElement): void;
-  dress(rig: RigInstance, loaded: LoadedRig, idle: AnimationClip, held: readonly string[]): void;
+  dress(rig: RigInstance, loaded: LoadedRig, held: readonly string[]): void;
   resting(): number;
   step(dt: number): void;
   reset(): void;
@@ -24,7 +25,6 @@ export interface LobbyEmotes {
 interface Subject {
   readonly rig: RigInstance;
   readonly loaded: LoadedRig;
-  readonly idle: AnimationAction;
   readonly held: readonly string[];
 }
 
@@ -36,6 +36,7 @@ export function createLobbyEmotes(clips: GestureClips): LobbyEmotes {
   let action: AnimationAction | null = null;
   let elapsed: number = 0;
   let weight: number = 0;
+  let eased: number = 0;
   let fading: boolean = false;
   const buttons: Map<string, HTMLButtonElement> = new Map();
   const select = (name: string | null): void => {
@@ -62,28 +63,29 @@ export function createLobbyEmotes(clips: GestureClips): LobbyEmotes {
     action?.stop();
     action = null;
     weight = 0;
-    subject?.idle.setEffectiveWeight(1);
+    eased = 0;
     if (subject !== null) subject.rig.setGear(subject.held);
   };
   return {
     mount(root: HTMLElement): void {
       root.append(bar);
     },
-    dress(rig: RigInstance, loaded: LoadedRig, idle: AnimationClip, held: readonly string[]): void {
-      if (subject !== null && subject.rig !== rig) {
+    dress(rig: RigInstance, loaded: LoadedRig, held: readonly string[]): void {
+      if (subject !== null && (subject.rig !== rig || action?.isScheduled() === false)) {
         action = null;
         weight = 0;
+        eased = 0;
         fading = false;
       }
-      subject = { rig, loaded, idle: rig.mixer.clipAction(idle), held };
+      subject = { rig, loaded, held };
       bar.hidden = loaded.def.gestureSet === undefined && loaded.def.clipFolder === '';
       select(null);
     },
     reset,
-    resting: (): number => subject?.idle.getEffectiveWeight() ?? 1,
+    resting: (): number => 1 - eased,
     step(dt: number): void {
       if (dt <= 0 || subject === null || (selected === null && action === null)) return;
-      const { rig, idle, loaded, held } = subject;
+      const { rig, loaded, held } = subject;
       if (action === null && selected !== null) {
         const clip: AnimationClip | null = clips.clip(loaded, selected);
         if (clip === null) {
@@ -107,8 +109,7 @@ export function createLobbyEmotes(clips: GestureClips): LobbyEmotes {
       }
       if (selected !== clip.name) fading = true;
       weight = Math.max(0, Math.min(1, weight + (fading ? -dt : dt) / PREVIEW.fade));
-      const eased: number = weight * weight * (3 - 2 * weight);
-      idle.setEffectiveWeight(1 - eased);
+      eased = easeInOut(weight);
       action.setEffectiveWeight(eased);
       if (weight === 0) {
         action.stop();

@@ -26,7 +26,7 @@ import { anyUnsettled, dropSettled, sameIds, springTo, WEAR_FADE } from './wear-
 import type { Springy } from './wear-spring.ts';
 import { plantHeld } from './held-plant.ts';
 import type { HeldPiece } from './held-piece.ts';
-import { createHeldPiece, heldStance, reclaimHeldPiece, showHeldWeapon, stepHeldPiece } from './held-piece.ts';
+import { createHeldPiece, heldIn, heldStance, reclaimHeldPiece, showHeldWeapon, stepHeldPiece } from './held-piece.ts';
 import { bindShade, seeThrough, shadedCopy, shadeHeld, SHADOW_BODY, SHADOW_LIGHT, SHADOW_UNIFORMS, shadowRim } from './shadow-shade.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
@@ -74,6 +74,7 @@ export interface RigInstance {
   setPlanted(attachmentIds: readonly string[]): void;
   showWeapon?(visible: boolean): void;
   armed(): boolean;
+  holding(this: void, socket: string): boolean;
   stance(): StanceClipSet | null;
   setWear(wearableIds: readonly string[], hiddenParts: readonly string[]): void;
   setAppearance(appearance: HeroAppearance): void;
@@ -583,6 +584,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     },
     armed(): boolean {
       return held.size > 0;
+    },
+    holding(socket: string): boolean {
+      return heldIn(library.attachments, held, socket);
     },
     stance(): StanceClipSet | null {
       return heldStance(rig.clips, library.attachments, held);

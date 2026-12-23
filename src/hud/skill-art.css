@@ -35,6 +35,6 @@
   filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.95));
 }
 
-.hint-icon .skill-art {
-  border-radius: 2px;
+.hg-disc .skill-art {
+  border-radius: 3px;
 }

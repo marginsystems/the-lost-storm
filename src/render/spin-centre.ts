@@ -1,3 +1,4 @@
+import { type Object3D, Vector3 } from 'three';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 
 export const SPIN_CENTRE = {
@@ -35,4 +36,12 @@ export function centreShift(centre: SpinCentre, yaw: number): Vec2 {
 
 export function measurePivot(centre: SpinCentre, hips: ReadonlyVec2, root: ReadonlyVec2, yaw: number): void {
   centre.pivot = turnedBy({ x: hips.x - root.x, z: hips.z - root.z }, -yaw);
+}
+
+const jointAt: Vector3 = new Vector3();
+
+export function followPivot(centre: SpinCentre, root: Object3D, joint: Object3D): void {
+  root.updateMatrixWorld(true);
+  joint.getWorldPosition(jointAt);
+  measurePivot(centre, { x: jointAt.x, z: jointAt.z }, { x: root.position.x, z: root.position.z }, root.rotation.y);
 }

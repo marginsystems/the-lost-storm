@@ -14,6 +14,7 @@ export const ZONE_BANNER_CLASS: string = 'zone-banner';
 
 export interface Banners {
   show(title: string, subtitle: string | null, tone: BannerTone): void;
+  busy(): boolean;
 }
 
 export interface BannerRequest {
@@ -93,5 +94,6 @@ export function createBanners(root: HTMLElement, labels: HTMLElement): Banners {
       queue.push(request);
       if (!busy) next();
     },
+    busy: (): boolean => busy,
   };
 }

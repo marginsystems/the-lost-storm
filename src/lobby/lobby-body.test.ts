@@ -6,7 +6,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { Content } from '../../sim/content/types.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { LoadedAttachment, RigClipSet, StanceClipSet } from '../render/character-loader.ts';
-import { bodyKey, floorLift, footSteps, lobbyIdle } from './lobby-body.ts';
+import { bodyKey, floorLift, footSteps, lobbyStanding } from './lobby-body.ts';
 import type { IdleSource, LobbyLook } from './lobby-body.ts';
 
 void test('the deepest sole over the idle is lifted to just above the floor, and a floating hero is lowered onto it', (): void => {
@@ -20,11 +20,11 @@ void test('the lobby hero plays the bare idle with no weapon, the stance idle of
   const bare: StanceClipSet = { idle: new AnimationClip('bare_idle', 1, []), actions: new Map() };
   const clips: RigClipSet = { idle: new AnimationClip('armed_idle', 1, []), run: new AnimationClip('run', 1, []), gaits: [], hit: [], death: [], rise: null, actions: new Map(), unarmed: bare, stances: new Map([['crossbow', aim]]) };
   const holding = (held: boolean, stance: StanceClipSet | null): IdleSource => ({ clips, armed: (): boolean => held, stance: (): StanceClipSet | null => (held ? stance : bare) });
-  assert.equal(lobbyIdle(holding(false, null), false), bare.idle);
-  assert.equal(lobbyIdle(holding(true, aim), true), aim.idle);
-  assert.equal(lobbyIdle(holding(true, null), true), clips.idle);
-  assert.equal(lobbyIdle(holding(false, null), true), clips.idle);
-  assert.equal(lobbyIdle({ ...holding(false, null), clips: { ...clips, unarmed: null } }, false), clips.idle);
+  assert.equal(lobbyStanding(holding(false, null), false).idle, bare.idle);
+  assert.equal(lobbyStanding(holding(true, aim), true).idle, aim.idle);
+  assert.equal(lobbyStanding(holding(true, null), true).idle, clips.idle);
+  assert.equal(lobbyStanding(holding(false, null), true).idle, clips.idle);
+  assert.equal(lobbyStanding({ ...holding(false, null), clips: { ...clips, unarmed: null } }, false).idle, clips.idle);
 });
 
 void test('two looks share a prepared body only when the rig, the clothes and the appearance all match', (): void => {

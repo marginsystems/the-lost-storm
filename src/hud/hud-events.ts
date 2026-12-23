@@ -39,7 +39,7 @@ export interface HudEventsDeps {
   readonly dialogue: Pick<DialogueBox, 'show'>;
   readonly barks: Pick<BarkStrip, 'say' | 'clear'>;
   readonly bagFull: Pick<BagFull, 'show'>;
-  readonly hints: Pick<Hints, 'teaches'>;
+  readonly hints: Pick<Hints, 'teaches' | 'teachesSkill'>;
   readonly overlays: Pick<OverlayManager, 'send'>;
   readonly now: () => number;
   readonly keyOf: (action: ActionId) => string;
@@ -136,6 +136,7 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
           case 'skill_unlocked':
             if (event.hero !== api.world.player.id) break;
             if (event.slot !== null) skillBar.learned(event.slot);
+            if (hints.teachesSkill(event.skill, event.slot)) break;
             banners.show(api.world.content.skills.get(event.skill)?.name ?? event.skill, event.slot === null ? t('New skill · bar full') : t('New skill'), 'quest');
             break;
           case 'level_up':

@@ -5,14 +5,13 @@ import { ContentError, each, fields, items, numeric, text, textList, flag, choic
 import type { FlaskResource } from './flasks.ts';
 import { FLASK_RESOURCES } from './flasks.ts';
 import type { Content } from './types.ts';
-import { t } from '../text/translate.ts';
 
 export const HINT_PANELS = ['inventory', 'tree', 'map'] as const;
 export type HintPanel = (typeof HINT_PANELS)[number];
 
 export const STATIC_KEYS = ['inventory', 'tree', 'map', 'flask', 'names'] as const;
 export const SLOT_KEY: RegExp = /^slot_([1-9])$/;
-export const DESK_WORDS: RegExp = /\b(click\w*|press(es|ed|ing)?|mouse|mice|keyboards?|keys?)\b/i;
+export const DEVICE_WORDS: RegExp = /\b(click\w*|press(es|ed|ing)?|mouse|mice|keyboards?|keys?|tap(s|ped|ping)?|drag\w*|swip\w*|touch\w*)\b/i;
 
 export type HintTrigger =
   | { readonly type: 'game_started' }
@@ -45,11 +44,13 @@ export type HintDone =
   | { readonly type: 'moment_over' }
   | { readonly type: 'flask_upgraded' };
 
+export type HintInputDef = { readonly type: 'none' } | { readonly type: 'walk' } | { readonly type: 'point' } | { readonly type: 'press'; readonly key: string } | { readonly type: 'hold'; readonly key: string };
+
 export interface HintDef {
   readonly id: string;
   readonly trigger: HintTrigger;
   readonly text: string;
-  readonly touch: string;
+  readonly input: HintInputDef;
   readonly done: HintDone;
   readonly after: readonly string[];
   readonly forNewPlayers: boolean;
@@ -59,24 +60,6 @@ export interface HintDef {
 
 export interface HintsDef {
   readonly hints: readonly HintDef[];
-}
-
-export type HintSegment = { readonly type: 'words'; readonly text: string } | { readonly type: 'key'; readonly name: string };
-
-const PLACEHOLDER: RegExp = /\{([a-z_0-9]+)\}/g;
-
-export function hintSegments(template: string): HintSegment[] {
-  const segments: HintSegment[] = [];
-  let from: number = 0;
-  for (const match of template.matchAll(PLACEHOLDER)) {
-    const name: string | undefined = match[1];
-    if (name === undefined) continue;
-    if (match.index > from) segments.push({ type: 'words', text: template.slice(from, match.index) });
-    segments.push({ type: 'key', name });
-    from = match.index + match[0].length;
-  }
-  if (from < template.length) segments.push({ type: 'words', text: template.slice(from) });
-  return segments;
 }
 
 function readTrigger(value: unknown, where: string): HintTrigger {
@@ -151,13 +134,19 @@ function readDone(value: unknown, where: string): HintDone {
   return done;
 }
 
+function readInput(value: unknown, where: string): HintInputDef {
+  const source: Fields = fields(value, where);
+  const type = choice(source, 'type', ['none', 'walk', 'point', 'press', 'hold'] as const, where);
+  return type === 'press' || type === 'hold' ? { type, key: text(source, 'key', where) } : { type };
+}
+
 function readHint(value: unknown, where: string): HintDef {
   const source: Fields = fields(value, where);
   return {
     id: text(source, 'id', where),
     trigger: readTrigger(source['trigger'], `${where}.trigger`),
     text: text(source, 'text', where),
-    touch: text(source, 'touch', where),
+    input: readInput(source['input'], `${where}.input`),
     done: readDone(source['done'], `${where}.done`),
     after: textList(source, 'after', where),
     forNewPlayers: flag(source, 'forNewPlayers', where),
@@ -180,8 +169,9 @@ export function parseHints(value: unknown): HintsDef {
   return { hints };
 }
 
-function keyNames(template: string): ReadonlySet<string> {
-  return new Set<string>(hintSegments(template).flatMap((segment: HintSegment): string[] => (segment.type === 'key' ? [segment.name] : [])));
+function knownKey(name: string, slots: number): boolean {
+  const slot: RegExpMatchArray | null = name.match(SLOT_KEY);
+  return STATIC_KEYS.some((known: string): boolean => known === name) || (slot !== null && Number(slot[1]) <= slots);
 }
 
 export function hintProblems(defs: HintsDef, content: Content): string[] {
@@ -196,31 +186,14 @@ export function hintProblems(defs: HintsDef, content: Content): string[] {
         if (slot >= slots) problems.push(`${hint.id}: skill slot ${slot} does not exist`);
       }
     }
-    for (const segment of [...hintSegments(hint.text), ...hintSegments(hint.touch)]) {
-      if (segment.type !== 'key') continue;
-      const slot: RegExpMatchArray | null = segment.name.match(SLOT_KEY);
-      const known: boolean = STATIC_KEYS.some((name: string): boolean => name === segment.name) || (slot !== null && Number(slot[1]) <= slots);
-      if (!known) problems.push(`${hint.id}: unknown key {${segment.name}}`);
-    }
-    const deskKeys: ReadonlySet<string> = keyNames(hint.text);
-    for (const name of keyNames(hint.touch)) {
-      if (!deskKeys.has(name)) problems.push(`${hint.id}: touch wording names {${name}}, which the desk wording does not`);
-    }
-    if (DESK_WORDS.test(hint.touch)) problems.push(`${hint.id}: touch wording names a mouse or keyboard action`);
+    if ((hint.input.type === 'press' || hint.input.type === 'hold') && !knownKey(hint.input.key, slots)) problems.push(`${hint.id}: unknown key ${hint.input.key}`);
+    if (DEVICE_WORDS.test(hint.text)) problems.push(`${hint.id}: the words name a device action, which the drawn input already shows`);
   }
   return problems;
 }
 
-export function hintWording(hint: HintDef, touch: boolean): string {
-  return touch ? hint.touch : hint.text;
-}
-
-export function hintLine(hint: HintDef, touch: boolean): HintSegment[] {
-  return hintSegments(t(hintWording(hint, touch)));
-}
-
 export function hintSources(defs: HintsDef): readonly string[] {
-  return [...new Set<string>(defs.hints.flatMap((hint: HintDef): string[] => [hint.text, hint.touch]))];
+  return [...new Set<string>(defs.hints.map((hint: HintDef): string => hint.text))];
 }
 
 export function loadHints(content: Content): HintsDef {
