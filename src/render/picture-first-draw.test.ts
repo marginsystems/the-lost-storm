@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import type { Material, Object3D } from 'three';
 import { BufferAttribute, BufferGeometry, Group, InterleavedBuffer, InterleavedBufferAttribute, Mesh, MeshStandardMaterial, OrthographicCamera, RedFormat, RGFormat, Scene, SRGBColorSpace, Texture } from 'three';
 import type { FirstDrawRenderer, FirstDraws } from './picture-first-draw.ts';
-import { createFirstDraws, layoutOf, oneTriangle, withBlankTextures } from './picture-first-draw.ts';
+import { createFirstDraws, oneTriangle, withBlankTextures } from './picture-first-draw.ts';
+import { layoutOf } from './vertex-layout.ts';
 
 interface Program {
   ready: boolean;
@@ -64,14 +65,6 @@ void test('one triangle keeps the vertex layout and the kind of index', (): void
   const tangent: unknown = small.getAttribute('tangent');
   assert.ok(normal instanceof InterleavedBufferAttribute && tangent instanceof InterleavedBufferAttribute);
   assert.equal(normal.data, tangent.data);
-});
-
-void test('a layout tells number types, sizes and normalizing apart', (): void => {
-  const plain: string = layoutOf(solid());
-  const other: BufferGeometry = solid();
-  other.setAttribute('uv', new BufferAttribute(new Float32Array(12), 2));
-  assert.notEqual(layoutOf(other), plain);
-  assert.equal(layoutOf(solid(9)), plain);
 });
 
 void test('a material gets its own textures back, even when the draw fails', (): void => {

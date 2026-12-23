@@ -1,5 +1,6 @@
 import type { BufferGeometry, Material, Object3D } from 'three';
 import { Mesh, SkinnedMesh, Texture } from 'three';
+import { layoutOf } from './vertex-layout.ts';
 
 const TEXTURE_SLOTS: readonly string[] = [
   'map',
@@ -58,18 +59,26 @@ export function programLook(mesh: Mesh): string {
   return [mesh instanceof SkinnedMesh, mesh.castShadow, mesh.receiveShadow, geometryLook(mesh.geometry), ...materials.map(materialLook)].join('|');
 }
 
-export function looksOf(root: Object3D): Set<string> {
+export function drawnLook(mesh: Mesh): string {
+  return `${programLook(mesh)}|${layoutOf(mesh.geometry)}`;
+}
+
+function gather(root: Object3D, look: (mesh: Mesh) => string): Set<string> {
   const looks: Set<string> = new Set<string>();
   root.traverse((object: Object3D): void => {
-    if (isMesh(object)) looks.add(programLook(object));
+    if (isMesh(object)) looks.add(look(object));
   });
   return looks;
+}
+
+export function looksOf(root: Object3D): Set<string> {
+  return gather(root, programLook);
 }
 
 export function newLooks(roots: readonly Object3D[]): Object3D[] {
   const seen: Set<string> = new Set<string>();
   return roots.filter((root: Object3D): boolean => {
-    const fresh: string[] = [...looksOf(root)].filter((look: string): boolean => !seen.has(look));
+    const fresh: string[] = [...gather(root, drawnLook)].filter((look: string): boolean => !seen.has(look));
     for (const look of fresh) seen.add(look);
     return fresh.length > 0;
   });

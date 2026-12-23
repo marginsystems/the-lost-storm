@@ -1,11 +1,11 @@
 import type { Camera, Object3D } from 'three';
 import { BufferAttribute, BufferGeometry, DataTexture, InterleavedBuffer, InterleavedBufferAttribute, Material, Mesh, RedFormat, RGBAFormat, RGFormat, SkinnedMesh, Texture } from 'three';
+import type { Vertices } from './vertex-layout.ts';
+import { isVertices, layoutOf } from './vertex-layout.ts';
 
 const CORNERS = 3;
 const BLANK_BYTES = 4;
 const MORPHED = ['position', 'normal', 'color'] as const;
-
-type Vertices = BufferAttribute | InterleavedBufferAttribute;
 
 export interface FirstDrawRenderer {
   readonly properties: { get(object: unknown): unknown };
@@ -24,10 +24,6 @@ interface Waiting {
   readonly drawn: () => void;
 }
 
-function isVertices(value: unknown): value is Vertices {
-  return value instanceof BufferAttribute || value instanceof InterleavedBufferAttribute;
-}
-
 function isMaterial(value: unknown): value is Material {
   return value instanceof Material;
 }
@@ -38,17 +34,6 @@ function isGeometry(value: unknown): value is BufferGeometry {
 
 function isTexture(value: unknown): value is Texture {
   return value instanceof Texture;
-}
-
-function attributeLayout(name: string, value: unknown): string {
-  if (!isVertices(value)) return name;
-  const stride: number = value instanceof InterleavedBufferAttribute ? value.data.stride : value.itemSize;
-  const offset: number = value instanceof InterleavedBufferAttribute ? value.offset : 0;
-  return [name, value.array.constructor.name, value.itemSize, value.normalized, stride, offset].join(':');
-}
-
-export function layoutOf(geometry: BufferGeometry): string {
-  return Object.entries(geometry.attributes).map(([name, value]: [string, unknown]): string => attributeLayout(name, value)).toSorted().join('|');
 }
 
 export function oneTriangle(geometry: BufferGeometry): BufferGeometry {
