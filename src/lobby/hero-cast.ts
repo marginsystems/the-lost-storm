@@ -5,6 +5,7 @@ export const HERO_CAST = {
   spring: { freq: 2.4, damping: 1 },
   gone: 0.01,
   whole: 0.99,
+  handover: 0.25,
   restSpeed: 0.6,
 } as const;
 
@@ -30,6 +31,7 @@ export interface HeroCast<B extends CastBody> {
   readonly lead: B | null;
   readonly wanted: B | null;
   readonly busy: boolean;
+  readonly absence: number;
   staged(): readonly B[];
   has(key: string): boolean;
   want(key: string, make: () => B | null, visible: boolean): boolean;
@@ -108,7 +110,12 @@ export function createHeroCast<B extends CastBody>(parts: HeroCastParts<B>): Her
     return entry;
   };
 
-  const stepEntry = (entry: CastEntry<B>, dt: number, still: boolean): void => {
+  const stepEntry = (entry: CastEntry<B>, dt: number, still: boolean, leaving: number): void => {
+    if (entry === lead && !still && leaving > HERO_CAST.handover) {
+      stepSpring(entry.level, entry.level.x, HERO_CAST.spring.freq, HERO_CAST.spring.damping, dt);
+      entry.level.x = Math.min(1, Math.max(0, entry.level.x));
+      return;
+    }
     const goal: number = entry === lead ? 1 : 0;
     if (still) {
       entry.level.x = goal;
@@ -133,6 +140,9 @@ export function createHeroCast<B extends CastBody>(parts: HeroCastParts<B>): Her
     },
     get busy(): boolean {
       return target?.ready === false || onStage().some((entry: CastEntry<B>): boolean => entry.level.x !== 1);
+    },
+    get absence(): number {
+      return 1 - Math.max(0, ...onStage().map((entry: CastEntry<B>): number => entry.level.x));
     },
     staged: (): readonly B[] => onStage().map((entry: CastEntry<B>): B => entry.body),
     has: (key: string): boolean => entries.has(key),
@@ -173,7 +183,8 @@ export function createHeroCast<B extends CastBody>(parts: HeroCastParts<B>): Her
     settled: (): Promise<void> => target?.prepared ?? Promise.resolve(),
     step(dt: number, still: boolean): number {
       const shown: readonly CastEntry<B>[] = onStage();
-      for (const entry of shown) stepEntry(entry, dt, still);
+      const leaving: number = Math.max(0, ...shown.map((entry: CastEntry<B>): number => (entry === lead ? 0 : entry.level.x)));
+      for (const entry of shown) stepEntry(entry, dt, still, leaving);
       const highest: number = Math.max(0, ...shown.map((entry: CastEntry<B>): number => entry.level.x));
       let cast: boolean = false;
       for (const entry of shown) {

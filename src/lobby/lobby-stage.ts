@@ -382,7 +382,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   const stepCast = (dt: number): void => {
     const share: number = cast.step(dt, motion.matches);
     lights.shadows(share);
-    shadowMesh?.scale.setScalar(cast.lead === null ? 0 : 1);
+    shadowMesh?.scale.setScalar(1 - cast.absence);
     emotes.step(dt);
     for (const body of cast.staged()) body.step(dt, body === cast.lead ? emotes.resting() : 1, motion.matches);
   };
@@ -415,7 +415,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       camera.zoom = framing.zoom;
       camera.setViewOffset(size.x, size.y, (0.5 - framing.across) * size.x, framing.down * size.y, size.x, size.y);
       camera.updateProjectionMatrix();
-      shaft.step(dt, camera);
+      shaft.step(dt, camera, cast.absence);
       const { bothClouds, sky: skyDetail }: LobbyDetail = detail();
       const lightning: number = dressing.step(dt, camera, motion.matches, bothClouds);
       lights.flash(lightning);
