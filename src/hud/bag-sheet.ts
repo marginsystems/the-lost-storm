@@ -1,9 +1,11 @@
-import { el, replay, retrigger, setText } from './dom.ts';
+import { el, replay, retrigger, setClass, setText } from './dom.ts';
+import { leaveCard } from './leaving-card.ts';
 
 export interface SheetAction {
   readonly name: string;
   readonly ask: string | null;
   readonly refusal: string | null;
+  readonly stays?: true;
   readonly run: () => void;
 }
 
@@ -12,6 +14,7 @@ export interface SheetView {
   readonly card: HTMLElement;
   readonly main: SheetAction | null;
   readonly other: SheetAction | null;
+  readonly light?: string;
 }
 
 export interface BagSheet {
@@ -26,25 +29,50 @@ export const BAG_SHEET = {
   turned: 'turned',
   short: 'short',
   height: '--sheet-height',
+  from: '--sheet-from',
+  to: '--sheet-to',
+  past: 'bag-sheet-past',
+  away: 'away',
+  still: 'still',
+  bare: 'bare',
+  lit: 'lit',
+  light: '--sheet-light',
+  settleMs: 700,
 } as const;
 
-interface SheetButton {
-  set(action: SheetAction | null): void;
+export interface SheetPause {
+  start(now: number): void;
+  over(now: number): boolean;
 }
 
-function sheetButton(parent: HTMLElement, className: string): SheetButton {
+export function createSheetPause(): SheetPause {
+  let until: number = 0;
+  return {
+    start(now: number): void {
+      until = now + BAG_SHEET.settleMs;
+    },
+    over: (now: number): boolean => now >= until,
+  };
+}
+
+interface SheetButton {
+  set(action: SheetAction | null, live: boolean): void;
+}
+
+function sheetButton(parent: HTMLElement, className: string, pause: SheetPause): SheetButton {
   const button: HTMLButtonElement = el('button', className, parent);
   button.type = 'button';
   let held: SheetAction | null = null;
   let asked: boolean = false;
   button.addEventListener('click', (): void => {
-    if (held === null) return;
+    if (held === null || !pause.over(performance.now())) return;
     if (held.refusal !== null) {
       retrigger(button, 'deny');
       setText(button, held.refusal, true);
       return;
     }
     if (asked || held.ask === null) {
+      if (held.stays === true) pause.start(performance.now());
       held.run();
       return;
     }
@@ -53,13 +81,14 @@ function sheetButton(parent: HTMLElement, className: string): SheetButton {
     setText(button, held.ask, true);
   });
   return {
-    set(action: SheetAction | null): void {
+    set(action: SheetAction | null, live: boolean): void {
       held = action;
       asked = false;
-      button.hidden = action === null;
+      button.inert = action === null;
+      setClass(button, BAG_SHEET.away, action === null);
       button.classList.remove('asking', 'deny');
       button.classList.toggle(BAG_SHEET.short, action !== null && action.refusal !== null);
-      if (action !== null) button.textContent = action.name;
+      if (action !== null) setText(button, action.name, live);
     },
   };
 }
@@ -68,8 +97,9 @@ export function createBagSheet(panel: HTMLElement): BagSheet {
   const element: HTMLDivElement = el('div', 'bag-sheet', panel);
   const body: HTMLDivElement = el('div', 'bag-sheet-body', element);
   const row: HTMLDivElement = el('div', 'bag-sheet-actions', element);
-  const main: SheetButton = sheetButton(row, 'bag-sheet-main');
-  const other: SheetButton = sheetButton(row, 'bag-sheet-other');
+  const pause: SheetPause = createSheetPause();
+  const main: SheetButton = sheetButton(row, 'bag-sheet-main', pause);
+  const other: SheetButton = sheetButton(row, 'bag-sheet-other', pause);
   element.inert = true;
   let key: string | null = null;
   let cell: HTMLElement | null = null;
@@ -83,16 +113,31 @@ export function createBagSheet(panel: HTMLElement): BagSheet {
   });
   return {
     show(view: SheetView, from: HTMLElement): void {
-      if (key !== null) replay(body, BAG_SHEET.turned);
+      const live: boolean = key !== null;
+      const before: number = body.offsetHeight;
+      const past: HTMLElement | null = live ? leaveCard(body, body.firstElementChild, body, BAG_SHEET.past) : null;
       key = view.key;
-      body.replaceChildren(view.card);
-      main.set(view.main);
-      other.set(view.other);
+      body.classList.remove(BAG_SHEET.turned);
+      body.replaceChildren(view.card, ...(past === null ? [] : [past]));
+      setClass(row, BAG_SHEET.still, !live);
+      setClass(row, BAG_SHEET.bare, view.main === null && view.other === null);
+      main.set(view.main, live);
+      other.set(view.other, live);
+      const after: number = body.offsetHeight;
       element.inert = false;
       element.classList.add(BAG_SHEET.open);
       pick(from);
       from.style.setProperty(BAG_SHEET.height, `${element.offsetHeight}px`);
+      row.classList.remove(BAG_SHEET.still);
       from.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (view.light !== undefined) {
+        element.style.setProperty(BAG_SHEET.light, view.light);
+        replay(element, BAG_SHEET.lit);
+      }
+      if (!live) return;
+      body.style.setProperty(BAG_SHEET.from, `${before}px`);
+      body.style.setProperty(BAG_SHEET.to, `${after}px`);
+      replay(body, BAG_SHEET.turned);
     },
     hide(): void {
       if (key === null) return;

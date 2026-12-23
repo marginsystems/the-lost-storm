@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { pictureRows } from './picture-lift.ts';
 import type { BitmapPixels, PictureReply } from './picture-worker.ts';
 import { answerPicture, attachPictureWorker } from './picture-worker.ts';
-import { straightRows } from './pixel-readback.ts';
 import { encodePng } from './png.ts';
 
 interface CountedBitmap extends ImageBitmap {
@@ -33,7 +33,7 @@ void test('a bitmap comes back as the same picture file the main thread would ha
   const reply: PictureReply | null = await answerPicture({ id: 7, bitmap: held }, (): BitmapPixels => ({ pixels: TOP_FIRST, width: 1, height: 2 }));
   assert.ok(reply !== null && reply.ok);
   assert.equal(reply.id, 7);
-  const here: Blob = await encodePng(straightRows(BOTTOM_FIRST, 1, 2), 1, 2);
+  const here: Blob = await encodePng(pictureRows(BOTTOM_FIRST, 1, 2), 1, 2);
   assert.deepEqual(new Uint8Array(await reply.png.arrayBuffer()), new Uint8Array(await here.arrayBuffer()));
   assert.equal(held.closed(), 1);
 });
