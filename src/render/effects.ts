@@ -136,7 +136,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const transients: Transients = createTransients(scene);
   const feel: CombatFeel = createCombatFeel(camera);
   let wash: HurtWash = CALM_WASH;
-  const dashTrails: DashTrails = createDashTrails(scene, particles);
   const wake: HeroWake = createHeroWake(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
@@ -163,6 +162,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const trails: SpellTrails = createSpellTrails(scene);
   const sparkScale = (): number => kitBudget(renderBudget().name, motion.reduced).sparkScale;
   const hitBurst: HitBurst = createHitBurst(scene);
+  const dashTrails: DashTrails = createDashTrails(scene, particles, hitBurst.scatter);
   const kit: EffectKit = createEffectKit(scene, sparking(particles, hitBurst.scatter, (): number => 1), riseLight, (): KitBudget => kitBudget(renderBudget().name, motion.reduced));
 
   const spray: Spray = sprayInto(particles);
@@ -227,7 +227,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     }
     if (event.skill.vfx.style === 'roll') {
       const roller = findActor(world, event.actorId);
-      if (roller !== null) dashTrails.start(event.actorId, roller.pos, event.direction, colorOf(event.skill.vfx.shadow?.color ?? event.skill.vfx.color), foamOf(event.skill.vfx));
+      if (roller !== null) dashTrails.start(event.actorId, roller.pos, event.direction, colorOf(event.skill.vfx.shadow?.color ?? event.skill.vfx.color), colorOf(event.skill.vfx.color), foamOf(event.skill.vfx));
     }
     const hero: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.actorId);
     if (event.skill.press?.type === 'travel' && hero !== undefined) {
