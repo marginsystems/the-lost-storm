@@ -15,6 +15,22 @@
   left: 160px;
 }
 
+.rehearsal-fades.rising {
+  top: 40px;
+  animation: fade-rise var(--spring-smooth-ms) var(--drift-ease) infinite alternate;
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0.9;
+    translate: 0 1.6px;
+  }
+  20%,
+  to {
+    opacity: 1;
+  }
+}
+
 .fade {
   position: relative;
   flex: none;
@@ -63,6 +79,23 @@
 .fade.cut .fade-paint {
   left: -4px;
   top: -3px;
+}
+
+.fade.bar {
+  width: 200px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(10, 13, 20, 0.02);
+  will-change: auto;
+}
+
+.fade.bar .fade-paint {
+  inset: 0;
+  width: auto;
+  height: auto;
+  background: rgba(10, 13, 20, 0.04);
+  transform-origin: left center;
+  transform: scaleX(0.5);
 }
 
 .fade.scroll {

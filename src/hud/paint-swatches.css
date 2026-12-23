@@ -16,7 +16,7 @@
   overflow: hidden;
 }
 
-.rehearsal-swatches.busy .swatch {
+.rehearsal-swatches:is(.busy, .alone) .swatch {
   will-change: transform;
 }
 
@@ -33,7 +33,7 @@
   fill: #8cf;
 }
 
-.swatch:is(.track, .level, .bright, .flow) .swatch-paint {
+.swatch:is(.track, .level, .bright, .dial, .flow) .swatch-paint {
   inset: 10px 0 auto;
   height: 4px;
   border-radius: 2px;
@@ -41,17 +41,31 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
-.swatch:is(.track, .level, .bright, .flow) .swatch-paint::before {
+.swatch:is(.track, .level, .bright, .dial, .flow) .swatch-paint::before {
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg, #3f95cc, #a83);
 }
 
-.swatch.track .swatch-paint::before {
+.swatch:is(.track, .dial) .swatch-paint::before {
   border-radius: 3px;
   transform-origin: left center;
   transform: scaleX(0.013);
+}
+
+.swatch.dial .swatch-paint::before {
+  background: radial-gradient(circle, #3f95cc, #a83);
+}
+
+.swatch.haze .swatch-paint {
+  inset: 2px;
+  translate: 0.3px 0.3px;
+  background: radial-gradient(closest-side, rgba(5, 8, 13, 0.36), rgba(5, 8, 13, 0.27) 34%, rgba(5, 8, 13, 0.1) 66%, rgba(5, 8, 13, 0.02) 88%, rgba(5, 8, 13, 0));
+}
+
+.rehearsal-swatches.curved .swatch.haze .swatch-paint {
+  background: radial-gradient(closest-side, rgba(5, 8, 13, 0.36), rgba(5, 8, 13, 0.27) 34%, rgba(5, 8, 13, 0));
 }
 
 .swatch.level .swatch-paint::before {
@@ -104,6 +118,54 @@
   color: #cfd8e2;
 }
 
+.swatch.loud {
+  width: 240px;
+  height: 110px;
+}
+
+.swatch.loud .swatch-paint::before {
+  content: '1284';
+  display: block;
+  font-family: var(--serif);
+  font-size: 40px;
+  font-weight: 700;
+  color: #ffbe3c;
+  text-shadow:
+    0 2px 1px rgba(0, 0, 0, 0.8),
+    0 0 12px rgba(0, 0, 0, 0.5);
+  transform-origin: left top;
+  scale: 2.1;
+}
+
+.swatch.sunk {
+  height: 60px;
+  border-radius: 6px;
+}
+
+.swatch.sunk .swatch-paint {
+  left: 40px;
+  top: 6px;
+  width: 46px;
+  height: 46px;
+  border-radius: 5px;
+  background: rgba(241, 208, 107, 0.14);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+
+.swatch.soft {
+  width: 110px;
+  height: 110px;
+}
+
+.swatch.soft svg {
+  width: 100px;
+  height: 100px;
+  fill: none;
+  stroke: #8cf;
+  stroke-width: 5px;
+  translate: 0.3px 0.3px;
+}
+
 .swatch.faint .swatch-paint {
   inset: 10px 0 auto;
   height: 9px;
@@ -146,6 +208,20 @@
   animation: swatch-lit var(--spring-smooth-ms) var(--drift-ease) infinite alternate;
 }
 
+.swatch.drawn .swatch-paint {
+  inset: 2px 40px 2px 2px;
+  border-radius: 6px 6px 5px 5px;
+  background: linear-gradient(180deg, #414a59, #262d39);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.swatch.drawn svg {
+  fill: none;
+  stroke: #8cf;
+  stroke-width: 2.6px;
+  animation: swatch-drawn var(--spring-smooth-ms) var(--drift-ease) infinite alternate;
+}
+
 .swatch.glow .swatch-paint {
   animation: swatch-glow var(--spring-smooth-ms) var(--drift-ease) infinite alternate;
 }
@@ -156,6 +232,15 @@
   }
   to {
     width: 1%;
+  }
+}
+
+@keyframes swatch-drawn {
+  from {
+    stroke: #8cf;
+  }
+  to {
+    stroke: #fa3;
   }
 }
 

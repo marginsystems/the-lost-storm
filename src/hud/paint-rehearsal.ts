@@ -3,7 +3,7 @@ import { el, label } from './dom.ts';
 import { HUD_GATE } from './hud-gate.ts';
 import type { FadeTray } from './paint-fades.ts';
 import { layFades } from './paint-fades.ts';
-import { layBusySwatches, layCurvedSwatches, layFlatSwatches } from './paint-swatches.ts';
+import { layBusySwatches, layCurvedSwatches, layFlatSwatches, laySoftSwatch } from './paint-swatches.ts';
 
 export const PAINT_REHEARSAL = {
   gather: 2,
@@ -23,6 +23,8 @@ export const PAINT_REHEARSAL = {
   panels: ['.inventory-panel'],
   scaled: { from: 40, to: 96, nudge: 0.3 },
 } as const;
+
+type CardLook = 'plain' | 'worn';
 
 interface FightState {
   readonly selector: string;
@@ -252,7 +254,14 @@ function layScaled(stage: HTMLElement): void {
   pen.drawImage(picture, nudge, nudge, to - 2 * nudge, to - 2 * nudge);
 }
 
-function laySamples(root: HTMLElement, tips: readonly HTMLElement[], samples: HTMLElement): void {
+function layTips(tips: readonly HTMLElement[], samples: HTMLElement, cards: CardLook): void {
+  for (const [at, tip] of tips.entries()) {
+    if (cards === 'worn' && at % 2 === 0) tip.firstElementChild?.classList.add('tip-equipped');
+    el('div', cards === 'worn' ? 'hud-tooltip cards visible' : 'hud-tooltip visible', samples).append(tip);
+  }
+}
+
+function laySamples(root: HTMLElement, tips: readonly HTMLElement[], samples: HTMLElement, cards: CardLook): void {
   layCluster(samples, root);
   layDescent(samples);
   layTarget(samples);
@@ -260,7 +269,7 @@ function laySamples(root: HTMLElement, tips: readonly HTMLElement[], samples: HT
   layMeter(samples);
   layNotes(samples);
   layLoot(samples);
-  for (const tip of tips) el('div', 'hud-tooltip visible', samples).append(tip);
+  layTips(tips, samples, cards);
 }
 
 function layPanels(root: HTMLElement, stage: HTMLElement): void {
@@ -282,7 +291,7 @@ export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLEle
       next.style.cssText = root.style.cssText;
       next.setAttribute('aria-hidden', 'true');
       const flat: HTMLElement = el('div', 'rehearsal-sheet flat', next);
-      laySamples(root, tips(), flat);
+      laySamples(root, tips(), flat, 'plain');
       layGlows(flat);
       el('div', 'rehearsal-wash', flat);
       layFlatSwatches(flat);
@@ -293,10 +302,11 @@ export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLEle
     spread(): void {
       if (stage === null) return;
       const next: HTMLElement = stage;
-      laySamples(root, tips(), el('div', 'rehearsal-samples', next));
+      laySamples(root, tips(), el('div', 'rehearsal-samples', next), 'worn');
       layBars(next);
       layScaled(next);
       layBusySwatches(next);
+      laySoftSwatch(next);
       layPanels(root, next);
       const over: HTMLElement = el('div', 'paint-rehearsal-over', root.parentElement);
       over.setAttribute('aria-hidden', 'true');
