@@ -11,6 +11,7 @@ export interface JointHull {
 
 type Attribute = BufferAttribute | InterleavedBufferAttribute;
 
+const SKINNED: readonly string[] = ['position', 'skinIndex', 'skinWeight'];
 const EMPTY: JointHull = { all: [], beside: [], girth: [] };
 const STEPS: readonly number[] = [-1, 0, 1];
 const TOWARDS: readonly Vector3[] = STEPS.flatMap((x: number): Vector3[] => STEPS.flatMap((y: number): Vector3[] => STEPS.map((z: number): Vector3 => new Vector3(x, y, z))))
@@ -43,10 +44,10 @@ function mainJoint(joints: Attribute, weights: Attribute, index: number): number
 function pointsByJoint(meshes: readonly SkinnedMesh[]): ReadonlyMap<string, readonly Vector3[]> {
   const found: Map<string, Vector3[]> = new Map<string, Vector3[]>();
   for (const mesh of meshes) {
-    const position: Attribute | undefined = mesh.geometry.getAttribute('position');
-    const joints: Attribute | undefined = mesh.geometry.getAttribute('skinIndex');
-    const weights: Attribute | undefined = mesh.geometry.getAttribute('skinWeight');
-    if (position === undefined || joints === undefined || weights === undefined) continue;
+    if (!SKINNED.every((name: string): boolean => mesh.geometry.hasAttribute(name))) continue;
+    const position: Attribute = mesh.geometry.getAttribute('position');
+    const joints: Attribute = mesh.geometry.getAttribute('skinIndex');
+    const weights: Attribute = mesh.geometry.getAttribute('skinWeight');
     const intoJoint: readonly Matrix4[] = mesh.skeleton.boneInverses.map((inverse: Matrix4): Matrix4 => new Matrix4().multiplyMatrices(inverse, mesh.bindMatrix));
     for (let index: number = 0; index < position.count; index++) {
       const joint: number | null = mainJoint(joints, weights, index);

@@ -156,26 +156,27 @@ function follow(joint: RestJoint, share: number, pace: number): void {
   node.updateWorldMatrix(false, true);
 }
 
+function settle(joint: RestJoint, ground: number, share: number, pace: number, fall: number): void {
+  from.setFromMatrixPosition(joint.node.matrixWorld);
+  goal.set(0, 0, 0);
+  const whole = (): number => lowestBelow(joint, Infinity);
+  const own = (): number => lowestHeld(joint);
+  const clear: number = fall > 0 ? whole() - ground : 0;
+  if (clear > 0 && clear < Infinity) {
+    swingTo(-Math.min(fall, clear), FLOOR_REST.droopMost);
+    if (afterSwing(whole) < ground - FLOOR_REST.dip) goal.set(0, 0, 0);
+  } else {
+    const low: number = own();
+    if (low < ground) swingTo(ground - low, 0);
+    if (low < ground && afterSwing(own) < low) goal.set(0, 0, 0);
+  }
+  follow(joint, share, pace);
+  for (const child of joint.next) settle(child, ground, share, pace, 0);
+}
+
 export function createFloorRest(root: Object3D, body: RestingBody): FloorRest {
   const limbs: readonly RestJoint[] = [...body.arms, ...body.legs];
   let raised: number = 0;
-  const settle = (joint: RestJoint, ground: number, share: number, pace: number, fall: number): void => {
-    from.setFromMatrixPosition(joint.node.matrixWorld);
-    goal.set(0, 0, 0);
-    const whole = (): number => lowestBelow(joint, Infinity);
-    const own = (): number => lowestHeld(joint);
-    const clear: number = fall > 0 ? whole() - ground : 0;
-    if (clear > 0 && clear < Infinity) {
-      swingTo(-Math.min(fall, clear), FLOOR_REST.droopMost);
-      if (afterSwing(whole) < ground - FLOOR_REST.dip) goal.set(0, 0, 0);
-    } else {
-      const low: number = own();
-      if (low < ground) swingTo(ground - low, 0);
-      if (low < ground && afterSwing(own) < low) goal.set(0, 0, 0);
-    }
-    follow(joint, share, pace);
-    for (const child of joint.next) settle(child, ground, share, pace, 0);
-  };
   return {
     apply(dt: number, floor: number, share: number, size: number): void {
       for (const limb of limbs) putBack(limb);
