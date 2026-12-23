@@ -28,7 +28,7 @@ import { createStrokes } from './effects-strokes.ts';
 import { minionBurst } from './minion-bursts.ts';
 import { createMendPulses, type MendPulses } from './mend-pulse.ts';
 import type { Shockwave } from './shockwave.ts';
-import { createShockwave } from './shockwave.ts';
+import { charged, createShockwave } from './shockwave.ts';
 import type { Telegraphs } from './telegraphs.ts';
 import { createTelegraphs } from './telegraphs.ts';
 import { hurtKick } from './volley-kick.ts';
@@ -256,7 +256,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         if (event.echo || !bladeDrew(event.actorId)) slash(event.origin.x, event.origin.z, event.direction, delivery.reach * hits.heftReach(weight), delivery.arcDegrees, color, event.team === 'monster');
         else flashLight(event.origin.x + event.direction.x * delivery.reach * EFFECTS.bladeAhead, EFFECTS.bladeHeight, event.origin.z + event.direction.z * delivery.reach * EFFECTS.bladeAhead, color, EFFECTS.bladeLight * (1 + weight));
         if (weight <= 0) break;
-        hits.thump(event.origin, event.direction, delivery.reach, weight, color);
+        hits.thump(event.origin, event.direction, delivery.reach, weight, event.skill.vfx.lightning === null ? color : charged(color));
         break;
       }
       case 'nova':
