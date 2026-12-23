@@ -20,7 +20,7 @@ function strike(struck: SkillDef): Struck {
   let added: number = 0;
   let sprays: number = 0;
   const kit: EffectKit = createEffectKit(new Group(), QUIET, (): void => {}, () => KIT_BUDGETS.desktop);
-  const shockwave = createShockwave({ add: (): void => void (added += 1), spray: (): void => void (sprays += 1), flashLight: (): void => {}, shade: (): void => {}, kit, dust: new Color() });
+  const shockwave = createShockwave({ add: (): void => void (added += 1), spray: (): void => void (sprays += 1), flashLight: (): void => {}, shade: (): void => {}, char: (): void => {}, kit, dust: new Color() });
   shockwave(0, 0, 4, new Color(0x7fd4ff), struck);
   return { added, sprays, strands: kit.strands.active };
 }

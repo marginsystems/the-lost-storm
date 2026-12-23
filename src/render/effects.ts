@@ -70,6 +70,7 @@ import type { TailwindGlow } from './tailwind-glow.ts';
 import { createTailwindGlow } from './tailwind-glow.ts';
 import type { HitBurst } from './hit-burst.ts';
 import { createHitBurst, hitBurstKeeper } from './hit-burst.ts';
+import { groundStainKeeper } from './ground-stains.ts';
 import { sparking, sprayInto } from './spark-spray.ts';
 import type { Spray } from './spark-spray.ts';
 import type { DeathBursts } from './death-bursts.ts';
@@ -140,7 +141,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const wake: HeroWake = createHeroWake(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), weaponGleamKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
+  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), weaponGleamKeeper(), groundStainKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
   const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
@@ -184,7 +185,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const tethers: ReviveTethers = createReviveTethers(scene, colorOf);
   const shimmers: GuardShimmers = createGuardShimmers({ parent: scene, spray, colorOf, most: (): number => GUARD_SHIMMERS[renderBudget().name] });
   const fightLight: FightLight = createFightLight({ parent: scene, flash: flashLight, spray: sparkle, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), colorOf, glows: (): number => FIGHT_GLOWS[renderBudget().name] });
-  const shockwave: Shockwave = createShockwave({ add, spray: sparkle, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), kit, dust: DUST });
+  const shockwave: Shockwave = createShockwave({ add, spray: sparkle, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), char: (x: number, z: number, radius: number): void => hits.char(x, z, radius), kit, dust: DUST });
 
   const burst = (x: number, z: number, radius: number, skill: SkillDef): void => {
     const color: Color = colorOf(skill.vfx.color);
