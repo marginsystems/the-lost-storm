@@ -19,6 +19,8 @@ import { reloadPage } from './gpu-release.ts';
 import { createHintStore } from './hints-store.ts';
 import type { Hud } from './hud/hud-api.ts';
 import type { FrameTicks } from './hud/paint-rehearsal.ts';
+import type { ArrivalPart, LoadProgress, Report } from './cover/load-progress.ts';
+import { ARRIVAL_LOAD, createLoadProgress } from './cover/load-progress.ts';
 import type { PauseMenu } from './hud/pause-menu.ts';
 import { startKeepPrompt } from './keep/keep-start.ts';
 import { fadePageOut } from './landing/leave.ts';
@@ -61,6 +63,12 @@ const TITLE_START = {
   arrivalMs: 1000,
 } as const;
 
+export type ArrivalLoad = LoadProgress<ArrivalPart>;
+
+export function createArrivalLoad(): ArrivalLoad {
+  return createLoadProgress(ARRIVAL_LOAD);
+}
+
 export interface TitleParts {
   readonly boot: TitleBoot;
   readonly services: GameServices;
@@ -85,6 +93,7 @@ export interface TitleParts {
   readonly queue: Command[];
   readonly titleWarm: TitleWarm;
   readonly ready: () => Promise<unknown>;
+  readonly load: ArrivalLoad;
   readonly qualityTier: () => string;
   readonly leavePlay: () => LobbyFlow | null;
   readonly wantCarried: () => void;
@@ -245,7 +254,11 @@ function wireLobby(parts: TitleParts, switcher: CharacterSwitch, startOver: () =
     enterColour: (): string => arrivalColour(world),
     begin: (): void => beginPlay(parts),
     ready: (): Promise<void> => Promise.all([parts.ready(), switcher.ready()]).then((): void => undefined),
-    rehearse: (): Promise<void> => parts.hud.rehearsePaint(browserTicks()),
+    rehearse: (): Promise<void> => {
+      const drawn: Report = parts.load.reporter('interface');
+      return parts.hud.rehearsePaint(browserTicks(), drawn).then((): void => drawn(1, 1));
+    },
+    load: parts.load,
     startOver: (): void => void startOver(),
     characters: {
       serverUrl: parts.serverUrl,

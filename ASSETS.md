@@ -1356,6 +1356,8 @@ The [MIT licence](licenses/Road-Gates-MIT.txt) covers these original build123d a
 
 The title screen's gate is not one of these models. It is a picture of a scene this project built for it, with no outside model in it: `src/title-gate/scene.webp` (the piers, walls, road, trees and fog), `src/title-gate/scene-tall.webp` (the middle of the same picture, for phones), `src/title-gate/leaves.webp` (the two leaves, cut out so they can swing), `src/title-gate/stones.webp` (the outline of the piers and walls, so the view past them can give way to the lobby) and `src/title-gate/mist.webp`. `blender/build_title_scene.py` models and renders it, taking the folder of textures, an output folder, the width, the samples and the passes (`3200 192 scene,leaves,mist` for the shipped pictures, `3200 48 stones` for the outline), and `blender/pack_title_scene.sh` crops and packs the renders with `ffmpeg` and `cwebp`. Its surfaces use the `iron`, `lichen_rock` and `dark_cobble` textures listed in this file, all CC0.
 
+The storm that covers a load is this project's own picture too: `src/cover/storm-left.webp` and `src/cover/storm-right.webp`, two banks of cloud computed from noise by `node tools/build-storm-cover.ts`, with no outside picture in them.
+
 ## Sluice Yard waterwheel and piston pump
 
 Original build123d and Blender models by The Lost Storm contributors under the [MIT licence](licenses/Sluice-Mill-MIT.txt).

@@ -279,35 +279,6 @@ body[data-lobby] #vignette {
   visibility: hidden;
 }
 
-.lobby-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 66;
-  pointer-events: none;
-  background: #05070b;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity var(--spring-smooth-ms) var(--spring-smooth),
-    visibility 0s linear var(--spring-smooth-ms);
-}
-
-.lobby-veil.on {
-  opacity: 1;
-  visibility: visible;
-  transition:
-    opacity var(--spring-smooth-ms) var(--spring-smooth),
-    visibility 0s;
-}
-
-.lobby-veil::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--dither);
-  background-size: var(--dither-size);
-}
-
 @media (max-height: 520px) and (orientation: landscape) {
   .lobby-screen {
     grid-template-columns: minmax(190px, 230px) minmax(0, 1fr) minmax(190px, 230px);

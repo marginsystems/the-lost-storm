@@ -27,9 +27,7 @@ function setUp(): Run {
       log.push(`cover ${colour ?? 'none'}`);
       return Promise.resolve();
     },
-    hold(): Promise<void> {
-      return Promise.resolve();
-    },
+    progress: (): void => undefined,
     lift(): Promise<void> {
       log.push('lift');
       return new Promise<void>((resolve: () => void): void => void lifts.push(resolve));

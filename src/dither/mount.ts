@@ -58,8 +58,6 @@ export function mountBackdrops(): void {
   if (title !== null) keepWhileShown(title, mountDither(title, { className: 'title-backdrop', layers: BACKDROPS.title, eager: true, marks: MOUNT.painted, maxRatio: MOUNT.sharp }));
   const enter: HTMLElement | null = document.getElementById('title-enter');
   if (enter !== null) mountThresholdBloom(enter);
-  const fade: HTMLElement | null = document.getElementById('fade');
-  if (fade !== null) mountDither(fade, { className: 'veil-mist', layers: BACKDROPS.veilMist, eager: true, marks: MOUNT.painted, maxRatio: MOUNT.soft });
   const vignette: HTMLElement | null = document.getElementById('vignette');
   if (vignette === null) return;
   mountDither(vignette, { className: 'vignette-edge', layers: BACKDROPS.edge, eager: true, marks: MOUNT.painted, maxRatio: MOUNT.soft });

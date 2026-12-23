@@ -75,7 +75,7 @@ import { createSaleOffer } from './sale-offer.ts';
 import { createTipRehearsal, createTipStage, rehearsalItems } from './tip-rehearsal.ts';
 import type { TipRehearsal, TipStage } from './tip-rehearsal.ts';
 import { createPaintRehearsal, createPaintStage } from './paint-rehearsal.ts';
-import type { FrameTicks, PaintRehearsal } from './paint-rehearsal.ts';
+import type { FrameTicks, PaintRehearsal, RehearsalTally } from './paint-rehearsal.ts';
 import { createTooltip } from './tooltip.ts';
 import type { Tooltip } from './tooltip.ts';
 import { sceneCovered } from './scene-cover.ts';
@@ -364,8 +364,8 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
       rehearsal.step(api.world.zone);
       painted.step();
     },
-    rehearsePaint(ticks: FrameTicks): Promise<void> {
-      return painted.run(ticks);
+    rehearsePaint(ticks: FrameTicks, tally?: RehearsalTally): Promise<void> {
+      return painted.run(ticks, tally);
     },
     coversScene(): boolean {
       return sceneCovered(overlays.state());

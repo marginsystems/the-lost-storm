@@ -82,7 +82,7 @@ import { createFigureGauge, figureJoints } from './render/figure-gauge.ts';
 import { reloadPage } from './gpu-release.ts';
 import { createPlaySession, type PlaySession } from './play-session.ts';
 import { createTitleWarm, titleWork, type TitleWarm } from './title-warm.ts';
-import { startTitle } from './title-start.ts';
+import { createArrivalLoad, startTitle, type ArrivalLoad } from './title-start.ts';
 import { createPlayHud, type PlayHud } from './play-hud.ts';
 import { createPlayScene, type PlayScene } from './play-scene.ts';
 import { companyWearListener, createPlayEvents, type PlayEvents } from './play-events.ts';
@@ -353,7 +353,8 @@ async function start(): Promise<void> {
     },
   });
   const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
-  const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground);
+  const arrivalLoad: ArrivalLoad = createArrivalLoad();
+  const bootWarm: Promise<void> = warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'));
   const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, stage, actors, loot, pictures, hud, steered: pauseBackground }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
   requestAnimationFrame((): void => hud.warm());
   void titleWarm.behind(bootWarm);
@@ -387,6 +388,7 @@ async function start(): Promise<void> {
     queue,
     titleWarm,
     ready: (): Promise<unknown> => Promise.all([effects.ready, bootWarm]),
+    load: arrivalLoad,
     qualityTier,
     leavePlay,
     wantCarried,

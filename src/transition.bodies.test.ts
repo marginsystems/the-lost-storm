@@ -51,7 +51,7 @@ function run(): Run {
   const errors: unknown[] = [];
   const veil: Veil = {
     cover: (): Promise<void> => Promise.resolve(),
-    hold: (): Promise<void> => Promise.resolve(),
+    progress: (): void => undefined,
     lift: (): Promise<void> => {
       log.push('lift');
       return Promise.resolve();

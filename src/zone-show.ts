@@ -2,6 +2,7 @@ import type { ZoneDef } from '../sim/content/types.ts';
 import type { World } from '../sim/world/types.ts';
 import type { Timers } from './backend/backend.ts';
 import { createBrowserTimers } from './browser-timers.ts';
+import type { LoadProgress, Report, ZonePart } from './cover/load-progress.ts';
 import type { Actors } from './render/actors.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { LootView } from './render/loot-view.ts';
@@ -11,6 +12,7 @@ import { PACED_WORK, browserPacer, gpuPaced, heldWhile, warmupPacer } from './re
 import type { Rainfall } from './render/rainfall.ts';
 import type { Stage } from './render/stage.ts';
 import { standLift } from './render/terrain-lift.ts';
+import type { WarmTally } from './render/warm-up.ts';
 import { WARM_UP, waitWithin, warmUpWithin } from './render/warm-up.ts';
 import type { GraphicsPreset } from './settings/settings.ts';
 import type { BuiltZone } from './transition.ts';
@@ -25,7 +27,7 @@ export interface ZoneWarmDeps {
   readonly rain: Pick<Rainfall, 'standIns'>;
 }
 
-export type ZoneWarm = (waitMs: number, paused?: () => boolean) => Promise<void>;
+export type ZoneWarm = (waitMs: number, paused?: () => boolean, tally?: WarmTally) => Promise<void>;
 
 export interface ZoneShowDeps {
   readonly timers: Timers;
@@ -43,11 +45,12 @@ export interface ZoneShowDeps {
   readonly clearOut: () => Promise<void>;
   readonly cleared: () => void;
   readonly arrived: () => void;
+  readonly progress?: LoadProgress<ZonePart>;
 }
 
 export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
   const { world, zones, stage, actors, loot, rain } = deps;
-  return async (waitMs: number, inView?: () => boolean): Promise<void> => {
+  return async (waitMs: number, inView?: () => boolean, tally?: WarmTally): Promise<void> => {
     const covered: boolean = inView === undefined;
     const paused: () => boolean = inView ?? ((): boolean => false);
     const pacer: FramePacer = browserPacer();
@@ -55,7 +58,17 @@ export function createZoneWarm(deps: ZoneWarmDeps): ZoneWarm {
     const budget: FrameBudget = (): number => (covered && warming.caughtUp() ? PACED_WORK.frameBudgetMs : 0);
     const late: FramePacer = gpuPaced(heldWhile(pacer, paused), stage.gpu);
     const echoes = await actors.prepareZone(world);
-    return warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warming, late, budget);
+    return warmUpWithin(stage, stage.scene, stage.camera, [...echoes, ...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), waitMs, zones.settled(), warming, late, budget, tally);
+  };
+}
+
+const GROUND_STEPS: number = 2;
+
+function countGround(report: Report | undefined): () => void {
+  let done: number = 0;
+  return (): void => {
+    done += 1;
+    report?.(done, GROUND_STEPS);
   };
 }
 
@@ -64,9 +77,12 @@ export function createZoneShow(deps: ZoneShowDeps): () => Promise<BuiltZone> {
   return async (): Promise<BuiltZone> => {
     zones.clear();
     deps.cleared();
+    const raised: () => void = countGround(deps.progress?.reporter('ground'));
     const characters: Promise<unknown> = deps.characters();
-    const ready: Promise<void> = waitWithin(Promise.all([actors.raise(world), characters]), deps.timers, WARM_UP.bodiesWaitMs);
+    const bodies: Promise<void> = Promise.all([actors.raise(world), characters]).then(raised);
+    const ready: Promise<void> = waitWithin(bodies, deps.timers, WARM_UP.bodiesWaitMs);
     await zones.raise();
+    raised();
     stage.setAmbience(world.zone.ambience);
     stage.setOpeningEdgeAntialias(0);
     stage.setHeroLight(world.zone.heroLight);
@@ -81,7 +97,7 @@ export function createZoneShow(deps: ZoneShowDeps): () => Promise<BuiltZone> {
     stage.follow(x, z, world.zone.floorHeight + lift, 0);
     const hideWarm: () => void = world.zone.moments === null ? effects.showKeepers() : effects.showWarm(x, z);
     try {
-      await deps.warm(deps.waitMs());
+      await deps.warm(deps.waitMs(), undefined, deps.progress?.reporter('world'));
       await deps.clearOut();
       zones.prepareNear();
       deps.arrived();

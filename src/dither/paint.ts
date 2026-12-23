@@ -43,10 +43,6 @@ const PAINT = {
   maxStops: 8,
 } as const;
 
-export function transparent(): Rgba {
-  return { r: 0, g: 0, b: 0, a: 0 };
-}
-
 export function rgba(r: number, g: number, b: number, a: number): Rgba {
   return { r, g, b, a };
 }

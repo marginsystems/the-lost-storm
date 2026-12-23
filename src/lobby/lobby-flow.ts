@@ -7,6 +7,7 @@ import type { CharacterLibrary } from '../render/character-loader.ts';
 import type { FramePacer } from '../render/paced-work.ts';
 import { WARM_UP } from '../render/warm-up.ts';
 import { warnInConsole } from '../backend/console-log.ts';
+import type { ArrivalPart, LoadProgress } from '../cover/load-progress.ts';
 import type { Veil } from '../transition.ts';
 import { createVeil, VEIL } from '../veil.ts';
 import { BOUNDED_WAIT, framesWithin, within } from '../bounded-wait.ts';
@@ -74,6 +75,7 @@ export interface LobbyFlowParts {
   readonly begin: () => void;
   readonly ready: () => Promise<void>;
   readonly rehearse: () => Promise<void>;
+  readonly load: LoadProgress<ArrivalPart>;
   readonly enterColour: () => string | null;
   readonly startOver: () => void;
   readonly chooseHero: (id: string) => void;
@@ -143,6 +145,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
   };
   const stage: LobbyStage = createLobbyStage(parts.content, parts.library, parts.loader, parts.warmPacer);
   const veil: Veil = createVeil(parts.veil);
+  parts.load.follow(veil.progress);
   let active: boolean = false;
   let busy: boolean = false;
   let held: boolean = false;
@@ -194,6 +197,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     const fromLobby: boolean = !into && active;
     holdControls(true);
     if (!into) screen.hide();
+    parts.load.begin(['world']);
     if (!covered) await veil.cover(colour);
     await within(hold(), createBrowserTimers(), WARM_UP.compileWaitMs);
     await rehearse().catch((error: unknown): void => warnInConsole(`Drawing the interface ahead failed: ${String(error)}`));
