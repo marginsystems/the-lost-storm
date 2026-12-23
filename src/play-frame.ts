@@ -211,12 +211,12 @@ function drawWorld(parts: PlayFrameParts, time: FrameTime, happened: readonly Wo
   const { opening } = extras;
   const fxWorld: World = hideout?.fxWorld(world) ?? world;
   scene.actors.sync(stepping ? time.worldDt : 0, world, input.hoveredId, fxWorld);
-  const tint: Color | null = scene.effects.showWorn(scene.actors.takeWorn(world), world);
-  if (tint !== null) scene.actors.lightBody(tint, WORN_LIGHT.bodyFlash);
   loot.sync(world, hideout?.drops());
   opening.update(parts.travel.transition.blocking);
   stage.setOpeningEdgeAntialias(opening.wakeAir);
   extras.journalCount?.update();
+  const tint: Color | null = scene.effects.showWorn(scene.actors.takeWorn(world), world);
+  if (tint !== null) scene.actors.lightBody(tint, WORN_LIGHT.bodyFlash);
   aimCamera(parts, time, happened, fxWorld);
   if (!hud.coversScene()) overlays.update(time.dt, world, input.hoveredId, hideout?.tags(), hideout?.drops());
   drawSurroundings(parts, time);
