@@ -106,6 +106,7 @@ export function handleHazardBurst(kit: EffectBurstKit, event: Extract<WorldEvent
 
 export function handleEchoBurst(kit: EffectBurstKit, event: Extract<WorldEvent, { type: 'skill_impact' }>): void {
   const delivery = event.skill.delivery;
+  if (delivery.type === 'projectile') return;
   const radius: number = delivery.type === 'nova' ? delivery.radius : delivery.type === 'arc' ? delivery.reach * EFFECT_BURSTS.echoArcScale : EFFECT_BURSTS.echoMinRadius;
   const color: Color = ECHO_GLOW;
   kit.ring(event.origin.x, event.origin.z, radius, color.clone().multiplyScalar(EFFECT_BURSTS.echoRingGlow), EFFECT_BURSTS.echoRingTime);

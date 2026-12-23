@@ -501,6 +501,9 @@ h1 {
     transition: none;
     opacity: 1;
     transform: none;
+  }
+
+  .home-reveal .home-card-stagger > .home-card {
     translate: none;
   }
 }

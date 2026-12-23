@@ -107,6 +107,7 @@ async function start(): Promise<void> {
   const unsupported: string | null = unsupportedReason(probeBrowser(window, Array.prototype));
   if (unsupported !== null) throw new UnsupportedBrowser(unsupported);
   const services: GameServices = await startGameServices({ title, serverUrl, watching: watchAsked !== null });
+  boot.progress.report('settings', 1, 1);
   const { content, backend, account, loadingSave, lobby, gameSettings, titleBar, drawTitleKeys } = services;
   mountTitleBuildLine([title, element('lobby', HTMLDivElement)], content, mobile.touch);
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier, gameSettings.get().graphics.display));
@@ -119,6 +120,7 @@ async function start(): Promise<void> {
 
   const save: SaveData | null = await loadingSave;
   const portal: PortalSdk = await portalSdk;
+  boot.progress.report('save', 1, 1);
   if (save !== null) {
     titleBar.current = save.bar;
     drawTitleKeys();
@@ -157,11 +159,13 @@ async function start(): Promise<void> {
   const propDresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressedProp(content, dress, material, propDressing(world.zone));
   const parts: ZoneParts = zoneParts({ world, content, loader, scene: stage.scene, renderer: stage.renderer, quality: mobile.quality, gate: loadGate, nearPrepMs: GAME.nearPrepMs });
   const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([loadCharacters(loader, content, dresser, needsFor(world.player.equipped, world.player.hero, world.player.appearance)), parts.build()]);
+  boot.progress.report('models', 1, 1);
   void privateClips.then((clips: PrivateClips): void => usePrivateClips(library, content.player.heroes.map((hero: HeroDef): string => hero.rig), clips));
   await Promise.all(world.heroes.filter((other: PlayerState): boolean => other.id !== world.player.id).map((other: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(other.equipped, other.hero, other.appearance), loadGate).catch((error: unknown): void => {
     warnInConsole(`Loading the body of hero ${other.id} failed: ${String(error)}`);
   })));
   const loot: LootView = createLootView(stage.scene, library);
+  boot.progress.report('scene', 1, 4);
   loadingStarter = false;
   const zones: ZoneStage = createZoneStage(parts, firstView);
   const placeRay: Raycaster = new Raycaster();
@@ -181,6 +185,7 @@ async function start(): Promise<void> {
   };
   const send: (command: Command) => void = sendAfterBreaks(portal, sendNow);
   const scene: PlayScene = createPlayScene({ boot, services, world, stage, camera, loader, library, propDresser, zones });
+  boot.progress.report('scene', 2, 4);
   const { particles, effects, actors } = scene;
   const gaugeHero = (): FigureGauge => createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
   let figureGauge: FigureGauge = gaugeHero();
@@ -208,6 +213,7 @@ async function start(): Promise<void> {
       if (watching === null) void leavePlay()?.open();
     },
   });
+  boot.progress.report('scene', 3, 4);
   const { pictures, wantCarried, pauseMenu, qualityTier, hud, overlays, hideout, ladder } = play;
   if (watching === null && hideout?.copy.remote() !== true) services.minter?.prime();
   const input: Input = createInput(canvas, window, world, camera, hud, gameSettings, {
@@ -365,7 +371,7 @@ async function start(): Promise<void> {
   if (backend.freshStart()) statusLine.show(titleNotice('freshStart'));
   else if (backend.setAside()) statusLine.show(titleNotice('setAside'));
   else status.classList.add('quiet');
-  await startTitle({
+  startTitle({
     boot,
     services,
     selection,
@@ -399,7 +405,7 @@ async function start(): Promise<void> {
     regauge: (): void => {
       figureGauge = gaugeHero();
     },
-    rebuild: (): Promise<BuiltZone> => showZone([]),
+    rebuild: (): Promise<BuiltZone> => showZone([], arrivalLoad.reporter('world')),
     watched: watching === null ? null : (): void => {
       watchCaptionView = createWatchCaption(duelWatch?.captionHolder ?? element('hud', HTMLDivElement));
     },

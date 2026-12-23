@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content } from '../../sim/content/types.ts';
 import { zoneModels, zoneSurfaces } from './zone-assets.ts';
+import { shoreGroundSurfaces } from '../../sim/content/shore-surfaces.ts';
 
 const content: Content = loadContent();
 
@@ -21,12 +22,12 @@ void test('a void zone keeps the models of its glimpses and of the rubble along 
   assert.ok(checked > 0);
 });
 
-void test('a void zone keeps the surface of every pool on its shore, so releasing other zones never frees a texture the pools still draw', (): void => {
+void test('a void zone keeps every surface of its shore ground, so releasing other zones never frees a texture the ground still draws', (): void => {
   let checked: number = 0;
   for (const zone of content.zones.values()) {
     const kept: Set<string> = zoneSurfaces(content, zone);
-    for (const pool of zone.void?.shore?.pools ?? []) {
-      assert.ok(kept.has(pool.surface), `${zone.id} does not keep ${pool.surface}`);
+    for (const id of shoreGroundSurfaces(zone.void?.shore)) {
+      assert.ok(kept.has(id), `${zone.id} does not keep ${id}`);
       checked += 1;
     }
   }

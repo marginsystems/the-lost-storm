@@ -1,4 +1,4 @@
-import type { ReadonlyVec2 } from '../../sim/math.ts';
+import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 import { distance } from '../../sim/math.ts';
 import type { World } from '../../sim/world/types.ts';
 
@@ -14,6 +14,12 @@ export interface ShorePlace {
 
 export function wantedPlace(world: World): ShorePlace | null {
   return world.shore === null ? null : { at: { x: world.shore.at.x - world.shift.x, z: world.shore.at.z - world.shift.z }, facing: world.shore.facing };
+}
+
+export function toShore(place: ShorePlace, at: ReadonlyVec2): Vec2 {
+  const x: number = at.x - place.at.x;
+  const z: number = at.z - place.at.z;
+  return { x: x * place.facing.z - z * place.facing.x, z: x * place.facing.x + z * place.facing.z };
 }
 
 export function samePlace(one: ShorePlace | null, other: ShorePlace | null): boolean {

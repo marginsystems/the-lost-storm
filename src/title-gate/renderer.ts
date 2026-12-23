@@ -4,6 +4,7 @@ import { GATE_EYE, GATE_PASSAGE_EYE, GATE_WINDOWS, gateLens, gateView } from './
 import type { GateView, GateWindow } from './frame.ts';
 import { finishProgram, frameCopy, gridMesh, noiseTexture, pictureTexture, seedMesh, startProgram } from './gl-kit.ts';
 import type { FrameCopy, GateContext, GateMesh, GatePicture, GateProgram, GateTexture, PendingProgram } from './gl-kit.ts';
+import { GATE_MOTION } from './motion.ts';
 import type { GatePose } from './motion.ts';
 
 export const GATE_DRAWN = {
@@ -43,6 +44,8 @@ export interface GateMoment {
   readonly time: number;
   readonly fire: number;
   readonly bolt: number;
+  readonly fill: number;
+  readonly flash: number;
   readonly sinceRelease: number | null;
   readonly sincePart: number | null;
   readonly mistAlone: number | null;
@@ -150,6 +153,8 @@ export function createGateRenderer(gl: GateContext, pictures: GatePictures, plat
     gl.uniform1f(made.spot('u_ring'), pose.ring);
     gl.uniform1f(made.spot('u_angle'), pose.angle);
     gl.uniform1f(made.spot('u_glow'), pose.glow);
+    gl.uniform1f(made.spot('u_fill'), moment.fill);
+    gl.uniform1f(made.spot('u_flash'), moment.flash);
     gl.uniform1f(made.spot('u_seam'), pose.seam);
     gl.uniform1f(made.spot('u_dawn'), pose.dawn);
     gl.uniform1f(made.spot('u_fire'), moment.fire);
@@ -157,6 +162,7 @@ export function createGateRenderer(gl: GateContext, pictures: GatePictures, plat
     gl.uniform1f(made.spot('u_clear'), pose.clear);
     gl.uniform1f(made.spot('u_mist'), pose.mist);
     gl.uniform1f(made.spot('u_thin'), moment.mistAlone ?? -1);
+    gl.uniform1f(made.spot('u_waited'), Math.max(0, (moment.sincePart ?? 0) - GATE_MOTION.cross.takes.mist));
     gl.uniform3f(made.spot('u_mistColour'), ...moment.mistColour);
     return made;
   };
