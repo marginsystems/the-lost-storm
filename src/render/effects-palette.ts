@@ -5,7 +5,6 @@ export const EMBER: Color = new Color(0xff8a2e);
 export const DUST: Color = new Color(0x2a3442);
 export const TELEGRAPH: Color = new Color(0xc65a4a);
 export const WHITE: Color = new Color(0xffffff);
-export const ROOT: Color = new Color(0x5d7a52);
 
 export function createColorCache(): (hex: string) => Color {
   const colors: Map<string, Color> = new Map<string, Color>();

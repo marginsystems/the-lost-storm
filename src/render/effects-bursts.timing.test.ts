@@ -89,6 +89,22 @@ void test('handleEchoBurst draws an after-image ring, sparks, and light flash fo
   assert.deepEqual(recorded.flashes, [EFFECT_BURSTS.echoLight]);
 });
 
+void test('an echo that is a shot brings its own release and adds no burst at the caster', (): void => {
+  const world: World = shapeArena([]);
+  const { kit, recorded } = makeKit();
+  handleEchoBurst(kit, {
+    type: 'skill_impact',
+    actorId: world.player.id,
+    team: 'player',
+    skill: must(world.content.skills.get('ghost_wave'), 'ghost_wave'),
+    origin: { x: 4, z: 2 },
+    direction: { x: 0, z: 1 },
+    hits: 0,
+    echo: true,
+  });
+  assert.deepEqual([recorded.rings.length, recorded.sprays.length, recorded.flashes.length], [0, 0, 0]);
+});
+
 void test('handleReviveBurst draws a visible stitch burst on the raised monster and a thread from the mender', (): void => {
   const world: World = shapeArena([]);
   const mender: MonsterState = dummy(world, offset(2, 0));

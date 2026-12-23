@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Color, Group } from 'three';
 import { noseOf, shotTail, solidShot, TAIL_LOOKS } from './shot-bodies.ts';
-import type { SpentPose, SpentShot, SpentShots } from './spent-shots.ts';
+import type { Landing, SpentPose, SpentShot, SpentShots } from './spent-shots.ts';
 import { createSpentShots, landingOf, SPENT_SHOTS, spentPose, staysAfter } from './spent-shots.ts';
 
 const NOSE: number = noseOf('quarrel');
@@ -12,7 +12,7 @@ function tipOf(pose: SpentPose): { readonly up: number; readonly along: number }
   return { up: pose.up - NOSE * Math.sin(pose.pitch), along: pose.along + NOSE * Math.cos(pose.pitch) };
 }
 
-function shotOn(parent: Group, solid: boolean = true): SpentShot {
+function shotOn(parent: Group, solid: boolean = true, landing: Landing = solid ? 'floor' : 'body'): SpentShot {
   const white: Color = new Color(1, 1, 1);
   const mesh: Group = new Group();
   const tail = shotTail(TAIL_LOOKS.quarrel, { color: white, hot: white, cool: white }, 1);
@@ -20,7 +20,7 @@ function shotOn(parent: Group, solid: boolean = true): SpentShot {
   mesh.add(tail.mesh);
   if (bolt !== null) mesh.add(bolt);
   parent.add(mesh);
-  return { mesh, solid: bolt, tail, tailLength: 2, size: 1, nose: NOSE, drop: 0.3, landing: solid ? 'floor' : 'body' };
+  return { mesh, solid: bolt, tail, tailLength: 2, size: 1, nose: NOSE, drop: 0.3, landing };
 }
 
 void test('a wall, a body, the end of the flight and a flight cut short are told apart, and only a pointed shot stays behind', (): void => {
@@ -96,4 +96,17 @@ void test('one bolt too many makes the oldest sink early instead of vanishing', 
   assert.equal(spent.count, SPENT_SHOTS.kept);
   spent.clear();
   assert.equal(parent.children.length, 0);
+});
+
+void test('a shot cut short in the air takes no bolt out of the floor', (): void => {
+  const parent: Group = new Group();
+  const spent: SpentShots = createSpentShots();
+  for (let index: number = 0; index < SPENT_SHOTS.kept; index += 1) spent.keep(shotOn(parent));
+  for (let index: number = 0; index < 3; index += 1) spent.keep(shotOn(parent, true, 'air'));
+  spent.update(SPENT_SHOTS.sink + FRAME, false);
+  assert.equal(spent.count, SPENT_SHOTS.kept);
+  spent.keep(shotOn(parent));
+  spent.update(SPENT_SHOTS.sink + FRAME, false);
+  assert.equal(spent.count, SPENT_SHOTS.kept);
+  spent.clear();
 });
