@@ -59,7 +59,7 @@ export function flightSteps(from: FlightPoint, to: FlightPoint, count: number = 
 }
 
 function shownPart(part: HudPart): HTMLElement | null {
-  for (const found of document.querySelectorAll<HTMLElement>(`[${HUD_GATE.partAttribute}~='${part}']`)) if (found.getClientRects().length > 0) return found;
+  for (const found of document.querySelectorAll<HTMLElement>(`[${HUD_GATE.partAttribute}~='${part}']`)) if (found.getClientRects().length > 0 && getComputedStyle(found).visibility !== 'hidden') return found;
   return null;
 }
 
@@ -80,7 +80,7 @@ function land(target: HTMLElement, flight: RewardFlight): void {
   flight.landed?.();
 }
 
-export function flyReward(flight: RewardFlight): boolean {
+function fly(flight: RewardFlight): boolean {
   const target: HTMLElement | null = shownPart(flight.to);
   if (target === null) return false;
   if (window.matchMedia(REWARD_FLIGHT.still).matches) {
@@ -97,4 +97,9 @@ export function flyReward(flight: RewardFlight): boolean {
     land(target, flight);
   });
   return true;
+}
+
+export function flyReward(flight: RewardFlight): void {
+  if (fly(flight)) return;
+  window.requestAnimationFrame((): void => void fly(flight));
 }
