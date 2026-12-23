@@ -8,7 +8,7 @@ import { instancedProp, releaseShoreBatch } from './shore-props.ts';
 import type { Placed, ShoreBatch } from './shore-props.ts';
 
 const content: Content = loadContent();
-const placed: readonly Placed[] = [{ placed: { prop: 'crag_a', x: 0, z: 0, rotationDegrees: 0, scale: 1 }, scale: 1 }];
+const placed: readonly Placed[] = [{ placed: { prop: 'crag_a', x: 0, z: 0, sink: 0, rotationDegrees: 0, scale: 1 }, scale: 1 }];
 
 function propDef(tint: string | null, height: number): PropDef {
   const def: PropDef | undefined = content.props.get('crag_a');

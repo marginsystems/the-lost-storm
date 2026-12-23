@@ -8,7 +8,7 @@ import { stepEncounters } from '../../sim/world/encounters.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { World } from '../../sim/world/types.ts';
 import { must } from '../../test/support.ts';
-import { WAKE_ARCH } from '../opening/wake-reveal.ts';
+import { WAKE_ARCH, wakeArchLeft } from '../opening/wake-reveal.ts';
 import { MIST } from './mist-field.ts';
 import { glimpseUniforms } from './void-glimpse.ts';
 import type { VoidGlimpses } from './void-glimpse.ts';
@@ -114,9 +114,13 @@ void test('the wake arch and baked shadows emerge together, keep their alignment
     assert.equal(baked.x, world.player.pos.x + WAKE_ARCH.offsetX);
     assert.equal(baked.y, world.player.pos.z + WAKE_ARCH.offsetZ);
     world.wake = null;
-    view.update(4, WAKE_ARCH.hold, world, focus);
+    view.update(30, 26, world, { ...focus, wakeAir: 0 });
     assert.equal(group.visible, true);
-    view.update(5, 1, world, focus);
+    assert.equal(glimpses.uniforms.uVeilShow.value, VOID_VIEW.glimpseOpacity);
+    world.player.pos = { x: world.player.pos.x + WAKE_ARCH.leave * 2, z: world.player.pos.z };
+    view.update(31, 0.1, world, focus);
+    assert.equal(group.visible, true);
+    view.update(34, 1 / WAKE_ARCH.fadeRate, world, focus);
     assert.equal(group.visible, false);
     assert.equal(group.scale.x, 1);
     assert.equal(baked.z, 0);
@@ -125,6 +129,11 @@ void test('the wake arch and baked shadows emerge together, keep their alignment
   } finally {
     view.dispose();
   }
+});
+
+void test('the arch a new player woke under stands behind them, in the surf too, until they have walked off', (): void => {
+  assert.equal(wakeArchLeft(WAKE_ARCH.leave - 1), false);
+  assert.equal(wakeArchLeft(WAKE_ARCH.leave + 1), true);
 });
 
 void test('returning in Act II, revisiting the mist, and already owning the journal keep the original distant gusts', (): void => {
