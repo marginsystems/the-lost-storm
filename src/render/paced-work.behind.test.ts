@@ -64,12 +64,15 @@ void test('under a cover the next step is already waiting when one ends, so the 
   assert.equal(card.left(), 0);
 });
 
+async function endsBeforeNext(card: SlowCard, pacer: FramePacer): Promise<void> {
+  card.send();
+  const trailing: Promise<boolean> | undefined = pacer.nextBehind?.();
+  assert.equal(await trailing, false);
+  assert.equal(card.left(), 0);
+}
+
 void test('in view every step is finished before the next one is sent', async (): Promise<void> => {
   const card: SlowCard = slowCard();
-  for (const pacer of [coverPace(card.timer, card.gpu, (): boolean => false).pacer, gpuPaced(card.timer, card.gpu)]) {
-    card.send();
-    const trailing: Promise<boolean> | undefined = pacer.nextBehind?.();
-    assert.equal(await trailing, false);
-    assert.equal(card.left(), 0);
-  }
+  await endsBeforeNext(card, coverPace(card.timer, card.gpu, (): boolean => false).pacer);
+  await endsBeforeNext(card, gpuPaced(card.timer, card.gpu));
 });
