@@ -1009,6 +1009,7 @@ sh tools/half-textures.sh
 | `public/textures/burlap_color.webp`, `public/textures/burlap_normal.webp`, `public/textures/burlap_orm.webp`, `public/textures/half/burlap_color.webp`, `public/textures/half/burlap_normal.webp`, `public/textures/half/burlap_orm.webp` | "Hessian 230" (`hessian_230`) | colormass, Rico Cilliers | CC0 1.0 |
 | `public/textures/pale_weave_color.webp`, `public/textures/half/pale_weave_color.webp` | "Hessian 230" (`hessian_230`), bleached: `burlap_color.webp` in grey with `ffmpeg -vf "scale=512:512:flags=lanczos,format=gray,eq=contrast=0.34:brightness=0.36"`, for cloth that takes any tint | colormass, Rico Cilliers | CC0 1.0 |
 | `public/textures/plaster_color.webp`, `public/textures/plaster_normal.webp`, `public/textures/plaster_orm.webp`, `public/textures/half/plaster_color.webp`, `public/textures/half/plaster_normal.webp`, `public/textures/half/plaster_orm.webp` | "Worn Plaster Wall" (`worn_plaster_wall`) | Dimitrios Savva | CC0 1.0 |
+| `public/textures/cut_stone_color.webp`, `public/textures/half/cut_stone_color.webp` | "Worn Plaster Wall" (`worn_plaster_wall`), with the upright post cut out and the two sides blended over it, for blocks of cut stone | Dimitrios Savva, edited for this game | CC0 1.0 |
 | `public/textures/slates_color.webp`, `public/textures/slates_normal.webp`, `public/textures/slates_orm.webp`, `public/textures/half/slates_color.webp`, `public/textures/half/slates_normal.webp`, `public/textures/half/slates_orm.webp` | "Roof Slates 02" (`roof_slates_02`) | Rob Tuytel | CC0 1.0 |
 | `public/textures/bark_color.webp`, `public/textures/bark_normal.webp`, `public/textures/bark_orm.webp`, `public/textures/half/bark_color.webp`, `public/textures/half/bark_normal.webp`, `public/textures/half/bark_orm.webp` | "Bark Brown 02" (`bark_brown_02`) | Rob Tuytel | CC0 1.0 |
 | `public/textures/leather_color.webp`, `public/textures/leather_normal.webp`, `public/textures/leather_orm.webp`, `public/textures/half/leather_color.webp`, `public/textures/half/leather_normal.webp`, `public/textures/half/leather_orm.webp` | "Brown Leather" (`brown_leather`) | Rob Tuytel | CC0 1.0 |
@@ -1239,15 +1240,22 @@ Standing stones, arches, spires and steps for the opening area, in `public/model
 
 Both standing stones keep the source material names. The game dresses them in the shared `hall_stone` surface, so their shipped models omit the source images.
 
-The stone steps goes from 2,061 to 1,707 triangles. The broken arch goes from 1,604 to 1,348 triangles. Together they use 3,055 triangles, down from 3,665. The opening route in the In-Between uses each mesh twice. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, retain the original shore outlines from commit `183689f`.
+The stone steps goes from 2,061 to 1,707 triangles. The opening route in the In-Between uses it twice. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, retain the original shore outlines from commit `183689f`.
 
-For a source rebuild, import the source objects for these two meshes using the shore workflow above and compress the GLBs before applying the pass.
+For a source rebuild, import the source object using the shore workflow above and compress the GLB before applying the pass.
 
 To reproduce the reduction directly, start with the compressed GLBs in commit `183689f`. Apply one pass and recompress.
 
 ```bash
-node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/shore/stone_steps.glb public/models/shore/arch_ruined_broken.glb
-node tools/compress-models.ts public/models/shore/stone_steps.glb public/models/shore/arch_ruined_broken.glb
+node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/shore/stone_steps.glb
+node tools/compress-models.ts public/models/shore/stone_steps.glb
+```
+
+The broken arch, `public/models/shore/arch_ruined_broken.glb`, is this project's own work, under MIT like the other models it builds. `tools/build-arch.ts` lays it stone by stone from the numbers in `tools/arch-stones.ts`: 43 blocks with worn edges and knocked-off corners, wedge-shaped stones in the ring, a base and a cap on each pillar, 2,671 triangles. It keeps the outline in `data/footprints.json` that the older arch had.
+
+```bash
+node tools/build-arch.ts public/models/shore/arch_ruined_broken.glb
+node tools/compress-models.ts public/models/shore/arch_ruined_broken.glb
 ```
 
 The stag statue uses 2,222 triangles. Start with the compressed original in commit `33fd6aa`, apply one simplification pass, then recompress. Keep its existing collision outline in `data/footprints.json`.
@@ -1287,7 +1295,6 @@ Poly Pizza (https://poly.pizza) lists each model below with the licence "Public 
 
 | File | Poly Pizza model | Author | Licence | Changes |
 |---|---|---|---|---|
-| `public/models/shore/arch_ruined_broken.glb` | "Modular Ruins Pack" (https://poly.pizza/m/F2LAK03B0r), object `Wall_ArchRound_Broken` | Quaternius | CC0 1.0 | Single object kept, scaled to 6 m wide |
 | `public/models/shore/statue_stag_plinth.glb` | "Modular Ruins Pack" (https://poly.pizza/m/F2LAK03B0r), object `Statue_Stag` | Quaternius | CC0 1.0 | Single object kept, scaled to 4.6 m tall |
 | `public/models/shore/stone_steps.glb` | "Modular Ruins Pack" (https://poly.pizza/m/F2LAK03B0r), object `Stairs_2` | Quaternius | CC0 1.0 | Single object kept, scaled to 3 m wide |
 | `public/models/shore/rock_pillar_faceted.glb` | "Rock Large" (https://poly.pizza/m/d2VWOdthtR) | Quaternius | CC0 1.0 | Scaled to 9.5 m tall and 4.6 m wide, palette texture replaced by a flat dark grey colour |

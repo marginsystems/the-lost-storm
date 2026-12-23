@@ -11,7 +11,7 @@ export const WAKE_GROUND_LOOK = {
   light: { base: 0.95, relief: 2.6, least: 0.1 },
   pool: { right: 0.75, down: 1.9, wide: 4.2, deep: 1.9, sideRight: -3.9, sideDown: 4.4, sideWide: 1.3, sideDeep: 0.6, gain: 0.8, frag: 0.62, fine: 0.5, wild: 0.3, wildFrom: 0.62, stand: 0.33, silt: 0.07, shift: 0.02, edge: 0.09, rim: 0.25, rimDark: 0.55, bed: 0.25, shallow: 0.55, deepAt: 0.3 },
   sky: { mirror: 0.6, height: 8, scale: 0.5, drift: 0.035, from: 0.33, to: 0.73, sheen: 0.03, ripple: 0.05, rippleCell: 5, rippleRate: 0.6 },
-  arch: { pillar: 1.24, half: 0.2, spring: 1.6, gapFrom: 0.4, gapTo: 1.1, stump: 2.05, soft: 0.03, course: 0.21, joint: 0.09, mortar: 0.5, dim: 0.7, bright: 1.25 },
+  arch: { pillar: 1.24, half: 0.2, crown: 0.09, haunch: 0.84, spring: 1.54, gapFrom: 0.4, gapTo: 1.1, stump: 2.05, soft: 0.03, course: 0.2, joint: 0.09, mortar: 0.5, dim: 0.7, bright: 1.25 },
 } as const;
 
 const HEAD: string = `
@@ -29,7 +29,8 @@ float wakeArch( vec2 at ) {
   float pillar = ( 1.0 - wakeBand( abs( abs( at.x ) - $arch.pillar$ ), $arch.half$ ) ) * ( 1.0 - wakeBand( at.y, $arch.spring$ ) );
   vec2 above = at - vec2( 0.0, $arch.spring$ );
   float block = ( floor( above.y / $arch.course$ ) + 0.5 ) * $arch.course$;
-  float ring = wakeBand( length( above ), $arch.pillar$ - $arch.half$ ) * ( 1.0 - wakeBand( length( vec2( above.x, block ) ), $arch.pillar$ + $arch.half$ ) ) * step( 0.0, above.y );
+  float back = max( 1.0 - wakeBand( length( above ), $arch.pillar$ + $arch.crown$ ), wakeBand( abs( above.x ), $arch.haunch$ ) * ( 1.0 - wakeBand( length( vec2( above.x, block ) ), $arch.pillar$ + $arch.half$ ) ) );
+  float ring = wakeBand( length( above ), $arch.pillar$ - $arch.half$ ) * back * step( 0.0, above.y );
   float gap = wakeBand( at.x, $arch.gapFrom$ ) * ( 1.0 - wakeBand( at.x, $arch.gapTo$ ) * ( 1.0 - wakeBand( at.y, $arch.stump$ ) ) );
   return max( pillar, ring * ( 1.0 - gap ) );
 }
