@@ -1,9 +1,11 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, ShaderMaterial } from 'three';
 import type { Scene } from 'three';
 import type { SkillDef } from '../../sim/content/types.ts';
+import type { VfxStyle } from '../../sim/content/vfx-types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { findActor } from '../../sim/world/combat.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
+import { isSolid } from './shot-bodies.ts';
 import { floorUp } from './terrain-lift.ts';
 
 type Shape = 'cut' | 'cinder' | 'fork' | 'spire' | 'coil' | 'gust' | 'lance' | 'weave' | 'fall' | 'dial' | 'tide';
@@ -36,6 +38,7 @@ const TRAILS = {
   brief: 0.24, duration: 0.43, bossLife: 1.42, echoDelay: 0.2,
   projectile: 1.1, chain: 0.94, beam: 0.92, blink: 1.13, self: 0.65, launch: 1.45, cast: 1.2,
 } as const;
+const BLOWS: ReadonlySet<VfxStyle> = new Set<VfxStyle>(['claw', 'slash', 'heave', 'gap']);
 type Rank = 'common' | 'boss';
 
 function rankOf(world: World, id: number): Rank | null {
@@ -43,6 +46,14 @@ function rankOf(world: World, id: number): Rank | null {
   if (actor?.kind !== 'monster') return null;
   return actor.def.boss === null ? 'common' : 'boss';
 }
+
+export function throwsLight({ vfx, delivery, leap }: Pick<SkillDef, 'vfx' | 'delivery' | 'leap'>): boolean {
+  if (vfx.lightning !== null) return true;
+  if (vfx.punch !== null || isSolid(vfx.body)) return false;
+  if (vfx.style === 'shockwave') return delivery.type !== 'arc' && leap === null;
+  return !BLOWS.has(vfx.style);
+}
+
 const FULL = Math.PI * 2;
 
 function shapeOf(skill: SkillDef): Shape {
@@ -120,7 +131,7 @@ export function createSpellTrails(scene: Scene): SpellTrails {
   scene.add(mesh);
 
   const emit = (skill: SkillDef, pos: Vec2, rank: Rank | null, radius: number, direction?: Vec2, arc?: number): void => {
-    if (radius <= 0 || rank === null) return;
+    if (radius <= 0 || rank === null || (rank === 'common' && !throwsLight(skill))) return;
     const shape: Shape = arc !== undefined ? 'cut' : direction !== undefined ? 'lance' : shapeOf(skill);
     const slot: number = active.findIndex((v: Volley): boolean => v.rank === 'common' && rank === 'boss');
     if (active.length >= TRAILS.volleys && slot < 0) return;
