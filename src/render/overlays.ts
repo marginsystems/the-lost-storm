@@ -41,7 +41,6 @@ export const OVERLAYS = {
 } as const;
 
 export interface OverlayHooks {
-  readonly findLabel: string;
   nameKeys(): readonly string[];
   heightOf(actorId: number): number;
   labelRiseOf(actorId: number, dt: number): number;
