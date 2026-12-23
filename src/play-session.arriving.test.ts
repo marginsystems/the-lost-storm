@@ -13,6 +13,7 @@ void test('the player is arriving while the lobby moves in either direction, whe
     get moving(): boolean {
       return state.moving;
     },
+    covering: false,
     render: (): boolean => false,
     open: (): Promise<void> => Promise.resolve(),
     straight: (): boolean => false,

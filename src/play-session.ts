@@ -9,6 +9,7 @@ export interface PlaySession {
   readonly lobbyOpen: boolean;
   readonly lobbySteered: boolean;
   readonly arriving: boolean;
+  readonly covering: boolean;
   readonly inWorld: boolean;
   readonly begin: () => void;
   readonly leave: () => void;
@@ -49,6 +50,9 @@ export function createPlaySession(known: boolean): PlaySession {
     },
     get arriving(): boolean {
       return lobby?.moving === true;
+    },
+    get covering(): boolean {
+      return lobby?.covering === true;
     },
     get inWorld(): boolean {
       return playing && !lobbyOpen();

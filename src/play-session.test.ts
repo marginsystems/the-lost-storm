@@ -7,6 +7,7 @@ import { createPlaySession } from './play-session.ts';
 interface FakeLobby extends LobbyFlow {
   active: boolean;
   moving: boolean;
+  covering: boolean;
   held: boolean;
 }
 
@@ -14,6 +15,7 @@ function fakeLobby(): FakeLobby {
   const lobby: FakeLobby = {
     active: false,
     moving: false,
+    covering: false,
     held: false,
     render: (): boolean => false,
     open: (): Promise<void> => Promise.resolve(),
@@ -62,6 +64,15 @@ void test('a lobby counts as steered only once it is attached and held', (): voi
   assert.equal(session.lobbySteered, false);
   session.attach(lobby);
   assert.equal(session.lobbySteered, true);
+});
+
+void test('the storm covers a session only through its lobby', (): void => {
+  const session: PlaySession = createPlaySession(true);
+  const lobby: FakeLobby = fakeLobby();
+  lobby.covering = true;
+  assert.equal(session.covering, false);
+  session.attach(lobby);
+  assert.equal(session.covering, true);
 });
 
 void test('switching to a character that never played forgets the name and the visit', (): void => {
