@@ -14,8 +14,6 @@ import type { VoidLight } from './void-light.ts';
 import { createVoidLight, VOID_LIGHT } from './void-light.ts';
 import type { ShorePlace } from './shore-place.ts';
 import { placeToDraw, samePlace, wantedPlace } from './shore-place.ts';
-import type { ShoreRock } from './shore-rock.ts';
-import { createShoreRock } from './shore-rock.ts';
 import { GROUND_FRAGMENT, GROUND_VERTEX, MIST_FRAGMENT, MIST_LAYER_FRAGMENT, MIST_SKIP, MIST_VERTEX, MOTE_FRAGMENT, MOTE_VERTEX } from './void-shaders.ts';
 import { postBufferTarget } from './scene-pass.ts';
 import { beforeScene, sceneOf } from './scene-hooks.ts';
@@ -252,8 +250,6 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
   const wakeWisps: WakeWisps = createWakeWisps(quality, time, body, dither);
   group.add(wakeWisps.mesh);
   if (glimpse !== null) group.add(glimpse.group);
-  const rock: ShoreRock | null = rockSurface === null ? null : createShoreRock(rockSurface);
-  if (rock !== null) group.add(rock.mesh);
 
   const bankSolid: IUniform<number> = { value: 0 };
   const land: IUniform<Vector3> = { value: new Vector3(VOID_VIEW.land.from, VOID_VIEW.land.to, VOID_VIEW.land.bank) };
@@ -519,7 +515,6 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
       bank.group.position.set(shore.at.x - shore.facing.x * VOID_VIEW.bank.back, zone.floorHeight, shore.at.z - shore.facing.z * VOID_VIEW.bank.back);
       bank.group.rotation.y = Math.atan2(-shore.facing.x, -shore.facing.z);
     }
-    rock?.update(shore === null ? null : { hero: pos, shift: world.shift, at: shore.at, facing: shore.facing, shown: shoreLook.value.y }, zone.floorHeight);
   };
 
   return {
@@ -584,7 +579,6 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
       wakeBake.dispose();
       WAKE_LAMPS.value = 0;
       wakeWisps.dispose();
-      rock?.dispose();
       bank.dispose();
     },
   };

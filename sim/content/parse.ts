@@ -42,6 +42,7 @@ import { boonProblems, playerBoons } from './parse-boons.ts';
 import { byId, choice, choiceList, colour, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
 import type { ActDef, ArmourScale, AttachmentDef, BossPhase, BossSkill, ChartDef, ComboStep, Condition, Content, Delivery, FirstDropDef, HeroDef, ItemScaling, ItemSlot, LineDef, MapPlace, MonsterBehaviour, MonsterDef, NpcDef, ObjectiveDef, ObjectiveGift, PlayerDef, PropDef, RarityDef, ResistanceRules, RestraintMark, RigClips, RigDef, SkillBinding, SkillCap, SkillCombo, SkillDef, SkillTreeNodeDef, StatBlock, StatCap, TalkDef, WearAccent, WearMark, WearableDef, WearRegion, XpAfter, XpGap, ZoneDuel, ZoneExit, ZoneReturn } from './types.ts';
 import { ITEM_SLOTS, BODY_MATERIALS, MANA_SHOWS, NAME_STYLES, SKILL_CATEGORIES, SKILL_MOD_FIELDS, STAT_IDS, WEAR_REGIONS } from './types.ts';
+import { shoreGroundSurfaces } from './shore-surfaces.ts';
 
 export interface RawContent {
   readonly skills: unknown;
@@ -564,7 +565,7 @@ export function contentProblems(content: Content): string[] {
     if (shorePathSurface !== null) need(content.surfaces.has(shorePathSurface), `${at} shore path uses unknown surface ${shorePathSurface}`);
     for (const stone of zoneDef.void?.shore?.path?.rubble ?? []) need(content.props.has(stone), `${at} shore path strews unknown prop ${stone}`);
     for (const placed of zoneDef.void?.shore?.props ?? []) need(content.props.has(placed.prop), `${at} shore places unknown prop ${placed.prop}`);
-    for (const pool of zoneDef.void?.shore?.pools ?? []) need(content.surfaces.has(pool.surface), `${at} shore pool uses unknown surface ${pool.surface}`);
+    for (const id of shoreGroundSurfaces(zoneDef.void?.shore)) need(content.surfaces.has(id), `${at} shore ground uses unknown surface ${id}`);
     for (const glimpse of zoneDef.void?.glimpses ?? []) for (const piece of glimpse.pieces) need(content.props.has(piece.prop), `${at} glimpse shows unknown prop ${piece.prop}`);
     for (const model of zoneDef.walls === null ? [] : [...zoneDef.walls.tall, zoneDef.walls.low, zoneDef.walls.corner]) need(content.props.has(model), `${at} wall uses unknown prop ${model}`);
     for (const placed of zoneDef.props) {
