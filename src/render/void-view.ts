@@ -113,10 +113,10 @@ export const VOID_VIEW = {
   eyeFade: { near: 1.2, far: 4.5, above: 0.8 },
   graze: { flat: 0.05, full: 0.22 },
   haze: { near: 7, far: 20 },
-  land: { from: -1, to: 3, bank: 10 },
+  land: { from: -14, to: -7, bank: 26 },
   bankSolid: 0.95,
   landFlash: { intensity: 18, height: 14, lean: 1 },
-  bank: { length: 220, height: 10, back: 2.5, color: 0xeef0f2, lit: 0xffffff, opacity: 0.8 },
+  bank: { length: 220, height: 10, back: 17, color: 0xeef0f2, lit: 0xffffff, opacity: 0.8 },
   thinMist: 0.6,
   shadeScale: 0.5,
 } as const;

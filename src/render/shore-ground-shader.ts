@@ -1,6 +1,8 @@
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import { ShaderChunk } from 'three';
 import { filledShader } from './glsl.ts';
+import { shoreSeaParts } from './shore-sea-shader.ts';
+import type { ShoreSeaParts } from './shore-sea-shader.ts';
 
 export const SHORE_GROUND_LOOK = {
   noise: { wide: 0.027, mid: 0.107, fine: 0.39, midShift: 0.37, fineShift: 0.61, turnCos: 0.829, turnSin: 0.559 },
@@ -12,7 +14,7 @@ export const SHORE_GROUND_LOOK = {
   road: { ragged: 1, grain: 0.7, soft: 0.45, broken: 0.6, brokenFrom: 0.26, brokenTo: 0.46, normal: 1, rough: 0.76, dark: 1.05, light: 1.7, raised: 0.1 },
   moss: { from: 0.56, to: 0.78, amount: 0.62 },
   pool: { from: 0.655, stone: 0.16, edge: 0.1, damp: 0.16, dampDark: 0.72, dark: 0.3, rough: 0.11, flat: 0.96, ring: 0.3, ringWide: 0.26, ringBand: 0.07, ringTight: 78, ringCell: 1.25, ringRate: 0.9 },
-  shore: { damp: 0.5, dampFrom: 13, dampTo: 2, gloss: 0.66, glint: 0.5, lampGlint: 0.13, seaFrom: -1.5, seaTo: 2.5, seaSway: 3 },
+  shore: { damp: 0.5, dampFrom: 13, dampTo: 2, gloss: 0.66, glint: 0.5, lampGlint: 0.13 },
   sky: { height: 14, scale: 0.03, drift: 0.012, floor: 0.16, power: 3, gain: 1.15, from: 0.3, to: 0.78 },
   shade: { phoneSoft: 1.2, cast: 0.86, soften: 9, softest: 2.6, touch: 0.72, touchWide: 3.4, touchNear: 1.4, touchLit: 0.6, sky: 0.28, glow: 0.7 },
   cloud: { scale: 0.0165, drift: 0.0105, low: 0.62, high: 1.22, from: 0.3, to: 0.7 },
@@ -186,13 +188,15 @@ lean = mix( lean, vec2( 0.0 ), pool * $pool.flat$ );
 if ( pool > 0.01 ) lean += ( shoreRing( shoreAt * $pool.ringCell$, uShoreTime * $pool.ringRate$ ) + shoreRing( shoreTurned * $pool.ringCell$ * 1.31, uShoreTime * $pool.ringRate$ * 1.13 + 0.4 ) ) * $pool.ring$ * pool;
 #endif
 lean -= swell * ( 1.0 - pool );
+`;
 
+const FINISH: string = `
 float cloud = texture2D( uShoreNoise, vShoreWorld * $cloud.scale$ + uShoreTime * vec2( $cloud.drift$, $cloud.drift$ * 0.6 ) ).r;
 ground *= mix( $cloud.low$, $cloud.high$, smoothstep( $cloud.from$, $cloud.to$, cloud ) );
 float shoreGloss = max( pool, damp * 0.35 );
 vec3 shoreNormal = normalize( normalize( vShoreUp ) + vec3( lean.x, 0.0, lean.y ) );
 diffuseColor.rgb *= ground;
-diffuseColor.a *= smoothstep( $shore.seaFrom$, $shore.seaTo$, inland + ( mid.g - 0.5 ) * $shore.seaSway$ );
+diffuseColor.a *= seaMist;
 `;
 
 const GLOW: string = `
@@ -206,11 +210,12 @@ totalEmissiveRadiance += mix( uSkyLow, uSkyHigh, smoothstep( $sky.from$, $sky.to
 `;
 
 export function shoreGroundParts(): ShoreGroundParts {
+  const sea: ShoreSeaParts = shoreSeaParts();
   return {
     vertexHead: VERTEX_HEAD,
     vertexBody: VERTEX_BODY,
-    head: filledShader(HEAD, SHORE_GROUND_LOOK),
-    surface: filledShader(SURFACE, SHORE_GROUND_LOOK),
+    head: `${filledShader(HEAD, SHORE_GROUND_LOOK)}${sea.head}`,
+    surface: `${filledShader(SURFACE, SHORE_GROUND_LOOK)}${sea.surface}${filledShader(FINISH, SHORE_GROUND_LOOK)}`,
     rough: 'float roughnessFactor = groundRough;',
     normal: 'normal = normalize( normalMatrix * shoreNormal );',
     glow: filledShader(GLOW, SHORE_GROUND_LOOK),

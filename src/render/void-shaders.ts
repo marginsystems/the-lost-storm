@@ -349,7 +349,7 @@ void main() {
   float land = uShoreLook.y * smoothstep(uLand.x, uLand.y, ashore);
   float bank = uShoreLook.y * smoothstep(-uLand.z, uLand.x, ashore) * (1.0 - land);
   density *= 1.0 - land;
-  density *= 1.0 - uShoreLook.y * smoothstep(-1.0, 3.0, ashore) * (1.0 - smoothstep(uPoolClear.x, uPoolClear.y, away));
+  density *= 1.0 - uShoreLook.y * smoothstep(uLand.x - 6.0, uLand.x, ashore) * (1.0 - smoothstep(uPoolClear.x, uPoolClear.y, away));
   density = max(density, bank * uBankSolid * (1.0 - smoothstep(uLand.x - 3.0, uLand.x, ashore)));
   if (uWakeAir > 0.0) {
     vec2 clearingAxes = vec2(rel.x - rel.y, rel.x + rel.y) * vec2(0.57, 0.88);
@@ -364,7 +364,7 @@ void main() {
   color = mix(color, uMist, (1.0 - smoothstep(0.0, uThinMist, density)) * (1.0 - near));
   color = mix(color, uMist * 1.06, wall * uWall);
   color = mix(color, uMist * 1.08, rim * 0.6);
-  color = mix(color, uMist, uShoreLook.y * (1.0 - smoothstep(-8.0, 2.0, ashore)) * 0.8);
+  color = mix(color, uMist, uShoreLook.y * (1.0 - smoothstep(uLand.x - 7.0, uLand.x + 3.0, ashore)) * 0.8);
   vec2 toFlash = vWorld.xz - uFlashPos;
   float glow = uFlash * exp(-dot(toFlash, toFlash) / (uFlashReach * uFlashReach));
   color = mix(color, uFlashColor, clamp(glow * (0.35 + storm * 0.9) + uFlash * wall * 0.6, 0.0, 1.0));
