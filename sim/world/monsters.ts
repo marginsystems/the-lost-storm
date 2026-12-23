@@ -34,7 +34,7 @@ import type { Actor, MomentState, MonsterStance, MonsterState, World, WorldEvent
 import { canReach, sameFloor } from './floors.ts';
 import { wadePace } from './wade.ts';
 
-const MONSTERS = {
+export const MONSTERS = {
   anchorRest: 0.4,
   mendAfter: 4,
   repathInterval: 0.45,

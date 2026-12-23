@@ -1,4 +1,5 @@
 import { el } from './dom.ts';
+import { leaveCard } from './leaving-card.ts';
 
 const TOOLTIP = {
   offset: 16,
@@ -108,6 +109,14 @@ export function createTooltip(root: HTMLElement): Tooltip {
     node.style.top = `${spot.top}px`;
   };
 
+  const leave = (): void => {
+    const looks: readonly string[] = [...node.classList].filter((name: string): boolean => name !== 'visible');
+    const past: HTMLElement | null = leaveCard(node, node.firstElementChild, root, [...looks, 'past'].join(' '));
+    if (past === null) return;
+    past.style.left = node.style.left;
+    past.style.top = node.style.top;
+  };
+
   const compare = (event: KeyboardEvent): void => {
     if (event.key !== 'Shift') return;
     shifted = event.type === 'keydown';
@@ -125,6 +134,7 @@ export function createTooltip(root: HTMLElement): Tooltip {
 
   return {
     show(content: HTMLElement, x: number, y: number, beside: Box | null, row: Box | null = null): void {
+      leave();
       lastBeside = beside;
       lastRow = beside === null ? null : row;
       node.replaceChildren(content);

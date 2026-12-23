@@ -19,6 +19,7 @@ const CHARACTER = {
   refreshInterval: 0.2,
   inventoryGap: 8,
   edge: 16,
+  nothing: 1e-9,
 } as const;
 
 interface Column {
@@ -58,6 +59,11 @@ function aim(view: Animated, targets: readonly number[]): void {
   }
 }
 
+function aimRow(view: Animated, targets: readonly number[]): void {
+  aim(view, targets);
+  view.node.classList.toggle('nothing', targets.every((target: number): boolean => Math.abs(target) < CHARACTER.nothing));
+}
+
 function draw(view: Animated, dt: number): void {
   for (const spring of view.springs) stepSpring(spring, dt);
   const text: string = view.format(view.springs.map((spring: Spring): number => spring.value));
@@ -90,7 +96,7 @@ function rowTip(row: SheetRow, sheet: CharacterSheet): HTMLElement {
   label('cs-tip-title', t(row.name), tip);
   for (const entry of SOURCES) {
     const values: readonly number[] = row.read(sheet, entry.source);
-    if (values.every((value: number): boolean => Math.abs(value) < 1e-9)) continue;
+    if (values.every((value: number): boolean => Math.abs(value) < CHARACTER.nothing)) continue;
     line(tip, t(entry.title), entry.source === 'base' ? row.format(values) : signed(row, values));
   }
   const figure = row.id === undefined ? undefined : sheet.figures[row.id];
@@ -149,8 +155,9 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
 
   const columns: HTMLDivElement = el('div', 'cs-cols', element);
   const bound: { readonly row: SheetRow; readonly view: Animated }[] = [];
+  let column: HTMLDivElement = columns;
   for (const group of COLUMNS) {
-    const column: HTMLDivElement = el('div', 'cs-col', columns);
+    column = el('div', 'cs-col', columns);
     const heading = label('cs-heading cs-row', t(group.title), column);
     label('cs-limit', t('Total / Cap'), heading);
     for (const row of group.rows) {
@@ -166,8 +173,8 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
     }
   }
 
-  label('cs-heading wide', t('Skills'), element);
-  const skillTable: HTMLDivElement = el('div', 'cs-skills', element);
+  label('cs-heading wide', t('Skills'), column);
+  const skillTable: HTMLDivElement = el('div', 'cs-skills', column);
   let skillKey: string = '';
   let skillViews: { readonly hit: Animated; readonly rate: Animated }[] = [];
 
@@ -177,7 +184,7 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
 
   label('cs-heading wide', t('Record'), element);
   const recordList: HTMLDivElement = el('div', 'cs-record', element);
-  const shareRow: HTMLDivElement = el('div', 'cs-row', element);
+  const shareRow: HTMLDivElement = el('div', 'cs-share', element);
   attachBuildShareButtons(shareRow, (): World => context.api.world);
   let record: RecordFigures = ownRecord(context.api.world);
   const recordViews: RecordView[] = recordLines(record).map((entry: RecordLine): RecordView => {
@@ -254,11 +261,11 @@ export function createCharacterPanel(parent: HTMLElement, context: HudContext, i
     for (const { row, view } of bound) {
       const figure = row.id === undefined ? undefined : sheet.figures[row.id];
       if (figure === undefined || figure.cap === null) {
-        aim(view, row.read(sheet, 'total'));
+        aimRow(view, row.read(sheet, 'total'));
         continue;
       }
       const value: number = Math.max(figure.effective, figure.stacked - figure.penalty);
-      aim(view, [value]);
+      aimRow(view, [value]);
       view.node.classList.toggle('over-cap', value > figure.cap);
     }
     sheet.skills.forEach((skill: SkillOffence, index: number): void => {

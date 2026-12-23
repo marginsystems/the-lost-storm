@@ -3,6 +3,7 @@ import { AddEquation, BackSide, CustomBlending, Mesh, OneFactor, ShaderMaterial,
 import type { BodyMaterial } from '../../sim/content/types.ts';
 import type { DeathElement } from './death-bursts.ts';
 import { FLOOR_CRACKS_GLSL } from './floor-cracks.ts';
+import type { Matter } from './struck-matter.ts';
 import { GROUND_DECAL_FRAGMENT, GROUND_DECAL_VERTEX, groundDecalBox, groundDecalUniforms, layOnGround, sharedGeometry } from './ground-decal.ts';
 
 export const GROUND_STAINS = {
@@ -58,6 +59,11 @@ export const STAIN_LOOKS: Readonly<Record<BodyMaterial, StainLook>> = {
 
 export function killStain(material: BodyMaterial, element: DeathElement): StainLook {
   return element === 'burn' || element === 'lightning' ? CHAR : STAIN_LOOKS[material];
+}
+
+export function stainOf(matter: Matter, killed: boolean, element: DeathElement): StainLook | null {
+  if (matter === 'storm') return killed ? CHAR : null;
+  return killed ? killStain(matter, element) : STAIN_LOOKS[matter];
 }
 
 const FRAGMENT: string = `

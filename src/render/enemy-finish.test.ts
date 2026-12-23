@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { ShaderLib } from 'three';
 import type { IUniform } from 'three';
 import { patchEnemyShader, type EnemyShader } from './enemy-finish.ts';
+import { WOUND_DECLARE, WOUND_SHADE } from './body-wounds.ts';
 import { INNER_LIGHT } from './inner-light.ts';
 
 const EMISSIVE: RegExp = /totalEmissiveRadiance \+= uBlood[^;]*;/g;
@@ -22,4 +23,12 @@ void test('the red edge of an enemy dies with its body, and an unaware enemy kee
 void test('the finish reads the level of the body it is on', (): void => {
   const level: IUniform<number> = { value: INNER_LIGHT.asleep };
   assert.equal(patched(level).uniforms['uInnerLevel'], level);
+});
+
+void test('the wounds are laid over the finished skin, before the light falls on it', (): void => {
+  const { fragmentShader }: EnemyShader = patched({ value: INNER_LIGHT.steady });
+  const at: number = fragmentShader.indexOf(WOUND_SHADE);
+  assert.ok(at > fragmentShader.indexOf(WOUND_DECLARE) && fragmentShader.includes(WOUND_DECLARE));
+  assert.ok(at > fragmentShader.indexOf('metalnessFactor = max(metalnessFactor,uHide.x)'));
+  assert.ok(at < fragmentShader.indexOf('#include <lights_physical_fragment>'));
 });

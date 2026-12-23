@@ -225,24 +225,24 @@ body:not(.touch) .trade-head {
 .appraise-list {
   position: relative;
   display: flex;
-  flex: 0 1 300px;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: 6px;
-  min-height: 0;
+  min-height: 88px;
+  max-height: 300px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  transition: flex-basis var(--spring-smooth-ms) var(--spring-smooth);
 }
 
 .appraise-panel.nothing > .appraise-list {
-  flex-basis: 88px;
   scrollbar-gutter: auto;
 }
 
 @media (max-width: 900px), (max-height: 500px) {
   body.touch .appraise-list {
     flex: 1 1 auto;
+    max-height: none;
   }
 
   body.touch .appraise-panel.nothing > .appraise-list {
@@ -442,7 +442,7 @@ body:not(.touch) .trade-head {
     opacity var(--spring-snappy-ms) var(--spring-snappy);
 }
 
-.appraise-panel.nothing > .appraise-foot {
+.appraise-panel.lone > .appraise-foot {
   max-height: 0;
   min-height: 0;
   margin-top: 0;

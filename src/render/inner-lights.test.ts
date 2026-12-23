@@ -12,6 +12,8 @@ interface Mutable {
   aggro: boolean;
   deadTime: number;
   action: LitMonster['action'];
+  life: number;
+  maxLife: number;
 }
 
 interface Lamp extends LitRig {
@@ -38,7 +40,7 @@ function steepest(levels: readonly number[]): number {
 
 void test('a sleeping enemy smoulders, flares as it notices the player and settles on the shared steady light', (): void => {
   const lights: InnerLights = createInnerLights();
-  const monster: Mutable = { alive: true, aggro: false, deadTime: 0, action: null };
+  const monster: Mutable = { alive: true, aggro: false, deadTime: 0, action: null, life: 1, maxLife: 1 };
   const rig: Lamp = lamp();
   assert.ok(run(lights, monster, rig, 0.5).every((level: number): boolean => level === INNER_LIGHT.asleep));
   monster.aggro = true;
@@ -50,13 +52,13 @@ void test('a sleeping enemy smoulders, flares as it notices the player and settl
 
 void test('an enemy first seen awake is lit from its first frame, with no flare', (): void => {
   const rig: Lamp = lamp();
-  const levels: readonly number[] = run(createInnerLights(), { alive: true, aggro: true, deadTime: 0, action: null }, rig, 0.5);
+  const levels: readonly number[] = run(createInnerLights(), { alive: true, aggro: true, deadTime: 0, action: null, life: 1, maxLife: 1 }, rig, 0.5);
   assert.ok(levels.every((level: number): boolean => level === INNER_LIGHT.steady));
 });
 
 void test('the light of a killed enemy gutters and goes out', (): void => {
   const lights: InnerLights = createInnerLights();
-  const monster: Mutable = { alive: true, aggro: true, deadTime: 0, action: null };
+  const monster: Mutable = { alive: true, aggro: true, deadTime: 0, action: null, life: 1, maxLife: 1 };
   const rig: Lamp = lamp();
   run(lights, monster, rig, 0.2);
   monster.alive = false;
@@ -67,7 +69,7 @@ void test('the light of a killed enemy gutters and goes out', (): void => {
 
 void test('a body with no inner light stays steady while it lives and goes dark when it dies', (): void => {
   const lights: InnerLights = createInnerLights();
-  const monster: Mutable = { alive: true, aggro: false, deadTime: 0, action: null };
+  const monster: Mutable = { alive: true, aggro: false, deadTime: 0, action: null, life: 1, maxLife: 1 };
   const rig: Lamp = { ...lamp(), def: {} };
   assert.ok(run(lights, monster, rig, 0.2).every((level: number): boolean => level === INNER_LIGHT.steady));
   monster.alive = false;

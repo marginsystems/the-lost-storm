@@ -71,6 +71,10 @@ export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
       bothAsked = false;
     }
   };
+  const fetchBoth = async (): Promise<void> => {
+    await loadHero('man');
+    await loadHero('woman');
+  };
   const pick: HeroPick = createHeroPick({
     ...parts,
     keep(id: string, appearance?: HeroAppearance): void {
@@ -83,6 +87,7 @@ export function createHeroSelection(parts: HeroSelectionParts): HeroSelection {
     pick,
     creator: {
       appearance: (): HeroAppearance => parts.standing().appearance ?? DEFAULT_APPEARANCE,
+      expect: (): void => void fetchBoth().catch((): void => undefined),
       preview(next: CreatorDraft | null): Promise<boolean> | null {
         draft = next;
         parts.restage();

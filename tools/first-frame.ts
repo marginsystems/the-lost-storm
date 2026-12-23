@@ -5,6 +5,7 @@ import type { Plugin } from 'vite';
 export const FIRST_FRAME = {
   page: 'id="title-gate"',
   sheets: ['src/page-transition.css', 'src/title-gate/first-frame.css', 'src/title-gate/gate-hint.css'],
+  soft: 'src/title-gate/gate-soft.css',
   tokens: 'src/tokens.css',
   preloads: '<link rel="preload"',
   expect: '<link rel="expect" href="#title-gate" blocking="render">',
@@ -45,12 +46,14 @@ export function tokensFor(css: string, tokens: string): string {
 export function inlineFirstFrame(html: string, read: (path: string) => string): string {
   if (!html.includes(FIRST_FRAME.page)) return html;
   const css: string = FIRST_FRAME.sheets.map(read).join('\n');
+  const soft: string = read(FIRST_FRAME.soft);
   const at: number = placeOf(html, sheetTag(FIRST_FRAME.sheets[0]));
-  const bare: string = FIRST_FRAME.sheets.reduce((page: string, path: string): string => {
+  const bare: string = [...FIRST_FRAME.sheets, FIRST_FRAME.soft].reduce((page: string, path: string): string => {
     const from: number = placeOf(page, sheetTag(path));
     return page.slice(0, from) + page.slice(from + sheetTag(path).length);
   }, html);
-  return `${bare.slice(0, at)}<style>\n${tokensFor(css, read(FIRST_FRAME.tokens))}${css}</style>${bare.slice(at)}`;
+  const late: number = placeOf(bare, FIRST_FRAME.after);
+  return `${bare.slice(0, at)}<style>\n${tokensFor(css + soft, read(FIRST_FRAME.tokens))}${css}</style>${bare.slice(at, late)}<style>\n${soft}</style>${bare.slice(late)}`;
 }
 
 export function paintBeforeSheets(html: string): string {

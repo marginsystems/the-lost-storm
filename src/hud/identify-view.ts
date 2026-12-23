@@ -30,6 +30,8 @@ export interface RevealLine {
   readonly best: boolean;
 }
 
+export const IDENTIFY_ALL: { readonly from: number } = { from: 2 };
+
 export const IDENTIFY_TEXT = {
   button: (cost: number): string => t('Identify · {cost}', { cost }),
   all: (total: number): string => t('Identify all · {total}', { total }),

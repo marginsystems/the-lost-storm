@@ -6,7 +6,7 @@ export const STORM_LIGHT = {
   brightest: 244,
   tint: 0.46,
   depth: 0.52,
-  steps: 14,
+  steps: 28,
   picture: 128,
   fall: [
     [0, 1],

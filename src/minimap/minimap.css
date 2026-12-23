@@ -217,6 +217,10 @@ body[data-hud-show]:not([data-hud-show~='minimap']) .hud > .hud-quests {
   top: 6px;
 }
 
+body.touch[data-hud-show]:not([data-hud-show~='minimap']) .hud > .hud-quests {
+  top: var(--ph-quests-without-map, 12px);
+}
+
 .hud.minimap-overlaid > .hud-quests {
   top: 44px;
 }

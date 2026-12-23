@@ -27,11 +27,11 @@ function layer(className: string, parent: HTMLElement): HTMLDivElement {
   return element;
 }
 
-function light(parent: HTMLElement): (colour: Rgb) => void {
+function light(className: string, parent: HTMLElement): (colour: Rgb) => void {
   const picture: HTMLCanvasElement = document.createElement('canvas');
   picture.width = STORM_LIGHT.picture;
   picture.height = STORM_LIGHT.picture;
-  layer('storm-light', parent).append(picture);
+  layer(className, parent).append(picture);
   const brush: CanvasRenderingContext2D | null = picture.getContext('2d');
   let painted: string | null = null;
   return (colour: Rgb): void => {
@@ -58,7 +58,10 @@ export function createStormCover(host: HTMLElement): StormCover {
   host.setAttribute('aria-hidden', 'true');
   const base: HTMLDivElement = layer('storm-base', host);
   const sky: HTMLDivElement = layer('storm-sky', host);
-  const lit: (colour: Rgb) => void = light(sky);
+  const lights: readonly ((colour: Rgb) => void)[] = [light('storm-light', sky), light('storm-flash', sky)];
+  const lit = (colour: Rgb): void => {
+    for (const paint of lights) paint(colour);
+  };
   lit(lightWithin(null));
   const [left, leftReady]: readonly [HTMLDivElement, Promise<void>] = bank('left', STORM_PICTURES.left, sky);
   const [right, rightReady]: readonly [HTMLDivElement, Promise<void>] = bank('right', STORM_PICTURES.right, sky);

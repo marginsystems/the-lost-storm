@@ -54,6 +54,7 @@ export const LOBBY_FLOW = {
 
 export interface LobbyCreatorParts {
   readonly appearance: () => HeroAppearance;
+  readonly expect: () => void;
   readonly preview: (draft: CreatorDraft | null) => Promise<boolean> | null;
   readonly confirm: (draft: CreatorDraft) => void;
 }
@@ -373,6 +374,7 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
 
   const creatorActions: LobbyCreatorActions | null = creator === undefined ? null : {
     appearance: creator.appearance,
+    expect: creator.expect,
     preview(draft: CreatorDraft, loadFrame: boolean): Promise<boolean> | null {
       if (!choiceCounts({ shown: screen.shown, held })) return null;
       previewing = true;

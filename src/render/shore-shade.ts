@@ -1,6 +1,7 @@
 import type { Camera, IUniform, Texture, WebGLRenderer } from 'three';
 import { Color, CustomBlending, DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, MaxEquation, OneFactor, OrthographicCamera, Scene, ShaderMaterial, Vector2, Vector4, WebGLRenderTarget } from 'three';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
+import { isDryRun } from '../three-kit/dry-draw.ts';
 import { STAGE } from './stage.ts';
 
 export const SHORE_SHADE = {
@@ -114,8 +115,8 @@ export function createShoreShade(phone: boolean): ShoreShade {
     bake(renderer: ShadeRenderer): boolean {
       if (!stale || made.length === 0) return false;
       drawInto(renderer, target, scene, camera);
-      stale = false;
-      return true;
+      stale = isDryRun(renderer);
+      return !stale;
     },
     dispose(): void {
       for (const mesh of made) mesh.dispose();

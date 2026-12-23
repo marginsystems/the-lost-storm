@@ -24,7 +24,7 @@ import type { GraphicsPreset } from '../settings/settings.ts';
 import { stepFindLight } from './shore-find.ts';
 import { inPool } from './shore-pools.ts';
 import { toShore } from './shore-place.ts';
-import { beforeScene, sceneOf } from './scene-hooks.ts';
+import { beforeScene, repeatableHook, sceneOf } from './scene-hooks.ts';
 import type { ShoreRise } from './shore-rise.ts';
 import { createShoreRise, stepShoreRise, sunkBy } from './shore-rise.ts';
 import type { ShorePlace } from './shore-place.ts';
@@ -264,13 +264,13 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   const shadeBeforeScene = (): void => {
     if (ground === null || unhook !== null) return;
     const scene: Scene | null = sceneOf(group);
-    if (scene !== null) unhook = beforeScene(scene, (renderer: WebGLRenderer): void => {
+    if (scene !== null) unhook = beforeScene(scene, repeatableHook((renderer: WebGLRenderer): void => {
       ground.shade.bake(renderer);
       ground.mirror.bake(renderer);
-    });
+    }));
   };
   let shown: boolean = false;
-  const ready: Promise<void> = Promise.all(
+  const loaded: Promise<unknown> = Promise.all(
     [...byProp].map(async ([propId, list]: [string, Placed[]]): Promise<void> => {
       const def: PropDef | undefined = content.props.get(propId);
       if (def === undefined || (phone && isClutter(def))) return;
@@ -287,7 +287,12 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       prepareTrees(occluders);
       if (shown) setOccluders(occluders);
     }),
-  ).then((): void => undefined);
+  );
+  const shadeWhenLoaded = async (): Promise<void> => {
+    await loaded;
+    if (!gone) shadeBeforeScene();
+  };
+  const ready: Promise<void> = shadeWhenLoaded();
   return {
     group,
     ruins: ground?.ruins ?? null,
