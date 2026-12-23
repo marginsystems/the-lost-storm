@@ -221,7 +221,7 @@
         {"prop": "cave_bone_a", "x": 5, "z": 33.1, "rotationDegrees": 140, "scale": 1.3},
         {"prop": "shore_tree_medium", "x": -9.8, "z": 34.6, "rotationDegrees": 120, "sink": 0.1},
         {"prop": "shore_pillar_rock", "x": -15, "z": 38.4, "rotationDegrees": 40, "scale": 1, "sink": 2.5},
-        {"prop": "shore_spire", "x": 14.4, "z": 40, "rotationDegrees": 200, "scale": 0.9, "sink": 2.05},
+        {"prop": "shore_spire", "x": 15, "z": 39.2, "rotationDegrees": 200, "scale": 0.9, "sink": 2.05},
         {"prop": "shore_crag_low", "x": -12, "z": 41, "rotationDegrees": 100, "sink": 0.6},
         {"prop": "shore_rock_flat", "x": 11.2, "z": 37.6, "rotationDegrees": 95, "sink": 0.15},
         {"prop": "castle_pillar", "x": -6, "z": 42.6, "rotationDegrees": 10},
