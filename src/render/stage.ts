@@ -15,6 +15,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { Pass } from 'three/addons/postprocessing/Pass.js';
 import type { QualityTier } from '../mobile/quality.ts';
 import { pixelRatioFor } from '../mobile/quality.ts';
+import { repeatableHooksOf } from './scene-hooks.ts';
 import type { ScenePass } from './scene-pass.ts';
 import { postBufferTarget, scenePass, singleSampleAntialias } from './scene-pass.ts';
 import { RIM_LIGHT } from './character-loader.ts';
@@ -516,7 +517,12 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       const read: WebGLRenderTarget = built.readBuffer;
       const write: WebGLRenderTarget = built.writeBuffer;
       try {
-        return compileWhatDraws(renderer, (drawn: Object3D): boolean => drawn === scene, (): void => built.render(0));
+        const inWorld = (drawn: Object3D): boolean => {
+          if (drawn !== scene) return false;
+          for (const hook of repeatableHooksOf(scene)) hook(renderer, camera);
+          return true;
+        };
+        return compileWhatDraws(renderer, inWorld, (): void => built.render(0));
       } finally {
         built.readBuffer = read;
         built.writeBuffer = write;

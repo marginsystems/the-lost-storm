@@ -400,6 +400,7 @@ async function start(): Promise<void> {
       figureGauge = gaugeHero();
     },
     rebuild: (): Promise<BuiltZone> => showZone([], arrivalLoad.reporter('world')),
+    standHero: (): Promise<void> => loadWorn(world.player).then((): Promise<void> => actors.prepareHero(world)),
     watched: watching === null ? null : (): void => {
       watchCaptionView = createWatchCaption(duelWatch?.captionHolder ?? element('hud', HTMLDivElement));
     },
