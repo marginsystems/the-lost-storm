@@ -11,6 +11,10 @@ import { prepareTrees } from './triangle-tree.ts';
 import { carryLook, dressedProp } from './surfaces.ts';
 import type { ShoreGround } from './shore-ground.ts';
 import { createShoreGround } from './shore-ground.ts';
+import type { ShoreGrass } from './shore-grass.ts';
+import { createShoreGrass } from './shore-grass.ts';
+import { SHORE_GUST_TIME, swayed } from './shore-wind.ts';
+import { toShore } from './shore-place.ts';
 import { beforeScene, sceneOf } from './scene-hooks.ts';
 import type { ShoreRise } from './shore-rise.ts';
 import { createShoreRise, stepShoreRise, sunkBy } from './shore-rise.ts';
@@ -92,6 +96,10 @@ export function pathAlpha(across: number, along: number, length: number): number
   return SHORE_PATH.strength * toward * broken * (1 - smoothstep(ragged - SHORE_PATH.feather, ragged, side)) * smoothstep(0, SHORE_PATH.fadeIn, along) * (1 - smoothstep(length - SHORE_PATH.fadeOut, length, along));
 }
 
+export function roadCentre(path: ShorePath | null): (z: number) => number {
+  return (z: number): number => (path === null ? 0 : path.sway * Math.sin((z - SHORE_PATH.start) * SHORE_PATH.wave));
+}
+
 function chance(n: number, salt: number): number {
   const v: number = Math.sin(n * SHORE_RUBBLE.seed.a + salt * SHORE_RUBBLE.seed.b) * SHORE_RUBBLE.seed.c;
   return v - Math.floor(v);
@@ -168,9 +176,11 @@ export function instancedProp(content: Content, def: PropDef, model: Object3D, l
     const source: unknown = node.material;
     if (!(source instanceof MeshStandardMaterial) || !isGeometry(geometry)) return;
     const dressed: Material = dress(content, def, source, owned);
-    const cut: Material | null = isTall(def.height) && dressed instanceof MeshStandardMaterial ? withCutaway(carryLook(dressed, dressed.clone()), propWidth(def)) : null;
-    if (cut !== null) owned.push(cut);
-    const material: Material = cut ?? dressed;
+    const sway: number = def.sway ?? 0;
+    const tall: boolean = isTall(def.height);
+    const own: MeshStandardMaterial | null = dressed instanceof MeshStandardMaterial && (tall || sway > 0) ? carryLook(dressed, dressed.clone()) : null;
+    if (own !== null) owned.push(own);
+    const material: Material = own === null ? dressed : swayed(tall ? withCutaway(own, propWidth(def)) : own, sway, def.height);
     const mesh: InstancedMesh = new InstancedMesh(geometry, material, list.length);
     list.forEach((item: Placed, index: number): void => {
       mesh.setMatrixAt(index, new Matrix4().multiplyMatrices(shoreMatrix(item.placed, def.scale * item.scale), node.matrixWorld));
@@ -197,6 +207,8 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
   if (ground !== null) group.add(ground.mesh);
   const raised: Group = new Group();
   group.add(raised);
+  const grass: ShoreGrass | null = rules === null || rules.room === null || ground === null ? null : createShoreGrass({ path, room: rules.room, props: rules.props, defs: content.props, centre: roadCentre(path) }, ground.shade, phone);
+  if (grass !== null) raised.add(grass.mesh);
   const rise: ShoreRise = createShoreRise();
   let share: number = -1;
   const occluders: InstancedMesh[] = [];
@@ -247,6 +259,8 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       if (place === null) return null;
       ground?.shade.face(place.facing);
       ground?.update(world.time);
+      SHORE_GUST_TIME.value = world.time;
+      grass?.follow(toShore(place, { x: world.player.pos.x - world.shift.x, z: world.player.pos.z - world.shift.z }));
       group.position.set(place.at.x + world.shift.x, floorHeight, place.at.z + world.shift.z);
       group.rotation.y = Math.atan2(place.facing.x, place.facing.z);
       return place;
@@ -257,6 +271,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       resetCutaway();
       group.removeFromParent();
       for (const batch of batches) releaseShoreBatch(batch);
+      grass?.dispose();
       ground?.dispose();
     },
   };
