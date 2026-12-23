@@ -64,6 +64,7 @@ import { createProjectileViews, PROJECTILE_VIEWS } from './projectile-views.ts';
 import type { FlameSite, TorchFlames } from './torch-flames.ts';
 import { createTorchFlames } from './torch-flames.ts';
 import { breaker } from './water-look.ts';
+import { weaponGleamKeeper } from './weapon-gleam.ts';
 import { bladeTrailKeeper } from './blade-trail.ts';
 import type { TailwindGlow } from './tailwind-glow.ts';
 import { createTailwindGlow } from './tailwind-glow.ts';
@@ -139,7 +140,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const wake: HeroWake = createHeroWake(scene);
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
-  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
+  const keepers: Mesh[] = [...programKeepers(WHITE), bladeTrailKeeper(WHITE), hitBurstKeeper(), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), ...shotBodyKeepers(WHITE), phoenixKeeper(), weaponGleamKeeper(), auraRibbonKeeper(WHITE), fireCurtainKeeper(WHITE)];
   const warmup: KeeperWarmup = createKeeperWarmup(scene, keepers);
 
   const colorOf: (hex: string) => Color = createColorCache();
