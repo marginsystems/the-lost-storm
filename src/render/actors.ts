@@ -78,6 +78,7 @@ export interface Actors {
   boundsOf(actorId: number, out: Box3): boolean;
   emote(this: void, once: AnimationClip | null, hold: AnimationClip | null): void;
   hero(): Object3D;
+  prepareHero(current: World): Promise<void>;
   prepareZone(current: World): Promise<Object3D[]>;
   standIns(zone: ZoneDef): Object3D[];
   raise(world: World): Promise<void>;
@@ -186,7 +187,12 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   return {
     emote: (once: AnimationClip | null, hold: AnimationClip | null): void => playerView.gesture(once, hold, false),
     hero: (): Object3D => playerView.rig.root,
+    async prepareHero(current: World): Promise<void> {
+      dressHero(current);
+      if (warmBodies !== null) await warmBodies([playerView.rig.root]);
+    },
     async prepareZone(current: World): Promise<Object3D[]> {
+      dressHero(current);
       const round: number = raiseRound;
       const zone: ZoneDef = current.zone;
       const live = (): boolean => round === raiseRound && current.zone === zone;

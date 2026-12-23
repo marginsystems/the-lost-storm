@@ -29,6 +29,7 @@ export interface ItemPicturesStart {
   readonly hero: () => string | null;
   readonly refresh: () => void;
   readonly busy: () => boolean;
+  readonly arriving: () => boolean;
 }
 
 export interface PortraitFigure {
@@ -72,6 +73,7 @@ export function startItemPictures(start: ItemPicturesStart): Pictures {
     frame,
     schedule: (task: () => void): void => void window.setTimeout(task, PICTURES.startMs),
     busy: start.busy,
+    arriving: start.arriving,
     painted: start.refresh,
     failed: (error: unknown): void => warnInConsole(`An item picture failed: ${String(error)}`),
   });

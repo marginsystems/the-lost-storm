@@ -258,15 +258,14 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     return slot === null ? null : context.api.world.player.equipped[slot];
   };
   const read = (index: number, view: CellView, item: ItemInstance): void => {
-    const { world } = context.api;
-    const wear = (): void => act(index, view, bagAction(world, index, 'click'));
+    const wear = (): void => act(index, view, bagAction(context.api.world, index, 'click'));
     const actions: Readonly<Record<CardVerb, () => SheetAction>> = {
-      sell: (): SheetAction => ({ name: SALE_WORDS.button(sellPrice(world.content, item)), ask: null, refusal: null, run: (): void => context.api.send({ type: 'trade', action: { type: 'sell_many', uids: [item.uid] } }) }),
+      sell: (): SheetAction => ({ name: SALE_WORDS.button(sellPrice(context.api.world.content, item)), ask: null, refusal: null, run: (): void => context.api.send({ type: 'trade', action: { type: 'sell_many', uids: [item.uid] } }) }),
       equip: (): SheetAction => ({ name: t('Equip'), ask: null, refusal: null, run: wear }),
       use: (): SheetAction => ({ name: t('Use'), ask: null, refusal: null, run: wear }),
-      drop: (): SheetAction => ({ name: t('Drop'), ask: t('Drop it?'), refusal: null, run: (): void => act(index, view, bagAction(world, index, 'right')) }),
+      drop: (): SheetAction => ({ name: t('Drop'), ask: t('Drop it?'), refusal: null, run: (): void => act(index, view, bagAction(context.api.world, index, 'right')) }),
     };
-    const [main, other] = cardVerbs(world, index).map((verb: CardVerb): SheetAction => actions[verb]());
+    const [main, other] = cardVerbs(context.api.world, index).map((verb: CardVerb): SheetAction => actions[verb]());
     openSheet(String(index), view, wornBeside(item), main ?? null, other ?? null);
   };
   for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {

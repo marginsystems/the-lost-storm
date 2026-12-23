@@ -6,7 +6,7 @@ import { unsafeGlsl } from '../../test/glsl-support.ts';
 import { must } from '../../test/support.ts';
 import { GROUND_DECAL } from './ground-decal.ts';
 import type { GroundStains, StainSpot } from './ground-stains.ts';
-import { CHAR, createGroundStains, GROUND_STAINS, groundStainKeeper, killStain, STAIN_LOOKS, stainGrown, stainShown, stainTurn } from './ground-stains.ts';
+import { CHAR, createGroundStains, FALLEN_POOL, GROUND_STAINS, groundStainKeeper, killStain, STAIN_LOOKS, stainGrown, stainShown, stainTurn } from './ground-stains.ts';
 
 const STEP: number = 1 / 60;
 const SPOT: StainSpot = { x: 2, z: 3, dirX: 1, dirZ: 0, radius: 1, strength: 1, wait: 0.1 };
@@ -55,6 +55,12 @@ void test('no stain appears or goes in one frame, and a splash spreads as it lan
   assert.ok(stainGrown(0.05) < stainGrown(0.2) && stainGrown(1) > 0.99);
 });
 
+void test('the pool under a fallen hero keeps widening for seconds, where a splash is done at once', (): void => {
+  const pace: number = must(FALLEN_POOL.pace, 'pace');
+  assert.ok(stainGrown(0.3) > 0.9 && stainGrown(0.3, pace) < 0.4);
+  assert.ok(stainGrown(1, pace) < 0.75 && stainGrown(4, pace) > 0.95);
+});
+
 void test('a crowded floor lets its oldest marks go first, faded and never cut', (): void => {
   const { stains, shown, run } = floor();
   for (let laid: number = 0; laid < GROUND_STAINS.kept + 2; laid += 1) {
@@ -91,5 +97,5 @@ void test('a stain only darkens the lit floor, lies on the decal layer and has a
   assert.ok(keeper.material instanceof ShaderMaterial);
   assert.deepEqual(unsafeGlsl(keeper.material.fragmentShader), []);
   assert.equal(keeper.layers.isEnabled(GROUND_DECAL.layer), true);
-  for (const look of [CHAR, ...Object.values(STAIN_LOOKS)]) assert.ok(look.tint.every((share: number): boolean => share > 0 && share < 1));
+  for (const look of [CHAR, FALLEN_POOL, ...Object.values(STAIN_LOOKS)]) assert.ok(look.tint.every((share: number): boolean => share > 0 && share < 1));
 });

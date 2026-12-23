@@ -69,7 +69,7 @@
   grid-area: sheet;
   align-self: center;
   box-sizing: border-box;
-  padding: 20px 22px 18px;
+  padding: 16px 14px 14px;
   border-radius: 4px;
   background: var(--sheet-bg);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.36);
@@ -287,7 +287,7 @@ body[data-lobby] #vignette {
   }
 
   .lobby-sheet {
-    padding: 14px 16px 12px;
+    padding: 14px 14px 12px;
   }
 
   .lobby-name {
@@ -605,7 +605,7 @@ body[data-lobby] #vignette {
   }
 
   .lobby-sheet[data-state='known'] {
-    padding: 14px 16px 12px;
+    padding: 14px 14px 12px;
   }
 
   .lobby-sheet[data-state='known'] :is(.lobby-name, .lobby-level-text, .lobby-hero-box[data-kind='fixed']) {

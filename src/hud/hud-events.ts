@@ -151,7 +151,7 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             break;
           case 'notice':
             if (event.hero !== undefined && event.hero !== api.world.player.id) break;
-            if (event.reason === 'inventory_full') bagFull.show();
+            if (event.reason === 'inventory_full') bagFull.show(api.world.service !== null);
             else notices.show(event.reason);
             if (event.reason === 'flask_empty') flasks.refused(api.world.player);
             break;

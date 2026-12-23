@@ -3,6 +3,7 @@ import { readLocaleId } from './locale/locales.ts';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
 import type { Command, GroundItem, ItemInstance, World } from '../sim/world/types.ts';
+import { ARRIVAL_QUIET, quietAfter } from './arrival-quiet.ts';
 import { startAuction } from './auction/auction-start.ts';
 import { voiceAudible } from './audio/settings.ts';
 import { element } from './dom-element.ts';
@@ -140,6 +141,7 @@ function hudApiFor(parts: PlayHudParts, { pictures, pauseMenu, qualityTier, hide
     openSettings: (section: SettingsSection): void => pauseMenu.open(section),
     feedback: boot.launch.feedback,
     playUi: sound.playUi,
+    playCoins: sound.playCoins,
     voice: sound.voice,
     readBook: parts.readBook,
     touch: boot.mobile.touch,
@@ -274,6 +276,7 @@ export function createPlayHud(parts: PlayHudParts): PlayHud {
       profilePanel?.refreshItems();
     },
     busy: (): boolean => fightNear(world),
+    arriving: quietAfter((): boolean => parts.session.arriving || world.wake !== null, ARRIVAL_QUIET.afterMs, (): number => performance.now()),
   });
   const glitchSettings: GlitchSettingsStore = createGlitchSettings(createBrowserStore());
   const pauseMenu: PauseMenu = pauseMenuFor(parts, glitchSettings);

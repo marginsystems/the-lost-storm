@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Color, Vector3 } from 'three';
 import { VFX_BODIES } from '../../sim/content/vfx-types.ts';
 import { disposeObject } from './effect-shapes.ts';
-import { isSolid, shotBodyKeepers, shotTail, SHOT_BODIES, solidShot, TAIL_LOOKS } from './shot-bodies.ts';
+import { isSolid, noseOf, shotBodyKeepers, shotTail, SHOT_BODIES, solidShot, TAIL_LOOKS } from './shot-bodies.ts';
 
 const TINT: Color = new Color(0.4, 0.5, 1);
 
@@ -23,6 +23,23 @@ void test('every solid body carries finite shape, true colour and baked shade, a
     const size: Vector3 = geometry.boundingBox?.getSize(new Vector3()) ?? new Vector3();
     if (body !== 'stone') assert.ok(size.z > size.x * 1.4 && size.z > size.y * 1.4, body);
   }
+});
+
+void test('a crossbow bolt is dark wood behind a steel point that is brightest at its tip', (): void => {
+  const { geometry } = solidShot('quarrel', TINT);
+  const position = geometry.getAttribute('position');
+  const albedo = geometry.getAttribute('albedo');
+  const toneAt = (index: number): number => albedo.getX(index) + albedo.getY(index) + albedo.getZ(index);
+  const nose: number = noseOf('quarrel');
+  const tip: number[] = [];
+  const shaft: number[] = [];
+  for (let index: number = 0; index < position.count; index += 1) {
+    const z: number = position.getZ(index);
+    if (Math.abs(z - nose) < 0.001) tip.push(toneAt(index));
+    else if (Math.abs(z) < 0.05) shaft.push(toneAt(index));
+  }
+  assert.ok(tip.length > 0 && shaft.length > 0);
+  assert.ok(Math.max(...shaft) < Math.min(...tip) * 0.4);
 });
 
 void test('two shots of one kind share a shape, and ending one leaves it for the other', (): void => {

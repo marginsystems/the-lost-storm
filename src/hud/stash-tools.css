@@ -149,13 +149,22 @@ body:not(.touch) .inv-head {
   color: #ff9a4a;
 }
 
+.stash-grid > .cell {
+  transition:
+    background-color var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    filter var(--spring-smooth-ms) var(--spring-smooth),
+    box-shadow var(--spring-smooth-ms) var(--spring-smooth);
+}
+
 .stash-grid.filtering > .cell.dimmed {
   opacity: 0.24;
   filter: grayscale(0.65);
 }
 
 .stash-grid.filtering > .cell.matched {
-  box-shadow: inset 0 0 0 1px rgba(232, 184, 102, 0.7);
+  background-color: rgba(232, 184, 102, 0.12);
+  box-shadow: 0 0 14px rgba(232, 184, 102, 0.3);
 }
 
 .trade-sell-head {
@@ -183,6 +192,7 @@ body:not(.touch) .inv-head {
   cursor: pointer;
   transition:
     background var(--spring-smooth-ms) var(--spring-smooth),
+    color var(--spring-smooth-ms) var(--spring-smooth),
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     transform var(--spring-snappy-ms) var(--spring-snappy);
 }
@@ -200,8 +210,10 @@ body:not(.touch) .inv-head {
   background: rgba(111, 168, 255, 0.2);
 }
 
-.trade-quick.active {
-  box-shadow: inset 0 0 0 1px var(--ember);
+.trade-quick.active,
+.trade-quick.magic.active {
+  background: rgba(232, 184, 102, 0.24);
+  color: #f8dfa6;
 }
 
 .trade-quick.empty {

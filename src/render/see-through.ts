@@ -4,6 +4,7 @@ import { Line, Mesh, Points, Sprite } from 'three';
 const switchable: WeakMap<object, Material> = new WeakMap<object, Material>();
 
 export function markSeeThrough(material: Material): void {
+  material.forceSinglePass = true;
   switchable.set(material, material);
 }
 

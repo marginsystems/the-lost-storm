@@ -5,6 +5,7 @@ export const CHAT_DOCK = {
   className: 'ph-chat-dock',
   tallest: 500,
   chipHeight: 28,
+  thumbGap: 24,
   chipMinWidth: 96,
   chipMaxWidth: 220,
   sheetMaxWidth: 320,
@@ -39,12 +40,13 @@ function uprightDock(screen: PhoneScreen, layout: PhoneLayout): ChatDock | null 
   const rightEdge: number = right(layout.attack);
   const last: Rect = layout.flasks.at(-1) ?? layout.stick;
   const floor: number = Math.min(layout.stick.y, ...layout.flasks.map((flask: Rect): number => flask.y)) - PHONE.gap;
-  const x: number = right(last) + PHONE.gap;
+  const nearest: number = right(last) + PHONE.gap;
   const y: number = last.y + (layout.flasks.length === 0 ? 0 : (last.h - CHAT_DOCK.chipHeight) / 2);
-  const row: Rect = { x, y, w: rightEdge - x, h: CHAT_DOCK.chipHeight };
-  const room: number = Math.min(rightEdge, ...everythingIn(layout).filter((rect: Rect): boolean => right(rect) > x && overlaps(rect, row)).map((rect: Rect): number => rect.x - PHONE.gap)) - x;
-  if (room < CHAT_DOCK.chipMinWidth) return null;
-  const chip: Rect = { x, y, w: Math.min(CHAT_DOCK.chipMaxWidth, Math.floor(room)), h: CHAT_DOCK.chipHeight };
+  const row: Rect = { x: nearest, y, w: rightEdge - nearest, h: CHAT_DOCK.chipHeight };
+  const end: number = Math.min(rightEdge, ...everythingIn(layout).filter((rect: Rect): boolean => right(rect) > nearest && overlaps(rect, row)).map((rect: Rect): number => rect.x - PHONE.gap));
+  const x: number = Math.min(right(last) + CHAT_DOCK.thumbGap, end - CHAT_DOCK.chipMinWidth);
+  if (x < nearest) return null;
+  const chip: Rect = { x, y, w: Math.max(CHAT_DOCK.chipMinWidth, Math.min(CHAT_DOCK.chipMaxWidth, Math.floor(end - x))), h: CHAT_DOCK.chipHeight };
   const sheetRight: number = layout.menu.rail ? layout.menu.rect.x - PHONE.gap : rightEdge;
   const h: number = Math.round(screen.height * CHAT_DOCK.uprightSheetShare);
   return { chip, sheet: { x: left, y: floor - h, w: Math.min(CHAT_DOCK.uprightSheetWidth, sheetRight - left), h }, over: true };

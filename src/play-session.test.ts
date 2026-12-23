@@ -6,12 +6,14 @@ import { createPlaySession } from './play-session.ts';
 
 interface FakeLobby extends LobbyFlow {
   active: boolean;
+  moving: boolean;
   held: boolean;
 }
 
 function fakeLobby(): FakeLobby {
   const lobby: FakeLobby = {
     active: false,
+    moving: false,
     held: false,
     render: (): boolean => false,
     open: (): Promise<void> => Promise.resolve(),
