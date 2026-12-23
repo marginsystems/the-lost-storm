@@ -369,8 +369,11 @@ async function start(): Promise<void> {
   const pauseBackground = (): boolean => session.lobbySteered || overlayManager.live('chart');
   const arrivalLoad: ArrivalLoad = createArrivalLoad();
   const steered = (): boolean => pauseBackground() || session.arriving;
-  const rig = (): string => heroRig(content, selection.pick.chosen);
-  const titleWarm: TitleWarm = createTitleWarm(titleWork({ world, content, loader, dresser, library, gate: loadGate, rig, stage, actors, loot, pictures, hud, steered, zones, settings: gameSettings }), (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen);
+  const chosenRig = (): string => heroRig(content, selection.pick.chosen);
+  const titleWarm: TitleWarm = createTitleWarm(
+    titleWork({ world, content, loader, dresser, library, gate: loadGate, rig: chosenRig, stage, actors, loot, pictures, hud, steered, zones, settings: gameSettings }),
+    (): boolean => !session.playing && !transition.blocking && !session.lobbyOpen,
+  );
   requestAnimationFrame((): void => hud.warm());
   void titleWarm.behind((pace: WarmPace): Promise<void> => warmZone(mobile.quality.tier.entryWaitMs, pauseBackground, arrivalLoad.reporter('world'), pace));
   wantCarried();

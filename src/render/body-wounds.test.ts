@@ -58,3 +58,10 @@ void test('an unhurt body skips the wound work, and every number in the shader i
   assert.doesNotMatch(WOUND_SHADE, /(?<![\w.])\d+(?![\w.])/);
   assert.ok(WOUND_SHADE.includes(BODY_WOUNDS.cluster.toFixed(3)));
 });
+
+void test('blood stays wet but never mirrors a torch like metal', (): void => {
+  for (const material of BODY_MATERIALS) {
+    const { rough } = WOUND_LOOKS[material];
+    assert.ok(rough > 0.5, material);
+  }
+});

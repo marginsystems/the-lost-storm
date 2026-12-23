@@ -27,3 +27,10 @@ void test('scatter needs a prop, a known type and a size range that runs upwards
   assert.throws(() => zoneScatter({ ...AROUND, spread: 0 }, 'zone.scatter[1]'), ContentError);
   assert.throws(() => zoneScatter({ ...OPEN, clump: 0 }, 'zone.scatter[0]'), ContentError);
 });
+
+void test('open ground cover may keep a distance from named props, and says so in full or not at all', (): void => {
+  const avoiding = { ...OPEN, avoids: { props: ['fire'], reach: 3 } } as const;
+  assert.deepEqual(zoneScatter(avoiding, 'zone.scatter[0]'), avoiding);
+  assert.throws(() => zoneScatter({ ...OPEN, avoids: { props: [], reach: 3 } }, 'zone.scatter[0]'), ContentError);
+  assert.throws(() => zoneScatter({ ...OPEN, avoids: { props: ['fire'], reach: 0 } }, 'zone.scatter[0]'), ContentError);
+});

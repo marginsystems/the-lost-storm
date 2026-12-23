@@ -30,7 +30,7 @@ const GRIT: Shed = { kind: 'streak', count: 3, colors: [0x5a5651, 0x403e40, 0x7a
 
 const DUST: Shed = { kind: 'puff', count: 4, colors: [0x6d6760, 0x57534f], speed: { from: 0.5, to: 1.4 }, lift: { from: 0.04, to: 0.3 }, life: { from: 0.3, to: 0.6 }, size: { from: 0.14, to: 0.28 }, spread: Math.PI, stretch: 0, gravity: -0.1, drag: 3.6, glow: 0.32, cover: 0.24 };
 
-const DROPS: Shed = { kind: 'streak', count: 5, colors: [0x8fa3b8, 0x6f8296, 0xb4c4d4], speed: { from: 0.7, to: 2 }, lift: { from: 1, to: 2.5 }, life: { from: 0.14, to: 0.28 }, size: { from: 0.006, to: 0.012 }, spread: Math.PI, stretch: 0.03, gravity: 14, drag: 0.8, glow: 0.8, cover: 0.3 };
+const DROPS: Shed = { kind: 'streak', count: 5, colors: [0x8fa3b8, 0x6f8296, 0xb4c4d4], speed: { from: 0.7, to: 2 }, lift: { from: 1, to: 2.5 }, life: { from: 0.14, to: 0.28 }, size: { from: 0.004, to: 0.008 }, spread: Math.PI, stretch: 0.03, gravity: 14, drag: 0.8, glow: 0.42, cover: 0.3 };
 
 export function treadMotes(tread: Tread, wet: boolean, density: number, random: () => number): Mote[] {
   const from: Source = { x: tread.x, y: HEAVY_TREAD.height, z: tread.z, dirX: tread.dirX, dirZ: tread.dirZ, weight: tread.weight, crit: false };

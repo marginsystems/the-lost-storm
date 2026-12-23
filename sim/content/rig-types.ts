@@ -31,6 +31,7 @@ export interface InnerLight {
   readonly full: number;
   readonly low: number;
   readonly high: number;
+  readonly facets?: number;
 }
 
 export type RigClothColumn = readonly [x: number, z: number];

@@ -11,7 +11,7 @@ export const NOTICE_SHAKE = {
   most: 16,
 } as const;
 
-const RAIN: Shed = { kind: 'streak', count: 13, colors: [0x8fa3b8, 0x6f8296, 0xc4d2e0], speed: { from: 1.4, to: 4.2 }, lift: { from: 0.5, to: 2.6 }, life: { from: 0.16, to: 0.36 }, size: { from: 0.006, to: 0.012 }, spread: 2.3, stretch: 0.035, gravity: 12, drag: 1.4, glow: 0.9, cover: 0.25 };
+const RAIN: Shed = { kind: 'streak', count: 16, colors: [0x8fa3b8, 0x6f8296, 0xc4d2e0], speed: { from: 1.4, to: 4.2 }, lift: { from: 0.5, to: 2.6 }, life: { from: 0.16, to: 0.36 }, size: { from: 0.003, to: 0.006 }, spread: 2.3, stretch: 0.028, gravity: 12, drag: 1.4, glow: 0.38, cover: 0.25 };
 
 const DUST: Shed = { kind: 'puff', count: 3, colors: [0x6d6760, 0x57534f], speed: { from: 0.4, to: 1.2 }, lift: { from: 0.1, to: 0.5 }, life: { from: 0.35, to: 0.65 }, size: { from: 0.1, to: 0.2 }, spread: 2.3, stretch: 0, gravity: 0.3, drag: 3, glow: 0.34, cover: 0.2 };
 

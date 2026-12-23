@@ -385,7 +385,6 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     if (fades !== null) fadeSets.push(fades);
     gltf.scene.traverse((object: Object3D): void => {
       if (!(object instanceof Mesh)) return;
-      if (def?.light?.form === 'flame' && object.name === 'brazier_flame') return;
       const geometry: unknown = object.geometry;
       const material: unknown = object.material;
       if (!(material instanceof MeshStandardMaterial) || !isGeometry(geometry)) return;

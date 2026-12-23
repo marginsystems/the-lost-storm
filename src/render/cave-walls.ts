@@ -11,6 +11,7 @@ import { caveLid, caveLidShape, NO_LID } from './cave-lid.ts';
 import type { OutlinePoint } from './cave-wall-outline.ts';
 import { caveOutlines } from './cave-wall-outline.ts';
 import { caveWallLook } from './cave-wall-look.ts';
+import { FACE_LIGHT } from './face-light.ts';
 import type { FramePacer } from './paced-work.ts';
 import { stepPaced } from './paced-work.ts';
 import type { PropDressing } from './surfaces.ts';
@@ -151,7 +152,7 @@ export const CAVE_WALLS: CaveWallTuning = {
   lightRise: 3.4,
   noGround: -60,
   damp: 0.3,
-  facet: 0.62,
+  facet: 0.3,
   frameMs: 4,
   shelfAcross: 7.31,
   shelfUp: 3.17,
@@ -454,16 +455,19 @@ const VERTEX_HEAD: string = 'attribute float wallRise;\nvarying float vWallRise;
 const VERTEX_FOOT: string = 'vZoneLightWorld.xz = uv;\nvWallRise = wallRise;';
 const POOL: string = 'reflectedLight.directDiffuse += zoneLightPool *';
 const ROCK_NORMAL: string = 'vec3 propN = normalize( vPropNormal );';
+const ROUND_NORMAL: string = 'vec3 faceLightNormal = nonPerturbedNormal;';
 
 export function patchWallShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader'>, look: CaveWallLook): void {
   if (!shader.fragmentShader.includes(POOL)) throw new Error('The wall shader has no baked fire light to spread up the rock');
   if (!shader.fragmentShader.includes(ROCK_NORMAL)) throw new Error('The wall shader has no rock normal to chisel');
+  if (!shader.fragmentShader.includes(FACE_LIGHT.face)) throw new Error('The wall shader has no flat faces to round off for the light from above');
   const full: number = wallTint(look).g;
   shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace(/}\s*$/, `${VERTEX_FOOT}\n}`);
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', 'varying float vWallRise;\nvoid main() {')
     .replace(POOL, `reflectedLight.directDiffuse += exp( -max( vWallRise, 0.0 ) / ${glsl(CAVE_WALLS.lightRise)} ) * zoneLightPool *`)
     .replace(ROCK_NORMAL, `vec3 wallFace = normalize( cross( dFdx( vPropWorld ), dFdy( vPropWorld ) ) );\nvec3 propN = normalize( mix( normalize( vPropNormal ), wallFace * sign( dot( wallFace, vPropNormal ) ), ${glsl(CAVE_WALLS.facet)} ) );`)
+    .replace(FACE_LIGHT.face, ROUND_NORMAL)
     .replace('#include <fog_fragment>', `#include <fog_fragment>\ngl_FragColor.rgb *= smoothstep( ${glsl(CAVE_WALLS.blackFrom * full)}, ${glsl(CAVE_WALLS.blackTo * full)}, vColor.g );`);
 }
 

@@ -8,7 +8,7 @@ export const LIFE_MOTION = {
   offBelow: 0.5,
   sleepBeyond: 38,
   turnRate: 7,
-  bird: { steer: 2.6, arrive: 0.1, landSlow: 2.2, climbFlap: 0.25, glideFlap: 0.18, flapUp: 6, flapDown: 1.6, preenEvery: 3.5, preenTurn: 0.9, leave: 3, scatter: 22, clear: 17, way: 11, wobble: 0.35, wobbleRate: 0.7 },
+  bird: { steer: 2.6, arrive: 0.1, landSlow: 2.2, climbFlap: 0.25, glideFlap: 0.18, flapUp: 6, flapDown: 1.6, preenEvery: 3.5, preenTurn: 0.9, leave: 3, scatter: 22, clear: 17, way: 11, low: 0.5, lowWithin: 10, highBeyond: 18, wobble: 0.35, wobbleRate: 0.7 },
   crawler: { arrive: 0.05, leash: 3, fleeTurn: 0.6, safe: 1.8, stepRate: 2.2, jitter: 0.35, pauseShare: 0.6 },
   moth: { rateX: 1.3, rateY: 2.1, rateZ: 1.7, drift: 0.4, rise: 0.35, flap: 1 },
   seed: { a: 12.9898, b: 78.233, c: 43758.5453, group: 97, member: 13, draws: 10 },
@@ -157,6 +157,13 @@ function fly(creature: Creature, kind: BirdKind, goal: Point3, top: number, dt: 
   return gap;
 }
 
+function climbShare(creature: Creature, hero: Hero): number {
+  if (creature.habit !== 'perch') return 1;
+  const { low, lowWithin, highBeyond }: Readonly<Record<'low' | 'lowWithin' | 'highBeyond', number>> = LIFE_MOTION.bird;
+  const off: number = (Math.hypot(creature.pos.x - hero.x, creature.pos.z - hero.z) - lowWithin) / (highBeyond - lowWithin);
+  return low + (1 - low) * Math.max(0, Math.min(1, off));
+}
+
 function settleFlap(creature: Creature, want: number, dt: number): void {
   const rate: number = want > creature.flap ? LIFE_MOTION.bird.flapUp : LIFE_MOTION.bird.flapDown;
   creature.flap += (want - creature.flap) * Math.min(1, rate * dt);
@@ -205,6 +212,7 @@ export function stepBird(creature: Creature, kind: BirdKind, hero: Hero, time: n
       if (creature.habit === 'perch' && centreGap(creature, hero) < LIFE_MOTION.bird.clear) scatterFrom(creature, hero);
       creature.angle += (kind.circleSpeed * dt) * (creature.seed % 2 === 0 ? 1 : -1);
       const goal: Point3 = circlePoint(creature, kind, time);
+      goal.y -= kind.circleHeight * (1 - climbShare(creature, hero));
       fly(creature, kind, goal, kind.speed, dt);
       settleFlap(creature, creature.velocity.y > LIFE_MOTION.bird.climbFlap ? 1 : LIFE_MOTION.bird.glideFlap + LIFE_MOTION.bird.glideFlap * Math.max(0, Math.sin(time * LIFE_MOTION.bird.wobbleRate + creature.seed)), dt);
       creature.timer -= dt;

@@ -140,7 +140,7 @@ export function createBladeSampler(rig: RigInstance): BladeSampler {
       const strike: string = `${clip.uuid} ${impact}`;
       const cached: BladePath | null | undefined = known.get(strike);
       if (cached !== undefined) return cached;
-      const path: BladePath | null = bladePath(sampled(armOf(rig, blade), blade, clip, impact));
+      const path: BladePath | null = bladePath(sampled(armOf(rig, blade), blade, clip, impact), impact);
       known.set(strike, path);
       return path;
     },
