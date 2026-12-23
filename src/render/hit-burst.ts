@@ -129,6 +129,7 @@ void main() {
 export interface HitBurst {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   strike(at: Contact, density: number): void;
+  scatter(x: number, z: number, motes: readonly Mote[]): void;
   update(dt: number): void;
   clear(): void;
 }
@@ -215,16 +216,21 @@ export function createHitBurst(parent: Object3D, random: () => number = Math.ran
     cursor = 0;
   };
 
+  const scatter = (x: number, z: number, motes: readonly Mote[]): void => {
+    const lift: number = liftHere(x, z);
+    for (const mote of motes) {
+      if (!findRoom()) break;
+      write(mote, lift);
+    }
+    buffer.needsUpdate = true;
+    mesh.visible = true;
+  };
+
   return {
     mesh,
+    scatter,
     strike(at: Contact, density: number): void {
-      const lift: number = liftHere(at.x, at.z);
-      for (const mote of motesOf(at, density, random)) {
-        if (!findRoom()) break;
-        write(mote, lift);
-      }
-      buffer.needsUpdate = true;
-      mesh.visible = true;
+      scatter(at.x, at.z, motesOf(at, density, random));
     },
     update(dt: number): void {
       if (!mesh.visible) return;

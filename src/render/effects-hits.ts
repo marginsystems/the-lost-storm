@@ -7,6 +7,8 @@ import { heft } from './effect-kit.ts';
 import type { BurstOptions } from './particles.ts';
 import { DUST, ROOT } from './effects-palette.ts';
 import type { HitBurst } from './hit-burst.ts';
+import type { ShotLanding } from './shot-dust.ts';
+import { landingMotes, looseMotes } from './shot-dust.ts';
 
 export const HITS = {
   rootRing: 1.1,
@@ -37,6 +39,8 @@ export interface HitSparks {
   flash(event: DamageEvent, color: Color): void;
   rooted(event: DamageEvent): void;
   struck(event: DamageEvent, color: Color, material: BodyMaterial): void;
+  loosed(origin: Vec2, direction: Vec2): void;
+  landed(this: void, shot: ShotLanding): void;
 }
 
 export function strikesAround(delivery: Delivery): boolean {
@@ -70,6 +74,12 @@ export function createHitSparks({ kit, spray, flashLight, mark, burst, density }
       const weight: number = Math.max(heft(event.skill.shake), event.killed ? HITS.killWeight : 0);
       burst.strike({ x: event.pos.x, z: event.pos.z, dirX: length > 0 ? x / length : 0, dirZ: length > 0 ? z / length : 1, material, weight, crit: event.crit, tint: skillColor.getHex() }, density());
       if (event.crit) flashLight(event.pos.x, HITS.critHeight, event.pos.z, skillColor, HITS.critLight);
+    },
+    loosed(origin: Vec2, direction: Vec2): void {
+      burst.scatter(origin.x, origin.z, looseMotes(origin, direction, density(), Math.random));
+    },
+    landed(shot: ShotLanding): void {
+      burst.scatter(shot.x, shot.z, landingMotes(shot, density(), Math.random));
     },
   };
 }

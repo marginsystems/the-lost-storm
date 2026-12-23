@@ -9,7 +9,7 @@ import { findActor } from '../../sim/world/combat.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
 import type { MonsterState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import { programKeepers } from './effect-shapes.ts';
-import { shotBodyKeepers } from './shot-bodies.ts';
+import { isSolid, shotBodyKeepers } from './shot-bodies.ts';
 import { surfWave } from './surf.ts';
 import type { HitSparks } from './effects-hits.ts';
 import { createHitSparks } from './effects-hits.ts';
@@ -266,7 +266,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         spray(event.origin.x + event.direction.x * EFFECTS.castReach, EFFECTS.castLift, event.origin.z + event.direction.z * EFFECTS.castReach, color, 12, { speed: { min: 1, max: 4 }, lift: { min: 0.5, max: 3 }, life: { min: 0.2, max: 0.5 } });
         break;
       case 'projectile':
-        spray(event.origin.x + event.direction.x, PROJECTILE_VIEWS.height, event.origin.z + event.direction.z, color, event.skill.vfx.lightning === null ? 10 : EFFECTS.releaseSparks, { dirX: event.direction.x, dirZ: event.direction.z, spread: 0.9, speed: { min: 3, max: 9 }, lift: { min: -1, max: 2 }, gravity: 2 });
+        if (event.skill.vfx.lightning === null && isSolid(event.skill.vfx.body)) hits.loosed(event.origin, event.direction);
+        else spray(event.origin.x + event.direction.x, PROJECTILE_VIEWS.height, event.origin.z + event.direction.z, color, event.skill.vfx.lightning === null ? 10 : EFFECTS.releaseSparks, { dirX: event.direction.x, dirZ: event.direction.z, spread: 0.9, speed: { min: 3, max: 9 }, lift: { min: -1, max: 2 }, gravity: 2 });
         if (event.team === 'player') flashLight(event.origin.x + event.direction.x * EFFECTS.boltLightReach, PROJECTILE_VIEWS.height, event.origin.z + event.direction.z * EFFECTS.boltLightReach, color, EFFECTS.boltLight * event.skill.vfx.light);
         break;
       case 'dash':
@@ -305,7 +306,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const torches: TorchFlames = createTorchFlames(scene, EMBER, spray);
   const storm: StormEffects = createStormEffects({ add, spray, ring, burst, flashLight, colorOf, kit, addObject: (object: Object3D): void => void scene.add(object), trauma: (amount: number): void => camera.addTrauma(amount) });
-  const shots: ProjectileViews = createProjectileViews({ scene, kit, waves, spray, ring, flashLight, colorOf, tintOf: (projectileId: number): ShotTint | null => storm.tintOf(projectileId) });
+  const shots: ProjectileViews = createProjectileViews({ scene, kit, waves, spray, ring, flashLight, colorOf, tintOf: (projectileId: number): ShotTint | null => storm.tintOf(projectileId), landed: hits.landed, still: (): boolean => motion.reduced });
 
   return {
     get hurt(): number {
@@ -366,7 +367,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             shots.spawn(event.projectile, world);
             break;
           case 'projectile_end':
-            shots.end(event);
+            shots.end(event, world);
             break;
           case 'minion_rise':
           case 'minion_fade':
