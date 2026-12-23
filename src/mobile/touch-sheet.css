@@ -13,6 +13,11 @@ body.touch:has(> :where(#app) > :where(#hud) > .hud-panel.open) .world-layer {
 }
 
 @media (max-width: 900px), (max-height: 500px) {
+  body.touch:has(> :where(#app) > :where(#hud) > .hud-panel.open) .tc-menu {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   body.touch .hud-panel.right {
     padding-right: calc(12px + env(safe-area-inset-right, 0px));
   }

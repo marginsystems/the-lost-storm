@@ -43,6 +43,7 @@ import touchSheetCss from './touch-sheet.css?inline';
 import touchEmotesCss from './touch-emotes.css?inline';
 import touchHeldCss from './touch-held.css?inline';
 import touchCornerCss from './touch-corner.css?inline';
+import touchPointsCss from './touch-points.css?inline';
 import touchGlassCss from './touch-glass.css?inline';
 import touchTextCss from './touch-text.css?inline';
 import touchCardsCss from './touch-cards.css?inline';
@@ -206,7 +207,7 @@ function retire(root: HTMLElement): void {
 
 export function createTouchControls(setup: TouchSetup): TouchControls {
   const style: HTMLStyleElement = document.createElement('style');
-  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchGlassCss + touchTitleCss + touchTextCss + touchCardsCss + touchEmotesCss;
+  style.textContent = touchCss + touchStickCss + touchSheetCss + touchHeldCss + touchCornerCss + touchPointsCss + touchGlassCss + touchTitleCss + touchTextCss + touchCardsCss + touchEmotesCss;
   document.head.append(style);
   const { canvas, hudRoot, world, input } = setup;
   document.body.classList.add('touch');
@@ -230,7 +231,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   const actions: HTMLDivElement = el('div', 'tc-actions', layer);
   tagPart(actions, 'frame');
 
-  const { menu }: TouchMenu = createTouchMenu(setup, (): void => reset());
+  const { menu, points }: TouchMenu = createTouchMenu(setup, (): void => reset());
 
   startRotateHint(hudRoot, stick);
 
@@ -559,6 +560,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       const stopped: boolean = player.alive && cannotStep(player);
       if (stick.classList.contains(TOUCH.heldClass) !== stopped) stick.classList.toggle(TOUCH.heldClass, stopped);
       paintTouchButtons(world, views);
+      points.show(player.skillPoints);
     },
     reset,
   };
