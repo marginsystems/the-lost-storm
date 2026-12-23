@@ -62,6 +62,7 @@ def material(name: str) -> Material:
 class Kit:
     def __init__(self, seed: int) -> None:
         self.parts: dict[str, BMesh] = {}
+        self.soft: set[str] = set()
         self.rng: random.Random = random.Random(seed)
 
     def mesh(self, name: str) -> BMesh:
@@ -262,7 +263,8 @@ def export(kit: Kit, path: str) -> int:
         made.normal_update()
         if not made.loops.layers.uv.active:
             unwrap(made)
-            sharpen(made)
+            if name not in kit.soft:
+                sharpen(made)
         bmesh.ops.triangulate(made, faces=made.faces[:])
         triangles += len(made.faces)
         mesh = bpy.data.meshes.new(name)
@@ -271,6 +273,8 @@ def export(kit: Kit, path: str) -> int:
         mesh.materials.append(material(name))
         obj: Object = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
+        if name in kit.soft:
+            obj.modifiers.new("even faces", "WEIGHTED_NORMAL").keep_sharp = True
         obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_apply=True, export_animations=False, export_cameras=False, export_lights=False)
     return triangles

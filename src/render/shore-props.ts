@@ -270,7 +270,7 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
     }));
   };
   let shown: boolean = false;
-  const ready: Promise<void> = Promise.all(
+  const loaded: Promise<unknown> = Promise.all(
     [...byProp].map(async ([propId, list]: [string, Placed[]]): Promise<void> => {
       const def: PropDef | undefined = content.props.get(propId);
       if (def === undefined || (phone && isClutter(def))) return;
@@ -287,9 +287,12 @@ export function createShoreProps(loader: GLTFLoader, content: Content, rules: Vo
       prepareTrees(occluders);
       if (shown) setOccluders(occluders);
     }),
-  ).then((): void => {
+  );
+  const shadeWhenLoaded = async (): Promise<void> => {
+    await loaded;
     if (!gone) shadeBeforeScene();
-  });
+  };
+  const ready: Promise<void> = shadeWhenLoaded();
   return {
     group,
     ruins: ground?.ruins ?? null,

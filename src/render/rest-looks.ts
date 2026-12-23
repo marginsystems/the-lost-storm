@@ -41,7 +41,7 @@ export function glowAtRest(glow: RigGlow): boolean {
   const flash: Color = glow.flash.value;
   const hover: Color = glow.hover.value;
   const rankRim: Color = glow.rankRim.value;
-  return dark(flash.r, flash.g, flash.b) && dark(hover.r, hover.g, hover.b) && dark(rankRim.r, rankRim.g, rankRim.b) && Math.abs(glow.lift.value) < REST_LOOKS.glowEpsilon && glow.shadeMix.value === 0 && glow.shadeWet.value === 0 && Math.abs(glow.inner.value - INNER_LIGHT.steady) < REST_LOOKS.glowEpsilon;
+  return dark(flash.r, flash.g, flash.b) && dark(hover.r, hover.g, hover.b) && dark(rankRim.r, rankRim.g, rankRim.b) && Math.abs(glow.lift.value) < REST_LOOKS.glowEpsilon && glow.shadeMix.value === 0 && glow.shadeWet.value === 0 && Math.abs(glow.inner.value - INNER_LIGHT.steady) < REST_LOOKS.glowEpsilon && glow.wounds.value === 0;
 }
 
 export function sameDrawState(own: Material, rest: Material): boolean {

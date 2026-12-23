@@ -98,7 +98,8 @@ body #title > .title-card {
   opacity: 1;
 }
 
-.title-gate.raised .gate-poster::before {
+.title-gate.raised .gate-poster::before,
+.title-gate.raised .gate-poster::after {
   visibility: hidden;
   transition: visibility 0s linear var(--spring-smooth-ms);
 }

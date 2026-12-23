@@ -40,9 +40,10 @@ void test('on a phone the panels share one scroller, and no panel inside it can 
 void test('on every screen the sheet leaves the name, the level and who woke to the lit card above it', (): void => {
   const css: string = read('lobby-screen.css');
   const everywhere: string = css.slice(0, css.indexOf('@media'));
-  assert.match(everywhere, /\[data-state='known'\] :is\(\.lobby-level-text, \.lobby-hero-box\[data-kind='fixed'\]\) \{\s+display: none;/);
+  assert.match(everywhere, /\[data-state='known'\] \.lobby-hero-box\[data-kind='fixed'\] \{\s+display: none;/);
   assert.match(everywhere, /\n\.lobby-name \{[^}]*clip-path: inset\(50%\);/);
   assert.equal(css.split('.lobby-name').length, 2);
+  assert.doesNotMatch(css, /lobby-level|lobby-xp/);
 });
 
 void test('the emotes end on the same edge as the ladder above them', (): void => {

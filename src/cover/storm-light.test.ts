@@ -23,7 +23,7 @@ void test('the air behind the light is a deeper shade of the place ahead', (): v
   assert.equal(depthOf(null), '');
 });
 
-void test('the light moves in steps a spring can finish and is whole only at the end', (): void => {
+void test('the light moves in steps too small to see and is whole only at the end', (): void => {
   assert.equal(lightStep(-1), 0);
   assert.equal(lightStep(0.999), 1 - 1 / STORM_LIGHT.steps);
   assert.equal(lightStep(1), 1);

@@ -14,8 +14,7 @@ body.touch :is(.chart-zoom, .chart-restart, .chart-share-btn) {
   font-size: 12px;
 }
 
-body.touch .chart-restart:not(.shown),
-body.touch .chart-restart:not(.shown) ~ .chart-share-host {
+body.touch .tree-head.plain > :is(.chart-restart, .chart-share-host) {
   display: none;
 }
 

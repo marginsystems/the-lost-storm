@@ -37,6 +37,7 @@ import { createDashTrails, dashTrailKeeper } from './dash-trail.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import type { StormEffects } from './storm-effects.ts';
 import { createStormEffects } from './storm-effects.ts';
+import { matterOf } from './struck-matter.ts';
 import type { ParticleSystem } from './particles.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { AbilityCues } from './ability-cues.ts';
@@ -300,7 +301,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       return;
     }
     hits.flash(event, skillColor);
-    hits.struck(event, skillColor, world.monsters.find((monster: MonsterState): boolean => monster.id === event.targetId)?.def.bodyMaterial ?? 'flesh');
+    hits.struck(event, skillColor, matterOf(world, event.targetId, 'flesh'));
   };
 
   const falls: DeathBursts = createDeathBursts({ spray: sparkle, ring, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), scatter: hitBurst.scatter, density: sparkScale, bone: BONE });

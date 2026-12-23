@@ -53,6 +53,8 @@ export const MARKS = {
   labelInset: 15,
   labelFont: '"Alegreya Sans", system-ui, sans-serif',
   labelOutline: 3,
+  nameCushion: 12,
+  nameCushionColour: 'rgba(8, 11, 17, 0.7)',
   placeLabelSize: 6,
   placeLabelLeast: 14,
   placeLabelWeight: 600,
@@ -219,8 +221,6 @@ function drawNames(context: MarkSurface, names: readonly PlaceName[], marks: rea
   context.font = `${MARKS.placeLabelWeight} ${height}px ${MARKS.labelFont}`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.lineWidth = MARKS.labelOutline;
-  context.strokeStyle = MARKS.shadowColour;
   context.fillStyle = MARKS.placeLabelColour;
   for (const name of names) {
     const size: NameSize = { width: context.measureText(name.text).width + MARKS.labelOutline * 2, height };
@@ -228,8 +228,15 @@ function drawNames(context: MarkSurface, names: readonly PlaceName[], marks: rea
     taken.push(nameBox(spot, size));
     const wanted: MapPoint = { x: spot.x - name.mark.x, y: spot.y - name.mark.y };
     const offset: MapPoint = options.settle?.(name.text, wanted) ?? wanted;
-    context.strokeText(name.text, name.mark.x + offset.x, name.mark.y + offset.y);
-    context.fillText(name.text, name.mark.x + offset.x, name.mark.y + offset.y);
+    const x: number = name.mark.x + offset.x;
+    const y: number = name.mark.y + offset.y;
+    context.lineWidth = MARKS.nameCushion;
+    context.strokeStyle = MARKS.nameCushionColour;
+    context.strokeText(name.text, x, y);
+    context.lineWidth = MARKS.labelOutline;
+    context.strokeStyle = MARKS.shadowColour;
+    context.strokeText(name.text, x, y);
+    context.fillText(name.text, x, y);
   }
   context.restore();
 }

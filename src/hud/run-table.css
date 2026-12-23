@@ -30,9 +30,9 @@
   border-radius: 4px;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    opacity 150ms ease,
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
     transform var(--spring-snappy-ms) var(--spring-snappy);
 }
 

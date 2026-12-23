@@ -12,6 +12,9 @@ export const HIT_BURST = {
   puffGrow: 1.7,
   flashThin: 0.12,
   flashHeart: 42,
+  chipStretch: 0.02,
+  dropHead: 0.2,
+  dropTail: 0.2,
   order: 10,
   rewindAfter: 600,
   landingSteps: 20,
@@ -34,12 +37,14 @@ uniform float uTime;
 varying vec2 vCorner;
 varying vec4 vTint;
 varying vec3 vShare;
+varying float vChip;
 void main() {
   float age = uTime - iLook.x;
   float share = age / max(iLook.y, 0.0001);
   vCorner = corner;
   vTint = iTint;
   vShare = vec3(clamp(share, 0.0, 1.0), iLook.w, iMove.w);
+  vChip = step(iMove.z, ${HIT_BURST.chipStretch.toFixed(3)});
   if (share < 0.0 || share >= 1.0) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
@@ -88,6 +93,7 @@ const FRAGMENT: string = `
 varying vec2 vCorner;
 varying vec4 vTint;
 varying vec3 vShare;
+varying float vChip;
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -103,9 +109,13 @@ void main() {
   float hot = 0.0;
   if (vShare.y == 0.0) {
     float head = vCorner.y * 0.5 + 0.5;
-    float wide = mix(0.25, 1.0, head);
+    float round = clamp((head - ${(1 - HIT_BURST.dropHead).toFixed(2)}) / ${HIT_BURST.dropHead.toFixed(2)}, 0.0, 1.0);
+    float tail = clamp(head / ${(1 - HIT_BURST.dropHead).toFixed(2)}, 0.0, 1.0);
+    float drop = mix(${HIT_BURST.dropTail.toFixed(2)}, 1.0, tail * sqrt(tail)) * sqrt(1.0 - round * round);
+    float wide = max(mix(drop, mix(0.25, 1.0, head), vChip), 0.001);
     float side = vCorner.x / wide;
-    shape = (1.0 - smoothstep(0.35, 1.0, abs(side))) * smoothstep(0.0, 0.7, head) * (1.0 - smoothstep(0.88, 1.0, head));
+    float ends = mix(smoothstep(0.0, 0.5, head), smoothstep(0.0, 0.7, head) * (1.0 - smoothstep(0.88, 1.0, head)), vChip);
+    shape = (1.0 - smoothstep(0.35, 1.0, abs(side))) * ends;
     shape *= 1.0 - share * share * share;
     hot = smoothstep(0.55, 0.95, head) * (1.0 - share) * step(vTint.a, 0.01);
   } else if (vShare.y == 1.0) {

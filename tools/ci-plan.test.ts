@@ -7,6 +7,8 @@ import type { CiPlan, Suite } from './ci-plan.ts';
 
 const { graph, testFiles } = readRepository('.', AFFECTED);
 
+const PLAN_TEST = { files: 9000 } as const;
+
 const NEVER = (): boolean => assert.fail('the fingerprint was not needed');
 
 function planFor(suite: Suite, changed: readonly string[], moved: () => boolean = NEVER): CiPlan {
@@ -50,7 +52,8 @@ void test('a change that can affect every test checks the frames too', (): void 
 });
 
 void test('a diff git cannot make checks everything, the balance search too', (): void => {
-  const plan: CiPlan = planOf('affected', { kind: 'everything', reason: 'no diff' }, null, graph, testFiles, NEVER);
+  const many: readonly string[] = Array.from({ length: PLAN_TEST.files }, (_value: unknown, index: number): string => `sim/made-up-${index}.test.ts`);
+  const plan: CiPlan = planOf('affected', { kind: 'everything', reason: 'no diff' }, null, graph, many, NEVER);
   assert.deepEqual(plan, { here: false, parts: [1, 2, 3, 4], frames: true, balance: true });
 });
 

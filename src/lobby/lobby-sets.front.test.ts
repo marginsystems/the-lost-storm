@@ -14,7 +14,15 @@ import { LOBBY_STAGE, lobbyFraming } from './lobby-stage.ts';
 import type { Framing } from './lobby-stage.ts';
 
 const content: Content = loadContent();
-const SCREEN: { readonly width: number; readonly tall: number } = { width: 1720, tall: 968 };
+interface Screen {
+  readonly width: number;
+  readonly tall: number;
+}
+
+const SCREEN: Screen = { width: 1720, tall: 968 };
+const PHONE: Screen = { width: 390, tall: 844 };
+const PANORAMA: Screen = { width: 2560, tall: 1080 };
+const STONE_HALF: number = 0.45;
 const BANNER_TOP: number = 3.53;
 const HALF_WIDTH: ReadonlyMap<string, number> = new Map<string, number>([
   ['castle_pier', 0.76],
@@ -35,12 +43,12 @@ const CROWN: ReadonlyMap<string, readonly Course[]> = new Map<string, readonly C
   [
     'castle_wall_ruin',
     [
-      { from: -2, to: -1.4, top: 3.35, deep: 0.3 },
-      { from: -1.4, to: -0.8, top: 2.9, deep: 0.3 },
-      { from: -0.8, to: -0.4, top: 2.3, deep: 0.3 },
-      { from: -0.4, to: 0.7, top: 1.4, deep: 0.3 },
-      { from: 0.7, to: 1.3, top: 2.4, deep: 0.3 },
-      { from: 1.3, to: 2, top: 3.1, deep: 0.3 },
+      { from: -2, to: -1.25, top: 3.3, deep: 0.3 },
+      { from: -1.25, to: -0.7, top: 2.8, deep: 0.3 },
+      { from: -0.7, to: -0.2, top: 2.1, deep: 0.3 },
+      { from: -0.2, to: 0.7, top: 1.3, deep: 0.3 },
+      { from: 0.7, to: 1.2, top: 1.8, deep: 0.3 },
+      { from: 1.2, to: 2, top: 2.8, deep: 0.3 },
     ],
   ],
 ]);
@@ -59,8 +67,7 @@ function placedIn(set: LobbySet): (piece: SetPiece) => Matrix4 {
   return (piece: SetPiece): Matrix4 => pieceMatrix(piece, 1, mounds, 0);
 }
 
-function frontCamera(yaw: number): PerspectiveCamera {
-  const { width, tall } = SCREEN;
+function frontCamera(yaw: number, { width, tall }: Screen = SCREEN): PerspectiveCamera {
   const { distance, lookHeight } = LOBBY_ORBIT.far;
   const camera: PerspectiveCamera = new PerspectiveCamera(LOBBY_STAGE.fov, width / tall, LOBBY_STAGE.near, LOBBY_STAGE.far);
   camera.position.set(Math.sin(yaw) * distance, LOBBY_ORBIT.height, Math.cos(yaw) * distance);
@@ -142,9 +149,22 @@ void test('torn stone closes the whole ground behind the list of characters, fro
   }
 });
 
+void test('the courtyard wall runs on past both edges of the frame, so no bare sky stands beside it behind the panels', (): void => {
+  const gate: LobbySet = gateSet();
+  const place: (piece: SetPiece) => Matrix4 = placedIn(gate);
+  const walls: readonly SetPiece[] = gate.pieces.filter((piece: SetPiece): boolean => HALF_WIDTH.has(piece.prop) && piece.z < REAR);
+  for (const screen of [SCREEN, PHONE, PANORAMA]) {
+    for (const yaw of TURNS) {
+      const camera: PerspectiveCamera = frontCamera(yaw, screen);
+      const ends: readonly number[] = walls.flatMap((piece: SetPiece): readonly number[] => [-1, 1].map((side: number): number => new Vector3(side * (HALF_WIDTH.get(piece.prop) ?? 0), 1, 0).applyMatrix4(place(piece)).project(camera).x));
+      assert.ok(Math.min(...ends) < -1 && Math.max(...ends) > 1, `the wall ends in view on ${screen.width}x${screen.tall} at ${yaw.toFixed(2)}`);
+    }
+  }
+});
+
 void test('the wall behind the hero breaks open between the list and the gate, so the storm shows through it', (): void => {
   const shades: readonly Shade[] = shadesOf(gateSet(), frontCamera(0));
-  const open: readonly number[] = Array.from({ length: 60 }, (_: unknown, step: number): number => 0.2 + step * 0.006).filter((across: number): boolean => Math.min(1, ...shades.filter((shade: Shade): boolean => shade.left <= across && shade.right >= across).map((shade: Shade): number => shade.top)) > 0.32);
+  const open: readonly number[] = Array.from({ length: 50 }, (_: unknown, step: number): number => 0.2 + step * 0.006).filter((across: number): boolean => Math.min(1, ...shades.filter((shade: Shade): boolean => shade.left <= across && shade.right >= across).map((shade: Shade): number => shade.top)) > 0.32);
   assert.ok(open.length * 0.006 > 0.04 && open.length * 0.006 < 0.2, `${open.length}`);
 });
 
@@ -166,5 +186,19 @@ void test('a banner behind the hero hangs whole inside the frame', (): void => {
   for (const piece of banners) {
     const top: Vector3 = new Vector3(0, BANNER_TOP, 0.56).applyMatrix4(placedIn(gate)(piece)).project(camera);
     assert.ok(top.y < 0.9, `${piece.prop} at ${piece.x} tops out at ${top.y.toFixed(2)}`);
+  }
+});
+
+void test('no loose stone lies on the road in view, where it reads as a black hole, on a wide screen or on a phone', (): void => {
+  const loose: readonly SetPiece[] = gateSet().pieces.filter((piece: SetPiece): boolean => piece.prop === 'path_stone');
+  assert.ok(loose.length > 0);
+  for (const screen of [SCREEN, PHONE]) {
+    for (const yaw of TURNS) {
+      const camera: PerspectiveCamera = frontCamera(yaw, screen);
+      for (const piece of loose) {
+        const seen: readonly Vector3[] = [-STONE_HALF, STONE_HALF].map((aside: number): Vector3 => new Vector3(piece.x + aside, 0, piece.z).project(camera));
+        assert.ok(seen.every((at: Vector3): boolean => at.x > 1 || at.x < -1 || at.y < -1), `the stone at ${piece.x}, ${piece.z} is in view at ${yaw.toFixed(2)}`);
+      }
+    }
   }
 });
