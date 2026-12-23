@@ -3151,7 +3151,8 @@
         "idle": "mixamo_monster_stalker_idle",
         "rise": "mixamo_monster_wake_rise_kneel",
         "hit": [
-          "mixamo_monster_stalker_hit"
+          "mixamo_monster_stalker_hit",
+          "mixamo_monster_stalker_stumble"
         ],
         "death": [
           "mixamo_monster_stalker_death",
@@ -3349,6 +3350,7 @@
         "idle": "mixamo_monster_caster_idle",
         "rise": "mixamo_monster_wake_rise_kneel",
         "hit": [
+          "mixamo_monster_caster_hit",
           "mixamo_monster_caster_hit_small"
         ],
         "death": [
