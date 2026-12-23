@@ -9,4 +9,5 @@ export function choiceOffered(world: World, choice: RespawnChoice): boolean {
     case 'town':
       return partyMembers(world).length < 2 && (world.zone.kind === 'town' || world.player.visited.includes(townZone(world.content).id));
   }
+  return false;
 }
