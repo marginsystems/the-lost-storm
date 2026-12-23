@@ -44,7 +44,7 @@ function clad(): Clad {
   model.add(mesh);
   mesh.bind(new Skeleton([pelvis]));
   hangPanels(model, CLOTH);
-  return { model, pelvis, mesh, cloth: must(createHangingCloth({ def, model }), 'cloth') };
+  return { model, pelvis, mesh, cloth: must(createHangingCloth({ def, model, root: model }), 'cloth') };
 }
 
 function hem({ model, mesh }: Clad): Vector3 {
@@ -61,7 +61,7 @@ function wait(body: Clad, frames: number, deadTime: number = 0, seen: boolean = 
 }
 
 void test('a rig with no cloth is left as it is', (): void => {
-  assert.equal(createHangingCloth({ def: plain, model: new Group() }), null);
+  assert.equal(createHangingCloth({ def: plain, model: new Group(), root: new Group() }), null);
 });
 
 void test('cloth hangs straight down from hips that lean, instead of tipping over with them', (): void => {
@@ -94,10 +94,23 @@ void test('cloth comes to lie on the floor under a body that sank to it', (): vo
   assert.ok(hem(body).y > -0.05, `the hem is at ${hem(body).y}`);
 });
 
+void test('a body still down in the floor has its cloth down there with it, and brings it up', (): void => {
+  const body: Clad = clad();
+  body.model.position.y = -2.4;
+  wait(body, LONG);
+  assert.ok(hem(body).y < -1.8, `the hem is at ${hem(body).y}`);
+  for (let frame: number = 0; frame < LONG; frame += 1) {
+    body.model.position.y += 2.4 / LONG;
+    wait(body, 1);
+  }
+  wait(body, LONG);
+  assert.ok(Math.abs(hem(body).y - 0.4) < 0.2, `the hem hangs at ${hem(body).y}`);
+});
+
 void test('a second body of the same kind hangs just as the first does', (): void => {
   const first: Clad = clad();
   const model: Object3D = cloneSkinned(first.model);
-  const second: HangingCloth = must(createHangingCloth({ def, model }), 'cloth');
+  const second: HangingCloth = must(createHangingCloth({ def, model, root: model }), 'cloth');
   first.pelvis.rotation.x = 0.7;
   must(model.getObjectByName('pelvis'), 'pelvis').rotation.x = 0.7;
   wait(first, LONG);

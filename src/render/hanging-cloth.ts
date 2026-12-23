@@ -31,9 +31,9 @@ export interface HangingCloth {
   step(this: void, dt: number, deadTime: number, options: ClothOptions): void;
 }
 
-type ClothOptions = Pick<SyncOptions, 'seen' | 'floor' | 'sink' | 'reducePhysiqueMotion'>;
+type ClothOptions = Pick<SyncOptions, 'seen' | 'floor' | 'reducePhysiqueMotion'>;
 
-export function createHangingCloth({ def, model }: Pick<RigInstance, 'def' | 'model'>): HangingCloth | null {
+export function createHangingCloth({ def, model, root }: Pick<RigInstance, 'def' | 'model' | 'root'>): HangingCloth | null {
   if (def.cloth === undefined) return null;
   const swing: BoneDynamics | null = createBoneDynamics(model, clothDynamics(def.cloth), (): SkinnedMesh | null => shadowOf(model));
   if (swing === null) return null;
@@ -42,7 +42,7 @@ export function createHangingCloth({ def, model }: Pick<RigInstance, 'def' | 'mo
     step(dt: number, deadTime: number, options: ClothOptions): void {
       if (!options.seen || deadTime > HANGING_CLOTH.liesStill) return;
       swing.restore();
-      swing.step(dt, options.reducePhysiqueMotion === true, options.floor - (options.sink ?? 0));
+      swing.step(dt, options.reducePhysiqueMotion === true, Math.min(options.floor, root.position.y));
     },
   };
 }
