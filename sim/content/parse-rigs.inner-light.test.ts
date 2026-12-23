@@ -27,6 +27,7 @@ function lit(light: Readonly<Record<string, unknown>> | undefined): RigDef {
 void test('a private body may burn from inside, named by the paint it lights and the height it stays within', (): void => {
   assert.deepEqual(lit(LIGHT).private?.innerLight, LIGHT);
   assert.equal(lit(undefined).private?.innerLight, undefined);
+  assert.deepEqual(lit({ ...LIGHT, facets: 18 }).private?.innerLight, { ...LIGHT, facets: 18 });
 });
 
 void test('an inner light with no range to rise through, or no height to fill, is refused', (): void => {
@@ -34,4 +35,5 @@ void test('an inner light with no range to rise through, or no height to fill, i
   assert.throws((): unknown => lit({ ...LIGHT, high: 1.2 }), ContentError);
   assert.throws((): unknown => lit({ ...LIGHT, paint: [1, 2] }), ContentError);
   assert.throws((): unknown => lit({ ...LIGHT, strength: 0 }), ContentError);
+  assert.throws((): unknown => lit({ ...LIGHT, facets: 0 }), ContentError);
 });

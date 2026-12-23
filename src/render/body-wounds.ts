@@ -15,7 +15,7 @@ export const BODY_WOUNDS = {
   rag: 42,
   ragged: 0.16,
   gash: { across: 4.2, along: 21, tilt: 0.75, deep: 6, near: 0.35, least: 1.02, most: 0.8, soft: 0.035 },
-  spill: { across: 17, along: 2.9, run: 0.42, sink: 0.16, even: 0.3, ragged: 1.5, least: 0.96, most: 0.63, soft: 0.055 },
+  spill: { across: 17, along: 2.9, run: 0.42, sink: 0.16, even: 0.3, ragged: 1.5, least: 0.96, most: 0.63, soft: 0.085 },
   soak: 0.14,
   grain: 37,
   vein: 11,
@@ -28,9 +28,9 @@ interface WoundLook {
 }
 
 export const WOUND_LOOKS: Readonly<Record<BodyMaterial, WoundLook>> = {
-  flesh: { film: [0.46, 0.045, 0.04], core: [0.05, 0.003, 0.003], rough: 0.36 },
-  hide: { film: [0.42, 0.06, 0.05], core: [0.045, 0.004, 0.003], rough: 0.42 },
-  chitin: { film: [0.5, 0.56, 0.2], core: [0.02, 0.022, 0.006], rough: 0.42 },
+  flesh: { film: [0.46, 0.045, 0.04], core: [0.05, 0.003, 0.003], rough: 0.54 },
+  hide: { film: [0.42, 0.06, 0.05], core: [0.045, 0.004, 0.003], rough: 0.58 },
+  chitin: { film: [0.5, 0.56, 0.2], core: [0.02, 0.022, 0.006], rough: 0.56 },
   armour: { film: [0.42, 0.42, 0.45], core: [0.02, 0.02, 0.023], rough: 0.88 },
   bone: { film: [0.55, 0.49, 0.41], core: [0.035, 0.028, 0.022], rough: 0.95 },
 };
