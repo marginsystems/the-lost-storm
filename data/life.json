@@ -17,7 +17,12 @@
       {"kind": "crow", "x": 28, "z": 32, "count": 2, "spread": 1.1}
     ]},
     {"zone": "between", "frame": "shore", "groups": [
-      {"kind": "crow", "x": -6, "z": 12, "count": 3, "spread": 1.6},
+      {"kind": "crow", "x": -6, "z": 12, "count": 3, "spread": 1.6, "flee": 8},
+      {"kind": "crow", "x": -4.4, "z": 19.2, "count": 1, "perches": [[-4.43, 3.85, 19.23]]},
+      {"kind": "crow", "x": 6.1, "z": 26.4, "count": 1, "perches": [[6.15, 3.65, 26.43]]},
+      {"kind": "crow", "x": 8.4, "z": 34, "count": 9, "spread": 2.6, "flee": 10, "perches": [[9.05, 2.48, 34.13], [9.48, 2.42, 34.91], [8.28, 2.07, 32.86], [9.91, 1.98, 35.95]]},
+      {"kind": "crow", "x": -1, "z": 36, "count": 2, "flee": 9, "perches": [[-2.16, 5.98, 35.95], [1.06, 4.49, 36.04]]},
+      {"kind": "crow", "x": -6, "z": 50, "count": 1, "flee": 7, "perches": [[-5.48, 4.6, 49.8]]},
       {"kind": "crow", "x": 0, "z": 56, "y": 0, "count": 3, "spread": 0, "habit": "circle"},
       {"kind": "spider", "x": 3, "z": 8, "count": 3, "spread": 1.2},
       {"kind": "beetle", "x": -3, "z": 20, "count": 3, "spread": 1.5},

@@ -9,6 +9,7 @@ import type { BatEvent, Colony } from './bat-colony.ts';
 import type { LidEvent } from './prop-lid.ts';
 import { createColony, settleRoosts, stepColony } from './bat-colony.ts';
 import { batGeometry } from './bat-look.ts';
+import { addBirdParts, BIRD_VERTEX, dipOf } from './bird-perch.ts';
 import type { BatKind, LifeForm, LifeGroup, LifeKind, LifeRules } from './life-kinds.ts';
 import type { Creature, Hero } from './life-motion.ts';
 import { lifeCount, spawnGroup, stepCreature } from './life-motion.ts';
@@ -117,6 +118,7 @@ function birdGeometry(): BufferGeometry {
   shape.triangle(BIRD_SHAPE.tail, left, middle);
   shape.triangle(BIRD_SHAPE.tail, middle, right);
   shape.triangle(...BIRD_SHAPE.bill);
+  addBirdParts((a: Triple, b: Triple, c: Triple, limbs?: Triple): void => shape.triangle(a, b, c, limbs));
   for (const side of [-1, 1]) {
     const [rootFront, rootBack] = BIRD_SHAPE.wing.root.map((point: Triple): Triple => mirror(point, side));
     const [midFront, midBack] = BIRD_SHAPE.wing.mid.map((point: Triple): Triple => mirror(point, side));
@@ -194,12 +196,14 @@ transformed.z += lifeWeight * sin(lifeStep) * uStride * aPose.y;
 transformed.y += lifeWeight * max(0.0, cos(lifeStep)) * uLift * aPose.y;
 `;
 
+const LIMB_VERTEX: Readonly<Record<LifeForm, string>> = { bird: BIRD_VERTEX, crawler: LEG_VERTEX, moth: WING_VERTEX, bat: WING_VERTEX };
+
 function animated<T extends Material>(material: T, form: LifeForm, uniforms: LifeUniforms): T {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float limb;\nattribute vec2 aPose;\nuniform float uSwing;\nuniform float uRest;\nuniform float uStride;\nuniform float uLift;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${form === 'crawler' ? LEG_VERTEX : WING_VERTEX}`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${LIMB_VERTEX[form]}`);
     if (form === 'bat') shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGlow;').replace('#include <emissivemap_fragment>', GLOW_FRAGMENT);
   };
   material.customProgramCacheKey = (): string => `life-${form}`;
@@ -279,7 +283,7 @@ function place(herd: Herd, creature: Creature, index: number, groundAt: (x: numb
   const kind: LifeKind = creature.kind;
   const ground: number = groundAt(creature.pos.x, creature.pos.z);
   const lift: number = kind.form === 'crawler' ? ground : ground + creature.pos.y;
-  const pitch: number = kind.form === 'bird' ? -Math.atan2(creature.velocity.y, Math.max(kind.size, Math.hypot(creature.velocity.x, creature.velocity.z))) * LIFE_VIEW.bird.pitch : 0;
+  const pitch: number = kind.form === 'bird' ? -Math.atan2(creature.velocity.y, Math.max(kind.size, Math.hypot(creature.velocity.x, creature.velocity.z))) * LIFE_VIEW.bird.pitch + dipOf(creature) : 0;
   scratch.position.set(creature.pos.x, lift, creature.pos.z);
   scratch.euler.set(pitch, creature.yaw, creature.flyby?.bank ?? 0);
   scratch.turn.setFromEuler(scratch.euler);
