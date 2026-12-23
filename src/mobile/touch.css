@@ -617,7 +617,12 @@ body.touch .atlas-hint {
 }
 
 body.touch .atlas-tip {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(320px, calc(100% - 16px));
   padding: 8px 12px 9px;
+  white-space: normal;
+  text-wrap: balance;
 }
 
 body.touch .atlas-tip-name {

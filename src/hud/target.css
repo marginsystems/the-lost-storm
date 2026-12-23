@@ -92,7 +92,7 @@
 
 .target-info {
   visibility: hidden;
-  max-height: min(32vh, 240px);
+  max-height: min(32dvh, 240px);
   overflow: auto;
   overscroll-behavior: contain;
   text-align: left;
