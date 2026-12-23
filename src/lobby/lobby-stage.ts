@@ -398,7 +398,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       stepCast(dt);
       listen(window);
       drawnAt = performance.now();
-      const view: OrbitView = stepOrbit(orbit, dt);
+      const view: OrbitView = stepOrbit(orbit, dt, motion.matches);
       camera.position.set(view.x, view.y, view.z);
       const lobby: HTMLElement | null = document.getElementById(LOBBY_STAGE.rootId);
       lobby?.style.setProperty(LOBBY_STAGE.zoomProperty, view.zoom.toFixed(3));

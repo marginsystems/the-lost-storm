@@ -3,9 +3,10 @@ export const LOBBY_ORBIT = {
   floorClearance: 0.6,
   radiansPerPixel: 0.006,
   pitchReturnSpring: { freq: 1.25, damping: 0.78 },
-  autoRadiansPerSecond: (2 * Math.PI) / 38,
-  resumeAfterSeconds: 4,
-  autoSpring: { freq: 0.9, damping: 1 },
+  swayRadians: 0.32,
+  swaySeconds: 34,
+  resumeAfterSeconds: 6,
+  homeSpring: { freq: 0.16, damping: 1 },
   flingFriction: 3.2,
   flingMaxSpeed: 9,
   flingRestBelow: 0.01,
@@ -33,8 +34,9 @@ export interface LobbyOrbit {
   idleSeconds: number;
   seconds: number;
   movedAt: number;
+  swaySeconds: number;
+  homeSpeed: number;
   readonly yaw: Spring;
-  readonly auto: Spring;
   readonly pitch: Spring;
   readonly zoom: Spring;
   zoomTarget: number;
@@ -49,7 +51,7 @@ export interface OrbitView {
 }
 
 export function createLobbyOrbit(): LobbyOrbit {
-  return { held: false, idleSeconds: LOBBY_ORBIT.resumeAfterSeconds, seconds: 0, movedAt: 0, yaw: { x: 0, v: 0 }, auto: { x: 0, v: 0 }, pitch: { x: 0, v: 0 }, zoom: { x: 0, v: 0 }, zoomTarget: 0 };
+  return { held: false, idleSeconds: LOBBY_ORBIT.resumeAfterSeconds, seconds: 0, movedAt: 0, swaySeconds: 0, homeSpeed: 0, yaw: { x: 0, v: 0 }, pitch: { x: 0, v: 0 }, zoom: { x: 0, v: 0 }, zoomTarget: 0 };
 }
 
 export function stepSpring(spring: Spring, target: number, freq: number, damping: number, dt: number): number {
@@ -116,20 +118,28 @@ export function zoomBy(orbit: LobbyOrbit, amount: number): void {
   orbit.idleSeconds = 0;
 }
 
-function stepTurn(orbit: LobbyOrbit, dt: number): void {
+function stepHome(orbit: LobbyOrbit, dt: number): void {
+  orbit.swaySeconds = (orbit.swaySeconds + dt) % LOBBY_ORBIT.swaySeconds;
+  const front: number = LOBBY_ORBIT.swayRadians * Math.sin((2 * Math.PI * orbit.swaySeconds) / LOBBY_ORBIT.swaySeconds);
+  const away: Spring = { x: wrapAngle(orbit.yaw.x - front), v: orbit.homeSpeed };
+  stepSpring(away, 0, LOBBY_ORBIT.homeSpring.freq, LOBBY_ORBIT.homeSpring.damping, dt);
+  orbit.yaw.x = wrapAngle(front + away.x);
+  orbit.homeSpeed = away.v;
+}
+
+function stepTurn(orbit: LobbyOrbit, dt: number, still: boolean): void {
   if (orbit.held) {
     orbit.idleSeconds = 0;
-    orbit.auto.x = 0;
-    orbit.auto.v = 0;
+    orbit.homeSpeed = 0;
     return;
   }
   orbit.idleSeconds += dt;
   const resting: boolean = orbit.idleSeconds >= LOBBY_ORBIT.resumeAfterSeconds;
-  stepSpring(orbit.auto, resting ? LOBBY_ORBIT.autoRadiansPerSecond : 0, LOBBY_ORBIT.autoSpring.freq, LOBBY_ORBIT.autoSpring.damping, dt);
-  orbit.yaw.x = wrapAngle(orbit.yaw.x + (orbit.yaw.v + orbit.auto.x) * dt);
+  orbit.yaw.x = wrapAngle(orbit.yaw.x + orbit.yaw.v * dt);
   orbit.yaw.v *= Math.exp(-LOBBY_ORBIT.flingFriction * dt);
   if (Math.abs(orbit.yaw.v) < LOBBY_ORBIT.flingRestBelow) orbit.yaw.v = 0;
   if (!resting) return;
+  if (!still) stepHome(orbit, dt);
   stepSpring(orbit.pitch, 0, LOBBY_ORBIT.pitchReturnSpring.freq, LOBBY_ORBIT.pitchReturnSpring.damping, dt);
   if (Math.abs(orbit.pitch.x) < LOBBY_ORBIT.restBelowRadians && Math.abs(orbit.pitch.v) < LOBBY_ORBIT.restBelowRadians) {
     orbit.pitch.x = 0;
@@ -137,9 +147,9 @@ function stepTurn(orbit: LobbyOrbit, dt: number): void {
   }
 }
 
-export function stepOrbit(orbit: LobbyOrbit, dt: number): OrbitView {
+export function stepOrbit(orbit: LobbyOrbit, dt: number, still: boolean = false): OrbitView {
   orbit.seconds += dt;
-  stepTurn(orbit, dt);
+  stepTurn(orbit, dt, still);
   const zoom: number = stepSpring(orbit.zoom, orbit.zoomTarget, LOBBY_ORBIT.zoomSpring.freq, LOBBY_ORBIT.zoomSpring.damping, dt);
   const lookHeight: number = LOBBY_ORBIT.far.lookHeight + (LOBBY_ORBIT.near.lookHeight - LOBBY_ORBIT.far.lookHeight) * zoom;
   const distance: number = LOBBY_ORBIT.far.distance + (LOBBY_ORBIT.near.distance - LOBBY_ORBIT.far.distance) * zoom;
