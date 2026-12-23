@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Object3D } from 'three';
 import type { Mote } from './hit-matter.ts';
 import type { Tread, TreadWatch } from './heavy-tread.ts';
-import { HEAVY_TREAD, leaveTread, takeTreads, treadMotes, watchTreads } from './heavy-tread.ts';
+import { HEAVY_TREAD, landingTreads, leaveTread, takeTreads, treadMotes, watchTreads } from './heavy-tread.ts';
 
 const SCALE: number = 1.3;
 const STEP: Tread = { x: 2, z: 3, dirX: 0, dirZ: 1, weight: 0.5 };
@@ -60,6 +60,12 @@ void test('a wet floor adds drops, and the drops and grit hop up from the sole',
   const wet: Mote[] = treadMotes(STEP, true, 1, (): number => 0.5);
   assert.ok(wet.length > dry.length);
   assert.ok(wet.every(({ y, vy }: Mote): boolean => y < 0.3 && vy > 0));
+});
+
+void test('a leap lands on two feet, side by side across the way it flew', (): void => {
+  const [left, right]: readonly Tread[] = landingTreads({ x: 5, z: 5 }, { x: 0, z: 1 });
+  assert.ok(left !== undefined && right !== undefined);
+  assert.ok(Math.abs(left.x - right.x) > 0.3 && left.z === right.z);
 });
 
 void test('treads wait until the effects take them, and never pile up', (): void => {

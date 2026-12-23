@@ -9,7 +9,7 @@ import { DUST } from './effects-palette.ts';
 import { deathElementOf } from './death-bursts.ts';
 import type { GroundStains } from './ground-stains.ts';
 import { CHAR, CRACKS, createGroundStains, FALLEN_POOL, GROUND_STAINS, killStain, STAIN_LOOKS } from './ground-stains.ts';
-import { HEAVY_TREAD, takeTreads, treadMotes } from './heavy-tread.ts';
+import { landingTreads, takeTreads, type Tread, treadMotes, wetFloor } from './heavy-tread.ts';
 import type { HitBurst } from './hit-burst.ts';
 import type { RootHolds } from './root-hold.ts';
 import { createRootHolds } from './root-hold.ts';
@@ -73,6 +73,7 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       wait: GROUND_STAINS.wait,
     });
   };
+  const tread = (foot: Tread, world: World): void => burst.scatter(foot.x, foot.z, treadMotes(foot, wetFloor(world), density(), Math.random));
   return {
     heftReach(weight: number): number {
       return 1 + HITS.heftReach * weight;
@@ -103,7 +104,10 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       if (event.echo || event.team !== 'monster') return;
       const striker: MonsterState | undefined = world.monsters.find((monster: MonsterState): boolean => monster.id === event.actorId);
       const down: Slam | null = striker === undefined ? null : slamOf(striker, event.skill, event.origin, event.direction);
-      if (down === null) return;
+      if (down === null) {
+        if (event.skill.leap !== null) for (const foot of landingTreads(event.origin, event.direction)) tread(foot, world);
+        return;
+      }
       burst.scatter(down.x, down.z, slamMotes(down, density(), Math.random));
       for (const crack of down.cracks) stains.lay(CRACKS, { ...crack, dirX: down.dirX, dirZ: down.dirZ, strength: 1 });
     },
@@ -119,8 +123,7 @@ export function createHitSparks({ kit, spray, flashLight, parent, burst, density
       stains.lay(CHAR, { x, z, dirX: Math.sin(turn), dirZ: Math.cos(turn), radius: reach, strength: 1, wait: GROUND_STAINS.charWait });
     },
     update(dt: number, world: World): void {
-      const wet: boolean = world.zone.weather.wet >= HEAVY_TREAD.wetFrom;
-      for (const tread of takeTreads()) burst.scatter(tread.x, tread.z, treadMotes(tread, wet, density(), Math.random));
+      for (const foot of takeTreads()) tread(foot, world);
       burst.update(dt);
       stains.update(dt);
       holds.update(dt, world);

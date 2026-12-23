@@ -1,5 +1,6 @@
 import { type Object3D, Vector3 } from 'three';
-import { directionOf, type Vec2 } from '../../sim/math.ts';
+import { directionOf, type ReadonlyVec2, type Vec2 } from '../../sim/math.ts';
+import type { World } from '../../sim/world/types.ts';
 import type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
 import type { Mote, Shed, Source } from './hit-matter.ts';
 import { shed } from './hit-matter.ts';
@@ -14,6 +15,7 @@ export const HEAVY_TREAD = {
   height: 0.05,
   wetFrom: 0.25,
   feet: ['ball_l', 'ball_r'],
+  apart: 0.2,
 } as const;
 
 export interface Tread {
@@ -33,6 +35,15 @@ const DROPS: Shed = { kind: 'streak', count: 5, colors: [0x8fa3b8, 0x6f8296, 0xb
 export function treadMotes(tread: Tread, wet: boolean, density: number, random: () => number): Mote[] {
   const from: Source = { x: tread.x, y: HEAVY_TREAD.height, z: tread.z, dirX: tread.dirX, dirZ: tread.dirZ, weight: tread.weight, crit: false };
   return [GRIT, DUST, ...(wet ? [DROPS] : [])].flatMap((look: Shed): Mote[] => shed(look, from, density, random));
+}
+
+export function landingTreads(at: ReadonlyVec2, direction: ReadonlyVec2): readonly Tread[] {
+  const foot = (side: number): Tread => ({ x: at.x + direction.z * side * HEAVY_TREAD.apart, z: at.z - direction.x * side * HEAVY_TREAD.apart, dirX: direction.x, dirZ: direction.z, weight: 1 });
+  return [foot(-1), foot(1)];
+}
+
+export function wetFloor({ zone }: Pick<World, 'zone'>): boolean {
+  return zone.weather.wet >= HEAVY_TREAD.wetFrom;
 }
 
 const waiting: Tread[] = [];
