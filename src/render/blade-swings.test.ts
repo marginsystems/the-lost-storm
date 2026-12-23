@@ -12,6 +12,7 @@ import type { BladeSwing, BladeSwings } from './blade-swings.ts';
 import { createBladeSwings } from './blade-swings.ts';
 import type { ActionClip, CharacterLibrary, LoadedRig, RigInstance } from './character-loader.ts';
 import { instantiateRig } from './character-loader.ts';
+import { gleamTime, WEAPON_GLEAM } from './weapon-gleam.ts';
 
 const content: Content = loadContent();
 const def: RigDef = must(content.rigs.get(heroOf(content, 'man').rig), 'the man');
@@ -114,6 +115,30 @@ void test('the moment weapons change the new one is the blade, though the old on
   assert.ok(Math.abs(must(heldBlade(rig), 'blade').tip.y - SWING.longer) < 1e-6);
   rig.setGear([]);
   assert.equal(heldBlade(rig), null);
+});
+
+void test('a weapon that comes into an empty hand gleams once, and one the hero already had does not', (): void => {
+  const rig: RigInstance = armed(2.4, null);
+  const shown: Shown = fighting(rig);
+  shown.swing.step(1 / 60);
+  rig.setGear(['rusted_blade']);
+  for (let clock: number = 0; clock < WEAPON_GLEAM.flareAt; clock += 1 / 60) shown.swing.step(1 / 60);
+  assert.equal(shown.seen(), 1);
+  for (let clock: number = 0; clock < gleamTime(); clock += 1 / 60) shown.swing.step(1 / 60);
+  assert.equal(shown.seen(), 0);
+  const ready: Shown = fighting(armed(2.4));
+  for (let clock: number = 0; clock < WEAPON_GLEAM.flareAt; clock += 1 / 60) ready.swing.step(1 / 60);
+  assert.equal(ready.seen(), 0);
+});
+
+void test('a weapon gleams though the other hand was filled first', (): void => {
+  const rig: RigInstance = armed(2.4, null);
+  const shield: Group = new Group();
+  const shown: Shown = fighting({ ...rig, inHands: (): readonly Object3D[] => [shield, ...(rig.inHands?.() ?? [])] });
+  shown.swing.step(1 / 60);
+  rig.setGear(['rusted_blade']);
+  for (let clock: number = 0; clock < WEAPON_GLEAM.flareAt; clock += 1 / 60) shown.swing.step(1 / 60);
+  assert.equal(shown.seen(), 1);
 });
 
 void test('the path follows the hand of the clip and covers its strike', (): void => {

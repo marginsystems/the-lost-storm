@@ -6,6 +6,7 @@ import type { Content, SurfaceDef } from '../../sim/content/types.ts';
 import type { Look } from '../../sim/wear.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import { hasWear, RIM_LIGHT } from '../render/character-loader.ts';
+import { MOON_EDGE } from '../render/moon-edge.ts';
 import type { CharacterLibrary, LoadedRig } from '../render/character-loader.ts';
 import { contactShadow } from '../render/contact-shadow.ts';
 import { surfaceMaterial } from '../render/surfaces.ts';
@@ -422,6 +423,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       sky.flash(lightning);
       sky.draw(renderer, dt, size.x, size.y, devicePixelRatio, skyDetail);
       RIM_LIGHT.value.copy(rimGlow);
+      MOON_EDGE.value.setRGB(0, 0, 0);
       opened(renderer, tier).render(tier, devicePixelRatio);
       drawnOnce = true;
       return true;

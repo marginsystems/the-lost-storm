@@ -4,13 +4,11 @@ import type { GatePlayer } from './player.ts';
 import type { GateContext, GatePicture } from './gl-kit.ts';
 import { createGateRenderer } from './renderer.ts';
 import type { GateMoment, GatePictures, GateRenderer } from './renderer.ts';
+import { createGateSharpness } from './sharpness.ts';
+import type { GateSharpness } from './sharpness.ts';
 
 export const GATE_LIVE = {
   context: { alpha: true, antialias: true, depth: true, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false },
-  slowMs: 24,
-  slowFrames: 24,
-  leastScale: 0.5,
-  scaleStep: 0.8,
 } as const;
 
 export interface GateLiveParts {
@@ -48,17 +46,17 @@ export function createGateLive(parts: GateLiveParts): GateLive {
   };
   const run = (canvas: OffscreenCanvas, renderer: GateRenderer, width: number, height: number): void => {
     let wanted: readonly [number, number] = [width, height];
-    let scale: number = 1;
-    let slow: number = 0;
+    let sharpness: GateSharpness = createGateSharpness();
     let last: number | null = null;
     const fit = (): void => {
-      canvas.width = Math.max(1, Math.round(wanted[0] * scale));
-      canvas.height = Math.max(1, Math.round(wanted[1] * scale));
+      canvas.width = Math.max(1, Math.round(wanted[0] * sharpness.scale()));
+      canvas.height = Math.max(1, Math.round(wanted[1] * sharpness.scale()));
       renderer.resize(canvas.width, canvas.height);
     };
     fit();
     resize = (nextWidth: number, nextHeight: number): void => {
       wanted = [nextWidth, nextHeight];
+      sharpness = createGateSharpness();
       fit();
     };
     const made: GatePlayer = createGatePlayer({ draw: (moment: GateMoment): void => renderer.draw(moment), say: parts.say, chance: Math.random });
@@ -69,12 +67,7 @@ export function createGateLive(parts: GateLiveParts): GateLive {
     const frame = (at: number): void => {
       const step: number = last === null ? 0 : at - last;
       last = at;
-      slow = step > GATE_LIVE.slowMs ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > GATE_LIVE.slowFrames && scale > GATE_LIVE.leastScale) {
-        slow = 0;
-        scale = Math.max(GATE_LIVE.leastScale, scale * GATE_LIVE.scaleStep);
-        fit();
-      }
+      if (step > 0 && sharpness.frame(step)) fit();
       made.frame(step / 1000);
       parts.nextFrame(frame);
     };

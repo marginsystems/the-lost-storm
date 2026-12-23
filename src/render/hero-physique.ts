@@ -70,13 +70,12 @@ type Attribute = BufferAttribute | InterleavedBufferAttribute;
 
 interface ShapedMesh {
   readonly source: BufferGeometry;
-  readonly top: boolean;
   readonly rest: Attribute;
   readonly position: BufferAttribute;
 }
 
 export interface HeroPhysique {
-  attach(mesh: SkinnedMesh, top?: boolean): void;
+  attach(mesh: SkinnedMesh): void;
   detach(mesh: SkinnedMesh): void;
   source(mesh: SkinnedMesh): BufferGeometry;
   set(value: BodyProportions): void;
@@ -111,7 +110,7 @@ function weights(values: BodyProportions): BodyProportions {
   };
 }
 
-function apply({ rest, position, top }: ShapedMesh, frame: FrameShape, w: BodyProportions): void {
+function apply({ rest, position }: ShapedMesh, frame: FrameShape, w: BodyProportions): void {
   const [shoulderLo, shoulderMid, shoulderHi] = frame.shoulderY;
   const [shoulderXLo, shoulderXStart, shoulderXEnd, shoulderXHi] = frame.shoulderX;
   const [chestLo, chestMid, chestHi] = frame.chestY;
@@ -138,13 +137,12 @@ function apply({ rest, position, top }: ShapedMesh, frame: FrameShape, w: BodyPr
     const hip: number = w.hips * strength * band(hipLo, hipMid, hipHi, y) * torso;
     const arm: number = w.arms * strength * plateau(armXLo, armXStart, armXEnd, armXHi, across) * (mage ? smooth(0.93, 1.01, y) : shoulderBand);
     const leg: number = w.legs * strength * (mage ? plateau(0.18, 0.43, 0.715, 0.858, y) : plateau(legLo, legStart, legEnd, legHi, y)) * smooth(legSideLo, legSideHi, across);
-    const ease: number = top ? 0.095 * (1 - smooth(0.95, 1.014, y)) + 0.015 * band(1.035, 1.128, 1.19, y) : 0;
     position.setXYZ(
       vertex,
-      x + sign * SHAPE.shoulderSpan * shoulder + x * (ease + SHAPE.chestWidth * chest + SHAPE.waistWidth * waist + SHAPE.hipWidth * hip)
+      x + sign * SHAPE.shoulderSpan * shoulder + x * (SHAPE.chestWidth * chest + SHAPE.waistWidth * waist + SHAPE.hipWidth * hip)
         + (x - sign * frame.legX) * SHAPE.legWidth * leg,
       y + (y - frame.shoulderY[1] + (mage ? (across - 0.14) * 0.61 : 0)) * SHAPE.armWidth * arm,
-      z + depth * (ease + SHAPE.chestDepth * chest + SHAPE.waistDepth * waist + SHAPE.hipDepth * hip + SHAPE.legDepth * leg)
+      z + depth * (SHAPE.chestDepth * chest + SHAPE.waistDepth * waist + SHAPE.hipDepth * hip + SHAPE.legDepth * leg)
         + (z - frame.armZ) * SHAPE.armWidth * arm,
     );
   }
@@ -152,7 +150,6 @@ function apply({ rest, position, top }: ShapedMesh, frame: FrameShape, w: BodyPr
 }
 
 interface ShapedPositions {
-  readonly top: boolean;
   readonly frame: FrameShape;
   readonly weights: BodyProportions;
   readonly array: Float32Array;
@@ -166,13 +163,13 @@ function sameWeights(a: BodyProportions, b: BodyProportions): boolean {
 
 function applyKept(dressed: ShapedMesh, frame: FrameShape, w: BodyProportions): void {
   const kept: ShapedPositions | undefined = shapedPositions.get(dressed.source);
-  if (kept !== undefined && kept.top === dressed.top && kept.frame === frame && sameWeights(kept.weights, w) && kept.array.length === dressed.position.array.length) {
+  if (kept !== undefined && kept.frame === frame && sameWeights(kept.weights, w) && kept.array.length === dressed.position.array.length) {
     dressed.position.array.set(kept.array);
     dressed.position.needsUpdate = true;
     return;
   }
   apply(dressed, frame, w);
-  shapedPositions.set(dressed.source, { top: dressed.top, frame, weights: w, array: Float32Array.from(dressed.position.array) });
+  shapedPositions.set(dressed.source, { frame, weights: w, array: Float32Array.from(dressed.position.array) });
 }
 
 export function createHeroPhysique(frame: string, value: BodyProportions): HeroPhysique | null {
@@ -194,7 +191,7 @@ export function createHeroPhysique(frame: string, value: BodyProportions): HeroP
     if (mesh.boundingSphere instanceof Sphere) mesh.boundingSphere.radius -= SHAPE.bounds;
   };
   return {
-    attach(mesh: SkinnedMesh, top: boolean = false): void {
+    attach(mesh: SkinnedMesh): void {
       if (meshes.has(mesh)) return;
       const source: BufferGeometry = mesh.geometry;
       const rest: Attribute | undefined = source.attributes['position'];
@@ -207,7 +204,7 @@ export function createHeroPhysique(frame: string, value: BodyProportions): HeroP
       geometry.morphAttributes = { ...source.morphAttributes };
       geometry.morphTargetsRelative = source.morphTargetsRelative;
       geometry.setAttribute('position', position);
-      const dressed: ShapedMesh = { source, rest, position, top };
+      const dressed: ShapedMesh = { source, rest, position };
       applyKept(dressed, shape, current);
       mesh.geometry = geometry;
       meshes.set(mesh, dressed);

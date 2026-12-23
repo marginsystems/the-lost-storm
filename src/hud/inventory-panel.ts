@@ -4,29 +4,35 @@ import type { ItemBaseDef, ItemSlot } from '../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../sim/content/types.ts';
 import { baseOf, isStoryItem, rarityOf, slotOf } from '../../sim/items.ts';
 import { countOf } from '../../sim/stacks.ts';
+import { sellPrice } from '../../sim/world/trade.ts';
 import type { ItemInstance, PlayerState } from '../../sim/world/types.ts';
 import type { BagSheet, SheetAction } from './bag-sheet.ts';
 import { createBagSheet } from './bag-sheet.ts';
 import type { BetterMarks } from './better-marks.ts';
 import { betterThanWorn, createBetterMarks, wornKey } from './better-marks.ts';
+import type { CardVerb } from './bag-card.ts';
+import { cardVerbs } from './bag-card.ts';
 import { attachBagDrag } from './bag-drag.ts';
 import type { BagDragHandle, BagHandOff } from './bag-drag.ts';
 import { setCount } from './cell-count.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, replay, retrigger, setText } from './dom.ts';
+import { el, label, replay, retrigger } from './dom.ts';
 import type { FreshItems } from './fresh-items.ts';
 import { createFreshItems } from './fresh-items.ts';
 import { iconSvg } from './icons.ts';
 import { setPlate } from './item-art/plate.ts';
 import { arrivalOrder, setPicture } from './item-picture.ts';
+import { noteGrown, noteItem } from './item-travel.ts';
 import { focusControls } from './gear-focus.ts';
 import { itemTooltip } from './item-tooltip.ts';
 import { attachTooltip } from './tooltip.ts';
 import { PRESS_GESTURE, createPressTracker } from './press-gesture.ts';
 import type { PressTimers, PressTracker } from './press-gesture.ts';
 import { promptText, use } from './prompts.ts';
+import type { PurseCount } from './purse-count.ts';
+import { createPurseCount } from './purse-count.ts';
 import type { BagAction, BagReceiver } from './trade-actions.ts';
-import { RECEIVER_WORDS, bagAction, handOff, inventoryHint, readReceiver, readSlot } from './trade-actions.ts';
+import { RECEIVER_WORDS, SALE_WORDS, bagAction, handOff, inventoryHint, readReceiver, readSlot } from './trade-actions.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 const INVENTORY = {
@@ -96,7 +102,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   label('panel-title', t('Inventory'), head);
   const purse: HTMLDivElement = el('div', 'bag-gold', head);
   el('span', 'bag-gold-coin', purse).innerHTML = iconSvg('coin');
-  const gold: HTMLSpanElement = el('span', 'bag-gold-text', purse);
+  const gold: PurseCount = createPurseCount(purse, el('span', 'bag-gold-text', purse), false);
   const sortButton: HTMLButtonElement = el('button', 'trade-sort', head);
   sortButton.type = 'button';
   sortButton.textContent = t('Sort');
@@ -114,17 +120,19 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   const refreshFocus = focusControls(foot, context.api, (): void => context.tooltip.hide());
   const sheet: BagSheet = createBagSheet(element);
   const fresh: FreshItems = createFreshItems((): PlayerState => context.api.world.player);
-  const reads = (): boolean => context.api.touch && context.api.world.service === null;
+  const reads = (): boolean => context.api.touch && (context.api.world.service === null || context.api.world.service.kind === 'vendor');
 
   const setItem = (view: CellView, item: ItemInstance | null): boolean => {
     setCount(view.cell, item === null ? 0 : countOf(item));
     if (item === null && view.current === null) return false;
     const image: string | null = item === null ? null : context.api.itemImage(item);
     if (item !== null && view.current !== null && item.uid === view.current.uid && image === view.image) {
+      if (countOf(item) > countOf(view.current)) noteGrown(view.cell, item);
       view.current = item;
       return false;
     }
     const arriving: boolean = item !== null && view.current !== null && item.uid === view.current.uid && view.image === null && image !== null;
+    noteItem(view.cell, view.current, item);
     view.current = item;
     view.image = image;
     if (item === null) {
@@ -184,7 +192,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         takeOff();
         return;
       }
-      openSheet(slot, view, null, { name: t('Unequip'), ask: null, run: takeOff }, null);
+      openSheet(slot, view, null, { name: t('Unequip'), ask: null, refusal: null, run: takeOff }, null);
     });
   }
 
@@ -250,16 +258,16 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     return slot === null ? null : context.api.world.player.equipped[slot];
   };
   const read = (index: number, view: CellView, item: ItemInstance): void => {
-    const action: BagAction = bagAction(context.api.world, index, 'click');
-    const uses: boolean = action.kind === 'send' && action.command.type === 'use_item';
-    const drop: BagAction = bagAction(context.api.world, index, 'right');
-    openSheet(
-      String(index),
-      view,
-      wornBeside(item),
-      { name: uses ? t('Use') : t('Equip'), ask: null, run: (): void => act(index, view, action) },
-      drop.kind === 'send' && drop.command.type === 'drop' ? { name: t('Drop'), ask: t('Drop it?'), run: (): void => act(index, view, drop) } : null,
-    );
+    const { world } = context.api;
+    const wear = (): void => act(index, view, bagAction(world, index, 'click'));
+    const actions: Readonly<Record<CardVerb, () => SheetAction>> = {
+      sell: (): SheetAction => ({ name: SALE_WORDS.button(sellPrice(world.content, item)), ask: null, refusal: null, run: (): void => context.api.send({ type: 'trade', action: { type: 'sell_many', uids: [item.uid] } }) }),
+      equip: (): SheetAction => ({ name: t('Equip'), ask: null, refusal: null, run: wear }),
+      use: (): SheetAction => ({ name: t('Use'), ask: null, refusal: null, run: wear }),
+      drop: (): SheetAction => ({ name: t('Drop'), ask: t('Drop it?'), refusal: null, run: (): void => act(index, view, bagAction(world, index, 'right')) }),
+    };
+    const [main, other] = cardVerbs(world, index).map((verb: CardVerb): SheetAction => actions[verb]());
+    openSheet(String(index), view, wornBeside(item), main ?? null, other ?? null);
   };
   for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {
     const view: CellView = buildCell(grid, 'cell');
@@ -399,7 +407,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       refreshFocus();
       refreshCompany();
       const player: PlayerState = context.api.world.player;
-      setText(gold, String(Math.round(player.gold)), true);
+      gold.show(Math.round(player.gold), open);
       let changed: boolean = false;
       for (const slot of ITEM_SLOTS) {
         const view: CellView | undefined = equipCells.get(slot);

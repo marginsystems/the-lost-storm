@@ -46,6 +46,7 @@ import { stepSwap, type SwapMix } from './body-swap.ts';
 import { createInnerLights, type InnerLights } from './inner-lights.ts';
 import { createMonsterAccents } from './monster-accent.ts';
 import type { NoticeBeats } from './notice-beats.ts';
+import { createHeroReturn, type HeroReturn } from './hero-return.ts';
 import { createKneelers, type Kneelers } from './monster-kneel.ts';
 import { createNoticeBeats } from './notice-beats.ts';
 import { fadeEcho, showBody } from './monster-body.ts';
@@ -152,6 +153,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const innerLights: InnerLights = createInnerLights();
   const notices: NoticeBeats = createNoticeBeats();
   const kneelers: Kneelers = createKneelers();
+  const heroReturn: HeroReturn = createHeroReturn();
   const npcs: NpcBodies = createNpcBodies(scene, library, content, feather);
   let shownZone: World['zone'] | null = null;
 
@@ -255,7 +257,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       }
       if (gear?.step(dt, current.player.equipped) === true) dressHero(current);
       holdEquipped(content, playerView.rig, gearOf(current.player));
-      playerView.wake(current.wake === null ? null : wakePose(wakeStage(current.wake.plan, current.wake.elapsed), current.wake.elapsed));
+      playerView.wake(current.wake === null ? heroReturn.poseOf(current.player, dt) : wakePose(wakeStage(current.wake.plan, current.wake.elapsed), current.wake.elapsed));
       playerView.combat(dt, current.time, current.player);
       playerView.sync(dt * strikes.rate(current.player.id), poseOf(current.player, null), { rise: 1, floor: floorAt(current.player.pos.x, current.player.pos.z), turnRate: ACTOR.turnRate, seen: true, runningLean: !motion.reduced && current.player.action === null, reducePhysiqueMotion: motion.reduced });
       rivals.each(current, (hero: PlayerState, view: HeroCombatView): void => {
@@ -379,6 +381,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             break;
           case 'player_respawn':
             viewOf(event.hero)?.revive();
+            if (event.hero === current.player.id && current.zone.duel === null) heroReturn.begin();
             break;
           case 'character_changed':
             dressHero(current);

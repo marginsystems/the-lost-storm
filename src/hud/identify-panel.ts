@@ -11,6 +11,8 @@ import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import { shownTitle } from './npc-title.ts';
 import { promptText, use } from './prompts.ts';
+import type { PurseCount } from './purse-count.ts';
+import { createPurseCount } from './purse-count.ts';
 import { t } from '../../sim/text/translate.ts';
 
 interface Row {
@@ -60,7 +62,7 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
   const role: HTMLDivElement = label('trade-role', '', naming);
   const purse: HTMLDivElement = el('div', 'trade-gold', head);
   el('span', 'gold-icon', purse).innerHTML = iconSvg('coin');
-  const gold: HTMLSpanElement = el('span', 'gold-text', purse);
+  const gold: PurseCount = createPurseCount(purse, el('span', 'gold-text', purse), true);
   const list: HTMLDivElement = el('div', 'appraise-list', element);
   const empty: HTMLDivElement = label('appraise-empty', t(IDENTIFY_TEXT.empty), list);
   const foot: HTMLDivElement = el('div', 'appraise-foot', element);
@@ -163,7 +165,7 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
         setText(role, shownTitle(npc), false);
       }
       const view: IdentifyView = identifyView(world);
-      setText(gold, String(view.gold), true);
+      gold.show(view.gold, element.classList.contains('open'));
       for (const item of justRevealed(world, hidden)) {
         const row: Row | undefined = rows.get(item.uid);
         if (row !== undefined && !row.revealed) reveal(world, row, item);

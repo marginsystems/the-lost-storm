@@ -1,5 +1,6 @@
 import { createWayfarerBlink, type Blink } from './wayfarer-blink.ts';
 import { mageCharm } from './mage-charm.ts';
+import { isBareSkin } from './bare-skin.ts';
 import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
 import { finishCrest, finishEnemy } from './enemy-finish.ts';
 import { finishArmour } from './armour-finish.ts';
@@ -19,6 +20,7 @@ import type { HeroAppearance } from '../../sim/appearance.ts';
 import { bodyProportions } from '../../sim/appearance.ts';
 import { wearKey } from '../../sim/wear.ts';
 import { CHARACTER_INSIDE } from './character-inside.ts';
+import { moonEdge, MOON_EDGE, MOON_EDGE_HEAD } from './moon-edge.ts';
 import { markUniforms, WEAR_MARK_HEADER, WEAR_MARK_LIGHT, wearAccentFor } from './wear-accent.ts';
 import { fitToSkeleton, maskHidden, skinnedMeshes } from './wearables.ts';
 import { fullShape, leanShape } from './lean-shape.ts';
@@ -114,7 +116,6 @@ export const CHARACTER = {
   specularLimit: 0.12,
   rimPower: 3.6,
   rimAlbedoMix: 0.56,
-  skinMaterial: 'skin',
   featherFrom: 0.2,
   featherTo: 0.8,
   rankEdgeFrom: 0.64,
@@ -128,6 +129,7 @@ export const CHARACTER_SHADE: string = [
   'float edgeFacing = clamp( 1.0 - dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );',
   ...SHADOW_BODY,
   `vec3 rimTint = mix( vec3( 1.0 ), diffuseColor.rgb, ${CHARACTER.rimAlbedoMix.toFixed(2)} );`,
+  `totalEmissiveRadiance += rimTint * ${moonEdge('normal', 'edgeFacing')} * (1.0 - uWakeLamps);`,
   `totalEmissiveRadiance += ${flashEdge('edgeFacing', 'diffuseColor.rgb')} + uRim * rimTint * pow( edgeFacing, ${CHARACTER.rimPower.toFixed(2)} ) * (1.0 - uWakeLamps) + uHover * pow( edgeFacing, ${CHARACTER.hoverPower.toFixed(2)} ) + ${shadowRim('edgeFacing')} + uRankRim * smoothstep( ${CHARACTER.rankEdgeFrom.toFixed(2)}, ${CHARACTER.rankEdgeTo.toFixed(2)}, edgeFacing );`,
 ].join('\n');
 
@@ -169,7 +171,7 @@ export function keptMaps(material: MeshStandardMaterial): KeptMaps {
 
 function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wakeLamps: number, skinTint: string, accent?: WearAccent, appearance?: AppearanceMaterials): MeshStandardMaterial {
   const material: MeshStandardMaterial = entry.clone();
-  material.color.multiply(new Color(entry.name === CHARACTER.skinMaterial ? skinTint : look.tint));
+  material.color.multiply(new Color(isBareSkin(entry.name) ? skinTint : look.tint));
   material.alphaToCoverage = look.feather && material.alphaTest > 0;
   const maps: KeptMaps = keptMaps(entry);
   if (maps !== 'all') {
@@ -199,12 +201,13 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
       shader.uniforms['uHover'] = glow.hover;
       bindShade(shader.uniforms, glow);
       shader.uniforms['uRim'] = RIM_LIGHT;
+      shader.uniforms['uMoonEdge'] = MOON_EDGE;
       shader.uniforms['uRankRim'] = glow.rankRim;
       shader.uniforms['uWakeLamps'] = WAKE_LAMPS;
       shader.uniforms['uLampShare'] = { value: wakeLamps };
       if (mark !== null) Object.assign(shader.uniforms, mark);
       shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', `${markHeader}${FLASH_UNIFORMS}\nuniform vec3 uHover;\n${SHADOW_UNIFORMS}\nuniform vec3 uRim;\nuniform vec3 uRankRim;\nuniform float uWakeLamps;\nuniform float uLampShare;\nvoid main() {`)
+        .replace('void main() {', `${markHeader}${FLASH_UNIFORMS}\nuniform vec3 uHover;\n${SHADOW_UNIFORMS}\nuniform vec3 uRim;\n${MOON_EDGE_HEAD}\nuniform vec3 uRankRim;\nuniform float uWakeLamps;\nuniform float uLampShare;\nvoid main() {`)
         .replace(LAMP_HOLD, `outgoingLight *= mix( 1.0, uLampShare, uWakeLamps );\n${LAMP_HOLD}`)
         .replace('#include <lights_physical_fragment>', `
           vec3 normalDx = dFdx(normal);
@@ -479,7 +482,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       mesh.scale.copy(skinAnchor.scale);
       mesh.bind(skinAnchor.skeleton, skinAnchor.bindMatrix);
       mesh.boundingSphere = skinAnchor.boundingSphere.clone();
-      physique?.attach(mesh, wearable.def.id === 'mage_top');
+      physique?.attach(mesh);
       secondary?.attach(mesh, wearable.def.region, neutralGeometry(mesh));
       (skinAnchor.parent ?? model).add(mesh);
       if (rests !== null) looks.keep(mesh);

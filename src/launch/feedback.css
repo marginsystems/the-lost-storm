@@ -285,7 +285,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
-  max-height: 40px;
+  max-height: 48px;
   overflow: hidden;
   transition:
     max-height var(--spring-smooth-ms) var(--spring-smooth),
@@ -396,6 +396,15 @@ body.touch .fb-done {
 
 body.touch .fb-text {
   font-size: 16px;
+}
+
+body.touch .fb-close {
+  top: 2px;
+  right: 2px;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  line-height: 44px;
 }
 
 .fb-copy {

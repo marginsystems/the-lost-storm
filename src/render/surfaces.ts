@@ -155,6 +155,15 @@ export interface PropDressing {
   readonly ground: number;
   readonly lift?: boolean;
   readonly patch?: boolean;
+  readonly gain?: number;
+}
+
+function gainOf(dressing: PropDressing): number {
+  return dressing.gain ?? 1;
+}
+
+function gainKey(dressing: PropDressing): string {
+  return gainOf(dressing) === 1 ? '' : `:gain${gainOf(dressing)}`;
 }
 
 export function propDressing(zone: ZoneDef): PropDressing {
@@ -167,11 +176,12 @@ export function looseDressing(zone: ZoneDef): PropDressing {
 
 export function propSurfaceMaterial(def: SurfaceDef, dressing: PropDressing): MeshStandardMaterial {
   const lift: boolean = dressing.lift === true;
-  const key: string = `${def.id}:prop:${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}${dressing.patch === true ? ':patch' : ''}`;
+  const key: string = `${def.id}:prop:${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}${dressing.patch === true ? ':patch' : ''}${gainKey(dressing)}`;
   const cached: Made | undefined = materials.get(key);
   if (cached !== undefined) return cached.material;
   const made: MeshStandardMaterial = surfaceMaterial(def, 'solid').clone();
   made.name = key;
+  made.color.multiplyScalar(gainOf(dressing));
   withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground, lift });
   patchZoneBounceMaterial(made);
   if (dressing.patch === true) groundPatchMaterial(made, def);
@@ -194,12 +204,13 @@ export function dressedProp(content: Content, dress: Readonly<Record<string, str
   const plain: Material = matte(material);
   if (!(plain instanceof MeshStandardMaterial)) return plain;
   const lift: boolean = dressing.lift === true;
-  const key: string = `${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}`;
+  const key: string = `${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}${gainKey(dressing)}`;
   const known: Map<string, MeshStandardMaterial> = ownLooks.get(plain) ?? new Map<string, MeshStandardMaterial>();
   ownLooks.set(plain, known);
   const cached: MeshStandardMaterial | undefined = known.get(key);
   if (cached !== undefined) return cached;
   const own: MeshStandardMaterial = patchZoneBounceMaterial(withPropLook(plain.clone(), { tileMetres: null, wet: dressing.wet, ground: dressing.ground, lift }));
+  own.color.multiplyScalar(gainOf(dressing));
   known.set(key, own);
   return own;
 }
