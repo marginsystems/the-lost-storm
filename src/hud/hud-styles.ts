@@ -10,6 +10,7 @@ import paintFadesCss from './paint-fades.css?inline';
 import paintRehearsalCss from './paint-rehearsal.css?inline';
 import paintSwatchesCss from './paint-swatches.css?inline';
 import itemPlateCss from './item-plate.css?inline';
+import itemCardCss from './item-card.css?inline';
 import volumeCss from './volume.css?inline';
 import dialogueCss from './dialogue.css?inline';
 import questsCss from './quests.css?inline';
@@ -71,6 +72,7 @@ const SHEETS: readonly string[] = [
   paintRehearsalCss,
   paintSwatchesCss,
   itemPlateCss,
+  itemCardCss,
   volumeCss,
   dialogueCss,
   questsCss,

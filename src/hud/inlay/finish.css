@@ -44,7 +44,6 @@ body .hud :is(.hud-tooltip, .atlas-tip, .dropdown-list, .cs-tip) {
   box-shadow: inset 0 0 0 1px #d0a46340, 0 9px 24px #0009;
 }
 
-.hud .hud-tooltip .tip-headline,
 .hud .chart-card,
 .hud .tip-power {
   background-image: linear-gradient(105deg, #ffdf9620, transparent 76%);

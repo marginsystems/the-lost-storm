@@ -3,8 +3,8 @@ import { isUnidentified } from '../../sim/identify.ts';
 import { readItem, readingLines } from '../../sim/item-reading.ts';
 import type { Headline, ItemReading, ReadingRow } from '../../sim/item-reading.ts';
 import { focusName, focusOf, subjectOf, trialThreat } from './gear-focus.ts';
-import { VERDICT, prioritized, itemVerdict, verdictNote, verdictParts } from '../../sim/item-verdict.ts';
-import type { Verdict, VerdictKind } from '../../sim/item-verdict.ts';
+import { VERDICT, prioritized, itemVerdict, verdictChanges, verdictNote } from '../../sim/item-verdict.ts';
+import type { Priority, Verdict, VerdictChange, VerdictKind } from '../../sim/item-verdict.ts';
 import { baseOf, itemName, rarityOf, slotName, slotOf } from '../../sim/items.ts';
 import { familyReading } from '../../sim/powers.ts';
 import type { FamilyPiece, FamilyReading } from '../../sim/powers.ts';
@@ -69,10 +69,30 @@ function deltaClass(delta: number | null): string {
   return delta > 0 ? ' better' : ' worse';
 }
 
+const FIGURE: RegExp = /^([+−-]?\d[\d.,]*%?)\s+(\S.*)$/u;
+
+export interface RowWords {
+  readonly figure: string;
+  readonly name: string;
+}
+
+export function rowWords(text: string): RowWords {
+  const parts: RegExpExecArray | null = FIGURE.exec(text);
+  return { figure: parts?.[1] ?? '', name: parts?.[2] ?? text };
+}
+
+export function deltaShown(row: ReadingRow): string | null {
+  return row.deltaText === null || row.deltaText === rowWords(row.text).figure ? null : row.deltaText;
+}
+
 function appendRow(parent: HTMLElement, row: ReadingRow, className: string): void {
-  const line: HTMLDivElement = el('div', `tip-row ${className}`, parent);
-  label('tip-row-text', row.text, line);
-  if (row.deltaText !== null) label(`tip-delta${deltaClass(row.delta)}`, row.deltaText, line);
+  const words: RowWords = rowWords(row.text);
+  const shown: string | null = deltaShown(row);
+  const fresh: boolean = row.deltaText !== null && shown === null;
+  const line: HTMLDivElement = el('div', `tip-row ${className}${fresh ? ` fresh${deltaClass(row.delta)}` : ''}`, parent);
+  label('tip-row-figure', words.figure, line);
+  label('tip-row-text', words.name, line);
+  if (shown !== null) label(`tip-delta${deltaClass(row.delta)}`, shown, line);
 }
 
 function appendHeadline(parent: HTMLElement, headline: Headline): void {
@@ -84,30 +104,40 @@ function appendHeadline(parent: HTMLElement, headline: Headline): void {
     if (headline.delta !== null && headline.delta !== 0) label(`tip-delta${deltaClass(headline.delta)}`, t('{sign}{amount} base hit', { sign: headline.delta > 0 ? '+' : '−', amount: Math.abs(headline.delta) }), block);
     return;
   }
-  label('tip-headline-value', headline.row.text, block);
-  if (headline.row.deltaText !== null) label(`tip-delta${deltaClass(headline.row.delta)}`, headline.row.deltaText, block);
+  const words: RowWords = rowWords(headline.row.text);
+  label('tip-headline-value', words.figure === '' ? words.name : words.figure, block);
+  if (words.figure !== '') label('tip-headline-name', words.name, block);
+  const shown: string | null = deltaShown(headline.row);
+  if (shown !== null) label(`tip-delta${deltaClass(headline.row.delta)}`, shown, block);
+}
+
+function verdictWord(kind: VerdictKind, focus: Priority): string {
+  const word: string = t(VERDICT_WORDS[kind]);
+  return focus === 'balanced' ? word : t('{result} · {focus}', { result: word, focus: focusName(focus) });
 }
 
 function appendVerdict(parent: HTMLElement, verdict: Verdict, api: HudApi, target: string | null): void {
   const focus = focusOf(api);
   const kind: VerdictKind = prioritized(verdict, focus.priority);
-  const line: HTMLDivElement = el('div', `tip-verdict ${kind}`, parent);
-  label('tip-verdict-word', t('{result} · {focus}', { result: t(VERDICT_WORDS[kind]), focus: focusName(focus.priority) }), line);
-  const parts: readonly string[] = verdictParts(verdict);
-  if (parts.length > 0) label('tip-verdict-detail', parts.join(' · '), line);
+  const block: HTMLDivElement = el('div', `tip-verdict ${kind}`, parent);
+  label('tip-verdict-word', verdictWord(kind, focus.priority), block);
+  const changes: readonly VerdictChange[] = verdictChanges(verdict);
+  if (changes.length > 0) {
+    const list: HTMLDivElement = el('div', 'tip-changes', block);
+    for (const change of changes) label(`tip-change ${change.turn}`, change.text, list);
+  }
   const details: string[] = [...(verdict.details?.lines ?? [])];
   if (target !== null) details.unshift(target);
   if (kind !== 'trade' && verdict.damage * verdict.toughness < 0 && Math.min(Math.abs(verdict.damage), Math.abs(verdict.toughness)) > VERDICT.clear) details.unshift(t('Trade-off'));
-  if (details.length > 0) label('tip-verdict-note', details.join(' · '), line);
+  if (details.length > 0) label('tip-verdict-note', details.join(' · '), block);
   const note: string | null = verdictNote(verdict);
-  if (note !== null) label('tip-verdict-note', note, line);
+  if (note !== null) label('tip-verdict-note', note, block);
 }
 
-function appendReading(parent: HTMLElement, reading: ItemReading): void {
-  appendHeadline(parent, reading.headline);
+function appendRows(parent: HTMLElement, reading: ItemReading): void {
   if (reading.rows.length + reading.lost.length === 0) return;
-  el('div', 'tip-sep', parent);
-  for (const line of readingLines(reading)) appendRow(parent, line.row, line.lost ? 'lost' : 'own');
+  const table: HTMLDivElement = el('div', 'tip-rows', parent);
+  for (const line of readingLines(reading)) appendRow(table, line.row, line.lost ? 'lost' : 'own');
 }
 
 function appendPower(parent: HTMLElement, family: FamilyReading): void {
@@ -126,39 +156,40 @@ function itemCard(api: HudApi, item: ItemInstance, equipped: ItemInstance | null
   const rarity: RarityDef = rarityOf(content, item);
   const slot: ItemSlot | null = slotOf(content, item);
   const base: ItemBaseDef | null = baseOf(content, item);
+  root.style.setProperty('--rarity', rarity.color);
   const head: HTMLDivElement = el('div', 'tip-head', root);
   const picture: HTMLDivElement = el('div', 'tip-picture', head);
   setPlate(picture, rarity);
   setPicture(picture, api.itemImage(item), base);
   const heading: HTMLDivElement = el('div', 'tip-heading', head);
-  const title: HTMLDivElement = label('tip-title', itemName(content, item), heading);
-  title.style.color = rarity.color;
+  label('tip-title', itemName(content, item), heading);
+  const facts: HTMLDivElement = el('div', 'tip-facts', heading);
   const material: ArmourMaterial | null = base?.material ?? null;
   const kind: string = slot === null ? '' : material === null ? slotName(slot) : t('{material} {slot}', { material: t(MATERIAL_NAMES[material]), slot: slotName(slot) });
-  label('tip-sub', slot === null ? rarity.name : t('{rarity} {kind}', { rarity: rarity.name, kind }), heading);
-  label('tip-sub', t('Item level {level}', { level: item.level }), heading);
-  if (base !== null && base.stack > 1) label('tip-sub', heldText(countOf(item), base.stack), heading);
-  if (api.unverified(item)) label('tip-sub tip-unverified', t(TOOLTIP_WORDS.unverified), heading);
+  label('tip-sub', slot === null ? rarity.name : t('{rarity} {kind}', { rarity: rarity.name, kind }), facts);
+  label('tip-sub', t('Item level {level}', { level: item.level }), facts);
+  if (base !== null && base.stack > 1) label('tip-sub', heldText(countOf(item), base.stack), facts);
+  if (api.unverified(item)) label('tip-sub tip-unverified', t(TOOLTIP_WORDS.unverified), facts);
   if (isUnidentified(item)) {
-    label('tip-sub tip-unidentified', t(TOOLTIP_WORDS.unidentified), heading);
-    el('div', 'tip-sep', root);
+    label('tip-sub tip-unidentified', t(TOOLTIP_WORDS.unidentified), facts);
     label('tip-line unread', t(TOOLTIP_WORDS.unread), root);
     if (hint !== null) label('tip-hint', hint, root);
     return root;
   }
-  el('div', 'tip-sep', root);
-  const weaponFamily: WeaponGroup | null = baseFamily(content, base);
-  if (weaponFamily !== null) familyRow(weaponFamily, 'tip-weapon-family', familyLine(content, weaponFamily), root);
-  appendReading(root, readItem(content, item, equipped));
-  const use: ItemUse | null = base?.use ?? null;
-  if (use !== null) label('tip-line use', t(USE_WORDS[use.type]), root);
-  const family: FamilyReading | null = familyReading(content, item, api.world.player.equipped);
-  if (family !== null) appendPower(root, family);
+  const reading: ItemReading = readItem(content, item, equipped);
+  appendHeadline(root, reading.headline);
   if (compare) {
     const trial: Threat | null = trialThreat(api.world);
     const verdict: Verdict | null = itemVerdict(content, subjectOf(api), trial ?? threatFor(content, api.world.player.visited, api.world.zone, api.world.player.level), item);
     if (verdict !== null) appendVerdict(root, verdict, api, trial?.zones[0]?.name ?? null);
   }
+  appendRows(root, reading);
+  const use: ItemUse | null = base?.use ?? null;
+  if (use !== null) label('tip-line use', t(USE_WORDS[use.type]), root);
+  const family: FamilyReading | null = familyReading(content, item, api.world.player.equipped);
+  if (family !== null) appendPower(root, family);
+  const weaponFamily: WeaponGroup | null = baseFamily(content, base);
+  if (weaponFamily !== null) familyRow(weaponFamily, 'tip-weapon-family', familyLine(content, weaponFamily), root);
   if (hint !== null) label('tip-hint', hint, root);
   return root;
 }
@@ -166,11 +197,11 @@ function itemCard(api: HudApi, item: ItemInstance, equipped: ItemInstance | null
 export function itemTooltip(api: HudApi, item: ItemInstance, equipped: ItemInstance | null, hint: string): HTMLElement {
   const pair: HTMLDivElement = el('div', 'tip-pair', null);
   const worn: boolean = Object.values(api.world.player.equipped).some((held: ItemInstance | null): boolean => held !== null && held.uid === item.uid);
-  pair.append(itemCard(api, item, equipped, !worn, hint, 'tip'));
   if (equipped !== null && !isUnidentified(item)) {
-    const side: HTMLElement = itemCard(api, equipped, null, false, null, 'tip tip-equipped');
-    label('tip-sub', t('Equipped'), side);
+    const side: HTMLElement = itemCard(api, equipped, null, false, null, 'tip tip-item tip-equipped');
+    side.prepend(label('tip-worn', t('Equipped'), side));
     pair.append(side);
   }
+  pair.append(itemCard(api, item, equipped, !worn, hint, 'tip tip-item'));
   return pair;
 }

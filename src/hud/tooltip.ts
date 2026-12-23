@@ -3,6 +3,7 @@ import { el } from './dom.ts';
 const TOOLTIP = {
   offset: 16,
   margin: 8,
+  rise: 28,
 } as const;
 
 export interface Box {
@@ -17,14 +18,22 @@ export interface Spot {
   readonly top: number;
 }
 
+function besideLeft(width: number, view: Box, beside: Box): number | null {
+  const towardLeft: boolean = beside.left + beside.right > view.left + view.right;
+  const left: number = towardLeft ? beside.left - TOOLTIP.offset - width : beside.right + TOOLTIP.offset;
+  return left >= view.left + TOOLTIP.margin && left + width <= view.right - TOOLTIP.margin ? left : null;
+}
+
+export function pairFits(width: number, view: Box, beside: Box | null): boolean {
+  if (beside === null) return width <= view.right - view.left - 2 * TOOLTIP.margin;
+  return besideLeft(width, view, beside) !== null;
+}
+
 export function tooltipSpot(x: number, y: number, width: number, height: number, view: Box, beside: Box | null): Spot {
-  const below: number = y + TOOLTIP.offset + height > view.bottom - TOOLTIP.margin ? y - TOOLTIP.offset - height : y + TOOLTIP.offset;
-  const top: number = Math.max(view.top + TOOLTIP.margin, below);
-  if (beside !== null) {
-    const towardLeft: boolean = beside.left + beside.right > view.left + view.right;
-    const left: number = towardLeft ? beside.left - TOOLTIP.offset - width : beside.right + TOOLTIP.offset;
-    if (left >= view.left + TOOLTIP.margin && left + width <= view.right - TOOLTIP.margin) return { left, top };
-  }
+  const within = (top: number): number => Math.max(view.top + TOOLTIP.margin, Math.min(top, view.bottom - TOOLTIP.margin - height));
+  const left: number | null = beside === null ? null : besideLeft(width, view, beside);
+  if (left !== null) return { left, top: within(y - TOOLTIP.rise) };
+  const top: number = within(y + TOOLTIP.offset + height > view.bottom - TOOLTIP.margin ? y - TOOLTIP.offset - height : y + TOOLTIP.offset);
   const right: number = x + TOOLTIP.offset + width > view.right - TOOLTIP.margin ? x - TOOLTIP.offset - width : x + TOOLTIP.offset;
   return { left: Math.max(view.left + TOOLTIP.margin, right), top };
 }
@@ -58,9 +67,13 @@ export function measureOnce(read: () => Size): Measure {
 }
 
 export interface Tooltip {
-  show(content: HTMLElement, x: number, y: number, beside: Box | null): void;
+  show(content: HTMLElement, x: number, y: number, beside: Box | null, row?: Box | null): void;
   move(x: number, y: number): void;
   hide(): void;
+}
+
+function viewNow(): Box {
+  return { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
 }
 
 export function createTooltip(root: HTMLElement): Tooltip {
@@ -70,17 +83,27 @@ export function createTooltip(root: HTMLElement): Tooltip {
   let lastX: number = 0;
   let lastY: number = 0;
   let lastBeside: Box | null = null;
+  let lastRow: Box | null = null;
   const size: Measure = measureOnce((): Size => ({ width: node.offsetWidth, height: node.offsetHeight }));
   new ResizeObserver((entries: ResizeObserverEntry[]): void => {
     const box: ResizeObserverSize | undefined = entries.at(-1)?.borderBoxSize[0];
     if (box === undefined) size.clear();
     else size.set({ width: box.inlineSize, height: box.blockSize });
   }).observe(node);
+  const fold = (): void => {
+    node.classList.remove('solo');
+    size.clear();
+    if (!node.classList.contains('paired') || pairFits(size.get().width, viewNow(), lastBeside)) return;
+    node.classList.add('solo');
+    size.clear();
+  };
   const place = (x: number, y: number): void => {
     lastX = x;
     lastY = y;
     const { width, height }: Size = size.get();
-    const spot: Spot = tooltipSpot(x, y, width, height, { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }, lastBeside);
+    const view: Box = viewNow();
+    const anchored: boolean = lastRow !== null && pairFits(width, view, lastBeside);
+    const spot: Spot = tooltipSpot(x, anchored && lastRow !== null ? lastRow.top : y, width, height, view, lastBeside);
     node.style.left = `${spot.left}px`;
     node.style.top = `${spot.top}px`;
   };
@@ -101,11 +124,14 @@ export function createTooltip(root: HTMLElement): Tooltip {
   });
 
   return {
-    show(content: HTMLElement, x: number, y: number, beside: Box | null): void {
+    show(content: HTMLElement, x: number, y: number, beside: Box | null, row: Box | null = null): void {
       lastBeside = beside;
+      lastRow = beside === null ? null : row;
       node.replaceChildren(content);
       node.classList.toggle('compare', shifted);
-      size.clear();
+      node.classList.toggle('cards', content.classList.contains('tip-pair'));
+      node.classList.toggle('paired', content.childElementCount > 1 && content.classList.contains('tip-pair'));
+      fold();
       place(x, y);
       node.classList.add('visible');
     },
@@ -122,7 +148,7 @@ export function attachTooltip(tooltip: Tooltip, target: HTMLElement, build: () =
   target.addEventListener('pointerenter', (event: PointerEvent): void => {
     const content: HTMLElement | null = build();
     if (content === null) tooltip.hide();
-    else tooltip.show(content, event.clientX, event.clientY, target.closest('.hud-panel')?.getBoundingClientRect() ?? null);
+    else tooltip.show(content, event.clientX, event.clientY, target.closest('.hud-panel')?.getBoundingClientRect() ?? null, target.getBoundingClientRect());
   });
   target.addEventListener('pointermove', (event: PointerEvent): void => {
     tooltip.move(event.clientX, event.clientY);
