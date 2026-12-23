@@ -173,8 +173,41 @@
   height: 92px;
 }
 
+.bag-sheet > .bag-sheet-body {
+  position: relative;
+}
+
 .bag-sheet > .bag-sheet-body.turned {
+  overflow: hidden;
+  animation: sheet-fits var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.bag-sheet-body.turned > .tip-pair {
   animation: sheet-turned var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.bag-sheet-past {
+  position: absolute;
+  inset: 0 0 auto;
+  opacity: 0;
+  pointer-events: none;
+  animation: sheet-past var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+@keyframes sheet-fits {
+  from {
+    height: var(--sheet-from);
+  }
+
+  to {
+    height: var(--sheet-to);
+  }
+}
+
+@keyframes sheet-past {
+  from {
+    opacity: 1;
+  }
 }
 
 @keyframes sheet-turned {
