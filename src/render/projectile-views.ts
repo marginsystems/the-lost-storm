@@ -217,7 +217,7 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     if (existing !== undefined) return existing;
     const tint: ShotTint | null = tintOf(projectile.id);
     const color: Color = tint?.glow ?? colorOf(vfx.color);
-    const hand: boolean = SKILL_FINISHES.get(projectile.skill.id)?.clockHand === true || (projectile.team === 'monster' && ownerFinish(world, projectile.ownerId)?.clockHand === true);
+    const hand: boolean = SKILL_FINISHES.get(projectile.skill.id)?.clockHand === true || (projectile.team === 'monster' && ownerFinish(world, projectile.ownerId, 'projectile')?.clockHand === true);
     const view: ProjectileView = hand ? bare(quarterHand(color), vfx.body, color) : vfx.style === 'firebird' ? bare(birdOf(vfx.light), vfx.body, color) : bodied(projectile, vfx.body, color, tint);
     view.mesh.rotation.y = facingOf(projectile.direction);
     scene.add(view.mesh);

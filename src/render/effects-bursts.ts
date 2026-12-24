@@ -98,7 +98,7 @@ export interface EffectBurstKit {
 export function handleHazardBurst(kit: EffectBurstKit, event: Extract<WorldEvent, { type: 'hazard' }>, world?: World): void {
   const hazard = event.hazard;
   const field = event.burst && hazard.skill.delivery.type === 'field' ? kit.telegraphs.fieldLook(hazard.id) : undefined;
-  const finish = field === undefined && hazard.skill.delivery.type === 'field' ? ownerFinish(world, hazard.ownerId) : undefined;
+  const finish = field === undefined && hazard.skill.delivery.type === 'field' ? ownerFinish(world, hazard.ownerId, 'field') : undefined;
   const fieldRadius: number = field?.radius ?? (hazard.radius + (finish === undefined ? 0 : world?.player.radius ?? 0));
   const color: Color = field?.color ?? kit.colorOf(finish?.slow ?? hazard.skill.vfx.color);
   if (!event.burst) {

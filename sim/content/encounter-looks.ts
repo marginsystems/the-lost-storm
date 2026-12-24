@@ -38,6 +38,7 @@ export interface MonsterFinish {
   readonly id: string;
   readonly zoneLight: boolean;
   readonly clockHand: boolean;
+  readonly blowsOnly: boolean;
   readonly danger: string;
   readonly echo: string;
   readonly slow: string;
@@ -47,11 +48,12 @@ function monsterFinish(value: unknown, where: string): MonsterFinish {
   const source = fields(value, where);
   return {
     id: text(source, 'id', where),
-    zoneLight: flag(source, 'zoneLight', where),
-    clockHand: flag(source, 'clockHand', where),
+    zoneLight: source['zoneLight'] !== undefined && flag(source, 'zoneLight', where),
+    clockHand: source['clockHand'] !== undefined && flag(source, 'clockHand', where),
+    blowsOnly: source['blowsOnly'] !== undefined && flag(source, 'blowsOnly', where),
     danger: colour(source, 'danger', where),
     echo: colour(source, 'echo', where),
-    slow: colour(source, 'slow', where),
+    slow: colour(source, source['slow'] === undefined ? 'danger' : 'slow', where),
   };
 }
 

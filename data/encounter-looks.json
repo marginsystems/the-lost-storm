@@ -1,6 +1,10 @@
 {
   "monsters": [
     { "id": "timekeeper_gatekeeper", "zoneLight": true, "clockHand": true, "danger": "#ff5834", "echo": "#ffbb53", "slow": "#58d3c8" },
+    { "id": "unfinished_colossus", "blowsOnly": true, "danger": "#ff6a3a", "echo": "#ffc38a" },
+    { "id": "stormcaller_rival", "blowsOnly": true, "danger": "#ff5a58", "echo": "#8fdcff" },
+    { "id": "sundercoil", "blowsOnly": true, "danger": "#ff6238", "echo": "#b4f07a" },
+    { "id": "ledger_keeper", "blowsOnly": true, "danger": "#ff5834", "echo": "#ffbb53" },
     { "id": "timekeeper_reclaimer", "zoneLight": true, "clockHand": true, "danger": "#ff6134", "echo": "#ffab41", "slow": "#55c9c5" }
   ],
   "rigs": [

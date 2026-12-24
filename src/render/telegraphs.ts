@@ -181,7 +181,7 @@ function setLook(light: GroundLight, look: Readonly<Record<string, number>>): vo
 }
 
 function castShape(skill: SkillDef, fallback: Color, path: number, owner: number, world: World | undefined, echo: boolean): CastShape {
-  const finish = ownerFinish(world, owner);
+  const finish = ownerFinish(world, owner, skill.delivery.type);
   const heavy: boolean = !echo && warnsHeavily('actor', skill, owner, world);
   const delivery: Delivery = finish === undefined ? skill.delivery : hitFootprint(skill.delivery, world?.player.radius ?? 0);
   const color: Color = finish === undefined ? fallback : new Color(delivery.type === 'field' ? finish.slow : echo ? finish.echo : finish.danger);
