@@ -6149,6 +6149,7 @@
     "yawOffsetDegrees": 0,
     "height": 11,
     "rootMotionBone": null,
+    "lean": {"bankDegrees": 3},
     "gaits": [
       {
         "clip": "Stegosaurus_Walk",
@@ -6159,6 +6160,7 @@
         "groundSpeed": 1.609
       }
     ],
+    "gather": {"crouch": 0.14, "back": 0.16, "dipDegrees": 14},
     "clips": {
       "idle": "Stegosaurus_Idle",
       "run": "Stegosaurus_Run",
@@ -6173,7 +6175,9 @@
         }
       }
     },
+    "tumble": {"land": 0.62, "hop": 0.07, "reach": 0.9, "spin": 0.4, "fallsTowardDegrees": 90},
     "sockets": {},
+    "reel": {"tipDegrees": 6, "sag": 0.1, "long": 1.1, "wide": 0.28},
     "hiddenNodes": [],
     "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Shoulders", "Neck"], "arms": ["Tail1"]}
   },
@@ -6185,12 +6189,14 @@
     "yawOffsetDegrees": 0,
     "height": 2.0,
     "rootMotionBone": null,
+    "lean": {"bankDegrees": 3},
     "gaits": [
       {
         "clip": "Forward",
         "groundSpeed": 0.332
       }
     ],
+    "gather": {"crouch": 0.24, "back": 0.2},
     "clips": {
       "idle": "Idle",
       "run": "Forward",
@@ -6205,7 +6211,9 @@
         }
       }
     },
+    "tumble": {"land": 0.3, "hop": 0.2, "reach": 0.7, "spin": 1.2},
     "sockets": {},
+    "reel": {"tipDegrees": 12, "sag": 0.24, "long": 0.75, "wide": 0.7},
     "hiddenNodes": [],
     "bodyParts": {}
   },
@@ -6800,6 +6808,7 @@
     "yawOffsetDegrees": 0,
     "height": 3.1,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 9, "bankDegrees": 10},
     "gaits": [
       {
         "clip": "Walk",
@@ -6810,6 +6819,7 @@
         "groundSpeed": 4.2
       }
     ],
+    "gather": {"crouch": 0.16, "back": 0.2, "dipDegrees": 14},
     "clips": {
       "idle": "Idle",
       "run": "Run",
@@ -6826,7 +6836,9 @@
         }
       }
     },
+    "tumble": {"land": 0.67, "hop": 0.38, "reach": 0.6, "spin": 2.4, "fallsTowardDegrees": 180},
     "sockets": {},
+    "reel": {"tipDegrees": 7, "sag": 0.12, "long": 0.35, "wide": 0.4},
     "hiddenNodes": [
       "Trident"
     ],
@@ -6840,6 +6852,7 @@
     "yawOffsetDegrees": 0,
     "height": 3.1,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 6, "bankDegrees": 8},
     "gaits": [
       {
         "clip": "Walk",
@@ -6850,6 +6863,7 @@
         "groundSpeed": 4.2
       }
     ],
+    "gather": {"crouch": 0.14, "back": 0.18, "dipDegrees": 10},
     "clips": {
       "idle": "Idle",
       "run": "Walk",
@@ -6870,7 +6884,9 @@
         }
       }
     },
+    "tumble": {"land": 0.67, "hop": 0.3, "reach": 0.6, "spin": 2.2, "fallsTowardDegrees": 180},
     "sockets": {},
+    "reel": {"tipDegrees": 7, "sag": 0.12, "long": 0.35, "wide": 0.4},
     "hiddenNodes": [],
     "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Abdomen", "Torso"], "arms": ["UpperArm.L", "UpperArm.R"]}
   },
@@ -6883,12 +6899,14 @@
     "height": 3.04,
     "rootMotionBone": null,
     "lift": 0.1,
+    "lean": {"pitchDegrees": 9, "bankDegrees": 9, "drift": 0.05},
     "gaits": [
       {
         "clip": "Fast_Flying",
         "groundSpeed": 1.5
       }
     ],
+    "gather": {"crouch": 0.04, "back": 0.26, "leanDegrees": 16},
     "clips": {
       "idle": "Flying_Idle",
       "run": "Fast_Flying",
@@ -6909,7 +6927,9 @@
         }
       }
     },
+    "tumble": {"land": 0.75, "hop": 0.1, "reach": 0.7, "spin": 0.8, "fallsTowardDegrees": 0},
     "sockets": {},
+    "reel": {"tipDegrees": 6, "sag": 0.04, "long": 0.4, "wide": 0.7},
     "hiddenNodes": [],
     "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["Wing1.L", "Wing1.R"]}
   },
