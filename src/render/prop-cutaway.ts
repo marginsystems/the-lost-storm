@@ -215,19 +215,22 @@ export function cutawayPreamble(): string {
 }
 
 export function cutawayChunk(): string {
+  const strength: string = `cutFront * cutHigh * uCutLevel * ( ${CUTAWAY.deepest.toFixed(3)} - uCutKeep )`;
   return [
-    `vec2 cutSpot = ( gl_FragCoord.xy - uCutCentre ) / uCutRadius * ${CUTAWAY.noiseScale.toFixed(3)};`,
-    `float cutRing = 1.0 - smoothstep( uCutRadius * ${(1 - CUTAWAY.feather).toFixed(3)}, uCutRadius, length( ( gl_FragCoord.xy - uCutCentre ) * vec2( ${CUTAWAY.narrow.toFixed(3)}, 1.0 ) ) * ( 1.0 + ( cutOutline( cutSpot ) - 0.5 ) * ${CUTAWAY.outline.toFixed(3)} ) );`,
     `float cutFront = 1.0 - smoothstep( uCutDepth - ${(CUTAWAY.margin + CUTAWAY.depthFeather).toFixed(3)}, uCutDepth - ${CUTAWAY.margin.toFixed(3)}, vViewPosition.z );`,
     `float cutHigh = smoothstep( ${CUTAWAY.waist.toFixed(3)}, ${(CUTAWAY.waist + CUTAWAY.waistFeather).toFixed(3)}, ( uCutWorld * vec4( -vViewPosition, 1.0 ) ).y - uCutFloor );`,
+    `if ( ${strength} > 0.0 ) {`,
+    `vec2 cutSpot = ( gl_FragCoord.xy - uCutCentre ) / uCutRadius * ${CUTAWAY.noiseScale.toFixed(3)};`,
+    `float cutRing = 1.0 - smoothstep( uCutRadius * ${(1 - CUTAWAY.feather).toFixed(3)}, uCutRadius, length( ( gl_FragCoord.xy - uCutCentre ) * vec2( ${CUTAWAY.narrow.toFixed(3)}, 1.0 ) ) * ( 1.0 + ( cutOutline( cutSpot ) - 0.5 ) * ${CUTAWAY.outline.toFixed(3)} ) );`,
     `float cutLine = ${CUTAWAY.open.toFixed(3)} + ( cutOutline( cutSpot + ${CUTAWAY.lineShift.toFixed(3)} ) - 0.5 ) * ${CUTAWAY.noiseDepth.toFixed(3)};`,
     'uvec2 cutPixel = uvec2( gl_FragCoord.xy ) & 3u;',
     'uint cutCross = cutPixel.x ^ cutPixel.y;',
     'uint cutOrder = ( ( cutCross & 1u ) << 3u ) | ( ( cutPixel.y & 1u ) << 2u ) | ( cutCross & 2u ) | ( ( cutPixel.y & 2u ) >> 1u );',
-    `float cutWeight = cutRing * cutFront * cutHigh * uCutLevel * ( ${CUTAWAY.deepest.toFixed(3)} - uCutKeep );`,
+    `float cutWeight = cutRing * ${strength};`,
     `if ( clamp( ( cutWeight - cutLine ) / ${CUTAWAY.band.toFixed(3)} + 0.5, 0.0, 1.0 ) > ( float( cutOrder ) + 0.5 ) / 16.0 ) discard;`,
     `gl_FragColor.rgb *= 1.0 - ${CUTAWAY.edgeShade.toFixed(3)} * smoothstep( cutLine - ${CUTAWAY.soft.toFixed(3)}, cutLine, cutWeight );`,
     `gl_FragColor.rgb = mix( gl_FragColor.rgb, min( gl_FragColor.rgb, vec3( ${CUTAWAY.ghostCap.toFixed(3)} ) ) * ${CUTAWAY.ghostShade.toFixed(3)}, cutWeight * step( 0.0001, uCutKeep ) );`,
+    '}',
   ].join('\n');
 }
 
