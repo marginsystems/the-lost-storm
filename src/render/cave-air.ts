@@ -4,12 +4,12 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Points, Shade
 import type { CaveAirLook } from '../../sim/content/cave-air.ts';
 import { readCaveAir } from '../../sim/content/cave-air.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
-import { EMBERS } from './embers.ts';
 import { glsl } from './glsl.ts';
 import { LIFT_SAMPLER, LIFT_UNIFORMS } from './terrain-lift.ts';
 import { ZONE_LIGHT_UNIFORMS } from './zone-light-bake.ts';
 
 interface CaveAirTuning {
+  readonly pointScale: number;
   readonly span: number;
   readonly splash: number;
   readonly phoneShare: number;
@@ -56,6 +56,7 @@ interface CaveAirTuning {
 }
 
 export const CAVE_AIR: CaveAirTuning = {
+  pointScale: 520,
   span: 36,
   splash: 6,
   phoneShare: 0.5,
@@ -244,7 +245,7 @@ export function createCaveAir(zone: ZoneDef, mobile: boolean): CaveAir | null {
   const material: ShaderMaterial = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { uTime: time, uFocus: focus, uScale: { value: EMBERS.pointScale }, uWater: { value: new Color(look.water) }, uDust: { value: new Color(look.dust) }, ...LIFT_UNIFORMS, uZoneLightMap: ZONE_LIGHT_UNIFORMS.uZoneLightMap, uZoneLightArea: ZONE_LIGHT_UNIFORMS.uZoneLightArea, uZoneLightGains: ZONE_LIGHT_UNIFORMS.uZoneLightGains, uZoneLightOn: ZONE_LIGHT_UNIFORMS.uZoneLightOn },
+    uniforms: { uTime: time, uFocus: focus, uScale: { value: CAVE_AIR.pointScale }, uWater: { value: new Color(look.water) }, uDust: { value: new Color(look.dust) }, ...LIFT_UNIFORMS, uZoneLightMap: ZONE_LIGHT_UNIFORMS.uZoneLightMap, uZoneLightArea: ZONE_LIGHT_UNIFORMS.uZoneLightArea, uZoneLightGains: ZONE_LIGHT_UNIFORMS.uZoneLightGains, uZoneLightOn: ZONE_LIGHT_UNIFORMS.uZoneLightOn },
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
