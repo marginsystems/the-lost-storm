@@ -44,6 +44,7 @@ export function raiseFallen(world: World, casterId: number, faction: string, del
     raised.facing = corpse.facing;
     raised.life = Math.max(1, Math.round(raised.maxLife * delivery.lifeShare));
     raised.aggro = true;
+    if (corpse.summoned !== undefined) raised.summoned = corpse.summoned;
     world.events.push({ type: 'revive', monsterId: raised.id, corpseId: corpse.id, by: casterId });
     world.events.push({ type: 'aggro', monsterId: raised.id });
   }

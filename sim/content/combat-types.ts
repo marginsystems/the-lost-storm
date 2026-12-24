@@ -88,6 +88,7 @@ export interface SummonDef {
   readonly count: number;
   readonly cooldown: number;
   readonly limit: number;
+  readonly total?: number;
 }
 
 export interface MonsterElement {

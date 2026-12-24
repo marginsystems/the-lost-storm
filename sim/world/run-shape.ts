@@ -4,6 +4,8 @@ import type { Rng } from '../rng.ts';
 import { modsNamed, withMods } from './elites.ts';
 import type { RunShaping } from './run-state.ts';
 
+export const SHAPE = { calls: 3, mendKept: 0.5 } as const;
+
 export function filledBy(content: Content, rng: Rng, shaping: RunShaping | null, base: MonsterDef): MonsterDef {
   if (shaping === null || shaping.fill.length === 0 || base.boss !== null || base.rank !== null || shaping.fill.includes(base.id)) return base;
   const id: string | undefined = shaping.fill.length === 1 ? shaping.fill[0] : shaping.fill[rng.int(0, shaping.fill.length - 1)];
@@ -22,10 +24,12 @@ function shapeDef(content: Content, shaping: RunShaping, def: MonsterDef): Monst
   if (def.boss !== null) return def;
   const fresh: MonsterModDef[] = modsNamed(content.monsterMods, shaping.mods.filter((id: string): boolean => !def.mods.includes(id)));
   const richer: MonsterDef = def.rank?.leader === true ? { ...def, rank: { ...def.rank, items: def.rank.items + (shaping.leaderItems ?? 0) } } : def;
-  const modded: MonsterDef = withMods(richer, fresh);
+  const all: MonsterDef = withMods(richer, fresh);
+  const modded: MonsterDef = all.summon === null ? all : { ...all, summon: { ...all.summon, total: SHAPE.calls } };
   if (shaping.life <= 0 && shaping.damage <= 0) return modded;
   return {
     ...modded,
+    regen: modded.regen * (1 + Math.max(0, shaping.life)) ** -SHAPE.mendKept,
     life: modded.life * (1 + shaping.life),
     damageMin: modded.damageMin * (1 + shaping.damage),
     damageMax: modded.damageMax * (1 + shaping.damage),

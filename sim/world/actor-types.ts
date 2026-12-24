@@ -220,6 +220,7 @@ export interface MonsterState extends ActorState {
   credited: readonly number[];
   readonly summonerId: number | null;
   summonTimer: number;
+  summoned?: number;
   trailFrom: Vec2;
   foeId: number | null;
   readonly revived: boolean;

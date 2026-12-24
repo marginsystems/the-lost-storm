@@ -4,6 +4,7 @@ import type { FlaskDef } from '../sim/content/flasks.ts';
 import type { Content, WeaponGroup, ZonePack } from '../sim/content/types.ts';
 import type { Vec2 } from '../sim/math.ts';
 import { distance } from '../sim/math.ts';
+import { routedGrid } from '../sim/nav/grid.ts';
 import { createRng } from '../sim/rng.ts';
 import { refreshPlayer } from '../sim/world/character.ts';
 import { createWorld } from '../sim/world/create.ts';
@@ -13,6 +14,8 @@ import { setFlaskTier } from '../sim/world/flask-tiers.ts';
 import { setOut } from '../sim/world/run-table.ts';
 import type { TemperRanks } from '../sim/world/run-types.ts';
 import type { GroundItem, MonsterState, World, WorldEvent } from '../sim/world/types.ts';
+import type { Standstill } from './descent-walk.ts';
+import { DESCENT_WALK, freshStandstill, nextLeg, stoodStill } from './descent-walk.ts';
 import type { ArmPlan, GearModel } from './act-scaling.ts';
 import { typicalGear } from './act-scaling.ts';
 import { buildGroup } from './endgame-band.ts';
@@ -35,6 +38,7 @@ export const DESCENT_BAND = {
   gate: 1.5,
   pack: 1.5,
   rouse: 4,
+  legs: 24,
   temper: { edge: 10, ward: 10, pace: 10, fortune: 0 } satisfies TemperRanks,
   gear: { fresh: { dropsPerLevel: 8, lowestShare: 0.6 }, farmed: { dropsPerLevel: 100, lowestShare: 1 } } satisfies Readonly<Record<DescentGear, GearModel>>,
   good: ['rare', 'stormtouched'],
@@ -47,7 +51,10 @@ export interface DescentJob {
   readonly seed: number;
   readonly red: boolean;
   readonly gear: DescentGear;
+  readonly skill?: string;
 }
+
+export type DescentWatch = (world: World, events: readonly WorldEvent[]) => void;
 
 export type DescentOutcome = 'cleared' | 'deaths' | 'timeout';
 
@@ -101,13 +108,24 @@ function count(seen: Watched, ground: GroundItem): void {
   if (DESCENT_BAND.good.some((rarity: string): boolean => ground.content.kind === 'item' && ground.content.item.rarity === rarity)) seen.good += 1;
 }
 
-export function descentHero(content: Content, policies: Policies, job: DescentJob, seen: Watched): Bot {
-  const skill: SkillPolicy | undefined = policies.skills.get(DESCENT_BAND.skill);
+function passSleepers(bot: Bot): void {
+  bot.world.player.held = [];
+  for (const monster of bot.world.monsters) if (monster.alive && !monster.aggro && monster.id !== bot.world.runTrial?.wardenId) bot.ignored.set(monster.id, bot.world.time + DESCENT_WALK.pass);
+}
+
+export function descentHero(content: Content, policies: Policies, job: DescentJob, seen: Watched, also: DescentWatch | null = null): Bot {
+  const skill: SkillPolicy | undefined = policies.skills.get(job.skill ?? DESCENT_BAND.skill);
   const build: BuildPolicy | undefined = policies.builds.get(job.build);
   const group: WeaponGroup | null = build === undefined ? null : buildGroup(content, build);
   if (skill === undefined || build === undefined || group === null) throw new Error(`no policy ${job.build}`);
   const world: World = createWorld(content, { seed: job.seed, save: null, opening: false, ...(build.hero === null ? {} : { hero: build.hero }) });
-  const bot: Bot = createBot(world, skill.habits, (events: readonly WorldEvent[]): void => watch(world, seen, events), { ...planFor(skill, build), loot: false, paths: [group.path] });
+  const still: Standstill = freshStandstill();
+  const bot: Bot = createBot(world, skill.habits, (events: readonly WorldEvent[]): void => {
+    watch(world, seen, events);
+    also?.(world, events);
+    const busy: boolean = !world.player.alive || events.some((event: WorldEvent): boolean => event.type === 'damage');
+    if (stoodStill(still, world.time, world.player.pos, busy)) passSleepers(bot);
+  }, { ...planFor(skill, build), loot: false, paths: [group.path] });
   raiseTo(world, content.player.xp.maxLevel);
   for (let waited: number = 0; waited < DESCENT_BAND.settle; waited += BOT.step) botStep(bot, []);
   const plan: ArmPlan = { arm: { name: build.name, build: build.name, kinds: group.kinds }, weights: build.weights, focus: build.focus, route: world.player.allocated };
@@ -125,12 +143,17 @@ export function descentHero(content: Content, policies: Policies, job: DescentJo
 }
 
 function walk(bot: Bot, to: Vec2, radius: number, over: () => boolean): void {
-  if (!over()) botWalkTo(bot, bot.world.zone.id, to, radius);
+  const world: World = bot.world;
+  const zone: string = world.zone.id;
+  for (let leg: number = 0; leg < DESCENT_BAND.legs && !over() && world.zone.id === zone; leg += 1) {
+    if (world.player.alive && distance(world.player.pos, to) <= radius) return;
+    botWalkTo(bot, zone, nextLeg(routedGrid(world.grid), world.player.pos, to) ?? to, radius);
+  }
 }
 
-export function runDescent(content: Content, policies: Policies, job: DescentJob): DescentRun {
+export function runDescent(content: Content, policies: Policies, job: DescentJob, also: DescentWatch | null = null): DescentRun {
   const seen: Watched = { gold: 0, items: 0, good: 0, seen: new Set<number>(), skills: new Set<string>(), wardenAt: null, wardenDeaths: 0, warden: null };
-  const bot: Bot = descentHero(content, policies, job, seen);
+  const bot: Bot = descentHero(content, policies, job, seen, also);
   const world: World = bot.world;
   world.player.waypoints.push(job.zone);
   world.run.bestDepth = job.depth;
@@ -168,6 +191,14 @@ export function runDescent(content: Content, policies: Policies, job: DescentJob
     job, outcome, seconds: world.time - start, wardenSeconds: seen.wardenAt === null ? 0 : world.time - seen.wardenAt, deaths: bot.deaths, wardenDeaths: seen.wardenDeaths,
     gold: seen.gold, items: seen.items, good: seen.good, warden: seen.warden?.def.id ?? '-', wardenMods: seen.warden?.def.mods ?? [], wardenSkills: [...seen.skills].toSorted(),
   };
+}
+
+export function descentJobs(depth: number, builds: readonly string[], zones: readonly string[], seeds: readonly number[], rest: Pick<DescentJob, 'red' | 'gear' | 'skill'>): DescentJob[] {
+  const apart: number = Math.max(...seeds) - Math.min(...seeds) + 1;
+  return builds.flatMap((build: string, index: number): DescentJob[] => seeds.map((base: number): DescentJob => {
+    const seed: number = base + apart * index;
+    return { build, depth, zone: zones.at(seed % zones.length) ?? '', seed, ...rest };
+  }));
 }
 
 export interface DescentRow {

@@ -1,6 +1,6 @@
 import { LADDER } from '../sim/world/run-state.ts';
-import type { DescentGear, DescentRow, DescentRun } from './descent-band.ts';
-import { DESCENT_BAND, descentRow, descentTable, runDescent } from './descent-band.ts';
+import type { DescentGear, DescentJob, DescentRow, DescentRun } from './descent-band.ts';
+import { DESCENT_BAND, descentJobs, descentRow, descentTable, runDescent } from './descent-band.ts';
 import { POLICIES } from './simulate-policies.ts';
 import { CONTENT } from './simulate-run.ts';
 
@@ -15,17 +15,14 @@ const zones: string[] = option('zones', DESCENT_BAND.zones.join(',')).split(',')
 const seeds: number[] = option('seeds', DESCENT_BAND.seeds.join(',')).split(',').map(Number);
 const red: boolean = option('banner', 'blue') === 'red';
 const gear: DescentGear = option('gear', 'fresh') === 'farmed' ? 'farmed' : 'fresh';
+const skill: string = option('skill', DESCENT_BAND.skill);
 const rows: DescentRow[] = [];
 for (const depth of depths) {
-  const runs: DescentRun[] = [];
-  for (const [index, build] of builds.entries()) {
-    for (const seed of seeds) {
-      const zone: string = zones[(index + seed) % zones.length] ?? '';
-      const run: DescentRun = runDescent(CONTENT, POLICIES, { build, depth, zone, seed, red, gear });
-      runs.push(run);
-      process.stderr.write(`${JSON.stringify(run)}\n`);
-    }
-  }
+  const runs: DescentRun[] = descentJobs(depth, builds, zones, seeds, { red, gear, skill }).map((job: DescentJob): DescentRun => {
+    const run: DescentRun = runDescent(CONTENT, POLICIES, job);
+    process.stderr.write(`${JSON.stringify(run)}\n`);
+    return run;
+  });
   rows.push(descentRow(depth, runs, LADDER.limit));
 }
 process.stdout.write(`${descentTable(rows)}\n`);

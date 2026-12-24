@@ -36,7 +36,7 @@ export const NO_REWARD: RunReward = { xp: 0, gold: 0, items: 0, rarity: 0 };
 
 export const LADDER = {
   limit: 480, death: 15, maxSkip: 5, fast: 120, quick: 240, steady: 360, quickSkip: 3, steadySkip: 2, levelCap: 80, initial: 10,
-  lifeGrowth: 1.04, damageGrowth: 1.013, rewardSlope: 0.1,
+  lifeGrowth: 1.04, damageGrowth: 1.013, deep: 30, deepLife: 1.02, deepDamage: 1.02, rewardSlope: 0.1,
 } as const;
 
 export function clockSeconds(seconds: number): number {
@@ -81,11 +81,12 @@ export function maxUnlockedDepth(content: Content, run: RunState): number {
 export function depthPressure(depths: RunDepthsDef, depth: number): DepthPressure {
   const current = clampDepth(depths, depth);
   const step = Math.min(current, LADDER.initial) - 1;
-  const extra = current - step - 1;
+  const deep = Math.max(0, current - LADDER.deep);
+  const extra = current - step - 1 - deep;
   return {
     level: depthLevel(depths, depth),
-    life: extra === 0 ? step * depths.lifePerDepth : (1 + step * depths.lifePerDepth) * LADDER.lifeGrowth ** extra - 1,
-    damage: extra === 0 ? step * depths.damagePerDepth : (1 + step * depths.damagePerDepth) * LADDER.damageGrowth ** extra - 1,
+    life: extra === 0 ? step * depths.lifePerDepth : (1 + step * depths.lifePerDepth) * LADDER.lifeGrowth ** extra * LADDER.deepLife ** deep - 1,
+    damage: extra === 0 ? step * depths.damagePerDepth : (1 + step * depths.damagePerDepth) * LADDER.damageGrowth ** extra * LADDER.deepDamage ** deep - 1,
     rankChance: step * depths.rankChancePerDepth,
   };
 }

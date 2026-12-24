@@ -2,6 +2,7 @@ import type { Content, MonsterDef, ZoneDef, ZonePack } from '../content/types.ts
 import { FORK_POWERS } from '../content/run-table-types.ts';
 import type { ZoneProp } from '../content/zone-types.ts';
 import { composeFloor } from './descent-compose.ts';
+import { mixPacks } from './descent-pack.ts';
 import { createRng } from '../rng.ts';
 import { t } from '../text/translate.ts';
 import { PLAYER_SIDE } from '../content/combat-types.ts';
@@ -69,7 +70,7 @@ export function buildDescent(content: Content, host: ZoneDef, setup: RunSetup | 
     const { floor, tiles, floors, outside, props, playerStart, packs } = composeFloor(host.id, enemies, rng, forkCount(setup.depth), PATH);
     const composed: Ground = {
       ...host, ambience, [descent]: floor, name: t('The Descent · {ground}', { ground: host.name }), terrain: null, cellSize: PATH.cell, floorHeight: 0,
-      tiles, grewFrom: null, floors, outside, walls: null, props, scatter: [], playerStart, packs, packReturn: null, surge: null,
+      tiles, grewFrom: null, floors, outside, walls: null, props, scatter: [], playerStart, packs: mixPacks(host, enemies, packs, content.skills, setup.route.seed), packReturn: null, surge: null,
       exits: [], checkpoints: [], waypoint: { ...playerStart, marker: null, radius: 2 }, portalSpot: null, deathReturn: null,
       npcs: [], voices: [], scenes: [], flash: null, drifts: [], triggers: [], moments: null, tunnels: [], falls: [],
     };

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { DescentRow, DescentRun } from './descent-band.ts';
-import { descentRow, descentTable, runDescent } from './descent-band.ts';
+import type { DescentJob, DescentRow, DescentRun } from './descent-band.ts';
+import { DESCENT_BAND, descentJobs, descentRow, descentTable, runDescent } from './descent-band.ts';
 import { POLICIES } from './simulate-policies.ts';
 import { CONTENT } from './simulate-run.ts';
 
@@ -14,6 +14,15 @@ void test('a row counts clears, clears in time, and rewards for each minute spen
   assert.deepEqual([row.runs, row.cleared, row.inTime, row.seconds, row.deaths, row.fights], [3, 2, 1, 310, 1, 2]);
   assert.equal(Math.round(row.goldPerMinute), 150);
   assert.match(descentTable([row]), /\| 5 \| 3 \| 2 \| 1 \| 310 \|/);
+});
+
+void test('every build walks floors of its own and all builds together see every ground equally often', (): void => {
+  for (const seeds of [[1, 2, 3, 4], [0, 1, 2, 3], [-2, -1, 0, 1], [33, 34, 35, 36]]) {
+    const jobs: DescentJob[] = descentJobs(60, DESCENT_BAND.builds, DESCENT_BAND.zones, seeds, { red: false, gear: 'farmed' });
+    assert.equal(jobs.length, 32);
+    assert.equal(new Set<number>(jobs.map((job: DescentJob): number => job.seed)).size, jobs.length);
+    for (const zone of DESCENT_BAND.zones) assert.equal(jobs.filter((job: DescentJob): boolean => job.zone === zone).length, 8);
+  }
 });
 
 void test('a level 80 hero in rare gear walks a first Depth to its Warden and beats it', (): void => {

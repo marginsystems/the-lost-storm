@@ -287,7 +287,10 @@ function summonOf(world: World, monster: MonsterState, summon: SummonDef, dt: nu
   const def: MonsterDef | undefined = world.content.monsters.get(summon.monster ?? monster.def.id);
   if (def === undefined) return;
   const called: number = world.monsters.filter((other: MonsterState): boolean => other.alive && other.summonerId === monster.id).length;
-  for (let index: number = 0; index < Math.min(summon.count, summon.limit - called); index += 1) {
+  const spent: number = monster.summoned ?? 0;
+  const coming: number = Math.max(0, Math.min(summon.count, summon.limit - called, (summon.total ?? Infinity) - spent));
+  monster.summoned = spent + coming;
+  for (let index: number = 0; index < coming; index += 1) {
     const minion: MonsterState = spawnMonster(world, def, monster.packId, monster.pos, { summonerId: monster.id, scatter: SPAWN.summonScatter, revived: false, level: monster.level });
     minion.aggro = true;
     world.events.push({ type: 'aggro', monsterId: minion.id });
