@@ -10,7 +10,8 @@ import type { SkillDef } from '../content/types.ts';
 import type { RecoveryDef } from '../content/combat-types.ts';
 import { rollDrop } from './loot.ts';
 import type { RunReward } from '../content/run-table-types.ts';
-import { LADDER, runReward, tickDescent } from './run-state.ts';
+import { bannersPaid } from './banner-pay.ts';
+import { LADDER, runReward, shapedHere, tickDescent } from './run-state.ts';
 import { advanceRunTrial } from './run-trial.ts';
 import { wardenTaken } from './warden-kind.ts';
 import { liftsNext, makeItem } from './ledger.ts';
@@ -161,7 +162,8 @@ function rollLoot(world: World, monster: MonsterState, reward: RunReward, loot: 
   const rank: MonsterRank | null = monster.def.rank;
   if (rank === null || rank.items === 0) return gold;
   const source: ItemSource = rank.floor === null ? { kind: 'monster', monster: monster.def.id, zone: world.zone.id } : { kind: 'leader', monster: monster.def.id, zone: world.zone.id, rank: rank.id };
-  for (let dropped: number = 0; dropped < rank.items; dropped += 1) {
+  const items: number = rank.items + (rank.leader ? bannersPaid(world.content, world.zone, shapedHere(world)).leaderItems : 0);
+  for (let dropped: number = 0; dropped < items; dropped += 1) {
     const item: ItemInstance | null = makeItem(world, level, null, null, source, world.rng, rank.floor, hero);
     if (item !== null) dropOnGround(world, monster.pos, { kind: 'item', item }, owner);
   }

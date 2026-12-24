@@ -8,7 +8,7 @@ import { el, label, setText } from './dom.ts';
 
 const STEPS = [
   [key('Start a free run'), key('Use the suggested depth or choose a lower one to practise. The level shown is the enemy level. Each trip draws a new floor from a ground you have reached.')],
-  [key('Pick a banner'), key('Walk into one passage at each fork. Blue keeps the Warden unchanged. Red grants it the power shown above the battle and adds half the base victory gold. Crossing back keeps your first choice.')],
+  [key('Pick a banner'), key('Walk into one passage at each fork. Blue keeps the Warden unchanged. Red grants it the power shown above the battle. From then on you also get the pay shown beside that power: more items from the Warden and every pack leader, or more gold from every kill. The victory gold grows by {bonus}%. Crossing back keeps your first choice.')],
   [key('Call out the Warden'), key('Defeat packs to fill the bar. Follow the forks to the lamp-lit arena at the far end. If the bar is short, hunt another pack. Beat the Warden, collect the drops and take the portal home.')],
   [key('Beat the clock'), key('Finish in under {fast}, {quick}, {steady} or {limit} minutes to advance {maxSkip}, {quickSkip}, {steadySkip} or 1 depths from your starting depth. Each death costs {death} seconds. The clock runs in town. In overtime you keep your loot but unlock no new depths.')],
   [key('Spend your Storm Marks'), key('Open Storm Temper here. Choose Edge for damage or Ward for survival. You can reset for free. Push to Depth {max}. After Depth {initial}, enemies grow stronger even when their level reaches {cap}.')],
@@ -42,7 +42,7 @@ export function startPane(parent: HTMLElement, context: HudContext, temper: () =
   const aim = label('path-aim', '', pane);
   label('path-blue', t('Blue banner · Safer Warden'), pane);
   const bonus = Math.round(PATH.gold * 100);
-  label('path-red', t('Red banner · Extra boss power and +{bonus}% victory gold', { bonus }), pane);
+  label('path-red', t('Red banner · Stronger Warden, more items or gold for the rest of the run, +{bonus}% victory gold', { bonus }), pane);
   const go = button(pane, t('Start Descent · Free'), (): void => {
     if (ground === null || go.disabled) return;
     context.api.send({ type: 'set_out', setup: { zone: ground, depth, pins: [], route: { seed: 0, choices: [] } } });
@@ -105,7 +105,7 @@ export function guidePane(parent: HTMLElement, context: HudContext, done: () => 
     heading.textContent = t(step[0]);
     body.textContent = t(step[1], {
       fast: LADDER.fast / 60, quick: LADDER.quick / 60, steady: LADDER.steady / 60, limit: LADDER.limit / 60,
-      maxSkip: LADDER.maxSkip, quickSkip: LADDER.quickSkip, steadySkip: LADDER.steadySkip, death: LADDER.death,
+      maxSkip: LADDER.maxSkip, quickSkip: LADDER.quickSkip, steadySkip: LADDER.steadySkip, death: LADDER.death, bonus: Math.round(PATH.gold * 100),
       max: context.api.world.content.runTable.depths.max, initial: depthRoman(LADDER.initial), cap: LADDER.levelCap,
     });
     back.disabled = page === 0;

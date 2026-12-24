@@ -1,5 +1,7 @@
+import { bannerPay, bannersPaid } from '../../sim/world/banner-pay.ts';
 import { forged, livingClocks } from '../../sim/world/clockforge.ts';
 import { floorOf, pathPowers, PATH, powerName } from '../../sim/world/descent-path.ts';
+import type { BannerWage } from '../../sim/content/run-table-types.ts';
 import { LADDER, clockSeconds, depthAdvance, depthLevel, maxUnlockedDepth, paceTarget, runElapsed, shapedHere } from '../../sim/world/run-state.ts';
 import type { RunSetup, RunTrialState } from '../../sim/world/run-types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
@@ -16,6 +18,25 @@ export interface DescentBarModel {
   readonly fraction: number;
 }
 
+function forkPay(wage: BannerWage): string {
+  return wage.leaderItems === 0 ? goldPay(wage) : tn('+{count} item per leader', '+{count} items per leader', wage.leaderItems);
+}
+
+function goldPay(wage: BannerWage): string {
+  return wage.gold === 0 ? '' : t('+{gold}% gold', { gold: Math.round(wage.gold * 100) });
+}
+
+function runPay(wage: BannerWage): string {
+  const items: string = wage.leaderItems === 0 ? '' : tn('+{count} item', '+{count} items', wage.leaderItems);
+  const gold: string = goldPay(wage);
+  return items === '' || gold === '' ? items + gold : t('{items}, {gold}', { items, gold });
+}
+
+function progressText(world: World, active: RunSetup, depth: string, percent: number): string {
+  const pay: string = runPay(bannersPaid(world.content, world.zone, active));
+  return pay === '' ? t('Depth {depth} · {percent}% cleared', { depth, percent }) : t('Depth {depth} · {percent}% · {pay}', { depth, percent, pay });
+}
+
 export function descentBarModel(world: World): DescentBarModel {
   const active: RunSetup | null = shapedHere(world);
   const trial: RunTrialState | null = world.runTrial;
@@ -26,8 +47,7 @@ export function descentBarModel(world: World): DescentBarModel {
   const level: number = depthLevel(world.content.runTable.depths, active.depth);
   const floor = floorOf(world.zone);
   const powers = pathPowers(world.zone, active);
-  const bonus = Math.round(powers.length * PATH.gold * 100);
-  const heading: string = floor === undefined ? t('Depth {depth} · Level {level}', { depth: roman, level }) : t('Depth {depth} · {percent}% cleared · +{bonus}% gold', { depth: roman, percent: Math.round(trial.progress / trial.goal * 100), bonus });
+  const heading: string = floor === undefined ? t('Depth {depth} · Level {level}', { depth: roman, level }) : progressText(world, active, roman, Math.round(trial.progress / trial.goal * 100));
   if (trial.wardenId !== null) {
     const warden: MonsterState | undefined = world.monsters.find((monster: MonsterState): boolean => monster.id === trial.wardenId && monster.alive);
     const name: string = warden?.def.name ?? trial.wardenName ?? t('Depth Warden');
@@ -47,11 +67,11 @@ export function descentBarModel(world: World): DescentBarModel {
       const sub = last === true ? t('Red chosen · Follow the path to the next fork') : t('Blue chosen · Follow the path to the next fork');
       return { shown: true, warden: false, heading, sub, fraction: clamp01(trial.progress / trial.goal) };
     }
-    const prize = Math.round(PATH.gold * 100);
+    const pay: string = fork === undefined ? '' : forkPay(bannerPay(world.content, fork.power));
     const sub: string = fork === undefined
       ? trial.progress < trial.goal ? t('Defeat more packs to fill the bar') : t('Enter the arena between the lamps')
-      : fork.redLeft ? t('← {power} (+{prize}% gold) · Safe →', { power: powerName(fork.power), prize })
-        : t('← Safe · {power} (+{prize}% gold) →', { power: powerName(fork.power), prize });
+      : fork.redLeft ? t('← {power}, {pay} · Safe →', { power: powerName(fork.power), pay })
+        : t('← Safe · {power}, {pay} →', { power: powerName(fork.power), pay });
     return { shown: true, warden: false, heading, sub, fraction: clamp01(trial.progress / trial.goal) };
   }
   const fraction: number = trial.goal > 0 ? clamp01(trial.progress / trial.goal) : 0;

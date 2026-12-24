@@ -139,6 +139,17 @@ export interface DepthLaw {
   readonly leaderItems: number;
 }
 
+export const FORK_POWERS = ['smouldering', 'swift', 'brutal', 'unyielding'] as const;
+
+export interface BannerWage {
+  readonly gold: number;
+  readonly leaderItems: number;
+}
+
+export interface BannerPay extends BannerWage {
+  readonly power: string;
+}
+
 export interface RunTableDef {
   readonly forge: ForgeDef;
   readonly minLevel: number;
@@ -149,6 +160,7 @@ export interface RunTableDef {
   readonly pricing: RunPricing;
   readonly conditions: readonly RunCondition[];
   readonly laws?: readonly DepthLaw[];
+  readonly banners?: readonly BannerPay[];
   readonly wardens?: readonly WardenKind[];
   readonly families: readonly RunFamily[];
   readonly familyLeast: number;

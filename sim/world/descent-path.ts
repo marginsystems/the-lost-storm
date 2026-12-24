@@ -1,4 +1,5 @@
 import type { Content, MonsterDef, ZoneDef, ZonePack } from '../content/types.ts';
+import { FORK_POWERS } from '../content/run-table-types.ts';
 import type { ZoneProp } from '../content/zone-types.ts';
 import { composeFloor } from './descent-compose.ts';
 import { createRng } from '../rng.ts';
@@ -11,7 +12,7 @@ import type { RunSetup } from './run-types.ts';
 export const PATH = {
   seedMax: 2147483647, forks: 2, extraAt: 6, cell: 2, centre: 22, width: 45, crown: 10,
   legMin: 21, legMax: 26, laneMin: 7, laneMax: 11, gate: 5, clearShare: 0.32, gold: 0.5,
-  powers: ['smouldering', 'swift', 'brutal', 'unyielding'],
+  powers: FORK_POWERS,
 } as const;
 
 export interface Fork {

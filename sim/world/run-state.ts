@@ -1,5 +1,6 @@
 import type { DepthLaw, RunCondition, RunDepthsDef, RunReward, RunRise, RunShape } from '../content/run-table-types.ts';
 import type { Content, ZoneDef } from '../content/types.ts';
+import { bannersPaid } from './banner-pay.ts';
 import { lawAt } from './depth-law.ts';
 import { pickChoices } from './run-picks.ts';
 import type { PickChoice } from './run-picks.ts';
@@ -168,27 +169,16 @@ export function runShaping(world: World): RunShaping | null {
 }
 
 export function rewardOf(content: Content, pins: readonly RunPin[]): RunReward {
-  return pinned(content, pins).reduce(
-    (total: RunReward, entry: PinnedCondition): RunReward => ({
-      xp: total.xp + entry.condition.reward.xp,
-      gold: total.gold + entry.condition.reward.gold,
-      items: total.items + entry.condition.reward.items,
-      rarity: Math.min(1, total.rarity + entry.condition.reward.rarity),
-    }),
-    NO_REWARD,
-  );
+  return pinned(content, pins).reduce((total: RunReward, entry: PinnedCondition): RunReward => addReward(total, entry.condition.reward), NO_REWARD);
+}
+
+export function addReward(one: RunReward, other: RunReward): RunReward {
+  return { xp: one.xp + other.xp, gold: one.gold + other.gold, items: one.items + other.items, rarity: Math.min(1, one.rarity + other.rarity) };
 }
 
 export function setupReward(content: Content, setup: RunSetup): RunReward {
   const base: RunReward = depthReward(content.runTable.depths, setup.depth);
-  const added: RunReward = rewardOf(content, setup.pins);
-  const law: RunReward = lawAt(content, setup.depth)?.reward ?? NO_REWARD;
-  return {
-    xp: base.xp + added.xp + law.xp,
-    gold: base.gold + added.gold + law.gold,
-    items: base.items + added.items + law.items,
-    rarity: Math.min(1, base.rarity + added.rarity),
-  };
+  return addReward(addReward(base, rewardOf(content, setup.pins)), lawAt(content, setup.depth)?.reward ?? NO_REWARD);
 }
 
 export function leanBoostOf(content: Content, pins: readonly RunPin[]): number {
@@ -207,7 +197,7 @@ export function dangerOf(content: Content, pins: readonly RunPin[], depth: numbe
 
 export function runReward(world: World): RunReward {
   const setup: RunSetup | null = shapedHere(world);
-  return setup === null ? NO_REWARD : setupReward(world.content, setup);
+  return setup === null ? NO_REWARD : addReward(setupReward(world.content, setup), { ...NO_REWARD, gold: bannersPaid(world.content, world.zone, setup).gold });
 }
 
 export function endRun(world: World, end: RunEnd, unlockedDepth: number | null = null, marksGained: number = 0): void {

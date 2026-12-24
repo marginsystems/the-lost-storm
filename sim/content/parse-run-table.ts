@@ -3,16 +3,22 @@ import { bossAffinity } from './parse-boss.ts';
 import { statMod } from './parse-mods.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, nonNegative, positive, share, text, textList } from './read.ts';
-import type { DepthLaw, ForgeDef, ForgeTarget, RunCondition, RunDepthsDef, RunFamily, RunPricing, RunReward, RunRise, RunShape, RunTableDef, RunTemperDef, TemperPillarDef, WardenKind } from './run-table-types.ts';
-import { RUN_PICKS, TEMPER_PILLARS } from './run-table-types.ts';
+import type { BannerPay, DepthLaw, ForgeDef, ForgeTarget, RunCondition, RunDepthsDef, RunFamily, RunPricing, RunReward, RunRise, RunShape, RunTableDef, RunTemperDef, TemperPillarDef, WardenKind } from './run-table-types.ts';
+import { FORK_POWERS, RUN_PICKS, TEMPER_PILLARS } from './run-table-types.ts';
 import { ITEM_SLOTS, ITEM_STATS } from './types.ts';
 import { leanOf } from './lean-rules.ts';
 import type { Content, MonsterDef, SkillDef, ZoneDef } from './types.ts';
 
-const RUN_LAWS = { leaderItems: 4 } as const;
+const RUN_LAWS = { leaderItems: 4, withBanners: 7 } as const;
 
 function optional(source: Fields, key: string, where: string): number {
   return source[key] === undefined ? 0 : nonNegative(source, key, where);
+}
+
+function whole(source: Fields, key: string, where: string): number {
+  const value: number = nonNegative(source, key, where);
+  if (!Number.isInteger(value)) throw new ContentError(`${where}.${key}`, 'expected a whole number');
+  return value;
 }
 
 function wholePositive(source: Fields, key: string, where: string): number {
@@ -139,6 +145,11 @@ function depthLaw(value: unknown, where: string): DepthLaw {
   };
 }
 
+function bannerPay(value: unknown, where: string): BannerPay {
+  const source: Fields = fields(value, where);
+  return { power: text(source, 'power', where), gold: nonNegative(source, 'gold', where), leaderItems: whole(source, 'leaderItems', where) };
+}
+
 function wardenKind(value: unknown, where: string): WardenKind {
   const source: Fields = fields(value, where);
   const big: Fields = fields(source['big'], `${where}.big`);
@@ -197,6 +208,7 @@ export function runTable(value: unknown, where: string): RunTableDef {
     pricing: pricing(source['pricing'], `${where}.pricing`),
     conditions: each(source['conditions'], `${where}.conditions`, condition),
     laws: source['laws'] === undefined ? [] : each(source['laws'], `${where}.laws`, depthLaw),
+    banners: source['banners'] === undefined ? [] : each(source['banners'], `${where}.banners`, bannerPay),
     wardens: source['wardens'] === undefined ? [] : each(source['wardens'], `${where}.wardens`, wardenKind),
     families: source['families'] === undefined ? [] : each(source['families'], `${where}.families`, family),
     familyLeast: positive(source, 'familyLeast', where),
@@ -240,6 +252,20 @@ function lawProblems(content: Content, need: (ok: boolean, problem: string) => v
   });
 }
 
+function bannerProblems(content: Content, need: (ok: boolean, problem: string) => void): void {
+  const banners: readonly BannerPay[] = content.runTable.banners ?? [];
+  need(new Set<string>(banners.map((banner: BannerPay): string => banner.power)).size === banners.length, 'run table lists a banner power twice');
+  for (const banner of banners) {
+    const owner: string = `banner ${banner.power}`;
+    modProblems(content, owner, banner.power, need);
+    need((banner.leaderItems > 0) !== (banner.gold > 0), `${owner} must pay items or gold, not both`);
+    need(FORK_POWERS.some((power: string): boolean => power === banner.power), `${owner} pays for a power no fork offers`);
+  }
+  const deepest: number = Math.max(0, ...(content.runTable.laws ?? []).map((law: DepthLaw): number => law.leaderItems));
+  const most: number = banners.reduce((total: number, banner: BannerPay): number => total + banner.leaderItems, deepest);
+  need(most <= RUN_LAWS.withBanners, `the laws and red banners together let one leader drop ${most} more items, over the ${RUN_LAWS.withBanners} the game holds loot tickets for`);
+}
+
 function wardenProblems(content: Content, need: (ok: boolean, problem: string) => void): void {
   const kinds: readonly WardenKind[] = content.runTable.wardens ?? [];
   need(new Set<string>(kinds.map((kind: WardenKind): string => kind.id)).size === kinds.length, 'run table lists a warden kind twice');
@@ -276,6 +302,7 @@ export function runTableProblems(content: Content): string[] {
   need(content.rarities.some((entry): boolean => entry.id === forge.rarity && !entry.powers), 'invalid forge rarity');
   for (const target of forge.targets) need([...content.affixes.values()].some((line): boolean => line.slots.includes(target.slot) && line.stat === target.stat), 'invalid forge target');
   lawProblems(content, need);
+  bannerProblems(content, need);
   wardenProblems(content, need);
   const seen: Set<string> = new Set<string>();
   for (const entry of table.conditions) {

@@ -1,6 +1,7 @@
 import { rareGear } from './rare-gear.ts';
+import { PATH, powerName } from '../../../sim/world/descent-path.ts';
 import { LADDER } from '../../../sim/world/run-state.ts';
-import type { DepthLaw } from '../../../sim/content/run-table-types.ts';
+import type { BannerPay, DepthLaw } from '../../../sim/content/run-table-types.ts';
 import type { AffixDef, DropLean, MonsterDef, FamilyDef, ItemBaseDef, ItemSlot, RarityDef, SkillDef, StatId, WeaponGroup, ZoneDef } from '../../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../../sim/content/types.ts';
 import { statLabel } from '../../../sim/stat-text.ts';
@@ -56,6 +57,13 @@ function rarityRows(data: GuideData): string[][] {
 
 function familyName(data: GuideData, id: string): string {
   return data.content.families.get(id)?.name ?? '';
+}
+
+function redPay(data: GuideData): string {
+  const pays: string[] = (data.content.runTable.banners ?? []).map((banner: BannerPay): string => (banner.leaderItems > 0
+    ? `${banner.leaderItems} more ${banner.leaderItems === 1 ? 'item' : 'items'} from the Warden and every pack leader for ${esc(powerName(banner.power))}`
+    : `${percent(banner.gold)} more gold from every kill for ${esc(powerName(banner.power))}`));
+  return `From that banner on you get ${pays.join(', ')}. Each red path also adds ${percent(PATH.gold)} to the victory gold.`;
 }
 
 function lawRows(data: GuideData): string[][] {
@@ -188,7 +196,7 @@ export function itemsPage(data: GuideData): PageBody {
         'descent',
         'Your first Descent',
         para(
-          `At level ${data.content.runTable.minLevel}, visit the Descent Table in the Hideout. Choose Start Descent for a free generated floor. Walk through blue banners for safety or red for another Warden power and 50% extra victory gold per red path. The first crossing locks your choice. Fill the bar by fighting packs, then enter the lamp-lit arena. Beat the Warden and collect your drops before taking the portal home. Help replays the walkthrough. Customize offers familiar grounds and optional conditions.`,
+          `At level ${data.content.runTable.minLevel}, visit the Descent Table in the Hideout. Choose Start Descent for a free generated floor. Walk through blue banners for safety or red for another Warden power. ${redPay(data)} The first crossing locks your choice. Fill the bar by fighting packs, then enter the lamp-lit arena. Beat the Warden and collect your drops before taking the portal home. Help replays the walkthrough. Customize offers familiar grounds and optional conditions.`,
           `Beat the Warden in under ${LADDER.fast / 60}, ${LADDER.quick / 60}, ${LADDER.steady / 60} or ${LADDER.limit / 60} minutes to advance up to ${LADDER.maxSkip}, ${LADDER.quickSkip}, ${LADDER.steadySkip} or 1 depths from the one you entered. Each death costs ${LADDER.death} seconds. Time in town counts. In overtime you can still finish and keep your loot, but you cannot advance.`,
           'If you saved inside a Descent before timers arrived, your first resume starts with a full clock. Your time after resuming decides how far you advance. Later saves keep the time you have used.',
           `The ladder ends at Depth ${data.content.runTable.depths.max}. Beyond Depth ${LADDER.initial}, monster life and damage compound even once monster level reaches ${LADDER.levelCap}. Your character level cap stays at ${data.content.player.xp.maxLevel}.`,
