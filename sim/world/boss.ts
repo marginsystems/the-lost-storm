@@ -1,4 +1,5 @@
 import { partyHeroes } from './heroes.ts';
+import { endBossFight } from './boss-fall.ts';
 import { phaseLesson } from '../rl/echo-experience.ts';
 import { boonTouches } from '../boons.ts';
 import type { BossDef, BossFirstKill, BossPhase, BossSkill, LineDef, SkillDef } from '../content/types.ts';
@@ -136,6 +137,7 @@ function onDeath(world: World, monsterId: number): void {
   });
   world.events.push({ type: 'boss_defeated', monsterId: monster.id, monster: monster.def.id, heroes: sharing.map((hero: PlayerState): number => hero.id), firstFor: victories.map(([hero]): number => hero.id), yielded: monster.yielded });
   for (const [hero, victory] of victories) rewardFirst(world, monster, victory, hero);
+  endBossFight(world, monster);
   bark(world, boss.barks.death);
 }
 

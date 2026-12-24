@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { WorldEvent } from '../sim/world/types.ts';
 import { createPlayEvents } from './play-events.ts';
 import type { PlayEvents } from './play-events.ts';
+import type { MomentWeight } from './render/time-moment.ts';
 import { MOMENT } from './render/time-moment.ts';
 
 const XP: WorldEvent = { type: 'xp', hero: 1, amount: 5, reduced: null };
@@ -27,7 +28,7 @@ function bench(): Bench {
       listeners: [note('tracker'), note('actors'), note('effects')],
       play: (event: WorldEvent): void => void calls.push(`sound ${event.type}`),
       hud: note('hud'),
-      takeMoment: (): boolean => state.momentous,
+      takeMoment: (): MomentWeight | null => (state.momentous ? 'kill' : null),
       changed: note('changed'),
       hurry: note('hurry'),
       wantCarried: note('carried'),

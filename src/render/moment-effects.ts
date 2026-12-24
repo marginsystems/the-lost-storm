@@ -3,6 +3,7 @@ import type { WorldEvent, World } from '../../sim/world/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Effects } from './effects.ts';
 import type { LootTouch } from './loot-landing.ts';
+import type { MomentWeight } from './time-moment.ts';
 import type { FlameSite } from './torch-flames.ts';
 import type { MomentCompiler } from './moment-warm.ts';
 import type { MomentView, MomentViewDeps } from './moment-view.ts';
@@ -52,7 +53,7 @@ export function momentEffects(effects: Effects, deps: MomentViewDeps, compiler: 
       effects.clickMarker(x, z, hostile);
     },
     showWorn: (pieces: readonly WornPiece[], world: World): Color | null => effects.showWorn(pieces, world),
-    takeMoment(): boolean {
+    takeMoment(): MomentWeight | null {
       return effects.takeMoment();
     },
     setTorches(points: readonly FlameSite[]): void {

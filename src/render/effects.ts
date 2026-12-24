@@ -14,6 +14,7 @@ import { isSolid, shotBodyKeepers } from './shot-bodies.ts';
 import { surfWave } from './surf.ts';
 import type { HitSparks } from './effects-hits.ts';
 import { createHitSparks } from './effects-hits.ts';
+import type { MomentWeight } from './time-moment.ts';
 import type { CombatFeel } from './effects-feel.ts';
 import { createCombatFeel } from './effects-feel.ts';
 import type { MonsterWindup } from './effects-monster-windup.ts';
@@ -114,7 +115,7 @@ export interface Effects {
   update(dt: number, world: World): void;
   clickMarker(x: number, z: number, hostile: boolean): void;
   lootTouched(touches: readonly LootTouch[]): void;
-  takeMoment(): boolean;
+  takeMoment(): MomentWeight | null;
   setTorches(points: readonly FlameSite[]): void;
   clear(): void;
   showWorn(pieces: readonly WornPiece[], world: World): Color | null;
@@ -298,7 +299,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     get hurt(): number {
       return wash.level;
     },
-    takeMoment(): boolean {
+    takeMoment(): MomentWeight | null {
       return feel.take();
     },
     lootTouched(touches: readonly LootTouch[]): void {

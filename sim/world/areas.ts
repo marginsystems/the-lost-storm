@@ -63,6 +63,10 @@ function endArea(world: World, area: AreaState): void {
   dropAura(world, area);
 }
 
+export function endAreas(world: World, ownerId: number): void {
+  for (const area of world.areas.filter((other: AreaState): boolean => other.ownerId === ownerId)) endArea(world, area);
+}
+
 function laneDistance(lane: GroundLane, pos: ReadonlyVec2): number {
   return (pos.x - lane.pos.x) * lane.toward.x + (pos.z - lane.pos.z) * lane.toward.z;
 }

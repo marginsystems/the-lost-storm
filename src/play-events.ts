@@ -4,15 +4,17 @@ import type { CharacterNeeds } from '../sim/wear.ts';
 import type { World, WorldEvent } from '../sim/world/types.ts';
 import { dropGearListener } from './render/drop-gear.ts';
 import { findGearListener, type LoadGear } from './render/find-gear.ts';
-import type { Moment } from './render/time-moment.ts';
+import type { Moment, MomentWeight } from './render/time-moment.ts';
 import { momentScale, NO_MOMENT, startMoment } from './render/time-moment.ts';
 import { changesSave, urgentEvents } from './save-events.ts';
+
+export type { MomentWeight };
 
 export interface PlayEventsDeps {
   readonly listeners: readonly ((events: readonly WorldEvent[]) => void)[];
   readonly play: (event: WorldEvent) => void;
   readonly hud: (events: readonly WorldEvent[]) => void;
-  readonly takeMoment: () => boolean;
+  readonly takeMoment: () => MomentWeight | null;
   readonly changed: () => void;
   readonly hurry: () => void;
   readonly wantCarried: () => void;
@@ -32,7 +34,8 @@ export function createPlayEvents(deps: PlayEventsDeps): PlayEvents {
   const presentScene = (events: readonly WorldEvent[]): void => {
     for (const listen of deps.listeners) listen(events);
     for (const event of events) deps.play(event);
-    if (deps.takeMoment()) moment = startMoment(moment, deps.seconds());
+    const weight: MomentWeight | null = deps.takeMoment();
+    if (weight !== null) moment = startMoment(moment, deps.seconds(), weight);
     if (changesSave(events)) {
       deps.changed();
       deps.wantCarried();

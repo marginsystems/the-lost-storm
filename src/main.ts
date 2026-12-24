@@ -84,7 +84,7 @@ import { createTitleWarm, titleWork, type TitleWarm } from './title-warm.ts';
 import { createArrivalLoad, startTitle, type ArrivalLoad } from './title-start.ts';
 import { createPlayHud, type PlayHud } from './play-hud.ts';
 import { createPlayScene, type PlayScene } from './play-scene.ts';
-import { createPlayEvents, gearListener, type PlayEvents } from './play-events.ts';
+import { createPlayEvents, gearListener, type MomentWeight, type PlayEvents } from './play-events.ts';
 import { createPlayFrame, type PlayFrame } from './play-frame.ts';
 import { createZoneTravel, type ZoneTravel } from './zone-travel.ts';
 import { createPlayExtras, type PlayExtras } from './play-extras.ts';
@@ -295,7 +295,7 @@ async function start(): Promise<void> {
     ],
     play: playEvent,
     hud: (happened: readonly WorldEvent[]): void => hud.handleEvents(happened),
-    takeMoment: (): boolean => effects.takeMoment(),
+    takeMoment: (): MomentWeight | null => effects.takeMoment(),
     changed: (): void => saves.changed(),
     hurry: (): void => saves.hurry(),
     wantCarried,

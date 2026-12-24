@@ -36,6 +36,12 @@ export const FALL = {
   shadowRingTime: 0.42,
   eliteSparks: 16,
   eliteRingBoost: 0.35,
+  bossLight: 70,
+  bossHeight: 2.4,
+  bossRing: 9,
+  bossRingTime: 0.95,
+  bossMotes: 46,
+  bossShake: 0.5,
   emberTint: 0xff7a1a,
   flameTint: 0xffd27a,
   lightningTint: 0x9be1ff,
@@ -85,6 +91,7 @@ interface Fall {
   readonly big: number;
   readonly element: DeathElement;
   readonly elite: boolean;
+  readonly boss: boolean;
 }
 
 export function plainFallColor(tint: Color, big: number): Color {
@@ -135,8 +142,15 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
     }
   };
 
+  const drawBoss = (pos: Vec2, tint: Color): void => {
+    flashLight(pos.x, FALL.bossHeight, pos.z, tint, FALL.bossLight);
+    ring(pos.x, pos.z, FALL.bossRing, tint, FALL.bossRingTime);
+    spray(pos.x, 1.4, pos.z, tint, FALL.bossMotes, { speed: { min: 0.8, max: 5 }, lift: { min: 2.5, max: 9 }, life: { min: 0.9, max: 1.9 }, size: { min: 0.16, max: 0.5 }, gravity: -1.1, drag: 1.4, jitter: 0.8 });
+    deps.trauma(FALL.bossShake);
+  };
+
   const draw = (fall: Fall): void => {
-    const { pos, direction, material, tint, big, element, elite } = fall;
+    const { pos, direction, material, tint, big, element, elite, boss } = fall;
     scatter(pos.x, pos.z, [...fallPieces({ x: pos.x, z: pos.z, dirX: direction.x, dirZ: direction.z, material, big }, density(), Math.random), ...fallWisps(pos.x, pos.z, tint.getHex(), density(), Math.random)]);
     const ringScale: number = 1 + FALL.bigRing * big + (elite ? FALL.eliteRingBoost : 0);
     const wave = ringLook(element, tint, big);
@@ -145,7 +159,8 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
     if (elite) {
       spray(pos.x, 1.3, pos.z, tint, FALL.eliteSparks, { speed: { min: 1.5, max: 5.5 }, lift: { min: 3, max: 8.5 }, life: { min: 0.45, max: 0.95 }, size: { min: 0.25, max: 0.55 }, gravity: -0.8, drag: 1.2, jitter: 0.5 });
     }
-    if (big > 0) flashLight(pos.x, FALL.bigHeight, pos.z, tint, FALL.bigLight * big);
+    if (boss) drawBoss(pos, tint);
+    else if (big > 0) flashLight(pos.x, FALL.bigHeight, pos.z, tint, FALL.bigLight * big);
   };
 
   return {
@@ -176,8 +191,9 @@ export function createDeathBursts(deps: DeathBurstDeps): DeathBursts {
         const tint: Color = material === 'storm' ? deps.colorOf(world.content.moments.hostileTint) : monster === undefined ? bone : deps.colorOf(monster.def.color);
         const killedBy: DeathElement = elements.get(event.actorId) ?? 'none';
         const element: DeathElement = killedBy !== 'none' ? killedBy : monster !== undefined && monster.burn !== null ? 'burn' : 'none';
-        const elite: boolean = monster !== undefined && (monster.def.mods.length > 0 || monster.def.boss !== null);
-        falls.add(delays.get(event.actorId) ?? 0, { pos: event.pos, direction: event.direction, material, tint, big: bigBurst(shares.get(event.actorId) ?? 0), element, elite });
+        const boss: boolean = monster !== undefined && monster.def.boss !== null;
+        const elite: boolean = boss || (monster !== undefined && monster.def.mods.length > 0);
+        falls.add(delays.get(event.actorId) ?? 0, { pos: event.pos, direction: event.direction, material, tint, big: bigBurst(shares.get(event.actorId) ?? 0), element, elite, boss });
       }
       for (const fall of falls.take(0)) draw(fall);
     },

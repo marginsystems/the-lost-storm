@@ -33,8 +33,8 @@ void test('a moment cannot start again within its cooldown, so it never chains',
   const first: Moment = startMoment(NO_MOMENT, 5);
   assert.equal(startMoment(first, 5.5), first);
   assert.equal(startMoment(first, 5 + MOMENT.cooldown - 0.01), first);
-  assert.deepEqual(startMoment(first, 5 + MOMENT.cooldown), { at: 5 + MOMENT.cooldown });
-  assert.deepEqual(startMoment(first, 7), { at: 7 });
+  assert.deepEqual(startMoment(first, 5 + MOMENT.cooldown), { at: 5 + MOMENT.cooldown, weight: 'kill', from: 1 });
+  assert.deepEqual(startMoment(first, 7), { at: 7, weight: 'kill', from: 1 });
 });
 
 void test('only a boss, a pack leader or one very big crit on a ranked monster is momentous', (): void => {
