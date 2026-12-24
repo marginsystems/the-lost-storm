@@ -57,7 +57,7 @@ import type { TurnGate } from './paced-work.ts';
 import { browserPacer, workPaced } from './paced-work.ts';
 import { appearance, fadeWholeProp, placeHash, staticPlacements } from './zone-placements.ts';
 import { momentSurfaces, possibleZoneModels, zoneResources } from './zone-assets.ts';
-import { renderBudget } from '../mobile/quality.ts';
+import { QUALITY_TIERS, renderBudget } from '../mobile/quality.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
 import type { LifeEvent, LifeView } from './life-view.ts';
 import { createLifeView, lifeDensity } from './life-view.ts';
@@ -326,7 +326,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     await ground.prepare(renderer);
     await browserPacer().next();
   }
-  const walls: CaveWalls | null = await buildCaveWalls(content, zone, dressing, renderer === null ? null : browserPacer());
+  const walls: CaveWalls | null = await buildCaveWalls(content, zone, dressing, renderer === null ? null : browserPacer(), QUALITY_TIERS[quality].shadows);
   for (const mesh of walls?.meshes ?? []) group.add(mesh);
   const behindWall = (x: number, z: number): boolean => walls !== null && !floorAt(zone, x, z);
   const falls: LavaFalls = buildLavaFalls(content, zone);

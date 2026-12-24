@@ -10,6 +10,14 @@ export interface WallSplit {
   readonly body: number;
 }
 
+export interface WallLists {
+  readonly indices: number[];
+  readonly body: number;
+  readonly foot: number;
+  readonly shadowFrom: number;
+  readonly shadow: number;
+}
+
 export interface WallLooks {
   readonly body: Material;
   readonly foot: Material;
@@ -26,18 +34,25 @@ export function bodyFirst(indices: readonly number[], covers: readonly number[])
   return { indices: [...body, ...foot], body: body.length };
 }
 
-function footSphere(geometry: BufferGeometry, split: WallSplit): Sphere {
+export function withShadow(split: WallSplit, shadow: Uint32Array | null): WallLists {
+  const whole: number = split.indices.length;
+  const parts = { body: split.body, foot: whole - split.body };
+  if (shadow === null) return { ...parts, indices: split.indices, shadowFrom: 0, shadow: whole };
+  return { ...parts, indices: [...split.indices, ...shadow], shadowFrom: whole, shadow: shadow.length };
+}
+
+function footSphere(geometry: BufferGeometry, lists: WallLists): Sphere {
   const position = geometry.getAttribute('position');
-  const points: Vector3[] = [...new Set<number>(split.indices.slice(split.body))].map((vertex: number): Vector3 => new Vector3().fromBufferAttribute(position, vertex));
+  const points: Vector3[] = [...new Set<number>(lists.indices.slice(lists.body, lists.body + lists.foot))].map((vertex: number): Vector3 => new Vector3().fromBufferAttribute(position, vertex));
   return new Sphere().setFromPoints(points);
 }
 
-function footGeometry(geometry: BufferGeometry, split: WallSplit): BufferGeometry {
+function footGeometry(geometry: BufferGeometry, lists: WallLists): BufferGeometry {
   const foot: BufferGeometry = new BufferGeometry();
   for (const [name, attribute] of Object.entries(geometry.attributes)) foot.setAttribute(name, attribute);
   foot.setIndex(geometry.index);
-  foot.setDrawRange(split.body, split.indices.length - split.body);
-  foot.boundingSphere = footSphere(geometry, split);
+  foot.setDrawRange(lists.body, lists.foot);
+  foot.boundingSphere = footSphere(geometry, lists);
   return foot;
 }
 
@@ -47,12 +62,12 @@ function still(mesh: Mesh): Mesh {
   return mesh;
 }
 
-export function wallPartMeshes(geometry: BufferGeometry, split: WallSplit, looks: WallLooks): readonly Mesh[] {
+export function wallPartMeshes(geometry: BufferGeometry, lists: WallLists, looks: WallLooks): readonly Mesh[] {
   const body: Mesh = still(new Mesh(geometry, looks.body));
   body.castShadow = true;
   body.renderOrder = WALL_PARTS.bodyOrder;
-  geometry.setDrawRange(0, split.body);
-  body.onBeforeShadow = (): void => geometry.setDrawRange(0, split.indices.length);
-  body.onAfterShadow = (): void => geometry.setDrawRange(0, split.body);
-  return split.body === split.indices.length ? [body] : [body, still(new Mesh(footGeometry(geometry, split), looks.foot))];
+  geometry.setDrawRange(0, lists.body);
+  body.onBeforeShadow = (): void => geometry.setDrawRange(lists.shadowFrom, lists.shadow);
+  body.onAfterShadow = (): void => geometry.setDrawRange(0, lists.body);
+  return lists.foot === 0 ? [body] : [body, still(new Mesh(footGeometry(geometry, lists), looks.foot))];
 }

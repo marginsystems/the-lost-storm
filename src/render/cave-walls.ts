@@ -11,12 +11,15 @@ import { caveLid, caveLidShape, NO_LID } from './cave-lid.ts';
 import type { OutlinePoint } from './cave-wall-outline.ts';
 import { caveOutlines } from './cave-wall-outline.ts';
 import { caveWallLook } from './cave-wall-look.ts';
-import type { WallLooks, WallPart, WallSplit } from './cave-wall-parts.ts';
-import { bodyFirst, wallPartMeshes } from './cave-wall-parts.ts';
+import type { WallLooks, WallPart } from './cave-wall-parts.ts';
+import { wallPartMeshes } from './cave-wall-parts.ts';
+import type { WallTile } from './cave-wall-shadow.ts';
+import { wallTiles } from './cave-wall-shadow.ts';
 import { FACE_LIGHT } from './face-light.ts';
 import type { FramePacer } from './paced-work.ts';
 import { stepPaced } from './paced-work.ts';
 import { PROP_SURFACE } from './prop-surface.ts';
+import { casterSimplifierReady } from './shadow-caster.ts';
 import type { PropDressing } from './surfaces.ts';
 import { carryLook, propSurfaceMaterial } from './surfaces.ts';
 import { glsl } from './glsl.ts';
@@ -644,16 +647,13 @@ export function wallGeometry(batch: WallBatch): BufferGeometry {
   return geometry;
 }
 
-export function caveWallMeshes(content: Content, look: CaveWallLook, dressing: PropDressing, batches: readonly WallBatch[]): CaveWalls | null {
+export function caveWallMeshes(content: Content, look: CaveWallLook, dressing: PropDressing, tiles: readonly WallTile[]): CaveWalls | null {
   const surface: SurfaceDef | undefined = content.surfaces.get(look.surface);
   if (surface === undefined) return null;
   const shared: MeshStandardMaterial = propSurfaceMaterial(surface, dressing);
   const lookOf = (part: WallPart): MeshStandardMaterial => wallMaterial(carryLook(shared, shared.clone()), look, part);
   const looks: WallLooks = { body: lookOf('body'), foot: lookOf('foot') };
-  const meshes: readonly Mesh[] = batches.flatMap((batch: WallBatch): readonly Mesh[] => {
-    const split: WallSplit = bodyFirst(batch.indices, batch.covers);
-    return wallPartMeshes(wallGeometry({ ...batch, indices: split.indices }), split, looks);
-  });
+  const meshes: readonly Mesh[] = tiles.flatMap(({ batch, lists }: WallTile): readonly Mesh[] => wallPartMeshes(wallGeometry({ ...batch, indices: lists.indices }), lists, looks));
   return {
     meshes,
     dispose(): void {
@@ -664,18 +664,19 @@ export function caveWallMeshes(content: Content, look: CaveWallLook, dressing: P
   };
 }
 
-export async function buildCaveWalls(content: Content, zone: ZoneDef, dressing: PropDressing, pacer: FramePacer | null): Promise<CaveWalls | null> {
+export async function buildCaveWalls(content: Content, zone: ZoneDef, dressing: PropDressing, pacer: FramePacer | null, shadows: boolean): Promise<CaveWalls | null> {
   const look: CaveWallLook | null = caveWallLook(zone);
   if (look === null) return null;
-  const batches: WallBatch[] = [];
+  if (shadows) await casterSimplifierReady();
+  const tiles: WallTile[] = [];
   let shape: LidShape = NO_LID;
   function* gathered(wall: CaveWallLook): Work {
-    batches.push(...(yield* caveWallBatches(zone, wall)));
+    tiles.push(...(yield* wallTiles(yield* caveWallBatches(zone, wall), shadows)));
     shape = yield* caveLidShape(zone);
   }
   if (pacer === null) drained(gathered(look));
   else await stepPaced(gathered(look), pacer, CAVE_WALLS.frameMs, (): boolean => true);
-  const walls: CaveWalls | null = caveWallMeshes(content, look, { wet: dressing.wet * CAVE_WALLS.damp, ground: CAVE_WALLS.noGround }, batches);
+  const walls: CaveWalls | null = caveWallMeshes(content, look, { wet: dressing.wet * CAVE_WALLS.damp, ground: CAVE_WALLS.noGround }, tiles);
   if (walls === null) return null;
   const lid: Mesh<BufferGeometry, MeshBasicMaterial> = caveLid(shape);
   return {

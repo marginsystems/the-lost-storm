@@ -10,8 +10,8 @@ import { caveViews } from '../../test/cave-view-support.ts';
 import { unsafeGlsl } from '../../test/glsl-support.ts';
 import { must } from '../../test/support.ts';
 import { caveWallLook } from './cave-wall-look.ts';
-import type { WallPart, WallSplit } from './cave-wall-parts.ts';
-import { bodyFirst, wallPartMeshes } from './cave-wall-parts.ts';
+import type { WallLists, WallPart, WallSplit } from './cave-wall-parts.ts';
+import { bodyFirst, wallPartMeshes, withShadow } from './cave-wall-parts.ts';
 import type { WallBatch } from './cave-walls.ts';
 import { CAVE_WALLS, caveWallBatches, patchWallShader, wallGeometry } from './cave-walls.ts';
 import { GROUND_ORDER } from './ground.ts';
@@ -137,10 +137,11 @@ void test('both parts place a shared corner on the same spot, and add no unsafe 
   }
 });
 
-function partsOf(batch: WallBatch): { readonly meshes: readonly Mesh[]; readonly split: WallSplit; readonly geometry: BufferGeometry } {
+function partsOf(batch: WallBatch): { readonly meshes: readonly Mesh[]; readonly split: WallSplit; readonly lists: WallLists; readonly geometry: BufferGeometry } {
   const split: WallSplit = bodyFirst(batch.indices, batch.covers);
-  const geometry: BufferGeometry = wallGeometry({ ...batch, indices: split.indices });
-  return { meshes: wallPartMeshes(geometry, split, { body: new MeshStandardMaterial(), foot: new MeshStandardMaterial() }), split, geometry };
+  const lists: WallLists = withShadow(split, new Uint32Array(batch.indices.slice(0, 3)));
+  const geometry: BufferGeometry = wallGeometry({ ...batch, indices: lists.indices });
+  return { lists, meshes: wallPartMeshes(geometry, lists, { body: new MeshStandardMaterial(), foot: new MeshStandardMaterial() }), split, geometry };
 }
 
 function runHook(mesh: Mesh, name: 'onBeforeShadow' | 'onAfterShadow'): void {
@@ -149,11 +150,11 @@ function runHook(mesh: Mesh, name: 'onBeforeShadow' | 'onAfterShadow'): void {
   Reflect.apply(hook, mesh, []);
 }
 
-function duringShadow(mesh: Mesh): number {
+function duringShadow(mesh: Mesh): Range {
   runHook(mesh, 'onBeforeShadow');
-  const count: number = mesh.geometry.drawRange.count;
+  const range: Range = { ...mesh.geometry.drawRange };
   runHook(mesh, 'onAfterShadow');
-  return count;
+  return range;
 }
 
 function inView(mesh: Mesh): Mesh {
@@ -172,8 +173,9 @@ void test('a cave draws no more rock than before, in a few more draws', (): void
   }
 });
 
-void test('the shadow is thrown once by the whole wall, and the screen gets each part with its own look', (): void => {
-  const { meshes, split, geometry } = partsOf(must(batchesOf('under_hall')[0], 'tile'));
+void test('the shadow is thrown once, by its own list, and the screen gets each part with its own look', (): void => {
+  const tile: WallBatch = must(batchesOf('under_hall')[0], 'tile');
+  const { meshes, split, geometry, lists } = partsOf(tile);
   const [body, foot]: readonly (Mesh | undefined)[] = meshes;
   const solid: Mesh = must(body, 'body');
   const broken: Mesh = must(foot, 'foot');
@@ -181,7 +183,9 @@ void test('the shadow is thrown once by the whole wall, and the screen gets each
   assert.deepEqual([solid.castShadow, broken.castShadow, solid.receiveShadow, broken.receiveShadow], [true, false, true, true]);
   assert.deepEqual({ ...geometry.drawRange }, { start: 0, count: split.body });
   assert.deepEqual({ ...broken.geometry.drawRange }, { start: split.body, count: split.indices.length - split.body });
-  assert.equal(duringShadow(solid), split.indices.length);
+  const thrown: Range = duringShadow(solid);
+  assert.deepEqual(thrown, { start: split.indices.length, count: 3 });
+  assert.deepEqual(lists.indices.slice(thrown.start), tile.indices.slice(0, 3));
   assert.equal(geometry.drawRange.count, split.body);
 });
 
