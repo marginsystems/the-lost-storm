@@ -18,8 +18,9 @@ import { buildCaveWalls } from './cave-walls.ts';
 import { createVerges } from './verges.ts';
 import { liftAt, useTerrain } from './terrain-lift.ts';
 import { propCell } from './prop-cells.ts';
-import type { StillGroup } from '../three-kit/still-group.ts';
-import { addStanding, stillGroupIn } from '../three-kit/still-group.ts';
+import { addStanding } from '../three-kit/still-group.ts';
+import type { StillCells } from './still-cells.ts';
+import { stillCellsIn } from './still-cells.ts';
 import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.ts';
 import type { FadeSet } from './prop-fade.ts';
 import { claimFade, createFadeSet, fadeGeometry, fadeTargets, resetFade, setFadeTargets, withFade } from './prop-fade.ts';
@@ -253,9 +254,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const placements: Map<string, Batch> = new Map<string, Batch>();
   const latePlacements: Map<string, Batch> = new Map<string, Batch>();
   const group: Group = new Group();
-  const still: StillGroup = stillGroupIn(group);
+  const still: StillCells = stillCellsIn(group);
   const sources: Source[] = [];
-  const instances: InstancedMesh[] = [];
   const floating: PropFloatUpdate[] = [];
   const smokeFires: Vector3[] = [];
   const awnings: MovingAwning[] = [];
@@ -428,8 +428,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         floating.push(update);
       }
       if (batch.horizon?.foreground === true || (def !== undefined && isTall(def.height) && !fadeWholeProp(def.model, def.occluder))) occluders.push(instanced);
-      instances.push(instanced);
-      still.add(instanced);
+      still.hold(instanced);
     });
   };
   for (const [batch, gltf] of loaded) addBatch(batch, gltf);
@@ -477,7 +476,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         conditional.materials.push(...own);
       });
       object.visible = false;
-      still.add(object);
+      still.hold(object);
       conditional.object = object;
     }),
   );
@@ -569,7 +568,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       walls?.dispose();
       ground.dispose();
       falls.dispose();
-      for (const instanced of instances) instanced.dispose();
+      still.dispose();
       for (const awning of awnings) awning.flutter.dispose();
       for (const material of tintedMaterials) material.dispose();
       returnLightSlots(scene, pool);

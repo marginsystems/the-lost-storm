@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group, Object3D, Scene, Vector3 } from 'three';
 import { missingLines, threeSource } from '../../test/three-source-support.ts';
-import type { StillGroup } from './still-group.ts';
-import { addStanding, stillGroupIn } from './still-group.ts';
+import { addStanding, StillGroup } from './still-group.ts';
 
 class Counted extends Object3D {
   made: number = 0;
@@ -23,8 +22,10 @@ interface Place {
 function place(): Place {
   const scene: Scene = new Scene();
   const level: Group = new Group();
+  const still: StillGroup = new StillGroup();
   scene.add(level);
-  return { scene, level, still: stillGroupIn(level) };
+  level.add(still);
+  return { scene, level, still };
 }
 
 function counted(x: number): Counted {

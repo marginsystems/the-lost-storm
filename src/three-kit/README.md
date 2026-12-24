@@ -68,7 +68,7 @@ A `Group` whose `updateMatrixWorld` does nothing while it rests and is hidden. A
 
 ### still-group.ts
 
-A group that makes the matrices of what stands in it once. three makes the matrices of every object under a scene anew in each frame, because a scene marks its own matrix as changed each time and that forces every one below it. In a level most objects never move. `buildZoneView` puts the ground, the walls, the prop batches and the caches into one `StillGroup`; it skips the update until something is added. Never put a thing in it that moves, and add ground that drifts with `addStanding`, which leaves it outside. The objects whose matrices were made in every frame of `lava_depths`, without monsters: 2,619 before, 23 after.
+A group that makes the matrices of what stands in it once. three makes the matrices of every object under a scene anew in each frame, because a scene marks its own matrix as changed each time and that forces every one below it. In a level most objects never move. `buildZoneView` puts the ground, the walls, the prop batches and the caches into one `StillGroup` (`StillCells` in `src/render/still-cells.ts`, which also leaves out the cells far from the view while a frame is drawn); it skips the update until something is added. Never put a thing in it that moves, and add ground that drifts with `addStanding`, which leaves it outside. The objects whose matrices were made in every frame of `lava_depths`, without monsters: 2,619 before, 23 after.
 
 ### pose-once.ts
 

@@ -5,7 +5,7 @@ export class StillGroup extends Group {
   private placed: boolean = false;
 
   override add(...objects: Object3D[]): this {
-    this.placed = false;
+    this.loosen();
     return super.add(...objects);
   }
 
@@ -14,12 +14,10 @@ export class StillGroup extends Group {
     super.updateMatrixWorld(force);
     this.placed = true;
   }
-}
 
-export function stillGroupIn(parent: Object3D): StillGroup {
-  const still: StillGroup = new StillGroup();
-  parent.add(still);
-  return still;
+  protected loosen(): void {
+    this.placed = false;
+  }
 }
 
 export function addStanding(still: StillGroup, parent: Object3D, objects: readonly Object3D[], moving: readonly Object3D[]): void {

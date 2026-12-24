@@ -55,6 +55,7 @@ import type { SteadyShadows } from '../three-kit/steady-shadows.ts';
 import { createSteadyShadows } from '../three-kit/steady-shadows.ts';
 import type { SeenShadows } from '../three-kit/seen-shadows.ts';
 import { seenShadows } from '../three-kit/seen-shadows.ts';
+import { drawSeenCells } from './still-cells.ts';
 import { glsl } from './glsl.ts';
 
 export const STAGE = {
@@ -509,18 +510,20 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
       drawnAt = now;
       if (renderer.shadowMap.enabled) steadyShadows.sweep(scene);
       haze.frame(camera, sceneTarget?.depthTexture ?? null, (now - startedAt) / 1000);
-      seen.during(camera, (): void => {
-        if (composer === null) renderer.render(scene, camera);
-        else if (temporal === null) composer.render();
-        else {
-          temporal.begin(camera, now);
-          try {
-            composer.render();
-          } finally {
-            temporal.restore(camera);
+      drawSeenCells(camera, storm, (): void =>
+        seen.during(camera, (): void => {
+          if (composer === null) renderer.render(scene, camera);
+          else if (temporal === null) composer.render();
+          else {
+            temporal.begin(camera, now);
+            try {
+              composer.render();
+            } finally {
+              temporal.restore(camera);
+            }
           }
-        }
-      });
+        }),
+      );
       if (spareUsed) dropSpare();
       gpu.mark();
       if (!tier.releaseOtherZones) holdPrograms(renderer);

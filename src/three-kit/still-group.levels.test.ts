@@ -8,8 +8,7 @@ import { QUALITY_TIERS } from '../mobile/quality.ts';
 import { propCell } from '../render/prop-cells.ts';
 import type { StaticPlacement } from '../render/zone-placements.ts';
 import { appearance, staticPlacements } from '../render/zone-placements.ts';
-import type { StillGroup } from './still-group.ts';
-import { stillGroupIn } from './still-group.ts';
+import { StillGroup } from './still-group.ts';
 
 const STILL: Readonly<Record<string, number>> = { lava_depths: 1489, lava_depths_2: 1440, lava_depths_3: 1350, ledger_hall: 193, ledger_hall_2: 196, ledger_hall_3: 167, ledger_court: 36 };
 
@@ -39,7 +38,8 @@ for (const [id, pinned] of Object.entries(STILL)) {
   void test(`${id} places its still things once, not in every frame`, (): void => {
     const things: number = stillThings(zoneOf(content, id));
     const scene: Scene = new Scene();
-    const still: StillGroup = stillGroupIn(scene);
+    const still: StillGroup = new StillGroup();
+    scene.add(still);
     const made: { count: number } = { count: 0 };
     class Thing extends Object3D {
       override updateMatrix(): void {
