@@ -1,5 +1,5 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh, ShaderChunk, Uint32BufferAttribute } from 'three';
-import type { MeshBasicMaterial, MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, ShaderChunk, Uint32BufferAttribute } from 'three';
+import type { Mesh, MeshBasicMaterial, MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
 import type { CaveWallLook } from '../../sim/content/cave-walls.ts';
 import type { Content, SurfaceDef, ZoneDef } from '../../sim/content/types.ts';
 import { isFloorCell } from '../../sim/nav/layout.ts';
@@ -11,9 +11,12 @@ import { caveLid, caveLidShape, NO_LID } from './cave-lid.ts';
 import type { OutlinePoint } from './cave-wall-outline.ts';
 import { caveOutlines } from './cave-wall-outline.ts';
 import { caveWallLook } from './cave-wall-look.ts';
+import type { WallLooks, WallPart, WallSplit } from './cave-wall-parts.ts';
+import { bodyFirst, wallPartMeshes } from './cave-wall-parts.ts';
 import { FACE_LIGHT } from './face-light.ts';
 import type { FramePacer } from './paced-work.ts';
 import { stepPaced } from './paced-work.ts';
+import { PROP_SURFACE } from './prop-surface.ts';
 import type { PropDressing } from './surfaces.ts';
 import { carryLook, propSurfaceMaterial } from './surfaces.ts';
 import { glsl } from './glsl.ts';
@@ -561,8 +564,10 @@ export function* caveWallBatches(zone: ZoneDef, look: CaveWallLook): Work<WallBa
   return [...batches.values()];
 }
 
-const VERTEX_HEAD: string = 'attribute float wallRise;\nattribute float wallCover;\nvarying float vWallRise;\nvarying float vWallCover;';
-const VERTEX_FOOT: string = 'vZoneLightWorld.xz = uv;\nvWallRise = wallRise;\nvWallCover = wallCover;';
+const VERTEX_HEAD: string = 'invariant gl_Position;\nattribute float wallRise;\nvarying float vWallRise;';
+const VERTEX_FOOT: string = 'vZoneLightWorld.xz = uv;\nvWallRise = wallRise;';
+const COVER_HEAD: Readonly<Record<WallPart, string>> = { body: '', foot: '\nattribute float wallCover;\nvarying float vWallCover;' };
+const COVER_FOOT: Readonly<Record<WallPart, string>> = { body: '', foot: '\nvWallCover = wallCover;' };
 const SHADOW_STEP: string = '#include <shadowmap_vertex>';
 const SHADOW_PLACE: string = 'shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias';
 const SHADOW_OUT: string = `mix( ${SHADOW_PLACE}, normalize( vec3( shadowWorldNormal.x, max( shadowWorldNormal.y, 0.0 ) + ${glsl(CAVE_WALLS.shadeOffUp)}, shadowWorldNormal.z ) ) * ${glsl(CAVE_WALLS.shadeOff)}, smoothstep( 0.0, ${glsl(CAVE_WALLS.shadeOffFrom)}, wallRise ) )`;
@@ -586,20 +591,26 @@ const FOOT_BREAK: string = [
 const POOL: string = 'reflectedLight.directDiffuse += zoneLightPool *';
 const ROCK_NORMAL: string = 'vec3 propN = normalize( vPropNormal );';
 const FOLD: string = 'float propEdge = ';
+const SKIRT: RegExp = /float propSkirtNoise = [^;]+;/;
+const PUDDLE: string = `propNoise( vPropWorld.xz * ${glsl(PROP_SURFACE.puddleScale)} )`;
 const ROUND_NORMAL: string = 'vec3 faceLightNormal = nonPerturbedNormal;';
 
-export function patchWallShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader'>, look: CaveWallLook): void {
+export function patchWallShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader'>, look: CaveWallLook, part: WallPart = 'foot'): void {
   if (!shader.fragmentShader.includes(COLOUR)) throw new Error('The wall shader has no colour step to break the foot of the rock in');
   if (!shader.fragmentShader.includes(FOLD)) throw new Error('The wall shader has no lit edges to calm along the folds of the rock');
   if (!shader.fragmentShader.includes(POOL)) throw new Error('The wall shader has no baked fire light to spread up the rock');
   if (!shader.fragmentShader.includes(ROCK_NORMAL)) throw new Error('The wall shader has no rock normal to chisel');
   if (!shader.fragmentShader.includes(FACE_LIGHT.face)) throw new Error('The wall shader has no flat faces to round off for the light from above');
+  if (!SKIRT.test(shader.fragmentShader)) throw new Error('The wall shader has no damp skirt to leave out above the ground');
+  if (!shader.fragmentShader.includes(PUDDLE)) throw new Error('The wall shader has no puddles to keep to the flat rock');
   if (!shader.vertexShader.includes(SHADOW_STEP)) throw new Error('The wall shader has no shadow step to move off the rock');
   const full: number = wallTint(look).g;
-  shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace(SHADOW_STEP, clearOfOwnShade()).replace(/}\s*$/, `${VERTEX_FOOT}\n}`);
+  shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}${COVER_HEAD[part]}\nvoid main() {`).replace(SHADOW_STEP, clearOfOwnShade()).replace(/}\s*$/, `${VERTEX_FOOT}${COVER_FOOT[part]}\n}`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('void main() {', 'varying float vWallRise;\nvarying float vWallCover;\nvoid main() {')
-    .replace(COLOUR, `${COLOUR}\n${FOOT_BREAK}`)
+    .replace('void main() {', `varying float vWallRise;${part === 'foot' ? '\nvarying float vWallCover;' : ''}\nvoid main() {`)
+    .replace(COLOUR, part === 'foot' ? `${COLOUR}\n${FOOT_BREAK}` : COLOUR)
+    .replace(SKIRT, 'float propSkirtNoise = 0.0;')
+    .replace(PUDDLE, `( propUp > 0.0 ? ${PUDDLE} : 0.0 )`)
     .replace(FOLD, `${FOLD}${glsl(CAVE_WALLS.foldLight)} * `)
     .replace(POOL, `reflectedLight.directDiffuse += exp( -max( vWallRise, 0.0 ) / ${glsl(CAVE_WALLS.lightRise)} ) * zoneLightPool *`)
     .replace(ROCK_NORMAL, `vec3 wallFace = normalize( cross( dFdx( vPropWorld ), dFdy( vPropWorld ) ) );\nvec3 propN = normalize( mix( normalize( vPropNormal ), wallFace * sign( dot( wallFace, vPropNormal ) ), ${glsl(CAVE_WALLS.facet)} ) );`)
@@ -607,14 +618,14 @@ export function patchWallShader(shader: Pick<WebGLProgramParametersWithUniforms,
     .replace('#include <fog_fragment>', `#include <fog_fragment>\ngl_FragColor.rgb *= smoothstep( ${glsl(CAVE_WALLS.blackFrom * full)}, ${glsl(CAVE_WALLS.blackTo * full)}, vColor.g );`);
 }
 
-function wallMaterial(material: MeshStandardMaterial, look: CaveWallLook): MeshStandardMaterial {
+function wallMaterial(material: MeshStandardMaterial, look: CaveWallLook, part: WallPart): MeshStandardMaterial {
   patchZoneLightMaterial(material);
   const before: MeshStandardMaterial['onBeforeCompile'] = material.onBeforeCompile.bind(material);
-  const key: string = `${material.customProgramCacheKey()}|cave-wall-${wallTint(look).g}`;
+  const key: string = `${material.customProgramCacheKey()}|cave-wall-${part}-${wallTint(look).g}`;
   material.vertexColors = true;
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     before(shader, renderer);
-    patchWallShader(shader, look);
+    patchWallShader(shader, look, part);
   };
   material.customProgramCacheKey = (): string => key;
   return material;
@@ -637,19 +648,18 @@ export function caveWallMeshes(content: Content, look: CaveWallLook, dressing: P
   const surface: SurfaceDef | undefined = content.surfaces.get(look.surface);
   if (surface === undefined) return null;
   const shared: MeshStandardMaterial = propSurfaceMaterial(surface, dressing);
-  const material: MeshStandardMaterial = wallMaterial(carryLook(shared, shared.clone()), look);
-  const meshes: Mesh[] = batches.map((batch: WallBatch): Mesh => {
-    const mesh: Mesh = new Mesh(wallGeometry(batch), material);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false;
-    return mesh;
+  const lookOf = (part: WallPart): MeshStandardMaterial => wallMaterial(carryLook(shared, shared.clone()), look, part);
+  const looks: WallLooks = { body: lookOf('body'), foot: lookOf('foot') };
+  const meshes: readonly Mesh[] = batches.flatMap((batch: WallBatch): readonly Mesh[] => {
+    const split: WallSplit = bodyFirst(batch.indices, batch.covers);
+    return wallPartMeshes(wallGeometry({ ...batch, indices: split.indices }), split, looks);
   });
   return {
     meshes,
     dispose(): void {
       for (const mesh of meshes) mesh.geometry.dispose();
-      material.dispose();
+      looks.body.dispose();
+      looks.foot.dispose();
     },
   };
 }

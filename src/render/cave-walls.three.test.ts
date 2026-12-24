@@ -24,7 +24,7 @@ const SHADOW_LINE: string = 'shadowWorldPosition = worldPosition + vec4( shadowW
 const CHUNKS: ReadonlyMap<string, string> = new Map<string, string>(Object.entries(ShaderChunk));
 const TYPES: string = 'float|int|vec2|vec3|vec4|mat3|mat4|DirectionalLightShadow|ReflectedLight|PhysicalMaterial';
 const LANGUAGE: ReadonlySet<string> = new Set<string>(
-  'void float vec2 vec3 vec4 varying attribute if discard ifdef endif USE_MAP gl_FragCoord gl_FragColor mix smoothstep fract dot cross length max exp sign normalize fwidth dFdx dFdy'.split(' '),
+  'void float vec2 vec3 vec4 varying attribute invariant gl_Position if discard ifdef endif USE_MAP gl_FragCoord gl_FragColor mix smoothstep fract dot cross length max exp sign normalize fwidth dFdx dFdy'.split(' '),
 );
 
 function whole(source: string): string {
