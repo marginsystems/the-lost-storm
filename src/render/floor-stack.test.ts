@@ -11,6 +11,14 @@ const CORNERS: [FloorCorner, FloorCorner, FloorCorner, FloorCorner] = [corner(0,
 const UVS: number[] = [0, 0, 1, 0, 0, 1, 1, 1];
 const SHADES: number[] = [1, 0.9, 0.8, 0.7];
 
+function cornersOf(floor: ShapedFloor): readonly number[] {
+  return CORNERS.map(({ x, z }: FloorCorner): number => Array.from({ length: floor.positions.length / 3 }, (_: unknown, vertex: number): number => vertex).findIndex((vertex: number): boolean => floor.positions[vertex * 3] === x && floor.positions[vertex * 3 + 2] === z));
+}
+
+function tenths(value: number | undefined): number {
+  return Math.round((value ?? 0) * 10) / 10;
+}
+
 void test('every surface the floor can show has one array layer, solids first, and no surface twice', (): void => {
   const stack: FloorStack | null = createFloorStack(['mud', 'stone'], ['gravel', 'mud'], ['lichen', 'gravel']);
   if (stack === null) throw new Error('stack');
@@ -36,11 +44,12 @@ void test('a quad carries its solid layer and each slot weight at every corner, 
   const shaped: ShapedFloor = shapedFloor(stack);
   assert.equal(shaped.positions.length, 12);
   assert.deepEqual([...shaped.solid], [0, 0, 0, 0]);
-  assert.deepEqual([...shaped.shades].map((v: number): number => Math.round(v * 10) / 10), SHADES);
-  assert.deepEqual([...shaped.fringeLow].slice(0, 4), [0, 0, 0, 0]);
-  assert.deepEqual([...shaped.fringeHigh].filter((_: number, at: number): boolean => at % 4 === 0).map((v: number): number => Math.round(v * 10) / 10), [0.1, 0.2, 0.3, 0.4]);
-  assert.deepEqual([...shaped.blendLow].filter((_: number, at: number): boolean => at % 4 === 0), [1, 1, 0.5, 0]);
-  assert.deepEqual([...shaped.indices], [0, 2, 1, 1, 2, 3]);
+  const corners: readonly number[] = cornersOf(shaped);
+  assert.deepEqual(corners.map((vertex: number): number => tenths(shaped.shades[vertex])), SHADES);
+  assert.ok(shaped.fringeLow.every((weight: number): boolean => weight === 0));
+  assert.deepEqual(corners.map((vertex: number): number => tenths(shaped.fringeHigh[vertex * 4])), [0.1, 0.2, 0.3, 0.4]);
+  assert.deepEqual(corners.map((vertex: number): number => tenths(shaped.blendLow[vertex * 4])), [1, 1, 0.5, 0]);
+  assert.deepEqual([...shaped.indices].map((vertex: number): number => corners.indexOf(vertex)), [0, 2, 1, 1, 2, 3]);
 });
 
 void test('a quad on a surface the floor did not plan for is refused, so the caller can draw it the old way', (): void => {

@@ -1,14 +1,14 @@
-import type { WebGLRenderer } from 'three';
-import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Mesh } from 'three';
+import type { Mesh, WebGLRenderer } from 'three';
+import { BufferAttribute, BufferGeometry, Float32BufferAttribute } from 'three';
 import type { Content, SurfaceDef, ZoneDef } from '../../sim/content/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { FloorArrays, FloorSource } from './floor-arrays.ts';
 import { bakeFloorArrays } from './floor-arrays.ts';
 import type { FloorLayerLook, FloorLayout, FloorMaterial } from './floor-material.ts';
 import { createFloorMaterial } from './floor-material.ts';
-import type { FloorPiece } from './floor-pieces.ts';
 import type { ShapedFloor } from './floor-stack.ts';
 import { surfaceLayer } from './floor-stack.ts';
+import { groundInView } from './ground-runs.ts';
 import { floorArraySizeNow, floorRoughness, floorSources } from './surfaces.ts';
 
 export const GROUND_INDEX = { narrowLimit: 65535 } as const;
@@ -30,26 +30,24 @@ function floorLayout(content: Content, zone: ZoneDef, floor: ShapedFloor): Floor
   return { layers, fringes: floor.fringes.map(layerOf), blends: floor.blends.map(layerOf), fringeOrder, blendOrder: floor.blendOrder, wet: zone.weather.wet, tiled: zone.terrain === null };
 }
 
-export function pieceGeometry(floor: ShapedFloor, piece: FloorPiece): BufferGeometry {
+export function floorGeometry(floor: ShapedFloor): BufferGeometry {
   const geometry: BufferGeometry = new BufferGeometry();
-  const own = (values: Float32Array, width: number): Float32BufferAttribute => new Float32BufferAttribute(values.subarray(piece.firstVertex * width, (piece.firstVertex + piece.vertices) * width), width);
-  geometry.setAttribute('position', own(floor.positions, 3));
-  geometry.setAttribute('normal', own(floor.normals, 3));
-  geometry.setAttribute('uv', own(floor.uvs, 2));
-  geometry.setAttribute('floorShade', own(floor.shades, 1));
-  geometry.setAttribute('floorSolid', own(floor.solid, 1));
-  geometry.setAttribute('floorFringeLow', own(floor.fringeLow, 4));
-  geometry.setAttribute('floorFringeHigh', own(floor.fringeHigh, 4));
-  geometry.setAttribute('floorBlendLow', own(floor.blendLow, 4));
-  geometry.setAttribute('floorBlendHigh', own(floor.blendHigh, 4));
-  const indices: Uint16Array | Uint32Array = piece.vertices > GROUND_INDEX.narrowLimit ? new Uint32Array(piece.indices) : new Uint16Array(piece.indices);
-  for (let at: number = 0; at < piece.indices; at += 1) indices[at] = (floor.indices[piece.firstIndex + at] ?? 0) - piece.firstVertex;
-  geometry.setIndex(new BufferAttribute(indices, 1));
+  geometry.setAttribute('position', new Float32BufferAttribute(floor.positions, 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(floor.normals, 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute(floor.uvs, 2));
+  geometry.setAttribute('floorShade', new Float32BufferAttribute(floor.shades, 1));
+  geometry.setAttribute('floorSolid', new Float32BufferAttribute(floor.solid, 1));
+  geometry.setAttribute('floorFringeLow', new Float32BufferAttribute(floor.fringeLow, 4));
+  geometry.setAttribute('floorFringeHigh', new Float32BufferAttribute(floor.fringeHigh, 4));
+  geometry.setAttribute('floorBlendLow', new Float32BufferAttribute(floor.blendLow, 4));
+  geometry.setAttribute('floorBlendHigh', new Float32BufferAttribute(floor.blendHigh, 4));
+  const wide: boolean = floor.positions.length / 3 > GROUND_INDEX.narrowLimit;
+  geometry.setIndex(new BufferAttribute(wide ? floor.indices : Uint16Array.from(floor.indices), 1));
   return geometry;
 }
 
 export interface LayeredFloor {
-  readonly meshes: readonly Mesh[];
+  readonly mesh: Mesh;
   prepare(renderer: WebGLRenderer): Promise<void>;
   dispose(): void;
 }
@@ -58,16 +56,13 @@ export function layeredFloor(content: Content, zone: ZoneDef, floor: ShapedFloor
   const layout: FloorLayout | null = floorLayout(content, zone, floor);
   if (layout === null) return null;
   const look: FloorMaterial = createFloorMaterial(layout);
-  const meshes: readonly Mesh[] = floor.pieces.map((piece: FloorPiece): Mesh => {
-    const mesh: Mesh = new Mesh(pieceGeometry(floor, piece), look.material);
-    mesh.receiveShadow = true;
-    mesh.visible = false;
-    return mesh;
-  });
+  const mesh: Mesh = groundInView(floorGeometry(floor), floor.cells, look.material);
+  mesh.receiveShadow = true;
+  mesh.visible = false;
   const state: { arrays: FloorArrays | null; gone: boolean } = { arrays: null, gone: false };
   const settled = (): boolean => state.arrays !== null || state.gone;
   return {
-    meshes,
+    mesh,
     async prepare(renderer: WebGLRenderer): Promise<void> {
       if (settled()) return;
       const defs: SurfaceDef[] = floor.surfaces.flatMap((id: string): SurfaceDef[] => {
@@ -80,14 +75,14 @@ export function layeredFloor(content: Content, zone: ZoneDef, floor: ShapedFloor
         const baked: FloorArrays = bakeFloorArrays(renderer, sources, floorArraySizeNow());
         state.arrays = baked;
         look.useArrays(baked.colour, baked.detail);
-        for (const mesh of meshes) mesh.visible = true;
+        mesh.visible = true;
       } catch (error: unknown) {
         warnInConsole(`The floor of ${zone.id} could not be drawn into its texture arrays: ${error instanceof Error ? error.message : String(error)}`);
       }
     },
     dispose(): void {
       state.gone = true;
-      for (const mesh of meshes) mesh.geometry.dispose();
+      mesh.geometry.dispose();
       look.material.dispose();
       state.arrays?.dispose();
     },
