@@ -1,5 +1,7 @@
 import type { Work } from '../../sim/work.ts';
 import { drained } from '../../sim/work.ts';
+import type { FloorOrder, FloorPiece } from './floor-pieces.ts';
+import { floorOrderWork } from './floor-pieces.ts';
 
 export const FLOOR_STACK = {
   slots: 8,
@@ -33,6 +35,8 @@ export interface FloorStack {
   readonly blendLow: number[];
   readonly blendHigh: number[];
   readonly indices: number[];
+  readonly firstVertices: number[];
+  readonly firstIndices: number[];
   readonly fringeOrder: number[];
   readonly blendOrder: number[];
 }
@@ -52,6 +56,7 @@ export interface ShapedFloor {
   readonly blendLow: Float32Array;
   readonly blendHigh: Float32Array;
   readonly indices: Uint32Array;
+  readonly pieces: readonly FloorPiece[];
   readonly fringeOrder: readonly number[];
   readonly blendOrder: readonly number[];
 }
@@ -60,7 +65,7 @@ export function createFloorStack(solids: readonly string[], fringes: readonly st
   if (fringes.length > FLOOR_STACK.slots || blends.length > FLOOR_STACK.slots) return null;
   const surfaces: string[] = [...new Set([...solids, ...fringes, ...blends])];
   if (surfaces.length > FLOOR_STACK.most) return null;
-  return { fringes, blends, surfaces, blendShade, positions: [], normals: [], uvs: [], shades: [], solid: [], fringeLow: [], fringeHigh: [], blendLow: [], blendHigh: [], indices: [], fringeOrder: [], blendOrder: [] };
+  return { fringes, blends, surfaces, blendShade, positions: [], normals: [], uvs: [], shades: [], solid: [], fringeLow: [], fringeHigh: [], blendLow: [], blendHigh: [], indices: [], firstVertices: [], firstIndices: [], fringeOrder: [], blendOrder: [] };
 }
 
 export function surfaceLayer(stack: Pick<FloorStack, 'surfaces'>, surface: string): number | null {
@@ -82,10 +87,17 @@ function pushSlots(low: number[], high: number[], alphas: readonly (readonly num
   }
 }
 
+function beginPatch(stack: FloorStack): number {
+  const base: number = stack.positions.length / 3;
+  stack.firstVertices.push(base);
+  stack.firstIndices.push(stack.indices.length);
+  return base;
+}
+
 export function floorQuad(stack: FloorStack, corners: readonly [FloorCorner, FloorCorner, FloorCorner, FloorCorner], uvs: readonly number[], shades: readonly number[], solid: string, fringes: readonly (CornerAlphas | null)[], blends: readonly (CornerAlphas | null)[]): boolean {
   const layer: number | null = surfaceLayer(stack, solid);
   if (layer === null) return false;
-  const base: number = stack.positions.length / 3;
+  const base: number = beginPatch(stack);
   corners.forEach((corner: FloorCorner, at: number): void => {
     stack.positions.push(corner.x, corner.y, corner.z);
     stack.normals.push(corner.nx, corner.ny, corner.nz);
@@ -113,7 +125,7 @@ export interface FloorPatch {
 export function floorPatch(stack: FloorStack, patch: FloorPatch): boolean {
   const layer: number | null = surfaceLayer(stack, patch.solid);
   if (layer === null) return false;
-  const base: number = stack.positions.length / 3;
+  const base: number = beginPatch(stack);
   patch.corners.forEach((corner: FloorCorner, at: number): void => {
     stack.positions.push(corner.x, corner.y, corner.z);
     stack.normals.push(corner.nx, corner.ny, corner.nz);
@@ -139,21 +151,26 @@ export function shapedFloor(stack: FloorStack): ShapedFloor {
   return drained(shapedFloorWork(stack));
 }
 
-function* copied(values: readonly number[]): Work<Float32Array> {
+function* copied(values: readonly number[], order: Uint32Array, width: number): Work<Float32Array> {
   yield;
-  return Float32Array.from(values);
+  const copy: Float32Array = new Float32Array(values.length);
+  for (const [vertex, from] of order.entries()) {
+    for (let lane: number = 0; lane < width; lane += 1) copy[vertex * width + lane] = values[from * width + lane] ?? 0;
+  }
+  return copy;
 }
 
 export function* shapedFloorWork(stack: FloorStack): Work<ShapedFloor> {
-  const positions: Float32Array = yield* copied(stack.positions);
-  const normals: Float32Array = yield* copied(stack.normals);
-  const uvs: Float32Array = yield* copied(stack.uvs);
-  const shades: Float32Array = yield* copied(stack.shades);
-  const solid: Float32Array = yield* copied(stack.solid);
-  const fringeLow: Float32Array = yield* copied(stack.fringeLow);
-  const fringeHigh: Float32Array = yield* copied(stack.fringeHigh);
-  const blendLow: Float32Array = yield* copied(stack.blendLow);
-  const blendHigh: Float32Array = yield* copied(stack.blendHigh);
+  const { vertices, indices, pieces }: FloorOrder = yield* floorOrderWork(stack);
+  const positions: Float32Array = yield* copied(stack.positions, vertices, 3);
+  const normals: Float32Array = yield* copied(stack.normals, vertices, 3);
+  const uvs: Float32Array = yield* copied(stack.uvs, vertices, 2);
+  const shades: Float32Array = yield* copied(stack.shades, vertices, 1);
+  const solid: Float32Array = yield* copied(stack.solid, vertices, 1);
+  const fringeLow: Float32Array = yield* copied(stack.fringeLow, vertices, FLOOR_STACK.lanes);
+  const fringeHigh: Float32Array = yield* copied(stack.fringeHigh, vertices, FLOOR_STACK.lanes);
+  const blendLow: Float32Array = yield* copied(stack.blendLow, vertices, FLOOR_STACK.lanes);
+  const blendHigh: Float32Array = yield* copied(stack.blendHigh, vertices, FLOOR_STACK.lanes);
   yield;
   return {
     fringes: stack.fringes,
@@ -169,7 +186,8 @@ export function* shapedFloorWork(stack: FloorStack): Work<ShapedFloor> {
     fringeHigh,
     blendLow,
     blendHigh,
-    indices: Uint32Array.from(stack.indices),
+    indices,
+    pieces,
     fringeOrder: [...stack.fringeOrder],
     blendOrder: [...stack.blendOrder],
   };

@@ -36,6 +36,7 @@
   "sim/world/death.test.ts": 9,
   "sim/world/moments.test.ts": 9,
   "sim/content/parse.test.ts": 8,
+  "src/render/floor-pieces.test.ts": 8,
   "sim/copy/frame.test.ts": 8,
   "sim/cave/generate.test.ts": 7,
   "sim/content/content.test.ts": 7,

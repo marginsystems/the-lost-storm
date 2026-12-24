@@ -613,9 +613,9 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
     if (mesh !== null) meshes.push(mesh);
   }
   const drifts: DriftGround[] = [...drifting].map(([drift, batches]: [ZoneDrift, ReadonlyMap<string, ShapedBatch>]): DriftGround => driftGround(content, drift, batches, zoneWet));
-  if (layered !== null) {
-    layered.mesh.renderOrder = GROUND_ORDER.solid;
-    meshes.push(layered.mesh);
+  for (const mesh of layered?.meshes ?? []) {
+    mesh.renderOrder = GROUND_ORDER.solid;
+    meshes.push(mesh);
   }
   return {
     meshes: [...meshes, ...drifts.flatMap((entry: DriftGround): readonly Mesh[] => entry.meshes)],
