@@ -66,6 +66,10 @@ It works only inside `during(camera, draw)`, which the stage wraps around the dr
 
 A `Group` whose `updateMatrixWorld` does nothing while it rests and is hidden. A monster's rig root is one: every rig is in the scene from the zone's load, and three updates the matrices of hidden objects too, which in the first cave was 11,837 of 14,019 scene objects and 1.84 ms a frame.
 
+### still-group.ts
+
+A group that makes the matrices of what stands in it once. three makes the matrices of every object under a scene anew in each frame, because a scene marks its own matrix as changed each time and that forces every one below it. In a level most objects never move. `buildZoneView` puts the ground, the walls, the prop batches and the caches into one `StillGroup`; it skips the update until something is added. Never put a thing in it that moves, and add ground that drifts with `addStanding`, which leaves it outside. The objects whose matrices were made in every frame of `lava_depths`, without monsters: 2,619 before, 23 after.
+
 ### pose-once.ts
 
 three poses a skeleton once per value of its frame counter, and it bumps that counter between walking the scene and drawing the shadow pass, so every skeleton that casts a shadow computed its bone matrices twice a frame. `poseOncePerTick` holds a skeleton to one pose per stage render, and `nextPoseTick`, which the stage calls at the start of each render, starts the next one.

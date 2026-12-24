@@ -18,6 +18,8 @@ import { buildCaveWalls } from './cave-walls.ts';
 import { createVerges } from './verges.ts';
 import { liftAt, useTerrain } from './terrain-lift.ts';
 import { propCell } from './prop-cells.ts';
+import type { StillGroup } from '../three-kit/still-group.ts';
+import { addStanding, stillGroupIn } from '../three-kit/still-group.ts';
 import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.ts';
 import type { FadeSet } from './prop-fade.ts';
 import { claimFade, createFadeSet, fadeGeometry, fadeTargets, resetFade, setFadeTargets, withFade } from './prop-fade.ts';
@@ -251,6 +253,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const placements: Map<string, Batch> = new Map<string, Batch>();
   const latePlacements: Map<string, Batch> = new Map<string, Batch>();
   const group: Group = new Group();
+  const still: StillGroup = stillGroupIn(group);
   const sources: Source[] = [];
   const instances: InstancedMesh[] = [];
   const floating: PropFloatUpdate[] = [];
@@ -321,13 +324,13 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   }
   if (renderer !== null) await prepareGround(content, zone);
   const ground: Ground = buildGround(content, zone);
-  for (const mesh of ground.meshes) group.add(mesh);
+  addStanding(still, group, ground.meshes, ground.moving);
   if (renderer !== null) {
     await ground.prepare(renderer);
     await browserPacer().next();
   }
   const walls: CaveWalls | null = await buildCaveWalls(content, zone, dressing, renderer === null ? null : browserPacer(), QUALITY_TIERS[quality].shadows);
-  for (const mesh of walls?.meshes ?? []) group.add(mesh);
+  for (const mesh of walls?.meshes ?? []) still.add(mesh);
   const behindWall = (x: number, z: number): boolean => walls !== null && !floorAt(zone, x, z);
   const falls: LavaFalls = buildLavaFalls(content, zone);
   group.add(falls.group);
@@ -426,7 +429,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       }
       if (batch.horizon?.foreground === true || (def !== undefined && isTall(def.height) && !fadeWholeProp(def.model, def.occluder))) occluders.push(instanced);
       instances.push(instanced);
-      group.add(instanced);
+      still.add(instanced);
     });
   };
   for (const [batch, gltf] of loaded) addBatch(batch, gltf);
@@ -474,7 +477,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         conditional.materials.push(...own);
       });
       object.visible = false;
-      group.add(object);
+      still.add(object);
       conditional.object = object;
     }),
   );

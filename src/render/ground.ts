@@ -173,6 +173,7 @@ export interface DriftGround {
 
 export interface Ground {
   readonly meshes: readonly Mesh[];
+  readonly moving: readonly Mesh[];
   prepare(renderer: WebGLRenderer): Promise<void>;
   update(time: number): void;
   dispose(): void;
@@ -651,8 +652,10 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
     layered.mesh.renderOrder = GROUND_ORDER.floor;
     meshes.push(layered.mesh);
   }
+  const moving: readonly Mesh[] = drifts.flatMap((entry: DriftGround): readonly Mesh[] => entry.meshes);
   return {
-    meshes: [...meshes, ...drifts.flatMap((entry: DriftGround): readonly Mesh[] => entry.meshes)],
+    meshes: [...meshes, ...moving],
+    moving,
     async prepare(renderer: WebGLRenderer): Promise<void> {
       await layered?.prepare(renderer);
     },
