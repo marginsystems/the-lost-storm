@@ -8,6 +8,7 @@ import { bodyBuild, lookOf, PLAIN_BUILD, shapeBody, tintedBy, varies, type BodyB
 import { crustBody } from './body-crust.ts';
 import { bearing } from './body-bearing.ts';
 import { bodyJoints } from './body-joints.ts';
+import { tumbling } from './body-tumble.ts';
 import { crowned } from './boss-crest.ts';
 import { clothed } from './hanging-cloth.ts';
 import { treading } from './heavy-tread.ts';
@@ -84,7 +85,7 @@ export function createMonsterBodyMaker(library: CharacterLibrary, content: Conte
     shapeBody(bodyJoints(instance.root, rig.def.bodyParts), build);
     const bare: ActorView = createActorView(instance, def.scale * build.size, facing, undefined, undefined, undefined, build.stand);
     const whole: ActorView = treading(clothed(varies(def) ? bearing(bare) : bare), def.scale);
-    const view: ActorView = echo === null ? crumbling(whole) : whole;
+    const view: ActorView = echo === null ? tumbling(crumbling(whole)) : whole;
     if (echo === null && def.crust !== null) crustBody(view.rig.root, def.crust, def.color);
     view.rig.setGear(partial ? def.gear.filter((id: string): boolean => library.attachments.has(id)) : def.gear);
     dressRig(content, view.rig, wornOn(rig, def.wear), null, partial ? library : undefined);

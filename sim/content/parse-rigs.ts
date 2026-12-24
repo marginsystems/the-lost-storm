@@ -7,6 +7,7 @@ import { rigCloth } from './parse-rig-cloth.ts';
 import { looseBones } from './loose-bones.ts';
 import { bodyGloss, rigCoat } from './parse-rig-coat.ts';
 import { rigDynamics } from './parse-rig-dynamics.ts';
+import { rigTumble } from './rig-tumble.ts';
 
 export const RIG_DEFAULTS = { skin: '#ffffff' } as const;
 
@@ -216,6 +217,7 @@ export function rig(value: unknown, where: string): RigDef {
     ...(source['flex'] === undefined ? {} : { flex: jointLists(source['flex'], `${where}.flex`) }),
     ...(source['coat'] === undefined ? {} : { coat: rigCoat(source['coat'], `${where}.coat`) }),
     ...(source['loose'] === undefined ? {} : { loose: looseBones(source['loose'], `${where}.loose`) }),
+    ...(source['tumble'] === undefined ? {} : { tumble: rigTumble(source['tumble'], `${where}.tumble`) }),
     base: source['base'] === undefined ? [] : textList(source, 'base', where),
     contacts: source['contacts'] === undefined ? [] : each(source['contacts'], `${where}.contacts`, rigContact),
     dynamics: rigDynamics(source['dynamics'], `${where}.dynamics`),
