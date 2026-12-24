@@ -52,6 +52,7 @@
 
 .death-title,
 .death-cause,
+.death-advice,
 .death-kept,
 .death-actions {
   opacity: 0;
@@ -59,7 +60,7 @@
   transition: opacity calc(var(--spring-smooth-ms) * 1.6) var(--spring-smooth), transform calc(var(--spring-bouncy-ms) * 1.4) var(--spring-smooth);
 }
 
-.death-screen.visible :is(.death-title, .death-cause, .death-kept, .death-actions) {
+.death-screen.visible :is(.death-title, .death-cause, .death-advice, .death-kept, .death-actions) {
   opacity: 1;
   transform: none;
   transition-delay: calc(var(--spring-smooth-ms) * var(--after, 1.7));
@@ -67,6 +68,10 @@
 
 .death-screen.visible .death-cause {
   --after: 2.3;
+}
+
+.death-screen.visible .death-advice {
+  --after: 2.45;
 }
 
 .death-screen.visible .death-kept {
@@ -156,6 +161,20 @@ body.touch:has(> :where(#app) > :where(#hud) > .death-screen.visible) .tc-rotate
   text-wrap: balance;
   color: #d9cdbd;
   text-shadow: var(--legible-shadow);
+}
+
+.death-advice {
+  max-width: 560px;
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.4;
+  text-wrap: balance;
+  color: #f3e7cf;
+  text-shadow: var(--legible-shadow);
+}
+
+.death-lesson.absent {
+  display: none;
 }
 
 .death-cost {
@@ -278,6 +297,11 @@ body.touch .death-title::after {
 body.touch .death-cause {
   margin-top: 8px;
   font-size: 16px;
+}
+
+body.touch .death-advice {
+  margin-top: 6px;
+  font-size: 14px;
 }
 
 body.touch .death-actions {

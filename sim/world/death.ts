@@ -3,6 +3,8 @@ import { distance } from '../math.ts';
 import { xpToNextLevel } from '../progression.ts';
 import { key } from '../text/translate.ts';
 import { clearAreas } from './areas.ts';
+import { deathLesson } from './death-lesson.ts';
+import type { DeathLesson } from './death-lesson.ts';
 import { clearHazards } from './hazards.ts';
 import { othersStand, partyMembers } from './party.ts';
 import { clearProjectiles } from './skills.ts';
@@ -17,6 +19,7 @@ export interface DeathState {
   readonly skill: string;
   elapsed: number;
   readonly xpLost: number;
+  readonly lesson?: DeathLesson | null;
 }
 
 export function choicesOpen(world: World, hero: PlayerState = world.player): boolean {
@@ -138,7 +141,7 @@ function recordDeath(world: World, player: PlayerState, event: Extract<WorldEven
   const source: MonsterState | undefined = world.monsters.find((monster: MonsterState): boolean => monster.id === event.sourceId);
   const xpLost: number = world.zone.duel === null ? penaltyFor(world.content.player.deathPenalty, world.content.player.xp, player.level, player.xp) : 0;
   player.xp -= xpLost;
-  player.death = { killer: source?.def.name ?? STORM_KILLER, skill: event.skill.name, elapsed: 0, xpLost };
+  player.death = { killer: source?.def.name ?? STORM_KILLER, skill: event.skill.name, elapsed: 0, xpLost, lesson: deathLesson(world, player, event, source) };
   if (othersStand(world, player)) return;
   for (const monster of world.monsters) monster.aggro = false;
 }

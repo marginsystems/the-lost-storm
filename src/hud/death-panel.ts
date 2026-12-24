@@ -6,6 +6,7 @@ import { BACKDROPS } from '../dither/backdrops.ts';
 import type { DitherLayer } from '../dither/layer.ts';
 import { mountDither } from '../dither/layer.ts';
 import { keyLabel } from '../settings/bindings.ts';
+import { adviceLines, DEATH_ADVICE } from './death-advice.ts';
 import { choiceOffered } from './death-choices.ts';
 import type { DeathLeaving } from './death-leaving.ts';
 import { createDeathLeaving } from './death-leaving.ts';
@@ -50,6 +51,8 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
   const panel: HTMLDivElement = el('div', 'death-panel', screen);
   label('death-title', t('You have fallen'), panel);
   const cause: HTMLDivElement = el('div', 'death-cause', panel);
+  const advice: HTMLDivElement = el('div', 'death-advice', panel);
+  const lessons: readonly HTMLDivElement[] = Array.from({ length: DEATH_ADVICE.lines }, (): HTMLDivElement => el('div', 'death-lesson', advice));
   const cost: HTMLDivElement = el('div', 'death-cost', panel);
   label('death-kept', t('Your gear and gold stay with you'), panel);
   const actions: HTMLDivElement = el('div', 'death-actions', panel);
@@ -111,6 +114,11 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
       const fallen: boolean = !world.player.alive && world.player.death !== null;
       if (fallen) {
         setText(cause, causeText(world), false);
+        const told: readonly string[] = adviceLines(world.player.death?.lesson ?? null);
+        for (const [index, line] of lessons.entries()) {
+          setText(line, told[index] ?? '', false);
+          setClass(line, 'absent', told[index] === undefined);
+        }
         const lost: string = costText(world);
         setText(cost, lost, false);
         cost.classList.toggle('shown', lost !== '');
