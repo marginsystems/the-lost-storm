@@ -1377,7 +1377,11 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_penitent_robe"
+          "mage_penitent_robe",
+          "mage_nurse_cap",
+          "mage_white_gloves",
+          "mage_white_stockings",
+          "mage_nurse_heels"
         ]
       },
       "implicit": [
@@ -3827,7 +3831,10 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_stitched_tunic"
+          "mage_stitched_tunic",
+          "mage_pillbox_hat",
+          "mage_white_gloves",
+          "mage_steward_heels"
         ]
       },
       "implicit": [
@@ -4256,7 +4263,11 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_drover_smock"
+          "mage_drover_smock",
+          "mage_maid_band",
+          "mage_white_gloves",
+          "mage_white_stockings",
+          "mage_maid_heels"
         ]
       },
       "implicit": [
@@ -4300,7 +4311,10 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_militia_tunic"
+          "mage_militia_tunic",
+          "mage_peaked_cap",
+          "mage_white_gloves",
+          "mage_officer_heels"
         ]
       },
       "implicit": [
@@ -4425,7 +4439,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_iron_greaves"
+          "mage_iron_greaves",
+          "mage_dark_stockings"
         ]
       },
       "implicit": [
@@ -4860,7 +4875,8 @@
       ],
       "wearByRig": {
         "hero_mage": [
-          "mage_bastion_greaves"
+          "mage_bastion_greaves",
+          "mage_dark_stockings"
         ]
       },
       "implicit": [

@@ -21,6 +21,18 @@ export function smooth(from: number, to: number, value: number): number {
   return t * t * (3 - 2 * t);
 }
 
+export interface TuckPlan {
+  readonly shown: number;
+  readonly hidden: number;
+  readonly in: number;
+}
+
+export function tuckedIn({ positions, normals }: Pick<ClothPart, 'positions' | 'normals'>, { shown, hidden, in: deep }: TuckPlan): number[] {
+  return positions.map((value: number, at: number): number => value - (normals[at] ?? 0) * deep * smooth(shown, hidden, positions[at - (at % 3) + 1] ?? 0));
+}
+
+const GRAZE: number = 1e-9;
+
 export function outermost(soup: Soup, from: Vector3, towards: Vector3, limit: number): number {
   const { corners } = soup;
   let furthest: number = 0;
@@ -43,12 +55,12 @@ export function outermost(soup: Soup, from: Vector3, towards: Vector3, limit: nu
     const ty: number = from.y - ay;
     const tz: number = from.z - az;
     const u: number = (tx * px + ty * py + tz * pz) / det;
-    if (u < 0 || u > 1) continue;
+    if (u < -GRAZE || u > 1 + GRAZE) continue;
     const qx: number = ty * e1z - tz * e1y;
     const qy: number = tz * e1x - tx * e1z;
     const qz: number = tx * e1y - ty * e1x;
     const v: number = (towards.x * qx + towards.y * qy + towards.z * qz) / det;
-    if (v < 0 || u + v > 1) continue;
+    if (v < -GRAZE || u + v > 1 + GRAZE) continue;
     const distance: number = (e2x * qx + e2y * qy + e2z * qz) / det;
     if (distance > furthest && distance < limit) furthest = distance;
   }

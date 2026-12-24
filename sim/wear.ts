@@ -1,4 +1,5 @@
 import type { Content, HeroDef, ItemBaseDef, ItemSlot, MonsterDef, NpcDef, WearableDef, WearRegion, ZoneDef } from './content/types.ts';
+import { slotKeeps, slotLends } from './content/item-rules.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { heroRig } from './hero.ts';
 import { MAGE_RIG } from './mage-looks.ts';
@@ -104,11 +105,20 @@ export function wornWearables(content: Content, rig: string, clothes: readonly s
   for (const id of baseLayerOf(content, rig)) put(id);
   for (const id of clothes) put(id);
   if (equipped !== null) {
+    const own: string[] = [];
+    const kept: string[] = [];
     for (const slot of ITEM_SLOTS) {
       const item = equipped[slot];
       const base: ItemBaseDef | undefined = item === null ? undefined : content.itemBases.get(item.base);
-      if (base !== undefined) for (const id of base.wearByRig?.get(rig) ?? (rig === MAGE_RIG ? [] : base.wear)) put(id);
+      if (base === undefined) continue;
+      for (const id of base.wearByRig?.get(rig) ?? (rig === MAGE_RIG ? [] : base.wear)) {
+        const region: WearRegion | undefined = content.wearables.get(id)?.region;
+        if (region !== undefined && slotLends(slot, region)) put(id);
+        else if (region !== undefined && slotKeeps(slot, region)) kept.push(id);
+        else own.push(id);
+      }
     }
+    for (const id of [...own, ...kept]) put(id);
   }
   const covered: Set<WearRegion> = new Set<WearRegion>([...worn.values()].flatMap((id: string): readonly WearRegion[] => content.wearables.get(id)?.covers ?? []));
   const shown: string[] = [...worn].filter(([region]: [WearRegion, string]): boolean => !covered.has(region)).map(([, id]: [WearRegion, string]): string => id);

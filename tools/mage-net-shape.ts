@@ -1,16 +1,13 @@
 import { Vector3 } from 'three';
 import type { ClothPart, Soup } from './mage-cloth-shape.ts';
-import { addVertex, emptyPart, outermost, radians, smooth, within } from './mage-cloth-shape.ts';
+import { outermost, radians, smooth, within } from './mage-cloth-shape.ts';
 
 export const NET = {
-  lift: 0.0017,
+  top: 0.785,
+  lift: 0.0026,
   reach: 0.16,
   slice: 0.012,
-  rowHeight: 0.014,
-  columns: 28,
-  edgeStep: 0.002,
-  band: 0.013,
-  bandLift: 0.0009,
+  columns: 44,
   meshesAround: 16,
   meshHeight: 0.031,
   strand: 0.052,
@@ -22,14 +19,6 @@ export const NET = {
 } as const;
 
 export type LegSide = 'left' | 'right';
-
-export interface NetPlan {
-  readonly side: LegSide;
-  readonly top: number;
-  readonly floor: number;
-  readonly boot: Soup | null;
-  readonly material: string;
-}
 
 function onSide(side: LegSide, x: number): boolean {
   return side === 'left' ? x > 0 : x < 0;
@@ -44,7 +33,20 @@ export function legOnly(soup: Soup, side: LegSide): Soup {
   return { corners: Float64Array.from(kept) };
 }
 
-export function legCentre(leg: Soup, height: number): Vector3 {
+function remembered<T>(measure: (leg: Soup, height: number) => T): (leg: Soup, height: number) => T {
+  const known: WeakMap<Soup, Map<number, T>> = new WeakMap<Soup, Map<number, T>>();
+  return (leg: Soup, height: number): T => {
+    const heights: Map<number, T> = known.get(leg) ?? new Map<number, T>();
+    known.set(leg, heights);
+    const found: T = heights.get(height) ?? measure(leg, height);
+    heights.set(height, found);
+    return found;
+  };
+}
+
+export const sliceAt: (leg: Soup, height: number) => Soup = remembered((leg: Soup, height: number): Soup => within(leg, new Vector3(-1, height, -1), new Vector3(1, height, 1)));
+
+const middleAt: (leg: Soup, height: number) => Vector3 = remembered((leg: Soup, height: number): Vector3 => {
   const { slice } = NET;
   const near: Soup = within(leg, new Vector3(-1, height - slice, -1), new Vector3(1, height + slice, 1));
   const low: Vector3 = new Vector3(Infinity, height, Infinity);
@@ -57,32 +59,28 @@ export function legCentre(leg: Soup, height: number): Vector3 {
   }
   if (high.x < low.x) throw new Error(`No leg at ${height}`);
   return low.add(high).multiplyScalar(0.5).setY(height);
+});
+
+export function legCentre(leg: Soup, height: number): Vector3 {
+  return middleAt(leg, height).clone();
 }
 
-function outAt(side: LegSide, column: number): Vector3 {
+export function outAt(side: LegSide, column: number): Vector3 {
   const turn: number = radians((side === 'left' ? -90 : 90) + ((column % NET.columns) * 360) / NET.columns);
   return new Vector3(Math.sin(turn), 0, Math.cos(turn));
 }
 
 function reachAt(leg: Soup, centre: Vector3, out: Vector3): number {
-  const { reach } = NET;
-  const slice: Soup = within(leg, new Vector3(centre.x - reach, centre.y, centre.z - reach), new Vector3(centre.x + reach, centre.y, centre.z + reach));
-  return outermost(slice, centre, out, reach);
+  return outermost(sliceAt(leg, centre.y), centre, out, NET.reach);
 }
 
-export function bootTop(leg: Soup, boot: Soup, out: Vector3, from: number, floor: number): number {
-  for (let height: number = from; height > floor; height -= NET.edgeStep) if (reachAt(boot, legCentre(leg, height), out) > 0) return height;
-  return floor;
-}
-
-function onLeg(leg: Soup, out: Vector3, height: number, lift: number = NET.lift): Vector3 {
+export function onLeg(leg: Soup, out: Vector3, height: number, lift: number): Vector3 | null {
   const centre: Vector3 = legCentre(leg, height);
   const far: number = reachAt(leg, centre, out);
-  if (far === 0) throw new Error(`The leg is open at ${height}`);
-  return centre.addScaledVector(out, far + lift);
+  return far === 0 ? null : centre.addScaledVector(out, far + lift);
 }
 
-function addFaces(part: ClothPart, first: number, rows: number): void {
+export function addFaces(part: ClothPart, first: number, rows: number): void {
   const { columns } = NET;
   for (let row: number = 0; row < rows; row += 1) {
     for (let column: number = 0; column < columns; column += 1) {
@@ -91,48 +89,6 @@ function addFaces(part: ClothPart, first: number, rows: number): void {
       part.indices.push(at, under, at + 1, at + 1, under, under + 1);
     }
   }
-}
-
-function addBand(part: ClothPart, leg: Soup, side: LegSide, top: number): void {
-  const { columns, lift, band, bandLift } = NET;
-  const first: number = part.positions.length / 3;
-  for (const height of [top + band, top]) {
-    for (let column: number = 0; column <= columns; column += 1) {
-      const out: Vector3 = outAt(side, column);
-      addVertex(part, onLeg(leg, out, height, lift + bandLift), out, 0, 0);
-    }
-  }
-  addFaces(part, first, 1);
-}
-
-export function netLeg(skin: Soup, plan: NetPlan): ClothPart {
-  const { columns, meshesAround, meshHeight, rowHeight } = NET;
-  const { side, top, floor } = plan;
-  const leg: Soup = legOnly(skin, side);
-  const boot: Soup | null = plan.boot === null ? null : legOnly(plan.boot, side);
-  const rows: number = Math.ceil((top - floor) / rowHeight);
-  const strips: readonly (readonly Vector3[])[] = Array.from({ length: columns }, (_: unknown, column: number): readonly Vector3[] => {
-    const out: Vector3 = outAt(side, column);
-    const end: number = boot === null ? floor : bootTop(leg, boot, out, top, floor);
-    return Array.from({ length: rows + 1 }, (_row: unknown, row: number): Vector3 => onLeg(leg, out, top - ((top - end) * row) / rows));
-  });
-  const place = (row: number, column: number): Vector3 => {
-    const found: Vector3 | undefined = strips[((column % columns) + columns) % columns]?.[Math.min(rows, Math.max(0, row))];
-    if (found === undefined) throw new Error(`No net at ${row}, ${column}`);
-    return found;
-  };
-  const part: ClothPart = emptyPart(plan.material);
-  for (let row: number = 0; row <= rows; row += 1) {
-    for (let column: number = 0; column <= columns; column += 1) {
-      const at: Vector3 = place(row, column);
-      const around: Vector3 = place(row, column + 1).clone().sub(place(row, column - 1));
-      const down: Vector3 = place(row + 1, column).clone().sub(place(row - 1, column));
-      addVertex(part, at, down.cross(around).normalize(), (column * meshesAround) / columns, (top - at.y) / meshHeight);
-    }
-  }
-  addFaces(part, 0, rows);
-  addBand(part, leg, side, top);
-  return part;
 }
 
 function away(value: number): number {

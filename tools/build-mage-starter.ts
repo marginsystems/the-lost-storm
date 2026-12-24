@@ -5,9 +5,10 @@ import { prune } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { statSync } from 'node:fs';
 import { Matrix4, Vector3 } from 'three';
-import { smooth } from './mage-cloth-shape.ts';
+import { smooth, tuckedIn } from './mage-cloth-shape.ts';
 import { cropOf, type Crop } from './mage-crop-shape.ts';
 import { pipingAlong, type Piping, type PipingPlan } from './mage-piping-shape.ts';
+import { mended, sealed } from './mage-seal-shape.ts';
 import { compress, primitiveOf, type Skinned } from './mage-worn-parts.ts';
 import { trimMageTop } from './trim-mage-top.ts';
 
@@ -15,7 +16,9 @@ const CONFIG = {
   outfit: 'public/models/wear/mage/default.glb',
   crops: 'public/models/wear/mage/crops.glb',
   wardrobe: 'public/models/wear/mage/wardrobe.glb',
+  long: 'Mage_Leggings',
   gold: 'storm_filigree',
+  goldRoughness: 0.56,
   satin: 'midnight_satin',
   skin: 'skin',
   underBust: 1.036,
@@ -26,9 +29,11 @@ const CONFIG = {
   legError: 0.004,
 } as const;
 
-const REPLACED: ReadonlySet<string> = new Set<string>(['Mage_Leggings', 'Mage_Halter', 'Mage_Shorts']);
 const BUST = { low: 1.035, full: 1.128, high: 1.19, ease: 0.015 } as const;
 const UNDER_BUST: PipingPlan = { half: 0.0042, out: 0.0026, keep: (at: Vector3): boolean => at.y < CONFIG.underBust + CONFIG.edge };
+const UNDER_TOP = { shown: 1.018, hidden: 1.046, in: 0.0055 } as const;
+const STRAP = { left: 0.79, right: 0.949, top: 0.915, lip: 0.929, foot: 0.981 } as const;
+const SLEEVE = { half: 0.0036, out: 0.0022, top: 0.08, shoulder: new Vector3(0.1, 1.2255, -0.0243), arm: new Vector3(0.189, -0.1185, 0.0043).normalize() } as const;
 const LEG_OPENING: PipingPlan = { half: 0.0036, out: 0.0024, keep: (at: Vector3): boolean => at.y < CONFIG.legOpening };
 
 interface Piece {
@@ -90,7 +95,7 @@ function below(part: Skinned, high: number): Skinned {
 
 function lighter(part: Skinned, triangles: number, error: number): Skinned {
   const [order] = MeshoptSimplifier.simplify(Uint32Array.from(part.indices), Float32Array.from(part.positions), 3, triangles * 3, error, ['LockBorder']);
-  return below({ ...part, indices: [...order] }, Number.POSITIVE_INFINITY);
+  return below({ ...part, indices: [...sealed({ positions: part.positions, indices: [...order] })] }, Number.POSITIVE_INFINITY);
 }
 
 function piped(part: Skinned, plan: PipingPlan): Skinned {
@@ -110,6 +115,29 @@ function joined(first: Skinned, second: Skinned): Skinned {
     joints: [...first.joints, ...second.joints],
     weights: [...first.weights, ...second.weights],
   };
+}
+
+function alongArm(at: Vector3): number {
+  return new Vector3(Math.abs(at.x), at.y, at.z).sub(SLEEVE.shoulder).dot(SLEEVE.arm);
+}
+
+function sleeves(outfit: Document, joints: readonly string[]): readonly Piece[] {
+  const node: Node = nodeOf(outfit, 'Mage_Sleeves');
+  const cloth: Skinned = skinnedOf(node, partOf(node, 'outfit'), 'outfit', joints);
+  const mapped = (corner: number): readonly [number, number] => [cloth.uvs[corner * 2] ?? 0, cloth.uvs[corner * 2 + 1] ?? 0];
+  const onStrap = (corner: number): boolean => {
+    const [u, v] = mapped(corner);
+    return u > STRAP.left && u < STRAP.right && v > STRAP.top;
+  };
+  const faces: readonly (readonly number[])[] = Array.from({ length: cloth.indices.length / 3 }, (_: unknown, face: number): readonly number[] => cloth.indices.slice(face * 3, face * 3 + 3)).filter((face: readonly number[]): boolean => face.every(onStrap));
+  if (faces.length === 0) return [];
+  const corners: readonly number[] = Array.from({ length: cloth.positions.length / 3 }, (_: unknown, corner: number): number => corner);
+  const far = (corner: number): number => alongArm(new Vector3().fromArray(cloth.positions, corner * 3));
+  const dark: readonly [number, number] = mapped(corners.filter((corner: number): boolean => !onStrap(corner)).reduce((best: number, corner: number): number => (far(corner) < far(best) ? corner : best)));
+  const outer: readonly number[] = faces.filter((face: readonly number[]): boolean => face.every((corner: number): boolean => mapped(corner)[1] > STRAP.lip && mapped(corner)[1] < STRAP.foot)).flat();
+  const band: Skinned = below({ ...cloth, indices: [...outer] }, Number.POSITIVE_INFINITY);
+  const edge = (side: 1 | -1): Skinned => piped(band, { half: SLEEVE.half, out: SLEEVE.out, axis: SLEEVE.arm.clone().setX(SLEEVE.arm.x * side), keep: (at: Vector3): boolean => at.x * side > 0 && alongArm(at) < SLEEVE.top });
+  return [{ name: 'Mage_Sleeves', parts: [{ ...cloth, uvs: corners.flatMap((corner: number): readonly number[] => (onStrap(corner) ? dark : mapped(corner))) }, joined(edge(1), edge(-1))] }];
 }
 
 function easeAt(y: number): number {
@@ -140,9 +168,11 @@ function pieces(outfit: Document, crops: Document, wardrobe: Document, skin: Ski
   const belts: readonly Skinned[] = required(edges.getMesh(), 'edges').listPrimitives().map((part: Primitive): Skinned => below(skinnedOf(edges, part, CONFIG.gold, joints), CONFIG.beltTop));
   const belt: Skinned = required(belts.find((part: Skinned): boolean => part.indices.length > 0), 'belt');
   const legs: Node = nodeOf(wardrobe, 'Mage_Woven_Legs');
-  const satin: Skinned = skinnedOf(legs, partOf(legs, 'cloth'), CONFIG.satin, joints);
+  const satin: Skinned = mended(skinnedOf(legs, partOf(legs, 'cloth'), CONFIG.satin, joints));
+  const stomach: Skinned = skinnedOf(waist, partOf(waist, CONFIG.skin), CONFIG.skin, joints);
   return [
-    { name: 'Mage_Halter', parts: [top, skinnedOf(waist, partOf(waist, CONFIG.skin), CONFIG.skin, joints), joined(piped(top, UNDER_BUST), belt)] },
+    { name: 'Mage_Halter', parts: [top, { ...stomach, positions: tuckedIn(stomach, UNDER_TOP) }, joined(piped(top, UNDER_BUST), belt)] },
+    ...sleeves(outfit, joints),
     { name: 'Mage_Shorts', parts: [satin, lighter(skinnedOf(legs, partOf(legs, CONFIG.skin), CONFIG.skin, joints), CONFIG.legTriangles, CONFIG.legError), piped(satin, LEG_OPENING)] },
   ];
 }
@@ -157,7 +187,9 @@ async function main(): Promise<void> {
   const skin: Skin = required(nodeOf(outfit, 'Mage_Top').getSkin(), 'skin');
   const materials: ReadonlyMap<string, Material> = new Map(root.listMaterials().map((material: Material): [string, Material] => [material.getName(), material]));
   const made: readonly Piece[] = pieces(outfit, crops, wardrobe, skin);
-  for (const node of root.listNodes().filter((candidate: Node): boolean => REPLACED.has(candidate.getName()))) {
+  required(materials.get(CONFIG.gold), CONFIG.gold).setRoughnessFactor(CONFIG.goldRoughness);
+  const replaced: ReadonlySet<string> = new Set<string>([CONFIG.long, ...made.map(({ name }: Piece): string => name)]);
+  for (const node of root.listNodes().filter((candidate: Node): boolean => replaced.has(candidate.getName()))) {
     node.getMesh()?.dispose();
     node.dispose();
   }

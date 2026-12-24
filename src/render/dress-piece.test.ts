@@ -24,6 +24,8 @@ void test('sleeves and trim stay plain when their vertices share a draw with the
   for (let i: number = 0; i < mask.count; i += 1) assert.equal(mask.getX(i), i < count ? 0 : 1);
   assert.ok(!source.geometry.hasAttribute('plainPanel'));
   assert.ok(plainPanel('Mage_Robe_Trim'));
+  assert.ok(plainPanel('Mage_Uniform_Maid_Dress'));
+  assert.ok(plainPanel('Mage_Shoe_Warden'));
   assert.ok(!plainPanel('Mage_Robe_Body'));
 });
 

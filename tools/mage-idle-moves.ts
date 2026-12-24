@@ -6,8 +6,8 @@ const CHANNELS = [
   'chestRoll', 'chestYaw', 'chestPitch',
   'headRoll', 'headYaw', 'headPitch',
   'shoulderL', 'shoulderR', 'sweep',
-  'footLX', 'footLY', 'footLZ', 'footLTurn', 'footLHeel', 'kneeL',
-  'footRX', 'footRY', 'footRZ', 'footRTurn', 'footRHeel', 'kneeR',
+  'footLX', 'footLY', 'footLZ', 'footLTurn', 'kneeL',
+  'footRX', 'footRY', 'footRZ', 'footRTurn', 'kneeR',
   'handLX', 'handLY', 'handLZ', 'fingersLX', 'fingersLY', 'fingersLZ', 'palmLX', 'palmLY', 'palmLZ', 'elbowLX', 'elbowLY', 'elbowLZ', 'onHipsL',
   'handRX', 'handRY', 'handRZ', 'fingersRX', 'fingersRY', 'fingersRZ', 'palmRX', 'palmRY', 'palmRZ', 'elbowRX', 'elbowRY', 'elbowRZ', 'onHipsR',
 ] as const;
@@ -48,15 +48,19 @@ function hand(side: Side, at: Triple, fingers: Triple, palm: Triple, elbow: Trip
 
 const LEFT_DOWN: Change = hand('L', [0.215, 0.79, 0.035], [0.12, -0.95, 0.28], [-0.95, -0.08, 0.2], [0.35, 0, -1], 0);
 const RIGHT_DOWN: Change = hand('R', [-0.215, 0.79, 0.02], [-0.12, -0.95, 0.24], [0.95, -0.08, 0.2], [-0.35, 0, -1], 0);
+const LEFT_SOFT: Change = hand('L', [0.225, 0.8, 0.05], [0.42, -0.8, 0.42], [-0.8, -0.55, -0.05], [0.45, 0, -1], 0);
+const RIGHT_SOFT: Change = hand('R', [-0.225, 0.8, 0.045], [-0.42, -0.8, 0.42], [0.8, -0.55, -0.05], [-0.45, 0, -1], 0);
 const RIGHT_CARRY: Change = hand('R', [-0.255, 0.83, -0.02], [-0.02, -0.86, -0.51], [0.88, -0.22, 0.37], [-0.6, 0, -1], 0);
 
+const FLOOR: number = 0.0535;
+
 const EASE: Pose = {
-  hipX: 0.042, hipY: -0.012, hipZ: 0, hipRoll: 0.13, hipYaw: 0.06, hipPitch: 0,
-  chestRoll: -0.2, chestYaw: -0.02, chestPitch: -0.02,
-  headRoll: 0.05, headYaw: 0.12, headPitch: 0.01,
+  hipX: 0.004, hipY: 0.012, hipZ: 0, hipRoll: 0.07, hipYaw: 0.17, hipPitch: 0.05,
+  chestRoll: -0.12, chestYaw: -0.08, chestPitch: -0.09,
+  headRoll: 0.12, headYaw: 0.1, headPitch: 0.02,
   shoulderL: 0, shoulderR: 0, sweep: 0,
-  footLX: 0.075, footLY: 0.046, footLZ: -0.02, footLTurn: 0.12, footLHeel: 0, kneeL: 0,
-  footRX: -0.125, footRY: 0.046, footRZ: 0.06, footRTurn: -0.42, footRHeel: 0, kneeR: -0.12,
+  footLX: 0.05, footLY: FLOOR, footLZ: -0.026, footLTurn: 0.03, kneeL: -0.2,
+  footRX: -0.047, footRY: FLOOR, footRZ: 0.004, footRTurn: -0.02, kneeR: 0.34,
   handLX: 0, handLY: 0, handLZ: 0, fingersLX: 0, fingersLY: 0, fingersLZ: 0, palmLX: 0, palmLY: 0, palmLZ: 0, elbowLX: 0, elbowLY: 0, elbowLZ: 0, onHipsL: 0,
   handRX: 0, handRY: 0, handRZ: 0, fingersRX: 0, fingersRY: 0, fingersRZ: 0, palmRX: 0, palmRY: 0, palmRZ: 0, elbowRX: 0, elbowRY: 0, elbowRZ: 0, onHipsR: 0,
   ...LEFT_DOWN,
@@ -64,8 +68,24 @@ const EASE: Pose = {
 
 export const STANCES: Readonly<Record<Carry, Pose>> = {
   weapon: { ...EASE, ...RIGHT_CARRY },
-  bare: { ...EASE, ...RIGHT_DOWN },
-  crossbow: { ...EASE, ...RIGHT_DOWN },
+  bare: { ...EASE, ...LEFT_SOFT, ...RIGHT_SOFT },
+  crossbow: { ...EASE, ...RIGHT_DOWN, hipX: 0.018, hipY: 0.026 },
+};
+
+export interface Stand {
+  readonly name: string;
+  readonly hips: number;
+}
+
+export const STANDS: readonly Stand[] = [
+  { name: 'mage_stand', hips: 0.786 },
+  { name: 'mage_stand_bare', hips: 0.786 },
+  { name: 'mage_crossbow_stand', hips: 0.786 },
+];
+
+export const READY: Readonly<Record<Side, Step>> = {
+  L: { at: new Vector3(0.068, FLOOR, 0.004), turn: 0.06, knee: -0.1 },
+  R: { at: new Vector3(-0.078, FLOOR, -0.062), turn: -0.2, knee: 0.12 },
 };
 
 const LEFT_ON_HIP: Change = hand('L', [0.168, 0.9, 0.035], [-0.3, -0.62, 0.72], [-0.86, -0.42, -0.28], [1, 0, -0.45], 1);
@@ -77,39 +97,39 @@ const HAIR_AWAY: Change = hand('L', [0.34, 1.14, 0.0], [0.72, -0.35, -0.45], [-0
 
 const HAIR_KEYS: readonly Key[] = [
   { at: 0.38, to: { ...HAIR_LIFT, headRoll: 0.1, headPitch: 0.05 } },
-  { at: 0.75, to: { ...HAIR_REACH, headRoll: 0.16, headYaw: 0.02, headPitch: 0.09, shoulderL: 0.12, chestRoll: -0.16 } },
+  { at: 0.75, to: { ...HAIR_REACH, headRoll: 0.16, headYaw: 0.02, headPitch: 0.09, shoulderL: 0.12, chestRoll: -0.09 } },
   { at: 1.1, to: { ...HAIR_UNDER, headRoll: 0.24, headYaw: -0.12, headPitch: 0.06, shoulderL: 0.22, sweep: 0.12 } },
-  { at: 1.55, to: { ...HAIR_SWEEP, headRoll: -0.02, headYaw: -0.34, headPitch: -0.12, shoulderL: 0.2, sweep: 0.85, chestYaw: -0.1, chestPitch: -0.07, hipX: 0.05, hipRoll: 0.15 } },
+  { at: 1.55, to: { ...HAIR_SWEEP, headRoll: -0.02, headYaw: -0.34, headPitch: -0.12, shoulderL: 0.2, sweep: 0.85, chestYaw: -0.14, chestPitch: -0.13, hipX: 0.01, hipRoll: 0.085 } },
   { at: 1.95, to: { ...HAIR_AWAY, headRoll: -0.05, headYaw: -0.2, headPitch: -0.1, shoulderL: 0.04, sweep: 0.35 } },
   { at: 2.5, to: { sweep: 0, headYaw: 0.16, headRoll: 0.08, headPitch: -0.02 } },
 ];
 
 const HIP_KEYS: readonly Key[] = [
-  { at: 0.4, to: { ...hand('L', [0.25, 0.86, 0.11], [0.05, -0.9, 0.5], [-0.95, -0.2, 0.05], [0.8, 0, -0.8], 0.5), hipX: 0.03, hipRoll: 0.09 } },
-  { at: 0.85, to: { ...LEFT_ON_HIP, shoulderL: 0.05, hipX: 0.056, hipRoll: 0.18, chestRoll: -0.25, headRoll: -0.06, headYaw: 0.14, headPitch: -0.03 } },
+  { at: 0.4, to: { ...hand('L', [0.25, 0.86, 0.11], [0.05, -0.9, 0.5], [-0.95, -0.2, 0.05], [0.8, 0, -0.8], 0.5), hipX: 0.002, hipRoll: 0.055 } },
+  { at: 0.85, to: { ...LEFT_ON_HIP, shoulderL: 0.05, hipX: 0.012, hipRoll: 0.1, chestRoll: -0.17, headRoll: -0.06, headYaw: 0.14, headPitch: -0.03 } },
   { at: 2.2, to: { headYaw: -0.22, headRoll: -0.1, headPitch: 0 } },
-  { at: 3.3, to: { ...LEFT_ON_HIP, shoulderL: 0.05, hipX: 0.056, hipRoll: 0.18, chestRoll: -0.25, headYaw: 0.2, headRoll: 0.03, headPitch: -0.03 } },
+  { at: 3.3, to: { ...LEFT_ON_HIP, shoulderL: 0.05, hipX: 0.012, hipRoll: 0.1, chestRoll: -0.17, headYaw: 0.2, headRoll: 0.03, headPitch: -0.03 } },
 ];
 
 const LOOK_KEYS: readonly Key[] = [
-  { at: 0.35, to: { onHipsR: 0.5, headYaw: 0.3, headPitch: 0.03, hipX: 0.03 } },
-  { at: 0.95, to: { onHipsR: 1, headYaw: 0.8, headRoll: 0.05, headPitch: 0.03, chestYaw: 0.34, chestRoll: -0.14, hipYaw: 0.17, hipX: 0.02, hipRoll: 0.08, footRHeel: 0.2 } },
-  { at: 2, to: { onHipsR: 1, headYaw: 0.87, headRoll: 0.08, headPitch: -0.02, chestYaw: 0.37, hipYaw: 0.18, hipX: 0.02, hipRoll: 0.08, chestRoll: -0.14, footRHeel: 0.2 } },
-  { at: 2.7, to: { headYaw: 0.1, headRoll: 0, headPitch: 0.05, chestYaw: 0, hipYaw: 0.06, footRHeel: 0 } },
+  { at: 0.35, to: { onHipsR: 0.5, headYaw: 0.3, headPitch: 0.03 } },
+  { at: 0.95, to: { onHipsR: 1, headYaw: 0.8, headRoll: 0.05, headPitch: 0.03, chestYaw: 0.3, chestRoll: -0.1, hipYaw: 0.25, hipRoll: 0.055 } },
+  { at: 2, to: { onHipsR: 1, headYaw: 0.87, headRoll: 0.08, headPitch: -0.02, chestYaw: 0.33, hipYaw: 0.26, hipRoll: 0.055, chestRoll: -0.1 } },
+  { at: 2.7, to: { headYaw: 0.1, headRoll: 0, headPitch: 0.05, chestYaw: -0.06, hipYaw: 0.17 } },
 ];
 
 const BLADE_KEYS: readonly Key[] = [
   { at: 0.55, to: { ...hand('R', [-0.25, 1.0, 0.2], [0.2, -0.05, 0.97], [0.97, 0.15, -0.2], [-0.6, -0.6, -0.6], 0), headYaw: -0.1, headPitch: 0.08, shoulderR: 0.04 } },
   { at: 1.05, to: { ...hand('R', [-0.21, 1.07, 0.26], [0.5, 0.05, 0.86], [0.82, 0.3, -0.48], [-0.75, -0.7, -0.1], 0), headYaw: -0.26, headPitch: -0.03, headRoll: 0.08, chestYaw: 0.06, shoulderR: 0.06 } },
   { at: 1.9, to: { ...hand('R', [-0.2, 1.09, 0.26], [0.72, 0.1, 0.68], [0.62, 0.36, -0.7], [-0.75, -0.7, -0.1], 0), headYaw: -0.24, headPitch: -0.12, headRoll: -0.04, chestYaw: 0.06, shoulderR: 0.06 } },
-  { at: 2.3, to: { ...hand('R', [-0.24, 1.08, 0.2], [-0.1, 0.3, 0.95], [0.98, 0.1, 0.1], [-0.8, -0.6, -0.3], 0), headYaw: 0.05, headPitch: 0, chestYaw: -0.05 } },
-  { at: 2.55, to: { ...hand('R', [-0.33, 0.88, 0.02], [-0.35, -0.8, -0.35], [0.9, -0.35, 0.1], [-0.6, 0, -1], 0), chestYaw: -0.1, headYaw: 0.14 } },
+  { at: 2.3, to: { ...hand('R', [-0.24, 1.08, 0.2], [-0.1, 0.3, 0.95], [0.98, 0.1, 0.1], [-0.8, -0.6, -0.3], 0), headYaw: 0.05, headPitch: 0, chestYaw: -0.1 } },
+  { at: 2.55, to: { ...hand('R', [-0.33, 0.88, 0.02], [-0.35, -0.8, -0.35], [0.9, -0.35, 0.1], [-0.6, 0, -1], 0), chestYaw: -0.14, headYaw: 0.14 } },
 ];
 
 const RAISE_KEYS: readonly Key[] = [
-  { at: 0.6, to: { headPitch: 0.22, headYaw: -0.12, headRoll: 0.05, chestPitch: 0.02 } },
-  { at: 1.7, to: { headPitch: 0.25, headYaw: -0.2, headRoll: -0.04, chestPitch: 0.02, hipX: 0.03 } },
-  { at: 2.4, to: { headPitch: -0.04, headYaw: 0.24, headRoll: 0.03, chestPitch: -0.04, hipX: 0.046 } },
+  { at: 0.6, to: { headPitch: 0.22, headYaw: -0.12, headRoll: 0.05, chestPitch: -0.04 } },
+  { at: 1.7, to: { headPitch: 0.25, headYaw: -0.2, headRoll: -0.04, chestPitch: -0.04, hipX: 0.012 } },
+  { at: 2.4, to: { headPitch: -0.04, headYaw: 0.24, headRoll: 0.03, chestPitch: -0.1, hipX: 0.022 } },
 ];
 
 function moment(name: string, carry: Carry, seconds: number, keys: readonly Key[]): Move {
@@ -118,7 +138,7 @@ function moment(name: string, carry: Carry, seconds: number, keys: readonly Key[
 
 function rest(name: string, carry: Carry): Move {
   const stance: Pose = STANCES[carry];
-  const sway = (at: number, across: number, glance: number, nod: number): Key => ({ at, to: { hipX: stance.hipX + across * 0.012, hipRoll: stance.hipRoll + across * 0.022, chestRoll: stance.chestRoll - across * 0.03, headYaw: stance.headYaw + glance, headPitch: stance.headPitch + nod, headRoll: stance.headRoll - across * 0.03 } });
+  const sway = (at: number, across: number, glance: number, nod: number): Key => ({ at, to: { hipX: stance.hipX + across * 0.007, hipRoll: stance.hipRoll + across * 0.016, chestRoll: stance.chestRoll - across * 0.024, headYaw: stance.headYaw + glance, headPitch: stance.headPitch + nod, headRoll: stance.headRoll - across * 0.03 } });
   return { name, carry, seconds: IDLE.loopSeconds, loops: true, keys: [{ at: 0, to: stance }, sway(2.3, 0.7, 0.04, 0.01), sway(3.9, 0.9, -0.3, -0.01), sway(5.6, -0.5, -0.33, 0.02), sway(7.2, -1, 0.1, -0.01), sway(8.6, -0.5, 0.14, 0), { at: IDLE.loopSeconds, to: stance }] };
 }
 
@@ -154,9 +174,9 @@ export const SETTLE = {
   body: [0.12, 1.12],
   left: [0.08, 0.44],
   right: [0.4, 0.92],
-  liftLeft: 0.022,
-  liftRight: 0.04,
-  sway: 0.02,
+  liftLeft: 0.012,
+  liftRight: 0.018,
+  sway: 0.012,
 } as const;
 
 function eased(at: number, [from, to]: readonly [number, number]): number {
@@ -241,7 +261,7 @@ function holdOf(pose: Pose, side: Side): Hold {
 }
 
 function stepOf(pose: Pose, side: Side): Step {
-  return { at: new Vector3(pose[`foot${side}X`], pose[`foot${side}Y`], pose[`foot${side}Z`]), turn: pose[`foot${side}Turn`], heel: pose[`foot${side}Heel`], knee: pose[`knee${side}`] };
+  return { at: new Vector3(pose[`foot${side}X`], pose[`foot${side}Y`], pose[`foot${side}Z`]), turn: pose[`foot${side}Turn`], knee: pose[`knee${side}`] };
 }
 
 export function bodyPose(move: Move, at: number): BodyPose {

@@ -2,7 +2,7 @@ import type { Object3D } from 'three';
 import { Mesh } from 'three';
 
 type EyeShape = 'eyes_look_left' | 'eyes_look_right' | 'eyes_look_up' | 'eyes_look_down';
-type MoodShape = 'mouth_smile_01' | 'mouth_smirk' | 'serious' | 'eyes_happy';
+type MoodShape = 'mouth_smile_01' | 'serious' | 'eyes_happy';
 type FaceLook = Readonly<Partial<Record<MoodShape, number>>>;
 
 interface HeldLook {
@@ -54,13 +54,13 @@ export const MAGE_FACE = {
 } as const;
 
 export const REST_LOOKS: readonly [HeldLook, ...HeldLook[]] = [
-  { look: { mouth_smile_01: 0.55, mouth_smirk: 0.15 }, seconds: 6.5 },
-  { look: { mouth_smile_01: 0.4, mouth_smirk: 0.65 }, seconds: 3.6 },
-  { look: { mouth_smile_01: 0.48 }, seconds: 5.2 },
-  { look: { mouth_smile_01: 0.65, eyes_happy: 0.14 }, seconds: 3.8 },
+  { look: { mouth_smile_01: 0.7 }, seconds: 6.5 },
+  { look: { mouth_smile_01: 0.85, eyes_happy: 0.1 }, seconds: 3.6 },
+  { look: { mouth_smile_01: 0.6 }, seconds: 5.2 },
+  { look: { mouth_smile_01: 1, eyes_happy: 0.24 }, seconds: 3.8 },
 ];
 
-export const FOCUS_LOOK: FaceLook = { serious: 0.55, mouth_smirk: 0.12 };
+export const FOCUS_LOOK: FaceLook = { serious: 0.4, mouth_smile_01: 0.2 };
 
 const AHEAD: Glance = { across: 0, up: 0, seconds: 2.7 };
 
@@ -75,7 +75,7 @@ export const GLANCES: readonly [Glance, ...Glance[]] = [
   { across: -0.34, up: 0.06, seconds: 0.8 },
 ];
 
-const MOODS: readonly MoodShape[] = ['mouth_smile_01', 'mouth_smirk', 'serious', 'eyes_happy'];
+const MOODS: readonly MoodShape[] = ['mouth_smile_01', 'serious', 'eyes_happy'];
 const EYES: Readonly<Record<EyeShape, (glance: Glance) => number>> = {
   eyes_look_left: (glance: Glance): number => Math.max(0, glance.across),
   eyes_look_right: (glance: Glance): number => Math.max(0, -glance.across),

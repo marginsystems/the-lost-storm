@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { FACE_PAINT, irisColor, scleraColor, skinColor, type Rgb } from './mage-face-paint.ts';
 import { faceIndices, facePart, facePieces, pointAt, sculptMageFace, type FacePiece, type Point } from './mage-face-shape.ts';
+import { softenMageFace, unsoftened } from './mage-face-soft.ts';
 import { encodePng } from './zone-overlay.ts';
 
 const CONFIG = {
@@ -67,7 +68,13 @@ function spread(picture: Picture, painted: Uint8Array): void {
 function lidTravel(part: Primitive, name: string, names: readonly unknown[]): (index: number) => number {
   const deltas: Accessor | null | undefined = part.listTargets()[names.indexOf(name)]?.getAttribute('POSITION');
   if (deltas === null || deltas === undefined) throw new Error(`Missing face shape ${name}`);
-  return (index: number): number => Math.hypot(...pointAt(deltas, index));
+  const positions: Accessor | null = part.getAttribute('POSITION');
+  if (positions === null) throw new Error('Face part has no surface');
+  return (index: number): number => {
+    const [at, by]: readonly [Point, Point] = [pointAt(positions, index), pointAt(deltas, index)];
+    const [from, to]: readonly [Point, Point] = [unsoftened(at), unsoftened([at[0] + by[0], at[1] + by[1], at[2] + by[2]])];
+    return Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+  };
 }
 
 function paint(part: Primitive, picture: Picture, painter: Painter, travelOf: (index: number) => number): void {
@@ -82,7 +89,7 @@ function paint(part: Primitive, picture: Picture, painter: Painter, travelOf: (i
     const corners: readonly { readonly at: Point; readonly u: number; readonly v: number; readonly travel: number; readonly piece: FacePiece }[] = [0, 1, 2].map((step: number) => {
       const index: number = indices[start + step] ?? 0;
       const [u = 0, v = 0]: number[] = uv.getElement(index, []);
-      return { at: pointAt(positions, index), u: u * size - 0.5, v: v * size - 0.5, travel: travelOf(index), piece: pieces[index] ?? 'other' };
+      return { at: unsoftened(pointAt(positions, index)), u: u * size - 0.5, v: v * size - 0.5, travel: travelOf(index), piece: pieces[index] ?? 'other' };
     });
     const [a, b, c] = corners;
     if (a === undefined || b === undefined || c === undefined) continue;
@@ -157,6 +164,7 @@ async function main(): Promise<void> {
     const document: Document = await io.read(source);
     const before: number = statSync(source).size;
     sculptMageFace(document);
+    softenMageFace(document);
     repaint(document, 'head_color', CONFIG.headSize, CONFIG.headQuality, folder, headPainter);
     repaint(document, 'eyes_color', CONFIG.eyeSize, CONFIG.eyeQuality, folder, eyePainter);
     document.createExtension(EXTTextureWebP).setRequired(true);

@@ -1,11 +1,11 @@
-import type { Accessor, Animation, AnimationSampler, Buffer as GltfBuffer, Document, Node } from '@gltf-transform/core';
+import type { Accessor, Animation, AnimationChannel, AnimationSampler, Buffer as GltfBuffer, Document, Node } from '@gltf-transform/core';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { statSync } from 'node:fs';
 import { Quaternion, Vector3 } from 'three';
-import { bodyPose, MOVES, SETTLE, SETTLES, settleStride, type Carry, type Move, type Settle } from './mage-idle-moves.ts';
-import { clipLocals, localsOf, poseBody, readSkeleton, strideBetween, worldsOf, type BodyBase, type Local, type Locals, type Posed, type Skeleton } from './mage-idle-rig.ts';
+import { bodyPose, MOVES, READY, SETTLE, SETTLES, settleStride, STANDS, type Carry, type Move, type Settle, type Stand } from './mage-idle-moves.ts';
+import { clipLocals, clipNamed, localsOf, plantedOn, poseBody, readSkeleton, strideBetween, worldsOf, type BodyBase, type Joint, type Local, type Locals, type Posed, type Skeleton } from './mage-idle-rig.ts';
 
 const CONFIG = {
   model: 'public/models/characters/dawn-mage.glb',
@@ -18,6 +18,9 @@ const CONFIG = {
   body: 'idle',
   fist: 'combat_idle_01',
   crossbow: 'mage_crossbow_rest',
+  hips: 'DEF-spine',
+  legs: /^DEF-(?:thigh|shin|foot|toe)\./,
+  level: 1e-6,
 } as const;
 
 type Track = readonly (readonly number[])[];
@@ -67,6 +70,10 @@ function bakeSettle(document: Document, base: BodyBase, settle: Settle): Baked {
     return localsOf(skeleton, posed.worlds);
   });
   return { name: settle.name, times, frames, reach };
+}
+
+function lengthOf(clip: Animation): number {
+  return Math.max(...clip.listSamplers().map((sampler: AnimationSampler): number => sampler.getInput()?.getMax([])[0] ?? 0));
 }
 
 function localIn(locals: Locals, joint: string): Local {
@@ -125,6 +132,56 @@ function keptKeys(track: Track, times: readonly number[], loose: number, miss: M
   return [...kept].toSorted((first: number, second: number): number => first - second);
 }
 
+function retire(document: Document, accessor: Accessor | null): void {
+  if (accessor?.listParents().every((parent: unknown): boolean => parent === document.getRoot()) === true) accessor.dispose();
+}
+
+function resample(document: Document, channel: AnimationChannel, input: Accessor, output: Accessor): void {
+  const old: AnimationSampler | null = channel.getSampler();
+  const clip: Animation | undefined = document.getRoot().listAnimations().find((entry: Animation): boolean => entry.listChannels().includes(channel));
+  const sampler: AnimationSampler = document.createAnimationSampler().setInput(input).setOutput(output).setInterpolation('LINEAR');
+  clip?.addSampler(sampler);
+  channel.setSampler(sampler);
+  const [was, from]: readonly (Accessor | null)[] = [old?.getOutput() ?? null, old?.getInput() ?? null];
+  old?.dispose();
+  retire(document, was ?? null);
+  retire(document, from ?? null);
+}
+
+function replant(document: Document, base: BodyBase, stand: Stand, buffer: GltfBuffer): number {
+  const { skeleton } = base;
+  const clip: Animation = clipNamed(document, stand.name);
+  const gap: number = stand.hips - localIn(clipLocals(document, skeleton, stand.name), CONFIG.hips).place.y;
+  const lift: number = Math.abs(gap) < CONFIG.level ? 0 : gap;
+  const times: readonly number[] = clockOf(lengthOf(clip), CONFIG.restFps);
+  let reach: number = 0;
+  const frames: readonly Locals[] = times.map((at: number): Locals => {
+    const posed: Posed = plantedOn(base, clipLocals(document, skeleton, stand.name, at), lift, READY);
+    reach = Math.max(reach, posed.reach);
+    return localsOf(skeleton, posed.worlds);
+  });
+  const roots: ReadonlySet<string> = new Set<string>(skeleton.joints.filter((joint: Joint): boolean => joint.parent === null).map((joint: Joint): string => joint.name));
+  for (const channel of clip.listChannels()) {
+    const name: string = channel.getTargetNode()?.getName() ?? '';
+    const [input, output] = [channel.getSampler()?.getInput() ?? null, channel.getSampler()?.getOutput() ?? null];
+    if (input === null || output === null) continue;
+    if (channel.getTargetPath() === 'translation' && roots.has(name)) {
+      const raised: Float32Array<ArrayBuffer> = new Float32Array(Array.from({ length: output.getCount() }, (_: unknown, key: number): readonly number[] => output.getElement(key, []).map((value: number, axis: number): number => (axis === 1 ? value + lift : value))).flat());
+      resample(document, channel, input, document.createAccessor().setType('VEC3').setArray(raised).setBuffer(buffer));
+    } else if (channel.getTargetPath() === 'rotation' && CONFIG.legs.test(name)) {
+      const track: Track = turnTrack(frames, name);
+      const keys: readonly number[] = keptKeys(track, times, CONFIG.looseTurn, missTurn);
+      const clock: Accessor = document.createAccessor().setType('SCALAR').setArray(new Float32Array(keys.map((key: number): number => times[key] ?? 0))).setBuffer(buffer);
+      resample(document, channel, clock, document.createAccessor().setType('VEC4').setArray(shorts(keys.flatMap((key: number): readonly number[] => rowAt(track, key)))).setNormalized(true).setBuffer(buffer));
+    }
+  }
+  return reach;
+}
+
+function shorts(values: readonly number[]): Int16Array<ArrayBuffer> {
+  return new Int16Array(values.map((value: number): number => Math.round(value * CONFIG.shortScale)));
+}
+
 function write(document: Document, baked: Baked, skeleton: Skeleton, buffer: GltfBuffer): number {
   const clip: Animation = document.createAnimation(baked.name);
   const clocks: Map<string, Accessor> = new Map<string, Accessor>();
@@ -141,7 +198,7 @@ function write(document: Document, baked: Baked, skeleton: Skeleton, buffer: Glt
     const keys: readonly number[] = keptKeys(track, baked.times, loose, turning ? missTurn : missMove);
     const values: readonly number[] = keys.flatMap((key: number): readonly number[] => rowAt(track, key));
     const output: Accessor = document.createAccessor().setType(turning ? 'VEC4' : 'VEC3')
-      .setArray(turning ? new Int16Array(values.map((value: number): number => Math.round(value * CONFIG.shortScale))) : new Float32Array(values)).setNormalized(turning).setBuffer(buffer);
+      .setArray(turning ? shorts(values) : new Float32Array(values)).setNormalized(turning).setBuffer(buffer);
     const sampler: AnimationSampler = document.createAnimationSampler().setInput(clock(keys)).setOutput(output).setInterpolation('LINEAR');
     clip.addSampler(sampler).addChannel(document.createAnimationChannel().setTargetNode(node).setTargetPath(path).setSampler(sampler));
     total += keys.length;
@@ -182,6 +239,7 @@ async function main(): Promise<void> {
   if (buffer === undefined) throw new Error('The model has no buffer');
   const skeleton: Skeleton = readSkeleton(document);
   const bases: Readonly<Record<Carry, BodyBase>> = basesFor(document, skeleton);
+  for (const stand of STANDS) process.stdout.write(`${stand.name}: both feet planted, furthest leg reach ${replant(document, bases.weapon, stand, buffer).toFixed(3)}\n`);
   const settles: readonly Baked[] = SETTLES.map((settle: Settle): Baked => bakeSettle(document, bases[settle.carry], settle));
   for (const baked of [...settles, ...MOVES.map((move: Move): Baked => bake(bases[move.carry], move))]) {
     const keys: number = write(document, baked, skeleton, buffer);

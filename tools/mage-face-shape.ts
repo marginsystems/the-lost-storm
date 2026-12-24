@@ -101,7 +101,7 @@ export function featureShare([x, y, z]: Point): number {
   return Math.max(nose, mouth, eye, 1 - smoothstep(0.004, 0.03, z));
 }
 
-function unit([x, y, z]: Point): Point {
+export function unit([x, y, z]: Point): Point {
   const length: number = Math.hypot(x, y, z);
   return length === 0 ? [0, 0, 1] : [x / length, y / length, z / length];
 }
@@ -130,7 +130,7 @@ export function facePart(document: Document, texture: string): Primitive {
   return found;
 }
 
-function weldedNormals(positions: readonly Point[], indices: readonly number[]): readonly Point[] {
+export function weldedNormals(positions: readonly Point[], indices: readonly number[]): readonly Point[] {
   const sums: Map<string, [number, number, number]> = new Map<string, [number, number, number]>();
   const keyOf = ([x, y, z]: Point): string => [x, y, z].map((value: number): number => Math.round(value * 50000)).join();
   for (let start: number = 0; start + 2 < indices.length; start += 3) {

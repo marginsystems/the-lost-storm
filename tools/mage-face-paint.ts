@@ -1,29 +1,30 @@
-import { browLine, type Point } from './mage-face-shape.ts';
+import type { Point } from './mage-face-shape.ts';
+import { softBrow } from './mage-face-soft.ts';
 
 export type Rgb = readonly [r: number, g: number, b: number];
 
 export const FACE_PAINT = {
   skin: [254, 232, 219],
   centre: [255, 240, 229],
-  contour: [0.9, 0.79, 0.74],
-  blush: [1, 0.76, 0.72],
-  shade: [0.8, 0.62, 0.58],
-  lid: [0.6, 0.4, 0.42],
-  liner: [44, 18, 22],
-  crease: [0.62, 0.42, 0.4],
-  upperLip: [204, 92, 98],
-  lowerLip: [208, 98, 102],
-  seam: [128, 46, 54],
-  gloss: [250, 190, 182],
-  brow: [126, 48, 30],
-  browSkin: [0.72, 0.52, 0.45],
-  lash: [26, 11, 13],
-  sclera: [247, 243, 240],
-  scleraShade: [0.6, 0.58, 0.66],
+  contour: [0.94, 0.85, 0.81],
+  blush: [1, 0.7, 0.68],
+  shade: [0.86, 0.68, 0.64],
+  lid: [0.8, 0.52, 0.52],
+  liner: [58, 24, 28],
+  crease: [0.72, 0.5, 0.48],
+  upperLip: [232, 112, 130],
+  lowerLip: [242, 134, 146],
+  seam: [156, 56, 72],
+  gloss: [255, 214, 208],
+  brow: [152, 68, 44],
+  browSkin: [0.84, 0.66, 0.58],
+  lash: [30, 13, 15],
+  sclera: [252, 249, 247],
+  scleraShade: [0.8, 0.77, 0.83],
   scleraCorner: [1, 0.84, 0.8],
 } as const;
 
-export const LIPS = { half: 0.0132, seam: 1.3246, upper: 0.0041, lower: 0.0051, soft: 0.0006 } as const;
+export const LIPS = { half: 0.0132, seam: 1.3246, upper: 0.0039, lower: 0.005, soft: 0.0006 } as const;
 export const LID = { inner: 0.0185, outer: 0.0562, innerY: 1.3812, peak: 1.3893, outerY: 1.3842, peakAt: 0.42, lower: 1.3681 } as const;
 
 function clamp(value: number): number {
@@ -112,14 +113,14 @@ function paintEyes(color: Rgb, across: number, y: number, travel: number): Rgb {
   const drawn: number = lidShare(across, travel);
   const onLid: number = smoothstep(0.01, 0.12, drawn);
   const fade: number = Math.exp(-((Math.max(0, above) / (3.4 + 1.8 * clamp(along))) ** 1.6)) * smoothstep(-3, 0, above);
-  const smoke: number = within * (0.42 + 0.5 * smoothstep(0.35, 1, along)) * (fade + (0.5 + 0.35 * drawn - fade) * onLid);
+  const smoke: number = within * (0.32 + 0.44 * smoothstep(0.35, 1, along)) * (fade + (0.5 + 0.35 * drawn - fade) * onLid);
   let painted: Rgb = tint(color, p.lid, smoke);
   const crease: number = Math.exp(-(((above - 4.4) / 0.75) ** 2)) * (1 - onLid) * smoothstep(0.02, 0.3, along) * smoothstep(1.08, 0.82, along);
   painted = tint(painted, p.crease, crease * 0.62);
   painted = mix(painted, [255, 246, 238], 0.35 * blob(across, y, [0.044, 1.3985], [0.0095, 0.0022], 0.05));
   painted = mix(painted, p.liner, 0.9 * smoothstep(0.88, 0.97, drawn));
   const wing: number = Math.exp(-(((y - (LID.outerY + (across - LID.outer) * 0.55)) / 0.00085) ** 2)) * smoothstep(LID.outer - 0.004, LID.outer, across) * smoothstep(LID.outer + 0.0075, LID.outer + 0.001, across);
-  painted = mix(painted, p.liner, wing * 0.8 * (1 - onLid));
+  painted = mix(painted, p.liner, wing * 0.9 * (1 - onLid));
   const below: number = (LID.lower - y) * 1000;
   const under: number = smoothstep(0.1, 0.4, along) * smoothstep(0.98, 0.72, along) * (1 - onLid);
   painted = tint(painted, p.lid, under * 0.4 * smoothstep(-1.6, 0, below) * Math.exp(-((Math.max(0, below) / 1.1) ** 2)));
@@ -129,7 +130,7 @@ function paintEyes(color: Rgb, across: number, y: number, travel: number): Rgb {
 function paintBrowShade(color: Rgb, across: number, y: number): Rgb {
   const along: number = clamp((across - 0.0175) / 0.036);
   const strokes: number = 0.6 + 0.4 * noise(across * 2600 + y * 900, y * 420);
-  const share: number = Math.exp(-(((y - browLine(across)) / (0.0019 - 0.0007 * along)) ** 2)) * smoothstep(0.0145, 0.0215, across) * smoothstep(0.056, 0.049, across);
+  const share: number = Math.exp(-(((y - softBrow(across)) / (0.0019 - 0.0007 * along)) ** 2)) * smoothstep(0.0145, 0.0215, across) * smoothstep(0.056, 0.049, across);
   return tint(color, FACE_PAINT.browSkin, share * strokes);
 }
 
@@ -140,12 +141,12 @@ export function skinColor([x, y, z]: Point, travel: number): Rgb {
   const grain: number = 0.988 + 0.024 * noise(x * 900 + 40, y * 900);
   let color: Rgb = mix(p.skin, p.centre, front * blob(across, y, [0, 1.372], [0.046, 0.05]));
   color = tint(color, [grain, grain, grain], 1);
-  color = tint(color, p.contour, 0.55 * blob(across, y, [0.05, 1.3345], [0.018, 0.0075], 0.62) + 0.35 * blob(across, y, [0.066, 1.405], [0.012, 0.03]));
-  color = tint(color, p.blush, front * 0.42 * blob(across, y, [0.0395, 1.3552], [0.0165, 0.0078], 0.38));
+  color = tint(color, p.contour, 0.3 * blob(across, y, [0.05, 1.3345], [0.018, 0.0075], 0.62) + 0.35 * blob(across, y, [0.066, 1.405], [0.012, 0.03]));
+  color = tint(color, p.blush, front * 0.62 * blob(across, y, [0.0385, 1.3548], [0.0155, 0.0088], 0.24));
   color = tint(color, p.blush, front * 0.3 * blob(across, y, [0, 1.3465], [0.0052, 0.0036]));
   color = tint(color, p.shade, front * 0.2 * blob(across, y, [0.0094, 1.3725], [0.0042, 0.0125], 0.1));
-  color = tint(color, p.shade, front * 0.34 * blob(across, y, [0.0068, 1.3455], [0.0016, 0.0024]));
-  color = tint(color, p.shade, front * 0.8 * blob(across, y, [0.0031, 1.3437], [0.0016, 0.0009]));
+  color = tint(color, p.shade, front * 0.2 * blob(across, y, [0.0068, 1.3455], [0.0016, 0.0024]));
+  color = tint(color, p.shade, front * 0.34 * blob(across, y, [0.0031, 1.3437], [0.0016, 0.0009]));
   color = mix(color, [255, 250, 244], front * 0.42 * blob(across, y, [0, 1.3625], [0.0019, 0.0125]));
   color = mix(color, [255, 250, 244], front * 0.3 * blob(across, y, [0.0445, 1.3625], [0.0095, 0.0026], 0.4));
   color = paintBrowShade(color, across, y);
@@ -169,7 +170,7 @@ export function irisColor(ex: number, ey: number): Rgb {
   const broad: number = noise(Math.cos(angle) * 8 + 30 + radius * 1.3, Math.sin(angle) * 8 + 30);
   const fibre: number = 0.72 + 0.36 * fine + 0.24 * broad;
   const fall: number = smoothstep(-0.75, 0.8, ey);
-  let color: Rgb = mix([112, 14, 20], [240, 88, 46], fall);
+  let color: Rgb = mix([136, 22, 22], [255, 112, 56], fall);
   color = mix(color, [255, 178, 104], 0.85 * smoothstep(0.1, 0.72, ey) * smoothstep(0.98, 0.66, radius) * smoothstep(0.34, 0.6, radius));
   color = tint(color, [fibre, fibre, fibre], smoothstep(0.3, 0.42, radius));
   color = mix(color, [255, 132, 74], 0.4 * Math.exp(-(((radius - 0.42) / 0.06) ** 2)) * (0.5 + 0.5 * fall));

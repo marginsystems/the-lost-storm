@@ -20,10 +20,10 @@ void test('both frames and coat fits keep each item’s own family even on share
   }
 });
 
-void test('inlay leaves bare skin and the original heel hardware alone', (): void => {
+void test('inlay leaves bare skin, painted nails and the original heel hardware alone', (): void => {
   const def = must(CONTENT.wearables.get('mage_legend_strider_boots'), 'forkstep');
   const geometry = new BoxGeometry();
-  for (const name of ['skin', 'storm_heel', 'storm_filigree', 'leather']) {
+  for (const name of ['skin', 'nail', 'storm_heel', 'storm_filigree', 'leather']) {
     const material = new MeshStandardMaterial();
     material.name = name;
     const before: string = material.customProgramCacheKey();

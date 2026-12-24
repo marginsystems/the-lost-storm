@@ -34,7 +34,6 @@ export interface Hold {
 export interface Step {
   readonly at: Vector3;
   readonly turn: number;
-  readonly heel: number;
   readonly knee: number;
 }
 
@@ -117,22 +116,40 @@ export function readSkeleton(document: Document): Skeleton {
   return { joints, nodes };
 }
 
-function firstKey(channel: AnimationChannel): number[] {
-  const output: Accessor | null = channel.getSampler()?.getOutput() ?? null;
-  if (output === null) throw new Error('Empty clip channel');
-  return output.getElement(0, []);
-}
-
-export function clipLocals(document: Document, skeleton: Skeleton, name: string): Locals {
+export function clipNamed(document: Document, name: string): Animation {
   const clip: Animation | undefined = document.getRoot().listAnimations().find((entry: Animation): boolean => entry.getName() === name);
   if (clip === undefined) throw new Error(`Missing clip ${name}`);
+  return clip;
+}
+
+interface Between {
+  readonly from: number[];
+  readonly to: number[];
+  readonly share: number;
+}
+
+function keysAround(channel: AnimationChannel, at: number): Between {
+  const input: Accessor | null = channel.getSampler()?.getInput() ?? null;
+  const output: Accessor | null = channel.getSampler()?.getOutput() ?? null;
+  if (input === null || output === null) throw new Error('Empty clip channel');
+  const time = (key: number): number => input.getScalar(key);
+  const last: number = input.getCount() - 1;
+  let key: number = 0;
+  while (key < last && time(key + 1) <= at) key += 1;
+  const next: number = Math.min(last, key + 1);
+  const span: number = time(next) - time(key);
+  return { from: output.getElement(key, []), to: output.getElement(next, []), share: span > 0 ? Math.min(1, Math.max(0, (at - time(key)) / span)) : 0 };
+}
+
+export function clipLocals(document: Document, skeleton: Skeleton, name: string, at: number = 0): Locals {
+  const clip: Animation = clipNamed(document, name);
   const locals: Map<string, Local> = new Map<string, Local>([...skeleton.nodes].map(([joint, node]: [string, Node]): [string, Local] => [joint, { place: new Vector3(...node.getTranslation()), turn: new Quaternion(...node.getRotation()) }]));
   for (const channel of clip.listChannels()) {
     const local: Local | undefined = locals.get(channel.getTargetNode()?.getName() ?? '');
     if (local === undefined) continue;
-    const value: number[] = firstKey(channel);
-    if (channel.getTargetPath() === 'rotation') local.turn.fromArray(value);
-    else if (channel.getTargetPath() === 'translation') local.place.fromArray(value);
+    const { from, to, share } = keysAround(channel, at);
+    if (channel.getTargetPath() === 'rotation') local.turn.fromArray(from).slerp(new Quaternion().fromArray(to), share);
+    else if (channel.getTargetPath() === 'translation') local.place.fromArray(from).lerp(new Vector3().fromArray(to), share);
   }
   return locals;
 }
@@ -252,18 +269,24 @@ function poseHair(base: BodyBase, pose: BodyPose, movers: Movers, out: Worlds): 
   }
 }
 
-function poseLeg(base: BodyBase, pose: BodyPose, side: Side, hips: Matrix4, out: Worlds): number {
+function plantLeg(base: BodyBase, step: Step, side: Side, hip: Vector3, out: Worlds): number {
   const named = (part: string): Matrix4 => found(base.worlds, `DEF-${part}.${side}`);
-  const step: Step = pose.feet[side];
-  const hip: Vector3 = placeOf(named('thigh')).applyMatrix4(hips);
   const upper: number = placeOf(named('shin')).distanceTo(placeOf(named('thigh')));
   const lower: number = placeOf(named('foot')).distanceTo(placeOf(named('shin')));
   const heading: Quaternion = new Quaternion().setFromAxisAngle(UP, step.turn);
   const toeAt: Vector3 = placeOf(named('toe')).sub(placeOf(named('foot'))).applyQuaternion(heading).add(step.at);
-  const lifted: Quaternion = new Quaternion().setFromAxisAngle(RIGHT.clone().applyQuaternion(heading), step.heel);
-  const ankle: Vector3 = step.at.clone().sub(toeAt).applyQuaternion(lifted).add(toeAt);
   const pole: Vector3 = AHEAD.clone().applyAxisAngle(UP, step.turn * RIG.kneeFollow + step.knee);
-  return placeLeg(side, { hip, ankle, toeAt, pole, upper, lower, foot: lifted.clone().multiply(heading).multiply(turnOf(named('foot'))), toe: heading.clone().multiply(turnOf(named('toe'))) }, out);
+  return placeLeg(side, { hip, ankle: step.at, toeAt, pole, upper, lower, foot: heading.clone().multiply(turnOf(named('foot'))), toe: heading.clone().multiply(turnOf(named('toe'))) }, out);
+}
+
+export function plantedOn(base: BodyBase, locals: Locals, lift: number, feet: Readonly<Record<Side, Step>>): Posed {
+  const raised: Locals = new Map<string, Local>(base.skeleton.joints.map(({ name, parent }: Joint): [string, Local] => {
+    const { place, turn } = found(locals, name);
+    return [name, { place: parent === null ? place.clone().addScaledVector(UP, lift) : place, turn }];
+  }));
+  const out: Worlds = worldsOf(base.skeleton, raised);
+  const reaches: readonly number[] = SIDES.map((side: Side): number => plantLeg(base, feet[side], side, placeOf(found(out, `DEF-thigh.${side}`)), out));
+  return { worlds: out, reach: Math.max(...reaches) };
 }
 
 interface Leg {
@@ -392,7 +415,7 @@ export function poseBody(base: BodyBase, pose: BodyPose): Posed {
   poseHair(base, pose, movers, out);
   let reach: number = 0;
   for (const side of SIDES) {
-    reach = Math.max(reach, poseLeg(base, pose, side, movers.hips, out));
+    reach = Math.max(reach, plantLeg(base, pose.feet[side], side, placeOf(found(base.worlds, `DEF-thigh.${side}`)).applyMatrix4(movers.hips), out));
     const shoulder: Matrix4 = poseShoulder(base, pose, side, movers.chest, out);
     const hold: Hold | null = pose.hands[side];
     if (hold === null) carryArm(base, side, shoulder, out);

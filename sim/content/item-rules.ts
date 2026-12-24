@@ -26,8 +26,29 @@ const SLOT_REGIONS: Readonly<Record<ItemSlot, readonly WearRegion[]>> = {
   charm: ['neck'],
 };
 
+const SLOT_LENDS: Readonly<Partial<Record<ItemSlot, readonly WearRegion[]>>> = {
+  chest: ['head', 'hands', 'stockings'],
+};
+
+const SLOT_KEEPS: Readonly<Partial<Record<ItemSlot, readonly WearRegion[]>>> = {
+  chest: ['feet'],
+};
+
 export function slotCovers(slot: ItemSlot | null, region: WearRegion): boolean {
   return slot !== null && SLOT_REGIONS[slot].includes(region);
+}
+
+export function slotLends(slot: ItemSlot | null, region: WearRegion): boolean {
+  return slot !== null && (SLOT_LENDS[slot]?.includes(region) ?? false);
+}
+
+export function slotKeeps(slot: ItemSlot | null, region: WearRegion): boolean {
+  return slot !== null && (SLOT_KEEPS[slot]?.includes(region) ?? false);
+}
+
+function mayDress(base: ItemBaseDef, id: string, region: WearRegion): boolean {
+  const shared: boolean = base.wear.includes(id);
+  return slotCovers(base.slot, region) || (!shared && (slotLends(base.slot, region) || slotKeeps(base.slot, region)));
 }
 
 export function basesWithoutLook(content: Content): string[] {
@@ -109,7 +130,7 @@ export function itemProblems(content: Content): string[] {
     if (!base.wornModel && wear.size > 0) problems.push(`item ${base.id} has no worn model but wears ${[...wear].join(', ')}`);
     for (const id of wear) {
       const region: WearRegion | undefined = content.wearables.get(id)?.region;
-      if (region !== undefined && !slotCovers(base.slot, region)) problems.push(`item ${base.id} in slot ${base.slot ?? 'none'} wears ${id}, which covers ${region}`);
+      if (region !== undefined && !mayDress(base, id, region)) problems.push(`item ${base.id} in slot ${base.slot ?? 'none'} wears ${id}, which covers ${region}`);
     }
   }
   for (const base of content.itemBases.values()) {

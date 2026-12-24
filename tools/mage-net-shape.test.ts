@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CylinderGeometry } from 'three';
+import { CylinderGeometry, Vector3 } from 'three';
 import { must } from '../test/support.ts';
-import type { ClothPart, Soup } from './mage-cloth-shape.ts';
-import { legCentre, legOnly, NET, netLeg, netPixels, strandDistance, strandShare } from './mage-net-shape.ts';
+import type { Soup } from './mage-cloth-shape.ts';
+import { legCentre, legOnly, NET, netPixels, onLeg, outAt, strandDistance, strandShare } from './mage-net-shape.ts';
 
 const LEG = { radius: 0.08, apart: 0.11, tall: 0.8, middle: 0.5 } as const;
 
@@ -16,12 +16,13 @@ function legs(radius: number = LEG.radius, tall: number = LEG.tall, middle: numb
   return { corners: Float64Array.from(corners) };
 }
 
-function netOf(side: 'left' | 'right', boot: Soup | null = null): ClothPart {
-  return netLeg(legs(), { side, top: 0.8, floor: 0.2, boot, material: 'net' });
-}
-
-function heights(net: ClothPart): readonly number[] {
-  return net.positions.filter((_: number, at: number): boolean => at % 3 === 1);
+function frontOf({ corners }: Soup): Soup {
+  const kept: number[] = [];
+  for (let at: number = 0; at < corners.length; at += 9) {
+    const face: readonly number[] = [...corners.subarray(at, at + 9)];
+    if ([2, 5, 8].every((slot: number): boolean => (face[slot] ?? 0) > -1e-9)) kept.push(...face);
+  }
+  return { corners: Float64Array.from(kept) };
 }
 
 void test('a leg is found on its own side of the body', (): void => {
@@ -30,47 +31,16 @@ void test('a leg is found on its own side of the body', (): void => {
   assert.throws((): unknown => legCentre(legOnly(legs(), 'left'), 2));
 });
 
-void test('the net lies just over the skin all the way round and faces outwards', (): void => {
+void test('a point on the leg lies as far over the skin as it is lifted, and nothing is found where there is no leg', (): void => {
   for (const side of ['left', 'right'] as const) {
-    const net: ClothPart = netOf(side);
-    const middle: number = side === 'left' ? LEG.apart : -LEG.apart;
-    for (let at: number = 0; at < net.positions.length; at += 3) {
-      const x: number = must(net.positions[at], 'x') - middle;
-      const z: number = must(net.positions[at + 2], 'z');
-      const over: number = Math.hypot(x, z) - LEG.radius;
-      assert.ok(over > NET.lift / 2 && over < (NET.lift + NET.bandLift) * 1.1, `${side} ${over}`);
-      assert.ok(must(net.normals[at], 'normal x') * x + must(net.normals[at + 2], 'normal z') * z > 0);
+    const leg: Soup = legOnly(legs(), side);
+    for (let column: number = 0; column < NET.columns; column += 1) {
+      const at: Vector3 = must(onLeg(leg, outAt(side, column), 0.5, NET.lift) ?? undefined, `${side} ${column}`);
+      const over: number = Math.hypot(at.x - (side === 'left' ? LEG.apart : -LEG.apart), at.z) - LEG.radius;
+      assert.ok(over > NET.lift * 0.9 && over < NET.lift * 1.01, `${side} ${over}`);
     }
-    const corner = (slot: number): readonly number[] => {
-      const index: number = must(net.indices[slot], 'index');
-      return net.positions.slice(index * 3, index * 3 + 3);
-    };
-    const [ax = 0, ay = 0, az = 0] = corner(0);
-    const [bx = 0, by = 0, bz = 0] = corner(1);
-    const [cx = 0, cy = 0, cz = 0] = corner(2);
-    const outX: number = (by - ay) * (cz - az) - (bz - az) * (cy - ay);
-    const outZ: number = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-    assert.ok(outX * (ax - middle) + outZ * az > 0, `the ${side} net is inside out`);
   }
-});
-
-void test('the net stops at the top of a boot, and a solid band finishes it above', (): void => {
-  const boot: Soup = legs(LEG.radius + 0.001, 0.4, 0.2);
-  assert.ok(Math.abs(Math.min(...heights(netOf('left', boot))) - 0.4) <= NET.edgeStep * 1.5);
-  assert.ok(Math.abs(Math.min(...heights(netOf('left'))) - 0.2) < 1e-6);
-  const net: ClothPart = netOf('left');
-  assert.ok(Math.abs(Math.max(...heights(net)) - (0.8 + NET.band)) < 1e-6);
-  const band: readonly number[] = net.uvs.slice(-2 * 2 * (NET.columns + 1));
-  assert.ok(band.every((value: number): boolean => value === 0));
-  assert.equal(strandShare(0, 0), 1);
-});
-
-void test('the net closes round the leg with a whole number of meshes', (): void => {
-  const net: ClothPart = netOf('left');
-  const last: number = NET.columns;
-  assert.deepEqual(net.positions.slice(0, 3), net.positions.slice(last * 3, last * 3 + 3));
-  assert.equal(must(net.uvs[last * 2], 'u'), NET.meshesAround);
-  assert.ok(Number.isInteger(NET.meshesAround));
+  assert.equal(onLeg(frontOf(legOnly(legs(), 'left')), new Vector3(0, 0, -1), 0.5, NET.lift), null);
 });
 
 void test('the drawn net repeats without a seam and leaves most of the skin open', (): void => {

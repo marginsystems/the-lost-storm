@@ -9,8 +9,10 @@ const PLAIN_PANELS: ReadonlySet<string> = new Set([
   'Mage_Grinder_Cuffs', 'Mage_Gyre_Buckle', 'Mage_Millrun_Spurs',
 ]);
 
+const PLAIN_FAMILIES: readonly string[] = ['Mage_Uniform_', 'Mage_Shoe_'];
+
 export function plainPanel(name: string): boolean {
-  return PLAIN_PANELS.has(name) || name.endsWith('_Trim');
+  return PLAIN_PANELS.has(name) || name.endsWith('_Trim') || PLAIN_FAMILIES.some((family: string): boolean => name.startsWith(family));
 }
 
 export function dressPiece(mesh: SkinnedMesh, dresser: Dresser, surfaces: Readonly<Record<string, string>>, panel?: string): SkinnedMesh {
