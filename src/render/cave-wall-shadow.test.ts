@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { before, test } from 'node:test';
+import { test } from 'node:test';
 import type { Mesh } from 'three';
 import { MeshStandardMaterial } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
@@ -41,10 +41,6 @@ function levelBatches(id: string): readonly WallBatch[] {
 const EARLY: WallBatch = must(levelBatches('under_hall')[0], 'tile');
 const UNREADY: WallTile = must(drained(wallTiles([EARLY], true))[0], 'tile');
 
-before(async (): Promise<void> => {
-  assert.equal(await casterSimplifierReady(), true);
-});
-
 function shadowOf(batch: WallBatch): WallShadow {
   return must(wallShadow(batch.indices, batch.positions), 'shadow');
 }
@@ -79,24 +75,28 @@ void test('a device that draws no shadows builds and carries no list for them', 
   assert.equal(QUALITY_TIERS.desktop.shadows, true);
 });
 
-void test('the shadow may leave the rock by less than one point of the shadow map', (): void => {
+void test('the shadow may leave the rock by less than one point of the shadow map', async (): Promise<void> => {
+  assert.equal(await casterSimplifierReady(), true);
   const texel: number = (2 * STAGE.shadowExtent) / STAGE.shadowSize;
   assert.ok(WALL_SHADOW.error < texel);
   for (const { id } of LEVELS) for (const batch of levelBatches(id)) assert.ok(shadowOf(batch).error <= WALL_SHADOW.error + 1e-6);
 });
 
-void test('two tiles still meet without a gap: every open edge of a tile is in its shadow list, and no new one', (): void => {
+void test('two tiles still meet without a gap: every open edge of a tile is in its shadow list, and no new one', async (): Promise<void> => {
+  assert.equal(await casterSimplifierReady(), true);
   for (const { id } of LEVELS) {
     for (const batch of levelBatches(id)) {
       const wall: ReadonlySet<string> = borderEdges(batch.indices, batch.positions);
       const thrown: ReadonlySet<string> = borderEdges(shadowOf(batch).indices, batch.positions);
       assert.ok(wall.size > 0);
-      assert.deepEqual([...thrown].toSorted(), [...wall].toSorted());
+      assert.equal(thrown.size, wall.size);
+      assert.ok([...wall].every((edge: string): boolean => thrown.has(edge)));
     }
   }
 });
 
-void test('the shadow list of each cave level holds little more than half of the wall, and the screen keeps all of it', (): void => {
+void test('the shadow list of each cave level holds little more than half of the wall, and the screen keeps all of it', async (): Promise<void> => {
+  assert.equal(await casterSimplifierReady(), true);
   for (const { id, wall, shadow } of LEVELS) {
     const tiles: readonly WallTile[] = drained(wallTiles(levelBatches(id), true));
     const total = (count: (tile: WallTile) => number): number => tiles.reduce((sum: number, tile: WallTile): number => sum + count(tile), 0) / 3;
@@ -111,7 +111,8 @@ void test('the shadow list of each cave level holds little more than half of the
   }
 });
 
-void test('a frame throws the shadow of the rock near the hero with little more than half the triangles', (): void => {
+void test('a frame throws the shadow of the rock near the hero with little more than half the triangles', async (): Promise<void> => {
+  assert.equal(await casterSimplifierReady(), true);
   const looks: WallLooks = { body: new MeshStandardMaterial(), foot: new MeshStandardMaterial() };
   for (const { id, thrown } of LEVELS) {
     const lists: Map<Mesh, WallLists> = new Map<Mesh, WallLists>();

@@ -59,10 +59,10 @@ void test('a body in play keeps its old shadow while the new one is made over se
   fit.want('bare', [strip(3, 0)]);
   fit.step();
   const old: BufferGeometry = caster.geometry;
-  fit.want('dressed', [strip(20_000, 0), strip(9_000, 5)]);
+  fit.want('dressed', [strip(20_001, 0), strip(9_000, 5)]);
   assert.equal(caster.geometry, old);
   assert.ok(stepsUntilChanged(fit, caster) > 6);
-  same(caster.geometry, casterGeometry([strip(20_000, 0), strip(9_000, 5)], new Matrix4()));
+  same(caster.geometry, casterGeometry([strip(20_001, 0), strip(9_000, 5)], new Matrix4()));
 });
 
 void test('a second change of clothes drops the shape still being made, and going back to the old clothes keeps the old shape', (): void => {
@@ -70,16 +70,16 @@ void test('a second change of clothes drops the shape still being made, and goin
   fit.want('bare', [strip(3, 0)]);
   fit.step();
   const old: BufferGeometry = caster.geometry;
-  fit.want('robe', [strip(20_000, 0)]);
+  fit.want('robe', [strip(20_001, 0)]);
   fit.step();
   fit.want('plate', [strip(9_000, 5)]);
   stepsUntilChanged(fit, caster);
   same(caster.geometry, casterGeometry([strip(9_000, 5)], new Matrix4()));
   assert.equal(cache.has('robe'), false);
-  fit.want('robe', [strip(20_000, 0)]);
+  fit.want('robe', [strip(20_001, 0)]);
   fit.want('bare', [strip(3, 0)]);
   assert.equal(caster.geometry, old);
-  fit.want('robe', [strip(20_000, 0)]);
+  fit.want('robe', [strip(20_001, 0)]);
   fit.want('bare', [strip(3, 0)]);
   for (let step: number = 0; step < MOST_STEPS; step += 1) fit.step();
   assert.equal(caster.geometry, old);

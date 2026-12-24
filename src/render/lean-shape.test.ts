@@ -14,9 +14,11 @@ function triangles(geometry: BufferGeometry): number {
   return must(geometry.index, 'index').count / LEAN_SHAPE.verticesPerTriangle;
 }
 
+const EARLY: BufferGeometry = ball();
+const DRAWN_EARLY: BufferGeometry = leanShape(EARLY);
+
 void test('until the simplifier is ready a shape is drawn whole', (): void => {
-  const full: BufferGeometry = ball();
-  assert.equal(leanShape(full), full);
+  assert.ok(DRAWN_EARLY === EARLY);
 });
 
 void test('a lean shape draws far fewer triangles from the same vertices, and leaves the full shape as it was', async (): Promise<void> => {
