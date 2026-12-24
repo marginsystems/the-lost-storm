@@ -2320,6 +2320,7 @@
   "items/families/hillfall/name": ["Hillfall", "Chute de colline"],
   "items/families/tumbler/name": ["Tumbler", "Saltimbanque"],
   "items/families/fencewright/name": ["Fencewright", "Faiseur de clôtures"],
+  "items/leans/hall_of_time/name": ["the Hall of Time", "la Salle du Temps"],
   "items/leans/hourfall/name": ["Hourfall Caves", "Cavernes de la Chute d'heure"],
   "items/leans/lava/name": ["the Lava Depths", "les Profondeurs de lave"],
   "items/leans/columned_hall/name": ["the Columned Hall", "la Salle des Colonnes"],

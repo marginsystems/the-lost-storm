@@ -2320,6 +2320,7 @@
   "items/families/hillfall/name": ["Hillfall", "Hügelfall"],
   "items/families/tumbler/name": ["Tumbler", "Zuhalter"],
   "items/families/fencewright/name": ["Fencewright", "Zaunbauer"],
+  "items/leans/hall_of_time/name": ["the Hall of Time", "die Halle der Zeit"],
   "items/leans/hourfall/name": ["Hourfall Caves", "Stundenfall-Höhlen"],
   "items/leans/lava/name": ["the Lava Depths", "die Lavatiefen"],
   "items/leans/columned_hall/name": ["the Columned Hall", "die Säulenhalle"],

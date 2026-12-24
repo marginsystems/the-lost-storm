@@ -108,6 +108,16 @@
   "leaning": true,
   "leans": [
     {
+      "id": "hall_of_time",
+      "name": "the Hall of Time",
+      "zones": ["hall_of_time"],
+      "share": 2,
+      "weapons": [],
+      "slots": ["head", "hands", "feet", "charm"],
+      "families": [],
+      "legendary": 1
+    },
+    {
       "id": "hourfall",
       "name": "Hourfall Caves",
       "zones": [

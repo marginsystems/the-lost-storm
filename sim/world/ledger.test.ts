@@ -13,7 +13,7 @@ import { vendorStock } from './trade.ts';
 import type { ItemInstance, World } from './types.ts';
 
 const content: Content = loadContent();
-const MONSTER: ItemSource = { kind: 'monster', monster: 'unfinished_brute', zone: 'hall_of_time' };
+const MONSTER: ItemSource = { kind: 'monster', monster: 'unfinished_brute', zone: 'keepers_gate' };
 const ID: string = 'itm_AAAAAAAAAAAAAAAAAAAAAA';
 
 function world(): World {

@@ -1669,7 +1669,7 @@
     "faction": "timekeepers",
     "scale": 1.38,
     "radius": 0.5,
-    "life": 660,
+    "life": 900,
     "damageMin": 6,
     "damageMax": 7,
     "moveSpeed": 4.0,

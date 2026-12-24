@@ -1,8 +1,9 @@
 import type { AffixDef, Content, ItemBaseDef, RarityDef } from '../../sim/content/types.ts';
-import { itemLines, itemName, leanedWeight, rarityOf, slotName } from '../../sim/items.ts';
+import { itemLines, itemName, rarityOf, slotName } from '../../sim/items.ts';
 import { isRatio, statLabel } from '../../sim/stat-text.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
 import { picturePosition } from './pictures.ts';
+import { placesOf } from './places.ts';
 import { ranges, rollSpot } from './rolls.ts';
 import type { RollRange, RollSpot } from './rolls.ts';
 
@@ -112,7 +113,7 @@ export function possible(content: Content, base: ItemBaseDef, item: ItemInstance
     body.append(node('h3', `Rolls ${count} of these`), table);
   }
   if (rarity.id === 'rare') body.append(link('Shared slot stats and roll limits →', '/guide/items/#rare-' + base.slot));
-  const places: string[] = content.leans.filter((lean): boolean => content.leaning && leanedWeight(content, base, lean) > base.dropWeight).map((lean): string => lean.name);
+  const places: string[] = placesOf(content, base);
   if (base.dropWeight === 0) body.append(node('p', 'Does not drop at random.'));
   else if (places.length > 0) body.append(node('p', `Drops more in ${places.join(', ')}.`));
   return body;

@@ -2320,6 +2320,7 @@
   "items/families/hillfall/name": ["Hillfall", "山崩"],
   "items/families/tumbler/name": ["Tumbler", "杂技者"],
   "items/families/fencewright/name": ["Fencewright", "筑篱者"],
+  "items/leans/hall_of_time/name": ["the Hall of Time", "时之厅"],
   "items/leans/hourfall/name": ["Hourfall Caves", "坠时洞窟"],
   "items/leans/lava/name": ["the Lava Depths", "熔岩深渊"],
   "items/leans/columned_hall/name": ["the Columned Hall", "列柱厅"],

@@ -2320,6 +2320,7 @@
   "items/families/hillfall/name": ["Hillfall", "Падение холма"],
   "items/families/tumbler/name": ["Tumbler", "Кувыркальщик"],
   "items/families/fencewright/name": ["Fencewright", "Оградник"],
+  "items/leans/hall_of_time/name": ["the Hall of Time", "Зал Времени"],
   "items/leans/hourfall/name": ["Hourfall Caves", "Пещеры Часопада"],
   "items/leans/lava/name": ["the Lava Depths", "Лавовые глубины"],
   "items/leans/columned_hall/name": ["the Columned Hall", "Колонный зал"],

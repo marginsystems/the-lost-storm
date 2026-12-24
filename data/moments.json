@@ -128,7 +128,7 @@
         "goldMin": 8,
         "goldMax": 16,
         "items": 1,
-        "itemChance": 0.5,
+        "itemChance": 0.8,
         "rarity": null
       },
       "chest": {
@@ -537,7 +537,7 @@
         "goldMin": 14,
         "goldMax": 26,
         "items": 2,
-        "itemChance": 0.55,
+        "itemChance": 0.8,
         "rarity": null
       },
       "chest": {
@@ -665,7 +665,7 @@
         "goldMin": 8,
         "goldMax": 18,
         "items": 1,
-        "itemChance": 0.5,
+        "itemChance": 0.8,
         "rarity": null
       },
       "chest": {
@@ -998,7 +998,7 @@
         "goldMin": 14,
         "goldMax": 28,
         "items": 2,
-        "itemChance": 0.5,
+        "itemChance": 0.75,
         "rarity": null
       },
       "chest": {

@@ -2320,6 +2320,7 @@
   "items/families/hillfall/name": ["Hillfall", "Caída del Cerro"],
   "items/families/tumbler/name": ["Tumbler", "Volteador"],
   "items/families/fencewright/name": ["Fencewright", "Cercador"],
+  "items/leans/hall_of_time/name": ["the Hall of Time", "el Salón del Tiempo"],
   "items/leans/hourfall/name": ["Hourfall Caves", "Cuevas de Caída de Horas"],
   "items/leans/lava/name": ["the Lava Depths", "las Profundidades de Lava"],
   "items/leans/columned_hall/name": ["the Columned Hall", "el Salón de Columnas"],

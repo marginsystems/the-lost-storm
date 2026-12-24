@@ -2320,6 +2320,7 @@
   "items/families/hillfall/name": ["Hillfall", "丘崩れ"],
   "items/families/tumbler/name": ["Tumbler", "錠前"],
   "items/families/fencewright/name": ["Fencewright", "柵造り"],
+  "items/leans/hall_of_time/name": ["the Hall of Time", "時の間"],
   "items/leans/hourfall/name": ["Hourfall Caves", "刻落ちの洞窟"],
   "items/leans/lava/name": ["the Lava Depths", "溶岩の深み"],
   "items/leans/columned_hall/name": ["the Columned Hall", "円柱の間"],
