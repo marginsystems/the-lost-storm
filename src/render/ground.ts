@@ -61,7 +61,7 @@ export const GROUND = {
 
 const GROUND_GRID = { spillMargin: 2 } as const;
 
-export const GROUND_ORDER = { solid: 0, fringe: 0.5, overlay: 1 } as const;
+export const GROUND_ORDER = { solid: 0, floor: 0.25, abyss: 0.4, fringe: 0.5, overlay: 1 } as const;
 
 export interface Occluder {
   readonly x: number;
@@ -615,6 +615,10 @@ function* rawGroundWork(content: Content, zone: ZoneDef): Work<RawGround> {
   return { solid, fringe, overlay, bed, drifting, floor: stack };
 }
 
+export function solidOrder(layered: boolean): number {
+  return layered ? GROUND_ORDER.solid : GROUND_ORDER.floor;
+}
+
 export function buildGround(content: Content, zone: ZoneDef): Ground {
   const { solid, fringe, overlay, bed, drifting, floor } = groundBatches(content, zone);
   const layered: LayeredFloor | null = floor === null ? null : layeredFloor(content, zone, floor);
@@ -622,7 +626,7 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
 
   const meshes: Mesh[] = [];
   for (const [surfaceId, batch] of solid) {
-    const mesh: Mesh | null = toMesh(content, surfaceId, 'ground', batch, zoneWet, GROUND_ORDER.solid, seenBody(batch, groundInView));
+    const mesh: Mesh | null = toMesh(content, surfaceId, 'ground', batch, zoneWet, solidOrder(layered !== null), seenBody(batch, groundInView));
     if (mesh !== null) meshes.push(mesh);
   }
   const edges: string[] = [...fringe.keys()].toSorted((a: string, b: string): number => compareFringes(content, a, b));
@@ -644,7 +648,7 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
   }
   const drifts: DriftGround[] = [...drifting].map(([drift, batches]: [ZoneDrift, ReadonlyMap<string, ShapedBatch>]): DriftGround => driftGround(content, drift, batches, zoneWet));
   if (layered !== null) {
-    layered.mesh.renderOrder = GROUND_ORDER.solid;
+    layered.mesh.renderOrder = GROUND_ORDER.floor;
     meshes.push(layered.mesh);
   }
   return {

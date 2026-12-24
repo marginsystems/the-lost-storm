@@ -28,7 +28,7 @@ function grain(seed: number): number {
 }
 
 export function forgeSparks(root: Group): Sparks {
-  const mesh = new InstancedMesh(new OctahedronGeometry(1), new MeshBasicMaterial({ blending: AdditiveBlending, depthWrite: false, toneMapped: false }), BURST.count + FLUE.count);
+  const mesh = new InstancedMesh(new OctahedronGeometry(1), new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }), BURST.count + FLUE.count);
   mesh.frustumCulled = false;
   mesh.visible = false;
   root.add(mesh);
