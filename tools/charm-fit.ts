@@ -133,14 +133,6 @@ export function closedFrom(values: readonly number[], width: number): number[] {
   });
 }
 
-export function averaged(values: readonly number[], width: number): number[] {
-  return values.map((_: number, index: number): number => {
-    let sum: number = 0;
-    for (let offset: number = -width; offset <= width; offset += 1) sum += around(values, index + offset);
-    return sum / (width * 2 + 1);
-  });
-}
-
 export function cordAngle(plan: CordPlan, index: number): number {
   return (index / plan.samples) * Math.PI * 2;
 }

@@ -27,10 +27,6 @@ export function treeNodeStatus(content: Content, allocated: readonly string[], s
   return skillPoints > 0 ? { kind: 'available' } : { kind: 'no_points' };
 }
 
-export function costLine(): string {
-  return tn('Cost {count} skill point', 'Cost {count} skill points', TREE_NODE_COST);
-}
-
 const SETTLED_LINES: Readonly<Record<Exclude<TreeNodeStatus['kind'], 'locked' | 'closed'>, string>> = {
   allocated: key('Allocated'),
   available: key('allocate'),

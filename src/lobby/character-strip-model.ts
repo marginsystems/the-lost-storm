@@ -17,7 +17,6 @@ export const STRIP_TEXT = {
   cancel: key('Cancel'),
   choose: key('Choose for me'),
   placeholder: key('Their name'),
-  unreachable: key('The server could not be reached. Try again in a moment.'),
   deleteLabel: key('Delete character'),
   deleteYes: key('Delete for good'),
   startOverYes: key('Erase and start over'),

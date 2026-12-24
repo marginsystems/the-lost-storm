@@ -1,4 +1,3 @@
-import { isFields } from '../../sim/content/read.ts';
 import type { KeyValueStore } from './backend.ts';
 import type { CharactersApi, CreateResult, DeleteResult, ListResult } from './characters-api.ts';
 import { SAVE_KEY } from './local.ts';
@@ -62,20 +61,6 @@ function parkedSync(place: RosterPlace, slot: string): SyncRecord | null {
 
 function movedKeys(place: RosterPlace): readonly string[] {
   return [SAVE_KEY, SYNC_KEY, ...place.extraKeys];
-}
-
-export function readSummary(text: string | null): Summary {
-  if (text === null) return { name: null, hero: null, level: null };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return { name: null, hero: null, level: null };
-  }
-  if (!isFields(parsed)) return { name: null, hero: null, level: null };
-  const level: unknown = parsed['level'];
-  const hero: unknown = parsed['hero'];
-  return { name: null, hero: typeof hero === 'string' ? hero : null, level: typeof level === 'number' && Number.isSafeInteger(level) && level >= 1 ? level : null };
 }
 
 function pendingOf(place: RosterPlace, roster: Roster, slot: string): boolean {

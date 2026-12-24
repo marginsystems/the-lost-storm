@@ -27,7 +27,6 @@ export interface HintState {
   readonly skillsUsed: Set<string>;
   allocatedBase: number;
   equippedUids: ReadonlySet<number>;
-  started: boolean;
   visibleFor: number;
   lastTime: number;
   calm: boolean;
@@ -51,7 +50,7 @@ function wornUids(world: World): number[] {
 }
 
 export function createHintState(seen: Iterable<string>): HintState {
-  return { seen: new Set<string>(seen), active: null, anchor: { x: 0, z: 0 }, talked: false, zoneChanged: false, pickedUp: false, drank: new Set<FlaskResource>(), upgraded: false, skillsUsed: new Set<string>(), allocatedBase: 0, equippedUids: new Set<number>(), started: false, visibleFor: 0, lastTime: 0, calm: false, passedOver: new Map<string, Vec2>(), resting: new Set<string>(), shownFor: new Map<string, number>() };
+  return { seen: new Set<string>(seen), active: null, anchor: { x: 0, z: 0 }, talked: false, zoneChanged: false, pickedUp: false, drank: new Set<FlaskResource>(), upgraded: false, skillsUsed: new Set<string>(), allocatedBase: 0, equippedUids: new Set<number>(), visibleFor: 0, lastTime: 0, calm: false, passedOver: new Map<string, Vec2>(), resting: new Set<string>(), shownFor: new Map<string, number>() };
 }
 
 export function seedVeteran(defs: HintsDef, state: HintState, world: World): void {

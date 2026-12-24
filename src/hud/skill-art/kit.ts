@@ -19,7 +19,6 @@ export const PALETTES: Readonly<Record<Element, Palette>> = {
 };
 
 export const ART = {
-  size: 64,
   radius: 7,
 } as const;
 

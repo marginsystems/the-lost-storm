@@ -34,7 +34,6 @@ export interface PartyMount {
 
 interface MemberRow {
   readonly element: HTMLElement;
-  readonly name: HTMLElement;
   readonly mark: HTMLElement;
   readonly down: HTMLElement;
   readonly away: HTMLElement;
@@ -159,7 +158,7 @@ export function mountParty(
     const element: HTMLDivElement = el('div', 'party-member', list);
     const inner: HTMLDivElement = el('div', 'party-member-inner', element);
     const top: HTMLDivElement = el('div', 'party-member-top', inner);
-    const name: HTMLDivElement = label('party-name', member.name, top);
+    label('party-name', member.name, top);
     const mark: HTMLDivElement = label('party-mark', t(PARTY_PANEL.leader), top);
     const down: HTMLDivElement = label('party-down', t(PARTY_PANEL.down), top);
     down.setAttribute('aria-hidden', 'true');
@@ -184,7 +183,6 @@ export function mountParty(
     });
     const row: MemberRow = {
       element,
-      name,
       mark,
       down,
       away,

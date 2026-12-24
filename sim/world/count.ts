@@ -7,7 +7,6 @@ import type { MonsterState, World } from './types.ts';
 
 export const COUNT = {
   lastLine: 1,
-  settle: 0.3,
 } as const;
 
 function phaseOf(monster: MonsterState): BossPhase | null {

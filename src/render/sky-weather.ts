@@ -2,7 +2,7 @@ import type { Scene } from 'three';
 import type { ZoneLightning } from '../../sim/content/road-types.ts';
 import type { ForkView } from './fork-bolt.ts';
 import { createForkView } from './fork-bolt.ts';
-import type { SkyFlash, Thunder, Weather } from './weather.ts';
+import type { SkyFlash, Weather } from './weather.ts';
 import { createWeather } from './weather.ts';
 
 export interface Sky {
@@ -10,7 +10,6 @@ export interface Sky {
   strike(power: number): void;
   pulse(power: number): void;
   setLightning(lightning: ZoneLightning | null): void;
-  takeThunder(): Thunder[];
   readonly flash: number;
   readonly light: SkyFlash;
 }
@@ -32,9 +31,6 @@ export function createSky(scene: Scene, weather: Weather = createWeather()): Sky
     },
     setLightning(lightning: ZoneLightning | null): void {
       weather.setLightning(lightning);
-    },
-    takeThunder(): Thunder[] {
-      return weather.takeThunder();
     },
     update(dt: number, focusX: number, focusZ: number, soft: boolean): void {
       weather.setSoft(soft);

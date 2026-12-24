@@ -7,7 +7,6 @@ import type { SiteAuthController, SiteAuthState, SiteEmailStart, SiteEmailVerify
 
 export interface SignInModalHandle {
   open(): void;
-  close(): void;
 }
 
 function createEl<K extends keyof HTMLElementTagNameMap>(tag: K, className: string = '', text: string = ''): HTMLElementTagNameMap[K] {
@@ -295,5 +294,5 @@ export function createSiteSignInModal(auth: SiteAuthController, mount: Element):
     if (state.signedIn && backdrop.hidden === false) close();
   });
 
-  return { open, close };
+  return { open };
 }

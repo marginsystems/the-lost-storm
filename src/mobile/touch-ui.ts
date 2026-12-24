@@ -67,7 +67,6 @@ export interface TouchSetup {
 export interface TouchControls {
   collect(dt: number): Command[];
   update(): void;
-  reset(): void;
 }
 
 type Track =
@@ -562,6 +561,5 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       paintTouchButtons(world, views);
       points.show(player.skillPoints);
     },
-    reset,
   };
 }

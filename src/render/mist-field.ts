@@ -240,7 +240,6 @@ type ClearingDrive = Pick<MistDrive, 'dir' | 'momentum' | 'gust' | 'wake'>;
 
 interface ClearingBasis {
   readonly dir: Vec2;
-  readonly m: number;
   readonly pocket: number;
   readonly softness: number;
   readonly reach: number;
@@ -255,7 +254,7 @@ function clearingBasis(drive: ClearingDrive): ClearingBasis {
   const softness: number = drive.wake === null ? MIST.pocketSoftness : mix(MIST.wake.softness, MIST.pocketSoftness, smooth(MIST.wake.swell, 1, drive.wake));
   const reach: number = mix(MIST.reachMin, MIST.reachMax, m);
   const gust: Gust | null = drive.gust !== null && drive.gust.strength > 0 ? drive.gust : null;
-  return { dir: drive.dir, m, pocket, softness, reach, widthScale: mix(0.55, 1, m), channelScale: Math.min(1, m * MIST.channelShare), gust };
+  return { dir: drive.dir, pocket, softness, reach, widthScale: mix(0.55, 1, m), channelScale: Math.min(1, m * MIST.channelShare), gust };
 }
 
 function clearingFrom(basis: ClearingBasis, dx: number, dz: number): number {

@@ -18,7 +18,6 @@ export const AUCTION_API: {
   readonly historyPath: string;
   readonly salesPath: string;
   readonly pricePath: string;
-  readonly closedCode: string;
   readonly maxPage: number;
 } = {
   listingsPath: '/v1/auction/listings',
@@ -27,7 +26,6 @@ export const AUCTION_API: {
   collectPath: '/v1/auction/collect',
   historyPath: '/v1/auction/history',
   salesPath: '/v1/auction/sales',
-  closedCode: 'not_found',
   maxPage: 10_000,
 };
 

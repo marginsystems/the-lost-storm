@@ -6,7 +6,6 @@ export type { GaitChoice, GaitSpeed } from '../../sim/gait.ts';
 
 export const LOCOMOTION = {
   minSpeed: GAIT.minSpeed,
-  switchMargin: GAIT.switchMargin,
   hurryCost: GAIT.hurryCost,
   hop: 0.22,
   fullHopTime: 0.35,

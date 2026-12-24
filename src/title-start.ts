@@ -310,7 +310,6 @@ function wireEnterButton(parts: TitleParts, flow: LobbyFlow): void {
       store: createBrowserStore(),
       body: (): ReturnType<HeroPick['body']> => selection.pick.body(),
       suggester: createBrowserSuggester(parts.serverUrl),
-      begin: openLobby,
       account: (): Promise<boolean> => services.backend.account(),
     }),
   });

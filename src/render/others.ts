@@ -106,7 +106,6 @@ export interface Others {
   handle(event: LiveEvent): void;
   update(dt: number, floorAt: FloorAt, world?: World): void;
   clear(): void;
-  count(): number;
   present(): readonly string[];
   performing(id: string): LiveAct | null;
   playerAt(point: ScreenPoint): string | null;
@@ -538,9 +537,6 @@ export function createOthers(options: OthersOptions): Others {
     clear(): void {
       for (const other of others.values()) forget(other);
       options.fx?.clear(lastWorld);
-    },
-    count(): number {
-      return [...others.values()].filter((other: Other): boolean => other.here).length;
     },
     present: (): readonly string[] => [...others.values()].flatMap((other: Other): string[] => (other.here ? [other.id] : [])),
     performing(id: string): LiveAct | null {

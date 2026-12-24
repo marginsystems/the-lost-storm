@@ -11,7 +11,6 @@ export interface SteadyShadows {
   steady(root: Object3D): void;
   watch(root: Object3D, active: () => boolean): void;
   sweep(root: Object3D): void;
-  depthFor(mesh: Mesh): MeshDepthMaterial | null;
 }
 
 function textureOf(material: Material, key: string): Texture | null {
@@ -77,7 +76,6 @@ export function createSteadyShadows(objectsPerFrame: number = STEADY_SHADOWS.obj
     }
   };
   return {
-    depthFor,
     steady(root: Object3D): void {
       root.traverse(settle);
     },

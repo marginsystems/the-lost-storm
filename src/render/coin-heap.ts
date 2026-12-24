@@ -37,7 +37,6 @@ export interface CoinHeap {
   add(slots: readonly CoinSlot[]): CoinPile;
   update(dt: number, hero: Vector3): void;
   forgetPulled(): void;
-  clear(): void;
   standIn(): InstancedMesh;
 }
 
@@ -219,10 +218,6 @@ export function createCoinHeap(): CoinHeap {
     },
     forgetPulled(): void {
       for (const pile of piles) if (pile.taking !== null) pile.gone = true;
-      changed = true;
-    },
-    clear(): void {
-      piles.length = 0;
       changed = true;
     },
     standIn: (): InstancedMesh => stand,

@@ -1,7 +1,6 @@
 export const ATLAS_LAYOUT = {
   quarterUnits: 16,
   bigUnits: 4,
-  quadrants: 4,
   smallPerQuadrant: 4,
   samplesPerAxis: 4,
   channels: 4,

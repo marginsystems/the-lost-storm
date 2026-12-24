@@ -45,7 +45,6 @@ export interface NameStepParts {
   readonly store: KeyValueStore;
   readonly body: () => NameBody | null;
   readonly suggester: NameSuggester;
-  readonly begin: () => void;
   readonly account: () => Promise<boolean>;
 }
 

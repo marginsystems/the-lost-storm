@@ -1,4 +1,4 @@
-import { fetchSiteGitHubEndpoint, readSiteGitHubStatsPayload } from '../backend/api.ts';
+import { fetchSiteGitHubEndpoint } from '../backend/api.ts';
 import type { FetchFn, SiteGitHubStatsPayload } from '../backend/api.ts';
 import { readServerUrl } from '../backend/server-url.ts';
 import type { ServerUrl } from '../backend/server-url.ts';
@@ -14,10 +14,6 @@ export const FALLBACK_GITHUB_STATS: SiteGitHubStats = {
   license: 'MIT',
   live: false,
 };
-
-export function readSiteGitHubStats(raw: unknown): SiteGitHubStats | null {
-  return readSiteGitHubStatsPayload(raw, FALLBACK_GITHUB_STATS);
-}
 
 export async function fetchSiteGitHubStats(rawServerUrl: string | undefined, fetchFn: FetchFn = (url: string, init: RequestInit): Promise<Response> => fetch(url, init)): Promise<SiteGitHubStats> {
   const parsed: ServerUrl = readServerUrl(rawServerUrl);

@@ -20,7 +20,6 @@ export interface PictureReaderDeps<Source> {
 
 export interface PictureReader<Source> {
   read(source: Source, area: PixelArea): Promise<Blob | null>;
-  dispose(): void;
 }
 
 export function snapCanvas(source: HTMLCanvasElement, area: PixelArea): Promise<ImageBitmap> {
@@ -89,6 +88,5 @@ export function createPictureReader<Source>(deps: PictureReaderDeps<Source>): Pi
         return null;
       }
     },
-    dispose: close,
   };
 }

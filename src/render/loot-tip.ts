@@ -10,7 +10,6 @@ export interface LootTip {
   enter(id: number, leaving: boolean, show: () => void): void;
   leave(id: number): void;
   check(look: (id: number) => TipCheck): void;
-  drop(): void;
 }
 
 export function keepsTip(check: TipCheck): boolean {
@@ -38,9 +37,6 @@ export function createLootTip(hide: () => void): LootTip {
     },
     check(look: (id: number) => TipCheck): void {
       if (owner !== null && !keepsTip(look(owner))) release();
-    },
-    drop(): void {
-      release();
     },
   };
 }

@@ -5,7 +5,7 @@ import type { Content } from '../../sim/content/types.ts';
 import type { ItemSource, LedgerItem, LootTicket, MintClaim } from '../../sim/world/ledger.ts';
 import { headers, plainRequest, retryAfterMs } from './api.ts';
 import type { Answer, FetchFn } from './api.ts';
-import { LEDGER_READ, readLedgerItem } from './ledger-read.ts';
+import { readLedgerItem } from './ledger-read.ts';
 
 export { readLedgerItem };
 
@@ -29,11 +29,10 @@ export interface LedgerApi {
   mint(token: string, claim: MintClaim | ResumeClaim, signal: AbortSignal): Promise<MintAnswer>;
 }
 
-export const LEDGER_API: { readonly ticketsPath: string; readonly mintPath: string; readonly maxTickets: number; readonly maxAffixes: number; readonly maxSeed: number; readonly busyCode: string; readonly ticketLimitCode: string } = {
+export const LEDGER_API: { readonly ticketsPath: string; readonly mintPath: string; readonly maxTickets: number; readonly maxSeed: number; readonly busyCode: string; readonly ticketLimitCode: string } = {
   ticketsPath: '/v1/items/tickets',
   mintPath: '/v1/items/mint',
   maxTickets: 64,
-  maxAffixes: LEDGER_READ.maxAffixes,
   maxSeed: 4_294_967_295,
   busyCode: 'rate_limited',
   ticketLimitCode: 'ticket_limit',

@@ -8,7 +8,7 @@ import { emptyEquipment, generateItem } from './items.ts';
 import { wornVariants } from './powers.ts';
 import { createRng } from './rng.ts';
 import { ANY_WEAPON } from './weapons.ts';
-import { ADDED_ECHO, applyMods, armourReduction, averageHit, computeStats, damagePerSecond, damageTakenScale, modTargets, resistanceOf, resolveSkill, resolveSkillBar, variantChain } from './stats.ts';
+import { ADDED_ECHO, applyMods, armourReduction, computeStats, damagePerSecond, damageTakenScale, modTargets, resistanceOf, resolveSkill, resolveSkillBar, variantChain } from './stats.ts';
 import { addToInventory, equipFromInventory } from './world/character.ts';
 import { echoedSkill } from './world/skills.ts';
 import { createWorld } from './world/create.ts';
@@ -152,7 +152,6 @@ void test('armour and damage helpers behave sensibly', (): void => {
   assert.equal(armourReduction(100, flat, 1), 0.5);
   assert.equal(armourReduction(-50, flat, 1), 0);
   const stats: StatBlock = content.player.baseStats;
-  assert.ok(averageHit(stats) > (stats.damageMin + stats.damageMax) / 2);
   assert.ok(damagePerSecond(stats, skillOf('cleave')) > 0);
   assert.ok(damagePerSecond({ ...stats, attackSpeed: 2 }, skillOf('cleave')) > damagePerSecond(stats, skillOf('cleave')));
 });

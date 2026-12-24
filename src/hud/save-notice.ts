@@ -10,7 +10,6 @@ export const SAVE_NOTICE = {
 } as const;
 
 export interface SaveNotice {
-  readonly shown: boolean;
   follow(state: BackendState): void;
 }
 
@@ -35,9 +34,6 @@ export function createSaveNotice(parent: HTMLElement, reload: () => void): SaveN
     reload();
   });
   return {
-    get shown(): boolean {
-      return shown;
-    },
     follow(state: BackendState): void {
       const text: string | null = NOTICE_TEXT[state];
       if (text !== null) setText(words, t(text), shown);

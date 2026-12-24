@@ -17,7 +17,6 @@ export interface PageBody {
 }
 
 export interface PageFrame {
-  readonly href: string;
   readonly kicker: string;
   readonly title: string;
   readonly lede: string;

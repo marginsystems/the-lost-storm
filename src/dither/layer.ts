@@ -19,9 +19,7 @@ export interface DitherOptions {
 }
 
 export interface DitherLayer {
-  readonly canvas: HTMLCanvasElement;
   paint(): void;
-  show(layers: readonly RadialLayer[]): void;
   release(): void;
 }
 
@@ -40,7 +38,6 @@ export function mountDither(host: HTMLElement, options: DitherOptions): DitherLa
   canvas.setAttribute('aria-hidden', 'true');
   host.classList.add(DITHER_LAYER.hostClass);
   host.append(canvas);
-  let layers: readonly RadialLayer[] = options.layers;
   let wanted: boolean = options.eager;
   let painted: PixelBox | null = null;
   let timer: number | null = null;
@@ -50,7 +47,7 @@ export function mountDither(host: HTMLElement, options: DitherOptions): DitherLa
     const box: PixelBox = deviceBox(canvas.offsetWidth, canvas.offsetHeight, window.devicePixelRatio, options.maxRatio);
     if (box.width === 0 || box.height === 0) return;
     const renderer: DitherRenderer | null = ditherRenderer();
-    const source: HTMLCanvasElement | null = renderer === null ? null : renderer.draw(layers, box, seed);
+    const source: HTMLCanvasElement | null = renderer === null ? null : renderer.draw(options.layers, box, seed);
     const context: CanvasRenderingContext2D | null = source === null ? null : canvas.getContext('2d');
     if (source === null || context === null) {
       painted = null;
@@ -84,15 +81,9 @@ export function mountDither(host: HTMLElement, options: DitherOptions): DitherLa
   if (wanted) draw();
 
   return {
-    canvas,
     paint(): void {
       wanted = true;
       if (painted === null) draw();
-    },
-    show(next: readonly RadialLayer[]): void {
-      layers = next;
-      wanted = true;
-      draw();
     },
     release(): void {
       if (timer !== null) window.clearTimeout(timer);

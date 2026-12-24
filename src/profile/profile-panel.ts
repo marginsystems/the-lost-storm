@@ -41,8 +41,6 @@ export interface ProfileHosts {
 
 export interface ProfilePanel {
   open(name: string): void;
-  close(): boolean;
-  isOpen(): boolean;
   refreshItems(): void;
 }
 
@@ -267,10 +265,6 @@ export function createProfilePanel(deps: ProfilePanelDeps): ProfilePanel {
       setOpen(true);
       paintState('loading', name);
       void ask(name, asked, controller.signal);
-    },
-    close,
-    isOpen(): boolean {
-      return open;
     },
     refreshItems(): void {
       if (open) showSlots(shown);

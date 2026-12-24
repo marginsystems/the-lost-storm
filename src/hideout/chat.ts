@@ -420,17 +420,3 @@ export function command(state: ChatState, parsed: ChatCommand): ChatStep {
   }
   return { state, action: { kind: 'none' }, keepOpen: false };
 }
-
-export function speaker(entry: ChatEntry): string | null {
-  switch (entry.kind) {
-    case 'line':
-      return entry.own || entry.line.system === true ? null : entry.line.name;
-    case 'whisper':
-      return entry.with;
-    case 'party':
-      return entry.own ? null : entry.line.name;
-    case 'note':
-      return null;
-  }
-  return null;
-}

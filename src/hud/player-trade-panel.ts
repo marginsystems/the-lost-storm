@@ -16,7 +16,6 @@ import { watchScrollFade } from './scroll-fade.ts';
 
 export const PLAYER_TRADE_PANEL = {
   firstUid: -1_000_000,
-  bagColumns: 6,
 } as const;
 
 export interface PlayerTradePanel {
@@ -33,19 +32,18 @@ interface SideView {
   readonly root: HTMLElement;
   readonly cells: readonly ItemCell[];
   readonly gold: HTMLElement;
-  readonly mark: HTMLElement;
 }
 
 function sideView(context: HudContext, parent: HTMLElement, title: string, hint: string, goldNode: (holder: HTMLElement) => HTMLElement): SideView {
   const root: HTMLDivElement = el('div', 'swap-side', parent);
   const head: HTMLDivElement = el('div', 'swap-side-head', root);
   label('swap-side-title', title, head);
-  const mark: HTMLDivElement = label('swap-mark', t('Confirmed'), head);
+  label('swap-mark', t('Confirmed'), head);
   const grid: HTMLDivElement = el('div', 'inv-grid swap-grid', root);
   const cells: ItemCell[] = Array.from({ length: TRADE_LIMITS.items }, (): ItemCell => createItemCell(context, grid, (): string => hint));
   const holder: HTMLDivElement = el('div', 'swap-gold', root);
   el('span', 'gold-icon', holder).innerHTML = iconSvg('coin');
-  return { root, cells, gold: goldNode(holder), mark };
+  return { root, cells, gold: goldNode(holder) };
 }
 
 function actButton(parent: HTMLElement, ask: string, sure: string): HTMLButtonElement {

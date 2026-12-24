@@ -173,10 +173,10 @@ export function comparison(data: GuideData, current: string): string {
   const bossLevel: number = data.spec.levels[BUILD_PAGE.bossLevelIndex] ?? topLevel(data.spec);
   return [
     `<div class="charts">`,
-    barChart(entries, { title: `Time to level ${level}`, hint: 'shorter is faster', value: (measure): number | null => levelMinutes(measure.steady, level), show: (value: number): string => `${Math.round(value)} min`, lowerIsBetter: true }, current),
-    barChart(entries, { title: `The boss at level ${bossLevel}`, hint: 'seconds to win, shorter is better', value: (measure): number | null => bossAt(measure.steady, bossLevel)?.seconds ?? null, show: (value: number): string => `${Math.round(value)} s`, lowerIsBetter: true }, current),
-    barChart(entries, { title: `The boss at level ${bossLevel}, played carelessly`, hint: 'share of fights won', value: (measure): number | null => bossAt(measure.careless, bossLevel)?.winShare ?? null, show: (value: number): string => percent(value), lowerIsBetter: false }, current),
-    barChart(entries, { title: 'Deaths an hour, played carelessly', hint: 'fewer is safer', value: (measure): number | null => measure.careless.deathsPerHour, show: (value: number): string => decimal(value, 1), lowerIsBetter: true }, current),
+    barChart(entries, { title: `Time to level ${level}`, hint: 'shorter is faster', value: (measure): number | null => levelMinutes(measure.steady, level), show: (value: number): string => `${Math.round(value)} min` }, current),
+    barChart(entries, { title: `The boss at level ${bossLevel}`, hint: 'seconds to win, shorter is better', value: (measure): number | null => bossAt(measure.steady, bossLevel)?.seconds ?? null, show: (value: number): string => `${Math.round(value)} s` }, current),
+    barChart(entries, { title: `The boss at level ${bossLevel}, played carelessly`, hint: 'share of fights won', value: (measure): number | null => bossAt(measure.careless, bossLevel)?.winShare ?? null, show: (value: number): string => percent(value) }, current),
+    barChart(entries, { title: 'Deaths an hour, played carelessly', hint: 'fewer is safer', value: (measure): number | null => measure.careless.deathsPerHour, show: (value: number): string => decimal(value, 1) }, current),
     `</div>`,
   ].join('\n');
 }

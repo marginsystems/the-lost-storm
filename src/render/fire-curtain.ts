@@ -197,7 +197,6 @@ export interface CurtainPiece {
 export interface CurtainPost {
   readonly x: number;
   readonly z: number;
-  readonly tangent: ReadonlyVec2;
   readonly width: number;
   readonly height: number;
   readonly seed: number;
@@ -210,7 +209,6 @@ export interface CurtainRow {
 }
 
 interface Curtain {
-  readonly areaId: number;
   readonly ownerId: number;
   readonly skill: string;
   readonly end: ReadonlyVec2;
@@ -295,7 +293,7 @@ export function curtainPosts(piece: CurtainPiece, rows: readonly CurtainRow[]): 
       const x: number = at.x - tangent.z * side;
       const z: number = at.z + tangent.x * side;
       const size: number = 1 - CURTAIN.sizeJitter * hash(x, z, index + rows.length);
-      posts.push({ x, z, tangent, width: CURTAIN.cardWidth, height: CURTAIN.cardHeight * row.height * size, seed: hash(z, x, index) * 10 });
+      posts.push({ x, z, width: CURTAIN.cardWidth, height: CURTAIN.cardHeight * row.height * size, seed: hash(z, x, index) * 10 });
     });
   }
   return posts;
@@ -395,7 +393,7 @@ function curtainMesh(buffers: CurtainBuffers, material: ShaderMaterial): Mesh<In
 
 export function fireCurtainKeeper(color: Color): Mesh<InstancedBufferGeometry, ShaderMaterial> {
   const buffers: CurtainBuffers = curtainBuffers(1);
-  writeStatic(buffers, packPosts([{ x: 0, z: 0, tangent: { x: 1, z: 0 }, width: 1, height: 1, seed: 0 }], color), 0, 1);
+  writeStatic(buffers, packPosts([{ x: 0, z: 0, width: 1, height: 1, seed: 0 }], color), 0, 1);
   buffers.geometry.instanceCount = 1;
   return curtainMesh(buffers, curtainMaterial({ uTime: { value: 0 } }));
 }
@@ -422,7 +420,7 @@ export function createFireCurtains(parent: Object3D): FireCurtains {
     const piece: CurtainPiece | null = curtainPiece(area, radius, predecessor(curtains, area));
     if (piece === null) return;
     const posts: CurtainPost[] = curtainPosts(piece, curtainRows());
-    curtains.set(area.id, { areaId: area.id, ownerId: area.ownerId, skill: area.skill.id, end: pieceEnd(piece), heading: piece.heading, posts: packPosts(posts, new Color(area.skill.vfx.color)), count: posts.length, flares: area.skill.vfx.burn?.flares ?? [], age: 0, left: area.timeLeft, flare: 0, live: true });
+    curtains.set(area.id, { ownerId: area.ownerId, skill: area.skill.id, end: pieceEnd(piece), heading: piece.heading, posts: packPosts(posts, new Color(area.skill.vfx.color)), count: posts.length, flares: area.skill.vfx.burn?.flares ?? [], age: 0, left: area.timeLeft, flare: 0, live: true });
     dirty = true;
   };
 

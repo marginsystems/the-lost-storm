@@ -96,7 +96,6 @@ export interface BoneDynamics {
 
 const scratch = {
   matrix: new Matrix4(),
-  linear: new Matrix3(),
   point: new Vector3(),
   offset: new Vector3(),
   scale: new Vector3(),

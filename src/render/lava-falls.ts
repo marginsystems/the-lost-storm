@@ -26,7 +26,6 @@ export const LAVA_FALL = {
   secondShare: 0.85,
   heatFrom: 0.06,
   heatTo: 0.26,
-  hotFrom: 0.7,
   sideFeather: 0.3,
   edgeNoise: 0.35,
   edgeScale: 1.6,

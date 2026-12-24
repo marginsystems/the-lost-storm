@@ -36,7 +36,6 @@ export const SHOT_BODIES = {
   thornLength: 0.64,
   thornGirth: 0.08,
   thornCurve: 0.09,
-  creviceFloor: 0.38,
   tailRows: 14,
   tailAhead: 2.4,
   tailHalf: 2.6,

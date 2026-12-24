@@ -13,7 +13,6 @@ export interface MadeCave {
   readonly layout: CaveLayout;
   readonly record: Record<string, unknown>;
   readonly zone: ZoneDef;
-  readonly attempts: number;
 }
 
 export type MadeResult = { readonly ok: true; readonly cave: MadeCave } | { readonly ok: false; readonly problem: string };
@@ -44,5 +43,5 @@ export function makeCave(content: Content, kit: CaveKit, request: CaveRequest, n
   if (!result.ok) return result;
   const made: Joined = joined(result.layout, naming, kit, host);
   if (!made.ok) return made;
-  return { ok: true, cave: { layout: result.layout, record: made.record, zone: made.zone, attempts: result.attempts } };
+  return { ok: true, cave: { layout: result.layout, record: made.record, zone: made.zone } };
 }

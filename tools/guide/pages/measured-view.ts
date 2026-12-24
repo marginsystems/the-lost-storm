@@ -13,7 +13,6 @@ export interface Bars {
   readonly hint: string;
   readonly value: (measure: BuildMeasure) => number | null;
   readonly show: (value: number) => string;
-  readonly lowerIsBetter: boolean;
 }
 
 export function reach(measure: PlayMeasure, level: number): LevelReach | null {

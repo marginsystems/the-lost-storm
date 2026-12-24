@@ -22,7 +22,6 @@ export interface CoursePoint {
 export interface FallShape {
   readonly from: number;
   readonly land: number;
-  readonly end: number;
   readonly heading: number | null;
   readonly course: readonly CoursePoint[];
 }
@@ -111,5 +110,5 @@ export function fallShape(root: Object3D, clip: AnimationClip, hips: Object3D, h
   const last: Sample | undefined = samples.at(-1);
   const x: number = last === undefined ? 0 : last.head.x - last.hips.x;
   const z: number = last === undefined ? 0 : last.head.z - last.hips.z;
-  return { from, land, end: clip.duration, heading: Math.hypot(x, z) < headTall * FALL_SHAPE.stretched ? null : Math.atan2(x, z), course: courseOf(samples, from, land) };
+  return { from, land, heading: Math.hypot(x, z) < headTall * FALL_SHAPE.stretched ? null : Math.atan2(x, z), course: courseOf(samples, from, land) };
 }

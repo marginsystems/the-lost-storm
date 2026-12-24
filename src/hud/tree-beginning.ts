@@ -28,7 +28,6 @@ export interface Beginning {
   readonly path: ChartPath;
   readonly family: WeaponGroup | null;
   readonly suits: boolean;
-  readonly angle: number;
 }
 
 export type BeginningLayout = 'ring' | 'column' | 'row';
@@ -51,7 +50,7 @@ export function beginnings(content: Content, held: string | null): readonly Begi
     .flatMap((node: SkillTreeNodeDef): Beginning[] => {
       const path: ChartPath | undefined = content.chart.paths.find((entry: ChartPath): boolean => entry.id === node.path);
       if (path === undefined) return [];
-      return [{ node, path, family: node.weapon === null ? null : weaponGroup(content, node.weapon), suits: node.weapon !== null && node.weapon === held, angle: Math.atan2(node.row, node.column) }];
+      return [{ node, path, family: node.weapon === null ? null : weaponGroup(content, node.weapon), suits: node.weapon !== null && node.weapon === held }];
     });
 }
 

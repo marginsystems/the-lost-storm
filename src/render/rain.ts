@@ -94,7 +94,6 @@ export interface Torch {
 }
 
 export interface Rain {
-  readonly shared: RainShared;
   readonly mid: RainLayerUniforms;
   readonly midSeeds: InstancedBufferAttribute;
   readonly shown: number;
@@ -255,7 +254,6 @@ export function createRain(scene: Scene, budget: RainBudget, shared: RainShared,
   let shown: number = 0;
 
   return {
-    shared,
     mid: midLayer.uniforms,
     midSeeds: midLayer.seeds,
     get shown(): number {

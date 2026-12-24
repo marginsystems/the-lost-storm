@@ -35,7 +35,6 @@ export interface LightArms {
   readonly meshes: readonly Mesh<BoxGeometry, ShaderMaterial>[];
   place(this: void, x: number, y: number, z: number): void;
   pose(this: void, at: ArmPose): void;
-  dispose(this: void): void;
 }
 
 const FIRE_CORE: Color = new Color(0xffe2a0);
@@ -70,9 +69,6 @@ export function createLightArms(color: Color, radius: number, heading: number, s
       }
       glow.pose(halo.strength * strength, time);
       heart.pose(core.strength * strength * strength, time);
-    },
-    dispose(): void {
-      for (const light of lights) light.dispose();
     },
   };
 }

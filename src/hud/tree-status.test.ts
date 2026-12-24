@@ -4,7 +4,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { Content, SkillTreeNodeDef } from '../../sim/content/types.ts';
 import { findNode } from '../../sim/progression.ts';
 import { reachable } from './chart-parts.ts';
-import { costLine, lockedLine, pointsPrompt, statusLine, takenLine, treeNodeStatus } from './tree-status.ts';
+import { lockedLine, pointsPrompt, statusLine, takenLine, treeNodeStatus } from './tree-status.ts';
 
 const CONTENT: Content = loadContent();
 
@@ -44,8 +44,7 @@ void test('a taken place says why it cannot be given back', (): void => {
   assert.equal(takenLine('root'), 'Taken · everything you hold grows from here');
 });
 
-void test('the card lines name the cost and the reason', (): void => {
-  assert.equal(costLine(), 'Cost 1 skill point');
+void test('the card lines name the reason', (): void => {
   assert.equal(statusLine({ kind: 'no_points' }, false), 'No skill points to spend');
   assert.equal(statusLine({ kind: 'available' }, false), 'Click to allocate');
   assert.equal(statusLine({ kind: 'available' }, true), 'Tap to allocate');

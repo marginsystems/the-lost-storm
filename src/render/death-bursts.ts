@@ -24,7 +24,6 @@ export const FALL = {
   burnEmbers: 22,
   burnFlames: 14,
   burnLight: 22,
-  burnRing: 2.6,
   burnRingTime: 0.38,
   lightningSparks: 20,
   lightningLight: 24,

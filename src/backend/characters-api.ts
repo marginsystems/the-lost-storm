@@ -4,9 +4,8 @@ import { errorCodeOf, exchange, failureOf, headers, succeeded } from './api.ts';
 import type { Answer, Failure, FetchFn } from './api.ts';
 import type { ServerCharacter, ServerRoster } from './roster.ts';
 
-export const CHARACTERS_API: { readonly path: string; readonly usernamePath: string; readonly textChars: number; readonly listed: number } = {
+export const CHARACTERS_API: { readonly path: string; readonly textChars: number; readonly listed: number } = {
   path: '/v1/characters',
-  usernamePath: '/v1/account/username',
   textChars: 64,
   listed: 8,
 };

@@ -13,8 +13,6 @@ import { key, t, tn } from '../../sim/text/translate.ts';
 export interface GameBoard {
   setPlaying(playing: boolean): void;
   noteLevel(level: number): void;
-  toggle(): void;
-  close(): boolean;
 }
 
 export interface GameBoardOptions {
@@ -146,7 +144,5 @@ export function mountGameBoard(hud: HTMLElement, lobby: Lobby, options: GameBoar
       if (level !== null && next > level) lobby.feed.soon(GAME_BOARD.afterLevelMs);
       level = next;
     },
-    toggle,
-    close,
   };
 }

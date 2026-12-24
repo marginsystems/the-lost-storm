@@ -5,7 +5,7 @@ import { loadContent } from '../content/content.ts';
 import type { Content } from '../content/types.ts';
 import { generateItem } from '../items.ts';
 import type { Vec2 } from '../math.ts';
-import { distance, dot, sub } from '../math.ts';
+import { distance, dot } from '../math.ts';
 import { createRng } from '../rng.ts';
 import { countOf, withCount } from '../stacks.ts';
 import { dropFromInventory } from './character.ts';
@@ -97,7 +97,7 @@ void test('the first blade appears ahead after the journal, and picking it up pu
   stepWorld(world, [], DT);
   assert.notEqual(world.shore, null);
   const blade: GroundItem = must(findOf(world, 'blade'), 'blade');
-  assert.ok(dot(sub(blade.pos, world.player.pos), world.heading) > 0);
+  assert.ok(dot({ x: blade.pos.x - world.player.pos.x, z: blade.pos.z - world.player.pos.z }, world.heading) > 0);
   assert.ok(distance(world.player.pos, blade.pos) <= BLADE_SIGHT);
   const inPickupRange = (): boolean => distance(world.player.pos, blade.pos) <= content.player.pickupRadius;
   assert.equal(inPickupRange(), false);

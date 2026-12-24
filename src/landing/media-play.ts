@@ -8,7 +8,6 @@ export const MEDIA = {
   nearMargin: '400px 0px',
   slowConnections: ['slow-2g', '2g', '3g'],
   playShare: 0.35,
-  shownClass: 'shown',
   onClass: 'on',
   reducedQuery: '(prefers-reduced-motion: reduce)',
 } as const;

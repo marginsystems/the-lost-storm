@@ -35,7 +35,6 @@ export interface RecordLine {
 }
 
 export interface FoundLine {
-  readonly rarity: string;
   readonly name: string;
   readonly count: number;
 }
@@ -78,7 +77,7 @@ export function foundTotal(found: Readonly<Record<string, number>>): number {
 export function foundLines(content: Content, found: Readonly<Record<string, number>>): readonly FoundLine[] {
   return content.rarities.flatMap((rarity: RarityDef): FoundLine[] => {
     const count: number = whole(found[rarity.id] ?? 0);
-    return count > 0 ? [{ rarity: rarity.id, name: rarity.name, count }] : [];
+    return count > 0 ? [{ name: rarity.name, count }] : [];
   });
 }
 

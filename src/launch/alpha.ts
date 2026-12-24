@@ -106,10 +106,6 @@ export function readAlphaRules(value: unknown): AlphaRules {
   return { complete: readCompletion(value['complete']), milestones: list.map(readMilestone) };
 }
 
-export function codePoints(text: string): number {
-  return text.match(ANY_POINT)?.length ?? 0;
-}
-
 export function cleanText(raw: string): string {
   const flat: string = raw.replace(WHITESPACE, ' ').replace(CONTROL, '').trim();
   const points: readonly string[] = flat.match(ANY_POINT) ?? [];

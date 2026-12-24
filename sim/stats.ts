@@ -355,11 +355,6 @@ export function damageTakenScale(stats: StatBlock, type: DamageType, rules: Resi
   return armour;
 }
 
-export function averageHit(stats: StatBlock): number {
-  const base: number = ((stats.damageMin + stats.damageMax) / 2) * (1 + stats.damagePercent);
-  return base * (1 + Math.min(1, stats.critChance) * (stats.critMultiplier - 1));
-}
-
 export function effectiveAttackSpeed(stats: StatBlock): number {
   return Math.max(MIN_ATTACK_SPEED, stats.attackSpeed);
 }

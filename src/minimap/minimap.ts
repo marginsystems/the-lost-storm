@@ -60,7 +60,6 @@ export interface MinimapHooks {
 export interface Minimap {
   update(dt: number): void;
   close(): boolean;
-  readonly mode: MinimapMode;
 }
 
 interface MapRoom {
@@ -270,9 +269,6 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   };
 
   return {
-    get mode(): MinimapMode {
-      return mode;
-    },
     close(): boolean {
       if (mode === 'corner') return false;
       setMode('corner');

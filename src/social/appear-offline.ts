@@ -7,11 +7,7 @@ export const APPEAR_OFFLINE = {
   failed: key('That could not be saved. Try again in a moment.'),
 } as const;
 
-export interface AppearOfflineSwitch {
-  readonly row: HTMLDivElement;
-}
-
-export function mountAppearOffline(parent: HTMLElement, flow: Pick<SocialFlow, 'subscribe' | 'state' | 'setAppearOffline'>): AppearOfflineSwitch {
+export function mountAppearOffline(parent: HTMLElement, flow: Pick<SocialFlow, 'subscribe' | 'state' | 'setAppearOffline'>): void {
   const row: HTMLDivElement = el('div', 'appear-offline', parent);
   label('set-name appear-offline-label', t(APPEAR_OFFLINE.text), row);
   const toggle: HTMLButtonElement = el('button', 'set-switch', row);
@@ -27,5 +23,4 @@ export function mountAppearOffline(parent: HTMLElement, flow: Pick<SocialFlow, '
     toggle.setAttribute('aria-checked', String(state.appearOffline === true));
     trouble.classList.toggle('shown', state.privacyFailed);
   });
-  return { row };
 }

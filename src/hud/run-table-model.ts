@@ -1,5 +1,5 @@
 import type { DepthLaw, RunCondition, RunReward, TemperPillar, TemperPillarDef, WardenKind } from '../../sim/content/run-table-types.ts';
-import type { Content, DropLean, MonsterDef, StatMod, ZoneDef } from '../../sim/content/types.ts';
+import type { Content, DropLean, StatMod, ZoneDef } from '../../sim/content/types.ts';
 import { leanOf } from '../../sim/content/lean-rules.ts';
 import { forgeOpen } from '../../sim/world/clockforge.ts';
 import { slotName } from '../../sim/items.ts';
@@ -8,7 +8,7 @@ import { heldByLaw, lawAt, openPins } from '../../sim/world/depth-law.ts';
 import { wardenKind } from '../../sim/world/warden-kind.ts';
 import { affinityLine } from './boss-bar.ts';
 import { pinPrices, reachedLevels, runPrice } from '../../sim/world/run-table.ts';
-import { levelKinds, pickChoices, pickName } from '../../sim/world/run-picks.ts';
+import { pickChoices, pickName } from '../../sim/world/run-picks.ts';
 import type { PickChoice } from '../../sim/world/run-picks.ts';
 import { LADDER, paceTarget, clampDepth, clashIn, conditionFrom, dangerOf, depthLevel, depthPressure, leanBoostOf, maxUnlockedDepth, pinned, setupReward, tooEarly } from '../../sim/world/run-state.ts';
 import type { PinnedCondition } from '../../sim/world/run-state.ts';
@@ -28,15 +28,6 @@ export interface TablePick {
   readonly pins: readonly RunPin[];
 }
 
-export interface LevelRow {
-  readonly id: string;
-  readonly name: string;
-  readonly range: string;
-  readonly holds: string;
-  readonly lean: string;
-  readonly chosen: boolean;
-}
-
 export interface GroundFloorChip {
   readonly id: string;
   readonly label: string;
@@ -45,7 +36,6 @@ export interface GroundFloorChip {
 }
 
 export interface GroundChainCard {
-  readonly id: string;
   readonly name: string;
   readonly lean: string;
   readonly chosen: boolean;
@@ -118,8 +108,6 @@ export interface TemperView {
   readonly spent: number;
   readonly available: number;
   readonly maxMarks: number;
-  readonly bestDepth: number;
-  readonly clears: number;
   readonly canReset: boolean;
   readonly pillars: readonly TemperPillarRow[];
 }
@@ -132,15 +120,12 @@ export interface TableAction {
 }
 
 export interface TableView {
-  readonly minLevel: number;
-  readonly playerLevel: number;
   readonly locked: boolean;
   readonly lockBanner: string | null;
   readonly summary: string;
   readonly destination: string;
   readonly depth: DepthView;
   readonly acts: readonly ActTabGroup[];
-  readonly levels: readonly LevelRow[];
   readonly presets: readonly PresetChip[];
   readonly conditions: readonly ConditionRow[];
   readonly pinsUsed: number;
@@ -232,10 +217,6 @@ export function leanLabel(content: Content, zoneId: string): string {
   for (const slot of lean.slots) parts.push(slotName(slot));
   if (lean.legendary > 1) parts.push(t('{percent} Legendaries', { percent: percent(lean.legendary - 1) }));
   return parts.join(' · ');
-}
-
-function holdsText(kinds: readonly MonsterDef[]): string {
-  return kinds.map((kind: MonsterDef): string => kind.name).join(', ');
 }
 
 function conditionOf(content: Content, id: string): RunCondition | null {
@@ -361,7 +342,6 @@ function actGroups(world: World, chosenId: string | null): ActTabGroup[] {
         chosen: zone.id === chosenId,
       }));
       return {
-        id: chainId,
         name: first?.name ?? chainId,
         lean: first === undefined ? '' : leanLabel(content, first.id),
         chosen: floors.some((floor: GroundFloorChip): boolean => floor.chosen),
@@ -458,8 +438,6 @@ function temperView(world: World): TemperView {
     spent,
     available,
     maxMarks: def.maxMarks,
-    bestDepth: world.run.bestDepth,
-    clears: world.run.clears,
     canReset: spent > 0,
     pillars,
   };
@@ -552,22 +530,12 @@ export function tableView(world: World, pick: TablePick): TableView {
     active: samePins(pick.pins, preset.pins),
   }));
   return {
-    minLevel,
-    playerLevel,
     locked,
     lockBanner,
     summary: summaryLine(world),
     destination,
     depth: depthInfo,
     acts: actGroups(world, zone?.id ?? null),
-    levels: reached.map((entry: ZoneDef): LevelRow => ({
-      id: entry.id,
-      name: entry.name,
-      range: t('Level {level}', { level: depthInfo.level }),
-      holds: holdsText(levelKinds(content, entry)),
-      lean: leanLabel(content, entry.id),
-      chosen: entry.id === zone?.id,
-    })),
     presets,
     conditions,
     pinsUsed: pick.pins.length,

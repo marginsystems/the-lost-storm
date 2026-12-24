@@ -4,7 +4,6 @@ interface WellTuning {
   readonly stone: number;
   readonly steps: number;
   readonly drop: number;
-  readonly far: number;
   readonly sky: number;
   readonly skyFade: number;
   readonly skyWall: number;
@@ -42,7 +41,6 @@ export const PLACE_WELL: WellTuning = {
   stone: 0.42,
   steps: 7,
   drop: 0.27,
-  far: 40,
   sky: 0.3,
   skyFade: 1.1,
   skyWall: 0.55,

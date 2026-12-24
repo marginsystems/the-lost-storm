@@ -57,7 +57,6 @@ export interface Trigger {
 export type { StingerLocator };
 
 export interface AudioSystem {
-  readonly controls: AudioControls;
   readonly configured: boolean;
   readonly health: LoadHealth;
   readonly running: boolean;
@@ -341,7 +340,6 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   });
 
   return {
-    controls,
     configured: base !== null,
     health,
     get running(): boolean {

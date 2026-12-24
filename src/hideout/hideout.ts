@@ -258,7 +258,6 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       toasts,
       teleport: (name: string): boolean => teleport.ask(name),
       canTeleport: (): boolean => teleport.available(),
-      zoneName,
       openFriends: (): void => social.open('friends'),
       friendsOpen: (): boolean => social.isOpen(),
       content: parts.content,

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { LIGHTNING_CLUSTER, LIGHTNING_KINDS } from '../../sim/content/parse-weather.ts';
 import type { ZoneLightning } from '../../sim/content/road-types.ts';
 import { LIGHTNING } from './lightning.ts';
-import type { Thunder, Weather } from './weather.ts';
+import type { Weather } from './weather.ts';
 import { createFlashLimiter, createWeather, pickKind, WEATHER } from './weather.ts';
 import type { FlashLimiter } from './weather.ts';
 
@@ -131,26 +131,16 @@ void test('a near strike swings the key light to its side and a sheet strike lif
   assert.ok(sheet.light.amount > 0);
 });
 
-void test('a forked strike shows its bolt only while its strokes burn, and thunder arrives by distance', (): void => {
+void test('a forked strike shows its bolt only while its strokes burn', (): void => {
   const weather: Weather = createWeather(seeded(11));
   weather.setLightning({ ...STORM, kinds: { sheet: 0, near: 0, fork: 1 } });
   weather.update(1.003);
   assert.ok(weather.bolt.shown > 0);
   for (let step: number = 0; step < 60; step += 1) weather.update(1 / 60);
   assert.equal(weather.bolt.shown, 0);
-  let heard: Thunder[] = [];
-  for (let step: number = 0; step < 60 * 20 && heard.length === 0; step += 1) {
-    weather.update(1 / 60);
-    heard = weather.takeThunder();
-  }
-  const kinds: string[] = heard.map((thunder: Thunder): string => thunder.kind);
-  const loudness: number[] = heard.map((thunder: Thunder): number => thunder.loudness);
-  assert.deepEqual(kinds, ['fork']);
-  assert.ok(loudness.every((value: number): boolean => value > 0));
-  assert.deepEqual(weather.takeThunder(), []);
 });
 
-void test('each moment strike plays once, and several landing together merge into one or two, and a hit pulse is a plain glow with no thunder', (): void => {
+void test('several moment strikes landing together are over within six seconds, and a hit pulse is a plain glow', (): void => {
   const weather: Weather = createWeather(seeded(13));
   weather.setLightning(null);
   for (let index: number = 0; index < 4; index += 1) weather.strike(1);
@@ -160,15 +150,12 @@ void test('each moment strike plays once, and several landing together merge int
     if (weather.flash > 0.05) lit = step;
   }
   assert.ok(lit < 60 * 6);
-  const heard: number = weather.takeThunder().length;
-  assert.ok(heard >= 1 && heard <= 2);
   weather.pulse(0.5);
   weather.update(1 / 60);
   weather.update(1 / 60);
   assert.ok(weather.flash > 0.1);
   for (let step: number = 0; step < 60 * 3; step += 1) weather.update(1 / 60);
   assert.equal(weather.flash, 0);
-  assert.deepEqual(weather.takeThunder(), []);
 });
 
 void test('the limiter counts a rise from a shallow dip as a flash, so a strike that never fully darkens cannot slip past the cap', (): void => {

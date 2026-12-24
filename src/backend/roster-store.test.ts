@@ -10,7 +10,7 @@ import type { CharactersApi, CreateResult } from './characters-api.ts';
 import { SAVE_KEY } from './local.ts';
 import { activeSlot, ROSTER, ROSTER_KEY } from './roster.ts';
 import type { Roster, Slot } from './roster.ts';
-import { addCharacter, loadRoster, noteActive, parkedKey, prepareRoster, readSummary, reconcileRoster, removeCharacter, switchCharacter, UNREADABLE_ROSTER_KEY } from './roster-store.ts';
+import { addCharacter, loadRoster, noteActive, parkedKey, prepareRoster, reconcileRoster, removeCharacter, switchCharacter, UNREADABLE_ROSTER_KEY } from './roster-store.ts';
 import type { RosterPlace } from './roster-store.ts';
 import { parseSyncRecord, serializeSyncRecord, SYNC_KEY } from './sync-record.ts';
 
@@ -261,9 +261,6 @@ void test('a guest with local characters who signs in to an account with no room
 });
 
 void test('the lobby summary reads the level and hero from a save and nothing else', (): void => {
-  assert.deepEqual(readSummary(JSON.stringify({ level: 3, hero: 'woman', name: 'ignored' })), { name: null, hero: 'woman', level: 3 });
-  assert.deepEqual(readSummary('not json'), { name: null, hero: null, level: null });
-  assert.deepEqual(readSummary(null), { name: null, hero: null, level: null });
   const store = createMemoryStore();
   prepareRoster(place(store, null));
   const noted: Roster = noteActive(place(store, null), { name: 'Grey Heron', hero: 'man', level: 7 });

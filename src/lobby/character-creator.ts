@@ -23,7 +23,6 @@ interface Palette {
 
 interface SwatchField {
   readonly key: SwatchKey;
-  readonly fieldset: HTMLFieldSetElement;
   readonly inputs: readonly HTMLInputElement[];
 }
 
@@ -101,7 +100,7 @@ function swatchField(parent: HTMLElement, palette: Palette, onPick: (key: Swatch
     setVar(chip, '--creator-swatch', swatch.color);
     return input;
   });
-  return { key: palette.key, fieldset, inputs };
+  return { key: palette.key, inputs };
 }
 
 function stepButton(parent: HTMLElement, glyph: string, title: string, go: () => void): void {

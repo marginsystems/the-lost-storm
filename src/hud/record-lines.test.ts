@@ -33,7 +33,7 @@ void test('items found add up across rarities and list them in rarity order with
   const high = must(second, 'second rarity');
   const found: Record<string, number> = { [high.id]: 2, [low.id]: 5 };
   assert.equal(foundTotal(found), 7);
-  assert.deepEqual(foundLines(content, found), [{ rarity: low.id, name: low.name, count: 5 }, { rarity: high.id, name: high.name, count: 2 }]);
+  assert.deepEqual(foundLines(content, found), [{ name: low.name, count: 5 }, { name: high.name, count: 2 }]);
 });
 
 void test('your own record comes from the save: every line in order, the zone by its name', (): void => {

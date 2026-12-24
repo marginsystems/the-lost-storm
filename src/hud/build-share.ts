@@ -11,7 +11,6 @@ export const BUILD_SHARE = {
   storageKey: 'the-lost-storm.shared-build.v1',
   maxNodes: 256,
   maxSkills: 8,
-  maxNameChars: 40,
   maxEncodedChars: 4096,
   hashWidths: [3, 4],
   maxTextBytes: 255,

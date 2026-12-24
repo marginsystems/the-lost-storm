@@ -30,7 +30,6 @@ import { floorUp } from './terrain-lift.ts';
 
 export const STORM_EFFECTS = {
   arcsHeight: 0.15,
-  blinkTime: 0.3,
   areaGlow: 0.34,
   areaFill: 0.2,
   gapFill: 0.035,
@@ -72,11 +71,6 @@ export const STORM_EFFECTS = {
   chargeLightDecay: 1.6,
   arcTime: 0.22,
   releaseWave: 0.8,
-  blinkHeight: 1,
-  stepPool: 1.4,
-  stepMotes: 16,
-  stepWakeEvery: 0.25,
-  stepWakeLift: 1.3,
   strikeReach: 0.5,
   lashStagger: 0.035,
   crackleSparks: 6,
@@ -114,7 +108,6 @@ interface AreaView {
   readonly cover: VfxCover | null;
   heat: number;
   readonly delivery: AreaDelivery;
-  readonly duration: number;
   readonly ownerId: number;
   readonly skillId: string;
   readonly center: { x: number; z: number };
@@ -175,7 +168,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
       pool.show(shadow?.strength ?? 0);
       kit.addObject(pool.mesh);
     }
-    areas.set(area.id, { light, pool, depth: shadow?.strength ?? 0, glow: shine, color, foam: area.skill.vfx.water === null ? null : kit.colorOf(area.skill.vfx.water.foam), fire: burnsAsFire(area.skill.vfx) && !aura, aura, cover, heat: 0, delivery, duration: delivery.duration, ownerId: area.offence.sourceId, skillId: area.skill.id, center: { x: area.pos.x, z: area.pos.z }, age: 0, moteTimer: 0, lashes: 0 });
+    areas.set(area.id, { light, pool, depth: shadow?.strength ?? 0, glow: shine, color, foam: area.skill.vfx.water === null ? null : kit.colorOf(area.skill.vfx.water.foam), fire: burnsAsFire(area.skill.vfx) && !aura, aura, cover, heat: 0, delivery, ownerId: area.offence.sourceId, skillId: area.skill.id, center: { x: area.pos.x, z: area.pos.z }, age: 0, moteTimer: 0, lashes: 0 });
     if (aura) return;
     if (gap && delivery.slow < 1 && cover === null) kit.flashLight(area.pos.x, 3, area.pos.z, color, STORM_EFFECTS.gapLight);
   };

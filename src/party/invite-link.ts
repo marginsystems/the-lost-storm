@@ -35,10 +35,6 @@ export function buildInviteUrl(site: string | null, heroName: string | null): st
   return url.toString();
 }
 
-export function readInviteParam(search: string): string | null {
-  return sanitizeInviteName(new URLSearchParams(search).get(INVITE_LINK.param));
-}
-
 export function captureInviteFromLocation(search: string, store: KeyValueStore): string | null {
   const params: URLSearchParams = new URLSearchParams(search);
   if (params.has(INVITE_LINK.param)) {

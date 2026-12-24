@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ChatLine } from '../backend/live-protocol.ts';
 import type { ChatEntry, ChatState } from './chat.ts';
-import { EMPTY_CHAT, receive, speaker } from './chat.ts';
+import { EMPTY_CHAT, receive } from './chat.ts';
 
 const ANNOUNCEMENT: ChatLine = {
   id: 10,
@@ -14,19 +14,17 @@ const ANNOUNCEMENT: ChatLine = {
   system: true,
 };
 
-void test('system announcements never mark as own, never add autocomplete names, and report no speaker', (): void => {
+void test('system announcements never mark as own and never add autocomplete names', (): void => {
   let state: ChatState = receive(EMPTY_CHAT, { type: 'welcome', you: 'c1', chat: [ANNOUNCEMENT] });
   assert.deepEqual(state.names, []);
   const first: ChatEntry | undefined = state.entries[0];
   assert.ok(first !== undefined && first.kind === 'line');
   assert.equal(first.own, false);
   assert.equal(first.line.system, true);
-  assert.equal(speaker(first), null);
 
   state = receive(state, { type: 'said', line: { ...ANNOUNCEMENT, id: 11, from: 'c1', own: true } });
   assert.deepEqual(state.names, []);
   const second: ChatEntry | undefined = state.entries[1];
   assert.ok(second !== undefined && second.kind === 'line');
   assert.equal(second.own, false);
-  assert.equal(speaker(second), null);
 });

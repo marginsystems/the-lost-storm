@@ -8,8 +8,6 @@ const TWO_PI: number = Math.PI * 2;
 
 interface Island {
   readonly id: number;
-  readonly u0: number;
-  readonly u1: number;
   readonly v0: number;
   readonly v1: number;
   readonly kind: 'long' | 'side' | 'bang' | 'crown' | 'bangLeft' | 'bangRight' | 'inner';
@@ -201,7 +199,7 @@ function detectIslands(mask: Uint8Array, size: number): { readonly islandMap: In
       const u1: number = x1 / size;
       const v0: number = y0 / size;
       const v1: number = y1 / size;
-      islands.push({ id, u0, u1, v0, v1, kind: classifyIsland(u0, u1, v0, v1) });
+      islands.push({ id, v0, v1, kind: classifyIsland(u0, u1, v0, v1) });
     }
   }
 

@@ -42,7 +42,6 @@ interface Cdp {
 
 interface Started {
   readonly process: ChildProcess;
-  readonly label: string;
 }
 
 function pause(ms: number): Promise<void> {
@@ -63,7 +62,7 @@ async function startServer(port: number): Promise<{ readonly url: string; readon
   if (taken) throw new Error(`Port ${port} is already served by another process, which may be another checkout; pass a free --port`);
   const server: ChildProcess = spawn('npx', ['vite', '--port', String(port), '--strictPort'], { stdio: 'ignore', detached: true });
   await until('the dev server', BENCH.serverWaitMs, async (): Promise<boolean | null> => ((await fetch(`${url}/play/`)).ok ? true : null));
-  return { url, started: { process: server, label: 'dev server' } };
+  return { url, started: { process: server } };
 }
 
 function startChrome(args: FightArgs): { readonly started: Started; readonly profile: string } {
@@ -71,7 +70,7 @@ function startChrome(args: FightArgs): { readonly started: Started; readonly pro
   mkdirSync(profile, { recursive: true });
   rmSync(join(profile, BENCH.portFile), { force: true });
   const flags: string[] = ['--headless=new', '--use-angle=metal', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--enable-precise-memory-info', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', `--force-device-scale-factor=${FIGHT_DEFAULTS.scale}`, `--window-size=${FIGHT_DEFAULTS.width},${FIGHT_DEFAULTS.height}`, ...(args.uncapped ? BENCH.uncappedFlags : []), '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'];
-  return { started: { process: spawn(args.chrome, flags, { stdio: 'ignore', detached: true }), label: 'Chrome' }, profile };
+  return { started: { process: spawn(args.chrome, flags, { stdio: 'ignore', detached: true }) }, profile };
 }
 
 function signalGroup(started: Started, signal: NodeJS.Signals): void {

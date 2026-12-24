@@ -97,11 +97,7 @@ import { showTouch } from './loot-landing.ts';
 import { handleEchoBurst, handleGuardedBurst, handleHazardBurst, handleReviveBurst, handleWorldBurst } from './effects-bursts.ts';
 import type { EffectBurstKit } from './effects-bursts.ts';
 export const EFFECTS = {
-  levelLight: 45,
-  levelRing: 2.4,
-  levelLightHeight: 1.6,
   ringTime: 0.42,
-  waveTime: 0.42,
   boltLight: 14,
   bladeLight: 9,
   bladeAhead: 0.5,
@@ -109,21 +105,8 @@ export const EFFECTS = {
   boltLightReach: 1.6,
   flashLights: 3,
   releaseSparks: 5,
-  phaseRing: 9,
-  phaseShake: 0.5,
-  defeatRing: 12,
-  defeatShake: 0.9,
-  defeatSparks: 90,
   castLift: 1.7,
   castReach: 0.6,
-  markRise: 0.4,
-  guardSparks: 14,
-  breakSparks: 30,
-  guardShake: 0.12,
-  breakShake: 0.35,
-  breakRing: 2.4,
-  guardHeight: 1.3,
-  guardBack: 0.5,
 } as const;
 
 export interface Effects {

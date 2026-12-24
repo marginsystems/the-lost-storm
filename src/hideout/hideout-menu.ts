@@ -64,7 +64,6 @@ export interface HideoutMenu {
   hover(id: string | null): void;
   handle(event: LiveEvent): void;
   frame(inHideout: boolean, hero: Spot): void;
-  isBlocked(name: string): boolean;
   openName(name: string, line: ChatLine | null, anchor: HTMLElement): void;
   closeName(within: HTMLElement): void;
   refreshBlocks(): void;
@@ -366,7 +365,6 @@ export function startHideoutMenu(options: HideoutMenuOptions): HideoutMenu {
       }
       if (anchor !== null) view.place(anchor);
     },
-    isBlocked: (name: string): boolean => isBlocked(blocks, name),
     closeName(within: HTMLElement): void {
       if (view.isOpen() && nameAnchor !== null && within.contains(nameAnchor)) view.close('outside');
     },

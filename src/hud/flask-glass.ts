@@ -11,9 +11,6 @@ export interface FlaskLayer {
 export interface FlaskArt {
   readonly width: number;
   readonly height: number;
-  readonly scale: number;
-  readonly full: number;
-  readonly empty: number;
   readonly lens: number;
   readonly surfaceHeight: number;
   readonly body: FlaskLayer;
@@ -393,5 +390,5 @@ export function buildFlaskArt(resource: FlaskResource, ticks: readonly number[],
   paintSurface(surface, resource, scale);
   paintTicks(glass.gloss, ticks, scale);
   paintCork(stopper, scale);
-  return { width: VIAL.width, height: VIAL.height, scale, full: VIAL.full, empty: liquidEmpty(), lens: SURFACE.lens, surfaceHeight: SURFACE.height, ...glass, surface, stopper };
+  return { width: VIAL.width, height: VIAL.height, lens: SURFACE.lens, surfaceHeight: SURFACE.height, ...glass, surface, stopper };
 }

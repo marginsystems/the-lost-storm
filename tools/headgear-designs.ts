@@ -145,7 +145,6 @@ const LOUPE = {
   glassAt: 0.75,
   dome: 0.0016,
   segments: 24,
-  reachBack: 9,
   smooth: 38,
 } as const;
 

@@ -114,11 +114,13 @@ void test('a browser without bitmaps or workers reads nothing here', async (): P
   assert.equal(await desk(false, true).reader.read(CANVAS, AREA), null);
 });
 
-void test('closing answers every open question and lets go of a late bitmap', async (): Promise<void> => {
-  const { reader, closedBitmaps, launched } = desk();
+void test('a worker that breaks lets go of a late bitmap', async (): Promise<void> => {
+  const { reader, say, closedBitmaps } = desk();
+  const asked: Promise<Blob | null> = reader.read(CANVAS, AREA);
+  await settle();
   const late: Promise<Blob | null> = reader.read(CANVAS, AREA);
-  reader.dispose();
+  say('error', null);
+  assert.equal(await asked, null);
   assert.equal(await late, null);
   assert.equal(closedBitmaps(), 1);
-  assert.equal(launched(), 0);
 });

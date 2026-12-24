@@ -10,15 +10,11 @@ import { RANKING_TABS, rankText, rankValueText, tabOf } from './lobby-model.ts';
 import type { RankingTab } from './lobby-model.ts';
 import { t } from '../../sim/text/translate.ts';
 
-export interface TitleLobby {
-  stop(): void;
-}
-
 type YouMode = 'hidden' | 'line';
 
 export const TITLE_LOBBY: { readonly tabProperty: string; readonly tabRowProperty: string; readonly tabColumns: number; readonly rankedClass: string } = { tabProperty: '--lobby-tab', tabRowProperty: '--lobby-tab-row', tabColumns: 3, rankedClass: 'ranked' };
 
-export function mountTitleLobby(root: HTMLElement, lobby: Lobby): TitleLobby {
+export function mountTitleLobby(root: HTMLElement, lobby: Lobby): void {
   root.classList.add(TITLE_LOBBY.rankedClass);
   const panel: LobbyPanel = createLobbyPanel(root, { title: COMPACT.title, rows: COMPACT.rows, ticker: true, pick: (name: string): void => lobby.profiles.open(name) });
   const tabs: HTMLDivElement = el('div', 'lobby-tabs', null);
@@ -98,22 +94,13 @@ export function mountTitleLobby(root: HTMLElement, lobby: Lobby): TitleLobby {
     buttons.set(tab.by, made);
   }
 
-  const unsubscribes: (() => void)[] = RANKINGS.map((by: Ranking): (() => void) =>
+  for (const by of RANKINGS) {
     lobby.boards[by].subscribe((board: Leaderboard | null): void => {
       if (by === active) paint(board);
-    }),
-  );
-  const unwatch: () => void = watchFocus(lobby.boards.level);
+    });
+  }
+  watchFocus(lobby.boards.level);
   lobby.feed.every(COMPACT.refreshMs);
   select('level', false);
   for (const by of RANKINGS) void lobby.boards[by].refresh(true);
-
-  return {
-    stop(): void {
-      for (const unsubscribe of unsubscribes) unsubscribe();
-      for (const by of RANKINGS) if (by !== 'level') lobby.boards[by].every(0);
-      unwatch();
-      panel.stop();
-    },
-  };
 }

@@ -7,7 +7,6 @@ import { key, t } from '../../sim/text/translate.ts';
 const VOLUME = {
   step: 0.01,
   percent: 100,
-  svgNamespace: 'http://www.w3.org/2000/svg',
   troubleText: key('Sound files could not be loaded'),
 } as const;
 

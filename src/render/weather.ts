@@ -61,12 +61,6 @@ export interface SkyFlash {
   readonly dip: number;
 }
 
-export interface Thunder {
-  readonly kind: StrikeKind;
-  readonly distance: number;
-  readonly loudness: number;
-}
-
 export interface ForkBolt {
   readonly shown: number;
   readonly angle: number;
@@ -79,7 +73,6 @@ export interface Weather {
   pulse(power: number): void;
   setLightning(lightning: ZoneLightning | null): void;
   setSoft(soft: boolean): void;
-  takeThunder(): Thunder[];
   readonly flash: number;
   readonly light: SkyFlash;
   readonly bolt: ForkBolt;
@@ -93,7 +86,6 @@ interface Waiting {
 interface Running {
   readonly plan: StrikePlan;
   readonly start: number;
-  thundered: boolean;
 }
 
 const DARK: SkyFlash = { amount: 0, sheet: 0, dirX: 0, dirZ: 0, cool: 0, dip: 0 };
@@ -118,7 +110,6 @@ export function createWeather(random: () => number = Math.random): Weather {
   let soft: boolean = false;
   const running: Running[] = [];
   const deepTimes: number[] = [];
-  let thunder: Thunder[] = [];
   let waiting: Waiting[] = [];
   const limiter: FlashLimiter = createFlashLimiter();
   let light: SkyFlash = DARK;
@@ -132,7 +123,7 @@ export function createWeather(random: () => number = Math.random): Weather {
 
   const begin = (kind: StrikeKind, power: number, start: number): void => {
     const plan: StrikePlan = planStrike(kind, random, { soft, power, budget: budget() });
-    running.push({ plan, start, thundered: false });
+    running.push({ plan, start });
     for (const time of plan.deepTimes) deepTimes.push(start + time);
     if (kind === 'fork') bolt = { shown: 0, angle: plan.angle, seed: random() };
   };
@@ -195,11 +186,6 @@ export function createWeather(random: () => number = Math.random): Weather {
     setSoft(next: boolean): void {
       soft = next;
     },
-    takeThunder(): Thunder[] {
-      const taken: Thunder[] = thunder;
-      thunder = [];
-      return taken;
-    },
     update(dt: number): void {
       now += dt;
       untilStrike -= dt;
@@ -217,11 +203,6 @@ export function createWeather(random: () => number = Math.random): Weather {
           begin(pickKind(lightning.kinds, random()), 1, now + untilStrike);
           untilStrike = nextWait(lightning);
         }
-      }
-      for (const entry of running) {
-        if (entry.thundered || entry.plan.distance <= 0 || now - entry.start < entry.plan.thunderDelay) continue;
-        entry.thundered = true;
-        thunder.push({ kind: entry.plan.kind, distance: entry.plan.distance, loudness: Math.min(1, LIGHTNING.soundSpeed * 2 / entry.plan.distance) });
       }
       sampleAll();
       let kept: number = 0;

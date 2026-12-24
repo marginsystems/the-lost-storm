@@ -23,7 +23,6 @@ const RUN_TABLE = {
   depthHeading: key('Depth'),
   groundHeading: key('Ground'),
   conditionsHeading: key('Conditions'),
-  quickHeading: key('Quick setup'),
 } as const;
 
 const FILTER_TABS: readonly { readonly id: ConditionCategory; readonly label: string }[] = [

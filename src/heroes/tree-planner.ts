@@ -10,7 +10,6 @@ export interface TreeNodeView {
   readonly name: string;
   readonly description: string;
   readonly kind: TreeNodeKind;
-  readonly path: string;
   readonly pathName: string;
   readonly pathTint: string;
   readonly specialty: string | null;
@@ -19,7 +18,6 @@ export interface TreeNodeView {
   readonly y: number;
   readonly radius: number;
   readonly bonuses: readonly string[];
-  readonly unlockSkill: string | null;
 }
 
 export interface TreeEdgeView {
@@ -33,7 +31,6 @@ export interface TreeEdgeView {
 }
 
 export interface TreePathLabel {
-  readonly id: string;
   readonly name: string;
   readonly tint: string;
   readonly x: number;
@@ -49,7 +46,7 @@ export interface TreeGraph {
 }
 
 export type ToggleOutcome =
-  | { readonly kind: 'ok'; readonly allocated: readonly string[]; readonly added: boolean }
+  | { readonly kind: 'ok'; readonly allocated: readonly string[] }
   | { readonly kind: 'refused'; readonly reason: 'max_nodes' | 'connect' | 'specialty' | 'root' | 'split' };
 
 export interface TreeStatLine {
@@ -61,7 +58,6 @@ export interface TreeBuildTotals {
   readonly points: number;
   readonly maxPoints: number;
   readonly keystones: readonly string[];
-  readonly notables: readonly string[];
   readonly unlockedSkills: readonly string[];
   readonly transforms: readonly string[];
   readonly stats: readonly TreeStatLine[];
@@ -127,7 +123,6 @@ export function buildTreeGraph(content: Content): TreeGraph {
       name: node.name,
       description,
       kind: node.kind,
-      path: node.path,
       pathName: pathInfo.name,
       pathTint: pathInfo.tint,
       specialty: specialtyNameOf(content, node.specialty),
@@ -136,7 +131,6 @@ export function buildTreeGraph(content: Content): TreeGraph {
       y: Math.round(node.row * SCALE * 10) / 10,
       radius: RADIUS[node.kind],
       bonuses,
-      unlockSkill: node.unlock === null ? null : (content.skills.get(node.unlock)?.name ?? node.unlock),
     };
   });
   const byId: Map<string, TreeNodeView> = new Map<string, TreeNodeView>(nodes.map((node: TreeNodeView): [string, TreeNodeView] => [node.id, node]));
@@ -162,7 +156,6 @@ export function buildTreeGraph(content: Content): TreeGraph {
     const dist: number = Math.hypot(tipView.x, tipView.y);
     const factor: number = dist === 0 ? 1 : (dist + 22) / dist;
     labels.push({
-      id: path.id,
       name: path.name,
       tint: path.tint,
       x: Math.round(tipView.x * factor * 10) / 10,
@@ -217,7 +210,7 @@ export function togglePlannedNode(content: Content, allocated: readonly string[]
   const bounded: readonly string[] = clampAllocated(allocated);
   if (bounded.includes(nodeId)) {
     if (canRefund(content, bounded, nodeId)) {
-      return { kind: 'ok', allocated: bounded.filter((id: string): boolean => id !== nodeId), added: false };
+      return { kind: 'ok', allocated: bounded.filter((id: string): boolean => id !== nodeId) };
     }
     const isRoot: boolean = startingPlaces(content).includes(nodeId);
     return { kind: 'refused', reason: isRoot ? 'root' : 'split' };
@@ -230,7 +223,7 @@ export function togglePlannedNode(content: Content, allocated: readonly string[]
     if (node !== undefined && node.specialty !== null) return { kind: 'refused', reason: 'specialty' };
     return { kind: 'refused', reason: 'connect' };
   }
-  return { kind: 'ok', allocated: [...bounded, nodeId], added: true };
+  return { kind: 'ok', allocated: [...bounded, nodeId] };
 }
 
 export function searchTreeNodes(graph: TreeGraph, rawQuery: string): ReadonlySet<string> {
@@ -253,7 +246,6 @@ function formatRatioPercent(value: number): string {
 export function summarizeAllocatedTree(content: Content, allocated: readonly string[]): TreeBuildTotals {
   const held: ReadonlySet<string> = new Set<string>(allocated);
   const keystones: string[] = [];
-  const notables: string[] = [];
   const unlockedSkills: string[] = [];
   const transforms: string[] = [];
   const flatTotals: Map<StatId, number> = new Map<StatId, number>();
@@ -261,7 +253,6 @@ export function summarizeAllocatedTree(content: Content, allocated: readonly str
   for (const node of content.skillTree) {
     if (!held.has(node.id)) continue;
     if (node.kind === 'keystone') keystones.push(node.name);
-    else if (node.kind === 'notable') notables.push(node.name);
     if (node.unlock !== null) {
       const skillName: string = content.skills.get(node.unlock)?.name ?? node.unlock;
       if (!unlockedSkills.includes(skillName)) unlockedSkills.push(skillName);
@@ -296,7 +287,6 @@ export function summarizeAllocatedTree(content: Content, allocated: readonly str
     points: allocated.length,
     maxPoints: BUILD_SHARE.maxNodes,
     keystones,
-    notables,
     unlockedSkills,
     transforms,
     stats,

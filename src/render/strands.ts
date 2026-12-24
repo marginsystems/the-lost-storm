@@ -151,7 +151,6 @@ export interface Strands {
   update(dt: number): void;
   clear(): void;
   readonly active: number;
-  readonly capacity: number;
 }
 
 interface Point {
@@ -382,9 +381,6 @@ export function createStrands(parent: Object3D, capacity: number, random: () => 
   const heldLight = (slot: Slot): number => slot.held * (slot.flicker + slot.flash);
 
   return {
-    get capacity(): number {
-      return slots.length;
-    },
     get active(): number {
       let count: number = 0;
       for (const slot of slots) if (slot.mode !== 'free') count += 1;

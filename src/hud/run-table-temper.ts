@@ -10,7 +10,6 @@ const TEMPER = {
 } as const;
 
 interface TemperCardView {
-  readonly id: TemperPillar;
   readonly rank: HTMLElement;
   readonly current: HTMLElement;
   readonly next: HTMLElement;
@@ -72,7 +71,7 @@ export function createTemperPane(parent: HTMLElement, context: HudContext, marks
       context.api.send({ type: 'temper', pillar: row.id, delta: 1 });
       refresh();
     });
-    const built: TemperCardView = { id: row.id, rank, current, next, pips, minus, plus };
+    const built: TemperCardView = { rank, current, next, pips, minus, plus };
     temperCards.set(row.id, built);
     return built;
   };

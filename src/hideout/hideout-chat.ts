@@ -66,7 +66,6 @@ export interface ChatSocial {
   readonly toasts: SocialToasts;
   readonly teleport: (name: string) => boolean;
   readonly canTeleport: () => boolean;
-  readonly zoneName: (zone: string) => string | null;
   readonly openFriends: () => void;
   readonly friendsOpen: () => boolean;
   readonly content?: Content;

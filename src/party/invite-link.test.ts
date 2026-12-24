@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { KeyValueStore } from '../backend/backend.ts';
-import { buildInviteUrl, captureInviteFromLocation, clearStoredInvite, INVITE_LINK, readInviteParam, readStoredInvite, sanitizeInviteName } from './invite-link.ts';
+import { buildInviteUrl, captureInviteFromLocation, clearStoredInvite, INVITE_LINK, readStoredInvite, sanitizeInviteName } from './invite-link.ts';
 
 function memoryStore(): KeyValueStore {
   const data: Map<string, string> = new Map<string, string>();
@@ -30,7 +30,6 @@ void test('sanitizeInviteName strips control characters and rejects blank or ove
 
 void test('captureInviteFromLocation saves a URL join parameter and falls back to stored state', (): void => {
   const store: KeyValueStore = memoryStore();
-  assert.equal(readInviteParam('?join=Wren&utm_source=friend'), 'Wren');
   assert.equal(captureInviteFromLocation('?join=Wren&utm_source=friend', store), 'Wren');
   assert.equal(readStoredInvite(store), 'Wren');
   assert.equal(captureInviteFromLocation('', store), 'Wren');

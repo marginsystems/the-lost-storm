@@ -19,7 +19,6 @@ export interface FriendRow {
   readonly key: string;
   readonly kind: FriendRowKind;
   readonly name: string;
-  readonly here: boolean;
   readonly online: boolean;
   readonly zone: string | null;
 }
@@ -51,7 +50,7 @@ function byName(a: string, b: string): number {
 }
 
 function row(kind: FriendRowKind, name: string, here: boolean, online: boolean, zone: string | null): FriendRow {
-  return { key: `${kind}:${name.toLowerCase()}`, kind, name, here, online, zone };
+  return { key: `${kind}:${name.toLowerCase()}`, kind, name, online, zone };
 }
 
 function isOnline(entry: FriendEntry): boolean {

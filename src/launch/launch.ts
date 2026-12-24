@@ -24,7 +24,7 @@ import type { AskPrompt } from './ask-prompt.ts';
 import { ALPHA_RULES } from './data.ts';
 import { LINK_SET } from './link-set.ts';
 import { createFeedbackCard } from './feedback-card.ts';
-import type { CardHooks, CardMode, FeedbackCard } from './feedback-card.ts';
+import type { CardHooks, FeedbackCard } from './feedback-card.ts';
 import { createLaunchLoop } from './launch-loop.ts';
 import type { LaunchLoop, SendResult } from './launch-loop.ts';
 import { addPlayed, PLAYED_KEY, readPlayed } from './played.ts';
@@ -40,12 +40,10 @@ export interface LaunchOptions {
 }
 
 export interface Launch {
-  readonly canSend: boolean;
   readonly feedback: (() => void) | null;
   update(world: World, dt: number, playing: boolean): void;
   yieldSeat(taken: boolean): void;
   note(event: CountedEvent): void;
-  open(mode: CardMode): void;
   forgetPlayed(): void;
   keepPlayed(): void;
   rereadPlayed(): void;
@@ -171,7 +169,6 @@ export function startLaunch(options: LaunchOptions): Launch {
   });
 
   return {
-    canSend: loop !== null,
     feedback: loop === null ? null : (): void => card.open('ask'),
     update(world: World, dt: number, playing: boolean): void {
       zone = world.zone.id;
@@ -198,7 +195,6 @@ export function startLaunch(options: LaunchOptions): Launch {
       seatTaken = taken;
     },
     note: (event: CountedEvent): void => loop?.note(event),
-    open: (mode: CardMode): void => card.open(mode),
     keepPlayed: savePlayed,
     rereadPlayed: (): void => {
       played = readPlayed(store.read(PLAYED_KEY));

@@ -13,7 +13,6 @@ export const AURA = {
 } as const;
 
 export interface AuraReading {
-  readonly id: number;
   readonly skill: SkillDef;
   readonly timeLeft: number;
   readonly duration: number;
@@ -88,5 +87,5 @@ export function exposedScale(world: World, striker: Actor | null, target: Actor,
 export function heroAuras(world: World, hero: PlayerState): readonly AuraReading[] {
   return world.areas
     .filter((area: AreaState): boolean => area.ownerId === hero.id && auraOf(area.skill) !== null)
-    .map((area: AreaState): AuraReading => ({ id: area.id, skill: area.skill, timeLeft: Math.max(0, area.timeLeft), duration: auraDuration(area) }));
+    .map((area: AreaState): AuraReading => ({ skill: area.skill, timeLeft: Math.max(0, area.timeLeft), duration: auraDuration(area) }));
 }

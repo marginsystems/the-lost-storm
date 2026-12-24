@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PartyMember } from '../party/party-protocol.ts';
 import type { ChatState, ChatStep } from './chat.ts';
-import { CHAT_WORDS, command, destination, EMPTY_CHAT, PARTY, readers, receive, speaker } from './chat.ts';
+import { CHAT_WORDS, command, destination, EMPTY_CHAT, PARTY, readers, receive } from './chat.ts';
 import { parseChat } from './chat-command.ts';
 
 const EVERYONE: ChatState = receive(EMPTY_CHAT, { type: 'welcome', you: 'c1', chat: [] });
@@ -29,7 +29,7 @@ void test('party lines arrive once and name who spoke', (): void => {
   assert.equal(state.entries.length, 1);
   const entry = state.entries[0];
   assert.ok(entry !== undefined && entry.kind === 'party');
-  assert.equal(speaker(entry), 'Ash');
+  assert.equal(entry.line.name, 'Ash');
 });
 
 void test('a party line with no own flag is yours when it comes from you', (): void => {

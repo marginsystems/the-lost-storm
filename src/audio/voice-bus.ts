@@ -24,7 +24,6 @@ export interface RoomTap {
 
 export interface VoiceBus {
   readonly input: GainNode;
-  release(): void;
 }
 
 export interface DuckHold {
@@ -73,25 +72,20 @@ export function createDuckHold(holdSeconds: number = VOICE_BUS.duckHoldSeconds):
 }
 
 export function createVoiceBus(context: BaseAudioContext, destination: AudioNode): VoiceBus {
-  const nodes: AudioNode[] = [];
-  const keep = <T extends AudioNode>(node: T): T => {
-    nodes.push(node);
-    return node;
-  };
-  const input: GainNode = keep(context.createGain());
-  const highPass: BiquadFilterNode = keep(context.createBiquadFilter());
+  const input: GainNode = context.createGain();
+  const highPass: BiquadFilterNode = context.createBiquadFilter();
   highPass.type = 'highpass';
   highPass.frequency.value = VOICE_BUS.highPassHz;
   highPass.Q.value = VOICE_BUS.highPassQ;
-  const compressor: DynamicsCompressorNode = keep(context.createDynamicsCompressor());
+  const compressor: DynamicsCompressorNode = context.createDynamicsCompressor();
   compressor.threshold.value = VOICE_BUS.compressorThresholdDb;
   compressor.knee.value = VOICE_BUS.compressorKneeDb;
   compressor.ratio.value = VOICE_BUS.compressorRatio;
   compressor.attack.value = VOICE_BUS.compressorAttackSeconds;
   compressor.release.value = VOICE_BUS.compressorReleaseSeconds;
-  const dry: GainNode = keep(context.createGain());
+  const dry: GainNode = context.createGain();
   dry.gain.value = VOICE_BUS.dryGain;
-  const roomTone: BiquadFilterNode = keep(context.createBiquadFilter());
+  const roomTone: BiquadFilterNode = context.createBiquadFilter();
   roomTone.type = 'lowpass';
   roomTone.frequency.value = VOICE_BUS.roomCutoffHz;
 
@@ -102,11 +96,11 @@ export function createVoiceBus(context: BaseAudioContext, destination: AudioNode
   compressor.connect(roomTone);
 
   for (const tap of VOICE_BUS.taps) {
-    const delay: DelayNode = keep(context.createDelay(0.1));
+    const delay: DelayNode = context.createDelay(0.1);
     delay.delayTime.value = tap.delay;
-    const gain: GainNode = keep(context.createGain());
+    const gain: GainNode = context.createGain();
     gain.gain.value = tap.gain;
-    const panner: StereoPannerNode = keep(context.createStereoPanner());
+    const panner: StereoPannerNode = context.createStereoPanner();
     panner.pan.value = tap.pan;
     roomTone.connect(delay);
     delay.connect(gain);
@@ -116,8 +110,5 @@ export function createVoiceBus(context: BaseAudioContext, destination: AudioNode
 
   return {
     input,
-    release(): void {
-      for (const node of nodes) node.disconnect();
-    },
   };
 }

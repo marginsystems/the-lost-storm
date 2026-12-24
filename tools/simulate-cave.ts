@@ -29,7 +29,6 @@ export const CAVE = {
   engage: 7,
   farEnd: 14,
   skipFor: 60,
-  lootReach: 6,
   deathReach: 16,
   hurtWindow: 6,
   hurtKeep: 64,

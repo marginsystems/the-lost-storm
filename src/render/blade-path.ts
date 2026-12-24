@@ -14,7 +14,6 @@ export interface BladePath {
   readonly frames: readonly BladeFrame[];
   readonly from: number;
   readonly to: number;
-  readonly length: number;
 }
 
 export const BLADE_PATH = {
@@ -141,7 +140,7 @@ export function bladePath(sampled: readonly BladeFrame[], impact: number | null 
     const share: number = high > low ? Math.min(1, (wanted - low) / (high - low)) : 0;
     frames.push({ time: from.time + (to.time - from.time) * share, tip: between(from.tip, to.tip, share), hilt: between(from.hilt, to.hilt, share) });
   }
-  return { frames: smoothed(frames, BLADE_PATH.smoothing), from: frames[0]?.time ?? 0, to: frames[frames.length - 1]?.time ?? 0, length };
+  return { frames: smoothed(frames, BLADE_PATH.smoothing), from: frames[0]?.time ?? 0, to: frames[frames.length - 1]?.time ?? 0 };
 }
 
 export function headAt(path: BladePath, time: number): number {

@@ -19,7 +19,6 @@ interface Corner {
 }
 
 interface Edge {
-  readonly from: string;
   readonly to: string;
   readonly start: Corner;
   used: boolean;
@@ -46,7 +45,7 @@ function* edgesOf(zone: ZoneDef): Work<Map<string, Edge[]>> {
     const from: string = `${ax},${az}`;
     const start: Corner = { x: ax * size, z: az * size, foot: tileLift(zone, column, row, ax * size, az * size) };
     const list: Edge[] = edges.get(from) ?? [];
-    list.push({ from, to: `${bx},${bz}`, start, used: false });
+    list.push({ to: `${bx},${bz}`, start, used: false });
     edges.set(from, list);
   };
   for (let row: number = 0; row < zoneRows(zone); row += 1) {

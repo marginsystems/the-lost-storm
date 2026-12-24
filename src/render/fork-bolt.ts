@@ -26,7 +26,6 @@ export interface BoltPoint {
 
 export interface ForkView {
   update(bolt: ForkBolt, focusX: number, focusZ: number): void;
-  dispose(): void;
 }
 
 function sequence(seed: number): () => number {
@@ -89,11 +88,6 @@ export function createForkView(scene: Scene): ForkView {
       }
       lines.position.set(focusX + Math.cos(bolt.angle) * FORK_BOLT.distance, 0, focusZ + Math.sin(bolt.angle) * FORK_BOLT.distance);
       lines.rotation.y = -bolt.angle;
-    },
-    dispose(): void {
-      scene.remove(lines);
-      geometry.dispose();
-      material.dispose();
     },
   };
 }

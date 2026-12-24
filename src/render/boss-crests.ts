@@ -16,7 +16,7 @@ interface Crest {
 const FORGE = {
   slices: 8, arcSteps: 48, curveSteps: 8, seam: 0.72, glaze: 0.52,
   mount: 0.15, back: -0.115, arch: 0.22, ridge: 0.022, needle: 0.006, socket: 0.051,
-  dark: '#221d2a', border: '#fff0cc', low: 0.33, high: 1.23, flare: 0.28, peak: 0.44,
+  dark: '#221d2a', border: '#fff0cc', low: 0.33, high: 1.23, flare: 0.28,
   ring: 0.81, stud: 0.014, gap: 0.035, breadth: 0.045, depth: 0.036,
   edge: 0.85, sweep: 0.45, lean: 0.4, lock: 0.86, lift: 0.6, split: 0.65,
   gloss: 0.32, metal: 0.56, core: 0.77, ruby: 0.62,

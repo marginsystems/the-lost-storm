@@ -75,12 +75,7 @@ function heightIn(drawn: Drawn, x: number, z: number): number | null {
   return top + (bottom - top) * tz;
 }
 
-interface MadeSight {
-  readonly sight: TerrainSight;
-  readonly drawn: Drawn;
-}
-
-const made: ZoneCache<MadeSight> = zoneCache<MadeSight>('terrain sight');
+const made: ZoneCache<TerrainSight> = zoneCache<TerrainSight>('terrain sight');
 
 export function sightReady(zone: ZoneDef): boolean {
   return !drawsTerrain(zone) || made.has(zone);
@@ -121,8 +116,8 @@ function clearAbove(ceilings: Ceilings, from: Point3, to: Point3): boolean {
 
 export function createTerrainSight(zone: ZoneDef): TerrainSight | null {
   if (!drawsTerrain(zone)) return null;
-  const known: MadeSight | undefined = made.get(zone);
-  if (known !== undefined) return known.sight;
+  const known: TerrainSight | undefined = made.get(zone);
+  if (known !== undefined) return known;
   const field: Field = groundField(zone);
   const drawn: Drawn = {
     field,
@@ -152,7 +147,7 @@ export function createTerrainSight(zone: ZoneDef): TerrainSight | null {
       return false;
     },
   };
-  made.set(zone, { sight, drawn });
+  made.set(zone, sight);
   return sight;
 }
 

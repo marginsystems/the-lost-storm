@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ChatLine } from '../backend/live-protocol.ts';
 import type { ChatEntry, ChatState, ChatStep } from './chat.ts';
-import { addNote, CHAT, CHAT_WORDS, command, dayDivider, dayLabel, destination, EMPTY_CHAT, friendText, GENERAL, readers, receive, renameText, reportText, speaker, target, unsentText } from './chat.ts';
+import { addNote, CHAT, CHAT_WORDS, command, dayDivider, dayLabel, destination, EMPTY_CHAT, friendText, GENERAL, readers, receive, renameText, reportText, target, unsentText } from './chat.ts';
 import { parseChat } from './chat-command.ts';
 
 function line(id: number, from: string | null, name: string, text: string, own: boolean | null = null): ChatLine {
@@ -39,8 +39,6 @@ void test('the history from the welcome and each said line are shown once, oldes
   assert.deepEqual(texts(state), ['Ash: hello', 'Wren: hi', 'Ash: welcome']);
   const own: ChatEntry | undefined = state.entries[1];
   assert.equal(own?.kind === 'line' && own.own, true);
-  assert.equal(speaker(own ?? state.entries[0] ?? { kind: 'note', key: 'x', text: '', note: 'plain' }), null);
-  assert.equal(speaker(state.entries[0] ?? { kind: 'note', key: 'x', text: '', note: 'plain' }), 'Ash');
 });
 
 void test('a server without chat sends no history and the chat stays empty', (): void => {
@@ -144,7 +142,6 @@ void test('a whisper in and out is shown with its direction, and one from someon
   state = receive(state, { type: 'whisper', dir: 'from', with: 'Ash', line: line(8, 'c2', 'Ash', 'hi', false) });
   assert.deepEqual(texts(state), ['To Bo Reed: psst', 'From Ash: hi']);
   assert.equal(state.replyTo, 'Ash');
-  assert.equal(speaker(state.entries[1] ?? { kind: 'note', key: 'x', text: '', note: 'plain' }), 'Ash');
   assert.deepEqual(state.names, ['Bo Reed', 'Ash']);
 });
 

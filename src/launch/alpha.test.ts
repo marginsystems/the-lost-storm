@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { afterCount, afterFeedback, ALPHA, cleanBuild, cleanText, codePoints, EMPTY_STATE, feedbackBody, markEndShown, noteEvent, outcomeOf, queueFeedback, reachedEvents, readAlphaRules, readLaunchState, retryDelay, serializeLaunchState, shouldShowEnd, takeEnd } from './alpha.ts';
+import { afterCount, afterFeedback, ALPHA, cleanBuild, cleanText, EMPTY_STATE, feedbackBody, markEndShown, noteEvent, outcomeOf, queueFeedback, reachedEvents, readAlphaRules, readLaunchState, retryDelay, serializeLaunchState, shouldShowEnd, takeEnd } from './alpha.ts';
 import type { AlphaRules, FeedbackBody, FeedbackContext, LaunchState } from './alpha.ts';
 
 const RULES: AlphaRules = readAlphaRules({
@@ -46,7 +46,7 @@ void test('the end card is due once, after the slice flag is set', (): void => {
 void test('text becomes one clean line of at most 600 characters', (): void => {
   assert.equal(cleanText('  too\n\n dark \tat night  '), 'too dark at night');
   assert.equal(cleanText('bell\u0007s'), 'bells');
-  assert.equal(codePoints(cleanText('🌩'.repeat(ALPHA.textChars + 50))), ALPHA.textChars);
+  assert.equal(Array.from(cleanText('🌩'.repeat(ALPHA.textChars + 50))).length, ALPHA.textChars);
 });
 
 void test('a feedback body always passes the server checks', (): void => {

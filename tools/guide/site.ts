@@ -95,7 +95,6 @@ export function renderGuideBody(data: GuideData, page: GuidePage): PageBody & { 
   const rendered: PageBody = page.render(data);
   const body: PageBody = page.measured ? { ...rendered, body: `${staleNotice(data)}${rendered.body}` } : rendered;
   const html: string = frame({
-    href: page.href,
     kicker: body.kicker,
     title: body.title,
     lede: body.lede,

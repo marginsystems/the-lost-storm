@@ -45,10 +45,6 @@ export function clampChart(view: AtlasView, frame: AtlasFrame): AtlasView {
   return { scale, x: between(view.x, halfWidth, frame.mapWidth - halfWidth), y: between(view.y, halfHeight, frame.mapHeight - halfHeight) };
 }
 
-export function openChart(frame: AtlasFrame, at: ScreenPoint): AtlasView {
-  return clampChart({ x: at.x, y: at.y, scale: CHART_VIEW.openScale }, frame);
-}
-
 export function frameChart(frame: AtlasFrame, points: readonly ScreenPoint[]): AtlasView {
   const [here] = points;
   if (here === undefined) return wholeChart(frame);

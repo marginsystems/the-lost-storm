@@ -5,11 +5,11 @@ import type { FetchFn, SupporterTier } from '../backend/api.ts';
 
 export type ForumCategory = 'general' | 'builds' | 'feedback' | 'bugs';
 
-export const FORUM_CATEGORY_INFO: readonly { readonly id: ForumCategory; readonly label: string; readonly blurb: string }[] = [
-  { id: 'general', label: 'General', blurb: 'Chat about runs, co-op stories, lore, and Hideout hangouts.' },
-  { id: 'builds', label: 'Builds & Guides', blurb: 'Share Skill Tree routes, gear setups, and boss strategies.' },
-  { id: 'feedback', label: 'Feedback & Ideas', blurb: 'Suggest balance tweaks, quality-of-life ideas, and new features.' },
-  { id: 'bugs', label: 'Bug Reports', blurb: 'Report glitches, visual issues, or balance edge cases.' },
+export const FORUM_CATEGORY_INFO: readonly { readonly id: ForumCategory; readonly label: string }[] = [
+  { id: 'general', label: 'General' },
+  { id: 'builds', label: 'Builds & Guides' },
+  { id: 'feedback', label: 'Feedback & Ideas' },
+  { id: 'bugs', label: 'Bug Reports' },
 ];
 
 export interface ForumThreadSummary {

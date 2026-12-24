@@ -6,22 +6,6 @@ import { windAt } from './rain.ts';
 import { liftHere } from './terrain-lift.ts';
 
 export const TORCH_FLAMES = {
-  size: 0.17,
-  glow: 3.4,
-  widthSegments: 10,
-  heightSegments: 8,
-  emberEvery: 0.07,
-  emberRise: 0.1,
-  rest: 0.85,
-  swing: 0.16,
-  taper: 0.58,
-  height: 1.6,
-  lean: 0.23,
-  breeze: 5.2,
-  swingRate: 17,
-  swingStep: 2.1,
-  flutter: 0.065,
-  flutterRate: 41,
   cullMargin: 3,
   flameOrder: 6,
   bedOrder: 2,
@@ -263,10 +247,6 @@ void main() {
   #include <fog_fragment>
 }
 `;
-
-export function flicker(time: number, index: number): number {
-  return TORCH_FLAMES.rest + TORCH_FLAMES.swing * Math.sin(time * TORCH_FLAMES.swingRate + index * TORCH_FLAMES.swingStep) + TORCH_FLAMES.flutter * Math.sin(time * TORCH_FLAMES.flutterRate + index);
-}
 
 export function flameProfile(def: Pick<PropDef, 'model' | 'scale'>, light: FlameLight): FlameProfile {
   if (def.model.endsWith('/fire_pit.glb')) {

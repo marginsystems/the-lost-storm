@@ -270,10 +270,9 @@ export interface Turntable {
 
 export interface ThumbnailStudio {
   paint(frame: string, pictures: readonly Picture[]): Promise<ItemThumbnails>;
-  turntable(rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable | null>;
+  turntable(rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable>;
   learn(frame: string, picture: Picture): Promise<void>;
   prime(): number;
-  dispose(): void;
 }
 
 function standingIdle(rig: RigInstance): AnimationClip {
@@ -303,7 +302,6 @@ interface Studio {
   readonly environment: Texture;
   readonly uploaded: WeakMap<Texture, number>;
   readonly queue: GpuQueue;
-  readonly close: () => void;
 }
 
 function framed(renderer: WebGLRenderer, width: number, height: number): Region {
@@ -357,7 +355,7 @@ function studioUploader(renderer: WebGLRenderer): TextureUploader {
 
 async function openStudio(pacer: FramePacer): Promise<Studio> {
   const renderer: WebGLRenderer = new WebGLRenderer({ alpha: true, antialias: true });
-  const letGo: () => void = GPU.hold((): void => renderer.forceContextLoss());
+  GPU.hold((): void => renderer.forceContextLoss());
   const context: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
   if (context instanceof WebGL2RenderingContext) installLinkReady(context);
   askAnisotropyLimit(renderer);
@@ -381,15 +379,6 @@ async function openStudio(pacer: FramePacer): Promise<Studio> {
     environment: reflections.texture,
     uploaded: new WeakMap<Texture, number>(),
     queue,
-    close: (): void => {
-      firstDraws.dispose();
-      reflections.dispose();
-      room.dispose();
-      generator.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      letGo();
-    },
   };
 }
 
@@ -403,23 +392,15 @@ function drawFirst(studio: Studio): void {
 export function createThumbnailStudio(library: CharacterLibrary, skinTint: string, timers: Timers, pacer: FramePacer = browserPacer()): ThumbnailStudio {
   const reader: PictureReader<HTMLCanvasElement> = createPictureReader({ launch: launchPictureWorker, snap: snapCanvas, timers });
   let studio: Studio | null = null;
-  let closed: boolean = false;
-  const shut = (): boolean => closed;
   let line: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
     const next: Promise<T> = line.then(work);
     line = next.catch((): null => null);
     return next;
   };
-  const opened = async (): Promise<Studio | null> => {
-    if (closed || studio !== null) return studio;
-    const made: Studio = await openStudio(pacer);
-    if (shut()) {
-      made.close();
-      return null;
-    }
-    studio = made;
-    return made;
+  const opened = async (): Promise<Studio> => {
+    studio ??= await openStudio(pacer);
+    return studio;
   };
   const shotFor = (frame: string, picture: Picture, made: Made, keepsakes: Keepsake[]): Shot | null => {
     const { source } = picture;
@@ -454,9 +435,8 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     }
     return shot;
   };
-  const mount = async (rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable | null> => {
-    const open: Studio | null = await opened();
-    if (open === null) return null;
+  const mount = async (rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable> => {
+    const open: Studio = await opened();
     const stage: Scene = litScene(open.environment);
     const camera: OrthographicCamera = studioCamera();
     const made: RigInstance = instantiateRig(rig, library, { tint: colours.tint, glow: colours.glow, ghost: null, feather: false });
@@ -478,8 +458,8 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     let gone: boolean = false;
     return {
       draw(angle: number, target: HTMLCanvasElement): boolean {
-        if (gone || studio === null) return false;
-        const { renderer } = studio;
+        if (gone) return false;
+        const { renderer } = open;
         spin.rotation.y = PORTRAIT.facing + angle;
         const region: Region = framed(renderer, PORTRAIT.width, PORTRAIT.height);
         withoutMoonEdge((): void => withZoneBounceSuspended((): void => renderer.render(stage, camera)));
@@ -494,17 +474,15 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     };
   };
   const learn = async (frame: string, picture: Picture): Promise<void> => {
-    if (shut()) return;
     const made: Made = { materials: [], geometries: [] };
     const keepsakes: Keepsake[] = [];
     const shot: Shot | null = shotFor(frame, picture, made, keepsakes);
     const letGo = (): void => discard(made, keepsakes);
-    const open: Studio | null = shot === null ? null : await opened();
-    if (shot === null || open === null) {
+    if (shot === null) {
       letGo();
       return;
     }
-    const { renderer, scene, camera, firstDraws } = open;
+    const { renderer, scene, camera, firstDraws } = await opened();
     scene.add(shot.posed);
     renderer.compile(scene, camera);
     holdPrograms(renderer);
@@ -513,9 +491,8 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
   };
   const paint = async (frame: string, pictures: readonly Picture[]): Promise<ItemThumbnails> => {
     const images: Map<string, string> = new Map<string, string>();
-    const open: Studio | null = pictures.length === 0 ? null : await opened();
-    if (open === null) return images;
-    const { renderer, scene, camera, uploaded, queue } = open;
+    if (pictures.length === 0) return images;
+    const { renderer, scene, camera, uploaded, queue } = await opened();
     const made: Made = { materials: [], geometries: [] };
     const keepsakes: Keepsake[] = [];
     const shots: Shot[] = [];
@@ -550,7 +527,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
         return region;
       };
       let png: Blob | null = await reader.read(renderer.domElement, draw());
-      if (png === null && !closed) {
+      if (png === null) {
         draw();
         png = await readHere(renderer, THUMBNAIL.size, THUMBNAIL.size, pacer);
       }
@@ -564,8 +541,8 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
     paint(frame: string, pictures: readonly Picture[]): Promise<ItemThumbnails> {
       return inTurn((): Promise<ItemThumbnails> => paint(frame, pictures));
     },
-    turntable(rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable | null> {
-      return inTurn((): Promise<Turntable | null> => mount(rig, look, colours));
+    turntable(rig: LoadedRig, look: Look, colours: PortraitLook): Promise<Turntable> {
+      return inTurn((): Promise<Turntable> => mount(rig, look, colours));
     },
     learn(frame: string, picture: Picture): Promise<void> {
       return inTurn((): Promise<void> => learn(frame, picture));
@@ -574,12 +551,6 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       const primed: number = primeReady(studio?.renderer ?? null);
       if (studio !== null) drawFirst(studio);
       return primed;
-    },
-    dispose(): void {
-      closed = true;
-      reader.dispose();
-      studio?.close();
-      studio = null;
     },
   };
 }

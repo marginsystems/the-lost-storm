@@ -20,14 +20,14 @@ void test('a monster whose rig is loaded is drawn on its own rig', (): void => {
   assert.deepEqual(chooseBody(rigs(HERO, thrower), 'unfinished_thrower', 'woman', HERO.def.id), { kind: 'own', rig: thrower });
 });
 
-void test('a monster whose rig has not loaded is drawn on a loaded rig of the same frame, which names the late rig', (): void => {
+void test('a monster whose rig has not loaded is drawn on a loaded rig of the same frame', (): void => {
   const choice: BodyChoice<RigLike> = chooseBody(rigs(SPIDER, TAKER), 'unfinished_thrower', 'woman', HERO.def.id);
-  assert.deepEqual(choice, { kind: 'stand_in', rig: TAKER, late: 'unfinished_thrower' });
+  assert.deepEqual(choice, { kind: 'stand_in', rig: TAKER });
 });
 
 void test('with no loaded rig of its frame a late monster stands in on the hero\'s rig', (): void => {
-  assert.deepEqual(chooseBody(rigs(HERO, TAKER), 'wolf', 'wolf', HERO.def.id), { kind: 'stand_in', rig: HERO, late: 'wolf' });
-  assert.deepEqual(chooseBody(rigs(HERO), 'ghost', null, HERO.def.id), { kind: 'stand_in', rig: HERO, late: 'ghost' });
+  assert.deepEqual(chooseBody(rigs(HERO, TAKER), 'wolf', 'wolf', HERO.def.id), { kind: 'stand_in', rig: HERO });
+  assert.deepEqual(chooseBody(rigs(HERO), 'ghost', null, HERO.def.id), { kind: 'stand_in', rig: HERO });
 });
 
 void test('only an empty library leaves a monster without any body', (): void => {

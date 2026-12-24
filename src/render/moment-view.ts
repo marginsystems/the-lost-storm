@@ -130,7 +130,6 @@ interface MomentEntry {
   readonly propMaterials: MeshStandardMaterial[];
   readonly figures: FigureView[];
   readonly seed: number;
-  readonly tint: Color;
   readonly lens: Color;
   readonly glow: Color;
   light: PointLight | null;
@@ -357,7 +356,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       group.add(ground);
     }
     group.add(floor, props, dome);
-    const entry: MomentEntry = { group, dome, floor, ground, domeUniforms, floorUniforms, props, propGhost, groundGhost, propMaterials: [], figures: [], seed: hashOf(moment.def.id), tint, lens, glow: new Color(moment.def.light), light: null, chest: null, shown: 0, awake: 0, press: SLACK };
+    const entry: MomentEntry = { group, dome, floor, ground, domeUniforms, floorUniforms, props, propGhost, groundGhost, propMaterials: [], figures: [], seed: hashOf(moment.def.id), lens, glow: new Color(moment.def.light), light: null, chest: null, shown: 0, awake: 0, press: SLACK };
     scene.add(group);
     return entry;
   };

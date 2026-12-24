@@ -58,7 +58,6 @@ void test('characters below Level 60 see a clear lock banner and cannot set out'
 void test('with no level reached there is nothing to set out to', (): void => {
   const world: World = table(1000, []);
   const view: TableView = tableView(world, firstPick(world));
-  assert.equal(view.levels.length, 0);
   assert.equal(view.setOut.command, null);
   assert.equal(view.setOut.note, 'Reach a dungeon waypoint first');
 });

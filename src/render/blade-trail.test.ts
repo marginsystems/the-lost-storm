@@ -12,7 +12,6 @@ const PATH: BladePath = {
   frames: Array.from({ length: BLADE_PATH.segments + 1 }, (_: unknown, index: number): BladeFrame => ({ time: index / BLADE_PATH.segments, tip: { x: index, y: 1, z: 2 }, hilt: { x: index, y: 1, z: 0 } })),
   from: 0,
   to: 1,
-  length: 3,
 };
 
 function started(weight: number): BladeTrail {

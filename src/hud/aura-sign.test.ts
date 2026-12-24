@@ -11,7 +11,7 @@ const DT: number = 1 / 60;
 const STATIC_FIELD: SkillDef = must(loadContent().skills.get('static_field'), 'static_field');
 
 function held(timeLeft: number): AuraReading {
-  return { id: 7, skill: STATIC_FIELD, timeLeft, duration: 30 };
+  return { skill: STATIC_FIELD, timeLeft, duration: 30 };
 }
 
 function only(readings: readonly AuraChipReading[]): AuraChipReading {

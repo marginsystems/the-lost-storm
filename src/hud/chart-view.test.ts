@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { toMap, toScreen } from './atlas-view.ts';
 import type { AtlasFrame, AtlasView, ScreenPoint } from './atlas-view.ts';
-import { captionFoot, CHART_VIEW, clampChart, easeFoot, fitScale, frameChart, openChart, panChart, pinLabel, reopenChart, sameFrame, spreadLabels, wholeChart, zoomChart } from './chart-view.ts';
+import { captionFoot, CHART_VIEW, clampChart, easeFoot, fitScale, frameChart, panChart, pinLabel, reopenChart, sameFrame, spreadLabels, wholeChart, zoomChart } from './chart-view.ts';
 import type { LabelBox, PinnedLabel } from './chart-view.ts';
 
 const FRAME: AtlasFrame = { width: 1400, height: 700, mapWidth: 1500, mapHeight: 1400 };
@@ -17,10 +17,10 @@ void test('zooming all the way out shows the whole chart inside the frame, centr
 });
 
 void test('the chart opens at a readable zoom on the place asked for, and never past its edge', (): void => {
-  const open: AtlasView = openChart(FRAME, { x: 750, y: 700 });
+  const open: AtlasView = frameChart(FRAME, [{ x: 750, y: 700 }]);
   assert.equal(open.scale, CHART_VIEW.openScale);
   assert.deepEqual({ x: open.x, y: open.y }, { x: 750, y: 700 });
-  const corner: AtlasView = openChart(FRAME, { x: 0, y: 0 });
+  const corner: AtlasView = frameChart(FRAME, [{ x: 0, y: 0 }]);
   assert.ok(corner.y >= FRAME.height / (2 * corner.scale) - 1e-9);
   assert.equal(corner.x, FRAME.mapWidth / 2);
 });

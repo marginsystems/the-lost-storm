@@ -7,22 +7,6 @@ export type ReadonlyVec2 = Readonly<Vec2>;
 
 export const DEGREES_TO_RADIANS: number = Math.PI / 180;
 
-export function vec(x: number, z: number): Vec2 {
-  return { x, z };
-}
-
-export function add(a: ReadonlyVec2, b: ReadonlyVec2): Vec2 {
-  return { x: a.x + b.x, z: a.z + b.z };
-}
-
-export function sub(a: ReadonlyVec2, b: ReadonlyVec2): Vec2 {
-  return { x: a.x - b.x, z: a.z - b.z };
-}
-
-export function scale(a: ReadonlyVec2, factor: number): Vec2 {
-  return { x: a.x * factor, z: a.z * factor };
-}
-
 export function length(a: ReadonlyVec2): number {
   return Math.hypot(a.x, a.z);
 }
