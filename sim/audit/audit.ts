@@ -10,7 +10,7 @@ import { bestPerSlot, ownedGear, planFor, readOwned, unreadGear } from './owned.
 import type { OwnedReading, Plan, Unread } from './owned.ts';
 import { AIMS, gainOf, openBench } from './scale.ts';
 import type { AuditPlace, AuditSubject, Bench, Gain, Worth } from './scale.ts';
-import { markPlan, pointPlan } from './spend.ts';
+import { markPlan, pointSteps } from './spend.ts';
 import type { MarkPlan, PointPlan } from './spend.ts';
 
 export const AUDIT = { readPerStep: 25 } as const;
@@ -63,7 +63,7 @@ export function* auditSteps(content: Content, subject: AuditSubject): Generator<
     plans.push(planFor(bench, readings, aim));
     yield;
   }
-  const points: PointPlan = pointPlan(bench);
+  const points: PointPlan = yield* pointSteps(bench);
   yield;
   const marks: MarkPlan = markPlan(bench);
   yield;

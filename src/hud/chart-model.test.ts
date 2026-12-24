@@ -3,20 +3,9 @@ import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content } from '../../sim/content/types.ts';
 import { canAllocate } from '../../sim/progression.ts';
-import { chartHere, chartMatches, chartRoute, pathLabels, pathTint } from './chart-model.ts';
+import { chartHere, chartRoute, pathLabels, pathTint } from './chart-model.ts';
 
 const content: Content = loadContent();
-
-void test('a search finds places by name, effect, path or the skill a place changes, and a short query finds nothing to dim', (): void => {
-  assert.equal(chartMatches(content, ''), null);
-  assert.equal(chartMatches(content, 'a'), null);
-  assert.equal(chartMatches(content, 'Forked')?.has('forked_bolt'), true);
-  assert.equal(chartMatches(content, 'storm bolt')?.has('storm_lance'), true);
-  assert.equal(chartMatches(content, 'the turning tide')?.has('heavy_hands'), true);
-  const life: ReadonlySet<string> | null = chartMatches(content, 'maximum life');
-  assert.ok(life !== null && life.has('tempered_body') && !life.has('forked_bolt'));
-  assert.equal(chartMatches(content, 'zzzz')?.size, 0);
-});
 
 void test('every path is named past its farthest place, in its own tint', (): void => {
   const labels = pathLabels(content);

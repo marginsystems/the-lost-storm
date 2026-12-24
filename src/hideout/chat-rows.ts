@@ -7,7 +7,8 @@ import type { ChatLanguage } from './chat-language.ts';
 import { appendInvite } from './chat-invite-view.ts';
 import type { NamedText } from './chat-names.ts';
 import { splitAtName } from './chat-names.ts';
-import type { NamedPart } from './named-items.ts';
+import type { LinePart } from './line-parts.ts';
+import type { PlaceAdvice } from '../hud/tree-search.ts';
 import { copyLine } from './chat-select.ts';
 import { createSupporterCrest } from './supporter-crest.ts';
 import { key, t } from '../../sim/text/translate.ts';
@@ -22,9 +23,11 @@ export const CHAT_ROWS = {
 } as const;
 
 export interface ChatItemHooks {
-  readonly named?: (line: ChatLine, whispered: boolean) => readonly NamedPart[] | null;
+  readonly named?: (line: ChatLine, whispered: boolean) => readonly LinePart[] | null;
   readonly labelOwned?: (item: ItemInstance) => string;
   readonly showOwned?: (item: ItemInstance, x: number, y: number) => void;
+  readonly placeColor?: (place: string) => string;
+  readonly showPlaces?: (advice: PlaceAdvice) => void;
   readonly label: (item: TradeItem) => { readonly name: string; readonly color: string };
   readonly show: (item: TradeItem, x: number, y: number) => void;
   readonly move: (x: number, y: number) => void;
@@ -60,6 +63,19 @@ export function swapText(holder: HTMLElement, text: string): void {
     window.setTimeout((): void => current.remove(), CHAT_ROWS.swapMs);
   }
   make('span', 'swap', holder).textContent = text;
+}
+
+function placeLink(shownItems: ChatItemHooks, text: string, advice: PlaceAdvice): HTMLButtonElement {
+  const button: HTMLButtonElement = make('button', 'chat-item-link named place');
+  button.type = 'button';
+  button.textContent = text;
+  button.style.color = shownItems.placeColor?.(advice.at) ?? '';
+  button.setAttribute('aria-label', t('Show {name} on the skill tree', { name: text }));
+  button.addEventListener('click', (event: MouseEvent): void => {
+    event.stopPropagation();
+    shownItems.showPlaces?.(advice);
+  });
+  return button;
 }
 
 export function createChatRows(hooks: ChatRowHooks, language: ChatLanguage): ChatRows {
@@ -156,15 +172,24 @@ export function createChatRows(hooks: ChatRowHooks, language: ChatLanguage): Cha
     return button;
   };
 
-  const appendParts = (span: HTMLElement, shownItems: ChatItemHooks, parts: readonly NamedPart[]): void => {
-    for (const { text, item } of parts) {
-      if (item === null) {
-        span.append(document.createTextNode(text));
-        continue;
+  const appendParts = (span: HTMLElement, shownItems: ChatItemHooks, parts: readonly LinePart[], from: string): void => {
+    const places: readonly string[] = [...new Set<string>(parts.flatMap((part: LinePart): string[] => (part.kind === 'place' ? [part.place] : [])))];
+    for (const part of parts) {
+      switch (part.kind) {
+        case 'text':
+          span.append(document.createTextNode(part.text));
+          break;
+        case 'item': {
+          const { item, text } = part;
+          const link: HTMLButtonElement = itemLink(shownItems, text, shownItems.labelOwned?.(item) ?? '', (x: number, y: number): void => shownItems.showOwned?.(item, x, y));
+          link.classList.add('named');
+          span.append(link);
+          break;
+        }
+        case 'place':
+          span.append(placeLink(shownItems, part.text, { from, places, at: part.place }));
+          break;
       }
-      const link: HTMLButtonElement = itemLink(shownItems, text, shownItems.labelOwned?.(item) ?? '', (x: number, y: number): void => shownItems.showOwned?.(item, x, y));
-      link.classList.add('named');
-      span.append(link);
     }
   };
 
@@ -177,7 +202,7 @@ export function createChatRows(hooks: ChatRowHooks, language: ChatLanguage): Cha
       return null;
     }
     if (item === undefined) {
-      appendParts(span, shownItems, shownItems.named?.(line, whispered) ?? [{ text, item: null, points: [] }]);
+      appendParts(span, shownItems, shownItems.named?.(line, whispered) ?? [{ kind: 'text', text }], line.name);
       return null;
     }
     const info: { readonly name: string; readonly color: string } = shownItems.label(item);

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, SkillTreeNodeDef } from '../../sim/content/types.ts';
-import { chartMatches, pathLabels, pathTint, placeTint, specialtyLabels } from './chart-model.ts';
+import { pathLabels, pathTint, placeTint, specialtyLabels } from './chart-model.ts';
+import { matchedPlaces } from './tree-match.ts';
 import type { PathLabel, SpecialtyLabel } from './chart-model.ts';
 
 const content: Content = loadContent();
@@ -33,6 +34,6 @@ void test('common places wear the common tint and are found by the word common o
   assert.ok(common !== undefined);
   assert.equal(placeTint(content, common), content.chart.common.tint);
   assert.equal(placeTint(content, place('maelstrom_1')), pathTint(content, 'blade'));
-  assert.equal(chartMatches(content, 'common')?.has(common.id), true);
-  assert.equal(chartMatches(content, 'maelstrom')?.has('maelstrom_1'), true);
+  assert.equal(matchedPlaces(content, [], 'common')?.includes(common.id), true);
+  assert.equal(matchedPlaces(content, [], 'maelstrom')?.includes('maelstrom_1'), true);
 });

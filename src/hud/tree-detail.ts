@@ -155,7 +155,7 @@ export function reconcileButtons<T>(mounted: Set<T>, visible: ReadonlySet<T>, fo
   return true;
 }
 
-export function createTreeDetail(content: Content, viewport: HTMLElement, art: HTMLElement): TreeDetail {
+export function createTreeDetail(content: Content, art: HTMLElement): TreeDetail {
   const mounted: Set<HTMLButtonElement> = new Set<HTMLButtonElement>();
   const visible: Set<HTMLButtonElement> = new Set<HTMLButtonElement>();
   const faces: Map<string, Face> = new Map<string, Face>();
@@ -221,7 +221,6 @@ export function createTreeDetail(content: Content, viewport: HTMLElement, art: H
       pen.translate(x - radius, y - radius);
       pen.scale(radius / 50, radius / 50);
       if (mark === 'shut') pen.globalAlpha *= 0.26;
-      if (viewport.classList.contains('searching') && !face.button.classList.contains('match')) pen.globalAlpha *= 0.22;
       pen.save();
       drawFace(pen, face, place.tint, mark);
       pen.restore();

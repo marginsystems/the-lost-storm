@@ -24,6 +24,7 @@ import chartStormCss from './chart-storm.css?inline';
 import chartOverviewCss from './chart-overview.css?inline';
 import treeShapeCss from './tree-shape.css?inline';
 import treeSpecialtyCss from './tree-specialty.css?inline';
+import treeFinderCss from './tree-finder.css?inline';
 import treeTakeCss from './tree-take.css?inline';
 import treeBeginningCss from './tree-beginning.css?inline';
 import treeCapstoneCss from './tree-capstone.css?inline';
@@ -99,6 +100,7 @@ const SHEETS: readonly string[] = [
   treeSpecialtyCss,
   treeCapstoneCss,
   treeBeginningCss,
+  treeFinderCss,
   treeTakeCss,
   treeCardCss,
   treePhoneCss,

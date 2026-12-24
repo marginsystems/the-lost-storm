@@ -45,6 +45,6 @@
   content: none;
 }
 
-.tree-socket.painted:is(:hover, :focus-visible, .selected, .match) {
+.tree-socket.painted:is(:hover, :focus-visible, .selected) {
   background: rgba(255, 255, 255, 0.16);
 }

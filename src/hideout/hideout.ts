@@ -49,6 +49,7 @@ import type { BlockResult } from '../backend/hideout-api.ts';
 import type { FriendResult } from '../backend/api.ts';
 import type { FriendsState } from './friends.ts';
 import type { Hud } from '../hud/hud-api.ts';
+import type { PlaceAdvice } from '../hud/tree-search.ts';
 import type { UpdateNotice } from '../hud/update-notice.ts';
 import { createUpdateNotice } from '../hud/update-notice.ts';
 import type { PlayerTrade } from '../player-trade/trade-flow.ts';
@@ -125,7 +126,7 @@ export interface HideoutParts {
   readonly dresser: Dresser;
   readonly gate: TurnGate;
   readonly sight: Sight;
-  readonly screen: Pick<Hud, 'attachPlayerTrade' | 'attachParty' | 'attachSocial' | 'track' | 'showLinkedItem' | 'moveLinkedItem' | 'hideLinkedItem'>;
+  readonly screen: Pick<Hud, 'attachPlayerTrade' | 'attachParty' | 'attachSocial' | 'track' | 'showLinkedItem' | 'moveLinkedItem' | 'hideLinkedItem' | 'showPlaces'>;
   readonly send: (command: Command) => void;
   readonly sync: () => Promise<void>;
   readonly copySave: () => Promise<boolean>;
@@ -243,6 +244,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     pointed: parts.pointed ?? createPointedItems(),
     muted: (name: string): boolean => mutes.has(name),
     show: (item: ItemInstance, x: number, y: number): void => parts.screen.showLinkedItem(item, x, y),
+    showPlaces: (advice: PlaceAdvice): void => parts.screen.showPlaces(advice),
   });
   const chat: HideoutChat = startHideoutChat(
     server,
@@ -461,6 +463,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       current = world;
       step = dt;
       copyGame.played(playing);
+      named.frame();
       const inHideout: boolean = playing && world.zone.id === LIVE_ZONE;
       const inLiveHideout: boolean = inHideout && !copy.remote();
       const movedPos: boolean = lastPos !== null && Math.hypot(world.player.pos.x - lastPos.x, world.player.pos.z - lastPos.z) > EMOTE_BAR.moveThreshold;

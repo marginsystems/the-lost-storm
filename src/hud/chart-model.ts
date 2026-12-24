@@ -1,11 +1,10 @@
-import type { ChartPath, Content, SkillTreeNodeDef, SkillVariant, SpecialtyDef } from '../../sim/content/types.ts';
+import type { ChartPath, Content, SkillTreeNodeDef, SpecialtyDef } from '../../sim/content/types.ts';
 import { holdingTrunk, placeLinks, startingPlaces } from '../../sim/progression.ts';
-import { armTip, farthestPlace, specialtyOf, specialtyPlaces } from '../../sim/specialty.ts';
+import { armTip, farthestPlace, specialtyPlaces } from '../../sim/specialty.ts';
 
 export const CHART_MODEL = {
   labelReach: 1.13,
   specialtyReach: 1.6,
-  minQuery: 2,
 } as const;
 
 export interface ChartPoint {
@@ -29,29 +28,6 @@ export interface SpecialtyLabel {
   readonly specialty: SpecialtyDef;
   readonly tint: string;
   readonly at: ChartPoint;
-}
-
-function words(text: string): string[] {
-  return text.toLowerCase().split(/[^a-z0-9']+/).filter((word: string): boolean => word.length > 0);
-}
-
-function searchText(content: Content, node: SkillTreeNodeDef): string {
-  const path: string = content.chart.paths.find((entry: ChartPath): boolean => entry.id === node.path)?.name ?? '';
-  const varied: readonly string[] = node.variants.map((variant: SkillVariant): string => content.skills.get(variant.skill)?.name ?? '');
-  const specialty: string = node.specialty === null ? '' : (specialtyOf(content, node.specialty)?.name ?? '');
-  const common: string = node.common === null ? '' : content.chart.common.name;
-  return [node.name, node.description, path, specialty, common, ...varied].join(' ').toLowerCase();
-}
-
-export function chartMatches(content: Content, query: string): ReadonlySet<string> | null {
-  const wanted: readonly string[] = words(query);
-  if (wanted.join('').length < CHART_MODEL.minQuery) return null;
-  const found: Set<string> = new Set<string>();
-  for (const node of content.skillTree) {
-    const text: string = searchText(content, node);
-    if (wanted.every((word: string): boolean => text.includes(word))) found.add(node.id);
-  }
-  return found;
 }
 
 export function chartBounds(nodes: readonly SkillTreeNodeDef[]): ChartBounds {

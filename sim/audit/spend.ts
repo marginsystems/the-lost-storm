@@ -65,7 +65,7 @@ function idlePlaces(bench: Bench): readonly SkillTreeNodeDef[] {
   return bench.content.skillTree.filter((node: SkillTreeNodeDef): boolean => bench.subject.allocated.includes(node.id) && placeBound(node) && !placeLive(node, held));
 }
 
-export function pointPlan(bench: Bench): PointPlan {
+export function* pointSteps(bench: Bench): Generator<void, PointPlan, void> {
   const unspent: number = bench.subject.skillPoints;
   let left: number = Math.min(unspent, SPEND.most);
   const start: number = bench.subject.allocated.length;
@@ -75,12 +75,20 @@ export function pointPlan(bench: Bench): PointPlan {
     if (route === null) break;
     held.push(...route.ids);
     left -= route.ids.length;
+    yield;
   }
   const places: readonly SkillTreeNodeDef[] = held.slice(start).flatMap((id: string): SkillTreeNodeDef[] => {
     const node: SkillTreeNodeDef | null = findNode(bench.content, id);
     return node === null ? [] : [node];
   });
   return { unspent, places, gain: gainOf(bench.worth({ allocated: held }), bench.now), idle: idlePlaces(bench) };
+}
+
+export function pointPlan(bench: Bench): PointPlan {
+  const steps: Generator<void, PointPlan, void> = pointSteps(bench);
+  let step: IteratorResult<void, PointPlan> = steps.next();
+  while (step.done !== true) step = steps.next();
+  return step.value;
 }
 
 function shifted(temper: TemperRanks, to: TemperPillar, from: TemperPillar | null): TemperRanks {

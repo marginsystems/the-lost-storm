@@ -93,6 +93,8 @@ import type { ChartPanel } from './tree-panel.ts';
 import { applyCover, coverOf, HUD_PANELS } from './panel-cover.ts';
 import type { CoverState } from './panel-cover.ts';
 import { chromeHidden } from './overlay-core.ts';
+import type { OverlayOutcome } from './overlay-core.ts';
+import type { PlaceAdvice } from './tree-search.ts';
 import { createCloseButton } from './close-button.ts';
 import type { OverlayId } from './overlay-table.ts';
 import type { OverlayManager } from './overlays.ts';
@@ -472,6 +474,13 @@ export function createHud(root: HTMLElement, labels: HTMLElement, api: HudApi): 
     },
     togglePanel(panel: HudPanel): void {
       fromRow((): void => toggle(panel));
+    },
+    showPlaces(advice: PlaceAdvice): void {
+      fromRow((): void => {
+        if (!isLive('tree') && !partShown(api.world, panelPart('tree'))) return;
+        const outcome: OverlayOutcome = overlays.send({ type: 'open', id: PANEL_OVERLAY.tree });
+        if (outcome === 'shown' || outcome === 'waiting') chartPanel.point(advice);
+      });
     },
     requestMap(wanted: boolean): void {
       mapWanted = wanted;

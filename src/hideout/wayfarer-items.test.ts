@@ -12,7 +12,7 @@ import { createPointedItems } from '../hud/pointed-items.ts';
 import type { PointedItems } from '../hud/pointed-items.ts';
 import { createWayfarerItems } from './wayfarer-items.ts';
 import type { WayfarerItems } from './wayfarer-items.ts';
-import type { NamedPart } from './named-items.ts';
+import type { LinePart } from './line-parts.ts';
 
 const content: Content = loadContent();
 
@@ -30,7 +30,7 @@ function rig(): Rig {
   world.stash[3] = stashed;
   const pointed: PointedItems = createPointedItems();
   const muted: Set<string> = new Set<string>();
-  const items: WayfarerItems = createWayfarerItems({ content, world: (): World => world, me: (): string => 'Wren', pointed, muted: (name: string): boolean => muted.has(name), show: (): void => undefined });
+  const items: WayfarerItems = createWayfarerItems({ content, world: (): World => world, me: (): string => 'Wren', pointed, muted: (name: string): boolean => muted.has(name), show: (): void => undefined, showPlaces: (): void => undefined });
   return { items, pointed, stashed, world, muted };
 }
 
@@ -70,7 +70,7 @@ void test('nothing glows for a player who muted him', (): void => {
 void test('only his own lines to this player get links, never those of others or to others', (): void => {
   const { items, stashed } = rig();
   const text: string = `Wear the ${itemName(content, stashed)}.`;
-  const linked = (said: ChatLine, whispered: boolean): boolean => items.hooks.named(said, whispered)?.some((part: NamedPart): boolean => part.item === stashed) ?? false;
+  const linked = (said: ChatLine, whispered: boolean): boolean => items.hooks.named(said, whispered)?.some((part: LinePart): boolean => part.kind === 'item' && part.item === stashed) ?? false;
   assert.equal(linked(line(text, { to: 'Bo' }), false), false);
   assert.equal(linked(line(text), false), false);
   assert.equal(linked({ id: 2, from: null, name: 'Bo', text, at: '2026-12-23T00:00:00.000Z', own: false }, true), false);

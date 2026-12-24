@@ -1,15 +1,25 @@
 import { ITEM_SLOTS } from '../../sim/content/types.ts';
-import type { Content, ItemSlot } from '../../sim/content/types.ts';
+import type { Content, ItemSlot, SkillTreeNodeDef } from '../../sim/content/types.ts';
 import { itemName, rarityOf, sourceItemName } from '../../sim/items.ts';
+import { findNode } from '../../sim/progression.ts';
+import type { GearAudit } from '../../sim/audit/audit.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import { nameKey } from './chat-command.ts';
 import type { ChatLine } from '../backend/live-protocol.ts';
 import type { LiveEvent } from '../backend/live.ts';
+import { placeTint } from '../hud/chart-model.ts';
 import type { PointedItems } from '../hud/pointed-items.ts';
+import type { PlaceAdvice } from '../hud/tree-search.ts';
 import { sourceText } from '../locale/source-text.ts';
 import type { ChatItemHooks } from './chat-rows.ts';
+import { itemSpans, lineParts } from './line-parts.ts';
+import type { LinePart } from './line-parts.ts';
 import { namedParts } from './named-items.ts';
 import type { NamedPart, OwnedItem } from './named-items.ts';
+import { placeNames, placeSpans } from './named-places.ts';
+import type { PlaceNames, PlacePicks, PlaceSpan } from './named-places.ts';
+import { createWayfarerAudit } from './wayfarer-audit.ts';
+import type { WayfarerAudit } from './wayfarer-audit.ts';
 
 export interface WayfarerItemsOptions {
   readonly content: Content;
@@ -18,11 +28,14 @@ export interface WayfarerItemsOptions {
   readonly pointed: PointedItems;
   readonly muted: (name: string) => boolean;
   readonly show: (item: ItemInstance, x: number, y: number) => void;
+  readonly showPlaces: (advice: PlaceAdvice) => void;
+  readonly audit?: WayfarerAudit;
 }
 
 export interface WayfarerItems {
-  readonly hooks: Required<Pick<ChatItemHooks, 'named' | 'labelOwned' | 'showOwned'>>;
+  readonly hooks: Required<Pick<ChatItemHooks, 'named' | 'labelOwned' | 'showOwned' | 'placeColor' | 'showPlaces'>>;
   hear(event: LiveEvent): void;
+  frame(): void;
 }
 
 export function ownedItems(world: World): readonly OwnedItem[] {
@@ -34,8 +47,19 @@ export function ownedItems(world: World): readonly OwnedItem[] {
   return [...worn, ...kept];
 }
 
+function idsOf(nodes: readonly SkillTreeNodeDef[]): readonly string[] {
+  return nodes.map((node: SkillTreeNodeDef): string => node.id);
+}
+
+function picksOf(told: GearAudit | null): PlacePicks | null {
+  return told === null ? null : { points: idsOf(told.points.places), idle: idsOf(told.points.idle) };
+}
+
 export function createWayfarerItems(options: WayfarerItemsOptions): WayfarerItems {
   const { content, pointed } = options;
+  const audit: WayfarerAudit = options.audit ?? createWayfarerAudit();
+  const placed: WeakMap<ChatLine, readonly PlaceSpan[]> = new WeakMap<ChatLine, readonly PlaceSpan[]>();
+  let places: PlaceNames | null = null;
   const namesOf = (item: ItemInstance): readonly string[] => [itemName(content, item), sourceItemName(content, item, sourceText)];
   const toMe = (line: ChatLine, whispered: boolean): boolean => {
     if (line.resident !== true) return false;
@@ -43,9 +67,19 @@ export function createWayfarerItems(options: WayfarerItemsOptions): WayfarerItem
     const me: string | null = options.me();
     return me !== null && line.to !== undefined && nameKey(line.to) === nameKey(me);
   };
-  const named = (line: ChatLine, whispered: boolean): readonly NamedPart[] | null => {
+  const placesIn = (line: ChatLine, world: World, items: readonly NamedPart[]): readonly PlaceSpan[] => {
+    const known: readonly PlaceSpan[] | undefined = placed.get(line);
+    if (known !== undefined) return known;
+    places ??= placeNames(content, sourceText);
+    const spans: readonly PlaceSpan[] = placeSpans(line.text, places, world.player, picksOf(audit.read()), itemSpans(items));
+    placed.set(line, spans);
+    return spans;
+  };
+  const named = (line: ChatLine, whispered: boolean): readonly LinePart[] | null => {
     const world: World | null = options.world();
-    return world === null || !toMe(line, whispered) ? null : namedParts(line.text, ownedItems(world), namesOf);
+    if (world === null || !toMe(line, whispered)) return null;
+    const items: readonly NamedPart[] = namedParts(line.text, ownedItems(world), namesOf);
+    return lineParts(items, placesIn(line, world, items));
   };
   const point = (wear: readonly string[]): void => {
     const world: World | null = options.world();
@@ -57,9 +91,18 @@ export function createWayfarerItems(options: WayfarerItemsOptions): WayfarerItem
       named,
       labelOwned: (item: ItemInstance): string => rarityOf(content, item).color,
       showOwned: options.show,
+      placeColor(place: string): string {
+        const node: SkillTreeNodeDef | null = findNode(content, place);
+        return node === null ? '' : placeTint(content, node);
+      },
+      showPlaces: options.showPlaces,
     },
     hear(event: LiveEvent): void {
-      if (event.type === 'thinking') point(options.muted(event.name) ? [] : (event.wear ?? []));
+      if (event.type !== 'thinking') return;
+      const muted: boolean = options.muted(event.name);
+      if (event.on) audit.ask(muted ? null : options.world());
+      point(muted ? [] : (event.wear ?? []));
     },
+    frame: (): void => audit.frame(),
   };
 }
