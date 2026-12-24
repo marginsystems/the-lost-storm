@@ -1377,6 +1377,7 @@
   "Signed out on this device": "この端末ではログアウト済み",
   " · RTT {ms} ms · pending {pending} · dropped {drops} · correction {distance} m": " · RTT {ms} ms · 保留 {pending} · 破棄 {drops} · 補正 {distance} m",
   "The leader takes the party through exits. Use Teleport in the party panel to reach them.": "出口へはリーダーがパーティを連れて進みます。合流するにはパーティパネルのテレポートを使ってください。",
+  "This duel is for one hero. Leave your party copy to fight it.": "この決闘は英雄一人だけのものです。挑むには、パーティのコピーから抜けてください。",
   "Copy": "コピー",
   "Copy the Discord invite": "Discordの招待をコピー",
   "Use translation · {text}": "翻訳を使う · {text}",

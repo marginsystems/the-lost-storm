@@ -1377,6 +1377,7 @@
   "Signed out on this device": "Bu cihazdan çıkış yapıldı",
   " · RTT {ms} ms · pending {pending} · dropped {drops} · correction {distance} m": " · RTT {ms} ms · bekleyen {pending} · düşen {drops} · düzeltme {distance} m",
   "The leader takes the party through exits. Use Teleport in the party panel to reach them.": "Grubu çıkışlardan lider geçirir. Ona ulaşmak için grup panelindeki Işınlan'ı kullan.",
+  "This duel is for one hero. Leave your party copy to fight it.": "Bu düello tek bir kahraman için. Savaşmak için grup kopyandan ayrıl.",
   "Copy": "Kopyala",
   "Copy the Discord invite": "Discord davetini kopyala",
   "Use translation · {text}": "Çeviriyi kullan · {text}",

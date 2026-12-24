@@ -1377,6 +1377,7 @@
   "Signed out on this device": "Выполнен выход на этом устройстве",
   " · RTT {ms} ms · pending {pending} · dropped {drops} · correction {distance} m": " · RTT {ms} мс · в очереди {pending} · потеряно {drops} · поправка {distance} м",
   "The leader takes the party through exits. Use Teleport in the party panel to reach them.": "Через выходы группу ведёт лидер. Чтобы добраться до лидера, используй «Телепорт» в панели группы.",
+  "This duel is for one hero. Leave your party copy to fight it.": "Этот поединок для одного героя. Покинь копию своей группы, чтобы сразиться.",
   "Copy": "Копировать",
   "Copy the Discord invite": "Скопировать приглашение в Discord",
   "Use translation · {text}": "Использовать перевод · {text}",

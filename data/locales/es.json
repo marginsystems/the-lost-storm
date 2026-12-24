@@ -1377,6 +1377,7 @@
   "Signed out on this device": "Sesión cerrada en este dispositivo",
   " · RTT {ms} ms · pending {pending} · dropped {drops} · correction {distance} m": " · RTT {ms} ms · pendientes {pending} · perdidos {drops} · corrección {distance} m",
   "The leader takes the party through exits. Use Teleport in the party panel to reach them.": "El líder lleva al grupo por las salidas. Usa Teletransporte en el panel del grupo para reunirte con ellos.",
+  "This duel is for one hero. Leave your party copy to fight it.": "Este duelo es para un solo héroe. Sal de la copia de tu grupo para librarlo.",
   "Copy": "Copiar",
   "Copy the Discord invite": "Copiar la invitación de Discord",
   "Use translation · {text}": "Usar traducción · {text}",

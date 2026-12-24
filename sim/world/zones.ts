@@ -119,7 +119,7 @@ function restoreOnEntry(player: PlayerState): void {
 }
 
 export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, keepRun: boolean = false, spot?: Vec2): void {
-  if (world.zone.duel !== null) world.heroes.splice(0, world.heroes.length, world.player);
+  if (world.zone.duel !== null) world.heroes.splice(0, world.heroes.length, ...partyMembers(world));
   restoreDuelGear(world);
   for (const hero of partyMembers(world)) endTailwind(world, 'left', hero);
   if (world.portal?.way === 'boss' && world.portal.zone === world.zone.id && zone.id !== townZone(world.content).id) closePortal(world);

@@ -1,6 +1,7 @@
 import { t } from '../../sim/text/translate.ts';
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { Predictor } from '../../sim/copy/predict.ts';
+import type { ZoneExit } from '../../sim/content/zone-types.ts';
 import type { Command } from '../../sim/world/command-types.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import type { Timers } from '../backend/backend.ts';
@@ -30,6 +31,13 @@ function pressedSlots(commands: readonly Command[]): ReadonlySet<number> {
 function followsWalk(command: Command, pressed: ReadonlySet<number>): boolean {
   if (command.type === 'skill') return pressed.has(command.slot);
   return command.type !== 'hold' && command.type !== 'flask' && command.type !== 'steer';
+}
+
+function shutWay(world: World, exitId: string): string | null {
+  if (world.party !== null && world.party.members[0] !== world.player.id) return t('The leader takes the party through exits. Use Teleport in the party panel to reach them.');
+  const to: string | undefined = world.zone.exits.find((exit: ZoneExit): boolean => exit.id === exitId)?.to;
+  const duel: boolean = to !== undefined && (world.content.zones.get(to)?.duel ?? null) !== null;
+  return duel ? t('This duel is for one hero. Leave your party copy to fight it.') : null;
 }
 
 export interface CopyGame {
@@ -116,8 +124,9 @@ export function startCopyGame(options: CopyGameOptions): CopyGame {
       const pressed: ReadonlySet<number> = pressedSlots(commands);
       if (walk !== null && pace.due('walk', at) && !commands.some((command: Command): boolean => isWalk(command) || command.type === 'stop')) catchUp();
       for (const command of commands) {
-        if (command.type === 'travel' && world.party !== null && world.party.members[0] !== world.player.id) {
-          notices.push({ type: 'exit_locked', exit: command.exit, hint: t('The leader takes the party through exits. Use Teleport in the party panel to reach them.') });
+        const shut: string | null = command.type === 'travel' ? shutWay(world, command.exit) : null;
+        if (command.type === 'travel' && shut !== null) {
+          notices.push({ type: 'exit_locked', exit: command.exit, hint: shut });
           continue;
         }
         if (command.type === 'steer') {

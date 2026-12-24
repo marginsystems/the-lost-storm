@@ -1397,6 +1397,7 @@
   "Signed out on this device": "已在此设备退出登录",
   " · RTT {ms} ms · pending {pending} · dropped {drops} · correction {distance} m": " · 延迟 {ms} ms · 待处理 {pending} · 丢包 {drops} · 校正 {distance} m",
   "The leader takes the party through exits. Use Teleport in the party panel to reach them.": "队长带领队伍通过出口。请在队伍面板中使用传送前往队长所在处。",
+  "This duel is for one hero. Leave your party copy to fight it.": "这场决斗只限一名英雄。请先离开你的队伍副本，再来应战。",
   "Copy": "复制",
   "Copy the Discord invite": "复制 Discord 邀请链接",
   "Shared Hideout drops are not available here.": "此处无法使用共享藏身处的丢弃功能。",
