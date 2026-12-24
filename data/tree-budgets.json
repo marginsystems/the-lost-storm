@@ -41,6 +41,7 @@
         "momentumSteadyPercent": 0.53,
         "pierce": 7.5,
         "projectiles": 4,
+        "fan": 4,
         "pull": 6.5,
         "rangePercent": 1.81,
         "staggerPercent": 1.96
@@ -87,6 +88,7 @@
         "momentumSteadyPercent": 0.53,
         "pierce": 7.5,
         "projectiles": 4,
+        "fan": 4,
         "pull": 6.5,
         "rangePercent": 2.76,
         "staggerPercent": 2.49
@@ -133,6 +135,7 @@
         "momentumSteadyPercent": 0.53,
         "pierce": 7.5,
         "projectiles": 4,
+        "fan": 4,
         "pull": 6.5,
         "rangePercent": 3,
         "staggerPercent": 2.49
@@ -179,6 +182,7 @@
         "momentumSteadyPercent": 0.53,
         "pierce": 7.5,
         "projectiles": 4,
+        "fan": 4,
         "pull": 6.5,
         "rangePercent": 3.54,
         "staggerPercent": 2.49

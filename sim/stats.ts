@@ -1,5 +1,5 @@
 import type { PressDef } from './content/shape-types.ts';
-import type { ArmourScale, ChartGroup, Content, DamageType, Delivery, EmpoweredMod, PowerDef, ResistanceRules, ResistedType, SkillCap, SkillTarget, SkillDef, SkillMod, SkillModField, SkillTreeNodeDef, SkillVariant, StatBlock, StatId, StatMod } from './content/types.ts';
+import type { ArmourScale, ChartGroup, Content, DamageType, Delivery, EmpoweredMod, PowerDef, ProjectileDelivery, ResistanceRules, ResistedType, SkillCap, SkillTarget, SkillDef, SkillMod, SkillModField, SkillTreeNodeDef, SkillVariant, StatBlock, StatId, StatMod } from './content/types.ts';
 import { ITEM_SLOTS, STAT_IDS } from './content/types.ts';
 import { itemMods } from './items.ts';
 import type { Equipment } from './world/types.ts';
@@ -66,11 +66,19 @@ interface DeliveryScale {
   readonly range: number;
   readonly duration: number;
   readonly projectiles: number;
+  readonly fan: number;
   readonly pierce: number;
   readonly chains: number;
   readonly falloff: number;
   readonly spread: number;
   readonly forkLength: number;
+}
+
+function volleyOf(delivery: ProjectileDelivery, scale: DeliveryScale): Pick<ProjectileDelivery, 'count' | 'fan'> {
+  const count: number = delivery.count + scale.projectiles;
+  const fan: number = (delivery.fan ?? 0) + scale.fan;
+  if (fan === 0) return { count };
+  return delivery.oncePerVolley === true ? { count: count + fan } : { count, fan };
 }
 
 function scaledDelivery(delivery: Delivery, scale: DeliveryScale): Delivery {
@@ -87,7 +95,7 @@ function scaledDelivery(delivery: Delivery, scale: DeliveryScale): Delivery {
       scaled = { ...delivery, radius: delivery.radius * area, range: delivery.range * range };
       break;
     case 'projectile':
-      scaled = { ...delivery, radius: delivery.radius * area, range: delivery.range * range, count: delivery.count + scale.projectiles, pierce: delivery.pierce + scale.pierce, spreadDegrees: Math.max(0, delivery.spreadDegrees + scale.spread) };
+      scaled = { ...delivery, radius: delivery.radius * area, range: delivery.range * range, ...volleyOf(delivery, scale), pierce: delivery.pierce + scale.pierce, spreadDegrees: Math.max(0, delivery.spreadDegrees + scale.spread) };
       break;
     case 'dash':
       scaled = { ...delivery, distance: delivery.distance * range };
@@ -271,6 +279,7 @@ function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDe
     range: scaleOf(sum('rangePercent')),
     duration,
     projectiles: sum('projectiles'),
+    fan: sum('fan'),
     pierce: sum('pierce'),
     chains: sum('chains'),
     falloff: sum('chainFalloff'),

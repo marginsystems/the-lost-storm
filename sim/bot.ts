@@ -11,6 +11,8 @@ import { allHold, questState } from './world/conditions.ts';
 import { objectivePaths } from './content/road.ts';
 import { currentObjective } from './world/quests.ts';
 import { blockedReason, SKILLS } from './world/skills.ts';
+import { volleyBolts } from './world/volley.ts';
+import type { VolleyBolt } from './world/volley.ts';
 import { choicesOpen } from './world/death.ts';
 import { stepWorld } from './world/step.ts';
 import { fightZones, nearestFight } from './world/moments.ts';
@@ -226,16 +228,13 @@ function struck(hero: PlayerState, skill: SkillDef, origin: ReadonlyVec2, direct
       const mark: ReadonlyVec2 = target ?? origin;
       return Math.hypot(pos.x - mark.x, pos.z - mark.z) <= delivery.radius + reach;
     }
-    case 'projectile': {
-      const count: number = Math.max(1, Math.round(delivery.count));
-      for (let index: number = 0; index < count; index += 1) {
-        const lane: Vec2 = rotate(direction, count === 1 ? 0 : (index - (count - 1) / 2) * delivery.spreadDegrees * DEGREES_TO_RADIANS);
+    case 'projectile':
+      return volleyBolts(delivery).some((bolt: VolleyBolt): boolean => {
+        const lane: Vec2 = rotate(direction, bolt.degrees * DEGREES_TO_RADIANS);
         const along: number = dot(offset, lane);
         const across: number = Math.abs(offset.x * lane.z - offset.z * lane.x);
-        if (along >= 0 && along <= delivery.range + SKILLS.projectileOrigin + delivery.radius + reach && across <= delivery.radius + reach) return true;
-      }
-      return false;
-    }
+        return along >= 0 && along <= delivery.range + SKILLS.projectileOrigin + delivery.radius + reach && across <= delivery.radius + reach;
+      });
     case 'area': {
       if (delivery.pulse === 0 && !delivery.opening) return false;
       if (delivery.length > 0) {

@@ -71,6 +71,7 @@ const FIELD_WORDS: Readonly<Record<SkillModField, FieldWords>> = {
   knockbackPercent: { word: key('knockback'), count: false },
   staggerPercent: { word: key('stagger'), count: false },
   projectiles: { word: key('projectiles'), count: true },
+  fan: { word: key('fanned bolts'), count: true },
   pierce: { word: key('pierce'), count: true },
   chains: { word: key('chains'), count: true },
   chainFalloff: { word: key('chain falloff'), count: false },

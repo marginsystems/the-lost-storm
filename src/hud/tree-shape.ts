@@ -53,6 +53,7 @@ const SKILL_SHAPES: Readonly<Record<SkillModField, PlaceShape | null>> = {
   knockbackPercent: null,
   staggerPercent: null,
   projectiles: null,
+  fan: null,
   pierce: null,
   chains: null,
   chainFalloff: null,

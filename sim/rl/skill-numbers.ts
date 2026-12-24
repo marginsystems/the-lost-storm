@@ -15,7 +15,7 @@ export function skillNumbers(skill: SkillDef): SkillNumbers {
     case 'nova':
       return { reach: delivery.radius, area: delivery.radius, duration: 0, count: 1 };
     case 'projectile':
-      return { reach: delivery.range, area: delivery.radius, duration: 0, count: delivery.count };
+      return { reach: delivery.range, area: delivery.radius, duration: 0, count: delivery.count + (delivery.fan ?? 0) };
     case 'dash':
       return { reach: delivery.distance, area: 0, duration: delivery.duration, count: 1 };
     case 'mark':

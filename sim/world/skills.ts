@@ -30,6 +30,8 @@ import { resolveBeam, resolveBlink, resolveChain } from './shapes.ts';
 import { aimChannel, beginChannel, drawCapacity, endChannels } from './channels.ts';
 import { flareAreas } from './flare.ts';
 import { flightTravel } from './flight.ts';
+import { volleyBolts } from './volley.ts';
+import type { VolleyBolt } from './volley.ts';
 import { kindleCrossing, kindleUnder } from './kindle.ts';
 import { layWallAcross } from './laid-wall.ts';
 import { needsPivot, strikeTurnRateOf, turnInPlace, turnRateOf } from './pivot.ts';
@@ -237,12 +239,13 @@ function launch(world: World, projectile: ProjectileState): void {
 }
 
 function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, delivery: ProjectileDelivery, direction: ReadonlyVec2, offence: Offence, echo: boolean): void {
-  const count: number = Math.max(1, Math.round(delivery.count));
-  const sharedHits: number[] | null = delivery.oncePerVolley === true ? [] : null;
-  const order: readonly number[] = volleyOrder(count, delivery.interval);
+  const bolts: readonly VolleyBolt[] = volleyBolts(delivery);
+  const sharedHits: number[] = [];
+  const order: readonly number[] = volleyOrder(bolts.length, delivery.interval);
   order.forEach((index: number, rank: number): void => {
-    const offset: number = count === 1 ? 0 : (index - (count - 1) / 2) * delivery.spreadDegrees * DEGREES_TO_RADIANS;
-    const aim: Vec2 = rotate(direction, offset);
+    const bolt: VolleyBolt | undefined = bolts[index];
+    if (bolt === undefined) return;
+    const aim: Vec2 = rotate(direction, bolt.degrees * DEGREES_TO_RADIANS);
     const start: number = offence.companion === undefined ? SKILLS.projectileOrigin : 0;
     const projectile: ProjectileState = {
       ...(offence.companion === undefined ? {} : { companionId: offence.companion.id }),
@@ -261,7 +264,7 @@ function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, d
       direction: aim,
       distanceLeft: delivery.range,
       pierceLeft: delivery.pierce,
-      hitIds: sharedHits ?? [],
+      hitIds: bolt.shares ? sharedHits : [],
       echo,
     };
     world.nextId += 1;

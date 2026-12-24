@@ -99,6 +99,7 @@ function delivery(value: unknown, where: string): Delivery {
     ...(source['oncePerVolley'] === undefined ? {} : { oncePerVolley: flag(source, 'oncePerVolley', where) }),
     pierce: numeric(source, 'pierce', where),
     count: numeric(source, 'count', where),
+    ...(source['fan'] === undefined ? {} : { fan: nonNegative(source, 'fan', where) }),
     spreadDegrees: numeric(source, 'spreadDegrees', where),
     interval: source['interval'] === undefined ? 0 : nonNegative(source, 'interval', where),
   };

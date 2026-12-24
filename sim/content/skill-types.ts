@@ -6,7 +6,7 @@ import type { AreaDelivery, BeamDelivery, BlinkDelivery, ChainDelivery, SkillSha
 import type { DamageType } from './stat-types.ts';
 import type { SkillVfx } from './vfx-types.ts';
 
-export const SKILL_MOD_FIELDS = ['damagePercent', 'areaPercent', 'rangePercent', 'durationPercent', 'cooldownPercent', 'manaCostPercent', 'knockbackPercent', 'staggerPercent', 'projectiles', 'pierce', 'chains', 'chainFalloff', 'momentumCapPercent', 'momentumGracePercent', 'momentumSteadyPercent', 'lifePerHit', 'lifeOnHit', 'leech', 'echo', 'pull', 'spread', 'forkLength'] as const;
+export const SKILL_MOD_FIELDS = ['damagePercent', 'areaPercent', 'rangePercent', 'durationPercent', 'cooldownPercent', 'manaCostPercent', 'knockbackPercent', 'staggerPercent', 'projectiles', 'fan', 'pierce', 'chains', 'chainFalloff', 'momentumCapPercent', 'momentumGracePercent', 'momentumSteadyPercent', 'lifePerHit', 'lifeOnHit', 'leech', 'echo', 'pull', 'spread', 'forkLength'] as const;
 
 export type SkillModField = (typeof SKILL_MOD_FIELDS)[number];
 
@@ -50,6 +50,7 @@ export interface ProjectileDelivery {
   readonly range: number;
   readonly pierce: number;
   readonly count: number;
+  readonly fan?: number;
   readonly spreadDegrees: number;
   readonly interval: number;
 }
