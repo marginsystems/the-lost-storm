@@ -191,11 +191,34 @@ h3 {
 }
 
 .support-pack-price {
+  position: relative;
+  display: inline-flex;
+  justify-content: flex-end;
   color: var(--site-text);
   font-size: 18px;
   font-weight: 550;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.support-pack-price-line {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.support-pack-price-was {
+  color: var(--faint);
+  font-size: 14px;
+  font-weight: 400;
+  text-decoration: line-through;
+  text-decoration-color: rgba(192, 179, 163, 0.55);
+}
+
+.support-pack-price-due {
+  color: var(--tier);
 }
 
 .support-pack-summary {
@@ -272,6 +295,22 @@ h3 {
 }
 
 .support-btn-label > span {
+  display: block;
+}
+
+.support-upgrade-fold {
+  margin-top: 10px;
+}
+
+.support-upgrade-note {
+  position: relative;
+  margin: 0;
+  color: var(--site-accent-hi);
+  font-size: 13.5px;
+  text-wrap: pretty;
+}
+
+.support-upgrade-note > span {
   display: block;
 }
 
@@ -537,11 +576,13 @@ h3 {
     padding-bottom: 20px;
   }
 
+  .support-upgrade-note,
   .support-terms,
   .support-wall {
     text-align: center;
   }
 
+  .support-upgrade-note,
   .support-terms {
     text-wrap: balance;
   }
@@ -551,6 +592,7 @@ h3 {
   }
 
   .support-wall-line,
+  .support-upgrade-note,
   .support-terms,
   .support-lede {
     margin-inline: auto;

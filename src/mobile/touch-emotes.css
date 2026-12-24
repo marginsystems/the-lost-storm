@@ -48,6 +48,9 @@ body.touch .emote-tray {
   bottom: var(--ph-emote-tray-bottom);
   box-sizing: border-box;
   width: var(--ph-emote-tray-w);
+}
+
+body.touch .emote-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-rows: 40px;
 }

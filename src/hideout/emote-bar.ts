@@ -3,6 +3,7 @@ import { tierReaches } from '../../sim/content/supporter.ts';
 import type { SupporterTier } from '../../sim/content/supporter.ts';
 import { key, t } from '../../sim/text/translate.ts';
 import { iconSvg } from '../hud/icons.ts';
+import { createCrestIcon } from '../site/crest-icon.ts';
 
 export interface EmoteDef {
   readonly id: string;
@@ -26,9 +27,17 @@ export const HIDEOUT_EMOTES: readonly EmoteDef[] = [
 
 export const EMOTE_BAR = {
   title: key('Emotes'),
+  unlock: key('Unlock'),
   onceMs: 2200,
   moveThreshold: 0.08,
+  crestSize: 11,
 } as const;
+
+const PERK_HINT_LABELS: Readonly<Record<SupporterTier, string>> = {
+  wayfarer: key('Wayfarer perk'),
+  stormkeeper: key('Stormkeeper perk'),
+  warden: key('Warden Patron perk'),
+};
 
 export interface ActiveEmote {
   readonly id: string;
@@ -38,6 +47,11 @@ export interface ActiveEmote {
 export interface EmoteState {
   readonly active: ActiveEmote | null;
 }
+
+export type EmoteAvailability =
+  | { readonly kind: 'hidden' }
+  | { readonly kind: 'open' }
+  | { readonly kind: 'locked'; readonly tier: SupporterTier };
 
 export const NO_EMOTE: EmoteState = { active: null };
 
@@ -62,10 +76,24 @@ export function offersEmote(id: string, clips: readonly string[] | undefined, ti
   return gesture !== null && tierReaches(tier, gesture.supporter) && (clips === undefined || clips.includes(gesture.clip));
 }
 
+export function emoteAvailability(id: string, clips: readonly string[] | undefined, tier: SupporterTier | null, hasSupport: boolean): EmoteAvailability {
+  const gesture = gestureOf(id);
+  if (gesture === null) return { kind: 'hidden' };
+  if (clips !== undefined && !clips.includes(gesture.clip)) return { kind: 'hidden' };
+  if (tierReaches(tier, gesture.supporter)) return { kind: 'open' };
+  if (hasSupport && gesture.supporter !== null) return { kind: 'locked', tier: gesture.supporter };
+  return { kind: 'hidden' };
+}
+
+export function perkHintLabel(tier: SupporterTier): string {
+  return t(PERK_HINT_LABELS[tier]);
+}
+
 export interface EmoteBarOptions {
   readonly root: HTMLElement;
   readonly events: Window;
   readonly clock?: () => number;
+  readonly supportUrl?: string | null;
 }
 
 export interface EmoteBar {
@@ -81,10 +109,34 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, 
   return made;
 }
 
+function applyAvailability(button: HTMLButtonElement, availability: EmoteAvailability): void {
+  button.hidden = availability.kind === 'hidden';
+  button.classList.toggle('locked', availability.kind === 'locked');
+  if (availability.kind === 'locked') button.dataset['tier'] = availability.tier;
+  else delete button.dataset['tier'];
+}
+
 export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
   const clock: () => number = options.clock ?? ((): number => Date.now());
+  const supportUrl: string | null = options.supportUrl ?? null;
+  const hasSupport: boolean = supportUrl !== null;
   const element: HTMLDivElement = make('div', 'emote-bar', options.root);
   const tray: HTMLDivElement = make('div', 'emote-tray', element);
+  const grid: HTMLDivElement = make('div', 'emote-grid', tray);
+  let perkBox: HTMLDivElement | null = null;
+  let perkLabel: HTMLSpanElement | null = null;
+  if (supportUrl !== null) {
+    perkBox = make('div', 'emote-perk', tray);
+    perkBox.inert = true;
+    const perkInner: HTMLDivElement = make('div', 'emote-perk-in', perkBox);
+    const perkRow: HTMLDivElement = make('div', 'emote-perk-row', perkInner);
+    perkLabel = make('span', 'emote-perk-label', perkRow);
+    const perkLink: HTMLAnchorElement = make('a', 'emote-perk-link', perkRow);
+    perkLink.href = supportUrl;
+    perkLink.target = '_blank';
+    perkLink.rel = 'noopener noreferrer';
+    perkLink.textContent = t(EMOTE_BAR.unlock);
+  }
   const toggle: HTMLButtonElement = make('button', 'emote-toggle', element);
   toggle.type = 'button';
   make('span', 'emote-icon', toggle).innerHTML = iconSvg('emote');
@@ -97,13 +149,29 @@ export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
   let shownClips: readonly string[] | undefined;
   let shownTier: SupporterTier | null = null;
   let shown: boolean = false;
+  let hintEmoteId: string | null = null;
   const buttons: Map<string, HTMLButtonElement> = new Map<string, HTMLButtonElement>();
+
+  const setHint = (next: { readonly id: string; readonly tier: SupporterTier } | null): void => {
+    hintEmoteId = next?.id ?? null;
+    for (const [id, button] of buttons) button.classList.toggle('selected', id === hintEmoteId);
+    if (perkBox === null || perkLabel === null) return;
+    const active: boolean = next !== null;
+    perkBox.classList.toggle('shown', active);
+    perkBox.inert = !active;
+    if (next === null) return;
+    perkBox.dataset['tier'] = next.tier;
+    const text: HTMLSpanElement = document.createElement('span');
+    text.textContent = perkHintLabel(next.tier);
+    perkLabel.replaceChildren(createCrestIcon(next.tier, EMOTE_BAR.crestSize), text);
+  };
 
   const setOpen = (next: boolean): void => {
     if (open === next) return;
     open = next;
     element.classList.toggle('expanded', open);
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (!open) setHint(null);
   };
 
   const renderState = (): void => {
@@ -113,11 +181,24 @@ export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
   };
 
   for (const emote of HIDEOUT_EMOTES) {
-    const button: HTMLButtonElement = make('button', 'emote-btn', tray);
+    const button: HTMLButtonElement = make('button', 'emote-btn', grid);
     button.type = 'button';
-    button.hidden = !offersEmote(emote.id, undefined, null);
-    button.textContent = t(emote.label);
+    const gesture = gestureOf(emote.id);
+    if (gesture !== null && gesture.supporter !== null) {
+      const crest: HTMLSpanElement = make('span', 'emote-crest', button);
+      crest.setAttribute('aria-hidden', 'true');
+      crest.append(createCrestIcon(gesture.supporter, EMOTE_BAR.crestSize));
+    }
+    make('span', 'emote-btn-text', button).textContent = t(emote.label);
+    applyAvailability(button, emoteAvailability(emote.id, undefined, null, hasSupport));
     button.addEventListener('click', (): void => {
+      const current: EmoteAvailability = emoteAvailability(emote.id, shownClips, shownTier, hasSupport);
+      if (current.kind === 'locked') {
+        setHint(hintEmoteId === emote.id ? null : { id: emote.id, tier: current.tier });
+        return;
+      }
+      if (current.kind !== 'open') return;
+      setHint(null);
       state = pickEmote(state, emote.id, clock());
       renderState();
       setOpen(false);
@@ -147,7 +228,8 @@ export function createEmoteBar(options: EmoteBarOptions): EmoteBar {
       if (shownClips !== clips || shownTier !== tier) {
         shownClips = clips;
         shownTier = tier;
-        for (const [id, button] of buttons) button.hidden = !offersEmote(id, clips, tier);
+        for (const [id, button] of buttons) applyAvailability(button, emoteAvailability(id, clips, tier, hasSupport));
+        setHint(null);
         state = NO_EMOTE;
         renderState();
       }

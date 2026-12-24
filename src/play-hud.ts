@@ -1,6 +1,7 @@
 import { createPointedItems } from './hud/pointed-items.ts';
 import { readLocaleId } from './locale/locales.ts';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { SupporterTier } from '../sim/content/supporter.ts';
 import { heroRig } from '../sim/hero.ts';
 import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
 import type { Command, GroundItem, ItemInstance, World } from '../sim/world/types.ts';
@@ -158,6 +159,7 @@ function hudApiFor(parts: PlayHudParts, { pictures, pauseMenu, qualityTier, hide
       unverified: (item: ItemInstance): boolean => minter?.unverified(world, item) ?? true,
     }),
     patrons: patronRollFrom(serverUrl),
+    supporterTier: (): SupporterTier | null => hideout()?.supporterTier() ?? null,
     pointed: createPointedItems(),
     linkItem: (item: ItemInstance): boolean => hideout()?.linkItem(item) ?? false,
     prepareTravel: travelAhead(content),

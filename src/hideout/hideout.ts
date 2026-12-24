@@ -5,6 +5,7 @@ import { loadedHeroRig } from '../render/character-library.ts';
 import type { Scene } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content } from '../../sim/content/types.ts';
+import type { SupporterTier } from '../../sim/content/supporter.ts';
 import { itemName, rarityOf } from '../../sim/items.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
 import type { Command, GroundItem, ItemInstance, World, WorldEvent } from '../../sim/world/types.ts';
@@ -75,6 +76,7 @@ import type { WayfarerItems } from './wayfarer-items.ts';
 import { createPointedItems } from '../hud/pointed-items.ts';
 import type { PointedItems } from '../hud/pointed-items.ts';
 import { createEmoteBar, EMOTE_BAR } from './emote-bar.ts';
+import { LINK_SET } from '../launch/link-set.ts';
 import { startFinderView } from '../party/finder-view.ts';
 import { startInviteJoin } from '../party/invite-join.ts';
 import { createSessionStore } from '../party/invite-link.ts';
@@ -157,6 +159,7 @@ export interface Hideout {
   dropItem(world: World, inventoryIndex: number): boolean;
   pickupDrop(groundId: number): boolean;
   linkItem(item: ItemInstance): boolean;
+  supporterTier(): SupporterTier | null;
   readonly copy: CopyGame;
 }
 
@@ -179,7 +182,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   const toasts: SocialToasts = createSocialToasts(parts.hud);
   parts.screen.track(toasts.element);
   const updateNotice: UpdateNotice = createUpdateNotice({ parent: parts.hud, localBuild: parts.build, sync: parts.sync, reload: parts.reload, timers: WINDOW_TIMERS, track: parts.screen.track });
-  const emoteBar: EmoteBar = createEmoteBar({ root: parts.hud, events: window });
+  const emoteBar: EmoteBar = createEmoteBar({ root: parts.hud, events: window, supportUrl: LINK_SET.support });
   parts.screen.track(emoteBar.element);
   const linkedUids: Map<string, number> = new Map<string, number>();
   const tradeItemInstance = (item: TradeItem): ItemInstance => {
@@ -544,6 +547,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     dropItem: (world: World, inventoryIndex: number): boolean => drops.dropItem(world, inventoryIndex),
     pickupDrop: (groundId: number): boolean => (current === null ? false : drops.pickupDrop(current, groundId)),
     linkItem: (item: ItemInstance): boolean => chat.linkItem(item),
+    supporterTier: (): SupporterTier | null => supporters.tier(),
     tags(): readonly WorldTag[] {
       const world: World | null = current;
       speech = expire(speech, performance.now());

@@ -12,7 +12,8 @@ export interface SupporterMark {
 export const SUPPORTER_PERKS = {
   portal: 'stormkeeper',
   aura: 'warden',
-  roll: 'warden',
+  roll: 'wayfarer',
+  gildedRoll: 'warden',
 } as const satisfies Readonly<Record<string, SupporterTier>>;
 
 export function parseSupporterTier(value: unknown): SupporterTier | null {

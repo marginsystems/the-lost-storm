@@ -1,5 +1,6 @@
 import type { SupporterTier } from '../backend/api.ts';
-import type { SupporterOrderView, SupporterPacksPayload } from '../backend/supporter-api.ts';
+import { formatPackPrice } from '../backend/supporter-api.ts';
+import type { SupporterOrderView, SupporterPack, SupporterPacksPayload, SupporterUpgradePrices } from '../backend/supporter-api.ts';
 import { tierReaches } from '../../sim/content/supporter.ts';
 
 export type PackAction = 'loading' | 'unreachable' | 'soon' | 'restricted' | 'open' | 'busy' | 'waiting' | 'owned';
@@ -29,8 +30,29 @@ export function packAction(shop: PackShop, pack: SupporterTier): PackAction {
   return shop.busyWith === null ? 'open' : 'waiting';
 }
 
-export function packActionLabel(action: PackAction, name: string): string {
-  const support: string = `Support as ${name}`;
+export interface PackPricing {
+  readonly fullCents: number;
+  readonly dueCents: number;
+  readonly upgrade: boolean;
+}
+
+export interface PackUpgradeOffer {
+  readonly cents: number;
+  readonly currency: string;
+}
+
+export function packPricing(pack: Pick<SupporterPack, 'id' | 'priceCents'>, upgradePrices: SupporterUpgradePrices | null): PackPricing {
+  if (upgradePrices === null) return { fullCents: pack.priceCents, dueCents: pack.priceCents, upgrade: false };
+  const due: number = upgradePrices[pack.id];
+  if (due > 0 && due < pack.priceCents) return { fullCents: pack.priceCents, dueCents: due, upgrade: true };
+  return { fullCents: pack.priceCents, dueCents: pack.priceCents, upgrade: false };
+}
+
+export function packActionLabel(action: PackAction, name: string, upgrade?: PackUpgradeOffer | null): string {
+  const support: string =
+    upgrade !== undefined && upgrade !== null
+      ? `Upgrade to ${name} · ${formatPackPrice(upgrade.cents, upgrade.currency)}`
+      : `Support as ${name}`;
   const labels: Readonly<Record<PackAction, string>> = {
     loading: support,
     open: support,
@@ -42,6 +64,16 @@ export function packActionLabel(action: PackAction, name: string): string {
     owned: 'Yours, thank you',
   };
   return labels[action];
+}
+
+export function upgradeCreditLine(packs: readonly SupporterPack[], paidCents: number | null, upgradePrices: SupporterUpgradePrices | null): string | null {
+  if (upgradePrices === null) return null;
+  const discounted: SupporterPack | undefined = packs.find((pack: SupporterPack): boolean => packPricing(pack, upgradePrices).upgrade);
+  if (discounted === undefined) return null;
+  if (paidCents !== null && paidCents > 0) {
+    return `Your ${formatPackPrice(paidCents, discounted.currency)} already counts toward upgrading, so you only pay the difference.`;
+  }
+  return 'Your current pack counts toward upgrading, so you only pay the difference.';
 }
 
 export function receipts(orders: readonly SupporterOrderView[]): readonly SupporterOrderView[] {

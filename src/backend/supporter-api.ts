@@ -45,6 +45,8 @@ export interface SupporterOrderView {
   readonly paidAt: string | null;
 }
 
+export type SupporterUpgradePrices = Readonly<Record<SupporterTier, number>>;
+
 export interface SupporterMePayload {
   readonly kind: 'ok';
   readonly highestTier: SupporterTier | null;
@@ -52,6 +54,8 @@ export interface SupporterMePayload {
   readonly wallName: string | null;
   readonly canCheckout: boolean;
   readonly orders: readonly SupporterOrderView[];
+  readonly paidCents: number | null;
+  readonly upgradePrices: SupporterUpgradePrices | null;
 }
 
 export interface SupporterErrorResult {
@@ -117,7 +121,7 @@ export const FALLBACK_SUPPORTER_PACKS: readonly SupporterPack[] = [
       'Wayfarer crest beside your name in the Hideout and in chat',
       'Beta mark on your crest for good, never sold after the beta',
       'Crest on your hero profile and forum posts',
-      'Optional place on the Supporter Wall',
+      "Optional place on the Supporter Wall and Patrons' Stone in the Hideout",
     ],
   },
   {
@@ -141,7 +145,7 @@ export const FALLBACK_SUPPORTER_PACKS: readonly SupporterPack[] = [
     perks: [
       'Everything in Stormkeeper, with the Warden Patron crest',
       'Storm aura around your hero in the Hideout',
-      "Your name on the Patrons' Stone in the Hideout, if you like",
+      "Your name gilded at the top of the Patrons' Stone in the Hideout, if you like",
     ],
   },
 ];
@@ -161,9 +165,22 @@ function str(source: Fields, key: string): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-function int(source: Fields, key: string): number {
+function optionalInt(source: Fields, key: string): number | null {
   const value: unknown = source[key];
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+function int(source: Fields, key: string): number {
+  return optionalInt(source, key) ?? 0;
+}
+
+function readUpgradePrices(raw: unknown): SupporterUpgradePrices | null {
+  if (!isFields(raw)) return null;
+  const wayfarer: number | null = optionalInt(raw, 'wayfarer');
+  const stormkeeper: number | null = optionalInt(raw, 'stormkeeper');
+  const warden: number | null = optionalInt(raw, 'warden');
+  if (wayfarer === null || stormkeeper === null || warden === null) return null;
+  return { wayfarer, stormkeeper, warden };
 }
 
 function readOrderStatus(raw: string | null): SupporterOrderStatus {
@@ -331,6 +348,8 @@ export function createSupporterApi(
         wallName: str(res.body, 'wallName'),
         canCheckout: res.body['canCheckout'] === true,
         orders,
+        paidCents: optionalInt(res.body, 'paidCents'),
+        upgradePrices: readUpgradePrices(res.body['upgradePrices']),
       };
     },
 

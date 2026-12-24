@@ -2,7 +2,7 @@ import type { FetchFn, SupporterTier } from '../backend/api.ts';
 import { readServerUrl } from '../backend/server-url.ts';
 import type { ServerUrl } from '../backend/server-url.ts';
 import { createSupporterApi, formatPackPrice, isSafeCheckoutUrl, OFFLINE_PACKS_PAYLOAD } from '../backend/supporter-api.ts';
-import type { SupporterApi, SupporterMePayload, SupporterOrderView, SupporterPack, SupporterPacksPayload, SupporterWallEntry, SupporterWallPayload } from '../backend/supporter-api.ts';
+import type { SupporterApi, SupporterMePayload, SupporterOrderView, SupporterPack, SupporterPacksPayload, SupporterUpgradePrices, SupporterWallEntry, SupporterWallPayload } from '../backend/supporter-api.ts';
 import { SUPPORTER_PERKS, tierReaches } from '../../sim/content/supporter.ts';
 import { mountSiteHeader } from '../site/header.ts';
 import type { MountedSiteHeader } from '../site/header.ts';
@@ -12,7 +12,7 @@ import { createSupporterMark, supporterTierLabel } from '../site/supporter-badge
 import { createFold, crossfade, swapText, unfold } from '../armory/motion.ts';
 import type { Fold } from '../armory/motion.ts';
 import { byId, el, formatDate } from './dom.ts';
-import { packAction, receipts, unpaidLine, wallLine } from './pack-action.ts';
+import { packAction, receipts, unpaidLine, upgradeCreditLine, wallLine } from './pack-action.ts';
 import type { PackAction, Supporter } from './pack-action.ts';
 import { createPacksView } from './packs-view.ts';
 import type { PacksView } from './packs-view.ts';
@@ -35,6 +35,9 @@ const bannerHost: HTMLDivElement | null = byId('support-banner-fold', HTMLDivEle
 const bannerFold: Fold | null = bannerHost === null ? null : createFold(bannerHost);
 const bannerEl: HTMLParagraphElement | null = byId('support-banner', HTMLParagraphElement);
 const packsGrid: HTMLDivElement | null = byId('support-packs-grid', HTMLDivElement);
+const upgradeHost: HTMLDivElement | null = byId('support-upgrade-fold', HTMLDivElement);
+const upgradeFold: Fold | null = upgradeHost === null ? null : createFold(upgradeHost);
+const upgradeNoteEl: HTMLParagraphElement | null = byId('support-upgrade-note', HTMLParagraphElement);
 const accountHost: HTMLDivElement | null = byId('support-account-fold', HTMLDivElement);
 const accountFold: Fold | null = accountHost === null ? null : createFold(accountHost);
 const accountHeading: HTMLHeadingElement | null = byId('support-account-heading', HTMLHeadingElement);
@@ -59,6 +62,7 @@ let checkoutBusy: SupporterTier | null = null;
 let pendingConfirmSessionId: string | null = null;
 let confirmDone: boolean = false;
 let confirmBusy: boolean = false;
+let stoneOptInBusy: boolean = false;
 let meSeq: number = 0;
 let wallSeq: number = 0;
 let packsSeq: number = 0;
@@ -146,9 +150,26 @@ const supporterNow = (): Supporter => {
   return { kind: meFailed ? 'unknown' : 'unread' };
 };
 
+const renderUpgradeNote = (): void => {
+  if (upgradeFold === null || upgradeNoteEl === null) return;
+  const line: string | null = upgradeCreditLine(packsState.packs, meState?.paidCents ?? null, meState?.upgradePrices ?? null);
+  if (line === null) {
+    upgradeFold.close();
+    return;
+  }
+  if (upgradeFold.opened()) swapText(upgradeNoteEl, line);
+  else upgradeFold.open((): void => swapText(upgradeNoteEl, line));
+};
+
 function renderPacks(): void {
   const supporter: Supporter = supporterNow();
-  packsView?.show(packsState.packs, (tier: SupporterTier): PackAction => packAction({ loaded: packsLoaded, packs: packsState, supporter, busyWith: checkoutBusy }, tier));
+  const upgradePrices: SupporterUpgradePrices | null = meState?.upgradePrices ?? null;
+  packsView?.show(
+    packsState.packs,
+    (tier: SupporterTier): PackAction => packAction({ loaded: packsLoaded, packs: packsState, supporter, busyWith: checkoutBusy }, tier),
+    upgradePrices,
+  );
+  renderUpgradeNote();
 }
 
 const receiptRow = (order: SupporterOrderView): HTMLLIElement => {
@@ -271,14 +292,42 @@ const confirmPendingCheckout = async (token: string): Promise<void> => {
   }
   confirmDone = true;
   cleanUrlParams();
+  const tier: SupporterTier = res.highestTier ?? res.order.packId;
   if (res.order.status === 'paid') {
-    const tier: SupporterTier = res.highestTier ?? res.order.packId;
-    showBanner(`Thank you. Your ${supporterTierLabel(tier)} pack is active now, in the game too.${tierReaches(tier, SUPPORTER_PERKS.roll) ? " To have your name cut into the Patrons' Stone, turn it on below." : ''}`, 'ok');
+    showBanner(`Thank you. Your ${supporterTierLabel(tier)} pack is active now, in the game too.`, 'ok');
   } else {
     showBanner(unpaidLine(res.order.status), 'info');
   }
   await header?.auth.refresh();
   await Promise.all([loadMe(token), loadWall(), loadPacks()]);
+  const refreshedMe: SupporterMePayload | null = meState;
+  if (res.order.status === 'paid' && refreshedMe !== null && !refreshedMe.showOnWall && tierReaches(tier, SUPPORTER_PERKS.roll)) {
+    const enableStone = (): void => {
+      const currentToken: string | null = authState()?.token ?? null;
+      const currentMe: SupporterMePayload | null = meState;
+      if (currentToken === null || currentMe === null || stoneOptInBusy) return;
+      stoneOptInBusy = true;
+      showBanner("Adding your name to the Patrons' Stone…", 'info');
+      void (async (): Promise<void> => {
+        const updated = await api.updatePreferences({ token: currentToken, showOnWall: true, wallName: currentMe.wallName });
+        stoneOptInBusy = false;
+        if (updated.kind === 'ok') {
+          if (meState !== null) {
+            meState = { ...meState, showOnWall: updated.showOnWall, wallName: updated.wallName, highestTier: updated.highestTier };
+          }
+          renderAccountSection();
+          void loadWall();
+          showBanner("Your name is now on the Supporter Wall and the Patrons' Stone.", 'ok');
+          return;
+        }
+        showBanner(updated.message, 'error', { label: "Show my name on the Patrons' Stone", onClick: enableStone });
+      })();
+    };
+    showBanner(`Thank you. Your ${supporterTierLabel(tier)} pack is active now, in the game too.`, 'ok', {
+      label: "Show my name on the Patrons' Stone",
+      onClick: enableStone,
+    });
+  }
 };
 
 wallToggle?.addEventListener('click', (): void => setWallShown(wallToggle.getAttribute('aria-checked') !== 'true'));
