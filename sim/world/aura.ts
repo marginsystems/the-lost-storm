@@ -40,6 +40,10 @@ export function raiseAura(world: World, area: AreaState): void {
   aura.statMods.forEach((mod: StatMod, index: number): void => {
     hero.powers.buffs.push({ key: `${key}:${index}`, mod, stacks: 1, timeLeft });
   });
+  const { wielded } = aura;
+  wielded?.statMods.forEach((mod: StatMod, index: number): void => {
+    hero.powers.buffs.push({ key: `${key}:${wielded.weapon}:${index}`, mod, weapon: wielded.weapon, stacks: 1, timeLeft });
+  });
   if (aura.skillMods.length > 0) hero.powers.empowers.push({ key, skillMods: aura.skillMods, look: null, timeLeft });
   refreshHero(world, hero);
 }
@@ -58,7 +62,7 @@ export function dropAura(world: World, area: AreaState): void {
 }
 
 export function changesHolder(aura: AreaAura | null): boolean {
-  return aura !== null && aura.statMods.length + aura.skillMods.length > 0;
+  return aura !== null && (aura.statMods.length + aura.skillMods.length > 0 || aura.wielded !== undefined);
 }
 
 export function replacedAuras(world: World, ownerId: number, skill: SkillDef): readonly AreaState[] {

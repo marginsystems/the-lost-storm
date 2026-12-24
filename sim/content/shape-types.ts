@@ -40,10 +40,16 @@ export interface AreaExposure {
   readonly weapon?: string;
 }
 
+export interface AuraWielded {
+  readonly weapon: string;
+  readonly statMods: readonly StatMod[];
+}
+
 export interface AreaAura {
   readonly statMods: readonly StatMod[];
   readonly skillMods: readonly SkillMod[];
   readonly exposes: readonly AreaExposure[];
+  readonly wielded?: AuraWielded;
 }
 
 export interface LaneFork {

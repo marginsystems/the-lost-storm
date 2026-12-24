@@ -52,8 +52,8 @@ export function wornVariants(content: Content, equipped: Equipment): SkillVarian
   });
 }
 
-export function buffMods(state: PowerState): StatMod[] {
-  return state.buffs.map((held: BuffState): StatMod => ({ stat: held.mod.stat, op: held.mod.op, value: held.mod.value * held.stacks }));
+export function buffMods(state: PowerState, wielding: string | null = null): StatMod[] {
+  return state.buffs.filter((held: BuffState): boolean => held.weapon === undefined || held.weapon === wielding).map((held: BuffState): StatMod => ({ stat: held.mod.stat, op: held.mod.op, value: held.mod.value * held.stacks }));
 }
 
 export function wouldPassLimit(content: Content, equipped: Equipment, item: ItemInstance): boolean {

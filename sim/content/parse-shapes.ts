@@ -1,10 +1,10 @@
 import { conditions } from './parse-conditions.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, flag, fraction, nonNegative, positive, share, text, textList } from './read.ts';
-import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, BurnKind, ChainDelivery, AreaAnchor, AreaAura, AreaDelivery, AreaExposure, AreaHold, AreaKindle, AreaStoke, AreaWade, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
+import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, BurnKind, ChainDelivery, AreaAnchor, AreaAura, AreaDelivery, AreaExposure, AreaHold, AreaKindle, AreaStoke, AreaWade, AuraWielded, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
 import { AREA_ANCHORS, BURN_KINDS } from './shape-types.ts';
 import { skillMod, skillTarget, statMod } from './parse-mods.ts';
-import type { Content, LevelCooldown, SkillBinding, SkillDef, SkillTreeNodeDef } from './types.ts';
+import type { Content, LevelCooldown, SkillBinding, SkillDef, SkillTreeNodeDef, StatMod } from './types.ts';
 
 export const SHAPE_LIMITS = {
   shortestPulse: 0.1,
@@ -45,14 +45,22 @@ function kindleOf(value: unknown, where: string): AreaKindle {
   return { burst: text(source, 'burst', where), damagePercent: nonNegative(source, 'damagePercent', where) };
 }
 
+function wieldedOf(value: unknown, where: string): AuraWielded {
+  const source: Fields = fields(value, where);
+  const statMods: readonly StatMod[] = each(source['statMods'], `${where}.statMods`, statMod);
+  if (statMods.length === 0) throw new ContentError(where, 'expected a weapon that changes something');
+  return { weapon: text(source, 'weapon', where), statMods };
+}
+
 function auraOf(value: unknown, where: string): AreaAura {
   const source: Fields = fields(value, where);
   const aura: AreaAura = {
     statMods: source['statMods'] === undefined ? [] : each(source['statMods'], `${where}.statMods`, statMod),
     skillMods: source['skillMods'] === undefined ? [] : each(source['skillMods'], `${where}.skillMods`, skillMod),
     exposes: source['exposes'] === undefined ? [] : each(source['exposes'], `${where}.exposes`, exposure),
+    ...(source['wielded'] === undefined ? {} : { wielded: wieldedOf(source['wielded'], `${where}.wielded`) }),
   };
-  if (aura.statMods.length + aura.skillMods.length + aura.exposes.length === 0) throw new ContentError(where, 'expected an aura that changes something');
+  if (aura.statMods.length + aura.skillMods.length + aura.exposes.length === 0 && aura.wielded === undefined) throw new ContentError(where, 'expected an aura that changes something');
   return aura;
 }
 

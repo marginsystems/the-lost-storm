@@ -3,6 +3,7 @@ import type { EmpowerLook, SkillMod, Stance, StatMod } from '../content/types.ts
 export interface BuffState {
   readonly key: string;
   readonly mod: StatMod;
+  readonly weapon?: string;
   stacks: number;
   timeLeft: number;
 }

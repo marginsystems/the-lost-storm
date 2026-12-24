@@ -27,7 +27,7 @@ export function refreshHero(world: World, player: PlayerState): void {
   player.wielding = heldGroup(world.content, player.equipped);
   const temper = player === world.player && world.setAside === null ? temperMods(world.content.runTable.temper, world.run.temper) : [];
   const boons = world.setAside === null ? boonStatMods(world.content, player.flags) : [];
-  player.stats = computeStats(world.content, player.level, player.equipped, player.allocated, [...buffMods(player.powers), ...heroStanceMods(world.content, player), ...temper, ...boons], player.wielding);
+  player.stats = computeStats(world.content, player.level, player.equipped, player.allocated, [...buffMods(player.powers, player.wielding), ...heroStanceMods(world.content, player), ...temper, ...boons], player.wielding);
   player.skills = resolveSkillBar(world.content, player.bar, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level, player.stats);
   player.maxLife = player.stats.maxLife;
   player.life = Math.min(player.life, player.maxLife);

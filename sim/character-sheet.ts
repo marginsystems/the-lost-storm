@@ -146,7 +146,7 @@ function boonBonuses(content: Content, flags: Readonly<Record<string, string>> |
 export function liveCharacterSheet(world: World): CharacterSheet {
   const player: PlayerState = world.player;
   const active: boolean = world.setAside === null;
-  return characterSheet(world.content, player, active ? world.run.temper : undefined, active ? player.flags : null, [...buffMods(player.powers), ...heroStanceMods(world.content, player)], world.zone.stormTier);
+  return characterSheet(world.content, player, active ? world.run.temper : undefined, active ? player.flags : null, [...buffMods(player.powers, player.wielding), ...heroStanceMods(world.content, player)], world.zone.stormTier);
 }
 
 export function characterSheet(content: Content, subject: SheetSubject, temper?: TemperRanks, flags: Readonly<Record<string, string>> | null = subject.flags ?? null, active: readonly StatMod[] = [], tier: number = 0): CharacterSheet {

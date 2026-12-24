@@ -8,7 +8,8 @@ function auraTargets(aura: AreaAura): readonly SkillTarget[] {
 }
 
 function auraWeapons(aura: AreaAura): readonly string[] {
-  return aura.exposes.flatMap((exposure: AreaExposure): readonly string[] => (exposure.weapon === undefined ? [] : [exposure.weapon]));
+  const named: readonly (string | undefined)[] = [aura.wielded?.weapon, ...aura.exposes.map((exposure: AreaExposure): string | undefined => exposure.weapon)];
+  return named.filter((weapon: string | undefined): weapon is string => weapon !== undefined);
 }
 
 export function auraProblems(content: Content): readonly string[] {
