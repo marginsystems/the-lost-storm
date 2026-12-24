@@ -1,4 +1,3 @@
-import { findActor } from '../../sim/world/combat.ts';
 import type { Object3D } from 'three';
 import { Color, PointLight } from 'three';
 import type { AreaDelivery } from '../../sim/content/shape-types.ts';
@@ -6,12 +5,12 @@ import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { VfxBurn, VfxFlare, VfxImpact } from '../../sim/content/vfx-types.ts';
 import { areaOf } from '../../sim/world/areas.ts';
-import type { Actor, AreaState, World, WorldEvent } from '../../sim/world/types.ts';
+import type { AreaState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { EffectKit } from './effect-kit.ts';
 import type { GroundLight, GroundLightLook } from './ground-light.ts';
 import { createGroundLight, GROUND_LIGHT } from './ground-light.ts';
-import type { BurstOptions } from './particles.ts';
 import { dustHeadings } from './punch.ts';
+import type { Spray } from './spark-spray.ts';
 import { floorUp } from './terrain-lift.ts';
 
 export const FIRE = {
@@ -42,10 +41,7 @@ export const FIRE = {
   flameRate: 70,
   flareFlames: 14,
   flameCap: 10,
-  actorRate: 26,
-  actorFlare: 6,
   actorHeight: 1.1,
-  actorSpread: 0.35,
   tickEmbers: 5,
   hotShare: 0.6,
   flameFloor: 0.15,
@@ -69,8 +65,6 @@ export const FIRE = {
   flareEmbers: 0.3,
   flareEmberHeight: 0.4,
   idleFlames: 0.4,
-  actorLift: 2.2,
-  actorFlareLift: 3.5,
   laneRun: 0.22,
   laneSpread: 0.75,
   wallSparkRate: 5,
@@ -136,11 +130,6 @@ export function burnFade(since: number, duration: number): number {
   return since < 0 ? 0 : 1 - t * t * (3 - 2 * t);
 }
 
-export function rekindle(held: BurnClock | null, skill: string, duration: number): BurnClock {
-  if (held === null || held.skill !== skill) return { skill, duration, age: 0 };
-  return { skill, duration: held.age + duration, age: held.age };
-}
-
 export function blastLevel(age: number): number {
   return age < 0 ? 0 : Math.exp(-age / FIRE.blastFade);
 }
@@ -148,7 +137,9 @@ export function blastLevel(age: number): number {
 export interface FireKit {
   readonly parent: Object3D;
   readonly kit: EffectKit;
-  readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
+  readonly spray: Spray;
+  readonly sparks: Spray;
+  readonly flame: Spray;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
   readonly colorOf: (hex: string) => Color;
   readonly trauma: (amount: number) => void;
@@ -156,7 +147,6 @@ export interface FireKit {
 
 export interface FireBursts {
   blast(area: AreaState): void;
-  ignite(targetId: number, skill: SkillDef, duration: number): void;
   tick(x: number, z: number, skill: SkillDef): void;
   take(event: WorldEvent): void;
   update(dt: number, world: World): void;
@@ -177,21 +167,6 @@ interface Patch {
   owed: number;
 }
 
-export interface BurnClock {
-  readonly skill: string;
-  readonly duration: number;
-  readonly age: number;
-}
-
-interface Burning {
-  readonly skill: string;
-  readonly look: VfxBurn;
-  readonly color: Color;
-  readonly duration: number;
-  age: number;
-  owed: number;
-}
-
 const FLASH: Color = new Color(FIRE.flash);
 const FLAME: Color = new Color(FIRE.flame);
 const EMBER: Color = new Color(FIRE.ember);
@@ -199,7 +174,6 @@ const SOOT: Color = new Color(FIRE.soot);
 
 export function createFireBursts(kit: FireKit): FireBursts {
   const patches: Patch[] = [];
-  const burning: Map<number, Burning> = new Map<number, Burning>();
   const lights: PointLight[] = [];
   for (let index: number = 0; index < FIRE.lights; index += 1) {
     const light: PointLight = new PointLight(FIRE.flame, 0, FIRE.lightRange, FIRE.lightDecay);
@@ -224,13 +198,12 @@ export function createFireBursts(kit: FireKit): FireBursts {
     for (let index: number = 0; index < count; index += 1) {
       const at: ReadonlyVec2 = bedPoint(bed, spread, Math.random(), Math.random(), Math.random() * Math.PI * 2);
       const hot: boolean = Math.random() < FIRE.hotShare;
-      kit.spray(at.x, FIRE.flameFloor, at.z, hot ? FLAME : color, 1, { speed: { min: 0, max: FIRE.flameDrift }, lift: { min: lift * 0.5, max: lift }, life: { min: FIRE.flameLifeMin, max: FIRE.flameLifeMax }, size: { min: FIRE.flameSizeMin, max: FIRE.flameSizeMax }, gravity: FIRE.flameRise, drag: FIRE.flameDrag, jitter: FIRE.flameJitter });
+      kit.flame(at.x, FIRE.flameFloor, at.z, hot ? FLAME : color, 1, { speed: { min: 0, max: FIRE.flameDrift }, lift: { min: lift * 0.5, max: lift }, life: { min: FIRE.flameLifeMin, max: FIRE.flameLifeMax }, size: { min: FIRE.flameSizeMin, max: FIRE.flameSizeMax }, gravity: FIRE.flameRise, drag: FIRE.flameDrag, jitter: FIRE.flameJitter });
     }
   };
 
-
   const embers = (x: number, y: number, z: number, count: number, color: Color = EMBER): void => {
-    kit.spray(x, y, z, color, count, { speed: { min: 0.2, max: 1.4 }, lift: { min: 1, max: 3 }, life: { min: FIRE.emberLifeMin, max: FIRE.emberLifeMax }, size: { min: FIRE.emberSizeMin, max: FIRE.emberSizeMax }, gravity: -0.6, drag: 0.8, jitter: 0.6 });
+    kit.sparks(x, y, z, color, count, { speed: { min: 0.2, max: 1.4 }, lift: { min: 1, max: 3 }, life: { min: FIRE.emberLifeMin, max: FIRE.emberLifeMax }, size: { min: FIRE.emberSizeMin, max: FIRE.emberSizeMax }, gravity: -0.6, drag: 0.8, jitter: 0.6 });
   };
 
   const sparks = (bed: FireBed, color: Color, count: number): void => {
@@ -298,17 +271,6 @@ export function createFireBursts(kit: FireKit): FireBursts {
         layGround(area, delivery, look, color, branch, bed.reach > 0 ? FIRE.laneRun : 0);
       }
     },
-    ignite(targetId: number, skill: SkillDef, duration: number): void {
-      const look: VfxBurn | null = skill.vfx.burn;
-      if (look === null) return;
-      const held: Burning | null = burning.get(targetId) ?? null;
-      const clock: BurnClock = rekindle(held, skill.id, duration);
-      if (held !== null && held.skill === skill.id) {
-        burning.set(targetId, { ...held, duration: clock.duration });
-        return;
-      }
-      burning.set(targetId, { ...clock, look, color: kit.colorOf(skill.vfx.color), owed: 0 });
-    },
     tick(x: number, z: number, skill: SkillDef): void {
       embers(x, FIRE.actorHeight, z, FIRE.tickEmbers, skill.burn?.kind === 'venom' ? kit.colorOf(skill.vfx.color) : EMBER);
     },
@@ -323,7 +285,7 @@ export function createFireBursts(kit: FireKit): FireBursts {
             patches.splice(index, 1);
           }
         }
-      } else if (event.type === 'burn') bursts.ignite(event.targetId, event.skill, event.duration);
+      }
     },
     update(dt: number, world: World): void {
       for (let index: number = patches.length - 1; index >= 0; index -= 1) {
@@ -360,26 +322,10 @@ export function createFireBursts(kit: FireKit): FireBursts {
           patches.splice(index, 1);
         }
       }
-      for (const [id, burn] of burning) {
-        const actor: Actor | null = findActor(world, id);
-        const before: number = burn.age;
-        burn.age += dt;
-        if (actor === null || !actor.alive || burn.age >= burn.duration) {
-          burning.delete(id);
-          continue;
-        }
-        const fade: number = burnFade(burn.age, burn.duration);
-        burn.owed += FIRE.actorRate * fade * dt;
-        const due: number = Math.floor(burn.owed);
-        burn.owed -= due;
-        if (due > 0) flames(spot(actor.pos.x, actor.pos.z, FIRE.actorSpread), 1, burn.color, due, FIRE.actorLift);
-        for (const crossed of flaresCrossed(burn.look.flares, before, burn.age)) flames(spot(actor.pos.x, actor.pos.z, FIRE.actorSpread), 1, burn.color, Math.round(FIRE.actorFlare * crossed.strength), FIRE.actorFlareLift);
-      }
     },
     clear(): void {
       for (const patch of patches) dropPatch(patch);
       patches.length = 0;
-      burning.clear();
     },
   };
   return bursts;

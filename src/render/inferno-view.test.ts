@@ -31,6 +31,7 @@ function recorder(): Recorded {
     ringXs,
     kit: {
       spray: (_x: number, _y: number, _z: number, _color: Color, count: number): void => void sprays.push(count),
+      flame: (_x: number, _y: number, _z: number, _color: Color, count: number): void => void sprays.push(count),
       flashLight: (): void => undefined,
       ring: (x: number, _z: number, radius: number): void => {
         rings.push(radius);

@@ -7,7 +7,7 @@ import type { Content, SkillDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { must } from '../../test/support.ts';
 import type { FireKit } from './fire-look.ts';
-import { burnsAsFire, burnTongues, FIRE_LOOK, flare, heatGlow, heatShare, hotter, lick, rimSpot } from './fire-look.ts';
+import { burnsAsFire, FIRE_LOOK, flare, heatGlow, heatShare, hotter, lick, rimSpot } from './fire-look.ts';
 
 interface Recorded {
   readonly sprays: { readonly x: number; readonly y: number; readonly z: number; readonly color: Color; readonly count: number }[];
@@ -18,7 +18,8 @@ interface Recorded {
 function recordingKit(): { readonly kit: FireKit; readonly seen: Recorded } {
   const seen: Recorded = { sprays: [], rings: [], lights: [] };
   const kit: FireKit = {
-    spray: (x: number, y: number, z: number, color: Color, count: number): void => {
+    spray: (): void => undefined,
+    flame: (x: number, y: number, z: number, color: Color, count: number): void => {
       seen.sprays.push({ x, y, z, color: color.clone(), count });
     },
     ring: (_x: number, _z: number, radius: number): void => {
@@ -107,14 +108,4 @@ void test('each strike flares clumps of flame all round the band, at broken spac
   for (const spray of hot.seen.sprays) assert.ok(Math.hypot(spray.x, spray.z) <= 4 + 1e-9);
   assert.deepEqual(cold.seen.rings, [4 * FIRE_LOOK.flareRing]);
   assert.ok(must(hot.seen.lights[0], 'hot light') > must(cold.seen.lights[0], 'cold light'));
-});
-
-void test('a burning body sends up the tongues it is due, close about it and off the ground', (): void => {
-  const { kit, seen } = recordingKit();
-  burnTongues(kit, { x: 1, z: 1 }, new Color(0xff6a1c), 3, steady(0.5));
-  assert.equal(seen.sprays.length, 3);
-  for (const spray of seen.sprays) {
-    assert.ok(Math.hypot(spray.x - 1, spray.z - 1) <= FIRE_LOOK.burnSpread);
-    assert.ok(spray.y >= FIRE_LOOK.burnLow && spray.y <= FIRE_LOOK.burnHigh);
-  }
 });

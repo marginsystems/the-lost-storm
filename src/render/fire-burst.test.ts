@@ -4,8 +4,7 @@ import { loadContent } from '../../sim/content/content.ts';
 import type { SkillDef } from '../../sim/content/types.ts';
 import type { VfxBurn, VfxFlare } from '../../sim/content/vfx-types.ts';
 import { must } from '../../test/support.ts';
-import type { BurnClock } from './fire-burst.ts';
-import { blastLevel, burnFade, FIRE, flareLevel, flaresCrossed, rekindle } from './fire-burst.ts';
+import { blastLevel, burnFade, FIRE, flareLevel, flaresCrossed } from './fire-burst.ts';
 
 const FLARES: readonly VfxFlare[] = [
   { at: 0.2, strength: 1 },
@@ -33,13 +32,6 @@ void test('the burn holds, then fades out to nothing at its end', (): void => {
   assert.ok(burnFade(0.8, 1) > 0 && burnFade(0.8, 1) < 1);
   assert.equal(burnFade(1, 1), 0);
   assert.equal(burnFade(0.5, 0), 0);
-});
-
-void test('catching fire again from the same skill keeps the burn and moves its end, and another skill starts a burn of its own', (): void => {
-  const held: BurnClock = { skill: 'fire_burst', duration: 1.25, age: 1 };
-  assert.deepEqual(rekindle(held, 'fire_burst', 1.25), { skill: 'fire_burst', duration: 2.25, age: 1 });
-  assert.deepEqual(rekindle(held, 'wildfire', 0.8), { skill: 'wildfire', duration: 0.8, age: 0 });
-  assert.deepEqual(rekindle(null, 'fire_burst', 1.25), { skill: 'fire_burst', duration: 1.25, age: 0 });
 });
 
 void test('the blast flashes at once and is mostly gone a few tenths later', (): void => {

@@ -8,6 +8,7 @@ import { flare, hotter } from './fire-look.ts';
 import type { GroundLight, GroundLightLook } from './ground-light.ts';
 import { createGroundLight, GROUND_LIGHT } from './ground-light.ts';
 import type { BurstOptions } from './particles.ts';
+import type { Spray } from './spark-spray.ts';
 import { floorUp } from './terrain-lift.ts';
 
 export const INFERNO_VIEW = {
@@ -67,7 +68,8 @@ const TONGUE: Omit<BurstOptions, 'x' | 'y' | 'z' | 'count' | 'color'> = { speed:
 const EMBER: Omit<BurstOptions, 'x' | 'y' | 'z' | 'count' | 'color'> = { speed: { min: 0.2, max: 1 }, lift: { min: 2.2, max: 4.6 }, life: { min: 0.8, max: 1.5 }, size: { min: 0.06, max: 0.13 }, gravity: -0.6, drag: 0.7, dirX: 0, dirZ: 0, spread: Math.PI, jitter: 0.6 };
 
 export interface InfernoKit {
-  readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
+  readonly spray: Spray;
+  readonly flame: Spray;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
   readonly addObject: (object: Object3D) => void;
@@ -163,7 +165,7 @@ export function createInfernoSet(kit: InfernoKit, random: () => number = Math.ra
     const tall: number = 1 + INFERNO_VIEW.tongueHotLift * view.heat;
     for (let index: number = 0; index < count; index += 1) {
       const at: Vec2 = spot(view.center, view.reach, random() < rimShare, random);
-      kit.spray(at.x, INFERNO_VIEW.tongueHeight, at.z, flame, INFERNO_VIEW.clump, { ...TONGUE, lift: { min: TONGUE.lift.min * tall, max: TONGUE.lift.max * tall } });
+      kit.flame(at.x, INFERNO_VIEW.tongueHeight, at.z, flame, INFERNO_VIEW.clump, { ...TONGUE, lift: { min: TONGUE.lift.min * tall, max: TONGUE.lift.max * tall } });
     }
     const embers: number = (random() < INFERNO_VIEW.emberChance ? 1 : 0) + Math.round(INFERNO_VIEW.hotEmbers * view.heat * random());
     for (let index: number = 0; index < embers; index += 1) {

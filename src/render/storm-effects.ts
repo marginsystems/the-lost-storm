@@ -23,8 +23,8 @@ import { STRAND } from './strand-shape.ts';
 import { createStormBolts, END, missed, placed, START, STORM_BOLTS, type StormBolts } from './storm-bolts.ts';
 import { createStormVeil, type StormVeil } from './storm-veil.ts';
 import { dripsDue, SOAK_COLOR, SOAK_LOOK } from './soak-look.ts';
-import { burnsAsFire, burnTongues, FIRE_LOOK, flare, heatGlow, heatShare, lick } from './fire-look.ts';
-import type { BurstOptions } from './particles.ts';
+import { burnsAsFire, FIRE_LOOK, flare, heatGlow, heatShare, lick } from './fire-look.ts';
+import type { Spray } from './spark-spray.ts';
 import type { EffectKit } from './effect-kit.ts';
 import { floorUp } from './terrain-lift.ts';
 
@@ -79,7 +79,8 @@ export const STORM_EFFECTS = {
 
 export interface StormKit {
   readonly add: (object: Mesh | Group, duration: number, tick: (t: number) => void, owner: number | null) => void;
-  readonly spray: (x: number, y: number, z: number, color: Color, count: number, overrides: Partial<BurstOptions>) => void;
+  readonly spray: Spray;
+  readonly flame: Spray;
   readonly ring: (x: number, z: number, radius: number, color: Color, duration: number) => void;
   readonly burst: (x: number, z: number, radius: number, skill: SkillDef) => void;
   readonly flashLight: (x: number, y: number, z: number, color: Color, intensity: number) => void;
@@ -387,13 +388,6 @@ export function createStormEffects(kit: StormKit): StormEffects {
     }
   };
 
-  const burning = (dt: number, world: World): void => {
-    for (const actor of [world.player, ...world.monsters]) {
-      if (!actor.alive || actor.burn === null || actor.burn.skill.vfx.burn !== null) continue;
-      burnTongues(kit, actor.pos, kit.colorOf(actor.burn.skill.vfx.color), dripsDue(FIRE_LOOK.burnRate, dt, Math.random()), Math.random);
-    }
-  };
-
   const updateBrands = (dt: number, world: World): void => {
     const marked: readonly Actor[] = [world.player, ...world.monsters];
     for (const actor of marked) {
@@ -463,7 +457,6 @@ export function createStormEffects(kit: StormKit): StormEffects {
       updateBrands(dt, world);
       stuns.update(dt, world);
       drip(dt, world);
-      burning(dt, world);
       veil.update(dt, world);
       updateCharge(world);
     },
