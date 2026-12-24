@@ -1,6 +1,6 @@
 import { buildRim } from './ground-rim.ts';
 import { shoreKit, STONE_ONLY, weatheredBank } from './shore-kits.ts';
-import type { WebGLRenderer } from 'three';
+import type { Material, WebGLRenderer } from 'three';
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute } from 'three';
 import type { ZoneDrift } from '../../sim/content/road-types.ts';
 import { driftShown } from '../../sim/nav/drift.ts';
@@ -15,6 +15,8 @@ import { compareFringes, GROUND_INDEX, layeredFloor } from './layered-floor.ts';
 import { coverTile, tileFloorStack } from './tile-floor.ts';
 import type { ShareAt, TilePoint } from './tile-floor.ts';
 import { buildCliffs } from './ground-cliffs.ts';
+import type { GroundCells, GroundInCells } from './ground-runs.ts';
+import { GROUND_RUNS, groundCellsWork, groundInView, groundWhenSeen } from './ground-runs.ts';
 import { terrainGroundWork } from './ground-terrain.ts';
 import { tileLift } from './terrain-lift.ts';
 import { wetGround } from './wet-ground.ts';
@@ -112,6 +114,10 @@ export function shapedBatch(batch: Batch): ShapedBatch {
   };
 }
 
+export interface SeenBatch extends ShapedBatch {
+  readonly cells: GroundCells | null;
+}
+
 function* shapedBatchesWork(batches: ReadonlyMap<string, Batch>): Work<ReadonlyMap<string, ShapedBatch>> {
   const shaped: Map<string, ShapedBatch> = new Map<string, ShapedBatch>();
   for (const [surface, batch] of batches) {
@@ -119,6 +125,19 @@ function* shapedBatchesWork(batches: ReadonlyMap<string, Batch>): Work<ReadonlyM
     shaped.set(surface, shapedBatch(batch));
   }
   return shaped;
+}
+
+function* seenBatchesWork(batches: ReadonlyMap<string, Batch>, order: 'cells' | 'kept'): Work<ReadonlyMap<string, SeenBatch>> {
+  const seen: Map<string, SeenBatch> = new Map<string, SeenBatch>();
+  for (const [surface, batch] of yield* shapedBatchesWork(batches)) {
+    if (batch.indices.length < GROUND_RUNS.least * 3) {
+      seen.set(surface, { ...batch, cells: null });
+      continue;
+    }
+    const { indices, cells }: GroundInCells = yield* groundCellsWork(batch.positions, batch.indices);
+    seen.set(surface, order === 'cells' ? { ...batch, indices, cells } : { ...batch, cells });
+  }
+  return seen;
 }
 
 export interface Grow {
@@ -378,7 +397,18 @@ function fringes(spills: SpillGrid, cell: FloorCell, own: SurfaceDef, soften: bo
   return [...found.values()];
 }
 
-function toMesh(content: Content, surfaceId: string, use: SurfaceUse, batch: ShapedBatch, wet: number, order: number = use === 'overlay' ? GROUND_ORDER.overlay : GROUND_ORDER.solid): Mesh | null {
+type GroundBody = (geometry: BufferGeometry, look: Material) => Mesh;
+
+function plainBody(geometry: BufferGeometry, look: Material): Mesh {
+  return new Mesh(geometry, look);
+}
+
+function seenBody(batch: SeenBatch, body: typeof groundInView): GroundBody {
+  const { cells } = batch;
+  return cells === null ? plainBody : (geometry: BufferGeometry, look: Material): Mesh => body(geometry, cells, look);
+}
+
+function toMesh(content: Content, surfaceId: string, use: SurfaceUse, batch: ShapedBatch, wet: number, order: number = use === 'overlay' ? GROUND_ORDER.overlay : GROUND_ORDER.solid, body: GroundBody = plainBody): Mesh | null {
   const def: SurfaceDef | undefined = content.surfaces.get(surfaceId);
   if (def === undefined || batch.indices.length === 0) return null;
   const geometry: BufferGeometry = new BufferGeometry();
@@ -387,17 +417,17 @@ function toMesh(content: Content, surfaceId: string, use: SurfaceUse, batch: Sha
   geometry.setAttribute('color', new Float32BufferAttribute(batch.colors, 4));
   geometry.setAttribute('normal', new Float32BufferAttribute(batch.normals, 3));
   geometry.setIndex(batch.wideIndices ? new Uint32BufferAttribute(batch.indices, 1) : new Uint16BufferAttribute(batch.indices, 1));
-  const mesh: Mesh = new Mesh(geometry, surfaceMaterial(def, use, wet));
+  const mesh: Mesh = body(geometry, surfaceMaterial(def, use, wet));
   mesh.receiveShadow = true;
   mesh.renderOrder = order;
   return mesh;
 }
 
 export interface GroundBatches {
-  readonly solid: ReadonlyMap<string, ShapedBatch>;
+  readonly solid: ReadonlyMap<string, SeenBatch>;
   readonly fringe: ReadonlyMap<string, ShapedBatch>;
   readonly overlay: ReadonlyMap<string, ShapedBatch>;
-  readonly bed: ReadonlyMap<string, ShapedBatch>;
+  readonly bed: ReadonlyMap<string, SeenBatch>;
   readonly drifting: ReadonlyMap<ZoneDrift, ReadonlyMap<string, ShapedBatch>>;
   readonly floor: ShapedFloor | null;
 }
@@ -437,10 +467,10 @@ function* shapeGroundWork(content: Content, zone: ZoneDef): Work<GroundBatches> 
   const drifts: Map<ZoneDrift, ReadonlyMap<string, ShapedBatch>> = new Map<ZoneDrift, ReadonlyMap<string, ShapedBatch>>();
   const batches: Omit<GroundBatches, 'drifting'> = {
     floor: shaped,
-    solid: yield* shapedBatchesWork(solid),
+    solid: yield* seenBatchesWork(solid, 'cells'),
     fringe: yield* shapedBatchesWork(fringe),
     overlay: yield* shapedBatchesWork(overlay),
-    bed: yield* shapedBatchesWork(bed),
+    bed: yield* seenBatchesWork(bed, 'kept'),
   };
   for (const [drift, own] of drifting) drifts.set(drift, yield* shapedBatchesWork(own));
   return { ...batches, drifting: drifts };
@@ -592,7 +622,7 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
 
   const meshes: Mesh[] = [];
   for (const [surfaceId, batch] of solid) {
-    const mesh: Mesh | null = toMesh(content, surfaceId, 'ground', batch, zoneWet);
+    const mesh: Mesh | null = toMesh(content, surfaceId, 'ground', batch, zoneWet, GROUND_ORDER.solid, seenBody(batch, groundInView));
     if (mesh !== null) meshes.push(mesh);
   }
   const edges: string[] = [...fringe.keys()].toSorted((a: string, b: string): number => compareFringes(content, a, b));
@@ -609,7 +639,7 @@ export function buildGround(content: Content, zone: ZoneDef): Ground {
   }
   const shelfUse: SurfaceUse = zone.terrain !== null && zone.terrain.rough !== null ? 'feather' : weatheredBank(zone) ? 'overlay' : 'bed';
   for (const [surfaceId, batch] of bed) {
-    const mesh: Mesh | null = toMesh(content, surfaceId, shelfUse, batch, zoneWet, GROUND_ORDER.overlay);
+    const mesh: Mesh | null = toMesh(content, surfaceId, shelfUse, batch, zoneWet, GROUND_ORDER.overlay, seenBody(batch, groundWhenSeen));
     if (mesh !== null) meshes.push(mesh);
   }
   const drifts: DriftGround[] = [...drifting].map(([drift, batches]: [ZoneDrift, ReadonlyMap<string, ShapedBatch>]): DriftGround => driftGround(content, drift, batches, zoneWet));
