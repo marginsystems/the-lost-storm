@@ -284,6 +284,14 @@ function goTo(bot: Bot, zone: string, target: Vec2): boolean {
   return hunted(world) || distance(world.player.pos, target) <= CAVE.engage + CAVE.legArrive;
 }
 
+export function rouse(bot: Bot, at: Vec2): void {
+  const world: World = bot.world;
+  if (hunted(world)) return;
+  const sleeping: readonly MonsterState[] = world.monsters.filter((monster: MonsterState): boolean => monster.alive && !monster.aggro && monster.def.dormant !== null && distance(monster.pos, at) <= CAVE.engage);
+  const sleeper: MonsterState | undefined = sleeping.toSorted((one: MonsterState, other: MonsterState): number => distance(one.pos, world.player.pos) - distance(other.pos, world.player.pos))[0];
+  if (sleeper !== undefined) botFight(bot, (): boolean => hunted(world) || !sleeper.alive || !world.player.alive, sleeper.def.id);
+}
+
 interface Sweep {
   readonly zone: ZoneDef;
   readonly tally: Tally;
@@ -333,6 +341,7 @@ function sweepZone(bot: Bot, sweep: Sweep, until: number): Swept {
       skipped.set(`${Math.round(target.x)},${Math.round(target.z)}`, world.time + CAVE.skipFor);
       continue;
     }
+    rouse(bot, target);
     botFight(bot, (): boolean => false, null);
   }
   return { farEndMinutes, clearMinutes: null };
