@@ -6225,12 +6225,14 @@
     "yawOffsetDegrees": 0,
     "height": 1.85,
     "rootMotionBone": null,
+    "lean": {"bankDegrees": 4},
     "gaits": [
       {
         "clip": "Walk",
         "groundSpeed": 0.92
       }
     ],
+    "gather": {"crouch": 0.26, "back": 0.18},
     "clips": {
       "idle": "Idle",
       "run": "Walk",
@@ -6247,7 +6249,9 @@
         }
       }
     },
+    "tumble": {"land": 0.9, "hop": 0.12, "reach": 0.5, "spin": 0.8, "fallsTowardDegrees": 180},
     "sockets": {},
+    "reel": {"tipDegrees": 9, "sag": 0.2, "long": 0.45, "wide": 0.45},
     "hiddenNodes": [
       "Green_Blob.001"
     ],
@@ -6261,12 +6265,14 @@
     "yawOffsetDegrees": 0,
     "height": 4.14,
     "rootMotionBone": null,
+    "lean": {"bankDegrees": 4},
     "gaits": [
       {
         "clip": "Walk",
         "groundSpeed": 0.75
       }
     ],
+    "gather": {"crouch": 0.22, "back": 0.18},
     "clips": {
       "idle": "Idle",
       "run": "Walk",
@@ -6283,7 +6289,9 @@
         }
       }
     },
+    "tumble": {"land": 0.9, "hop": 0.1, "reach": 0.5, "spin": 0.7, "fallsTowardDegrees": 180},
     "sockets": {},
+    "reel": {"tipDegrees": 9, "sag": 0.18, "long": 0.55, "wide": 0.5},
     "hiddenNodes": [
       "GreenSpiky_Blob.002"
     ],
@@ -6337,12 +6345,14 @@
     "height": 3.1,
     "rootMotionBone": null,
     "lift": 1.0,
+    "lean": {"pitchDegrees": 14, "bankDegrees": 18, "drift": 0.1},
     "gaits": [
       {
         "clip": "Fast_Flying",
         "groundSpeed": 2.5
       }
     ],
+    "gather": {"crouch": 0.08, "back": 0.2, "leanDegrees": 16},
     "clips": {
       "idle": "Flying_Idle",
       "run": "Fast_Flying",
@@ -6359,7 +6369,9 @@
         }
       }
     },
+    "tumble": {"land": 0.74, "hop": 0.26, "reach": 0.75, "spin": 2.2, "fallsTowardDegrees": 0},
     "sockets": {},
+    "reel": {"tipDegrees": 12, "sag": 0.1, "long": 0.25, "wide": 0.3},
     "hiddenNodes": [],
     "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["UpperArm.L", "UpperArm.R", "Body1"]}
   },
@@ -6372,12 +6384,14 @@
     "height": 2.74,
     "rootMotionBone": null,
     "lift": 0.9,
+    "lean": {"pitchDegrees": 10, "bankDegrees": 12, "drift": 0.09},
     "gaits": [
       {
         "clip": "Fast_Flying",
         "groundSpeed": 1.0
       }
     ],
+    "gather": {"crouch": 0.06, "back": 0.2, "leanDegrees": 14},
     "clips": {
       "idle": "Flying_Idle",
       "run": "Fast_Flying",
@@ -6394,7 +6408,9 @@
         }
       }
     },
+    "tumble": {"land": 0.72, "hop": 0.22, "reach": 0.8, "spin": 1.6, "fallsTowardDegrees": 0},
     "sockets": {},
+    "reel": {"tipDegrees": 10, "sag": 0.09, "long": 0.35, "wide": 0.45},
     "hiddenNodes": [],
     "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["UpperArm.L", "UpperArm.R", "Body1"]}
   },
@@ -6988,12 +7004,14 @@
     "yawOffsetDegrees": 0,
     "height": 4.2,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 3, "bankDegrees": 8},
     "gaits": [
       {
         "clip": "Gallop",
         "groundSpeed": 4.8
       }
     ],
+    "gather": {"crouch": 0.14, "back": 0.2, "dipDegrees": 14},
     "clips": {
       "idle": "Idle",
       "run": "Gallop",
@@ -7008,7 +7026,9 @@
         }
       }
     },
+    "tumble": {"land": 0.68, "hop": 0.16, "reach": 0.95, "spin": 1, "fallsTowardDegrees": 90},
     "sockets": {},
+    "reel": {"tipDegrees": 5, "sag": 0.1, "long": 0.8, "wide": 0.3},
     "hiddenNodes": [],
     "bodyParts": {}
   },
@@ -7021,6 +7041,7 @@
     "height": 2.9,
     "rootMotionBone": null,
     "lift": 0.75,
+    "lean": {"pitchDegrees": 12, "bankDegrees": 14, "drift": 0.08},
     "gaits": [
       {
         "clip": "Flying_Idle",
@@ -7031,6 +7052,7 @@
         "groundSpeed": 2.6
       }
     ],
+    "gather": {"crouch": 0.06, "back": 0.24, "leanDegrees": 18},
     "clips": {
       "idle": "Flying_Idle",
       "run": "Fast_Flying",
@@ -7047,7 +7069,9 @@
         }
       }
     },
+    "tumble": {"land": 0.72, "hop": 0.2, "reach": 0.8, "spin": 1.4, "fallsTowardDegrees": 0},
     "sockets": {},
+    "reel": {"tipDegrees": 9, "sag": 0.08, "long": 0.35, "wide": 0.5},
     "hiddenNodes": [],
     "bodyParts": {}
   },
@@ -7136,12 +7160,14 @@
     "height": 3.1,
     "rootMotionBone": null,
     "lift": 0.85,
+    "lean": {"pitchDegrees": 18, "bankDegrees": 22, "drift": 0.1},
     "gaits": [
       {
         "clip": "Wasp_Flying",
         "groundSpeed": 4.2
       }
     ],
+    "gather": {"crouch": 0.1, "back": 0.2, "leanDegrees": 18},
     "clips": {
       "idle": "Wasp_Flying",
       "run": "Wasp_Flying",
@@ -7156,7 +7182,9 @@
         }
       }
     },
+    "tumble": {"land": 0.72, "hop": 0.24, "reach": 0.6, "spin": 2.4, "fallsTowardDegrees": 180},
     "sockets": {},
+    "reel": {"tipDegrees": 14, "sag": 0.14, "long": 0.3, "wide": 0.3},
     "hiddenNodes": [],
     "bodyParts": {}
   },
@@ -7169,12 +7197,14 @@
     "height": 3.4,
     "rootMotionBone": null,
     "lift": 0.95,
+    "lean": {"pitchDegrees": 9, "bankDegrees": 14, "drift": 0.07},
     "gaits": [
       {
         "clip": "Dragon_Flying",
         "groundSpeed": 3.5
       }
     ],
+    "gather": {"crouch": 0.08, "back": 0.28, "leanDegrees": 14},
     "clips": {
       "idle": "Dragon_Flying",
       "run": "Dragon_Flying",
@@ -7193,7 +7223,9 @@
         }
       }
     },
+    "tumble": {"land": 0.74, "hop": 0.12, "reach": 0.9, "spin": 0.8, "fallsTowardDegrees": 90},
     "sockets": {},
+    "reel": {"tipDegrees": 7, "sag": 0.08, "long": 0.8, "wide": 0.6},
     "hiddenNodes": [
       "Eyes"
     ],
@@ -7207,12 +7239,14 @@
     "yawOffsetDegrees": 0,
     "height": 5.5,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 5, "bankDegrees": 10},
     "gaits": [
       {
         "clip": "Velociraptor_Run",
         "groundSpeed": 5.2
       }
     ],
+    "gather": {"crouch": 0.18, "back": 0.24, "dipDegrees": 14},
     "clips": {
       "idle": "Velociraptor_Idle",
       "run": "Velociraptor_Run",
@@ -7227,7 +7261,9 @@
         }
       }
     },
+    "tumble": {"land": 0.72, "hop": 0.2, "reach": 0.95, "spin": 1.3, "fallsTowardDegrees": 90},
     "sockets": {},
+    "reel": {"tipDegrees": 6, "sag": 0.12, "long": 1, "wide": 0.25},
     "hiddenNodes": [],
     "bodyParts": {}
   },
@@ -7239,12 +7275,14 @@
     "yawOffsetDegrees": 0,
     "height": 8.6,
     "rootMotionBone": null,
+    "lean": {"bankDegrees": 3},
     "gaits": [
       {
         "clip": "Triceratops_Run",
         "groundSpeed": 3.4
       }
     ],
+    "gather": {"crouch": 0.12, "back": 0.18, "dipDegrees": 12},
     "clips": {
       "idle": "Triceratops_Idle",
       "run": "Triceratops_Run",
@@ -7263,7 +7301,9 @@
         }
       }
     },
+    "tumble": {"land": 0.86, "hop": 0.06, "reach": 0.95, "spin": 0.35, "fallsTowardDegrees": 90},
     "sockets": {},
+    "reel": {"tipDegrees": 5, "sag": 0.09, "long": 1.2, "wide": 0.35},
     "hiddenNodes": [],
     "bodyParts": {}
   },
