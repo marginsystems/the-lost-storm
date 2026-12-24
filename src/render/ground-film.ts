@@ -1,13 +1,14 @@
 import type { IUniform } from 'three';
 import { glsl } from './glsl.ts';
 import { GLOW_CLOCK } from './surface-glow.ts';
+import type { WaterMirror, WaterMotion } from './water-surface.ts';
+import { waterMirror, waterSlope } from './water-surface.ts';
 
-interface FilmTuning {
+interface FilmTuning extends WaterMirror, WaterMotion {
   readonly gloss: number;
   readonly key: string;
   readonly order: number;
   readonly shineAnchor: string;
-  readonly least: number;
   readonly slightest: number;
   readonly place: string;
   readonly reach: number;
@@ -32,36 +33,6 @@ interface FilmTuning {
   readonly body: number;
   readonly lip: number;
   readonly lipTilt: number;
-  readonly mirrorDepth: number;
-  readonly mirrorLeast: number;
-  readonly mirror: number;
-  readonly mirrorMost: number;
-  readonly skyLeast: number;
-  readonly sky: number;
-  readonly skyMost: number;
-  readonly skyGrey: number;
-  readonly litFrom: number;
-  readonly litTo: number;
-  readonly litSky: number;
-  readonly litMost: number;
-  readonly mirrorFrom: number;
-  readonly mirrorTo: number;
-  readonly mirrorAcross: number;
-  readonly mirrorAlong: number;
-  readonly mirrorBend: number;
-  readonly swellScale: number;
-  readonly swellPace: number;
-  readonly swellTurn: number;
-  readonly swellTilt: number;
-  readonly dripCell: number;
-  readonly dripInset: number;
-  readonly dripTime: number;
-  readonly dripReach: number;
-  readonly dripWave: number;
-  readonly dripTight: number;
-  readonly dripTilt: number;
-  readonly dripStart: number;
-  readonly dripFade: number;
 }
 
 export const GROUND_FILM: FilmTuning = {
@@ -135,21 +106,7 @@ export function liesAsFilm(gloss: number): boolean {
 export const FILM_HEAD: string = [
   'uniform float uPatchTime;',
   'varying vec2 vPatchPlace;',
-  'vec2 filmSlope( vec2 p ) {',
-  `  vec2 swell = p * ${glsl(GROUND_FILM.swellScale)};`,
-  `  float pace = uPatchTime * ${glsl(GROUND_FILM.swellPace)};`,
-  `  vec2 slope = ( vec2( patchNoise( swell + pace ), patchNoise( swell - pace + ${glsl(GROUND_FILM.swellTurn)} ) ) - 0.5 ) * ${glsl(GROUND_FILM.swellTilt)};`,
-  `  vec2 cell = floor( p / ${glsl(GROUND_FILM.dripCell)} );`,
-  `  float beat = uPatchTime / ${glsl(GROUND_FILM.dripTime)} + propHash( cell );`,
-  '  vec2 fall = vec2( propHash( cell + floor( beat ) ), propHash( cell - floor( beat ) + 0.5 ) );',
-  `  vec2 away = p - ( cell + mix( vec2( ${glsl(GROUND_FILM.dripInset)} ), vec2( 1.0 - ${glsl(GROUND_FILM.dripInset)} ), fall ) ) * ${glsl(GROUND_FILM.dripCell)};`,
-  `  vec2 inside = min( p / ${glsl(GROUND_FILM.dripCell)} - cell, cell + 1.0 - p / ${glsl(GROUND_FILM.dripCell)} );`,
-  '  float far = length( away );',
-  '  float age = fract( beat );',
-  `  float front = far - age * ${glsl(GROUND_FILM.dripReach)};`,
-  `  float ring = cos( front * ${glsl(GROUND_FILM.dripWave)} ) * exp( -abs( front ) * ${glsl(GROUND_FILM.dripTight)} ) * ( 1.0 - age ) * ( 1.0 - age ) * smoothstep( 0.0, ${glsl(GROUND_FILM.dripStart)}, age ) * smoothstep( 0.0, ${glsl(GROUND_FILM.dripFade)}, min( inside.x, inside.y ) );`,
-  `  return slope + away / max( far, ${glsl(GROUND_FILM.least)} ) * ring * ${glsl(GROUND_FILM.dripTilt)};`,
-  '}',
+  ...waterSlope({ slope: 'filmSlope', noise: 'patchNoise', hash: 'propHash', clock: 'uPatchTime' }, GROUND_FILM),
 ].join('\n');
 
 export const FILM_VERTEX: string = `attribute vec2 ${GROUND_FILM.place};\nvarying vec2 vPatchPlace;`;
@@ -178,17 +135,7 @@ export const FILM_TILT: string = [
 ].join('\n');
 
 export const FILM_SHINE: string = [
-  `vec3 filmLight = totalDiffuse / max( material.diffuseContribution, vec3( ${glsl(GROUND_FILM.least)} ) );`,
-  `float filmLit = smoothstep( ${glsl(GROUND_FILM.litFrom)}, ${glsl(GROUND_FILM.litTo)}, dot( filmLight, vec3( 0.333 ) ) );`,
-  `vec2 filmLie = vPropWorld.xz + patchSlope * ${glsl(GROUND_FILM.mirrorBend)};`,
-  `float filmSheen = smoothstep( ${glsl(GROUND_FILM.mirrorFrom)}, ${glsl(GROUND_FILM.mirrorTo)}, patchNoise( vec2( ( filmLie.x - filmLie.y ) * ${glsl(GROUND_FILM.mirrorAcross)}, ( filmLie.x + filmLie.y ) * ${glsl(GROUND_FILM.mirrorAlong)} ) ) );`,
-  `vec3 filmMirror = filmLight * ( ${glsl(GROUND_FILM.mirrorLeast)} + ${glsl(GROUND_FILM.mirror)} * filmSheen ) * smoothstep( 0.0, ${glsl(GROUND_FILM.mirrorDepth)}, filmShape );`,
-  `filmMirror *= min( 1.0, mix( ${glsl(GROUND_FILM.mirrorMost)}, ${glsl(GROUND_FILM.litMost)}, filmLit * filmSheen ) / max( max( filmMirror.r, max( filmMirror.g, filmMirror.b ) ), ${glsl(GROUND_FILM.least)} ) );`,
-  '#if NUM_HEMI_LIGHTS > 0',
-  'vec3 filmSky = hemisphereLights[ 0 ].skyColor;',
-  `filmSky = mix( filmSky, vec3( dot( filmSky, vec3( 0.333 ) ) ), ${glsl(GROUND_FILM.skyGrey)} ) * ( ${glsl(GROUND_FILM.skyLeast)} + ${glsl(GROUND_FILM.sky)} * filmSheen ) * smoothstep( 0.0, ${glsl(GROUND_FILM.mirrorDepth)}, filmShape ) * mix( 1.0, ${glsl(GROUND_FILM.litSky)}, filmLit );`,
-  `filmMirror = max( filmMirror, filmSky * min( 1.0, ${glsl(GROUND_FILM.skyMost)} / max( max( filmSky.r, max( filmSky.g, filmSky.b ) ), ${glsl(GROUND_FILM.least)} ) ) );`,
-  '#endif',
+  ...waterMirror({ water: 'film', noise: 'patchNoise', place: 'vPropWorld.xz', slope: 'patchSlope', inside: 'filmShape' }, GROUND_FILM),
   'vec3 filmGlint = ( totalSpecular + filmMirror ) * patchCover;',
   'vec3 filmBody = ( outgoingLight - totalSpecular ) * diffuseColor.a;',
   'diffuseColor.a = max( diffuseColor.a, min( 1.0, max( filmGlint.r, max( filmGlint.g, filmGlint.b ) ) ) );',

@@ -46,6 +46,7 @@ export function surface(value: unknown, where: string): SurfaceDef {
     glow: surfaceGlow(source['glow'], `${where}.glow`),
     heat: surfaceHeat(source['heat'], `${where}.heat`),
     weathered: source['weathered'] === undefined ? false : flag(source, 'weathered', where),
+    still: source['still'] === undefined ? false : flag(source, 'still', where),
     blocks: source['blocks'] === undefined ? false : flag(source, 'blocks', where),
   };
 }

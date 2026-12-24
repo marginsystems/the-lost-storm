@@ -11,6 +11,8 @@ import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import { glsl } from './glsl.ts';
 import { isLava, LAVA, LAVA_KIND, lavaHelpers, lavaKind, lavaSight, lavaUniforms } from './lava-liquid.ts';
+import type { StillLayers } from './still-water.ts';
+import { layOverLandscape, STILL_ANCHOR, STILL_UNIFORMS, stillBody, stillHead, stillKey, stillNormal, stillShine } from './still-water.ts';
 import { renderBudget } from '../mobile/quality.ts';
 
 export const FLOOR_MATERIAL = {
@@ -28,6 +30,7 @@ export interface FloorLayerLook {
   readonly normalScale: number;
   readonly scale: number;
   readonly glow: SurfaceGlow | null;
+  readonly still?: boolean;
 }
 
 export interface FloorLayout {
@@ -78,6 +81,15 @@ function glowDispatch(layout: FloorLayout): string {
     .map((layer: FloorLayerLook, index: number): string => (tinted(layer) === null ? '' : `  if ( layer == ${index} ) floorGlow${index}( layerUv, id, share, cut, albedo, glow );`))
     .filter((line: string): boolean => line !== '')
     .join('\n');
+}
+
+function stillLayers(layout: FloorLayout): StillLayers {
+  const layers: number[] = layout.layers.flatMap((layer: FloorLayerLook, index: number): number[] => (layer.still === true ? [index] : []));
+  return { layers, fringes: layout.fringeOrder.filter((slot: number): boolean => layers.includes(layout.fringes[slot] ?? -1)) };
+}
+
+function hasStill(layout: FloorLayout): boolean {
+  return stillLayers(layout).layers.length > 0;
 }
 
 interface SlotMix {
@@ -167,6 +179,7 @@ export function floorHead(layout: FloorLayout, parts: WetGroundParts): string {
     'vec4 floorMapBias( vec2 uv, float id, float bias ) { return texture( uFloorColour, vec3( uv, id ), bias ); }',
     GLOW_HELPERS,
     ...(lava ? [`uniform vec2 uLayerLava[ ${most} ];`, lavaHelpers(renderBudget().name)] : []),
+    ...(hasStill(layout) ? stillHead() : []),
     glows,
     'struct FloorLayer { vec3 albedo; float rough; float ao; vec3 normal; vec3 glow; };',
     'FloorLayer floorLayer( float id, float share, float cut ) {',
@@ -223,6 +236,7 @@ export function floorBody(layout: FloorLayout): string {
     slotMix({ name: 'floorFringe', count: layout.fringeOrder.length, low: 'vFringeLow', high: 'vFringeHigh', layers: 'uFringeLayer', order: 'uFringeOrder', tiled: layout.tiled, lava }),
     slotMix({ name: 'floorBlend', count: layout.blendOrder.length, low: 'vBlendLow', high: 'vBlendHigh', layers: 'uBlendLayer', order: 'uBlendOrder', tiled: layout.tiled, lava }),
     ...(lava ? ['lavaPass( vGroundXZ, lavaSightline, lavaStepX, lavaStepY, lavaCrust, vec2( lavaPool.x, lavaPool.y / max( lavaPool.z, 0.001 ) ), lavaRise, floorAlbedo, floorRough, floorNormal, floorGlow );'] : []),
+    ...(hasStill(layout) ? stillBody(stillLayers(layout)) : []),
     'diffuseColor.rgb *= floorAlbedo * vFloorShade;',
   ].join('\n');
 }
@@ -255,7 +269,7 @@ const VERTEX_BODY: string = [
 
 export function floorProgramKey(layout: FloorLayout): string {
   const glows: string = layout.layers.map((layer: FloorLayerLook, index: number): string => (layer.glow === null ? '' : `${index}${glowKey(layer.glow)}`)).join('');
-  return `storm-floor-${layout.tiled ? 'tiled-' : ''}${clampedWet(layout.wet)}-${layout.fringeOrder.length}-${layout.blendOrder.length}-${glows}${hasLava(layout) ? `-lava-${renderBudget().name}` : ''}`;
+  return `storm-floor-${layout.tiled ? 'tiled-' : ''}${clampedWet(layout.wet)}-${layout.fringeOrder.length}-${layout.blendOrder.length}-${glows}${hasLava(layout) ? `-lava-${renderBudget().name}` : ''}${stillKey(stillLayers(layout))}`;
 }
 
 function padded(values: readonly number[], length: number): number[] {
@@ -264,15 +278,17 @@ function padded(values: readonly number[], length: number): number[] {
 
 export function patchFloorShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader'>, layout: FloorLayout): void {
   const parts: WetGroundParts = wetGroundFragment(layout.wet);
+  const still: boolean = hasStill(layout);
   shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace('#include <fog_vertex>', `#include <fog_vertex>\n${VERTEX_BODY}`);
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', `${HERO_GLINT_HEAD}\n${floorHead(layout, parts)}\nvoid main() {`)
     .replace('#include <map_fragment>', floorBody(layout))
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = floorRough;')
-    .replace('#include <normal_fragment_maps>', `normal = normalize( tbn * floorNormal );\n${parts.normalAfter}`)
+    .replace('#include <normal_fragment_maps>', `normal = normalize( tbn * floorNormal );\n${parts.normalAfter}${still ? `\n${stillNormal()}` : ''}`)
     .replace('#include <lights_fragment_begin>', calmGlints())
     .replace('#include <aomap_fragment>', ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r', 'floorAo'))
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += floorGlow;');
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += floorGlow;')
+    .replace(STILL_ANCHOR, still ? stillShine() : STILL_ANCHOR);
 }
 
 function lavaLayer(layer: FloorLayerLook | undefined): Vector2 {
@@ -298,13 +314,16 @@ export function createFloorMaterial(layout: FloorLayout): FloorMaterial {
     uGlowTime: GLOW_CLOCK,
     ...HERO_GLINT_UNIFORMS,
     ...(hasLava(layout) ? { uLayerLava: { value: Array.from({ length: most }, (_: unknown, at: number): Vector2 => lavaLayer(layout.layers[at])) }, ...lavaUniforms() } : {}),
+    ...(hasStill(layout) ? STILL_UNIFORMS : {}),
   };
   const material: MeshStandardMaterial = new MeshStandardMaterial({ name: 'floor:layered', color: 0xffffff, roughness: 1, metalness: 0, normalMap: FLAT_NORMAL, aoMap: FULL_LIGHT, aoMapIntensity: FLOOR_MATERIAL.occlusion });
   const key: string = floorProgramKey(layout);
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     Object.assign(shader.uniforms, uniforms);
     patchFloorShader(shader, layout);
-    if (!layout.tiled) patchLandscape(shader, false);
+    if (layout.tiled) return;
+    patchLandscape(shader, false);
+    if (hasStill(layout)) layOverLandscape(shader);
   };
   material.customProgramCacheKey = (): string => key;
   patchZoneBounceMaterial(material);

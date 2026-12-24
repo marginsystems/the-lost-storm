@@ -50,6 +50,7 @@ import { carryLook, dressedProp, looseDressing, preloadSurfaces, propDressing, r
 import { GROUND_FILM } from './ground-film.ts';
 import { withPatchShares } from './ground-patch.ts';
 import { sunkBy } from './ground-terrain.ts';
+import { floatsOnWater } from './still-steps.ts';
 import { tintProp } from './prop-tint.ts';
 import { preloadNearby } from './near-preload.ts';
 import type { TurnGate } from './paced-work.ts';
@@ -333,7 +334,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const terrainSight: TerrainSight | null = createTerrainSight(zone);
   if (terrainSight !== null) for (const mesh of ground.meshes) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) withCutaway(material);
   const authored: boolean = floorOf(zone) === undefined;
-  for (const piece of staticPlacements(content, zone, renderBudget().barrierRows)) if (!behindWall(piece.x, piece.z)) place(piece.prop, piece.x, (authored ? 0 : -0.68) - sunkBy(zone, piece.x, piece.z), piece.z, piece.yaw, piece.castShadow, piece.size);
+  for (const piece of staticPlacements(content, zone, renderBudget().barrierRows)) if (!behindWall(piece.x, piece.z) && !floatsOnWater(content, zone, piece)) place(piece.prop, piece.x, (authored ? 0 : -0.68) - sunkBy(zone, piece.x, piece.z), piece.z, piece.yaw, piece.castShadow, piece.size);
   const showWhen = (prop: ZoneProp, def: PropDef, wanted: (world: World) => boolean): void => {
     const conditional: Conditional = { placed: prop, wanted, def, materials: [], object: null, shown: 0, on: null };
     conditionals.push(conditional);

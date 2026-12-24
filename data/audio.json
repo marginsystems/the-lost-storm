@@ -916,6 +916,7 @@
     "cooled_crust": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],
     "vent_bed": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],
     "poison_swamp": [{"sound":"footstep_wade","volume":0.34,"maxVoices":2,"pitch":[0.9,1.08],"volumeJitter":0.14}],
+    "cave_water": [{"sound":"footstep_wade","volume":0.34,"maxVoices":2,"pitch":[0.9,1.08],"volumeJitter":0.14}],
     "lava": [{"sound":"lava_glop","volume":0.22,"maxVoices":2,"pitch":[1.0,1.32],"volumeJitter":0.18},{"sound":"step_ash","volume":0.2,"maxVoices":2,"pitch":[0.82,0.94],"volumeJitter":0.12}],
     "vent_ground": [{"sound":"lava_glop","volume":0.22,"maxVoices":2,"pitch":[1.0,1.32],"volumeJitter":0.18},{"sound":"step_ash","volume":0.2,"maxVoices":2,"pitch":[0.82,0.94],"volumeJitter":0.12}],
     "molten": [{"sound":"lava_glop","volume":0.32,"maxVoices":2,"pitch":[0.85,1.2],"volumeJitter":0.15}]
