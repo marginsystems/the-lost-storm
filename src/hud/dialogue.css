@@ -24,16 +24,16 @@
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(closest-side, rgba(4, 7, 12, 0.84), rgba(4, 7, 12, 0.76) 38%, rgba(4, 7, 12, 0.4) 68%, rgba(4, 7, 12, 0.1) 88%, rgba(4, 7, 12, 0));
 }
 
 .hud-dialogue::before {
   inset: -64px -190px -52px;
+  background: radial-gradient(closest-side, rgba(4, 7, 12, 0.84), rgba(4, 7, 12, 0.76) 38%, rgba(4, 7, 12, 0.4) 68%, rgba(4, 7, 12, 0.1) 88%, rgba(4, 7, 12, 0));
 }
 
 .hud-bark::before {
   inset: -34px -110px -30px;
-  opacity: 0.62;
+  background: radial-gradient(closest-side, rgba(4, 7, 12, 0.521), rgba(4, 7, 12, 0.471) 38%, rgba(4, 7, 12, 0.248) 68%, rgba(4, 7, 12, 0.062) 88%, rgba(4, 7, 12, 0));
 }
 
 .hud-dialogue.open {

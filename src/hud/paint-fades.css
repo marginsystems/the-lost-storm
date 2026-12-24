@@ -6,9 +6,19 @@
   gap: 4px;
 }
 
-.rehearsal-fades.grouped {
+.rehearsal-fades:is(.grouped, .turning, .still) {
   opacity: 0.02;
   will-change: opacity;
+}
+
+.rehearsal-fades.turning {
+  left: 96px;
+  top: 8px;
+}
+
+.rehearsal-fades.still {
+  left: 96px;
+  top: 0;
 }
 
 .rehearsal-fades.alone {
@@ -28,6 +38,24 @@
   20%,
   to {
     opacity: 1;
+  }
+}
+
+@keyframes fade-turn {
+  from {
+    transform: scaleX(0.3);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fade-flare {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.8;
   }
 }
 
@@ -96,6 +124,34 @@
   background: rgba(10, 13, 20, 0.04);
   transform-origin: left center;
   transform: scaleX(0.5);
+}
+
+.rehearsal-fades.turning .fade.bar {
+  width: 130px;
+}
+
+.rehearsal-fades.turning .fade.bar .fade-paint {
+  border-radius: 3px;
+  animation: fade-turn var(--spring-smooth-ms) var(--drift-ease) infinite alternate;
+}
+
+.rehearsal-fades.turning .fade.bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #bfe4ff00, #eaf6ff 40%, #fff3d6);
+  animation: fade-flare var(--spring-smooth-ms) var(--drift-ease) infinite alternate;
+}
+
+.fade.square {
+  width: 40px;
+  height: 6px;
+  background: rgba(10, 13, 20, 0.04);
+}
+
+.fade.square .fade-paint {
+  top: 1px;
+  height: 4px;
 }
 
 .fade.scroll {
