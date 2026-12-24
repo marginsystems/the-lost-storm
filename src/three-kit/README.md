@@ -56,6 +56,12 @@ Gives every shadow caster a shared depth material fixed for its kind (skinned or
 
 The stage gives casters their material in a sweep over 1,500 objects a frame, so on a big floor a new object could cast its shadow for several frames before its turn. three never copies `customDepthMaterial`, so every dropped item starts without one, and until the sweep came it drew with three's own shared depth material, still holding the program of whatever used it last. The graphics driver had never seen that program with that item's shape and could stop to build it: 100 ms for a skull staff and 133 ms for a heavy crossbow, both in the frame they dropped. `watch(scene, active)` listens for what is added to the scene and `sweep` settles those objects first, before they are drawn.
 
+### seen-shadows.ts
+
+Leaves a caster out of the shadow map when its shadow cannot reach the picture. The map covers 60 x 60 m around the hero, the camera sees a much smaller piece of it, and all light comes from one direction, so about half of the casters shaded only what nobody saw. three asks the light's shadow for a frustum (`getFrustum`) and draws the casters whose bounding sphere meets it. `seenShadows(light)` answers with a frustum that also moves the sphere along the light and keeps the caster only if it meets the view of the camera at a point still inside the shadow camera's box. The sphere is widened by `SEEN_SHADOWS.spare`, more than the blur of a shadow edge on the smallest map, so nothing in the picture changes.
+
+It works only inside `during(camera, draw)`, which the stage wraps around the draw of a frame. A warm-up draw still draws every caster, so the first use of a program stays off the frames in play. The mean number of draws in the shadow pass, props only, before and after: `lava_depths` 61 to 34, `ledger_hall` 29 to 15, `under_hall` 83 to 46.
+
 ### resting-group.ts
 
 A `Group` whose `updateMatrixWorld` does nothing while it rests and is hidden. A monster's rig root is one: every rig is in the scene from the zone's load, and three updates the matrices of hidden objects too, which in the first cave was 11,837 of 14,019 scene objects and 1.84 ms a frame.
