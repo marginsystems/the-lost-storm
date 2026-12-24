@@ -50,6 +50,7 @@ export interface SyncOptions {
   readonly sharedStride?: boolean;
   readonly monsterTurn?: boolean;
   readonly striking?: boolean;
+  readonly look?: ReadonlyVec2 | null;
   readonly rise: number;
   readonly floor: number;
   readonly turnRate: number;

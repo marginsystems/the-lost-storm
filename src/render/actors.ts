@@ -47,6 +47,7 @@ import { createInnerLights, type InnerLights } from './inner-lights.ts';
 import { createMonsterAccents } from './monster-accent.ts';
 import type { NoticeBeats } from './notice-beats.ts';
 import { createHeroReturn, type HeroReturn } from './hero-return.ts';
+import { huntedAt } from './hunting-gaze.ts';
 import { createKneelers, type Kneelers } from './monster-kneel.ts';
 import { createNoticeBeats } from './notice-beats.ts';
 import { showBody } from './monster-body.ts';
@@ -290,7 +291,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         draw(entry.view, monster.pos.x, floor, monster.pos.z);
         if (monster.alive) guard.keep(monster.id, entry.view.rig.root, scene, monster.def.id);
         const pose: ActorPose = monster.yielded ? stillPose(monster) : poseOf(monster, unisonOf(current, monster) === null ? null : current.time);
-        const placed: SyncOptions = { wallDt: dt, monsterTurn: true, sharedStride: !motion.reduced && monster.alive && !monster.yielded && monster.spawnTime <= 0, reducePhysiqueMotion: motion.reduced, rise: entry.echo === null && !entry.placed ? turning : 1, floor, turnRate: ACTOR.turnRate, seen: seen(entry.view, monster.pos.x, floor, monster.pos.z), sink: entry.view.rig.def.lift > 0 ? 0 : tints.sink(current, monster, entry.view.height, dt) };
+        const placed: SyncOptions = { wallDt: dt, monsterTurn: true, look: huntedAt(current, monster), sharedStride: !motion.reduced && monster.alive && !monster.yielded && monster.spawnTime <= 0, reducePhysiqueMotion: motion.reduced, rise: entry.echo === null && !entry.placed ? turning : 1, floor, turnRate: ACTOR.turnRate, seen: seen(entry.view, monster.pos.x, floor, monster.pos.z), sink: entry.view.rig.def.lift > 0 ? 0 : tints.sink(current, monster, entry.view.height, dt) };
         const held: number = dt * strikes.rate(monster.id);
         entry.view.wake(entry.echo !== null || !entry.placed || entry.view.rig.def.kneels !== true ? null : kneelers.poseOf(current, monster, dt));
         entry.view.sync(held, pose, placed);

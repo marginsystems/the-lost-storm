@@ -4,8 +4,8 @@ import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
 import type { Chance } from './actor-clips.ts';
 import type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
-import type { BodyJoints } from './body-joints.ts';
-import { bodyJoints } from './body-joints.ts';
+import type { BodyJoints, StruckJoints } from './body-joints.ts';
+import { bodyJoints, struckJoints } from './body-joints.ts';
 import type { WakePose } from './wake-pose.ts';
 
 type Span = readonly [number, number];
@@ -27,6 +27,7 @@ interface BearingTuning {
   readonly standing: number;
   readonly striding: number;
   readonly acting: number;
+  readonly lying: number;
   readonly rest: number;
 }
 
@@ -53,6 +54,7 @@ export const BODY_BEARING: BearingTuning = {
   standing: 1,
   striding: 0.55,
   acting: 0.25,
+  lying: 0.7,
   rest: 0.004,
 };
 
@@ -101,7 +103,7 @@ function borne(bone: Object3D, set: Vector3): Borne {
   return { bone, set, beneath: new Quaternion(), intoParent: new Quaternion() };
 }
 
-export function createBodyBearing(root: Object3D, { chest, head, arms }: Pick<BodyJoints, 'chest' | 'head' | 'arms'>, handsFull: () => boolean, chance: Chance): BodyBearing {
+export function createBodyBearing(root: Object3D, { chest, head, arms }: Pick<BodyJoints, 'chest' | 'head' | 'arms'>, handsFull: () => boolean, chance: Chance, ease: number = 1): BodyBearing {
   const posture: Vector3 = turnsOf(BODY_BEARING.chest, chance).divideScalar(Math.max(1, chest.length));
   const torso: readonly Borne[] = chest.map((bone: Object3D): Borne => borne(bone, posture));
   const top: Borne | null = head === undefined ? null : borne(head, turnsOf(BODY_BEARING.head, chance));
@@ -157,7 +159,7 @@ export function createBodyBearing(root: Object3D, { chest, head, arms }: Pick<Bo
 
   const bend = ({ bone, set, beneath, intoParent }: Borne, pitch: number, yaw: number, roll: number): void => {
     beneath.copy(bone.quaternion);
-    turn.set(set.x + pitch, set.y + yaw, set.z + roll).multiplyScalar(weight.value);
+    turn.set(set.x + pitch, set.y + yaw, set.z + roll).multiplyScalar(weight.value * ease);
     const angle: number = turn.length();
     if (angle <= 0) return;
     axis.copy(turn).divideScalar(angle).applyQuaternion(intoParent);
@@ -191,9 +193,10 @@ export function createBodyBearing(root: Object3D, { chest, head, arms }: Pick<Bo
 
 export function bearing(view: ActorView, chance: Chance = Math.random): ActorView {
   const { rig } = view;
-  const joints: BodyJoints = bodyJoints(rig.root, rig.def.bodyParts);
+  const human: BodyJoints = bodyJoints(rig.root, rig.def.bodyParts);
+  const joints: StruckJoints = human.chest.length > 0 ? { ...human, lie: 0 } : struckJoints(rig.root, rig.def.flex, human);
   if (rig.def.idleRate <= 0 || joints.chest.length === 0) return view;
-  const own: BodyBearing = createBodyBearing(rig.root, joints, (): boolean => (rig.inHands?.() ?? []).length > 0, chance);
+  const own: BodyBearing = createBodyBearing(rig.root, joints, (): boolean => (rig.inHands?.() ?? []).length > 0, chance, 1 - (1 - BODY_BEARING.lying) * joints.lie);
   let woken: boolean = false;
   return {
     ...view,
