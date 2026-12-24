@@ -1,4 +1,4 @@
-import type { GlowLit, SurfaceDef, SurfaceGlow, SurfaceHeat } from './prop-types.ts';
+import type { GlowLit, SurfaceDef, SurfaceGem, SurfaceGlow, SurfaceHeat } from './prop-types.ts';
 import type { Fields } from './read.ts';
 import { choice, colour, fields, flag, nonNegative, nullableText, numeric, positive, share, text } from './read.ts';
 
@@ -17,6 +17,13 @@ function surfaceGlow(value: unknown, where: string): SurfaceGlow | null {
     pulse: nonNegative(source, 'pulse', where),
     lit: source['lit'] === undefined ? 'tint' : choice(source, 'lit', GLOW_LIT, where),
   };
+}
+
+function surfaceGem(value: unknown, where: string): Pick<SurfaceDef, 'gem'> {
+  if (value === null || value === undefined) return {};
+  const source: Fields = fields(value, where);
+  const gem: SurfaceGem = { color: colour(source, 'color', where), strength: positive(source, 'strength', where), roughness: share(source, 'roughness', where) };
+  return { gem };
 }
 
 function surfaceHeat(value: unknown, where: string): SurfaceHeat | null {
@@ -45,6 +52,7 @@ export function surface(value: unknown, where: string): SurfaceDef {
     pace: source['pace'] === undefined ? 1 : positive(source, 'pace', where),
     glow: surfaceGlow(source['glow'], `${where}.glow`),
     heat: surfaceHeat(source['heat'], `${where}.heat`),
+    ...surfaceGem(source['gem'], `${where}.gem`),
     weathered: source['weathered'] === undefined ? false : flag(source, 'weathered', where),
     still: source['still'] === undefined ? false : flag(source, 'still', where),
     blocks: source['blocks'] === undefined ? false : flag(source, 'blocks', where),

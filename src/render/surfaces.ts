@@ -200,7 +200,7 @@ export function propSurfaceMaterial(def: SurfaceDef, dressing: PropDressing): Me
   const made: MeshStandardMaterial = surfaceMaterial(def, 'solid').clone();
   made.name = key;
   made.color.multiplyScalar(gainOf(dressing));
-  withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground, lift, ...sinkOf(dressing) });
+  withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground, lift, ...sinkOf(dressing), ...(def.gem === undefined ? {} : { gem: def.gem }) });
   patchZoneBounceMaterial(made);
   if (dressing.patch === true) groundPatchMaterial(made, def);
   const used: string[] = [def.color, def.normal, def.orm].filter((path: string | null): path is string => path !== null).map((path: string): string => textureKey(path, def.metres));

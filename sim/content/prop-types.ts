@@ -41,6 +41,12 @@ export interface SurfaceGlow {
   readonly lit: GlowLit;
 }
 
+export interface SurfaceGem {
+  readonly color: string;
+  readonly strength: number;
+  readonly roughness: number;
+}
+
 export interface SurfaceHeat {
   readonly skill: string;
   readonly lifeShare: number;
@@ -61,6 +67,7 @@ export interface SurfaceDef {
   readonly pace: number;
   readonly glow: SurfaceGlow | null;
   readonly heat: SurfaceHeat | null;
+  readonly gem?: SurfaceGem;
   readonly weathered?: boolean;
   readonly still?: boolean;
   readonly blocks: boolean;

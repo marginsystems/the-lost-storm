@@ -2,6 +2,8 @@ import { faceLitLights } from './face-light.ts';
 import { calmGlints, HERO_GLINT_HEAD, HERO_GLINT_UNIFORMS } from './hero-glint.ts';
 import { softNearFires } from './near-fire.ts';
 import { patchLandscape } from './landscape.ts';
+import { patchGem } from './prop-gem.ts';
+import type { SurfaceGem } from '../../sim/content/prop-types.ts';
 import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
 import { LIFT_SAMPLER, LIFT_UNIFORMS } from './terrain-lift.ts';
 import { glsl } from './glsl.ts';
@@ -51,6 +53,7 @@ export interface PropLook {
   readonly ground: number;
   readonly lift?: boolean;
   readonly sink?: number;
+  readonly gem?: SurfaceGem;
 }
 
 export interface PropUniforms {
@@ -67,7 +70,7 @@ function clamp01(value: number): number {
 }
 
 export function propLookKey(look: PropLook): string {
-  return `${look.tileMetres === null ? 'prop-look' : 'prop-look-triplanar'}${look.sink === undefined ? '' : '-sink'}`;
+  return `${look.tileMetres === null ? 'prop-look' : 'prop-look-triplanar'}${look.sink === undefined ? '' : '-sink'}${look.gem === undefined ? '' : '-gem'}`;
 }
 
 export function propUniforms(look: PropLook): PropUniforms {
@@ -218,6 +221,7 @@ export function patchPropShader(shader: ShaderSource, look: PropLook, uniforms: 
   fragment = triplanar ? fragment.replace('#include <normal_fragment_maps>', `${TRIPLANAR_NORMAL}\n${FLATTEN}`).replace('#include <aomap_fragment>', TRIPLANAR_AO) : fragment.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FLATTEN}`);
   shader.fragmentShader = fragment;
   if (look.sink !== undefined) patchSink(shader);
+  if (look.gem !== undefined) patchGem(shader, look.gem);
   patchLandscape(shader, true);
 }
 
