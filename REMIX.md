@@ -12,7 +12,7 @@ npm run dev             # http://localhost:5193/play/
 npm run build:gamepix   # type check, content check, then the finished game in dist-gamepix/
 ```
 
-**Can a remix be hosted on the arcade? Yes, from `dist-gamepix/`**: 99 MB unpacked, 984 files, about 89 MB in the zip the uploader makes (the limit is 95, so about 6 are left for new files), all paths relative, no request to another server. Use only this build. `npm run build:portal` is refused because it holds a `.vtt` file, and `npm run build` makes the whole website. The name comes from another game portal; the build holds nothing of theirs. To publish, follow `https://openwebarcade.com/games/the-lost-storm/remix.md`, with `dist-gamepix` as the build folder.
+**Can a remix be hosted on the arcade? Yes, from `dist-gamepix/`**: 99 MB unpacked, 984 files, about 89 MB in the zip the uploader makes (the limit is 150, so about 60 are left for new files), all paths relative, no request to another server. Use only this build. `npm run build:portal` is refused because it holds a `.vtt` file, and `npm run build` makes the whole website. The name comes from another game portal; the build holds nothing of theirs. To publish, follow `https://openwebarcade.com/games/the-lost-storm/remix.md`, with `dist-gamepix` as the build folder.
 
 ## Change the numbers
 
@@ -177,7 +177,7 @@ People you talk to, the Timekeepers and the animals stay as they are. To make on
 ## Keep it working
 
 - **Paths stay relative**, no requests to other servers. A model or texture is named in the data without a leading slash (`models/...`).
-- **No storage on the arcade frame, no camera, no server.** The game already starts without them. Do not set `VITE_SERVER_URL` or `VITE_ASSET_BASE`; the build stops if you do.
+- **No camera, no server.** The game already starts without them. **Saves work**: the arcade keeps `localStorage` for each game and player, and the hero is saved there. Use `createBrowserStore` from `src/storage.ts`, which fails quietly where it is missing. Do not set `VITE_SERVER_URL` or `VITE_ASSET_BASE`; the build stops if you do.
 - **Ids stay.** Change `name`, not `id`: saves, quests, sounds and zones find things by id.
 - **The content is checked** when the game starts and when it builds. The error names the row and what is wrong with it.
 - **Phones** get touch controls from `src/mobile/`. Look at your remix at 390 x 844 and at 844 x 390.
