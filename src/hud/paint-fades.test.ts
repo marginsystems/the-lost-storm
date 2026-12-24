@@ -25,7 +25,7 @@ function alphasOf(rule: string): readonly number[] {
 }
 
 void test('every manner a fading sample names has a rule, so no sample silently draws like its neighbour', (): void => {
-  const manners: ReadonlySet<string> = new Set([...PAINT_FADES.grouped, ...PAINT_FADES.alone, ...PAINT_FADES.rising, ...PAINT_FADES.turning, ...PAINT_FADES.still].flatMap((shape: string): readonly string[] => shape.split(' ')));
+  const manners: ReadonlySet<string> = new Set([...PAINT_FADES.grouped, ...PAINT_FADES.alone, ...PAINT_FADES.rising, ...PAINT_FADES.turning].flatMap((shape: string): readonly string[] => shape.split(' ')));
   for (const manner of manners) assert.ok(css.includes(`.fade.${manner} `), `${manner} changes nothing`);
 });
 
@@ -35,7 +35,7 @@ void test('a filtered sample stands outside the fading group, because the group 
 });
 
 void test('the samples lie over the loading cover too faint to be seen', (): void => {
-  const group: RegExpExecArray | null = /opacity: ([\d.]+);/.exec(ruleOf('.rehearsal-fades:is(.grouped, .turning, .still)'));
+  const group: RegExpExecArray | null = /opacity: ([\d.]+);/.exec(ruleOf('.rehearsal-fades:is(.grouped, .turning)'));
   assert.ok(group !== null && Number(group[1]) <= FAINTEST_SEEN);
   for (const selector of ['.fade.dull .fade-paint', '.fade.bar', '.fade.bar .fade-paint']) {
     const alphas: readonly number[] = alphasOf(ruleOf(selector));
@@ -72,12 +72,7 @@ void test('the turning bar moves its fill and fades a flare over the whole of it
   assert.deepEqual([...fading.matchAll(/opacity: ([\d.]+);/g)].map((found: RegExpExecArray): boolean => Number(found[1]) > 0 && Number(found[1]) < 1), [true, true]);
 });
 
-void test('the turning bar and the still square stand inside the strip and clear of each other', (): void => {
-  const holder: string = ruleOf('.paint-rehearsal-over', strip);
+void test('the turning bar stands inside the strip over the cover', (): void => {
   const turning: string = ruleOf('.rehearsal-fades.turning');
-  const still: string = ruleOf('.rehearsal-fades.still');
-  const square: string = ruleOf('.fade.square');
-  assert.ok(pixels(turning, 'left') + pixels(ruleOf('.rehearsal-fades.turning .fade.bar'), 'width') <= pixels(holder, 'width'));
-  assert.ok(pixels(still, 'left') + pixels(square, 'width') <= pixels(holder, 'width'));
-  assert.ok(pixels(square, 'height') <= pixels(turning, 'top'));
+  assert.ok(pixels(turning, 'left') + pixels(ruleOf('.rehearsal-fades.turning .fade.bar'), 'width') <= pixels(ruleOf('.paint-rehearsal-over', strip), 'width'));
 });

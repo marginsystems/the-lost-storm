@@ -3,6 +3,7 @@ import { el, label } from './dom.ts';
 import { HUD_GATE } from './hud-gate.ts';
 import type { FadeTray } from './paint-fades.ts';
 import { layFades } from './paint-fades.ts';
+import { layLine } from './paint-line.ts';
 import { layBusySwatches, layCurvedSwatches, layFlatSwatches, laySoftSwatch } from './paint-swatches.ts';
 
 export const PAINT_REHEARSAL = {
@@ -284,6 +285,7 @@ function layPanels(root: HTMLElement, stage: HTMLElement): void {
 export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLElement[]): PaintStage {
   let stage: HTMLElement | null = null;
   let cover: HTMLElement | null = null;
+  let line: HTMLElement | null = null;
   let fades: FadeTray | null = null;
   return {
     raise(): void {
@@ -313,6 +315,7 @@ export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLEle
       layCover(over);
       fades = layFades(over);
       cover = over;
+      line = layLine(root.parentElement);
     },
     stir(turn: number): void {
       if (stage !== null) stage.dataset['stir'] = String(turn);
@@ -321,8 +324,10 @@ export function createPaintStage(root: HTMLElement, tips: () => readonly HTMLEle
     strike(): void {
       stage?.remove();
       cover?.remove();
+      line?.remove();
       stage = null;
       cover = null;
+      line = null;
       fades = null;
     },
   };

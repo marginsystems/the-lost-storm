@@ -1,0 +1,37 @@
+.rehearsal-line {
+  position: absolute;
+  z-index: 67;
+  left: 20px;
+  top: 60px;
+  width: 200px;
+  height: 40px;
+  opacity: 0.02;
+  will-change: opacity;
+  pointer-events: none;
+}
+
+.rehearsal-line-back {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #234, #432);
+}
+
+.rehearsal-line-word {
+  position: absolute;
+  left: 10.3px;
+  top: 4px;
+  font-size: 20px;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 12px #000;
+  animation: line-word calc(var(--spring-smooth-ms) * 0.8) var(--drift-ease) infinite alternate;
+}
+
+@keyframes line-word {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.8;
+  }
+}

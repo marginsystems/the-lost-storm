@@ -6,7 +6,7 @@
   gap: 4px;
 }
 
-.rehearsal-fades:is(.grouped, .turning, .still) {
+.rehearsal-fades:is(.grouped, .turning) {
   opacity: 0.02;
   will-change: opacity;
 }
@@ -14,11 +14,6 @@
 .rehearsal-fades.turning {
   left: 96px;
   top: 8px;
-}
-
-.rehearsal-fades.still {
-  left: 96px;
-  top: 0;
 }
 
 .rehearsal-fades.alone {
@@ -141,17 +136,6 @@
   inset: 0;
   background: linear-gradient(90deg, #bfe4ff00, #eaf6ff 40%, #fff3d6);
   animation: fade-flare var(--spring-smooth-ms) var(--drift-ease) infinite alternate;
-}
-
-.fade.square {
-  width: 40px;
-  height: 6px;
-  background: rgba(10, 13, 20, 0.04);
-}
-
-.fade.square .fade-paint {
-  top: 1px;
-  height: 4px;
 }
 
 .fade.scroll {
