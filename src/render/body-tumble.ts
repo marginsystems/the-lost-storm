@@ -88,7 +88,7 @@ export function tumbling(view: ActorView, chance: Chance = Math.random): ActorVi
     },
     die(thrown: boolean = false): void {
       if (falling === null && thrown && blow !== null) {
-        falling = { look, blow, span: tumbleSpan(look, clip.duration), yaw: turn.y, turn: tumbleTurn(look, turn.y, blow, chance), scale: rig.root.scale.y };
+        falling = { look, blow, span: tumbleSpan(look, clip.duration), yaw: turn.y, turn: tumbleTurn(look, turn.y, blow, chance), scale: Math.max(rig.root.scale.x, rig.root.scale.z) };
         age = 0;
       }
       view.die(thrown);

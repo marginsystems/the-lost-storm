@@ -5998,6 +5998,7 @@
         "groundSpeed": 4.43
       }
     ],
+    "gather": {"crouch": 0.2, "back": 0.22, "dipDegrees": 16},
     "clips": {
       "idle": "Idle",
       "run": "Gallop",
@@ -6038,6 +6039,7 @@
         "groundSpeed": 1.853
       }
     ],
+    "gather": {"crouch": 0.24, "back": 0.16, "dipDegrees": 12},
     "clips": {
       "idle": "Rat_Idle",
       "run": "Rat_Run",
@@ -6072,6 +6074,7 @@
         "groundSpeed": 4.0
       }
     ],
+    "gather": {"crouch": 0.12, "back": 0.2, "leanDegrees": 18},
     "clips": {
       "idle": "Bat_Flying",
       "run": "Bat_Flying",
@@ -6107,6 +6110,7 @@
         "groundSpeed": 0.938
       }
     ],
+    "gather": {"crouch": 0.3, "back": 0.2},
     "clips": {
       "idle": "Spider_Idle",
       "run": "Spider_Walk",
@@ -6284,6 +6288,7 @@
         "groundSpeed": 0.83
       }
     ],
+    "gather": {"crouch": 0.18, "back": 0.06, "leanDegrees": 7},
     "clips": {
       "idle": "Idle",
       "run": "Walk",
@@ -6395,6 +6400,7 @@
         "groundSpeed": 7.08
       }
     ],
+    "gather": {"crouch": 0.03, "leanDegrees": 4},
     "clips": {
       "idle": "Idle_Loop",
       "run": "Jog_Fwd_Loop",
@@ -6567,6 +6573,7 @@
         "groundSpeed": 7.08
       }
     ],
+    "gather": {"crouch": 0.03, "leanDegrees": 4},
     "clips": {
       "idle": "Idle_Torch_Loop",
       "run": "Walk_Loop",
@@ -6917,6 +6924,7 @@
         "groundSpeed": 2.5
       }
     ],
+    "gather": {"crouch": 0.1, "back": 0.18, "leanDegrees": 15},
     "clips": {
       "idle": "Flying_Idle",
       "run": "Fast_Flying",
