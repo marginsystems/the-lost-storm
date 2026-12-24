@@ -7,7 +7,7 @@ interface SmallText {
   readonly size: number;
 }
 
-const SHEETS: readonly string[] = ['atlas', 'atlas-acts', 'aura-sign', 'banners', 'boss', 'boss-pieces', 'character', 'dialogue', 'fps', 'globes', 'hints', 'hud', 'hud-cluster', 'party', 'pause', 'quests', 'system-notice', 'target', 'volume', 'weapon-hud'];
+const SHEETS: readonly string[] = ['atlas', 'atlas-acts', 'aura-sign', 'banners', 'boss', 'boss-blow', 'boss-pieces', 'character', 'dialogue', 'fps', 'globes', 'hints', 'hud', 'hud-cluster', 'party', 'pause', 'quests', 'system-notice', 'target', 'volume', 'weapon-hud'];
 const SMALLEST: number = 12;
 const DRAWN_KEYS: ReadonlySet<string> = new Set<string>(['.menu-key', '.hud-menu .menu-key', '.slot-changes']);
 const SIZE: RegExp = /font(?:-size)?:[^;]*?([\d.]+)px/;

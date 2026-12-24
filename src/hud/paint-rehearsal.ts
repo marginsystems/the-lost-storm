@@ -1,4 +1,5 @@
 import { drawSampleBar } from '../render/health-bars.ts';
+import { layBlowSamples } from './boss-blow.ts';
 import { el, label } from './dom.ts';
 import { HUD_GATE } from './hud-gate.ts';
 import type { FadeTray } from './paint-fades.ts';
@@ -139,6 +140,7 @@ function layBoss(stage: HTMLElement): void {
   const meter: HTMLDivElement = el('div', 'boss-stagger', boss);
   label('stagger-label', PAINT_REHEARSAL.word, meter);
   el('div', 'stagger-charge', el('div', 'stagger-rail', meter)).style.transform = PAINT_REHEARSAL.life;
+  layBlowSamples(boss, PAINT_REHEARSAL.word, PAINT_REHEARSAL.life);
 }
 
 function layDescent(stage: HTMLElement): void {

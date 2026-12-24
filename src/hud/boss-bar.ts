@@ -6,6 +6,8 @@ import { wardenKindOf } from '../../sim/world/warden-kind.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { pickTarget } from '../../sim/world/target.ts';
 import type { Target } from '../../sim/world/target.ts';
+import { createBossBlow } from './boss-blow.ts';
+import type { BossBlow } from './boss-blow.ts';
 import { createBossPieces } from './boss-pieces.ts';
 import type { BossPieces } from './boss-pieces.ts';
 import { clamp01, el, setClass, setText } from './dom.ts';
@@ -65,6 +67,7 @@ export function createBossBar(root: HTMLElement): BossBar {
   rail.setAttribute('role', 'meter');
   rail.setAttribute('aria-valuemax', '100');
   let lastCharge: number = -1;
+  const blow: BossBlow = createBossBlow(element);
   const pieces: BossPieces = createBossPieces(element);
   const readout = createReadout(element);
   const title = el('div', 'boss-title', readout.details);
@@ -94,6 +97,7 @@ export function createBossBar(root: HTMLElement): BossBar {
       const boss: BossDef | null = monster?.def.boss ?? null;
       const show: boolean = monster !== null;
       readout.update(world, show ? monster : null);
+      blow.update(world, monster);
       pieces.update(world, show ? monster : null);
       if (show !== visible) {
         visible = show;

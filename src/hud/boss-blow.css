@@ -1,0 +1,87 @@
+.boss-blow {
+  max-height: 0;
+  margin: 0 auto;
+  overflow: hidden;
+  color: #a9dcc4;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: max-height var(--spring-smooth-ms) var(--spring-smooth), margin-top var(--spring-smooth-ms) var(--spring-smooth), color var(--spring-snappy-ms) var(--spring-snappy), opacity var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.boss-blow.visible {
+  max-height: 84px;
+  margin-top: 10px;
+  opacity: 1;
+  transform: none;
+}
+
+.boss-blow.reached {
+  color: #ff9a6b;
+}
+
+.boss-blow-name {
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  color: var(--text);
+  text-shadow: var(--legible-shadow);
+}
+
+.boss-blow-orders {
+  display: grid;
+  justify-items: center;
+}
+
+.boss-blow-order {
+  grid-area: 1 / 1;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 34px;
+  text-shadow: var(--legible-shadow);
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.boss-blow.reached .leave,
+.boss-blow:not(.reached) .clear {
+  opacity: 1;
+  transform: none;
+}
+
+.boss-blow-track {
+  width: 62%;
+  height: 5px;
+  margin: 5px auto 6px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: rgba(6, 8, 12, 0.82);
+}
+
+.boss-blow-fill {
+  height: 100%;
+  background: currentColor;
+}
+
+body.touch .boss-blow.visible {
+  max-height: 62px;
+  margin-top: 4px;
+}
+
+body.touch .boss-blow-name {
+  font-size: 12px;
+  line-height: 15px;
+}
+
+body.touch .boss-blow-order {
+  font-size: 18px;
+  line-height: 23px;
+}
+
+body.touch .boss-blow-track {
+  width: 100%;
+  height: 4px;
+  margin: 3px 0 4px;
+}
