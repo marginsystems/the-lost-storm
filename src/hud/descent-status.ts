@@ -7,6 +7,7 @@ import type { RunSetup, RunTrialState } from '../../sim/world/run-types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { t, tn } from '../../sim/text/translate.ts';
 import { clamp01, el, label, setClass, setText } from './dom.ts';
+import { setParts } from './line-parts.ts';
 import { depthRoman, duration } from './run-table-model.ts';
 import type { WorldStatus } from './status.ts';
 
@@ -150,8 +151,8 @@ export function createDescentStatus(parent: HTMLElement): WorldStatus {
       }
       if (!model.shown) return;
       setClass(element, 'warden', model.warden);
-      setText(heading, model.heading, false);
-      setText(clock, descentClock(world), false);
+      setParts(heading, model.heading);
+      setParts(clock, descentClock(world));
       setClass(clock, 'urgent', runElapsed(world.run) >= LADDER.limit - 60);
       setText(sub, model.sub, false);
       const quantised: number = Math.round(model.fraction * 200) / 200;

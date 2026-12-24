@@ -22,10 +22,21 @@
   opacity: 1;
 }
 
-.descent-head, .descent-clock, .descent-sub {
+.descent-sub, .descent-head > .line-part, .descent-clock > .line-part {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre;
+}
+
+.descent-head, .descent-clock {
+  display: flex;
+  flex-wrap: wrap;
+  height: 1lh;
+  overflow: hidden;
+}
+
+.descent-head > .line-part, .descent-clock > .line-part {
+  max-width: 100%;
 }
 
 .descent-track, .descent-sub {
@@ -80,7 +91,7 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: #f8e6b4;
-  text-align: center;
+  justify-content: center;
 }
 
 .descent-clock.urgent {
@@ -93,6 +104,10 @@
     line-height: 13px;
     row-gap: 2px;
     text-align: center;
+  }
+
+  .descent-head {
+    justify-content: center;
   }
 
   .descent-head, .descent-clock, .descent-sub {
@@ -118,6 +133,15 @@ body.touch .hud-descent {
 
 body.touch .hud-descent > div {
   font-size: 12px;
+}
+
+body.touch .descent-head {
+  justify-content: flex-start;
+}
+
+body.touch .descent-sub {
+  white-space: normal;
+  text-wrap: balance;
 }
 
 body.touch .descent-track {

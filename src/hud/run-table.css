@@ -358,9 +358,7 @@
 .rt-preset-note {
   font-size: 10px;
   color: var(--text-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-wrap: balance;
   max-width: 100%;
 }
 
