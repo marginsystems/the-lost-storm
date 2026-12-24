@@ -37,6 +37,7 @@ export interface AreaKindle {
 export interface AreaExposure {
   readonly target: SkillTarget;
   readonly value: number;
+  readonly weapon?: string;
 }
 
 export interface AreaAura {

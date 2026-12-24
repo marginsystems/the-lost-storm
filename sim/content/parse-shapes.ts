@@ -33,7 +33,7 @@ function holdOf(value: unknown, where: string): AreaHold {
 
 function exposure(value: unknown, where: string): AreaExposure {
   const source: Fields = fields(value, where);
-  return { target: skillTarget(source, where), value: positive(source, 'value', where) };
+  return { target: skillTarget(source, where), value: positive(source, 'value', where), ...(source['weapon'] === undefined ? {} : { weapon: text(source, 'weapon', where) }) };
 }
 
 function wadeOf(value: unknown, where: string): AreaWade {

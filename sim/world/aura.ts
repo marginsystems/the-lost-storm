@@ -72,6 +72,10 @@ function surrounds(world: World, area: AreaState, actor: Actor): boolean {
   return Math.hypot(actor.pos.x - area.pos.x, actor.pos.z - area.pos.z) <= delivery.radius + actor.radius && sameFloor(world, area.pos, actor.pos);
 }
 
+function holds(striker: Actor, weapon: string | undefined): boolean {
+  return weapon === undefined || (striker.kind === 'player' && striker.wielding === weapon);
+}
+
 export function exposedScale(world: World, striker: Actor | null, target: Actor, skill: SkillDef): number {
   if (striker === null) return 1;
   let bonus: number = 0;
@@ -79,7 +83,7 @@ export function exposedScale(world: World, striker: Actor | null, target: Actor,
     const aura: AreaAura | null = auraOf(area.skill);
     if (aura === null || aura.exposes.length === 0) continue;
     if (!sameSide(world, area.offence, striker) || sameSide(world, area.offence, target) || !surrounds(world, area, target)) continue;
-    for (const exposure of aura.exposes.filter((entry: AreaExposure): boolean => skillMatches(world.content, entry.target, skill))) bonus = Math.max(bonus, exposure.value);
+    for (const exposure of aura.exposes.filter((entry: AreaExposure): boolean => holds(striker, entry.weapon) && skillMatches(world.content, entry.target, skill))) bonus = Math.max(bonus, exposure.value);
   }
   return 1 + bonus;
 }
