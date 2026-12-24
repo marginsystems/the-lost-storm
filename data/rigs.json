@@ -2551,7 +2551,7 @@
     },
     "idleRate": 0.7,
     "private": {
-      "model": "unfinished_heavy",
+      "model": "unfinished_heavy", "gloss": { "cloth": 0.86, "skin": 0.6, "raw": 0.42, "gilt": 0.5 },
       "scale": 1.223,
       "height": 1.86,
       "gaits": [
@@ -3118,7 +3118,7 @@
     },
     "idleRate": 1.3,
     "private": {
-      "model": "unfinished_taker",
+      "model": "unfinished_taker", "gloss": { "cloth": 0.8, "skin": 0.58, "raw": 0.44, "gilt": 0 },
       "scale": 0.962,
       "height": 2.06,
       "gaits": [
@@ -3132,7 +3132,7 @@
         }
       ],
       "kneels": true,
-      "innerLight": { "color": "#ff4a14", "paint": [1, -1.6, -1.2], "strength": 3.4, "core": 1, "coreGain": 1, "from": 0.008, "full": 0.05, "low": 1.28, "high": 1.93 },
+      "innerLight": { "color": "#ff4a14", "paint": [1, -1.6, -1.2], "strength": 3.4, "core": 1, "coreGain": 1, "from": 0.008, "full": 0.05, "low": 1.28, "high": 1.93, "crown": { "at": [0, 2.06, 0], "reach": 0.17, "cells": 17 } },
       "cloth": {
         "panels": [
           { "bone": "pelvis", "from": [-0.14, 0.19, 0.12], "to": [0.14, 1.05, 0.31], "rows": 4 },
@@ -3317,7 +3317,7 @@
     },
     "idleRate": 0.8,
     "private": {
-      "model": "unfinished_thrower",
+      "model": "unfinished_thrower", "gloss": { "cloth": 0.88, "skin": 0.56, "raw": 0.5, "gilt": 0.75 },
       "scale": 0.901,
       "height": 2.35,
       "gaits": [
@@ -4864,7 +4864,7 @@
     },
     "idleRate": 1,
     "private": {
-      "model": "mended",
+      "model": "mended", "gloss": { "cloth": 0.85, "skin": 0.62, "raw": 0.42, "gilt": 0 },
       "scale": 0.992,
       "height": 2.03,
       "gaits": [
@@ -6017,7 +6017,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "coat": {"kind": "fur", "dull": 0.3, "pale": "#8f8574", "depth": 1, "marks": 0, "bare": ["Nose"], "eyes": {"color": "#ffb84a", "part": "Eyes_Black"}}, "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso3", "Neck1"], "arms": ["Tail1"]}
   },
   {
     "id": "rat",
@@ -6053,7 +6053,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "coat": {"kind": "fur", "dull": 0.2, "pale": "#7d6c5c", "depth": 1, "marks": 0, "bare": ["Pink"], "eyes": {"color": "#ff7a22", "at": [0.057, 0.35, 0.372], "size": 0.019}}, "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Shoulders", "Neck"], "arms": ["Tail1"]}
   },
   {
     "id": "bat",
@@ -6088,7 +6088,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "coat": {"kind": "fur", "dull": 0.65, "pale": "#4d4038", "depth": 0.45, "marks": 0, "bare": ["Nose"], "eyes": {"color": "#ff5a2a", "part": "Eyes"}}, "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Body", "Neck"]}
   },
   {
     "id": "spider",
@@ -6124,7 +6124,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "coat": {"kind": "shell", "dull": 0.2, "pale": "#6b5237", "depth": 1, "marks": 0.6, "eyes": {"color": "#ff3a1c", "part": "Material.001"}}, "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Thorax"], "arms": ["Abdomen"]}
   },
   {
     "id": "stegosaurus",
@@ -6160,7 +6160,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Shoulders", "Neck"], "arms": ["Tail1"]}
   },
   {
     "id": "crawler",
@@ -6228,7 +6228,7 @@
     "hiddenNodes": [
       "Green_Blob.001"
     ],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head3"], "torso": ["Head", "Head2"]}
   },
   {
     "id": "spined_ooze",
@@ -6264,7 +6264,7 @@
     "hiddenNodes": [
       "GreenSpiky_Blob.002"
     ],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head3"], "torso": ["Head", "Head2"]}
   },
   {
     "id": "sporecap",
@@ -6300,7 +6300,7 @@
     "hiddenNodes": [
       "Mushnub_Evolved.001"
     ],
-    "bodyParts": {}
+    "coat": {"kind": "fungus", "dull": 0.1, "pale": "#a08c66", "depth": 1, "marks": 0.55, "rim": 0.79, "eyes": {"color": "#59e6a8"}}, "bodyParts": {}, "flex": {"head": ["Head3"], "torso": ["Head", "Head2"]}
   },
   {
     "id": "cave_shade",
@@ -6335,7 +6335,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["UpperArm.L", "UpperArm.R", "Body1"]}
   },
   {
     "id": "drifter",
@@ -6370,7 +6370,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["UpperArm.L", "UpperArm.R", "Body1"]}
   },
   {
     "id": "skeleton_thrall",
@@ -6461,6 +6461,23 @@
       }
     },
     "hiddenNodes": [],
+    "loose": [
+      {"joint": "DEF-hips", "from": [0, 0.1, -0.06], "to": [0, 0.6, -0.06], "thick": 0.14},
+      {"joint": "DEF-head", "from": [0, 0.12, -0.027], "to": [0, 0.172, -0.027], "thick": 0.084},
+      {"joint": "DEF-upper_arm.L", "from": [0, 0.03, 0], "to": [0, 0.248, 0], "thick": 0.025},
+      {"joint": "DEF-forearm.L", "from": [0, 0.024, 0], "to": [0, 0.249, 0], "thick": 0.024},
+      {"joint": "DEF-hand.L", "from": [0.011, 0.035, 0.005], "to": [0.011, 0.129, 0.005], "thick": 0.033},
+      {"joint": "DEF-thigh.L", "from": [0, 0.05, 0], "to": [0, 0.352, 0], "thick": 0.046},
+      {"joint": "DEF-shin.L", "from": [-0.006, 0.04, -0.005], "to": [-0.006, 0.423, -0.005], "thick": 0.04},
+      {"joint": "DEF-foot.L", "from": [-0.006, 0.033, 0.055], "to": [-0.006, 0.14, 0.055], "thick": 0.052},
+      {"joint": "DEF-upper_arm.R", "from": [0, 0.03, 0], "to": [0, 0.248, 0], "thick": 0.025},
+      {"joint": "DEF-forearm.R", "from": [0, 0.024, 0], "to": [0, 0.249, 0], "thick": 0.024},
+      {"joint": "DEF-hand.R", "from": [-0.011, 0.035, 0.005], "to": [-0.011, 0.129, 0.005], "thick": 0.033},
+      {"joint": "DEF-thigh.R", "from": [0, 0.05, 0], "to": [0, 0.352, 0], "thick": 0.046},
+      {"joint": "DEF-shin.R", "from": [0.006, 0.04, -0.005], "to": [0.006, 0.423, -0.005], "thick": 0.04},
+      {"joint": "DEF-foot.R", "from": [0.006, 0.033, 0.055], "to": [0.006, 0.14, 0.055], "thick": 0.052}
+    ],
+    "coat": {"kind": "bone", "dull": 0, "pale": "#8a8069", "depth": 1, "marks": 1, "eyes": {"color": "#ff7a22", "at": [0.035, 2.052, 0.05], "size": 0.0115}},
     "bodyParts": {
       "head": [
         "DEF-head"
@@ -6600,6 +6617,23 @@
       }
     },
     "hiddenNodes": [],
+    "loose": [
+      {"joint": "DEF-hips", "from": [0, 0.1, -0.06], "to": [0, 0.6, -0.06], "thick": 0.14},
+      {"joint": "DEF-head", "from": [0, 0.12, -0.027], "to": [0, 0.172, -0.027], "thick": 0.084},
+      {"joint": "DEF-upper_arm.L", "from": [0, 0.03, 0], "to": [0, 0.248, 0], "thick": 0.025},
+      {"joint": "DEF-forearm.L", "from": [0, 0.024, 0], "to": [0, 0.249, 0], "thick": 0.024},
+      {"joint": "DEF-hand.L", "from": [0.011, 0.035, 0.005], "to": [0.011, 0.129, 0.005], "thick": 0.033},
+      {"joint": "DEF-thigh.L", "from": [0, 0.05, 0], "to": [0, 0.352, 0], "thick": 0.046},
+      {"joint": "DEF-shin.L", "from": [-0.006, 0.04, -0.005], "to": [-0.006, 0.423, -0.005], "thick": 0.04},
+      {"joint": "DEF-foot.L", "from": [-0.006, 0.033, 0.055], "to": [-0.006, 0.14, 0.055], "thick": 0.052},
+      {"joint": "DEF-upper_arm.R", "from": [0, 0.03, 0], "to": [0, 0.248, 0], "thick": 0.025},
+      {"joint": "DEF-forearm.R", "from": [0, 0.024, 0], "to": [0, 0.249, 0], "thick": 0.024},
+      {"joint": "DEF-hand.R", "from": [-0.011, 0.035, 0.005], "to": [-0.011, 0.129, 0.005], "thick": 0.033},
+      {"joint": "DEF-thigh.R", "from": [0, 0.05, 0], "to": [0, 0.352, 0], "thick": 0.046},
+      {"joint": "DEF-shin.R", "from": [0.006, 0.04, -0.005], "to": [0.006, 0.423, -0.005], "thick": 0.04},
+      {"joint": "DEF-foot.R", "from": [0.006, 0.033, 0.055], "to": [0.006, 0.14, 0.055], "thick": 0.052}
+    ],
+    "coat": {"kind": "bone", "dull": 0, "pale": "#8a8069", "depth": 1, "marks": 1, "eyes": {"color": "#ff7a22", "at": [0.035, 2.052, 0.05], "size": 0.0115}},
     "bodyParts": {
       "head": [
         "DEF-head"
@@ -6776,7 +6810,7 @@
     "hiddenNodes": [
       "Trident"
     ],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Abdomen", "Torso"], "arms": ["UpperArm.L", "UpperArm.R"]}
   },
   {
     "id": "imp_trident",
@@ -6818,7 +6852,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Abdomen", "Torso"], "arms": ["UpperArm.L", "UpperArm.R"]}
   },
   {
     "id": "golem",
@@ -6857,7 +6891,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["Wing1.L", "Wing1.R"]}
   },
   {
     "id": "beetle",
@@ -6900,7 +6934,7 @@
     },
     "sockets": {},
     "hiddenNodes": [],
-    "bodyParts": {}
+    "coat": {"kind": "shell", "dull": 0.45, "pale": "#c98a2c", "depth": 1, "marks": 0, "eyes": {"color": "#ff8a1e", "part": "Eye_White"}}, "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["Body1"]}
   },
   {
     "id": "rime_hart",

@@ -5,7 +5,7 @@ import { sparedPull, steadiness } from '../../sim/world/poise.ts';
 import { hasStaggerBar } from '../../sim/world/stun.ts';
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
-import type { BodyJoints } from './body-joints.ts';
+import type { StruckJoints } from './body-joints.ts';
 import type { TurnSpare } from './root-turn.ts';
 import { turnInWorld } from './root-turn.ts';
 
@@ -28,6 +28,8 @@ export const RECOIL = {
   arms: 1.1,
   follow: 0.075,
   rest: 0.002,
+  lyingYaw: 1.15,
+  lyingRoot: 0.8,
 } as const;
 
 export interface Blow {
@@ -64,7 +66,7 @@ export interface BodyRecoil {
   rear(from: Blow): void;
   step(dt: number): void;
   restore(): void;
-  apply(): void;
+  apply(yaw?: number): void;
   reset(): void;
   pitch(yaw: number): number;
   roll(yaw: number): number;
@@ -90,7 +92,9 @@ function push(x: Spring, z: Spring, blow: Blow, start: number, kick: number): vo
   z.velocity += blow.z * faster;
 }
 
-export function createBodyRecoil(joints: Pick<BodyJoints, 'chest' | 'head' | 'arms'>): BodyRecoil {
+export function createBodyRecoil(joints: Pick<StruckJoints, 'chest' | 'head' | 'arms'> & Partial<Pick<StruckJoints, 'lie'>>): BodyRecoil {
+  const lie: number = joints.lie ?? 0;
+  const rootTilt: number = RECOIL.root * (1 + lie * RECOIL.lyingRoot);
   const torso: readonly Loose[] = joints.chest.map(loose);
   const trailing: readonly Loose[] = [...(joints.head === undefined ? [] : [joints.head]), ...joints.arms].map(loose);
   const head: Object3D | undefined = joints.head;
@@ -109,6 +113,8 @@ export function createBodyRecoil(joints: Pick<BodyJoints, 'chest' | 'head' | 'ar
     const angle: number = axis.length();
     if (angle > 0) turnInWorld(part.bone, axis.divideScalar(angle), angle, spare);
   };
+
+  const swing = (x: number, z: number, yaw: number): number => (x * Math.cos(yaw) - z * Math.sin(yaw)) * lie * RECOIL.lyingYaw;
 
   const restore = (): void => {
     if (!applied) return;
@@ -134,17 +140,18 @@ export function createBodyRecoil(joints: Pick<BodyJoints, 'chest' | 'head' | 'ar
       lagZ += (bendZ.value - lagZ) * share;
     },
     restore,
-    apply(): void {
+    apply(yaw: number = 0): void {
       const behindX: number = lagX - bendX.value;
       const behindZ: number = lagZ - bendZ.value;
       const bent: number = Math.hypot(bendX.value, bendZ.value);
       if (applied || Math.max(bent, Math.hypot(behindX, behindZ)) < RECOIL.rest) return;
       const each: number = torso.length > 0 ? RECOIL.bend / torso.length : 0;
-      const twist: number = torso.length > 0 ? (bent * side * RECOIL.twist) / torso.length : 0;
-      for (const part of torso) turn(part, bendX.value * each, bendZ.value * each, twist);
+      const twist: number = torso.length > 0 ? (bent * side * RECOIL.twist * (1 - lie)) / torso.length : 0;
+      for (const part of torso) turn(part, bendX.value * each, bendZ.value * each, twist + swing(bendX.value, bendZ.value, yaw) * each);
       for (const part of trailing) {
         const loosely: number = part.bone === head ? RECOIL.whip : RECOIL.arms;
-        turn(part, behindX * loosely, behindZ * loosely, 0);
+        const past: number = part.bone === head ? 1 : -1;
+        turn(part, behindX * loosely, behindZ * loosely, swing(behindX, behindZ, yaw) * loosely * past);
       }
       applied = true;
     },
@@ -152,7 +159,7 @@ export function createBodyRecoil(joints: Pick<BodyJoints, 'chest' | 'head' | 'ar
       bendX.value = bendX.velocity = bendZ.value = bendZ.velocity = 0;
       lagX = lagZ = 0;
     },
-    pitch: (yaw: number): number => (bendX.value * Math.sin(yaw) + bendZ.value * Math.cos(yaw)) * RECOIL.root,
-    roll: (yaw: number): number => -(bendX.value * Math.cos(yaw) - bendZ.value * Math.sin(yaw)) * RECOIL.root,
+    pitch: (yaw: number): number => (bendX.value * Math.sin(yaw) + bendZ.value * Math.cos(yaw)) * rootTilt,
+    roll: (yaw: number): number => -(bendX.value * Math.cos(yaw) - bendZ.value * Math.sin(yaw)) * rootTilt,
   };
 }

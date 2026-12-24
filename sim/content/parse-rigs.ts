@@ -1,9 +1,11 @@
-import type { InnerLight, RigRest, RigRestMoment } from './rig-types.ts';
+import type { InnerLight, RigRest, RigRestMoment, SplitCrown } from './rig-types.ts';
 import type { RigActionClip, RigClips, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigStrikeClip, RigContact, RigDef, RigSocket, RigStanceClips } from './types.ts';
 import type { Fields } from './read.ts';
 import { colour, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList, triple } from './read.ts';
 import { rigGaits } from './parse-gaits.ts';
 import { rigCloth } from './parse-rig-cloth.ts';
+import { looseBones } from './loose-bones.ts';
+import { bodyGloss, rigCoat } from './parse-rig-coat.ts';
 import { rigDynamics } from './parse-rig-dynamics.ts';
 
 export const RIG_DEFAULTS = { skin: '#ffffff' } as const;
@@ -53,12 +55,24 @@ function privateClipSet(value: unknown, where: string): RigPrivateClips {
   };
 }
 
+function jointLists(value: unknown, where: string): Readonly<Record<string, readonly string[]>> {
+  const source: Fields = fields(value, where);
+  const lists: Record<string, readonly string[]> = {};
+  for (const key of Object.keys(source)) lists[key] = textList(source, key, where);
+  return lists;
+}
+
+function splitCrown(value: unknown, where: string): SplitCrown {
+  const source: Fields = fields(value, where);
+  return { at: triple(source, 'at', where), reach: positive(source, 'reach', where), cells: positive(source, 'cells', where) };
+}
+
 function innerLight(value: unknown, where: string): InnerLight {
   const source: Fields = fields(value, where);
   const [from, full, low, high] = [numeric(source, 'from', where), numeric(source, 'full', where), numeric(source, 'low', where), numeric(source, 'high', where)];
   if (full <= from) throw new ContentError(`${where}.full`, 'expected a number above from');
   if (high <= low) throw new ContentError(`${where}.high`, 'expected a number above low');
-  return { color: colour(source, 'color', where), paint: triple(source, 'paint', where), strength: positive(source, 'strength', where), core: positive(source, 'core', where), coreGain: positive(source, 'coreGain', where), from, full, low, high, ...(source['facets'] === undefined ? {} : { facets: positive(source, 'facets', where) }) };
+  return { color: colour(source, 'color', where), paint: triple(source, 'paint', where), strength: positive(source, 'strength', where), core: positive(source, 'core', where), coreGain: positive(source, 'coreGain', where), from, full, low, high, ...(source['facets'] === undefined ? {} : { facets: positive(source, 'facets', where) }), ...(source['crown'] === undefined ? {} : { crown: splitCrown(source['crown'], `${where}.crown`) }) };
 }
 
 function privateBody(value: unknown, where: string): RigPrivateBody {
@@ -71,6 +85,7 @@ function privateBody(value: unknown, where: string): RigPrivateBody {
     ...(source['lift'] === undefined ? {} : { lift: lift(source, where) }),
     ...(source['kneels'] === undefined ? {} : { kneels: flag(source, 'kneels', where) }),
     ...(source['innerLight'] === undefined ? {} : { innerLight: innerLight(source['innerLight'], `${where}.innerLight`) }),
+    ...(source['gloss'] === undefined ? {} : { gloss: bodyGloss(source['gloss'], `${where}.gloss`) }),
     ...(source['cloth'] === undefined ? {} : { cloth: rigCloth(source['cloth'], `${where}.cloth`) }),
     ...(source['gaits'] === undefined ? {} : { gaits: rigGaits(source['gaits'], `${where}.gaits`) }),
     clips: privateClipSet(source['clips'], `${where}.clips`),
@@ -179,9 +194,7 @@ export function rig(value: unknown, where: string): RigDef {
   const clips: RigClips = rigClips(source['clips'], `${where}.clips`);
   const sockets: Record<string, RigSocket> = socketSet(fields(source['sockets'], `${where}.sockets`), `${where}.sockets`);
   checkFreeSockets(clips, sockets, where);
-  const partFields: Fields = fields(source['bodyParts'], `${where}.bodyParts`);
-  const bodyParts: Record<string, readonly string[]> = {};
-  for (const key of Object.keys(partFields)) bodyParts[key] = textList(partFields, key, `${where}.bodyParts`);
+  const bodyParts: Readonly<Record<string, readonly string[]>> = jointLists(source['bodyParts'], `${where}.bodyParts`);
   return {
     id: text(source, 'id', where),
     url: text(source, 'url', where),
@@ -200,6 +213,9 @@ export function rig(value: unknown, where: string): RigDef {
     sockets,
     hiddenNodes: textList(source, 'hiddenNodes', where),
     bodyParts,
+    ...(source['flex'] === undefined ? {} : { flex: jointLists(source['flex'], `${where}.flex`) }),
+    ...(source['coat'] === undefined ? {} : { coat: rigCoat(source['coat'], `${where}.coat`) }),
+    ...(source['loose'] === undefined ? {} : { loose: looseBones(source['loose'], `${where}.loose`) }),
     base: source['base'] === undefined ? [] : textList(source, 'base', where),
     contacts: source['contacts'] === undefined ? [] : each(source['contacts'], `${where}.contacts`, rigContact),
     dynamics: rigDynamics(source['dynamics'], `${where}.dynamics`),

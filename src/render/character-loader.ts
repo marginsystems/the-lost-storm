@@ -2,7 +2,7 @@ import { createWayfarerBlink, type Blink } from './wayfarer-blink.ts';
 import { mageCharm } from './mage-charm.ts';
 import { isBareSkin } from './bare-skin.ts';
 import { crestFor, CREST_SOURCE, mountCrest } from './boss-crests.ts';
-import { finishCrest, finishEnemy } from './enemy-finish.ts';
+import { finishCrest, finishEnemy, type BodySkin } from './enemy-finish.ts';
 import { finishArmour } from './armour-finish.ts';
 import type { BodyLook } from './body-build.ts';
 import { MONSTER_FINISHES, RIG_FINISHES } from '../../sim/content/encounter-looks.ts';
@@ -60,7 +60,7 @@ export { forgetModel, hasWear, loadCharacters, loadDroppedWear, loadKeptModel, l
 
 const PORTRAIT = { millisecondsPerSecond: 1000 } as const;
 
-export interface RigLook {
+export interface RigLook extends BodySkin {
   readonly enemy?: MonsterDef;
   readonly wear?: BodyLook;
   readonly tint: string;
@@ -248,7 +248,7 @@ function flashing(source: unknown, look: RigLook, glow: RigGlow, wakeLamps: numb
     const make = (light: RigGlow): MeshStandardMaterial => {
       const result: MeshStandardMaterial = flashOne(entry, look, light, wakeLamps, skinTint, accent, appearance);
       if (surface !== undefined) finishArmour(result, surface.geometry, surface.wearable);
-      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear, surface === undefined ? look.inner : undefined, light.inner, light.wounds);
+      if (look.enemy !== undefined && look.ghost === null) finishEnemy(result, look.enemy, look.wear, surface === undefined ? look.inner : undefined, light.inner, light.wounds, surface === undefined ? look : {});
       return result;
     };
     const material: MeshStandardMaterial = make(glow);

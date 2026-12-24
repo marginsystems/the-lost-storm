@@ -1,3 +1,6 @@
+import type { BodyGloss, RigCoat } from './coat-types.ts';
+import type { LooseBone } from './loose-bones.ts';
+
 export interface RigStrikeClip {
   readonly clip: string;
   readonly impactFraction: number;
@@ -21,6 +24,12 @@ export interface RigPrivateClips {
   readonly actions: Readonly<Record<string, RigPrivateClip>>;
 }
 
+export interface SplitCrown {
+  readonly at: Triple;
+  readonly reach: number;
+  readonly cells: number;
+}
+
 export interface InnerLight {
   readonly color: string;
   readonly paint: Triple;
@@ -32,6 +41,7 @@ export interface InnerLight {
   readonly low: number;
   readonly high: number;
   readonly facets?: number;
+  readonly crown?: SplitCrown;
 }
 
 export type RigClothColumn = readonly [x: number, z: number];
@@ -59,6 +69,7 @@ export interface RigPrivateBody {
   readonly lift?: number;
   readonly kneels?: boolean;
   readonly innerLight?: InnerLight;
+  readonly gloss?: BodyGloss;
   readonly cloth?: RigCloth;
   readonly gaits?: readonly RigGait[];
   readonly clips: RigPrivateClips;
@@ -172,12 +183,16 @@ export interface RigDef {
   readonly hiddenNodes: readonly string[];
   readonly idleRate: number;
   readonly bodyParts: Readonly<Record<string, readonly string[]>>;
+  readonly flex?: Readonly<Record<string, readonly string[]>>;
+  readonly coat?: RigCoat;
+  readonly loose?: readonly LooseBone[];
   readonly base: readonly string[];
   readonly contacts: readonly RigContact[];
   readonly dynamics: RigDynamics;
   readonly lift: number;
   readonly kneels?: boolean;
   readonly innerLight?: InnerLight;
+  readonly gloss?: BodyGloss;
   readonly cloth?: RigCloth;
   readonly skin: string;
   readonly private?: RigPrivateBody;

@@ -30,6 +30,13 @@ void test('a private body may burn from inside, named by the paint it lights and
   assert.deepEqual(lit({ ...LIGHT, facets: 18 }).private?.innerLight, { ...LIGHT, facets: 18 });
 });
 
+void test('a private body may wear a crown that splits over its fire', (): void => {
+  const crown: Readonly<Record<string, unknown>> = { at: [0, 2, 0], reach: 0.2, cells: 16 };
+  assert.deepEqual(lit({ ...LIGHT, crown }).private?.innerLight, { ...LIGHT, crown });
+  assert.throws((): unknown => lit({ ...LIGHT, crown: { ...crown, reach: 0 } }), ContentError);
+  assert.throws((): unknown => lit({ ...LIGHT, crown: { ...crown, cells: 0 } }), ContentError);
+});
+
 void test('an inner light with no range to rise through, or no height to fill, is refused', (): void => {
   assert.throws((): unknown => lit({ ...LIGHT, full: 0.01 }), ContentError);
   assert.throws((): unknown => lit({ ...LIGHT, high: 1.2 }), ContentError);

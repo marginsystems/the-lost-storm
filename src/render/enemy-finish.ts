@@ -1,11 +1,22 @@
 import { Color, Vector4 } from 'three';
 import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
+import type { BodyGloss, RigCoat } from '../../sim/content/coat-types.ts';
 import type { InnerLight } from '../../sim/content/rig-types.ts';
 import type { BodyMaterial, MonsterDef } from '../../sim/content/types.ts';
+import { COAT_DECLARE, COAT_SHADE, COAT_VERTEX, COAT_VERTEX_DECLARE, coatUniforms, dulled } from './beast-coat.ts';
 import type { BodyLook } from './body-build.ts';
+import { GLOSS_DECLARE, GLOSS_SHADE, glossUniforms, type GlossUniforms } from './body-gloss.ts';
 import { WOUND_DECLARE, WOUND_SHADE, woundUniforms, type WoundUniforms } from './body-wounds.ts';
 import { crestFor } from './boss-crests.ts';
 import { INNER_DECLARE, INNER_LIGHT, INNER_SHADE, INNER_VERTEX, INNER_VERTEX_DECLARE, innerUniforms, type InnerUniforms } from './inner-light.ts';
+import { CROWN_DECLARE, CROWN_SHADE, crownUniforms, type CrownUniforms } from './split-crown.ts';
+
+export interface BodySkin {
+  readonly coat?: RigCoat | undefined;
+  readonly gloss?: BodyGloss | undefined;
+}
+
+const BARE_SKIN: BodySkin = {};
 
 const PLAIN_LOOK: Pick<BodyLook, 'grain' | 'vein'> = { grain: 1, vein: 1 };
 
@@ -36,7 +47,7 @@ const FINISH = {
   breaks: 0.72, pitch: 0.56, slope: 0.43, fold: 0.79, curl: 0.37, taper: 0.17, sheen: 0.19, insideOut: -0.2,
 } as const;
 
-const MARKS = `
+const marks = (coat: string): string => `
 #include <normal_fragment_maps>
 if (dot(normal, normalize(vViewPosition)) < ${FINISH.insideOut.toFixed(1)}) normal = -normal;
 {
@@ -54,33 +65,41 @@ ${INNER_SHADE}
   diffuseColor.rgb = paint * (uPatina.z + uHide.w*detail*(abs(split)-${FINISH.grain})) + uBlood * fissure * uPatina.y;
   roughnessFactor = clamp(roughnessFactor*uHide.y + grain*${FINISH.crease},${FINISH.sheen},1.0);
   metalnessFactor = max(metalnessFactor,uHide.x);
-${WOUND_SHADE}
+${GLOSS_SHADE}
+${CROWN_SHADE}
+${coat}${WOUND_SHADE}
   totalEmissiveRadiance += uBlood * ((edge*uPatina.x + fissure*uPatina.y) * smoothstep(0.0,${INNER_LIGHT.asleep.toFixed(3)},uInnerLevel));
 }`;
 
 export type EnemyShader = Pick<WebGLProgramParametersWithUniforms, 'fragmentShader' | 'uniforms' | 'vertexShader'>;
 
-export function patchEnemyShader(shader: EnemyShader, uniforms: Readonly<Record<string, IUniform>>): void {
+const MARKS: string = marks('');
+const COATED_MARKS: string = marks(`${COAT_SHADE}\n`);
+
+export function patchEnemyShader(shader: EnemyShader, uniforms: Readonly<Record<string, IUniform>>, coated: boolean = false): void {
   Object.assign(shader.uniforms, uniforms);
-  shader.vertexShader = shader.vertexShader.replace('void main() {', `varying vec3 vDread;\n${INNER_VERTEX_DECLARE}\nvoid main() {\nvDread = position;\n${INNER_VERTEX}`);
-  shader.fragmentShader = shader.fragmentShader.replace('void main() {', `varying vec3 vDread;\nuniform vec3 uBlood;\nuniform vec4 uHide;\nuniform vec4 uPatina;\n${INNER_DECLARE}\n${WOUND_DECLARE}\nvoid main() {`).replace('#include <normal_fragment_maps>', MARKS);
+  shader.vertexShader = shader.vertexShader.replace('void main() {', `varying vec3 vDread;\n${INNER_VERTEX_DECLARE}\n${coated ? COAT_VERTEX_DECLARE : ''}\nvoid main() {\n${coated ? COAT_VERTEX : 'vDread = position;'}\n${INNER_VERTEX}`);
+  shader.fragmentShader = shader.fragmentShader.replace('void main() {', `varying vec3 vDread;\nuniform vec3 uBlood;\nuniform vec4 uHide;\nuniform vec4 uPatina;\n${INNER_DECLARE}\n${WOUND_DECLARE}\n${GLOSS_DECLARE}\n${CROWN_DECLARE}\n${coated ? COAT_DECLARE : ''}\nvoid main() {`).replace('#include <normal_fragment_maps>', coated ? COATED_MARKS : MARKS);
 }
 
-export function finishEnemy(material: MeshStandardMaterial, enemy: MonsterDef, look: Pick<BodyLook, 'grain' | 'vein'> = PLAIN_LOOK, light?: InnerLight, level: IUniform<number> = { value: INNER_LIGHT.steady }, wounds: IUniform<number> = { value: 0 }): void {
+export function finishEnemy(material: MeshStandardMaterial, enemy: MonsterDef, look: Pick<BodyLook, 'grain' | 'vein'> = PLAIN_LOOK, light?: InnerLight, level: IUniform<number> = { value: INNER_LIGHT.steady }, wounds: IUniform<number> = { value: 0 }, { coat, gloss }: BodySkin = BARE_SKIN): void {
   const crest = crestFor(enemy);
   const surface: Surface = SURFACES[enemy.bodyMaterial];
   const colour = new Color(crest?.fire ?? PALETTE.get(enemy.faction) ?? enemy.color);
-  const hide = new Vector4(surface.metal, surface.polish, surface.scale * look.grain, surface.ridge);
-  const patina = crest === undefined ? new Vector4(FINISH.rim, FINISH.vein * look.vein, FINISH.shade, 0) : new Vector4(FINISH.bossRim, FINISH.bossVein, FINISH.bossShade, 0);
-  const inner: InnerUniforms = innerUniforms(light);
+  const hide = new Vector4(surface.metal, surface.polish, surface.scale * look.grain, coat === undefined ? surface.ridge : 0);
+  const patina = crest === undefined ? new Vector4(FINISH.rim, coat === undefined ? FINISH.vein * look.vein : 0, FINISH.shade, 0) : new Vector4(FINISH.bossRim, FINISH.bossVein, FINISH.bossShade, 0);
+  const inner: InnerUniforms & CrownUniforms & GlossUniforms = { ...innerUniforms(light), ...crownUniforms(light), ...glossUniforms(gloss) };
   const wounded: WoundUniforms = woundUniforms(enemy.bodyMaterial, look);
+  if (coat !== undefined) dulled(material.color, coat.dull);
+  const coating: Readonly<Record<string, IUniform>> = coat === undefined ? {} : { ...coatUniforms(coat, material, enemy.tint) };
   const previous = material.onBeforeCompile.bind(material);
   const key: string = material.customProgramCacheKey();
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
     previous(shader, renderer);
-    patchEnemyShader(shader, { uBlood: { value: colour }, uHide: { value: hide }, uPatina: { value: patina }, ...inner, uInnerLevel: level, ...wounded, uWounds: wounds });
+    patchEnemyShader(shader, { uBlood: { value: colour }, uHide: { value: hide }, uPatina: { value: patina }, ...inner, uInnerLevel: level, ...wounded, uWounds: wounds, ...coating }, coat !== undefined);
   };
-  material.customProgramCacheKey = (): string => key + '-enemy';
+  const own: string = coat === undefined ? '-enemy' : '-enemy-coat';
+  material.customProgramCacheKey = (): string => key + own;
 }
 
 export function finishCrest(material: MeshStandardMaterial): void {
