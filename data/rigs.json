@@ -6019,6 +6019,7 @@
     },
     "tumble": {"land": 0.5, "hop": 0.34, "reach": 1.05, "spin": 1.9, "fallsTowardDegrees": 90},
     "sockets": {},
+    "reel": {"tipDegrees": 5, "sag": 0.1, "long": 1, "wide": 0.22},
     "hiddenNodes": [],
     "coat": {"kind": "fur", "dull": 0.3, "pale": "#8f8574", "depth": 1, "marks": 0, "bare": ["Nose"], "eyes": {"color": "#ffb84a", "part": "Eyes_Black"}}, "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso3", "Neck1"], "arms": ["Tail1"]}
   },
@@ -6058,6 +6059,7 @@
     },
     "tumble": {"land": 0.58, "hop": 0.42, "reach": 0.7, "spin": 2.6, "fallsTowardDegrees": 90},
     "sockets": {},
+    "reel": {"tipDegrees": 16, "sag": 0.26, "long": 0.75, "wide": 0.2},
     "hiddenNodes": [],
     "coat": {"kind": "fur", "dull": 0.2, "pale": "#7d6c5c", "depth": 1, "marks": 0, "bare": ["Pink"], "eyes": {"color": "#ff7a22", "at": [0.057, 0.35, 0.372], "size": 0.019}}, "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Shoulders", "Neck"], "arms": ["Tail1"]}
   },
@@ -6135,6 +6137,7 @@
     },
     "tumble": {"land": 0.62, "hop": 0.18, "reach": 1.1, "spin": 1.1},
     "sockets": {},
+    "reel": {"tipDegrees": 13, "sag": 0.28, "long": 1, "wide": 1.1},
     "hiddenNodes": [],
     "coat": {"kind": "shell", "dull": 0.2, "pale": "#6b5237", "depth": 1, "marks": 0.6, "eyes": {"color": "#ff3a1c", "part": "Material.001"}}, "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Thorax"], "arms": ["Abdomen"]}
   },
@@ -6311,6 +6314,7 @@
     },
     "tumble": {"land": 0.88, "hop": 0.14, "reach": 0.6, "spin": 2.2, "fallsTowardDegrees": 180},
     "sockets": {},
+    "reel": {"tipDegrees": 8, "sag": 0.14, "long": 0.6, "wide": 0.5},
     "hiddenNodes": [
       "Mushnub_Evolved.001"
     ],
@@ -6952,6 +6956,7 @@
     },
     "tumble": {"land": 0.7, "hop": 0.22, "reach": 0.5, "spin": 2.4, "fallsTowardDegrees": 0},
     "sockets": {},
+    "reel": {"tipDegrees": 18, "sag": 0.2, "long": 0, "wide": 0},
     "hiddenNodes": [],
     "coat": {"kind": "shell", "dull": 0.45, "pale": "#c98a2c", "depth": 1, "marks": 0, "eyes": {"color": "#ff8a1e", "part": "Eye_White"}}, "bodyParts": {}, "flex": {"head": ["Head"], "torso": ["Torso", "Neck"], "arms": ["Body1"]}
   },

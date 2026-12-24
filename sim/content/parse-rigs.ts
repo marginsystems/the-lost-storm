@@ -9,6 +9,7 @@ import { bodyGloss, rigCoat } from './parse-rig-coat.ts';
 import { rigDynamics } from './parse-rig-dynamics.ts';
 import { rigGather } from './rig-gather.ts';
 import { rigLean } from './rig-lean.ts';
+import { rigReel } from './rig-reel.ts';
 import { rigTumble } from './rig-tumble.ts';
 
 export const RIG_DEFAULTS = { skin: '#ffffff' } as const;
@@ -216,6 +217,7 @@ export function rig(value: unknown, where: string): RigDef {
     ...(source['gather'] === undefined ? {} : { gather: rigGather(source['gather'], `${where}.gather`) }),
     clips,
     sockets,
+    ...(source['reel'] === undefined ? {} : { reel: rigReel(source['reel'], `${where}.reel`) }),
     hiddenNodes: textList(source, 'hiddenNodes', where),
     bodyParts,
     ...(source['flex'] === undefined ? {} : { flex: jointLists(source['flex'], `${where}.flex`) }),
