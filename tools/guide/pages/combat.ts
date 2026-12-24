@@ -48,12 +48,18 @@ function modEffect(data: GuideData, mod: MonsterModDef): string {
   return parts.join(', ');
 }
 
-function poolMods(data: GuideData): MonsterModDef[] {
-  return data.content.packRanks.pool.map((choice: RankModChoice): MonsterModDef => {
-    const found: MonsterModDef | undefined = data.content.monsterMods.get(choice.mod);
-    if (found === undefined) throw new Error(`no monster mod ${choice.mod}`);
-    return found;
-  });
+function poolMod(data: GuideData, choice: RankModChoice): MonsterModDef {
+  const found: MonsterModDef | undefined = data.content.monsterMods.get(choice.mod);
+  if (found === undefined) throw new Error(`no monster mod ${choice.mod}`);
+  return found;
+}
+
+function traitLine(data: GuideData, choice: RankModChoice): string {
+  const mod: MonsterModDef = poolMod(data, choice);
+  const heavy: number | null = choice.heavy?.from ?? null;
+  const levels: string[] = [...(choice.from > 1 ? [`from level ${choice.from}`] : []), ...(heavy === null ? [] : [`on the heaviest monsters from level ${heavy}`])];
+  const met: string = levels.length === 0 ? '' : ` (${levels.join(', ')})`;
+  return `<b>${esc(mod.prefix)}</b>${met}: ${modEffect(data, mod)}.`;
 }
 
 function rarityName(data: GuideData, id: string): string {
@@ -87,7 +93,7 @@ function phaseText(data: GuideData, phase: BossPhase, index: number, all: readon
 function typedSkills(data: GuideData, type: 'storm' | 'frost'): string[] {
   const { boss } = bossOf(data);
   const fromBoss: SkillDef[] = boss.phases.flatMap((phase: BossPhase): SkillDef[] => phaseSkills(data, phase));
-  const fromMods: SkillDef[] = poolMods(data).flatMap((mod: MonsterModDef): SkillDef[] => (mod.deathSkill === null ? [] : [skill(data, mod.deathSkill)]));
+  const fromMods: SkillDef[] = data.content.packRanks.pool.map((choice: RankModChoice): MonsterModDef => poolMod(data, choice)).flatMap((mod: MonsterModDef): SkillDef[] => (mod.deathSkill === null ? [] : [skill(data, mod.deathSkill)]));
   const names: string[] = [...fromBoss, ...fromMods].filter((entry: SkillDef): boolean => entry.damage.type === type).map((entry: SkillDef): string => entry.name);
   return [...new Set(names)];
 }
@@ -179,18 +185,18 @@ export function combatPage(data: GuideData): PageBody {
         'packs',
         'Magic and rare packs',
         [
-          para(`Most packs are plain. Some glow: blue for magic, gold for rare. The deeper you are in levels, the more of them there are.`),
+          para(`Most packs are plain. Some glow: blue for magic, gold for rare. The deeper you are in levels, the more of them there are, and the more kinds of trait they can carry.`),
           terms([
             [
               `<span style="color: ${esc(magic.color)}">${esc(magic.name)}</span>`,
-              `About ${percent(magic.chance?.base ?? 0)} of packs at first, up to ${percent(magic.chance?.max ?? 0)}. Every member has ${scaleLine(magic.members)}, and one trait from the list below. They drop more items.`,
+              `About ${percent(magic.chance?.base ?? 0)} of packs at first, up to ${percent(magic.chance?.max ?? 0)}. Every member has ${scaleLine(magic.members)}, and ${magic.members.mods} traits from the list below. They drop more items.`,
             ],
             [
               `<span style="color: ${esc(rare.color)}">${esc(rare.name)}</span>`,
               `About ${percent(rare.chance?.base ?? 0)} of packs at first, up to ${percent(rare.chance?.max ?? 0)}. The members have ${scaleLine(rare.members)}. The leader has a two-word name, ${scaleLine(rare.leader ?? rare.members)}, ${rare.leader?.mods ?? 0} traits, and always drops ${rare.leader?.items ?? 0} extra items that are at least magic.`,
             ],
           ]),
-          subsection('Traits', bullets(poolMods(data).map((mod: MonsterModDef): string => `<b>${esc(mod.prefix)}</b>: ${modEffect(data, mod)}.`))),
+          subsection('Traits', bullets(data.content.packRanks.pool.map((choice: RankModChoice): string => traitLine(data, choice)))),
         ].join('\n'),
       ),
       section(

@@ -8,6 +8,7 @@ import { currentZone, partOf, routeAhead, shareOf, THREAT, threatAt, threatNear,
 
 const content: Content = loadContent();
 const caves: ZoneDef = zoneOf(content, 'under_hall_2');
+const thirdCave: ZoneDef = zoneOf(content, 'under_hall_3');
 
 function ids(threat: Threat): string[] {
   return threat.zones.map((zone: ThreatZone): string => zone.id);
@@ -24,7 +25,7 @@ void test('a zone mixes the damage its monsters deal by kind, from their own ski
 });
 
 void test('ranked packs bring storm and frost into a physical cave, and a volatile mod brings storm through its death burst', (): void => {
-  const plain: ZoneDef = { ...caves, ranks: false, packs: [{ x: 0, z: 0, when: [], members: [{ monster: 'wolf', count: 1, mods: [] }] }] };
+  const plain: ZoneDef = { ...thirdCave, ranks: false, packs: [{ x: 0, z: 0, when: [], members: [{ monster: 'wolf', count: 1, mods: [] }] }] };
   const mix = zoneDamageMix(content, { ...plain, ranks: true });
   assert.ok(mix.storm > 0 && mix.storm < 0.5);
   assert.ok(mix.frost > 0 && mix.frost < 0.5);

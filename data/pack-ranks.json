@@ -33,16 +33,16 @@
   ],
   "pool": [
     { "mod": "swift", "weight": 3 },
-    { "mod": "hulking", "weight": 3, "heavy": { "life": 200, "from": 14 } },
-    { "mod": "brutal", "weight": 3, "from": 14 },
+    { "mod": "hulking", "weight": 3, "heavy": { "life": 200, "from": 18 } },
+    { "mod": "brutal", "weight": 3, "from": 18, "heavy": { "life": 200, "from": 20 } },
     { "mod": "smouldering", "weight": 2, "from": 14 },
-    { "mod": "stormlit", "weight": 2, "from": 14 },
-    { "mod": "rimebound", "weight": 2, "from": 14 },
-    { "mod": "warded", "weight": 2, "from": 14 },
+    { "mod": "stormlit", "weight": 2, "from": 15 },
+    { "mod": "rimebound", "weight": 2, "from": 16 },
+    { "mod": "warded", "weight": 2, "from": 17 },
     { "mod": "volatile", "weight": 2 },
     { "mod": "unyielding", "weight": 2 },
     { "mod": "mending", "weight": 2 },
-    { "mod": "kincalling", "weight": 3, "from": 14, "leader": true }
+    { "mod": "kincalling", "weight": 3, "from": 17, "leader": true }
   ],
   "stretch": 4,
   "stretchFrom": 9,

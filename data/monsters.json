@@ -253,7 +253,7 @@
     "faction": "unfinished",
     "scale": 1.45,
     "radius": 0.5,
-    "life": 260,
+    "life": 210,
     "damageMin": 10,
     "damageMax": 15,
     "moveSpeed": 3.4,
