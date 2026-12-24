@@ -29,7 +29,7 @@ import { browserPacer, PACED_WORK, workPaced } from './paced-work.ts';
 import { createMomentFigures, MOMENT_FIGURES, STILL, strideFigure } from './moment-figures.ts';
 import type { FigureView, MomentFigures } from './moment-figures.ts';
 import type { MomentCompiler, WarmTarget } from './moment-warm.ts';
-import { warmRoots } from './moment-warm.ts';
+import { warmRootsInTurn } from './moment-warm.ts';
 
 export const MOMENT_VIEW = {
   domeSegments: 40,
@@ -486,7 +486,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
       }
     };
     await workPaced(kept, dressNew, pacer, PACED_WORK.frameBudgetMs);
-    if (added.length > 0) await warmRoots(renderer, added, camera, scene, uploaded, pacer);
+    if (added.length > 0) await warmRootsInTurn(renderer, added, camera, scene, uploaded, pacer);
   };
 
   const view: MomentView = {
@@ -543,7 +543,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
         pacer,
         PACED_WORK.frameBudgetMs,
       );
-      await warmRoots(renderer, [holder], camera, scene, uploaded, pacer);
+      await warmRootsInTurn(renderer, [holder], camera, scene, uploaded, pacer);
       for (const { entry } of warm) entry.group.visible = false;
       kept = warm;
     },

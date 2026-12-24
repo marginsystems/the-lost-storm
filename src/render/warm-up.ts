@@ -6,10 +6,11 @@ import { within } from '../bounded-wait.ts';
 import type { FreshPace } from './fresh-pace.ts';
 import { createFreshPace, FRESH_PACE } from './fresh-pace.ts';
 import type { CostLimit, CoverPace, FrameBudget, FramePacer } from './paced-work.ts';
-import { browserPacer, framesOf, PACED_WORK, workPaced } from './paced-work.ts';
+import { browserPacer, framesOf, heldWhile, PACED_WORK, workPaced } from './paced-work.ts';
 import { asSeeThrough, opaqueSwitchables } from './see-through.ts';
 import type { ShaderShare, ShadersLeft } from './shader-share.ts';
 import { createShaderShare, lookingOn } from './shader-share.ts';
+import type { Linking } from '../three-kit/link-ready.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripPlan } from '../three-kit/strip-upload.ts';
 import type { DrawnPrograms } from '../three-kit/drawn-programs.ts';
@@ -31,6 +32,7 @@ export const WARM_UP = {
   bytesPerTexel: 4,
   mipmapShare: 4 / 3,
   unknownTextureBytes: 1024 * 1024,
+  linksAtOnce: 6,
   freshMaterialsPerDraw: 4,
   freshMaterialsInView: 1,
   firstPassShare: 0.9,
@@ -41,10 +43,14 @@ export type WarmTally = (done: number, total: number) => void;
 
 const UNCOUNTED: WarmTally = (): void => undefined;
 
-export interface ShaderCompiler extends TextureUploader {
+export interface LinkReporter {
+  readonly linking?: Linking | null;
+  readonly primeNext?: () => boolean;
+}
+
+export interface ShaderCompiler extends TextureUploader, LinkReporter {
   compileAsync(target: Object3D, viewer: Camera): Promise<Object3D>;
   drawOnce(target: Object3D, viewer: Camera): void;
-  readonly primeNext?: () => boolean;
   readonly shadersLeft?: () => ShadersLeft;
   readonly drawnWith?: DrawnPrograms;
 }
@@ -313,21 +319,29 @@ function compileOnce(compiler: ShaderCompiler, stage: SliceStage, camera: Camera
   return started;
 }
 
+export function compileInTurn(compiler: LinkReporter, drawables: readonly Object3D[], start: (object: Object3D) => void, pacer: FramePacer, active: Active): Promise<void> {
+  const linking: Linking | null = compiler.linking ?? null;
+  if (linking === null) return workPaced(drawables, start, pacer, PACED_WORK.frameBudgetMs, null, active);
+  let draining: boolean = false;
+  const full = (): boolean => {
+    const left: number = linking();
+    if (draining && left === 0) compiler.primeNext?.();
+    draining = left > 0 && (draining || left >= WARM_UP.linksAtOnce);
+    return active() && draining;
+  };
+  const untilFull: CostLimit<Object3D> = { perFrame: 0, cost: (): number => (full() ? 1 : 0) };
+  return workPaced(drawables, start, heldWhile(pacer, full), PACED_WORK.frameBudgetMs, untilFull, active);
+}
+
 export type CompileWait = (compiling: Promise<unknown>) => Promise<unknown>;
 
 async function compilePaced(compiler: ShaderCompiler, stage: SliceStage, camera: Camera, drawables: readonly Object3D[], pacer: FramePacer, active: Active, budget: FrameBudget): Promise<void> {
   const compiling: Promise<Object3D>[] = [];
-  await workPaced(
-    drawables,
-    (object: Object3D): void => {
-      const started: Promise<Object3D> | null = compileOnce(compiler, stage, camera, object);
-      if (started !== null) compiling.push(started);
-    },
-    pacer,
-    PACED_WORK.frameBudgetMs,
-    null,
-    active,
-  );
+  const start = (object: Object3D): void => {
+    const started: Promise<Object3D> | null = compileOnce(compiler, stage, camera, object);
+    if (started !== null) compiling.push(started);
+  };
+  await compileInTurn(compiler, drawables, start, pacer, active);
   await Promise.allSettled(compiling);
   await primePaced(compiler, pacer, active, budget);
 }
@@ -428,7 +442,7 @@ async function warmTogether(compiler: ShaderCompiler, stage: SliceStage, camera:
     compiling.push(started.then(settled, settled));
   };
   const askAll = async (): Promise<void> => {
-    await workPaced(found.drawables, ask, pacer.unheld ?? pacer, PACED_WORK.frameBudgetMs, null, active);
+    await compileInTurn(compiler, found.drawables, ask, pacer.unheld ?? pacer, active);
     shaders?.allAsked();
     looks.allAsked();
     await wait(Promise.allSettled(compiling));

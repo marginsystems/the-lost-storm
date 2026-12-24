@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { missingLines, threeFunction, threeSource } from '../../test/three-source-support.ts';
 import type { PrimeOwner, PrimeProgram } from './program-prime.ts';
-import { primeNextProgram, programsLeft } from './program-prime.ts';
+import { primeNextProgram, primeReadyPrograms, programsLeft } from './program-prime.ts';
 
 interface FakeProgram extends PrimeProgram {
   ready: boolean;
@@ -32,6 +32,16 @@ void test('one ready program is used for the first time per call, in the order t
   assert.deepEqual([first.firstUses, second.firstUses], [1, 1]);
   assert.equal(primeNextProgram(owner), false);
   assert.deepEqual([first.firstUses, second.firstUses], [1, 1]);
+});
+
+void test('every ready program can be used in one call, and one still compiling is left for a later call', (): void => {
+  const first: FakeProgram = program(true);
+  const compiling: FakeProgram = program(false);
+  const last: FakeProgram = program(true);
+  const owner: PrimeOwner = { info: { programs: [first, compiling, last] } };
+  assert.equal(primeReadyPrograms(owner), true);
+  assert.deepEqual([first.firstUses, compiling.firstUses, last.firstUses], [1, 0, 1]);
+  assert.equal(primeReadyPrograms(owner), false);
 });
 
 void test('a program still compiling is passed over and used once it is ready', (): void => {

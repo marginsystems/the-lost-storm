@@ -9,6 +9,7 @@ import { STUDIO_UPLOADS, studioPacer, studioQueue } from './studio-uploads.ts';
 import { bakedInSteps } from './baked-in-steps.ts';
 import { askAnisotropyLimit } from '../three-kit/anisotropy-limit.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
+import { installLinkReady } from '../three-kit/link-ready.ts';
 import { wearKey } from '../../sim/wear.ts';
 import type { Picture } from '../../sim/pictures.ts';
 import type { PictureView } from '../../sim/content/types.ts';
@@ -357,6 +358,8 @@ function studioUploader(renderer: WebGLRenderer): TextureUploader {
 async function openStudio(pacer: FramePacer): Promise<Studio> {
   const renderer: WebGLRenderer = new WebGLRenderer({ alpha: true, antialias: true });
   const letGo: () => void = GPU.hold((): void => renderer.forceContextLoss());
+  const context: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
+  if (context instanceof WebGL2RenderingContext) installLinkReady(context);
   askAnisotropyLimit(renderer);
   renderer.setPixelRatio(1);
   renderer.setSize(STUDIO_CANVAS.width, STUDIO_CANVAS.height, false);
@@ -368,7 +371,7 @@ async function openStudio(pacer: FramePacer): Promise<Studio> {
   const firstDraws: FirstDraws = createFirstDraws(renderer);
   const generator: PMREMGenerator = new PMREMGenerator(renderer);
   const room: RoomEnvironment = new RoomEnvironment();
-  const queue: GpuQueue = studioQueue(renderer.getContext());
+  const queue: GpuQueue = studioQueue(context);
   const reflections: WebGLRenderTarget = await bakedInSteps(renderer, (): WebGLRenderTarget => generator.fromScene(room, THUMBNAIL.environmentBlur), studioPacer(pacer, queue));
   return {
     renderer,

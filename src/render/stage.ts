@@ -35,15 +35,18 @@ import { createBrowserTimers } from '../browser-timers.ts';
 import { GPU } from '../gpu-release.ts';
 import { compileWithShadows } from './shadow-warm.ts';
 import { unsorted } from './warm-up.ts';
+import { askAnisotropyLimit } from '../three-kit/anisotropy-limit.ts';
 import { installDarkLightSkip } from '../three-kit/dark-lights.ts';
 import { installPointLightLoop } from '../three-kit/point-light-loop.ts';
 import { installSafeNormals } from '../three-kit/safe-normals.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import { compileUntilReady } from '../three-kit/compile-ready.ts';
+import type { Linking } from '../three-kit/link-ready.ts';
+import { installLinkReady } from '../three-kit/link-ready.ts';
 import type { ProgramsLeft } from '../three-kit/program-prime.ts';
 import type { DrawnPrograms } from '../three-kit/drawn-programs.ts';
 import { createDrawnPrograms } from '../three-kit/drawn-programs.ts';
-import { primeNextProgram, programsLeft } from '../three-kit/program-prime.ts';
+import { primeNextProgram, primeReadyPrograms, programsLeft } from '../three-kit/program-prime.ts';
 import type { TextureStrips } from '../three-kit/strip-upload.ts';
 import { stripUpload } from '../three-kit/strip-upload.ts';
 import type { DrawnScene } from '../perf/perf-start.ts';
@@ -147,6 +150,7 @@ export interface Stage {
   compileAsync(target: Object3D, viewer: Camera): Promise<Object3D>;
   drawOnce(target: Object3D, viewer: Camera): void;
   initTexture(texture: Texture): void;
+  readonly linking: Linking | null;
   readonly primeNext: () => boolean;
   readonly shadersLeft: () => ProgramsLeft;
   readonly drawnWith: DrawnPrograms;
@@ -185,6 +189,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
   renderer.shadowMap.type = PCFShadowMap;
 
   const context: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
+  const linking: Linking | null = context instanceof WebGL2RenderingContext ? installLinkReady(context) : null;
+  if (linking !== null) askAnisotropyLimit(renderer);
   const gpu: GpuQueue = createGpuQueue(context instanceof WebGL2RenderingContext ? context : null);
   const scene: Scene = new Scene();
   const background: Color = new Color(0x000000);
@@ -517,7 +523,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier, sta
     initTexture(texture: Texture): void {
       renderer.initTexture(texture);
     },
-    primeNext: (): boolean => primeNextProgram(renderer),
+    linking,
+    primeNext: (): boolean => (linking === null ? primeNextProgram(renderer) : primeReadyPrograms(renderer)),
     shadersLeft: (): ProgramsLeft => programsLeft(renderer),
     drawnWith: createDrawnPrograms(renderer),
     strips(texture: Texture): TextureStrips | null {

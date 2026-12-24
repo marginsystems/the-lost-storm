@@ -29,6 +29,12 @@ export function programsLeft(owner: PrimeOwner): ProgramsLeft {
   return { compiling, unused };
 }
 
+export function primeReadyPrograms(owner: PrimeOwner): boolean {
+  let primedAny: boolean = false;
+  while (primeNextProgram(owner)) primedAny = true;
+  return primedAny;
+}
+
 export function primeNextProgram(owner: PrimeOwner): boolean {
   for (const program of owner.info.programs ?? []) {
     if (primed.has(program) || !ready(program)) continue;
