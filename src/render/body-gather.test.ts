@@ -110,6 +110,16 @@ void test('a body held still in time stays gathered', (): void => {
   view.dispose();
 });
 
+void test('a beast killed while it is held still in its crouch lies at its full size', (): void => {
+  const view: ActorView = beast();
+  view.startAction('pounce', WINDUP, 0.5, true);
+  run(view, WINDING, 0.6);
+  view.die(true);
+  run(view, { ...READY, held: true, tempo: 0, deadTime: 0.1 }, 1);
+  assert.ok(Math.abs(view.rig.root.scale.y - 1) < 1e-3);
+  view.dispose();
+});
+
 void test('a revived body stands as it did', (): void => {
   const view: ActorView = beast();
   view.startAction('pounce', WINDUP, 0.5, true);
@@ -161,8 +171,8 @@ void test('a flyer rears back about its own middle, and stays where the sim has 
   const { root } = view.rig;
   assert.ok(root.rotation.x < -lean * 0.9);
   root.updateMatrixWorld(true);
-  const middle: Vector3 = new Vector3(0, (bat.height * bat.scale) / 2 / root.scale.y, 0).applyMatrix4(root.matrixWorld);
-  assert.ok(Math.abs(middle.z) < back + 0.01);
+  const middle: Vector3 = new Vector3(0, (bat.height * bat.scale) / 2, 0).applyMatrix4(root.matrixWorld);
+  assert.ok(Math.abs(middle.z) <= back + 1e-9);
   view.dispose();
 });
 

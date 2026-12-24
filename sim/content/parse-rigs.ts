@@ -8,6 +8,7 @@ import { looseBones } from './loose-bones.ts';
 import { bodyGloss, rigCoat } from './parse-rig-coat.ts';
 import { rigDynamics } from './parse-rig-dynamics.ts';
 import { rigGather } from './rig-gather.ts';
+import { rigLean } from './rig-lean.ts';
 import { rigTumble } from './rig-tumble.ts';
 
 export const RIG_DEFAULTS = { skin: '#ffffff' } as const;
@@ -210,6 +211,7 @@ export function rig(value: unknown, where: string): RigDef {
     height: numeric(source, 'height', where),
     rootMotionBone: nullableText(source, 'rootMotionBone', where),
     gaits: rigGaits(source['gaits'], `${where}.gaits`),
+    ...(source['lean'] === undefined ? {} : { lean: rigLean(source['lean'], `${where}.lean`) }),
     idleRate: source['idleRate'] === undefined ? 1 : numeric(source, 'idleRate', where),
     ...(source['gather'] === undefined ? {} : { gather: rigGather(source['gather'], `${where}.gather`) }),
     clips,

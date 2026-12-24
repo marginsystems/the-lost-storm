@@ -1,6 +1,7 @@
 import type { BodyGloss, RigCoat } from './coat-types.ts';
 import type { LooseBone } from './loose-bones.ts';
 import type { RigGather } from './rig-gather.ts';
+import type { RigLean } from './rig-lean.ts';
 import type { RigTumble } from './rig-tumble.ts';
 
 export interface RigStrikeClip {
@@ -181,6 +182,7 @@ export interface RigDef {
   readonly rootMotionBone: string | null;
   readonly gaits: readonly RigGait[];
   readonly gather?: RigGather;
+  readonly lean?: RigLean;
   readonly clips: RigClips;
   readonly sockets: Readonly<Record<string, RigSocket>>;
   readonly hiddenNodes: readonly string[];

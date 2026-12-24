@@ -46,6 +46,11 @@ export function poseOf(actor: Actor, beat: number | null): ActorPose {
   };
 }
 
+export function bodyStep(dt: number, { deadTime, held, tempo = 1 }: Pick<ActorPose, 'deadTime' | 'held' | 'tempo'>): number {
+  if (deadTime > 0) return dt;
+  return held ? 0 : dt * Math.min(1, Math.max(0, tempo));
+}
+
 export interface SyncOptions {
   readonly sharedStride?: boolean;
   readonly monsterTurn?: boolean;

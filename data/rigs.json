@@ -5988,6 +5988,7 @@
     "yawOffsetDegrees": 0,
     "height": 2.4,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 1.5, "bankDegrees": 9},
     "gaits": [
       {
         "clip": "Walk",
@@ -6029,6 +6030,7 @@
     "yawOffsetDegrees": 0,
     "height": 2.3,
     "rootMotionBone": null,
+    "lean": {"pitchDegrees": 1.5, "bankDegrees": 10},
     "gaits": [
       {
         "clip": "Rat_Walk",
@@ -6068,6 +6070,7 @@
     "height": 4.5,
     "rootMotionBone": null,
     "lift": 0.6,
+    "lean": {"pitchDegrees": 20, "bankDegrees": 24, "drift": 0.12},
     "gaits": [
       {
         "clip": "Bat_Flying",
@@ -6104,6 +6107,7 @@
     "yawOffsetDegrees": 0,
     "height": 2.0,
     "rootMotionBone": null,
+    "lean": {"bankDegrees": 3},
     "gaits": [
       {
         "clip": "Spider_Walk",
@@ -6914,6 +6918,7 @@
     "height": 3.08,
     "rootMotionBone": null,
     "lift": 0.3,
+    "lean": {"pitchDegrees": 18, "bankDegrees": 22, "drift": 0.1},
     "gaits": [
       {
         "clip": "Flying_Idle",

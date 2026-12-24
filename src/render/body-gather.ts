@@ -5,7 +5,7 @@ import { GATHER_LIMITS } from '../../sim/content/rig-gather.ts';
 import { directionOf, type Vec2 } from '../../sim/math.ts';
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
-import type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
+import { bodyStep, type ActorPose, type ActorView, type SyncOptions } from './actor-pose.ts';
 import { bodyJoints, struckJoints } from './body-joints.ts';
 import { leaveTread } from './heavy-tread.ts';
 import type { TurnSpare } from './root-turn.ts';
@@ -123,7 +123,7 @@ export function gathering(view: ActorView, scale: number): ActorView {
     const at: GatherPose = gatherAt(look, amount.value, scale);
     const ahead: Vec2 = directionOf(turn.y);
     const aside: number = winding === null || options.reducePhysiqueMotion === true ? 0 : trembleAt(winding.windup, elapsed) * scale;
-    turnAbout(rig.root, middle, at.tip, 0);
+    turnAbout(rig.root, middle * at.tall, at.tip, 0);
     rig.root.position.x += ahead.z * aside - ahead.x * at.back;
     rig.root.position.z -= ahead.x * aside + ahead.z * at.back;
     rig.root.scale.x *= at.wide;
@@ -164,7 +164,7 @@ export function gathering(view: ActorView, scale: number): ActorView {
       if (bent) head?.quaternion.copy(clipped);
       bent = false;
       view.sync(dt, actor, options);
-      advance(actor.held ? 0 : dt * (actor.tempo ?? 1), actor, options);
+      advance(bodyStep(dt, actor), actor, options);
       if (amount.value !== 0) pose(options);
     },
   };

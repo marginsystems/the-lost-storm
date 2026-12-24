@@ -6,7 +6,7 @@ import { angleBetween } from '../../sim/world/movement.ts';
 import type { Actor, MonsterState, World } from '../../sim/world/types.ts';
 import type { Spring } from '../hud/character-spring.ts';
 import { springTo, stepSpring } from '../hud/character-spring.ts';
-import type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
+import { bodyStep, type ActorPose, type ActorView, type SyncOptions } from './actor-pose.ts';
 import { bodyJoints, type BodyJoints } from './body-joints.ts';
 import { turnInWorld, type TurnSpare } from './root-turn.ts';
 import type { WakePose } from './wake-pose.ts';
@@ -95,12 +95,13 @@ export function gazing(view: ActorView): ActorView {
   };
 
   const aim = (dt: number, actor: ActorPose, look: ReadonlyVec2 | null): void => {
-    if (actor.held && actor.deadTime <= 0) return;
+    const step: number = bodyStep(dt, actor);
+    if (step <= 0) return;
     const wanted: GazeTurn = look === null || woken || !mayGaze(actor) ? AHEAD : gazeToward(actor.pos, body.y, eyes, look);
     springTo(yaw, wanted.yaw);
     springTo(pitch, wanted.pitch);
-    stepSpring(yaw, dt);
-    stepSpring(pitch, dt);
+    stepSpring(yaw, step);
+    stepSpring(pitch, step);
   };
 
   const turn = (): void => {
