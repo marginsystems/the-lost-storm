@@ -1,4 +1,5 @@
 import type { BossAffinity } from './boss-types.ts';
+import type { VowTier } from './vow-types.ts';
 import type { ItemSlot, ItemStat, StatMod } from './types.ts';
 
 export const RUN_PICKS = ['none', 'monster', 'family'] as const;
@@ -160,6 +161,7 @@ export interface RunTableDef {
   readonly pricing: RunPricing;
   readonly conditions: readonly RunCondition[];
   readonly laws?: readonly DepthLaw[];
+  readonly vows?: readonly VowTier[];
   readonly banners?: readonly BannerPay[];
   readonly wardens?: readonly WardenKind[];
   readonly families: readonly RunFamily[];

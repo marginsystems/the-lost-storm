@@ -121,6 +121,8 @@ export function copyRun(run: RunState): RunState {
     last: run.last === null ? null : copySetup(run.last),
     ...(run.active !== null ? { elapsed: runElapsed(run) } : {}),
     ...(run.unlocked === undefined ? {} : { unlocked: run.unlocked }),
+    ...(run.vows === undefined ? {} : { vows: [...run.vows] }),
+    ...(run.active !== null && run.stood === true ? { stood: true } : {}),
     bestDepth: run.bestDepth,
     clears: run.clears,
     ...(run.forge === undefined ? {} : { forge: run.forge.map((entry) => ({ ...entry })) }),
@@ -201,14 +203,15 @@ export function runReward(world: World): RunReward {
   return setup === null ? NO_REWARD : addReward(setupReward(world.content, setup), { ...NO_REWARD, gold: bannersPaid(world.content, world.zone, setup).gold });
 }
 
-export function endRun(world: World, end: RunEnd, unlockedDepth: number | null = null, marksGained: number = 0): void {
+export function endRun(world: World, end: RunEnd, unlockedDepth: number | null = null, marksGained: number = 0, vowOpened: boolean = false): void {
   const active: RunSetup | null = world.run.active;
   if (active === null) return;
   const elapsed = runElapsed(world.run);
   delete world.run.elapsed;
+  delete world.run.stood;
   world.run.active = null;
   if (end === 'left') world.runTrial = null;
-  world.events.push({ type: 'run_ended', zone: active.zone, depth: active.depth, end, unlockedDepth, marksGained, ...(end === 'cleared' ? { elapsed } : {}) });
+  world.events.push({ type: 'run_ended', zone: active.zone, depth: active.depth, end, unlockedDepth, marksGained, ...(end === 'cleared' ? { elapsed } : {}), ...(vowOpened ? { vowOpened } : {}) });
 }
 
 export function settleRunZone(world: World, keepRun: boolean): void {

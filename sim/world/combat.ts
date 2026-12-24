@@ -1,5 +1,6 @@
 import { defeatLesson, observeCombat } from '../rl/echo-experience.ts';
 import { companyHit, rewardCompany } from '../company.ts';
+import { standsAgain } from './vows.ts';
 import { riseFrom } from './run-rise.ts';
 import { EMPTY_BUFFER } from './press-buffer.ts';
 import type { TailwindShares } from './tailwind.ts';
@@ -357,7 +358,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
   mendSource(world, offence, target, skill, dealt);
   observeCombat(world, striker, target, offence, skill, dealt);
   if (target.kind === 'monster' && offence.companion !== undefined) companyHit(target, offence.companion, dealt);
-  const killed: boolean = target.life <= 0;
+  const killed: boolean = target.life <= 0 && !standsAgain(world, target);
   world.events.push({
     type: 'damage',
     targetId: target.id,

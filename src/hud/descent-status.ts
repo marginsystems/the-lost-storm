@@ -92,7 +92,7 @@ export function descentWardenSubtitle(world: World, depth: number, name: string)
   });
 }
 
-export function descentClearSubtitle(world: World, depth: number, unlockedDepth: number | null, marksGained: number): string {
+function clearResult(world: World, depth: number, unlockedDepth: number | null, marksGained: number): string {
   const marks: string = marksGained > 0 ? tn('+{count} Storm Mark', '+{count} Storm Marks', marksGained) : '';
   if (unlockedDepth !== null) {
     const unlocked: string = t('Depth {depth} unlocked (Level {level})', {
@@ -107,6 +107,11 @@ export function descentClearSubtitle(world: World, depth: number, unlockedDepth:
     level: depthLevel(world.content.runTable.depths, depth),
   });
   return marks === '' ? done : t('{done} · {marks}', { done, marks });
+}
+
+export function descentClearSubtitle(world: World, depth: number, unlockedDepth: number | null, marksGained: number, vowOpened: boolean = false): string {
+  const result: string = clearResult(world, depth, unlockedDepth, marksGained);
+  return vowOpened ? t('{result} · A new choice of vows at the Descent Table', { result }) : result;
 }
 
 export function descentClock(world: World): string {

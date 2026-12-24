@@ -115,6 +115,7 @@ export interface FlaskEffect {
 export interface RestoreEffect {
   readonly type: 'restore';
   readonly life: number;
+  readonly lifeShare?: number;
   readonly mana: number;
 }
 

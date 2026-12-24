@@ -126,6 +126,23 @@
     { "id": "marked_fuse", "from": 80, "name": "The Marked Fuse", "text": "Far more packs come magic or rare, and every monster bursts where it dies.", "shape": { "mods": ["volatile"], "rankChance": 1.5 }, "reward": { "xp": 1.2, "gold": 1.2, "items": 3.2, "rarity": 0 }, "leaderItems": 4 },
     { "id": "last_watch", "from": 90, "name": "The Last Watch", "text": "Every pack holds half as many monsters again, one slain in three gets up, and all of them leave burning ground.", "shape": { "mods": ["smouldering"], "grow": 0.5, "rise": { "monster": "risen_thrall", "chance": 0.33 } }, "reward": { "xp": 1.35, "gold": 1.35, "items": 3.6, "rarity": 0 }, "leaderItems": 4 }
   ],
+  "vows": [
+    { "id": "breath", "depth": 60, "choices": [
+      { "id": "vow_breath", "name": "Vow of Breath", "text": "Every sixth hit gives back 3% of your Life, at most once a second.", "triggers": [{ "on": "hit", "every": 6, "cooldown": 1, "effect": { "type": "restore", "lifeShare": 0.03 } }] },
+      { "id": "vow_cup", "name": "Vow of the Cup", "text": "Every fourth blow that lands on you fills each flask by 5 charges.", "triggers": [{ "on": "struck", "every": 4, "effect": { "type": "flask", "charges": 5 } }] },
+      { "id": "vow_bell", "name": "Vow of the Bell", "text": "Every fourth blow that lands on you answers with a Thunderclap around you, at most once a second.", "triggers": [{ "on": "struck", "every": 4, "cooldown": 1, "effect": { "type": "cast", "skill": "thunderclap", "at": "caster" } }] }
+    ] },
+    { "id": "hand", "depth": 70, "choices": [
+      { "id": "vow_long_fight", "name": "Vow of the Long Fight", "text": "Every hit gives +2% damage for 6 s (stacks 40).", "triggers": [{ "on": "hit", "effect": { "type": "buff", "stat": "damagePercent", "op": "add", "value": 0.02, "duration": 6, "stacks": 40 } }] },
+      { "id": "vow_forked_light", "name": "Vow of Forked Light", "text": "Every sixth hit sends a Forkline from the enemy you struck, at most once a second.", "triggers": [{ "on": "hit", "every": 6, "cooldown": 1, "effect": { "type": "cast", "skill": "forkline", "at": "target" } }] },
+      { "id": "vow_quick_foot", "name": "Vow of the Quick Foot", "text": "For 4 s after a Dodge Roll you deal +80% damage and move 15% faster.", "triggers": [{ "on": "use", "skill": { "group": "roll" }, "effect": { "type": "buff", "stat": "damagePercent", "op": "add", "value": 0.8, "duration": 4, "stacks": 1 } }, { "on": "use", "skill": { "group": "roll" }, "effect": { "type": "buff", "stat": "moveSpeed", "op": "percent", "value": 0.15, "duration": 4, "stacks": 1 } }] }
+    ] },
+    { "id": "last_word", "depth": 80, "choices": [
+      { "id": "vow_stand_again", "name": "Vow to Stand Again", "text": "Once in each Descent, the blow that would kill you leaves you standing with half your Life.", "standsUp": 0.5 },
+      { "id": "vow_open_hand", "name": "Vow of the Open Hand", "text": "+12% Critical Strike Chance and +40% Critical Strike Damage.", "statMods": [{ "stat": "critChance", "op": "add", "value": 0.12 }, { "stat": "critMultiplier", "op": "add", "value": 0.4 }] },
+      { "id": "vow_shut_gate", "name": "Vow of the Shut Gate", "text": "+30% Armour and +15% to every resistance.", "statMods": [{ "stat": "armour", "op": "percent", "value": 0.3 }, { "stat": "fireResist", "op": "add", "value": 0.15 }, { "stat": "frostResist", "op": "add", "value": 0.15 }, { "stat": "stormResist", "op": "add", "value": 0.15 }, { "stat": "shadowResist", "op": "add", "value": 0.15 }] }
+    ] }
+  ],
   "banners": [
     { "power": "brutal", "gold": 0, "leaderItems": 2 },
     { "power": "unyielding", "gold": 0, "leaderItems": 1 },

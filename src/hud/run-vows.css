@@ -1,0 +1,90 @@
+.rt-vows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-edge);
+}
+
+.rt-vows.open {
+  order: -1;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.rt-vows-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ember);
+}
+
+.rt-vow-tier {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.rt-vow-tier.locked {
+  opacity: 0.55;
+}
+
+.rt-vow-heading {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.rt-vow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.045);
+  border: 0;
+  border-radius: 4px;
+  cursor: var(--pointer-act, pointer);
+  transition:
+    background-color var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.rt-vow:disabled {
+  cursor: var(--pointer-calm, default);
+}
+
+.rt-vow:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.085);
+}
+
+.rt-vow:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.rt-vow.sworn {
+  background: rgba(232, 184, 102, 0.16);
+}
+
+.rt-vow.sworn:not(:disabled):hover {
+  background: rgba(232, 184, 102, 0.22);
+}
+
+.rt-vow-name {
+  font-size: 13px;
+  font-weight: 700;
+  transition: color var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.rt-vow.sworn .rt-vow-name {
+  color: var(--ember);
+}
+
+.rt-vow-text {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-dim);
+}

@@ -16,6 +16,7 @@ import { levelMonsters } from './run-picks.ts';
 import { shapeDefs } from './run-shape.ts';
 import type { RunShaping } from './run-state.ts';
 import { depthLevel, endRun, maxUnlockedDepth, paceTarget, runElapsed, setupReward, shapedHere, shapingOf } from './run-state.ts';
+import { openedBy } from './vow-rules.ts';
 import { earnedMarks } from './run-temper.ts';
 import type { RunSetup, RunTrialState } from './run-types.ts';
 import { spawnMonster } from './spawn.ts';
@@ -150,13 +151,14 @@ function completeDescent(world: World, active: RunSetup, at: Vec2, killer: Playe
   const reached = paceTarget(world.content.runTable.depths, active.depth, runElapsed(world.run));
   const unlockedDepth: number | null = reached > previous ? reached : null;
   world.run.unlocked = unlockedDepth ?? previous;
+  const vowOpened: boolean = openedBy(world.content, world.run.bestDepth, active.depth) !== null;
   if (active.depth > world.run.bestDepth) world.run.bestDepth = active.depth;
   world.run.clears += 1;
   const marksGained: number = Math.max(0, earnedMarks(temper, world.run.bestDepth, world.run.clears) - beforeMarks);
   const gold: number = Math.round(clearGoldOf(world, active, killer) * bankForge(world, active, at) * (1 + pathPowers(world.zone, active).length * PATH.gold));
   if (gold > 0) dropOnGround(world, at, { kind: 'gold', amount: gold }, lootOwner(world, killer));
   if (world.runTrial !== null) world.runTrial.cleared = true;
-  endRun(world, 'cleared', unlockedDepth, marksGained);
+  endRun(world, 'cleared', unlockedDepth, marksGained, vowOpened);
 }
 
 function zoneExhausted(world: World): boolean {

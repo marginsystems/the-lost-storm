@@ -24,7 +24,7 @@ function powerEffect(value: unknown, where: string): PowerEffect {
     case 'flask':
       return { type, charges: positive(source, 'charges', where) };
     case 'restore':
-      return { type, life: source['life'] === undefined ? 0 : nonNegative(source, 'life', where), mana: source['mana'] === undefined ? 0 : nonNegative(source, 'mana', where) };
+      return { type, life: source['life'] === undefined ? 0 : nonNegative(source, 'life', where), mana: source['mana'] === undefined ? 0 : nonNegative(source, 'mana', where), ...(source['lifeShare'] === undefined ? {} : { lifeShare: fraction(source, 'lifeShare', where) }) };
   }
   return { type: 'cast', skill: text(source, 'skill', where), at: 'target' };
 }

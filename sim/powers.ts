@@ -1,4 +1,5 @@
 import type { BuffEffect, CastEffect, Content, EmpowerEffect, FamilyDef, ItemBaseDef, ItemSlot, PowerDef, PowerTrigger, PowerTriggerDef, RarityDef, RestoreEffect, SkillDef, SkillMod, SkillTarget, SkillTreeNodeDef, SkillVariant, StatMod } from './content/types.ts';
+import type { DeepVow } from './content/vow-types.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { familyComplete, familyPieces } from './content/power-rules.ts';
 import { baseOf, rarityOf } from './items.ts';
@@ -8,6 +9,7 @@ import { allocatedNodes, inGroup, resolveLeft, resolveSkill } from './stats.ts';
 import type { Actor, BuffState, EmpowerState, Equipment, ItemInstance, PlayerState, PowerState, World } from './world/types.ts';
 import { addFlaskCharges } from './world/flask-charges.ts';
 import { findHero } from './world/heroes.ts';
+import { sameVows } from './world/vow-rules.ts';
 
 export interface WornPower {
   readonly key: string;
@@ -124,7 +126,7 @@ function cast(world: World, player: PlayerState, effect: CastEffect, event: Powe
 
 function restore(player: PlayerState, effect: RestoreEffect): void {
   if (!player.alive) return;
-  player.life = Math.min(player.maxLife, player.life + effect.life);
+  player.life = Math.min(player.maxLife, player.life + effect.life + player.maxLife * (effect.lifeShare ?? 0));
   player.mana = Math.min(player.stats.maxMana, player.mana + effect.mana);
 }
 
@@ -150,7 +152,8 @@ interface TriggerSource {
 function triggerSources(content: Content, player: PlayerState): TriggerSource[] {
   const worn: TriggerSource[] = wornPowerList(content, player.equipped).map((held: WornPower): TriggerSource => ({ key: held.key, triggers: held.power.triggers }));
   const placed: TriggerSource[] = allocatedNodes(content, player.allocated, player.wielding).map((node: SkillTreeNodeDef): TriggerSource => ({ key: `place:${node.id}`, triggers: node.triggers }));
-  return [...worn, ...placed].filter((source: TriggerSource): boolean => source.triggers.length > 0);
+  const sworn: TriggerSource[] = (player.powers.sworn ?? []).map((vow: DeepVow): TriggerSource => ({ key: `vow:${vow.id}`, triggers: vow.triggers }));
+  return [...worn, ...placed, ...sworn].filter((source: TriggerSource): boolean => source.triggers.length > 0);
 }
 
 interface SourceCache {
@@ -158,6 +161,7 @@ interface SourceCache {
   readonly worn: readonly (ItemInstance | null)[];
   readonly allocated: readonly string[];
   readonly wielding: string | null;
+  readonly sworn: readonly DeepVow[];
   readonly sources: readonly TriggerSource[];
 }
 
@@ -173,9 +177,9 @@ function sameAllocated(held: readonly string[], allocated: readonly string[]): b
 
 function heldSources(content: Content, player: PlayerState): readonly TriggerSource[] {
   const held: SourceCache | undefined = SOURCES.get(player);
-  if (held !== undefined && held.content === content && held.wielding === player.wielding && sameWorn(held.worn, player.equipped) && sameAllocated(held.allocated, player.allocated)) return held.sources;
+  if (held !== undefined && held.content === content && held.wielding === player.wielding && sameVows(held.sworn, player.powers.sworn ?? []) && sameWorn(held.worn, player.equipped) && sameAllocated(held.allocated, player.allocated)) return held.sources;
   const sources: readonly TriggerSource[] = triggerSources(content, player);
-  SOURCES.set(player, { content, worn: ITEM_SLOTS.map((slot: ItemSlot): ItemInstance | null => player.equipped[slot]), allocated: [...player.allocated], wielding: player.wielding, sources });
+  SOURCES.set(player, { content, worn: ITEM_SLOTS.map((slot: ItemSlot): ItemInstance | null => player.equipped[slot]), allocated: [...player.allocated], wielding: player.wielding, sworn: player.powers.sworn ?? [], sources });
   return sources;
 }
 

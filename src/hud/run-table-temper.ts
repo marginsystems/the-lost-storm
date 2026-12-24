@@ -3,6 +3,9 @@ import { key, t } from '../../sim/text/translate.ts';
 import type { HudContext } from './context.ts';
 import { el, label, setClass, setText } from './dom.ts';
 import type { TableView, TemperPillarRow } from './run-table-model.ts';
+import type { VowList } from './run-vows.ts';
+import { createVowList } from './run-vows.ts';
+import { vowsWaiting } from './run-vows-model.ts';
 
 const TEMPER = {
   intro: key('Clear Depths to earn Storm Marks. Respec freely anytime.'),
@@ -36,6 +39,7 @@ export function createTemperPane(parent: HTMLElement, context: HudContext, marks
   const resetBtn: HTMLButtonElement = el('button', 'rt-reset', temperPane);
   resetBtn.type = 'button';
   resetBtn.textContent = t(TEMPER.resetMarks);
+  const vows: VowList = createVowList(temperPane, context, refresh);
   const temperCards: Map<TemperPillar, TemperCardView> = new Map<TemperPillar, TemperCardView>();
   let canReset: boolean = false;
 
@@ -78,8 +82,10 @@ export function createTemperPane(parent: HTMLElement, context: HudContext, marks
 
   const render = (info: TableView['temper']): void => {
     canReset = info.canReset;
-    setText(marksBadge, info.available > 0 ? String(info.available) : '', true);
-    setClass(marksBadge, 'shown', info.available > 0);
+    const waiting: number = info.available + vowsWaiting(context.api.world);
+    setText(marksBadge, waiting > 0 ? String(waiting) : '', true);
+    setClass(marksBadge, 'shown', waiting > 0);
+    vows.render(context.api.world);
     setText(temperHeadline, marksLine(info.available, info.earned, info.maxMarks), true);
     setClass(resetBtn, 'off', !info.canReset);
     for (const row of info.pillars) {

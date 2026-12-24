@@ -16,9 +16,10 @@ const seeds: number[] = option('seeds', DESCENT_BAND.seeds.join(',')).split(',')
 const red: boolean = option('banner', 'blue') === 'red';
 const gear: DescentGear = option('gear', 'fresh') === 'farmed' ? 'farmed' : 'fresh';
 const skill: string = option('skill', DESCENT_BAND.skill);
+const vows: string[] = option('vows', '').split(',').filter((id: string): boolean => id !== '');
 const rows: DescentRow[] = [];
 for (const depth of depths) {
-  const runs: DescentRun[] = descentJobs(depth, builds, zones, seeds, { red, gear, skill }).map((job: DescentJob): DescentRun => {
+  const runs: DescentRun[] = descentJobs(depth, builds, zones, seeds, { red, gear, skill, vows }).map((job: DescentJob): DescentRun => {
     const run: DescentRun = runDescent(CONTENT, POLICIES, job);
     process.stderr.write(`${JSON.stringify(run)}\n`);
     return run;

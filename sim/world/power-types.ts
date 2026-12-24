@@ -1,3 +1,4 @@
+import type { DeepVow } from '../content/vow-types.ts';
 import type { EmpowerLook, SkillMod, Stance, StatMod } from '../content/types.ts';
 
 export interface BuffState {
@@ -21,4 +22,5 @@ export interface PowerState {
   cooldowns: Record<string, number>;
   counts: Record<string, number>;
   stances: Stance[];
+  sworn?: readonly DeepVow[];
 }

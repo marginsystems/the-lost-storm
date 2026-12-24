@@ -4,12 +4,14 @@ import { buffMods } from './powers.ts';
 import { heroStanceMods } from './stances.ts';
 import { ITEM_SLOTS, RESISTED_TYPES } from './content/types.ts';
 import { emptyEquipment, itemMods } from './items.ts';
+import type { DeepVow } from './content/vow-types.ts';
 import { describeMod, describeSkillMod } from './stat-text.ts';
 import { allocatedNodes, armourReduction, armourScaleAt, computeStats, resistanceOf, uncappedStats, damagePerSecond, skillCycle } from './stats.ts';
 import { listText, t } from './text/translate.ts';
 import { xpToNextLevel } from './progression.ts';
 import { heldGroup } from './weapons.ts';
 import { temperMods } from './world/run-temper.ts';
+import { vowMods } from './world/vow-rules.ts';
 import type { TemperRanks } from './world/run-types.ts';
 import type { Equipment, PlayerState, World } from './world/types.ts';
 
@@ -143,10 +145,15 @@ function boonBonuses(content: Content, flags: Readonly<Record<string, string>> |
   });
 }
 
+function vowBonuses(player: PlayerState): SheetBonus[] {
+  return (player.powers.sworn ?? []).map((vow: DeepVow): SheetBonus => ({ source: 'tree', text: t('{name}: {bonuses}', { name: vow.name, bonuses: vow.text }) }));
+}
+
 export function liveCharacterSheet(world: World): CharacterSheet {
   const player: PlayerState = world.player;
   const active: boolean = world.setAside === null;
-  return characterSheet(world.content, player, active ? world.run.temper : undefined, active ? player.flags : null, [...buffMods(player.powers, player.wielding), ...heroStanceMods(world.content, player)], world.zone.stormTier);
+  const sheet: CharacterSheet = characterSheet(world.content, player, active ? world.run.temper : undefined, active ? player.flags : null, [...buffMods(player.powers, player.wielding), ...heroStanceMods(world.content, player), ...vowMods(player.powers)], world.zone.stormTier);
+  return { ...sheet, bonuses: [...sheet.bonuses, ...vowBonuses(player)] };
 }
 
 export function characterSheet(content: Content, subject: SheetSubject, temper?: TemperRanks, flags: Readonly<Record<string, string>> | null = subject.flags ?? null, active: readonly StatMod[] = [], tier: number = 0): CharacterSheet {

@@ -2,6 +2,7 @@ import { attacksHeld } from './glitch-hold.ts';
 import { kill, teamOf } from './combat.ts';
 import { holdLine, strikesOf } from './count.ts';
 import { partyHeroes } from './heroes.ts';
+import { standsAgain } from './vows.ts';
 import type { Actor, BurnState, World } from './types.ts';
 import { wardStops } from './wards.ts';
 
@@ -14,7 +15,7 @@ function scorch(world: World, target: Actor, burn: BurnState): boolean {
   const amount: number = target.kind === 'monster' ? holdLine(world, target, strikesOf(target) === null ? burn.perTick : 0) : burn.perTick;
   const dealt: number = Math.max(0, Math.min(amount, target.life));
   target.life -= amount;
-  const killed: boolean = target.life <= 0;
+  const killed: boolean = target.life <= 0 && !standsAgain(world, target);
   world.events.push({
     type: 'damage',
     targetId: target.id,

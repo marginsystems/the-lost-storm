@@ -8,7 +8,7 @@ import type { PurseCommand } from './ledger.ts';
 import type { ItemPlace } from './service-types.ts';
 import type { BenchCommand, SpawnCommand } from './dev-commands.ts';
 import type { EnterPortalCommand, UseItemCommand } from './portal-types.ts';
-import type { SetOutCommand, TemperCommand, TemperResetCommand } from './run-types.ts';
+import type { SetOutCommand, SwearCommand, TemperCommand, TemperResetCommand } from './run-types.ts';
 
 export interface MoveCommand {
   readonly type: 'move';
@@ -205,4 +205,4 @@ export interface WightCommand {
   readonly lamps: readonly string[];
 }
 
-export type Command = (CompanyCommand | HeroCommand | StrikeCommand | SpawnCommand | BenchCommand | SlotCommand | HoldCommand | SteerCommand | GlitchCommand | GlitchSettingCommand | ReadCommand | MoveCommand | WalkCommand | SkillCommand | PickupCommand | StopCommand | EquipCommand | UnequipCommand | DropCommand | ArrangeCommand | SortInventoryCommand | AllocateCommand | RefundCommand | RespecCommand | ChooseChangeCommand | TravelCommand | TalkCommand | AdvanceCommand | WightCommand | ReplayCommand | JumpDialogueCommand | CloseDialogueCommand | TeleportCommand | TeleportSpotCommand | RespawnCommand | LeaveDuelCommand | FlaskCommand | UseCommand | OpenChest | TradeCommand | PurseCommand | UseItemCommand | EnterPortalCommand | SetOutCommand | TemperCommand | TemperResetCommand) & Routed;
+export type Command = (CompanyCommand | HeroCommand | StrikeCommand | SpawnCommand | BenchCommand | SlotCommand | HoldCommand | SteerCommand | GlitchCommand | GlitchSettingCommand | ReadCommand | MoveCommand | WalkCommand | SkillCommand | PickupCommand | StopCommand | EquipCommand | UnequipCommand | DropCommand | ArrangeCommand | SortInventoryCommand | AllocateCommand | RefundCommand | RespecCommand | ChooseChangeCommand | TravelCommand | TalkCommand | AdvanceCommand | WightCommand | ReplayCommand | JumpDialogueCommand | CloseDialogueCommand | TeleportCommand | TeleportSpotCommand | RespawnCommand | LeaveDuelCommand | FlaskCommand | UseCommand | OpenChest | TradeCommand | PurseCommand | UseItemCommand | EnterPortalCommand | SetOutCommand | SwearCommand | TemperCommand | TemperResetCommand) & Routed;

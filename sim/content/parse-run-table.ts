@@ -1,6 +1,7 @@
 import type { MonsterModDef } from './combat-types.ts';
 import { bossAffinity } from './parse-boss.ts';
 import { statMod } from './parse-mods.ts';
+import { vowProblems, vowTiers } from './parse-vows.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, nonNegative, positive, share, text, textList } from './read.ts';
 import type { BannerPay, DepthLaw, ForgeDef, ForgeTarget, RunCondition, RunDepthsDef, RunFamily, RunPricing, RunReward, RunRise, RunShape, RunTableDef, RunTemperDef, TemperPillarDef, WardenKind } from './run-table-types.ts';
@@ -208,6 +209,7 @@ export function runTable(value: unknown, where: string): RunTableDef {
     pricing: pricing(source['pricing'], `${where}.pricing`),
     conditions: each(source['conditions'], `${where}.conditions`, condition),
     laws: source['laws'] === undefined ? [] : each(source['laws'], `${where}.laws`, depthLaw),
+    vows: vowTiers(source['vows'], `${where}.vows`),
     banners: source['banners'] === undefined ? [] : each(source['banners'], `${where}.banners`, bannerPay),
     wardens: source['wardens'] === undefined ? [] : each(source['wardens'], `${where}.wardens`, wardenKind),
     families: source['families'] === undefined ? [] : each(source['families'], `${where}.families`, family),
@@ -302,6 +304,7 @@ export function runTableProblems(content: Content): string[] {
   need(content.rarities.some((entry): boolean => entry.id === forge.rarity && !entry.powers), 'invalid forge rarity');
   for (const target of forge.targets) need([...content.affixes.values()].some((line): boolean => line.slots.includes(target.slot) && line.stat === target.stat), 'invalid forge target');
   lawProblems(content, need);
+  problems.push(...vowProblems(content));
   bannerProblems(content, need);
   wardenProblems(content, need);
   const seen: Set<string> = new Set<string>();

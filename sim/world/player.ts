@@ -30,6 +30,7 @@ import type { ActionState, Actor, Command, GroundItem, MomentState, NoticeReason
 import { handlePurse } from './purse.ts';
 import { handleTrade, meetNpc, openStation, stationAt, stationReach } from './trade.ts';
 import { setOut } from './run-table.ts';
+import { swear } from './vows.ts';
 import { applyTemper, clearTemper } from './run-temper.ts';
 import type { Station } from './trade.ts';
 import { requestGlitch, setGlitchesEnabled } from './glitch.ts';
@@ -227,6 +228,7 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'leave_duel':
     case 'use_item':
     case 'set_out':
+    case 'swear':
     case 'temper':
     case 'temper_reset':
       return;
@@ -306,6 +308,9 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       return;
     case 'set_out':
       setOut(world, command.setup, command.again === true);
+      return;
+    case 'swear':
+      swear(world, command.vow);
       return;
     case 'temper':
       if (applyTemper(world, command.pillar, command.delta)) refreshPlayer(world);

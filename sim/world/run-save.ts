@@ -4,6 +4,7 @@ import type { Content } from '../content/types.ts';
 import { isFields } from '../content/read.ts';
 import { PATH, forkCount } from './descent-path.ts';
 import { LADDER, clampDepth, clashIn, emptyRun } from './run-state.ts';
+import { readVows } from './vow-rules.ts';
 import { clampTemper, earnedMarks, emptyTemper } from './run-temper.ts';
 import type { ForgeClear, RunPin, RunSetup, RunState, TemperRanks } from './run-types.ts';
 
@@ -103,6 +104,7 @@ export function readRun(content: Content, value: unknown): RunState {
   const active = readSetup(content, value['active'], unlockedDepth);
   const elapsed = value['elapsed'];
   const forge: ForgeClear[] = readForge(content, value['forge'], clears, bestDepth);
+  const vows: string[] = readVows(content, value['vows'], bestDepth);
   const budget: number = earnedMarks(content.runTable.temper, bestDepth, clears);
   const temper: TemperRanks = clampTemper(content.runTable.temper, readTemper(value['temper']), budget);
   return {
@@ -111,6 +113,8 @@ export function readRun(content: Content, value: unknown): RunState {
     ...(active === null ? {} : { elapsed: typeof elapsed === 'number' && Number.isFinite(elapsed) ? Math.min(LADDER.limit, Math.max(0, elapsed)) : 0 }),
     last: readSetup(content, value['last'], unlockedDepth),
     ...(forge.length === 0 ? {} : { forge }),
+    ...(vows.length === 0 ? {} : { vows }),
+    ...(active !== null && value['stood'] === true ? { stood: true } : {}),
     bestDepth,
     clears,
     temper,

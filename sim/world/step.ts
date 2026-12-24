@@ -5,6 +5,7 @@ import { stepBosses } from './boss.ts';
 import { tickDescent } from './run-state.ts';
 import { stepWardenMark } from './warden-mark.ts';
 import { stepWardenKind } from './warden-attack.ts';
+import { stepVows } from './vows.ts';
 import { stepDescent } from './run-trial.ts';
 import { stepBossPortals } from './portal.ts';
 import { stepDeath } from './death.ts';
@@ -80,6 +81,7 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   const bubble: MomentState | null = heldIn(world, start);
   const starts: Map<ActorState, Vec2> = new Map<ActorState, Vec2>();
   const strides: Map<ActorState, Vec2> = new Map<ActorState, Vec2>();
+  stepVows(world);
   for (const hero of world.heroes) {
     const from: Vec2 = { x: hero.pos.x, z: hero.pos.z };
     starts.set(hero, from);

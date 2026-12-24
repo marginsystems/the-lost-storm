@@ -45,6 +45,7 @@ import forgeRoutesCss from './forge-routes.css?inline';
 import runTableCss from './run-table.css?inline';
 import descentStartCss from './descent-start.css?inline';
 import runTemperCss from './run-temper.css?inline';
+import runVowsCss from './run-vows.css?inline';
 import descentStatusCss from './descent-status.css?inline';
 import auctionCss from './auction.css?inline';
 import auctionPhoneCss from './auction-phone.css?inline';
@@ -116,6 +117,7 @@ const SHEETS: readonly string[] = [
   runTableCss,
   descentStartCss,
   runTemperCss,
+  runVowsCss,
   descentStatusCss,
   auctionCss,
   auctionPhoneCss,

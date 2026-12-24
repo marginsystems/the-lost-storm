@@ -197,7 +197,10 @@ export function createHudEvents(deps: HudEventsDeps): HudEvents {
             banners.show(t('DEPTH WARDEN'), descentWardenSubtitle(api.world, event.depth, event.name), 'surge');
             break;
           case 'run_ended':
-            if (event.end === 'cleared') banners.show(descentResult(event.elapsed ?? 0), descentClearSubtitle(api.world, event.depth, event.unlockedDepth, event.marksGained), 'level');
+            if (event.end === 'cleared') banners.show(descentResult(event.elapsed ?? 0), descentClearSubtitle(api.world, event.depth, event.unlockedDepth, event.marksGained, event.vowOpened), 'level');
+            break;
+          case 'stood_again':
+            notices.say(t('Your vow holds. You stand again.'));
             break;
           case 'run_set':
           case 'path_marked':

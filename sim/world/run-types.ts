@@ -28,6 +28,8 @@ export interface RunState {
   last: RunSetup | null;
   elapsed?: number;
   unlocked?: number;
+  vows?: readonly string[];
+  stood?: boolean;
   bestDepth: number;
   clears: number;
   temper: TemperRanks;
@@ -54,6 +56,11 @@ export interface SetOutCommand {
   readonly type: 'set_out';
   readonly setup: RunSetup;
   readonly again?: boolean;
+}
+
+export interface SwearCommand {
+  readonly type: 'swear';
+  readonly vow: string;
 }
 
 export interface TemperCommand {

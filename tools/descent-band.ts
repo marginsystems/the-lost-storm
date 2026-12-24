@@ -52,6 +52,7 @@ export interface DescentJob {
   readonly red: boolean;
   readonly gear: DescentGear;
   readonly skill?: string;
+  readonly vows?: readonly string[];
 }
 
 export type DescentWatch = (world: World, events: readonly WorldEvent[]) => void;
@@ -157,6 +158,7 @@ export function runDescent(content: Content, policies: Policies, job: DescentJob
   const world: World = bot.world;
   world.player.waypoints.push(job.zone);
   world.run.bestDepth = job.depth;
+  world.run.vows = job.vows ?? [];
   world.run.unlocked = job.depth;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
   setOut(world, { zone: job.zone, depth: job.depth, pins: [], route: { seed: 0, choices: [] } });
@@ -193,7 +195,7 @@ export function runDescent(content: Content, policies: Policies, job: DescentJob
   };
 }
 
-export function descentJobs(depth: number, builds: readonly string[], zones: readonly string[], seeds: readonly number[], rest: Pick<DescentJob, 'red' | 'gear' | 'skill'>): DescentJob[] {
+export function descentJobs(depth: number, builds: readonly string[], zones: readonly string[], seeds: readonly number[], rest: Pick<DescentJob, 'red' | 'gear' | 'skill' | 'vows'>): DescentJob[] {
   const apart: number = Math.max(...seeds) - Math.min(...seeds) + 1;
   return builds.flatMap((build: string, index: number): DescentJob[] => seeds.map((base: number): DescentJob => {
     const seed: number = base + apart * index;

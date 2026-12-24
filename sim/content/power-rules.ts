@@ -7,7 +7,7 @@ export function targetProblem(content: Content, owner: string, target: SkillTarg
   return content.chart.groups.some((group): boolean => group.id === target.group) ? null : `${owner} names unknown skill group ${target.group}`;
 }
 
-function triggerProblems(content: Content, owner: string, trigger: PowerTriggerDef): string[] {
+export function triggerProblems(content: Content, owner: string, trigger: PowerTriggerDef): string[] {
   const problems: string[] = [];
   const skill: string | null = trigger.skill === null ? null : targetProblem(content, owner, trigger.skill);
   if (skill !== null) problems.push(skill);
@@ -32,7 +32,7 @@ function triggerProblems(content: Content, owner: string, trigger: PowerTriggerD
       if (!Number.isInteger(effect.charges)) problems.push(`${owner} gives ${effect.charges} flask charges, which is not a whole count`);
       break;
     case 'restore':
-      if (effect.life <= 0 && effect.mana <= 0) problems.push(`${owner} restores nothing`);
+      if (effect.life <= 0 && effect.mana <= 0 && (effect.lifeShare ?? 0) <= 0) problems.push(`${owner} restores nothing`);
       break;
   }
   return problems;

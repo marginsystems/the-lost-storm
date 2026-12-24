@@ -438,6 +438,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           case 'flask_upgraded':
           case 'flasks_refilled':
           case 'empowered':
+          case 'stood_again':
           case 'projectile_spawn':
           case 'projectile_end':
           case 'monster_spawn':

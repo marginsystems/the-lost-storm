@@ -1,7 +1,7 @@
 import { wheelClap, wheelPulse } from './wheel-pulse.ts';
 import { createSpellTrails, type SpellTrails } from './spell-trails.ts';
 import type { LevelLight } from './level-light.ts';
-import { createLevelLight, flashLevel } from './level-light.ts';
+import { createLevelLight, lightHero } from './level-light.ts';
 import { createHeroWake, type HeroWake } from './hero-wake.ts';
 import type { Color, Mesh, Object3D, Scene } from 'three';
 import type { SkillVfx, VfxGather } from '../../sim/content/vfx-types.ts';
@@ -365,12 +365,11 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             camera.addTrauma(0.35);
             break;
           case 'level_up':
-            if (event.hero === world.player.id) {
-              camera.levelUp();
-              if (!motion.reduced) levelLight.rise(event.hero);
-              flashLevel(flashes, world.player.pos);
-            }
+            if (event.hero === world.player.id) lightHero({ camera, light: levelLight, flashes, still: motion.reduced }, event.hero, world.player.pos);
             handleWorldBurst(burstKit, event, world);
+            break;
+          case 'stood_again':
+            lightHero({ camera, light: levelLight, flashes, still: motion.reduced }, event.hero, event.pos);
             break;
           case 'monster_spawn':
           case 'pickup':

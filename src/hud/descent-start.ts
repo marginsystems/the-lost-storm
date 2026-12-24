@@ -1,8 +1,9 @@
-import { t, key } from '../../sim/text/translate.ts';
+import { t, tn, key } from '../../sim/text/translate.ts';
 import { forkCount, PATH } from '../../sim/world/descent-path.ts';
 import { reachedLevels } from '../../sim/world/run-table.ts';
 import { LADDER, paceTarget, depthLevel, maxUnlockedDepth } from '../../sim/world/run-state.ts';
 import { depthRoman, duration, lawLine, wardenLine } from './run-table-model.ts';
+import { vowLine, vowsWaiting } from './run-vows-model.ts';
 import type { HudContext } from './context.ts';
 import { el, label, setText } from './dom.ts';
 
@@ -39,6 +40,7 @@ export function startPane(parent: HTMLElement, context: HudContext, temper: () =
   const destination = label('path-muted', '', hero);
   const foe = label('path-muted', '', hero);
   const law = label('path-muted', '', hero);
+  const vow = label('path-muted', '', hero);
   const aim = label('path-aim', '', pane);
   label('path-blue', t('Blue banner · Safer Warden'), pane);
   const bonus = Math.round(PATH.gold * 100);
@@ -72,6 +74,7 @@ export function startPane(parent: HTMLElement, context: HudContext, temper: () =
     setText(destination, zone === undefined ? t('Unlock a Descent ground waypoint first.') : t('{zone} · {count} forks', { zone: zone.name, count: forkCount(depth) }), false);
     setText(foe, wardenLine(world.content, { zone: ground, depth, pins: [] }), false);
     setText(law, lawLine(world.content, depth), false);
+    setText(vow, vowLine(world, depth), false);
     const target = paceTarget(table.depths, depth, 0);
     const limit = duration(LADDER.limit);
     const goal = depth === table.depths.max
@@ -80,8 +83,9 @@ export function startPane(parent: HTMLElement, context: HudContext, temper: () =
         ? t('Beat the Warden for loot. You already have Depth {max} unlocked.', { max: depthRoman(max) })
         : t('Beat the Warden in under {limit}. Fast clears can reach Depth {target}.', { limit, target: depthRoman(target) });
     setText(aim, goal, false);
-    marksBtn.hidden = marks === 0;
-    setText(marksBtn, t('Spend Storm Marks · {marks}', { marks }), false);
+    const vowsLeft: number = vowsWaiting(world);
+    marksBtn.hidden = marks === 0 && vowsLeft === 0;
+    setText(marksBtn, vowsLeft > 0 ? tn('Choose your vow · {count} waiting', 'Choose your vows · {count} waiting', vowsLeft) : t('Spend Storm Marks · {marks}', { marks }), false);
   };
   return { reset, render };
 }

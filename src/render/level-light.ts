@@ -118,6 +118,19 @@ export interface LevelLight {
   clear(): void;
 }
 
+export interface LevelMoment {
+  readonly camera: { levelUp(): void };
+  readonly light: Pick<LevelLight, 'rise'>;
+  readonly flashes: Pick<FlashLights, 'flash'>;
+  readonly still: boolean;
+}
+
+export function lightHero(moment: LevelMoment, hero: number, at: Vec2): void {
+  moment.camera.levelUp();
+  if (!moment.still) moment.light.rise(hero);
+  flashLevel(moment.flashes, at);
+}
+
 export function createLevelLight(parent: Object3D): LevelLight {
   const clock: IUniform<number> = { value: 0 };
   const head: IUniform<number> = { value: 0 };

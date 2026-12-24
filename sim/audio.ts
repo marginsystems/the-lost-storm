@@ -230,6 +230,7 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent, g
     case 'item_identified':
       found = worldCues(audio, 'item_identified', null);
       break;
+    case 'stood_again':
     case 'empowered':
       if (event.hero === world.player.id) found = worldCues(audio, 'empowered', null);
       break;
@@ -520,6 +521,7 @@ export function uiActionForCommand(command: Command): UiAction | null {
     case 'use_item':
     case 'enter_portal':
     case 'set_out':
+    case 'swear':
     case 'temper':
     case 'temper_reset':
     case 'open':
