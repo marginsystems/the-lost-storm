@@ -143,7 +143,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const add: AddTransient = transients.add;
 
-  const telegraphs: Telegraphs = createTelegraphs(scene, TELEGRAPH);
+  const telegraphs: Telegraphs = createTelegraphs(scene, TELEGRAPH, (): boolean => motion.reduced);
 
   const cancelOwned = (owner: number): void => {
     transients.cancel(owner);

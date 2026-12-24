@@ -280,6 +280,10 @@ function setUniform(material: ShaderMaterial, name: string, value: number): void
   if (uniform !== undefined) uniform.value = value;
 }
 
+export function markHours(light: GroundLight): void {
+  light.mesh.material.defines['HOUR_MARKS'] = 1;
+}
+
 export function createGroundLight(color: Color, form: GroundLightForm, look: GroundLightLook, tone: GroundTone = 'light'): GroundLight {
   const material: ShaderMaterial = groundLightMaterial(color, form, look, tone);
   const mesh: Mesh<BoxGeometry, ShaderMaterial> = new Mesh(DECAL_BOX, material);
