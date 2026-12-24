@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GAMEPIX, INERT_ADDRESSES, PORTAL, PORTAL_TARGETS, STILL_CLASS, refuseWithheld, describeReport, dropOutside, liftPage, localRefs, outsideAddresses, portalTarget, sealPage, shipsInPortal, siteAnchors, withheldSet } from './portal.ts';
+import { GAMEPIX, INERT_ADDRESSES, PORTAL, PORTAL_TARGETS, STILL_CLASS, refuseWithheld, describeReport, dropOutside, liftPage, localRefs, outsideAddresses, plainLinks, portalTarget, sealPage, shipsInPortal, siteAnchors, withheldSet } from './portal.ts';
 
 void test('the game page moves to the root: parent and root-relative URLs become relative to it', (): void => {
   const html: string = '<link rel="icon" href="/favicon.svg" /><script type="module" src="../assets/play-1.js"></script><link rel="stylesheet" href="../assets/play-2.css">';
@@ -84,6 +84,12 @@ void test('a sealed page loses the elements that only lead out and every absolut
   ].join('\n');
   const sealed: string = sealPage(html);
   assert.equal(sealed, '<head><meta name="viewport" content="width=device-width, user-scalable=no" />\n<link rel="icon" href="./favicon.svg" /></head>\n<body class="hud-away ' + STILL_CLASS + '"><footer><p class="keep">Credits</p></footer></body>');
+});
+
+void test('a link marked plain stays in a sealed page as its text alone, and the links beside it are not touched', (): void => {
+  const plain: string = '<a class="maker" id="m" href="https://a.test/?b=1&amp;c=2" target="_blank" rel="noopener" data-plain>Built by <b>A</b></a>';
+  assert.equal(plainLinks(`<a href="/x">X</a>${plain}`), '<a href="/x">X</a><span class="maker" id="m">Built by <b>A</b></span>');
+  assert.equal(sealPage(`<body class="a">${plain}</body>`), `<body class="a ${STILL_CLASS}"><span class="maker" id="m">Built by <b>A</b></span></body>`);
 });
 
 void test('a sealed page that still names an outside address, or has no body class to hold still, is refused', (): void => {

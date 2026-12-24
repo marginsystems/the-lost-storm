@@ -158,6 +158,8 @@ const SITE_ANCHOR: RegExp = /<a\b([^>]*?)\shref="\/(?!\/)([^"]*)"([^>]*)>/g;
 const MEGABYTE: number = 1024 * 1024;
 const ADDRESS: RegExp = /https?:\/\/[^\s"'`<>()\\]+/g;
 const OUTSIDE_OPEN: RegExp = /<([a-z]+)\b[^>]*\sdata-outside\b[^>]*>/;
+const PLAIN_LINK: RegExp = /<a\b([^>]*\sdata-plain\b[^>]*)>([\s\S]*?)<\/a>/g;
+const LINK_ONLY: RegExp = /\s(?:href|target|rel)="[^"]*"|\sdata-plain\b/g;
 const OUTSIDE_META: RegExp = /\s*<meta\b[^>]*\scontent="https?:\/\/[^"]*"[^>]*>/g;
 const OUTSIDE_LINK: RegExp = /\s*<link\b[^>]*\shref="https?:\/\/[^"]*"[^>]*>/g;
 const HEAD_END: RegExp = /<\/head>/;
@@ -275,10 +277,14 @@ export function dropOutside(html: string): string {
   return dropOutside(html.slice(0, open.index) + html.slice(end));
 }
 
+export function plainLinks(html: string): string {
+  return html.replace(PLAIN_LINK, (_match: string, attributes: string, inner: string): string => `<span${attributes.replace(LINK_ONLY, '')}>${inner}</span>`);
+}
+
 export function sealPage(html: string): string {
   const body: RegExpExecArray | null = BODY_CLASS.exec(html);
   if (body === null) throw new Error('the sealed page has no <body class="...">');
-  const sealed: string = dropOutside(html)
+  const sealed: string = plainLinks(dropOutside(html))
     .replace(OUTSIDE_META, '')
     .replace(OUTSIDE_LINK, '')
     .replace(BODY_CLASS, (_match: string, before: string, names: string): string => `<body${before} class="${names} ${STILL_CLASS}"`);

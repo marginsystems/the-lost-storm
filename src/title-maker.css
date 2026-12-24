@@ -1,0 +1,51 @@
+.title-maker {
+  display: none;
+}
+
+@media (width > 600px) and (height > 300px), (height > 520px) {
+  :root {
+    --title-foot-h: 54px;
+    --title-foot-gap: 2px;
+  }
+
+  .title-foot {
+    align-content: center;
+    gap: 0 12px;
+  }
+
+  .title-maker {
+    display: block;
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-top: -1px;
+    padding: 1px 8px 6px;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+    color: var(--title-ink-quiet);
+    text-decoration: none;
+    text-shadow: var(--title-depth);
+    outline: none;
+    transition: color var(--spring-snappy-ms) var(--spring-snappy);
+  }
+
+  a.title-maker:hover,
+  a.title-maker:focus-visible {
+    color: var(--title-ink-lit);
+  }
+}
+
+@media (width <= 600px) and (height > 520px) {
+  :root {
+    --title-foot-h: 96px;
+    --title-foot-gap: 8px;
+  }
+
+  .title-foot {
+    column-gap: 8px;
+  }
+
+  .title-maker {
+    margin-top: 0;
+  }
+}

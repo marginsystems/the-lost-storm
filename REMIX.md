@@ -209,4 +209,4 @@ node ../openwebarcade.mjs check dist-gamepix --remix-of the-lost-storm   # adds 
 
 ## Credit
 
-[LICENSE](LICENSE) (MIT) and every copyright line stay as they are. [ASSETS.md](ASSETS.md), `licenses/` and the Credits on the title screen (`title-credits` in `play/index.html`) stay too, because many models are CC BY. Add your own name next to them, not in their place.
+[LICENSE](LICENSE) (MIT) and every copyright line stay as they are. [ASSETS.md](ASSETS.md), `licenses/` and the Credits on the title screen (`title-credits` in `play/index.html`) stay too, because many models are CC BY. Add your own name next to them, not in their place. Please also keep the line "Built by Mergestorm" on the title screen (`title-maker` in `play/index.html`) and put your own name beside it; the licence does not require it, it is a request.

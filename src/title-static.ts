@@ -11,6 +11,7 @@ export const TITLE_STATIC: readonly StaticText[] = [
   { selector: '#title-controls-open', attribute: 'text', texts: [key('Controls')] },
   { selector: '#title-credits-open', attribute: 'text', texts: [key('Credits')] },
   { selector: '#title .title-foot-legal a', attribute: 'text', texts: [key('Guide'), key('Privacy'), key('Terms')] },
+  { selector: '#title-maker', attribute: 'text', texts: [key('Built by Mergestorm')] },
   { selector: '#title .title-keys-touch dt', attribute: 'text', texts: [key('Left thumb'), key('Tap'), key('Right buttons'), key('Top buttons'), key('Pinch')] },
   {
     selector: '#title .title-keys-touch dd',

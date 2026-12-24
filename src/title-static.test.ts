@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { sealPage } from '../tools/portal.ts';
 import { applyServer } from './launch/page-html.ts';
 import type { StaticText } from './title-static.ts';
 import { staticSource, TITLE_STATIC } from './title-static.ts';
@@ -33,6 +34,14 @@ void test('the Supporter Packs link opens beside the game and is marked to stay 
   assert.ok(PAGE.includes(id));
   assert.ok(!applyServer(PAGE, false).includes(id));
   assert.ok(applyServer(PAGE, true).includes(id));
+});
+
+void test('the title says who built the game and links there beside the game, and a sealed build keeps the words without the link', (): void => {
+  const credit: string = /<a\b[^>]*\bid="title-maker"[^>]*>[^<]*<\/a>/.exec(PAGE)?.[0] ?? '';
+  const asked: string = 'keep the credit on the title screen, and add your own name beside it';
+  assert.ok(credit.endsWith('>Built by Mergestorm</a>'), asked);
+  for (const part of ['href="https://mergestorm.ai/?utm_source=the-lost-storm&amp;utm_medium=game&amp;utm_campaign=built-by"', 'target="_blank"', 'rel="noopener"']) assert.ok(credit.includes(part), `${asked}: ${part}`);
+  assert.ok(sealPage(applyServer(PAGE, false).replaceAll('%LINK_SITE%', '')).includes('<span class="title-maker" id="title-maker">Built by Mergestorm</span>'), asked);
 });
 
 void test('the touch controls list holds exactly the listed rows', (): void => {
