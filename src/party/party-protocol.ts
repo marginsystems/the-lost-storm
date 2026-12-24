@@ -3,6 +3,7 @@ import { isFields } from '../../sim/content/read.ts';
 import type { ChatItemRef, ChatLine, LivePlayer } from '../backend/live-protocol.ts';
 
 export const PARTY_VERSION: number = 1;
+export const OFFER_VERSION: number = 1;
 
 export const FINDER_VERSION: number = 1;
 
@@ -74,6 +75,7 @@ export type PartyFrame =
   | { readonly type: 'party_state'; readonly members: readonly PartyMember[]; readonly open: boolean }
   | { readonly type: 'party_found'; readonly parties: readonly PartyListing[] }
   | { readonly type: 'party_invited'; readonly id: number; readonly from: string; readonly level: number | null; readonly expiresAt: number }
+  | { readonly type: 'party_offer'; readonly name: string; readonly level: number; readonly expiresAt: number }
   | { readonly type: 'party_note'; readonly kind: PartyNoteKind; readonly name: string }
   | { readonly type: 'party_refused'; readonly reason: PartyRefusal; readonly name: string | null }
   | { readonly type: 'party_said'; readonly line: ChatLine };
@@ -183,6 +185,12 @@ export function readPartyFrame(source: Fields, readLine: LineReader): PartyFrame
       const level: number | null | undefined = readLevel(source['level']);
       const expiresAt: number | null = instant(source['expiresAt']);
       return id === null || from === null || level === undefined || expiresAt === null ? null : { type: 'party_invited', id, from, level, expiresAt };
+    }
+    case 'party_offer': {
+      const name: string | null = text(source['name'], PARTY_LIMITS.nameChars);
+      const level: number | null = whole(source['level'], 1, PARTY_LIMITS.level);
+      const expiresAt: number | null = instant(source['expiresAt']);
+      return name === null || level === null || expiresAt === null ? null : { type: 'party_offer', name, level, expiresAt };
     }
     case 'party_note': {
       const kind: PartyNoteKind | null = known(PARTY_NOTES, source['kind']);

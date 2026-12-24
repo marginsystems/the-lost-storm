@@ -6,7 +6,7 @@ import type { SupporterMark } from '../../sim/content/supporter.ts';
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
 import { COPY_VERSION, readCopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
-import { FINDER_VERSION, PARTY_VERSION, readPartyFrame } from '../party/party-protocol.ts';
+import { FINDER_VERSION, OFFER_VERSION, PARTY_VERSION, readPartyFrame } from '../party/party-protocol.ts';
 import type { TeleportFrame } from '../party/teleport-protocol.ts';
 import { readTeleportFrame, TELEPORT_VERSION } from '../party/teleport-protocol.ts';
 import type { HideoutDropsFrame } from '../hideout/drops-protocol.ts';
@@ -470,7 +470,7 @@ export function readServerFrame(data: unknown): ServerFrame | null {
 }
 
 export function helloFrame(token: string, play: PlayStamp | null = null): string {
-  const base = { type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION, teleport: TELEPORT_VERSION, drops: HIDEOUT_DROPS_VERSION, fx: HIDEOUT_FX_VERSION };
+  const base = { type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, offers: OFFER_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION, teleport: TELEPORT_VERSION, drops: HIDEOUT_DROPS_VERSION, fx: HIDEOUT_FX_VERSION };
   if (play === null) return JSON.stringify(base);
   if (play.claim) return JSON.stringify({ ...base, play: play.id, claim: true });
   return JSON.stringify({ ...base, play: play.id });

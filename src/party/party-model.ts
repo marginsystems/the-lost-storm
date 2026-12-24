@@ -172,6 +172,7 @@ export function partyStep(state: PartyState, frame: PartyFrame): PartyStep {
       };
       return { state, note: notes[frame.state] };
     }
+    case 'party_offer':
     case 'party_wayfarer_pose':
     case 'party_said':
       return { state, note: null };

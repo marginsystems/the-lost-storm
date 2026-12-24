@@ -19,7 +19,7 @@ void test('the live URL swaps http for ws and https for wss and adds the live pa
 });
 
 void test('client frames carry the token only in the hello and round places to centimetres', (): void => {
-  assert.deepEqual(JSON.parse(helloFrame('secret')), { type: 'hello', token: 'secret', chat: 1, trade: 1, party: 1, copy: 1, voices: 1, teleport: 1, drops: 1, fx: 1 });
+  assert.deepEqual(JSON.parse(helloFrame('secret')), { type: 'hello', token: 'secret', chat: 1, trade: 1, party: 1, offers: 1, copy: 1, voices: 1, teleport: 1, drops: 1, fx: 1 });
   assert.deepEqual(JSON.parse(whisperFrame('Bo Reed', 'hi')), { type: 'whisper', to: 'Bo Reed', text: 'hi' });
   assert.deepEqual(JSON.parse(enterFrame({ x: 20.123_4, z: 18.005_1, facing: 0.333_33 })), { type: 'enter', zone: 'hideout', x: 20.12, z: 18.01, facing: 0.33 });
   assert.deepEqual(JSON.parse(moveFrame({ x: 1, z: 2, facing: -2.505_9 })), { type: 'move', x: 1, z: 2, facing: -2.51 });
@@ -152,8 +152,8 @@ void test('the mute list keeps the newest names that fit in one frame', (): void
 
 void test('played elsewhere is read as its own frame, and the hello carries the page id only when there is one and the claim only while it is unclaimed', (): void => {
   assert.deepEqual(readServerFrame(JSON.stringify({ type: 'elsewhere' })), { type: 'elsewhere' });
-  assert.deepEqual(JSON.parse(helloFrame('t', { id: 'page-a', claim: true })), { type: 'hello', token: 't', chat: 1, trade: 1, party: 1, copy: 1, voices: 1, teleport: 1, drops: 1, fx: 1, play: 'page-a', claim: true });
-  assert.deepEqual(JSON.parse(helloFrame('t', { id: 'page-a', claim: false })), { type: 'hello', token: 't', chat: 1, trade: 1, party: 1, copy: 1, voices: 1, teleport: 1, drops: 1, fx: 1, play: 'page-a' });
+  assert.deepEqual(JSON.parse(helloFrame('t', { id: 'page-a', claim: true })), { type: 'hello', token: 't', chat: 1, trade: 1, party: 1, offers: 1, copy: 1, voices: 1, teleport: 1, drops: 1, fx: 1, play: 'page-a', claim: true });
+  assert.deepEqual(JSON.parse(helloFrame('t', { id: 'page-a', claim: false })), { type: 'hello', token: 't', chat: 1, trade: 1, party: 1, offers: 1, copy: 1, voices: 1, teleport: 1, drops: 1, fx: 1, play: 'page-a' });
   const plain: unknown = JSON.parse(helloFrame('t'));
   assert.ok(isFields(plain) && !('play' in plain) && !('claim' in plain));
 });

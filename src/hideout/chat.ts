@@ -338,6 +338,7 @@ function partyReceive(state: ChatState, frame: PartyFrame): ChatState {
       return { ...state, party, target: !party && state.target.kind === 'party' ? GENERAL : state.target };
     }
     case 'party_invited':
+    case 'party_offer':
     case 'party_wayfarer':
     case 'party_wayfarer_pose':
     case 'party_note':

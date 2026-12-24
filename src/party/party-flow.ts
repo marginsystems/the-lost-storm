@@ -51,6 +51,7 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
   let state: PartyState = NO_PARTY;
   let wanted: { readonly zone: string; readonly level: number } | null = null;
   let sentWhere: string | null = null;
+  let relist: boolean = false;
 
   const announce = (): void => {
     for (const listener of listeners) {
@@ -80,10 +81,12 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
       case 'welcome':
         sentWhere = null;
         sendWhere();
+        if (relist && live.canFind() && live.party(partyOpenFrame(true))) relist = false;
         announce();
         return;
       case 'gone':
         sentWhere = null;
+        relist ||= state.open;
         set(NO_PARTY);
         announce();
         return;
