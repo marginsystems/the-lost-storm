@@ -1,3 +1,5 @@
 [
-  {"id": "under_hall", "drips": 26, "motes": 90, "water": "#b9d4de", "dust": "#d8c9ae"}
+  {"id": "under_hall", "drips": 26, "motes": 90, "water": "#b9d4de", "dust": "#d8c9ae"},
+  {"id": "under_hall_2", "drips": 30, "motes": 84, "water": "#aecbe2", "dust": "#d2cbbb"},
+  {"id": "under_hall_3", "drips": 22, "motes": 100, "water": "#c2c6e2", "dust": "#dcc3ad"}
 ]

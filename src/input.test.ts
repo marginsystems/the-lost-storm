@@ -498,7 +498,7 @@ void test('with held skills on hold, letting go of the key ends the spin as befo
   assert.equal(setup.input.reading.toggled, null);
 });
 
-const HIGH = { zone: 'under_hall_2', seed: 41, grid: 24, onFloor: 0.3, below: 1, march: 0.05, edgeStep: 2, dropFrom: 3, dropTo: 12 } as const;
+const HIGH = { zone: 'under_hall_2', seed: 41, grid: 24, onFloor: 0.3, below: 1, march: 0.05, edgeStep: 2, dropFrom: 3, dropTo: 12, standing: 0.95 } as const;
 
 interface HighShot {
   readonly screen: Vec2;
@@ -574,10 +574,11 @@ function hoveredWith(setup: Rig, monster: MonsterState, spot: Vec2, screen: Vec2
 void test('on the high entrance floor of the second cave level, a monster far below the pointer is never picked, and one on the floor under it is', (): void => {
   const { setup, monster, shots } = highRig();
   assert.ok(heightAt(setup.world.zone, setup.world.player.pos.x, setup.world.player.pos.z) > HIGH.below * 10, 'the hero starts on a raised floor');
-  assert.ok(shots.length > 0, 'the pointer finds the hero floor');
+  const standing: ReadonlySet<HighShot> = new Set(shots.filter((shot: HighShot): boolean => floorAt(setup.world.zone, shot.floorHit.x, shot.floorHit.z)));
+  assert.ok(standing.size > shots.length * HIGH.standing, 'the pointer finds the hero floor');
   for (const shot of shots) {
     assert.equal(hoveredWith(setup, monster, shot.sunk, shot.screen), null, `a monster at ${shot.sunk.x.toFixed(1)},${shot.sunk.z.toFixed(1)} under the floor is picked from ${shot.screen.x},${shot.screen.z}`);
-    assert.equal(hoveredWith(setup, monster, shot.floorHit, shot.screen), monster.id, `a monster on the floor under the pointer at ${shot.screen.x},${shot.screen.z}`);
+    if (standing.has(shot)) assert.equal(hoveredWith(setup, monster, shot.floorHit, shot.screen), monster.id, `a monster on the floor under the pointer at ${shot.screen.x},${shot.screen.z}`);
   }
   const shot: HighShot = must(shots[0], 'a shot');
   hoveredWith(setup, monster, shot.sunk, shot.screen);

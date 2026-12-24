@@ -547,7 +547,7 @@ function* addRing(batches: Map<string, WallBatch>, ring: Ring, tint: Color): Wor
   }
 }
 
-function wallTint(look: CaveWallLook): Color {
+export function wallTint(look: CaveWallLook): Color {
   return new Color(look.shade).multiplyScalar(look.gain);
 }
 
