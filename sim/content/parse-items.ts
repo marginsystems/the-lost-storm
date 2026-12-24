@@ -3,7 +3,7 @@ import { ContentError, choice, choiceList, each, fields, flag, nonNegative, null
 import { skillMod, statMod } from './parse-mods.ts';
 import { powerTrigger } from './parse-powers.ts';
 import type { SkillVariant } from './chart-types.ts';
-import type { ItemUse } from './item-types.ts';
+import type { ItemUse, RoadLean } from './item-types.ts';
 import type { AffixDef, DropLean, FamilyDef, GroundLook, ItemBaseDef, ItemSlot, PowerDef, RarityDef, WeaponKind } from './types.ts';
 import { ARMOUR_MATERIALS, GROUND_KEEPS, GROUND_MODELS, ITEM_SLOTS, ITEM_STATS, MOD_OPS, RARITY_MARKERS, WEAPON_KINDS } from './types.ts';
 
@@ -28,6 +28,22 @@ export function rarity(value: unknown, where: string): RarityDef {
   };
 }
 
+function wholeLevel(source: Fields, key: string, where: string): number {
+  const value: number = positive(source, key, where);
+  if (!Number.isInteger(value)) throw new ContentError(`${where}.${key}`, 'expected a whole number');
+  return value;
+}
+
+function roadLean(value: unknown, where: string): RoadLean {
+  const source: Fields = fields(value, where);
+  const from: number = wholeLevel(source, 'from', where);
+  const below: number = wholeLevel(source, 'below', where);
+  const lift: number = positive(source, 'share', where);
+  if (below <= from) throw new ContentError(`${where}.below`, 'expected a level above from');
+  if (lift < 1) throw new ContentError(`${where}.share`, 'expected 1 or more: a lean raises a share and never lowers one');
+  return { from, below, floor: text(source, 'floor', where), share: lift };
+}
+
 export function dropLean(value: unknown, where: string): DropLean {
   const source: Fields = fields(value, where);
   const lean: number = positive(source, 'share', where);
@@ -43,6 +59,7 @@ export function dropLean(value: unknown, where: string): DropLean {
     slots: choiceList(source, 'slots', ITEM_SLOTS, where),
     families: textList(source, 'families', where),
     legendary,
+    road: source['road'] === undefined ? null : roadLean(source['road'], `${where}.road`),
   };
 }
 

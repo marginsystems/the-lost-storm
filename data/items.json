@@ -135,6 +135,7 @@
         "millwheel",
         "quietshot"
       ],
+      "road": { "from": 14, "below": 20, "floor": "rare", "share": 2 },
       "legendary": 1
     },
     {

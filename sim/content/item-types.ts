@@ -143,6 +143,13 @@ export interface FamilyDef {
   readonly complete: number | null;
 }
 
+export interface RoadLean {
+  readonly from: number;
+  readonly below: number;
+  readonly floor: string;
+  readonly share: number;
+}
+
 export interface DropLean {
   readonly id: string;
   readonly name: string;
@@ -152,6 +159,7 @@ export interface DropLean {
   readonly slots: readonly ItemSlot[];
   readonly families: readonly string[];
   readonly legendary: number;
+  readonly road?: RoadLean | null;
 }
 
 export const ITEM_STATS = ['damagePercent', 'damageMax', 'attackSpeed', 'critChance', 'critMultiplier', 'maxLife', 'lifeRegen', 'armour', 'stormResist', 'frostResist', 'fireResist', 'shadowResist', 'moveSpeed', 'maxMana', 'manaRegen'] as const;
